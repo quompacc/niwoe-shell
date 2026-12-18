@@ -20,20 +20,6 @@ impl NiwoeShell {
             .filter_map(|app| app.icon_name.clone())
             .filter(|name| !name.is_empty())
             .collect();
-        names.extend(
-            self.workspace_state
-                .rooms
-                .snapshot
-                .rooms
-                .iter()
-                .filter_map(|r| r.preferences.icon.clone()),
-        );
-        names.extend(
-            crate::room_editor::form::ICONS
-                .iter()
-                .filter(|(id, _)| !id.is_empty())
-                .map(|(id, _)| id.to_string()),
-        );
         names.extend(self.windows.iter().filter_map(|w| w.app_id.clone()));
         names.sort();
         names.dedup();

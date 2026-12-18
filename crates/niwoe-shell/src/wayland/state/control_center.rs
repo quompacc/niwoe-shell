@@ -28,7 +28,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn control_center_visible(&self) -> bool {
-        self.room_management_open || self.launcher_settings_open || self.panel_settings.open
+        self.launcher_settings_open || self.panel_settings.open
     }
 
     /// The Leiste page is in front: open and not covered by a settings page.
@@ -40,10 +40,8 @@ impl NiwoeShell {
         use crate::control_center::Page;
         if self.launcher_settings_open {
             Page::for_settings(self.effective_settings_category())
-        } else if self.panel_settings.open {
-            Page::Panel
         } else {
-            Page::Rooms
+            Page::Panel
         }
     }
 
@@ -55,7 +53,6 @@ impl NiwoeShell {
         width: u32,
         height: u32,
     ) {
-        use crate::room_management_view as view;
         if self.control_center_sidebar_click(qh, x, y, height) {
             return;
         }
@@ -64,39 +61,6 @@ impl NiwoeShell {
                 crate::control_center::panel_page::hit(&self.panel_settings, x, y, width, height)
             {
                 self.panel_form_action(qh, index);
-            }
-        } else if self.room_configuration_id.is_some() {
-            if self.room_form_click(qh, x, y, width, height)
-                || self.layout_click(qh, x, y, width, height)
-                || self.room_target_menu_click(qh, x, y, width, height)
-            {
-                return;
-            }
-            if let Some(action) =
-                view::hit_configuration(x, y, width, height, self.room_configuration_scroll_y)
-            {
-                self.room_configuration_action(qh, action);
-            }
-        } else if let Some(action) = view::pages::hit(x, y, width, height) {
-            self.room_list_action(qh, action);
-        } else if let Some(action) = view::list::hit_list(x, y, width) {
-            self.room_list_action(qh, action);
-        } else if view::hit_new_room(x, y, width) {
-            self.open_new_room(qh);
-        } else if view::hit_back(x, y, height) {
-            self.return_to_hub(qh);
-        } else {
-            let rooms = self.visible_rooms();
-            if let Some(index) = view::hit_room(
-                x,
-                y,
-                width,
-                height,
-                rooms.len(),
-                self.room_management_page,
-                self.workspace_state.rooms.list.list_view,
-            ) {
-                self.open_room_configuration(qh, rooms[index].id);
             }
         }
     }
@@ -111,17 +75,13 @@ impl NiwoeShell {
         if x < 0 || x >= c.sidebar_width {
             return false;
         }
-        if self.workspace_state.rooms.pending.is_some()
-            || self.panel_settings.pending.is_some()
-        {
+        if self.panel_settings.pending.is_some() {
             return true;
         }
         let back = crate::control_center::back_rect(height);
         if x >= back.x && x < back.x + back.width && y >= back.y && y < back.y + back.height {
             if self.panel_settings.open {
                 self.panel_form_action(qh, 13);
-            } else if self.room_configuration_id.is_some() {
-                self.return_to_room_management(qh);
             } else {
                 self.return_to_hub(qh);
             }
@@ -136,22 +96,13 @@ impl NiwoeShell {
         page: crate::control_center::Page,
     ) {
         use crate::{control_center::Page, settings_view::SettingsCategory as Category};
-        if self.workspace_state.rooms.pending.is_some()
-            || self.panel_settings.pending.is_some()
-        {
+        if self.panel_settings.pending.is_some() {
             return;
         }
         self.control_center_nav = Default::default();
         self.ui_preview_widget_state = None;
         self.settings_search.clear();
         match page {
-            Page::Rooms => {
-                self.panel_settings.open = false;
-                self.panel_last_signature = None;
-                self.panel_dirty = true;
-                self.workspace_state.rooms.edit = None;
-                self.open_room_management(qh);
-            }
             Page::Apps => self.open_settings_category(qh, Category::DefaultApps),
             Page::Users => self.open_settings_category(qh, Category::Users),
             Page::System => self.open_settings_category(qh, Category::SystemOverview),
@@ -171,7 +122,7 @@ impl NiwoeShell {
             height,
             self.settings_category,
             &self.settings_search,
-            self.settings_return_to_room_management,
+            self.settings_return_to_panel,
             &self.available_themes,
             &self.theme_name,
             &self.available_wallpapers,

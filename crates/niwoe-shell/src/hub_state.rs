@@ -4,14 +4,8 @@ use crate::wayland::WorkspaceEntry;
 use std::collections::HashMap;
 
 pub(crate) const PAGE_SIZE: usize = niwoe_tokens::Hub::DEFAULT.workspace_columns as usize;
-type PreviewSignature = (Vec<(u64, Option<String>)>, String, PreviewPage);
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct PreviewPage {
-    pub index: usize,
-    pub count: usize,
-    pub max_width: u32,
-    pub max_height: u32,
-}
+/// Visible (workspace, preview window) pairs, surface context and page.
+type PreviewSignature = (Vec<(u8, Option<String>)>, String, usize);
 #[derive(Default)]
 pub(crate) struct HubState {
     pub page: usize,
@@ -37,57 +31,13 @@ impl HubState {
         self.page = self
             .page
             .min(workspaces.len().saturating_sub(1) / PAGE_SIZE);
-        let h = niwoe_tokens::Hub::DEFAULT;
-        self.prepare_page(
-            workspaces,
-            windows,
-            context,
-            PreviewPage {
-                index: self.page,
-                count: PAGE_SIZE,
-                max_width: h.preview_width,
-                max_height: h.preview_height,
-            },
-        )
-    }
-    pub fn prepare_page(
-        &mut self,
-        workspaces: &[u8],
-        windows: &[WindowInfo],
-        context: String,
-        mut page: PreviewPage,
-    ) -> Vec<(String, String)> {
-        let c = niwoe_tokens::ControlCenter::DEFAULT;
-        let max_height = if page.count == 1 {
-            c.config_preview_capture_height
-        } else {
-            c.room_preview_height
-        };
-        if page.count == 0
-            || page.count > (c.room_columns * c.room_page_rows) as usize
-            || page.max_width == 0
-            || page.max_height == 0
-            || page.max_width > c.room_preview_width
-            || page.max_height > max_height
-        {
-            self.clear();
-            return Vec::new();
-        }
-        page.index = page
-            .index
-            .min(workspaces.len().saturating_sub(1) / page.count);
         let visible: Vec<_> = workspaces
             .iter()
-            .skip(page.index * page.count)
-            .take(page.count)
-            .map(|&ws| {
-                (
-                    u64::from(ws),
-                    preview_window(ws, windows).map(|w| w.id.clone()),
-                )
-            })
+            .skip(self.page * PAGE_SIZE)
+            .take(PAGE_SIZE)
+            .map(|&ws| (ws, preview_window(ws, windows).map(|w| w.id.clone())))
             .collect();
-        if self.signature.as_ref() == Some(&(visible.clone(), context.clone(), page)) {
+        if self.signature.as_ref() == Some(&(visible.clone(), context.clone(), self.page)) {
             return Vec::new();
         }
         self.clear();
@@ -100,7 +50,7 @@ impl HubState {
                 (request, id.clone())
             })
             .collect();
-        self.signature = Some((visible, context, page));
+        self.signature = Some((visible, context, self.page));
         requests
     }
     pub fn accept(
@@ -115,13 +65,14 @@ impl HubState {
             return false;
         }
         self.pending.remove(request);
-        let Some((_, _, page)) = self.signature.as_ref() else {
+        if self.signature.is_none() {
             return false;
-        };
+        }
+        let h = niwoe_tokens::Hub::DEFAULT;
         if width == 0
             || height == 0
-            || width > page.max_width
-            || height > page.max_height
+            || width > h.preview_width
+            || height > h.preview_height
             || data.len() != width as usize * height as usize * 4
         {
             return false;

@@ -29,21 +29,9 @@ pub(crate) struct WindowInfo {
     pub(crate) app_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RoomEditAction {
-    Name,
-    Save,
-    Cancel,
-    Left,
-    Right,
-    Delete,
-    Target,
-}
-
 #[derive(Debug, Clone)]
 pub enum ClickAction {
     WorkspacePage(i8),
-    EditRoom(RoomEditAction),
     SwitchWorkspace(u8),
     FocusWindow(String),
     LaunchPinnedApp(usize),
@@ -66,7 +54,6 @@ impl ClickAction {
     pub(crate) fn test_name(&self) -> String {
         match self {
             ClickAction::WorkspacePage(step) => format!("workspace-page-{step}"),
-            ClickAction::EditRoom(action) => format!("room-edit-{action:?}"),
             ClickAction::SwitchWorkspace(workspace) => format!("switch-workspace-{workspace}"),
             ClickAction::FocusWindow(id) => format!("focus-window-{id}"),
             ClickAction::LaunchPinnedApp(idx) => format!("launch-pinned-app-{idx}"),

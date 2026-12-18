@@ -4,7 +4,6 @@ mod handlers;
 mod hub;
 mod init;
 mod ipc;
-mod layout_restore;
 pub(crate) mod niri;
 mod panel_preview;
 mod popup_placement;
@@ -17,7 +16,7 @@ mod types;
 mod window_picker;
 
 pub use ipc::IpcClient;
-pub use types::{ClickAction, ClickZone, Rect, RoomEditAction};
+pub use types::{ClickAction, ClickZone, Rect};
 
 pub(crate) use init::initialize;
 pub(crate) use shell::{CommitReason, CommitStats, CommitSurfaceKind, NiwoeShell, RepaintReason};

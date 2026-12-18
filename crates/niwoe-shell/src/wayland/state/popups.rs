@@ -26,50 +26,16 @@ impl NiwoeShell {
         self.draw_panel(qh, RepaintReason::Pointer);
     }
 
-    pub(crate) fn open_room_management(&mut self, qh: &QueueHandle<Self>) {
-        self.window_picker = None;
-        if !self.launcher_state.open {
-            self.toggle_launcher();
-        }
-        self.room_management_open = true;
-        self.room_management_page = 0;
-        self.room_configuration_id = None;
-        self.room_configuration_scroll_y = 0;
-        self.launcher_settings_open = false;
-        self.settings_return_to_room_management = false;
-        self.hub_search_active = false;
-        self.search_query.clear();
-        self.hovered_bento_idx = None;
-        self.room_keyboard_focus = None;
-        self.control_center_nav = Default::default();
-        self.ui_preview_widget_state = None;
-        self.launcher_layer
-            .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-        self.launcher_layer.set_margin(0, 0, 0, 0);
-        self.launcher_layer.set_exclusive_zone(0);
-        self.launcher_layer.set_size(0, 0);
-        // A Settings -> introduction transition can retain this exact layer
-        // size. Keep its usable buffer until a real configure arrives; waiting
-        // unconditionally would leave the previous page painted indefinitely.
-        self.launcher_dirty = true;
-        self.commit_surface(CommitSurfaceKind::Launcher, CommitReason::Input);
-        self.draw_panel(qh, RepaintReason::Pointer);
-    }
-
     pub(crate) fn return_to_hub(&mut self, qh: &QueueHandle<Self>) {
         self.control_center_nav = Default::default();
         self.ui_preview_widget_state = None;
         self.launcher_settings_open = false;
-        self.settings_return_to_room_management = false;
+        self.settings_return_to_panel = false;
         self.panel_settings.open = false;
         self.panel_last_signature = None;
         self.panel_dirty = true;
-        self.room_management_open = false;
-        self.room_configuration_id = None;
-        self.room_configuration_save_pending = false;
-        self.workspace_state.rooms.edit = None;
         self.hovered_bento_idx = None;
-        self.room_keyboard_focus = None;
+        self.hub_keyboard_focus = None;
         self.launcher_layer
             .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
         self.launcher_layer.set_margin(0, 0, 0, 0);
@@ -93,7 +59,7 @@ impl NiwoeShell {
 
     fn toggle_launcher(&mut self) {
         self.window_picker = None;
-        self.settings_return_to_room_management = false;
+        self.settings_return_to_panel = false;
         let open_before = self.launcher_state.open;
         if !open_before && self.calendar_popup_open {
             self.close_calendar_popup(CommitReason::Input);
@@ -138,7 +104,7 @@ impl NiwoeShell {
             self.search_query.clear();
             self.hub_search_active = false;
             self.hovered_bento_idx = None;
-            self.room_keyboard_focus = None;
+            self.hub_keyboard_focus = None;
             self.hovered_app_card_idx = None;
             self.app_view_scroll_y = 0;
             self.launcher_selected_idx = None;
@@ -148,10 +114,6 @@ impl NiwoeShell {
             self.panel_settings.open = false;
             self.panel_last_signature = None;
             self.panel_dirty = true;
-            self.room_management_open = false;
-            self.room_configuration_id = None;
-            self.room_configuration_save_pending = false;
-            self.workspace_state.rooms.edit = None;
             self.hub_search_active = false;
             self.settings_category = crate::settings_view::SettingsCategory::default();
             self.launcher_layer
@@ -210,11 +172,10 @@ impl NiwoeShell {
 
     fn prepare_settings_category(&mut self, category: crate::settings_view::SettingsCategory) {
         if !self.launcher_settings_open {
-            self.settings_return_to_room_management =
-                self.room_management_open || self.panel_settings.open;
+            self.settings_return_to_panel = self.panel_settings.open;
         }
         if !self.control_center_visible() {
-            // Every settings entry uses the same full work-area layer as rooms.
+            // Every settings entry uses the same full work-area layer as the Leiste page.
             self.launcher_layer
                 .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
             self.launcher_layer.set_margin(0, 0, 0, 0);
@@ -223,8 +184,7 @@ impl NiwoeShell {
             self.launcher_configured = false;
             self.commit_surface(CommitSurfaceKind::Launcher, CommitReason::Input);
         }
-        self.room_management_open = false;
-        // Keep a room/panel draft while visiting its settings; Escape restores
+        // Keep a panel draft while visiting its settings; Escape restores
         // this exact origin rather than silently discarding it.
         self.control_center_nav = Default::default();
         self.ui_preview_widget_state = None;
@@ -242,22 +202,13 @@ impl NiwoeShell {
     pub(crate) fn close_settings(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
         self.launcher_settings_open = false;
         self.ui_preview_widget_state = None;
-        if self.settings_return_to_room_management && self.panel_settings.open {
+        if self.settings_return_to_panel && self.panel_settings.open {
             self.launcher_dirty = true;
-            self.draw_launcher(qh, reason);
-        } else if self.settings_return_to_room_management {
-            let configuration = self.room_configuration_id;
-            let scroll = self.room_configuration_scroll_y;
-            let page = self.room_management_page;
-            self.open_room_management(qh);
-            self.room_configuration_id = configuration;
-            self.room_configuration_scroll_y = scroll;
-            self.room_management_page = page;
             self.draw_launcher(qh, reason);
         } else {
             self.return_to_hub(qh);
         }
-        self.settings_return_to_room_management = false;
+        self.settings_return_to_panel = false;
     }
 
     fn open_sound_settings_from_tray(&mut self, reason: CommitReason) {
@@ -422,7 +373,6 @@ impl NiwoeShell {
             return false;
         }
         self.workspace_popup_open = false;
-        self.workspace_state.rooms.edit = None;
         self.workspace_hover_idx = None;
         self.workspace_layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);

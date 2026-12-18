@@ -20,7 +20,6 @@ const S: Spacing = Spacing::DEFAULT;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Page {
-    Rooms,
     Apps,
     Users,
     System,
@@ -35,8 +34,7 @@ pub(crate) struct Navigation {
     pub(crate) widget_focus: Option<&'static str>,
 }
 
-pub(crate) const PAGES: [Page; 7] = [
-    Page::Rooms,
+pub(crate) const PAGES: [Page; 6] = [
     Page::Apps,
     Page::Settings,
     Page::Panel,
@@ -44,12 +42,11 @@ pub(crate) const PAGES: [Page; 7] = [
     Page::Users,
     Page::Updates,
 ];
-const DESKTOP_START: usize = 2;
+const DESKTOP_START: usize = 1;
 
 impl Page {
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Self::Rooms => "Räume",
             Self::Apps => "Apps",
             Self::Users => "Benutzer",
             Self::System => "System & Geräte",
@@ -60,7 +57,6 @@ impl Page {
     }
     pub(crate) fn id(self) -> &'static str {
         match self {
-            Self::Rooms => "cc-rooms",
             Self::Apps => "cc-apps",
             Self::Users => "cc-users",
             Self::System => "cc-system",
@@ -71,7 +67,6 @@ impl Page {
     }
     fn icon(self) -> Symbol {
         match self {
-            Self::Rooms => Symbol::Workspace,
             Self::Apps => Symbol::App,
             Self::Users => Symbol::User,
             Self::System => Symbol::System,
@@ -292,7 +287,7 @@ impl Widget for Sidebar {
         );
         for (label, y) in [
             ("CONTROL CENTER · F8", C.outer_pad + S.lg),
-            ("ARBEITSRÄUME", C.outer_pad + S.xxl + S.lg),
+            ("ANWENDUNGEN", C.outer_pad + S.xxl + S.lg),
             (
                 "DESKTOP & SYSTEM",
                 C.outer_pad
@@ -316,22 +311,8 @@ impl Widget for Sidebar {
     }
 }
 
-pub(crate) fn draw_sidebar(
-    canvas: &mut PixmapMut<'_>,
-    height: u32,
-    active: Page,
-    configuring: bool,
-    theme: &Theme,
-) {
-    let sidebar = Sidebar::new(
-        height,
-        active,
-        if configuring {
-            "‹ Zurück zu Räumen"
-        } else {
-            "‹ Zurück zum Hub"
-        },
-    );
+pub(crate) fn draw_sidebar(canvas: &mut PixmapMut<'_>, height: u32, active: Page, theme: &Theme) {
+    let sidebar = Sidebar::new(height, active, "‹ Zurück zum Hub");
     if let Ok(layout) = niwoe_ui::compute_layout(
         &sidebar,
         niwoe_ui::PixelSize {
@@ -369,7 +350,7 @@ mod tests {
             }
             assert_eq!(tree.children().len(), PAGES.len() + 1);
             assert!(tree.children().iter().all(|child| child.id().is_some()));
-            assert_eq!(tree.children()[1].id(), Some("cc-apps"));
+            assert_eq!(tree.children()[0].id(), Some("cc-apps"));
         }
     }
     #[test]

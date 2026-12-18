@@ -102,8 +102,7 @@ impl NiwoeShell {
             }
             return true;
         }
-        if !self.room_management_open
-            && !self.launcher_settings_open
+        if !self.launcher_settings_open
             && !self.panel_settings.open
             && !self.hub_search_active
             && matches!(event, PointerEventKind::Release { button: 0x110, .. })

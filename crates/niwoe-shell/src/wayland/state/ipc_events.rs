@@ -2,8 +2,6 @@ impl NiwoeShell {
     fn apply_ipc_event(&mut self, event: ShellEvent) {
         let hub_target = self.hub_selection_target();
         match event {
-            // The first-run wizard is gone; the IPC type goes with the old compositor.
-            ShellEvent::FirstRun { .. } => {}
             ShellEvent::PanelPreferences {
                 request_id,
                 revision,
@@ -15,44 +13,12 @@ impl NiwoeShell {
                 self.panel_last_signature = None;
                 self.launcher_dirty |= self.launcher_state.open;
             }
-            ShellEvent::Layout { notice, .. } => self.apply_layout_notice(notice),
-            ShellEvent::RoomSnapshot { snapshot } => {
-                self.workspace_state
-                    .rooms
-                    .layouts
-                    .retain(|id, _| snapshot.rooms.iter().any(|room| room.id == *id));
-                if self.workspace_state.rooms.accept(snapshot) {
-                    self.panel_last_signature = None;
-                    self.panel_dirty = true;
-                    self.workspace_dirty = true;
-                    self.launcher_dirty |= self.launcher_state.open;
-                    self.launcher_icons_warmed = false;
-                    if self.launcher_state.open {
-                        self.warm_launcher_icons();
-                    }
-                }
-            }
-            ShellEvent::RoomMutationResult {
-                request_id, error, ..
-            } => {
-                let configuration_request = self.room_configuration_id.is_some()
-                    && self
-                        .workspace_state
-                        .rooms
-                        .pending
-                        .as_ref()
-                        .is_some_and(|(id, _)| id == &request_id);
-                self.workspace_state.rooms.result(&request_id, error);
-                if configuration_request {
-                    if error.is_none() && self.room_configuration_save_pending {
-                        self.room_configuration_id = None;
-                        self.workspace_state.rooms.edit = None;
-                    }
-                    self.room_configuration_save_pending = false;
-                    self.launcher_dirty = true;
-                }
-                self.workspace_dirty = true;
-            }
+            // Rooms, saved layouts and the first-run wizard are gone; their IPC
+            // types go with the old compositor.
+            ShellEvent::FirstRun { .. }
+            | ShellEvent::Layout { .. }
+            | ShellEvent::RoomSnapshot { .. }
+            | ShellEvent::RoomMutationResult { .. } => {}
             ShellEvent::WorkspaceChanged { workspace } => {
                 let old = self.active_workspace;
                 if !self.output_workspace_state_available {

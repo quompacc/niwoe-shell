@@ -91,15 +91,6 @@ impl NiwoeShell {
         if self.panel_settings.expire() {
             self.draw_launcher(qh, RepaintReason::Clock);
         }
-        if self.workspace_state.rooms.expire() {
-            self.ipc.send(&niwoe_ipc::ShellCommand::RequestRoomSnapshot);
-            if self.room_configuration_id.is_some() {
-                self.room_configuration_save_pending = false;
-                self.draw_launcher(qh, RepaintReason::Clock);
-            } else {
-                self.draw_workspace_popup(qh, RepaintReason::Clock);
-            }
-        }
 
         self.maybe_log_repaint_stats(now);
         self.maybe_log_commit_stats(now);

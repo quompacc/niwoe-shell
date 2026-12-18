@@ -14,7 +14,7 @@ fn focus_targets() -> Vec<(Rect, QuickSettingsHit)> {
             POWER_PROFILE.with(Cell::get),
             QuickSettingsHit::PowerProfile,
         ),
-        (ROOM.with(Cell::get), QuickSettingsHit::Room),
+        (WORKSPACE.with(Cell::get), QuickSettingsHit::Workspace),
         (LOCK.with(Cell::get), QuickSettingsHit::Lock),
         (LOGOUT.with(Cell::get), QuickSettingsHit::Logout),
         (POWER_OFF.with(Cell::get), QuickSettingsHit::PowerOff),

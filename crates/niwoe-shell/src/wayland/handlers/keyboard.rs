@@ -13,7 +13,7 @@ use crate::wayland::{CommitReason, RepaintReason, SurfaceKind};
 use super::NiwoeShell;
 
 mod control_center_navigation;
-mod room_navigation;
+mod hub_navigation;
 mod workspace_navigation;
 
 impl KeyboardHandler for NiwoeShell {
@@ -354,10 +354,6 @@ impl KeyboardHandler for NiwoeShell {
             self.draw_panel(qh, RepaintReason::Keyboard);
             return;
         }
-        if self.workspace_popup_open && self.workspace_state.rooms.edit.is_some() {
-            self.room_edit_key(qh, event.keysym);
-            return;
-        }
         if self.workspace_popup_open {
             self.workspace_navigation_key(qh, event.keysym);
             return;
@@ -383,19 +379,6 @@ impl KeyboardHandler for NiwoeShell {
         }
         if self.panel_settings_visible() {
             self.panel_form_key(qh, event.keysym);
-            return;
-        }
-        if self.room_management_open {
-            if self.panel_form_key(qh, event.keysym) {
-                return;
-            }
-            if self.room_configuration_id.is_some() {
-                self.room_configuration_key(qh, event.keysym);
-            } else if is_escape {
-                self.return_to_hub(qh);
-            } else {
-                self.room_management_navigation_key(qh, event.keysym);
-            }
             return;
         }
 
@@ -512,7 +495,7 @@ impl KeyboardHandler for NiwoeShell {
         let ch = event.keysym.key_char().filter(|c| !c.is_control());
         if let Some(c) = ch {
             self.hub_search_active = true;
-            self.room_keyboard_focus = None;
+            self.hub_keyboard_focus = None;
             self.search_query.push(c);
             self.launcher_selected_idx = None;
             self.app_view_scroll_y = 0;

@@ -84,23 +84,9 @@ macro_rules! handle_launcher_pointer {
                 }
             }
 
-            // Hub room-card hover tracking.
+            // Hub workspace-card hover tracking.
             if let PointerEventKind::Motion { .. } = $event.kind {
-                if $shell.room_management_open && $shell.room_configuration_id.is_none() {
-                    let next = crate::room_management_view::hit_room(
-                        local_pos.0 as i32,
-                        local_pos.1 as i32,
-                        content_width,
-                        content_height,
-                        $shell.visible_rooms().len(),
-                        $shell.room_management_page,
-                        $shell.workspace_state.rooms.list.list_view,
-                    );
-                    if next != $shell.hovered_bento_idx {
-                        $shell.hovered_bento_idx = next;
-                        $shell.draw_launcher($qh, RepaintReason::Pointer);
-                    }
-                } else if !$shell.launcher_settings_open
+                if !$shell.launcher_settings_open
                     && !$shell.panel_settings.open
                     && !$shell.hub_search_active
                 {
@@ -284,40 +270,7 @@ macro_rules! handle_launcher_pointer {
 
             // ── Step 4: Scroll in the launcher.
             if let PointerEventKind::Axis { vertical, .. } = $event.kind {
-                if $shell.room_configuration_id.is_some() {
-                    let delta = if vertical.discrete != 0 {
-                        -vertical.discrete * niwoe_tokens::Spacing::DEFAULT.xxl
-                    } else {
-                        (-vertical.absolute * 4.0) as i32
-                    };
-                    if $shell.room_target_menu_scroll($qh, delta) {
-                        continue;
-                    }
-                    let max = crate::room_management_view::max_configuration_scroll(content_height);
-                    let next = ($shell.room_configuration_scroll_y + delta).clamp(0, max);
-                    if next != $shell.room_configuration_scroll_y {
-                        $shell.room_configuration_scroll_y = next;
-                        $shell.draw_launcher($qh, RepaintReason::Pointer);
-                    }
-                    continue;
-                } else if $shell.room_management_open {
-                    let count = $shell.visible_rooms().len();
-                    let max = crate::room_management_view::max_room_page(count);
-                    let next =
-                        match crate::hub_state::scroll_back(vertical.discrete, vertical.absolute) {
-                            Some(false) => $shell.room_management_page.saturating_add(1).min(max),
-                            Some(true) => $shell.room_management_page.saturating_sub(1),
-                            None => $shell.room_management_page,
-                        };
-                    if next != $shell.room_management_page {
-                        $shell.room_management_page = next;
-                        $shell.hovered_bento_idx = None;
-                        $shell.room_keyboard_focus = None;
-                        $shell.workspace_state.rooms.list.focus = None;
-                        $shell.draw_launcher($qh, RepaintReason::Pointer);
-                    }
-                    continue;
-                } else if $shell.panel_settings_visible() {
+                if $shell.panel_settings_visible() {
                     continue;
                 } else if !$shell.launcher_settings_open && $shell.hub_search_active {
                     let step_px: i32 = 60;
@@ -353,7 +306,7 @@ macro_rules! handle_launcher_pointer {
             }
 
             // ── Step 5: Hub overview and inline-search click handling.
-            if $shell.room_management_open || $shell.panel_settings_visible() {
+            if $shell.panel_settings_visible() {
                 if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
                     $shell.control_center_click(
                         $qh,

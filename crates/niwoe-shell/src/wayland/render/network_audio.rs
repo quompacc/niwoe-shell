@@ -10,18 +10,13 @@ impl NiwoeShell {
         let card_h = NETWORK_POPUP_HEIGHT;
 
         let active_workspace = self.panel_active_workspace();
-        let room_name = if active_workspace == 0 {
-            "Loge"
-        } else {
-            self.workspace_state
-                .rooms
-                .snapshot
-                .rooms
-                .iter()
-                .find(|room| room.workspace == active_workspace)
-                .map(|room| room.name.as_str())
-                .unwrap_or("Raum")
-        };
+        let workspace_name = self
+            .workspace_state
+            .entries
+            .iter()
+            .find(|entry| entry.workspace == active_workspace)
+            .map(crate::hub_state::workspace_title)
+            .unwrap_or_else(|| format!("Arbeitsbereich {active_workspace}"));
 
         let mut card_buf = vec![0u8; (card_w as usize) * (card_h as usize) * 4];
         {
@@ -41,7 +36,7 @@ impl NiwoeShell {
                         .settings_refresh_inflight
                         .contains(&crate::settings_view::SettingsCategory::Bluetooth),
                     power_profile: self.power_profile,
-                    room_name,
+                    workspace_name: &workspace_name,
                     power_armed: self
                         .armed_power
                         .as_ref()

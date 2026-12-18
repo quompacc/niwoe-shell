@@ -141,20 +141,16 @@ impl NiwoeShell {
         self.launcher_state.close();
         self.window_picker = None;
         self.launcher_settings_open = false;
-        self.settings_return_to_room_management = false;
+        self.settings_return_to_panel = false;
         self.panel_settings.open = false;
         self.panel_last_signature = None;
         self.panel_dirty = true;
-        self.room_management_open = false;
-        self.room_configuration_id = None;
-        self.room_configuration_save_pending = false;
-        self.workspace_state.rooms.edit = None;
         self.settings_pinned_adding = false;
         self.launcher_selected_idx = None;
         self.search_query.clear();
         self.app_view_scroll_y = 0;
         self.hovered_bento_idx = None;
-        self.room_keyboard_focus = None;
+        self.hub_keyboard_focus = None;
         self.hovered_app_card_idx = None;
         self.launcher_layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);

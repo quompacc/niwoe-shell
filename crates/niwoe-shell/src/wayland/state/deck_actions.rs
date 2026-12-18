@@ -75,7 +75,7 @@ impl NiwoeShell {
             }
             QuickSettingsHit::Settings => self
                 .open_settings_category(qh, crate::settings_view::SettingsCategory::SystemOverview),
-            QuickSettingsHit::Room => {
+            QuickSettingsHit::Workspace => {
                 self.handle_panel_click(qh, crate::wayland::ClickAction::ToggleLauncher)
             }
             QuickSettingsHit::Network => {

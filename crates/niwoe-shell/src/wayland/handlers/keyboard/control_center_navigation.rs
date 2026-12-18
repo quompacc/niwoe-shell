@@ -156,6 +156,6 @@ mod tests {
             assert_eq!(next_page(next_page(index, false), true), index);
         }
         assert_eq!(PAGES[next_page(0, true)], Page::Updates);
-        assert_eq!(PAGES[next_page(PAGES.len() - 1, false)], Page::Rooms);
+        assert_eq!(PAGES[next_page(PAGES.len() - 1, false)], Page::Apps);
     }
 }

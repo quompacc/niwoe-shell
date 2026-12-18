@@ -63,48 +63,6 @@ fn output_window_end_and_invalid_dimensions_invalidate() {
 }
 
 #[test]
-fn management_previews_are_bounded_and_reject_other_pages_minimized_and_ended_windows() {
-    let workspaces = workspaces();
-    let mut windows: Vec<_> = (1..=64).map(|i| window(&i.to_string(), i)).collect();
-    let c = niwoe_tokens::ControlCenter::DEFAULT;
-    let mut page = PreviewPage {
-        index: 0,
-        count: (c.room_columns * c.room_page_rows) as usize,
-        max_width: c.room_preview_width,
-        max_height: c.room_preview_height,
-    };
-    let mut state = HubState::default();
-    let first = state.prepare_page(&workspaces, &windows, "workspaces".into(), page);
-    assert_eq!(first.len(), 6);
-    assert!(state
-        .prepare_page(&workspaces, &windows, "workspaces".into(), page)
-        .is_empty());
-    assert!(state.accept(&first[0].0, &first[0].1, 1, 1, &[10, 20, 30, 0]));
-    assert_eq!(state.images[&first[0].1].data(), &[30, 20, 10, 255]);
-    for index in 1..=10 {
-        page.index = index;
-        let requests = state.prepare_page(&workspaces, &windows, "workspaces".into(), page);
-        assert!(requests.len() <= 6);
-        assert!(state.images.is_empty());
-        assert!(!state.accept(&first[1].0, &first[1].1, 1, 1, &[0; 4]));
-    }
-    page.index = 0;
-    let pending = state.prepare_page(&workspaces, &windows, "workspaces".into(), page);
-    windows[0].minimized = true;
-    state.prepare_page(&workspaces, &windows, "workspaces".into(), page);
-    assert!(!state.accept(&pending[0].0, &pending[0].1, 1, 1, &[0; 4]));
-    windows.clear();
-    assert!(state
-        .prepare_page(&workspaces, &windows, "workspaces".into(), page)
-        .is_empty());
-    assert!(state.images.is_empty());
-    page.count = 7;
-    assert!(state
-        .prepare_page(&workspaces, &windows, "workspaces".into(), page)
-        .is_empty());
-    assert!(state.signature.is_none());
-}
-#[test]
 fn search_finds_named_workspaces_and_keeps_minimized_window_identity() {
     let mut workspaces = entries();
     workspaces.swap(0, 63);
@@ -121,64 +79,42 @@ fn search_finds_named_workspaces_and_keeps_minimized_window_identity() {
 }
 
 #[test]
-fn single_workspace_preview_selects_only_its_window_and_rejects_previous_surface_generations() {
+fn minimized_or_moved_windows_drop_their_preview_and_pixels_become_rgba() {
     let workspaces = workspaces();
     let mut windows = vec![window("first", 1), window("second", 2)];
-    let c = niwoe_tokens::ControlCenter::DEFAULT;
+    let h = niwoe_tokens::Hub::DEFAULT;
     let mut state = HubState::default();
-    let mut page = PreviewPage {
-        index: 0,
-        count: 6,
-        max_width: c.room_preview_width,
-        max_height: c.room_preview_height,
+    let requests = state.prepare(&workspaces, &windows, "output-1".into());
+    assert_eq!(requests.len(), 2);
+    assert!(!state.accept(&requests[1].0, "second", h.preview_width + 1, 1, &[0; 4]));
+    let requests = {
+        state.clear();
+        state.prepare(&workspaces, &windows, "output-1".into())
     };
-    let management = state.prepare_page(&workspaces, &windows, "output-1".into(), page);
-    assert_eq!(management.len(), 2);
-    page.count = 1;
-    page.max_height = c.config_preview_capture_height;
-    let selected = std::slice::from_ref(&workspaces[1]);
-    let configuration = state.prepare_page(selected, &windows, "output-1".into(), page);
-    assert_eq!(configuration.len(), 1);
-    assert_eq!(configuration[0].1, "second");
-    assert!(state
-        .prepare_page(selected, &windows, "output-1".into(), page)
-        .is_empty());
-    assert!(!state.accept(&management[1].0, "second", 1, 1, &[0; 4]));
-    let pixels =
-        [10, 20, 30, 0].repeat((c.room_preview_width * c.config_preview_capture_height) as usize);
+    let pixels = [10, 20, 30, 0].repeat((h.preview_width * h.preview_height) as usize);
     assert!(state.accept(
-        &configuration[0].0,
+        &requests[1].0,
         "second",
-        c.room_preview_width,
-        c.config_preview_capture_height,
+        h.preview_width,
+        h.preview_height,
         &pixels
     ));
-    assert_eq!(state.images.len(), 1);
     assert_eq!(&state.images["second"].data()[..4], &[30, 20, 10, 255]);
-    assert_eq!(state.images["second"].data().len(), pixels.len());
     windows[1].minimized = true;
-    assert!(state
-        .prepare_page(selected, &windows, "output-1".into(), page)
-        .is_empty());
+    assert_eq!(
+        state
+            .prepare(&workspaces, &windows, "output-1".into())
+            .len(),
+        1
+    );
     assert!(state.images.is_empty());
     windows[1].minimized = false;
-    let restored = state.prepare_page(selected, &windows, "output-1".into(), page);
-    assert_eq!(restored.len(), 1);
-    windows[1].workspace = 1;
-    assert!(state
-        .prepare_page(selected, &windows, "output-1".into(), page)
-        .is_empty());
-    assert!(!state.accept(&restored[0].0, "second", 1, 1, &[0; 4]));
-    state.clear();
+    windows[1].workspace = 3;
+    let moved = state.prepare(&workspaces, &windows, "output-1".into());
+    assert_eq!(moved.len(), 2);
+    assert_eq!(moved[1].1, "second");
     assert!(state.images.is_empty());
-    assert!(state.pending.is_empty());
-    page.count = 6;
-    assert!(state
-        .prepare_page(&workspaces, &windows, "output-1".into(), page)
-        .is_empty());
-    assert!(state.signature.is_none());
 }
-
 #[test]
 fn scroll_direction_matches_wayland_and_ignores_horizontal_frames() {
     assert_eq!(scroll_back(1, 15.0), Some(false));

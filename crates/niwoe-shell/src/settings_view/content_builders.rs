@@ -62,7 +62,7 @@ pub(crate) fn build_settings_widget_tree(
     height: u32,
     selected: SettingsCategory,
     search: &str,
-    back_to_rooms: bool,
+    back_to_panel: bool,
     available_themes: &[String],
     current_theme: &str,
     available_wallpapers: &[WallpaperEntry],
@@ -117,7 +117,7 @@ pub(crate) fn build_settings_widget_tree(
     let sidebar = Box::new(crate::control_center::Sidebar::new(
         height,
         page,
-        if back_to_rooms {
+        if back_to_panel {
             "‹ Zurück"
         } else {
             "‹ Zurück zum Hub"

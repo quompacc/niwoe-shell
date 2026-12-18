@@ -8,21 +8,14 @@ impl NiwoeShell {
             Keysym::Escape => {
                 self.close_workspace_popup(CommitReason::Input);
             }
-            Keysym::Return | Keysym::KP_Enter | Keysym::F2 => {
+            Keysym::Return | Keysym::KP_Enter => {
                 if let Some(entry) = self
                     .workspace_state
                     .entries
                     .get(self.workspace_state.selected)
                 {
                     let workspace = entry.workspace;
-                    if key == Keysym::F2 {
-                        self.open_room_editor(qh, workspace);
-                    } else {
-                        self.handle_workspace_click(
-                            qh,
-                            crate::ClickAction::SwitchWorkspace(workspace),
-                        );
-                    }
+                    self.handle_workspace_click(qh, crate::ClickAction::SwitchWorkspace(workspace));
                 }
                 return;
             }

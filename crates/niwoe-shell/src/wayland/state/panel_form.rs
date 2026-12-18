@@ -85,15 +85,12 @@ impl NiwoeShell {
         if !self.control_center_visible() {
             self.show_control_center_layer(qh);
         }
-        self.room_management_open = false;
-        self.room_configuration_id = None;
-        self.workspace_state.rooms.edit = None;
         self.launcher_settings_open = false;
-        self.settings_return_to_room_management = false;
+        self.settings_return_to_panel = false;
         self.hub_search_active = false;
         self.search_query.clear();
         self.hovered_bento_idx = None;
-        self.room_keyboard_focus = None;
+        self.hub_keyboard_focus = None;
         let state = &mut self.panel_settings;
         if !state.open {
             state.open = true;

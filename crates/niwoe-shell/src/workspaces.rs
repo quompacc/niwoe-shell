@@ -21,7 +21,6 @@ pub(crate) fn page_size() -> usize {
 pub struct WorkspacePopupState {
     pub selected: usize,
     pub clicks: Vec<ClickZone>,
-    pub(crate) rooms: crate::room_editor::RoomUi,
     /// Workspaces of the focused output, from niri; panel and popup read it.
     pub(crate) entries: Vec<crate::wayland::WorkspaceEntry>,
 }
@@ -31,7 +30,6 @@ impl WorkspacePopupState {
         Self {
             selected: 0,
             clicks: Vec::new(),
-            rooms: Default::default(),
             entries: Vec::new(),
         }
     }
@@ -112,16 +110,8 @@ pub fn draw_workspace_popup(
         painter,
         font,
         theme,
-        if state.rooms.edit.is_some() {
-            "Raum bearbeiten"
-        } else {
-            "Arbeitsbereiche · Pfeile wählen, Enter öffnet"
-        },
+        "Arbeitsbereiche · Pfeile wählen, Enter öffnet",
     );
-    if state.rooms.edit.is_some() {
-        crate::room_editor::draw(painter, font, theme, &state.rooms, &mut state.clicks);
-        return;
-    }
 
     let (left, top, tile_w, tile_h) = grid_geometry();
 

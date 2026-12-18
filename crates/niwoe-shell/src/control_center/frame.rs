@@ -1,5 +1,5 @@
-//! Drawing helpers shared by every Control Center page (settings, Leiste and
-//! the remaining room pages). Pure geometry and paint calls, no state.
+//! Drawing helpers shared by every Control Center page (settings and the
+//! Leiste). Pure geometry and paint calls, no state.
 use niwoe_tokens::{Color, Controls, Interaction, Radius, Spacing, Typography};
 use niwoe_ui::{
     effect::{
@@ -9,10 +9,6 @@ use niwoe_ui::{
     paint::Rect,
 };
 use tiny_skia::PixmapMut;
-
-pub(crate) fn alpha(color: Color, value: u8) -> Color {
-    Color { a: value, ..color }
-}
 
 pub(crate) fn fill(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: i32) {
     if let Some(path) = rounded_rect_path(rect, radius) {
@@ -137,14 +133,12 @@ pub(crate) fn draw_sidebar(
     pm: &mut PixmapMut<'_>,
     height: u32,
     active: super::Page,
-    configuring: bool,
     config: &niwoe_config::ThemeConfig,
 ) {
     super::draw_sidebar(
         pm,
         height,
         active,
-        configuring,
         &crate::ui::tokens::theme_from_config(config),
     );
 }

@@ -163,77 +163,6 @@ impl NiwoeShell {
                     panel_preview.as_deref(),
                     &self.theme,
                 );
-            } else if self.room_management_open {
-                let rooms = &self.workspace_state.rooms.snapshot.rooms;
-                let draft = niwoe_ipc::RoomEntry {
-                    preferences: Default::default(),
-                    id: 0,
-                    workspace: 0,
-                    name: "Neuer Raum".into(),
-                    description: String::new(),
-                    assignment: niwoe_ipc::RoomAssignment::Free,
-                };
-                if let Some((room, edit, order)) =
-                    self.room_configuration_id.and_then(|id| {
-                        let edit = self
-                            .workspace_state
-                            .rooms
-                            .edit
-                            .as_ref()
-                            .filter(|edit| edit.id == id)?;
-                        if id == 0 {
-                            return Some((&draft, edit, rooms.len()));
-                        }
-                        let Some(order) = rooms.iter().position(|room| room.id == id) else {
-                            return Some((&draft, edit, edit.position));
-                        };
-                        Some((&rooms[order], edit, order))
-                    })
-                {
-                    crate::room_management_view::draw_room_configuration(
-                        &mut content,
-                        content_width,
-                        content_height,
-                        room,
-                        edit,
-                        order,
-                        rooms.len(),
-                        rooms,
-                        &self.windows,
-                        &self.workspace_state.rooms.message,
-                        self.workspace_state.rooms.pending.is_some()
-                            || (edit.id != 0 && !rooms.iter().any(|room| room.id == edit.id)),
-                        self.room_configuration_scroll_y,
-                        &self.icon_cache,
-                        &self.hub,
-                        &self.launcher_state.apps,
-                        &self.theme,
-                    );
-                } else {
-                    let visible_rooms = self
-                        .workspace_state
-                        .rooms
-                        .list
-                        .visible(rooms, &self.workspace_window_counts);
-                    crate::room_management_view::draw_room_management(
-                        &mut content,
-                        content_width,
-                        content_height,
-                        &visible_rooms,
-                        rooms,
-                        hub_active_workspace,
-                        &self.workspace_window_counts,
-                        &self.windows,
-                        self.hovered_bento_idx,
-                        self.room_keyboard_focus,
-                        self.room_management_page,
-                        &self.workspace_state.rooms.list,
-                        &self.icon_cache,
-                        &self.hub,
-                        &self.launcher_state.apps,
-                        &self.theme,
-                    );
-                }
             } else if self.launcher_settings_open {
                 crate::settings_view::draw_settings_launcher(
                     &mut content,
@@ -241,7 +170,7 @@ impl NiwoeShell {
                     content_height,
                     self.settings_category,
                     &self.settings_search,
-                    self.settings_return_to_room_management,
+                    self.settings_return_to_panel,
                     self.control_center_nav.widget_focus,
                     &self.available_themes,
                     &self.theme_name,

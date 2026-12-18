@@ -16,7 +16,7 @@ use crate::{
 pub enum QuickSettingsHit {
     Card,
     Settings,
-    Room,
+    Workspace,
     Logout,
     Network,
     Bluetooth,
@@ -42,7 +42,7 @@ thread_local! {
     static DISPLAY: Cell<Rect> = const { Cell::new(ZERO_RECT) };
     static AUDIO_MUTE: Cell<Rect> = const { Cell::new(ZERO_RECT) };
     static VOLUME: Cell<Rect> = const { Cell::new(ZERO_RECT) };
-    static ROOM: Cell<Rect> = const { Cell::new(ZERO_RECT) };
+    static WORKSPACE: Cell<Rect> = const { Cell::new(ZERO_RECT) };
     static POWER_PROFILE: Cell<Rect> = const { Cell::new(ZERO_RECT) };
     static LOCK: Cell<Rect> = const { Cell::new(ZERO_RECT) };
     static LOGOUT: Cell<Rect> = const { Cell::new(ZERO_RECT) };
@@ -58,7 +58,7 @@ pub struct QuickSettingsState<'a> {
     pub audio_status: crate::deck_mutation::Status,
     pub power_status: crate::deck_mutation::Status,
     pub power_profile: Option<PowerProfile>,
-    pub room_name: &'a str,
+    pub workspace_name: &'a str,
     pub power_armed: bool,
     pub logout_armed: bool,
 }
@@ -164,8 +164,8 @@ pub fn draw(
         font,
         theme,
         status,
-        "Aktueller Raum",
-        state.room_name,
+        "Arbeitsbereich",
+        state.workspace_name,
     );
     text(
         painter,
@@ -176,7 +176,7 @@ pub fn draw(
         status.y + gap.xl,
         false,
     );
-    ROOM.with(|slot| slot.set(status));
+    WORKSPACE.with(|slot| slot.set(status));
     let action_width = (width - q.tile_gap * 2) / 3;
     let lock = Rect {
         x: q.outer_pad,
@@ -395,7 +395,7 @@ pub fn hit_test(width: u32, height: u32, x: f64, y: f64) -> Option<QuickSettings
     }
     for (slot, hit) in [
         (&SETTINGS, QuickSettingsHit::Settings),
-        (&ROOM, QuickSettingsHit::Room),
+        (&WORKSPACE, QuickSettingsHit::Workspace),
         (&NETWORK, QuickSettingsHit::Network),
         (&BLUETOOTH, QuickSettingsHit::Bluetooth),
         (&DISPLAY, QuickSettingsHit::Display),

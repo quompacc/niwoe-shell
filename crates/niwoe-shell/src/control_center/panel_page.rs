@@ -198,13 +198,7 @@ pub(crate) fn draw(
         p.background,
         Radius::DEFAULT.none,
     );
-    draw_sidebar(
-        &mut pm,
-        height,
-        crate::control_center::Page::Panel,
-        false,
-        config,
-    );
+    draw_sidebar(&mut pm, height, crate::control_center::Page::Panel, config);
     let x = C.sidebar_width + C.outer_pad;
     let available = width as i32 - x - C.outer_pad;
     let heading = Rect {
