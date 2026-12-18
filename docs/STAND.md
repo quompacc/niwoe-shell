@@ -183,11 +183,6 @@ Leiste und Hub“ (privates Artifact):
 
 ## Offen für später
 
-- **`pam-sys` ersetzen** durch eigene FFI-Deklarationen in `niwoe-lock`
-  (`pam_start`, `pam_authenticate`, `pam_end`, Gesprächsfunktion, 7
-  Konstanten). Grund: Void liefert kein unversioniertes `libclang.so`, das
-  bindgen über `clang-sys` braucht. Die CI legt bis dahin einen Symlink an.
-  Erster Commit von Phase 2, mit Tests.
 - `actions/checkout` und `actions/cache` auf eine Version mit Node.js 24
   anheben (bisher nur eine Warnung).
 - Void liefert Rust 1.99, gebaut wird mit 1.100. Wichtig für die XBPS-Pakete
