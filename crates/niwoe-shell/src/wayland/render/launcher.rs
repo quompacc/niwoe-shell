@@ -147,7 +147,7 @@ impl NiwoeShell {
             // Draw and hit-test the same card fitted to the logical layer size.
             let lw = content_width as usize;
             let lh = content_height as usize;
-            let mut content = vec![0u8; lw * lh * 4];
+            let mut content = crate::render_scratch::bytes(lw * lh * 4);
             let armed_power: Option<(&str, f32)> = self.armed_power.as_ref().map(|(id, at)| {
                 let p = (at.elapsed().as_millis() as f32 / crate::POWER_ARM_TIMEOUT_MS as f32)
                     .clamp(0.0, 1.0);
@@ -300,10 +300,13 @@ impl NiwoeShell {
             // The pointer path applies the exact inverse canvas/fitted ratio.
             let (lw, lh) = (fitted_width as usize, fitted_height as usize);
             if (content_width, content_height) != (fitted_width, fitted_height) {
-                if let Some(source) =
-                    image::RgbaImage::from_raw(content_width, content_height, content)
-                {
-                    content = image::imageops::resize(
+                // Only below the minimum canvas size; this path allocates.
+                if let Some(source) = image::ImageBuffer::<image::Rgba<u8>, &[u8]>::from_raw(
+                    content_width,
+                    content_height,
+                    content.as_slice(),
+                ) {
+                    *content = image::imageops::resize(
                         &source,
                         fitted_width,
                         fitted_height,

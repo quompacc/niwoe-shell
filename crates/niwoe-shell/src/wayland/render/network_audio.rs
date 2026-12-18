@@ -18,7 +18,7 @@ impl NiwoeShell {
             .map(crate::hub_state::workspace_title)
             .unwrap_or_else(|| format!("Arbeitsbereich {active_workspace}"));
 
-        let mut card_buf = vec![0u8; (card_w as usize) * (card_h as usize) * 4];
+        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             network_popup::draw_network_popup(
@@ -149,7 +149,7 @@ impl NiwoeShell {
         let card_w = AUDIO_POPUP_WIDTH;
         let card_h = AUDIO_POPUP_HEIGHT;
 
-        let mut card_buf = vec![0u8; (card_w as usize) * (card_h as usize) * 4];
+        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             audio_popup::draw_audio_popup(
@@ -224,7 +224,7 @@ impl NiwoeShell {
         let card_w = crate::VOLUME_OSD_WIDTH;
         let card_h = crate::VOLUME_OSD_HEIGHT;
 
-        let mut card_buf = vec![0u8; (card_w as usize) * (card_h as usize) * 4];
+        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             if let Some(ref label) = self.osd_power_profile {

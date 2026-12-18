@@ -31,7 +31,7 @@ impl NiwoeShell {
         let card_w = surface_w.saturating_sub(pad2).max(1);
         let card_h = surface_h.saturating_sub(pad2).max(1);
 
-        let mut card_buf = vec![0u8; (card_w as usize) * (card_h as usize) * 4];
+        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         let items = crate::context_menu::desktop_item_list();
         let mut panels = vec![Rect {
             x: 0,

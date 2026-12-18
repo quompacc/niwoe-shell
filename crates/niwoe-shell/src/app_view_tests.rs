@@ -107,7 +107,7 @@ fn native_launcher_renders_real_results_and_empty_state() {
                 for p in rgba.as_chunks_mut::<4>().0 {
                     p.swap(0, 2);
                 }
-                Pixmap::from_vec(
+                tiny_skia::Pixmap::from_vec(
                     rgba,
                     tiny_skia::IntSize::from_wh(L.width as u32, L.height as u32).unwrap(),
                 )

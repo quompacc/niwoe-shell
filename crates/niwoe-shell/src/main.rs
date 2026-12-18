@@ -34,6 +34,7 @@ mod power_profile;
 mod printers;
 mod process;
 mod quick_settings_popup;
+mod render_scratch;
 mod settings_refresh;
 mod settings_view;
 mod soft_shadow;

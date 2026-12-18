@@ -54,7 +54,7 @@ pub(crate) fn draw_settings_launcher(
     if canvas.len() != expected {
         return;
     }
-    let Some(mut pixmap) = Pixmap::new(width, height) else {
+    let Some(mut pixmap) = crate::render_scratch::pixmap(width, height) else {
         return;
     };
     let theme = settings_theme_from_config(theme_config);

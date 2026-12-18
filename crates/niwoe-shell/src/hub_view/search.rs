@@ -30,7 +30,7 @@ pub(crate) fn draw_search(
     icons: &crate::icons::IconCache,
     config: &niwoe_config::ThemeConfig,
 ) {
-    let Some(mut image) = Pixmap::new(width, height) else {
+    let Some(mut image) = crate::render_scratch::pixmap(width, height) else {
         return;
     };
     let p = crate::ui::tokens::theme_from_config(config).palette;

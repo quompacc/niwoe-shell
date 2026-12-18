@@ -7,7 +7,6 @@ use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path, truncate_to_fit},
     paint::Rect,
 };
-use tiny_skia::Pixmap;
 
 const H: Hub = Hub::DEFAULT;
 const S: Spacing = Spacing::DEFAULT;
@@ -85,7 +84,7 @@ pub(crate) fn draw_hub(
     if canvas.len() != width as usize * height as usize * 4 {
         return;
     }
-    let Some(mut image) = Pixmap::new(width, height) else {
+    let Some(mut image) = crate::render_scratch::pixmap(width, height) else {
         return;
     };
     let theme = crate::ui::tokens::glass_theme_from_config(config);

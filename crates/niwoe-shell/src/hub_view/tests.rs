@@ -67,7 +67,7 @@ fn hub_renders_workspace_and_capability_overview() {
         for pixel in canvas.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }
-        Pixmap::from_vec(canvas, tiny_skia::IntSize::from_wh(width, height).unwrap())
+        tiny_skia::Pixmap::from_vec(canvas, tiny_skia::IntSize::from_wh(width, height).unwrap())
             .unwrap()
             .save_png(path)
             .unwrap();

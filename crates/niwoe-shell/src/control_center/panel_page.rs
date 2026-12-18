@@ -181,7 +181,7 @@ pub(crate) fn draw(
     preview: Option<&Pixmap>,
     config: &niwoe_config::ThemeConfig,
 ) {
-    let Some(mut image) = Pixmap::new(width, height) else {
+    let Some(mut image) = crate::render_scratch::pixmap(width, height) else {
         return;
     };
     let mut pm = image.as_mut();

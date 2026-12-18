@@ -18,7 +18,7 @@ impl NiwoeShell {
         let card_h = CALENDAR_POPUP_HEIGHT;
 
         // Render the card into its own temp buffer at card-natural size.
-        let mut card_buf = vec![0u8; (card_w as usize) * (card_h as usize) * 4];
+        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             crate::popup_card::draw_card_body(&mut painter, &self.theme);
@@ -243,7 +243,7 @@ impl NiwoeShell {
         let card_h = WORKSPACE_POPUP_HEIGHT;
         let active_workspace = self.panel_active_workspace() as u32;
 
-        let mut card_buf = vec![0u8; (card_w as usize) * (card_h as usize) * 4];
+        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             workspaces::draw_workspace_popup(

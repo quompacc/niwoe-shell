@@ -13,7 +13,7 @@ impl NiwoeShell {
         let card_w = surface_w.saturating_sub(pad2).max(1);
         let card_h = surface_h.saturating_sub(pad2).max(1);
 
-        let mut card_buf = vec![0u8; (card_w as usize) * (card_h as usize) * 4];
+        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             let title = self
@@ -119,7 +119,7 @@ impl NiwoeShell {
         let card_w = NOTIFICATION_WIDTH;
         let card_h = NOTIFICATION_HEIGHT;
 
-        let mut card_buf = vec![0u8; (card_w as usize) * (card_h as usize) * 4];
+        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             notification_popup::draw_notification(&mut painter, &self.font, &self.theme, &notif);

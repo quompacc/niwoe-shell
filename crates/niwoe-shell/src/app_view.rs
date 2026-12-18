@@ -11,7 +11,7 @@ use niwoe_ui::{
     style::Color,
 };
 use std::collections::HashSet;
-use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
+use tiny_skia::{PixmapMut, PixmapPaint, Transform};
 const L: Launcher = Launcher::HUB;
 const S: Spacing = Spacing::DEFAULT;
 const ROW: i32 = L.app_card_height + L.grid_gap;
@@ -146,7 +146,7 @@ pub(crate) fn draw_command_palette(
     if canvas.len() != width as usize * height as usize * 4 {
         return;
     }
-    let Some(mut image) = Pixmap::new(width, height) else {
+    let Some(mut image) = crate::render_scratch::pixmap(width, height) else {
         return;
     };
     let theme = crate::ui::tokens::glass_theme_from_config(config);

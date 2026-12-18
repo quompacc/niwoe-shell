@@ -124,7 +124,7 @@ pub(crate) fn draw_panel_ui(
         return;
     };
 
-    let Some(mut pixmap) = Pixmap::new(width, height) else {
+    let Some(mut pixmap) = crate::render_scratch::pixmap(width, height) else {
         return;
     };
     // Edge-attached bar: one token-driven surface and a quiet bottom separator.
