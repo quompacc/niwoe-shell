@@ -20,7 +20,7 @@ use tokio::sync::oneshot;
 use tracing::{debug, error, info, warn};
 use zbus::{
     interface, proxy,
-    zvariant::{OwnedObjectPath, OwnedValue, Value},
+    zvariant::{OwnedValue, Value},
 };
 
 mod registration;
@@ -187,15 +187,6 @@ impl AgentService {
     }
 }
 
-#[proxy(
-    interface = "org.freedesktop.ConsoleKit.Manager",
-    default_service = "org.freedesktop.ConsoleKit",
-    default_path = "/org/freedesktop/ConsoleKit/Manager"
-)]
-trait ConsoleKitManager {
-    fn get_session_for_cookie(&self, cookie: &str) -> zbus::Result<OwnedObjectPath>;
-}
-
 fn unix_session_subject(session_id: &str) -> (String, HashMap<String, Value<'static>>) {
     let mut details: HashMap<String, Value<'static>> = HashMap::new();
     details.insert(
@@ -226,14 +217,8 @@ fn parse_identities(raw: &[(String, HashMap<String, OwnedValue>)]) -> Vec<Identi
 /// runtime, same pattern as niwoe-shell's notifications daemon).
 /// Returns the calloop receiver end that the UI loop should drain.
 ///
-/// `session_id` is the polkit subject id, normally `XDG_SESSION_ID`. OpenBSD's
-/// `ck-launch-session` instead supplies `XDG_SESSION_COOKIE`, which is resolved
-/// against ConsoleKit on the system bus before registration.
-pub fn spawn(
-    session_id: Option<String>,
-    session_cookie: Option<String>,
-    locale: String,
-) -> std::io::Result<cchannel::Channel<DbusEvent>> {
+/// `session_id` is the polkit subject id from `XDG_SESSION_ID` (elogind).
+pub fn spawn(session_id: String, locale: String) -> std::io::Result<cchannel::Channel<DbusEvent>> {
     let (tx, rx) = cchannel::channel::<DbusEvent>();
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<(), String>>();
     let failure_tx = ready_tx.clone();
@@ -252,7 +237,7 @@ pub fn spawn(
                 }
             };
             rt.block_on(async move {
-                if let Err(e) = run(tx, session_id, session_cookie, locale, ready_tx).await {
+                if let Err(e) = run(tx, session_id, locale, ready_tx).await {
                     let _ = failure_tx.send(Err(e.to_string()));
                     error!(error = %e, "polkit: dbus serve failed; agent disabled");
                 }
@@ -276,8 +261,7 @@ pub fn spawn(
 
 async fn run(
     tx: cchannel::Sender<DbusEvent>,
-    session_id: Option<String>,
-    session_cookie: Option<String>,
+    session_id: String,
     locale: String,
     ready_tx: std::sync::mpsc::Sender<Result<(), String>>,
 ) -> zbus::Result<()> {
@@ -295,30 +279,9 @@ async fn run(
         .build()
         .await?;
 
-    let session_id = resolve_session_id(&conn, session_id, session_cookie).await?;
     let result = registration::maintain(&conn, &service, &session_id, &locale, ready_tx).await;
     service.cancel_pending();
     result
-}
-
-async fn resolve_session_id(
-    conn: &zbus::Connection,
-    session_id: Option<String>,
-    session_cookie: Option<String>,
-) -> zbus::Result<String> {
-    if let Some(session_id) = session_id {
-        return Ok(session_id);
-    }
-    let cookie = session_cookie.ok_or(zbus::Error::MissingParameter("XDG_SESSION_COOKIE"))?;
-    let proxy = ConsoleKitManagerProxy::new(conn).await?;
-    let path = proxy.get_session_for_cookie(&cookie).await?;
-    consolekit_session_id(path.as_str())
-        .ok_or_else(|| zbus::Error::Failure(format!("invalid ConsoleKit session path: {path}")))
-}
-
-fn consolekit_session_id(path: &str) -> Option<String> {
-    path.starts_with("/org/freedesktop/ConsoleKit/Session")
-        .then(|| path.to_string())
 }
 
 #[cfg(test)]
@@ -337,15 +300,6 @@ mod tests {
             details.get("session-id"),
             Some(&Value::from("c2".to_string()))
         );
-    }
-
-    #[test]
-    fn consolekit_object_path_is_the_polkit_session_id() {
-        assert_eq!(
-            consolekit_session_id("/org/freedesktop/ConsoleKit/Session1").as_deref(),
-            Some("/org/freedesktop/ConsoleKit/Session1")
-        );
-        assert_eq!(consolekit_session_id("/"), None);
     }
 
     #[test]

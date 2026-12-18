@@ -5,8 +5,6 @@
 
 mod auth;
 mod dbus;
-#[cfg(target_os = "openbsd")]
-mod openbsd_sandbox;
 mod singleton;
 mod ui;
 mod wayland;
@@ -77,19 +75,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     };
 
-    let session_id = std::env::var("XDG_SESSION_ID")
+    let Some(session_id) = std::env::var("XDG_SESSION_ID")
         .ok()
-        .filter(|value| !value.is_empty());
-    let session_cookie = std::env::var("XDG_SESSION_COOKIE")
-        .ok()
-        .filter(|value| !value.is_empty());
-    if session_id.is_none() && session_cookie.is_none() {
-        return Err("neither XDG_SESSION_ID nor XDG_SESSION_COOKIE is set".into());
-    }
+        .filter(|value| !value.is_empty())
+    else {
+        return Err("XDG_SESSION_ID is not set (no elogind session?)".into());
+    };
     let locale = std::env::var("LANG").unwrap_or_else(|_| "en_US.UTF-8".to_string());
 
     info!(
-        session_id = session_id.as_deref().unwrap_or("<resolve via ConsoleKit>"),
+        session_id = %session_id,
         locale = %locale,
         "niwoe-polkit-agent starting"
     );
@@ -118,7 +113,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     info!(theme = %theme_manager.current().name, "theme loaded");
 
     // D-Bus thread sends BeginAuth/Cancel events to us.
-    let dbus_rx = dbus::spawn(session_id, session_cookie, locale)?;
+    let dbus_rx = dbus::spawn(session_id, locale)?;
 
     // PAM worker threads send their results back via this channel.
     let (pam_tx, pam_rx) = cchannel::<PamResult>();
@@ -131,9 +126,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     event_queue.roundtrip(&mut state)?;
     event_queue.roundtrip(&mut state)?;
     state.ensure_required_globals()?;
-
-    #[cfg(target_os = "openbsd")]
-    openbsd_sandbox::install()?;
 
     let mut event_loop: EventLoop<'static, AppState> = EventLoop::try_new()?;
     let loop_handle = event_loop.handle();

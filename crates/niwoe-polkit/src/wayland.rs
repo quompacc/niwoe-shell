@@ -31,37 +31,13 @@ use crate::dbus::{AuthRequest, Identity, Outcome};
 use crate::ui;
 
 fn create_anonymous_shm() -> std::io::Result<OwnedFd> {
-    #[cfg(target_os = "openbsd")]
-    {
-        unsafe extern "C" {
-            fn shm_mkstemp(template: *mut libc::c_char) -> libc::c_int;
-        }
-
-        let mut template = *b"/niwoe-polkit.XXXXXXXXXX\0";
-        // SAFETY: the template is writable, NUL-terminated, and has the six
-        // trailing X characters required by OpenBSD's shm_mkstemp(3).
-        let raw_fd = unsafe { shm_mkstemp(template.as_mut_ptr().cast()) };
-        if raw_fd < 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        // SAFETY: shm_mkstemp returned a new descriptor owned by this call.
-        let fd = unsafe { OwnedFd::from_raw_fd(raw_fd) };
-        if unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) } < 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        Ok(fd)
+    // SAFETY: the name is a static NUL-terminated C string.
+    let raw_fd = unsafe { libc::memfd_create(c"niwoe-polkit".as_ptr(), libc::MFD_CLOEXEC) };
+    if raw_fd < 0 {
+        return Err(std::io::Error::last_os_error());
     }
-
-    #[cfg(not(target_os = "openbsd"))]
-    {
-        // SAFETY: the name is a static NUL-terminated C string.
-        let raw_fd = unsafe { libc::memfd_create(c"niwoe-polkit".as_ptr(), libc::MFD_CLOEXEC) };
-        if raw_fd < 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        // SAFETY: memfd_create returned a new descriptor owned by this call.
-        Ok(unsafe { OwnedFd::from_raw_fd(raw_fd) })
-    }
+    // SAFETY: memfd_create returned a new descriptor owned by this call.
+    Ok(unsafe { OwnedFd::from_raw_fd(raw_fd) })
 }
 
 pub struct PamResult {
