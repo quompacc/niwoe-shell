@@ -226,8 +226,10 @@ impl NiwoeShell {
             "unmap_calendar_popup: reason={:?} open={} configured={} surface=calendar attach_none=true commit=true",
             reason, self.calendar_popup_open, self.calendar_configured
         );
-        self.calendar_layer.wl_surface().attach(None, 0, 0);
-        self.calendar_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.calendar_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
         self.calendar_dirty = false;
     }
 
@@ -320,8 +322,10 @@ impl NiwoeShell {
             "unmap_workspace_popup: reason={:?} open={} configured={} surface=workspace attach_none=true commit=true",
             reason, self.workspace_popup_open, self.workspace_configured
         );
-        self.workspace_layer.wl_surface().attach(None, 0, 0);
-        self.workspace_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.workspace_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
         self.workspace_dirty = false;
     }
 }

@@ -20,6 +20,22 @@ use super::{
 
 const CANVAS_RETRY_ATTEMPTS: usize = 2;
 
+/// Unmap a layer surface by committing a null buffer.
+///
+/// An unmapped layer surface returns to its freshly created state, and niri
+/// (smithay) takes that to include the default layer, Background. Without
+/// putting the layer back, the next map draws the surface behind every
+/// window, so the Hub reopened invisibly. Anchor, size and keyboard mode are
+/// re-asserted by each surface's own open path.
+pub(crate) fn unmap_layer_surface(
+    surface: &smithay_client_toolkit::shell::wlr_layer::LayerSurface,
+    layer: smithay_client_toolkit::shell::wlr_layer::Layer,
+) {
+    surface.wl_surface().attach(None, 0, 0);
+    surface.commit();
+    surface.set_layer(layer);
+}
+
 include!("render/core.rs");
 include!("render/desktop_overlays.rs");
 include!("render/launcher.rs");

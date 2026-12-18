@@ -193,8 +193,10 @@ impl NiwoeShell {
         self.osd_power_profile = None;
         self.volume_osd_hide_at = None;
         self.audio_volume_dragging = false;
-        self.network_layer.wl_surface().attach(None, 0, 0);
-        self.network_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.network_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
         self.network_configured = false;
         let _ = reason;
     }

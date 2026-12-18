@@ -128,8 +128,10 @@ impl NiwoeShell {
             "unmap_network_popup: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
             reason, self.network_popup_open, self.network_configured
         );
-        self.network_layer.wl_surface().attach(None, 0, 0);
-        self.network_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.network_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
         self.network_dirty = false;
         // network_layer is shared with audio and SNI popups. After unmap we
         // must wait for a fresh configure before committing another buffer,
@@ -302,8 +304,10 @@ impl NiwoeShell {
             "unmap_audio_popup: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
             reason, self.audio_popup_open, self.network_configured
         );
-        self.network_layer.wl_surface().attach(None, 0, 0);
-        self.network_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.network_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
         self.audio_dirty = false;
         self.network_configured = false;
     }

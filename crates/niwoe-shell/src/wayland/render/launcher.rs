@@ -411,6 +411,10 @@ impl NiwoeShell {
         );
         self.launcher_layer.wl_surface().attach(None, 0, 0);
         self.commit_surface(CommitSurfaceKind::Launcher, reason);
+        // See unmap_layer_surface: the reset surface would come back on the
+        // Background layer, behind every window.
+        self.launcher_layer
+            .set_layer(smithay_client_toolkit::shell::wlr_layer::Layer::Top);
         self.launcher_dirty = false;
     }
 }

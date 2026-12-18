@@ -1,6 +1,5 @@
-use smithay_client_toolkit::shell::{
-    wlr_layer::{Anchor, LayerShellHandler, LayerSurface, LayerSurfaceConfigure},
-    WaylandSurface,
+use smithay_client_toolkit::shell::wlr_layer::{
+    Anchor, LayerShellHandler, LayerSurface, LayerSurfaceConfigure,
 };
 use tracing::{debug, warn};
 use wayland_client::{Connection, QueueHandle};
@@ -132,8 +131,10 @@ impl LayerShellHandler for NiwoeShell {
             self.desktop_configured = true;
             self.desktop_width = width.max(1);
             self.desktop_height = height.max(1);
-            self.desktop_layer.wl_surface().attach(None, 0, 0);
-            self.desktop_layer.commit();
+            crate::wayland::render::unmap_layer_surface(
+                &self.desktop_layer,
+                smithay_client_toolkit::shell::wlr_layer::Layer::Background,
+            );
         } else if self.desktop_menu_layer == *layer {
             // Re-assert the menu's current desired geometry. desktop_menu_width /
             // desktop_menu_height are maintained by open_desktop_context_menu and

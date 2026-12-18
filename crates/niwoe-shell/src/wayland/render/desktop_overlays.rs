@@ -152,8 +152,10 @@ impl NiwoeShell {
         self.desktop_menu_layer
             .set_anchor(Anchor::TOP | Anchor::LEFT);
         self.desktop_menu_layer.set_size(base_w, base_h);
-        self.desktop_menu_layer.wl_surface().attach(None, 0, 0);
-        self.desktop_menu_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.desktop_menu_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
     }
 
     pub(crate) fn draw_wifi_modal(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
@@ -214,7 +216,9 @@ impl NiwoeShell {
             crate::wifi_password_modal::MODAL_WIDTH as u32,
             crate::wifi_password_modal::MODAL_HEIGHT as u32,
         );
-        self.wifi_modal_layer.wl_surface().attach(None, 0, 0);
-        self.wifi_modal_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.wifi_modal_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
     }
 }

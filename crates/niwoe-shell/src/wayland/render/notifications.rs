@@ -91,8 +91,10 @@ impl NiwoeShell {
             "unmap_status_notifier_menu: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
             reason, self.status_notifier_menu_open, self.network_configured
         );
-        self.network_layer.wl_surface().attach(None, 0, 0);
-        self.network_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.network_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
         self.network_dirty = false;
         self.network_configured = false;
     }
@@ -186,8 +188,10 @@ impl NiwoeShell {
             "unmap_notification_popup: reason={:?} configured={} surface=notification attach_none=true commit=true",
             reason, self.notification_configured
         );
-        self.notification_layer.wl_surface().attach(None, 0, 0);
-        self.notification_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.notification_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
         self.notification_dirty = false;
         // Unmapping resets a layer surface to its freshly created state
         // (wlr-layer-shell). Re-arm it right away so the next toast can map
@@ -280,8 +284,10 @@ impl NiwoeShell {
     }
 
     pub(crate) fn unmap_thumbnail_popup(&mut self, _reason: CommitReason) {
-        self.thumbnail_layer.wl_surface().attach(None, 0, 0);
-        self.thumbnail_layer.commit();
+        crate::wayland::render::unmap_layer_surface(
+            &self.thumbnail_layer,
+            smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
+        );
         self.thumbnail_dirty = false;
     }
 
