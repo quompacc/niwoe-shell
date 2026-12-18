@@ -466,6 +466,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) app_view_scroll_y: i32,
     pub(crate) launcher_scroll_remainder: f64,
     pub(crate) launcher_settings_open: bool,
+    /// The last left press landed on the visible Hub.
+    pub(crate) hub_press_armed: bool,
     /// Leiste page of the Control Center (module order and draft).
     pub(crate) panel_settings: crate::control_center::panel_modules::PanelUi,
     pub(crate) settings_return_to_room_management: bool,

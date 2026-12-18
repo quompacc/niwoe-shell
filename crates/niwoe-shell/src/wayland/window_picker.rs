@@ -74,6 +74,12 @@ impl NiwoeShell {
         width: u32,
         height: u32,
     ) -> bool {
+        // A release only acts on the Hub if its press did too; otherwise
+        // the press that closes a Control Center page would open the window
+        // list beneath the pointer on release.
+        if matches!(event, PointerEventKind::Press { button: 0x110, .. }) {
+            self.hub_press_armed = self.hub_visible();
+        }
         if let Some(picker) = &self.window_picker {
             // Switching rooms must wait until the implicit pointer grab ends.
             // Consume the release here so it cannot activate the Hub beneath.
@@ -108,6 +114,7 @@ impl NiwoeShell {
             && !self.panel_settings.open
             && !self.hub_search_active
             && matches!(event, PointerEventKind::Release { button: 0x110, .. })
+            && std::mem::take(&mut self.hub_press_armed)
             && crate::hub_view::hit_windows(pos.0 as i32, pos.1 as i32, width, height)
         {
             if let Some(index) =
