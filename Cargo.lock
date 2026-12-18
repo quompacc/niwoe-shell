@@ -639,6 +639,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "niri-ipc"
+version = "26.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a4adbddf4037ce047854d36a60b5bf80a7990b8db2f0a0b9ede7534b0bae09a"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "niwoe-app-catalog"
 version = "0.5.1"
 dependencies = [
@@ -688,6 +698,15 @@ dependencies = [
  "wayland-protocols",
  "xkbcommon 0.8.0",
  "zeroize",
+]
+
+[[package]]
+name = "niwoe-niri"
+version = "0.5.1"
+dependencies = [
+ "niri-ipc",
+ "serde_json",
+ "tracing",
 ]
 
 [[package]]

@@ -10,6 +10,7 @@ members = [
     "crates/niwoe-tokens",
     "crates/niwoe-app-catalog",
     "crates/niwoe-freetype",
+    "crates/niwoe-niri",
 ]
 
 [workspace.package]

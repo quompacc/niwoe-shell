@@ -1,0 +1,168 @@
+//! Thin adapter between niri's IPC socket and the shell.
+//!
+//! niri owns workspaces, windows and focus. The shell follows niri's event
+//! stream on one background thread and sends actions over short-lived
+//! connections. Nothing here polls: the reader blocks on the socket until
+//! niri writes the next event.
+
+use std::io::{self, BufRead, BufReader, Write};
+use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
+
+pub use niri_ipc::state::EventStreamStatePart;
+use niri_ipc::{state::EventStreamState, Reply, Request, Response};
+pub use niri_ipc::{Action, Event, Window, Workspace, WorkspaceReferenceArg};
+
+/// Which part of the model an event touched, so the shell only redraws
+/// what changed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Change {
+    pub workspaces: bool,
+    pub windows: bool,
+}
+
+/// niri's state as seen through the event stream.
+#[derive(Debug, Default)]
+pub struct Model {
+    state: EventStreamState,
+}
+
+impl Model {
+    pub fn apply(&mut self, event: Event) -> Change {
+        let change = Change {
+            workspaces: matches!(
+                event,
+                Event::WorkspacesChanged { .. }
+                    | Event::WorkspaceActivated { .. }
+                    | Event::WorkspaceActiveWindowChanged { .. }
+                    | Event::WorkspaceUrgencyChanged { .. }
+            ),
+            windows: matches!(
+                event,
+                Event::WindowsChanged { .. }
+                    | Event::WindowOpenedOrChanged { .. }
+                    | Event::WindowClosed { .. }
+                    | Event::WindowFocusChanged { .. }
+                    | Event::WindowUrgencyChanged { .. }
+            ),
+        };
+        let _ = self.state.apply(event);
+        change
+    }
+
+    /// Workspaces ordered by output name, then by niri's index on it.
+    pub fn workspaces(&self) -> Vec<&Workspace> {
+        let mut list: Vec<_> = self.state.workspaces.workspaces.values().collect();
+        list.sort_by(|a, b| (&a.output, a.idx).cmp(&(&b.output, b.idx)));
+        list
+    }
+
+    pub fn focused_workspace(&self) -> Option<&Workspace> {
+        self.state
+            .workspaces
+            .workspaces
+            .values()
+            .find(|workspace| workspace.is_focused)
+    }
+
+    /// Windows ordered by workspace position, then by id (opening order).
+    pub fn windows(&self) -> Vec<&Window> {
+        let position = |window: &Window| {
+            window
+                .workspace_id
+                .and_then(|id| self.state.workspaces.workspaces.get(&id))
+                .map(|workspace| (workspace.output.clone(), workspace.idx))
+        };
+        let mut list: Vec<_> = self.state.windows.windows.values().collect();
+        list.sort_by_key(|window| (position(window), window.id));
+        list
+    }
+
+    pub fn focused_window(&self) -> Option<&Window> {
+        self.state
+            .windows
+            .windows
+            .values()
+            .find(|window| window.is_focused)
+    }
+}
+
+/// Path of niri's socket from `$NIRI_SOCKET`.
+pub fn socket_path() -> io::Result<PathBuf> {
+    std::env::var_os(niri_ipc::socket::SOCKET_PATH_ENV)
+        .map(PathBuf::from)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "NIRI_SOCKET is not set"))
+}
+
+/// Subscribe to niri's event stream and hand every event to `on_event` on a
+/// background thread. Connecting happens before returning, so a missing
+/// niri is reported to the caller. The thread ends when niri closes the
+/// stream or `on_event` returns `false`.
+pub fn spawn_event_stream(
+    path: &Path,
+    mut on_event: impl FnMut(Event) -> bool + Send + 'static,
+) -> io::Result<std::thread::JoinHandle<()>> {
+    let mut stream = BufReader::new(UnixStream::connect(path)?);
+    match send_on(&mut stream, &Request::EventStream)? {
+        Ok(Response::Handled) => {}
+        Ok(other) => return Err(unexpected(other)),
+        Err(message) => return Err(io::Error::other(message)),
+    }
+    let _ = stream.get_ref().shutdown(std::net::Shutdown::Write);
+    std::thread::Builder::new()
+        .name("niwoe-niri-events".into())
+        .spawn(move || {
+            let mut line = String::new();
+            loop {
+                line.clear();
+                match stream.read_line(&mut line) {
+                    Ok(0) => {
+                        tracing::warn!("niri closed the event stream");
+                        return;
+                    }
+                    Ok(_) => {}
+                    Err(error) => {
+                        tracing::warn!(%error, "reading niri event stream failed");
+                        return;
+                    }
+                }
+                match serde_json::from_str::<Event>(&line) {
+                    Ok(event) => {
+                        if !on_event(event) {
+                            return;
+                        }
+                    }
+                    // A newer niri may send events this version does not
+                    // know; skip them instead of dropping the stream.
+                    Err(error) => tracing::debug!(%error, "unknown niri event skipped"),
+                }
+            }
+        })
+}
+
+/// Run one niri action over its own connection.
+pub fn run_action(path: &Path, action: Action) -> io::Result<()> {
+    let mut stream = BufReader::new(UnixStream::connect(path)?);
+    match send_on(&mut stream, &Request::Action(action))? {
+        Ok(Response::Handled) => Ok(()),
+        Ok(other) => Err(unexpected(other)),
+        Err(message) => Err(io::Error::other(message)),
+    }
+}
+
+fn send_on(stream: &mut BufReader<UnixStream>, request: &Request) -> io::Result<Reply> {
+    let mut line = serde_json::to_string(request)?;
+    line.push('\n');
+    stream.get_mut().write_all(line.as_bytes())?;
+    line.clear();
+    stream.read_line(&mut line)?;
+    Ok(serde_json::from_str(&line)?)
+}
+
+fn unexpected(response: Response) -> io::Error {
+    io::Error::other(format!("unexpected niri response: {response:?}"))
+}
+
+#[cfg(test)]
+#[path = "tests.rs"]
+mod tests;

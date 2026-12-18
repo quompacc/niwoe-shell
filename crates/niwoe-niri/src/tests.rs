@@ -1,0 +1,165 @@
+use super::*;
+use std::os::unix::net::UnixListener;
+
+fn workspace(id: u64, idx: u8, output: &str, focused: bool) -> Workspace {
+    Workspace {
+        id,
+        idx,
+        name: None,
+        output: Some(output.into()),
+        is_urgent: false,
+        is_active: focused,
+        is_focused: focused,
+        active_window_id: None,
+    }
+}
+
+fn window(id: u64, workspace_id: u64, focused: bool) -> Window {
+    serde_json::from_value(serde_json::json!({
+        "id": id,
+        "title": format!("Fenster {id}"),
+        "app_id": "foot",
+        "pid": null,
+        "workspace_id": workspace_id,
+        "is_focused": focused,
+        "is_floating": false,
+        "is_urgent": false,
+        "layout": {
+            "pos_in_scrolling_layout": null,
+            "tile_size": [100.0, 100.0],
+            "window_size": [100, 100],
+            "tile_pos_in_workspace_view": null,
+            "window_offset_in_tile": [0.0, 0.0]
+        },
+        "focus_timestamp": null
+    }))
+    .expect("window fixture matches niri-ipc")
+}
+
+#[test]
+fn workspaces_are_ordered_by_output_and_index() {
+    let mut model = Model::default();
+    let change = model.apply(Event::WorkspacesChanged {
+        workspaces: vec![
+            workspace(7, 2, "DP-1", false),
+            workspace(3, 1, "HDMI-A-1", false),
+            workspace(5, 1, "DP-1", true),
+        ],
+    });
+    assert_eq!(
+        change,
+        Change {
+            workspaces: true,
+            windows: false
+        }
+    );
+    let ids: Vec<u64> = model.workspaces().iter().map(|w| w.id).collect();
+    assert_eq!(ids, [5, 7, 3]);
+    assert_eq!(model.focused_workspace().map(|w| w.id), Some(5));
+}
+
+#[test]
+fn window_focus_follows_events() {
+    let mut model = Model::default();
+    model.apply(Event::WorkspacesChanged {
+        workspaces: vec![
+            workspace(1, 1, "DP-1", true),
+            workspace(2, 2, "DP-1", false),
+        ],
+    });
+    let change = model.apply(Event::WindowsChanged {
+        windows: vec![window(11, 2, false), window(10, 1, true)],
+    });
+    assert!(change.windows && !change.workspaces);
+    let ids: Vec<u64> = model.windows().iter().map(|w| w.id).collect();
+    assert_eq!(ids, [10, 11]);
+    model.apply(Event::WindowFocusChanged { id: Some(11) });
+    assert_eq!(model.focused_window().map(|w| w.id), Some(11));
+    model.apply(Event::WindowClosed { id: 11 });
+    assert_eq!(model.windows().len(), 1);
+}
+
+fn socket_in_tempdir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("niwoe-niri-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir.join("niri.sock")
+}
+
+#[test]
+fn run_action_sends_one_request_and_reads_the_reply() {
+    let path = socket_in_tempdir("action");
+    let listener = UnixListener::bind(&path).unwrap();
+    let server = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(stream);
+        let mut line = String::new();
+        reader.read_line(&mut line).unwrap();
+        reader
+            .get_mut()
+            .write_all(b"{\"Ok\":\"Handled\"}\n")
+            .unwrap();
+        line
+    });
+    run_action(
+        &path,
+        Action::FocusWorkspace {
+            reference: WorkspaceReferenceArg::Index(3),
+        },
+    )
+    .unwrap();
+    let request: serde_json::Value = serde_json::from_str(&server.join().unwrap()).unwrap();
+    assert_eq!(
+        request,
+        serde_json::json!({"Action": {"FocusWorkspace": {"reference": {"Index": 3}}}})
+    );
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
+
+#[test]
+fn niri_errors_are_reported() {
+    let path = socket_in_tempdir("error");
+    let listener = UnixListener::bind(&path).unwrap();
+    let server = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(stream);
+        let mut line = String::new();
+        reader.read_line(&mut line).unwrap();
+        reader
+            .get_mut()
+            .write_all(b"{\"Err\":\"no such workspace\"}\n")
+            .unwrap();
+    });
+    let error = run_action(&path, Action::FocusWindowPrevious {}).unwrap_err();
+    server.join().unwrap();
+    assert!(error.to_string().contains("no such workspace"));
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
+
+#[test]
+fn event_stream_delivers_events_and_ends_with_the_socket() {
+    let path = socket_in_tempdir("events");
+    let listener = UnixListener::bind(&path).unwrap();
+    let server = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(stream);
+        let mut line = String::new();
+        reader.read_line(&mut line).unwrap();
+        assert_eq!(line.trim(), "\"EventStream\"");
+        let out = reader.get_mut();
+        out.write_all(b"{\"Ok\":\"Handled\"}\n").unwrap();
+        out.write_all(b"{\"SomethingFromTheFuture\":{}}\n").unwrap();
+        out.write_all(b"{\"WindowFocusChanged\":{\"id\":4}}\n")
+            .unwrap();
+    });
+    let (tx, rx) = std::sync::mpsc::channel();
+    let handle = spawn_event_stream(&path, move |event| tx.send(event).is_ok()).unwrap();
+    server.join().unwrap();
+    handle.join().unwrap();
+    let events: Vec<Event> = rx.try_iter().collect();
+    assert!(matches!(
+        events.as_slice(),
+        [Event::WindowFocusChanged { id: Some(4) }]
+    ));
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
