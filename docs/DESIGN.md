@@ -109,6 +109,22 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
 - Arbeitsbereiche als Pillen: breit und im Akzent = aktiv, Länge nach Zahl
   der Fenster, Punkt = leer.
 
+## Benachrichtigungen
+
+Abgenommen am 18.12.2026 (Vergleichsseite, Runde 3).
+
+- Glocke in der rechten Insel zwischen Netz/Ton und Sitzung. Ungelesene
+  Meldungen als kleine Zahl im Akzent. Neu gezeichnet wird nur, wenn eine
+  Meldung kommt oder gelesen wird.
+- Toast: Glaskarte rechts unter der Leiste, im Stil des Hubs. Verschwindet nach
+  einigen Sekunden, ein dünner Balken zeigt die Restzeit; wichtige Meldungen
+  bleiben stehen. Ältere Toasts rutschen darunter und werden kleiner.
+- Verlauf: Klick auf die Glocke öffnet eine Liste mit „Nicht stören“ und „Alle
+  löschen“. Ungelesene Einträge sind hinterlegt, jeder lässt sich einzeln
+  entfernen.
+- Nicht stören: Glocke durchgestrichen, keine Toasts, Meldungen landen
+  trotzdem im Verlauf.
+
 ## Ruhe statt Live-Werte
 
 - Keine Live-Anzeigen von CPU, RAM, Temperatur oder Netzlast, weder in der

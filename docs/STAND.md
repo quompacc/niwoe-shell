@@ -142,8 +142,9 @@ Leiste und Hub“ (privates Artifact):
   (`Quompass_TwistGreen_hell_16x10.png`) und eine mit umgekehrter Helligkeit
   (`Quompass_TwistGreen_Wallpaper_4K_hell_invertiert.png`). Welche besser
   wirkt, ist offen.
-- Offen: Benachrichtigungen (Glocke in der rechten Insel, Toast, Verlauf,
-  Nicht stören) als Runde 3 auf der Vergleichsseite.
+- Benachrichtigungen (Glocke, Toast, Verlauf, Nicht stören) sind als Runde 3
+  abgenommen und stehen in `DESIGN.md`. Helles Wallpaper: das des Nutzers
+  (`Quompass_TwistGreen_hell_16x10.png`), es wirkt ruhiger.
 
 ## Offen für später
 
