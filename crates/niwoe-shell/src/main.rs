@@ -214,34 +214,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// Make the systemd --user manager and D-Bus activation aware of the Wayland
-/// session environment, then pull up `graphical-session.target` so user
-/// services start. Without this the portal never runs, so apps cannot read the
-/// appearance/color-scheme and render consistently. Best-effort: all commands
-/// no-op on systems without a systemd --user instance (e.g. BSD).
+/// Hand the Wayland session environment to D-Bus activation, so services
+/// it starts on demand (xdg-desktop-portal, notification clients) find the
+/// display. Void runs runit and elogind, with no systemd --user manager, so
+/// this is the only step. Best-effort: without the tool nothing happens.
 fn activate_user_session() {
-    use std::process::Command;
     const VARS: &[&str] = &["WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"];
-    let _ = Command::new("systemctl")
-        .arg("--user")
-        .arg("import-environment")
+    let status = std::process::Command::new("dbus-update-activation-environment")
         .args(VARS)
         .status();
-    let _ = Command::new("dbus-update-activation-environment")
-        .arg("--systemd")
-        .args(VARS)
-        .status();
-    // niwoe-session.target Requires=graphical-session.target, which pulls the
-    // (RefuseManualStart) target up as a dependency. graphical-session.target
-    // then satisfies xdg-desktop-portal's Requisite and starts niwoe-portal.
-    // --no-block: do NOT wait for the target's whole job (portal startup takes
-    // seconds) — that would stall the panel from appearing.
-    let _ = Command::new("systemctl")
-        .arg("--user")
-        .arg("start")
-        .arg("--no-block")
-        .arg("niwoe-session.target")
-        .status();
+    if let Err(error) = status {
+        tracing::warn!("dbus-update-activation-environment failed: {error}");
+    }
 }
 
 pub(crate) fn redraw_after_ipc(
