@@ -335,8 +335,7 @@ impl MimeAppIndex {
 /// directory.
 pub fn pick_file_manager() -> (String, Vec<String>) {
     let home = std::env::var("HOME").unwrap_or_else(|_| "/".to_string());
-    // pkg installs to /usr/local/bin on FreeBSD; Linux distros use /usr/bin.
-    // Probe both so the file manager is found regardless of prefix.
+    // Distribution packages live in /usr/bin; /usr/local/bin covers local builds.
     let bindirs = ["/usr/local/bin", "/usr/bin"];
     // GTK file managers only (the desktop is GTK-based); Nemo is the shipped
     // default so it leads. No KDE/Dolphin — that pulls the whole KIO stack.

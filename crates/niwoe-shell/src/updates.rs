@@ -56,12 +56,9 @@ pub fn updates_rows() -> Vec<(String, String)> {
 }
 
 fn query_blocking() -> Vec<(String, String)> {
-    #[cfg(target_os = "linux")]
     let provider = std::fs::read_to_string("/etc/os-release")
         .map(|value| provider_for(&value))
         .unwrap_or(Provider::Unsupported);
-    #[cfg(not(target_os = "linux"))]
-    let provider = Provider::Unsupported;
     if provider != Provider::Apt {
         return vec![
             (

@@ -142,14 +142,6 @@ pub const POWER_ARM_TIMEOUT_MS: u128 = 4000;
 
 pub const THUMBNAIL_MAX_WINDOWS: usize = 3;
 
-#[cfg(target_os = "openbsd")]
-const DEFAULT_PINNED_PROGRAMS: [(&str, &str, &str); 3] = [
-    ("Term", "foot", "utilities-terminal"),
-    ("Web", "firefox", "org.mozilla.firefox"),
-    ("Files", "thunar", "system-file-manager"),
-];
-
-#[cfg(not(target_os = "openbsd"))]
 const DEFAULT_PINNED_PROGRAMS: [(&str, &str, &str); 3] = [
     ("Term", "alacritty", "utilities-terminal"),
     ("Web", "chromium", "chrome"),
@@ -577,18 +569,6 @@ mod tests {
         assert_eq!(pinned[2].label, "Files");
         assert_eq!(pinned[2].icon_name.as_deref(), Some("system-file-manager"));
 
-        #[cfg(target_os = "openbsd")]
-        {
-            assert_eq!(
-                pinned
-                    .iter()
-                    .map(|app| app.program.as_str())
-                    .collect::<Vec<_>>(),
-                ["foot", "firefox", "thunar"]
-            );
-            assert_eq!(pinned[1].icon_name.as_deref(), Some("org.mozilla.firefox"));
-        }
-        #[cfg(not(target_os = "openbsd"))]
         assert_eq!(
             pinned
                 .iter()

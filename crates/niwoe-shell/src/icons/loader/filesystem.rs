@@ -29,10 +29,7 @@ pub(crate) fn standard_icon_search_paths() -> Vec<PathBuf> {
         paths.push(home_dir.join(".icons"));
     }
 
-    // Default must include /usr/local/share: that is where FreeBSD pkg installs
-    // every icon theme (breeze, Adwaita, …). A bare "/usr/share" fallback leaves
-    // the search path empty on FreeBSD, so no theme resolves and the launcher —
-    // which hides apps whose icon cannot be found — comes up empty.
+    // XDG Base Directory default when XDG_DATA_DIRS is unset.
     let xdg_data_dirs = std::env::var("XDG_DATA_DIRS")
         .unwrap_or_else(|_| "/usr/local/share:/usr/share".to_string());
     for base in xdg_data_dirs

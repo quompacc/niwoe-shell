@@ -96,9 +96,9 @@ fn settings_snapshot_rejects_untrusted_system_text() {
             wallpaper_mode: AppearanceWallpaperMode::Fill,
         },
         system: SystemSettingsSnapshot {
-            os_name: "OpenBSD 7.8".to_string(),
+            os_name: "Void Linux".to_string(),
             hostname: "niwoe".to_string(),
-            kernel: "OpenBSD 7.8".to_string(),
+            kernel: "Void Linux".to_string(),
             uptime: "2h 4m".to_string(),
             cpu: "Intel Core i7 (8×)".to_string(),
             memory: "16.0 GiB".to_string(),

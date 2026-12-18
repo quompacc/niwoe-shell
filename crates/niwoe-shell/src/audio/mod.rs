@@ -1,16 +1,7 @@
 //! Audio status and control for the panel and settings.
 //!
-//! The backend is platform-specific. Linux drives PipeWire through `wpctl`.
-//! FreeBSD uses the base `mixer(8)`/OSS: the FreeBSD PipeWire build ships no
-//! ALSA/OSS SPA plugin, so PipeWire cannot reach the sound hardware there,
-//! whereas mixer(8) talks to `/dev/mixerN` directly. OpenBSD has neither and
-//! uses base `mixerctl(8)` over `/dev/audioN` (P1-3, AUDIT_2026-08-19).
+//! The backend drives PipeWire through `wpctl`.
 
-#[cfg(all(not(target_os = "linux"), not(target_os = "openbsd")))]
-mod mixer;
-#[cfg(target_os = "openbsd")]
-mod mixerctl;
-#[cfg(target_os = "linux")]
 mod wpctl;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,7 +30,7 @@ pub(crate) struct AudioDevice {
 
 impl AudioSnapshot {
     pub(crate) fn poll() -> Self {
-        backend_poll()
+        wpctl::snapshot()
     }
 
     pub(crate) fn unavailable() -> Self {
@@ -93,68 +84,17 @@ impl AudioSnapshot {
 /// Set the default sink volume to `percent` (0..=100). Best-effort: a failing
 /// backend never breaks the caller.
 pub(crate) fn set_default_sink_volume(percent: u8) {
-    backend_set_volume(percent);
+    wpctl::set_volume(percent);
 }
 
 /// Toggle mute on the default sink. Best-effort.
 pub(crate) fn toggle_default_sink_mute() {
-    backend_toggle_mute();
+    wpctl::toggle_mute();
 }
 
 /// Make the device with the given id the default of its kind. Best-effort.
 pub(crate) fn set_default_device(id: u32) {
-    backend_set_default(id);
-}
-
-#[cfg(target_os = "linux")]
-fn backend_poll() -> AudioSnapshot {
-    wpctl::snapshot()
-}
-#[cfg(target_os = "linux")]
-fn backend_set_volume(percent: u8) {
-    wpctl::set_volume(percent);
-}
-#[cfg(target_os = "linux")]
-fn backend_toggle_mute() {
-    wpctl::toggle_mute();
-}
-#[cfg(target_os = "linux")]
-fn backend_set_default(id: u32) {
     wpctl::set_default(id);
-}
-
-#[cfg(all(not(target_os = "linux"), not(target_os = "openbsd")))]
-fn backend_poll() -> AudioSnapshot {
-    mixer::snapshot()
-}
-#[cfg(all(not(target_os = "linux"), not(target_os = "openbsd")))]
-fn backend_set_volume(percent: u8) {
-    mixer::set_volume(percent);
-}
-#[cfg(all(not(target_os = "linux"), not(target_os = "openbsd")))]
-fn backend_toggle_mute() {
-    mixer::toggle_mute();
-}
-#[cfg(all(not(target_os = "linux"), not(target_os = "openbsd")))]
-fn backend_set_default(id: u32) {
-    mixer::set_default(id);
-}
-
-#[cfg(target_os = "openbsd")]
-fn backend_poll() -> AudioSnapshot {
-    mixerctl::snapshot()
-}
-#[cfg(target_os = "openbsd")]
-fn backend_set_volume(percent: u8) {
-    mixerctl::set_volume(percent);
-}
-#[cfg(target_os = "openbsd")]
-fn backend_toggle_mute() {
-    mixerctl::toggle_mute();
-}
-#[cfg(target_os = "openbsd")]
-fn backend_set_default(id: u32) {
-    mixerctl::set_default(id);
 }
 
 #[cfg(test)]

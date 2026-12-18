@@ -15,25 +15,11 @@ pub(crate) struct NetworkLists {
 
 impl NetworkLists {
     pub(crate) fn poll() -> Self {
-        #[cfg(target_os = "linux")]
-        {
-            let profiles = super::nmcli::run_nmcli(&super::nmcli::CONNECTION_LIST_ARGS);
-            let wifi = super::nmcli::run_nmcli(&super::nmcli::WIFI_SCAN_ARGS);
-            Self::from_reads(profiles.as_deref(), wifi.as_deref())
-        }
-        #[cfg(not(target_os = "linux"))]
-        {
-            // The existing ifconfig backend has a best-effort Vec boundary.
-            // Retain its entries without claiming that an empty result proves absence.
-            Self {
-                profiles: super::list_saved_connections(),
-                wifi: super::scan_wifi_networks(),
-                status: ListStatus::default(),
-            }
-        }
+        let profiles = super::nmcli::run_nmcli(&super::nmcli::CONNECTION_LIST_ARGS);
+        let wifi = super::nmcli::run_nmcli(&super::nmcli::WIFI_SCAN_ARGS);
+        Self::from_reads(profiles.as_deref(), wifi.as_deref())
     }
 
-    #[cfg(target_os = "linux")]
     fn from_reads(profiles: Option<&str>, wifi: Option<&str>) -> Self {
         let profiles = profiles.filter(|text| valid_rows(text, false));
         let wifi = wifi.filter(|text| valid_rows(text, true));
@@ -52,7 +38,6 @@ impl NetworkLists {
     }
 }
 
-#[cfg(target_os = "linux")]
 fn valid_rows(text: &str, wifi: bool) -> bool {
     text.lines()
         .filter(|line| !line.trim().is_empty())
@@ -68,7 +53,7 @@ fn valid_rows(text: &str, wifi: bool) -> bool {
         })
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 

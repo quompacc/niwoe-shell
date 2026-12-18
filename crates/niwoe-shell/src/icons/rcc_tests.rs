@@ -1,6 +1,3 @@
-// Only the Linux-gated integration test below uses `Path`; gate the import
-// to match so non-Linux builds (e.g. FreeBSD) don't warn on an unused import.
-#[cfg(target_os = "linux")]
 use std::path::Path;
 
 use super::{parse_header, RccArchive, FLAG_DIRECTORY, FLAG_ZLIB, FLAG_ZSTD};
@@ -307,7 +304,6 @@ fn lookup_nonexistent_path_returns_none() {
 }
 
 #[test]
-#[cfg(target_os = "linux")]
 fn integration_real_breeze_rcc_can_be_opened_and_query_known_icon() {
     let path = Path::new("/usr/share/icons/breeze/breeze-icons.rcc");
     if !path.exists() {

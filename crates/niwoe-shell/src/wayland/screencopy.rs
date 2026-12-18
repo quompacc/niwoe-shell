@@ -22,40 +22,14 @@ use wayland_protocols::ext::{
 use super::shell::NiwoeShell;
 
 fn create_screenshot_shm() -> std::io::Result<OwnedFd> {
-    #[cfg(target_os = "openbsd")]
-    {
-        unsafe extern "C" {
-            fn shm_mkstemp(template: *mut libc::c_char) -> libc::c_int;
-        }
-
-        let mut template = *b"/niwoe-screenshot.XXXXXXXXXX\0";
-        // SAFETY: `template` is writable, NUL-terminated and has more than the
-        // six trailing X characters required by OpenBSD's `shm_mkstemp(3)`.
-        let raw_fd = unsafe { shm_mkstemp(template.as_mut_ptr().cast()) };
-        if raw_fd < 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        // SAFETY: `shm_mkstemp` returned a new descriptor owned by this call.
-        let fd = unsafe { OwnedFd::from_raw_fd(raw_fd) };
-        // `shm_mkstemp` creates an anonymous object safely, but does not accept
-        // flags. Set close-on-exec explicitly before handing it to Wayland.
-        if unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) } < 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        Ok(fd)
+    let c_name = std::ffi::CString::new("niwoe-screenshot").expect("static name has no NUL");
+    // SAFETY: `c_name` is NUL-terminated and memfd returns an owned descriptor.
+    let raw_fd = unsafe { libc::memfd_create(c_name.as_ptr(), libc::MFD_CLOEXEC) };
+    if raw_fd < 0 {
+        return Err(std::io::Error::last_os_error());
     }
-
-    #[cfg(not(target_os = "openbsd"))]
-    {
-        let c_name = std::ffi::CString::new("niwoe-screenshot").expect("static name has no NUL");
-        // SAFETY: `c_name` is NUL-terminated and memfd returns an owned descriptor.
-        let raw_fd = unsafe { libc::memfd_create(c_name.as_ptr(), libc::MFD_CLOEXEC) };
-        if raw_fd < 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        // SAFETY: `memfd_create` returned a new descriptor owned by this call.
-        Ok(unsafe { OwnedFd::from_raw_fd(raw_fd) })
-    }
+    // SAFETY: `memfd_create` returned a new descriptor owned by this call.
+    Ok(unsafe { OwnedFd::from_raw_fd(raw_fd) })
 }
 
 /// State for a single in-flight screenshot capture.
@@ -403,10 +377,7 @@ pub(crate) fn encode_screenshot_png(
 
 #[cfg(test)]
 mod tests {
-    #[cfg(target_os = "openbsd")]
-    use super::create_screenshot_shm;
-    use super::{encode_screenshot_png, screenshot_buffer_layout};
-    #[cfg(target_os = "openbsd")]
+    use super::{create_screenshot_shm, encode_screenshot_png, screenshot_buffer_layout};
     use std::os::fd::AsRawFd;
 
     #[test]
@@ -436,10 +407,9 @@ mod tests {
         );
     }
 
-    #[cfg(target_os = "openbsd")]
     #[test]
-    fn openbsd_screenshot_shm_is_close_on_exec_and_resizable() {
-        let fd = create_screenshot_shm().expect("OpenBSD shm_mkstemp");
+    fn screenshot_shm_is_close_on_exec_and_resizable() {
+        let fd = create_screenshot_shm().expect("memfd_create");
         let flags = unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_GETFD) };
         assert_ne!(flags, -1);
         assert_ne!(flags & libc::FD_CLOEXEC, 0);

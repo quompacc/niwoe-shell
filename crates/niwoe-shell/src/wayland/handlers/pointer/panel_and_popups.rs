@@ -210,8 +210,8 @@ macro_rules! handle_panel_and_popups_pointer {
         }
 
         // Quick Settings volume: preview every motion locally and invoke the
-        // platform mixer only once on release. Spawning mixerctl for each
-        // pointer event makes dragging visibly stall on OpenBSD.
+        // mixer (wpctl) only once on release instead of spawning a process
+        // for every pointer event.
         if $shell.network_popup_open && $shell.pointer_surface == SurfaceKind::NetworkPopup {
             let pad = crate::POPUP_SHADOW_PAD as f64;
             let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;

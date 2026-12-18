@@ -298,10 +298,9 @@ mod tests {
         };
 
         // Write the oversized payload from a separate thread. A blocking
-        // write_all from this thread would deadlock on platforms whose unix
-        // socket send buffer is no larger than IPC_MAX_BUFFER_BYTES (FreeBSD's
-        // net.local.stream.sendspace defaults to exactly 64 KiB), because the
-        // reader is only drained by client.poll() below. Once poll() trips the
+        // write_all from this thread could deadlock if the unix socket send
+        // buffer is no larger than IPC_MAX_BUFFER_BYTES, because the reader is
+        // only drained by client.poll() below. Once poll() trips the
         // overflow guard and shuts the socket down, the writer sees a broken
         // pipe — expected, so the result is ignored.
         let payload = vec![b'x'; IPC_MAX_BUFFER_BYTES + 1];
