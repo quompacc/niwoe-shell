@@ -62,12 +62,6 @@ impl IpcClient {
                         return;
                     }
                 }
-                if let Err(err) = niwoe_ipc::encode_command(&ShellCommand::RequestRoomSnapshot)
-                    .and_then(|bytes| stream.write_all(&bytes))
-                {
-                    warn!("failed to request room snapshot: {}", err);
-                    return;
-                }
                 if let Err(err) = stream.set_nonblocking(true) {
                     warn!("failed to set niwoe IPC nonblocking: {}", err);
                 }
@@ -261,21 +255,10 @@ mod tests {
     }
 
     #[test]
-    fn valid_64_room_snapshot_with_unicode_metadata_fits_event_budget() {
-        let event = ShellEvent::RoomSnapshot {
-            snapshot: niwoe_ipc::RoomSnapshot {
-                revision: 1,
-                rooms: (1..=64)
-                    .map(|id| niwoe_ipc::RoomEntry {
-                        id,
-                        workspace: id as u8,
-                        name: "🗂".repeat(niwoe_config::rooms::MAX_NAME_CHARS),
-                        description: "🗂".repeat(niwoe_config::rooms::MAX_DESCRIPTION_CHARS),
-                        assignment: Default::default(),
-                        preferences: Default::default(),
-                    })
-                    .collect(),
-            },
+    fn large_valid_unicode_event_fits_event_budget() {
+        let event = ShellEvent::WindowOpened {
+            id: "window".into(),
+            title: "🗂".repeat(20_000),
         };
         let line = niwoe_ipc::encode_event(&event).unwrap();
         assert!(line.len() > 64 * 1024);

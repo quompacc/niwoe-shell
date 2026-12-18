@@ -3,17 +3,9 @@ use std::{env, io, path::PathBuf};
 use serde::{Deserialize, Serialize};
 
 mod appearance;
-mod first_run;
-pub use first_run::{FirstRunAction, FirstRunDraft, FirstRunSnapshot, InteractionProfile};
-mod layouts;
 mod panel_preferences;
 pub use appearance::{AppearanceSnapshot, AppearanceTheme, AppearanceWallpaperMode};
-pub use layouts::{LayoutAction, LayoutLaunch, LayoutNotice, LayoutResult};
 pub use panel_preferences::{PanelAction, PanelModule};
-mod room_preferences;
-pub use room_preferences::{AppReference, RoomLayout, RoomPreferences, RoomRestore};
-mod rooms;
-pub use rooms::{RoomAssignment, RoomChange, RoomEntry, RoomMutationError, RoomSnapshot};
 mod settings;
 pub use settings::{SettingsSnapshot, SystemSettingsSnapshot};
 
@@ -51,7 +43,7 @@ pub struct OutputModeState {
 pub struct OutputWorkspaceState {
     pub output_id: u32,
     pub output_name: Option<String>,
-    /// One-based room number; zero means the neutral login foyer.
+    /// One-based workspace number; zero means none is known yet.
     pub active_workspace: usize,
     pub primary: bool,
     pub focused: bool,
@@ -217,29 +209,11 @@ pub enum ScreenshotBridgeMessage {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum ShellEvent {
-    FirstRun {
-        request_id: String,
-        snapshot: Option<FirstRunSnapshot>,
-        error: Option<String>,
-    },
     PanelPreferences {
         request_id: String,
         revision: u64,
         modules: Vec<PanelModule>,
         error: Option<String>,
-    },
-    Layout {
-        #[serde(default)]
-        request_id: String,
-        notice: LayoutNotice,
-    },
-    RoomSnapshot {
-        snapshot: RoomSnapshot,
-    },
-    RoomMutationResult {
-        request_id: String,
-        revision: u64,
-        error: Option<RoomMutationError>,
     },
     LaunchTerminal,
     LaunchBrowser,
@@ -355,21 +329,6 @@ pub enum ShellCommand {
         request_id: String,
         action: PanelAction,
     },
-    FirstRun {
-        request_id: String,
-        action: FirstRunAction,
-    },
-    Layout {
-        #[serde(default)]
-        request_id: String,
-        action: LayoutAction,
-    },
-    RequestRoomSnapshot,
-    MutateRoom {
-        request_id: String,
-        expected_revision: u64,
-        change: RoomChange,
-    },
     Authenticate {
         role: String,
         token: String,
@@ -407,11 +366,6 @@ pub enum ShellCommand {
     FocusWindow {
         id: String,
     },
-    /// Explicit window identity and stable room ID; never infer from app ID.
-    MoveWindowToRoom {
-        id: String,
-        room_id: u64,
-    },
     LaunchApp {
         #[serde(default, alias = "command")]
         program: String,
@@ -419,9 +373,6 @@ pub enum ShellCommand {
         args: Vec<String>,
         #[serde(default)]
         terminal: bool,
-        /// Explicit launch destination. Omitted starts use normal app policy.
-        #[serde(default)]
-        room_id: Option<u64>,
     },
     LockSession,
     PowerPrepareSleep,

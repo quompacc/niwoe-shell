@@ -13,12 +13,6 @@ impl NiwoeShell {
                 self.panel_last_signature = None;
                 self.launcher_dirty |= self.launcher_state.open;
             }
-            // Rooms, saved layouts and the first-run wizard are gone; their IPC
-            // types go with the old compositor.
-            ShellEvent::FirstRun { .. }
-            | ShellEvent::Layout { .. }
-            | ShellEvent::RoomSnapshot { .. }
-            | ShellEvent::RoomMutationResult { .. } => {}
             ShellEvent::WorkspaceChanged { workspace } => {
                 let old = self.active_workspace;
                 if !self.output_workspace_state_available {

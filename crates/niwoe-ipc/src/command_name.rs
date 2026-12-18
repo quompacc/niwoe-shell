@@ -3,11 +3,7 @@ use crate::ShellCommand;
 impl ShellCommand {
     pub fn name(&self) -> &'static str {
         match self {
-            Self::Layout { .. } => "layout",
-            Self::FirstRun { .. } => "first-run",
             Self::PanelPreferences { .. } => "panel-preferences",
-            Self::RequestRoomSnapshot => "request-room-snapshot",
-            Self::MutateRoom { .. } => "mutate-room",
             Self::Authenticate { .. } => "authenticate",
             Self::SwitchWorkspace { .. } => "switch-workspace",
             Self::ToggleLauncher => "toggle-launcher",
@@ -25,7 +21,6 @@ impl ShellCommand {
             Self::AudioMuteToggle => "audio-mute-toggle",
             Self::PowerProfileSet { .. } => "power-profile-set",
             Self::FocusWindow { .. } => "focus-window",
-            Self::MoveWindowToRoom { .. } => "move-window-to-room",
             Self::LaunchApp { .. } => "launch-app",
             Self::LockSession => "lock-session",
             Self::PowerPrepareSleep => "power-prepare-sleep",

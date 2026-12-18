@@ -1,12 +1,9 @@
 pub mod config;
 pub mod environment;
-pub mod first_run;
 pub mod keybind;
-pub mod layouts;
 pub mod migration;
 pub mod output;
 pub mod panel_preferences;
-pub mod rooms;
 pub mod theme;
 
 pub use config::{
