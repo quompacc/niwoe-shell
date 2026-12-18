@@ -41,3 +41,11 @@ Externe Crates, gezählt mit `cargo tree --workspace` (eindeutige Name+Version).
 | CPU im Leerlauf | – | nicht gemessen | praktisch 0 % |
 
 Gemessen wird ab Phase 1 unter niri in der VM.
+
+## Build und Tests
+
+| | Phase 0 (WSL Ubuntu) | Fedora-Host |
+|---|---|---|
+| Tests bestanden / fehlgeschlagen / ignoriert | 760 / 0 / – | 760 / 0 / 1 |
+| `cargo clippy` (erster Lauf) | – | 11,5 s |
+| `cargo test --workspace` (nach clippy) | – | 17,4 s |

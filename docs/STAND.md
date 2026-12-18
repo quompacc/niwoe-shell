@@ -24,21 +24,34 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 - Remote nur GitHub, kein Codeberg.
 - Der Entwicklungsrechner wechselt von Windows auf Fedora als Host.
 
-## Nächster Schritt: Testumgebung auf Fedora
+## Testumgebung auf Fedora (18.12.2026)
 
-Der Nutzer installiert Fedora auf dem Entwicklungsrechner. Danach:
+Host: Fedora 45, Intel mit VT-x, 32 Threads, 62 GB RAM, NVIDIA RTX 4070 SUPER
+mit proprietärem Treiber (RPM Fusion), KDE Plasma unter Wayland.
 
-1. Repo klonen, Rust per rustup, Build-Pakete aus den offiziellen
-   Fedora-Repos (unter anderem `clang-devel`, `pam-devel`, `wayland-devel`,
-   `libxkbcommon-devel`, `freetype-devel`, `fontconfig-devel`). Paketnamen vorher
-   mit `dnf search` prüfen.
-2. `cargo fmt`, `clippy`, `test` lokal grün bekommen.
-3. Virtualisierung einrichten: virt-manager mit QEMU/KVM, Grafik virtio-gpu mit
-   3D-Beschleunigung (virgl). Vorher prüfen, ob VT-x bzw. AMD-V im UEFI aktiv
-   ist.
-4. Mit dem Nutzer abstimmen, dann Phase 1 laut `UEBERGABE.md` beginnen: Void
-   (glibc, Basis-Image) in der VM, niri mit `niri --session`, Shell unverändert
-   starten, Probleme notieren, VM-Snapshot anlegen.
+Erledigt:
+
+1. Build-Pakete aus `fedora`/`updates`: `clang-devel`, `pam-devel`,
+   `wayland-devel`, `libxkbcommon-devel`, `freetype-devel`, `fontconfig-devel`,
+   dazu `gh`. Fedora liefert `libclang.so` unversioniert, der CI-Symlink ist
+   hier nicht nötig. Rust per Fedora-Paket `rustup` (`rustup-init`), Toolchain
+   1.100.1.
+2. Lokal grün: `cargo fmt --check`, `clippy -D warnings`, `cargo test`
+   mit 760 bestanden, 0 fehlgeschlagen, 1 ignoriert; alle fünf Guards laufen.
+3. Virtualisierung: `@virtualization`, `virt-manager`, `edk2-ovmf`,
+   `libvirtd` aktiv, Nutzer in Gruppe `libvirt` (gilt nach Neuanmeldung).
+   KVM ist verfügbar (`kvm_intel` geladen).
+
+Hinweis: virgl auf einem NVIDIA-Host mit proprietärem Treiber ist weniger
+erprobt als auf AMD/Intel. Grafikfehler in der VM erst gegen den Host prüfen,
+bevor sie NIWOE zugeschrieben werden.
+
+## Nächster Schritt: Phase 1
+
+Mit dem Nutzer abstimmen, dann Phase 1 laut `UEBERGABE.md` beginnen: Void
+(glibc, Basis-Image) in der VM mit virtio-gpu und 3D (virgl), niri mit
+`niri --session`, Shell unverändert starten, Probleme notieren,
+VM-Snapshot anlegen.
 
 ## Offen für später
 
