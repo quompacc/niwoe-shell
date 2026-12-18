@@ -10,7 +10,7 @@ fn workspace_changed_clamps_workspace_range() {
 }
 
 #[test]
-fn lobby_snapshot_has_no_active_room_but_keeps_window_room_counts() {
+fn snapshot_without_active_workspace_keeps_window_counts() {
     let mut active = 1u8;
     let mut windows = Vec::new();
     let mut counts = [0u16; niwoe_config::MAX_WORKSPACES];
@@ -21,7 +21,7 @@ fn lobby_snapshot_has_no_active_room_but_keeps_window_room_counts() {
         0,
         vec![WindowSnapshotEntry {
             workspace: 1,
-            id: "room-one-window".into(),
+            id: "workspace-one-window".into(),
             title: "Background app".into(),
             minimized: false,
             app_id: None,

@@ -1,4 +1,4 @@
-//! Geometry and opacity tokens for the room-first Hub.
+//! Geometry and opacity tokens for the Hub.
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Hub {

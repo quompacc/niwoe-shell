@@ -80,7 +80,7 @@ fn search_hit_test_tracks_last_page_without_aliasing_rows() {
     );
 }
 #[test]
-fn preview_click_and_room_click_share_the_card_geometry() {
+fn preview_click_and_card_click_share_the_card_geometry() {
     for slot in 0..H.workspace_columns as usize {
         let card = card_rect(slot, H.width as u32);
         let preview = preview_rect(card);
@@ -99,7 +99,7 @@ fn preview_click_and_room_click_share_the_card_geometry() {
 }
 
 #[test]
-fn room_preview_and_app_strip_leave_the_status_footer_clear() {
+fn card_preview_and_app_strip_leave_the_status_footer_clear() {
     for slot in 0..H.workspace_columns as usize {
         let card = card_rect(slot, H.width as u32);
         let preview = preview_rect(card);

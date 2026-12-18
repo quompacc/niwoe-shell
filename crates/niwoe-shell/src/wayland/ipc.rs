@@ -8,8 +8,8 @@ use std::{
 use niwoe_ipc::{ShellCommand, ShellEvent};
 use tracing::{debug, warn};
 
-// Room storage permits 128 KiB. Allow the complete snapshot plus its JSON
-// envelope/metadata; keep each event and incomplete line bounded independently.
+// Large snapshots (windows, settings) fit with margin; keep each event
+// and incomplete line bounded independently.
 const IPC_MAX_BUFFER_BYTES: usize = 256 * 1024;
 
 pub struct IpcClient {
@@ -144,7 +144,7 @@ impl IpcClient {
 }
 
 // Apply the size limit to each frame, not a burst of valid snapshots. Parse
-// incrementally so a 64-room refresh cannot discard adjacent control events.
+// incrementally so a large refresh cannot discard adjacent control events.
 fn drain_event_lines(buffer: &mut Vec<u8>, out: &mut Vec<ShellEvent>) -> bool {
     while let Some(pos) = buffer.iter().position(|byte| *byte == b'\n') {
         if pos > IPC_MAX_BUFFER_BYTES {

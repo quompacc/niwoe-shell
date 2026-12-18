@@ -30,7 +30,7 @@ const TRAY_W: i32 = PanelTokens::DEFAULT.control_width as i32 * 4 / 5;
 const SNI_W: i32 = TRAY_W;
 const SCREENSHOT_W: i32 = PanelTokens::DEFAULT.control_width as i32;
 const LAUNCHER_ICON_SIZE: u32 = PanelTokens::DEFAULT.control_width / 2;
-const WS_W: i32 = PanelTokens::DEFAULT.room_overflow_width as i32;
+const WS_W: i32 = PanelTokens::DEFAULT.workspace_overflow_width as i32;
 const CLOCK_W: i32 = PanelTokens::DEFAULT.clock_width as i32;
 const STATUS_ICON_SIZE: u32 = PanelTokens::DEFAULT.status_icon_size as u32;
 const PANEL_H: i32 = PANEL_HEIGHT as i32;
@@ -100,7 +100,7 @@ pub(crate) mod status_symbols;
 
 fn action_for_id_as_click(id: &str) -> Option<ClickAction> {
     if let Some(workspace) = id
-        .strip_prefix("panel-room-")
+        .strip_prefix("panel-workspace-")
         .and_then(|s| s.parse::<u8>().ok())
     {
         return Some(ClickAction::SwitchWorkspace(workspace));
@@ -175,7 +175,7 @@ const SNI_PANEL_IDS: [&str; 8] = [
 // cluster. Purely decorative — no id, so it is never a click target.
 
 include!("panel_view/chips.rs");
-include!("panel_view/rooms.rs");
+include!("panel_view/workspace_tabs.rs");
 include!("panel_view/windows.rs");
 include!("panel_view/layout.rs");
 include!("panel_view/render.rs");

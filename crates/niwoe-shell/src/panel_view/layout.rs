@@ -68,8 +68,8 @@ pub(crate) fn build_panel_widget_tree(
         LAUNCHER_W,
         false,
     )));
-    // Budget rooms before optional app shortcuts. The active room is never
-    // hidden; the room menu retains access to every slot on narrow outputs.
+    // Budget workspace tabs before optional app shortcuts. The active tab is
+    // never hidden; the overflow menu reaches every workspace on narrow outputs.
     // Equal side tracks pin the clock to the output midpoint, not the midpoint
     // of whatever free space happens to remain between the two clusters.
     let side_width = ((width as i32 - 2 * SIDE_MARGIN - LEFT_PADDING - RIGHT_PADDING - CLOCK_W)
@@ -84,29 +84,29 @@ pub(crate) fn build_panel_widget_tree(
         .len()
         .min(SNI_PANEL_IDS.len())
         .min(tray_capacity);
-    let room_stride = PanelTokens::DEFAULT.room_width as i32 + GAP;
-    let room_space_without_overflow = (side_width as i32 - LAUNCHER_W - GAP).max(0);
-    let capacity_without_overflow = (room_space_without_overflow / room_stride).max(1) as usize;
-    let total_rooms = total_workspaces.clamp(1, niwoe_config::MAX_WORKSPACES as u8) as usize;
-    let capacity = if total_rooms <= capacity_without_overflow {
-        total_rooms
+    let tab_stride = PanelTokens::DEFAULT.workspace_tab_width as i32 + GAP;
+    let tab_space_without_overflow = (side_width as i32 - LAUNCHER_W - GAP).max(0);
+    let capacity_without_overflow = (tab_space_without_overflow / tab_stride).max(1) as usize;
+    let total_tabs = total_workspaces.clamp(1, niwoe_config::MAX_WORKSPACES as u8) as usize;
+    let capacity = if total_tabs <= capacity_without_overflow {
+        total_tabs
     } else {
-        let room_space = (side_width as i32 - LAUNCHER_W - WS_W - GAP * 2).max(0);
-        (room_space / room_stride).max(1) as usize
+        let tab_space = (side_width as i32 - LAUNCHER_W - WS_W - GAP * 2).max(0);
+        (tab_space / tab_stride).max(1) as usize
     }
-    .min(PanelTokens::DEFAULT.visible_rooms)
-    .min(total_rooms);
+    .min(PanelTokens::DEFAULT.visible_workspaces)
+    .min(total_tabs);
     let active_position = workspaces
         .iter()
         .position(|r| r.workspace == active_workspace)
         .map(|position| position as u8 + 1)
         .unwrap_or(active_workspace);
-    let rooms = visible_rooms(total_workspaces, capacity, active_position);
-    let visible_count = rooms.clone().count();
-    for position in rooms {
+    let tabs = visible_workspaces(total_workspaces, capacity, active_position);
+    let visible_count = tabs.clone().count();
+    for position in tabs {
         let entry = workspaces.get(position as usize - 1);
         let workspace = entry.map(|w| w.workspace).unwrap_or(position);
-        left_children.push(Box::new(RoomTab {
+        left_children.push(Box::new(WorkspaceTab {
             workspace,
             occupied: occupied[workspace.saturating_sub(1) as usize],
             label: entry
@@ -115,7 +115,7 @@ pub(crate) fn build_panel_widget_tree(
             active: workspace == active_workspace,
         }));
     }
-    let hidden_count = total_rooms.saturating_sub(visible_count) as u8;
+    let hidden_count = total_tabs.saturating_sub(visible_count) as u8;
     if hidden_count > 0 {
         left_children.push(Box::new(PanelWorkspaceChip {
             hidden_count,

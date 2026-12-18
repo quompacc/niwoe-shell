@@ -51,10 +51,10 @@ pub struct Panel {
     pub control_width: u32,
     /// Wider status control used by the clock.
     pub clock_width: u32,
-    pub room_width: u32,
-    pub room_overflow_width: u32,
-    /// Desktop mockup: a short room rail, with remaining rooms in overflow.
-    pub visible_rooms: usize,
+    pub workspace_tab_width: u32,
+    pub workspace_overflow_width: u32,
+    /// Desktop mockup: a short row of workspace tabs, the rest in overflow.
+    pub visible_workspaces: usize,
     /// Neutral hover overlay over `Palette::surface_alt`.
     pub hover_alpha: u8,
     pub pressed_alpha: u8,
@@ -76,9 +76,9 @@ impl Panel {
         status_icon_size: 22,
         control_width: 40,
         clock_width: 164,
-        room_width: 120,
-        room_overflow_width: 32,
-        visible_rooms: 4,
+        workspace_tab_width: 120,
+        workspace_overflow_width: 32,
+        visible_workspaces: 4,
         hover_alpha: 30,
         pressed_alpha: 60,
         active_alpha: 20,

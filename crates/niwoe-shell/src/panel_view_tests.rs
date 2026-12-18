@@ -166,15 +166,15 @@ fn draw_panel_ui_modifies_canvas_and_fills_clicks() {
             .unwrap();
     }
     assert!(!clicks.is_empty());
-    let rooms: Vec<_> = clicks
+    let tabs: Vec<_> = clicks
         .iter()
         .filter(|z| {
             z.id.as_deref()
-                .is_some_and(|id| id.starts_with("panel-room-"))
+                .is_some_and(|id| id.starts_with("panel-workspace-"))
         })
         .collect();
-    assert!(!rooms.is_empty() && rooms.len() <= PanelTokens::DEFAULT.visible_rooms);
-    assert!(rooms
+    assert!(!tabs.is_empty() && tabs.len() <= PanelTokens::DEFAULT.visible_workspaces);
+    assert!(tabs
         .iter()
         .any(|z| matches!(z.action, ClickAction::SwitchWorkspace(1))));
     assert!(clicks
@@ -219,10 +219,10 @@ fn draw_panel_ui_modifies_canvas_and_fills_clicks() {
 }
 
 #[test]
-fn panel_room_rail_uses_fixed_pages_and_keeps_active_room_visible() {
+fn panel_workspace_tabs_use_fixed_pages_and_keep_the_active_tab_visible() {
     let icons = IconCache::new();
     let audio = AudioSnapshot::unavailable();
-    let room_ids = |active_workspace| {
+    let tab_ids = |active_workspace| {
         let tree = build_panel_widget_tree(
             1366,
             &[],
@@ -256,25 +256,25 @@ fn panel_room_rail_uses_fixed_pages_and_keeps_active_room_visible() {
         collect_click_zones(&*tree, &layout.root, 0, 0, &mut zones);
         zones
             .into_iter()
-            .filter_map(|zone| zone.id.filter(|id| id.starts_with("panel-room-")))
+            .filter_map(|zone| zone.id.filter(|id| id.starts_with("panel-workspace-")))
             .collect::<Vec<_>>()
     };
 
-    assert_eq!(room_ids(1), room_ids(4));
-    assert!(room_ids(9).contains(&"panel-room-9".to_string()));
+    assert_eq!(tab_ids(1), tab_ids(4));
+    assert!(tab_ids(9).contains(&"panel-workspace-9".to_string()));
     assert_eq!(
-        room_ids(1),
+        tab_ids(1),
         vec![
-            "panel-room-1",
-            "panel-room-2",
-            "panel-room-3",
-            "panel-room-4"
+            "panel-workspace-1",
+            "panel-workspace-2",
+            "panel-workspace-3",
+            "panel-workspace-4"
         ]
     );
 }
 
 #[test]
-fn panel_omits_room_overflow_when_every_room_fits() {
+fn panel_omits_tab_overflow_when_every_workspace_fits() {
     let icons = IconCache::new();
     let tree = build_panel_widget_tree(
         1920,
@@ -317,7 +317,7 @@ fn panel_omits_room_overflow_when_every_room_fits() {
             .filter(|zone| zone
                 .id
                 .as_deref()
-                .is_some_and(|id| id.starts_with("panel-room-")))
+                .is_some_and(|id| id.starts_with("panel-workspace-")))
             .count(),
         4
     );
@@ -443,10 +443,10 @@ fn panel_layout_keeps_clock_centered_and_controls_separate_across_viewports() {
                 let active_directly_visible = zones
                     .iter()
                     .any(|z| matches!(z.action, ClickAction::SwitchWorkspace(w) if w == active));
-                let room_overflow_visible = zones
+                let overflow_visible = zones
                     .iter()
                     .any(|z| matches!(z.action, ClickAction::ToggleWorkspacePopup));
-                assert!(active_directly_visible || room_overflow_visible);
+                assert!(active_directly_visible || overflow_visible);
                 for (index, zone) in zones.iter().enumerate() {
                     assert!(zone.rect.x >= 0 && zone.rect.x + zone.rect.w <= width as i32);
                     for other in zones.iter().skip(index + 1) {

@@ -1,89 +1,89 @@
-const ROOM_IDS: [&str; niwoe_config::MAX_WORKSPACES] = [
-    "panel-room-1",
-    "panel-room-2",
-    "panel-room-3",
-    "panel-room-4",
-    "panel-room-5",
-    "panel-room-6",
-    "panel-room-7",
-    "panel-room-8",
-    "panel-room-9",
-    "panel-room-10",
-    "panel-room-11",
-    "panel-room-12",
-    "panel-room-13",
-    "panel-room-14",
-    "panel-room-15",
-    "panel-room-16",
-    "panel-room-17",
-    "panel-room-18",
-    "panel-room-19",
-    "panel-room-20",
-    "panel-room-21",
-    "panel-room-22",
-    "panel-room-23",
-    "panel-room-24",
-    "panel-room-25",
-    "panel-room-26",
-    "panel-room-27",
-    "panel-room-28",
-    "panel-room-29",
-    "panel-room-30",
-    "panel-room-31",
-    "panel-room-32",
-    "panel-room-33",
-    "panel-room-34",
-    "panel-room-35",
-    "panel-room-36",
-    "panel-room-37",
-    "panel-room-38",
-    "panel-room-39",
-    "panel-room-40",
-    "panel-room-41",
-    "panel-room-42",
-    "panel-room-43",
-    "panel-room-44",
-    "panel-room-45",
-    "panel-room-46",
-    "panel-room-47",
-    "panel-room-48",
-    "panel-room-49",
-    "panel-room-50",
-    "panel-room-51",
-    "panel-room-52",
-    "panel-room-53",
-    "panel-room-54",
-    "panel-room-55",
-    "panel-room-56",
-    "panel-room-57",
-    "panel-room-58",
-    "panel-room-59",
-    "panel-room-60",
-    "panel-room-61",
-    "panel-room-62",
-    "panel-room-63",
-    "panel-room-64",
+const TAB_IDS: [&str; niwoe_config::MAX_WORKSPACES] = [
+    "panel-workspace-1",
+    "panel-workspace-2",
+    "panel-workspace-3",
+    "panel-workspace-4",
+    "panel-workspace-5",
+    "panel-workspace-6",
+    "panel-workspace-7",
+    "panel-workspace-8",
+    "panel-workspace-9",
+    "panel-workspace-10",
+    "panel-workspace-11",
+    "panel-workspace-12",
+    "panel-workspace-13",
+    "panel-workspace-14",
+    "panel-workspace-15",
+    "panel-workspace-16",
+    "panel-workspace-17",
+    "panel-workspace-18",
+    "panel-workspace-19",
+    "panel-workspace-20",
+    "panel-workspace-21",
+    "panel-workspace-22",
+    "panel-workspace-23",
+    "panel-workspace-24",
+    "panel-workspace-25",
+    "panel-workspace-26",
+    "panel-workspace-27",
+    "panel-workspace-28",
+    "panel-workspace-29",
+    "panel-workspace-30",
+    "panel-workspace-31",
+    "panel-workspace-32",
+    "panel-workspace-33",
+    "panel-workspace-34",
+    "panel-workspace-35",
+    "panel-workspace-36",
+    "panel-workspace-37",
+    "panel-workspace-38",
+    "panel-workspace-39",
+    "panel-workspace-40",
+    "panel-workspace-41",
+    "panel-workspace-42",
+    "panel-workspace-43",
+    "panel-workspace-44",
+    "panel-workspace-45",
+    "panel-workspace-46",
+    "panel-workspace-47",
+    "panel-workspace-48",
+    "panel-workspace-49",
+    "panel-workspace-50",
+    "panel-workspace-51",
+    "panel-workspace-52",
+    "panel-workspace-53",
+    "panel-workspace-54",
+    "panel-workspace-55",
+    "panel-workspace-56",
+    "panel-workspace-57",
+    "panel-workspace-58",
+    "panel-workspace-59",
+    "panel-workspace-60",
+    "panel-workspace-61",
+    "panel-workspace-62",
+    "panel-workspace-63",
+    "panel-workspace-64",
 ];
 
-/// Fixed pages in saved room order keep the active room visible without MRU sorting.
-/// Rooms beyond the available width remain reachable through the overflow control.
-fn visible_rooms(total: u8, capacity: usize, active: u8) -> std::ops::RangeInclusive<u8> {
-    let total = total.clamp(1, ROOM_IDS.len() as u8);
+/// Fixed pages in niri order keep the active workspace visible without MRU sorting.
+/// Workspaces beyond the available width stay reachable through the overflow control.
+fn visible_workspaces(total: u8, capacity: usize, active: u8) -> std::ops::RangeInclusive<u8> {
+    let total = total.clamp(1, TAB_IDS.len() as u8);
     let count = capacity.clamp(1, total as usize) as u8;
     let start = active.clamp(1, total).saturating_sub(1) / count * count + 1;
     start..=start.saturating_add(count - 1).min(total)
 }
 
-struct RoomTab {
+struct WorkspaceTab {
     occupied: bool,
     workspace: u8,
     label: String,
     active: bool,
 }
 
-impl Widget for RoomTab {
+impl Widget for WorkspaceTab {
     fn id(&self) -> Option<&'static str> {
-        ROOM_IDS
+        TAB_IDS
             .get(self.workspace.saturating_sub(1) as usize)
             .copied()
     }
@@ -91,7 +91,7 @@ impl Widget for RoomTab {
     fn style(&self) -> WidgetStyle {
         WidgetStyle {
             size: UiSize {
-                width: ui_length(PanelTokens::DEFAULT.room_width as f32),
+                width: ui_length(PanelTokens::DEFAULT.workspace_tab_width as f32),
                 height: ui_length(CHIP_H as f32),
             },
             flex_shrink: 0.0,
@@ -156,7 +156,7 @@ impl Widget for RoomTab {
             canvas,
             &label,
             content_x + symbol_size + theme.spacing.sm,
-            // Fixed "Raum 1..9" labels have no descenders. Center their actual
+            // Number labels have no descenders. Center their actual
             // measured ink height rather than subtracting a spacing token.
             area.y + (area.height + text_height) / 2,
             FONT_SIZE,
@@ -164,7 +164,7 @@ impl Widget for RoomTab {
         );
         if self.active {
             if let Some(path) = rounded_rect_path(area, niwoe_tokens::Radius::DEFAULT.sm) {
-                // Match the mockup's outlined active room, without adding another titlebar.
+                // Match the mockup's outlined active tab, without adding another titlebar.
                 niwoe_ui::effect::paint_border(
                     canvas,
                     &path,
@@ -177,23 +177,23 @@ impl Widget for RoomTab {
 }
 
 #[cfg(test)]
-mod room_tests {
+mod workspace_tab_tests {
     use super::*;
     #[test]
-    fn room_label_ink_is_vertically_centered() {
+    fn tab_label_ink_is_vertically_centered() {
         let theme = Theme::TOKYO_NIGHT_METRO;
         let area = Rect {
             x: 0,
             y: 0,
-            width: PanelTokens::DEFAULT.room_width as i32,
+            width: PanelTokens::DEFAULT.workspace_tab_width as i32,
             height: CHIP_H,
         };
         for workspace in 1..=9 {
             let mut image = Pixmap::new(area.width as u32, area.height as u32).unwrap();
-            RoomTab {
+            WorkspaceTab {
                 occupied: false,
                 workspace,
-                label: format!("Raum {workspace}"),
+                label: format!("{workspace}"),
                 active: false,
             }
             .paint(area, &mut image.as_mut(), &theme, WidgetState::Idle);
@@ -213,30 +213,30 @@ mod room_tests {
             let bottom = *rows.iter().max().unwrap();
             assert!(
                 (top + bottom + 1 - area.height).abs() <= 2,
-                "room {workspace}: ink {top}..{bottom} is not centered"
+                "tab {workspace}: ink {top}..{bottom} is not centered"
             );
         }
     }
 
     #[test]
-    fn visible_room_sequence_is_stable_and_bounded() {
+    fn visible_tab_sequence_is_stable_and_bounded() {
         for capacity in [0, 1, 3, 9, 20] {
-            let rooms = visible_rooms(9, capacity, 1);
-            assert_eq!(*rooms.start(), 1);
-            assert!(*rooms.end() <= 9);
-            assert_eq!(rooms.count(), capacity.clamp(1, 9));
+            let tabs = visible_workspaces(9, capacity, 1);
+            assert_eq!(*tabs.start(), 1);
+            assert!(*tabs.end() <= 9);
+            assert_eq!(tabs.count(), capacity.clamp(1, 9));
         }
     }
 
     #[test]
-    fn every_active_room_is_visible_on_a_bounded_ordered_page() {
+    fn every_active_workspace_is_visible_on_a_bounded_ordered_page() {
         for total in [1, 9, 64] {
             for capacity in [1, 4, 9] {
                 for active in 1..=total {
-                    let page = visible_rooms(total, capacity, active);
+                    let page = visible_workspaces(total, capacity, active);
                     assert!(page.contains(&active));
                     assert!(page.clone().count() <= capacity);
-                    for peer in page.clone() { assert_eq!(visible_rooms(total, capacity, peer), page); }
+                    for peer in page.clone() { assert_eq!(visible_workspaces(total, capacity, peer), page); }
                 }
             }
         }

@@ -1,4 +1,4 @@
-//! Window access and room-target chooser within the native Hub.
+//! Window access and workspace-target chooser within the native Hub.
 pub struct WindowPicker;
 impl WindowPicker {
     pub const WIDTH: i32 = 640;

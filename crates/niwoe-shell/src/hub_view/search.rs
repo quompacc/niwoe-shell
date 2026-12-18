@@ -105,7 +105,7 @@ pub(crate) fn draw_search(
     if rows.is_empty() {
         paint_text(
             &mut pm,
-            "Keine passenden Räume, Fenster oder Anwendungen",
+            "Keine passenden Arbeitsbereiche, Fenster oder Anwendungen",
             H.outer_pad,
             H.header_height + S.xl,
             caption,

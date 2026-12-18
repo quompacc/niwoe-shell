@@ -86,7 +86,7 @@ impl NiwoeShell {
             // now; the fresh one swaps in within a tick.
             self.request_launcher_apps_refresh();
             // Fullscreen layer surface, transparent except for the launcher card.
-            // This gives the software shadow room to render around the card
+            // This gives the software shadow space to render around the card
             // without moving the visible launcher away from the panel.
             self.launcher_layer
                 .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
