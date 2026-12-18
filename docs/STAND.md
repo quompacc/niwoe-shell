@@ -146,6 +146,18 @@ Kanäle, kein 500-ms-Aufwachen); 17 Void-Anpassungen (`systemctl --user`,
 `xbps` statt `apt`); 18 Abnahme in der VM inklusive Neustart der Shell ohne
 Fensterverlust.
 
+Fortschritt Teil B: Schritte 1–4 erledigt (`f8f6c93`, `c59b454`, `4e14797`,
+`08a6bf5`). Die Leiste ist eine eigene Seite des Einstellungsrahmens; in der VM
+geprüft (Räume → Leiste → Darstellung → zurück behält den Entwurf, zurück zum
+Hub). Dabei zwei ältere Fehler behoben: Absturz beim zweiten Toast unter niri
+(`3b68f2d`, Layer-Fläche nach dem Ausblenden neu anmelden) und Fensterliste,
+die nach „Zurück zum Hub“ aufging (`6c38b31`).
+
+Befunde für Teil C: Die Leiste speichert ihre Module noch über das IPC des
+alten Compositors („Leisteneinstellungen werden geladen …“ bleibt stehen); das
+muss nach `niwoe-config`. Im Zeichenpfad wird pro Bild `theme_from_config`
+aufgerufen und ein Puffer angelegt (Regel 5); beim Polling-Umbau mit erledigen.
+
 Ohne Rückfrage vorerst weggelassen: Fenstervorschauen, der
 Bildschirmfoto-Dialog des alten Compositors, das Desktop-Kontextmenü des
 alten Compositors.
