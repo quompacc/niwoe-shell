@@ -35,12 +35,15 @@ Externe Crates, gezählt mit `cargo tree --workspace` (eindeutige Name+Version).
 
 ## Speicher und CPU im Leerlauf
 
-| | Ausgangswert | Phase 0 | Ziel |
-|---|---|---|---|
-| RSS der Shell | 82 MB (sway, headless, laut Übergabe) | nicht gemessen | unter 60 MB |
-| CPU im Leerlauf | – | nicht gemessen | praktisch 0 % |
+| | Ausgangswert | Phase 0 | Phase 1 | Ziel |
+|---|---|---|---|---|
+| RSS der Shell | 82 MB (sway, headless, laut Übergabe) | nicht gemessen | 96 MB | unter 60 MB |
+| CPU im Leerlauf | – | nicht gemessen | 0,8 % (0,5 s CPU in 60 s) | praktisch 0 % |
 
-Gemessen wird ab Phase 1 unter niri in der VM.
+Phase 1: niri 26.04 in der VM (virgl), Release-Build, Hub offen, gemessen
+über `/proc/<pid>/status` (VmRSS) und `/proc/<pid>/stat` (utime+stime)
+während 60 s ohne Eingabe. Die CPU-Last kommt vom Polling-Ersatz, solange
+der alte IPC-Socket fehlt.
 
 ## Build und Tests
 

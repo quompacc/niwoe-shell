@@ -46,12 +46,80 @@ Hinweis: virgl auf einem NVIDIA-Host mit proprietärem Treiber ist weniger
 erprobt als auf AMD/Intel. Grafikfehler in der VM erst gegen den Host prüfen,
 bevor sie NIWOE zugeschrieben werden.
 
-## Nächster Schritt: Phase 1
+## Phase 1: Läuft in der VM (18.12.2026)
 
-Mit dem Nutzer abstimmen, dann Phase 1 laut `UEBERGABE.md` beginnen: Void
-(glibc, Basis-Image) in der VM mit virtio-gpu und 3D (virgl), niri mit
-`niri --session`, Shell unverändert starten, Probleme notieren,
-VM-Snapshot anlegen.
+**In der VM gesehen:** Leiste und Hub erscheinen unter niri 26.04. Die Shell
+ist unverändert (Commit `1ee5fc5`). Auf echter Hardware noch nicht geprüft.
+
+### Testumgebung
+
+- VM `niwoe-void` in **`qemu:///session`** (libvirt als Benutzer), nicht in
+  `qemu:///system`. Grund: Unter `qemu:///system` scheitert virgl auf dem
+  NVIDIA-Host mit `eglInitialize failed`, weil QEMU dort abgeschottet läuft
+  (eigenes `/dev`, SELinux) und `/dev/nvidia*` nicht erreicht. Als Benutzer
+  funktioniert es ohne Änderungen an der Systemkonfiguration.
+- 8 vCPU, 8 GB RAM, Platte `~/VMs/niwoe-void.qcow2` (40 GB), UEFI ohne Secure
+  Boot, virtio-gpu mit 3D. In der VM meldet `eglinfo`:
+  `virgl (NVIDIA GeForce RTX 4070 SUPER)`.
+- Netz über passt, Host-Port 2222 auf SSH in der VM. Zugang: `ssh niwoe-vm`
+  (Eintrag in `~/.ssh/config`, eigener Schlüssel `~/.ssh/niwoe-vm`).
+  `eduard` hat in der VM sudo ohne Passwort (`/etc/sudoers.d/zz-niwoe-vm`).
+- Konsole: `virt-manager --connect qemu:///session --show-domain-console niwoe-void`
+- Void aus `void-live-x86_64-20250202-base.iso`, Quelle Netz, glibc 2.41,
+  Kernel 6.18.
+- Pakete: `dbus elogind polkit mesa-dri niri xwayland-satellite foot pipewire
+  wireplumber NetworkManager xdg-desktop-portal-gnome xdg-desktop-portal-gtk
+  swayidle dejavu-fonts-ttf noto-fonts-ttf mesa-demos`.
+- runit-Dienste: `dbus`, `elogind`, `NetworkManager`, `sshd`, `udevd`;
+  `dhcpcd` und `dhcpcd-eth0` entfernt.
+- niri startet beim Anmelden auf tty1 aus `~/.bash_profile` mit
+  `dbus-run-session niri --session`, Log in `~/niri.log`. Konfiguration:
+  Beispielkonfiguration von niri mit `layout "de"`, `prefer-no-csd`, `foot`
+  und `spawn-at-startup "pipewire"` (WirePlumber und Pulse über
+  `/etc/pipewire/pipewire.conf.d/`).
+- Gebaut wird auf dem Host im Podman-Container `niwoe-void-build` (Basis
+  `ghcr.io/void-linux/void-glibc-full`, Pakete wie in der CI), Ziel
+  `target/void/`. Programme nach `/usr/local/bin`, Themes nach
+  `/usr/local/share/niwoe/themes`. Die Shell wurde für den Test per SSH in
+  die laufende niri-Sitzung gestartet, noch nicht über `spawn-at-startup`.
+
+### Probleme und Beobachtungen
+
+1. **Polling:** `niwoe IPC event source unavailable at shell startup; falling
+   back to tick polling`. Ohne den alten Compositor-Socket läuft die Shell im
+   Takt. Im Leerlauf 0,8 % CPU statt praktisch 0 %. Verstößt gegen Regel 5,
+   wird in Phase 2 mit dem niri-Ereignisstrom ersetzt.
+2. **Räume und Loge** sind noch sichtbar (Leiste „Raum 1 … +6“, Hub „Loge · 9
+   Räume“, „Räume verwalten“). Die Leiste zeigt nicht die niri-Arbeitsbereiche.
+   Erwartet, Phase 2.
+3. **Hintergrund:** Die Hintergrundfläche wird ohne Bild committet, zu sehen
+   ist das Grau von niri. Erwartet, laut Übergabe zeichnet künftig die Shell.
+4. **Schrift:** Das Log meldet `UI font set from family "Inter"`, Inter ist in
+   der VM aber nicht installiert; fontconfig liefert DejaVu Sans. Die Meldung
+   ist irreführend. Klären, welche Schrift verbindlich ist und woher sie kommt.
+5. **RSS** 94 MB nach dem Start, 96 MB nach einer Minute Leerlauf (Ausgangswert
+   unter sway 82 MB, Ziel unter 60 MB).
+6. Der Build erzeugt `niwoe-openbsd-auth` und es gibt `openbsd_sandbox.rs` in
+   `niwoe-lock` und `niwoe-polkit`. BSD-Code ist laut `CLAUDE.md`
+   ausgeschlossen, in Phase 2 entfernen.
+7. VM-Einrichtung: niri findet kein Cursor-Theme (`xcursor default@24`), und
+   `org.freedesktop.locale1` fehlt (harmlos). elogind darf nicht im laufenden
+   Betrieb nachgestartet werden, sonst bekommt niri das DRM-Gerät nicht
+   (`Failed to add session … File exists`); ein Neustart behebt es.
+8. `niwoe-lock` und `niwoe-polkit-agent` sind installiert, aber noch nicht
+   ausprobiert.
+
+9. **Herunterfahren hängt mit laufender niri-Sitzung:** Weder ACPI noch
+   `poweroff` kamen in über drei Minuten zum Ende, die VM musste hart
+   ausgeschaltet werden. Ohne niri-Sitzung ist sie nach 6 s aus. Ursache noch
+   offen (Kandidaten: `dbus-run-session`, PipeWire, xwayland-satellite oder
+   niri selbst beim Beenden durch runit). Vor Phase 5 klären.
+
+### Snapshot
+
+`phase1-niri-laeuft` (offline, VM sauber heruntergefahren, ohne angemeldete
+Sitzung). Zurück mit
+`virsh -c qemu:///session snapshot-revert niwoe-void phase1-niri-laeuft`.
 
 ## Offen für später
 
