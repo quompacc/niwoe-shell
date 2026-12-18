@@ -6,26 +6,67 @@ use std::os::raw::{c_int, c_void};
 use std::ptr;
 
 use libc::{calloc, free, size_t, strdup};
-use pam_sys::{
-    pam_authenticate, pam_conv, pam_end, pam_handle_t, pam_message, pam_response, pam_start,
-};
 use zeroize::Zeroizing;
 
-// pam_sys types its integer constants as u32 on OpenPAM (FreeBSD) and as i32 on
-// Linux-PAM, yet libpam's own functions take and return c_int everywhere.
-// Normalize the codes we compare against to c_int once so the conversation
-// callback and the rc checks stay well-typed against both PAM flavours.
-mod pam_codes {
-    use std::os::raw::c_int;
-    pub const PAM_SUCCESS: c_int = pam_sys::PAM_SUCCESS as c_int;
-    pub const PAM_BUF_ERR: c_int = pam_sys::PAM_BUF_ERR as c_int;
-    pub const PAM_CONV_ERR: c_int = pam_sys::PAM_CONV_ERR as c_int;
-    pub const PAM_PROMPT_ECHO_ON: c_int = pam_sys::PAM_PROMPT_ECHO_ON as c_int;
-    pub const PAM_PROMPT_ECHO_OFF: c_int = pam_sys::PAM_PROMPT_ECHO_OFF as c_int;
-    pub const PAM_TEXT_INFO: c_int = pam_sys::PAM_TEXT_INFO as c_int;
-    pub const PAM_ERROR_MSG: c_int = pam_sys::PAM_ERROR_MSG as c_int;
+/// Minimal Linux-PAM declarations (`security/_pam_types.h`, `pam_appl.h`).
+/// Replaces the `pam-sys` crate, whose bindgen build needs an unversioned
+/// `libclang.so` that Void does not ship.
+mod ffi {
+    use std::os::raw::{c_char, c_int, c_void};
+
+    pub const PAM_SUCCESS: c_int = 0;
+    pub const PAM_BUF_ERR: c_int = 5;
+    pub const PAM_CONV_ERR: c_int = 19;
+    pub const PAM_PROMPT_ECHO_OFF: c_int = 1;
+    pub const PAM_PROMPT_ECHO_ON: c_int = 2;
+    pub const PAM_ERROR_MSG: c_int = 3;
+    pub const PAM_TEXT_INFO: c_int = 4;
+
+    /// Opaque handle owned by libpam.
+    #[repr(C)]
+    pub struct pam_handle_t {
+        _private: [u8; 0],
+    }
+
+    #[repr(C)]
+    pub struct pam_message {
+        pub msg_style: c_int,
+        pub msg: *const c_char,
+    }
+
+    #[repr(C)]
+    pub struct pam_response {
+        pub resp: *mut c_char,
+        pub resp_retcode: c_int,
+    }
+
+    pub type ConvFn = unsafe extern "C" fn(
+        num_msg: c_int,
+        msg: *mut *const pam_message,
+        resp: *mut *mut pam_response,
+        appdata_ptr: *mut c_void,
+    ) -> c_int;
+
+    #[repr(C)]
+    pub struct pam_conv {
+        pub conv: Option<ConvFn>,
+        pub appdata_ptr: *mut c_void,
+    }
+
+    #[link(name = "pam")]
+    extern "C" {
+        pub fn pam_start(
+            service_name: *const c_char,
+            user: *const c_char,
+            pam_conversation: *const pam_conv,
+            pamh: *mut *mut pam_handle_t,
+        ) -> c_int;
+        pub fn pam_authenticate(pamh: *mut pam_handle_t, flags: c_int) -> c_int;
+        pub fn pam_end(pamh: *mut pam_handle_t, pam_status: c_int) -> c_int;
+    }
 }
-use pam_codes::{
+use ffi::{
+    pam_authenticate, pam_conv, pam_end, pam_handle_t, pam_message, pam_response, pam_start,
     PAM_BUF_ERR, PAM_CONV_ERR, PAM_ERROR_MSG, PAM_PROMPT_ECHO_OFF, PAM_PROMPT_ECHO_ON, PAM_SUCCESS,
     PAM_TEXT_INFO,
 };
@@ -162,6 +203,67 @@ pub fn authenticate(username: &str, password: &Zeroizing<String>) -> bool {
     drop(guard);
     unsafe { drop(Box::from_raw(conv_data_ptr)) };
     ok
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ffi::*;
+    use std::mem::{align_of, size_of};
+    use std::os::raw::{c_char, c_int};
+
+    #[test]
+    fn struct_layout_matches_linux_pam() {
+        // struct pam_message { int msg_style; const char *msg; }
+        assert_eq!(size_of::<pam_message>(), 2 * size_of::<*const c_char>());
+        // struct pam_response { char *resp; int resp_retcode; }
+        assert_eq!(size_of::<pam_response>(), 2 * size_of::<*const c_char>());
+        // struct pam_conv { conv fn pointer; void *appdata_ptr; }
+        assert_eq!(size_of::<pam_conv>(), 2 * size_of::<*const c_char>());
+        assert_eq!(align_of::<pam_conv>(), align_of::<*const c_char>());
+        assert_eq!(size_of::<Option<ConvFn>>(), size_of::<*const c_char>());
+    }
+
+    /// Compares our constants with the installed Linux-PAM header when it is
+    /// present (pam-devel is a build dependency on Void, Fedora and in CI).
+    #[test]
+    fn constants_match_installed_header() {
+        let Ok(header) = std::fs::read_to_string("/usr/include/security/_pam_types.h") else {
+            return;
+        };
+        let value = |name: &str| -> Option<c_int> {
+            header.lines().find_map(|line| {
+                let mut parts = line.split_whitespace();
+                (parts.next() == Some("#define") && parts.next() == Some(name))
+                    .then(|| parts.next()?.parse().ok())
+                    .flatten()
+            })
+        };
+        for (name, ours) in [
+            ("PAM_SUCCESS", PAM_SUCCESS),
+            ("PAM_BUF_ERR", PAM_BUF_ERR),
+            ("PAM_CONV_ERR", PAM_CONV_ERR),
+            ("PAM_PROMPT_ECHO_OFF", PAM_PROMPT_ECHO_OFF),
+            ("PAM_PROMPT_ECHO_ON", PAM_PROMPT_ECHO_ON),
+            ("PAM_ERROR_MSG", PAM_ERROR_MSG),
+            ("PAM_TEXT_INFO", PAM_TEXT_INFO),
+        ] {
+            assert_eq!(value(name), Some(ours), "{name}");
+        }
+    }
+
+    #[test]
+    fn pam_start_with_unknown_service_does_not_crash() {
+        // Exercises the real libpam link. An unknown service still yields a
+        // handle (it falls back to "other"), so only the call path is checked.
+        let service = std::ffi::CString::new("niwoe-lock-test-nonexistent").unwrap();
+        let user = std::ffi::CString::new("nobody").unwrap();
+        let conv = pam_conv { conv: None, appdata_ptr: std::ptr::null_mut() };
+        let mut pamh: *mut pam_handle_t = std::ptr::null_mut();
+        let rc = unsafe { pam_start(service.as_ptr(), user.as_ptr(), &conv, &mut pamh) };
+        if !pamh.is_null() {
+            unsafe { pam_end(pamh, rc) };
+        }
+    }
 }
 }
 
