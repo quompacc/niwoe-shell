@@ -444,23 +444,13 @@ impl LayerShellHandler for NiwoeShell {
                 surface_w,
                 surface_h
             );
-            self.notification_layer
-                .set_anchor(Anchor::TOP | Anchor::RIGHT);
-            self.notification_layer.set_margin(
-                crate::NOTIFICATION_TOP_MARGIN,
-                crate::NOTIFICATION_RIGHT_MARGIN,
-                0,
-                0,
-            );
-            self.notification_layer.set_exclusive_zone(0);
-            self.notification_layer.set_size(surface_w, surface_h);
             self.notification_configured = true;
             self.notification_width = surface_w;
             self.notification_height = surface_h;
+            // An empty queue leaves the surface unmapped; unmapping again
+            // here would re-arm it and loop on configure events.
             if !self.notifications.is_empty() {
                 self.draw_notification_popup(qh, RepaintReason::LayerConfigure);
-            } else {
-                self.unmap_notification_popup(crate::wayland::CommitReason::UnknownOther);
             }
         } else if self.thumbnail_layer == *layer {
             // Thumbnail popup has dynamic width (set by open_thumbnail_popup /

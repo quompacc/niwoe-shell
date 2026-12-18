@@ -263,18 +263,7 @@ pub(crate) fn initialize(
         Some("niwoe-notification"),
         None,
     );
-    notification_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
-    notification_layer.set_margin(
-        crate::NOTIFICATION_TOP_MARGIN,
-        crate::NOTIFICATION_RIGHT_MARGIN,
-        0,
-        0,
-    );
-    notification_layer.set_size(
-        crate::popup_surface_w(crate::NOTIFICATION_WIDTH),
-        crate::popup_surface_h(crate::NOTIFICATION_HEIGHT),
-    );
-    notification_layer.set_exclusive_zone(0);
+    super::render::configure_notification_layer(&notification_layer);
     notification_layer.set_keyboard_interactivity(KeyboardInteractivity::None);
     debug!(
         "Notification surface created: namespace=niwoe-notification layer=Overlay anchor=Top|Right size={}x{} margin_top={} margin_right={} exclusive_zone=0 keyboard_interactivity=None",

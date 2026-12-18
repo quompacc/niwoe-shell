@@ -189,6 +189,13 @@ impl NiwoeShell {
         self.notification_layer.wl_surface().attach(None, 0, 0);
         self.notification_layer.commit();
         self.notification_dirty = false;
+        // Unmapping resets a layer surface to its freshly created state
+        // (wlr-layer-shell). Re-arm it right away so the next toast can map
+        // after the configure that answers this commit; attaching a buffer to
+        // the reset surface makes a strict compositor (niri) drop the client.
+        configure_notification_layer(&self.notification_layer);
+        self.notification_layer.commit();
+        self.notification_configured = false;
     }
 
     pub(crate) fn draw_thumbnail_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
@@ -317,4 +324,23 @@ impl NiwoeShell {
             let _ = std::fs::rename(tmp_path, path);
         }
     }
+}
+
+/// Anchor, margins and size of the toast surface; sent before every map.
+pub(crate) fn configure_notification_layer(
+    layer: &smithay_client_toolkit::shell::wlr_layer::LayerSurface,
+) {
+    use smithay_client_toolkit::shell::wlr_layer::Anchor;
+    layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
+    layer.set_margin(
+        crate::NOTIFICATION_TOP_MARGIN,
+        crate::NOTIFICATION_RIGHT_MARGIN,
+        0,
+        0,
+    );
+    layer.set_size(
+        crate::popup_surface_w(crate::NOTIFICATION_WIDTH),
+        crate::popup_surface_h(crate::NOTIFICATION_HEIGHT),
+    );
+    layer.set_exclusive_zone(0);
 }
