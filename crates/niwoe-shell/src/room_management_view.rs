@@ -1,14 +1,14 @@
 //! Full-width room management surface from the binding Control Center mockup.
 //! Values shown here come from the compositor room/window snapshots.
 
+use crate::control_center::frame::{
+    alpha, contains, draw_sidebar, fill, outline, paint_text_centered, paint_text_left_centered,
+};
 use crate::wayland::WindowInfo;
 use niwoe_ipc::RoomEntry;
 use niwoe_tokens::{Color, ControlCenter, Controls, Interaction, Radius, Spacing, Typography};
 use niwoe_ui::{
-    effect::{
-        measure_text, paint_border, paint_fill, paint_text, rounded_rect_path, truncate_to_fit,
-        ui_line_metrics,
-    },
+    effect::{measure_text, paint_border, paint_text, truncate_to_fit, ui_line_metrics},
     paint::Rect,
 };
 use tiny_skia::Pixmap;
@@ -19,60 +19,6 @@ const ROOM_PAGE_SIZE: usize = C.room_columns as usize * C.room_page_rows as usiz
 
 pub(crate) fn max_room_page(room_count: usize) -> usize {
     room_count.saturating_sub(1) / ROOM_PAGE_SIZE
-}
-
-fn alpha(color: Color, value: u8) -> Color {
-    Color { a: value, ..color }
-}
-
-fn fill(pm: &mut tiny_skia::PixmapMut<'_>, rect: Rect, color: Color, radius: i32) {
-    if let Some(path) = rounded_rect_path(rect, radius) {
-        paint_fill(pm, &path, color);
-    }
-}
-
-fn outline(pm: &mut tiny_skia::PixmapMut<'_>, rect: Rect, color: Color, width: i32) {
-    if let Some(path) = rounded_rect_path(rect, Radius::DEFAULT.sm) {
-        paint_border(pm, &path, color, width as f32);
-    }
-}
-
-fn contains(rect: Rect, x: i32, y: i32) -> bool {
-    x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height
-}
-
-fn centered_baseline(rect: Rect, size: f32) -> i32 {
-    let (ascent, descent) = ui_line_metrics(size);
-    (rect.y as f32 + (rect.height as f32 + ascent + descent) / 2.0).round() as i32
-}
-
-fn paint_text_left_centered(
-    pm: &mut tiny_skia::PixmapMut<'_>,
-    text: &str,
-    x: i32,
-    rect: Rect,
-    size: f32,
-    color: Color,
-) {
-    paint_text(pm, text, x, centered_baseline(rect, size), size, color);
-}
-
-fn paint_text_centered(
-    pm: &mut tiny_skia::PixmapMut<'_>,
-    text: &str,
-    rect: Rect,
-    size: f32,
-    color: Color,
-) {
-    let width = measure_text(text, size).0;
-    paint_text_left_centered(
-        pm,
-        text,
-        rect.x + (rect.width - width) / 2,
-        rect,
-        size,
-        color,
-    );
 }
 
 fn back_rect(height: u32) -> Rect {
@@ -141,7 +87,6 @@ pub(crate) fn hit_room(
         .map(|index| start + index)
 }
 
-include!("room_management_view/sidebar.rs");
 pub(crate) mod first_run;
 mod header;
 pub(crate) mod list;

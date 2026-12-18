@@ -1,13 +1,15 @@
-//! Shared Control Center navigation for room pages and existing settings providers.
+//! Shared Control Center frame: sidebar navigation for settings and the Leiste page.
 //! Draw only on invalidation. Native symbols use the bounded shared artwork cache.
 use niwoe_tokens::{ControlCenter, Controls, Interaction, Radius, Spacing, Typography};
 use niwoe_ui::{
-    effect::{
-        paint_border, paint_fill, paint_text, symbol_icon, truncate_to_fit, ui_line_metrics, Symbol,
-    },
+    effect::{paint_border, paint_text, symbol_icon, truncate_to_fit, Symbol},
     ui_length, Position, Rect, TaffyRect, Theme, UiSize, Widget, WidgetState, WidgetStyle,
 };
 use tiny_skia::{PixmapMut, PixmapPaint, Transform};
+
+#[path = "control_center/frame.rs"]
+pub(crate) mod frame;
+use frame::fill;
 
 const C: ControlCenter = ControlCenter::DEFAULT;
 const S: Spacing = Spacing::DEFAULT;
@@ -126,20 +128,13 @@ pub(crate) fn hit(height: u32, x: i32, y: i32) -> Option<Page> {
     })
 }
 
-fn fill(canvas: &mut PixmapMut<'_>, rect: Rect, color: niwoe_tokens::Color, radius: i32) {
-    if let Some(path) = niwoe_ui::rounded_rect_path(rect, radius) {
-        paint_fill(canvas, &path, color);
-    }
-}
-
 fn text(canvas: &mut PixmapMut<'_>, area: Rect, label: &str, color: niwoe_tokens::Color) {
     let size = Typography::DEFAULT.body_size as f32;
-    let (ascent, descent) = ui_line_metrics(size);
-    paint_text(
+    frame::paint_text_left_centered(
         canvas,
         &truncate_to_fit(label, area.width, size),
         area.x,
-        (area.y as f32 + (area.height as f32 + ascent + descent) / 2.0).round() as i32,
+        area,
         size,
         color,
     );

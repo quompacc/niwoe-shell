@@ -86,36 +86,6 @@ impl NiwoeShell {
         let image = tiny_skia::Pixmap::from_vec(pixels, size)?;
         Some(self.panel_preview.insert(key, image))
     }
-    pub(crate) fn control_center_sidebar_click(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        x: i32,
-        y: i32,
-        height: u32,
-    ) -> bool {
-        let c = niwoe_tokens::ControlCenter::DEFAULT;
-        if x < 0 || x >= c.sidebar_width {
-            return false;
-        }
-        if self.workspace_state.rooms.pending.is_some()
-            || self.workspace_state.rooms.panel.pending.is_some()
-        {
-            return true;
-        }
-        let back = crate::control_center::back_rect(height);
-        if x >= back.x && x < back.x + back.width && y >= back.y && y < back.y + back.height {
-            if self.workspace_state.rooms.panel.open {
-                self.panel_form_action(qh, 13);
-            } else if self.room_configuration_id.is_some() {
-                self.return_to_room_management(qh);
-            } else {
-                self.return_to_hub(qh);
-            }
-        } else if let Some(page) = crate::control_center::hit(height, x, y) {
-            self.navigate_control_center_page(qh, page);
-        }
-        true
-    }
     pub(crate) fn open_panel_form(&mut self, qh: &QueueHandle<Self>) {
         self.room_configuration_id = None;
         self.workspace_state.rooms.edit = None;

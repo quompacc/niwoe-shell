@@ -42,6 +42,87 @@ impl NiwoeShell {
         }
     }
 
+    pub(crate) fn control_center_click(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        x: i32,
+        y: i32,
+        width: u32,
+        height: u32,
+    ) {
+        use crate::room_management_view as view;
+        if self.control_center_sidebar_click(qh, x, y, height) {
+            return;
+        }
+        if self.workspace_state.rooms.panel.open {
+            if let Some(index) = view::panel::hit(&self.workspace_state.rooms.panel, x, y, width, height) {
+                self.panel_form_action(qh, index);
+            }
+        } else if self.room_configuration_id.is_some() {
+            if self.room_form_click(qh, x, y, width, height)
+                || self.layout_click(qh, x, y, width, height)
+                || self.room_target_menu_click(qh, x, y, width, height)
+            {
+                return;
+            }
+            if let Some(action) =
+                view::hit_configuration(x, y, width, height, self.room_configuration_scroll_y)
+            {
+                self.room_configuration_action(qh, action);
+            }
+        } else if let Some(action) = view::pages::hit(x, y, width, height) {
+            self.room_list_action(qh, action);
+        } else if let Some(action) = view::list::hit_list(x, y, width) {
+            self.room_list_action(qh, action);
+        } else if view::hit_new_room(x, y, width) {
+            self.open_new_room(qh);
+        } else if view::hit_back(x, y, height) {
+            self.return_to_hub(qh);
+        } else {
+            let rooms = self.visible_rooms();
+            if let Some(index) = view::hit_room(
+                x,
+                y,
+                width,
+                height,
+                rooms.len(),
+                self.room_management_page,
+                self.workspace_state.rooms.list.list_view,
+            ) {
+                self.open_room_configuration(qh, rooms[index].id);
+            }
+        }
+    }
+    pub(crate) fn control_center_sidebar_click(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        x: i32,
+        y: i32,
+        height: u32,
+    ) -> bool {
+        let c = niwoe_tokens::ControlCenter::DEFAULT;
+        if x < 0 || x >= c.sidebar_width {
+            return false;
+        }
+        if self.workspace_state.rooms.pending.is_some()
+            || self.workspace_state.rooms.panel.pending.is_some()
+        {
+            return true;
+        }
+        let back = crate::control_center::back_rect(height);
+        if x >= back.x && x < back.x + back.width && y >= back.y && y < back.y + back.height {
+            if self.workspace_state.rooms.panel.open {
+                self.panel_form_action(qh, 13);
+            } else if self.room_configuration_id.is_some() {
+                self.return_to_room_management(qh);
+            } else {
+                self.return_to_hub(qh);
+            }
+        } else if let Some(page) = crate::control_center::hit(height, x, y) {
+            self.navigate_control_center_page(qh, page);
+        }
+        true
+    }
     pub(crate) fn navigate_control_center_page(
         &mut self,
         qh: &QueueHandle<Self>,
