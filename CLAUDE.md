@@ -1,0 +1,49 @@
+# NIWOE Shell – Regeln für Claude Code
+
+Verbindlich ist `docs/UEBERGABE.md`. Bei Widersprüchen gilt: ausdrückliche
+Anweisung des Nutzers, dann `docs/UEBERGABE.md`, dann alles andere.
+
+## Grundlagen
+
+- Produktname NIWOE, Repo `niwoe-shell`, alle Crates mit Präfix `niwoe-`.
+- Compositor ist niri aus den Void-Paketen. Kein eigener Compositor, kein
+  niri-Fork, kein Smithay.
+- Nur Linux (Void, glibc, x86_64, runit, elogind). Kein BSD-Code.
+- Keine Räume und keine Loge. Es gibt nur normale niri-Arbeitsbereiche.
+- Ein Repo, eine Version, getrennte Prozesse. Ein Absturz der Shell darf keine
+  Fenster schließen.
+- ISO, Installer und Distribution gehören in das spätere Repo `niwoe-os`.
+- Das alte Repo `niwoe-desktop` ist Archiv: nur lesen, nie verändern.
+
+## Arbeitsregeln
+
+1. Design kommt nur aus `niwoe-tokens` und `niwoe-config`. Keine festen Farben,
+   Radien oder Transparenzen im Zeichencode. Details: `docs/DESIGN.md`.
+2. Genau ein Produkt-Theme: das dunkelgrüne. Die helle Palette ist Altbestand
+   und wird in einem eigenen Commit vollständig ausgebaut.
+3. Keine Rust-Datei über 600 Zeilen (`source_size_guard`).
+4. Die Shell läuft ohne Sonderrechte. Privilegiertes nur über polkit oder
+   kleine, eng begrenzte Helfer.
+5. Ereignisgesteuert, kein Polling. Im Leerlauf wird nichts neu gezeichnet.
+   Keine Heap-Allokation und keine Theme-Kopien im Render-Loop.
+6. Neue Abhängigkeiten nur mit Begründung und nach Rückfrage.
+7. Nur offizielle Void-Repos und das eigene signierte Repo als Paketquellen.
+8. Kleine Commits. Nach jeder Phase anhalten und auf Freigabe warten.
+
+## Vor jedem Commit mit Rust-Änderung
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+Die Guards (`design_guard`, `source_size_guard`, `contrast`,
+`centralization_guard`, `design_themes`) laufen mit `cargo test` und bleiben grün.
+
+## Nachweise
+
+- Gebaut und getestet wird unter Linux (WSL, CI im Void-Container oder
+  Linux-Rechner). Ein Build unter Windows ist kein Nachweis.
+- Ehrlich trennen: gebaut, in der VM gesehen, auf echter Hardware geprüft.
+- Messwerte pro Phase in `docs/messwerte.md` nachtragen.
