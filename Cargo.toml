@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/niwoe-shell",
+    "crates/niwoe-config",
+    "crates/niwoe-ui",
+    "crates/niwoe-polkit",
+    "crates/niwoe-lock",
+    "crates/niwoe-ipc",
+    "crates/niwoe-tokens",
+    "crates/niwoe-app-catalog",
+    "crates/niwoe-freetype",
+]
+
+[workspace.package]
+version = "0.5.1"
+
+[workspace.dependencies]
+bitflags = "2"
+taffy = "0.7"
+tiny-skia = "0.11"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
