@@ -210,5 +210,6 @@ NiwoeShell {
             },
         last_clock: String::new(),
         tick_timer: Default::default(),
+        network_polled_at: Instant::now(),
         exit: false,
     }

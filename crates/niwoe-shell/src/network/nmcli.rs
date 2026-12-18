@@ -59,7 +59,6 @@ impl NetworkController {
     }
 
     pub fn poll(&mut self) -> &NetworkState {
-        // TODO: consider switching to `nmcli monitor` event stream when we need lower latency.
         let general_output = run_nmcli(&GENERAL_ARGS);
         let device_output = run_nmcli(&DEVICE_ARGS);
 

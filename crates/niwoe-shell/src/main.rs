@@ -1,9 +1,4 @@
-use std::time::Duration;
-
-use smithay_client_toolkit::reexports::calloop::{
-    timer::{TimeoutAction, Timer},
-    EventLoop,
-};
+use smithay_client_toolkit::reexports::calloop::EventLoop;
 use tracing_subscriber::EnvFilter;
 
 mod app_view;
@@ -29,6 +24,7 @@ mod landscape;
 mod launcher;
 mod network;
 mod network_popup;
+mod network_watch;
 mod notification_popup;
 mod notifications;
 mod panel;
@@ -63,9 +59,6 @@ use panel::PinnedApp;
 pub use draw::{Painter, TextRenderer};
 pub use wayland::{ClickAction, ClickZone, Rect};
 use wayland::{CommitReason, RepaintReason};
-
-const NETWORK_IDLE_POLL: Duration = Duration::from_secs(15);
-const NETWORK_ACTIVE_POLL: Duration = Duration::from_secs(2);
 
 pub const PANEL_HEIGHT: u32 = niwoe_tokens::Panel::DEFAULT.height;
 /// Floating island panel: gap below the island (toward the screen edge) and
@@ -208,7 +201,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     control::insert_source(&mut event_loop, qh.clone());
     wayland::niri::insert_niri_source(&mut event_loop, qh.clone());
     shell.install_tick(event_loop.handle(), qh.clone());
-    insert_network_poll_timer(&mut event_loop, qh.clone())?;
+    network_watch::insert_source(&mut event_loop, qh.clone())?;
     insert_notifications_source(&mut event_loop, qh.clone())?;
     shell.status_notifier_tx = insert_status_notifier_source(&mut event_loop, qh.clone())?;
     wake::insert_source(&mut event_loop, qh.clone())?;
@@ -376,30 +369,6 @@ fn insert_notifications_source(
                     tracing::warn!("notifications: dbus channel closed");
                 }
             }
-        })?;
-    Ok(())
-}
-
-fn insert_network_poll_timer(
-    event_loop: &mut EventLoop<'_, wayland::NiwoeShell>,
-    qh: wayland_client::QueueHandle<wayland::NiwoeShell>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    event_loop
-        .handle()
-        .insert_source(Timer::immediate(), move |_, _, shell| {
-            let previous = shell.network_controller.state().clone();
-            let current = shell.network_controller.poll().clone();
-            if current != previous {
-                shell.draw_panel(&qh, RepaintReason::Ipc);
-                if shell.network_popup_open {
-                    shell.draw_network_popup(&qh, RepaintReason::Ipc);
-                }
-            }
-            TimeoutAction::ToDuration(if shell.network_popup_open {
-                NETWORK_ACTIVE_POLL
-            } else {
-                NETWORK_IDLE_POLL
-            })
         })?;
     Ok(())
 }

@@ -401,6 +401,7 @@ impl NiwoeShell {
         }
 
         self.network_popup_open = true;
+        self.reschedule_tick();
         self.network_popup_tab = crate::network_popup::NetworkTab::Status;
         crate::quick_settings_popup::reset_keyboard_focus();
         // Refresh the live network state on open so the Status tab always shows

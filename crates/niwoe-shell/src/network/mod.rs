@@ -1,5 +1,6 @@
 // Network management drives NetworkManager via nmcli.
 mod lists;
+pub(crate) mod monitor;
 pub(crate) use lists::{ListStatus, NetworkLists};
 mod nmcli;
 pub use self::nmcli::{

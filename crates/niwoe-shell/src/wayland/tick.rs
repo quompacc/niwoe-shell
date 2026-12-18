@@ -2,8 +2,8 @@
 //!
 //! The timer sleeps until the earliest pending deadline: the next minute for
 //! the clock, the end of the volume OSD, a notification's expiry, the next
-//! frame of the power countdown, or the next audio check while PipeWire is
-//! still starting. Code that creates a new deadline calls
+//! frame of the power countdown, the next audio check while PipeWire is
+//! still starting, or the next network refresh while quick settings are open. Code that creates a new deadline calls
 //! [`NiwoeShell::reschedule_tick`]; an idle shell wakes once a minute.
 
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -91,6 +91,9 @@ impl NiwoeShell {
         }
         if !self.audio_settled && now < self.audio_poll_until {
             consider(now + RECHECK);
+        }
+        if self.network_popup_open {
+            consider(self.network_polled_at + crate::network_watch::POPUP_REFRESH);
         }
         next
     }

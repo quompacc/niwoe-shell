@@ -53,6 +53,12 @@ impl NiwoeShell {
             }
         }
 
+        if self.network_popup_open
+            && now >= self.network_polled_at + crate::network_watch::POPUP_REFRESH
+        {
+            self.refresh_network(qh);
+        }
+
         self.maybe_log_repaint_stats(now);
         self.maybe_log_commit_stats(now);
         self.maybe_log_render_stats(now);
