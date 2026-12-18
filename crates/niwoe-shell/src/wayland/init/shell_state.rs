@@ -170,7 +170,11 @@ NiwoeShell {
         launcher_scroll_remainder: 0.0,
         launcher_settings_open: false,
         hub_press_armed: false,
-        panel_settings: Default::default(),
+        panel_settings: {
+            let mut panel = crate::control_center::panel_modules::PanelUi::default();
+            panel.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());
+            panel
+        },
         settings_return_to_panel: false,
         control_center_nav: Default::default(),
         context_menu: None,

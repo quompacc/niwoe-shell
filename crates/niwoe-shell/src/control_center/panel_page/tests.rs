@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn focus_and_hits_exclude_unavailable_positions_and_pending_actions() {
+fn focus_and_hits_exclude_unavailable_positions() {
     let mut state = PanelUi::default();
     assert!(!enabled(&state, 1));
     assert!(!enabled(&state, 11));
@@ -23,9 +23,6 @@ fn focus_and_hits_exclude_unavailable_positions_and_pending_actions() {
         None
     );
     assert!(!focus_order(&state).contains(&2));
-    state.pending = Some(("own-save".into(), std::time::Instant::now()));
-    assert!(focus_order(&state).is_empty());
-    assert!(!enabled(&state, 13));
 }
 
 #[test]

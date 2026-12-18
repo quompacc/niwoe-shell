@@ -84,9 +84,6 @@ impl NiwoeShell {
         // query or image decode completes here without blocking input.
         self.poll_settings_refresh(qh);
         self.poll_deck_mutations(qh);
-        if self.panel_settings.expire() {
-            self.draw_launcher(qh, RepaintReason::Clock);
-        }
 
         self.maybe_log_repaint_stats(now);
         self.maybe_log_commit_stats(now);

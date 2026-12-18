@@ -51,9 +51,6 @@ pub(crate) fn control(width: u32, height: u32, index: usize) -> Rect {
 }
 
 pub(crate) fn enabled(state: &PanelUi, index: usize) -> bool {
-    if state.pending.is_some() {
-        return false;
-    }
     match index {
         0..=11 => {
             let position = state
@@ -141,10 +138,12 @@ fn draw_module(
         super::frame::symbol(pm, checkbox, Symbol::Check, p.text);
     }
     let detail = match module {
-        niwoe_ipc::PanelModule::Tray => "Symbole und Menüs geöffneter Apps",
-        niwoe_ipc::PanelModule::Screenshot => "Bildschirmfoto aufnehmen",
-        niwoe_ipc::PanelModule::Search => "Hub und Suche öffnen",
-        niwoe_ipc::PanelModule::Status => "Netzwerk, Lautstärke und vorhandener Akku",
+        niwoe_config::panel_preferences::PanelModule::Tray => "Symbole und Menüs geöffneter Apps",
+        niwoe_config::panel_preferences::PanelModule::Screenshot => "Bildschirmfoto aufnehmen",
+        niwoe_config::panel_preferences::PanelModule::Search => "Hub und Suche öffnen",
+        niwoe_config::panel_preferences::PanelModule::Status => {
+            "Netzwerk, Lautstärke und vorhandener Akku"
+        }
     };
     let detail = position.map_or_else(
         || format!("Ausgeblendet · {detail}"),

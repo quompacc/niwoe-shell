@@ -18,7 +18,7 @@ pub(crate) struct PreviewKey {
     pub audio_label: String,
     pub notifier_items: Vec<NotifierKey>,
     pub battery: crate::battery::BatterySnapshot,
-    pub modules: Vec<niwoe_ipc::PanelModule>,
+    pub modules: Vec<niwoe_config::panel_preferences::PanelModule>,
     pub theme: ThemeRenderSignature,
     pub icon_loader: (String, String),
     pub icon_generation: u64,

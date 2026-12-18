@@ -2,17 +2,8 @@ impl NiwoeShell {
     fn apply_ipc_event(&mut self, event: ShellEvent) {
         let hub_target = self.hub_selection_target();
         match event {
-            ShellEvent::PanelPreferences {
-                request_id,
-                revision,
-                modules,
-                error,
-            } => {
-                self.panel_settings.accept(&request_id, revision, modules, error);
-                self.panel_dirty = true;
-                self.panel_last_signature = None;
-                self.launcher_dirty |= self.launcher_state.open;
-            }
+            // The shell reads and writes panel.toml itself.
+            ShellEvent::PanelPreferences { .. } => {}
             ShellEvent::WorkspaceChanged { workspace } => {
                 let old = self.active_workspace;
                 if !self.output_workspace_state_available {

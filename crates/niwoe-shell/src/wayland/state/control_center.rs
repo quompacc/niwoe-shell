@@ -75,9 +75,6 @@ impl NiwoeShell {
         if x < 0 || x >= c.sidebar_width {
             return false;
         }
-        if self.panel_settings.pending.is_some() {
-            return true;
-        }
         let back = crate::control_center::back_rect(height);
         if x >= back.x && x < back.x + back.width && y >= back.y && y < back.y + back.height {
             if self.panel_settings.open {
@@ -96,9 +93,6 @@ impl NiwoeShell {
         page: crate::control_center::Page,
     ) {
         use crate::{control_center::Page, settings_view::SettingsCategory as Category};
-        if self.panel_settings.pending.is_some() {
-            return;
-        }
         self.control_center_nav = Default::default();
         self.ui_preview_widget_state = None;
         self.settings_search.clear();

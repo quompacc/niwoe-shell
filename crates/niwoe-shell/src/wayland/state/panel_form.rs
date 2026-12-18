@@ -93,15 +93,14 @@ impl NiwoeShell {
         self.hub_keyboard_focus = None;
         let state = &mut self.panel_settings;
         if !state.open {
+            state.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());
             state.open = true;
             state.draft = state.saved.clone();
             state.draft_revision = state.revision;
             state.focus = 0;
-            state.message.clear();
-            self.ipc.send(&niwoe_ipc::ShellCommand::PanelPreferences {
-                request_id: "panel-read".into(),
-                action: niwoe_ipc::PanelAction::Get,
-            });
+            if state.ready {
+                state.message.clear();
+            }
         }
         self.launcher_dirty = true;
         self.draw_launcher(qh, RepaintReason::Pointer);
@@ -115,26 +114,7 @@ impl NiwoeShell {
         match index {
             0..=11 => crate::control_center::panel_modules::change_module(&mut state.draft, index),
             12 => {
-                let id = format!(
-                    "panel-{}-{}",
-                    std::process::id(),
-                    std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .unwrap_or_default()
-                        .as_nanos()
-                );
-                if self.ipc.send(&niwoe_ipc::ShellCommand::PanelPreferences {
-                    request_id: id.clone(),
-                    action: niwoe_ipc::PanelAction::Save {
-                        expected_revision: state.draft_revision,
-                        modules: state.draft.clone(),
-                    },
-                }) {
-                    state.pending = Some((id, std::time::Instant::now()));
-                    state.message = "Wird gespeichert …".into();
-                } else {
-                    state.message = "Keine Verbindung; nicht gespeichert.".into();
-                }
+                state.save_to(&niwoe_config::panel_preferences::PanelPreferences::default_path());
             }
             13 => {
                 state.draft = state.saved.clone();
@@ -146,6 +126,7 @@ impl NiwoeShell {
         }
         self.panel_last_signature = None;
         self.panel_dirty = true;
+        self.draw_panel(qh, RepaintReason::Pointer);
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
     pub(crate) fn panel_form_key(

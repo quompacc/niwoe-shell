@@ -325,7 +325,7 @@ fn panel_omits_tab_overflow_when_every_workspace_fits() {
 
 #[test]
 fn module_visibility_and_order_keep_required_access_and_centered_clock() {
-    use niwoe_ipc::PanelModule;
+    use niwoe_config::panel_preferences::PanelModule;
     let icons = IconCache::new();
     for width in [1366, 1920] {
         for modules in [

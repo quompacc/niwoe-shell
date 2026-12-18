@@ -1,6 +1,10 @@
 //! Versioned independent panel document; does not rewrite config.toml or foreign settings.
 use serde::{Deserialize, Serialize};
-use std::{fs, io::Write, path::Path};
+use std::{
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -35,6 +39,11 @@ impl Default for PanelPreferences {
 }
 
 impl PanelPreferences {
+    /// `panel.toml` next to the shell's `config.toml`.
+    pub fn default_path() -> PathBuf {
+        crate::config::config_directory().join("panel.toml")
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         if self.schema_version != 1
             || self.modules.len() > 4
@@ -64,7 +73,7 @@ impl PanelPreferences {
         Ok(result)
     }
 
-    /// Called only by the compositor writer. Success follows both fsyncs.
+    /// The shell is the only writer. Success follows both fsyncs.
     pub fn save(&self, path: &Path, expected: u64) -> Result<(), String> {
         self.validate()?;
         let previous = Self::load(path)?;

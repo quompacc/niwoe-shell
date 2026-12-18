@@ -31,7 +31,7 @@ pub(crate) fn build_panel_widget_tree(
     clock: &str,
     icon_cache: &IconCache,
     screenshot_icon: Option<Pixmap>,
-    modules: &[niwoe_ipc::PanelModule],
+    modules: &[niwoe_config::panel_preferences::PanelModule],
     theme: &Theme,
 ) -> Box<dyn Widget> {
     use status_symbols::{icon, Symbol};
@@ -231,10 +231,10 @@ pub(crate) fn build_panel_widget_tree(
         children: status_children,
     }));
     let group = |widget: &dyn Widget| match widget.id() {
-        Some("panel-screenshot") => niwoe_ipc::PanelModule::Screenshot,
-        Some("panel-search") => niwoe_ipc::PanelModule::Search,
-        Some("panel-status") => niwoe_ipc::PanelModule::Status,
-        _ => niwoe_ipc::PanelModule::Tray,
+        Some("panel-screenshot") => niwoe_config::panel_preferences::PanelModule::Screenshot,
+        Some("panel-search") => niwoe_config::panel_preferences::PanelModule::Search,
+        Some("panel-status") => niwoe_config::panel_preferences::PanelModule::Status,
+        _ => niwoe_config::panel_preferences::PanelModule::Tray,
     };
     right_children.retain(|widget| modules.contains(&group(&**widget)));
     right_children.sort_by_key(|widget| modules.iter().position(|m| *m == group(&**widget)));
