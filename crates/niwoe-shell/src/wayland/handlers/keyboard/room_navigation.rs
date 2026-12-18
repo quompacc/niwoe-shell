@@ -39,13 +39,11 @@ fn management_focus(
 
 impl NiwoeShell {
     pub(super) fn hub_navigation_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) -> bool {
-        let room_count = self
+        let card_count = self
             .workspace_state
-            .rooms
-            .snapshot
-            .rooms
+            .entries
             .len()
-            .min(niwoe_tokens::Hub::DEFAULT.room_columns as usize);
+            .min(niwoe_tokens::Hub::DEFAULT.workspace_columns as usize);
         let backwards = matches!(key, Keysym::ISO_Left_Tab | Keysym::Left | Keysym::Up);
         if matches!(
             key,
@@ -57,21 +55,19 @@ impl NiwoeShell {
                 | Keysym::Down
         ) {
             self.room_keyboard_focus =
-                next_focus(self.room_keyboard_focus, room_count + 1, backwards);
+                next_focus(self.room_keyboard_focus, card_count + 1, backwards);
             self.draw_launcher(qh, RepaintReason::Keyboard);
             return true;
         }
         if matches!(key, Keysym::Return | Keysym::KP_Enter) {
             match self.room_keyboard_focus {
-                Some(index) if index == room_count => self.open_room_management(qh),
+                Some(index) if index == card_count => self.open_settings_from_hub(qh),
                 Some(index) => {
                     if let Some(workspace) = self
                         .workspace_state
-                        .rooms
-                        .snapshot
-                        .rooms
+                        .entries
                         .get(index)
-                        .map(|room| room.workspace)
+                        .map(|entry| entry.workspace)
                     {
                         self.handle_panel_click(qh, ClickAction::SwitchWorkspace(workspace));
                         self.close_launcher_after_launch(qh, RepaintReason::Keyboard);

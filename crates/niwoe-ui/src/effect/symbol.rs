@@ -12,7 +12,7 @@ pub enum Symbol {
     Check,
     App,
     Window,
-    Room,
+    Workspace,
     Home,
     Folder,
     User,
@@ -314,7 +314,7 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                     path.line_to(9., 20.);
                 }
             }
-            Symbol::Room => {
+            Symbol::Workspace => {
                 path.move_to(12., 2.);
                 path.line_to(21., 7.);
                 path.line_to(21., 17.);
@@ -368,7 +368,7 @@ mod tests {
             Symbol::Check,
             Symbol::App,
             Symbol::Window,
-            Symbol::Room,
+            Symbol::Workspace,
             Symbol::Home,
             Symbol::Folder,
             Symbol::User,

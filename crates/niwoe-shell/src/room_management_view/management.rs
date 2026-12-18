@@ -131,7 +131,7 @@ pub(super) fn draw_card(
         list::symbol(
             pm,
             icon,
-            Symbol::Room,
+            Symbol::Workspace,
             if active { p.accent } else { p.text_dim },
         );
     }
@@ -328,7 +328,7 @@ pub(super) fn preview(
     }
     let p = crate::ui::tokens::theme_from_config(config).palette;
     fill(pm, area, p.surface_alt, Radius::DEFAULT.sm);
-    let window = crate::hub_state::preview_window(room, windows);
+    let window = crate::hub_state::preview_window(room.workspace, windows);
     if let Some(image) = window.and_then(|window| hub.images.get(&window.id)) {
         let factor = (area.width as f32 / image.width() as f32)
             .min(area.height as f32 / image.height() as f32);

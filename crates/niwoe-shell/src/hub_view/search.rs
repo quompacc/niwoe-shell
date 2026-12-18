@@ -44,7 +44,7 @@ pub(crate) fn draw_search(
             .shell_surface_fill_alpha(niwoe_config::ThemeSurface::Launcher),
     ));
     let mut pm = image.as_mut();
-    draw_header(&mut pm, width, 0, false, false, config);
+    draw_header(&mut pm, width, 0, false, config);
     let caption = Typography::DEFAULT.caption_size as f32;
     let query_rect = Rect {
         x: H.outer_pad,
@@ -140,7 +140,7 @@ fn draw_search_icon(
             .iter()
             .find(|w| &w.id == id)
             .and_then(|w| w.app_id.as_deref()),
-        Target::Room(_) => None,
+        Target::Workspace(_) => None,
     };
     let name = app_id
         .and_then(|id| {
@@ -164,7 +164,7 @@ fn draw_search_icon(
         );
     } else {
         let symbol = match row.target {
-            Target::Room(_) => Symbol::Room,
+            Target::Workspace(_) => Symbol::Workspace,
             Target::Window(_) => Symbol::Window,
             Target::App(_) => Symbol::App,
         };

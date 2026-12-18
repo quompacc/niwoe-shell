@@ -1,6 +1,6 @@
-pub(crate) fn hit_room(x: i32, y: i32, width: u32, room_count: usize) -> Option<usize> {
-    (0..room_count.min(H.room_columns as usize)).find(|&index| {
-        let rect = room_rect(index, width);
+pub(crate) fn hit_workspace(x: i32, y: i32, width: u32, count: usize) -> Option<usize> {
+    (0..count.min(H.workspace_columns as usize)).find(|&index| {
+        let rect = card_rect(index, width);
         x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height
     })
 }
@@ -15,11 +15,11 @@ pub(crate) fn hit_close(x: i32, y: i32, width: u32) -> bool {
     x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height
 }
 
-pub(crate) fn hit_manage_rooms(x: i32, y: i32, width: u32) -> bool {
+pub(crate) fn hit_settings(x: i32, y: i32, width: u32) -> bool {
     let rect = Rect {
-        x: width as i32 - H.outer_pad - H.close_width - H.card_gap - H.manage_width,
+        x: width as i32 - H.outer_pad - H.close_width - H.card_gap - H.settings_width,
         y: H.outer_pad,
-        width: H.manage_width,
+        width: H.settings_width,
         height: Controls::MIN_HEIGHT,
     };
     x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height

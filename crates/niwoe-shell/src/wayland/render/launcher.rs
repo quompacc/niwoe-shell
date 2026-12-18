@@ -299,7 +299,7 @@ impl NiwoeShell {
                     &mut content,
                     content_width,
                     content_height,
-                    &self.workspace_state.rooms.snapshot.rooms,
+                    &self.workspace_state.entries,
                     hub_active_workspace,
                     &self.workspace_window_counts,
                     &self.windows,

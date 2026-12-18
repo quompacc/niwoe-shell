@@ -19,11 +19,9 @@ impl NiwoeShell {
             self.hub_results().get(index).map(|r| r.target.clone())
         } else {
             self.workspace_state
-                .rooms
-                .snapshot
-                .rooms
+                .entries
                 .get(index)
-                .map(|r| Target::Room(r.id))
+                .map(|w| Target::Workspace(w.workspace))
         }
     }
     pub(crate) fn reconcile_hub_selection(&mut self, target: Option<Target>) {
@@ -36,14 +34,12 @@ impl NiwoeShell {
                 .iter()
                 .position(|r| r.target == target)
                 .or_else(|| (!rows.is_empty()).then_some(0));
-        } else if let Target::Room(id) = target {
+        } else if let Target::Workspace(workspace) = target {
             self.hub.selected = self
                 .workspace_state
-                .rooms
-                .snapshot
-                .rooms
+                .entries
                 .iter()
-                .position(|r| r.id == id);
+                .position(|w| w.workspace == workspace);
             if let Some(index) = self.hub.selected {
                 self.hub.page = index / PAGE_SIZE;
             }
@@ -51,7 +47,7 @@ impl NiwoeShell {
     }
     pub(crate) fn hub_results(&self) -> Vec<hub_state::ResultRow> {
         hub_state::search(
-            &self.workspace_state.rooms.snapshot.rooms,
+            &self.workspace_state.entries,
             &self.windows,
             &self.launcher_state.apps,
             &self.search_query,
@@ -88,7 +84,7 @@ impl NiwoeShell {
             let c = niwoe_tokens::ControlCenter::DEFAULT;
             (
                 self.hub.prepare_page(
-                    std::slice::from_ref(&room),
+                    &[room.workspace],
                     &self.windows,
                     context,
                     hub_state::PreviewPage {
@@ -106,7 +102,7 @@ impl NiwoeShell {
             let rooms = self.visible_rooms();
             (
                 self.hub.prepare_page(
-                    &rooms,
+                    &rooms.iter().map(|room| room.workspace).collect::<Vec<_>>(),
                     &self.windows,
                     context,
                     hub_state::PreviewPage {
@@ -123,7 +119,12 @@ impl NiwoeShell {
             let h = niwoe_tokens::Hub::DEFAULT;
             (
                 self.hub.prepare(
-                    &self.workspace_state.rooms.snapshot.rooms,
+                    &self
+                        .workspace_state
+                        .entries
+                        .iter()
+                        .map(|w| w.workspace)
+                        .collect::<Vec<_>>(),
                     &self.windows,
                     context,
                 ),
@@ -171,21 +172,14 @@ impl NiwoeShell {
                             .any(|room| room.id == edit.id)
                 })
     }
+    /// The Hub's settings button opens the Control Center on its first page.
+    pub(crate) fn open_settings_from_hub(&mut self, qh: &QueueHandle<Self>) {
+        self.open_settings_category(qh, crate::settings_view::SettingsCategory::Wallpaper);
+    }
     pub(crate) fn activate_hub_target(&mut self, qh: &QueueHandle<Self>, target: Target) {
         match target {
-            Target::Room(id) => {
-                if let Some(room) = self
-                    .workspace_state
-                    .rooms
-                    .snapshot
-                    .rooms
-                    .iter()
-                    .find(|r| r.id == id)
-                {
-                    self.niri_focus_workspace(room.workspace);
-                } else {
-                    return;
-                }
+            Target::Workspace(workspace) => {
+                self.niri_focus_workspace(workspace);
             }
             Target::Window(id) => {
                 if self.windows.iter().any(|w| w.id == id) {
@@ -236,14 +230,14 @@ impl NiwoeShell {
                     return true;
                 }
             } else {
-                let rooms = &self.workspace_state.rooms.snapshot.rooms;
+                let entries = &self.workspace_state.entries;
                 let index = self.hub.selected.unwrap_or(self.hub.page * PAGE_SIZE);
-                if index == rooms.len() {
-                    self.open_room_management(qh);
+                if index == entries.len() {
+                    self.open_settings_from_hub(qh);
                     return true;
                 }
-                if let Some(room) = rooms.get(index) {
-                    self.activate_hub_target(qh, Target::Room(room.id));
+                if let Some(entry) = entries.get(index) {
+                    self.activate_hub_target(qh, Target::Workspace(entry.workspace));
                     return true;
                 }
             }
@@ -263,7 +257,7 @@ impl NiwoeShell {
             let count = if self.hub_search_active {
                 self.hub_results().len()
             } else {
-                self.workspace_state.rooms.snapshot.rooms.len() + 1
+                self.workspace_state.entries.len() + 1
             };
             let last = count.saturating_sub(1);
             let current = self.hub.selected.unwrap_or(self.hub.page * PAGE_SIZE);
@@ -332,14 +326,12 @@ impl NiwoeShell {
                 let hovered = if self.hub_search_active {
                     None
                 } else {
-                    crate::hub_view::hit_room(
+                    crate::hub_view::hit_workspace(
                         x,
                         y,
                         width,
                         self.workspace_state
-                            .rooms
-                            .snapshot
-                            .rooms
+                            .entries
                             .len()
                             .saturating_sub(self.hub.page * PAGE_SIZE),
                     )
@@ -363,14 +355,7 @@ impl NiwoeShell {
                         (index + PAGE_SIZE).min(count.saturating_sub(1))
                     });
                 } else {
-                    let max = self
-                        .workspace_state
-                        .rooms
-                        .snapshot
-                        .rooms
-                        .len()
-                        .saturating_sub(1)
-                        / PAGE_SIZE;
+                    let max = self.workspace_state.entries.len().saturating_sub(1) / PAGE_SIZE;
                     self.hub.page = if back {
                         self.hub.page.saturating_sub(1)
                     } else {
@@ -384,11 +369,11 @@ impl NiwoeShell {
                     self.close_launcher_after_launch(qh, RepaintReason::Pointer);
                     return true;
                 }
-                if crate::hub_view::hit_manage_rooms(x, y, width) {
-                    self.open_room_management(qh);
+                if crate::hub_view::hit_settings(x, y, width) {
+                    self.open_settings_from_hub(qh);
                     return true;
                 }
-                let rooms = &self.workspace_state.rooms.snapshot.rooms;
+                let entries = &self.workspace_state.entries;
                 let target = if self.hub_search_active {
                     let rows = self.hub_results();
                     crate::hub_view::hit_search(
@@ -402,7 +387,7 @@ impl NiwoeShell {
                     .and_then(|i| rows.get(i))
                     .map(|r| r.target.clone())
                 } else if let Some(back) = crate::hub_view::hit_page(x, y, width) {
-                    let max = rooms.len().saturating_sub(1) / PAGE_SIZE;
+                    let max = entries.len().saturating_sub(1) / PAGE_SIZE;
                     self.hub.page = if back {
                         self.hub.page.saturating_sub(1)
                     } else {
@@ -410,19 +395,21 @@ impl NiwoeShell {
                     };
                     self.hub.selected = Some(self.hub.page * PAGE_SIZE);
                     None
-                } else if let Some(slot) = crate::hub_view::hit_room(
+                } else if let Some(slot) = crate::hub_view::hit_workspace(
                     x,
                     y,
                     width,
-                    rooms.len().saturating_sub(self.hub.page * PAGE_SIZE),
+                    entries.len().saturating_sub(self.hub.page * PAGE_SIZE),
                 ) {
-                    rooms.get(self.hub.page * PAGE_SIZE + slot).map(|room| {
+                    entries.get(self.hub.page * PAGE_SIZE + slot).map(|entry| {
                         if crate::hub_view::hit_preview(x, y, width, slot) {
-                            if let Some(w) = hub_state::preview_window(room, &self.windows) {
+                            if let Some(w) =
+                                hub_state::preview_window(entry.workspace, &self.windows)
+                            {
                                 return Target::Window(w.id.clone());
                             }
                         }
-                        Target::Room(room.id)
+                        Target::Workspace(entry.workspace)
                     })
                 } else {
                     None

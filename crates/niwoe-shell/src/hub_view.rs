@@ -1,7 +1,7 @@
-//! Room-first Hub. Its layout follows the binding Hub mockup while every
+//! Hub: workspaces, recent windows and system state at a glance. Every
 //! visible value comes from shell state or is labelled as unavailable.
+use crate::wayland::WorkspaceEntry;
 use crate::{sysinfo::SystemInfo, wayland::WindowInfo};
-use niwoe_ipc::RoomEntry;
 use niwoe_tokens::{Color, Controls, Hub, Radius, Spacing, Typography};
 use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path, truncate_to_fit},
@@ -34,19 +34,19 @@ fn inner_width(width: u32) -> i32 {
     width as i32 - H.outer_pad * 2
 }
 
-fn room_rect(index: usize, width: u32) -> Rect {
-    let available = inner_width(width) - H.card_gap * (H.room_columns - 1);
-    let card_width = available / H.room_columns;
+fn card_rect(index: usize, width: u32) -> Rect {
+    let available = inner_width(width) - H.card_gap * (H.workspace_columns - 1);
+    let card_width = available / H.workspace_columns;
     Rect {
         x: H.outer_pad + index as i32 * (card_width + H.card_gap),
         y: H.header_height,
         width: card_width,
-        height: H.room_height,
+        height: H.workspace_height,
     }
 }
 
 fn lower_height(height: u32) -> i32 {
-    let top = H.header_height + H.room_height + H.section_gap;
+    let top = H.header_height + H.workspace_height + H.section_gap;
     let footer_height = Controls::MIN_HEIGHT + S.sm;
     H.lower_height
         .min((height as i32 - top - footer_height).max(0))
@@ -57,7 +57,7 @@ fn lower_rect(index: usize, width: u32, height: u32) -> Rect {
     let card_width = available / H.lower_columns;
     Rect {
         x: H.outer_pad + index as i32 * (card_width + H.card_gap),
-        y: H.header_height + H.room_height + H.section_gap,
+        y: H.header_height + H.workspace_height + H.section_gap,
         width: card_width,
         height: lower_height(height),
     }
@@ -70,12 +70,12 @@ pub(crate) fn draw_hub(
     canvas: &mut [u8],
     width: u32,
     height: u32,
-    rooms: &[RoomEntry],
+    workspaces: &[WorkspaceEntry],
     active_workspace: u8,
     window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
     windows: &[WindowInfo],
     system: &SystemInfo,
-    hovered_room: Option<usize>,
+    hovered: Option<usize>,
     keyboard_focus: Option<usize>,
     hub: &crate::hub_state::HubState,
     apps: &[crate::launcher::DesktopApp],
@@ -104,44 +104,39 @@ pub(crate) fn draw_hub(
     draw_header(
         &mut pm,
         width,
-        rooms.len(),
-        active_workspace == 0,
-        keyboard_focus == Some(rooms.len()),
+        workspaces.len(),
+        keyboard_focus == Some(workspaces.len()),
         config,
     );
-    draw_rooms(
+    draw_workspaces(
         &mut pm,
         width,
-        &rooms[hub
+        &workspaces[hub
             .page
-            .saturating_mul(H.room_columns as usize)
-            .min(rooms.len())..],
+            .saturating_mul(H.workspace_columns as usize)
+            .min(workspaces.len())..],
         active_workspace,
         window_counts,
-        hovered_room,
-        keyboard_focus.and_then(|i| i.checked_sub(hub.page * H.room_columns as usize)),
+        hovered,
+        keyboard_focus.and_then(|i| i.checked_sub(hub.page * H.workspace_columns as usize)),
         hub,
         windows,
         apps,
         icons,
         config,
     );
-    draw_pages(&mut pm, width, hub.page, rooms.len(), config);
+    draw_pages(&mut pm, width, hub.page, workspaces.len(), config);
     draw_recent(&mut pm, lower_rect(0, width, height), windows, config);
     draw_shortcuts(&mut pm, lower_rect(1, width, height), config);
     draw_system(&mut pm, lower_rect(2, width, height), system, config);
-    let footer_top = H.header_height + H.room_height + H.section_gap + lower_height(height);
+    let footer_top = H.header_height + H.workspace_height + H.section_gap + lower_height(height);
     let footer_rect = Rect {
         x: 0,
         y: footer_top,
         width: width as i32,
         height: (height as i32 - footer_top).max(0),
     };
-    let footer = if active_workspace == 0 {
-        "Wähle einen Raum, um deinen Kontext zu öffnen."
-    } else {
-        "Räume schaffen Klarheit."
-    };
+    let footer = "Tippen, um Fenster und Anwendungen zu suchen.";
     paint_text_centered(
         &mut pm,
         footer,
@@ -174,9 +169,8 @@ pub(crate) fn draw_hub(
 fn draw_header(
     pm: &mut tiny_skia::PixmapMut<'_>,
     width: u32,
-    room_count: usize,
-    lobby_active: bool,
-    manage_focused: bool,
+    workspace_count: usize,
+    settings_focused: bool,
     config: &niwoe_config::ThemeConfig,
 ) {
     let p = crate::ui::tokens::theme_from_config(config).palette;
@@ -218,7 +212,7 @@ fn draw_header(
     );
     paint_text(
         pm,
-        "Räume für fokussiertes Arbeiten. Alles an seinem Platz.",
+        "Arbeitsbereiche, Fenster und Anwendungen auf einen Blick.",
         H.hero_text_inset,
         H.outer_pad + S.xxl * 5,
         body,
@@ -226,11 +220,7 @@ fn draw_header(
     );
     paint_text(
         pm,
-        &if lobby_active {
-            format!("LOGE · {room_count} RÄUME")
-        } else {
-            format!("RÄUME · {room_count}")
-        },
+        &format!("ARBEITSBEREICHE · {workspace_count}"),
         H.outer_pad,
         H.header_height - S.md,
         caption,
@@ -242,29 +232,29 @@ fn draw_header(
         width: H.close_width,
         height: Controls::MIN_HEIGHT,
     };
-    let manage = Rect {
-        x: close.x - H.card_gap - H.manage_width,
+    let settings = Rect {
+        x: close.x - H.card_gap - H.settings_width,
         y: close.y,
-        width: H.manage_width,
+        width: H.settings_width,
         height: close.height,
     };
     fill(
         pm,
-        manage,
+        settings,
         alpha(p.surface_alt, H.quiet_alpha),
         Radius::DEFAULT.sm,
     );
     outline(
         pm,
-        manage,
-        if manage_focused { p.accent } else { p.border },
-        if manage_focused {
+        settings,
+        if settings_focused { p.accent } else { p.border },
+        if settings_focused {
             Controls::FOCUS_WIDTH
         } else {
             Controls::BORDER
         },
     );
-    paint_text_centered(pm, "Räume verwalten", manage, caption, p.text);
+    paint_text_centered(pm, "Einstellungen", settings, caption, p.text);
     fill(
         pm,
         close,
@@ -275,7 +265,7 @@ fn draw_header(
     paint_text_centered(pm, "Esc  Schließen", close, caption, p.text_dim);
 }
 
-include!("hub_view/rooms.rs");
+include!("hub_view/workspaces.rs");
 
 fn section_card(
     pm: &mut tiny_skia::PixmapMut<'_>,

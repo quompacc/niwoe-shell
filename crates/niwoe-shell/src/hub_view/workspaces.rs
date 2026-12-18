@@ -1,11 +1,11 @@
 #[allow(clippy::too_many_arguments)]
-fn draw_rooms(
+fn draw_workspaces(
     pm: &mut tiny_skia::PixmapMut<'_>,
     width: u32,
-    rooms: &[RoomEntry],
+    workspaces: &[WorkspaceEntry],
     active_workspace: u8,
     window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
-    hovered_room: Option<usize>,
+    hovered: Option<usize>,
     keyboard_focus: Option<usize>,
     hub: &crate::hub_state::HubState,
     windows: &[WindowInfo],
@@ -16,12 +16,12 @@ fn draw_rooms(
     let p = crate::ui::tokens::theme_from_config(config).palette;
     let body = Typography::DEFAULT.body_size as f32;
     let caption = Typography::DEFAULT.caption_size as f32;
-    for (index, room) in rooms.iter().take(H.room_columns as usize).enumerate() {
-        let rect = room_rect(index, width);
-        let active = room.workspace == active_workspace;
+    for (index, entry) in workspaces.iter().take(H.workspace_columns as usize).enumerate() {
+        let rect = card_rect(index, width);
+        let active = entry.workspace == active_workspace;
         let fill_color = if active {
             niwoe_tokens::Interaction::DEFAULT.selected_tint(p.surface)
-        } else if hovered_room == Some(index) {
+        } else if hovered == Some(index) {
             niwoe_tokens::Interaction::DEFAULT.neutral_hover
         } else {
             alpha(p.surface, H.card_alpha)
@@ -43,8 +43,8 @@ fn draw_rooms(
         let icon = Rect {
             x: rect.x + H.card_pad,
             y: rect.y + H.card_pad,
-            width: H.room_icon_size,
-            height: H.room_icon_size,
+            width: H.workspace_icon_size,
+            height: H.workspace_icon_size,
         };
         fill(
             pm,
@@ -53,7 +53,7 @@ fn draw_rooms(
             Radius::DEFAULT.sm,
         );
         if let Some(image) = niwoe_ui::effect::symbol_icon(
-            niwoe_ui::effect::Symbol::Room,
+            niwoe_ui::effect::Symbol::Workspace,
             if active { p.accent } else { p.text_dim },
             H.app_icon_size as u32,
         ) {
@@ -66,31 +66,9 @@ fn draw_rooms(
                 None,
             );
         }
-        if let Some(image) = room
-            .preferences
-            .icon
-            .as_deref()
-            .and_then(|name| icons.lookup(name, S.xxl as u32))
-            .and_then(crate::icons::icon_image_to_pixmap)
-        {
-            fill(
-                pm,
-                icon,
-                alpha(p.surface_alt, H.card_alpha),
-                Radius::DEFAULT.sm,
-            );
-            pm.draw_pixmap(
-                icon.x + (icon.width - image.width() as i32) / 2,
-                icon.y + (icon.height - image.height() as i32) / 2,
-                image.as_ref(),
-                &tiny_skia::PixmapPaint::default(),
-                tiny_skia::Transform::identity(),
-                None,
-            );
-        }
         let name = truncate_to_fit(
-            &room.name,
-            rect.width - H.room_icon_size - H.card_pad * 3,
+            &crate::hub_state::workspace_title(entry),
+            rect.width - H.workspace_icon_size - H.card_pad * 3,
             Typography::DEFAULT.title_size as f32,
         );
         paint_text_left_centered(
@@ -101,9 +79,9 @@ fn draw_rooms(
             Typography::DEFAULT.title_size as f32,
             p.text,
         );
-        draw_room_preview(pm, rect, room, windows, hub, apps, icons, config);
+        draw_workspace_preview(pm, rect, entry, windows, hub, apps, icons, config);
         let count = window_counts
-            .get(room.workspace.saturating_sub(1) as usize)
+            .get(entry.workspace.saturating_sub(1) as usize)
             .copied()
             .unwrap_or_default();
         let detail = if active {

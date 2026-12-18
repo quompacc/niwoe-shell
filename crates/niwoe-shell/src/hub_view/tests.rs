@@ -1,32 +1,28 @@
 use super::*;
 
 #[test]
-fn room_hit_test_uses_same_four_card_geometry() {
+fn workspace_hit_test_uses_same_four_card_geometry() {
     let width = H.width as u32;
     for index in 0..4 {
-        let rect = room_rect(index, width);
-        assert_eq!(hit_room(rect.x + 1, rect.y + 1, width, 9), Some(index));
+        let rect = card_rect(index, width);
+        assert_eq!(hit_workspace(rect.x + 1, rect.y + 1, width, 9), Some(index));
     }
-    assert_eq!(hit_room(H.outer_pad, H.outer_pad, width, 9), None);
+    assert_eq!(hit_workspace(H.outer_pad, H.outer_pad, width, 9), None);
 }
 
 #[test]
-fn hub_renders_room_and_capability_overview() {
-    let rooms: Vec<_> = ["Entwicklung", "Recherche", "Konstruktion", "Kommunikation"]
+fn hub_renders_workspace_and_capability_overview() {
+    let workspaces: Vec<_> = ["Entwicklung", "2", "Konstruktion", "4"]
         .into_iter()
         .enumerate()
-        .map(|(index, name)| RoomEntry {
-            preferences: Default::default(),
-            id: index as u64 + 1,
+        .map(|(index, name)| crate::wayland::WorkspaceEntry {
             workspace: index as u8 + 1,
             name: name.into(),
-            description: String::new(),
-            assignment: niwoe_ipc::RoomAssignment::Free,
         })
         .collect();
     let windows = vec![WindowInfo {
         id: "preview".into(),
-        title: "Raumkonzept.md".into(),
+        title: "Konzept.md".into(),
         workspace: 1,
         minimized: false,
         app_id: None,
@@ -54,7 +50,7 @@ fn hub_renders_room_and_capability_overview() {
         &mut canvas,
         width,
         height,
-        &rooms,
+        &workspaces,
         1,
         &counts,
         &windows,

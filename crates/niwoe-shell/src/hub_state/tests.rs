@@ -1,15 +1,18 @@
 use super::*;
-fn rooms() -> Vec<RoomEntry> {
-    (0..64)
-        .map(|i| RoomEntry {
-            id: i + 100,
-            workspace: i as u8 + 1,
-            name: format!("Raum {}", i + 1),
-            description: "Kontext".into(),
-            assignment: Default::default(),
-            preferences: Default::default(),
+fn entries() -> Vec<WorkspaceEntry> {
+    (1..=64)
+        .map(|i| WorkspaceEntry {
+            workspace: i,
+            name: if i == 64 {
+                "Notizen".into()
+            } else {
+                i.to_string()
+            },
         })
         .collect()
+}
+fn workspaces() -> Vec<u8> {
+    (1..=64).collect()
 }
 fn window(id: &str, workspace: u8) -> WindowInfo {
     WindowInfo {
@@ -22,17 +25,19 @@ fn window(id: &str, workspace: u8) -> WindowInfo {
 }
 #[test]
 fn bounded_static_generation_rejects_late_and_closed_responses() {
-    let rooms = rooms();
+    let workspaces = workspaces();
     let windows: Vec<_> = (1..=64).map(|i| window(&i.to_string(), i)).collect();
     let mut hub = HubState::default();
-    let first = hub.prepare(&rooms, &windows, "output1".into());
+    let first = hub.prepare(&workspaces, &windows, "output1".into());
     assert_eq!(first.len(), PAGE_SIZE);
-    assert!(hub.prepare(&rooms, &windows, "output1".into()).is_empty());
+    assert!(hub
+        .prepare(&workspaces, &windows, "output1".into())
+        .is_empty());
     assert!(hub.accept(&first[0].0, &first[0].1, 1, 1, &[0; 4]));
     assert_eq!(hub.images.len(), 1);
     for page in 0..16 {
         hub.page = page;
-        hub.prepare(&rooms, &windows, "output1".into());
+        hub.prepare(&workspaces, &windows, "output1".into());
         assert!(hub.pending.len() <= PAGE_SIZE);
         assert!(hub.images.len() <= PAGE_SIZE);
     }
@@ -44,22 +49,22 @@ fn bounded_static_generation_rejects_late_and_closed_responses() {
 }
 #[test]
 fn output_window_end_and_invalid_dimensions_invalidate() {
-    let rooms = rooms();
+    let workspaces = workspaces();
     let windows = vec![window("one", 1)];
     let mut hub = HubState::default();
-    let first = hub.prepare(&rooms, &windows, "scale1".into());
-    let second = hub.prepare(&rooms, &windows, "scale2".into());
+    let first = hub.prepare(&workspaces, &windows, "scale1".into());
+    let second = hub.prepare(&workspaces, &windows, "scale2".into());
     assert!(!hub.accept(&first[0].0, "one", 1, 1, &[0; 4]));
     assert!(!hub.accept(&second[0].0, "one", u32::MAX, 1, &[0; 4]));
     hub.clear();
-    let pending = hub.prepare(&rooms, &windows, "scale2".into());
-    hub.prepare(&rooms, &[], "scale2".into());
+    let pending = hub.prepare(&workspaces, &windows, "scale2".into());
+    hub.prepare(&workspaces, &[], "scale2".into());
     assert!(!hub.accept(&pending[0].0, "one", 1, 1, &[0; 4]));
 }
 
 #[test]
 fn management_previews_are_bounded_and_reject_other_pages_minimized_and_ended_windows() {
-    let rooms = rooms();
+    let workspaces = workspaces();
     let mut windows: Vec<_> = (1..=64).map(|i| window(&i.to_string(), i)).collect();
     let c = niwoe_tokens::ControlCenter::DEFAULT;
     let mut page = PreviewPage {
@@ -69,53 +74,55 @@ fn management_previews_are_bounded_and_reject_other_pages_minimized_and_ended_wi
         max_height: c.room_preview_height,
     };
     let mut state = HubState::default();
-    let first = state.prepare_page(&rooms, &windows, "rooms".into(), page);
+    let first = state.prepare_page(&workspaces, &windows, "workspaces".into(), page);
     assert_eq!(first.len(), 6);
     assert!(state
-        .prepare_page(&rooms, &windows, "rooms".into(), page)
+        .prepare_page(&workspaces, &windows, "workspaces".into(), page)
         .is_empty());
     assert!(state.accept(&first[0].0, &first[0].1, 1, 1, &[10, 20, 30, 0]));
     assert_eq!(state.images[&first[0].1].data(), &[30, 20, 10, 255]);
     for index in 1..=10 {
         page.index = index;
-        let requests = state.prepare_page(&rooms, &windows, "rooms".into(), page);
+        let requests = state.prepare_page(&workspaces, &windows, "workspaces".into(), page);
         assert!(requests.len() <= 6);
         assert!(state.images.is_empty());
         assert!(!state.accept(&first[1].0, &first[1].1, 1, 1, &[0; 4]));
     }
     page.index = 0;
-    let pending = state.prepare_page(&rooms, &windows, "rooms".into(), page);
+    let pending = state.prepare_page(&workspaces, &windows, "workspaces".into(), page);
     windows[0].minimized = true;
-    state.prepare_page(&rooms, &windows, "rooms".into(), page);
+    state.prepare_page(&workspaces, &windows, "workspaces".into(), page);
     assert!(!state.accept(&pending[0].0, &pending[0].1, 1, 1, &[0; 4]));
     windows.clear();
     assert!(state
-        .prepare_page(&rooms, &windows, "rooms".into(), page)
+        .prepare_page(&workspaces, &windows, "workspaces".into(), page)
         .is_empty());
     assert!(state.images.is_empty());
     page.count = 7;
     assert!(state
-        .prepare_page(&rooms, &windows, "rooms".into(), page)
+        .prepare_page(&workspaces, &windows, "workspaces".into(), page)
         .is_empty());
     assert!(state.signature.is_none());
 }
 #[test]
-fn search_preserves_room_ids_and_minimized_window_identity() {
-    let mut rooms = rooms();
-    rooms.swap(0, 63);
+fn search_finds_named_workspaces_and_keeps_minimized_window_identity() {
+    let mut workspaces = entries();
+    workspaces.swap(0, 63);
     let mut w = window("notes", 64);
     w.minimized = true;
     let hidden = Default::default();
-    let rows = search(&rooms, &[w.clone()], &[], "Raum 64", &hidden);
-    assert_eq!(rows[0].target, Target::Room(163));
-    let rows = search(&rooms, &[w], &[], "NOTES", &hidden);
+    let rows = search(&workspaces, &[w.clone()], &[], "notiz", &hidden);
+    assert_eq!(rows[0].target, Target::Workspace(64));
+    let rows = search(&workspaces, &[], &[], "Arbeitsbereich 7", &hidden);
+    assert_eq!(rows[0].target, Target::Workspace(7));
+    let rows = search(&workspaces, &[w], &[], "NOTES", &hidden);
     assert_eq!(rows[0].target, Target::Window("notes".into()));
     assert!(rows[0].detail.contains("Minimiert"));
 }
 
 #[test]
-fn configuration_preview_selects_only_edited_room_and_rejects_previous_surface_generations() {
-    let rooms = rooms();
+fn single_workspace_preview_selects_only_its_window_and_rejects_previous_surface_generations() {
+    let workspaces = workspaces();
     let mut windows = vec![window("first", 1), window("second", 2)];
     let c = niwoe_tokens::ControlCenter::DEFAULT;
     let mut state = HubState::default();
@@ -125,11 +132,11 @@ fn configuration_preview_selects_only_edited_room_and_rejects_previous_surface_g
         max_width: c.room_preview_width,
         max_height: c.room_preview_height,
     };
-    let management = state.prepare_page(&rooms, &windows, "output-1".into(), page);
+    let management = state.prepare_page(&workspaces, &windows, "output-1".into(), page);
     assert_eq!(management.len(), 2);
     page.count = 1;
     page.max_height = c.config_preview_capture_height;
-    let selected = std::slice::from_ref(&rooms[1]);
+    let selected = std::slice::from_ref(&workspaces[1]);
     let configuration = state.prepare_page(selected, &windows, "output-1".into(), page);
     assert_eq!(configuration.len(), 1);
     assert_eq!(configuration[0].1, "second");
@@ -167,7 +174,7 @@ fn configuration_preview_selects_only_edited_room_and_rejects_previous_surface_g
     assert!(state.pending.is_empty());
     page.count = 6;
     assert!(state
-        .prepare_page(&rooms, &windows, "output-1".into(), page)
+        .prepare_page(&workspaces, &windows, "output-1".into(), page)
         .is_empty());
     assert!(state.signature.is_none());
 }

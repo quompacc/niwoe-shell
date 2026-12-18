@@ -71,7 +71,7 @@ impl Page {
     }
     fn icon(self) -> Symbol {
         match self {
-            Self::Rooms => Symbol::Room,
+            Self::Rooms => Symbol::Workspace,
             Self::Apps => Symbol::App,
             Self::Users => Symbol::User,
             Self::System => Symbol::System,

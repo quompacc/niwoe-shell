@@ -1,9 +1,9 @@
-//! Bounded, generation-scoped Hub preview state. Images never survive closure.
+//! Bounded, generation-scoped Hub preview state and search. Images never survive closure.
 use crate::wayland::WindowInfo;
-use niwoe_ipc::RoomEntry;
+use crate::wayland::WorkspaceEntry;
 use std::collections::HashMap;
 
-pub(crate) const PAGE_SIZE: usize = niwoe_tokens::Hub::DEFAULT.room_columns as usize;
+pub(crate) const PAGE_SIZE: usize = niwoe_tokens::Hub::DEFAULT.workspace_columns as usize;
 type PreviewSignature = (Vec<(u64, Option<String>)>, String, PreviewPage);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct PreviewPage {
@@ -30,14 +30,16 @@ impl HubState {
     }
     pub fn prepare(
         &mut self,
-        rooms: &[RoomEntry],
+        workspaces: &[u8],
         windows: &[WindowInfo],
         context: String,
     ) -> Vec<(String, String)> {
-        self.page = self.page.min(rooms.len().saturating_sub(1) / PAGE_SIZE);
+        self.page = self
+            .page
+            .min(workspaces.len().saturating_sub(1) / PAGE_SIZE);
         let h = niwoe_tokens::Hub::DEFAULT;
         self.prepare_page(
-            rooms,
+            workspaces,
             windows,
             context,
             PreviewPage {
@@ -50,7 +52,7 @@ impl HubState {
     }
     pub fn prepare_page(
         &mut self,
-        rooms: &[RoomEntry],
+        workspaces: &[u8],
         windows: &[WindowInfo],
         context: String,
         mut page: PreviewPage,
@@ -71,12 +73,19 @@ impl HubState {
             self.clear();
             return Vec::new();
         }
-        page.index = page.index.min(rooms.len().saturating_sub(1) / page.count);
-        let visible: Vec<_> = rooms
+        page.index = page
+            .index
+            .min(workspaces.len().saturating_sub(1) / page.count);
+        let visible: Vec<_> = workspaces
             .iter()
             .skip(page.index * page.count)
             .take(page.count)
-            .map(|r| (r.id, preview_window(r, windows).map(|w| w.id.clone())))
+            .map(|&ws| {
+                (
+                    u64::from(ws),
+                    preview_window(ws, windows).map(|w| w.id.clone()),
+                )
+            })
             .collect();
         if self.signature.as_ref() == Some(&(visible.clone(), context.clone(), page)) {
             return Vec::new();
@@ -131,18 +140,15 @@ impl HubState {
         true
     }
 }
-pub(crate) fn preview_window<'a>(
-    room: &RoomEntry,
-    windows: &'a [WindowInfo],
-) -> Option<&'a WindowInfo> {
+pub(crate) fn preview_window(workspace: u8, windows: &[WindowInfo]) -> Option<&WindowInfo> {
     windows
         .iter()
-        .find(|w| w.workspace == room.workspace && !w.minimized)
+        .find(|w| w.workspace == workspace && !w.minimized)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Target {
-    Room(u64),
+    Workspace(u8),
     Window(String),
     App(String),
 }
@@ -154,7 +160,7 @@ pub(crate) struct ResultRow {
 }
 // Derived from the existing snapshots and app catalogue, never a second index.
 pub(crate) fn search(
-    rooms: &[RoomEntry],
+    workspaces: &[WorkspaceEntry],
     windows: &[WindowInfo],
     apps: &[crate::launcher::DesktopApp],
     query: &str,
@@ -162,13 +168,13 @@ pub(crate) fn search(
 ) -> Vec<ResultRow> {
     let q = query.trim().to_lowercase();
     let matches = |s: &str| s.to_lowercase().contains(&q);
-    let mut rows: Vec<_> = rooms
+    let mut rows: Vec<_> = workspaces
         .iter()
-        .filter(|r| matches(&r.name))
-        .map(|r| ResultRow {
-            target: Target::Room(r.id),
-            title: r.name.clone(),
-            detail: format!("Raum · {}", r.description),
+        .filter(|w| matches(&workspace_title(w)))
+        .map(|w| ResultRow {
+            target: Target::Workspace(w.workspace),
+            title: workspace_title(w),
+            detail: "Arbeitsbereich".into(),
         })
         .collect();
     rows.extend(
@@ -184,11 +190,11 @@ pub(crate) fn search(
                 },
                 detail: format!(
                     "Fenster · {}{}",
-                    rooms
+                    workspaces
                         .iter()
-                        .find(|r| r.workspace == w.workspace)
-                        .map(|r| r.name.as_str())
-                        .unwrap_or("Raum"),
+                        .find(|entry| entry.workspace == w.workspace)
+                        .map(workspace_title)
+                        .unwrap_or_else(|| format!("Arbeitsbereich {}", w.workspace)),
                     if w.minimized { " · Minimiert" } else { "" }
                 ),
             }),
@@ -203,6 +209,15 @@ pub(crate) fn search(
             }),
     );
     rows
+}
+
+/// "Arbeitsbereich 2" for an unnamed workspace, else its niri name.
+pub(crate) fn workspace_title(entry: &WorkspaceEntry) -> String {
+    if entry.name == entry.workspace.to_string() {
+        format!("Arbeitsbereich {}", entry.workspace)
+    } else {
+        entry.name.clone()
+    }
 }
 
 pub(crate) fn app_identity(app: &crate::launcher::DesktopApp) -> String {

@@ -81,8 +81,8 @@ fn search_hit_test_tracks_last_page_without_aliasing_rows() {
 }
 #[test]
 fn preview_click_and_room_click_share_the_card_geometry() {
-    for slot in 0..H.room_columns as usize {
-        let card = room_rect(slot, H.width as u32);
+    for slot in 0..H.workspace_columns as usize {
+        let card = card_rect(slot, H.width as u32);
         let preview = preview_rect(card);
         assert!(hit_preview(preview.x, preview.y, H.width as u32, slot));
         assert!(!hit_preview(
@@ -92,7 +92,7 @@ fn preview_click_and_room_click_share_the_card_geometry() {
             slot
         ));
         assert_eq!(
-            hit_room(preview.x, preview.y, H.width as u32, 64),
+            hit_workspace(preview.x, preview.y, H.width as u32, 64),
             Some(slot)
         );
     }
@@ -100,10 +100,10 @@ fn preview_click_and_room_click_share_the_card_geometry() {
 
 #[test]
 fn room_preview_and_app_strip_leave_the_status_footer_clear() {
-    for slot in 0..H.room_columns as usize {
-        let card = room_rect(slot, H.width as u32);
+    for slot in 0..H.workspace_columns as usize {
+        let card = card_rect(slot, H.width as u32);
         let preview = preview_rect(card);
-        assert!(preview.y > card.y + H.card_pad + H.room_icon_size + S.md);
+        assert!(preview.y > card.y + H.card_pad + H.workspace_icon_size + S.md);
         let app_bottom = preview.y + preview.height + S.sm + H.app_icon_size;
         let footer_top = card.y + card.height - H.card_pad - S.xxl;
         assert!(app_bottom + S.xs <= footer_top);

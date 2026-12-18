@@ -104,11 +104,11 @@ macro_rules! handle_launcher_pointer {
                     && !$shell.panel_settings.open
                     && !$shell.hub_search_active
                 {
-                    let next = crate::hub_view::hit_room(
+                    let next = crate::hub_view::hit_workspace(
                         local_pos.0 as i32,
                         local_pos.1 as i32,
                         content_width,
-                        $shell.workspace_state.rooms.snapshot.rooms.len(),
+                        $shell.workspace_state.entries.len(),
                     );
                     if next != $shell.hovered_bento_idx {
                         $shell.hovered_bento_idx = next;
@@ -372,25 +372,22 @@ macro_rules! handle_launcher_pointer {
                         $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
                         continue;
                     }
-                    if crate::hub_view::hit_manage_rooms(cx, cy, content_width) {
-                        $shell.open_room_management($qh);
+                    if crate::hub_view::hit_settings(cx, cy, content_width) {
+                        $shell.open_settings_from_hub($qh);
                         continue;
                     }
                 }
                 if workspace_click_activation(&$event.kind) {
                     let cx = local_pos.0 as i32;
                     let cy = local_pos.1 as i32;
-                    let room_count = $shell.workspace_state.rooms.snapshot.rooms.len();
-                    if let Some(index) =
-                        crate::hub_view::hit_room(cx, cy, content_width, room_count)
+                    let count = $shell.workspace_state.entries.len();
+                    if let Some(index) = crate::hub_view::hit_workspace(cx, cy, content_width, count)
                     {
                         if let Some(workspace) = $shell
                             .workspace_state
-                            .rooms
-                            .snapshot
-                            .rooms
+                            .entries
                             .get(index)
-                            .map(|room| room.workspace)
+                            .map(|entry| entry.workspace)
                         {
                             $shell.handle_panel_click(
                                 $qh,

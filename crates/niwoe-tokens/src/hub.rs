@@ -14,15 +14,15 @@ pub struct Hub {
     pub hero_text_inset: i32,
     pub header_height: i32,
     pub close_width: i32,
-    pub manage_width: i32,
-    pub room_columns: i32,
-    pub room_height: i32,
+    pub settings_width: i32,
+    pub workspace_columns: i32,
+    pub workspace_height: i32,
     pub lower_height: i32,
     pub lower_columns: i32,
     pub section_gap: i32,
     pub card_gap: i32,
     pub card_pad: i32,
-    pub room_icon_size: i32,
+    pub workspace_icon_size: i32,
     pub status_dot_size: i32,
     pub search_height: i32,
     pub card_alpha: u8,
@@ -43,15 +43,15 @@ impl Hub {
         hero_text_inset: 112,
         header_height: 256,
         close_width: 112,
-        manage_width: 152,
-        room_columns: 4,
-        room_height: 280,
+        settings_width: 152,
+        workspace_columns: 4,
+        workspace_height: 280,
         lower_height: 176,
         lower_columns: 3,
         section_gap: 24,
         card_gap: 16,
         card_pad: 16,
-        room_icon_size: 44,
+        workspace_icon_size: 44,
         status_dot_size: 8,
         search_height: 52,
         card_alpha: 255,
@@ -112,7 +112,8 @@ mod tests {
         for (width, height) in [(1400, 832), (1366, 768), (1280, 720), (960, 540)] {
             let (cw, ch) = hub.canvas_size(width, height);
             assert!(cw >= hub.min_canvas_width && ch >= hub.min_canvas_height);
-            let bottom = hub.header_height + hub.room_height + hub.section_gap + hub.lower_height;
+            let bottom =
+                hub.header_height + hub.workspace_height + hub.section_gap + hub.lower_height;
             assert!(bottom < ch as i32);
             let point = (
                 hub.outer_pad + hub.card_pad,

@@ -28,7 +28,7 @@ pub(crate) fn draw_general(
             None,
         );
     } else {
-        super::super::super::list::symbol(pm, symbol, Symbol::Room, p.text_dim);
+        super::super::super::list::symbol(pm, symbol, Symbol::Workspace, p.text_dim);
     }
     paint_text_centered(
         pm,
