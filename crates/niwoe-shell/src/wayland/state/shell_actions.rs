@@ -33,6 +33,7 @@ impl NiwoeShell {
     /// previously-armed button and repaints the launcher when visible.
     pub(crate) fn arm_power(&mut self, qh: &QueueHandle<Self>, id: &str) {
         self.armed_power = Some((id.to_string(), std::time::Instant::now()));
+        self.reschedule_tick();
         if self.launcher_state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
         }

@@ -209,6 +209,6 @@ NiwoeShell {
                 std::time::Duration::ZERO
             },
         last_clock: String::new(),
-        last_tick: Instant::now(),
+        tick_timer: Default::default(),
         exit: false,
     }

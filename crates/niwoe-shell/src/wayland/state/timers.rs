@@ -1,24 +1,4 @@
 impl NiwoeShell {
-    pub(crate) fn tick_timer_interval(&self) -> Duration {
-        if self.needs_fast_tick() {
-            Duration::from_millis(250)
-        } else {
-            Duration::from_secs(1)
-        }
-    }
-
-    pub(crate) fn notification_timer_interval(&self) -> Duration {
-        if !self.notifications.is_empty() {
-            Duration::from_millis(250)
-        } else {
-            Duration::from_secs(1)
-        }
-    }
-
-    fn needs_fast_tick(&self) -> bool {
-        self.armed_power.is_some()
-    }
-
     pub(crate) fn panel_active_workspace(&self) -> u8 {
         select_panel_active_workspace(
             self.active_workspace,
@@ -37,37 +17,39 @@ impl NiwoeShell {
                 }
             }
         }
-        if now.duration_since(self.last_tick) >= Duration::from_secs(1) {
-            self.last_tick = now;
-            let clock = time::formatted_time();
-            if clock != self.last_clock {
-                self.last_clock = clock;
-                self.draw_panel(qh, RepaintReason::Clock);
-                if self.calendar_popup_open {
-                    self.draw_calendar_popup(qh, RepaintReason::Clock);
-                }
+        let expired = self.notifications.len();
+        self.notifications.retain(|n| !n.is_expired(now));
+        if self.notifications.len() != expired {
+            if self.notifications.is_empty() {
+                self.unmap_notification_popup(CommitReason::UnknownOther);
+            } else {
+                self.draw_notification_popup(qh, RepaintReason::Clock);
             }
-            // Battery changes slowly; poll on the 1s tick and only repaint the
-            // panel when the snapshot actually changed.
-            let battery = crate::battery::BatterySnapshot::poll();
-            if battery != self.battery_snapshot {
-                self.battery_snapshot = battery;
-                self.draw_panel(qh, RepaintReason::Clock);
+        }
+        let clock = time::formatted_time();
+        if clock != self.last_clock {
+            self.last_clock = clock;
+            self.draw_panel(qh, RepaintReason::Clock);
+            if self.calendar_popup_open {
+                self.draw_calendar_popup(qh, RepaintReason::Clock);
             }
-            // AUDIO-1: the user-session PipeWire/WirePlumber stack can come up
-            // AFTER the shell's one-shot startup poll, leaving the panel showing
-            // a stale muted icon until the user clicks the tray. Re-poll here
-            // until the stack settles (running + a default sink), then stop — so
-            // the panel self-heals within ~1s of PipeWire becoming ready without
-            // spawning wpctl forever. Bounded by audio_poll_until for machines
-            // that never expose a sink.
-            if !self.audio_settled && now < self.audio_poll_until {
-                let audio = crate::audio::AudioSnapshot::poll();
-                self.audio_settled = audio.is_settled();
-                if audio != self.audio_snapshot {
-                    self.audio_snapshot = audio;
-                    self.draw_panel(qh, RepaintReason::Clock);
-                }
+        }
+        // Battery changes slowly; read it when the tick runs (at least
+        // once a minute) and repaint only on a change.
+        let battery = crate::battery::BatterySnapshot::poll();
+        if battery != self.battery_snapshot {
+            self.battery_snapshot = battery;
+            self.draw_panel(qh, RepaintReason::Clock);
+        }
+        // AUDIO-1: PipeWire can come up after the shell's startup poll.
+        // next_deadline re-checks every second until it settles (running
+        // plus a default sink), bounded by audio_poll_until.
+        if !self.audio_settled && now < self.audio_poll_until {
+            let audio = crate::audio::AudioSnapshot::poll();
+            self.audio_settled = audio.is_settled();
+            if audio != self.audio_snapshot {
+                self.audio_snapshot = audio;
+                self.draw_panel(qh, RepaintReason::Clock);
             }
         }
 

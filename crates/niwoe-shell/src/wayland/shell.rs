@@ -462,6 +462,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) last_render_stats_log: Instant,
     pub(crate) commit_info_until: Instant,
     pub(crate) last_clock: String,
-    pub(crate) last_tick: Instant,
+    pub(crate) tick_timer: super::tick::TickTimer,
     pub(crate) exit: bool,
 }

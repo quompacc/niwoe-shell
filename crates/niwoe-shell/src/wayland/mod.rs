@@ -8,6 +8,7 @@ mod popup_placement;
 mod render;
 mod shell;
 mod state;
+mod tick;
 mod time;
 mod types;
 mod window_picker;

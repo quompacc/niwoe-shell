@@ -4,7 +4,6 @@ use smithay_client_toolkit::reexports::calloop::{
     timer::{TimeoutAction, Timer},
     EventLoop,
 };
-use tracing::info;
 use tracing_subscriber::EnvFilter;
 
 mod app_view;
@@ -65,7 +64,6 @@ pub use draw::{Painter, TextRenderer};
 pub use wayland::{ClickAction, ClickZone, Rect};
 use wayland::{CommitReason, RepaintReason};
 
-const SHELL_IDLE_TICK: Duration = Duration::from_secs(1);
 const NETWORK_IDLE_POLL: Duration = Duration::from_secs(15);
 const NETWORK_ACTIVE_POLL: Duration = Duration::from_secs(2);
 
@@ -209,15 +207,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     control::insert_source(&mut event_loop, qh.clone());
     wayland::niri::insert_niri_source(&mut event_loop, qh.clone());
-    insert_tick_timer(&mut event_loop, qh.clone())?;
+    shell.install_tick(event_loop.handle(), qh.clone());
     insert_network_poll_timer(&mut event_loop, qh.clone())?;
     insert_notifications_source(&mut event_loop, qh.clone())?;
     shell.status_notifier_tx = insert_status_notifier_source(&mut event_loop, qh.clone())?;
     wake::insert_source(&mut event_loop, qh.clone())?;
-    insert_notification_expiry_timer(&mut event_loop, qh)?;
 
     while !shell.exit {
-        event_loop.dispatch(Duration::from_millis(500), &mut shell)?;
+        event_loop.dispatch(None, &mut shell)?;
     }
 
     Ok(())
@@ -332,34 +329,6 @@ fn insert_status_notifier_source(
     Ok(Some(tx))
 }
 
-/// Periodic timer that prunes expired notifications from the queue and
-/// re-renders the popup. Default expire is 5s per the freedesktop spec;
-/// callers can pass `expire_timeout = 0` to opt out of auto-expiry.
-/// Polling at 250ms is a deliberate-simple compromise — a future
-/// optimisation could schedule the next wake at the soonest expiry.
-fn insert_notification_expiry_timer(
-    event_loop: &mut EventLoop<'_, wayland::NiwoeShell>,
-    qh: wayland_client::QueueHandle<wayland::NiwoeShell>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    event_loop.handle().insert_source(
-        Timer::from_duration(SHELL_IDLE_TICK),
-        move |_, _, shell| {
-            let now = std::time::Instant::now();
-            let before = shell.notifications.len();
-            shell.notifications.retain(|n| !n.is_expired(now));
-            if shell.notifications.len() != before {
-                if shell.notifications.is_empty() {
-                    shell.unmap_notification_popup(wayland::CommitReason::UnknownOther);
-                } else {
-                    shell.draw_notification_popup(&qh, wayland::RepaintReason::Clock);
-                }
-            }
-            TimeoutAction::ToDuration(shell.notification_timer_interval())
-        },
-    )?;
-    Ok(())
-}
-
 /// Spawn the freedesktop notification daemon dbus thread and register
 /// its calloop channel with the shell event loop. Best-effort: if the
 /// daemon fails to start we log and continue — the panel + launcher
@@ -390,6 +359,7 @@ fn insert_notifications_source(
                         "notifications: incoming"
                     );
                     shell.notifications.push_back(n);
+                    shell.reschedule_tick();
                     shell.notification_dirty = true;
                     shell.draw_notification_popup(&qh, wayland::RepaintReason::Ipc);
                 }
@@ -407,31 +377,6 @@ fn insert_notifications_source(
                 }
             }
         })?;
-    Ok(())
-}
-
-fn insert_tick_timer(
-    event_loop: &mut EventLoop<'_, wayland::NiwoeShell>,
-    qh: wayland_client::QueueHandle<wayland::NiwoeShell>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    event_loop
-        .handle()
-        .insert_source(Timer::immediate(), move |_, _, shell| {
-            static TICK_LOGS: std::sync::atomic::AtomicUsize =
-                std::sync::atomic::AtomicUsize::new(0);
-            let tick_log = TICK_LOGS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            if tick_log < 3 {
-                info!(
-                    "Event loop tick {} (panel_configured={}, launcher_configured={})",
-                    tick_log + 1,
-                    shell.panel_configured,
-                    shell.launcher_configured
-                );
-            }
-            shell.tick(&qh);
-            TimeoutAction::ToDuration(shell.tick_timer_interval())
-        })?;
-
     Ok(())
 }
 

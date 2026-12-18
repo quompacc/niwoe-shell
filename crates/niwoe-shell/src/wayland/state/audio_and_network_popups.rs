@@ -123,6 +123,7 @@ impl NiwoeShell {
             std::time::Instant::now()
                 + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),
         );
+        self.reschedule_tick();
         if self.volume_osd_open {
             // Already mapped: just refresh the level and the timer.
             self.draw_volume_osd(qh, RepaintReason::Pointer);
@@ -162,6 +163,7 @@ impl NiwoeShell {
             std::time::Instant::now()
                 + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),
         );
+        self.reschedule_tick();
         if self.volume_osd_open {
             self.draw_volume_osd(qh, RepaintReason::Pointer);
             return;
@@ -212,6 +214,7 @@ impl NiwoeShell {
             std::time::Instant::now()
                 + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),
         );
+        self.reschedule_tick();
         self.draw_volume_osd(qh, RepaintReason::Pointer);
         self.draw_panel(qh, RepaintReason::Pointer);
     }
