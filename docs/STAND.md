@@ -176,24 +176,68 @@ Zusammen etwa 11.000 Zeilen weniger. Letzter Lauf: fmt, clippy grün,
 699 Tests bestanden (weniger als vorher, weil die Tests der gelöschten Module
 wegfallen).
 
-Weiter mit Teil C ab Schritt 13.
+Teil C ist abgeschlossen (Schritte 12–18, in der VM geprüft, CI grün bis
+`2730578`). **Phase 2 ist damit fertig und wartet auf Freigabe.**
 
-Befunde für Teil C:
+- Schritt 13: niri-Aktionen schon mit Schritt 5; Bildschirmfoto über niri
+  (`1dcd4d6`).
+- Schritt 14 (`80745e6`): Steuer-Socket `$XDG_RUNTIME_DIR/niwoe/shell.sock`
+  (Verzeichnis 0700, Socket 0600) und Crate `niwoe-ctl` (nur std). Befehle:
+  `hub toggle`, `quick-settings toggle`, `settings open`, `volume +N|-N|mute`,
+  `lock`, `launch terminal|browser|files`.
+- Schritt 15 (`41544df`): Die Shell startet Programme mit Doppel-Fork; sie
+  hängen an PID 1, es bleiben keine Zombies.
+- Schritt 16: Polling raus. Workers wecken die Schleife per Ping
+  (`246c21c`), ein einziger Termin-Zeitgeber statt Tick (`7e879d1`),
+  `nmcli monitor` statt Netz-Abfrage (`5f5d35a`), Zeichenpuffer werden
+  wiederverwendet (`837835b`). Die Schleife läuft mit `dispatch(None)`.
+- Schritt 17: kein `systemctl --user` mehr (`6f8fd08`), Updates über
+  `xbps-install -Mun` (`2730578`).
+- Altes IPC entfernt: Leiste speichert direkt nach `panel.toml` (`28de3c2`),
+  kein `ReloadConfig` (`3c9fa99`), IPC-Client (`a25abb9`) und Crate
+  `niwoe-ipc` (`6180ee4`) entfernt. Die Übergabe sah vor, nur nötige
+  Datentypen zu behalten; es gab keine Nutzer mehr, die zwei
+  Ausgabe-Typen liegen jetzt in der Shell.
+- Fensterbilder entfernt: Hub ohne Vorschaubilder (`27895ff`),
+  Vorschau-Popup der Leiste weg (`a6a5d3a`).
+- Fehler behoben: Der Hub war nach dem ersten Schließen unsichtbar, weil
+  niri ausgeblendete Layer-Flächen auf Background setzt (`24768cd`).
 
-- Die Leiste speichert ihre Module noch über das IPC des alten Compositors
-  („Leisteneinstellungen werden geladen …“ bleibt stehen); das muss nach
-  `niwoe-config`.
-- Im Zeichenpfad wird pro Bild `theme_from_config` aufgerufen und ein Puffer
-  angelegt (Regel 5); beim Polling-Umbau mit erledigen.
-- Fenstervorschauen im Hub fordern noch Bilder über das alte IPC an
-  (`CaptureWindowThumbnail`); unter niri bleibt „Vorschau nicht verfügbar“.
-- Bei mehreren Bildschirmen ist die Bereichsnummer der idx auf der jeweiligen
-  Ausgabe; die Ausgaben werden dabei noch vermischt.
-- Der alte IPC-Tick läuft weiter mit 1 s (Schritt 16).
+Abnahme in der VM (Schritt 18, 18.12.2026):
 
-Ohne Rückfrage vorerst weggelassen: Fenstervorschauen, der
-Bildschirmfoto-Dialog des alten Compositors, das Desktop-Kontextmenü des
-alten Compositors.
+- Arbeitsbereiche wechseln per Klick in der Leiste (niri meldet 1 → 2 → 1).
+- Fensterliste im Hub fokussiert das gewählte Fenster (niri meldet den
+  Fokus).
+- Tastenkürzel über `niwoe-ctl` in der niri-Konfiguration der VM:
+  `Mod+Space` öffnet und schließt den Hub, die Lautstärketasten zeigen das
+  OSD. Die bisherige Konfiguration liegt als
+  `~/.config/niri/config.kdl.vor-niwoe-ctl` in der VM.
+- Shell mit `kill -9` beendet: beide Fenster bleiben offen. Neustart
+  übernimmt den verwaisten Socket, `niwoe-ctl` antwortet sofort wieder.
+- Leerlauf: 0 CPU-Ticks in 60 s, 2 Aufwachvorgänge in 60 s. RSS 104 MB
+  (siehe `messwerte.md`).
+- Nicht geprüft: Sperre (`niwoe-ctl lock`), weil das VM-Passwort für das
+  Entsperren fehlt. Auf echter Hardware nichts geprüft.
+
+Offene Befunde aus Phase 2:
+
+- Mauszeiger, Leerlauf und Monitore werden in den Einstellungen nur
+  gespeichert und nicht angewendet. Gehört in die niri-Konfiguration bzw.
+  swayidle, die NIWOE ausliefert.
+- Das Hintergrundbild zeichnet die Shell noch nicht (die Desktop-Fläche wird
+  nicht angezeigt). Damit ist auch das Desktop-Kontextmenü nicht erreichbar.
+- Bei mehreren Bildschirmen werden die Arbeitsbereiche der Ausgaben noch
+  vermischt.
+- Der Akku wird höchstens einmal pro Minute gelesen (mit der Uhr).
+- Nach dem Aufwachen aus dem Ruhezustand kann die Uhr bis zu einer Minute
+  nachgehen, weil die Zeitgeber monoton laufen.
+- RSS 104 MB statt unter 60 MB.
+- Die Leiste baut ihren Widget-Baum bei jedem Zeichnen neu (Boxen, Texte).
+  Das geschieht nur bei Änderungen, nie im Leerlauf, ist aber nicht
+  allokationsfrei.
+- Im Laufzeitverzeichnis sammeln sich `first-login-hub-shown-*`-Dateien.
+- Die Übergabe nennt `Mod+Ctrl+L` als Beispiel; mit `niwoe-ctl lock` geht
+  das jetzt über die Shell.
 
 ## Technik-Test Glas (18.12.2026, in der VM gesehen)
 

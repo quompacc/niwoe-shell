@@ -8,47 +8,68 @@ Gezählt: `.rs`-Zeilen ohne Leer- und Kommentarzeilen, ohne `tests/`,
 `examples/`, Dateien mit `tests` im Namen und `#[cfg(test)] mod …`-Blöcke.
 Ziel: unter 45.000 für den gesamten Desktop.
 
-| Crate | Phase 0 |
-|---|---:|
-| `niwoe-shell` | 38.678 |
-| `niwoe-config` | 3.999 |
-| `niwoe-ui` | 2.450 |
-| `niwoe-polkit` | 1.605 |
-| `niwoe-lock` | 1.309 |
-| `niwoe-tokens` | 1.113 |
-| `niwoe-ipc` | 920 |
-| `niwoe-app-catalog` | 418 |
-| `niwoe-freetype` | 218 |
-| **Summe** | **50.710** |
+| Crate | Phase 0 | Phase 2 |
+|---|---:|---:|
+| `niwoe-shell` | 38.678 | 27.819 |
+| `niwoe-config` | 3.999 | 3.182 |
+| `niwoe-ui` | 2.450 | 2.432 |
+| `niwoe-polkit` | 1.605 | 1.431 |
+| `niwoe-lock` | 1.309 | 1.120 |
+| `niwoe-tokens` | 1.113 | 1.010 |
+| `niwoe-ipc` | 920 | entfernt |
+| `niwoe-app-catalog` | 418 | 418 |
+| `niwoe-freetype` | 218 | 217 |
+| `niwoe-niri` | – | 134 |
+| `niwoe-ctl` | – | 148 |
+| **Summe** | **50.710** | **37.911** |
 
-Der Raum-Code wird erst in Phase 2 entfernt.
+Phase 2: Räume, Loge, BSD-Code, das alte Compositor-IPC und die
+Fensterbilder sind entfernt. Gezählt mit einem kleinen Skript nach der
+Regel oben; die Phase-0-Werte stammen aus einer anderen Zählung, kleine
+Abweichungen sind möglich.
 
 ## Crate-Abhängigkeiten
 
 Externe Crates, gezählt mit `cargo tree --workspace` (eindeutige Name+Version).
 
-| | Phase 0 |
-|---|---:|
-| normal | 158 |
-| normal + build + dev | 176 |
-| Pakete in `Cargo.lock` (inkl. 9 eigene) | 234 |
+| | Phase 0 | Phase 2 |
+|---|---:|---:|
+| normal | 158 | 158 |
+| normal + build + dev | 176 | 165 |
+| Pakete in `Cargo.lock` (inkl. eigene) | 234 (9 eigene) | 224 (10 eigene) |
+
+Phase 2: neu `niri-ipc` (freigegeben), weg `pam-sys` samt bindgen/clang
+und die Dev-Abhängigkeiten des alten IPC.
 
 ## Speicher und CPU im Leerlauf
 
-| | Ausgangswert | Phase 0 | Phase 1 | Ziel |
-|---|---|---|---|---|
-| RSS der Shell | 82 MB (sway, headless, laut Übergabe) | nicht gemessen | 96 MB | unter 60 MB |
-| CPU im Leerlauf | – | nicht gemessen | 0,8 % (0,5 s CPU in 60 s) | praktisch 0 % |
+| | Ausgangswert | Phase 0 | Phase 1 | Phase 2 | Ziel |
+|---|---|---|---|---|---|
+| RSS der Shell | 82 MB (sway, headless, laut Übergabe) | nicht gemessen | 96 MB | 104 MB | unter 60 MB |
+| CPU im Leerlauf | – | nicht gemessen | 0,8 % (0,5 s CPU in 60 s) | 0 (0 Ticks in 60 s) | praktisch 0 % |
+| Aufwachvorgänge im Leerlauf | – | – | – | 2 in 60 s | nur bei Ereignissen und Terminen |
 
 Phase 1: niri 26.04 in der VM (virgl), Release-Build, Hub offen, gemessen
 über `/proc/<pid>/status` (VmRSS) und `/proc/<pid>/stat` (utime+stime)
 während 60 s ohne Eingabe. Die CPU-Last kommt vom Polling-Ersatz, solange
 der alte IPC-Socket fehlt.
 
+Phase 2: gleiche Messung (VM, Release-Build `2730578`, Hub offen, 60 s).
+Die Shell wacht nur noch für Ereignisse von niri, `nmcli monitor`, den
+Steuer-Socket und Termine auf (Minutengrenze der Uhr, OSD-Ende, Ablauf von
+Benachrichtigungen). Verlauf der Aufwachvorgänge: vor dem Umbau 102 in 30 s,
+nach dem Termin-Zeitgeber 17 in 30 s, nach `nmcli monitor` 2 in 60 s.
+Der RSS ist gestiegen. Ein Teil ist gewollt: Die Zeichenpuffer werden jetzt
+behalten statt pro Bild neu angelegt (bei 1280×800 rund 8 MB nach einem
+Hub-Bild). Der Rest ist nicht untersucht; das Ziel unter 60 MB ist offen.
+
 ## Build und Tests
 
-| | Phase 0 (WSL Ubuntu) | Fedora-Host |
-|---|---|---|
-| Tests bestanden / fehlgeschlagen / ignoriert | 760 / 0 / – | 760 / 0 / 1 |
+| | Phase 0 (WSL Ubuntu) | Fedora-Host | Phase 2 (Fedora-Host) |
+|---|---|---|---|
+| Tests bestanden / fehlgeschlagen / ignoriert | 760 / 0 / – | 760 / 0 / 1 | 628 / 0 / 1 |
 | `cargo clippy` (erster Lauf) | – | 11,5 s |
 | `cargo test --workspace` (nach clippy) | – | 17,4 s |
+
+Phase 2: weniger Tests, weil die Tests der entfernten Module (Räume, altes
+IPC, Fensterbilder) wegfallen. CI im Void-Container grün bis `2730578`.
