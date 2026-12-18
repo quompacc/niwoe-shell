@@ -265,6 +265,11 @@ selbst ohne Verlust von Fenstern übersteht.
 - ISO mit `void-mklive`, Calamares als Installer
 - Btrfs-Snapshot vor jedem Update, Rückkehr über das Bootmenü
 - Void-Stand als geprüften Snapshot ausliefern, nicht direkt das Rolling-Repo
+- Sicherheitsupdates bekommen einen Eilweg: Unser Snapshot wird automatisch mit
+  bekannten CVEs abgeglichen. Ziel für kritische Lücken: Freigabe innerhalb von
+  48 Stunden, nachdem der Fix in Void erschienen ist.
+- Drucken (CUPS, Ghostscript) ist ein optionales Paket, nicht Teil der
+  Grundinstallation. Die Druckerfreigabe ist ausgeschaltet.
 - Erst veröffentlichen, wenn der Nutzer das System einige Monate selbst benutzt hat
 
 ## 9. Hinweise zu Void
