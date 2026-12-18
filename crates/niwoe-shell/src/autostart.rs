@@ -32,12 +32,11 @@ pub fn launch_autostart_apps() {
         match parse_desktop_file(&path, &desktop) {
             Some(spec) if !spec.disabled => {
                 tracing::info!("autostart: launching {} ({})", name, spec.exec_argv[0]);
-                let result = std::process::Command::new(&spec.exec_argv[0])
-                    .args(&spec.exec_argv[1..])
+                let mut cmd = std::process::Command::new(&spec.exec_argv[0]);
+                cmd.args(&spec.exec_argv[1..])
                     .env("WAYLAND_DISPLAY", &wayland_display)
-                    .env("XDG_RUNTIME_DIR", &xdg_runtime)
-                    .spawn();
-                if let Err(e) = result {
+                    .env("XDG_RUNTIME_DIR", &xdg_runtime);
+                if let Err(e) = crate::spawn::detached(cmd) {
                     tracing::warn!("autostart: failed to launch {}: {}", name, e);
                 }
             }

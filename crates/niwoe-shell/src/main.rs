@@ -42,6 +42,7 @@ mod quick_settings_popup;
 mod settings_refresh;
 mod settings_view;
 mod soft_shadow;
+mod spawn;
 mod status_notifier;
 mod status_notifier_popup;
 mod sysinfo;

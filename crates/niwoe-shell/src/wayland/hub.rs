@@ -105,7 +105,7 @@ impl NiwoeShell {
                     .find(|app| hub_state::app_identity(app) == id)
                     .cloned()
                 {
-                    crate::launcher::LauncherState::launch_desktop_app(app, &mut self.ipc);
+                    crate::launcher::LauncherState::launch_desktop_app(app);
                 } else {
                     return;
                 }
@@ -396,6 +396,12 @@ impl NiwoeShell {
                 self.thumbnail_dirty = true;
             }
         }
+    }
+
+    /// Hide the Hub's window content, then start the lock screen.
+    pub(crate) fn lock_session(&mut self) -> bool {
+        self.discard_hub_on_lock();
+        crate::spawn::detached_logged(std::process::Command::new("niwoe-lock"), "niwoe-lock")
     }
 
     pub(crate) fn discard_hub_on_lock(&mut self) {

@@ -54,7 +54,7 @@ impl NiwoeShell {
             }
         };
         if let Some(app) = app {
-            crate::launcher::LauncherState::launch_desktop_app(app, &mut self.ipc);
+            crate::launcher::LauncherState::launch_desktop_app(app);
         } else {
             tracing::warn!(?category, "no installed default application found");
         }
@@ -109,9 +109,7 @@ impl NiwoeShell {
             }
             QuickSettingsHit::Lock => {
                 self.close_network_popup(crate::wayland::CommitReason::Input);
-                if !self.ipc.send(&niwoe_ipc::ShellCommand::LockSession) {
-                    tracing::warn!("quick settings: compositor lock IPC unavailable");
-                }
+                self.lock_session();
             }
             QuickSettingsHit::Logout => {
                 self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerLogout);

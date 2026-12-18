@@ -1,7 +1,6 @@
 use std::{env, path::Path, process::Command};
 
 pub use niwoe_app_catalog::DesktopApp;
-use niwoe_ipc::ShellCommand;
 use tracing::{info, warn};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,99 +38,44 @@ impl LauncherState {
         self.open = false;
     }
 
-    pub(crate) fn launch_desktop_app(app: DesktopApp, ipc: &mut crate::IpcClient) {
+    pub(crate) fn launch_desktop_app(app: DesktopApp) {
         if app.program.trim().is_empty() {
             warn!("ignoring launch request for {}: empty argv", app.name);
             return;
         }
-
         info!(
-            "requesting launch: {} (program={} args={:?})",
+            "launching {} (program={} args={:?})",
             app.name, app.program, app.args
         );
-        let command = ShellCommand::LaunchApp {
-            program: app.program.clone(),
-            args: app.args.clone(),
-            terminal: app.terminal,
-        };
-        if !ipc.send(&command) {
-            warn!(
-                "IPC unavailable, launching locally: program={} args={:?}",
-                app.program, app.args
-            );
-            let mut local = if app.terminal {
-                let Some(terminal_program) = terminal_program() else {
-                    warn!(
-                        "cannot launch terminal app {:?}: no terminal emulator found",
-                        app.name
-                    );
-                    return;
-                };
-                let mut cmd = Command::new(terminal_program);
-                cmd.arg("-e").arg(&app.program);
-                cmd
-            } else {
-                Command::new(&app.program)
-            };
-
-            if let Ok(wayland_display) = std::env::var("WAYLAND_DISPLAY") {
-                local.env("WAYLAND_DISPLAY", wayland_display);
-            }
-            if let Ok(xdg_runtime_dir) = std::env::var("XDG_RUNTIME_DIR") {
-                local.env("XDG_RUNTIME_DIR", xdg_runtime_dir);
-            }
-            local
-                .env("XDG_SESSION_TYPE", "wayland")
-                .env("XDG_CURRENT_DESKTOP", "NIWOE")
-                .env("XDG_SESSION_DESKTOP", "niwoe")
-                .env("DESKTOP_SESSION", "niwoe");
-            if is_firefox_program(&app.program) && env::var_os("MOZ_ENABLE_WAYLAND").is_none() {
-                local.env("MOZ_ENABLE_WAYLAND", "1");
-            }
-
-            match local.args(&app.args).spawn() {
-                Ok(child) => info!("local launch pid: {}", child.id()),
-                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-                    warn!("failed to launch {}: program not found", app.name)
-                }
-                Err(err) => warn!("failed to launch {}: {}", app.name, err),
-            }
+        if let Some(cmd) = app_command(&app.program, &app.args, app.terminal) {
+            crate::spawn::detached_logged(cmd, &app.name);
         }
     }
 }
 
-fn is_executable_available(binary_or_path: &str) -> bool {
-    if binary_or_path.is_empty() {
-        return false;
-    }
-    let candidate = Path::new(binary_or_path);
-    if candidate.is_absolute() {
-        return is_executable_file(candidate);
-    }
-
-    let Some(path) = env::var_os("PATH") else {
-        return false;
+/// Build the command line for an app: optionally inside the user's terminal,
+/// with the session variables apps expect.
+pub(crate) fn app_command(program: &str, args: &[String], terminal: bool) -> Option<Command> {
+    let mut cmd = if terminal {
+        let Some(terminal_program) = terminal_program() else {
+            warn!("cannot launch {program:?} in a terminal: no terminal emulator found");
+            return None;
+        };
+        let mut cmd = Command::new(terminal_program);
+        cmd.arg("-e").arg(program);
+        cmd
+    } else {
+        Command::new(program)
     };
-    env::split_paths(&path)
-        .map(|entry| entry.join(binary_or_path))
-        .any(|candidate| is_executable_file(&candidate))
-}
-
-fn is_executable_file(path: &Path) -> bool {
-    if !path.is_file() {
-        return false;
+    cmd.args(args)
+        .env("XDG_SESSION_TYPE", "wayland")
+        .env("XDG_CURRENT_DESKTOP", "NIWOE")
+        .env("XDG_SESSION_DESKTOP", "niwoe")
+        .env("DESKTOP_SESSION", "niwoe");
+    if is_firefox_program(program) && env::var_os("MOZ_ENABLE_WAYLAND").is_none() {
+        cmd.env("MOZ_ENABLE_WAYLAND", "1");
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        path.metadata()
-            .map(|meta| meta.permissions().mode() & 0o111 != 0)
-            .unwrap_or(false)
-    }
-    #[cfg(not(unix))]
-    {
-        true
-    }
+    Some(cmd)
 }
 
 pub(crate) fn terminal_program() -> Option<String> {
@@ -150,7 +94,7 @@ pub(crate) fn terminal_program() -> Option<String> {
                 "xterm",
             ]
             .into_iter()
-            .find(|candidate| is_executable_available(candidate))
+            .find(|candidate| crate::spawn::is_executable_available(candidate))
             .map(str::to_string)
         })
 }

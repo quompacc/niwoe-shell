@@ -457,7 +457,7 @@ impl KeyboardHandler for NiwoeShell {
             let idx = self.launcher_selected_idx.unwrap_or(0);
             if let Some(app) = filtered.get(idx) {
                 let app = (*app).clone();
-                crate::launcher::LauncherState::launch_desktop_app(app, &mut self.ipc);
+                crate::launcher::LauncherState::launch_desktop_app(app);
                 self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
             }
             return;

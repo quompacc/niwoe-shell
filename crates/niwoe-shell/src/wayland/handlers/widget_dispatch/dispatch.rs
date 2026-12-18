@@ -76,13 +76,13 @@ impl NiwoeShell {
     fn dispatch_launch_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {
             WidgetAction::LaunchApp { program, args } => {
-                if let Err(err) = std::process::Command::new(&program).args(&args).spawn() {
-                    tracing::warn!("launch failed: {:?}", err);
+                if let Some(cmd) = crate::launcher::app_command(&program, &args, false) {
+                    crate::spawn::detached_logged(cmd, &program);
                 }
             }
             WidgetAction::LaunchExec(exec) => {
-                if let Err(err) = std::process::Command::new(&exec).spawn() {
-                    tracing::warn!("launch failed: {:?}", err);
+                if let Some(cmd) = crate::launcher::app_command(&exec, &[], false) {
+                    crate::spawn::detached_logged(cmd, &exec);
                 }
             }
             _ => unreachable!("non launch action routed to launch dispatcher"),

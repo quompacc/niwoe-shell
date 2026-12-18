@@ -63,9 +63,7 @@ impl NiwoeShell {
 
         self.close_launcher_after_launch(qh, RepaintReason::Pointer);
         if matches!(action, WidgetAction::PowerLock) {
-            tracing::info!("power: lock requested through compositor supervisor");
-            if !self.ipc.send(&niwoe_ipc::ShellCommand::LockSession) {
-                tracing::warn!("power: lock request failed - compositor IPC unavailable");
+            if !self.lock_session() {
                 self.arm_power(qh, id);
             }
             return;
@@ -168,13 +166,14 @@ impl NiwoeShell {
     ) {
         match action {
             DesktopContextMenuAction::Terminal => {
-                let command = niwoe_ipc::ShellCommand::LaunchApp {
-                    program: "sh".to_string(),
-                    args: Vec::new(),
-                    terminal: true,
-                };
-                if !self.ipc.send(&command) {
-                    tracing::warn!("IPC unavailable, desktop terminal launch skipped");
+                match crate::launcher::terminal_program() {
+                    Some(terminal) => {
+                        crate::spawn::detached_logged(
+                            std::process::Command::new(&terminal),
+                            &terminal,
+                        );
+                    }
+                    None => tracing::warn!("desktop menu: no terminal emulator found"),
                 }
             }
             DesktopContextMenuAction::Launcher => {
@@ -189,22 +188,15 @@ impl NiwoeShell {
                     program,
                     args
                 );
-                let command = niwoe_ipc::ShellCommand::LaunchApp {
-                    program,
-                    args,
-                    terminal: false,
-                };
-                if !self.ipc.send(&command) {
-                    tracing::warn!("IPC unavailable, desktop file manager launch skipped");
+                if let Some(cmd) = crate::launcher::app_command(&program, &args, false) {
+                    crate::spawn::detached_logged(cmd, &program);
                 }
             }
             DesktopContextMenuAction::Settings => {
                 self.open_settings_category(qh, crate::settings_view::SettingsCategory::Cursor);
             }
             DesktopContextMenuAction::LockScreen => {
-                if !self.ipc.send(&niwoe_ipc::ShellCommand::LockSession) {
-                    tracing::warn!("desktop lock request failed - compositor IPC unavailable");
-                }
+                self.lock_session();
             }
         }
     }
@@ -236,17 +228,19 @@ impl NiwoeShell {
             ContextMenuAction::Launch => {
                 if let Some(ref wid) = cm.running_window_id {
                     self.niri_focus_window(wid);
-                } else {
-                    let _ = std::process::Command::new(cm.exec.as_ref()).spawn();
+                } else if let Some(cmd) = crate::launcher::app_command(&cm.exec, &[], false) {
+                    crate::spawn::detached_logged(cmd, &cm.exec);
                 }
             }
             ContextMenuAction::NewWindow => {
-                let _ = std::process::Command::new(cm.exec.as_ref()).spawn();
+                if let Some(cmd) = crate::launcher::app_command(&cm.exec, &[], false) {
+                    crate::spawn::detached_logged(cmd, &cm.exec);
+                }
             }
             ContextMenuAction::LaunchInTerminal => {
-                let _ = std::process::Command::new("kitty")
-                    .args(["-e", cm.exec.as_ref()])
-                    .spawn();
+                if let Some(cmd) = crate::launcher::app_command(&cm.exec, &[], true) {
+                    crate::spawn::detached_logged(cmd, &cm.exec);
+                }
             }
             ContextMenuAction::PinToPanel => {
                 if !self

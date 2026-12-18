@@ -39,13 +39,10 @@ impl NiwoeShell {
                         return;
                     }
 
-                    let command = ShellCommand::LaunchApp {
-                        program: app.program,
-                        args: app.args,
-                        terminal: app.terminal,
-                    };
-                    if !self.ipc.send(&command) {
-                        tracing::warn!("IPC unavailable, pinned app launch skipped: {}", idx);
+                    if let Some(cmd) =
+                        crate::launcher::app_command(&app.program, &app.args, app.terminal)
+                    {
+                        crate::spawn::detached_logged(cmd, &app.program);
                     }
                 }
             }

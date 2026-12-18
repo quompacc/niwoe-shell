@@ -373,10 +373,7 @@ macro_rules! handle_launcher_pointer {
                             &$shell.pinned_apps,
                         );
                         if let Some(app) = filtered.get(idx) {
-                            crate::launcher::LauncherState::launch_desktop_app(
-                                (*app).clone(),
-                                &mut $shell.ipc,
-                            );
+                            crate::launcher::LauncherState::launch_desktop_app((*app).clone());
                             $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
                             continue;
                         }
