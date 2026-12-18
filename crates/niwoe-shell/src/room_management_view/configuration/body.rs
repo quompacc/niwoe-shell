@@ -188,7 +188,7 @@ fn draw_body(
         preferences: edit.preferences.clone(),
         ..room.clone()
     };
-    let mut counts = [0; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [0; niwoe_config::MAX_WORKSPACES];
     if room.workspace > 0 {
         counts[room.workspace as usize - 1] = windows
             .iter()

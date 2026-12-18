@@ -72,7 +72,7 @@ pub(crate) fn draw_hub(
     height: u32,
     rooms: &[RoomEntry],
     active_workspace: u8,
-    window_counts: &[u16; niwoe_config::rooms::MAX_ROOMS],
+    window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
     windows: &[WindowInfo],
     system: &SystemInfo,
     hovered_room: Option<usize>,

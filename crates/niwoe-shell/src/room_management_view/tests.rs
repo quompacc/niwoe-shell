@@ -101,7 +101,7 @@ fn management_view_renders_real_room_surface() {
         .and_then(|value| value.parse::<u32>().ok())
         .unwrap_or(1032);
     let mut canvas = vec![0; (width * height * 4) as usize];
-    let mut counts = [0; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [0; niwoe_config::MAX_WORKSPACES];
     counts[0] = 1;
     draw_room_management(
         &mut canvas,
@@ -175,7 +175,7 @@ fn responsive_toolbar_and_list_rows_share_visible_non_overlapping_hits() {
 #[test]
 fn occupancy_counts_use_the_given_room_scope() {
     let rooms = rooms();
-    let mut counts = [0; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [0; niwoe_config::MAX_WORKSPACES];
     counts[0] = 2;
     counts[8] = 3;
     assert_eq!(list::occupancy(&rooms, &counts), 2);

@@ -72,7 +72,7 @@ pub(crate) fn draw_panel_ui(
     active_workspace: u8,
     total_workspaces: u8,
     room_entries: &[niwoe_ipc::RoomEntry],
-    occupied: &[bool; niwoe_config::rooms::MAX_ROOMS],
+    occupied: &[bool; niwoe_config::MAX_WORKSPACES],
     clock: &str,
     icon_cache: &IconCache,
     screenshot_icon: Option<Pixmap>,

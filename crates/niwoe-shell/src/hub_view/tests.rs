@@ -48,7 +48,7 @@ fn hub_renders_room_and_capability_overview() {
         .and_then(|value| value.parse::<u32>().ok())
         .unwrap_or(H.height as u32);
     let mut canvas = vec![0; (width * height * 4) as usize];
-    let mut counts = [0; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [0; niwoe_config::MAX_WORKSPACES];
     counts[..4].copy_from_slice(&[3, 2, 1, 4]);
     draw_hub(
         &mut canvas,

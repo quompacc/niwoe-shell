@@ -15,7 +15,7 @@ impl ListUi {
     pub fn visible(
         &self,
         rooms: &[RoomEntry],
-        counts: &[u16; niwoe_config::rooms::MAX_ROOMS],
+        counts: &[u16; niwoe_config::MAX_WORKSPACES],
     ) -> Vec<RoomEntry> {
         let query = self.query.to_lowercase();
         let mut result: Vec<_> = rooms
@@ -43,7 +43,7 @@ mod tests {
     #[test]
     fn filter_and_sort_keep_stable_ids_and_use_real_occupancy() {
         let ui = super::super::RoomUi::default();
-        let mut counts = [0; niwoe_config::rooms::MAX_ROOMS];
+        let mut counts = [0; niwoe_config::MAX_WORKSPACES];
         counts[3] = 2;
         let list = ListUi {
             filter: 1,

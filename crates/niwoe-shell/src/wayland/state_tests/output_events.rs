@@ -335,5 +335,5 @@ fn panel_active_workspace_normalizes_out_of_range() {
             ..Default::default()
         }],
     );
-    assert_eq!(active, niwoe_config::rooms::MAX_ROOMS as u8);
+    assert_eq!(active, niwoe_config::MAX_WORKSPACES as u8);
 }

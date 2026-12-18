@@ -24,7 +24,7 @@ fn management_focus(
     backwards: bool,
 ) -> Option<usize> {
     let mut order: Vec<_> = (0..room_count).collect();
-    if total_count < niwoe_config::rooms::MAX_ROOMS {
+    if total_count < niwoe_config::MAX_WORKSPACES {
         order.push(room_count);
     }
     order.extend(room_count + 1..room_count + 6);

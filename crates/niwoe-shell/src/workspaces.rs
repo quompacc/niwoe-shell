@@ -60,7 +60,7 @@ impl WorkspacePopupState {
 
 pub struct WorkspacePopupInput {
     pub active_workspace: u32,
-    pub occupied: [bool; niwoe_config::rooms::MAX_ROOMS],
+    pub occupied: [bool; niwoe_config::MAX_WORKSPACES],
     pub hovered_idx: Option<usize>,
 }
 
@@ -351,7 +351,7 @@ mod tests {
             &theme,
             WorkspacePopupInput {
                 active_workspace: 3,
-                occupied: [false; niwoe_config::rooms::MAX_ROOMS],
+                occupied: [false; niwoe_config::MAX_WORKSPACES],
                 hovered_idx: None,
             },
             &mut state,

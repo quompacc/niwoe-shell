@@ -119,7 +119,7 @@ pub(crate) fn hit_list(x: i32, y: i32, width: u32) -> Option<usize> {
 }
 pub(crate) fn occupancy(
     rooms: &[RoomEntry],
-    counts: &[u16; niwoe_config::rooms::MAX_ROOMS],
+    counts: &[u16; niwoe_config::MAX_WORKSPACES],
 ) -> usize {
     rooms
         .iter()
@@ -134,7 +134,7 @@ pub(super) fn draw_list_controls(
     pm: &mut tiny_skia::PixmapMut<'_>,
     list: &crate::room_editor::list::ListUi,
     rooms: &[RoomEntry],
-    counts: &[u16; niwoe_config::rooms::MAX_ROOMS],
+    counts: &[u16; niwoe_config::MAX_WORKSPACES],
     new_focused: bool,
     config: &niwoe_config::ThemeConfig,
 ) {
@@ -207,7 +207,7 @@ pub(super) fn draw_list_controls(
         new_rect(pm.width()),
         "+ Neuer Raum",
         ControlState {
-            enabled: rooms.len() < niwoe_config::rooms::MAX_ROOMS,
+            enabled: rooms.len() < niwoe_config::MAX_WORKSPACES,
             primary: true,
             focused: new_focused,
             ..Default::default()

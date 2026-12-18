@@ -92,7 +92,7 @@ impl NiwoeShell {
                         .iter()
                         .any(|r| r.name == name)
                 });
-                wizard.room_capacity = niwoe_config::rooms::MAX_ROOMS
+                wizard.room_capacity = niwoe_config::MAX_WORKSPACES
                     .saturating_sub(self.workspace_state.rooms.snapshot.rooms.len());
                 let mut form = crate::room_editor::RoomUi::default();
                 form.ready = true;

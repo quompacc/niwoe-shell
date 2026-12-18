@@ -27,7 +27,7 @@ pub(crate) fn build_panel_widget_tree(
     active_workspace: u8,
     total_workspaces: u8,
     room_entries: &[niwoe_ipc::RoomEntry],
-    occupied: &[bool; niwoe_config::rooms::MAX_ROOMS],
+    occupied: &[bool; niwoe_config::MAX_WORKSPACES],
     clock: &str,
     icon_cache: &IconCache,
     screenshot_icon: Option<Pixmap>,
@@ -87,7 +87,7 @@ pub(crate) fn build_panel_widget_tree(
     let room_stride = PanelTokens::DEFAULT.room_width as i32 + GAP;
     let room_space_without_overflow = (side_width as i32 - LAUNCHER_W - GAP).max(0);
     let capacity_without_overflow = (room_space_without_overflow / room_stride).max(1) as usize;
-    let total_rooms = total_workspaces.clamp(1, niwoe_config::rooms::MAX_ROOMS as u8) as usize;
+    let total_rooms = total_workspaces.clamp(1, niwoe_config::MAX_WORKSPACES as u8) as usize;
     let capacity = if total_rooms <= capacity_without_overflow {
         total_rooms
     } else {

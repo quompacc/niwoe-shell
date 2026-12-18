@@ -1,4 +1,4 @@
-const ROOM_IDS: [&str; niwoe_config::rooms::MAX_ROOMS] = [
+const ROOM_IDS: [&str; niwoe_config::MAX_WORKSPACES] = [
     "panel-room-1",
     "panel-room-2",
     "panel-room-3",

@@ -38,7 +38,7 @@ pub(super) fn draw(pm: &mut tiny_skia::PixmapMut<'_>, width: u32, context: &Cont
             list::quick_rect(width, index),
             label,
             list::ControlState {
-                enabled: index == 0 && context.all_rooms.len() < niwoe_config::rooms::MAX_ROOMS,
+                enabled: index == 0 && context.all_rooms.len() < niwoe_config::MAX_WORKSPACES,
                 focused: index == 0 && context.list.focus == Some(5),
                 ..Default::default()
             },

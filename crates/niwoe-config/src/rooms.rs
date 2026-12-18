@@ -6,7 +6,7 @@ mod preferences;
 pub mod store;
 pub use preferences::{AppReference, RoomLayout, RoomPreferences, RoomRestore};
 
-pub const MAX_ROOMS: usize = 64;
+pub const MAX_ROOMS: usize = crate::MAX_WORKSPACES;
 pub const SCHEMA_VERSION: u32 = 2;
 pub const LEGACY_ROOMS: usize = 9;
 pub const MAX_NAME_CHARS: usize = 64;

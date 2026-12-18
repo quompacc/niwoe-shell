@@ -6,14 +6,14 @@ fn workspace_changed_clamps_workspace_range() {
     apply_workspace_changed(&mut active, 2);
     assert_eq!(active, 2);
     apply_workspace_changed(&mut active, 99);
-    assert_eq!(active, niwoe_config::rooms::MAX_ROOMS as u8);
+    assert_eq!(active, niwoe_config::MAX_WORKSPACES as u8);
 }
 
 #[test]
 fn lobby_snapshot_has_no_active_room_but_keeps_window_room_counts() {
     let mut active = 1u8;
     let mut windows = Vec::new();
-    let mut counts = [0u16; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [0u16; niwoe_config::MAX_WORKSPACES];
     apply_full_window_snapshot(
         &mut active,
         &mut windows,
@@ -48,7 +48,7 @@ fn panel_global_activation_point_uses_top_panel_y() {
 fn full_snapshot_recalculates_counts_and_active_workspace() {
     let mut active = 1u8;
     let mut windows = Vec::new();
-    let mut counts = [0u16; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [0u16; niwoe_config::MAX_WORKSPACES];
     apply_full_window_snapshot(
         &mut active,
         &mut windows,
@@ -98,20 +98,20 @@ fn empty_snapshot_marks_all_workspaces_empty() {
         minimized: false,
         app_id: None,
     }];
-    let mut counts = [3u16; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [3u16; niwoe_config::MAX_WORKSPACES];
     apply_full_window_snapshot(&mut active, &mut windows, &mut counts, 1, Vec::new());
 
     assert_eq!(active, 1);
     assert!(windows.is_empty());
-    assert_eq!(counts, [0; niwoe_config::rooms::MAX_ROOMS]);
-    assert_eq!(compute_occupied_workspaces(&counts), [false; niwoe_config::rooms::MAX_ROOMS]);
+    assert_eq!(counts, [0; niwoe_config::MAX_WORKSPACES]);
+    assert_eq!(compute_occupied_workspaces(&counts), [false; niwoe_config::MAX_WORKSPACES]);
 }
 
 #[test]
 fn snapshot_with_one_window_marks_single_workspace_occupied() {
     let mut active = 1u8;
     let mut windows = Vec::new();
-    let mut counts = [0u16; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [0u16; niwoe_config::MAX_WORKSPACES];
     apply_full_window_snapshot(
         &mut active,
         &mut windows,
@@ -135,7 +135,7 @@ fn snapshot_with_one_window_marks_single_workspace_occupied() {
 fn snapshot_workspace_values_out_of_range_are_clamped_safely() {
     let mut active = 1u8;
     let mut windows = Vec::new();
-    let mut counts = [0u16; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [0u16; niwoe_config::MAX_WORKSPACES];
     apply_full_window_snapshot(
         &mut active,
         &mut windows,
@@ -216,7 +216,7 @@ fn window_closed_removes_existing_window() {
 fn full_snapshot_preserves_workspace_on_window_entries() {
     let mut active = 1u8;
     let mut windows = Vec::new();
-    let mut counts = [0u16; niwoe_config::rooms::MAX_ROOMS];
+    let mut counts = [0u16; niwoe_config::MAX_WORKSPACES];
     apply_full_window_snapshot(
         &mut active,
         &mut windows,

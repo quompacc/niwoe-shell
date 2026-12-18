@@ -114,7 +114,7 @@ impl RoomUi {
         let slots: std::collections::HashSet<_> =
             snapshot.rooms.iter().map(|r| r.workspace).collect();
         let count = snapshot.rooms.len();
-        if !(1..=niwoe_config::rooms::MAX_ROOMS).contains(&count)
+        if !(1..=niwoe_config::MAX_WORKSPACES).contains(&count)
             || ids.len() != count
             || slots.len() != count
             || snapshot.rooms.iter().any(|r| {
@@ -187,7 +187,7 @@ impl RoomUi {
     pub fn begin_create(&mut self) -> bool {
         if !self.ready
             || self.pending.is_some()
-            || self.snapshot.rooms.len() >= niwoe_config::rooms::MAX_ROOMS
+            || self.snapshot.rooms.len() >= niwoe_config::MAX_WORKSPACES
         {
             return false;
         }
