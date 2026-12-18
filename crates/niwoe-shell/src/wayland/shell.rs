@@ -14,10 +14,6 @@ use smithay_client_toolkit::{
     },
 };
 use wayland_client::protocol::{wl_keyboard, wl_pointer};
-use wayland_protocols::ext::{
-    image_capture_source::v1::client::ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
-    image_copy_capture::v1::client::ext_image_copy_capture_manager_v1::ExtImageCopyCaptureManagerV1,
-};
 
 use crate::{
     icons::IconCache, launcher, network::NetworkController, panel, panel::PanelWindowEntry,
@@ -247,15 +243,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) thumbnail_popup_open: bool,
     pub(crate) desktop_menu_open: bool,
     pub(crate) desktop_menu_opened_at: Option<std::time::Instant>,
-    // Screenshot consent modal (SHOT-2b).
-    pub(crate) consent_layer: LayerSurface,
-    pub(crate) consent_configured: bool,
-    pub(crate) consent_buffer: Option<Buffer>,
-    pub(crate) consent_open: bool,
-    pub(crate) consent_request_id: Option<String>,
-    pub(crate) consent_app_id: String,
-    pub(crate) consent_hover: Option<crate::screenshot_consent::ConsentButton>,
-    // Wi-Fi password modal: centered overlay, mirrors the consent modal. Grabs
+    // Wi-Fi password modal: centered overlay. Grabs
     // the keyboard while shown so the typed password never leaks to type-to-
     // search. The SSID + typed characters live in `wifi_password_prompt` /
     // `wifi_password_input`.
@@ -264,23 +252,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) wifi_modal_buffer: Option<Buffer>,
     pub(crate) wifi_modal_open: bool,
     pub(crate) wifi_modal_hover: Option<crate::wifi_password_modal::ModalButton>,
-    // Screenshot region picker (interactive=true path).
-    pub(crate) region_picker_layer: LayerSurface,
-    pub(crate) region_picker_configured: bool,
-    pub(crate) region_picker_buffer: Option<Buffer>,
-    pub(crate) region_picker_open: bool,
-    pub(crate) region_picker_request_id: Option<String>,
-    pub(crate) region_picker_app_id: String,
-    /// True when the picker was opened by a local trigger (panel button /
-    /// PrintScreen) rather than a portal request. Set when request_id is
-    /// `None`; on confirm the picked region drives a shell-side screencopy
-    /// that saves to ~/Pictures/Screenshots/.
-    pub(crate) region_picker_local: bool,
-    pub(crate) region_picker_width: u32,
-    pub(crate) region_picker_height: u32,
-    pub(crate) region_picker_drag_start: Option<(i32, i32)>,
-    pub(crate) region_picker_drag_current: Option<(i32, i32)>,
-    pub(crate) region_picker_pending: Option<crate::region_picker::RegionRect>,
     // Settings -> Standard-Apps page state.
     pub(crate) default_apps_index: Option<crate::default_apps::MimeAppIndex>,
     pub(crate) default_apps_current:
@@ -508,7 +479,4 @@ pub(crate) struct NiwoeShell {
     pub(crate) last_clock: String,
     pub(crate) last_tick: Instant,
     pub(crate) exit: bool,
-    pub(crate) screencopy_manager: Option<ExtImageCopyCaptureManagerV1>,
-    pub(crate) capture_source_manager: Option<ExtOutputImageCaptureSourceManagerV1>,
-    pub(crate) screenshot_capture: Option<super::screencopy::ScreenshotCapture>,
 }

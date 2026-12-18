@@ -335,12 +335,9 @@ impl NiwoeShell {
             } => {
                 self.receive_hub_thumbnail(request_id, id, path, width, height);
             }
-            ShellEvent::ScreenshotConsentRequest { request_id, app_id } => {
-                self.open_consent_modal(request_id, app_id);
-            }
-            ShellEvent::ScreenshotRegionRequest { request_id, app_id } => {
-                self.open_region_picker(request_id, app_id);
-            }
+            // niri takes screenshots itself; the old compositor's dialogs are gone.
+            ShellEvent::ScreenshotConsentRequest { .. }
+            | ShellEvent::ScreenshotRegionRequest { .. } => {}
         }
         self.reconcile_hub_selection(hub_target);
     }

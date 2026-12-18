@@ -121,6 +121,14 @@ impl NiwoeShell {
         result.is_ok()
     }
 
+    /// niri's own screenshot UI picks the region and saves the file.
+    pub(crate) fn niri_screenshot(&self) -> bool {
+        self.niri_action(niwoe_niri::Action::Screenshot {
+            show_pointer: true,
+            path: None,
+        })
+    }
+
     pub(crate) fn niri_focus_workspace(&self, workspace: u8) -> bool {
         self.niri_action(niwoe_niri::Action::FocusWorkspace {
             reference: niwoe_niri::WorkspaceReferenceArg::Index(workspace),

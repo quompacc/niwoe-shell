@@ -212,45 +212,6 @@ impl NiwoeShell {
             .set_size(self.desktop_menu_width, self.desktop_menu_height);
     }
 
-    pub(crate) fn open_consent_modal(&mut self, request_id: String, app_id: String) {
-        self.consent_request_id = Some(request_id);
-        self.consent_app_id = app_id;
-        self.consent_open = true;
-        self.consent_hover = None;
-        // A remapped layer can lose its pending interactivity state. Restore
-        // the keyboard grab with the size before the next buffer commit.
-        self.consent_layer.set_keyboard_interactivity(
-            smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity::Exclusive,
-        );
-        // Re-assert the modal's geometry on every open: after the first close +
-        // re-open cycle sctk's pending set_size is gone, so without this the next
-        // commit attempts width=0 and wlr-layer-shell sends error 1, killing the
-        // surface for the rest of the session. The IPC redraw path picks up
-        // consent_open and draws on the next configure / tick.
-        self.consent_layer.set_size(
-            crate::screenshot_consent::MODAL_WIDTH as u32,
-            crate::screenshot_consent::MODAL_HEIGHT as u32,
-        );
-    }
-
-    pub(crate) fn respond_consent(&mut self, allowed: bool) {
-        if let Some(request_id) = self.consent_request_id.take() {
-            let _ = self
-                .ipc
-                .send(&niwoe_ipc::ShellCommand::ScreenshotConsentResponse {
-                    request_id,
-                    allowed,
-                });
-        }
-        self.consent_open = false;
-        self.consent_app_id.clear();
-        self.consent_hover = None;
-        self.unmap_consent(crate::wayland::CommitReason::Input);
-    }
-
-    /// Open the centered Wi-Fi password modal for `ssid`. Closes the network
-    /// tray popup first (both are Overlay layers; we never want two grabbing
-    /// the keyboard). Caller draws it (it has a QueueHandle).
     pub(crate) fn open_wifi_password_modal(&mut self, ssid: String) {
         if self.network_popup_open {
             self.close_network_popup(crate::wayland::CommitReason::Input);
@@ -261,7 +222,7 @@ impl NiwoeShell {
         self.wifi_modal_hover = None;
         // Re-assert geometry on every open: after a close+reopen cycle sctk's
         // pending set_size is gone, so the next commit would attempt width=0 and
-        // wlr-layer-shell would kill the surface. Same guard as the consent modal.
+        // wlr-layer-shell would kill the surface.
         self.wifi_modal_layer.set_size(
             crate::wifi_password_modal::MODAL_WIDTH as u32,
             crate::wifi_password_modal::MODAL_HEIGHT as u32,
@@ -329,159 +290,6 @@ impl NiwoeShell {
         } else {
             crate::network::connect_wifi(&ssid, None);
         }
-    }
-
-    pub(crate) fn open_region_picker(&mut self, request_id: String, app_id: String) {
-        self.region_picker_request_id = Some(request_id);
-        self.region_picker_app_id = app_id;
-        self.region_picker_local = false;
-        self.region_picker_open = true;
-        self.region_picker_drag_start = None;
-        self.region_picker_drag_current = None;
-        self.region_picker_pending = None;
-        // sctk loses the layer surface's pending anchor + size after a
-        // close+reopen cycle; re-assert them here so the next commit can
-        // map the surface again.
-        self.reassert_region_picker_layer_state();
-    }
-
-    /// Open the region picker in local-screenshot mode: on confirm the
-    /// picked region drives a shell-side `ext_image_copy_capture` and the
-    /// cropped PNG is saved to ~/Pictures/Screenshots/. Used by the panel
-    /// screenshot button.
-    pub(crate) fn open_region_picker_local(&mut self, qh: &QueueHandle<Self>) {
-        self.region_picker_request_id = None;
-        self.region_picker_app_id.clear();
-        self.region_picker_local = true;
-        self.region_picker_open = true;
-        self.region_picker_drag_start = None;
-        self.region_picker_drag_current = None;
-        self.region_picker_pending = None;
-        self.reassert_region_picker_layer_state();
-        // Draw immediately so the panel-button click produces a visible
-        // overlay on the first attempt — without this the picker only
-        // appears after the next configure round (= second click).
-        self.draw_region_picker(qh, crate::wayland::RepaintReason::Pointer);
-    }
-
-    /// Re-set the picker layer surface's anchor + (zero) size so a commit
-    /// after the first close+reopen cycle still has valid pending state.
-    /// Anchored on all four edges so the compositor stretches it to fill
-    /// the output; size 0x0 means "use my anchored bounding box".
-    fn reassert_region_picker_layer_state(&mut self) {
-        use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity};
-        self.region_picker_layer
-            .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-        self.region_picker_layer.set_exclusive_zone(-1);
-        self.region_picker_layer
-            .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-        self.region_picker_layer.set_size(0, 0);
-    }
-
-    /// Kick off a shell-side ext_image_copy_capture for the picked region,
-    /// targeted at ~/Pictures/Screenshots/niwoe-<unix>.png. The crop is
-    /// applied inside the screencopy Ready handler before PNG encoding.
-    pub(crate) fn start_local_screenshot(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        region: niwoe_ipc::ScreenshotRegion,
-    ) {
-        if self.screenshot_capture.is_some() {
-            return;
-        }
-        let (Some(mgr), Some(src_mgr)) = (
-            self.screencopy_manager.as_ref(),
-            self.capture_source_manager.as_ref(),
-        ) else {
-            tracing::warn!("screenshot: ext_image_copy_capture not available");
-            return;
-        };
-        let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
-        let dir = std::path::PathBuf::from(&home)
-            .join("Pictures")
-            .join("Screenshots");
-        let _ = std::fs::create_dir_all(&dir);
-        let secs = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
-        let path = dir.join(format!("niwoe-{}.png", secs));
-        // P1-1 (AUDIT_2026-08-19): the region picker (and thus its region
-        // coordinates) lives on the primary output because its layer surface
-        // was created without an explicit output. Match that name against the
-        // wl_output globals; without IPC state or a known name fall back to
-        // the first output (previous single-output behaviour).
-        let wanted_name = select_local_capture_output_name(&self.output_workspaces);
-        let outputs: Vec<_> = self.output_state.outputs().collect();
-        let wl_output = match wanted_name {
-            Some(name) => {
-                let matched = outputs.iter().find(|output| {
-                    self.output_state
-                        .info(output)
-                        .and_then(|info| info.name.clone())
-                        .as_deref()
-                        == Some(name)
-                });
-                matched.cloned().or_else(|| {
-                    tracing::debug!(
-                        "screenshot: capture output {name} not found among wl_outputs; using first"
-                    );
-                    outputs.first().cloned()
-                })
-            }
-            None => outputs.first().cloned(),
-        };
-        let Some(wl_output) = wl_output else {
-            tracing::warn!("screenshot: no output available");
-            return;
-        };
-        use wayland_protocols::ext::{
-            image_capture_source::v1::client::ext_image_capture_source_v1::ExtImageCaptureSourceV1,
-            image_copy_capture::v1::client::ext_image_copy_capture_manager_v1::Options,
-        };
-        let capture_source: ExtImageCaptureSourceV1 = src_mgr.create_source(&wl_output, qh, ());
-        let session = mgr.create_session(&capture_source, Options::empty(), qh, ());
-        capture_source.destroy();
-        self.screenshot_capture = Some(crate::wayland::screencopy::ScreenshotCapture {
-            session,
-            path,
-            width: 0,
-            height: 0,
-            format: None,
-            constraints_done: false,
-            pool: None,
-            buffer: None,
-            frame: None,
-            fd: None,
-            mapped_ptr: std::ptr::null_mut(),
-            mapped_len: 0,
-            region: Some(region),
-        });
-    }
-
-    pub(crate) fn respond_region(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        region: Option<niwoe_ipc::ScreenshotRegion>,
-    ) {
-        if let Some(request_id) = self.region_picker_request_id.take() {
-            let _ = self
-                .ipc
-                .send(&niwoe_ipc::ShellCommand::ScreenshotRegionResponse { request_id, region });
-        } else if self.region_picker_local {
-            // Local panel-button path: confirmed region drives a shell-side
-            // screencopy; Esc / no-selection drops silently.
-            if let Some(region) = region {
-                self.start_local_screenshot(qh, region);
-            }
-        }
-        self.region_picker_local = false;
-        self.region_picker_open = false;
-        self.region_picker_app_id.clear();
-        self.region_picker_drag_start = None;
-        self.region_picker_drag_current = None;
-        self.region_picker_pending = None;
-        self.unmap_region_picker(crate::wayland::CommitReason::Input);
     }
 
     fn close_desktop_context_menu_from_ipc(&mut self) {

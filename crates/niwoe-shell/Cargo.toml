@@ -26,7 +26,6 @@ tiny-skia = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 wayland-client = "0.31"
-wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 # Phase A1 — notification daemon (org.freedesktop.Notifications dbus).
 # Tokio is the smallest async runtime that zbus v5 ships an executor
 # binding for; we only use it on the dbus thread, the shell's main

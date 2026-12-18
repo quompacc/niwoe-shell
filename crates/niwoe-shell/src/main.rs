@@ -39,8 +39,6 @@ mod power_profile;
 mod printers;
 mod process;
 mod quick_settings_popup;
-mod region_picker;
-mod screenshot_consent;
 mod settings_refresh;
 mod settings_view;
 mod soft_shadow;
@@ -296,12 +294,6 @@ pub(crate) fn redraw_after_ipc(
     }
     if shell.thumbnail_dirty && shell.thumbnail_popup_open {
         shell.draw_thumbnail_popup(qh, RepaintReason::Ipc);
-    }
-    if shell.consent_open {
-        shell.draw_consent_modal(qh, RepaintReason::Ipc);
-    }
-    if shell.region_picker_open {
-        shell.draw_region_picker(qh, RepaintReason::Ipc);
     }
 }
 

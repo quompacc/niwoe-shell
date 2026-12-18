@@ -21,12 +21,8 @@ pub(super) fn commit_initial_surfaces(shell: &mut NiwoeShell) {
     shell.notification_layer.commit();
     info!("Notification surface created and committed");
     shell.thumbnail_layer.commit();
-    shell.consent_layer.commit();
-    info!("Screenshot consent surface initial commit");
     shell.wifi_modal_layer.commit();
     info!("Wi-Fi password modal surface initial commit");
-    shell.region_picker_layer.commit();
-    info!("Screenshot region picker surface initial commit");
     if crate::first_login::claim_first_login_hub() {
         shell.open_hub_on_first_login();
     }

@@ -95,16 +95,6 @@ impl LayerShellHandler for NiwoeShell {
             return;
         }
 
-        if self.consent_layer == *layer {
-            warn!("Screenshot consent layer surface closed by compositor; clearing modal state");
-            self.consent_configured = false;
-            self.consent_open = false;
-            self.consent_request_id = None;
-            self.consent_app_id.clear();
-            self.consent_hover = None;
-            return;
-        }
-
         if self.wifi_modal_layer == *layer {
             warn!("Wi-Fi password modal layer surface closed by compositor; clearing modal state");
             self.wifi_modal_configured = false;
@@ -112,19 +102,6 @@ impl LayerShellHandler for NiwoeShell {
             self.wifi_password_prompt = None;
             self.wifi_password_input.clear();
             self.wifi_modal_hover = None;
-            return;
-        }
-
-        if self.region_picker_layer == *layer {
-            warn!("Screenshot region picker layer surface closed by compositor; clearing picker state");
-            self.region_picker_configured = false;
-            self.region_picker_open = false;
-            self.region_picker_request_id = None;
-            self.region_picker_app_id.clear();
-            self.region_picker_local = false;
-            self.region_picker_drag_start = None;
-            self.region_picker_drag_current = None;
-            self.region_picker_pending = None;
             return;
         }
 
@@ -467,56 +444,16 @@ impl LayerShellHandler for NiwoeShell {
             if self.thumbnail_popup_open {
                 self.draw_thumbnail_popup(qh, RepaintReason::LayerConfigure);
             }
-        } else if self.consent_layer == *layer {
-            let desired_w = crate::screenshot_consent::MODAL_WIDTH as u32;
-            let desired_h = crate::screenshot_consent::MODAL_HEIGHT as u32;
-            tracing::debug!(
-                "consent configure: requested={}x{} desired={}x{}",
-                configure.new_size.0,
-                configure.new_size.1,
-                desired_w,
-                desired_h
-            );
-            // Re-assert the modal's intended size: a layer surface with anchor=None
-            // is centered by the compositor, but it MUST have nonzero width AND
-            // height on every commit, otherwise wlr-layer-shell error 1 fires.
-            // sctk loses our init-time set_size after the first unmap, so we have
-            // to re-set it on every configure cycle (mirrors the desktop_menu path).
-            self.consent_layer.set_size(desired_w, desired_h);
-            self.consent_configured = true;
-            if self.consent_open {
-                self.draw_consent_modal(qh, RepaintReason::LayerConfigure);
-            }
         } else if self.wifi_modal_layer == *layer {
-            // Same centering contract as the consent modal: anchor=None, so the
-            // compositor centers it, but it must carry a nonzero size on every
-            // commit. Re-assert on each configure (sctk drops it after unmap).
+            // anchor=None, so the compositor centers it, but it must carry a
+            // nonzero size on every commit (else wlr-layer-shell error 1).
+            // Re-assert on each configure (sctk drops it after unmap).
             let desired_w = crate::wifi_password_modal::MODAL_WIDTH as u32;
             let desired_h = crate::wifi_password_modal::MODAL_HEIGHT as u32;
             self.wifi_modal_layer.set_size(desired_w, desired_h);
             self.wifi_modal_configured = true;
             if self.wifi_modal_open {
                 self.draw_wifi_modal(qh, RepaintReason::LayerConfigure);
-            }
-        } else if self.region_picker_layer == *layer {
-            // Anchored to all four edges; size is dictated by the compositor.
-            // Re-assert the anchor + (zero) size on every configure cycle:
-            // sctk drops the pending state after unmap, so without this the
-            // second open + commit fires wlr-layer-shell error 1 (width 0
-            // without left + right anchors).
-            use smithay_client_toolkit::shell::wlr_layer::Anchor;
-            self.region_picker_layer
-                .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-            self.region_picker_layer.set_exclusive_zone(-1);
-            self.region_picker_layer.set_size(0, 0);
-            let w = configure.new_size.0.max(1);
-            let h = configure.new_size.1.max(1);
-            tracing::debug!("region picker configure: {}x{}", w, h);
-            self.region_picker_width = w;
-            self.region_picker_height = h;
-            self.region_picker_configured = true;
-            if self.region_picker_open {
-                self.draw_region_picker(qh, RepaintReason::LayerConfigure);
             }
         }
     }

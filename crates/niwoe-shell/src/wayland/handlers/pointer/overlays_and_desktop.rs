@@ -21,27 +21,8 @@ macro_rules! handle_overlays_and_desktop_pointer {
         };
         $shell.pointer_position = $event.position;
 
-        // Screenshot region picker is also a fullscreen exclusive
-        // overlay — same short-circuit pattern as the consent modal.
-        if &$event.surface == $shell.region_picker_layer.wl_surface() {
-            if $shell.region_picker_open {
-                $shell.handle_region_picker_pointer($qh, $event);
-            }
-            continue;
-        }
-
-        // Screenshot consent modal grabs the input focus while open;
-        // route its pointer events directly and skip the rest of the
-        // surface-kind cascade so popup hover state stays stable.
-        if &$event.surface == $shell.consent_layer.wl_surface() {
-            if $shell.consent_open {
-                $shell.handle_consent_pointer($qh, $event);
-            }
-            continue;
-        }
-
-        // Wi-Fi password modal: same exclusive-overlay short-circuit as the
-        // consent modal.
+        // Wi-Fi password modal grabs the input focus while open; route its
+        // pointer events directly and skip the rest of the surface cascade.
         if &$event.surface == $shell.wifi_modal_layer.wl_surface() {
             if $shell.wifi_modal_open {
                 $shell.handle_wifi_modal_pointer($qh, $event);

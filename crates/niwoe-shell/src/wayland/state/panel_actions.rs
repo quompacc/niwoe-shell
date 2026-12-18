@@ -139,13 +139,7 @@ impl NiwoeShell {
                 }
             }
             ClickAction::TakeScreenshot => {
-                // Don't capture immediately: let the user pick a region.
-                // The actual screencopy starts in respond_region once the
-                // user confirms (Enter); Esc cancels silently.
-                if self.screenshot_capture.is_some() || self.region_picker_open {
-                    return;
-                }
-                self.open_region_picker_local(qh);
+                self.niri_screenshot();
             }
             ClickAction::ToggleSettings => {
                 self.open_settings_category(qh, self.settings_category);

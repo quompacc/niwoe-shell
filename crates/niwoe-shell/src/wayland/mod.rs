@@ -8,7 +8,6 @@ pub(crate) mod niri;
 mod panel_preview;
 mod popup_placement;
 mod render;
-mod screencopy;
 mod shell;
 mod state;
 mod time;

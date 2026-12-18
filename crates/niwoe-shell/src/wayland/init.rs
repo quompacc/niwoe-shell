@@ -14,10 +14,6 @@ use smithay_client_toolkit::{
 };
 use tracing::{debug, info, warn};
 use wayland_client::{globals::registry_queue_init, Connection, QueueHandle};
-use wayland_protocols::ext::{
-    image_capture_source::v1::client::ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
-    image_copy_capture::v1::client::ext_image_copy_capture_manager_v1::ExtImageCopyCaptureManagerV1,
-};
 
 use crate::{
     default_pinned_apps, launcher, network::NetworkController, panel, TextRenderer,
@@ -39,13 +35,6 @@ pub(crate) fn initialize(
     info!("Registry initialized");
     let qh = event_queue.handle();
     WaylandSource::new(conn.clone(), event_queue).insert(event_loop.handle())?;
-
-    let screencopy_manager = globals
-        .bind::<ExtImageCopyCaptureManagerV1, _, _>(&qh, 1..=1, ())
-        .ok();
-    let capture_source_manager = globals
-        .bind::<ExtOutputImageCaptureSourceManagerV1, _, _>(&qh, 1..=1, ())
-        .ok();
 
     let compositor = CompositorState::bind(&globals, &qh).expect("wl_compositor is not available");
     let layer_shell = LayerShell::bind(&globals, &qh).expect("wlr layer shell is not available");
@@ -83,26 +72,8 @@ pub(crate) fn initialize(
     desktop_menu_layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
     info!("Desktop menu surface created");
 
-    // Screenshot consent modal: centered overlay, grabs keyboard while shown so
-    // Esc/Enter work. Mapped only when a consent request arrives.
-    let consent_surface = compositor.create_surface(&qh);
-    let consent_layer = layer_shell.create_layer_surface(
-        &qh,
-        consent_surface,
-        Layer::Overlay,
-        Some("niwoe-screenshot-consent"),
-        None,
-    );
-    consent_layer.set_size(
-        crate::screenshot_consent::MODAL_WIDTH as u32,
-        crate::screenshot_consent::MODAL_HEIGHT as u32,
-    );
-    consent_layer.set_exclusive_zone(0);
-    consent_layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-    info!("Screenshot consent surface created");
-
-    // Wi-Fi password modal: centered overlay, same lifecycle as the consent
-    // modal. Mapped only while the user is entering a password.
+    // Wi-Fi password modal: centered overlay, mapped only while the user is
+    // entering a password.
     let wifi_modal_surface = compositor.create_surface(&qh);
     let wifi_modal_layer = layer_shell.create_layer_surface(
         &qh,
@@ -119,30 +90,6 @@ pub(crate) fn initialize(
     wifi_modal_layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
     info!("Wi-Fi password modal surface created");
 
-    // Screenshot region picker: fullscreen overlay anchored on all four
-    // sides so the compositor sizes it to the output. Keyboard-exclusive
-    // while mapped (Enter confirms, Esc cancels). Stays unmapped (no buffer)
-    // until the first ScreenshotRegionRequest arrives.
-    let region_picker_surface = compositor.create_surface(&qh);
-    let region_picker_layer = layer_shell.create_layer_surface(
-        &qh,
-        region_picker_surface,
-        Layer::Overlay,
-        Some("niwoe-screenshot-region-picker"),
-        None,
-    );
-    region_picker_layer.set_anchor(
-        smithay_client_toolkit::shell::wlr_layer::Anchor::TOP
-            | smithay_client_toolkit::shell::wlr_layer::Anchor::BOTTOM
-            | smithay_client_toolkit::shell::wlr_layer::Anchor::LEFT
-            | smithay_client_toolkit::shell::wlr_layer::Anchor::RIGHT,
-    );
-    // -1 = ignore every other layer's exclusive zone (panel etc.); the
-    // picker is a true full-output overlay so the user can drag-select
-    // across the panel area too.
-    region_picker_layer.set_exclusive_zone(-1);
-    region_picker_layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-    info!("Screenshot region picker surface created");
     let panel_surface = compositor.create_surface(&qh);
     let panel =
         layer_shell.create_layer_surface(&qh, panel_surface, Layer::Top, Some("niwoe-panel"), None);
