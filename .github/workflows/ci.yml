@@ -25,6 +25,16 @@ jobs:
             wayland-devel libxkbcommon-devel xkeyboard-config \
             freetype-devel fontconfig-devel
 
+      # Notbehelf: pam-sys nutzt bindgen ohne Laufzeitmodus, clang-sys sucht
+      # dann nur libclang.so. Void liefert nur libclang.so.<Version>.
+      # Entfällt, wenn pam-sys durch eigene FFI-Deklarationen ersetzt ist.
+      - name: Link libclang.so
+        run: |
+          lib=$(find /usr/lib -maxdepth 1 -name 'libclang.so.*' | sort -V | tail -n 1)
+          test -n "$lib"
+          ln -sf "$lib" /usr/lib/libclang.so
+          ls -l /usr/lib/libclang.so
+
       - uses: actions/checkout@v4
 
       - name: Install Rust toolchain
