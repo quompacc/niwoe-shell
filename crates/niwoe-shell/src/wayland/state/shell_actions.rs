@@ -133,6 +133,7 @@ impl NiwoeShell {
                     if !path.is_empty() {
                         let _ = tx.send(path);
                     }
+                    crate::wake::wake();
                 }
                 Ok(o) => tracing::warn!(
                     "wallpaper picker exited {:?}: {}",

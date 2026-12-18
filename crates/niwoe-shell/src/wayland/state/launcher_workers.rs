@@ -37,6 +37,7 @@ impl NiwoeShell {
                 &[22, 24, 32],
             );
             let _ = tx.send(batch);
+            crate::wake::wake();
         });
         self.launcher_icons_rx = Some(rx);
         // Mark warmed now so re-opens before results arrive don't re-spawn; the
@@ -44,10 +45,10 @@ impl NiwoeShell {
         self.launcher_icons_warmed = true;
     }
 
-    /// Apply a finished off-thread icon warm, if one has arrived. Called from
-    /// `tick()`; cheap `try_recv`, never blocks. Redraws the launcher so the
+    /// Apply a finished off-thread icon warm, if one has arrived. Called when a
+    /// worker wakes the loop; cheap `try_recv`, never blocks. Redraws the launcher so the
     /// freshly-decoded icons appear the moment they land.
-    fn poll_launcher_icons_warm(&mut self, qh: &QueueHandle<Self>) {
+    pub(crate) fn poll_launcher_icons_warm(&mut self, qh: &QueueHandle<Self>) {
         let Some(rx) = self.launcher_icons_rx.as_ref() else {
             return;
         };
@@ -80,13 +81,14 @@ impl NiwoeShell {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             let _ = tx.send(crate::launcher::DesktopApp::load_system());
+            crate::wake::wake();
         });
         self.launcher_apps_rx = Some(rx);
     }
 
     /// Apply a finished background app-list rescan, if one has arrived. Called
-    /// from `tick()`; cheap `try_recv`, never blocks.
-    fn poll_launcher_apps_refresh(&mut self, qh: &QueueHandle<Self>) {
+    /// when a worker wakes the loop; cheap `try_recv`, never blocks.
+    pub(crate) fn poll_launcher_apps_refresh(&mut self, qh: &QueueHandle<Self>) {
         let Some(rx) = self.launcher_apps_rx.as_ref() else {
             return;
         };

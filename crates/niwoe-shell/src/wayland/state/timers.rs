@@ -8,7 +8,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn notification_timer_interval(&self) -> Duration {
-        if !self.notifications.is_empty() || self.wallpaper_picker_rx.is_some() {
+        if !self.notifications.is_empty() {
             Duration::from_millis(250)
         } else {
             Duration::from_secs(1)
@@ -16,12 +16,7 @@ impl NiwoeShell {
     }
 
     fn needs_fast_tick(&self) -> bool {
-        self.deck_mutation.pending()
-            || self.network_popup_open
-                && self
-                    .settings_refresh_inflight
-                    .contains(&crate::settings_view::SettingsCategory::Network)
-            || self.armed_power.is_some()
+        self.armed_power.is_some()
     }
 
     pub(crate) fn panel_active_workspace(&self) -> u8 {
@@ -75,15 +70,6 @@ impl NiwoeShell {
                 }
             }
         }
-        // Swap in a finished background app-list rescan (LAUNCH-2). Cheap
-        // try_recv every tick so a fresh list appears promptly after open.
-        self.poll_launcher_apps_refresh(qh);
-        // Apply a finished off-thread icon warm (LAUNCH-3). Cheap try_recv.
-        self.poll_launcher_icons_warm(qh);
-        // Settings pages render cached state immediately. Any slower platform
-        // query or image decode completes here without blocking input.
-        self.poll_settings_refresh(qh);
-        self.poll_deck_mutations(qh);
 
         self.maybe_log_repaint_stats(now);
         self.maybe_log_commit_stats(now);

@@ -10,7 +10,7 @@ impl NiwoeShell {
         }
     }
 
-    fn poll_deck_mutations(&mut self, qh: &QueueHandle<Self>) {
+    pub(crate) fn poll_deck_mutations(&mut self, qh: &QueueHandle<Self>) {
         let audio = self.deck_mutation.poll_audio();
         let power = self.deck_mutation.power.poll();
         let changed = audio.is_some() || power.is_some();

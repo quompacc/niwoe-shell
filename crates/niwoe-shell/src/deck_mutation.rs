@@ -78,6 +78,7 @@ impl<T: Send + 'static> Job<T> {
             .name("deck-mutation".into())
             .spawn(move || {
                 let _ = tx.send(work());
+                crate::wake::wake();
             }) {
             Ok(_) => {
                 self.receiver = Some(rx);
@@ -148,10 +149,6 @@ impl DeckMutation {
                 (observed, accepted && observed == Some(profile))
             });
         }
-    }
-
-    pub fn pending(&self) -> bool {
-        self.audio.status == Status::Pending || self.power.status == Status::Pending
     }
 }
 

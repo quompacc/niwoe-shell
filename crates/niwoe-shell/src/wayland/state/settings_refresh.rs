@@ -51,7 +51,7 @@ impl NiwoeShell {
         );
     }
 
-    fn poll_settings_refresh(&mut self, qh: &QueueHandle<Self>) {
+    pub(crate) fn poll_settings_refresh(&mut self, qh: &QueueHandle<Self>) {
         while let Ok(result) = self.settings_refresh_rx.try_recv() {
             self.settings_refresh_inflight.remove(&result.category);
             match result.data {

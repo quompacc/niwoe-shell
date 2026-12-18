@@ -81,6 +81,7 @@ pub(crate) fn spawn(
             _ => return,
         };
         let _ = tx.send(SettingsRefreshResult { category, data });
+        crate::wake::wake();
     });
 }
 

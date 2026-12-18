@@ -1,0 +1,63 @@
+//! Wakes the event loop when a background thread has a result ready.
+//!
+//! Workers send their result over a std channel and then call [`wake`]. The
+//! ping source in the event loop collects every finished result at once, so
+//! nothing polls the channels on a timer.
+
+use std::sync::{Mutex, OnceLock};
+
+use smithay_client_toolkit::reexports::calloop::ping::Ping;
+
+static PING: OnceLock<Mutex<Ping>> = OnceLock::new();
+
+/// Register the event loop's ping. Called once at startup.
+pub(crate) fn install(ping: Ping) {
+    let _ = PING.set(Mutex::new(ping));
+}
+
+/// Tell the event loop that a worker finished. Safe from any thread.
+pub(crate) fn wake() {
+    if let Some(ping) = PING.get() {
+        if let Ok(ping) = ping.lock() {
+            ping.ping();
+        }
+    }
+}
+
+/// Add the ping source that collects worker results when one finishes.
+pub(crate) fn insert_source(
+    event_loop: &mut smithay_client_toolkit::reexports::calloop::EventLoop<
+        '_,
+        crate::wayland::NiwoeShell,
+    >,
+    qh: wayland_client::QueueHandle<crate::wayland::NiwoeShell>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (ping, source) = smithay_client_toolkit::reexports::calloop::ping::make_ping()?;
+    install(ping);
+    event_loop
+        .handle()
+        .insert_source(source, move |_, _, shell| shell.collect_worker_results(&qh))?;
+    Ok(())
+}
+
+impl crate::wayland::NiwoeShell {
+    /// Apply every finished background result. Each poll is a cheap
+    /// `try_recv`, so collecting all of them on any wake costs nothing.
+    fn collect_worker_results(&mut self, qh: &wayland_client::QueueHandle<Self>) {
+        self.poll_launcher_apps_refresh(qh);
+        self.poll_launcher_icons_warm(qh);
+        self.poll_settings_refresh(qh);
+        self.poll_deck_mutations(qh);
+        if let Some(path) = self.poll_wallpaper_picker() {
+            let mode = self.wallpaper_mode;
+            self.apply_wallpaper(qh, path, mode);
+        }
+        // The update query fills its cache and wakes us; show it if visible.
+        if self.launcher_settings_open
+            && self.settings_category == crate::settings_view::SettingsCategory::Updates
+        {
+            self.launcher_dirty = true;
+            self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
+        }
+    }
+}
