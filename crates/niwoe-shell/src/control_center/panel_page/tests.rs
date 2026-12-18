@@ -8,7 +8,7 @@ fn focus_and_hits_exclude_unavailable_positions_and_pending_actions() {
     assert!(!enabled(&state, 12));
     state.ready = true;
     assert!(enabled(&state, 12));
-    crate::room_editor::panel::change_module(&mut state.draft, 0);
+    crate::control_center::panel_modules::change_module(&mut state.draft, 0);
     assert!(!enabled(&state, 1));
     assert!(!enabled(&state, 2));
     let missing = control(C.canvas_min_width, C.canvas_min_height, 2);

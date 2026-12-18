@@ -72,7 +72,7 @@ mod tests {
             audio_label: String::new(),
             notifier_items: Vec::new(),
             battery: Default::default(),
-            modules: crate::room_editor::panel::MODULES.to_vec(),
+            modules: crate::control_center::panel_modules::MODULES.to_vec(),
             theme: ThemeRenderSignature {
                 font_ui: "Sans".into(),
                 colors: [0; 44],

@@ -7,6 +7,7 @@ impl NiwoeShell {
         self.launcher_state.open
             && !self.room_management_open
             && !self.launcher_settings_open
+            && !self.panel_settings.open
             && self.window_picker.is_none()
     }
     pub(crate) fn hub_selection_target(&self) -> Option<Target> {
@@ -144,7 +145,7 @@ impl NiwoeShell {
         self.launcher_state.open
             && self.room_management_open
             && !self.launcher_settings_open
-            && !self.workspace_state.rooms.panel.open
+            && !self.panel_settings.open
             && !self.workspace_state.rooms.wizard.open
     }
     fn room_management_previews_visible(&self) -> bool {

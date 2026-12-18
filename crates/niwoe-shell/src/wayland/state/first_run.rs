@@ -1,7 +1,7 @@
 impl NiwoeShell {
     pub(crate) fn open_first_run(&mut self, qh: &QueueHandle<Self>) {
         self.open_room_management(qh);
-        self.workspace_state.rooms.panel.open = false;
+        self.panel_settings.open = false;
         self.workspace_state.rooms.wizard.open = true;
         self.workspace_state.rooms.wizard.message = "Einführung wird geladen …".into();
         self.first_run_send(niwoe_ipc::FirstRunAction::Get, "open");
@@ -71,7 +71,7 @@ impl NiwoeShell {
                             .clone()
                             .unwrap_or_else(|| niwoe_ipc::FirstRunDraft {
                                 rooms_revision: self.workspace_state.rooms.snapshot.revision,
-                                panel_revision: self.workspace_state.rooms.panel.revision,
+                                panel_revision: self.panel_settings.revision,
                                 ..Default::default()
                             });
                 }
@@ -142,7 +142,7 @@ impl NiwoeShell {
             wizard.preview_active = false;
             if was_open {
                 self.room_management_open = false;
-                self.workspace_state.rooms.panel.open = false;
+                self.panel_settings.open = false;
             }
         } else {
             if !loading {
@@ -178,20 +178,21 @@ impl NiwoeShell {
 
     fn first_run_preview(&mut self) {
         let rooms = &mut self.workspace_state.rooms;
+        let panel = &mut self.panel_settings;
         let active = rooms.wizard.open && rooms.wizard.draft.step == 3;
         if !active && !rooms.wizard.preview_active {
             return;
         }
         rooms.wizard.preview_active = active;
-        rooms.panel.open = active;
-        if rooms.panel.open {
-            rooms.wizard.set_panel_default(&rooms.panel.saved);
-            rooms.panel.draft = rooms
+        panel.open = active;
+        if panel.open {
+            rooms.wizard.set_panel_default(&panel.saved);
+            panel.draft = rooms
                 .wizard
                 .draft
                 .panel
                 .clone()
-                .unwrap_or_else(|| rooms.panel.saved.clone());
+                .unwrap_or_else(|| panel.saved.clone());
         }
         self.panel_last_signature = None;
         self.panel_dirty = true;
@@ -200,6 +201,8 @@ impl NiwoeShell {
     pub(crate) fn first_run_action(&mut self, qh: &QueueHandle<Self>, index: usize) {
         use niwoe_ipc::{FirstRunAction, InteractionProfile, RoomChange};
         let rooms = &mut self.workspace_state.rooms;
+        let panel_saved = &self.panel_settings.saved;
+        let panel_saved_revision = self.panel_settings.revision;
         let w = &mut rooms.wizard;
         let count = w.control_count();
         let base = count - 5;
@@ -234,7 +237,7 @@ impl NiwoeShell {
             let applying = w.busy() || w.state.as_ref().is_some_and(|s| s.applying);
             w.open = false;
             w.preview_active = false;
-            rooms.panel.open = false;
+            self.panel_settings.open = false;
             self.return_to_hub(qh);
             if !applying {
                 self.first_run_send(action, "save");
@@ -292,12 +295,12 @@ impl NiwoeShell {
                     ][index];
                     // Profiles only seed an untouched fresh panel. Established preferences always win.
                     if w.state.as_ref().is_some_and(|s| s.fresh && !s.completed)
-                        && rooms.panel.revision == 0
+                        && panel_saved_revision == 0
                     {
                         w.draft.panel = match index {
-                            1 => Some(crate::room_editor::panel::MODULES.to_vec()),
+                            1 => Some(crate::control_center::panel_modules::MODULES.to_vec()),
                             2 => Some(
-                                crate::room_editor::panel::MODULES
+                                crate::control_center::panel_modules::MODULES
                                     .into_iter()
                                     .filter(|m| *m != niwoe_ipc::PanelModule::Search)
                                     .collect(),
@@ -349,9 +352,9 @@ impl NiwoeShell {
                     }
                 }
                 3 => {
-                    w.set_panel_default(&rooms.panel.saved);
+                    w.set_panel_default(panel_saved);
                     let modules = w.draft.panel.as_mut().expect("initialized");
-                    crate::room_editor::panel::change_module(modules, index);
+                    crate::control_center::panel_modules::change_module(modules, index);
                 }
                 4 => {
                     self.first_run_practice(qh, index);
@@ -378,7 +381,7 @@ impl NiwoeShell {
     fn first_run_practice(&mut self, qh: &QueueHandle<Self>, index: usize) {
         self.workspace_state.rooms.wizard.open = false;
         self.workspace_state.rooms.wizard.preview_active = false;
-        self.workspace_state.rooms.panel.open = false;
+        self.panel_settings.open = false;
         self.return_to_hub(qh);
         let performed = match index {
             0 => self.launcher_state.open,
@@ -460,7 +463,7 @@ impl NiwoeShell {
         }
         w.open = false;
         w.preview_active = false;
-        self.workspace_state.rooms.panel.open = false;
+        self.panel_settings.open = false;
         self.panel_dirty = true;
         self.panel_last_signature = None;
         if !w.busy() && w.state.is_some() && !w.state.as_ref().is_some_and(|s| s.applying) {

@@ -1,6 +1,15 @@
 //! Native module controls and a cached preview in product text geometry.
-use super::*;
-use crate::room_editor::panel::{label, PanelUi, MODULES};
+use super::frame::{contains, draw_sidebar, fill, outline, paint_text_left_centered};
+use super::panel_modules::{label, PanelUi, MODULES};
+use niwoe_tokens::{ControlCenter, Controls, Interaction, Radius, Spacing, Typography};
+use niwoe_ui::{
+    effect::{paint_text, truncate_to_fit},
+    paint::Rect,
+};
+use tiny_skia::Pixmap;
+
+const C: ControlCenter = ControlCenter::DEFAULT;
+const S: Spacing = Spacing::DEFAULT;
 use niwoe_ui::effect::{paint_focus, paint_text_pair, Symbol};
 
 pub(crate) fn control(width: u32, height: u32, index: usize) -> Rect {
@@ -84,11 +93,11 @@ fn native_control(
     text: &str,
     config: &niwoe_config::ThemeConfig,
 ) {
-    list::control(
+    super::frame::control(
         pm,
         control(pm.width(), pm.height(), index),
         text,
-        list::ControlState {
+        super::frame::ControlState {
             enabled: enabled(state, index),
             focused: state.focus == index,
             primary: index == 12,
@@ -129,7 +138,7 @@ fn draw_module(
     fill(pm, checkbox, p.surface_alt, Radius::DEFAULT.sm);
     outline(pm, checkbox, p.border_control(), Controls::BORDER);
     if position.is_some() {
-        list::symbol(pm, checkbox, Symbol::Check, p.text);
+        super::frame::symbol(pm, checkbox, Symbol::Check, p.text);
     }
     let detail = match module {
         niwoe_ipc::PanelModule::Tray => "Symbole und Menüs geöffneter Apps",
@@ -193,7 +202,7 @@ pub(crate) fn draw(
         &mut pm,
         height,
         crate::control_center::Page::Panel,
-        true,
+        false,
         config,
     );
     let x = C.sidebar_width + C.outer_pad;
@@ -222,7 +231,7 @@ pub(crate) fn draw(
     );
     for (row, text) in [
         "Die obere Leiste zeigt deinen Entwurf. Speichern übernimmt die Änderungen.",
-        "Hub, Räume und die mittige Uhr bleiben immer erreichbar.",
+        "Hub und die mittige Uhr bleiben immer erreichbar.",
     ]
     .iter()
     .enumerate()
@@ -308,4 +317,5 @@ pub(crate) fn draw(
 }
 
 #[cfg(test)]
+#[path = "panel_page/tests.rs"]
 mod tests;

@@ -199,6 +199,7 @@ NiwoeShell {
         app_view_scroll_y: 0,
         launcher_scroll_remainder: 0.0,
         launcher_settings_open: false,
+        panel_settings: Default::default(),
         settings_return_to_room_management: false,
         control_center_nav: Default::default(),
         room_management_open: false,

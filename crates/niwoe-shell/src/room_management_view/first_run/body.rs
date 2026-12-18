@@ -307,7 +307,10 @@ fn panel(
     let area = layout::content(pm.width());
     caption(pm, area, "Module und Reihenfolge", config);
     let modules = wizard.draft.panel.as_deref().unwrap_or(&[]);
-    for (row, module) in crate::room_editor::panel::MODULES.into_iter().enumerate() {
+    for (row, module) in crate::control_center::panel_modules::MODULES
+        .into_iter()
+        .enumerate()
+    {
         let position = modules.iter().position(|entry| *entry == module);
         let detail = match module {
             niwoe_ipc::PanelModule::Tray => "Symbole und Menüs geöffneter Apps",
@@ -323,7 +326,7 @@ fn panel(
             pm,
             wizard,
             row * 3,
-            crate::room_editor::panel::label(module),
+            crate::control_center::panel_modules::label(module),
             &detail,
             position.is_some(),
             SelectionKind::Checkbox,

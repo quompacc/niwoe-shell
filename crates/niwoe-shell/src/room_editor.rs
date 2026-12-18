@@ -36,7 +36,6 @@ pub(crate) struct RestoreUi {
 
 pub(crate) struct RoomUi {
     pub wizard: crate::first_run::Wizard,
-    pub panel: panel::PanelUi,
     pub list: list::ListUi,
     pub layouts: std::collections::BTreeMap<u64, niwoe_ipc::LayoutNotice>,
     pub snapshot: RoomSnapshot,
@@ -51,7 +50,6 @@ impl Default for RoomUi {
     fn default() -> Self {
         Self {
             wizard: Default::default(),
-            panel: Default::default(),
             list: Default::default(),
             layouts: Default::default(),
             snapshot: RoomSnapshot {
@@ -368,16 +366,6 @@ impl RoomUi {
     }
     pub fn expire(&mut self) -> bool {
         if self
-            .panel
-            .pending
-            .as_ref()
-            .is_some_and(|(_, at)| at.elapsed() >= Duration::from_secs(10))
-        {
-            self.panel.pending = None;
-            self.panel.message = "Keine Bestätigung; gespeicherter Stand wird neu geladen.".into();
-            return true;
-        }
-        if self
             .pending
             .as_ref()
             .is_some_and(|(_, at)| at.elapsed() >= Duration::from_secs(10))
@@ -459,5 +447,3 @@ mod tests;
 pub(crate) mod form;
 #[path = "room_editor_list.rs"]
 pub(crate) mod list;
-#[path = "room_editor_panel.rs"]
-pub(crate) mod panel;

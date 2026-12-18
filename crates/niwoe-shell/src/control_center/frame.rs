@@ -1,9 +1,10 @@
 //! Drawing helpers shared by every Control Center page (settings, Leiste and
 //! the remaining room pages). Pure geometry and paint calls, no state.
-use niwoe_tokens::{Color, Radius};
+use niwoe_tokens::{Color, Controls, Interaction, Radius, Spacing, Typography};
 use niwoe_ui::{
     effect::{
-        measure_text, paint_border, paint_fill, paint_text, rounded_rect_path, ui_line_metrics,
+        measure_text, paint_border, paint_fill, paint_focus, paint_text, rounded_rect_path,
+        symbol_icon, truncate_to_fit, ui_line_metrics, Symbol,
     },
     paint::Rect,
 };
@@ -61,6 +62,74 @@ pub(crate) fn paint_text_centered(
         size,
         color,
     );
+}
+
+#[derive(Default)]
+pub(crate) struct ControlState {
+    pub(crate) enabled: bool,
+    pub(crate) selected: bool,
+    pub(crate) focused: bool,
+    pub(crate) primary: bool,
+}
+pub(crate) fn control(
+    pm: &mut PixmapMut<'_>,
+    area: Rect,
+    label: &str,
+    state: ControlState,
+    config: &niwoe_config::ThemeConfig,
+) {
+    let p = crate::ui::tokens::theme_from_config(config).palette;
+    let background = if state.enabled && state.primary {
+        p.accent
+    } else if state.selected {
+        Interaction::DEFAULT.selected_tint(p.surface)
+    } else {
+        p.surface
+    };
+    let foreground = if state.enabled && state.primary {
+        p.on_accent()
+    } else if state.enabled {
+        p.text
+    } else {
+        p.text_disabled()
+    };
+    fill(pm, area, background, Radius::DEFAULT.sm);
+    outline(pm, area, p.border_control(), Controls::BORDER);
+    paint_text_centered(
+        pm,
+        &truncate_to_fit(
+            label,
+            area.width - Spacing::DEFAULT.sm * 2,
+            Typography::DEFAULT.caption_size as f32,
+        ),
+        area,
+        Typography::DEFAULT.caption_size as f32,
+        foreground,
+    );
+    if state.enabled && state.focused {
+        paint_focus(
+            pm,
+            area,
+            if state.primary {
+                foreground
+            } else {
+                p.border_focus()
+            },
+            Radius::DEFAULT.sm,
+        );
+    }
+}
+pub(crate) fn symbol(pm: &mut PixmapMut<'_>, area: Rect, artwork: Symbol, color: Color) {
+    if let Some(image) = symbol_icon(artwork, color, Controls::SYMBOL_SIZE) {
+        pm.draw_pixmap(
+            area.x + (area.width - image.width() as i32) / 2,
+            area.y + (area.height - image.height() as i32) / 2,
+            image.as_ref().as_ref(),
+            &tiny_skia::PixmapPaint::default(),
+            tiny_skia::Transform::identity(),
+            None,
+        );
+    }
 }
 
 /// Sidebar for pages that only hold the theme configuration.

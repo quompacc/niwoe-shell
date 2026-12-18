@@ -1,6 +1,7 @@
 //! Responsive toolbar; shared geometry and native control roles.
 use super::*;
-use niwoe_ui::effect::{paint_focus, symbol_icon, Symbol};
+pub(super) use crate::control_center::frame::{control, symbol, ControlState};
+use niwoe_ui::effect::{paint_focus, Symbol};
 
 fn widths() -> [i32; 4] {
     [
@@ -115,73 +116,6 @@ pub(crate) fn hit_list(x: i32, y: i32, width: u32) -> Option<usize> {
         }
     }
     (0..4).find(|&index| contains(filter_rect(index), x, y))
-}
-#[derive(Default)]
-pub(super) struct ControlState {
-    pub enabled: bool,
-    pub selected: bool,
-    pub focused: bool,
-    pub primary: bool,
-}
-pub(super) fn control(
-    pm: &mut tiny_skia::PixmapMut<'_>,
-    area: Rect,
-    label: &str,
-    state: ControlState,
-    config: &niwoe_config::ThemeConfig,
-) {
-    let p = crate::ui::tokens::theme_from_config(config).palette;
-    let background = if state.enabled && state.primary {
-        p.accent
-    } else if state.selected {
-        Interaction::DEFAULT.selected_tint(p.surface)
-    } else {
-        p.surface
-    };
-    let foreground = if state.enabled && state.primary {
-        p.on_accent()
-    } else if state.enabled {
-        p.text
-    } else {
-        p.text_disabled()
-    };
-    fill(pm, area, background, Radius::DEFAULT.sm);
-    outline(pm, area, p.border_control(), Controls::BORDER);
-    paint_text_centered(
-        pm,
-        &truncate_to_fit(
-            label,
-            area.width - S.sm * 2,
-            Typography::DEFAULT.caption_size as f32,
-        ),
-        area,
-        Typography::DEFAULT.caption_size as f32,
-        foreground,
-    );
-    if state.enabled && state.focused {
-        paint_focus(
-            pm,
-            area,
-            if state.primary {
-                foreground
-            } else {
-                p.border_focus()
-            },
-            Radius::DEFAULT.sm,
-        );
-    }
-}
-pub(super) fn symbol(pm: &mut tiny_skia::PixmapMut<'_>, area: Rect, artwork: Symbol, color: Color) {
-    if let Some(image) = symbol_icon(artwork, color, Controls::SYMBOL_SIZE) {
-        pm.draw_pixmap(
-            area.x + (area.width - image.width() as i32) / 2,
-            area.y + (area.height - image.height() as i32) / 2,
-            image.as_ref().as_ref(),
-            &tiny_skia::PixmapPaint::default(),
-            tiny_skia::Transform::identity(),
-            None,
-        );
-    }
 }
 pub(crate) fn occupancy(
     rooms: &[RoomEntry],

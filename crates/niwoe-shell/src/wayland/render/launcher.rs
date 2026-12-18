@@ -99,7 +99,8 @@ impl NiwoeShell {
         } else {
             Vec::new()
         };
-        let panel_preview = if self.workspace_state.rooms.panel.open && !self.launcher_settings_open
+        let panel_settings_visible = self.panel_settings_visible();
+        let panel_preview = if self.panel_settings.open && !self.launcher_settings_open
         {
             let c = niwoe_tokens::ControlCenter::DEFAULT;
             let preview_width = if self.workspace_state.rooms.wizard.open {
@@ -165,6 +166,15 @@ impl NiwoeShell {
                     panel_preview.as_deref(),
                     &self.theme,
                 );
+            } else if panel_settings_visible {
+                crate::control_center::panel_page::draw(
+                    &mut content,
+                    content_width,
+                    content_height,
+                    &self.panel_settings,
+                    panel_preview.as_deref(),
+                    &self.theme,
+                );
             } else if self.room_management_open {
                 let rooms = &self.workspace_state.rooms.snapshot.rooms;
                 let draft = niwoe_ipc::RoomEntry {
@@ -175,16 +185,7 @@ impl NiwoeShell {
                     description: String::new(),
                     assignment: niwoe_ipc::RoomAssignment::Free,
                 };
-                if self.workspace_state.rooms.panel.open {
-                    crate::room_management_view::panel::draw(
-                        &mut content,
-                        content_width,
-                        content_height,
-                        &self.workspace_state.rooms.panel,
-                        panel_preview.as_deref(),
-                        &self.theme,
-                    );
-                } else if let Some((room, edit, order)) =
+                if let Some((room, edit, order)) =
                     self.room_configuration_id.and_then(|id| {
                         let edit = self
                             .workspace_state

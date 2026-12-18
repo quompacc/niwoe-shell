@@ -14,10 +14,7 @@ impl NiwoeShell {
                 modules,
                 error,
             } => {
-                self.workspace_state
-                    .rooms
-                    .panel
-                    .accept(&request_id, revision, modules, error);
+                self.panel_settings.accept(&request_id, revision, modules, error);
                 self.panel_dirty = true;
                 self.panel_last_signature = None;
                 self.launcher_dirty |= self.launcher_state.open;

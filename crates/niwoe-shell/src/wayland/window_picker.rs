@@ -105,6 +105,7 @@ impl NiwoeShell {
         }
         if !self.room_management_open
             && !self.launcher_settings_open
+            && !self.panel_settings.open
             && !self.hub_search_active
             && matches!(event, PointerEventKind::Release { button: 0x110, .. })
             && crate::hub_view::hit_windows(pos.0 as i32, pos.1 as i32, width, height)

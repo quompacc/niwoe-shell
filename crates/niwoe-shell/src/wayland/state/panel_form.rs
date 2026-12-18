@@ -45,7 +45,7 @@ impl NiwoeShell {
                 })
                 .collect(),
             battery: self.battery_snapshot.clone(),
-            modules: self.workspace_state.rooms.panel.effective().to_vec(),
+            modules: self.panel_settings.effective().to_vec(),
             theme: self.theme_render_signature(),
             icon_loader: self.icon_cache.loader_config(),
             icon_generation: self.icon_cache.generation(),
@@ -75,7 +75,7 @@ impl NiwoeShell {
             &self.last_clock,
             &self.icon_cache,
             Self::panel_screenshot_icon(&self.icon_cache),
-            self.workspace_state.rooms.panel.effective(),
+            self.panel_settings.effective(),
             &self.theme,
             &|_| niwoe_ui::WidgetState::Idle,
             &mut Vec::new(),
@@ -86,29 +86,44 @@ impl NiwoeShell {
         let image = tiny_skia::Pixmap::from_vec(pixels, size)?;
         Some(self.panel_preview.insert(key, image))
     }
+    /// Show the Leiste page. A draft kept while visiting a settings page
+    /// survives; a fresh open starts from the saved modules.
     pub(crate) fn open_panel_form(&mut self, qh: &QueueHandle<Self>) {
+        if !self.control_center_visible() {
+            self.show_control_center_layer(qh);
+        }
+        self.room_management_open = false;
         self.room_configuration_id = None;
         self.workspace_state.rooms.edit = None;
-        let state = &mut self.workspace_state.rooms.panel;
-        state.open = true;
-        state.draft = state.saved.clone();
-        state.draft_revision = state.revision;
-        state.focus = 0;
-        state.message.clear();
-        self.ipc.send(&niwoe_ipc::ShellCommand::PanelPreferences {
-            request_id: "panel-read".into(),
-            action: niwoe_ipc::PanelAction::Get,
-        });
+        self.launcher_settings_open = false;
+        self.settings_return_to_room_management = false;
+        self.hub_search_active = false;
+        self.search_query.clear();
+        self.hovered_bento_idx = None;
+        self.room_keyboard_focus = None;
+        let state = &mut self.panel_settings;
+        if !state.open {
+            state.open = true;
+            state.draft = state.saved.clone();
+            state.draft_revision = state.revision;
+            state.focus = 0;
+            state.message.clear();
+            self.ipc.send(&niwoe_ipc::ShellCommand::PanelPreferences {
+                request_id: "panel-read".into(),
+                action: niwoe_ipc::PanelAction::Get,
+            });
+        }
+        self.launcher_dirty = true;
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
     pub(crate) fn panel_form_action(&mut self, qh: &QueueHandle<Self>, index: usize) {
-        let state = &mut self.workspace_state.rooms.panel;
-        if !crate::room_management_view::panel::enabled(state, index) {
+        let state = &mut self.panel_settings;
+        if !crate::control_center::panel_page::enabled(state, index) {
             return;
         }
         state.focus = index;
         match index {
-            0..=11 => crate::room_editor::panel::change_module(&mut state.draft, index),
+            0..=11 => crate::control_center::panel_modules::change_module(&mut state.draft, index),
             12 => {
                 let id = format!(
                     "panel-{}-{}",
@@ -132,9 +147,10 @@ impl NiwoeShell {
                 }
             }
             13 => {
-                state.open = false;
                 state.draft = state.saved.clone();
                 self.panel_preview.clear();
+                self.return_to_hub(qh);
+                return;
             }
             _ => {}
         }
@@ -152,14 +168,14 @@ impl NiwoeShell {
             self.open_panel_form(qh);
             return true;
         }
-        if !self.workspace_state.rooms.panel.open {
+        if !self.panel_settings.open {
             return false;
         }
-        let state = &mut self.workspace_state.rooms.panel;
+        let state = &mut self.panel_settings;
         match key {
             Keysym::Escape => self.panel_form_action(qh, 13),
             Keysym::Tab | Keysym::ISO_Left_Tab => {
-                let order = crate::room_management_view::panel::focus_order(state);
+                let order = crate::control_center::panel_page::focus_order(state);
                 if let Some(position) = order.iter().position(|index| *index == state.focus) {
                     let next = if key == Keysym::Tab {
                         position + 1

@@ -111,7 +111,7 @@ impl Wizard {
             3 => {
                 let modules = self.draft.panel.as_deref().unwrap_or(&[]);
                 let mut rows = Vec::new();
-                for module in crate::room_editor::panel::MODULES {
+                for module in crate::control_center::panel_modules::MODULES {
                     rows.push(format!(
                         "{} {}",
                         if modules.contains(&module) {
@@ -119,7 +119,7 @@ impl Wizard {
                         } else {
                             "[ ]"
                         },
-                        crate::room_editor::panel::label(module)
+                        crate::control_center::panel_modules::label(module)
                     ));
                     rows.push("← Früher".into());
                     rows.push("Später →".into());
@@ -210,7 +210,7 @@ impl Wizard {
         }
         if self.draft.step == 3 && !index.is_multiple_of(3) {
             let modules = self.draft.panel.as_deref().unwrap_or(&[]);
-            let module = crate::room_editor::panel::MODULES[index / 3];
+            let module = crate::control_center::panel_modules::MODULES[index / 3];
             return modules.iter().position(|m| *m == module).is_some_and(|p| {
                 if index % 3 == 1 {
                     p > 0

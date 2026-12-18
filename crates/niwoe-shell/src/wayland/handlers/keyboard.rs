@@ -385,6 +385,10 @@ impl KeyboardHandler for NiwoeShell {
         if self.control_center_key(qh, event.keysym) {
             return;
         }
+        if self.panel_settings_visible() {
+            self.panel_form_key(qh, event.keysym);
+            return;
+        }
         if self.room_management_open {
             if self.panel_form_key(qh, event.keysym) {
                 return;

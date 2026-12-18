@@ -114,7 +114,10 @@ macro_rules! handle_launcher_pointer {
                         $shell.hovered_bento_idx = next;
                         $shell.draw_launcher($qh, RepaintReason::Pointer);
                     }
-                } else if !$shell.launcher_settings_open && !$shell.hub_search_active {
+                } else if !$shell.launcher_settings_open
+                    && !$shell.panel_settings.open
+                    && !$shell.hub_search_active
+                {
                     let next = crate::hub_view::hit_room(
                         local_pos.0 as i32,
                         local_pos.1 as i32,
@@ -328,6 +331,8 @@ macro_rules! handle_launcher_pointer {
                         $shell.draw_launcher($qh, RepaintReason::Pointer);
                     }
                     continue;
+                } else if $shell.panel_settings_visible() {
+                    continue;
                 } else if !$shell.launcher_settings_open && $shell.hub_search_active {
                     let step_px: i32 = 60;
                     let delta_px = if vertical.discrete != 0 {
@@ -362,7 +367,7 @@ macro_rules! handle_launcher_pointer {
             }
 
             // ── Step 5: Hub overview and inline-search click handling.
-            if $shell.room_management_open {
+            if $shell.room_management_open || $shell.panel_settings_visible() {
                 if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
                     $shell.control_center_click(
                         $qh,

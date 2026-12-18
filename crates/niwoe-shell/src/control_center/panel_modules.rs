@@ -1,3 +1,4 @@
+//! Leiste modules: which status modules the panel shows and in what order.
 use niwoe_ipc::PanelModule;
 
 pub(crate) const MODULES: [PanelModule; 4] = [
@@ -111,6 +112,19 @@ impl PanelUi {
             self.draft = self.saved.clone();
             self.draft_revision = revision;
         }
+    }
+    /// Drops a save that got no answer within ten seconds.
+    pub fn expire(&mut self) -> bool {
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|(_, at)| at.elapsed() >= std::time::Duration::from_secs(10))
+        {
+            self.pending = None;
+            self.message = "Keine Bestätigung; gespeicherter Stand wird neu geladen.".into();
+            return true;
+        }
+        false
     }
     pub fn effective(&self) -> &[PanelModule] {
         if self.open {

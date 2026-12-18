@@ -99,9 +99,12 @@ impl NiwoeShell {
         // query or image decode completes here without blocking input.
         self.poll_settings_refresh(qh);
         self.poll_deck_mutations(qh);
+        if self.panel_settings.expire() {
+            self.draw_launcher(qh, RepaintReason::Clock);
+        }
         if self.workspace_state.rooms.expire() {
             self.ipc.send(&niwoe_ipc::ShellCommand::RequestRoomSnapshot);
-            if self.room_configuration_id.is_some() || self.workspace_state.rooms.panel.open {
+            if self.room_configuration_id.is_some() {
                 self.room_configuration_save_pending = false;
                 self.draw_launcher(qh, RepaintReason::Clock);
             } else {

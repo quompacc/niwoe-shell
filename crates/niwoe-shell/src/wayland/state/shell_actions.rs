@@ -143,7 +143,7 @@ impl NiwoeShell {
         self.window_picker = None;
         self.launcher_settings_open = false;
         self.settings_return_to_room_management = false;
-        self.workspace_state.rooms.panel.open = false;
+        self.panel_settings.open = false;
         self.panel_last_signature = None;
         self.panel_dirty = true;
         self.room_management_open = false;

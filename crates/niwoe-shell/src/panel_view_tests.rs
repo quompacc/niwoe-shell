@@ -97,7 +97,7 @@ fn build_panel_widget_tree_root_has_three_children() {
         "12:34",
         &icon_cache,
         None,
-        &crate::room_editor::panel::MODULES,
+        &crate::control_center::panel_modules::MODULES,
         &Theme::TOKYO_NIGHT_METRO,
     );
     // Floating-Island-Struktur: Root umschliesst die bar, die bar haelt die 3 Cluster.
@@ -146,7 +146,7 @@ fn draw_panel_ui_modifies_canvas_and_fills_clicks() {
         "12:34",
         &icon_cache,
         None,
-        &crate::room_editor::panel::MODULES,
+        &crate::control_center::panel_modules::MODULES,
         &niwoe_config::ThemeConfig::default(),
         &state_fn,
         &mut clicks,
@@ -241,7 +241,7 @@ fn panel_room_rail_uses_fixed_pages_and_keeps_active_room_visible() {
             "12:34",
             &icons,
             None,
-            &crate::room_editor::panel::MODULES,
+            &crate::control_center::panel_modules::MODULES,
             &Theme::TOKYO_NIGHT_METRO,
         );
         let layout = compute_layout(
@@ -294,7 +294,7 @@ fn panel_omits_room_overflow_when_every_room_fits() {
         "12:34",
         &icons,
         None,
-        &crate::room_editor::panel::MODULES,
+        &crate::control_center::panel_modules::MODULES,
         &Theme::TOKYO_NIGHT_METRO,
     );
     let layout = compute_layout(
@@ -422,7 +422,7 @@ fn panel_layout_keeps_clock_centered_and_controls_separate_across_viewports() {
                     "19:18  Mi, 23. Sep",
                     &icons,
                     None,
-                    &crate::room_editor::panel::MODULES,
+                    &crate::control_center::panel_modules::MODULES,
                     &theme,
                 );
                 let layout = compute_layout(

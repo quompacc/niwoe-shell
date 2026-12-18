@@ -6,7 +6,7 @@ use crate::control_center::frame::{
 };
 use crate::wayland::WindowInfo;
 use niwoe_ipc::RoomEntry;
-use niwoe_tokens::{Color, ControlCenter, Controls, Interaction, Radius, Spacing, Typography};
+use niwoe_tokens::{ControlCenter, Controls, Interaction, Radius, Spacing, Typography};
 use niwoe_ui::{
     effect::{measure_text, paint_border, paint_text, truncate_to_fit, ui_line_metrics},
     paint::Rect,
@@ -92,7 +92,6 @@ mod header;
 pub(crate) mod list;
 mod management;
 pub(crate) mod pages;
-pub(crate) mod panel;
 use header::draw_header;
 
 struct RoomRenderContext<'a> {

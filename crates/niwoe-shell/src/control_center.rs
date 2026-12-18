@@ -9,6 +9,10 @@ use tiny_skia::{PixmapMut, PixmapPaint, Transform};
 
 #[path = "control_center/frame.rs"]
 pub(crate) mod frame;
+#[path = "control_center/panel_modules.rs"]
+pub(crate) mod panel_modules;
+#[path = "control_center/panel_page.rs"]
+pub(crate) mod panel_page;
 use frame::fill;
 
 const C: ControlCenter = ControlCenter::DEFAULT;

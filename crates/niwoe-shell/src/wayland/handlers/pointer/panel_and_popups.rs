@@ -20,7 +20,7 @@ macro_rules! handle_panel_and_popups_pointer {
                     &$shell.last_clock,
                     &$shell.icon_cache,
                     None, // screenshot_icon — nur für Hover-Layout, Icon irrelevant
-                    $shell.workspace_state.rooms.panel.effective(),
+                    $shell.panel_settings.effective(),
                     &crate::ui::tokens::theme_from_config(&$shell.theme),
                 );
                 let pixel_size = niwoe_ui::PixelSize {
