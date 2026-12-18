@@ -10,13 +10,11 @@ pub(crate) fn hit_preview(x: i32, y: i32, width: u32, slot: usize) -> bool {
     let r = preview_rect(card_rect(slot, width));
     x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height
 }
-#[allow(clippy::too_many_arguments)]
 fn draw_workspace_preview(
     pm: &mut tiny_skia::PixmapMut<'_>,
     rect: Rect,
     entry: &WorkspaceEntry,
     windows: &[WindowInfo],
-    hub: &crate::hub_state::HubState,
     apps: &[crate::launcher::DesktopApp],
     icons: &crate::icons::IconCache,
     config: &niwoe_config::ThemeConfig,
@@ -30,28 +28,15 @@ fn draw_workspace_preview(
         alpha(p.surface_alt, H.quiet_alpha),
         Radius::DEFAULT.sm,
     );
-    let window = crate::hub_state::preview_window(entry.workspace, windows);
-    if let Some(image) = window.and_then(|w| hub.images.get(&w.id)) {
-        let factor = (slot.width as f32 / image.width() as f32)
-            .min(slot.height as f32 / image.height() as f32);
-        let x = slot.x as f32 + (slot.width as f32 - image.width() as f32 * factor) / 2.0;
-        let y = slot.y as f32 + (slot.height as f32 - image.height() as f32 * factor) / 2.0;
-        pm.draw_pixmap(
-            0,
-            0,
-            image.as_ref(),
-            &tiny_skia::PixmapPaint::default(),
-            tiny_skia::Transform::from_scale(factor, factor).post_translate(x, y),
-            None,
-        );
-    } else {
-        let label = if windows.iter().any(|w| w.workspace == entry.workspace) {
-            "Vorschau nicht verfügbar"
-        } else {
-            "Keine Fenster"
-        };
-        paint_text_centered(pm, label, slot, caption, p.text_dim);
-    }
+    // No window images for now (UEBERGABE §5); the slot names the window.
+    let label = match crate::hub_state::preview_window(entry.workspace, windows) {
+        Some(w) if !w.title.trim().is_empty() => w.title.as_str(),
+        Some(w) => w.app_id.as_deref().unwrap_or("Fenster"),
+        None if windows.iter().any(|w| w.workspace == entry.workspace) => "Nur minimierte Fenster",
+        None => "Keine Fenster",
+    };
+    let label = truncate_to_fit(label, slot.width - H.card_pad * 2, caption);
+    paint_text_centered(pm, &label, slot, caption, p.text_dim);
     let mut identities: Vec<&str> = windows
         .iter()
         .filter(|w| w.workspace == entry.workspace)

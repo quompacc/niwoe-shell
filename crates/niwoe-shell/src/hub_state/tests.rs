@@ -24,44 +24,16 @@ fn window(id: &str, workspace: u8) -> WindowInfo {
     }
 }
 #[test]
-fn bounded_static_generation_rejects_late_and_closed_responses() {
-    let workspaces = workspaces();
-    let windows: Vec<_> = (1..=64).map(|i| window(&i.to_string(), i)).collect();
-    let mut hub = HubState::default();
-    let first = hub.prepare(&workspaces, &windows, "output1".into());
-    assert_eq!(first.len(), PAGE_SIZE);
-    assert!(hub
-        .prepare(&workspaces, &windows, "output1".into())
-        .is_empty());
-    assert!(hub.accept(&first[0].0, &first[0].1, 1, 1, &[0; 4]));
-    assert_eq!(hub.images.len(), 1);
-    for page in 0..16 {
-        hub.page = page;
-        hub.prepare(&workspaces, &windows, "output1".into());
-        assert!(hub.pending.len() <= PAGE_SIZE);
-        assert!(hub.images.len() <= PAGE_SIZE);
-    }
-    assert!(!hub.accept(&first[1].0, &first[1].1, 1, 1, &[0; 4]));
-    hub.clear();
-    assert!(hub.images.is_empty());
-    assert!(hub.pending.is_empty());
-    assert!(!hub.accept(&first[0].0, &first[0].1, 1, 1, &[0; 4]));
+fn page_stays_inside_the_workspace_list() {
+    let mut hub = HubState {
+        page: 99,
+        selected: None,
+    };
+    hub.clamp_page(workspaces().len());
+    assert_eq!(hub.page, 64usize.div_ceil(PAGE_SIZE) - 1);
+    hub.clamp_page(0);
+    assert_eq!(hub.page, 0);
 }
-#[test]
-fn output_window_end_and_invalid_dimensions_invalidate() {
-    let workspaces = workspaces();
-    let windows = vec![window("one", 1)];
-    let mut hub = HubState::default();
-    let first = hub.prepare(&workspaces, &windows, "scale1".into());
-    let second = hub.prepare(&workspaces, &windows, "scale2".into());
-    assert!(!hub.accept(&first[0].0, "one", 1, 1, &[0; 4]));
-    assert!(!hub.accept(&second[0].0, "one", u32::MAX, 1, &[0; 4]));
-    hub.clear();
-    let pending = hub.prepare(&workspaces, &windows, "scale2".into());
-    hub.prepare(&workspaces, &[], "scale2".into());
-    assert!(!hub.accept(&pending[0].0, "one", 1, 1, &[0; 4]));
-}
-
 #[test]
 fn search_finds_named_workspaces_and_keeps_minimized_window_identity() {
     let mut workspaces = entries();
@@ -79,41 +51,19 @@ fn search_finds_named_workspaces_and_keeps_minimized_window_identity() {
 }
 
 #[test]
-fn minimized_or_moved_windows_drop_their_preview_and_pixels_become_rgba() {
-    let workspaces = workspaces();
-    let mut windows = vec![window("first", 1), window("second", 2)];
-    let h = niwoe_tokens::Hub::DEFAULT;
-    let mut state = HubState::default();
-    let requests = state.prepare(&workspaces, &windows, "output-1".into());
-    assert_eq!(requests.len(), 2);
-    assert!(!state.accept(&requests[1].0, "second", h.preview_width + 1, 1, &[0; 4]));
-    let requests = {
-        state.clear();
-        state.prepare(&workspaces, &windows, "output-1".into())
-    };
-    let pixels = [10, 20, 30, 0].repeat((h.preview_width * h.preview_height) as usize);
-    assert!(state.accept(
-        &requests[1].0,
-        "second",
-        h.preview_width,
-        h.preview_height,
-        &pixels
-    ));
-    assert_eq!(&state.images["second"].data()[..4], &[30, 20, 10, 255]);
-    windows[1].minimized = true;
+fn minimized_windows_do_not_name_their_workspace() {
+    let mut windows = vec![window("first", 2), window("second", 2)];
     assert_eq!(
-        state
-            .prepare(&workspaces, &windows, "output-1".into())
-            .len(),
-        1
+        preview_window(2, &windows).map(|w| w.id.as_str()),
+        Some("first")
     );
-    assert!(state.images.is_empty());
-    windows[1].minimized = false;
-    windows[1].workspace = 3;
-    let moved = state.prepare(&workspaces, &windows, "output-1".into());
-    assert_eq!(moved.len(), 2);
-    assert_eq!(moved[1].1, "second");
-    assert!(state.images.is_empty());
+    windows[0].minimized = true;
+    assert_eq!(
+        preview_window(2, &windows).map(|w| w.id.as_str()),
+        Some("second")
+    );
+    windows[1].minimized = true;
+    assert!(preview_window(2, &windows).is_none());
 }
 #[test]
 fn scroll_direction_matches_wayland_and_ignores_horizontal_frames() {

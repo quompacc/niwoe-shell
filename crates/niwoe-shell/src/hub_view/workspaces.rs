@@ -7,7 +7,6 @@ fn draw_workspaces(
     window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
     hovered: Option<usize>,
     keyboard_focus: Option<usize>,
-    hub: &crate::hub_state::HubState,
     windows: &[WindowInfo],
     apps: &[crate::launcher::DesktopApp],
     icons: &crate::icons::IconCache,
@@ -79,7 +78,7 @@ fn draw_workspaces(
             Typography::DEFAULT.title_size as f32,
             p.text,
         );
-        draw_workspace_preview(pm, rect, entry, windows, hub, apps, icons, config);
+        draw_workspace_preview(pm, rect, entry, windows, apps, icons, config);
         let count = window_counts
             .get(entry.workspace.saturating_sub(1) as usize)
             .copied()

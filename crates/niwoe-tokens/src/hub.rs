@@ -4,7 +4,6 @@
 pub struct Hub {
     pub min_canvas_width: u32,
     pub min_canvas_height: u32,
-    pub preview_width: u32,
     pub preview_height: u32,
     pub search_row_height: i32,
     pub app_icon_size: i32,
@@ -33,7 +32,6 @@ impl Hub {
     pub const DEFAULT: Hub = Hub {
         min_canvas_width: 1366,
         min_canvas_height: 768,
-        preview_width: 288,
         preview_height: 112,
         search_row_height: 52,
         app_icon_size: 24,

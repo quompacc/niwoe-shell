@@ -348,8 +348,6 @@ impl NiwoeShell {
             tracing::warn!("shell config reload failed; keeping previous config");
             return;
         }
-
-        self.hub.clear();
         let mut config = NiwoeConfig::default();
         if let Err(err) = config.reload() {
             tracing::warn!(

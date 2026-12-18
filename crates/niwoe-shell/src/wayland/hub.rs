@@ -54,31 +54,8 @@ impl NiwoeShell {
         )
     }
     pub(crate) fn prepare_hub(&mut self) {
-        if !self.hub_visible() || self.hub_search_active {
-            self.hub.clear();
-            return;
-        }
-        let context = format!(
-            "{:?}:{:?}",
-            self.launcher_content_size(),
-            self.focused_output_id
-        );
-        let h = niwoe_tokens::Hub::DEFAULT;
-        let workspaces: Vec<u8> = self
-            .workspace_state
-            .entries
-            .iter()
-            .map(|w| w.workspace)
-            .collect();
-        let requests = self.hub.prepare(&workspaces, &self.windows, context);
-        for (request_id, id) in requests {
-            self.ipc
-                .send(&niwoe_ipc::ShellCommand::CaptureWindowThumbnail {
-                    request_id: Some(request_id),
-                    id,
-                    max_width: h.preview_width,
-                    max_height: h.preview_height,
-                });
+        if self.hub_visible() && !self.hub_search_active {
+            self.hub.clamp_page(self.workspace_state.entries.len());
         }
     }
     /// The Hub's settings button opens the Control Center on its first page.
@@ -341,10 +318,8 @@ impl NiwoeShell {
         width: u32,
         height: u32,
     ) {
-        if request
-            .as_deref()
-            .is_some_and(|r| !r.starts_with(&format!("hub-{}-", std::process::id())))
-        {
+        // Hub requests are gone; only the panel popup still asks.
+        if request.is_some() {
             return;
         }
         // Only consume compositor-owned files in this user's runtime directory.
@@ -380,11 +355,7 @@ impl NiwoeShell {
                 .collect()
         };
         if let Some(data) = data {
-            if let Some(request) = request {
-                if self.hub_visible() && self.hub.accept(&request, &id, width, height, &data) {
-                    self.launcher_dirty = true;
-                }
-            } else if wanted.contains(&id)
+            if wanted.contains(&id)
                 && width > 0
                 && height > 0
                 && width <= 512
@@ -405,7 +376,6 @@ impl NiwoeShell {
     }
 
     pub(crate) fn discard_hub_on_lock(&mut self) {
-        self.hub.clear();
         self.thumbnail_cache.clear();
         self.launcher_state.close();
         self.launcher_layer.set_keyboard_interactivity(

@@ -119,7 +119,6 @@ pub(crate) fn draw_hub(
         window_counts,
         hovered,
         keyboard_focus.and_then(|i| i.checked_sub(hub.page * H.workspace_columns as usize)),
-        hub,
         windows,
         apps,
         icons,

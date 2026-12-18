@@ -401,7 +401,6 @@ impl NiwoeShell {
     }
 
     pub(crate) fn unmap_launcher(&mut self, reason: CommitReason) {
-        self.hub.clear();
         self.panel_preview.clear();
         debug!(
             "unmap_launcher: reason={:?} open={} configured={} surface=launcher attach_none=true commit=true",
