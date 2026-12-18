@@ -39,6 +39,7 @@ cargo test --workspace
 - [docs/HERKUNFT.md](docs/HERKUNFT.md): woher der Code stammt
 - [docs/DESIGN.md](docs/DESIGN.md): Designregeln
 - [docs/messwerte.md](docs/messwerte.md): Messwerte pro Phase
+- [docs/STAND.md](docs/STAND.md): aktueller Stand und nächster Schritt
 
 ## Lizenz
 

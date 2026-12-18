@@ -3,6 +3,10 @@
 Verbindlich ist `docs/UEBERGABE.md`. Bei Widersprüchen gilt: ausdrückliche
 Anweisung des Nutzers, dann `docs/UEBERGABE.md`, dann alles andere.
 
+**Zu Beginn jeder Sitzung `docs/STAND.md` lesen.** Dort stehen der aktuelle
+Stand, die Entscheidungen des Nutzers und der nächste Schritt. Nach jedem
+größeren Schritt aktualisieren.
+
 ## Grundlagen
 
 - Produktname NIWOE, Repo `niwoe-shell`, alle Crates mit Präfix `niwoe-`.
