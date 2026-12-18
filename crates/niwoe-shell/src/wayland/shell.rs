@@ -20,7 +20,7 @@ use crate::{
     panel::PinnedApp, workspaces::WorkspacePopupState, TextRenderer,
 };
 
-use super::{calendar::CalendarDisplayPolicy, types::WindowInfo, IpcClient, SurfaceKind};
+use super::{calendar::CalendarDisplayPolicy, types::WindowInfo, SurfaceKind};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -380,7 +380,6 @@ pub(crate) struct NiwoeShell {
     /// Which tab the network tray popup is showing (Status / WLAN list).
     pub(crate) network_popup_tab: crate::network_popup::NetworkTab,
     pub(crate) bluetooth_snapshot: crate::bluetooth::BluetoothSnapshot,
-    pub(crate) ipc: IpcClient,
     pub(crate) panel_state: panel::PanelState,
     pub(crate) pinned_apps: Vec<PinnedApp>,
     pub(crate) launcher_state: launcher::LauncherState,
@@ -412,7 +411,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) occupied_state_available: bool,
     pub(crate) workspace_state_received: bool,
     pub(crate) workspace_indicator_dirty: bool,
-    pub(crate) workspace_ipc_unavailable_logged: bool,
     pub(crate) occupied_unavailable_logged: bool,
     pub(crate) launcher_dirty: bool,
     pub(crate) ui_preview_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,

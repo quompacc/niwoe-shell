@@ -70,6 +70,19 @@ macro_rules! handle_overlays_and_desktop_pointer {
             continue;
         }
 
+        // A right click on the shell's desktop surface opens its menu.
+        if $shell.pointer_surface == SurfaceKind::Desktop {
+            if let PointerEventKind::Press {
+                button: 0x111, // BTN_RIGHT
+                ..
+            } = $event.kind
+            {
+                $shell.open_desktop_context_menu($event.position.0 as i32, $event.position.1 as i32);
+                $shell.draw_desktop_menu($qh, RepaintReason::Pointer);
+            }
+            continue;
+        }
+
         if $shell.pointer_surface == SurfaceKind::DesktopMenu {
             if matches!(
                 $event.kind,

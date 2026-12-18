@@ -164,6 +164,7 @@ impl NiwoeShell {
         if !change.workspaces && !change.windows {
             return false;
         }
+        let hub_target = self.hub_selection_target();
         let next = snapshot(&self.niri);
         if next.active_workspace != self.active_workspace {
             self.active_workspace = next.active_workspace;
@@ -190,6 +191,7 @@ impl NiwoeShell {
         if self.workspace_popup_open {
             self.workspace_dirty = true;
         }
+        self.reconcile_hub_selection(hub_target);
         true
     }
 }

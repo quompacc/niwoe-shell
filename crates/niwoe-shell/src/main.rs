@@ -1,9 +1,8 @@
 use std::time::Duration;
 
 use smithay_client_toolkit::reexports::calloop::{
-    generic::Generic,
     timer::{TimeoutAction, Timer},
-    EventLoop, Interest, Mode, PostAction,
+    EventLoop,
 };
 use tracing::info;
 use tracing_subscriber::EnvFilter;
@@ -62,7 +61,7 @@ mod workspaces;
 use panel::PinnedApp;
 
 pub use draw::{Painter, TextRenderer};
-pub use wayland::{ClickAction, ClickZone, IpcClient, Rect};
+pub use wayland::{ClickAction, ClickZone, Rect};
 use wayland::{CommitReason, RepaintReason};
 
 const SHELL_IDLE_TICK: Duration = Duration::from_secs(1);
@@ -207,7 +206,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     theme_export::export_theme(&shell.theme);
     autostart::launch_autostart_apps();
 
-    insert_ipc_event_source(&mut event_loop, qh.clone(), &shell)?;
     control::insert_source(&mut event_loop, qh.clone());
     wayland::niri::insert_niri_source(&mut event_loop, qh.clone());
     insert_tick_timer(&mut event_loop, qh.clone())?;
@@ -284,35 +282,6 @@ pub(crate) fn redraw_after_ipc(
     if shell.desktop_menu_open {
         shell.draw_desktop_menu(qh, RepaintReason::Ipc);
     }
-}
-
-fn insert_ipc_event_source(
-    event_loop: &mut EventLoop<'_, wayland::NiwoeShell>,
-    qh: wayland_client::QueueHandle<wayland::NiwoeShell>,
-    shell: &wayland::NiwoeShell,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let Some(stream) = shell.ipc.event_stream_clone() else {
-        tracing::warn!(
-            "niwoe IPC event source unavailable at shell startup; falling back to tick polling"
-        );
-        return Ok(());
-    };
-
-    event_loop.handle().insert_source(
-        Generic::new(stream, Interest::READ, Mode::Level),
-        move |_, _, shell| {
-            let changed = shell.poll_ipc();
-            if changed {
-                redraw_after_ipc(shell, &qh);
-            }
-            Ok(if shell.ipc.is_connected() {
-                PostAction::Continue
-            } else {
-                PostAction::Remove
-            })
-        },
-    )?;
-    Ok(())
 }
 
 fn insert_status_notifier_source(
@@ -488,10 +457,6 @@ fn insert_tick_timer(
                     shell.panel_configured,
                     shell.launcher_configured
                 );
-            }
-            let ipc_changed = shell.poll_ipc();
-            if ipc_changed {
-                redraw_after_ipc(shell, &qh);
             }
             shell.tick(&qh);
             TimeoutAction::ToDuration(shell.tick_timer_interval())

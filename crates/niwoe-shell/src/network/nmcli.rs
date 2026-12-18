@@ -249,17 +249,6 @@ pub fn activate_connection(name: &str) {
     run_nmcli_background(NmcliInvocation::args(activate_connection_args(name)));
 }
 
-/// Scan for Wi-Fi networks (read-only). Best-effort: empty list if nmcli is
-/// unavailable or no radio. nmcli's `dev wifi list` returns the cached scan
-/// quickly, so this is safe on the event loop; an explicit rescan (slow) is a
-/// separate background action.
-pub fn scan_wifi_networks() -> Vec<WifiNetwork> {
-    run_nmcli(&WIFI_SCAN_ARGS)
-        .as_deref()
-        .map(parse_wifi_networks)
-        .unwrap_or_default()
-}
-
 /// Parse `nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list`. Skips rows
 /// with an empty SSID (hidden networks). De-duplicates by SSID keeping the
 /// strongest signal, and sorts strongest-first.
@@ -346,15 +335,6 @@ pub(crate) fn connect_wifi_invocation(ssid: &str, password: Option<&str>) -> Nmc
 /// nmcli stdin so they do not appear in the process table or warning logs.
 pub fn connect_wifi(ssid: &str, password: Option<&str>) {
     run_nmcli_background(connect_wifi_invocation(ssid, password));
-}
-
-pub fn disconnect_connection(name: &str) {
-    run_nmcli_background(NmcliInvocation::args(vec![
-        "connection".to_string(),
-        "down".to_string(),
-        "id".to_string(),
-        name.to_string(),
-    ]));
 }
 
 /// Run nmcli with owned args on a detached thread, logging non-zero/spawn

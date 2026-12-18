@@ -3,8 +3,8 @@ mod lists;
 pub(crate) use lists::{ListStatus, NetworkLists};
 mod nmcli;
 pub use self::nmcli::{
-    activate_connection, connect_wifi, disconnect_connection, list_saved_connections,
-    scan_wifi_networks, ConnectionProfile, NetworkController, WifiNetwork,
+    activate_connection, connect_wifi, list_saved_connections, ConnectionProfile,
+    NetworkController, WifiNetwork,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

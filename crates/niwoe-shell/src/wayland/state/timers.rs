@@ -89,18 +89,6 @@ impl NiwoeShell {
         self.maybe_log_commit_stats(now);
         self.maybe_log_render_stats(now);
 
-        if self.ipc.should_reconnect() {
-            self.ipc.reconnect();
-        }
-
-        if !self.workspace_state_received
-            && !self.ipc.is_connected()
-            && !self.workspace_ipc_unavailable_logged
-        {
-            debug!("IPC workspace state unavailable; using fallback workspace 1");
-            self.workspace_ipc_unavailable_logged = true;
-        }
-
         if !self.occupied_state_available && !self.occupied_unavailable_logged {
             debug!("window snapshot unavailable; occupied state fallback active-only");
             self.occupied_unavailable_logged = true;
@@ -124,16 +112,7 @@ impl NiwoeShell {
         }
     }
 
-    pub(crate) fn poll_ipc(&mut self) -> bool {
-        let mut changed = false;
-        for event in self.ipc.poll() {
-            self.apply_ipc_event(event);
-            changed = true;
-        }
-        changed
-    }
-
-    fn open_desktop_context_menu_from_ipc(&mut self, x: i32, y: i32) {
+    pub(crate) fn open_desktop_context_menu(&mut self, x: i32, y: i32) {
         self.close_workspace_popup(CommitReason::Input);
         let desktop_w = self
             .desktop_width
@@ -254,11 +233,5 @@ impl NiwoeShell {
             self.desktop_menu_opened_at = None;
             self.unmap_desktop_menu(CommitReason::UnknownOther);
         }
-    }
-
-    fn desktop_menu_in_open_debounce(&self) -> bool {
-        self.desktop_menu_opened_at
-            .map(|t| t.elapsed() < std::time::Duration::from_millis(150))
-            .unwrap_or(false)
     }
 }

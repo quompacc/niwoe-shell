@@ -23,7 +23,7 @@ use crate::{
     WORKSPACE_POPUP_LEFT_MARGIN, WORKSPACE_POPUP_WIDTH,
 };
 
-use super::{calendar::CalendarDisplayPolicy, CommitStats, IpcClient, NiwoeShell, SurfaceKind};
+use super::{calendar::CalendarDisplayPolicy, CommitStats, NiwoeShell, SurfaceKind};
 
 pub(crate) fn initialize(
     event_loop: &mut EventLoop<'_, NiwoeShell>,
@@ -268,7 +268,6 @@ pub(crate) fn initialize(
     let network_profiles = crate::network::list_saved_connections();
     let system_info = crate::sysinfo::SystemInfo::gather();
     let (settings_refresh_tx, settings_refresh_rx) = std::sync::mpsc::channel();
-    let ipc_client = IpcClient::connect();
 
     let commit_stats_enabled = flags::enabled("NIWOE_SHELL_COMMIT_STATS");
     let render_stats_enabled = flags::enabled("NIWOE_SHELL_RENDER_STATS");

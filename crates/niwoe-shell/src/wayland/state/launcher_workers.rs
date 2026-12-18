@@ -84,13 +84,6 @@ impl NiwoeShell {
         self.launcher_apps_rx = Some(rx);
     }
 
-    pub(crate) fn refresh_quick_settings_network(&mut self) {
-        self.network_controller.poll();
-        self.network_profiles = crate::network::list_saved_connections();
-        self.wifi_networks = crate::network::scan_wifi_networks();
-        self.network_list_status = crate::network::ListStatus::default();
-    }
-
     /// Apply a finished background app-list rescan, if one has arrived. Called
     /// from `tick()`; cheap `try_recv`, never blocks.
     fn poll_launcher_apps_refresh(&mut self, qh: &QueueHandle<Self>) {

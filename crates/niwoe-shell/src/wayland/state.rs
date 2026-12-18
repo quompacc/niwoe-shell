@@ -1,7 +1,6 @@
 use std::time::{Duration, Instant};
 
-use niwoe_config::{NiwoeConfig, ThemeConfig, ThemeManager};
-use niwoe_ipc::{OutputWorkspaceState, ShellEvent, WindowSnapshotEntry};
+use niwoe_ipc::OutputWorkspaceState;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity};
 use smithay_client_toolkit::shell::WaylandSurface;
 use tracing::{debug, info};
@@ -13,20 +12,6 @@ use super::{
     time, types::WindowInfo, ClickAction, CommitReason, CommitSurfaceKind, NiwoeShell,
     RepaintReason,
 };
-
-fn workspace_idx(workspace: u8) -> usize {
-    workspace
-        .saturating_sub(1)
-        .min((niwoe_config::MAX_WORKSPACES - 1) as u8) as usize
-}
-
-fn normalize_workspace_1_based_u8(workspace: u8) -> u8 {
-    workspace.clamp(1, niwoe_config::MAX_WORKSPACES as u8)
-}
-
-fn apply_workspace_changed(active_workspace: &mut u8, next_workspace_raw: u8) {
-    *active_workspace = next_workspace_raw.min(niwoe_config::MAX_WORKSPACES as u8);
-}
 
 fn panel_global_activation_point(
     pointer_position: (f64, f64),
@@ -87,141 +72,6 @@ fn select_panel_active_workspace(
     legacy_active_workspace.min(niwoe_config::MAX_WORKSPACES as u8)
 }
 
-fn apply_output_workspace_snapshot_state(
-    focused_output_id: &mut Option<u32>,
-    output_workspaces: &mut Vec<OutputWorkspaceState>,
-    output_workspace_state_available: &mut bool,
-    workspace_indicator_dirty: &mut bool,
-    next_focused_output_id: Option<u32>,
-    next_output_workspaces: Vec<OutputWorkspaceState>,
-) {
-    *focused_output_id = next_focused_output_id;
-    *output_workspaces = next_output_workspaces
-        .into_iter()
-        .map(|mut state| {
-            state.active_workspace = normalize_workspace_1_based(state.active_workspace);
-            state
-        })
-        .collect();
-    *output_workspace_state_available = true;
-    *workspace_indicator_dirty = true;
-}
-
-struct OutputWorkspaceChangedInput {
-    output_id: u32,
-    output_name: Option<String>,
-    workspace: usize,
-    focused: bool,
-}
-
-fn apply_output_workspace_changed_state(
-    focused_output_id: &mut Option<u32>,
-    output_workspaces: &mut Vec<OutputWorkspaceState>,
-    output_workspace_state_available: &mut bool,
-    workspace_indicator_dirty: &mut bool,
-    input: OutputWorkspaceChangedInput,
-) {
-    let OutputWorkspaceChangedInput {
-        output_id,
-        output_name,
-        workspace,
-        focused,
-    } = input;
-    let workspace = normalize_workspace_1_based(workspace);
-
-    if let Some(existing) = output_workspaces
-        .iter_mut()
-        .find(|state| state.output_id == output_id)
-    {
-        existing.active_workspace = workspace;
-        existing.focused = focused;
-        if output_name.is_some() {
-            existing.output_name = output_name;
-        }
-    } else {
-        // Unknown output on changed-event: add a minimal entry and let the next
-        // full snapshot reconcile primary/name/focus details.
-        output_workspaces.push(OutputWorkspaceState {
-            output_id,
-            output_name,
-            active_workspace: workspace,
-            primary: false,
-            focused,
-            ..Default::default()
-        });
-    }
-
-    if focused {
-        *focused_output_id = Some(output_id);
-    } else if focused_output_id.is_some_and(|id| id == output_id) {
-        *focused_output_id = None;
-    }
-
-    *output_workspace_state_available = true;
-    *workspace_indicator_dirty = true;
-}
-
-fn apply_window_opened_state(
-    windows: &mut Vec<WindowInfo>,
-    id: String,
-    title: String,
-    workspace: Option<u8>,
-) {
-    let workspace = workspace.map(normalize_workspace_1_based_u8);
-    if let Some(window) = windows.iter_mut().find(|w| w.id == id) {
-        window.title = title;
-        if let Some(workspace) = workspace {
-            window.workspace = workspace;
-        }
-    } else {
-        windows.push(WindowInfo {
-            id,
-            title,
-            workspace: workspace.unwrap_or(1),
-            minimized: false,
-            app_id: None,
-        });
-    }
-}
-
-fn apply_window_closed_state(windows: &mut Vec<WindowInfo>, id: &str) {
-    windows.retain(|w| w.id != id);
-}
-
-fn clear_stale_focused_window_id(focused_window_id: &mut Option<String>, windows: &[WindowInfo]) {
-    let Some(focused_id) = focused_window_id.as_deref() else {
-        return;
-    };
-    if windows.iter().any(|window| window.id == focused_id) {
-        return;
-    }
-    *focused_window_id = None;
-}
-
-fn apply_full_window_snapshot(
-    active_workspace: &mut u8,
-    windows: &mut Vec<WindowInfo>,
-    workspace_window_counts: &mut [u16; niwoe_config::MAX_WORKSPACES],
-    snapshot_active_workspace: u8,
-    snapshot_windows: Vec<WindowSnapshotEntry>,
-) {
-    *active_workspace = snapshot_active_workspace.min(niwoe_config::MAX_WORKSPACES as u8);
-    *workspace_window_counts = [0; niwoe_config::MAX_WORKSPACES];
-    windows.clear();
-
-    for window in snapshot_windows {
-        let idx = workspace_idx(window.workspace);
-        workspace_window_counts[idx] = workspace_window_counts[idx].saturating_add(1);
-        windows.push(WindowInfo {
-            id: window.id,
-            title: window.title,
-            workspace: normalize_workspace_1_based_u8(window.workspace),
-            minimized: window.minimized,
-            app_id: window.app_id.clone(),
-        });
-    }
-}
-
 fn compute_occupied_workspaces(
     workspace_window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
 ) -> [bool; niwoe_config::MAX_WORKSPACES] {
@@ -230,56 +80,6 @@ fn compute_occupied_workspaces(
         occupied[i] = *count > 0;
     }
     occupied
-}
-
-fn panel_theme_signature(theme: &ThemeConfig) -> (String, [u8; 44]) {
-    let colors = [
-        theme.colors.background,
-        theme.colors.surface,
-        theme.colors.surface_alt,
-        theme.colors.accent,
-        theme.colors.accent_alt,
-        theme.colors.text,
-        theme.colors.text_dim,
-        theme.colors.border,
-        theme.colors.error,
-        theme.colors.warning,
-        theme.colors.success,
-    ];
-    let mut bytes = [0; 44];
-    for (idx, color) in colors.iter().enumerate() {
-        let offset = idx * 4;
-        bytes[offset] = color.r;
-        bytes[offset + 1] = color.g;
-        bytes[offset + 2] = color.b;
-        bytes[offset + 3] = color.a;
-    }
-    (theme.fonts.ui.clone(), bytes)
-}
-
-fn resolve_shell_theme_from_config(
-    config: &NiwoeConfig,
-) -> Result<(String, ThemeConfig, Vec<String>), String> {
-    let mut theme_manager = ThemeManager::new();
-    // Alpha uses one product theme, including config reloads. Preserve legacy
-    // preferences on disk and apply independent cursor/wallpaper overrides below.
-    theme_manager
-        .set_theme("dark")
-        .map_err(|err| format!("theme load failed: {}", err))?;
-
-    if let Some(cursor) = &config.cursor {
-        theme_manager.current_mut().config.cursor.theme = cursor.theme.clone();
-        theme_manager.current_mut().config.cursor.size = cursor.size;
-    }
-    if config.wallpaper.is_some() {
-        theme_manager.current_mut().config.wallpaper = config.wallpaper_override();
-    }
-
-    Ok((
-        theme_manager.current().name.clone(),
-        theme_manager.current().config.clone(),
-        theme_manager.available_themes(),
-    ))
 }
 
 struct WallpaperPickerCommand {
@@ -353,7 +153,7 @@ fn first_minimized_pinned_app_window_id(
 
 include!("state/timers.rs");
 include!("state/settings_refresh.rs");
-include!("state/ipc_events.rs");
+include!("state/focused_title.rs");
 include!("state/launcher_workers.rs");
 include!("state/popups.rs");
 include!("state/audio_and_network_popups.rs");
