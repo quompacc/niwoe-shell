@@ -23,8 +23,9 @@ größeren Schritt aktualisieren.
 
 1. Design kommt nur aus `niwoe-tokens` und `niwoe-config`. Keine festen Farben,
    Radien oder Transparenzen im Zeichencode. Details: `docs/DESIGN.md`.
-2. Genau ein Produkt-Theme: das dunkelgrüne. Die helle Palette ist Altbestand
-   und wird in einem eigenen Commit vollständig ausgebaut.
+2. Eine Designsprache in zwei Modi, dunkel und hell, in kaltem Blau mit Glas
+   (`docs/DESIGN.md`). Keine weiteren Themes. Die alte grüne und die alte
+   helle Palette werden in Phase 4 durch die neuen Modi ersetzt.
 3. Keine Rust-Datei über 600 Zeilen (`source_size_guard`).
 4. Die Shell läuft ohne Sonderrechte. Privilegiertes nur über polkit oder
    kleine, eng begrenzte Helfer.

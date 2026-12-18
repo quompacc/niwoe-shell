@@ -1,8 +1,15 @@
 # NIWOE Designregeln
 
-Auszug der zeitlosen Regeln aus `docs/niwoe_design_manifest.md` in
-`niwoe-desktop` (Stand `9e5b035`). Räume, Loge, Mockup-Abläufe und die alte
+Ursprünglich ein Auszug der zeitlosen Regeln aus `docs/niwoe_design_manifest.md`
+in `niwoe-desktop` (Stand `9e5b035`). Räume, Loge, Mockup-Abläufe und die alte
 Compositor-Dekoration sind gestrichen.
+
+Am 18.12.2026 hat der Nutzer eine neue Richtung abgenommen: kaltes Blau statt
+Dunkelgrün, zwei Modi (dunkel und hell), Glas über niri, Leiste als schwebende
+Inseln. Grundlage ist die Vergleichsseite „NIWOE Farbvergleich: Leiste und Hub“
+(Runde 2). Umgesetzt wird sie in Phase 4; bis dahin zeichnet der Code noch das
+alte grüne Theme. Die Werte unten sind der abgenommene Entwurf und werden bei
+der Umsetzung in `niwoe-tokens` übertragen und vom `contrast`-Test geprüft.
 
 ## Eine Designquelle
 
@@ -15,19 +22,38 @@ Compositor-Dekoration sind gestrichen.
 
 ## Theme
 
-- Genau ein Produkt-Theme: dunkelgrün. Es prägt Leiste, Hub, Einstellungen und
-  Ersteinrichtung.
-- Keine Theme-Auswahl. Eine helle Variante bräuchte eine neue
-  Produktentscheidung und eine eigene Abnahme.
+- Eine Designsprache in zwei Modi: **dunkel** und **hell**. Beide sind
+  gleichwertig und werden gleich gründlich geprüft.
+- Keine weiteren Themes und keine aus dem Hintergrundbild abgeleiteten
+  Paletten. Jede zusätzliche Variante vervielfacht die Prüfarbeit.
+- Die alte grüne Palette und die alte helle Palette werden bei der Umsetzung
+  durch die neuen Modi ersetzt.
 
 ## Farbe
 
-- Tiefe, entsättigte Grünflächen, warmes Off-White, zurückhaltendes
-  Messing/Gold.
-- Gold markiert nur die wesentliche Aktion.
+- Grundton: kaltes Blau, fast schwarz. Blau gilt als neutraler als Grün und
+  färbt die Inhalte anderer Programme nicht ein.
+- Schrift im dunklen Modus abgedämpftes Weiß, kein reines `#ffffff` für
+  Fließtext (Flimmern an den Kanten). Reines Weiß höchstens für große Titel.
+- Genau ein Akzent: Blau. Er markiert die wesentliche Aktion, aktive Schalter,
+  den aktiven Arbeitsbereich und den Fokusrahmen.
+- Grün aus dem Wallpaper ist Statusfarbe für „verbunden“ und „aktiv“, kein
+  zweiter Akzent.
 - Inaktive Icons und Konturen sind neutral.
 - Status hat eigene semantische Farben und immer zusätzlich Text oder Icon,
   nie nur Farbe.
+
+Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
+
+| Rolle | Dunkel | Hell |
+|---|---|---|
+| Grund | `#0b0f17` | `#f4f6fa` |
+| Glas-Tönung (RGB) | `16, 22, 36` | `248, 250, 253` |
+| Text | `#e8ecf3` (16,2:1) | `#0f1524` (16,8:1) |
+| Text, gedämpft | `#9aa5b8` (7,7:1) | `#46516a` |
+| Akzent | `#6ea8ff` (8,0:1) | `#1f5fd1` (5,4:1) |
+| Schrift auf Akzent | `#0b0f17` | `#ffffff` |
+| Status „verbunden“ | `#5fd4a0` | `#0f7a52` |
 
 ## Ruhe und Auswahl
 
@@ -43,7 +69,8 @@ Compositor-Dekoration sind gestrichen.
 
 - Abstandsleiter: 4 / 8 / 12 / 16 / 24 / 32 logische Pixel.
 - Leiste 48, Controls mindestens 40, Formularfelder 44.
-- Radien 4 / 8 / 12.
+- Radien 8 / 12 / 14 / 20 / 24 und voll gerundet (Pille) für Inseln, Suchfeld
+  und Schnellschalter. Entwurf, wird in Phase 4 festgelegt.
 - Alle Maße sind zentrale Tokens.
 
 ## Typografie
@@ -62,10 +89,34 @@ Compositor-Dekoration sind gestrichen.
 
 ## Material
 
-- Glas und Unschärfe kommen vom Compositor (niri-Regel für die Ebenen
-  `niwoe-*`), nicht aus einer eigenen Shell-Tönung.
+- Die Unschärfe kommt vom Compositor (niri-Regel für die Ebenen `niwoe-*`).
+  Die Shell zeichnet nur die halbtransparente Tönung, deren Deckung aus den
+  Tokens kommt.
+- Deckung je Modus: dunkel etwa 74 %, hell etwa 55 % mit mehr Sättigung und
+  einer hellen Lichtkante oben. Die Deckung muss zusätzlich von der Helligkeit
+  des Hintergrundbilds abhängen: Helles Glas über einem dunklen Bild braucht
+  mehr Deckung, sonst fällt gedämpfter Text unter 4,5:1.
+- Ohne Unschärfe (schwache Hardware, VM, abgeschaltet) muss alles deckend
+  genauso lesbar sein.
 - Hintergrundbild und Illustrationen sind keine pro Frame berechneten Effekte.
   Die UI bleibt auch ohne sie lesbar.
+
+## Leiste
+
+- Keine durchgehende Leiste, sondern drei schwebende Inseln mit Abstand zum
+  Rand: links Hub-Schaltfläche, Arbeitsbereiche und Titel des aktiven
+  Fensters; in der Mitte Uhrzeit und Datum; rechts Netz, Ton und Sitzung.
+- Arbeitsbereiche als Pillen: breit und im Akzent = aktiv, Länge nach Zahl
+  der Fenster, Punkt = leer.
+
+## Ruhe statt Live-Werte
+
+- Keine Live-Anzeigen von CPU, RAM, Temperatur oder Netzlast, weder in der
+  Leiste noch im Hub. Wer das will, installiert btop.
+- Leiste und Hub zeigen nur Werte, die sich durch Ereignisse ändern (Netz,
+  Ton, Akku). Neu gezeichnet wird nur bei einer Änderung.
+- Hardware-Angaben (Prozessor, Grafik, Speicher, Datenträger) stehen statisch
+  im Hub und werden beim Öffnen einmal gelesen.
 
 ## Marke
 
@@ -84,6 +135,7 @@ Compositor-Dekoration sind gestrichen.
 
 ## Prüfung
 
-Darstellung im dunkelgrünen Theme prüfen: leere, volle, lange, fehlerhafte und
+Darstellung in beiden Modi prüfen, jeweils mit hellem und dunklem
+Hintergrundbild: leere, volle, lange, fehlerhafte und
 fokussierte Zustände, bei 1366×768 und 1920×1080 und den verfügbaren
 Skalierungen.

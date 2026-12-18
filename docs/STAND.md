@@ -121,6 +121,30 @@ ist unverändert (Commit `1ee5fc5`). Auf echter Hardware noch nicht geprüft.
 Sitzung). Zurück mit
 `virsh -c qemu:///session snapshot-revert niwoe-void phase1-niri-laeuft`.
 
+## Designrichtung (abgenommen, steht in `DESIGN.md`)
+
+Entscheidungen des Nutzers vom 18.12.2026, Vergleichsseite „NIWOE Farbvergleich:
+Leiste und Hub“ (privates Artifact):
+
+- Farbrichtung: kaltes Blau, fast schwarz, mit abgedämpftem Weiß als Schrift,
+  dazu ein helles Gegenstück. Grün gilt nicht als neutral. Regel 2 in
+  `CLAUDE.md`, `DESIGN.md` und Regel 2 in `UEBERGABE.md` sind angepasst.
+- Glas mit Unschärfe über niri. Im hellen Stil kräftiger (weniger Deckung,
+  mehr Sättigung, Lichtkante); die Deckung muss vom Modus und von der
+  Helligkeit des Hintergrunds abhängen, damit der Kontrast hält.
+- Leiste soll nicht wie GNOME aussehen, gern verspielter (Entwurf: schwebende
+  Inseln).
+- Ruhig halten: keine Live-Anzeigen von CPU, RAM o. Ä. Leiste und Hub zeigen
+  nur, was sich durch Ereignisse ändert (Netz, Ton). Hardware steht statisch
+  im Hub. Wer Live-Werte will, installiert btop. Regel 5 bleibt ohne Ausnahme.
+- Wallpaper des Nutzers (Quompass TwistGreen) als Richtung. Zwei helle
+  Fassungen liegen zum Vergleich in `~/Bilder/wallpaper/`: die des Nutzers
+  (`Quompass_TwistGreen_hell_16x10.png`) und eine mit umgekehrter Helligkeit
+  (`Quompass_TwistGreen_Wallpaper_4K_hell_invertiert.png`). Welche besser
+  wirkt, ist offen.
+- Offen: Benachrichtigungen (Glocke in der rechten Insel, Toast, Verlauf,
+  Nicht stören) als Runde 3 auf der Vergleichsseite.
+
 ## Offen für später
 
 - **`pam-sys` ersetzen** durch eigene FFI-Deklarationen in `niwoe-lock`

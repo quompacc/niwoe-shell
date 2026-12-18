@@ -142,9 +142,11 @@ Neue Crates:
 
 1. **Design kommt nur aus `niwoe-tokens` und `niwoe-config`.** Keine festen Farben,
    Radien oder Transparenzen im Zeichencode. Der `design_guard` bleibt grün.
-2. **Das dunkelgrüne Design bleibt verbindlich.** Aus `niwoe_design_manifest.md` nur
-   die zeitlosen Regeln übernehmen: Farben, Typografie, Abstände, Kontrast, Fokus,
-   Material. Alles zu Räumen, Loge und alten Mockup-Abläufen streichen.
+2. **Design laut `docs/DESIGN.md`.** Ursprünglich war das dunkelgrüne Design
+   verbindlich; am 18.12.2026 hat der Nutzer stattdessen kaltes Blau in zwei Modi
+   (dunkel und hell) mit Glas abgenommen. Aus `niwoe_design_manifest.md` gelten nur
+   die zeitlosen Regeln: Typografie, Abstände, Kontrast, Fokus, Material. Alles zu
+   Räumen, Loge und alten Mockup-Abläufen streichen.
 3. **Keine Rust-Datei über 600 Zeilen.**
 4. **Die Shell läuft ohne Sonderrechte.** Privilegierte Aktionen nur über polkit oder
    kleine, eng begrenzte Helfer.
