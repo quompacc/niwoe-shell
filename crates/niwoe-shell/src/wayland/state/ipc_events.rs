@@ -151,10 +151,8 @@ impl NiwoeShell {
                 self.focused_window_id = None;
                 self.update_focused_title();
             }
-            ShellEvent::ConfigReloaded { success } => {
-                debug!("ConfigReloaded {{ success: {} }}", success);
-                self.handle_config_reloaded(success);
-            }
+            // The shell applies config.toml itself (apply_saved_config).
+            ShellEvent::ConfigReloaded { .. } => {}
             ShellEvent::ToggleLauncher => {
                 self.toggle_launcher();
             }
@@ -184,7 +182,7 @@ impl NiwoeShell {
                 let name = theme.config_name();
                 if self.theme_name != name {
                     niwoe_config::NiwoeConfig::save_theme(name);
-                    self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
+                    self.apply_saved_config();
                 }
             }
             ShellEvent::AppearanceWallpaperSet { path } => {
@@ -193,7 +191,7 @@ impl NiwoeShell {
                     niwoe_config::NiwoeConfig::save_wallpaper(&path, mode);
                     self.wallpaper_path = Some(path);
                     self.request_settings_refresh(crate::settings_view::SettingsCategory::Wallpaper);
-                    self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
+                    self.apply_saved_config();
                 } else {
                     tracing::warn!("appearance rejected missing wallpaper file");
                 }
@@ -217,7 +215,7 @@ impl NiwoeShell {
                     self.wallpaper_path = Some(path.clone());
                     self.wallpaper_mode = mode;
                     niwoe_config::NiwoeConfig::save_wallpaper(&path, mode);
-                    self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
+                    self.apply_saved_config();
                 }
             }
             ShellEvent::QuickSettingsNetworkRefresh => {
@@ -320,12 +318,8 @@ impl NiwoeShell {
         self.reconcile_hub_selection(hub_target);
     }
 
-    fn handle_config_reloaded(&mut self, success: bool) {
-        debug!("shell config reload requested");
-        if !success {
-            tracing::warn!("shell config reload failed; keeping previous config");
-            return;
-        }
+    /// Re-read config.toml and apply theme, wallpaper and icons to the shell.
+    pub(crate) fn apply_saved_config(&mut self) {
         let mut config = NiwoeConfig::default();
         if let Err(err) = config.reload() {
             tracing::warn!(

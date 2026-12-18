@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use niwoe_config::{NiwoeConfig, ThemeConfig, ThemeManager};
-use niwoe_ipc::{OutputWorkspaceState, ShellCommand, ShellEvent, WindowSnapshotEntry};
+use niwoe_ipc::{OutputWorkspaceState, ShellEvent, WindowSnapshotEntry};
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity};
 use smithay_client_toolkit::shell::WaylandSurface;
 use tracing::{debug, info};

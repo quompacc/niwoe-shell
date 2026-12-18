@@ -75,7 +75,6 @@ impl NiwoeShell {
         self.wallpaper_path = Some(path);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Wallpaper);
         self.wallpaper_mode = mode;
-        self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
         tracing::info!(
             "Wallpaper applied: path={:?} mode={:?}",
             self.wallpaper_path,
@@ -178,7 +177,6 @@ impl NiwoeShell {
         // Refresh private toolkit artifacts without changing shared desktop
         // preferences. The portal handles the public appearance setting.
         crate::theme_export::export_theme(&self.theme);
-        self.ipc.send(&ShellCommand::ReloadConfig);
         tracing::info!("Theme applied: {}", name);
         self.launcher_dirty = true;
         self.calendar_dirty = true;

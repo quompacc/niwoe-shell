@@ -42,8 +42,8 @@ impl NiwoeShell {
                 }
             }
         }
+        // Saved only, like the other output settings.
         self.display_mode_dropdown_open = None;
-        self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 

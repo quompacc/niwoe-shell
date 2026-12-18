@@ -203,10 +203,9 @@ impl NiwoeShell {
                 if self.cursor_size != size {
                     self.cursor_size = size;
                     self.request_settings_refresh(crate::settings_view::SettingsCategory::Cursor);
-                    // Persist alongside the current theme, then ask the
-                    // compositor to reload so the live cursor updates at once.
+                    // Saved only: niri does not read config.toml, so the live
+                    // cursor follows once the shell writes niri's config.
                     niwoe_config::NiwoeConfig::save_cursor(&self.cursor_theme, size);
-                    self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
@@ -214,10 +213,8 @@ impl NiwoeShell {
                 if let Some(name) = self.available_cursor_themes.get(idx).cloned() {
                     if self.cursor_theme != name {
                         self.cursor_theme = name.clone();
-                        // Persist alongside the current size, then reload so the
-                        // compositor swaps the live cursor theme at once.
+                        // Saved only, like the cursor size above.
                         niwoe_config::NiwoeConfig::save_cursor(&name, self.cursor_size);
-                        self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
                     }
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
@@ -225,10 +222,9 @@ impl NiwoeShell {
             WidgetAction::SetIdleTimeout(secs) => {
                 if self.idle_timeout_secs != secs {
                     self.idle_timeout_secs = secs;
-                    // Persist to [general] and reload so the compositor picks up
-                    // the new idle blanking timeout (or disables it) at once.
+                    // Saved only: idle blanking is swayidle's job for now
+                    // (UEBERGABE §5).
                     niwoe_config::NiwoeConfig::save_idle_timeout(secs);
-                    self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
@@ -338,11 +334,12 @@ impl NiwoeShell {
                         );
                         return;
                     };
+                    // Output settings are saved only; niri applies outputs
+                    // once they go through niri IPC and outputs.kdl.
                     niwoe_config::NiwoeConfig::save_primary_output(&name);
                     for state in &mut self.output_workspaces {
                         state.primary = state.output_name.as_deref() == Some(name.as_str());
                     }
-                    self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
                     self.draw_launcher(qh, RepaintReason::Pointer);
                 }
             }
@@ -363,7 +360,6 @@ impl NiwoeShell {
                     if let Some(state) = self.output_workspaces.get_mut(idx) {
                         state.scale_millis = (next * 1000.0).round() as u32;
                     }
-                    self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
                     self.draw_launcher(qh, RepaintReason::Pointer);
                 }
             }
@@ -377,7 +373,6 @@ impl NiwoeShell {
                     if let Some(state) = self.output_workspaces.get_mut(idx) {
                         state.transform = next.map(|s| s.to_string());
                     }
-                    self.ipc.send(&niwoe_ipc::ShellCommand::ReloadConfig);
                     self.draw_launcher(qh, RepaintReason::Pointer);
                 }
             }
