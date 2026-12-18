@@ -1,0 +1,206 @@
+//! Commands for the running shell, sent over `$XDG_RUNTIME_DIR/niwoe/shell.sock`.
+//!
+//! niri key bindings start `niwoe-ctl`, which sends one line per connection,
+//! such as `volume +5`, and reads one line back: `ok` or `error <text>`.
+
+use std::io::{Read, Write};
+use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
+use std::time::Duration;
+
+/// Longest command line the shell reads.
+pub const MAX_LINE: usize = 128;
+
+pub const USAGE: &str = "\
+Aufruf: niwoe-ctl BEFEHL
+
+  hub toggle               Hub öffnen oder schließen
+  quick-settings toggle    Schnelleinstellungen öffnen oder schließen
+  settings open            Einstellungen öffnen
+  volume +N | -N | mute    Lautstärke in Prozentpunkten ändern, Ton aus/an
+  lock                     Bildschirm sperren
+  launch terminal | browser | files
+                           Standardprogramm starten";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Command {
+    HubToggle,
+    QuickSettingsToggle,
+    SettingsOpen,
+    Volume(VolumeChange),
+    Lock,
+    Launch(LaunchTarget),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VolumeChange {
+    Up(u8),
+    Down(u8),
+    Mute,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LaunchTarget {
+    Terminal,
+    Browser,
+    Files,
+}
+
+impl Command {
+    /// Parse the words after `niwoe-ctl`, or one received line.
+    pub fn parse<'a>(words: impl IntoIterator<Item = &'a str>) -> Result<Self, String> {
+        let words: Vec<&str> = words.into_iter().collect();
+        let command = match words.as_slice() {
+            ["hub", "toggle"] => Self::HubToggle,
+            ["quick-settings", "toggle"] => Self::QuickSettingsToggle,
+            ["settings", "open"] => Self::SettingsOpen,
+            ["volume", "mute"] => Self::Volume(VolumeChange::Mute),
+            ["volume", step] => Self::Volume(parse_step(step)?),
+            ["lock"] => Self::Lock,
+            ["launch", "terminal"] => Self::Launch(LaunchTarget::Terminal),
+            ["launch", "browser"] => Self::Launch(LaunchTarget::Browser),
+            ["launch", "files"] => Self::Launch(LaunchTarget::Files),
+            _ => return Err(format!("Unbekannter Befehl: {}", words.join(" "))),
+        };
+        Ok(command)
+    }
+
+    /// The line sent to the shell, without the newline.
+    pub fn line(&self) -> String {
+        match self {
+            Self::HubToggle => "hub toggle".into(),
+            Self::QuickSettingsToggle => "quick-settings toggle".into(),
+            Self::SettingsOpen => "settings open".into(),
+            Self::Volume(VolumeChange::Up(n)) => format!("volume +{n}"),
+            Self::Volume(VolumeChange::Down(n)) => format!("volume -{n}"),
+            Self::Volume(VolumeChange::Mute) => "volume mute".into(),
+            Self::Lock => "lock".into(),
+            Self::Launch(LaunchTarget::Terminal) => "launch terminal".into(),
+            Self::Launch(LaunchTarget::Browser) => "launch browser".into(),
+            Self::Launch(LaunchTarget::Files) => "launch files".into(),
+        }
+    }
+}
+
+fn parse_step(step: &str) -> Result<VolumeChange, String> {
+    let invalid = || format!("Lautstärke erwartet +N, -N oder mute, nicht {step:?}");
+    let (up, digits) = match step.split_at_checked(1) {
+        Some(("+", digits)) => (true, digits),
+        Some(("-", digits)) => (false, digits),
+        _ => return Err(invalid()),
+    };
+    let amount: u8 = digits.parse().map_err(|_| invalid())?;
+    if amount == 0 || amount > 100 {
+        return Err(invalid());
+    }
+    Ok(if up {
+        VolumeChange::Up(amount)
+    } else {
+        VolumeChange::Down(amount)
+    })
+}
+
+/// `$XDG_RUNTIME_DIR/niwoe/shell.sock`; `None` without an absolute runtime dir.
+pub fn socket_path() -> Option<PathBuf> {
+    let runtime = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?);
+    runtime
+        .is_absolute()
+        .then(|| runtime.join("niwoe").join("shell.sock"))
+}
+
+/// Send one command and wait briefly for the shell's answer.
+pub fn send(command: Command) -> Result<(), String> {
+    let path = socket_path().ok_or("XDG_RUNTIME_DIR ist nicht gesetzt")?;
+    let mut stream = UnixStream::connect(&path)
+        .map_err(|e| format!("Shell nicht erreichbar ({}): {e}", path.display()))?;
+    let timeout = Some(Duration::from_secs(2));
+    stream
+        .set_read_timeout(timeout)
+        .map_err(|e| e.to_string())?;
+    stream
+        .set_write_timeout(timeout)
+        .map_err(|e| e.to_string())?;
+    stream
+        .write_all(format!("{}\n", command.line()).as_bytes())
+        .map_err(|e| e.to_string())?;
+    let mut reply = String::new();
+    stream
+        .take(MAX_LINE as u64)
+        .read_to_string(&mut reply)
+        .map_err(|e| format!("Keine Antwort der Shell: {e}"))?;
+    parse_reply(&reply)
+}
+
+/// The shell's answer line: `ok` or `error <text>`.
+pub fn parse_reply(reply: &str) -> Result<(), String> {
+    match reply.trim_end() {
+        "ok" => Ok(()),
+        other => Err(other
+            .strip_prefix("error ")
+            .unwrap_or("Unerwartete Antwort der Shell")
+            .to_string()),
+    }
+}
+
+/// The answer line for a result, with the newline.
+pub fn reply_line(result: &Result<(), String>) -> String {
+    match result {
+        Ok(()) => "ok\n".into(),
+        Err(error) => format!("error {}\n", error.replace('\n', " ")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_command_survives_its_own_line() {
+        let all = [
+            Command::HubToggle,
+            Command::QuickSettingsToggle,
+            Command::SettingsOpen,
+            Command::Volume(VolumeChange::Up(5)),
+            Command::Volume(VolumeChange::Down(100)),
+            Command::Volume(VolumeChange::Mute),
+            Command::Lock,
+            Command::Launch(LaunchTarget::Terminal),
+            Command::Launch(LaunchTarget::Browser),
+            Command::Launch(LaunchTarget::Files),
+        ];
+        for command in all {
+            assert_eq!(
+                Command::parse(command.line().split_whitespace()),
+                Ok(command)
+            );
+        }
+    }
+
+    #[test]
+    fn bad_input_is_rejected() {
+        for line in [
+            "",
+            "hub",
+            "hub open now",
+            "volume 5",
+            "volume +0",
+            "volume +101",
+            "volume -x",
+            "volume +5 extra",
+            "launch editor",
+        ] {
+            assert!(Command::parse(line.split_whitespace()).is_err(), "{line}");
+        }
+    }
+
+    #[test]
+    fn replies_round_trip() {
+        assert_eq!(parse_reply(&reply_line(&Ok(()))), Ok(()));
+        let error = Err("Kein\nAudioausgang".to_string());
+        assert_eq!(
+            parse_reply(&reply_line(&error)),
+            Err("Kein Audioausgang".into())
+        );
+        assert!(parse_reply("").is_err());
+    }
+}

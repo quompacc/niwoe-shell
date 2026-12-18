@@ -55,7 +55,7 @@ impl NiwoeShell {
         self.launcher_dirty = true;
     }
 
-    fn toggle_launcher(&mut self) {
+    pub(crate) fn toggle_launcher(&mut self) {
         self.window_picker = None;
         self.settings_return_to_panel = false;
         let open_before = self.launcher_state.open;
@@ -375,7 +375,7 @@ impl NiwoeShell {
         true
     }
 
-    pub(super) fn toggle_network_popup(&mut self, reason: CommitReason) {
+    pub(crate) fn toggle_network_popup(&mut self, reason: CommitReason) {
         if self.network_popup_open {
             self.close_network_popup(reason);
             return;

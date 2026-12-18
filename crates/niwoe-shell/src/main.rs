@@ -16,6 +16,7 @@ mod battery;
 mod bluetooth;
 mod buffer;
 mod context_menu;
+mod control;
 mod control_center;
 mod cursor;
 mod deck_mutation;
@@ -207,6 +208,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     autostart::launch_autostart_apps();
 
     insert_ipc_event_source(&mut event_loop, qh.clone(), &shell)?;
+    control::insert_source(&mut event_loop, qh.clone());
     wayland::niri::insert_niri_source(&mut event_loop, qh.clone());
     insert_tick_timer(&mut event_loop, qh.clone())?;
     insert_network_poll_timer(&mut event_loop, qh.clone())?;

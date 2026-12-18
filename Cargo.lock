@@ -668,6 +668,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-ctl"
+version = "0.5.1"
+
+[[package]]
 name = "niwoe-freetype"
 version = "0.5.1"
 dependencies = [
@@ -739,6 +743,7 @@ dependencies = [
  "libc",
  "niwoe-app-catalog",
  "niwoe-config",
+ "niwoe-ctl",
  "niwoe-freetype",
  "niwoe-ipc",
  "niwoe-niri",

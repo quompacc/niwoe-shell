@@ -1,0 +1,7 @@
+[package]
+name = "niwoe-ctl"
+version.workspace = true
+edition = "2021"
+
+# Standard library only: niri key bindings start this for every key press.
+[dependencies]
