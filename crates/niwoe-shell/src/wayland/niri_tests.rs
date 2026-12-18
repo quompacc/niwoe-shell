@@ -47,6 +47,13 @@ fn snapshot_maps_niri_ids_to_workspace_numbers() {
     let snap = snapshot(&model);
     assert_eq!(snap.active_workspace, 2);
     assert_eq!(
+        snap.workspaces
+            .iter()
+            .map(|w| (w.workspace, w.name.as_str()))
+            .collect::<Vec<_>>(),
+        [(1, "1"), (2, "2"), (3, "3")]
+    );
+    assert_eq!(
         snap.windows
             .iter()
             .map(|w| (w.id.as_str(), w.workspace))

@@ -8,12 +8,14 @@
 use smithay_client_toolkit::reexports::calloop::{channel, EventLoop};
 use wayland_client::QueueHandle;
 
-use super::{types::WindowInfo, NiwoeShell};
+use super::{types::WindowInfo, types::WorkspaceEntry, NiwoeShell};
 
 /// The shell's view of the niri model after an event.
 #[derive(Debug, Default)]
 pub(crate) struct NiriSnapshot {
     pub(crate) active_workspace: u8,
+    /// Workspaces of the focused output, in niri's order.
+    pub(crate) workspaces: Vec<WorkspaceEntry>,
     pub(crate) windows: Vec<WindowInfo>,
     pub(crate) workspace_window_counts: Vec<u16>,
     pub(crate) focused_window_id: Option<String>,
@@ -46,7 +48,24 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model) -> NiriSnapshot {
             }
         })
         .collect();
+    let focused_output = model
+        .focused_workspace()
+        .and_then(|workspace| workspace.output.clone());
+    let workspaces = model
+        .workspaces()
+        .into_iter()
+        .filter(|workspace| focused_output.is_none() || workspace.output == focused_output)
+        .take(niwoe_config::MAX_WORKSPACES)
+        .map(|workspace| WorkspaceEntry {
+            workspace: workspace.idx,
+            name: workspace
+                .name
+                .clone()
+                .unwrap_or_else(|| workspace.idx.to_string()),
+        })
+        .collect();
     NiriSnapshot {
+        workspaces,
         active_workspace: model
             .focused_workspace()
             .map_or(1, |workspace| workspace.idx)
@@ -143,6 +162,7 @@ impl NiwoeShell {
             self.workspace_indicator_dirty = true;
         }
         self.windows = next.windows;
+        self.workspace_state.entries = next.workspaces;
         for (slot, count) in self
             .workspace_window_counts
             .iter_mut()

@@ -22,6 +22,8 @@ pub struct WorkspacePopupState {
     pub selected: usize,
     pub clicks: Vec<ClickZone>,
     pub(crate) rooms: crate::room_editor::RoomUi,
+    /// Workspaces of the focused output, from niri; panel and popup read it.
+    pub(crate) entries: Vec<crate::wayland::WorkspaceEntry>,
 }
 
 impl WorkspacePopupState {
@@ -30,16 +32,15 @@ impl WorkspacePopupState {
             selected: 0,
             clicks: Vec::new(),
             rooms: Default::default(),
+            entries: Vec::new(),
         }
     }
 
     pub fn select_active(&mut self, workspace: u8) {
         self.selected = self
-            .rooms
-            .snapshot
-            .rooms
+            .entries
             .iter()
-            .position(|r| r.workspace == workspace)
+            .position(|entry| entry.workspace == workspace)
             .unwrap_or(0);
     }
 
@@ -47,11 +48,11 @@ impl WorkspacePopupState {
         self.selected = self
             .selected
             .saturating_add_signed(delta)
-            .min(self.rooms.snapshot.rooms.len().saturating_sub(1));
+            .min(self.entries.len().saturating_sub(1));
     }
 
     pub fn visible_range(&self) -> std::ops::Range<usize> {
-        let count = self.rooms.snapshot.rooms.len();
+        let count = self.entries.len();
         let selected = self.selected.min(count.saturating_sub(1));
         let start = selected / CELL_COUNT * CELL_COUNT;
         start..(start + CELL_COUNT).min(count)
@@ -114,7 +115,7 @@ pub fn draw_workspace_popup(
         if state.rooms.edit.is_some() {
             "Raum bearbeiten"
         } else {
-            "Räume · Pfeile wählen, Enter öffnet"
+            "Arbeitsbereiche · Pfeile wählen, Enter öffnet"
         },
     );
     if state.rooms.edit.is_some() {
@@ -125,8 +126,8 @@ pub fn draw_workspace_popup(
     let (left, top, tile_w, tile_h) = grid_geometry();
 
     for (i, position) in state.visible_range().enumerate() {
-        let room = &state.rooms.snapshot.rooms[position];
-        let ws_id = room.workspace as u32;
+        let entry = &state.entries[position];
+        let ws_id = entry.workspace as u32;
         let col = i as i32 % LAYOUT.columns;
         let row = i as i32 / LAYOUT.columns;
         let rect = Rect {
@@ -137,7 +138,7 @@ pub fn draw_workspace_popup(
         };
 
         let is_active = ws_id == input.active_workspace;
-        let is_occupied = input.occupied[room.workspace.saturating_sub(1) as usize];
+        let is_occupied = input.occupied[entry.workspace.saturating_sub(1) as usize];
         let is_hovered = input.hovered_idx == Some(i) || state.selected == position;
 
         let resting_bg = if is_active {
@@ -180,7 +181,7 @@ pub fn draw_workspace_popup(
                 w: rect.w - 2 * LAYOUT.tile_pad,
                 h: rect.h,
             },
-            &room.name,
+            &entry.name,
             state_label,
             text_color,
             if is_active {
@@ -220,30 +221,27 @@ mod tests {
     };
 
     #[test]
-    fn all_rooms_remain_reachable_after_reorder_and_shrink() {
+    fn all_workspaces_remain_reachable_after_reorder_and_shrink() {
         for count in [1, 9, 64] {
             let mut state = WorkspacePopupState::new();
-            let template = state.rooms.snapshot.rooms[0].clone();
-            state.rooms.snapshot.rooms = (1..=count)
+            state.entries = (1..=count)
                 .rev()
-                .map(|slot| {
-                    let mut room = template.clone();
-                    room.id = slot as u64 + 100;
-                    room.workspace = slot;
-                    room
+                .map(|slot| crate::wayland::WorkspaceEntry {
+                    workspace: slot,
+                    name: slot.to_string(),
                 })
                 .collect();
             for slot in 1..=count {
                 state.select_active(slot);
                 assert!(state.visible_range().contains(&state.selected));
-                assert_eq!(state.rooms.snapshot.rooms[state.selected].workspace, slot);
+                assert_eq!(state.entries[state.selected].workspace, slot);
             }
             let mut reachable = std::collections::BTreeSet::new();
             state.selected = 0;
             loop {
                 let range = state.visible_range();
                 for position in range.clone() {
-                    reachable.insert(state.rooms.snapshot.rooms[position].workspace);
+                    reachable.insert(state.entries[position].workspace);
                 }
                 if range.end == count as usize {
                     break;
@@ -251,27 +249,23 @@ mod tests {
                 state.select_relative(super::page_size() as isize);
             }
             assert_eq!(reachable.len(), count as usize);
-            state.rooms.snapshot.rooms.truncate(1);
+            state.entries.truncate(1);
             state.select_relative(0);
             assert_eq!(state.visible_range(), 0..1);
         }
     }
 
     #[test]
-    fn last_page_renders_room_64_without_slot_clamping() {
+    fn last_page_renders_workspace_64_without_slot_clamping() {
         let mut state = WorkspacePopupState::new();
-        let template = state.rooms.snapshot.rooms[0].clone();
-        state.rooms.snapshot.rooms = (1..=64)
-            .map(|slot| {
-                let mut room = template.clone();
-                room.id = slot as u64;
-                room.workspace = slot;
-                room.name = if slot == 64 {
-                    "Sehr langer Raumname für Entwicklung Recherche und Dokumentation".into()
+        state.entries = (1..=64)
+            .map(|slot| crate::wayland::WorkspaceEntry {
+                workspace: slot,
+                name: if slot == 64 {
+                    "Sehr langer Bereichsname für Entwicklung Recherche und Dokumentation".into()
                 } else {
-                    format!("Raum {slot}")
-                };
-                room
+                    slot.to_string()
+                },
             })
             .collect();
         state.select_active(64);
@@ -342,6 +336,12 @@ mod tests {
             crate::WORKSPACE_POPUP_HEIGHT as i32,
         );
         let mut state = WorkspacePopupState::new();
+        state.entries = (1..=9)
+            .map(|slot| crate::wayland::WorkspaceEntry {
+                workspace: slot,
+                name: slot.to_string(),
+            })
+            .collect();
         let theme = niwoe_config::ThemeConfig::default();
         let font = std::cell::RefCell::new(None);
 

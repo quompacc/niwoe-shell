@@ -10,7 +10,7 @@ type NotifierKey = (String, Option<String>, Option<String>, Option<String>);
 pub(crate) struct PreviewKey {
     pub width: u32,
     pub active_workspace: u8,
-    pub rooms: Vec<(u64, u8, String)>,
+    pub workspaces: Vec<crate::wayland::WorkspaceEntry>,
     pub occupied: [bool; niwoe_config::MAX_WORKSPACES],
     pub clock: String,
     pub network_icon: &'static str,
@@ -64,7 +64,10 @@ mod tests {
         PreviewKey {
             width: 1366,
             active_workspace: 0,
-            rooms: vec![(1, 1, "Raum 1".into())],
+            workspaces: vec![crate::wayland::WorkspaceEntry {
+                workspace: 1,
+                name: "1".into(),
+            }],
             occupied: [false; niwoe_config::MAX_WORKSPACES],
             clock: "12:00".into(),
             network_icon: "network-offline",
@@ -111,7 +114,7 @@ mod tests {
         changes[3].battery.present = true;
         changes[4].icon_generation += 1;
         changes[5].theme.font_ui = "Serif".into();
-        changes[6].rooms[0].2 = "Anderer Name".into();
+        changes[6].workspaces[0].name = "Anderer Name".into();
         for next in changes {
             assert!(cache.get(&next).is_none());
         }

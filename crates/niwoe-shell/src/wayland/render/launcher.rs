@@ -376,7 +376,7 @@ impl NiwoeShell {
                     content_height,
                     picker,
                     &self.windows,
-                    &self.workspace_state.rooms.snapshot.rooms,
+                    &self.workspace_state.entries,
                     &self.theme,
                 );
             }

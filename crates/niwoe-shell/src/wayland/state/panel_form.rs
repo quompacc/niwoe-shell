@@ -19,14 +19,7 @@ impl NiwoeShell {
         let key = PreviewKey {
             width,
             active_workspace: self.panel_active_workspace(),
-            rooms: self
-                .workspace_state
-                .rooms
-                .snapshot
-                .rooms
-                .iter()
-                .map(|room| (room.id, room.workspace, room.name.clone()))
-                .collect(),
+            workspaces: self.workspace_state.entries.clone(),
             occupied: self.occupied_workspaces,
             clock: self.last_clock.clone(),
             network_icon: self.network_controller.state().icon_name(),
@@ -69,8 +62,8 @@ impl NiwoeShell {
             &self.battery_snapshot,
             self.power_profile,
             self.panel_active_workspace(),
-            self.workspace_state.rooms.snapshot.rooms.len() as u8,
-            &self.workspace_state.rooms.snapshot.rooms,
+            self.workspace_state.entries.len() as u8,
+            &self.workspace_state.entries,
             &self.occupied_workspaces,
             &self.last_clock,
             &self.icon_cache,

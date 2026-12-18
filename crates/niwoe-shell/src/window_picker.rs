@@ -1,6 +1,6 @@
 //! Window identities, never app identities, drive the Hub's window actions.
 use crate::wayland::WindowInfo;
-use niwoe_ipc::RoomEntry;
+use crate::wayland::WorkspaceEntry;
 use niwoe_tokens::{window_picker::WindowPicker as L, Controls, Radius, Spacing, Typography};
 use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path, truncate_to_fit},
@@ -91,7 +91,7 @@ pub(crate) fn draw(
     height: u32,
     picker: &Picker,
     windows: &[WindowInfo],
-    rooms: &[RoomEntry],
+    workspaces: &[WorkspaceEntry],
     theme: &niwoe_config::ThemeConfig,
 ) {
     let Some(mut pm) = tiny_skia::PixmapMut::from_bytes(canvas, width, height) else {
@@ -107,7 +107,7 @@ pub(crate) fn draw(
     let caption = Typography::DEFAULT.caption_size as f32;
     let body = Typography::DEFAULT.body_size as f32;
     let count = if picker.target_window.is_some() {
-        rooms.len()
+        workspaces.len()
     } else {
         windows.len()
     };
@@ -141,18 +141,23 @@ pub(crate) fn draw(
             niwoe_ui::effect::paint_focus(&mut pm, r, p.border_focus(), Radius::DEFAULT.md);
         }
         let (label, detail) = if picker.target_window.is_some() {
-            let room = &rooms[index];
-            (room.name.clone(), format!("Raum {}", room.workspace))
+            let entry = &workspaces[index];
+            (
+                entry.name.clone(),
+                format!("Arbeitsbereich {}", entry.workspace),
+            )
         } else {
             let w = &windows[index];
-            let room = rooms
+            let place = workspaces
                 .iter()
-                .find(|r| r.workspace == w.workspace)
-                .map(|r| r.name.clone())
-                .unwrap_or_else(|| format!("Raum {}", w.workspace));
+                .find(|entry| {
+                    entry.workspace == w.workspace && entry.name != w.workspace.to_string()
+                })
+                .map(|entry| entry.name.clone())
+                .unwrap_or_else(|| format!("Arbeitsbereich {}", w.workspace));
             (
                 title(w).to_owned(),
-                format!("{}{}", room, if w.minimized { " · minimiert" } else { "" }),
+                format!("{}{}", place, if w.minimized { " · minimiert" } else { "" }),
             )
         };
         let text_width = r.width
@@ -240,13 +245,9 @@ mod tests {
     fn focus_keeps_the_neutral_token_color_in_the_bgra_shell_buffer() {
         let theme = niwoe_config::ThemeConfig::default();
         let mut canvas = vec![0; 880 * 620 * 4];
-        let room = RoomEntry {
-            id: 1,
+        let entry = WorkspaceEntry {
             workspace: 1,
-            name: "ÄÖÜ Arbeitsraum".into(),
-            description: String::new(),
-            assignment: niwoe_ipc::RoomAssignment::Free,
-            preferences: Default::default(),
+            name: "ÄÖÜ Bereich".into(),
         };
         draw(
             &mut canvas,
@@ -257,7 +258,7 @@ mod tests {
                 ..Default::default()
             },
             &[],
-            &[room],
+            &[entry],
             &theme,
         );
         let r = card(880, 620);
@@ -274,7 +275,7 @@ mod tests {
         assert_eq!(&canvas[offset..offset + 4], &[a.b, a.g, a.r, a.a]);
     }
     #[test]
-    fn pages_reach_last_window_and_room_and_clamp_after_close() {
+    fn pages_reach_last_window_and_workspace_and_clamp_after_close() {
         assert_eq!(visible(63, 64), 60..64);
         assert_eq!(visible(63, 1), 0..1);
         assert_eq!(visible(0, 0), 0..0);
@@ -318,17 +319,13 @@ mod tests {
                 app_id: Some("org.example.Editor".into()),
             })
             .collect();
-        let rooms: Vec<_> = (1..=64)
-            .map(|i| RoomEntry {
-                id: i,
+        let workspaces: Vec<_> = (1..=64)
+            .map(|i| WorkspaceEntry {
                 workspace: i as u8,
-                name: format!("Arbeitsraum {i}"),
-                description: String::new(),
-                assignment: niwoe_ipc::RoomAssignment::Free,
-                preferences: Default::default(),
+                name: format!("Bereich {i}"),
             })
             .collect();
-        let target = std::env::var_os("NIWOE_PICKER_ROOMS").is_some();
+        let target = std::env::var_os("NIWOE_PICKER_WORKSPACES").is_some();
         let picker = Picker {
             selected: if target { 63 } else { 7 },
             target_window: target.then(|| windows[0].id.clone()),
@@ -341,7 +338,7 @@ mod tests {
             620,
             &picker,
             &windows,
-            &rooms,
+            &workspaces,
             &niwoe_config::ThemeConfig::default(),
         );
         assert!(canvas.iter().any(|v| *v != 0));

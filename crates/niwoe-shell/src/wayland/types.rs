@@ -11,6 +11,15 @@ pub(crate) enum SurfaceKind {
     ThumbnailPopup,
 }
 
+/// One workspace as the panel and pickers show it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct WorkspaceEntry {
+    /// One-based index on its output, as niri numbers it.
+    pub(crate) workspace: u8,
+    /// niri's workspace name, or the number when it has none.
+    pub(crate) name: String,
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct WindowInfo {
     pub(crate) id: String,

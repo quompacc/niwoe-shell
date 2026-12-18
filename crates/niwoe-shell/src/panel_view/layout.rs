@@ -26,7 +26,7 @@ pub(crate) fn build_panel_widget_tree(
     _power_profile: Option<crate::power_profile::PowerProfile>,
     active_workspace: u8,
     total_workspaces: u8,
-    room_entries: &[niwoe_ipc::RoomEntry],
+    workspaces: &[crate::wayland::WorkspaceEntry],
     occupied: &[bool; niwoe_config::MAX_WORKSPACES],
     clock: &str,
     icon_cache: &IconCache,
@@ -96,7 +96,7 @@ pub(crate) fn build_panel_widget_tree(
     }
     .min(PanelTokens::DEFAULT.visible_rooms)
     .min(total_rooms);
-    let active_position = room_entries
+    let active_position = workspaces
         .iter()
         .position(|r| r.workspace == active_workspace)
         .map(|position| position as u8 + 1)
@@ -104,14 +104,14 @@ pub(crate) fn build_panel_widget_tree(
     let rooms = visible_rooms(total_workspaces, capacity, active_position);
     let visible_count = rooms.clone().count();
     for position in rooms {
-        let room = room_entries.get(position as usize - 1);
-        let workspace = room.map(|r| r.workspace).unwrap_or(position);
+        let entry = workspaces.get(position as usize - 1);
+        let workspace = entry.map(|w| w.workspace).unwrap_or(position);
         left_children.push(Box::new(RoomTab {
             workspace,
             occupied: occupied[workspace.saturating_sub(1) as usize],
-            label: room
-                .map(|r| r.name.clone())
-                .unwrap_or_else(|| format!("Raum {workspace}")),
+            label: entry
+                .map(|w| w.name.clone())
+                .unwrap_or_else(|| workspace.to_string()),
             active: workspace == active_workspace,
         }));
     }

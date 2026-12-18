@@ -9,14 +9,12 @@ impl NiwoeShell {
                 self.close_workspace_popup(CommitReason::Input);
             }
             Keysym::Return | Keysym::KP_Enter | Keysym::F2 => {
-                if let Some(room) = self
+                if let Some(entry) = self
                     .workspace_state
-                    .rooms
-                    .snapshot
-                    .rooms
+                    .entries
                     .get(self.workspace_state.selected)
                 {
-                    let workspace = room.workspace;
+                    let workspace = entry.workspace;
                     if key == Keysym::F2 {
                         self.open_room_editor(qh, workspace);
                     } else {
@@ -36,13 +34,7 @@ impl NiwoeShell {
             Keysym::Page_Down => self.workspace_state.select_relative(page),
             Keysym::Home => self.workspace_state.selected = 0,
             Keysym::End => {
-                self.workspace_state.selected = self
-                    .workspace_state
-                    .rooms
-                    .snapshot
-                    .rooms
-                    .len()
-                    .saturating_sub(1)
+                self.workspace_state.selected = self.workspace_state.entries.len().saturating_sub(1)
             }
             _ => return,
         }

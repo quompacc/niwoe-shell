@@ -10,7 +10,7 @@ impl NiwoeShell {
             return;
         };
         let count = if picker.target_window.is_some() {
-            self.workspace_state.rooms.snapshot.rooms.len()
+            self.workspace_state.entries.len()
         } else {
             self.windows.len()
         };
@@ -35,8 +35,8 @@ impl NiwoeShell {
             Hit::Row(index) => {
                 if let Some(id) = &picker.target_window {
                     if self.windows.iter().any(|w| &w.id == id) {
-                        if let Some(room) = self.workspace_state.rooms.snapshot.rooms.get(index) {
-                            if self.niri_move_window_to_workspace(id, room.workspace) {
+                        if let Some(entry) = self.workspace_state.entries.get(index) {
+                            if self.niri_move_window_to_workspace(id, entry.workspace) {
                                 picker.target_window = None;
                                 picker.selected = 0;
                                 picker.message = "Verschieben angefordert".into();
@@ -74,11 +74,11 @@ impl NiwoeShell {
             self.hub_press_armed = self.hub_visible();
         }
         if let Some(picker) = &self.window_picker {
-            // Switching rooms must wait until the implicit pointer grab ends.
+            // Switching workspaces must wait until the implicit pointer grab ends.
             // Consume the release here so it cannot activate the Hub beneath.
             if let PointerEventKind::Release { button, .. } = event {
                 let count = if picker.target_window.is_some() {
-                    self.workspace_state.rooms.snapshot.rooms.len()
+                    self.workspace_state.entries.len()
                 } else {
                     self.windows.len()
                 };
@@ -144,7 +144,7 @@ impl NiwoeShell {
         }
         let picker = self.window_picker.as_mut().unwrap();
         let count = if picker.target_window.is_some() {
-            self.workspace_state.rooms.snapshot.rooms.len()
+            self.workspace_state.entries.len()
         } else {
             self.windows.len()
         };

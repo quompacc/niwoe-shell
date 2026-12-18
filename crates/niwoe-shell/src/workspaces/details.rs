@@ -14,10 +14,10 @@ pub(super) fn draw(
         .unwrap_or(state.selected);
     let width = WORKSPACE_POPUP_WIDTH as i32 - 2 * PAD_X;
     let top = WORKSPACE_POPUP_HEIGHT as i32 - PAD_BOTTOM - LAYOUT.footer_height;
-    if let Some(room) = state.rooms.snapshot.rooms.get(position) {
+    if let Some(entry) = state.entries.get(position) {
         let mut line = String::new();
         let mut baseline = top + LAYOUT.tile_pad + LAYOUT.line_height;
-        for character in room.name.chars() {
+        for character in entry.name.chars() {
             let candidate = format!("{line}{character}");
             let measured = font
                 .borrow_mut()
@@ -44,7 +44,7 @@ pub(super) fn draw(
             1,
             "Weiter",
             PAD_X + width - button_width,
-            range.end < state.rooms.snapshot.rooms.len(),
+            range.end < state.entries.len(),
         ),
     ] {
         let rect = Rect {
@@ -72,7 +72,7 @@ pub(super) fn draw(
             });
         }
     }
-    let pages = state.rooms.snapshot.rooms.len().div_ceil(CELL_COUNT).max(1);
+    let pages = state.entries.len().div_ceil(CELL_COUNT).max(1);
     painter.text_centered(
         font,
         &format!("{} / {pages}", range.start / CELL_COUNT + 1),
