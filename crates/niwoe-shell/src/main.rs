@@ -79,7 +79,7 @@ pub const PANEL_HEIGHT: u32 = niwoe_tokens::Panel::DEFAULT.height;
 /// strip (PANEL_SURFACE_HEIGHT) but only the inset island is painted.
 pub const PANEL_BOTTOM_GAP: u32 = niwoe_tokens::Panel::DEFAULT.bottom_gap;
 pub const PANEL_SIDE_MARGIN: u32 = niwoe_tokens::Panel::DEFAULT.side_margin;
-/// Room above the island so the panel can cast a soft shadow upward onto the
+/// Space above the island so the panel can cast a soft shadow upward onto the
 /// desktop (the island is positioned PANEL_TOP_SHADOW below the surface top).
 pub const PANEL_TOP_SHADOW: u32 = niwoe_tokens::Panel::DEFAULT.top_shadow;
 pub const PANEL_SURFACE_HEIGHT: u32 = niwoe_tokens::Panel::DEFAULT.surface_height();
@@ -104,7 +104,7 @@ pub const VOLUME_OSD_BOTTOM_MARGIN: i32 = 96;
 pub const VOLUME_OSD_VISIBLE_MS: u64 = 1800;
 pub const SNI_MENU_RIGHT_MARGIN: i32 = 8;
 pub const SHELL_POPUP_BOTTOM_MARGIN: i32 = niwoe_tokens::Launcher::DEFAULT.panel_gap;
-/// Padding around every tray popup that holds room for the soft drop
+/// Padding around every tray popup that leaves space for the soft drop
 /// shadow. Layer surfaces are sized `card + 2*PAD` and the card is drawn
 /// at `(PAD, PAD)` inside; the popup's anchor-margin is reduced by PAD so
 /// the visible card stays exactly where it was before shadows landed.

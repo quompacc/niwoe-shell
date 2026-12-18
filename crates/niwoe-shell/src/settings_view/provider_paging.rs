@@ -12,8 +12,7 @@ pub(crate) fn provider_page_size(category: SettingsCategory, content_height: u32
         SettingsCategory::Bluetooth => control * 2 + section + c.option_gap * 3,
         _ => return 1,
     };
-    let room = settings_group_body_height(content_height).saturating_sub(reserved as u32);
-    ((room + c.option_gap as u32) / (text + c.option_gap) as u32).max(1) as usize
+    settings_group_rows(content_height, reserved, text)
 }
 
 pub(crate) fn provider_page_range(

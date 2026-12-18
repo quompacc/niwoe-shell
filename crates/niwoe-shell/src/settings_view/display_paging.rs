@@ -11,10 +11,11 @@ pub(crate) fn display_mode_page_size(content_height: u32) -> usize {
     let reserved = niwoe_tokens::Controls::TEXT_PAIR_HEIGHT * 3
         + niwoe_tokens::Controls::MIN_HEIGHT * 2
         + c.option_gap * 5;
-    let room = settings_group_body_height(content_height).saturating_sub(reserved as u32);
-    ((room + c.option_gap as u32)
-        / (niwoe_tokens::Controls::TEXT_PAIR_HEIGHT + c.option_gap) as u32)
-        .max(1) as usize
+    settings_group_rows(
+        content_height,
+        reserved,
+        niwoe_tokens::Controls::TEXT_PAIR_HEIGHT,
+    )
 }
 
 pub(crate) fn display_mode_indices(output: &OutputWorkspaceState) -> Vec<usize> {

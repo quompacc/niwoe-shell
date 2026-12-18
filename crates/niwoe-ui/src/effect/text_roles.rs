@@ -54,7 +54,7 @@ pub fn paint_text_pair(
     );
 }
 
-/// Room/card titles share the same metric spacing as ordinary two-line rows.
+/// Card titles share the same metric spacing as ordinary two-line rows.
 pub fn paint_title_pair(
     canvas: &mut PixmapMut<'_>,
     area: Rect,

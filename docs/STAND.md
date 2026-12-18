@@ -121,6 +121,35 @@ ist unverändert (Commit `1ee5fc5`). Auf echter Hardware noch nicht geprüft.
 Sitzung). Zurück mit
 `virsh -c qemu:///session snapshot-revert niwoe-void phase1-niri-laeuft`.
 
+## Phase 2: Räume raus, niri rein (läuft seit 18.12.2026)
+
+Freigaben des Nutzers: Phase 2 begonnen; neue Abhängigkeit `niri-ipc =26.4.0`
+erlaubt (bringt nur `serde`/`serde_json` mit, beide schon im Projekt).
+Aufräumen und Refactoring laufen in eigenen kleinen Commits mit.
+
+Erledigt: `pam-sys` ersetzt (`00b1689`), CI ohne clang (`04748d6`), BSD-Code
+entfernt (`d228cb2`, `2e86b84`, `5bb1517`, dabei auch der
+ConsoleKit-Rückfall im Polkit-Agenten).
+
+Plan (Teil B, Räume raus): 1 zufällige „room“-Namen umbenennen; 2 Rahmen der
+Einstellungen aus dem Raum-Code lösen; 3 Einstellungsseite „Leiste“ lösen
+(danach VM-Prüfung); 4 `MAX_ROOMS` → `MAX_WORKSPACES`; 5 neutrales Modell
+der Arbeitsbereiche; 6 Hub auf Arbeitsbereiche/Fenster (nur Aufbau);
+7 Einführungs-Assistent raus; 8 Layout-Wiederherstellung raus;
+9 Raumverwaltung und -Editor raus; 10 IPC-/Config-Typen raus;
+11 Schlusssuche `room|raum|räum|loge|lodge` leer.
+
+Plan (Teil C, niri rein): 12 Crate `niwoe-niri` mit Ereignisstrom;
+13 niri-Aktionen; 14 `shell.sock` und `niwoe-ctl`; 15 Programmstart in der
+Shell mit Abräumen beendeter Prozesse; 16 Polling raus (genaue Zeitgeber,
+Kanäle, kein 500-ms-Aufwachen); 17 Void-Anpassungen (`systemctl --user`,
+`xbps` statt `apt`); 18 Abnahme in der VM inklusive Neustart der Shell ohne
+Fensterverlust.
+
+Ohne Rückfrage vorerst weggelassen: Fenstervorschauen, der
+Bildschirmfoto-Dialog des alten Compositors, das Desktop-Kontextmenü des
+alten Compositors.
+
 ## Technik-Test Glas (18.12.2026, in der VM gesehen)
 
 Wegwerf-Programm außerhalb des Repos (smithay-client-toolkit 0.19,

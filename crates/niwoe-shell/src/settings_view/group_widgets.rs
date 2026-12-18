@@ -20,6 +20,14 @@ fn settings_group_body_height(content_height: u32) -> u32 {
     )
 }
 
+/// Rows of `row_height`, separated by the option gap, that fit into a settings
+/// group once `reserved` pixels of fixed content are taken. At least one.
+fn settings_group_rows(content_height: u32, reserved: i32, row_height: i32) -> usize {
+    let gap = SETTINGS_CHROME.option_gap as u32;
+    let free = settings_group_body_height(content_height).saturating_sub(reserved as u32);
+    ((free + gap) / (row_height as u32 + gap)).max(1) as usize
+}
+
 fn build_settings_group_page(
     content_width: u32,
     content_height: u32,

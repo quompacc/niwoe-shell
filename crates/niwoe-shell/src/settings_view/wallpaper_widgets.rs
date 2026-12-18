@@ -154,10 +154,8 @@ pub(crate) fn wallpaper_page_size(content_height: u32) -> usize {
     let c = SETTINGS_CHROME;
     let reserved =
         niwoe_tokens::Controls::MIN_HEIGHT * 2 + c.wallpaper_browse_height + c.option_gap * 3;
-    let room = settings_group_body_height(content_height).saturating_sub(reserved as u32);
-    let rows =
-        ((room + c.option_gap as u32) / (c.wallpaper_row_height + c.option_gap) as u32).max(1);
-    rows as usize * c.wallpaper_grid_columns
+    settings_group_rows(content_height, reserved, c.wallpaper_row_height)
+        * c.wallpaper_grid_columns
 }
 
 pub(crate) fn wallpaper_visible_indices(entries: &[WallpaperEntry], query: &str) -> Vec<usize> {
