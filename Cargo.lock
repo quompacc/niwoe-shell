@@ -741,6 +741,7 @@ dependencies = [
  "niwoe-config",
  "niwoe-freetype",
  "niwoe-ipc",
+ "niwoe-niri",
  "niwoe-tokens",
  "niwoe-ui",
  "png 0.17.16",

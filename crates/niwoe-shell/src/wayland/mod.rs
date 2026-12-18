@@ -5,6 +5,7 @@ mod hub;
 mod init;
 mod ipc;
 mod layout_restore;
+pub(crate) mod niri;
 mod panel_preview;
 mod popup_placement;
 mod render;

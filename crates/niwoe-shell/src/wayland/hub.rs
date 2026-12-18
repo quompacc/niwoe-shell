@@ -173,7 +173,6 @@ impl NiwoeShell {
                 })
     }
     pub(crate) fn activate_hub_target(&mut self, qh: &QueueHandle<Self>, target: Target) {
-        use niwoe_ipc::ShellCommand;
         match target {
             Target::Room(id) => {
                 if let Some(room) = self
@@ -184,19 +183,14 @@ impl NiwoeShell {
                     .iter()
                     .find(|r| r.id == id)
                 {
-                    self.ipc.send(&ShellCommand::SwitchWorkspace {
-                        workspace: room.workspace,
-                    });
+                    self.niri_focus_workspace(room.workspace);
                 } else {
                     return;
                 }
             }
             Target::Window(id) => {
-                if let Some(window) = self.windows.iter().find(|w| w.id == id) {
-                    self.ipc.send(&ShellCommand::SwitchWorkspace {
-                        workspace: window.workspace,
-                    });
-                    self.ipc.send(&ShellCommand::FocusWindow { id });
+                if self.windows.iter().any(|w| w.id == id) {
+                    self.niri_focus_window(&id);
                 } else {
                     return;
                 }

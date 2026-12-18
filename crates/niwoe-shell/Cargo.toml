@@ -13,6 +13,7 @@ niwoe-app-catalog = { path = "../niwoe-app-catalog" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-freetype = { path = "../niwoe-freetype" }
 niwoe-ipc = { path = "../niwoe-ipc" }
+niwoe-niri = { path = "../niwoe-niri" }
 niwoe-ui = { path = "../niwoe-ui" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 png = { version = "0.17", default-features = false }

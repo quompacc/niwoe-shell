@@ -1,6 +1,5 @@
 use super::{NiwoeShell, RepaintReason};
 use crate::window_picker::{Hit, Picker};
-use niwoe_ipc::ShellCommand;
 use niwoe_tokens::window_picker::WindowPicker as L;
 use smithay_client_toolkit::seat::{keyboard::Keysym, pointer::PointerEventKind};
 use wayland_client::QueueHandle;
@@ -37,10 +36,7 @@ impl NiwoeShell {
                 if let Some(id) = &picker.target_window {
                     if self.windows.iter().any(|w| &w.id == id) {
                         if let Some(room) = self.workspace_state.rooms.snapshot.rooms.get(index) {
-                            if self.ipc.send(&ShellCommand::MoveWindowToRoom {
-                                id: id.clone(),
-                                room_id: room.id,
-                            }) {
+                            if self.niri_move_window_to_workspace(id, room.workspace) {
                                 picker.target_window = None;
                                 picker.selected = 0;
                                 picker.message = "Verschieben angefordert".into();
@@ -53,10 +49,7 @@ impl NiwoeShell {
                         picker.message = "Fenster wurde geschlossen".into();
                     }
                 } else if let Some(window) = self.windows.get(index).cloned() {
-                    self.ipc.send(&ShellCommand::SwitchWorkspace {
-                        workspace: window.workspace,
-                    });
-                    self.ipc.send(&ShellCommand::FocusWindow { id: window.id });
+                    self.niri_focus_window(&window.id);
                     self.close_launcher_after_launch(qh, RepaintReason::Pointer);
                     return;
                 }

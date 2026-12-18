@@ -478,7 +478,7 @@ impl NiwoeShell {
         }
     }
 
-    fn update_focused_title(&mut self) {
+    pub(crate) fn update_focused_title(&mut self) {
         self.focused_title = self
             .focused_window_id
             .as_deref()

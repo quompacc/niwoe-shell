@@ -437,6 +437,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) workspace_state: WorkspacePopupState,
     pub(crate) workspace_hover_idx: Option<usize>,
     pub(crate) focused_window_id: Option<String>,
+    /// niri's workspaces and windows from its event stream.
+    pub(crate) niri: niwoe_niri::Model,
     pub(crate) focused_title: Option<String>,
     pub(crate) windows: Vec<WindowInfo>,
     pub(crate) active_workspace: u8,

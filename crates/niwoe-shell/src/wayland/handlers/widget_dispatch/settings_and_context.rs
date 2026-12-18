@@ -80,9 +80,9 @@ impl NiwoeShell {
             return;
         }
 
-        tracing::info!("power: logout requested - requesting compositor quit");
-        if !self.ipc.send(&niwoe_ipc::ShellCommand::Quit) {
-            tracing::warn!("power: logout request failed - compositor IPC unavailable");
+        tracing::info!("power: logout requested - asking niri to quit");
+        if !self.niri_quit() {
+            tracing::warn!("power: logout request failed - niri unavailable");
             self.arm_power(qh, id);
         }
     }
@@ -237,8 +237,7 @@ impl NiwoeShell {
         match action {
             ContextMenuAction::Launch => {
                 if let Some(ref wid) = cm.running_window_id {
-                    self.ipc
-                        .send(&niwoe_ipc::ShellCommand::FocusWindow { id: wid.clone() });
+                    self.niri_focus_window(wid);
                 } else {
                     let _ = std::process::Command::new(cm.exec.as_ref()).spawn();
                 }

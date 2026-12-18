@@ -25,18 +25,18 @@ impl NiwoeShell {
                     self.workspace_indicator_dirty = true;
                 }
                 self.active_workspace = workspace;
-                self.ipc.send(&ShellCommand::SwitchWorkspace { workspace });
+                self.niri_focus_workspace(workspace);
                 self.draw_panel(qh, RepaintReason::Pointer);
             }
             ClickAction::FocusWindow(id) => {
-                self.ipc.send(&ShellCommand::FocusWindow { id });
+                self.niri_focus_window(&id);
             }
             ClickAction::LaunchPinnedApp(idx) => {
                 if let Some(app) = self.pinned_apps.get(idx).cloned() {
                     let ws = self.panel_active_workspace();
                     if let Some(id) = first_minimized_pinned_app_window_id(&app, &self.windows, ws)
                     {
-                        self.ipc.send(&ShellCommand::FocusWindow { id });
+                        self.niri_focus_window(&id);
                         return;
                     }
 
@@ -176,7 +176,7 @@ impl NiwoeShell {
                 self.workspace_indicator_dirty = true;
             }
             self.active_workspace = workspace;
-            self.ipc.send(&ShellCommand::SwitchWorkspace { workspace });
+            self.niri_focus_workspace(workspace);
             self.close_workspace_popup(CommitReason::Input);
             self.draw_panel(qh, RepaintReason::Pointer);
         }
@@ -263,7 +263,7 @@ impl NiwoeShell {
         }
     }
 
-    fn update_occupied_workspaces(&mut self) {
+    pub(crate) fn update_occupied_workspaces(&mut self) {
         let next = compute_occupied_workspaces(&self.workspace_window_counts);
         if next != self.occupied_workspaces {
             self.occupied_workspaces = next;

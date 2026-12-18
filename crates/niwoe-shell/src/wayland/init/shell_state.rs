@@ -170,6 +170,7 @@ NiwoeShell {
         workspace_state: crate::workspaces::WorkspacePopupState::new(),
         workspace_hover_idx: None,
         focused_window_id: None,
+        niri: Default::default(),
         focused_title: None,
         windows: Vec::new(),
         active_workspace: 0,

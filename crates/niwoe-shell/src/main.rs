@@ -222,6 +222,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     autostart::launch_autostart_apps();
 
     insert_ipc_event_source(&mut event_loop, qh.clone(), &shell)?;
+    wayland::niri::insert_niri_source(&mut event_loop, qh.clone());
     insert_tick_timer(&mut event_loop, qh.clone())?;
     insert_network_poll_timer(&mut event_loop, qh.clone())?;
     insert_notifications_source(&mut event_loop, qh.clone())?;
@@ -266,7 +267,7 @@ fn activate_user_session() {
         .status();
 }
 
-fn redraw_after_ipc(
+pub(crate) fn redraw_after_ipc(
     shell: &mut wayland::NiwoeShell,
     qh: &wayland_client::QueueHandle<wayland::NiwoeShell>,
 ) {
