@@ -282,40 +282,6 @@ fn resolve_shell_theme_from_config(
     ))
 }
 
-pub(crate) fn pinned_app_has_windows_on_workspace(
-    app: &crate::panel::PinnedApp,
-    windows: &[crate::wayland::types::WindowInfo],
-    workspace: u8,
-) -> bool {
-    let program_base = std::path::Path::new(&app.program)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or(&app.program)
-        .to_lowercase();
-    let label_lower = app.label.to_lowercase();
-    windows
-        .iter()
-        .any(|w| w.workspace == workspace && app_matches_window(&program_base, &label_lower, w))
-}
-
-pub(crate) fn pinned_app_window_ids(
-    app: &crate::panel::PinnedApp,
-    windows: &[crate::wayland::types::WindowInfo],
-    workspace: u8,
-) -> Vec<String> {
-    let program_base = std::path::Path::new(&app.program)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or(&app.program)
-        .to_lowercase();
-    let label_lower = app.label.to_lowercase();
-    windows
-        .iter()
-        .filter(|w| w.workspace == workspace && app_matches_window(&program_base, &label_lower, w))
-        .map(|w| w.id.clone())
-        .collect()
-}
-
 struct WallpaperPickerCommand {
     program: &'static str,
     args: &'static [&'static str],

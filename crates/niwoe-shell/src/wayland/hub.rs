@@ -310,65 +310,6 @@ impl NiwoeShell {
         self.draw_launcher(qh, RepaintReason::Pointer);
         true
     }
-    pub(crate) fn receive_hub_thumbnail(
-        &mut self,
-        request: Option<String>,
-        id: String,
-        path: String,
-        width: u32,
-        height: u32,
-    ) {
-        // Hub requests are gone; only the panel popup still asks.
-        if request.is_some() {
-            return;
-        }
-        // Only consume compositor-owned files in this user's runtime directory.
-        let p = std::path::Path::new(&path);
-        let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from);
-        if p.parent() != runtime.as_deref()
-            || !p
-                .file_name()
-                .is_some_and(|n| n.to_string_lossy().starts_with("niwoe-thumb-"))
-        {
-            return;
-        }
-        let data = std::fs::symlink_metadata(p)
-            .ok()
-            .filter(|m| m.file_type().is_file() && m.len() <= 512 * 288 * 4)
-            .and_then(|_| std::fs::read(p).ok());
-        let _ = std::fs::remove_file(p);
-        let wanted = if self.thumbnail_popup_open {
-            self.thumbnail_popup_window_ids.clone()
-        } else {
-            self.thumbnail_hover_app_idx
-                .and_then(|index| self.pinned_apps.get(index))
-                .map(|app| {
-                    super::state::pinned_app_window_ids(
-                        app,
-                        &self.windows,
-                        self.panel_active_workspace(),
-                    )
-                })
-                .unwrap_or_default()
-                .into_iter()
-                .take(crate::THUMBNAIL_MAX_WINDOWS)
-                .collect()
-        };
-        if let Some(data) = data {
-            if wanted.contains(&id)
-                && width > 0
-                && height > 0
-                && width <= 512
-                && height <= 288
-                && data.len() == width as usize * height as usize * 4
-            {
-                self.thumbnail_cache.retain(|key, _| wanted.contains(key));
-                self.thumbnail_cache.insert(id, (width, height, data));
-                self.thumbnail_dirty = true;
-            }
-        }
-    }
-
     /// Hide the Hub's window content, then start the lock screen.
     pub(crate) fn lock_session(&mut self) -> bool {
         self.discard_hub_on_lock();
@@ -376,12 +317,10 @@ impl NiwoeShell {
     }
 
     pub(crate) fn discard_hub_on_lock(&mut self) {
-        self.thumbnail_cache.clear();
         self.launcher_state.close();
         self.launcher_layer.set_keyboard_interactivity(
             smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity::OnDemand,
         );
         self.unmap_launcher(CommitReason::Input);
-        self.close_thumbnail_popup(CommitReason::Input);
     }
 }

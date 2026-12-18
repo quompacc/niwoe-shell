@@ -12,98 +12,6 @@ impl NiwoeShell {
         true
     }
 
-    pub(crate) fn open_thumbnail_popup(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        window_ids: &[String],
-        icon_center: Option<i32>,
-    ) {
-        self.thumbnail_popup_window_ids = window_ids
-            .iter()
-            .take(crate::THUMBNAIL_MAX_WINDOWS)
-            .cloned()
-            .collect();
-        self.thumbnail_icon_center = icon_center;
-
-        // Always request fresh thumbnails — cached data may reflect a previous
-        // window state (size change, content scroll, etc.). Stale cache shows
-        // the user an outdated preview which looks like a crop bug.
-        for id in window_ids.iter().take(crate::THUMBNAIL_MAX_WINDOWS) {
-            let cmd = niwoe_ipc::ShellCommand::CaptureWindowThumbnail {
-                request_id: None,
-                id: id.clone(),
-                max_width: crate::THUMBNAIL_THUMB_W,
-                max_height: crate::THUMBNAIL_THUMB_H,
-            };
-            let _ = self.ipc.send(&cmd);
-        }
-
-        let popup_w = crate::thumbnail_popup::popup_width_for(
-            &self.thumbnail_cache,
-            &self.thumbnail_popup_window_ids,
-        );
-        let left_margin = icon_center
-            .map(|c| (c - popup_w as i32 / 2).max(0))
-            .unwrap_or(0);
-
-        self.thumbnail_popup_open = true;
-        self.thumbnail_layer.set_anchor(
-            smithay_client_toolkit::shell::wlr_layer::Anchor::TOP
-                | smithay_client_toolkit::shell::wlr_layer::Anchor::LEFT,
-        );
-        self.thumbnail_layer
-            .set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, left_margin);
-        self.thumbnail_layer.set_exclusive_zone(0);
-        self.thumbnail_layer.set_size(
-            crate::popup_surface_w(popup_w),
-            crate::popup_surface_h(crate::THUMBNAIL_POPUP_HEIGHT),
-        );
-        self.thumbnail_layer.set_keyboard_interactivity(
-            smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity::None,
-        );
-        self.thumbnail_width = crate::popup_surface_w(popup_w);
-        self.thumbnail_height = crate::popup_surface_h(crate::THUMBNAIL_POPUP_HEIGHT);
-        self.thumbnail_dirty = true;
-        self.draw_thumbnail_popup(qh, crate::wayland::RepaintReason::Pointer);
-    }
-
-    /// Recompute popup width from current cache. If size changed, request a
-    /// resize from the compositor (which will fire a configure event that
-    /// triggers redraw with the actually-granted size). Otherwise just redraw.
-    pub(crate) fn refresh_thumbnail_popup(&mut self, qh: &QueueHandle<Self>) {
-        if !self.thumbnail_popup_open {
-            return;
-        }
-        let new_w = crate::thumbnail_popup::popup_width_for(
-            &self.thumbnail_cache,
-            &self.thumbnail_popup_window_ids,
-        );
-        let new_surface_w = crate::popup_surface_w(new_w);
-        if new_surface_w != self.thumbnail_width {
-            let left_margin = self
-                .thumbnail_icon_center
-                .map(|c| (c - new_w as i32 / 2).max(0))
-                .unwrap_or(0);
-            self.thumbnail_layer
-                .set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, left_margin);
-            self.thumbnail_layer.set_size(
-                crate::popup_surface_w(new_w),
-                crate::popup_surface_h(crate::THUMBNAIL_POPUP_HEIGHT),
-            );
-            self.thumbnail_width = new_surface_w;
-        }
-        self.draw_thumbnail_popup(qh, crate::wayland::RepaintReason::Ipc);
-    }
-
-    pub(crate) fn close_thumbnail_popup(&mut self, reason: crate::wayland::CommitReason) {
-        if !self.thumbnail_popup_open {
-            return;
-        }
-        self.thumbnail_popup_open = false;
-        self.thumbnail_popup_window_ids.clear();
-        self.unmap_thumbnail_popup(reason);
-    }
-
     /// Returns true (and clears the armed state) if `id` matches the
     /// currently-armed power button and it is still within the timeout
     /// window. Caller should then execute the destructive action.
@@ -279,7 +187,6 @@ impl NiwoeShell {
         self.workspace_dirty = true;
         self.network_dirty = true;
         self.audio_dirty = true;
-        self.thumbnail_dirty |= self.thumbnail_popup_open;
         self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
         if self.launcher_state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);

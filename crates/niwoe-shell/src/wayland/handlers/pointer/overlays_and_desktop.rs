@@ -14,8 +14,6 @@ macro_rules! handle_overlays_and_desktop_pointer {
             SurfaceKind::WorkspacePopup
         } else if &$event.surface == $shell.network_layer.wl_surface() {
             SurfaceKind::NetworkPopup
-        } else if &$event.surface == $shell.thumbnail_layer.wl_surface() {
-            SurfaceKind::ThumbnailPopup
         } else {
             SurfaceKind::None
         };
@@ -34,16 +32,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
             $shell.pointer_position = (-1.0, -1.0);
             match $shell.pointer_surface {
                 SurfaceKind::Panel => {
-                    let had_panel_widget_state = $shell.panel_widget_state.take().is_some();
-                    let had_thumbnail_hover = $shell.thumbnail_hover_app_idx.take().is_some();
-                    $shell.thumbnail_hover_since = None;
-                    let closed_thumbnail_popup = if $shell.thumbnail_popup_open {
-                        $shell.close_thumbnail_popup(crate::wayland::CommitReason::Input);
-                        true
-                    } else {
-                        false
-                    };
-                    if had_panel_widget_state || had_thumbnail_hover || closed_thumbnail_popup {
+                    if $shell.panel_widget_state.take().is_some() {
                         $shell.draw_panel($qh, RepaintReason::Pointer);
                     }
                 }
@@ -74,7 +63,6 @@ macro_rules! handle_overlays_and_desktop_pointer {
                     }
                 }
                 SurfaceKind::Desktop
-                | SurfaceKind::ThumbnailPopup
                 | SurfaceKind::Calendar
                 | SurfaceKind::None => {}
             }

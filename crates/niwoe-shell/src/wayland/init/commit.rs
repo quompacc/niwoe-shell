@@ -20,7 +20,6 @@ pub(super) fn commit_initial_surfaces(shell: &mut NiwoeShell) {
     info!("Network popup surface created and committed");
     shell.notification_layer.commit();
     info!("Notification surface created and committed");
-    shell.thumbnail_layer.commit();
     shell.wifi_modal_layer.commit();
     info!("Wi-Fi password modal surface initial commit");
     if crate::first_login::claim_first_login_hub() {

@@ -8,7 +8,6 @@ pub(crate) enum SurfaceKind {
     Calendar,
     WorkspacePopup,
     NetworkPopup,
-    ThumbnailPopup,
 }
 
 /// One workspace as the panel and pickers show it.

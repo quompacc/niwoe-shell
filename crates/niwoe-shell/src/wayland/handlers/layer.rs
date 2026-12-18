@@ -86,13 +86,6 @@ impl LayerShellHandler for NiwoeShell {
             return;
         }
 
-        if self.thumbnail_layer == *layer {
-            warn!("Thumbnail popup layer surface closed by compositor; recovering popup state");
-            self.thumbnail_popup_open = false;
-            self.thumbnail_configured = false;
-            return;
-        }
-
         if self.wifi_modal_layer == *layer {
             warn!("Wi-Fi password modal layer surface closed by compositor; clearing modal state");
             self.wifi_modal_configured = false;
@@ -428,21 +421,6 @@ impl LayerShellHandler for NiwoeShell {
             // here would re-arm it and loop on configure events.
             if !self.notifications.is_empty() {
                 self.draw_notification_popup(qh, RepaintReason::LayerConfigure);
-            }
-        } else if self.thumbnail_layer == *layer {
-            // Thumbnail popup has dynamic width (set by open_thumbnail_popup /
-            // refresh_thumbnail_popup); adopt whatever surface size the
-            // compositor sent back. self.thumbnail_width / _height already
-            // include the shadow pad.
-            if configure.new_size.0 > 0 {
-                self.thumbnail_width = configure.new_size.0;
-            }
-            if configure.new_size.1 > 0 {
-                self.thumbnail_height = configure.new_size.1;
-            }
-            self.thumbnail_configured = true;
-            if self.thumbnail_popup_open {
-                self.draw_thumbnail_popup(qh, RepaintReason::LayerConfigure);
             }
         } else if self.wifi_modal_layer == *layer {
             // anchor=None, so the compositor centers it, but it must carry a

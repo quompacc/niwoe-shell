@@ -47,77 +47,6 @@ macro_rules! handle_panel_and_popups_pointer {
             // No continue — Press events must fall through to the ClickZone handler below.
         }
 
-        // Thumbnail hover detection on panel
-        if $shell.pointer_surface == SurfaceKind::Panel {
-            if let PointerEventKind::Motion { .. } = $event.kind {
-                let hovered_pinned_idx = $shell
-                    .panel_state
-                    .clicks
-                    .iter()
-                    .find(|z| {
-                        z.rect.contains($event.position.0, $event.position.1)
-                            && matches!(z.action, crate::wayland::ClickAction::LaunchPinnedApp(_))
-                    })
-                    .and_then(|z| {
-                        if let crate::wayland::ClickAction::LaunchPinnedApp(idx) = z.action {
-                            Some(idx)
-                        } else {
-                            None
-                        }
-                    });
-
-                let ws = $shell.panel_active_workspace();
-                let has_windows = hovered_pinned_idx
-                    .and_then(|idx| $shell.pinned_apps.get(idx))
-                    .map(|app| {
-                        crate::wayland::state::pinned_app_has_windows_on_workspace(
-                            app,
-                            &$shell.windows,
-                            ws,
-                        )
-                    })
-                    .unwrap_or(false);
-
-                let new_hover = if has_windows {
-                    hovered_pinned_idx
-                } else {
-                    None
-                };
-
-                if new_hover != $shell.thumbnail_hover_app_idx {
-                    $shell.thumbnail_hover_app_idx = new_hover;
-                    $shell.thumbnail_hover_since = new_hover.map(|_| std::time::Instant::now());
-                    if new_hover.is_none() && $shell.thumbnail_popup_open {
-                        $shell.close_thumbnail_popup(crate::wayland::CommitReason::Input);
-                    }
-                    // Prefetch thumbnails as soon as hover begins so they
-                    // are cached by the time the 400ms popup-open delay
-                    // elapses. Without prefetch the popup briefly opens at
-                    // max placeholder width and visibly snaps smaller.
-                    if let Some(idx) = new_hover {
-                        if let Some(app) = $shell.pinned_apps.get(idx).cloned() {
-                            let window_ids = crate::wayland::state::pinned_app_window_ids(
-                                &app,
-                                &$shell.windows,
-                                ws,
-                            );
-                            for id in window_ids.iter().take(crate::THUMBNAIL_MAX_WINDOWS) {
-                                let cmd = niwoe_ipc::ShellCommand::CaptureWindowThumbnail {
-                                    request_id: None,
-                                    id: id.clone(),
-                                    max_width: crate::THUMBNAIL_THUMB_W,
-                                    max_height: crate::THUMBNAIL_THUMB_H,
-                                };
-                                let _ = $shell.ipc.send(&cmd);
-                            }
-                        }
-                    }
-                }
-
-                // Popup is opened from tick() after THUMBNAIL_HOVER_DELAY_MS
-            }
-        }
-
         if $shell.workspace_popup_open
             && $shell.pointer_surface == SurfaceKind::WorkspacePopup
             && matches!($event.kind, PointerEventKind::Motion { .. })
@@ -354,7 +283,6 @@ macro_rules! handle_panel_and_popups_pointer {
                         }
                     }
                 }
-                SurfaceKind::ThumbnailPopup => None,
                 SurfaceKind::Calendar => None,
                 SurfaceKind::Desktop | SurfaceKind::DesktopMenu => None,
                 SurfaceKind::None => None,
@@ -422,7 +350,6 @@ macro_rules! handle_panel_and_popups_pointer {
                     SurfaceKind::Launcher => $shell.handle_launcher_click($qh, action),
                     SurfaceKind::WorkspacePopup => $shell.handle_workspace_click($qh, action),
                     SurfaceKind::NetworkPopup => $shell.handle_panel_click($qh, action),
-                    SurfaceKind::ThumbnailPopup => {}
                     SurfaceKind::Calendar => {}
                     SurfaceKind::Desktop | SurfaceKind::DesktopMenu => {}
                     SurfaceKind::None => {}

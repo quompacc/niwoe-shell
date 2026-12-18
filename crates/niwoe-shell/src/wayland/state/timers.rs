@@ -22,10 +22,6 @@ impl NiwoeShell {
                     .settings_refresh_inflight
                     .contains(&crate::settings_view::SettingsCategory::Network)
             || self.armed_power.is_some()
-            || self.thumbnail_dirty && self.thumbnail_popup_open
-            || !self.thumbnail_popup_open
-                && self.thumbnail_hover_app_idx.is_some()
-                && self.thumbnail_hover_since.is_some()
     }
 
     pub(crate) fn panel_active_workspace(&self) -> u8 {
@@ -111,44 +107,6 @@ impl NiwoeShell {
         if !self.occupied_state_available && !self.occupied_unavailable_logged {
             debug!("window snapshot unavailable; occupied state fallback active-only");
             self.occupied_unavailable_logged = true;
-        }
-
-        // Thumbnail hover delay: open popup if 400ms passed while hovering a pinned app
-        if !self.thumbnail_popup_open {
-            if let (Some(idx), Some(since)) =
-                (self.thumbnail_hover_app_idx, self.thumbnail_hover_since)
-            {
-                let elapsed = since.elapsed().as_millis();
-                if elapsed >= crate::THUMBNAIL_HOVER_DELAY_MS {
-                    if let Some(app) = self.pinned_apps.get(idx).cloned() {
-                        let ws = self.panel_active_workspace();
-                        let window_ids =
-                            crate::wayland::state::pinned_app_window_ids(&app, &self.windows, ws);
-                        if !window_ids.is_empty() {
-                            // Wait until prefetched thumbs land (or open after
-                            // timeout) so the popup starts at the correct width
-                            // instead of opening at max-placeholder size and
-                            // snapping smaller a tick later.
-                            let all_cached = window_ids
-                                .iter()
-                                .take(crate::THUMBNAIL_MAX_WINDOWS)
-                                .all(|id| self.thumbnail_cache.contains_key(id.as_str()));
-                            let timed_out = elapsed >= crate::THUMBNAIL_OPEN_TIMEOUT_MS;
-                            if all_cached || timed_out {
-                                let icon_center = self.panel_state.clicks.iter()
-                                    .find(|z| matches!(z.action, crate::ClickAction::LaunchPinnedApp(i) if i == idx))
-                                    .map(|z| z.rect.x + z.rect.w / 2);
-                                self.open_thumbnail_popup(qh, &window_ids, icon_center);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Resize + redraw thumbnail popup when new thumbnails arrive
-        if self.thumbnail_dirty && self.thumbnail_popup_open {
-            self.refresh_thumbnail_popup(qh);
         }
 
         // Drive the launcher's countdown ring while visible. Deck confirmation

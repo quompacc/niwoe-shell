@@ -326,15 +326,8 @@ impl NiwoeShell {
                 self.open_desktop_context_menu_from_ipc(x, y);
             }
             ShellEvent::SessionLocked => self.discard_hub_on_lock(),
-            ShellEvent::WindowThumbnail {
-                request_id,
-                id,
-                path,
-                width,
-                height,
-            } => {
-                self.receive_hub_thumbnail(request_id, id, path, width, height);
-            }
+            // No window previews for now (UEBERGABE §5).
+            ShellEvent::WindowThumbnail { .. } => {}
             // niri takes screenshots itself; the old compositor's dialogs are gone.
             ShellEvent::ScreenshotConsentRequest { .. }
             | ShellEvent::ScreenshotRegionRequest { .. } => {}
@@ -417,7 +410,6 @@ impl NiwoeShell {
                 self.workspace_dirty = true;
                 self.network_dirty = true;
                 self.audio_dirty = true;
-                self.thumbnail_dirty |= self.thumbnail_popup_open;
                 debug!("shell config reload succeeded");
             }
             Err(err) => {

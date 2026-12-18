@@ -19,9 +19,8 @@ use crate::{
     default_pinned_apps, launcher, network::NetworkController, panel, TextRenderer,
     AUDIO_POPUP_HEIGHT, AUDIO_POPUP_WIDTH, CALENDAR_POPUP_HEIGHT, CALENDAR_POPUP_WIDTH,
     LAUNCHER_HEIGHT, LAUNCHER_WIDTH, NETWORK_POPUP_HEIGHT, NETWORK_POPUP_RIGHT_MARGIN,
-    NETWORK_POPUP_WIDTH, SHELL_POPUP_BOTTOM_MARGIN, THUMBNAIL_POPUP_HEIGHT,
-    THUMBNAIL_POPUP_MAX_WIDTH, WORKSPACE_POPUP_HEIGHT, WORKSPACE_POPUP_LEFT_MARGIN,
-    WORKSPACE_POPUP_WIDTH,
+    NETWORK_POPUP_WIDTH, SHELL_POPUP_BOTTOM_MARGIN, WORKSPACE_POPUP_HEIGHT,
+    WORKSPACE_POPUP_LEFT_MARGIN, WORKSPACE_POPUP_WIDTH,
 };
 
 use super::{calendar::CalendarDisplayPolicy, CommitStats, IpcClient, NiwoeShell, SurfaceKind};
@@ -219,23 +218,6 @@ pub(crate) fn initialize(
         crate::NOTIFICATION_TOP_MARGIN,
         crate::NOTIFICATION_RIGHT_MARGIN
     );
-
-    let thumbnail_surface = compositor.create_surface(&qh);
-    let thumbnail_layer = layer_shell.create_layer_surface(
-        &qh,
-        thumbnail_surface,
-        Layer::Overlay,
-        Some("niwoe-thumbnail-popup"),
-        None,
-    );
-    thumbnail_layer.set_anchor(Anchor::TOP | Anchor::LEFT);
-    thumbnail_layer.set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, 0);
-    thumbnail_layer.set_size(
-        crate::popup_surface_w(THUMBNAIL_POPUP_MAX_WIDTH),
-        crate::popup_surface_h(THUMBNAIL_POPUP_HEIGHT),
-    );
-    thumbnail_layer.set_exclusive_zone(0);
-    thumbnail_layer.set_keyboard_interactivity(KeyboardInteractivity::None);
 
     let niwoe_config = NiwoeConfig::load();
     let mut theme_manager = ThemeManager::new();
