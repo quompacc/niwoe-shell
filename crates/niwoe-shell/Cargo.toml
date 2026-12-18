@@ -12,7 +12,6 @@ libc = "0.2"
 niwoe-app-catalog = { path = "../niwoe-app-catalog" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-freetype = { path = "../niwoe-freetype" }
-niwoe-ipc = { path = "../niwoe-ipc" }
 niwoe-niri = { path = "../niwoe-niri" }
 niwoe-ctl = { path = "../niwoe-ctl" }
 niwoe-ui = { path = "../niwoe-ui" }

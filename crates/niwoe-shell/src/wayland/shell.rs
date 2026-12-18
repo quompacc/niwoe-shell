@@ -1,7 +1,7 @@
 use std::{cell::RefCell, time::Instant};
 
+use super::types::OutputWorkspaceState;
 use niwoe_config::ThemeConfig;
-use niwoe_ipc::OutputWorkspaceState;
 use smithay_client_toolkit::{
     output::OutputState,
     reexports::calloop::channel as cchannel,

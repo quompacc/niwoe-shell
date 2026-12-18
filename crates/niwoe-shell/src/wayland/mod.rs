@@ -16,4 +16,6 @@ pub use types::{ClickAction, ClickZone, Rect};
 
 pub(crate) use init::initialize;
 pub(crate) use shell::{CommitReason, CommitStats, CommitSurfaceKind, NiwoeShell, RepaintReason};
-pub(crate) use types::{SurfaceKind, WindowInfo, WorkspaceEntry};
+pub(crate) use types::{
+    OutputModeState, OutputWorkspaceState, SurfaceKind, WindowInfo, WorkspaceEntry,
+};

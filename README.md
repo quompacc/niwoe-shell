@@ -18,7 +18,8 @@ eigenen Compositor. Unter niri wurde er noch nicht gestartet.
 | `niwoe-config` | Konfiguration lesen und schreiben |
 | `niwoe-ui` | gemeinsame UI-Bausteine |
 | `niwoe-tokens` | einzige Quelle für Farben, Radien, Abstände, Schriften |
-| `niwoe-ipc` | Datentypen für die Kommunikation der Prozesse |
+| `niwoe-niri` | einzige Stelle, die niri kennt (Ereignisstrom, Aktionen) |
+| `niwoe-ctl` | Kommandozeile für niri-Tastenkürzel, spricht mit der Shell |
 | `niwoe-app-catalog` | installierte Programme |
 | `niwoe-freetype` | Schriftdarstellung |
 

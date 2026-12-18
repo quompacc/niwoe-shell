@@ -679,15 +679,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "niwoe-ipc"
-version = "0.5.1"
-dependencies = [
- "libc",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "niwoe-lock"
 version = "0.5.1"
 dependencies = [
@@ -745,7 +736,6 @@ dependencies = [
  "niwoe-config",
  "niwoe-ctl",
  "niwoe-freetype",
- "niwoe-ipc",
  "niwoe-niri",
  "niwoe-tokens",
  "niwoe-ui",

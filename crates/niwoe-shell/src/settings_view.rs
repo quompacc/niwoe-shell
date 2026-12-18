@@ -19,8 +19,8 @@ use crate::bluetooth::BluetoothSnapshot;
 use crate::network::{ConnectionProfile, NetworkState, WifiNetwork};
 use crate::printers::{PrinterInfo, PrinterServiceState, PrinterSnapshot};
 use crate::sysinfo::SystemInfo;
+use crate::wayland::{OutputModeState, OutputWorkspaceState};
 use niwoe_config::{ThemeConfig, WallpaperEntry, WallpaperMode};
-use niwoe_ipc::{OutputModeState, OutputWorkspaceState};
 
 use crate::ui::tokens::theme_from_config;
 

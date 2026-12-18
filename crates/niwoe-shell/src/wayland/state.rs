@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use niwoe_ipc::OutputWorkspaceState;
+use super::types::OutputWorkspaceState;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity};
 use smithay_client_toolkit::shell::WaylandSurface;
 use tracing::{debug, info};

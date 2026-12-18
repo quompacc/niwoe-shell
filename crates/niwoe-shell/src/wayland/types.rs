@@ -98,3 +98,52 @@ impl Rect {
             && y < (self.y + self.h) as f64
     }
 }
+
+/// One display mode of an output, for the display settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct OutputModeState {
+    pub width: i32,
+    pub height: i32,
+    pub refresh_millihz: Option<i32>,
+    pub current: bool,
+    pub preferred: bool,
+}
+
+/// An output with its active workspace and display settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct OutputWorkspaceState {
+    pub output_id: u32,
+    pub output_name: Option<String>,
+    /// One-based workspace number; zero means none is known yet.
+    pub active_workspace: usize,
+    pub primary: bool,
+    pub focused: bool,
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub scale_millis: u32,
+    pub transform: Option<String>,
+    pub refresh_millihz: Option<i32>,
+    pub modes: Vec<OutputModeState>,
+}
+
+impl Default for OutputWorkspaceState {
+    fn default() -> Self {
+        Self {
+            output_id: 0,
+            output_name: None,
+            active_workspace: 1,
+            primary: false,
+            focused: false,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            scale_millis: 1000,
+            transform: None,
+            refresh_millihz: None,
+            modes: Vec::new(),
+        }
+    }
+}
