@@ -21,7 +21,6 @@ impl NiwoeShell {
         }
 
         match action {
-            WidgetAction::OpenFirstRun => self.open_first_run(qh),
             WidgetAction::OpenControlCenter(page) => self.navigate_control_center_page(qh, page),
             WidgetAction::LaunchApp { .. } | WidgetAction::LaunchExec(_) => {
                 self.dispatch_launch_action(qh, action);

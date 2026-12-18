@@ -87,7 +87,6 @@ pub(crate) fn hit_room(
         .map(|index| start + index)
 }
 
-pub(crate) mod first_run;
 mod header;
 pub(crate) mod list;
 mod management;

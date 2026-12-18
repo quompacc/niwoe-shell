@@ -425,4 +425,3 @@ include!("state/rooms.rs");
 include!("state/room_form.rs");
 include!("state/panel_form.rs");
 include!("state/control_center.rs");
-include!("state/first_run.rs");

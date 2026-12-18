@@ -3,7 +3,6 @@ impl NiwoeShell {
         if !self.launcher_state.open {
             self.toggle_launcher();
         }
-        self.first_run_send(niwoe_ipc::FirstRunAction::Get, "login");
     }
 
     /// Turn the launcher into the full work-area Control Center layer.
@@ -83,7 +82,6 @@ impl NiwoeShell {
     }
 
     pub(crate) fn open_system_settings_from_ipc(&mut self) {
-        self.pause_first_run();
         if !self.launcher_state.open {
             self.toggle_launcher();
         }
@@ -94,9 +92,6 @@ impl NiwoeShell {
     }
 
     fn toggle_launcher(&mut self) {
-        if self.launcher_state.open {
-            self.pause_first_run();
-        }
         self.window_picker = None;
         self.settings_return_to_room_management = false;
         let open_before = self.launcher_state.open;
@@ -442,7 +437,6 @@ impl NiwoeShell {
     }
 
     pub(super) fn toggle_network_popup(&mut self, reason: CommitReason) {
-        self.pause_first_run();
         if self.network_popup_open {
             self.close_network_popup(reason);
             return;

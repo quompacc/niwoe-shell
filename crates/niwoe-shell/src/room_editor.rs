@@ -35,7 +35,6 @@ pub(crate) struct RestoreUi {
 }
 
 pub(crate) struct RoomUi {
-    pub wizard: crate::first_run::Wizard,
     pub list: list::ListUi,
     pub layouts: std::collections::BTreeMap<u64, niwoe_ipc::LayoutNotice>,
     pub snapshot: RoomSnapshot,
@@ -49,7 +48,6 @@ pub(crate) struct RoomUi {
 impl Default for RoomUi {
     fn default() -> Self {
         Self {
-            wizard: Default::default(),
             list: Default::default(),
             layouts: Default::default(),
             snapshot: RoomSnapshot {

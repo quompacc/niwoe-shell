@@ -378,10 +378,6 @@ impl KeyboardHandler for NiwoeShell {
         // grabs the keyboard; the Settings page no longer captures it inline.)
 
         // ── Settings view: type-to-search; Escape clears then exits ───────────
-        if self.workspace_state.rooms.wizard.open {
-            self.first_run_key(qh, event.keysym);
-            return;
-        }
         if self.control_center_key(qh, event.keysym) {
             return;
         }

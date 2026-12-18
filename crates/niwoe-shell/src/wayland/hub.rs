@@ -146,7 +146,6 @@ impl NiwoeShell {
             && self.room_management_open
             && !self.launcher_settings_open
             && !self.panel_settings.open
-            && !self.workspace_state.rooms.wizard.open
     }
     fn room_management_previews_visible(&self) -> bool {
         self.room_preview_surface_visible() && self.room_configuration_id.is_none()

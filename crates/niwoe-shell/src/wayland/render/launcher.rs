@@ -88,7 +88,7 @@ impl NiwoeShell {
         let sidebar_focus = self
             .control_center_nav
             .sidebar_focus
-            .filter(|_| control_center_visible && !self.workspace_state.rooms.wizard.open)
+            .filter(|_| control_center_visible)
             .map(|index| crate::control_center::entry_rect(content_height, index));
         let focus_theme = crate::ui::tokens::theme_from_config(&self.theme);
         let focus_color = crate::ui::tokens::bgra_color(focus_theme.palette.border_focus());
@@ -103,11 +103,8 @@ impl NiwoeShell {
         let panel_preview = if self.panel_settings.open && !self.launcher_settings_open
         {
             let c = niwoe_tokens::ControlCenter::DEFAULT;
-            let preview_width = if self.workspace_state.rooms.wizard.open {
-                crate::room_management_view::first_run::preview_width(content_width)
-            } else {
-                content_width.saturating_sub((c.outer_pad * 2 + c.sidebar_width) as u32)
-            };
+            let preview_width =
+                content_width.saturating_sub((c.outer_pad * 2 + c.sidebar_width) as u32);
             self.panel_form_preview(preview_width)
         } else {
             self.panel_preview.clear();
@@ -157,16 +154,7 @@ impl NiwoeShell {
                     .clamp(0.0, 1.0);
                 (id.as_str(), p)
             });
-            if self.workspace_state.rooms.wizard.open {
-                crate::room_management_view::first_run::draw(
-                    &mut content,
-                    content_width,
-                    content_height,
-                    &self.workspace_state.rooms.wizard,
-                    panel_preview.as_deref(),
-                    &self.theme,
-                );
-            } else if panel_settings_visible {
+            if panel_settings_visible {
                 crate::control_center::panel_page::draw(
                     &mut content,
                     content_width,

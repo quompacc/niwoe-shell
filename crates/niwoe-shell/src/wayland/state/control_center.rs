@@ -31,12 +31,9 @@ impl NiwoeShell {
         self.room_management_open || self.launcher_settings_open || self.panel_settings.open
     }
 
-    /// The Leiste page is in front: open, not covered by a settings page and
-    /// not borrowed by the first-run preview.
+    /// The Leiste page is in front: open and not covered by a settings page.
     pub(crate) fn panel_settings_visible(&self) -> bool {
-        self.panel_settings.open
-            && !self.launcher_settings_open
-            && !self.workspace_state.rooms.wizard.open
+        self.panel_settings.open && !self.launcher_settings_open
     }
 
     pub(crate) fn control_center_page(&self) -> crate::control_center::Page {

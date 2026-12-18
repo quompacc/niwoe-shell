@@ -14,7 +14,6 @@ pub mod chrome;
 pub mod color;
 pub mod control_center;
 pub mod elevation;
-pub mod first_run;
 pub mod font;
 pub mod hub;
 pub mod interaction;
@@ -32,7 +31,6 @@ pub use chrome::{
 pub use color::{contrast_text, relative_luminance, Color, Palette};
 pub use control_center::ControlCenter;
 pub use elevation::Elevation;
-pub use first_run::FirstRun;
 pub use hub::Hub;
 pub use interaction::Interaction;
 pub use radius::Radius;
