@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Baut und testet auf der Zielplattform: Void Linux, glibc, x86_64.
+# Systempakete nur aus den offiziellen Void-Repos; rustup ist selbst ein
+# Void-Paket und holt die Toolchain laut rust-toolchain.toml.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: ghcr.io/void-linux/void-glibc-full:latest
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Install system packages
+        run: |
+          xbps-install -Syu xbps
+          xbps-install -yu
+          xbps-install -y \
+            base-devel bash git curl ca-certificates rustup pkg-config \
+            clang libclang pam-devel \
+            wayland-devel libxkbcommon-devel xkeyboard-config \
+            freetype-devel fontconfig-devel
+
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        run: |
+          rustup-init -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Show toolchain
+        run: |
+          rustup toolchain install
+          rustc --version
+          cargo --version
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: void-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+
+      - name: check
+        run: cargo check --workspace --all-targets --locked
+
+      - name: clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: test (inklusive Guards)
+        run: cargo test --workspace --locked
+
+      - name: Kein Smithay im Abhängigkeitsbaum
+        run: |
+          if grep -qx 'name = "smithay"' Cargo.lock; then
+            echo "smithay steht wieder in Cargo.lock" >&2
+            exit 1
+          fi
