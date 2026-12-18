@@ -52,7 +52,6 @@ impl NiwoeShell {
         self.settings_return_to_panel = false;
         self.panel_settings.open = false;
         self.panel_last_signature = None;
-        self.panel_dirty = true;
         self.settings_pinned_adding = false;
         self.launcher_selected_idx = None;
         self.search_query.clear();
@@ -181,7 +180,6 @@ impl NiwoeShell {
         crate::theme_export::export_theme(&self.theme);
         self.ipc.send(&ShellCommand::ReloadConfig);
         tracing::info!("Theme applied: {}", name);
-        self.panel_dirty = true;
         self.launcher_dirty = true;
         self.calendar_dirty = true;
         self.workspace_dirty = true;

@@ -125,7 +125,6 @@ impl NiwoeShell {
             _ => {}
         }
         self.panel_last_signature = None;
-        self.panel_dirty = true;
         self.draw_panel(qh, RepaintReason::Pointer);
         self.draw_launcher(qh, RepaintReason::Pointer);
     }

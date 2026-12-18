@@ -179,7 +179,6 @@ impl NiwoeShell {
             }
             ShellEvent::AppearanceRefresh => {
                 self.launcher_dirty = true;
-                self.panel_dirty = true;
             }
             ShellEvent::AppearanceThemeSet { theme } => {
                 let name = theme.config_name();
@@ -270,20 +269,17 @@ impl NiwoeShell {
                 let next = (current + delta as i16).clamp(0, 100) as u8;
                 crate::audio::set_default_sink_volume(next);
                 self.audio_snapshot = crate::audio::AudioSnapshot::poll();
-                self.panel_dirty = true;
                 self.volume_osd_pending = true;
                 self.audio_dirty = self.audio_popup_open;
             }
             ShellEvent::AudioVolumeSet { percent } => {
                 crate::audio::set_default_sink_volume(percent.min(100));
                 self.audio_snapshot = crate::audio::AudioSnapshot::poll();
-                self.panel_dirty = true;
                 self.audio_dirty = self.audio_popup_open;
             }
             ShellEvent::AudioMuteToggle => {
                 crate::audio::toggle_default_sink_mute();
                 self.audio_snapshot = crate::audio::AudioSnapshot::poll();
-                self.panel_dirty = true;
                 self.volume_osd_pending = true;
                 self.audio_dirty = self.audio_popup_open;
             }
@@ -295,7 +291,6 @@ impl NiwoeShell {
                         .as_ref()
                         .is_some_and(|d| d.muted),
                 ));
-                self.panel_dirty = true;
                 self.audio_dirty = self.audio_popup_open;
             }
             ShellEvent::PowerProfileSet { profile } => {
@@ -307,7 +302,6 @@ impl NiwoeShell {
                 };
                 self.deck_mutation.power(profile);
                 self.network_dirty = self.network_popup_open;
-                self.panel_dirty = true;
             }
             ShellEvent::PowerSleepPrepared => {
                 // Consumed by the short-lived system-power IPC client. The
@@ -395,7 +389,6 @@ impl NiwoeShell {
                     &self.status_notifier_items,
                 );
                 self.launcher_icons_warmed = false;
-                self.panel_dirty = true;
                 self.launcher_dirty = true;
                 self.calendar_dirty = true;
                 self.workspace_dirty = true;

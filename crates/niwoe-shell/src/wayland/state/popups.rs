@@ -33,7 +33,6 @@ impl NiwoeShell {
         self.settings_return_to_panel = false;
         self.panel_settings.open = false;
         self.panel_last_signature = None;
-        self.panel_dirty = true;
         self.hovered_bento_idx = None;
         self.hub_keyboard_focus = None;
         self.launcher_layer
@@ -54,7 +53,6 @@ impl NiwoeShell {
         self.prepare_settings_category(crate::settings_view::SettingsCategory::SystemOverview);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::SystemOverview);
         self.launcher_dirty = true;
-        self.panel_dirty = true;
     }
 
     fn toggle_launcher(&mut self) {
@@ -112,7 +110,6 @@ impl NiwoeShell {
             self.launcher_settings_open = false;
             self.panel_settings.open = false;
             self.panel_last_signature = None;
-            self.panel_dirty = true;
             self.hub_search_active = false;
             self.settings_category = crate::settings_view::SettingsCategory::default();
             self.launcher_layer
@@ -122,18 +119,14 @@ impl NiwoeShell {
         // Force a panel re-commit on launcher toggle to avoid stale/missing panel attachment.
         self.panel_last_signature = None;
         self.launcher_dirty = true;
-        self.panel_dirty = true;
-        // Temporarily promoted to info! to diagnose the "launcher won't open"
-        // report on real hardware (debug logging is off in prod). Revert once fixed.
-        tracing::info!(
-            "toggle_launcher: open_before={} open_after={} panel_configured={} launcher_configured={} launcher_size={}x{} panel_dirty={} launcher_dirty={} keyboard_focus={:?}",
+        tracing::debug!(
+            "toggle_launcher: open_before={} open_after={} panel_configured={} launcher_configured={} launcher_size={}x{} launcher_dirty={} keyboard_focus={:?}",
             open_before,
             open_after,
             self.panel_configured,
             self.launcher_configured,
             self.launcher_width,
             self.launcher_height,
-            self.panel_dirty,
             self.launcher_dirty,
             self.keyboard_focus
         );
@@ -164,7 +157,6 @@ impl NiwoeShell {
         self.display_pages = Default::default();
         self.request_settings_refresh(category);
         self.launcher_dirty = true;
-        self.panel_dirty = true;
         self.draw_panel(qh, RepaintReason::Pointer);
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
@@ -229,7 +221,6 @@ impl NiwoeShell {
         self.prepare_settings_category(crate::settings_view::SettingsCategory::Sound);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Sound);
         self.launcher_dirty = true;
-        self.panel_dirty = true;
     }
 
     fn open_network_settings_from_tray(&mut self, reason: CommitReason) {
@@ -251,7 +242,6 @@ impl NiwoeShell {
         self.prepare_settings_category(crate::settings_view::SettingsCategory::Network);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         self.launcher_dirty = true;
-        self.panel_dirty = true;
     }
 
     pub(super) fn toggle_calendar_popup(&mut self, reason: CommitReason) {

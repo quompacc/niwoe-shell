@@ -156,7 +156,6 @@ NiwoeShell {
         workspace_indicator_dirty: true,
         workspace_ipc_unavailable_logged: false,
         occupied_unavailable_logged: false,
-        panel_dirty: true,
         launcher_dirty: true,
         ui_preview_widget_state: None,
         panel_widget_state: None,

@@ -183,7 +183,6 @@ impl NiwoeShell {
         self.occupied_state_available = true;
         self.update_occupied_workspaces();
         self.update_focused_title();
-        self.panel_dirty = true;
         self.panel_last_signature = None;
         if self.launcher_state.open {
             self.launcher_dirty = true;

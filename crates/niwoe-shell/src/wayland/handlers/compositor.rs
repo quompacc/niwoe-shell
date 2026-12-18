@@ -37,7 +37,6 @@ impl CompositorHandler for NiwoeShell {
         _time: u32,
     ) {
         if self.panel.wl_surface() == surface {
-            self.panel_dirty = true;
             tracing::trace!(
                 "panel frame callback received: dirty-flag set only (no immediate draw/commit)"
             );

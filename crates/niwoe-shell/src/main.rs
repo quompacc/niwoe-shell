@@ -338,7 +338,6 @@ fn insert_status_notifier_source(
                     panel_view::warm_status_notifier_icons(&mut shell.icon_cache, &items);
                     shell.status_notifier_items = items;
                     shell.status_notifier_menu = None;
-                    shell.panel_dirty = true;
                     shell.draw_panel(&qh, wayland::RepaintReason::Ipc);
                 }
                 ChEvent::Msg(status_notifier::DbusEvent::MenuLayout(menu_state)) => {

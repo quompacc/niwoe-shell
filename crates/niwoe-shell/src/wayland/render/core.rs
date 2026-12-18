@@ -157,11 +157,10 @@ impl NiwoeShell {
     }
     pub(crate) fn draw_panel(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
         debug!(
-            "draw_panel: reason={:?} configured={} width={} panel_dirty={} launcher_open={} commit_expected={}",
+            "draw_panel: reason={:?} configured={} width={} launcher_open={} commit_expected={}",
             reason,
             self.panel_configured,
             self.width,
-            self.panel_dirty,
             self.launcher_state.open,
             self.panel_configured && self.width > 0
         );
@@ -194,7 +193,6 @@ impl NiwoeShell {
             if self.render_stats_enabled {
                 debug!("shell render skip: surface=panel reason=signature-unchanged");
             }
-            self.panel_dirty = false;
             tracing::trace!("draw_panel skipped: unchanged render signature");
             return;
         }
@@ -303,7 +301,6 @@ impl NiwoeShell {
             );
             self.write_panel_click_zones_snapshot(width, height);
             self.panel_last_signature = Some(signature);
-            self.panel_dirty = false;
             return;
         }
     }

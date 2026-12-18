@@ -50,9 +50,8 @@ impl NiwoeShell {
             if !self.launcher_state.open {
                 self.panel_preview.clear();
             }
-            // info! (temp) — diagnosing "launcher won't open": a skip with
             // open=true configured=false means the layer configure never arrived.
-            info!(
+            debug!(
                 "draw_launcher skipped: reason={:?} open={} configured={}",
                 reason, self.launcher_state.open, self.launcher_configured
             );

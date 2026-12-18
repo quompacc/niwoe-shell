@@ -414,7 +414,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) workspace_indicator_dirty: bool,
     pub(crate) workspace_ipc_unavailable_logged: bool,
     pub(crate) occupied_unavailable_logged: bool,
-    pub(crate) panel_dirty: bool,
     pub(crate) launcher_dirty: bool,
     pub(crate) ui_preview_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
     pub(crate) panel_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
