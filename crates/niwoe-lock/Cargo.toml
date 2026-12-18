@@ -7,10 +7,6 @@ edition = "2021"
 name = "niwoe-lock"
 path = "src/main.rs"
 
-[[bin]]
-name = "niwoe-openbsd-auth"
-path = "src/bin/niwoe-openbsd-auth.rs"
-
 [dependencies]
 niwoe-config = { path = "../niwoe-config" }
 niwoe-tokens = { path = "../niwoe-tokens" }

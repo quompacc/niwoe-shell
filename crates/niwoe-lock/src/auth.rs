@@ -1,6 +1,3 @@
-#[cfg(not(target_os = "openbsd"))]
-#[rustfmt::skip]
-mod pam_backend {
 use std::ffi::CString;
 use std::os::raw::{c_int, c_void};
 use std::ptr;
@@ -257,7 +254,10 @@ mod tests {
         // handle (it falls back to "other"), so only the call path is checked.
         let service = std::ffi::CString::new("niwoe-lock-test-nonexistent").unwrap();
         let user = std::ffi::CString::new("nobody").unwrap();
-        let conv = pam_conv { conv: None, appdata_ptr: std::ptr::null_mut() };
+        let conv = pam_conv {
+            conv: None,
+            appdata_ptr: std::ptr::null_mut(),
+        };
         let mut pamh: *mut pam_handle_t = std::ptr::null_mut();
         let rc = unsafe { pam_start(service.as_ptr(), user.as_ptr(), &conv, &mut pamh) };
         if !pamh.is_null() {
@@ -265,57 +265,3 @@ mod tests {
         }
     }
 }
-}
-
-#[cfg(not(target_os = "openbsd"))]
-pub use pam_backend::authenticate;
-
-#[cfg(target_os = "openbsd")]
-mod openbsd_backend {
-    use std::{
-        io::Write,
-        process::{Command, Stdio},
-    };
-
-    use zeroize::Zeroizing;
-
-    use niwoe_lock::auth_protocol::encode_password;
-
-    const AUTH_HELPER: &str = "/usr/local/libexec/niwoe-openbsd-auth";
-
-    /// Ask the narrow setgid-auth helper to authenticate the real caller.
-    pub fn authenticate(_username: &str, password: &Zeroizing<String>) -> bool {
-        let Some(request) = encode_password(password.as_str()) else {
-            return false;
-        };
-        let Ok(mut child) = Command::new(AUTH_HELPER)
-            .env_clear()
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-        else {
-            return false;
-        };
-
-        let Some(mut stdin) = child.stdin.take() else {
-            let _ = child.kill();
-            let _ = child.wait();
-            return false;
-        };
-        if stdin.write_all(&request).is_err() {
-            drop(stdin);
-            let _ = child.wait();
-            return false;
-        }
-        drop(stdin);
-
-        let Ok(output) = child.wait_with_output() else {
-            return false;
-        };
-        output.status.success() && output.stdout.as_slice() == [1]
-    }
-}
-
-#[cfg(target_os = "openbsd")]
-pub use openbsd_backend::authenticate;

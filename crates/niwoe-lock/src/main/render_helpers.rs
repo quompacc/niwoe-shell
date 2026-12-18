@@ -1,41 +1,8 @@
 fn create_anonymous_shm() -> Option<libc::c_int> {
-    #[cfg(target_os = "openbsd")]
-    {
-        unsafe extern "C" {
-            fn shm_mkstemp(template: *mut libc::c_char) -> libc::c_int;
-        }
-
-        let mut template = *b"/niwoe-lock.XXXXXXXXXX\0";
-        // SAFETY: the template is writable, NUL-terminated, and has the six
-        // trailing X characters required by OpenBSD's shm_mkstemp(3).
-        let fd = unsafe { shm_mkstemp(template.as_mut_ptr().cast()) };
-        if fd < 0 {
-            tracing::error!(
-                error = %std::io::Error::last_os_error(),
-                "failed to create OpenBSD lock shared memory"
-            );
-            return None;
-        }
-        if unsafe { libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC) } < 0 {
-            tracing::error!(
-                error = %std::io::Error::last_os_error(),
-                "failed to mark OpenBSD lock shared memory close-on-exec"
-            );
-            if fd >= 0 {
-                unsafe { libc::close(fd) };
-            }
-            return None;
-        }
-        Some(fd)
-    }
-
-    #[cfg(not(target_os = "openbsd"))]
-    {
-        let name = b"niwoe-lock-shm\0";
-        // SAFETY: name is a static NUL-terminated C string.
-        let fd = unsafe { libc::memfd_create(name.as_ptr().cast(), libc::MFD_CLOEXEC) };
-        (fd >= 0).then_some(fd)
-    }
+    let name = b"niwoe-lock-shm\0";
+    // SAFETY: name is a static NUL-terminated C string.
+    let fd = unsafe { libc::memfd_create(name.as_ptr().cast(), libc::MFD_CLOEXEC) };
+    (fd >= 0).then_some(fd)
 }
 
 fn create_shm_buffer(
