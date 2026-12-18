@@ -1,10 +1,11 @@
 //! Read-only package update status for the Settings "Updates" page.
 //!
-//! `apt list --upgradable` is a slow subprocess (seconds, and it can block on
-//! an apt lock), so it must NEVER run on the single-threaded shell event loop
-//! — doing so freezes the whole desktop. Instead it runs once in a background
-//! thread and the result is cached; the page shows a placeholder until it
-//! lands. The parser is unit-tested against fixture output.
+//! `xbps-install -Mun` asks the Void repositories which packages have
+//! updates: `-M` keeps the fetched index in memory, so no root is needed,
+//! and `-n` only reports. It needs the network and can take seconds, so it
+//! runs once in a background thread and the page shows a placeholder until
+//! the cached result lands. The parser is unit-tested against fixture
+//! output.
 
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,8 +21,8 @@ fn cache() -> &'static Mutex<Option<UpdateRows>> {
     CACHE.get_or_init(|| Mutex::new(None))
 }
 
-/// Non-blocking: returns the cached rows, kicking off the background apt query
-/// on first call. Never runs apt on the calling (event-loop) thread, so the
+/// Non-blocking: returns the cached rows, kicking off the background xbps query
+/// on first call. Never runs xbps on the calling (event-loop) thread, so the
 /// shell cannot freeze on it.
 pub fn updates_rows() -> Vec<(String, String)> {
     if !STARTED.swap(true, Ordering::SeqCst) {
@@ -41,93 +42,54 @@ pub fn updates_rows() -> Vec<(String, String)> {
 }
 
 fn query_blocking() -> Vec<(String, String)> {
-    let provider = std::fs::read_to_string("/etc/os-release")
-        .map(|value| provider_for(&value))
-        .unwrap_or(Provider::Unsupported);
-    if provider != Provider::Apt {
-        return vec![
-            (
-                "Paketintegration".into(),
-                if provider == Provider::Fedora {
-                    "Für Fedora/RPM-Systeme noch nicht verfügbar"
-                } else {
-                    "Für dieses System noch nicht verfügbar"
-                }
-                .into(),
-            ),
-            (
-                "Aktualisierungsstatus".into(),
-                "Kann derzeit nicht ermittelt werden".into(),
-            ),
-        ];
-    }
-    match Command::new("apt")
+    match Command::new("xbps-install")
         .env("LC_ALL", "C")
-        .args(["list", "--upgradable"])
+        .arg("-Mun")
         .output()
     {
         Ok(out) if out.status.success() => {
-            rows_from(&parse_upgradable(&String::from_utf8_lossy(&out.stdout)))
+            rows_from(&parse_updates(&String::from_utf8_lossy(&out.stdout)))
         }
-        _ => vec![(
-            "Paketstatus nicht verfügbar".into(),
-            "Die lokale Paketliste konnte nicht gelesen werden.".into(),
-        )],
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Provider {
-    Apt,
-    Fedora,
-    Unsupported,
-}
-
-fn provider_for(os_release: &str) -> Provider {
-    let value = |key: &str| {
-        os_release
-            .lines()
-            .filter_map(|line| line.split_once('='))
-            .find(|(name, _)| *name == key)
-            .map(|(_, value)| value.trim().trim_matches(['\'', '"']))
-            .unwrap_or("")
-    };
-    match value("ID") {
-        "debian" | "ubuntu" => Provider::Apt,
-        "fedora" | "rhel" | "centos" => Provider::Fedora,
-        "" => Provider::Unsupported,
-        _ => {
-            let like = value("ID_LIKE").split_whitespace().collect::<Vec<_>>();
-            if like
-                .iter()
-                .any(|id| matches!(*id, "fedora" | "rhel" | "centos"))
-            {
-                Provider::Fedora
-            } else if like.contains(&"debian") || like.contains(&"ubuntu") {
-                Provider::Apt
-            } else {
-                Provider::Unsupported
-            }
+        Ok(out) => {
+            tracing::warn!(
+                "xbps-install -Mun exited {:?}: {}",
+                out.status,
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+            unavailable()
+        }
+        Err(error) => {
+            tracing::warn!("xbps-install not runnable: {error}");
+            unavailable()
         }
     }
 }
 
-fn parse_upgradable(stdout: &str) -> Vec<String> {
+fn unavailable() -> Vec<(String, String)> {
+    vec![(
+        "Paketstatus nicht verfügbar".into(),
+        "Die Paketquellen konnten nicht abgefragt werden.".into(),
+    )]
+}
+
+/// Package names with an update, from `xbps-install -n` output:
+/// `pkgver action arch repository installed_size download_size`.
+fn parse_updates(stdout: &str) -> Vec<String> {
     stdout
         .lines()
-        .filter(|line| line.contains("upgradable from:"))
-        .filter_map(|line| line.split('/').next())
-        .map(|name| name.trim().to_string())
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            let pkgver = fields.next()?;
+            (fields.next()? == "update").then_some(pkgver)
+        })
+        .filter_map(|pkgver| pkgver.rsplit_once('-').map(|(name, _)| name.to_string()))
         .filter(|name| !name.is_empty())
         .collect()
 }
 
 fn rows_from(packages: &[String]) -> Vec<(String, String)> {
     if packages.is_empty() {
-        return vec![(
-            "Lokale Paketliste".into(),
-            "Keine Aktualisierungen in dieser Liste gemeldet".into(),
-        )];
+        return vec![("Paketquellen".into(), "Alle Pakete sind aktuell".into())];
     }
     let mut rows = vec![("Verfügbare Updates".to_string(), packages.len().to_string())];
     for pkg in packages.iter().take(MAX_LISTED) {
@@ -144,58 +106,31 @@ fn rows_from(packages: &[String]) -> Vec<(String, String)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_upgradable, provider_for, rows_from, Provider};
+    use super::{parse_updates, rows_from};
 
     #[test]
-    fn provider_uses_distribution_identity_and_never_apt_for_fedora() {
-        for input in [
-            "ID=fedora\nID_LIKE=debian",
-            "ID=rhel",
-            "ID=custom\nID_LIKE=\"fedora rhel\"",
-        ] {
-            assert_eq!(provider_for(input), Provider::Fedora);
-        }
-        for input in [
-            "ID=debian",
-            "ID=ubuntu",
-            "ID=mint\nID_LIKE=\"ubuntu debian\"",
-        ] {
-            assert_eq!(provider_for(input), Provider::Apt);
-        }
-        for input in [
-            "",
-            "PRETTY_NAME=Ubuntu",
-            "ID=arch",
-            "ID=custom\nID_LIKE=notdebian",
-        ] {
-            assert_eq!(provider_for(input), Provider::Unsupported);
-        }
-    }
-
-    #[test]
-    fn parse_extracts_package_names() {
-        let out = "Listing...\n\
-            firefox/stable 120.0 amd64 [upgradable from: 119.0]\n\
-            vim/stable 9.1 amd64 [upgradable from: 9.0]\n";
+    fn parse_extracts_names_of_updates_only() {
+        let out = "\
+foot-1.21.0_1 update x86_64 https://repo-default.voidlinux.org/current 1180160 512000
+libfoo2-2.0_1 install x86_64 https://repo-default.voidlinux.org/current 20480 8192
+xdg-desktop-portal-gtk-1.15.2_1 update x86_64 https://repo-default.voidlinux.org/current 300000 90000
+";
         assert_eq!(
-            parse_upgradable(out),
-            vec!["firefox".to_string(), "vim".to_string()]
+            parse_updates(out),
+            vec!["foot".to_string(), "xdg-desktop-portal-gtk".to_string()]
         );
     }
 
     #[test]
-    fn parse_ignores_header_and_blanks() {
-        assert!(parse_upgradable("Listing...\n\n").is_empty());
+    fn parse_ignores_blanks_and_noise() {
+        assert!(parse_updates("\n  \nfoo\n").is_empty());
     }
 
     #[test]
     fn rows_up_to_date_when_empty() {
         assert_eq!(
             rows_from(&[]),
-            vec![(
-                "Lokale Paketliste".into(),
-                "Keine Aktualisierungen in dieser Liste gemeldet".into()
-            )]
+            vec![("Paketquellen".into(), "Alle Pakete sind aktuell".into())]
         );
     }
 
