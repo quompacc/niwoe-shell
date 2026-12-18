@@ -121,6 +121,41 @@ ist unverändert (Commit `1ee5fc5`). Auf echter Hardware noch nicht geprüft.
 Sitzung). Zurück mit
 `virsh -c qemu:///session snapshot-revert niwoe-void phase1-niri-laeuft`.
 
+## Technik-Test Glas (18.12.2026, in der VM gesehen)
+
+Wegwerf-Programm außerhalb des Repos (smithay-client-toolkit 0.19,
+wayland-protocols 0.32.12 mit `staging`, tiny-skia, also nur vorhandene
+Abhängigkeiten), unter niri 26.04 in der VM mit virgl.
+
+- **`ext-background-effect-v1` wird von niri angeboten**, Fähigkeit `blur`.
+  Die Shell kann die Unschärfe also selbst und genau für ihre Flächen
+  anfordern; eine niri-Regel für die Unschärfe ist nicht nötig.
+- **Runde Ecken:** Die Blur-Fläche ist eine `wl_region` aus Rechtecken. Mit
+  eckiger Region ragt die Unschärfe sichtbar über die Rundung hinaus. Mit
+  einem Rechteck-Kern plus einer 1-px-Zeile je Pixelreihe in den Ecken
+  (Radius 22/24 → rund 45 Rechtecke je Fläche) sind die Ecken auch bei
+  6-facher Vergrößerung sauber.
+- **Mehrere Inseln auf einer Fläche gehen:** Eine Layer-Fläche über die volle
+  Breite mit drei Inseln; nur die Inseln werden weichgezeichnet, die Lücken
+  bleiben scharf. Eingaben über `set_input_region` nur auf den Inseln. Für
+  Phase 2 heißt das: Die Leiste bleibt eine Fläche.
+- **Xray:** Standardmäßig zeigt niri hinter der Unschärfe nur das Wallpaper,
+  Fenster dahinter werden ausgeblendet. Mit
+  `layer-rule { match namespace="…"; background-effect { xray false } }`
+  wird der echte Inhalt dahinter weichgezeichnet. Für die Leiste reicht Xray,
+  für Hub, Verlauf und Toasts sollte `xray false` gelten. Das muss in die
+  niri-Konfiguration, die NIWOE ausliefert.
+- **Last (niri, CPU in der VM, je 10 s):** Leerlauf mit und ohne Unschärfe
+  praktisch 0. Bei Fensterwechsel alle 0,1 s hinter dem Hub (ohne Xray):
+  0,82 s ohne, 0,92 s mit Unschärfe, also rund 12 % mehr. GPU-Last auf dem
+  Host nicht gemessen (`nvidia-smi` fehlt).
+- **VM-Anzeige umgestellt:** SPICE mit 3D hat die VM einmal komplett hängen
+  lassen (`No virgl contexts available on host`, im QEMU-Log `spice: no
+  gl-draw-done within one second`). Jetzt `egl-headless` plus SPICE ohne 3D;
+  seitdem stabil. Wahrscheinlich war das auch die Ursache für das Hängen beim
+  Herunterfahren (Punkt 9 oben), noch nicht erneut geprüft.
+- Zum Testen läuft `swaybg` mit dem dunklen Wallpaper (Paket `swaybg`).
+
 ## Designrichtung (abgenommen, steht in `DESIGN.md`)
 
 Entscheidungen des Nutzers vom 18.12.2026, Vergleichsseite „NIWOE Farbvergleich:

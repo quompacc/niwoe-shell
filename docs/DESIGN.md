@@ -75,6 +75,12 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
 
 ## Typografie
 
+- UI-Schrift ist **Inter** (Entscheidung vom 18.12.2026, wie in den
+  Entwürfen). Sie kommt aus dem offiziellen Void-Paket `font-inter` und wird
+  nicht in die Shell eingebaut. Der Standardwert `"Inter 11"` in
+  `niwoe-config` passt schon dazu.
+- Ersatzschrift ist das eingebaute Adwaita Sans aus `niwoe-tokens`, falls
+  Inter fehlt.
 - Sans-Größen 12 / 14 / 18 / 28.
 - Serif nur für große Überschriften. Das UI muss auch ohne Serif vollständig
   lesbar sein.
