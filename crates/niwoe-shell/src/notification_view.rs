@@ -445,8 +445,17 @@ fn text_row(
     paint_text(canvas, &text, x, y + (height + text_h) / 2, size, color);
 }
 
+/// Longest text the two-line wrap will look at.
+const WRAP_MAX_CHARS: usize = 512;
+
 /// Split `text` into two lines at word boundaries; the second is cut.
 fn wrap_two(text: &str, width: i32, size: f32) -> (String, String) {
+    // Intake already bounds the body; this keeps the measuring work bounded
+    // regardless of the caller.
+    let text = match text.char_indices().nth(WRAP_MAX_CHARS) {
+        Some((end, _)) => &text[..end],
+        None => text,
+    };
     if measure_text(text, size).0 <= width {
         return (text.to_owned(), String::new());
     }

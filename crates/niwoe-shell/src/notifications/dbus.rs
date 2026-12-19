@@ -14,13 +14,16 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use smithay_client_toolkit::reexports::calloop::channel as cchannel;
 use tracing::{error, info, warn};
-use zbus::{connection::Builder, fdo, interface, zvariant::OwnedValue};
+use zbus::{connection::Builder, fdo, interface, message::Header, zvariant::OwnedValue};
 
+use super::intake::{
+    sanitize_text, SenderTracker, MAX_APP_BYTES, MAX_BODY_BYTES, MAX_SUMMARY_BYTES,
+};
 use super::state::{expires_in_from_timeout, Notification, Urgency};
 
 const SERVICE_NAME: &str = "org.freedesktop.Notifications";
@@ -42,6 +45,8 @@ struct NotificationsService {
     /// reuse it instead of allocating a new one.
     next_id: Arc<AtomicU32>,
     tx: cchannel::Sender<DbusEvent>,
+    /// Who created which id; only that sender may replace it.
+    senders: Mutex<SenderTracker>,
 }
 
 #[interface(name = "org.freedesktop.Notifications")]
@@ -58,11 +63,18 @@ impl NotificationsService {
         _actions: Vec<String>,
         hints: HashMap<String, OwnedValue>,
         expire_timeout: i32,
+        #[zbus(header)] header: Header<'_>,
     ) -> fdo::Result<u32> {
-        let id = if replaces_id == 0 {
-            self.next_id.fetch_add(1, Ordering::Relaxed)
-        } else {
-            replaces_id
+        let sender = header.sender().map(|name| name.as_str().to_owned());
+        let id = {
+            let mut senders = self.senders.lock().unwrap_or_else(|e| e.into_inner());
+            let id = if replaces_id != 0 && senders.may_replace(replaces_id, sender.as_deref()) {
+                replaces_id
+            } else {
+                self.next_id.fetch_add(1, Ordering::Relaxed)
+            };
+            senders.record(id, sender.as_deref());
+            id
         };
         let urgency = hints
             .get("urgency")
@@ -72,9 +84,9 @@ impl NotificationsService {
 
         let notif = Notification {
             id,
-            app: app_name,
-            title: summary,
-            body,
+            app: sanitize_text(&app_name, MAX_APP_BYTES, false),
+            title: sanitize_text(&summary, MAX_SUMMARY_BYTES, false),
+            body: sanitize_text(&body, MAX_BODY_BYTES, true),
             urgency,
             created_at: Instant::now(),
             expires_in: expires_in_from_timeout(expire_timeout),
@@ -152,6 +164,7 @@ async fn run(tx: cchannel::Sender<DbusEvent>) -> zbus::Result<()> {
     let service = NotificationsService {
         next_id: Arc::new(AtomicU32::new(1)),
         tx,
+        senders: Mutex::new(SenderTracker::default()),
     };
     let _conn = Builder::session()?
         .name(SERVICE_NAME)?

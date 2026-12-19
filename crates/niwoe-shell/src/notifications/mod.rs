@@ -10,6 +10,7 @@
 
 pub mod center;
 pub mod dbus;
+mod intake;
 pub mod state;
 
 pub use center::NotificationCenter;

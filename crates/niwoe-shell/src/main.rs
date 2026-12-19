@@ -378,9 +378,9 @@ fn insert_notifications_source(
                 ChEvent::Msg(notifications::DbusEvent::Notify(n)) => {
                     tracing::info!(
                         id = n.id,
-                        app = %n.app,
-                        title = %n.title,
-                        body = %n.body,
+                        app_len = n.app.len(),
+                        title_len = n.title.len(),
+                        body_len = n.body.len(),
                         urgency = ?n.urgency,
                         "notifications: incoming"
                     );
