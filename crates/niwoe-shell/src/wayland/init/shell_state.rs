@@ -206,21 +206,23 @@ NiwoeShell {
         calendar_display_policy: CalendarDisplayPolicy::default(),
         panel_last_signature: None,
         panel_preview: Default::default(),
-        repaint_stats: Default::default(),
-        repaint_stats_enabled: flags::enabled("NIWOE_SHELL_REPAINT_STATS"),
-        last_repaint_stats_log: Instant::now(),
-        commit_stats: CommitStats::default(),
-        commit_stats_enabled,
-        last_commit_stats_log: Instant::now(),
-        render_stats: Default::default(),
-        render_stats_enabled,
-        last_render_stats_log: Instant::now(),
-        commit_info_until: Instant::now()
-            + if commit_stats_enabled {
-                std::time::Duration::from_secs(5)
-            } else {
-                std::time::Duration::ZERO
-            },
+        stats: super::shell::Diagnostics {
+            repaint: Default::default(),
+            repaint_enabled: flags::enabled("NIWOE_SHELL_REPAINT_STATS"),
+            last_repaint_log: Instant::now(),
+            commit: CommitStats::default(),
+            commit_enabled: commit_stats_enabled,
+            last_commit_log: Instant::now(),
+            render: Default::default(),
+            render_enabled: render_stats_enabled,
+            last_render_log: Instant::now(),
+            commit_info_until: Instant::now()
+                + if commit_stats_enabled {
+                    std::time::Duration::from_secs(5)
+                } else {
+                    std::time::Duration::ZERO
+                },
+        },
         last_clock: String::new(),
         tick_timer: Default::default(),
         exit: false,

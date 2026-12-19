@@ -144,12 +144,12 @@ impl NiwoeShell {
     }
 
     pub(crate) fn commit_surface(&mut self, surface_kind: CommitSurfaceKind, reason: CommitReason) {
-        self.commit_stats.record(surface_kind, reason);
+        self.stats.commit.record(surface_kind, reason);
         match surface_kind {
-            CommitSurfaceKind::Panel => self.render_stats.panel.commits += 1,
-            CommitSurfaceKind::Launcher => self.render_stats.launcher.commits += 1,
+            CommitSurfaceKind::Panel => self.stats.render.panel.commits += 1,
+            CommitSurfaceKind::Launcher => self.stats.render.launcher.commits += 1,
         }
-        if self.commit_stats_enabled && std::time::Instant::now() <= self.commit_info_until {
+        if self.stats.commit_enabled && std::time::Instant::now() <= self.stats.commit_info_until {
             info!(
                 "shell commit: surface={} reason={}",
                 Self::commit_surface_label(surface_kind),
@@ -183,7 +183,7 @@ impl NiwoeShell {
             );
             return;
         }
-        self.repaint_stats.record_panel(reason);
+        self.stats.repaint.record_panel(reason);
 
         let panel_active_workspace = self.panel_active_workspace();
         let panel_window_entries = self.panel_window_entries(panel_active_workspace);
@@ -196,19 +196,19 @@ impl NiwoeShell {
         };
         let signature = self.panel_render_signature(width, height, panel_active_workspace, &clock);
         if self.panel_last_signature.as_ref() == Some(&signature) {
-            self.render_stats.panel.skips += 1;
+            self.stats.render.panel.skips += 1;
             debug!(
                 "draw_panel skipped: reason={:?} commit=no signature_unchanged=true",
                 reason
             );
-            if self.render_stats_enabled {
+            if self.stats.render_enabled {
                 debug!("shell render skip: surface=panel reason=signature-unchanged");
             }
             tracing::trace!("draw_panel skipped: unchanged render signature");
             return;
         }
-        self.render_stats.panel.renders += 1;
-        if self.render_stats_enabled {
+        self.stats.render.panel.renders += 1;
+        if self.stats.render_enabled {
             let old_sig = self
                 .panel_last_signature
                 .as_ref()

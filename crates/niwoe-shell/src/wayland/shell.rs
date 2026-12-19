@@ -1,4 +1,4 @@
-use std::{cell::RefCell, time::Instant};
+use std::cell::RefCell;
 
 use super::types::OutputWorkspaceState;
 use niwoe_config::ThemeConfig;
@@ -45,6 +45,9 @@ pub(crate) use network::NetworkUi;
 
 mod audio;
 pub(crate) use audio::AudioUi;
+
+mod stats;
+pub(crate) use stats::Diagnostics;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -379,16 +382,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) calendar_display_policy: CalendarDisplayPolicy,
     pub(crate) panel_last_signature: Option<PanelRenderSignature>,
     pub(crate) panel_preview: super::panel_preview::PanelPreviewCache,
-    pub(crate) repaint_stats: RepaintStats,
-    pub(crate) repaint_stats_enabled: bool,
-    pub(crate) last_repaint_stats_log: Instant,
-    pub(crate) commit_stats: CommitStats,
-    pub(crate) commit_stats_enabled: bool,
-    pub(crate) last_commit_stats_log: Instant,
-    pub(crate) render_stats: ShellRenderStats,
-    pub(crate) render_stats_enabled: bool,
-    pub(crate) last_render_stats_log: Instant,
-    pub(crate) commit_info_until: Instant,
+    pub(crate) stats: Diagnostics,
     pub(crate) last_clock: String,
     pub(crate) tick_timer: super::tick::TickTimer,
     pub(crate) exit: bool,

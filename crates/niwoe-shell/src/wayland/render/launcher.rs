@@ -60,7 +60,7 @@ impl NiwoeShell {
             return;
         }
         self.prepare_hub();
-        self.repaint_stats.record_launcher(reason);
+        self.stats.repaint.record_launcher(reason);
 
         let width = if self.launcher_is_fullscreen {
             self.surfaces.launcher.width
@@ -81,7 +81,7 @@ impl NiwoeShell {
             LAUNCHER_WIDTH,
             LAUNCHER_HEIGHT
         );
-        self.render_stats.launcher.renders += 1;
+        self.stats.render.launcher.renders += 1;
 
         let (content_width, content_height) = self.launcher_content_size();
         let (fitted_width, fitted_height) = self.launcher_fitted_size();

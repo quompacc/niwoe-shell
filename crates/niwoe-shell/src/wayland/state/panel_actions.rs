@@ -301,91 +301,91 @@ impl NiwoeShell {
     }
 
     fn maybe_log_repaint_stats(&mut self, now: Instant) {
-        if !self.repaint_stats_enabled {
+        if !self.stats.repaint_enabled {
             return;
         }
-        if now.duration_since(self.last_repaint_stats_log) < Duration::from_secs(1) {
+        if now.duration_since(self.stats.last_repaint_log) < Duration::from_secs(1) {
             return;
         }
-        self.last_repaint_stats_log = now;
-        if !self.repaint_stats.has_activity() {
+        self.stats.last_repaint_log = now;
+        if !self.stats.repaint.has_activity() {
             return;
         }
         info!(
             "shell repaint summary: panel_draws={} launcher_draws={} panel(ipc={} clock={} layer={} pointer={} keyboard={} frame={} other={}) launcher(ipc={} layer={} pointer={} keyboard={} toggle={} frame={} other={})",
-            self.repaint_stats.panel_draws,
-            self.repaint_stats.launcher_draws,
-            self.repaint_stats.panel_ipc,
-            self.repaint_stats.panel_clock,
-            self.repaint_stats.panel_layer_configure,
-            self.repaint_stats.panel_pointer,
-            self.repaint_stats.panel_keyboard,
-            self.repaint_stats.panel_compositor_frame,
-            self.repaint_stats.panel_other,
-            self.repaint_stats.launcher_ipc,
-            self.repaint_stats.launcher_layer_configure,
-            self.repaint_stats.launcher_pointer,
-            self.repaint_stats.launcher_keyboard,
-            self.repaint_stats.launcher_toggle,
-            self.repaint_stats.launcher_compositor_frame,
-            self.repaint_stats.launcher_other
+            self.stats.repaint.panel_draws,
+            self.stats.repaint.launcher_draws,
+            self.stats.repaint.panel_ipc,
+            self.stats.repaint.panel_clock,
+            self.stats.repaint.panel_layer_configure,
+            self.stats.repaint.panel_pointer,
+            self.stats.repaint.panel_keyboard,
+            self.stats.repaint.panel_compositor_frame,
+            self.stats.repaint.panel_other,
+            self.stats.repaint.launcher_ipc,
+            self.stats.repaint.launcher_layer_configure,
+            self.stats.repaint.launcher_pointer,
+            self.stats.repaint.launcher_keyboard,
+            self.stats.repaint.launcher_toggle,
+            self.stats.repaint.launcher_compositor_frame,
+            self.stats.repaint.launcher_other
         );
-        self.repaint_stats.reset();
+        self.stats.repaint.reset();
     }
 
     fn maybe_log_commit_stats(&mut self, now: Instant) {
-        if !self.commit_stats_enabled {
+        if !self.stats.commit_enabled {
             return;
         }
-        if now.duration_since(self.last_commit_stats_log) < Duration::from_secs(1) {
+        if now.duration_since(self.stats.last_commit_log) < Duration::from_secs(1) {
             return;
         }
-        self.last_commit_stats_log = now;
-        if !self.commit_stats.has_activity() {
+        self.stats.last_commit_log = now;
+        if !self.stats.commit.has_activity() {
             return;
         }
         info!(
             "shell commit summary: total={} panel(initial_create={} configure_ack={} draw_panel={} draw_launcher={} event_loop_tick={} input={} other={}) launcher(initial_create={} configure_ack={} draw_panel={} draw_launcher={} event_loop_tick={} input={} other={})",
-            self.commit_stats.total(),
-            self.commit_stats.panel.initial_create,
-            self.commit_stats.panel.configure_ack,
-            self.commit_stats.panel.draw_panel,
-            self.commit_stats.panel.draw_launcher,
-            self.commit_stats.panel.event_loop_tick,
-            self.commit_stats.panel.input,
-            self.commit_stats.panel.unknown_other,
-            self.commit_stats.launcher.initial_create,
-            self.commit_stats.launcher.configure_ack,
-            self.commit_stats.launcher.draw_panel,
-            self.commit_stats.launcher.draw_launcher,
-            self.commit_stats.launcher.event_loop_tick,
-            self.commit_stats.launcher.input,
-            self.commit_stats.launcher.unknown_other
+            self.stats.commit.total(),
+            self.stats.commit.panel.initial_create,
+            self.stats.commit.panel.configure_ack,
+            self.stats.commit.panel.draw_panel,
+            self.stats.commit.panel.draw_launcher,
+            self.stats.commit.panel.event_loop_tick,
+            self.stats.commit.panel.input,
+            self.stats.commit.panel.unknown_other,
+            self.stats.commit.launcher.initial_create,
+            self.stats.commit.launcher.configure_ack,
+            self.stats.commit.launcher.draw_panel,
+            self.stats.commit.launcher.draw_launcher,
+            self.stats.commit.launcher.event_loop_tick,
+            self.stats.commit.launcher.input,
+            self.stats.commit.launcher.unknown_other
         );
-        self.commit_stats.reset();
+        self.stats.commit.reset();
     }
 
     fn maybe_log_render_stats(&mut self, now: Instant) {
-        if !self.render_stats_enabled {
+        if !self.stats.render_enabled {
             return;
         }
-        if now.duration_since(self.last_render_stats_log) < Duration::from_secs(1) {
+        if now.duration_since(self.stats.last_render_log) < Duration::from_secs(1) {
             return;
         }
-        self.last_render_stats_log = now;
-        if !self.render_stats.has_activity() {
+        self.stats.last_render_log = now;
+        if !self.stats.render.has_activity() {
             return;
         }
         info!(
             "shell render summary: panel(renders={} skips={} commits={}) launcher(renders={} skips={} commits={})",
-            self.render_stats.panel.renders,
-            self.render_stats.panel.skips,
-            self.render_stats.panel.commits,
-            self.render_stats.launcher.renders,
-            self.render_stats.launcher.skips,
-            self.render_stats.launcher.commits
+            self.stats.render.panel.renders,
+            self.stats.render.panel.skips,
+            self.stats.render.panel.commits,
+            self.stats.render.launcher.renders,
+            self.stats.render.launcher.skips,
+            self.stats.render.launcher.commits
         );
-        self.render_stats.reset();
+        self.stats.render.reset();
     }
 }
 
