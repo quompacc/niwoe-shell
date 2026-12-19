@@ -12,6 +12,7 @@ include!("content/updates.rs");
 include!("content/sound.rs");
 include!("content/printers.rs");
 include!("content/cursor.rs");
+include!("content/input.rs");
 
 /// Everything the settings pages show, borrowed from the shell. Built once
 /// per draw by `NiwoeShell::settings_state`.
@@ -31,6 +32,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) available_cursor_themes: &'a [String],
     pub(crate) current_cursor_theme: &'a str,
     pub(crate) idle_timeout_secs: Option<u64>,
+    pub(crate) input: &'a niwoe_config::InputConfig,
+    pub(crate) touchpad_present: bool,
     pub(crate) pinned_apps: &'a [PinnedApp],
     pub(crate) output_workspaces: &'a [OutputWorkspaceState],
     pub(crate) display_mode_dropdown_open: Option<usize>,
@@ -126,6 +129,7 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Sound => build_sound_content(&content_ctx),
         SettingsCategory::Printers => build_printers_content(&content_ctx),
         SettingsCategory::Cursor => build_cursor_content(&content_ctx),
+        SettingsCategory::Input => build_input_content(&content_ctx),
     };
 
     let title_width = content_w as i32

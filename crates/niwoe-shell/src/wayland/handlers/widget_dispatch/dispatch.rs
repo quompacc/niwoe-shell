@@ -37,6 +37,7 @@ impl NiwoeShell {
             | WidgetAction::SetCursorSize(_)
             | WidgetAction::ApplyCursorThemeByIndex(_)
             | WidgetAction::SetIdleTimeout(_)
+            | WidgetAction::SetInput(_)
             | WidgetAction::SetDefaultSinkVolume(_)
             | WidgetAction::ToggleDefaultSinkMute
             | WidgetAction::SetDefaultAudioOutput(_)
@@ -221,6 +222,16 @@ impl NiwoeShell {
                             crate::niri_settings::cursor_kdl(&name, self.cursor_size),
                         );
                     }
+                }
+                self.draw_launcher(qh, RepaintReason::Pointer);
+            }
+            WidgetAction::SetInput(change) => {
+                if crate::input_settings::apply(&change, &mut self.input_config) {
+                    niwoe_config::NiwoeConfig::save_input(&self.input_config);
+                    crate::niri_settings::write(
+                        "input",
+                        crate::niri_settings::input_kdl(&self.input_config),
+                    );
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }

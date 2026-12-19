@@ -21,6 +21,7 @@ mod hub_state;
 mod hub_view;
 mod icons;
 mod idle;
+mod input_settings;
 mod landscape;
 mod launcher;
 mod network;

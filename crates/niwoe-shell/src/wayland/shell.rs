@@ -368,6 +368,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) cursor_theme: String,
     pub(crate) idle_timeout_secs: Option<u64>,
     pub(crate) idle: crate::idle::Idle,
+    pub(crate) input_config: niwoe_config::InputConfig,
     pub(crate) theme: ThemeConfig,
     pub(crate) font: RefCell<Option<TextRenderer>>,
     pub(crate) icon_cache: IconCache,

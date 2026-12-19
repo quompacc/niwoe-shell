@@ -41,6 +41,7 @@ pub enum SettingsCategory {
     Network,
     Bluetooth,
     Sound,
+    Input,
     Printers,
     Power,
     Users,
@@ -58,6 +59,7 @@ impl SettingsCategory {
         SettingsCategory::Network,
         SettingsCategory::Bluetooth,
         SettingsCategory::Sound,
+        SettingsCategory::Input,
         SettingsCategory::Printers,
     ];
 
@@ -87,6 +89,7 @@ impl SettingsCategory {
             SettingsCategory::Network => "Netzwerk",
             SettingsCategory::Bluetooth => "Bluetooth",
             SettingsCategory::Sound => "Audio",
+            SettingsCategory::Input => "Eingabe",
             SettingsCategory::Printers => "Drucker",
             SettingsCategory::Power => "Energie",
             SettingsCategory::Users => "Benutzer",
@@ -106,6 +109,7 @@ impl SettingsCategory {
             SettingsCategory::Network => "settings-cat-network",
             SettingsCategory::Bluetooth => "settings-cat-bluetooth",
             SettingsCategory::Sound => "settings-cat-sound",
+            SettingsCategory::Input => "settings-cat-input",
             SettingsCategory::Printers => "settings-cat-printers",
             SettingsCategory::Power => "settings-cat-power",
             SettingsCategory::Users => "settings-cat-users",
@@ -222,6 +226,17 @@ impl SettingsCategory {
                 "wiedergabe",
             ],
             SettingsCategory::Printers => &["drucker", "printer", "cups", "drucken", "scan"],
+            SettingsCategory::Input => &[
+                "tastatur",
+                "keyboard",
+                "layout",
+                "tastenwiederholung",
+                "maus",
+                "mouse",
+                "touchpad",
+                "zeigergeschwindigkeit",
+                "scrollen",
+            ],
             SettingsCategory::Power => &[
                 "energie",
                 "power",
@@ -474,7 +489,7 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = categories.iter().copied().collect();
 
-        assert_eq!(categories.len(), 12);
+        assert_eq!(categories.len(), 13);
         assert!(!categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));

@@ -273,6 +273,8 @@ fn test_tree_with_display(
             available_cursor_themes: &cursor_themes,
             current_cursor_theme: "",
             idle_timeout_secs: None,
+            input: &niwoe_config::InputConfig::default(),
+            touchpad_present: false,
             pinned_apps: &[],
             output_workspaces: outputs,
             display_mode_dropdown_open: dropdown,

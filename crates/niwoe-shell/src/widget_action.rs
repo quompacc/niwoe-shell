@@ -35,6 +35,7 @@ const SETTINGS_CATEGORY_ACTIONS: &[(&str, SettingsCategory)] = &[
     ("settings-cat-network", SettingsCategory::Network),
     ("settings-cat-bluetooth", SettingsCategory::Bluetooth),
     ("settings-cat-sound", SettingsCategory::Sound),
+    ("settings-cat-input", SettingsCategory::Input),
     ("settings-cat-printers", SettingsCategory::Printers),
     ("settings-cat-power", SettingsCategory::Power),
     ("settings-cat-users", SettingsCategory::Users),
@@ -68,6 +69,7 @@ pub(crate) enum WidgetAction {
     SetCursorSize(u32),
     ApplyCursorThemeByIndex(usize),
     SetIdleTimeout(Option<u64>),
+    SetInput(crate::input_settings::InputChange),
     SetDefaultSinkVolume(u8),
     ToggleDefaultSinkMute,
     SetDefaultAudioOutput(usize),
@@ -122,6 +124,7 @@ const DEFAULT_APPS_SET_PREFIX: &str = "default-apps-set-";
 
 pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
     exact_action_for_id(id)
+        .or_else(|| crate::input_settings::change_for_id(id).map(WidgetAction::SetInput))
         .or_else(|| {
             crate::control_center::PAGES
                 .into_iter()

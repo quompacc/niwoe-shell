@@ -137,6 +137,8 @@ impl NiwoeShell {
             available_cursor_themes: &self.available_cursor_themes,
             current_cursor_theme: &self.cursor_theme,
             idle_timeout_secs: self.idle_timeout_secs,
+            input: &self.input_config,
+            touchpad_present: crate::input_settings::touchpad_present(),
             pinned_apps: &self.pinned_apps,
             output_workspaces: &self.output_workspaces,
             display_mode_dropdown_open: self.display_mode_dropdown_open,

@@ -38,6 +38,7 @@ fn page_categories(page: crate::control_center::Page) -> &'static [SettingsCateg
             Category::Network,
             Category::Bluetooth,
             Category::Sound,
+            Category::Input,
             Category::Printers,
             Category::Power,
         ],
@@ -153,7 +154,7 @@ mod navigation_tests {
         .flat_map(page_categories)
         .copied()
         .collect();
-        assert_eq!(exposed.len(), 12);
+        assert_eq!(exposed.len(), 13);
         for category in SettingsCategory::ALL.iter().flat_map(|group| group.iter()) {
             assert!(exposed.contains(category));
         }

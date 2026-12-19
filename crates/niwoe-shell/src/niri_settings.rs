@@ -51,6 +51,66 @@ pub(crate) fn sync_from_config(config: &niwoe_config::NiwoeConfig) {
     if let Some(cursor) = &config.cursor {
         write("cursor", cursor_kdl(&cursor.theme, cursor.size));
     }
+    if !config.input.is_empty() {
+        write("input", input_kdl(&config.input));
+    }
+}
+
+/// niri's `input` section with only the chosen values. niri flags such as
+/// `tap` cannot be switched off from an included file, so "off" means the
+/// flag is left out; NIWOE's own niri config does not set them.
+pub(crate) fn input_kdl(input: &niwoe_config::InputConfig) -> String {
+    let mut keyboard = String::new();
+    if let Some(layout) = &input.keyboard_layout {
+        let _ = writeln!(
+            keyboard,
+            "        xkb {{\n            layout {}\n        }}",
+            kdl_string(layout)
+        );
+    }
+    if let Some(delay) = input.repeat_delay {
+        let _ = writeln!(keyboard, "        repeat-delay {delay}");
+    }
+    if let Some(rate) = input.repeat_rate {
+        let _ = writeln!(keyboard, "        repeat-rate {rate}");
+    }
+    let mut mouse = String::new();
+    if let Some(speed) = input.mouse_speed {
+        let _ = writeln!(mouse, "        accel-speed {}", kdl_float(speed));
+    }
+    let mut touchpad = String::new();
+    if input.touchpad_tap == Some(true) {
+        touchpad.push_str("        tap\n");
+    }
+    if input.touchpad_natural_scroll == Some(true) {
+        touchpad.push_str("        natural-scroll\n");
+    }
+    if let Some(speed) = input.touchpad_speed {
+        let _ = writeln!(touchpad, "        accel-speed {}", kdl_float(speed));
+    }
+    let mut out =
+        String::from("// Written by NIWOE settings. Changes here are overwritten.\ninput {\n");
+    for (name, body) in [
+        ("keyboard", keyboard),
+        ("mouse", mouse),
+        ("touchpad", touchpad),
+    ] {
+        if !body.is_empty() {
+            let _ = write!(out, "    {name} {{\n{body}    }}\n");
+        }
+    }
+    out.push_str("}\n");
+    out
+}
+
+/// KDL reads `0` as an integer; niri wants a float for accel-speed.
+fn kdl_float(value: f64) -> String {
+    let text = format!("{value}");
+    if text.contains('.') {
+        text
+    } else {
+        format!("{text}.0")
+    }
 }
 
 /// niri's `cursor` section: theme and size for niri and the programs it
@@ -69,6 +129,24 @@ pub(crate) fn cursor_kdl(theme: &str, size: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn input_section_has_only_chosen_values() {
+        let input = niwoe_config::InputConfig {
+            keyboard_layout: Some("ch".into()),
+            repeat_rate: Some(35),
+            mouse_speed: Some(0.0),
+            touchpad_tap: Some(false),
+            ..Default::default()
+        };
+        let kdl = input_kdl(&input);
+        assert!(kdl.contains("layout \"ch\""));
+        assert!(kdl.contains("repeat-rate 35"));
+        assert!(!kdl.contains("repeat-delay"));
+        assert!(kdl.contains("accel-speed 0.0"));
+        assert!(!kdl.contains("touchpad"));
+        assert!(!kdl.contains("tap"));
+    }
 
     #[test]
     fn cursor_section_has_theme_and_size() {
