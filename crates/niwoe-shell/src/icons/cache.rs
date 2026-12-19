@@ -14,7 +14,7 @@ pub struct IconCache {
 }
 
 impl IconCache {
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub fn new() -> Self {
         Self::new_for_theme(super::lookup_default_theme(), "#c0caf5")
     }

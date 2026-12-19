@@ -223,7 +223,6 @@ pub(crate) fn hit_item(state: &ContextMenuState, n: usize, px: f64, py: f64) -> 
     hit_item_at(state.x, state.y, n, px, py)
 }
 
-#[allow(dead_code)]
 pub(crate) fn desktop_clamp_position(
     cx: i32,
     cy: i32,

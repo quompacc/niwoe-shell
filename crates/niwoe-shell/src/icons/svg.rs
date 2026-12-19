@@ -4,7 +4,7 @@ use crate::icons::IconImage;
 
 /// Decode SVG bytes into an IconImage rendered at exactly (size x size).
 /// Returns None for invalid/unparseable SVG. Output is BGRA non-premultiplied.
-#[allow(dead_code)]
+#[cfg(test)]
 pub fn decode_svg(data: &[u8], size: u32) -> Option<IconImage> {
     decode_svg_with_symbolic_color(data, size, "#c0caf5", false)
 }
