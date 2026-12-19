@@ -90,7 +90,7 @@ impl NiwoeShell {
         self.desktop_menu_opened_at = Some(std::time::Instant::now());
         self.desktop_menu_width = crate::popup_surface_w(crate::context_menu::MENU_WIDTH as u32);
         self.desktop_menu_height = crate::popup_surface_h(menu_height.max(1));
-        self.desktop_menu_buffer = None;
+        self.desktop_menu_memory.release();
         // The whole output: a click beside the card closes the menu. Moving
         // the card or opening the flyout is only a repaint.
         self.desktop_menu_layer

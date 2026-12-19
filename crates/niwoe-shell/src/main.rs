@@ -48,6 +48,7 @@ mod settings_view;
 mod spawn;
 mod status_notifier;
 mod status_notifier_popup;
+mod surface_memory;
 mod sysinfo;
 mod system_power;
 mod theme_export;

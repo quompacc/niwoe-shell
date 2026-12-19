@@ -39,12 +39,18 @@ NiwoeShell {
         volume_osd_width: 0,
         volume_osd_height: 0,
         panel_buffer: None,
-        desktop_menu_buffer: None,
-        launcher_buffer: None,
+        desktop_menu_memory: crate::surface_memory::SurfaceMemory::new(
+            crate::surface_memory::Reuse::DoubleBuffer,
+        ),
+        launcher_memory: crate::surface_memory::SurfaceMemory::new(
+            crate::surface_memory::Reuse::DoubleBuffer,
+        ),
         calendar_buffer: None,
         workspace_buffer: None,
         network_buffer: None,
-        desktop_buffer: None,
+        desktop_memory: crate::surface_memory::SurfaceMemory::new(
+            crate::surface_memory::Reuse::FreshPool,
+        ),
         glass,
         glass_surfaces,
         layer_shell,

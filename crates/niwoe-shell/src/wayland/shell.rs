@@ -265,12 +265,13 @@ pub(crate) struct NiwoeShell {
     pub(crate) default_apps_status: crate::default_apps::refresh::UiState,
     pub(crate) default_apps_page: usize,
     pub(crate) panel_buffer: Option<Buffer>,
-    pub(crate) desktop_menu_buffer: Option<Buffer>,
-    pub(crate) launcher_buffer: Option<Buffer>,
+    /// Full-screen surfaces: memory of their own, dropped when they hide.
+    pub(crate) desktop_menu_memory: crate::surface_memory::SurfaceMemory,
+    pub(crate) launcher_memory: crate::surface_memory::SurfaceMemory,
     pub(crate) calendar_buffer: Option<Buffer>,
     pub(crate) workspace_buffer: Option<Buffer>,
     pub(crate) network_buffer: Option<Buffer>,
-    pub(crate) desktop_buffer: Option<Buffer>,
+    pub(crate) desktop_memory: crate::surface_memory::SurfaceMemory,
     pub(crate) wallpaper: crate::wallpaper_render::Renderer,
     /// Blur behind the glass surfaces, and what lies behind it.
     pub(crate) glass: super::glass::Glass,

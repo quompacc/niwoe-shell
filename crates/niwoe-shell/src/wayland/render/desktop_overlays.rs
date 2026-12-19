@@ -100,25 +100,10 @@ impl NiwoeShell {
             &panels,
             &self.theme,
         );
-        let stride = buffer::shm_buffer_stride(full_w);
-        for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let buf = buffer::buffer_for(
-                &mut self.pool,
-                &mut self.desktop_menu_buffer,
-                full_w,
-                full_h,
-                stride,
-            );
-            let Some(buf) = buf else {
+        {
+            let Some((buf, canvas)) = self.desktop_menu_memory.canvas(&self.shm, full_w, full_h)
+            else {
                 warn!("desktop menu buffer unavailable: reason={:?}", reason);
-                return;
-            };
-            let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.desktop_menu_buffer = None;
-                if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
-                    continue;
-                }
-                warn!("desktop menu canvas unavailable after retry");
                 return;
             };
             canvas.fill(0);
@@ -142,7 +127,6 @@ impl NiwoeShell {
                 full_h as i32,
             );
             self.desktop_menu_layer.commit();
-            return;
         }
     }
 
@@ -181,6 +165,8 @@ impl NiwoeShell {
             &self.desktop_menu_layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
+        // The null buffer is committed: give the full-screen memory back.
+        self.desktop_menu_memory.release();
         // An unmapped layer surface starts over: no buffer until niri has
         // configured it again (see the open path).
         self.desktop_menu_configured = false;

@@ -335,12 +335,12 @@ impl NiwoeShell {
         self.network_configured = false;
         self.notification_configured = false;
         self.wifi_modal_configured = false;
-        self.desktop_buffer = None;
+        self.desktop_memory.release();
         self.desktop_mapped = false;
         self.wallpaper.forget();
-        self.desktop_menu_buffer = None;
+        self.desktop_menu_memory.release();
         self.panel_buffer = None;
-        self.launcher_buffer = None;
+        self.launcher_memory.release();
         self.calendar_buffer = None;
         self.workspace_buffer = None;
         self.network_buffer = None;

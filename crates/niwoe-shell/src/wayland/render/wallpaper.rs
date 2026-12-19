@@ -27,25 +27,14 @@ impl NiwoeShell {
             // The desktop was resized meanwhile; a newer request is running.
             return;
         }
-        let stride = buffer::shm_buffer_stride(frame.width);
-        for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let Some(buf) = buffer::buffer_for(
-                &mut self.pool,
-                &mut self.desktop_buffer,
-                frame.width,
-                frame.height,
-                stride,
-            ) else {
+        {
+            // A wallpaper still held by niri is not drawn over: it gets a
+            // fresh pool and the old one goes once niri lets go of it.
+            let Some((buf, canvas)) =
+                self.desktop_memory
+                    .canvas(&self.shm, frame.width, frame.height)
+            else {
                 warn!("wallpaper buffer unavailable");
-                return;
-            };
-            let Some(canvas) = buf.canvas(&mut self.pool) else {
-                // Still held by the compositor: take a fresh buffer.
-                self.desktop_buffer = None;
-                if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
-                    continue;
-                }
-                warn!("wallpaper canvas unavailable after retry");
                 return;
             };
             canvas.copy_from_slice(&frame.pixels);
@@ -59,7 +48,6 @@ impl NiwoeShell {
             self.desktop_layer.commit();
             self.desktop_mapped = true;
             info!("wallpaper shown: {}x{}", frame.width, frame.height);
-            return;
         }
     }
 

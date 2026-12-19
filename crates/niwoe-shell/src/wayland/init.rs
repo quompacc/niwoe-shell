@@ -75,7 +75,9 @@ pub(crate) fn initialize(
 
     let font = TextRenderer::new(&theme.fonts.ui, 13);
     crate::font_resolve::apply_theme_ui_font(&theme);
-    let pool = SlotPool::new(1024 * 1024 * 16, &shm)?;
+    // The bar and the small popups; it grows on demand. The full-screen
+    // surfaces have pools of their own (surface_memory.rs).
+    let pool = SlotPool::new(1024 * 1024 * 4, &shm)?;
     let launcher_apps = launcher::DesktopApp::load_system();
 
     let pinned_apps: Vec<panel::PinnedApp> = if niwoe_config.panel.pinned.is_empty() {

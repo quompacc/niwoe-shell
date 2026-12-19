@@ -83,7 +83,6 @@ impl NiwoeShell {
         );
         self.render_stats.launcher.renders += 1;
 
-        let stride = buffer::shm_buffer_stride(width);
         let (content_width, content_height) = self.launcher_content_size();
         let (fitted_width, fitted_height) = self.launcher_fitted_size();
         let sidebar_focus = self
@@ -229,28 +228,10 @@ impl NiwoeShell {
         );
         round_buffer_corners(&mut content, lw, lh, launcher_radius);
 
-        for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let buf = buffer::buffer_for(
-                &mut self.pool,
-                &mut self.launcher_buffer,
-                width,
-                height,
-                stride,
-            );
-            let Some(buf) = buf else {
+        {
+            let Some((buf, canvas)) = self.launcher_memory.canvas(&self.shm, width, height) else {
                 warn!(
                     "launcher buffer unavailable: reason={:?} width={} height={}",
-                    reason, width, height
-                );
-                return;
-            };
-            let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.launcher_buffer = None;
-                if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
-                    continue;
-                }
-                warn!(
-                    "launcher canvas unavailable after retry: reason={:?} width={} height={}",
                     reason, width, height
                 );
                 return;
@@ -348,7 +329,6 @@ impl NiwoeShell {
                 reason, width, height
             );
             self.launcher_dirty = false;
-            return;
         }
     }
 
@@ -362,6 +342,8 @@ impl NiwoeShell {
         );
         self.launcher_layer.wl_surface().attach(None, 0, 0);
         self.commit_surface(CommitSurfaceKind::Launcher, reason);
+        // The null buffer is committed: give the full-screen memory back.
+        self.launcher_memory.release();
         // See unmap_layer_surface: the reset surface would come back on the
         // Background layer, behind every window.
         self.launcher_layer
