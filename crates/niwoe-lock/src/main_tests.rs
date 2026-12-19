@@ -123,13 +123,17 @@ fn typing_resets_failed_status_to_idle() {
 
 /// `NIWOE_LOCK_PREVIEW=out.png NIWOE_LOCK_WALLPAPER=pic.png` writes the lock
 /// screen as it looks over that picture (niri takes no screenshot while
-/// the session is locked).
+/// the session is locked). `NIWOE_LOCK_THEME=light` picks the mode.
 #[test]
 fn preview_png() {
     let Ok(out) = std::env::var("NIWOE_LOCK_PREVIEW") else {
         return;
     };
-    let style = style_from_theme(&niwoe_config::ThemeConfig::default());
+    let mut manager = niwoe_config::ThemeManager::new();
+    if let Ok(name) = std::env::var("NIWOE_LOCK_THEME") {
+        manager.set_theme(&name).unwrap();
+    }
+    let style = style_from_theme(&manager.current().config);
     let source = backdrop::Source {
         path: std::env::var("NIWOE_LOCK_WALLPAPER").ok(),
         ..backdrop::Source::default()
