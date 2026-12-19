@@ -79,15 +79,15 @@ impl NiwoeShell {
         let n_desktop = crate::context_menu::desktop_item_list().len();
         let menu_height = crate::context_menu::surface_height(n_desktop, false) as u32;
 
-        self.desktop_context_menu = Some(crate::context_menu::DesktopContextMenuState {
+        self.desktop_menu.context = Some(crate::context_menu::DesktopContextMenuState {
             x,
             y,
             hover_idx: None,
             submenu_open: false,
             submenu_hover_idx: None,
         });
-        self.desktop_menu_open = true;
-        self.desktop_menu_opened_at = Some(std::time::Instant::now());
+        self.desktop_menu.open = true;
+        self.desktop_menu.opened_at = Some(std::time::Instant::now());
         self.surfaces.desktop_menu.width = crate::popup_surface_w(crate::context_menu::MENU_WIDTH as u32);
         self.surfaces.desktop_menu.height = crate::popup_surface_h(menu_height.max(1));
         self.surfaces.desktop_menu.buffer.release();
@@ -195,8 +195,8 @@ impl NiwoeShell {
     }
 
     fn close_desktop_context_menu_from_ipc(&mut self) {
-        if self.desktop_menu_open || self.desktop_context_menu.is_some() {
-            self.desktop_menu_opened_at = None;
+        if self.desktop_menu.open || self.desktop_menu.context.is_some() {
+            self.desktop_menu.opened_at = None;
             self.close_desktop_menu();
         }
     }

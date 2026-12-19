@@ -24,16 +24,16 @@ impl LayerShellHandler for NiwoeShell {
             warn!("Desktop background layer surface closed by compositor; disabling desktop menu input");
             self.surfaces.desktop.configured = false;
             self.desktop_mapped = false;
-            self.desktop_context_menu = None;
-            self.desktop_menu_open = false;
+            self.desktop_menu.context = None;
+            self.desktop_menu.open = false;
             return;
         }
 
         if self.surfaces.desktop_menu.layer == *layer {
             warn!("Desktop menu layer surface closed by compositor; recovering menu state");
             self.surfaces.desktop_menu.configured = false;
-            self.desktop_context_menu = None;
-            self.desktop_menu_open = false;
+            self.desktop_menu.context = None;
+            self.desktop_menu.open = false;
             return;
         }
 
@@ -138,9 +138,9 @@ impl LayerShellHandler for NiwoeShell {
         } else if self.surfaces.desktop_menu.layer == *layer {
             // The menu's layer covers the output while open; the card is
             // drawn at its place inside it.
-            self.desktop_menu_full = configure.new_size;
+            self.desktop_menu.full = configure.new_size;
             self.surfaces.desktop_menu.configured = true;
-            if self.desktop_menu_open {
+            if self.desktop_menu.open {
                 self.draw_desktop_menu(qh, RepaintReason::LayerConfigure);
             }
         } else if self.surfaces.panel.layer == *layer {

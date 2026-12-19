@@ -342,8 +342,8 @@ impl NiwoeShell {
         self.audio_dirty = true;
         self.notification_history_open = false;
         self.notification_dirty = true;
-        self.desktop_menu_open = false;
-        self.desktop_context_menu = None;
+        self.desktop_menu.open = false;
+        self.desktop_menu.context = None;
         self.wifi_modal_open = false;
         self.wifi_password_prompt = None;
         self.wifi_password_input.clear();

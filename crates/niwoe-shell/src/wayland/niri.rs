@@ -196,7 +196,7 @@ impl NiwoeShell {
         // the keyboard leaves no window focused: that one keeps it open.
         let window_focused =
             next.focused_window_id.is_some() && next.focused_window_id != self.focused_window_id;
-        if self.desktop_menu_open
+        if self.desktop_menu.open
             && (window_focused || next.active_workspace != self.active_workspace)
         {
             self.close_desktop_menu();

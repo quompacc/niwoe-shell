@@ -11,7 +11,7 @@ impl NiwoeShell {
 
     /// Where the drawn menu (card plus shadow pad) starts on the layer.
     pub(crate) fn desktop_menu_origin(&self) -> (i32, i32) {
-        self.desktop_context_menu
+        self.desktop_menu.context
             .as_ref()
             .map_or((0, 0), |menu| {
                 let (top, left) = crate::popup_margin_at(menu.x, menu.y);
@@ -20,15 +20,15 @@ impl NiwoeShell {
     }
 
     pub(crate) fn draw_desktop_menu(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.desktop_menu_open || !self.surfaces.desktop_menu.configured {
+        if !self.desktop_menu.open || !self.surfaces.desktop_menu.configured {
             return;
         }
-        let Some(menu) = self.desktop_context_menu.as_ref() else {
+        let Some(menu) = self.desktop_menu.context.as_ref() else {
             return;
         };
         let surface_w = self.surfaces.desktop_menu.width.max(1);
         let surface_h = self.surfaces.desktop_menu.height.max(1);
-        let (full_w, full_h) = self.desktop_menu_full;
+        let (full_w, full_h) = self.desktop_menu.full;
         if full_w == 0 || full_h == 0 {
             return;
         }
@@ -132,11 +132,11 @@ impl NiwoeShell {
 
     /// Close the desktop menu, if open.
     pub(crate) fn close_desktop_menu(&mut self) {
-        if !self.desktop_menu_open && self.desktop_context_menu.is_none() {
+        if !self.desktop_menu.open && self.desktop_menu.context.is_none() {
             return;
         }
-        self.desktop_context_menu = None;
-        self.desktop_menu_open = false;
+        self.desktop_menu.context = None;
+        self.desktop_menu.open = false;
         self.unmap_desktop_menu(CommitReason::Input);
     }
 

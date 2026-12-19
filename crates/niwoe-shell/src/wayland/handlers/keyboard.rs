@@ -116,7 +116,7 @@ impl KeyboardHandler for NiwoeShell {
         }
 
         // ── Desktop context menu: full keyboard navigation ────────────────────
-        if self.desktop_menu_open {
+        if self.desktop_menu.open {
             let is_down = event.keysym == Keysym::Down;
             let is_up = event.keysym == Keysym::Up;
             let is_right = event.keysym == Keysym::Right;
@@ -125,12 +125,13 @@ impl KeyboardHandler for NiwoeShell {
 
             if is_escape {
                 if self
-                    .desktop_context_menu
+                    .desktop_menu
+                    .context
                     .as_ref()
                     .is_some_and(|m| m.submenu_open)
                 {
                     // First Esc: close submenu only
-                    if let Some(ref mut menu) = self.desktop_context_menu {
+                    if let Some(ref mut menu) = self.desktop_menu.context {
                         menu.submenu_open = false;
                         menu.submenu_hover_idx = None;
                     }
@@ -146,13 +147,14 @@ impl KeyboardHandler for NiwoeShell {
             let n_main = crate::context_menu::desktop_item_list().len();
             let n_sub = crate::context_menu::submenu_items().len();
             let submenu_open = self
-                .desktop_context_menu
+                .desktop_menu
+                .context
                 .as_ref()
                 .is_some_and(|m| m.submenu_open);
 
             if is_down || is_up {
                 if submenu_open {
-                    if let Some(ref mut menu) = self.desktop_context_menu {
+                    if let Some(ref mut menu) = self.desktop_menu.context {
                         let cur = menu.submenu_hover_idx.unwrap_or(if is_down {
                             n_sub
                         } else {
@@ -173,7 +175,7 @@ impl KeyboardHandler for NiwoeShell {
                         });
                     }
                 } else {
-                    if let Some(ref mut menu) = self.desktop_context_menu {
+                    if let Some(ref mut menu) = self.desktop_menu.context {
                         let cur =
                             menu.hover_idx
                                 .unwrap_or(if is_down { n_main } else { n_main + 1 });
@@ -201,7 +203,8 @@ impl KeyboardHandler for NiwoeShell {
                         }
                     }
                     let new_submenu = self
-                        .desktop_context_menu
+                        .desktop_menu
+                        .context
                         .as_ref()
                         .is_some_and(|m| m.submenu_open);
                     if new_submenu != submenu_open {
@@ -214,11 +217,12 @@ impl KeyboardHandler for NiwoeShell {
 
             if is_right && !submenu_open {
                 if self
-                    .desktop_context_menu
+                    .desktop_menu
+                    .context
                     .as_ref()
                     .is_some_and(|m| m.hover_idx == Some(crate::context_menu::SETTINGS_ITEM_IDX))
                 {
-                    if let Some(ref mut menu) = self.desktop_context_menu {
+                    if let Some(ref mut menu) = self.desktop_menu.context {
                         menu.submenu_open = true;
                         menu.submenu_hover_idx = Some(0);
                     }
@@ -229,7 +233,7 @@ impl KeyboardHandler for NiwoeShell {
             }
 
             if is_left && submenu_open {
-                if let Some(ref mut menu) = self.desktop_context_menu {
+                if let Some(ref mut menu) = self.desktop_menu.context {
                     menu.submenu_open = false;
                     menu.submenu_hover_idx = None;
                 }
@@ -241,7 +245,8 @@ impl KeyboardHandler for NiwoeShell {
             if is_enter {
                 if submenu_open {
                     let sub_action = self
-                        .desktop_context_menu
+                        .desktop_menu
+                        .context
                         .as_ref()
                         .and_then(|m| m.submenu_hover_idx)
                         .and_then(|idx| crate::context_menu::submenu_items().get(idx).map(|i| i.1));
@@ -251,7 +256,8 @@ impl KeyboardHandler for NiwoeShell {
                     }
                 } else {
                     let action = self
-                        .desktop_context_menu
+                        .desktop_menu
+                        .context
                         .as_ref()
                         .and_then(|m| m.hover_idx)
                         .and_then(|idx| {

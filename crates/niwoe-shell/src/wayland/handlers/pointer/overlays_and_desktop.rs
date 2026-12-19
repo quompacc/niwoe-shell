@@ -22,7 +22,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
         // A press anywhere but on the desktop menu closes it; the press
         // still does what it does there (a right click on the desktop
         // opens the menu again at the new place).
-        if $shell.desktop_menu_open
+        if $shell.desktop_menu.open
             && $shell.pointer_surface != SurfaceKind::DesktopMenu
             && matches!($event.kind, PointerEventKind::Press { .. })
         {
@@ -72,7 +72,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
                 SurfaceKind::NetworkPopup => {}
                 SurfaceKind::DesktopMenu => {
                     let hover_changed = $shell
-                        .desktop_context_menu
+                        .desktop_menu.context
                         .as_mut()
                         .and_then(|menu| menu.hover_idx.take())
                         .is_some();
@@ -130,7 +130,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
                 let want_submenu = new_hover == Some(context_menu::SETTINGS_ITEM_IDX);
 
                 let (changed, submenu_toggled) =
-                    if let Some(ref mut menu) = $shell.desktop_context_menu {
+                    if let Some(ref mut menu) = $shell.desktop_menu.context {
                         let mut ch = false;
                         let toggled = want_submenu != menu.submenu_open;
                         if new_hover != menu.hover_idx {
@@ -152,7 +152,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
 
                 if submenu_toggled {
                     let submenu_open = $shell
-                        .desktop_context_menu
+                        .desktop_menu.context
                         .as_ref()
                         .is_some_and(|m| m.submenu_open);
                     $shell.resize_desktop_menu_surface(submenu_open);
@@ -171,12 +171,12 @@ macro_rules! handle_overlays_and_desktop_pointer {
                     $event.position.1 - oy as f64 - pad,
                 );
                 let open = $shell
-                    .desktop_context_menu
+                    .desktop_menu.context
                     .as_ref()
                     .is_some_and(|m| m.submenu_open);
                 let selection = context_menu::desktop_selection(open, px, py);
                 if selection == Some(context_menu::DesktopSelection::OpenSettings) {
-                    if let Some(menu) = $shell.desktop_context_menu.as_mut() {
+                    if let Some(menu) = $shell.desktop_menu.context.as_mut() {
                         menu.submenu_open = true;
                         menu.hover_idx = Some(context_menu::SETTINGS_ITEM_IDX);
                         menu.submenu_hover_idx = Some(0);

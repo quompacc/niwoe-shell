@@ -18,6 +18,9 @@ use crate::{
 
 use super::{calendar::CalendarDisplayPolicy, types::WindowInfo, SurfaceKind};
 
+mod desktop_menu;
+pub(crate) use desktop_menu::DesktopMenu;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -220,6 +223,7 @@ impl ShellRenderStats {
 }
 
 pub(crate) struct NiwoeShell {
+    pub(crate) desktop_menu: DesktopMenu,
     pub(crate) registry_state: RegistryState,
     pub(crate) seat_state: SeatState,
     pub(crate) output_state: OutputState,
@@ -228,8 +232,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) surfaces: super::layer_slot::Surfaces,
     /// Whether the background surface carries a wallpaper buffer.
     pub(crate) desktop_mapped: bool,
-    pub(crate) desktop_menu_open: bool,
-    pub(crate) desktop_menu_opened_at: Option<std::time::Instant>,
     pub(crate) wifi_modal_open: bool,
     pub(crate) wifi_modal_hover: Option<crate::wifi_password_modal::ModalButton>,
     // Settings -> Standard-Apps page state.
@@ -248,9 +250,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) backdrop: niwoe_tokens::Backdrop,
     pub(crate) bar_backdrop: niwoe_tokens::Backdrop,
     pub(crate) pool: SlotPool,
-    /// The menu's layer while open: the whole output, so a click beside
-    /// the card (also into a window) closes the menu.
-    pub(crate) desktop_menu_full: (u32, u32),
     /// The named workspaces of the "Arbeitsbereiche" page.
     pub(crate) workspace_config: Vec<niwoe_config::WorkspaceConfig>,
     /// The last move sent to put the named workspaces in order.
@@ -407,7 +406,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) settings_return_to_panel: bool,
     pub(crate) control_center_nav: crate::control_center::Navigation,
     pub(crate) context_menu: Option<crate::context_menu::ContextMenuState>,
-    pub(crate) desktop_context_menu: Option<crate::context_menu::DesktopContextMenuState>,
     pub(crate) hidden_execs: std::collections::HashSet<String>,
     pub(crate) search_query: String,
     pub(crate) hub_search_active: bool,

@@ -313,7 +313,7 @@ pub(crate) fn redraw_after_ipc(
     if shell.shared_popup.is_audio() {
         shell.draw_audio_popup(qh, RepaintReason::Ipc);
     }
-    if shell.desktop_menu_open {
+    if shell.desktop_menu.open {
         shell.draw_desktop_menu(qh, RepaintReason::Ipc);
     }
 }
