@@ -305,3 +305,11 @@ theme = "niwoe"
     let config = NiwoeConfig::load_from(&path).expect("old keybinds are ignored");
     assert_eq!(config.general.theme, "niwoe");
 }
+
+#[test]
+fn lock_on_idle_is_on_unless_turned_off() {
+    let config = NiwoeConfig::parse("[general]\ntheme = \"dark\"\n").expect("parses");
+    assert!(config.general.lock_on_idle);
+    let config = NiwoeConfig::parse("[general]\nlock_on_idle = false\n").expect("parses");
+    assert!(!config.general.lock_on_idle);
+}

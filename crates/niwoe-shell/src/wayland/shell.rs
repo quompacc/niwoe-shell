@@ -399,6 +399,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) available_cursor_themes: Vec<String>,
     pub(crate) cursor_theme: String,
     pub(crate) idle_timeout_secs: Option<u64>,
+    /// Lock the session when idle blanking powers the monitors off.
+    pub(crate) lock_on_idle: bool,
     pub(crate) idle: crate::idle::Idle,
     pub(crate) input_config: niwoe_config::InputConfig,
     pub(crate) display_trial: Option<crate::display_settings::Trial>,

@@ -17,6 +17,8 @@ pub struct GeneralConfig {
     pub theme: String,
     /// Screen blank timeout in seconds. None = disabled.
     pub idle_timeout_secs: Option<u64>,
+    /// Lock the session when the idle timeout powers the monitors off.
+    pub lock_on_idle: bool,
 }
 
 impl Default for GeneralConfig {
@@ -24,6 +26,7 @@ impl Default for GeneralConfig {
         Self {
             theme: "dark".to_string(),
             idle_timeout_secs: Some(300),
+            lock_on_idle: true,
         }
     }
 }
@@ -133,6 +136,7 @@ impl NiwoeConfig {
                 theme: toml.general.theme,
                 // 0 is "off"; see set_idle_timeout_in_toml.
                 idle_timeout_secs: toml.general.idle_timeout_secs.filter(|&secs| secs > 0),
+                lock_on_idle: toml.general.lock_on_idle,
             },
             cursor: toml.cursor.map(|cursor| CursorConfig {
                 theme: cursor.theme,
@@ -253,6 +257,7 @@ struct GeneralToml {
     theme: String,
     #[serde(default)]
     idle_timeout_secs: Option<u64>,
+    lock_on_idle: bool,
 }
 
 impl Default for GeneralToml {
@@ -260,6 +265,7 @@ impl Default for GeneralToml {
         Self {
             theme: "dark".to_string(),
             idle_timeout_secs: Some(300),
+            lock_on_idle: true,
         }
     }
 }

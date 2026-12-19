@@ -5,6 +5,12 @@ fn main() -> std::process::ExitCode {
                 .add_directive("niwoe_lock=info".parse().unwrap()),
         )
         .init();
+    // `-f`: the started process returns once the session is locked.
+    if detach::wanted(std::env::args().skip(1)) {
+        if let Some(code) = detach::detach() {
+            return code;
+        }
+    }
     niwoe_guard::run("niwoe-lock", run_lock, guard::decide)
 }
 

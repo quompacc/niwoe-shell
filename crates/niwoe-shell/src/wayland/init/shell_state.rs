@@ -132,6 +132,7 @@ NiwoeShell {
         available_cursor_themes: crate::cursor::scan_cursor_themes(),
         cursor_theme: crate::cursor::current_cursor_theme(),
         idle_timeout_secs: niwoe_config.general.idle_timeout_secs,
+        lock_on_idle: niwoe_config.general.lock_on_idle,
         idle: Default::default(),
         input_config: niwoe_config.input.clone(),
         workspace_config: niwoe_config.workspaces.clone(),

@@ -210,7 +210,7 @@ impl NiwoeShell {
                 if self.idle_timeout_secs != secs {
                     self.idle_timeout_secs = secs;
                     niwoe_config::NiwoeConfig::save_idle_timeout(secs);
-                    self.idle.set(secs);
+                    self.idle.set(secs, self.lock_on_idle);
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }

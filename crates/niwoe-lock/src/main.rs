@@ -1,6 +1,7 @@
 mod auth;
 mod backdrop;
 mod clock;
+mod detach;
 mod guard;
 mod layout_name;
 mod scene;
@@ -436,11 +437,13 @@ impl Dispatch<ext_session_lock_v1::ExtSessionLockV1, ()> for AppState {
             ext_session_lock_v1::Event::Locked => {
                 state.session_locked = true;
                 niwoe_guard::report();
+                detach::tell(detach::LOCKED);
                 tracing::info!("session locked");
             }
             ext_session_lock_v1::Event::Finished => {
                 // Compositor refused the lock (another client already locked, or policy)
                 tracing::error!("session lock refused by compositor (finished event)");
+                detach::tell(detach::REFUSED);
                 state.refused = true;
                 state.finished = true;
                 state.running = false;
