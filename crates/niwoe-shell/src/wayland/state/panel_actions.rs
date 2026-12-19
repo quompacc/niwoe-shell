@@ -151,7 +151,7 @@ impl NiwoeShell {
             ClickAction::ActivateStatusNotifierItem(idx) => {
                 if let Some(item) = self.tray.items.get(idx) {
                     let point = panel_global_activation_point(
-                        self.pointer_position,
+                        self.seat.pointer_position,
                         self.panel_output_height_fallback(),
                     );
                     tracing::info!(
@@ -206,7 +206,7 @@ impl NiwoeShell {
     pub(crate) fn handle_status_notifier_secondary_activate(&mut self, idx: usize) {
         if let Some(item) = self.tray.items.get(idx) {
             let point = panel_global_activation_point(
-                self.pointer_position,
+                self.seat.pointer_position,
                 self.panel_output_height_fallback(),
             );
             tracing::info!(
@@ -223,7 +223,7 @@ impl NiwoeShell {
     pub(crate) fn handle_status_notifier_context_menu(&mut self, idx: usize) {
         if let Some(item) = self.tray.items.get(idx) {
             let point = panel_global_activation_point(
-                self.pointer_position,
+                self.seat.pointer_position,
                 self.panel_output_height_fallback(),
             );
             tracing::info!(

@@ -1,6 +1,6 @@
 macro_rules! handle_launcher_pointer {
     ($shell:ident, $qh:ident, $event:ident) => {{
-        if $shell.pointer_surface == SurfaceKind::Launcher {
+        if $shell.seat.pointer_surface == SurfaceKind::Launcher {
             let (content_width, content_height) = $shell.launcher_content_size();
             // Translate to content-buffer coordinates first.
             // In fullscreen mode the launcher surface covers the full screen but

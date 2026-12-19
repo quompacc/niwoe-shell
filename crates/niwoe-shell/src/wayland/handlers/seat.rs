@@ -17,11 +17,11 @@ impl SeatHandler for NiwoeShell {
         seat: wl_seat::WlSeat,
         capability: Capability,
     ) {
-        if capability == Capability::Keyboard && self.keyboard.is_none() {
-            self.keyboard = self.seat_state.get_keyboard(qh, &seat, None).ok();
+        if capability == Capability::Keyboard && self.seat.keyboard.is_none() {
+            self.seat.keyboard = self.seat_state.get_keyboard(qh, &seat, None).ok();
         }
-        if capability == Capability::Pointer && self.pointer.is_none() {
-            self.pointer = self.seat_state.get_pointer(qh, &seat).ok();
+        if capability == Capability::Pointer && self.seat.pointer.is_none() {
+            self.seat.pointer = self.seat_state.get_pointer(qh, &seat).ok();
         }
     }
 
@@ -33,12 +33,12 @@ impl SeatHandler for NiwoeShell {
         capability: Capability,
     ) {
         if capability == Capability::Keyboard {
-            if let Some(keyboard) = self.keyboard.take() {
+            if let Some(keyboard) = self.seat.keyboard.take() {
                 keyboard.release();
             }
         }
         if capability == Capability::Pointer {
-            if let Some(pointer) = self.pointer.take() {
+            if let Some(pointer) = self.seat.pointer.take() {
                 pointer.release();
             }
         }

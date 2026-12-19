@@ -27,7 +27,7 @@ impl NiwoeShell {
             "close_network_popup: open_after={} configured={} keyboard_focus={:?}",
             self.shared_popup.is_network(),
             self.surfaces.network.configured,
-            self.keyboard_focus
+            self.seat.keyboard_focus
         );
         true
     }
@@ -95,7 +95,7 @@ impl NiwoeShell {
             self.surfaces.network.configured,
             self.audio_width,
             self.audio_height,
-            self.keyboard_focus
+            self.seat.keyboard_focus
         );
     }
 
@@ -112,7 +112,7 @@ impl NiwoeShell {
             "close_audio_popup: open_after={} configured={} keyboard_focus={:?}",
             self.shared_popup.is_audio(),
             self.surfaces.network.configured,
-            self.keyboard_focus
+            self.seat.keyboard_focus
         );
         true
     }

@@ -1,6 +1,6 @@
 macro_rules! handle_overlays_and_desktop_pointer {
     ($shell:ident, $qh:ident, $event:ident) => {{
-        $shell.pointer_surface = if &$event.surface == $shell.surfaces.desktop_menu.layer.wl_surface() {
+        $shell.seat.pointer_surface = if &$event.surface == $shell.surfaces.desktop_menu.layer.wl_surface() {
             SurfaceKind::DesktopMenu
         } else if &$event.surface == $shell.surfaces.desktop.layer.wl_surface() {
             SurfaceKind::Desktop
@@ -17,13 +17,13 @@ macro_rules! handle_overlays_and_desktop_pointer {
         } else {
             SurfaceKind::None
         };
-        $shell.pointer_position = $event.position;
+        $shell.seat.pointer_position = $event.position;
 
         // A press anywhere but on the desktop menu closes it; the press
         // still does what it does there (a right click on the desktop
         // opens the menu again at the new place).
         if $shell.desktop_menu.open
-            && $shell.pointer_surface != SurfaceKind::DesktopMenu
+            && $shell.seat.pointer_surface != SurfaceKind::DesktopMenu
             && matches!($event.kind, PointerEventKind::Press { .. })
         {
             $shell.close_desktop_menu();
@@ -48,8 +48,8 @@ macro_rules! handle_overlays_and_desktop_pointer {
         }
 
         if let PointerEventKind::Leave { .. } = $event.kind {
-            $shell.pointer_position = (-1.0, -1.0);
-            match $shell.pointer_surface {
+            $shell.seat.pointer_position = (-1.0, -1.0);
+            match $shell.seat.pointer_surface {
                 SurfaceKind::Panel => {
                     if $shell.panel_widget_state.take().is_some() {
                         $shell.draw_panel($qh, RepaintReason::Pointer);
@@ -84,12 +84,12 @@ macro_rules! handle_overlays_and_desktop_pointer {
                 | SurfaceKind::Calendar
                 | SurfaceKind::None => {}
             }
-            $shell.pointer_surface = SurfaceKind::None;
+            $shell.seat.pointer_surface = SurfaceKind::None;
             continue;
         }
 
         // A right click on the shell's desktop surface opens its menu.
-        if $shell.pointer_surface == SurfaceKind::Desktop {
+        if $shell.seat.pointer_surface == SurfaceKind::Desktop {
             if let PointerEventKind::Press {
                 button: 0x111, // BTN_RIGHT
                 ..
@@ -101,7 +101,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
             continue;
         }
 
-        if $shell.pointer_surface == SurfaceKind::DesktopMenu {
+        if $shell.seat.pointer_surface == SurfaceKind::DesktopMenu {
             if matches!(
                 $event.kind,
                 PointerEventKind::Motion { .. } | PointerEventKind::Enter { .. }

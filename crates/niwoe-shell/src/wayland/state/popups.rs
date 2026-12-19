@@ -108,7 +108,7 @@ impl NiwoeShell {
             self.surfaces.launcher.width,
             self.surfaces.launcher.height,
             self.launcher_dirty,
-            self.keyboard_focus
+            self.seat.keyboard_focus
         );
     }
 
@@ -262,7 +262,7 @@ impl NiwoeShell {
             self.surfaces.calendar.configured,
             self.surfaces.calendar.width,
             self.surfaces.calendar.height,
-            self.keyboard_focus
+            self.seat.keyboard_focus
         );
     }
 
@@ -278,7 +278,7 @@ impl NiwoeShell {
             "close_calendar_popup: open_after={} configured={} keyboard_focus={:?}",
             self.calendar_popup_open,
             self.surfaces.calendar.configured,
-            self.keyboard_focus
+            self.seat.keyboard_focus
         );
         true
     }
@@ -335,7 +335,7 @@ impl NiwoeShell {
             self.surfaces.workspace.configured,
             self.surfaces.workspace.width,
             self.surfaces.workspace.height,
-            self.keyboard_focus
+            self.seat.keyboard_focus
         );
     }
 
@@ -352,7 +352,7 @@ impl NiwoeShell {
             "close_workspace_popup: open_after={} configured={} keyboard_focus={:?}",
             self.workspace_popup_open,
             self.surfaces.workspace.configured,
-            self.keyboard_focus
+            self.seat.keyboard_focus
         );
         true
     }
@@ -418,7 +418,7 @@ impl NiwoeShell {
             self.surfaces.network.configured,
             self.surfaces.network.width,
             self.surfaces.network.height,
-            self.keyboard_focus
+            self.seat.keyboard_focus
         );
     }
 }

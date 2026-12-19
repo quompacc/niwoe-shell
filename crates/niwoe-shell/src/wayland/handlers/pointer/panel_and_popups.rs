@@ -1,6 +1,6 @@
 macro_rules! handle_panel_and_popups_pointer {
     ($shell:ident, $qh:ident, $event:ident) => {{
-        if $shell.pointer_surface == SurfaceKind::Panel {
+        if $shell.seat.pointer_surface == SurfaceKind::Panel {
             if let Some(ev) = translate_pointer_event(&$event.kind, $event.position) {
                 let window_entries = $shell.panel_window_entries($shell.panel_active_workspace());
                 // The screenshot icon does not change the layout.
@@ -33,7 +33,7 @@ macro_rules! handle_panel_and_popups_pointer {
         }
 
         if $shell.workspace_popup_open
-            && $shell.pointer_surface == SurfaceKind::WorkspacePopup
+            && $shell.seat.pointer_surface == SurfaceKind::WorkspacePopup
             && matches!($event.kind, PointerEventKind::Motion { .. })
         {
             let pad = crate::POPUP_SHADOW_PAD as f64;
@@ -48,7 +48,7 @@ macro_rules! handle_panel_and_popups_pointer {
         }
 
         if let PointerEventKind::Press { button: 0x111, .. } = $event.kind {
-            if $shell.pointer_surface == SurfaceKind::Panel {
+            if $shell.seat.pointer_surface == SurfaceKind::Panel {
                 let action = $shell
                     .panel_state
                     .clicks
@@ -66,7 +66,7 @@ macro_rules! handle_panel_and_popups_pointer {
         // change resets the auto-hide timer. These events are fully handled
         // here and `continue`d so the popup-close machinery below never sees
         // them — the OSD stays put while you drag it.
-        if $shell.shared_popup.is_osd() && $shell.pointer_surface == SurfaceKind::NetworkPopup {
+        if $shell.shared_popup.is_osd() && $shell.seat.pointer_surface == SurfaceKind::NetworkPopup {
             let pad = crate::POPUP_SHADOW_PAD as f64;
             let px = $event.position.0 - pad;
             match $event.kind {
@@ -101,7 +101,7 @@ macro_rules! handle_panel_and_popups_pointer {
         // Quick Settings volume: preview every motion locally and invoke the
         // mixer (wpctl) only once on release instead of spawning a process
         // for every pointer event.
-        if $shell.shared_popup.is_network() && $shell.pointer_surface == SurfaceKind::NetworkPopup {
+        if $shell.shared_popup.is_network() && $shell.seat.pointer_surface == SurfaceKind::NetworkPopup {
             let pad = crate::POPUP_SHADOW_PAD as f64;
             let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;
             let px = $event.position.0 - pad;
@@ -141,7 +141,7 @@ macro_rules! handle_panel_and_popups_pointer {
         }
 
         if let PointerEventKind::Press { button: 0x112, .. } = $event.kind {
-            if $shell.pointer_surface == SurfaceKind::Panel {
+            if $shell.seat.pointer_surface == SurfaceKind::Panel {
                 let action = $shell
                     .panel_state
                     .clicks
@@ -154,7 +154,7 @@ macro_rules! handle_panel_and_popups_pointer {
             }
         }
 
-        if $shell.pointer_surface == SurfaceKind::WorkspacePopup
+        if $shell.seat.pointer_surface == SurfaceKind::WorkspacePopup
             && workspace_click_activation(&$event.kind)
         {
             let pad = crate::POPUP_SHADOW_PAD as f64;
@@ -172,7 +172,7 @@ macro_rules! handle_panel_and_popups_pointer {
             continue;
         }
 
-        if $shell.pointer_surface == SurfaceKind::Panel && workspace_click_activation(&$event.kind)
+        if $shell.seat.pointer_surface == SurfaceKind::Panel && workspace_click_activation(&$event.kind)
         {
             let action = $shell
                 .panel_state
@@ -190,7 +190,7 @@ macro_rules! handle_panel_and_popups_pointer {
             // A status-menu tile may open the Hub (settings) while this click
             // is handled; only a Hub that was open before may close below.
             let launcher_was_open = $shell.launcher_state.open;
-            let action = match $shell.pointer_surface {
+            let action = match $shell.seat.pointer_surface {
                 SurfaceKind::Panel => $shell
                     .panel_state
                     .clicks
@@ -269,7 +269,7 @@ macro_rules! handle_panel_and_popups_pointer {
                 SurfaceKind::None => None,
             };
             let action = action.filter(|action| {
-                !($shell.pointer_surface == SurfaceKind::Panel
+                !($shell.seat.pointer_surface == SurfaceKind::Panel
                     && matches!(action, crate::wayland::ClickAction::SwitchWorkspace(_)))
             });
             let keep_workspace_popup_open = matches!(
@@ -297,28 +297,28 @@ macro_rules! handle_panel_and_popups_pointer {
                 Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)
             );
             if $shell.workspace_popup_open
-                && $shell.pointer_surface != SurfaceKind::WorkspacePopup
+                && $shell.seat.pointer_surface != SurfaceKind::WorkspacePopup
                 && !keep_workspace_popup_open
             {
                 $shell.close_workspace_popup(crate::wayland::CommitReason::Input);
                 $shell.draw_panel($qh, RepaintReason::Pointer);
             }
             if $shell.shared_popup.is_network()
-                && $shell.pointer_surface != SurfaceKind::NetworkPopup
+                && $shell.seat.pointer_surface != SurfaceKind::NetworkPopup
                 && !keep_network_popup_open
             {
                 $shell.close_network_popup(crate::wayland::CommitReason::Input);
                 $shell.draw_panel($qh, RepaintReason::Pointer);
             }
             if $shell.shared_popup.is_audio()
-                && $shell.pointer_surface != SurfaceKind::NetworkPopup
+                && $shell.seat.pointer_surface != SurfaceKind::NetworkPopup
                 && !keep_audio_popup_open
             {
                 $shell.close_audio_popup(crate::wayland::CommitReason::Input);
                 $shell.draw_panel($qh, RepaintReason::Pointer);
             }
             if $shell.shared_popup.is_status_notifier_menu()
-                && $shell.pointer_surface != SurfaceKind::NetworkPopup
+                && $shell.seat.pointer_surface != SurfaceKind::NetworkPopup
                 && !keep_status_notifier_menu_open
             {
                 $shell.close_status_notifier_menu(crate::wayland::CommitReason::Input);
@@ -331,13 +331,13 @@ macro_rules! handle_panel_and_popups_pointer {
                 matches!(action, Some(crate::wayland::ClickAction::ToggleLauncher));
             if launcher_was_open
                 && $shell.launcher_state.open
-                && $shell.pointer_surface != SurfaceKind::Launcher
+                && $shell.seat.pointer_surface != SurfaceKind::Launcher
                 && !is_launcher_toggle
             {
                 $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
             }
             if let Some(action) = action {
-                match $shell.pointer_surface {
+                match $shell.seat.pointer_surface {
                     SurfaceKind::Panel => $shell.handle_panel_click($qh, action),
                     SurfaceKind::Launcher => $shell.handle_launcher_click($qh, action),
                     SurfaceKind::WorkspacePopup => $shell.handle_workspace_click($qh, action),

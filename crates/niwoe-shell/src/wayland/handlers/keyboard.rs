@@ -26,7 +26,7 @@ impl KeyboardHandler for NiwoeShell {
         _: &[u32],
         _: &[Keysym],
     ) {
-        self.keyboard_focus = if self.surfaces.launcher.layer.wl_surface() == surface {
+        self.seat.keyboard_focus = if self.surfaces.launcher.layer.wl_surface() == surface {
             SurfaceKind::Launcher
         } else if self.surfaces.calendar.layer.wl_surface() == surface {
             SurfaceKind::Calendar
@@ -44,7 +44,9 @@ impl KeyboardHandler for NiwoeShell {
         if self.launcher_state.open {
             debug!(
                 "launcher keyboard focus enter: focus={:?} open={} configured={}",
-                self.keyboard_focus, self.launcher_state.open, self.surfaces.launcher.configured
+                self.seat.keyboard_focus,
+                self.launcher_state.open,
+                self.surfaces.launcher.configured
             );
         }
     }
@@ -60,10 +62,10 @@ impl KeyboardHandler for NiwoeShell {
         if self.launcher_state.open {
             debug!(
                 "launcher keyboard focus leave: previous={:?} open={}",
-                self.keyboard_focus, self.launcher_state.open
+                self.seat.keyboard_focus, self.launcher_state.open
             );
         }
-        self.keyboard_focus = SurfaceKind::None;
+        self.seat.keyboard_focus = SurfaceKind::None;
     }
 
     fn press_key(

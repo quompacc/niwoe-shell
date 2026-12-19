@@ -8,14 +8,13 @@ use smithay_client_toolkit::{
     seat::SeatState,
     shm::{slot::SlotPool, Shm},
 };
-use wayland_client::protocol::{wl_keyboard, wl_pointer};
 
 use crate::{
     icons::IconCache, launcher, network::NetworkController, panel, panel::PanelWindowEntry,
     panel::PinnedApp, workspaces::WorkspacePopupState, TextRenderer,
 };
 
-use super::{calendar::CalendarDisplayPolicy, types::WindowInfo, SurfaceKind};
+use super::{calendar::CalendarDisplayPolicy, types::WindowInfo};
 
 mod desktop_menu;
 pub(crate) use desktop_menu::DesktopMenu;
@@ -37,6 +36,9 @@ pub(crate) use notifications::NotificationUi;
 
 mod power;
 pub(crate) use power::PowerState;
+
+mod seat;
+pub(crate) use seat::SeatInput;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -305,11 +307,7 @@ pub(crate) struct NiwoeShell {
     /// Launcher grid app-icons are warmed lazily on first open (keeps startup
     /// fast); this flips true once they have been warmed.
     pub(crate) launcher_icons_warmed: bool,
-    pub(crate) keyboard: Option<wl_keyboard::WlKeyboard>,
-    pub(crate) keyboard_focus: SurfaceKind,
-    pub(crate) pointer: Option<wl_pointer::WlPointer>,
-    pub(crate) pointer_position: (f64, f64),
-    pub(crate) pointer_surface: SurfaceKind,
+    pub(crate) seat: SeatInput,
     pub(crate) available_themes: Vec<String>,
     pub(crate) theme_name: String,
     pub(crate) available_wallpapers: Vec<niwoe_config::WallpaperEntry>,
