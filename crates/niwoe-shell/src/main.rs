@@ -201,7 +201,12 @@ fn main() -> std::process::ExitCode {
     let env_filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info"))
         .add_directive("usvg=error".parse().expect("static directive parses"));
-    tracing_subscriber::fmt().with_env_filter(env_filter).init();
+    // A stdout that went away (a closed terminal) must not panic the shell.
+    tracing_subscriber::fmt()
+        .with_env_filter(env_filter)
+        .with_writer(niwoe_sys::stdio::QuietStdout::default)
+        .log_internal_errors(false)
+        .init();
 
     install_panic_logger();
     niwoe_guard::run("niwoe-shell", run_shell, guard::decide)

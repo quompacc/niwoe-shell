@@ -37,15 +37,22 @@ fn open_log(dir: &Path, file_name: &str) -> Option<File> {
         .ok()
 }
 
+/// Opens (creates) `file_name` in the state directory for appending: the
+/// directory 0700, the file 0600, never through a symlink, close-on-exec.
+/// `None` without a usable state directory.
+pub fn open_private(file_name: &str) -> Option<File> {
+    let dir = state_dir(
+        std::env::var("XDG_STATE_HOME").ok().as_deref(),
+        std::env::var("HOME").ok().as_deref(),
+    )?;
+    open_log(&dir, file_name)
+}
+
 /// Appends `line` to the panic log `file_name` in the state directory;
 /// silently does nothing without a usable state directory (stderr still gets
 /// the panic).
 pub fn append(file_name: &str, line: &str) {
-    let dir = state_dir(
-        std::env::var("XDG_STATE_HOME").ok().as_deref(),
-        std::env::var("HOME").ok().as_deref(),
-    );
-    if let Some(mut file) = dir.as_deref().and_then(|dir| open_log(dir, file_name)) {
+    if let Some(mut file) = open_private(file_name) {
         let _ = file.write_all(line.as_bytes());
     }
 }

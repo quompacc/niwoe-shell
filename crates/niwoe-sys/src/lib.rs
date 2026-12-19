@@ -6,3 +6,4 @@ pub mod atomic_file;
 pub mod panic_log;
 pub mod password;
 pub mod shm;
+pub mod stdio;

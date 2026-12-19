@@ -4,6 +4,8 @@ fn main() -> std::process::ExitCode {
             tracing_subscriber::EnvFilter::from_default_env()
                 .add_directive("niwoe_lock=info".parse().unwrap()),
         )
+        .with_writer(niwoe_sys::stdio::QuietStdout::default)
+        .log_internal_errors(false)
         .init();
     no_core_dumps();
     // `-f`: the started process returns once the session is locked.

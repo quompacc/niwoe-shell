@@ -7,6 +7,12 @@
 //! with 0 or [`crate::guard::REFUSED`]. A lock that ends without either, or
 //! takes longer than [`WAIT`], gives exit code 1; the parent never blocks
 //! for longer than that.
+//!
+//! The child leaves the caller's terminal behind: it ignores SIGHUP, reads
+//! stdin from `/dev/null` and sends a terminal stdout/stderr to
+//! `$XDG_STATE_HOME/niwoe/lock.log`, so closing the ssh session or window it
+//! was started from cannot end the lock. Pipes and files (swayidle's output
+//! into the shell's log) are kept.
 
 use std::os::unix::io::{AsRawFd, FromRawFd, OwnedFd};
 use std::process::ExitCode;
@@ -47,7 +53,15 @@ pub(crate) fn detach() -> Option<ExitCode> {
         }
         0 => {
             drop(read);
-            unsafe { libc::setsid() };
+            unsafe {
+                libc::setsid();
+                // No terminal may end the lock: a session left locked
+                // without a lock screen cannot be unlocked.
+                libc::signal(libc::SIGHUP, libc::SIG_IGN);
+            }
+            // Started from a terminal that closes later (an ssh session),
+            // its stdout/stderr would fail; pipes and files are kept.
+            niwoe_sys::stdio::leave_terminal("lock.log");
             // Kept open for the life of the lock: the guard and every lock it
             // starts inherit it, and a restarted lock that writes again to
             // a parent that is gone only gets EPIPE (SIGPIPE is ignored).

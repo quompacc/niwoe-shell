@@ -60,7 +60,12 @@ fn chrono_now() -> String {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let env_filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
-    tracing_subscriber::fmt().with_env_filter(env_filter).init();
+    // A stdout that went away (a closed terminal) must not panic the agent.
+    tracing_subscriber::fmt()
+        .with_env_filter(env_filter)
+        .with_writer(niwoe_sys::stdio::QuietStdout::default)
+        .log_internal_errors(false)
+        .init();
     install_panic_logger();
     let Some(_agent_lock) = singleton::acquire()? else {
         info!("NIWOE Polkit agent is already running; leaving it registered");
