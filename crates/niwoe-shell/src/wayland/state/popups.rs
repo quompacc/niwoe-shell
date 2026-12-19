@@ -5,7 +5,8 @@ impl NiwoeShell {
         }
     }
 
-    /// Turn the launcher into the full work-area Control Center layer.
+    /// Open the Hub (if closed) for one of its wide pages. The Hub's layer
+    /// stays as it is: a page change is a repaint, never a new configure.
     pub(crate) fn show_control_center_layer(&mut self, qh: &QueueHandle<Self>) {
         self.window_picker = None;
         if !self.launcher_state.open {
@@ -13,16 +14,7 @@ impl NiwoeShell {
         }
         self.control_center_nav = Default::default();
         self.ui_preview_widget_state = None;
-        self.launcher_layer
-            .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-        self.launcher_layer.set_margin(0, 0, 0, 0);
-        self.launcher_layer.set_exclusive_zone(0);
-        self.launcher_layer.set_size(0, 0);
-        // A Settings -> introduction transition can retain this exact layer
-        // size. Keep its usable buffer until a real configure arrives; waiting
-        // unconditionally would leave the previous page painted indefinitely.
         self.launcher_dirty = true;
-        self.commit_surface(CommitSurfaceKind::Launcher, CommitReason::Input);
         self.draw_panel(qh, RepaintReason::Pointer);
     }
 
@@ -34,15 +26,9 @@ impl NiwoeShell {
         self.panel_settings.open = false;
         self.panel_last_signature = None;
         self.hub_hovered = None;
-        self.launcher_layer
-            .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-        self.launcher_layer.set_margin(0, 0, 0, 0);
-        self.launcher_layer.set_exclusive_zone(-1);
-        self.launcher_layer.set_size(0, 0);
-        self.launcher_configured = false;
         self.launcher_dirty = true;
-        self.commit_surface(CommitSurfaceKind::Launcher, CommitReason::Input);
         self.draw_panel(qh, RepaintReason::Pointer);
+        self.draw_launcher(qh, RepaintReason::Pointer);
     }
 
     pub(crate) fn open_system_settings_from_ipc(&mut self) {
@@ -158,16 +144,6 @@ impl NiwoeShell {
     fn prepare_settings_category(&mut self, category: crate::settings_view::SettingsCategory) {
         if !self.launcher_settings_open {
             self.settings_return_to_panel = self.panel_settings.open;
-        }
-        if !self.control_center_visible() {
-            // Every settings entry uses the same full work-area layer as the Leiste page.
-            self.launcher_layer
-                .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-            self.launcher_layer.set_margin(0, 0, 0, 0);
-            self.launcher_layer.set_exclusive_zone(0);
-            self.launcher_layer.set_size(0, 0);
-            self.launcher_configured = false;
-            self.commit_surface(CommitSurfaceKind::Launcher, CommitReason::Input);
         }
         // Keep a panel draft while visiting its settings; Escape restores
         // this exact origin rather than silently discarding it.

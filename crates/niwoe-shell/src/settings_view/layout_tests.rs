@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn all_power_and_idle_actions_fit_and_are_reachable_on_the_minimum_canvas() {
-    for (width, height) in [(1200, 820), (1040, 698)] {
+    for (width, height) in [(1200, 820), (1040, 700)] {
         let viewport = niwoe_ui::PixelSize { width, height };
         let root = test_tree(width, height, SettingsCategory::Power, &[], 0);
         let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
@@ -54,7 +54,7 @@ fn display_modes_keep_original_indices_and_all_targets_fit_every_page() {
             ..Default::default()
         })
         .collect();
-    for (width, height) in [(1200, 820), (1040, 698)] {
+    for (width, height) in [(1200, 820), (1040, 700)] {
         let viewport = niwoe_ui::PixelSize { width, height };
         let content_height = page_body_height(height);
         let slots = display_mode_page_size(content_height);
@@ -161,7 +161,7 @@ fn empty_display_snapshot_and_oversized_page_positions_are_safe() {
 #[test]
 fn app_categories_and_twelve_cursor_themes_are_visible_and_pointer_reachable() {
     for category in [SettingsCategory::DefaultApps, SettingsCategory::Cursor] {
-        for (width, height) in [(1200, 820), (1040, 698)] {
+        for (width, height) in [(1200, 820), (1040, 700)] {
             let viewport = niwoe_ui::PixelSize { width, height };
             let root = test_tree(width, height, category, &[], 0);
             let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
@@ -259,6 +259,7 @@ fn test_tree_with_display(
             selected: category,
             search: "",
             glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
+            place: "",
             available_themes: &[],
             current_theme: "",
             available_wallpapers: wallpapers,
@@ -325,7 +326,7 @@ fn twenty_four_app_choices_keep_original_actions_and_fit_every_page() {
         crate::default_apps::DefaultAppCategory::TextEditor,
         "choice-23.desktop".into(),
     )]);
-    for (width, height) in [(1200, 820), (1040, 698)] {
+    for (width, height) in [(1200, 820), (1040, 700)] {
         let viewport = niwoe_ui::PixelSize { width, height };
         let content_height = page_body_height(height);
         let slots = default_apps_page_size(content_height);
@@ -405,7 +406,7 @@ fn default_app_writes_are_not_focusable_while_busy_but_back_remains_available() 
     .unwrap();
     let index = crate::default_apps::MimeAppIndex::load_from_dirs(vec![dir.clone()]);
     let current = std::collections::HashMap::new();
-    for (width, height) in [(1200, 820), (1040, 698)] {
+    for (width, height) in [(1200, 820), (1040, 700)] {
         for open in [
             None,
             Some(crate::default_apps::DefaultAppCategory::TextEditor),
@@ -450,7 +451,7 @@ fn all_forty_wallpapers_have_pointer_and_keyboard_targets_across_pages() {
             thumbnail_path: format!("/test/{index}.png"),
         })
         .collect();
-    for (width, height) in [(1200, 820), (1040, 698)] {
+    for (width, height) in [(1200, 820), (1040, 700)] {
         let viewport = niwoe_ui::PixelSize { width, height };
         let body_height = page_body_height(height);
         let slots = wallpaper_page_size(body_height);

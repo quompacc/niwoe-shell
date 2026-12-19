@@ -54,7 +54,7 @@ impl NiwoeShell {
                 .or_else(|| (!rows.is_empty()).then_some(0))
         } else {
             let (tiles, rows) = self.hub_rest_items();
-            (0..tiles + rows).find(|&i| self.rest_target(i).as_ref() == Some(&target))
+            (0..tiles + rows + CHIPS).find(|&i| self.rest_target(i).as_ref() == Some(&target))
         };
         self.hub_hovered = None;
     }
@@ -179,7 +179,7 @@ impl NiwoeShell {
                     next_result(self.hub.selected, self.hub_results().len(), key)
                 } else {
                     let (tiles, rows) = self.hub_rest_items();
-                    next_rest(self.hub.selected, tiles, rows, key)
+                    next_rest(self.hub.selected, tiles, rows + CHIPS, key)
                 };
             }
             _ => {
@@ -200,13 +200,7 @@ impl NiwoeShell {
     /// The target of a tile or window row at rest.
     fn rest_target(&self, index: usize) -> Option<Target> {
         let (tiles, rows) = self.hub_rest_items();
-        if index < tiles {
-            Some(crate::hub_view::tile_target(index, tiles))
-        } else if index < tiles + rows {
-            Some(Target::Window(self.windows[index - tiles].id.clone()))
-        } else {
-            None
-        }
+        crate::hub_view::rest_target(index, tiles, rows, &self.windows)
     }
 
     pub(crate) fn hub_pointer(
@@ -310,6 +304,9 @@ fn next_result(current: Option<usize>, count: usize, key: Keysym) -> Option<usiz
 }
 
 /// Move over the tiles (a grid) and the window rows (a list) at rest.
+/// The settings row's entries, after the tiles and windows in keyboard order.
+const CHIPS: usize = crate::hub_view::SETTINGS_CHIPS.len();
+
 fn next_rest(current: Option<usize>, tiles: usize, rows: usize, key: Keysym) -> Option<usize> {
     let count = tiles + rows;
     if count == 0 {

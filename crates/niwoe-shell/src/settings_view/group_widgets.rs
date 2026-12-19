@@ -94,6 +94,8 @@ impl Widget for SettingsGroupPanel {
     }
 }
 
+/// A group's head in the Hub's style: its name as a small all-caps
+/// heading, a dim line of explanation below.
 struct SettingsGroupHeading {
     width: i32,
     title: &'static str,
@@ -112,19 +114,21 @@ impl Widget for SettingsGroupHeading {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _state: WidgetState) {
+        let caption = Typography::DEFAULT.caption_size;
+        let mut title = [0u8; 64];
         paint_text(
             canvas,
-            self.title,
+            crate::glass_kit::upper(self.title, &mut title),
             area.x,
-            area.y + Typography::DEFAULT.title_size as i32,
-            Typography::DEFAULT.title_size as f32,
-            theme.palette.text,
+            area.y + caption as i32,
+            caption as f32,
+            theme.palette.text_dim,
         );
         paint_text(
             canvas,
             &self.description,
             area.x,
-            area.y + SETTINGS_CHROME.group_heading_height,
+            area.y + SETTINGS_CHROME.group_heading_height - niwoe_tokens::Spacing::DEFAULT.sm,
             Typography::DEFAULT.caption_size as f32,
             theme.palette.text_dim,
         );

@@ -35,6 +35,8 @@ pub(crate) enum WidgetAction {
     PowerLock,
     PowerLogout,
     ToggleSettings,
+    /// "‹ Hub" on the Hub's wide pages: back to its start page.
+    ReturnToHub,
     OpenControlCenter(crate::control_center::Page),
     ApplyThemeByIndex(usize),
     ApplyWallpaperByIndex(usize),
@@ -210,7 +212,8 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "power-sleep" => Some(WidgetAction::PowerSleep),
         "power-lock" => Some(WidgetAction::PowerLock),
         "power-logout" => Some(WidgetAction::PowerLogout),
-        "launcher-settings" | "show-tile-view" => Some(WidgetAction::ToggleSettings),
+        "launcher-settings" => Some(WidgetAction::ToggleSettings),
+        "show-tile-view" => Some(WidgetAction::ReturnToHub),
         DEFAULT_APPS_AUTO_ID => Some(WidgetAction::DefaultAppsAutoSet),
         "default-apps-back" => Some(WidgetAction::DefaultAppsClosePicker),
         "default-apps-previous" => Some(WidgetAction::PageDefaultApps { forward: false }),

@@ -111,7 +111,22 @@ pub(crate) fn draw_symbol(
 }
 
 pub(crate) fn section_label(pm: &mut PixmapMut<'_>, rect: Rect, text: &str, ink: &Ink) {
-    text_at(pm, &text.to_uppercase(), rect.x, rect, CAPTION, ink.dim);
+    let mut buf = [0u8; 64];
+    text_at(pm, upper(text, &mut buf), rect.x, rect, CAPTION, ink.dim);
+}
+
+/// `text` in capitals, written into `buf` so a draw needs no heap; a text
+/// too long for `buf` stays as it is.
+pub(crate) fn upper<'a>(text: &'a str, buf: &'a mut [u8]) -> &'a str {
+    let mut len = 0;
+    for c in text.chars().flat_map(char::to_uppercase) {
+        let Some(slot) = buf.get_mut(len..len + c.len_utf8()) else {
+            return text;
+        };
+        c.encode_utf8(slot);
+        len += c.len_utf8();
+    }
+    std::str::from_utf8(&buf[..len]).unwrap_or(text)
 }
 
 /// The search pill of the Hub and the settings: always focused (typing
@@ -180,5 +195,16 @@ pub(crate) fn search_pill(
             ink.text,
             0,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn capitals_without_the_heap_and_long_text_unchanged() {
+        let mut buf = [0u8; 64];
+        assert_eq!(super::upper("Geräte", &mut buf), "GERÄTE");
+        let mut small = [0u8; 4];
+        assert_eq!(super::upper("Oberfläche", &mut small), "Oberfläche");
     }
 }

@@ -29,6 +29,7 @@ impl NiwoeShell {
             | WidgetAction::ToggleNetworkPopup
             | WidgetAction::ToggleWorkspacePopup => self.dispatch_popup_action(qh, action),
             WidgetAction::ToggleSettings
+            | WidgetAction::ReturnToHub
             | WidgetAction::ApplyThemeByIndex(_)
             | WidgetAction::ApplyWallpaperByIndex(_)
             | WidgetAction::PageWallpaper { .. }
@@ -124,6 +125,7 @@ impl NiwoeShell {
 
     fn dispatch_settings_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {
+            WidgetAction::ReturnToHub => self.return_to_hub(qh),
             WidgetAction::ToggleSettings => {
                 if self.launcher_settings_open {
                     self.close_settings(qh, RepaintReason::Pointer);

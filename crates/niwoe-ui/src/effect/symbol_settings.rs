@@ -57,6 +57,11 @@ pub(super) fn settings_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.move_to(12., 7.5);
             path.line_to(12., 7.6);
         }
+        Symbol::ChevronLeft => {
+            path.move_to(14.5, 6.5);
+            path.line_to(9., 12.);
+            path.line_to(14.5, 17.5);
+        }
         _ => {}
     }
 }

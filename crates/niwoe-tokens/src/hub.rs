@@ -34,6 +34,9 @@ pub struct Hub {
     pub icon_box_size: i32,
     pub icon_box_radius: i32,
     pub app_icon_size: i32,
+    /// The settings row: entries to the most used pages (Round 6 draft).
+    pub chip_columns: i32,
+    pub chip_height: i32,
     pub device_columns: i32,
     pub device_height: i32,
     pub device_padding: i32,
@@ -53,7 +56,7 @@ pub struct Hub {
 impl Hub {
     pub const DEFAULT: Hub = Hub {
         width: 880,
-        height: 496,
+        height: 592,
         top_gap: 16,
         padding: 28,
         section_gap: 24,
@@ -76,6 +79,8 @@ impl Hub {
         icon_box_size: 36,
         icon_box_radius: 10,
         app_icon_size: 24,
+        chip_columns: 6,
+        chip_height: 44,
         device_columns: 5,
         device_height: 88,
         device_padding: 16,
@@ -105,10 +110,10 @@ impl Hub {
     pub const fn content_height(self) -> i32 {
         2 * self.padding
             + self.search_height
-            + 2 * self.section_gap
+            + 3 * self.section_gap
             + self.middle_height()
-            + self.label_height
-            + self.label_gap
+            + 2 * (self.label_height + self.label_gap)
+            + self.chip_height
             + self.device_height
     }
 
@@ -172,12 +177,12 @@ mod tests {
     #[test]
     fn small_cards_draw_at_design_size() {
         let hub = Hub::DEFAULT;
-        assert_eq!(hub.canvas_size(880, 496), (880, 496));
-        assert_eq!(hub.canvas_size(440, 248), (880, 496));
-        let (w, h) = hub.canvas_size(700, 496);
+        assert_eq!(hub.canvas_size(880, 592), (880, 592));
+        assert_eq!(hub.canvas_size(440, 296), (880, 592));
+        let (w, h) = hub.canvas_size(700, 592);
         assert_eq!(w, 880);
-        assert!(h >= 496);
-        for (w, h) in [(1, 496), (880, 1), (1, 1)] {
+        assert!(h >= 592);
+        for (w, h) in [(1, 592), (880, 1), (1, 1)] {
             let (cw, ch) = hub.canvas_size(w, h);
             assert!(cw <= hub.width as u32 * 2 && ch <= hub.height as u32 * 2);
         }

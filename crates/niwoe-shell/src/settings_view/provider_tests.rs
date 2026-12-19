@@ -53,6 +53,7 @@ fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box
             selected: category,
             search: "",
             glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
+            place: "",
             available_themes: &[],
             current_theme: "",
             available_wallpapers: &[],
@@ -111,7 +112,7 @@ fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box
 
 #[test]
 fn full_provider_lists_keep_every_original_action_visible_and_reachable_on_every_page() {
-    for (width, height) in [(1200, 820), (1040, 698)] {
+    for (width, height) in [(1200, 820), (1040, 700)] {
         for (category, groups) in [
             (
                 SettingsCategory::Network,

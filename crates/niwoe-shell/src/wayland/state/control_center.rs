@@ -114,6 +114,7 @@ impl NiwoeShell {
             selected: self.settings_category,
             search: &self.settings_search,
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
+            place: crate::control_center::place_line(self.control_center_page()),
             available_themes: &self.available_themes,
             current_theme: &self.theme_name,
             available_wallpapers: &self.available_wallpapers,

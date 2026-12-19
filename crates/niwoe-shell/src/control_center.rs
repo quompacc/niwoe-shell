@@ -26,10 +26,12 @@ pub(crate) enum Page {
     Panel,
 }
 
-/// The navigation's groups, in the order of the Round 5 draft.
-pub(crate) const GROUPS: [(&str, &[Page]); 4] = [
+/// The navigation's groups (heading, the pages' place line, pages),
+/// in the order of the drafts.
+pub(crate) const GROUPS: [(&str, &str, &[Page]); 4] = [
     (
         "DARSTELLUNG",
+        "Einstellungen · Darstellung",
         &[
             Page::Settings(Category::Theme),
             Page::Settings(Category::Wallpaper),
@@ -37,9 +39,14 @@ pub(crate) const GROUPS: [(&str, &[Page]); 4] = [
             Page::Panel,
         ],
     ),
-    ("PROGRAMME", &[Page::Settings(Category::DefaultApps)]),
+    (
+        "PROGRAMME",
+        "Einstellungen · Programme",
+        &[Page::Settings(Category::DefaultApps)],
+    ),
     (
         "GERÄTE",
+        "Einstellungen · Geräte",
         &[
             Page::Settings(Category::Display),
             Page::Settings(Category::Network),
@@ -51,6 +58,7 @@ pub(crate) const GROUPS: [(&str, &[Page]); 4] = [
     ),
     (
         "SYSTEM",
+        "Einstellungen · System",
         &[
             Page::Settings(Category::Power),
             Page::Settings(Category::Users),
@@ -79,7 +87,7 @@ impl Page {
             Self::Panel => "cc-panel",
         }
     }
-    fn icon(self) -> Symbol {
+    pub(crate) fn icon(self) -> Symbol {
         match self {
             Self::Panel => Symbol::Panel,
             Self::Settings(category) => match category {
@@ -120,8 +128,16 @@ impl Page {
 pub(crate) fn pages() -> impl Iterator<Item = Page> {
     GROUPS
         .iter()
-        .flat_map(|(_, pages)| pages.iter().copied())
+        .flat_map(|(_, _, pages)| pages.iter().copied())
         .filter(|page| page.available())
+}
+
+/// The place line above a page's title ("Einstellungen · Geräte").
+pub(crate) fn place_line(page: Page) -> &'static str {
+    GROUPS
+        .iter()
+        .find(|(_, _, pages)| pages.contains(&page))
+        .map_or("", |(_, name, _)| name)
 }
 
 /// A heading or an entry of the navigation, with its place.
@@ -135,7 +151,7 @@ enum Slot {
 fn slots(height: u32) -> Vec<Slot> {
     let groups: Vec<(&'static str, Vec<Page>)> = GROUPS
         .iter()
-        .map(|(label, pages)| {
+        .map(|(label, _, pages)| {
             let shown: Vec<Page> = pages.iter().copied().filter(|p| p.available()).collect();
             (*label, shown)
         })
@@ -159,7 +175,7 @@ fn slots(height: u32) -> Vec<Slot> {
                 Rect {
                     x: C.nav_pad_x,
                     y,
-                    width: C.sidebar_width - C.nav_pad_x * 2,
+                    width: C.sidebar_width - C.nav_pad_x - C.nav_divider_gap,
                     height: item,
                 },
             ));
@@ -351,7 +367,7 @@ mod tests {
     #[test]
     fn every_shown_page_has_a_row_and_is_hit_where_it_is_drawn() {
         // Full HD, and the card on a 1280 x 800 screen (the smallest canvas).
-        for height in [820, 698] {
+        for height in [820, 700] {
             let shown: Vec<Page> = pages().collect();
             let tree = Sidebar::new(height, Page::Panel);
             let layout = niwoe_ui::compute_layout(
@@ -382,7 +398,7 @@ mod tests {
     fn the_navigation_follows_the_draft() {
         let labels: Vec<&str> = GROUPS
             .iter()
-            .flat_map(|(_, pages)| pages.iter().map(|p| p.label()))
+            .flat_map(|(_, _, pages)| pages.iter().map(|p| p.label()))
             .collect();
         assert_eq!(
             labels,

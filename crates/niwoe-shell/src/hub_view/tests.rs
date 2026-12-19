@@ -78,7 +78,11 @@ fn layout_fills_the_card_without_overlaps() {
     }
     let last_tile = l.tiles[H.tiles() - 1];
     assert!(last_tile.x + last_tile.width + H.column_gap <= l.rows[0].x);
-    assert!(last_tile.y + last_tile.height + H.section_gap <= l.device_label.y);
+    assert!(last_tile.y + last_tile.height + H.section_gap <= l.settings_label.y);
+    let last_chip = l.chips[H.chip_columns as usize - 1];
+    assert!(inside(&last_chip, &card));
+    assert!(last_chip.y + last_chip.height + H.section_gap <= l.device_label.y);
+    assert!(inside(&l.all_settings, &l.settings_label));
     assert!(inside(&l.all_apps, &l.apps_label));
     assert!(inside(&l.all_windows, &l.windows_label));
 }
@@ -95,22 +99,16 @@ fn clicks_at_rest_hit_tiles_windows_and_links() {
     );
     // A tile without a pinned program is empty.
     assert_eq!(hit_rest(x, y, W, 3, &wins), None);
-    // The settings tile always follows the pinned programs, also with none.
-    let (x, y) = at(l.tiles[3]);
+    // The settings row follows tiles and windows in keyboard order.
+    let (x, y) = at(l.chips[2]);
     assert_eq!(
-        hit_rest(x, y, W, 3, &wins),
-        Some((Some(3), Target::SettingsHome))
+        hit_rest(x, y, W, 8, &wins),
+        Some((Some(8 + 3 + 2), Target::Settings(SETTINGS_CHIPS[2])))
     );
-    let (x, y) = at(l.tiles[0]);
+    let (x, y) = at(l.all_settings);
     assert_eq!(
-        hit_rest(x, y, W, 0, &wins),
-        Some((Some(0), Target::SettingsHome))
-    );
-    // With every tile pinned, the last one still opens the settings.
-    let (x, y) = at(l.tiles[7]);
-    assert_eq!(
-        hit_rest(x, y, W, 12, &wins),
-        Some((Some(7), Target::SettingsHome))
+        hit_rest(x, y, W, 0, &[]),
+        Some((None, Target::SettingsHome))
     );
     let (x, y) = at(l.rows[1]);
     assert_eq!(

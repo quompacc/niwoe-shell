@@ -212,8 +212,7 @@ impl LayerShellHandler for NiwoeShell {
                 self.launcher_layer
                     .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
                 self.launcher_layer.set_margin(0, 0, 0, 0);
-                self.launcher_layer
-                    .set_exclusive_zone(if self.control_center_visible() { 0 } else { -1 });
+                self.launcher_layer.set_exclusive_zone(-1);
                 self.launcher_layer.set_size(0, 0);
                 let w = configure.new_size.0.max(1);
                 let h = configure.new_size.1.max(1);

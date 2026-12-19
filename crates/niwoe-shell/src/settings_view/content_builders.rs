@@ -21,6 +21,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) search: &'a str,
     /// The glass rim colour of the card (from the theme's decorations).
     pub(crate) glass_border: Color,
+    /// The page's place line above its title ("Einstellungen · Geräte").
+    pub(crate) place: &'static str,
     pub(crate) available_themes: &'a [String],
     pub(crate) current_theme: &'a str,
     pub(crate) available_wallpapers: &'a [WallpaperEntry],
@@ -125,12 +127,13 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Input => build_input_content(&content_ctx),
     };
 
-    let header = Box::new(SettingsHeader {
-        width: content_w as i32,
-        title: page.label(),
-        query: state.search.into(),
-        border: state.glass_border,
-    }) as Box<dyn Widget>;
+    let header = Box::new(SettingsHeader::new(
+        content_w as i32,
+        state.place,
+        page.label(),
+        state.search,
+        state.glass_border,
+    )) as Box<dyn Widget>;
     let content_column = Box::new(Container::new(
         WidgetStyle {
             flex_direction: FlexDirection::Column,

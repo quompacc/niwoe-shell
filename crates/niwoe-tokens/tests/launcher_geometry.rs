@@ -41,7 +41,7 @@ fn hub_hangs_below_the_bar() {
     }
     assert_eq!(
         Launcher::HUB.fitted_rect(1920, 1080),
-        (520, below, 880, 496)
+        (520, below, 880, 592)
     );
     assert_eq!(Launcher::HUB.fitted_rect(0, 0), (0, 0, 1, 1));
 }

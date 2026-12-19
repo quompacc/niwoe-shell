@@ -1,5 +1,6 @@
-//! The Hub: a glass card below the bar with search, programs, open windows
-//! and this device (approved draft, round 4). While searching, the result
+//! The Hub: a glass card below the bar with search, programs, open windows,
+//! entries to the settings and this device (approved drafts, rounds 4 and
+//! 6). The settings themselves open in the same card, made wider. While searching, the result
 //! list replaces everything below the search field.
 //!
 //! Drawing and hit-testing share one layout, computed from the tokens at
@@ -7,6 +8,7 @@
 use crate::glass_kit::{draw_symbol, fill, outline, section_label, text_at, Ink};
 use crate::hub_state::{Group, ResultRow, Target};
 use crate::panel::PinnedApp;
+use crate::settings_view::SettingsCategory;
 use crate::sysinfo::hardware::Part;
 use crate::wayland::{WindowInfo, WorkspaceEntry};
 use niwoe_tokens::{Controls, Hub, Typography};
@@ -51,6 +53,9 @@ pub(crate) struct Layout {
     pub windows_label: Rect,
     pub all_windows: Rect,
     pub rows: [Rect; H.window_rows as usize],
+    pub settings_label: Rect,
+    pub all_settings: Rect,
+    pub chips: [Rect; H.chip_columns as usize],
     pub device_label: Rect,
     pub device: Rect,
 }
@@ -92,7 +97,16 @@ pub(crate) fn layout(width: u32) -> Layout {
         width: windows_w,
         height: H.row_height,
     });
-    let device_y = middle + H.middle_height() + H.section_gap;
+    let settings_y = middle + H.middle_height() + H.section_gap;
+    let chips_y = settings_y + H.label_height + H.label_gap;
+    let chip_w = (inner - (H.chip_columns - 1) * H.tile_gap) / H.chip_columns;
+    let chips = std::array::from_fn(|i| Rect {
+        x: x + i as i32 * (chip_w + H.tile_gap),
+        y: chips_y,
+        width: chip_w,
+        height: H.chip_height,
+    });
+    let device_y = chips_y + H.chip_height + H.section_gap;
     let link = |label: Rect, text: &str| {
         let w = measure_text(text, BODY - 1.0).0;
         Rect {
@@ -103,12 +117,14 @@ pub(crate) fn layout(width: u32) -> Layout {
     };
     let apps_label = label(x, apps_w);
     let windows_label = label(windows_x, windows_w);
-    let device_label = Rect {
+    let full_label = |y| Rect {
         x,
-        y: device_y,
+        y,
         width: inner,
         height: H.label_height,
     };
+    let settings_label = full_label(settings_y);
+    let device_label = full_label(device_y);
     Layout {
         search,
         all_apps: link(apps_label, ALL_APPS),
@@ -117,6 +133,9 @@ pub(crate) fn layout(width: u32) -> Layout {
         all_windows: link(windows_label, ALL_WINDOWS),
         windows_label,
         rows,
+        all_settings: link(settings_label, ALL_SETTINGS),
+        settings_label,
+        chips,
         device: Rect {
             x,
             y: device_y + H.label_height + H.label_gap,
@@ -129,27 +148,47 @@ pub(crate) fn layout(width: u32) -> Layout {
 
 const ALL_APPS: &str = "Alle Programme ›";
 const ALL_WINDOWS: &str = "Alle anzeigen ›";
+const ALL_SETTINGS: &str = "Alle Einstellungen ›";
 
-/// Tiles and window rows in keyboard order: tiles first. The last tile is
-/// always the settings tile, after the pinned programs.
+/// The settings row: the most used pages (Round 6 draft).
+pub(crate) const SETTINGS_CHIPS: [SettingsCategory; H.chip_columns as usize] = [
+    SettingsCategory::Theme,
+    SettingsCategory::Wallpaper,
+    SettingsCategory::Display,
+    SettingsCategory::Network,
+    SettingsCategory::Sound,
+    SettingsCategory::Power,
+];
+
+/// Program tiles and window rows at rest. In keyboard order the settings
+/// row follows them.
 pub(crate) fn rest_items(input_pinned: usize, windows: usize) -> (usize, usize) {
     (
-        input_pinned.min(H.tiles() - 1) + 1,
+        input_pinned.min(H.tiles()),
         windows.min(H.window_rows as usize),
     )
 }
 
-/// What tile `index` opens, with `tiles` tiles in all.
-pub(crate) fn tile_target(index: usize, tiles: usize) -> Target {
-    if index + 1 == tiles {
-        Target::SettingsHome
+/// What item `index` at rest opens: a tile, a window row (by `windows`) or
+/// a settings entry.
+pub(crate) fn rest_target(
+    index: usize,
+    tiles: usize,
+    rows: usize,
+    windows: &[WindowInfo],
+) -> Option<Target> {
+    if index < tiles {
+        Some(Target::Pinned(index))
+    } else if index < tiles + rows {
+        windows
+            .get(index - tiles)
+            .map(|w| Target::Window(w.id.clone()))
     } else {
-        Target::Pinned(index)
+        SETTINGS_CHIPS
+            .get(index - tiles - rows)
+            .map(|&c| Target::Settings(c))
     }
 }
-
-const SETTINGS_TILE: &str = "Einstellungen";
-const SETTINGS_ICON: &str = "preferences-system";
 
 /// What a click at rest lands on; `index` counts tiles, then windows.
 pub(crate) fn hit_rest(
@@ -165,11 +204,17 @@ pub(crate) fn hit_rest(
     if inside(&l.all_apps) {
         return Some((None, Target::AllApps));
     }
+    if inside(&l.all_settings) {
+        return Some((None, Target::SettingsHome));
+    }
+    if let Some(i) = l.chips.iter().position(inside) {
+        return Some((Some(tiles + rows + i), Target::Settings(SETTINGS_CHIPS[i])));
+    }
     if windows.len() > rows && inside(&l.all_windows) {
         return Some((None, Target::AllWindows));
     }
     if let Some(i) = l.tiles[..tiles].iter().position(inside) {
-        return Some((Some(i), tile_target(i, tiles)));
+        return Some((Some(i), Target::Pinned(i)));
     }
     let i = l.rows[..rows].iter().position(inside)?;
     Some((Some(tiles + i), Target::Window(windows[i].id.clone())))
@@ -301,21 +346,14 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         BODY - 1.0,
         ink.accent,
     );
-    let settings = (SETTINGS_TILE, Some(SETTINGS_ICON), Symbol::Settings);
-    let entries = input
-        .pinned
-        .iter()
-        .take(tiles - 1)
-        .map(|app| (app.label.as_str(), app.icon_name.as_deref(), Symbol::App))
-        .chain(std::iter::once(settings));
-    for (i, (rect, (label, icon, fallback))) in l.tiles.iter().zip(entries).enumerate() {
+    for (i, (rect, app)) in l.tiles.iter().zip(input.pinned).take(tiles).enumerate() {
         draw_tile(
             pm,
             *rect,
             marked(i),
-            label,
-            icon,
-            fallback,
+            &app.label,
+            app.icon_name.as_deref(),
+            Symbol::App,
             input.icons,
             ink,
         );
@@ -386,8 +424,45 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         );
     }
 
+    section_label(pm, l.settings_label, "Einstellungen", ink);
+    text_at(
+        pm,
+        ALL_SETTINGS,
+        l.all_settings.x,
+        l.all_settings,
+        BODY - 1.0,
+        ink.accent,
+    );
+    for (i, (rect, page)) in l.chips.iter().zip(SETTINGS_CHIPS).enumerate() {
+        draw_chip(pm, *rect, marked(tiles + rows + i), page, ink);
+    }
+
     section_label(pm, l.device_label, "Dieses Gerät", ink);
     device::draw_device(pm, l.device, input.hardware, ink);
+}
+
+/// A settings entry: its symbol in the accent, then its name.
+fn draw_chip(pm: &mut PixmapMut<'_>, rect: Rect, marked: bool, page: SettingsCategory, ink: &Ink) {
+    fill(
+        pm,
+        rect,
+        if marked { ink.selected } else { ink.fill },
+        H.tile_radius,
+    );
+    outline(pm, rect, ink.border, H.tile_radius, Controls::BORDER as f32);
+    let icon = Controls::SYMBOL_SIZE as i32;
+    let symbol = crate::control_center::Page::Settings(page).icon();
+    draw_symbol(
+        pm,
+        symbol,
+        rect.x + GAP,
+        rect.y + (rect.height - icon) / 2,
+        icon,
+        ink.accent,
+    );
+    let x = rect.x + GAP + icon + GAP;
+    let label = truncate_to_fit(page.label(), rect.x + rect.width - GAP - x, BODY - 1.0);
+    text_at(pm, &label, x, rect, BODY - 1.0, ink.text);
 }
 
 /// The group heading in the result list.
