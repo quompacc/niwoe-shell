@@ -155,8 +155,8 @@ impl NiwoeShell {
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::ApplyThemeByIndex(idx) => {
-                if let Some(name) = self.available_themes.get(idx).cloned() {
-                    self.apply_theme(qh, name);
+                if let Some((name, _)) = crate::settings_view::THEME_MODES.get(idx) {
+                    self.apply_theme(qh, (*name).to_string());
                 }
             }
             WidgetAction::PageWallpaper { forward } => {

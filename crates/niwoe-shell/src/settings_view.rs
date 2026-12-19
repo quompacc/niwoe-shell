@@ -49,8 +49,11 @@ pub enum SettingsCategory {
 }
 
 impl SettingsCategory {
-    pub const APPEARANCE: &'static [SettingsCategory] =
-        &[SettingsCategory::Wallpaper, SettingsCategory::Cursor];
+    pub const APPEARANCE: &'static [SettingsCategory] = &[
+        SettingsCategory::Theme,
+        SettingsCategory::Wallpaper,
+        SettingsCategory::Cursor,
+    ];
 
     pub const DESKTOP_APPS: &'static [SettingsCategory] = &[SettingsCategory::DefaultApps];
 
@@ -382,6 +385,20 @@ pub(crate) const BT_DEVICE_IDS: &[&str] = &[
     "bt-device-7",
 ];
 
+/// The two modes of the one design language (`docs/DESIGN.md`): theme
+/// directory name and label. The option at index i has id
+/// `THEME_WIDGET_IDS[i]`.
+pub(crate) const THEME_MODES: &[(&str, &str)] = &[("dark", "Dunkel"), ("light", "Hell")];
+
+/// The mode a theme name belongs to; unknown or old names count as dark,
+/// like the theme manager's fallback.
+pub(crate) fn theme_mode_index(name: &str) -> usize {
+    THEME_MODES
+        .iter()
+        .position(|(mode, _)| *mode == name)
+        .unwrap_or(0)
+}
+
 pub(crate) const THEME_WIDGET_IDS: &[&str] = &[
     "settings-theme-0",
     "settings-theme-1",
@@ -489,8 +506,8 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = categories.iter().copied().collect();
 
-        assert_eq!(categories.len(), 13);
-        assert!(!categories.contains(&SettingsCategory::Theme));
+        assert_eq!(categories.len(), 14);
+        assert!(categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));
         assert!(categories.contains(&SettingsCategory::Wallpaper));

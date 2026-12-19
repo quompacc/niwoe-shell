@@ -65,7 +65,12 @@ fn page_categories(page: crate::control_center::Page) -> &'static [SettingsCateg
         Page::Apps => &[Category::DefaultApps],
         Page::Users => &[Category::Users],
         Page::Updates => &[Category::Updates],
-        Page::Settings => &[Category::Wallpaper, Category::Cursor, Category::Display],
+        Page::Settings => &[
+            Category::Theme,
+            Category::Wallpaper,
+            Category::Cursor,
+            Category::Display,
+        ],
         _ => &[
             Category::SystemOverview,
             Category::Network,
@@ -192,11 +197,10 @@ mod navigation_tests {
         .flat_map(page_categories)
         .copied()
         .collect();
-        assert_eq!(exposed.len(), 13);
+        assert_eq!(exposed.len(), 14);
         for category in SettingsCategory::ALL.iter().flat_map(|group| group.iter()) {
             assert!(exposed.contains(category));
         }
-        assert!(!exposed.contains(&SettingsCategory::Theme));
         assert!(!exposed.contains(&SettingsCategory::PinnedApps));
     }
 

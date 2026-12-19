@@ -2,27 +2,17 @@ fn build_theme_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let group_w = ctx.content_w as i32 - SETTINGS_CHROME.content_pad * 2;
     let options_w = group_w - SETTINGS_CHROME.group_pad * 2;
     let option_w = (options_w - SETTINGS_CHROME.option_gap) / 2;
-    // Filter the list by the query only when a theme name actually
-    // matches; a keyword-only hit (e.g. "dunkel") keeps the full list.
-    let name_hit = !ctx.query.is_empty()
-        && ctx
-            .available_themes
-            .iter()
-            .take(THEME_WIDGET_IDS.len())
-            .any(|t| t.to_lowercase().contains(ctx.query));
-    let rows: Vec<Box<dyn Widget>> = ctx
-        .available_themes
+    let selected = crate::settings_view::theme_mode_index(ctx.current_theme);
+    let rows: Vec<Box<dyn Widget>> = crate::settings_view::THEME_MODES
         .iter()
-        .take(2)
         .enumerate()
-        .filter(|(_, name)| !name_hit || name.to_lowercase().contains(ctx.query))
-        .map(|(i, name)| {
+        .filter(|(i, (name, _))| *i == 0 || ctx.available_themes.iter().any(|t| t == name))
+        .map(|(i, (_, label))| {
             Box::new(ThemeOption {
                 index: i,
-                name: name.as_str().into(),
-                preview_is_light: name.to_lowercase().contains("light")
-                    || name.to_lowercase().contains("hell"),
-                is_selected: name.as_str() == ctx.current_theme,
+                name: (*label).into(),
+                preview_is_light: i == 1,
+                is_selected: i == selected,
                 accent: ctx.pal.accent,
                 width: option_w,
             }) as Box<dyn Widget>
@@ -37,7 +27,7 @@ fn build_theme_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                 width: options_w,
                 title: "Oberfläche",
                 description:
-                    "Helle und dunkle Darstellung verwenden dieselben Proportionen und Effekte."
+                    "Dunkel oder hell, mit denselben Proportionen und demselben Glas."
                         .into(),
             }) as Box<dyn Widget>,
             options,

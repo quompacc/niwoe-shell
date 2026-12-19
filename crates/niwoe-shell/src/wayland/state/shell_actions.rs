@@ -162,13 +162,30 @@ impl NiwoeShell {
     }
     pub(crate) fn apply_theme(&mut self, qh: &QueueHandle<Self>, name: String) {
         let mut theme_manager = niwoe_config::ThemeManager::new();
+        // The old mode's own picture follows the mode; a picture the user
+        // chose stays.
+        let old_picture = theme_manager
+            .set_theme(&self.theme_name)
+            .ok()
+            .and_then(|()| theme_manager.current().asset_path("wallpaper.png"));
         if let Err(e) = theme_manager.set_theme(&name) {
             tracing::warn!("apply_theme: failed to load {:?}: {}", name, e);
             return;
         }
         self.theme = theme_manager.current().config.clone();
         self.theme_name = name.clone();
-        self.request_wallpaper();
+        let new_picture = theme_manager.current().asset_path("wallpaper.png");
+        let showing_old_picture = old_picture.as_deref().is_some_and(|old| {
+            self.wallpaper_path
+                .as_deref()
+                .is_some_and(|path| std::path::Path::new(path) == old)
+        });
+        match new_picture {
+            Some(picture) if showing_old_picture => {
+                self.apply_wallpaper(qh, picture.to_string_lossy().into_owned(), self.wallpaper_mode);
+            }
+            _ => self.request_wallpaper(),
+        }
         self.available_themes = theme_manager.available_themes();
         self.icon_cache = super::init::assets::build_icon_cache(&self.theme, &self.pinned_apps);
         crate::panel_view::warm_status_notifier_icons(
