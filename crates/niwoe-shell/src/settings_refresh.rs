@@ -16,11 +16,44 @@ pub(crate) enum SettingsData {
     DefaultApps(crate::default_apps::refresh::RefreshData),
     Wallpaper(wallpaper::WallpaperData),
     Cursor(crate::cursor::preview::CursorPreviews),
+    /// The worker ended without data (it panicked); the page keeps what it
+    /// showed and may ask again.
+    Failed,
 }
 
 pub(crate) struct SettingsRefreshResult {
     pub category: SettingsCategory,
     pub data: SettingsData,
+}
+
+/// Sends `Failed` for its category unless a result went out first, so a
+/// worker that panics never leaves its category marked as running.
+struct ResultSender {
+    category: SettingsCategory,
+    tx: Option<Sender<SettingsRefreshResult>>,
+}
+
+impl ResultSender {
+    fn send(mut self, data: SettingsData) {
+        if let Some(tx) = self.tx.take() {
+            let category = self.category;
+            let _ = tx.send(SettingsRefreshResult { category, data });
+            crate::wake::wake();
+        }
+    }
+}
+
+impl Drop for ResultSender {
+    fn drop(&mut self) {
+        if let Some(tx) = self.tx.take() {
+            tracing::warn!(category = ?self.category, "settings refresh worker ended without data");
+            let _ = tx.send(SettingsRefreshResult {
+                category: self.category,
+                data: SettingsData::Failed,
+            });
+            crate::wake::wake();
+        }
+    }
 }
 
 pub(crate) fn supports(category: SettingsCategory) -> bool {
@@ -50,6 +83,10 @@ pub(crate) fn spawn(
         return;
     }
     std::thread::spawn(move || {
+        let sender = ResultSender {
+            category,
+            tx: Some(tx),
+        };
         let data = match category {
             SettingsCategory::SystemOverview => {
                 SettingsData::SystemInfo(crate::sysinfo::SystemInfo::gather())
@@ -80,8 +117,7 @@ pub(crate) fn spawn(
             }
             _ => return,
         };
-        let _ = tx.send(SettingsRefreshResult { category, data });
-        crate::wake::wake();
+        sender.send(data);
     });
 }
 
@@ -102,5 +138,34 @@ mod tests {
         assert!(!supports(SettingsCategory::Theme));
         assert!(supports(SettingsCategory::Cursor));
         assert!(!supports(SettingsCategory::Display));
+    }
+
+    #[test]
+    fn a_panicking_worker_still_reports_its_category() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            let _sender = ResultSender {
+                category: SettingsCategory::Printers,
+                tx: Some(tx),
+            };
+            panic!("lpstat parser blew up");
+        });
+        assert!(worker.join().is_err());
+        let result = rx.recv().expect("a result");
+        assert_eq!(result.category, SettingsCategory::Printers);
+        assert!(matches!(result.data, SettingsData::Failed));
+    }
+
+    #[test]
+    fn a_sent_result_is_not_followed_by_failed() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let sender = ResultSender {
+            category: SettingsCategory::Bluetooth,
+            tx: Some(tx),
+        };
+        sender.send(SettingsData::Bluetooth(Default::default()));
+        let result = rx.recv().expect("a result");
+        assert!(matches!(result.data, SettingsData::Bluetooth(_)));
+        assert!(rx.recv().is_err());
     }
 }

@@ -39,6 +39,12 @@ impl UiState {
         .into();
     }
 
+    /// The worker ended without an answer.
+    pub(crate) fn fail(&mut self) {
+        self.busy = false;
+        self.message = "Zuordnungen konnten nicht geladen werden. Seite erneut öffnen.".into();
+    }
+
     pub(crate) fn finish(
         &mut self,
         failed_reads: HashSet<DefaultAppCategory>,

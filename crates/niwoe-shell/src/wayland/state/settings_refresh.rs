@@ -121,6 +121,11 @@ impl NiwoeShell {
                     self.available_wallpapers = value.catalog;
                     self.wallpaper_thumbnails = value.previews;
                 }
+                crate::settings_refresh::SettingsData::Failed => {
+                    if result.category == crate::settings_view::SettingsCategory::DefaultApps {
+                        self.default_apps_status.fail();
+                    }
+                }
                 crate::settings_refresh::SettingsData::Cursor(value) => {
                     if !value.matches(&self.available_cursor_themes, self.cursor_size) {
                         if self.launcher_settings_open

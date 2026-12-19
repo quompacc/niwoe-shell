@@ -9,6 +9,12 @@
 //! `btvirt` adapter on the dev VM (see the bluetooth-test-setup memory).
 
 use std::process::Command;
+use std::time::Duration;
+
+/// bluetoothctl reads answer at once unless bluetoothd is wedged.
+const READ_TIMEOUT: Duration = Duration::from_secs(3);
+/// Pairing waits for the remote device; give it the usual pairing window.
+const ACTION_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// A Bluetooth device as listed by `bluetoothctl`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -225,11 +231,9 @@ pub fn connect_device(addr: &str) {
 }
 
 fn run_bluetoothctl(args: &[&str]) -> Option<String> {
-    let output = Command::new("bluetoothctl")
-        .env("LC_ALL", "C")
-        .args(args)
-        .output()
-        .ok()?;
+    let mut command = Command::new("bluetoothctl");
+    command.env("LC_ALL", "C").args(args);
+    let output = crate::process::output_with_timeout(&mut command, READ_TIMEOUT)?;
     if !output.status.success() {
         return None;
     }
@@ -259,14 +263,12 @@ fn run_bluetoothctl_background(args: Vec<String>) {
 
 fn run_bluetoothctl_blocking(args: &[String]) {
     let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-    match Command::new("bluetoothctl")
-        .env("LC_ALL", "C")
-        .args(&arg_refs)
-        .status()
-    {
-        Ok(status) if status.success() => {}
-        Ok(status) => tracing::warn!("bluetoothctl {:?} exited with {}", args, status),
-        Err(err) => tracing::warn!("failed to run bluetoothctl {:?}: {}", args, err),
+    let mut command = Command::new("bluetoothctl");
+    command.env("LC_ALL", "C").args(&arg_refs);
+    match crate::process::output_with_timeout(&mut command, ACTION_TIMEOUT) {
+        Some(output) if output.status.success() => {}
+        Some(output) => tracing::warn!("bluetoothctl {:?} exited with {}", args, output.status),
+        None => tracing::warn!("bluetoothctl {:?} did not run or timed out", args),
     }
 }
 

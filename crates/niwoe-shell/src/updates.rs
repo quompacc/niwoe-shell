@@ -12,6 +12,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 const MAX_LISTED: usize = 12;
+/// Fetching the repository index over a slow mirror can take a while, but
+/// not forever.
+const XBPS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
 type UpdateRows = Vec<(String, String)>;
 
@@ -42,15 +45,13 @@ pub fn updates_rows() -> Vec<(String, String)> {
 }
 
 fn query_blocking() -> Vec<(String, String)> {
-    match Command::new("xbps-install")
-        .env("LC_ALL", "C")
-        .arg("-Mun")
-        .output()
-    {
-        Ok(out) if out.status.success() => {
+    let mut command = Command::new("xbps-install");
+    command.env("LC_ALL", "C").arg("-Mun");
+    match crate::process::output_with_timeout(&mut command, XBPS_TIMEOUT) {
+        Some(out) if out.status.success() => {
             rows_from(&parse_updates(&String::from_utf8_lossy(&out.stdout)))
         }
-        Ok(out) => {
+        Some(out) => {
             tracing::warn!(
                 "xbps-install -Mun exited {:?}: {}",
                 out.status,
@@ -58,8 +59,8 @@ fn query_blocking() -> Vec<(String, String)> {
             );
             unavailable()
         }
-        Err(error) => {
-            tracing::warn!("xbps-install not runnable: {error}");
+        None => {
+            tracing::warn!("xbps-install -Mun did not run or timed out");
             unavailable()
         }
     }

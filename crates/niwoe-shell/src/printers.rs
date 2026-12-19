@@ -1,5 +1,9 @@
 use std::collections::{HashMap, HashSet};
 use std::process::Command;
+use std::time::Duration;
+
+/// lpstat answers at once unless cupsd or a remote server hangs.
+const LPSTAT_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PrinterSnapshot {
@@ -237,11 +241,9 @@ struct CommandOutput {
 }
 
 fn run_lpstat(args: &[&str]) -> Option<CommandOutput> {
-    let output = Command::new("lpstat")
-        .env("LC_ALL", "C")
-        .args(args)
-        .output()
-        .ok()?;
+    let mut command = Command::new("lpstat");
+    command.env("LC_ALL", "C").args(args);
+    let output = crate::process::output_with_timeout(&mut command, LPSTAT_TIMEOUT)?;
     Some(CommandOutput {
         success: output.status.success(),
         stdout: String::from_utf8(output.stdout).ok()?,
