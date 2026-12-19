@@ -1,6 +1,6 @@
 # Aktueller Stand
 
-Stand: 18.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 19.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Erledigt
@@ -121,7 +121,7 @@ ist unverändert (Commit `1ee5fc5`). Auf echter Hardware noch nicht geprüft.
 Sitzung). Zurück mit
 `virsh -c qemu:///session snapshot-revert niwoe-void phase1-niri-laeuft`.
 
-## Phase 2: Räume raus, niri rein (läuft seit 18.12.2026)
+## Phase 2: Räume raus, niri rein (18.12.2026, vom Nutzer freigegeben am 19.12.2026)
 
 Freigaben des Nutzers: Phase 2 begonnen; neue Abhängigkeit `niri-ipc =26.4.0`
 erlaubt (bringt nur `serde`/`serde_json` mit, beide schon im Projekt).
@@ -239,6 +239,97 @@ Offene Befunde aus Phase 2:
 - Die Übergabe nennt `Mod+Ctrl+L` als Beispiel; mit `niwoe-ctl lock` geht
   das jetzt über die Shell.
 
+## Phase 3: Einstellungen, die wirken (19.12.2026, wartet auf Abnahme)
+
+Auftrag des Nutzers: „ja setz phase 3 komplett um“ (zugleich Freigabe von
+Phase 2). Gepusht ist nur `9a80358`; die übrigen 16 Commits liegen lokal,
+weil die Push-Freigabe aus Phase 2 nur für Teil C galt.
+
+Wie die Einstellungen wirken (§7 der Übergabe):
+
+- Die `config.kdl` des Nutzers wird nie umgeschrieben. NIWOE schreibt nur
+  `~/.config/niri/generated/{outputs,input,cursor}.kdl`, die die
+  `config.kdl` mit `include optional=true` einbindet. Vor jedem Schreiben
+  prüft `niri validate -c` eine Kopie der ganzen Konfiguration in einem
+  Temp-Verzeichnis; geschrieben wird atomar (`.partial` und rename)
+  (`da3ba48`). Die Shell schreibt die Dateien beim Start aus der
+  `config.toml` neu, damit beides übereinstimmt.
+- Die `config.toml` wird jetzt ebenfalls atomar geschrieben (`5b13af6`).
+
+Seiten:
+
+- **Hintergrund**: Die Shell zeichnet das Bild auf der Background-Ebene
+  (fill/fit/center/tile, Worker-Thread) (`9a80358`). Katalog mit den
+  Theme-Bildern „NIWOE dunkel“/„NIWOE hell“; „Eigenes Bild“ nur mit zenity
+  (`46f2b21`). Desktop-Rechtsklickmenü geht wieder.
+- **Mauszeiger**: Thema und Größe über `cursor.kdl` (`ad3814b`).
+- **Anzeige**: liest die Bildschirme von niri. Auflösung, Skalierung und
+  Drehung wirken sofort als Probe über niri-IPC, mit „Änderung behalten?“
+  und Countdown; ohne „Behalten“ nach 15 s zurück, mit „Zurücknehmen“
+  sofort. „Behalten“ schreibt `config.toml` und `outputs.kdl`.
+  Primäranzeige (`focus-at-startup`) und Blättern erst ab 2 Bildschirmen
+  (`f161fc3`, `25da327`).
+- **Ton**: wpctl läuft jetzt im Hintergrund statt bis zu 2 s im
+  Event-Loop (`a6e070f`).
+- **Netzwerk, Bluetooth**: Nach jeder Aktion und jedem
+  NetworkManager-Ereignis wird die offene Seite neu eingelesen statt
+  optimistisch geraten (`7d3da46`).
+- **Bluetooth, Drucker**: ausgeblendet ohne bluetoothctl/Adapter bzw. ohne
+  lpstat (`68ef8b9`).
+- **Eingabe** (neu): Tastaturlayout, Wiederholverzögerung und -rate,
+  Maus- und Touchpad-Tempo, Tippen, natürliches Scrollen über `input.kdl`
+  (`aeeb16a`, `b8baccf`). Touchpad-Zeilen nur mit Touchpad.
+- **Energie**: Bildschirm-Leerlauf über swayidle
+  (`niri msg action power-off-monitors`), stirbt mit der Shell
+  (`PR_SET_PDEATHSIG`); „Aus“ übersteht einen Neustart (`7482603`,
+  `9ba26b6`).
+- **Standardprogramme**: lesen und schreiben `mimeapps.list` direkt, ohne
+  xdg-mime (`4d7f49b`).
+- **Benutzer, Updates**: nur Anzeige, keine Einstellungen.
+
+Aufgeräumt: `SettingsState` statt 38 Parameter (`235caa4`), der
+Tastenkürzel-Parser des alten Compositors samt `xkbcommon 0.7` und
+`bitflags` entfernt (`07da6f9`).
+
+In der VM gesehen (niri 26.04, Release-Build):
+
+- Hintergrund hell/zentriert gewählt, nach Shell-Neustart erhalten.
+- Tastatur „Englisch (US)“ wirkt in niri sofort; Verzögerung und Maus
+  landen in `input.kdl`; über Neustart erhalten, auch bei gelöschter Datei.
+- Anzeige: 125 % als Probe, nach genau 15 s zurück; „Zurücknehmen“ sofort;
+  1920×1080 behalten bleibt nach Ablauf; Änderung an `outputs.kdl` wirkt
+  in niri sofort.
+- Leerlauf 1 min startet `swayidle … timeout 60`; nach `kill -9` der Shell
+  bleibt kein swayidle übrig.
+- Ton 75 %, stumm, 50 % kommen bei PipeWire an und stehen auf der Seite.
+- Netzwerk: abgelehnte Aktivierung fällt auf „Zum Verbinden auswählen“
+  zurück; Verbindung im Terminal hoch, runter, gelöscht erscheint auf der
+  offenen Seite.
+- Standardprogramm gewählt, `gio mime` meldet es.
+- Leerlauf: 0 CPU-Ticks und 2 Aufwachvorgänge in 60 s, RSS 114 MB.
+
+Nicht geprüft: Bluetooth und Drucker (in der VM nicht vorhanden), Touchpad,
+zwei Bildschirme, die Drehung, der größere Mauszeiger im Bild. Auf echter
+Hardware nichts geprüft.
+
+Offene Befunde aus Phase 3:
+
+- Die dunkle Leiste ist auf hellem Hintergrund schlecht lesbar → Phase 4.
+- Touchpad-Schalter lassen sich nicht abschalten, wenn die `config.kdl`
+  des Nutzers sie setzt (niri lehnt `tap false` in Includes ab).
+- Bei gebrochener Skalierung zeichnet die Shell unscharf (kein
+  fractional-scale).
+- Eine Bildschirm-Probe geht verloren, wenn währenddessen niri seine
+  Konfiguration neu lädt; stürzt die Shell während einer Probe ab, bleibt
+  sie bis zum nächsten Neuladen bestehen.
+- Die Theme-Seite ist versteckt (Phase 4).
+- Die Update-Abfrage läuft einmal pro Shell-Start.
+- RSS 114 MB (Hintergrundbild +10 MB), Ziel unter 60 MB offen.
+- Kleinkram in der VM: Das Hub öffnet sich beim Shell-Start von selbst
+  (Erststart-Logik), `first-login-*`-Dateien sammeln sich weiter.
+
+Nächster Schritt: Abnahme durch den Nutzer, dann Phase 4.
+
 ## Technik-Test Glas (18.12.2026, in der VM gesehen)
 
 Wegwerf-Programm außerhalb des Repos (smithay-client-toolkit 0.19,
@@ -305,7 +396,6 @@ Leiste und Hub“ (privates Artifact):
   anheben (bisher nur eine Warnung).
 - Void liefert Rust 1.99, gebaut wird mit 1.100. Wichtig für die XBPS-Pakete
   in Phase 5.
-- `xkbcommon` ist doppelt eingebunden (0.7 und 0.8).
 
 ## Sicherung
 

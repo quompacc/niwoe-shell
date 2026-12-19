@@ -43,11 +43,11 @@ und die Dev-Abhängigkeiten des alten IPC.
 
 ## Speicher und CPU im Leerlauf
 
-| | Ausgangswert | Phase 0 | Phase 1 | Phase 2 | Ziel |
-|---|---|---|---|---|---|
-| RSS der Shell | 82 MB (sway, headless, laut Übergabe) | nicht gemessen | 96 MB | 104 MB | unter 60 MB |
-| CPU im Leerlauf | – | nicht gemessen | 0,8 % (0,5 s CPU in 60 s) | 0 (0 Ticks in 60 s) | praktisch 0 % |
-| Aufwachvorgänge im Leerlauf | – | – | – | 2 in 60 s | nur bei Ereignissen und Terminen |
+| | Ausgangswert | Phase 0 | Phase 1 | Phase 2 | Phase 3 | Ziel |
+|---|---|---|---|---|---|---|
+| RSS der Shell | 82 MB (sway, headless, laut Übergabe) | nicht gemessen | 96 MB | 104 MB | 114 MB | unter 60 MB |
+| CPU im Leerlauf | – | nicht gemessen | 0,8 % (0,5 s CPU in 60 s) | 0 (0 Ticks in 60 s) | 0 (0 Ticks in 60 s) | praktisch 0 % |
+| Aufwachvorgänge im Leerlauf | – | – | – | 2 in 60 s | 2 in 60 s | nur bei Ereignissen und Terminen |
 
 Phase 1: niri 26.04 in der VM (virgl), Release-Build, Hub offen, gemessen
 über `/proc/<pid>/status` (VmRSS) und `/proc/<pid>/stat` (utime+stime)
@@ -63,13 +63,23 @@ Der RSS ist gestiegen. Ein Teil ist gewollt: Die Zeichenpuffer werden jetzt
 behalten statt pro Bild neu angelegt (bei 1280×800 rund 8 MB nach einem
 Hub-Bild). Der Rest ist nicht untersucht; das Ziel unter 60 MB ist offen.
 
+Phase 3: gleiche Messung (VM, Release-Build `07da6f9`, Hub offen, 60 s).
+Rund 10 MB mehr durch das Hintergrundbild, das die Shell jetzt selbst als
+fertigen Puffer hält (1280×800, plus das dekodierte Bild im Worker beim
+Laden). swayidle läuft als eigener Prozess und ist nicht mitgezählt.
+
 ## Build und Tests
 
-| | Phase 0 (WSL Ubuntu) | Fedora-Host | Phase 2 (Fedora-Host) |
-|---|---|---|---|
-| Tests bestanden / fehlgeschlagen / ignoriert | 760 / 0 / – | 760 / 0 / 1 | 628 / 0 / 1 |
+| | Phase 0 (WSL Ubuntu) | Fedora-Host | Phase 2 (Fedora-Host) | Phase 3 (Fedora-Host) |
+|---|---|---|---|---|
+| Tests bestanden / fehlgeschlagen / ignoriert | 760 / 0 / – | 760 / 0 / 1 | 628 / 0 / 1 | 647 / 0 / 1 |
 | `cargo clippy` (erster Lauf) | – | 11,5 s |
 | `cargo test --workspace` (nach clippy) | – | 17,4 s |
 
 Phase 2: weniger Tests, weil die Tests der entfernten Module (Räume, altes
 IPC, Fensterbilder) wegfallen. CI im Void-Container grün bis `2730578`.
+
+Phase 3: 647 Tests. Neu sind unter anderem die Tests für die
+niri-Konfigurationsdateien, Eingabe, Anzeige und `mimeapps.list`;
+die Tests des entfernten Tastenkürzel-Parsers fallen weg. CI für die
+lokalen Commits ist nicht gelaufen (nicht gepusht).
