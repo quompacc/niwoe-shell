@@ -1,6 +1,6 @@
-//! Battery + AC state for the panel tray, read from `/sys/class/power_supply`.
-//! Pure sysfs reads (no daemon dependency), polled on the panel tick like the
-//! audio/network snapshots.
+//! Battery and AC state, read from `/sys/class/power_supply`. Pure sysfs
+//! reads, no daemon. The shell reads it on its panel tick, the lock on its
+//! minute tick.
 
 use std::fs;
 use std::path::Path;
@@ -122,26 +122,12 @@ fn aggregate_batteries(batteries: &[(u8, ChargeState)]) -> Option<(u8, ChargeSta
     Some((capacity, state))
 }
 
-fn read_trim(path: &Path) -> Option<String> {
+pub(crate) fn read_trim(path: &Path) -> Option<String> {
     fs::read_to_string(path)
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
 }
-
-/// All symbolic battery icon names used above — warmed at startup so the tray
-/// has them ready without a per-frame disk hit.
-pub const ICON_NAMES: &[&str] = &[
-    "battery-full-symbolic",
-    "battery-good-symbolic",
-    "battery-low-symbolic",
-    "battery-caution-symbolic",
-    "battery-empty-symbolic",
-    "battery-full-charging-symbolic",
-    "battery-good-charging-symbolic",
-    "battery-low-charging-symbolic",
-    "battery-caution-charging-symbolic",
-];
 
 #[cfg(test)]
 mod tests {

@@ -691,6 +691,7 @@ dependencies = [
  "libc",
  "niwoe-config",
  "niwoe-guard",
+ "niwoe-sysfs",
  "niwoe-tokens",
  "niwoe-ui",
  "niwoe-wallpaper",
@@ -746,6 +747,7 @@ dependencies = [
  "niwoe-freetype",
  "niwoe-guard",
  "niwoe-niri",
+ "niwoe-sysfs",
  "niwoe-tokens",
  "niwoe-ui",
  "niwoe-wallpaper",
@@ -762,6 +764,10 @@ dependencies = [
  "wayland-protocols",
  "zbus",
 ]
+
+[[package]]
+name = "niwoe-sysfs"
+version = "0.5.1"
 
 [[package]]
 name = "niwoe-tokens"

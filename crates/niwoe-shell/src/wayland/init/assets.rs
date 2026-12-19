@@ -33,7 +33,6 @@ pub(in crate::wayland) fn build_icon_cache(
         ],
         status_icon_size,
     );
-    icon_cache.warm(crate::battery::ICON_NAMES, status_icon_size);
     icon_cache.warm(
         &[
             "thunderbird",

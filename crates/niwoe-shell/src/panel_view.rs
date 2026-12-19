@@ -136,7 +136,7 @@ pub(crate) struct PanelInputs<'a> {
     pub network_state: &'a NetworkState,
     pub audio_snapshot: &'a AudioSnapshot,
     pub status_notifier_items: &'a [StatusNotifierItem],
-    pub battery: &'a crate::battery::BatterySnapshot,
+    pub battery: &'a niwoe_sysfs::BatterySnapshot,
     pub active_workspace: u8,
     pub workspaces: &'a [crate::wayland::WorkspaceEntry],
     /// Windows per workspace, indexed like `workspace - 1`.

@@ -23,6 +23,7 @@ ruzstd = "0.7"
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 niwoe-wallpaper = { path = "../niwoe-wallpaper" }
+niwoe-sysfs = { path = "../niwoe-sysfs" }
 smithay-client-toolkit = "0.19"
 tiny-skia = { workspace = true }
 tracing = { workspace = true }

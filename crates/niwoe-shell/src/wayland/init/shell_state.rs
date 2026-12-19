@@ -103,7 +103,7 @@ NiwoeShell {
         deck_mutation: Default::default(),
         audio_settled,
         audio_poll_until: std::time::Instant::now() + std::time::Duration::from_secs(60),
-        battery_snapshot: crate::battery::BatterySnapshot::poll(),
+        battery_snapshot: niwoe_sysfs::BatterySnapshot::poll(),
         power_profile: power_profile_init,
         launcher_icons_warmed: false,
         keyboard: None,

@@ -29,7 +29,7 @@ impl NiwoeShell {
         }
         // Battery changes slowly; read it when the tick runs (at least
         // once a minute) and repaint only on a change.
-        let battery = crate::battery::BatterySnapshot::poll();
+        let battery = niwoe_sysfs::BatterySnapshot::poll();
         if battery != self.battery_snapshot {
             self.battery_snapshot = battery;
             self.draw_panel(qh, RepaintReason::Clock);

@@ -375,7 +375,7 @@ pub(crate) struct NiwoeShell {
     /// Deadline after which the startup audio re-poll gives up, bounding `wpctl`
     /// spawns on machines that never expose a sink (e.g. no audio hardware).
     pub(crate) audio_poll_until: Instant,
-    pub(crate) battery_snapshot: crate::battery::BatterySnapshot,
+    pub(crate) battery_snapshot: niwoe_sysfs::BatterySnapshot,
     /// Active power profile (Eco/Standard/Full), used to tint the battery icon.
     pub(crate) power_profile: Option<crate::power_profile::PowerProfile>,
     /// Launcher grid app-icons are warmed lazily on first open (keeps startup

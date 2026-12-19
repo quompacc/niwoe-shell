@@ -200,7 +200,7 @@ fn right_island(
     audio_snapshot: &AudioSnapshot,
     status_notifier_items: &[StatusNotifierItem],
     open: OpenButtons,
-    battery: &crate::battery::BatterySnapshot,
+    battery: &niwoe_sysfs::BatterySnapshot,
     icon_cache: &IconCache,
     screenshot_icon: Option<Pixmap>,
     modules: &[niwoe_config::panel_preferences::PanelModule],
