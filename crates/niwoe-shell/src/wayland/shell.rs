@@ -491,7 +491,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) calendar_display_policy: CalendarDisplayPolicy,
     pub(crate) panel_last_signature: Option<PanelRenderSignature>,
     pub(crate) panel_preview: super::panel_preview::PanelPreviewCache,
-    pub(crate) panel_click_zones_snapshot: Option<String>,
     pub(crate) repaint_stats: RepaintStats,
     pub(crate) repaint_stats_enabled: bool,
     pub(crate) last_repaint_stats_log: Instant,

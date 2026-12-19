@@ -191,46 +191,6 @@ impl NiwoeShell {
         self.notification_layer.commit();
         self.notification_configured = false;
     }
-
-    fn write_panel_click_zones_snapshot(&mut self, width: u32, height: u32) {
-        let zones: Vec<_> = self
-            .panel_state
-            .clicks
-            .iter()
-            .map(|zone| {
-                serde_json::json!({
-                    "id": zone.id.as_deref(),
-                    "action": zone.action.test_name(),
-                    "x": zone.rect.x,
-                    "y": zone.rect.y,
-                    "w": zone.rect.w,
-                    "h": zone.rect.h,
-                    "center_x": zone.rect.x + zone.rect.w / 2,
-                    "center_y": zone.rect.y + zone.rect.h / 2,
-                })
-            })
-            .collect();
-        let payload = serde_json::json!({
-            "surface": "panel",
-            "width": width,
-            "height": height,
-            "zones": zones,
-        });
-        let Ok(snapshot) = serde_json::to_string_pretty(&payload) else {
-            return;
-        };
-        if self.panel_click_zones_snapshot.as_deref() == Some(snapshot.as_str()) {
-            return;
-        }
-        self.panel_click_zones_snapshot = Some(snapshot.clone());
-
-        let runtime_dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".to_string());
-        let path = std::path::Path::new(&runtime_dir).join("niwoe-panel-click-zones.json");
-        let tmp_path = path.with_extension("json.tmp");
-        if std::fs::write(&tmp_path, snapshot).is_ok() {
-            let _ = std::fs::rename(tmp_path, path);
-        }
-    }
 }
 
 /// Anchor, margins and size of the toast surface; sent before every map.

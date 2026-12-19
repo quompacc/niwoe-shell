@@ -212,7 +212,6 @@ NiwoeShell {
         calendar_display_policy: CalendarDisplayPolicy::default(),
         panel_last_signature: None,
         panel_preview: Default::default(),
-        panel_click_zones_snapshot: None,
         repaint_stats: Default::default(),
         repaint_stats_enabled: flags::enabled("NIWOE_SHELL_REPAINT_STATS"),
         last_repaint_stats_log: Instant::now(),

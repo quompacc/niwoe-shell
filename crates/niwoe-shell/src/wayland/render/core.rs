@@ -327,7 +327,6 @@ impl NiwoeShell {
                 "draw_panel committed: reason={:?} width={} height={}",
                 reason, width, height
             );
-            self.write_panel_click_zones_snapshot(width, height);
             self.panel_last_signature = Some(signature);
             return;
         }
