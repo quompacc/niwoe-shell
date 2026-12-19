@@ -310,5 +310,6 @@ mod tests;
 include!("config/mutation.rs");
 include!("config/output_toml.rs");
 include!("config/wallpapers.rs");
+include!("config/write.rs");
 #[path = "config/wallpaper_catalog.rs"]
 mod wallpaper_catalog;

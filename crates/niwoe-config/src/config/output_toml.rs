@@ -228,7 +228,7 @@ fn write_output_key(output_name: &str, key: &str, value_literal: &str, log_what:
     if let Some(parent) = config_path.parent() {
         let _ = fs::create_dir_all(parent);
     }
-    if let Err(e) = fs::write(&config_path, updated.as_bytes()) {
+    if let Err(e) = write_atomic(&config_path, updated.as_bytes()) {
         warn!("Failed to write output {} to config: {}", log_what, e);
     } else {
         info!(
@@ -244,7 +244,7 @@ fn remove_output_key(output_name: &str, key: &str) {
         return; // nothing to remove
     };
     let updated = remove_output_key_in_toml(&raw, output_name, key);
-    if let Err(e) = fs::write(&config_path, updated.as_bytes()) {
+    if let Err(e) = write_atomic(&config_path, updated.as_bytes()) {
         warn!("Failed to remove output {} from config: {}", key, e);
     } else {
         info!("Removed output {} for {:?}", key, output_name);

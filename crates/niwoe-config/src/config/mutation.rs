@@ -56,7 +56,7 @@ impl NiwoeConfig {
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        if let Err(e) = fs::write(&config_path, updated.as_bytes()) {
+        if let Err(e) = write_atomic(&config_path, updated.as_bytes()) {
             warn!("Failed to write theme to config: {}", e);
         } else {
             info!("Saved theme {:?} to {:?}", name, config_path);
@@ -81,7 +81,7 @@ impl NiwoeConfig {
                 out.push('\n');
             }
             out.push_str("\n[wallpaper]\n");
-            out.push_str(&format!("path = \"{}\"\n", path));
+            out.push_str(&format!("path = {:?}\n", path));
             out.push_str(&format!("mode = \"{}\"\n", mode));
             out
         };
@@ -89,7 +89,7 @@ impl NiwoeConfig {
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        if let Err(e) = fs::write(&config_path, updated.as_bytes()) {
+        if let Err(e) = write_atomic(&config_path, updated.as_bytes()) {
             warn!("Failed to write wallpaper to config: {}", e);
         } else {
             info!(
@@ -115,7 +115,7 @@ impl NiwoeConfig {
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        if let Err(e) = fs::write(&config_path, out.as_bytes()) {
+        if let Err(e) = write_atomic(&config_path, out.as_bytes()) {
             warn!("Failed to write cursor to config: {}", e);
         } else {
             info!(
@@ -141,7 +141,7 @@ impl NiwoeConfig {
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        if let Err(e) = fs::write(&config_path, out.as_bytes()) {
+        if let Err(e) = write_atomic(&config_path, out.as_bytes()) {
             warn!("Failed to write idle timeout to config: {}", e);
         } else {
             info!("Saved idle_timeout_secs={:?} to {:?}", secs, config_path);
@@ -178,7 +178,7 @@ impl NiwoeConfig {
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        if let Err(e) = fs::write(&config_path, out.as_bytes()) {
+        if let Err(e) = write_atomic(&config_path, out.as_bytes()) {
             warn!("Failed to write pinned apps to config: {}", e);
         } else {
             info!("Saved {} pinned app(s) to {:?}", apps.len(), config_path);
@@ -205,7 +205,7 @@ impl NiwoeConfig {
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        if let Err(e) = fs::write(&config_path, updated.as_bytes()) {
+        if let Err(e) = write_atomic(&config_path, updated.as_bytes()) {
             warn!("Failed to write primary output to config: {}", e);
         } else {
             info!(
@@ -242,7 +242,7 @@ impl NiwoeConfig {
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        if let Err(e) = fs::write(&config_path, updated.as_bytes()) {
+        if let Err(e) = write_atomic(&config_path, updated.as_bytes()) {
             warn!("Failed to write output mode to config: {}", e);
         } else {
             info!(
