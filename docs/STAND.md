@@ -416,8 +416,11 @@ sollen kommen.
 
 Offen in Phase 4:
 
-- Runde 5 umsetzen: Sperrbildschirm (Unschärfe des Bildes selbst rechnen,
-  Uhr mit Minutentakt), Einstellungen als Glaskarte, Statusmenü in Kacheln.
+- Runde 5 umsetzen: Einstellungen als Glaskarte, Statusmenü in Kacheln.
+  Erledigt am 19.12.: Sperrbildschirm nach Entwurf (weichgezeichnetes Bild,
+  Uhr mit Minutentakt, Glaskarte, Zustände), in der VM geprüft. Offen dort:
+  Netz und Akku in der Fußzeile (bräuchten Dienste), Name der Belegung
+  kommt englisch aus xkb („German“).
   Erledigt am 19.12.: weiche Schatten nach den Entwürfen (`Elevation`
   ISLAND/CARD), dünneres Glas (Leiste getrennt gemessen, gedämpfter Text auf
   Glas angehoben): über dem Bergsee Leiste 78 %, Karten 87 % statt 95 %.
