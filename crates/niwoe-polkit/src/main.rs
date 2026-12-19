@@ -12,8 +12,6 @@ mod singleton;
 mod ui;
 mod wayland;
 
-use std::time::Duration;
-
 use niwoe_config::{NiwoeConfig, ThemeManager};
 use smithay_client_toolkit::reexports::calloop::{
     channel::{channel as cchannel, Event as ChannelEvent},
@@ -154,7 +152,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     info!("niwoe-polkit-agent event loop ready");
     while state.running {
-        event_loop.dispatch(Duration::from_secs(60), &mut state)?;
+        // Block until an event arrives: Wayland, D-Bus or a PAM result.
+        // Nothing here needs a periodic wakeup.
+        event_loop.dispatch(None, &mut state)?;
     }
     Ok(())
 }
