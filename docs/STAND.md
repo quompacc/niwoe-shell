@@ -438,8 +438,7 @@ Offen in Phase 4:
   Statusmenü schlossen sich sofort.
   Erledigt am 19.12.: Sperrbildschirm nach Entwurf (weichgezeichnetes Bild,
   Uhr mit Minutentakt, Glaskarte, Zustände), in der VM geprüft. Offen dort:
-  Netz und Akku in der Fußzeile (bräuchten Dienste), Name der Belegung
-  kommt englisch aus xkb („German“).
+  Netz und Akku in der Fußzeile (bräuchten Dienste).
   Erledigt am 19.12.: weiche Schatten nach den Entwürfen (`Elevation`
   ISLAND/CARD), dünneres Glas (Leiste getrennt gemessen, gedämpfter Text auf
   Glas angehoben): über dem Bergsee Leiste 78 %, Karten 87 % statt 95 %.
@@ -468,7 +467,14 @@ Offen in Phase 4:
   Beobachtet, für den Audit: Direkt nach dem Start der Shell fehlte in der
   Leistenvorschau einmal die Uhr (Vorschau vermutlich vor dem ersten Takt
   zwischengespeichert); beim nächsten Öffnen war sie da.
-- Helle Variante von Hub-Unterseiten, Sperrbildschirm und Statusmenü prüfen.
+- Helle Variante geprüft am 19.12.: Hub, Unterseiten, Statusmenü und
+  Programmliste in der VM, Sperrbildschirm über die Vorschau
+  (`NIWOE_LOCK_THEME=light`, niri macht gesperrt keine Bildschirmfotos).
+  Lesbar, Glas sichtbar, keine Änderung nötig. Dabei behoben: die
+  Hub-Listen nannten Esc „schließen“, es führt aber zurück.
+- Sperrbildschirm: Name der Belegung jetzt deutsch („Deutsch“,
+  „Deutsch (ohne Akzenttasten)“); unbekannte Namen bleiben wie von xkb.
+  In der VM installiert, 14 von 14 Zyklen ohne Fehler.
 - Neu (Nutzer, 19.12.2026): Seite „Arbeitsbereiche“ in den Einstellungen.
   Arbeitsbereiche hinzufügen und löschen, und einem Arbeitsbereich Programme
   zuweisen (z. B. 2 = Firefox, 3 = Dateimanager), die dort immer öffnen.
