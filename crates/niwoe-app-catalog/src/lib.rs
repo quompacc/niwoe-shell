@@ -12,7 +12,10 @@ use std::{
 };
 
 use tracing::debug;
+mod desktop_entry;
 mod restore;
+
+pub use desktop_entry::{launch_argv, DesktopEntry, ExecArg};
 #[cfg(test)]
 mod restore_tests;
 
@@ -38,7 +41,7 @@ const NON_LAUNCHER_DESKTOP_IDS: &[&str] = &[
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DesktopApp {
     pub startup_wm_class: Option<String>,
-    pub(crate) file_argv: Option<Vec<String>>,
+    pub(crate) file_argv: Option<Vec<ExecArg>>,
     pub desktop_id: String,
     pub name: String,
     pub program: String,
@@ -108,7 +111,7 @@ impl DesktopApp {
             return None;
         }
         let raw = fs::read_to_string(path).ok()?;
-        match Self::parse(&raw) {
+        match Self::parse_entry(&raw, false, path.to_str()) {
             Ok(mut app) => {
                 app.desktop_id = desktop_id;
                 Some(app)
@@ -121,131 +124,78 @@ impl DesktopApp {
     }
 
     pub fn parse(raw: &str) -> Result<Self, &'static str> {
-        Self::parse_entry(raw, false)
+        Self::parse_entry(raw, false, None)
     }
 
     /// Resolve an installed MIME handler even when it is hidden from launch menus.
     /// Hidden/deleted entries and every other executable/visibility check still apply.
     pub fn parse_mime_handler(raw: &str) -> Result<Self, &'static str> {
-        Self::parse_entry(raw, true)
+        Self::parse_entry(raw, true, None)
     }
 
-    fn parse_entry(raw: &str, allow_no_display: bool) -> Result<Self, &'static str> {
-        let mut in_entry = false;
-        let mut name = None;
-        let mut exec_argv = None;
-        let mut try_exec = None;
-        let mut only_show_in = None;
-        let mut not_show_in = None;
-        let mut terminal = false;
-        let mut hidden = false;
-        let mut no_display = false;
-        let mut desktop_type = None;
-        let mut categories = None;
-        let mut icon_name = None;
-        let mut startup_wm_class = None;
-        let mut file_argv = None;
-
-        for line in raw.lines() {
-            let line = line.trim();
-            if line.starts_with('[') && line.ends_with(']') {
-                in_entry = line == "[Desktop Entry]";
-                continue;
-            }
-            if !in_entry || line.starts_with('#') || line.is_empty() {
-                continue;
-            }
-            let Some((key, value)) = line.split_once('=') else {
-                continue;
-            };
-            let value = value.trim();
-            match key.trim() {
-                "Name" if !value.is_empty() => {
-                    name.get_or_insert_with(|| value.to_string());
-                }
-                "Exec" if exec_argv.is_none() => {
-                    let tokens = tokenize_exec(value);
-                    if tokens.first().is_some_and(|s| !s.contains('%'))
-                        && tokens
-                            .iter()
-                            .filter(|s| s.as_str() == "%f" || s.as_str() == "%F")
-                            .count()
-                            == 1
-                        && tokens
-                            .iter()
-                            .all(|s| !s.contains('%') || s == "%f" || s == "%F")
-                    {
-                        file_argv = Some(tokens);
-                    }
-                    let argv = parse_exec_argv(value);
-                    if !argv.is_empty() {
-                        exec_argv.get_or_insert(argv);
-                    }
-                }
-                "Terminal" => {
-                    terminal = value.eq_ignore_ascii_case("true");
-                }
-                "Hidden" => {
-                    hidden = value.eq_ignore_ascii_case("true");
-                }
-                "NoDisplay" => {
-                    no_display = value.eq_ignore_ascii_case("true");
-                }
-                "TryExec" if !value.is_empty() => {
-                    try_exec.get_or_insert_with(|| value.to_string());
-                }
-                "OnlyShowIn" if !value.is_empty() => {
-                    only_show_in.get_or_insert_with(|| value.to_string());
-                }
-                "NotShowIn" if !value.is_empty() => {
-                    not_show_in.get_or_insert_with(|| value.to_string());
-                }
-                "Type" => {
-                    desktop_type = Some(value.to_string());
-                }
-                "Categories" if !value.is_empty() => {
-                    categories.get_or_insert_with(|| value.to_string());
-                }
-                "Icon" => {
-                    icon_name = normalize_icon_name(value);
-                }
-                "StartupWMClass" if !value.is_empty() => startup_wm_class = Some(value.to_string()),
-                _ => {}
-            };
-        }
-
-        if desktop_type.as_deref() != Some("Application") {
+    fn parse_entry(
+        raw: &str,
+        allow_no_display: bool,
+        location: Option<&str>,
+    ) -> Result<Self, &'static str> {
+        let entry = DesktopEntry::parse(raw);
+        if entry.get("Type") != Some("Application") {
             return Err("unsupported-type");
         }
-        if hidden || (no_display && !allow_no_display) {
+        if entry.is_true("Hidden") || (entry.is_true("NoDisplay") && !allow_no_display) {
             return Err("hidden-or-nodisplay");
         }
-        if only_show_in.is_some_and(|value| !desktop_env_list_contains(&value, NIWOE_DESKTOP_ENV)) {
+        if entry
+            .non_empty("OnlyShowIn")
+            .is_some_and(|value| !desktop_env_list_contains(value, NIWOE_DESKTOP_ENV))
+        {
             return Err("onlyshowin-excludes-niwoe");
         }
-        if not_show_in.is_some_and(|value| desktop_env_list_contains(&value, NIWOE_DESKTOP_ENV)) {
+        if entry
+            .non_empty("NotShowIn")
+            .is_some_and(|value| desktop_env_list_contains(value, NIWOE_DESKTOP_ENV))
+        {
             return Err("notshowin-includes-niwoe");
         }
-        if try_exec.is_some_and(|value| !is_executable_available(value.trim())) {
+        if entry
+            .non_empty("TryExec")
+            .is_some_and(|value| !is_executable_available(value.trim()))
+        {
             return Err("tryexec-unavailable");
         }
 
+        let name = entry.non_empty("Name").ok_or("missing-name")?;
+        let exec = entry.exec(location)?;
         let mut app = Self::new(
-            name.ok_or("missing-name")?,
-            exec_argv.ok_or("missing-exec")?,
-            terminal,
+            name.to_owned(),
+            launch_argv(&exec),
+            entry.is_true("Terminal"),
         );
-        if let Some(raw_categories) = categories {
-            app.categories = parse_categories(&raw_categories);
+        if let Some(raw_categories) = entry.non_empty("Categories") {
+            app.categories = parse_categories(raw_categories);
         }
-        app.icon_name = icon_name;
-        app.startup_wm_class = startup_wm_class;
-        app.file_argv = file_argv;
+        app.icon_name = entry.get("Icon").and_then(normalize_icon_name);
+        app.startup_wm_class = entry.non_empty("StartupWMClass").map(str::to_owned);
+        app.file_argv = file_argv(exec);
         if app.name.is_empty() || app.program.is_empty() {
             return Err("empty-name-or-exec");
         }
         Ok(app)
     }
+}
+
+/// The `Exec` arguments with their single `%f`/`%F` slot, when the program
+/// comes first and there is exactly one file slot and no URL slot.
+fn file_argv(exec: Vec<ExecArg>) -> Option<Vec<ExecArg>> {
+    let slots = exec
+        .iter()
+        .filter(|arg| matches!(arg, ExecArg::Files(_)))
+        .count();
+    let single_file_slot = slots == 1
+        && exec
+            .iter()
+            .all(|arg| !matches!(arg, ExecArg::Files('u' | 'U')));
+    (single_file_slot && matches!(exec.first(), Some(ExecArg::Literal(_)))).then_some(exec)
 }
 
 fn is_primary_launcher_entry(desktop_id: &str) -> bool {
@@ -273,63 +223,6 @@ fn normalize_icon_name(raw: &str) -> Option<String> {
         return value.rsplit_once('.').map(|(base, _)| base.to_string());
     }
     Some(value.to_string())
-}
-
-fn parse_exec_argv(exec: &str) -> Vec<String> {
-    tokenize_exec(exec)
-        .into_iter()
-        .filter_map(|token| {
-            let cleaned = strip_field_codes(&token).trim().to_string();
-            (!cleaned.is_empty()).then_some(cleaned)
-        })
-        .collect()
-}
-
-fn tokenize_exec(exec: &str) -> Vec<String> {
-    let mut tokens = Vec::new();
-    let mut current = String::new();
-    let mut quote = None;
-    let mut chars = exec.chars().peekable();
-    while let Some(ch) = chars.next() {
-        match quote {
-            Some(expected) if ch == expected => quote = None,
-            Some('"') if ch == '\\' => current.extend(chars.next()),
-            Some(_) => current.push(ch),
-            None if ch.is_whitespace() => {
-                if !current.is_empty() {
-                    tokens.push(std::mem::take(&mut current));
-                }
-            }
-            None if ch == '\'' || ch == '"' => quote = Some(ch),
-            None if ch == '\\' => current.extend(chars.next()),
-            None => current.push(ch),
-        }
-    }
-    if !current.is_empty() {
-        tokens.push(current);
-    }
-    tokens
-}
-
-fn strip_field_codes(input: &str) -> String {
-    let mut output = String::with_capacity(input.len());
-    let mut chars = input.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch != '%' {
-            output.push(ch);
-            continue;
-        }
-        match chars.next() {
-            Some('%') => output.push('%'),
-            Some(next) if next.is_ascii_alphabetic() => {}
-            Some(next) => {
-                output.push('%');
-                output.push(next);
-            }
-            None => output.push('%'),
-        }
-    }
-    output
 }
 
 fn argv_to_display(program: &str, args: &[String]) -> String {
@@ -393,7 +286,9 @@ fn push_unique_dir(dirs: &mut Vec<PathBuf>, seen: &mut HashSet<PathBuf>, dir: Pa
     }
 }
 
-fn is_executable_available(binary_or_path: &str) -> bool {
+/// `binary_or_path` is an executable file, absolute or found in `PATH`
+/// (`TryExec`).
+pub fn is_executable_available(binary_or_path: &str) -> bool {
     if binary_or_path.is_empty() {
         return false;
     }

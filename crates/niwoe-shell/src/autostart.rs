@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use niwoe_app_catalog::{is_executable_available, launch_argv, DesktopEntry};
+
 pub fn launch_autostart_apps() {
     let dirs = autostart_dirs();
     let mut entries: Vec<(String, PathBuf)> = Vec::new();
@@ -41,7 +43,10 @@ pub fn launch_autostart_apps() {
                 }
             }
             Some(_) => {
-                tracing::debug!("autostart: skipping {} (hidden or desktop excluded)", name);
+                tracing::debug!(
+                    "autostart: skipping {} (hidden, desktop excluded or TryExec missing)",
+                    name
+                );
             }
             None => {
                 tracing::debug!("autostart: skipping {} (no Exec or not Application)", name);
@@ -57,52 +62,34 @@ struct DesktopSpec {
 
 fn parse_desktop_file(path: &std::path::Path, desktop: &str) -> Option<DesktopSpec> {
     let content = std::fs::read_to_string(path).ok()?;
-    parse_desktop_entry(&content, desktop)
+    parse_desktop_entry(&content, desktop, path.to_str())
 }
 
-fn parse_desktop_entry(content: &str, desktop: &str) -> Option<DesktopSpec> {
-    let mut in_entry = false;
-    let mut exec: Option<String> = None;
-    let mut hidden = false;
-    let mut entry_type: Option<String> = None;
-    let mut only_show_in = None;
-    let mut not_show_in = None;
-
-    for line in content.lines() {
-        let line = line.trim();
-        if line.starts_with('[') {
-            in_entry = line == "[Desktop Entry]";
-            continue;
-        }
-        if !in_entry {
-            continue;
-        }
-        if let Some(val) = line.strip_prefix("Type=") {
-            entry_type = Some(val.to_string());
-        } else if let Some(val) = line.strip_prefix("Exec=") {
-            exec = Some(val.to_string());
-        } else if let Some(val) = line.strip_prefix("Hidden=") {
-            hidden = val.trim().eq_ignore_ascii_case("true");
-        } else if let Some(val) = line.strip_prefix("OnlyShowIn=") {
-            only_show_in = Some(val);
-        } else if let Some(val) = line.strip_prefix("NotShowIn=") {
-            not_show_in = Some(val);
-        }
-    }
-
+/// The Desktop Entry rules are those of `niwoe_app_catalog::DesktopEntry`;
+/// `location` fills `%k`.
+fn parse_desktop_entry(
+    content: &str,
+    desktop: &str,
+    location: Option<&str>,
+) -> Option<DesktopSpec> {
+    let entry = DesktopEntry::parse(content);
     // Only launch Application entries
-    if entry_type.as_deref() != Some("Application") {
+    if entry.get("Type") != Some("Application") {
         return None;
     }
-    let exec = exec?;
-    let argv = parse_exec(&exec);
-    if argv.is_empty() {
+    let argv = launch_argv(&entry.exec(location).ok()?);
+    if argv.first().is_none_or(String::is_empty) {
         return None;
     }
+    let try_exec_missing = entry
+        .non_empty("TryExec")
+        .is_some_and(|binary| !is_executable_available(binary));
 
     Some(DesktopSpec {
         exec_argv: argv,
-        disabled: hidden || !desktop_allowed(desktop, only_show_in, not_show_in),
+        disabled: entry.is_true("Hidden")
+            || try_exec_missing
+            || !desktop_allowed(desktop, entry.get("OnlyShowIn"), entry.get("NotShowIn")),
     })
 }
 
@@ -116,47 +103,6 @@ fn desktop_allowed(desktop: &str, only: Option<&str>, not: Option<&str>) -> bool
             .any(|name| list.split(';').any(|entry| entry == name))
     };
     only.is_none_or(matches) && !not.is_some_and(matches)
-}
-
-/// Parse a desktop file Exec= value into argv, stripping field codes.
-fn parse_exec(exec: &str) -> Vec<String> {
-    // Split respecting double-quoted strings, then strip %x field codes
-    let mut args: Vec<String> = Vec::new();
-    let mut current = String::new();
-    let mut in_quotes = false;
-    let mut chars = exec.chars().peekable();
-
-    while let Some(c) = chars.next() {
-        match c {
-            '"' => in_quotes = !in_quotes,
-            '\\' if in_quotes => {
-                if let Some(next) = chars.next() {
-                    current.push(next);
-                }
-            }
-            ' ' | '\t' if !in_quotes => {
-                if !current.is_empty() {
-                    args.push(current.clone());
-                    current.clear();
-                }
-            }
-            _ => current.push(c),
-        }
-    }
-    if !current.is_empty() {
-        args.push(current);
-    }
-
-    // Remove field codes (%f, %F, %u, %U, %d, %D, %n, %N, %i, %c, %k, %v, %m)
-    args.retain(|arg| !is_field_code(arg));
-    args
-}
-
-fn is_field_code(s: &str) -> bool {
-    matches!(
-        s,
-        "%f" | "%F" | "%u" | "%U" | "%d" | "%D" | "%n" | "%N" | "%i" | "%c" | "%k" | "%v" | "%m"
-    )
 }
 
 fn autostart_dirs() -> Vec<PathBuf> {
@@ -183,7 +129,7 @@ mod tests {
 
     fn enabled(keys: &str, desktop: &str) -> bool {
         let content = format!("[Desktop Entry]\nType=Application\nExec=example --flag\n{keys}");
-        let spec = parse_desktop_entry(&content, desktop).expect("application entry");
+        let spec = parse_desktop_entry(&content, desktop, None).expect("application entry");
         assert_eq!(spec.exec_argv, ["example", "--flag"]);
         !spec.disabled
     }
@@ -212,6 +158,34 @@ mod tests {
         assert!(enabled("NoDisplay=true\n", "NIWOE"));
         assert!(!enabled("Hidden=true\nNoDisplay=false\n", "NIWOE"));
         assert!(!enabled("NoDisplay=true\nHidden=true\n", "NIWOE"));
+    }
+
+    #[test]
+    fn a_missing_try_exec_disables_the_entry() {
+        assert!(!enabled("TryExec=/definitely/missing/niwoe\n", "NIWOE"));
+        assert!(enabled("TryExec=/bin/sh\n", "NIWOE"));
+    }
+
+    #[test]
+    fn the_first_exec_wins_and_keys_may_have_spaces() {
+        let spec = parse_desktop_entry(
+            "[Desktop Entry]\nType = Application\nExec = first \"a b\" %U\nExec=second\n",
+            "",
+            None,
+        )
+        .expect("application entry");
+        assert_eq!(spec.exec_argv, ["first", "a b"]);
+        assert!(!spec.disabled);
+    }
+
+    #[test]
+    fn an_invalid_exec_is_not_launched() {
+        assert!(parse_desktop_entry(
+            "[Desktop Entry]\nType=Application\nExec=app \"open\n",
+            "",
+            None
+        )
+        .is_none());
     }
 
     #[test]

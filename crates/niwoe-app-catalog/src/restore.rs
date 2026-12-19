@@ -1,4 +1,4 @@
-use super::DesktopApp;
+use super::{DesktopApp, ExecArg};
 
 impl DesktopApp {
     /// Local files only, through an explicit standalone desktop Exec %f/%F slot.
@@ -18,12 +18,9 @@ impl DesktopApp {
             .file_argv
             .as_ref()
             .ok_or("App unterstützt keinen sicheren lokalen Dateiaufruf (%f/%F)")?;
-        let mut expanded = argv.iter().map(|s| {
-            if s == "%f" || s == "%F" {
-                file.to_string()
-            } else {
-                s.clone()
-            }
+        let mut expanded = argv.iter().map(|arg| match arg {
+            ExecArg::Literal(s) => s.clone(),
+            ExecArg::Files(_) => file.to_string(),
         });
         Ok((
             expanded.next().ok_or("App-Aufruf fehlt")?,

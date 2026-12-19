@@ -53,10 +53,12 @@ fn visibility_is_niwoe_specific() {
 
 #[test]
 fn exec_tokenization_removes_field_codes_and_preserves_quotes() {
-    assert_eq!(
-        parse_exec_argv("app \"two words\" escaped\\ space %u %%"),
-        ["app", "two words", "escaped space", "%"]
-    );
+    let app = DesktopApp::parse(
+        "[Desktop Entry]\nType=Application\nName=X\nExec=app \"two words\" escaped\\sspace %u %%\n",
+    )
+    .unwrap();
+    assert_eq!(app.program, "app");
+    assert_eq!(app.args, ["two words", "escaped", "space", "%"]);
 }
 
 #[test]
