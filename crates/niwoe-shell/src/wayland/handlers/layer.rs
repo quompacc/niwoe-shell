@@ -330,8 +330,8 @@ impl NiwoeShell {
                     "status-notifier menu configure: requested={}x{} desired={}x{}",
                     configure.new_size.0,
                     configure.new_size.1,
-                    self.status_notifier_menu_width,
-                    self.status_notifier_menu_height
+                    self.tray.menu_width,
+                    self.tray.menu_height
                 );
                 self.surfaces
                     .network
@@ -345,10 +345,10 @@ impl NiwoeShell {
                 );
                 self.surfaces.network.layer.set_exclusive_zone(0);
                 // Both already include the shadow pad (open path).
-                self.surfaces.network.layer.set_size(
-                    self.status_notifier_menu_width,
-                    self.status_notifier_menu_height,
-                );
+                self.surfaces
+                    .network
+                    .layer
+                    .set_size(self.tray.menu_width, self.tray.menu_height);
                 self.surfaces.network.configured = true;
                 self.draw_status_notifier_menu(qh, RepaintReason::LayerConfigure);
             }

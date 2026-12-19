@@ -10,8 +10,8 @@ impl NiwoeShell {
         let Some(menu) = self.shared_popup.status_notifier_menu() else {
             return;
         };
-        let surface_w = self.status_notifier_menu_width;
-        let surface_h = self.status_notifier_menu_height;
+        let surface_w = self.tray.menu_width;
+        let surface_h = self.tray.menu_height;
         let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;
         let card_w = surface_w.saturating_sub(pad2).max(1);
         let card_h = surface_h.saturating_sub(pad2).max(1);

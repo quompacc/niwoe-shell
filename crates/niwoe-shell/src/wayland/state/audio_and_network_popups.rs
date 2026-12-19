@@ -222,9 +222,9 @@ impl NiwoeShell {
 
         let entries = menu_state.menu.display_entries();
         let height = status_notifier_popup::menu_height(entries.len());
-        self.status_notifier_menu_width =
+        self.tray.menu_width =
             crate::popup_surface_w(status_notifier_popup::SNI_MENU_WIDTH);
-        self.status_notifier_menu_height = crate::popup_surface_h(height);
+        self.tray.menu_height = crate::popup_surface_h(height);
         self.shared_popup = SharedPopup::StatusNotifierMenu(Box::new(TrayMenu {
             state: menu_state,
             entries,
@@ -238,8 +238,8 @@ impl NiwoeShell {
         );
         self.surfaces.network.layer.set_exclusive_zone(0);
         self.surfaces.network.layer.set_size(
-            self.status_notifier_menu_width,
-            self.status_notifier_menu_height,
+            self.tray.menu_width,
+            self.tray.menu_height,
         );
         self.surfaces.network.layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);

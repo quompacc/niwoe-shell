@@ -4,7 +4,6 @@ use super::types::OutputWorkspaceState;
 use niwoe_config::ThemeConfig;
 use smithay_client_toolkit::{
     output::OutputState,
-    reexports::calloop::channel as cchannel,
     registry::RegistryState,
     seat::SeatState,
     shm::{slot::SlotPool, Shm},
@@ -29,6 +28,9 @@ pub(crate) use default_apps::DefaultAppsPage;
 
 mod workspace_settings;
 pub(crate) use workspace_settings::WorkspaceSettings;
+
+mod tray;
+pub(crate) use tray::Tray;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -271,8 +273,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) volume_osd_hide_at: Option<Instant>,
     pub(crate) volume_osd_width: u32,
     pub(crate) volume_osd_height: u32,
-    pub(crate) status_notifier_menu_width: u32,
-    pub(crate) status_notifier_menu_height: u32,
+    pub(crate) tray: Tray,
     // Hover tracking
     // Current popup window IDs (ordered for display)
     // Cache: window_id -> (width, height, xrgb8888 bytes)
@@ -288,8 +289,6 @@ pub(crate) struct NiwoeShell {
     /// Click targets of the notification surface, surface-local.
     pub(crate) notification_hits: Vec<(crate::Rect, crate::notification_view::NoteHit)>,
     pub(crate) notification_dirty: bool,
-    pub(crate) status_notifier_items: Vec<crate::status_notifier::StatusNotifierItem>,
-    pub(crate) status_notifier_tx: Option<cchannel::Sender<crate::status_notifier::DbusEvent>>,
     pub(crate) settings_category: crate::settings_view::SettingsCategory,
     pub(crate) settings_pinned_adding: bool,
     pub(crate) system_info: crate::sysinfo::SystemInfo,

@@ -251,7 +251,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     shell.install_tick(event_loop.handle(), qh.clone());
     network_watch::insert_source(&mut event_loop, qh.clone())?;
     insert_notifications_source(&mut event_loop, qh.clone())?;
-    shell.status_notifier_tx = insert_status_notifier_source(&mut event_loop, qh.clone())?;
+    shell.tray.tx = insert_status_notifier_source(&mut event_loop, qh.clone())?;
     wake::insert_source(&mut event_loop, qh.clone())?;
     shell.request_startup_snapshots();
 
@@ -341,7 +341,7 @@ fn insert_status_notifier_source(
                 ChEvent::Msg(status_notifier::DbusEvent::ItemsChanged(items)) => {
                     tracing::info!(count = items.len(), "status-notifier: items changed");
                     panel_view::warm_status_notifier_icons(&mut shell.icon_cache, &items);
-                    shell.status_notifier_items = items;
+                    shell.tray.items = items;
                     shell.close_orphaned_status_notifier_menu();
                     shell.draw_panel(&qh, wayland::RepaintReason::Ipc);
                 }

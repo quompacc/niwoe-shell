@@ -149,7 +149,7 @@ impl NiwoeShell {
                 self.close_status_notifier_menu(CommitReason::Input);
             }
             ClickAction::ActivateStatusNotifierItem(idx) => {
-                if let Some(item) = self.status_notifier_items.get(idx) {
+                if let Some(item) = self.tray.items.get(idx) {
                     let point = panel_global_activation_point(
                         self.pointer_position,
                         self.panel_output_height_fallback(),
@@ -204,7 +204,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn handle_status_notifier_secondary_activate(&mut self, idx: usize) {
-        if let Some(item) = self.status_notifier_items.get(idx) {
+        if let Some(item) = self.tray.items.get(idx) {
             let point = panel_global_activation_point(
                 self.pointer_position,
                 self.panel_output_height_fallback(),
@@ -221,7 +221,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn handle_status_notifier_context_menu(&mut self, idx: usize) {
-        if let Some(item) = self.status_notifier_items.get(idx) {
+        if let Some(item) = self.tray.items.get(idx) {
             let point = panel_global_activation_point(
                 self.pointer_position,
                 self.panel_output_height_fallback(),
@@ -236,7 +236,7 @@ impl NiwoeShell {
             status_notifier::context_menu_item(
                 item.clone(),
                 point,
-                self.status_notifier_tx.clone(),
+                self.tray.tx.clone(),
             );
         }
     }

@@ -15,7 +15,7 @@ impl NiwoeShell {
     pub(crate) fn close_orphaned_status_notifier_menu(&mut self) {
         let orphaned = self.shared_popup.status_notifier_menu().is_some_and(|menu| {
             !self
-                .status_notifier_items
+                .tray.items
                 .iter()
                 .any(|item| item.service == menu.state.service)
         });
@@ -219,7 +219,7 @@ impl NiwoeShell {
         self.icon_cache = super::init::assets::build_icon_cache(&self.theme, &self.pinned_apps);
         crate::panel_view::warm_status_notifier_icons(
             &mut self.icon_cache,
-            &self.status_notifier_items,
+            &self.tray.items,
         );
         self.launcher_icons_warmed = false;
         niwoe_config::NiwoeConfig::save_theme(&name);

@@ -205,7 +205,7 @@ macro_rules! handle_panel_and_popups_pointer {
                     let px = $event.position.0 - pad;
                     let py = $event.position.1 - pad;
                     if let Some(menu) = $shell.shared_popup.status_notifier_menu() {
-                        let card_h = $shell.status_notifier_menu_height.saturating_sub(pad2);
+                        let card_h = $shell.tray.menu_height.saturating_sub(pad2);
                         let hit = status_notifier_popup::hit_item(&menu.entries, card_h, px, py);
                         if let Some(item_id) = hit {
                             crate::status_notifier::activate_menu_item(
@@ -215,7 +215,7 @@ macro_rules! handle_panel_and_popups_pointer {
                             );
                             Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)
                         } else {
-                            let card_w = $shell.status_notifier_menu_width.saturating_sub(pad2);
+                            let card_w = $shell.tray.menu_width.saturating_sub(pad2);
                             let inside = popup_hit_test(card_w, card_h, px, py).is_some();
                             if inside {
                                 None
