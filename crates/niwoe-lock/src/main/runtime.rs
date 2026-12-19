@@ -97,7 +97,14 @@ fn run_lock() -> u8 {
                     lock.unlock_and_destroy();
                 }
                 state.lock = None;
-                let _ = conn.flush();
+                // Wait until niri has handled the unlock: a lock client that
+                // ends with the request still unsent leaves the session
+                // locked for good (seen after a monitor change).
+                if let Err(error) = event_queue.roundtrip(&mut state) {
+                    tracing::error!("unlock not confirmed: {error}");
+                    state.finished = true;
+                    break;
+                }
                 tracing::info!("session unlocked — exiting");
                 break;
             } else {
