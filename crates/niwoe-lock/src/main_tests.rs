@@ -36,6 +36,8 @@ fn test_state() -> AppState {
         locked_since: String::new(),
         caps_lock: false,
         layout: String::new(),
+        link: None,
+        power: String::new(),
     }
 }
 
@@ -160,6 +162,8 @@ fn preview_png() {
             status,
             caps_lock,
             layout: "Deutsch",
+            link: Some(niwoe_sysfs::Link::Wired),
+            power: "Netzbetrieb",
         };
         scene::paint(&mut picture.as_mut(), &bg, &style, &scene, cover);
         picture.save_png(format!("{out}.{i}.png")).unwrap();

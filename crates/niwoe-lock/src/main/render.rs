@@ -95,6 +95,8 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
         status: state.status,
         caps_lock: state.caps_lock,
         layout: &state.layout,
+        link: state.link,
+        power: &state.power,
     };
     scene::paint(&mut picture.as_mut(), bg, &state.style, &scene, ls.cover);
 

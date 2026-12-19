@@ -122,6 +122,9 @@ struct AppState {
     caps_lock: bool,
     /// The keyboard layout's name.
     layout: String,
+    /// Network link and power source, read at start and on the minute tick.
+    link: Option<niwoe_sysfs::Link>,
+    power: String,
 }
 
 impl AppState {

@@ -40,6 +40,8 @@ fn run_lock() -> u8 {
         locked_since: String::new(),
         caps_lock: false,
         layout: String::new(),
+        link: niwoe_sysfs::Link::read(),
+        power: scene::power_label(&niwoe_sysfs::BatterySnapshot::poll()),
     };
     state.locked_since = state
         .clock
@@ -164,6 +166,9 @@ fn run_lock() -> u8 {
         if let Some(timer) = timer.as_ref().filter(|_| fds[2].revents & libc::POLLIN != 0) {
             timer.drain();
             state.clock = clock::Now::local();
+            // Read with the clock: the lock wakes once a minute anyway.
+            state.link = niwoe_sysfs::Link::read();
+            state.power = scene::power_label(&niwoe_sysfs::BatterySnapshot::poll());
             state.mark_all_dirty();
         }
 

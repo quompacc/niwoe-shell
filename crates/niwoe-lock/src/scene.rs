@@ -1,7 +1,8 @@
 //! The lock screen as one picture (approved draft, round 5): the blurred
 //! wallpaper, a large clock with the date, and a glass card with the user,
 //! the password pill and one line of help, warning or error below it. A
-//! pill at the bottom left names the keyboard layout.
+//! pill at the bottom left names the keyboard layout, one at the bottom
+//! right shows the network link and the power source.
 
 use niwoe_tokens::{contrast_text, Color, Elevation, LockScreen, Palette};
 use niwoe_ui::effect::{symbol_icon, Symbol};
@@ -29,6 +30,23 @@ pub struct Scene<'a> {
     pub caps_lock: bool,
     /// The keyboard layout's name, empty while unknown.
     pub layout: &'a str,
+    /// The network link that is up, if any.
+    pub link: Option<niwoe_sysfs::Link>,
+    /// "Netzbetrieb", or the battery's charge such as "72 % · lädt".
+    pub power: &'a str,
+}
+
+/// The power source as the footer names it.
+pub fn power_label(battery: &niwoe_sysfs::BatterySnapshot) -> String {
+    use niwoe_sysfs::ChargeState;
+    if !battery.present {
+        return "Netzbetrieb".to_string();
+    }
+    match battery.state {
+        ChargeState::Charging => format!("{} % · lädt", battery.capacity),
+        ChargeState::Full => format!("{} % · voll", battery.capacity),
+        _ => format!("{} %", battery.capacity),
+    }
 }
 
 /// Colours and radii from the theme, fixed for the lock's lifetime.
@@ -247,42 +265,85 @@ pub fn paint(out: &mut PixmapMut, bg: &Pixmap, style: &Style, scene: &Scene, cov
     text(out, line, t.line_size, line_x, line_top, color);
 
     if !scene.layout.is_empty() {
-        footer_pill(out, style, scene.layout, cover);
+        footer_pill(
+            out,
+            style,
+            Side::Left,
+            &[(Symbol::Keyboard, scene.layout)],
+            cover,
+        );
     }
+    let link = match scene.link {
+        Some(niwoe_sysfs::Link::Wired) => (Symbol::NetworkWired, "Verbunden"),
+        Some(niwoe_sysfs::Link::Wireless) => (Symbol::Network, "Verbunden"),
+        None => (Symbol::Network, "Nicht verbunden"),
+    };
+    footer_pill(
+        out,
+        style,
+        Side::Right,
+        &[link, (Symbol::Battery, scene.power)],
+        cover,
+    );
 }
 
-/// The keyboard layout, bottom left, in a glass pill.
-fn footer_pill(out: &mut PixmapMut, style: &Style, label: &str, cover: u8) {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Side {
+    Left,
+    Right,
+}
+
+/// A glass pill in a bottom corner with symbol and label parts, a thin line
+/// between two parts.
+fn footer_pill(
+    out: &mut PixmapMut,
+    style: &Style,
+    side: Side,
+    parts: &[(Symbol, &str)],
+    cover: u8,
+) {
     let t = LockScreen::DEFAULT;
     let p = &style.palette;
     let h = t.pill_height as f32;
     let icon = t.line_icon_size as f32;
-    let (label_w, _) = niwoe_ui::measure_text(label, t.line_size);
-    let w = 2.0 * t.pill_padding as f32 + icon + t.line_icon_gap as f32 + label_w as f32;
-    let x = t.footer_margin as f32;
+    let pad = t.pill_padding as f32;
+    let part_width = |label: &str| {
+        icon + t.line_icon_gap as f32 + niwoe_ui::measure_text(label, t.line_size).0 as f32
+    };
+    let parts_width: f32 = parts.iter().map(|(_, label)| part_width(label)).sum();
+    // Each line between two parts has one padding on either side.
+    let w = 2.0 * pad + parts_width + parts.len().saturating_sub(1) as f32 * (2.0 * pad + 1.0);
+    let x = match side {
+        Side::Left => t.footer_margin as f32,
+        Side::Right => out.width() as f32 - t.footer_margin as f32 - w,
+    };
     let y = out.height() as f32 - t.footer_bottom as f32 - h;
     if let Some(pill) = rounded(x, y, w, h, h / 2.0) {
         fill(out, &pill, with_alpha(p.surface, cover));
         stroke(out, &pill, style.frame, 1.0);
     }
-    let icon_x = x + t.pill_padding as f32;
-    symbol(
-        out,
-        Symbol::Keyboard,
-        p.text,
-        t.line_icon_size,
-        icon_x,
-        y + h / 2.0,
-    );
-    let text_x = icon_x + icon + t.line_icon_gap as f32;
-    text(
-        out,
-        label,
-        t.line_size,
-        text_x,
-        y + (h - line_height(t.line_size)) / 2.0,
-        p.text,
-    );
+    let mut part_x = x + pad;
+    for (index, (glyph, label)) in parts.iter().enumerate() {
+        if index > 0 {
+            let line_x = part_x + pad;
+            if let Some(rect) = Rect::from_xywh(line_x, y + (h - icon) / 2.0, 1.0, icon) {
+                // The bar's hairline: the text colour, faint.
+                let line = with_alpha(p.text, niwoe_tokens::Panel::DEFAULT.divider_alpha);
+                fill(out, &PathBuilder::from_rect(rect), line);
+            }
+            part_x = line_x + 1.0 + pad;
+        }
+        symbol(out, *glyph, p.text, t.line_icon_size, part_x, y + h / 2.0);
+        text(
+            out,
+            label,
+            t.line_size,
+            part_x + icon + t.line_icon_gap as f32,
+            y + (h - line_height(t.line_size)) / 2.0,
+            p.text,
+        );
+        part_x += part_width(label);
+    }
 }
 
 fn line_height(size: f32) -> f32 {
@@ -397,6 +458,8 @@ mod tests {
             status,
             caps_lock,
             layout: "Deutsch",
+            link: Some(niwoe_sysfs::Link::Wired),
+            power: "Netzbetrieb",
         }
     }
 
@@ -433,6 +496,21 @@ mod tests {
                 assert_ne!(a.data(), b.data());
             }
         }
+    }
+
+    #[test]
+    fn the_power_label_names_the_source() {
+        use niwoe_sysfs::{BatterySnapshot, ChargeState};
+        assert_eq!(power_label(&BatterySnapshot::default()), "Netzbetrieb");
+        let battery = |state| BatterySnapshot {
+            present: true,
+            capacity: 72,
+            state,
+            on_ac: false,
+        };
+        assert_eq!(power_label(&battery(ChargeState::Discharging)), "72 %");
+        assert_eq!(power_label(&battery(ChargeState::Charging)), "72 % · lädt");
+        assert_eq!(power_label(&battery(ChargeState::Full)), "72 % · voll");
     }
 
     #[test]

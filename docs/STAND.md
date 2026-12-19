@@ -437,8 +437,15 @@ Offen in Phase 4:
   nach geschlossenem Hub beendete die Shell, Einstellungen aus dem
   Statusmenü schlossen sich sofort.
   Erledigt am 19.12.: Sperrbildschirm nach Entwurf (weichgezeichnetes Bild,
-  Uhr mit Minutentakt, Glaskarte, Zustände), in der VM geprüft. Offen dort:
-  Netz und Akku in der Fußzeile (bräuchten Dienste).
+  Uhr mit Minutentakt, Glaskarte, Zustände), in der VM geprüft. Netz und Akku
+  stehen seit dem 19.12. rechts unten in der Fußzeile wie im Entwurf
+  („Verbunden“ · „Netzbetrieb“ bzw. „72 % · lädt“). Gelesen aus `/sys`
+  (Crate `niwoe-sysfs`, nur std, gemeinsam mit der Shell) beim Minutentakt
+  der Uhr, also ohne weiteres Aufwachen. „Verbunden“ heißt: eine echte
+  Schnittstelle ist laut Kernel oben; ob es eine Adresse oder Internet gibt,
+  sieht die Sperre bewusst nicht (kein nmcli, kein D-Bus in der Sperre).
+  Bild über die Vorschau geprüft (die VM macht derzeit keine Bildschirmfotos
+  der Sperre), Sperren und Entsperren in der VM mit 14 von 14 Zyklen.
   Erledigt am 19.12.: weiche Schatten nach den Entwürfen (`Elevation`
   ISLAND/CARD), dünneres Glas (Leiste getrennt gemessen, gedämpfter Text auf
   Glas angehoben): über dem Bergsee Leiste 78 %, Karten 87 % statt 95 %.
