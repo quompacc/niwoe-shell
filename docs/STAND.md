@@ -375,7 +375,7 @@ beheben.
 
 Freigabe des Nutzers: alles der Reihe nach beheben (Sperre, Eingaben von
 außen, Stabilität, Abhängigkeiten, Speicher, Refactoring). Seit dem Abend
-des 19.12.2026 gilt: nach jedem Fix committen und pushen (Nutzer). Gepusht bis `7ff90b3`, CI grün.
+des 19.12.2026 gilt: nach jedem Fix committen und pushen (Nutzer). Gepusht, CI grün bis `7ff90b3`.
 
 Entscheidungen des Nutzers: Sperre im Leerlauf zusammen mit dem Abschalten
 der Monitore (`[general] lock_on_idle`, Standard an, nur in `config.toml`);
@@ -472,6 +472,14 @@ geschlossenem Terminal (Log-Schreibfehler), Tray mit Objektpfad, fehlende
 Befehlszeile im polkit-Dialog (polkit 127 schickt sie nicht, jetzt aus
 `/proc/<caller-pid>/cmdline`), zweite Shell.
 
+Danach behoben (`7987157`, `2dd48d2`): Der Kalender und das
+Arbeitsbereich-Popup schließen bei einem Klick daneben, bei Fensterfokus
+und beim Wechsel des Arbeitsbereichs (Tastatur jetzt „on-demand“ statt
+exklusiv); die Reiter-Symbole bleiben nach einem Designwechsel. In der VM
+gesehen: Kalender öffnet, Esc ohne vorherigen Klick und ein Klick auf den
+Hintergrund schließen ihn. Nicht in der VM geprüft: Reiter-Symbole nach
+Designwechsel, Pfeiltasten im Arbeitsbereich-Popup.
+
 Offen nach dem Audit:
 
 - Entsperren und `tools/vm/zyklen.sh` mit dem neuen Stand (braucht
@@ -488,7 +496,7 @@ Offen nach dem Audit:
 - Signalstärke im WLAN-Menü nur so frisch wie das letzte Ereignis.
 - Herunterfahren mit laufender niri-Sitzung hängt weiterhin gelegentlich
   (Punkt 9 oben), auch nach Suspend.
-- In der VM: Programme unter `/usr/local/bin` sind der Stand `7ff90b3`,
+- In der VM: Programme unter `/usr/local/bin` sind der Stand `7ff90b3`, die Shell `2dd48d2`,
   ältere liegen als `*.vor-audit`, `*.audit-1`, `*.audit-2` daneben;
   `libnotify` installiert; tuigreet auf die neue Einstellung umgestellt
   (alte Datei `/etc/greetd/config.toml.vor-audit`).
