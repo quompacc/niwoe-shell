@@ -78,6 +78,46 @@ nach einer Sekunde wieder.
 - Nicht eingerichtet: Splash beim Herunterfahren (runit-Stufe 3) und die
   Passwortabfrage für verschlüsselte Platten.
 
+## Herunterfahren hängt nach Suspend (nur VM, 19.12.2026)
+
+Gemessen mit einer Spur von runit-Stufe 3 auf der seriellen Konsole
+(`ttyS0`, Skripte in `shutdown.d` mit `set -x`, `ps` und `dmesg -W`, nur
+für den Test, wieder entfernt):
+
+- Ohne Suspend: vier Neustarts aus laufender (auch gesperrter) Sitzung, je
+  rund 3 s für Stufe 3, kein Hänger. Punkt 9 in `STAND.md` war so nicht
+  nachzustellen.
+- Nach einem s2idle-Suspend mit einem Client, der beim Aufwachen zeichnet,
+  hängt die VM jedes Mal (6 von 6): ein `commit_work` von DRM wartet in
+  `dma_fence_wait` auf einen Zaun von virtio-gpu (virgl), der nie kommt.
+  Das Bild steht still, niri hängt in `drm_mode_rmfb`, und beim
+  Herunterfahren hängen `elogind`, `agetty` und runit selbst (PID 1) an
+  `console_lock`/`tty_open`. Danach hilft nur ein Reset.
+- Auslöser ist jedes Zeichnen über den Suspend hinweg, nicht NIWOE: foot
+  mit einer Schleife, die alle 50 ms schreibt, hängt die VM genauso ohne
+  Shell und ohne Sperre. Shell und Sperre lösen es nur aus, weil ihre Uhr
+  beim Aufwachen neu zeichnet (der Minuten-Timer mit
+  `TFD_TIMER_CANCEL_ON_SET` meldet den Zeitsprung, wie gewollt). Ohne
+  zeichnenden Client (nur niri, swaylock mit fester Farbe) kein Hänger.
+
+Abhilfe in der VM: Suspend abschalten,
+`/etc/elogind/sleep.conf.d/niwoe-vm.conf`:
+
+```ini
+[Sleep]
+AllowSuspend=no
+AllowHibernation=no
+AllowSuspendThenHibernate=no
+AllowHybridSleep=no
+```
+
+Gilt ab dem nächsten Start (elogind nicht im laufenden Betrieb neu starten,
+siehe `STAND.md`, Punkt 7). Sperre vor dem Suspend lässt sich in der VM
+dann nicht mehr prüfen; das gehört auf echte Hardware. Für einen einzelnen
+Suspend-Test die Datei umbenennen und nach dem Test neu starten, wobei der
+Neustart danach den Reset braucht. Nicht für `niwoe-os` übernehmen: auf
+echter Hardware ist Suspend gewollt.
+
 ## Sicherungen in der VM
 
 `/etc/greetd/config.toml.orig`, `/etc/default/grub.vor-greetd`,
