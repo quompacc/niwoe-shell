@@ -29,6 +29,20 @@ macro_rules! handle_overlays_and_desktop_pointer {
             $shell.close_desktop_menu();
         }
 
+        // A press on the desktop or the hub also ends the calendar and the
+        // workspace popup (the bar does so in its own click handling).
+        if matches!($event.kind, PointerEventKind::Press { .. })
+            && matches!(
+                $shell.seat.pointer_surface,
+                SurfaceKind::Desktop | SurfaceKind::Launcher
+            )
+            && ($shell.calendar.open || $shell.workspace_popup.open)
+        {
+            $shell.close_calendar_popup(crate::wayland::CommitReason::Input);
+            $shell.close_workspace_popup(crate::wayland::CommitReason::Input);
+            $shell.draw_panel($qh, RepaintReason::Pointer);
+        }
+
         // Toasts and the history take clicks only on their cards (input
         // region); they act in place and leave the other popups alone.
         if &$event.surface == $shell.surfaces.notification.layer.wl_surface() {

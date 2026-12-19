@@ -8,7 +8,7 @@
 use smithay_client_toolkit::reexports::calloop::{channel, EventLoop};
 use wayland_client::QueueHandle;
 
-use super::{types::WindowInfo, types::WorkspaceEntry, NiwoeShell};
+use super::{types::WindowInfo, types::WorkspaceEntry, CommitReason, NiwoeShell};
 
 /// The shell's view of the niri model after an event.
 #[derive(Debug, Default)]
@@ -191,15 +191,21 @@ impl NiwoeShell {
         }
         let hub_target = self.hub_selection_target();
         let next = snapshot(&self.compositor.model);
-        // A window taking the focus (a new one opening) or a switch to
-        // another workspace moves on from the desktop menu. The menu taking
-        // the keyboard leaves no window focused: that one keeps it open.
-        let window_focused = next.focused_window_id.is_some()
-            && next.focused_window_id != self.compositor.focused_window_id;
-        if self.desktop_menu.open
-            && (window_focused || next.active_workspace != self.compositor.active_workspace)
-        {
+        // A window taking the focus (a new one opening, a click on one) or
+        // a switch to another workspace moves on from the desktop menu and
+        // the calendar and workspace popups. A popup taking the keyboard
+        // leaves no window focused: that keeps it open.
+        if moves_on_from_popups(
+            &self.compositor.focused_window_id,
+            &next.focused_window_id,
+            self.compositor.active_workspace,
+            next.active_workspace,
+        ) {
             self.close_desktop_menu();
+            if self.calendar.open || self.workspace_popup.open {
+                self.close_calendar_popup(CommitReason::Input);
+                self.close_workspace_popup(CommitReason::Input);
+            }
         }
         if next.active_workspace != self.compositor.active_workspace {
             self.compositor.active_workspace = next.active_workspace;
@@ -232,6 +238,17 @@ impl NiwoeShell {
         self.reconcile_hub_selection(hub_target);
         true
     }
+}
+
+/// True when a niri state change should close the transient popups: a
+/// window took the focus, or the active workspace changed.
+fn moves_on_from_popups(
+    old_focus: &Option<String>,
+    new_focus: &Option<String>,
+    old_workspace: u8,
+    new_workspace: u8,
+) -> bool {
+    (new_focus.is_some() && new_focus != old_focus) || new_workspace != old_workspace
 }
 
 #[cfg(test)]

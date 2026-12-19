@@ -260,7 +260,9 @@ impl NiwoeShell {
         self.surfaces
             .calendar
             .layer
-            .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
+            // On demand, not exclusive: a click on a window still moves the
+            // focus there, and niri's focus event closes the popup.
+            .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.surfaces.calendar.width = crate::popup_surface_w(crate::CALENDAR_POPUP_WIDTH);
         self.surfaces.calendar.height = crate::popup_surface_h(crate::CALENDAR_POPUP_HEIGHT);
         self.calendar.dirty = true;
@@ -343,7 +345,9 @@ impl NiwoeShell {
         self.surfaces
             .workspace
             .layer
-            .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
+            // On demand, not exclusive: a click on a window still moves the
+            // focus there, and niri's focus event closes the popup.
+            .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.surfaces.workspace.width = crate::popup_surface_w(crate::WORKSPACE_POPUP_WIDTH);
         self.surfaces.workspace.height = crate::popup_surface_h(crate::WORKSPACE_POPUP_HEIGHT);
         self.workspace_popup.dirty = true;

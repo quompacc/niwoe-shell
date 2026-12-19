@@ -70,3 +70,18 @@ fn empty_model_shows_workspace_one() {
     assert_eq!(snap.active_workspace, 1);
     assert!(snap.windows.is_empty() && snap.focused_window_id.is_none());
 }
+
+#[test]
+fn popups_close_when_a_window_takes_focus_or_the_workspace_changes() {
+    let some = |id: &str| Some(id.to_string());
+    // A different window got the focus.
+    assert!(moves_on_from_popups(&None, &some("1"), 1, 1));
+    assert!(moves_on_from_popups(&some("1"), &some("2"), 1, 1));
+    // Another workspace became active.
+    assert!(moves_on_from_popups(&some("1"), &some("1"), 1, 2));
+    // A popup taking the keyboard leaves no window focused: stays open.
+    assert!(!moves_on_from_popups(&some("1"), &None, 1, 1));
+    // Nothing moved.
+    assert!(!moves_on_from_popups(&some("1"), &some("1"), 1, 1));
+    assert!(!moves_on_from_popups(&None, &None, 1, 1));
+}
