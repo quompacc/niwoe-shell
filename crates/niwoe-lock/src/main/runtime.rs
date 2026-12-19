@@ -5,6 +5,7 @@ fn main() -> std::process::ExitCode {
                 .add_directive("niwoe_lock=info".parse().unwrap()),
         )
         .init();
+    no_core_dumps();
     // `-f`: the started process returns once the session is locked.
     if detach::wanted(std::env::args().skip(1)) {
         if let Some(code) = detach::detach() {
@@ -12,6 +13,25 @@ fn main() -> std::process::ExitCode {
         }
     }
     niwoe_guard::run("niwoe-lock", run_lock, guard::decide)
+}
+
+/// The lock holds the password in memory: no core dump may write it to
+/// disk and no other process of the user may read it through ptrace or
+/// /proc. Both settings are inherited by the guard's forked children.
+fn no_core_dumps() {
+    let none = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // Safety: plain syscalls on this process with valid arguments.
+    unsafe {
+        if libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) != 0 {
+            tracing::warn!("PR_SET_DUMPABLE: {}", std::io::Error::last_os_error());
+        }
+        if libc::setrlimit(libc::RLIMIT_CORE, &none) != 0 {
+            tracing::warn!("RLIMIT_CORE: {}", std::io::Error::last_os_error());
+        }
+    }
 }
 
 /// One lock: lock every output, then wait for the right password. Returns
