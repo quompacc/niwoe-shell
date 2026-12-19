@@ -469,6 +469,16 @@ Offen in Phase 4:
   Leistenvorschau einmal die Uhr (Vorschau vermutlich vor dem ersten Takt
   zwischengespeichert); beim nächsten Öffnen war sie da.
 - Helle Variante von Hub-Unterseiten, Sperrbildschirm und Statusmenü prüfen.
+- Neu (Nutzer, 19.12.2026): Seite „Arbeitsbereiche“ in den Einstellungen.
+  Arbeitsbereiche hinzufügen und löschen, und einem Arbeitsbereich Programme
+  zuweisen (z. B. 2 = Firefox, 3 = Dateimanager), die dort immer öffnen.
+  Plan: niri kennt benannte Arbeitsbereiche (`workspace "…"`) und
+  Fensterregeln (`match app-id=…` mit `open-on-workspace "…"`). Die Shell
+  schreibt beides nach `generated/workspaces.kdl`, eingebunden wie die
+  übrigen `generated/*.kdl`. Programme werden aus der App-Liste gewählt
+  (app-id aus der .desktop-Datei, `StartupWMClass` falls vorhanden).
+  Vorher ein Entwurf im Vergleichs-Artifact. Reihenfolge: nach der hellen
+  Variante.
 - greetd mit tuigreet, Plymouth und runit.
 - Hub: Rechtsklick auf Programme (Anheften) fehlt noch, wie schon vorher
   im Hub.
