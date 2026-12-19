@@ -296,6 +296,9 @@ fn paint_text_freetype(
         };
         let left = pen_x.round() as i32 + glyph.left;
         let top = baseline - glyph.top;
+        // A glyph clipped by the canvas still counts as drawn: falling back
+        // to fontdue would only build its 9 MB face to draw nothing.
+        drew |= glyph.width > 0 && glyph.height > 0;
         for gy in 0..glyph.height {
             let dy = top + gy as i32;
             if dy < 0 || dy >= canvas_h {
@@ -312,7 +315,6 @@ fn paint_text_freetype(
                 }
                 let idx = dy as usize * stride + dx as usize * 4;
                 blend_cache.blend(&mut data[idx..idx + 4], ink, alpha);
-                drew = true;
             }
         }
         pen_x += glyph.advance_x;
@@ -418,6 +420,21 @@ mod tests {
         let any_drawn = (0..32)
             .any(|y| (0..64).any(|x| pixmap.pixel(x, y).map(|p| p.alpha() > 0).unwrap_or(false)));
         assert!(any_drawn, "paint_text must touch at least one pixel");
+    }
+
+    #[test]
+    fn text_outside_the_canvas_does_not_fall_back_to_fontdue() {
+        let mut pixmap = Pixmap::new(16, 16).expect("pixmap");
+        let mut canvas = pixmap.as_mut();
+        let color = Color::rgb(0xff, 0xff, 0xff);
+        assert!(paint_text_freetype(
+            &mut canvas,
+            "Hidden",
+            200,
+            300,
+            14.0,
+            color
+        ));
     }
 
     #[test]
