@@ -239,7 +239,7 @@ Offene Befunde aus Phase 2:
 - Die Übergabe nennt `Mod+Ctrl+L` als Beispiel; mit `niwoe-ctl lock` geht
   das jetzt über die Shell.
 
-## Phase 3: Einstellungen, die wirken (19.12.2026, wartet auf Abnahme)
+## Phase 3: Einstellungen, die wirken (19.12.2026, vom Nutzer abgenommen)
 
 Auftrag des Nutzers: „ja setz phase 3 komplett um“ (zugleich Freigabe von
 Phase 2). Gepusht ist nur `9a80358`; die übrigen 16 Commits liegen lokal,
@@ -328,7 +328,38 @@ Offene Befunde aus Phase 3:
 - Kleinkram in der VM: Das Hub öffnet sich beim Shell-Start von selbst
   (Erststart-Logik), `first-login-*`-Dateien sammeln sich weiter.
 
-Nächster Schritt: Abnahme durch den Nutzer, dann Phase 4.
+Abgenommen und gepusht bis `a3f77e7`.
+
+## Phase 4: Neues Design (läuft seit 19.12.2026)
+
+Gepusht bis `7c877d3`, danach nur lokal. In der VM gesehen, in Dunkel und
+Hell, nicht auf echter Hardware.
+
+Fertig:
+
+1. Blaue Paletten für Dunkel und Hell, Auswahl in den Einstellungen
+   (Darstellung › Design), Start im gespeicherten Modus.
+2. Glas: Tönung aus den Tokens, Unschärfe über `ext-background-effect-v1`
+   von niri. Für das Protokoll ist bei `wayland-protocols` das Feature
+   `staging` an (gleiches Crate wie vorher).
+3. Leiste als drei Inseln (Hub, Pillen, Titel · Uhr · Status, Glocke,
+   Sitzung). Fehlende Bluetooth- und Leistungskacheln sind ausgeblendet.
+4. Benachrichtigungen: Glocke mit Zahl, Toasts als Glaskarten mit
+   Restzeitbalken, Verlauf mit „Nicht stören“ und „Alle löschen“.
+5. Hub nach Runde 4 (`368164f`): Suche, Programme, offene Fenster, „Dieses
+   Gerät“. Die alte Befehlspalette und das Landschaftsbild sind entfernt.
+   Standard-Programme heißen jetzt Terminal (foot), Browser, Dateien.
+
+In der Test-VM geändert: Autologin auf tty1 (alte Datei
+`/etc/sv/agetty-tty1/conf.vor-autologin`), `papirus-icon-theme` installiert.
+
+Offen in Phase 4:
+
+- GTK/Qt angleichen (Farben, Papirus, Inter).
+- Sperrbildschirm-Tests, greetd mit tuigreet, Plymouth und runit.
+- Hub: Rechtsklick auf Programme (Anheften) fehlt noch, wie schon vorher
+  im Hub.
+- Messwerte nachtragen, Abnahme.
 
 ## Technik-Test Glas (18.12.2026, in der VM gesehen)
 
