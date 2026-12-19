@@ -1,6 +1,8 @@
 use std::path::Path;
 
-use super::{parse_header, RccArchive, FLAG_DIRECTORY, FLAG_ZLIB, FLAG_ZSTD};
+use super::{
+    parse_header, RccArchive, FLAG_DIRECTORY, FLAG_ZLIB, FLAG_ZSTD, MAX_DECOMPRESSED_BYTES,
+};
 
 #[derive(Clone)]
 struct TestNode {
@@ -282,6 +284,46 @@ fn read_file_decompresses_zstd_payload() {
         archive.read_file("zstd.bin").expect("decompressed"),
         b"niwoe-rcc-zstd".to_vec()
     );
+}
+
+/// Zstd-Frame aus RLE-Blöcken à 128 KiB, die `blocks * 128 KiB` Nullbytes ergeben.
+fn zstd_rle_frame(blocks: usize) -> Vec<u8> {
+    const BLOCK: u32 = 128 * 1024;
+    let mut frame = vec![0x28, 0xb5, 0x2f, 0xfd, 0x00, 0x58];
+    for index in 0..blocks {
+        let last = u32::from(index + 1 == blocks);
+        let header = last | (1 << 1) | (BLOCK << 3);
+        frame.extend_from_slice(&header.to_le_bytes()[..3]);
+        frame.push(0);
+    }
+    frame
+}
+
+#[test]
+fn read_file_accepts_zstd_payload_at_the_size_cap() {
+    let blocks = (MAX_DECOMPRESSED_BYTES / (128 * 1024)) as usize;
+    let archive = RccArchive::from_test_bytes(minimal_root_with_file(
+        "max.bin",
+        FLAG_ZSTD,
+        zstd_rle_frame(blocks),
+    ))
+    .expect("archive parses");
+
+    let decoded = archive.read_file("max.bin").expect("decompressed");
+    assert_eq!(decoded.len() as u64, MAX_DECOMPRESSED_BYTES);
+}
+
+#[test]
+fn read_file_rejects_zstd_payload_above_the_size_cap() {
+    let blocks = (MAX_DECOMPRESSED_BYTES / (128 * 1024)) as usize + 1;
+    let archive = RccArchive::from_test_bytes(minimal_root_with_file(
+        "bomb.bin",
+        FLAG_ZSTD,
+        zstd_rle_frame(blocks),
+    ))
+    .expect("archive parses");
+
+    assert!(archive.read_file("bomb.bin").is_none());
 }
 
 #[test]

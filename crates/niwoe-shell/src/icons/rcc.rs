@@ -1,6 +1,6 @@
 use std::{char::decode_utf16, fs, io::Read, path::Path};
 
-use ruzstd::StreamingDecoder;
+use ruzstd::decoding::StreamingDecoder;
 
 const RCC_HEADER_LEN: usize = 24;
 const RCC_NODE_LEN: usize = 22;
@@ -9,6 +9,8 @@ const SUPPORTED_VERSION: u32 = 3;
 const FLAG_ZLIB: u16 = 0x01;
 const FLAG_DIRECTORY: u16 = 0x02;
 const FLAG_ZSTD: u16 = 0x04;
+/// Obergrenze für den entpackten Inhalt eines einzelnen Eintrags (Schutz vor Dekompressionsbomben).
+const MAX_DECOMPRESSED_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub(crate) struct RccArchive {
@@ -232,7 +234,14 @@ fn decode_payload(flags: u16, payload: &[u8]) -> Option<Vec<u8>> {
     if flags & FLAG_ZSTD != 0 {
         let mut decoder = StreamingDecoder::new(payload).ok()?;
         let mut decoded = Vec::new();
-        decoder.read_to_end(&mut decoded).ok()?;
+        decoder
+            .by_ref()
+            .take(MAX_DECOMPRESSED_BYTES + 1)
+            .read_to_end(&mut decoded)
+            .ok()?;
+        if decoded.len() as u64 > MAX_DECOMPRESSED_BYTES {
+            return None;
+        }
         return Some(decoded);
     }
     Some(payload.to_vec())

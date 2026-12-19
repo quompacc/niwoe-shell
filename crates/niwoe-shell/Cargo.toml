@@ -19,7 +19,7 @@ niwoe-ui = { path = "../niwoe-ui" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 png = { version = "0.17", default-features = false }
 resvg = { version = "0.45", default-features = false }
-ruzstd = "0.7"
+ruzstd = "0.9"
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 niwoe-wallpaper = { path = "../niwoe-wallpaper" }
