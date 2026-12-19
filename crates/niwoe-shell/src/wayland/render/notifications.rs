@@ -30,61 +30,17 @@ impl NiwoeShell {
                 card_h,
             );
         }
-        round_buffer_corners(
+        if !self.present_popup_card(
+            CardSurface::Shared,
+            "SNI menu",
+            reason,
             &mut card_buf,
-            card_w as usize,
-            card_h as usize,
-            crate::ui::tokens::surface_radius_from_config(
-                &self.theme,
-                niwoe_config::ThemeSurface::Popup,
-            ),
-        );
-
-        let stride = buffer::shm_buffer_stride(surface_w);
-        for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let buf = buffer::buffer_for(
-                &mut self.pool,
-                &mut self.network_buffer,
-                surface_w,
-                surface_h,
-                stride,
-            );
-            let Some(buf) = buf else {
-                warn!("SNI menu buffer unavailable: reason={:?}", reason);
-                return;
-            };
-            let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.network_buffer = None;
-                if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
-                    continue;
-                }
-                warn!("SNI menu canvas unavailable after retry");
-                return;
-            };
-            crate::popup_card::paint_card_with_shadow(
-                canvas,
-                surface_w,
-                surface_h,
-                card_w,
-                card_h,
-                &card_buf,
-                &self.theme,
-            );
-            self.glass.set(
-                &mut self.glass_surfaces.network,
-                super::glass::popup_card_shape(card_w, card_h, &self.theme),
-            );
-            if let Err(err) = buf.attach_to(self.network_layer.wl_surface()) {
-                warn!("SNI menu buffer attach failed: {}", err);
-                return;
-            }
-            self.network_layer
-                .wl_surface()
-                .damage_buffer(0, 0, surface_w as i32, surface_h as i32);
-            self.network_layer.commit();
-            self.network_dirty = false;
+            (card_w, card_h),
+            (surface_w, surface_h),
+        ) {
             return;
         }
+        self.network_dirty = false;
     }
 
     pub(crate) fn unmap_status_notifier_menu(&mut self, reason: CommitReason) {

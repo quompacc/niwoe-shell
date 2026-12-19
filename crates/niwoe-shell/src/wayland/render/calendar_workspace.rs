@@ -161,65 +161,17 @@ impl NiwoeShell {
                 );
             }
         }
-        round_buffer_corners(
+        if !self.present_popup_card(
+            CardSurface::Calendar,
+            "calendar popup",
+            reason,
             &mut card_buf,
-            card_w as usize,
-            card_h as usize,
-            crate::ui::tokens::surface_radius_from_config(
-                &self.theme,
-                niwoe_config::ThemeSurface::Popup,
-            ),
-        );
-
-        // Now obtain the SHM surface buffer and composite card + shadow into it.
-        let stride = buffer::shm_buffer_stride(surface_w);
-        for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let buf = buffer::buffer_for(
-                &mut self.pool,
-                &mut self.calendar_buffer,
-                surface_w,
-                surface_h,
-                stride,
-            );
-            let Some(buf) = buf else {
-                warn!("calendar popup buffer unavailable: reason={:?}", reason);
-                return;
-            };
-            let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.calendar_buffer = None;
-                if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
-                    continue;
-                }
-                warn!("calendar popup canvas unavailable after retry");
-                return;
-            };
-            crate::popup_card::paint_card_with_shadow(
-                canvas,
-                surface_w,
-                surface_h,
-                card_w,
-                card_h,
-                &card_buf,
-                &self.theme,
-            );
-            self.glass.set(
-                &mut self.glass_surfaces.calendar,
-                super::glass::popup_card_shape(card_w, card_h, &self.theme),
-            );
-            if let Err(err) = buf.attach_to(self.calendar_layer.wl_surface()) {
-                warn!("calendar popup buffer attach failed: {}", err);
-                return;
-            }
-            self.calendar_layer.wl_surface().damage_buffer(
-                0,
-                0,
-                surface_w as i32,
-                surface_h as i32,
-            );
-            self.calendar_layer.commit();
-            self.calendar_dirty = false;
+            (card_w, card_h),
+            (surface_w, surface_h),
+        ) {
             return;
         }
+        self.calendar_dirty = false;
     }
 
     pub(crate) fn unmap_calendar_popup(&mut self, reason: CommitReason) {
@@ -262,64 +214,17 @@ impl NiwoeShell {
                 &mut self.workspace_state,
             );
         }
-        round_buffer_corners(
+        if !self.present_popup_card(
+            CardSurface::Workspace,
+            "workspace popup",
+            reason,
             &mut card_buf,
-            card_w as usize,
-            card_h as usize,
-            crate::ui::tokens::surface_radius_from_config(
-                &self.theme,
-                niwoe_config::ThemeSurface::Popup,
-            ),
-        );
-
-        let stride = buffer::shm_buffer_stride(surface_w);
-        for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let buf = buffer::buffer_for(
-                &mut self.pool,
-                &mut self.workspace_buffer,
-                surface_w,
-                surface_h,
-                stride,
-            );
-            let Some(buf) = buf else {
-                warn!("workspace popup buffer unavailable: reason={:?}", reason);
-                return;
-            };
-            let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.workspace_buffer = None;
-                if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
-                    continue;
-                }
-                warn!("workspace popup canvas unavailable after retry");
-                return;
-            };
-            crate::popup_card::paint_card_with_shadow(
-                canvas,
-                surface_w,
-                surface_h,
-                card_w,
-                card_h,
-                &card_buf,
-                &self.theme,
-            );
-            self.glass.set(
-                &mut self.glass_surfaces.workspace,
-                super::glass::popup_card_shape(card_w, card_h, &self.theme),
-            );
-            if let Err(err) = buf.attach_to(self.workspace_layer.wl_surface()) {
-                warn!("workspace popup buffer attach failed: {}", err);
-                return;
-            }
-            self.workspace_layer.wl_surface().damage_buffer(
-                0,
-                0,
-                surface_w as i32,
-                surface_h as i32,
-            );
-            self.workspace_layer.commit();
-            self.workspace_dirty = false;
+            (card_w, card_h),
+            (surface_w, surface_h),
+        ) {
             return;
         }
+        self.workspace_dirty = false;
     }
 
     pub(crate) fn unmap_workspace_popup(&mut self, reason: CommitReason) {

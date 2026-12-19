@@ -51,73 +51,27 @@ impl NiwoeShell {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             network_popup::draw_network_popup(&mut painter, &self.font, &self.theme, &popup_state);
         }
-        round_buffer_corners(
-            &mut card_buf,
-            card_w as usize,
-            card_h as usize,
-            crate::ui::tokens::surface_radius_from_config(
-                &self.theme,
-                niwoe_config::ThemeSurface::Popup,
-            ),
-        );
         let card_elapsed = draw_started.elapsed();
-
-        let stride = buffer::shm_buffer_stride(surface_w);
-        for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let buf = buffer::buffer_for(
-                &mut self.pool,
-                &mut self.network_buffer,
-                surface_w,
-                surface_h,
-                stride,
-            );
-            let Some(buf) = buf else {
-                warn!("network popup buffer unavailable: reason={:?}", reason);
-                return;
-            };
-            let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.network_buffer = None;
-                if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
-                    continue;
-                }
-                warn!("network popup canvas unavailable after retry");
-                return;
-            };
-            crate::popup_card::paint_card_with_shadow(
-                canvas,
-                surface_w,
-                surface_h,
-                card_w,
-                card_h,
-                &card_buf,
-                &self.theme,
-            );
-            self.glass.set(
-                &mut self.glass_surfaces.network,
-                super::glass::popup_card_shape(card_w, card_h, &self.theme),
-            );
-            let composite_elapsed = draw_started.elapsed();
-            if let Err(err) = buf.attach_to(self.network_layer.wl_surface()) {
-                warn!("network popup buffer attach failed: {}", err);
-                return;
-            }
-            self.network_layer
-                .wl_surface()
-                .damage_buffer(0, 0, surface_w as i32, surface_h as i32);
-            self.network_layer.commit();
-            let total_elapsed = draw_started.elapsed();
-            if total_elapsed >= std::time::Duration::from_millis(50) {
-                tracing::warn!(
-                    ?reason,
-                    card_ms = card_elapsed.as_millis(),
-                    composite_ms = composite_elapsed.as_millis(),
-                    total_ms = total_elapsed.as_millis(),
-                    "slow system deck draw"
-                );
-            }
-            self.network_dirty = false;
+        if !self.present_popup_card(
+            CardSurface::Shared,
+            "network popup",
+            reason,
+            &mut card_buf,
+            (card_w, card_h),
+            (surface_w, surface_h),
+        ) {
             return;
         }
+        let total_elapsed = draw_started.elapsed();
+        if total_elapsed >= std::time::Duration::from_millis(50) {
+            tracing::warn!(
+                ?reason,
+                card_ms = card_elapsed.as_millis(),
+                total_ms = total_elapsed.as_millis(),
+                "slow system deck draw"
+            );
+        }
+        self.network_dirty = false;
     }
 
     pub(crate) fn unmap_network_popup(&mut self, reason: CommitReason) {
@@ -156,61 +110,17 @@ impl NiwoeShell {
                 &self.audio_snapshot,
             );
         }
-        round_buffer_corners(
+        if !self.present_popup_card(
+            CardSurface::Shared,
+            "audio popup",
+            reason,
             &mut card_buf,
-            card_w as usize,
-            card_h as usize,
-            crate::ui::tokens::surface_radius_from_config(
-                &self.theme,
-                niwoe_config::ThemeSurface::Popup,
-            ),
-        );
-
-        let stride = buffer::shm_buffer_stride(surface_w);
-        for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let buf = buffer::buffer_for(
-                &mut self.pool,
-                &mut self.network_buffer,
-                surface_w,
-                surface_h,
-                stride,
-            );
-            let Some(buf) = buf else {
-                warn!("audio popup buffer unavailable: reason={:?}", reason);
-                return;
-            };
-            let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.network_buffer = None;
-                if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
-                    continue;
-                }
-                warn!("audio popup canvas unavailable after retry");
-                return;
-            };
-            crate::popup_card::paint_card_with_shadow(
-                canvas,
-                surface_w,
-                surface_h,
-                card_w,
-                card_h,
-                &card_buf,
-                &self.theme,
-            );
-            self.glass.set(
-                &mut self.glass_surfaces.network,
-                super::glass::popup_card_shape(card_w, card_h, &self.theme),
-            );
-            if let Err(err) = buf.attach_to(self.network_layer.wl_surface()) {
-                warn!("audio popup buffer attach failed: {}", err);
-                return;
-            }
-            self.network_layer
-                .wl_surface()
-                .damage_buffer(0, 0, surface_w as i32, surface_h as i32);
-            self.network_layer.commit();
-            self.audio_dirty = false;
+            (card_w, card_h),
+            (surface_w, surface_h),
+        ) {
             return;
         }
+        self.audio_dirty = false;
     }
 
     pub(crate) fn draw_volume_osd(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
@@ -242,60 +152,14 @@ impl NiwoeShell {
                 );
             }
         }
-        round_buffer_corners(
+        self.present_popup_card(
+            CardSurface::Shared,
+            "volume osd",
+            reason,
             &mut card_buf,
-            card_w as usize,
-            card_h as usize,
-            crate::ui::tokens::surface_radius_from_config(
-                &self.theme,
-                niwoe_config::ThemeSurface::Popup,
-            ),
+            (card_w, card_h),
+            (surface_w, surface_h),
         );
-
-        let stride = buffer::shm_buffer_stride(surface_w);
-        for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let buf = buffer::buffer_for(
-                &mut self.pool,
-                &mut self.network_buffer,
-                surface_w,
-                surface_h,
-                stride,
-            );
-            let Some(buf) = buf else {
-                warn!("volume osd buffer unavailable: reason={:?}", reason);
-                return;
-            };
-            let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.network_buffer = None;
-                if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
-                    continue;
-                }
-                warn!("volume osd canvas unavailable after retry");
-                return;
-            };
-            crate::popup_card::paint_card_with_shadow(
-                canvas,
-                surface_w,
-                surface_h,
-                card_w,
-                card_h,
-                &card_buf,
-                &self.theme,
-            );
-            self.glass.set(
-                &mut self.glass_surfaces.network,
-                super::glass::popup_card_shape(card_w, card_h, &self.theme),
-            );
-            if let Err(err) = buf.attach_to(self.network_layer.wl_surface()) {
-                warn!("volume osd buffer attach failed: {}", err);
-                return;
-            }
-            self.network_layer
-                .wl_surface()
-                .damage_buffer(0, 0, surface_w as i32, surface_h as i32);
-            self.network_layer.commit();
-            return;
-        }
     }
 
     pub(crate) fn unmap_audio_popup(&mut self, reason: CommitReason) {

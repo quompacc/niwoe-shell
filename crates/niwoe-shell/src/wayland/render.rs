@@ -41,6 +41,7 @@ include!("render/launcher.rs");
 include!("render/calendar_workspace.rs");
 include!("render/network_audio.rs");
 include!("render/notifications.rs");
+include!("render/popup_card.rs");
 include!("render/wallpaper.rs");
 
 /// German month name from a 1-based month number.
