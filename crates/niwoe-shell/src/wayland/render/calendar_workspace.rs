@@ -208,7 +208,7 @@ impl NiwoeShell {
                 &self.theme,
                 workspaces::WorkspacePopupInput {
                     active_workspace,
-                    occupied: self.occupied_workspaces,
+                    occupied: self.compositor.occupied_workspaces,
                     hovered_idx: self.workspace_hover_idx,
                 },
                 &mut self.workspace_state,

@@ -12,7 +12,7 @@ impl NiwoeShell {
         let count = if picker.target_window.is_some() {
             self.workspace_state.entries.len()
         } else {
-            self.windows.len()
+            self.compositor.windows.len()
         };
         picker.selected = picker.selected.min(count.saturating_sub(1));
         match hit {
@@ -27,14 +27,14 @@ impl NiwoeShell {
             Hit::Previous => picker.selected = picker.selected.saturating_sub(L::ROWS),
             Hit::Next => picker.selected = (picker.selected + L::ROWS).min(count.saturating_sub(1)),
             Hit::Move(index) => {
-                if let Some(window) = self.windows.get(index) {
+                if let Some(window) = self.compositor.windows.get(index) {
                     picker.target_window = Some(window.id.clone());
                     picker.selected = 0;
                 }
             }
             Hit::Row(index) => {
                 if let Some(id) = &picker.target_window {
-                    if self.windows.iter().any(|w| &w.id == id) {
+                    if self.compositor.windows.iter().any(|w| &w.id == id) {
                         if let Some(entry) = self.workspace_state.entries.get(index) {
                             if self.niri_move_window_to_workspace(id, entry.workspace) {
                                 picker.target_window = None;
@@ -48,7 +48,7 @@ impl NiwoeShell {
                         picker.target_window = None;
                         picker.message = "Fenster wurde geschlossen".into();
                     }
-                } else if let Some(window) = self.windows.get(index).cloned() {
+                } else if let Some(window) = self.compositor.windows.get(index).cloned() {
                     self.niri_focus_window(&window.id);
                     self.close_launcher_after_launch(qh, RepaintReason::Pointer);
                     return;
@@ -80,7 +80,7 @@ impl NiwoeShell {
                 let count = if picker.target_window.is_some() {
                     self.workspace_state.entries.len()
                 } else {
-                    self.windows.len()
+                    self.compositor.windows.len()
                 };
                 if let Some(mut hit) = crate::window_picker::hit(
                     picker,
@@ -118,7 +118,7 @@ impl NiwoeShell {
         let count = if picker.target_window.is_some() {
             self.workspace_state.entries.len()
         } else {
-            self.windows.len()
+            self.compositor.windows.len()
         };
         picker.selected = picker.selected.min(count.saturating_sub(1));
         let action = match key {

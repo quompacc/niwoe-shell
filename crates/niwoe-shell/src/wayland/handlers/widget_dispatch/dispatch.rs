@@ -305,7 +305,7 @@ impl NiwoeShell {
             }
             WidgetAction::SetPrimaryOutput(idx) => self.set_primary_output(qh, idx),
             WidgetAction::CycleOutputScale(idx) => {
-                if let Some(output) = self.output_workspaces.get(idx) {
+                if let Some(output) = self.compositor.output_workspaces.get(idx) {
                     // Advance to the next scale in the cycle (wrap around).
                     let cur = output.scale_millis as f64 / 1000.0;
                     let cycle = crate::settings_view::DISPLAY_SCALE_CYCLE;
@@ -318,7 +318,7 @@ impl NiwoeShell {
                 }
             }
             WidgetAction::CycleOutputTransform(idx) => {
-                if let Some(output) = self.output_workspaces.get(idx) {
+                if let Some(output) = self.compositor.output_workspaces.get(idx) {
                     let next = next_output_transform(output.transform.as_deref());
                     let transform = crate::display_settings::transform_from(next);
                     self.change_output(qh, idx, |setup| setup.transform = transform);

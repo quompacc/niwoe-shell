@@ -1,6 +1,6 @@
 impl NiwoeShell {
     fn page_display(&mut self, qh: &QueueHandle<NiwoeShell>, modes: bool, forward: bool) {
-        let count = self.output_workspaces.len().min(16);
+        let count = self.compositor.output_workspaces.len().min(16);
         if count == 0 {
             return;
         }
@@ -9,7 +9,7 @@ impl NiwoeShell {
             let (_, height) = self.launcher_content_size();
             let content_height = crate::settings_view::page_body_height(height);
             let indices = crate::settings_view::display_mode_indices(
-                &self.output_workspaces[self.display_pages.output],
+                &self.compositor.output_workspaces[self.display_pages.output],
             );
             let slots = crate::settings_view::display_mode_page_size(content_height);
             (

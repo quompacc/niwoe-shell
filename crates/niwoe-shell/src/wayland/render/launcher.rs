@@ -145,8 +145,8 @@ impl NiwoeShell {
         } else {
             let input = crate::hub_view::HubInput {
                 pinned: &self.pinned_apps,
-                windows: &self.windows,
-                focused_window: self.focused_window_id.as_deref(),
+                windows: &self.compositor.windows,
+                focused_window: self.compositor.focused_window_id.as_deref(),
                 workspaces: &self.workspace_state.entries,
                 hardware: self.hub_hardware.as_ref().map_or(&[], |h| h.parts.as_slice()),
                 apps: &self.launcher_state.apps,
@@ -196,7 +196,7 @@ impl NiwoeShell {
                 content_width,
                 content_height,
                 picker,
-                &self.windows,
+                &self.compositor.windows,
                 &self.workspace_state.entries,
                 &self.theme,
             );

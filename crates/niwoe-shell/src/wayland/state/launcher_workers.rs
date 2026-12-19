@@ -20,7 +20,7 @@ impl NiwoeShell {
             .filter_map(|app| app.icon_name.clone())
             .filter(|name| !name.is_empty())
             .collect();
-        names.extend(self.windows.iter().filter_map(|w| w.app_id.clone()));
+        names.extend(self.compositor.windows.iter().filter_map(|w| w.app_id.clone()));
         names.sort();
         names.dedup();
         if names.is_empty() {

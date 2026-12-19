@@ -56,14 +56,14 @@ impl NiwoeShell {
         match action {
             ClickAction::WorkspacePage(_) => {}
             ClickAction::SwitchWorkspace(workspace) => {
-                if self.active_workspace != workspace {
+                if self.compositor.active_workspace != workspace {
                     debug!(
                         "active workspace changed: old={} new={} (panel click)",
-                        self.active_workspace, workspace
+                        self.compositor.active_workspace, workspace
                     );
-                    self.workspace_indicator_dirty = true;
+                    self.compositor.workspace_indicator_dirty = true;
                 }
-                self.active_workspace = workspace;
+                self.compositor.active_workspace = workspace;
                 self.niri_focus_workspace(workspace);
                 self.draw_panel(qh, RepaintReason::Pointer);
             }
@@ -73,7 +73,7 @@ impl NiwoeShell {
             ClickAction::LaunchPinnedApp(idx) => {
                 if let Some(app) = self.pinned_apps.get(idx).cloned() {
                     let ws = self.panel_active_workspace();
-                    if let Some(id) = first_minimized_pinned_app_window_id(&app, &self.windows, ws)
+                    if let Some(id) = first_minimized_pinned_app_window_id(&app, &self.compositor.windows, ws)
                     {
                         self.niri_focus_window(&id);
                         return;
@@ -189,14 +189,14 @@ impl NiwoeShell {
             return;
         }
         if let ClickAction::SwitchWorkspace(workspace) = action {
-            if self.active_workspace != workspace {
+            if self.compositor.active_workspace != workspace {
                 debug!(
                     "active workspace changed: old={} new={} (workspace popup click)",
-                    self.active_workspace, workspace
+                    self.compositor.active_workspace, workspace
                 );
-                self.workspace_indicator_dirty = true;
+                self.compositor.workspace_indicator_dirty = true;
             }
-            self.active_workspace = workspace;
+            self.compositor.active_workspace = workspace;
             self.niri_focus_workspace(workspace);
             self.close_workspace_popup(CommitReason::Input);
             self.draw_panel(qh, RepaintReason::Pointer);
@@ -286,16 +286,16 @@ impl NiwoeShell {
     }
 
     pub(crate) fn update_occupied_workspaces(&mut self) {
-        let next = compute_occupied_workspaces(&self.workspace_window_counts);
-        if next != self.occupied_workspaces {
-            self.occupied_workspaces = next;
-            self.workspace_indicator_dirty = true;
+        let next = compute_occupied_workspaces(&self.compositor.workspace_window_counts);
+        if next != self.compositor.occupied_workspaces {
+            self.compositor.occupied_workspaces = next;
+            self.compositor.workspace_indicator_dirty = true;
             if self.workspace_popup_open {
                 self.workspace_dirty = true;
             }
             debug!(
                 "occupied workspaces recalculated from snapshot: {:?}",
-                self.occupied_workspaces
+                self.compositor.occupied_workspaces
             );
         }
     }

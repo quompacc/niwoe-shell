@@ -41,8 +41,8 @@ impl NiwoeShell {
         &self,
         active_workspace: u8,
     ) -> Vec<panel::PanelWindowEntry> {
-        let focused_window_id = self.focused_window_id.as_deref();
-        self.windows
+        let focused_window_id = self.compositor.focused_window_id.as_deref();
+        self.compositor.windows
             .iter()
             .filter(|window| window.workspace == active_workspace)
             .map(|window| panel::PanelWindowEntry {
@@ -71,14 +71,14 @@ impl NiwoeShell {
             width,
             height,
             active_workspace,
-            occupied_state_available: self.occupied_state_available,
-            workspace_window_counts: self.workspace_window_counts,
+            occupied_state_available: self.compositor.occupied_state_available,
+            workspace_window_counts: self.compositor.workspace_window_counts,
             bell: (
                 self.notifications.center.unread(),
                 self.notifications.center.dnd(),
                 self.notifications.history_open,
             ),
-            focused_title: self.focused_title.clone(),
+            focused_title: self.compositor.focused_title.clone(),
             window_entries,
             clock: clock.to_string(),
             network_icon: self.network.controller.state().icon_name(),
@@ -269,7 +269,7 @@ impl NiwoeShell {
                 battery: &self.power.battery,
                 active_workspace: panel_active_w,
                 workspaces: &self.workspace_state.entries,
-                window_counts: &self.workspace_window_counts,
+                window_counts: &self.compositor.workspace_window_counts,
                 clock: &clock,
                 icon_cache: &self.icon_cache,
                 screenshot_icon,
@@ -287,13 +287,13 @@ impl NiwoeShell {
                 &state_fn,
                 &mut self.panel_state.clicks,
             );
-            if self.workspace_indicator_dirty {
+            if self.compositor.workspace_indicator_dirty {
                 tracing::debug!(
                     "panel workspace indicator updated: active_workspace={} legacy_active_workspace={}",
                     panel_active_workspace,
-                    self.active_workspace
+                    self.compositor.active_workspace
                 );
-                self.workspace_indicator_dirty = false;
+                self.compositor.workspace_indicator_dirty = false;
             }
 
             let radius = niwoe_tokens::Panel::DEFAULT.edge_radius;

@@ -134,7 +134,7 @@ impl NiwoeShell {
                 .as_ref()
                 .map(|t| t.seconds_left(std::time::Instant::now())),
             pinned_apps: &self.pinned_apps,
-            output_workspaces: &self.output_workspaces,
+            output_workspaces: &self.compositor.output_workspaces,
             display_mode_dropdown_open: self.display_mode_dropdown_open,
             display_pages: self.display_pages,
             provider_page: self.provider_page,

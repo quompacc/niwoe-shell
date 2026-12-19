@@ -121,7 +121,7 @@ macro_rules! handle_launcher_pointer {
                                     .iter()
                                     .any(|p| p.program == exec_str.as_ref());
                                 let running_window_id = $shell
-                                    .windows
+                                    .compositor.windows
                                     .iter()
                                     .find(|w| {
                                         w.app_id

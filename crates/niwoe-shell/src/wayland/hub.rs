@@ -22,7 +22,7 @@ impl NiwoeShell {
     pub(crate) fn hub_results(&self) -> Vec<hub_state::ResultRow> {
         hub_state::search(
             &self.workspace_state.entries,
-            &self.windows,
+            &self.compositor.windows,
             &self.launcher_state.apps,
             &self.search_query,
             &self.hidden_execs,
@@ -61,7 +61,7 @@ impl NiwoeShell {
 
     /// Tiles and window rows at rest.
     fn hub_rest_items(&self) -> (usize, usize) {
-        crate::hub_view::rest_items(self.pinned_apps.len(), self.windows.len())
+        crate::hub_view::rest_items(self.pinned_apps.len(), self.compositor.windows.len())
     }
 
     /// Read the device card's values on the first open; they do not change.
@@ -79,7 +79,7 @@ impl NiwoeShell {
                 self.handle_panel_click(qh, super::ClickAction::LaunchPinnedApp(index));
             }
             Target::Window(id) => {
-                if !self.windows.iter().any(|w| w.id == id) {
+                if !self.compositor.windows.iter().any(|w| w.id == id) {
                     return;
                 }
                 self.niri_focus_window(&id);
@@ -200,7 +200,7 @@ impl NiwoeShell {
     /// The target of a tile or window row at rest.
     fn rest_target(&self, index: usize) -> Option<Target> {
         let (tiles, rows) = self.hub_rest_items();
-        crate::hub_view::rest_target(index, tiles, rows, &self.windows)
+        crate::hub_view::rest_target(index, tiles, rows, &self.compositor.windows)
     }
 
     pub(crate) fn hub_pointer(
@@ -229,7 +229,13 @@ impl NiwoeShell {
                 )?;
                 Some((Some(i), rows[i].target.clone()))
             } else {
-                crate::hub_view::hit_rest(x, y, width, shell.pinned_apps.len(), &shell.windows)
+                crate::hub_view::hit_rest(
+                    x,
+                    y,
+                    width,
+                    shell.pinned_apps.len(),
+                    &shell.compositor.windows,
+                )
             }
         };
         match event {

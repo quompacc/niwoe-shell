@@ -1,6 +1,5 @@
 use std::cell::RefCell;
 
-use super::types::OutputWorkspaceState;
 use niwoe_config::ThemeConfig;
 use smithay_client_toolkit::{
     output::OutputState,
@@ -14,7 +13,7 @@ use crate::{
     workspaces::WorkspacePopupState, TextRenderer,
 };
 
-use super::{calendar::CalendarDisplayPolicy, types::WindowInfo};
+use super::calendar::CalendarDisplayPolicy;
 
 mod desktop_menu;
 pub(crate) use desktop_menu::DesktopMenu;
@@ -51,6 +50,9 @@ pub(crate) use stats::Diagnostics;
 
 mod appearance;
 pub(crate) use appearance::Appearance;
+
+mod compositor;
+pub(crate) use compositor::CompositorView;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -319,24 +321,10 @@ pub(crate) struct NiwoeShell {
         Option<std::sync::mpsc::Receiver<Vec<(String, u32, Option<crate::icons::IconImage>)>>>,
     pub(crate) workspace_state: WorkspacePopupState,
     pub(crate) workspace_hover_idx: Option<usize>,
-    pub(crate) focused_window_id: Option<String>,
-    /// niri's workspaces and windows from its event stream.
-    pub(crate) niri: niwoe_niri::Model,
-    pub(crate) focused_title: Option<String>,
-    pub(crate) windows: Vec<WindowInfo>,
-    pub(crate) active_workspace: u8,
-    pub(crate) focused_output_id: Option<u32>,
-    pub(crate) output_workspaces: Vec<OutputWorkspaceState>,
-    pub(crate) output_workspace_state_available: bool,
+    pub(crate) compositor: CompositorView,
     pub(crate) display_mode_dropdown_open: Option<usize>,
     pub(crate) display_pages: crate::settings_view::DisplayPages,
     pub(crate) provider_page: usize,
-    pub(crate) workspace_window_counts: [u16; niwoe_config::MAX_WORKSPACES],
-    pub(crate) occupied_workspaces: [bool; niwoe_config::MAX_WORKSPACES],
-    pub(crate) occupied_state_available: bool,
-    pub(crate) workspace_state_received: bool,
-    pub(crate) workspace_indicator_dirty: bool,
-    pub(crate) occupied_unavailable_logged: bool,
     pub(crate) launcher_dirty: bool,
     pub(crate) ui_preview_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
     pub(crate) panel_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,

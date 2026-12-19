@@ -5,8 +5,8 @@ impl NiwoeShell {
             Ok(outputs) => {
                 let config = niwoe_config::NiwoeConfig::load();
                 let primary = config.outputs.iter().find(|o| o.primary).map(|o| o.name.as_str());
-                self.output_workspaces = crate::display_settings::states(&outputs, primary);
-                let count = self.output_workspaces.len().max(1);
+                self.compositor.output_workspaces = crate::display_settings::states(&outputs, primary);
+                let count = self.compositor.output_workspaces.len().max(1);
                 self.display_pages.output = self.display_pages.output.min(count - 1);
             }
             Err(error) => tracing::warn!("outputs not read from niri: {error}"),
@@ -20,7 +20,7 @@ impl NiwoeShell {
         idx: usize,
         change: impl FnOnce(&mut crate::display_settings::OutputSetup),
     ) {
-        let Some(name) = self.output_workspaces.get(idx).and_then(|o| o.output_name.clone()) else {
+        let Some(name) = self.compositor.output_workspaces.get(idx).and_then(|o| o.output_name.clone()) else {
             return;
         };
         if self.display_trial.as_ref().is_some_and(|t| t.output != name) {
@@ -116,7 +116,7 @@ impl NiwoeShell {
         if self.display_trial.is_some() {
             return;
         }
-        let Some(name) = self.output_workspaces.get(idx).and_then(|o| o.output_name.clone()) else {
+        let Some(name) = self.compositor.output_workspaces.get(idx).and_then(|o| o.output_name.clone()) else {
             return;
         };
         // outputs.kdl states every value of an output it lists, so record

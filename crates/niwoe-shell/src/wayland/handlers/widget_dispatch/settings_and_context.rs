@@ -6,7 +6,7 @@ impl NiwoeShell {
         mode_index: usize,
     ) {
         let Some(mode) = self
-            .output_workspaces
+            .compositor.output_workspaces
             .get(output_index)
             .and_then(|output| output.modes.get(mode_index))
             .filter(|mode| mode.width > 0 && mode.height > 0)

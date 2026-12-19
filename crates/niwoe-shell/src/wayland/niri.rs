@@ -107,7 +107,7 @@ pub(crate) fn insert_niri_source(
                 }
                 // An event that did not fit: niri sends its full state on
                 // a fresh stream, which replaces the model.
-                if shell.niri.take_resync() {
+                if shell.compositor.model.take_resync() {
                     stream.resync();
                 }
             }
@@ -185,40 +185,41 @@ impl NiwoeShell {
 
     /// Apply one niri event; true when something visible changed.
     pub(crate) fn apply_niri_event(&mut self, event: niwoe_niri::Event) -> bool {
-        let change = self.niri.apply(event);
+        let change = self.compositor.model.apply(event);
         if !change.workspaces && !change.windows {
             return false;
         }
         let hub_target = self.hub_selection_target();
-        let next = snapshot(&self.niri);
+        let next = snapshot(&self.compositor.model);
         // A window taking the focus (a new one opening) or a switch to
         // another workspace moves on from the desktop menu. The menu taking
         // the keyboard leaves no window focused: that one keeps it open.
-        let window_focused =
-            next.focused_window_id.is_some() && next.focused_window_id != self.focused_window_id;
+        let window_focused = next.focused_window_id.is_some()
+            && next.focused_window_id != self.compositor.focused_window_id;
         if self.desktop_menu.open
-            && (window_focused || next.active_workspace != self.active_workspace)
+            && (window_focused || next.active_workspace != self.compositor.active_workspace)
         {
             self.close_desktop_menu();
         }
-        if next.active_workspace != self.active_workspace {
-            self.active_workspace = next.active_workspace;
-            self.workspace_indicator_dirty = true;
+        if next.active_workspace != self.compositor.active_workspace {
+            self.compositor.active_workspace = next.active_workspace;
+            self.compositor.workspace_indicator_dirty = true;
         }
-        self.windows = next.windows;
+        self.compositor.windows = next.windows;
         self.workspace_state.entries = next.workspaces;
         self.refresh_workspace_icons();
         self.order_named_workspaces();
         for (slot, count) in self
+            .compositor
             .workspace_window_counts
             .iter_mut()
             .zip(next.workspace_window_counts)
         {
             *slot = count;
         }
-        self.focused_window_id = next.focused_window_id;
-        self.workspace_state_received = true;
-        self.occupied_state_available = true;
+        self.compositor.focused_window_id = next.focused_window_id;
+        self.compositor.workspace_state_received = true;
+        self.compositor.occupied_state_available = true;
         self.update_occupied_workspaces();
         self.update_focused_title();
         self.panel_last_signature = None;

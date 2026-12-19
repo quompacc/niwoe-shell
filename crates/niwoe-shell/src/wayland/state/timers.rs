@@ -1,10 +1,10 @@
 impl NiwoeShell {
     pub(crate) fn panel_active_workspace(&self) -> u8 {
         select_panel_active_workspace(
-            self.active_workspace,
-            self.output_workspace_state_available,
-            self.focused_output_id,
-            &self.output_workspaces,
+            self.compositor.active_workspace,
+            self.compositor.output_workspace_state_available,
+            self.compositor.focused_output_id,
+            &self.compositor.output_workspaces,
         )
     }
 
@@ -46,9 +46,9 @@ impl NiwoeShell {
         self.maybe_log_commit_stats(now);
         self.maybe_log_render_stats(now);
 
-        if !self.occupied_state_available && !self.occupied_unavailable_logged {
+        if !self.compositor.occupied_state_available && !self.compositor.occupied_unavailable_logged {
             debug!("window snapshot unavailable; occupied state fallback active-only");
-            self.occupied_unavailable_logged = true;
+            self.compositor.occupied_unavailable_logged = true;
         }
 
         // Drive the launcher's countdown ring while visible. Deck confirmation
