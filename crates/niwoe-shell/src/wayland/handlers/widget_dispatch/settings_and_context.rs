@@ -63,20 +63,20 @@ impl NiwoeShell {
     fn dispatch_pinned_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {
             WidgetAction::PinnedMoveUp(idx) => {
-                if idx > 0 && idx < self.pinned_apps.len() {
-                    self.pinned_apps.swap(idx - 1, idx);
+                if idx > 0 && idx < self.bar.pinned_apps.len() {
+                    self.bar.pinned_apps.swap(idx - 1, idx);
                     self.persist_pinned_apps_and_redraw(qh);
                 }
             }
             WidgetAction::PinnedMoveDown(idx) => {
-                if idx + 1 < self.pinned_apps.len() {
-                    self.pinned_apps.swap(idx, idx + 1);
+                if idx + 1 < self.bar.pinned_apps.len() {
+                    self.bar.pinned_apps.swap(idx, idx + 1);
                     self.persist_pinned_apps_and_redraw(qh);
                 }
             }
             WidgetAction::PinnedRemove(idx) => {
-                if idx < self.pinned_apps.len() {
-                    self.pinned_apps.remove(idx);
+                if idx < self.bar.pinned_apps.len() {
+                    self.bar.pinned_apps.remove(idx);
                     self.persist_pinned_apps_and_redraw(qh);
                 }
             }
@@ -103,7 +103,7 @@ impl NiwoeShell {
 
     fn add_pinned_app_by_addable_index(&mut self, qh: &QueueHandle<NiwoeShell>, idx: usize) {
         let pinned_programs: std::collections::HashSet<&str> = self
-            .pinned_apps
+            .bar.pinned_apps
             .iter()
             .map(|p| p.program.as_str())
             .collect();
@@ -116,7 +116,7 @@ impl NiwoeShell {
         addable.sort_by(|a, b| a.name.cmp(&b.name));
 
         if let Some(app) = addable.get(idx) {
-            self.pinned_apps.push(crate::panel::PinnedApp {
+            self.bar.pinned_apps.push(crate::panel::PinnedApp {
                 label: app.name.clone(),
                 program: app.program.clone(),
                 args: app.args.clone(),
@@ -219,7 +219,7 @@ impl NiwoeShell {
             }
             ContextMenuAction::PinToPanel => {
                 if !self
-                    .pinned_apps
+                    .bar.pinned_apps
                     .iter()
                     .any(|p| p.program == cm.exec.as_ref())
                 {
@@ -229,7 +229,7 @@ impl NiwoeShell {
                         .iter()
                         .find(|a| a.program == cm.exec.as_ref())
                         .and_then(|a| a.icon_name.clone());
-                    self.pinned_apps.push(PinnedApp {
+                    self.bar.pinned_apps.push(PinnedApp {
                         label: cm.app_name.to_string(),
                         program: cm.exec.to_string(),
                         args: vec![],
@@ -241,7 +241,7 @@ impl NiwoeShell {
                 }
             }
             ContextMenuAction::UnpinFromPanel => {
-                self.pinned_apps.retain(|p| p.program != cm.exec.as_ref());
+                self.bar.pinned_apps.retain(|p| p.program != cm.exec.as_ref());
                 self.save_pinned_apps();
                 self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
             }

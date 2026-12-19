@@ -19,12 +19,12 @@ macro_rules! handle_panel_and_popups_pointer {
                     };
                     let path = niwoe_ui::hit_test(&layout, pos);
                     let new_state = super::pointer_state::apply_pointer_event(
-                        $shell.panel_widget_state.clone(),
+                        $shell.bar.widget_state.clone(),
                         &ev,
                         path,
                     );
-                    if new_state != $shell.panel_widget_state {
-                        $shell.panel_widget_state = new_state;
+                    if new_state != $shell.bar.widget_state {
+                        $shell.bar.widget_state = new_state;
                         $shell.draw_panel($qh, RepaintReason::Pointer);
                     }
                 }
@@ -50,7 +50,7 @@ macro_rules! handle_panel_and_popups_pointer {
         if let PointerEventKind::Press { button: 0x111, .. } = $event.kind {
             if $shell.seat.pointer_surface == SurfaceKind::Panel {
                 let action = $shell
-                    .panel_state
+                    .bar.state
                     .clicks
                     .iter()
                     .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
@@ -143,7 +143,7 @@ macro_rules! handle_panel_and_popups_pointer {
         if let PointerEventKind::Press { button: 0x112, .. } = $event.kind {
             if $shell.seat.pointer_surface == SurfaceKind::Panel {
                 let action = $shell
-                    .panel_state
+                    .bar.state
                     .clicks
                     .iter()
                     .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
@@ -175,7 +175,7 @@ macro_rules! handle_panel_and_popups_pointer {
         if $shell.seat.pointer_surface == SurfaceKind::Panel && workspace_click_activation(&$event.kind)
         {
             let action = $shell
-                .panel_state
+                .bar.state
                 .clicks
                 .iter()
                 .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
@@ -192,7 +192,7 @@ macro_rules! handle_panel_and_popups_pointer {
             let launcher_was_open = $shell.launcher.state.open;
             let action = match $shell.seat.pointer_surface {
                 SurfaceKind::Panel => $shell
-                    .panel_state
+                    .bar.state
                     .clicks
                     .iter()
                     .find(|zone| zone.rect.contains($event.position.0, $event.position.1))

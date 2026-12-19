@@ -8,7 +8,8 @@ fn margin(output_width: i32, center: i32, card_width: i32, shadow: i32) -> i32 {
 impl NiwoeShell {
     pub(crate) fn workspace_popup_left_margin(&self) -> i32 {
         let trigger = self
-            .panel_state
+            .bar
+            .state
             .clicks
             .iter()
             .find(|zone| matches!(zone.action, super::ClickAction::ToggleWorkspacePopup));

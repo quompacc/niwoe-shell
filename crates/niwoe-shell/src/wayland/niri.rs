@@ -222,7 +222,7 @@ impl NiwoeShell {
         self.compositor.occupied_state_available = true;
         self.update_occupied_workspaces();
         self.update_focused_title();
-        self.panel_last_signature = None;
+        self.bar.last_signature = None;
         if self.launcher.state.open {
             self.launcher.dirty = true;
         }

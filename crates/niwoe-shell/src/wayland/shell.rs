@@ -8,7 +8,7 @@ use smithay_client_toolkit::{
     shm::{slot::SlotPool, Shm},
 };
 
-use crate::{icons::IconCache, panel, panel::PanelWindowEntry, panel::PinnedApp, TextRenderer};
+use crate::{icons::IconCache, panel::PanelWindowEntry, TextRenderer};
 
 mod desktop_menu;
 pub(crate) use desktop_menu::DesktopMenu;
@@ -63,6 +63,9 @@ pub(crate) use launcher::LauncherUi;
 
 mod settings;
 pub(crate) use settings::SettingsUi;
+
+mod bar;
+pub(crate) use bar::BarUi;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -296,24 +299,15 @@ pub(crate) struct NiwoeShell {
     pub(crate) font: RefCell<Option<TextRenderer>>,
     pub(crate) icon_cache: IconCache,
     pub(crate) network: NetworkUi,
-    pub(crate) panel_state: panel::PanelState,
-    pub(crate) pinned_apps: Vec<PinnedApp>,
+    pub(crate) bar: BarUi,
     pub(crate) workspace_popup: WorkspacePopup,
     pub(crate) compositor: CompositorView,
-    pub(crate) panel_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
     pub(crate) hub: crate::hub_state::HubState,
     pub(crate) calendar: CalendarPopup,
     /// Which popup the shared `network_layer` shows, if any.
     pub(crate) shared_popup: super::shared_popup::SharedPopup,
-    /// The status menu was opened from the session button, which then
-    /// shows it as open instead of the status button.
-    pub(crate) status_menu_from_session: bool,
-    /// What the bar last showed as open, to redraw it when that changes.
-    pub(crate) panel_drawn_open: crate::panel_view::OpenButtons,
-    pub(crate) panel_last_signature: Option<PanelRenderSignature>,
     pub(crate) panel_preview: super::panel_preview::PanelPreviewCache,
     pub(crate) stats: Diagnostics,
-    pub(crate) last_clock: String,
     pub(crate) tick_timer: super::tick::TickTimer,
     pub(crate) exit: bool,
 }

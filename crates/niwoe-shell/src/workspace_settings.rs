@@ -170,7 +170,7 @@ impl crate::wayland::NiwoeShell {
                 .collect();
             self.icon_cache
                 .warm(&names, niwoe_tokens::Panel::DEFAULT.tab_icon_size as u32);
-            self.panel_last_signature = None;
+            self.bar.last_signature = None;
         }
         changed
     }

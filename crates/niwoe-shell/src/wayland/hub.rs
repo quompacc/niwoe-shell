@@ -61,7 +61,7 @@ impl NiwoeShell {
 
     /// Tiles and window rows at rest.
     fn hub_rest_items(&self) -> (usize, usize) {
-        crate::hub_view::rest_items(self.pinned_apps.len(), self.compositor.windows.len())
+        crate::hub_view::rest_items(self.bar.pinned_apps.len(), self.compositor.windows.len())
     }
 
     /// Read the device card's values on the first open; they do not change.
@@ -234,7 +234,7 @@ impl NiwoeShell {
                     x,
                     y,
                     width,
-                    shell.pinned_apps.len(),
+                    shell.bar.pinned_apps.len(),
                     &shell.compositor.windows,
                 )
             }

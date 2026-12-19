@@ -25,7 +25,7 @@ impl NiwoeShell {
             active_workspace: self.panel_active_workspace(),
             workspaces: &self.workspace_popup.state.entries,
             window_counts: &self.compositor.workspace_window_counts,
-            clock: &self.last_clock,
+            clock: &self.bar.last_clock,
             icon_cache: &self.icon_cache,
             screenshot_icon,
             modules: self.settings.panel_settings.effective(),
@@ -46,7 +46,7 @@ impl NiwoeShell {
             active_workspace: self.panel_active_workspace(),
             workspaces: self.workspace_popup.state.entries.clone(),
             window_counts: self.compositor.workspace_window_counts,
-            clock: self.last_clock.clone(),
+            clock: self.bar.last_clock.clone(),
             network_icon: self.network.controller.state().icon_name(),
             audio_icon: self.audio.snapshot.icon_name(),
             audio_label: self.audio.snapshot.panel_label(),
@@ -140,7 +140,7 @@ impl NiwoeShell {
             }
             _ => {}
         }
-        self.panel_last_signature = None;
+        self.bar.last_signature = None;
         self.draw_panel(qh, RepaintReason::Pointer);
         self.draw_launcher(qh, RepaintReason::Pointer);
     }

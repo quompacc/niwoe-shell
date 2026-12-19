@@ -20,8 +20,8 @@ impl NiwoeShell {
         }
         self.tick_notifications(qh, now);
         let clock = time::formatted_time();
-        if clock != self.last_clock {
-            self.last_clock = clock;
+        if clock != self.bar.last_clock {
+            self.bar.last_clock = clock;
             self.draw_panel(qh, RepaintReason::Clock);
             if self.calendar.open {
                 self.draw_calendar_popup(qh, RepaintReason::Clock);

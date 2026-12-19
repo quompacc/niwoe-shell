@@ -2,8 +2,8 @@ impl NiwoeShell {
     /// The status and the session button open the same menu. A click on
     /// the other button while it is open only moves the highlight there.
     fn toggle_status_menu(&mut self, qh: &QueueHandle<Self>, from_session: bool) {
-        let switch_only = self.shared_popup.is_network() && self.status_menu_from_session != from_session;
-        self.status_menu_from_session = from_session;
+        let switch_only = self.shared_popup.is_network() && self.bar.status_menu_from_session != from_session;
+        self.bar.status_menu_from_session = from_session;
         if !switch_only {
             self.toggle_network_popup(CommitReason::Input);
             if self.shared_popup.is_network() {
@@ -20,16 +20,16 @@ impl NiwoeShell {
             hub: self.hub_visible(),
             search: self.hub_visible() && self.launcher.hub_search_active,
             clock: self.calendar.open,
-            status: (menu && !self.status_menu_from_session) || self.shared_popup.is_audio(),
+            status: (menu && !self.bar.status_menu_from_session) || self.shared_popup.is_audio(),
             bell: self.notifications.history_open,
-            session: menu && self.status_menu_from_session,
+            session: menu && self.bar.status_menu_from_session,
         }
     }
 
     /// Redraw the bar when a button's window opened or closed since it was
     /// last drawn, whatever opened or closed it.
     pub(crate) fn sync_panel_open_state(&mut self, qh: &QueueHandle<Self>) {
-        if self.open_buttons() != self.panel_drawn_open {
+        if self.open_buttons() != self.bar.drawn_open {
             self.draw_panel(qh, RepaintReason::Pointer);
         }
     }
@@ -71,7 +71,7 @@ impl NiwoeShell {
                 self.niri_focus_window(&id);
             }
             ClickAction::LaunchPinnedApp(idx) => {
-                if let Some(app) = self.pinned_apps.get(idx).cloned() {
+                if let Some(app) = self.bar.pinned_apps.get(idx).cloned() {
                     let ws = self.panel_active_workspace();
                     if let Some(id) = first_minimized_pinned_app_window_id(&app, &self.compositor.windows, ws)
                     {

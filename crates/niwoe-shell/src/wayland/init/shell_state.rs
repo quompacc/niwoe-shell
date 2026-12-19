@@ -184,8 +184,15 @@ NiwoeShell {
             dirty: true,
             reads: Default::default(),
         },
-        panel_state: panel::PanelState::new(),
-        pinned_apps,
+        bar: super::shell::BarUi {
+            state: panel::PanelState::new(),
+            pinned_apps,
+            widget_state: None,
+            status_menu_from_session: false,
+            drawn_open: Default::default(),
+            last_signature: None,
+            last_clock: String::new(),
+        },
         workspace_popup: super::shell::WorkspacePopup {
             state: crate::workspaces::WorkspacePopupState::new(),
             hover_idx: None,
@@ -208,7 +215,6 @@ NiwoeShell {
             workspace_indicator_dirty: true,
             occupied_unavailable_logged: false,
         },
-        panel_widget_state: None,
         hub: Default::default(),
         calendar: super::shell::CalendarPopup {
             dirty: true,
@@ -216,9 +222,6 @@ NiwoeShell {
             display_policy: CalendarDisplayPolicy::default(),
         },
         shared_popup: Default::default(),
-        status_menu_from_session: false,
-        panel_drawn_open: Default::default(),
-        panel_last_signature: None,
         panel_preview: Default::default(),
         stats: super::shell::Diagnostics {
             repaint: Default::default(),
@@ -237,7 +240,6 @@ NiwoeShell {
                     std::time::Duration::ZERO
                 },
         },
-        last_clock: String::new(),
         tick_timer: Default::default(),
         exit: false,
     }

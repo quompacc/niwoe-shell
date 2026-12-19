@@ -64,7 +64,7 @@ impl NiwoeShell {
         self.launcher.settings_open = false;
         self.settings.return_to_panel = false;
         self.settings.panel_settings.open = false;
-        self.panel_last_signature = None;
+        self.bar.last_signature = None;
         self.settings.pinned_adding = false;
         self.close_workspace_details();
         self.launcher.search_query.clear();
@@ -98,7 +98,7 @@ impl NiwoeShell {
 
     pub(crate) fn save_pinned_apps(&self) {
         let configs: Vec<niwoe_config::PinnedAppConfig> = self
-            .pinned_apps
+            .bar.pinned_apps
             .iter()
             .map(|a| niwoe_config::PinnedAppConfig {
                 label: a.label.clone(),
@@ -216,7 +216,7 @@ impl NiwoeShell {
             _ => self.request_wallpaper(),
         }
         self.appearance.themes = theme_manager.available_themes();
-        self.icon_cache = super::init::assets::build_icon_cache(&self.theme, &self.pinned_apps);
+        self.icon_cache = super::init::assets::build_icon_cache(&self.theme, &self.bar.pinned_apps);
         crate::panel_view::warm_status_notifier_icons(
             &mut self.icon_cache,
             &self.tray.items,

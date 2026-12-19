@@ -117,7 +117,7 @@ macro_rules! handle_launcher_pointer {
                                 let is_terminal = app.map(|a| a.terminal).unwrap_or(false);
                                 let exec_str: Box<str> = exec.into();
                                 let is_pinned = $shell
-                                    .pinned_apps
+                                    .bar.pinned_apps
                                     .iter()
                                     .any(|p| p.program == exec_str.as_ref());
                                 let running_window_id = $shell

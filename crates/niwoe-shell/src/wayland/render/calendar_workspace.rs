@@ -142,10 +142,10 @@ impl NiwoeShell {
                     }
                 }
             } else {
-                let time_text = if self.last_clock.is_empty() {
+                let time_text = if self.bar.last_clock.is_empty() {
                     time::formatted_time()
                 } else {
-                    self.last_clock.clone()
+                    self.bar.last_clock.clone()
                 };
                 let text_rect = Rect {
                     x: card.x + 12,

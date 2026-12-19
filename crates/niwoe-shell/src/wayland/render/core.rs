@@ -101,12 +101,12 @@ impl NiwoeShell {
             network_popup_open: self.shared_popup.is_network(),
             audio_popup_open: self.shared_popup.is_audio(),
             hover_widget: self
-                .panel_widget_state
+                .bar.widget_state
                 .as_ref()
                 .map(|(path, state)| (path.as_slice().to_vec(), *state)),
             open: self.open_buttons(),
             theme: self.theme_render_signature(),
-            pinned_apps: self.pinned_apps.iter().map(|p| p.program.clone()).collect(),
+            pinned_apps: self.bar.pinned_apps.iter().map(|p| p.program.clone()).collect(),
         }
     }
 
@@ -189,13 +189,13 @@ impl NiwoeShell {
         let panel_window_entries = self.panel_window_entries(panel_active_workspace);
         let width = self.surfaces.panel.width;
         let height = crate::PANEL_SURFACE_HEIGHT;
-        let clock = if self.last_clock.is_empty() {
+        let clock = if self.bar.last_clock.is_empty() {
             time::formatted_time()
         } else {
-            self.last_clock.clone()
+            self.bar.last_clock.clone()
         };
         let signature = self.panel_render_signature(width, height, panel_active_workspace, &clock);
-        if self.panel_last_signature.as_ref() == Some(&signature) {
+        if self.bar.last_signature.as_ref() == Some(&signature) {
             self.stats.render.panel.skips += 1;
             debug!(
                 "draw_panel skipped: reason={:?} commit=no signature_unchanged=true",
@@ -210,7 +210,7 @@ impl NiwoeShell {
         self.stats.render.panel.renders += 1;
         if self.stats.render_enabled {
             let old_sig = self
-                .panel_last_signature
+                .bar.last_signature
                 .as_ref()
                 .map(Self::signature_hash)
                 .unwrap_or(0);
@@ -252,7 +252,7 @@ impl NiwoeShell {
 
             let panel_active_w = panel_active_workspace;
             let state_fn = |path: &[usize]| -> niwoe_ui::WidgetState {
-                match self.panel_widget_state.as_ref() {
+                match self.bar.widget_state.as_ref() {
                     Some((p, s)) if p.as_slice().starts_with(path) => *s,
                     _ => niwoe_ui::WidgetState::Idle,
                 }
@@ -278,14 +278,14 @@ impl NiwoeShell {
                 dnd: self.notifications.center.dnd(),
                 open,
             };
-            self.panel_drawn_open = open;
+            self.bar.drawn_open = open;
             let islands = crate::panel_view::draw_panel_ui(
                 canvas,
                 height,
                 input,
                 &self.theme,
                 &state_fn,
-                &mut self.panel_state.clicks,
+                &mut self.bar.state.clicks,
             );
             if self.compositor.workspace_indicator_dirty {
                 tracing::debug!(
@@ -328,7 +328,7 @@ impl NiwoeShell {
                 "draw_panel committed: reason={:?} width={} height={}",
                 reason, width, height
             );
-            self.panel_last_signature = Some(signature);
+            self.bar.last_signature = Some(signature);
             return;
         }
     }

@@ -322,7 +322,7 @@ impl NiwoeShell {
         self.desktop.mapped = false;
         self.desktop.wallpaper.forget();
         self.notifications.mapped = false;
-        self.panel_last_signature = None;
+        self.bar.last_signature = None;
         self.launcher.state.open = false;
         self.launcher.is_fullscreen = false;
         self.launcher.settings_open = false;

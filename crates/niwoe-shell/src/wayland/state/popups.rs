@@ -24,7 +24,7 @@ impl NiwoeShell {
         self.launcher.settings_open = false;
         self.settings.return_to_panel = false;
         self.settings.panel_settings.open = false;
-        self.panel_last_signature = None;
+        self.bar.last_signature = None;
         self.launcher.hub_hovered = None;
         self.launcher.dirty = true;
         self.draw_panel(qh, RepaintReason::Pointer);
@@ -89,7 +89,7 @@ impl NiwoeShell {
             self.launcher.is_fullscreen = false;
             self.launcher.settings_open = false;
             self.settings.panel_settings.open = false;
-            self.panel_last_signature = None;
+            self.bar.last_signature = None;
             self.launcher.hub_search_active = false;
             self.settings.category = crate::settings_view::SettingsCategory::default();
             self.surfaces.launcher.layer
@@ -97,7 +97,7 @@ impl NiwoeShell {
             tracing::debug!("launcher focus release: keyboard_interactivity=OnDemand");
         }
         // Force a panel re-commit on launcher toggle to avoid stale/missing panel attachment.
-        self.panel_last_signature = None;
+        self.bar.last_signature = None;
         self.launcher.dirty = true;
         tracing::debug!(
             "toggle_launcher: open_before={} open_after={} panel_configured={} launcher_configured={} launcher_size={}x{} launcher_dirty={} keyboard_focus={:?}",

@@ -51,7 +51,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
             $shell.seat.pointer_position = (-1.0, -1.0);
             match $shell.seat.pointer_surface {
                 SurfaceKind::Panel => {
-                    if $shell.panel_widget_state.take().is_some() {
+                    if $shell.bar.widget_state.take().is_some() {
                         $shell.draw_panel($qh, RepaintReason::Pointer);
                     }
                 }

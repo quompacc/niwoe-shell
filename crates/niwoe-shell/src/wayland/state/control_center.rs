@@ -133,7 +133,7 @@ impl NiwoeShell {
                 .settings.display_trial
                 .as_ref()
                 .map(|t| t.seconds_left(std::time::Instant::now())),
-            pinned_apps: &self.pinned_apps,
+            pinned_apps: &self.bar.pinned_apps,
             output_workspaces: &self.compositor.output_workspaces,
             display_mode_dropdown_open: self.settings.display_mode_dropdown_open,
             display_pages: self.settings.display_pages,
