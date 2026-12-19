@@ -33,6 +33,18 @@ pub(crate) struct PrinterInfo {
 }
 
 impl PrinterSnapshot {
+    /// Nothing read yet; the Settings page reads the real state on open.
+    pub(crate) fn unknown() -> Self {
+        Self {
+            service: PrinterServiceState::Unavailable,
+            default_printer: None,
+            list_available: false,
+            default_available: false,
+            printers: Vec::new(),
+            job_count: None,
+        }
+    }
+
     pub(crate) fn poll() -> Self {
         let scheduler = run_lpstat(&["-r"]);
         let service = match scheduler {

@@ -37,13 +37,9 @@ impl NiwoeShell {
         // AUDIO-1: PipeWire can come up after the shell's startup poll.
         // next_deadline re-checks every second until it settles (running
         // plus a default sink), bounded by audio_poll_until.
+        // The read runs on a worker; at most one is in flight.
         if !self.audio_settled && now < self.audio_poll_until {
-            let audio = crate::audio::AudioSnapshot::poll();
-            self.audio_settled = audio.is_settled();
-            if audio != self.audio_snapshot {
-                self.audio_snapshot = audio;
-                self.draw_panel(qh, RepaintReason::Clock);
-            }
+            self.request_settings_refresh(crate::settings_view::SettingsCategory::Sound);
         }
 
         if self.shared_popup.is_network()

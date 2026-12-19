@@ -242,6 +242,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     insert_notifications_source(&mut event_loop, qh.clone())?;
     shell.status_notifier_tx = insert_status_notifier_source(&mut event_loop, qh.clone())?;
     wake::insert_source(&mut event_loop, qh.clone())?;
+    shell.request_startup_snapshots();
 
     while !shell.exit {
         event_loop.dispatch(None, &mut shell)?;
@@ -264,12 +265,13 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
 /// step. Best-effort: without the tool nothing happens.
 fn activate_user_session() {
     const VARS: &[&str] = &["WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"];
-    let status = std::process::Command::new("dbus-update-activation-environment")
+    let mut command = std::process::Command::new("dbus-update-activation-environment");
+    command
         .args(VARS)
-        .args(session_env::assignments(session_env::vars()))
-        .status();
-    if let Err(error) = status {
-        tracing::warn!("dbus-update-activation-environment failed: {error}");
+        .args(session_env::assignments(session_env::vars()));
+    // A wedged bus must not keep the bar from appearing.
+    if process::output_with_timeout(&mut command, std::time::Duration::from_secs(5)).is_none() {
+        tracing::warn!("dbus-update-activation-environment did not run or timed out");
     }
 }
 

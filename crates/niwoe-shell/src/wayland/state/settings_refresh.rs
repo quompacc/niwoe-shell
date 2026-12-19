@@ -1,4 +1,12 @@
 impl NiwoeShell {
+    /// Fill the snapshots the bar starts without, on workers. Their results
+    /// arrive as ordinary refresh events.
+    pub(crate) fn request_startup_snapshots(&mut self) {
+        self.request_settings_refresh(crate::settings_view::SettingsCategory::Sound);
+        self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
+        self.deck_mutation.read_power();
+    }
+
     pub(crate) fn request_settings_refresh(
         &mut self,
         category: crate::settings_view::SettingsCategory,
@@ -70,7 +78,15 @@ impl NiwoeShell {
                 }
                 crate::settings_refresh::SettingsData::Audio(value) => {
                     self.audio_settled = value.is_settled();
-                    self.audio_snapshot = value;
+                    if value != self.audio_snapshot {
+                        self.audio_snapshot = value;
+                        // The bar skips the repaint when its picture is unchanged.
+                        self.draw_panel(qh, RepaintReason::Ipc);
+                        self.draw_audio_popup(qh, RepaintReason::Ipc);
+                        if self.shared_popup.is_osd() {
+                            self.draw_volume_osd(qh, RepaintReason::Ipc);
+                        }
+                    }
                 }
                 crate::settings_refresh::SettingsData::Network(lists) => {
                     self.network_profiles = lists.profiles;

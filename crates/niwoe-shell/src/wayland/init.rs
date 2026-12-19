@@ -95,16 +95,16 @@ pub(crate) fn initialize(
             .collect()
     };
     let icon_cache = assets::build_icon_cache(&theme, &pinned_apps);
-    let mut network_controller = NetworkController::new();
-    network_controller.poll();
-    // Startup snapshots are cached; later Settings refreshes run off-thread.
-    let printer_snapshot = crate::printers::PrinterSnapshot::poll();
-    // The tick retries audio briefly when the session stack starts late.
-    let audio_snapshot = crate::audio::AudioSnapshot::poll();
-    let audio_settled = audio_snapshot.is_settled();
-    let power_profile_init = crate::power_profile::current();
+    // No child process runs before the first frame: the bar starts with
+    // empty snapshots and request_startup_snapshots fills them off-thread
+    // (nmcli monitor's first event reads the network state).
+    let network_controller = NetworkController::new();
+    let printer_snapshot = crate::printers::PrinterSnapshot::unknown();
+    let audio_snapshot = crate::audio::AudioSnapshot::unavailable();
+    let audio_settled = false;
+    let power_profile_init = None;
     let available_wallpapers = niwoe_config::NiwoeConfig::scan_wallpaper_dirs();
-    let network_profiles = crate::network::list_saved_connections();
+    let network_profiles = Vec::new();
     let system_info = crate::sysinfo::SystemInfo::gather();
     let (settings_refresh_tx, settings_refresh_rx) = std::sync::mpsc::channel();
 

@@ -4,8 +4,7 @@ pub(crate) mod monitor;
 pub(crate) use lists::{ListStatus, NetworkLists};
 mod nmcli;
 pub use self::nmcli::{
-    activate_connection, connect_wifi, list_saved_connections, ConnectionProfile,
-    NetworkController, WifiNetwork,
+    activate_connection, connect_wifi, ConnectionProfile, NetworkController, WifiNetwork,
 };
 pub(crate) use nmcli::take_action_done;
 

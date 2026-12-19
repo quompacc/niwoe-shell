@@ -141,6 +141,13 @@ impl DeckMutation {
         Some(completed)
     }
 
+    /// Read the active profile without changing it.
+    pub fn read_power(&mut self) {
+        if self.power.status != Status::Pending {
+            self.power.start(|| (crate::power_profile::current(), true));
+        }
+    }
+
     pub fn power(&mut self, profile: PowerProfile) {
         if self.power.status != Status::Pending {
             self.power.start(move || {

@@ -183,15 +183,6 @@ pub(crate) fn parse_state(general: &str, device: &str) -> NetworkState {
     NetworkState::Disconnected
 }
 
-/// List saved connection profiles (skipping loopback). Best-effort: returns an
-/// empty list if nmcli is unavailable. Read-only, safe on the event loop.
-pub fn list_saved_connections() -> Vec<ConnectionProfile> {
-    run_nmcli(&CONNECTION_LIST_ARGS)
-        .as_deref()
-        .map(parse_saved_connections)
-        .unwrap_or_default()
-}
-
 /// Parse `nmcli -t -f NAME,TYPE,DEVICE connection show`. A profile counts as
 /// active when its DEVICE field is non-empty (nmcli leaves it blank for
 /// inactive profiles). Loopback is filtered out.
