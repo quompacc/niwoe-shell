@@ -27,15 +27,15 @@ impl NiwoeShell {
             bluetooth_pending: self
                 .settings_refresh_inflight
                 .contains(&crate::settings_view::SettingsCategory::Bluetooth),
-            power_profile: self.power_profile,
+            power_profile: self.power.profile,
             workspace_name: &workspace_name,
             power_armed: self
-                .armed_power
+                .power.armed
                 .as_ref()
                 .map(|(id, _)| id == "power-off")
                 .unwrap_or(false),
             logout_armed: self
-                .armed_power
+                .power.armed
                 .as_ref()
                 .map(|(id, _)| id == "power-logout")
                 .unwrap_or(false),

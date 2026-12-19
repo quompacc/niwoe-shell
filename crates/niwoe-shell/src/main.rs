@@ -235,8 +235,11 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     activate_user_session();
     niri_settings::sync_from_config(&niwoe_config::NiwoeConfig::load());
     niri_settings::write("environment", session_env::niri_kdl(session_env::vars()));
-    shell.idle.install(event_loop.handle());
-    shell.idle.set(shell.idle_timeout_secs, shell.lock_on_idle);
+    shell.power.idle.install(event_loop.handle());
+    shell
+        .power
+        .idle
+        .set(shell.power.idle_timeout_secs, shell.power.lock_on_idle);
     theme_export::export_theme(&shell.theme, shell.cursor());
     if niwoe_guard::restarted() {
         tracing::warn!("shell restarted after a crash; autostart is not run again");

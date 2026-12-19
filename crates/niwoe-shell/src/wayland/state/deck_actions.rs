@@ -22,7 +22,7 @@ impl NiwoeShell {
             }
         }
         if let Some(Some(observed)) = power {
-            self.power_profile = observed;
+            self.power.profile = observed;
         }
         if changed {
             self.draw_network_popup(qh, RepaintReason::Clock);
@@ -97,7 +97,7 @@ impl NiwoeShell {
             }
             QuickSettingsHit::PowerProfile => {
                 use crate::power_profile::PowerProfile;
-                if let Some(current) = self.power_profile {
+                if let Some(current) = self.power.profile {
                     let idx = PowerProfile::ALL
                         .iter()
                         .position(|p| *p == current)

@@ -133,7 +133,7 @@ impl Idle {
         let source = Generic::new(fd, Interest::READ, Mode::Level);
         handle
             .insert_source(source, move |_, _, shell| {
-                shell.idle.exited(pid);
+                shell.power.idle.exited(pid);
                 Ok(PostAction::Remove)
             })
             .inspect_err(|error| tracing::warn!("swayidle not watched: {error}"))

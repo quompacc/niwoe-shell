@@ -29,14 +29,14 @@ impl NiwoeShell {
     /// window. Caller should then execute the destructive action.
     pub(crate) fn try_consume_armed_power(&mut self, id: &str) -> bool {
         let armed_now = self
-            .armed_power
+            .power.armed
             .as_ref()
             .map(|(armed_id, t)| {
                 armed_id == id && t.elapsed().as_millis() < crate::POWER_ARM_TIMEOUT_MS
             })
             .unwrap_or(false);
         if armed_now {
-            self.armed_power = None;
+            self.power.armed = None;
         }
         armed_now
     }
@@ -44,7 +44,7 @@ impl NiwoeShell {
     /// Arm a power button (1st click of a confirm-twice action). Replaces any
     /// previously-armed button and repaints the launcher when visible.
     pub(crate) fn arm_power(&mut self, qh: &QueueHandle<Self>, id: &str) {
-        self.armed_power = Some((id.to_string(), std::time::Instant::now()));
+        self.power.armed = Some((id.to_string(), std::time::Instant::now()));
         self.reschedule_tick();
         if self.launcher_state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);

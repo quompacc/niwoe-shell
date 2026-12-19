@@ -15,8 +15,8 @@ impl NiwoeShell {
                 | WidgetAction::PowerLock
                 | WidgetAction::PowerLogout
         );
-        if !is_power && self.armed_power.is_some() {
-            self.armed_power = None;
+        if !is_power && self.power.armed.is_some() {
+            self.power.armed = None;
             self.draw_launcher(qh, RepaintReason::Pointer);
         }
 
@@ -207,10 +207,10 @@ impl NiwoeShell {
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::SetIdleTimeout(secs) => {
-                if self.idle_timeout_secs != secs {
-                    self.idle_timeout_secs = secs;
+                if self.power.idle_timeout_secs != secs {
+                    self.power.idle_timeout_secs = secs;
                     niwoe_config::NiwoeConfig::save_idle_timeout(secs);
-                    self.idle.set(secs, self.lock_on_idle);
+                    self.power.idle.set(secs, self.power.lock_on_idle);
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }

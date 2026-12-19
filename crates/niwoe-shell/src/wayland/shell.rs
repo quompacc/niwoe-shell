@@ -35,6 +35,9 @@ pub(crate) use tray::Tray;
 mod notifications;
 pub(crate) use notifications::NotificationUi;
 
+mod power;
+pub(crate) use power::PowerState;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -277,13 +280,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) volume_osd_width: u32,
     pub(crate) volume_osd_height: u32,
     pub(crate) tray: Tray,
-    // Hover tracking
-    // Current popup window IDs (ordered for display)
-    // Cache: window_id -> (width, height, xrgb8888 bytes)
-    // Icon center x for the currently open popup, used to recenter on resize
-    // Power-button arming for confirm-twice destructive actions.
-    // Stores button id + arm timestamp. None = no button is armed.
-    pub(crate) armed_power: Option<(String, std::time::Instant)>,
+    pub(crate) power: PowerState,
     pub(crate) notifications: NotificationUi,
     pub(crate) settings_category: crate::settings_view::SettingsCategory,
     pub(crate) settings_pinned_adding: bool,
@@ -305,9 +302,6 @@ pub(crate) struct NiwoeShell {
     /// Deadline after which the startup audio re-poll gives up, bounding `wpctl`
     /// spawns on machines that never expose a sink (e.g. no audio hardware).
     pub(crate) audio_poll_until: Instant,
-    pub(crate) battery_snapshot: niwoe_sysfs::BatterySnapshot,
-    /// Active power profile (Eco/Standard/Full), used to tint the battery icon.
-    pub(crate) power_profile: Option<crate::power_profile::PowerProfile>,
     /// Launcher grid app-icons are warmed lazily on first open (keeps startup
     /// fast); this flips true once they have been warmed.
     pub(crate) launcher_icons_warmed: bool,
@@ -328,10 +322,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) cursor_previews: crate::cursor::preview::CursorPreviews,
     pub(crate) available_cursor_themes: Vec<String>,
     pub(crate) cursor_theme: String,
-    pub(crate) idle_timeout_secs: Option<u64>,
-    /// Lock the session when idle blanking powers the monitors off.
-    pub(crate) lock_on_idle: bool,
-    pub(crate) idle: crate::idle::Idle,
     pub(crate) input_config: niwoe_config::InputConfig,
     pub(crate) display_trial: Option<crate::display_settings::Trial>,
     pub(crate) theme: ThemeConfig,

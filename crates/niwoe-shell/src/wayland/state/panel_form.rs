@@ -21,7 +21,7 @@ impl NiwoeShell {
             network_state: self.network_controller.state(),
             audio_snapshot: &self.audio_snapshot,
             status_notifier_items: &self.tray.items,
-            battery: &self.battery_snapshot,
+            battery: &self.power.battery,
             active_workspace: self.panel_active_workspace(),
             workspaces: &self.workspace_state.entries,
             window_counts: &self.workspace_window_counts,
@@ -62,7 +62,7 @@ impl NiwoeShell {
                     )
                 })
                 .collect(),
-            battery: self.battery_snapshot.clone(),
+            battery: self.power.battery.clone(),
             modules: self.panel_settings.effective().to_vec(),
             theme: self.theme_render_signature(),
             icon_loader: self.icon_cache.loader_config(),

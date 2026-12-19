@@ -132,7 +132,7 @@ impl NiwoeShell {
                 } else {
                     current
                 };
-                self.power_profile = Some(applied);
+                self.power.profile = Some(applied);
                 self.show_power_profile_osd(qh, applied.label().to_string());
             }
             ClickAction::OpenSoundSettings => {

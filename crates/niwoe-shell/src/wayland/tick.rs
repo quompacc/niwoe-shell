@@ -121,7 +121,7 @@ impl NiwoeShell {
                 consider(at);
             }
         }
-        if self.armed_power.is_some() {
+        if self.power.armed.is_some() {
             consider(now + COUNTDOWN_FRAME);
         }
         if !self.audio_settled && now < self.audio_poll_until {

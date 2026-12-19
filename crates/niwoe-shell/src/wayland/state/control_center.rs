@@ -126,7 +126,7 @@ impl NiwoeShell {
             cursor_previews: &self.cursor_previews,
             available_cursor_themes: &self.available_cursor_themes,
             current_cursor_theme: &self.cursor_theme,
-            idle_timeout_secs: self.idle_timeout_secs,
+            idle_timeout_secs: self.power.idle_timeout_secs,
             input: &self.input_config,
             touchpad_present: crate::input_settings::touchpad_present(),
             display_trial_seconds: self
@@ -151,7 +151,7 @@ impl NiwoeShell {
             all_apps: &self.launcher_state.apps,
             icon_cache: &self.icon_cache,
             armed_power: self
-                .armed_power
+                .power.armed
                 .as_ref()
                 .map(|(id, at)| (id.as_str(), at.elapsed().as_secs_f32())),
             default_apps_index: self.default_apps.index.as_ref(),

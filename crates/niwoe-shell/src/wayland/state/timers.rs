@@ -30,8 +30,8 @@ impl NiwoeShell {
         // Battery changes slowly; read it when the tick runs (at least
         // once a minute) and repaint only on a change.
         let battery = niwoe_sysfs::BatterySnapshot::poll();
-        if battery != self.battery_snapshot {
-            self.battery_snapshot = battery;
+        if battery != self.power.battery {
+            self.power.battery = battery;
             self.draw_panel(qh, RepaintReason::Clock);
         }
         // AUDIO-1: PipeWire can come up after the shell's startup poll.
@@ -53,10 +53,10 @@ impl NiwoeShell {
 
         // Drive the launcher's countdown ring while visible. Deck confirmation
         // is static and only needs a repaint when the armed state expires.
-        if let Some((_, armed_at)) = &self.armed_power {
+        if let Some((_, armed_at)) = &self.power.armed {
             let elapsed = armed_at.elapsed().as_millis();
             if elapsed >= crate::POWER_ARM_TIMEOUT_MS {
-                self.armed_power = None;
+                self.power.armed = None;
                 if self.shared_popup.is_network() {
                     self.draw_network_popup(qh, crate::wayland::RepaintReason::Clock);
                 }

@@ -266,7 +266,7 @@ impl NiwoeShell {
                 network_state: self.network_controller.state(),
                 audio_snapshot: &self.audio_snapshot,
                 status_notifier_items: &self.tray.items,
-                battery: &self.battery_snapshot,
+                battery: &self.power.battery,
                 active_workspace: panel_active_w,
                 workspaces: &self.workspace_state.entries,
                 window_counts: &self.workspace_window_counts,
