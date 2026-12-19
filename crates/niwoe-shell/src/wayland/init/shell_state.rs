@@ -156,8 +156,12 @@ NiwoeShell {
         launcher_state: launcher::LauncherState::new_with_apps(launcher_apps),
         launcher_apps_rx: None,
         launcher_icons_rx: None,
-        workspace_state: crate::workspaces::WorkspacePopupState::new(),
-        workspace_hover_idx: None,
+        workspace_popup: super::shell::WorkspacePopup {
+            state: crate::workspaces::WorkspacePopupState::new(),
+            hover_idx: None,
+            dirty: true,
+            open: false,
+        },
         compositor: super::shell::CompositorView {
             focused_window_id: None,
             model: Default::default(),
@@ -205,8 +209,6 @@ NiwoeShell {
             open: false,
             display_policy: CalendarDisplayPolicy::default(),
         },
-        workspace_dirty: true,
-        workspace_popup_open: false,
         shared_popup: Default::default(),
         status_menu_from_session: false,
         panel_drawn_open: Default::default(),

@@ -58,9 +58,9 @@ impl LayerShellHandler for NiwoeShell {
 
         if self.surfaces.workspace.layer == *layer {
             warn!("Workspace popup layer surface closed by compositor; recovering popup state");
-            self.workspace_popup_open = false;
+            self.workspace_popup.open = false;
             self.surfaces.workspace.configured = false;
-            self.workspace_dirty = false;
+            self.workspace_popup.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;
         }
@@ -279,7 +279,7 @@ impl LayerShellHandler for NiwoeShell {
             self.surfaces.workspace.configured = true;
             self.surfaces.workspace.width = surface_w;
             self.surfaces.workspace.height = surface_h;
-            if self.workspace_popup_open {
+            if self.workspace_popup.open {
                 self.draw_workspace_popup(qh, RepaintReason::LayerConfigure);
             }
         } else if self.surfaces.network.layer == *layer {

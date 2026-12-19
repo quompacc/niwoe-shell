@@ -133,7 +133,7 @@ impl crate::wayland::NiwoeShell {
     pub(crate) fn order_named_workspaces(&mut self) {
         let next = misplaced(
             &self.workspace_settings.config,
-            &self.workspace_state.entries,
+            &self.workspace_popup.state.entries,
         );
         if next.is_none() || next == self.workspace_settings.reorder_sent {
             self.workspace_settings.reorder_sent = next;
@@ -149,7 +149,7 @@ impl crate::wayland::NiwoeShell {
     /// one changed.
     pub(crate) fn refresh_workspace_icons(&mut self) -> bool {
         let mut changed = false;
-        for entry in &mut self.workspace_state.entries {
+        for entry in &mut self.workspace_popup.state.entries {
             let icon = icon_of(
                 &self.workspace_settings.config,
                 &self.launcher_state.apps,
@@ -162,7 +162,8 @@ impl crate::wayland::NiwoeShell {
         }
         if changed {
             let names: Vec<&str> = self
-                .workspace_state
+                .workspace_popup
+                .state
                 .entries
                 .iter()
                 .filter_map(|entry| entry.icon.as_deref())

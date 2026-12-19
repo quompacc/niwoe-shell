@@ -307,7 +307,7 @@ pub(crate) fn redraw_after_ipc(
     if shell.calendar.open {
         shell.draw_calendar_popup(qh, RepaintReason::Ipc);
     }
-    if shell.workspace_popup_open {
+    if shell.workspace_popup.open {
         shell.draw_workspace_popup(qh, RepaintReason::Ipc);
     }
     if shell.shared_popup.is_network() {

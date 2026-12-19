@@ -47,7 +47,7 @@ impl NiwoeShell {
         if !open_before && self.calendar.open {
             self.close_calendar_popup(CommitReason::Input);
         }
-        if !open_before && self.workspace_popup_open {
+        if !open_before && self.workspace_popup.open {
             self.close_workspace_popup(CommitReason::Input);
         }
         if !open_before && self.shared_popup.is_network() {
@@ -120,7 +120,7 @@ impl NiwoeShell {
         if self.calendar.open {
             self.close_calendar_popup(CommitReason::Input);
         }
-        if self.workspace_popup_open {
+        if self.workspace_popup.open {
             self.close_workspace_popup(CommitReason::Input);
         }
         if self.shared_popup.is_network() {
@@ -180,7 +180,7 @@ impl NiwoeShell {
         if self.calendar.open {
             self.close_calendar_popup(reason);
         }
-        if self.workspace_popup_open {
+        if self.workspace_popup.open {
             self.close_workspace_popup(reason);
         }
         if self.shared_popup.is_network() {
@@ -201,7 +201,7 @@ impl NiwoeShell {
         if self.calendar.open {
             self.close_calendar_popup(reason);
         }
-        if self.workspace_popup_open {
+        if self.workspace_popup.open {
             self.close_workspace_popup(reason);
         }
         if self.shared_popup.is_network() {
@@ -227,7 +227,7 @@ impl NiwoeShell {
         if self.shared_popup.is_network() {
             self.close_network_popup(reason);
         }
-        if self.workspace_popup_open {
+        if self.workspace_popup.open {
             self.close_workspace_popup(reason);
         }
 
@@ -284,7 +284,7 @@ impl NiwoeShell {
     }
 
     pub(super) fn toggle_workspace_popup(&mut self, reason: CommitReason) {
-        if self.workspace_popup_open {
+        if self.workspace_popup.open {
             self.close_workspace_popup(reason);
             return;
         }
@@ -303,11 +303,11 @@ impl NiwoeShell {
             self.close_network_popup(reason);
         }
 
-        self.workspace_state
+        self.workspace_popup.state
             .select_active(self.panel_active_workspace());
         self.close_desktop_context_menu_from_ipc();
-        self.workspace_popup_open = true;
-        self.workspace_hover_idx = None;
+        self.workspace_popup.open = true;
+        self.workspace_popup.hover_idx = None;
         self.surfaces.workspace.layer.set_anchor(Anchor::TOP | Anchor::LEFT);
         self.surfaces.workspace.layer.set_margin(
             crate::PANEL_POPUP_TOP_MARGIN,
@@ -324,14 +324,14 @@ impl NiwoeShell {
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         self.surfaces.workspace.width = crate::popup_surface_w(crate::WORKSPACE_POPUP_WIDTH);
         self.surfaces.workspace.height = crate::popup_surface_h(crate::WORKSPACE_POPUP_HEIGHT);
-        self.workspace_dirty = true;
+        self.workspace_popup.dirty = true;
         // Ask niri for a configure; the popup is drawn when it arrives.
         if !self.surfaces.workspace.configured {
             self.surfaces.workspace.layer.commit();
         }
         tracing::debug!(
             "toggle_workspace_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
-            self.workspace_popup_open,
+            self.workspace_popup.open,
             self.surfaces.workspace.configured,
             self.surfaces.workspace.width,
             self.surfaces.workspace.height,
@@ -340,17 +340,17 @@ impl NiwoeShell {
     }
 
     pub(crate) fn close_workspace_popup(&mut self, reason: CommitReason) -> bool {
-        if !self.workspace_popup_open {
+        if !self.workspace_popup.open {
             return false;
         }
-        self.workspace_popup_open = false;
-        self.workspace_hover_idx = None;
+        self.workspace_popup.open = false;
+        self.workspace_popup.hover_idx = None;
         self.surfaces.workspace.layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_workspace_popup(reason);
         tracing::debug!(
             "close_workspace_popup: open_after={} configured={} keyboard_focus={:?}",
-            self.workspace_popup_open,
+            self.workspace_popup.open,
             self.surfaces.workspace.configured,
             self.seat.keyboard_focus
         );
@@ -373,7 +373,7 @@ impl NiwoeShell {
         if self.calendar.open {
             self.close_calendar_popup(reason);
         }
-        if self.workspace_popup_open {
+        if self.workspace_popup.open {
             self.close_workspace_popup(reason);
         }
 

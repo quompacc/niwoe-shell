@@ -116,7 +116,7 @@ impl NiwoeShell {
             WidgetAction::ToggleWorkspacePopup => {
                 self.toggle_workspace_popup(CommitReason::Input);
                 self.draw_panel(qh, RepaintReason::Pointer);
-                if self.workspace_popup_open {
+                if self.workspace_popup.open {
                     self.draw_workspace_popup(qh, RepaintReason::Pointer);
                 }
             }

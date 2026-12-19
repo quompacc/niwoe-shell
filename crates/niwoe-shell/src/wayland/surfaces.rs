@@ -331,9 +331,9 @@ impl NiwoeShell {
         self.launcher_dirty = true;
         self.calendar.open = false;
         self.calendar.dirty = true;
-        self.workspace_popup_open = false;
-        self.workspace_hover_idx = None;
-        self.workspace_dirty = true;
+        self.workspace_popup.open = false;
+        self.workspace_popup.hover_idx = None;
+        self.workspace_popup.dirty = true;
         self.shared_popup = SharedPopup::None;
         self.audio.osd_hide_at = None;
         self.audio.volume_dragging = false;

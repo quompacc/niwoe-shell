@@ -32,7 +32,7 @@ macro_rules! handle_panel_and_popups_pointer {
             // No continue — Press events must fall through to the ClickZone handler below.
         }
 
-        if $shell.workspace_popup_open
+        if $shell.workspace_popup.open
             && $shell.seat.pointer_surface == SurfaceKind::WorkspacePopup
             && matches!($event.kind, PointerEventKind::Motion { .. })
         {
@@ -41,8 +41,8 @@ macro_rules! handle_panel_and_popups_pointer {
                 $event.position.0 - pad,
                 $event.position.1 - pad,
             );
-            if new_hover != $shell.workspace_hover_idx {
-                $shell.workspace_hover_idx = new_hover;
+            if new_hover != $shell.workspace_popup.hover_idx {
+                $shell.workspace_popup.hover_idx = new_hover;
                 $shell.draw_workspace_popup($qh, RepaintReason::Pointer);
             }
         }
@@ -161,7 +161,7 @@ macro_rules! handle_panel_and_popups_pointer {
             let px = $event.position.0 - pad;
             let py = $event.position.1 - pad;
             if let Some(action) = $shell
-                .workspace_state
+                .workspace_popup.state
                 .clicks
                 .iter()
                 .find(|zone| zone.rect.contains(px, py))
@@ -296,7 +296,7 @@ macro_rules! handle_panel_and_popups_pointer {
                 action,
                 Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)
             );
-            if $shell.workspace_popup_open
+            if $shell.workspace_popup.open
                 && $shell.seat.pointer_surface != SurfaceKind::WorkspacePopup
                 && !keep_workspace_popup_open
             {

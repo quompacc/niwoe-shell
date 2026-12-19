@@ -332,7 +332,7 @@ impl KeyboardHandler for NiwoeShell {
             self.draw_panel(qh, RepaintReason::Keyboard);
             return;
         }
-        if self.workspace_popup_open {
+        if self.workspace_popup.open {
             self.workspace_navigation_key(qh, event.keysym);
             return;
         }

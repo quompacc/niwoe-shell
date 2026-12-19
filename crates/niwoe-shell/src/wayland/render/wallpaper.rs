@@ -96,7 +96,7 @@ impl NiwoeShell {
         );
         self.launcher_dirty = true;
         self.calendar.dirty = true;
-        self.workspace_dirty = true;
+        self.workspace_popup.dirty = true;
         self.network.dirty = true;
         self.audio.dirty = true;
         self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);

@@ -190,7 +190,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn draw_workspace_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.workspace_popup_open || !self.surfaces.workspace.configured {
+        if !self.workspace_popup.open || !self.surfaces.workspace.configured {
             return;
         }
         let surface_w = self.surfaces.workspace.width;
@@ -209,9 +209,9 @@ impl NiwoeShell {
                 workspaces::WorkspacePopupInput {
                     active_workspace,
                     occupied: self.compositor.occupied_workspaces,
-                    hovered_idx: self.workspace_hover_idx,
+                    hovered_idx: self.workspace_popup.hover_idx,
                 },
-                &mut self.workspace_state,
+                &mut self.workspace_popup.state,
             );
         }
         if !self.present_popup_card(
@@ -224,13 +224,13 @@ impl NiwoeShell {
         ) {
             return;
         }
-        self.workspace_dirty = false;
+        self.workspace_popup.dirty = false;
     }
 
     pub(crate) fn unmap_workspace_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_workspace_popup: reason={:?} open={} configured={} surface=workspace attach_none=true commit=true",
-            reason, self.workspace_popup_open, self.surfaces.workspace.configured
+            reason, self.workspace_popup.open, self.surfaces.workspace.configured
         );
         crate::wayland::render::unmap_layer_surface(
             &self.surfaces.workspace.layer,
@@ -239,6 +239,6 @@ impl NiwoeShell {
         // An unmapped layer surface starts over: no buffer until niri has
         // configured it again (see the open path).
         self.surfaces.workspace.configured = false;
-        self.workspace_dirty = false;
+        self.workspace_popup.dirty = false;
     }
 }

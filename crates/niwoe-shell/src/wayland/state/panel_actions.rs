@@ -38,7 +38,7 @@ impl NiwoeShell {
         if self.calendar.open && !matches!(action, ClickAction::Clock) {
             self.close_calendar_popup(CommitReason::Input);
         }
-        if self.workspace_popup_open && !matches!(action, ClickAction::ToggleWorkspacePopup) {
+        if self.workspace_popup.open && !matches!(action, ClickAction::ToggleWorkspacePopup) {
             self.close_workspace_popup(CommitReason::Input);
         }
         if self.shared_popup.is_network()
@@ -107,7 +107,7 @@ impl NiwoeShell {
             ClickAction::ToggleWorkspacePopup => {
                 self.toggle_workspace_popup(CommitReason::Input);
                 self.draw_panel(qh, RepaintReason::Pointer);
-                if self.workspace_popup_open {
+                if self.workspace_popup.open {
                     self.draw_workspace_popup(qh, RepaintReason::Pointer);
                 }
             }
@@ -182,9 +182,9 @@ impl NiwoeShell {
 
     pub(crate) fn handle_workspace_click(&mut self, qh: &QueueHandle<Self>, action: ClickAction) {
         if let ClickAction::WorkspacePage(step) = action {
-            self.workspace_state
+            self.workspace_popup.state
                 .select_relative(step as isize * crate::workspaces::page_size() as isize);
-            self.workspace_hover_idx = None;
+            self.workspace_popup.hover_idx = None;
             self.draw_workspace_popup(qh, RepaintReason::Pointer);
             return;
         }
@@ -290,8 +290,8 @@ impl NiwoeShell {
         if next != self.compositor.occupied_workspaces {
             self.compositor.occupied_workspaces = next;
             self.compositor.workspace_indicator_dirty = true;
-            if self.workspace_popup_open {
-                self.workspace_dirty = true;
+            if self.workspace_popup.open {
+                self.workspace_popup.dirty = true;
             }
             debug!(
                 "occupied workspaces recalculated from snapshot: {:?}",

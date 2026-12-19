@@ -23,7 +23,7 @@ impl NiwoeShell {
             status_notifier_items: &self.tray.items,
             battery: &self.power.battery,
             active_workspace: self.panel_active_workspace(),
-            workspaces: &self.workspace_state.entries,
+            workspaces: &self.workspace_popup.state.entries,
             window_counts: &self.compositor.workspace_window_counts,
             clock: &self.last_clock,
             icon_cache: &self.icon_cache,
@@ -44,7 +44,7 @@ impl NiwoeShell {
         let key = PreviewKey {
             width,
             active_workspace: self.panel_active_workspace(),
-            workspaces: self.workspace_state.entries.clone(),
+            workspaces: self.workspace_popup.state.entries.clone(),
             window_counts: self.compositor.workspace_window_counts,
             clock: self.last_clock.clone(),
             network_icon: self.network.controller.state().icon_name(),

@@ -10,7 +10,7 @@ impl NiwoeShell {
 
         let active_workspace = self.panel_active_workspace();
         let workspace_name = self
-            .workspace_state
+            .workspace_popup.state
             .entries
             .iter()
             .find(|entry| entry.workspace == active_workspace)

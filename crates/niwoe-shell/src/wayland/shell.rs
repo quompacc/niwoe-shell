@@ -9,8 +9,7 @@ use smithay_client_toolkit::{
 };
 
 use crate::{
-    icons::IconCache, launcher, panel, panel::PanelWindowEntry, panel::PinnedApp,
-    workspaces::WorkspacePopupState, TextRenderer,
+    icons::IconCache, launcher, panel, panel::PanelWindowEntry, panel::PinnedApp, TextRenderer,
 };
 
 mod desktop_menu;
@@ -54,6 +53,9 @@ pub(crate) use compositor::CompositorView;
 
 mod calendar;
 pub(crate) use calendar::CalendarPopup;
+
+mod workspace_popup;
+pub(crate) use workspace_popup::WorkspacePopup;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -320,8 +322,7 @@ pub(crate) struct NiwoeShell {
     #[allow(clippy::type_complexity)]
     pub(crate) launcher_icons_rx:
         Option<std::sync::mpsc::Receiver<Vec<(String, u32, Option<crate::icons::IconImage>)>>>,
-    pub(crate) workspace_state: WorkspacePopupState,
-    pub(crate) workspace_hover_idx: Option<usize>,
+    pub(crate) workspace_popup: WorkspacePopup,
     pub(crate) compositor: CompositorView,
     pub(crate) display_mode_dropdown_open: Option<usize>,
     pub(crate) display_pages: crate::settings_view::DisplayPages,
@@ -350,8 +351,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) window_picker: Option<crate::window_picker::Picker>,
     pub(crate) settings_search: String,
     pub(crate) calendar: CalendarPopup,
-    pub(crate) workspace_dirty: bool,
-    pub(crate) workspace_popup_open: bool,
     /// Which popup the shared `network_layer` shows, if any.
     pub(crate) shared_popup: super::shared_popup::SharedPopup,
     /// The status menu was opened from the session button, which then

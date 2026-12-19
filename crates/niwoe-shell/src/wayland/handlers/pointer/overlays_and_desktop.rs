@@ -65,7 +65,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
                     }
                 }
                 SurfaceKind::WorkspacePopup => {
-                    if $shell.workspace_hover_idx.take().is_some() {
+                    if $shell.workspace_popup.hover_idx.take().is_some() {
                         $shell.draw_workspace_popup($qh, RepaintReason::Pointer)
                     }
                 }

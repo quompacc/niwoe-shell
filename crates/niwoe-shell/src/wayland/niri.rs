@@ -206,7 +206,7 @@ impl NiwoeShell {
             self.compositor.workspace_indicator_dirty = true;
         }
         self.compositor.windows = next.windows;
-        self.workspace_state.entries = next.workspaces;
+        self.workspace_popup.state.entries = next.workspaces;
         self.refresh_workspace_icons();
         self.order_named_workspaces();
         for (slot, count) in self
@@ -226,8 +226,8 @@ impl NiwoeShell {
         if self.launcher_state.open {
             self.launcher_dirty = true;
         }
-        if self.workspace_popup_open {
-            self.workspace_dirty = true;
+        if self.workspace_popup.open {
+            self.workspace_popup.dirty = true;
         }
         self.reconcile_hub_selection(hub_target);
         true

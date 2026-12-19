@@ -147,7 +147,7 @@ impl NiwoeShell {
                 pinned: &self.pinned_apps,
                 windows: &self.compositor.windows,
                 focused_window: self.compositor.focused_window_id.as_deref(),
-                workspaces: &self.workspace_state.entries,
+                workspaces: &self.workspace_popup.state.entries,
                 hardware: self.hub_hardware.as_ref().map_or(&[], |h| h.parts.as_slice()),
                 apps: &self.launcher_state.apps,
                 icons: &self.icon_cache,
@@ -197,7 +197,7 @@ impl NiwoeShell {
                 content_height,
                 picker,
                 &self.compositor.windows,
-                &self.workspace_state.entries,
+                &self.workspace_popup.state.entries,
                 &self.theme,
             );
         }

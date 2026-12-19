@@ -21,7 +21,7 @@ impl NiwoeShell {
 
     pub(crate) fn hub_results(&self) -> Vec<hub_state::ResultRow> {
         hub_state::search(
-            &self.workspace_state.entries,
+            &self.workspace_popup.state.entries,
             &self.compositor.windows,
             &self.launcher_state.apps,
             &self.search_query,

@@ -268,7 +268,7 @@ impl NiwoeShell {
                 status_notifier_items: &self.tray.items,
                 battery: &self.power.battery,
                 active_workspace: panel_active_w,
-                workspaces: &self.workspace_state.entries,
+                workspaces: &self.workspace_popup.state.entries,
                 window_counts: &self.compositor.workspace_window_counts,
                 clock: &clock,
                 icon_cache: &self.icon_cache,

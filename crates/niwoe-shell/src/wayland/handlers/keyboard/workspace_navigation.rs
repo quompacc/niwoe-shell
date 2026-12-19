@@ -10,28 +10,30 @@ impl NiwoeShell {
             }
             Keysym::Return | Keysym::KP_Enter => {
                 if let Some(entry) = self
-                    .workspace_state
+                    .workspace_popup
+                    .state
                     .entries
-                    .get(self.workspace_state.selected)
+                    .get(self.workspace_popup.state.selected)
                 {
                     let workspace = entry.workspace;
                     self.handle_workspace_click(qh, crate::ClickAction::SwitchWorkspace(workspace));
                 }
                 return;
             }
-            Keysym::Left | Keysym::ISO_Left_Tab => self.workspace_state.select_relative(-1),
-            Keysym::Right | Keysym::Tab => self.workspace_state.select_relative(1),
-            Keysym::Up => self.workspace_state.select_relative(-columns),
-            Keysym::Down => self.workspace_state.select_relative(columns),
-            Keysym::Page_Up => self.workspace_state.select_relative(-page),
-            Keysym::Page_Down => self.workspace_state.select_relative(page),
-            Keysym::Home => self.workspace_state.selected = 0,
+            Keysym::Left | Keysym::ISO_Left_Tab => self.workspace_popup.state.select_relative(-1),
+            Keysym::Right | Keysym::Tab => self.workspace_popup.state.select_relative(1),
+            Keysym::Up => self.workspace_popup.state.select_relative(-columns),
+            Keysym::Down => self.workspace_popup.state.select_relative(columns),
+            Keysym::Page_Up => self.workspace_popup.state.select_relative(-page),
+            Keysym::Page_Down => self.workspace_popup.state.select_relative(page),
+            Keysym::Home => self.workspace_popup.state.selected = 0,
             Keysym::End => {
-                self.workspace_state.selected = self.workspace_state.entries.len().saturating_sub(1)
+                self.workspace_popup.state.selected =
+                    self.workspace_popup.state.entries.len().saturating_sub(1)
             }
             _ => return,
         }
-        self.workspace_hover_idx = None;
+        self.workspace_popup.hover_idx = None;
         self.draw_workspace_popup(qh, RepaintReason::Keyboard);
     }
 }

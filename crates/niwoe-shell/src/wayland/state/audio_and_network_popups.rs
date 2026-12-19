@@ -63,7 +63,7 @@ impl NiwoeShell {
         if self.calendar.open {
             self.close_calendar_popup(reason);
         }
-        if self.workspace_popup_open {
+        if self.workspace_popup.open {
             self.close_workspace_popup(reason);
         }
 
@@ -211,7 +211,7 @@ impl NiwoeShell {
         if self.calendar.open {
             self.close_calendar_popup(CommitReason::Input);
         }
-        if self.workspace_popup_open {
+        if self.workspace_popup.open {
             self.close_workspace_popup(CommitReason::Input);
         }
         // Another item's menu is replaced in place; anything else on the
