@@ -222,9 +222,12 @@ pub(crate) fn initialize(
 
     let niwoe_config = NiwoeConfig::load();
     let mut theme_manager = ThemeManager::new();
-    // Alpha selects its one theme at runtime; stored user/foreign preferences remain untouched.
-    if let Err(err) = theme_manager.set_theme("dark") {
-        warn!("Alpha theme could not be loaded: {}", err);
+    // The saved mode; an old or unknown name falls back to dark.
+    let mode = crate::settings_view::THEME_MODES
+        [crate::settings_view::theme_mode_index(&niwoe_config.general.theme)]
+    .0;
+    if let Err(err) = theme_manager.set_theme(mode) {
+        warn!("theme {mode:?} could not be loaded: {err}");
     }
     let available_themes = theme_manager.available_themes();
     let theme = theme_manager.current().config.clone();
