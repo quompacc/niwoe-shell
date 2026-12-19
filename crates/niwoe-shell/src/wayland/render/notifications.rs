@@ -40,7 +40,7 @@ impl NiwoeShell {
         ) {
             return;
         }
-        self.network_dirty = false;
+        self.network.dirty = false;
     }
 
     pub(crate) fn unmap_status_notifier_menu(&mut self, reason: CommitReason) {
@@ -52,7 +52,7 @@ impl NiwoeShell {
             &self.surfaces.network.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
-        self.network_dirty = false;
+        self.network.dirty = false;
         self.surfaces.network.configured = false;
     }
 

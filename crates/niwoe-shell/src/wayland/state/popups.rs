@@ -379,7 +379,7 @@ impl NiwoeShell {
 
         self.shared_popup = SharedPopup::Network;
         self.reschedule_tick();
-        self.network_popup_tab = crate::network_popup::NetworkTab::Status;
+        self.network.popup_tab = crate::network_popup::NetworkTab::Status;
         crate::quick_settings_popup::reset_keyboard_focus();
         // Read the live state on open, off the event loop: the menu shows
         // the last state at once and repaints if the read differs. The
@@ -404,7 +404,7 @@ impl NiwoeShell {
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         self.surfaces.network.width = crate::popup_surface_w(crate::NETWORK_POPUP_WIDTH);
         self.surfaces.network.height = crate::popup_surface_h(crate::NETWORK_POPUP_HEIGHT);
-        self.network_dirty = true;
+        self.network.dirty = true;
         // If we just unmapped (transitioning from another shared-layer popup),
         // flush the pending state so the compositor sends a fresh configure
         // before any buffer commit. draw_network_popup will skip until the

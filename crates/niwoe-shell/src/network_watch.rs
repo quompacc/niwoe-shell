@@ -106,8 +106,8 @@ impl NiwoeShell {
 
     /// Read the network state on a worker; the result arrives as a wake.
     pub(crate) fn request_network_read(&mut self) {
-        if self.network_reads.gate.request() {
-            spawn_read(self.network_reads.tx.clone());
+        if self.network.reads.gate.request() {
+            spawn_read(self.network.reads.tx.clone());
         }
     }
 
@@ -115,14 +115,14 @@ impl NiwoeShell {
     pub(crate) fn poll_network_read(&mut self, qh: &QueueHandle<Self>) {
         let mut changed = false;
         let mut finished = false;
-        while let Ok(state) = self.network_reads.rx.try_recv() {
+        while let Ok(state) = self.network.reads.rx.try_recv() {
             if let Some(state) = state {
-                changed |= self.network_controller.apply(state);
+                changed |= self.network.controller.apply(state);
             }
             finished = true;
         }
-        if finished && self.network_reads.gate.finished() {
-            spawn_read(self.network_reads.tx.clone());
+        if finished && self.network.reads.gate.finished() {
+            spawn_read(self.network.reads.tx.clone());
         }
         if changed {
             self.draw_panel(qh, RepaintReason::Ipc);

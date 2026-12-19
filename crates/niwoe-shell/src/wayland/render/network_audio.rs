@@ -18,12 +18,12 @@ impl NiwoeShell {
             .unwrap_or_else(|| format!("Arbeitsbereich {active_workspace}"));
 
         let popup_state = network_popup::NetworkPopupState {
-            network: self.network_controller.state(),
+            network: self.network.controller.state(),
             audio: &self.audio_snapshot,
             volume_preview: self.quick_settings_volume_pending,
             audio_status: self.deck_mutation.audio.status,
             power_status: self.deck_mutation.power.status,
-            bluetooth: &self.bluetooth_snapshot,
+            bluetooth: &self.network.bluetooth,
             bluetooth_pending: self
                 .settings_refresh_inflight
                 .contains(&crate::settings_view::SettingsCategory::Bluetooth),
@@ -39,8 +39,8 @@ impl NiwoeShell {
                 .as_ref()
                 .map(|(id, _)| id == "power-logout")
                 .unwrap_or(false),
-            active_tab: self.network_popup_tab,
-            wifi_networks: &self.wifi_networks,
+            active_tab: self.network.popup_tab,
+            wifi_networks: &self.network.wifi_networks,
             wifi_refresh_pending: self
                 .settings_refresh_inflight
                 .contains(&crate::settings_view::SettingsCategory::Network),
@@ -71,7 +71,7 @@ impl NiwoeShell {
                 "slow system deck draw"
             );
         }
-        self.network_dirty = false;
+        self.network.dirty = false;
     }
 
     pub(crate) fn unmap_network_popup(&mut self, reason: CommitReason) {
@@ -83,7 +83,7 @@ impl NiwoeShell {
             &self.surfaces.network.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
-        self.network_dirty = false;
+        self.network.dirty = false;
         // network_layer is shared with audio and SNI popups. After unmap we
         // must wait for a fresh configure before committing another buffer,
         // otherwise the next popup re-attaches into a half-mapped surface and

@@ -10,8 +10,8 @@ use smithay_client_toolkit::{
 };
 
 use crate::{
-    icons::IconCache, launcher, network::NetworkController, panel, panel::PanelWindowEntry,
-    panel::PinnedApp, workspaces::WorkspacePopupState, TextRenderer,
+    icons::IconCache, launcher, panel, panel::PanelWindowEntry, panel::PinnedApp,
+    workspaces::WorkspacePopupState, TextRenderer,
 };
 
 use super::{calendar::CalendarDisplayPolicy, types::WindowInfo};
@@ -39,6 +39,9 @@ pub(crate) use power::PowerState;
 
 mod seat;
 pub(crate) use seat::SeatInput;
+
+mod network;
+pub(crate) use network::NetworkUi;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -325,13 +328,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) theme: ThemeConfig,
     pub(crate) font: RefCell<Option<TextRenderer>>,
     pub(crate) icon_cache: IconCache,
-    pub(crate) network_controller: NetworkController,
-    pub(crate) network_profiles: Vec<crate::network::ConnectionProfile>,
-    pub(crate) network_list_status: crate::network::ListStatus,
-    pub(crate) wifi_networks: Vec<crate::network::WifiNetwork>,
-    /// Which tab the network tray popup is showing (Status / WLAN list).
-    pub(crate) network_popup_tab: crate::network_popup::NetworkTab,
-    pub(crate) bluetooth_snapshot: crate::bluetooth::BluetoothSnapshot,
+    pub(crate) network: NetworkUi,
     pub(crate) panel_state: panel::PanelState,
     pub(crate) pinned_apps: Vec<PinnedApp>,
     pub(crate) launcher_state: launcher::LauncherState,
@@ -389,7 +386,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) settings_search: String,
     pub(crate) calendar_dirty: bool,
     pub(crate) workspace_dirty: bool,
-    pub(crate) network_dirty: bool,
     pub(crate) audio_dirty: bool,
     pub(crate) calendar_popup_open: bool,
     pub(crate) workspace_popup_open: bool,
@@ -415,6 +411,5 @@ pub(crate) struct NiwoeShell {
     pub(crate) commit_info_until: Instant,
     pub(crate) last_clock: String,
     pub(crate) tick_timer: super::tick::TickTimer,
-    pub(crate) network_reads: crate::network_watch::NetworkReads,
     pub(crate) exit: bool,
 }

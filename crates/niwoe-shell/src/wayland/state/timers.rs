@@ -162,10 +162,10 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         tab: crate::network_popup::NetworkTab,
     ) {
-        if self.network_popup_tab == tab {
+        if self.network.popup_tab == tab {
             return;
         }
-        self.network_popup_tab = tab;
+        self.network.popup_tab = tab;
         if tab == crate::network_popup::NetworkTab::Wifi {
             self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         } else {
@@ -173,7 +173,7 @@ impl NiwoeShell {
             // primary connection; the result repaints when it differs.
             self.request_network_read();
         }
-        self.network_dirty = true;
+        self.network.dirty = true;
         self.draw_network_popup(qh, crate::wayland::RepaintReason::Pointer);
     }
 
@@ -181,11 +181,11 @@ impl NiwoeShell {
     /// open/known network straight away, or open the password modal for a
     /// secured one. Mirrors the Settings page `WifiConnect` dispatch.
     pub(crate) fn connect_wifi_from_popup(&mut self, qh: &QueueHandle<Self>, idx: usize) {
-        let Some(net) = self.wifi_networks.get(idx) else {
+        let Some(net) = self.network.wifi_networks.get(idx) else {
             return;
         };
         let ssid = net.ssid.clone();
-        let known = self.network_profiles.iter().any(|p| p.name == ssid);
+        let known = self.network.profiles.iter().any(|p| p.name == ssid);
         if net.secured && !known {
             self.open_wifi_password_modal(ssid);
             self.draw_wifi_modal(qh, crate::wayland::RepaintReason::Pointer);

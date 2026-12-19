@@ -18,7 +18,7 @@ impl NiwoeShell {
         crate::panel_view::PanelInputs {
             width: self.surfaces.panel.width,
             window_entries,
-            network_state: self.network_controller.state(),
+            network_state: self.network.controller.state(),
             audio_snapshot: &self.audio_snapshot,
             status_notifier_items: &self.tray.items,
             battery: &self.power.battery,
@@ -47,7 +47,7 @@ impl NiwoeShell {
             workspaces: self.workspace_state.entries.clone(),
             window_counts: self.workspace_window_counts,
             clock: self.last_clock.clone(),
-            network_icon: self.network_controller.state().icon_name(),
+            network_icon: self.network.controller.state().icon_name(),
             audio_icon: self.audio_snapshot.icon_name(),
             audio_label: self.audio_snapshot.panel_label(),
             notifier_items: self

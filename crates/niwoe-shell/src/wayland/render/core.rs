@@ -81,7 +81,7 @@ impl NiwoeShell {
             focused_title: self.focused_title.clone(),
             window_entries,
             clock: clock.to_string(),
-            network_icon: self.network_controller.state().icon_name(),
+            network_icon: self.network.controller.state().icon_name(),
             audio_label: self.audio_snapshot.panel_label(),
             audio_icon: self.audio_snapshot.icon_name(),
             status_notifier_items: self
@@ -263,7 +263,7 @@ impl NiwoeShell {
             let input = crate::panel_view::PanelInputs {
                 width,
                 window_entries: &panel_window_entries,
-                network_state: self.network_controller.state(),
+                network_state: self.network.controller.state(),
                 audio_snapshot: &self.audio_snapshot,
                 status_notifier_items: &self.tray.items,
                 battery: &self.power.battery,

@@ -228,7 +228,7 @@ impl NiwoeShell {
         self.launcher_dirty = true;
         self.calendar_dirty = true;
         self.workspace_dirty = true;
-        self.network_dirty = true;
+        self.network.dirty = true;
         self.audio_dirty = true;
         self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
         if self.launcher_state.open {

@@ -6,7 +6,7 @@ impl NiwoeShell {
                     device: device.id,
                     change,
                 });
-            self.network_dirty = true;
+            self.network.dirty = true;
         }
     }
 

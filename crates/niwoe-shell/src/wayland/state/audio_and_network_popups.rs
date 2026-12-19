@@ -243,7 +243,7 @@ impl NiwoeShell {
         );
         self.surfaces.network.layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-        self.network_dirty = true;
+        self.network.dirty = true;
         if !self.surfaces.network.configured {
             self.surfaces.network.layer.commit();
         }

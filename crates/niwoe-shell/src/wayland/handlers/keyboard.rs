@@ -282,7 +282,7 @@ impl KeyboardHandler for NiwoeShell {
             return;
         }
         if self.shared_popup.is_network()
-            && self.network_popup_tab == crate::network_popup::NetworkTab::Status
+            && self.network.popup_tab == crate::network_popup::NetworkTab::Status
             && !is_escape
         {
             use crate::quick_settings_popup::{self as deck, QuickSettingsHit};

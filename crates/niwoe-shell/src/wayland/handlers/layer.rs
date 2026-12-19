@@ -71,7 +71,7 @@ impl LayerShellHandler for NiwoeShell {
             self.volume_osd_hide_at = None;
             self.audio_volume_dragging = false;
             self.surfaces.network.configured = false;
-            self.network_dirty = false;
+            self.network.dirty = false;
             self.audio_dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;

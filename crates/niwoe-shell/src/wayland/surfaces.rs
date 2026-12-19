@@ -338,7 +338,7 @@ impl NiwoeShell {
         self.volume_osd_hide_at = None;
         self.audio_volume_dragging = false;
         self.quick_settings_volume_pending = None;
-        self.network_dirty = true;
+        self.network.dirty = true;
         self.audio_dirty = true;
         self.notifications.history_open = false;
         self.notifications.dirty = true;

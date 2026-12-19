@@ -59,7 +59,7 @@ impl CompositorHandler for NiwoeShell {
         } else if self.shared_popup.wants_frame_callbacks()
             && self.surfaces.network.layer.wl_surface() == surface
         {
-            self.network_dirty = true;
+            self.network.dirty = true;
             tracing::trace!(
                 "network popup frame callback received: dirty-flag set only (no immediate draw/commit)"
             );

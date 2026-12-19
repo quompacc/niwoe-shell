@@ -242,7 +242,7 @@ impl NiwoeShell {
                 // re-entering the Network page re-lists the real state. We only
                 // flip the clicked row (not the others), so a still-active VPN
                 // is never falsely hidden if activation is slow or fails.
-                if let Some(profile) = self.network_profiles.get_mut(idx) {
+                if let Some(profile) = self.network.profiles.get_mut(idx) {
                     let name = profile.name.clone();
                     profile.active = true;
                     crate::network::activate_connection(&name);
@@ -250,13 +250,13 @@ impl NiwoeShell {
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::WifiConnect(idx) => {
-                if let Some(net) = self.wifi_networks.get(idx) {
+                if let Some(net) = self.network.wifi_networks.get(idx) {
                     let ssid = net.ssid.clone();
                     // A secured network with no matching saved profile needs a
                     // password: open the centered password modal (the single,
                     // unified password UI). Open or already-known networks
                     // connect straight away (off-thread).
-                    let known = self.network_profiles.iter().any(|p| p.name == ssid);
+                    let known = self.network.profiles.iter().any(|p| p.name == ssid);
                     if net.secured && !known {
                         self.open_wifi_password_modal(ssid);
                         self.draw_wifi_modal(qh, RepaintReason::Pointer);
@@ -270,11 +270,11 @@ impl NiwoeShell {
                 // Drive bluetoothctl off-thread, then optimistically flip the
                 // cached flag so the toggle gives feedback; re-entering the page
                 // re-polls the real state.
-                let turn_on = !self.bluetooth_snapshot.powered;
+                let turn_on = !self.network.bluetooth.powered;
                 crate::bluetooth::set_power(turn_on);
-                self.bluetooth_snapshot.powered = turn_on;
+                self.network.bluetooth.powered = turn_on;
                 if !turn_on {
-                    self.bluetooth_snapshot.scanning = false;
+                    self.network.bluetooth.scanning = false;
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
@@ -282,14 +282,14 @@ impl NiwoeShell {
                 // One-shot timed discovery (off-thread). Optimistically show the
                 // scanning state; re-entering the page re-polls real discovery.
                 crate::bluetooth::start_scan();
-                self.bluetooth_snapshot.scanning = true;
+                self.network.bluetooth.scanning = true;
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::BluetoothDevice(idx) => {
                 // Already-paired device connects; an unknown device pairs (which
                 // also trusts + connects). Both block on a remote handshake, so
                 // they run off-thread inside the bluetooth helpers.
-                if let Some(dev) = self.bluetooth_snapshot.devices.get(idx) {
+                if let Some(dev) = self.network.bluetooth.devices.get(idx) {
                     if dev.paired {
                         crate::bluetooth::connect_device(&dev.address);
                     } else {
