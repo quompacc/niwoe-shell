@@ -3,6 +3,7 @@
 //! feature.
 
 pub mod atomic_file;
+pub mod heap;
 pub mod panic_log;
 pub mod password;
 pub mod shm;

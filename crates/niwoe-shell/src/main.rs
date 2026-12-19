@@ -210,6 +210,9 @@ fn main() -> std::process::ExitCode {
         .init();
 
     install_panic_logger();
+    if !niwoe_sys::heap::release_large_frees() {
+        tracing::warn!("mallopt refused: freed wallpapers may stay resident");
+    }
     // Before the guard: its restarted shells share this lock.
     let instance::Instance::First(_session_lock) = instance::take() else {
         return std::process::ExitCode::from(instance::ALREADY_RUNNING);

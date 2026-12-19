@@ -85,3 +85,70 @@ fn render(request: &Request) -> Frame {
     frame.bar_backdrop = backdrop_of(&frame, niwoe_tokens::Panel::DEFAULT.window_reservation());
     frame
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rss_anon_kib() -> u64 {
+        let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+        status
+            .lines()
+            .find_map(|l| l.strip_prefix("RssAnon:"))
+            .and_then(|v| v.trim().trim_end_matches("kB").trim().parse().ok())
+            .unwrap_or(0)
+    }
+
+    /// Changes the wallpaper between two 4K pictures as the shell does (a
+    /// worker per request, the frame dropped and the heap trimmed on this
+    /// thread) and prints the anonymous resident size after each change.
+    /// Run with `cargo test -p niwoe-shell --release -- --ignored
+    /// --nocapture --test-threads=1 wallpaper_changes`; set
+    /// `NIWOE_DEFAULT_MALLOC=1` to compare with glibc's default thresholds.
+    #[test]
+    #[ignore = "measurement, prints memory use"]
+    fn wallpaper_changes_return_memory() {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+        let pictures = [
+            format!("{root}/assets/wallpapers/quompass-hell-invertiert.png"),
+            format!("{root}/themes/light/assets/wallpaper.png"),
+        ];
+        // As in main: without this every change leaves memory behind.
+        if std::env::var_os("NIWOE_DEFAULT_MALLOC").is_none() {
+            assert!(niwoe_sys::heap::release_large_frees());
+        }
+        let mut renderer = Renderer::default();
+        let before = rss_anon_kib();
+        println!("RssAnon before: {} MB", before / 1024);
+        let mut last = before;
+        for round in 0..8 {
+            renderer.request(Request {
+                path: Some(pictures[round % 2].clone()),
+                mode: WallpaperMode::Fill,
+                theme_name: String::new(),
+                width: 1920,
+                height: 1080,
+                background: Color::rgb(0, 0, 0),
+            });
+            let frame = loop {
+                if let Some(frame) = renderer.take() {
+                    break frame;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            };
+            let during = rss_anon_kib();
+            drop(frame);
+            crate::render_scratch::trim_heap();
+            // The worker has finished; let it exit before measuring.
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            last = rss_anon_kib();
+            println!(
+                "change {}: with frame {} MB, after {} MB",
+                round + 1,
+                during / 1024,
+                last / 1024
+            );
+        }
+        println!("RssAnon after: {} MB", last / 1024);
+    }
+}

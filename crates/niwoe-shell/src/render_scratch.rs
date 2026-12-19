@@ -32,15 +32,9 @@ pub(crate) fn release_large() {
     trim_heap();
 }
 
-/// Hand free heap pages back to the system. glibc keeps large freed
-/// blocks in the heap once its mmap threshold has grown, so without this
-/// a closed Hub would stay in the resident size.
+/// Hand free heap pages back to the system, see [`niwoe_sys::heap`].
 pub(crate) fn trim_heap() {
-    // SAFETY: malloc_trim only walks glibc's own arenas; it takes no
-    // pointers and is safe to call at any time from any thread.
-    unsafe {
-        libc::malloc_trim(0);
-    }
+    niwoe_sys::heap::trim();
 }
 
 /// A zeroed byte buffer that returns to the pool when dropped.

@@ -8,6 +8,9 @@ fn main() -> std::process::ExitCode {
         .log_internal_errors(false)
         .init();
     no_core_dumps();
+    if !niwoe_sys::heap::release_large_frees() {
+        tracing::warn!("mallopt refused: the freed wallpaper may stay resident");
+    }
     // `-f`: the started process returns once the session is locked.
     if detach::wanted(std::env::args().skip(1)) {
         if let Some(code) = detach::detach() {
