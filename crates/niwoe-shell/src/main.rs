@@ -199,7 +199,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     install_panic_logger();
 
     let mut event_loop = EventLoop::try_new()?;
-    let (mut shell, qh) = wayland::initialize(&mut event_loop)?;
+    let (mut shell, qh, conn) = wayland::initialize(&mut event_loop)?;
     activate_user_session();
     niri_settings::sync_from_config(&niwoe_config::NiwoeConfig::load());
     niri_settings::write("environment", session_env::niri_kdl(session_env::vars()));
@@ -217,6 +217,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     while !shell.exit {
         event_loop.dispatch(None, &mut shell)?;
+        // After a protocol error niri has dropped the connection; the shell
+        // would keep running without a bar. End it instead.
+        if let Some(error) = conn.protocol_error() {
+            tracing::error!("Wayland protocol error, ending the shell: {error}");
+            return Err(error.into());
+        }
         shell.restore_surfaces(&qh);
     }
 

@@ -27,7 +27,7 @@ use super::{calendar::CalendarDisplayPolicy, CommitStats, NiwoeShell, SurfaceKin
 
 pub(crate) fn initialize(
     event_loop: &mut EventLoop<'_, NiwoeShell>,
-) -> Result<(NiwoeShell, QueueHandle<NiwoeShell>), Box<dyn std::error::Error>> {
+) -> Result<(NiwoeShell, QueueHandle<NiwoeShell>, Connection), Box<dyn std::error::Error>> {
     let conn = Connection::connect_to_env()?;
     info!("Connected to Wayland display");
     let (globals, event_queue) = registry_queue_init(&conn)?;
@@ -113,5 +113,5 @@ pub(crate) fn initialize(
 
     let mut shell = include!("init/shell_state.rs");
     commit::commit_initial_surfaces(&mut shell);
-    Ok((shell, qh))
+    Ok((shell, qh, conn))
 }
