@@ -221,6 +221,7 @@ impl NiwoeShell {
             &mut self.icon_cache,
             &self.tray.items,
         );
+        self.warm_workspace_icons();
         self.launcher.icons_warmed = false;
         niwoe_config::NiwoeConfig::save_theme(&name);
         crate::theme_export::export_theme(&self.theme, self.cursor());

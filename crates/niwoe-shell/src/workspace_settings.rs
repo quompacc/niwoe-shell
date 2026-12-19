@@ -161,18 +161,25 @@ impl crate::wayland::NiwoeShell {
             }
         }
         if changed {
-            let names: Vec<&str> = self
-                .workspace_popup
-                .state
-                .entries
-                .iter()
-                .filter_map(|entry| entry.icon.as_deref())
-                .collect();
-            self.icon_cache
-                .warm(&names, niwoe_tokens::Panel::DEFAULT.tab_icon_size as u32);
-            self.bar.last_signature = None;
+            self.warm_workspace_icons();
         }
         changed
+    }
+
+    /// Load the symbols of the bar's workspace tabs into the icon cache and
+    /// redraw the bar. Also needed after the cache was rebuilt (a new
+    /// design), when no symbol name changed.
+    pub(crate) fn warm_workspace_icons(&mut self) {
+        let names: Vec<&str> = self
+            .workspace_popup
+            .state
+            .entries
+            .iter()
+            .filter_map(|entry| entry.icon.as_deref())
+            .collect();
+        self.icon_cache
+            .warm(&names, niwoe_tokens::Panel::DEFAULT.tab_icon_size as u32);
+        self.bar.last_signature = None;
     }
 }
 
