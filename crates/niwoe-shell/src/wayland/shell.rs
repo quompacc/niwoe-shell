@@ -166,6 +166,8 @@ impl RepaintStats {
 pub(crate) struct ThemeRenderSignature {
     pub(crate) font_ui: String,
     pub(crate) colors: [u8; 44],
+    /// The glass cover follows the wallpaper; a new cover needs a redraw.
+    pub(crate) glass_cover: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -264,6 +266,10 @@ pub(crate) struct NiwoeShell {
     pub(crate) network_buffer: Option<Buffer>,
     pub(crate) desktop_buffer: Option<Buffer>,
     pub(crate) wallpaper: crate::wallpaper_render::Renderer,
+    /// Blur behind the glass surfaces, and what lies behind it.
+    pub(crate) glass: super::glass::Glass,
+    pub(crate) glass_surfaces: super::glass::GlassSurfaces,
+    pub(crate) backdrop: niwoe_tokens::Backdrop,
     pub(crate) notification_buffer: Option<Buffer>,
     pub(crate) pool: SlotPool,
     pub(crate) width: u32,

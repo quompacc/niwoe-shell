@@ -16,10 +16,12 @@ impl NiwoeShell {
     }
 
     /// Put a finished wallpaper on the background surface.
-    pub(crate) fn show_wallpaper(&mut self) {
+    pub(crate) fn show_wallpaper(&mut self, qh: &QueueHandle<Self>) {
         let Some(frame) = self.wallpaper.take() else {
             return;
         };
+        self.backdrop = frame.backdrop;
+        self.update_glass(qh);
         if (frame.width, frame.height) != (self.desktop_width, self.desktop_height) {
             // The desktop was resized meanwhile; a newer request is running.
             return;
@@ -56,6 +58,36 @@ impl NiwoeShell {
             self.desktop_layer.commit();
             info!("wallpaper shown: {}x{}", frame.width, frame.height);
             return;
+        }
+    }
+
+    /// The glass cover for the current mode, wallpaper and blur.
+    pub(crate) fn glass_cover(&self) -> f32 {
+        let backdrop = if self.glass.blur() {
+            self.backdrop
+        } else {
+            niwoe_tokens::Backdrop::Unblurred
+        };
+        let palette = crate::ui::tokens::palette_from_config(&self.theme);
+        f32::from(niwoe_tokens::glass_alpha(palette, backdrop)) / 255.0
+    }
+
+    /// Set the glass cover and redraw the glass if it changed.
+    pub(crate) fn update_glass(&mut self, qh: &QueueHandle<Self>) {
+        let cover = self.glass_cover();
+        if (self.theme.decorations.glass_alpha - cover).abs() < f32::EPSILON {
+            return;
+        }
+        self.theme.decorations.glass_alpha = cover;
+        info!("glass cover {:.0} % ({:?})", cover * 100.0, self.backdrop);
+        self.launcher_dirty = true;
+        self.calendar_dirty = true;
+        self.workspace_dirty = true;
+        self.network_dirty = true;
+        self.audio_dirty = true;
+        self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
+        if self.launcher_state.open {
+            self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
         }
     }
 }

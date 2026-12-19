@@ -30,6 +30,7 @@ impl NiwoeShell {
         ThemeRenderSignature {
             font_ui: self.theme.fonts.ui.clone(),
             colors: bytes,
+            glass_cover: (self.theme.decorations.glass_alpha * 255.0).round() as u8,
         }
     }
 
@@ -281,6 +282,16 @@ impl NiwoeShell {
                 self.workspace_indicator_dirty = false;
             }
 
+            self.glass.set(
+                &mut self.glass_surfaces.panel,
+                std::iter::once(super::glass::GlassShape {
+                    x: 0,
+                    y: 0,
+                    w: width as i32,
+                    h: height as i32,
+                    r: 0,
+                }),
+            );
             if let Err(err) = buf.attach_to(self.panel.wl_surface()) {
                 warn!(
                     "panel buffer attach failed: reason={:?} width={} height={} error={}",

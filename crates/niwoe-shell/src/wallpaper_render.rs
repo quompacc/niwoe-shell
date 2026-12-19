@@ -30,7 +30,14 @@ pub(crate) struct Frame {
     pub(crate) width: u32,
     pub(crate) height: u32,
     pub(crate) pixels: Vec<u8>,
+    /// The picture's darkest and brightest region once blurred; sets how
+    /// much the shell's glass must cover it.
+    pub(crate) backdrop: niwoe_tokens::Backdrop,
 }
+
+/// Side of the square regions averaged for [`backdrop_of`], in pixels;
+/// roughly the reach of the compositor's blur.
+const BACKDROP_REGION: usize = 32;
 
 type Slot = Arc<Mutex<Option<(u64, Frame)>>>;
 
@@ -96,13 +103,63 @@ fn source(request: &Request) -> Option<PathBuf> {
 
 fn render(request: &Request) -> Frame {
     let image = source(request).and_then(|path| load(&path));
-    compose(
+    let mut frame = compose(
         image.as_ref(),
         request.mode,
         request.width,
         request.height,
         request.background,
-    )
+    );
+    frame.backdrop = backdrop_of(&frame);
+    frame
+}
+
+/// Grey levels (by luminance) of the darkest and brightest region of the
+/// frame, each region averaged as a blur would.
+pub(crate) fn backdrop_of(frame: &Frame) -> niwoe_tokens::Backdrop {
+    let linear = |v: u8| {
+        let s = v as f32 / 255.0;
+        if s <= 0.04045 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let (w, h) = (frame.width as usize, frame.height as usize);
+    let (mut darkest, mut brightest) = (f32::MAX, f32::MIN);
+    for by in (0..h).step_by(BACKDROP_REGION) {
+        for bx in (0..w).step_by(BACKDROP_REGION) {
+            let (mut sum, mut count) = (0.0, 0.0);
+            for y in by..(by + BACKDROP_REGION).min(h) {
+                for x in bx..(bx + BACKDROP_REGION).min(w) {
+                    let i = (y * w + x) * 4;
+                    let [b, g, r] = [frame.pixels[i], frame.pixels[i + 1], frame.pixels[i + 2]];
+                    sum += 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+                    count += 1.0;
+                }
+            }
+            if count > 0.0 {
+                let mean = sum / count;
+                darkest = darkest.min(mean);
+                brightest = brightest.max(mean);
+            }
+        }
+    }
+    if darkest > brightest {
+        return niwoe_tokens::Backdrop::Unblurred;
+    }
+    let grey = |y: f32| {
+        let s = if y <= 0.003_130_8 {
+            y * 12.92
+        } else {
+            1.055 * y.powf(1.0 / 2.4) - 0.055
+        };
+        (s * 255.0).round().clamp(0.0, 255.0) as u8
+    };
+    niwoe_tokens::Backdrop::Blurred {
+        darkest: grey(darkest),
+        brightest: grey(brightest),
+    }
 }
 
 fn load(path: &Path) -> Option<RgbaImage> {
@@ -131,6 +188,7 @@ pub(crate) fn compose(
         width,
         height,
         pixels,
+        backdrop: niwoe_tokens::Backdrop::Unblurred,
     };
     let Some(image) = image.filter(|i| i.width() > 0 && i.height() > 0) else {
         return frame;
@@ -217,6 +275,30 @@ mod tests {
 
     fn red(w: u32, h: u32) -> RgbaImage {
         RgbaImage::from_pixel(w, h, image::Rgba([255, 0, 0, 255]))
+    }
+
+    #[test]
+    fn backdrop_reports_the_darkest_and_brightest_region() {
+        let mut image = RgbaImage::from_pixel(64, 32, image::Rgba([0, 0, 0, 255]));
+        for y in 0..32 {
+            for x in 32..64 {
+                image.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
+            }
+        }
+        let frame = compose(
+            Some(&image),
+            WallpaperMode::Center,
+            64,
+            32,
+            Color::rgb(9, 9, 9),
+        );
+        assert_eq!(
+            backdrop_of(&frame),
+            niwoe_tokens::Backdrop::Blurred {
+                darkest: 0,
+                brightest: 255
+            }
+        );
     }
 
     #[test]

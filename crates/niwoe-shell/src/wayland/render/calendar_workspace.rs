@@ -205,6 +205,10 @@ impl NiwoeShell {
                     niwoe_config::ThemeSurface::Popup,
                 ),
             );
+            self.glass.set(
+                &mut self.glass_surfaces.calendar,
+                super::glass::popup_card_shape(card_w, card_h, &self.theme),
+            );
             if let Err(err) = buf.attach_to(self.calendar_layer.wl_surface()) {
                 warn!("calendar popup buffer attach failed: {}", err);
                 return;
@@ -300,6 +304,10 @@ impl NiwoeShell {
                     &self.theme,
                     niwoe_config::ThemeSurface::Popup,
                 ),
+            );
+            self.glass.set(
+                &mut self.glass_surfaces.workspace,
+                super::glass::popup_card_shape(card_w, card_h, &self.theme),
             );
             if let Err(err) = buf.attach_to(self.workspace_layer.wl_surface()) {
                 warn!("workspace popup buffer attach failed: {}", err);

@@ -99,6 +99,10 @@ impl NiwoeShell {
                     niwoe_config::ThemeSurface::Popup,
                 ),
             );
+            self.glass.set(
+                &mut self.glass_surfaces.network,
+                super::glass::popup_card_shape(card_w, card_h, &self.theme),
+            );
             let composite_elapsed = draw_started.elapsed();
             if let Err(err) = buf.attach_to(self.network_layer.wl_surface()) {
                 warn!("network popup buffer attach failed: {}", err);
@@ -202,6 +206,10 @@ impl NiwoeShell {
                     niwoe_config::ThemeSurface::Popup,
                 ),
             );
+            self.glass.set(
+                &mut self.glass_surfaces.network,
+                super::glass::popup_card_shape(card_w, card_h, &self.theme),
+            );
             if let Err(err) = buf.attach_to(self.network_layer.wl_surface()) {
                 warn!("audio popup buffer attach failed: {}", err);
                 return;
@@ -286,6 +294,10 @@ impl NiwoeShell {
                     &self.theme,
                     niwoe_config::ThemeSurface::Popup,
                 ),
+            );
+            self.glass.set(
+                &mut self.glass_surfaces.network,
+                super::glass::popup_card_shape(card_w, card_h, &self.theme),
             );
             if let Err(err) = buf.attach_to(self.network_layer.wl_surface()) {
                 warn!("volume osd buffer attach failed: {}", err);

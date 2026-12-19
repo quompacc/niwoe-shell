@@ -174,6 +174,7 @@ impl NiwoeShell {
         }
         self.theme = theme_manager.current().config.clone();
         self.theme_name = name.clone();
+        self.theme.decorations.glass_alpha = self.glass_cover();
         let new_picture = theme_manager.current().asset_path("wallpaper.png");
         let showing_old_picture = old_picture.as_deref().is_some_and(|old| {
             self.wallpaper_path

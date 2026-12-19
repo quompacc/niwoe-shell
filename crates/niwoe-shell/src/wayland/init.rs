@@ -220,6 +220,19 @@ pub(crate) fn initialize(
         crate::NOTIFICATION_RIGHT_MARGIN
     );
 
+    let glass = super::glass::Glass::bind(&globals, &qh, compositor);
+    use smithay_client_toolkit::shell::WaylandSurface;
+    let glass_surfaces = super::glass::GlassSurfaces {
+        panel: glass.surface(panel.wl_surface(), &qh),
+        launcher: glass.surface(launcher_layer.wl_surface(), &qh),
+        calendar: glass.surface(calendar_layer.wl_surface(), &qh),
+        workspace: glass.surface(workspace_layer.wl_surface(), &qh),
+        network: glass.surface(network_layer.wl_surface(), &qh),
+        notification: glass.surface(notification_layer.wl_surface(), &qh),
+        desktop_menu: glass.surface(desktop_menu_layer.wl_surface(), &qh),
+        wifi_modal: glass.surface(wifi_modal_layer.wl_surface(), &qh),
+    };
+
     let niwoe_config = NiwoeConfig::load();
     let mut theme_manager = ThemeManager::new();
     // The saved mode; an old or unknown name falls back to dark.

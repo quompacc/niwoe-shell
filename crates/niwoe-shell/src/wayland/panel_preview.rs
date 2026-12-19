@@ -79,6 +79,7 @@ mod tests {
             theme: ThemeRenderSignature {
                 font_ui: "Sans".into(),
                 colors: [0; 44],
+                glass_cover: 0,
             },
             icon_loader: ("Adwaita".into(), "symbolic".into()),
             icon_generation: 0,

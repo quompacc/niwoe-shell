@@ -116,6 +116,10 @@ impl NiwoeShell {
                     niwoe_config::ThemeSurface::Popup,
                 ),
             );
+            self.glass.set(
+                &mut self.glass_surfaces.desktop_menu,
+                super::glass::popup_shapes(&panels, &self.theme),
+            );
             if let Err(err) = buf.attach_to(self.desktop_menu_layer.wl_surface()) {
                 warn!("desktop menu buffer attach failed: {}", err);
                 return;
@@ -196,6 +200,19 @@ impl NiwoeShell {
                 pw_len,
                 self.wifi_modal_hover,
                 &self.theme,
+            );
+            self.glass.set(
+                &mut self.glass_surfaces.wifi_modal,
+                std::iter::once(super::glass::GlassShape {
+                    x: 0,
+                    y: 0,
+                    w: width as i32,
+                    h: height as i32,
+                    r: crate::ui::tokens::surface_radius_from_config(
+                        &self.theme,
+                        niwoe_config::ThemeSurface::Modal,
+                    ),
+                }),
             );
             if let Err(err) = buf.attach_to(self.wifi_modal_layer.wl_surface()) {
                 warn!("wifi modal buffer attach failed: {}", err);

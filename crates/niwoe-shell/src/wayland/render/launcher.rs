@@ -344,6 +344,26 @@ impl NiwoeShell {
                 canvas[..lw * lh * 4].copy_from_slice(&content);
             }
 
+            // The hub card when it floats, else the whole surface.
+            let glass = if self.launcher_is_fullscreen && !control_center_visible {
+                super::glass::GlassShape {
+                    x: self.launcher_visual_x.max(0),
+                    y: self.launcher_visual_y.max(0),
+                    w: lw as i32,
+                    h: lh as i32,
+                    r: launcher_radius,
+                }
+            } else {
+                super::glass::GlassShape {
+                    x: 0,
+                    y: 0,
+                    w: width as i32,
+                    h: height as i32,
+                    r: 0,
+                }
+            };
+            self.glass
+                .set(&mut self.glass_surfaces.launcher, std::iter::once(glass));
             self.launcher_layer
                 .wl_surface()
                 .damage_buffer(0, 0, width as i32, height as i32);
