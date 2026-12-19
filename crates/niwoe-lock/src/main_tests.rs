@@ -41,6 +41,13 @@ fn test_state() -> AppState {
     }
 }
 
+#[test]
+fn the_user_comes_from_the_user_id_not_from_the_environment() {
+    assert_eq!(user_name(0).as_deref(), Some("root"));
+    let mine = user_name(unsafe { libc::getuid() });
+    assert!(mine.is_some_and(|name| !name.is_empty()));
+}
+
 // evdev-Keycodes; handle_key addiert intern +8 auf den X/xkb-Keycode.
 const KEY_ESC: u32 = 1;
 const KEY_BACKSPACE: u32 = 14;
