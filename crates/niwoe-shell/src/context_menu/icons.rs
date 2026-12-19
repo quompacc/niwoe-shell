@@ -186,30 +186,23 @@ fn draw_submenu_arrow_indicator(
     }
 }
 
+/// The rows of a menu: labels with their actions, and the icon and flyout
+/// columns parallel to them. `icons` empty = no icon column; `submenu_arrows[i]`
+/// draws a right-pointing arrow at the right edge of item `i`.
+pub(crate) struct MenuRows<'a> {
+    pub(crate) items: &'a [(&'a str, ContextMenuAction)],
+    pub(crate) icons: &'a [MenuIcon],
+    pub(crate) submenu_arrows: &'a [bool],
+}
+
 /// Render the context menu as an overlay onto the existing BGRA `canvas`.
-/// `icons` is parallel to `items` (empty = no icon column).
-/// `submenu_arrows`: parallel to `items`; if `true` for index `i`, a right-pointing
-/// arrow is drawn at the right edge of that item to indicate a flyout.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_overlay(
     canvas: &mut [u8],
     canvas_w: u32,
     canvas_h: u32,
     state: &ContextMenuState,
-    items: &[(&str, ContextMenuAction)],
-    icons: &[MenuIcon],
-    submenu_arrows: &[bool],
+    rows: MenuRows<'_>,
     theme_config: &ThemeConfig,
 ) {
-    draw_overlay_with_background(
-        canvas,
-        canvas_w,
-        canvas_h,
-        state,
-        items,
-        icons,
-        submenu_arrows,
-        theme_config,
-        true,
-    );
+    draw_overlay_with_background(canvas, canvas_w, canvas_h, state, rows, theme_config, true);
 }

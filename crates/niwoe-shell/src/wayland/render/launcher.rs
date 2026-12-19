@@ -16,7 +16,8 @@ impl NiwoeShell {
     /// settings both float as a card; settings in the work area's centre.
     pub(crate) fn launcher_card_rect(&self) -> (i32, i32, u32, u32) {
         if self.control_center_visible() {
-            niwoe_tokens::ControlCenter::DEFAULT.card_rect(self.surfaces.launcher.width, self.surfaces.launcher.height)
+            niwoe_tokens::ControlCenter::DEFAULT
+                .card_rect(self.surfaces.launcher.width, self.surfaces.launcher.height)
         } else {
             self.launcher_geometry()
                 .fitted_rect(self.surfaces.launcher.width, self.surfaces.launcher.height)
@@ -97,10 +98,7 @@ impl NiwoeShell {
 
     /// Paints the card: the page, its overlays, scaled to the fitted size
     /// with rounded corners. `None` when the scaling failed.
-    fn paint_launcher_card(
-        &mut self,
-        control_center_visible: bool,
-    ) -> Option<LauncherCard> {
+    fn paint_launcher_card(&mut self, control_center_visible: bool) -> Option<LauncherCard> {
         let (content_width, content_height) = self.launcher_content_size();
         let (fitted_width, fitted_height) = self.launcher_fitted_size();
         let sidebar_focus = self
@@ -264,9 +262,11 @@ impl NiwoeShell {
                 content_width,
                 content_height,
                 cm,
-                &items,
-                &[],
-                &[],
+                crate::context_menu::MenuRows {
+                    items: &items,
+                    icons: &[],
+                    submenu_arrows: &[],
+                },
                 &self.theme,
             );
         }
@@ -293,7 +293,11 @@ impl NiwoeShell {
         height: u32,
         card: &LauncherCard,
     ) {
-        let Some((buf, canvas)) = self.surfaces.launcher.buffer.canvas(&self.shm, width, height)
+        let Some((buf, canvas)) = self
+            .surfaces
+            .launcher
+            .buffer
+            .canvas(&self.shm, width, height)
         else {
             warn!(
                 "launcher buffer unavailable: reason={:?} width={} height={}",
@@ -371,7 +375,9 @@ impl NiwoeShell {
         crate::render_scratch::release_large();
         // See unmap_layer_surface: the reset surface would come back on the
         // Background layer, behind every window.
-        self.surfaces.launcher.layer
+        self.surfaces
+            .launcher
+            .layer
             .set_layer(smithay_client_toolkit::shell::wlr_layer::Layer::Top);
         // The unmap also reset anchors and size: no anchors with width 0
         // would make the next commit (a second close, as locking does) a

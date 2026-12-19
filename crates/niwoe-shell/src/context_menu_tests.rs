@@ -110,9 +110,11 @@ fn draw_overlay_does_not_panic() {
         880,
         620,
         &s,
-        &items,
-        &[],
-        &[],
+        MenuRows {
+            items: &items,
+            icons: &[],
+            submenu_arrows: &[],
+        },
         &ThemeConfig::default(),
     );
 }
@@ -127,9 +129,11 @@ fn draw_overlay_modifies_canvas_at_menu_location() {
         880,
         620,
         &s,
-        &items,
-        &[],
-        &[],
+        MenuRows {
+            items: &items,
+            icons: &[],
+            submenu_arrows: &[],
+        },
         &ThemeConfig::default(),
     );
     // At least some pixel in the menu area should be non-zero.

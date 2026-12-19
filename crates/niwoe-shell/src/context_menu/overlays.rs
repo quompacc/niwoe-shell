@@ -1,18 +1,20 @@
 /// Render the context menu as an overlay onto the existing BGRA `canvas`.
 /// `draw_background` is disabled by the desktop glass menu, which gets its
 /// border/shadow from `popup_card` so the popup chrome has one source.
-#[allow(clippy::too_many_arguments)]
 fn draw_overlay_with_background(
     canvas: &mut [u8],
     canvas_w: u32,
     canvas_h: u32,
     state: &ContextMenuState,
-    items: &[(&str, ContextMenuAction)],
-    icons: &[MenuIcon],
-    submenu_arrows: &[bool],
+    rows: MenuRows<'_>,
     theme_config: &ThemeConfig,
     draw_background: bool,
 ) {
+    let MenuRows {
+        items,
+        icons,
+        submenu_arrows,
+    } = rows;
     let n = items.len();
     let mw = MENU_WIDTH as u32;
     let mh = menu_height(n) as u32;
@@ -64,10 +66,8 @@ fn draw_overlay_with_background(
                 let hover_fill = if is_glass_menu(theme_config) {
                     theme_accent_idle(theme_config)
                 } else {
-                    pal.surface_alt.lerp(
-                        pal.accent,
-                        niwoe_tokens::Interaction::DEFAULT.hover_lighten,
-                    )
+                    pal.surface_alt
+                        .lerp(pal.accent, niwoe_tokens::Interaction::DEFAULT.hover_lighten)
                 };
                 paint_fill(&mut pm.as_mut(), &p, hover_fill);
             }
@@ -161,9 +161,11 @@ pub(crate) fn draw_desktop_overlay(
         canvas_w,
         canvas_h,
         &local_state,
-        &app_items,
-        &icons,
-        &submenu_arrows,
+        MenuRows {
+            items: &app_items,
+            icons: &icons,
+            submenu_arrows: &submenu_arrows,
+        },
         theme_config,
         draw_panel_background,
     );
@@ -225,10 +227,8 @@ fn draw_submenu_overlay(
                 let hover_fill = if is_glass_menu(theme_config) {
                     theme_accent_idle(theme_config)
                 } else {
-                    pal.surface_alt.lerp(
-                        pal.accent,
-                        niwoe_tokens::Interaction::DEFAULT.hover_lighten,
-                    )
+                    pal.surface_alt
+                        .lerp(pal.accent, niwoe_tokens::Interaction::DEFAULT.hover_lighten)
                 };
                 paint_fill(&mut pm.as_mut(), &p, hover_fill);
             }
