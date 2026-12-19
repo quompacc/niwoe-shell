@@ -20,9 +20,42 @@ pub(crate) fn effective_settings_category(
             .iter()
             .flat_map(|categories| categories.iter())
             .copied()
+            .filter(|cat| category_available(*cat))
             .find(|cat| settings_category_matches(*cat, &query, themes, wallpapers))
             .unwrap_or(selected)
     }
+}
+
+/// Pages for hardware or services this machine lacks are left out instead
+/// of showing a dead entry. Checked once; adapters rarely come and go.
+pub(crate) fn category_available(category: SettingsCategory) -> bool {
+    use std::sync::OnceLock;
+    static BLUETOOTH: OnceLock<bool> = OnceLock::new();
+    static PRINTERS: OnceLock<bool> = OnceLock::new();
+    match category {
+        SettingsCategory::Bluetooth => *BLUETOOTH.get_or_init(|| {
+            program_on_path("bluetoothctl")
+                && std::fs::read_dir("/sys/class/bluetooth")
+                    .is_ok_and(|mut adapters| adapters.next().is_some())
+        }),
+        SettingsCategory::Printers => *PRINTERS.get_or_init(|| program_on_path("lpstat")),
+        _ => true,
+    }
+}
+
+fn program_on_path(name: &str) -> bool {
+    std::env::var_os("PATH").is_some_and(|path| {
+        std::env::split_paths(&path).any(|dir| dir.join(name).is_file())
+    })
+}
+
+/// The tabs a page shows on this machine.
+fn visible_categories(page: crate::control_center::Page) -> Vec<SettingsCategory> {
+    page_categories(page)
+        .iter()
+        .copied()
+        .filter(|category| category_available(*category))
+        .collect()
 }
 
 fn page_categories(page: crate::control_center::Page) -> &'static [SettingsCategory] {
@@ -72,11 +105,11 @@ impl Widget for CategoryTab {
 
 fn build_category_navigation(width: u32, selected: SettingsCategory) -> Box<dyn Widget> {
     let page = crate::control_center::Page::for_settings(selected);
-    let categories = page_categories(page);
+    let categories = visible_categories(page);
     let c = niwoe_tokens::ControlCenter::DEFAULT;
     let s = niwoe_tokens::Spacing::DEFAULT;
-    let tab_width = (width as i32 - c.outer_pad * 2 - s.sm * (categories.len() as i32 - 1))
-        / categories.len() as i32;
+    let count = categories.len().max(1) as i32;
+    let tab_width = (width as i32 - c.outer_pad * 2 - s.sm * (count - 1)) / count;
     let children: Vec<Box<dyn Widget>> = categories
         .iter()
         .filter(|_| categories.len() > 1)
@@ -113,7 +146,7 @@ fn build_category_navigation(width: u32, selected: SettingsCategory) -> Box<dyn 
 }
 
 pub(crate) fn category_navigation_height(selected: SettingsCategory) -> i32 {
-    if page_categories(crate::control_center::Page::for_settings(selected)).len() > 1 {
+    if visible_categories(crate::control_center::Page::for_settings(selected)).len() > 1 {
         niwoe_tokens::ControlCenter::DEFAULT.config_tabs_height
     } else {
         0
@@ -122,6 +155,11 @@ pub(crate) fn category_navigation_height(selected: SettingsCategory) -> i32 {
 
 #[cfg(test)]
 mod navigation_tests {
+    #[test]
+    fn programs_are_found_on_path() {
+        assert!(super::program_on_path("sh"));
+        assert!(!super::program_on_path("niwoe-no-such-program"));
+    }
     #[test]
     fn historical_pinning_requests_use_the_active_apps_page() {
         assert_eq!(
