@@ -20,6 +20,7 @@ fn test_state() -> AppState {
         lock: None,
         session_locked: false,
         finished: false,
+        refused: false,
         pending_outputs: Vec::new(),
         lock_surfaces: Vec::new(),
         xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
@@ -28,6 +29,7 @@ fn test_state() -> AppState {
         username: "tester".to_string(),
         status: LockStatus::Idle,
         auth_rx: None,
+        auth_wake: Wake::new().unwrap(),
         style: LockStyle::from_theme(&niwoe_config::ThemeConfig::default()),
     }
 }

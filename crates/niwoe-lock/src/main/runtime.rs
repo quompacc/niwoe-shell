@@ -5,7 +5,11 @@ fn main() -> std::process::ExitCode {
                 .add_directive("niwoe_lock=info".parse().unwrap()),
         )
         .init();
+    guard::run(run_lock)
+}
 
+/// One lock: lock every output, then wait for the right password.
+fn run_lock() -> std::process::ExitCode {
     let conn = Connection::connect_to_env().expect("failed to connect to Wayland display");
     let mut event_queue = conn.new_event_queue();
     let qh = event_queue.handle();
@@ -19,6 +23,7 @@ fn main() -> std::process::ExitCode {
         lock: None,
         session_locked: false,
         finished: false,
+        refused: false,
         pending_outputs: Vec::new(),
         lock_surfaces: Vec::new(),
         xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
@@ -27,6 +32,7 @@ fn main() -> std::process::ExitCode {
         username: get_username(),
         status: LockStatus::Idle,
         auth_rx: None,
+        auth_wake: Wake::new().expect("wake pipe"),
         style: LockStyle::load(),
     };
 
@@ -47,8 +53,8 @@ fn main() -> std::process::ExitCode {
     // Create a lock surface for each output discovered so far
     let outputs = std::mem::take(&mut state.pending_outputs);
     let n = outputs.len();
-    for output in &outputs {
-        create_lock_surface(&mut state, output, &qh);
+    for (name, output) in outputs {
+        create_lock_surface(&mut state, name, output, &qh);
     }
     if n == 0 {
         tracing::warn!("no outputs found — locking without surfaces");
@@ -100,8 +106,8 @@ fn main() -> std::process::ExitCode {
             break;
         }
 
-        // Flush + poll with 20 ms timeout so we can check auth_rx. A prepared
-        // read must exist before polling; readiness alone does not move Wayland
+        // Sleep until Wayland or the PAM thread has something. A prepared read
+        // must exist before polling; readiness alone does not move Wayland
         // messages into the event queue.
         let _ = conn.flush();
         let Some(read_guard) = event_queue.prepare_read() else {
@@ -113,18 +119,35 @@ fn main() -> std::process::ExitCode {
             continue;
         };
         let wl_fd = read_guard.connection_fd().as_raw_fd();
-        let mut pfd = libc::pollfd {
-            fd: wl_fd,
-            events: libc::POLLIN,
-            revents: 0,
-        };
-        let poll_result = unsafe { libc::poll(&mut pfd, 1, 20) };
+        let mut fds = [
+            libc::pollfd {
+                fd: wl_fd,
+                events: libc::POLLIN,
+                revents: 0,
+            },
+            libc::pollfd {
+                fd: state.auth_wake.fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            },
+        ];
+        let poll_result = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, -1) };
+        if fds[1].revents & libc::POLLIN != 0 {
+            state.auth_wake.drain();
+        }
 
-        if poll_result > 0 && pfd.revents & libc::POLLIN != 0 {
-            if let Err(e) = read_guard.read() {
-                tracing::error!("Wayland socket read error: {}", e);
-                state.finished = true;
-                break;
+        if poll_result > 0 && fds[0].revents & libc::POLLIN != 0 {
+            match read_guard.read() {
+                Ok(_) => {}
+                // Nothing complete to read yet (or another reader took it):
+                // not an error, the lock must stay up.
+                Err(wayland_client::backend::WaylandError::Io(e))
+                    if e.kind() == std::io::ErrorKind::WouldBlock => {}
+                Err(e) => {
+                    tracing::error!("Wayland socket read error: {}", e);
+                    state.finished = true;
+                    break;
+                }
             }
         } else {
             drop(read_guard);
@@ -144,7 +167,9 @@ fn main() -> std::process::ExitCode {
         }
     }
 
-    if state.finished {
+    if state.refused {
+        std::process::ExitCode::from(guard::REFUSED)
+    } else if state.finished {
         std::process::ExitCode::FAILURE
     } else {
         std::process::ExitCode::SUCCESS

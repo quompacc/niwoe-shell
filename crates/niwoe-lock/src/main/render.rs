@@ -111,17 +111,20 @@ fn render_card_frame(
 
 fn create_lock_surface(
     state: &mut AppState,
-    output: &wl_output::WlOutput,
+    output_name: u32,
+    output: wl_output::WlOutput,
     qh: &QueueHandle<AppState>,
 ) {
     let compositor = state.compositor.as_ref().unwrap();
     let lock = state.lock.as_ref().unwrap();
     let surface = compositor.create_surface(qh, ());
-    let lock_surface = lock.get_lock_surface(&surface, output, qh, ());
+    let lock_surface = lock.get_lock_surface(&surface, &output, qh, ());
     // ext-session-lock forbids committing before the first configure has been
     // acknowledged. The configure handler schedules the initial render, whose
     // buffer attach performs the first surface commit.
     state.lock_surfaces.push(LockSurface {
+        output_name,
+        output,
         surface,
         lock_surface,
         width: 1,

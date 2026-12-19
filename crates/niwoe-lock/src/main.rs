@@ -1,4 +1,8 @@
 mod auth;
+mod guard;
+mod wake;
+
+use wake::Wake;
 
 use std::os::unix::io::{AsRawFd, BorrowedFd};
 use std::sync::mpsc;
@@ -10,7 +14,7 @@ use wayland_client::{
         wl_buffer, wl_compositor, wl_keyboard, wl_output, wl_registry, wl_seat, wl_shm,
         wl_shm_pool, wl_surface,
     },
-    Connection, Dispatch, QueueHandle, WEnum,
+    Connection, Dispatch, Proxy, QueueHandle, WEnum,
 };
 use wayland_protocols::ext::session_lock::v1::client::{
     ext_session_lock_manager_v1, ext_session_lock_surface_v1, ext_session_lock_v1,
@@ -83,6 +87,9 @@ const FIELD_H: f32 = 42.0;
 // ── Wayland state ─────────────────────────────────────────────────────────────
 
 struct LockSurface {
+    /// The registry name of the output, to find the surface when the output goes.
+    output_name: u32,
+    output: wl_output::WlOutput,
     surface: wl_surface::WlSurface,
     lock_surface: ext_session_lock_surface_v1::ExtSessionLockSurfaceV1,
     width: u32,
@@ -106,7 +113,10 @@ struct AppState {
     lock: Option<ext_session_lock_v1::ExtSessionLockV1>,
     session_locked: bool,
     finished: bool,
-    pending_outputs: Vec<wl_output::WlOutput>,
+    /// The compositor refused the lock: another one is active.
+    refused: bool,
+    /// Outputs announced before the lock exists, with their registry names.
+    pending_outputs: Vec<(u32, wl_output::WlOutput)>,
     lock_surfaces: Vec<LockSurface>,
     xkb_ctx: xkb::Context,
     xkb_state: Option<xkb::State>,
@@ -114,6 +124,9 @@ struct AppState {
     username: String,
     status: LockStatus,
     auth_rx: Option<mpsc::Receiver<bool>>,
+    /// Written by the PAM thread when it is done, so the main loop can sleep
+    /// on it instead of polling the channel.
+    auth_wake: Wake,
     style: LockStyle,
 }
 
@@ -130,6 +143,32 @@ impl AppState {
             ls.needs_render = true;
         }
     }
+
+    /// An output went away: drop its lock surface and buffer. The session
+    /// stays locked; the other outputs keep theirs.
+    fn remove_output(&mut self, name: u32) {
+        self.pending_outputs.retain(|(n, _)| *n != name);
+        let Some(i) = self
+            .lock_surfaces
+            .iter()
+            .position(|ls| ls.output_name == name)
+        else {
+            return;
+        };
+        let ls = self.lock_surfaces.remove(i);
+        tracing::info!(output = name, "output removed while locked");
+        ls.lock_surface.destroy();
+        ls.surface.destroy();
+        if let Some(buffer) = ls.buffer {
+            buffer.destroy();
+        }
+        if !ls.shm_ptr.is_null() {
+            unsafe { libc::munmap(ls.shm_ptr as *mut _, ls.shm_size) };
+        }
+        if ls.output.version() >= 3 {
+            ls.output.release();
+        }
+    }
 }
 
 // ── Registry dispatch: bind globals ──────────────────────────────────────────
@@ -143,6 +182,10 @@ impl Dispatch<wl_registry::WlRegistry, ()> for AppState {
         _: &Connection,
         qh: &QueueHandle<Self>,
     ) {
+        if let wl_registry::Event::GlobalRemove { name } = event {
+            state.remove_output(name);
+            return;
+        }
         if let wl_registry::Event::Global {
             name,
             interface,
@@ -168,7 +211,14 @@ impl Dispatch<wl_registry::WlRegistry, ()> for AppState {
                 "wl_output" => {
                     let output =
                         registry.bind::<wl_output::WlOutput, _, _>(name, version.min(3), qh, ());
-                    state.pending_outputs.push(output);
+                    // Every output must show the lock, including one plugged
+                    // in while the session is locked.
+                    if state.lock.is_some() {
+                        tracing::info!(output = name, "output added while locked");
+                        create_lock_surface(state, name, output, qh);
+                    } else {
+                        state.pending_outputs.push((name, output));
+                    }
                 }
                 "ext_session_lock_manager_v1" => {
                     state.lock_manager = Some(
@@ -311,9 +361,11 @@ fn handle_key(state: &mut AppState, linux_key: u32) {
             let username = state.username.clone();
             let password = state.password.clone();
             let (tx, rx) = mpsc::channel();
+            let wake = state.auth_wake.sender();
             std::thread::spawn(move || {
                 let ok = auth::authenticate(&username, &password);
                 let _ = tx.send(ok);
+                wake.notify();
             });
             state.auth_rx = Some(rx);
             state.status = LockStatus::Pending;
@@ -383,11 +435,13 @@ impl Dispatch<ext_session_lock_v1::ExtSessionLockV1, ()> for AppState {
         match event {
             ext_session_lock_v1::Event::Locked => {
                 state.session_locked = true;
+                guard::report_locked();
                 tracing::info!("session locked");
             }
             ext_session_lock_v1::Event::Finished => {
                 // Compositor refused the lock (another client already locked, or policy)
                 tracing::error!("session lock refused by compositor (finished event)");
+                state.refused = true;
                 state.finished = true;
                 state.running = false;
             }
@@ -414,6 +468,7 @@ impl Dispatch<ext_session_lock_surface_v1::ExtSessionLockSurfaceV1, ()> for AppS
             lock_surface_proxy.ack_configure(serial);
             let w = width.max(1);
             let h = height.max(1);
+            tracing::info!(width = w, height = h, "lock surface configured");
             if let Some(ls) = state
                 .lock_surfaces
                 .iter_mut()
