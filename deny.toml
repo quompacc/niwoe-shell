@@ -1,0 +1,42 @@
+# cargo-deny: cargo deny check
+[graph]
+targets = ["x86_64-unknown-linux-gnu"]
+
+[advisories]
+version = 2
+yanked = "deny"
+unmaintained = "all"
+unsound = "all"
+# Verwundbare und unsolide Crates schlagen fehl. Die folgenden Eintraege sind
+# "unmaintained" ohne verfuegbaren Fix; sie werden von Eltern-Crates erzwungen.
+ignore = [
+    { id = "RUSTSEC-2026-0186", reason = "memmap2 0.8.0 unsound (offset/len); held back by xkbcommon 0.7 via smithay-client-toolkit 0.19, only maps keymap fds (checked 2026-12-19)" },
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser unmaintained, no fix; pulled in by fontdue (checked 2026-12-19)" },
+    { id = "RUSTSEC-2026-0370", reason = "zvariant unmaintained, no fix; required by zbus 5 (checked 2026-12-19)" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names unmaintained, no fix; required by zbus 5 (checked 2026-12-19)" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive unmaintained, no fix; required by zbus 5 (checked 2026-12-19)" },
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
+[licenses]
+# Genau die Lizenzen, die der aktuelle Abhaengigkeitsbaum nutzt.
+allow = [
+    "GPL-3.0-or-later",
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Zlib",
+    "Unicode-3.0",
+    "Unlicense",
+    "0BSD",
+]

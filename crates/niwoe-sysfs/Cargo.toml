@@ -1,6 +1,7 @@
 [package]
 name = "niwoe-sysfs"
 version.workspace = true
+license.workspace = true
 edition = "2021"
 
 # Battery and network link state read from /sys, for the shell and the lock.
