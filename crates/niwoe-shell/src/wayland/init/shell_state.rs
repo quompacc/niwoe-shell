@@ -31,7 +31,12 @@ NiwoeShell {
                 notification: (crate::NOTIFICATION_WIDTH, crate::NOTIFICATION_HEIGHT),
             },
         ),
-        desktop_mapped: false,
+        desktop: super::shell::Desktop {
+            mapped: false,
+            backdrop: niwoe_tokens::Backdrop::Unblurred,
+            bar_backdrop: niwoe_tokens::Backdrop::Unblurred,
+            wallpaper: Default::default(),
+        },
         wifi_modal: super::shell::WifiModal {
             open: false,
             hover: None,
@@ -62,9 +67,6 @@ NiwoeShell {
         glass,
         glass_surfaces,
         layer_shell,
-        backdrop: niwoe_tokens::Backdrop::Unblurred,
-        bar_backdrop: niwoe_tokens::Backdrop::Unblurred,
-        wallpaper: Default::default(),
         pool,
         launcher_is_fullscreen: false,
         launcher_visual_x: 8,

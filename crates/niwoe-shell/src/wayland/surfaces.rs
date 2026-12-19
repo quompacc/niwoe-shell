@@ -319,8 +319,8 @@ impl NiwoeShell {
     /// Fresh surfaces know nothing: no size, no buffer, nothing open.
     fn reset_surface_state(&mut self) {
         self.surfaces.reset();
-        self.desktop_mapped = false;
-        self.wallpaper.forget();
+        self.desktop.mapped = false;
+        self.desktop.wallpaper.forget();
         self.notifications.mapped = false;
         self.panel_last_signature = None;
         self.launcher_state.open = false;

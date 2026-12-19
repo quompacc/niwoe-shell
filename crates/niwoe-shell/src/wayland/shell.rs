@@ -57,6 +57,9 @@ pub(crate) use calendar::CalendarPopup;
 mod workspace_popup;
 pub(crate) use workspace_popup::WorkspacePopup;
 
+mod desktop;
+pub(crate) use desktop::Desktop;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -266,18 +269,14 @@ pub(crate) struct NiwoeShell {
     pub(crate) shm: Shm,
     /// The layer surfaces with their buffers, sizes and configure state.
     pub(crate) surfaces: super::layer_slot::Surfaces,
-    /// Whether the background surface carries a wallpaper buffer.
-    pub(crate) desktop_mapped: bool,
+    pub(crate) desktop: Desktop,
     pub(crate) wifi_modal: WifiModal,
     pub(crate) default_apps: DefaultAppsPage,
-    pub(crate) wallpaper: crate::wallpaper_render::Renderer,
     /// Blur behind the glass surfaces, and what lies behind it.
     pub(crate) glass: super::glass::Glass,
     pub(crate) glass_surfaces: super::glass::GlassSurfaces,
     /// To create the layer surfaces again after niri closed them.
     pub(crate) layer_shell: smithay_client_toolkit::shell::wlr_layer::LayerShell,
-    pub(crate) backdrop: niwoe_tokens::Backdrop,
-    pub(crate) bar_backdrop: niwoe_tokens::Backdrop,
     pub(crate) pool: SlotPool,
     pub(crate) workspace_settings: WorkspaceSettings,
     pub(crate) launcher_is_fullscreen: bool,

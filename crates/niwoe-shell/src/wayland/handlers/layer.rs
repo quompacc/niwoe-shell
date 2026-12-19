@@ -23,7 +23,7 @@ impl LayerShellHandler for NiwoeShell {
         if self.surfaces.desktop.layer == *layer {
             warn!("Desktop background layer surface closed by compositor; disabling desktop menu input");
             self.surfaces.desktop.configured = false;
-            self.desktop_mapped = false;
+            self.desktop.mapped = false;
             self.desktop_menu.context = None;
             self.desktop_menu.open = false;
             return;
@@ -131,7 +131,7 @@ impl LayerShellHandler for NiwoeShell {
             // Before the first one there is nothing to unmap: a commit then
             // would only ask niri for another configure, so the ack waits
             // for the wallpaper's own commit.
-            if self.desktop_mapped {
+            if self.desktop.mapped {
                 smithay_client_toolkit::shell::WaylandSurface::commit(&self.surfaces.desktop.layer);
             }
             self.request_wallpaper();

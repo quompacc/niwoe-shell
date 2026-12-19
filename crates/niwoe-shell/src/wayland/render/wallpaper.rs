@@ -5,7 +5,7 @@ impl NiwoeShell {
         if !self.surfaces.desktop.configured {
             return;
         }
-        self.wallpaper.request(crate::wallpaper_render::Request {
+        self.desktop.wallpaper.request(crate::wallpaper_render::Request {
             path: self.appearance.wallpaper_path.clone(),
             mode: self.appearance.wallpaper_mode,
             theme_name: self.appearance.theme_name.clone(),
@@ -17,11 +17,11 @@ impl NiwoeShell {
 
     /// Put a finished wallpaper on the background surface.
     pub(crate) fn show_wallpaper(&mut self, qh: &QueueHandle<Self>) {
-        let Some(frame) = self.wallpaper.take() else {
+        let Some(frame) = self.desktop.wallpaper.take() else {
             return;
         };
-        self.backdrop = frame.backdrop;
-        self.bar_backdrop = frame.bar_backdrop;
+        self.desktop.backdrop = frame.backdrop;
+        self.desktop.bar_backdrop = frame.bar_backdrop;
         self.update_glass(qh);
         if (frame.width, frame.height) != (self.surfaces.desktop.width, self.surfaces.desktop.height) {
             // The desktop was resized meanwhile; a newer request is running.
@@ -46,7 +46,7 @@ impl NiwoeShell {
                 .wl_surface()
                 .damage_buffer(0, 0, frame.width as i32, frame.height as i32);
             self.surfaces.desktop.layer.commit();
-            self.desktop_mapped = true;
+            self.desktop.mapped = true;
             info!("wallpaper shown: {}x{}", frame.width, frame.height);
         }
         // The decoded frame is gone: give its heap back.
@@ -69,8 +69,8 @@ impl NiwoeShell {
     /// bar alone, one for every card, which may open anywhere. Returns
     /// whether either changed.
     pub(crate) fn set_glass_covers(&mut self) -> bool {
-        let cards = self.glass_cover(self.backdrop);
-        let bar = Some(self.glass_cover(self.bar_backdrop));
+        let cards = self.glass_cover(self.desktop.backdrop);
+        let bar = Some(self.glass_cover(self.desktop.bar_backdrop));
         let decorations = &mut self.theme.decorations;
         if (decorations.glass_alpha - cards).abs() < f32::EPSILON
             && decorations.bar_glass_alpha == bar
@@ -90,9 +90,9 @@ impl NiwoeShell {
         info!(
             "glass cover: cards {:.0} % ({:?}), bar {:.0} % ({:?})",
             self.theme.decorations.glass_alpha * 100.0,
-            self.backdrop,
+            self.desktop.backdrop,
             self.theme.decorations.bar_glass_alpha.unwrap_or_default() * 100.0,
-            self.bar_backdrop
+            self.desktop.bar_backdrop
         );
         self.launcher_dirty = true;
         self.calendar.dirty = true;
