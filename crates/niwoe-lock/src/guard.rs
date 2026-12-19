@@ -3,18 +3,31 @@
 //! If the lock dies after it had locked the session (a crash, a kill), niri
 //! keeps the session locked but nothing could unlock it any more. So every
 //! end but an unlock starts a new lock, which takes the session over, as
-//! long as any lock of this guard had locked it. A lock the compositor
-//! refused (another one is active) is not retried.
+//! long as any lock of this guard had locked it. A first lock the
+//! compositor refused (another one is active) is not retried. A refused
+//! new lock after a crash is retried a few times, after the guard's short,
+//! growing pause: niri may still hold the dead lock until it notices that
+//! its client is gone.
 
 use niwoe_guard::{Ended, Next};
 
 /// Exit code of a lock the compositor refused.
 pub(crate) const REFUSED: u8 = 2;
 
+/// Refused new locks in a row after a crash before the guard gives up;
+/// with the guard's pauses (0.2, 0.4, 0.8, 1.6 s) about three seconds.
+const MAX_REFUSED_RELOCKS: u32 = 5;
+
 pub(crate) fn decide(ended: &Ended) -> Next {
     match ended.code {
         Some(0) => Next::Exit(0),
-        Some(code) if code == i32::from(REFUSED) => Next::Exit(REFUSED),
+        Some(code) if code == i32::from(REFUSED) => {
+            if ended.ever_reported && ended.quick_failures < MAX_REFUSED_RELOCKS {
+                Next::Restart
+            } else {
+                Next::Exit(REFUSED)
+            }
+        }
         _ if ended.ever_reported => Next::Restart,
         _ => Next::Exit(ended.exit_code()),
     }
@@ -63,7 +76,18 @@ mod tests {
     }
 
     #[test]
-    fn a_refused_lock_is_not_retried() {
-        assert_eq!(decide(&ended(Some(2), None, true)), Next::Exit(REFUSED));
+    fn a_refused_first_lock_is_not_retried() {
+        assert_eq!(decide(&ended(Some(2), None, false)), Next::Exit(REFUSED));
+    }
+
+    #[test]
+    fn a_refused_relock_after_a_crash_is_retried_a_few_times() {
+        let mut relock = ended(Some(2), None, true);
+        for quick_failures in 1..MAX_REFUSED_RELOCKS {
+            relock.quick_failures = quick_failures;
+            assert_eq!(decide(&relock), Next::Restart);
+        }
+        relock.quick_failures = MAX_REFUSED_RELOCKS;
+        assert_eq!(decide(&relock), Next::Exit(REFUSED));
     }
 }
