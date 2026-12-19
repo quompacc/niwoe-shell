@@ -371,6 +371,150 @@ Nutzer abgestimmt):
 Befunde nach Schwere ordnen, dem Nutzer vorlegen, dann in kleinen Commits
 beheben.
 
+### Audit: Stand der Behebung (19.12.2026)
+
+Freigabe des Nutzers: alles der Reihe nach beheben (Sperre, Eingaben von
+außen, Stabilität, Abhängigkeiten, Speicher, Refactoring). Alles nur lokal
+committet, nichts gepusht. **In der VM ist davon noch nichts geprüft**, weil
+`NIWOE_VM_PASS` in der Sitzung fehlte; die Prüfliste steht unten.
+
+Entscheidungen des Nutzers: Sperre im Leerlauf zusammen mit dem Abschalten
+der Monitore (`[general] lock_on_idle`, Standard an, nur in `config.toml`);
+tuigreet merkt Benutzer und Sitzung, Cache 0700, Passwort ganz verdeckt
+(noch in `login-und-boot.md` und der VM nachzutragen); `cargo-deny` kommt in
+die CI; `ruzstd` auf 0.9. Refactoring als eigener Schritt: ein Zustand für
+die Popups der gemeinsamen Ebene (vorgezogen in die Stabilität), gemeinsamer
+Helfer für Karten, `NiwoeShell` (rund 214 Felder) in Teilzustände, die vier
+längsten Funktionen zerlegen (`press_key`, `draw_launcher`, `configure`,
+`dispatch_settings_action`), Doppelungen zusammenführen.
+
+Schritt 1, Sperre (`6e42e22` bis `e9d3c6a`):
+
+- swayidle läuft immer mit `-w`, `before-sleep 'niwoe-lock -f'` und
+  `lock 'niwoe-lock -f'`; der Leerlauf sperrt erst und schaltet dann ab.
+  `niwoe-lock -f` (`detach.rs`) kehrt zurück, sobald niri gesperrt hat
+  (0), die Sperre abgelehnt wurde (2) oder 5 s um sind (1). Die Shell
+  überwacht swayidle per pidfd und startet es neu (Abbruch nach drei
+  schnellen Enden). Voraussetzung: swayidle mit elogind gebaut (im
+  Void-Paket prüfen).
+- Passwort in festem 256-Byte-Puffer, wird überschrieben; keine
+  Core-Dumps; PAM-Benutzer aus der uid; Hintergrundbild mit Grenzen
+  (16384 px, 256 MiB) und höchstens einmal dekodiert; abgelehnte Neusperre
+  nach Absturz wird bis zu fünfmal wiederholt; Exit 3 „kein Compositor“
+  beendet den Wächter; Enter vor `Locked` wird ignoriert.
+- Nicht gemacht: gemeinsame Wächterlogik (Regeln zu verschieden).
+
+Schritt 2, Eingaben von außen (`546a62c` bis `9c77da9`, polkit `ca40c3e`
+bis `b4471e0`):
+
+- Symboldateien nur als reguläre Dateien bis 2 MiB, keine `..`-Namen, PNG
+  bis 1024 px (`icons/untrusted.rs`).
+- Benachrichtigungen: Grenzen 64/256/4096 Bytes, Steuerzeichen raus,
+  `replaces_id` nur für den eigenen Absender, Log nur mit Längen.
+- Absturzprotokolle in `~/.local/state/niwoe/` (0700/0600) statt `/tmp`.
+- Ein atomarer Schreiber `niwoe_config::atomic_file::write_atomic`;
+  `niwoe-niri` behält eine eigene kleine Fassung.
+- WLAN-Namen mit führendem `-` werden nicht mehr verbunden (nmcli liest
+  sie als Option); Bluetooth-Adressen müssen MAC-Format haben; KDL maskiert
+  Steuer- und Bidi-Zeichen.
+- polkit-Dialog zeigt „Befehl“ (ganze Befehlszeile, ab 6 Zeilen in der
+  Mitte gekürzt) und „Aktion“; Steuer- und Bidi-Zeichen als Escapes. Nur
+  der Besitzer von `org.freedesktop.PolicyKit1` darf den Agenten aufrufen;
+  400 ms Tastensperre beim Erscheinen; Enter während der Prüfung
+  ignoriert; fester Passwortpuffer; Cookie nicht mehr im Log; kein
+  60-s-Aufwachen; bis zu 8 Anfragen warten in einer Schlange.
+- Bewusst doppelt: `password.rs` und `panic_log.rs` in polkit (kein
+  gemeinsames Crate mit `zeroize` bzw. `libc`).
+
+Prüfliste VM (offen): `loginctl lock-session`; Suspend und Aufwachen
+gesperrt; Leerlauf 1 min sperrt, dann Monitore aus; `niwoe-lock -f; echo $?`
+gesperrt ergibt 2; `pkill -x swayidle` startet neu; `kill -9` der Sperre
+sperrt neu; 20000-px-Bild als Hintergrund; `zyklen.sh` mit dem nicht mehr
+auslesbaren Sperrprozess; Tray-Symbole mit absolutem Pfad; Ersetzen von
+Benachrichtigungen; Rechte der geschriebenen Dateien und Symlinks;
+`pkexec sh -c 'id'` zeigt den Befehl, zwei `pkexec` nacheinander, Tippen
+beim Erscheinen des Dialogs.
+
+### Audit: Befunde (19.12.2026, vor der Behebung)
+
+Sechs Prüfläufe über den Code, dazu `cargo audit` und `cargo deny`
+(beide vom Nutzer freigegeben und auf dem Host installiert). „Bestätigt“
+heißt: im Code oder in der VM nachgesehen. Alles andere ist ein Befund aus
+dem Prüflauf und vor dem Beheben nachzuprüfen. Die Freigabe zum Beheben
+steht aus.
+
+Hoch:
+
+- H1 Keine Sperre vor dem Schlafen und keine im Leerlauf: nichts hört auf
+  `PrepareForSleep` oder `Lock` von logind; swayidle schaltet nur die
+  Monitore ab (`system_power.rs`, `idle.rs`). Bestätigt.
+- H2 Tray-Symbole: `IconName` mit absolutem Pfad wird ungeprüft und ohne
+  Größengrenze im Hauptfaden gelesen (`icons/cache.rs:49`,
+  `icons/loader.rs:285`); Namen mit `../` verlassen den Symbolordner.
+  Bestätigt.
+- H3 niri-IPC ohne Zeitgrenze im Hauptfaden (`niwoe-niri/src/lib.rs`,
+  `send_on`): hängt niri, hängt die Shell. Bestätigt.
+- H4 Übersprungene niri-Ereignisse (`lib.rs:135-143`) können später in
+  `EventStreamState::apply` von niri-ipc eine Panik auslösen
+  (Versionsabstand). Das Überspringen ist bestätigt, die `expect` in
+  niri-ipc nicht.
+- H5 Uhr geht nach dem Aufwachen bis zu einer Minute nach
+  (`wayland/tick.rs:63`, Zeitgeber auf `Instant`). Bestätigt, schon bekannt.
+
+Mittel, Sperre: Passwort wird bei Esc und nach Fehlversuch nicht
+überschrieben (`main.rs:388`, `runtime.rs:114`, bestätigt); kein Schutz
+gegen Core-Dumps; PAM-Benutzer aus `$USER`; Hintergrundbild ohne
+Größengrenze im Sperrprozess; abgelehnte Neusperre nach Absturz beendet den
+Wächter (Reihenfolge bei niri ungeprüft).
+
+Mittel, Eingaben von außen: Absturzprotokolle unter festem Namen in `/tmp`
+(Shell und polkit-Agent, bestätigt; in der VM `fs.protected_symlinks=1`,
+`fs.protected_regular=0`); Benachrichtigungen ohne Längengrenze,
+Zeilenumbruch quadratisch, `replaces_id` fremder Programme; der
+polkit-Dialog zeigt weder Befehlszeile noch Aktions-ID.
+
+Mittel, Stabilität: Tray-Menü, OSD und Schnelleinstellungen teilen eine
+Ebene ohne gegenseitigen Ausschluss; `bluetoothctl`/`lpstat` ohne
+Zeitgrenze (Seite bleibt hängen, `lpstat` läuft beim Start im Hauptfaden);
+Wächter gibt nach fünf Abstürzen oder einem Fehler vor `report()` endgültig
+auf (`guard.rs`, bestätigt); der niri-Ereignisstrom verbindet sich nicht
+neu; eine Bildschirm-Probe überlebt einen Absturz; der Tray-Watcher
+entfernt nie Einträge; nmcli-Abfrage alle 2 s im Hauptfaden bei offenem
+Netzwerk-Popup (auch Regel 5).
+
+Niedrig: polkit-Agent prüft den Absender nicht (in der VM erlaubt die
+D-Bus-Richtlinie nur `polkitd` das Senden an die Agenten-Schnittstelle,
+also nur Absicherung), Dialog nimmt sofort Tasten an, Cookie im Log;
+Steuer-Socket: langsamer Client hält die Shell an, Startwettlauf; zwei
+abweichende `Exec`-Parser; `Hidden=true` im Benutzerordner wirkt nicht;
+Enter vor `Locked`; temporäre Dateien ohne `O_EXCL`/fsync; Dekodieren ohne
+Größengrenzen; swayidle wird nach einem Ende nicht neu gestartet.
+
+Abhängigkeiten (`cargo audit`, bestätigt): `serde_json` 1.0.149 (3,
+niri-Ereignisstrom), `ruzstd` 0.7.3 (1, `icons/rcc.rs`), `quick-xml`
+0.39.3 (2, nur beim Bauen über `wayland-scanner`). Unsound mit Korrektur:
+`anyhow`, `event-listener`, `memmap2`, `rustix`, `tokio`. Unbetreut:
+`ttf-parser`, `zvariant`, `zvariant_derive`, `zbus_names`.
+
+Void-Pakete: polkit 127_1 (aktuell 128; zwei gemeldete CVEs im Helfer,
+Void hat keinen Patch dafür, Stand von 127 offen), pam 1.5.3_4 (aktuell
+1.7.4; `pam_access` steht in `/etc/pam.d/system-login`). niri und tuigreet
+aktuell. Plymouth, greetd und die übrigen Pakete (NetworkManager, PipeWire,
+dbus, Portale, freetype, fontconfig, swayidle, xwayland-satellite) sind
+nicht geprüft.
+
+Speicher (Schätzungen, nicht gemessen): Zeichenpuffer in Bildschirmgröße
+bleiben nach dem Schließen liegen (`render_scratch.rs`), der shm-Pool
+schrumpft nie, Hintergrundbild in 4K dekodiert, Schriften mehrfach geladen.
+
+Code sparen: shm-Puffer in Sperre und polkit-Agent doppelt, Wächterlogik
+doppelt, `write_atomic` doppelt, ähnliche Popup-Module.
+
+In Ordnung: kein `sh -c`; WLAN-Passwort über stdin; KDL-Maskierung;
+`niri validate` vor dem Ersetzen; Exit 0 der Sperre nur nach echter
+Entsperrung; Monitor abziehen hält gesperrt; Vorschau der Sperre nur im
+Testcode; Steuer-Socket mit festen Befehlen; Doppel-Fork.
+
 ## Phase 4: Neues Design (19.12.2026, freigegeben)
 
 Gepusht bis `7c877d3`, danach nur lokal. In der VM gesehen, in Dunkel und
