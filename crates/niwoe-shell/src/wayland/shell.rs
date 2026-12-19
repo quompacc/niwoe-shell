@@ -494,6 +494,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) commit_info_until: Instant,
     pub(crate) last_clock: String,
     pub(crate) tick_timer: super::tick::TickTimer,
-    pub(crate) network_polled_at: Instant,
+    pub(crate) network_reads: crate::network_watch::NetworkReads,
     pub(crate) exit: bool,
 }

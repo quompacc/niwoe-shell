@@ -131,9 +131,6 @@ impl NiwoeShell {
             // Once a second for the countdown, and exactly at the end.
             consider(trial.deadline.min(now + RECHECK));
         }
-        if self.shared_popup.is_network() {
-            consider(self.network_polled_at + crate::network_watch::POPUP_REFRESH);
-        }
         next
     }
 }

@@ -58,41 +58,49 @@ impl NetworkController {
         }
     }
 
-    pub fn poll(&mut self) -> &NetworkState {
-        let general_output = run_nmcli(&GENERAL_ARGS);
-        let device_output = run_nmcli(&DEVICE_ARGS);
-
-        let mut next = match (general_output, device_output) {
-            (Some(general), Some(device)) => parse_state(&general, &device),
-            _ => NetworkState::Offline,
-        };
-
-        if matches!(
-            next,
-            NetworkState::Connected {
-                kind: ConnectionKind::Wifi { .. },
-                ..
-            }
-        ) {
-            let signal = run_nmcli(&WIFI_ARGS)
-                .as_deref()
-                .and_then(parse_wifi_signal_from_scan);
-            if let NetworkState::Connected {
-                kind: ConnectionKind::Wifi { signal: current },
-                ..
-            } = &mut next
-            {
-                *current = signal;
-            }
-        }
-
+    /// Take a state read on a worker; true when it differs from the last.
+    pub fn apply(&mut self, next: NetworkState) -> bool {
+        let changed = next != self.last_state;
         self.last_state = next;
-        &self.last_state
+        changed
     }
 
     pub fn state(&self) -> &NetworkState {
         &self.last_state
     }
+}
+
+/// Read the primary connection from NetworkManager. Runs up to three
+/// nmcli calls with a timeout each, so call it off the event loop.
+pub fn read_state() -> NetworkState {
+    let general_output = run_nmcli(&GENERAL_ARGS);
+    let device_output = run_nmcli(&DEVICE_ARGS);
+
+    let mut next = match (general_output, device_output) {
+        (Some(general), Some(device)) => parse_state(&general, &device),
+        _ => NetworkState::Offline,
+    };
+
+    if matches!(
+        next,
+        NetworkState::Connected {
+            kind: ConnectionKind::Wifi { .. },
+            ..
+        }
+    ) {
+        let signal = run_nmcli(&WIFI_ARGS)
+            .as_deref()
+            .and_then(parse_wifi_signal_from_scan);
+        if let NetworkState::Connected {
+            kind: ConnectionKind::Wifi { signal: current },
+            ..
+        } = &mut next
+        {
+            *current = signal;
+        }
+    }
+
+    next
 }
 
 pub(crate) fn parse_state(general: &str, device: &str) -> NetworkState {

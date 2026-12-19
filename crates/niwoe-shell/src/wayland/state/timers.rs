@@ -42,12 +42,6 @@ impl NiwoeShell {
             self.request_settings_refresh(crate::settings_view::SettingsCategory::Sound);
         }
 
-        if self.shared_popup.is_network()
-            && now >= self.network_polled_at + crate::network_watch::POPUP_REFRESH
-        {
-            self.refresh_network(qh);
-        }
-
         self.maybe_log_repaint_stats(now);
         self.maybe_log_commit_stats(now);
         self.maybe_log_render_stats(now);
@@ -175,9 +169,9 @@ impl NiwoeShell {
         if tab == crate::network_popup::NetworkTab::Wifi {
             self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         } else {
-            // Back to the Status tab: re-poll so it reflects the current primary
-            // connection (it may have changed while the WLAN tab was open).
-            self.network_controller.poll();
+            // Back to the Status tab: re-read so it reflects the current
+            // primary connection; the result repaints when it differs.
+            self.request_network_read();
         }
         self.network_dirty = true;
         self.draw_network_popup(qh, crate::wayland::RepaintReason::Pointer);

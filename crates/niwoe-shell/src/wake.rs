@@ -58,6 +58,7 @@ impl crate::wayland::NiwoeShell {
         self.poll_launcher_icons_warm(qh);
         self.poll_settings_refresh(qh);
         self.poll_deck_mutations(qh);
+        self.poll_network_read(qh);
         self.show_wallpaper(qh);
         if crate::network::take_action_done() {
             self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Network);

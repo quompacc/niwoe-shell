@@ -381,17 +381,12 @@ impl NiwoeShell {
         self.reschedule_tick();
         self.network_popup_tab = crate::network_popup::NetworkTab::Status;
         crate::quick_settings_popup::reset_keyboard_focus();
-        // Refresh the live network state on open so the Status tab always shows
-        // the current primary connection (e.g. right after connecting Wi-Fi or
-        // unplugging the cable), not the last timer-polled snapshot.
-        let network_poll_started = std::time::Instant::now();
-        self.network_controller.poll();
-        if network_poll_started.elapsed() >= std::time::Duration::from_millis(50) {
-            tracing::warn!(
-                elapsed_ms = network_poll_started.elapsed().as_millis(),
-                "slow system deck network poll"
-            );
-        }
+        // Read the live state on open, off the event loop: the menu shows
+        // the last state at once and repaints if the read differs. The
+        // Wi-Fi list is read too; nmcli rescans when its results are old.
+        // While open, nmcli monitor's events refresh both.
+        self.request_network_read();
+        self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Bluetooth);
         self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
         self.network_layer.set_margin(

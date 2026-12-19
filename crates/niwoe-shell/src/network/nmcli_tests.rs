@@ -186,8 +186,10 @@ fn integration_real_nmcli_can_be_polled() {
         return;
     }
 
+    let state = super::read_state();
     let mut controller = NetworkController::new();
-    let state = controller.poll().clone();
+    controller.apply(state.clone());
+    assert_eq!(controller.state(), &state);
     assert!(matches!(
         state,
         NetworkState::Connected { .. } | NetworkState::Disconnected | NetworkState::Offline
