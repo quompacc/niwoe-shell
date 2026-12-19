@@ -25,6 +25,7 @@ mod launcher;
 mod network;
 mod network_popup;
 mod network_watch;
+mod niri_settings;
 mod notification_popup;
 mod notifications;
 mod panel;
@@ -195,6 +196,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut event_loop = EventLoop::try_new()?;
     let (mut shell, qh) = wayland::initialize(&mut event_loop)?;
     activate_user_session();
+    niri_settings::sync_from_config(&niwoe_config::NiwoeConfig::load());
     // Stage private toolkit files. Never overwrite another desktop's shared
     // KDE/GTK preferences; the appearance portal publishes our colour scheme.
     theme_export::export_theme(&shell.theme);

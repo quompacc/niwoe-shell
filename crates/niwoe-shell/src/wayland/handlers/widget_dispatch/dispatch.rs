@@ -203,9 +203,11 @@ impl NiwoeShell {
                 if self.cursor_size != size {
                     self.cursor_size = size;
                     self.request_settings_refresh(crate::settings_view::SettingsCategory::Cursor);
-                    // Saved only: niri does not read config.toml, so the live
-                    // cursor follows once the shell writes niri's config.
                     niwoe_config::NiwoeConfig::save_cursor(&self.cursor_theme, size);
+                    crate::niri_settings::write(
+                        "cursor",
+                        crate::niri_settings::cursor_kdl(&self.cursor_theme, size),
+                    );
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
@@ -213,8 +215,11 @@ impl NiwoeShell {
                 if let Some(name) = self.available_cursor_themes.get(idx).cloned() {
                     if self.cursor_theme != name {
                         self.cursor_theme = name.clone();
-                        // Saved only, like the cursor size above.
                         niwoe_config::NiwoeConfig::save_cursor(&name, self.cursor_size);
+                        crate::niri_settings::write(
+                            "cursor",
+                            crate::niri_settings::cursor_kdl(&name, self.cursor_size),
+                        );
                     }
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
