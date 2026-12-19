@@ -368,6 +368,16 @@ impl NiwoeShell {
         // Background layer, behind every window.
         self.launcher_layer
             .set_layer(smithay_client_toolkit::shell::wlr_layer::Layer::Top);
+        // The unmap also reset anchors and size: no anchors with width 0
+        // would make the next commit (a second close, as locking does) a
+        // protocol error that ends the shell. Keep a valid state pending.
+        self.launcher_layer.set_anchor(
+            smithay_client_toolkit::shell::wlr_layer::Anchor::TOP
+                | smithay_client_toolkit::shell::wlr_layer::Anchor::BOTTOM
+                | smithay_client_toolkit::shell::wlr_layer::Anchor::LEFT
+                | smithay_client_toolkit::shell::wlr_layer::Anchor::RIGHT,
+        );
+        self.launcher_layer.set_size(0, 0);
         self.launcher_dirty = false;
     }
 }
