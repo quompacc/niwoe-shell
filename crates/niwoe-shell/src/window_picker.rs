@@ -84,7 +84,6 @@ fn fill(pm: &mut tiny_skia::PixmapMut<'_>, rect: Rect, color: niwoe_tokens::Colo
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn draw(
     canvas: &mut [u8],
     width: u32,

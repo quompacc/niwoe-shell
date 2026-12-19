@@ -100,7 +100,6 @@ fn window(title: &str) -> PanelWindowEntry {
 }
 
 /// Lay out a panel and return its click zones and the root layout.
-#[allow(clippy::too_many_arguments)]
 fn layout_panel(
     width: u32,
     active: u8,
