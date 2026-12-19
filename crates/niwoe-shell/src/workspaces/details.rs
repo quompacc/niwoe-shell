@@ -61,7 +61,7 @@ pub(super) fn draw(
             if enabled {
                 theme.colors.text
             } else {
-                theme.colors.text_dim
+                crate::ui::tokens::glass_dim_from_config(theme)
             },
         );
         if enabled {
@@ -82,6 +82,6 @@ pub(super) fn draw(
             w: width - 2 * button_width,
             h: LAYOUT.navigation_height,
         },
-        theme.colors.text_dim,
+        crate::ui::tokens::glass_dim_from_config(theme),
     );
 }

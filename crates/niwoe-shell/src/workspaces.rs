@@ -155,7 +155,7 @@ pub fn draw_workspace_popup(
         let text_color = if is_active || is_occupied || is_hovered {
             colors.text
         } else {
-            colors.text_dim
+            crate::ui::tokens::glass_dim_from_config(theme)
         };
         let state_label = if is_active {
             "AKTIV"
@@ -177,7 +177,7 @@ pub fn draw_workspace_popup(
             if is_active {
                 colors.accent
             } else {
-                colors.text_dim
+                crate::ui::tokens::glass_dim_from_config(theme)
             },
         );
         if is_occupied && !is_active {
@@ -189,7 +189,7 @@ pub fn draw_workspace_popup(
                     w: dot_size,
                     h: dot_size,
                 },
-                colors.text_dim,
+                crate::ui::tokens::glass_dim_from_config(theme),
                 dot_size,
             );
         }

@@ -33,6 +33,8 @@ pub(crate) struct Frame {
     /// The picture's darkest and brightest region once blurred; sets how
     /// much the shell's glass must cover it.
     pub(crate) backdrop: niwoe_tokens::Backdrop,
+    /// The same behind the bar alone (the top rows it covers).
+    pub(crate) bar_backdrop: niwoe_tokens::Backdrop,
 }
 
 /// Side of the square regions averaged for [`backdrop_of`], in pixels;
@@ -116,13 +118,14 @@ fn render(request: &Request) -> Frame {
         request.height,
         request.background,
     );
-    frame.backdrop = backdrop_of(&frame);
+    frame.backdrop = backdrop_of(&frame, frame.height);
+    frame.bar_backdrop = backdrop_of(&frame, niwoe_tokens::Panel::DEFAULT.window_reservation());
     frame
 }
 
 /// Grey levels (by luminance) of the darkest and brightest region of the
-/// frame, each region averaged as a blur would.
-pub(crate) fn backdrop_of(frame: &Frame) -> niwoe_tokens::Backdrop {
+/// frame's top `rows`, each region averaged as a blur would.
+pub(crate) fn backdrop_of(frame: &Frame, rows: u32) -> niwoe_tokens::Backdrop {
     let linear = |v: u8| {
         let s = v as f32 / 255.0;
         if s <= 0.04045 {
@@ -131,7 +134,7 @@ pub(crate) fn backdrop_of(frame: &Frame) -> niwoe_tokens::Backdrop {
             ((s + 0.055) / 1.055).powf(2.4)
         }
     };
-    let (w, h) = (frame.width as usize, frame.height as usize);
+    let (w, h) = (frame.width as usize, rows.min(frame.height) as usize);
     let (mut darkest, mut brightest) = (f32::MAX, f32::MIN);
     for by in (0..h).step_by(BACKDROP_REGION) {
         for bx in (0..w).step_by(BACKDROP_REGION) {
@@ -195,6 +198,7 @@ pub(crate) fn compose(
         height,
         pixels,
         backdrop: niwoe_tokens::Backdrop::Unblurred,
+        bar_backdrop: niwoe_tokens::Backdrop::Unblurred,
     };
     let Some(image) = image.filter(|i| i.width() > 0 && i.height() > 0) else {
         return frame;
@@ -299,7 +303,7 @@ mod tests {
             Color::rgb(9, 9, 9),
         );
         assert_eq!(
-            backdrop_of(&frame),
+            backdrop_of(&frame, 32),
             niwoe_tokens::Backdrop::Blurred {
                 darkest: 0,
                 brightest: 255

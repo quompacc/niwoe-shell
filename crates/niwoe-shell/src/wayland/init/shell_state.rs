@@ -53,6 +53,7 @@ NiwoeShell {
         surfaces_lost: false,
         surface_rebuild_attempts: 0,
         backdrop: niwoe_tokens::Backdrop::Unblurred,
+        bar_backdrop: niwoe_tokens::Backdrop::Unblurred,
         wallpaper: Default::default(),
         notification_buffer: None,
         pool,

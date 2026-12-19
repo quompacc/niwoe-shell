@@ -30,7 +30,10 @@ impl NiwoeShell {
         ThemeRenderSignature {
             font_ui: self.theme.fonts.ui.clone(),
             colors: bytes,
-            glass_cover: (self.theme.decorations.glass_alpha * 255.0).round() as u8,
+            glass_cover: self
+                .theme
+                .decorations
+                .shell_surface_fill_alpha(niwoe_config::ThemeSurface::Panel),
         }
     }
 

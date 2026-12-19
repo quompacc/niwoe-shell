@@ -102,6 +102,12 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
   einer hellen Lichtkante oben. Die Deckung muss zusätzlich von der Helligkeit
   des Hintergrundbilds abhängen: Helles Glas über einem dunklen Bild braucht
   mehr Deckung, sonst fällt gedämpfter Text unter 4,5:1.
+- Gemessen wird getrennt: hinter der Leiste nur ihr Streifen oben, für die
+  Karten das ganze Bild (sie können überall aufgehen). Über dem hellen
+  Bergsee deckt die Leiste so 78 %, die Karten 87 % (Entwurf Runde 5: 84 %).
+- Gedämpfter Text auf Glas rückt 40 % zur vollen Textfarbe
+  (`Palette::on_glass`). So bleibt er bei dünnerem Glas lesbar. GTK und Qt
+  behalten die Palette unverändert.
 - Ohne Unschärfe (schwache Hardware, VM, abgeschaltet) muss alles deckend
   genauso lesbar sein.
 - Glas schwebt: ein weicher Schatten nach unten, nur außerhalb des Glases

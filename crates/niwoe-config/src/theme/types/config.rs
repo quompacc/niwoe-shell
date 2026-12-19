@@ -62,6 +62,11 @@ pub struct Decorations {
     pub glass: bool,
     /// Base fill opacity of the glass titlebar (0.0..1.0).
     pub glass_alpha: f32,
+    /// Cover of the bar's glass when it differs from `glass_alpha`: the
+    /// shell measures what lies behind the bar on its own. Set at run time,
+    /// never read from a theme file.
+    #[serde(skip)]
+    pub bar_glass_alpha: Option<f32>,
     /// Specular top-edge highlight strength (0.0..~1.5).
     pub glass_specular: f32,
     /// Use the textured blur-behind glass (frosted) instead of the
@@ -124,6 +129,7 @@ impl Default for Decorations {
             // High = opaque frosted surface (the launcher look the user signed
             // off on). Transparency stays a hint; the frost does the work.
             glass_alpha: niwoe_tokens::chrome::SURFACE_ALPHA as f32 / 255.0,
+            bar_glass_alpha: None,
             glass_specular: 0.6,
             glass_blur: true,
             // Strong frosted blur — the surfaces must read as milk-glass, not
@@ -181,7 +187,11 @@ impl Decorations {
         }
 
         // Shared approved material for panel, launcher and popups.
-        let opacity = self.glass_alpha.clamp(0.0, 1.0);
+        let opacity = match (surface, self.bar_glass_alpha) {
+            (ThemeSurface::Panel, Some(bar)) => bar,
+            _ => self.glass_alpha,
+        }
+        .clamp(0.0, 1.0);
         let tint_amount = opacity;
         let blur_radius = if self.glass_blur {
             self.glass_blur_radius.max(0.0)

@@ -21,6 +21,7 @@ impl NiwoeShell {
             return;
         };
         self.backdrop = frame.backdrop;
+        self.bar_backdrop = frame.bar_backdrop;
         self.update_glass(qh);
         if (frame.width, frame.height) != (self.desktop_width, self.desktop_height) {
             // The desktop was resized meanwhile; a newer request is running.
@@ -61,10 +62,10 @@ impl NiwoeShell {
         }
     }
 
-    /// The glass cover for the current mode, wallpaper and blur.
-    pub(crate) fn glass_cover(&self) -> f32 {
+    /// The glass cover over `backdrop` for the current mode and blur.
+    fn glass_cover(&self, backdrop: niwoe_tokens::Backdrop) -> f32 {
         let backdrop = if self.glass.blur() {
-            self.backdrop
+            backdrop
         } else {
             niwoe_tokens::Backdrop::Unblurred
         };
@@ -72,14 +73,35 @@ impl NiwoeShell {
         f32::from(niwoe_tokens::glass_alpha(palette, backdrop)) / 255.0
     }
 
-    /// Set the glass cover and redraw the glass if it changed.
+    /// Put the covers into the theme: one for the bar, measured behind the
+    /// bar alone, one for every card, which may open anywhere. Returns
+    /// whether either changed.
+    pub(crate) fn set_glass_covers(&mut self) -> bool {
+        let cards = self.glass_cover(self.backdrop);
+        let bar = Some(self.glass_cover(self.bar_backdrop));
+        let decorations = &mut self.theme.decorations;
+        if (decorations.glass_alpha - cards).abs() < f32::EPSILON
+            && decorations.bar_glass_alpha == bar
+        {
+            return false;
+        }
+        decorations.glass_alpha = cards;
+        decorations.bar_glass_alpha = bar;
+        true
+    }
+
+    /// Set the glass covers and redraw the glass if they changed.
     pub(crate) fn update_glass(&mut self, qh: &QueueHandle<Self>) {
-        let cover = self.glass_cover();
-        if (self.theme.decorations.glass_alpha - cover).abs() < f32::EPSILON {
+        if !self.set_glass_covers() {
             return;
         }
-        self.theme.decorations.glass_alpha = cover;
-        info!("glass cover {:.0} % ({:?})", cover * 100.0, self.backdrop);
+        info!(
+            "glass cover: cards {:.0} % ({:?}), bar {:.0} % ({:?})",
+            self.theme.decorations.glass_alpha * 100.0,
+            self.backdrop,
+            self.theme.decorations.bar_glass_alpha.unwrap_or_default() * 100.0,
+            self.bar_backdrop
+        );
         self.launcher_dirty = true;
         self.calendar_dirty = true;
         self.workspace_dirty = true;

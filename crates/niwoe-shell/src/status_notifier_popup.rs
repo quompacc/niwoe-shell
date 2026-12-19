@@ -127,7 +127,7 @@ pub fn draw_status_notifier_menu(
         let color = if entry.enabled {
             colors.text
         } else {
-            colors.text_dim
+            crate::ui::tokens::glass_dim_from_config(theme)
         };
         painter.text_clipped(
             font,
@@ -147,7 +147,7 @@ pub fn draw_status_notifier_menu(
             PAD_X,
             height_i - 8,
             width - 2 * PAD_X,
-            colors.text_dim,
+            crate::ui::tokens::glass_dim_from_config(theme),
         );
     }
 }

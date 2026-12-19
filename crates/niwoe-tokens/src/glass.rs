@@ -32,8 +32,26 @@ pub const LIGHT_MIN_ALPHA: u8 = 140;
 pub const SAFETY_ALPHA: u8 = 10;
 /// Text on glass must reach this contrast (WCAG AA for body text).
 const TEXT_CONTRAST: f32 = 4.5;
+/// How far muted text on glass moves toward the full text colour. Glass lets
+/// the wallpaper through; a little more contrast in the muted text lets the
+/// glass stay thinner (Round 5: about 84 % over a bright picture instead of
+/// 95 %) while the text keeps 4.5:1.
+pub const GLASS_DIM_LIFT: f32 = 0.4;
 
-/// The tint cover (0..=255) for glass in `palette` over `backdrop`.
+impl Palette {
+    /// The palette text is drawn in on glass: muted text a little closer to
+    /// the full text colour ([`GLASS_DIM_LIFT`]). Every shell surface is
+    /// glass; GTK and Qt keep the plain palette.
+    pub fn on_glass(self) -> Palette {
+        Palette {
+            text_dim: self.text_dim.lerp(self.text, GLASS_DIM_LIFT),
+            ..self
+        }
+    }
+}
+
+/// The tint cover (0..=255) for glass over `backdrop`, with text drawn in
+/// `palette` (on the shell's glass: [`Palette::on_glass`]).
 pub fn glass_alpha(palette: Palette, backdrop: Backdrop) -> u8 {
     let Backdrop::Blurred { darkest, brightest } = backdrop else {
         return crate::chrome::SURFACE_ALPHA;
@@ -114,6 +132,18 @@ mod tests {
         };
         assert!(glass_alpha(Palette::DARK, bright) > glass_alpha(Palette::DARK, GREY));
         assert!(glass_alpha(Palette::LIGHT, bright) > glass_alpha(Palette::LIGHT, GREY));
+    }
+
+    #[test]
+    fn lifted_muted_text_lets_the_glass_thin_out() {
+        let bright = Backdrop::Blurred {
+            darkest: 12,
+            brightest: 242,
+        };
+        for palette in [Palette::DARK, Palette::LIGHT] {
+            assert!(glass_alpha(palette.on_glass(), bright) < glass_alpha(palette, bright));
+            assert_ne!(palette.on_glass().text_dim, palette.text);
+        }
     }
 
     #[test]

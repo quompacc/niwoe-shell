@@ -279,6 +279,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) surfaces_lost: bool,
     pub(crate) surface_rebuild_attempts: u8,
     pub(crate) backdrop: niwoe_tokens::Backdrop,
+    pub(crate) bar_backdrop: niwoe_tokens::Backdrop,
     pub(crate) notification_buffer: Option<Buffer>,
     pub(crate) pool: SlotPool,
     pub(crate) width: u32,

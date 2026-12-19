@@ -40,7 +40,7 @@ pub(crate) fn glass_foreground_from_config(config: &ThemeConfig) -> Color {
 }
 
 pub(crate) fn glass_dim_from_config(config: &ThemeConfig) -> Color {
-    config.colors.text_dim
+    palette_from_config(config).text_dim
 }
 
 pub(crate) fn glass_border_from_config(config: &ThemeConfig) -> Color {
@@ -69,7 +69,13 @@ fn radius_scale_from_config(config: &ThemeConfig) -> UiRadius {
     }
 }
 
+/// The theme's colours as the shell draws them: on glass
+/// (`niwoe_tokens::Palette::on_glass`).
 pub(crate) fn palette_from_config(config: &ThemeConfig) -> UiPalette {
+    plain_palette_from_config(config).on_glass()
+}
+
+fn plain_palette_from_config(config: &ThemeConfig) -> UiPalette {
     let colors = &config.colors;
     UiPalette {
         background: color_from_config(colors.background),
