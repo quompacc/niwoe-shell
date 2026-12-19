@@ -357,7 +357,8 @@ fn handle_key(state: &mut AppState, linux_key: u32) {
 
     match sym.raw() {
         xkbcommon::xkb::keysyms::KEY_Return | xkbcommon::xkb::keysyms::KEY_KP_Enter => {
-            if state.password.is_empty() {
+            // unlock_and_destroy before `locked` is a protocol error.
+            if state.password.is_empty() || !state.session_locked {
                 return;
             }
             let username = state.username.clone();

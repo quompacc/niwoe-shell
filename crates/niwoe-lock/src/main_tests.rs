@@ -122,6 +122,15 @@ fn return_with_empty_password_does_not_start_auth() {
 }
 
 #[test]
+fn return_before_the_session_is_locked_does_not_start_auth() {
+    let mut state = test_state();
+    handle_key(&mut state, KEY_A);
+    handle_key(&mut state, KEY_ENTER);
+    assert!(state.auth_rx.is_none());
+    assert_eq!(state.password.as_str(), "a");
+}
+
+#[test]
 fn typing_resets_failed_status_to_idle() {
     let mut state = test_state();
     state.status = LockStatus::Failed;
