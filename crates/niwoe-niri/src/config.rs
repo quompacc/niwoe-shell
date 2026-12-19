@@ -103,9 +103,45 @@ pub(crate) fn write_generated_in(
 
     let target = generated_path(dir, name);
     fs::create_dir_all(dir.join("generated"))?;
-    let partial = target.with_extension("kdl.partial");
-    fs::write(&partial, content)?;
-    fs::rename(&partial, &target)
+    write_atomic(&target, content.as_bytes())
+}
+
+/// Unique sibling temp file (`create_new`), fsync, rename; an existing file
+/// keeps its permission bits, a new one gets 0644 because niri reads it.
+/// (Same scheme as `niwoe_config::atomic_file`; this crate stays free of
+/// other NIWOE dependencies.)
+fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    use std::{
+        io::Write,
+        os::unix::fs::{OpenOptionsExt, PermissionsExt},
+        time::{SystemTime, UNIX_EPOCH},
+    };
+    let mode = fs::metadata(path)
+        .map(|m| m.permissions().mode() & 0o7777)
+        .unwrap_or(0o644);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or_default();
+    let mut name = std::ffi::OsString::from(".");
+    name.push(path.file_name().unwrap_or_default());
+    name.push(format!(".{}-{nanos}.tmp", std::process::id()));
+    let temp = path.with_file_name(name);
+    let result = (|| {
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(mode)
+            .open(&temp)?;
+        file.set_permissions(fs::Permissions::from_mode(mode))?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        fs::rename(&temp, path)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
 }
 
 fn validate(config: &Path) -> io::Result<()> {
@@ -172,6 +208,26 @@ mod tests {
 
     fn scratch() -> TempDir {
         TempDir::new().unwrap()
+    }
+
+    #[test]
+    fn atomic_write_keeps_mode_and_leaves_no_temp_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = scratch();
+        let path = dir.0.join("x.kdl");
+        write_atomic(&path, b"one").unwrap();
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o644
+        );
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        write_atomic(&path, b"two").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"two");
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
     }
 
     #[test]

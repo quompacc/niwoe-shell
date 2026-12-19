@@ -123,19 +123,13 @@ fn write_file(path: &Path, contents: &str) {
     if fs::read_to_string(path).is_ok_and(|old| old == contents) {
         return;
     }
-    if let Some(parent) = path.parent() {
-        if let Err(e) = fs::create_dir_all(parent) {
-            tracing::warn!("theme_export: mkdir {:?}: {}", parent, e);
-            return;
-        }
-    }
     backup_user_file(path);
-    let mut temp = path.as_os_str().to_owned();
-    temp.push(".niwoe-tmp");
-    let temp = PathBuf::from(temp);
-    if let Err(e) = fs::write(&temp, contents).and_then(|()| fs::rename(&temp, path)) {
+    if let Err(e) = niwoe_config::atomic_file::write_atomic(
+        path,
+        contents.as_bytes(),
+        niwoe_config::atomic_file::MODE_SHARED,
+    ) {
         tracing::warn!("theme_export: write {:?}: {}", path, e);
-        let _ = fs::remove_file(&temp);
     }
 }
 

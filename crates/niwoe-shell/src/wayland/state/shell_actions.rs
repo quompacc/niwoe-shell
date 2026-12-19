@@ -98,17 +98,18 @@ impl NiwoeShell {
     }
 
     pub(crate) fn save_hidden_apps(&self) {
-        let dir = hidden_apps_path();
-        if let Some(parent) = std::path::Path::new(&dir).parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
+        let path = hidden_apps_path();
         let content: String = self
             .hidden_execs
             .iter()
             .map(|s| s.as_str())
             .collect::<Vec<_>>()
             .join("\n");
-        let _ = std::fs::write(&dir, content);
+        let _ = niwoe_config::atomic_file::write_atomic(
+            std::path::Path::new(&path),
+            content.as_bytes(),
+            niwoe_config::atomic_file::MODE_PRIVATE,
+        );
     }
 
     pub(crate) fn spawn_file_picker(&mut self) {

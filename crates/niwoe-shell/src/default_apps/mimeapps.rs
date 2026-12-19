@@ -159,12 +159,11 @@ fn with_defaults(text: &str, desktop_id: &str, mimes: &[&str]) -> String {
 }
 
 fn write_atomic(path: &Path, content: &str) -> std::io::Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let partial = path.with_extension("list.partial");
-    std::fs::write(&partial, content)?;
-    std::fs::rename(&partial, path)
+    niwoe_config::atomic_file::write_atomic(
+        path,
+        content.as_bytes(),
+        niwoe_config::atomic_file::MODE_SHARED,
+    )
 }
 
 #[cfg(test)]
