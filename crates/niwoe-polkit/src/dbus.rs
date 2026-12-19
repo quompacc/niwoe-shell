@@ -44,7 +44,6 @@ pub struct AuthRequest {
     // polkit-Protokolldaten, noch nicht im Auth-Dialog gerendert.
     #[allow(dead_code)]
     pub icon_name: String,
-    #[allow(dead_code)]
     pub details: HashMap<String, String>,
     pub cookie: String,
     pub identities: Vec<Identity>,

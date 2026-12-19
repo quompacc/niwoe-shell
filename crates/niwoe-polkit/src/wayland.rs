@@ -50,6 +50,8 @@ pub struct ActiveAuth {
     #[allow(dead_code)]
     pub action_id: String,
     pub message: String,
+    /// Command and action, wrapped once when the request arrives.
+    pub details: Vec<crate::details::Section>,
     pub cookie: String,
     pub identity: Identity,
     pub password: Zeroizing<String>,
@@ -94,8 +96,7 @@ struct PopupSurface {
 // PopupSurface is only ever touched on the main thread (calloop driver).
 unsafe impl Send for AppState {}
 
-const POPUP_W: u32 = 520;
-const POPUP_H: u32 = 340;
+const POPUP_W: u32 = ui::CARD_W;
 
 include!("wayland/state.rs");
 include!("wayland/dispatch.rs");

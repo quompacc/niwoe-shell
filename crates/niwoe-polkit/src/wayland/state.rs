@@ -54,9 +54,11 @@ impl AppState {
             identity = %identity.username,
             "polkit: opening auth popup"
         );
+        let details = crate::details::sections(&req.action_id, &req.details, ui::CONTENT_W);
         self.active = Some(ActiveAuth {
+            message: crate::details::sanitize(&req.message),
+            details,
             action_id: req.action_id,
-            message: req.message,
             cookie: req.cookie,
             identity,
             password: Zeroizing::new(String::new()),
@@ -140,6 +142,10 @@ impl AppState {
             warn!("polkit: no layer_shell global yet");
             return;
         };
+        let height = self
+            .active
+            .as_ref()
+            .map_or_else(|| ui::card_height(&[]), |a| ui::card_height(&a.details));
         let surface = compositor.create_surface(qh, ());
         let layer_surface = layer_shell.get_layer_surface(
             &surface,
@@ -149,7 +155,7 @@ impl AppState {
             qh,
             (),
         );
-        layer_surface.set_size(POPUP_W, POPUP_H);
+        layer_surface.set_size(POPUP_W, height);
         layer_surface
             .set_keyboard_interactivity(zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive);
         // No anchor → centered by the compositor.
@@ -158,7 +164,7 @@ impl AppState {
             surface,
             layer_surface,
             width: POPUP_W,
-            height: POPUP_H,
+            height,
             configured: false,
             shm_ptr: std::ptr::null_mut(),
             shm_size: 0,
@@ -270,6 +276,7 @@ impl AppState {
             password_len: active.password.chars().count(),
             status: active.status,
             hint: "Enter zum Bestätigen · Esc zum Abbrechen",
+            details: &active.details,
         };
         ui::render(pixels, w, h, &self.theme, &view);
 

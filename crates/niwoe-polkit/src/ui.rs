@@ -9,8 +9,22 @@
 use niwoe_config::{Color as ThemeColor, ThemeConfig, ThemeSurface};
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, PixmapMut, Transform};
 
+use crate::details::{self, Section};
+
 pub const CARD_W: u32 = 520;
-pub const CARD_H: u32 = 340;
+/// Card height without detail blocks.
+const CARD_H: u32 = 340;
+/// Width of the text column inside the card.
+pub const CONTENT_W: f32 = CARD_W as f32 - 56.0;
+
+/// Detail blocks start below the (at most two) message lines.
+const DETAILS_TOP: f32 = 136.0;
+const DETAIL_LABEL_SIZE: f32 = 12.0;
+const DETAIL_LABEL_STEP: f32 = 18.0;
+const DETAIL_LINE_STEP: f32 = 20.0;
+const DETAIL_GAP: f32 = 8.0;
+/// Space between the last detail block and the identity.
+const DETAILS_BOTTOM_GAP: f32 = 16.0;
 
 const FIELD_W: f32 = 420.0;
 const FIELD_H: f32 = 44.0;
@@ -29,6 +43,24 @@ pub struct View<'a> {
     pub password_len: usize,
     pub status: Status,
     pub hint: &'a str,
+    pub details: &'a [Section],
+}
+
+/// Extra height the detail blocks need.
+fn details_height(details: &[Section]) -> f32 {
+    if details.is_empty() {
+        return 0.0;
+    }
+    let blocks: f32 = details
+        .iter()
+        .map(|s| DETAIL_LABEL_STEP + s.lines.len() as f32 * DETAIL_LINE_STEP)
+        .sum();
+    blocks + (details.len() - 1) as f32 * DETAIL_GAP + DETAILS_BOTTOM_GAP
+}
+
+/// Height of the card (and the surface) for these detail blocks.
+pub fn card_height(details: &[Section]) -> u32 {
+    CARD_H + details_height(details).ceil() as u32
 }
 
 /// Render the popup into `pixels` (RGBA, width*height*4 bytes).
@@ -55,10 +87,11 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
         // Transparent outside — the rounded card sits over the screen.
         fill_rect(&mut pm_mut, 0.0, 0.0, width as f32, height as f32, 0.0, 0);
 
+        let card_h = card_height(view.details);
         let cx = width as f32 / 2.0;
         let cy = height as f32 / 2.0;
         let card_x = cx - CARD_W as f32 / 2.0;
-        let card_y = cy - CARD_H as f32 / 2.0;
+        let card_y = cy - card_h as f32 / 2.0;
 
         // Subtle 1-px hairline border under the card for separation
         // against bright wallpapers (the light theme).
@@ -67,7 +100,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
             card_x - 1.0,
             card_y - 1.0,
             CARD_W as f32 + 2.0,
-            CARD_H as f32 + 2.0,
+            card_h as f32 + 2.0,
             radius + 1.0,
             border,
         );
@@ -76,7 +109,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
             card_x,
             card_y,
             CARD_W as f32,
-            CARD_H as f32,
+            card_h as f32,
             radius,
             card_bg,
         );
@@ -99,23 +132,51 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
 
         // Polkit message — 2-line max with ellipsis.
         let mut msg_y = card_y + 86.0;
-        let max_w = CARD_W as f32 - 56.0;
-        let msg_lines = wrap_text(14.0, view.message, max_w, 2);
+        let msg_lines = wrap_text(14.0, view.message, CONTENT_W, 2);
         for line in &msg_lines {
             draw_text_centered(&mut pm_mut, 14.0, cx, msg_y, line, dim);
             msg_y += 22.0;
         }
 
+        // What will run: command and action, left-aligned in quiet text.
+        let text_x = cx - CONTENT_W / 2.0;
+        let mut detail_y = card_y + DETAILS_TOP;
+        for section in view.details {
+            draw_text_top(
+                &mut pm_mut,
+                DETAIL_LABEL_SIZE,
+                text_x,
+                detail_y,
+                section.label,
+                dim,
+            );
+            detail_y += DETAIL_LABEL_STEP;
+            for line in &section.lines {
+                draw_text_top(
+                    &mut pm_mut,
+                    details::VALUE_SIZE,
+                    text_x,
+                    detail_y,
+                    line,
+                    dim,
+                );
+                detail_y += DETAIL_LINE_STEP;
+            }
+            detail_y += DETAIL_GAP;
+        }
+        // Everything below moves down by the height of the detail blocks.
+        let shift = details_height(view.details);
+
         // Identity — prominent. Username in full text color, label in dim.
         let id_label = "Anmelden als";
-        let id_label_y = card_y + 148.0;
+        let id_label_y = card_y + shift + 148.0;
         draw_text_centered(&mut pm_mut, 12.0, cx, id_label_y, id_label, dim);
-        let id_name_y = card_y + 166.0;
+        let id_name_y = card_y + shift + 166.0;
         draw_text_centered(&mut pm_mut, 18.0, cx, id_name_y, view.username, text);
 
         // Password field.
         let field_x = cx - FIELD_W / 2.0;
-        let field_y = card_y + 208.0;
+        let field_y = card_y + shift + 208.0;
         let border_col = if view.status == Status::Failed {
             err
         } else {
@@ -174,7 +235,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
             &mut pm_mut,
             12.0,
             cx,
-            card_y + CARD_H as f32 - 28.0,
+            card_y + card_h as f32 - 28.0,
             status_text,
             status_col,
         );
@@ -297,6 +358,12 @@ pub fn draw_text_centered(
     draw_text(pm, size, pen_x, baseline_y, text, col);
 }
 
+/// Left-aligned text whose glyph top sits at `top_y`.
+fn draw_text_top(pm: &mut PixmapMut, size: f32, x: f32, top_y: f32, text: &str, col: u32) {
+    let m = measure_text(size, text);
+    draw_text(pm, size, x, top_y + m.ascent, text, col);
+}
+
 fn wrap_text(size: f32, text: &str, max_w: f32, max_lines: usize) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut current = String::new();
@@ -353,6 +420,24 @@ mod tests {
         let c = ThemeColor::rgb(10, 20, 30);
         let packed = u32_from_color(c, 200);
         assert_eq!(rgba_to_color(packed), Color::from_rgba8(10, 20, 30, 200));
+    }
+
+    #[test]
+    fn card_grows_with_the_detail_blocks() {
+        assert_eq!(card_height(&[]), CARD_H);
+        let one = [Section {
+            label: "Aktion",
+            lines: vec!["a".into()],
+        }];
+        let two = [
+            Section {
+                label: "Befehl",
+                lines: vec!["a".into(), "b".into(), "c".into()],
+            },
+            one[0].clone(),
+        ];
+        assert!(card_height(&one) > CARD_H);
+        assert!(card_height(&two) > card_height(&one));
     }
 
     #[test]
