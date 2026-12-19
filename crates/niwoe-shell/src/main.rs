@@ -127,9 +127,9 @@ pub const NOTIFICATION_RIGHT_MARGIN: i32 = niwoe_tokens::Notifications::DEFAULT.
 pub const POWER_ARM_TIMEOUT_MS: u128 = 4000;
 
 const DEFAULT_PINNED_PROGRAMS: [(&str, &str, &str); 3] = [
-    ("Term", "alacritty", "utilities-terminal"),
-    ("Web", "chromium", "chrome"),
-    ("Files", "nemo", "system-file-manager"),
+    ("Terminal", "foot", "utilities-terminal"),
+    ("Browser", "chromium", "chromium"),
+    ("Dateien", "nemo", "system-file-manager"),
 ];
 
 pub(crate) fn default_pinned_apps() -> Vec<PinnedApp> {
@@ -377,10 +377,10 @@ mod tests {
     fn default_pinned_apps_contains_expected_entries() {
         let pinned = default_pinned_apps();
         assert_eq!(pinned.len(), 3);
-        assert_eq!(pinned[0].label, "Term");
+        assert_eq!(pinned[0].label, "Terminal");
         assert_eq!(pinned[0].icon_name.as_deref(), Some("utilities-terminal"));
-        assert_eq!(pinned[1].label, "Web");
-        assert_eq!(pinned[2].label, "Files");
+        assert_eq!(pinned[1].label, "Browser");
+        assert_eq!(pinned[2].label, "Dateien");
         assert_eq!(pinned[2].icon_name.as_deref(), Some("system-file-manager"));
 
         assert_eq!(
@@ -388,7 +388,7 @@ mod tests {
                 .iter()
                 .map(|app| app.program.as_str())
                 .collect::<Vec<_>>(),
-            ["alacritty", "chromium", "nemo"]
+            ["foot", "chromium", "nemo"]
         );
     }
 }
