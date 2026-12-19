@@ -8,10 +8,15 @@
 //! up, a restart that fails early (niri busy right after a crash) is just
 //! another quick failure, and a shell that keeps crashing is started again
 //! after growing pauses instead of leaving the session without a bar.
+//! A shell that ended because the compositor is gone (the session ended,
+//! niri quit) is final too: without niri there is nothing to come back to.
 
 use std::time::Duration;
 
 use niwoe_guard::{Ended, Next};
+
+/// Exit code of a shell that found no compositor any more.
+pub(crate) const NO_COMPOSITOR: u8 = 3;
 
 /// Quick crashes in a row after which restarts slow down.
 const MAX_QUICK_FAILURES: u32 = 5;
@@ -21,7 +26,11 @@ const MAX_SLOW_PAUSE: Duration = Duration::from_secs(60);
 
 pub(crate) fn decide(ended: &Ended) -> Next {
     let code = ended.exit_code();
-    if ended.code == Some(0) || ended.stopped_on_request() || !ended.ever_reported {
+    if ended.code == Some(0)
+        || ended.code == Some(i32::from(NO_COMPOSITOR))
+        || ended.stopped_on_request()
+        || !ended.ever_reported
+    {
         return Next::Exit(code);
     }
     if ended.quick_failures >= MAX_QUICK_FAILURES {
@@ -69,6 +78,19 @@ mod tests {
     fn a_normal_end_or_a_stop_request_does_not() {
         assert_eq!(decide(&up(Some(0), None)), Next::Exit(0));
         assert_eq!(decide(&up(None, Some(libc::SIGTERM))), Next::Exit(1));
+    }
+
+    #[test]
+    fn a_lost_compositor_ends_the_guard() {
+        let code = Some(i32::from(NO_COMPOSITOR));
+        assert_eq!(decide(&up(code, None)), Next::Exit(NO_COMPOSITOR));
+        // Also when it is a restart that finds niri gone.
+        let restart = Ended {
+            reported: false,
+            quick_failures: MAX_QUICK_FAILURES + 3,
+            ..up(code, None)
+        };
+        assert_eq!(decide(&restart), Next::Exit(NO_COMPOSITOR));
     }
 
     #[test]

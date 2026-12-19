@@ -226,9 +226,20 @@ fn run_shell() -> u8 {
         Ok(()) => 0,
         Err(error) => {
             tracing::error!("shell ended: {error}");
-            1
+            if compositor_gone() {
+                tracing::info!("no Wayland compositor any more; not starting the shell again");
+                guard::NO_COMPOSITOR
+            } else {
+                1
+            }
         }
     }
+}
+
+/// Whether no compositor takes connections any more: niri has ended (the
+/// session is over), so starting the shell again would only spin.
+fn compositor_gone() -> bool {
+    wayland_client::Connection::connect_to_env().is_err()
 }
 
 fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
