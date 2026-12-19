@@ -390,6 +390,29 @@ Leiste und Hub“ (privates Artifact):
   abgenommen und stehen in `DESIGN.md`. Helles Wallpaper: das des Nutzers
   (`Quompass_TwistGreen_hell_16x10.png`), es wirkt ruhiger.
 
+## Pflicht: Bildschirme wachen zuverlässig auf (Nutzer, 19.12.2026)
+
+Anlass: Unter KDE auf dem Host gehen die Bildschirme in den Stromsparmodus und
+wachen danach oft nicht mehr auf, zu sehen ist nur der Mauszeiger. Das darf
+unter NIWOE nicht passieren („Das muss sitzen“).
+
+Stand des Wegs: swayidle ruft nach der Leerlaufzeit
+`niri msg action power-off-monitors` auf (`idle.rs`); das Aufwecken bei
+Eingabe übernimmt niri selbst, nicht die Shell. Ein Absturz der Shell
+beendet nur swayidle, das Aufwecken bleibt also bei niri.
+
+Vor Phase 5 auf echter Hardware prüfen (NVIDIA RTX 4070 SUPER, mehrere
+Monitore), nicht nur in der VM:
+- Leerlauf → aus → Maus, Taste, Klick weckt; jeder Monitor kommt mit Bild
+  zurück, nicht nur der Zeiger.
+- Dasselbe mit Sperrbildschirm davor und danach (niwoe-lock bleibt oben).
+- Lange aus (über eine Stunde), Monitor währenddessen getrennt und wieder
+  angesteckt, Monitor selbst im Standby.
+- Suspend und Resume über elogind.
+- Was passiert, wenn die Shell im ausgeschalteten Zustand abstürzt.
+- Ergebnisse und Abhilfen (z. B. niri-Einstellungen, NVIDIA-Treiberoptionen
+  wie `nvidia-drm.modeset=1`, Preserve-Video-Memory) hier festhalten.
+
 ## Offen für später
 
 - `actions/checkout` und `actions/cache` auf eine Version mit Node.js 24
