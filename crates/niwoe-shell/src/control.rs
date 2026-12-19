@@ -4,10 +4,13 @@
 //! `$XDG_RUNTIME_DIR/niwoe/shell.sock`. The listener sits in the calloop
 //! event loop, so nothing wakes up until a command arrives.
 
+use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::time::Duration;
+use std::path::Path;
+use std::time::{Duration, Instant};
 
 use niwoe_ctl::{Command, LaunchTarget, VolumeChange};
 use smithay_client_toolkit::reexports::calloop::{
@@ -23,13 +26,15 @@ pub(crate) fn insert_source(
     event_loop: &mut EventLoop<'_, NiwoeShell>,
     qh: wayland_client::QueueHandle<NiwoeShell>,
 ) {
-    let Some(listener) = bind() else {
+    let Some((listener, lock)) = bind() else {
         return;
     };
     let source = Generic::new(listener, Interest::READ, Mode::Level);
     let inserted = event_loop
         .handle()
         .insert_source(source, move |_, listener, shell| {
+            // Held as long as the socket is served.
+            let _held = &lock;
             loop {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
@@ -54,7 +59,31 @@ pub(crate) fn insert_source(
     }
 }
 
-fn bind() -> Option<UnixListener> {
+/// Take `shell.sock.lock` next to the socket: only its holder may replace
+/// a socket file, so two shells starting at once cannot unlink each
+/// other's live socket. The kernel releases the lock when a shell dies.
+fn lock_socket(dir: &Path) -> std::io::Result<Option<File>> {
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+        .open(dir.join("shell.sock.lock"))?;
+    // SAFETY: flock borrows the valid descriptor; File owns its lifetime.
+    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+        return Ok(Some(file));
+    }
+    let error = std::io::Error::last_os_error();
+    if error.kind() == std::io::ErrorKind::WouldBlock {
+        Ok(None)
+    } else {
+        Err(error)
+    }
+}
+
+fn bind() -> Option<(UnixListener, File)> {
     let Some(path) = niwoe_ctl::socket_path() else {
         tracing::warn!("XDG_RUNTIME_DIR unset; running without the control socket");
         return None;
@@ -68,6 +97,20 @@ fn bind() -> Option<UnixListener> {
         tracing::warn!("control socket directory {}: {error}", dir.display());
         return None;
     }
+    let lock = match lock_socket(dir) {
+        Ok(Some(lock)) => lock,
+        Ok(None) => {
+            tracing::warn!(
+                "another shell serves {}; not taking it over",
+                path.display()
+            );
+            return None;
+        }
+        Err(error) => {
+            tracing::warn!("control socket lock in {}: {error}", dir.display());
+            return None;
+        }
+    };
     if path.exists() {
         if UnixStream::connect(&path).is_ok() {
             tracing::warn!(
@@ -92,18 +135,27 @@ fn bind() -> Option<UnixListener> {
         return None;
     }
     tracing::info!("control socket ready at {}", path.display());
-    Some(listener)
+    Some((listener, lock))
 }
 
-/// Read one line; a client that stalls is dropped after a short wait.
+/// Longest a client may take for its whole command line. The event loop
+/// waits for it, so a client that trickles bytes is dropped in time.
+const READ_DEADLINE: Duration = Duration::from_millis(250);
+
+/// Read one line within [`READ_DEADLINE`] in total.
 fn read_command(stream: &mut UnixStream) -> Result<Command, String> {
     stream.set_nonblocking(false).map_err(|e| e.to_string())?;
-    stream
-        .set_read_timeout(Some(Duration::from_millis(200)))
-        .map_err(|e| e.to_string())?;
+    let deadline = Instant::now() + READ_DEADLINE;
     let mut buffer = [0u8; niwoe_ctl::MAX_LINE];
     let mut used = 0;
     while used < buffer.len() && !buffer[..used].contains(&b'\n') {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err("Befehl kam nicht rechtzeitig".into());
+        }
+        stream
+            .set_read_timeout(Some(left))
+            .map_err(|e| e.to_string())?;
         match stream.read(&mut buffer[used..]) {
             Ok(0) => break,
             Ok(n) => used += n,
@@ -184,6 +236,35 @@ mod tests {
         let (mut client, mut server) = pair();
         client.write_all(&[b'a'; niwoe_ctl::MAX_LINE]).unwrap();
         assert!(read_command(&mut server).is_err());
+    }
+
+    #[test]
+    fn a_trickling_client_is_cut_off_at_the_total_deadline() {
+        let (mut client, mut server) = pair();
+        let writer = std::thread::spawn(move || {
+            for _ in 0..20 {
+                if client.write_all(b"v").is_err() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        });
+        let started = Instant::now();
+        assert!(read_command(&mut server).is_err());
+        assert!(started.elapsed() < READ_DEADLINE * 2);
+        drop(server);
+        writer.join().unwrap();
+    }
+
+    #[test]
+    fn only_one_shell_holds_the_socket_lock() {
+        let dir = std::env::temp_dir().join(format!("niwoe-ctl-lock-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let first = lock_socket(&dir).unwrap().expect("first shell");
+        assert!(lock_socket(&dir).unwrap().is_none());
+        drop(first);
+        assert!(lock_socket(&dir).unwrap().is_some());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
