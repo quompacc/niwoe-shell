@@ -416,8 +416,13 @@ sollen kommen.
 
 Offen in Phase 4:
 
-- Runde 5 umsetzen: Sperrbildschirm, Einstellungen, Statusmenü; Glas
-  sichtbar machen (Deckung nur hinter dem Glas messen), Schatten.
+- Runde 5 umsetzen: Sperrbildschirm (Unschärfe des Bildes selbst rechnen,
+  Uhr mit Minutentakt), Einstellungen als Glaskarte, Statusmenü in Kacheln.
+  Erledigt am 19.12.: weiche Schatten nach den Entwürfen (`Elevation`
+  ISLAND/CARD), dünneres Glas (Leiste getrennt gemessen, gedämpfter Text auf
+  Glas angehoben): über dem Bergsee Leiste 78 %, Karten 87 % statt 95 %.
+  Annahme: Der Nutzer hatte zwischen „Messung pro Fläche + hellerer Text“
+  und „dunkleres Standardbild“ nicht gewählt; umgesetzt ist das Erste.
 - Sperrbildschirm im neuen Design (Entwurf nötig).
 - greetd mit tuigreet, Plymouth und runit.
 - Hub: Rechtsklick auf Programme (Anheften) fehlt noch, wie schon vorher
