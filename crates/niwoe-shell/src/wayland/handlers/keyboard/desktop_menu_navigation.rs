@@ -1,9 +1,9 @@
 use super::*;
 
 /// The next row when stepping through a menu of `n` rows, wrapping around.
-/// Without a hovered row, Down starts at the top.
+/// Without a hovered row, Down starts at the top and Up at the bottom.
 fn menu_step(hovered: Option<usize>, n: usize, down: bool) -> usize {
-    let cur = hovered.unwrap_or(if down { n } else { n + 1 });
+    let cur = hovered.unwrap_or(if down { n } else { 0 });
     if down {
         if cur + 1 < n {
             cur + 1
@@ -138,5 +138,24 @@ impl NiwoeShell {
                 self.handle_desktop_context_menu_action(qh, action);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::menu_step;
+
+    #[test]
+    fn without_a_hovered_row_down_starts_at_the_top_and_up_at_the_bottom() {
+        assert_eq!(menu_step(None, 4, true), 0);
+        assert_eq!(menu_step(None, 4, false), 3);
+    }
+
+    #[test]
+    fn steps_wrap_around() {
+        assert_eq!(menu_step(Some(3), 4, true), 0);
+        assert_eq!(menu_step(Some(0), 4, false), 3);
+        assert_eq!(menu_step(Some(1), 4, true), 2);
+        assert_eq!(menu_step(Some(2), 4, false), 1);
     }
 }
