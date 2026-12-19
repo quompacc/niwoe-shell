@@ -3,7 +3,7 @@
 //! FreeType is the primary rasterizer because it applies TrueType hinting for
 //! small UI text. Fontdue remains as the pure-Rust fallback and metrics parser.
 
-use std::sync::{Mutex, OnceLock, RwLock};
+use std::sync::{Mutex, OnceLock};
 
 use fontdue::{Font, FontSettings};
 use niwoe_freetype::Font as FreeTypeFont;
@@ -120,19 +120,21 @@ impl BlendSampleCache {
 }
 
 static UI_FONT_DEFAULT: OnceLock<Font> = OnceLock::new();
-static UI_FONT_OVERRIDE: RwLock<Option<&'static Font>> = RwLock::new(None);
 static FREETYPE_FONT: OnceLock<Mutex<Option<FreeTypeFont>>> = OnceLock::new();
 
 fn freetype_font() -> &'static Mutex<Option<FreeTypeFont>> {
     FREETYPE_FONT.get_or_init(|| Mutex::new(FreeTypeFont::from_static_bytes(UI_FONT_DATA)))
 }
 
-fn replace_freetype_font(bytes: &'static [u8]) {
-    if let Ok(mut font) = freetype_font().lock() {
-        *font = FreeTypeFont::from_static_bytes(bytes);
-    }
+/// Run `f` with the active UI face (FreeType). `None` if there is none.
+pub fn with_ui_face<R>(f: impl FnOnce(&mut FreeTypeFont) -> R) -> Option<R> {
+    let mut guard = freetype_font().lock().ok()?;
+    guard.as_mut().map(f)
 }
 
+/// The embedded Adwaita Sans through fontdue. Only the fallback for when
+/// FreeType cannot render: fontdue parses every outline up front (about
+/// 9 MB for this face), so it is built on first use, not at startup.
 fn embedded_ui_font() -> &'static Font {
     UI_FONT_DEFAULT.get_or_init(|| {
         Font::from_bytes(UI_FONT_DATA, FontSettings::default())
@@ -143,44 +145,34 @@ fn embedded_ui_font() -> &'static Font {
 /// Validate coverage while loading a font, never from the paint loop.
 /// Missing characters are not treated as the font's visible `.notdef` glyph.
 pub fn font_supports_text(bytes: &[u8], text: &str) -> bool {
-    Font::from_bytes(bytes, FontSettings::default()).is_ok_and(|font| {
-        text.chars()
-            .filter(|ch| !ch.is_whitespace())
-            .all(|ch| font.lookup_glyph_index(ch) != 0)
-    })
+    FreeTypeFont::from_bytes(bytes.to_vec()).is_some_and(|font| font.has_glyphs(text))
 }
 
-/// The active UI font: the theme-resolved override if one is set, else the
-/// embedded Adwaita Sans. Returns `&'static` so callers can hold it across a
-/// draw without locking.
+/// The fontdue fallback face, the embedded Adwaita Sans. Text is drawn
+/// and measured with the active FreeType face; this is used only when
+/// FreeType fails.
 pub fn ui_font() -> &'static Font {
-    if let Some(font) = *UI_FONT_OVERRIDE.read().expect("ui font override poisoned") {
-        return font;
-    }
     embedded_ui_font()
 }
 
 /// Set the active UI font from raw TTF/OTF bytes (a fontconfig-resolved
 /// `theme.fonts.ui` family). Returns false (keeping the current font) if the
-/// bytes do not parse. The font is leaked for a `'static` reference; intended
-/// for the rare theme-font change, not per-frame use.
+/// bytes do not parse. The face owns its copy of the bytes.
 pub fn set_ui_font(bytes: &[u8]) -> bool {
-    match Font::from_bytes(bytes, FontSettings::default()) {
-        Ok(font) => {
-            let leaked_bytes: &'static [u8] = Box::leak(bytes.to_vec().into_boxed_slice());
-            *UI_FONT_OVERRIDE.write().expect("ui font override poisoned") =
-                Some(Box::leak(Box::new(font)));
-            replace_freetype_font(leaked_bytes);
-            true
-        }
-        Err(_) => false,
+    let Some(font) = FreeTypeFont::from_bytes(bytes.to_vec()) else {
+        return false;
+    };
+    if let Ok(mut active) = freetype_font().lock() {
+        *active = Some(font);
     }
+    true
 }
 
 /// Drop any override, reverting to the embedded Adwaita Sans.
 pub fn clear_ui_font() {
-    *UI_FONT_OVERRIDE.write().expect("ui font override poisoned") = None;
-    replace_freetype_font(UI_FONT_DATA);
+    if let Ok(mut active) = freetype_font().lock() {
+        *active = FreeTypeFont::from_static_bytes(UI_FONT_DATA);
+    }
 }
 
 pub fn measure_text(text: &str, size_px: f32) -> (i32, i32) {
@@ -214,10 +206,9 @@ pub fn measure_text(text: &str, size_px: f32) -> (i32, i32) {
 /// negative (below the baseline), per the usual font-metrics convention. Used
 /// by client-drawn surfaces (lock screen, polkit) that lay text out by hand.
 pub fn ui_line_metrics(size_px: f32) -> (f32, f32) {
-    match ui_font().horizontal_line_metrics(size_px) {
-        Some(m) => (m.ascent, m.descent),
-        None => (size_px * 0.8, -size_px * 0.2),
-    }
+    with_ui_face(|font| font.line_metrics(size_px))
+        .flatten()
+        .unwrap_or((size_px * 0.8, -size_px * 0.2))
 }
 
 pub fn paint_text(
@@ -370,6 +361,38 @@ mod tests {
     fn font_parses_with_line_metrics() {
         let font = ui_font();
         assert!(font.horizontal_line_metrics(14.0).is_some());
+    }
+
+    #[test]
+    fn freetype_line_metrics_equal_fontdue_for_the_embedded_faces() {
+        // ui_line_metrics moved from fontdue to FreeType; layout must not
+        // move by a single pixel.
+        for bytes in [UI_FONT_DATA, niwoe_tokens::font::NOTO_SERIF_REGULAR] {
+            let fontdue = Font::from_bytes(bytes, FontSettings::default()).expect("fontdue");
+            let freetype = FreeTypeFont::from_static_bytes(bytes).expect("freetype");
+            for size in [9.0, 11.0, 12.0, 13.0, 14.0, 16.0, 18.5, 24.0, 32.0, 48.0] {
+                let m = fontdue.horizontal_line_metrics(size).expect("metrics");
+                assert_eq!(freetype.line_metrics(size), Some((m.ascent, m.descent)));
+            }
+        }
+    }
+
+    #[test]
+    fn coverage_check_matches_fontdue() {
+        let fontdue = Font::from_bytes(UI_FONT_DATA, FontSettings::default()).expect("fontdue");
+        let required = niwoe_tokens::font::REQUIRED_UI_GLYPHS;
+        let by_fontdue = |text: &str| {
+            text.chars()
+                .filter(|ch| !ch.is_whitespace())
+                .all(|ch| fontdue.lookup_glyph_index(ch) != 0)
+        };
+        for text in [required, "Grüße", "\u{10FFFD}", "日本"] {
+            assert_eq!(
+                font_supports_text(UI_FONT_DATA, text),
+                by_fontdue(text),
+                "{text:?}"
+            );
+        }
     }
 
     #[test]

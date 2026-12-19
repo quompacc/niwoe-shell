@@ -6,9 +6,7 @@ mod tests {
     fn populated_deck_targets_do_not_overlap_and_follow_visual_order_in_both_themes() {
         use crate::audio::{AudioDevice, AudioServiceState};
         let q = QuickSettings::DEFAULT;
-        let font = RefCell::new(TextRenderer::new(
-            "sans",
-            niwoe_tokens::Typography::DEFAULT.body_size.into(),
+        let font = RefCell::new(TextRenderer::new(niwoe_tokens::Typography::DEFAULT.body_size.into(),
         ));
         let mut audio = AudioSnapshot::unavailable();
         audio.service = AudioServiceState::Running;
@@ -102,9 +100,7 @@ mod tests {
     fn unavailable_controls_are_not_clickable_or_keyboard_targets() {
         let q = QuickSettings::DEFAULT;
         let mut canvas = vec![0; (q.width * q.height * 4) as usize];
-        let font = RefCell::new(TextRenderer::new(
-            "sans",
-            niwoe_tokens::Typography::DEFAULT.body_size.into(),
+        let font = RefCell::new(TextRenderer::new(niwoe_tokens::Typography::DEFAULT.body_size.into(),
         ));
         let theme = ThemeConfig::default();
         reset_keyboard_focus();
@@ -262,9 +258,7 @@ mod tests {
     fn pending_controls_block_duplicate_actions_but_allow_latest_volume_and_retry() {
         use crate::deck_mutation::Status;
         let q = QuickSettings::DEFAULT;
-        let font = RefCell::new(TextRenderer::new(
-            "sans",
-            niwoe_tokens::Typography::DEFAULT.body_size.into(),
+        let font = RefCell::new(TextRenderer::new(niwoe_tokens::Typography::DEFAULT.body_size.into(),
         ));
         let mut audio = AudioSnapshot::unavailable();
         audio.default_output = Some(crate::audio::AudioDevice {

@@ -73,8 +73,8 @@ pub(crate) fn initialize(
     }
     info!("Wayland connection flushed, entering event loop");
 
-    let font = TextRenderer::new(&theme.fonts.ui, 13);
     crate::font_resolve::apply_theme_ui_font(&theme);
+    let font = TextRenderer::new(13);
     // The bar and the small popups; it grows on demand. The full-screen
     // surfaces have pools of their own (surface_memory.rs).
     let pool = SlotPool::new(1024 * 1024 * 4, &shm)?;

@@ -12,7 +12,8 @@ pub mod widget;
 pub use effect::{
     blend_text_sample, clear_ui_font, composite_card_onto_surface, draw_soft_shadow,
     font_supports_text, measure_text, paint_border, paint_fill, paint_metro_surface, paint_text,
-    rounded_rect_path, set_ui_font, truncate_to_fit, ui_font, ui_line_metrics, TextInk,
+    rounded_rect_path, set_ui_font, truncate_to_fit, ui_font, ui_line_metrics, with_ui_face,
+    TextInk,
 };
 pub use event::{hit_test, Event, PointerButton, PointerPosition, WidgetPath, WidgetState};
 pub use paint::{compute_layout, render, render_idle, PixelSize, Rect};

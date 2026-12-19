@@ -265,7 +265,6 @@ mod tests {
         let height = crate::WORKSPACE_POPUP_HEIGHT;
         let mut buffer = vec![0; (width * height * 4) as usize];
         let font = std::cell::RefCell::new(crate::TextRenderer::new(
-            "sans-serif",
             niwoe_tokens::Typography::DEFAULT.body_size as u32,
         ));
         let theme = niwoe_config::ThemeConfig::default();

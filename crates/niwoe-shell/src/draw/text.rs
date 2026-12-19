@@ -2,39 +2,44 @@
 //! text gets TrueType hinting before being blended into the premultiplied BGRA
 //! `Painter` buffer through `niwoe_ui::blend_text_sample`.
 //!
-//! The theme font pattern is resolved through fontconfig when available;
-//! otherwise the embedded Adwaita Sans fallback is used.
+//! The face is the one UI face of `niwoe_ui` (`with_ui_face`): the theme
+//! family resolved through fontconfig by `font_resolve::apply_theme_ui_font`,
+//! else the embedded Adwaita Sans. One face and one glyph cache per process.
 
 use niwoe_config::Color;
-use niwoe_freetype::Font as FreeTypeFont;
-use niwoe_ui::{blend_text_sample, TextInk};
-
-use crate::font_resolve;
+use niwoe_ui::{blend_text_sample, with_ui_face, TextInk};
 
 use super::painter::Painter;
 
 pub struct TextRenderer {
     size_px: f32,
-    font: FreeTypeFont,
 }
 
 impl TextRenderer {
-    /// Resolve the theme family with the shared required-glyph check, falling
-    /// back to embedded Sans. `pixels` controls the actual raster size.
-    pub fn new(_pattern: &str, pixels: u32) -> Option<Self> {
-        let font = font_resolve::read_theme_font_bytes(_pattern)
-            .and_then(|bytes| FreeTypeFont::from_static_bytes(Box::leak(bytes.into_boxed_slice())))
-            .or_else(|| {
-                FreeTypeFont::from_static_bytes(niwoe_tokens::font::ADWAITA_SANS_REGULAR)
-            })?;
+    /// Text at `pixels` in the UI face.
+    pub fn new(pixels: u32) -> Option<Self> {
         Some(Self {
             size_px: pixels as f32,
-            font,
         })
     }
 
     pub fn draw_text(
         &mut self,
+        painter: &mut Painter<'_>,
+        text: &str,
+        x: i32,
+        baseline: i32,
+        max_w: i32,
+        color: Color,
+    ) -> bool {
+        with_ui_face(|font| self.draw_with(font, painter, text, x, baseline, max_w, color))
+            .unwrap_or(false)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_with(
+        &self,
+        font: &mut niwoe_freetype::Font,
         painter: &mut Painter<'_>,
         text: &str,
         x: i32,
@@ -52,7 +57,7 @@ impl TextRenderer {
             if pen_x.round() as i32 >= end_x {
                 break;
             }
-            let Some(glyph) = self.font.rasterize(ch, self.size_px) else {
+            let Some(glyph) = font.rasterize(ch, self.size_px) else {
                 return false;
             };
             let left = pen_x.round() as i32 + glyph.left;
@@ -84,10 +89,9 @@ impl TextRenderer {
     }
 
     pub fn measure_text(&mut self, text: &str) -> i32 {
-        self.font
-            .measure_text(text, self.size_px)
-            .map(|(width, _)| width)
-            .unwrap_or(0)
+        with_ui_face(|font| font.measure_text(text, self.size_px))
+            .flatten()
+            .map_or(0, |(width, _)| width)
     }
 }
 
@@ -97,12 +101,12 @@ mod tests {
 
     #[test]
     fn test_renderer_creates_from_embedded_font() {
-        assert!(TextRenderer::new("ignored", 12).is_some());
+        assert!(TextRenderer::new(12).is_some());
     }
 
     #[test]
     fn measure_text_is_monotonic_for_longer_strings() {
-        let Some(mut renderer) = TextRenderer::new("sans", 13) else {
+        let Some(mut renderer) = TextRenderer::new(13) else {
             return;
         };
         let short = renderer.measure_text("A");
@@ -112,7 +116,7 @@ mod tests {
 
     #[test]
     fn measure_text_empty_is_zero() {
-        let mut renderer = TextRenderer::new("sans", 13).expect("renderer");
+        let mut renderer = TextRenderer::new(13).expect("renderer");
         assert_eq!(renderer.measure_text(""), 0);
     }
 }
