@@ -113,7 +113,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                 key,
                 state: WEnum::Value(wl_keyboard::KeyState::Pressed),
                 ..
-            } if state.handle_key(key) => {
+            } if state.handle_key(key, qh) => {
                 state.draw(qh);
             }
             _ => {}
@@ -152,7 +152,7 @@ impl Dispatch<zwlr_layer_surface_v1::ZwlrLayerSurfaceV1, ()> for AppState {
             }
             zwlr_layer_surface_v1::Event::Closed => {
                 debug!("polkit: layer surface closed by compositor");
-                state.finish(Outcome::Cancelled);
+                state.finish(Outcome::Cancelled, qh);
             }
             _ => {}
         }

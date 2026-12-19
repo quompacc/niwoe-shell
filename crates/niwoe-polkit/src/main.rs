@@ -134,7 +134,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if let ChannelEvent::Msg(msg) = ev {
                 match msg {
                     dbus::DbusEvent::BeginAuth(req) => state.on_auth_request(req, &qh_dbus),
-                    dbus::DbusEvent::Cancel { cookie } => state.on_cancel_from_polkit(cookie),
+                    dbus::DbusEvent::Cancel { cookie } => {
+                        state.on_cancel_from_polkit(cookie, &qh_dbus)
+                    }
                 }
             }
         })
@@ -144,7 +146,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     loop_handle
         .insert_source(pam_rx, move |ev, _, state| {
             if let ChannelEvent::Msg(result) = ev {
-                state.on_pam_result(result);
+                state.on_pam_result(result, &qh_pam);
                 state.draw(&qh_pam);
             }
         })

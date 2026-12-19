@@ -8,6 +8,7 @@
 // raw dispatch idiom is a smaller surface area and matches the rest of
 // the codebase.
 
+use std::collections::VecDeque;
 use std::os::fd::{AsFd, FromRawFd, OwnedFd};
 use std::os::raw::c_void;
 use std::os::unix::io::AsRawFd;
@@ -80,6 +81,8 @@ pub struct AppState {
     // Active popup
     active: Option<ActiveAuth>,
     popup: Option<PopupSurface>,
+    /// Requests that arrived while a dialog was open, oldest first.
+    queued: VecDeque<AuthRequest>,
 
     // PAM result channel
     pub pam_tx: cchannel::Sender<PamResult>,
@@ -100,6 +103,8 @@ struct PopupSurface {
 unsafe impl Send for AppState {}
 
 const POPUP_W: u32 = ui::CARD_W;
+/// Requests waiting behind the open dialog at most; more are declined.
+const MAX_QUEUED: usize = 8;
 /// How long after the dialog appears key input is ignored.
 const KEY_GRACE: Duration = Duration::from_millis(400);
 

@@ -11,6 +11,7 @@ impl AppState {
             xkb_state: None,
             active: None,
             popup: None,
+            queued: VecDeque::new(),
             pam_tx,
         }
     }
@@ -32,12 +33,16 @@ impl AppState {
     }
 
     pub fn on_auth_request(&mut self, req: AuthRequest, qh: &QueueHandle<Self>) {
-        // First-come-first-served. If a popup is already up, decline the
-        // new one — polkit will retry. Most desktops queue; we'll add a
-        // queue if it becomes a real annoyance.
+        // First come, first served: while a dialog is open, further
+        // requests wait in order; beyond MAX_QUEUED they are declined.
         if self.active.is_some() {
-            warn!(action_id = %req.action_id, "polkit: popup already active, declining new request");
-            let _ = req.reply.send(Outcome::Cancelled);
+            if self.queued.len() < MAX_QUEUED {
+                info!(action_id = %req.action_id, "polkit: dialog open, queueing request");
+                self.queued.push_back(req);
+            } else {
+                warn!(action_id = %req.action_id, "polkit: too many waiting requests, declining");
+                let _ = req.reply.send(Outcome::Cancelled);
+            }
             return;
         }
         // Refresh the theme from disk on every auth request so live
@@ -87,16 +92,19 @@ impl AppState {
         debug!(theme = %new_name, "polkit: theme reloaded");
     }
 
-    pub fn on_cancel_from_polkit(&mut self, cookie: String) {
+    pub fn on_cancel_from_polkit(&mut self, cookie: String, qh: &QueueHandle<Self>) {
+        // A waiting request is just dropped; its BeginAuthentication has
+        // already returned.
+        self.queued.retain(|req| req.cookie != cookie);
         if let Some(active) = &self.active {
             if active.cookie == cookie {
                 debug!(action_id = %active.action_id, "polkit: external cancel; closing popup");
-                self.finish(Outcome::Cancelled);
+                self.finish(Outcome::Cancelled, qh);
             }
         }
     }
 
-    pub fn on_pam_result(&mut self, result: PamResult) {
+    pub fn on_pam_result(&mut self, result: PamResult, qh: &QueueHandle<Self>) {
         let Some(active) = self.active.as_mut() else {
             return;
         };
@@ -107,7 +115,7 @@ impl AppState {
             let uid = active.identity.uid;
             let username = active.identity.username.clone();
             info!(uid, username = %username, "polkit: PAM success");
-            self.finish(Outcome::Authenticated { uid, username });
+            self.finish(Outcome::Authenticated { uid, username }, qh);
         } else {
             active.retries += 1;
             active.status = ui::Status::Failed;
@@ -115,19 +123,26 @@ impl AppState {
             warn!(retries = active.retries, "polkit: PAM failure");
             if active.retries >= 3 {
                 info!("polkit: too many failures; declining");
-                self.finish(Outcome::Cancelled);
+                self.finish(Outcome::Cancelled, qh);
             }
             // caller redraws via draw(&qh) after on_pam_result returns
         }
     }
 
-    fn finish(&mut self, outcome: Outcome) {
+    fn finish(&mut self, outcome: Outcome, qh: &QueueHandle<Self>) {
         if let Some(mut active) = self.active.take() {
             if let Some(reply) = active.reply.take() {
                 let _ = reply.send(outcome);
             }
         }
         self.destroy_popup();
+        // Open the next waiting request whose caller is still waiting.
+        while let Some(next) = self.queued.pop_front() {
+            if !next.reply.is_closed() {
+                self.on_auth_request(next, qh);
+                break;
+            }
+        }
     }
 
     fn ensure_popup(&mut self, qh: &QueueHandle<Self>) {
@@ -290,7 +305,7 @@ impl AppState {
         }
     }
 
-    fn handle_key(&mut self, linux_key: u32) -> bool {
+    fn handle_key(&mut self, linux_key: u32, qh: &QueueHandle<Self>) -> bool {
         let Some(active) = self.active.as_mut() else {
             return false;
         };
@@ -331,7 +346,7 @@ impl AppState {
                 true
             }
             xkb::Keysym::Escape => {
-                self.finish(Outcome::Cancelled);
+                self.finish(Outcome::Cancelled, qh);
                 true
             }
             xkb::Keysym::BackSpace => {
