@@ -36,6 +36,11 @@ pub(super) fn draw(
         (_, Some(PowerProfile::Performance)) => "Maximal",
         (_, None) => "Fehlt",
     };
+    // Missing hardware or services are left out, not shown as dead entries
+    // (DESIGN.md, "Nicht verfügbare Funktionen werden ausgeblendet").
+    let bluetooth_shown = state.bluetooth.adapter_present || state.bluetooth_pending;
+    let profile_shown =
+        state.power_profile.is_some() || state.power_status != crate::deck_mutation::Status::Idle;
     let entries = [
         (
             network_label,
@@ -43,6 +48,7 @@ pub(super) fn draw(
             network_symbol,
             !matches!(state.network, NetworkState::Offline),
             &NETWORK,
+            true,
         ),
         (
             "Bluetooth",
@@ -50,8 +56,9 @@ pub(super) fn draw(
             Symbol::Bluetooth,
             bluetooth_ready,
             &BLUETOOTH,
+            bluetooth_shown,
         ),
-        ("Anzeige", "Öffnen", Symbol::Display, true, &DISPLAY),
+        ("Anzeige", "Öffnen", Symbol::Display, true, &DISPLAY, true),
         (
             "Leistung",
             profile_detail,
@@ -59,13 +66,20 @@ pub(super) fn draw(
             state.power_profile.is_some()
                 && state.power_status != crate::deck_mutation::Status::Pending,
             &POWER_PROFILE,
+            profile_shown,
         ),
     ];
+    for (.., slot, shown) in &entries {
+        if !shown {
+            slot.with(|slot| slot.set(ZERO_RECT));
+        }
+    }
     let gap = QuickSettings::DEFAULT.tile_gap;
-    let count = entries.len() as i32;
+    let count = entries.iter().filter(|entry| entry.5).count().max(1) as i32;
     let width = (rect.w - gap * (count - 1)) / count;
     let size = Controls::MIN_HEIGHT + Spacing::DEFAULT.sm;
-    for (index, (label, detail, symbol, enabled, slot)) in entries.into_iter().enumerate() {
+    let shown = entries.into_iter().filter(|entry| entry.5);
+    for (index, (label, detail, symbol, enabled, slot, _)) in shown.enumerate() {
         let cell = Rect {
             x: rect.x + index as i32 * (width + gap),
             w: width,

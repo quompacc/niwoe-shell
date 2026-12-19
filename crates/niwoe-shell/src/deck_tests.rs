@@ -236,16 +236,12 @@ mod tests {
                     .any(|(_, action)| *action == QuickSettingsHit::Bluetooth),
                 enabled
             );
-            let x = q.outer_pad + (q.width - q.outer_pad * 2) / 3;
+            // Network, Bluetooth (when there is an adapter) and display: the
+            // middle of the second of three tiles.
+            let x = q.outer_pad + (q.width - q.outer_pad * 2) / 2;
             let y = q.header_height + q.audio_height + q.section_gap * 2;
-            assert_eq!(
-                hit_test(q.width as u32, q.height as u32, x.into(), y.into()),
-                Some(if enabled {
-                    QuickSettingsHit::Bluetooth
-                } else {
-                    QuickSettingsHit::Card
-                })
-            );
+            let hit = hit_test(q.width as u32, q.height as u32, x.into(), y.into());
+            assert_eq!(hit == Some(QuickSettingsHit::Bluetooth), enabled);
             // A refresh must preserve action identity when earlier targets change.
             if KEYBOARD_FOCUS.with(Cell::get).is_some() {
                 assert_eq!(focused_action(), Some(QuickSettingsHit::Display));

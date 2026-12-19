@@ -176,8 +176,9 @@ fn left_island(
     )
 }
 
-/// Status-notifier items and the optional modules, then the status button
-/// with network, sound, battery and the session symbol.
+/// The modules in their chosen order: status-notifier items, screenshot,
+/// search and the status button with network, sound, battery and the
+/// session symbol.
 #[allow(clippy::too_many_arguments)]
 fn right_island(
     side_width: i32,
@@ -243,11 +244,12 @@ fn right_island(
         label: "Sitzung".into(),
         icon: icon(Symbol::Power, text),
     });
-    let status = PanelStatusGroup::new(popup_open, status);
+    let mut status = Some(PanelStatusGroup::new(popup_open, status));
+    let status_width = status.as_ref().map_or(0, PanelStatusGroup::width);
 
     let mut children: Vec<Box<dyn Widget>> = Vec::new();
     let room = side_width
-        - status.width()
+        - status_width
         - tokens.island_padding_start
         - tokens.island_padding_start
         - 2 * (SCREENSHOT_W + ISLAND_ITEM_GAP);
@@ -299,12 +301,13 @@ fn right_island(
                     false,
                 )));
             }
-            PanelModule::Status => {}
+            PanelModule::Status => {
+                if let Some(status) = status.take() {
+                    children.push(Box::new(status));
+                }
+            }
         }
     }
-    // The status button is always there: it is the way to the quick
-    // settings and the session.
-    children.push(Box::new(status));
     island(
         tokens.island_padding_start,
         tokens.island_padding_start,

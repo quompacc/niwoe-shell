@@ -348,11 +348,12 @@ fn the_title_of_the_active_window_fits_its_island() {
 }
 
 #[test]
-fn modules_keep_their_order_and_the_status_button_always_shows() {
+fn modules_keep_their_order() {
     for width in [1366, 1920] {
         for modules in [
             vec![],
             vec![PanelModule::Status, PanelModule::Search],
+            vec![PanelModule::Search, PanelModule::Status],
             vec![PanelModule::Search, PanelModule::Screenshot],
             vec![PanelModule::Screenshot, PanelModule::Search],
         ] {
@@ -365,15 +366,20 @@ fn modules_keep_their_order_and_the_status_button_always_shows() {
                 &modules,
                 &Theme::TOKYO_NIGHT_METRO,
             );
-            let status = zone(&zones, "panel-status");
-            for module in &modules {
-                let id = match module {
-                    PanelModule::Search => "panel-search",
-                    PanelModule::Screenshot => "panel-screenshot",
-                    _ => continue,
-                };
-                assert!(zone(&zones, id).rect.x < status.rect.x);
-            }
+            let id = |module: &PanelModule| match module {
+                PanelModule::Search => "panel-search",
+                PanelModule::Screenshot => "panel-screenshot",
+                PanelModule::Status => "panel-status",
+                PanelModule::Tray => unreachable!(),
+            };
+            let xs: Vec<i32> = modules.iter().map(|m| zone(&zones, id(m)).rect.x).collect();
+            assert!(xs.windows(2).all(|pair| pair[0] < pair[1]), "{modules:?}");
+            assert_eq!(
+                zones
+                    .iter()
+                    .any(|z| z.id.as_deref() == Some("panel-status")),
+                modules.contains(&PanelModule::Status)
+            );
             if modules.len() == 2 && !modules.contains(&PanelModule::Status) {
                 let first = zone(&zones, "panel-search").rect.x;
                 let second = zone(&zones, "panel-screenshot").rect.x;
