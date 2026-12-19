@@ -70,6 +70,11 @@ impl NiwoeShell {
             active_workspace,
             occupied_state_available: self.occupied_state_available,
             workspace_window_counts: self.workspace_window_counts,
+            bell: (
+                self.notification_center.unread(),
+                self.notification_center.dnd(),
+                self.notification_history_open,
+            ),
             focused_title: self.focused_title.clone(),
             window_entries,
             clock: clock.to_string(),
@@ -265,6 +270,9 @@ impl NiwoeShell {
                 icon_cache: &self.icon_cache,
                 screenshot_icon,
                 modules: self.panel_settings.effective(),
+                unread: self.notification_center.unread(),
+                dnd: self.notification_center.dnd(),
+                history_open: self.notification_history_open,
             };
             let islands = crate::panel_view::draw_panel_ui(
                 canvas,

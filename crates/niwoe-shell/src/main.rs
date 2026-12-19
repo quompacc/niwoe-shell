@@ -18,6 +18,7 @@ mod display_settings;
 mod draw;
 mod first_login;
 mod font_resolve;
+mod glass_card;
 mod hub_state;
 mod hub_view;
 mod icons;
@@ -29,7 +30,7 @@ mod network;
 mod network_popup;
 mod network_watch;
 mod niri_settings;
-mod notification_popup;
+mod notification_view;
 mod notifications;
 mod panel;
 mod panel_view;
@@ -119,10 +120,12 @@ pub const NETWORK_POPUP_RIGHT_MARGIN: i32 = PANEL_SIDE_MARGIN as i32 - POPUP_SHA
 pub const CALENDAR_POPUP_RIGHT_MARGIN: i32 = NETWORK_POPUP_RIGHT_MARGIN;
 pub const WORKSPACE_POPUP_LEFT_MARGIN: i32 =
     PANEL_SIDE_MARGIN as i32 + niwoe_tokens::Panel::DEFAULT.control_width as i32 - POPUP_SHADOW_PAD;
-pub const NOTIFICATION_WIDTH: u32 = 360;
-pub const NOTIFICATION_HEIGHT: u32 = 90;
-pub const NOTIFICATION_TOP_MARGIN: i32 = 20;
-pub const NOTIFICATION_RIGHT_MARGIN: i32 = 12;
+/// The notification surface: as wide as a card, tall enough for the
+/// history, below the right island (it avoids the bar's exclusive zone).
+pub const NOTIFICATION_WIDTH: u32 = niwoe_tokens::Notifications::DEFAULT.width as u32;
+pub const NOTIFICATION_HEIGHT: u32 = niwoe_tokens::Notifications::DEFAULT.surface_height() as u32;
+pub const NOTIFICATION_TOP_MARGIN: i32 = niwoe_tokens::Notifications::DEFAULT.edge_gap;
+pub const NOTIFICATION_RIGHT_MARGIN: i32 = niwoe_tokens::Notifications::DEFAULT.edge_gap;
 pub const POWER_ARM_TIMEOUT_MS: u128 = 4000;
 
 const DEFAULT_PINNED_PROGRAMS: [(&str, &str, &str); 3] = [
@@ -343,19 +346,11 @@ fn insert_notifications_source(
                         urgency = ?n.urgency,
                         "notifications: incoming"
                     );
-                    shell.notifications.push_back(n);
-                    shell.reschedule_tick();
-                    shell.notification_dirty = true;
-                    shell.draw_notification_popup(&qh, wayland::RepaintReason::Ipc);
+                    shell.notification_arrived(&qh, n);
                 }
                 ChEvent::Msg(notifications::DbusEvent::Close(id)) => {
                     tracing::info!(id, "notifications: close request");
-                    shell.notifications.retain(|n| n.id != id);
-                    if shell.notifications.is_empty() {
-                        shell.unmap_notification_popup(wayland::CommitReason::UnknownOther);
-                    } else {
-                        shell.draw_notification_popup(&qh, wayland::RepaintReason::Ipc);
-                    }
+                    shell.notification_closed(&qh, id);
                 }
                 ChEvent::Closed => {
                     tracing::warn!("notifications: dbus channel closed");

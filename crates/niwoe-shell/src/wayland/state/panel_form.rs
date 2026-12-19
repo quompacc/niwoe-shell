@@ -31,6 +31,9 @@ impl NiwoeShell {
             icon_cache: &self.icon_cache,
             screenshot_icon,
             modules: self.panel_settings.effective(),
+            unread: self.notification_center.unread(),
+            dnd: self.notification_center.dnd(),
+            history_open: self.notification_history_open,
         }
     }
     pub(crate) fn panel_form_preview(

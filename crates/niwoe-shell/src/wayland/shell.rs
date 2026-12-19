@@ -177,6 +177,8 @@ pub(crate) struct PanelRenderSignature {
     pub(crate) active_workspace: u8,
     pub(crate) occupied_state_available: bool,
     pub(crate) workspace_window_counts: [u16; niwoe_config::MAX_WORKSPACES],
+    /// Unread count, "Nicht stören", history open.
+    pub(crate) bell: (usize, bool, bool),
     pub(crate) focused_title: Option<String>,
     pub(crate) window_entries: Vec<PanelWindowEntry>,
     pub(crate) clock: String,
@@ -320,9 +322,13 @@ pub(crate) struct NiwoeShell {
     // Power-button arming for confirm-twice destructive actions.
     // Stores button id + arm timestamp. None = no button is armed.
     pub(crate) armed_power: Option<(String, std::time::Instant)>,
-    /// Queue of in-flight notifications. v1 renders only the front entry;
-    /// stacking + cascade animation is A1.3+ polish.
-    pub(crate) notifications: std::collections::VecDeque<crate::notifications::Notification>,
+    /// Toasts, history, unread entries and "Nicht stören".
+    pub(crate) notification_center: crate::notifications::NotificationCenter,
+    pub(crate) notification_history_open: bool,
+    /// Whether the notification surface carries a buffer.
+    pub(crate) notification_mapped: bool,
+    /// Click targets of the notification surface, surface-local.
+    pub(crate) notification_hits: Vec<(crate::Rect, crate::notification_view::NoteHit)>,
     pub(crate) notification_dirty: bool,
     pub(crate) status_notifier_items: Vec<crate::status_notifier::StatusNotifierItem>,
     pub(crate) status_notifier_tx: Option<cchannel::Sender<crate::status_notifier::DbusEvent>>,

@@ -284,6 +284,13 @@ macro_rules! handle_panel_and_popups_pointer {
                 action,
                 Some(crate::wayland::ClickAction::ToggleNetworkPopup)
             );
+            let keep_notification_history_open = matches!(
+                action,
+                Some(crate::wayland::ClickAction::ToggleNotificationHistory)
+            );
+            if $shell.notification_history_open && !keep_notification_history_open {
+                $shell.close_notification_history($qh);
+            }
             let keep_audio_popup_open =
                 matches!(action, Some(crate::wayland::ClickAction::ToggleAudioPopup));
             let keep_status_notifier_menu_open = matches!(

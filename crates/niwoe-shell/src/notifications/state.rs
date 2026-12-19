@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 /// specify an `expire_timeout`. The freedesktop spec says -1 means
 /// "server-default", 0 means "never expire". We treat positive ms as
 /// authoritative.
-pub const DEFAULT_EXPIRE_MS: i32 = 5_000;
+pub const DEFAULT_EXPIRE_MS: i32 = niwoe_tokens::Notifications::DEFAULT.default_expire_ms as i32;
 
 /// `urgency` hint from the freedesktop spec.
 /// 0 = low, 1 = normal, 2 = critical. Anything else maps to Normal.

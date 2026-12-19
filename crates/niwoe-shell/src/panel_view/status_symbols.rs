@@ -14,6 +14,9 @@ pub(crate) enum Symbol {
     Performance,
     Search,
     Power,
+    /// The bell; crossed out for "Nicht stören".
+    Bell(bool),
+    Close,
 }
 
 type Entry = (Symbol, Color, Pixmap);
@@ -29,6 +32,28 @@ pub(crate) fn icon(symbol: Symbol, color: Color) -> Option<Pixmap> {
         let mut pm = Pixmap::new(STATUS_ICON_SIZE, STATUS_ICON_SIZE)?;
         let mut path = PathBuilder::new();
         match symbol {
+            Symbol::Bell(muted) => {
+                path.move_to(6., 16.5);
+                path.line_to(6., 11.);
+                path.cubic_to(6., 7.7, 8.7, 5., 12., 5.);
+                path.cubic_to(15.3, 5., 18., 7.7, 18., 11.);
+                path.line_to(18., 16.5);
+                path.line_to(19.5, 18.);
+                path.line_to(4.5, 18.);
+                path.close();
+                path.move_to(10., 20.5);
+                path.line_to(14., 20.5);
+                if muted {
+                    path.move_to(4., 4.);
+                    path.line_to(20., 20.);
+                }
+            }
+            Symbol::Close => {
+                path.move_to(6.5, 6.5);
+                path.line_to(17.5, 17.5);
+                path.move_to(17.5, 6.5);
+                path.line_to(6.5, 17.5);
+            }
             Symbol::Power => {
                 path.move_to(12., 3.5);
                 path.line_to(12., 11.5);

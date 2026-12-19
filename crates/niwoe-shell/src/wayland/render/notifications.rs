@@ -103,48 +103,37 @@ impl NiwoeShell {
         self.network_configured = false;
     }
 
-    /// Phase A1.3: paint the front notification onto the dedicated
-    /// top-right layer-surface. If the queue is empty the caller should
-    /// invoke [`Self::unmap_notification_popup`] instead.
+    /// Paint the toasts or the history onto the notification surface.
+    /// Only the cards are painted, blurred and take input.
     pub(crate) fn draw_notification_popup(
         &mut self,
         _qh: &QueueHandle<Self>,
         reason: RepaintReason,
     ) {
-        let Some(notif) = self.notifications.back().cloned() else {
-            self.unmap_notification_popup(CommitReason::UnknownOther);
+        if !self.notification_surface_wanted() || !self.notification_configured {
+            return;
+        }
+        let width = self.notification_width;
+        let height = self.notification_height;
+        let Some(mut pixmap) = crate::render_scratch::pixmap(width, height) else {
             return;
         };
-        if !self.notification_configured {
-            return;
-        }
-        let surface_w = self.notification_width;
-        let surface_h = self.notification_height;
-        let card_w = NOTIFICATION_WIDTH;
-        let card_h = NOTIFICATION_HEIGHT;
-
-        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
-        {
-            let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
-            notification_popup::draw_notification(&mut painter, &self.font, &self.theme, &notif);
-        }
-        round_buffer_corners(
-            &mut card_buf,
-            card_w as usize,
-            card_h as usize,
-            crate::ui::tokens::surface_radius_from_config(
-                &self.theme,
-                niwoe_config::ThemeSurface::Popup,
-            ),
+        let cards = crate::notification_view::draw(
+            &mut pixmap.as_mut(),
+            &self.notification_center,
+            self.notification_history_open,
+            std::time::Instant::now(),
+            &self.theme,
+            &mut self.notification_hits,
         );
 
-        let stride = buffer::shm_buffer_stride(surface_w);
+        let stride = buffer::shm_buffer_stride(width);
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
                 &mut self.pool,
                 &mut self.notification_buffer,
-                surface_w,
-                surface_h,
+                width,
+                height,
                 stride,
             );
             let Some(buf) = buf else {
@@ -159,33 +148,27 @@ impl NiwoeShell {
                 warn!("notification canvas unavailable after retry");
                 return;
             };
-            crate::popup_card::paint_card_with_shadow(
-                canvas,
-                surface_w,
-                surface_h,
-                card_w,
-                card_h,
-                &card_buf,
-                crate::ui::tokens::surface_radius_from_config(
-                    &self.theme,
-                    niwoe_config::ThemeSurface::Popup,
-                ),
-            );
+            crate::panel_view::blit_rgba_to_argb(pixmap.data(), canvas);
+            let radius = niwoe_tokens::Notifications::DEFAULT.card_radius;
             self.glass.set(
                 &mut self.glass_surfaces.notification,
-                super::glass::popup_card_shape(card_w, card_h, &self.theme),
+                cards.iter().map(|r| super::glass::GlassShape {
+                    x: r.x,
+                    y: r.y,
+                    w: r.w,
+                    h: r.h,
+                    r: radius,
+                }),
             );
-            if let Err(err) = buf.attach_to(self.notification_layer.wl_surface()) {
+            let surface = self.notification_layer.wl_surface();
+            self.glass.set_input_region(surface, cards.iter());
+            if let Err(err) = buf.attach_to(surface) {
                 warn!("notification buffer attach failed: {}", err);
                 return;
             }
-            self.notification_layer.wl_surface().damage_buffer(
-                0,
-                0,
-                surface_w as i32,
-                surface_h as i32,
-            );
+            surface.damage_buffer(0, 0, width as i32, height as i32);
             self.notification_layer.commit();
+            self.notification_mapped = true;
             self.notification_dirty = false;
             return;
         }
@@ -200,6 +183,8 @@ impl NiwoeShell {
             &self.notification_layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
+        self.notification_mapped = false;
+        self.notification_hits.clear();
         self.notification_dirty = false;
         // Unmapping resets a layer surface to its freshly created state
         // (wlr-layer-shell). Re-arm it right away so the next toast can map
@@ -263,9 +248,6 @@ pub(crate) fn configure_notification_layer(
         0,
         0,
     );
-    layer.set_size(
-        crate::popup_surface_w(crate::NOTIFICATION_WIDTH),
-        crate::popup_surface_h(crate::NOTIFICATION_HEIGHT),
-    );
+    layer.set_size(crate::NOTIFICATION_WIDTH, crate::NOTIFICATION_HEIGHT);
     layer.set_exclusive_zone(0);
 }

@@ -19,6 +19,15 @@ macro_rules! handle_overlays_and_desktop_pointer {
         };
         $shell.pointer_position = $event.position;
 
+        // Toasts and the history take clicks only on their cards (input
+        // region); they act in place and leave the other popups alone.
+        if &$event.surface == $shell.notification_layer.wl_surface() {
+            if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
+                $shell.handle_notification_click($qh, $event.position.0, $event.position.1);
+            }
+            continue;
+        }
+
         // Wi-Fi password modal grabs the input focus while open; route its
         // pointer events directly and skip the rest of the surface cascade.
         if &$event.surface == $shell.wifi_modal_layer.wl_surface() {

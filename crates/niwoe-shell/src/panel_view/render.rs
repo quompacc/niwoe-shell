@@ -38,7 +38,7 @@ fn collect_click_zones(
 
 // ── draw_panel_ui ───────────────────────────────────────────────────────────
 
-fn blit_rgba_to_argb(src: &[u8], dst: &mut [u8]) {
+pub(crate) fn blit_rgba_to_argb(src: &[u8], dst: &mut [u8]) {
     if src.len() != dst.len() || !src.len().is_multiple_of(4) {
         return;
     }
@@ -114,19 +114,6 @@ pub(crate) fn draw_panel_ui(
     let islands = island_rects(&layout.root);
     {
         let mut pc = pixmap.as_mut();
-        // Each island is glass: the tint over the compositor's blur, a
-        // quiet border and a light edge along its top.
-        let tint = theme_config.glass_tint_color();
-        let fill = Color::rgba(
-            tint.r,
-            tint.g,
-            tint.b,
-            theme_config
-                .decorations
-                .shell_surface_fill_alpha(ThemeSurface::Panel),
-        );
-        let border = crate::ui::tokens::glass_border_from_config(theme_config);
-        let highlight = PanelTokens::DEFAULT.island_highlight_alpha;
         for island in islands.iter().filter(|island| island.w > 0) {
             let area = Rect {
                 x: island.x,
@@ -134,31 +121,13 @@ pub(crate) fn draw_panel_ui(
                 width: island.w,
                 height: island.h,
             };
-            let radius = PanelTokens::DEFAULT.edge_radius;
-            if let Some(path) = rounded_rect_path(area, radius) {
-                paint_fill(&mut pc, &path, fill);
-            }
-            let inner = Rect {
-                x: area.x + 1,
-                y: area.y + 1,
-                width: area.width - 2,
-                height: area.height - 2,
-            };
-            if let Some(path) = rounded_rect_path(inner, radius - 1) {
-                niwoe_ui::effect::paint_border(&mut pc, &path, border, 1.0);
-            }
-            let edge = Rect {
-                x: area.x + radius,
-                y: area.y + 1,
-                width: area.width - 2 * radius,
-                height: 1,
-            };
-            if let Some(path) = rounded_rect_path(edge, 0) {
-                paint_fill(&mut pc, &path, Color {
-                    a: highlight,
-                    ..Interaction::DEFAULT.neutral_hover
-                });
-            }
+            crate::glass_card::paint_glass(
+                &mut pc,
+                area,
+                PanelTokens::DEFAULT.edge_radius,
+                theme_config,
+                ThemeSurface::Panel,
+            );
         }
         let _ = render(&*root, &layout, &mut pc, &theme, state_fn);
     }

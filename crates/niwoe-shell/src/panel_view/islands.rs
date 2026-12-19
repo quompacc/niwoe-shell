@@ -251,3 +251,91 @@ impl Widget for PanelClockChip {
         );
     }
 }
+
+/// What the bell shows.
+#[derive(Clone, Copy)]
+struct Bell {
+    unread: usize,
+    dnd: bool,
+    open: bool,
+}
+
+/// The unread count as the badge shows it.
+fn badge_text(unread: usize) -> Box<str> {
+    if unread > 9 {
+        "9+".into()
+    } else {
+        unread.to_string().into_boxed_str()
+    }
+}
+
+/// A round button in the right island: the bell (with its unread badge)
+/// and the session.
+struct RoundButton {
+    id: &'static str,
+    icon: Option<Pixmap>,
+    active: bool,
+    badge: Option<Box<str>>,
+}
+
+impl Widget for RoundButton {
+    fn id(&self) -> Option<&'static str> {
+        Some(self.id)
+    }
+
+    fn style(&self) -> WidgetStyle {
+        let size = ui_length(HUB_BUTTON as f32);
+        WidgetStyle {
+            size: UiSize {
+                width: size,
+                height: size,
+            },
+            flex_shrink: 0.0,
+            ..Default::default()
+        }
+    }
+
+    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
+        if self.active {
+            if let Some(path) = rounded_rect_path(area, area.width / 2) {
+                paint_fill(canvas, &path, Interaction::DEFAULT.accent_idle(theme.palette.accent));
+            }
+        } else {
+            paint_pill_highlight(area, canvas, theme, state);
+        }
+        if let Some(icon) = &self.icon {
+            canvas.draw_pixmap(
+                area.x + (area.width - icon.width() as i32) / 2,
+                area.y + (area.height - icon.height() as i32) / 2,
+                icon.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
+        }
+        let Some(badge) = &self.badge else {
+            return;
+        };
+        let size = niwoe_tokens::Notifications::DEFAULT.badge_size;
+        let (text_w, text_h) = measure_text(badge, BADGE_TEXT);
+        let width = (text_w + size / 2).max(size);
+        let pill = Rect {
+            x: area.x + area.width - width,
+            y: area.y,
+            width,
+            height: size,
+        };
+        let accent = theme.palette.accent;
+        if let Some(path) = rounded_rect_path(pill, size / 2) {
+            paint_fill(canvas, &path, accent);
+        }
+        paint_text(
+            canvas,
+            badge,
+            pill.x + (pill.width - text_w) / 2,
+            pill.y + (pill.height + text_h) / 2,
+            BADGE_TEXT,
+            niwoe_tokens::contrast_text(accent),
+        );
+    }
+}

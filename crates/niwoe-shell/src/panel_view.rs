@@ -43,6 +43,9 @@ const MIN_TITLE_W: i32 = PanelTokens::DEFAULT.control_width as i32;
 const TITLE_SIZE: f32 = Typography::DEFAULT.caption_size as f32;
 const CLOCK_TIME_SIZE: f32 = Typography::DEFAULT.body_size as f32;
 const CLOCK_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.sm;
+/// The unread count on the bell: smaller than a caption, it sits in a
+/// badge of `Notifications::badge_size`.
+const BADGE_TEXT: f32 = niwoe_tokens::Notifications::DEFAULT.badge_size as f32 * 5.0 / 8.0;
 /// Room after a status label and at both ends of the status button.
 const STATUS_LABEL_PAD: i32 = niwoe_tokens::Spacing::DEFAULT.xs;
 
@@ -82,7 +85,8 @@ fn action_for_id_as_click(id: &str) -> Option<ClickAction> {
     match id {
         "panel-launcher" => Some(ClickAction::ToggleLauncher),
         "panel-search" => Some(ClickAction::OpenHubSearch),
-        "panel-status" => Some(ClickAction::ToggleNetworkPopup),
+        "panel-status" | "panel-session" => Some(ClickAction::ToggleNetworkPopup),
+        "panel-bell" => Some(ClickAction::ToggleNotificationHistory),
         "panel-workspace" => Some(ClickAction::ToggleWorkspacePopup),
         "panel-screenshot" => Some(ClickAction::TakeScreenshot),
         "panel-clock" => Some(ClickAction::Clock),
@@ -144,6 +148,10 @@ pub(crate) struct PanelInputs<'a> {
     pub icon_cache: &'a IconCache,
     pub screenshot_icon: Option<Pixmap>,
     pub modules: &'a [niwoe_config::panel_preferences::PanelModule],
+    /// The bell: unread entries, "Nicht stören", history open.
+    pub unread: usize,
+    pub dnd: bool,
+    pub history_open: bool,
 }
 
 const SNI_PANEL_IDS: [&str; 8] = [

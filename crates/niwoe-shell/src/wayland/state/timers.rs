@@ -18,15 +18,7 @@ impl NiwoeShell {
                 }
             }
         }
-        let expired = self.notifications.len();
-        self.notifications.retain(|n| !n.is_expired(now));
-        if self.notifications.len() != expired {
-            if self.notifications.is_empty() {
-                self.unmap_notification_popup(CommitReason::UnknownOther);
-            } else {
-                self.draw_notification_popup(qh, RepaintReason::Clock);
-            }
-        }
+        self.tick_notifications(qh, now);
         let clock = time::formatted_time();
         if clock != self.last_clock {
             self.last_clock = clock;

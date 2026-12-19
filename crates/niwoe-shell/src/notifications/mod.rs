@@ -8,8 +8,10 @@
 // returns a calloop `Channel` you register with the loop. The
 // resulting events ([`dbus::DbusEvent`]) are processed inline.
 
+pub mod center;
 pub mod dbus;
 pub mod state;
 
+pub use center::NotificationCenter;
 pub use dbus::{spawn, DbusEvent};
 pub use state::Notification;

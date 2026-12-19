@@ -135,6 +135,7 @@ fn first_minimized_pinned_app_window_id(
 }
 
 include!("state/timers.rs");
+include!("state/notifications.rs");
 include!("state/settings_refresh.rs");
 include!("state/focused_title.rs");
 include!("state/launcher_workers.rs");

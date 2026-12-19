@@ -126,6 +126,24 @@ impl Glass {
     }
 }
 
+impl Glass {
+    /// Let `surface` take pointer input only inside `rects` from its next
+    /// commit on; everywhere else clicks fall through to what lies below.
+    pub(crate) fn set_input_region<'a>(
+        &self,
+        surface: &WlSurface,
+        rects: impl Iterator<Item = &'a crate::Rect>,
+    ) {
+        let Ok(region) = Region::new(&self.compositor) else {
+            return;
+        };
+        for r in rects {
+            region.add(r.x, r.y, r.w, r.h);
+        }
+        surface.set_input_region(Some(region.wl_region()));
+    }
+}
+
 /// The glass of the panels of a popup card drawn by
 /// `popup_card::paint_card_panels_with_shadow` (`panels` are card-local;
 /// the card sits inside the shadow margin).

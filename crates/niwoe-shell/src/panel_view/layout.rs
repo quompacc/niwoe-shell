@@ -28,6 +28,9 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         icon_cache,
         screenshot_icon,
         modules,
+        unread,
+        dnd,
+        history_open,
     } = input;
 
     // Equal side tracks pin the clock island to the output's midpoint.
@@ -54,6 +57,11 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         icon_cache,
         screenshot_icon,
         modules,
+        Bell {
+            unread,
+            dnd,
+            open: history_open,
+        },
         theme,
     );
 
@@ -190,6 +198,7 @@ fn right_island(
     icon_cache: &IconCache,
     screenshot_icon: Option<Pixmap>,
     modules: &[niwoe_config::panel_preferences::PanelModule],
+    bell: Bell,
     theme: &Theme,
 ) -> Container {
     use niwoe_config::panel_preferences::PanelModule;
@@ -239,13 +248,9 @@ fn right_island(
             ),
         });
     }
-    status.push(PanelStatusIcon {
-        show_label: false,
-        label: "Sitzung".into(),
-        icon: icon(Symbol::Power, text),
-    });
     let mut status = Some(PanelStatusGroup::new(popup_open, status));
-    let status_width = status.as_ref().map_or(0, PanelStatusGroup::width);
+    let status_width =
+        status.as_ref().map_or(0, PanelStatusGroup::width) + 2 * (HUB_BUTTON + ISLAND_ITEM_GAP);
 
     let mut children: Vec<Box<dyn Widget>> = Vec::new();
     let room = side_width
@@ -302,8 +307,22 @@ fn right_island(
                 )));
             }
             PanelModule::Status => {
+                // Network and sound, then the bell, then the session
+                // (DESIGN.md, "Benachrichtigungen").
                 if let Some(status) = status.take() {
                     children.push(Box::new(status));
+                    children.push(Box::new(RoundButton {
+                        id: "panel-bell",
+                        icon: icon(Symbol::Bell(bell.dnd), text),
+                        active: bell.open,
+                        badge: (bell.unread > 0 && !bell.open).then(|| badge_text(bell.unread)),
+                    }));
+                    children.push(Box::new(RoundButton {
+                        id: "panel-session",
+                        icon: icon(Symbol::Power, text),
+                        active: false,
+                        badge: None,
+                    }));
                 }
             }
         }

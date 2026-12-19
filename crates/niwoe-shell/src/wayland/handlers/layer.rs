@@ -80,7 +80,9 @@ impl LayerShellHandler for NiwoeShell {
 
         if self.notification_layer == *layer {
             warn!("Notification layer surface closed by compositor; clearing queue");
-            self.notifications.clear();
+            self.notification_center.clear();
+            self.notification_history_open = false;
+            self.notification_mapped = false;
             self.notification_configured = false;
             self.notification_dirty = false;
             return;
@@ -411,8 +413,8 @@ impl LayerShellHandler for NiwoeShell {
                 self.draw_network_popup(qh, RepaintReason::LayerConfigure);
             }
         } else if self.notification_layer == *layer {
-            let surface_w = crate::popup_surface_w(crate::NOTIFICATION_WIDTH);
-            let surface_h = crate::popup_surface_h(crate::NOTIFICATION_HEIGHT);
+            let surface_w = crate::NOTIFICATION_WIDTH;
+            let surface_h = crate::NOTIFICATION_HEIGHT;
             tracing::debug!(
                 "notification configure: requested={}x{} surface={}x{}",
                 configure.new_size.0,
@@ -425,7 +427,7 @@ impl LayerShellHandler for NiwoeShell {
             self.notification_height = surface_h;
             // An empty queue leaves the surface unmapped; unmapping again
             // here would re-arm it and loop on configure events.
-            if !self.notifications.is_empty() {
+            if self.notification_surface_wanted() {
                 self.draw_notification_popup(qh, RepaintReason::LayerConfigure);
             }
         } else if self.wifi_modal_layer == *layer {

@@ -71,6 +71,7 @@ impl NiwoeShell {
                     self.draw_workspace_popup(qh, RepaintReason::Pointer);
                 }
             }
+            ClickAction::ToggleNotificationHistory => self.toggle_notification_history(qh),
             ClickAction::ToggleNetworkPopup => {
                 self.toggle_network_popup(CommitReason::Input);
                 self.draw_panel(qh, RepaintReason::Pointer);
@@ -233,6 +234,7 @@ impl NiwoeShell {
             ClickAction::OpenHubSearch => {}
             ClickAction::ToggleWorkspacePopup => {}
             ClickAction::ToggleNetworkPopup => {}
+            ClickAction::ToggleNotificationHistory => {}
             ClickAction::ToggleAudioPopup => {}
             ClickAction::OpenSoundSettings => {}
             ClickAction::OpenNetworkSettings => {}

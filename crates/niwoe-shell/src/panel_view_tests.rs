@@ -128,6 +128,9 @@ fn layout_panel(
             icon_cache: &icons,
             screenshot_icon: None,
             modules,
+            unread: 0,
+            dnd: false,
+            history_open: false,
         },
         theme,
     );
@@ -206,6 +209,9 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
             icon_cache: &icon_cache,
             screenshot_icon: None,
             modules: &DEFAULT_MODULES,
+            unread: 3,
+            dnd: false,
+            history_open: false,
         },
         &theme,
         &|_| WidgetState::Idle,
@@ -243,6 +249,17 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
     assert!(clock.rect.x + clock.rect.w <= status.rect.x);
     assert!(matches!(first.action, ClickAction::SwitchWorkspace(1)));
     assert!(matches!(status.action, ClickAction::ToggleNetworkPopup));
+    // Network and sound, then the bell, then the session.
+    let bell = zone(&clicks, "panel-bell");
+    let session = zone(&clicks, "panel-session");
+    assert!(status.rect.x + status.rect.w <= bell.rect.x);
+    assert!(bell.rect.x + bell.rect.w <= session.rect.x);
+    assert!(matches!(
+        bell.action,
+        ClickAction::ToggleNotificationHistory
+    ));
+    assert!(matches!(session.action, ClickAction::ToggleNetworkPopup));
+    assert_eq!(islands[2].x + islands[2].w, width as i32 - SIDE_MARGIN);
     for id in ["panel-search", "panel-screenshot", "panel-workspace"] {
         assert!(clicks.iter().all(|z| z.id.as_deref() != Some(id)), "{id}");
     }

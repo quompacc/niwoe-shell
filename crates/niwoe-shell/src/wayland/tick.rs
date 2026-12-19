@@ -81,9 +81,9 @@ impl NiwoeShell {
                 consider(hide_at);
             }
         }
-        for notification in &self.notifications {
-            if let Some(ttl) = notification.expires_in {
-                consider(notification.created_at + ttl);
+        if !self.notification_history_open {
+            if let Some(at) = self.notification_center.next_deadline(now) {
+                consider(at);
             }
         }
         if self.armed_power.is_some() {
