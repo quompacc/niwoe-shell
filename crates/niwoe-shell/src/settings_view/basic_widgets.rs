@@ -1,13 +1,5 @@
-/// The settings draw on the Hub's glass: their surfaces are the Hub's
-/// see-through fill and their rims the glass rim, so every control looks
-/// like the Hub's tiles (Round 6 draft).
 fn settings_theme_from_config(config: &ThemeConfig) -> Theme {
-    let mut theme = theme_from_config(config);
-    let ink = crate::glass_kit::Ink::new(&theme, config);
-    theme.palette.surface = ink.fill;
-    theme.palette.surface_alt = ink.fill;
-    theme.palette.border = ink.border;
-    theme
+    crate::glass_kit::glass_theme(config)
 }
 
 /// The page head of the wide Hub (Round 6 draft): "‹ Hub" and the Hub's
@@ -33,16 +25,6 @@ impl SettingsHeader {
             children: vec![Box::new(HubBackButton { border })],
         }
     }
-
-    fn back_rect(area: Rect) -> Rect {
-        let c = SETTINGS_CHROME;
-        Rect {
-            x: area.x + c.header_pad,
-            y: area.y + c.header_pad,
-            width: c.back_width,
-            height: c.search_height,
-        }
-    }
 }
 
 impl Widget for SettingsHeader {
@@ -58,50 +40,8 @@ impl Widget for SettingsHeader {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _state: WidgetState) {
-        let c = SETTINGS_CHROME;
-        let gap = niwoe_tokens::Spacing::DEFAULT.md;
-        let back = Self::back_rect(area);
-        let pill = Rect {
-            x: back.x + back.width + gap,
-            width: area.x + area.width - c.header_pad - (back.x + back.width + gap),
-            ..back
-        };
         let ink = crate::glass_kit::Ink::with_border(theme, self.border);
-        let hint = if self.query.is_empty() {
-            "Esc zurück zum Hub"
-        } else {
-            "Esc leert"
-        };
-        crate::glass_kit::search_pill(
-            canvas,
-            pill,
-            &ink,
-            &self.query,
-            "Einstellungen suchen",
-            hint,
-        );
-        let caption = Typography::DEFAULT.caption_size as i32;
-        let place = Rect {
-            x: back.x,
-            y: back.y + back.height + c.header_gap,
-            width: area.width - 2 * c.header_pad,
-            height: caption + niwoe_tokens::Spacing::DEFAULT.xs,
-        };
-        crate::glass_kit::text_at(
-            canvas,
-            self.place,
-            place.x,
-            place,
-            caption as f32,
-            theme.palette.text_dim,
-        );
-        let title = Rect {
-            y: place.y + place.height,
-            height: c.heading_height,
-            ..place
-        };
-        let size = Typography::DEFAULT.display_size as f32;
-        crate::glass_kit::text_at(canvas, self.title, title.x, title, size, theme.palette.text);
+        crate::glass_kit::page_head(canvas, area, self.place, self.title, &self.query, &ink);
     }
 
     fn children(&self) -> &[Box<dyn Widget>] {
@@ -138,32 +78,7 @@ impl Widget for HubBackButton {
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         let ink = crate::glass_kit::Ink::with_border(theme, self.border);
-        let radius = area.height / 2;
-        let fill = if state == WidgetState::Idle {
-            ink.fill
-        } else {
-            ink.selected
-        };
-        crate::glass_kit::fill(canvas, area, fill, radius);
-        crate::glass_kit::outline(canvas, area, ink.border, radius, niwoe_tokens::Controls::BORDER as f32);
-        let icon = niwoe_tokens::Controls::SYMBOL_SIZE as i32;
-        let pad = niwoe_tokens::Spacing::DEFAULT.md;
-        crate::glass_kit::draw_symbol(
-            canvas,
-            niwoe_ui::effect::Symbol::ChevronLeft,
-            area.x + pad,
-            area.y + (area.height - icon) / 2,
-            icon,
-            ink.text,
-        );
-        crate::glass_kit::text_at(
-            canvas,
-            "Hub",
-            area.x + pad + icon + niwoe_tokens::Spacing::DEFAULT.xs,
-            area,
-            Typography::DEFAULT.body_size as f32,
-            ink.text,
-        );
+        crate::glass_kit::back_button(canvas, area, &ink, state != WidgetState::Idle);
     }
 }
 

@@ -5,7 +5,6 @@ pub struct ControlCenter {
     pub canvas_min_width: u32,
     pub canvas_min_height: u32,
     pub sidebar_width: i32,
-    pub header_height: i32,
     pub outer_pad: i32,
     pub card_gap: i32,
     pub card_pad: i32,
@@ -48,7 +47,6 @@ impl ControlCenter {
         // Card padding 28 + navigation 228 (Round 6 draft); the divider is
         // the right edge.
         sidebar_width: 256,
-        header_height: 148,
         outer_pad: 24,
         card_gap: 16,
         card_pad: 20,

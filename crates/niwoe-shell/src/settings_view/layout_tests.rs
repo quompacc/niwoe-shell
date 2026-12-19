@@ -250,7 +250,7 @@ fn test_tree_with_display(
         page: 0,
         busy: false,
     });
-    let theme = theme_from_config(&ThemeConfig::default());
+    let theme = crate::ui::tokens::theme_from_config(&ThemeConfig::default());
     let cursor_themes = (0..12).map(|i| format!("Theme {i}")).collect::<Vec<_>>();
     build_settings_widget_tree(
         width,

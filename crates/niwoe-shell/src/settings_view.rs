@@ -22,8 +22,6 @@ use crate::sysinfo::SystemInfo;
 use crate::wayland::{OutputModeState, OutputWorkspaceState};
 use niwoe_config::{ThemeConfig, WallpaperEntry, WallpaperMode};
 
-use crate::ui::tokens::theme_from_config;
-
 // Settings-local design constants. Shared design values live in `niwoe_tokens`;
 // these are single-purpose to this view (named once instead of inline magic).
 // ─── SettingsCategory ────────────────────────────────────────────────────────

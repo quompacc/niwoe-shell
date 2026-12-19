@@ -115,6 +115,106 @@ pub(crate) fn section_label(pm: &mut PixmapMut<'_>, rect: Rect, text: &str, ink:
     text_at(pm, upper(text, &mut buf), rect.x, rect, CAPTION, ink.dim);
 }
 
+/// The head of a wide Hub page (Round 6 draft) in `area`, the page column:
+/// "‹ Hub" (see [`page_back_rect`]), the search pill, the place line and
+/// the title.
+pub(crate) fn page_head(
+    pm: &mut PixmapMut<'_>,
+    area: Rect,
+    place: &str,
+    title: &str,
+    query: &str,
+    ink: &Ink,
+) {
+    let c = niwoe_tokens::Settings::DEFAULT;
+    let back = page_back_rect(area);
+    let pill_x = back.x + back.width + niwoe_tokens::Spacing::DEFAULT.md;
+    let pill = Rect {
+        x: pill_x,
+        width: area.x + area.width - c.header_pad - pill_x,
+        ..back
+    };
+    let hint = if query.is_empty() {
+        "Esc zurück zum Hub"
+    } else {
+        "Esc leert"
+    };
+    search_pill(pm, pill, ink, query, "Einstellungen suchen", hint);
+    let place_row = Rect {
+        x: back.x,
+        y: back.y + back.height + c.header_gap,
+        width: area.width - 2 * c.header_pad,
+        height: CAPTION as i32 + niwoe_tokens::Spacing::DEFAULT.xs,
+    };
+    text_at(pm, place, place_row.x, place_row, CAPTION, ink.dim);
+    let title_row = Rect {
+        y: place_row.y + place_row.height,
+        height: c.heading_height,
+        ..place_row
+    };
+    let size = Typography::DEFAULT.display_size as f32;
+    text_at(pm, title, title_row.x, title_row, size, ink.text);
+}
+
+/// Where "‹ Hub" sits in a page column `area`.
+pub(crate) fn page_back_rect(area: Rect) -> Rect {
+    let c = niwoe_tokens::Settings::DEFAULT;
+    Rect {
+        x: area.x + c.header_pad,
+        y: area.y + c.header_pad,
+        width: c.back_width,
+        height: c.search_height,
+    }
+}
+
+/// "‹ Hub": back to the Hub's start page, in the search pill's style.
+pub(crate) fn back_button(pm: &mut PixmapMut<'_>, rect: Rect, ink: &Ink, marked: bool) {
+    let radius = rect.height / 2;
+    fill(
+        pm,
+        rect,
+        if marked { ink.selected } else { ink.fill },
+        radius,
+    );
+    outline(
+        pm,
+        rect,
+        ink.border,
+        radius,
+        niwoe_tokens::Controls::BORDER as f32,
+    );
+    let icon = niwoe_tokens::Controls::SYMBOL_SIZE as i32;
+    let pad = niwoe_tokens::Spacing::DEFAULT.md;
+    draw_symbol(
+        pm,
+        Symbol::ChevronLeft,
+        rect.x + pad,
+        rect.y + (rect.height - icon) / 2,
+        icon,
+        ink.text,
+    );
+    let x = rect.x + pad + icon + niwoe_tokens::Spacing::DEFAULT.xs;
+    text_at(
+        pm,
+        "Hub",
+        x,
+        rect,
+        Typography::DEFAULT.body_size as f32,
+        ink.text,
+    );
+}
+
+/// The Hub's glass as a theme for the settings' controls: see-through
+/// fills and the glass rim (Round 6 draft).
+pub(crate) fn glass_theme(config: &niwoe_config::ThemeConfig) -> niwoe_ui::Theme {
+    let mut theme = crate::ui::tokens::theme_from_config(config);
+    let ink = Ink::new(&theme, config);
+    theme.palette.surface = ink.fill;
+    theme.palette.surface_alt = ink.fill;
+    theme.palette.border = ink.border;
+    theme
+}
+
 /// `text` in capitals, written into `buf` so a draw needs no heap; a text
 /// too long for `buf` stays as it is.
 pub(crate) fn upper<'a>(text: &'a str, buf: &'a mut [u8]) -> &'a str {

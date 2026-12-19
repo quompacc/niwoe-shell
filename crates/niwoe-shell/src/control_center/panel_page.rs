@@ -1,4 +1,6 @@
-//! Native module controls and a cached preview in product text geometry.
+//! The Leiste page of the wide Hub: the same head and glass as the
+//! settings pages, native module controls and a cached preview in product
+//! text geometry.
 use super::frame::{contains, draw_sidebar, fill, outline, paint_text_left_centered};
 use super::panel_modules::{label, PanelUi, MODULES};
 use niwoe_tokens::{ControlCenter, Controls, Interaction, Radius, Spacing, Typography};
@@ -40,7 +42,7 @@ pub(crate) fn control(width: u32, height: u32, index: usize) -> Rect {
                 1 => main_width + C.card_gap,
                 _ => main_width + C.config_action_width + C.card_gap * 2,
             },
-        y: C.header_height + S.xxl + row as i32 * (C.panel_module_height + C.card_gap),
+        y: rows_y() + row as i32 * (C.panel_module_height + C.card_gap),
         width: if col == 0 {
             main_width
         } else {
@@ -73,10 +75,32 @@ pub(crate) fn focus_order(state: &PanelUi) -> Vec<usize> {
     (0..14).filter(|index| enabled(state, *index)).collect()
 }
 
+/// "‹ Hub" acts like "Abbrechen": the draft is dropped, the Hub returns.
 pub(crate) fn hit(state: &PanelUi, x: i32, y: i32, width: u32, height: u32) -> Option<usize> {
+    if contains(crate::glass_kit::page_back_rect(column(width)), x, y) {
+        return Some(CANCEL);
+    }
     focus_order(state)
         .into_iter()
         .find(|&i| contains(control(width, height, i), x, y))
+}
+
+const CANCEL: usize = 13;
+const INTRO: &str = "Speichern übernimmt die Änderungen. Hub und Uhr bleiben immer erreichbar.";
+
+/// The page column right of the navigation, head included.
+fn column(width: u32) -> Rect {
+    Rect {
+        x: C.sidebar_width,
+        y: 0,
+        width: width as i32 - C.sidebar_width,
+        height: niwoe_tokens::Settings::DEFAULT.header_height,
+    }
+}
+
+/// The first module row: below the head and one line of explanation.
+fn rows_y() -> i32 {
+    niwoe_tokens::Settings::DEFAULT.header_height + S.xl
 }
 
 fn preview_y() -> i32 {
@@ -110,7 +134,7 @@ fn draw_module(
     row: usize,
     config: &niwoe_config::ThemeConfig,
 ) {
-    let p = crate::ui::tokens::theme_from_config(config).palette;
+    let p = crate::glass_kit::glass_theme(config).palette;
     let module = MODULES[row];
     let position = state.draft.iter().position(|entry| *entry == module);
     let index = row * 3;
@@ -185,49 +209,31 @@ pub(crate) fn draw(
         return;
     };
     let mut pm = image.as_mut();
-    let p = crate::ui::tokens::theme_from_config(config).palette;
+    let theme = crate::glass_kit::glass_theme(config);
+    let p = theme.palette;
+    let ink = crate::glass_kit::Ink::new(&theme, config);
     super::frame::paint_card(&mut pm, width, height, config);
     draw_sidebar(&mut pm, height, crate::control_center::Page::Panel, config);
     let x = C.sidebar_width + C.outer_pad;
     let available = width as i32 - x - C.outer_pad;
-    let heading = Rect {
-        x,
-        y: 0,
-        width: available,
-        height: C.header_height,
-    };
+    crate::glass_kit::page_head(
+        &mut pm,
+        column(width),
+        crate::control_center::place_line(crate::control_center::Page::Panel),
+        "Leiste",
+        "",
+        &ink,
+    );
+    let back = crate::glass_kit::page_back_rect(column(width));
+    crate::glass_kit::back_button(&mut pm, back, &ink, false);
     paint_text(
         &mut pm,
-        "LEISTE",
+        &truncate_to_fit(INTRO, available, Typography::DEFAULT.caption_size as f32),
         x,
-        C.outer_pad + S.lg,
+        rows_y() - S.md,
         Typography::DEFAULT.caption_size as f32,
-        p.accent,
+        p.text_dim,
     );
-    niwoe_ui::effect::paint_display_heading(
-        &mut pm,
-        "Leiste konfigurieren",
-        x,
-        C.outer_pad + S.xxl * 2,
-        heading,
-        p.text,
-    );
-    for (row, text) in [
-        "Die obere Leiste zeigt deinen Entwurf. Speichern übernimmt die Änderungen.",
-        "Hub und die mittige Uhr bleiben immer erreichbar.",
-    ]
-    .iter()
-    .enumerate()
-    {
-        paint_text(
-            &mut pm,
-            &truncate_to_fit(text, available, Typography::DEFAULT.body_size as f32),
-            x,
-            C.outer_pad + S.xxl * 3 + S.lg + row as i32 * S.xl,
-            Typography::DEFAULT.body_size as f32,
-            p.text_dim,
-        );
-    }
     for row in 0..MODULES.len() {
         draw_module(&mut pm, state, row, config);
     }
@@ -242,7 +248,7 @@ pub(crate) fn draw(
         x,
         preview_y() - S.md,
         Typography::DEFAULT.caption_size as f32,
-        p.accent,
+        p.text_dim,
     );
     if let Some(preview) = preview {
         pm.draw_pixmap(

@@ -74,7 +74,7 @@ pub(crate) fn control(
     state: ControlState,
     config: &niwoe_config::ThemeConfig,
 ) {
-    let p = crate::ui::tokens::theme_from_config(config).palette;
+    let p = crate::glass_kit::glass_theme(config).palette;
     let background = if state.enabled && state.primary {
         p.accent
     } else if state.selected {
