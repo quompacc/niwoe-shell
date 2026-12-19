@@ -369,7 +369,7 @@ mod tests {
     fn freetype_line_metrics_equal_fontdue_for_the_embedded_faces() {
         // ui_line_metrics moved from fontdue to FreeType; layout must not
         // move by a single pixel.
-        for bytes in [UI_FONT_DATA, niwoe_tokens::font::NOTO_SERIF_REGULAR] {
+        for bytes in [UI_FONT_DATA] {
             let fontdue = Font::from_bytes(bytes, FontSettings::default()).expect("fontdue");
             let freetype = FreeTypeFont::from_static_bytes(bytes).expect("freetype");
             for size in [9.0, 11.0, 12.0, 13.0, 14.0, 16.0, 18.5, 24.0, 32.0, 48.0] {

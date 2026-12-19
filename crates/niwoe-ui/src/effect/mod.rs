@@ -9,7 +9,6 @@
 mod border;
 mod dominant_color;
 mod fill;
-mod heading;
 mod image_contain;
 mod image_cover;
 pub use image_contain::paint_image_contain;
@@ -23,7 +22,6 @@ mod text_roles;
 pub use border::paint_border;
 pub use dominant_color::dominant_color;
 pub use fill::paint_fill;
-pub use heading::paint_display_heading;
 pub use image_cover::{image_cover_transform, paint_image_cover};
 pub use metro_surface::paint_metro_surface;
 pub use radius::rounded_rect_path;
