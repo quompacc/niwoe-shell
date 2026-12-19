@@ -304,7 +304,7 @@ pub(crate) fn redraw_after_ipc(
         shell.unmap_launcher(CommitReason::EventLoopTick);
         shell.launcher_dirty = false;
     }
-    if shell.calendar_popup_open {
+    if shell.calendar.open {
         shell.draw_calendar_popup(qh, RepaintReason::Ipc);
     }
     if shell.workspace_popup_open {

@@ -329,8 +329,8 @@ impl NiwoeShell {
         self.hub_search_active = false;
         self.window_picker = None;
         self.launcher_dirty = true;
-        self.calendar_popup_open = false;
-        self.calendar_dirty = true;
+        self.calendar.open = false;
+        self.calendar.dirty = true;
         self.workspace_popup_open = false;
         self.workspace_hover_idx = None;
         self.workspace_dirty = true;

@@ -3,12 +3,12 @@ impl NiwoeShell {
         debug!(
             "draw_calendar_popup: reason={:?} open={} configured={} calendar_dirty={} commit_expected={}",
             reason,
-            self.calendar_popup_open,
+            self.calendar.open,
             self.surfaces.calendar.configured,
-            self.calendar_dirty,
-            self.calendar_popup_open && self.surfaces.calendar.configured
+            self.calendar.dirty,
+            self.calendar.open && self.surfaces.calendar.configured
         );
-        if !self.calendar_popup_open || !self.surfaces.calendar.configured {
+        if !self.calendar.open || !self.surfaces.calendar.configured {
             return;
         }
 
@@ -34,12 +34,12 @@ impl NiwoeShell {
                     date.year,
                     date.month,
                     Some(date.day),
-                    self.calendar_display_policy.week_start,
+                    self.calendar.display_policy.week_start,
                 )
             });
 
             if let Some(model) = maybe_model {
-                let labels = weekday_labels(self.calendar_display_policy.week_start);
+                let labels = weekday_labels(self.calendar.display_policy.week_start);
                 let header_text = format!("{} {}", german_month_name(model.month), model.year);
                 crate::popup_card::draw_card_title(
                     &mut painter,
@@ -171,13 +171,13 @@ impl NiwoeShell {
         ) {
             return;
         }
-        self.calendar_dirty = false;
+        self.calendar.dirty = false;
     }
 
     pub(crate) fn unmap_calendar_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_calendar_popup: reason={:?} open={} configured={} surface=calendar attach_none=true commit=true",
-            reason, self.calendar_popup_open, self.surfaces.calendar.configured
+            reason, self.calendar.open, self.surfaces.calendar.configured
         );
         crate::wayland::render::unmap_layer_surface(
             &self.surfaces.calendar.layer,
@@ -186,7 +186,7 @@ impl NiwoeShell {
         // An unmapped layer surface starts over: no buffer until niri has
         // configured it again (see the open path).
         self.surfaces.calendar.configured = false;
-        self.calendar_dirty = false;
+        self.calendar.dirty = false;
     }
 
     pub(crate) fn draw_workspace_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {

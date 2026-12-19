@@ -60,7 +60,7 @@ impl NiwoeShell {
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
         }
-        if self.calendar_popup_open {
+        if self.calendar.open {
             self.close_calendar_popup(reason);
         }
         if self.workspace_popup_open {
@@ -208,7 +208,7 @@ impl NiwoeShell {
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(CommitReason::Input);
         }
-        if self.calendar_popup_open {
+        if self.calendar.open {
             self.close_calendar_popup(CommitReason::Input);
         }
         if self.workspace_popup_open {

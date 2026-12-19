@@ -45,8 +45,8 @@ impl CompositorHandler for NiwoeShell {
             tracing::trace!(
                 "launcher frame callback received: dirty-flag set only (no immediate draw/commit)"
             );
-        } else if self.calendar_popup_open && self.surfaces.calendar.layer.wl_surface() == surface {
-            self.calendar_dirty = true;
+        } else if self.calendar.open && self.surfaces.calendar.layer.wl_surface() == surface {
+            self.calendar.dirty = true;
             tracing::trace!(
                 "calendar popup frame callback received: dirty-flag set only (no immediate draw/commit)"
             );

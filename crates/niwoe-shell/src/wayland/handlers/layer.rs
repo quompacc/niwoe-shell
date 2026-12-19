@@ -49,9 +49,9 @@ impl LayerShellHandler for NiwoeShell {
 
         if self.surfaces.calendar.layer == *layer {
             warn!("Calendar popup layer surface closed by compositor; recovering popup state");
-            self.calendar_popup_open = false;
+            self.calendar.open = false;
             self.surfaces.calendar.configured = false;
-            self.calendar_dirty = false;
+            self.calendar.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;
         }
@@ -251,7 +251,7 @@ impl LayerShellHandler for NiwoeShell {
             self.surfaces.calendar.configured = true;
             self.surfaces.calendar.width = surface_w;
             self.surfaces.calendar.height = surface_h;
-            if self.calendar_popup_open {
+            if self.calendar.open {
                 self.draw_calendar_popup(qh, RepaintReason::LayerConfigure);
             }
         } else if self.surfaces.workspace.layer == *layer {

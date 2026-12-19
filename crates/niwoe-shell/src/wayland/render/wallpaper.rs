@@ -95,7 +95,7 @@ impl NiwoeShell {
             self.bar_backdrop
         );
         self.launcher_dirty = true;
-        self.calendar_dirty = true;
+        self.calendar.dirty = true;
         self.workspace_dirty = true;
         self.network.dirty = true;
         self.audio.dirty = true;

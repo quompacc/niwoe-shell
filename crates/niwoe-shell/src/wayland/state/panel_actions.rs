@@ -19,7 +19,7 @@ impl NiwoeShell {
         crate::panel_view::OpenButtons {
             hub: self.hub_visible(),
             search: self.hub_visible() && self.hub_search_active,
-            clock: self.calendar_popup_open,
+            clock: self.calendar.open,
             status: (menu && !self.status_menu_from_session) || self.shared_popup.is_audio(),
             bell: self.notifications.history_open,
             session: menu && self.status_menu_from_session,
@@ -35,7 +35,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn handle_panel_click(&mut self, qh: &QueueHandle<Self>, action: ClickAction) {
-        if self.calendar_popup_open && !matches!(action, ClickAction::Clock) {
+        if self.calendar.open && !matches!(action, ClickAction::Clock) {
             self.close_calendar_popup(CommitReason::Input);
         }
         if self.workspace_popup_open && !matches!(action, ClickAction::ToggleWorkspacePopup) {
@@ -167,7 +167,7 @@ impl NiwoeShell {
             ClickAction::Clock => {
                 self.toggle_calendar_popup(CommitReason::Input);
                 self.draw_panel(qh, RepaintReason::Pointer);
-                if self.calendar_popup_open {
+                if self.calendar.open {
                     self.draw_calendar_popup(qh, RepaintReason::Pointer);
                 }
             }

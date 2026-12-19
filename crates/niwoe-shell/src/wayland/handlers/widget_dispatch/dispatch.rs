@@ -102,7 +102,7 @@ impl NiwoeShell {
             WidgetAction::ToggleCalendar => {
                 self.toggle_calendar_popup(CommitReason::Input);
                 self.draw_panel(qh, RepaintReason::Pointer);
-                if self.calendar_popup_open {
+                if self.calendar.open {
                     self.draw_calendar_popup(qh, RepaintReason::Pointer);
                 }
             }

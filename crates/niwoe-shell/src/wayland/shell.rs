@@ -13,8 +13,6 @@ use crate::{
     workspaces::WorkspacePopupState, TextRenderer,
 };
 
-use super::calendar::CalendarDisplayPolicy;
-
 mod desktop_menu;
 pub(crate) use desktop_menu::DesktopMenu;
 
@@ -53,6 +51,9 @@ pub(crate) use appearance::Appearance;
 
 mod compositor;
 pub(crate) use compositor::CompositorView;
+
+mod calendar;
+pub(crate) use calendar::CalendarPopup;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -348,9 +349,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) hub_hardware: Option<crate::sysinfo::hardware::Hardware>,
     pub(crate) window_picker: Option<crate::window_picker::Picker>,
     pub(crate) settings_search: String,
-    pub(crate) calendar_dirty: bool,
+    pub(crate) calendar: CalendarPopup,
     pub(crate) workspace_dirty: bool,
-    pub(crate) calendar_popup_open: bool,
     pub(crate) workspace_popup_open: bool,
     /// Which popup the shared `network_layer` shows, if any.
     pub(crate) shared_popup: super::shared_popup::SharedPopup,
@@ -359,7 +359,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) status_menu_from_session: bool,
     /// What the bar last showed as open, to redraw it when that changes.
     pub(crate) panel_drawn_open: crate::panel_view::OpenButtons,
-    pub(crate) calendar_display_policy: CalendarDisplayPolicy,
     pub(crate) panel_last_signature: Option<PanelRenderSignature>,
     pub(crate) panel_preview: super::panel_preview::PanelPreviewCache,
     pub(crate) stats: Diagnostics,

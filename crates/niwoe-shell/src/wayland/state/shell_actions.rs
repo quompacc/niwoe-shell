@@ -226,7 +226,7 @@ impl NiwoeShell {
         crate::theme_export::export_theme(&self.theme, self.cursor());
         tracing::info!("Theme applied: {}", name);
         self.launcher_dirty = true;
-        self.calendar_dirty = true;
+        self.calendar.dirty = true;
         self.workspace_dirty = true;
         self.network.dirty = true;
         self.audio.dirty = true;

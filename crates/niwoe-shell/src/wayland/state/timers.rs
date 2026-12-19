@@ -23,7 +23,7 @@ impl NiwoeShell {
         if clock != self.last_clock {
             self.last_clock = clock;
             self.draw_panel(qh, RepaintReason::Clock);
-            if self.calendar_popup_open {
+            if self.calendar.open {
                 self.draw_calendar_popup(qh, RepaintReason::Clock);
             }
         }

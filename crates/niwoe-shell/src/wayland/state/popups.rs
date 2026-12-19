@@ -44,7 +44,7 @@ impl NiwoeShell {
         self.window_picker = None;
         self.settings_return_to_panel = false;
         let open_before = self.launcher_state.open;
-        if !open_before && self.calendar_popup_open {
+        if !open_before && self.calendar.open {
             self.close_calendar_popup(CommitReason::Input);
         }
         if !open_before && self.workspace_popup_open {
@@ -117,7 +117,7 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         category: crate::settings_view::SettingsCategory,
     ) {
-        if self.calendar_popup_open {
+        if self.calendar.open {
             self.close_calendar_popup(CommitReason::Input);
         }
         if self.workspace_popup_open {
@@ -177,7 +177,7 @@ impl NiwoeShell {
     }
 
     fn open_sound_settings_from_tray(&mut self, reason: CommitReason) {
-        if self.calendar_popup_open {
+        if self.calendar.open {
             self.close_calendar_popup(reason);
         }
         if self.workspace_popup_open {
@@ -198,7 +198,7 @@ impl NiwoeShell {
     }
 
     fn open_network_settings_from_tray(&mut self, reason: CommitReason) {
-        if self.calendar_popup_open {
+        if self.calendar.open {
             self.close_calendar_popup(reason);
         }
         if self.workspace_popup_open {
@@ -219,7 +219,7 @@ impl NiwoeShell {
     }
 
     pub(super) fn toggle_calendar_popup(&mut self, reason: CommitReason) {
-        if self.calendar_popup_open {
+        if self.calendar.open {
             self.close_calendar_popup(reason);
             return;
         }
@@ -238,7 +238,7 @@ impl NiwoeShell {
             self.unmap_launcher(reason);
         }
 
-        self.calendar_popup_open = true;
+        self.calendar.open = true;
         self.surfaces.calendar.layer.set_anchor(Anchor::TOP);
         self.surfaces.calendar.layer
             .set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, 0);
@@ -251,14 +251,14 @@ impl NiwoeShell {
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         self.surfaces.calendar.width = crate::popup_surface_w(crate::CALENDAR_POPUP_WIDTH);
         self.surfaces.calendar.height = crate::popup_surface_h(crate::CALENDAR_POPUP_HEIGHT);
-        self.calendar_dirty = true;
+        self.calendar.dirty = true;
         // Ask niri for a configure; the popup is drawn when it arrives.
         if !self.surfaces.calendar.configured {
             self.surfaces.calendar.layer.commit();
         }
         tracing::debug!(
             "toggle_calendar_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
-            self.calendar_popup_open,
+            self.calendar.open,
             self.surfaces.calendar.configured,
             self.surfaces.calendar.width,
             self.surfaces.calendar.height,
@@ -267,16 +267,16 @@ impl NiwoeShell {
     }
 
     pub(crate) fn close_calendar_popup(&mut self, reason: CommitReason) -> bool {
-        if !self.calendar_popup_open {
+        if !self.calendar.open {
             return false;
         }
-        self.calendar_popup_open = false;
+        self.calendar.open = false;
         self.surfaces.calendar.layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_calendar_popup(reason);
         tracing::debug!(
             "close_calendar_popup: open_after={} configured={} keyboard_focus={:?}",
-            self.calendar_popup_open,
+            self.calendar.open,
             self.surfaces.calendar.configured,
             self.seat.keyboard_focus
         );
@@ -296,7 +296,7 @@ impl NiwoeShell {
             self.unmap_launcher(reason);
         }
 
-        if self.calendar_popup_open {
+        if self.calendar.open {
             self.close_calendar_popup(reason);
         }
         if self.shared_popup.is_network() {
@@ -370,7 +370,7 @@ impl NiwoeShell {
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
         }
-        if self.calendar_popup_open {
+        if self.calendar.open {
             self.close_calendar_popup(reason);
         }
         if self.workspace_popup_open {

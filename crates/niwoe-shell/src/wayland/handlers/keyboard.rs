@@ -336,7 +336,7 @@ impl KeyboardHandler for NiwoeShell {
             self.workspace_navigation_key(qh, event.keysym);
             return;
         }
-        if self.calendar_popup_open && is_escape {
+        if self.calendar.open && is_escape {
             self.close_calendar_popup(CommitReason::Input);
             self.draw_panel(qh, RepaintReason::Keyboard);
             if !self.launcher_state.open {
