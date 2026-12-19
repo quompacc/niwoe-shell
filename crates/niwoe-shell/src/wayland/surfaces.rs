@@ -79,7 +79,9 @@ impl Layers {
             crate::popup_surface_w(crate::context_menu::MENU_WIDTH as u32),
             crate::popup_surface_h(1),
         );
-        desktop_menu_layer.set_exclusive_zone(0);
+        // Like the desktop it opens on: in screen coordinates, not below
+        // the bar's reserved zone, so the menu opens at the click.
+        desktop_menu_layer.set_exclusive_zone(-1);
         desktop_menu_layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         info!("Desktop menu surface created");
 
