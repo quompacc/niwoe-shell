@@ -104,3 +104,26 @@ fn composed_text_status_controls_and_focus_meet_contrast_targets() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn muted_text_stays_readable_on_glass_over_any_blurred_wallpaper() {
+    // Every pair of darkest/brightest grey levels, in steps of 15.
+    let levels: Vec<u8> = (0..=255).step_by(15).collect();
+    for p in [Palette::DARK, Palette::LIGHT] {
+        for &darkest in &levels {
+            for &brightest in levels.iter().filter(|&&b| b >= darkest) {
+                let alpha = niwoe_tokens::glass_alpha(
+                    p,
+                    niwoe_tokens::Backdrop::Blurred { darkest, brightest },
+                );
+                for grey in [darkest, brightest] {
+                    let behind = composite_alpha(p.surface, Color::rgb(grey, grey, grey), alpha);
+                    assert!(
+                        ratio(p.text_dim, behind) >= 4.5,
+                        "{darkest}..{brightest}: alpha {alpha}, grey {grey}"
+                    );
+                }
+            }
+        }
+    }
+}

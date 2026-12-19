@@ -15,6 +15,7 @@ pub mod color;
 pub mod control_center;
 pub mod elevation;
 pub mod font;
+pub mod glass;
 pub mod hub;
 pub mod interaction;
 pub mod radius;
@@ -31,6 +32,7 @@ pub use chrome::{
 pub use color::{contrast_ratio, contrast_text, relative_luminance, Color, Palette};
 pub use control_center::ControlCenter;
 pub use elevation::Elevation;
+pub use glass::{glass_alpha, Backdrop};
 pub use hub::Hub;
 pub use interaction::Interaction;
 pub use radius::Radius;
