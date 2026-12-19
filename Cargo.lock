@@ -747,6 +747,7 @@ dependencies = [
  "niwoe-niri",
  "niwoe-tokens",
  "niwoe-ui",
+ "niwoe-wallpaper",
  "png 0.17.16",
  "resvg",
  "ruzstd",
@@ -777,6 +778,16 @@ dependencies = [
  "niwoe-tokens",
  "taffy",
  "tiny-skia",
+]
+
+[[package]]
+name = "niwoe-wallpaper"
+version = "0.5.1"
+dependencies = [
+ "image",
+ "niwoe-config",
+ "niwoe-tokens",
+ "tracing",
 ]
 
 [[package]]

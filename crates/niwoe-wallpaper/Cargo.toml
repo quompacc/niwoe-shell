@@ -1,0 +1,11 @@
+[package]
+name = "niwoe-wallpaper"
+version.workspace = true
+edition = "2021"
+
+# The wallpaper picture, shared by the shell (desktop) and the lock screen.
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+niwoe-config = { path = "../niwoe-config" }
+niwoe-tokens = { path = "../niwoe-tokens" }
+tracing = { workspace = true }

@@ -12,6 +12,7 @@ members = [
     "crates/niwoe-niri",
     "crates/niwoe-ctl",
     "crates/niwoe-guard",
+    "crates/niwoe-wallpaper",
 ]
 
 [workspace.package]
