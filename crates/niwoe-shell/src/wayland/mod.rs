@@ -4,6 +4,7 @@ mod handlers;
 mod hub;
 mod init;
 mod layer_slot;
+mod layers;
 mod minute_timer;
 pub(crate) mod niri;
 mod panel_preview;

@@ -6,7 +6,7 @@
 use smithay_client_toolkit::shell::wlr_layer::LayerSurface;
 use smithay_client_toolkit::shm::slot::Buffer;
 
-use super::surfaces::Layers;
+use super::layers::Layers;
 use crate::surface_memory::{Reuse, SurfaceMemory};
 
 /// What a surface draws into: a buffer from the shared pool, or memory of
