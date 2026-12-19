@@ -137,7 +137,7 @@ pub(crate) fn draw_panel_ui(
     let shadow = niwoe_tokens::Elevation::ISLAND;
     let light = crate::ui::tokens::palette_from_config(theme_config).is_light();
     for island in islands.iter().filter(|island| island.w > 0) {
-        crate::soft_shadow::draw_soft_shadow(
+        niwoe_ui::draw_soft_shadow(
             canvas,
             width as i32,
             height as i32,

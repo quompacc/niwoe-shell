@@ -267,7 +267,7 @@ pub fn paint_card_panels_with_shadow(
     let card = niwoe_tokens::Elevation::CARD;
     let light = crate::ui::tokens::palette_from_config(theme).is_light();
     for panel in panels {
-        crate::soft_shadow::draw_soft_shadow(
+        niwoe_ui::draw_soft_shadow(
             surface,
             surface_w as i32,
             surface_h as i32,
@@ -282,7 +282,7 @@ pub fn paint_card_panels_with_shadow(
             true,
         );
     }
-    crate::soft_shadow::composite_card_onto_surface(
+    niwoe_ui::composite_card_onto_surface(
         surface,
         surface_w as usize,
         surface_h as usize,

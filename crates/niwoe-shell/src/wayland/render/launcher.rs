@@ -268,7 +268,7 @@ impl NiwoeShell {
                     // Soft drop shadow around the rounded glass launcher. Keep the
                     // card interior clear so its transparent body cannot reveal a
                     // dark shadow veil over the compositor-owned glass backdrop.
-                    crate::soft_shadow::draw_soft_shadow(
+                    niwoe_ui::draw_soft_shadow(
                         canvas,
                         width as i32,
                         height as i32,

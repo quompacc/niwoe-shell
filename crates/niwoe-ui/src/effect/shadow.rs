@@ -1,4 +1,4 @@
-//! Software rounded-box drop shadow for client-drawn surfaces (panel, launcher, popups).
+//! Software rounded-box drop shadow for client-drawn surfaces (panel, launcher, popups, lock screen).
 //!
 //! Popups draw their card into a temp buffer of the card's size, then call
 //! [`composite_card_onto_surface`] to alpha-blend it onto the surrounding
@@ -17,7 +17,7 @@
 /// Doing straight-alpha here would multiply by alpha again and darken the
 /// AA ring at every rounded corner.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn composite_card_onto_surface(
+pub fn composite_card_onto_surface(
     dst: &mut [u8],
     dst_w: usize,
     dst_h: usize,
@@ -71,7 +71,7 @@ fn rounded_box_sdf(px: f32, py: f32, cx: f32, cy: f32, hx: f32, hy: f32, r: f32)
 /// premultiplied, alpha at byte 3). The shadow is only painted where pixels
 /// fall *outside* the rounded rect (signed distance > 0), fading over `blur`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn draw_soft_shadow(
+pub fn draw_soft_shadow(
     buf: &mut [u8],
     buf_w: i32,
     buf_h: i32,
