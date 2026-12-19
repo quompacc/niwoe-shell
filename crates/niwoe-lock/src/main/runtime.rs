@@ -35,9 +35,16 @@ fn no_core_dumps() {
 }
 
 /// One lock: lock every output, then wait for the right password. Returns
-/// the exit code: 0 unlocked, [`guard::REFUSED`], or 1.
+/// the exit code: 0 unlocked, [`guard::REFUSED`],
+/// [`guard::NO_COMPOSITOR`], or 1.
 fn run_lock() -> u8 {
-    let conn = Connection::connect_to_env().expect("failed to connect to Wayland display");
+    let conn = match Connection::connect_to_env() {
+        Ok(conn) => conn,
+        Err(error) => {
+            tracing::error!("no Wayland compositor: {error}");
+            return guard::NO_COMPOSITOR;
+        }
+    };
     let mut event_queue = conn.new_event_queue();
     let qh = event_queue.handle();
 
@@ -79,14 +86,15 @@ fn run_lock() -> u8 {
 
     let display = conn.display();
     display.get_registry(&qh, ());
-    event_queue
-        .roundtrip(&mut state)
-        .expect("initial roundtrip");
+    if let Err(error) = event_queue.roundtrip(&mut state) {
+        tracing::error!("compositor gone: {error}");
+        return guard::NO_COMPOSITOR;
+    }
 
-    let lock_manager = state
-        .lock_manager
-        .take()
-        .expect("compositor does not support ext_session_lock_manager_v1");
+    let Some(lock_manager) = state.lock_manager.take() else {
+        tracing::error!("compositor does not support ext_session_lock_manager_v1");
+        return guard::NO_COMPOSITOR;
+    };
 
     let lock = lock_manager.lock(&qh, ());
     state.lock = Some(lock);
