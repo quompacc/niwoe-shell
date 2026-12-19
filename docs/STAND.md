@@ -374,14 +374,13 @@ beheben.
 ### Audit: Stand der Behebung (19.12.2026)
 
 Freigabe des Nutzers: alles der Reihe nach beheben (Sperre, Eingaben von
-außen, Stabilität, Abhängigkeiten, Speicher, Refactoring). Alles nur lokal
-committet, nichts gepusht. **In der VM ist davon noch nichts geprüft**, weil
-`NIWOE_VM_PASS` in der Sitzung fehlte; die Prüfliste steht unten.
+außen, Stabilität, Abhängigkeiten, Speicher, Refactoring). Seit dem Abend
+des 19.12.2026 gilt: nach jedem Fix committen und pushen (Nutzer). Gepusht bis `7ff90b3`, CI grün.
 
 Entscheidungen des Nutzers: Sperre im Leerlauf zusammen mit dem Abschalten
 der Monitore (`[general] lock_on_idle`, Standard an, nur in `config.toml`);
 tuigreet merkt Benutzer und Sitzung, Cache 0700, Passwort ganz verdeckt
-(noch in `login-und-boot.md` und der VM nachzutragen); `cargo-deny` kommt in
+(steht in `login-und-boot.md`, in der VM umgestellt); `cargo-deny` kommt in
 die CI; `ruzstd` auf 0.9. Lizenz der Crates: `GPL-3.0-or-later`
 (Nutzer, 19.12.2026). Refactoring als eigener Schritt: ein Zustand für
 die Popups der gemeinsamen Ebene (vorgezogen in die Stabilität), gemeinsamer
@@ -427,14 +426,72 @@ bis `b4471e0`):
 - Bewusst doppelt: `password.rs` und `panic_log.rs` in polkit (kein
   gemeinsames Crate mit `zeroize` bzw. `libc`).
 
-Prüfliste VM (offen): `loginctl lock-session`; Suspend und Aufwachen
-gesperrt; Leerlauf 1 min sperrt, dann Monitore aus; `niwoe-lock -f; echo $?`
-gesperrt ergibt 2; `pkill -x swayidle` startet neu; `kill -9` der Sperre
-sperrt neu; 20000-px-Bild als Hintergrund; `zyklen.sh` mit dem nicht mehr
-auslesbaren Sperrprozess; Tray-Symbole mit absolutem Pfad; Ersetzen von
-Benachrichtigungen; Rechte der geschriebenen Dateien und Symlinks;
-`pkexec sh -c 'id'` zeigt den Befehl, zwei `pkexec` nacheinander, Tippen
-beim Erscheinen des Dialogs.
+Schritt 3, Stabilität (`9c33569` bis `1f965fb`, `e7debee` bis `5414b32`):
+Zeitgrenzen für niri-Aufrufe; unlesbare Ereignisse lösen einen Neuabgleich
+aus, `Model::apply` kann nicht mehr abstürzen; der Ereignisstrom verbindet
+sich neu; Minutentakt über timerfd auf der echten Uhrzeit; der Wächter gibt
+nach fünf Abstürzen nicht auf, sondern wartet 5 bis 60 s; eine
+Bildschirm-Probe wird nach einem Absturz zurückgenommen
+(`$XDG_RUNTIME_DIR/niwoe/display-trial`); Steuer-Socket mit Gesamtfrist.
+Ein Zustand `SharedPopup` für Netzwerk, Audio, Tray-Menü und OSD;
+`bluetoothctl`, `lpstat`, `xbps-install` mit Zeitgrenze; die Leiste startet
+ohne auf Hilfsprogramme zu warten; kein nmcli-Polling mehr; Tray-Einträge
+verschwinden mit ihrem Programm; D-Bus-Dienste versuchen es erneut.
+
+Schritt 4, Abhängigkeiten (`3c036a2` bis `361d790`): `cargo audit` ohne
+Lücken; `ruzstd` 0.9.1 mit 16-MiB-Grenze; `deny.toml` und `cargo-deny` in
+der CI (grün). Ausnahmen mit Begründung in `deny.toml`: `ttf-parser`,
+`zvariant`, `zvariant_derive`, `zbus_names` (unbetreut), `memmap2` 0.8.0
+(hängt an `smithay-client-toolkit` 0.19).
+
+Schritt 5, Speicher: siehe `messwerte.md`, Abschnitt Audit. Leerlauf 30 MB
+RSS statt 80 MB, Sperre 34 statt 80 MB.
+
+Schritt 6, Refactoring: neues internes Crate `niwoe-sys` (Passwortpuffer,
+Absturzprotokoll, shm, atomarer Schreiber, Einzelinstanz-Sperre, Heap);
+ein `Exec`-Parser nach Spezifikation in `niwoe-app-catalog`; Programmliste
+nach Desktop-ID; `present_popup_card`; `NiwoeShell` von 210 auf 37 Felder
+(Teilzustände unter `wayland/shell/`, Flächen als `LayerSlot` in
+`wayland/layer_slot.rs`); `press_key`, `draw_launcher`,
+`dispatch_settings_action`, `configure`, `Layers::create` und
+`draw_calendar_popup` in benannte Schritte zerlegt. Noch lang:
+`draw_panel` (166), `handle_panel_click` (145), `control_center_key` (122),
+`draw_desktop_menu` (110), `poll_settings_refresh` (101).
+
+In der VM geprüft (drei Runden, Builds `361d790`, `8ef627d`, `7ff90b3`,
+ohne Passwort, also ohne Entsperren und ohne `zyklen.sh`): Sperren über
+`loginctl lock-session`, vor Suspend (s2idle, nach dem Aufwachen gesperrt)
+und im Leerlauf (erst sperren, dann Monitore aus); Neusperre nach
+`kill -9`; swayidle-Neustart; Benachrichtigungsgrenzen; Tray mit
+Objektpfad (nm-applet) samt Linksklick; polkit-Dialog mit „Befehl“ und
+„Aktion“; zweite Shell endet mit Exit 4; alle 14 Einstellungsseiten mit je
+einer Aktion; Bildschirm-Probe nach Absturz zurückgenommen; Monitor aus und
+an (auch mit offenem Hub und gesperrt); Wächter; Uhr nach Zeitänderung.
+In der ersten Runde gefunden und behoben: Absturzschleife der Sperre bei
+geschlossenem Terminal (Log-Schreibfehler), Tray mit Objektpfad, fehlende
+Befehlszeile im polkit-Dialog (polkit 127 schickt sie nicht, jetzt aus
+`/proc/<caller-pid>/cmdline`), zweite Shell.
+
+Offen nach dem Audit:
+
+- Entsperren und `tools/vm/zyklen.sh` mit dem neuen Stand (braucht
+  `NIWOE_VM_PASS`); echte Hardware; WLAN-Dialog (kein WLAN in der VM).
+- niri meldete zweimal `GL_INVALID_VALUE in glTexSubImage2D` (nach der
+  125-%-Probe und nach Monitor an mit offenem Hub). Welcher Client das
+  auslöst, ist ungeklärt.
+- Void: polkit 127 gegen die gemeldeten CVEs im Helfer prüfen; Plymouth,
+  greetd und die übrigen Pakete sind nicht gegen CVEs geprüft.
+- Spitze von rund 100 MB beim Verkleinern eines 4K-Hintergrundbilds;
+  Vollbildflächen von Hub und Menü nur zum Abfangen von Klicks; Symbole im
+  Hub legen pro Bild ein Pixmap an.
+- WLAN-Namen mit führendem `-` lassen sich nicht verbinden.
+- Signalstärke im WLAN-Menü nur so frisch wie das letzte Ereignis.
+- Herunterfahren mit laufender niri-Sitzung hängt weiterhin gelegentlich
+  (Punkt 9 oben), auch nach Suspend.
+- In der VM: Programme unter `/usr/local/bin` sind der Stand `7ff90b3`,
+  ältere liegen als `*.vor-audit`, `*.audit-1`, `*.audit-2` daneben;
+  `libnotify` installiert; tuigreet auf die neue Einstellung umgestellt
+  (alte Datei `/etc/greetd/config.toml.vor-audit`).
 
 ### Audit: Befunde (19.12.2026, vor der Behebung)
 

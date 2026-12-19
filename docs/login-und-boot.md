@@ -23,9 +23,15 @@ exec dbus-run-session niri --session >"$HOME/niri.log" 2>&1
 vt = 1
 
 [default_session]
-command = "tuigreet --time --remember --asterisks --cmd niwoe-session"
+command = "tuigreet --time --remember --remember-user-session --cmd niwoe-session"
 user = "_greeter"
 ```
+
+Entscheidung des Nutzers aus dem Audit (19.12.2026): tuigreet merkt sich
+Benutzer und Sitzung (`--remember`, `--remember-user-session`), das Passwort
+bleibt ganz verdeckt (kein `--asterisks`, das die Länge zeigt), und der Cache
+`/var/cache/tuigreet` gehört `_greeter` mit Modus 0700, damit andere Benutzer
+den letzten Namen nicht lesen. Dort steht nur Name und Sitzung, kein Passwort.
 
 Kein `[initial_session]` (keine automatische Anmeldung). `agetty-tty1` ist
 aus, weil greetd VT 1 nutzt; `seatd` bleibt aus, elogind verwaltet den Seat.

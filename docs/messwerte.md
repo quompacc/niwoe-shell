@@ -112,6 +112,40 @@ ohne Eingabe):
 | RSS | 31 MB (weichgezeichneter Hintergrund und Bildpuffer) |
 | Hintergrund berechnen | etwa 100 ms je Bildschirm, einmal pro Größe |
 
+## Audit (19.12.2026, VM in 1920×1080, Release-Build)
+
+Gemessen am Arbeitsprozess der Shell (nicht am Wächter), jeweils nach
+frischem Start, `/proc/<pid>/status` und `smaps_rollup`. „Vorher“ ist der
+Stand vor den Speicheränderungen (`361d790`), „nachher“ `7ff90b3`.
+
+| Zustand | vorher RSS / PSS | nachher RSS / PSS |
+|---|---|---|
+| Hub geschlossen, 60 s Leerlauf | 80,0 / 60,6 MB | 30,1 / 19,3 MB |
+| Hub offen | 80,3 / 60,9 MB | 42,3 / 27,5 MB |
+| Hub wieder geschlossen | 80,3 / 60,9 MB | 30,2 / 19,4 MB |
+| nach Wechseln des Hintergrundbilds | 176,1 / 141,9 MB (2 Wechsel) | 31,0 / 20,1 MB (8 Wechsel) |
+| nach der ganzen Prüfrunde, 5 min Leerlauf | – | 35,4 / 21,4 MB |
+| Sperre, gesperrt | 79,7 / 71,3 MB | 33,7 / 24,2 MB |
+| polkit-Agent im Leerlauf | 8,3 / 5,6 MB | 8,2 / 5,6 MB |
+
+Aufwachvorgänge der Shell im Leerlauf (freiwillige Kontextwechsel aller
+Fäden, 60 s, entsperrt, dreimal): 2 / 2 / 2. Das Ziel unter 60 MB ist
+erreicht.
+
+Woher die Einsparung kommt: eigene shm-Pools für Hintergrund, Hub und
+Desktop-Menü, die beim Schließen freigegeben werden; Zeichenpuffer über
+1 MB werden beim Schließen freigegeben; nur noch ein Puffer für das
+Hintergrundbild; Schriften nur noch über FreeType (fontdue belegte 9,3 MB
+nur für Zeilenmaße); `M_MMAP_THRESHOLD` fest auf 1 MiB, damit große
+Freigaben ans System zurückgehen (vorher blieb nach jedem Bildwechsel
+Speicher im Heap eines Fadens liegen); die Sperre gibt das dekodierte
+Originalbild nach dem ersten Bild frei.
+
+Offen: Beim Verkleinern eines 4K-Bilds gibt es kurzzeitig eine Spitze von
+rund 100 MB, die sofort wieder frei wird. Nur auf dem Host gemessen ist der
+Test `wallpaper_changes_return_memory` (RssAnon nach acht Wechseln: vorher
+56 MB, nachher 0 MB). Nicht auf echter Hardware gemessen.
+
 ## Build und Tests
 
 | | Phase 0 (WSL Ubuntu) | Fedora-Host | Phase 2 (Fedora-Host) | Phase 3 (Fedora-Host) | Phase 4 (Fedora-Host) |
@@ -119,6 +153,10 @@ ohne Eingabe):
 | Tests bestanden / fehlgeschlagen / ignoriert | 760 / 0 / – | 760 / 0 / 1 | 628 / 0 / 1 | 647 / 0 / 1 | 710 / 0 / 1 |
 | `cargo clippy` (erster Lauf) | – | 11,5 s |
 | `cargo test --workspace` (nach clippy) | – | 17,4 s |
+
+
+Nach dem Audit (19.12.2026, `7ff90b3`): 835 bestanden, 0 fehlgeschlagen,
+2 ignoriert. `cargo audit` ohne Lücken, `cargo deny check` grün, auch in der CI.
 
 Phase 2: weniger Tests, weil die Tests der entfernten Module (Räume, altes
 IPC, Fensterbilder) wegfallen. CI im Void-Container grün bis `2730578`.
