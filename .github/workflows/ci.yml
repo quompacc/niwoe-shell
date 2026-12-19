@@ -23,7 +23,7 @@ jobs:
             base-devel bash git curl ca-certificates rustup pkg-config \
             pam-devel \
             wayland-devel libxkbcommon-devel xkeyboard-config \
-            freetype-devel fontconfig-devel
+            freetype-devel fontconfig-devel cargo-deny
 
       - uses: actions/checkout@v4
 
@@ -65,3 +65,8 @@ jobs:
             echo "smithay steht wieder in Cargo.lock" >&2
             exit 1
           fi
+
+      # cargo-deny kommt als Paket aus dem offiziellen Void-Repo (Paketquellen-
+      # Regel, schnell, kein cargo install). Holt die Advisory-DB per Netzwerk.
+      - name: cargo deny (Advisories, Lizenzen, Quellen)
+        run: cargo deny --locked check
