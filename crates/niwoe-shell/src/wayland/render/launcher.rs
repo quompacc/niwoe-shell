@@ -109,6 +109,160 @@ impl NiwoeShell {
             self.panel_preview.clear();
             None
         };
+        // Draw first, then take the shm buffer: drawing only borrows the
+        // shell, while the buffer's canvas borrows it mutably.
+        let active = self.ui_preview_widget_state.as_ref();
+        let state_fn = |path: &[usize]| -> niwoe_ui::WidgetState {
+            match active {
+                Some((p, s)) if p.as_slice() == path => *s,
+                _ => niwoe_ui::WidgetState::Idle,
+            }
+        };
+
+        // Draw and hit-test the same card fitted to the logical layer size.
+        let lw = content_width as usize;
+        let lh = content_height as usize;
+        let mut content = crate::render_scratch::bytes(lw * lh * 4);
+        let armed_power: Option<(&str, f32)> = self.armed_power.as_ref().map(|(id, at)| {
+            let p = (at.elapsed().as_millis() as f32 / crate::POWER_ARM_TIMEOUT_MS as f32)
+                .clamp(0.0, 1.0);
+            (id.as_str(), p)
+        });
+        if panel_settings_visible {
+            crate::control_center::panel_page::draw(
+                &mut content,
+                content_width,
+                content_height,
+                &self.panel_settings,
+                panel_preview.as_deref(),
+                &self.theme,
+            );
+        } else if self.launcher_settings_open {
+            crate::settings_view::draw_settings_launcher(
+                &mut content,
+                content_width,
+                content_height,
+                &self.settings_state(),
+                self.control_center_nav.widget_focus,
+                &self.theme,
+                &state_fn,
+            );
+        } else if self.hub_search_active {
+            crate::hub_view::draw_search(
+                &mut content,
+                content_width,
+                content_height,
+                &self.search_query,
+                &hub_results,
+                self.hub.selected.unwrap_or(0),
+                &self.launcher_state.apps,
+                &self.windows,
+                &self.icon_cache,
+                &self.theme,
+            );
+        } else if !self.hub_search_active {
+            crate::hub_view::draw_hub(
+                &mut content,
+                content_width,
+                content_height,
+                &self.workspace_state.entries,
+                hub_active_workspace,
+                &self.workspace_window_counts,
+                &self.windows,
+                &self.system_info,
+                self.hovered_bento_idx,
+                self.hub.selected,
+                &self.hub,
+                &self.launcher_state.apps,
+                &self.icon_cache,
+                &self.theme,
+            );
+        } else {
+            crate::app_view::draw_command_palette(
+                &mut content,
+                content_width,
+                content_height,
+                &self.pinned_apps,
+                &self.launcher_state.apps,
+                self.launcher_state.category,
+                &self.search_query,
+                self.app_view_scroll_y,
+                self.launcher_selected_idx,
+                armed_power,
+                &self.icon_cache,
+                &self.hidden_execs,
+                self.hovered_app_card_idx,
+                self.hovered_bento_idx,
+                self.settings_hovered,
+                self.hovered_power_btn,
+                &self.theme,
+            );
+        }
+        if let Some(area) = sidebar_focus {
+            if let Some(mut pm) =
+                tiny_skia::PixmapMut::from_bytes(&mut content, content_width, content_height)
+            {
+                niwoe_ui::effect::paint_focus(&mut pm, area, focus_color, focus_radius);
+            }
+        }
+        if let Some(ref cm) = self.context_menu {
+            let items = crate::context_menu::item_list(
+                cm.is_terminal,
+                cm.is_pinned,
+                cm.running_window_id.is_some(),
+            );
+            crate::context_menu::draw_overlay(
+                &mut content,
+                content_width,
+                content_height,
+                cm,
+                &items,
+                &[],
+                &[],
+                &self.theme,
+            );
+        }
+
+        if let Some(picker) = &self.window_picker {
+            crate::window_picker::draw(
+                &mut content,
+                content_width,
+                content_height,
+                picker,
+                &self.windows,
+                &self.workspace_state.entries,
+                &self.theme,
+            );
+        }
+        // Event-driven resize only: no animation, extra capture or idle work.
+        // The pointer path applies the exact inverse canvas/fitted ratio.
+        let (lw, lh) = (fitted_width as usize, fitted_height as usize);
+        if (content_width, content_height) != (fitted_width, fitted_height) {
+            // Only below the minimum canvas size; this path allocates.
+            if let Some(source) = image::ImageBuffer::<image::Rgba<u8>, &[u8]>::from_raw(
+                content_width,
+                content_height,
+                content.as_slice(),
+            ) {
+                *content = image::imageops::resize(
+                    &source,
+                    fitted_width,
+                    fitted_height,
+                    image::imageops::FilterType::Triangle,
+                )
+                .into_raw();
+            } else {
+                return;
+            }
+        }
+        let launcher_radius = crate::ui::tokens::surface_radius_from_config(
+            &self.theme,
+            niwoe_config::ThemeSurface::Launcher,
+        );
+        if !control_center_visible {
+            round_buffer_corners(&mut content, lw, lh, launcher_radius);
+        }
+
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
                 &mut self.pool,
@@ -135,195 +289,6 @@ impl NiwoeShell {
                 );
                 return;
             };
-
-            let active = self.ui_preview_widget_state.as_ref();
-            let state_fn = |path: &[usize]| -> niwoe_ui::WidgetState {
-                match active {
-                    Some((p, s)) if p.as_slice() == path => *s,
-                    _ => niwoe_ui::WidgetState::Idle,
-                }
-            };
-
-            // Draw and hit-test the same card fitted to the logical layer size.
-            let lw = content_width as usize;
-            let lh = content_height as usize;
-            let mut content = crate::render_scratch::bytes(lw * lh * 4);
-            let armed_power: Option<(&str, f32)> = self.armed_power.as_ref().map(|(id, at)| {
-                let p = (at.elapsed().as_millis() as f32 / crate::POWER_ARM_TIMEOUT_MS as f32)
-                    .clamp(0.0, 1.0);
-                (id.as_str(), p)
-            });
-            if panel_settings_visible {
-                crate::control_center::panel_page::draw(
-                    &mut content,
-                    content_width,
-                    content_height,
-                    &self.panel_settings,
-                    panel_preview.as_deref(),
-                    &self.theme,
-                );
-            } else if self.launcher_settings_open {
-                crate::settings_view::draw_settings_launcher(
-                    &mut content,
-                    content_width,
-                    content_height,
-                    self.settings_category,
-                    &self.settings_search,
-                    self.settings_return_to_panel,
-                    self.control_center_nav.widget_focus,
-                    &self.available_themes,
-                    &self.theme_name,
-                    &self.available_wallpapers,
-                    &self.wallpaper_thumbnails,
-                    self.wallpaper_page,
-                    self.wallpaper_path.as_deref(),
-                    self.wallpaper_mode,
-                    self.cursor_size,
-                    &self.cursor_previews,
-                    self.available_cursor_themes.as_slice(),
-                    self.cursor_theme.as_str(),
-                    self.idle_timeout_secs,
-                    &self.pinned_apps,
-                    &self.output_workspaces,
-                    self.display_mode_dropdown_open,
-                    self.display_pages,
-                    self.provider_page,
-                    &self.printer_snapshot,
-                    &self.audio_snapshot,
-                    &self.system_info,
-                    &self.user_accounts,
-                    self.network_controller.state(),
-                    self.network_profiles.as_slice(),
-                    self.network_list_status,
-                    &self.bluetooth_snapshot,
-                    self.wifi_networks.as_slice(),
-                    self.settings_pinned_adding,
-                    &self.launcher_state.apps,
-                    &self.icon_cache,
-                    armed_power,
-                    self.default_apps_index.as_ref(),
-                    &self.default_apps_current,
-                    self.default_apps_picker_open,
-                    self.default_apps_page,
-                    &self.default_apps_status,
-                    &self.theme,
-                    &state_fn,
-                );
-            } else if self.hub_search_active {
-                crate::hub_view::draw_search(
-                    &mut content,
-                    content_width,
-                    content_height,
-                    &self.search_query,
-                    &hub_results,
-                    self.hub.selected.unwrap_or(0),
-                    &self.launcher_state.apps,
-                    &self.windows,
-                    &self.icon_cache,
-                    &self.theme,
-                );
-            } else if !self.hub_search_active {
-                crate::hub_view::draw_hub(
-                    &mut content,
-                    content_width,
-                    content_height,
-                    &self.workspace_state.entries,
-                    hub_active_workspace,
-                    &self.workspace_window_counts,
-                    &self.windows,
-                    &self.system_info,
-                    self.hovered_bento_idx,
-                    self.hub.selected,
-                    &self.hub,
-                    &self.launcher_state.apps,
-                    &self.icon_cache,
-                    &self.theme,
-                );
-            } else {
-                crate::app_view::draw_command_palette(
-                    &mut content,
-                    content_width,
-                    content_height,
-                    &self.pinned_apps,
-                    &self.launcher_state.apps,
-                    self.launcher_state.category,
-                    &self.search_query,
-                    self.app_view_scroll_y,
-                    self.launcher_selected_idx,
-                    armed_power,
-                    &self.icon_cache,
-                    &self.hidden_execs,
-                    self.hovered_app_card_idx,
-                    self.hovered_bento_idx,
-                    self.settings_hovered,
-                    self.hovered_power_btn,
-                    &self.theme,
-                );
-            }
-            if let Some(area) = sidebar_focus {
-                if let Some(mut pm) =
-                    tiny_skia::PixmapMut::from_bytes(&mut content, content_width, content_height)
-                {
-                    niwoe_ui::effect::paint_focus(&mut pm, area, focus_color, focus_radius);
-                }
-            }
-            if let Some(ref cm) = self.context_menu {
-                let items = crate::context_menu::item_list(
-                    cm.is_terminal,
-                    cm.is_pinned,
-                    cm.running_window_id.is_some(),
-                );
-                crate::context_menu::draw_overlay(
-                    &mut content,
-                    content_width,
-                    content_height,
-                    cm,
-                    &items,
-                    &[],
-                    &[],
-                    &self.theme,
-                );
-            }
-
-            if let Some(picker) = &self.window_picker {
-                crate::window_picker::draw(
-                    &mut content,
-                    content_width,
-                    content_height,
-                    picker,
-                    &self.windows,
-                    &self.workspace_state.entries,
-                    &self.theme,
-                );
-            }
-            // Event-driven resize only: no animation, extra capture or idle work.
-            // The pointer path applies the exact inverse canvas/fitted ratio.
-            let (lw, lh) = (fitted_width as usize, fitted_height as usize);
-            if (content_width, content_height) != (fitted_width, fitted_height) {
-                // Only below the minimum canvas size; this path allocates.
-                if let Some(source) = image::ImageBuffer::<image::Rgba<u8>, &[u8]>::from_raw(
-                    content_width,
-                    content_height,
-                    content.as_slice(),
-                ) {
-                    *content = image::imageops::resize(
-                        &source,
-                        fitted_width,
-                        fitted_height,
-                        image::imageops::FilterType::Triangle,
-                    )
-                    .into_raw();
-                } else {
-                    return;
-                }
-            }
-            let launcher_radius = crate::ui::tokens::surface_radius_from_config(
-                &self.theme,
-                niwoe_config::ThemeSurface::Launcher,
-            );
-            if !control_center_visible {
-                round_buffer_corners(&mut content, lw, lh, launcher_radius);
-            }
 
             if self.launcher_is_fullscreen {
                 if control_center_visible {
