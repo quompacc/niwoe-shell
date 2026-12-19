@@ -23,6 +23,7 @@ impl LayerShellHandler for NiwoeShell {
         if self.desktop_layer == *layer {
             warn!("Desktop background layer surface closed by compositor; disabling desktop menu input");
             self.desktop_configured = false;
+            self.desktop_mapped = false;
             self.desktop_context_menu = None;
             self.desktop_menu_open = false;
             return;
@@ -125,14 +126,13 @@ impl LayerShellHandler for NiwoeShell {
             self.desktop_configured = true;
             self.desktop_width = width.max(1);
             self.desktop_height = height.max(1);
-            if self.desktop_buffer.is_some() {
-                // Keep the old picture until the new size is ready.
+            // sctk has acked the configure. With a wallpaper on screen,
+            // commit to keep the old picture until the new size is ready.
+            // Before the first one there is nothing to unmap: a commit then
+            // would only ask niri for another configure, so the ack waits
+            // for the wallpaper's own commit.
+            if self.desktop_mapped {
                 smithay_client_toolkit::shell::WaylandSurface::commit(&self.desktop_layer);
-            } else {
-                crate::wayland::render::unmap_layer_surface(
-                    &self.desktop_layer,
-                    smithay_client_toolkit::shell::wlr_layer::Layer::Background,
-                );
             }
             self.request_wallpaper();
         } else if self.desktop_menu_layer == *layer {

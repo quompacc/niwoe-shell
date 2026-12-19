@@ -12,6 +12,7 @@ NiwoeShell {
         network_layer,
         notification_layer,
         desktop_configured: false,
+        desktop_mapped: false,
         desktop_menu_configured: false,
         panel_configured: false,
         launcher_configured: false,

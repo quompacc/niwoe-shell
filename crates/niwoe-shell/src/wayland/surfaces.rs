@@ -336,6 +336,7 @@ impl NiwoeShell {
         self.notification_configured = false;
         self.wifi_modal_configured = false;
         self.desktop_buffer = None;
+        self.desktop_mapped = false;
         self.wallpaper.forget();
         self.desktop_menu_buffer = None;
         self.panel_buffer = None;

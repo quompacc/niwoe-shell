@@ -237,6 +237,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) network_layer: LayerSurface,
     pub(crate) notification_layer: LayerSurface,
     pub(crate) desktop_configured: bool,
+    /// Whether the background surface carries a wallpaper buffer.
+    pub(crate) desktop_mapped: bool,
     pub(crate) desktop_menu_configured: bool,
     pub(crate) panel_configured: bool,
     pub(crate) launcher_configured: bool,

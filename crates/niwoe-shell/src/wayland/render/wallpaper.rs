@@ -57,6 +57,7 @@ impl NiwoeShell {
                 .wl_surface()
                 .damage_buffer(0, 0, frame.width as i32, frame.height as i32);
             self.desktop_layer.commit();
+            self.desktop_mapped = true;
             info!("wallpaper shown: {}x{}", frame.width, frame.height);
             return;
         }
