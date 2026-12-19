@@ -151,7 +151,7 @@ pub fn spawn() -> std::io::Result<cchannel::Channel<DbusEvent>> {
             // Ids stay unique across a reconnect: a reused id would replace
             // an older entry in the history.
             let next_id = Arc::new(AtomicU32::new(1));
-            crate::dbus_retry::keep_serving("notifications", &rt, || {
+            crate::dbus_retry::keep_serving("notifications", SERVICE_NAME, &rt, || {
                 run(tx.clone(), next_id.clone())
             });
         })?;
@@ -165,7 +165,7 @@ async fn run(tx: cchannel::Sender<DbusEvent>, next_id: Arc<AtomicU32>) -> zbus::
         tx,
         senders: Mutex::new(SenderTracker::default()),
     };
-    let conn = Builder::session()?
+    let conn = crate::dbus_retry::request_names(Builder::session()?)
         .name(SERVICE_NAME)?
         .serve_at(OBJECT_PATH, service)?
         .build()

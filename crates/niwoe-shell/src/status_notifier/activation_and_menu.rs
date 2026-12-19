@@ -58,7 +58,7 @@ async fn run(tx: cchannel::Sender<DbusEvent>) -> zbus::Result<()> {
         state: state.clone(),
         tx: tx.clone(),
     };
-    let conn = Builder::session()?
+    let conn = crate::dbus_retry::request_names(Builder::session()?)
         .name(SERVICE_NAME)?
         .serve_at(OBJECT_PATH, watcher)?
         .build()

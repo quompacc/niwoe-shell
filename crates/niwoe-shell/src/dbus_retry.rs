@@ -3,16 +3,19 @@
 //! The notification daemon and the tray watcher each own a well-known bus
 //! name on their own thread. Taking the name can fail (another daemon holds
 //! it, the bus is not up yet) and a held name can be lost (the bus went
-//! away, another owner replaced it). Instead of giving up, the thread tries
-//! again after a growing pause. Sleeping a dedicated D-Bus thread is not UI
-//! polling: the event loop is never woken by it.
+//! away, another owner replaced it). The shell never takes a name from its
+//! owner ([`request_names`]): while another program holds it, the thread
+//! waits for NameOwnerChanged to report it free. Other failures are tried
+//! again after a growing pause that a lost name does not shorten. Sleeping
+//! a dedicated D-Bus thread is not UI polling: the event loop is never
+//! woken by it.
 
 use std::future::Future;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tracing::{debug, info, warn};
 use zbus::export::futures_core::Stream;
-use zbus::{fdo, Connection};
+use zbus::{connection::Builder, fdo, Connection};
 
 const FIRST_DELAY: Duration = Duration::from_secs(1);
 const MAX_DELAY: Duration = Duration::from_secs(60);
@@ -41,31 +44,92 @@ impl Backoff {
     }
 }
 
-/// Run `serve` again and again on `rt`. One call takes the name and serves
-/// until it is lost (`Ok`), or fails to come up (`Err`). Logs once per
-/// change between serving and failing; repeated failures go to debug.
-pub(crate) fn keep_serving<F, Fut>(label: &str, rt: &tokio::runtime::Runtime, mut serve: F) -> !
+/// A connection builder that asks for its names politely: it never
+/// replaces an owner, and another program may take the name over.
+pub(crate) fn request_names(builder: Builder<'_>) -> Builder<'_> {
+    builder
+        .replace_existing_names(false)
+        .allow_name_replacements(true)
+}
+
+/// Run `serve` again and again on `rt`. One call takes `name` and serves
+/// until it is lost (`Ok`), or fails to come up (`Err`). While another
+/// program owns the name the thread waits until it is free. Logs once per
+/// change of state; repeated failures go to debug.
+pub(crate) fn keep_serving<F, Fut>(
+    label: &str,
+    name: &str,
+    rt: &tokio::runtime::Runtime,
+    mut serve: F,
+) -> !
 where
     F: FnMut() -> Fut,
     Fut: Future<Output = zbus::Result<()>>,
 {
     let mut backoff = Backoff::default();
-    let mut failing = false;
+    let mut state = State::Starting;
     loop {
+        let started = Instant::now();
         match rt.block_on(serve()) {
             Ok(()) => {
-                warn!("{label}: lost its bus name; taking it again");
-                backoff.reset();
-                failing = false;
+                warn!("{label}: lost its bus name; not taking it back from a new owner");
+                // Only a long stable run earns quick retries again.
+                if started.elapsed() >= MAX_DELAY {
+                    backoff.reset();
+                }
+                state = State::Starting;
             }
-            Err(error) if failing => debug!(%error, "{label}: still not on the bus"),
+            Err(zbus::Error::NameTaken) => {
+                if state != State::Waiting {
+                    warn!("{label}: another program owns {name}; waiting until it is free");
+                    state = State::Waiting;
+                }
+                match rt.block_on(until_name_free(name)) {
+                    Ok(()) => info!("{label}: {name} is free; taking it"),
+                    Err(error) => debug!(%error, "{label}: cannot watch {name}"),
+                }
+            }
+            Err(error) if state == State::Failing => {
+                debug!(%error, "{label}: still not on the bus")
+            }
             Err(error) => {
                 warn!(%error, "{label}: not on the bus; retrying with backoff");
-                failing = true;
+                state = State::Failing;
             }
         }
         std::thread::sleep(backoff.next_delay());
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum State {
+    Starting,
+    Waiting,
+    Failing,
+}
+
+/// Wait until `name` has no owner on the session bus. `Err` when that
+/// cannot be watched (no bus, the connection closed).
+async fn until_name_free(name: &str) -> zbus::Result<()> {
+    let conn = Connection::session().await?;
+    let dbus = fdo::DBusProxy::new(&conn).await?;
+    // Subscribed before the check, so a release in between is not missed.
+    let mut changes = dbus
+        .receive_name_owner_changed_with_args(&[(0, name)])
+        .await?;
+    let bus_name = zbus::names::BusName::try_from(name)?;
+    if !dbus.name_has_owner(bus_name).await? {
+        return Ok(());
+    }
+    while let Some(signal) = next_signal(&mut changes).await {
+        let Ok(args) = signal.args() else {
+            continue;
+        };
+        if args.name().as_str() == name && args.new_owner().is_none() {
+            return Ok(());
+        }
+    }
+    Err(zbus::Error::Failure("bus connection closed".to_string()))
 }
 
 /// The next item of a signal stream.

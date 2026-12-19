@@ -346,7 +346,9 @@ pub fn spawn() -> std::io::Result<StatusNotifierSource> {
                     return;
                 }
             };
-            crate::dbus_retry::keep_serving("status-notifier", &rt, || run(watcher_tx.clone()));
+            crate::dbus_retry::keep_serving("status-notifier", SERVICE_NAME, &rt, || {
+                run(watcher_tx.clone())
+            });
         })?;
     Ok(StatusNotifierSource { rx, tx })
 }
