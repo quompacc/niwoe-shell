@@ -159,7 +159,7 @@ fn preview_png() {
             password_len: len,
             status,
             caps_lock,
-            layout: "German",
+            layout: "Deutsch",
         };
         scene::paint(&mut picture.as_mut(), &bg, &style, &scene, cover);
         picture.save_png(format!("{out}.{i}.png")).unwrap();

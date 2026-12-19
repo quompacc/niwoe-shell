@@ -2,6 +2,7 @@ mod auth;
 mod backdrop;
 mod clock;
 mod guard;
+mod layout_name;
 mod scene;
 mod wake;
 
@@ -298,7 +299,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                         xkb::KEYMAP_FORMAT_TEXT_V1,
                         0,
                     ) {
-                        state.layout = keymap.layout_get_name(0).to_string();
+                        state.layout = layout_name::german(keymap.layout_get_name(0));
                         state.xkb_state = Some(xkb::State::new(&keymap));
                         state.mark_all_dirty();
                     }
@@ -316,10 +317,10 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                     s.update_mask(mods_depressed, mods_latched, mods_locked, 0, 0, group);
                     let caps = s.mod_name_is_active(xkb::MOD_NAME_CAPS, xkb::STATE_MODS_EFFECTIVE);
                     let keymap = s.get_keymap();
-                    let layout = keymap.layout_get_name(group);
+                    let layout = layout_name::german(keymap.layout_get_name(group));
                     if caps != state.caps_lock || layout != state.layout {
                         state.caps_lock = caps;
-                        state.layout = layout.to_string();
+                        state.layout = layout;
                         state.mark_all_dirty();
                     }
                 }
