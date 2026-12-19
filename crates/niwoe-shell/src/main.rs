@@ -38,6 +38,7 @@ mod printers;
 mod process;
 mod quick_settings_popup;
 mod render_scratch;
+mod session_env;
 mod settings_refresh;
 mod settings_view;
 mod soft_shadow;
@@ -201,10 +202,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (mut shell, qh) = wayland::initialize(&mut event_loop)?;
     activate_user_session();
     niri_settings::sync_from_config(&niwoe_config::NiwoeConfig::load());
+    niri_settings::write("environment", session_env::niri_kdl(session_env::vars()));
     shell.idle.set(shell.idle_timeout_secs);
-    // Stage private toolkit files. Never overwrite another desktop's shared
-    // KDE/GTK preferences; the appearance portal publishes our colour scheme.
-    theme_export::export_theme(&shell.theme);
+    theme_export::export_theme(&shell.theme, shell.cursor());
     autostart::launch_autostart_apps();
 
     control::insert_source(&mut event_loop, qh.clone());
@@ -224,12 +224,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 /// Hand the Wayland session environment to D-Bus activation, so services
 /// it starts on demand (xdg-desktop-portal, notification clients) find the
-/// display. Void runs runit and elogind, with no systemd --user manager, so
-/// this is the only step. Best-effort: without the tool nothing happens.
+/// display and read NIWOE's GTK settings (see `session_env`). Void runs
+/// runit and elogind, with no systemd --user manager, so this is the only
+/// step. Best-effort: without the tool nothing happens.
 fn activate_user_session() {
     const VARS: &[&str] = &["WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"];
     let status = std::process::Command::new("dbus-update-activation-environment")
         .args(VARS)
+        .args(session_env::assignments(session_env::vars()))
         .status();
     if let Err(error) = status {
         tracing::warn!("dbus-update-activation-environment failed: {error}");

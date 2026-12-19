@@ -22,6 +22,7 @@ pub mod notifications;
 pub mod radius;
 pub mod settings;
 pub mod spacing;
+pub mod toolkit;
 pub mod typography;
 pub mod window_picker;
 
@@ -39,4 +40,5 @@ pub use interaction::Interaction;
 pub use notifications::Notifications;
 pub use radius::Radius;
 pub use spacing::{Controls, Spacing};
+pub use toolkit::Toolkit;
 pub use typography::Typography;

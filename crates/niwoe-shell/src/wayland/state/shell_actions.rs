@@ -156,6 +156,24 @@ impl NiwoeShell {
             Err(std::sync::mpsc::TryRecvError::Empty) => None,
         }
     }
+    /// The cursor the user chose, for other toolkits.
+    pub(crate) fn cursor(&self) -> crate::theme_export::Cursor<'_> {
+        crate::theme_export::Cursor {
+            theme: &self.cursor_theme,
+            size: self.cursor_size,
+        }
+    }
+
+    /// Save the chosen cursor and hand it to niri and to GTK.
+    pub(crate) fn apply_cursor(&self) {
+        niwoe_config::NiwoeConfig::save_cursor(&self.cursor_theme, self.cursor_size);
+        crate::niri_settings::write(
+            "cursor",
+            crate::niri_settings::cursor_kdl(&self.cursor_theme, self.cursor_size),
+        );
+        crate::theme_export::export_theme(&self.theme, self.cursor());
+    }
+
     pub(crate) fn apply_theme(&mut self, qh: &QueueHandle<Self>, name: String) {
         let mut theme_manager = niwoe_config::ThemeManager::new();
         // The old mode's own picture follows the mode; a picture the user
@@ -191,9 +209,7 @@ impl NiwoeShell {
         );
         self.launcher_icons_warmed = false;
         niwoe_config::NiwoeConfig::save_theme(&name);
-        // Refresh private toolkit artifacts without changing shared desktop
-        // preferences. The portal handles the public appearance setting.
-        crate::theme_export::export_theme(&self.theme);
+        crate::theme_export::export_theme(&self.theme, self.cursor());
         tracing::info!("Theme applied: {}", name);
         self.launcher_dirty = true;
         self.calendar_dirty = true;

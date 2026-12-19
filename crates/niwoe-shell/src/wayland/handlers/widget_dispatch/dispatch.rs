@@ -206,23 +206,15 @@ impl NiwoeShell {
                 if self.cursor_size != size {
                     self.cursor_size = size;
                     self.request_settings_refresh(crate::settings_view::SettingsCategory::Cursor);
-                    niwoe_config::NiwoeConfig::save_cursor(&self.cursor_theme, size);
-                    crate::niri_settings::write(
-                        "cursor",
-                        crate::niri_settings::cursor_kdl(&self.cursor_theme, size),
-                    );
+                    self.apply_cursor();
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::ApplyCursorThemeByIndex(idx) => {
                 if let Some(name) = self.available_cursor_themes.get(idx).cloned() {
                     if self.cursor_theme != name {
-                        self.cursor_theme = name.clone();
-                        niwoe_config::NiwoeConfig::save_cursor(&name, self.cursor_size);
-                        crate::niri_settings::write(
-                            "cursor",
-                            crate::niri_settings::cursor_kdl(&name, self.cursor_size),
-                        );
+                        self.cursor_theme = name;
+                        self.apply_cursor();
                     }
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);

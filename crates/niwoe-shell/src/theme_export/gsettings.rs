@@ -1,0 +1,103 @@
+//! GTK's desktop settings in GIO's keyfile backend.
+//!
+//! With `GSETTINGS_BACKEND=keyfile` GIO keeps all settings in one file,
+//! `~/.config/glib-2.0/settings/keyfile`, with a group per schema path and
+//! values in GVariant text form. GIO watches the file, so running GTK
+//! programs and the settings portal follow a change at once. Programs in
+//! the session may store their own settings there too; only NIWOE's keys
+//! in [`GROUP`] are replaced, everything else stays.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use niwoe_config::ThemeConfig;
+
+use super::palette::{accent_name, app_icon_theme};
+use super::Cursor;
+
+pub(super) const GROUP: &str = "org/gnome/desktop/interface";
+
+pub(super) fn keyfile_path(config_home: &Path) -> PathBuf {
+    config_home
+        .join("glib-2.0")
+        .join("settings")
+        .join("keyfile")
+}
+
+pub(super) fn write(config_home: &Path, theme: &ThemeConfig, cursor: Cursor) {
+    let path = keyfile_path(config_home);
+    let existing = fs::read_to_string(&path).unwrap_or_default();
+    super::write_file(&path, &merge(&existing, GROUP, &entries(theme, cursor)));
+}
+
+/// NIWOE's keys in [`GROUP`], values already in GVariant text form.
+pub(super) fn entries(theme: &ThemeConfig, cursor: Cursor) -> Vec<(&'static str, String)> {
+    let scheme = if theme.appearance_is_light() {
+        "prefer-light"
+    } else {
+        "prefer-dark"
+    };
+    vec![
+        ("gtk-theme", quote(super::gtk::theme_name(theme))),
+        ("icon-theme", quote(&app_icon_theme(theme))),
+        ("font-name", quote(&theme.fonts.ui)),
+        ("cursor-theme", quote(cursor.theme)),
+        ("cursor-size", cursor.size.to_string()),
+        ("color-scheme", quote(scheme)),
+        ("accent-color", quote(accent_name(theme.colors.accent))),
+    ]
+}
+
+/// A GVariant string literal.
+fn quote(text: &str) -> String {
+    format!("'{}'", text.replace('\\', "\\\\").replace('\'', "\\'"))
+}
+
+/// `existing` with the keys of `entries` set in `[group]`. Other groups,
+/// other keys and comments stay as they are.
+pub(super) fn merge(existing: &str, group: &str, entries: &[(&str, String)]) -> String {
+    let header = format!("[{group}]");
+    let ours = |line: &str| {
+        line.split_once('=')
+            .is_some_and(|(key, _)| entries.iter().any(|(k, _)| *k == key.trim()))
+    };
+    let mut out = String::with_capacity(existing.len() + 256);
+    let mut in_group = false;
+    let mut placed = false;
+    for line in existing.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') {
+            in_group = trimmed == header;
+            out.push_str(line);
+            out.push('\n');
+            if in_group && !placed {
+                push_entries(&mut out, entries);
+                placed = true;
+            }
+            continue;
+        }
+        if in_group && ours(trimmed) {
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    if !placed {
+        if !out.is_empty() && !out.ends_with("\n\n") {
+            out.push('\n');
+        }
+        out.push_str(&header);
+        out.push('\n');
+        push_entries(&mut out, entries);
+    }
+    out
+}
+
+fn push_entries(out: &mut String, entries: &[(&str, String)]) {
+    for (key, value) in entries {
+        out.push_str(key);
+        out.push('=');
+        out.push_str(value);
+        out.push('\n');
+    }
+}

@@ -1,191 +1,238 @@
 /*
- * NIWOE GTK3 theme — GENERATED from niwoe-tokens by theme_export.rs.
- * The double-at colour placeholders are substituted with the active ThemeColors
- * at session start / theme switch. Do not hand-edit the installed copy; edit this
- * template (crates/niwoe-shell/assets/gtk/gtk3.css.in) instead.
+ * NIWOE theme for GTK3, GENERATED from niwoe-tokens by theme_export.rs.
+ * Changes here are overwritten; edit the template
+ * crates/niwoe-shell/assets/gtk/gtk3.css.in instead.
  *
- * Baseline coverage: window/headerbar/button/entry/views/lists/menus/popovers/
- * sidebar/scrollbars/tabs/tooltips/switches/checks/progress. Not pixel-perfect
- * vs Adwaita, but every visible surface follows the NIWOE palette with zero
- * third-party theme dependency.
+ * GTK's built-in Adwaita draws every widget; this layer only recolours it
+ * with the NIWOE palette, so all widgets keep a complete, tested look.
  */
 
-/* Legacy named colours many GTK3 apps still read. */
-@define-color bg_color @@BG@@;
-@define-color fg_color @@TEXT@@;
-@define-color base_color @@SURFACE@@;
-@define-color text_color @@TEXT@@;
-@define-color selected_bg_color @@ACCENT@@;
-@define-color selected_fg_color @@SEL_FG@@;
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained@@DARK_SUFFIX@@.css");
+
+/* Named colours that GTK3 programs read for their own drawing. */
 @define-color theme_bg_color @@BG@@;
 @define-color theme_fg_color @@TEXT@@;
 @define-color theme_base_color @@SURFACE@@;
 @define-color theme_text_color @@TEXT@@;
 @define-color theme_selected_bg_color @@ACCENT@@;
 @define-color theme_selected_fg_color @@SEL_FG@@;
+@define-color theme_unfocused_bg_color @@BG@@;
+@define-color theme_unfocused_fg_color @@TEXT@@;
+@define-color theme_unfocused_base_color @@SURFACE@@;
+@define-color theme_unfocused_text_color @@TEXT@@;
+@define-color theme_unfocused_selected_bg_color @@ACCENT@@;
+@define-color theme_unfocused_selected_fg_color @@SEL_FG@@;
 @define-color insensitive_fg_color @@TEXT_DIM@@;
+@define-color insensitive_bg_color @@BG@@;
 @define-color borders @@BORDER@@;
+@define-color unfocused_borders @@BORDER@@;
 @define-color warning_color @@WARNING@@;
 @define-color error_color @@ERROR@@;
 @define-color success_color @@SUCCESS@@;
-@define-color accent_color @@ACCENT@@;
 
-window, .background, dialog, assistant, messagedialog {
+/* Surfaces */
+window, .background, dialog, messagedialog, assistant {
   background-color: @@BG@@;
   color: @@TEXT@@;
 }
-
-headerbar, .titlebar, .csd .titlebar {
+.view, iconview, .view text, iconview text, textview text, list, treeview.view {
   background-color: @@SURFACE@@;
   color: @@TEXT@@;
-  border-bottom: 1px solid @@BORDER@@;
-}
-headerbar:backdrop, .titlebar:backdrop { background-color: @@BG@@; }
-
-label { color: @@TEXT@@; }
-.dim-label { color: @@TEXT_DIM@@; }
-*:disabled, *:disabled label { color: @@TEXT_DIM@@; }
-
-button, .button, button.flat:hover, spinbutton button {
-  background-color: @@SURFACE_ALT@@;
-  color: @@TEXT@@;
-  border: 1px solid @@BORDER@@;
-  border-radius: 6px;
-  padding: 4px 8px;
-}
-button.flat { background-color: transparent; border-color: transparent; }
-button:hover { background-color: @@SURFACE@@; }
-button:active, button:checked { background-color: @@ACCENT@@; color: @@SEL_FG@@; border-color: @@ACCENT@@; }
-button:disabled { background-color: @@SURFACE@@; color: @@TEXT_DIM@@; }
-button.suggested-action { background-color: @@ACCENT@@; color: @@SEL_FG@@; border-color: @@ACCENT@@; }
-button.destructive-action { background-color: @@ERROR@@; color: @@SEL_FG@@; border-color: @@ERROR@@; }
-
-entry, .entry, spinbutton, searchentry {
-  background-color: @@SURFACE@@;
-  color: @@TEXT@@;
-  border: 1px solid @@BORDER@@;
-  border-radius: 6px;
-  padding: 4px 6px;
   caret-color: @@TEXT@@;
 }
-entry:focus, entry:focus-within { border-color: @@ACCENT@@; }
-entry:disabled { color: @@TEXT_DIM@@; }
-entry selection { background-color: @@ACCENT@@; color: @@SEL_FG@@; }
-
-textview, textview text, .view, treeview.view, iconview, list, columnview, gridview {
-  background-color: @@SURFACE@@;
-  color: @@TEXT@@;
-}
-textview text { background-color: @@BG@@; }
-treeview.view:hover, row:hover, list row:hover { background-color: @@SURFACE_ALT@@; }
-*:selected, *:selected label, row:selected, list row:selected,
-treeview.view:selected, iconview:selected, menuitem:hover, menuitem:hover label {
-  background-color: @@ACCENT@@;
-  color: @@SEL_FG@@;
-}
-
-.sidebar, placessidebar, placessidebar list, stacksidebar, .sidebar list {
+.sidebar, .sidebar list, stacksidebar list, placessidebar list {
   background-color: @@SURFACE_ALT@@;
+}
+headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:backdrop:not(headerbar) {
+  background-image: image(@@SURFACE@@);
+  background-color: @@SURFACE@@;
+  border-color: @@BORDER@@;
+  color: @@TEXT@@;
+  box-shadow: none;
+}
+toolbar, .toolbar, actionbar > revealer > box, searchbar > revealer > box, .inline-toolbar {
+  background-color: @@SURFACE@@;
+  border-color: @@BORDER@@;
+}
+separator { background-color: @@BORDER@@; }
+frame > border, .frame, scrolledwindow > overshoot { border-color: @@BORDER@@; }
+
+/* Buttons */
+button, headerbar button, button:backdrop, headerbar button:backdrop,
+combobox button, combobox button:backdrop {
+  background-image: image(@@CONTROL@@);
+  border-color: @@BORDER@@;
+  color: @@TEXT@@;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+button:hover, headerbar button:hover, combobox button:hover {
+  background-image: image(@@CONTROL_HOVER@@);
+}
+button:active, button:checked, headerbar button:active, headerbar button:checked,
+button:checked:backdrop, headerbar button:checked:backdrop {
+  background-image: image(@@CONTROL_PRESSED@@);
   color: @@TEXT@@;
 }
-
-menu, .menu, .context-menu, popover, popover.background, .popup, combobox window {
-  background-color: @@SURFACE@@;
-  color: @@TEXT@@;
-  border: 1px solid @@BORDER@@;
-}
-menuitem, .menuitem { color: @@TEXT@@; padding: 4px 8px; }
-
-toolbar, .toolbar, actionbar, searchbar, .inline-toolbar {
-  background-color: @@SURFACE@@;
+.linked > button:checked, .linked > button:checked:backdrop,
+stackswitcher > button:checked, stackswitcher > button:checked:backdrop {
+  background-image: image(@@CONTROL_PRESSED@@);
   color: @@TEXT@@;
 }
-
-notebook, notebook > header, notebook > header > tabs > tab {
-  background-color: @@SURFACE@@;
+button:disabled, button:disabled:backdrop, headerbar button:disabled,
+button:checked:disabled, button:checked:disabled:backdrop {
+  background-image: image(@@SURFACE@@);
+  border-color: @@BORDER@@;
   color: @@TEXT_DIM@@;
 }
-notebook > header > tabs > tab:checked { color: @@TEXT@@; box-shadow: inset 0 -2px @@ACCENT@@; }
-notebook > stack { background-color: @@BG@@; }
-
-scrollbar { background-color: transparent; }
-scrollbar slider {
-  background-color: @@BORDER@@;
-  border-radius: 8px;
-  min-width: 8px;
-  min-height: 8px;
+button.flat, button.flat:backdrop, button.titlebutton, button.titlebutton:backdrop {
+  background-image: none;
+  border-color: transparent;
 }
-scrollbar slider:hover { background-color: @@TEXT_DIM@@; }
-
-separator { background-color: @@BORDER@@; min-width: 1px; min-height: 1px; }
-
-tooltip, tooltip.background {
-  background-color: @@SURFACE_ALT@@;
-  color: @@TEXT@@;
-  border: 1px solid @@BORDER@@;
+button.flat:hover, button.titlebutton:hover {
+  background-image: image(@@CONTROL_HOVER@@);
+  border-color: transparent;
+}
+button.flat:active, button.flat:checked {
+  background-image: image(@@CONTROL_PRESSED@@);
+}
+button.suggested-action, button.suggested-action:backdrop,
+headerbar button.suggested-action, headerbar button.suggested-action:backdrop {
+  background-image: image(@@ACCENT@@);
+  border-color: @@ACCENT_ALT@@;
+  color: @@SEL_FG@@;
+}
+button.suggested-action:hover, headerbar button.suggested-action:hover {
+  background-image: image(@@ACCENT_ALT@@);
+}
+button.destructive-action, button.destructive-action:backdrop,
+headerbar button.destructive-action, headerbar button.destructive-action:backdrop {
+  background-image: image(@@ERROR@@);
+  border-color: @@ERROR@@;
+  color: @@ERROR_FG@@;
 }
 
-switch { background-color: @@SURFACE_ALT@@; border: 1px solid @@BORDER@@; border-radius: 14px; }
-switch:checked { background-color: @@ACCENT@@; border-color: @@ACCENT@@; }
-switch slider { background-color: @@TEXT@@; border-radius: 50%; min-width: 16px; min-height: 16px; }
-
-check, radio {
+/* Text entries */
+entry, entry:backdrop, spinbutton:not(.vertical), spinbutton:not(.vertical):backdrop {
+  background-image: none;
   background-color: @@SURFACE@@;
-  border: 1px solid @@BORDER@@;
+  border-color: @@BORDER@@;
+  color: @@TEXT@@;
+  caret-color: @@TEXT@@;
+  box-shadow: none;
 }
-check:checked, radio:checked, check:indeterminate {
+entry:focus, spinbutton:focus:not(.vertical) {
+  border-color: @@ACCENT@@;
+  box-shadow: inset 0 0 0 1px @@ACCENT@@;
+}
+entry:disabled, spinbutton:disabled:not(.vertical) {
+  background-color: @@BG@@;
+  color: @@TEXT_DIM@@;
+}
+spinbutton:not(.vertical) button, spinbutton:not(.vertical) button:backdrop {
+  background-image: none;
+  border-color: @@BORDER@@;
+  color: @@TEXT@@;
+}
+
+/* Selection */
+*:selected, *:selected:focus, *:selected:backdrop, row:selected, row:selected:backdrop,
+treeview.view:selected, treeview.view:selected:focus, treeview.view:selected:backdrop,
+iconview:selected, .view:selected, .view text:selected, textview text:selected,
+flowbox flowboxchild:selected, calendar:selected,
+selection, entry selection, label selection, textview text selection, .view text selection {
   background-color: @@ACCENT@@;
   color: @@SEL_FG@@;
+}
+menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover {
+  background-color: @@ACCENT@@;
+  color: @@SEL_FG@@;
+}
+
+/* Checks, radios, switches */
+check, radio, check:backdrop, radio:backdrop {
+  background-image: image(@@CONTROL@@);
+  border-color: @@BORDER@@;
+  color: @@TEXT@@;
+  box-shadow: none;
+}
+check:hover, radio:hover { background-image: image(@@CONTROL_HOVER@@); }
+check:checked, radio:checked, check:indeterminate, radio:indeterminate,
+check:checked:hover, radio:checked:hover, check:indeterminate:hover, radio:indeterminate:hover,
+check:checked:backdrop, radio:checked:backdrop, check:indeterminate:backdrop, radio:indeterminate:backdrop {
+  background-image: image(@@ACCENT@@);
+  border-color: @@ACCENT_ALT@@;
+  color: @@SEL_FG@@;
+}
+switch, switch:backdrop {
+  background-color: @@CONTROL@@;
+  border-color: @@BORDER@@;
+  color: @@TEXT@@;
+  text-shadow: none;
+}
+switch:checked, switch:checked:backdrop {
+  background-color: @@ACCENT@@;
+  border-color: @@ACCENT_ALT@@;
+  color: @@SEL_FG@@;
+}
+switch:disabled, switch:disabled:backdrop {
+  background-color: @@SURFACE@@;
+  border-color: @@BORDER@@;
+  color: @@TEXT_DIM@@;
+}
+switch:disabled slider, switch:disabled slider:backdrop { background-image: image(@@CONTROL@@); }
+switch slider, switch slider:backdrop, switch:checked slider, scale slider, scale slider:backdrop {
+  background-image: image(@@KNOB@@);
+  border-color: @@BORDER@@;
+  box-shadow: none;
+}
+switch slider:hover, scale slider:hover { background-image: image(@@KNOB_HOVER@@); }
+
+/* Bars */
+scale trough, scale fill, progressbar trough, levelbar trough {
+  background-color: @@CONTROL@@;
+  border-color: @@BORDER@@;
+}
+scale highlight, scale highlight:backdrop, progressbar progress, progressbar progress:backdrop,
+levelbar block.filled, levelbar block.high, levelbar block.filled.high {
+  background-image: none;
+  background-color: @@ACCENT@@;
   border-color: @@ACCENT@@;
 }
+scrollbar, scrollbar:backdrop {
+  background-color: @@SURFACE@@;
+  border-color: @@BORDER@@;
+}
+scrollbar slider { background-color: @@SCROLL@@; }
+scrollbar slider:hover { background-color: @@SCROLL_HOVER@@; }
+scrollbar slider:active { background-color: @@ACCENT@@; }
 
-progressbar > trough, scale > trough, levelbar trough {
+/* Tabs */
+notebook > header, notebook > header:backdrop {
+  background-color: @@SURFACE@@;
+  border-color: @@BORDER@@;
+}
+notebook > stack:not(:only-child) { background-color: @@SURFACE@@; }
+notebook > header > tabs > tab { color: @@TEXT_DIM@@; }
+notebook > header > tabs > tab:hover, notebook > header > tabs > tab:checked { color: @@TEXT@@; }
+notebook > header.top > tabs > tab:checked { box-shadow: inset 0 -3px @@ACCENT@@; }
+notebook > header.bottom > tabs > tab:checked { box-shadow: inset 0 3px @@ACCENT@@; }
+notebook > header.left > tabs > tab:checked { box-shadow: inset -3px 0 @@ACCENT@@; }
+notebook > header.right > tabs > tab:checked { box-shadow: inset 3px 0 @@ACCENT@@; }
+
+/* Menus, popovers, tooltips */
+menu, .menu, .context-menu, popover.background, popover.background:backdrop {
   background-color: @@SURFACE_ALT@@;
-  border-radius: 6px;
-}
-progressbar > trough > progress, scale > trough > highlight, levelbar block.filled {
-  background-color: @@ACCENT@@;
-  border-radius: 6px;
-}
-scale > trough > slider { background-color: @@TEXT@@; border-radius: 50%; }
-
-spinner { color: @@ACCENT@@; }
-*:link, *:visited { color: @@ACCENT@@; }
-infobar { background-color: @@SURFACE@@; color: @@TEXT@@; }
-
-/* --- CSD frame: GTK draws its own window frame; we only shape it to match the
-       NIWOE SSD frame (same corner radius + drop shadow from the tokens), so
-       GTK apps look like NIWOE without the compositor drawing anything. --- */
-window.csd,
-window.csd decoration {
-  border-radius: @@RADIUS@@px;
-}
-window.csd decoration {
-  box-shadow: 0 @@SHADOW_OFFSET@@px @@SHADOW_RADIUS@@px rgba(0, 0, 0, @@SHADOW_ALPHA@@);
-  margin: @@SHADOW_RADIUS@@px;
-}
-window.csd decoration:backdrop {
-  box-shadow: 0 0 @@SHADOW_RADIUS@@px rgba(0, 0, 0, @@SHADOW_ALPHA@@);
-}
-window.csd headerbar,
-window.csd .titlebar {
-  border-top-left-radius: @@RADIUS@@px;
-  border-top-right-radius: @@RADIUS@@px;
-}
-
-/* window-control buttons (close / minimise / maximise) */
-windowcontrols button,
-headerbar button.titlebutton,
-.titlebar button.titlebutton {
-  background-color: transparent;
+  border-color: @@BORDER@@;
   color: @@TEXT@@;
-  border: none;
-  border-radius: 50%;
-  min-width: 22px;
-  min-height: 22px;
-  padding: 2px;
 }
-windowcontrols button:hover,
-headerbar button.titlebutton:hover { background-color: @@SURFACE_ALT@@; }
-windowcontrols button.close:hover,
-headerbar button.titlebutton.close:hover { background-color: @@ERROR@@; color: @@SEL_FG@@; }
+tooltip.background {
+  background-color: @@SURFACE_ALT@@;
+  border-color: @@BORDER@@;
+}
+tooltip.background label { color: @@TEXT@@; }
+
+/* Links */
+*:link, button:link, button:link > label { color: @@ACCENT@@; }
+*:visited, button:visited, button:visited > label { color: @@ACCENT_ALT@@; }
