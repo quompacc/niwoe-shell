@@ -163,3 +163,36 @@ fn event_stream_delivers_events_and_ends_with_the_socket() {
     ));
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
+
+#[test]
+fn a_silent_niri_times_out_instead_of_blocking() {
+    let path = socket_in_tempdir("silent");
+    let listener = UnixListener::bind(&path).unwrap();
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+    let server = std::thread::spawn(move || {
+        let (_stream, _) = listener.accept().unwrap();
+        // Hold the connection open without answering.
+        let _ = done_rx.recv();
+    });
+    let started = std::time::Instant::now();
+    let error = run_action(&path, Action::FocusWindowPrevious {}).unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+    assert!(started.elapsed() < REQUEST_TIMEOUT * 3);
+    done_tx.send(()).unwrap();
+    server.join().unwrap();
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
+
+#[test]
+fn reply_lines_are_bounded() {
+    let mut endless = io::Cursor::new(vec![b'x'; 64]);
+    let mut line = String::new();
+    let error = read_bounded_line(&mut endless, 16, &mut line).unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    assert!(line.len() <= 16);
+
+    let mut fine = io::Cursor::new(b"{\"Ok\":\"Handled\"}\nrest".to_vec());
+    line.clear();
+    read_bounded_line(&mut fine, 64, &mut line).unwrap();
+    assert_eq!(line, "{\"Ok\":\"Handled\"}\n");
+}

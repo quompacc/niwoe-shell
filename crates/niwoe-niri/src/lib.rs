@@ -5,9 +5,10 @@
 //! connections. Nothing here polls: the reader blocks on the socket until
 //! niri writes the next event.
 
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 pub mod config;
 
@@ -18,6 +19,14 @@ pub use niri_ipc::{
     ConfiguredMode, Mode, ModeToSet, Output, OutputAction, OutputConfigChanged, ScaleToSet,
     Transform,
 };
+
+/// How long one request may wait for niri to take or answer it. niri
+/// answers within milliseconds; a hung niri must not freeze the shell.
+pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// Longest reply line accepted. The outputs reply of a large setup is a
+/// few kilobytes; anything near this limit is not niri talking.
+const MAX_REPLY_BYTES: u64 = 1 << 20;
 
 /// Which part of the model an event touched, so the shell only redraws
 /// what changed.
@@ -108,13 +117,16 @@ pub fn spawn_event_stream(
     path: &Path,
     mut on_event: impl FnMut(Event) -> bool + Send + 'static,
 ) -> io::Result<std::thread::JoinHandle<()>> {
-    let mut stream = BufReader::new(UnixStream::connect(path)?);
+    let mut stream = connect(path)?;
     match send_on(&mut stream, &Request::EventStream)? {
         Ok(Response::Handled) => {}
         Ok(other) => return Err(unexpected(other)),
         Err(message) => return Err(io::Error::other(message)),
     }
     let _ = stream.get_ref().shutdown(std::net::Shutdown::Write);
+    // Events come whenever niri has one: the reader thread waits without
+    // a limit, only the handshake above was bounded.
+    stream.get_ref().set_read_timeout(None)?;
     std::thread::Builder::new()
         .name("niwoe-niri-events".into())
         .spawn(move || {
@@ -148,8 +160,7 @@ pub fn spawn_event_stream(
 
 /// Run one niri action over its own connection.
 pub fn run_action(path: &Path, action: Action) -> io::Result<()> {
-    let mut stream = BufReader::new(UnixStream::connect(path)?);
-    match send_on(&mut stream, &Request::Action(action))? {
+    match request(path, &Request::Action(action))? {
         Ok(Response::Handled) => Ok(()),
         Ok(other) => Err(unexpected(other)),
         Err(message) => Err(io::Error::other(message)),
@@ -159,8 +170,7 @@ pub fn run_action(path: &Path, action: Action) -> io::Result<()> {
 /// All outputs niri knows, sorted by name. niri sends no event when they
 /// change, so callers ask again when they need fresh values.
 pub fn outputs(path: &Path) -> io::Result<Vec<Output>> {
-    let mut stream = BufReader::new(UnixStream::connect(path)?);
-    match send_on(&mut stream, &Request::Outputs)? {
+    match request(path, &Request::Outputs)? {
         Ok(Response::Outputs(map)) => {
             let mut outputs: Vec<Output> = map.into_values().collect();
             outputs.sort_by(|a, b| a.name.cmp(&b.name));
@@ -178,25 +188,73 @@ pub fn configure_output(
     output: &str,
     action: OutputAction,
 ) -> io::Result<OutputConfigChanged> {
-    let mut stream = BufReader::new(UnixStream::connect(path)?);
-    let request = Request::Output {
+    let output = Request::Output {
         output: output.to_string(),
         action,
     };
-    match send_on(&mut stream, &request)? {
+    match request(path, &output)? {
         Ok(Response::OutputConfigChanged(changed)) => Ok(changed),
         Ok(other) => Err(unexpected(other)),
         Err(message) => Err(io::Error::other(message)),
     }
 }
 
+/// Connect with [`REQUEST_TIMEOUT`] on both directions.
+fn connect(path: &Path) -> io::Result<BufReader<UnixStream>> {
+    let stream = UnixStream::connect(path)?;
+    stream.set_read_timeout(Some(REQUEST_TIMEOUT))?;
+    stream.set_write_timeout(Some(REQUEST_TIMEOUT))?;
+    Ok(BufReader::new(stream))
+}
+
+/// One request over its own bounded connection.
+fn request(path: &Path, request: &Request) -> io::Result<Reply> {
+    send_on(&mut connect(path)?, request)
+}
+
 fn send_on(stream: &mut BufReader<UnixStream>, request: &Request) -> io::Result<Reply> {
     let mut line = serde_json::to_string(request)?;
     line.push('\n');
-    stream.get_mut().write_all(line.as_bytes())?;
+    stream
+        .get_mut()
+        .write_all(line.as_bytes())
+        .map_err(timed_out)?;
     line.clear();
-    stream.read_line(&mut line)?;
+    read_bounded_line(stream, MAX_REPLY_BYTES, &mut line).map_err(timed_out)?;
     Ok(serde_json::from_str(&line)?)
+}
+
+/// Read one `\n`-terminated line of at most `limit` bytes.
+fn read_bounded_line(
+    reader: &mut impl BufRead,
+    limit: u64,
+    line: &mut String,
+) -> io::Result<usize> {
+    let read = reader.by_ref().take(limit).read_line(line)?;
+    if read == 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            "niri closed the connection without an answer",
+        ));
+    }
+    if !line.ends_with('\n') {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "niri reply too long or cut off",
+        ));
+    }
+    Ok(read)
+}
+
+/// A socket timeout reads as `WouldBlock`; name it for the log.
+fn timed_out(error: io::Error) -> io::Error {
+    match error.kind() {
+        io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut => io::Error::new(
+            io::ErrorKind::TimedOut,
+            format!("niri did not answer within {REQUEST_TIMEOUT:?}"),
+        ),
+        _ => error,
+    }
 }
 
 fn unexpected(response: Response) -> io::Error {
