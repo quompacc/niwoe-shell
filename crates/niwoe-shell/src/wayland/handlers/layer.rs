@@ -325,9 +325,10 @@ impl NiwoeShell {
                     0,
                 );
                 self.network_layer.set_exclusive_zone(0);
+                // Both already include the shadow pad (open path).
                 self.network_layer.set_size(
-                    crate::popup_surface_w(self.status_notifier_menu_width),
-                    crate::popup_surface_h(self.status_notifier_menu_height),
+                    self.status_notifier_menu_width,
+                    self.status_notifier_menu_height,
                 );
                 self.network_configured = true;
                 self.draw_status_notifier_menu(qh, RepaintReason::LayerConfigure);
