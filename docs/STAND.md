@@ -469,12 +469,18 @@ Offen in Phase 4:
   zwischengespeichert); beim nächsten Öffnen war sie da.
 - Helle Variante geprüft am 19.12.: Hub, Unterseiten, Statusmenü und
   Programmliste in der VM, Sperrbildschirm über die Vorschau
-  (`NIWOE_LOCK_THEME=light`, niri macht gesperrt keine Bildschirmfotos).
+  (`NIWOE_LOCK_THEME=light`, niri macht gesperrt keine Bildschirmfotos;
+  `NIWOE_LOCK_WALLPAPER` braucht einen absoluten Pfad, sonst zeigt die
+  Vorschau das Ersatzbild).
   Lesbar, Glas sichtbar, keine Änderung nötig. Dabei behoben: die
   Hub-Listen nannten Esc „schließen“, es führt aber zurück.
 - Sperrbildschirm: Name der Belegung jetzt deutsch („Deutsch“,
   „Deutsch (ohne Akzenttasten)“); unbekannte Namen bleiben wie von xkb.
   In der VM installiert, 14 von 14 Zyklen ohne Fehler.
+- Hintergründe (Nutzer, 19.12.2026): Standard sind jetzt die Quompass-Bilder
+  (TwistGreen) aus den Entwürfen, dunkel und hell, dazu die helle invertierte
+  Fassung als Auswahl (`assets/wallpapers/README.md`). In der VM über Hub,
+  Einstellungen, Statusmenü und Sperrbildschirm in beiden Modi geprüft.
 - Neu (Nutzer, 19.12.2026): Seite „Arbeitsbereiche“ in den Einstellungen.
   Arbeitsbereiche hinzufügen und löschen, und einem Arbeitsbereich Programme
   zuweisen (z. B. 2 = Firefox, 3 = Dateimanager), die dort immer öffnen.

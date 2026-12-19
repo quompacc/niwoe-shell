@@ -1,3 +1,16 @@
+# Hintergründe
+
+Die Standardhintergründe sind die Quompass-Bilder (TwistGreen), vom Nutzer
+am 19.12.2026 gewählt:
+
+- `themes/dark/assets/wallpaper.png`: Quompass TwistGreen, dunkel, 3840 × 2160.
+- `themes/light/assets/wallpaper.png`: Quompass TwistGreen, hell, 3840 × 2400.
+- `quompass-hell-invertiert.png` (hier): helle, invertierte Fassung,
+  3840 × 2160, als zusätzliche Auswahl. Installiert nach
+  `/usr/share/wallpapers/niwoe/`, damit Einstellungen › Hintergrund es findet.
+
+Die PNGs sind verlustfrei neu gespeichert (gleiche Pixel, kleiner).
+
 # Alpine Dawn
 
 `niwoe-alpine-dawn.png`: generated with the built-in image_gen tool on
