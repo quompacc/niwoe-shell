@@ -75,3 +75,60 @@ fn helper_and_broken_standalone_entries_are_not_launcher_apps() {
         assert!(is_primary_launcher_entry(desktop_id));
     }
 }
+
+fn app_dirs(tag: &str) -> (PathBuf, PathBuf, PathBuf) {
+    let base = std::env::temp_dir().join(format!("niwoe-catalog-{tag}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    let (local, system) = (base.join("local"), base.join("system"));
+    fs::create_dir_all(local.join("sub")).unwrap();
+    fs::create_dir_all(system.join("sub")).unwrap();
+    (base, local, system)
+}
+
+fn write_entry(path: PathBuf, name: &str, extra: &str) {
+    fs::write(
+        path,
+        format!("[Desktop Entry]\nType=Application\nName={name}\nExec=app-{name}\n{extra}"),
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_hidden_user_entry_hides_the_system_entry_with_the_same_id() {
+    let (base, local, system) = app_dirs("hidden");
+    write_entry(local.join("foo.desktop"), "Foo", "Hidden=true\n");
+    write_entry(system.join("foo.desktop"), "Foo", "");
+    write_entry(local.join("nd.desktop"), "Nd", "NoDisplay=true\n");
+    write_entry(system.join("nd.desktop"), "Nd", "");
+    write_entry(system.join("bar.desktop"), "Bar", "");
+    let apps = DesktopApp::load_from_dirs(vec![local, system]);
+    let ids: Vec<_> = apps.iter().map(|a| a.desktop_id.as_str()).collect();
+    assert_eq!(ids, ["bar.desktop"]);
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn the_first_directory_wins_and_an_override_shows_once() {
+    let (base, local, system) = app_dirs("override");
+    write_entry(local.join("foo.desktop"), "Foo Local", "");
+    write_entry(system.join("foo.desktop"), "Foo", "");
+    let apps = DesktopApp::load_from_dirs(vec![local, system]);
+    let names: Vec<_> = apps.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(names, ["Foo Local"]);
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn subfolders_join_the_desktop_file_id_with_dashes() {
+    let (base, local, system) = app_dirs("subdir");
+    write_entry(system.join("sub/foo.desktop"), "Sub Foo", "");
+    write_entry(local.join("sub-foo.desktop"), "Local Foo", "Hidden=true\n");
+    write_entry(system.join("sub/bar.desktop"), "Sub Bar", "");
+    // Same name and Exec, different IDs: both stay.
+    write_entry(system.join("baz.desktop"), "Sub Bar", "");
+    let apps = DesktopApp::load_from_dirs(vec![local, system]);
+    let mut ids: Vec<_> = apps.iter().map(|a| a.desktop_id.as_str()).collect();
+    ids.sort();
+    assert_eq!(ids, ["baz.desktop", "sub-bar.desktop"]);
+    let _ = fs::remove_dir_all(&base);
+}

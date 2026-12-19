@@ -78,34 +78,29 @@ impl DesktopApp {
         }
     }
 
+    /// Entries of the `applications` folders `dirs`, in XDG order. Each
+    /// desktop file ID (the path below the folder, `/` → `-`) counts once:
+    /// the first folder that has it wins, and a winning entry that is
+    /// Hidden, NoDisplay or otherwise unusable hides the ID.
     pub fn load_from_dirs(dirs: Vec<PathBuf>) -> Vec<Self> {
         let mut apps = Vec::new();
         let mut seen = HashSet::new();
         for dir in dirs {
-            let Ok(entries) = fs::read_dir(&dir) else {
-                continue;
-            };
-            let mut paths = entries
-                .flatten()
-                .map(|entry| entry.path())
-                .filter(|path| is_desktop_file(path))
-                .collect::<Vec<_>>();
-            paths.sort();
-            for path in paths {
-                let Some(app) = Self::from_file(&path) else {
+            let mut files = Vec::new();
+            collect_desktop_files(&dir, "", &mut files);
+            files.sort();
+            for (desktop_id, path) in files {
+                if !seen.insert(desktop_id.clone()) {
                     continue;
-                };
-                if seen.insert((app.name_key.clone(), app.exec_key.clone())) {
-                    apps.push(app);
                 }
+                apps.extend(Self::from_file(&path, desktop_id));
             }
         }
         apps.sort_by(cmp_apps);
         apps
     }
 
-    fn from_file(path: &Path) -> Option<Self> {
-        let desktop_id = path.file_name()?.to_string_lossy().into_owned();
+    fn from_file(path: &Path, desktop_id: String) -> Option<Self> {
         if !is_primary_launcher_entry(&desktop_id) {
             debug!(path=?path, "launcher ignored helper desktop entry");
             return None;
@@ -251,6 +246,23 @@ fn is_desktop_file(path: &Path) -> bool {
     path.extension()
         .and_then(|ext| ext.to_str())
         .is_some_and(|ext| ext.eq_ignore_ascii_case("desktop"))
+}
+
+/// `.desktop` files below `dir` with their desktop file IDs; `prefix` is the
+/// ID part of the folders above. Symlinked folders are not followed.
+fn collect_desktop_files(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if entry.file_type().is_ok_and(|t| t.is_dir()) {
+            collect_desktop_files(&path, &format!("{prefix}{name}-"), out);
+        } else if is_desktop_file(&path) {
+            out.push((format!("{prefix}{name}"), path));
+        }
+    }
 }
 
 fn desktop_app_dirs() -> Vec<PathBuf> {
