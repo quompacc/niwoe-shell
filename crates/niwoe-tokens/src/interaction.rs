@@ -41,14 +41,26 @@ impl Interaction {
         accent_hover_alpha: 80,
     };
 
+    /// Glass fills (translucent, as in the Hub) show a state by getting
+    /// more opaque: lightening a see-through white would not show.
+    pub const GLASS_HOVER_ALPHA: u8 = 10;
+    pub const GLASS_PRESSED_ALPHA: u8 = 20;
+    pub const GLASS_SELECTED_ALPHA: u8 = 12;
+
+    fn glass(base: Color, more: u8) -> Option<Color> {
+        (base.a < u8::MAX).then(|| Color::rgba(base.r, base.g, base.b, base.a.saturating_add(more)))
+    }
+
     /// Base colour lightened for the hover state.
     pub fn hover(&self, base: Color) -> Color {
-        base.lerp(WHITE, self.hover_lighten)
+        Self::glass(base, Self::GLASS_HOVER_ALPHA)
+            .unwrap_or_else(|| base.lerp(WHITE, self.hover_lighten))
     }
 
     /// Base colour darkened for the pressed state.
     pub fn pressed(&self, base: Color) -> Color {
-        base.lerp(BLACK, self.pressed_darken)
+        Self::glass(base, Self::GLASS_PRESSED_ALPHA)
+            .unwrap_or_else(|| base.lerp(BLACK, self.pressed_darken))
     }
 
     /// Translucent accent cushion at rest (keeps the glass visible behind).
@@ -88,7 +100,8 @@ impl Interaction {
     /// like a hovered one.
     pub const SELECTED_LIGHTEN: f32 = 0.08;
     pub fn selected_tint(&self, base: Color) -> Color {
-        base.lerp(WHITE, Self::SELECTED_LIGHTEN)
+        Self::glass(base, Self::GLASS_SELECTED_ALPHA)
+            .unwrap_or_else(|| base.lerp(WHITE, Self::SELECTED_LIGHTEN))
     }
 
     /// Darken `base` toward black by `level` (0..1). Central black so call sites
@@ -141,6 +154,16 @@ mod tests {
         let accent = Color::rgb(0x4e, 0x99, 0xf3);
         let armed = Interaction::DEFAULT.armed(accent);
         assert!(armed.r < accent.r && armed.g < accent.g && armed.b < accent.b);
+    }
+
+    #[test]
+    fn glass_fills_show_states_by_opacity() {
+        let glass = Color::rgba(0xe8, 0xec, 0xf3, 14);
+        let i = Interaction::DEFAULT;
+        for state in [i.hover(glass), i.pressed(glass), i.selected_tint(glass)] {
+            assert_eq!((state.r, state.g, state.b), (glass.r, glass.g, glass.b));
+            assert!(state.a > glass.a);
+        }
     }
 
     #[test]
