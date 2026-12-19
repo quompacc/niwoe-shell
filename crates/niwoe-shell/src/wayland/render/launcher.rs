@@ -344,6 +344,7 @@ impl NiwoeShell {
         self.commit_surface(CommitSurfaceKind::Launcher, reason);
         // The null buffer is committed: give the full-screen memory back.
         self.launcher_memory.release();
+        crate::render_scratch::release_large();
         // See unmap_layer_surface: the reset surface would come back on the
         // Background layer, behind every window.
         self.launcher_layer

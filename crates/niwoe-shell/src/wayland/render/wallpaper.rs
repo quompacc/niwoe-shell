@@ -49,6 +49,9 @@ impl NiwoeShell {
             self.desktop_mapped = true;
             info!("wallpaper shown: {}x{}", frame.width, frame.height);
         }
+        // The decoded frame is gone: give its heap back.
+        drop(frame.pixels);
+        crate::render_scratch::trim_heap();
     }
 
     /// The glass cover over `backdrop` for the current mode and blur.

@@ -19,6 +19,30 @@ thread_local! {
     static PIXMAPS: RefCell<Vec<Pixmap>> = const { RefCell::new(Vec::new()) };
 }
 
+/// Buffers up to this size stay pooled when a large surface hides: the bar
+/// and the small popups keep drawing without allocating.
+const KEEP_BYTES: usize = 1024 * 1024;
+
+/// Drop the pooled memory of the large surfaces (Hub, settings) and give
+/// freed heap back to the system. Call when such a surface hides, never
+/// per frame: the next open allocates its buffers once again.
+pub(crate) fn release_large() {
+    BYTES.with(|pool| pool.borrow_mut().retain(|b| b.capacity() <= KEEP_BYTES));
+    PIXMAPS.with(|pool| pool.borrow_mut().retain(|p| p.data().len() <= KEEP_BYTES));
+    trim_heap();
+}
+
+/// Hand free heap pages back to the system. glibc keeps large freed
+/// blocks in the heap once its mmap threshold has grown, so without this
+/// a closed Hub would stay in the resident size.
+pub(crate) fn trim_heap() {
+    // SAFETY: malloc_trim only walks glibc's own arenas; it takes no
+    // pointers and is safe to call at any time from any thread.
+    unsafe {
+        libc::malloc_trim(0);
+    }
+}
+
 /// A zeroed byte buffer that returns to the pool when dropped.
 pub(crate) struct Bytes(Vec<u8>);
 
@@ -132,6 +156,26 @@ mod tests {
         assert_eq!(again.as_ptr(), first);
         assert!(again.iter().all(|&b| b == 0));
         assert_eq!(again.len(), 32);
+    }
+
+    #[test]
+    fn releasing_keeps_small_buffers_and_drops_large_ones() {
+        let (small, large) = {
+            let small = bytes(64);
+            let large = bytes(KEEP_BYTES + 1);
+            (small.as_ptr(), large.as_ptr())
+        };
+        drop(pixmap(800, 600));
+        drop(pixmap(16, 16));
+        release_large();
+        let pooled: Vec<*const u8> =
+            BYTES.with(|pool| pool.borrow().iter().map(|b| b.as_ptr()).collect());
+        assert!(pooled.contains(&small));
+        assert!(!pooled.contains(&large));
+        let sizes: Vec<u32> =
+            PIXMAPS.with(|pool| pool.borrow().iter().map(Pixmap::width).collect());
+        assert!(sizes.contains(&16));
+        assert!(!sizes.contains(&800));
     }
 
     #[test]

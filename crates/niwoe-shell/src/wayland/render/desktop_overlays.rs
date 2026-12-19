@@ -167,6 +167,7 @@ impl NiwoeShell {
         );
         // The null buffer is committed: give the full-screen memory back.
         self.desktop_menu_memory.release();
+        crate::render_scratch::release_large();
         // An unmapped layer surface starts over: no buffer until niri has
         // configured it again (see the open path).
         self.desktop_menu_configured = false;
