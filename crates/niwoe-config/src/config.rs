@@ -92,6 +92,8 @@ pub struct NiwoeConfig {
     pub outputs: Vec<OutputEntry>,
     pub panel: PanelConfig,
     pub input: InputConfig,
+    /// Named workspaces, in order (empty: niri's own dynamic ones only).
+    pub workspaces: Vec<WorkspaceConfig>,
 }
 
 impl NiwoeConfig {
@@ -141,6 +143,7 @@ impl NiwoeConfig {
                 mode: wallpaper.mode,
             }),
             input: toml.input,
+            workspaces: toml.workspaces.list,
             outputs: toml
                 .outputs
                 .into_iter()
@@ -241,6 +244,7 @@ struct NiwoeToml {
     outputs: BTreeMap<String, OutputToml>,
     panel: PanelToml,
     input: InputConfig,
+    workspaces: WorkspacesToml,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -304,5 +308,6 @@ include!("config/output_toml.rs");
 include!("config/wallpapers.rs");
 include!("config/write.rs");
 include!("config/input.rs");
+include!("config/workspaces.rs");
 #[path = "config/wallpaper_catalog.rs"]
 mod wallpaper_catalog;
