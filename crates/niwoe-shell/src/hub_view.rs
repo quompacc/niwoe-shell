@@ -21,7 +21,6 @@ const H: Hub = Hub::DEFAULT;
 const CAPTION: f32 = Typography::DEFAULT.caption_size as f32;
 const BODY: f32 = Typography::DEFAULT.body_size as f32;
 /// The query and placeholder: a step above body text, as in the draft.
-const QUERY: f32 = Typography::DEFAULT.body_size as f32 + 1.0;
 /// Room between an icon and its text, and around small parts.
 const GAP: i32 = niwoe_tokens::Spacing::DEFAULT.md;
 const SMALL_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.xs;
@@ -226,75 +225,17 @@ pub(crate) fn draw_hub(
 }
 
 fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, ink: &Ink) {
-    let radius = rect.height / 2;
-    fill(pm, rect, ink.fill, radius);
-    outline(pm, rect, ink.border, radius, Controls::BORDER as f32);
-    // The field always has the focus: typing anywhere in the Hub searches.
-    let ring = Controls::FOCUS_INSET + Controls::FOCUS_WIDTH;
-    let focus = Rect {
-        x: rect.x - ring,
-        y: rect.y - ring,
-        width: rect.width + 2 * ring,
-        height: rect.height + 2 * ring,
-    };
-    outline(
-        pm,
-        focus,
-        ink.accent,
-        radius + ring,
-        Controls::FOCUS_WIDTH as f32,
-    );
-    let icon = Controls::SYMBOL_SIZE as i32;
-    let pad = niwoe_tokens::Spacing::DEFAULT.lg;
-    draw_symbol(
-        pm,
-        Symbol::Search,
-        rect.x + pad,
-        rect.y + (rect.height - icon) / 2,
-        icon,
-        ink.dim,
-    );
     let hint = match (input.searching, input.query.is_empty()) {
         (false, _) => "Super + Leertaste",
         (true, true) => "Esc zurück",
         (true, false) => "Esc schließt",
     };
-    let hint_w = measure_text(hint, CAPTION).0;
-    let hint_x = rect.x + rect.width - pad - hint_w;
-    text_at(pm, hint, hint_x, rect, CAPTION, ink.dim);
-    let text_x = rect.x + pad + icon + GAP;
-    let room = hint_x - GAP - text_x;
-    if input.query.is_empty() {
-        let placeholder = if input.searching {
-            "Alle Programme"
-        } else {
-            "Programme, Fenster und Einstellungen suchen"
-        };
-        text_at(
-            pm,
-            &truncate_to_fit(placeholder, room, QUERY),
-            text_x,
-            rect,
-            QUERY,
-            ink.dim,
-        );
+    let placeholder = if input.searching {
+        "Alle Programme"
     } else {
-        let query = truncate_to_fit(input.query, room, QUERY);
-        text_at(pm, &query, text_x, rect, QUERY, ink.text);
-        // A still caret after the query; nothing blinks.
-        let caret_x = text_x + measure_text(&query, QUERY).0 + 1;
-        fill(
-            pm,
-            Rect {
-                x: caret_x,
-                y: rect.y + (rect.height - QUERY as i32 - SMALL_GAP) / 2,
-                width: Controls::FOCUS_WIDTH,
-                height: QUERY as i32 + SMALL_GAP,
-            },
-            ink.text,
-            0,
-        );
-    }
+        "Programme, Fenster und Einstellungen suchen"
+    };
+    crate::glass_kit::search_pill(pm, rect, ink, input.query, placeholder, hint);
 }
 
 /// One program tile: icon above, name below.

@@ -26,6 +26,11 @@ pub(crate) struct Ink {
 
 impl Ink {
     pub(crate) fn new(theme: &niwoe_ui::Theme, config: &niwoe_config::ThemeConfig) -> Self {
+        Self::with_border(theme, crate::ui::tokens::glass_border_from_config(config))
+    }
+
+    /// The colours for a glass rim that was worked out already.
+    pub(crate) fn with_border(theme: &niwoe_ui::Theme, border: Color) -> Self {
         let p = theme.palette;
         Self {
             text: p.text,
@@ -34,7 +39,7 @@ impl Ink {
             fill: with_alpha(p.text, H.fill_alpha),
             selected: with_alpha(p.text, H.selected_alpha),
             accent_soft: with_alpha(p.accent, H.accent_alpha),
-            border: crate::ui::tokens::glass_border_from_config(config),
+            border,
             error: p.error,
         }
     }
@@ -107,4 +112,73 @@ pub(crate) fn draw_symbol(
 
 pub(crate) fn section_label(pm: &mut PixmapMut<'_>, rect: Rect, text: &str, ink: &Ink) {
     text_at(pm, &text.to_uppercase(), rect.x, rect, CAPTION, ink.dim);
+}
+
+/// The search pill of the Hub and the settings: always focused (typing
+/// anywhere searches), a still caret after the query, a hint on the right.
+pub(crate) fn search_pill(
+    pm: &mut PixmapMut<'_>,
+    rect: Rect,
+    ink: &Ink,
+    query: &str,
+    placeholder: &str,
+    hint: &str,
+) {
+    use niwoe_tokens::Controls;
+    use niwoe_ui::effect::{measure_text, truncate_to_fit};
+    // The Hub's query size (approved round 4): a point above body text.
+    let size = Typography::DEFAULT.body_size as f32 + 1.0;
+    let gap = niwoe_tokens::Spacing::DEFAULT.md;
+    let radius = rect.height / 2;
+    fill(pm, rect, ink.fill, radius);
+    outline(pm, rect, ink.border, radius, Controls::BORDER as f32);
+    let ring = Controls::FOCUS_INSET + Controls::FOCUS_WIDTH;
+    let focus = Rect {
+        x: rect.x - ring,
+        y: rect.y - ring,
+        width: rect.width + 2 * ring,
+        height: rect.height + 2 * ring,
+    };
+    outline(
+        pm,
+        focus,
+        ink.accent,
+        radius + ring,
+        Controls::FOCUS_WIDTH as f32,
+    );
+    let icon = Controls::SYMBOL_SIZE as i32;
+    let pad = niwoe_tokens::Spacing::DEFAULT.lg;
+    draw_symbol(
+        pm,
+        Symbol::Search,
+        rect.x + pad,
+        rect.y + (rect.height - icon) / 2,
+        icon,
+        ink.dim,
+    );
+    let hint_w = measure_text(hint, CAPTION).0;
+    let hint_x = rect.x + rect.width - pad - hint_w;
+    text_at(pm, hint, hint_x, rect, CAPTION, ink.dim);
+    let text_x = rect.x + pad + icon + gap;
+    let room = hint_x - gap - text_x;
+    if query.is_empty() {
+        let shown = truncate_to_fit(placeholder, room, size);
+        text_at(pm, &shown, text_x, rect, size, ink.dim);
+    } else {
+        let shown = truncate_to_fit(query, room, size);
+        text_at(pm, &shown, text_x, rect, size, ink.text);
+        let caret_x = text_x + measure_text(&shown, size).0 + 1;
+        let small = niwoe_tokens::Spacing::DEFAULT.xs;
+        fill(
+            pm,
+            Rect {
+                x: caret_x,
+                y: rect.y + (rect.height - size as i32 - small) / 2,
+                width: Controls::FOCUS_WIDTH,
+                height: size as i32 + small,
+            },
+            ink.text,
+            0,
+        );
+    }
 }
