@@ -321,7 +321,7 @@ impl IconLoader {
             return None;
         }
 
-        let mut buffer = vec![0; reader.output_buffer_size()];
+        let mut buffer = vec![0; reader.output_buffer_size()?];
         let frame = reader.next_frame(&mut buffer).ok()?;
         let bytes = &buffer[..frame.buffer_size()];
         let rgba = decode_to_rgba8(

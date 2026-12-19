@@ -747,7 +747,7 @@ dependencies = [
  "niwoe-tokens",
  "niwoe-ui",
  "niwoe-wallpaper",
- "png 0.17.16",
+ "png 0.18.1",
  "resvg",
  "ruzstd",
  "serde_json",
