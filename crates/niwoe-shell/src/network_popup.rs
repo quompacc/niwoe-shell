@@ -380,6 +380,7 @@ mod tests {
             signal,
             secured,
             in_use,
+            bssid: String::new(),
         }
     }
 

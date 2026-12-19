@@ -179,7 +179,12 @@ impl NiwoeShell {
         }
         let width = crate::wifi_password_modal::MODAL_WIDTH as u32;
         let height = crate::wifi_password_modal::MODAL_HEIGHT as u32;
-        let ssid = self.wifi_modal.prompt.clone().unwrap_or_default();
+        let ssid = self
+            .wifi_modal
+            .prompt
+            .as_ref()
+            .map(|network| network.ssid.clone())
+            .unwrap_or_default();
         let pw_len = self.wifi_modal.input.chars().count();
         let stride = buffer::shm_buffer_stride(width);
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {

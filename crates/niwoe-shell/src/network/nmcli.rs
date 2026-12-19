@@ -19,7 +19,7 @@ pub(super) const CONNECTION_LIST_ARGS: [&str; 5] =
 pub(super) const WIFI_SCAN_ARGS: [&str; 6] = [
     "-t",
     "-f",
-    "IN-USE,SIGNAL,SECURITY,SSID",
+    "IN-USE,SIGNAL,SECURITY,BSSID,SSID",
     "dev",
     "wifi",
     "list",
@@ -45,6 +45,9 @@ pub struct WifiNetwork {
     pub secured: bool,
     /// True when this is the currently-connected network (nmcli IN-USE "*").
     pub in_use: bool,
+    /// The access point listed for this SSID (`AA:BB:CC:DD:EE:FF`); used to
+    /// connect when the SSID cannot be passed to nmcli as an argument.
+    pub bssid: String,
 }
 
 pub struct NetworkController {
@@ -247,10 +250,10 @@ pub fn activate_connection(name: &str) {
     run_nmcli_background(NmcliInvocation::args(activate_connection_args(name)));
 }
 
-/// Parse `nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list`. Skips rows
+/// Parse `nmcli -t -f IN-USE,SIGNAL,SECURITY,BSSID,SSID dev wifi list`. Skips rows
 /// with an empty SSID (hidden networks). De-duplicates by SSID keeping the
 /// strongest signal, and sorts strongest-first.
-const WIFI_LIST_FIELDS: usize = 4;
+const WIFI_LIST_FIELDS: usize = 5;
 
 pub(crate) fn parse_wifi_networks(output: &str) -> Vec<WifiNetwork> {
     let mut best: std::collections::BTreeMap<String, WifiNetwork> =
@@ -262,8 +265,8 @@ pub(crate) fn parse_wifi_networks(output: &str) -> Vec<WifiNetwork> {
             continue;
         }
         let fields = parse_terse_fields(line);
-        // IN-USE,SIGNAL,SECURITY,SSID. nmcli escapes colons inside the SSID,
-        // so anything but exactly four fields is a malformed line.
+        // IN-USE,SIGNAL,SECURITY,BSSID,SSID. nmcli escapes the colons inside
+        // BSSID and SSID, so anything but exactly five fields is malformed.
         if fields.len() != WIFI_LIST_FIELDS {
             continue;
         }
@@ -272,7 +275,8 @@ pub(crate) fn parse_wifi_networks(output: &str) -> Vec<WifiNetwork> {
         // SECURITY is blank for open networks; "--" can also appear.
         let sec = fields[2].trim();
         let secured = !sec.is_empty() && sec != "--";
-        let ssid = fields[3].clone();
+        let bssid = fields[3].clone();
+        let ssid = fields[4].clone();
         if ssid.is_empty() {
             continue;
         }
@@ -281,6 +285,7 @@ pub(crate) fn parse_wifi_networks(output: &str) -> Vec<WifiNetwork> {
             signal,
             secured,
             in_use,
+            bssid,
         };
         // Prefer the in-use BSS for an SSID, then the strongest signal, so a
         // connected network keeps its in_use flag even if another BSS of the
@@ -313,9 +318,21 @@ impl NmcliInvocation {
 }
 
 /// Build the nmcli invocation to connect to a Wi-Fi network. Passwords are
-/// supplied through stdin to nmcli --ask, never through argv.
+/// supplied through stdin to nmcli --ask, never through argv. The network is
+/// named by its SSID, or by its BSSID when nmcli would misread the SSID
+/// (see [`ssid_is_safe_argument`]); `None` when neither can be passed.
 /// Pure for unit testing.
-pub(crate) fn connect_wifi_invocation(ssid: &str, password: Option<&str>) -> NmcliInvocation {
+pub(crate) fn connect_wifi_invocation(
+    network: &WifiNetwork,
+    password: Option<&str>,
+) -> Option<NmcliInvocation> {
+    let target = if ssid_is_safe_argument(&network.ssid) {
+        &network.ssid
+    } else if is_bssid(&network.bssid) {
+        &network.bssid
+    } else {
+        return None;
+    };
     let mut args = Vec::new();
     let stdin = password.map(|pw| format!("{pw}\n"));
     if stdin.is_some() {
@@ -325,26 +342,39 @@ pub(crate) fn connect_wifi_invocation(ssid: &str, password: Option<&str>) -> Nmc
         "device".to_string(),
         "wifi".to_string(),
         "connect".to_string(),
-        ssid.to_string(),
+        target.clone(),
     ]);
-    NmcliInvocation { args, stdin }
+    Some(NmcliInvocation { args, stdin })
 }
 
-/// nmcli has no `--` escape and reads some option-like words as options even
-/// in the SSID position (`-a`, `--ask`, `-s`, `--show-secrets`), so an SSID
-/// starting with `-` cannot be passed safely as an argument.
+/// Whether nmcli takes `ssid` as the network to connect to. nmcli has no `--`
+/// escape: in any position it reads a word starting with `-` whose rest
+/// begins `ask` or `show-secrets` (`-a`, `--as`, `-s`) as an option, and a
+/// last word that begins `help` (`h`, `-he`) as a request for help. Every
+/// SSID starting with `-` and every prefix of `help` is refused here, which
+/// is more than needed but leaves no doubt.
 pub(crate) fn ssid_is_safe_argument(ssid: &str) -> bool {
-    !ssid.is_empty() && !ssid.starts_with('-') && !ssid.contains('\0')
+    !ssid.is_empty() && !ssid.starts_with('-') && !"help".starts_with(ssid) && !ssid.contains('\0')
+}
+
+/// Six hex pairs separated by colons, which nmcli can never read as an
+/// option.
+fn is_bssid(text: &str) -> bool {
+    let parts: Vec<&str> = text.split(':').collect();
+    parts.len() == 6
+        && parts
+            .iter()
+            .all(|part| part.len() == 2 && part.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
 /// Connect to a Wi-Fi network on a background thread. Passwords are piped to
 /// nmcli stdin so they do not appear in the process table or warning logs.
-pub fn connect_wifi(ssid: &str, password: Option<&str>) {
-    if !ssid_is_safe_argument(ssid) {
-        tracing::warn!("nmcli: refusing to connect to an SSID that looks like an option");
+pub fn connect_wifi(network: &WifiNetwork, password: Option<&str>) {
+    let Some(invocation) = connect_wifi_invocation(network, password) else {
+        tracing::warn!("nmcli: no safe way to name this network; not connecting");
         return;
-    }
-    run_nmcli_background(connect_wifi_invocation(ssid, password));
+    };
+    run_nmcli_background(invocation);
 }
 
 /// Run nmcli with owned args on a detached thread, logging non-zero/spawn

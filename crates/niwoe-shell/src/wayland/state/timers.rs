@@ -117,11 +117,11 @@ impl NiwoeShell {
         }
     }
 
-    pub(crate) fn open_wifi_password_modal(&mut self, ssid: String) {
+    pub(crate) fn open_wifi_password_modal(&mut self, network: crate::network::WifiNetwork) {
         if self.shared_popup.is_network() {
             self.close_network_popup(crate::wayland::CommitReason::Input);
         }
-        self.wifi_modal.prompt = Some(ssid);
+        self.wifi_modal.prompt = Some(network);
         self.wifi_modal.input.clear();
         self.wifi_modal.open = true;
         self.wifi_modal.hover = None;
@@ -149,9 +149,9 @@ impl NiwoeShell {
     /// Connect to the modal's SSID with the typed password, then close. A blank
     /// password is treated as cancel (nmcli would just fail on a secured net).
     pub(crate) fn submit_wifi_password_modal(&mut self) {
-        if let Some(ssid) = self.wifi_modal.prompt.take() {
+        if let Some(network) = self.wifi_modal.prompt.take() {
             if !self.wifi_modal.input.is_empty() {
-                crate::network::connect_wifi(&ssid, Some(&self.wifi_modal.input));
+                crate::network::connect_wifi(&network, Some(&self.wifi_modal.input));
             }
         }
         self.wifi_modal.input.clear();
@@ -190,13 +190,13 @@ impl NiwoeShell {
         let Some(net) = self.network.wifi_networks.get(idx) else {
             return;
         };
-        let ssid = net.ssid.clone();
-        let known = self.network.profiles.iter().any(|p| p.name == ssid);
+        let net = net.clone();
+        let known = self.network.profiles.iter().any(|p| p.name == net.ssid);
         if net.secured && !known {
-            self.open_wifi_password_modal(ssid);
+            self.open_wifi_password_modal(net);
             self.draw_wifi_modal(qh, crate::wayland::RepaintReason::Pointer);
         } else {
-            crate::network::connect_wifi(&ssid, None);
+            crate::network::connect_wifi(&net, None);
         }
     }
 

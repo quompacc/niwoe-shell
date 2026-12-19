@@ -44,7 +44,7 @@ fn valid_rows(text: &str, wifi: bool) -> bool {
         .all(|line| {
             let fields = super::nmcli::parse_terse_fields(line.trim());
             if wifi {
-                fields.len() >= 4
+                fields.len() >= 5
                     && matches!(fields[0].as_str(), "" | "*")
                     && fields[1].parse::<u8>().is_ok_and(|signal| signal <= 100)
             } else {
@@ -80,9 +80,9 @@ mod tests {
         }
         for text in [
             "garbage",
-            ":bad:WPA2:Home",
-            ":101:WPA2:Home",
-            "x:70:WPA2:Home",
+            ":bad:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:01:Home",
+            ":101:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:01:Home",
+            "x:70:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:01:Home",
         ] {
             assert!(
                 !NetworkLists::from_reads(Some(""), Some(text))
@@ -92,7 +92,7 @@ mod tests {
         }
         let lists = NetworkLists::from_reads(
             Some("Home\\:Office:802-3-ethernet:eth0\n"),
-            Some("*:87:WPA2:Home\\:Office\n:70:--:\n"),
+            Some("*:87:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:01:Home\\:Office\n:70:--:AA\\:BB\\:CC\\:DD\\:EE\\:02:\n"),
         );
         assert!(lists.status.profiles_available && lists.status.wifi_available);
         assert_eq!(lists.profiles[0].name, "Home:Office");

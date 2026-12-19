@@ -30,6 +30,7 @@ fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box
             signal: 99,
             secured: true,
             in_use: i == 0,
+            bssid: String::new(),
         })
         .collect();
     let bluetooth = BluetoothSnapshot {

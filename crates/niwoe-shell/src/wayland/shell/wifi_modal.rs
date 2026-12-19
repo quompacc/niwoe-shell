@@ -4,9 +4,9 @@
 pub(crate) struct WifiModal {
     pub(crate) open: bool,
     pub(crate) hover: Option<crate::wifi_password_modal::ModalButton>,
-    /// SSID currently awaiting a password entry, if the WLAN password prompt is
+    /// The network awaiting a password entry, if the WLAN password prompt is
     /// open; `None` otherwise. Shared by the centered Wi-Fi password modal.
-    pub(crate) prompt: Option<String>,
+    pub(crate) prompt: Option<crate::network::WifiNetwork>,
     /// Accumulated password characters for the open prompt.
     pub(crate) input: String,
 }

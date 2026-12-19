@@ -148,18 +148,17 @@ impl NiwoeShell {
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::WifiConnect(idx) => {
-                if let Some(net) = self.network.wifi_networks.get(idx) {
-                    let ssid = net.ssid.clone();
+                if let Some(net) = self.network.wifi_networks.get(idx).cloned() {
                     // A secured network with no matching saved profile needs a
                     // password: open the centered password modal (the single,
                     // unified password UI). Open or already-known networks
                     // connect straight away (off-thread).
-                    let known = self.network.profiles.iter().any(|p| p.name == ssid);
+                    let known = self.network.profiles.iter().any(|p| p.name == net.ssid);
                     if net.secured && !known {
-                        self.open_wifi_password_modal(ssid);
+                        self.open_wifi_password_modal(net);
                         self.draw_wifi_modal(qh, RepaintReason::Pointer);
                     } else {
-                        crate::network::connect_wifi(&ssid, None);
+                        crate::network::connect_wifi(&net, None);
                     }
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);

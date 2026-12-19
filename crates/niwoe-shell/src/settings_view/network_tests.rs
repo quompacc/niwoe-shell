@@ -63,6 +63,7 @@ fn network_rows_preserve_provider_identity_and_connected_rows_are_inert() {
                 signal: 87,
                 secured: true,
                 in_use: connected,
+                bssid: String::new(),
             };
             let bluetooth = crate::bluetooth::BluetoothDevice {
                 name,

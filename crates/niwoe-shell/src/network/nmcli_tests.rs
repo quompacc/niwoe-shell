@@ -107,12 +107,12 @@ fn activate_connection_args_uses_id_form() {
 #[test]
 fn parse_wifi_networks_dedups_sorts_and_flags_security() {
     let out = "\
-*:62:WPA2:HomeNet\n\
-:80:WPA2:HomeNet\n\
-:45::OpenCafe\n\
-:30:WPA1 WPA2:Office\n\
-:55:--:AlsoOpen\n\
-:90:WPA2:\n";
+*:62:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:01:HomeNet\n\
+:80:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:02:HomeNet\n\
+:45::AA\\:BB\\:CC\\:DD\\:EE\\:03:OpenCafe\n\
+:30:WPA1 WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:04:Office\n\
+:55:--:AA\\:BB\\:CC\\:DD\\:EE\\:05:AlsoOpen\n\
+:90:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:06:\n";
     let nets = parse_wifi_networks(out);
     // Hidden (empty SSID) dropped; HomeNet deduped, in-use BSS kept.
     // Sorted strongest-first: HomeNet 62, AlsoOpen 55, OpenCafe 45, Office 30.
@@ -121,6 +121,7 @@ fn parse_wifi_networks_dedups_sorts_and_flags_security() {
     let home = nets.iter().find(|n| n.ssid == "HomeNet").unwrap();
     assert!(home.in_use); // in-use 62 kept over stronger non-in-use 80
     assert_eq!(home.signal, 62);
+    assert_eq!(home.bssid, "AA:BB:CC:DD:EE:01");
     assert!(home.secured);
     let open = nets.iter().find(|n| n.ssid == "OpenCafe").unwrap();
     assert!(!open.secured);
@@ -128,28 +129,60 @@ fn parse_wifi_networks_dedups_sorts_and_flags_security() {
     assert!(!also.secured); // "--" treated as open
 }
 
+fn network(ssid: &str, bssid: &str) -> super::WifiNetwork {
+    super::WifiNetwork {
+        ssid: ssid.to_string(),
+        signal: 70,
+        secured: true,
+        in_use: false,
+        bssid: bssid.to_string(),
+    }
+}
+
 #[test]
 fn connect_wifi_invocation_uses_stdin_for_passwords() {
     assert_eq!(
-        connect_wifi_invocation("Cafe", None),
-        super::NmcliInvocation {
+        connect_wifi_invocation(&network("Cafe", "AA:BB:CC:DD:EE:01"), None),
+        Some(super::NmcliInvocation {
             args: vec!["device", "wifi", "connect", "Cafe"]
                 .into_iter()
                 .map(str::to_string)
                 .collect(),
             stdin: None,
-        }
+        })
     );
     assert_eq!(
-        connect_wifi_invocation("Home", Some("s3cret")),
-        super::NmcliInvocation {
+        connect_wifi_invocation(&network("Home", "AA:BB:CC:DD:EE:02"), Some("s3cret")),
+        Some(super::NmcliInvocation {
             args: vec!["--ask", "device", "wifi", "connect", "Home"]
                 .into_iter()
                 .map(str::to_string)
                 .collect(),
             stdin: Some("s3cret\n".to_string()),
-        }
+        })
     );
+}
+
+#[test]
+fn option_like_ssids_connect_by_bssid() {
+    let args = |ssid: &str, bssid: &str| {
+        connect_wifi_invocation(&network(ssid, bssid), Some("pw")).map(|call| call.args)
+    };
+    for ssid in ["-test", "--ask", "-s", "help", "h"] {
+        assert_eq!(
+            args(ssid, "AA:BB:CC:DD:EE:0F"),
+            Some(
+                ["--ask", "device", "wifi", "connect", "AA:BB:CC:DD:EE:0F"]
+                    .map(str::to_string)
+                    .to_vec()
+            ),
+            "{ssid}"
+        );
+        // Without a usable BSSID there is no safe call at all.
+        assert_eq!(args(ssid, ""), None);
+        assert_eq!(args(ssid, "--ask"), None);
+        assert_eq!(args(ssid, "AA:BB:CC:DD:EE"), None);
+    }
 }
 
 #[test]
@@ -198,7 +231,7 @@ fn integration_real_nmcli_can_be_polled() {
 
 #[test]
 fn wifi_list_keeps_ssid_spaces_and_drops_malformed_lines() {
-    let out = "no:50:WPA2: padded \nno:60:WPA2\nno:70:WPA2:a:b\nyes:80:WPA2:Home\\:5G\n";
+    let out = "no:50:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:01: padded \nno:60:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:02\nno:70:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:03:a:b\nyes:80:WPA2:AA\\:BB\\:CC\\:DD\\:EE\\:04:Home\\:5G\n";
     let nets = parse_wifi_networks(out);
     let names: Vec<&str> = nets.iter().map(|n| n.ssid.as_str()).collect();
     assert_eq!(names, vec!["Home:5G", " padded "]);
@@ -210,5 +243,8 @@ fn option_like_ssids_are_not_passed_as_arguments() {
     assert!(ssid_is_safe_argument("Cafe -5G"));
     assert!(!ssid_is_safe_argument("--ask"));
     assert!(!ssid_is_safe_argument("-a"));
+    assert!(!ssid_is_safe_argument("-test"));
+    assert!(!ssid_is_safe_argument("he"));
+    assert!(ssid_is_safe_argument("helpdesk"));
     assert!(!ssid_is_safe_argument(""));
 }
