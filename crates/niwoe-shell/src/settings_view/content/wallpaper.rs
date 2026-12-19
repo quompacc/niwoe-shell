@@ -21,7 +21,9 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     })
     .collect();
     rows.push(Box::new(Container::row(c.option_gap, modes)));
-    rows.push(Box::new(WallpaperBrowseRow { row_width: row_w }));
+    if crate::wayland::wallpaper_picker_available() {
+        rows.push(Box::new(WallpaperBrowseRow { row_width: row_w }));
+    }
     let entries = wallpaper_visible_indices(ctx.available_wallpapers, ctx.query);
     let slots = wallpaper_page_size(ctx.content_h);
     let pages = entries.len().div_ceil(slots).max(1);
@@ -68,7 +70,7 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     if entries.is_empty() {
         rows.push(Box::new(SettingsPlaceholder {
             width: row_w,
-            text: "Keine Hintergrundbilder gefunden. Eigenes Bild auswählen.",
+            text: "Keine Hintergrundbilder gefunden.",
         }));
     }
     let mut footer: Vec<Box<dyn Widget>> = Vec::new();

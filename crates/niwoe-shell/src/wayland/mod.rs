@@ -17,6 +17,7 @@ pub use types::{ClickAction, ClickZone, Rect};
 
 pub(crate) use init::initialize;
 pub(crate) use shell::{CommitReason, CommitStats, CommitSurfaceKind, NiwoeShell, RepaintReason};
+pub(crate) use state::wallpaper_picker_available;
 pub(crate) use types::{
     OutputModeState, OutputWorkspaceState, SurfaceKind, WindowInfo, WorkspaceEntry,
 };

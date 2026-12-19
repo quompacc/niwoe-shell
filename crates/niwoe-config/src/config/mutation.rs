@@ -302,6 +302,36 @@ impl NiwoeConfig {
                 .map(|tail| home.join(tail).to_string_lossy().into_owned())
                 .unwrap_or(wallpaper.path)
         });
-        wallpaper_catalog::scan(&roots, current.as_deref())
+        let mut entries = wallpaper_catalog::scan(&roots, current.as_deref());
+        // The themes' own pictures come first; the user always has those.
+        let themes = crate::ThemeManager::new();
+        let mut own: Vec<WallpaperEntry> = themes
+            .available_themes()
+            .into_iter()
+            .filter_map(|name| {
+                let dir = themes.theme_dirs().iter().map(|d| d.join(&name)).find(|d| d.join("theme.toml").is_file())?;
+                let path = dir.join("assets").join("wallpaper.png");
+                path.is_file().then(|| {
+                    let path = path.to_string_lossy().into_owned();
+                    WallpaperEntry {
+                        display_name: theme_wallpaper_name(&name),
+                        apply_path: path.clone(),
+                        thumbnail_path: path,
+                    }
+                })
+            })
+            .collect();
+        entries.retain(|entry| !own.iter().any(|o| o.apply_path == entry.apply_path));
+        own.append(&mut entries);
+        own
+    }
+}
+
+/// Display name of a theme's own wallpaper.
+fn theme_wallpaper_name(theme: &str) -> String {
+    match theme {
+        "dark" => "NIWOE dunkel".to_string(),
+        "light" => "NIWOE hell".to_string(),
+        other => format!("NIWOE {other}"),
     }
 }

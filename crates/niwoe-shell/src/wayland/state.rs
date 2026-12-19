@@ -82,38 +82,21 @@ fn compute_occupied_workspaces(
     occupied
 }
 
-struct WallpaperPickerCommand {
-    program: &'static str,
-    args: &'static [&'static str],
-}
+/// The file dialog for "Eigenes Bild auswählen": zenity, if installed.
+/// niwoe-file-picker from the old desktop does not exist in this repo.
+pub(crate) const WALLPAPER_PICKER: &str = "/usr/bin/zenity";
+pub(crate) const WALLPAPER_PICKER_ARGS: &[&str] = &[
+    "--file-selection",
+    "--title=Hintergrundbild auswählen",
+    "--ok-label=Auswählen",
+    "--cancel-label=Abbrechen",
+    "--file-filter=Bilder | *.jpg *.jpeg *.png *.webp",
+];
 
-fn wallpaper_picker_command() -> WallpaperPickerCommand {
-    const NIWOE_ARGS: &[&str] = &[
-        "--title",
-        "Hintergrundbild auswählen",
-        "--ok-label",
-        "Auswählen",
-        "--cancel-label",
-        "Abbrechen",
-    ];
-    const ZENITY_ARGS: &[&str] = &[
-        "--file-selection",
-        "--title=Hintergrundbild auswählen",
-        "--ok-label=Auswählen",
-        "--cancel-label=Abbrechen",
-        "--file-filter=Bilder | *.jpg *.jpeg *.png *.webp",
-    ];
-
-    if std::path::Path::new("/usr/local/bin/niwoe-file-picker").is_file() {
-        return WallpaperPickerCommand {
-            program: "/usr/local/bin/niwoe-file-picker",
-            args: NIWOE_ARGS,
-        };
-    }
-    WallpaperPickerCommand {
-        program: "/usr/bin/zenity",
-        args: ZENITY_ARGS,
-    }
+/// Whether the picker exists; checked once, so the row is shown or not.
+pub(crate) fn wallpaper_picker_available() -> bool {
+    static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVAILABLE.get_or_init(|| std::path::Path::new(WALLPAPER_PICKER).is_file())
 }
 
 fn app_matches_window(program_base: &str, label_lower: &str, w: &WindowInfo) -> bool {
