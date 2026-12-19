@@ -3,6 +3,7 @@ mod loader;
 mod rcc;
 pub mod svg;
 mod theme_index;
+mod untrusted;
 
 pub use cache::IconCache;
 

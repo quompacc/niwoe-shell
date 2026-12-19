@@ -14,6 +14,9 @@ use super::{
     rcc::RccArchive,
     svg::decode_svg_with_symbolic_color,
     theme_index::{parse_index_theme, IconDirectory, IconDirectoryType, IconTheme},
+    untrusted::{
+        is_safe_icon_name, read_regular_file_bounded, MAX_ICON_DIMENSION, MAX_ICON_FILE_BYTES,
+    },
     IconImage,
 };
 
@@ -97,7 +100,7 @@ impl IconLoader {
     }
 
     pub(crate) fn load_icon(&self, name: &str, requested_size: u32) -> Option<IconImage> {
-        if name.is_empty() || requested_size == 0 {
+        if !is_safe_icon_name(name) || requested_size == 0 {
             return None;
         }
 
@@ -275,7 +278,7 @@ impl IconLoader {
     }
 
     fn decode_svg_file(&self, path: &Path, requested_size: u32) -> Option<IconImage> {
-        let data = fs::read(path).ok()?;
+        let data = read_regular_file_bounded(path, MAX_ICON_FILE_BYTES)?;
         // Symbolic icons live under a `symbolic` directory and/or carry the
         // `-symbolic` filename suffix; those get recoloured to the theme colour.
         let symbolic = path.to_string_lossy().contains("symbolic");
@@ -283,7 +286,7 @@ impl IconLoader {
     }
 
     fn decode_png_file(&self, path: &Path, requested_size: u32) -> Option<IconImage> {
-        let data = fs::read(path).ok()?;
+        let data = read_regular_file_bounded(path, MAX_ICON_FILE_BYTES)?;
         self.decode_png_bytes(&data, requested_size)
     }
 
@@ -312,6 +315,9 @@ impl IconLoader {
         decoder.set_transformations(Transformations::EXPAND | Transformations::STRIP_16);
         let mut reader = decoder.read_info().ok()?;
         if reader.info().color_type == ColorType::Indexed {
+            return None;
+        }
+        if reader.info().width > MAX_ICON_DIMENSION || reader.info().height > MAX_ICON_DIMENSION {
             return None;
         }
 

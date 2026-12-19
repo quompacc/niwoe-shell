@@ -23,7 +23,7 @@ pub fn decode_svg_with_symbolic_color(
     symbolic_color: &str,
     symbolic: bool,
 ) -> Option<IconImage> {
-    if size == 0 || data.is_empty() {
+    if size == 0 || data.is_empty() || data.len() as u64 > super::untrusted::MAX_ICON_FILE_BYTES {
         return None;
     }
 
