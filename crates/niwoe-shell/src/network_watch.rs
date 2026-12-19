@@ -39,7 +39,7 @@ impl NiwoeShell {
         self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Network);
         if current != previous {
             self.draw_panel(qh, RepaintReason::Ipc);
-            if self.network_popup_open {
+            if self.shared_popup.is_network() {
                 self.draw_network_popup(qh, RepaintReason::Ipc);
             }
         }

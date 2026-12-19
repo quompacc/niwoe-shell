@@ -109,7 +109,7 @@ impl NiwoeShell {
             WidgetAction::ToggleNetworkPopup => {
                 self.toggle_network_popup(CommitReason::Input);
                 self.draw_panel(qh, RepaintReason::Pointer);
-                if self.network_popup_open {
+                if self.shared_popup.is_network() {
                     self.draw_network_popup(qh, RepaintReason::Pointer);
                 }
             }

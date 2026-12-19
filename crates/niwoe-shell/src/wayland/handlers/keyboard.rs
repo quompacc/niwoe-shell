@@ -273,7 +273,7 @@ impl KeyboardHandler for NiwoeShell {
             }
             return;
         }
-        if self.network_popup_open
+        if self.shared_popup.is_network()
             && self.network_popup_tab == crate::network_popup::NetworkTab::Status
             && !is_escape
         {
@@ -313,12 +313,12 @@ impl KeyboardHandler for NiwoeShell {
             self.draw_network_popup(qh, RepaintReason::Keyboard);
             return;
         }
-        if self.network_popup_open && is_escape {
+        if self.shared_popup.is_network() && is_escape {
             self.close_network_popup(CommitReason::Input);
             self.draw_panel(qh, RepaintReason::Keyboard);
             return;
         }
-        if self.audio_popup_open && is_escape {
+        if self.shared_popup.is_audio() && is_escape {
             self.close_audio_popup(CommitReason::Input);
             self.draw_panel(qh, RepaintReason::Keyboard);
             return;

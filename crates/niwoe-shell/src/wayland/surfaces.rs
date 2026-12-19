@@ -3,6 +3,7 @@
 //! unplugged). The shell then waits for an output and builds a fresh set
 //! instead of ending; windows are not affected either way.
 
+use super::shared_popup::SharedPopup;
 use smithay_client_toolkit::{
     compositor::CompositorState,
     shell::{
@@ -352,8 +353,7 @@ impl NiwoeShell {
         self.calendar_dirty = true;
         self.workspace_popup_open = false;
         self.workspace_dirty = true;
-        self.network_popup_open = false;
-        self.audio_popup_open = false;
+        self.shared_popup = SharedPopup::None;
         self.network_dirty = true;
         self.audio_dirty = true;
         self.notification_history_open = false;

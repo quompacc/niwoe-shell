@@ -318,9 +318,6 @@ pub(crate) struct NiwoeShell {
     /// Latest locally-previewed Quick Settings volume while the pointer is
     /// dragging. The mixer is updated once on release to keep motion smooth.
     pub(crate) quick_settings_volume_pending: Option<u8>,
-    /// Compact volume OSD (centred, bottom) shown on volume-key activity. Shares
-    /// the network_layer surface with the network/audio popups.
-    pub(crate) volume_osd_open: bool,
     /// Set by the IPC handler when a volume key arrives; the redraw pass (which
     /// has a QueueHandle) opens/refreshes the OSD surface.
     pub(crate) volume_osd_pending: bool,
@@ -328,9 +325,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) volume_osd_hide_at: Option<Instant>,
     pub(crate) volume_osd_width: u32,
     pub(crate) volume_osd_height: u32,
-    /// When set, the OSD shows this power-profile name (Eco/Standard/Full)
-    /// instead of the volume row — reuses the same OSD surface.
-    pub(crate) osd_power_profile: Option<String>,
     pub(crate) status_notifier_menu_width: u32,
     pub(crate) status_notifier_menu_height: u32,
     pub(crate) notification_width: u32,
@@ -352,9 +346,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) notification_dirty: bool,
     pub(crate) status_notifier_items: Vec<crate::status_notifier::StatusNotifierItem>,
     pub(crate) status_notifier_tx: Option<cchannel::Sender<crate::status_notifier::DbusEvent>>,
-    pub(crate) status_notifier_menu: Option<crate::status_notifier::StatusNotifierMenuState>,
-    pub(crate) status_notifier_menu_open: bool,
-    pub(crate) status_notifier_menu_entries: Vec<crate::status_notifier::DbusMenuEntry>,
     pub(crate) settings_category: crate::settings_view::SettingsCategory,
     pub(crate) settings_pinned_adding: bool,
     pub(crate) system_info: crate::sysinfo::SystemInfo,
@@ -481,8 +472,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) audio_dirty: bool,
     pub(crate) calendar_popup_open: bool,
     pub(crate) workspace_popup_open: bool,
-    pub(crate) network_popup_open: bool,
-    pub(crate) audio_popup_open: bool,
+    /// Which popup the shared `network_layer` shows, if any.
+    pub(crate) shared_popup: super::shared_popup::SharedPopup,
     /// The status menu was opened from the session button, which then
     /// shows it as open instead of the status button.
     pub(crate) status_menu_from_session: bool,

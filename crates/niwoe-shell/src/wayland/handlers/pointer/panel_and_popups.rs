@@ -66,7 +66,7 @@ macro_rules! handle_panel_and_popups_pointer {
         // change resets the auto-hide timer. These events are fully handled
         // here and `continue`d so the popup-close machinery below never sees
         // them — the OSD stays put while you drag it.
-        if $shell.volume_osd_open && $shell.pointer_surface == SurfaceKind::NetworkPopup {
+        if $shell.shared_popup.is_osd() && $shell.pointer_surface == SurfaceKind::NetworkPopup {
             let pad = crate::POPUP_SHADOW_PAD as f64;
             let px = $event.position.0 - pad;
             match $event.kind {
@@ -101,14 +101,14 @@ macro_rules! handle_panel_and_popups_pointer {
         // Quick Settings volume: preview every motion locally and invoke the
         // mixer (wpctl) only once on release instead of spawning a process
         // for every pointer event.
-        if $shell.network_popup_open && $shell.pointer_surface == SurfaceKind::NetworkPopup {
+        if $shell.shared_popup.is_network() && $shell.pointer_surface == SurfaceKind::NetworkPopup {
             let pad = crate::POPUP_SHADOW_PAD as f64;
             let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;
             let px = $event.position.0 - pad;
             let py = $event.position.1 - pad;
             match $event.kind {
                 PointerEventKind::Press { button: 0x110, .. }
-                    if !$shell.status_notifier_menu_open && !$shell.audio_popup_open =>
+                    if !$shell.shared_popup.is_status_notifier_menu() && !$shell.shared_popup.is_audio() =>
                 {
                     let card_w = $shell.network_width.saturating_sub(pad2);
                     let card_h = $shell.network_height.saturating_sub(pad2);
@@ -204,22 +204,15 @@ macro_rules! handle_panel_and_popups_pointer {
                     let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;
                     let px = $event.position.0 - pad;
                     let py = $event.position.1 - pad;
-                    if $shell.status_notifier_menu_open {
+                    if let Some(menu) = $shell.shared_popup.status_notifier_menu() {
                         let card_h = $shell.status_notifier_menu_height.saturating_sub(pad2);
-                        let hit = status_notifier_popup::hit_item(
-                            &$shell.status_notifier_menu_entries,
-                            card_h,
-                            px,
-                            py,
-                        );
+                        let hit = status_notifier_popup::hit_item(&menu.entries, card_h, px, py);
                         if let Some(item_id) = hit {
-                            if let Some(menu_state) = $shell.status_notifier_menu.as_ref() {
-                                crate::status_notifier::activate_menu_item(
-                                    menu_state.service.clone(),
-                                    menu_state.menu_path.clone(),
-                                    item_id,
-                                );
-                            }
+                            crate::status_notifier::activate_menu_item(
+                                menu.state.service.clone(),
+                                menu.state.menu_path.clone(),
+                                item_id,
+                            );
                             Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)
                         } else {
                             let card_w = $shell.status_notifier_menu_width.saturating_sub(pad2);
@@ -230,7 +223,7 @@ macro_rules! handle_panel_and_popups_pointer {
                                 Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)
                             }
                         }
-                    } else if $shell.audio_popup_open {
+                    } else if $shell.shared_popup.is_audio() {
                         // The corner audio popup is display-only; the volume
                         // slider lives in the OSD. Clicking the body keeps it
                         // open; only the settings link and a click outside act.
@@ -310,21 +303,21 @@ macro_rules! handle_panel_and_popups_pointer {
                 $shell.close_workspace_popup(crate::wayland::CommitReason::Input);
                 $shell.draw_panel($qh, RepaintReason::Pointer);
             }
-            if $shell.network_popup_open
+            if $shell.shared_popup.is_network()
                 && $shell.pointer_surface != SurfaceKind::NetworkPopup
                 && !keep_network_popup_open
             {
                 $shell.close_network_popup(crate::wayland::CommitReason::Input);
                 $shell.draw_panel($qh, RepaintReason::Pointer);
             }
-            if $shell.audio_popup_open
+            if $shell.shared_popup.is_audio()
                 && $shell.pointer_surface != SurfaceKind::NetworkPopup
                 && !keep_audio_popup_open
             {
                 $shell.close_audio_popup(crate::wayland::CommitReason::Input);
                 $shell.draw_panel($qh, RepaintReason::Pointer);
             }
-            if $shell.status_notifier_menu_open
+            if $shell.shared_popup.is_status_notifier_menu()
                 && $shell.pointer_surface != SurfaceKind::NetworkPopup
                 && !keep_status_notifier_menu_open
             {

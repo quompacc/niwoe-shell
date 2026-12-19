@@ -50,10 +50,10 @@ impl NiwoeShell {
         if !open_before && self.workspace_popup_open {
             self.close_workspace_popup(CommitReason::Input);
         }
-        if !open_before && self.network_popup_open {
+        if !open_before && self.shared_popup.is_network() {
             self.close_network_popup(CommitReason::Input);
         }
-        if !open_before && self.audio_popup_open {
+        if !open_before && self.shared_popup.is_audio() {
             self.close_audio_popup(CommitReason::Input);
         }
         self.hub = Default::default();
@@ -123,10 +123,10 @@ impl NiwoeShell {
         if self.workspace_popup_open {
             self.close_workspace_popup(CommitReason::Input);
         }
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(CommitReason::Input);
         }
-        if self.audio_popup_open {
+        if self.shared_popup.is_audio() {
             self.close_audio_popup(CommitReason::Input);
         }
         if !self.launcher_state.open {
@@ -183,10 +183,10 @@ impl NiwoeShell {
         if self.workspace_popup_open {
             self.close_workspace_popup(reason);
         }
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(reason);
         }
-        if self.audio_popup_open {
+        if self.shared_popup.is_audio() {
             self.close_audio_popup(reason);
         }
         if !self.launcher_state.open {
@@ -204,10 +204,10 @@ impl NiwoeShell {
         if self.workspace_popup_open {
             self.close_workspace_popup(reason);
         }
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(reason);
         }
-        if self.audio_popup_open {
+        if self.shared_popup.is_audio() {
             self.close_audio_popup(reason);
         }
         if !self.launcher_state.open {
@@ -224,7 +224,7 @@ impl NiwoeShell {
             return;
         }
 
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(reason);
         }
         if self.workspace_popup_open {
@@ -299,7 +299,7 @@ impl NiwoeShell {
         if self.calendar_popup_open {
             self.close_calendar_popup(reason);
         }
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(reason);
         }
 
@@ -358,11 +358,11 @@ impl NiwoeShell {
     }
 
     pub(crate) fn toggle_network_popup(&mut self, reason: CommitReason) {
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(reason);
             return;
         }
-        if self.volume_osd_open {
+        if self.shared_popup.is_osd() {
             self.close_volume_osd(reason);
         }
 
@@ -378,11 +378,11 @@ impl NiwoeShell {
         if self.workspace_popup_open {
             self.close_workspace_popup(reason);
         }
-        if self.audio_popup_open {
+        if self.shared_popup.is_audio() {
             self.close_audio_popup(reason);
         }
 
-        self.network_popup_open = true;
+        self.shared_popup = SharedPopup::Network;
         self.reschedule_tick();
         self.network_popup_tab = crate::network_popup::NetworkTab::Status;
         crate::quick_settings_popup::reset_keyboard_focus();
@@ -424,7 +424,7 @@ impl NiwoeShell {
         }
         tracing::debug!(
             "toggle_network_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
-            self.network_popup_open,
+            self.shared_popup.is_network(),
             self.network_configured,
             self.network_width,
             self.network_height,

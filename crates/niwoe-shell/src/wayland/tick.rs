@@ -109,7 +109,7 @@ impl NiwoeShell {
             let at = at.max(now);
             next = Some(next.map_or(at, |next| next.min(at)));
         };
-        if self.volume_osd_open {
+        if self.shared_popup.is_osd() {
             if self.audio_volume_dragging {
                 consider(now + RECHECK);
             } else if let Some(hide_at) = self.volume_osd_hide_at {
@@ -131,7 +131,7 @@ impl NiwoeShell {
             // Once a second for the countdown, and exactly at the end.
             consider(trial.deadline.min(now + RECHECK));
         }
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             consider(self.network_polled_at + crate::network_watch::POPUP_REFRESH);
         }
         next

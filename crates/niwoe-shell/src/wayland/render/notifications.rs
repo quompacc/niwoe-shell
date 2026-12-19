@@ -4,9 +4,12 @@ impl NiwoeShell {
         _qh: &QueueHandle<Self>,
         reason: RepaintReason,
     ) {
-        if !self.status_notifier_menu_open || !self.network_configured {
+        if !self.network_configured {
             return;
         }
+        let Some(menu) = self.shared_popup.status_notifier_menu() else {
+            return;
+        };
         let surface_w = self.status_notifier_menu_width;
         let surface_h = self.status_notifier_menu_height;
         let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;
@@ -16,17 +19,14 @@ impl NiwoeShell {
         let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
-            let title = self
-                .status_notifier_menu
-                .as_ref()
-                .map(|m| m.service.rsplit('.').next().unwrap_or(m.service.as_str()))
-                .unwrap_or("");
+            let service = menu.state.service.as_str();
+            let title = service.rsplit('.').next().unwrap_or(service);
             status_notifier_popup::draw_status_notifier_menu(
                 &mut painter,
                 &self.font,
                 &self.theme,
                 title,
-                &self.status_notifier_menu_entries,
+                &menu.entries,
                 card_h,
             );
         }
@@ -90,7 +90,7 @@ impl NiwoeShell {
     pub(crate) fn unmap_status_notifier_menu(&mut self, reason: CommitReason) {
         debug!(
             "unmap_status_notifier_menu: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
-            reason, self.status_notifier_menu_open, self.network_configured
+            reason, self.shared_popup.is_status_notifier_menu(), self.network_configured
         );
         crate::wayland::render::unmap_layer_surface(
             &self.network_layer,

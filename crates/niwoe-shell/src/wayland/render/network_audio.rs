@@ -1,6 +1,6 @@
 impl NiwoeShell {
     pub(crate) fn draw_network_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.network_popup_open || !self.network_configured {
+        if !self.shared_popup.is_network() || !self.network_configured {
             return;
         }
         let draw_started = std::time::Instant::now();
@@ -123,7 +123,7 @@ impl NiwoeShell {
     pub(crate) fn unmap_network_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_network_popup: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
-            reason, self.network_popup_open, self.network_configured
+            reason, self.shared_popup.is_network(), self.network_configured
         );
         crate::wayland::render::unmap_layer_surface(
             &self.network_layer,
@@ -138,7 +138,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn draw_audio_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.audio_popup_open || !self.network_configured {
+        if !self.shared_popup.is_audio() || !self.network_configured {
             return;
         }
         let surface_w = self.audio_width;
@@ -214,7 +214,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn draw_volume_osd(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.volume_osd_open || !self.network_configured {
+        if !self.shared_popup.is_osd() || !self.network_configured {
             return;
         }
         let surface_w = self.volume_osd_width;
@@ -225,7 +225,7 @@ impl NiwoeShell {
         let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
-            if let Some(ref label) = self.osd_power_profile {
+            if let Some(label) = self.shared_popup.osd_label() {
                 audio_popup::draw_text_osd(
                     &mut painter,
                     &self.font,
@@ -301,7 +301,7 @@ impl NiwoeShell {
     pub(crate) fn unmap_audio_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_audio_popup: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
-            reason, self.audio_popup_open, self.network_configured
+            reason, self.shared_popup.is_audio(), self.network_configured
         );
         crate::wayland::render::unmap_layer_surface(
             &self.network_layer,

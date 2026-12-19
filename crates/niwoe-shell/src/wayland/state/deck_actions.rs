@@ -17,7 +17,7 @@ impl NiwoeShell {
         if let Some(Some(observed)) = audio {
             self.audio_snapshot = observed;
             self.draw_audio_popup(qh, RepaintReason::Clock);
-            if self.volume_osd_open {
+            if self.shared_popup.is_osd() {
                 self.draw_volume_osd(qh, RepaintReason::Clock);
             }
         }
@@ -113,13 +113,13 @@ impl NiwoeShell {
             }
             QuickSettingsHit::Logout => {
                 self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerLogout);
-                if self.network_popup_open {
+                if self.shared_popup.is_network() {
                     self.draw_network_popup(qh, RepaintReason::Pointer);
                 }
             }
             QuickSettingsHit::PowerOff => {
                 self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerOff);
-                if self.network_popup_open {
+                if self.shared_popup.is_network() {
                     self.draw_network_popup(qh, RepaintReason::Pointer);
                 }
             }

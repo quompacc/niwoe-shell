@@ -1,16 +1,16 @@
 impl NiwoeShell {
     pub(crate) fn close_network_popup(&mut self, reason: CommitReason) -> bool {
-        if !self.network_popup_open {
+        if !self.shared_popup.is_network() {
             return false;
         }
-        self.network_popup_open = false;
+        self.shared_popup = SharedPopup::None;
         self.quick_settings_volume_pending = None;
         self.network_layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_network_popup(reason);
         tracing::debug!(
             "close_network_popup: open_after={} configured={} keyboard_focus={:?}",
-            self.network_popup_open,
+            self.shared_popup.is_network(),
             self.network_configured,
             self.keyboard_focus
         );
@@ -33,11 +33,11 @@ impl NiwoeShell {
     }
 
     pub(super) fn toggle_audio_popup(&mut self, reason: CommitReason) {
-        if self.audio_popup_open {
+        if self.shared_popup.is_audio() {
             self.close_audio_popup(reason);
             return;
         }
-        if self.volume_osd_open {
+        if self.shared_popup.is_osd() {
             self.close_volume_osd(reason);
         }
 
@@ -53,12 +53,12 @@ impl NiwoeShell {
         if self.workspace_popup_open {
             self.close_workspace_popup(reason);
         }
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(reason);
         }
 
         self.audio_snapshot = crate::audio::AudioSnapshot::poll();
-        self.audio_popup_open = true;
+        self.shared_popup = SharedPopup::Audio;
         self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
         self.network_layer.set_margin(
             crate::PANEL_POPUP_TOP_MARGIN,
@@ -81,7 +81,7 @@ impl NiwoeShell {
         }
         tracing::debug!(
             "toggle_audio_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
-            self.audio_popup_open,
+            self.shared_popup.is_audio(),
             self.network_configured,
             self.audio_width,
             self.audio_height,
@@ -90,17 +90,17 @@ impl NiwoeShell {
     }
 
     pub(crate) fn close_audio_popup(&mut self, reason: CommitReason) -> bool {
-        if !self.audio_popup_open {
+        if !self.shared_popup.is_audio() {
             return false;
         }
-        self.audio_popup_open = false;
+        self.shared_popup = SharedPopup::None;
         self.audio_volume_dragging = false;
         self.network_layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_audio_popup(reason);
         tracing::debug!(
             "close_audio_popup: open_after={} configured={} keyboard_focus={:?}",
-            self.audio_popup_open,
+            self.shared_popup.is_audio(),
             self.network_configured,
             self.keyboard_focus
         );
@@ -108,67 +108,38 @@ impl NiwoeShell {
     }
 
     /// Show (or refresh) the compact volume OSD: centred above the panel,
-    /// auto-hiding after VOLUME_OSD_VISIBLE_MS. Shares the network_layer surface,
-    /// so any network/audio popup is closed first. Never grabs keyboard focus.
+    /// auto-hiding after VOLUME_OSD_VISIBLE_MS. Never grabs keyboard focus.
     pub(crate) fn show_volume_osd(&mut self, qh: &QueueHandle<Self>) {
-        if self.audio_popup_open {
-            self.close_audio_popup(CommitReason::Input);
-        }
-        if self.network_popup_open {
-            self.close_network_popup(CommitReason::Input);
-        }
         self.audio_snapshot = crate::audio::AudioSnapshot::poll();
-        self.osd_power_profile = None;
-        self.volume_osd_hide_at = Some(
-            std::time::Instant::now()
-                + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),
-        );
-        self.reschedule_tick();
-        if self.volume_osd_open {
-            // Already mapped: just refresh the level and the timer.
-            self.draw_volume_osd(qh, RepaintReason::Pointer);
-            return;
-        }
-        self.volume_osd_open = true;
-        self.network_layer.set_anchor(Anchor::BOTTOM);
-        self.network_layer
-            .set_margin(0, 0, crate::VOLUME_OSD_BOTTOM_MARGIN, 0);
-        self.network_layer.set_exclusive_zone(0);
-        self.network_layer.set_size(
-            crate::popup_surface_w(crate::VOLUME_OSD_WIDTH),
-            crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT),
-        );
-        self.network_layer
-            .set_keyboard_interactivity(KeyboardInteractivity::None);
-        self.volume_osd_width = crate::popup_surface_w(crate::VOLUME_OSD_WIDTH);
-        self.volume_osd_height = crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT);
-        if !self.network_configured {
-            self.network_layer.commit();
-        }
-        self.draw_volume_osd(qh, RepaintReason::Pointer);
+        self.show_osd(qh, SharedPopup::VolumeOsd);
     }
 
     /// Show the OSD with a power-profile name (Eco/Standard/Full). Reuses the
-    /// volume OSD surface + auto-hide timer; the renderer picks text vs volume
-    /// based on `osd_power_profile`.
+    /// volume OSD surface and its auto-hide timer.
     pub(crate) fn show_power_profile_osd(&mut self, qh: &QueueHandle<Self>, label: String) {
-        if self.audio_popup_open {
+        self.show_osd(qh, SharedPopup::PowerProfileOsd(label));
+    }
+
+    fn show_osd(&mut self, qh: &QueueHandle<Self>, osd: SharedPopup) {
+        debug_assert!(osd.is_osd());
+        if self.shared_popup.is_audio() {
             self.close_audio_popup(CommitReason::Input);
         }
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(CommitReason::Input);
         }
-        self.osd_power_profile = Some(label);
         self.volume_osd_hide_at = Some(
             std::time::Instant::now()
                 + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),
         );
         self.reschedule_tick();
-        if self.volume_osd_open {
+        let mapped = self.shared_popup.is_osd();
+        self.shared_popup = osd;
+        if mapped {
+            // Already mapped: just refresh the content and the timer.
             self.draw_volume_osd(qh, RepaintReason::Pointer);
             return;
         }
-        self.volume_osd_open = true;
         self.network_layer.set_anchor(Anchor::BOTTOM);
         self.network_layer
             .set_margin(0, 0, crate::VOLUME_OSD_BOTTOM_MARGIN, 0);
@@ -188,11 +159,10 @@ impl NiwoeShell {
     }
 
     pub(crate) fn close_volume_osd(&mut self, reason: CommitReason) {
-        if !self.volume_osd_open {
+        if !self.shared_popup.is_osd() {
             return;
         }
-        self.volume_osd_open = false;
-        self.osd_power_profile = None;
+        self.shared_popup = SharedPopup::None;
         self.volume_osd_hide_at = None;
         self.audio_volume_dragging = false;
         crate::wayland::render::unmap_layer_surface(
@@ -236,10 +206,10 @@ impl NiwoeShell {
         if self.workspace_popup_open {
             self.close_workspace_popup(CommitReason::Input);
         }
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(CommitReason::Input);
         }
-        if self.audio_popup_open {
+        if self.shared_popup.is_audio() {
             self.close_audio_popup(CommitReason::Input);
         }
 
@@ -248,9 +218,10 @@ impl NiwoeShell {
         self.status_notifier_menu_width =
             crate::popup_surface_w(status_notifier_popup::SNI_MENU_WIDTH);
         self.status_notifier_menu_height = crate::popup_surface_h(height);
-        self.status_notifier_menu_entries = entries;
-        self.status_notifier_menu = Some(menu_state);
-        self.status_notifier_menu_open = true;
+        self.shared_popup = SharedPopup::StatusNotifierMenu(Box::new(TrayMenu {
+            state: menu_state,
+            entries,
+        }));
         self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
         self.network_layer.set_margin(
             crate::PANEL_POPUP_TOP_MARGIN,

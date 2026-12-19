@@ -76,7 +76,7 @@ impl NiwoeShell {
                     self.network_profiles = lists.profiles;
                     self.wifi_networks = lists.wifi;
                     self.network_list_status = lists.status;
-                    if self.network_popup_open
+                    if self.shared_popup.is_network()
                         && self.network_popup_tab == crate::network_popup::NetworkTab::Wifi
                     {
                         self.draw_network_popup(qh, RepaintReason::Ipc);
@@ -84,7 +84,7 @@ impl NiwoeShell {
                 }
                 crate::settings_refresh::SettingsData::Bluetooth(value) => {
                     self.bluetooth_snapshot = value;
-                    if self.network_popup_open
+                    if self.shared_popup.is_network()
                         && self.network_popup_tab == crate::network_popup::NetworkTab::Status
                     {
                         self.draw_network_popup(qh, RepaintReason::Ipc);

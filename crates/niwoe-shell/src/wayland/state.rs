@@ -1,5 +1,6 @@
 use std::time::{Duration, Instant};
 
+use super::shared_popup::{SharedPopup, TrayMenu};
 use super::types::OutputWorkspaceState;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity};
 use smithay_client_toolkit::shell::WaylandSurface;

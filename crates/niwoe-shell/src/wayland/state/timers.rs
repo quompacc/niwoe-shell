@@ -11,7 +11,7 @@ impl NiwoeShell {
     pub(crate) fn tick(&mut self, qh: &QueueHandle<Self>) {
         self.tick_output_trial(qh);
         let now = Instant::now();
-        if self.volume_osd_open && !self.audio_volume_dragging {
+        if self.shared_popup.is_osd() && !self.audio_volume_dragging {
             if let Some(hide_at) = self.volume_osd_hide_at {
                 if now >= hide_at {
                     self.close_volume_osd(CommitReason::EventLoopTick);
@@ -46,7 +46,7 @@ impl NiwoeShell {
             }
         }
 
-        if self.network_popup_open
+        if self.shared_popup.is_network()
             && now >= self.network_polled_at + crate::network_watch::POPUP_REFRESH
         {
             self.refresh_network(qh);
@@ -67,7 +67,7 @@ impl NiwoeShell {
             let elapsed = armed_at.elapsed().as_millis();
             if elapsed >= crate::POWER_ARM_TIMEOUT_MS {
                 self.armed_power = None;
-                if self.network_popup_open {
+                if self.shared_popup.is_network() {
                     self.draw_network_popup(qh, crate::wayland::RepaintReason::Clock);
                 }
                 if self.launcher_state.open {
@@ -122,7 +122,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn open_wifi_password_modal(&mut self, ssid: String) {
-        if self.network_popup_open {
+        if self.shared_popup.is_network() {
             self.close_network_popup(crate::wayland::CommitReason::Input);
         }
         self.wifi_password_prompt = Some(ssid);

@@ -2,11 +2,11 @@ impl NiwoeShell {
     /// The status and the session button open the same menu. A click on
     /// the other button while it is open only moves the highlight there.
     fn toggle_status_menu(&mut self, qh: &QueueHandle<Self>, from_session: bool) {
-        let switch_only = self.network_popup_open && self.status_menu_from_session != from_session;
+        let switch_only = self.shared_popup.is_network() && self.status_menu_from_session != from_session;
         self.status_menu_from_session = from_session;
         if !switch_only {
             self.toggle_network_popup(CommitReason::Input);
-            if self.network_popup_open {
+            if self.shared_popup.is_network() {
                 self.draw_network_popup(qh, RepaintReason::Pointer);
             }
         }
@@ -15,12 +15,12 @@ impl NiwoeShell {
 
     /// Which bar buttons have their window open.
     pub(crate) fn open_buttons(&self) -> crate::panel_view::OpenButtons {
-        let menu = self.network_popup_open;
+        let menu = self.shared_popup.is_network();
         crate::panel_view::OpenButtons {
             hub: self.hub_visible(),
             search: self.hub_visible() && self.hub_search_active,
             clock: self.calendar_popup_open,
-            status: (menu && !self.status_menu_from_session) || self.audio_popup_open,
+            status: (menu && !self.status_menu_from_session) || self.shared_popup.is_audio(),
             bell: self.notification_history_open,
             session: menu && self.status_menu_from_session,
         }
@@ -41,7 +41,7 @@ impl NiwoeShell {
         if self.workspace_popup_open && !matches!(action, ClickAction::ToggleWorkspacePopup) {
             self.close_workspace_popup(CommitReason::Input);
         }
-        if self.network_popup_open
+        if self.shared_popup.is_network()
             && !matches!(
                 action,
                 ClickAction::ToggleNetworkPopup | ClickAction::ToggleSessionMenu
@@ -49,7 +49,7 @@ impl NiwoeShell {
         {
             self.close_network_popup(CommitReason::Input);
         }
-        if self.audio_popup_open && !matches!(action, ClickAction::ToggleAudioPopup) {
+        if self.shared_popup.is_audio() && !matches!(action, ClickAction::ToggleAudioPopup) {
             self.close_audio_popup(CommitReason::Input);
         }
 
@@ -117,7 +117,7 @@ impl NiwoeShell {
             ClickAction::ToggleAudioPopup => {
                 self.toggle_audio_popup(CommitReason::Input);
                 self.draw_panel(qh, RepaintReason::Pointer);
-                if self.audio_popup_open {
+                if self.shared_popup.is_audio() {
                     self.draw_audio_popup(qh, RepaintReason::Pointer);
                 }
             }

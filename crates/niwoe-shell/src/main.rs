@@ -294,10 +294,10 @@ pub(crate) fn redraw_after_ipc(
     if shell.workspace_popup_open {
         shell.draw_workspace_popup(qh, RepaintReason::Ipc);
     }
-    if shell.network_popup_open {
+    if shell.shared_popup.is_network() {
         shell.draw_network_popup(qh, RepaintReason::Ipc);
     }
-    if shell.audio_popup_open {
+    if shell.shared_popup.is_audio() {
         shell.draw_audio_popup(qh, RepaintReason::Ipc);
     }
     if shell.desktop_menu_open {
@@ -329,7 +329,7 @@ fn insert_status_notifier_source(
                     tracing::info!(count = items.len(), "status-notifier: items changed");
                     panel_view::warm_status_notifier_icons(&mut shell.icon_cache, &items);
                     shell.status_notifier_items = items;
-                    shell.status_notifier_menu = None;
+                    shell.close_orphaned_status_notifier_menu();
                     shell.draw_panel(&qh, wayland::RepaintReason::Ipc);
                 }
                 ChEvent::Msg(status_notifier::DbusEvent::MenuLayout(menu_state)) => {

@@ -67,7 +67,7 @@ impl crate::wayland::NiwoeShell {
         }
         if let Some(snapshot) = crate::audio::take_changed() {
             self.audio_snapshot = snapshot;
-            self.audio_dirty = self.audio_popup_open;
+            self.audio_dirty = self.shared_popup.is_audio();
             self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
             if self.launcher_settings_open {
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);

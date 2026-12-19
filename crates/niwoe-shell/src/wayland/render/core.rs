@@ -97,8 +97,8 @@ impl NiwoeShell {
                     )
                 })
                 .collect(),
-            network_popup_open: self.network_popup_open,
-            audio_popup_open: self.audio_popup_open,
+            network_popup_open: self.shared_popup.is_network(),
+            audio_popup_open: self.shared_popup.is_audio(),
             hover_widget: self
                 .panel_widget_state
                 .as_ref()

@@ -4,6 +4,7 @@ use smithay_client_toolkit::shell::wlr_layer::{
 use tracing::{debug, warn};
 use wayland_client::{Connection, QueueHandle};
 
+use crate::wayland::shared_popup::SharedPopup;
 use crate::wayland::{NiwoeShell, RepaintReason};
 use crate::{
     AUDIO_POPUP_HEIGHT, AUDIO_POPUP_RIGHT_MARGIN, AUDIO_POPUP_WIDTH, CALENDAR_POPUP_HEIGHT,
@@ -65,11 +66,7 @@ impl LayerShellHandler for NiwoeShell {
 
         if self.network_layer == *layer {
             warn!("Network popup layer surface closed by compositor; recovering popup state");
-            self.network_popup_open = false;
-            self.audio_popup_open = false;
-            self.status_notifier_menu_open = false;
-            self.status_notifier_menu = None;
-            self.status_notifier_menu_entries.clear();
+            self.shared_popup = SharedPopup::None;
             self.network_configured = false;
             self.network_dirty = false;
             self.audio_dirty = false;
@@ -269,120 +266,7 @@ impl LayerShellHandler for NiwoeShell {
                 self.draw_workspace_popup(qh, RepaintReason::LayerConfigure);
             }
         } else if self.network_layer == *layer {
-            if self.status_notifier_menu_open {
-                tracing::debug!(
-                    "status-notifier menu configure: requested={}x{} desired={}x{}",
-                    configure.new_size.0,
-                    configure.new_size.1,
-                    self.status_notifier_menu_width,
-                    self.status_notifier_menu_height
-                );
-                self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
-                self.network_layer.set_margin(
-                    crate::PANEL_POPUP_TOP_MARGIN,
-                    SNI_MENU_RIGHT_MARGIN,
-                    0,
-                    0,
-                );
-                self.network_layer.set_exclusive_zone(0);
-                self.network_layer.set_size(
-                    crate::popup_surface_w(self.status_notifier_menu_width),
-                    crate::popup_surface_h(self.status_notifier_menu_height),
-                );
-                self.network_configured = true;
-                self.draw_status_notifier_menu(qh, RepaintReason::LayerConfigure);
-                return;
-            }
-            if self.volume_osd_open {
-                self.network_layer.set_anchor(Anchor::BOTTOM);
-                self.network_layer
-                    .set_margin(0, 0, crate::VOLUME_OSD_BOTTOM_MARGIN, 0);
-                self.network_layer.set_exclusive_zone(0);
-                self.network_layer.set_size(
-                    crate::popup_surface_w(crate::VOLUME_OSD_WIDTH),
-                    crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT),
-                );
-                self.network_configured = true;
-                self.volume_osd_width = crate::popup_surface_w(crate::VOLUME_OSD_WIDTH);
-                self.volume_osd_height = crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT);
-                self.draw_volume_osd(qh, RepaintReason::LayerConfigure);
-                return;
-            }
-            if self.audio_popup_open {
-                let requested_w = if configure.new_size.0 > 0 {
-                    configure.new_size.0
-                } else {
-                    AUDIO_POPUP_WIDTH
-                };
-                let requested_h = if configure.new_size.1 > 0 {
-                    configure.new_size.1
-                } else {
-                    AUDIO_POPUP_HEIGHT
-                };
-                tracing::debug!(
-                    "audio popup configure: requested={}x{} desired={}x{}",
-                    requested_w,
-                    requested_h,
-                    AUDIO_POPUP_WIDTH,
-                    AUDIO_POPUP_HEIGHT
-                );
-                self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
-                self.network_layer.set_margin(
-                    crate::PANEL_POPUP_TOP_MARGIN,
-                    AUDIO_POPUP_RIGHT_MARGIN,
-                    0,
-                    0,
-                );
-                self.network_layer.set_exclusive_zone(0);
-                self.network_layer.set_size(
-                    crate::popup_surface_w(AUDIO_POPUP_WIDTH),
-                    crate::popup_surface_h(AUDIO_POPUP_HEIGHT),
-                );
-                self.network_configured = true;
-                self.audio_width = crate::popup_surface_w(AUDIO_POPUP_WIDTH);
-                self.audio_height = crate::popup_surface_h(AUDIO_POPUP_HEIGHT);
-                self.draw_audio_popup(qh, RepaintReason::LayerConfigure);
-                return;
-            }
-            let requested_w = if configure.new_size.0 > 0 {
-                configure.new_size.0
-            } else {
-                NETWORK_POPUP_WIDTH
-            };
-            let requested_h = if configure.new_size.1 > 0 {
-                configure.new_size.1
-            } else {
-                NETWORK_POPUP_HEIGHT
-            };
-            let clamped_w = requested_w.min(NETWORK_POPUP_WIDTH);
-            let clamped_h = requested_h.min(NETWORK_POPUP_HEIGHT);
-            tracing::debug!(
-                "network popup configure: requested={}x{} clamped={}x{} desired={}x{}",
-                requested_w,
-                requested_h,
-                clamped_w,
-                clamped_h,
-                NETWORK_POPUP_WIDTH,
-                NETWORK_POPUP_HEIGHT
-            );
-            self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
-            self.network_layer.set_margin(
-                crate::PANEL_POPUP_TOP_MARGIN,
-                NETWORK_POPUP_RIGHT_MARGIN,
-                0,
-                0,
-            );
-            self.network_layer.set_exclusive_zone(0);
-            self.network_layer.set_size(
-                crate::popup_surface_w(NETWORK_POPUP_WIDTH),
-                crate::popup_surface_h(NETWORK_POPUP_HEIGHT),
-            );
-            self.network_configured = true;
-            self.network_width = crate::popup_surface_w(NETWORK_POPUP_WIDTH);
-            self.network_height = crate::popup_surface_h(NETWORK_POPUP_HEIGHT);
-            if self.network_popup_open {
-                self.draw_network_popup(qh, RepaintReason::LayerConfigure);
-            }
+            self.configure_shared_popup(qh, configure);
         } else if self.notification_layer == *layer {
             let surface_w = crate::NOTIFICATION_WIDTH;
             let surface_h = crate::NOTIFICATION_HEIGHT;
@@ -417,6 +301,102 @@ impl LayerShellHandler for NiwoeShell {
 }
 
 impl NiwoeShell {
+    /// Configure of the shared popup layer: whatever it shows now decides
+    /// its geometry and what is drawn.
+    fn configure_shared_popup(&mut self, qh: &QueueHandle<Self>, configure: LayerSurfaceConfigure) {
+        match &self.shared_popup {
+            SharedPopup::StatusNotifierMenu(_) => {
+                tracing::debug!(
+                    "status-notifier menu configure: requested={}x{} desired={}x{}",
+                    configure.new_size.0,
+                    configure.new_size.1,
+                    self.status_notifier_menu_width,
+                    self.status_notifier_menu_height
+                );
+                self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
+                self.network_layer.set_margin(
+                    crate::PANEL_POPUP_TOP_MARGIN,
+                    SNI_MENU_RIGHT_MARGIN,
+                    0,
+                    0,
+                );
+                self.network_layer.set_exclusive_zone(0);
+                self.network_layer.set_size(
+                    crate::popup_surface_w(self.status_notifier_menu_width),
+                    crate::popup_surface_h(self.status_notifier_menu_height),
+                );
+                self.network_configured = true;
+                self.draw_status_notifier_menu(qh, RepaintReason::LayerConfigure);
+            }
+            SharedPopup::VolumeOsd | SharedPopup::PowerProfileOsd(_) => {
+                self.network_layer.set_anchor(Anchor::BOTTOM);
+                self.network_layer
+                    .set_margin(0, 0, crate::VOLUME_OSD_BOTTOM_MARGIN, 0);
+                self.network_layer.set_exclusive_zone(0);
+                self.network_layer.set_size(
+                    crate::popup_surface_w(crate::VOLUME_OSD_WIDTH),
+                    crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT),
+                );
+                self.network_configured = true;
+                self.volume_osd_width = crate::popup_surface_w(crate::VOLUME_OSD_WIDTH);
+                self.volume_osd_height = crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT);
+                self.draw_volume_osd(qh, RepaintReason::LayerConfigure);
+            }
+            SharedPopup::Audio => {
+                tracing::debug!(
+                    "audio popup configure: requested={}x{} desired={}x{}",
+                    configure.new_size.0,
+                    configure.new_size.1,
+                    AUDIO_POPUP_WIDTH,
+                    AUDIO_POPUP_HEIGHT
+                );
+                self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
+                self.network_layer.set_margin(
+                    crate::PANEL_POPUP_TOP_MARGIN,
+                    AUDIO_POPUP_RIGHT_MARGIN,
+                    0,
+                    0,
+                );
+                self.network_layer.set_exclusive_zone(0);
+                self.network_layer.set_size(
+                    crate::popup_surface_w(AUDIO_POPUP_WIDTH),
+                    crate::popup_surface_h(AUDIO_POPUP_HEIGHT),
+                );
+                self.network_configured = true;
+                self.audio_width = crate::popup_surface_w(AUDIO_POPUP_WIDTH);
+                self.audio_height = crate::popup_surface_h(AUDIO_POPUP_HEIGHT);
+                self.draw_audio_popup(qh, RepaintReason::LayerConfigure);
+            }
+            SharedPopup::Network | SharedPopup::None => {
+                tracing::debug!(
+                    "network popup configure: requested={}x{} desired={}x{}",
+                    configure.new_size.0,
+                    configure.new_size.1,
+                    NETWORK_POPUP_WIDTH,
+                    NETWORK_POPUP_HEIGHT
+                );
+                self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
+                self.network_layer.set_margin(
+                    crate::PANEL_POPUP_TOP_MARGIN,
+                    NETWORK_POPUP_RIGHT_MARGIN,
+                    0,
+                    0,
+                );
+                self.network_layer.set_exclusive_zone(0);
+                self.network_layer.set_size(
+                    crate::popup_surface_w(NETWORK_POPUP_WIDTH),
+                    crate::popup_surface_h(NETWORK_POPUP_HEIGHT),
+                );
+                self.network_configured = true;
+                self.network_width = crate::popup_surface_w(NETWORK_POPUP_WIDTH);
+                self.network_height = crate::popup_surface_h(NETWORK_POPUP_HEIGHT);
+                if self.shared_popup.is_network() {
+                    self.draw_network_popup(qh, RepaintReason::LayerConfigure);
+                }
+            }
+        }
+    }
+
     fn panel_output_width_fallback(&self) -> Option<i32> {
         self.output_state
             .outputs()

@@ -1,15 +1,27 @@
 impl NiwoeShell {
     pub(crate) fn close_status_notifier_menu(&mut self, reason: CommitReason) -> bool {
-        if !self.status_notifier_menu_open {
+        if !self.shared_popup.is_status_notifier_menu() {
             return false;
         }
-        self.status_notifier_menu_open = false;
-        self.status_notifier_menu = None;
-        self.status_notifier_menu_entries.clear();
+        self.shared_popup = SharedPopup::None;
         self.network_layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_status_notifier_menu(reason);
         true
+    }
+
+    /// Close the tray menu when its item left the tray: its entries would
+    /// act on an application that is gone.
+    pub(crate) fn close_orphaned_status_notifier_menu(&mut self) {
+        let orphaned = self.shared_popup.status_notifier_menu().is_some_and(|menu| {
+            !self
+                .status_notifier_items
+                .iter()
+                .any(|item| item.service == menu.state.service)
+        });
+        if orphaned {
+            self.close_status_notifier_menu(CommitReason::UnknownOther);
+        }
     }
 
     /// Returns true (and clears the armed state) if `id` matches the
