@@ -42,6 +42,21 @@ Erledigt:
    `libvirtd` aktiv, Nutzer in Gruppe `libvirt` (gilt nach Neuanmeldung).
    KVM ist verfügbar (`kvm_intel` geladen).
 
+Seit 19.12.2026 läuft die VM in Full HD (1920×1080, Wunsch des Nutzers,
+näher an echten Monitoren); eingestellt per `output "Virtual-1"` in der
+niri-Konfiguration der VM.
+
+Stabilitätstest: `tools/vm/zyklen.sh` wiederholt jeden Weg rund um Sperre,
+Leerlauf und Aufwachen in der VM und prüft danach, ob niri wirklich entsperrt
+ist, der Monitor an ist (DPMS des Kernels), die Shell derselbe Prozess ist,
+niri ein Bild mit Leiste zeigt und das Log sauber ist. Dazu gehören Fälle,
+in denen die Maus genau beim Sperren oder Abschalten bewegt wird, der echte
+Leerlaufweg über swayidle und Abstürze von Sperre und Shell während der
+Sperre. Aufruf: `NIWOE_VM_PASS=… tools/vm/zyklen.sh [RUNDEN] [ZYKLUS…]`.
+Grenzen: In der VM sieht der Test niris Bild, nicht das Signal am Monitor.
+Ob ein echter Monitor nach dem Aufwachen Bild zeigt, prüft erst echte
+Hardware. Suspend fehlt noch.
+
 Hinweis: virgl auf einem NVIDIA-Host mit proprietärem Treiber ist weniger
 erprobt als auf AMD/Intel. Grafikfehler in der VM erst gegen den Host prüfen,
 bevor sie NIWOE zugeschrieben werden.

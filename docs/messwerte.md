@@ -106,3 +106,12 @@ Phase 3: 647 Tests. Neu sind unter anderem die Tests für die
 niri-Konfigurationsdateien, Eingabe, Anzeige und `mimeapps.list`;
 die Tests des entfernten Tastenkürzel-Parsers fallen weg. CI für die
 lokalen Commits ist nicht gelaufen (nicht gepusht).
+
+## Stabilitätszyklen (19.12.2026, VM in 1920×1080)
+
+`tools/vm/zyklen.sh 5`: 14 Zyklen × 5 Runden = 70 Durchläufe in 517 s,
+0 mit Fehler. Geprüft je Durchlauf: niri entsperrt, Monitor an (DPMS),
+Shell ohne Neustart, Bild mit Leiste, Log ohne Panik, Protokollfehler oder
+verlorenes Entsperren. Die Gegenprobe (Shell während eines Zyklus mit
+`kill -9` beendet) meldet der Test als Fehler. Nur in der VM; echte
+Hardware und Suspend stehen aus.
