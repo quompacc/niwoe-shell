@@ -6,9 +6,9 @@ impl NiwoeShell {
             return;
         }
         self.wallpaper.request(crate::wallpaper_render::Request {
-            path: self.wallpaper_path.clone(),
-            mode: self.wallpaper_mode,
-            theme_name: self.theme_name.clone(),
+            path: self.appearance.wallpaper_path.clone(),
+            mode: self.appearance.wallpaper_mode,
+            theme_name: self.appearance.theme_name.clone(),
             width: self.surfaces.desktop.width,
             height: self.surfaces.desktop.height,
             background: self.theme.colors.background,

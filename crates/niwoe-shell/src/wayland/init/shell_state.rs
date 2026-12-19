@@ -107,26 +107,28 @@ NiwoeShell {
             pointer_position: (0.0, 0.0),
             pointer_surface: SurfaceKind::None,
         },
-        available_themes,
-        theme_name: theme_manager.current().name.clone(),
-        available_wallpapers,
-        wallpaper_thumbnails: Vec::new(),
-        wallpaper_page: 0,
-        wallpaper_picker_rx: None,
-        wallpaper_path: niwoe_config.wallpaper.as_ref().map(|w| w.path.clone()),
-        wallpaper_mode: niwoe_config
-            .wallpaper
-            .as_ref()
-            .map(|w| w.mode)
-            .unwrap_or_default(),
-        cursor_size: niwoe_config
-            .cursor
-            .as_ref()
-            .map(|c| c.size)
-            .unwrap_or_else(|| niwoe_config::CursorConfig::default().size),
-        cursor_previews: crate::cursor::preview::CursorPreviews::default(),
-        available_cursor_themes: crate::cursor::scan_cursor_themes(),
-        cursor_theme: crate::cursor::current_cursor_theme(),
+        appearance: super::shell::Appearance {
+            themes: available_themes,
+            theme_name: theme_manager.current().name.clone(),
+            wallpapers: available_wallpapers,
+            wallpaper_thumbnails: Vec::new(),
+            wallpaper_page: 0,
+            wallpaper_picker_rx: None,
+            wallpaper_path: niwoe_config.wallpaper.as_ref().map(|w| w.path.clone()),
+            wallpaper_mode: niwoe_config
+                .wallpaper
+                .as_ref()
+                .map(|w| w.mode)
+                .unwrap_or_default(),
+            cursor_size: niwoe_config
+                .cursor
+                .as_ref()
+                .map(|c| c.size)
+                .unwrap_or_else(|| niwoe_config::CursorConfig::default().size),
+            cursor_previews: crate::cursor::preview::CursorPreviews::default(),
+            cursor_themes: crate::cursor::scan_cursor_themes(),
+            cursor_theme: crate::cursor::current_cursor_theme(),
+        },
         input_config: niwoe_config.input.clone(),
         workspace_settings: super::shell::WorkspaceSettings {
             config: niwoe_config.workspaces.clone(),

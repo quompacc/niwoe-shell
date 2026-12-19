@@ -156,7 +156,7 @@ impl NiwoeShell {
         self.display_pages = Default::default();
         self.launcher_settings_open = true;
         self.settings_category = category;
-        self.wallpaper_page = 0;
+        self.appearance.wallpaper_page = 0;
         self.provider_page = 0;
         if category == crate::settings_view::SettingsCategory::Network {
             self.wifi_modal.prompt = None;

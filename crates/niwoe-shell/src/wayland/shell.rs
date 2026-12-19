@@ -49,6 +49,9 @@ pub(crate) use audio::AudioUi;
 mod stats;
 pub(crate) use stats::Diagnostics;
 
+mod appearance;
+pub(crate) use appearance::Appearance;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -295,18 +298,7 @@ pub(crate) struct NiwoeShell {
     /// fast); this flips true once they have been warmed.
     pub(crate) launcher_icons_warmed: bool,
     pub(crate) seat: SeatInput,
-    pub(crate) available_themes: Vec<String>,
-    pub(crate) theme_name: String,
-    pub(crate) available_wallpapers: Vec<niwoe_config::WallpaperEntry>,
-    pub(crate) wallpaper_thumbnails: Vec<crate::settings_refresh::wallpaper::WallpaperPreview>,
-    pub(crate) wallpaper_page: usize,
-    pub(crate) wallpaper_picker_rx: Option<std::sync::mpsc::Receiver<String>>,
-    pub(crate) wallpaper_path: Option<String>,
-    pub(crate) wallpaper_mode: niwoe_config::WallpaperMode,
-    pub(crate) cursor_size: u32,
-    pub(crate) cursor_previews: crate::cursor::preview::CursorPreviews,
-    pub(crate) available_cursor_themes: Vec<String>,
-    pub(crate) cursor_theme: String,
+    pub(crate) appearance: Appearance,
     pub(crate) input_config: niwoe_config::InputConfig,
     pub(crate) display_trial: Option<crate::display_settings::Trial>,
     pub(crate) theme: ThemeConfig,

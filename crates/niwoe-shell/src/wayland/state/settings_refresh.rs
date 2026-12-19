@@ -49,13 +49,13 @@ impl NiwoeShell {
         crate::settings_refresh::spawn(
             category,
             crate::settings_refresh::wallpaper::WallpaperRequest {
-                selected: self.wallpaper_path.clone(),
-                previous: self.wallpaper_thumbnails.clone(),
+                selected: self.appearance.wallpaper_path.clone(),
+                previous: self.appearance.wallpaper_thumbnails.clone(),
             },
             crate::cursor::preview::CursorRequest {
-                themes: self.available_cursor_themes.clone(),
-                size: self.cursor_size,
-                previous: self.cursor_previews.clone(),
+                themes: self.appearance.cursor_themes.clone(),
+                size: self.appearance.cursor_size,
+                previous: self.appearance.cursor_previews.clone(),
             },
             self.icon_cache.loader_config(),
             change,
@@ -120,22 +120,22 @@ impl NiwoeShell {
                     self.default_apps.current = value.current;
                 }
                 crate::settings_refresh::SettingsData::Wallpaper(value) => {
-                    if value.requested_selected != self.wallpaper_path {
+                    if value.requested_selected != self.appearance.wallpaper_path {
                         self.request_settings_refresh(result.category);
                         continue;
                     }
                     let changed = self
-                        .available_wallpapers
+                        .appearance.wallpapers
                         .iter()
                         .map(|e| &e.apply_path)
                         .ne(value.catalog.iter().map(|e| &e.apply_path));
                     if changed {
-                        self.wallpaper_page = 0;
+                        self.appearance.wallpaper_page = 0;
                         self.control_center_nav.widget_focus = None;
                         self.ui_preview_widget_state = None;
                     }
-                    self.available_wallpapers = value.catalog;
-                    self.wallpaper_thumbnails = value.previews;
+                    self.appearance.wallpapers = value.catalog;
+                    self.appearance.wallpaper_thumbnails = value.previews;
                 }
                 crate::settings_refresh::SettingsData::Failed => {
                     if result.category == crate::settings_view::SettingsCategory::DefaultApps {
@@ -143,7 +143,7 @@ impl NiwoeShell {
                     }
                 }
                 crate::settings_refresh::SettingsData::Cursor(value) => {
-                    if !value.matches(&self.available_cursor_themes, self.cursor_size) {
+                    if !value.matches(&self.appearance.cursor_themes, self.appearance.cursor_size) {
                         if self.launcher_settings_open
                             && self.effective_settings_category() == result.category
                         {
@@ -151,7 +151,7 @@ impl NiwoeShell {
                         }
                         continue;
                     }
-                    self.cursor_previews = value;
+                    self.appearance.cursor_previews = value;
                 }
             }
             if self.launcher_state.open

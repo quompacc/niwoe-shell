@@ -3,15 +3,15 @@ impl NiwoeShell {
         crate::settings_view::effective_settings_category(
             self.settings_category,
             &self.settings_search,
-            &self.available_themes,
-            &self.available_wallpapers,
+            &self.appearance.themes,
+            &self.appearance.wallpapers,
         )
     }
 
     pub(crate) fn edit_settings_search(&mut self, edit: impl FnOnce(&mut String)) {
         let previous = self.effective_settings_category();
         edit(&mut self.settings_search);
-        self.wallpaper_page = 0;
+        self.appearance.wallpaper_page = 0;
         self.provider_page = 0;
         self.control_center_nav.widget_focus = None;
         let current = self.effective_settings_category();
@@ -115,17 +115,17 @@ impl NiwoeShell {
             search: &self.settings_search,
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
             place: crate::control_center::place_line(self.control_center_page()),
-            available_themes: &self.available_themes,
-            current_theme: &self.theme_name,
-            available_wallpapers: &self.available_wallpapers,
-            wallpaper_thumbnails: &self.wallpaper_thumbnails,
-            wallpaper_page: self.wallpaper_page,
-            current_wallpaper: self.wallpaper_path.as_deref(),
-            wallpaper_mode: self.wallpaper_mode,
-            cursor_size: self.cursor_size,
-            cursor_previews: &self.cursor_previews,
-            available_cursor_themes: &self.available_cursor_themes,
-            current_cursor_theme: &self.cursor_theme,
+            available_themes: &self.appearance.themes,
+            current_theme: &self.appearance.theme_name,
+            available_wallpapers: &self.appearance.wallpapers,
+            wallpaper_thumbnails: &self.appearance.wallpaper_thumbnails,
+            wallpaper_page: self.appearance.wallpaper_page,
+            current_wallpaper: self.appearance.wallpaper_path.as_deref(),
+            wallpaper_mode: self.appearance.wallpaper_mode,
+            cursor_size: self.appearance.cursor_size,
+            cursor_previews: &self.appearance.cursor_previews,
+            available_cursor_themes: &self.appearance.cursor_themes,
+            current_cursor_theme: &self.appearance.cursor_theme,
             idle_timeout_secs: self.power.idle_timeout_secs,
             input: &self.input_config,
             touchpad_present: crate::input_settings::touchpad_present(),

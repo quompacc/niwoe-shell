@@ -75,7 +75,7 @@ impl crate::wayland::NiwoeShell {
             }
         }
         if let Some(path) = self.poll_wallpaper_picker() {
-            let mode = self.wallpaper_mode;
+            let mode = self.appearance.wallpaper_mode;
             self.apply_wallpaper(qh, path, mode);
         }
         // The update query fills its cache and wakes us; show it if visible.

@@ -145,18 +145,18 @@ impl NiwoeShell {
                 let body = crate::settings_view::page_body_height(height);
                 let slots = crate::settings_view::wallpaper_page_size(body);
                 let count = crate::settings_view::wallpaper_visible_indices(
-                    &self.available_wallpapers,
+                    &self.appearance.wallpapers,
                     &self.settings_search,
                 )
                 .len();
                 let last = count.div_ceil(slots).saturating_sub(1);
-                let current = self.wallpaper_page.min(last);
-                self.wallpaper_page = if forward {
+                let current = self.appearance.wallpaper_page.min(last);
+                self.appearance.wallpaper_page = if forward {
                     current.saturating_add(1).min(last)
                 } else {
                     current.saturating_sub(1)
                 };
-                self.control_center_nav.widget_focus = Some(if self.wallpaper_page == last {
+                self.control_center_nav.widget_focus = Some(if self.appearance.wallpaper_page == last {
                     "wallpaper-page-previous"
                 } else {
                     "wallpaper-page-next"
@@ -165,32 +165,32 @@ impl NiwoeShell {
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::ApplyWallpaperByIndex(idx) => {
-                if let Some(entry) = self.available_wallpapers.get(idx) {
+                if let Some(entry) = self.appearance.wallpapers.get(idx) {
                     let path = entry.apply_path.clone();
-                    let mode = self.wallpaper_mode;
+                    let mode = self.appearance.wallpaper_mode;
                     self.apply_wallpaper(qh, path, mode);
                 }
             }
             WidgetAction::SetWallpaperMode(mode) => {
-                self.wallpaper_mode = mode;
-                if let Some(path) = self.wallpaper_path.clone() {
+                self.appearance.wallpaper_mode = mode;
+                if let Some(path) = self.appearance.wallpaper_path.clone() {
                     self.apply_wallpaper(qh, path, mode);
                 } else {
                     self.draw_launcher(qh, RepaintReason::Pointer);
                 }
             }
             WidgetAction::SetCursorSize(size) => {
-                if self.cursor_size != size {
-                    self.cursor_size = size;
+                if self.appearance.cursor_size != size {
+                    self.appearance.cursor_size = size;
                     self.request_settings_refresh(crate::settings_view::SettingsCategory::Cursor);
                     self.apply_cursor();
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::ApplyCursorThemeByIndex(idx) => {
-                if let Some(name) = self.available_cursor_themes.get(idx).cloned() {
-                    if self.cursor_theme != name {
-                        self.cursor_theme = name;
+                if let Some(name) = self.appearance.cursor_themes.get(idx).cloned() {
+                    if self.appearance.cursor_theme != name {
+                        self.appearance.cursor_theme = name;
                         self.apply_cursor();
                     }
                 }

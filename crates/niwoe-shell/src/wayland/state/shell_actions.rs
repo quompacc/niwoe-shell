@@ -82,13 +82,13 @@ impl NiwoeShell {
         mode: niwoe_config::WallpaperMode,
     ) {
         niwoe_config::NiwoeConfig::save_wallpaper(&path, mode);
-        self.wallpaper_path = Some(path);
+        self.appearance.wallpaper_path = Some(path);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Wallpaper);
-        self.wallpaper_mode = mode;
+        self.appearance.wallpaper_mode = mode;
         self.request_wallpaper();
         tracing::info!(
             "Wallpaper applied: path={:?} mode={:?}",
-            self.wallpaper_path,
+            self.appearance.wallpaper_path,
             mode
         );
         if self.launcher_settings_open {
@@ -125,11 +125,11 @@ impl NiwoeShell {
     }
 
     pub(crate) fn spawn_file_picker(&mut self) {
-        if self.wallpaper_picker_rx.is_some() {
+        if self.appearance.wallpaper_picker_rx.is_some() {
             return;
         }
         let (tx, rx) = std::sync::mpsc::channel();
-        self.wallpaper_picker_rx = Some(rx);
+        self.appearance.wallpaper_picker_rx = Some(rx);
         let wayland_display =
             std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-1".into());
         std::thread::spawn(move || {
@@ -157,14 +157,14 @@ impl NiwoeShell {
     }
 
     pub(crate) fn poll_wallpaper_picker(&mut self) -> Option<String> {
-        let rx = self.wallpaper_picker_rx.as_ref()?;
+        let rx = self.appearance.wallpaper_picker_rx.as_ref()?;
         match rx.try_recv() {
             Ok(path) => {
-                self.wallpaper_picker_rx = None;
+                self.appearance.wallpaper_picker_rx = None;
                 Some(path)
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                self.wallpaper_picker_rx = None;
+                self.appearance.wallpaper_picker_rx = None;
                 None
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => None,
@@ -173,17 +173,17 @@ impl NiwoeShell {
     /// The cursor the user chose, for other toolkits.
     pub(crate) fn cursor(&self) -> crate::theme_export::Cursor<'_> {
         crate::theme_export::Cursor {
-            theme: &self.cursor_theme,
-            size: self.cursor_size,
+            theme: &self.appearance.cursor_theme,
+            size: self.appearance.cursor_size,
         }
     }
 
     /// Save the chosen cursor and hand it to niri and to GTK.
     pub(crate) fn apply_cursor(&self) {
-        niwoe_config::NiwoeConfig::save_cursor(&self.cursor_theme, self.cursor_size);
+        niwoe_config::NiwoeConfig::save_cursor(&self.appearance.cursor_theme, self.appearance.cursor_size);
         crate::niri_settings::write(
             "cursor",
-            crate::niri_settings::cursor_kdl(&self.cursor_theme, self.cursor_size),
+            crate::niri_settings::cursor_kdl(&self.appearance.cursor_theme, self.appearance.cursor_size),
         );
         crate::theme_export::export_theme(&self.theme, self.cursor());
     }
@@ -193,7 +193,7 @@ impl NiwoeShell {
         // The old mode's own picture follows the mode; a picture the user
         // chose stays.
         let old_picture = theme_manager
-            .set_theme(&self.theme_name)
+            .set_theme(&self.appearance.theme_name)
             .ok()
             .and_then(|()| theme_manager.current().asset_path("wallpaper.png"));
         if let Err(e) = theme_manager.set_theme(&name) {
@@ -201,21 +201,21 @@ impl NiwoeShell {
             return;
         }
         self.theme = theme_manager.current().config.clone();
-        self.theme_name = name.clone();
+        self.appearance.theme_name = name.clone();
         self.set_glass_covers();
         let new_picture = theme_manager.current().asset_path("wallpaper.png");
         let showing_old_picture = old_picture.as_deref().is_some_and(|old| {
-            self.wallpaper_path
+            self.appearance.wallpaper_path
                 .as_deref()
                 .is_some_and(|path| std::path::Path::new(path) == old)
         });
         match new_picture {
             Some(picture) if showing_old_picture => {
-                self.apply_wallpaper(qh, picture.to_string_lossy().into_owned(), self.wallpaper_mode);
+                self.apply_wallpaper(qh, picture.to_string_lossy().into_owned(), self.appearance.wallpaper_mode);
             }
             _ => self.request_wallpaper(),
         }
-        self.available_themes = theme_manager.available_themes();
+        self.appearance.themes = theme_manager.available_themes();
         self.icon_cache = super::init::assets::build_icon_cache(&self.theme, &self.pinned_apps);
         crate::panel_view::warm_status_notifier_icons(
             &mut self.icon_cache,
