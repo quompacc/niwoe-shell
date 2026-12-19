@@ -196,3 +196,165 @@ fn reply_lines_are_bounded() {
     read_bounded_line(&mut fine, 64, &mut line).unwrap();
     assert_eq!(line, "{\"Ok\":\"Handled\"}\n");
 }
+
+fn event(json: serde_json::Value) -> Event {
+    serde_json::from_value(json).expect("event fixture matches niri-ipc")
+}
+
+#[test]
+fn events_for_unknown_ids_ask_for_a_resync_instead_of_panicking() {
+    let mut model = Model::default();
+    model.apply(Event::WorkspacesChanged {
+        workspaces: vec![workspace(1, 1, "DP-1", true)],
+    });
+    model.apply(Event::WindowsChanged {
+        windows: vec![window(10, 1, true)],
+    });
+    assert!(!model.take_resync());
+    let strays = [
+        Event::WindowClosed { id: 99 },
+        Event::WorkspaceActivated {
+            id: 42,
+            focused: true,
+        },
+        Event::WorkspaceActiveWindowChanged {
+            workspace_id: 42,
+            active_window_id: Some(10),
+        },
+        event(
+            serde_json::json!({"WindowLayoutsChanged": {"changes": [[99, {
+                "pos_in_scrolling_layout": null,
+                "tile_size": [1.0, 1.0],
+                "window_size": [1, 1],
+                "tile_pos_in_workspace_view": null,
+                "window_offset_in_tile": [0.0, 0.0]
+            }]]}}),
+        ),
+        Event::KeyboardLayoutSwitched { idx: 1 },
+        Event::CastStopped { stream_id: 5 },
+    ];
+    for stray in strays {
+        assert_eq!(model.apply(stray), Change::default());
+        assert!(model.take_resync(), "a stray event marks the model stale");
+        assert!(!model.take_resync(), "the mark is taken once");
+    }
+    // The model is untouched and still follows fitting events.
+    assert_eq!(model.windows().len(), 1);
+    model.apply(Event::WindowClosed { id: 10 });
+    assert!(model.windows().is_empty());
+    assert!(!model.take_resync());
+}
+
+#[test]
+fn unknown_events_are_skipped_and_broken_known_ones_are_not() {
+    assert!(matches!(
+        events::classify("{\"WindowFocusChanged\":{\"id\":4}}"),
+        events::Line::Event(_)
+    ));
+    assert!(matches!(
+        events::classify("{\"SomethingFromTheFuture\":{\"x\":1}}"),
+        events::Line::Unknown
+    ));
+    assert!(matches!(
+        events::classify("\"FutureUnitEvent\""),
+        events::Line::Unknown
+    ));
+    assert!(matches!(
+        events::classify("{\"WindowClosed\":{\"id\":\"eleven\"}}"),
+        events::Line::Broken
+    ));
+    assert!(matches!(
+        events::classify("{\"WindowsChanged\":{\"windows\":[{\"id\":1}]}}"),
+        events::Line::Broken
+    ));
+    assert!(matches!(
+        events::classify("not json\n"),
+        events::Line::Broken
+    ));
+}
+
+/// Accept one event-stream client and answer the handshake.
+fn accept_subscriber(listener: &UnixListener) -> UnixStream {
+    let (stream, _) = listener.accept().unwrap();
+    let mut reader = BufReader::new(stream);
+    let mut line = String::new();
+    reader.read_line(&mut line).unwrap();
+    assert_eq!(line.trim(), "\"EventStream\"");
+    let mut stream = reader.into_inner();
+    stream.write_all(b"{\"Ok\":\"Handled\"}\n").unwrap();
+    stream
+}
+
+fn send_event(stream: &mut UnixStream, event: &Event) {
+    let mut line = serde_json::to_string(event).unwrap();
+    line.push('\n');
+    stream.write_all(line.as_bytes()).unwrap();
+}
+
+#[test]
+fn a_broken_state_event_reconnects_for_the_full_state() {
+    let path = socket_in_tempdir("resync-broken");
+    let listener = UnixListener::bind(&path).unwrap();
+    let server = std::thread::spawn(move || {
+        let mut first = accept_subscriber(&listener);
+        send_event(
+            &mut first,
+            &Event::WorkspacesChanged {
+                workspaces: vec![workspace(1, 1, "DP-1", true)],
+            },
+        );
+        first
+            .write_all(b"{\"WindowClosed\":{\"id\":\"eleven\"}}\n")
+            .unwrap();
+        let mut second = accept_subscriber(&listener);
+        send_event(
+            &mut second,
+            &Event::WorkspacesChanged {
+                workspaces: vec![workspace(2, 1, "DP-1", true)],
+            },
+        );
+    });
+    let (tx, rx) = std::sync::mpsc::channel();
+    let stream = spawn_event_stream(&path, move |event| tx.send(event).is_ok()).unwrap();
+    server.join().unwrap();
+    stream.join().unwrap();
+    let ids: Vec<u64> = rx
+        .try_iter()
+        .filter_map(|event| match event {
+            Event::WorkspacesChanged { workspaces } => Some(workspaces[0].id),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ids, [1, 2]);
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
+
+#[test]
+fn resync_on_request_reconnects() {
+    let path = socket_in_tempdir("resync-request");
+    let listener = UnixListener::bind(&path).unwrap();
+    let (resynced_tx, resynced_rx) = std::sync::mpsc::channel();
+    let server = std::thread::spawn(move || {
+        let mut first = accept_subscriber(&listener);
+        send_event(&mut first, &Event::WindowFocusChanged { id: Some(1) });
+        let mut second = accept_subscriber(&listener);
+        send_event(&mut second, &Event::WindowFocusChanged { id: Some(2) });
+        resynced_tx.send(()).unwrap();
+        drop(first);
+    });
+    let (tx, rx) = std::sync::mpsc::channel();
+    let stream = spawn_event_stream(&path, move |event| tx.send(event).is_ok()).unwrap();
+    assert!(matches!(
+        rx.recv().unwrap(),
+        Event::WindowFocusChanged { id: Some(1) }
+    ));
+    stream.resync();
+    resynced_rx.recv().unwrap();
+    assert!(matches!(
+        rx.recv().unwrap(),
+        Event::WindowFocusChanged { id: Some(2) }
+    ));
+    server.join().unwrap();
+    stream.join().unwrap();
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}

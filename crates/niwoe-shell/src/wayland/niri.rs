@@ -91,16 +91,24 @@ pub(crate) fn insert_niri_source(
         }
     };
     let (tx, rx) = channel::channel::<niwoe_niri::Event>();
-    if let Err(error) = niwoe_niri::spawn_event_stream(&path, move |event| tx.send(event).is_ok()) {
-        tracing::warn!(%error, "niri event stream unavailable; workspaces stay empty");
-        return;
-    }
+    let stream = match niwoe_niri::spawn_event_stream(&path, move |event| tx.send(event).is_ok()) {
+        Ok(stream) => stream,
+        Err(error) => {
+            tracing::warn!(%error, "niri event stream unavailable; workspaces stay empty");
+            return;
+        }
+    };
     let inserted = event_loop
         .handle()
         .insert_source(rx, move |event, _, shell| match event {
             channel::Event::Msg(event) => {
                 if shell.apply_niri_event(event) {
                     crate::redraw_after_ipc(shell, &qh);
+                }
+                // An event that did not fit: niri sends its full state on
+                // a fresh stream, which replaces the model.
+                if shell.niri.take_resync() {
+                    stream.resync();
                 }
             }
             channel::Event::Closed => tracing::warn!("niri event stream ended"),

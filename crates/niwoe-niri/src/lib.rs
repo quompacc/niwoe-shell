@@ -11,6 +11,9 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 pub mod config;
+mod events;
+
+pub use events::{spawn_event_stream, EventStream};
 
 pub use niri_ipc::state::EventStreamStatePart;
 use niri_ipc::{state::EventStreamState, Reply, Request, Response};
@@ -40,10 +43,20 @@ pub struct Change {
 #[derive(Debug, Default)]
 pub struct Model {
     state: EventStreamState,
+    /// An event did not fit the model; a fresh stream must replace it.
+    stale: bool,
 }
 
 impl Model {
     pub fn apply(&mut self, event: Event) -> Change {
+        // niri-ipc's state panics on an event for an id it never saw. That
+        // only happens after a lost event, so such an event is dropped and
+        // the caller asks niri for its full state again.
+        if !self.fits(&event) {
+            tracing::warn!(?event, "niri event does not fit the model; resync needed");
+            self.stale = true;
+            return Change::default();
+        }
         let change = Change {
             workspaces: matches!(
                 event,
@@ -63,6 +76,35 @@ impl Model {
         };
         let _ = self.state.apply(event);
         change
+    }
+
+    /// True once after an event did not fit: the caller should resync
+    /// (see [`EventStream::resync`]).
+    pub fn take_resync(&mut self) -> bool {
+        std::mem::take(&mut self.stale)
+    }
+
+    /// Whether `event` names only what the model knows. These are exactly
+    /// the cases niri-ipc 26.4.0 `expect`s (`state.rs`); the crate is
+    /// pinned, so a new case comes only with a deliberate update.
+    fn fits(&self, event: &Event) -> bool {
+        let workspaces = &self.state.workspaces.workspaces;
+        let windows = &self.state.windows.windows;
+        match event {
+            Event::WorkspaceActivated { id, .. } => workspaces.contains_key(id),
+            Event::WorkspaceActiveWindowChanged { workspace_id, .. } => {
+                workspaces.contains_key(workspace_id)
+            }
+            Event::WindowClosed { id } => windows.contains_key(id),
+            Event::WindowLayoutsChanged { changes } => {
+                changes.iter().all(|(id, _)| windows.contains_key(id))
+            }
+            Event::KeyboardLayoutSwitched { .. } => {
+                self.state.keyboard_layouts.keyboard_layouts.is_some()
+            }
+            Event::CastStopped { stream_id } => self.state.casts.casts.contains_key(stream_id),
+            _ => true,
+        }
     }
 
     /// Workspaces ordered by output name, then by niri's index on it.
@@ -107,55 +149,6 @@ pub fn socket_path() -> io::Result<PathBuf> {
     std::env::var_os(niri_ipc::socket::SOCKET_PATH_ENV)
         .map(PathBuf::from)
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "NIRI_SOCKET is not set"))
-}
-
-/// Subscribe to niri's event stream and hand every event to `on_event` on a
-/// background thread. Connecting happens before returning, so a missing
-/// niri is reported to the caller. The thread ends when niri closes the
-/// stream or `on_event` returns `false`.
-pub fn spawn_event_stream(
-    path: &Path,
-    mut on_event: impl FnMut(Event) -> bool + Send + 'static,
-) -> io::Result<std::thread::JoinHandle<()>> {
-    let mut stream = connect(path)?;
-    match send_on(&mut stream, &Request::EventStream)? {
-        Ok(Response::Handled) => {}
-        Ok(other) => return Err(unexpected(other)),
-        Err(message) => return Err(io::Error::other(message)),
-    }
-    let _ = stream.get_ref().shutdown(std::net::Shutdown::Write);
-    // Events come whenever niri has one: the reader thread waits without
-    // a limit, only the handshake above was bounded.
-    stream.get_ref().set_read_timeout(None)?;
-    std::thread::Builder::new()
-        .name("niwoe-niri-events".into())
-        .spawn(move || {
-            let mut line = String::new();
-            loop {
-                line.clear();
-                match stream.read_line(&mut line) {
-                    Ok(0) => {
-                        tracing::warn!("niri closed the event stream");
-                        return;
-                    }
-                    Ok(_) => {}
-                    Err(error) => {
-                        tracing::warn!(%error, "reading niri event stream failed");
-                        return;
-                    }
-                }
-                match serde_json::from_str::<Event>(&line) {
-                    Ok(event) => {
-                        if !on_event(event) {
-                            return;
-                        }
-                    }
-                    // A newer niri may send events this version does not
-                    // know; skip them instead of dropping the stream.
-                    Err(error) => tracing::debug!(%error, "unknown niri event skipped"),
-                }
-            }
-        })
 }
 
 /// Run one niri action over its own connection.
