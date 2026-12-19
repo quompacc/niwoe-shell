@@ -445,7 +445,30 @@ Offen in Phase 4:
   Glas angehoben): über dem Bergsee Leiste 78 %, Karten 87 % statt 95 %.
   Annahme: Der Nutzer hatte zwischen „Messung pro Fläche + hellerer Text“
   und „dunkleres Standardbild“ nicht gewählt; umgesetzt ist das Erste.
-- Sperrbildschirm im neuen Design (Entwurf nötig).
+- Runde 6 (Nutzer, 19.12.2026, Variante B aus dem Vergleichs-Artifact,
+  Seite „Runde 6“): Der Hub ist die Zentrale. Die Einstellungen sind keine
+  eigene Karte mehr, sondern Seiten des Hubs. Erledigt am 19.12., in der VM
+  geprüft (Full HD und 1280 × 800):
+  - Der Hub wird für die Einstellungen breiter (1040 bei 1280 × 800, höchstens
+    1200 × 820) und bleibt unter der Leiste. Kein zweiter Layer-Aufbau mehr;
+    ein Seitenwechsel ist nur Neuzeichnen.
+  - Kopf jeder Seite: „‹ Hub“, die Suchpille des Hubs, Ortszeile
+    („Einstellungen · Geräte“) und Titel. Esc und „‹ Hub“ führen zur
+    Startseite.
+  - Startseite: Zeile EINSTELLUNGEN mit Design, Hintergrund, Anzeige,
+    Netzwerk, Audio, Energie und „Alle Einstellungen ›“ (auch mit Tastatur);
+    die eigene Einstellungskachel unter den Programmen entfällt.
+  - Alle Seiten zeichnen auf dem Glas des Hubs: durchscheinende Flächen,
+    Glasrand, Gruppentitel in kleinen Großbuchstaben. Durchscheinende
+    Flächen zeigen Hover, Gedrückt und Auswahl über mehr Deckkraft.
+  - Die Leiste-Seite teilt Kopf, Glas und Zurück-Knopf mit den
+    Einstellungen (`glass_kit::page_head`).
+  - Stabilität: `tools/vm/zyklen.sh` nach jedem Schritt, 14 von 14 Zyklen
+    ohne Fehler.
+  Beobachtet, für den Audit: Direkt nach dem Start der Shell fehlte in der
+  Leistenvorschau einmal die Uhr (Vorschau vermutlich vor dem ersten Takt
+  zwischengespeichert); beim nächsten Öffnen war sie da.
+- Helle Variante von Hub-Unterseiten, Sperrbildschirm und Statusmenü prüfen.
 - greetd mit tuigreet, Plymouth und runit.
 - Hub: Rechtsklick auf Programme (Anheften) fehlt noch, wie schon vorher
   im Hub.

@@ -175,12 +175,18 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
 
 - Glaskarte unter der Leiste, mittig, 880 breit. Öffnet mit dem Hub-Knopf
   oder Super + Leertaste. Das Suchfeld hat immer den Fokus; Tippen sucht.
-- In Ruhe: Programme (angeheftete als Kacheln, dahinter immer die Kachel
-  „Einstellungen“; „Alle Programme“ öffnet die volle Liste), offene Fenster mit Arbeitsbereich (drei, „Alle anzeigen“
-  öffnet die Fensterliste) und „Dieses Gerät“ mit festen Angaben.
+- In Ruhe: Programme (angeheftete als Kacheln; „Alle Programme“ öffnet die
+  volle Liste), offene Fenster mit Arbeitsbereich (drei, „Alle anzeigen“
+  öffnet die Fensterliste), Einstellungen (sechs Einstiege und „Alle
+  Einstellungen ›“, Runde 6) und „Dieses Gerät“ mit festen Angaben.
 - Beim Tippen ersetzt die Trefferliste alles unter dem Suchfeld, gruppiert
   nach Programmen, Fenstern und Einstellungen. Der erste Treffer ist
   gewählt, der passende Teil steht im Akzent.
+- Einstellungen sind Seiten des Hubs (Runde 6, abgenommen am 19.12.2026):
+  Die Karte wird breiter (höchstens 1200 × 820), links die Bereiche in
+  Gruppen, rechts die Seite. Kopf: „‹ Hub“, Suchpille, Ortszeile, Titel.
+  Esc führt zurück zur Startseite. Bedienelemente nutzen das Glas des Hubs;
+  Hover und Auswahl machen sie deckender. Das gilt auch für die Leiste-Seite.
 - Nicht im Hub: Räume, Bilder mit Überschrift, Aufgaben, Schnellschalter
   (Status-Knopf, „Nicht stören“ an der Glocke) und Sperren/Ausschalten
   (Sitzungs-Knopf).
