@@ -44,4 +44,4 @@ cargo test --workspace
 
 ## Lizenz
 
-GPL-3.0, siehe [LICENSE](LICENSE).
+GPL-3.0-or-later, siehe [LICENSE](LICENSE).

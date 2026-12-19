@@ -382,7 +382,8 @@ Entscheidungen des Nutzers: Sperre im Leerlauf zusammen mit dem Abschalten
 der Monitore (`[general] lock_on_idle`, Standard an, nur in `config.toml`);
 tuigreet merkt Benutzer und Sitzung, Cache 0700, Passwort ganz verdeckt
 (noch in `login-und-boot.md` und der VM nachzutragen); `cargo-deny` kommt in
-die CI; `ruzstd` auf 0.9. Refactoring als eigener Schritt: ein Zustand für
+die CI; `ruzstd` auf 0.9. Lizenz der Crates: `GPL-3.0-or-later`
+(Nutzer, 19.12.2026). Refactoring als eigener Schritt: ein Zustand für
 die Popups der gemeinsamen Ebene (vorgezogen in die Stabilität), gemeinsamer
 Helfer für Karten, `NiwoeShell` (rund 214 Felder) in Teilzustände, die vier
 längsten Funktionen zerlegen (`press_key`, `draw_launcher`, `configure`,
