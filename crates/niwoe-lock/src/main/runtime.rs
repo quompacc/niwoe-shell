@@ -162,6 +162,9 @@ fn run_lock() -> u8 {
                 render_surface(&mut state, i, &qh);
             }
         }
+        if state.lock_surfaces.iter().all(LockSurface::has_background) {
+            state.source.release_picture();
+        }
 
         if !state.running {
             break;

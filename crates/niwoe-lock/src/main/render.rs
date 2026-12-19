@@ -56,11 +56,7 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
     }
 
     // The background once per size: blurred picture, card cover, shadow.
-    let size_changed = ls
-        .background
-        .as_ref()
-        .is_none_or(|bg| (bg.width(), bg.height()) != (w, h));
-    if size_changed {
+    if !ls.has_background() {
         let Some(mut bg) = backdrop::render(&state.source, w, h, &state.style.palette) else {
             tracing::error!("lock background {w}x{h} not created");
             ls.needs_render = false;

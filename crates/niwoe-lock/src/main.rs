@@ -89,6 +89,15 @@ struct LockSurface {
     buffer: Option<wl_buffer::WlBuffer>,
 }
 
+impl LockSurface {
+    /// Whether the blurred background for the current size is built.
+    fn has_background(&self) -> bool {
+        self.background
+            .as_ref()
+            .is_some_and(|bg| (bg.width(), bg.height()) == (self.width, self.height))
+    }
+}
+
 // Safety: AppState stays on a single thread
 unsafe impl Send for AppState {}
 

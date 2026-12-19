@@ -20,6 +20,7 @@ pub struct Source {
     pub theme_name: String,
     /// The decoded picture, read once for every screen size; `None` inside
     /// when there is none or it is not readable (plain colour then).
+    /// Released once every screen has its background.
     pub picture: OnceCell<Option<RgbaImage>>,
 }
 
@@ -31,6 +32,17 @@ impl Source {
                     .and_then(|path| niwoe_wallpaper::load(&path))
             })
             .as_ref()
+    }
+}
+
+impl Source {
+    /// Drop the decoded picture (33 MB for a 4K one) once every screen
+    /// has its blurred background. A screen that appears or changes size
+    /// later reads the file again.
+    pub fn release_picture(&mut self) {
+        if self.picture.take().is_some() {
+            niwoe_sys::heap::trim();
+        }
     }
 }
 
@@ -232,6 +244,25 @@ mod tests {
         let middle = at(w / 2);
         assert!(middle > 60 && middle < 200, "the edge is soft: {middle}");
         assert_eq!(dst[3], 255);
+    }
+
+    #[test]
+    fn a_released_picture_is_read_again_for_a_new_size() {
+        let path = std::env::temp_dir().join(format!("niwoe-lock-{}.png", std::process::id()));
+        let white = RgbaImage::from_raw(8, 8, vec![255; 8 * 8 * 4]).unwrap();
+        white.save(&path).unwrap();
+        let mut source = Source {
+            path: path.to_str().map(str::to_string),
+            ..Source::default()
+        };
+        let palette = Palette::DARK;
+        let first = render(&source, 16, 8, &palette).unwrap();
+        assert!(source.picture.get().is_some_and(Option::is_some));
+        source.release_picture();
+        assert!(source.picture.get().is_none());
+        let again = render(&source, 16, 8, &palette).unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(first.data(), again.data());
     }
 
     #[test]
