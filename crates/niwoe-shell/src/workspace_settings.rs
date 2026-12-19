@@ -131,15 +131,18 @@ impl crate::wayland::NiwoeShell {
     /// event niri sends back brings the next one. A move that did not take
     /// is not sent twice in a row.
     pub(crate) fn order_named_workspaces(&mut self) {
-        let next = misplaced(&self.workspace_config, &self.workspace_state.entries);
-        if next.is_none() || next == self.workspace_reorder_sent {
-            self.workspace_reorder_sent = next;
+        let next = misplaced(
+            &self.workspace_settings.config,
+            &self.workspace_state.entries,
+        );
+        if next.is_none() || next == self.workspace_settings.reorder_sent {
+            self.workspace_settings.reorder_sent = next;
             return;
         }
         if let Some((name, index)) = &next {
             self.niri_move_workspace_to_index(name, *index);
         }
-        self.workspace_reorder_sent = next;
+        self.workspace_settings.reorder_sent = next;
     }
 
     /// Give the bar's workspaces the symbols of their programs; true when
@@ -148,7 +151,7 @@ impl crate::wayland::NiwoeShell {
         let mut changed = false;
         for entry in &mut self.workspace_state.entries {
             let icon = icon_of(
-                &self.workspace_config,
+                &self.workspace_settings.config,
                 &self.launcher_state.apps,
                 &entry.name,
             );

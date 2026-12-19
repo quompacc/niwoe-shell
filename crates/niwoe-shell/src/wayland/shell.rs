@@ -27,6 +27,9 @@ pub(crate) use wifi_modal::WifiModal;
 mod default_apps;
 pub(crate) use default_apps::DefaultAppsPage;
 
+mod workspace_settings;
+pub(crate) use workspace_settings::WorkspaceSettings;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -249,14 +252,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) backdrop: niwoe_tokens::Backdrop,
     pub(crate) bar_backdrop: niwoe_tokens::Backdrop,
     pub(crate) pool: SlotPool,
-    /// The named workspaces of the "Arbeitsbereiche" page.
-    pub(crate) workspace_config: Vec<niwoe_config::WorkspaceConfig>,
-    /// The last move sent to put the named workspaces in order.
-    pub(crate) workspace_reorder_sent: Option<(String, u8)>,
-    /// "Arbeitsbereiche" page: open workspace, program page, typed name.
-    pub(crate) settings_workspace_open: Option<usize>,
-    pub(crate) settings_workspace_page: usize,
-    pub(crate) settings_workspace_rename: Option<String>,
+    pub(crate) workspace_settings: WorkspaceSettings,
     pub(crate) launcher_is_fullscreen: bool,
     pub(crate) launcher_visual_x: i32,
     pub(crate) launcher_visual_y: i32,

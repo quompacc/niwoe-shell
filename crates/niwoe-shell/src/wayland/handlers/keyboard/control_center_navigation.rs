@@ -87,7 +87,7 @@ impl NiwoeShell {
                 self.default_apps.picker_open.is_some(),
                 self.display_mode_dropdown_open.is_some(),
                 self.settings_category == crate::settings_view::SettingsCategory::Workspaces
-                    && self.settings_workspace_open.is_some(),
+                    && self.workspace_settings.open.is_some(),
             ) {
                 Dismiss::AppPicker => self.dispatch_widget_action(
                     qh,

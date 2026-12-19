@@ -160,10 +160,10 @@ impl NiwoeShell {
             default_apps_page: self.default_apps.page,
             default_apps_status: &self.default_apps.status,
             workspaces: crate::settings_view::WorkspacesView {
-                list: &self.workspace_config,
-                open: self.settings_workspace_open,
-                page: self.settings_workspace_page,
-                rename: self.settings_workspace_rename.as_deref(),
+                list: &self.workspace_settings.config,
+                open: self.workspace_settings.open,
+                page: self.workspace_settings.page,
+                rename: self.workspace_settings.rename.as_deref(),
             },
         }
     }
