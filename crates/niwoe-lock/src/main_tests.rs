@@ -30,7 +30,12 @@ fn test_state() -> AppState {
         status: LockStatus::Idle,
         auth_rx: None,
         auth_wake: Wake::new().unwrap(),
-        style: LockStyle::from_theme(&niwoe_config::ThemeConfig::default()),
+        style: style_from_theme(&niwoe_config::ThemeConfig::default()),
+        source: backdrop::Source::default(),
+        clock: None,
+        locked_since: String::new(),
+        caps_lock: false,
+        layout: String::new(),
     }
 }
 
@@ -41,28 +46,6 @@ const KEY_ENTER: u32 = 28;
 const KEY_A: u32 = 30;
 const KEY_S: u32 = 31;
 const KEY_D: u32 = 32;
-
-#[test]
-fn color_unpacks_rgba_channels() {
-    assert_eq!(
-        color(0xFFFFFFFF),
-        Color::from_rgba(1.0, 1.0, 1.0, 1.0).unwrap()
-    );
-    assert_eq!(
-        color(0x00000000),
-        Color::from_rgba(0.0, 0.0, 0.0, 0.0).unwrap()
-    );
-    assert_eq!(
-        color(0xFF112233),
-        Color::from_rgba(
-            0x11 as f32 / 255.0,
-            0x22 as f32 / 255.0,
-            0x33 as f32 / 255.0,
-            1.0,
-        )
-        .unwrap()
-    );
-}
 
 #[test]
 fn typing_appends_characters() {
@@ -138,13 +121,44 @@ fn typing_resets_failed_status_to_idle() {
     assert_eq!(state.password.as_str(), "a");
 }
 
+/// `NIWOE_LOCK_PREVIEW=out.png NIWOE_LOCK_WALLPAPER=pic.png` writes the lock
+/// screen as it looks over that picture (niri takes no screenshot while
+/// the session is locked).
 #[test]
-fn card_frame_is_bounded_and_reflects_password_length() {
-    let state = test_state();
-    let empty = render_card_frame(0, &state.username, &LockStatus::Idle, &state.style);
-    let typed = render_card_frame(3, &state.username, &LockStatus::Idle, &state.style);
-
-    assert_eq!(empty.len(), (CARD_W * CARD_H * 4.0) as usize);
-    assert_eq!(typed.len(), empty.len());
-    assert_ne!(typed, empty);
+fn preview_png() {
+    let Ok(out) = std::env::var("NIWOE_LOCK_PREVIEW") else {
+        return;
+    };
+    let style = style_from_theme(&niwoe_config::ThemeConfig::default());
+    let source = backdrop::Source {
+        path: std::env::var("NIWOE_LOCK_WALLPAPER").ok(),
+        ..backdrop::Source::default()
+    };
+    let (w, h) = (1280, 800);
+    let mut bg = backdrop::render(&source, w, h, &style.palette).unwrap();
+    let layout = scene::Layout::new(w, h);
+    let (x, y, cw, ch) = layout.card;
+    let cover = niwoe_tokens::glass_alpha(style.palette, backdrop::backdrop_in(&bg, x, y, cw, ch));
+    scene::bake_shadow(&mut bg, &layout, &style);
+    let states = [
+        (0, LockStatus::Idle, false),
+        (8, LockStatus::Idle, true),
+        (0, LockStatus::Failed, false),
+    ];
+    for (i, (len, status, caps_lock)) in states.into_iter().enumerate() {
+        let mut picture = Pixmap::new(w, h).unwrap();
+        let scene = scene::Scene {
+            time: "11:42",
+            date: "Samstag, 19. Dezember",
+            user: "eduard",
+            since: "Gesperrt seit 11:30",
+            password_len: len,
+            status,
+            caps_lock,
+            layout: "German",
+        };
+        scene::paint(&mut picture.as_mut(), &bg, &style, &scene, cover);
+        picture.save_png(format!("{out}.{i}.png")).unwrap();
+    }
+    println!("cover {cover}");
 }

@@ -37,6 +37,10 @@ pub enum Symbol {
     Memory,
     Disk,
     Enter,
+    /// The lock screen: unlock button, warnings, keyboard layout.
+    ArrowRight,
+    Warning,
+    Keyboard,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -357,6 +361,32 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                 path.move_to(12., 14.);
                 path.line_to(12., 17.);
             }
+            Symbol::ArrowRight => {
+                path.move_to(5., 12.);
+                path.line_to(19., 12.);
+                path.move_to(13., 6.);
+                path.line_to(19., 12.);
+                path.line_to(13., 18.);
+            }
+            Symbol::Warning => {
+                path.move_to(12., 3.5);
+                path.line_to(21.5, 20.);
+                path.line_to(2.5, 20.);
+                path.close();
+                path.move_to(12., 9.5);
+                path.line_to(12., 13.5);
+                path.move_to(12., 16.5);
+                path.line_to(12., 16.6);
+            }
+            Symbol::Keyboard => {
+                rect(&mut path, 2.5, 6., 21.5, 18.);
+                for x in [6.5, 10., 13.5, 17.] {
+                    path.move_to(x, 10.);
+                    path.line_to(x + 0.1, 10.);
+                }
+                path.move_to(8., 14.);
+                path.line_to(16., 14.);
+            }
             Symbol::Check => {
                 path.move_to(4., 12.);
                 path.line_to(9., 17.);
@@ -423,6 +453,9 @@ mod tests {
     #[test]
     fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         for symbol in [
+            Symbol::ArrowRight,
+            Symbol::Warning,
+            Symbol::Keyboard,
             Symbol::ChevronUp,
             Symbol::ChevronDown,
             Symbol::Lock,

@@ -147,6 +147,20 @@ Abgenommen am 18.12.2026 (Vergleichsseite, Runde 3).
 - Nicht stören: Glocke durchgestrichen, keine Toasts, Meldungen landen
   trotzdem im Verlauf.
 
+## Sperrbildschirm
+
+Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Maße in
+`niwoe_tokens::LockScreen`.
+
+- Das eigene Hintergrundbild, stark weichgezeichnet (die Sperre rechnet das
+  selbst, niri zeichnet hinter ihr nichts weich), mit 45 % Schleier in der
+  Hintergrundfarbe des Modus.
+- Große Uhr und Datum, darunter eine Glaskarte wie im Hub: Profil
+  (Initiale), „Gesperrt seit …“, Passwort als Pille mit Entsperr-Knopf.
+- Eine Zeile unter dem Feld: Fehler vor Feststelltaste vor Hinweis.
+- Unten links der Name der Tastaturbelegung.
+- Die Uhr weckt die Sperre einmal pro Minute; sonst schläft sie.
+
 ## Hub
 
 Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).

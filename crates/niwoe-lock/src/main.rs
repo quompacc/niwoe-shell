@@ -1,13 +1,18 @@
 mod auth;
+mod backdrop;
+mod clock;
 mod guard;
+mod scene;
 mod wake;
+
+use scene::Status as LockStatus;
 
 use wake::Wake;
 
 use std::os::unix::io::{AsRawFd, BorrowedFd};
 use std::sync::mpsc;
 
-use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, PixmapMut, Transform};
+use tiny_skia::Pixmap;
 use wayland_client::{
     delegate_noop,
     protocol::{
@@ -22,67 +27,43 @@ use wayland_protocols::ext::session_lock::v1::client::{
 use xkbcommon::xkb;
 use zeroize::Zeroizing;
 
-/// Lock-screen colours + corner radii, derived once from the active theme so the
-/// lock matches the desktop instead of a hardcoded palette. `0xAARRGGBB` to feed
-/// the existing `color()` helper. Falls back to the built-in default theme when
-/// no config/theme can be read (see `LockStyle::load`).
-struct LockStyle {
-    bg: u32,
-    card: u32,
-    field_bg: u32,
-    field_border: u32,
-    accent: u32,
-    text: u32,
-    dim: u32,
-    dot: u32,
-    err: u32,
-    card_radius: f32,
-    control_radius: f32,
-}
-
-impl LockStyle {
-    fn from_theme(theme: &niwoe_config::ThemeConfig) -> Self {
-        let c = &theme.colors;
-        let argb = |col: niwoe_config::Color| -> u32 {
-            ((col.a as u32) << 24) | ((col.r as u32) << 16) | ((col.g as u32) << 8) | (col.b as u32)
-        };
-        Self {
-            bg: argb(c.background),
-            card: argb(c.surface_alt),
-            field_bg: argb(c.surface),
-            field_border: argb(c.border),
-            accent: argb(c.accent),
-            text: argb(c.text),
-            dim: argb(c.text_dim),
-            dot: argb(c.accent),
-            err: argb(c.error),
-            card_radius: theme
-                .decorations
-                .surface_radius(niwoe_config::ThemeSurface::Modal),
-            control_radius: theme
-                .decorations
-                .surface_radius(niwoe_config::ThemeSurface::Control),
-        }
-    }
-
-    /// Resolve the user's configured theme (same source as the shell/greeter),
-    /// falling back to the built-in default if config or theme are unreadable.
-    fn load() -> Self {
-        let config = niwoe_config::NiwoeConfig::load();
-        let mut manager = niwoe_config::ThemeManager::new();
-        let name = config.general.theme.trim();
-        let name = if name.is_empty() { "dark" } else { name };
-        if let Err(err) = manager.set_theme(name) {
-            tracing::warn!(theme = name, error = %err, "lock theme load failed; using default");
-        }
-        Self::from_theme(&manager.current().config)
+/// The lock screen's colours and radii from the user's theme (same source
+/// as the shell), or the built-in default when none can be read.
+fn style_from_theme(theme: &niwoe_config::ThemeConfig) -> scene::Style {
+    let c = &theme.colors;
+    let palette = niwoe_tokens::Palette {
+        background: c.background,
+        surface: c.surface,
+        surface_alt: c.surface_alt,
+        accent: c.accent,
+        accent_alt: c.accent_alt,
+        text: c.text,
+        text_dim: c.text_dim,
+        border: c.border,
+        error: c.error,
+        warning: c.warning,
+        success: c.success,
+    };
+    let popup = niwoe_config::ThemeSurface::Popup;
+    let frame_alpha = theme.decorations.surface_treatment(popup).frame_alpha;
+    scene::Style {
+        palette: palette.on_glass(),
+        card_radius: theme.decorations.surface_radius(popup),
+        frame: niwoe_tokens::Color::rgba(c.border.r, c.border.g, c.border.b, frame_alpha),
+        light: palette.is_light(),
     }
 }
 
-const CARD_W: f32 = 460.0;
-const CARD_H: f32 = 310.0;
-const FIELD_W: f32 = 380.0;
-const FIELD_H: f32 = 42.0;
+fn load_style() -> scene::Style {
+    let config = niwoe_config::NiwoeConfig::load();
+    let mut manager = niwoe_config::ThemeManager::new();
+    let name = config.general.theme.trim();
+    let name = if name.is_empty() { "dark" } else { name };
+    if let Err(err) = manager.set_theme(name) {
+        tracing::warn!(theme = name, error = %err, "lock theme load failed; using default");
+    }
+    style_from_theme(&manager.current().config)
+}
 
 // ── Wayland state ─────────────────────────────────────────────────────────────
 
@@ -95,7 +76,12 @@ struct LockSurface {
     width: u32,
     height: u32,
     needs_render: bool,
-    background_initialized: bool,
+    /// The blurred wallpaper with the card's shadow, at this size.
+    background: Option<Pixmap>,
+    /// The finished picture, before it goes into the shm buffer.
+    picture: Option<Pixmap>,
+    /// The glass card's tint cover over this background.
+    cover: u8,
     shm_ptr: *mut u8,
     shm_size: usize,
     buffer: Option<wl_buffer::WlBuffer>,
@@ -127,14 +113,14 @@ struct AppState {
     /// Written by the PAM thread when it is done, so the main loop can sleep
     /// on it instead of polling the channel.
     auth_wake: Wake,
-    style: LockStyle,
-}
-
-#[derive(Clone, PartialEq)]
-enum LockStatus {
-    Idle,
-    Pending,
-    Failed,
+    style: scene::Style,
+    source: backdrop::Source,
+    clock: Option<clock::Now>,
+    /// "Gesperrt seit 11:30".
+    locked_since: String,
+    caps_lock: bool,
+    /// The keyboard layout's name.
+    layout: String,
 }
 
 impl AppState {
@@ -312,7 +298,9 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                         xkb::KEYMAP_FORMAT_TEXT_V1,
                         0,
                     ) {
+                        state.layout = keymap.layout_get_name(0).to_string();
                         state.xkb_state = Some(xkb::State::new(&keymap));
+                        state.mark_all_dirty();
                     }
                 }
                 unsafe { libc::munmap(ptr, size_usize) };
@@ -326,6 +314,14 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
             } => {
                 if let Some(ref mut s) = state.xkb_state {
                     s.update_mask(mods_depressed, mods_latched, mods_locked, 0, 0, group);
+                    let caps = s.mod_name_is_active(xkb::MOD_NAME_CAPS, xkb::STATE_MODS_EFFECTIVE);
+                    let keymap = s.get_keymap();
+                    let layout = keymap.layout_get_name(group);
+                    if caps != state.caps_lock || layout != state.layout {
+                        state.caps_lock = caps;
+                        state.layout = layout.to_string();
+                        state.mark_all_dirty();
+                    }
                 }
             }
             wl_keyboard::Event::Key {
@@ -481,7 +477,6 @@ impl Dispatch<ext_session_lock_surface_v1::ExtSessionLockSurfaceV1, ()> for AppS
                         ls.shm_size = 0;
                     }
                     ls.buffer = None;
-                    ls.background_initialized = false;
                     ls.width = w;
                     ls.height = h;
                 }

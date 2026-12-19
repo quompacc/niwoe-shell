@@ -81,6 +81,16 @@ Gemessen in der VM (19.12.2026), gesperrt ohne Eingabe, 30 s, über
 
 Dazu kommt der Wächterprozess, der nur in `waitpid` schläft.
 
+Nach dem Umbau zum Entwurf Runde 5 (19.12.2026, VM, 1280×800, 70 s
+ohne Eingabe):
+
+| | Wert |
+|---|---|
+| Aufwachvorgänge | 1 in 70 s (Minutentakt der Uhr) |
+| CPU | 1 Tick (10 ms) in 70 s |
+| RSS | 31 MB (weichgezeichneter Hintergrund und Bildpuffer) |
+| Hintergrund berechnen | etwa 100 ms je Bildschirm, einmal pro Größe |
+
 ## Build und Tests
 
 | | Phase 0 (WSL Ubuntu) | Fedora-Host | Phase 2 (Fedora-Host) | Phase 3 (Fedora-Host) |

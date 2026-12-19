@@ -693,6 +693,7 @@ dependencies = [
  "niwoe-guard",
  "niwoe-tokens",
  "niwoe-ui",
+ "niwoe-wallpaper",
  "tiny-skia",
  "tracing",
  "tracing-subscriber",

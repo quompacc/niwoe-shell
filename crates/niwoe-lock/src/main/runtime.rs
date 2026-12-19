@@ -34,8 +34,20 @@ fn run_lock() -> u8 {
         status: LockStatus::Idle,
         auth_rx: None,
         auth_wake: Wake::new().expect("wake pipe"),
-        style: LockStyle::load(),
+        style: load_style(),
+        source: backdrop::Source::load(),
+        clock: clock::Now::local(),
+        locked_since: String::new(),
+        caps_lock: false,
+        layout: String::new(),
     };
+    state.locked_since = state
+        .clock
+        .map(|now| format!("Gesperrt seit {}", now.time()))
+        .unwrap_or_default();
+    let timer = clock::MinuteTimer::new()
+        .inspect_err(|error| tracing::warn!("no clock timer: {error}"))
+        .ok();
 
     let display = conn.display();
     display.get_registry(&qh, ());
@@ -131,10 +143,21 @@ fn run_lock() -> u8 {
                 events: libc::POLLIN,
                 revents: 0,
             },
+            // A negative fd is ignored by poll.
+            libc::pollfd {
+                fd: timer.as_ref().map_or(-1, |t| t.fd()),
+                events: libc::POLLIN,
+                revents: 0,
+            },
         ];
         let poll_result = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, -1) };
         if fds[1].revents & libc::POLLIN != 0 {
             state.auth_wake.drain();
+        }
+        if let Some(timer) = timer.as_ref().filter(|_| fds[2].revents & libc::POLLIN != 0) {
+            timer.drain();
+            state.clock = clock::Now::local();
+            state.mark_all_dirty();
         }
 
         if poll_result > 0 && fds[0].revents & libc::POLLIN != 0 {

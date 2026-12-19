@@ -12,6 +12,7 @@ niwoe-config = { path = "../niwoe-config" }
 niwoe-guard = { path = "../niwoe-guard" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }
+niwoe-wallpaper = { path = "../niwoe-wallpaper" }
 libc = "0.2"
 tiny-skia = { workspace = true }
 tracing = { workspace = true }
