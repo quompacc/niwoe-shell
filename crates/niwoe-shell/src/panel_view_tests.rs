@@ -23,6 +23,7 @@ fn status_notifier_label_prefers_title_then_icon_then_service() {
     assert_eq!(
         status_notifier_label(&StatusNotifierItem {
             service: "org.example.Service".to_string(),
+            path: "/StatusNotifierItem".to_string(),
             title: Some("Dropbox".to_string()),
             icon_name: Some("cloud-sync".to_string()),
             menu_path: Some("/Menu".to_string()),
@@ -32,6 +33,7 @@ fn status_notifier_label_prefers_title_then_icon_then_service() {
     assert_eq!(
         status_notifier_label(&StatusNotifierItem {
             service: "org.example.Service".to_string(),
+            path: "/StatusNotifierItem".to_string(),
             title: None,
             icon_name: Some("cloud-sync".to_string()),
             menu_path: None,
@@ -41,11 +43,22 @@ fn status_notifier_label_prefers_title_then_icon_then_service() {
     assert_eq!(
         status_notifier_label(&StatusNotifierItem {
             service: "org.example.Service".to_string(),
+            path: "/StatusNotifierItem".to_string(),
             title: None,
             icon_name: None,
             menu_path: None,
         }),
         "SE"
+    );
+    assert_eq!(
+        status_notifier_label(&StatusNotifierItem {
+            service: ":1.45".to_string(),
+            path: "/org/ayatana/NotificationItem/nm_applet".to_string(),
+            title: None,
+            icon_name: None,
+            menu_path: None,
+        }),
+        "NM"
     );
 }
 

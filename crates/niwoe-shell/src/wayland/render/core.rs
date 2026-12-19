@@ -89,8 +89,9 @@ impl NiwoeShell {
                 .iter()
                 .map(|item| {
                     format!(
-                        "{}|{}|{}|{}",
+                        "{}{}|{}|{}|{}",
                         item.service,
+                        item.path,
                         item.title.as_deref().unwrap_or(""),
                         item.icon_name.as_deref().unwrap_or(""),
                         item.menu_path.as_deref().unwrap_or("")

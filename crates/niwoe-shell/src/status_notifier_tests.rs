@@ -3,8 +3,9 @@ use std::collections::HashMap;
 use zbus::zvariant::{OwnedValue, Structure, Value};
 
 use super::{
-    normalize_menu_label, normalize_service, parse_dbus_menu_layout, snapshot_items,
-    DbusMenuItemKind, DbusMenuLayoutNode, DbusMenuProperties, StatusNotifierItem, WatcherState,
+    normalize_menu_label, normalize_service, parse_dbus_menu_layout, parse_registration,
+    snapshot_items, DbusMenuItemKind, DbusMenuLayoutNode, DbusMenuProperties, Registration,
+    StatusNotifierItem, WatcherState,
 };
 
 fn text_value(value: &'static str) -> OwnedValue {
@@ -35,6 +36,7 @@ fn a_vanished_owner_takes_its_items_along() {
             service.to_string(),
             StatusNotifierItem {
                 service: service.to_string(),
+                path: "/StatusNotifierItem".to_string(),
                 title: None,
                 icon_name: None,
                 menu_path: None,
@@ -53,6 +55,82 @@ fn a_vanished_owner_takes_its_items_along() {
     assert_eq!(state.owners.len(), 1);
 }
 
+fn registration(id: &str, bus: &str, path: &str) -> Option<Registration> {
+    Some(Registration {
+        id: id.to_string(),
+        bus: bus.to_string(),
+        path: path.to_string(),
+    })
+}
+
+#[test]
+fn a_bus_name_registers_the_item_at_the_default_path() {
+    assert_eq!(
+        parse_registration(" org.kde.StatusNotifierItem-7-1 ", Some(":1.41")),
+        registration(
+            "org.kde.StatusNotifierItem-7-1",
+            "org.kde.StatusNotifierItem-7-1",
+            "/StatusNotifierItem"
+        )
+    );
+    assert_eq!(
+        parse_registration(":1.50", None),
+        registration(":1.50", ":1.50", "/StatusNotifierItem")
+    );
+}
+
+#[test]
+fn a_path_registers_the_callers_item_at_that_path() {
+    assert_eq!(
+        parse_registration("/org/ayatana/NotificationItem/nm_applet", Some(":1.45")),
+        registration(
+            ":1.45/org/ayatana/NotificationItem/nm_applet",
+            ":1.45",
+            "/org/ayatana/NotificationItem/nm_applet"
+        )
+    );
+    assert_eq!(parse_registration("/org/ayatana/x", None), None);
+}
+
+#[test]
+fn a_bus_name_with_a_path_names_both() {
+    assert_eq!(
+        parse_registration(":1.45/org/ayatana/NotificationItem/nm_applet", Some(":1.9")),
+        registration(
+            ":1.45/org/ayatana/NotificationItem/nm_applet",
+            ":1.45",
+            "/org/ayatana/NotificationItem/nm_applet"
+        )
+    );
+}
+
+#[test]
+fn empty_or_broken_registrations_are_refused() {
+    assert_eq!(parse_registration("  ", Some(":1.4")), None);
+    assert_eq!(parse_registration("/bad path", Some(":1.4")), None);
+    assert_eq!(parse_registration("/trailing/", Some(":1.4")), None);
+}
+
+#[test]
+fn a_path_item_leaves_with_its_connection() {
+    let mut state = WatcherState::default();
+    let id = ":1.45/org/ayatana/NotificationItem/nm_applet".to_string();
+    state.items.insert(
+        id.clone(),
+        StatusNotifierItem {
+            service: ":1.45".to_string(),
+            path: "/org/ayatana/NotificationItem/nm_applet".to_string(),
+            title: None,
+            icon_name: None,
+            menu_path: None,
+        },
+    );
+    state.owners.insert(id.clone(), ":1.45".to_string());
+    assert!(state.remove_vanished(":1.4").is_empty());
+    assert_eq!(state.remove_vanished(":1.45"), vec![id]);
+    assert!(state.items.is_empty() && state.owners.is_empty());
+}
+
 #[test]
 fn normalize_service_trims_input() {
     assert_eq!(
@@ -68,6 +146,7 @@ fn snapshot_items_is_sorted_and_stable() {
         "z".to_string(),
         StatusNotifierItem {
             service: "z".to_string(),
+            path: "/StatusNotifierItem".to_string(),
             title: None,
             icon_name: None,
             menu_path: None,
@@ -77,6 +156,7 @@ fn snapshot_items_is_sorted_and_stable() {
         "a".to_string(),
         StatusNotifierItem {
             service: "a".to_string(),
+            path: "/StatusNotifierItem".to_string(),
             title: Some("A".to_string()),
             icon_name: Some("a-icon".to_string()),
             menu_path: Some("/Menu".to_string()),
@@ -87,12 +167,14 @@ fn snapshot_items_is_sorted_and_stable() {
         vec![
             StatusNotifierItem {
                 service: "a".to_string(),
+                path: "/StatusNotifierItem".to_string(),
                 title: Some("A".to_string()),
                 icon_name: Some("a-icon".to_string()),
                 menu_path: Some("/Menu".to_string())
             },
             StatusNotifierItem {
                 service: "z".to_string(),
+                path: "/StatusNotifierItem".to_string(),
                 title: None,
                 icon_name: None,
                 menu_path: None

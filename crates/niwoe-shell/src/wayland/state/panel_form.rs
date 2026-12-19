@@ -55,7 +55,7 @@ impl NiwoeShell {
                 .iter()
                 .map(|item| {
                     (
-                        item.service.clone(),
+                        item.key(),
                         item.title.clone(),
                         item.icon_name.clone(),
                         item.menu_path.clone(),

@@ -1,5 +1,6 @@
 fn forward_item_activation(item: StatusNotifierItem, point: ActivationPoint, kind: ActivationKind) {
     let service = item.service;
+    let path = item.path;
     let title = item.title.unwrap_or_default();
     let builder = std::thread::Builder::new().name(format!("status-notifier-{}", kind.log_name()));
     if let Err(e) = builder.spawn(move || {
@@ -19,7 +20,7 @@ fn forward_item_activation(item: StatusNotifierItem, point: ActivationPoint, kin
             }
         };
         rt.block_on(async move {
-            match forward_activation(&service, point, kind).await {
+            match forward_activation(&service, &path, point, kind).await {
                 Ok(()) => {
                     info!(
                         service = %service,
@@ -110,10 +111,9 @@ async fn drop_vanished_items(
         if gone.is_empty() {
             continue;
         }
-        for service in &gone {
-            info!(service = %service, "status-notifier: item left the bus");
-            let _ =
-                StatusNotifierWatcher::status_notifier_item_unregistered(&emitter, service).await;
+        for id in &gone {
+            info!(id = %id, "status-notifier: item left the bus");
+            let _ = StatusNotifierWatcher::status_notifier_item_unregistered(&emitter, id).await;
         }
         if let Err(e) = tx.send(DbusEvent::ItemsChanged(items)) {
             warn!(error = ?e, "status-notifier: main loop channel closed; dropping update");
@@ -125,17 +125,12 @@ async fn drop_vanished_items(
 
 async fn forward_activation(
     service: &str,
+    path: &str,
     point: ActivationPoint,
     kind: ActivationKind,
 ) -> zbus::Result<()> {
     let connection = Connection::session().await?;
-    let proxy = Proxy::new(
-        &connection,
-        service,
-        "/StatusNotifierItem",
-        "org.kde.StatusNotifierItem",
-    )
-    .await?;
+    let proxy = Proxy::new(&connection, service, path, "org.kde.StatusNotifierItem").await?;
     proxy
         .call_method(kind.method_name(), &(point.x, point.y))
         .await?;
@@ -303,21 +298,19 @@ fn normalize_service(service: String) -> String {
     service.trim().to_string()
 }
 
-async fn resolve_item_details(connection: &Connection, service: &str) -> StatusNotifierItem {
+async fn resolve_item_details(
+    connection: &Connection,
+    service: &str,
+    path: &str,
+) -> StatusNotifierItem {
     let mut item = StatusNotifierItem {
         service: service.to_string(),
+        path: path.to_string(),
         title: None,
         icon_name: None,
         menu_path: None,
     };
-    let proxy = match Proxy::new(
-        connection,
-        service,
-        "/StatusNotifierItem",
-        "org.kde.StatusNotifierItem",
-    )
-    .await
-    {
+    let proxy = match Proxy::new(connection, service, path, "org.kde.StatusNotifierItem").await {
         Ok(proxy) => proxy,
         Err(e) => {
             debug!(service, error = %e, "status-notifier: item proxy unavailable");

@@ -9,13 +9,18 @@ use zbus::{connection::Builder, fdo, interface, Connection, Proxy};
 
 const SERVICE_NAME: &str = "org.kde.StatusNotifierWatcher";
 const OBJECT_PATH: &str = "/StatusNotifierWatcher";
+/// Where an item registered by its bus name alone lives.
+pub(crate) const ITEM_PATH: &str = "/StatusNotifierItem";
 
 type DbusMenuProperties = std::collections::HashMap<String, OwnedValue>;
 type DbusMenuLayoutNode = (i32, DbusMenuProperties, Vec<OwnedValue>);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct StatusNotifierItem {
+    /// The bus name the item is reached at.
     pub service: String,
+    /// The item's object path on that connection.
+    pub path: String,
     pub title: Option<String>,
     pub icon_name: Option<String>,
     pub menu_path: Option<String>,
@@ -128,6 +133,48 @@ impl DbusMenuItem {
     }
 }
 
+impl StatusNotifierItem {
+    /// Bus name and path in one string, to tell items apart.
+    pub(crate) fn key(&self) -> String {
+        format!("{}{}", self.service, self.path)
+    }
+}
+
+/// Where a registered item lives, and the id the watcher lists it under.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Registration {
+    pub id: String,
+    pub bus: String,
+    pub path: String,
+}
+
+/// Read the argument of `RegisterStatusNotifierItem`. By the watcher
+/// convention a bus name means the item at [`ITEM_PATH`] on that name; an
+/// object path (Ayatana/libappindicator: `/org/ayatana/NotificationItem/x`)
+/// means the item at that path on the caller's own connection, listed as
+/// `<caller><path>` like other watchers do; `<bus>/<path>` names both.
+pub(crate) fn parse_registration(arg: &str, sender: Option<&str>) -> Option<Registration> {
+    let arg = arg.trim();
+    let (bus, path) = match arg.find('/') {
+        None => (arg, ITEM_PATH),
+        Some(0) => (sender?, arg),
+        Some(slash) => arg.split_at(slash),
+    };
+    if bus.is_empty() || zbus::zvariant::ObjectPath::try_from(path).is_err() {
+        return None;
+    }
+    let id = if arg.starts_with('/') {
+        format!("{bus}{path}")
+    } else {
+        arg.to_string()
+    };
+    Some(Registration {
+        id,
+        bus: bus.to_string(),
+        path: path.to_string(),
+    })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ActivationPoint {
     pub x: i32,
@@ -161,27 +208,28 @@ impl ActivationKind {
 
 #[derive(Default)]
 struct WatcherState {
+    /// Registered items by their id (see [`parse_registration`]).
     items: BTreeMap<String, StatusNotifierItem>,
-    /// The unique bus name that registered each item, by service.
+    /// The unique bus name that registered each item, by id.
     owners: BTreeMap<String, String>,
     hosts: BTreeSet<String>,
 }
 
 impl WatcherState {
-    /// Drop what a bus name that left the bus had registered; returns
-    /// the services of the removed items.
+    /// Drop what a bus name that left the bus had registered or served;
+    /// returns the ids of the removed items.
     fn remove_vanished(&mut self, name: &str) -> Vec<String> {
         let gone: Vec<String> = self
             .items
-            .keys()
-            .filter(|service| {
-                service.as_str() == name || self.owners.get(*service).is_some_and(|o| o == name)
+            .iter()
+            .filter(|(id, item)| {
+                item.service == name || self.owners.get(*id).is_some_and(|o| o == name)
             })
-            .cloned()
+            .map(|(id, _)| id.clone())
             .collect();
-        for service in &gone {
-            self.items.remove(service);
-            self.owners.remove(service);
+        for id in &gone {
+            self.items.remove(id);
+            self.owners.remove(id);
         }
         self.hosts.remove(name);
         gone
@@ -202,24 +250,25 @@ impl StatusNotifierWatcher {
         #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
         service: String,
     ) -> fdo::Result<()> {
-        let service = normalize_service(service);
-        if service.is_empty() {
-            return Err(fdo::Error::InvalidArgs(
-                "empty notifier service".to_string(),
-            ));
-        }
-        let item = resolve_item_details(connection, &service).await;
+        let sender = header.sender().map(|s| s.to_string());
+        let Some(registration) = parse_registration(&service, sender.as_deref()) else {
+            return Err(fdo::Error::InvalidArgs(format!(
+                "not a notifier service or path: {service:?}"
+            )));
+        };
+        let item = resolve_item_details(connection, &registration.bus, &registration.path).await;
+        let id = registration.id;
         let items = {
             let mut state = self.state.lock().expect("status notifier state lock");
-            state.items.insert(service.clone(), item.clone());
-            if let Some(sender) = header.sender() {
-                state.owners.insert(service.clone(), sender.to_string());
+            state.items.insert(id.clone(), item.clone());
+            if let Some(sender) = sender {
+                state.owners.insert(id.clone(), sender);
             }
             snapshot_items(&state)
         };
-        let _ = Self::status_notifier_item_registered(&emitter, &service).await;
+        let _ = Self::status_notifier_item_registered(&emitter, &id).await;
         info!(
-            service = %service,
+            id = %id,
             title = item.title.as_deref().unwrap_or(""),
             icon_name = item.icon_name.as_deref().unwrap_or(""),
             "status-notifier: item registered"
