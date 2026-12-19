@@ -519,6 +519,25 @@ Monitore), nicht nur in der VM:
 - Ergebnisse und Abhilfen (z. B. niri-Einstellungen, NVIDIA-Treiberoptionen
   wie `nvidia-drm.modeset=1`, Preserve-Video-Memory) hier festhalten.
 
+## Geplant: großer Audit nach Runde 5 (Nutzer, 19.12.2026)
+
+Wenn die Shell halbwegs fertig ist, folgt ein großer Audit mit drei Teilen:
+
+1. Stabilität zuerst. Es darf keine Laufzeitfehler geben bei Sperre, Dimmen,
+   Abschalten und Aufwachen; Maßstab sind Windows und macOS.
+   - Jeden Weg auflisten, auf dem Shell, Sperre und Leerlauf mit niri
+     zusammenspielen.
+   - Jeden Weg als wiederholbaren Dauertest in der VM ausführen
+     (sperren, Monitor aus und an, entsperren, Leerlauf, Absturz währenddessen).
+   - Geprüft wird jedes Mal, ob niri wirklich entsperrt und ob die Shell noch
+     läuft, nicht nur, ob der Prozess endet.
+   - Danach dieselben Wege auf echter Hardware.
+   - Anlass: Heute fand ich zwei solche Fehler (Sitzung blieb gesperrt;
+     Sperren beendete die Shell). Beide fielen erst beim Testen anderer
+     Arbeit auf.
+2. Optimieren: Leerlauf, Speicher, Zeichenzeiten messen und verbessern.
+3. Code sparen: Doppeltes zusammenführen, alte Wege entfernen.
+
 ## Offen für später
 
 - `actions/checkout` und `actions/cache` auf eine Version mit Node.js 24
