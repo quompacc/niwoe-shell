@@ -1,0 +1,62 @@
+//! Artwork of the settings navigation (Round 5 draft): design, wallpaper,
+//! pointer, power, updates, overview. On the same 24-unit grid as the rest.
+use super::{rect, Symbol};
+use tiny_skia::PathBuilder;
+
+pub(super) fn settings_artwork(symbol: Symbol, path: &mut PathBuilder) {
+    match symbol {
+        Symbol::Palette => {
+            path.move_to(12., 3.5);
+            path.cubic_to(7.3, 3.5, 3.5, 7.3, 3.5, 12.);
+            path.cubic_to(3.5, 16.7, 7.3, 20.5, 12., 20.5);
+            path.cubic_to(13.2, 20.5, 13.8, 19.6, 13.5, 18.5);
+            path.cubic_to(13.1, 17.2, 13.9, 16., 15.3, 16.);
+            path.line_to(17., 16.);
+            path.cubic_to(18.9, 16., 20.5, 14.4, 20.5, 12.5);
+            path.cubic_to(20.5, 7.5, 16.7, 3.5, 12., 3.5);
+            path.close();
+            for (x, y) in [(7.8, 11.), (10.5, 7.5), (15., 8.)] {
+                path.push_circle(x, y, 1.);
+            }
+        }
+        Symbol::Image => {
+            rect(path, 3.5, 5., 20.5, 19.);
+            path.push_circle(9., 10., 1.6);
+            path.move_to(4.5, 17.5);
+            path.line_to(9.5, 13.);
+            path.line_to(13.5, 16.5);
+            path.line_to(16., 14.5);
+            path.line_to(19.5, 17.5);
+        }
+        Symbol::Pointer => {
+            path.move_to(6., 3.5);
+            path.line_to(18., 10.5);
+            path.line_to(12.5, 12.);
+            path.line_to(10., 18.);
+            path.close();
+        }
+        Symbol::Battery => {
+            rect(path, 3.5, 7.5, 18.5, 16.5);
+            path.move_to(20.5, 10.5);
+            path.line_to(20.5, 13.5);
+        }
+        Symbol::Refresh => {
+            path.move_to(19.5, 12.);
+            path.cubic_to(19.5, 16.14, 16.14, 19.5, 12., 19.5);
+            path.cubic_to(7.86, 19.5, 4.5, 16.14, 4.5, 12.);
+            path.cubic_to(4.5, 7.86, 7.86, 4.5, 12., 4.5);
+            path.cubic_to(13.99, 4.5, 15.89, 5.29, 17.3, 6.7);
+            path.move_to(19.5, 4.5);
+            path.line_to(19.5, 8.5);
+            path.line_to(15.5, 8.5);
+        }
+        Symbol::Info => {
+            path.push_circle(12., 12., 8.5);
+            path.move_to(12., 11.);
+            path.line_to(12., 16.5);
+            path.move_to(12., 7.5);
+            path.line_to(12., 7.6);
+        }
+        _ => {}
+    }
+}

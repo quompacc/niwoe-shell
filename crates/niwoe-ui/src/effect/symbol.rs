@@ -43,12 +43,24 @@ pub enum Symbol {
     Keyboard,
     /// The status menu: end the session.
     Logout,
+    /// The settings navigation: design, wallpaper, pointer, power,
+    /// updates, overview.
+    Palette,
+    Image,
+    Pointer,
+    Battery,
+    Refresh,
+    Info,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
 
+#[path = "symbol_settings.rs"]
+mod settings;
+use settings::settings_artwork;
+
 /// A closed rectangle on the 24-unit grid.
-fn rect(path: &mut PathBuilder, x0: f32, y0: f32, x1: f32, y1: f32) {
+pub(super) fn rect(path: &mut PathBuilder, x0: f32, y0: f32, x1: f32, y1: f32) {
     path.move_to(x0, y0);
     path.line_to(x1, y0);
     path.line_to(x1, y1);
@@ -381,6 +393,12 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                 path.line_to(20., 12.);
                 path.line_to(16., 16.);
             }
+            Symbol::Palette
+            | Symbol::Image
+            | Symbol::Pointer
+            | Symbol::Battery
+            | Symbol::Refresh
+            | Symbol::Info => settings_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);
@@ -470,6 +488,12 @@ mod tests {
             Symbol::Warning,
             Symbol::Keyboard,
             Symbol::Logout,
+            Symbol::Palette,
+            Symbol::Image,
+            Symbol::Pointer,
+            Symbol::Battery,
+            Symbol::Refresh,
+            Symbol::Info,
             Symbol::ChevronUp,
             Symbol::ChevronDown,
             Symbol::Lock,
