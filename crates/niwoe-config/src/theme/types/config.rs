@@ -335,17 +335,17 @@ mod tests {
     fn test_theme_colors_default_is_dark_palette() {
         // Defaults derive from the single source `Palette::DARK`.
         let colors = ThemeColors::default();
-        assert_eq!(colors.background, Color::rgb(0x10, 0x17, 0x10));
-        assert_eq!(colors.surface, Color::rgb(0x19, 0x22, 0x1a));
-        assert_eq!(colors.surface_alt, Color::rgb(0x20, 0x2b, 0x22));
-        assert_eq!(colors.accent, Color::rgb(0xd6, 0xb3, 0x5b));
-        assert_eq!(colors.accent_alt, Color::rgb(0xc4, 0xa1, 0x49));
-        assert_eq!(colors.text, Color::rgb(0xf1, 0xee, 0xe3));
-        assert_eq!(colors.text_dim, Color::rgb(0xba, 0xc3, 0xb7));
-        assert_eq!(colors.border, Color::rgb(0x43, 0x50, 0x44));
-        assert_eq!(colors.error, Color::rgb(0xff, 0xb7, 0xad));
-        assert_eq!(colors.warning, Color::rgb(0xef, 0xb4, 0x7d));
-        assert_eq!(colors.success, Color::rgb(0xa0, 0xcf, 0xa9));
+        assert_eq!(colors.background, niwoe_tokens::Palette::DARK.background);
+        assert_eq!(colors.surface, niwoe_tokens::Palette::DARK.surface);
+        assert_eq!(colors.surface_alt, niwoe_tokens::Palette::DARK.surface_alt);
+        assert_eq!(colors.accent, niwoe_tokens::Palette::DARK.accent);
+        assert_eq!(colors.accent_alt, niwoe_tokens::Palette::DARK.accent_alt);
+        assert_eq!(colors.text, niwoe_tokens::Palette::DARK.text);
+        assert_eq!(colors.text_dim, niwoe_tokens::Palette::DARK.text_dim);
+        assert_eq!(colors.border, niwoe_tokens::Palette::DARK.border);
+        assert_eq!(colors.error, niwoe_tokens::Palette::DARK.error);
+        assert_eq!(colors.warning, niwoe_tokens::Palette::DARK.warning);
+        assert_eq!(colors.success, niwoe_tokens::Palette::DARK.success);
     }
 
     #[test]
@@ -401,16 +401,22 @@ mod tests {
         .expect("partial theme config should deserialize");
 
         assert_eq!(config.colors.background, Color::rgb(0x00, 0x00, 0x00));
-        assert_eq!(config.colors.surface, Color::rgb(0x19, 0x22, 0x1a));
-        assert_eq!(config.colors.surface_alt, Color::rgb(0x20, 0x2b, 0x22));
-        assert_eq!(config.colors.accent, Color::rgb(0xd6, 0xb3, 0x5b));
-        assert_eq!(config.colors.accent_alt, Color::rgb(0xc4, 0xa1, 0x49));
-        assert_eq!(config.colors.text, Color::rgb(0xf1, 0xee, 0xe3));
-        assert_eq!(config.colors.text_dim, Color::rgb(0xba, 0xc3, 0xb7));
-        assert_eq!(config.colors.border, Color::rgb(0x43, 0x50, 0x44));
-        assert_eq!(config.colors.error, Color::rgb(0xff, 0xb7, 0xad));
-        assert_eq!(config.colors.warning, Color::rgb(0xef, 0xb4, 0x7d));
-        assert_eq!(config.colors.success, Color::rgb(0xa0, 0xcf, 0xa9));
+        assert_eq!(config.colors.surface, niwoe_tokens::Palette::DARK.surface);
+        assert_eq!(
+            config.colors.surface_alt,
+            niwoe_tokens::Palette::DARK.surface_alt
+        );
+        assert_eq!(config.colors.accent, niwoe_tokens::Palette::DARK.accent);
+        assert_eq!(
+            config.colors.accent_alt,
+            niwoe_tokens::Palette::DARK.accent_alt
+        );
+        assert_eq!(config.colors.text, niwoe_tokens::Palette::DARK.text);
+        assert_eq!(config.colors.text_dim, niwoe_tokens::Palette::DARK.text_dim);
+        assert_eq!(config.colors.border, niwoe_tokens::Palette::DARK.border);
+        assert_eq!(config.colors.error, niwoe_tokens::Palette::DARK.error);
+        assert_eq!(config.colors.warning, niwoe_tokens::Palette::DARK.warning);
+        assert_eq!(config.colors.success, niwoe_tokens::Palette::DARK.success);
         assert_eq!(config.decorations.border_width, 1);
         assert_eq!(config.decorations.corner_radius, 8);
         assert_eq!(config.decorations.window_corner_radius, 8);

@@ -127,42 +127,43 @@ pub struct Palette {
 }
 
 impl Palette {
-    /// The single source of truth for the **dark** desktop theme. Derived from
-    /// the NIWOE design brief; a deep
-    /// muted green. `niwoe_config::ThemeColors::default()` derives from this,
-    /// and `themes/dark/theme.toml` mirrors these values for human editing.
-    /// The light theme (`LIGHT`) differs **only** in these colours — geometry,
-    /// radii and glass treatment are shared central defaults.
+    /// The **dark** mode: cold blue, almost black, with muted white text
+    /// and one blue accent (`docs/DESIGN.md`, approved 2026-12-18).
+    /// `niwoe_config::ThemeColors::default()` derives from this, and
+    /// `themes/dark/theme.toml` mirrors it. The light mode differs **only**
+    /// in these colours; geometry, radii and glass are shared.
+    ///
+    /// Roles the design draft leaves open (surfaces, border, error, warning)
+    /// are derived in the same hue; text, status and controls meet the
+    /// `contrast` test on glass over a black and a white wallpaper.
     pub const DARK: Palette = Palette {
-        background: Color::rgb(0x10, 0x17, 0x10),
-        surface: Color::rgb(0x19, 0x22, 0x1a),
-        surface_alt: Color::rgb(0x20, 0x2b, 0x22),
-        accent: Color::rgb(0xd6, 0xb3, 0x5b),
-        accent_alt: Color::rgb(0xc4, 0xa1, 0x49),
-        text: Color::rgb(0xf1, 0xee, 0xe3),
-        text_dim: Color::rgb(0xba, 0xc3, 0xb7),
-        border: Color::rgb(0x43, 0x50, 0x44),
-        error: Color::rgb(0xff, 0xb7, 0xad),
-        warning: Color::rgb(0xef, 0xb4, 0x7d),
-        success: Color::rgb(0xa0, 0xcf, 0xa9),
+        background: Color::rgb(0x0b, 0x0f, 0x17),
+        surface: Color::rgb(0x10, 0x16, 0x24),
+        surface_alt: Color::rgb(0x18, 0x20, 0x32),
+        accent: Color::rgb(0x6e, 0xa8, 0xff),
+        accent_alt: Color::rgb(0x5a, 0x94, 0xec),
+        text: Color::rgb(0xe8, 0xec, 0xf3),
+        text_dim: Color::rgb(0xa9, 0xb4, 0xc7),
+        border: Color::rgb(0x2a, 0x34, 0x47),
+        error: Color::rgb(0xff, 0x9e, 0x9e),
+        warning: Color::rgb(0xf2, 0xb8, 0x66),
+        success: Color::rgb(0x5f, 0xd4, 0xa0),
     };
 
-    /// The single source of truth for the **light** desktop theme. Derived from
-    /// the user-requested muted stone/sage/brass direction (2026-09-23). The
-    /// only thing that differs from [`Palette::DARK`] is the colour table —
-    /// see `themes/light/theme.toml`.
+    /// The **light** mode, the counterpart of [`Palette::DARK`]; see
+    /// `themes/light/theme.toml`.
     pub const LIGHT: Palette = Palette {
-        background: Color::rgb(0xd0, 0xd5, 0xca),
-        surface: Color::rgb(0xdc, 0xe0, 0xd5),
-        surface_alt: Color::rgb(0xc0, 0xcb, 0xbb),
-        accent: Color::rgb(0x5d, 0x46, 0x18),
-        accent_alt: Color::rgb(0x50, 0x3b, 0x14),
-        text: Color::rgb(0x20, 0x2b, 0x23),
-        text_dim: Color::rgb(0x2d, 0x3a, 0x31),
-        border: Color::rgb(0x86, 0x95, 0x83),
-        error: Color::rgb(0x6a, 0x1f, 0x18),
-        warning: Color::rgb(0x55, 0x2c, 0x14),
-        success: Color::rgb(0x15, 0x40, 0x1f),
+        background: Color::rgb(0xf4, 0xf6, 0xfa),
+        surface: Color::rgb(0xf8, 0xfa, 0xfd),
+        surface_alt: Color::rgb(0xe6, 0xeb, 0xf3),
+        accent: Color::rgb(0x1f, 0x5f, 0xd1),
+        accent_alt: Color::rgb(0x1a, 0x50, 0xb3),
+        text: Color::rgb(0x0f, 0x15, 0x24),
+        text_dim: Color::rgb(0x3d, 0x47, 0x5e),
+        border: Color::rgb(0xc5, 0xce, 0xdc),
+        error: Color::rgb(0x8f, 0x1c, 0x17),
+        warning: Color::rgb(0x6e, 0x3f, 0x00),
+        success: Color::rgb(0x08, 0x57, 0x3b),
     };
 
     /// The historical Tokyo-Night-Metro palette. No longer a shipped theme;
@@ -184,7 +185,7 @@ impl Palette {
 
     /// Near-black foreground for placing text/icons on a LIGHT background or
     /// accent. Named once so the contrast pair isn't a magic value per call site.
-    pub const TEXT_ON_LIGHT: Color = Color::rgb(0x15, 0x1b, 0x13);
+    pub const TEXT_ON_LIGHT: Color = Color::rgb(0x0b, 0x0f, 0x17);
     /// Near-white foreground for placing text/icons on a DARK background/accent.
     pub const TEXT_ON_DARK: Color = Color::rgb(0xff, 0xff, 0xff);
 
@@ -228,13 +229,31 @@ pub fn relative_luminance(c: Color) -> f32 {
 pub const LIGHT_LUMINANCE_THRESHOLD: f32 = 150.0;
 
 /// The contrast foreground ([`Palette::TEXT_ON_LIGHT`]/[`Palette::TEXT_ON_DARK`])
-/// for text/icons drawn on top of `bg`.
+/// for text/icons drawn on top of `bg`: whichever has the higher WCAG
+/// contrast, so a pressed (darkened) accent keeps readable text.
 pub fn contrast_text(bg: Color) -> Color {
-    if relative_luminance(bg) > LIGHT_LUMINANCE_THRESHOLD {
+    if contrast_ratio(Palette::TEXT_ON_LIGHT, bg) >= contrast_ratio(Palette::TEXT_ON_DARK, bg) {
         Palette::TEXT_ON_LIGHT
     } else {
         Palette::TEXT_ON_DARK
     }
+}
+
+/// WCAG 2 contrast ratio (1..=21) of two opaque colours.
+pub fn contrast_ratio(a: Color, b: Color) -> f32 {
+    fn luminance(c: Color) -> f32 {
+        let linear = |v: u8| {
+            let s = v as f32 / 255.0;
+            if s <= 0.04045 {
+                s / 12.92
+            } else {
+                ((s + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+    }
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
 impl Default for Palette {
@@ -335,21 +354,29 @@ mod tests {
     }
 
     #[test]
-    fn dark_palette_anchors_match_mockup() {
+    fn dark_palette_anchors_match_design() {
         let p = Palette::DARK;
-        assert_eq!(p.background, Color::rgb(0x10, 0x17, 0x10));
-        assert_eq!(p.surface, Color::rgb(0x19, 0x22, 0x1a));
-        assert_eq!(p.accent, Color::rgb(0xd6, 0xb3, 0x5b));
-        assert_eq!(p.text, Color::rgb(0xf1, 0xee, 0xe3));
+        assert_eq!(p.background, Color::rgb(0x0b, 0x0f, 0x17));
+        assert_eq!(p.surface, Color::rgb(0x10, 0x16, 0x24));
+        assert_eq!(p.accent, Color::rgb(0x6e, 0xa8, 0xff));
+        assert_eq!(p.text, Color::rgb(0xe8, 0xec, 0xf3));
+        assert_eq!(p.success, Color::rgb(0x5f, 0xd4, 0xa0));
     }
 
     #[test]
-    fn light_palette_anchors_match_muted_user_direction() {
+    fn light_palette_anchors_match_design() {
         let p = Palette::LIGHT;
-        assert_eq!(p.background, Color::rgb(0xd0, 0xd5, 0xca));
-        assert_eq!(p.surface, Color::rgb(0xdc, 0xe0, 0xd5));
-        assert_eq!(p.accent, Color::rgb(0x5d, 0x46, 0x18));
-        assert_eq!(p.text, Color::rgb(0x20, 0x2b, 0x23));
+        assert_eq!(p.background, Color::rgb(0xf4, 0xf6, 0xfa));
+        assert_eq!(p.surface, Color::rgb(0xf8, 0xfa, 0xfd));
+        assert_eq!(p.accent, Color::rgb(0x1f, 0x5f, 0xd1));
+        assert_eq!(p.text, Color::rgb(0x0f, 0x15, 0x24));
+    }
+
+    #[test]
+    fn text_on_the_accent_follows_the_design() {
+        assert_eq!(contrast_text(Palette::DARK.accent), Palette::TEXT_ON_LIGHT);
+        assert_eq!(contrast_text(Palette::LIGHT.accent), Palette::TEXT_ON_DARK);
+        assert!(contrast_ratio(Color::rgb(0, 0, 0), Color::rgb(255, 255, 255)) > 20.9);
     }
 
     #[test]

@@ -28,7 +28,7 @@ pub use chrome::{
     Calendar, Greeter, Launcher, Mask, Panel, QuickSettings, Scrollbar, Settings, WindowChrome,
     WorkspaceSwitcher,
 };
-pub use color::{contrast_text, relative_luminance, Color, Palette};
+pub use color::{contrast_ratio, contrast_text, relative_luminance, Color, Palette};
 pub use control_center::ControlCenter;
 pub use elevation::Elevation;
 pub use hub::Hub;
