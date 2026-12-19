@@ -9,6 +9,8 @@ use std::io::{self, BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 
+pub mod config;
+
 pub use niri_ipc::state::EventStreamStatePart;
 use niri_ipc::{state::EventStreamState, Reply, Request, Response};
 pub use niri_ipc::{Action, Event, Window, Workspace, WorkspaceReferenceArg};
