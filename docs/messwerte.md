@@ -8,46 +8,60 @@ Gezählt: `.rs`-Zeilen ohne Leer- und Kommentarzeilen, ohne `tests/`,
 `examples/`, Dateien mit `tests` im Namen und `#[cfg(test)] mod …`-Blöcke.
 Ziel: unter 45.000 für den gesamten Desktop.
 
-| Crate | Phase 0 | Phase 2 |
-|---|---:|---:|
-| `niwoe-shell` | 38.678 | 27.819 |
-| `niwoe-config` | 3.999 | 3.182 |
-| `niwoe-ui` | 2.450 | 2.432 |
-| `niwoe-polkit` | 1.605 | 1.431 |
-| `niwoe-lock` | 1.309 | 1.120 |
-| `niwoe-tokens` | 1.113 | 1.010 |
-| `niwoe-ipc` | 920 | entfernt |
-| `niwoe-app-catalog` | 418 | 418 |
-| `niwoe-freetype` | 218 | 217 |
-| `niwoe-niri` | – | 134 |
-| `niwoe-ctl` | – | 148 |
-| **Summe** | **50.710** | **37.911** |
+| Crate | Phase 0 | Phase 2 | Phase 4 |
+|---|---:|---:|---:|
+| `niwoe-shell` | 38.678 | 27.819 | 30.199 |
+| `niwoe-config` | 3.999 | 3.182 | 2.971 |
+| `niwoe-ui` | 2.450 | 2.432 | 2.718 |
+| `niwoe-polkit` | 1.605 | 1.431 | 1.431 |
+| `niwoe-lock` | 1.309 | 1.120 | 1.735 |
+| `niwoe-tokens` | 1.113 | 1.010 | 1.408 |
+| `niwoe-ipc` | 920 | entfernt | entfernt |
+| `niwoe-app-catalog` | 418 | 418 | 418 |
+| `niwoe-freetype` | 218 | 217 | 217 |
+| `niwoe-niri` | – | 134 | 297 |
+| `niwoe-ctl` | – | 148 | 148 |
+| `niwoe-guard` | – | – | 120 |
+| `niwoe-wallpaper` | – | – | 165 |
+| `niwoe-sysfs` | – | – | 154 |
+| **Summe** | **50.710** | **37.911** | **41.981** |
 
 Phase 2: Räume, Loge, BSD-Code, das alte Compositor-IPC und die
 Fensterbilder sind entfernt. Gezählt mit einem kleinen Skript nach der
 Regel oben; die Phase-0-Werte stammen aus einer anderen Zählung, kleine
 Abweichungen sind möglich.
 
+Phase 4 (19.12.2026, Stand `f3993bd`, gleiche Regel, eigenes Skript):
+41.981 Zeilen, unter dem Ziel von 45.000. Dazugekommen sind vor allem
+Hub, Einstellungen als Glaskarte, Statusmenü, Benachrichtigungen, Sperre
+nach Runde 5 und die Seite „Arbeitsbereiche“; neu sind die kleinen Crates
+`niwoe-guard`, `niwoe-wallpaper` und `niwoe-sysfs`.
+
 ## Crate-Abhängigkeiten
 
 Externe Crates, gezählt mit `cargo tree --workspace` (eindeutige Name+Version).
 
-| | Phase 0 | Phase 2 |
-|---|---:|---:|
-| normal | 158 | 158 |
-| normal + build + dev | 176 | 165 |
-| Pakete in `Cargo.lock` (inkl. eigene) | 234 (9 eigene) | 224 (10 eigene) |
+| | Phase 0 | Phase 2 | Phase 4 |
+|---|---:|---:|---:|
+| normal | 158 | 158 | 158 |
+| normal + build + dev | 176 | 165 | 165 |
+| Pakete in `Cargo.lock` (inkl. eigene) | 234 (9 eigene) | 224 (10 eigene) | 227 (13 eigene) |
+
+Phase 4: keine neue externe Abhängigkeit; die drei zusätzlichen Pakete in
+`Cargo.lock` sind die eigenen Crates `niwoe-guard`, `niwoe-wallpaper` und
+`niwoe-sysfs`. Für `wayland-protocols` ist das Feature `staging` an
+(Hintergrund-Unschärfe), gleiches Crate wie vorher.
 
 Phase 2: neu `niri-ipc` (freigegeben), weg `pam-sys` samt bindgen/clang
 und die Dev-Abhängigkeiten des alten IPC.
 
 ## Speicher und CPU im Leerlauf
 
-| | Ausgangswert | Phase 0 | Phase 1 | Phase 2 | Phase 3 | Ziel |
-|---|---|---|---|---|---|---|
-| RSS der Shell | 82 MB (sway, headless, laut Übergabe) | nicht gemessen | 96 MB | 104 MB | 114 MB | unter 60 MB |
-| CPU im Leerlauf | – | nicht gemessen | 0,8 % (0,5 s CPU in 60 s) | 0 (0 Ticks in 60 s) | 0 (0 Ticks in 60 s) | praktisch 0 % |
-| Aufwachvorgänge im Leerlauf | – | – | – | 2 in 60 s | 2 in 60 s | nur bei Ereignissen und Terminen |
+| | Ausgangswert | Phase 0 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Ziel |
+|---|---|---|---|---|---|---|---|
+| RSS der Shell | 82 MB (sway, headless, laut Übergabe) | nicht gemessen | 96 MB | 104 MB | 114 MB | 78 MB | unter 60 MB |
+| CPU im Leerlauf | – | nicht gemessen | 0,8 % (0,5 s CPU in 60 s) | 0 (0 Ticks in 60 s) | 0 (0 Ticks in 60 s) | 1 Tick (10 ms) in 60 s | praktisch 0 % |
+| Aufwachvorgänge im Leerlauf | – | – | – | 2 in 60 s | 2 in 60 s | 3 in 60 s | nur bei Ereignissen und Terminen |
 
 Phase 1: niri 26.04 in der VM (virgl), Release-Build, Hub offen, gemessen
 über `/proc/<pid>/status` (VmRSS) und `/proc/<pid>/stat` (utime+stime)
@@ -67,6 +81,13 @@ Phase 3: gleiche Messung (VM, Release-Build `07da6f9`, Hub offen, 60 s).
 Rund 10 MB mehr durch das Hintergrundbild, das die Shell jetzt selbst als
 fertigen Puffer hält (1280×800, plus das dekodierte Bild im Worker beim
 Laden). swayidle läuft als eigener Prozess und ist nicht mitgezählt.
+
+Phase 4: gleiche Messung, aber VM jetzt in 1920×1080, Release-Build
+`f3993bd`, Sitzung über greetd, Hub offen, 60 s ohne Eingabe. Dazu der
+Wächterprozess mit 5 MB und swayidle mit 2 MB. Der RSS ist trotz größerem
+Bildschirm gesunken; woran genau, ist nicht untersucht (vermutlich der
+neue Hub ohne Landschaftsbild und die entfernte Befehlspalette). Das Ziel
+unter 60 MB bleibt offen und gehört in den Audit, Teil 2.
 
 ## Sperrbildschirm
 
@@ -93,9 +114,9 @@ ohne Eingabe):
 
 ## Build und Tests
 
-| | Phase 0 (WSL Ubuntu) | Fedora-Host | Phase 2 (Fedora-Host) | Phase 3 (Fedora-Host) |
-|---|---|---|---|---|
-| Tests bestanden / fehlgeschlagen / ignoriert | 760 / 0 / – | 760 / 0 / 1 | 628 / 0 / 1 | 647 / 0 / 1 |
+| | Phase 0 (WSL Ubuntu) | Fedora-Host | Phase 2 (Fedora-Host) | Phase 3 (Fedora-Host) | Phase 4 (Fedora-Host) |
+|---|---|---|---|---|---|
+| Tests bestanden / fehlgeschlagen / ignoriert | 760 / 0 / – | 760 / 0 / 1 | 628 / 0 / 1 | 647 / 0 / 1 | 710 / 0 / 1 |
 | `cargo clippy` (erster Lauf) | – | 11,5 s |
 | `cargo test --workspace` (nach clippy) | – | 17,4 s |
 

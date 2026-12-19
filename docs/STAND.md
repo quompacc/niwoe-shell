@@ -534,10 +534,13 @@ Offen in Phase 4:
   (app-id aus der .desktop-Datei, `StartupWMClass` falls vorhanden).
   Vorher ein Entwurf im Vergleichs-Artifact. Reihenfolge: nach der hellen
   Variante.
-- greetd mit tuigreet, Plymouth und runit.
+- greetd mit tuigreet, Plymouth und runit: in der VM eingerichtet und
+  gesehen (19.12.2026), Details in `docs/login-und-boot.md`. Plymouth
+  vorerst mit dem Thema „spinner“; ein eigenes NIWOE-Thema ist offen.
 - Hub: Rechtsklick auf Programme (Anheften) fehlt noch, wie schon vorher
   im Hub.
-- Messwerte nachtragen, Abnahme.
+- Messwerte: für Phase 4 in `docs/messwerte.md` nachgetragen (19.12.2026).
+  Abnahme durch den Nutzer steht aus.
 
 ## Technik-Test Glas (18.12.2026, in der VM gesehen)
 
