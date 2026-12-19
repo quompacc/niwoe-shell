@@ -234,6 +234,9 @@ impl NiwoeShell {
             &self.calendar_layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
+        // An unmapped layer surface starts over: no buffer until niri has
+        // configured it again (see the open path).
+        self.calendar_configured = false;
         self.calendar_dirty = false;
     }
 
@@ -334,6 +337,9 @@ impl NiwoeShell {
             &self.workspace_layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
+        // An unmapped layer surface starts over: no buffer until niri has
+        // configured it again (see the open path).
+        self.workspace_configured = false;
         self.workspace_dirty = false;
     }
 }

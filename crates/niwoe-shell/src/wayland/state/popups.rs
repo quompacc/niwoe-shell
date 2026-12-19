@@ -272,6 +272,10 @@ impl NiwoeShell {
         self.calendar_width = crate::popup_surface_w(crate::CALENDAR_POPUP_WIDTH);
         self.calendar_height = crate::popup_surface_h(crate::CALENDAR_POPUP_HEIGHT);
         self.calendar_dirty = true;
+        // Ask niri for a configure; the popup is drawn when it arrives.
+        if !self.calendar_configured {
+            self.calendar_layer.commit();
+        }
         tracing::debug!(
             "toggle_calendar_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
             self.calendar_popup_open,
@@ -341,6 +345,10 @@ impl NiwoeShell {
         self.workspace_width = crate::popup_surface_w(crate::WORKSPACE_POPUP_WIDTH);
         self.workspace_height = crate::popup_surface_h(crate::WORKSPACE_POPUP_HEIGHT);
         self.workspace_dirty = true;
+        // Ask niri for a configure; the popup is drawn when it arrives.
+        if !self.workspace_configured {
+            self.workspace_layer.commit();
+        }
         tracing::debug!(
             "toggle_workspace_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
             self.workspace_popup_open,

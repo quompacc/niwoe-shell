@@ -111,6 +111,9 @@ impl NiwoeShell {
         self.desktop_menu_layer.set_margin(my, 0, 0, mx);
         self.desktop_menu_layer
             .set_size(self.desktop_menu_width, self.desktop_menu_height);
+        if !self.desktop_menu_configured {
+            self.desktop_menu_layer.commit();
+        }
     }
 
     pub(crate) fn open_wifi_password_modal(&mut self, ssid: String) {
@@ -128,6 +131,9 @@ impl NiwoeShell {
             crate::wifi_password_modal::MODAL_WIDTH as u32,
             crate::wifi_password_modal::MODAL_HEIGHT as u32,
         );
+        if !self.wifi_modal_configured {
+            self.wifi_modal_layer.commit();
+        }
     }
 
     /// Cancel the Wi-Fi password modal without connecting.

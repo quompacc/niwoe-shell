@@ -160,6 +160,9 @@ impl NiwoeShell {
             &self.desktop_menu_layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
+        // An unmapped layer surface starts over: no buffer until niri has
+        // configured it again (see the open path).
+        self.desktop_menu_configured = false;
     }
 
     pub(crate) fn draw_wifi_modal(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
@@ -237,5 +240,8 @@ impl NiwoeShell {
             &self.wifi_modal_layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
+        // An unmapped layer surface starts over: no buffer until niri has
+        // configured it again (see the open path).
+        self.wifi_modal_configured = false;
     }
 }
