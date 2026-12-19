@@ -174,3 +174,7 @@ Shell ohne Neustart, Bild mit Leiste, Log ohne Panik, Protokollfehler oder
 verlorenes Entsperren. Die Gegenprobe (Shell während eines Zyklus mit
 `kill -9` beendet) meldet der Test als Fehler. Nur in der VM; echte
 Hardware und Suspend stehen aus.
+
+Nach dem Audit (19.12.2026, Stand `1838ddb`): `tools/vm/zyklen.sh 2`,
+28 Durchläufe in 204 s, 0 mit Fehler. Suspend ist in der VM abgeschaltet
+(virtio-gpu hängt nach s2idle) und steht auf echter Hardware aus.

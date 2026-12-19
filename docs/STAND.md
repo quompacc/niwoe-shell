@@ -480,26 +480,56 @@ gesehen: Kalender öffnet, Esc ohne vorherigen Klick und ein Klick auf den
 Hintergrund schließen ihn. Nicht in der VM geprüft: Reiter-Symbole nach
 Designwechsel, Pfeiltasten im Arbeitsbereich-Popup.
 
+Nachlauf am 19.12.2026 abends (`a0617bb`, `77bae18`, `1838ddb`):
+
+- `tools/vm/zyklen.sh 2` mit dem Stand `1838ddb`: 28 Zyklen, 0 mit Fehler
+  (sperren, falsches Passwort, Monitor aus, Leerlauf, Absturz von Sperre und
+  Shell, Maus beim Sperren und Abschalten, echter Leerlauf über swayidle).
+  Das VM-Passwort liegt auf dem Host in `~/.config/niwoe-vm.env`.
+- Grafikfehler `GL_INVALID_VALUE in glTexSubImage2D`: Ursache ist niri
+  26.04 (smithay begrenzt gesammelten Schaden nicht auf die neue
+  Puffergröße; upstream im Juli 2026 behoben). Die Shell löst ihn bei
+  gebrochener Skalierung aus, weil ihre Puffer die Größe wechseln; ihre
+  Angaben sind korrekt. Keine Änderung im Repo.
+- Hängendes Herunterfahren (Punkt 9): ohne Suspend sechs Neustarts ohne
+  Hänger. Nach s2idle hängt virtio-gpu/virgl in der VM (auch ohne
+  NIWOE-Prozesse). Suspend ist in der VM abgeschaltet
+  (`/etc/elogind/sleep.conf.d/niwoe-vm.conf`, siehe `login-und-boot.md`)
+  und nur auf echter Hardware prüfbar.
+- Wächter: Endet niri, endet die Shell mit Exit 3 und der Wächter hört auf
+  (vorher Neustarts mit Pausen bis 60 s).
+- WLAN-Namen, die nmcli als Option läse, werden über die BSSID verbunden.
+  Nicht gegen ein echtes Netz geprüft: Der Void-Kernel hat kein
+  `mac80211_hwsim`, WLAN bleibt in der VM untestbar.
+- Geprüft: Reiter-Symbole nach Designwechsel; Arbeitsbereich-Popup (öffnet
+  über den „+N“-Chip bei Überlauf) mit Tastatur; Kalender schließt bei
+  Fensterklick und Arbeitsbereichswechsel.
+- Entscheidung des Nutzers: Die Spitze von rund 100 MB beim Verkleinern
+  eines 4K-Hintergrundbilds ist in Ordnung.
+
 Offen nach dem Audit:
 
-- Entsperren und `tools/vm/zyklen.sh` mit dem neuen Stand (braucht
-  `NIWOE_VM_PASS`); echte Hardware; WLAN-Dialog (kein WLAN in der VM).
-- niri meldete zweimal `GL_INVALID_VALUE in glTexSubImage2D` (nach der
-  125-%-Probe und nach Monitor an mit offenem Hub). Welcher Client das
-  auslöst, ist ungeklärt.
+- Echte Hardware: Aufwachen der Monitore, Suspend, NVIDIA, mehrere
+  Bildschirme, WLAN (Liste, Passwortdialog, Netz mit führendem `-`),
+  Touchpad, Bluetooth, Drucker.
 - Void: polkit 127 gegen die gemeldeten CVEs im Helfer prüfen; Plymouth,
   greetd und die übrigen Pakete sind nicht gegen CVEs geprüft.
-- Spitze von rund 100 MB beim Verkleinern eines 4K-Hintergrundbilds;
-  Vollbildflächen von Hub und Menü nur zum Abfangen von Klicks; Symbole im
-  Hub legen pro Bild ein Pixmap an.
-- WLAN-Namen mit führendem `-` lassen sich nicht verbinden.
-- Signalstärke im WLAN-Menü nur so frisch wie das letzte Ereignis.
-- Herunterfahren mit laufender niri-Sitzung hängt weiterhin gelegentlich
-  (Punkt 9 oben), auch nach Suspend.
-- In der VM: Programme unter `/usr/local/bin` sind der Stand `7ff90b3`, die Shell `2dd48d2`,
+- Kleinkram: Überschrift des Arbeitsbereich-Popups ist abgeschnitten
+  („Pfeile wählen, Enter ö…“); `outputs_changed` zeichnet die
+  Anzeige-Seite einmal in alter Größe; Signalstärke im WLAN-Menü nur so
+  frisch wie das letzte Öffnen (nmcli meldet Änderungen nicht).
+- Speicher, nicht nötig für das Ziel: Vollbildflächen von Hub und Menü nur
+  zum Abfangen von Klicks; Symbole im Hub legen pro Bild ein Pixmap an.
+- Lesbarkeit: `draw_panel` (166), `handle_panel_click` (145),
+  `control_center_key` (122), `draw_desktop_menu` (110),
+  `poll_settings_refresh` (101) sind noch lang. Der Code ist im Audit
+  gewachsen (62.999 → rund 68.400 Rust-Zeilen), nicht geschrumpft.
+- Schalter „Sperren im Leerlauf“ fehlt auf der Energie-Seite
+  (`lock_on_idle` nur in `config.toml`).
+- In der VM: Programme unter `/usr/local/bin` sind der Stand `1838ddb`,
   ältere liegen als `*.vor-audit`, `*.audit-1`, `*.audit-2` daneben;
-  `libnotify` installiert; tuigreet auf die neue Einstellung umgestellt
-  (alte Datei `/etc/greetd/config.toml.vor-audit`).
+  `libnotify` installiert; tuigreet umgestellt (alte Datei
+  `/etc/greetd/config.toml.vor-audit`); Suspend abgeschaltet.
 
 ### Audit: Befunde (19.12.2026, vor der Behebung)
 
