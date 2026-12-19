@@ -14,14 +14,18 @@ fn next_page(current: usize, backwards: bool, count: usize) -> usize {
 enum Dismiss {
     AppPicker,
     DisplayModes,
+    /// The details of a workspace: back to the list of workspaces.
+    WorkspaceDetails,
     Page,
 }
 
-fn escape_target(app_picker: bool, display_modes: bool) -> Dismiss {
+fn escape_target(app_picker: bool, display_modes: bool, workspace_details: bool) -> Dismiss {
     if app_picker {
         Dismiss::AppPicker
     } else if display_modes {
         Dismiss::DisplayModes
+    } else if workspace_details {
+        Dismiss::WorkspaceDetails
     } else {
         Dismiss::Page
     }
@@ -82,6 +86,8 @@ impl NiwoeShell {
             match escape_target(
                 self.default_apps_picker_open.is_some(),
                 self.display_mode_dropdown_open.is_some(),
+                self.settings_category == crate::settings_view::SettingsCategory::Workspaces
+                    && self.settings_workspace_open.is_some(),
             ) {
                 Dismiss::AppPicker => self.dispatch_widget_action(
                     qh,
@@ -89,6 +95,11 @@ impl NiwoeShell {
                 ),
                 Dismiss::DisplayModes => {
                     self.display_mode_dropdown_open = None;
+                    self.draw_launcher(qh, RepaintReason::Keyboard);
+                }
+                Dismiss::WorkspaceDetails => {
+                    self.close_workspace_details();
+                    self.control_center_nav.widget_focus = None;
                     self.draw_launcher(qh, RepaintReason::Keyboard);
                 }
                 Dismiss::Page => return false,
@@ -149,10 +160,11 @@ mod tests {
     use super::*;
     #[test]
     fn escape_dismisses_transient_selection_before_the_settings_page() {
-        assert_eq!(escape_target(true, false), Dismiss::AppPicker);
-        assert_eq!(escape_target(false, true), Dismiss::DisplayModes);
-        assert_eq!(escape_target(true, true), Dismiss::AppPicker);
-        assert_eq!(escape_target(false, false), Dismiss::Page);
+        assert_eq!(escape_target(true, false, false), Dismiss::AppPicker);
+        assert_eq!(escape_target(false, true, false), Dismiss::DisplayModes);
+        assert_eq!(escape_target(true, true, true), Dismiss::AppPicker);
+        assert_eq!(escape_target(false, false, true), Dismiss::WorkspaceDetails);
+        assert_eq!(escape_target(false, false, false), Dismiss::Page);
     }
     #[test]
     fn keyboard_traverses_every_visible_page_and_wraps_in_both_directions() {

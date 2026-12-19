@@ -513,8 +513,8 @@ Offen in Phase 4:
   - Nicht gebaut aus dem Entwurf: die Schalter „Zum Programm wechseln“
     (niri wechselt beim Öffnen bereits auf den Bereich) und „Leere behalten“
     (benannte Bereiche bleiben bei niri ohnehin). Ziehen zum Umsortieren ist
-    durch „Nach vorn“ ersetzt. Esc auf der Detailansicht schließt die
-    Einstellungen statt zur Übersicht zu gehen.
+    durch „Nach vorn“ ersetzt. Esc auf der Detailansicht führt zur
+    Übersicht zurück (Nutzer, 19.12.2026), ein zweites Esc zum Hub.
   - In der VM sind weder Firefox noch Thunar installiert; geprüft mit foot,
     GTK-Demo und Icon Editor. 14 von 14 Zyklen ohne Fehler.
 - Ursprünglicher Plan (Nutzer, 19.12.2026): Seite „Arbeitsbereiche“ in den Einstellungen.
