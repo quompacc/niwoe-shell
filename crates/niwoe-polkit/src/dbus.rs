@@ -117,6 +117,8 @@ impl AgentService {
             pending.insert(cookie.clone(), cancel_tx);
         }
 
+        // polkit sends pkexec's command line only as a caller pid.
+        let details = crate::process_command::with_command_line(details);
         let req = AuthRequest {
             action_id,
             message,
