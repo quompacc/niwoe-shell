@@ -293,9 +293,9 @@ pub(crate) fn redraw_after_ipc(
     shell: &mut wayland::NiwoeShell,
     qh: &wayland_client::QueueHandle<wayland::NiwoeShell>,
 ) {
-    if shell.volume_osd_pending {
+    if shell.audio.osd_pending {
         shell.show_volume_osd(qh);
-        shell.volume_osd_pending = false;
+        shell.audio.osd_pending = false;
     }
     shell.draw_panel(qh, RepaintReason::Ipc);
     if shell.launcher_state.open {

@@ -77,9 +77,9 @@ impl NiwoeShell {
                     self.printer_snapshot = value;
                 }
                 crate::settings_refresh::SettingsData::Audio(value) => {
-                    self.audio_settled = value.is_settled();
-                    if value != self.audio_snapshot {
-                        self.audio_snapshot = value;
+                    self.audio.settled = value.is_settled();
+                    if value != self.audio.snapshot {
+                        self.audio.snapshot = value;
                         // The bar skips the repaint when its picture is unchanged.
                         self.draw_panel(qh, RepaintReason::Ipc);
                         self.draw_audio_popup(qh, RepaintReason::Ipc);

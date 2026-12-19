@@ -19,8 +19,8 @@ impl NiwoeShell {
 
         let popup_state = network_popup::NetworkPopupState {
             network: self.network.controller.state(),
-            audio: &self.audio_snapshot,
-            volume_preview: self.quick_settings_volume_pending,
+            audio: &self.audio.snapshot,
+            volume_preview: self.audio.quick_settings_volume_pending,
             audio_status: self.deck_mutation.audio.status,
             power_status: self.deck_mutation.power.status,
             bluetooth: &self.network.bluetooth,
@@ -95,8 +95,8 @@ impl NiwoeShell {
         if !self.shared_popup.is_audio() || !self.surfaces.network.configured {
             return;
         }
-        let surface_w = self.audio_width;
-        let surface_h = self.audio_height;
+        let surface_w = self.audio.popup_width;
+        let surface_h = self.audio.popup_height;
         let card_w = AUDIO_POPUP_WIDTH;
         let card_h = AUDIO_POPUP_HEIGHT;
 
@@ -107,7 +107,7 @@ impl NiwoeShell {
                 &mut painter,
                 &self.font,
                 &self.theme,
-                &self.audio_snapshot,
+                &self.audio.snapshot,
             );
         }
         if !self.present_popup_card(
@@ -120,15 +120,15 @@ impl NiwoeShell {
         ) {
             return;
         }
-        self.audio_dirty = false;
+        self.audio.dirty = false;
     }
 
     pub(crate) fn draw_volume_osd(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
         if !self.shared_popup.is_osd() || !self.surfaces.network.configured {
             return;
         }
-        let surface_w = self.volume_osd_width;
-        let surface_h = self.volume_osd_height;
+        let surface_w = self.audio.osd_width;
+        let surface_h = self.audio.osd_height;
         let card_w = crate::VOLUME_OSD_WIDTH;
         let card_h = crate::VOLUME_OSD_HEIGHT;
 
@@ -148,7 +148,7 @@ impl NiwoeShell {
                     &mut painter,
                     &self.font,
                     &self.theme,
-                    &self.audio_snapshot,
+                    &self.audio.snapshot,
                 );
             }
         }
@@ -171,7 +171,7 @@ impl NiwoeShell {
             &self.surfaces.network.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
-        self.audio_dirty = false;
+        self.audio.dirty = false;
         self.surfaces.network.configured = false;
     }
 }

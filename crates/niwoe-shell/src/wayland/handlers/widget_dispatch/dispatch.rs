@@ -225,12 +225,12 @@ impl NiwoeShell {
                 crate::audio::change_in_background(crate::audio::toggle_default_sink_mute);
             }
             WidgetAction::SetDefaultAudioOutput(idx) => {
-                if let Some(id) = self.audio_snapshot.outputs.get(idx).map(|d| d.id) {
+                if let Some(id) = self.audio.snapshot.outputs.get(idx).map(|d| d.id) {
                     crate::audio::change_in_background(move || crate::audio::set_default_device(id));
                 }
             }
             WidgetAction::SetDefaultAudioInput(idx) => {
-                if let Some(id) = self.audio_snapshot.inputs.get(idx).map(|d| d.id) {
+                if let Some(id) = self.audio.snapshot.inputs.get(idx).map(|d| d.id) {
                     crate::audio::change_in_background(move || crate::audio::set_default_device(id));
                 }
             }

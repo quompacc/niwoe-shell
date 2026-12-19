@@ -335,11 +335,11 @@ impl NiwoeShell {
         self.workspace_hover_idx = None;
         self.workspace_dirty = true;
         self.shared_popup = SharedPopup::None;
-        self.volume_osd_hide_at = None;
-        self.audio_volume_dragging = false;
-        self.quick_settings_volume_pending = None;
+        self.audio.osd_hide_at = None;
+        self.audio.volume_dragging = false;
+        self.audio.quick_settings_volume_pending = None;
         self.network.dirty = true;
-        self.audio_dirty = true;
+        self.audio.dirty = true;
         self.notifications.history_open = false;
         self.notifications.dirty = true;
         self.desktop_menu.open = false;

@@ -188,9 +188,9 @@ impl NiwoeShell {
             }
             VolumeChange::Mute => crate::audio::toggle_default_sink_mute(),
         }
-        self.audio_snapshot = crate::audio::AudioSnapshot::poll();
-        self.volume_osd_pending = true;
-        self.audio_dirty = self.shared_popup.is_audio();
+        self.audio.snapshot = crate::audio::AudioSnapshot::poll();
+        self.audio.osd_pending = true;
+        self.audio.dirty = self.shared_popup.is_audio();
         Ok(())
     }
 }

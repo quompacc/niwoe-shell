@@ -82,8 +82,8 @@ impl NiwoeShell {
             window_entries,
             clock: clock.to_string(),
             network_icon: self.network.controller.state().icon_name(),
-            audio_label: self.audio_snapshot.panel_label(),
-            audio_icon: self.audio_snapshot.icon_name(),
+            audio_label: self.audio.snapshot.panel_label(),
+            audio_icon: self.audio.snapshot.icon_name(),
             status_notifier_items: self
                 .tray.items
                 .iter()
@@ -264,7 +264,7 @@ impl NiwoeShell {
                 width,
                 window_entries: &panel_window_entries,
                 network_state: self.network.controller.state(),
-                audio_snapshot: &self.audio_snapshot,
+                audio_snapshot: &self.audio.snapshot,
                 status_notifier_items: &self.tray.items,
                 battery: &self.power.battery,
                 active_workspace: panel_active_w,

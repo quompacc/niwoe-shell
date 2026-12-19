@@ -110,9 +110,9 @@ impl NiwoeShell {
             next = Some(next.map_or(at, |next| next.min(at)));
         };
         if self.shared_popup.is_osd() {
-            if self.audio_volume_dragging {
+            if self.audio.volume_dragging {
                 consider(now + RECHECK);
-            } else if let Some(hide_at) = self.volume_osd_hide_at {
+            } else if let Some(hide_at) = self.audio.osd_hide_at {
                 consider(hide_at);
             }
         }
@@ -124,7 +124,7 @@ impl NiwoeShell {
         if self.power.armed.is_some() {
             consider(now + COUNTDOWN_FRAME);
         }
-        if !self.audio_settled && now < self.audio_poll_until {
+        if !self.audio.settled && now < self.audio.poll_until {
             consider(now + RECHECK);
         }
         if let Some(trial) = &self.display_trial {

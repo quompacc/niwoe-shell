@@ -11,8 +11,8 @@ impl NiwoeShell {
     pub(crate) fn tick(&mut self, qh: &QueueHandle<Self>) {
         self.tick_output_trial(qh);
         let now = Instant::now();
-        if self.shared_popup.is_osd() && !self.audio_volume_dragging {
-            if let Some(hide_at) = self.volume_osd_hide_at {
+        if self.shared_popup.is_osd() && !self.audio.volume_dragging {
+            if let Some(hide_at) = self.audio.osd_hide_at {
                 if now >= hide_at {
                     self.close_volume_osd(CommitReason::EventLoopTick);
                 }
@@ -38,7 +38,7 @@ impl NiwoeShell {
         // next_deadline re-checks every second until it settles (running
         // plus a default sink), bounded by audio_poll_until.
         // The read runs on a worker; at most one is in flight.
-        if !self.audio_settled && now < self.audio_poll_until {
+        if !self.audio.settled && now < self.audio.poll_until {
             self.request_settings_refresh(crate::settings_view::SettingsCategory::Sound);
         }
 

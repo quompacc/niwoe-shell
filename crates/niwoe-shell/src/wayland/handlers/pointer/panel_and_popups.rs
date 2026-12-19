@@ -72,15 +72,15 @@ macro_rules! handle_panel_and_popups_pointer {
             match $event.kind {
                 PointerEventKind::Press { button: 0x110, .. } => {
                     if let Some(percent) = audio_popup::volume_from_x(px) {
-                        $shell.audio_volume_dragging = true;
+                        $shell.audio.volume_dragging = true;
                         $shell.apply_osd_volume($qh, percent);
                     }
                     continue;
                 }
-                PointerEventKind::Motion { .. } if $shell.audio_volume_dragging => {
+                PointerEventKind::Motion { .. } if $shell.audio.volume_dragging => {
                     if let Some(percent) = audio_popup::volume_from_x(px) {
                         let current = $shell
-                            .audio_snapshot
+                            .audio.snapshot
                             .default_output
                             .as_ref()
                             .and_then(|device| device.volume_percent);
@@ -91,7 +91,7 @@ macro_rules! handle_panel_and_popups_pointer {
                     continue;
                 }
                 PointerEventKind::Release { button: 0x110, .. } => {
-                    $shell.audio_volume_dragging = false;
+                    $shell.audio.volume_dragging = false;
                     continue;
                 }
                 _ => {}
@@ -121,17 +121,17 @@ macro_rules! handle_panel_and_popups_pointer {
                     }
                 }
                 PointerEventKind::Motion { .. }
-                    if $shell.quick_settings_volume_pending.is_some() =>
+                    if $shell.audio.quick_settings_volume_pending.is_some() =>
                 {
                     if let Some(percent) = crate::quick_settings_popup::volume_from_x(px) {
-                        if $shell.quick_settings_volume_pending != Some(percent) {
+                        if $shell.audio.quick_settings_volume_pending != Some(percent) {
                             $shell.preview_quick_settings_volume($qh, percent);
                         }
                     }
                     continue;
                 }
                 PointerEventKind::Release { button: 0x110, .. }
-                    if $shell.quick_settings_volume_pending.is_some() =>
+                    if $shell.audio.quick_settings_volume_pending.is_some() =>
                 {
                     $shell.commit_quick_settings_volume($qh);
                     continue;
@@ -227,8 +227,8 @@ macro_rules! handle_panel_and_popups_pointer {
                         // The corner audio popup is display-only; the volume
                         // slider lives in the OSD. Clicking the body keeps it
                         // open; only the settings link and a click outside act.
-                        let card_w = $shell.audio_width.saturating_sub(pad2);
-                        let card_h = $shell.audio_height.saturating_sub(pad2);
+                        let card_w = $shell.audio.popup_width.saturating_sub(pad2);
+                        let card_h = $shell.audio.popup_height.saturating_sub(pad2);
                         match audio_popup::popup_hit_test(card_w, card_h, px, py) {
                             Some(audio_popup::AudioPopupHit::SettingsLink) => {
                                 Some(crate::wayland::ClickAction::OpenSoundSettings)

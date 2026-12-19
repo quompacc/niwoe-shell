@@ -1,6 +1,6 @@
 impl NiwoeShell {
     pub(crate) fn start_deck_audio(&mut self, change: crate::deck_mutation::AudioChange) {
-        if let Some(device) = self.audio_snapshot.default_output.as_ref() {
+        if let Some(device) = self.audio.snapshot.default_output.as_ref() {
             self.deck_mutation
                 .audio(crate::deck_mutation::AudioRequest {
                     device: device.id,
@@ -15,7 +15,7 @@ impl NiwoeShell {
         let power = self.deck_mutation.power.poll();
         let changed = audio.is_some() || power.is_some();
         if let Some(Some(observed)) = audio {
-            self.audio_snapshot = observed;
+            self.audio.snapshot = observed;
             self.draw_audio_popup(qh, RepaintReason::Clock);
             if self.shared_popup.is_osd() {
                 self.draw_volume_osd(qh, RepaintReason::Clock);
@@ -84,7 +84,7 @@ impl NiwoeShell {
             QuickSettingsHit::AudioMute => {
                 self.start_deck_audio(crate::deck_mutation::AudioChange::Mute(
                     !self
-                        .audio_snapshot
+                        .audio.snapshot
                         .default_output
                         .as_ref()
                         .is_some_and(|d| d.muted),

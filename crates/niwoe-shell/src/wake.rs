@@ -67,8 +67,8 @@ impl crate::wayland::NiwoeShell {
             self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Bluetooth);
         }
         if let Some(snapshot) = crate::audio::take_changed() {
-            self.audio_snapshot = snapshot;
-            self.audio_dirty = self.shared_popup.is_audio();
+            self.audio.snapshot = snapshot;
+            self.audio.dirty = self.shared_popup.is_audio();
             self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
             if self.launcher_settings_open {
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);

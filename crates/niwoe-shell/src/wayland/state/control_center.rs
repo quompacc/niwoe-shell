@@ -139,7 +139,7 @@ impl NiwoeShell {
             display_pages: self.display_pages,
             provider_page: self.provider_page,
             printer_snapshot: &self.printer_snapshot,
-            audio_snapshot: &self.audio_snapshot,
+            audio_snapshot: &self.audio.snapshot,
             system_info: &self.system_info,
             user_accounts: &self.user_accounts,
             network_state: self.network.controller.state(),

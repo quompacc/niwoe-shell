@@ -19,7 +19,7 @@ impl NiwoeShell {
             return false;
         }
         self.shared_popup = SharedPopup::None;
-        self.quick_settings_volume_pending = None;
+        self.audio.quick_settings_volume_pending = None;
         self.surfaces.network.layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_network_popup(reason);
@@ -36,12 +36,12 @@ impl NiwoeShell {
     /// the comparatively expensive platform mixer command runs once on release.
     pub(crate) fn preview_quick_settings_volume(&mut self, qh: &QueueHandle<Self>, percent: u8) {
         let percent = percent.min(100);
-        self.quick_settings_volume_pending = Some(percent);
+        self.audio.quick_settings_volume_pending = Some(percent);
         self.draw_network_popup(qh, RepaintReason::Pointer);
     }
 
     pub(crate) fn commit_quick_settings_volume(&mut self, qh: &QueueHandle<Self>) {
-        if let Some(percent) = self.quick_settings_volume_pending.take() {
+        if let Some(percent) = self.audio.quick_settings_volume_pending.take() {
             self.start_deck_audio(crate::deck_mutation::AudioChange::Volume(percent));
             self.draw_network_popup(qh, RepaintReason::Pointer);
         }
@@ -67,7 +67,7 @@ impl NiwoeShell {
             self.close_workspace_popup(reason);
         }
 
-        self.audio_snapshot = crate::audio::AudioSnapshot::poll();
+        self.audio.snapshot = crate::audio::AudioSnapshot::poll();
         self.shared_popup = SharedPopup::Audio;
         self.surfaces.network.layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
         self.surfaces.network.layer.set_margin(
@@ -83,9 +83,9 @@ impl NiwoeShell {
         );
         self.surfaces.network.layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-        self.audio_width = crate::popup_surface_w(crate::AUDIO_POPUP_WIDTH);
-        self.audio_height = crate::popup_surface_h(crate::AUDIO_POPUP_HEIGHT);
-        self.audio_dirty = true;
+        self.audio.popup_width = crate::popup_surface_w(crate::AUDIO_POPUP_WIDTH);
+        self.audio.popup_height = crate::popup_surface_h(crate::AUDIO_POPUP_HEIGHT);
+        self.audio.dirty = true;
         if !self.surfaces.network.configured {
             self.surfaces.network.layer.commit();
         }
@@ -93,8 +93,8 @@ impl NiwoeShell {
             "toggle_audio_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
             self.shared_popup.is_audio(),
             self.surfaces.network.configured,
-            self.audio_width,
-            self.audio_height,
+            self.audio.popup_width,
+            self.audio.popup_height,
             self.seat.keyboard_focus
         );
     }
@@ -104,7 +104,7 @@ impl NiwoeShell {
             return false;
         }
         self.shared_popup = SharedPopup::None;
-        self.audio_volume_dragging = false;
+        self.audio.volume_dragging = false;
         self.surfaces.network.layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_audio_popup(reason);
@@ -120,7 +120,7 @@ impl NiwoeShell {
     /// Show (or refresh) the compact volume OSD: centred above the panel,
     /// auto-hiding after VOLUME_OSD_VISIBLE_MS. Never grabs keyboard focus.
     pub(crate) fn show_volume_osd(&mut self, qh: &QueueHandle<Self>) {
-        self.audio_snapshot = crate::audio::AudioSnapshot::poll();
+        self.audio.snapshot = crate::audio::AudioSnapshot::poll();
         self.show_osd(qh, SharedPopup::VolumeOsd);
     }
 
@@ -136,7 +136,7 @@ impl NiwoeShell {
             // The tray menu goes too: the OSD takes the layer over.
             self.close_shared_popup(CommitReason::Input);
         }
-        self.volume_osd_hide_at = Some(
+        self.audio.osd_hide_at = Some(
             std::time::Instant::now()
                 + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),
         );
@@ -158,8 +158,8 @@ impl NiwoeShell {
         );
         self.surfaces.network.layer
             .set_keyboard_interactivity(KeyboardInteractivity::None);
-        self.volume_osd_width = crate::popup_surface_w(crate::VOLUME_OSD_WIDTH);
-        self.volume_osd_height = crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT);
+        self.audio.osd_width = crate::popup_surface_w(crate::VOLUME_OSD_WIDTH);
+        self.audio.osd_height = crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT);
         if !self.surfaces.network.configured {
             self.surfaces.network.layer.commit();
         }
@@ -171,8 +171,8 @@ impl NiwoeShell {
             return;
         }
         self.shared_popup = SharedPopup::None;
-        self.volume_osd_hide_at = None;
-        self.audio_volume_dragging = false;
+        self.audio.osd_hide_at = None;
+        self.audio.volume_dragging = false;
         crate::wayland::render::unmap_layer_surface(
             &self.surfaces.network.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
@@ -185,10 +185,10 @@ impl NiwoeShell {
     /// the snapshot optimistically, reset the auto-hide timer, and redraw.
     pub(crate) fn apply_osd_volume(&mut self, qh: &QueueHandle<Self>, percent: u8) {
         crate::audio::set_default_sink_volume(percent);
-        if let Some(device) = self.audio_snapshot.default_output.as_mut() {
+        if let Some(device) = self.audio.snapshot.default_output.as_mut() {
             device.volume_percent = Some(percent);
         }
-        self.volume_osd_hide_at = Some(
+        self.audio.osd_hide_at = Some(
             std::time::Instant::now()
                 + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),
         );

@@ -9,10 +9,10 @@ impl NiwoeShell {
                 .min(8)
                 .max(self.network.wifi_networks.len().min(10)),
             SettingsCategory::Sound => self
-                .audio_snapshot
+                .audio.snapshot
                 .outputs
                 .len()
-                .max(self.audio_snapshot.inputs.len())
+                .max(self.audio.snapshot.inputs.len())
                 .min(8),
             SettingsCategory::Bluetooth => self.network.bluetooth.devices.len().min(8),
             _ => return,

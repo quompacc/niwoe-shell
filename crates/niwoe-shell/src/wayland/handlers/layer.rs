@@ -68,11 +68,11 @@ impl LayerShellHandler for NiwoeShell {
         if self.surfaces.network.layer == *layer {
             warn!("Network popup layer surface closed by compositor; recovering popup state");
             self.shared_popup = SharedPopup::None;
-            self.volume_osd_hide_at = None;
-            self.audio_volume_dragging = false;
+            self.audio.osd_hide_at = None;
+            self.audio.volume_dragging = false;
             self.surfaces.network.configured = false;
             self.network.dirty = false;
-            self.audio_dirty = false;
+            self.audio.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;
         }
@@ -364,8 +364,8 @@ impl NiwoeShell {
                     crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT),
                 );
                 self.surfaces.network.configured = true;
-                self.volume_osd_width = crate::popup_surface_w(crate::VOLUME_OSD_WIDTH);
-                self.volume_osd_height = crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT);
+                self.audio.osd_width = crate::popup_surface_w(crate::VOLUME_OSD_WIDTH);
+                self.audio.osd_height = crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT);
                 self.draw_volume_osd(qh, RepaintReason::LayerConfigure);
             }
             SharedPopup::Audio => {
@@ -392,8 +392,8 @@ impl NiwoeShell {
                     crate::popup_surface_h(AUDIO_POPUP_HEIGHT),
                 );
                 self.surfaces.network.configured = true;
-                self.audio_width = crate::popup_surface_w(AUDIO_POPUP_WIDTH);
-                self.audio_height = crate::popup_surface_h(AUDIO_POPUP_HEIGHT);
+                self.audio.popup_width = crate::popup_surface_w(AUDIO_POPUP_WIDTH);
+                self.audio.popup_height = crate::popup_surface_h(AUDIO_POPUP_HEIGHT);
                 self.draw_audio_popup(qh, RepaintReason::LayerConfigure);
             }
             SharedPopup::Network | SharedPopup::None => {

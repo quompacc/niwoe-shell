@@ -292,7 +292,8 @@ impl KeyboardHandler for NiwoeShell {
                 Keysym::Left | Keysym::Right => {
                     if matches!(deck::focused_action(), Some(QuickSettingsHit::Volume(_))) {
                         if let Some(volume) = self
-                            .audio_snapshot
+                            .audio
+                            .snapshot
                             .default_output
                             .as_ref()
                             .and_then(|d| d.volume_percent)

@@ -43,6 +43,9 @@ pub(crate) use seat::SeatInput;
 mod network;
 pub(crate) use network::NetworkUi;
 
+mod audio;
+pub(crate) use audio::AudioUi;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -269,21 +272,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) launcher_is_fullscreen: bool,
     pub(crate) launcher_visual_x: i32,
     pub(crate) launcher_visual_y: i32,
-    pub(crate) audio_width: u32,
-    pub(crate) audio_height: u32,
-    /// True while the pointer is dragging the volume slider in the volume OSD, so
-    /// motion events keep updating the level until the button is released.
-    pub(crate) audio_volume_dragging: bool,
-    /// Latest locally-previewed Quick Settings volume while the pointer is
-    /// dragging. The mixer is updated once on release to keep motion smooth.
-    pub(crate) quick_settings_volume_pending: Option<u8>,
-    /// Set by the IPC handler when a volume key arrives; the redraw pass (which
-    /// has a QueueHandle) opens/refreshes the OSD surface.
-    pub(crate) volume_osd_pending: bool,
-    /// When the OSD should auto-hide; reset on every volume change.
-    pub(crate) volume_osd_hide_at: Option<Instant>,
-    pub(crate) volume_osd_width: u32,
-    pub(crate) volume_osd_height: u32,
+    pub(crate) audio: AudioUi,
     pub(crate) tray: Tray,
     pub(crate) power: PowerState,
     pub(crate) notifications: NotificationUi,
@@ -299,14 +288,6 @@ pub(crate) struct NiwoeShell {
         std::collections::HashSet<crate::settings_view::SettingsCategory>,
     pub(crate) printer_snapshot: crate::printers::PrinterSnapshot,
     pub(crate) deck_mutation: crate::deck_mutation::DeckMutation,
-    pub(crate) audio_snapshot: crate::audio::AudioSnapshot,
-    /// Once true, the audio stack has settled (running + default sink) and the
-    /// startup re-poll stops. Until then `tick()` re-polls audio every second so
-    /// a late PipeWire/WirePlumber no longer leaves a stale muted icon (AUDIO-1).
-    pub(crate) audio_settled: bool,
-    /// Deadline after which the startup audio re-poll gives up, bounding `wpctl`
-    /// spawns on machines that never expose a sink (e.g. no audio hardware).
-    pub(crate) audio_poll_until: Instant,
     /// Launcher grid app-icons are warmed lazily on first open (keeps startup
     /// fast); this flips true once they have been warmed.
     pub(crate) launcher_icons_warmed: bool,
@@ -386,7 +367,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) settings_search: String,
     pub(crate) calendar_dirty: bool,
     pub(crate) workspace_dirty: bool,
-    pub(crate) audio_dirty: bool,
     pub(crate) calendar_popup_open: bool,
     pub(crate) workspace_popup_open: bool,
     /// Which popup the shared `network_layer` shows, if any.
