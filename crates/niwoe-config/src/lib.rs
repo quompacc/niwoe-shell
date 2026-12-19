@@ -1,4 +1,4 @@
-pub mod atomic_file;
+pub use niwoe_sys::atomic_file;
 pub mod config;
 pub mod environment;
 pub mod migration;

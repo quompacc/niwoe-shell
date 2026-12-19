@@ -6,6 +6,7 @@ edition = "2021"
 
 [dependencies]
 niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-sys = { path = "../niwoe-sys" }
 serde = { version = "1", features = ["derive"] }
 toml = "0.8.23"
 tracing = { workspace = true }

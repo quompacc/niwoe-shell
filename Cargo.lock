@@ -655,6 +655,7 @@ dependencies = [
 name = "niwoe-config"
 version = "0.5.1"
 dependencies = [
+ "niwoe-sys",
  "niwoe-tokens",
  "serde",
  "toml",
@@ -706,6 +707,7 @@ name = "niwoe-niri"
 version = "0.5.1"
 dependencies = [
  "niri-ipc",
+ "niwoe-sys",
  "serde_json",
  "tracing",
 ]

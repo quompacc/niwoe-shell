@@ -106,42 +106,11 @@ pub(crate) fn write_generated_in(
     write_atomic(&target, content.as_bytes())
 }
 
-/// Unique sibling temp file (`create_new`), fsync, rename; an existing file
-/// keeps its permission bits, a new one gets 0644 because niri reads it.
-/// (Same scheme as `niwoe_config::atomic_file`; this crate stays free of
-/// other NIWOE dependencies.)
+/// Crash-safe replacement; an existing file keeps its permission bits, a new
+/// one gets 0644 because niri reads it. A symlink in `generated/` is replaced,
+/// not followed.
 fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    use std::{
-        io::Write,
-        os::unix::fs::{OpenOptionsExt, PermissionsExt},
-        time::{SystemTime, UNIX_EPOCH},
-    };
-    let mode = fs::metadata(path)
-        .map(|m| m.permissions().mode() & 0o7777)
-        .unwrap_or(0o644);
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or_default();
-    let mut name = std::ffi::OsString::from(".");
-    name.push(path.file_name().unwrap_or_default());
-    name.push(format!(".{}-{nanos}.tmp", std::process::id()));
-    let temp = path.with_file_name(name);
-    let result = (|| {
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(mode)
-            .open(&temp)?;
-        file.set_permissions(fs::Permissions::from_mode(mode))?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        fs::rename(&temp, path)
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(&temp);
-    }
-    result
+    niwoe_sys::atomic_file::write_atomic_in_place(path, bytes, niwoe_sys::atomic_file::MODE_SHARED)
 }
 
 fn validate(config: &Path) -> io::Result<()> {

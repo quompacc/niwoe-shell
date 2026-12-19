@@ -22,17 +22,22 @@ pub const MODE_PRIVATE: u32 = 0o600;
 /// followed, so a dotfile manager's link stays a link. Missing parent
 /// directories are created.
 pub fn write_atomic(path: &Path, bytes: &[u8], default_mode: u32) -> io::Result<()> {
-    let target = resolve_target(path);
+    write_atomic_in_place(&resolve_target(path), bytes, default_mode)
+}
+
+/// [`write_atomic`] without following a symlink: a symlinked `path` is
+/// replaced by a regular file (niri's generated files, which NIWOE owns).
+pub fn write_atomic_in_place(target: &Path, bytes: &[u8], default_mode: u32) -> io::Result<()> {
     let parent = target
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(parent)?;
-    let mode = fs::metadata(&target)
+    let mode = fs::metadata(target)
         .map(|m| m.permissions().mode() & 0o7777)
         .unwrap_or(default_mode);
 
-    let temp = temp_path(&target);
+    let temp = temp_path(target);
     let result = (|| -> io::Result<()> {
         let mut file = OpenOptions::new()
             .write(true)
@@ -43,7 +48,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8], default_mode: u32) -> io::Result<
         file.set_permissions(Permissions::from_mode(mode))?;
         file.write_all(bytes)?;
         file.sync_all()?;
-        fs::rename(&temp, &target)
+        fs::rename(&temp, target)
     })();
     if result.is_err() {
         let _ = fs::remove_file(&temp);
@@ -142,6 +147,20 @@ mod tests {
             .file_type()
             .is_symlink());
         assert_eq!(fs::read(&real).unwrap(), b"new");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn in_place_replaces_a_symlink_instead_of_following_it() {
+        let d = dir("inplace");
+        let real = d.join("real.kdl");
+        let link = d.join("link.kdl");
+        fs::write(&real, "old").unwrap();
+        symlink(&real, &link).unwrap();
+        write_atomic_in_place(&link, b"new", MODE_SHARED).unwrap();
+        assert!(fs::symlink_metadata(&link).unwrap().file_type().is_file());
+        assert_eq!(fs::read(&link).unwrap(), b"new");
+        assert_eq!(fs::read(&real).unwrap(), b"old");
         let _ = fs::remove_dir_all(&d);
     }
 
