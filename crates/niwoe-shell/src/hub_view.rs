@@ -270,10 +270,11 @@ pub(crate) fn draw_hub(
 }
 
 fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, ink: &Ink) {
-    let hint = match (input.searching, input.query.is_empty()) {
-        (false, _) => "Super + Leertaste",
-        (true, true) => "Esc zurück",
-        (true, false) => "Esc schließt",
+    // Esc leaves a listing for the Hub at rest, with or without a query.
+    let hint = if input.searching {
+        "Esc zurück"
+    } else {
+        "Super + Leertaste"
     };
     let placeholder = if input.searching {
         "Alle Programme"

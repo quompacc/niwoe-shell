@@ -166,7 +166,7 @@ pub(super) fn draw_results(
         height: H.hint_height,
     };
     let mut x = hints.x;
-    for hint in ["↑ ↓ wählen", "Enter öffnen", "Esc schließen"] {
+    for hint in ["↑ ↓ wählen", "Enter öffnen", "Esc zurück"] {
         text_at(pm, hint, x, hints, CAPTION, ink.dim);
         x += measure_text(hint, CAPTION).0 + niwoe_tokens::Spacing::DEFAULT.xl;
     }
