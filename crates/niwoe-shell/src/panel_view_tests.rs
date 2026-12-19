@@ -27,6 +27,7 @@ fn status_notifier_label_prefers_title_then_icon_then_service() {
             title: Some("Dropbox".to_string()),
             icon_name: Some("cloud-sync".to_string()),
             menu_path: Some("/Menu".to_string()),
+            item_is_menu: false,
         }),
         "DR"
     );
@@ -37,6 +38,7 @@ fn status_notifier_label_prefers_title_then_icon_then_service() {
             title: None,
             icon_name: Some("cloud-sync".to_string()),
             menu_path: None,
+            item_is_menu: false,
         }),
         "CL"
     );
@@ -47,6 +49,7 @@ fn status_notifier_label_prefers_title_then_icon_then_service() {
             title: None,
             icon_name: None,
             menu_path: None,
+            item_is_menu: false,
         }),
         "SE"
     );
@@ -57,6 +60,7 @@ fn status_notifier_label_prefers_title_then_icon_then_service() {
             title: None,
             icon_name: None,
             menu_path: None,
+            item_is_menu: false,
         }),
         "NM"
     );

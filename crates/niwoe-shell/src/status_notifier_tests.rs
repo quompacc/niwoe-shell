@@ -3,9 +3,9 @@ use std::collections::HashMap;
 use zbus::zvariant::{OwnedValue, Structure, Value};
 
 use super::{
-    normalize_menu_label, normalize_service, parse_dbus_menu_layout, parse_registration,
-    snapshot_items, DbusMenuItemKind, DbusMenuLayoutNode, DbusMenuProperties, Registration,
-    StatusNotifierItem, WatcherState,
+    method_unsupported, normalize_menu_label, normalize_service, parse_dbus_menu_layout,
+    parse_registration, snapshot_items, DbusMenuItemKind, DbusMenuLayoutNode, DbusMenuProperties,
+    Registration, StatusNotifierItem, WatcherState,
 };
 
 fn text_value(value: &'static str) -> OwnedValue {
@@ -40,6 +40,7 @@ fn a_vanished_owner_takes_its_items_along() {
                 title: None,
                 icon_name: None,
                 menu_path: None,
+                item_is_menu: false,
             },
         );
         state.owners.insert(service.to_string(), owner.to_string());
@@ -123,6 +124,7 @@ fn a_path_item_leaves_with_its_connection() {
             title: None,
             icon_name: None,
             menu_path: None,
+            item_is_menu: false,
         },
     );
     state.owners.insert(id.clone(), ":1.45".to_string());
@@ -150,6 +152,7 @@ fn snapshot_items_is_sorted_and_stable() {
             title: None,
             icon_name: None,
             menu_path: None,
+            item_is_menu: false,
         },
     );
     state.items.insert(
@@ -160,6 +163,7 @@ fn snapshot_items_is_sorted_and_stable() {
             title: Some("A".to_string()),
             icon_name: Some("a-icon".to_string()),
             menu_path: Some("/Menu".to_string()),
+            item_is_menu: false,
         },
     );
     assert_eq!(
@@ -170,14 +174,16 @@ fn snapshot_items_is_sorted_and_stable() {
                 path: "/StatusNotifierItem".to_string(),
                 title: Some("A".to_string()),
                 icon_name: Some("a-icon".to_string()),
-                menu_path: Some("/Menu".to_string())
+                menu_path: Some("/Menu".to_string()),
+                item_is_menu: false,
             },
             StatusNotifierItem {
                 service: "z".to_string(),
                 path: "/StatusNotifierItem".to_string(),
                 title: None,
                 icon_name: None,
-                menu_path: None
+                menu_path: None,
+                item_is_menu: false,
             }
         ]
     );
@@ -263,4 +269,18 @@ fn display_entries_flattens_children_with_depth() {
     assert_eq!(entries[0].depth, 0);
     assert_eq!(entries[1].id, 2);
     assert_eq!(entries[1].depth, 1);
+}
+
+#[test]
+fn only_a_missing_method_falls_back_to_the_menu() {
+    assert!(method_unsupported(
+        "org.freedesktop.DBus.Error.UnknownMethod"
+    ));
+    assert!(method_unsupported(
+        "org.freedesktop.DBus.Error.NotSupported"
+    ));
+    assert!(!method_unsupported("org.freedesktop.DBus.Error.NoReply"));
+    assert!(!method_unsupported(
+        "org.freedesktop.DBus.Error.ServiceUnknown"
+    ));
 }

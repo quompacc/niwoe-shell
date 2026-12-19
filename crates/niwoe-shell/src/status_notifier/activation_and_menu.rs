@@ -1,7 +1,14 @@
-fn forward_item_activation(item: StatusNotifierItem, point: ActivationPoint, kind: ActivationKind) {
-    let service = item.service;
-    let path = item.path;
-    let title = item.title.unwrap_or_default();
+/// Call `kind` on the item on a worker thread. An item that does not offer
+/// `Activate` gets its menu opened instead; `tx` carries the menu back.
+fn forward_item_activation(
+    item: StatusNotifierItem,
+    point: ActivationPoint,
+    kind: ActivationKind,
+    tx: Option<cchannel::Sender<DbusEvent>>,
+) {
+    let service = item.service.clone();
+    let path = item.path.clone();
+    let title = item.title.clone().unwrap_or_default();
     let builder = std::thread::Builder::new().name(format!("status-notifier-{}", kind.log_name()));
     if let Err(e) = builder.spawn(move || {
         let rt = match tokio::runtime::Builder::new_current_thread()
@@ -30,6 +37,17 @@ fn forward_item_activation(item: StatusNotifierItem, point: ActivationPoint, kin
                         method = kind.method_name(),
                         "status-notifier: activation forwarded"
                     );
+                }
+                Err(zbus::Error::MethodError(name, ..))
+                    if kind == ActivationKind::Activate && method_unsupported(name.as_str()) =>
+                {
+                    debug!(
+                        service = %service,
+                        method = kind.method_name(),
+                        error = %name,
+                        "status-notifier: method not offered; opening the item's menu"
+                    );
+                    context_menu_item(item, point, tx);
                 }
                 Err(e) => {
                     warn!(
@@ -309,6 +327,7 @@ async fn resolve_item_details(
         title: None,
         icon_name: None,
         menu_path: None,
+        item_is_menu: false,
     };
     let proxy = match Proxy::new(connection, service, path, "org.kde.StatusNotifierItem").await {
         Ok(proxy) => proxy,
@@ -321,6 +340,7 @@ async fn resolve_item_details(
     item.title = read_string_property(&proxy, service, "Title").await;
     item.icon_name = read_string_property(&proxy, service, "IconName").await;
     item.menu_path = read_object_path_property(&proxy, service, "Menu").await;
+    item.item_is_menu = proxy.get_property::<bool>("ItemIsMenu").await.unwrap_or(false);
     item
 }
 

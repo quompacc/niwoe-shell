@@ -24,6 +24,8 @@ pub(crate) struct StatusNotifierItem {
     pub title: Option<String>,
     pub icon_name: Option<String>,
     pub menu_path: Option<String>,
+    /// The item only has a menu: a left click opens it (`ItemIsMenu`).
+    pub item_is_menu: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -353,12 +355,33 @@ pub fn spawn() -> std::io::Result<StatusNotifierSource> {
     Ok(StatusNotifierSource { rx, tx })
 }
 
-pub(crate) fn activate_item(item: StatusNotifierItem, point: ActivationPoint) {
-    forward_item_activation(item, point, ActivationKind::Activate);
+/// Left click. An item that is only a menu (`ItemIsMenu`), or that
+/// answers `Activate` as unknown (Ayatana/libappindicator items such as
+/// nm-applet), opens its menu like a right click, as other trays do.
+pub(crate) fn activate_item(
+    item: StatusNotifierItem,
+    point: ActivationPoint,
+    tx: Option<cchannel::Sender<DbusEvent>>,
+) {
+    if item.item_is_menu {
+        debug!(service = %item.service, "status-notifier: item is a menu; opening it");
+        context_menu_item(item, point, tx);
+        return;
+    }
+    forward_item_activation(item, point, ActivationKind::Activate, tx);
 }
 
 pub(crate) fn secondary_activate_item(item: StatusNotifierItem, point: ActivationPoint) {
-    forward_item_activation(item, point, ActivationKind::SecondaryActivate);
+    forward_item_activation(item, point, ActivationKind::SecondaryActivate, None);
+}
+
+/// Whether a D-Bus error says the item does not offer the method, as
+/// opposed to a call that failed.
+fn method_unsupported(error_name: &str) -> bool {
+    matches!(
+        error_name,
+        "org.freedesktop.DBus.Error.UnknownMethod" | "org.freedesktop.DBus.Error.NotSupported"
+    )
 }
 
 pub(crate) fn activate_menu_item(service: String, menu_path: String, item_id: i32) {
@@ -389,7 +412,7 @@ pub(crate) fn context_menu_item(
 ) {
     let service = item.service.clone();
     let menu_path = item.menu_path.clone();
-    forward_item_activation(item, point, ActivationKind::ContextMenu);
+    forward_item_activation(item, point, ActivationKind::ContextMenu, None);
     if let Some(menu_path) = menu_path {
         inspect_dbus_menu(service, menu_path, point, tx);
     }

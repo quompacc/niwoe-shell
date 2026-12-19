@@ -161,7 +161,7 @@ impl NiwoeShell {
                         y = point.y,
                         "status-notifier: panel item clicked"
                     );
-                    status_notifier::activate_item(item.clone(), point);
+                    status_notifier::activate_item(item.clone(), point, self.tray.tx.clone());
                 }
             }
             ClickAction::Clock => {
