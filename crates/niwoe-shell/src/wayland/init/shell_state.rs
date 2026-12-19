@@ -46,6 +46,8 @@ NiwoeShell {
         calendar_buffer: None,
         workspace_buffer: None,
         network_buffer: None,
+        desktop_buffer: None,
+        wallpaper: Default::default(),
         notification_buffer: None,
         pool,
         width: 1024,

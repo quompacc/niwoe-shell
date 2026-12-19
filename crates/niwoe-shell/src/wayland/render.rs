@@ -42,6 +42,7 @@ include!("render/launcher.rs");
 include!("render/calendar_workspace.rs");
 include!("render/network_audio.rs");
 include!("render/notifications.rs");
+include!("render/wallpaper.rs");
 
 /// German month name from a 1-based month number.
 fn german_month_name(month: u8) -> &'static str {

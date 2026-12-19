@@ -50,9 +50,10 @@ pub(crate) fn initialize(
     );
     desktop_layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
     desktop_layer.set_size(0, 0);
-    desktop_layer.set_exclusive_zone(0);
+    // -1: reach under the panel too, which is glass over the wallpaper.
+    desktop_layer.set_exclusive_zone(-1);
     desktop_layer.set_keyboard_interactivity(KeyboardInteractivity::None);
-    info!("Desktop background surface created without input buffer");
+    info!("Desktop background surface created");
 
     let desktop_menu_surface = compositor.create_surface(&qh);
     let desktop_menu_layer = layer_shell.create_layer_surface(

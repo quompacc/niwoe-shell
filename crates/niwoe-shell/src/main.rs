@@ -48,6 +48,7 @@ mod ui;
 mod updates;
 mod users;
 mod wake;
+mod wallpaper_render;
 mod wayland;
 mod widget_action;
 mod widget_traversal;

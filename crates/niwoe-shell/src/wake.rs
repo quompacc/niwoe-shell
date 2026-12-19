@@ -48,6 +48,7 @@ impl crate::wayland::NiwoeShell {
         self.poll_launcher_icons_warm(qh);
         self.poll_settings_refresh(qh);
         self.poll_deck_mutations(qh);
+        self.show_wallpaper();
         if let Some(path) = self.poll_wallpaper_picker() {
             let mode = self.wallpaper_mode;
             self.apply_wallpaper(qh, path, mode);

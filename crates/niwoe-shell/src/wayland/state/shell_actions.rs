@@ -76,6 +76,7 @@ impl NiwoeShell {
         self.wallpaper_path = Some(path);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Wallpaper);
         self.wallpaper_mode = mode;
+        self.request_wallpaper();
         tracing::info!(
             "Wallpaper applied: path={:?} mode={:?}",
             self.wallpaper_path,
@@ -168,6 +169,7 @@ impl NiwoeShell {
         }
         self.theme = theme_manager.current().config.clone();
         self.theme_name = name.clone();
+        self.request_wallpaper();
         self.available_themes = theme_manager.available_themes();
         self.icon_cache = super::init::assets::build_icon_cache(&self.theme, &self.pinned_apps);
         crate::panel_view::warm_status_notifier_icons(

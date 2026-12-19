@@ -262,6 +262,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) calendar_buffer: Option<Buffer>,
     pub(crate) workspace_buffer: Option<Buffer>,
     pub(crate) network_buffer: Option<Buffer>,
+    pub(crate) desktop_buffer: Option<Buffer>,
+    pub(crate) wallpaper: crate::wallpaper_render::Renderer,
     pub(crate) notification_buffer: Option<Buffer>,
     pub(crate) pool: SlotPool,
     pub(crate) width: u32,

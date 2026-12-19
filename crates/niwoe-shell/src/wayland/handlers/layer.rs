@@ -123,10 +123,16 @@ impl LayerShellHandler for NiwoeShell {
             self.desktop_configured = true;
             self.desktop_width = width.max(1);
             self.desktop_height = height.max(1);
-            crate::wayland::render::unmap_layer_surface(
-                &self.desktop_layer,
-                smithay_client_toolkit::shell::wlr_layer::Layer::Background,
-            );
+            if self.desktop_buffer.is_some() {
+                // Keep the old picture until the new size is ready.
+                smithay_client_toolkit::shell::WaylandSurface::commit(&self.desktop_layer);
+            } else {
+                crate::wayland::render::unmap_layer_surface(
+                    &self.desktop_layer,
+                    smithay_client_toolkit::shell::wlr_layer::Layer::Background,
+                );
+            }
+            self.request_wallpaper();
         } else if self.desktop_menu_layer == *layer {
             // Re-assert the menu's current desired geometry. desktop_menu_width /
             // desktop_menu_height are maintained by open_desktop_context_menu and
