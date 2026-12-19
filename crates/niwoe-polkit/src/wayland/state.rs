@@ -112,10 +112,9 @@ impl AppState {
             return;
         }
         if result.ok {
-            let uid = active.identity.uid;
-            let username = active.identity.username.clone();
-            info!(uid, username = %username, "polkit: PAM success");
-            self.finish(Outcome::Authenticated { uid, username }, qh);
+            let identity = &active.identity;
+            info!(uid = identity.uid, username = %identity.username, "polkit: PAM success");
+            self.finish(Outcome::Authenticated, qh);
         } else {
             active.retries += 1;
             active.status = ui::Status::Failed;

@@ -5,10 +5,9 @@
 // `unix-session`, and serializes incoming BeginAuthentication requests
 // onto a calloop channel for the UI main loop to handle.
 //
-// On the way back, `Outcome::Authenticated{uid, identity}` triggers an
-// `AuthenticationAgentResponse2(uid, cookie, identity)` call against
-// polkitd before BeginAuthentication returns Ok — which is what polkit
-// uses to actually grant the action.
+// On the way back, the UI's `Outcome` ends BeginAuthentication. The
+// setuid `polkit-agent-helper-1` that ran PAM has already answered
+// polkitd, which is what grants the action.
 
 use std::collections::HashMap;
 use std::io;
@@ -43,9 +42,6 @@ pub struct Identity {
 pub struct AuthRequest {
     pub action_id: String,
     pub message: String,
-    // polkit-Protokolldaten, noch nicht im Auth-Dialog gerendert.
-    #[allow(dead_code)]
-    pub icon_name: String,
     pub details: HashMap<String, String>,
     pub cookie: String,
     pub identities: Vec<Identity>,
@@ -57,9 +53,8 @@ pub struct AuthRequest {
 /// Result of a single BeginAuthentication round.
 pub enum Outcome {
     /// PAM succeeded. Response2 an polkitd macht der setuid-Helper, nicht
-    /// der Agent — die Felder sind hier nur informativ.
-    #[allow(dead_code)]
-    Authenticated { uid: u32, username: String },
+    /// der Agent.
+    Authenticated,
     /// User dismissed or PAM failed after retries. polkitd treats this
     /// as "not authorised".
     Cancelled,
@@ -101,6 +96,8 @@ impl AgentService {
     ) -> zbus::fdo::Result<()> {
         self.check_caller(&header)?;
         check_cookie(&cookie)?;
+        // The dialog shows no per-action icon.
+        drop(icon_name);
         let ids = parse_identities(&identities);
         if ids.is_empty() {
             warn!(action_id, "polkit: no usable identities, declining");
@@ -123,7 +120,6 @@ impl AgentService {
         let req = AuthRequest {
             action_id,
             message,
-            icon_name,
             details,
             cookie: cookie.clone(),
             identities: ids,

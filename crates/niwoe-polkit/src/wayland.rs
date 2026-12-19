@@ -87,9 +87,6 @@ struct PopupSurface {
     buffer: Option<wl_buffer::WlBuffer>,
 }
 
-// PopupSurface is only ever touched on the main thread (calloop driver).
-unsafe impl Send for AppState {}
-
 const POPUP_W: u32 = ui::CARD_W;
 /// Requests waiting behind the open dialog at most; more are declined.
 const MAX_QUEUED: usize = 8;
