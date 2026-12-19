@@ -21,6 +21,7 @@ pub(crate) struct Ink {
     pub(crate) selected: Color,
     pub(crate) accent_soft: Color,
     pub(crate) border: Color,
+    pub(crate) error: Color,
 }
 
 impl Ink {
@@ -34,6 +35,22 @@ impl Ink {
             selected: with_alpha(p.text, H.selected_alpha),
             accent_soft: with_alpha(p.accent, H.accent_alpha),
             border: crate::ui::tokens::glass_border_from_config(config),
+            error: p.error,
+        }
+    }
+
+    /// The same colours for a BGRA canvas (the shell's shm buffers).
+    pub(crate) fn bgra(self) -> Self {
+        let swap = crate::ui::tokens::bgra_color;
+        Self {
+            text: swap(self.text),
+            dim: swap(self.dim),
+            accent: swap(self.accent),
+            fill: swap(self.fill),
+            selected: swap(self.selected),
+            accent_soft: swap(self.accent_soft),
+            border: swap(self.border),
+            error: swap(self.error),
         }
     }
 }

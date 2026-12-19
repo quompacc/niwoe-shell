@@ -1,22 +1,41 @@
 use super::*;
-use crate::panel_view::status_symbols::{self, Symbol};
-use niwoe_tokens::{Controls, Spacing};
 
+/// Whether the Bluetooth and the power-profile tile are shown.
+fn optional_tiles(state: &QuickSettingsState<'_>) -> (bool, bool) {
+    (
+        state.bluetooth.adapter_present || state.bluetooth_pending,
+        state.power_profile.is_some() || state.power_status != crate::deck_mutation::Status::Idle,
+    )
+}
+
+/// The card's height for what it shows: one or two rows of tiles.
+pub(crate) fn card_height(state: &QuickSettingsState<'_>) -> u32 {
+    let (bluetooth, profile) = optional_tiles(state);
+    let tiles = 2 + i32::from(bluetooth) + i32::from(profile);
+    let q = QuickSettings::DEFAULT;
+    q.height_for((tiles + 1) / 2).min(q.height) as u32
+}
+
+/// The connection tiles, two per row, below `area.y`. Missing hardware or
+/// services are left out, not shown as dead entries (DESIGN.md, "Nicht
+/// verfügbare Funktionen werden ausgeblendet"). Returns the bottom edge.
 pub(super) fn draw(
-    painter: &mut Painter<'_>,
-    font: &RefCell<Option<TextRenderer>>,
-    theme: &ThemeConfig,
-    rect: Rect,
+    pm: &mut PixmapMut<'_>,
+    ink: &Ink,
+    area: UiRect,
     state: &QuickSettingsState<'_>,
-) {
-    let (network_label, network_detail, network_symbol) = match state.network {
+) -> i32 {
+    let q = QuickSettings::DEFAULT;
+    let (network_label, network_detail, network_symbol, network_on) = match state.network {
         NetworkState::Connected {
             kind: ConnectionKind::Wifi { .. },
             ..
-        } => ("WLAN", "Verbunden", Symbol::Wifi(true)),
-        NetworkState::Connected { .. } => ("Netzwerk", "Verbunden", Symbol::Wired(true)),
-        NetworkState::Disconnected => ("WLAN", "Getrennt", Symbol::Wifi(false)),
-        NetworkState::Offline => ("WLAN", "Fehlt", Symbol::Wifi(false)),
+        } => ("WLAN", "Verbunden", StatusSymbol::Wifi(true), true),
+        NetworkState::Connected { .. } => {
+            ("Netzwerk", "Verbunden", StatusSymbol::Wired(true), true)
+        }
+        NetworkState::Disconnected => ("WLAN", "Getrennt", StatusSymbol::Wifi(false), false),
+        NetworkState::Offline => ("WLAN", "Fehlt", StatusSymbol::Wifi(false), false),
     };
     let bluetooth_ready = state.bluetooth.adapter_present && !state.bluetooth_pending;
     let bluetooth_detail = if state.bluetooth_pending {
@@ -36,131 +55,89 @@ pub(super) fn draw(
         (_, Some(PowerProfile::Performance)) => "Maximal",
         (_, None) => "Fehlt",
     };
-    // Missing hardware or services are left out, not shown as dead entries
-    // (DESIGN.md, "Nicht verfügbare Funktionen werden ausgeblendet").
-    let bluetooth_shown = state.bluetooth.adapter_present || state.bluetooth_pending;
-    let profile_shown =
-        state.power_profile.is_some() || state.power_status != crate::deck_mutation::Status::Idle;
+    let (bluetooth_shown, profile_shown) = optional_tiles(state);
+    // (label, detail, symbol, clickable, lit, slot, shown)
     let entries = [
         (
             network_label,
             network_detail,
             network_symbol,
             !matches!(state.network, NetworkState::Offline),
+            network_on,
             &NETWORK,
             true,
         ),
         (
             "Bluetooth",
             bluetooth_detail,
-            Symbol::Bluetooth,
+            StatusSymbol::Bluetooth,
             bluetooth_ready,
+            bluetooth_ready && state.bluetooth.powered,
             &BLUETOOTH,
             bluetooth_shown,
         ),
-        ("Anzeige", "Öffnen", Symbol::Display, true, &DISPLAY, true),
+        (
+            "Anzeige",
+            "Öffnen",
+            StatusSymbol::Display,
+            true,
+            false,
+            &DISPLAY,
+            true,
+        ),
         (
             "Leistung",
             profile_detail,
-            Symbol::Performance,
+            StatusSymbol::Performance,
             state.power_profile.is_some()
                 && state.power_status != crate::deck_mutation::Status::Pending,
+            false,
             &POWER_PROFILE,
             profile_shown,
         ),
     ];
-    for (.., slot, shown) in &entries {
-        if !shown {
-            slot.with(|slot| slot.set(ZERO_RECT));
+    let half = (area.width - q.tile_gap) / 2;
+    let mut bottom = area.y;
+    let shown = entries.into_iter().filter(|entry| {
+        if !entry.6 {
+            entry.5.with(|slot| slot.set(ZERO_RECT));
         }
-    }
-    let gap = QuickSettings::DEFAULT.tile_gap;
-    let count = entries.iter().filter(|entry| entry.5).count().max(1) as i32;
-    let width = (rect.w - gap * (count - 1)) / count;
-    let size = Controls::MIN_HEIGHT + Spacing::DEFAULT.sm;
-    let shown = entries.into_iter().filter(|entry| entry.5);
-    for (index, (label, detail, symbol, enabled, slot, _)) in shown.enumerate() {
-        let cell = Rect {
-            x: rect.x + index as i32 * (width + gap),
-            w: width,
-            ..rect
-        };
-        let circle = Rect {
-            x: cell.x + (cell.w - size) / 2,
-            y: cell.y,
-            w: size,
-            h: size,
-        };
-        painter.roundish_rect_with_radius(circle, glass_border_from_config(theme), size / 2);
-        let border = Controls::BORDER;
-        painter.roundish_rect_with_radius(
-            Rect {
-                x: circle.x + border,
-                y: circle.y + border,
-                w: circle.w - border * 2,
-                h: circle.h - border * 2,
+        entry.6
+    });
+    for (index, (label, detail, symbol, enabled, lit, slot, _)) in shown.enumerate() {
+        let (col, row) = ((index % 2) as i32, (index / 2) as i32);
+        let cell = rect(
+            area.x + col * (half + q.tile_gap),
+            area.y + row * (q.tile_height + q.tile_gap),
+            if col == 1 {
+                area.width - half - q.tile_gap
+            } else {
+                half
             },
-            theme.colors.surface,
-            size / 2,
+            q.tile_height,
         );
-        draw_symbol(painter, theme, circle, symbol, enabled);
-        for (value, baseline, dim) in [
-            (label, circle.y + size + Spacing::DEFAULT.lg, !enabled),
-            (detail, circle.y + size + Spacing::DEFAULT.xxl, true),
-        ] {
-            let x = cell.x + (cell.w - measure(font, value)).max(0) / 2;
-            painter.text_clipped(
-                font,
-                value,
-                x,
-                baseline,
-                cell.x + cell.w - x,
-                if dim {
-                    glass_dim_from_config(theme)
-                } else {
-                    glass_foreground_from_config(theme)
-                },
-            );
-        }
-        slot.with(|slot| slot.set(if enabled { cell } else { ZERO_RECT }));
+        tile(pm, ink, cell, false);
+        let icon = icon_box(pm, ink, cell, lit);
+        let color = if lit {
+            ink.accent
+        } else if enabled {
+            ink.text
+        } else {
+            ink.dim
+        };
+        status_icon(pm, symbol, icon, color);
+        let x = icon.x + icon.width + q.tile_padding;
+        two_lines(
+            pm,
+            ink,
+            x,
+            cell,
+            cell.x + cell.width - x - q.tile_padding,
+            label,
+            detail,
+        );
+        slot.with(|slot| slot.set(if enabled { hit(cell) } else { ZERO_RECT }));
+        bottom = cell.y + cell.height;
     }
-    draw_panel(painter, theme, rect);
-}
-
-pub(super) fn draw_symbol(
-    painter: &mut Painter<'_>,
-    theme: &ThemeConfig,
-    rect: Rect,
-    symbol: Symbol,
-    enabled: bool,
-) {
-    let color = if enabled {
-        glass_foreground_from_config(theme)
-    } else {
-        glass_dim_from_config(theme)
-    };
-    // Painter stores premultiplied BGRA. Swap the artwork color before using
-    // tiny-skia's premultiplied RGBA compositor on that buffer. The existing
-    // bounded icon cache also keys this color; no decode/conversion per frame.
-    let color = niwoe_config::Color {
-        r: color.b,
-        b: color.r,
-        ..color
-    };
-    let Some(icon) = status_symbols::icon(symbol, color) else {
-        return;
-    };
-    let Some(mut target) =
-        tiny_skia::PixmapMut::from_bytes(painter.data, painter.width as u32, painter.height as u32)
-    else {
-        return;
-    };
-    target.draw_pixmap(
-        rect.x + (rect.w - icon.width() as i32) / 2,
-        rect.y + (rect.h - icon.height() as i32) / 2,
-        icon.as_ref(),
-        &tiny_skia::PixmapPaint::default(),
-        tiny_skia::Transform::identity(),
-        None,
-    );
+    bottom
 }

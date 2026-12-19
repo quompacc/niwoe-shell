@@ -65,6 +65,33 @@ thread_local! {
     static QUICK_SETTINGS_ACTIVE: Cell<bool> = const { Cell::new(false) };
 }
 
+impl<'a> NetworkPopupState<'a> {
+    fn quick_settings(&self) -> crate::quick_settings_popup::QuickSettingsState<'a> {
+        crate::quick_settings_popup::QuickSettingsState {
+            network: self.network,
+            audio: self.audio,
+            bluetooth: self.bluetooth,
+            bluetooth_pending: self.bluetooth_pending,
+            volume_preview: self.volume_preview,
+            audio_status: self.audio_status,
+            power_status: self.power_status,
+            power_profile: self.power_profile,
+            workspace_name: self.workspace_name,
+            power_armed: self.power_armed,
+            logout_armed: self.logout_armed,
+        }
+    }
+
+    /// The card's height: the status menu fits its content, the Wi-Fi list
+    /// uses the whole surface.
+    pub fn card_height(&self) -> u32 {
+        match self.active_tab {
+            NetworkTab::Status => crate::quick_settings_popup::card_height(&self.quick_settings()),
+            NetworkTab::Wifi => NETWORK_POPUP_HEIGHT,
+        }
+    }
+}
+
 pub fn draw_network_popup(
     painter: &mut Painter<'_>,
     font: &RefCell<Option<TextRenderer>>,
@@ -76,24 +103,7 @@ pub fn draw_network_popup(
             QUICK_SETTINGS_ACTIVE.with(|active| active.set(true));
             // No stale Wi-Fi row hit targets while the status tab is shown.
             WIFI_ROW_RECTS.with(|r| r.borrow_mut().clear());
-            crate::quick_settings_popup::draw(
-                painter,
-                font,
-                theme,
-                crate::quick_settings_popup::QuickSettingsState {
-                    network: state.network,
-                    audio: state.audio,
-                    bluetooth: state.bluetooth,
-                    bluetooth_pending: state.bluetooth_pending,
-                    volume_preview: state.volume_preview,
-                    audio_status: state.audio_status,
-                    power_status: state.power_status,
-                    power_profile: state.power_profile,
-                    workspace_name: state.workspace_name,
-                    power_armed: state.power_armed,
-                    logout_armed: state.logout_armed,
-                },
-            );
+            crate::quick_settings_popup::draw(painter, font, theme, state.quick_settings());
         }
         NetworkTab::Wifi => {
             QUICK_SETTINGS_ACTIVE.with(|active| active.set(false));

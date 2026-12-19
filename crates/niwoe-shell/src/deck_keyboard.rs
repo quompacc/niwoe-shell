@@ -15,10 +15,10 @@ fn focus_targets() -> Vec<(Rect, QuickSettingsHit)> {
             QuickSettingsHit::PowerProfile,
         ),
         (WORKSPACE.with(Cell::get), QuickSettingsHit::Workspace),
+        (SETTINGS.with(Cell::get), QuickSettingsHit::Settings),
         (LOCK.with(Cell::get), QuickSettingsHit::Lock),
         (LOGOUT.with(Cell::get), QuickSettingsHit::Logout),
         (POWER_OFF.with(Cell::get), QuickSettingsHit::PowerOff),
-        (SETTINGS.with(Cell::get), QuickSettingsHit::Settings),
     ]
     .into_iter()
     .filter(|(rect, _)| rect.w > 0 && rect.h > 0)
@@ -67,21 +67,5 @@ fn draw_keyboard_focus(painter: &mut Painter<'_>, theme: &ThemeConfig) {
     else {
         return;
     };
-    let line = niwoe_tokens::Controls::FOCUS_WIDTH;
-    for edge in [
-        Rect { h: line, ..rect },
-        Rect {
-            y: rect.y + rect.h - line,
-            h: line,
-            ..rect
-        },
-        Rect { w: line, ..rect },
-        Rect {
-            x: rect.x + rect.w - line,
-            w: line,
-            ..rect
-        },
-    ] {
-        painter.rect(edge, theme.colors.accent);
-    }
+    painter.focus(rect, theme.colors.accent, niwoe_tokens::Hub::DEFAULT.tile_radius);
 }

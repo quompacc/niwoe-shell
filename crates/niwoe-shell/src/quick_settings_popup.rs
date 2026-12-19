@@ -1,16 +1,23 @@
 use std::cell::{Cell, RefCell};
 
 use niwoe_config::ThemeConfig;
-use niwoe_tokens::{Interaction, QuickSettings};
+use niwoe_tokens::QuickSettings;
 
 use crate::{
     audio::AudioSnapshot,
+    glass_kit::{draw_symbol, fill, outline, section_label, text_at, Ink},
     network::{ConnectionKind, NetworkState},
+    panel_view::status_symbols::Symbol as StatusSymbol,
     popup_card::draw_card_body,
     power_profile::PowerProfile,
-    ui::tokens::{glass_border_from_config, glass_dim_from_config, glass_foreground_from_config},
     Painter, Rect, TextRenderer,
 };
+use niwoe_ui::{
+    effect::{measure_text, truncate_to_fit, Symbol},
+    paint::Rect as UiRect,
+    style::Color,
+};
+use tiny_skia::PixmapMut;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QuickSettingsHit {
@@ -63,323 +70,334 @@ pub struct QuickSettingsState<'a> {
     pub logout_armed: bool,
 }
 
+/// The status menu (approved draft, round 5): sound, connections, the
+/// workspace and the session, as tiles on the glass card like the Hub's.
 pub fn draw(
     painter: &mut Painter<'_>,
-    font: &RefCell<Option<TextRenderer>>,
+    _font: &RefCell<Option<TextRenderer>>,
     theme: &ThemeConfig,
     state: QuickSettingsState<'_>,
 ) {
     let q = QuickSettings::DEFAULT;
-    let gap = niwoe_tokens::Spacing::DEFAULT;
     draw_card_body(painter, theme);
-    text(
-        painter,
-        font,
-        theme,
-        "System Deck",
-        q.outer_pad,
-        gap.xxl,
-        false,
-    );
-    let width = q.width - q.outer_pad * 2;
-    let audio = Rect {
-        x: q.outer_pad,
-        y: q.header_height + q.section_gap,
-        w: width,
-        h: q.audio_height,
+    let ink = Ink::new(&crate::ui::tokens::glass_theme_from_config(theme), theme).bgra();
+    let (width, height) = (painter.width, painter.height);
+    let Some(mut pm) = tiny_skia::PixmapMut::from_bytes(painter.data, width as u32, height as u32)
+    else {
+        return;
     };
-    draw_panel(painter, theme, audio);
+    let pm = &mut pm;
+    let x = q.padding;
+    let w = q.width - 2 * q.padding;
+    let mut y = q.padding;
+
+    // Sound: heading with the device (or what is happening), then the pill.
     let device = state.audio.default_output.as_ref();
     let muted = device.is_none_or(|d| d.muted);
     let audio_ready =
         device.is_some() && state.audio_status != crate::deck_mutation::Status::Pending;
-    let mute = Rect {
-        x: audio.x,
-        y: audio.y,
-        w: niwoe_tokens::Controls::MIN_HEIGHT,
-        h: niwoe_tokens::Controls::MIN_HEIGHT,
+    let detail = match state.audio_status {
+        _ if state.volume_preview.is_some() => "Loslassen zum Übernehmen".to_string(),
+        crate::deck_mutation::Status::Pending => "Wird geändert …".into(),
+        crate::deck_mutation::Status::Failed => "Nicht übernommen – erneut versuchen".into(),
+        crate::deck_mutation::Status::Idle => device
+            .map(|d| d.name.clone())
+            .unwrap_or_else(|| "Nicht verfügbar".into()),
     };
-    deck_controls::draw_symbol(
-        painter,
-        theme,
+    y = heading(pm, &ink, x, y, w, "Ton", Some((&detail, ink.dim)));
+    let pill = rect(x, y, w, q.slider_row_height);
+    fill(pm, pill, ink.fill, pill.height / 2);
+    outline(pm, pill, ink.border, pill.height / 2, BORDER);
+    let mute = rect(x, y, q.slider_row_height, q.slider_row_height);
+    status_icon(
+        pm,
+        StatusSymbol::Audio(muted),
         mute,
-        crate::panel_view::status_symbols::Symbol::Audio(muted),
-        audio_ready,
+        if audio_ready { ink.text } else { ink.dim },
     );
-    AUDIO_MUTE.with(|slot| slot.set(if audio_ready { mute } else { ZERO_RECT }));
-    painter.text_clipped(
-        font,
-        &match state.audio_status {
-            _ if state.volume_preview.is_some() => "Loslassen zum Ãœbernehmen".into(),
-            crate::deck_mutation::Status::Pending => "Wird geändert …".into(),
-            crate::deck_mutation::Status::Failed => "Nicht übernommen – erneut versuchen".into(),
-            crate::deck_mutation::Status::Idle => device
-                .map(|d| d.name.clone())
-                .unwrap_or_else(|| "Nicht verfügbar".into()),
-        },
-        audio.x,
-        audio.y + mute.h + gap.lg,
-        audio.w,
-        glass_dim_from_config(theme),
-    );
+    AUDIO_MUTE.with(|slot| slot.set(if audio_ready { hit(mute) } else { ZERO_RECT }));
     let volume = state
         .volume_preview
         .or_else(|| device.and_then(|d| d.volume_percent));
-    let slider = Rect {
-        x: mute.x + mute.w + gap.md,
-        y: audio.y,
-        w: audio.w - mute.w - gap.md * 2 - niwoe_tokens::Controls::MIN_HEIGHT - gap.lg,
-        h: niwoe_tokens::Controls::MIN_HEIGHT,
-    };
-    draw_slider(painter, theme, slider, volume.unwrap_or(0), muted);
-    VOLUME.with(|slot| slot.set(if volume.is_some() { slider } else { ZERO_RECT }));
-    text(
-        painter,
-        font,
-        theme,
-        &volume
-            .map(|v| format!("{v}%"))
-            .unwrap_or_else(|| "—".into()),
-        slider.x + slider.w + gap.md,
-        slider.y + gap.xl,
-        false,
+    let value = volume.map_or_else(|| "—".to_string(), |v| format!("{v} %"));
+    let value_w = q.slider_row_height;
+    let slider = rect(
+        mute.x + mute.width,
+        y,
+        w - mute.width - value_w - q.tile_padding,
+        q.slider_row_height,
     );
-    let tile_y = audio.y + audio.h + q.section_gap;
-    let controls = Rect {
-        x: q.outer_pad,
-        y: tile_y,
-        w: width,
-        h: q.tile_height,
-    };
-    deck_controls::draw(painter, font, theme, controls, &state);
-    let status = Rect {
-        x: q.outer_pad,
-        y: tile_y + q.tile_height + q.section_gap,
-        w: width,
-        h: q.status_height,
-    };
-    draw_panel(painter, theme, status);
-    draw_status_cell(
-        painter,
-        font,
-        theme,
-        status,
+    draw_slider(pm, &ink, slider, volume.unwrap_or(0), muted);
+    VOLUME.with(|slot| {
+        slot.set(if volume.is_some() {
+            hit(slider)
+        } else {
+            ZERO_RECT
+        })
+    });
+    let value_x = x + w - q.tile_padding - measure_text(&value, CAPTION).0;
+    text_at(pm, &value, value_x, pill, CAPTION, ink.text);
+    y += q.slider_row_height + q.section_gap;
+
+    // Connections: two tiles per row.
+    y = heading(pm, &ink, x, y, w, "Verbindungen", None);
+    y = deck_controls::draw(pm, &ink, rect(x, y, w, 0), &state) + q.section_gap;
+
+    // The workspace.
+    let row = rect(x, y, w, q.row_height);
+    tile(pm, &ink, row, false);
+    let icon = icon_box(pm, &ink, row, false);
+    draw_symbol(
+        pm,
+        Symbol::Workspace,
+        icon.x + (icon.width - q.icon_size) / 2,
+        icon.y + (icon.height - q.icon_size) / 2,
+        q.icon_size,
+        ink.dim,
+    );
+    let label_x = icon.x + icon.width + q.tile_padding;
+    two_lines(
+        pm,
+        &ink,
+        label_x,
+        row,
+        x + w - label_x - q.tile_padding * 2,
         "Arbeitsbereich",
         state.workspace_name,
     );
-    text(
-        painter,
-        font,
-        theme,
+    text_at(
+        pm,
         "›",
-        status.x + status.w - gap.xl,
-        status.y + gap.xl,
-        false,
+        x + w - q.tile_padding - measure_text("›", BODY).0,
+        row,
+        BODY,
+        ink.dim,
     );
-    WORKSPACE.with(|slot| slot.set(status));
-    let action_width = (width - q.tile_gap * 2) / 3;
-    let lock = Rect {
-        x: q.outer_pad,
-        y: status.y + status.h + q.section_gap,
-        w: action_width,
-        h: q.footer_height,
-    };
-    let logout = Rect {
-        x: lock.x + lock.w + q.tile_gap,
-        ..lock
-    };
-    let power = Rect {
-        x: logout.x + logout.w + q.tile_gap,
-        w: width - action_width * 2 - q.tile_gap * 2,
-        ..logout
-    };
-    draw_control(painter, font, theme, lock, "Sperren", false);
-    draw_control(
-        painter,
-        font,
-        theme,
-        logout,
-        if state.logout_armed {
-            "Bestätigen"
-        } else {
-            "Abmelden"
-        },
-        state.logout_armed,
+    WORKSPACE.with(|slot| slot.set(hit(row)));
+
+    // The session, at the bottom: heading with the settings link, three tiles.
+    let session_y = height - q.padding - q.session_height;
+    let label = rect(
+        x,
+        session_y - q.label_gap - q.label_height,
+        w,
+        q.label_height,
     );
-    draw_control(
-        painter,
-        font,
-        theme,
-        power,
-        if state.power_armed {
-            "Bestätigen"
-        } else {
-            "Ausschalten"
-        },
-        state.power_armed,
-    );
-    LOCK.with(|slot| slot.set(lock));
-    LOGOUT.with(|slot| slot.set(logout));
-    POWER_OFF.with(|slot| slot.set(power));
-    let settings = Rect {
-        x: q.outer_pad,
-        y: lock.y + lock.h + q.section_gap,
-        w: width,
-        h: q.footer_height,
-    };
-    draw_control(
-        painter,
-        font,
-        theme,
-        settings,
-        "Systemeinstellungen …",
-        false,
-    );
-    SETTINGS.with(|slot| slot.set(settings));
+    section_label(pm, label, "Sitzung", &ink);
+    let link = "Alle Einstellungen ›";
+    let link_w = measure_text(link, CAPTION).0;
+    let link_rect = rect(x + w - link_w, label.y, link_w, label.height);
+    text_at(pm, link, link_rect.x, link_rect, CAPTION, ink.accent);
+    SETTINGS.with(|slot| slot.set(hit(link_rect)));
+    let third = (w - 2 * q.tile_gap) / 3;
+    let session = [
+        ("Sperren", false, &LOCK, SessionIcon::Ui(Symbol::Lock)),
+        (
+            if state.logout_armed {
+                "Bestätigen"
+            } else {
+                "Abmelden"
+            },
+            state.logout_armed,
+            &LOGOUT,
+            SessionIcon::Ui(Symbol::Logout),
+        ),
+        (
+            if state.power_armed {
+                "Bestätigen"
+            } else {
+                "Ausschalten"
+            },
+            state.power_armed,
+            &POWER_OFF,
+            SessionIcon::Power,
+        ),
+    ];
+    for (i, (label, armed, slot, icon)) in session.into_iter().enumerate() {
+        let i = i as i32;
+        let cell = rect(
+            x + i * (third + q.tile_gap),
+            session_y,
+            if i == 2 {
+                w - 2 * (third + q.tile_gap)
+            } else {
+                third
+            },
+            q.session_height,
+        );
+        tile(pm, &ink, cell, armed);
+        let size = q.icon_size;
+        let label_h = q.label_height;
+        let top = cell.y + (cell.height - size - q.icon_box_radius - label_h) / 2;
+        let icon_rect = rect(cell.x + (cell.width - size) / 2, top, size, size);
+        match icon {
+            SessionIcon::Ui(symbol) => {
+                draw_symbol(pm, symbol, icon_rect.x, icon_rect.y, size, ink.text)
+            }
+            SessionIcon::Power => status_icon(pm, StatusSymbol::Power, icon_rect, ink.error),
+        }
+        let label_rect = rect(cell.x, top + size + q.icon_box_radius, cell.width, label_h);
+        let label_x = cell.x + (cell.width - measure_text(label, CAPTION).0) / 2;
+        text_at(pm, label, label_x, label_rect, CAPTION, ink.text);
+        slot.with(|slot| slot.set(hit(cell)));
+    }
+    let _ = y;
     draw_keyboard_focus(painter, theme);
 }
 
-fn draw_status_cell(
-    painter: &mut Painter<'_>,
-    font: &RefCell<Option<TextRenderer>>,
-    theme: &ThemeConfig,
-    rect: Rect,
+enum SessionIcon {
+    Ui(Symbol),
+    Power,
+}
+
+const BORDER: f32 = niwoe_tokens::Controls::BORDER as f32;
+const BODY: f32 = niwoe_tokens::Typography::DEFAULT.body_size as f32;
+const CAPTION: f32 = niwoe_tokens::Typography::DEFAULT.caption_size as f32;
+const TILE_RADIUS: i32 = niwoe_tokens::Hub::DEFAULT.tile_radius;
+
+fn rect(x: i32, y: i32, width: i32, height: i32) -> UiRect {
+    UiRect {
+        x,
+        y,
+        width,
+        height,
+    }
+}
+
+/// The hit slot for a drawn rectangle.
+fn hit(r: UiRect) -> Rect {
+    Rect {
+        x: r.x,
+        y: r.y,
+        w: r.width,
+        h: r.height,
+    }
+}
+
+/// A section heading ("TON"), optionally with a detail on the right.
+/// Returns where the section's content starts.
+fn heading(
+    pm: &mut PixmapMut<'_>,
+    ink: &Ink,
+    x: i32,
+    y: i32,
+    w: i32,
+    title: &str,
+    detail: Option<(&str, Color)>,
+) -> i32 {
+    let q = QuickSettings::DEFAULT;
+    let label = rect(x, y, w, q.label_height);
+    section_label(pm, label, title, ink);
+    if let Some((detail, color)) = detail {
+        let title_w = measure_text(&title.to_uppercase(), CAPTION).0 + q.tile_padding;
+        let room = w - title_w;
+        let shown = truncate_to_fit(detail, room, CAPTION);
+        let detail_x = x + w - measure_text(&shown, CAPTION).0;
+        text_at(pm, &shown, detail_x, label, CAPTION, color);
+    }
+    y + q.label_height + q.label_gap
+}
+
+/// A tile on the glass: soft fill, hairline frame; marked tiles are lit.
+fn tile(pm: &mut PixmapMut<'_>, ink: &Ink, r: UiRect, marked: bool) {
+    fill(
+        pm,
+        r,
+        if marked { ink.accent_soft } else { ink.fill },
+        TILE_RADIUS,
+    );
+    outline(pm, r, ink.border, TILE_RADIUS, BORDER);
+}
+
+/// The square behind a tile's symbol, at the tile's left; lit when on.
+fn icon_box(pm: &mut PixmapMut<'_>, ink: &Ink, tile: UiRect, on: bool) -> UiRect {
+    let q = QuickSettings::DEFAULT;
+    let size = q.icon_box_size;
+    let r = rect(
+        tile.x + q.tile_padding,
+        tile.y + (tile.height - size) / 2,
+        size,
+        size,
+    );
+    fill(
+        pm,
+        r,
+        if on { ink.accent_soft } else { ink.fill },
+        q.icon_box_radius,
+    );
+    r
+}
+
+/// Label over detail, the pair centred in `row`.
+fn two_lines(
+    pm: &mut PixmapMut<'_>,
+    ink: &Ink,
+    x: i32,
+    row: UiRect,
+    room: i32,
     label: &str,
-    value: &str,
-) {
-    let gap = niwoe_tokens::Spacing::DEFAULT;
-    text(
-        painter,
-        font,
-        theme,
-        label,
-        rect.x + gap.md,
-        rect.y + gap.lg,
-        false,
-    );
-    painter.text_clipped(
-        font,
-        value,
-        rect.x + gap.md,
-        rect.y + gap.lg * 2,
-        rect.w - gap.md * 2 - gap.xl,
-        glass_dim_from_config(theme),
-    );
-}
-
-fn draw_panel(painter: &mut Painter<'_>, theme: &ThemeConfig, rect: Rect) {
-    let border = glass_border_from_config(theme);
-    painter.rect(
-        Rect {
-            x: rect.x,
-            y: rect.y + rect.h - niwoe_tokens::Controls::BORDER,
-            w: rect.w,
-            h: niwoe_tokens::Controls::BORDER,
-        },
-        border,
-    );
-}
-
-fn draw_control(
-    painter: &mut Painter<'_>,
-    font: &RefCell<Option<TextRenderer>>,
-    theme: &ThemeConfig,
-    rect: Rect,
-    label: &str,
-    active: bool,
-) {
-    painter.roundish_rect_with_radius(
-        rect,
-        if active {
-            Interaction::DEFAULT.accent_idle(theme.colors.accent)
-        } else {
-            Interaction::DEFAULT.neutral_hover
-        },
-        QuickSettings::DEFAULT.control_radius,
-    );
-    let width = measure(font, label);
-    text(
-        painter,
-        font,
-        theme,
-        label,
-        rect.x + (rect.w - width) / 2,
-        rect.y + (rect.h + 10) / 2,
-        false,
-    );
-}
-
-fn draw_slider(
-    painter: &mut Painter<'_>,
-    theme: &ThemeConfig,
-    hit_rect: Rect,
-    volume: u8,
-    muted: bool,
+    detail: &str,
 ) {
     let q = QuickSettings::DEFAULT;
-    let bar = Rect {
-        x: hit_rect.x,
-        y: hit_rect.y + (hit_rect.h - q.slider_height) / 2,
-        w: hit_rect.w,
-        h: q.slider_height,
-    };
-    painter.roundish_rect_with_radius(bar, glass_border_from_config(theme), q.slider_height);
-    let fill = Rect {
-        w: bar.w * i32::from(volume.min(100)) / 100,
-        ..bar
-    };
-    if fill.w > 0 {
-        painter.roundish_rect_with_radius(
-            fill,
-            if muted {
-                glass_dim_from_config(theme)
-            } else {
-                theme.colors.accent
-            },
-            q.slider_height,
-        );
-    }
-    let thumb_size = q.slider_thumb_size;
-    let thumb_center = bar.x + bar.w * i32::from(volume.min(100)) / 100;
-    painter.roundish_rect_with_radius(
-        Rect {
-            x: (thumb_center - thumb_size / 2)
-                .clamp(bar.x - thumb_size / 2, bar.x + bar.w - thumb_size / 2),
-            y: hit_rect.y + (hit_rect.h - thumb_size) / 2,
-            w: thumb_size,
-            h: thumb_size,
-        },
-        if muted {
-            glass_dim_from_config(theme)
-        } else {
-            theme.colors.accent
-        },
-        thumb_size,
+    let line = q.label_height + niwoe_tokens::Spacing::DEFAULT.xs;
+    let top = row.y + (row.height - 2 * line) / 2;
+    let label = truncate_to_fit(label, room, BODY);
+    let detail = truncate_to_fit(detail, room, CAPTION);
+    text_at(pm, &label, x, rect(x, top, room, line), BODY, ink.text);
+    text_at(
+        pm,
+        &detail,
+        x,
+        rect(x, top + line, room, line),
+        CAPTION,
+        ink.dim,
     );
 }
 
-fn text(
-    painter: &mut Painter<'_>,
-    font: &RefCell<Option<TextRenderer>>,
-    theme: &ThemeConfig,
-    value: &str,
-    x: i32,
-    baseline: i32,
-    dim: bool,
-) {
-    let color = if dim {
-        glass_dim_from_config(theme)
-    } else {
-        glass_foreground_from_config(theme)
+/// A bar symbol (sound, network, power …) centred in `r`, in `color`
+/// (already in the canvas's channel order).
+fn status_icon(pm: &mut PixmapMut<'_>, symbol: StatusSymbol, r: UiRect, color: Color) {
+    let Some(icon) = crate::panel_view::status_symbols::icon(symbol, color) else {
+        return;
     };
-    painter.text_clipped(font, value, x, baseline, painter.width - x - 8, color);
+    pm.draw_pixmap(
+        r.x + (r.width - icon.width() as i32) / 2,
+        r.y + (r.height - icon.height() as i32) / 2,
+        icon.as_ref(),
+        &tiny_skia::PixmapPaint::default(),
+        tiny_skia::Transform::identity(),
+        None,
+    );
 }
 
-fn measure(font: &RefCell<Option<TextRenderer>>, value: &str) -> i32 {
-    font.borrow_mut()
-        .as_mut()
-        .map(|renderer| renderer.measure_text(value))
-        .unwrap_or(value.chars().count() as i32 * 8)
+fn draw_slider(pm: &mut PixmapMut<'_>, ink: &Ink, area: UiRect, volume: u8, muted: bool) {
+    let q = QuickSettings::DEFAULT;
+    let track = rect(
+        area.x,
+        area.y + (area.height - q.slider_height) / 2,
+        area.width,
+        q.slider_height,
+    );
+    fill(pm, track, ink.border, q.slider_height / 2);
+    let share = i32::from(volume.min(100));
+    let done = rect(track.x, track.y, track.width * share / 100, track.height);
+    if done.width > 0 {
+        fill(
+            pm,
+            done,
+            if muted { ink.dim } else { ink.accent },
+            q.slider_height / 2,
+        );
+    }
+    let thumb = q.slider_thumb_size;
+    let centre = track.x + track.width * share / 100;
+    let knob = rect(
+        (centre - thumb / 2).clamp(track.x - thumb / 2, track.x + track.width - thumb / 2),
+        area.y + (area.height - thumb) / 2,
+        thumb,
+        thumb,
+    );
+    fill(pm, knob, if muted { ink.dim } else { ink.text }, thumb / 2);
 }
 
 pub fn hit_test(width: u32, height: u32, x: f64, y: f64) -> Option<QuickSettingsHit> {
@@ -432,5 +450,6 @@ include!("deck_keyboard.rs");
 
 #[path = "deck_controls.rs"]
 mod deck_controls;
+pub(crate) use deck_controls::card_height;
 
 include!("deck_tests.rs");

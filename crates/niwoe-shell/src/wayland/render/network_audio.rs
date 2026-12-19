@@ -7,7 +7,6 @@ impl NiwoeShell {
         let surface_w = self.network_width;
         let surface_h = self.network_height;
         let card_w = NETWORK_POPUP_WIDTH;
-        let card_h = NETWORK_POPUP_HEIGHT;
 
         let active_workspace = self.panel_active_workspace();
         let workspace_name = self
@@ -18,42 +17,39 @@ impl NiwoeShell {
             .map(crate::hub_state::workspace_title)
             .unwrap_or_else(|| format!("Arbeitsbereich {active_workspace}"));
 
+        let popup_state = network_popup::NetworkPopupState {
+            network: self.network_controller.state(),
+            audio: &self.audio_snapshot,
+            volume_preview: self.quick_settings_volume_pending,
+            audio_status: self.deck_mutation.audio.status,
+            power_status: self.deck_mutation.power.status,
+            bluetooth: &self.bluetooth_snapshot,
+            bluetooth_pending: self
+                .settings_refresh_inflight
+                .contains(&crate::settings_view::SettingsCategory::Bluetooth),
+            power_profile: self.power_profile,
+            workspace_name: &workspace_name,
+            power_armed: self
+                .armed_power
+                .as_ref()
+                .map(|(id, _)| id == "power-off")
+                .unwrap_or(false),
+            logout_armed: self
+                .armed_power
+                .as_ref()
+                .map(|(id, _)| id == "power-logout")
+                .unwrap_or(false),
+            active_tab: self.network_popup_tab,
+            wifi_networks: &self.wifi_networks,
+            wifi_refresh_pending: self
+                .settings_refresh_inflight
+                .contains(&crate::settings_view::SettingsCategory::Network),
+        };
+        let card_h = popup_state.card_height();
         let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
-            network_popup::draw_network_popup(
-                &mut painter,
-                &self.font,
-                &self.theme,
-                &network_popup::NetworkPopupState {
-                    network: self.network_controller.state(),
-                    audio: &self.audio_snapshot,
-                    volume_preview: self.quick_settings_volume_pending,
-                    audio_status: self.deck_mutation.audio.status,
-                    power_status: self.deck_mutation.power.status,
-                    bluetooth: &self.bluetooth_snapshot,
-                    bluetooth_pending: self
-                        .settings_refresh_inflight
-                        .contains(&crate::settings_view::SettingsCategory::Bluetooth),
-                    power_profile: self.power_profile,
-                    workspace_name: &workspace_name,
-                    power_armed: self
-                        .armed_power
-                        .as_ref()
-                        .map(|(id, _)| id == "power-off")
-                        .unwrap_or(false),
-                    logout_armed: self
-                        .armed_power
-                        .as_ref()
-                        .map(|(id, _)| id == "power-logout")
-                        .unwrap_or(false),
-                    active_tab: self.network_popup_tab,
-                    wifi_networks: &self.wifi_networks,
-                    wifi_refresh_pending: self
-                        .settings_refresh_inflight
-                        .contains(&crate::settings_view::SettingsCategory::Network),
-                },
-            );
+            network_popup::draw_network_popup(&mut painter, &self.font, &self.theme, &popup_state);
         }
         round_buffer_corners(
             &mut card_buf,

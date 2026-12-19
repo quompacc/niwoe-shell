@@ -69,7 +69,7 @@ mod tests {
             );
             let targets = focus_targets();
             assert_eq!(targets.len(), 11);
-            assert_eq!(targets.last().unwrap().1, QuickSettingsHit::Settings);
+            assert_eq!(targets.last().unwrap().1, QuickSettingsHit::PowerOff);
             for (i, (rect, _)) in targets.iter().enumerate() {
                 assert!(rect.x >= 0 && rect.y >= 0);
                 assert!(rect.x + rect.w <= q.width && rect.y + rect.h <= q.height);
@@ -236,10 +236,11 @@ mod tests {
                     .any(|(_, action)| *action == QuickSettingsHit::Bluetooth),
                 enabled
             );
-            // Network, Bluetooth (when there is an adapter) and display: the
-            // middle of the second of three tiles.
-            let x = q.outer_pad + (q.width - q.outer_pad * 2) / 2;
-            let y = q.header_height + q.audio_height + q.section_gap * 2;
+            // Network and Bluetooth (when there is an adapter) share the first
+            // row of tiles: the middle of the right one.
+            let label = q.label_height + q.label_gap;
+            let x = q.width - q.padding - (q.width - 2 * q.padding) / 4;
+            let y = q.padding + 2 * label + q.slider_row_height + q.section_gap + q.tile_height / 2;
             let hit = hit_test(q.width as u32, q.height as u32, x.into(), y.into());
             assert_eq!(hit == Some(QuickSettingsHit::Bluetooth), enabled);
             // A refresh must preserve action identity when earlier targets change.

@@ -41,6 +41,8 @@ pub enum Symbol {
     ArrowRight,
     Warning,
     Keyboard,
+    /// The status menu: end the session.
+    Logout,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -368,6 +370,17 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                 path.line_to(19., 12.);
                 path.line_to(13., 18.);
             }
+            Symbol::Logout => {
+                path.move_to(10., 4.);
+                path.line_to(5., 4.);
+                path.line_to(5., 20.);
+                path.line_to(10., 20.);
+                path.move_to(10., 12.);
+                path.line_to(20., 12.);
+                path.move_to(16., 8.);
+                path.line_to(20., 12.);
+                path.line_to(16., 16.);
+            }
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);
@@ -456,6 +469,7 @@ mod tests {
             Symbol::ArrowRight,
             Symbol::Warning,
             Symbol::Keyboard,
+            Symbol::Logout,
             Symbol::ChevronUp,
             Symbol::ChevronDown,
             Symbol::Lock,

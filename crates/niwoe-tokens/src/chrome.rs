@@ -401,41 +401,81 @@ pub use crate::settings::Settings;
 /// Geometry for the compact system-controls popover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QuickSettings {
+    /// The card (approved draft, round 5); the height follows from the
+    /// sections below.
     pub width: i32,
     pub height: i32,
     pub panel_gap: i32,
-    pub outer_pad: i32,
-    pub header_height: i32,
-    pub tile_height: i32,
-    pub tile_gap: i32,
+    pub padding: i32,
     pub section_gap: i32,
-    pub audio_height: i32,
-    pub status_height: i32,
-    pub footer_height: i32,
-    pub control_radius: i32,
+    /// A section heading ("TON") and the room below it.
+    pub label_height: i32,
+    pub label_gap: i32,
+    /// The volume pill.
+    pub slider_row_height: i32,
     pub slider_height: i32,
     pub slider_thumb_size: i32,
+    /// Connection tiles, two per row, at most two rows.
+    pub tile_height: i32,
+    pub tile_gap: i32,
+    pub tile_rows: i32,
+    pub tile_padding: i32,
+    /// The square behind a tile's or row's symbol.
+    pub icon_box_size: i32,
+    pub icon_box_radius: i32,
     pub icon_size: i32,
+    /// The workspace row and the session tiles.
+    pub row_height: i32,
+    pub session_height: i32,
 }
 
 impl QuickSettings {
-    pub const DEFAULT: QuickSettings = QuickSettings {
-        width: 360,
-        height: 400,
-        panel_gap: 2,
-        outer_pad: 16,
-        header_height: 48,
-        tile_height: 88,
-        tile_gap: 10,
-        section_gap: 12,
-        audio_height: 64,
-        status_height: 48,
-        footer_height: 40,
-        control_radius: crate::Radius::DEFAULT.md,
-        slider_height: crate::Controls::TRACK_HEIGHT,
-        slider_thumb_size: crate::Controls::THUMB_SIZE,
-        icon_size: 20,
+    pub const DEFAULT: QuickSettings = {
+        let mut q = QuickSettings {
+            width: 380,
+            height: 0,
+            panel_gap: 2,
+            padding: 20,
+            section_gap: 20,
+            label_height: 16,
+            label_gap: 12,
+            slider_row_height: 44,
+            slider_height: 6,
+            slider_thumb_size: crate::Controls::THUMB_SIZE,
+            tile_height: 64,
+            tile_gap: 8,
+            tile_rows: 2,
+            tile_padding: 12,
+            icon_box_size: 36,
+            icon_box_radius: 10,
+            icon_size: 20,
+            row_height: 52,
+            session_height: 76,
+        };
+        q.height = q.content_height();
+        q
     };
+
+    /// Padding, sound, connections, workspace, session, padding; the
+    /// surface fits the most tile rows.
+    pub const fn content_height(self) -> i32 {
+        self.height_for(self.tile_rows)
+    }
+
+    /// The card's height with `rows` rows of connection tiles.
+    pub const fn height_for(self, rows: i32) -> i32 {
+        let label = self.label_height + self.label_gap;
+        let tiles = rows * self.tile_height + (rows - 1) * self.tile_gap;
+        2 * self.padding
+            + label
+            + self.slider_row_height
+            + label
+            + tiles
+            + self.row_height
+            + label
+            + self.session_height
+            + 3 * self.section_gap
+    }
 }
 
 impl Default for QuickSettings {
@@ -530,8 +570,8 @@ mod tests {
             Launcher::DEFAULT.divider_alpha
         );
         assert_eq!(Mask::DEFAULT.dim_alpha, 160);
-        assert_eq!(QuickSettings::DEFAULT.width, 360);
-        assert_eq!(QuickSettings::DEFAULT.height, 400);
+        assert_eq!(QuickSettings::DEFAULT.width, 380);
+        assert_eq!(QuickSettings::DEFAULT.height, 492);
         assert_eq!(QuickSettings::DEFAULT.slider_thumb_size, 16);
     }
 
