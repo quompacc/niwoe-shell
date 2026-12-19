@@ -138,7 +138,8 @@ impl NiwoeConfig {
             keybinds,
             general: GeneralConfig {
                 theme: toml.general.theme,
-                idle_timeout_secs: toml.general.idle_timeout_secs,
+                // 0 is "off"; see set_idle_timeout_in_toml.
+                idle_timeout_secs: toml.general.idle_timeout_secs.filter(|&secs| secs > 0),
             },
             cursor: toml.cursor.map(|cursor| CursorConfig {
                 theme: cursor.theme,

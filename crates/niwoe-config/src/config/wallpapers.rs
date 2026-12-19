@@ -71,29 +71,15 @@ fn find_general_key_line(raw: &str, key: &str) -> Option<usize> {
     None
 }
 
-/// Replace (or insert/remove) the `idle_timeout_secs` key in `[general]`,
-/// preserving the rest of the file. `None` removes the key (idle blanking off;
-/// the parsed value falls back to `None` when the key is absent). Pure string
-/// transform so it can be unit-tested without a real config directory.
+/// Replace or insert the `idle_timeout_secs` key in `[general]`,
+/// preserving the rest of the file. `None` (idle blanking off) is written
+/// as `0`: a missing key means the default of five minutes, so removing it
+/// would turn blanking back on after a restart. Pure string transform so it
+/// can be unit-tested without a real config directory.
 fn set_idle_timeout_in_toml(raw: &str, secs: Option<u64>) -> String {
     const KEY: &str = "idle_timeout_secs";
     let nl = '\n';
-
-    let Some(secs) = secs else {
-        // Drop the key if present; otherwise leave the file untouched.
-        let Some(pos) = find_general_key_line(raw, KEY) else {
-            return raw.to_string();
-        };
-        let mut out = String::new();
-        for (i, l) in raw.lines().enumerate() {
-            if i == pos {
-                continue;
-            }
-            out.push_str(l);
-            out.push(nl);
-        }
-        return out;
-    };
+    let secs = secs.unwrap_or(0);
 
     let new_line = format!("{} = {}", KEY, secs);
 

@@ -126,8 +126,8 @@ impl NiwoeConfig {
     }
 
     /// Write (or update) the `idle_timeout_secs` key in the [general] section.
-    /// Pass `None` to disable idle blanking (the key is removed). Live-applied
-    /// by the compositor on `ReloadConfig`.
+    /// Pass `None` to disable idle blanking (stored as `0`). The shell
+    /// applies it by restarting swayidle.
     pub fn save_idle_timeout(secs: Option<u64>) {
         let config_path = config_directory().join("config.toml");
         let raw = if config_path.exists() {

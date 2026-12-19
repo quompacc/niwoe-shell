@@ -251,10 +251,10 @@ fn set_idle_timeout_appends_general_when_absent() {
 }
 
 #[test]
-fn set_idle_timeout_none_removes_the_key() {
+fn set_idle_timeout_none_writes_zero_and_reads_back_off() {
     let raw = "[general]\ntheme = \"default\"\nidle_timeout_secs = 60\n";
     let updated = super::set_idle_timeout_in_toml(raw, None);
-    assert!(!updated.contains("idle_timeout_secs"));
+    assert!(updated.contains("idle_timeout_secs = 0"));
     assert!(updated.contains("theme = \"default\""));
 
     let path = unique_test_path("idle-remove.toml");
@@ -264,9 +264,12 @@ fn set_idle_timeout_none_removes_the_key() {
 }
 
 #[test]
-fn set_idle_timeout_none_on_missing_key_is_noop() {
-    let raw = "[general]\ntheme = \"default\"\n";
-    assert_eq!(super::set_idle_timeout_in_toml(raw, None), raw);
+fn idle_off_survives_without_a_general_section() {
+    let updated = super::set_idle_timeout_in_toml("[cursor]\nsize = 24\n", None);
+    let path = unique_test_path("idle-off-no-general.toml");
+    write(&path, &updated);
+    let config = NiwoeConfig::load_from(&path).expect("round-trips");
+    assert_eq!(config.general.idle_timeout_secs, None);
 }
 
 #[test]
