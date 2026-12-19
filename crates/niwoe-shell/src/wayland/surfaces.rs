@@ -348,12 +348,20 @@ impl NiwoeShell {
         self.notification_mapped = false;
         self.panel_last_signature = None;
         self.launcher_state.open = false;
+        self.launcher_is_fullscreen = false;
+        self.launcher_settings_open = false;
+        self.hub_search_active = false;
+        self.window_picker = None;
         self.launcher_dirty = true;
         self.calendar_popup_open = false;
         self.calendar_dirty = true;
         self.workspace_popup_open = false;
+        self.workspace_hover_idx = None;
         self.workspace_dirty = true;
         self.shared_popup = SharedPopup::None;
+        self.volume_osd_hide_at = None;
+        self.audio_volume_dragging = false;
+        self.quick_settings_volume_pending = None;
         self.network_dirty = true;
         self.audio_dirty = true;
         self.notification_history_open = false;
@@ -361,6 +369,9 @@ impl NiwoeShell {
         self.desktop_menu_open = false;
         self.desktop_context_menu = None;
         self.wifi_modal_open = false;
+        self.wifi_password_prompt = None;
+        self.wifi_password_input.clear();
+        self.wifi_modal_hover = None;
     }
 }
 

@@ -362,9 +362,7 @@ impl NiwoeShell {
             self.close_network_popup(reason);
             return;
         }
-        if self.shared_popup.is_osd() {
-            self.close_volume_osd(reason);
-        }
+        self.close_shared_popup(reason);
 
         if self.launcher_state.open {
             self.launcher_state.close();
@@ -377,9 +375,6 @@ impl NiwoeShell {
         }
         if self.workspace_popup_open {
             self.close_workspace_popup(reason);
-        }
-        if self.shared_popup.is_audio() {
-            self.close_audio_popup(reason);
         }
 
         self.shared_popup = SharedPopup::Network;

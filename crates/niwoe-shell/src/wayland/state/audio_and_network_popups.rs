@@ -1,4 +1,19 @@
 impl NiwoeShell {
+    /// Close whatever the shared popup layer shows, unmapping it so the
+    /// next popup starts from a fresh configure.
+    pub(crate) fn close_shared_popup(&mut self, reason: CommitReason) -> bool {
+        match self.shared_popup {
+            SharedPopup::None => false,
+            SharedPopup::Network => self.close_network_popup(reason),
+            SharedPopup::Audio => self.close_audio_popup(reason),
+            SharedPopup::StatusNotifierMenu(_) => self.close_status_notifier_menu(reason),
+            SharedPopup::VolumeOsd | SharedPopup::PowerProfileOsd(_) => {
+                self.close_volume_osd(reason);
+                true
+            }
+        }
+    }
+
     pub(crate) fn close_network_popup(&mut self, reason: CommitReason) -> bool {
         if !self.shared_popup.is_network() {
             return false;
@@ -37,9 +52,7 @@ impl NiwoeShell {
             self.close_audio_popup(reason);
             return;
         }
-        if self.shared_popup.is_osd() {
-            self.close_volume_osd(reason);
-        }
+        self.close_shared_popup(reason);
 
         if self.launcher_state.open {
             self.launcher_state.close();
@@ -52,9 +65,6 @@ impl NiwoeShell {
         }
         if self.workspace_popup_open {
             self.close_workspace_popup(reason);
-        }
-        if self.shared_popup.is_network() {
-            self.close_network_popup(reason);
         }
 
         self.audio_snapshot = crate::audio::AudioSnapshot::poll();
@@ -122,11 +132,9 @@ impl NiwoeShell {
 
     fn show_osd(&mut self, qh: &QueueHandle<Self>, osd: SharedPopup) {
         debug_assert!(osd.is_osd());
-        if self.shared_popup.is_audio() {
-            self.close_audio_popup(CommitReason::Input);
-        }
-        if self.shared_popup.is_network() {
-            self.close_network_popup(CommitReason::Input);
+        if !self.shared_popup.is_osd() {
+            // The tray menu goes too: the OSD takes the layer over.
+            self.close_shared_popup(CommitReason::Input);
         }
         self.volume_osd_hide_at = Some(
             std::time::Instant::now()
@@ -206,11 +214,10 @@ impl NiwoeShell {
         if self.workspace_popup_open {
             self.close_workspace_popup(CommitReason::Input);
         }
-        if self.shared_popup.is_network() {
-            self.close_network_popup(CommitReason::Input);
-        }
-        if self.shared_popup.is_audio() {
-            self.close_audio_popup(CommitReason::Input);
+        // Another item's menu is replaced in place; anything else on the
+        // shared layer is closed first.
+        if !self.shared_popup.is_status_notifier_menu() {
+            self.close_shared_popup(CommitReason::Input);
         }
 
         let entries = menu_state.menu.display_entries();

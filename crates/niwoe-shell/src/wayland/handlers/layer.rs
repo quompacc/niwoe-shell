@@ -67,6 +67,8 @@ impl LayerShellHandler for NiwoeShell {
         if self.network_layer == *layer {
             warn!("Network popup layer surface closed by compositor; recovering popup state");
             self.shared_popup = SharedPopup::None;
+            self.volume_osd_hide_at = None;
+            self.audio_volume_dragging = false;
             self.network_configured = false;
             self.network_dirty = false;
             self.audio_dirty = false;
