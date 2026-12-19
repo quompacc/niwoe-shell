@@ -146,17 +146,10 @@ impl Decorations {
         self.surface_treatment(surface)
     }
 
-    /// Panel and launcher paint content over compositor glass, like the deck.
-    /// Keep a tinted fallback when glass or blur is explicitly disabled.
+    /// Cover of the tint a shell surface paints over the blur niri draws
+    /// behind it.
     pub fn shell_surface_fill_alpha(&self, surface: ThemeSurface) -> u8 {
-        if self.glass
-            && self.glass_blur
-            && matches!(surface, ThemeSurface::Panel | ThemeSurface::Launcher)
-        {
-            0
-        } else {
-            self.surface_treatment(surface).fill_alpha
-        }
+        self.surface_treatment(surface).fill_alpha
     }
     pub fn surface_radius(&self, surface: ThemeSurface) -> f32 {
         let base = self.corner_radius as f32;
@@ -463,7 +456,7 @@ mod tests {
     }
 
     #[test]
-    fn panel_and_launcher_share_popup_material_without_double_fill() {
+    fn panel_and_launcher_share_the_popup_tint() {
         for decorations in [
             Decorations::default(),
             Decorations {
@@ -474,7 +467,10 @@ mod tests {
             let popup = decorations.compositor_surface_treatment(ThemeSurface::Popup);
             for surface in [ThemeSurface::Panel, ThemeSurface::Launcher] {
                 assert_eq!(decorations.compositor_surface_treatment(surface), popup);
-                assert_eq!(decorations.shell_surface_fill_alpha(surface), 0);
+                assert_eq!(
+                    decorations.shell_surface_fill_alpha(surface),
+                    popup.fill_alpha
+                );
                 let no_blur = Decorations {
                     glass_blur: false,
                     ..decorations.clone()

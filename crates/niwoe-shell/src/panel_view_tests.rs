@@ -153,8 +153,14 @@ fn draw_panel_ui_modifies_canvas_and_fills_clicks() {
     );
 
     assert!(canvas.iter().any(|byte| *byte != 0));
-    // Like the deck, the shell must leave the compositor glass visible.
-    assert_eq!(canvas[3], 0);
+    // The bar paints the glass tint; niri blurs what lies behind it.
+    let theme = niwoe_config::ThemeConfig::default();
+    assert_eq!(
+        canvas[3],
+        theme
+            .decorations
+            .shell_surface_fill_alpha(niwoe_config::ThemeSurface::Panel)
+    );
     if let Ok(path) = std::env::var("NIWOE_PANEL_PREVIEW") {
         let mut rgba = canvas.clone();
         for pixel in rgba.as_chunks_mut::<4>().0 {

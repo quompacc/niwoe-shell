@@ -38,11 +38,40 @@ pub const STATUS_DOT_SIZE: i32 = 8;
 pub const FOOTER_LINK_HEIGHT: i32 = 28;
 pub const VOLUME_BAR_HEIGHT: i32 = 4;
 
-/// Keep the popup canvas transparent and draw only the card outline. The
-/// compositor supplies the blurred glass body behind this layer.
+/// Paint the glass tint and the card outline. niri blurs what lies behind
+/// the card (see `wayland::glass`); the tint's cover comes from the theme.
 pub fn draw_card_body(painter: &mut Painter<'_>, theme: &ThemeConfig) {
     painter.clear(Color::rgba(0, 0, 0, 0));
+    let fill = theme
+        .decorations
+        .surface_treatment(ThemeSurface::Popup)
+        .fill_alpha;
+    let tint = theme.colors.surface;
+    fill_card(
+        painter,
+        Color::rgba(tint.r, tint.g, tint.b, fill),
+        card_radius(theme),
+    );
     draw_card_border(painter, glass_border_from_config(theme), card_radius(theme));
+}
+
+/// Fill the rounded card with `color`, antialiased at the corners.
+fn fill_card(painter: &mut Painter<'_>, color: Color, radius: i32) {
+    let (w, h) = (painter.width.max(0), painter.height.max(0));
+    for y in 0..h {
+        for x in 0..w {
+            let coverage = rounded_rect_coverage(x, y, w, h, radius);
+            if coverage == 0 {
+                continue;
+            }
+            let alpha = ((u16::from(color.a) * u16::from(coverage)) / 255) as u8;
+            let offset = ((y * painter.width + x) * 4) as usize;
+            painter.data[offset] = ((u16::from(color.b) * u16::from(alpha)) / 255) as u8;
+            painter.data[offset + 1] = ((u16::from(color.g) * u16::from(alpha)) / 255) as u8;
+            painter.data[offset + 2] = ((u16::from(color.r) * u16::from(alpha)) / 255) as u8;
+            painter.data[offset + 3] = alpha;
+        }
+    }
 }
 
 fn draw_card_border(painter: &mut Painter<'_>, color: Color, radius: i32) {
@@ -64,12 +93,17 @@ fn draw_card_border(painter: &mut Painter<'_>, color: Color, radius: i32) {
                 continue;
             }
 
+            // Premultiplied "over" the tint already there.
             let alpha = ((u16::from(color.a) * u16::from(coverage)) / 255) as u8;
             let offset = ((y * painter.width + x) * 4) as usize;
-            painter.data[offset] = ((u16::from(color.b) * u16::from(alpha)) / 255) as u8;
-            painter.data[offset + 1] = ((u16::from(color.g) * u16::from(alpha)) / 255) as u8;
-            painter.data[offset + 2] = ((u16::from(color.r) * u16::from(alpha)) / 255) as u8;
-            painter.data[offset + 3] = alpha;
+            let keep = 255 - u16::from(alpha);
+            for (i, channel) in [color.b, color.g, color.r].into_iter().enumerate() {
+                let src = (u16::from(channel) * u16::from(alpha)) / 255;
+                let dst = (u16::from(painter.data[offset + i]) * keep) / 255;
+                painter.data[offset + i] = (src + dst).min(255) as u8;
+            }
+            let dst_a = (u16::from(painter.data[offset + 3]) * keep) / 255;
+            painter.data[offset + 3] = (u16::from(alpha) + dst_a).min(255) as u8;
         }
     }
 }
