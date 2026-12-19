@@ -11,6 +11,7 @@
 use std::os::fd::{AsFd, FromRawFd, OwnedFd};
 use std::os::raw::c_void;
 use std::os::unix::io::AsRawFd;
+use std::time::{Duration, Instant};
 
 use niwoe_config::{NiwoeConfig, ThemeConfig, ThemeManager};
 use smithay_client_toolkit::reexports::calloop::channel as cchannel;
@@ -57,6 +58,9 @@ pub struct ActiveAuth {
     pub password: Zeroizing<String>,
     pub status: ui::Status,
     pub retries: u32,
+    /// When the first frame was committed; keys before then plus
+    /// [`KEY_GRACE`] are dropped.
+    pub shown_at: Option<Instant>,
     pub reply: Option<tokio::sync::oneshot::Sender<Outcome>>,
 }
 
@@ -97,6 +101,25 @@ struct PopupSurface {
 unsafe impl Send for AppState {}
 
 const POPUP_W: u32 = ui::CARD_W;
+/// How long after the dialog appears key input is ignored.
+const KEY_GRACE: Duration = Duration::from_millis(400);
 
 include!("wayland/state.rs");
 include!("wayland/dispatch.rs");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_are_ignored_until_the_grace_period_has_passed() {
+        let shown = Instant::now();
+        assert!(!accepts_keys(None, shown));
+        assert!(!accepts_keys(Some(shown), shown));
+        assert!(!accepts_keys(
+            Some(shown),
+            shown + KEY_GRACE - Duration::from_millis(1)
+        ));
+        assert!(accepts_keys(Some(shown), shown + KEY_GRACE));
+    }
+}

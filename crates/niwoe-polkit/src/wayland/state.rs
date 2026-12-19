@@ -64,6 +64,7 @@ impl AppState {
             password: Zeroizing::new(String::new()),
             status: ui::Status::Idle,
             retries: 0,
+            shown_at: None,
             reply: Some(req.reply),
         });
         self.ensure_popup(qh);
@@ -284,6 +285,9 @@ impl AppState {
             popup.surface.attach(Some(buf), 0, 0);
             popup.surface.damage_buffer(0, 0, w as i32, h as i32);
             popup.surface.commit();
+            if let Some(active) = self.active.as_mut() {
+                active.shown_at.get_or_insert_with(Instant::now);
+            }
         }
     }
 
@@ -291,6 +295,12 @@ impl AppState {
         let Some(active) = self.active.as_mut() else {
             return false;
         };
+        // Keys typed for another window right before the dialog appeared
+        // must not become (part of) the password or submit it: they are
+        // dropped, not queued.
+        if !accepts_keys(active.shown_at, Instant::now()) {
+            return false;
+        }
         let keycode = linux_key + 8;
         let Some(xkb_state) = self.xkb_state.as_ref() else {
             return false;
@@ -298,7 +308,8 @@ impl AppState {
         let keysym = xkb_state.key_get_one_sym(keycode.into());
         match keysym {
             xkb::Keysym::Return | xkb::Keysym::KP_Enter => {
-                if active.password.is_empty() {
+                // One helper per attempt: Enter while checking is ignored.
+                if active.password.is_empty() || active.status == ui::Status::Checking {
                     return false;
                 }
                 active.status = ui::Status::Checking;
@@ -346,6 +357,11 @@ impl AppState {
             }
         }
     }
+}
+
+/// Keys count only after the dialog has been on screen for [`KEY_GRACE`].
+fn accepts_keys(shown_at: Option<Instant>, now: Instant) -> bool {
+    shown_at.is_some_and(|shown| now.saturating_duration_since(shown) >= KEY_GRACE)
 }
 
 // ── Registry ────────────────────────────────────────────────────────────────
