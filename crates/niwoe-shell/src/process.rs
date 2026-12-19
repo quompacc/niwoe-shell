@@ -9,16 +9,17 @@
 //! kills the child when the deadline expires.
 
 use std::{
-    io::Read,
-    process::{Command, Output, Stdio},
+    io::{self, Read},
+    os::fd::{AsRawFd, FromRawFd, OwnedFd},
+    process::{Child, Command, Output, Stdio},
+    sync::mpsc,
     thread,
     time::{Duration, Instant},
 };
 
-/// How often the wait loop checks whether the child has exited. Small enough
-/// that a finished tool does not cost a noticeable follow-up delay, large
-/// enough that the polling itself is negligible.
-const WAIT_POLL_INTERVAL: Duration = Duration::from_millis(10);
+/// Most bytes kept from one stream; the rest is read and dropped so the
+/// child never blocks on a full pipe.
+pub(crate) const MAX_CAPTURED: usize = 1024 * 1024;
 
 /// Run `cmd` and kill it once `timeout` elapses.
 ///
@@ -26,37 +27,26 @@ const WAIT_POLL_INTERVAL: Duration = Duration::from_millis(10);
 /// that exactly like "tool unavailable" (offline state, empty list, no-op
 /// write), so a hung backend degrades gracefully instead of stalling the
 /// shell. stdout/stderr are drained on reader threads so a chatty child
-/// cannot fill the OS pipe buffers and deadlock the wait loop.
+/// cannot fill the OS pipe buffers and deadlock the wait; each keeps at
+/// most [`MAX_CAPTURED`] bytes.
 pub(crate) fn output_with_timeout(cmd: &mut Command, timeout: Duration) -> Option<Output> {
     let program = cmd.get_program().to_string_lossy().into_owned();
     cmd.stdout(Stdio::piped());
     cmd.stderr(Stdio::piped());
-    let mut child = match cmd.spawn() {
-        Ok(child) => child,
-        Err(_) => return None,
-    };
+    let mut child = cmd.spawn().ok()?;
 
     let stdout = child.stdout.take().map(drain_pipe);
     let stderr = child.stderr.take().map(drain_pipe);
 
-    let deadline = Instant::now() + timeout;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) => {
-                if Instant::now() >= deadline {
-                    // Leave the reader threads owning their pipe ends; killing
-                    // the child closes the write ends and lets them finish.
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    tracing::warn!("{program} exceeded its {timeout:?} deadline and was killed");
-                    return None;
-                }
-                thread::sleep(WAIT_POLL_INTERVAL);
-            }
-            Err(_) => return None,
-        }
-    };
+    if !exits_before(&child, Instant::now() + timeout) {
+        // Leave the reader threads owning their pipe ends; killing the
+        // child closes the write ends and lets them finish.
+        let _ = child.kill();
+        let _ = child.wait();
+        tracing::warn!("{program} exceeded its {timeout:?} deadline and was killed");
+        return None;
+    }
+    let status = child.wait().ok()?;
 
     let stdout = stdout
         .and_then(|handle| handle.join().ok())
@@ -71,11 +61,85 @@ pub(crate) fn output_with_timeout(cmd: &mut Command, timeout: Duration) -> Optio
     })
 }
 
-/// Read a child pipe to EOF on a dedicated thread.
+/// Block until the child exits or the deadline passes, without reaping
+/// it, so a timed-out child can still be killed by its own handle.
+fn exits_before(child: &Child, deadline: Instant) -> bool {
+    match pidfd_open(child.id()) {
+        Some(pidfd) => pidfd_readable_before(&pidfd, deadline),
+        None => waitid_before(child.id(), deadline),
+    }
+}
+
+fn pidfd_open(pid: u32) -> Option<OwnedFd> {
+    // SAFETY: pidfd_open takes a pid and flags and returns a new fd or -1.
+    let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid as libc::pid_t, 0) };
+    if fd < 0 {
+        return None;
+    }
+    // SAFETY: the kernel just handed us this descriptor; nothing else owns it.
+    Some(unsafe { OwnedFd::from_raw_fd(fd as i32) })
+}
+
+/// A pidfd turns readable when its process exits: poll(2) sleeps until
+/// then or until the deadline.
+fn pidfd_readable_before(pidfd: &OwnedFd, deadline: Instant) -> bool {
+    loop {
+        let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+            return false;
+        };
+        let millis = remaining.as_micros().div_ceil(1000).min(i32::MAX as u128) as i32;
+        let mut pollfd = libc::pollfd {
+            fd: pidfd.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: one valid pollfd for the duration of the call.
+        match unsafe { libc::poll(&mut pollfd, 1, millis) } {
+            n if n > 0 => return true,
+            0 => continue,
+            _ if io::Error::last_os_error().kind() == io::ErrorKind::Interrupted => continue,
+            _ => return false,
+        }
+    }
+}
+
+/// Kernels without pidfd: a helper thread waits with WNOWAIT, which
+/// leaves the child unreaped, and the caller waits for it with a timeout.
+fn waitid_before(pid: u32, deadline: Instant) -> bool {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        loop {
+            // SAFETY: an all-zero siginfo_t is a valid out-parameter.
+            let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+            // SAFETY: waitid only writes into `info`.
+            let result = unsafe {
+                libc::waitid(
+                    libc::P_PID,
+                    pid as libc::id_t,
+                    &mut info,
+                    libc::WEXITED | libc::WNOWAIT,
+                )
+            };
+            if result == 0 || io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+                break;
+            }
+        }
+        let _ = tx.send(());
+    });
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    rx.recv_timeout(remaining).is_ok()
+}
+
+/// Read a child pipe to EOF on a dedicated thread, keeping at most
+/// [`MAX_CAPTURED`] bytes.
 fn drain_pipe<R: Read + Send + 'static>(mut pipe: R) -> thread::JoinHandle<Vec<u8>> {
     thread::spawn(move || {
         let mut buf = Vec::new();
-        let _ = pipe.read_to_end(&mut buf);
+        let _ = pipe
+            .by_ref()
+            .take(MAX_CAPTURED as u64)
+            .read_to_end(&mut buf);
+        let _ = io::copy(&mut pipe, &mut io::sink());
         buf
     })
 }
@@ -104,6 +168,37 @@ mod tests {
         assert!(output.is_none());
         // Generous upper bound: the point is that we do not wait for `sleep 30`.
         assert!(start.elapsed() < Duration::from_secs(10));
+    }
+
+    #[test]
+    fn captured_output_is_capped() {
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", "head -c 3000000 /dev/zero"]);
+        let output = output_with_timeout(&mut cmd, Duration::from_secs(10)).expect("ran");
+        assert!(output.status.success());
+        assert_eq!(output.stdout.len(), super::MAX_CAPTURED);
+    }
+
+    #[test]
+    fn finished_command_returns_without_waiting_for_the_deadline() {
+        let start = std::time::Instant::now();
+        let mut cmd = Command::new("true");
+        assert!(output_with_timeout(&mut cmd, Duration::from_secs(30)).is_some());
+        assert!(start.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn waitid_fallback_honours_the_deadline_and_sees_the_exit() {
+        let mut sleeper = Command::new("sleep").arg("30").spawn().expect("sleep");
+        let deadline = std::time::Instant::now() + Duration::from_millis(100);
+        assert!(!super::waitid_before(sleeper.id(), deadline));
+        sleeper.kill().expect("kill");
+        sleeper.wait().expect("reap");
+
+        let mut quick = Command::new("true").spawn().expect("true");
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        assert!(super::waitid_before(quick.id(), deadline));
+        assert!(quick.wait().expect("reap").success());
     }
 
     #[test]
