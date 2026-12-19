@@ -154,12 +154,6 @@ fn rounded_rect_sample_inside(x: f32, y: f32, w: i32, h: i32, radius: i32) -> bo
     dx * dx + dy * dy <= r * r
 }
 
-/// Soft drop shadow params shared by every tray popup. Same look as the
-/// panel island (`panel_view.rs`) so the visual language stays uniform.
-pub const POPUP_SHADOW_BLUR: f32 = niwoe_tokens::Elevation::POPUP.blur;
-pub const POPUP_SHADOW_ALPHA: f32 = niwoe_tokens::Elevation::POPUP.alpha;
-pub const POPUP_SHADOW_OFFSET_Y: i32 = niwoe_tokens::Elevation::POPUP.offset_y;
-
 /// Draw the shared glass popup border with a caller-provided theme color.
 pub fn draw_glass_card_border_in_rect_with_color(
     buf: &mut [u8],
@@ -233,7 +227,7 @@ pub fn paint_card_with_shadow(
     card_w: u32,
     card_h: u32,
     card_buf: &[u8],
-    radius: i32,
+    theme: &niwoe_config::ThemeConfig,
 ) {
     let panel = Rect {
         x: 0,
@@ -249,7 +243,7 @@ pub fn paint_card_with_shadow(
         card_h,
         card_buf,
         &[panel],
-        radius,
+        theme,
     );
 }
 
@@ -264,10 +258,14 @@ pub fn paint_card_panels_with_shadow(
     card_h: u32,
     card_buf: &[u8],
     panels: &[Rect],
-    radius: i32,
+    theme: &niwoe_config::ThemeConfig,
 ) {
     surface.fill(0);
     let pad = crate::POPUP_SHADOW_PAD;
+    let radius =
+        crate::ui::tokens::surface_radius_from_config(theme, niwoe_config::ThemeSurface::Popup);
+    let card = niwoe_tokens::Elevation::CARD;
+    let light = crate::ui::tokens::palette_from_config(theme).is_light();
     for panel in panels {
         crate::soft_shadow::draw_soft_shadow(
             surface,
@@ -278,9 +276,9 @@ pub fn paint_card_panels_with_shadow(
             panel.w,
             panel.h,
             radius as f32,
-            POPUP_SHADOW_BLUR,
-            POPUP_SHADOW_ALPHA,
-            POPUP_SHADOW_OFFSET_Y,
+            card.blur,
+            card.alpha(light),
+            card.offset_y,
             true,
         );
     }

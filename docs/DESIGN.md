@@ -104,6 +104,10 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
   mehr Deckung, sonst fällt gedämpfter Text unter 4,5:1.
 - Ohne Unschärfe (schwache Hardware, VM, abgeschaltet) muss alles deckend
   genauso lesbar sein.
+- Glas schwebt: ein weicher Schatten nach unten, nur außerhalb des Glases
+  (`Elevation`). Inseln der Leiste `0 8px 24px`, Karten (Hub, Popups,
+  Einstellungen, Sperrkarte) `0 24px 60px`; Deckkraft dunkel 18 % / 55 %,
+  hell 12 % / 18 %. Der Schattenrand einer Fläche nimmt keine Klicks an.
 - Hintergrundbild und Illustrationen sind keine pro Frame berechneten Effekte.
   Die UI bleibt auch ohne sie lesbar.
 

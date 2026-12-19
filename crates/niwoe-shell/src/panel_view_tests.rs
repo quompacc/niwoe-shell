@@ -212,10 +212,14 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
             .unwrap();
     }
 
-    // Outside the islands the surface stays clear; inside lies the tint.
+    // Above the islands the surface stays clear, below them lies their soft
+    // shadow (`Elevation::ISLAND`), inside them the tint.
     let alpha = |x: i32, y: i32| canvas[((y * width as i32 + x) * 4 + 3) as usize];
     assert_eq!(alpha(0, 0), 0);
-    assert_eq!(alpha(width as i32 / 4, ISLAND_TOP + PANEL_H + 2), 0);
+    let first = islands[0];
+    let below = |dy: i32| alpha(first.x + first.w / 2, first.y + first.h + dy);
+    assert!(below(2) > 0, "the island casts a shadow downwards");
+    assert!(below(2) > below(20), "the shadow fades out");
     let middle = islands[1];
     assert_eq!(
         alpha(middle.x + 3, middle.y + middle.h / 2),

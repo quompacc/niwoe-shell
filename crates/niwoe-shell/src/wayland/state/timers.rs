@@ -103,12 +103,8 @@ impl NiwoeShell {
         self.desktop_menu_buffer = None;
         self.desktop_menu_layer
             .set_anchor(Anchor::TOP | Anchor::LEFT);
-        // Compensate the shadow pad so the menu still opens at the click
-        // position. Margins clamp to 0 if subtraction would go negative;
-        // that only happens within POPUP_SHADOW_PAD of the screen edge.
-        let mx = (x.max(0) - crate::POPUP_SHADOW_PAD).max(0);
-        let my = (y.max(0) - crate::POPUP_SHADOW_PAD).max(0);
-        self.desktop_menu_layer.set_margin(my, 0, 0, mx);
+        let (top, left) = crate::popup_margin_at(x, y);
+        self.desktop_menu_layer.set_margin(top, 0, 0, left);
         self.desktop_menu_layer
             .set_size(self.desktop_menu_width, self.desktop_menu_height);
         if !self.desktop_menu_configured {

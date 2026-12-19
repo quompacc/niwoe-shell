@@ -200,10 +200,7 @@ impl NiwoeShell {
                 card_w,
                 card_h,
                 &card_buf,
-                crate::ui::tokens::surface_radius_from_config(
-                    &self.theme,
-                    niwoe_config::ThemeSurface::Popup,
-                ),
+                &self.theme,
             );
             self.glass.set(
                 &mut self.glass_surfaces.calendar,
@@ -303,10 +300,7 @@ impl NiwoeShell {
                 card_w,
                 card_h,
                 &card_buf,
-                crate::ui::tokens::surface_radius_from_config(
-                    &self.theme,
-                    niwoe_config::ThemeSurface::Popup,
-                ),
+                &self.theme,
             );
             self.glass.set(
                 &mut self.glass_surfaces.workspace,

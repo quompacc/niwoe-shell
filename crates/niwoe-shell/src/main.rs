@@ -102,9 +102,19 @@ pub const SHELL_POPUP_BOTTOM_MARGIN: i32 = niwoe_tokens::Launcher::DEFAULT.panel
 /// shadow. Layer surfaces are sized `card + 2*PAD` and the card is drawn
 /// at `(PAD, PAD)` inside; the popup's anchor-margin is reduced by PAD so
 /// the visible card stays exactly where it was before shadows landed.
-pub const POPUP_SHADOW_PAD: i32 = 16;
+/// Transparent margin around a popup card: room for its drop shadow.
+pub const POPUP_SHADOW_PAD: i32 = niwoe_tokens::Elevation::CARD.outer_extent();
 /// Layer-shell already excludes the top panel; align the visible card below it.
 pub const PANEL_POPUP_TOP_MARGIN: i32 = SHELL_POPUP_BOTTOM_MARGIN - POPUP_SHADOW_PAD;
+
+/// Top and left margin of a popup surface whose card corner sits at
+/// `(x, y)`. Negative near the screen edge: the shadow margin may hang
+/// off-screen, the card stays where it was asked for.
+pub const fn popup_margin_at(x: i32, y: i32) -> (i32, i32) {
+    let x = if x < 0 { 0 } else { x };
+    let y = if y < 0 { 0 } else { y };
+    (y - POPUP_SHADOW_PAD, x - POPUP_SHADOW_PAD)
+}
 
 /// Layer-shell surface width that fits a card of `card_w` plus the shadow pad.
 pub const fn popup_surface_w(card_w: u32) -> u32 {

@@ -38,10 +38,7 @@ pub fn glass_alpha(palette: Palette, backdrop: Backdrop) -> u8 {
     let Backdrop::Blurred { darkest, brightest } = backdrop else {
         return crate::chrome::SURFACE_ALPHA;
     };
-    // Dark text means the light mode.
-    let light = contrast_ratio(palette.text, Color::rgb(255, 255, 255))
-        > contrast_ratio(palette.text, Color::rgb(0, 0, 0));
-    let floor = if light {
+    let floor = if palette.is_light() {
         LIGHT_MIN_ALPHA
     } else {
         DARK_MIN_ALPHA

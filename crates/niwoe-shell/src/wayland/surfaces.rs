@@ -253,15 +253,17 @@ impl Layers {
 impl Glass {
     /// The blur objects for a set of layers.
     pub(crate) fn surfaces(&self, layers: &Layers, qh: &QueueHandle<NiwoeShell>) -> GlassSurfaces {
+        use super::glass::Input::{Everywhere, GlassOnly};
+        // The notifications set their own input region (cards and buttons).
         GlassSurfaces {
-            panel: self.surface(layers.panel.wl_surface(), qh),
-            launcher: self.surface(layers.launcher.wl_surface(), qh),
-            calendar: self.surface(layers.calendar.wl_surface(), qh),
-            workspace: self.surface(layers.workspace.wl_surface(), qh),
-            network: self.surface(layers.network.wl_surface(), qh),
-            notification: self.surface(layers.notification.wl_surface(), qh),
-            desktop_menu: self.surface(layers.desktop_menu.wl_surface(), qh),
-            wifi_modal: self.surface(layers.wifi_modal.wl_surface(), qh),
+            panel: self.surface(layers.panel.wl_surface(), qh, GlassOnly),
+            launcher: self.surface(layers.launcher.wl_surface(), qh, Everywhere),
+            calendar: self.surface(layers.calendar.wl_surface(), qh, GlassOnly),
+            workspace: self.surface(layers.workspace.wl_surface(), qh, GlassOnly),
+            network: self.surface(layers.network.wl_surface(), qh, GlassOnly),
+            notification: self.surface(layers.notification.wl_surface(), qh, Everywhere),
+            desktop_menu: self.surface(layers.desktop_menu.wl_surface(), qh, GlassOnly),
+            wifi_modal: self.surface(layers.wifi_modal.wl_surface(), qh, Everywhere),
         }
     }
 }

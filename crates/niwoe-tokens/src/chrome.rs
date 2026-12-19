@@ -93,7 +93,9 @@ impl Panel {
     pub const DEFAULT: Panel = Panel {
         height: 44,
         edge_radius: 22,
-        bottom_gap: 10,
+        // Room for the islands' shadow (`Elevation::ISLAND`, 8 px drop
+        // plus 24 px fade); windows still start right below the islands.
+        bottom_gap: 32,
         side_margin: 10,
         top_shadow: 10,
         control_height: 32,
@@ -475,7 +477,7 @@ mod tests {
         assert_eq!(Launcher::DEFAULT.app_icon_size, 32);
         assert_eq!(Launcher::DEFAULT.sidebar_width, 224);
         assert_eq!(Launcher::DEFAULT.grid_columns, 2);
-        assert_eq!(Panel::DEFAULT.surface_height(), 64);
+        assert_eq!(Panel::DEFAULT.surface_height(), 86);
         assert_eq!(Panel::DEFAULT.window_reservation(), 54);
         // The approved draft: active with two windows 36, one window 18,
         // empty 8.

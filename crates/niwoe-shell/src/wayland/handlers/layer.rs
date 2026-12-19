@@ -147,9 +147,8 @@ impl LayerShellHandler for NiwoeShell {
             self.desktop_menu_layer
                 .set_anchor(Anchor::TOP | Anchor::LEFT);
             if let Some(ref menu) = self.desktop_context_menu {
-                let mx = (menu.x.max(0) - crate::POPUP_SHADOW_PAD).max(0);
-                let my = (menu.y.max(0) - crate::POPUP_SHADOW_PAD).max(0);
-                self.desktop_menu_layer.set_margin(my, 0, 0, mx);
+                let (top, left) = crate::popup_margin_at(menu.x, menu.y);
+                self.desktop_menu_layer.set_margin(top, 0, 0, left);
             }
             self.desktop_menu_layer.set_size(desired_w, desired_h);
             tracing::debug!(

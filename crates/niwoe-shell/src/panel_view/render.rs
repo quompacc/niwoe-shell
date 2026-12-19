@@ -132,6 +132,26 @@ pub(crate) fn draw_panel_ui(
         let _ = render(&*root, &layout, &mut pc, &theme, state_fn);
     }
     blit_rgba_to_argb(pixmap.data(), canvas);
+    // The islands float: a soft shadow outside the glass, into the strip
+    // below them (`Panel::bottom_gap`), never under the glass itself.
+    let shadow = niwoe_tokens::Elevation::ISLAND;
+    let light = crate::ui::tokens::palette_from_config(theme_config).is_light();
+    for island in islands.iter().filter(|island| island.w > 0) {
+        crate::soft_shadow::draw_soft_shadow(
+            canvas,
+            width as i32,
+            height as i32,
+            island.x,
+            island.y,
+            island.w,
+            island.h,
+            PanelTokens::DEFAULT.edge_radius as f32,
+            shadow.blur,
+            shadow.alpha(light),
+            shadow.offset_y,
+            true,
+        );
+    }
 
     clicks_out.clear();
     collect_click_zones(&*root, &layout.root, 0, 0, clicks_out);

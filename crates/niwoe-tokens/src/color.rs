@@ -127,6 +127,12 @@ pub struct Palette {
 }
 
 impl Palette {
+    /// Whether this is a light mode: its text is dark.
+    pub fn is_light(&self) -> bool {
+        contrast_ratio(self.text, Color::rgb(255, 255, 255))
+            > contrast_ratio(self.text, Color::rgb(0, 0, 0))
+    }
+
     /// The **dark** mode: cold blue, almost black, with muted white text
     /// and one blue accent (`docs/DESIGN.md`, approved 2026-12-18).
     /// `niwoe_config::ThemeColors::default()` derives from this, and

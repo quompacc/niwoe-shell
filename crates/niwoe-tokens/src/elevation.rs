@@ -1,57 +1,70 @@
-//! Elevation tokens: the soft drop-shadow recipe per shell surface level.
+//! Elevation tokens: the soft drop shadow under the shell's glass.
 //!
-//! Before this, each client-drawn surface passed its own blur/alpha/offset
-//! literals to `soft_shadow::draw_soft_shadow` (panel 13/0.16/0, popups
-//! 13/0.12/3, launcher 18/0.16/4). They now name an `Elevation` level so a
-//! surface's shadow is tuned in one place. See the design-tokens audit
-//! (2026-06-04).
+//! Two levels, from the approved drafts (`docs/DESIGN.md`, rounds 2 to 5):
+//! the bar's islands float a little, cards (Hub, popups, settings, the lock
+//! screen's card) float higher. The dark mode needs a dark, strong shadow to
+//! lift glass off a dark wallpaper; on the light glass the same shadow would
+//! look dirty, so it is much fainter there.
 //!
-//! NOTE: the *window* drop shadow is deliberately NOT here — it is
-//! theme-driven (`niwoe_config::Decorations.shadow_*`) and rendered by the
-//! compositor's SDF shader with focus modulation, so themes can tune it.
+//! The values are those of a CSS `box-shadow: 0 <offset_y> <blur> rgba(…)`:
+//! the shell's shadow fades over ±`blur` around the shifted edge, as CSS
+//! does. Only the part outside the glass is painted.
+//!
+//! NOTE: the *window* drop shadow is not here: niri draws it.
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Elevation {
-    /// Shadow blur radius, in logical pixels.
+    /// Fade distance around the edge, in logical pixels.
     pub blur: f32,
-    /// Shadow opacity at full strength (0.0..1.0).
-    pub alpha: f32,
-    /// Vertical drop offset, in logical pixels.
+    /// Vertical drop, in logical pixels.
     pub offset_y: i32,
+    /// Opacity at full strength in the dark mode (0.0..1.0).
+    pub alpha_dark: f32,
+    /// Opacity at full strength in the light mode.
+    pub alpha_light: f32,
 }
 
 impl Elevation {
-    /// Transparent host-space required so a CSS shadow can fade out without
-    /// being clipped into square window corners.
-    pub const fn outer_extent(self) -> i32 {
-        self.blur as i32
-            + if self.offset_y < 0 {
-                -self.offset_y
-            } else {
-                self.offset_y
-            }
+    /// The floating islands of the bar: `0 8px 24px`, 18 % dark, 12 % light.
+    pub const ISLAND: Elevation = Elevation {
+        blur: 24.0,
+        offset_y: 8,
+        alpha_dark: 0.18,
+        alpha_light: 0.12,
+    };
+
+    /// Cards: Hub, popups, settings, the lock screen's card: `0 24px 60px`,
+    /// 55 % dark, 18 % light.
+    pub const CARD: Elevation = Elevation {
+        blur: 60.0,
+        offset_y: 24,
+        alpha_dark: 0.55,
+        alpha_light: 0.18,
+    };
+
+    /// The opacity for the mode.
+    pub const fn alpha(self, light: bool) -> f32 {
+        if light {
+            self.alpha_light
+        } else {
+            self.alpha_dark
+        }
     }
 
-    /// The floating panel island — subtle, no drop (cast straight out).
-    pub const PANEL: Elevation = Elevation {
-        blur: 13.0,
-        alpha: 0.16,
-        offset_y: 0,
-    };
+    /// Space the shadow needs below the element (the largest side).
+    pub const fn outer_extent(self) -> i32 {
+        self.blur as i32 + self.offset_y.abs()
+    }
 
-    /// Tray popups, the context menu and other cards — light, slight drop.
-    pub const POPUP: Elevation = Elevation {
-        blur: 13.0,
-        alpha: 0.12,
-        offset_y: 3,
-    };
-
-    /// The launcher — sits highest, the most pronounced shadow.
-    pub const LAUNCHER: Elevation = Elevation {
-        blur: 22.0,
-        alpha: 0.14,
-        offset_y: 4,
-    };
+    /// Space the shadow needs above the element: the drop pulls it down.
+    pub const fn extent_above(self) -> i32 {
+        let above = self.blur as i32 - self.offset_y;
+        if above > 0 {
+            above
+        } else {
+            0
+        }
+    }
 }
 
 #[cfg(test)]
@@ -59,42 +72,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn levels_match_phase4_values() {
-        // Guards the 1:1 mapping from the former scattered literals.
-        assert_eq!(
-            (
-                Elevation::PANEL.blur,
-                Elevation::PANEL.alpha,
-                Elevation::PANEL.offset_y
-            ),
-            (13.0, 0.16, 0)
-        );
-        assert_eq!(
-            (
-                Elevation::POPUP.blur,
-                Elevation::POPUP.alpha,
-                Elevation::POPUP.offset_y
-            ),
-            (13.0, 0.12, 3)
-        );
-        assert_eq!(
-            (
-                Elevation::LAUNCHER.blur,
-                Elevation::LAUNCHER.alpha,
-                Elevation::LAUNCHER.offset_y
-            ),
-            (22.0, 0.14, 4)
-        );
+    fn cards_float_above_islands() {
+        const { assert!(Elevation::CARD.blur > Elevation::ISLAND.blur) };
+        const { assert!(Elevation::CARD.offset_y > Elevation::ISLAND.offset_y) };
     }
 
     #[test]
-    fn launcher_sits_above_popup() {
-        const { assert!(Elevation::LAUNCHER.blur >= Elevation::POPUP.blur) };
-        const { assert!(Elevation::LAUNCHER.offset_y >= Elevation::POPUP.offset_y) };
+    fn the_light_shadow_is_fainter() {
+        for level in [Elevation::ISLAND, Elevation::CARD] {
+            assert!(level.alpha(true) < level.alpha(false));
+        }
     }
 
     #[test]
-    fn launcher_shadow_extent_includes_vertical_offset() {
-        assert_eq!(Elevation::LAUNCHER.outer_extent(), 26);
+    fn extents_follow_the_drop() {
+        assert_eq!(Elevation::CARD.outer_extent(), 84);
+        assert_eq!(Elevation::CARD.extent_above(), 36);
+        assert_eq!(Elevation::ISLAND.outer_extent(), 32);
     }
 }

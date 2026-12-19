@@ -56,6 +56,17 @@ pub(crate) struct GlassSurfaces {
 pub(crate) struct GlassSurface {
     effect: Option<ExtBackgroundEffectSurfaceV1>,
     shapes: Vec<GlassShape>,
+    /// Set when the surface takes pointer input on its glass only.
+    input: Option<WlSurface>,
+}
+
+/// Where a glass surface takes pointer input.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Input {
+    /// Everywhere (the Hub: a click beside the card closes it).
+    Everywhere,
+    /// On its glass only; its shadow margin lets clicks through.
+    GlassOnly,
 }
 
 impl Glass {
@@ -89,6 +100,7 @@ impl Glass {
         &self,
         surface: &WlSurface,
         qh: &QueueHandle<NiwoeShell>,
+        input: Input,
     ) -> GlassSurface {
         GlassSurface {
             effect: self
@@ -96,6 +108,7 @@ impl Glass {
                 .as_ref()
                 .map(|manager| manager.get_background_effect(surface, qh, ())),
             shapes: Vec::new(),
+            input: (input == Input::GlassOnly).then(|| surface.clone()),
         }
     }
 
@@ -106,20 +119,31 @@ impl Glass {
         target: &mut GlassSurface,
         shapes: impl Iterator<Item = GlassShape> + Clone,
     ) {
-        let Some(effect) = target.effect.as_ref() else {
-            return;
-        };
         if target.shapes.iter().copied().eq(shapes.clone()) {
             return;
         }
         target.shapes.clear();
         target.shapes.extend(shapes);
+        if let Some(surface) = target.input.as_ref() {
+            // The shadow margin around the glass is see-through: clicks there
+            // go to what lies below (the bar, a window).
+            if let Ok(region) = Region::new(&self.compositor) {
+                for shape in &target.shapes {
+                    for (x, y, w, h) in shape_rects(shape) {
+                        region.add(x, y, w, h);
+                    }
+                }
+                surface.set_input_region(Some(region.wl_region()));
+            }
+        }
+        let Some(effect) = target.effect.as_ref() else {
+            return;
+        };
         if target.shapes.is_empty() {
             effect.set_blur_region(None);
             return;
         }
         let Ok(region) = Region::new(&self.compositor) else {
-            target.shapes.clear();
             return;
         };
         for shape in &target.shapes {

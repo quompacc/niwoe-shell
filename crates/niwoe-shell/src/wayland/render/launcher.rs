@@ -277,9 +277,10 @@ impl NiwoeShell {
                         lw as i32,
                         lh as i32,
                         launcher_radius as f32,
-                        niwoe_tokens::Elevation::LAUNCHER.blur,
-                        niwoe_tokens::Elevation::LAUNCHER.alpha,
-                        niwoe_tokens::Elevation::LAUNCHER.offset_y,
+                        niwoe_tokens::Elevation::CARD.blur,
+                        niwoe_tokens::Elevation::CARD
+                            .alpha(crate::ui::tokens::palette_from_config(&self.theme).is_light()),
+                        niwoe_tokens::Elevation::CARD.offset_y,
                         true,
                     );
                     // Composite the (premultiplied) content over the shadow so the
