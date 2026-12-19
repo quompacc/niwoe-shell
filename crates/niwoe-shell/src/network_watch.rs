@@ -33,6 +33,10 @@ impl NiwoeShell {
         self.network_polled_at = Instant::now();
         let previous = self.network_controller.state().clone();
         let current = self.network_controller.poll().clone();
+        // Any NetworkManager change may touch the page's profile and Wi-Fi
+        // lists, even one the panel summary does not show. The page reads
+        // them on a worker and skips a request while one is running.
+        self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Network);
         if current != previous {
             self.draw_panel(qh, RepaintReason::Ipc);
             if self.network_popup_open {

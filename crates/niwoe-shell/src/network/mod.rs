@@ -7,6 +7,7 @@ pub use self::nmcli::{
     activate_connection, connect_wifi, list_saved_connections, ConnectionProfile,
     NetworkController, WifiNetwork,
 };
+pub(crate) use nmcli::take_action_done;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum NetworkState {

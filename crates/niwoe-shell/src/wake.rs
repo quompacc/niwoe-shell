@@ -41,6 +41,16 @@ pub(crate) fn insert_source(
 }
 
 impl crate::wayland::NiwoeShell {
+    /// Re-read a settings page's data if that page is on screen.
+    pub(crate) fn refresh_settings_page_if_open(
+        &mut self,
+        category: crate::settings_view::SettingsCategory,
+    ) {
+        if self.launcher_settings_open && self.settings_category == category {
+            self.request_settings_refresh(category);
+        }
+    }
+
     /// Apply every finished background result. Each poll is a cheap
     /// `try_recv`, so collecting all of them on any wake costs nothing.
     fn collect_worker_results(&mut self, qh: &wayland_client::QueueHandle<Self>) {
@@ -49,6 +59,12 @@ impl crate::wayland::NiwoeShell {
         self.poll_settings_refresh(qh);
         self.poll_deck_mutations(qh);
         self.show_wallpaper();
+        if crate::network::take_action_done() {
+            self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Network);
+        }
+        if crate::bluetooth::take_action_done() {
+            self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Bluetooth);
+        }
         if let Some(snapshot) = crate::audio::take_changed() {
             self.audio_snapshot = snapshot;
             self.audio_dirty = self.audio_popup_open;

@@ -379,7 +379,18 @@ fn run_nmcli_background(invocation: NmcliInvocation) {
                 err
             ),
         }
+        // Success or not, the page should show the real state now.
+        ACTION_DONE.store(true, std::sync::atomic::Ordering::Release);
+        crate::wake::wake();
     });
+}
+
+/// Set when a background nmcli action finished.
+static ACTION_DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether an action finished since the last call.
+pub(crate) fn take_action_done() -> bool {
+    ACTION_DONE.swap(false, std::sync::atomic::Ordering::AcqRel)
 }
 
 fn redact_nmcli_args(args: &[String]) -> Vec<String> {

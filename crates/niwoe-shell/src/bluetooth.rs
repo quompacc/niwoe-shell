@@ -198,6 +198,7 @@ pub fn pair_device(addr: &str) {
         for verb in ["pair", "trust", "connect"] {
             run_bluetoothctl_blocking(&device_args(verb, &addr));
         }
+        action_done();
     });
 }
 
@@ -218,9 +219,24 @@ fn run_bluetoothctl(args: &[&str]) -> Option<String> {
     String::from_utf8(output.stdout).ok()
 }
 
+/// Set when a background bluetoothctl action finished, so the page can
+/// read the real state instead of its optimistic guess.
+static ACTION_DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn action_done() {
+    ACTION_DONE.store(true, std::sync::atomic::Ordering::Release);
+    crate::wake::wake();
+}
+
+/// Whether an action finished since the last call.
+pub(crate) fn take_action_done() -> bool {
+    ACTION_DONE.swap(false, std::sync::atomic::Ordering::AcqRel)
+}
+
 fn run_bluetoothctl_background(args: Vec<String>) {
     std::thread::spawn(move || {
         run_bluetoothctl_blocking(&args);
+        action_done();
     });
 }
 
