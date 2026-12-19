@@ -19,7 +19,9 @@ use smithay_client_toolkit::reexports::calloop::channel as cchannel;
 use tokio::sync::oneshot;
 use tracing::{debug, error, info, warn};
 use zbus::{
-    interface, proxy,
+    interface,
+    message::Header,
+    proxy,
     zvariant::{OwnedValue, Value},
 };
 
@@ -76,6 +78,9 @@ struct AgentService {
     /// cookie -> oneshot tx (used by CancelAuthentication to wake the
     /// pending BeginAuthentication future)
     pending: Arc<Mutex<HashMap<String, oneshot::Sender<()>>>>,
+    /// Unique bus name of the current polkit authority; only it may call
+    /// the agent. Kept up to date by `registration::maintain`.
+    authority_owner: Arc<Mutex<Option<String>>>,
 }
 
 #[interface(name = "org.freedesktop.PolicyKit1.AuthenticationAgent")]
@@ -83,8 +88,10 @@ impl AgentService {
     /// polkitd → agent. We forward to the UI loop and await its reply
     /// via a oneshot. If the user authenticates, we call
     /// AuthenticationAgentResponse2 on polkitd BEFORE returning.
+    #[allow(clippy::too_many_arguments)]
     async fn begin_authentication(
         &self,
+        #[zbus(header)] header: Header<'_>,
         action_id: String,
         message: String,
         icon_name: String,
@@ -92,6 +99,8 @@ impl AgentService {
         cookie: String,
         identities: Vec<(String, HashMap<String, OwnedValue>)>,
     ) -> zbus::fdo::Result<()> {
+        self.check_caller(&header)?;
+        check_cookie(&cookie)?;
         let ids = parse_identities(&identities);
         if ids.is_empty() {
             warn!(action_id, cookie, "polkit: no usable identities, declining");
@@ -146,7 +155,13 @@ impl AgentService {
 
     /// polkitd → agent. Wake the matching BeginAuthentication future so
     /// it returns; also tell the UI to close its popup.
-    async fn cancel_authentication(&self, cookie: String) -> zbus::fdo::Result<()> {
+    async fn cancel_authentication(
+        &self,
+        #[zbus(header)] header: Header<'_>,
+        cookie: String,
+    ) -> zbus::fdo::Result<()> {
+        self.check_caller(&header)?;
+        check_cookie(&cookie)?;
         debug!(cookie = %cookie, "polkit: CancelAuthentication");
         if let Some(tx) = self.pending.lock().unwrap().remove(&cookie) {
             let _ = tx.send(());
@@ -177,6 +192,35 @@ trait Authority {
 }
 
 impl AgentService {
+    fn new(tx: cchannel::Sender<DbusEvent>) -> Self {
+        Self {
+            tx,
+            pending: Arc::new(Mutex::new(HashMap::new())),
+            authority_owner: Arc::new(Mutex::new(None)),
+        }
+    }
+
+    fn set_authority_owner(&self, owner: Option<String>) {
+        *self.authority_owner.lock().unwrap() = owner;
+    }
+
+    /// Only the current polkit authority may drive the agent.
+    fn check_caller(&self, header: &Header<'_>) -> zbus::fdo::Result<()> {
+        let sender = header.sender().map(|name| name.as_str());
+        let owner = self.authority_owner.lock().unwrap();
+        if caller_allowed(sender, owner.as_deref()) {
+            Ok(())
+        } else {
+            warn!(
+                ?sender,
+                "polkit: agent call from a sender that is not the authority; rejected"
+            );
+            Err(zbus::fdo::Error::AccessDenied(
+                "only the polkit authority may call this agent".into(),
+            ))
+        }
+    }
+
     fn cancel_pending(&self) {
         let pending = std::mem::take(&mut *self.pending.lock().unwrap());
         for (cookie, cancel) in pending {
@@ -184,6 +228,21 @@ impl AgentService {
             let _ = self.tx.send(DbusEvent::Cancel { cookie });
         }
     }
+}
+
+fn caller_allowed(sender: Option<&str>, owner: Option<&str>) -> bool {
+    matches!((sender, owner), (Some(sender), Some(owner)) if sender == owner)
+}
+
+/// The cookie goes to the helper as one line on its stdin; a control
+/// character (above all a newline) would add protocol lines.
+fn check_cookie(cookie: &str) -> zbus::fdo::Result<()> {
+    if cookie.chars().any(char::is_control) {
+        return Err(zbus::fdo::Error::InvalidArgs(
+            "cookie contains control characters".into(),
+        ));
+    }
+    Ok(())
 }
 
 fn unix_session_subject(session_id: &str) -> (String, HashMap<String, Value<'static>>) {
@@ -264,10 +323,7 @@ async fn run(
     locale: String,
     ready_tx: std::sync::mpsc::Sender<Result<(), String>>,
 ) -> zbus::Result<()> {
-    let service = AgentService {
-        tx,
-        pending: Arc::new(Mutex::new(HashMap::new())),
-    };
+    let service = AgentService::new(tx);
 
     // Session bus would not be reachable by polkitd (it lives on the
     // system bus). Instead we serve the agent interface on the SYSTEM
@@ -289,6 +345,23 @@ mod tests {
 
     fn owned_u32(v: u32) -> OwnedValue {
         OwnedValue::try_from(Value::U32(v)).expect("owned u32")
+    }
+
+    #[test]
+    fn only_the_current_authority_may_call() {
+        assert!(caller_allowed(Some(":1.5"), Some(":1.5")));
+        assert!(!caller_allowed(Some(":1.6"), Some(":1.5")));
+        assert!(!caller_allowed(None, Some(":1.5")));
+        assert!(!caller_allowed(Some(":1.5"), None));
+        assert!(!caller_allowed(None, None));
+    }
+
+    #[test]
+    fn cookies_with_control_characters_are_rejected() {
+        assert!(check_cookie("3-a1b2c3-1-4f5e").is_ok());
+        assert!(check_cookie("cookie\nPAM_PROMPT").is_err());
+        assert!(check_cookie("cookie\r").is_err());
+        assert!(check_cookie("a\u{0}b").is_err());
     }
 
     #[test]

@@ -29,6 +29,7 @@ pub(super) async fn maintain(
         Err(error) => return Err(error.into()),
     };
     let mut owner = Some(initial_owner.to_string());
+    service.set_authority_owner(owner.clone());
     let mut registered = false;
     let mut ready = Some(ready);
     let mut retry_delay = Duration::from_secs(1);
@@ -72,6 +73,7 @@ pub(super) async fn maintain(
                 let next = change.map(|name| name.to_string());
                 if next != owner {
                     service.cancel_pending();
+                    service.set_authority_owner(next.clone());
                     owner = next;
                     registered = false;
                     retry_delay = Duration::from_secs(1);
@@ -90,10 +92,7 @@ pub(super) async fn maintain(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{
-        collections::HashMap,
-        sync::{Arc, Mutex},
-    };
+    use std::collections::HashMap;
     use tokio::sync::{mpsc, oneshot};
     use zbus::zvariant::OwnedValue;
 
@@ -137,10 +136,7 @@ mod tests {
         let first = authority(calls_tx.clone()).await;
         let conn = zbus::Connection::session().await.unwrap();
         let (tx, events) = super::super::cchannel::channel();
-        let service = AgentService {
-            tx,
-            pending: Arc::new(Mutex::new(HashMap::new())),
-        };
+        let service = AgentService::new(tx);
         let observer = service.clone();
         let (ready, ready_rx) = std::sync::mpsc::channel();
         let task = tokio::spawn(async move {
