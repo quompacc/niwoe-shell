@@ -24,6 +24,36 @@ fn props(entries: &[(&'static str, OwnedValue)]) -> DbusMenuProperties {
 }
 
 #[test]
+fn a_vanished_owner_takes_its_items_along() {
+    let mut state = WatcherState::default();
+    for (service, owner) in [
+        (":1.40", ":1.40"),
+        ("org.kde.StatusNotifierItem-7-1", ":1.41"),
+        (":1.50", ":1.50"),
+    ] {
+        state.items.insert(
+            service.to_string(),
+            StatusNotifierItem {
+                service: service.to_string(),
+                title: None,
+                icon_name: None,
+                menu_path: None,
+            },
+        );
+        state.owners.insert(service.to_string(), owner.to_string());
+    }
+
+    assert_eq!(state.remove_vanished(":1.40"), vec![":1.40".to_string()]);
+    assert_eq!(
+        state.remove_vanished(":1.41"),
+        vec!["org.kde.StatusNotifierItem-7-1".to_string()]
+    );
+    assert!(state.remove_vanished(":1.99").is_empty());
+    assert_eq!(state.items.keys().collect::<Vec<_>>(), vec![":1.50"]);
+    assert_eq!(state.owners.len(), 1);
+}
+
+#[test]
 fn normalize_service_trims_input() {
     assert_eq!(
         normalize_service("  org.example.Tray  ".to_string()),

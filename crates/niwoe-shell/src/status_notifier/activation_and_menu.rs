@@ -52,11 +52,12 @@ fn forward_item_activation(item: StatusNotifierItem, point: ActivationPoint, kin
 }
 
 async fn run(tx: cchannel::Sender<DbusEvent>) -> zbus::Result<()> {
+    let state = Arc::new(Mutex::new(WatcherState::default()));
     let watcher = StatusNotifierWatcher {
-        state: Arc::new(Mutex::new(WatcherState::default())),
-        tx,
+        state: state.clone(),
+        tx: tx.clone(),
     };
-    let _conn = Builder::session()?
+    let conn = Builder::session()?
         .name(SERVICE_NAME)?
         .serve_at(OBJECT_PATH, watcher)?
         .build()
@@ -66,6 +67,48 @@ async fn run(tx: cchannel::Sender<DbusEvent>) -> zbus::Result<()> {
         path = OBJECT_PATH,
         "status-notifier: watcher ready"
     );
+    drop_vanished_items(&conn, &state, &tx).await
+}
+
+/// Follow NameOwnerChanged and drop the items of applications that left
+/// the bus, so a restarted app does not leave a dead icon behind.
+async fn drop_vanished_items(
+    conn: &Connection,
+    state: &Mutex<WatcherState>,
+    tx: &cchannel::Sender<DbusEvent>,
+) -> zbus::Result<()> {
+    use zbus::export::futures_core::Stream;
+
+    let dbus = fdo::DBusProxy::new(conn).await?;
+    let mut changes = dbus.receive_name_owner_changed().await?;
+    let emitter = SignalEmitter::new(conn, OBJECT_PATH)?;
+    while let Some(signal) =
+        std::future::poll_fn(|cx| std::pin::Pin::new(&mut changes).poll_next(cx)).await
+    {
+        let Ok(args) = signal.args() else {
+            continue;
+        };
+        if args.new_owner().is_some() {
+            continue;
+        }
+        let (gone, items) = {
+            let mut state = state.lock().expect("status notifier state lock");
+            let gone = state.remove_vanished(args.name().as_str());
+            (gone, snapshot_items(&state))
+        };
+        if gone.is_empty() {
+            continue;
+        }
+        for service in &gone {
+            info!(service = %service, "status-notifier: item left the bus");
+            let _ =
+                StatusNotifierWatcher::status_notifier_item_unregistered(&emitter, service).await;
+        }
+        if let Err(e) = tx.send(DbusEvent::ItemsChanged(items)) {
+            warn!(error = ?e, "status-notifier: main loop channel closed; dropping update");
+        }
+    }
+    warn!("status-notifier: NameOwnerChanged stream ended");
     std::future::pending::<()>().await;
     Ok(())
 }

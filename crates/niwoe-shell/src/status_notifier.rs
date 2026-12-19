@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use smithay_client_toolkit::reexports::calloop::channel as cchannel;
 use tracing::{debug, error, info, warn};
+use zbus::object_server::SignalEmitter;
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 use zbus::{connection::Builder, fdo, interface, Connection, Proxy};
 
@@ -161,7 +162,30 @@ impl ActivationKind {
 #[derive(Default)]
 struct WatcherState {
     items: BTreeMap<String, StatusNotifierItem>,
+    /// The unique bus name that registered each item, by service.
+    owners: BTreeMap<String, String>,
     hosts: BTreeSet<String>,
+}
+
+impl WatcherState {
+    /// Drop what a bus name that left the bus had registered; returns
+    /// the services of the removed items.
+    fn remove_vanished(&mut self, name: &str) -> Vec<String> {
+        let gone: Vec<String> = self
+            .items
+            .keys()
+            .filter(|service| {
+                service.as_str() == name || self.owners.get(*service).is_some_and(|o| o == name)
+            })
+            .cloned()
+            .collect();
+        for service in &gone {
+            self.items.remove(service);
+            self.owners.remove(service);
+        }
+        self.hosts.remove(name);
+        gone
+    }
 }
 
 struct StatusNotifierWatcher {
@@ -174,6 +198,8 @@ impl StatusNotifierWatcher {
     async fn register_status_notifier_item(
         &self,
         #[zbus(connection)] connection: &Connection,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
         service: String,
     ) -> fdo::Result<()> {
         let service = normalize_service(service);
@@ -186,8 +212,12 @@ impl StatusNotifierWatcher {
         let items = {
             let mut state = self.state.lock().expect("status notifier state lock");
             state.items.insert(service.clone(), item.clone());
+            if let Some(sender) = header.sender() {
+                state.owners.insert(service.clone(), sender.to_string());
+            }
             snapshot_items(&state)
         };
+        let _ = Self::status_notifier_item_registered(&emitter, &service).await;
         info!(
             service = %service,
             title = item.title.as_deref().unwrap_or(""),
@@ -224,6 +254,18 @@ impl StatusNotifierWatcher {
     async fn protocol_version(&self) -> i32 {
         0
     }
+
+    #[zbus(signal)]
+    async fn status_notifier_item_registered(
+        emitter: &SignalEmitter<'_>,
+        service: &str,
+    ) -> zbus::Result<()>;
+
+    #[zbus(signal)]
+    async fn status_notifier_item_unregistered(
+        emitter: &SignalEmitter<'_>,
+        service: &str,
+    ) -> zbus::Result<()>;
 }
 
 impl StatusNotifierWatcher {
