@@ -182,6 +182,10 @@ impl NiwoeShell {
         self.settings_category = category;
         self.wallpaper_page = 0;
         self.provider_page = 0;
+        if category == crate::settings_view::SettingsCategory::Network {
+            self.wifi_password_prompt = None;
+            self.wifi_password_input.clear();
+        }
     }
 
     pub(crate) fn close_settings(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {

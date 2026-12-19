@@ -142,3 +142,26 @@ pub(crate) fn draw_sidebar(
         &crate::ui::tokens::theme_from_config(config),
     );
 }
+
+/// The settings card's glass, as the Hub's: one tint, rim and radius for
+/// every page of the card.
+pub(crate) fn paint_card(
+    pm: &mut PixmapMut<'_>,
+    width: u32,
+    height: u32,
+    config: &niwoe_config::ThemeConfig,
+) {
+    let surface = niwoe_config::ThemeSurface::Launcher;
+    crate::glass_card::paint_glass(
+        pm,
+        Rect {
+            x: 0,
+            y: 0,
+            width: width as i32,
+            height: height as i32,
+        },
+        crate::ui::tokens::surface_radius_from_config(config, surface),
+        config,
+        surface,
+    );
+}

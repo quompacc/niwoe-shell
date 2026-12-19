@@ -52,7 +52,7 @@ fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box
         &SettingsState {
             selected: category,
             search: "",
-            back_to_panel: true,
+            glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
             available_themes: &[],
             current_theme: "",
             available_wallpapers: &[],
@@ -111,7 +111,7 @@ fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box
 
 #[test]
 fn full_provider_lists_keep_every_original_action_visible_and_reachable_on_every_page() {
-    for (width, height) in [(1920, 1032), (1366, 720)] {
+    for (width, height) in [(1200, 820), (1040, 698)] {
         for (category, groups) in [
             (
                 SettingsCategory::Network,
@@ -124,9 +124,7 @@ fn full_provider_lists_keep_every_original_action_visible_and_reachable_on_every
             (SettingsCategory::Bluetooth, vec![BT_DEVICE_IDS]),
         ] {
             let viewport = niwoe_ui::PixelSize { width, height };
-            let body = height
-                - SETTINGS_CHROME.header_height as u32
-                - niwoe_tokens::ControlCenter::DEFAULT.config_tabs_height as u32;
+            let body = page_body_height(height);
             let slots = provider_page_size(category, body);
             let count = groups.iter().map(|ids| ids.len()).max().unwrap();
             let pages = count.div_ceil(slots);

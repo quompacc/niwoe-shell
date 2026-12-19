@@ -59,10 +59,11 @@ pub struct Settings {
 
 impl Settings {
     pub const DEFAULT: Settings = Settings {
-        header_height: 76,
-        heading_height: 48,
-        header_pad: 24,
-        header_gap: 8,
+        // Round 5 draft: the search pill across the page, the title below.
+        header_height: 140,
+        heading_height: 32,
+        header_pad: 28,
+        header_gap: 24,
         back_width: 40,
         search_width: 336,
         search_height: crate::Controls::FORM_HEIGHT,

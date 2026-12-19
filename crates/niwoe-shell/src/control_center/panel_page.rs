@@ -186,17 +186,7 @@ pub(crate) fn draw(
     };
     let mut pm = image.as_mut();
     let p = crate::ui::tokens::theme_from_config(config).palette;
-    fill(
-        &mut pm,
-        Rect {
-            x: 0,
-            y: 0,
-            width: width as i32,
-            height: height as i32,
-        },
-        p.background,
-        Radius::DEFAULT.none,
-    );
+    super::frame::paint_card(&mut pm, width, height, config);
     draw_sidebar(&mut pm, height, crate::control_center::Page::Panel, config);
     let x = C.sidebar_width + C.outer_pad;
     let available = width as i32 - x - C.outer_pad;

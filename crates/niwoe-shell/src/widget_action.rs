@@ -1,5 +1,3 @@
-use crate::settings_view::SettingsCategory;
-
 const SETTINGS_THEME_PREFIX: &str = "settings-theme-";
 const SETTINGS_WALLPAPER_PREFIX: &str = "settings-wallpaper-";
 const CURSOR_SIZE_PREFIX: &str = "cursor-size-";
@@ -21,27 +19,6 @@ const DISPLAY_ROTATE_PREFIX: &str = "display-rotate-";
 const DISPLAY_MODE_TOGGLE_PREFIX: &str = "display-mode-toggle-";
 const DISPLAY_MODE_SELECT_PREFIX: &str = "display-mode-select-";
 
-const SETTINGS_CATEGORY_ACTIONS: &[(&str, SettingsCategory)] = &[
-    ("settings-cat-theme", SettingsCategory::Theme),
-    ("settings-cat-cursor", SettingsCategory::Cursor),
-    ("settings-cat-display", SettingsCategory::Display),
-    ("settings-cat-wallpaper", SettingsCategory::Wallpaper),
-    ("settings-cat-pinned", SettingsCategory::PinnedApps),
-    ("settings-cat-default-apps", SettingsCategory::DefaultApps),
-    (
-        "settings-cat-system-overview",
-        SettingsCategory::SystemOverview,
-    ),
-    ("settings-cat-network", SettingsCategory::Network),
-    ("settings-cat-bluetooth", SettingsCategory::Bluetooth),
-    ("settings-cat-sound", SettingsCategory::Sound),
-    ("settings-cat-input", SettingsCategory::Input),
-    ("settings-cat-printers", SettingsCategory::Printers),
-    ("settings-cat-power", SettingsCategory::Power),
-    ("settings-cat-users", SettingsCategory::Users),
-    ("settings-cat-updates", SettingsCategory::Updates),
-];
-
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum WidgetAction {
     LaunchApp {
@@ -59,7 +36,6 @@ pub(crate) enum WidgetAction {
     PowerLogout,
     ToggleSettings,
     OpenControlCenter(crate::control_center::Page),
-    SetSettingsCategory(crate::settings_view::SettingsCategory),
     ApplyThemeByIndex(usize),
     ApplyWallpaperByIndex(usize),
     PageWallpaper {
@@ -128,12 +104,10 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
     exact_action_for_id(id)
         .or_else(|| crate::input_settings::change_for_id(id).map(WidgetAction::SetInput))
         .or_else(|| {
-            crate::control_center::PAGES
-                .into_iter()
+            crate::control_center::pages()
                 .find(|page| page.id() == id)
                 .map(WidgetAction::OpenControlCenter)
         })
-        .or_else(|| settings_category_action_for_id(id))
         .or_else(|| {
             parse_indexed_action(id, SETTINGS_THEME_PREFIX, WidgetAction::ApplyThemeByIndex)
         })
@@ -286,13 +260,6 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
     }
 }
 
-fn settings_category_action_for_id(id: &str) -> Option<WidgetAction> {
-    SETTINGS_CATEGORY_ACTIONS
-        .iter()
-        .find_map(|(candidate, category)| (*candidate == id).then_some(*category))
-        .map(WidgetAction::SetSettingsCategory)
-}
-
 fn parse_indexed_action(
     id: &str,
     prefix: &str,
@@ -331,14 +298,18 @@ mod tests {
     fn action_for_id_settings_category() {
         assert_eq!(
             action_for_id("settings-cat-display"),
-            Some(WidgetAction::SetSettingsCategory(
-                crate::settings_view::SettingsCategory::Display
+            Some(WidgetAction::OpenControlCenter(
+                crate::control_center::Page::Settings(
+                    crate::settings_view::SettingsCategory::Display
+                )
             ))
         );
         assert_eq!(
             action_for_id("settings-cat-wallpaper"),
-            Some(WidgetAction::SetSettingsCategory(
-                crate::settings_view::SettingsCategory::Wallpaper
+            Some(WidgetAction::OpenControlCenter(
+                crate::control_center::Page::Settings(
+                    crate::settings_view::SettingsCategory::Wallpaper
+                )
             ))
         );
     }

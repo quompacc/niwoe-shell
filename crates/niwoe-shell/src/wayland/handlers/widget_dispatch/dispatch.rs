@@ -29,7 +29,6 @@ impl NiwoeShell {
             | WidgetAction::ToggleNetworkPopup
             | WidgetAction::ToggleWorkspacePopup => self.dispatch_popup_action(qh, action),
             WidgetAction::ToggleSettings
-            | WidgetAction::SetSettingsCategory(_)
             | WidgetAction::ApplyThemeByIndex(_)
             | WidgetAction::ApplyWallpaperByIndex(_)
             | WidgetAction::PageWallpaper { .. }
@@ -133,27 +132,6 @@ impl NiwoeShell {
                     self.open_settings_category(qh, self.settings_category);
                 }
             }
-            WidgetAction::SetSettingsCategory(cat) => {
-                self.settings_search.clear();
-                self.control_center_nav.sidebar_focus = None;
-                self.control_center_nav.widget_focus = Some(cat.chip_id());
-                self.ui_preview_widget_state = None;
-                self.settings_category = cat;
-                self.wallpaper_page = 0;
-                self.provider_page = 0;
-                self.display_mode_dropdown_open = None;
-                self.display_pages = crate::settings_view::DisplayPages::default();
-                if cat == crate::settings_view::SettingsCategory::Network {
-                    self.wifi_password_prompt = None;
-                    self.wifi_password_input.clear();
-                }
-                if cat == crate::settings_view::SettingsCategory::DefaultApps {
-                    self.default_apps_picker_open = None;
-                    self.default_apps_page = 0;
-                }
-                self.request_settings_refresh(cat);
-                self.draw_launcher(qh, RepaintReason::Pointer);
-            }
             WidgetAction::ApplyThemeByIndex(idx) => {
                 if let Some((name, _)) = crate::settings_view::THEME_MODES.get(idx) {
                     self.apply_theme(qh, (*name).to_string());
@@ -161,11 +139,7 @@ impl NiwoeShell {
             }
             WidgetAction::PageWallpaper { forward } => {
                 let (_, height) = self.launcher_content_size();
-                let c = niwoe_tokens::Settings::DEFAULT;
-                let body = height.saturating_sub(
-                    (c.header_height + niwoe_tokens::ControlCenter::DEFAULT.config_tabs_height)
-                        as u32,
-                );
+                let body = crate::settings_view::page_body_height(height);
                 let slots = crate::settings_view::wallpaper_page_size(body);
                 let count = crate::settings_view::wallpaper_visible_indices(
                     &self.available_wallpapers,

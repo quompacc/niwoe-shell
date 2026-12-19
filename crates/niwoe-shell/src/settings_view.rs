@@ -6,7 +6,7 @@ use niwoe_ui::{
     style::Color,
     ui_length,
     widget::{Button, Container, Widget},
-    AlignItems, FlexDirection, Rect, TaffyRect, Theme, UiSize, WidgetState, WidgetStyle,
+    FlexDirection, Rect, TaffyRect, Theme, UiSize, WidgetState, WidgetStyle,
 };
 use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
 

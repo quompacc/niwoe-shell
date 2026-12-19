@@ -548,9 +548,11 @@ mod tests {
         assert_eq!(Greeter::DEFAULT.power_button_height, 32);
         assert_eq!(Greeter::DEFAULT.power_button_gap, 10);
         assert_eq!(Greeter::DEFAULT.power_button_edge_pad, 24);
-        assert_eq!(
-            Settings::DEFAULT.header_height,
-            Launcher::DEFAULT.header_height
+        // The settings head holds the search pill and the title (Round 5).
+        let s = Settings::DEFAULT;
+        assert!(
+            crate::Spacing::DEFAULT.xl + s.search_height + s.header_gap + s.heading_height
+                <= s.header_height
         );
         assert_eq!(
             Settings::DEFAULT.sidebar_width,
@@ -559,7 +561,7 @@ mod tests {
         assert_eq!(Settings::DEFAULT.sidebar_content_pad, 16);
         assert_eq!(Settings::DEFAULT.sidebar_back_height, 32);
         assert_eq!(Settings::DEFAULT.sidebar_brand_height, 48);
-        assert_eq!(Settings::DEFAULT.heading_height, 48);
+        assert_eq!(Settings::DEFAULT.heading_height, 32);
         assert_eq!(Settings::DEFAULT.sidebar_row_inset, 8);
         assert_eq!(Settings::DEFAULT.display_identity_height, 112);
         assert_eq!(Settings::DEFAULT.display_control_height, 64);

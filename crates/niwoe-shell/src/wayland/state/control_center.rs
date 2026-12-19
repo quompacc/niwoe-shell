@@ -75,14 +75,7 @@ impl NiwoeShell {
         if x < 0 || x >= c.sidebar_width {
             return false;
         }
-        let back = crate::control_center::back_rect(height);
-        if x >= back.x && x < back.x + back.width && y >= back.y && y < back.y + back.height {
-            if self.panel_settings.open {
-                self.panel_form_action(qh, 13);
-            } else {
-                self.return_to_hub(qh);
-            }
-        } else if let Some(page) = crate::control_center::hit(height, x, y) {
+        if let Some(page) = crate::control_center::hit(height, x, y) {
             self.navigate_control_center_page(qh, page);
         }
         true
@@ -92,17 +85,13 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         page: crate::control_center::Page,
     ) {
-        use crate::{control_center::Page, settings_view::SettingsCategory as Category};
+        use crate::control_center::Page;
         self.control_center_nav = Default::default();
         self.ui_preview_widget_state = None;
         self.settings_search.clear();
         match page {
-            Page::Apps => self.open_settings_category(qh, Category::DefaultApps),
-            Page::Users => self.open_settings_category(qh, Category::Users),
-            Page::System => self.open_settings_category(qh, Category::SystemOverview),
+            Page::Settings(category) => self.open_settings_category(qh, category),
             Page::Panel => self.open_panel_form(qh),
-            Page::Updates => self.open_settings_category(qh, Category::Updates),
-            Page::Settings => self.open_settings_category(qh, Category::Wallpaper),
         }
     }
 
@@ -124,7 +113,7 @@ impl NiwoeShell {
         crate::settings_view::SettingsState {
             selected: self.settings_category,
             search: &self.settings_search,
-            back_to_panel: self.settings_return_to_panel,
+            glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
             available_themes: &self.available_themes,
             current_theme: &self.theme_name,
             available_wallpapers: &self.available_wallpapers,

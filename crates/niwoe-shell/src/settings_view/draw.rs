@@ -17,12 +17,8 @@ pub(crate) fn draw_settings_launcher(
         return;
     };
     let theme = settings_theme_from_config(theme_config);
-    pixmap.fill(tiny_skia::Color::from_rgba8(
-        theme.palette.background.r,
-        theme.palette.background.g,
-        theme.palette.background.b,
-        niwoe_tokens::ControlCenter::DEFAULT.content_alpha,
-    ));
+    pixmap.fill(tiny_skia::Color::TRANSPARENT);
+    crate::control_center::frame::paint_card(&mut pixmap.as_mut(), width, height, theme_config);
     let root = build_settings_widget_tree(width, height, state, &theme);
     if let Ok(layout) = niwoe_ui::compute_layout(&*root, niwoe_ui::PixelSize { width, height }) {
         let mut pm = pixmap.as_mut();

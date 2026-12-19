@@ -1,12 +1,13 @@
 use crate::{
-    control_center::{Page, PAGES},
+    control_center::{pages, Page},
     wayland::{NiwoeShell, RepaintReason},
 };
 use smithay_client_toolkit::seat::keyboard::Keysym;
 use wayland_client::QueueHandle;
 
-fn next_page(current: usize, backwards: bool) -> usize {
-    (current + if backwards { PAGES.len() - 1 } else { 1 }) % PAGES.len()
+fn next_page(current: usize, backwards: bool, count: usize) -> usize {
+    let count = count.max(1);
+    (current + if backwards { count - 1 } else { 1 }) % count
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -37,9 +38,8 @@ impl NiwoeShell {
         }
         if key == Keysym::F8 {
             self.control_center_nav.widget_focus = None;
-            self.control_center_nav.sidebar_focus = PAGES
-                .iter()
-                .position(|page| *page == self.control_center_page());
+            self.control_center_nav.sidebar_focus =
+                pages().position(|page| page == self.control_center_page());
             self.draw_launcher(qh, RepaintReason::Keyboard);
             return true;
         }
@@ -47,17 +47,21 @@ impl NiwoeShell {
             match key {
                 Keysym::Tab | Keysym::ISO_Left_Tab => {
                     self.control_center_nav.sidebar_focus = None;
-                    self.control_center_nav.widget_focus =
-                        self.launcher_settings_open.then_some("show-tile-view");
+                    self.control_center_nav.widget_focus = None;
                 }
                 Keysym::Up | Keysym::Down | Keysym::Left | Keysym::Right => {
-                    self.control_center_nav.sidebar_focus =
-                        Some(next_page(index, matches!(key, Keysym::Up | Keysym::Left)));
+                    self.control_center_nav.sidebar_focus = Some(next_page(
+                        index,
+                        matches!(key, Keysym::Up | Keysym::Left),
+                        pages().count(),
+                    ));
                     self.draw_launcher(qh, RepaintReason::Keyboard);
                     return true;
                 }
                 Keysym::Return | Keysym::KP_Enter | Keysym::space => {
-                    self.navigate_control_center_page(qh, PAGES[index]);
+                    if let Some(page) = pages().nth(index) {
+                        self.navigate_control_center_page(qh, page);
+                    }
                     return true;
                 }
                 Keysym::Escape => {
@@ -152,10 +156,18 @@ mod tests {
     }
     #[test]
     fn keyboard_traverses_every_visible_page_and_wraps_in_both_directions() {
-        for index in 0..PAGES.len() {
-            assert_eq!(next_page(next_page(index, false), true), index);
+        let shown: Vec<Page> = pages().collect();
+        let n = shown.len();
+        for index in 0..n {
+            assert_eq!(next_page(next_page(index, false, n), true, n), index);
         }
-        assert_eq!(PAGES[next_page(0, true)], Page::Updates);
-        assert_eq!(PAGES[next_page(PAGES.len() - 1, false)], Page::Apps);
+        assert_eq!(
+            shown[next_page(0, true, n)],
+            Page::Settings(crate::settings_view::SettingsCategory::SystemOverview)
+        );
+        assert_eq!(
+            shown[next_page(n - 1, false, n)],
+            Page::Settings(crate::settings_view::SettingsCategory::Theme)
+        );
     }
 }

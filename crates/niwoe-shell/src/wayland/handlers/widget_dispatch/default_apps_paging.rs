@@ -11,10 +11,7 @@ impl NiwoeShell {
             .len()
             .min(crate::default_apps::MAX_APPS_PER_CATEGORY);
         let (_, height) = self.launcher_content_size();
-        let content_height = height.saturating_sub(
-            (niwoe_tokens::Settings::DEFAULT.header_height
-                + crate::settings_view::category_navigation_height(crate::settings_view::SettingsCategory::DefaultApps)) as u32,
-        );
+        let content_height = crate::settings_view::page_body_height(height);
         let pages = count
             .div_ceil(crate::settings_view::default_apps_page_size(content_height))
             .max(1);

@@ -7,11 +7,7 @@ impl NiwoeShell {
         self.display_pages.output = self.display_pages.output.min(count - 1);
         let (current, pages) = if modes {
             let (_, height) = self.launcher_content_size();
-            let content_height = height.saturating_sub(
-                (niwoe_tokens::Settings::DEFAULT.header_height
-                    + niwoe_tokens::ControlCenter::DEFAULT.config_tabs_height)
-                    as u32,
-            );
+            let content_height = crate::settings_view::page_body_height(height);
             let indices = crate::settings_view::display_mode_indices(
                 &self.output_workspaces[self.display_pages.output],
             );

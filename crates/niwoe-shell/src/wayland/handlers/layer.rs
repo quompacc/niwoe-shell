@@ -220,14 +220,9 @@ impl LayerShellHandler for NiwoeShell {
                 self.launcher_configured = true;
                 self.launcher_width = w;
                 self.launcher_height = h;
-                if self.control_center_visible() {
-                    self.launcher_visual_x = 0;
-                    self.launcher_visual_y = 0;
-                } else {
-                    let (x, y, _, _) = self.launcher_geometry().fitted_rect(w, h);
-                    self.launcher_visual_x = x;
-                    self.launcher_visual_y = y;
-                }
+                let (x, y, _, _) = self.launcher_card_rect();
+                self.launcher_visual_x = x;
+                self.launcher_visual_y = y;
                 tracing::debug!(
                     "launcher fullscreen: {}x{} visual@({},{})",
                     w,

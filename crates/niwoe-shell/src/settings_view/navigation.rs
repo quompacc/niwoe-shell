@@ -49,113 +49,10 @@ fn program_on_path(name: &str) -> bool {
     })
 }
 
-/// The tabs a page shows on this machine.
-fn visible_categories(page: crate::control_center::Page) -> Vec<SettingsCategory> {
-    page_categories(page)
-        .iter()
-        .copied()
-        .filter(|category| category_available(*category))
-        .collect()
-}
-
-fn page_categories(page: crate::control_center::Page) -> &'static [SettingsCategory] {
-    use crate::control_center::Page;
-    use SettingsCategory as Category;
-    match page {
-        Page::Apps => &[Category::DefaultApps],
-        Page::Users => &[Category::Users],
-        Page::Updates => &[Category::Updates],
-        Page::Settings => &[
-            Category::Theme,
-            Category::Wallpaper,
-            Category::Cursor,
-            Category::Display,
-        ],
-        _ => &[
-            Category::SystemOverview,
-            Category::Network,
-            Category::Bluetooth,
-            Category::Sound,
-            Category::Input,
-            Category::Printers,
-            Category::Power,
-        ],
-    }
-}
-
-struct CategoryTab {
-    category: SettingsCategory,
-    selected: bool,
-    width: i32,
-}
-impl CategoryTab {
-    fn component(&self) -> niwoe_ui::widget::Component<'static> {
-        use niwoe_ui::widget::{Component, ComponentKind};
-        let mut component = Component::new(ComponentKind::Tab, self.category.label(), self.width);
-        component.state.selected = self.selected;
-        component
-    }
-}
-impl Widget for CategoryTab {
-    fn id(&self) -> Option<&'static str> {
-        Some(self.category.chip_id())
-    }
-    fn style(&self) -> WidgetStyle {
-        self.component().style()
-    }
-    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        self.component().paint(area, canvas, theme, state);
-    }
-}
-
-fn build_category_navigation(width: u32, selected: SettingsCategory) -> Box<dyn Widget> {
-    let page = crate::control_center::Page::for_settings(selected);
-    let categories = visible_categories(page);
-    let c = niwoe_tokens::ControlCenter::DEFAULT;
-    let s = niwoe_tokens::Spacing::DEFAULT;
-    let count = categories.len().max(1) as i32;
-    let tab_width = (width as i32 - c.outer_pad * 2 - s.sm * (count - 1)) / count;
-    let children: Vec<Box<dyn Widget>> = categories
-        .iter()
-        .filter(|_| categories.len() > 1)
-        .map(|category| {
-            Box::new(CategoryTab {
-                category: *category,
-                selected: *category == selected,
-                width: tab_width,
-            }) as Box<dyn Widget>
-        })
-        .collect();
-    Box::new(Container::new(
-        WidgetStyle {
-            flex_direction: FlexDirection::Row,
-            flex_shrink: 0.0,
-            align_items: Some(AlignItems::Center),
-            size: UiSize {
-                width: ui_length(width as f32),
-                height: ui_length(category_navigation_height(selected) as f32),
-            },
-            gap: UiSize {
-                width: ui_length(s.sm as f32),
-                height: ui_length(0.0_f32),
-            },
-            padding: TaffyRect {
-                left: ui_length(c.outer_pad as f32),
-                right: ui_length(c.outer_pad as f32),
-                ..WidgetStyle::default().padding
-            },
-            ..Default::default()
-        },
-        children,
-    ))
-}
-
-pub(crate) fn category_navigation_height(selected: SettingsCategory) -> i32 {
-    if visible_categories(crate::control_center::Page::for_settings(selected)).len() > 1 {
-        niwoe_tokens::ControlCenter::DEFAULT.config_tabs_height
-    } else {
-        0
-    }
+/// The height left for a page's body below the header, in a settings
+/// canvas `height` tall. Paging and drawing use the same value.
+pub(crate) fn page_body_height(height: u32) -> u32 {
+    height.saturating_sub(SETTINGS_CHROME.header_height as u32)
 }
 
 #[cfg(test)]
@@ -172,45 +69,14 @@ mod navigation_tests {
             super::SettingsCategory::DefaultApps
         );
     }
-    #[test]
-    fn single_page_sections_do_not_repeat_the_sidebar_as_a_tab() {
-        for category in [SettingsCategory::DefaultApps, SettingsCategory::Users, SettingsCategory::Updates] {
-            assert_eq!(category_navigation_height(category), 0);
-            let tree = build_category_navigation(1118, category);
-            assert!(tree.children().is_empty());
-        }
-        assert!(category_navigation_height(SettingsCategory::Display) > 0);
-        assert!(category_navigation_height(SettingsCategory::Network) > 0);
-    }
     use super::*;
-    #[test]
-    fn content_tabs_keep_all_active_providers_reachable_without_pin_or_theme_selection() {
-        use crate::control_center::Page;
-        let exposed: Vec<_> = [
-            Page::Apps,
-            Page::Users,
-            Page::System,
-            Page::Settings,
-            Page::Updates,
-        ]
-        .into_iter()
-        .flat_map(page_categories)
-        .copied()
-        .collect();
-        assert_eq!(exposed.len(), 14);
-        for category in SettingsCategory::ALL.iter().flat_map(|group| group.iter()) {
-            assert!(exposed.contains(category));
-        }
-        assert!(!exposed.contains(&SettingsCategory::PinnedApps));
-    }
-
     #[test]
     fn search_updates_category_and_frame_identity_together() {
         let category = effective_settings_category(SettingsCategory::DefaultApps, "wlan", &[], &[]);
         assert_eq!(category, SettingsCategory::Network);
         assert_eq!(
             crate::control_center::Page::for_settings(category),
-            crate::control_center::Page::System
+            crate::control_center::Page::Settings(SettingsCategory::Network)
         );
         assert_eq!(
             effective_settings_category(category, "no-matching-provider", &[], &[]),

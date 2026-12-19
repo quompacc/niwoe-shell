@@ -19,7 +19,8 @@ include!("content/input.rs");
 pub(crate) struct SettingsState<'a> {
     pub(crate) selected: SettingsCategory,
     pub(crate) search: &'a str,
-    pub(crate) back_to_panel: bool,
+    /// The glass rim colour of the card (from the theme's decorations).
+    pub(crate) glass_border: Color,
     pub(crate) available_themes: &'a [String],
     pub(crate) current_theme: &'a str,
     pub(crate) available_wallpapers: &'a [WallpaperEntry],
@@ -96,18 +97,8 @@ pub(crate) fn build_settings_widget_tree(
         state.available_wallpapers,
     );
     let page = crate::control_center::Page::for_settings(effective_selected);
-    let content_h = height.saturating_sub(
-        (SETTINGS_CHROME.header_height + category_navigation_height(effective_selected)) as u32,
-    );
-    let sidebar = Box::new(crate::control_center::Sidebar::new(
-        height,
-        page,
-        if state.back_to_panel {
-            "‹ Zurück"
-        } else {
-            "‹ Zurück zum Hub"
-        },
-    )) as Box<dyn Widget>;
+    let content_h = page_body_height(height);
+    let sidebar = Box::new(crate::control_center::Sidebar::new(height, page)) as Box<dyn Widget>;
     let content_ctx = SettingsContentContext {
         content_h,
         content_w,
@@ -134,24 +125,12 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Input => build_input_content(&content_ctx),
     };
 
-    let title_width = content_w as i32
-        - SETTINGS_CHROME.header_pad * 2
-        - SETTINGS_CHROME.search_width
-        - SETTINGS_CHROME.header_gap;
-    let header = Box::new(SettingsHeaderBar {
+    let header = Box::new(SettingsHeader {
         width: content_w as i32,
-        children: vec![
-            Box::new(SettingsTitle {
-                width: title_width,
-                label: page.label().into(),
-            }) as Box<dyn Widget>,
-            Box::new(SettingsSearchField {
-                width: SETTINGS_CHROME.search_width,
-                query: state.search.into(),
-            }) as Box<dyn Widget>,
-        ],
+        title: page.label(),
+        query: state.search.into(),
+        border: state.glass_border,
     }) as Box<dyn Widget>;
-    let navigation = build_category_navigation(content_w, effective_selected);
     let content_column = Box::new(Container::new(
         WidgetStyle {
             flex_direction: FlexDirection::Column,
@@ -162,7 +141,7 @@ pub(crate) fn build_settings_widget_tree(
             },
             ..Default::default()
         },
-        vec![header, navigation, content],
+        vec![header, content],
     )) as Box<dyn Widget>;
     Box::new(Container::new(
         WidgetStyle {

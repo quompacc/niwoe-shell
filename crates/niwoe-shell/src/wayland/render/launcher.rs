@@ -12,13 +12,20 @@ impl NiwoeShell {
         }
     }
 
-    pub(crate) fn launcher_fitted_size(&self) -> (u32, u32) {
+    /// Where the card sits on the layer: x, y, w, h. The Hub and the
+    /// settings both float as a card; settings in the work area's centre.
+    pub(crate) fn launcher_card_rect(&self) -> (i32, i32, u32, u32) {
         if self.control_center_visible() {
-            (self.launcher_width, self.launcher_height)
-        } else if self.launcher_is_fullscreen {
-            let (_, _, width, height) = self
-                .launcher_geometry()
-                .fitted_rect(self.launcher_width, self.launcher_height);
+            niwoe_tokens::ControlCenter::DEFAULT.card_rect(self.launcher_width, self.launcher_height)
+        } else {
+            self.launcher_geometry()
+                .fitted_rect(self.launcher_width, self.launcher_height)
+        }
+    }
+
+    pub(crate) fn launcher_fitted_size(&self) -> (u32, u32) {
+        if self.launcher_is_fullscreen {
+            let (_, _, width, height) = self.launcher_card_rect();
             (width, height)
         } else {
             let geometry = self.launcher_geometry();
@@ -28,13 +35,8 @@ impl NiwoeShell {
 
     pub(crate) fn draw_launcher(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
         let control_center_visible = self.control_center_visible();
-        if control_center_visible {
-            self.launcher_visual_x = 0;
-            self.launcher_visual_y = 0;
-        } else if self.launcher_is_fullscreen {
-            let (x, y, _, _) = self
-                .launcher_geometry()
-                .fitted_rect(self.launcher_width, self.launcher_height);
+        if self.launcher_is_fullscreen {
+            let (x, y, _, _) = self.launcher_card_rect();
             self.launcher_visual_x = x;
             self.launcher_visual_y = y;
         }
@@ -225,9 +227,7 @@ impl NiwoeShell {
             &self.theme,
             niwoe_config::ThemeSurface::Launcher,
         );
-        if !control_center_visible {
-            round_buffer_corners(&mut content, lw, lh, launcher_radius);
-        }
+        round_buffer_corners(&mut content, lw, lh, launcher_radius);
 
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
@@ -257,9 +257,7 @@ impl NiwoeShell {
             };
 
             if self.launcher_is_fullscreen {
-                if control_center_visible {
-                    canvas.copy_from_slice(&content);
-                } else {
+                {
                     // Blit fitted card content into the full-screen canvas at visual offset.
                     let fw = width as usize;
                     let vx = self.launcher_visual_x.max(0) as usize;
@@ -312,7 +310,7 @@ impl NiwoeShell {
             }
 
             // The hub card when it floats, else the whole surface.
-            let glass = if self.launcher_is_fullscreen && !control_center_visible {
+            let glass = if self.launcher_is_fullscreen {
                 super::glass::GlassShape {
                     x: self.launcher_visual_x.max(0),
                     y: self.launcher_visual_y.max(0),

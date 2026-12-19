@@ -2,108 +2,57 @@ fn settings_theme_from_config(config: &ThemeConfig) -> Theme {
     theme_from_config(config)
 }
 
-/// Content heading inside the shared native Control Center: page identity on
-/// the left, persistent settings search on the right.
-struct SettingsHeaderBar {
+/// The page head (Round 5 draft): the search pill across the page, the
+/// page's title below it. Typing anywhere in the settings searches.
+struct SettingsHeader {
     width: i32,
-    children: Vec<Box<dyn Widget>>,
+    title: &'static str,
+    query: Box<str>,
+    border: Color,
 }
 
-impl Widget for SettingsHeaderBar {
+impl Widget for SettingsHeader {
     fn style(&self) -> WidgetStyle {
         WidgetStyle {
-            flex_direction: FlexDirection::Row,
             flex_shrink: 0.0,
-            align_items: Some(AlignItems::Center),
-            gap: UiSize {
-                width: ui_length(SETTINGS_CHROME.header_gap as f32),
-                height: ui_length(0.0_f32),
-            },
             size: UiSize {
                 width: ui_length(self.width as f32),
                 height: ui_length(SETTINGS_CHROME.header_height as f32),
-            },
-            padding: TaffyRect {
-                left: ui_length(SETTINGS_CHROME.header_pad as f32),
-                right: ui_length(SETTINGS_CHROME.header_pad as f32),
-                top: ui_length(0.0_f32),
-                bottom: ui_length(0.0_f32),
-            },
-            ..Default::default()
-        }
-    }
-
-    fn paint(&self, _area: Rect, _canvas: &mut PixmapMut<'_>, _theme: &Theme, _state: WidgetState) {
-    }
-
-    fn children(&self) -> &[Box<dyn Widget>] {
-        &self.children
-    }
-}
-
-struct SettingsTitle {
-    width: i32,
-    label: Box<str>,
-}
-
-impl Widget for SettingsTitle {
-    fn style(&self) -> WidgetStyle {
-        WidgetStyle {
-            size: UiSize {
-                width: ui_length(self.width as f32),
-                height: ui_length(SETTINGS_CHROME.heading_height as f32),
             },
             ..Default::default()
         }
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _state: WidgetState) {
-        let eyebrow_y = area.y + Typography::DEFAULT.caption_size as i32;
-        paint_text(
-            canvas,
-            "CONTROL CENTER",
-            area.x,
-            eyebrow_y,
-            Typography::DEFAULT.caption_size as f32,
-            theme.palette.text_dim,
-        );
-        paint_text(
-            canvas,
-            &self.label,
-            area.x,
-            eyebrow_y + SETTINGS_CHROME.header_gap + Typography::DEFAULT.display_size as i32,
-            Typography::DEFAULT.display_size as f32,
-            theme.palette.text,
-        );
-    }
-}
-
-/// Search field filling the rest of the header. Type-to-filter; the actual
-/// query lives in NiwoeShell.settings_search and is fed in via `query`.
-struct SettingsSearchField {
-    width: i32,
-    query: Box<str>,
-}
-
-impl Widget for SettingsSearchField {
-    fn style(&self) -> WidgetStyle {
-        WidgetStyle {
-            size: UiSize {
-                width: ui_length(self.width as f32),
-                height: ui_length(SETTINGS_CHROME.search_height as f32),
-            },
-            ..Default::default()
-        }
-    }
-
-    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        let label = if self.query.is_empty() {
-            "Einstellungen durchsuchen…"
-        } else {
-            &self.query
+        let c = SETTINGS_CHROME;
+        let top = niwoe_tokens::Spacing::DEFAULT.xl;
+        let pill = Rect {
+            x: area.x + c.header_pad,
+            y: area.y + top,
+            width: area.width - 2 * c.header_pad,
+            height: c.search_height,
         };
-        niwoe_ui::widget::Component::new(niwoe_ui::widget::ComponentKind::Input, label, self.width)
-            .paint(area, canvas, theme, state);
+        let ink = crate::glass_kit::Ink::with_border(theme, self.border);
+        let hint = if self.query.is_empty() {
+            "Esc schließt"
+        } else {
+            "Esc leert"
+        };
+        crate::glass_kit::search_pill(
+            canvas,
+            pill,
+            &ink,
+            &self.query,
+            "Einstellungen suchen",
+            hint,
+        );
+        let size = Typography::DEFAULT.display_size as f32;
+        let line = Rect {
+            y: pill.y + pill.height + c.header_gap,
+            height: c.heading_height,
+            ..pill
+        };
+        crate::glass_kit::text_at(canvas, self.title, line.x, line, size, theme.palette.text);
     }
 }
 

@@ -1,8 +1,8 @@
 //! Shared Control Center frame: sidebar navigation for settings and the Leiste page.
 //! Draw only on invalidation. Native symbols use the bounded shared artwork cache.
-use niwoe_tokens::{ControlCenter, Controls, Interaction, Radius, Spacing, Typography};
+use niwoe_tokens::{ControlCenter, Controls, Spacing, Typography};
 use niwoe_ui::{
-    effect::{paint_border, paint_text, symbol_icon, truncate_to_fit, Symbol},
+    effect::{symbol_icon, truncate_to_fit, Symbol},
     ui_length, Position, Rect, TaffyRect, Theme, UiSize, Widget, WidgetState, WidgetStyle,
 };
 use tiny_skia::{PixmapMut, PixmapPaint, Transform};
@@ -13,20 +13,52 @@ pub(crate) mod frame;
 pub(crate) mod panel_modules;
 #[path = "control_center/panel_page.rs"]
 pub(crate) mod panel_page;
+use crate::settings_view::SettingsCategory as Category;
 use frame::fill;
 
 const C: ControlCenter = ControlCenter::DEFAULT;
 const S: Spacing = Spacing::DEFAULT;
 
+/// One entry of the navigation: a settings page or the Leiste page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Page {
-    Apps,
-    Users,
-    System,
+    Settings(Category),
     Panel,
-    Updates,
-    Settings,
 }
+
+/// The navigation's groups, in the order of the Round 5 draft.
+pub(crate) const GROUPS: [(&str, &[Page]); 4] = [
+    (
+        "DARSTELLUNG",
+        &[
+            Page::Settings(Category::Theme),
+            Page::Settings(Category::Wallpaper),
+            Page::Settings(Category::Cursor),
+            Page::Panel,
+        ],
+    ),
+    ("PROGRAMME", &[Page::Settings(Category::DefaultApps)]),
+    (
+        "GERÄTE",
+        &[
+            Page::Settings(Category::Display),
+            Page::Settings(Category::Network),
+            Page::Settings(Category::Bluetooth),
+            Page::Settings(Category::Sound),
+            Page::Settings(Category::Input),
+            Page::Settings(Category::Printers),
+        ],
+    ),
+    (
+        "SYSTEM",
+        &[
+            Page::Settings(Category::Power),
+            Page::Settings(Category::Users),
+            Page::Settings(Category::Updates),
+            Page::Settings(Category::SystemOverview),
+        ],
+    ),
+];
 
 #[derive(Default)]
 pub(crate) struct Navigation {
@@ -34,122 +66,144 @@ pub(crate) struct Navigation {
     pub(crate) widget_focus: Option<&'static str>,
 }
 
-pub(crate) const PAGES: [Page; 6] = [
-    Page::Apps,
-    Page::Settings,
-    Page::Panel,
-    Page::System,
-    Page::Users,
-    Page::Updates,
-];
-const DESKTOP_START: usize = 1;
-
 impl Page {
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Self::Apps => "Apps",
-            Self::Users => "Benutzer",
-            Self::System => "System & Geräte",
+            Self::Settings(category) => category.label(),
             Self::Panel => "Leiste",
-            Self::Updates => "Updates",
-            Self::Settings => "Darstellung",
         }
     }
     pub(crate) fn id(self) -> &'static str {
         match self {
-            Self::Apps => "cc-apps",
-            Self::Users => "cc-users",
-            Self::System => "cc-system",
+            Self::Settings(category) => category.chip_id(),
             Self::Panel => "cc-panel",
-            Self::Updates => "cc-updates",
-            Self::Settings => "cc-settings",
         }
     }
     fn icon(self) -> Symbol {
         match self {
-            Self::Apps => Symbol::App,
-            Self::Users => Symbol::User,
-            Self::System => Symbol::System,
             Self::Panel => Symbol::Panel,
-            Self::Updates => Symbol::Download,
-            Self::Settings => Symbol::Settings,
-        }
-    }
-    pub(crate) fn for_settings(category: crate::settings_view::SettingsCategory) -> Self {
-        use crate::settings_view::SettingsCategory as Category;
-        match category {
-            Category::DefaultApps | Category::PinnedApps => Self::Apps,
-            Category::Users => Self::Users,
-            Category::Updates => Self::Updates,
-            Category::Wallpaper | Category::Cursor | Category::Display | Category::Theme => {
-                Self::Settings
-            }
-            _ => Self::System,
-        }
-    }
-}
-
-pub(crate) fn row_height(height: u32) -> i32 {
-    ((height as i32 - C.config_footer_height - C.outer_pad - S.xxl * 3 - C.sidebar_section_gap)
-        / PAGES.len() as i32)
-        .clamp(C.config_field_height, C.sidebar_item_height)
-}
-
-pub(crate) fn entry_rect(height: u32, index: usize) -> Rect {
-    Rect {
-        x: C.outer_pad / 2,
-        y: C.outer_pad
-            + S.xxl * 2
-            + index as i32 * row_height(height)
-            + if index >= DESKTOP_START {
-                C.sidebar_section_gap + S.xxl
-            } else {
-                0
+            Self::Settings(category) => match category {
+                Category::Theme => Symbol::Palette,
+                Category::Wallpaper => Symbol::Image,
+                Category::Cursor => Symbol::Pointer,
+                Category::DefaultApps | Category::PinnedApps => Symbol::Grid,
+                Category::Display => Symbol::Monitor,
+                Category::Network => Symbol::NetworkWired,
+                Category::Bluetooth => Symbol::Bluetooth,
+                Category::Sound => Symbol::Speaker,
+                Category::Input => Symbol::Keyboard,
+                Category::Printers => Symbol::Printer,
+                Category::Power => Symbol::Battery,
+                Category::Users => Symbol::User,
+                Category::Updates => Symbol::Refresh,
+                Category::SystemOverview => Symbol::Info,
             },
-        width: C.sidebar_width - C.outer_pad,
-        height: row_height(height),
+        }
+    }
+    /// Pages for hardware this machine lacks are left out.
+    fn available(self) -> bool {
+        match self {
+            Self::Settings(category) => crate::settings_view::category_available(category),
+            Self::Panel => true,
+        }
+    }
+    pub(crate) fn for_settings(category: Category) -> Self {
+        // Old requests for the pinned apps land on the apps page.
+        match category {
+            Category::PinnedApps => Self::Settings(Category::DefaultApps),
+            category => Self::Settings(category),
+        }
     }
 }
 
-pub(crate) fn back_rect(height: u32) -> Rect {
-    Rect {
-        x: C.outer_pad,
-        y: height as i32 - C.config_footer_height + C.card_gap,
-        width: C.sidebar_width - C.outer_pad * 2,
-        height: C.config_field_height,
-    }
+/// The pages shown on this machine, in navigation order.
+pub(crate) fn pages() -> impl Iterator<Item = Page> {
+    GROUPS
+        .iter()
+        .flat_map(|(_, pages)| pages.iter().copied())
+        .filter(|page| page.available())
 }
 
-pub(crate) fn hit(height: u32, x: i32, y: i32) -> Option<Page> {
-    PAGES.into_iter().enumerate().find_map(|(index, page)| {
-        let r = entry_rect(height, index);
-        (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height).then_some(page)
+/// A heading or an entry of the navigation, with its place.
+enum Slot {
+    Heading(&'static str, i32),
+    Entry(Page, Rect),
+}
+
+/// Lays the navigation out for a card `height` tall. Entries shrink a
+/// little on short cards so every page stays reachable.
+fn slots(height: u32) -> Vec<Slot> {
+    let groups: Vec<(&'static str, Vec<Page>)> = GROUPS
+        .iter()
+        .map(|(label, pages)| {
+            let shown: Vec<Page> = pages.iter().copied().filter(|p| p.available()).collect();
+            (*label, shown)
+        })
+        .filter(|(_, pages)| !pages.is_empty())
+        .collect();
+    let count: i32 = groups.iter().map(|(_, pages)| pages.len() as i32).sum();
+    let fixed = C.nav_pad_y * 2
+        + groups.len() as i32 * C.nav_heading_height
+        + (groups.len() as i32 - 1).max(0) * C.nav_group_gap
+        + count * C.nav_item_gap;
+    let item =
+        ((height as i32 - fixed) / count.max(1)).clamp(C.nav_item_min_height, C.nav_item_height);
+    let mut y = C.nav_pad_y;
+    let mut out = Vec::new();
+    for (label, pages) in groups {
+        out.push(Slot::Heading(label, y));
+        y += C.nav_heading_height;
+        for page in pages {
+            out.push(Slot::Entry(
+                page,
+                Rect {
+                    x: C.nav_pad_x,
+                    y,
+                    width: C.sidebar_width - C.nav_pad_x * 2,
+                    height: item,
+                },
+            ));
+            y += item + C.nav_item_gap;
+        }
+        y += C.nav_group_gap;
+    }
+    out
+}
+
+fn entries(height: u32) -> impl Iterator<Item = (Page, Rect)> {
+    slots(height).into_iter().filter_map(|slot| match slot {
+        Slot::Entry(page, rect) => Some((page, rect)),
+        Slot::Heading(..) => None,
     })
 }
 
-fn text(canvas: &mut PixmapMut<'_>, area: Rect, label: &str, color: niwoe_tokens::Color) {
-    let size = Typography::DEFAULT.body_size as f32;
-    frame::paint_text_left_centered(
-        canvas,
-        &truncate_to_fit(label, area.width, size),
-        area.x,
-        area,
-        size,
-        color,
-    );
+/// The `index`-th shown entry's place (keyboard focus ring).
+pub(crate) fn entry_rect(height: u32, index: usize) -> Rect {
+    entries(height).nth(index).map_or(
+        Rect {
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+        },
+        |(_, rect)| rect,
+    )
+}
+
+pub(crate) fn hit(height: u32, x: i32, y: i32) -> Option<Page> {
+    entries(height)
+        .find(|(_, r)| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
+        .map(|(page, _)| page)
 }
 
 struct Entry {
     rect: Rect,
-    page: Option<Page>,
+    page: Page,
     selected: bool,
-    enabled: bool,
-    back_label: &'static str,
 }
 impl Widget for Entry {
     fn id(&self) -> Option<&'static str> {
-        self.enabled
-            .then(|| self.page.map_or("show-tile-view", Page::id))
+        Some(self.page.id())
     }
     fn style(&self) -> WidgetStyle {
         WidgetStyle {
@@ -168,69 +222,37 @@ impl Widget for Entry {
     }
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         let p = theme.palette;
-        let hot = self.enabled && state != WidgetState::Idle;
-        let color = if !self.enabled {
-            p.text_disabled()
-        } else {
-            p.text
-        };
-        if self.selected || hot {
-            let bg = if state == WidgetState::Pressed {
-                Interaction::DEFAULT.pressed(p.surface)
-            } else if self.selected {
-                Interaction::DEFAULT.selected_tint(p.surface)
-            } else {
-                Interaction::DEFAULT.hover(p.surface)
-            };
-            fill(canvas, area, bg, theme.radius.sm);
+        let ink = |alpha| niwoe_ui::style::Color { a: alpha, ..p.text };
+        let hub = niwoe_tokens::Hub::DEFAULT;
+        if self.selected || state == WidgetState::Pressed {
+            fill(canvas, area, ink(hub.selected_alpha), C.nav_item_radius);
+        } else if state != WidgetState::Idle {
+            fill(canvas, area, ink(hub.fill_alpha), C.nav_item_radius);
         }
-        if self.page.is_none() {
-            if let Some(path) = niwoe_ui::rounded_rect_path(area, theme.radius.sm) {
-                paint_border(canvas, &path, p.border_control(), Controls::BORDER as f32);
-            }
-            text(
-                canvas,
-                Rect {
-                    x: area.x + S.md,
-                    width: area.width - S.md * 2,
-                    ..area
-                },
-                self.back_label,
-                color,
+        let size = Controls::SYMBOL_SIZE as i32;
+        let icon_color = if self.selected { p.accent } else { p.text_dim };
+        if let Some(icon) = symbol_icon(self.page.icon(), icon_color, size as u32) {
+            canvas.draw_pixmap(
+                area.x + C.nav_item_pad,
+                area.y + (area.height - size) / 2,
+                icon.as_ref().as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
             );
-        } else if let Some(page) = self.page {
-            let size = Controls::SYMBOL_SIZE as i32;
-            if let Some(icon) = symbol_icon(page.icon(), color, size as u32) {
-                canvas.draw_pixmap(
-                    area.x + S.lg,
-                    area.y + (area.height - size) / 2,
-                    icon.as_ref().as_ref(),
-                    &PixmapPaint::default(),
-                    Transform::identity(),
-                    None,
-                );
-            }
-            let x = area.x + S.lg + size + S.md;
-            let text_area = Rect {
+        }
+        let x = area.x + C.nav_item_pad + size + C.nav_item_pad;
+        text(
+            canvas,
+            Rect {
                 x,
                 width: area.x + area.width - S.md - x,
                 ..area
-            };
-            if !self.enabled {
-                niwoe_ui::effect::paint_text_pair(
-                    canvas,
-                    text_area,
-                    page.label(),
-                    "Nicht verfügbar",
-                    color,
-                    color,
-                );
-            } else {
-                text(canvas, text_area, page.label(), color);
-            }
-        }
-        // Keyboard focus is painted by the common launcher overlay. Hover
-        // only changes the fill and must not masquerade as keyboard focus.
+            },
+            self.page.label(),
+            p.text,
+        );
+        // Keyboard focus is painted by the common launcher overlay.
     }
 }
 
@@ -239,27 +261,16 @@ pub(crate) struct Sidebar {
     children: Vec<Box<dyn Widget>>,
 }
 impl Sidebar {
-    pub(crate) fn new(height: u32, active: Page, back_label: &'static str) -> Self {
-        let mut children: Vec<Box<dyn Widget>> = PAGES
-            .into_iter()
-            .enumerate()
-            .map(|(i, page)| {
+    pub(crate) fn new(height: u32, active: Page) -> Self {
+        let children = entries(height)
+            .map(|(page, rect)| {
                 Box::new(Entry {
-                    rect: entry_rect(height, i),
-                    page: Some(page),
+                    rect,
+                    page,
                     selected: page == active,
-                    enabled: true,
-                    back_label: "",
                 }) as Box<dyn Widget>
             })
             .collect();
-        children.push(Box::new(Entry {
-            rect: back_rect(height),
-            page: None,
-            selected: false,
-            enabled: true,
-            back_label,
-        }));
         Self { height, children }
     }
 }
@@ -276,34 +287,31 @@ impl Widget for Sidebar {
     }
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _: WidgetState) {
         let p = theme.palette;
+        // The divider between navigation and page.
         fill(
             canvas,
-            area,
-            niwoe_tokens::Color {
-                a: C.sidebar_alpha,
-                ..p.background
+            Rect {
+                x: area.x + area.width - 1,
+                width: 1,
+                ..area
             },
-            Radius::DEFAULT.none,
+            niwoe_ui::style::Color {
+                a: niwoe_tokens::Hub::DEFAULT.fill_alpha,
+                ..p.text
+            },
+            0,
         );
-        for (label, y) in [
-            ("CONTROL CENTER · F8", C.outer_pad + S.lg),
-            ("ANWENDUNGEN", C.outer_pad + S.xxl + S.lg),
-            (
-                "DESKTOP & SYSTEM",
-                C.outer_pad
-                    + S.xxl * 2
-                    + row_height(self.height) * DESKTOP_START as i32
-                    + C.sidebar_section_gap,
-            ),
-        ] {
-            paint_text(
-                canvas,
-                label,
-                area.x + C.outer_pad,
-                area.y + y,
-                Typography::DEFAULT.caption_size as f32,
-                p.text_dim,
-            );
+        let size = Typography::DEFAULT.caption_size as f32;
+        for slot in slots(self.height) {
+            if let Slot::Heading(label, y) = slot {
+                let row = Rect {
+                    x: area.x + C.nav_pad_x + C.nav_item_pad,
+                    y: area.y + y,
+                    width: C.sidebar_width,
+                    height: C.nav_heading_height - S.xs,
+                };
+                frame::paint_text_left_centered(canvas, label, row.x, row, size, p.text_dim);
+            }
         }
     }
     fn children(&self) -> &[Box<dyn Widget>] {
@@ -312,7 +320,7 @@ impl Widget for Sidebar {
 }
 
 pub(crate) fn draw_sidebar(canvas: &mut PixmapMut<'_>, height: u32, active: Page, theme: &Theme) {
-    let sidebar = Sidebar::new(height, active, "‹ Zurück zum Hub");
+    let sidebar = Sidebar::new(height, active);
     if let Ok(layout) = niwoe_ui::compute_layout(
         &sidebar,
         niwoe_ui::PixelSize {
@@ -324,13 +332,28 @@ pub(crate) fn draw_sidebar(canvas: &mut PixmapMut<'_>, height: u32, active: Page
     }
 }
 
+fn text(canvas: &mut PixmapMut<'_>, area: Rect, label: &str, color: niwoe_tokens::Color) {
+    let size = Typography::DEFAULT.body_size as f32;
+    frame::paint_text_left_centered(
+        canvas,
+        &truncate_to_fit(label, area.width, size),
+        area.x,
+        area,
+        size,
+        color,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
-    fn sidebar_layout_and_hit_geometry_match_on_both_workareas() {
-        for height in [1032, 720] {
-            let tree = Sidebar::new(height, Page::Apps, "‹ Zurück zum Hub");
+    fn every_shown_page_has_a_row_and_is_hit_where_it_is_drawn() {
+        // Full HD, and the card on a 1280 x 800 screen (the smallest canvas).
+        for height in [820, 698] {
+            let shown: Vec<Page> = pages().collect();
+            let tree = Sidebar::new(height, Page::Panel);
             let layout = niwoe_ui::compute_layout(
                 &tree,
                 niwoe_ui::PixelSize {
@@ -339,31 +362,51 @@ mod tests {
                 },
             )
             .unwrap();
-            for (index, node) in layout.root.children.iter().take(PAGES.len()).enumerate() {
-                assert_eq!(node.rect, entry_rect(height, index));
+            assert_eq!(layout.root.children.len(), shown.len());
+            for (index, node) in layout.root.children.iter().enumerate() {
                 let r = node.rect;
+                assert_eq!(r, entry_rect(height, index));
                 assert_eq!(
                     hit(height, r.x + r.width / 2, r.y + r.height / 2),
-                    Some(PAGES[index])
+                    Some(shown[index])
                 );
-                assert!(r.y + r.height <= back_rect(height).y);
+                assert!(
+                    r.y + r.height <= height as i32,
+                    "row {index} below the card"
+                );
             }
-            assert_eq!(tree.children().len(), PAGES.len() + 1);
-            assert!(tree.children().iter().all(|child| child.id().is_some()));
-            assert_eq!(tree.children()[0].id(), Some("cc-apps"));
         }
     }
+
     #[test]
-    fn active_page_follows_existing_provider_category() {
-        use crate::settings_view::SettingsCategory as Category;
-        for (category, page) in [
-            (Category::DefaultApps, Page::Apps),
-            (Category::Users, Page::Users),
-            (Category::SystemOverview, Page::System),
-            (Category::Wallpaper, Page::Settings),
-            (Category::Updates, Page::Updates),
-        ] {
-            assert_eq!(Page::for_settings(category), page);
-        }
+    fn the_navigation_follows_the_draft() {
+        let labels: Vec<&str> = GROUPS
+            .iter()
+            .flat_map(|(_, pages)| pages.iter().map(|p| p.label()))
+            .collect();
+        assert_eq!(
+            labels,
+            [
+                "Design",
+                "Hintergrund",
+                "Mauszeiger",
+                "Leiste",
+                "Standard-Apps",
+                "Anzeige",
+                "Netzwerk",
+                "Bluetooth",
+                "Audio",
+                "Eingabe",
+                "Drucker",
+                "Energie",
+                "Benutzer",
+                "Updates",
+                "Übersicht",
+            ]
+        );
+        assert_eq!(
+            Page::for_settings(Category::PinnedApps),
+            Page::Settings(Category::DefaultApps)
+        );
     }
 }

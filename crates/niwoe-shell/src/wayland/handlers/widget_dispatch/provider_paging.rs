@@ -18,10 +18,7 @@ impl NiwoeShell {
             _ => return,
         };
         let (_, height) = self.launcher_content_size();
-        let content_height = height.saturating_sub(
-            (niwoe_tokens::Settings::DEFAULT.header_height
-                + niwoe_tokens::ControlCenter::DEFAULT.config_tabs_height) as u32,
-        );
+        let content_height = crate::settings_view::page_body_height(height);
         let slots = crate::settings_view::provider_page_size(category, content_height);
         let last = count.div_ceil(slots).max(1) - 1;
         let current = self.provider_page.min(last);
