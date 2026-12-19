@@ -5,7 +5,7 @@ use zbus::zvariant::{OwnedValue, Structure, Value};
 use super::{
     method_unsupported, normalize_menu_label, normalize_service, parse_dbus_menu_layout,
     parse_registration, snapshot_items, DbusMenuItemKind, DbusMenuLayoutNode, DbusMenuProperties,
-    Registration, StatusNotifierItem, WatcherState,
+    Registration, StatusNotifierItem, WatcherState, ITEM_PATH,
 };
 
 fn text_value(value: &'static str) -> OwnedValue {
@@ -38,6 +38,7 @@ fn a_vanished_owner_takes_its_items_along() {
                 service: service.to_string(),
                 path: "/StatusNotifierItem".to_string(),
                 title: None,
+                id: None,
                 icon_name: None,
                 menu_path: None,
                 item_is_menu: false,
@@ -122,6 +123,7 @@ fn a_path_item_leaves_with_its_connection() {
             service: ":1.45".to_string(),
             path: "/org/ayatana/NotificationItem/nm_applet".to_string(),
             title: None,
+            id: None,
             icon_name: None,
             menu_path: None,
             item_is_menu: false,
@@ -150,6 +152,7 @@ fn snapshot_items_is_sorted_and_stable() {
             service: "z".to_string(),
             path: "/StatusNotifierItem".to_string(),
             title: None,
+            id: None,
             icon_name: None,
             menu_path: None,
             item_is_menu: false,
@@ -161,6 +164,7 @@ fn snapshot_items_is_sorted_and_stable() {
             service: "a".to_string(),
             path: "/StatusNotifierItem".to_string(),
             title: Some("A".to_string()),
+            id: None,
             icon_name: Some("a-icon".to_string()),
             menu_path: Some("/Menu".to_string()),
             item_is_menu: false,
@@ -173,6 +177,7 @@ fn snapshot_items_is_sorted_and_stable() {
                 service: "a".to_string(),
                 path: "/StatusNotifierItem".to_string(),
                 title: Some("A".to_string()),
+                id: None,
                 icon_name: Some("a-icon".to_string()),
                 menu_path: Some("/Menu".to_string()),
                 item_is_menu: false,
@@ -181,6 +186,7 @@ fn snapshot_items_is_sorted_and_stable() {
                 service: "z".to_string(),
                 path: "/StatusNotifierItem".to_string(),
                 title: None,
+                id: None,
                 icon_name: None,
                 menu_path: None,
                 item_is_menu: false,
@@ -283,4 +289,52 @@ fn only_a_missing_method_falls_back_to_the_menu() {
     assert!(!method_unsupported(
         "org.freedesktop.DBus.Error.ServiceUnknown"
     ));
+}
+
+fn named_item(
+    service: &str,
+    path: &str,
+    title: Option<&str>,
+    id: Option<&str>,
+) -> StatusNotifierItem {
+    StatusNotifierItem {
+        service: service.to_string(),
+        path: path.to_string(),
+        title: title.map(str::to_string),
+        id: id.map(str::to_string),
+        icon_name: Some("nm-signal-75".to_string()),
+        menu_path: None,
+        item_is_menu: false,
+    }
+}
+
+#[test]
+fn an_item_is_named_by_title_then_id_then_path_then_well_known_name() {
+    let ayatana = "/org/ayatana/NotificationItem/nm_applet";
+    let name = |service, path, title, id| {
+        named_item(service, path, title, id)
+            .name()
+            .map(str::to_string)
+    };
+    assert_eq!(
+        name(":1.20", ayatana, Some("Network"), Some("nm-applet")).as_deref(),
+        Some("Network")
+    );
+    assert_eq!(
+        name(":1.20", ayatana, Some("  "), Some("nm-applet")).as_deref(),
+        Some("nm-applet")
+    );
+    assert_eq!(
+        name(":1.20", ayatana, None, None).as_deref(),
+        Some("nm_applet")
+    );
+    assert_eq!(
+        name("org.kde.StatusNotifierItem-7-1", ITEM_PATH, None, None).as_deref(),
+        Some("StatusNotifierItem-7-1")
+    );
+}
+
+#[test]
+fn a_unique_bus_name_never_names_an_item() {
+    assert_eq!(named_item(":1.20", ITEM_PATH, None, None).name(), None);
 }

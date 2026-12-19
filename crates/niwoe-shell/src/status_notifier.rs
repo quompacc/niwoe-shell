@@ -22,6 +22,8 @@ pub(crate) struct StatusNotifierItem {
     /// The item's object path on that connection.
     pub path: String,
     pub title: Option<String>,
+    /// The application's own name for the item (`Id`).
+    pub id: Option<String>,
     pub icon_name: Option<String>,
     pub menu_path: Option<String>,
     /// The item only has a menu: a left click opens it (`ItemIsMenu`).
@@ -37,6 +39,8 @@ pub enum DbusEvent {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct StatusNotifierMenuState {
     pub service: String,
+    /// The item's name for the menu's head, see [`StatusNotifierItem::name`].
+    pub title: String,
     pub menu_path: String,
     pub point: ActivationPoint,
     pub menu: DbusMenu,
@@ -139,6 +143,32 @@ impl StatusNotifierItem {
     /// Bus name and path in one string, to tell items apart.
     pub(crate) fn key(&self) -> String {
         format!("{}{}", self.service, self.path)
+    }
+
+    /// What to call the item: its `Title`, else its `Id`, else the last
+    /// part of the path it registered (Ayatana: `nm_applet`), else the
+    /// last part of a well-known bus name. Never a unique bus name such
+    /// as `:1.20`, which means nothing to the user.
+    pub(crate) fn name(&self) -> Option<&str> {
+        fn given(value: &Option<String>) -> Option<&str> {
+            value
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+        }
+        given(&self.title)
+            .or_else(|| given(&self.id))
+            .or_else(|| {
+                (self.path != ITEM_PATH)
+                    .then(|| self.path.rsplit('/').next())
+                    .flatten()
+            })
+            .or_else(|| {
+                (!self.service.starts_with(':'))
+                    .then(|| self.service.rsplit('.').next())
+                    .flatten()
+            })
+            .filter(|name| !name.is_empty())
     }
 }
 
@@ -411,10 +441,11 @@ pub(crate) fn context_menu_item(
     tx: Option<cchannel::Sender<DbusEvent>>,
 ) {
     let service = item.service.clone();
+    let title = item.name().unwrap_or_default().to_string();
     let menu_path = item.menu_path.clone();
     forward_item_activation(item, point, ActivationKind::ContextMenu, None);
     if let Some(menu_path) = menu_path {
-        inspect_dbus_menu(service, menu_path, point, tx);
+        inspect_dbus_menu(service, title, menu_path, point, tx);
     }
 }
 

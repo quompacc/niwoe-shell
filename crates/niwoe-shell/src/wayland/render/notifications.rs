@@ -19,8 +19,7 @@ impl NiwoeShell {
         let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
-            let service = menu.state.service.as_str();
-            let title = service.rsplit('.').next().unwrap_or(service);
+            let title = menu.state.title.as_str();
             status_notifier_popup::draw_status_notifier_menu(
                 &mut painter,
                 &self.font,

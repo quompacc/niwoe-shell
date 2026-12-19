@@ -157,6 +157,7 @@ async fn forward_activation(
 
 fn inspect_dbus_menu(
     service: String,
+    title: String,
     menu_path: String,
     point: ActivationPoint,
     tx: Option<cchannel::Sender<DbusEvent>>,
@@ -194,6 +195,7 @@ fn inspect_dbus_menu(
                     if let Some(tx) = tx.as_ref() {
                         let event = DbusEvent::MenuLayout(StatusNotifierMenuState {
                             service: service.clone(),
+                            title,
                             menu_path: menu_path.clone(),
                             point,
                             menu,
@@ -325,6 +327,7 @@ async fn resolve_item_details(
         service: service.to_string(),
         path: path.to_string(),
         title: None,
+        id: None,
         icon_name: None,
         menu_path: None,
         item_is_menu: false,
@@ -338,6 +341,7 @@ async fn resolve_item_details(
     };
 
     item.title = read_string_property(&proxy, service, "Title").await;
+    item.id = read_string_property(&proxy, service, "Id").await;
     item.icon_name = read_string_property(&proxy, service, "IconName").await;
     item.menu_path = read_object_path_property(&proxy, service, "Menu").await;
     item.item_is_menu = proxy.get_property::<bool>("ItemIsMenu").await.unwrap_or(false);

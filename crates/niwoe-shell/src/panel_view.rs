@@ -103,14 +103,7 @@ fn status_notifier_label(item: &StatusNotifierItem) -> String {
                 .as_deref()
                 .filter(|value| !value.trim().is_empty())
         })
-        // An item registered by path (Ayatana) has a unique bus name such
-        // as `:1.45`; the path's last part names it (`nm_applet`).
-        .or_else(|| {
-            (item.path != crate::status_notifier::ITEM_PATH)
-                .then(|| item.path.rsplit('/').next())
-                .flatten()
-        })
-        .or_else(|| item.service.rsplit('.').next())
+        .or_else(|| item.name())
         .unwrap_or("TR");
     let label: String = source
         .chars()
