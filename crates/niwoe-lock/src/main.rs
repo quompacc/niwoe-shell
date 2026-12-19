@@ -435,7 +435,7 @@ impl Dispatch<ext_session_lock_v1::ExtSessionLockV1, ()> for AppState {
         match event {
             ext_session_lock_v1::Event::Locked => {
                 state.session_locked = true;
-                guard::report_locked();
+                niwoe_guard::report();
                 tracing::info!("session locked");
             }
             ext_session_lock_v1::Event::Finished => {

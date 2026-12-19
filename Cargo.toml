@@ -11,6 +11,7 @@ members = [
     "crates/niwoe-freetype",
     "crates/niwoe-niri",
     "crates/niwoe-ctl",
+    "crates/niwoe-guard",
 ]
 
 [workspace.package]

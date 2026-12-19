@@ -677,11 +677,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-guard"
+version = "0.5.1"
+dependencies = [
+ "libc",
+ "tracing",
+]
+
+[[package]]
 name = "niwoe-lock"
 version = "0.5.1"
 dependencies = [
  "libc",
  "niwoe-config",
+ "niwoe-guard",
  "niwoe-tokens",
  "niwoe-ui",
  "tiny-skia",
@@ -734,6 +743,7 @@ dependencies = [
  "niwoe-config",
  "niwoe-ctl",
  "niwoe-freetype",
+ "niwoe-guard",
  "niwoe-niri",
  "niwoe-tokens",
  "niwoe-ui",

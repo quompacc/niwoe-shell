@@ -18,6 +18,7 @@ mod draw;
 mod first_login;
 mod font_resolve;
 mod glass_card;
+mod guard;
 mod hub_state;
 mod hub_view;
 mod icons;
@@ -190,22 +191,41 @@ fn chrono_now() -> String {
     format!("{}", secs)
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> std::process::ExitCode {
     let env_filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info"))
         .add_directive("usvg=error".parse().expect("static directive parses"));
     tracing_subscriber::fmt().with_env_filter(env_filter).init();
 
     install_panic_logger();
+    niwoe_guard::run("niwoe-shell", run_shell, guard::decide)
+}
 
+/// The shell itself, in the guard's child. Returns its exit code.
+fn run_shell() -> u8 {
+    match shell_loop() {
+        Ok(()) => 0,
+        Err(error) => {
+            tracing::error!("shell ended: {error}");
+            1
+        }
+    }
+}
+
+fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     let mut event_loop = EventLoop::try_new()?;
     let (mut shell, qh, conn) = wayland::initialize(&mut event_loop)?;
+    niwoe_guard::report();
     activate_user_session();
     niri_settings::sync_from_config(&niwoe_config::NiwoeConfig::load());
     niri_settings::write("environment", session_env::niri_kdl(session_env::vars()));
     shell.idle.set(shell.idle_timeout_secs);
     theme_export::export_theme(&shell.theme, shell.cursor());
-    autostart::launch_autostart_apps();
+    if niwoe_guard::restarted() {
+        tracing::warn!("shell restarted after a crash; autostart is not run again");
+    } else {
+        autostart::launch_autostart_apps();
+    }
 
     control::insert_source(&mut event_loop, qh.clone());
     wayland::niri::insert_niri_source(&mut event_loop, qh.clone());

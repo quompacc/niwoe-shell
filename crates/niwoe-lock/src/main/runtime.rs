@@ -5,11 +5,12 @@ fn main() -> std::process::ExitCode {
                 .add_directive("niwoe_lock=info".parse().unwrap()),
         )
         .init();
-    guard::run(run_lock)
+    niwoe_guard::run("niwoe-lock", run_lock, guard::decide)
 }
 
-/// One lock: lock every output, then wait for the right password.
-fn run_lock() -> std::process::ExitCode {
+/// One lock: lock every output, then wait for the right password. Returns
+/// the exit code: 0 unlocked, [`guard::REFUSED`], or 1.
+fn run_lock() -> u8 {
     let conn = Connection::connect_to_env().expect("failed to connect to Wayland display");
     let mut event_queue = conn.new_event_queue();
     let qh = event_queue.handle();
@@ -168,10 +169,10 @@ fn run_lock() -> std::process::ExitCode {
     }
 
     if state.refused {
-        std::process::ExitCode::from(guard::REFUSED)
+        guard::REFUSED
     } else if state.finished {
-        std::process::ExitCode::FAILURE
+        1
     } else {
-        std::process::ExitCode::SUCCESS
+        0
     }
 }

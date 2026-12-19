@@ -400,8 +400,24 @@ den Wayland-Socket nicht. Gilt genauso für greetd.
    das Hintergrundbild neu. Zweimal hintereinander und mit Sperre davor
    geprüft. Nicht geprüft: echter Monitor abziehen, mehrere Monitore.
 
+9. Shell und Sperre laufen unter einem Wächterprozess (Crate `niwoe-guard`):
+   Stürzt die Shell ab, startet er sie neu (ohne Autostart erneut zu
+   starten); gewolltes Beenden (SIGTERM) und fünf schnelle Abstürze in Folge
+   beenden ihn. Kalender, Arbeitsbereiche, Desktop-Menü und WLAN-Dialog
+   warten nach dem Schließen auf niris Configure (vorher Protokollfehler
+   bei schnellem Wechsel Hub → Kalender). In der VM geprüft.
+
+Entscheidungen des Nutzers vom 19.12.2026 (Runde 5 im Vergleichs-Artifact,
+Seite „Runde 5“): Sperrbildschirm, Einstellungen und Statusmenü bekommen die
+Optik des Hubs (Glaskarte, Pillen-Suche, Großbuchstaben-Überschriften,
+Kacheln). Die Einstellungen werden eine große Glaskarte statt Vollbild.
+Glas und der leichte Schatten aus den Entwürfen fehlen in der Shell und
+sollen kommen.
+
 Offen in Phase 4:
 
+- Runde 5 umsetzen: Sperrbildschirm, Einstellungen, Statusmenü; Glas
+  sichtbar machen (Deckung nur hinter dem Glas messen), Schatten.
 - Sperrbildschirm im neuen Design (Entwurf nötig).
 - greetd mit tuigreet, Plymouth und runit.
 - Hub: Rechtsklick auf Programme (Anheften) fehlt noch, wie schon vorher

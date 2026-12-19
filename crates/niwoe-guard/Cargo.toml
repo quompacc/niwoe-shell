@@ -1,0 +1,9 @@
+[package]
+name = "niwoe-guard"
+version.workspace = true
+edition = "2021"
+
+# A parent process that restarts its child after a crash (shell, lock).
+[dependencies]
+libc = "0.2"
+tracing = { workspace = true }

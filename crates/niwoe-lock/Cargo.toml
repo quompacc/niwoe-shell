@@ -9,6 +9,7 @@ path = "src/main.rs"
 
 [dependencies]
 niwoe-config = { path = "../niwoe-config" }
+niwoe-guard = { path = "../niwoe-guard" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }
 libc = "0.2"
