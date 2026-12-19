@@ -137,8 +137,8 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
 
 - Glaskarte unter der Leiste, mittig, 880 breit. Öffnet mit dem Hub-Knopf
   oder Super + Leertaste. Das Suchfeld hat immer den Fokus; Tippen sucht.
-- In Ruhe: Programme (angeheftete als Kacheln, „Alle Programme“ öffnet die
-  volle Liste), offene Fenster mit Arbeitsbereich (drei, „Alle anzeigen“
+- In Ruhe: Programme (angeheftete als Kacheln, dahinter immer die Kachel
+  „Einstellungen“; „Alle Programme“ öffnet die volle Liste), offene Fenster mit Arbeitsbereich (drei, „Alle anzeigen“
   öffnet die Fensterliste) und „Dieses Gerät“ mit festen Angaben.
 - Beim Tippen ersetzt die Trefferliste alles unter dem Suchfeld, gruppiert
   nach Programmen, Fenstern und Einstellungen. Der erste Treffer ist

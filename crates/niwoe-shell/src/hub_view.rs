@@ -133,13 +133,26 @@ pub(crate) fn layout(width: u32) -> Layout {
 const ALL_APPS: &str = "Alle Programme ›";
 const ALL_WINDOWS: &str = "Alle anzeigen ›";
 
-/// Tiles and window rows in keyboard order: tiles first.
+/// Tiles and window rows in keyboard order: tiles first. The last tile is
+/// always the settings tile, after the pinned programs.
 pub(crate) fn rest_items(input_pinned: usize, windows: usize) -> (usize, usize) {
     (
-        input_pinned.min(H.tiles()),
+        input_pinned.min(H.tiles() - 1) + 1,
         windows.min(H.window_rows as usize),
     )
 }
+
+/// What tile `index` opens, with `tiles` tiles in all.
+pub(crate) fn tile_target(index: usize, tiles: usize) -> Target {
+    if index + 1 == tiles {
+        Target::SettingsHome
+    } else {
+        Target::Pinned(index)
+    }
+}
+
+const SETTINGS_TILE: &str = "Einstellungen";
+const SETTINGS_ICON: &str = "preferences-system";
 
 /// What a click at rest lands on; `index` counts tiles, then windows.
 pub(crate) fn hit_rest(
@@ -159,7 +172,7 @@ pub(crate) fn hit_rest(
         return Some((None, Target::AllWindows));
     }
     if let Some(i) = l.tiles[..tiles].iter().position(inside) {
-        return Some((Some(i), Target::Pinned(i)));
+        return Some((Some(i), tile_target(i, tiles)));
     }
     let i = l.rows[..rows].iter().position(inside)?;
     Some((Some(tiles + i), Target::Window(windows[i].id.clone())))
@@ -352,6 +365,56 @@ fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, i
     }
 }
 
+/// One program tile: icon above, name below.
+#[allow(clippy::too_many_arguments)]
+fn draw_tile(
+    pm: &mut PixmapMut<'_>,
+    rect: Rect,
+    marked: bool,
+    label: &str,
+    icon: Option<&str>,
+    fallback: Symbol,
+    icons: &crate::icons::IconCache,
+    ink: &Ink,
+) {
+    fill(
+        pm,
+        rect,
+        if marked { ink.selected } else { ink.fill },
+        H.tile_radius,
+    );
+    outline(pm, rect, ink.border, H.tile_radius, Controls::BORDER as f32);
+    let icon_area = Rect {
+        y: rect.y + GAP / 2,
+        height: rect.height - H.label_height - GAP,
+        ..rect
+    };
+    draw_app_icon(
+        pm,
+        icons,
+        icon,
+        icon_area,
+        H.tile_icon_size,
+        fallback,
+        ink.accent,
+    );
+    let label = truncate_to_fit(label, rect.width - GAP, BODY - 1.0);
+    let label_w = measure_text(&label, BODY - 1.0).0;
+    let label_row = Rect {
+        y: rect.y + rect.height - H.label_height - GAP,
+        height: H.label_height,
+        ..rect
+    };
+    text_at(
+        pm,
+        &label,
+        rect.x + (rect.width - label_w) / 2,
+        label_row,
+        BODY - 1.0,
+        ink.text,
+    );
+}
+
 fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink) {
     let (tiles, rows) = rest_items(input.pinned.len(), input.windows.len());
     let marked = |i: usize| input.selected == Some(i) || input.hovered == Some(i);
@@ -365,60 +428,23 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         BODY - 1.0,
         ink.accent,
     );
-    for (i, (rect, app)) in l.tiles.iter().zip(input.pinned).take(tiles).enumerate() {
-        fill(
+    let settings = (SETTINGS_TILE, Some(SETTINGS_ICON), Symbol::Settings);
+    let entries = input
+        .pinned
+        .iter()
+        .take(tiles - 1)
+        .map(|app| (app.label.as_str(), app.icon_name.as_deref(), Symbol::App))
+        .chain(std::iter::once(settings));
+    for (i, (rect, (label, icon, fallback))) in l.tiles.iter().zip(entries).enumerate() {
+        draw_tile(
             pm,
             *rect,
-            if marked(i) { ink.selected } else { ink.fill },
-            H.tile_radius,
-        );
-        outline(
-            pm,
-            *rect,
-            ink.border,
-            H.tile_radius,
-            Controls::BORDER as f32,
-        );
-        let icon_area = Rect {
-            height: rect.height - H.label_height - GAP,
-            ..*rect
-        };
-        draw_app_icon(
-            pm,
+            marked(i),
+            label,
+            icon,
+            fallback,
             input.icons,
-            app.icon_name.as_deref(),
-            Rect {
-                y: icon_area.y + GAP / 2,
-                ..icon_area
-            },
-            H.tile_icon_size,
-            Symbol::App,
-            ink.accent,
-        );
-        let label = truncate_to_fit(&app.label, rect.width - GAP, BODY - 1.0);
-        let label_w = measure_text(&label, BODY - 1.0).0;
-        let label_row = Rect {
-            y: rect.y + rect.height - H.label_height - GAP,
-            height: H.label_height,
-            ..*rect
-        };
-        text_at(
-            pm,
-            &label,
-            rect.x + (rect.width - label_w) / 2,
-            label_row,
-            BODY - 1.0,
-            ink.text,
-        );
-    }
-    if tiles == 0 {
-        text_at(
-            pm,
-            "Noch keine angehefteten Programme",
-            l.tiles[0].x,
-            l.tiles[0],
-            BODY - 1.0,
-            ink.dim,
+            ink,
         );
     }
 

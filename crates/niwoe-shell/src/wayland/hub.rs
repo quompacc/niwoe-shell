@@ -100,6 +100,10 @@ impl NiwoeShell {
                 self.open_settings_category(qh, category);
                 return;
             }
+            Target::SettingsHome => {
+                self.open_settings_category(qh, self.settings_category);
+                return;
+            }
             Target::AllApps => {
                 self.search_query.clear();
                 self.hub_search_active = false;
@@ -197,7 +201,7 @@ impl NiwoeShell {
     fn rest_target(&self, index: usize) -> Option<Target> {
         let (tiles, rows) = self.hub_rest_items();
         if index < tiles {
-            Some(Target::Pinned(index))
+            Some(crate::hub_view::tile_target(index, tiles))
         } else if index < tiles + rows {
             Some(Target::Window(self.windows[index - tiles].id.clone()))
         } else {

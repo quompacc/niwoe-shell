@@ -19,6 +19,8 @@ pub(crate) enum Target {
     App(String),
     Window(String),
     Settings(SettingsCategory),
+    /// The settings tile: the settings, on the page used last.
+    SettingsHome,
     AllApps,
     AllWindows,
 }

@@ -95,6 +95,23 @@ fn clicks_at_rest_hit_tiles_windows_and_links() {
     );
     // A tile without a pinned program is empty.
     assert_eq!(hit_rest(x, y, W, 3, &wins), None);
+    // The settings tile always follows the pinned programs, also with none.
+    let (x, y) = at(l.tiles[3]);
+    assert_eq!(
+        hit_rest(x, y, W, 3, &wins),
+        Some((Some(3), Target::SettingsHome))
+    );
+    let (x, y) = at(l.tiles[0]);
+    assert_eq!(
+        hit_rest(x, y, W, 0, &wins),
+        Some((Some(0), Target::SettingsHome))
+    );
+    // With every tile pinned, the last one still opens the settings.
+    let (x, y) = at(l.tiles[7]);
+    assert_eq!(
+        hit_rest(x, y, W, 12, &wins),
+        Some((Some(7), Target::SettingsHome))
+    );
     let (x, y) = at(l.rows[1]);
     assert_eq!(
         hit_rest(x, y, W, 8, &wins),
