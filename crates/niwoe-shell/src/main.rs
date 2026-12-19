@@ -20,6 +20,7 @@ mod font_resolve;
 mod hub_state;
 mod hub_view;
 mod icons;
+mod idle;
 mod landscape;
 mod launcher;
 mod network;
@@ -197,6 +198,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (mut shell, qh) = wayland::initialize(&mut event_loop)?;
     activate_user_session();
     niri_settings::sync_from_config(&niwoe_config::NiwoeConfig::load());
+    shell.idle.set(shell.idle_timeout_secs);
     // Stage private toolkit files. Never overwrite another desktop's shared
     // KDE/GTK preferences; the appearance portal publishes our colour scheme.
     theme_export::export_theme(&shell.theme);

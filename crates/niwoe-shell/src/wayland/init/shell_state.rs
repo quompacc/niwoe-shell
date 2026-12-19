@@ -121,6 +121,7 @@ NiwoeShell {
         available_cursor_themes: crate::cursor::scan_cursor_themes(),
         cursor_theme: crate::cursor::current_cursor_theme(),
         idle_timeout_secs: niwoe_config.general.idle_timeout_secs,
+        idle: Default::default(),
         theme,
         font: RefCell::new(font),
         icon_cache,

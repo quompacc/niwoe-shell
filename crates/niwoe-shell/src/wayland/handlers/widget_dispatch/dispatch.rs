@@ -227,9 +227,8 @@ impl NiwoeShell {
             WidgetAction::SetIdleTimeout(secs) => {
                 if self.idle_timeout_secs != secs {
                     self.idle_timeout_secs = secs;
-                    // Saved only: idle blanking is swayidle's job for now
-                    // (UEBERGABE §5).
                     niwoe_config::NiwoeConfig::save_idle_timeout(secs);
+                    self.idle.set(secs);
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
