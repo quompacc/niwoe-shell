@@ -114,6 +114,12 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
   Fensters; in der Mitte Uhrzeit und Datum; rechts Netz, Ton und Sitzung.
 - Arbeitsbereiche als Pillen: breit und im Akzent = aktiv, Länge nach Zahl
   der Fenster, Punkt = leer.
+- Alle Knöpfe der Leiste verhalten sich gleich, immer als Pille: in Ruhe
+  nichts, unter dem Zeiger ein Schleier in der Textfarbe, gedrückt ein
+  stärkerer, und im Akzent, solange ihr Fenster offen ist (Hub, Kalender,
+  Statusmenü, Benachrichtigungen, Suche). Der Sitzungs-Knopf öffnet das
+  Statusmenü und leuchtet dann selbst. Jedes offene Fenster der Leiste
+  schließt mit Esc.
 
 ## Benachrichtigungen
 

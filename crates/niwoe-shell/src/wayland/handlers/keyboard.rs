@@ -76,6 +76,11 @@ impl KeyboardHandler for NiwoeShell {
     ) {
         let is_escape = event.keysym == Keysym::Escape;
 
+        if self.notification_history_open && is_escape {
+            self.close_notification_history(qh);
+            return;
+        }
+
         // ── Wi-Fi password modal: also grabs the keyboard. Enter connects, Esc
         // cancels, BackSpace edits, printable keys append. All keys are
         // swallowed so the password never leaks to the surface behind it.
@@ -392,11 +397,13 @@ impl KeyboardHandler for NiwoeShell {
     fn release_key(
         &mut self,
         _: &Connection,
-        _: &QueueHandle<Self>,
+        qh: &QueueHandle<Self>,
         _: &wl_keyboard::WlKeyboard,
         _: u32,
         _: KeyEvent,
     ) {
+        // A key may have opened or closed the Hub, the calendar or a menu.
+        self.sync_panel_open_state(qh);
     }
 
     fn update_modifiers(

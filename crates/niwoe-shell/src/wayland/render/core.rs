@@ -96,10 +96,11 @@ impl NiwoeShell {
                 .collect(),
             network_popup_open: self.network_popup_open,
             audio_popup_open: self.audio_popup_open,
-            hover_widget_path: self
+            hover_widget: self
                 .panel_widget_state
                 .as_ref()
-                .map(|(path, _)| path.as_slice().to_vec()),
+                .map(|(path, state)| (path.as_slice().to_vec(), *state)),
+            open: self.open_buttons(),
             theme: self.theme_render_signature(),
             pinned_apps: self.pinned_apps.iter().map(|p| p.program.clone()).collect(),
         }
@@ -216,6 +217,7 @@ impl NiwoeShell {
             );
         }
 
+        let open = self.open_buttons();
         let stride = buffer::shm_buffer_stride(width);
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
@@ -260,8 +262,6 @@ impl NiwoeShell {
                 network_state: self.network_controller.state(),
                 audio_snapshot: &self.audio_snapshot,
                 status_notifier_items: &self.status_notifier_items,
-                network_popup_open: self.network_popup_open,
-                audio_popup_open: self.audio_popup_open,
                 battery: &self.battery_snapshot,
                 active_workspace: panel_active_w,
                 workspaces: &self.workspace_state.entries,
@@ -272,8 +272,9 @@ impl NiwoeShell {
                 modules: self.panel_settings.effective(),
                 unread: self.notification_center.unread(),
                 dnd: self.notification_center.dnd(),
-                history_open: self.notification_history_open,
+                open,
             };
+            self.panel_drawn_open = open;
             let islands = crate::panel_view::draw_panel_ui(
                 canvas,
                 height,

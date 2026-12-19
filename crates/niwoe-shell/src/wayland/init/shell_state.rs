@@ -196,6 +196,8 @@ NiwoeShell {
         calendar_popup_open: false,
         workspace_popup_open: false,
         network_popup_open: false,
+        status_menu_from_session: false,
+        panel_drawn_open: Default::default(),
         calendar_display_policy: CalendarDisplayPolicy::default(),
         panel_last_signature: None,
         panel_preview: Default::default(),

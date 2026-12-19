@@ -148,20 +148,7 @@ impl Widget for PanelStatusGroup {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        let highlight = if self.active {
-            Some(Interaction::DEFAULT.accent_idle(theme.palette.accent))
-        } else {
-            match state {
-                WidgetState::Idle => None,
-                WidgetState::Hovered => Some(Interaction::DEFAULT.neutral_hover),
-                WidgetState::Pressed => Some(Interaction::DEFAULT.neutral_pressed),
-            }
-        };
-        if let Some(color) = highlight {
-            if let Some(path) = rounded_rect_path(area, CHIP_HL_RADIUS) {
-                paint_fill(canvas, &path, color);
-            }
-        }
+        paint_button_state(area, canvas, theme, state, self.active);
     }
 
     fn children(&self) -> &[Box<dyn Widget>] {
@@ -203,20 +190,7 @@ impl Widget for PanelChip {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        let highlight = if self.active {
-            Some(Interaction::DEFAULT.accent_idle(theme.palette.accent))
-        } else {
-            match state {
-                WidgetState::Idle => None,
-                WidgetState::Hovered => Some(Interaction::DEFAULT.neutral_hover),
-                WidgetState::Pressed => Some(Interaction::DEFAULT.neutral_pressed),
-            }
-        };
-        if let Some(color) = highlight {
-            if let Some(ref path) = rounded_rect_path(area, CHIP_HL_RADIUS) {
-                paint_fill(canvas, path, color);
-            }
-        }
+        paint_button_state(area, canvas, theme, state, self.active);
 
         if let Some(ref icon) = self.icon {
             let iw = icon.width() as i32;
@@ -262,7 +236,7 @@ impl Widget for PanelWorkspaceChip {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        paint_panel_control_background(area, canvas, theme, state);
+        paint_button_state(area, canvas, theme, state, false);
         let label = format!("+{}", self.hidden_count);
         let (width, _) = measure_text(&label, FONT_SIZE);
         if self.active_hidden {
@@ -299,32 +273,4 @@ impl Widget for PanelWorkspaceChip {
         );
     }
 }
-fn paint_panel_control_background(
-    area: Rect,
-    canvas: &mut PixmapMut<'_>,
-    theme: &Theme,
-    state: WidgetState,
-) {
-    let color = match state {
-        WidgetState::Idle => None,
-        WidgetState::Hovered => Some(Color::rgba(
-            theme.palette.surface_alt.r,
-            theme.palette.surface_alt.g,
-            theme.palette.surface_alt.b,
-            PanelTokens::DEFAULT.hover_alpha,
-        )),
-        WidgetState::Pressed => Some(Color::rgba(
-            theme.palette.surface_alt.r,
-            theme.palette.surface_alt.g,
-            theme.palette.surface_alt.b,
-            PanelTokens::DEFAULT.pressed_alpha,
-        )),
-    };
-    if let Some(color) = color {
-        if let Some(path) = rounded_rect_path(area, CHIP_HL_RADIUS) {
-            paint_fill(canvas, &path, color);
-        }
-    }
-}
-
 // PanelPinnedChip

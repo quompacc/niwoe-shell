@@ -32,8 +32,6 @@ const WS_W: i32 = PanelTokens::DEFAULT.workspace_overflow_width as i32;
 const STATUS_ICON_SIZE: u32 = PanelTokens::DEFAULT.status_icon_size as u32;
 const PANEL_H: i32 = PANEL_HEIGHT as i32;
 
-// Highlights behind active/hovered controls are pills, like the islands.
-const CHIP_HL_RADIUS: i32 = CHIP_H / 2;
 const HUB_BUTTON: i32 = PanelTokens::DEFAULT.hub_button_size;
 /// Space between the islands' tracks and between the items of an island.
 const ISLAND_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.sm;
@@ -85,7 +83,8 @@ fn action_for_id_as_click(id: &str) -> Option<ClickAction> {
     match id {
         "panel-launcher" => Some(ClickAction::ToggleLauncher),
         "panel-search" => Some(ClickAction::OpenHubSearch),
-        "panel-status" | "panel-session" => Some(ClickAction::ToggleNetworkPopup),
+        "panel-status" => Some(ClickAction::ToggleNetworkPopup),
+        "panel-session" => Some(ClickAction::ToggleSessionMenu),
         "panel-bell" => Some(ClickAction::ToggleNotificationHistory),
         "panel-workspace" => Some(ClickAction::ToggleWorkspacePopup),
         "panel-screenshot" => Some(ClickAction::TakeScreenshot),
@@ -137,8 +136,6 @@ pub(crate) struct PanelInputs<'a> {
     pub network_state: &'a NetworkState,
     pub audio_snapshot: &'a AudioSnapshot,
     pub status_notifier_items: &'a [StatusNotifierItem],
-    pub network_popup_open: bool,
-    pub audio_popup_open: bool,
     pub battery: &'a crate::battery::BatterySnapshot,
     pub active_workspace: u8,
     pub workspaces: &'a [crate::wayland::WorkspaceEntry],
@@ -148,10 +145,23 @@ pub(crate) struct PanelInputs<'a> {
     pub icon_cache: &'a IconCache,
     pub screenshot_icon: Option<Pixmap>,
     pub modules: &'a [niwoe_config::panel_preferences::PanelModule],
-    /// The bell: unread entries, "Nicht stören", history open.
+    /// The bell: unread entries and "Nicht stören".
     pub unread: usize,
     pub dnd: bool,
-    pub history_open: bool,
+    pub open: OpenButtons,
+}
+
+/// Which bar buttons have their window open right now; those show the
+/// accent (DESIGN.md, "Leiste").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct OpenButtons {
+    pub hub: bool,
+    /// The Hub is searching: the search button, when the bar shows one.
+    pub search: bool,
+    pub clock: bool,
+    pub status: bool,
+    pub bell: bool,
+    pub session: bool,
 }
 
 const SNI_PANEL_IDS: [&str; 8] = [
@@ -173,7 +183,6 @@ const SNI_PANEL_IDS: [&str; 8] = [
 include!("panel_view/chips.rs");
 include!("panel_view/workspace_tabs.rs");
 include!("panel_view/islands.rs");
-include!("panel_view/windows.rs");
 include!("panel_view/layout.rs");
 include!("panel_view/render.rs");
 

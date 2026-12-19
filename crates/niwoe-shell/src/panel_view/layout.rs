@@ -18,8 +18,6 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         network_state,
         audio_snapshot,
         status_notifier_items,
-        network_popup_open,
-        audio_popup_open,
         battery,
         active_workspace,
         workspaces,
@@ -30,12 +28,13 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         modules,
         unread,
         dnd,
-        history_open,
+        open,
     } = input;
 
     // Equal side tracks pin the clock island to the output's midpoint.
     let clock = PanelClockChip {
         value: clock.into(),
+        open: open.clock,
     };
     let clock_w = clock.width();
     let side_width = ((width as i32 - 2 * SIDE_MARGIN - clock_w - 2 * ISLAND_GAP).max(0)) / 2;
@@ -46,13 +45,14 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         active_workspace,
         workspaces,
         window_counts,
+        open.hub,
     );
     let right = right_island(
         side_width,
         network_state,
         audio_snapshot,
         status_notifier_items,
-        network_popup_open || audio_popup_open,
+        open,
         battery,
         icon_cache,
         screenshot_icon,
@@ -60,7 +60,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         Bell {
             unread,
             dnd,
-            open: history_open,
+            open: open.bell,
         },
         theme,
     );
@@ -101,6 +101,7 @@ fn left_island(
     active_workspace: u8,
     workspaces: &[crate::wayland::WorkspaceEntry],
     window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
+    hub_open: bool,
 ) -> Container {
     let tokens = PanelTokens::DEFAULT;
     let chrome = tokens.island_padding_start + HUB_BUTTON + ISLAND_ITEM_GAP + tokens.island_padding;
@@ -127,7 +128,7 @@ fn left_island(
     let pages = visible_workspaces(total as u8, capacity, active_position);
     let shown = pages.clone().count();
 
-    let mut children: Vec<Box<dyn Widget>> = vec![Box::new(HubButton)];
+    let mut children: Vec<Box<dyn Widget>> = vec![Box::new(HubButton { open: hub_open })];
     let mut pills: Vec<Box<dyn Widget>> = Vec::with_capacity(shown);
     let mut used = chrome;
     for position in pages {
@@ -193,7 +194,7 @@ fn right_island(
     network_state: &NetworkState,
     audio_snapshot: &AudioSnapshot,
     status_notifier_items: &[StatusNotifierItem],
-    popup_open: bool,
+    open: OpenButtons,
     battery: &crate::battery::BatterySnapshot,
     icon_cache: &IconCache,
     screenshot_icon: Option<Pixmap>,
@@ -248,7 +249,7 @@ fn right_island(
             ),
         });
     }
-    let mut status = Some(PanelStatusGroup::new(popup_open, status));
+    let mut status = Some(PanelStatusGroup::new(open.status, status));
     let status_width =
         status.as_ref().map_or(0, PanelStatusGroup::width) + 2 * (HUB_BUTTON + ISLAND_ITEM_GAP);
 
@@ -303,7 +304,7 @@ fn right_island(
                     "Suche".into(),
                     icon(Symbol::Search, text),
                     SCREENSHOT_W,
-                    false,
+                    open.search,
                 )));
             }
             PanelModule::Status => {
@@ -320,7 +321,7 @@ fn right_island(
                     children.push(Box::new(RoundButton {
                         id: "panel-session",
                         icon: icon(Symbol::Power, text),
-                        active: false,
+                        active: open.session,
                         badge: None,
                     }));
                 }

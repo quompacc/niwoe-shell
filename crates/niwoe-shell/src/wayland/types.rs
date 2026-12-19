@@ -38,6 +38,9 @@ pub enum ClickAction {
     OpenHubSearch,
     ToggleWorkspacePopup,
     ToggleNetworkPopup,
+    /// The session button: the same menu as the status button, lit on the
+    /// session button.
+    ToggleSessionMenu,
     ToggleNotificationHistory,
     ToggleAudioPopup,
     OpenSoundSettings,
@@ -61,6 +64,7 @@ impl ClickAction {
             ClickAction::OpenHubSearch => "open-hub-search".to_string(),
             ClickAction::ToggleWorkspacePopup => "toggle-workspace-popup".to_string(),
             ClickAction::ToggleNetworkPopup => "toggle-network-popup".to_string(),
+            ClickAction::ToggleSessionMenu => "toggle-session-menu".to_string(),
             ClickAction::ToggleNotificationHistory => "toggle-notification-history".to_string(),
             ClickAction::ToggleAudioPopup => "toggle-audio-popup".to_string(),
             ClickAction::OpenSoundSettings => "open-sound-settings".to_string(),

@@ -5,16 +5,30 @@
 // middle, the status button on the right. The islands' glass is painted by
 // `draw_panel_ui`; these widgets paint their content.
 
-/// Highlight behind a hovered or pressed control: a pill.
-fn paint_pill_highlight(area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-    let alpha = match state {
-        WidgetState::Idle => return,
-        WidgetState::Hovered => PanelTokens::DEFAULT.hover_alpha,
-        WidgetState::Pressed => PanelTokens::DEFAULT.pressed_alpha,
+/// The one look of every button in the bar (DESIGN.md, "Leiste"), always a
+/// pill: nothing at rest, a veil of the text colour under the pointer
+/// (visible on dark and light glass), a stronger one while pressed, and the
+/// accent while the button's window is open.
+fn paint_button_state(
+    area: Rect,
+    canvas: &mut PixmapMut<'_>,
+    theme: &Theme,
+    state: WidgetState,
+    open: bool,
+) {
+    let tokens = PanelTokens::DEFAULT;
+    let interaction = Interaction::DEFAULT;
+    let accent = theme.palette.accent;
+    let c = theme.palette.text;
+    let color = match (open, state) {
+        (true, WidgetState::Idle) => interaction.accent_idle(accent),
+        (true, _) => interaction.accent_hover(accent),
+        (false, WidgetState::Idle) => return,
+        (false, WidgetState::Hovered) => Color::rgba(c.r, c.g, c.b, tokens.hover_alpha),
+        (false, WidgetState::Pressed) => Color::rgba(c.r, c.g, c.b, tokens.pressed_alpha),
     };
-    let c = theme.palette.surface_alt;
     if let Some(path) = rounded_rect_path(area, area.height.min(area.width) / 2) {
-        paint_fill(canvas, &path, Color::rgba(c.r, c.g, c.b, alpha));
+        paint_fill(canvas, &path, color);
     }
 }
 
@@ -64,7 +78,9 @@ fn island_track(width: f32, justify: JustifyContent, island: Container) -> Conta
 }
 
 /// Round button at the start of the left island that opens the hub.
-struct HubButton;
+struct HubButton {
+    open: bool,
+}
 
 impl Widget for HubButton {
     fn id(&self) -> Option<&'static str> {
@@ -85,13 +101,7 @@ impl Widget for HubButton {
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         let accent = theme.palette.accent;
-        let cushion = match state {
-            WidgetState::Idle => Interaction::DEFAULT.accent_idle(accent),
-            _ => Interaction::DEFAULT.accent_hover(accent),
-        };
-        if let Some(path) = rounded_rect_path(area, area.width / 2) {
-            paint_fill(canvas, &path, cushion);
-        }
+        paint_button_state(area, canvas, theme, state, self.open);
         // Four rounded squares: the neutral "all programs" symbol.
         let cell = area.width / 6;
         let gap = cell * 2 / 3;
@@ -145,7 +155,7 @@ impl Widget for WorkspacePill {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        paint_pill_highlight(area, canvas, theme, state);
+        paint_button_state(area, canvas, theme, state, false);
         let tokens = PanelTokens::DEFAULT;
         let width = tokens.pill_width(self.windows, self.active);
         let pill = Rect {
@@ -200,6 +210,8 @@ impl Widget for PanelTitle {
 /// Time and date; the whole middle island is the button for the calendar.
 struct PanelClockChip {
     value: Box<str>,
+    /// The calendar is open.
+    open: bool,
 }
 
 impl PanelClockChip {
@@ -234,7 +246,7 @@ impl Widget for PanelClockChip {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        paint_pill_highlight(area, canvas, theme, state);
+        paint_button_state(area, canvas, theme, state, self.open);
         let (time, date) = self.parts();
         let (time_w, time_h) = measure_text(time, CLOCK_TIME_SIZE);
         let (_, date_h) = measure_text(date, TITLE_SIZE);
@@ -296,13 +308,7 @@ impl Widget for RoundButton {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        if self.active {
-            if let Some(path) = rounded_rect_path(area, area.width / 2) {
-                paint_fill(canvas, &path, Interaction::DEFAULT.accent_idle(theme.palette.accent));
-            }
-        } else {
-            paint_pill_highlight(area, canvas, theme, state);
-        }
+        paint_button_state(area, canvas, theme, state, self.active);
         if let Some(icon) = &self.icon {
             canvas.draw_pixmap(
                 area.x + (area.width - icon.width() as i32) / 2,

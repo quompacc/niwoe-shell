@@ -19,18 +19,6 @@ fn tray_chip_widths_match() {
 }
 
 #[test]
-fn panel_window_chip_focus_window_id_returns_id() {
-    let chip = PanelWindowChip {
-        window_id: "win-1".into(),
-        title: "Window".into(),
-        focused: false,
-        minimized: false,
-        width: 100,
-    };
-    assert_eq!(chip.focus_window_id(), Some("win-1"));
-}
-
-#[test]
 fn status_notifier_label_prefers_title_then_icon_then_service() {
     assert_eq!(
         status_notifier_label(&StatusNotifierItem {
@@ -118,8 +106,6 @@ fn layout_panel(
             network_state: &NetworkState::Disconnected,
             audio_snapshot: &audio,
             status_notifier_items: &[],
-            network_popup_open: false,
-            audio_popup_open: false,
             battery: &crate::battery::BatterySnapshot::default(),
             active_workspace: active,
             workspaces: &workspaces,
@@ -130,7 +116,7 @@ fn layout_panel(
             modules,
             unread: 0,
             dnd: false,
-            history_open: false,
+            open: OpenButtons::default(),
         },
         theme,
     );
@@ -199,8 +185,6 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
             network_state: &NetworkState::Disconnected,
             audio_snapshot: &audio,
             status_notifier_items: &[],
-            network_popup_open: false,
-            audio_popup_open: false,
             battery: &crate::battery::BatterySnapshot::default(),
             active_workspace: 1,
             workspaces: &workspaces,
@@ -211,7 +195,7 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
             modules: &DEFAULT_MODULES,
             unread: 3,
             dnd: false,
-            history_open: false,
+            open: OpenButtons::default(),
         },
         &theme,
         &|_| WidgetState::Idle,
@@ -258,7 +242,7 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
         bell.action,
         ClickAction::ToggleNotificationHistory
     ));
-    assert!(matches!(session.action, ClickAction::ToggleNetworkPopup));
+    assert!(matches!(session.action, ClickAction::ToggleSessionMenu));
     assert_eq!(islands[2].x + islands[2].w, width as i32 - SIDE_MARGIN);
     for id in ["panel-search", "panel-screenshot", "panel-workspace"] {
         assert!(clicks.iter().all(|z| z.id.as_deref() != Some(id)), "{id}");
@@ -463,4 +447,80 @@ fn action_for_id_as_click_screenshot() {
         Some(ClickAction::ToggleNetworkPopup)
     ));
     assert!(action_for_id_as_click("panel-sound").is_none());
+}
+
+/// The bar drawn with `open` and every control in `state`: pixels and zones.
+fn render_buttons(open: OpenButtons, state: WidgetState) -> (Vec<u8>, Vec<ClickZone>, u32) {
+    let width = 1280u32;
+    let height = PANEL_SURFACE_HEIGHT;
+    let mut canvas = vec![0u8; (width * height * 4) as usize];
+    let icon_cache = IconCache::new();
+    let audio = AudioSnapshot::unavailable();
+    let workspaces = entries(2);
+    let mut clicks = Vec::new();
+    draw_panel_ui(
+        &mut canvas,
+        height,
+        PanelInputs {
+            width,
+            window_entries: &[],
+            network_state: &NetworkState::Disconnected,
+            audio_snapshot: &audio,
+            status_notifier_items: &[],
+            battery: &crate::battery::BatterySnapshot::default(),
+            active_workspace: 1,
+            workspaces: &workspaces,
+            window_counts: &NO_WINDOWS,
+            clock: "18:33  Fr. 18. Dez.",
+            icon_cache: &icon_cache,
+            screenshot_icon: None,
+            modules: &DEFAULT_MODULES,
+            unread: 0,
+            dnd: false,
+            open,
+        },
+        &niwoe_config::ThemeConfig::default(),
+        &|_| state,
+        &mut clicks,
+    );
+    (canvas, clicks, width)
+}
+
+#[test]
+fn every_bar_button_shows_hover_press_and_open_alike() {
+    let (rest, zones, width) = render_buttons(OpenButtons::default(), WidgetState::Idle);
+    let (hover, ..) = render_buttons(OpenButtons::default(), WidgetState::Hovered);
+    let (press, ..) = render_buttons(OpenButtons::default(), WidgetState::Pressed);
+    let all_open = OpenButtons {
+        hub: true,
+        search: true,
+        clock: true,
+        status: true,
+        bell: true,
+        session: true,
+    };
+    let (open, ..) = render_buttons(all_open, WidgetState::Idle);
+    // A point inside each button's pill, beside its icon or text.
+    let pixel = |canvas: &[u8], id: &str| {
+        let r = zone(&zones, id).rect;
+        let (x, y) = (r.x + r.h / 4 + 1, r.y + r.h / 2);
+        let i = ((y * width as i32 + x) * 4) as usize;
+        canvas[i..i + 4].to_vec()
+    };
+    for id in [
+        "panel-launcher",
+        "panel-clock",
+        "panel-status",
+        "panel-bell",
+        "panel-session",
+    ] {
+        let rest = pixel(&rest, id);
+        let hover = pixel(&hover, id);
+        let press = pixel(&press, id);
+        let open = pixel(&open, id);
+        assert_ne!(rest, hover, "{id}: hover");
+        assert_ne!(hover, press, "{id}: press");
+        assert_ne!(rest, open, "{id}: open");
+        assert_ne!(hover, open, "{id}: open differs from hover");
+    }
 }

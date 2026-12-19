@@ -1,4 +1,39 @@
 impl NiwoeShell {
+    /// The status and the session button open the same menu. A click on
+    /// the other button while it is open only moves the highlight there.
+    fn toggle_status_menu(&mut self, qh: &QueueHandle<Self>, from_session: bool) {
+        let switch_only = self.network_popup_open && self.status_menu_from_session != from_session;
+        self.status_menu_from_session = from_session;
+        if !switch_only {
+            self.toggle_network_popup(CommitReason::Input);
+            if self.network_popup_open {
+                self.draw_network_popup(qh, RepaintReason::Pointer);
+            }
+        }
+        self.draw_panel(qh, RepaintReason::Pointer);
+    }
+
+    /// Which bar buttons have their window open.
+    pub(crate) fn open_buttons(&self) -> crate::panel_view::OpenButtons {
+        let menu = self.network_popup_open;
+        crate::panel_view::OpenButtons {
+            hub: self.hub_visible(),
+            search: self.hub_visible() && self.hub_search_active,
+            clock: self.calendar_popup_open,
+            status: (menu && !self.status_menu_from_session) || self.audio_popup_open,
+            bell: self.notification_history_open,
+            session: menu && self.status_menu_from_session,
+        }
+    }
+
+    /// Redraw the bar when a button's window opened or closed since it was
+    /// last drawn, whatever opened or closed it.
+    pub(crate) fn sync_panel_open_state(&mut self, qh: &QueueHandle<Self>) {
+        if self.open_buttons() != self.panel_drawn_open {
+            self.draw_panel(qh, RepaintReason::Pointer);
+        }
+    }
+
     pub(crate) fn handle_panel_click(&mut self, qh: &QueueHandle<Self>, action: ClickAction) {
         if self.calendar_popup_open && !matches!(action, ClickAction::Clock) {
             self.close_calendar_popup(CommitReason::Input);
@@ -6,7 +41,12 @@ impl NiwoeShell {
         if self.workspace_popup_open && !matches!(action, ClickAction::ToggleWorkspacePopup) {
             self.close_workspace_popup(CommitReason::Input);
         }
-        if self.network_popup_open && !matches!(action, ClickAction::ToggleNetworkPopup) {
+        if self.network_popup_open
+            && !matches!(
+                action,
+                ClickAction::ToggleNetworkPopup | ClickAction::ToggleSessionMenu
+            )
+        {
             self.close_network_popup(CommitReason::Input);
         }
         if self.audio_popup_open && !matches!(action, ClickAction::ToggleAudioPopup) {
@@ -72,13 +112,8 @@ impl NiwoeShell {
                 }
             }
             ClickAction::ToggleNotificationHistory => self.toggle_notification_history(qh),
-            ClickAction::ToggleNetworkPopup => {
-                self.toggle_network_popup(CommitReason::Input);
-                self.draw_panel(qh, RepaintReason::Pointer);
-                if self.network_popup_open {
-                    self.draw_network_popup(qh, RepaintReason::Pointer);
-                }
-            }
+            ClickAction::ToggleNetworkPopup => self.toggle_status_menu(qh, false),
+            ClickAction::ToggleSessionMenu => self.toggle_status_menu(qh, true),
             ClickAction::ToggleAudioPopup => {
                 self.toggle_audio_popup(CommitReason::Input);
                 self.draw_panel(qh, RepaintReason::Pointer);
@@ -234,6 +269,7 @@ impl NiwoeShell {
             ClickAction::OpenHubSearch => {}
             ClickAction::ToggleWorkspacePopup => {}
             ClickAction::ToggleNetworkPopup => {}
+            ClickAction::ToggleSessionMenu => {}
             ClickAction::ToggleNotificationHistory => {}
             ClickAction::ToggleAudioPopup => {}
             ClickAction::OpenSoundSettings => {}

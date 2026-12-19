@@ -34,5 +34,6 @@ impl PointerHandler for NiwoeShell {
             handle_launcher_pointer!(self, qh, event);
             handle_panel_and_popups_pointer!(self, qh, event);
         }
+        self.sync_panel_open_state(qh);
     }
 }

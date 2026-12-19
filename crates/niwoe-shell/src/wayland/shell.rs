@@ -188,7 +188,9 @@ pub(crate) struct PanelRenderSignature {
     pub(crate) status_notifier_items: Vec<String>,
     pub(crate) network_popup_open: bool,
     pub(crate) audio_popup_open: bool,
-    pub(crate) hover_widget_path: Option<Vec<usize>>,
+    /// The control under the pointer and whether it is pressed.
+    pub(crate) hover_widget: Option<(Vec<usize>, niwoe_ui::WidgetState)>,
+    pub(crate) open: crate::panel_view::OpenButtons,
     pub(crate) theme: ThemeRenderSignature,
     pub(crate) pinned_apps: Vec<String>,
 }
@@ -461,6 +463,11 @@ pub(crate) struct NiwoeShell {
     pub(crate) workspace_popup_open: bool,
     pub(crate) network_popup_open: bool,
     pub(crate) audio_popup_open: bool,
+    /// The status menu was opened from the session button, which then
+    /// shows it as open instead of the status button.
+    pub(crate) status_menu_from_session: bool,
+    /// What the bar last showed as open, to redraw it when that changes.
+    pub(crate) panel_drawn_open: crate::panel_view::OpenButtons,
     pub(crate) calendar_display_policy: CalendarDisplayPolicy,
     pub(crate) panel_last_signature: Option<PanelRenderSignature>,
     pub(crate) panel_preview: super::panel_preview::PanelPreviewCache,

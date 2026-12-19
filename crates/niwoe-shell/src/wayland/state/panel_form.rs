@@ -21,8 +21,6 @@ impl NiwoeShell {
             network_state: self.network_controller.state(),
             audio_snapshot: &self.audio_snapshot,
             status_notifier_items: &self.status_notifier_items,
-            network_popup_open: self.network_popup_open,
-            audio_popup_open: self.audio_popup_open,
             battery: &self.battery_snapshot,
             active_workspace: self.panel_active_workspace(),
             workspaces: &self.workspace_state.entries,
@@ -33,7 +31,7 @@ impl NiwoeShell {
             modules: self.panel_settings.effective(),
             unread: self.notification_center.unread(),
             dnd: self.notification_center.dnd(),
-            history_open: self.notification_history_open,
+            open: self.open_buttons(),
         }
     }
     pub(crate) fn panel_form_preview(
@@ -78,8 +76,7 @@ impl NiwoeShell {
         let window_entries = self.panel_window_entries(self.panel_active_workspace());
         let input = crate::panel_view::PanelInputs {
             width,
-            network_popup_open: false,
-            audio_popup_open: false,
+            open: Default::default(),
             ..self.panel_inputs(
                 &window_entries,
                 Self::panel_screenshot_icon(&self.icon_cache),

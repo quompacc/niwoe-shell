@@ -282,7 +282,10 @@ macro_rules! handle_panel_and_popups_pointer {
             );
             let keep_network_popup_open = matches!(
                 action,
-                Some(crate::wayland::ClickAction::ToggleNetworkPopup)
+                Some(
+                    crate::wayland::ClickAction::ToggleNetworkPopup
+                        | crate::wayland::ClickAction::ToggleSessionMenu
+                )
             );
             let keep_notification_history_open = matches!(
                 action,
