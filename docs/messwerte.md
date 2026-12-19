@@ -68,6 +68,19 @@ Rund 10 MB mehr durch das Hintergrundbild, das die Shell jetzt selbst als
 fertigen Puffer hält (1280×800, plus das dekodierte Bild im Worker beim
 Laden). swayidle läuft als eigener Prozess und ist nicht mitgezählt.
 
+## Sperrbildschirm
+
+Gemessen in der VM (19.12.2026), gesperrt ohne Eingabe, 30 s, über
+`/proc/<pid>`:
+
+| | vor dem Umbau | nachher |
+|---|---|---|
+| Aufwachvorgänge des Sperrprozesses | alle 20 ms (Abfrage-Schleife) | 0 in 30 s |
+| CPU | nicht gemessen | 0 Ticks in 30 s |
+| RSS des Sperrprozesses | nicht gemessen | 23 MB |
+
+Dazu kommt der Wächterprozess, der nur in `waitpid` schläft.
+
 ## Build und Tests
 
 | | Phase 0 (WSL Ubuntu) | Fedora-Host | Phase 2 (Fedora-Host) | Phase 3 (Fedora-Host) |

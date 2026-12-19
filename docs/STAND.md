@@ -365,15 +365,37 @@ Für die NIWOE-niri-Konfiguration (später in `niwoe-os`):
 vom Nutzer am 19.12.2026 als feste Abhängigkeiten freigegeben: `qt5ct`,
 `qt6ct`, `font-inter`, `papirus-icon-theme` (kommen ins Metapaket).
 
-In der Test-VM geändert (zusätzlich): `qt5ct`, `qt6ct`, `font-inter` und die
+In der Test-VM geändert (zusätzlich): `/etc/pam.d/niwoe-lock` aus dem
+Repo installiert. `qt5ct`, `qt6ct`, `font-inter` und die
 GTK-Demos installiert; niri startet die Shell selbst. tty1 wartet jetzt auf
 elogind (`/etc/sv/agetty-tty1/conf`): Ohne das hängte elogind `/run/user`
 nach dem Autologin neu ein und verdeckte `/run/user/1000`, die Shell fand
 den Wayland-Socket nicht. Gilt genauso für greetd.
 
+7. Sperrbildschirm geprüft (VM, 19.12.2026): falsches Passwort, Monitor
+   aus und wieder an, zweite Sperre, Absturz (`kill -9`). Die Sitzung blieb
+   in jedem Fall gesperrt, das richtige Passwort entsperrte danach.
+   Gefunden und behoben:
+   - Beim Abschalten eines Monitors beendete sich `niwoe-lock` (EAGAIN
+     beim Lesen galt als Fehler). Die Sitzung blieb gesperrt, aber ohne
+     Passwortfeld.
+   - Ein Monitor, der während der Sperre dazukam, bekam keine Sperrfläche;
+     ein entfernter wurde nicht aufgeräumt.
+   - Die Hauptschleife fragte alle 20 ms ab. Jetzt weckt der PAM-Faden sie
+     über eine Pipe; im Leerlauf 0 Aufwachvorgänge.
+   - Nach einem Absturz half nur eine Konsole. Jetzt startet ein kleiner
+     Wächterprozess (`guard.rs`) die Sperre neu, bis entsperrt ist; eine
+     abgelehnte zweite Sperre (Exit 2) wird nicht wiederholt.
+   - PAM-Dienst `assets/pam.d/niwoe-lock` (`auth include login`, wie
+     swaylock auf Void); ohne ihn galt die Regel `other`. Gehört später ins
+     Paket nach `/etc/pam.d/`.
+   Nicht geprüft: echter zweiter Monitor, Suspend, echte Hardware. Das
+   Aussehen ist noch das alte (Karte „NIWOE Desktop“, feste Maße im Code).
+
 Offen in Phase 4:
 
-- Sperrbildschirm-Tests, greetd mit tuigreet, Plymouth und runit.
+- Sperrbildschirm im neuen Design (Entwurf nötig).
+- greetd mit tuigreet, Plymouth und runit.
 - Hub: Rechtsklick auf Programme (Anheften) fehlt noch, wie schon vorher
   im Hub.
 - Messwerte nachtragen, Abnahme.

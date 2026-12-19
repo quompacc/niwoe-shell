@@ -1,0 +1,7 @@
+#%PAM-1.0
+#
+# PAM service of the NIWOE lock screen (niwoe-lock). Installed as
+# /etc/pam.d/niwoe-lock. Like swaylock on Void it checks the password the
+# same way as the console login.
+
+auth include login
