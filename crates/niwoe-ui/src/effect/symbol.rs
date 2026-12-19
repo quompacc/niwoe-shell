@@ -31,9 +31,24 @@ pub enum Symbol {
     Speaker,
     Microphone,
     Printer,
+    /// The Hub's device card and the search hints.
+    Processor,
+    Graphics,
+    Memory,
+    Disk,
+    Enter,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
+
+/// A closed rectangle on the 24-unit grid.
+fn rect(path: &mut PathBuilder, x0: f32, y0: f32, x1: f32, y1: f32) {
+    path.move_to(x0, y0);
+    path.line_to(x1, y0);
+    path.line_to(x1, y1);
+    path.line_to(x0, y1);
+    path.close();
+}
 thread_local! { static CACHE: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) }; }
 
 /// Key: artwork/color/physical size. Different theme/scale cannot reuse old
@@ -138,6 +153,52 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                 path.line_to(12., 2.);
                 path.line_to(17., 7.);
                 path.line_to(7., 17.);
+            }
+            Symbol::Processor => {
+                rect(&mut path, 6.5, 6.5, 17.5, 17.5);
+                for v in [9.5, 14.5] {
+                    for (a, b) in [(3.5, 6.5), (17.5, 20.5)] {
+                        path.move_to(v, a);
+                        path.line_to(v, b);
+                        path.move_to(a, v);
+                        path.line_to(b, v);
+                    }
+                }
+            }
+            Symbol::Graphics => {
+                rect(&mut path, 3., 7., 21., 17.);
+                rect(&mut path, 6.5, 9.5, 11.5, 14.5);
+                for y in [10.5, 13.5] {
+                    path.move_to(14.5, y);
+                    path.line_to(17.5, y);
+                }
+                path.move_to(6., 17.);
+                path.line_to(6., 19.5);
+            }
+            Symbol::Memory => {
+                rect(&mut path, 3., 7.5, 21., 16.5);
+                for x in [7., 11., 15.] {
+                    path.move_to(x, 10.5);
+                    path.line_to(x, 13.);
+                    path.move_to(x, 16.5);
+                    path.line_to(x, 19.);
+                }
+            }
+            Symbol::Disk => {
+                rect(&mut path, 3.5, 6., 20.5, 18.);
+                path.move_to(7., 14.5);
+                path.line_to(7.1, 14.5);
+                path.move_to(10., 14.5);
+                path.line_to(14., 14.5);
+            }
+            Symbol::Enter => {
+                path.move_to(19., 5.5);
+                path.line_to(19., 11.5);
+                path.cubic_to(19., 13.2, 17.7, 14.5, 16., 14.5);
+                path.line_to(6., 14.5);
+                path.move_to(9.5, 11.);
+                path.line_to(6., 14.5);
+                path.line_to(9.5, 18.);
             }
             Symbol::Monitor => {
                 path.move_to(3., 3.);
@@ -384,6 +445,11 @@ mod tests {
             Symbol::Speaker,
             Symbol::Microphone,
             Symbol::Printer,
+            Symbol::Processor,
+            Symbol::Graphics,
+            Symbol::Memory,
+            Symbol::Disk,
+            Symbol::Enter,
         ] {
             for size in [Controls::SYMBOL_SIZE, 24, 32] {
                 let icon = symbol_icon(symbol, niwoe_tokens::Palette::DARK.text, size).unwrap();

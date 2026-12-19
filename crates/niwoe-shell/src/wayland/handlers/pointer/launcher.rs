@@ -84,115 +84,9 @@ macro_rules! handle_launcher_pointer {
                 }
             }
 
-            // Hub workspace-card hover tracking.
-            if let PointerEventKind::Motion { .. } = $event.kind {
-                if !$shell.launcher_settings_open
-                    && !$shell.panel_settings.open
-                    && !$shell.hub_search_active
-                {
-                    let next = crate::hub_view::hit_workspace(
-                        local_pos.0 as i32,
-                        local_pos.1 as i32,
-                        content_width,
-                        $shell.workspace_state.entries.len(),
-                    );
-                    if next != $shell.hovered_bento_idx {
-                        $shell.hovered_bento_idx = next;
-                        $shell.draw_launcher($qh, RepaintReason::Pointer);
-                    }
-                }
-            }
-
-            // ── Step 2b: Hub search-result hover tracking.
-            if let PointerEventKind::Motion { .. } = $event.kind {
-                if !$shell.launcher_settings_open && $shell.hub_search_active {
-                    let new_app = {
-                        let hit = crate::app_view::hit_app_row(
-                            local_pos.0 as i32,
-                            local_pos.1 as i32,
-                            $shell.app_view_scroll_y,
-                            content_width,
-                            content_height,
-                        );
-                        let filtered = crate::app_view::collect_palette_apps(
-                            &$shell.launcher_state.apps,
-                            &$shell.search_query,
-                            &$shell.hidden_execs,
-                            $shell.launcher_state.category,
-                            &$shell.pinned_apps,
-                        );
-                        hit.filter(|&i| i < filtered.len())
-                    };
-                    if new_app != $shell.hovered_app_card_idx {
-                        $shell.hovered_app_card_idx = new_app;
-                        $shell.draw_launcher($qh, RepaintReason::Pointer);
-                    }
-                }
-            }
-
             // ── Step 3: Right-click — open context menu for app under cursor.
             if let PointerEventKind::Press { button: 0x111, .. } = $event.kind {
                 $shell.context_menu = None;
-                if !$shell.launcher_settings_open && $shell.hub_search_active {
-                    let filtered = crate::app_view::collect_palette_apps(
-                        &$shell.launcher_state.apps,
-                        &$shell.search_query,
-                        &$shell.hidden_execs,
-                        $shell.launcher_state.category,
-                        &$shell.pinned_apps,
-                    );
-                    let hit = crate::app_view::hit_app_row(
-                        local_pos.0 as i32,
-                        local_pos.1 as i32,
-                        $shell.app_view_scroll_y,
-                        content_width,
-                        content_height,
-                    );
-                    if let Some(idx) = hit.filter(|&i| i < filtered.len()) {
-                        let app = filtered[idx];
-                        let exec_str: Box<str> = app.program.clone().into();
-                        let app_name: Box<str> = app.name.clone().into();
-                        let is_terminal = app.terminal;
-                        let is_pinned = $shell
-                            .pinned_apps
-                            .iter()
-                            .any(|p| p.program == exec_str.as_ref());
-                        let running_window_id = $shell
-                            .windows
-                            .iter()
-                            .find(|w| {
-                                w.app_id
-                                    .as_deref()
-                                    .map(|a| {
-                                        a.eq_ignore_ascii_case(&exec_str)
-                                            || a.to_lowercase().contains(&exec_str.to_lowercase())
-                                    })
-                                    .unwrap_or(false)
-                            })
-                            .map(|w| w.id.clone());
-                        let is_running = running_window_id.is_some();
-                        let items = context_menu::item_list(is_terminal, is_pinned, is_running);
-                        let (mx, my) = context_menu::clamp_position(
-                            local_pos.0 as i32,
-                            local_pos.1 as i32,
-                            items.len(),
-                            content_width as i32,
-                            content_height as i32,
-                        );
-                        $shell.context_menu = Some(context_menu::ContextMenuState {
-                            x: mx,
-                            y: my,
-                            app_name,
-                            exec: exec_str,
-                            is_terminal,
-                            is_pinned,
-                            running_window_id,
-                            hover_idx: None,
-                        });
-                        $shell.draw_launcher($qh, RepaintReason::Pointer);
-                        continue;
-                    }
-                }
                 // Fall through to widget tree for settings right-click
                 let tree = if $shell.launcher_settings_open {
                     $shell.settings_widget_tree(content_width, content_height)
@@ -268,44 +162,7 @@ macro_rules! handle_launcher_pointer {
                 continue;
             }
 
-            // ── Step 4: Scroll in the launcher.
-            if let PointerEventKind::Axis { vertical, .. } = $event.kind {
-                if $shell.panel_settings_visible() {
-                    continue;
-                } else if !$shell.launcher_settings_open && $shell.hub_search_active {
-                    let step_px: i32 = 60;
-                    let delta_px = if vertical.discrete != 0 {
-                        $shell.launcher_scroll_remainder = 0.0;
-                        -vertical.discrete * step_px
-                    } else {
-                        $shell.launcher_scroll_remainder += -vertical.absolute * 4.0;
-                        if $shell.launcher_scroll_remainder.abs() < 6.0 {
-                            0
-                        } else {
-                            let delta = $shell.launcher_scroll_remainder.trunc() as i32;
-                            $shell.launcher_scroll_remainder -= f64::from(delta);
-                            delta
-                        }
-                    };
-                    let max_scroll = crate::app_view::max_scroll_for_palette(
-                        &$shell.launcher_state.apps,
-                        &$shell.search_query,
-                        &$shell.hidden_execs,
-                        $shell.launcher_state.category,
-                        &$shell.pinned_apps,
-                        content_height,
-                    );
-                    if delta_px != 0 {
-                        let new_scroll = ($shell.app_view_scroll_y + delta_px).clamp(0, max_scroll);
-                        if new_scroll != $shell.app_view_scroll_y {
-                            $shell.app_view_scroll_y = new_scroll;
-                            $shell.draw_launcher($qh, RepaintReason::Pointer);
-                        }
-                    }
-                }
-            }
-
-            // ── Step 5: Hub overview and inline-search click handling.
+            // ── Step 4: Control Center panel page clicks.
             if $shell.panel_settings_visible() {
                 if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
                     $shell.control_center_click(
@@ -317,70 +174,7 @@ macro_rules! handle_launcher_pointer {
                     );
                     continue;
                 }
-            } else if !$shell.launcher_settings_open && !$shell.hub_search_active {
-                if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
-                    let cx = local_pos.0 as i32;
-                    let cy = local_pos.1 as i32;
-                    if crate::hub_view::hit_close(cx, cy, content_width) {
-                        $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
-                        continue;
-                    }
-                    if crate::hub_view::hit_settings(cx, cy, content_width) {
-                        $shell.open_settings_from_hub($qh);
-                        continue;
-                    }
-                }
-                if workspace_click_activation(&$event.kind) {
-                    let cx = local_pos.0 as i32;
-                    let cy = local_pos.1 as i32;
-                    let count = $shell.workspace_state.entries.len();
-                    if let Some(index) = crate::hub_view::hit_workspace(cx, cy, content_width, count)
-                    {
-                        if let Some(workspace) = $shell
-                            .workspace_state
-                            .entries
-                            .get(index)
-                            .map(|entry| entry.workspace)
-                        {
-                            $shell.handle_panel_click(
-                                $qh,
-                                crate::wayland::ClickAction::SwitchWorkspace(workspace),
-                            );
-                            $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
-                            continue;
-                        }
-                    }
-                }
             }
-            if !$shell.launcher_settings_open && $shell.hub_search_active {
-                if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
-                    let cx = local_pos.0 as i32;
-                    let cy = local_pos.1 as i32;
-
-                    // App grid / search results
-                    if let Some(idx) = crate::app_view::hit_app_row(
-                        cx,
-                        cy,
-                        $shell.app_view_scroll_y,
-                        content_width,
-                        content_height,
-                    ) {
-                        let filtered = crate::app_view::collect_palette_apps(
-                            &$shell.launcher_state.apps,
-                            &$shell.search_query,
-                            &$shell.hidden_execs,
-                            $shell.launcher_state.category,
-                            &$shell.pinned_apps,
-                        );
-                        if let Some(app) = filtered.get(idx) {
-                            crate::launcher::LauncherState::launch_desktop_app((*app).clone());
-                            $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
-                            continue;
-                        }
-                    }
-                }
-            }
-
             if $shell.launcher_settings_open {
                 if let Some(ev) = translate_pointer_event(&$event.kind, local_pos) {
                     let tree = { $shell.settings_widget_tree(content_width, content_height) };

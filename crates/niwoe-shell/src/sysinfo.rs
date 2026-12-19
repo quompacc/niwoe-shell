@@ -6,6 +6,8 @@
 
 use std::fs;
 
+pub(crate) mod hardware;
+
 const UNKNOWN: &str = "—";
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

@@ -92,8 +92,7 @@ impl NiwoeShell {
         let focus_theme = crate::ui::tokens::theme_from_config(&self.theme);
         let focus_color = crate::ui::tokens::bgra_color(focus_theme.palette.border_focus());
         let focus_radius = focus_theme.radius.sm;
-        let hub_active_workspace = self.panel_active_workspace();
-        let hub_results = if self.hub_search_active {
+        let hub_results = if self.hub_listing() {
             self.hub_results()
         } else {
             Vec::new()
@@ -123,11 +122,6 @@ impl NiwoeShell {
         let lw = content_width as usize;
         let lh = content_height as usize;
         let mut content = crate::render_scratch::bytes(lw * lh * 4);
-        let armed_power: Option<(&str, f32)> = self.armed_power.as_ref().map(|(id, at)| {
-            let p = (at.elapsed().as_millis() as f32 / crate::POWER_ARM_TIMEOUT_MS as f32)
-                .clamp(0.0, 1.0);
-            (id.as_str(), p)
-        });
         if panel_settings_visible {
             crate::control_center::panel_page::draw(
                 &mut content,
@@ -147,54 +141,26 @@ impl NiwoeShell {
                 &self.theme,
                 &state_fn,
             );
-        } else if self.hub_search_active {
-            crate::hub_view::draw_search(
-                &mut content,
-                content_width,
-                content_height,
-                &self.search_query,
-                &hub_results,
-                self.hub.selected.unwrap_or(0),
-                &self.launcher_state.apps,
-                &self.windows,
-                &self.icon_cache,
-                &self.theme,
-            );
-        } else if !self.hub_search_active {
+        } else {
+            let input = crate::hub_view::HubInput {
+                pinned: &self.pinned_apps,
+                windows: &self.windows,
+                focused_window: self.focused_window_id.as_deref(),
+                workspaces: &self.workspace_state.entries,
+                hardware: self.hub_hardware.as_ref().map_or(&[], |h| h.parts.as_slice()),
+                apps: &self.launcher_state.apps,
+                icons: &self.icon_cache,
+                selected: self.hub.selected,
+                hovered: self.hub_hovered,
+                searching: self.hub_listing(),
+                query: &self.search_query,
+                results: &hub_results,
+            };
             crate::hub_view::draw_hub(
                 &mut content,
                 content_width,
                 content_height,
-                &self.workspace_state.entries,
-                hub_active_workspace,
-                &self.workspace_window_counts,
-                &self.windows,
-                &self.system_info,
-                self.hovered_bento_idx,
-                self.hub.selected,
-                &self.hub,
-                &self.launcher_state.apps,
-                &self.icon_cache,
-                &self.theme,
-            );
-        } else {
-            crate::app_view::draw_command_palette(
-                &mut content,
-                content_width,
-                content_height,
-                &self.pinned_apps,
-                &self.launcher_state.apps,
-                self.launcher_state.category,
-                &self.search_query,
-                self.app_view_scroll_y,
-                self.launcher_selected_idx,
-                armed_power,
-                &self.icon_cache,
-                &self.hidden_execs,
-                self.hovered_app_card_idx,
-                self.hovered_bento_idx,
-                self.settings_hovered,
-                self.hovered_power_btn,
+                &input,
                 &self.theme,
             );
         }

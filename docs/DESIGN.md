@@ -131,6 +131,22 @@ Abgenommen am 18.12.2026 (Vergleichsseite, Runde 3).
 - Nicht stören: Glocke durchgestrichen, keine Toasts, Meldungen landen
   trotzdem im Verlauf.
 
+## Hub
+
+Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
+
+- Glaskarte unter der Leiste, mittig, 880 breit. Öffnet mit dem Hub-Knopf
+  oder Super + Leertaste. Das Suchfeld hat immer den Fokus; Tippen sucht.
+- In Ruhe: Programme (angeheftete als Kacheln, „Alle Programme“ öffnet die
+  volle Liste), offene Fenster mit Arbeitsbereich (drei, „Alle anzeigen“
+  öffnet die Fensterliste) und „Dieses Gerät“ mit festen Angaben.
+- Beim Tippen ersetzt die Trefferliste alles unter dem Suchfeld, gruppiert
+  nach Programmen, Fenstern und Einstellungen. Der erste Treffer ist
+  gewählt, der passende Teil steht im Akzent.
+- Nicht im Hub: Räume, Bilder mit Überschrift, Aufgaben, Schnellschalter
+  (Status-Knopf, „Nicht stören“ an der Glocke) und Sperren/Ausschalten
+  (Sitzungs-Knopf).
+
 ## Ruhe statt Live-Werte
 
 - Keine Live-Anzeigen von CPU, RAM, Temperatur oder Netzlast, weder in der

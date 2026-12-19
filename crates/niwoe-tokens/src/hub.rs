@@ -1,77 +1,130 @@
-//! Geometry and opacity tokens for the Hub.
+//! Geometry and opacity tokens for the Hub: a glass card below the bar
+//! with search, programs, open windows and this device (approved draft,
+//! round 4).
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Hub {
-    pub min_canvas_width: u32,
-    pub min_canvas_height: u32,
-    pub preview_height: u32,
-    pub search_row_height: i32,
-    pub app_icon_size: i32,
+    /// The card at its design size; smaller screens scale it down.
     pub width: i32,
     pub height: i32,
-    pub outer_pad: i32,
-    pub hero_text_inset: i32,
-    pub header_height: i32,
-    pub close_width: i32,
-    pub settings_width: i32,
-    pub workspace_columns: i32,
-    pub workspace_height: i32,
-    pub lower_height: i32,
-    pub lower_columns: i32,
+    /// Gap between the bar's reservation and the card.
+    pub top_gap: i32,
+    pub padding: i32,
+    /// Between the search field, the middle row and the device card.
     pub section_gap: i32,
-    pub card_gap: i32,
-    pub card_pad: i32,
-    pub workspace_icon_size: i32,
-    pub status_dot_size: i32,
     pub search_height: i32,
-    pub card_alpha: u8,
-    pub quiet_alpha: u8,
+    /// A section heading ("PROGRAMME") and the room below it.
+    pub label_height: i32,
+    pub label_gap: i32,
+    /// Programs and windows share the middle row 3 : 2.
+    pub column_gap: i32,
+    pub apps_share: i32,
+    pub windows_share: i32,
+    pub tile_columns: i32,
+    pub tile_rows: i32,
+    pub tile_height: i32,
+    pub tile_gap: i32,
+    pub tile_radius: i32,
+    pub tile_icon_size: i32,
+    pub window_rows: i32,
+    pub row_height: i32,
+    pub row_gap: i32,
+    pub row_radius: i32,
+    /// The square behind a row's icon.
+    pub icon_box_size: i32,
+    pub icon_box_radius: i32,
+    pub app_icon_size: i32,
+    pub device_columns: i32,
+    pub device_height: i32,
+    pub device_padding: i32,
+    pub result_height: i32,
+    pub group_gap: i32,
+    pub group_label_gap: i32,
+    /// The key hints below the results.
+    pub hint_height: i32,
+    /// Tiles and the device card: the text color at this opacity.
+    pub fill_alpha: u8,
+    /// The selected row or tile: the text color at this opacity.
+    pub selected_alpha: u8,
+    /// The square behind a program icon: the accent at this opacity.
+    pub accent_alpha: u8,
 }
 
 impl Hub {
     pub const DEFAULT: Hub = Hub {
-        min_canvas_width: 1366,
-        min_canvas_height: 768,
-        preview_height: 112,
-        search_row_height: 52,
-        app_icon_size: 24,
-        width: 1400,
-        height: 832,
-        outer_pad: 32,
-        hero_text_inset: 112,
-        header_height: 256,
-        close_width: 112,
-        settings_width: 152,
-        workspace_columns: 4,
-        workspace_height: 280,
-        lower_height: 176,
-        lower_columns: 3,
+        width: 880,
+        height: 496,
+        top_gap: 16,
+        padding: 28,
         section_gap: 24,
-        card_gap: 16,
-        card_pad: 16,
-        workspace_icon_size: 44,
-        status_dot_size: 8,
-        search_height: 52,
-        card_alpha: 255,
-        quiet_alpha: 92,
+        search_height: 48,
+        label_height: 16,
+        label_gap: 12,
+        column_gap: 28,
+        apps_share: 3,
+        windows_share: 2,
+        tile_columns: 4,
+        tile_rows: 2,
+        tile_height: 96,
+        tile_gap: 8,
+        tile_radius: 14,
+        tile_icon_size: 32,
+        window_rows: 3,
+        row_height: 56,
+        row_gap: 4,
+        row_radius: 12,
+        icon_box_size: 36,
+        icon_box_radius: 10,
+        app_icon_size: 24,
+        device_columns: 5,
+        device_height: 88,
+        device_padding: 16,
+        result_height: 52,
+        group_gap: 18,
+        group_label_gap: 6,
+        hint_height: 16,
+        fill_alpha: 14,
+        selected_alpha: 26,
+        accent_alpha: 51,
     };
-}
 
-impl Hub {
-    /// Preserve the four-card composition on small logical HiDPI viewports.
-    /// Rendering and inverse pointer mapping use these same canvas dimensions.
-    /// Transient/extreme aspect ratios cannot grow either axis beyond twice
-    /// the canonical Hub extent; normal supported viewports never hit this cap.
+    /// Program tiles on the first page.
+    pub const fn tiles(self) -> usize {
+        (self.tile_columns * self.tile_rows) as usize
+    }
+
+    /// Height of the middle row: a heading and two rows of tiles.
+    pub const fn middle_height(self) -> i32 {
+        self.label_height
+            + self.label_gap
+            + self.tile_rows * self.tile_height
+            + (self.tile_rows - 1) * self.tile_gap
+    }
+
+    /// The card's height from its parts; `height` must match it.
+    pub const fn content_height(self) -> i32 {
+        2 * self.padding
+            + self.search_height
+            + 2 * self.section_gap
+            + self.middle_height()
+            + self.label_height
+            + self.label_gap
+            + self.device_height
+    }
+
+    /// The drawing size for a card fitted to `width` x `height`: the design
+    /// size, so a smaller card is the same picture scaled down. Pointer
+    /// input maps back with the same ratio.
     pub fn canvas_size(self, width: u32, height: u32) -> (u32, u32) {
-        let scale = (width as f64 / self.min_canvas_width as f64)
-            .min(height as f64 / self.min_canvas_height as f64)
+        let scale = (width as f64 / self.width as f64)
+            .min(height as f64 / self.height as f64)
             .min(1.0);
         if scale <= 0.0 {
             return (width, height);
         }
         (
-            ((width as f64 / scale).ceil() as u32).min(self.width as u32 * 2),
-            ((height as f64 / scale).ceil() as u32).min(self.height as u32 * 2),
+            ((width as f64 / scale).round() as u32).min(self.width as u32 * 2),
+            ((height as f64 / scale).round() as u32).min(self.height as u32 * 2),
         )
     }
 }
@@ -83,19 +136,20 @@ impl Default for Hub {
 }
 
 impl crate::Launcher {
-    /// Shared by shell rendering/input and compositor glass. Preserve the
-    /// normal centered Hub; on short viewports keep its controls below the panel.
+    /// Shared by shell rendering/input and compositor glass. The Hub hangs
+    /// below the bar, centered; other launchers are centered on the screen.
     pub fn fitted_rect(self, width: u32, height: u32) -> (i32, i32, u32, u32) {
         let width = width.max(1);
         let height = height.max(1);
         let w = (self.width as u32).min(width);
         let h = (self.height as u32).min(height);
-        let reserved = if self == Self::HUB {
-            crate::Panel::DEFAULT.window_reservation().min(height - 1)
+        let y = if self == Self::HUB {
+            let below_bar =
+                crate::Panel::DEFAULT.window_reservation() + Hub::DEFAULT.top_gap as u32;
+            below_bar.min(height - 1)
         } else {
-            0
+            (height - h) / 2
         };
-        let y = ((height - h) / 2).max(reserved);
         (((width - w) / 2) as i32, y as i32, w, h.min(height - y))
     }
 }
@@ -105,34 +159,25 @@ mod tests {
     use super::Hub;
 
     #[test]
-    fn hidpi_canvas_preserves_composition_and_pointer_coordinates() {
+    fn height_is_the_sum_of_its_parts() {
         let hub = Hub::DEFAULT;
-        for (width, height) in [(1400, 832), (1366, 768), (1280, 720), (960, 540)] {
-            let (cw, ch) = hub.canvas_size(width, height);
-            assert!(cw >= hub.min_canvas_width && ch >= hub.min_canvas_height);
-            let bottom =
-                hub.header_height + hub.workspace_height + hub.section_gap + hub.lower_height;
-            assert!(bottom < ch as i32);
-            let point = (
-                hub.outer_pad + hub.card_pad,
-                hub.header_height + hub.card_pad,
-            );
-            let physical = (
-                point.0 as f64 * width as f64 / cw as f64,
-                point.1 as f64 * height as f64 / ch as f64,
-            );
-            assert!(
-                (physical.0 * cw as f64 / width as f64 - point.0 as f64).abs()
-                    < f64::EPSILON * cw as f64
-            );
-            assert!(
-                (physical.1 * ch as f64 / height as f64 - point.1 as f64).abs()
-                    < f64::EPSILON * ch as f64
-            );
-        }
-        assert_eq!(hub.canvas_size(1400, 832), (1400, 832));
-        assert_eq!(hub.canvas_size(1366, 768), (1366, 768));
-        for (w, h) in [(1, 832), (1400, 1), (1, 1)] {
+        assert_eq!(hub.content_height(), hub.height);
+        let windows = hub.label_height
+            + hub.label_gap
+            + hub.window_rows * hub.row_height
+            + (hub.window_rows - 1) * hub.row_gap;
+        assert!(windows <= hub.middle_height());
+    }
+
+    #[test]
+    fn small_cards_draw_at_design_size() {
+        let hub = Hub::DEFAULT;
+        assert_eq!(hub.canvas_size(880, 496), (880, 496));
+        assert_eq!(hub.canvas_size(440, 248), (880, 496));
+        let (w, h) = hub.canvas_size(700, 496);
+        assert_eq!(w, 880);
+        assert!(h >= 496);
+        for (w, h) in [(1, 496), (880, 1), (1, 1)] {
             let (cw, ch) = hub.canvas_size(w, h);
             assert!(cw <= hub.width as u32 * 2 && ch <= hub.height as u32 * 2);
         }

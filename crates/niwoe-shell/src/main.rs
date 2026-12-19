@@ -1,7 +1,6 @@
 use smithay_client_toolkit::reexports::calloop::EventLoop;
 use tracing_subscriber::EnvFilter;
 
-mod app_view;
 mod audio;
 mod audio_popup;
 mod autostart;
@@ -24,7 +23,6 @@ mod hub_view;
 mod icons;
 mod idle;
 mod input_settings;
-mod landscape;
 mod launcher;
 mod network;
 mod network_popup;

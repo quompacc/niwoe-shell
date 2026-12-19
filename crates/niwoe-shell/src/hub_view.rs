@@ -1,84 +1,175 @@
-//! Hub: workspaces, recent windows and system state at a glance. Every
-//! visible value comes from shell state or is labelled as unavailable.
-use crate::wayland::WorkspaceEntry;
-use crate::{sysinfo::SystemInfo, wayland::WindowInfo};
-use niwoe_tokens::{Color, Controls, Hub, Radius, Spacing, Typography};
+//! The Hub: a glass card below the bar with search, programs, open windows
+//! and this device (approved draft, round 4). While searching, the result
+//! list replaces everything below the search field.
+//!
+//! Drawing and hit-testing share one layout, computed from the tokens at
+//! the card's design size; smaller screens get the same picture scaled.
+use crate::hub_state::{Group, ResultRow, Target};
+use crate::panel::PinnedApp;
+use crate::sysinfo::hardware::Part;
+use crate::wayland::{WindowInfo, WorkspaceEntry};
+use niwoe_tokens::{Controls, Hub, Typography};
 use niwoe_ui::{
-    effect::{paint_border, paint_fill, paint_text, rounded_rect_path, truncate_to_fit},
+    effect::{
+        measure_text, paint_border, paint_fill, paint_text, rounded_rect_path, symbol_icon,
+        truncate_to_fit, Symbol,
+    },
     paint::Rect,
+    style::Color,
 };
+use tiny_skia::{PixmapMut, PixmapPaint, Transform};
 
 const H: Hub = Hub::DEFAULT;
-const S: Spacing = Spacing::DEFAULT;
+const CAPTION: f32 = Typography::DEFAULT.caption_size as f32;
+const BODY: f32 = Typography::DEFAULT.body_size as f32;
+/// The query and placeholder: a step above body text, as in the draft.
+const QUERY: f32 = Typography::DEFAULT.body_size as f32 + 1.0;
+/// Room between an icon and its text, and around small parts.
+const GAP: i32 = niwoe_tokens::Spacing::DEFAULT.md;
+const SMALL_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.xs;
 
-fn alpha(color: Color, value: u8) -> Color {
-    Color { a: value, ..color }
+/// What the Hub shows; borrowed from the shell for one draw.
+pub(crate) struct HubInput<'a> {
+    pub pinned: &'a [PinnedApp],
+    pub windows: &'a [WindowInfo],
+    pub focused_window: Option<&'a str>,
+    pub workspaces: &'a [WorkspaceEntry],
+    pub hardware: &'a [(Part, String)],
+    pub apps: &'a [crate::launcher::DesktopApp],
+    pub icons: &'a crate::icons::IconCache,
+    pub selected: Option<usize>,
+    pub hovered: Option<usize>,
+    /// Searching or "Alle Programme": the result list is shown.
+    pub searching: bool,
+    pub query: &'a str,
+    pub results: &'a [ResultRow],
 }
 
-fn fill(pm: &mut tiny_skia::PixmapMut<'_>, rect: Rect, color: Color, radius: i32) {
-    if let Some(path) = rounded_rect_path(rect, radius) {
-        paint_fill(pm, &path, color);
+/// Where everything sits on the card at rest.
+pub(crate) struct Layout {
+    pub search: Rect,
+    pub apps_label: Rect,
+    pub all_apps: Rect,
+    pub tiles: [Rect; H.tiles()],
+    pub windows_label: Rect,
+    pub all_windows: Rect,
+    pub rows: [Rect; H.window_rows as usize],
+    pub device_label: Rect,
+    pub device: Rect,
+}
+
+pub(crate) fn layout(width: u32) -> Layout {
+    let inner = width as i32 - 2 * H.padding;
+    let x = H.padding;
+    let search = Rect {
+        x,
+        y: H.padding,
+        width: inner,
+        height: H.search_height,
+    };
+    let middle = search.y + search.height + H.section_gap;
+    let shares = H.apps_share + H.windows_share;
+    let apps_w = (inner - H.column_gap) * H.apps_share / shares;
+    let windows_x = x + apps_w + H.column_gap;
+    let windows_w = x + inner - windows_x;
+    let label = |x, width| Rect {
+        x,
+        y: middle,
+        width,
+        height: H.label_height,
+    };
+    let content_y = middle + H.label_height + H.label_gap;
+    let tile_w = (apps_w - (H.tile_columns - 1) * H.tile_gap) / H.tile_columns;
+    let tiles = std::array::from_fn(|i| {
+        let (col, row) = (i as i32 % H.tile_columns, i as i32 / H.tile_columns);
+        Rect {
+            x: x + col * (tile_w + H.tile_gap),
+            y: content_y + row * (H.tile_height + H.tile_gap),
+            width: tile_w,
+            height: H.tile_height,
+        }
+    });
+    let rows = std::array::from_fn(|i| Rect {
+        x: windows_x,
+        y: content_y + i as i32 * (H.row_height + H.row_gap),
+        width: windows_w,
+        height: H.row_height,
+    });
+    let device_y = middle + H.middle_height() + H.section_gap;
+    let link = |label: Rect, text: &str| {
+        let w = measure_text(text, BODY - 1.0).0;
+        Rect {
+            x: label.x + label.width - w,
+            width: w,
+            ..label
+        }
+    };
+    let apps_label = label(x, apps_w);
+    let windows_label = label(windows_x, windows_w);
+    let device_label = Rect {
+        x,
+        y: device_y,
+        width: inner,
+        height: H.label_height,
+    };
+    Layout {
+        search,
+        all_apps: link(apps_label, ALL_APPS),
+        apps_label,
+        tiles,
+        all_windows: link(windows_label, ALL_WINDOWS),
+        windows_label,
+        rows,
+        device: Rect {
+            x,
+            y: device_y + H.label_height + H.label_gap,
+            width: inner,
+            height: H.device_height,
+        },
+        device_label,
     }
 }
 
-fn outline(pm: &mut tiny_skia::PixmapMut<'_>, rect: Rect, color: Color, width: i32) {
-    if let Some(path) = rounded_rect_path(rect, Radius::DEFAULT.md) {
-        paint_border(pm, &path, color, width as f32);
+const ALL_APPS: &str = "Alle Programme ›";
+const ALL_WINDOWS: &str = "Alle anzeigen ›";
+
+/// Tiles and window rows in keyboard order: tiles first.
+pub(crate) fn rest_items(input_pinned: usize, windows: usize) -> (usize, usize) {
+    (
+        input_pinned.min(H.tiles()),
+        windows.min(H.window_rows as usize),
+    )
+}
+
+/// What a click at rest lands on; `index` counts tiles, then windows.
+pub(crate) fn hit_rest(
+    x: i32,
+    y: i32,
+    width: u32,
+    pinned: usize,
+    windows: &[WindowInfo],
+) -> Option<(Option<usize>, Target)> {
+    let l = layout(width);
+    let inside = |r: &Rect| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
+    let (tiles, rows) = rest_items(pinned, windows.len());
+    if inside(&l.all_apps) {
+        return Some((None, Target::AllApps));
     }
-}
-
-include!("hub_view/alignment.rs");
-
-fn inner_width(width: u32) -> i32 {
-    width as i32 - H.outer_pad * 2
-}
-
-fn card_rect(index: usize, width: u32) -> Rect {
-    let available = inner_width(width) - H.card_gap * (H.workspace_columns - 1);
-    let card_width = available / H.workspace_columns;
-    Rect {
-        x: H.outer_pad + index as i32 * (card_width + H.card_gap),
-        y: H.header_height,
-        width: card_width,
-        height: H.workspace_height,
+    if windows.len() > rows && inside(&l.all_windows) {
+        return Some((None, Target::AllWindows));
     }
-}
-
-fn lower_height(height: u32) -> i32 {
-    let top = H.header_height + H.workspace_height + H.section_gap;
-    let footer_height = Controls::MIN_HEIGHT + S.sm;
-    H.lower_height
-        .min((height as i32 - top - footer_height).max(0))
-}
-
-fn lower_rect(index: usize, width: u32, height: u32) -> Rect {
-    let available = inner_width(width) - H.card_gap * (H.lower_columns - 1);
-    let card_width = available / H.lower_columns;
-    Rect {
-        x: H.outer_pad + index as i32 * (card_width + H.card_gap),
-        y: H.header_height + H.workspace_height + H.section_gap,
-        width: card_width,
-        height: lower_height(height),
+    if let Some(i) = l.tiles[..tiles].iter().position(inside) {
+        return Some((Some(i), Target::Pinned(i)));
     }
+    let i = l.rows[..rows].iter().position(inside)?;
+    Some((Some(tiles + i), Target::Window(windows[i].id.clone())))
 }
 
-include!("hub_view/hit.rs");
-
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_hub(
     canvas: &mut [u8],
     width: u32,
     height: u32,
-    workspaces: &[WorkspaceEntry],
-    active_workspace: u8,
-    window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
-    windows: &[WindowInfo],
-    system: &SystemInfo,
-    hovered: Option<usize>,
-    keyboard_focus: Option<usize>,
-    hub: &crate::hub_state::HubState,
-    apps: &[crate::launcher::DesktopApp],
-    icons: &crate::icons::IconCache,
+    input: &HubInput<'_>,
     config: &niwoe_config::ThemeConfig,
 ) {
     if canvas.len() != width as usize * height as usize * 4 {
@@ -87,72 +178,31 @@ pub(crate) fn draw_hub(
     let Some(mut image) = crate::render_scratch::pixmap(width, height) else {
         return;
     };
-    let theme = crate::ui::tokens::glass_theme_from_config(config);
-    let p = theme.palette;
-    let surface_alpha = config
-        .decorations
-        .shell_surface_fill_alpha(niwoe_config::ThemeSurface::Launcher);
-    let tint = config.glass_tint_color();
-    image.fill(tiny_skia::Color::from_rgba8(
-        tint.r,
-        tint.g,
-        tint.b,
-        surface_alpha,
-    ));
     let mut pm = image.as_mut();
-    draw_header(
-        &mut pm,
-        width,
-        workspaces.len(),
-        keyboard_focus == Some(workspaces.len()),
-        config,
-    );
-    draw_workspaces(
-        &mut pm,
-        width,
-        &workspaces[hub
-            .page
-            .saturating_mul(H.workspace_columns as usize)
-            .min(workspaces.len())..],
-        active_workspace,
-        window_counts,
-        hovered,
-        keyboard_focus.and_then(|i| i.checked_sub(hub.page * H.workspace_columns as usize)),
-        windows,
-        apps,
-        icons,
-        config,
-    );
-    draw_pages(&mut pm, width, hub.page, workspaces.len(), config);
-    draw_recent(&mut pm, lower_rect(0, width, height), windows, config);
-    draw_shortcuts(&mut pm, lower_rect(1, width, height), config);
-    draw_system(&mut pm, lower_rect(2, width, height), system, config);
-    let footer_top = H.header_height + H.workspace_height + H.section_gap + lower_height(height);
-    let footer_rect = Rect {
+    let theme = crate::ui::tokens::glass_theme_from_config(config);
+    let ink = Ink::new(&theme, config);
+    let area = Rect {
         x: 0,
-        y: footer_top,
+        y: 0,
         width: width as i32,
-        height: (height as i32 - footer_top).max(0),
+        height: height as i32,
     };
-    let footer = "Tippen, um Fenster und Anwendungen zu suchen.";
-    paint_text_centered(
+    let radius =
+        crate::ui::tokens::surface_radius_from_config(config, niwoe_config::ThemeSurface::Launcher);
+    crate::glass_card::paint_glass(
         &mut pm,
-        footer,
-        footer_rect,
-        Typography::DEFAULT.caption_size as f32,
-        p.text_dim,
+        area,
+        radius,
+        config,
+        niwoe_config::ThemeSurface::Launcher,
     );
-    outline(
-        &mut pm,
-        Rect {
-            x: 0,
-            y: 0,
-            width: width as i32,
-            height: height as i32,
-        },
-        p.border,
-        Controls::BORDER,
-    );
+    let l = layout(width);
+    draw_search_field(&mut pm, l.search, input, &ink);
+    if input.searching {
+        search::draw_results(&mut pm, width, height, input, &ink);
+    } else {
+        draw_rest(&mut pm, &l, input, &ink);
+    }
     for (rgba, bgra) in image
         .data()
         .as_chunks::<4>()
@@ -164,283 +214,294 @@ pub(crate) fn draw_hub(
     }
 }
 
-fn draw_header(
-    pm: &mut tiny_skia::PixmapMut<'_>,
-    width: u32,
-    workspace_count: usize,
-    settings_focused: bool,
-    config: &niwoe_config::ThemeConfig,
-) {
-    let p = crate::ui::tokens::theme_from_config(config).palette;
-    let body = Typography::DEFAULT.body_size as f32;
-    let caption = Typography::DEFAULT.caption_size as f32;
-    let hero = Rect {
-        x: 0,
-        y: 0,
-        width: width as i32,
-        height: H.header_height - S.xxl,
+/// The colors of one draw.
+struct Ink {
+    text: Color,
+    dim: Color,
+    accent: Color,
+    fill: Color,
+    selected: Color,
+    accent_soft: Color,
+    border: Color,
+}
+
+impl Ink {
+    fn new(theme: &niwoe_ui::Theme, config: &niwoe_config::ThemeConfig) -> Self {
+        let p = theme.palette;
+        Self {
+            text: p.text,
+            dim: p.text_dim,
+            accent: p.accent,
+            fill: with_alpha(p.text, H.fill_alpha),
+            selected: with_alpha(p.text, H.selected_alpha),
+            accent_soft: with_alpha(p.accent, H.accent_alpha),
+            border: crate::ui::tokens::glass_border_from_config(config),
+        }
+    }
+}
+
+fn with_alpha(color: Color, a: u8) -> Color {
+    Color { a, ..color }
+}
+
+fn fill(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: i32) {
+    if let Some(path) = rounded_rect_path(rect, radius) {
+        paint_fill(pm, &path, color);
+    }
+}
+
+fn outline(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: i32, width: f32) {
+    if let Some(path) = rounded_rect_path(rect, radius) {
+        paint_border(pm, &path, color, width);
+    }
+}
+
+/// Text vertically centered in `rect`, starting at `x`.
+fn text_at(pm: &mut PixmapMut<'_>, text: &str, x: i32, rect: Rect, size: f32, color: Color) {
+    let (ascent, descent) = niwoe_ui::effect::ui_line_metrics(size);
+    let baseline = (rect.y as f32 + (rect.height as f32 + ascent + descent) / 2.0).round();
+    paint_text(pm, text, x, baseline as i32, size, color);
+}
+
+fn draw_symbol(pm: &mut PixmapMut<'_>, symbol: Symbol, x: i32, y: i32, size: i32, color: Color) {
+    if let Some(icon) = symbol_icon(symbol, color, size as u32) {
+        pm.draw_pixmap(
+            x,
+            y,
+            icon.as_ref().as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
+    }
+}
+
+fn section_label(pm: &mut PixmapMut<'_>, rect: Rect, text: &str, ink: &Ink) {
+    text_at(pm, &text.to_uppercase(), rect.x, rect, CAPTION, ink.dim);
+}
+
+fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, ink: &Ink) {
+    let radius = rect.height / 2;
+    fill(pm, rect, ink.fill, radius);
+    outline(pm, rect, ink.border, radius, Controls::BORDER as f32);
+    // The field always has the focus: typing anywhere in the Hub searches.
+    let ring = Controls::FOCUS_INSET + Controls::FOCUS_WIDTH;
+    let focus = Rect {
+        x: rect.x - ring,
+        y: rect.y - ring,
+        width: rect.width + 2 * ring,
+        height: rect.height + 2 * ring,
     };
-    // Opaque static artwork provides a stable heading behind light apps;
-    // compositor glass remains untouched around/between the content cards.
-    fill(pm, hero, p.background, Radius::DEFAULT.none);
-    crate::landscape::paint(pm, hero);
-    paint_text(
-        pm,
-        "HUB",
-        H.hero_text_inset,
-        H.outer_pad + S.lg,
-        caption,
-        p.accent,
-    );
-    niwoe_ui::effect::paint_display_heading(
-        pm,
-        "Deine Arbeit.",
-        H.hero_text_inset,
-        H.outer_pad + S.xxl * 2 + S.lg,
-        hero,
-        p.text,
-    );
-    niwoe_ui::effect::paint_display_heading(
-        pm,
-        "In ihrem Kontext.",
-        H.hero_text_inset,
-        H.outer_pad + S.xxl * 4,
-        hero,
-        p.text,
-    );
-    paint_text(
-        pm,
-        "Arbeitsbereiche, Fenster und Anwendungen auf einen Blick.",
-        H.hero_text_inset,
-        H.outer_pad + S.xxl * 5,
-        body,
-        p.text_dim,
-    );
-    paint_text(
-        pm,
-        &format!("ARBEITSBEREICHE · {workspace_count}"),
-        H.outer_pad,
-        H.header_height - S.md,
-        caption,
-        p.accent,
-    );
-    let close = Rect {
-        x: width as i32 - H.outer_pad - H.close_width,
-        y: H.outer_pad,
-        width: H.close_width,
-        height: Controls::MIN_HEIGHT,
-    };
-    let settings = Rect {
-        x: close.x - H.card_gap - H.settings_width,
-        y: close.y,
-        width: H.settings_width,
-        height: close.height,
-    };
-    fill(
-        pm,
-        settings,
-        alpha(p.surface_alt, H.quiet_alpha),
-        Radius::DEFAULT.sm,
-    );
     outline(
         pm,
-        settings,
-        if settings_focused { p.accent } else { p.border },
-        if settings_focused {
-            Controls::FOCUS_WIDTH
+        focus,
+        ink.accent,
+        radius + ring,
+        Controls::FOCUS_WIDTH as f32,
+    );
+    let icon = Controls::SYMBOL_SIZE as i32;
+    let pad = niwoe_tokens::Spacing::DEFAULT.lg;
+    draw_symbol(
+        pm,
+        Symbol::Search,
+        rect.x + pad,
+        rect.y + (rect.height - icon) / 2,
+        icon,
+        ink.dim,
+    );
+    let hint = match (input.searching, input.query.is_empty()) {
+        (false, _) => "Super + Leertaste",
+        (true, true) => "Esc zurück",
+        (true, false) => "Esc schließt",
+    };
+    let hint_w = measure_text(hint, CAPTION).0;
+    let hint_x = rect.x + rect.width - pad - hint_w;
+    text_at(pm, hint, hint_x, rect, CAPTION, ink.dim);
+    let text_x = rect.x + pad + icon + GAP;
+    let room = hint_x - GAP - text_x;
+    if input.query.is_empty() {
+        let placeholder = if input.searching {
+            "Alle Programme"
         } else {
-            Controls::BORDER
-        },
-    );
-    paint_text_centered(pm, "Einstellungen", settings, caption, p.text);
-    fill(
-        pm,
-        close,
-        alpha(p.surface_alt, H.quiet_alpha),
-        Radius::DEFAULT.sm,
-    );
-    outline(pm, close, p.border, Controls::BORDER);
-    paint_text_centered(pm, "Esc  Schließen", close, caption, p.text_dim);
-}
-
-include!("hub_view/workspaces.rs");
-
-fn section_card(
-    pm: &mut tiny_skia::PixmapMut<'_>,
-    rect: Rect,
-    title: &str,
-    config: &niwoe_config::ThemeConfig,
-) {
-    let p = crate::ui::tokens::theme_from_config(config).palette;
-    fill(pm, rect, alpha(p.surface, H.card_alpha), Radius::DEFAULT.md);
-    outline(pm, rect, p.border, Controls::BORDER);
-    paint_text_left_centered(
-        pm,
-        title,
-        rect.x + H.card_pad,
-        Rect {
-            x: rect.x,
-            y: rect.y,
-            width: rect.width,
-            height: S.xxl + S.lg,
-        },
-        Typography::DEFAULT.caption_size as f32,
-        p.accent,
-    );
-}
-
-fn draw_recent(
-    pm: &mut tiny_skia::PixmapMut<'_>,
-    rect: Rect,
-    windows: &[WindowInfo],
-    config: &niwoe_config::ThemeConfig,
-) {
-    section_card(pm, rect, "FENSTER · ALLE ANZEIGEN ›", config);
-    let p = crate::ui::tokens::theme_from_config(config).palette;
-    let caption = Typography::DEFAULT.caption_size as f32;
-    let rows = windows
-        .iter()
-        .filter(|w| !w.title.trim().is_empty())
-        .take(4);
-    let mut count = 0;
-    for (index, window) in rows.enumerate() {
-        count += 1;
-        let row = Rect {
-            x: rect.x,
-            y: rect.y + S.xxl + S.lg + index as i32 * S.xxl,
-            width: rect.width,
-            height: S.xxl,
+            "Programme, Fenster und Einstellungen suchen"
         };
-        let title = truncate_to_fit(&window.title, rect.width - H.card_pad * 2 - S.xxl, caption);
-        paint_text_left_centered(pm, &title, rect.x + H.card_pad, row, caption, p.text);
-        paint_text_right_centered(
+        text_at(
             pm,
-            "›",
-            rect.x + rect.width - H.card_pad,
-            row,
-            caption,
-            p.text_dim,
+            &truncate_to_fit(placeholder, room, QUERY),
+            text_x,
+            rect,
+            QUERY,
+            ink.dim,
+        );
+    } else {
+        let query = truncate_to_fit(input.query, room, QUERY);
+        text_at(pm, &query, text_x, rect, QUERY, ink.text);
+        // A still caret after the query; nothing blinks.
+        let caret_x = text_x + measure_text(&query, QUERY).0 + 1;
+        fill(
+            pm,
+            Rect {
+                x: caret_x,
+                y: rect.y + (rect.height - QUERY as i32 - SMALL_GAP) / 2,
+                width: Controls::FOCUS_WIDTH,
+                height: QUERY as i32 + SMALL_GAP,
+            },
+            ink.text,
+            0,
+        );
+    }
+}
+
+fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink) {
+    let (tiles, rows) = rest_items(input.pinned.len(), input.windows.len());
+    let marked = |i: usize| input.selected == Some(i) || input.hovered == Some(i);
+
+    section_label(pm, l.apps_label, "Programme", ink);
+    text_at(
+        pm,
+        ALL_APPS,
+        l.all_apps.x,
+        l.all_apps,
+        BODY - 1.0,
+        ink.accent,
+    );
+    for (i, (rect, app)) in l.tiles.iter().zip(input.pinned).take(tiles).enumerate() {
+        fill(
+            pm,
+            *rect,
+            if marked(i) { ink.selected } else { ink.fill },
+            H.tile_radius,
+        );
+        outline(
+            pm,
+            *rect,
+            ink.border,
+            H.tile_radius,
+            Controls::BORDER as f32,
+        );
+        let icon_area = Rect {
+            height: rect.height - H.label_height - GAP,
+            ..*rect
+        };
+        draw_app_icon(
+            pm,
+            input.icons,
+            app.icon_name.as_deref(),
+            Rect {
+                y: icon_area.y + GAP / 2,
+                ..icon_area
+            },
+            H.tile_icon_size,
+            Symbol::App,
+            ink.accent,
+        );
+        let label = truncate_to_fit(&app.label, rect.width - GAP, BODY - 1.0);
+        let label_w = measure_text(&label, BODY - 1.0).0;
+        let label_row = Rect {
+            y: rect.y + rect.height - H.label_height - GAP,
+            height: H.label_height,
+            ..*rect
+        };
+        text_at(
+            pm,
+            &label,
+            rect.x + (rect.width - label_w) / 2,
+            label_row,
+            BODY - 1.0,
+            ink.text,
+        );
+    }
+    if tiles == 0 {
+        text_at(
+            pm,
+            "Noch keine angehefteten Programme",
+            l.tiles[0].x,
+            l.tiles[0],
+            BODY - 1.0,
+            ink.dim,
+        );
+    }
+
+    let count = input.windows.len();
+    section_label(
+        pm,
+        l.windows_label,
+        &format!("Offene Fenster · {count}"),
+        ink,
+    );
+    if count > rows {
+        text_at(
+            pm,
+            ALL_WINDOWS,
+            l.all_windows.x,
+            l.all_windows,
+            BODY - 1.0,
+            ink.accent,
+        );
+    }
+    for (i, (rect, w)) in l.rows.iter().zip(input.windows).take(rows).enumerate() {
+        let focused = input.focused_window == Some(w.id.as_str());
+        if marked(tiles + i) || focused {
+            fill(pm, *rect, ink.selected, H.row_radius);
+        }
+        let place = crate::hub_state::workspace_label(w.workspace, input.workspaces);
+        let name = crate::hub_state::window_name(w);
+        // A title that only repeats the program name says nothing new.
+        let detail = if w.title == name {
+            ""
+        } else {
+            w.title.as_str()
+        };
+        row(
+            pm,
+            *rect,
+            RowText {
+                title: &name,
+                matched: None,
+                detail,
+                right: &place,
+                enter: false,
+            },
+            |pm, r| {
+                icon_box(
+                    pm,
+                    r,
+                    input.icons,
+                    window_icon(w, input.apps),
+                    Symbol::Window,
+                    false,
+                    ink,
+                )
+            },
+            ink,
         );
     }
     if count == 0 {
-        let row = Rect {
-            x: rect.x,
-            y: rect.y + S.xxl + S.lg,
-            width: rect.width,
-            height: S.xxl,
-        };
-        paint_text_left_centered(
+        text_at(
             pm,
-            "Noch keine offenen Fenster",
-            rect.x + H.card_pad,
-            row,
-            caption,
-            p.text_dim,
+            "Keine offenen Fenster",
+            l.rows[0].x + GAP,
+            l.rows[0],
+            BODY - 1.0,
+            ink.dim,
         );
     }
+
+    section_label(pm, l.device_label, "Dieses Gerät", ink);
+    device::draw_device(pm, l.device, input.hardware, ink);
 }
 
-fn draw_shortcuts(
-    pm: &mut tiny_skia::PixmapMut<'_>,
-    rect: Rect,
-    config: &niwoe_config::ThemeConfig,
-) {
-    section_card(pm, rect, "AUFGABEN IM FOKUS", config);
-    let p = crate::ui::tokens::theme_from_config(config).palette;
-    let caption = Typography::DEFAULT.caption_size as f32;
-    for (index, text) in [
-        "Aufgabenintegration nicht verfügbar",
-        "Es ist keine Aufgabenquelle angebunden.",
-        "Hubsuche: Tippen · Auswahl: Enter",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let row = Rect {
-            x: rect.x,
-            y: rect.y + S.xxl + S.lg + index as i32 * S.xxl,
-            width: rect.width,
-            height: S.xxl,
-        };
-        let text = truncate_to_fit(text, rect.width - H.card_pad * 2, caption);
-        paint_text_left_centered(pm, &text, rect.x + H.card_pad, row, caption, p.text_dim);
-    }
+/// The group heading in the result list.
+fn group_label(pm: &mut PixmapMut<'_>, rect: Rect, group: Group, ink: &Ink) {
+    section_label(pm, rect, group.label(), ink);
 }
 
-fn draw_system(
-    pm: &mut tiny_skia::PixmapMut<'_>,
-    rect: Rect,
-    system: &SystemInfo,
-    config: &niwoe_config::ThemeConfig,
-) {
-    section_card(pm, rect, "SYSTEMZUSTAND", config);
-    let p = crate::ui::tokens::theme_from_config(config).palette;
-    let ready_row = Rect {
-        x: rect.x,
-        y: rect.y + S.xxl + S.lg,
-        width: rect.width,
-        height: S.xxl,
-    };
-    fill(
-        pm,
-        Rect {
-            x: rect.x + H.card_pad,
-            y: ready_row.y + (ready_row.height - H.status_dot_size - S.xs) / 2,
-            width: H.status_dot_size + S.xs,
-            height: H.status_dot_size + S.xs,
-        },
-        p.success,
-        Radius::DEFAULT.lg,
-    );
-    paint_text_left_centered(
-        pm,
-        "System bereit",
-        rect.x + H.card_pad + S.xl,
-        ready_row,
-        Typography::DEFAULT.body_size as f32,
-        p.text,
-    );
-    for (index, (label, value)) in [
-        ("System", system.os_name.as_str()),
-        ("Speicher", system.memory.as_str()),
-        ("Laufzeit", system.uptime.as_str()),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let row = Rect {
-            x: rect.x,
-            y: ready_row.y + ready_row.height + index as i32 * S.xxl,
-            width: rect.width,
-            height: S.xxl,
-        };
-        paint_text_left_centered(
-            pm,
-            label,
-            rect.x + H.card_pad,
-            row,
-            Typography::DEFAULT.caption_size as f32,
-            p.text_dim,
-        );
-        let value = truncate_to_fit(
-            value,
-            rect.width / 2,
-            Typography::DEFAULT.caption_size as f32,
-        );
-        paint_text_left_centered(
-            pm,
-            &value,
-            rect.x + rect.width / 2,
-            row,
-            Typography::DEFAULT.caption_size as f32,
-            p.text,
-        );
-    }
-}
-
-#[cfg(test)]
-mod interaction_tests;
+#[path = "hub_view/device.rs"]
+mod device;
+#[path = "hub_view/rows.rs"]
+mod rows;
+use rows::*;
+#[path = "hub_view/search.rs"]
+pub(crate) mod search;
 #[cfg(test)]
 mod tests;
-include!("hub_view/search.rs");
-include!("hub_view/previews.rs");

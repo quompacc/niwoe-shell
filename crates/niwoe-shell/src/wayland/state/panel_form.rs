@@ -109,8 +109,7 @@ impl NiwoeShell {
         self.settings_return_to_panel = false;
         self.hub_search_active = false;
         self.search_query.clear();
-        self.hovered_bento_idx = None;
-        self.hub_keyboard_focus = None;
+        self.hub_hovered = None;
         let state = &mut self.panel_settings;
         if !state.open {
             state.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());

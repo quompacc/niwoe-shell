@@ -33,8 +33,7 @@ impl NiwoeShell {
         self.settings_return_to_panel = false;
         self.panel_settings.open = false;
         self.panel_last_signature = None;
-        self.hovered_bento_idx = None;
-        self.hub_keyboard_focus = None;
+        self.hub_hovered = None;
         self.launcher_layer
             .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
         self.launcher_layer.set_margin(0, 0, 0, 0);
@@ -71,8 +70,7 @@ impl NiwoeShell {
         if !open_before && self.audio_popup_open {
             self.close_audio_popup(CommitReason::Input);
         }
-        self.hub.page = 0;
-        self.hub.selected = None;
+        self.hub = Default::default();
         self.launcher_state.toggle();
         let open_after = self.launcher_state.open;
         if self.launcher_state.open {
@@ -100,11 +98,7 @@ impl NiwoeShell {
             self.commit_surface(CommitSurfaceKind::Launcher, CommitReason::Input);
             self.search_query.clear();
             self.hub_search_active = false;
-            self.hovered_bento_idx = None;
-            self.hub_keyboard_focus = None;
-            self.hovered_app_card_idx = None;
-            self.app_view_scroll_y = 0;
-            self.launcher_selected_idx = None;
+            self.hub_hovered = None;
         } else {
             self.launcher_is_fullscreen = false;
             self.launcher_settings_open = false;

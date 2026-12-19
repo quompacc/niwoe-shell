@@ -32,7 +32,8 @@ wichtigsten. Deshalb wurde auf Entscheidung des Nutzers `9e5b035` übernommen.
   Ausbau in einem eigenen Commit.
 - `assets/wallpapers`
 - `assets/ui/niwoe-context-landscape-v1.png`: fehlte in der Übernahmeliste der
-  Übergabe, wird aber von `niwoe-shell/src/landscape.rs` fest eingebunden
+  Übergabe, wurde von `niwoe-shell/src/landscape.rs` fest eingebunden. Mit dem
+  neuen Hub in Phase 4 entfernt.
 - `LICENSE` (GPL-3.0), `rust-toolchain.toml`, `Cargo.lock` (danach von Cargo
   bereinigt, keine Versionsänderung)
 

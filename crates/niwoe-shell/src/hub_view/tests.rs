@@ -1,75 +1,201 @@
+use super::search::{hit_result, place, Placed};
 use super::*;
+use crate::hub_state::{Group, ResultRow, Target};
 
-#[test]
-fn workspace_hit_test_uses_same_four_card_geometry() {
-    let width = H.width as u32;
-    for index in 0..4 {
-        let rect = card_rect(index, width);
-        assert_eq!(hit_workspace(rect.x + 1, rect.y + 1, width, 9), Some(index));
-    }
-    assert_eq!(hit_workspace(H.outer_pad, H.outer_pad, width, 9), None);
+const W: u32 = H.width as u32;
+const HT: u32 = H.height as u32;
+
+fn pinned(n: usize) -> Vec<PinnedApp> {
+    [
+        "Dateien",
+        "Browser",
+        "Terminal",
+        "Einstellungen",
+        "Texteditor",
+        "Musik",
+        "Bilder",
+        "Rechner",
+        "Neun",
+    ]
+    .iter()
+    .take(n)
+    .map(|label| PinnedApp {
+        label: (*label).into(),
+        program: label.to_lowercase(),
+        args: Vec::new(),
+        terminal: false,
+        icon_name: None,
+    })
+    .collect()
+}
+
+fn windows(n: usize) -> Vec<WindowInfo> {
+    (0..n)
+        .map(|i| WindowInfo {
+            id: format!("w{i}"),
+            workspace: 1 + i as u8 % 2,
+            title: format!("Dokument {i}"),
+            app_id: Some("foot".into()),
+            minimized: false,
+        })
+        .collect()
+}
+
+fn rows(groups: &[(Group, usize)]) -> Vec<ResultRow> {
+    groups
+        .iter()
+        .flat_map(|&(group, n)| {
+            (0..n).map(move |i| ResultRow {
+                target: Target::App(format!("{group:?}{i}")),
+                group,
+                title: format!("Treffer {i}"),
+                detail: "Programm".into(),
+                matched: Some((0, 2)),
+            })
+        })
+        .collect()
+}
+
+fn inside(r: &Rect, outer: &Rect) -> bool {
+    r.x >= outer.x
+        && r.y >= outer.y
+        && r.x + r.width <= outer.x + outer.width
+        && r.y + r.height <= outer.y + outer.height
 }
 
 #[test]
-fn hub_renders_workspace_and_capability_overview() {
-    let workspaces: Vec<_> = ["Entwicklung", "2", "Konstruktion", "4"]
-        .into_iter()
-        .enumerate()
-        .map(|(index, name)| crate::wayland::WorkspaceEntry {
-            workspace: index as u8 + 1,
-            name: name.into(),
-        })
-        .collect();
-    let windows = vec![WindowInfo {
-        id: "preview".into(),
-        title: "Konzept.md".into(),
-        workspace: 1,
-        minimized: false,
-        app_id: None,
-    }];
-    let system = SystemInfo {
-        os_name: "Fedora Linux".into(),
-        hostname: "niwoe".into(),
-        kernel: "Linux".into(),
-        uptime: "2 Stunden".into(),
-        cpu: "Test CPU".into(),
-        memory: "4.0 GiB / 8.0 GiB belegt".into(),
+fn layout_fills_the_card_without_overlaps() {
+    let l = layout(W);
+    let card = Rect {
+        x: H.padding,
+        y: H.padding,
+        width: W as i32 - 2 * H.padding,
+        height: HT as i32 - 2 * H.padding,
     };
-    let width = std::env::var("NIWOE_PREVIEW_WIDTH")
-        .ok()
-        .and_then(|value| value.parse::<u32>().ok())
-        .unwrap_or(H.width as u32);
-    let height = std::env::var("NIWOE_PREVIEW_HEIGHT")
-        .ok()
-        .and_then(|value| value.parse::<u32>().ok())
-        .unwrap_or(H.height as u32);
-    let mut canvas = vec![0; (width * height * 4) as usize];
-    let mut counts = [0; niwoe_config::MAX_WORKSPACES];
-    counts[..4].copy_from_slice(&[3, 2, 1, 4]);
-    draw_hub(
-        &mut canvas,
-        width,
-        height,
-        &workspaces,
-        1,
-        &counts,
-        &windows,
-        &system,
-        None,
-        None,
-        &crate::hub_state::HubState::default(),
-        &[],
-        &crate::icons::IconCache::new(),
-        &niwoe_config::ThemeConfig::default(),
+    assert_eq!(l.device.y + l.device.height, HT as i32 - H.padding);
+    for r in l.tiles.iter().chain(&l.rows).chain([&l.search, &l.device]) {
+        assert!(inside(r, &card), "{r:?} outside the card");
+    }
+    let last_tile = l.tiles[H.tiles() - 1];
+    assert!(last_tile.x + last_tile.width + H.column_gap <= l.rows[0].x);
+    assert!(last_tile.y + last_tile.height + H.section_gap <= l.device_label.y);
+    assert!(inside(&l.all_apps, &l.apps_label));
+    assert!(inside(&l.all_windows, &l.windows_label));
+}
+
+#[test]
+fn clicks_at_rest_hit_tiles_windows_and_links() {
+    let l = layout(W);
+    let wins = windows(5);
+    let at = |r: Rect| (r.x + r.width / 2, r.y + r.height / 2);
+    let (x, y) = at(l.tiles[5]);
+    assert_eq!(
+        hit_rest(x, y, W, 8, &wins),
+        Some((Some(5), Target::Pinned(5)))
     );
-    assert!(canvas.as_chunks::<4>().0.iter().any(|pixel| pixel[3] != 0));
-    if let Ok(path) = std::env::var("NIWOE_HUB_PREVIEW") {
-        for pixel in canvas.as_chunks_mut::<4>().0 {
-            pixel.swap(0, 2);
+    // A tile without a pinned program is empty.
+    assert_eq!(hit_rest(x, y, W, 3, &wins), None);
+    let (x, y) = at(l.rows[1]);
+    assert_eq!(
+        hit_rest(x, y, W, 8, &wins),
+        Some((Some(9), Target::Window("w1".into())))
+    );
+    let (x, y) = at(l.all_apps);
+    assert_eq!(hit_rest(x, y, W, 8, &wins), Some((None, Target::AllApps)));
+    let (x, y) = at(l.all_windows);
+    assert_eq!(
+        hit_rest(x, y, W, 8, &wins),
+        Some((None, Target::AllWindows))
+    );
+    // "Alle anzeigen" only appears when windows are left over.
+    assert_eq!(hit_rest(x, y, W, 8, &windows(2)), None);
+    let (x, y) = at(l.device);
+    assert_eq!(hit_rest(x, y, W, 8, &wins), None);
+}
+
+#[test]
+fn result_list_keeps_the_selection_in_view() {
+    let list = rows(&[(Group::Apps, 9), (Group::Windows, 3), (Group::Settings, 4)]);
+    for selected in 0..list.len() {
+        let mut seen = false;
+        let mut last_bottom = 0;
+        place(&list, selected, W, HT, |p| {
+            let r = match p {
+                Placed::Heading(_, r) => r,
+                Placed::Row(i, r) => {
+                    seen |= i == selected;
+                    r
+                }
+            };
+            assert!(r.y >= last_bottom, "lines overlap");
+            last_bottom = r.y + r.height;
+        });
+        assert!(seen, "row {selected} not shown");
+        assert!(last_bottom <= HT as i32 - H.padding - H.hint_height);
+    }
+}
+
+#[test]
+fn result_clicks_use_the_drawn_rows() {
+    let list = rows(&[(Group::Apps, 2), (Group::Settings, 2)]);
+    let mut placed = Vec::new();
+    place(&list, 0, W, HT, |p| {
+        if let Placed::Row(i, r) = p {
+            placed.push((i, r));
         }
-        tiny_skia::Pixmap::from_vec(canvas, tiny_skia::IntSize::from_wh(width, height).unwrap())
-            .unwrap()
-            .save_png(path)
-            .unwrap();
+    });
+    assert_eq!(placed.len(), 4);
+    for (i, r) in placed {
+        assert_eq!(hit_result(r.x + 4, r.y + 4, W, HT, &list, 0), Some(i));
+    }
+    assert_eq!(hit_result(2, 2, W, HT, &list, 0), None);
+}
+
+/// Draws the Hub at rest and searching; `NIWOE_HUB_PREVIEW=dir` saves both.
+#[test]
+fn hub_draws_rest_and_search() {
+    let pins = pinned(8);
+    let wins = windows(4);
+    let hardware = vec![
+        (
+            Part::Processor,
+            "Intel Core i9-14900 · 32 Threads".to_string(),
+        ),
+        (Part::Graphics, "NVIDIA GeForce RTX 4070 SUPER".to_string()),
+        (Part::Memory, "62 GiB".to_string()),
+        (Part::Disk, "WD_BLACK SN770 · 2 TB".to_string()),
+        (Part::System, "Void Linux · NIWOE 0.5.1".to_string()),
+    ];
+    let results = rows(&[(Group::Apps, 2), (Group::Windows, 1), (Group::Settings, 2)]);
+    let icons = crate::icons::IconCache::new();
+    let config = niwoe_config::ThemeConfig::default();
+    for (name, searching) in [("rest", false), ("search", true)] {
+        let input = HubInput {
+            pinned: &pins,
+            windows: &wins,
+            focused_window: Some("w0"),
+            workspaces: &[],
+            hardware: &hardware,
+            apps: &[],
+            icons: &icons,
+            selected: searching.then_some(0),
+            hovered: None,
+            searching,
+            query: if searching { "te" } else { "" },
+            results: &results,
+        };
+        let mut canvas = vec![0; (W * HT * 4) as usize];
+        draw_hub(&mut canvas, W, HT, &input, &config);
+        let center = ((HT / 2 * W + W / 2) * 4 + 3) as usize;
+        assert_ne!(canvas[center], 0, "{name}: card not painted");
+        if let Ok(dir) = std::env::var("NIWOE_HUB_PREVIEW") {
+            for p in canvas.as_chunks_mut::<4>().0 {
+                p.swap(0, 2);
+            }
+            tiny_skia::Pixmap::from_vec(canvas, tiny_skia::IntSize::from_wh(W, HT).unwrap())
+                .unwrap()
+                .save_png(format!("{dir}/hub-{name}.png"))
+                .unwrap();
+        }
     }
 }

@@ -102,33 +102,6 @@ impl NiwoeShell {
             }
             return true;
         }
-        if !self.launcher_settings_open
-            && !self.panel_settings.open
-            && !self.hub_search_active
-            && matches!(event, PointerEventKind::Release { button: 0x110, .. })
-            && std::mem::take(&mut self.hub_press_armed)
-            && crate::hub_view::hit_windows(pos.0 as i32, pos.1 as i32, width, height)
-        {
-            if let Some(index) =
-                crate::hub_view::hit_recent(pos.0 as i32, pos.1 as i32, width, height)
-            {
-                if let Some(window) = self
-                    .windows
-                    .iter()
-                    .filter(|w| !w.title.trim().is_empty())
-                    .nth(index)
-                {
-                    self.activate_hub_target(
-                        qh,
-                        crate::hub_state::Target::Window(window.id.clone()),
-                    );
-                    return true;
-                }
-            }
-            self.window_picker = Some(Picker::default());
-            self.draw_launcher(qh, RepaintReason::Pointer);
-            return true;
-        }
         false
     }
 

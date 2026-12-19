@@ -31,12 +31,17 @@ fn transient_empty_configure_cannot_underflow_card_geometry() {
 }
 
 #[test]
-fn hub_controls_stay_below_panel_on_short_hidpi_outputs() {
+fn hub_hangs_below_the_bar() {
+    let below = (niwoe_tokens::Panel::DEFAULT.window_reservation()
+        + niwoe_tokens::Hub::DEFAULT.top_gap as u32) as i32;
     for (w, h) in [(1920, 1080), (1366, 768), (1280, 720), (960, 540)] {
         let (_, y, _, card_h) = Launcher::HUB.fitted_rect(w, h);
-        assert!(y >= niwoe_tokens::Panel::DEFAULT.height as i32);
+        assert_eq!(y, below);
         assert!(y as u32 + card_h <= h);
     }
-    assert_eq!(Launcher::HUB.fitted_rect(1920, 1080), (260, 124, 1400, 832));
+    assert_eq!(
+        Launcher::HUB.fitted_rect(1920, 1080),
+        (520, below, 880, 496)
+    );
     assert_eq!(Launcher::HUB.fitted_rect(0, 0), (0, 0, 1, 1));
 }

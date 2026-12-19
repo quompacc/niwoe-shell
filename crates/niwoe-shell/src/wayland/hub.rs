@@ -1,7 +1,11 @@
 use super::{CommitReason, NiwoeShell, RepaintReason};
-use crate::hub_state::{self, Target, PAGE_SIZE};
+use crate::hub_state::{self, Target};
 use smithay_client_toolkit::seat::{keyboard::Keysym, pointer::PointerEventKind};
 use wayland_client::QueueHandle;
+
+/// Rows a Page Up / Page Down jumps in the result list.
+const PAGE_STEP: usize = 5;
+
 impl NiwoeShell {
     pub(crate) fn hub_visible(&self) -> bool {
         self.launcher_state.open
@@ -9,41 +13,12 @@ impl NiwoeShell {
             && !self.panel_settings.open
             && self.window_picker.is_none()
     }
-    pub(crate) fn hub_selection_target(&self) -> Option<Target> {
-        let index = self.hub.selected?;
-        if !self.hub_visible() {
-            return None;
-        }
-        if self.hub_search_active {
-            self.hub_results().get(index).map(|r| r.target.clone())
-        } else {
-            self.workspace_state
-                .entries
-                .get(index)
-                .map(|w| Target::Workspace(w.workspace))
-        }
+
+    /// The result list is shown: a query, or "Alle Programme".
+    pub(crate) fn hub_listing(&self) -> bool {
+        self.hub_search_active || self.hub.all_apps
     }
-    pub(crate) fn reconcile_hub_selection(&mut self, target: Option<Target>) {
-        let Some(target) = target else {
-            return;
-        };
-        if self.hub_search_active {
-            let rows = self.hub_results();
-            self.hub.selected = rows
-                .iter()
-                .position(|r| r.target == target)
-                .or_else(|| (!rows.is_empty()).then_some(0));
-        } else if let Target::Workspace(workspace) = target {
-            self.hub.selected = self
-                .workspace_state
-                .entries
-                .iter()
-                .position(|w| w.workspace == workspace);
-            if let Some(index) = self.hub.selected {
-                self.hub.page = index / PAGE_SIZE;
-            }
-        }
-    }
+
     pub(crate) fn hub_results(&self) -> Vec<hub_state::ResultRow> {
         hub_state::search(
             &self.workspace_state.entries,
@@ -53,43 +28,104 @@ impl NiwoeShell {
             &self.hidden_execs,
         )
     }
-    pub(crate) fn prepare_hub(&mut self) {
-        if self.hub_visible() && !self.hub_search_active {
-            self.hub.clamp_page(self.workspace_state.entries.len());
+
+    /// What the selection points at, so it can follow its item when niri
+    /// reorders windows.
+    pub(crate) fn hub_selection_target(&self) -> Option<Target> {
+        let index = self.hub.selected?;
+        if !self.hub_visible() {
+            return None;
+        }
+        if self.hub_listing() {
+            self.hub_results().get(index).map(|r| r.target.clone())
+        } else {
+            self.rest_target(index)
         }
     }
-    /// The Hub's settings button opens the Control Center on its first page.
-    pub(crate) fn open_settings_from_hub(&mut self, qh: &QueueHandle<Self>) {
-        self.open_settings_category(qh, crate::settings_view::SettingsCategory::Wallpaper);
+
+    pub(crate) fn reconcile_hub_selection(&mut self, target: Option<Target>) {
+        let Some(target) = target else {
+            return;
+        };
+        self.hub.selected = if self.hub_listing() {
+            let rows = self.hub_results();
+            rows.iter()
+                .position(|r| r.target == target)
+                .or_else(|| (!rows.is_empty()).then_some(0))
+        } else {
+            let (tiles, rows) = self.hub_rest_items();
+            (0..tiles + rows).find(|&i| self.rest_target(i).as_ref() == Some(&target))
+        };
+        self.hub_hovered = None;
     }
+
+    /// Tiles and window rows at rest.
+    fn hub_rest_items(&self) -> (usize, usize) {
+        crate::hub_view::rest_items(self.pinned_apps.len(), self.windows.len())
+    }
+
+    /// Read the device card's values on the first open; they do not change.
+    pub(crate) fn prepare_hub(&mut self) {
+        if self.hub_visible() && self.hub_hardware.is_none() {
+            self.hub_hardware = Some(crate::sysinfo::hardware::Hardware::gather(
+                &self.system_info.os_name,
+            ));
+        }
+    }
+
     pub(crate) fn activate_hub_target(&mut self, qh: &QueueHandle<Self>, target: Target) {
         match target {
-            Target::Workspace(workspace) => {
-                self.niri_focus_workspace(workspace);
+            Target::Pinned(index) => {
+                self.handle_panel_click(qh, super::ClickAction::LaunchPinnedApp(index));
             }
             Target::Window(id) => {
-                if self.windows.iter().any(|w| w.id == id) {
-                    self.niri_focus_window(&id);
-                } else {
+                if !self.windows.iter().any(|w| w.id == id) {
                     return;
                 }
+                self.niri_focus_window(&id);
             }
             Target::App(id) => {
-                if let Some(app) = self
+                let Some(app) = self
                     .launcher_state
                     .apps
                     .iter()
                     .find(|app| hub_state::app_identity(app) == id)
                     .cloned()
-                {
-                    crate::launcher::LauncherState::launch_desktop_app(app);
-                } else {
+                else {
                     return;
-                }
+                };
+                crate::launcher::LauncherState::launch_desktop_app(app);
+            }
+            Target::Settings(category) => {
+                self.open_settings_category(qh, category);
+                return;
+            }
+            Target::AllApps => {
+                self.search_query.clear();
+                self.hub_search_active = false;
+                self.hub.all_apps = true;
+                self.hub.selected = Some(0);
+                self.draw_launcher(qh, RepaintReason::Pointer);
+                return;
+            }
+            Target::AllWindows => {
+                self.window_picker = Some(Default::default());
+                self.draw_launcher(qh, RepaintReason::Pointer);
+                return;
             }
         }
         self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
     }
+
+    /// Back from a query or "Alle Programme" to the Hub at rest.
+    fn leave_hub_listing(&mut self) {
+        self.hub_search_active = false;
+        self.hub.all_apps = false;
+        self.search_query.clear();
+        self.hub.selected = None;
+        self.hub_hovered = None;
+    }
+
     pub(crate) fn hub_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) -> bool {
         if !self.hub_visible() {
             return false;
@@ -97,104 +133,78 @@ impl NiwoeShell {
         if key == Keysym::F6 {
             return false;
         }
-        if key == Keysym::Escape {
-            if self.hub_search_active {
-                self.hub_search_active = false;
-                self.search_query.clear();
-                self.hub.selected = None;
-            } else {
+        let listing = self.hub_listing();
+        match key {
+            Keysym::Escape if listing => self.leave_hub_listing(),
+            Keysym::Escape => {
                 self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
                 return true;
             }
-        } else if key == Keysym::BackSpace {
-            self.search_query.pop();
-            self.hub.selected = None;
-        } else if matches!(key, Keysym::Return | Keysym::KP_Enter) {
-            if self.hub_search_active {
-                if let Some(row) = self.hub_results().get(self.hub.selected.unwrap_or(0)) {
-                    self.activate_hub_target(qh, row.target.clone());
-                    return true;
-                }
-            } else {
-                let entries = &self.workspace_state.entries;
-                let index = self.hub.selected.unwrap_or(self.hub.page * PAGE_SIZE);
-                if index == entries.len() {
-                    self.open_settings_from_hub(qh);
-                    return true;
-                }
-                if let Some(entry) = entries.get(index) {
-                    self.activate_hub_target(qh, Target::Workspace(entry.workspace));
-                    return true;
+            Keysym::BackSpace => {
+                self.search_query.pop();
+                if self.search_query.is_empty() && !self.hub.all_apps {
+                    self.leave_hub_listing();
+                } else {
+                    self.hub.selected = Some(0);
                 }
             }
-        } else if matches!(
-            key,
+            Keysym::Return | Keysym::KP_Enter => {
+                let target = if listing {
+                    self.hub_results()
+                        .get(self.hub.selected.unwrap_or(0))
+                        .map(|r| r.target.clone())
+                } else {
+                    self.hub.selected.and_then(|i| self.rest_target(i))
+                };
+                if let Some(target) = target {
+                    self.activate_hub_target(qh, target);
+                }
+                return true;
+            }
             Keysym::Left
-                | Keysym::Right
-                | Keysym::Up
-                | Keysym::Down
-                | Keysym::Tab
-                | Keysym::ISO_Left_Tab
-                | Keysym::Home
-                | Keysym::End
-                | Keysym::Page_Up
-                | Keysym::Page_Down
-        ) {
-            let count = if self.hub_search_active {
-                self.hub_results().len()
-            } else {
-                self.workspace_state.entries.len() + 1
-            };
-            let last = count.saturating_sub(1);
-            let current = self.hub.selected.unwrap_or(self.hub.page * PAGE_SIZE);
-            let back = matches!(
-                key,
-                Keysym::Left | Keysym::Up | Keysym::ISO_Left_Tab | Keysym::Page_Up
-            );
-            let step = if matches!(key, Keysym::Page_Up | Keysym::Page_Down) {
-                PAGE_SIZE
-            } else {
-                1
-            };
-            let index = match key {
-                Keysym::Home => 0,
-                Keysym::End => {
-                    if self.hub_search_active {
-                        last
-                    } else {
-                        last.saturating_sub(1)
-                    }
-                }
-                _ if self.hub.selected.is_none() => {
-                    if back {
-                        last
-                    } else {
-                        0
-                    }
-                }
-                _ if back => current.checked_sub(step).unwrap_or(last),
-                _ => {
-                    if current + step > last {
-                        0
-                    } else {
-                        current + step
-                    }
-                }
-            };
-            self.hub.selected = Some(index);
-            if !self.hub_search_active {
-                self.hub.page = index.min(last.saturating_sub(1)) / PAGE_SIZE;
+            | Keysym::Right
+            | Keysym::Up
+            | Keysym::Down
+            | Keysym::Tab
+            | Keysym::ISO_Left_Tab
+            | Keysym::Home
+            | Keysym::End
+            | Keysym::Page_Up
+            | Keysym::Page_Down => {
+                self.hub.selected = if listing {
+                    next_result(self.hub.selected, self.hub_results().len(), key)
+                } else {
+                    let (tiles, rows) = self.hub_rest_items();
+                    next_rest(self.hub.selected, tiles, rows, key)
+                };
             }
-        } else if let Some(c) = key.key_char().filter(|c| !c.is_control()) {
-            self.hub_search_active = true;
-            self.search_query.push(c);
-            self.hub.selected = None;
-        } else {
-            return true;
+            _ => {
+                let Some(c) = key.key_char().filter(|c| !c.is_control()) else {
+                    return true;
+                };
+                self.hub_search_active = true;
+                self.hub.all_apps = false;
+                self.search_query.push(c);
+                self.hub.selected = Some(0);
+            }
         }
+        self.hub_hovered = None;
         self.draw_launcher(qh, RepaintReason::Keyboard);
         true
     }
+
+    /// The target of a tile or window row at rest.
+    fn rest_target(&self, index: usize) -> Option<Target> {
+        let (tiles, rows) = self.hub_rest_items();
+        if index < tiles {
+            Some(Target::Pinned(index))
+        } else if index < tiles + rows {
+            Some(Target::Window(self.windows[index - tiles].id.clone()))
+        } else {
+            None
+        }
+    }
+
     pub(crate) fn hub_pointer(
         &mut self,
         qh: &QueueHandle<Self>,
@@ -207,109 +217,56 @@ impl NiwoeShell {
             return false;
         }
         let (x, y) = (pos.0 as i32, pos.1 as i32);
+        let listing = self.hub_listing();
+        let hit = |shell: &Self| -> Option<(Option<usize>, Target)> {
+            if listing {
+                let rows = shell.hub_results();
+                let i = crate::hub_view::search::hit_result(
+                    x,
+                    y,
+                    width,
+                    height,
+                    &rows,
+                    shell.hub.selected.unwrap_or(0),
+                )?;
+                Some((Some(i), rows[i].target.clone()))
+            } else {
+                crate::hub_view::hit_rest(x, y, width, shell.pinned_apps.len(), &shell.windows)
+            }
+        };
         match event {
             PointerEventKind::Motion { .. } => {
-                let hovered = if self.hub_search_active {
-                    None
-                } else {
-                    crate::hub_view::hit_workspace(
-                        x,
-                        y,
-                        width,
-                        self.workspace_state
-                            .entries
-                            .len()
-                            .saturating_sub(self.hub.page * PAGE_SIZE),
-                    )
-                };
-                if self.hovered_bento_idx == hovered {
+                let hovered = hit(self).and_then(|(i, _)| i);
+                if self.hub_hovered == hovered {
                     return true;
                 }
-                self.hovered_bento_idx = hovered;
+                self.hub_hovered = hovered;
             }
-            PointerEventKind::Axis { vertical, .. } => {
+            PointerEventKind::Axis { vertical, .. } if listing => {
                 let Some(back) = hub_state::scroll_back(vertical.discrete, vertical.absolute)
                 else {
                     return true;
                 };
-                if self.hub_search_active {
-                    let count = self.hub_results().len();
-                    let index = self.hub.selected.unwrap_or(0);
-                    self.hub.selected = Some(if back {
-                        index.saturating_sub(PAGE_SIZE)
-                    } else {
-                        (index + PAGE_SIZE).min(count.saturating_sub(1))
-                    });
-                } else {
-                    let max = self.workspace_state.entries.len().saturating_sub(1) / PAGE_SIZE;
-                    self.hub.page = if back {
-                        self.hub.page.saturating_sub(1)
-                    } else {
-                        (self.hub.page + 1).min(max)
-                    };
-                    self.hub.selected = Some(self.hub.page * PAGE_SIZE);
-                }
+                let key = if back { Keysym::Up } else { Keysym::Down };
+                self.hub.selected = next_result(self.hub.selected, self.hub_results().len(), key);
             }
             PointerEventKind::Release { button: 0x110, .. } => {
-                if crate::hub_view::hit_close(x, y, width) {
-                    self.close_launcher_after_launch(qh, RepaintReason::Pointer);
+                // Only a click whose press also hit the Hub acts: the press
+                // that closes a settings page must not launch what lies below.
+                if !std::mem::take(&mut self.hub_press_armed) {
                     return true;
                 }
-                if crate::hub_view::hit_settings(x, y, width) {
-                    self.open_settings_from_hub(qh);
-                    return true;
-                }
-                let entries = &self.workspace_state.entries;
-                let target = if self.hub_search_active {
-                    let rows = self.hub_results();
-                    crate::hub_view::hit_search(
-                        x,
-                        y,
-                        width,
-                        height,
-                        self.hub.selected.unwrap_or(0),
-                        rows.len(),
-                    )
-                    .and_then(|i| rows.get(i))
-                    .map(|r| r.target.clone())
-                } else if let Some(back) = crate::hub_view::hit_page(x, y, width) {
-                    let max = entries.len().saturating_sub(1) / PAGE_SIZE;
-                    self.hub.page = if back {
-                        self.hub.page.saturating_sub(1)
-                    } else {
-                        (self.hub.page + 1).min(max)
-                    };
-                    self.hub.selected = Some(self.hub.page * PAGE_SIZE);
-                    None
-                } else if let Some(slot) = crate::hub_view::hit_workspace(
-                    x,
-                    y,
-                    width,
-                    entries.len().saturating_sub(self.hub.page * PAGE_SIZE),
-                ) {
-                    entries.get(self.hub.page * PAGE_SIZE + slot).map(|entry| {
-                        if crate::hub_view::hit_preview(x, y, width, slot) {
-                            if let Some(w) =
-                                hub_state::preview_window(entry.workspace, &self.windows)
-                            {
-                                return Target::Window(w.id.clone());
-                            }
-                        }
-                        Target::Workspace(entry.workspace)
-                    })
-                } else {
-                    None
-                };
-                if let Some(target) = target {
+                if let Some((_, target)) = hit(self) {
                     self.activate_hub_target(qh, target);
-                    return true;
                 }
+                return true;
             }
             _ => return true,
         }
         self.draw_launcher(qh, RepaintReason::Pointer);
         true
     }
+
     /// Hide the Hub's window content, then start the lock screen.
     pub(crate) fn lock_session(&mut self) -> bool {
         self.discard_hub_on_lock();
@@ -322,5 +279,88 @@ impl NiwoeShell {
             smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity::OnDemand,
         );
         self.unmap_launcher(CommitReason::Input);
+    }
+}
+
+/// Move through the result list; it wraps at both ends.
+fn next_result(current: Option<usize>, count: usize, key: Keysym) -> Option<usize> {
+    if count == 0 {
+        return None;
+    }
+    let last = count - 1;
+    let i = current.unwrap_or(0).min(last);
+    Some(match key {
+        Keysym::Home => 0,
+        Keysym::End => last,
+        Keysym::Page_Up => i.saturating_sub(PAGE_STEP),
+        Keysym::Page_Down => (i + PAGE_STEP).min(last),
+        Keysym::Up | Keysym::Left | Keysym::ISO_Left_Tab => i.checked_sub(1).unwrap_or(last),
+        _ => {
+            if i == last {
+                0
+            } else {
+                i + 1
+            }
+        }
+    })
+}
+
+/// Move over the tiles (a grid) and the window rows (a list) at rest.
+fn next_rest(current: Option<usize>, tiles: usize, rows: usize, key: Keysym) -> Option<usize> {
+    let count = tiles + rows;
+    if count == 0 {
+        return None;
+    }
+    let Some(i) = current.filter(|&i| i < count) else {
+        let back = matches!(
+            key,
+            Keysym::ISO_Left_Tab | Keysym::Left | Keysym::Up | Keysym::End
+        );
+        return Some(if back { count - 1 } else { 0 });
+    };
+    let columns = niwoe_tokens::Hub::DEFAULT.tile_columns as usize;
+    Some(match key {
+        Keysym::Home => 0,
+        Keysym::End => count - 1,
+        Keysym::Up if i < tiles => i.checked_sub(columns).unwrap_or(i),
+        Keysym::Down if i < tiles => {
+            if i + columns < tiles {
+                i + columns
+            } else {
+                i
+            }
+        }
+        Keysym::Up | Keysym::Left | Keysym::ISO_Left_Tab | Keysym::Page_Up => {
+            i.checked_sub(1).unwrap_or(count - 1)
+        }
+        _ => (i + 1) % count,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn results_wrap_and_page() {
+        assert_eq!(next_result(None, 0, Keysym::Down), None);
+        assert_eq!(next_result(Some(2), 3, Keysym::Down), Some(0));
+        assert_eq!(next_result(Some(0), 3, Keysym::Up), Some(2));
+        assert_eq!(next_result(Some(1), 20, Keysym::Page_Down), Some(6));
+        assert_eq!(next_result(Some(19), 20, Keysym::Page_Down), Some(19));
+        assert_eq!(next_result(Some(7), 3, Keysym::Down), Some(0));
+    }
+
+    #[test]
+    fn rest_moves_over_the_tile_grid_then_the_windows() {
+        // Eight tiles in two rows of four, then three windows.
+        assert_eq!(next_rest(None, 8, 3, Keysym::Tab), Some(0));
+        assert_eq!(next_rest(None, 8, 3, Keysym::ISO_Left_Tab), Some(10));
+        assert_eq!(next_rest(Some(1), 8, 3, Keysym::Down), Some(5));
+        assert_eq!(next_rest(Some(5), 8, 3, Keysym::Down), Some(5));
+        assert_eq!(next_rest(Some(5), 8, 3, Keysym::Up), Some(1));
+        assert_eq!(next_rest(Some(7), 8, 3, Keysym::Right), Some(8));
+        assert_eq!(next_rest(Some(10), 8, 3, Keysym::Down), Some(0));
+        assert_eq!(next_rest(Some(0), 0, 0, Keysym::Down), None);
     }
 }

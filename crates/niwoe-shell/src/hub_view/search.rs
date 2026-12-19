@@ -1,182 +1,195 @@
-pub(crate) fn search_rows(height: u32) -> usize {
-    ((height as i32 - H.header_height - H.outer_pad) / H.search_row_height).max(1) as usize
+//! The Hub's result list: grouped rows below the search field, the first
+//! match selected, key hints at the bottom. Drawing and hit-testing walk
+//! the same placement.
+use super::*;
+
+/// One placed line of the result list.
+pub(crate) enum Placed {
+    Heading(Group, Rect),
+    Row(usize, Rect),
 }
-pub(crate) fn hit_search(
+
+/// Top and bottom of the list area.
+fn list_area(width: u32, height: u32) -> Rect {
+    let l = layout(width);
+    let top = l.search.y + l.search.height + H.section_gap;
+    let bottom = height as i32 - H.padding - H.hint_height - H.group_gap;
+    Rect {
+        x: l.search.x,
+        y: top,
+        width: l.search.width,
+        height: (bottom - top).max(0),
+    }
+}
+
+/// Walk the visible lines. The list starts at the earliest row that still
+/// keeps `selected` in view; a group shown from its middle repeats its
+/// heading. Nothing is collected: `f` sees each line in order.
+pub(crate) fn place(
+    rows: &[ResultRow],
+    selected: usize,
+    width: u32,
+    height: u32,
+    mut f: impl FnMut(Placed),
+) {
+    let area = list_area(width, height);
+    let heading = H.label_height + H.group_label_gap;
+    // Height from row `start` through row `end`, headings included.
+    let span = |start: usize, end: usize| {
+        let mut h = 0;
+        for i in start..=end {
+            if i == start || rows[i].group != rows[i - 1].group {
+                if i != start {
+                    h += H.group_gap;
+                }
+                h += heading;
+            }
+            h += H.result_height;
+        }
+        h
+    };
+    let selected = selected.min(rows.len().saturating_sub(1));
+    let mut start = 0;
+    while start < selected && span(start, selected) > area.height {
+        start += 1;
+    }
+    let mut y = area.y;
+    for i in start..rows.len() {
+        let new_group = i == start || rows[i].group != rows[i - 1].group;
+        let needed = H.result_height + if new_group { heading + H.group_gap } else { 0 };
+        if y + needed - H.group_gap > area.y + area.height {
+            break;
+        }
+        if new_group {
+            if i != start {
+                y += H.group_gap;
+            }
+            f(Placed::Heading(
+                rows[i].group,
+                Rect {
+                    x: area.x,
+                    y,
+                    width: area.width,
+                    height: H.label_height,
+                },
+            ));
+            y += heading;
+        }
+        f(Placed::Row(
+            i,
+            Rect {
+                x: area.x,
+                y,
+                width: area.width,
+                height: H.result_height,
+            },
+        ));
+        y += H.result_height;
+    }
+}
+
+/// The result row at a point.
+pub(crate) fn hit_result(
     x: i32,
     y: i32,
     width: u32,
     height: u32,
+    rows: &[ResultRow],
     selected: usize,
-    count: usize,
 ) -> Option<usize> {
-    if x < H.outer_pad || x >= width as i32 - H.outer_pad || y < H.header_height {
-        return None;
-    }
-    let rows = search_rows(height);
-    let row = ((y - H.header_height) / H.search_row_height) as usize;
-    let index = selected / rows * rows + row;
-    (row < rows && index < count).then_some(index)
+    let mut found = None;
+    place(rows, selected, width, height, |p| {
+        if let Placed::Row(i, r) = p {
+            if x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height {
+                found = Some(i);
+            }
+        }
+    });
+    found
 }
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn draw_search(
-    canvas: &mut [u8],
+
+pub(super) fn draw_results(
+    pm: &mut PixmapMut<'_>,
     width: u32,
     height: u32,
-    query: &str,
-    rows: &[crate::hub_state::ResultRow],
-    selected: usize,
-    apps: &[crate::launcher::DesktopApp],
-    windows: &[crate::wayland::WindowInfo],
-    icons: &crate::icons::IconCache,
-    config: &niwoe_config::ThemeConfig,
+    input: &HubInput<'_>,
+    ink: &Ink,
 ) {
-    let Some(mut image) = crate::render_scratch::pixmap(width, height) else {
-        return;
-    };
-    let p = crate::ui::tokens::theme_from_config(config).palette;
-    let tint = config.glass_tint_color();
-    image.fill(tiny_skia::Color::from_rgba8(
-        tint.r,
-        tint.g,
-        tint.b,
-        config
-            .decorations
-            .shell_surface_fill_alpha(niwoe_config::ThemeSurface::Launcher),
-    ));
-    let mut pm = image.as_mut();
-    draw_header(&mut pm, width, 0, false, config);
-    let caption = Typography::DEFAULT.caption_size as f32;
-    let query_rect = Rect {
-        x: H.outer_pad,
-        y: H.header_height - Controls::MIN_HEIGHT - S.sm,
-        width: inner_width(width),
-        height: Controls::MIN_HEIGHT,
-    };
-    fill(&mut pm, query_rect, p.surface, Radius::DEFAULT.sm);
-    paint_text_left_centered(
-        &mut pm,
-        &truncate_to_fit(
-            &format!("Suche: {query} · {} Treffer", rows.len()),
-            query_rect.width - S.md,
-            caption,
-        ),
-        query_rect.x + S.sm,
-        query_rect,
-        caption,
-        p.text,
-    );
-    let page_size = search_rows(height);
-    let start = selected / page_size * page_size;
-    for (slot, row) in rows.iter().skip(start).take(page_size).enumerate() {
-        let r = Rect {
-            x: H.outer_pad,
-            y: H.header_height + slot as i32 * H.search_row_height,
-            width: inner_width(width),
-            height: H.search_row_height - S.xs,
+    let selected = input.selected.unwrap_or(0);
+    let area = list_area(width, height);
+    if input.results.is_empty() {
+        let line = Rect {
+            height: H.result_height,
+            ..area
         };
-        fill(
-            &mut pm,
-            r,
-            if start + slot == selected {
-                niwoe_tokens::Interaction::DEFAULT.neutral_hover
-            } else {
-                alpha(p.surface, H.card_alpha)
-            },
-            Radius::DEFAULT.sm,
-        );
-        if start + slot == selected {
-            niwoe_ui::effect::paint_focus(&mut pm, r, p.border_focus(), Radius::DEFAULT.sm);
+        text_at(pm, "Nichts gefunden", area.x + GAP, line, BODY, ink.dim);
+    }
+    place(input.results, selected, width, height, |p| match p {
+        Placed::Heading(group, rect) => group_label(pm, rect, group, ink),
+        Placed::Row(i, rect) => {
+            let r = &input.results[i];
+            let is_selected = i == selected;
+            if is_selected || input.hovered == Some(i) {
+                fill(pm, rect, ink.selected, H.row_radius);
+            }
+            let hint = if is_selected { "Öffnen" } else { "" };
+            row(
+                pm,
+                rect,
+                RowText {
+                    title: &r.title,
+                    matched: r.matched,
+                    detail: &r.detail,
+                    right: hint,
+                    enter: is_selected,
+                },
+                |pm, b| result_icon(pm, b, r, input, ink),
+                ink,
+            );
+            if is_selected {
+                let icon = Controls::SYMBOL_SIZE as i32;
+                draw_symbol(
+                    pm,
+                    Symbol::Enter,
+                    rect.x + rect.width - GAP - icon,
+                    rect.y + (rect.height - icon) / 2,
+                    icon,
+                    ink.dim,
+                );
+            }
         }
-        draw_search_icon(&mut pm, row, r, apps, windows, icons, p.text_dim);
-        let text_x = r.x + S.lg + H.app_icon_size + S.md;
-        niwoe_ui::effect::paint_text_pair(
-            &mut pm,
-            Rect {
-                x: text_x,
-                width: r.x + r.width - S.lg - text_x,
-                ..r
-            },
-            &row.title,
-            &row.detail,
-            p.text,
-            p.text_dim,
-        );
-    }
-    if rows.is_empty() {
-        paint_text(
-            &mut pm,
-            "Keine passenden Arbeitsbereiche, Fenster oder Anwendungen",
-            H.outer_pad,
-            H.header_height + S.xl,
-            caption,
-            p.text_dim,
-        );
-    }
-    for (rgba, bgra) in image
-        .data()
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .zip(canvas.as_chunks_mut::<4>().0)
-    {
-        bgra.copy_from_slice(&[rgba[2], rgba[1], rgba[0], rgba[3]]);
+    });
+    let hints = Rect {
+        x: area.x + GAP,
+        y: height as i32 - H.padding - H.hint_height,
+        width: area.width,
+        height: H.hint_height,
+    };
+    let mut x = hints.x;
+    for hint in ["↑ ↓ wählen", "Enter öffnen", "Esc schließen"] {
+        text_at(pm, hint, x, hints, CAPTION, ink.dim);
+        x += measure_text(hint, CAPTION).0 + niwoe_tokens::Spacing::DEFAULT.xl;
     }
 }
 
-fn draw_search_icon(
-    pm: &mut tiny_skia::PixmapMut<'_>,
-    row: &crate::hub_state::ResultRow,
-    rect: Rect,
-    apps: &[crate::launcher::DesktopApp],
-    windows: &[crate::wayland::WindowInfo],
-    icons: &crate::icons::IconCache,
-    color: Color,
-) {
-    use crate::hub_state::Target;
-    use niwoe_ui::effect::{symbol_icon, Symbol};
-    let app_id = match &row.target {
-        Target::App(id) => Some(id.as_str()),
-        Target::Window(id) => windows
-            .iter()
-            .find(|w| &w.id == id)
-            .and_then(|w| w.app_id.as_deref()),
-        Target::Workspace(_) => None,
-    };
-    let name = app_id
-        .and_then(|id| {
-            apps.iter()
-                .find(|a| a.desktop_id == id || a.startup_wm_class.as_deref() == Some(id))
-        })
-        .and_then(|a| a.icon_name.as_deref());
-    let x = rect.x + S.lg;
-    let y = rect.y + (rect.height - H.app_icon_size) / 2;
-    if let Some(image) = name
-        .and_then(|name| icons.lookup(name, H.app_icon_size as u32))
-        .and_then(crate::icons::icon_image_to_pixmap)
-    {
-        pm.draw_pixmap(
-            x,
-            y,
-            image.as_ref(),
-            &tiny_skia::PixmapPaint::default(),
-            tiny_skia::Transform::identity(),
-            None,
-        );
-    } else {
-        let symbol = match row.target {
-            Target::Workspace(_) => Symbol::Workspace,
-            Target::Window(_) => Symbol::Window,
-            Target::App(_) => Symbol::App,
-        };
-        if let Some(image) = symbol_icon(symbol, color, H.app_icon_size as u32) {
-            pm.draw_pixmap(
-                x,
-                y,
-                image.as_ref().as_ref(),
-                &tiny_skia::PixmapPaint::default(),
-                tiny_skia::Transform::identity(),
-                None,
-            );
+fn result_icon(pm: &mut PixmapMut<'_>, rect: Rect, r: &ResultRow, input: &HubInput<'_>, ink: &Ink) {
+    match &r.target {
+        Target::App(id) => {
+            let name = input
+                .apps
+                .iter()
+                .find(|a| &crate::hub_state::app_identity(a) == id)
+                .and_then(|a| a.icon_name.as_deref());
+            icon_box(pm, rect, input.icons, name, Symbol::App, true, ink);
         }
+        Target::Window(id) => {
+            let name = input
+                .windows
+                .iter()
+                .find(|w| &w.id == id)
+                .and_then(|w| window_icon(w, input.apps));
+            icon_box(pm, rect, input.icons, name, Symbol::Window, false, ink);
+        }
+        _ => icon_box(pm, rect, input.icons, None, Symbol::Settings, false, ink),
     }
 }

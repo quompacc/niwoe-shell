@@ -47,8 +47,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
                 }
                 SurfaceKind::Launcher => {
                     let changed = $shell.ui_preview_widget_state.take().is_some()
-                        | $shell.hovered_app_card_idx.take().is_some()
-                        | $shell.hovered_bento_idx.take().is_some()
+                        | $shell.hub_hovered.take().is_some()
                         | std::mem::replace(&mut $shell.settings_hovered, false)
                         | $shell.hovered_power_btn.take().is_some();
                     if changed {

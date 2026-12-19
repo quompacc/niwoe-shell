@@ -3,25 +3,15 @@ use std::{env, path::Path, process::Command};
 pub use niwoe_app_catalog::DesktopApp;
 use tracing::{info, warn};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LauncherCategory {
-    All,
-}
-
 #[derive(Debug, Clone)]
 pub struct LauncherState {
     pub open: bool,
     pub apps: Vec<DesktopApp>,
-    pub category: LauncherCategory,
 }
 
 impl LauncherState {
     pub fn new_with_apps(apps: Vec<DesktopApp>) -> Self {
-        Self {
-            open: false,
-            apps,
-            category: LauncherCategory::All,
-        }
+        Self { open: false, apps }
     }
 
     /// Flip the launcher open/closed. Does NOT rescan the desktop entries:

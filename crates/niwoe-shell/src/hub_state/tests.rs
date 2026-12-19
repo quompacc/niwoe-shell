@@ -1,75 +1,92 @@
 use super::*;
-fn entries() -> Vec<WorkspaceEntry> {
-    (1..=64)
-        .map(|i| WorkspaceEntry {
-            workspace: i,
-            name: if i == 64 {
-                "Notizen".into()
-            } else {
-                i.to_string()
-            },
-        })
-        .collect()
-}
-fn workspaces() -> Vec<u8> {
-    (1..=64).collect()
-}
-fn window(id: &str, workspace: u8) -> WindowInfo {
+use std::collections::HashSet;
+
+fn window(id: &str, workspace: u8, title: &str) -> WindowInfo {
     WindowInfo {
         id: id.into(),
         workspace,
-        title: format!("Dokument {id}"),
-        app_id: Some("editor".into()),
+        title: title.into(),
+        app_id: Some("foot".into()),
         minimized: false,
     }
 }
-#[test]
-fn page_stays_inside_the_workspace_list() {
-    let mut hub = HubState {
-        page: 99,
-        selected: None,
-    };
-    hub.clamp_page(workspaces().len());
-    assert_eq!(hub.page, 64usize.div_ceil(PAGE_SIZE) - 1);
-    hub.clamp_page(0);
-    assert_eq!(hub.page, 0);
-}
-#[test]
-fn search_finds_named_workspaces_and_keeps_minimized_window_identity() {
-    let mut workspaces = entries();
-    workspaces.swap(0, 63);
-    let mut w = window("notes", 64);
-    w.minimized = true;
-    let hidden = Default::default();
-    let rows = search(&workspaces, &[w.clone()], &[], "notiz", &hidden);
-    assert_eq!(rows[0].target, Target::Workspace(64));
-    let rows = search(&workspaces, &[], &[], "Arbeitsbereich 7", &hidden);
-    assert_eq!(rows[0].target, Target::Workspace(7));
-    let rows = search(&workspaces, &[w], &[], "NOTES", &hidden);
-    assert_eq!(rows[0].target, Target::Window("notes".into()));
-    assert!(rows[0].detail.contains("Minimiert"));
+
+fn app(name: &str) -> crate::launcher::DesktopApp {
+    crate::launcher::DesktopApp::new(name.into(), vec![name.to_lowercase()], false)
 }
 
 #[test]
-fn minimized_windows_do_not_name_their_workspace() {
-    let mut windows = vec![window("first", 2), window("second", 2)];
-    assert_eq!(
-        preview_window(2, &windows).map(|w| w.id.as_str()),
-        Some("first")
-    );
-    windows[0].minimized = true;
-    assert_eq!(
-        preview_window(2, &windows).map(|w| w.id.as_str()),
-        Some("second")
-    );
-    windows[1].minimized = true;
-    assert!(preview_window(2, &windows).is_none());
+fn results_come_grouped_programs_windows_settings() {
+    let apps = [app("Texteditor"), app("Terminal"), app("Rechner")];
+    let windows = [window("1", 1, "Texte.md"), window("2", 2, "Rechnung")];
+    let rows = search(&[], &windows, &apps, "te", &HashSet::new());
+    let groups: Vec<_> = rows.iter().map(|r| r.group).collect();
+    let mut sorted = groups.clone();
+    sorted.sort_by_key(|g| *g as u8);
+    assert_eq!(groups, sorted, "groups must not interleave");
+    let titles: Vec<_> = rows
+        .iter()
+        .filter(|r| r.group == Group::Apps)
+        .map(|r| r.title.as_str())
+        .collect();
+    // Both start with "Te": sorted by name.
+    assert_eq!(titles, ["Terminal", "Texteditor"]);
+    assert!(rows.iter().any(|r| r.target == Target::Window("1".into())));
+    assert!(rows
+        .iter()
+        .all(|r| r.group != Group::Windows || r.detail.contains("Bereich")));
 }
+
 #[test]
-fn scroll_direction_matches_wayland_and_ignores_horizontal_frames() {
-    assert_eq!(scroll_back(1, 15.0), Some(false));
-    assert_eq!(scroll_back(-1, -15.0), Some(true));
-    assert_eq!(scroll_back(0, 0.25), Some(false));
-    assert_eq!(scroll_back(0, -0.25), Some(true));
+fn matches_are_marked_and_prefixes_come_first() {
+    let apps = [app("Systemmonitor"), app("Monitor")];
+    let rows = search(&[], &[], &apps, "MONI", &HashSet::new());
+    assert_eq!(rows[0].title, "Monitor");
+    assert_eq!(rows[0].matched, Some((0, 4)));
+    assert_eq!(rows[1].matched, Some((6, 10)));
+}
+
+#[test]
+fn settings_are_found_by_keyword() {
+    let rows = search(&[], &[], &[], "wlan", &HashSet::new());
+    assert!(rows
+        .iter()
+        .any(|r| r.target == Target::Settings(SettingsCategory::Network)));
+}
+
+#[test]
+fn an_empty_query_lists_every_visible_program() {
+    let apps = [app("Zeichnen"), app("Atlas"), app("Versteckt")];
+    let hidden: HashSet<String> = [apps[2].program.clone()].into();
+    let rows = search(&[], &[window("1", 1, "x")], &apps, "  ", &hidden);
+    let titles: Vec<_> = rows.iter().map(|r| r.title.as_str()).collect();
+    assert_eq!(titles, ["Atlas", "Zeichnen"]);
+}
+
+#[test]
+fn workspace_labels_prefer_niri_names() {
+    let named = [WorkspaceEntry {
+        workspace: 3,
+        name: "Notizen".into(),
+    }];
+    assert_eq!(workspace_label(3, &named), "Notizen");
+    assert_eq!(workspace_label(2, &named), "Bereich 2");
+    let w = window("1", 2, "");
+    assert_eq!(window_detail(&w, &named), "Bereich 2");
+    assert_eq!(window_name(&w), "foot");
+}
+
+#[test]
+fn scroll_direction_ignores_horizontal_frames() {
     assert_eq!(scroll_back(0, 0.0), None);
+    assert_eq!(scroll_back(-1, 0.0), Some(true));
+    assert_eq!(scroll_back(0, 3.0), Some(false));
+}
+
+#[test]
+fn every_settings_area_has_a_name() {
+    // `search` names the areas in this order; a new area needs a name.
+    assert_eq!(SettingsCategory::ALL.len(), 4);
+    let rows = search(&[], &[], &[], "anz", &HashSet::new());
+    assert_eq!(rows[0].detail, "Einstellungen › Geräte");
 }

@@ -13,7 +13,6 @@ use crate::wayland::{CommitReason, RepaintReason, SurfaceKind};
 use super::NiwoeShell;
 
 mod control_center_navigation;
-mod hub_navigation;
 mod workspace_navigation;
 
 impl KeyboardHandler for NiwoeShell {
@@ -382,95 +381,11 @@ impl KeyboardHandler for NiwoeShell {
             return;
         }
 
-        // ── Command palette keyboard input ────────────────────────────────────
         if self.window_picker_key(qh, event.keysym) {
             return;
         }
-        let is_backspace = event.keysym == Keysym::BackSpace;
-        let grid_direction = match event.keysym {
-            Keysym::Left => Some(crate::app_view::GridDirection::Left),
-            Keysym::Right => Some(crate::app_view::GridDirection::Right),
-            Keysym::Up => Some(crate::app_view::GridDirection::Up),
-            Keysym::Down => Some(crate::app_view::GridDirection::Down),
-            _ => None,
-        };
-        let is_enter = event.keysym == Keysym::Return || event.keysym == Keysym::KP_Enter;
-
         if is_escape {
-            if self.hub_search_active {
-                self.search_query.clear();
-                self.hub_search_active = false;
-                self.launcher_selected_idx = None;
-                self.app_view_scroll_y = 0;
-                self.draw_launcher(qh, RepaintReason::Keyboard);
-            } else {
-                self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
-            }
-            return;
-        }
-
-        if is_backspace {
-            self.search_query.pop();
-            self.launcher_selected_idx = None;
-            self.app_view_scroll_y = 0;
-            self.draw_launcher(qh, RepaintReason::Keyboard);
-            return;
-        }
-
-        if !self.hub_search_active && self.hub_navigation_key(qh, event.keysym) {
-            return;
-        }
-
-        if self.hub_search_active {
-            if let Some(direction) = grid_direction {
-                let filtered = crate::app_view::collect_palette_apps(
-                    &self.launcher_state.apps,
-                    &self.search_query,
-                    &self.hidden_execs,
-                    self.launcher_state.category,
-                    &self.pinned_apps,
-                );
-                let n = filtered.len();
-                self.launcher_selected_idx =
-                    crate::app_view::next_grid_selection(self.launcher_selected_idx, n, direction);
-                if let Some(selected_idx) = self.launcher_selected_idx {
-                    self.app_view_scroll_y = crate::app_view::scroll_grid_selection_into_view(
-                        self.app_view_scroll_y,
-                        selected_idx,
-                        n,
-                        self.launcher_content_size().1,
-                    );
-                }
-                self.draw_launcher(qh, RepaintReason::Keyboard);
-                return;
-            }
-        }
-
-        if is_enter && self.hub_search_active {
-            let filtered = crate::app_view::collect_palette_apps(
-                &self.launcher_state.apps,
-                &self.search_query,
-                &self.hidden_execs,
-                self.launcher_state.category,
-                &self.pinned_apps,
-            );
-            let idx = self.launcher_selected_idx.unwrap_or(0);
-            if let Some(app) = filtered.get(idx) {
-                let app = (*app).clone();
-                crate::launcher::LauncherState::launch_desktop_app(app);
-                self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
-            }
-            return;
-        }
-
-        let ch = event.keysym.key_char().filter(|c| !c.is_control());
-        if let Some(c) = ch {
-            self.hub_search_active = true;
-            self.hub_keyboard_focus = None;
-            self.search_query.push(c);
-            self.launcher_selected_idx = None;
-            self.app_view_scroll_y = 0;
-            self.draw_launcher(qh, RepaintReason::Keyboard);
+            self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
         }
     }
 

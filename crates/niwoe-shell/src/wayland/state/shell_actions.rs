@@ -54,12 +54,8 @@ impl NiwoeShell {
         self.panel_settings.open = false;
         self.panel_last_signature = None;
         self.settings_pinned_adding = false;
-        self.launcher_selected_idx = None;
         self.search_query.clear();
-        self.app_view_scroll_y = 0;
-        self.hovered_bento_idx = None;
-        self.hub_keyboard_focus = None;
-        self.hovered_app_card_idx = None;
+        self.hub_hovered = None;
         self.launcher_layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_launcher(CommitReason::Input);
