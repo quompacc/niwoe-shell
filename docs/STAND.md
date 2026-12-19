@@ -353,9 +353,26 @@ Fertig:
 In der Test-VM geändert: Autologin auf tty1 (alte Datei
 `/etc/sv/agetty-tty1/conf.vor-autologin`), `papirus-icon-theme` installiert.
 
+6. GTK und Qt angeglichen (siehe `DESIGN.md`, „GTK- und Qt-Programme“). In
+   der VM gesehen: gtk3-widget-factory, adwaita-1-demo, qt5ct und qt6ct in
+   Dunkel und Hell; GTK3 und libadwaita wechseln den Modus im Lauf mit.
+   Die Shell setzt die Umgebung über `generated/environment.kdl`, die
+   D-Bus-Aktivierung und für alles, was sie selbst startet.
+
+Für die NIWOE-niri-Konfiguration (später in `niwoe-os`):
+`include optional=true "generated/environment.kdl"` und
+`spawn-at-startup "niwoe-shell"`. Pakete, die dafür gebraucht werden und
+noch freigegeben werden müssen: `qt5ct`, `qt6ct`, `font-inter`,
+`papirus-icon-theme`.
+
+In der Test-VM geändert (zusätzlich): `qt5ct`, `qt6ct`, `font-inter` und die
+GTK-Demos installiert; niri startet die Shell selbst. tty1 wartet jetzt auf
+elogind (`/etc/sv/agetty-tty1/conf`): Ohne das hängte elogind `/run/user`
+nach dem Autologin neu ein und verdeckte `/run/user/1000`, die Shell fand
+den Wayland-Socket nicht. Gilt genauso für greetd.
+
 Offen in Phase 4:
 
-- GTK/Qt angleichen (Farben, Papirus, Inter).
 - Sperrbildschirm-Tests, greetd mit tuigreet, Plymouth und runit.
 - Hub: Rechtsklick auf Programme (Anheften) fehlt noch, wie schon vorher
   im Hub.

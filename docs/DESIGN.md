@@ -147,6 +147,23 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
   (Status-Knopf, „Nicht stören“ an der Glocke) und Sperren/Ausschalten
   (Sitzungs-Knopf).
 
+## GTK- und Qt-Programme
+
+Fremde Programme bekommen dieselben Farben, Papirus und Inter. Alles wird aus
+dem Theme erzeugt (`niwoe-shell/src/theme_export`), Mischfaktoren stehen in
+`niwoe_tokens::Toolkit`.
+
+- GTK3 und reine GTK4-Programme: GTKs eingebautes Theme (Adwaita, Default),
+  mit der Palette neu eingefärbt. Je Modus ein Theme, `NIWOE-Dark` und
+  `NIWOE-Light`; der Namenswechsel lässt laufende Programme sofort umschalten.
+- libadwaita: Farbvariablen für beide Modi in `~/.config/gtk-4.0/gtk.css`,
+  Auswahl über `prefers-color-scheme`. Die Datei teilen sich alle Desktops,
+  deshalb schreibt NIWOE sie nur, solange sie fehlt oder von NIWOE stammt.
+- Qt5 und Qt6: qt5ct und qt6ct mit Farbschema `NIWOE`, Stil Fusion.
+- KDE-Programme: `kdeglobals` aus dem NIWOE-Ordner.
+- Die Einstellungen gelten nur in der NIWOE-Sitzung: GSettings über das
+  Keyfile-Backend statt dconf, Qt über `QT_QPA_PLATFORMTHEME=qt6ct`.
+
 ## Ruhe statt Live-Werte
 
 - Keine Live-Anzeigen von CPU, RAM, Temperatur oder Netzlast, weder in der
