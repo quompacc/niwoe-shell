@@ -41,7 +41,7 @@ impl NiwoeShell {
     /// A monitor came, went or changed: refresh the display page if shown.
     fn outputs_changed(&mut self, qh: &QueueHandle<Self>) {
         if self.launcher.settings_open
-            && self.settings_category == crate::settings_view::SettingsCategory::Display
+            && self.settings.category == crate::settings_view::SettingsCategory::Display
         {
             self.refresh_outputs();
             self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);

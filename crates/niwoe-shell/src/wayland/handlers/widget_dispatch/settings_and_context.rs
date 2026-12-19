@@ -81,11 +81,11 @@ impl NiwoeShell {
                 }
             }
             WidgetAction::PinnedOpenAdd => {
-                self.settings_pinned_adding = true;
+                self.settings.pinned_adding = true;
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::PinnedCloseAdd => {
-                self.settings_pinned_adding = false;
+                self.settings.pinned_adding = false;
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::PinnedAddApp(idx) => {
@@ -128,7 +128,7 @@ impl NiwoeShell {
                 self.icon_cache.warm(&[icon_name.as_str()], 22);
                 self.icon_cache.warm(&[icon_name.as_str()], 24);
             }
-            self.settings_pinned_adding = false;
+            self.settings.pinned_adding = false;
             self.draw_panel(qh, RepaintReason::Pointer);
             self.draw_launcher(qh, RepaintReason::Pointer);
         }

@@ -1,8 +1,8 @@
 impl NiwoeShell {
     pub(crate) fn effective_settings_category(&self) -> crate::settings_view::SettingsCategory {
         crate::settings_view::effective_settings_category(
-            self.settings_category,
-            &self.settings_search,
+            self.settings.category,
+            &self.settings.search,
             &self.appearance.themes,
             &self.appearance.wallpapers,
         )
@@ -10,17 +10,17 @@ impl NiwoeShell {
 
     pub(crate) fn edit_settings_search(&mut self, edit: impl FnOnce(&mut String)) {
         let previous = self.effective_settings_category();
-        edit(&mut self.settings_search);
+        edit(&mut self.settings.search);
         self.appearance.wallpaper_page = 0;
-        self.provider_page = 0;
-        self.control_center_nav.widget_focus = None;
+        self.settings.provider_page = 0;
+        self.settings.control_center_nav.widget_focus = None;
         let current = self.effective_settings_category();
         if current != previous {
             self.default_apps.picker_open = None;
             self.default_apps.page = 0;
-            self.display_mode_dropdown_open = None;
-            self.display_pages = Default::default();
-            self.ui_preview_widget_state = None;
+            self.settings.display_mode_dropdown_open = None;
+            self.settings.display_pages = Default::default();
+            self.settings.preview_widget_state = None;
             // Only category transitions request I/O; typing within the same
             // page never starts repeated queries after its worker completes.
             self.request_settings_refresh(current);
@@ -28,12 +28,12 @@ impl NiwoeShell {
     }
 
     pub(crate) fn control_center_visible(&self) -> bool {
-        self.launcher.settings_open || self.panel_settings.open
+        self.launcher.settings_open || self.settings.panel_settings.open
     }
 
     /// The Leiste page is in front: open and not covered by a settings page.
     pub(crate) fn panel_settings_visible(&self) -> bool {
-        self.panel_settings.open && !self.launcher.settings_open
+        self.settings.panel_settings.open && !self.launcher.settings_open
     }
 
     pub(crate) fn control_center_page(&self) -> crate::control_center::Page {
@@ -58,7 +58,7 @@ impl NiwoeShell {
         }
         if self.panel_settings_visible() {
             if let Some(index) =
-                crate::control_center::panel_page::hit(&self.panel_settings, x, y, width, height)
+                crate::control_center::panel_page::hit(&self.settings.panel_settings, x, y, width, height)
             {
                 self.panel_form_action(qh, index);
             }
@@ -86,9 +86,9 @@ impl NiwoeShell {
         page: crate::control_center::Page,
     ) {
         use crate::control_center::Page;
-        self.control_center_nav = Default::default();
-        self.ui_preview_widget_state = None;
-        self.settings_search.clear();
+        self.settings.control_center_nav = Default::default();
+        self.settings.preview_widget_state = None;
+        self.settings.search.clear();
         match page {
             Page::Settings(category) => self.open_settings_category(qh, category),
             Page::Panel => self.open_panel_form(qh),
@@ -111,8 +111,8 @@ impl NiwoeShell {
     /// Borrow what the settings pages show; one place for every caller.
     pub(crate) fn settings_state(&self) -> crate::settings_view::SettingsState<'_> {
         crate::settings_view::SettingsState {
-            selected: self.settings_category,
-            search: &self.settings_search,
+            selected: self.settings.category,
+            search: &self.settings.search,
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
             place: crate::control_center::place_line(self.control_center_page()),
             available_themes: &self.appearance.themes,
@@ -127,27 +127,27 @@ impl NiwoeShell {
             available_cursor_themes: &self.appearance.cursor_themes,
             current_cursor_theme: &self.appearance.cursor_theme,
             idle_timeout_secs: self.power.idle_timeout_secs,
-            input: &self.input_config,
+            input: &self.settings.input_config,
             touchpad_present: crate::input_settings::touchpad_present(),
             display_trial_seconds: self
-                .display_trial
+                .settings.display_trial
                 .as_ref()
                 .map(|t| t.seconds_left(std::time::Instant::now())),
             pinned_apps: &self.pinned_apps,
             output_workspaces: &self.compositor.output_workspaces,
-            display_mode_dropdown_open: self.display_mode_dropdown_open,
-            display_pages: self.display_pages,
-            provider_page: self.provider_page,
-            printer_snapshot: &self.printer_snapshot,
+            display_mode_dropdown_open: self.settings.display_mode_dropdown_open,
+            display_pages: self.settings.display_pages,
+            provider_page: self.settings.provider_page,
+            printer_snapshot: &self.settings.printers,
             audio_snapshot: &self.audio.snapshot,
-            system_info: &self.system_info,
-            user_accounts: &self.user_accounts,
+            system_info: &self.settings.system_info,
+            user_accounts: &self.settings.user_accounts,
             network_state: self.network.controller.state(),
             network_profiles: &self.network.profiles,
             network_list_status: self.network.list_status,
             bluetooth_snapshot: &self.network.bluetooth,
             wifi_networks: &self.network.wifi_networks,
-            pinned_adding: self.settings_pinned_adding,
+            pinned_adding: self.settings.pinned_adding,
             all_apps: &self.launcher.state.apps,
             icon_cache: &self.icon_cache,
             armed_power: self

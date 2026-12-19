@@ -86,7 +86,7 @@ impl NiwoeShell {
         let (content_width, content_height) = self.launcher_content_size();
         let (fitted_width, fitted_height) = self.launcher_fitted_size();
         let sidebar_focus = self
-            .control_center_nav
+            .settings.control_center_nav
             .sidebar_focus
             .filter(|_| control_center_visible)
             .map(|index| crate::control_center::entry_rect(content_height, index));
@@ -99,7 +99,7 @@ impl NiwoeShell {
             Vec::new()
         };
         let panel_settings_visible = self.panel_settings_visible();
-        let panel_preview = if self.panel_settings.open && !self.launcher.settings_open
+        let panel_preview = if self.settings.panel_settings.open && !self.launcher.settings_open
         {
             let c = niwoe_tokens::ControlCenter::DEFAULT;
             let preview_width =
@@ -111,7 +111,7 @@ impl NiwoeShell {
         };
         // Draw first, then take the shm buffer: drawing only borrows the
         // shell, while the buffer's canvas borrows it mutably.
-        let active = self.ui_preview_widget_state.as_ref();
+        let active = self.settings.preview_widget_state.as_ref();
         let state_fn = |path: &[usize]| -> niwoe_ui::WidgetState {
             match active {
                 Some((p, s)) if p.as_slice() == path => *s,
@@ -128,7 +128,7 @@ impl NiwoeShell {
                 &mut content,
                 content_width,
                 content_height,
-                &self.panel_settings,
+                &self.settings.panel_settings,
                 panel_preview.as_deref(),
                 &self.theme,
             );
@@ -138,7 +138,7 @@ impl NiwoeShell {
                 content_width,
                 content_height,
                 &self.settings_state(),
-                self.control_center_nav.widget_focus,
+                self.settings.control_center_nav.widget_focus,
                 &self.theme,
                 &state_fn,
             );

@@ -12,18 +12,18 @@ impl NiwoeShell {
         if !self.launcher.state.open {
             self.toggle_launcher();
         }
-        self.control_center_nav = Default::default();
-        self.ui_preview_widget_state = None;
+        self.settings.control_center_nav = Default::default();
+        self.settings.preview_widget_state = None;
         self.launcher.dirty = true;
         self.draw_panel(qh, RepaintReason::Pointer);
     }
 
     pub(crate) fn return_to_hub(&mut self, qh: &QueueHandle<Self>) {
-        self.control_center_nav = Default::default();
-        self.ui_preview_widget_state = None;
+        self.settings.control_center_nav = Default::default();
+        self.settings.preview_widget_state = None;
         self.launcher.settings_open = false;
-        self.settings_return_to_panel = false;
-        self.panel_settings.open = false;
+        self.settings.return_to_panel = false;
+        self.settings.panel_settings.open = false;
         self.panel_last_signature = None;
         self.launcher.hub_hovered = None;
         self.launcher.dirty = true;
@@ -42,7 +42,7 @@ impl NiwoeShell {
 
     pub(crate) fn toggle_launcher(&mut self) {
         self.launcher.window_picker = None;
-        self.settings_return_to_panel = false;
+        self.settings.return_to_panel = false;
         let open_before = self.launcher.state.open;
         if !open_before && self.calendar.open {
             self.close_calendar_popup(CommitReason::Input);
@@ -88,10 +88,10 @@ impl NiwoeShell {
         } else {
             self.launcher.is_fullscreen = false;
             self.launcher.settings_open = false;
-            self.panel_settings.open = false;
+            self.settings.panel_settings.open = false;
             self.panel_last_signature = None;
             self.launcher.hub_search_active = false;
-            self.settings_category = crate::settings_view::SettingsCategory::default();
+            self.settings.category = crate::settings_view::SettingsCategory::default();
             self.surfaces.launcher.layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             tracing::debug!("launcher focus release: keyboard_interactivity=OnDemand");
@@ -133,8 +133,8 @@ impl NiwoeShell {
             self.toggle_launcher();
         }
         self.prepare_settings_category(category);
-        self.display_mode_dropdown_open = None;
-        self.display_pages = Default::default();
+        self.settings.display_mode_dropdown_open = None;
+        self.settings.display_pages = Default::default();
         self.request_settings_refresh(category);
         self.launcher.dirty = true;
         self.draw_panel(qh, RepaintReason::Pointer);
@@ -143,21 +143,21 @@ impl NiwoeShell {
 
     fn prepare_settings_category(&mut self, category: crate::settings_view::SettingsCategory) {
         if !self.launcher.settings_open {
-            self.settings_return_to_panel = self.panel_settings.open;
+            self.settings.return_to_panel = self.settings.panel_settings.open;
         }
         // Keep a panel draft while visiting its settings; Escape restores
         // this exact origin rather than silently discarding it.
-        self.control_center_nav = Default::default();
-        self.ui_preview_widget_state = None;
-        self.settings_search.clear();
+        self.settings.control_center_nav = Default::default();
+        self.settings.preview_widget_state = None;
+        self.settings.search.clear();
         self.default_apps.picker_open = None;
         self.default_apps.page = 0;
-        self.display_mode_dropdown_open = None;
-        self.display_pages = Default::default();
+        self.settings.display_mode_dropdown_open = None;
+        self.settings.display_pages = Default::default();
         self.launcher.settings_open = true;
-        self.settings_category = category;
+        self.settings.category = category;
         self.appearance.wallpaper_page = 0;
-        self.provider_page = 0;
+        self.settings.provider_page = 0;
         if category == crate::settings_view::SettingsCategory::Network {
             self.wifi_modal.prompt = None;
             self.wifi_modal.input.clear();
@@ -166,14 +166,14 @@ impl NiwoeShell {
 
     pub(crate) fn close_settings(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
         self.launcher.settings_open = false;
-        self.ui_preview_widget_state = None;
-        if self.settings_return_to_panel && self.panel_settings.open {
+        self.settings.preview_widget_state = None;
+        if self.settings.return_to_panel && self.settings.panel_settings.open {
             self.launcher.dirty = true;
             self.draw_launcher(qh, reason);
         } else {
             self.return_to_hub(qh);
         }
-        self.settings_return_to_panel = false;
+        self.settings.return_to_panel = false;
     }
 
     fn open_sound_settings_from_tray(&mut self, reason: CommitReason) {

@@ -46,7 +46,7 @@ impl crate::wayland::NiwoeShell {
         &mut self,
         category: crate::settings_view::SettingsCategory,
     ) {
-        if self.launcher.settings_open && self.settings_category == category {
+        if self.launcher.settings_open && self.settings.category == category {
             self.request_settings_refresh(category);
         }
     }
@@ -80,7 +80,7 @@ impl crate::wayland::NiwoeShell {
         }
         // The update query fills its cache and wakes us; show it if visible.
         if self.launcher.settings_open
-            && self.settings_category == crate::settings_view::SettingsCategory::Updates
+            && self.settings.category == crate::settings_view::SettingsCategory::Updates
         {
             self.launcher.dirty = true;
             self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);

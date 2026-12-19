@@ -28,7 +28,7 @@ impl NiwoeShell {
             clock: &self.last_clock,
             icon_cache: &self.icon_cache,
             screenshot_icon,
-            modules: self.panel_settings.effective(),
+            modules: self.settings.panel_settings.effective(),
             unread: self.notifications.center.unread(),
             dnd: self.notifications.center.dnd(),
             open: self.open_buttons(),
@@ -63,7 +63,7 @@ impl NiwoeShell {
                 })
                 .collect(),
             battery: self.power.battery.clone(),
-            modules: self.panel_settings.effective().to_vec(),
+            modules: self.settings.panel_settings.effective().to_vec(),
             theme: self.theme_render_signature(),
             icon_loader: self.icon_cache.loader_config(),
             icon_generation: self.icon_cache.generation(),
@@ -103,11 +103,11 @@ impl NiwoeShell {
             self.show_control_center_layer(qh);
         }
         self.launcher.settings_open = false;
-        self.settings_return_to_panel = false;
+        self.settings.return_to_panel = false;
         self.launcher.hub_search_active = false;
         self.launcher.search_query.clear();
         self.launcher.hub_hovered = None;
-        let state = &mut self.panel_settings;
+        let state = &mut self.settings.panel_settings;
         if !state.open {
             state.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());
             state.open = true;
@@ -122,7 +122,7 @@ impl NiwoeShell {
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
     pub(crate) fn panel_form_action(&mut self, qh: &QueueHandle<Self>, index: usize) {
-        let state = &mut self.panel_settings;
+        let state = &mut self.settings.panel_settings;
         if !crate::control_center::panel_page::enabled(state, index) {
             return;
         }
@@ -154,10 +154,10 @@ impl NiwoeShell {
             self.open_panel_form(qh);
             return true;
         }
-        if !self.panel_settings.open {
+        if !self.settings.panel_settings.open {
             return false;
         }
-        let state = &mut self.panel_settings;
+        let state = &mut self.settings.panel_settings;
         match key {
             Keysym::Escape => self.panel_form_action(qh, 13),
             Keysym::Tab | Keysym::ISO_Left_Tab => {

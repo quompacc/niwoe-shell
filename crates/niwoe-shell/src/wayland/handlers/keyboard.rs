@@ -353,7 +353,7 @@ impl KeyboardHandler for NiwoeShell {
 
         // ── "Arbeitsbereiche": a new name is being typed ─────────────────────
         if self.launcher.settings_open
-            && self.settings_category == crate::settings_view::SettingsCategory::Workspaces
+            && self.settings.category == crate::settings_view::SettingsCategory::Workspaces
             && self.workspace_settings.rename.is_some()
         {
             self.workspace_rename_key(qh, event.keysym);
@@ -371,7 +371,7 @@ impl KeyboardHandler for NiwoeShell {
 
         if self.launcher.settings_open {
             if is_escape {
-                if !self.settings_search.is_empty() {
+                if !self.settings.search.is_empty() {
                     self.edit_settings_search(String::clear);
                 } else {
                     self.close_settings(qh, RepaintReason::Keyboard);

@@ -39,12 +39,12 @@ impl NiwoeShell {
         if !crate::settings_refresh::supports(category) {
             return;
         }
-        if !self.settings_refresh_inflight.insert(category) {
+        if !self.settings.refresh_inflight.insert(category) {
             return;
         }
         if category == crate::settings_view::SettingsCategory::DefaultApps {
             self.default_apps.status.start(change.is_some());
-            self.control_center_nav.widget_focus = None;
+            self.settings.control_center_nav.widget_focus = None;
         }
         crate::settings_refresh::spawn(
             category,
@@ -59,22 +59,22 @@ impl NiwoeShell {
             },
             self.icon_cache.loader_config(),
             change,
-            self.settings_refresh_tx.clone(),
+            self.settings.refresh_tx.clone(),
         );
     }
 
     pub(crate) fn poll_settings_refresh(&mut self, qh: &QueueHandle<Self>) {
-        while let Ok(result) = self.settings_refresh_rx.try_recv() {
-            self.settings_refresh_inflight.remove(&result.category);
+        while let Ok(result) = self.settings.refresh_rx.try_recv() {
+            self.settings.refresh_inflight.remove(&result.category);
             match result.data {
                 crate::settings_refresh::SettingsData::SystemInfo(value) => {
-                    self.system_info = value;
+                    self.settings.system_info = value;
                 }
                 crate::settings_refresh::SettingsData::Users(value) => {
-                    self.user_accounts = value;
+                    self.settings.user_accounts = value;
                 }
                 crate::settings_refresh::SettingsData::Printers(value) => {
-                    self.printer_snapshot = value;
+                    self.settings.printers = value;
                 }
                 crate::settings_refresh::SettingsData::Audio(value) => {
                     self.audio.settled = value.is_settled();
@@ -113,7 +113,7 @@ impl NiwoeShell {
                         self.default_apps.picker_open = None;
                         self.default_apps.page = 0;
                     }
-                    self.control_center_nav.widget_focus = None;
+                    self.settings.control_center_nav.widget_focus = None;
                     self.default_apps.status
                         .finish(value.failed_reads, value.outcome.as_ref());
                     self.default_apps.index = Some(value.index);
@@ -131,8 +131,8 @@ impl NiwoeShell {
                         .ne(value.catalog.iter().map(|e| &e.apply_path));
                     if changed {
                         self.appearance.wallpaper_page = 0;
-                        self.control_center_nav.widget_focus = None;
-                        self.ui_preview_widget_state = None;
+                        self.settings.control_center_nav.widget_focus = None;
+                        self.settings.preview_widget_state = None;
                     }
                     self.appearance.wallpapers = value.catalog;
                     self.appearance.wallpaper_thumbnails = value.previews;

@@ -62,10 +62,10 @@ impl NiwoeShell {
         self.launcher.state.close();
         self.launcher.window_picker = None;
         self.launcher.settings_open = false;
-        self.settings_return_to_panel = false;
-        self.panel_settings.open = false;
+        self.settings.return_to_panel = false;
+        self.settings.panel_settings.open = false;
         self.panel_last_signature = None;
-        self.settings_pinned_adding = false;
+        self.settings.pinned_adding = false;
         self.close_workspace_details();
         self.launcher.search_query.clear();
         self.launcher.hub_hovered = None;

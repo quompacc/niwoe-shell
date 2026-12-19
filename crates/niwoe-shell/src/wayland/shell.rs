@@ -61,6 +61,9 @@ pub(crate) use desktop::Desktop;
 mod launcher;
 pub(crate) use launcher::LauncherUi;
 
+mod settings;
+pub(crate) use settings::SettingsUi;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -285,22 +288,10 @@ pub(crate) struct NiwoeShell {
     pub(crate) tray: Tray,
     pub(crate) power: PowerState,
     pub(crate) notifications: NotificationUi,
-    pub(crate) settings_category: crate::settings_view::SettingsCategory,
-    pub(crate) settings_pinned_adding: bool,
-    pub(crate) system_info: crate::sysinfo::SystemInfo,
-    pub(crate) user_accounts: crate::users::UserState,
-    pub(crate) settings_refresh_tx:
-        std::sync::mpsc::Sender<crate::settings_refresh::SettingsRefreshResult>,
-    pub(crate) settings_refresh_rx:
-        std::sync::mpsc::Receiver<crate::settings_refresh::SettingsRefreshResult>,
-    pub(crate) settings_refresh_inflight:
-        std::collections::HashSet<crate::settings_view::SettingsCategory>,
-    pub(crate) printer_snapshot: crate::printers::PrinterSnapshot,
+    pub(crate) settings: SettingsUi,
     pub(crate) deck_mutation: crate::deck_mutation::DeckMutation,
     pub(crate) seat: SeatInput,
     pub(crate) appearance: Appearance,
-    pub(crate) input_config: niwoe_config::InputConfig,
-    pub(crate) display_trial: Option<crate::display_settings::Trial>,
     pub(crate) theme: ThemeConfig,
     pub(crate) font: RefCell<Option<TextRenderer>>,
     pub(crate) icon_cache: IconCache,
@@ -309,19 +300,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) pinned_apps: Vec<PinnedApp>,
     pub(crate) workspace_popup: WorkspacePopup,
     pub(crate) compositor: CompositorView,
-    pub(crate) display_mode_dropdown_open: Option<usize>,
-    pub(crate) display_pages: crate::settings_view::DisplayPages,
-    pub(crate) provider_page: usize,
-    pub(crate) ui_preview_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
     pub(crate) panel_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
-    pub(crate) settings_hovered: bool,
-    /// Leiste page of the Control Center (module order and draft).
-    pub(crate) panel_settings: crate::control_center::panel_modules::PanelUi,
-    /// Settings were opened from the Leiste page; closing them returns there.
-    pub(crate) settings_return_to_panel: bool,
-    pub(crate) control_center_nav: crate::control_center::Navigation,
     pub(crate) hub: crate::hub_state::HubState,
-    pub(crate) settings_search: String,
     pub(crate) calendar: CalendarPopup,
     /// Which popup the shared `network_layer` shows, if any.
     pub(crate) shared_popup: super::shared_popup::SharedPopup,

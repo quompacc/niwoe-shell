@@ -7,7 +7,7 @@ impl NiwoeShell {
                 let primary = config.outputs.iter().find(|o| o.primary).map(|o| o.name.as_str());
                 self.compositor.output_workspaces = crate::display_settings::states(&outputs, primary);
                 let count = self.compositor.output_workspaces.len().max(1);
-                self.display_pages.output = self.display_pages.output.min(count - 1);
+                self.settings.display_pages.output = self.settings.display_pages.output.min(count - 1);
             }
             Err(error) => tracing::warn!("outputs not read from niri: {error}"),
         }
@@ -23,7 +23,7 @@ impl NiwoeShell {
         let Some(name) = self.compositor.output_workspaces.get(idx).and_then(|o| o.output_name.clone()) else {
             return;
         };
-        if self.display_trial.as_ref().is_some_and(|t| t.output != name) {
+        if self.settings.display_trial.as_ref().is_some_and(|t| t.output != name) {
             // One output at a time: settle the other one first.
             self.revert_output_change(qh);
         }
@@ -39,7 +39,7 @@ impl NiwoeShell {
         };
         let current = crate::display_settings::setup_of(output);
         let previous = self
-            .display_trial
+            .settings.display_trial
             .take()
             .map_or_else(|| current.clone(), |trial| trial.previous);
         let mut wanted = current;
@@ -56,21 +56,21 @@ impl NiwoeShell {
             return;
         }
         tracing::info!("output {name} previewed: {wanted:?}");
-        self.display_trial = Some(crate::display_settings::Trial {
+        self.settings.display_trial = Some(crate::display_settings::Trial {
             output: name,
             previous,
             wanted,
             deadline: std::time::Instant::now() + crate::display_settings::CONFIRM_TIMEOUT,
         });
         self.reschedule_tick();
-        self.display_mode_dropdown_open = None;
+        self.settings.display_mode_dropdown_open = None;
         self.refresh_outputs();
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 
     /// "Behalten": save the previewed setup and hand it to niri's config.
     pub(crate) fn keep_output_change(&mut self, qh: &QueueHandle<NiwoeShell>) {
-        let Some(trial) = self.display_trial.take() else {
+        let Some(trial) = self.settings.display_trial.take() else {
             return;
         };
         save_output_setup(&trial.output, &trial.wanted);
@@ -83,7 +83,7 @@ impl NiwoeShell {
 
     /// "Zurücknehmen", or the timeout: put the previous setup back.
     pub(crate) fn revert_output_change(&mut self, qh: &QueueHandle<NiwoeShell>) {
-        let Some(trial) = self.display_trial.take() else {
+        let Some(trial) = self.settings.display_trial.take() else {
             return;
         };
         if let Err(error) = crate::display_settings::apply(&trial.output, &trial.previous) {
@@ -99,13 +99,13 @@ impl NiwoeShell {
 
     /// From the tick: revert when time is up, else show the countdown.
     pub(crate) fn tick_output_trial(&mut self, qh: &QueueHandle<NiwoeShell>) {
-        let Some(trial) = &self.display_trial else {
+        let Some(trial) = &self.settings.display_trial else {
             return;
         };
         if std::time::Instant::now() >= trial.deadline {
             self.revert_output_change(qh);
         } else if self.launcher.settings_open
-            && self.settings_category == crate::settings_view::SettingsCategory::Display
+            && self.settings.category == crate::settings_view::SettingsCategory::Display
         {
             self.draw_launcher(qh, RepaintReason::Ipc);
         }
@@ -113,7 +113,7 @@ impl NiwoeShell {
 
     /// Mark the output niri focuses at startup. Needs no preview.
     fn set_primary_output(&mut self, qh: &QueueHandle<NiwoeShell>, idx: usize) {
-        if self.display_trial.is_some() {
+        if self.settings.display_trial.is_some() {
             return;
         }
         let Some(name) = self.compositor.output_workspaces.get(idx).and_then(|o| o.output_name.clone()) else {

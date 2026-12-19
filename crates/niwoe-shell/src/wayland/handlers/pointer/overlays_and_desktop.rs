@@ -56,9 +56,9 @@ macro_rules! handle_overlays_and_desktop_pointer {
                     }
                 }
                 SurfaceKind::Launcher => {
-                    let changed = $shell.ui_preview_widget_state.take().is_some()
+                    let changed = $shell.settings.preview_widget_state.take().is_some()
                         | $shell.launcher.hub_hovered.take().is_some()
-                        | std::mem::replace(&mut $shell.settings_hovered, false)
+                        | std::mem::replace(&mut $shell.settings.hovered, false)
                         | $shell.launcher.hovered_power_btn.take().is_some();
                     if changed {
                         $shell.draw_launcher($qh, RepaintReason::Pointer)

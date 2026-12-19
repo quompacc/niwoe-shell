@@ -175,7 +175,7 @@ impl NiwoeShell {
                 self.niri_screenshot();
             }
             ClickAction::ToggleSettings => {
-                self.open_settings_category(qh, self.settings_category);
+                self.open_settings_category(qh, self.settings.category);
             }
         }
     }
@@ -280,7 +280,7 @@ impl NiwoeShell {
             ClickAction::TakeScreenshot => {}
             ClickAction::CyclePowerProfile => {}
             ClickAction::ToggleSettings => {
-                self.open_settings_category(qh, self.settings_category);
+                self.open_settings_category(qh, self.settings.category);
             }
         }
     }

@@ -273,7 +273,7 @@ impl NiwoeShell {
                 clock: &clock,
                 icon_cache: &self.icon_cache,
                 screenshot_icon,
-                modules: self.panel_settings.effective(),
+                modules: self.settings.panel_settings.effective(),
                 unread: self.notifications.center.unread(),
                 dnd: self.notifications.center.dnd(),
                 open,

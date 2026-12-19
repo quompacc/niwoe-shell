@@ -131,8 +131,8 @@ impl NiwoeShell {
                 if self.launcher.settings_open {
                     self.close_settings(qh, RepaintReason::Pointer);
                 } else {
-                    self.settings_search.clear();
-                    self.open_settings_category(qh, self.settings_category);
+                    self.settings.search.clear();
+                    self.open_settings_category(qh, self.settings.category);
                 }
             }
             WidgetAction::ApplyThemeByIndex(idx) => {
@@ -146,7 +146,7 @@ impl NiwoeShell {
                 let slots = crate::settings_view::wallpaper_page_size(body);
                 let count = crate::settings_view::wallpaper_visible_indices(
                     &self.appearance.wallpapers,
-                    &self.settings_search,
+                    &self.settings.search,
                 )
                 .len();
                 let last = count.div_ceil(slots).saturating_sub(1);
@@ -156,12 +156,12 @@ impl NiwoeShell {
                 } else {
                     current.saturating_sub(1)
                 };
-                self.control_center_nav.widget_focus = Some(if self.appearance.wallpaper_page == last {
+                self.settings.control_center_nav.widget_focus = Some(if self.appearance.wallpaper_page == last {
                     "wallpaper-page-previous"
                 } else {
                     "wallpaper-page-next"
                 });
-                self.ui_preview_widget_state = None;
+                self.settings.preview_widget_state = None;
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::ApplyWallpaperByIndex(idx) => {
@@ -197,11 +197,11 @@ impl NiwoeShell {
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::SetInput(change) => {
-                if crate::input_settings::apply(&change, &mut self.input_config) {
-                    niwoe_config::NiwoeConfig::save_input(&self.input_config);
+                if crate::input_settings::apply(&change, &mut self.settings.input_config) {
+                    niwoe_config::NiwoeConfig::save_input(&self.settings.input_config);
                     crate::niri_settings::write(
                         "input",
-                        crate::niri_settings::input_kdl(&self.input_config),
+                        crate::niri_settings::input_kdl(&self.settings.input_config),
                     );
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
@@ -329,8 +329,8 @@ impl NiwoeShell {
             WidgetAction::PageProviders { forward } => self.page_providers(qh, forward),
             WidgetAction::PageDisplay { modes, forward } => self.page_display(qh, modes, forward),
             WidgetAction::ToggleOutputModeDropdown(idx) => {
-                self.display_pages.modes = 0;
-                self.display_mode_dropdown_open = if self.display_mode_dropdown_open == Some(idx) {
+                self.settings.display_pages.modes = 0;
+                self.settings.display_mode_dropdown_open = if self.settings.display_mode_dropdown_open == Some(idx) {
                     None
                 } else {
                     Some(idx)

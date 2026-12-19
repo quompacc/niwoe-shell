@@ -20,7 +20,7 @@ impl NiwoeShell {
         } else {
             self.default_apps.page.saturating_sub(1)
         };
-        self.control_center_nav.widget_focus = Some(if self.default_apps.page > 0 {
+        self.settings.control_center_nav.widget_focus = Some(if self.default_apps.page > 0 {
             "default-apps-previous"
         } else {
             "default-apps-next"

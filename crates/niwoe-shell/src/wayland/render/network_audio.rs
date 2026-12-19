@@ -25,7 +25,7 @@ impl NiwoeShell {
             power_status: self.deck_mutation.power.status,
             bluetooth: &self.network.bluetooth,
             bluetooth_pending: self
-                .settings_refresh_inflight
+                .settings.refresh_inflight
                 .contains(&crate::settings_view::SettingsCategory::Bluetooth),
             power_profile: self.power.profile,
             workspace_name: &workspace_name,
@@ -42,7 +42,7 @@ impl NiwoeShell {
             active_tab: self.network.popup_tab,
             wifi_networks: &self.network.wifi_networks,
             wifi_refresh_pending: self
-                .settings_refresh_inflight
+                .settings.refresh_inflight
                 .contains(&crate::settings_view::SettingsCategory::Network),
         };
         let card_h = popup_state.card_height();

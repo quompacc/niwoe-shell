@@ -10,7 +10,7 @@ impl NiwoeShell {
     pub(crate) fn hub_visible(&self) -> bool {
         self.launcher.state.open
             && !self.launcher.settings_open
-            && !self.panel_settings.open
+            && !self.settings.panel_settings.open
             && self.launcher.window_picker.is_none()
     }
 
@@ -68,7 +68,7 @@ impl NiwoeShell {
     pub(crate) fn prepare_hub(&mut self) {
         if self.hub_visible() && self.launcher.hub_hardware.is_none() {
             self.launcher.hub_hardware = Some(crate::sysinfo::hardware::Hardware::gather(
-                &self.system_info.os_name,
+                &self.settings.system_info.os_name,
             ));
         }
     }
@@ -102,7 +102,7 @@ impl NiwoeShell {
                 return;
             }
             Target::SettingsHome => {
-                self.open_settings_category(qh, self.settings_category);
+                self.open_settings_category(qh, self.settings.category);
                 return;
             }
             Target::AllApps => {

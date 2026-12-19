@@ -109,14 +109,31 @@ NiwoeShell {
             hits: Vec::new(),
             dirty: false,
         },
-        settings_category: crate::settings_view::SettingsCategory::default(),
-        settings_pinned_adding: false,
-        system_info,
-        user_accounts: Default::default(),
-        settings_refresh_tx,
-        settings_refresh_rx,
-        settings_refresh_inflight: std::collections::HashSet::new(),
-        printer_snapshot,
+        settings: super::shell::SettingsUi {
+            category: crate::settings_view::SettingsCategory::default(),
+            pinned_adding: false,
+            system_info,
+            user_accounts: Default::default(),
+            refresh_tx: settings_refresh_tx,
+            refresh_rx: settings_refresh_rx,
+            refresh_inflight: std::collections::HashSet::new(),
+            printers: printer_snapshot,
+            input_config: niwoe_config.input.clone(),
+            display_trial: None,
+            display_mode_dropdown_open: None,
+            display_pages: crate::settings_view::DisplayPages::default(),
+            provider_page: 0,
+            preview_widget_state: None,
+            hovered: false,
+            panel_settings: {
+                let mut panel = crate::control_center::panel_modules::PanelUi::default();
+                panel.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());
+                panel
+            },
+            return_to_panel: false,
+            control_center_nav: Default::default(),
+            search: String::new(),
+        },
         deck_mutation: Default::default(),
         seat: super::shell::SeatInput {
             keyboard: None,
@@ -147,7 +164,6 @@ NiwoeShell {
             cursor_themes: crate::cursor::scan_cursor_themes(),
             cursor_theme: crate::cursor::current_cursor_theme(),
         },
-        input_config: niwoe_config.input.clone(),
         workspace_settings: super::shell::WorkspaceSettings {
             config: niwoe_config.workspaces.clone(),
             reorder_sent: None,
@@ -155,7 +171,6 @@ NiwoeShell {
             page: 0,
             rename: None,
         },
-        display_trial: None,
         theme,
         font: RefCell::new(font),
         icon_cache,
@@ -193,21 +208,8 @@ NiwoeShell {
             workspace_indicator_dirty: true,
             occupied_unavailable_logged: false,
         },
-        display_mode_dropdown_open: None,
-        display_pages: crate::settings_view::DisplayPages::default(),
-        provider_page: 0,
-        ui_preview_widget_state: None,
         panel_widget_state: None,
-        settings_hovered: false,
-        panel_settings: {
-            let mut panel = crate::control_center::panel_modules::PanelUi::default();
-            panel.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());
-            panel
-        },
-        settings_return_to_panel: false,
-        control_center_nav: Default::default(),
         hub: Default::default(),
-        settings_search: String::new(),
         calendar: super::shell::CalendarPopup {
             dirty: true,
             open: false,

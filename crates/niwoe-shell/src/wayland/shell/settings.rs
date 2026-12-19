@@ -1,0 +1,27 @@
+//! The Control Center's settings pages: navigation, search, background refresh
+//! and the data the pages show.
+
+pub(crate) struct SettingsUi {
+    pub(crate) category: crate::settings_view::SettingsCategory,
+    pub(crate) pinned_adding: bool,
+    pub(crate) system_info: crate::sysinfo::SystemInfo,
+    pub(crate) user_accounts: crate::users::UserState,
+    pub(crate) refresh_tx: std::sync::mpsc::Sender<crate::settings_refresh::SettingsRefreshResult>,
+    pub(crate) refresh_rx:
+        std::sync::mpsc::Receiver<crate::settings_refresh::SettingsRefreshResult>,
+    pub(crate) refresh_inflight: std::collections::HashSet<crate::settings_view::SettingsCategory>,
+    pub(crate) printers: crate::printers::PrinterSnapshot,
+    pub(crate) input_config: niwoe_config::InputConfig,
+    pub(crate) display_trial: Option<crate::display_settings::Trial>,
+    pub(crate) display_mode_dropdown_open: Option<usize>,
+    pub(crate) display_pages: crate::settings_view::DisplayPages,
+    pub(crate) provider_page: usize,
+    pub(crate) preview_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
+    pub(crate) hovered: bool,
+    /// Leiste page of the Control Center (module order and draft).
+    pub(crate) panel_settings: crate::control_center::panel_modules::PanelUi,
+    /// Settings were opened from the Leiste page; closing them returns there.
+    pub(crate) return_to_panel: bool,
+    pub(crate) control_center_nav: crate::control_center::Navigation,
+    pub(crate) search: String,
+}

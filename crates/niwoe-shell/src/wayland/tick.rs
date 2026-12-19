@@ -127,7 +127,7 @@ impl NiwoeShell {
         if !self.audio.settled && now < self.audio.poll_until {
             consider(now + RECHECK);
         }
-        if let Some(trial) = &self.display_trial {
+        if let Some(trial) = &self.settings.display_trial {
             // Once a second for the countdown, and exactly at the end.
             consider(trial.deadline.min(now + RECHECK));
         }

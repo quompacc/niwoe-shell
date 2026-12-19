@@ -41,20 +41,20 @@ impl NiwoeShell {
             return true;
         }
         if key == Keysym::F8 {
-            self.control_center_nav.widget_focus = None;
-            self.control_center_nav.sidebar_focus =
+            self.settings.control_center_nav.widget_focus = None;
+            self.settings.control_center_nav.sidebar_focus =
                 pages().position(|page| page == self.control_center_page());
             self.draw_launcher(qh, RepaintReason::Keyboard);
             return true;
         }
-        if let Some(index) = self.control_center_nav.sidebar_focus {
+        if let Some(index) = self.settings.control_center_nav.sidebar_focus {
             match key {
                 Keysym::Tab | Keysym::ISO_Left_Tab => {
-                    self.control_center_nav.sidebar_focus = None;
-                    self.control_center_nav.widget_focus = None;
+                    self.settings.control_center_nav.sidebar_focus = None;
+                    self.settings.control_center_nav.widget_focus = None;
                 }
                 Keysym::Up | Keysym::Down | Keysym::Left | Keysym::Right => {
-                    self.control_center_nav.sidebar_focus = Some(next_page(
+                    self.settings.control_center_nav.sidebar_focus = Some(next_page(
                         index,
                         matches!(key, Keysym::Up | Keysym::Left),
                         pages().count(),
@@ -69,7 +69,7 @@ impl NiwoeShell {
                     return true;
                 }
                 Keysym::Escape => {
-                    self.control_center_nav.sidebar_focus = None;
+                    self.settings.control_center_nav.sidebar_focus = None;
                     self.draw_launcher(qh, RepaintReason::Keyboard);
                     return true;
                 }
@@ -79,14 +79,14 @@ impl NiwoeShell {
         if !self.launcher.settings_open {
             return false;
         }
-        if key == Keysym::space && self.control_center_nav.widget_focus.is_none() {
+        if key == Keysym::space && self.settings.control_center_nav.widget_focus.is_none() {
             return false;
         }
         if key == Keysym::Escape {
             match escape_target(
                 self.default_apps.picker_open.is_some(),
-                self.display_mode_dropdown_open.is_some(),
-                self.settings_category == crate::settings_view::SettingsCategory::Workspaces
+                self.settings.display_mode_dropdown_open.is_some(),
+                self.settings.category == crate::settings_view::SettingsCategory::Workspaces
                     && self.workspace_settings.open.is_some(),
             ) {
                 Dismiss::AppPicker => self.dispatch_widget_action(
@@ -94,12 +94,12 @@ impl NiwoeShell {
                     crate::widget_action::WidgetAction::DefaultAppsClosePicker,
                 ),
                 Dismiss::DisplayModes => {
-                    self.display_mode_dropdown_open = None;
+                    self.settings.display_mode_dropdown_open = None;
                     self.draw_launcher(qh, RepaintReason::Keyboard);
                 }
                 Dismiss::WorkspaceDetails => {
                     self.close_workspace_details();
-                    self.control_center_nav.widget_focus = None;
+                    self.settings.control_center_nav.widget_focus = None;
                     self.draw_launcher(qh, RepaintReason::Keyboard);
                 }
                 Dismiss::Page => return false,
@@ -126,10 +126,11 @@ impl NiwoeShell {
         };
         let targets = crate::widget_traversal::focus_targets(tree.as_ref(), &layout, viewport);
         if targets.is_empty() {
-            self.control_center_nav.widget_focus = None;
+            self.settings.control_center_nav.widget_focus = None;
             return true;
         }
         let current = self
+            .settings
             .control_center_nav
             .widget_focus
             .and_then(|id| targets.iter().position(|(candidate, _)| *candidate == id));
@@ -148,7 +149,7 @@ impl NiwoeShell {
                 None if backwards => targets.len() - 1,
                 None => 0,
             };
-            self.control_center_nav.widget_focus = Some(targets[next].0);
+            self.settings.control_center_nav.widget_focus = Some(targets[next].0);
         }
         self.draw_launcher(qh, RepaintReason::Keyboard);
         true

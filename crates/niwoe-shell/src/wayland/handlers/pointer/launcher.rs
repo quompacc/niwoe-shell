@@ -30,7 +30,7 @@ macro_rules! handle_launcher_pointer {
             if $shell.control_center_visible()
                 && matches!($event.kind, PointerEventKind::Press { .. })
             {
-                $shell.control_center_nav = Default::default();
+                $shell.settings.control_center_nav = Default::default();
                 $shell.launcher.dirty = true;
             }
 
@@ -191,17 +191,17 @@ macro_rules! handle_launcher_pointer {
                             };
                             let path = niwoe_ui::hit_test(&layout, pos);
                             let clicked_path = super::pointer_state::detect_click(
-                                $shell.ui_preview_widget_state.as_ref(),
+                                $shell.settings.preview_widget_state.as_ref(),
                                 &ev,
                                 path.as_ref(),
                             );
                             let new_state = super::pointer_state::apply_pointer_event(
-                                $shell.ui_preview_widget_state.clone(),
+                                $shell.settings.preview_widget_state.clone(),
                                 &ev,
                                 path,
                             );
-                            if new_state != $shell.ui_preview_widget_state {
-                                $shell.ui_preview_widget_state = new_state;
+                            if new_state != $shell.settings.preview_widget_state {
+                                $shell.settings.preview_widget_state = new_state;
                                 $shell.draw_launcher($qh, RepaintReason::Pointer);
                             }
                             if let Some(clicked_path) = clicked_path {
