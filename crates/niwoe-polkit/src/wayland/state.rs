@@ -61,7 +61,7 @@ impl AppState {
             action_id: req.action_id,
             cookie: req.cookie,
             identity,
-            password: Zeroizing::new(String::new()),
+            password: password::new(),
             status: ui::Status::Idle,
             retries: 0,
             shown_at: None,
@@ -112,7 +112,7 @@ impl AppState {
         } else {
             active.retries += 1;
             active.status = ui::Status::Failed;
-            active.password = Zeroizing::new(String::new());
+            password::clear(&mut active.password);
             warn!(retries = active.retries, "polkit: PAM failure");
             if active.retries >= 3 {
                 info!("polkit: too many failures; declining");
@@ -315,8 +315,7 @@ impl AppState {
                 active.status = ui::Status::Checking;
                 let username = active.identity.username.clone();
                 let cookie = active.cookie.clone();
-                let password =
-                    std::mem::replace(&mut active.password, Zeroizing::new(String::new()));
+                let password = std::mem::replace(&mut active.password, password::new());
                 // Stash for redraw: show "Checking" but keep password
                 // count at 0. We took it out so the user can keep
                 // typing while PAM is running; on failure we wipe.
@@ -337,16 +336,27 @@ impl AppState {
                 true
             }
             xkb::Keysym::BackSpace => {
-                active.password.pop();
+                password::backspace(&mut active.password);
                 if active.status == ui::Status::Failed {
                     active.status = ui::Status::Idle;
                 }
                 true
             }
             _ => {
-                let utf8 = xkb_state.key_get_utf8(keycode.into());
-                if !utf8.is_empty() && !utf8.chars().any(|c| c.is_control()) {
-                    active.password.push_str(&utf8);
+                // Zeroed on drop like the password itself.
+                let utf8 = Zeroizing::new(xkb_state.key_get_utf8(keycode.into()));
+                if utf8.is_empty() || utf8.chars().any(|c| c.is_control()) {
+                    return false;
+                }
+                // Input beyond the fixed buffer is refused, never reallocated.
+                let mut added = false;
+                for ch in utf8.chars() {
+                    if !password::push(&mut active.password, ch) {
+                        break;
+                    }
+                    added = true;
+                }
+                if added {
                     if active.status == ui::Status::Failed {
                         active.status = ui::Status::Idle;
                     }

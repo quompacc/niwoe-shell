@@ -6,6 +6,7 @@
 mod auth;
 mod dbus;
 mod details;
+mod password;
 mod singleton;
 mod ui;
 mod wayland;

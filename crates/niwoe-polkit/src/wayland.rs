@@ -29,7 +29,7 @@ use xkbcommon::xkb;
 use zeroize::Zeroizing;
 
 use crate::dbus::{AuthRequest, Identity, Outcome};
-use crate::ui;
+use crate::{password, ui};
 
 fn create_anonymous_shm() -> std::io::Result<OwnedFd> {
     // SAFETY: the name is a static NUL-terminated C string.
