@@ -1,18 +1,18 @@
 macro_rules! handle_overlays_and_desktop_pointer {
     ($shell:ident, $qh:ident, $event:ident) => {{
-        $shell.pointer_surface = if &$event.surface == $shell.desktop_menu_layer.wl_surface() {
+        $shell.pointer_surface = if &$event.surface == $shell.surfaces.desktop_menu.layer.wl_surface() {
             SurfaceKind::DesktopMenu
-        } else if &$event.surface == $shell.desktop_layer.wl_surface() {
+        } else if &$event.surface == $shell.surfaces.desktop.layer.wl_surface() {
             SurfaceKind::Desktop
-        } else if &$event.surface == $shell.panel.wl_surface() {
+        } else if &$event.surface == $shell.surfaces.panel.layer.wl_surface() {
             SurfaceKind::Panel
-        } else if &$event.surface == $shell.launcher_layer.wl_surface() {
+        } else if &$event.surface == $shell.surfaces.launcher.layer.wl_surface() {
             SurfaceKind::Launcher
-        } else if &$event.surface == $shell.calendar_layer.wl_surface() {
+        } else if &$event.surface == $shell.surfaces.calendar.layer.wl_surface() {
             SurfaceKind::Calendar
-        } else if &$event.surface == $shell.workspace_layer.wl_surface() {
+        } else if &$event.surface == $shell.surfaces.workspace.layer.wl_surface() {
             SurfaceKind::WorkspacePopup
-        } else if &$event.surface == $shell.network_layer.wl_surface() {
+        } else if &$event.surface == $shell.surfaces.network.layer.wl_surface() {
             SurfaceKind::NetworkPopup
         } else {
             SurfaceKind::None
@@ -31,7 +31,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
 
         // Toasts and the history take clicks only on their cards (input
         // region); they act in place and leave the other popups alone.
-        if &$event.surface == $shell.notification_layer.wl_surface() {
+        if &$event.surface == $shell.surfaces.notification.layer.wl_surface() {
             if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
                 $shell.handle_notification_click($qh, $event.position.0, $event.position.1);
             }
@@ -40,7 +40,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
 
         // Wi-Fi password modal grabs the input focus while open; route its
         // pointer events directly and skip the rest of the surface cascade.
-        if &$event.surface == $shell.wifi_modal_layer.wl_surface() {
+        if &$event.surface == $shell.surfaces.wifi_modal.layer.wl_surface() {
             if $shell.wifi_modal_open {
                 $shell.handle_wifi_modal_pointer($qh, $event);
             }

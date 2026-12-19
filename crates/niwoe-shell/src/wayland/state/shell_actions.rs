@@ -4,7 +4,7 @@ impl NiwoeShell {
             return false;
         }
         self.shared_popup = SharedPopup::None;
-        self.network_layer
+        self.surfaces.network.layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_status_notifier_menu(reason);
         true
@@ -69,7 +69,7 @@ impl NiwoeShell {
         self.close_workspace_details();
         self.search_query.clear();
         self.hub_hovered = None;
-        self.launcher_layer
+        self.surfaces.launcher.layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_launcher(CommitReason::Input);
         self.draw_panel(qh, reason);

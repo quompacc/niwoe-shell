@@ -14,7 +14,7 @@ impl NiwoeShell {
             .find(|zone| matches!(zone.action, super::ClickAction::ToggleWorkspacePopup));
         trigger.map_or(crate::WORKSPACE_POPUP_LEFT_MARGIN, |zone| {
             margin(
-                self.width as i32,
+                self.surfaces.panel.width as i32,
                 zone.rect.x + zone.rect.w / 2,
                 crate::WORKSPACE_POPUP_WIDTH as i32,
                 crate::POPUP_SHADOW_PAD,

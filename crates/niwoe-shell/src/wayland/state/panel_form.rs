@@ -16,7 +16,7 @@ impl NiwoeShell {
         screenshot_icon: Option<tiny_skia::Pixmap>,
     ) -> crate::panel_view::PanelInputs<'a> {
         crate::panel_view::PanelInputs {
-            width: self.width,
+            width: self.surfaces.panel.width,
             window_entries,
             network_state: self.network_controller.state(),
             audio_snapshot: &self.audio_snapshot,

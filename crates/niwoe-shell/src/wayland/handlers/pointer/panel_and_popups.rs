@@ -9,7 +9,7 @@ macro_rules! handle_panel_and_popups_pointer {
                     &crate::ui::tokens::theme_from_config(&$shell.theme),
                 );
                 let pixel_size = niwoe_ui::PixelSize {
-                    width: $shell.width,
+                    width: $shell.surfaces.panel.width,
                     height: crate::PANEL_SURFACE_HEIGHT,
                 };
                 if let Ok(layout) = niwoe_ui::compute_layout(&*tree, pixel_size) {
@@ -110,8 +110,8 @@ macro_rules! handle_panel_and_popups_pointer {
                 PointerEventKind::Press { button: 0x110, .. }
                     if !$shell.shared_popup.is_status_notifier_menu() && !$shell.shared_popup.is_audio() =>
                 {
-                    let card_w = $shell.network_width.saturating_sub(pad2);
-                    let card_h = $shell.network_height.saturating_sub(pad2);
+                    let card_w = $shell.surfaces.network.width.saturating_sub(pad2);
+                    let card_h = $shell.surfaces.network.height.saturating_sub(pad2);
                     if let Some(crate::network_popup::NetworkPopupHit::Quick(
                         crate::quick_settings_popup::QuickSettingsHit::Volume(percent),
                     )) = crate::network_popup::popup_hit_test(card_w, card_h, px, py)
@@ -237,8 +237,8 @@ macro_rules! handle_panel_and_popups_pointer {
                             None => Some(crate::wayland::ClickAction::ToggleAudioPopup),
                         }
                     } else {
-                        let card_w = $shell.network_width.saturating_sub(pad2);
-                        let card_h = $shell.network_height.saturating_sub(pad2);
+                        let card_w = $shell.surfaces.network.width.saturating_sub(pad2);
+                        let card_h = $shell.surfaces.network.height.saturating_sub(pad2);
                         match crate::network_popup::popup_hit_test(card_w, card_h, px, py) {
                             Some(crate::network_popup::NetworkPopupHit::Quick(hit)) => {
                                 $shell.dispatch_deck_action($qh, hit);

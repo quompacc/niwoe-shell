@@ -4,16 +4,16 @@ impl NiwoeShell {
             "draw_calendar_popup: reason={:?} open={} configured={} calendar_dirty={} commit_expected={}",
             reason,
             self.calendar_popup_open,
-            self.calendar_configured,
+            self.surfaces.calendar.configured,
             self.calendar_dirty,
-            self.calendar_popup_open && self.calendar_configured
+            self.calendar_popup_open && self.surfaces.calendar.configured
         );
-        if !self.calendar_popup_open || !self.calendar_configured {
+        if !self.calendar_popup_open || !self.surfaces.calendar.configured {
             return;
         }
 
-        let surface_w = self.calendar_width;
-        let surface_h = self.calendar_height;
+        let surface_w = self.surfaces.calendar.width;
+        let surface_h = self.surfaces.calendar.height;
         let card_w = CALENDAR_POPUP_WIDTH;
         let card_h = CALENDAR_POPUP_HEIGHT;
 
@@ -177,24 +177,24 @@ impl NiwoeShell {
     pub(crate) fn unmap_calendar_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_calendar_popup: reason={:?} open={} configured={} surface=calendar attach_none=true commit=true",
-            reason, self.calendar_popup_open, self.calendar_configured
+            reason, self.calendar_popup_open, self.surfaces.calendar.configured
         );
         crate::wayland::render::unmap_layer_surface(
-            &self.calendar_layer,
+            &self.surfaces.calendar.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
         // An unmapped layer surface starts over: no buffer until niri has
         // configured it again (see the open path).
-        self.calendar_configured = false;
+        self.surfaces.calendar.configured = false;
         self.calendar_dirty = false;
     }
 
     pub(crate) fn draw_workspace_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.workspace_popup_open || !self.workspace_configured {
+        if !self.workspace_popup_open || !self.surfaces.workspace.configured {
             return;
         }
-        let surface_w = self.workspace_width;
-        let surface_h = self.workspace_height;
+        let surface_w = self.surfaces.workspace.width;
+        let surface_h = self.surfaces.workspace.height;
         let card_w = WORKSPACE_POPUP_WIDTH;
         let card_h = WORKSPACE_POPUP_HEIGHT;
         let active_workspace = self.panel_active_workspace() as u32;
@@ -230,15 +230,15 @@ impl NiwoeShell {
     pub(crate) fn unmap_workspace_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_workspace_popup: reason={:?} open={} configured={} surface=workspace attach_none=true commit=true",
-            reason, self.workspace_popup_open, self.workspace_configured
+            reason, self.workspace_popup_open, self.surfaces.workspace.configured
         );
         crate::wayland::render::unmap_layer_surface(
-            &self.workspace_layer,
+            &self.surfaces.workspace.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
         // An unmapped layer surface starts over: no buffer until niri has
         // configured it again (see the open path).
-        self.workspace_configured = false;
+        self.surfaces.workspace.configured = false;
         self.workspace_dirty = false;
     }
 }

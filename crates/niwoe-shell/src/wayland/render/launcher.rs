@@ -16,10 +16,10 @@ impl NiwoeShell {
     /// settings both float as a card; settings in the work area's centre.
     pub(crate) fn launcher_card_rect(&self) -> (i32, i32, u32, u32) {
         if self.control_center_visible() {
-            niwoe_tokens::ControlCenter::DEFAULT.card_rect(self.launcher_width, self.launcher_height)
+            niwoe_tokens::ControlCenter::DEFAULT.card_rect(self.surfaces.launcher.width, self.surfaces.launcher.height)
         } else {
             self.launcher_geometry()
-                .fitted_rect(self.launcher_width, self.launcher_height)
+                .fitted_rect(self.surfaces.launcher.width, self.surfaces.launcher.height)
         }
     }
 
@@ -44,18 +44,18 @@ impl NiwoeShell {
             "draw_launcher: reason={:?} open={} configured={} launcher_dirty={} commit_expected={}",
             reason,
             self.launcher_state.open,
-            self.launcher_configured,
+            self.surfaces.launcher.configured,
             self.launcher_dirty,
-            self.launcher_configured && self.launcher_state.open
+            self.surfaces.launcher.configured && self.launcher_state.open
         );
-        if !self.launcher_configured || !self.launcher_state.open {
+        if !self.surfaces.launcher.configured || !self.launcher_state.open {
             if !self.launcher_state.open {
                 self.panel_preview.clear();
             }
             // open=true configured=false means the layer configure never arrived.
             debug!(
                 "draw_launcher skipped: reason={:?} open={} configured={}",
-                reason, self.launcher_state.open, self.launcher_configured
+                reason, self.launcher_state.open, self.surfaces.launcher.configured
             );
             return;
         }
@@ -63,19 +63,19 @@ impl NiwoeShell {
         self.repaint_stats.record_launcher(reason);
 
         let width = if self.launcher_is_fullscreen {
-            self.launcher_width
+            self.surfaces.launcher.width
         } else {
             LAUNCHER_WIDTH
         };
         let height = if self.launcher_is_fullscreen {
-            self.launcher_height
+            self.surfaces.launcher.height
         } else {
             LAUNCHER_HEIGHT
         };
         debug!(
             "draw_launcher size: configured={}x{} effective={}x{} desired={}x{}",
-            self.launcher_width,
-            self.launcher_height,
+            self.surfaces.launcher.width,
+            self.surfaces.launcher.height,
             width,
             height,
             LAUNCHER_WIDTH,
@@ -229,7 +229,7 @@ impl NiwoeShell {
         round_buffer_corners(&mut content, lw, lh, launcher_radius);
 
         {
-            let Some((buf, canvas)) = self.launcher_memory.canvas(&self.shm, width, height) else {
+            let Some((buf, canvas)) = self.surfaces.launcher.buffer.canvas(&self.shm, width, height) else {
                 warn!(
                     "launcher buffer unavailable: reason={:?} width={} height={}",
                     reason, width, height
@@ -310,10 +310,10 @@ impl NiwoeShell {
             };
             self.glass
                 .set(&mut self.glass_surfaces.launcher, std::iter::once(glass));
-            self.launcher_layer
+            self.surfaces.launcher.layer
                 .wl_surface()
                 .damage_buffer(0, 0, width as i32, height as i32);
-            if let Err(err) = buf.attach_to(self.launcher_layer.wl_surface()) {
+            if let Err(err) = buf.attach_to(self.surfaces.launcher.layer.wl_surface()) {
                 warn!(
                     "launcher buffer attach failed: reason={:?} width={} height={} error={}",
                     reason, width, height, err
@@ -338,27 +338,27 @@ impl NiwoeShell {
             "unmap_launcher: reason={:?} open={} configured={} surface=launcher attach_none=true commit=true",
             reason,
             self.launcher_state.open,
-            self.launcher_configured
+            self.surfaces.launcher.configured
         );
-        self.launcher_layer.wl_surface().attach(None, 0, 0);
+        self.surfaces.launcher.layer.wl_surface().attach(None, 0, 0);
         self.commit_surface(CommitSurfaceKind::Launcher, reason);
         // The null buffer is committed: give the full-screen memory back.
-        self.launcher_memory.release();
+        self.surfaces.launcher.buffer.release();
         crate::render_scratch::release_large();
         // See unmap_layer_surface: the reset surface would come back on the
         // Background layer, behind every window.
-        self.launcher_layer
+        self.surfaces.launcher.layer
             .set_layer(smithay_client_toolkit::shell::wlr_layer::Layer::Top);
         // The unmap also reset anchors and size: no anchors with width 0
         // would make the next commit (a second close, as locking does) a
         // protocol error that ends the shell. Keep a valid state pending.
-        self.launcher_layer.set_anchor(
+        self.surfaces.launcher.layer.set_anchor(
             smithay_client_toolkit::shell::wlr_layer::Anchor::TOP
                 | smithay_client_toolkit::shell::wlr_layer::Anchor::BOTTOM
                 | smithay_client_toolkit::shell::wlr_layer::Anchor::LEFT
                 | smithay_client_toolkit::shell::wlr_layer::Anchor::RIGHT,
         );
-        self.launcher_layer.set_size(0, 0);
+        self.surfaces.launcher.layer.set_size(0, 0);
         self.launcher_dirty = false;
     }
 }

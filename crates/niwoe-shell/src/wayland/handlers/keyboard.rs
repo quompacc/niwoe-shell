@@ -26,17 +26,17 @@ impl KeyboardHandler for NiwoeShell {
         _: &[u32],
         _: &[Keysym],
     ) {
-        self.keyboard_focus = if self.launcher_layer.wl_surface() == surface {
+        self.keyboard_focus = if self.surfaces.launcher.layer.wl_surface() == surface {
             SurfaceKind::Launcher
-        } else if self.calendar_layer.wl_surface() == surface {
+        } else if self.surfaces.calendar.layer.wl_surface() == surface {
             SurfaceKind::Calendar
-        } else if self.workspace_layer.wl_surface() == surface {
+        } else if self.surfaces.workspace.layer.wl_surface() == surface {
             SurfaceKind::WorkspacePopup
-        } else if self.network_layer.wl_surface() == surface {
+        } else if self.surfaces.network.layer.wl_surface() == surface {
             SurfaceKind::NetworkPopup
-        } else if self.panel.wl_surface() == surface {
+        } else if self.surfaces.panel.layer.wl_surface() == surface {
             SurfaceKind::Panel
-        } else if self.desktop_menu_layer.wl_surface() == surface {
+        } else if self.surfaces.desktop_menu.layer.wl_surface() == surface {
             SurfaceKind::DesktopMenu
         } else {
             SurfaceKind::None
@@ -44,7 +44,7 @@ impl KeyboardHandler for NiwoeShell {
         if self.launcher_state.open {
             debug!(
                 "launcher keyboard focus enter: focus={:?} open={} configured={}",
-                self.keyboard_focus, self.launcher_state.open, self.launcher_configured
+                self.keyboard_focus, self.launcher_state.open, self.surfaces.launcher.configured
             );
         }
     }

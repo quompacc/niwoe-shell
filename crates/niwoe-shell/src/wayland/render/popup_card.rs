@@ -32,19 +32,19 @@ impl NiwoeShell {
         );
         let (slot, glass_surface, layer) = match target {
             CardSurface::Calendar => (
-                &mut self.calendar_buffer,
+                &mut self.surfaces.calendar.buffer,
                 &mut self.glass_surfaces.calendar,
-                &self.calendar_layer,
+                &self.surfaces.calendar.layer,
             ),
             CardSurface::Workspace => (
-                &mut self.workspace_buffer,
+                &mut self.surfaces.workspace.buffer,
                 &mut self.glass_surfaces.workspace,
-                &self.workspace_layer,
+                &self.surfaces.workspace.layer,
             ),
             CardSurface::Shared => (
-                &mut self.network_buffer,
+                &mut self.surfaces.network.buffer,
                 &mut self.glass_surfaces.network,
-                &self.network_layer,
+                &self.surfaces.network.layer,
             ),
         };
         let stride = buffer::shm_buffer_stride(surface_w);

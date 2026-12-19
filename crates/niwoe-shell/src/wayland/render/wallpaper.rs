@@ -2,15 +2,15 @@ impl NiwoeShell {
     /// Ask for the wallpaper at the desktop's size. Cheap when nothing
     /// changed: the renderer drops a request equal to the last one.
     pub(crate) fn request_wallpaper(&mut self) {
-        if !self.desktop_configured {
+        if !self.surfaces.desktop.configured {
             return;
         }
         self.wallpaper.request(crate::wallpaper_render::Request {
             path: self.wallpaper_path.clone(),
             mode: self.wallpaper_mode,
             theme_name: self.theme_name.clone(),
-            width: self.desktop_width,
-            height: self.desktop_height,
+            width: self.surfaces.desktop.width,
+            height: self.surfaces.desktop.height,
             background: self.theme.colors.background,
         });
     }
@@ -23,7 +23,7 @@ impl NiwoeShell {
         self.backdrop = frame.backdrop;
         self.bar_backdrop = frame.bar_backdrop;
         self.update_glass(qh);
-        if (frame.width, frame.height) != (self.desktop_width, self.desktop_height) {
+        if (frame.width, frame.height) != (self.surfaces.desktop.width, self.surfaces.desktop.height) {
             // The desktop was resized meanwhile; a newer request is running.
             return;
         }
@@ -31,21 +31,21 @@ impl NiwoeShell {
             // A wallpaper still held by niri is not drawn over: it gets a
             // fresh pool and the old one goes once niri lets go of it.
             let Some((buf, canvas)) =
-                self.desktop_memory
+                self.surfaces.desktop.buffer
                     .canvas(&self.shm, frame.width, frame.height)
             else {
                 warn!("wallpaper buffer unavailable");
                 return;
             };
             canvas.copy_from_slice(&frame.pixels);
-            if let Err(err) = buf.attach_to(self.desktop_layer.wl_surface()) {
+            if let Err(err) = buf.attach_to(self.surfaces.desktop.layer.wl_surface()) {
                 warn!("wallpaper attach failed: {err}");
                 return;
             }
-            self.desktop_layer
+            self.surfaces.desktop.layer
                 .wl_surface()
                 .damage_buffer(0, 0, frame.width as i32, frame.height as i32);
-            self.desktop_layer.commit();
+            self.surfaces.desktop.layer.commit();
             self.desktop_mapped = true;
             info!("wallpaper shown: {}x{}", frame.width, frame.height);
         }

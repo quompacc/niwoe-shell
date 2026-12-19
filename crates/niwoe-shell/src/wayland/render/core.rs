@@ -162,24 +162,24 @@ impl NiwoeShell {
             reason
         );
         match surface_kind {
-            CommitSurfaceKind::Panel => self.panel.commit(),
-            CommitSurfaceKind::Launcher => self.launcher_layer.commit(),
+            CommitSurfaceKind::Panel => self.surfaces.panel.layer.commit(),
+            CommitSurfaceKind::Launcher => self.surfaces.launcher.layer.commit(),
         }
     }
     pub(crate) fn draw_panel(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
         debug!(
             "draw_panel: reason={:?} configured={} width={} launcher_open={} commit_expected={}",
             reason,
-            self.panel_configured,
-            self.width,
+            self.surfaces.panel.configured,
+            self.surfaces.panel.width,
             self.launcher_state.open,
-            self.panel_configured && self.width > 0
+            self.surfaces.panel.configured && self.surfaces.panel.width > 0
         );
 
-        if !self.panel_configured || self.width == 0 {
+        if !self.surfaces.panel.configured || self.surfaces.panel.width == 0 {
             debug!(
                 "draw_panel skipped: reason={:?} configured={} width={}",
-                reason, self.panel_configured, self.width
+                reason, self.surfaces.panel.configured, self.surfaces.panel.width
             );
             return;
         }
@@ -187,7 +187,7 @@ impl NiwoeShell {
 
         let panel_active_workspace = self.panel_active_workspace();
         let panel_window_entries = self.panel_window_entries(panel_active_workspace);
-        let width = self.width;
+        let width = self.surfaces.panel.width;
         let height = crate::PANEL_SURFACE_HEIGHT;
         let clock = if self.last_clock.is_empty() {
             time::formatted_time()
@@ -226,7 +226,7 @@ impl NiwoeShell {
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
                 &mut self.pool,
-                &mut self.panel_buffer,
+                &mut self.surfaces.panel.buffer,
                 width,
                 height,
                 stride,
@@ -239,7 +239,7 @@ impl NiwoeShell {
                 return;
             };
             let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.panel_buffer = None;
+                self.surfaces.panel.buffer = None;
                 if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
                     continue;
                 }
@@ -310,14 +310,14 @@ impl NiwoeShell {
                         r: radius,
                     }),
             );
-            if let Err(err) = buf.attach_to(self.panel.wl_surface()) {
+            if let Err(err) = buf.attach_to(self.surfaces.panel.layer.wl_surface()) {
                 warn!(
                     "panel buffer attach failed: reason={:?} width={} height={} error={}",
                     reason, width, height, err
                 );
                 return;
             }
-            self.panel
+            self.surfaces.panel.layer
                 .wl_surface()
                 .damage_buffer(0, 0, width as i32, height as i32);
             self.commit_surface(

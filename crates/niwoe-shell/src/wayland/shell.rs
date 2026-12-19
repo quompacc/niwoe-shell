@@ -7,11 +7,7 @@ use smithay_client_toolkit::{
     reexports::calloop::channel as cchannel,
     registry::RegistryState,
     seat::SeatState,
-    shell::wlr_layer::LayerSurface,
-    shm::{
-        slot::{Buffer, SlotPool},
-        Shm,
-    },
+    shm::{slot::SlotPool, Shm},
 };
 use wayland_client::protocol::{wl_keyboard, wl_pointer};
 
@@ -228,33 +224,12 @@ pub(crate) struct NiwoeShell {
     pub(crate) seat_state: SeatState,
     pub(crate) output_state: OutputState,
     pub(crate) shm: Shm,
-    pub(crate) desktop_layer: LayerSurface,
-    pub(crate) desktop_menu_layer: LayerSurface,
-    pub(crate) panel: LayerSurface,
-    pub(crate) launcher_layer: LayerSurface,
-    pub(crate) calendar_layer: LayerSurface,
-    pub(crate) workspace_layer: LayerSurface,
-    pub(crate) network_layer: LayerSurface,
-    pub(crate) notification_layer: LayerSurface,
-    pub(crate) desktop_configured: bool,
+    /// The layer surfaces with their buffers, sizes and configure state.
+    pub(crate) surfaces: super::layer_slot::Surfaces,
     /// Whether the background surface carries a wallpaper buffer.
     pub(crate) desktop_mapped: bool,
-    pub(crate) desktop_menu_configured: bool,
-    pub(crate) panel_configured: bool,
-    pub(crate) launcher_configured: bool,
-    pub(crate) calendar_configured: bool,
-    pub(crate) workspace_configured: bool,
-    pub(crate) network_configured: bool,
-    pub(crate) notification_configured: bool,
     pub(crate) desktop_menu_open: bool,
     pub(crate) desktop_menu_opened_at: Option<std::time::Instant>,
-    // Wi-Fi password modal: centered overlay. Grabs
-    // the keyboard while shown so the typed password never leaks to type-to-
-    // search. The SSID + typed characters live in `wifi_password_prompt` /
-    // `wifi_password_input`.
-    pub(crate) wifi_modal_layer: LayerSurface,
-    pub(crate) wifi_modal_configured: bool,
-    pub(crate) wifi_modal_buffer: Option<Buffer>,
     pub(crate) wifi_modal_open: bool,
     pub(crate) wifi_modal_hover: Option<crate::wifi_password_modal::ModalButton>,
     // Settings -> Standard-Apps page state.
@@ -264,33 +239,15 @@ pub(crate) struct NiwoeShell {
     pub(crate) default_apps_picker_open: Option<crate::default_apps::DefaultAppCategory>,
     pub(crate) default_apps_status: crate::default_apps::refresh::UiState,
     pub(crate) default_apps_page: usize,
-    pub(crate) panel_buffer: Option<Buffer>,
-    /// Full-screen surfaces: memory of their own, dropped when they hide.
-    pub(crate) desktop_menu_memory: crate::surface_memory::SurfaceMemory,
-    pub(crate) launcher_memory: crate::surface_memory::SurfaceMemory,
-    pub(crate) calendar_buffer: Option<Buffer>,
-    pub(crate) workspace_buffer: Option<Buffer>,
-    pub(crate) network_buffer: Option<Buffer>,
-    pub(crate) desktop_memory: crate::surface_memory::SurfaceMemory,
     pub(crate) wallpaper: crate::wallpaper_render::Renderer,
     /// Blur behind the glass surfaces, and what lies behind it.
     pub(crate) glass: super::glass::Glass,
     pub(crate) glass_surfaces: super::glass::GlassSurfaces,
     /// To create the layer surfaces again after niri closed them.
     pub(crate) layer_shell: smithay_client_toolkit::shell::wlr_layer::LayerShell,
-    /// niri closed the surfaces; rebuild after this dispatch (`surfaces.rs`).
-    pub(crate) surfaces_lost: bool,
-    pub(crate) surface_rebuild_attempts: u8,
     pub(crate) backdrop: niwoe_tokens::Backdrop,
     pub(crate) bar_backdrop: niwoe_tokens::Backdrop,
-    pub(crate) notification_buffer: Option<Buffer>,
     pub(crate) pool: SlotPool,
-    pub(crate) width: u32,
-    pub(crate) desktop_width: u32,
-    pub(crate) desktop_height: u32,
-    /// The menu card with its shadow pad (the part that is drawn).
-    pub(crate) desktop_menu_width: u32,
-    pub(crate) desktop_menu_height: u32,
     /// The menu's layer while open: the whole output, so a click beside
     /// the card (also into a window) closes the menu.
     pub(crate) desktop_menu_full: (u32, u32),
@@ -302,17 +259,9 @@ pub(crate) struct NiwoeShell {
     pub(crate) settings_workspace_open: Option<usize>,
     pub(crate) settings_workspace_page: usize,
     pub(crate) settings_workspace_rename: Option<String>,
-    pub(crate) launcher_width: u32,
-    pub(crate) launcher_height: u32,
     pub(crate) launcher_is_fullscreen: bool,
     pub(crate) launcher_visual_x: i32,
     pub(crate) launcher_visual_y: i32,
-    pub(crate) calendar_width: u32,
-    pub(crate) calendar_height: u32,
-    pub(crate) workspace_width: u32,
-    pub(crate) workspace_height: u32,
-    pub(crate) network_width: u32,
-    pub(crate) network_height: u32,
     pub(crate) audio_width: u32,
     pub(crate) audio_height: u32,
     /// True while the pointer is dragging the volume slider in the volume OSD, so
@@ -330,8 +279,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) volume_osd_height: u32,
     pub(crate) status_notifier_menu_width: u32,
     pub(crate) status_notifier_menu_height: u32,
-    pub(crate) notification_width: u32,
-    pub(crate) notification_height: u32,
     // Hover tracking
     // Current popup window IDs (ordered for display)
     // Cache: window_id -> (width, height, xrgb8888 bytes)

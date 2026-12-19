@@ -276,17 +276,17 @@ impl NiwoeShell {
     /// surfaces after this dispatch, once an output is there.
     pub(crate) fn surfaces_lost(&mut self) {
         warn!("shell surfaces closed by the compositor; rebuilding them when an output is there");
-        self.surfaces_lost = true;
+        self.surfaces.lost = true;
     }
 
     /// An output appeared: a lost set may try again.
     pub(crate) fn output_appeared(&mut self) {
-        self.surface_rebuild_attempts = 0;
+        self.surfaces.rebuild_attempts = 0;
     }
 
     /// The panel was configured: the current set works.
     pub(crate) fn surfaces_working(&mut self) {
-        self.surface_rebuild_attempts = 0;
+        self.surfaces.rebuild_attempts = 0;
     }
 
     /// Called after every dispatch. Rebuilds the surfaces when they were lost
@@ -294,31 +294,23 @@ impl NiwoeShell {
     pub(crate) fn restore_surfaces(&mut self, qh: &QueueHandle<NiwoeShell>) {
         let has_output = self.output_state.outputs().next().is_some();
         if !should_rebuild(
-            self.surfaces_lost,
+            self.surfaces.lost,
             has_output,
-            self.surface_rebuild_attempts,
+            self.surfaces.rebuild_attempts,
         ) {
             return;
         }
-        self.surfaces_lost = false;
-        self.surface_rebuild_attempts += 1;
+        self.surfaces.lost = false;
+        self.surfaces.rebuild_attempts += 1;
         info!(
-            attempt = self.surface_rebuild_attempts,
+            attempt = self.surfaces.rebuild_attempts,
             "rebuilding shell surfaces"
         );
 
         let layers = Layers::create(self.glass.compositor(), &self.layer_shell, qh);
         // The old blur objects go before the surfaces they belong to.
         self.glass_surfaces = self.glass.surfaces(&layers, qh);
-        self.desktop_layer = layers.desktop;
-        self.desktop_menu_layer = layers.desktop_menu;
-        self.wifi_modal_layer = layers.wifi_modal;
-        self.panel = layers.panel;
-        self.launcher_layer = layers.launcher;
-        self.calendar_layer = layers.calendar;
-        self.workspace_layer = layers.workspace;
-        self.network_layer = layers.network;
-        self.notification_layer = layers.notification;
+        self.surfaces.replace_layers(layers);
         self.reset_surface_state();
         super::init::commit_new_surfaces(self);
         self.draw_panel(qh, RepaintReason::LayerConfigure);
@@ -326,26 +318,9 @@ impl NiwoeShell {
 
     /// Fresh surfaces know nothing: no size, no buffer, nothing open.
     fn reset_surface_state(&mut self) {
-        self.desktop_configured = false;
-        self.desktop_menu_configured = false;
-        self.panel_configured = false;
-        self.launcher_configured = false;
-        self.calendar_configured = false;
-        self.workspace_configured = false;
-        self.network_configured = false;
-        self.notification_configured = false;
-        self.wifi_modal_configured = false;
-        self.desktop_memory.release();
+        self.surfaces.reset();
         self.desktop_mapped = false;
         self.wallpaper.forget();
-        self.desktop_menu_memory.release();
-        self.panel_buffer = None;
-        self.launcher_memory.release();
-        self.calendar_buffer = None;
-        self.workspace_buffer = None;
-        self.network_buffer = None;
-        self.notification_buffer = None;
-        self.wifi_modal_buffer = None;
         self.notification_mapped = false;
         self.panel_last_signature = None;
         self.launcher_state.open = false;

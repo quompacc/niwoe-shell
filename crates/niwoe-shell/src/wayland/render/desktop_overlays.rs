@@ -5,8 +5,8 @@ impl NiwoeShell {
         let n = crate::context_menu::desktop_item_list().len();
         let card_w = crate::context_menu::total_menu_width(submenu_open) as u32;
         let card_h = crate::context_menu::surface_height(n, submenu_open).max(1) as u32;
-        self.desktop_menu_width = crate::popup_surface_w(card_w);
-        self.desktop_menu_height = crate::popup_surface_h(card_h);
+        self.surfaces.desktop_menu.width = crate::popup_surface_w(card_w);
+        self.surfaces.desktop_menu.height = crate::popup_surface_h(card_h);
     }
 
     /// Where the drawn menu (card plus shadow pad) starts on the layer.
@@ -20,14 +20,14 @@ impl NiwoeShell {
     }
 
     pub(crate) fn draw_desktop_menu(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.desktop_menu_open || !self.desktop_menu_configured {
+        if !self.desktop_menu_open || !self.surfaces.desktop_menu.configured {
             return;
         }
         let Some(menu) = self.desktop_context_menu.as_ref() else {
             return;
         };
-        let surface_w = self.desktop_menu_width.max(1);
-        let surface_h = self.desktop_menu_height.max(1);
+        let surface_w = self.surfaces.desktop_menu.width.max(1);
+        let surface_h = self.surfaces.desktop_menu.height.max(1);
         let (full_w, full_h) = self.desktop_menu_full;
         if full_w == 0 || full_h == 0 {
             return;
@@ -101,7 +101,7 @@ impl NiwoeShell {
             &self.theme,
         );
         {
-            let Some((buf, canvas)) = self.desktop_menu_memory.canvas(&self.shm, full_w, full_h)
+            let Some((buf, canvas)) = self.surfaces.desktop_menu.buffer.canvas(&self.shm, full_w, full_h)
             else {
                 warn!("desktop menu buffer unavailable: reason={:?}", reason);
                 return;
@@ -116,17 +116,17 @@ impl NiwoeShell {
                     shape
                 }),
             );
-            if let Err(err) = buf.attach_to(self.desktop_menu_layer.wl_surface()) {
+            if let Err(err) = buf.attach_to(self.surfaces.desktop_menu.layer.wl_surface()) {
                 warn!("desktop menu buffer attach failed: {}", err);
                 return;
             }
-            self.desktop_menu_layer.wl_surface().damage_buffer(
+            self.surfaces.desktop_menu.layer.wl_surface().damage_buffer(
                 0,
                 0,
                 full_w as i32,
                 full_h as i32,
             );
-            self.desktop_menu_layer.commit();
+            self.surfaces.desktop_menu.layer.commit();
         }
     }
 
@@ -156,25 +156,25 @@ impl NiwoeShell {
                 as u32;
         let base_w = crate::popup_surface_w(base_card_w);
         let base_h = crate::popup_surface_h(base_card_h);
-        self.desktop_menu_width = base_w;
-        self.desktop_menu_height = base_h;
-        self.desktop_menu_layer
+        self.surfaces.desktop_menu.width = base_w;
+        self.surfaces.desktop_menu.height = base_h;
+        self.surfaces.desktop_menu.layer
             .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-        self.desktop_menu_layer.set_size(0, 0);
+        self.surfaces.desktop_menu.layer.set_size(0, 0);
         crate::wayland::render::unmap_layer_surface(
-            &self.desktop_menu_layer,
+            &self.surfaces.desktop_menu.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
         // The null buffer is committed: give the full-screen memory back.
-        self.desktop_menu_memory.release();
+        self.surfaces.desktop_menu.buffer.release();
         crate::render_scratch::release_large();
         // An unmapped layer surface starts over: no buffer until niri has
         // configured it again (see the open path).
-        self.desktop_menu_configured = false;
+        self.surfaces.desktop_menu.configured = false;
     }
 
     pub(crate) fn draw_wifi_modal(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.wifi_modal_open || !self.wifi_modal_configured {
+        if !self.wifi_modal_open || !self.surfaces.wifi_modal.configured {
             return;
         }
         let width = crate::wifi_password_modal::MODAL_WIDTH as u32;
@@ -185,7 +185,7 @@ impl NiwoeShell {
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
                 &mut self.pool,
-                &mut self.wifi_modal_buffer,
+                &mut self.surfaces.wifi_modal.buffer,
                 width,
                 height,
                 stride,
@@ -195,7 +195,7 @@ impl NiwoeShell {
                 return;
             };
             let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.wifi_modal_buffer = None;
+                self.surfaces.wifi_modal.buffer = None;
                 if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
                     continue;
                 }
@@ -225,14 +225,14 @@ impl NiwoeShell {
                     ),
                 }),
             );
-            if let Err(err) = buf.attach_to(self.wifi_modal_layer.wl_surface()) {
+            if let Err(err) = buf.attach_to(self.surfaces.wifi_modal.layer.wl_surface()) {
                 warn!("wifi modal buffer attach failed: {}", err);
                 return;
             }
-            self.wifi_modal_layer
+            self.surfaces.wifi_modal.layer
                 .wl_surface()
                 .damage_buffer(0, 0, width as i32, height as i32);
-            self.wifi_modal_layer.commit();
+            self.surfaces.wifi_modal.layer.commit();
             return;
         }
     }
@@ -240,17 +240,17 @@ impl NiwoeShell {
     pub(crate) fn unmap_wifi_modal(&mut self, _reason: CommitReason) {
         // Keep a valid anchored size on the unmap commit (same protocol-safety
         // reasoning as unmap_consent).
-        self.wifi_modal_layer.set_size(
+        self.surfaces.wifi_modal.layer.set_size(
             crate::wifi_password_modal::MODAL_WIDTH as u32,
             crate::wifi_password_modal::MODAL_HEIGHT as u32,
         );
         crate::wayland::render::unmap_layer_surface(
-            &self.wifi_modal_layer,
+            &self.surfaces.wifi_modal.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
         // An unmapped layer surface starts over: no buffer until niri has
         // configured it again (see the open path).
-        self.wifi_modal_configured = false;
+        self.surfaces.wifi_modal.configured = false;
     }
 }
 

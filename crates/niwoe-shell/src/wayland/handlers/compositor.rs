@@ -15,7 +15,7 @@ impl CompositorHandler for NiwoeShell {
         _surface: &wl_surface::WlSurface,
         _new_factor: i32,
     ) {
-        if self.launcher_layer.wl_surface() == _surface {
+        if self.surfaces.launcher.layer.wl_surface() == _surface {
             self.launcher_dirty = self.launcher_state.open;
         }
     }
@@ -36,27 +36,28 @@ impl CompositorHandler for NiwoeShell {
         surface: &wl_surface::WlSurface,
         _time: u32,
     ) {
-        if self.panel.wl_surface() == surface {
+        if self.surfaces.panel.layer.wl_surface() == surface {
             tracing::trace!(
                 "panel frame callback received: dirty-flag set only (no immediate draw/commit)"
             );
-        } else if self.launcher_state.open && self.launcher_layer.wl_surface() == surface {
+        } else if self.launcher_state.open && self.surfaces.launcher.layer.wl_surface() == surface {
             self.launcher_dirty = true;
             tracing::trace!(
                 "launcher frame callback received: dirty-flag set only (no immediate draw/commit)"
             );
-        } else if self.calendar_popup_open && self.calendar_layer.wl_surface() == surface {
+        } else if self.calendar_popup_open && self.surfaces.calendar.layer.wl_surface() == surface {
             self.calendar_dirty = true;
             tracing::trace!(
                 "calendar popup frame callback received: dirty-flag set only (no immediate draw/commit)"
             );
-        } else if self.workspace_popup_open && self.workspace_layer.wl_surface() == surface {
+        } else if self.workspace_popup_open && self.surfaces.workspace.layer.wl_surface() == surface
+        {
             self.workspace_dirty = true;
             tracing::trace!(
                 "workspace popup frame callback received: dirty-flag set only (no immediate draw/commit)"
             );
         } else if self.shared_popup.wants_frame_callbacks()
-            && self.network_layer.wl_surface() == surface
+            && self.surfaces.network.layer.wl_surface() == surface
         {
             self.network_dirty = true;
             tracing::trace!(

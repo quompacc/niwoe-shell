@@ -43,17 +43,6 @@ pub(crate) fn initialize(
     let layers = super::surfaces::Layers::create(&compositor, &layer_shell, &qh);
     let glass = super::glass::Glass::bind(&globals, &qh, compositor);
     let glass_surfaces = glass.surfaces(&layers, &qh);
-    let super::surfaces::Layers {
-        desktop: desktop_layer,
-        desktop_menu: desktop_menu_layer,
-        wifi_modal: wifi_modal_layer,
-        panel,
-        launcher: launcher_layer,
-        calendar: calendar_layer,
-        workspace: workspace_layer,
-        network: network_layer,
-        notification: notification_layer,
-    } = layers;
 
     let niwoe_config = NiwoeConfig::load();
     let mut theme_manager = ThemeManager::new();

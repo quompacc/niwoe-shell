@@ -3,6 +3,7 @@ mod glass;
 mod handlers;
 mod hub;
 mod init;
+mod layer_slot;
 mod minute_timer;
 pub(crate) mod niri;
 mod panel_preview;

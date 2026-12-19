@@ -273,7 +273,7 @@ impl NiwoeShell {
 
     pub(crate) fn discard_hub_on_lock(&mut self) {
         self.launcher_state.close();
-        self.launcher_layer.set_keyboard_interactivity(
+        self.surfaces.launcher.layer.set_keyboard_interactivity(
             smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity::OnDemand,
         );
         self.unmap_launcher(CommitReason::Input);

@@ -69,18 +69,18 @@ impl NiwoeShell {
             // Fullscreen layer surface, transparent except for the launcher card.
             // This gives the software shadow space to render around the card
             // without moving the visible launcher away from the panel.
-            self.launcher_layer
+            self.surfaces.launcher.layer
                 .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-            self.launcher_layer.set_margin(0, 0, 0, 0);
-            self.launcher_layer.set_exclusive_zone(-1);
-            self.launcher_layer.set_size(0, 0);
-            self.launcher_layer
+            self.surfaces.launcher.layer.set_margin(0, 0, 0, 0);
+            self.surfaces.launcher.layer.set_exclusive_zone(-1);
+            self.surfaces.launcher.layer.set_size(0, 0);
+            self.surfaces.launcher.layer
                 .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
             tracing::debug!(
                 "launcher focus request: keyboard_interactivity=Exclusive (fullscreen)"
             );
             self.launcher_is_fullscreen = true;
-            self.launcher_configured = false;
+            self.surfaces.launcher.configured = false;
             self.commit_surface(CommitSurfaceKind::Launcher, CommitReason::Input);
             self.search_query.clear();
             self.hub_search_active = false;
@@ -92,7 +92,7 @@ impl NiwoeShell {
             self.panel_last_signature = None;
             self.hub_search_active = false;
             self.settings_category = crate::settings_view::SettingsCategory::default();
-            self.launcher_layer
+            self.surfaces.launcher.layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             tracing::debug!("launcher focus release: keyboard_interactivity=OnDemand");
         }
@@ -103,10 +103,10 @@ impl NiwoeShell {
             "toggle_launcher: open_before={} open_after={} panel_configured={} launcher_configured={} launcher_size={}x{} launcher_dirty={} keyboard_focus={:?}",
             open_before,
             open_after,
-            self.panel_configured,
-            self.launcher_configured,
-            self.launcher_width,
-            self.launcher_height,
+            self.surfaces.panel.configured,
+            self.surfaces.launcher.configured,
+            self.surfaces.launcher.width,
+            self.surfaces.launcher.height,
             self.launcher_dirty,
             self.keyboard_focus
         );
@@ -233,35 +233,35 @@ impl NiwoeShell {
 
         if self.launcher_state.open {
             self.launcher_state.close();
-            self.launcher_layer
+            self.surfaces.launcher.layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
         }
 
         self.calendar_popup_open = true;
-        self.calendar_layer.set_anchor(Anchor::TOP);
-        self.calendar_layer
+        self.surfaces.calendar.layer.set_anchor(Anchor::TOP);
+        self.surfaces.calendar.layer
             .set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, 0);
-        self.calendar_layer.set_exclusive_zone(0);
-        self.calendar_layer.set_size(
+        self.surfaces.calendar.layer.set_exclusive_zone(0);
+        self.surfaces.calendar.layer.set_size(
             crate::popup_surface_w(crate::CALENDAR_POPUP_WIDTH),
             crate::popup_surface_h(crate::CALENDAR_POPUP_HEIGHT),
         );
-        self.calendar_layer
+        self.surfaces.calendar.layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-        self.calendar_width = crate::popup_surface_w(crate::CALENDAR_POPUP_WIDTH);
-        self.calendar_height = crate::popup_surface_h(crate::CALENDAR_POPUP_HEIGHT);
+        self.surfaces.calendar.width = crate::popup_surface_w(crate::CALENDAR_POPUP_WIDTH);
+        self.surfaces.calendar.height = crate::popup_surface_h(crate::CALENDAR_POPUP_HEIGHT);
         self.calendar_dirty = true;
         // Ask niri for a configure; the popup is drawn when it arrives.
-        if !self.calendar_configured {
-            self.calendar_layer.commit();
+        if !self.surfaces.calendar.configured {
+            self.surfaces.calendar.layer.commit();
         }
         tracing::debug!(
             "toggle_calendar_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
             self.calendar_popup_open,
-            self.calendar_configured,
-            self.calendar_width,
-            self.calendar_height,
+            self.surfaces.calendar.configured,
+            self.surfaces.calendar.width,
+            self.surfaces.calendar.height,
             self.keyboard_focus
         );
     }
@@ -271,13 +271,13 @@ impl NiwoeShell {
             return false;
         }
         self.calendar_popup_open = false;
-        self.calendar_layer
+        self.surfaces.calendar.layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_calendar_popup(reason);
         tracing::debug!(
             "close_calendar_popup: open_after={} configured={} keyboard_focus={:?}",
             self.calendar_popup_open,
-            self.calendar_configured,
+            self.surfaces.calendar.configured,
             self.keyboard_focus
         );
         true
@@ -291,7 +291,7 @@ impl NiwoeShell {
 
         if self.launcher_state.open {
             self.launcher_state.close();
-            self.launcher_layer
+            self.surfaces.launcher.layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
         }
@@ -308,33 +308,33 @@ impl NiwoeShell {
         self.close_desktop_context_menu_from_ipc();
         self.workspace_popup_open = true;
         self.workspace_hover_idx = None;
-        self.workspace_layer.set_anchor(Anchor::TOP | Anchor::LEFT);
-        self.workspace_layer.set_margin(
+        self.surfaces.workspace.layer.set_anchor(Anchor::TOP | Anchor::LEFT);
+        self.surfaces.workspace.layer.set_margin(
             crate::PANEL_POPUP_TOP_MARGIN,
             0,
             0,
             self.workspace_popup_left_margin(),
         );
-        self.workspace_layer.set_exclusive_zone(0);
-        self.workspace_layer.set_size(
+        self.surfaces.workspace.layer.set_exclusive_zone(0);
+        self.surfaces.workspace.layer.set_size(
             crate::popup_surface_w(crate::WORKSPACE_POPUP_WIDTH),
             crate::popup_surface_h(crate::WORKSPACE_POPUP_HEIGHT),
         );
-        self.workspace_layer
+        self.surfaces.workspace.layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-        self.workspace_width = crate::popup_surface_w(crate::WORKSPACE_POPUP_WIDTH);
-        self.workspace_height = crate::popup_surface_h(crate::WORKSPACE_POPUP_HEIGHT);
+        self.surfaces.workspace.width = crate::popup_surface_w(crate::WORKSPACE_POPUP_WIDTH);
+        self.surfaces.workspace.height = crate::popup_surface_h(crate::WORKSPACE_POPUP_HEIGHT);
         self.workspace_dirty = true;
         // Ask niri for a configure; the popup is drawn when it arrives.
-        if !self.workspace_configured {
-            self.workspace_layer.commit();
+        if !self.surfaces.workspace.configured {
+            self.surfaces.workspace.layer.commit();
         }
         tracing::debug!(
             "toggle_workspace_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
             self.workspace_popup_open,
-            self.workspace_configured,
-            self.workspace_width,
-            self.workspace_height,
+            self.surfaces.workspace.configured,
+            self.surfaces.workspace.width,
+            self.surfaces.workspace.height,
             self.keyboard_focus
         );
     }
@@ -345,13 +345,13 @@ impl NiwoeShell {
         }
         self.workspace_popup_open = false;
         self.workspace_hover_idx = None;
-        self.workspace_layer
+        self.surfaces.workspace.layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_workspace_popup(reason);
         tracing::debug!(
             "close_workspace_popup: open_after={} configured={} keyboard_focus={:?}",
             self.workspace_popup_open,
-            self.workspace_configured,
+            self.surfaces.workspace.configured,
             self.keyboard_focus
         );
         true
@@ -366,7 +366,7 @@ impl NiwoeShell {
 
         if self.launcher_state.open {
             self.launcher_state.close();
-            self.launcher_layer
+            self.surfaces.launcher.layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
         }
@@ -388,36 +388,36 @@ impl NiwoeShell {
         self.request_network_read();
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Bluetooth);
-        self.network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
-        self.network_layer.set_margin(
+        self.surfaces.network.layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
+        self.surfaces.network.layer.set_margin(
             crate::PANEL_POPUP_TOP_MARGIN,
             crate::NETWORK_POPUP_RIGHT_MARGIN,
             0,
             0,
         );
-        self.network_layer.set_exclusive_zone(0);
-        self.network_layer.set_size(
+        self.surfaces.network.layer.set_exclusive_zone(0);
+        self.surfaces.network.layer.set_size(
             crate::popup_surface_w(crate::NETWORK_POPUP_WIDTH),
             crate::popup_surface_h(crate::NETWORK_POPUP_HEIGHT),
         );
-        self.network_layer
+        self.surfaces.network.layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-        self.network_width = crate::popup_surface_w(crate::NETWORK_POPUP_WIDTH);
-        self.network_height = crate::popup_surface_h(crate::NETWORK_POPUP_HEIGHT);
+        self.surfaces.network.width = crate::popup_surface_w(crate::NETWORK_POPUP_WIDTH);
+        self.surfaces.network.height = crate::popup_surface_h(crate::NETWORK_POPUP_HEIGHT);
         self.network_dirty = true;
         // If we just unmapped (transitioning from another shared-layer popup),
         // flush the pending state so the compositor sends a fresh configure
         // before any buffer commit. draw_network_popup will skip until the
         // configure handler flips network_configured back to true.
-        if !self.network_configured {
-            self.network_layer.commit();
+        if !self.surfaces.network.configured {
+            self.surfaces.network.layer.commit();
         }
         tracing::debug!(
             "toggle_network_popup: open_after={} configured={} size={}x{} keyboard_focus={:?}",
             self.shared_popup.is_network(),
-            self.network_configured,
-            self.network_width,
-            self.network_height,
+            self.surfaces.network.configured,
+            self.surfaces.network.width,
+            self.surfaces.network.height,
             self.keyboard_focus
         );
     }

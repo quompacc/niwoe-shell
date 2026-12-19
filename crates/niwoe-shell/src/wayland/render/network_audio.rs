@@ -1,11 +1,11 @@
 impl NiwoeShell {
     pub(crate) fn draw_network_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.shared_popup.is_network() || !self.network_configured {
+        if !self.shared_popup.is_network() || !self.surfaces.network.configured {
             return;
         }
         let draw_started = std::time::Instant::now();
-        let surface_w = self.network_width;
-        let surface_h = self.network_height;
+        let surface_w = self.surfaces.network.width;
+        let surface_h = self.surfaces.network.height;
         let card_w = NETWORK_POPUP_WIDTH;
 
         let active_workspace = self.panel_active_workspace();
@@ -77,10 +77,10 @@ impl NiwoeShell {
     pub(crate) fn unmap_network_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_network_popup: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
-            reason, self.shared_popup.is_network(), self.network_configured
+            reason, self.shared_popup.is_network(), self.surfaces.network.configured
         );
         crate::wayland::render::unmap_layer_surface(
-            &self.network_layer,
+            &self.surfaces.network.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
         self.network_dirty = false;
@@ -88,11 +88,11 @@ impl NiwoeShell {
         // must wait for a fresh configure before committing another buffer,
         // otherwise the next popup re-attaches into a half-mapped surface and
         // the compositor disconnects us with a layer-shell protocol error.
-        self.network_configured = false;
+        self.surfaces.network.configured = false;
     }
 
     pub(crate) fn draw_audio_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.shared_popup.is_audio() || !self.network_configured {
+        if !self.shared_popup.is_audio() || !self.surfaces.network.configured {
             return;
         }
         let surface_w = self.audio_width;
@@ -124,7 +124,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn draw_volume_osd(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.shared_popup.is_osd() || !self.network_configured {
+        if !self.shared_popup.is_osd() || !self.surfaces.network.configured {
             return;
         }
         let surface_w = self.volume_osd_width;
@@ -165,13 +165,13 @@ impl NiwoeShell {
     pub(crate) fn unmap_audio_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_audio_popup: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
-            reason, self.shared_popup.is_audio(), self.network_configured
+            reason, self.shared_popup.is_audio(), self.surfaces.network.configured
         );
         crate::wayland::render::unmap_layer_surface(
-            &self.network_layer,
+            &self.surfaces.network.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
         self.audio_dirty = false;
-        self.network_configured = false;
+        self.surfaces.network.configured = false;
     }
 }

@@ -4,7 +4,7 @@ impl NiwoeShell {
         _qh: &QueueHandle<Self>,
         reason: RepaintReason,
     ) {
-        if !self.network_configured {
+        if !self.surfaces.network.configured {
             return;
         }
         let Some(menu) = self.shared_popup.status_notifier_menu() else {
@@ -46,14 +46,14 @@ impl NiwoeShell {
     pub(crate) fn unmap_status_notifier_menu(&mut self, reason: CommitReason) {
         debug!(
             "unmap_status_notifier_menu: reason={:?} open={} configured={} surface=network attach_none=true commit=true",
-            reason, self.shared_popup.is_status_notifier_menu(), self.network_configured
+            reason, self.shared_popup.is_status_notifier_menu(), self.surfaces.network.configured
         );
         crate::wayland::render::unmap_layer_surface(
-            &self.network_layer,
+            &self.surfaces.network.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
         self.network_dirty = false;
-        self.network_configured = false;
+        self.surfaces.network.configured = false;
     }
 
     /// Paint the toasts or the history onto the notification surface.
@@ -63,11 +63,11 @@ impl NiwoeShell {
         _qh: &QueueHandle<Self>,
         reason: RepaintReason,
     ) {
-        if !self.notification_surface_wanted() || !self.notification_configured {
+        if !self.notification_surface_wanted() || !self.surfaces.notification.configured {
             return;
         }
-        let width = self.notification_width;
-        let height = self.notification_height;
+        let width = self.surfaces.notification.width;
+        let height = self.surfaces.notification.height;
         let Some(mut pixmap) = crate::render_scratch::pixmap(width, height) else {
             return;
         };
@@ -84,7 +84,7 @@ impl NiwoeShell {
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
                 &mut self.pool,
-                &mut self.notification_buffer,
+                &mut self.surfaces.notification.buffer,
                 width,
                 height,
                 stride,
@@ -94,7 +94,7 @@ impl NiwoeShell {
                 return;
             };
             let Some(canvas) = buf.canvas(&mut self.pool) else {
-                self.notification_buffer = None;
+                self.surfaces.notification.buffer = None;
                 if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
                     continue;
                 }
@@ -113,14 +113,14 @@ impl NiwoeShell {
                     r: radius,
                 }),
             );
-            let surface = self.notification_layer.wl_surface();
+            let surface = self.surfaces.notification.layer.wl_surface();
             self.glass.set_input_region(surface, cards.iter());
             if let Err(err) = buf.attach_to(surface) {
                 warn!("notification buffer attach failed: {}", err);
                 return;
             }
             surface.damage_buffer(0, 0, width as i32, height as i32);
-            self.notification_layer.commit();
+            self.surfaces.notification.layer.commit();
             self.notification_mapped = true;
             self.notification_dirty = false;
             return;
@@ -130,10 +130,10 @@ impl NiwoeShell {
     pub(crate) fn unmap_notification_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_notification_popup: reason={:?} configured={} surface=notification attach_none=true commit=true",
-            reason, self.notification_configured
+            reason, self.surfaces.notification.configured
         );
         crate::wayland::render::unmap_layer_surface(
-            &self.notification_layer,
+            &self.surfaces.notification.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
         self.notification_mapped = false;
@@ -143,9 +143,9 @@ impl NiwoeShell {
         // (wlr-layer-shell). Re-arm it right away so the next toast can map
         // after the configure that answers this commit; attaching a buffer to
         // the reset surface makes a strict compositor (niri) drop the client.
-        configure_notification_layer(&self.notification_layer);
-        self.notification_layer.commit();
-        self.notification_configured = false;
+        configure_notification_layer(&self.surfaces.notification.layer);
+        self.surfaces.notification.layer.commit();
+        self.surfaces.notification.configured = false;
     }
 }
 

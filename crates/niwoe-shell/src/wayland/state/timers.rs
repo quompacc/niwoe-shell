@@ -72,9 +72,9 @@ impl NiwoeShell {
     pub(crate) fn open_desktop_context_menu(&mut self, x: i32, y: i32) {
         self.close_workspace_popup(CommitReason::Input);
         let desktop_w = self
-            .desktop_width
+            .surfaces.desktop.width
             .max(crate::context_menu::MENU_WIDTH as u32) as i32;
-        let desktop_h = self.desktop_height.max(1) as i32;
+        let desktop_h = self.surfaces.desktop.height.max(1) as i32;
         let (x, y) = crate::context_menu::desktop_clamp_position(x, y, desktop_w, desktop_h);
         let n_desktop = crate::context_menu::desktop_item_list().len();
         let menu_height = crate::context_menu::surface_height(n_desktop, false) as u32;
@@ -88,26 +88,26 @@ impl NiwoeShell {
         });
         self.desktop_menu_open = true;
         self.desktop_menu_opened_at = Some(std::time::Instant::now());
-        self.desktop_menu_width = crate::popup_surface_w(crate::context_menu::MENU_WIDTH as u32);
-        self.desktop_menu_height = crate::popup_surface_h(menu_height.max(1));
-        self.desktop_menu_memory.release();
+        self.surfaces.desktop_menu.width = crate::popup_surface_w(crate::context_menu::MENU_WIDTH as u32);
+        self.surfaces.desktop_menu.height = crate::popup_surface_h(menu_height.max(1));
+        self.surfaces.desktop_menu.buffer.release();
         // The whole output: a click beside the card closes the menu. Moving
         // the card or opening the flyout is only a repaint.
-        self.desktop_menu_layer
+        self.surfaces.desktop_menu.layer
             .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-        self.desktop_menu_layer.set_margin(0, 0, 0, 0);
-        self.desktop_menu_layer.set_size(0, 0);
+        self.surfaces.desktop_menu.layer.set_margin(0, 0, 0, 0);
+        self.surfaces.desktop_menu.layer.set_size(0, 0);
         // niri forgets these when the layer is unmapped: set them on every
         // open. Arrow keys and Esc work the menu; it opens at the click,
         // not below the bar's zone.
-        self.desktop_menu_layer.set_keyboard_interactivity(
+        self.surfaces.desktop_menu.layer.set_keyboard_interactivity(
             smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity::Exclusive,
         );
-        self.desktop_menu_layer.set_exclusive_zone(-1);
+        self.surfaces.desktop_menu.layer.set_exclusive_zone(-1);
         // After an unmap niri configures the layer anew (the configure
         // draws); otherwise the size is known and the caller draws now.
-        if !self.desktop_menu_configured {
-            self.desktop_menu_layer.commit();
+        if !self.surfaces.desktop_menu.configured {
+            self.surfaces.desktop_menu.layer.commit();
         }
     }
 
@@ -122,12 +122,12 @@ impl NiwoeShell {
         // Re-assert geometry on every open: after a close+reopen cycle sctk's
         // pending set_size is gone, so the next commit would attempt width=0 and
         // wlr-layer-shell would kill the surface.
-        self.wifi_modal_layer.set_size(
+        self.surfaces.wifi_modal.layer.set_size(
             crate::wifi_password_modal::MODAL_WIDTH as u32,
             crate::wifi_password_modal::MODAL_HEIGHT as u32,
         );
-        if !self.wifi_modal_configured {
-            self.wifi_modal_layer.commit();
+        if !self.surfaces.wifi_modal.configured {
+            self.surfaces.wifi_modal.layer.commit();
         }
     }
 
