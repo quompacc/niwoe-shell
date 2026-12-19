@@ -2,25 +2,45 @@
 //!
 //! A crash (a panic, a protocol error, a fatal signal) restarts the shell,
 //! so the session gets its bar back; windows are not affected either way.
-//! A shell that ends normally, is asked to stop (SIGTERM, SIGINT, SIGHUP)
-//! or never got its surfaces up (no compositor) is not restarted, nor one
-//! that keeps crashing right after its start.
+//! A shell that ends normally or is asked to stop (SIGTERM, SIGINT, SIGHUP)
+//! is not restarted, nor a first start that never got its surfaces up (no
+//! compositor, a broken setup): that would only spin. Once a shell has been
+//! up, a restart that fails early (niri busy right after a crash) is just
+//! another quick failure, and a shell that keeps crashing is started again
+//! after growing pauses instead of leaving the session without a bar.
+
+use std::time::Duration;
 
 use niwoe_guard::{Ended, Next};
 
-/// Quick crashes in a row after which the guard gives up.
+/// Quick crashes in a row after which restarts slow down.
 const MAX_QUICK_FAILURES: u32 = 5;
+/// First and longest pause once restarts have slowed down.
+const SLOW_PAUSE: Duration = Duration::from_secs(5);
+const MAX_SLOW_PAUSE: Duration = Duration::from_secs(60);
 
 pub(crate) fn decide(ended: &Ended) -> Next {
     let code = ended.exit_code();
-    if ended.code == Some(0) || ended.stopped_on_request() || !ended.reported {
+    if ended.code == Some(0) || ended.stopped_on_request() || !ended.ever_reported {
         return Next::Exit(code);
     }
     if ended.quick_failures >= MAX_QUICK_FAILURES {
-        tracing::error!("niwoe-shell crashed {MAX_QUICK_FAILURES} times in a row; giving up");
-        return Next::Exit(code);
+        let pause = slow_pause(ended.quick_failures - MAX_QUICK_FAILURES);
+        tracing::error!(
+            "niwoe-shell failed {} times in a row; trying again in {}s",
+            ended.quick_failures,
+            pause.as_secs()
+        );
+        return Next::RestartAfter(pause);
     }
     Next::Restart
+}
+
+/// 5 s, doubling with every further failure, at most 60 s.
+fn slow_pause(beyond_limit: u32) -> Duration {
+    SLOW_PAUSE
+        .saturating_mul(1u32 << beyond_limit.min(8))
+        .min(MAX_SLOW_PAUSE)
 }
 
 #[cfg(test)]
@@ -61,11 +81,40 @@ mod tests {
     }
 
     #[test]
-    fn repeated_quick_crashes_give_up() {
+    fn a_restart_that_fails_before_coming_up_is_tried_again() {
+        let ended = Ended {
+            code: Some(1),
+            reported: false,
+            ever_reported: true,
+            quick_failures: 1,
+            signal: None,
+        };
+        assert_eq!(decide(&ended), Next::Restart);
+        // A stop request still ends it.
+        let stopped = Ended {
+            code: None,
+            signal: Some(libc::SIGTERM),
+            ..ended
+        };
+        assert_eq!(decide(&stopped), Next::Exit(1));
+    }
+
+    #[test]
+    fn repeated_quick_crashes_slow_down_but_never_give_up() {
         let mut ended = up(Some(1), None);
         ended.quick_failures = MAX_QUICK_FAILURES - 1;
         assert_eq!(decide(&ended), Next::Restart);
-        ended.quick_failures = MAX_QUICK_FAILURES;
-        assert_eq!(decide(&ended), Next::Exit(1));
+        let pauses: Vec<u64> = (0..7)
+            .map(|extra| {
+                ended.quick_failures = MAX_QUICK_FAILURES + extra;
+                match decide(&ended) {
+                    Next::RestartAfter(pause) => pause.as_secs(),
+                    other => panic!("expected a slow restart, got {other:?}"),
+                }
+            })
+            .collect();
+        assert_eq!(pauses, [5, 10, 20, 40, 60, 60, 60]);
+        ended.quick_failures = u32::MAX;
+        assert_eq!(decide(&ended), Next::RestartAfter(MAX_SLOW_PAUSE));
     }
 }

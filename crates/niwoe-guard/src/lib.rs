@@ -45,6 +45,8 @@ pub struct Ended {
 pub enum Next {
     Exit(u8),
     Restart,
+    /// Start it again after this pause (for a child that keeps failing).
+    RestartAfter(Duration),
 }
 
 impl Ended {
@@ -135,6 +137,11 @@ pub fn run(what: &str, work: fn() -> u8, decide: fn(&Ended) -> Next) -> ExitCode
                             Duration::ZERO
                         };
                         std::thread::sleep(pause);
+                    }
+                    Next::RestartAfter(wait) => {
+                        tracing::warn!(?code, ?signal, ?wait, "{what} ended; starting it again");
+                        pause = wait;
+                        std::thread::sleep(wait);
                     }
                 }
             }
