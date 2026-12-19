@@ -21,6 +21,9 @@ use super::{calendar::CalendarDisplayPolicy, types::WindowInfo, SurfaceKind};
 mod desktop_menu;
 pub(crate) use desktop_menu::DesktopMenu;
 
+mod wifi_modal;
+pub(crate) use wifi_modal::WifiModal;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -232,8 +235,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) surfaces: super::layer_slot::Surfaces,
     /// Whether the background surface carries a wallpaper buffer.
     pub(crate) desktop_mapped: bool,
-    pub(crate) wifi_modal_open: bool,
-    pub(crate) wifi_modal_hover: Option<crate::wifi_password_modal::ModalButton>,
+    pub(crate) wifi_modal: WifiModal,
     // Settings -> Standard-Apps page state.
     pub(crate) default_apps_index: Option<crate::default_apps::MimeAppIndex>,
     pub(crate) default_apps_current:
@@ -351,11 +353,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) network_profiles: Vec<crate::network::ConnectionProfile>,
     pub(crate) network_list_status: crate::network::ListStatus,
     pub(crate) wifi_networks: Vec<crate::network::WifiNetwork>,
-    /// SSID currently awaiting a password entry, if the WLAN password prompt is
-    /// open; `None` otherwise. Shared by the centered Wi-Fi password modal.
-    pub(crate) wifi_password_prompt: Option<String>,
-    /// Accumulated password characters for the open prompt.
-    pub(crate) wifi_password_input: String,
     /// Which tab the network tray popup is showing (Status / WLAN list).
     pub(crate) network_popup_tab: crate::network_popup::NetworkTab,
     pub(crate) bluetooth_snapshot: crate::bluetooth::BluetoothSnapshot,

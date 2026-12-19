@@ -41,7 +41,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
         // Wi-Fi password modal grabs the input focus while open; route its
         // pointer events directly and skip the rest of the surface cascade.
         if &$event.surface == $shell.surfaces.wifi_modal.layer.wl_surface() {
-            if $shell.wifi_modal_open {
+            if $shell.wifi_modal.open {
                 $shell.handle_wifi_modal_pointer($qh, $event);
             }
             continue;

@@ -66,8 +66,8 @@ impl NiwoeShell {
         match event.kind {
             PointerEventKind::Motion { .. } => {
                 let hover = crate::wifi_password_modal::hit_button(px, py);
-                if hover != self.wifi_modal_hover {
-                    self.wifi_modal_hover = hover;
+                if hover != self.wifi_modal.hover {
+                    self.wifi_modal.hover = hover;
                     self.draw_wifi_modal(qh, RepaintReason::Pointer);
                 }
             }

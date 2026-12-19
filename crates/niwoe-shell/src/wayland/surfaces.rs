@@ -344,10 +344,10 @@ impl NiwoeShell {
         self.notification_dirty = true;
         self.desktop_menu.open = false;
         self.desktop_menu.context = None;
-        self.wifi_modal_open = false;
-        self.wifi_password_prompt = None;
-        self.wifi_password_input.clear();
-        self.wifi_modal_hover = None;
+        self.wifi_modal.open = false;
+        self.wifi_modal.prompt = None;
+        self.wifi_modal.input.clear();
+        self.wifi_modal.hover = None;
     }
 }
 

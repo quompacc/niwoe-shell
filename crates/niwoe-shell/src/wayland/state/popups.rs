@@ -159,8 +159,8 @@ impl NiwoeShell {
         self.wallpaper_page = 0;
         self.provider_page = 0;
         if category == crate::settings_view::SettingsCategory::Network {
-            self.wifi_password_prompt = None;
-            self.wifi_password_input.clear();
+            self.wifi_modal.prompt = None;
+            self.wifi_modal.input.clear();
         }
     }
 

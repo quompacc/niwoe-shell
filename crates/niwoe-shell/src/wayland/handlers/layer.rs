@@ -92,10 +92,10 @@ impl LayerShellHandler for NiwoeShell {
         if self.surfaces.wifi_modal.layer == *layer {
             warn!("Wi-Fi password modal layer surface closed by compositor; clearing modal state");
             self.surfaces.wifi_modal.configured = false;
-            self.wifi_modal_open = false;
-            self.wifi_password_prompt = None;
-            self.wifi_password_input.clear();
-            self.wifi_modal_hover = None;
+            self.wifi_modal.open = false;
+            self.wifi_modal.prompt = None;
+            self.wifi_modal.input.clear();
+            self.wifi_modal.hover = None;
             return;
         }
 
@@ -313,7 +313,7 @@ impl LayerShellHandler for NiwoeShell {
                 .layer
                 .set_size(desired_w, desired_h);
             self.surfaces.wifi_modal.configured = true;
-            if self.wifi_modal_open {
+            if self.wifi_modal.open {
                 self.draw_wifi_modal(qh, RepaintReason::LayerConfigure);
             }
         }

@@ -115,10 +115,10 @@ impl NiwoeShell {
         if self.shared_popup.is_network() {
             self.close_network_popup(crate::wayland::CommitReason::Input);
         }
-        self.wifi_password_prompt = Some(ssid);
-        self.wifi_password_input.clear();
-        self.wifi_modal_open = true;
-        self.wifi_modal_hover = None;
+        self.wifi_modal.prompt = Some(ssid);
+        self.wifi_modal.input.clear();
+        self.wifi_modal.open = true;
+        self.wifi_modal.hover = None;
         // Re-assert geometry on every open: after a close+reopen cycle sctk's
         // pending set_size is gone, so the next commit would attempt width=0 and
         // wlr-layer-shell would kill the surface.
@@ -133,24 +133,24 @@ impl NiwoeShell {
 
     /// Cancel the Wi-Fi password modal without connecting.
     pub(crate) fn close_wifi_password_modal(&mut self) {
-        self.wifi_password_prompt = None;
-        self.wifi_password_input.clear();
-        self.wifi_modal_open = false;
-        self.wifi_modal_hover = None;
+        self.wifi_modal.prompt = None;
+        self.wifi_modal.input.clear();
+        self.wifi_modal.open = false;
+        self.wifi_modal.hover = None;
         self.unmap_wifi_modal(crate::wayland::CommitReason::Input);
     }
 
     /// Connect to the modal's SSID with the typed password, then close. A blank
     /// password is treated as cancel (nmcli would just fail on a secured net).
     pub(crate) fn submit_wifi_password_modal(&mut self) {
-        if let Some(ssid) = self.wifi_password_prompt.take() {
-            if !self.wifi_password_input.is_empty() {
-                crate::network::connect_wifi(&ssid, Some(&self.wifi_password_input));
+        if let Some(ssid) = self.wifi_modal.prompt.take() {
+            if !self.wifi_modal.input.is_empty() {
+                crate::network::connect_wifi(&ssid, Some(&self.wifi_modal.input));
             }
         }
-        self.wifi_password_input.clear();
-        self.wifi_modal_open = false;
-        self.wifi_modal_hover = None;
+        self.wifi_modal.input.clear();
+        self.wifi_modal.open = false;
+        self.wifi_modal.hover = None;
         self.unmap_wifi_modal(crate::wayland::CommitReason::Input);
     }
 

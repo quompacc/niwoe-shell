@@ -84,7 +84,7 @@ impl KeyboardHandler for NiwoeShell {
         // ── Wi-Fi password modal: also grabs the keyboard. Enter connects, Esc
         // cancels, BackSpace edits, printable keys append. All keys are
         // swallowed so the password never leaks to the surface behind it.
-        if self.wifi_modal_open {
+        if self.wifi_modal.open {
             if is_escape {
                 self.close_wifi_password_modal();
                 self.draw_panel(qh, RepaintReason::Keyboard);
@@ -97,12 +97,12 @@ impl KeyboardHandler for NiwoeShell {
                 return;
             }
             if event.keysym == Keysym::BackSpace {
-                self.wifi_password_input.pop();
+                self.wifi_modal.input.pop();
                 self.draw_wifi_modal(qh, RepaintReason::Keyboard);
                 return;
             }
             if let Some(ch) = event.keysym.key_char().filter(|c| !c.is_control()) {
-                self.wifi_password_input.push(ch);
+                self.wifi_modal.input.push(ch);
                 self.draw_wifi_modal(qh, RepaintReason::Keyboard);
             }
             return;
