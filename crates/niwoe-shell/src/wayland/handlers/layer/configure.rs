@@ -56,7 +56,7 @@ impl NiwoeShell {
             configure.new_size.1
         );
         self.surfaces.panel.configured = true;
-        self.surfaces_working();
+        self.surfaces.working();
         if configure.new_size.0 > 0 {
             self.surfaces.panel.width = configure.new_size.0;
         } else if let Some(output_width) = self.panel_output_width_fallback() {

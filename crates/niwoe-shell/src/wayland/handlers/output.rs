@@ -14,7 +14,7 @@ impl OutputHandler for NiwoeShell {
         qh: &QueueHandle<Self>,
         _output: wl_output::WlOutput,
     ) {
-        self.output_appeared();
+        self.surfaces.output_appeared();
         self.outputs_changed(qh);
     }
 

@@ -19,24 +19,26 @@ fn should_rebuild(lost: bool, has_output: bool, attempts: u8) -> bool {
     lost && has_output && attempts < MAX_ATTEMPTS
 }
 
-impl NiwoeShell {
+impl super::layer_slot::Surfaces {
     /// niri closed the panel: its output is gone. Build a new set of
     /// surfaces after this dispatch, once an output is there.
-    pub(crate) fn surfaces_lost(&mut self) {
+    pub(crate) fn mark_lost(&mut self) {
         warn!("shell surfaces closed by the compositor; rebuilding them when an output is there");
-        self.surfaces.lost = true;
+        self.lost = true;
     }
 
     /// An output appeared: a lost set may try again.
     pub(crate) fn output_appeared(&mut self) {
-        self.surfaces.rebuild_attempts = 0;
+        self.rebuild_attempts = 0;
     }
 
     /// The panel was configured: the current set works.
-    pub(crate) fn surfaces_working(&mut self) {
-        self.surfaces.rebuild_attempts = 0;
+    pub(crate) fn working(&mut self) {
+        self.rebuild_attempts = 0;
     }
+}
 
+impl NiwoeShell {
     /// Called after every dispatch. Rebuilds the surfaces when they were lost
     /// and an output exists to put them on.
     pub(crate) fn restore_surfaces(&mut self, qh: &QueueHandle<NiwoeShell>) {

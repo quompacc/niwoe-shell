@@ -18,7 +18,7 @@ mod configure;
 impl LayerShellHandler for NiwoeShell {
     fn closed(&mut self, _conn: &Connection, qh: &QueueHandle<Self>, layer: &LayerSurface) {
         if self.surfaces.panel.layer == *layer {
-            self.surfaces_lost();
+            self.surfaces.mark_lost();
             return;
         }
 
