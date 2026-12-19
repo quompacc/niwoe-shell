@@ -2,8 +2,11 @@
 //! veiled in the mode's background colour. niri blurs nothing behind a
 //! lock surface, so the lock does it itself, once per screen size.
 
+use std::cell::OnceCell;
+
 use niwoe_config::WallpaperMode;
 use niwoe_tokens::{Backdrop, Color, LockScreen, Palette};
+use niwoe_wallpaper::RgbaImage;
 use tiny_skia::Pixmap;
 
 /// The picture is blurred at this fraction of the screen size: a blur
@@ -15,6 +18,20 @@ pub struct Source {
     pub path: Option<String>,
     pub mode: WallpaperMode,
     pub theme_name: String,
+    /// The decoded picture, read once for every screen size; `None` inside
+    /// when there is none or it is not readable (plain colour then).
+    pub picture: OnceCell<Option<RgbaImage>>,
+}
+
+impl Source {
+    fn picture(&self) -> Option<&RgbaImage> {
+        self.picture
+            .get_or_init(|| {
+                niwoe_wallpaper::source(self.path.as_deref(), &self.theme_name)
+                    .and_then(|path| niwoe_wallpaper::load(&path))
+            })
+            .as_ref()
+    }
 }
 
 impl Default for Source {
@@ -23,6 +40,7 @@ impl Default for Source {
             path: None,
             mode: WallpaperMode::Fill,
             theme_name: "dark".to_string(),
+            picture: OnceCell::new(),
         }
     }
 }
@@ -36,16 +54,15 @@ impl Source {
             path: Some(wallpaper.path).filter(|p| !p.trim().is_empty()),
             mode: wallpaper.mode,
             theme_name: if theme.is_empty() { "dark" } else { theme }.to_string(),
+            picture: OnceCell::new(),
         }
     }
 }
 
 /// The finished background, opaque RGBA.
 pub fn render(source: &Source, width: u32, height: u32, palette: &Palette) -> Option<Pixmap> {
-    let image = niwoe_wallpaper::source(source.path.as_deref(), &source.theme_name)
-        .and_then(|path| niwoe_wallpaper::load(&path));
     let frame = niwoe_wallpaper::compose(
-        image.as_ref(),
+        source.picture(),
         source.mode,
         width,
         height,

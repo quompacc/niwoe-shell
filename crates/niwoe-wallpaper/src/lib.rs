@@ -5,7 +5,8 @@
 use std::path::{Path, PathBuf};
 
 use image::imageops::FilterType;
-use image::{GenericImageView, RgbaImage};
+use image::GenericImageView;
+pub use image::RgbaImage;
 use niwoe_config::{Color, WallpaperMode};
 
 /// Finished pixels, premultiplied BGRA like the shm buffers.
@@ -91,14 +92,41 @@ pub fn backdrop_of(frame: &Frame, rows: u32) -> niwoe_tokens::Backdrop {
     }
 }
 
+/// The longest side a wallpaper may have (16K).
+const MAX_SIDE: u32 = 16_384;
+/// The most memory the decoder may allocate: an 8K picture needs half.
+const MAX_ALLOC: u64 = 256 * 1024 * 1024;
+
+/// Decode the picture, within [`MAX_SIDE`] and [`MAX_ALLOC`]. `None` for a
+/// file that is missing, broken, too large or makes the decoder panic: the
+/// caller shows its plain colour then.
 pub fn load(path: &Path) -> Option<RgbaImage> {
-    match image::open(path) {
-        Ok(image) => Some(image.into_rgba8()),
+    let decoded = std::panic::catch_unwind(|| decode(path)).unwrap_or_else(|_| {
+        Err(image::ImageError::IoError(std::io::Error::other(
+            "decoder panicked",
+        )))
+    });
+    match decoded {
+        Ok(image) => Some(image),
         Err(error) => {
             tracing::warn!("wallpaper {path:?} not readable: {error}");
             None
         }
     }
+}
+
+fn decode(path: &Path) -> image::ImageResult<RgbaImage> {
+    let mut reader = image::ImageReader::open(path)?;
+    reader.limits(limits());
+    Ok(reader.decode()?.into_rgba8())
+}
+
+fn limits() -> image::Limits {
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_SIDE);
+    limits.max_image_height = Some(MAX_SIDE);
+    limits.max_alloc = Some(MAX_ALLOC);
+    limits
 }
 
 /// Lay the picture out on a `width`×`height` screen.
@@ -197,6 +225,32 @@ mod tests {
         b: 30,
         a: 255,
     };
+
+    fn temp_file(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("niwoe-wallpaper-{}-{name}", std::process::id()))
+    }
+
+    #[test]
+    fn a_picture_within_the_limits_loads() {
+        let path = temp_file("small.png");
+        RgbaImage::new(4, 2).save(&path).unwrap();
+        let image = load(&path);
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(image.map(|i| i.dimensions()), Some((4, 2)));
+    }
+
+    #[test]
+    fn a_too_wide_or_broken_picture_gives_none() {
+        let wide = temp_file("wide.png");
+        RgbaImage::new(MAX_SIDE + 1, 1).save(&wide).unwrap();
+        let broken = temp_file("broken.png");
+        std::fs::write(&broken, b"\x89PNG\r\n\x1a\nnot really").unwrap();
+        let (wide_image, broken_image) = (load(&wide), load(&broken));
+        let _ = std::fs::remove_file(&wide);
+        let _ = std::fs::remove_file(&broken);
+        assert!(wide_image.is_none());
+        assert!(broken_image.is_none());
+    }
 
     fn pixel(frame: &Frame, x: u32, y: u32) -> [u8; 4] {
         let i = ((y * frame.width + x) * 4) as usize;
