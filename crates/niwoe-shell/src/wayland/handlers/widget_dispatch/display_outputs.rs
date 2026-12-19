@@ -44,9 +44,13 @@ impl NiwoeShell {
             .map_or_else(|| current.clone(), |trial| trial.previous);
         let mut wanted = current;
         change(&mut wanted);
+        // Written before the change, so a crash at any point can undo it.
+        crate::display_trial::remember(&name, &previous);
         if let Err(error) = crate::display_settings::apply(&name, &wanted) {
             tracing::warn!("output {name} preview failed: {error}");
-            let _ = crate::display_settings::apply(&name, &previous);
+            if crate::display_settings::apply(&name, &previous).is_ok() {
+                crate::display_trial::forget();
+            }
             self.refresh_outputs();
             self.draw_launcher(qh, RepaintReason::Pointer);
             return;
@@ -71,6 +75,7 @@ impl NiwoeShell {
         };
         save_output_setup(&trial.output, &trial.wanted);
         write_outputs_kdl();
+        crate::display_trial::forget();
         tracing::info!("output {} kept: {:?}", trial.output, trial.wanted);
         self.refresh_outputs();
         self.draw_launcher(qh, RepaintReason::Pointer);
@@ -82,8 +87,10 @@ impl NiwoeShell {
             return;
         };
         if let Err(error) = crate::display_settings::apply(&trial.output, &trial.previous) {
+            // The record stays: the next shell start tries again.
             tracing::warn!("output {} not reverted: {error}", trial.output);
         } else {
+            crate::display_trial::forget();
             tracing::info!("output {} reverted: {:?}", trial.output, trial.previous);
         }
         self.refresh_outputs();

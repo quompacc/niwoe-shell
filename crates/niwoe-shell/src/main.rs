@@ -13,6 +13,7 @@ mod cursor;
 mod deck_mutation;
 mod default_apps;
 mod display_settings;
+mod display_trial;
 mod draw;
 mod first_login;
 mod font_resolve;
@@ -233,6 +234,8 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     control::insert_source(&mut event_loop, qh.clone());
+    // A display preview an earlier shell left running goes back now.
+    display_trial::restore_after_crash();
     wayland::niri::insert_niri_source(&mut event_loop, qh.clone());
     shell.install_tick(event_loop.handle(), qh.clone());
     network_watch::insert_source(&mut event_loop, qh.clone())?;
