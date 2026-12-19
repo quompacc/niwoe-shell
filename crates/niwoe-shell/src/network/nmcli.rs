@@ -251,16 +251,21 @@ pub fn activate_connection(name: &str) {
 /// Parse `nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list`. Skips rows
 /// with an empty SSID (hidden networks). De-duplicates by SSID keeping the
 /// strongest signal, and sorts strongest-first.
+const WIFI_LIST_FIELDS: usize = 4;
+
 pub(crate) fn parse_wifi_networks(output: &str) -> Vec<WifiNetwork> {
     let mut best: std::collections::BTreeMap<String, WifiNetwork> =
         std::collections::BTreeMap::new();
-    for raw_line in output.lines() {
-        let line = raw_line.trim();
-        if line.is_empty() {
+    for line in output.lines() {
+        // The SSID is the last field and may carry significant spaces: the
+        // line is not trimmed.
+        if line.trim().is_empty() {
             continue;
         }
         let fields = parse_terse_fields(line);
-        if fields.len() < 4 {
+        // IN-USE,SIGNAL,SECURITY,SSID. nmcli escapes colons inside the SSID,
+        // so anything but exactly four fields is a malformed line.
+        if fields.len() != WIFI_LIST_FIELDS {
             continue;
         }
         let in_use = fields[0].trim() == "*";
@@ -268,11 +273,7 @@ pub(crate) fn parse_wifi_networks(output: &str) -> Vec<WifiNetwork> {
         // SECURITY is blank for open networks; "--" can also appear.
         let sec = fields[2].trim();
         let secured = !sec.is_empty() && sec != "--";
-        // SSID is the last field; it may itself contain escaped colons which
-        // parse_terse_fields already unescaped, but a raw SSID with a colon
-        // would have been split — rejoin any trailing fields to be safe.
-        let ssid = fields[3..].join(":");
-        let ssid = ssid.trim().to_string();
+        let ssid = fields[3].clone();
         if ssid.is_empty() {
             continue;
         }
@@ -330,9 +331,20 @@ pub(crate) fn connect_wifi_invocation(ssid: &str, password: Option<&str>) -> Nmc
     NmcliInvocation { args, stdin }
 }
 
+/// nmcli has no `--` escape and reads some option-like words as options even
+/// in the SSID position (`-a`, `--ask`, `-s`, `--show-secrets`), so an SSID
+/// starting with `-` cannot be passed safely as an argument.
+pub(crate) fn ssid_is_safe_argument(ssid: &str) -> bool {
+    !ssid.is_empty() && !ssid.starts_with('-') && !ssid.contains('\0')
+}
+
 /// Connect to a Wi-Fi network on a background thread. Passwords are piped to
 /// nmcli stdin so they do not appear in the process table or warning logs.
 pub fn connect_wifi(ssid: &str, password: Option<&str>) {
+    if !ssid_is_safe_argument(ssid) {
+        tracing::warn!("nmcli: refusing to connect to an SSID that looks like an option");
+        return;
+    }
     run_nmcli_background(connect_wifi_invocation(ssid, password));
 }
 

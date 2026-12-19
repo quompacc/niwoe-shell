@@ -193,3 +193,20 @@ fn integration_real_nmcli_can_be_polled() {
         NetworkState::Connected { .. } | NetworkState::Disconnected | NetworkState::Offline
     ));
 }
+
+#[test]
+fn wifi_list_keeps_ssid_spaces_and_drops_malformed_lines() {
+    let out = "no:50:WPA2: padded \nno:60:WPA2\nno:70:WPA2:a:b\nyes:80:WPA2:Home\\:5G\n";
+    let nets = parse_wifi_networks(out);
+    let names: Vec<&str> = nets.iter().map(|n| n.ssid.as_str()).collect();
+    assert_eq!(names, vec!["Home:5G", " padded "]);
+}
+
+#[test]
+fn option_like_ssids_are_not_passed_as_arguments() {
+    use super::ssid_is_safe_argument;
+    assert!(ssid_is_safe_argument("Cafe -5G"));
+    assert!(!ssid_is_safe_argument("--ask"));
+    assert!(!ssid_is_safe_argument("-a"));
+    assert!(!ssid_is_safe_argument(""));
+}

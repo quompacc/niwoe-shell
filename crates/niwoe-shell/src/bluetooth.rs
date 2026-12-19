@@ -173,6 +173,15 @@ pub(crate) fn scan_args(secs: u32) -> Vec<String> {
 /// How long a single discovery run lasts (seconds).
 pub const SCAN_DURATION_SECS: u32 = 10;
 
+/// A Bluetooth address: six hex pairs separated by colons.
+pub(crate) fn is_valid_address(addr: &str) -> bool {
+    let parts: Vec<&str> = addr.split(':').collect();
+    parts.len() == 6
+        && parts
+            .iter()
+            .all(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
 /// `bluetoothctl <verb> <addr>` argv for pair/connect/disconnect/remove/trust.
 pub(crate) fn device_args(verb: &str, addr: &str) -> Vec<String> {
     vec![verb.to_string(), addr.to_string()]
@@ -193,6 +202,10 @@ pub fn start_scan() {
 /// handshake that can block for seconds, so this runs off-thread and chains the
 /// steps; failures are logged no-ops.
 pub fn pair_device(addr: &str) {
+    if !is_valid_address(addr) {
+        tracing::warn!("bluetooth: ignoring pair request for a malformed address");
+        return;
+    }
     let addr = addr.to_string();
     std::thread::spawn(move || {
         for verb in ["pair", "trust", "connect"] {
@@ -204,6 +217,10 @@ pub fn pair_device(addr: &str) {
 
 /// Connect an already-paired device by address. Off-thread.
 pub fn connect_device(addr: &str) {
+    if !is_valid_address(addr) {
+        tracing::warn!("bluetooth: ignoring connect request for a malformed address");
+        return;
+    }
     run_bluetoothctl_background(device_args("connect", addr));
 }
 
@@ -330,6 +347,17 @@ mod tests {
                 "11:22:33:44:55:66".to_string()
             ]
         );
+    }
+
+    #[test]
+    fn address_validation() {
+        assert!(is_valid_address("AA:BB:CC:DD:EE:FF"));
+        assert!(is_valid_address("aa:bb:cc:dd:ee:0f"));
+        assert!(!is_valid_address("--help"));
+        assert!(!is_valid_address("AA:BB"));
+        assert!(!is_valid_address("AA:BB:CC:DD:EE:GG"));
+        assert!(!is_valid_address("AA:BB:CC:DD:EE:FF:00"));
+        assert!(!is_valid_address(""));
     }
 
     #[test]
