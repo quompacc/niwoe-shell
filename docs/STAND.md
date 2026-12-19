@@ -416,7 +416,11 @@ sollen kommen.
 
 Offen in Phase 4:
 
-- Runde 5 umsetzen: Einstellungen als Glaskarte, Statusmenü in Kacheln.
+- Runde 5 umsetzen: Einstellungen als Glaskarte. Statusmenü nach Entwurf
+  erledigt am 19.12. (in der VM geprüft, hell nur in der Vorschau). Dabei
+  behoben: Sitzung blieb nach Bildschirmwechsel in niri gesperrt, Sperren
+  nach geschlossenem Hub beendete die Shell, Einstellungen aus dem
+  Statusmenü schlossen sich sofort.
   Erledigt am 19.12.: Sperrbildschirm nach Entwurf (weichgezeichnetes Bild,
   Uhr mit Minutentakt, Glaskarte, Zustände), in der VM geprüft. Offen dort:
   Netz und Akku in der Fußzeile (bräuchten Dienste), Name der Belegung

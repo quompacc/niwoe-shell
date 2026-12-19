@@ -161,6 +161,14 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Maße in
 - Unten links der Name der Tastaturbelegung.
 - Die Uhr weckt die Sperre einmal pro Minute; sonst schläft sie.
 
+## Statusmenü
+
+Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Glaskarte oben rechts
+im Stil des Hubs: Abschnitte TON (Lautstärke als Pille, Gerät rechts in der
+Überschrift), VERBINDUNGEN (Kacheln, zwei pro Reihe, Symbolfeld leuchtet,
+wenn an), Arbeitsbereich als Zeile, SITZUNG (Sperren, Abmelden, Ausschalten;
+daneben „Alle Einstellungen ›“). Die Karte ist so hoch wie ihr Inhalt.
+
 ## Hub
 
 Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
