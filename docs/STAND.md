@@ -345,7 +345,33 @@ Offene Befunde aus Phase 3:
 
 Abgenommen und gepusht bis `a3f77e7`.
 
-## Phase 4: Neues Design (läuft seit 19.12.2026)
+## Nächster Schritt: großer Audit (vor Phase 5)
+
+Phase 4 ist vom Nutzer am 19.12.2026 freigegeben, gepusht bis `a3ab240`.
+Der Audit kommt jetzt, vor Phase 5 (Wunsch des Nutzers: auf dem Modell
+Fable). Ziel: Codebasis und Sicherheit so sauber wie möglich, alle
+bekannten Sicherheitslücken berücksichtigt. Umfang (Vorschlag, mit dem
+Nutzer abgestimmt):
+
+1. Sicherheit
+   - Bekannte Lücken der Rust-Crates gegen RustSec (`cargo-audit` oder
+     `cargo-deny`: Werkzeug vorher mit dem Nutzer klären, Regel 6).
+   - Void-Pakete gegen CVEs: niri, greetd, tuigreet, elogind, polkit, PAM,
+     Plymouth (22.02 von 2022, läuft als root).
+   - Eigener Code: Sperre (PAM, Passwort im Speicher, `unsafe`, Absturz),
+     polkit-Agent (gefälschte Dialoge), Steuer-Socket von `niwoe-ctl`
+     (Rechte), Programmstart aus `.desktop` (Einschleusen), nmcli mit
+     fremden WLAN-Namen, Inhalte von Benachrichtigungen, Dateischreiben
+     (Rechte, Symlinks, atomar).
+   - Anmeldung: tuigreet `--asterisks` (zeigt Passwortlänge) und
+     `--remember` (speichert den Namen) entscheiden.
+2. Stabilität: siehe „Geplant: großer Audit nach Runde 5“ unten.
+3. Optimieren (Speicher 78 MB, Ziel unter 60 MB) und Code sparen.
+
+Befunde nach Schwere ordnen, dem Nutzer vorlegen, dann in kleinen Commits
+beheben.
+
+## Phase 4: Neues Design (19.12.2026, freigegeben)
 
 Gepusht bis `7c877d3`, danach nur lokal. In der VM gesehen, in Dunkel und
 Hell, nicht auf echter Hardware.
