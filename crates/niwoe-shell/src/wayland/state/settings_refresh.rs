@@ -114,7 +114,8 @@ impl NiwoeShell {
                         self.default_apps.page = 0;
                     }
                     self.settings.control_center_nav.widget_focus = None;
-                    self.default_apps.status
+                    self.default_apps
+                        .status
                         .finish(value.failed_reads, value.outcome.as_ref());
                     self.default_apps.index = Some(value.index);
                     self.default_apps.current = value.current;
@@ -125,7 +126,8 @@ impl NiwoeShell {
                         continue;
                     }
                     let changed = self
-                        .appearance.wallpapers
+                        .appearance
+                        .wallpapers
                         .iter()
                         .map(|e| &e.apply_path)
                         .ne(value.catalog.iter().map(|e| &e.apply_path));

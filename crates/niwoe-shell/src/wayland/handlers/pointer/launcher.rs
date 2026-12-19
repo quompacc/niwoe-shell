@@ -108,7 +108,8 @@ macro_rules! handle_launcher_pointer {
                         {
                             if let Some(exec) = widget.launch_exec() {
                                 let app = $shell
-                                    .launcher.state
+                                    .launcher
+                                    .state
                                     .apps
                                     .iter()
                                     .find(|a| a.program == exec);
@@ -117,11 +118,13 @@ macro_rules! handle_launcher_pointer {
                                 let is_terminal = app.map(|a| a.terminal).unwrap_or(false);
                                 let exec_str: Box<str> = exec.into();
                                 let is_pinned = $shell
-                                    .bar.pinned_apps
+                                    .bar
+                                    .pinned_apps
                                     .iter()
                                     .any(|p| p.program == exec_str.as_ref());
                                 let running_window_id = $shell
-                                    .compositor.windows
+                                    .compositor
+                                    .windows
                                     .iter()
                                     .find(|w| {
                                         w.app_id
@@ -144,16 +147,17 @@ macro_rules! handle_launcher_pointer {
                                     content_width as i32,
                                     content_height as i32,
                                 );
-                                $shell.launcher.context_menu = Some(context_menu::ContextMenuState {
-                                    x: mx,
-                                    y: my,
-                                    app_name,
-                                    exec: exec_str,
-                                    is_terminal,
-                                    is_pinned,
-                                    running_window_id,
-                                    hover_idx: None,
-                                });
+                                $shell.launcher.context_menu =
+                                    Some(context_menu::ContextMenuState {
+                                        x: mx,
+                                        y: my,
+                                        app_name,
+                                        exec: exec_str,
+                                        is_terminal,
+                                        is_pinned,
+                                        running_window_id,
+                                        hover_idx: None,
+                                    });
                                 $shell.draw_launcher($qh, RepaintReason::Pointer);
                             }
                         }

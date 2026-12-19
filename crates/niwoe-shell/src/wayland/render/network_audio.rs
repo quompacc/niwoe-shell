@@ -10,7 +10,8 @@ impl NiwoeShell {
 
         let active_workspace = self.panel_active_workspace();
         let workspace_name = self
-            .workspace_popup.state
+            .workspace_popup
+            .state
             .entries
             .iter()
             .find(|entry| entry.workspace == active_workspace)
@@ -25,24 +26,28 @@ impl NiwoeShell {
             power_status: self.deck_mutation.power.status,
             bluetooth: &self.network.bluetooth,
             bluetooth_pending: self
-                .settings.refresh_inflight
+                .settings
+                .refresh_inflight
                 .contains(&crate::settings_view::SettingsCategory::Bluetooth),
             power_profile: self.power.profile,
             workspace_name: &workspace_name,
             power_armed: self
-                .power.armed
+                .power
+                .armed
                 .as_ref()
                 .map(|(id, _)| id == "power-off")
                 .unwrap_or(false),
             logout_armed: self
-                .power.armed
+                .power
+                .armed
                 .as_ref()
                 .map(|(id, _)| id == "power-logout")
                 .unwrap_or(false),
             active_tab: self.network.popup_tab,
             wifi_networks: &self.network.wifi_networks,
             wifi_refresh_pending: self
-                .settings.refresh_inflight
+                .settings
+                .refresh_inflight
                 .contains(&crate::settings_view::SettingsCategory::Network),
         };
         let card_h = popup_state.card_height();

@@ -57,9 +57,13 @@ impl NiwoeShell {
             return;
         }
         if self.panel_settings_visible() {
-            if let Some(index) =
-                crate::control_center::panel_page::hit(&self.settings.panel_settings, x, y, width, height)
-            {
+            if let Some(index) = crate::control_center::panel_page::hit(
+                &self.settings.panel_settings,
+                x,
+                y,
+                width,
+                height,
+            ) {
                 self.panel_form_action(qh, index);
             }
         }
@@ -130,7 +134,8 @@ impl NiwoeShell {
             input: &self.settings.input_config,
             touchpad_present: crate::input_settings::touchpad_present(),
             display_trial_seconds: self
-                .settings.display_trial
+                .settings
+                .display_trial
                 .as_ref()
                 .map(|t| t.seconds_left(std::time::Instant::now())),
             pinned_apps: &self.bar.pinned_apps,
@@ -151,7 +156,8 @@ impl NiwoeShell {
             all_apps: &self.launcher.state.apps,
             icon_cache: &self.icon_cache,
             armed_power: self
-                .power.armed
+                .power
+                .armed
                 .as_ref()
                 .map(|(id, at)| (id.as_str(), at.elapsed().as_secs_f32())),
             default_apps_index: self.default_apps.index.as_ref(),

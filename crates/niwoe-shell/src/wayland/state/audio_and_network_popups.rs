@@ -20,7 +20,9 @@ impl NiwoeShell {
         }
         self.shared_popup = SharedPopup::None;
         self.audio.quick_settings_volume_pending = None;
-        self.surfaces.network.layer
+        self.surfaces
+            .network
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_network_popup(reason);
         tracing::debug!(
@@ -56,7 +58,9 @@ impl NiwoeShell {
 
         if self.launcher.state.open {
             self.launcher.state.close();
-            self.surfaces.launcher.layer
+            self.surfaces
+                .launcher
+                .layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
         }
@@ -69,7 +73,10 @@ impl NiwoeShell {
 
         self.audio.snapshot = crate::audio::AudioSnapshot::poll();
         self.shared_popup = SharedPopup::Audio;
-        self.surfaces.network.layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
+        self.surfaces
+            .network
+            .layer
+            .set_anchor(Anchor::TOP | Anchor::RIGHT);
         self.surfaces.network.layer.set_margin(
             crate::PANEL_POPUP_TOP_MARGIN,
             crate::AUDIO_POPUP_RIGHT_MARGIN,
@@ -81,7 +88,9 @@ impl NiwoeShell {
             crate::popup_surface_w(crate::AUDIO_POPUP_WIDTH),
             crate::popup_surface_h(crate::AUDIO_POPUP_HEIGHT),
         );
-        self.surfaces.network.layer
+        self.surfaces
+            .network
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         self.audio.popup_width = crate::popup_surface_w(crate::AUDIO_POPUP_WIDTH);
         self.audio.popup_height = crate::popup_surface_h(crate::AUDIO_POPUP_HEIGHT);
@@ -105,7 +114,9 @@ impl NiwoeShell {
         }
         self.shared_popup = SharedPopup::None;
         self.audio.volume_dragging = false;
-        self.surfaces.network.layer
+        self.surfaces
+            .network
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_audio_popup(reason);
         tracing::debug!(
@@ -149,14 +160,18 @@ impl NiwoeShell {
             return;
         }
         self.surfaces.network.layer.set_anchor(Anchor::BOTTOM);
-        self.surfaces.network.layer
+        self.surfaces
+            .network
+            .layer
             .set_margin(0, 0, crate::VOLUME_OSD_BOTTOM_MARGIN, 0);
         self.surfaces.network.layer.set_exclusive_zone(0);
         self.surfaces.network.layer.set_size(
             crate::popup_surface_w(crate::VOLUME_OSD_WIDTH),
             crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT),
         );
-        self.surfaces.network.layer
+        self.surfaces
+            .network
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::None);
         self.audio.osd_width = crate::popup_surface_w(crate::VOLUME_OSD_WIDTH);
         self.audio.osd_height = crate::popup_surface_h(crate::VOLUME_OSD_HEIGHT);
@@ -204,7 +219,9 @@ impl NiwoeShell {
     ) {
         if self.launcher.state.open {
             self.launcher.state.close();
-            self.surfaces.launcher.layer
+            self.surfaces
+                .launcher
+                .layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(CommitReason::Input);
         }
@@ -222,14 +239,16 @@ impl NiwoeShell {
 
         let entries = menu_state.menu.display_entries();
         let height = status_notifier_popup::menu_height(entries.len());
-        self.tray.menu_width =
-            crate::popup_surface_w(status_notifier_popup::SNI_MENU_WIDTH);
+        self.tray.menu_width = crate::popup_surface_w(status_notifier_popup::SNI_MENU_WIDTH);
         self.tray.menu_height = crate::popup_surface_h(height);
         self.shared_popup = SharedPopup::StatusNotifierMenu(Box::new(TrayMenu {
             state: menu_state,
             entries,
         }));
-        self.surfaces.network.layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
+        self.surfaces
+            .network
+            .layer
+            .set_anchor(Anchor::TOP | Anchor::RIGHT);
         self.surfaces.network.layer.set_margin(
             crate::PANEL_POPUP_TOP_MARGIN,
             crate::SNI_MENU_RIGHT_MARGIN,
@@ -237,11 +256,13 @@ impl NiwoeShell {
             0,
         );
         self.surfaces.network.layer.set_exclusive_zone(0);
-        self.surfaces.network.layer.set_size(
-            self.tray.menu_width,
-            self.tray.menu_height,
-        );
-        self.surfaces.network.layer
+        self.surfaces
+            .network
+            .layer
+            .set_size(self.tray.menu_width, self.tray.menu_height);
+        self.surfaces
+            .network
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         self.network.dirty = true;
         if !self.surfaces.network.configured {

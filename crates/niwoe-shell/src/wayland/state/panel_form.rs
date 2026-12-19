@@ -51,7 +51,8 @@ impl NiwoeShell {
             audio_icon: self.audio.snapshot.icon_name(),
             audio_label: self.audio.snapshot.panel_label(),
             notifier_items: self
-                .tray.items
+                .tray
+                .items
                 .iter()
                 .map(|item| {
                     (

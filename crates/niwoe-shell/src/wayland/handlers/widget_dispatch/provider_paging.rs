@@ -4,12 +4,14 @@ impl NiwoeShell {
         let category = self.effective_settings_category();
         let count = match category {
             SettingsCategory::Network => self
-                .network.profiles
+                .network
+                .profiles
                 .len()
                 .min(8)
                 .max(self.network.wifi_networks.len().min(10)),
             SettingsCategory::Sound => self
-                .audio.snapshot
+                .audio
+                .snapshot
                 .outputs
                 .len()
                 .max(self.audio.snapshot.inputs.len())

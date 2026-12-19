@@ -46,7 +46,8 @@ impl NiwoeShell {
         self.maybe_log_commit_stats(now);
         self.maybe_log_render_stats(now);
 
-        if !self.compositor.occupied_state_available && !self.compositor.occupied_unavailable_logged {
+        if !self.compositor.occupied_state_available && !self.compositor.occupied_unavailable_logged
+        {
             debug!("window snapshot unavailable; occupied state fallback active-only");
             self.compositor.occupied_unavailable_logged = true;
         }
@@ -72,7 +73,9 @@ impl NiwoeShell {
     pub(crate) fn open_desktop_context_menu(&mut self, x: i32, y: i32) {
         self.close_workspace_popup(CommitReason::Input);
         let desktop_w = self
-            .surfaces.desktop.width
+            .surfaces
+            .desktop
+            .width
             .max(crate::context_menu::MENU_WIDTH as u32) as i32;
         let desktop_h = self.surfaces.desktop.height.max(1) as i32;
         let (x, y) = crate::context_menu::desktop_clamp_position(x, y, desktop_w, desktop_h);
@@ -88,12 +91,15 @@ impl NiwoeShell {
         });
         self.desktop_menu.open = true;
         self.desktop_menu.opened_at = Some(std::time::Instant::now());
-        self.surfaces.desktop_menu.width = crate::popup_surface_w(crate::context_menu::MENU_WIDTH as u32);
+        self.surfaces.desktop_menu.width =
+            crate::popup_surface_w(crate::context_menu::MENU_WIDTH as u32);
         self.surfaces.desktop_menu.height = crate::popup_surface_h(menu_height.max(1));
         self.surfaces.desktop_menu.buffer.release();
         // The whole output: a click beside the card closes the menu. Moving
         // the card or opening the flyout is only a repaint.
-        self.surfaces.desktop_menu.layer
+        self.surfaces
+            .desktop_menu
+            .layer
             .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
         self.surfaces.desktop_menu.layer.set_margin(0, 0, 0, 0);
         self.surfaces.desktop_menu.layer.set_size(0, 0);

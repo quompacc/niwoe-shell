@@ -50,12 +50,13 @@ impl NiwoeShell {
         self.notifications.history_open = !self.notifications.history_open;
         // Like the other windows of the bar, the open history takes the
         // keyboard, so Esc closes it. Toasts never take it.
-        self.surfaces.notification.layer
-            .set_keyboard_interactivity(if self.notifications.history_open {
+        self.surfaces.notification.layer.set_keyboard_interactivity(
+            if self.notifications.history_open {
                 KeyboardInteractivity::Exclusive
             } else {
                 KeyboardInteractivity::None
-            });
+            },
+        );
         if self.notifications.history_open {
             self.notifications.center.open_history();
         }

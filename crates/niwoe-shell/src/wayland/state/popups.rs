@@ -69,12 +69,16 @@ impl NiwoeShell {
             // Fullscreen layer surface, transparent except for the launcher card.
             // This gives the software shadow space to render around the card
             // without moving the visible launcher away from the panel.
-            self.surfaces.launcher.layer
+            self.surfaces
+                .launcher
+                .layer
                 .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
             self.surfaces.launcher.layer.set_margin(0, 0, 0, 0);
             self.surfaces.launcher.layer.set_exclusive_zone(-1);
             self.surfaces.launcher.layer.set_size(0, 0);
-            self.surfaces.launcher.layer
+            self.surfaces
+                .launcher
+                .layer
                 .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
             tracing::debug!(
                 "launcher focus request: keyboard_interactivity=Exclusive (fullscreen)"
@@ -92,7 +96,9 @@ impl NiwoeShell {
             self.bar.last_signature = None;
             self.launcher.hub_search_active = false;
             self.settings.category = crate::settings_view::SettingsCategory::default();
-            self.surfaces.launcher.layer
+            self.surfaces
+                .launcher
+                .layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             tracing::debug!("launcher focus release: keyboard_interactivity=OnDemand");
         }
@@ -233,21 +239,27 @@ impl NiwoeShell {
 
         if self.launcher.state.open {
             self.launcher.state.close();
-            self.surfaces.launcher.layer
+            self.surfaces
+                .launcher
+                .layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
         }
 
         self.calendar.open = true;
         self.surfaces.calendar.layer.set_anchor(Anchor::TOP);
-        self.surfaces.calendar.layer
+        self.surfaces
+            .calendar
+            .layer
             .set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, 0);
         self.surfaces.calendar.layer.set_exclusive_zone(0);
         self.surfaces.calendar.layer.set_size(
             crate::popup_surface_w(crate::CALENDAR_POPUP_WIDTH),
             crate::popup_surface_h(crate::CALENDAR_POPUP_HEIGHT),
         );
-        self.surfaces.calendar.layer
+        self.surfaces
+            .calendar
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         self.surfaces.calendar.width = crate::popup_surface_w(crate::CALENDAR_POPUP_WIDTH);
         self.surfaces.calendar.height = crate::popup_surface_h(crate::CALENDAR_POPUP_HEIGHT);
@@ -271,7 +283,9 @@ impl NiwoeShell {
             return false;
         }
         self.calendar.open = false;
-        self.surfaces.calendar.layer
+        self.surfaces
+            .calendar
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_calendar_popup(reason);
         tracing::debug!(
@@ -291,7 +305,9 @@ impl NiwoeShell {
 
         if self.launcher.state.open {
             self.launcher.state.close();
-            self.surfaces.launcher.layer
+            self.surfaces
+                .launcher
+                .layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
         }
@@ -303,12 +319,16 @@ impl NiwoeShell {
             self.close_network_popup(reason);
         }
 
-        self.workspace_popup.state
+        self.workspace_popup
+            .state
             .select_active(self.panel_active_workspace());
         self.close_desktop_context_menu_from_ipc();
         self.workspace_popup.open = true;
         self.workspace_popup.hover_idx = None;
-        self.surfaces.workspace.layer.set_anchor(Anchor::TOP | Anchor::LEFT);
+        self.surfaces
+            .workspace
+            .layer
+            .set_anchor(Anchor::TOP | Anchor::LEFT);
         self.surfaces.workspace.layer.set_margin(
             crate::PANEL_POPUP_TOP_MARGIN,
             0,
@@ -320,7 +340,9 @@ impl NiwoeShell {
             crate::popup_surface_w(crate::WORKSPACE_POPUP_WIDTH),
             crate::popup_surface_h(crate::WORKSPACE_POPUP_HEIGHT),
         );
-        self.surfaces.workspace.layer
+        self.surfaces
+            .workspace
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         self.surfaces.workspace.width = crate::popup_surface_w(crate::WORKSPACE_POPUP_WIDTH);
         self.surfaces.workspace.height = crate::popup_surface_h(crate::WORKSPACE_POPUP_HEIGHT);
@@ -345,7 +367,9 @@ impl NiwoeShell {
         }
         self.workspace_popup.open = false;
         self.workspace_popup.hover_idx = None;
-        self.surfaces.workspace.layer
+        self.surfaces
+            .workspace
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_workspace_popup(reason);
         tracing::debug!(
@@ -366,7 +390,9 @@ impl NiwoeShell {
 
         if self.launcher.state.open {
             self.launcher.state.close();
-            self.surfaces.launcher.layer
+            self.surfaces
+                .launcher
+                .layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
         }
@@ -388,7 +414,10 @@ impl NiwoeShell {
         self.request_network_read();
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Bluetooth);
-        self.surfaces.network.layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
+        self.surfaces
+            .network
+            .layer
+            .set_anchor(Anchor::TOP | Anchor::RIGHT);
         self.surfaces.network.layer.set_margin(
             crate::PANEL_POPUP_TOP_MARGIN,
             crate::NETWORK_POPUP_RIGHT_MARGIN,
@@ -400,7 +429,9 @@ impl NiwoeShell {
             crate::popup_surface_w(crate::NETWORK_POPUP_WIDTH),
             crate::popup_surface_h(crate::NETWORK_POPUP_HEIGHT),
         );
-        self.surfaces.network.layer
+        self.surfaces
+            .network
+            .layer
             .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         self.surfaces.network.width = crate::popup_surface_w(crate::NETWORK_POPUP_WIDTH);
         self.surfaces.network.height = crate::popup_surface_h(crate::NETWORK_POPUP_HEIGHT);

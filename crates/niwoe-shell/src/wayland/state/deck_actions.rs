@@ -84,7 +84,8 @@ impl NiwoeShell {
             QuickSettingsHit::AudioMute => {
                 self.start_deck_audio(crate::deck_mutation::AudioChange::Mute(
                     !self
-                        .audio.snapshot
+                        .audio
+                        .snapshot
                         .default_output
                         .as_ref()
                         .is_some_and(|d| d.muted),
