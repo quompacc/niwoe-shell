@@ -3,12 +3,11 @@
 //! If the lock dies after it had locked the session (a crash, a kill), niri
 //! keeps the session locked but nothing could unlock it any more. So every
 //! end but an unlock (or a lost compositor) starts a new lock, which takes
-//! the session over, as
-//! long as any lock of this guard had locked it. A first lock the
-//! compositor refused (another one is active) is not retried. A refused
-//! new lock after a crash is retried a few times, after the guard's short,
-//! growing pause: niri may still hold the dead lock until it notices that
-//! its client is gone.
+//! the session over, as long as any lock of this guard had locked it. A
+//! first lock the compositor refused (another one is active) is not
+//! retried. A refused new lock after a crash is retried a few times, after
+//! the guard's short, growing pause: niri may still hold the dead lock
+//! until it notices that its client is gone.
 
 use niwoe_guard::{Ended, Next};
 
