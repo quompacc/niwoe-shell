@@ -186,7 +186,14 @@ impl Drop for TempDir {
     }
 }
 
-/// Quote a string for KDL.
+/// Code points KDL forbids unescaped in a document: bidirectional controls
+/// and the byte order mark (other controls are caught by `is_control`).
+fn is_kdl_disallowed(c: char) -> bool {
+    matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')
+}
+
+/// Quote a string for KDL. Control characters become `\n`, `\r`, `\t` or
+/// `\u{..}` so a value can never end the string or smuggle in a line break.
 pub fn kdl_string(value: &str) -> String {
     let mut out = String::with_capacity(value.len() + 2);
     out.push('"');
@@ -195,6 +202,11 @@ pub fn kdl_string(value: &str) -> String {
             '"' => out.push_str("\\\""),
             '\\' => out.push_str("\\\\"),
             '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c.is_control() || is_kdl_disallowed(c) => {
+                out.push_str(&format!("\\u{{{:x}}}", c as u32));
+            }
             c => out.push(c),
         }
     }
@@ -286,5 +298,13 @@ mod tests {
     #[test]
     fn kdl_strings_are_escaped() {
         assert_eq!(kdl_string(r#"a"b\c"#), r#""a\"b\\c""#);
+    }
+
+    #[test]
+    fn kdl_control_characters_are_escaped() {
+        assert_eq!(kdl_string("a\r\n\tb"), r#""a\r\n\tb""#);
+        assert_eq!(kdl_string("a\u{1}b\u{7f}"), r#""a\u{1}b\u{7f}""#);
+        assert_eq!(kdl_string("\u{202e}x\u{feff}"), r#""\u{202e}x\u{feff}""#);
+        assert_eq!(kdl_string("Grüße €"), "\"Grüße €\"");
     }
 }
