@@ -164,8 +164,9 @@ impl Backoff {
 
 /// Subscribe to niri's event stream and hand every event to `on_event` on a
 /// background thread. Connecting happens before returning, so a missing
-/// niri is reported to the caller. The thread ends when `on_event` returns
-/// `false` or niri cannot be reached again.
+/// niri is reported to the caller. A lost stream is connected again with a
+/// growing pause. The thread ends when `on_event` returns `false` or
+/// niri's socket is gone.
 pub fn spawn_event_stream(
     path: &Path,
     mut on_event: impl FnMut(Event) -> bool + Send + 'static,
@@ -188,10 +189,9 @@ pub fn spawn_event_stream(
                 }
                 match ended {
                     Ended::Receiver => return,
-                    Ended::Lost => {
-                        tracing::warn!("niri closed the event stream");
-                        return;
-                    }
+                    // niri restarted its IPC or is on its way out; the
+                    // socket file tells which (see `reconnect`).
+                    Ended::Lost => tracing::warn!("niri closed the event stream"),
                     Ended::Resync => {}
                 }
                 backoff.stream_lived(started.elapsed());
@@ -205,7 +205,9 @@ pub fn spawn_event_stream(
     Ok(EventStream { thread, shared })
 }
 
-/// Connect again after a pause; `None` once niri's socket is gone.
+/// Connect again after a pause; `None` once niri's socket is gone. niri
+/// removes it when it exits, and the shell loses its Wayland connection
+/// then anyway.
 fn reconnect(path: &Path, backoff: &mut Backoff) -> Option<BufReader<UnixStream>> {
     loop {
         backoff.wait();

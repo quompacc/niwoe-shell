@@ -111,7 +111,8 @@ pub(crate) fn insert_niri_source(
                     stream.resync();
                 }
             }
-            channel::Event::Closed => tracing::warn!("niri event stream ended"),
+            // The reader reconnects by itself; it ends only with niri.
+            channel::Event::Closed => tracing::warn!("niri event stream ended for good"),
         });
     if let Err(error) = inserted {
         tracing::warn!(%error, "niri event source could not be registered");

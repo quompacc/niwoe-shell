@@ -140,6 +140,7 @@ fn niri_errors_are_reported() {
 fn event_stream_delivers_events_and_ends_with_the_socket() {
     let path = socket_in_tempdir("events");
     let listener = UnixListener::bind(&path).unwrap();
+    let socket = path.clone();
     let server = std::thread::spawn(move || {
         let (stream, _) = listener.accept().unwrap();
         let mut reader = BufReader::new(stream);
@@ -151,6 +152,7 @@ fn event_stream_delivers_events_and_ends_with_the_socket() {
         out.write_all(b"{\"SomethingFromTheFuture\":{}}\n").unwrap();
         out.write_all(b"{\"WindowFocusChanged\":{\"id\":4}}\n")
             .unwrap();
+        std::fs::remove_file(&socket).unwrap();
     });
     let (tx, rx) = std::sync::mpsc::channel();
     let handle = spawn_event_stream(&path, move |event| tx.send(event).is_ok()).unwrap();
@@ -295,6 +297,7 @@ fn send_event(stream: &mut UnixStream, event: &Event) {
 fn a_broken_state_event_reconnects_for_the_full_state() {
     let path = socket_in_tempdir("resync-broken");
     let listener = UnixListener::bind(&path).unwrap();
+    let socket = path.clone();
     let server = std::thread::spawn(move || {
         let mut first = accept_subscriber(&listener);
         send_event(
@@ -313,6 +316,7 @@ fn a_broken_state_event_reconnects_for_the_full_state() {
                 workspaces: vec![workspace(2, 1, "DP-1", true)],
             },
         );
+        std::fs::remove_file(&socket).unwrap();
     });
     let (tx, rx) = std::sync::mpsc::channel();
     let stream = spawn_event_stream(&path, move |event| tx.send(event).is_ok()).unwrap();
@@ -333,6 +337,7 @@ fn a_broken_state_event_reconnects_for_the_full_state() {
 fn resync_on_request_reconnects() {
     let path = socket_in_tempdir("resync-request");
     let listener = UnixListener::bind(&path).unwrap();
+    let socket = path.clone();
     let (resynced_tx, resynced_rx) = std::sync::mpsc::channel();
     let server = std::thread::spawn(move || {
         let mut first = accept_subscriber(&listener);
@@ -340,6 +345,7 @@ fn resync_on_request_reconnects() {
         let mut second = accept_subscriber(&listener);
         send_event(&mut second, &Event::WindowFocusChanged { id: Some(2) });
         resynced_tx.send(()).unwrap();
+        std::fs::remove_file(&socket).unwrap();
         drop(first);
     });
     let (tx, rx) = std::sync::mpsc::channel();
@@ -356,5 +362,34 @@ fn resync_on_request_reconnects() {
     ));
     server.join().unwrap();
     stream.join().unwrap();
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
+
+#[test]
+fn a_closed_stream_reconnects_until_the_socket_is_gone() {
+    let path = socket_in_tempdir("reconnect");
+    let listener = UnixListener::bind(&path).unwrap();
+    let socket = path.clone();
+    let server = std::thread::spawn(move || {
+        let mut first = accept_subscriber(&listener);
+        send_event(&mut first, &Event::WindowFocusChanged { id: Some(1) });
+        drop(first);
+        let mut second = accept_subscriber(&listener);
+        send_event(&mut second, &Event::WindowFocusChanged { id: Some(2) });
+        // niri exits: its socket file goes away with the connection.
+        std::fs::remove_file(&socket).unwrap();
+    });
+    let (tx, rx) = std::sync::mpsc::channel();
+    let stream = spawn_event_stream(&path, move |event| tx.send(event).is_ok()).unwrap();
+    server.join().unwrap();
+    stream.join().unwrap();
+    let ids: Vec<Option<u64>> = rx
+        .try_iter()
+        .filter_map(|event| match event {
+            Event::WindowFocusChanged { id } => Some(id),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ids, [Some(1), Some(2)]);
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
