@@ -2,25 +2,10 @@ macro_rules! handle_panel_and_popups_pointer {
     ($shell:ident, $qh:ident, $event:ident) => {{
         if $shell.pointer_surface == SurfaceKind::Panel {
             if let Some(ev) = translate_pointer_event(&$event.kind, $event.position) {
+                let window_entries = $shell.panel_window_entries($shell.panel_active_workspace());
+                // The screenshot icon does not change the layout.
                 let tree = crate::panel_view::build_panel_widget_tree(
-                    $shell.width,
-                    &$shell.pinned_apps,
-                    &$shell.panel_window_entries($shell.panel_active_workspace()),
-                    $shell.network_controller.state(),
-                    &$shell.audio_snapshot,
-                    &$shell.status_notifier_items,
-                    $shell.network_popup_open,
-                    $shell.audio_popup_open,
-                    &$shell.battery_snapshot,
-                    $shell.power_profile,
-                    $shell.panel_active_workspace(),
-                    $shell.workspace_state.entries.len() as u8,
-                    &$shell.workspace_state.entries,
-                    &$shell.occupied_workspaces,
-                    &$shell.last_clock,
-                    &$shell.icon_cache,
-                    None, // screenshot_icon — nur für Hover-Layout, Icon irrelevant
-                    $shell.panel_settings.effective(),
+                    $shell.panel_inputs(&window_entries, None),
                     &crate::ui::tokens::theme_from_config(&$shell.theme),
                 );
                 let pixel_size = niwoe_ui::PixelSize {

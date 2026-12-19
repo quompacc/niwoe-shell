@@ -9,6 +9,30 @@ impl NiwoeShell {
             )
             .and_then(crate::icons::icon_image_to_pixmap)
     }
+    /// What the panel shows, for a draw or a hit test.
+    pub(crate) fn panel_inputs<'a>(
+        &'a self,
+        window_entries: &'a [crate::panel::PanelWindowEntry],
+        screenshot_icon: Option<tiny_skia::Pixmap>,
+    ) -> crate::panel_view::PanelInputs<'a> {
+        crate::panel_view::PanelInputs {
+            width: self.width,
+            window_entries,
+            network_state: self.network_controller.state(),
+            audio_snapshot: &self.audio_snapshot,
+            status_notifier_items: &self.status_notifier_items,
+            network_popup_open: self.network_popup_open,
+            audio_popup_open: self.audio_popup_open,
+            battery: &self.battery_snapshot,
+            active_workspace: self.panel_active_workspace(),
+            workspaces: &self.workspace_state.entries,
+            window_counts: &self.workspace_window_counts,
+            clock: &self.last_clock,
+            icon_cache: &self.icon_cache,
+            screenshot_icon,
+            modules: self.panel_settings.effective(),
+        }
+    }
     pub(crate) fn panel_form_preview(
         &mut self,
         width: u32,
@@ -20,7 +44,7 @@ impl NiwoeShell {
             width,
             active_workspace: self.panel_active_workspace(),
             workspaces: self.workspace_state.entries.clone(),
-            occupied: self.occupied_workspaces,
+            window_counts: self.workspace_window_counts,
             clock: self.last_clock.clone(),
             network_icon: self.network_controller.state().icon_name(),
             audio_icon: self.audio_snapshot.icon_name(),
@@ -48,27 +72,20 @@ impl NiwoeShell {
         }
         let size = tiny_skia::IntSize::from_wh(width, height)?;
         let mut pixels = vec![0; width as usize * height as usize * 4];
+        let window_entries = self.panel_window_entries(self.panel_active_workspace());
+        let input = crate::panel_view::PanelInputs {
+            width,
+            network_popup_open: false,
+            audio_popup_open: false,
+            ..self.panel_inputs(
+                &window_entries,
+                Self::panel_screenshot_icon(&self.icon_cache),
+            )
+        };
         crate::panel_view::draw_panel_ui(
             &mut pixels,
-            width,
             height,
-            &self.pinned_apps,
-            &self.panel_window_entries(self.panel_active_workspace()),
-            self.network_controller.state(),
-            &self.audio_snapshot,
-            &self.status_notifier_items,
-            false,
-            false,
-            &self.battery_snapshot,
-            self.power_profile,
-            self.panel_active_workspace(),
-            self.workspace_state.entries.len() as u8,
-            &self.workspace_state.entries,
-            &self.occupied_workspaces,
-            &self.last_clock,
-            &self.icon_cache,
-            Self::panel_screenshot_icon(&self.icon_cache),
-            self.panel_settings.effective(),
+            input,
             &self.theme,
             &|_| niwoe_ui::WidgetState::Idle,
             &mut Vec::new(),

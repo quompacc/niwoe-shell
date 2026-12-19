@@ -95,7 +95,8 @@ pub(crate) fn initialize(
         layer_shell.create_layer_surface(&qh, panel_surface, Layer::Top, Some("niwoe-panel"), None);
     panel.set_anchor(Anchor::TOP | Anchor::LEFT | Anchor::RIGHT);
     panel.set_size(0, crate::PANEL_SURFACE_HEIGHT);
-    panel.set_exclusive_zone(crate::PANEL_SURFACE_HEIGHT as i32);
+    // Windows start below the islands; the shadow strip under them stays free.
+    panel.set_exclusive_zone(niwoe_tokens::Panel::DEFAULT.window_reservation() as i32);
     panel.set_keyboard_interactivity(KeyboardInteractivity::None);
     info!("Panel surface created");
 

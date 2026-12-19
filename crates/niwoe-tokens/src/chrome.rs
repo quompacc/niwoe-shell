@@ -35,11 +35,15 @@ impl Default for Scrollbar {
 /// Geometry shared by the panel surface and popovers anchored beside it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Panel {
+    /// Height of each floating island.
     pub height: u32,
-    /// Edge-attached top bar; shared by shell paint and compositor backdrop.
+    /// Island corner radius: half the height, a pill.
     pub edge_radius: i32,
+    /// Space below the islands, inside the surface, for their shadow.
     pub bottom_gap: u32,
+    /// Distance of the outer islands from the screen edges.
     pub side_margin: u32,
+    /// Distance of the islands from the top edge.
     pub top_shadow: u32,
     /// Height of the quiet interactive rail inside the panel.
     pub control_height: u32,
@@ -49,12 +53,7 @@ pub struct Panel {
     pub status_icon_size: i32,
     /// Resting control width for launcher and pinned applications.
     pub control_width: u32,
-    /// Wider status control used by the clock.
-    pub clock_width: u32,
-    pub workspace_tab_width: u32,
     pub workspace_overflow_width: u32,
-    /// Desktop mockup: a short row of workspace tabs, the rest in overflow.
-    pub visible_workspaces: usize,
     /// Neutral hover overlay over `Palette::surface_alt`.
     pub hover_alpha: u8,
     pub pressed_alpha: u8,
@@ -62,36 +61,87 @@ pub struct Panel {
     pub active_alpha: u8,
     /// Hairline/group separator over `Palette::text`.
     pub divider_alpha: u8,
+    /// Inner padding of an island; the left one starts closer, at the hub
+    /// button.
+    pub island_padding: i32,
+    pub island_padding_start: i32,
+    pub clock_padding: i32,
+    /// Round hub button at the start of the left island.
+    pub hub_button_size: i32,
+    /// Workspace pills: height, the dot of an empty workspace, and the
+    /// width for windows (`pill_base_width` + `pill_window_step` per window,
+    /// up to `pill_max_windows`); the active one is `pill_active_extra`
+    /// wider and in the accent.
+    pub pill_height: i32,
+    pub pill_empty_width: i32,
+    pub pill_base_width: i32,
+    pub pill_window_step: i32,
+    pub pill_max_windows: i32,
+    pub pill_active_extra: i32,
+    /// Horizontal room around each pill, which is the click target.
+    pub pill_padding: i32,
+    /// Opacity of the pills of inactive workspaces, with and without windows.
+    pub pill_occupied_alpha: u8,
+    pub pill_empty_alpha: u8,
+    /// Longest title of the active window before it is cut.
+    pub title_max_width: i32,
+    /// Light edge along the top inside of an island (over white).
+    pub island_highlight_alpha: u8,
 }
 
 impl Panel {
     pub const DEFAULT: Panel = Panel {
-        height: 48,
-        edge_radius: 0,
-        bottom_gap: 0,
-        side_margin: 0,
-        top_shadow: 0,
+        height: 44,
+        edge_radius: 22,
+        bottom_gap: 10,
+        side_margin: 10,
+        top_shadow: 10,
         control_height: 32,
         app_icon_size: 22,
         status_icon_size: 22,
         control_width: 40,
-        clock_width: 164,
-        workspace_tab_width: 120,
         workspace_overflow_width: 32,
-        visible_workspaces: 4,
         hover_alpha: 30,
         pressed_alpha: 60,
         active_alpha: 20,
         divider_alpha: 46,
+        island_padding: 14,
+        island_padding_start: 4,
+        clock_padding: 20,
+        hub_button_size: 36,
+        pill_height: 8,
+        pill_empty_width: 8,
+        pill_base_width: 12,
+        pill_window_step: 6,
+        pill_max_windows: 4,
+        pill_active_extra: 12,
+        pill_padding: 4,
+        pill_occupied_alpha: 115,
+        pill_empty_alpha: 56,
+        title_max_width: 320,
+        island_highlight_alpha: 20,
     };
 
     pub const fn surface_height(self) -> u32 {
         self.top_shadow + self.height + self.bottom_gap
     }
 
-    /// Logical space reserved at the top edge for normal windows.
+    /// Logical space reserved at the top edge for normal windows: down to
+    /// the islands' lower edge; niri adds its own gap.
     pub const fn window_reservation(self) -> u32 {
-        self.height + self.bottom_gap
+        self.top_shadow + self.height
+    }
+
+    /// Width of a workspace pill with `windows` windows.
+    pub fn pill_width(self, windows: u8, active: bool) -> i32 {
+        let windows = i32::from(windows).min(self.pill_max_windows);
+        match (active, windows) {
+            (false, 0) => self.pill_empty_width,
+            (false, n) => self.pill_base_width + self.pill_window_step * n,
+            (true, n) => {
+                self.pill_base_width + self.pill_window_step * n.max(1) + self.pill_active_extra
+            }
+        }
     }
 }
 
@@ -425,8 +475,13 @@ mod tests {
         assert_eq!(Launcher::DEFAULT.app_icon_size, 32);
         assert_eq!(Launcher::DEFAULT.sidebar_width, 224);
         assert_eq!(Launcher::DEFAULT.grid_columns, 2);
-        assert_eq!(Panel::DEFAULT.surface_height(), 48);
-        assert_eq!(Panel::DEFAULT.window_reservation(), 48);
+        assert_eq!(Panel::DEFAULT.surface_height(), 64);
+        assert_eq!(Panel::DEFAULT.window_reservation(), 54);
+        // The approved draft: active with two windows 36, one window 18,
+        // empty 8.
+        assert_eq!(Panel::DEFAULT.pill_width(2, true), 36);
+        assert_eq!(Panel::DEFAULT.pill_width(1, false), 18);
+        assert_eq!(Panel::DEFAULT.pill_width(0, false), 8);
         assert_eq!(Panel::DEFAULT.control_height, 32);
         assert_eq!(Panel::DEFAULT.app_icon_size, 22);
         assert_eq!(Panel::DEFAULT.status_icon_size, 22);

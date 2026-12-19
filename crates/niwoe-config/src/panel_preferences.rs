@@ -28,12 +28,9 @@ impl Default for PanelPreferences {
         Self {
             schema_version: 1,
             revision: 0,
-            modules: vec![
-                PanelModule::Tray,
-                PanelModule::Screenshot,
-                PanelModule::Search,
-                PanelModule::Status,
-            ],
+            // The approved bar: status-notifier items and the status
+            // button; screenshot and search can be added.
+            modules: vec![PanelModule::Tray, PanelModule::Status],
         }
     }
 }

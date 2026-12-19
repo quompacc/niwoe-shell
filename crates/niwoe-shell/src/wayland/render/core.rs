@@ -69,7 +69,7 @@ impl NiwoeShell {
             height,
             active_workspace,
             occupied_state_available: self.occupied_state_available,
-            occupied_workspaces: self.occupied_workspaces,
+            workspace_window_counts: self.workspace_window_counts,
             focused_title: self.focused_title.clone(),
             window_entries,
             clock: clock.to_string(),
@@ -248,27 +248,28 @@ impl NiwoeShell {
             };
             let screenshot_icon = Self::panel_screenshot_icon(&self.icon_cache);
 
-            crate::panel_view::draw_panel_ui(
-                canvas,
+            // Field by field: the buffer borrows `self` mutably.
+            let input = crate::panel_view::PanelInputs {
                 width,
-                height,
-                &self.pinned_apps,
-                &panel_window_entries,
-                self.network_controller.state(),
-                &self.audio_snapshot,
-                &self.status_notifier_items,
-                self.network_popup_open,
-                self.audio_popup_open,
-                &self.battery_snapshot,
-                self.power_profile,
-                panel_active_w,
-                self.workspace_state.entries.len() as u8,
-                &self.workspace_state.entries,
-                &self.occupied_workspaces,
-                &clock,
-                &self.icon_cache,
+                window_entries: &panel_window_entries,
+                network_state: self.network_controller.state(),
+                audio_snapshot: &self.audio_snapshot,
+                status_notifier_items: &self.status_notifier_items,
+                network_popup_open: self.network_popup_open,
+                audio_popup_open: self.audio_popup_open,
+                battery: &self.battery_snapshot,
+                active_workspace: panel_active_w,
+                workspaces: &self.workspace_state.entries,
+                window_counts: &self.workspace_window_counts,
+                clock: &clock,
+                icon_cache: &self.icon_cache,
                 screenshot_icon,
-                self.panel_settings.effective(),
+                modules: self.panel_settings.effective(),
+            };
+            let islands = crate::panel_view::draw_panel_ui(
+                canvas,
+                height,
+                input,
                 &self.theme,
                 &state_fn,
                 &mut self.panel_state.clicks,
@@ -282,15 +283,19 @@ impl NiwoeShell {
                 self.workspace_indicator_dirty = false;
             }
 
+            let radius = niwoe_tokens::Panel::DEFAULT.edge_radius;
             self.glass.set(
                 &mut self.glass_surfaces.panel,
-                std::iter::once(super::glass::GlassShape {
-                    x: 0,
-                    y: 0,
-                    w: width as i32,
-                    h: height as i32,
-                    r: 0,
-                }),
+                islands
+                    .iter()
+                    .filter(|island| island.w > 0)
+                    .map(|island| super::glass::GlassShape {
+                        x: island.x,
+                        y: island.y,
+                        w: island.w,
+                        h: island.h,
+                        r: radius,
+                    }),
             );
             if let Err(err) = buf.attach_to(self.panel.wl_surface()) {
                 warn!(

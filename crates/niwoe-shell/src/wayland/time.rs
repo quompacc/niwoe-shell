@@ -44,13 +44,14 @@ pub(super) fn formatted_time() -> String {
             .copied()
             .unwrap_or("");
         let month = [
-            "Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez",
+            "Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.",
+            "Dez.",
         ]
         .get(tm.tm_mon as usize)
         .copied()
         .unwrap_or("");
         let fmt =
-            CString::new(format!("%H:%M  {weekday}, %d. {month}")).expect("valid strftime format");
+            CString::new(format!("%H:%M  {weekday}. %-d. {month}")).expect("valid strftime format");
         let len = libc::strftime(out.as_mut_ptr(), out.len(), fmt.as_ptr(), &tm);
         if len == 0 {
             String::new()

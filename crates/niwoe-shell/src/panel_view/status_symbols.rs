@@ -13,6 +13,7 @@ pub(crate) enum Symbol {
     Display,
     Performance,
     Search,
+    Power,
 }
 
 type Entry = (Symbol, Color, Pixmap);
@@ -28,6 +29,14 @@ pub(crate) fn icon(symbol: Symbol, color: Color) -> Option<Pixmap> {
         let mut pm = Pixmap::new(STATUS_ICON_SIZE, STATUS_ICON_SIZE)?;
         let mut path = PathBuilder::new();
         match symbol {
+            Symbol::Power => {
+                path.move_to(12., 3.5);
+                path.line_to(12., 11.5);
+                path.move_to(7., 6.5);
+                path.cubic_to(2.5, 10., 3.5, 18.5, 9.5, 19.8);
+                path.cubic_to(15.5, 21., 21.5, 15.5, 19.5, 10.);
+                path.cubic_to(19., 8.6, 18.2, 7.4, 17., 6.5);
+            }
             Symbol::Search => {
                 path.push_circle(10., 10., 6.);
                 path.move_to(14.5, 14.5);

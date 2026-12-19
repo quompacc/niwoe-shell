@@ -1,6 +1,5 @@
 // ── build_panel_widget_tree ─────────────────────────────────────────────────
 
-#[allow(clippy::too_many_arguments)]
 /// Recolour a premultiplied-RGBA pixmap to `color`, keeping its alpha (shape).
 /// Used to tint the symbolic battery icon to the active power-profile colour.
 fn tint_pixmap_premul(pm: &mut Pixmap, color: Color) {
@@ -12,283 +11,56 @@ fn tint_pixmap_premul(pm: &mut Pixmap, color: Color) {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn build_panel_widget_tree(
-    width: u32,
-    _pinned_apps: &[PinnedApp],
-    _window_entries: &[PanelWindowEntry],
-    network_state: &NetworkState,
-    audio_snapshot: &AudioSnapshot,
-    status_notifier_items: &[StatusNotifierItem],
-    network_popup_open: bool,
-    audio_popup_open: bool,
-    battery: &crate::battery::BatterySnapshot,
-    _power_profile: Option<crate::power_profile::PowerProfile>,
-    active_workspace: u8,
-    total_workspaces: u8,
-    workspaces: &[crate::wayland::WorkspaceEntry],
-    occupied: &[bool; niwoe_config::MAX_WORKSPACES],
-    clock: &str,
-    icon_cache: &IconCache,
-    screenshot_icon: Option<Pixmap>,
-    modules: &[niwoe_config::panel_preferences::PanelModule],
-    theme: &Theme,
-) -> Box<dyn Widget> {
-    use status_symbols::{icon, Symbol};
-    let connected = matches!(network_state, NetworkState::Connected { .. });
-    let network_symbol = if matches!(
+pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
+    let PanelInputs {
+        width,
+        window_entries,
         network_state,
-        NetworkState::Connected {
-            kind: crate::network::ConnectionKind::Wifi { .. },
-            ..
-        }
-    ) {
-        Symbol::Wifi(connected)
-    } else {
-        Symbol::Wired(connected)
-    };
-    let network_icon = icon(network_symbol, theme.palette.text);
-    let muted = audio_snapshot
-        .default_output
-        .as_ref()
-        .is_none_or(|d| d.muted || d.volume_percent == Some(0));
-    let audio_icon = icon(Symbol::Audio(muted), theme.palette.text);
-    let battery_icon = icon(
-        Symbol::Battery(battery.capacity.min(100) / 25, battery.on_ac),
-        theme.palette.text,
-    );
-
-    // Left cluster
-    let mut left_children: Vec<Box<dyn Widget>> = Vec::new();
-    let launcher_icon = build_launcher_icon(theme);
-    left_children.push(Box::new(PanelChip::new(
-        "panel-launcher",
-        "Apps".into(),
-        launcher_icon,
-        LAUNCHER_W,
-        false,
-    )));
-    // Budget workspace tabs before optional app shortcuts. The active tab is
-    // never hidden; the overflow menu reaches every workspace on narrow outputs.
-    // Equal side tracks pin the clock to the output midpoint, not the midpoint
-    // of whatever free space happens to remain between the two clusters.
-    let side_width = ((width as i32 - 2 * SIDE_MARGIN - LEFT_PADDING - RIGHT_PADDING - CLOCK_W)
-        .max(0) as f32)
-        / 2.0;
-    let status_width =
-        TRAY_W * if battery.present { 3 } else { 2 } + if battery.present { LAUNCHER_W } else { 0 };
-    let tray_capacity =
-        ((side_width as i32 - status_width - SCREENSHOT_W * 2 - DIVIDER_W - GAP * 4).max(0)
-            / (SNI_W + GAP)) as usize;
-    let tray_count = status_notifier_items
-        .len()
-        .min(SNI_PANEL_IDS.len())
-        .min(tray_capacity);
-    let tab_stride = PanelTokens::DEFAULT.workspace_tab_width as i32 + GAP;
-    let tab_space_without_overflow = (side_width as i32 - LAUNCHER_W - GAP).max(0);
-    let capacity_without_overflow = (tab_space_without_overflow / tab_stride).max(1) as usize;
-    let total_tabs = total_workspaces.clamp(1, niwoe_config::MAX_WORKSPACES as u8) as usize;
-    let capacity = if total_tabs <= capacity_without_overflow {
-        total_tabs
-    } else {
-        let tab_space = (side_width as i32 - LAUNCHER_W - WS_W - GAP * 2).max(0);
-        (tab_space / tab_stride).max(1) as usize
-    }
-    .min(PanelTokens::DEFAULT.visible_workspaces)
-    .min(total_tabs);
-    let active_position = workspaces
-        .iter()
-        .position(|r| r.workspace == active_workspace)
-        .map(|position| position as u8 + 1)
-        .unwrap_or(active_workspace);
-    let tabs = visible_workspaces(total_workspaces, capacity, active_position);
-    let visible_count = tabs.clone().count();
-    for position in tabs {
-        let entry = workspaces.get(position as usize - 1);
-        let workspace = entry.map(|w| w.workspace).unwrap_or(position);
-        left_children.push(Box::new(WorkspaceTab {
-            workspace,
-            occupied: occupied[workspace.saturating_sub(1) as usize],
-            label: entry
-                .map(|w| w.name.clone())
-                .unwrap_or_else(|| workspace.to_string()),
-            active: workspace == active_workspace,
-        }));
-    }
-    let hidden_count = total_tabs.saturating_sub(visible_count) as u8;
-    if hidden_count > 0 {
-        left_children.push(Box::new(PanelWorkspaceChip {
-            hidden_count,
-            active_hidden: false,
-        }));
-    }
-    let left_cluster = Container::new(
-        WidgetStyle {
-            size: UiSize {
-                width: ui_length(side_width),
-                height: ui_length(CHIP_H as f32),
-            },
-            flex_shrink: 0.0,
-            flex_direction: FlexDirection::Row,
-            align_items: Some(AlignItems::Center),
-            gap: UiSize {
-                width: ui_length(GAP as f32),
-                height: ui_length(0.0_f32),
-            },
-            ..Default::default()
-        },
-        left_children,
-    );
-
-    let center_children: Vec<Box<dyn Widget>> = vec![Box::new(PanelClockChip {
-        value: clock.into(),
-    })];
-    let center_cluster = Container::new(
-        WidgetStyle {
-            flex_direction: FlexDirection::Row,
-            size: UiSize {
-                width: ui_length(CLOCK_W as f32),
-                height: ui_length(CHIP_H as f32),
-            },
-            flex_shrink: 0.0,
-            align_items: Some(AlignItems::Center),
-            gap: UiSize {
-                width: ui_length(GAP as f32),
-                height: ui_length(0.0_f32),
-            },
-            overflow: TaffyPoint {
-                x: Overflow::Hidden,
-                y: Overflow::Hidden,
-            },
-            ..Default::default()
-        },
-        center_children,
-    );
-
-    // Right cluster
-    let mut right_children: Vec<Box<dyn Widget>> = Vec::new();
-    for (idx, item) in status_notifier_items.iter().take(tray_count).enumerate() {
-        let icon = item
-            .icon_name
-            .as_deref()
-            .and_then(|name| icon_cache.lookup(name, STATUS_ICON_SIZE))
-            .and_then(icon_image_to_pixmap)
-            .map(|mut icon| {
-                tint_pixmap_premul(&mut icon, theme.palette.text);
-                icon
-            });
-        right_children.push(Box::new(PanelChip::new(
-            SNI_PANEL_IDS[idx],
-            status_notifier_label(item).into_boxed_str(),
-            icon,
-            SNI_W,
-            false,
-        )));
-    }
-    if !right_children.is_empty() {
-        right_children.push(Box::new(PanelDivider));
-    }
-    let screenshot_icon = screenshot_icon.map(|mut icon| {
-        tint_pixmap_premul(&mut icon, theme.palette.text);
-        icon
-    });
-    right_children.push(Box::new(PanelChip::new(
-        "panel-screenshot",
-        "Foto".into(),
+        audio_snapshot,
+        status_notifier_items,
+        network_popup_open,
+        audio_popup_open,
+        battery,
+        active_workspace,
+        workspaces,
+        window_counts,
+        clock,
+        icon_cache,
         screenshot_icon,
-        SCREENSHOT_W,
-        false,
-    )));
-    right_children.push(Box::new(PanelChip::new(
-        "panel-search",
-        "Suche".into(),
-        icon(Symbol::Search, theme.palette.text),
-        SCREENSHOT_W,
-        false,
-    )));
+        modules,
+    } = input;
 
-    let mut status_children: Vec<Box<dyn Widget>> = vec![
-        Box::new(PanelStatusIcon {
-            show_label: false,
-            label: "NET".into(),
-            icon: network_icon,
-        }),
-        Box::new(PanelStatusIcon {
-            show_label: false,
-            label: audio_snapshot.panel_label().into_boxed_str(),
-            icon: audio_icon,
-        }),
-    ];
-    if battery.present {
-        status_children.push(Box::new(PanelStatusIcon {
-            show_label: true,
-            label: battery.label().into_boxed_str(),
-            icon: battery_icon,
-        }));
-    }
-    right_children.push(Box::new(PanelStatusGroup {
-        active: network_popup_open || audio_popup_open,
-        children: status_children,
-    }));
-    let group = |widget: &dyn Widget| match widget.id() {
-        Some("panel-screenshot") => niwoe_config::panel_preferences::PanelModule::Screenshot,
-        Some("panel-search") => niwoe_config::panel_preferences::PanelModule::Search,
-        Some("panel-status") => niwoe_config::panel_preferences::PanelModule::Status,
-        _ => niwoe_config::panel_preferences::PanelModule::Tray,
+    // Equal side tracks pin the clock island to the output's midpoint.
+    let clock = PanelClockChip {
+        value: clock.into(),
     };
-    right_children.retain(|widget| modules.contains(&group(&**widget)));
-    right_children.sort_by_key(|widget| modules.iter().position(|m| *m == group(&**widget)));
-    let right_cluster = Container::new(
-        WidgetStyle {
-            size: UiSize {
-                width: ui_length(side_width),
-                height: ui_length(CHIP_H as f32),
-            },
-            flex_shrink: 0.0,
-            justify_content: Some(JustifyContent::FlexEnd),
-            flex_direction: FlexDirection::Row,
-            align_items: Some(AlignItems::Center),
-            gap: UiSize {
-                width: ui_length(GAP as f32),
-                height: ui_length(0.0_f32),
-            },
-            ..Default::default()
-        },
-        right_children,
+    let clock_w = clock.width();
+    let side_width = ((width as i32 - 2 * SIDE_MARGIN - clock_w - 2 * ISLAND_GAP).max(0)) / 2;
+
+    let left = left_island(
+        side_width,
+        window_entries,
+        active_workspace,
+        workspaces,
+        window_counts,
+    );
+    let right = right_island(
+        side_width,
+        network_state,
+        audio_snapshot,
+        status_notifier_items,
+        network_popup_open || audio_popup_open,
+        battery,
+        icon_cache,
+        screenshot_icon,
+        modules,
+        theme,
     );
 
-    // The bar holds the three clusters and is inset to the island content box.
-    let inner_w = (width as i32 - 2 * SIDE_MARGIN).max(0);
-    let bar = Container::new(
-        WidgetStyle {
-            flex_direction: FlexDirection::Row,
-            justify_content: Some(JustifyContent::SpaceBetween),
-            align_items: Some(AlignItems::Center),
-            size: UiSize {
-                width: ui_length(inner_w as f32),
-                height: ui_length(PANEL_H as f32),
-            },
-            padding: TaffyRect {
-                left: ui_length(LEFT_PADDING as f32),
-                right: ui_length(RIGHT_PADDING as f32),
-                top: ui_length(0.0_f32),
-                bottom: ui_length(0.0_f32),
-            },
-            ..Default::default()
-        },
-        vec![
-            Box::new(left_cluster) as Box<dyn Widget>,
-            Box::new(center_cluster) as Box<dyn Widget>,
-            Box::new(right_cluster) as Box<dyn Widget>,
-        ],
-    );
-
-    // Outer surface wrapper: full width, inset on the sides + a bottom gap so
-    // the island floats. The padding offsets the bar so render() and the click
-    // zones inherit the inset automatically.
     Box::new(Container::new(
         WidgetStyle {
             flex_direction: FlexDirection::Row,
+            justify_content: Some(JustifyContent::SpaceBetween),
             align_items: Some(AlignItems::FlexStart),
             size: UiSize {
                 width: ui_length(width as f32),
@@ -302,8 +74,243 @@ pub(crate) fn build_panel_widget_tree(
             },
             ..Default::default()
         },
-        vec![Box::new(bar) as Box<dyn Widget>],
+        vec![
+            Box::new(island_track(side_width as f32, JustifyContent::FlexStart, left)),
+            Box::new(island_track(
+                clock_w as f32,
+                JustifyContent::Center,
+                island(0, 0, 0, vec![Box::new(clock)]),
+            )),
+            Box::new(island_track(side_width as f32, JustifyContent::FlexEnd, right)),
+        ],
     ))
+}
+
+/// Hub button, workspace pills and the title of the active window.
+fn left_island(
+    side_width: i32,
+    window_entries: &[PanelWindowEntry],
+    active_workspace: u8,
+    workspaces: &[crate::wayland::WorkspaceEntry],
+    window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
+) -> Container {
+    let tokens = PanelTokens::DEFAULT;
+    let chrome = tokens.island_padding_start + HUB_BUTTON + ISLAND_ITEM_GAP + tokens.island_padding;
+    let windows = |workspace: u8| {
+        window_counts
+            .get(workspace.saturating_sub(1) as usize)
+            .map_or(0, |count| (*count).min(u16::from(u8::MAX)) as u8)
+    };
+
+    // Fixed pages in niri order; the active pill always shows, the rest are
+    // reachable through the overflow control.
+    let widest = WorkspacePill::slot_width(u8::MAX, true);
+    let total = workspaces.len().clamp(1, niwoe_config::MAX_WORKSPACES);
+    let room = (side_width - chrome).max(0);
+    let capacity = if total as i32 * widest <= room {
+        total
+    } else {
+        ((room - WS_W - ISLAND_ITEM_GAP).max(0) / widest).max(1) as usize
+    };
+    let active_position = workspaces
+        .iter()
+        .position(|entry| entry.workspace == active_workspace)
+        .map_or(active_workspace, |position| position as u8 + 1);
+    let pages = visible_workspaces(total as u8, capacity, active_position);
+    let shown = pages.clone().count();
+
+    let mut children: Vec<Box<dyn Widget>> = vec![Box::new(HubButton)];
+    let mut pills: Vec<Box<dyn Widget>> = Vec::with_capacity(shown);
+    let mut used = chrome;
+    for position in pages {
+        let workspace = workspaces
+            .get(position as usize - 1)
+            .map_or(position, |entry| entry.workspace);
+        let pill = WorkspacePill {
+            workspace,
+            windows: windows(workspace),
+            active: workspace == active_workspace,
+        };
+        used += WorkspacePill::slot_width(pill.windows, pill.active);
+        pills.push(Box::new(pill));
+    }
+    children.push(Box::new(Container::new(
+        WidgetStyle {
+            flex_direction: FlexDirection::Row,
+            align_items: Some(AlignItems::Center),
+            flex_shrink: 0.0,
+            ..Default::default()
+        },
+        pills,
+    )));
+    let hidden_count = total.saturating_sub(shown) as u8;
+    if hidden_count > 0 {
+        used += WS_W + ISLAND_ITEM_GAP;
+        children.push(Box::new(PanelWorkspaceChip {
+            hidden_count,
+            active_hidden: false,
+        }));
+    }
+
+    // The title takes what is left, up to its maximum; hidden when too narrow.
+    let title = window_entries
+        .iter()
+        .find(|entry| entry.focused)
+        .map(|entry| entry.title.trim())
+        .filter(|title| !title.is_empty());
+    let room = (side_width - used - DIVIDER_W - 2 * ISLAND_ITEM_GAP).min(tokens.title_max_width);
+    if let Some(title) = title.filter(|_| room >= MIN_TITLE_W) {
+        let text = niwoe_ui::effect::truncate_to_fit(title, room, TITLE_SIZE);
+        let width = measure_text(&text, TITLE_SIZE).0.min(room);
+        children.push(Box::new(PanelDivider));
+        children.push(Box::new(PanelTitle {
+            text: text.into_boxed_str(),
+            width,
+        }));
+    }
+    island(
+        tokens.island_padding_start,
+        tokens.island_padding,
+        ISLAND_ITEM_GAP,
+        children,
+    )
+}
+
+/// Status-notifier items and the optional modules, then the status button
+/// with network, sound, battery and the session symbol.
+#[allow(clippy::too_many_arguments)]
+fn right_island(
+    side_width: i32,
+    network_state: &NetworkState,
+    audio_snapshot: &AudioSnapshot,
+    status_notifier_items: &[StatusNotifierItem],
+    popup_open: bool,
+    battery: &crate::battery::BatterySnapshot,
+    icon_cache: &IconCache,
+    screenshot_icon: Option<Pixmap>,
+    modules: &[niwoe_config::panel_preferences::PanelModule],
+    theme: &Theme,
+) -> Container {
+    use niwoe_config::panel_preferences::PanelModule;
+    use status_symbols::{icon, Symbol};
+    let tokens = PanelTokens::DEFAULT;
+    let text = theme.palette.text;
+
+    let wifi = matches!(
+        network_state,
+        NetworkState::Connected {
+            kind: crate::network::ConnectionKind::Wifi { .. },
+            ..
+        }
+    );
+    let connected = matches!(network_state, NetworkState::Connected { .. });
+    let network_icon = icon(
+        if wifi {
+            Symbol::Wifi(connected)
+        } else {
+            Symbol::Wired(connected)
+        },
+        text,
+    );
+    let muted = audio_snapshot
+        .default_output
+        .as_ref()
+        .is_none_or(|d| d.muted || d.volume_percent == Some(0));
+    let mut status = vec![
+        PanelStatusIcon {
+            show_label: false,
+            label: "NET".into(),
+            icon: network_icon,
+        },
+        PanelStatusIcon {
+            show_label: !muted,
+            label: audio_snapshot.panel_label().into_boxed_str(),
+            icon: icon(Symbol::Audio(muted), text),
+        },
+    ];
+    if battery.present {
+        status.push(PanelStatusIcon {
+            show_label: true,
+            label: battery.label().into_boxed_str(),
+            icon: icon(
+                Symbol::Battery(battery.capacity.min(100) / 25, battery.on_ac),
+                text,
+            ),
+        });
+    }
+    status.push(PanelStatusIcon {
+        show_label: false,
+        label: "Sitzung".into(),
+        icon: icon(Symbol::Power, text),
+    });
+    let status = PanelStatusGroup::new(popup_open, status);
+
+    let mut children: Vec<Box<dyn Widget>> = Vec::new();
+    let room = side_width
+        - status.width()
+        - tokens.island_padding_start
+        - tokens.island_padding_start
+        - 2 * (SCREENSHOT_W + ISLAND_ITEM_GAP);
+    let tray_capacity = (room.max(0) / (SNI_W + ISLAND_ITEM_GAP)) as usize;
+    for module in modules {
+        match module {
+            PanelModule::Tray => {
+                for (idx, item) in status_notifier_items
+                    .iter()
+                    .take(tray_capacity.min(SNI_PANEL_IDS.len()))
+                    .enumerate()
+                {
+                    let icon = item
+                        .icon_name
+                        .as_deref()
+                        .and_then(|name| icon_cache.lookup(name, STATUS_ICON_SIZE))
+                        .and_then(icon_image_to_pixmap)
+                        .map(|mut icon| {
+                            tint_pixmap_premul(&mut icon, text);
+                            icon
+                        });
+                    children.push(Box::new(PanelChip::new(
+                        SNI_PANEL_IDS[idx],
+                        status_notifier_label(item).into_boxed_str(),
+                        icon,
+                        SNI_W,
+                        false,
+                    )));
+                }
+            }
+            PanelModule::Screenshot => {
+                children.push(Box::new(PanelChip::new(
+                    "panel-screenshot",
+                    "Foto".into(),
+                    screenshot_icon.clone().map(|mut icon| {
+                        tint_pixmap_premul(&mut icon, text);
+                        icon
+                    }),
+                    SCREENSHOT_W,
+                    false,
+                )));
+            }
+            PanelModule::Search => {
+                children.push(Box::new(PanelChip::new(
+                    "panel-search",
+                    "Suche".into(),
+                    icon(Symbol::Search, text),
+                    SCREENSHOT_W,
+                    false,
+                )));
+            }
+            PanelModule::Status => {}
+        }
+    }
+    // The status button is always there: it is the way to the quick
+    // settings and the session.
+    children.push(Box::new(status));
+    island(
+        tokens.island_padding_start,
+        tokens.island_padding_start,
+        ISLAND_ITEM_GAP,
+        children,
+    )
 }
 
 // ── collect_click_zones ─────────────────────────────────────────────────────

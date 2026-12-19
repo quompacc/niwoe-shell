@@ -50,8 +50,8 @@ impl Default for PanelUi {
             ready: false,
             revision: 0,
             draft_revision: 0,
-            saved: MODULES.to_vec(),
-            draft: MODULES.to_vec(),
+            saved: PanelPreferences::default().modules,
+            draft: PanelPreferences::default().modules,
             focus: 0,
             message: String::new(),
         }
@@ -182,7 +182,7 @@ mod tests {
         let mut ui = PanelUi::default();
         ui.load_from(&path);
         assert!(!ui.ready && !ui.message.is_empty());
-        assert_eq!(ui.saved, MODULES);
+        assert_eq!(ui.saved, PanelPreferences::default().modules);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

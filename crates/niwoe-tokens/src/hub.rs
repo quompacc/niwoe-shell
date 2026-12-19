@@ -91,7 +91,7 @@ impl crate::Launcher {
         let w = (self.width as u32).min(width);
         let h = (self.height as u32).min(height);
         let reserved = if self == Self::HUB {
-            crate::Panel::DEFAULT.height.min(height - 1)
+            crate::Panel::DEFAULT.window_reservation().min(height - 1)
         } else {
             0
         };

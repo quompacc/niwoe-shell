@@ -74,92 +74,142 @@ fn status_icon_tint_preserves_alpha_and_uses_premultiplied_theme_color() {
     assert_eq!(pixmap.data(), &[50, 40, 30, 128]);
 }
 
-#[test]
-fn build_panel_widget_tree_root_has_three_children() {
-    let icon_cache = IconCache::new();
-    let network = NetworkState::Disconnected;
+use niwoe_config::panel_preferences::PanelModule;
+
+const DEFAULT_MODULES: [PanelModule; 2] = [PanelModule::Tray, PanelModule::Status];
+
+fn entries(total: u8) -> Vec<crate::wayland::WorkspaceEntry> {
+    (1..=total)
+        .map(|workspace| crate::wayland::WorkspaceEntry {
+            workspace,
+            name: workspace.to_string(),
+        })
+        .collect()
+}
+
+fn window(title: &str) -> PanelWindowEntry {
+    PanelWindowEntry {
+        id: "w1".into(),
+        title: title.into(),
+        focused: true,
+        minimized: false,
+        app_id: None,
+    }
+}
+
+/// Lay out a panel and return its click zones and the root layout.
+#[allow(clippy::too_many_arguments)]
+fn layout_panel(
+    width: u32,
+    active: u8,
+    total: u8,
+    counts: &[u16; niwoe_config::MAX_WORKSPACES],
+    windows: &[PanelWindowEntry],
+    modules: &[PanelModule],
+    theme: &Theme,
+) -> (Vec<ClickZone>, LayoutNode) {
+    let icons = IconCache::new();
     let audio = AudioSnapshot::unavailable();
+    let workspaces = entries(total);
     let tree = build_panel_widget_tree(
+        PanelInputs {
+            width,
+            window_entries: windows,
+            network_state: &NetworkState::Disconnected,
+            audio_snapshot: &audio,
+            status_notifier_items: &[],
+            network_popup_open: false,
+            audio_popup_open: false,
+            battery: &crate::battery::BatterySnapshot::default(),
+            active_workspace: active,
+            workspaces: &workspaces,
+            window_counts: counts,
+            clock: "19:18  Mi. 23. Sep.",
+            icon_cache: &icons,
+            screenshot_icon: None,
+            modules,
+        },
+        theme,
+    );
+    let layout = compute_layout(
+        &*tree,
+        PixelSize {
+            width,
+            height: PANEL_SURFACE_HEIGHT,
+        },
+    )
+    .unwrap();
+    let mut zones = Vec::new();
+    collect_click_zones(&*tree, &layout.root, 0, 0, &mut zones);
+    (zones, layout.root)
+}
+
+fn zone<'a>(zones: &'a [ClickZone], id: &str) -> &'a ClickZone {
+    zones
+        .iter()
+        .find(|z| z.id.as_deref() == Some(id))
+        .unwrap_or_else(|| panic!("{id}"))
+}
+
+const NO_WINDOWS: [u16; niwoe_config::MAX_WORKSPACES] = [0; niwoe_config::MAX_WORKSPACES];
+
+#[test]
+fn the_panel_is_three_islands() {
+    let (_, root) = layout_panel(
         1920,
-        &[],
-        &[],
-        &network,
-        &audio,
-        &[],
-        false,
-        false,
-        &crate::battery::BatterySnapshot::default(),
-        None,
         1,
-        9,
+        4,
+        &NO_WINDOWS,
         &[],
-        &[false; niwoe_config::MAX_WORKSPACES],
-        "12:34",
-        &icon_cache,
-        None,
-        &crate::control_center::panel_modules::MODULES,
+        &DEFAULT_MODULES,
         &Theme::TOKYO_NIGHT_METRO,
     );
-    // Floating-Island-Struktur: Root umschliesst die bar, die bar haelt die 3 Cluster.
-    assert_eq!(tree.children().len(), 1, "root wraps the island bar");
-    assert_eq!(
-        tree.children()[0].children().len(),
-        3,
-        "bar holds left/center/right clusters"
-    );
+    assert_eq!(root.children.len(), 3, "left, middle and right track");
+    assert!(root.children.iter().all(|track| track.children.len() == 1));
+    let islands = island_rects(&root);
+    assert_eq!(islands[0].x, SIDE_MARGIN);
+    assert_eq!(islands[2].x + islands[2].w, 1920 - SIDE_MARGIN);
+    assert!((islands[1].x * 2 + islands[1].w - 1920).abs() <= 1);
+    assert!(islands
+        .iter()
+        .all(|island| island.y == ISLAND_TOP && island.h == PANEL_H));
 }
 
 #[test]
-fn draw_panel_ui_modifies_canvas_and_fills_clicks() {
-    let width = 1024u32;
-    let height = PANEL_HEIGHT;
+fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
+    let width = 1280u32;
+    let height = PANEL_SURFACE_HEIGHT;
     let mut canvas = vec![0u8; (width * height * 4) as usize];
     let icon_cache = IconCache::new();
-    let network = NetworkState::Disconnected;
     let audio = AudioSnapshot::unavailable();
+    let workspaces = entries(4);
+    let mut counts = NO_WINDOWS;
+    counts[0] = 2;
     let mut clicks = Vec::new();
-    let state_fn = |_: &[usize]| WidgetState::Idle;
-
-    draw_panel_ui(
-        &mut canvas,
-        width,
-        height,
-        &[PinnedApp {
-            label: "Terminal".into(),
-            program: "foot".into(),
-            args: vec![],
-            terminal: false,
-            icon_name: None,
-        }],
-        &[],
-        &network,
-        &audio,
-        &[],
-        false,
-        false,
-        &crate::battery::BatterySnapshot::default(),
-        None,
-        1,
-        9,
-        &[],
-        &[false; niwoe_config::MAX_WORKSPACES],
-        "12:34",
-        &icon_cache,
-        None,
-        &crate::control_center::panel_modules::MODULES,
-        &niwoe_config::ThemeConfig::default(),
-        &state_fn,
-        &mut clicks,
-    );
-
-    assert!(canvas.iter().any(|byte| *byte != 0));
-    // The bar paints the glass tint; niri blurs what lies behind it.
     let theme = niwoe_config::ThemeConfig::default();
-    assert_eq!(
-        canvas[3],
-        theme
-            .decorations
-            .shell_surface_fill_alpha(niwoe_config::ThemeSurface::Panel)
+    let islands = draw_panel_ui(
+        &mut canvas,
+        height,
+        PanelInputs {
+            width,
+            window_entries: &[window("foot · ~/Projekte/niwoe-shell")],
+            network_state: &NetworkState::Disconnected,
+            audio_snapshot: &audio,
+            status_notifier_items: &[],
+            network_popup_open: false,
+            audio_popup_open: false,
+            battery: &crate::battery::BatterySnapshot::default(),
+            active_workspace: 1,
+            workspaces: &workspaces,
+            window_counts: &counts,
+            clock: "18:33  Fr. 18. Dez.",
+            icon_cache: &icon_cache,
+            screenshot_icon: None,
+            modules: &DEFAULT_MODULES,
+        },
+        &theme,
+        &|_| WidgetState::Idle,
+        &mut clicks,
     );
     if let Ok(path) = std::env::var("NIWOE_PANEL_PREVIEW") {
         let mut rgba = canvas.clone();
@@ -171,149 +221,94 @@ fn draw_panel_ui_modifies_canvas_and_fills_clicks() {
             .save_png(path)
             .unwrap();
     }
-    assert!(!clicks.is_empty());
-    let tabs: Vec<_> = clicks
-        .iter()
-        .filter(|z| {
-            z.id.as_deref()
-                .is_some_and(|id| id.starts_with("panel-workspace-"))
-        })
-        .collect();
-    assert!(!tabs.is_empty() && tabs.len() <= PanelTokens::DEFAULT.visible_workspaces);
-    assert!(tabs
-        .iter()
-        .any(|z| matches!(z.action, ClickAction::SwitchWorkspace(1))));
-    assert!(clicks
-        .iter()
-        .any(|z| z.id.as_deref() == Some("panel-search")
-            && matches!(z.action, ClickAction::OpenHubSearch)));
-    assert!(clicks.iter().any(|z| {
-        z.id.as_deref() == Some("panel-screenshot")
-            && matches!(z.action, ClickAction::TakeScreenshot)
-    }));
-    assert!(
-        clicks
-            .iter()
-            .all(|zone| !matches!(zone.action, ClickAction::LaunchPinnedApp(_))),
-        "app shortcuts must not return to the panel"
+
+    // Outside the islands the surface stays clear; inside lies the tint.
+    let alpha = |x: i32, y: i32| canvas[((y * width as i32 + x) * 4 + 3) as usize];
+    assert_eq!(alpha(0, 0), 0);
+    assert_eq!(alpha(width as i32 / 4, ISLAND_TOP + PANEL_H + 2), 0);
+    let middle = islands[1];
+    assert_eq!(
+        alpha(middle.x + 3, middle.y + middle.h / 2),
+        theme
+            .decorations
+            .shell_surface_fill_alpha(niwoe_config::ThemeSurface::Panel)
     );
-    let zone = |id| clicks.iter().find(|z| z.id.as_deref() == Some(id)).unwrap();
-    let launcher = zone("panel-launcher");
-    let status = zone("panel-status");
-    let clock = zone("panel-clock");
-    let workspace = zone("panel-workspace");
-    assert!(launcher.rect.x + launcher.rect.w <= workspace.rect.x);
-    assert!(workspace.rect.x + workspace.rect.w <= clock.rect.x);
+
+    let launcher = zone(&clicks, "panel-launcher");
+    let first = zone(&clicks, "panel-workspace-1");
+    let clock = zone(&clicks, "panel-clock");
+    let status = zone(&clicks, "panel-status");
+    assert!(launcher.rect.x + launcher.rect.w <= first.rect.x);
+    assert!(first.rect.x + first.rect.w <= clock.rect.x);
     assert!(clock.rect.x + clock.rect.w <= status.rect.x);
-    assert!((clock.rect.x * 2 + clock.rect.w - width as i32).abs() <= 1);
-    assert!(clicks.iter().all(|z| z.rect.y >= 0
-        && z.rect.y + z.rect.h <= height as i32
+    assert!(matches!(first.action, ClickAction::SwitchWorkspace(1)));
+    assert!(matches!(status.action, ClickAction::ToggleNetworkPopup));
+    for id in ["panel-search", "panel-screenshot", "panel-workspace"] {
+        assert!(clicks.iter().all(|z| z.id.as_deref() != Some(id)), "{id}");
+    }
+    assert!(clicks.iter().all(|z| z.rect.y >= ISLAND_TOP
+        && z.rect.y + z.rect.h <= ISLAND_TOP + PANEL_H
         && z.rect.x >= 0
         && z.rect.x + z.rect.w <= width as i32));
-    assert_eq!(
-        clicks
-            .iter()
-            .filter(|zone| zone.id.as_deref() == Some("panel-status"))
-            .count(),
-        1,
-        "the system tray is one Quick Settings click target"
-    );
-    assert!(clicks.iter().all(|zone| !matches!(
-        zone.id.as_deref(),
-        Some("panel-network" | "panel-sound" | "panel-battery")
-    )));
 }
 
 #[test]
-fn panel_workspace_tabs_use_fixed_pages_and_keep_the_active_tab_visible() {
-    let icons = IconCache::new();
-    let audio = AudioSnapshot::unavailable();
-    let tab_ids = |active_workspace| {
-        let tree = build_panel_widget_tree(
-            1366,
+fn pills_grow_with_windows_and_the_active_one_is_widest() {
+    let mut counts = NO_WINDOWS;
+    counts[0] = 2;
+    counts[1] = 1;
+    let (zones, _) = layout_panel(
+        1280,
+        1,
+        3,
+        &counts,
+        &[],
+        &DEFAULT_MODULES,
+        &Theme::TOKYO_NIGHT_METRO,
+    );
+    let width = |id| zone(&zones, id).rect.w;
+    let pad = 2 * PanelTokens::DEFAULT.pill_padding;
+    assert_eq!(width("panel-workspace-1"), 36 + pad);
+    assert_eq!(width("panel-workspace-2"), 18 + pad);
+    assert_eq!(width("panel-workspace-3"), 8 + pad);
+}
+
+#[test]
+fn workspace_pages_are_fixed_and_keep_the_active_pill_visible() {
+    let pills = |active| {
+        let (zones, _) = layout_panel(
+            1024,
+            active,
+            40,
+            &NO_WINDOWS,
             &[],
-            &[],
-            &NetworkState::Disconnected,
-            &audio,
-            &[],
-            false,
-            false,
-            &crate::battery::BatterySnapshot::default(),
-            None,
-            active_workspace,
-            9,
-            &[],
-            &[false; niwoe_config::MAX_WORKSPACES],
-            "12:34",
-            &icons,
-            None,
-            &crate::control_center::panel_modules::MODULES,
+            &DEFAULT_MODULES,
             &Theme::TOKYO_NIGHT_METRO,
         );
-        let layout = compute_layout(
-            &*tree,
-            PixelSize {
-                width: 1366,
-                height: PANEL_HEIGHT,
-            },
-        )
-        .unwrap();
-        let mut zones = Vec::new();
-        collect_click_zones(&*tree, &layout.root, 0, 0, &mut zones);
+        assert!(zones
+            .iter()
+            .any(|z| z.id.as_deref() == Some("panel-workspace")));
         zones
             .into_iter()
             .filter_map(|zone| zone.id.filter(|id| id.starts_with("panel-workspace-")))
             .collect::<Vec<_>>()
     };
-
-    assert_eq!(tab_ids(1), tab_ids(4));
-    assert!(tab_ids(9).contains(&"panel-workspace-9".to_string()));
-    assert_eq!(
-        tab_ids(1),
-        vec![
-            "panel-workspace-1",
-            "panel-workspace-2",
-            "panel-workspace-3",
-            "panel-workspace-4"
-        ]
-    );
+    assert_eq!(pills(1), pills(2));
+    assert!(pills(1).len() < 40);
+    assert!(pills(33).contains(&"panel-workspace-33".to_string()));
 }
 
 #[test]
-fn panel_omits_tab_overflow_when_every_workspace_fits() {
-    let icons = IconCache::new();
-    let tree = build_panel_widget_tree(
+fn every_workspace_shows_without_overflow_when_there_is_room() {
+    let (zones, _) = layout_panel(
         1920,
-        &[],
-        &[],
-        &NetworkState::Disconnected,
-        &AudioSnapshot::unavailable(),
-        &[],
-        false,
-        false,
-        &crate::battery::BatterySnapshot::default(),
-        None,
         4,
-        4,
+        9,
+        &NO_WINDOWS,
         &[],
-        &[false; niwoe_config::MAX_WORKSPACES],
-        "12:34",
-        &icons,
-        None,
-        &crate::control_center::panel_modules::MODULES,
+        &DEFAULT_MODULES,
         &Theme::TOKYO_NIGHT_METRO,
     );
-    let layout = compute_layout(
-        &*tree,
-        PixelSize {
-            width: 1920,
-            height: PANEL_HEIGHT,
-        },
-    )
-    .unwrap();
-    let mut zones = Vec::new();
-    collect_click_zones(&*tree, &layout.root, 0, 0, &mut zones);
-
     assert!(zones
         .iter()
         .all(|zone| zone.id.as_deref() != Some("panel-workspace")));
@@ -325,84 +320,73 @@ fn panel_omits_tab_overflow_when_every_workspace_fits() {
                 .as_deref()
                 .is_some_and(|id| id.starts_with("panel-workspace-")))
             .count(),
-        4
+        9
     );
 }
 
 #[test]
-fn module_visibility_and_order_keep_required_access_and_centered_clock() {
-    use niwoe_config::panel_preferences::PanelModule;
-    let icons = IconCache::new();
+fn the_title_of_the_active_window_fits_its_island() {
+    let island_width = |windows: &[PanelWindowEntry], width| {
+        let (_, root) = layout_panel(
+            width,
+            1,
+            3,
+            &NO_WINDOWS,
+            windows,
+            &DEFAULT_MODULES,
+            &Theme::TOKYO_NIGHT_METRO,
+        );
+        island_rects(&root)[0].w
+    };
+    let bare = island_width(&[], 1280);
+    assert!(island_width(&[window("foot")], 1280) > bare);
+    let long = "a very long window title ".repeat(20);
+    let with_long = island_width(&[window(&long)], 1280);
+    assert!(with_long - bare <= PanelTokens::DEFAULT.title_max_width + DIVIDER_W + 8);
+    // Too narrow for a title: it is left out rather than squeezed.
+    assert_eq!(island_width(&[window(&long)], 400), island_width(&[], 400));
+}
+
+#[test]
+fn modules_keep_their_order_and_the_status_button_always_shows() {
     for width in [1366, 1920] {
         for modules in [
             vec![],
             vec![PanelModule::Status, PanelModule::Search],
-            vec![PanelModule::Search, PanelModule::Status],
+            vec![PanelModule::Search, PanelModule::Screenshot],
+            vec![PanelModule::Screenshot, PanelModule::Search],
         ] {
-            let tree = build_panel_widget_tree(
+            let (zones, _) = layout_panel(
                 width,
-                &[],
-                &[],
-                &NetworkState::Disconnected,
-                &AudioSnapshot::unavailable(),
-                &[],
-                false,
-                false,
-                &crate::battery::BatterySnapshot::default(),
-                None,
                 1,
                 9,
+                &NO_WINDOWS,
                 &[],
-                &[false; niwoe_config::MAX_WORKSPACES],
-                "12:34",
-                &icons,
-                None,
                 &modules,
                 &Theme::TOKYO_NIGHT_METRO,
             );
-            let layout = compute_layout(
-                &*tree,
-                PixelSize {
-                    width,
-                    height: PANEL_HEIGHT,
-                },
-            )
-            .unwrap();
-            let mut zones = Vec::new();
-            collect_click_zones(&*tree, &layout.root, 0, 0, &mut zones);
-            for id in ["panel-launcher", "panel-clock", "panel-workspace"] {
-                assert!(zones.iter().any(|z| z.id.as_deref() == Some(id)), "{id}");
+            let status = zone(&zones, "panel-status");
+            for module in &modules {
+                let id = match module {
+                    PanelModule::Search => "panel-search",
+                    PanelModule::Screenshot => "panel-screenshot",
+                    _ => continue,
+                };
+                assert!(zone(&zones, id).rect.x < status.rect.x);
             }
-            let clock = zones
-                .iter()
-                .find(|z| z.id.as_deref() == Some("panel-clock"))
-                .unwrap();
+            if modules.len() == 2 && !modules.contains(&PanelModule::Status) {
+                let first = zone(&zones, "panel-search").rect.x;
+                let second = zone(&zones, "panel-screenshot").rect.x;
+                assert_eq!(first < second, modules[0] == PanelModule::Search);
+            }
+            let clock = zone(&zones, "panel-clock");
             assert!((clock.rect.x * 2 + clock.rect.w - width as i32).abs() <= 1);
-            assert!(!zones
-                .iter()
-                .any(|z| z.id.as_deref() == Some("panel-screenshot")));
-            if !modules.is_empty() {
-                let search = zones
-                    .iter()
-                    .find(|z| z.id.as_deref() == Some("panel-search"))
-                    .unwrap();
-                let status = zones
-                    .iter()
-                    .find(|z| z.id.as_deref() == Some("panel-status"))
-                    .unwrap();
-                assert_eq!(
-                    search.rect.x < status.rect.x,
-                    modules[0] == PanelModule::Search
-                );
-            }
         }
     }
 }
 
 #[test]
-fn panel_layout_keeps_clock_centered_and_controls_separate_across_viewports() {
-    let icons = IconCache::new();
-    let audio = AudioSnapshot::unavailable();
+fn panel_targets_stay_apart_and_centred_across_viewports() {
     for width in [1024, 1366, 1920] {
         for palette in [niwoe_tokens::Palette::DARK, niwoe_tokens::Palette::LIGHT] {
             let theme = Theme {
@@ -410,41 +394,16 @@ fn panel_layout_keeps_clock_centered_and_controls_separate_across_viewports() {
                 ..Theme::TOKYO_NIGHT_METRO
             };
             for active in [1, 5, 9] {
-                let tree = build_panel_widget_tree(
+                let (zones, _) = layout_panel(
                     width,
-                    &[],
-                    &[],
-                    &NetworkState::Disconnected,
-                    &audio,
-                    &[],
-                    false,
-                    false,
-                    &crate::battery::BatterySnapshot::default(),
-                    None,
                     active,
                     9,
-                    &[],
-                    &[false; niwoe_config::MAX_WORKSPACES],
-                    "19:18  Mi, 23. Sep",
-                    &icons,
-                    None,
-                    &crate::control_center::panel_modules::MODULES,
+                    &NO_WINDOWS,
+                    &[window("foot")],
+                    &DEFAULT_MODULES,
                     &theme,
                 );
-                let layout = compute_layout(
-                    &*tree,
-                    PixelSize {
-                        width,
-                        height: PANEL_HEIGHT,
-                    },
-                )
-                .unwrap();
-                let mut zones = Vec::new();
-                collect_click_zones(&*tree, &layout.root, 0, 0, &mut zones);
-                let clock = zones
-                    .iter()
-                    .find(|z| z.id.as_deref() == Some("panel-clock"))
-                    .unwrap();
+                let clock = zone(&zones, "panel-clock");
                 assert!((clock.rect.x * 2 + clock.rect.w - width as i32).abs() <= 1);
                 let active_directly_visible = zones
                     .iter()

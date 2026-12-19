@@ -41,11 +41,23 @@ struct PanelStatusIcon {
     icon: Option<Pixmap>,
 }
 
+impl PanelStatusIcon {
+    /// The symbol's slot plus, when shown, the label and a little room.
+    fn width(&self) -> i32 {
+        TRAY_W
+            + if self.show_label {
+                measure_text(&self.label, FONT_SIZE).0 + STATUS_LABEL_PAD
+            } else {
+                0
+            }
+    }
+}
+
 impl Widget for PanelStatusIcon {
     fn style(&self) -> WidgetStyle {
         WidgetStyle {
             size: UiSize {
-                width: ui_length((TRAY_W + if self.show_label { LAUNCHER_W } else { 0 }) as f32),
+                width: ui_length(self.width() as f32),
                 height: ui_length(CHIP_H as f32),
             },
             ..Default::default()
@@ -90,7 +102,26 @@ impl Widget for PanelStatusIcon {
 
 struct PanelStatusGroup {
     active: bool,
+    width: i32,
     children: Vec<Box<dyn Widget>>,
+}
+
+impl PanelStatusGroup {
+    fn new(active: bool, icons: Vec<PanelStatusIcon>) -> Self {
+        let width = icons.iter().map(PanelStatusIcon::width).sum::<i32>() + 2 * STATUS_LABEL_PAD;
+        Self {
+            active,
+            width,
+            children: icons
+                .into_iter()
+                .map(|icon| Box::new(icon) as Box<dyn Widget>)
+                .collect(),
+        }
+    }
+
+    fn width(&self) -> i32 {
+        self.width
+    }
 }
 
 impl Widget for PanelStatusGroup {
@@ -103,15 +134,14 @@ impl Widget for PanelStatusGroup {
             flex_direction: FlexDirection::Row,
             align_items: Some(AlignItems::Center),
             size: UiSize {
-                width: ui_length(
-                    (TRAY_W * self.children.len() as i32
-                        + if self.children.len() == 3 {
-                            LAUNCHER_W
-                        } else {
-                            0
-                        }) as f32,
-                ),
+                width: ui_length(self.width as f32),
                 height: ui_length(CHIP_H as f32),
+            },
+            padding: TaffyRect {
+                left: ui_length(STATUS_LABEL_PAD as f32),
+                right: ui_length(STATUS_LABEL_PAD as f32),
+                top: ui_length(0.0_f32),
+                bottom: ui_length(0.0_f32),
             },
             ..Default::default()
         }
@@ -269,46 +299,6 @@ impl Widget for PanelWorkspaceChip {
         );
     }
 }
-struct PanelClockChip {
-    value: Box<str>,
-}
-
-impl Widget for PanelClockChip {
-    fn id(&self) -> Option<&'static str> {
-        Some("panel-clock")
-    }
-
-    fn style(&self) -> WidgetStyle {
-        WidgetStyle {
-            size: UiSize {
-                width: ui_length(CLOCK_W as f32),
-                height: ui_length(CHIP_H as f32),
-            },
-            ..Default::default()
-        }
-    }
-
-    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        paint_panel_control_background(area, canvas, theme, state);
-        let (time, date) = self.value.split_once("  ").unwrap_or((&self.value, ""));
-        let time_size = Typography::DEFAULT.body_size as f32;
-        let (time_w, time_height) = measure_text(time, time_size);
-        let (date_w, _) = measure_text(date, FONT_SIZE);
-        let gap = if date.is_empty() { 0 } else { theme.spacing.lg };
-        let x = area.x + (area.width - time_w - date_w - gap) / 2;
-        let baseline = area.y + area.height / 2 + theme.spacing.xs;
-        paint_text(canvas, date, x, baseline, FONT_SIZE, theme.palette.text);
-        paint_text(
-            canvas,
-            time,
-            x + date_w + gap,
-            area.y + (area.height + time_height) / 2,
-            time_size,
-            theme.palette.text,
-        );
-    }
-}
-
 fn paint_panel_control_background(
     area: Rect,
     canvas: &mut PixmapMut<'_>,

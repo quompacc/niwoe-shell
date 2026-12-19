@@ -8,8 +8,8 @@ use niwoe_ui::{
     style::Color,
     ui_length,
     widget::{Container, Widget},
-    AlignItems, FlexDirection, JustifyContent, Overflow, PixelSize, TaffyPoint, TaffyRect, Theme,
-    UiSize, WidgetState, WidgetStyle,
+    AlignItems, FlexDirection, JustifyContent, PixelSize, TaffyRect, Theme, UiSize, WidgetState,
+    WidgetStyle,
 };
 use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
 
@@ -18,34 +18,39 @@ use crate::{
     audio::AudioSnapshot,
     icons::{icon_image_to_pixmap, IconCache},
     network::NetworkState,
-    panel::{PanelWindowEntry, PinnedApp},
+    panel::PanelWindowEntry,
     status_notifier::StatusNotifierItem,
     ClickAction, ClickZone, Rect as ShellRect, PANEL_BOTTOM_GAP, PANEL_HEIGHT, PANEL_SIDE_MARGIN,
     PANEL_SURFACE_HEIGHT, PANEL_TOP_SHADOW,
 };
 
 const CHIP_H: i32 = PanelTokens::DEFAULT.control_height as i32;
-const LAUNCHER_W: i32 = PanelTokens::DEFAULT.control_width as i32;
 const TRAY_W: i32 = PanelTokens::DEFAULT.control_width as i32 * 4 / 5;
 const SNI_W: i32 = TRAY_W;
 const SCREENSHOT_W: i32 = PanelTokens::DEFAULT.control_width as i32;
-const LAUNCHER_ICON_SIZE: u32 = PanelTokens::DEFAULT.control_width / 2;
 const WS_W: i32 = PanelTokens::DEFAULT.workspace_overflow_width as i32;
-const CLOCK_W: i32 = PanelTokens::DEFAULT.clock_width as i32;
 const STATUS_ICON_SIZE: u32 = PanelTokens::DEFAULT.status_icon_size as u32;
 const PANEL_H: i32 = PANEL_HEIGHT as i32;
 
-const LEFT_PADDING: i32 = niwoe_ui::style::Spacing::DEFAULT.md;
-const RIGHT_PADDING: i32 = niwoe_ui::style::Spacing::DEFAULT.md;
-// Soft rounded highlight behind active/hovered chips (matches the island/launcher).
-const CHIP_HL_RADIUS: i32 = niwoe_tokens::Radius::DEFAULT.md;
+// Highlights behind active/hovered controls are pills, like the islands.
+const CHIP_HL_RADIUS: i32 = CHIP_H / 2;
+const HUB_BUTTON: i32 = PanelTokens::DEFAULT.hub_button_size;
+/// Space between the islands' tracks and between the items of an island.
+const ISLAND_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.sm;
+const ISLAND_ITEM_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.xs;
+/// A title narrower than this is left out.
+const MIN_TITLE_W: i32 = PanelTokens::DEFAULT.control_width as i32;
+const TITLE_SIZE: f32 = Typography::DEFAULT.caption_size as f32;
+const CLOCK_TIME_SIZE: f32 = Typography::DEFAULT.body_size as f32;
+const CLOCK_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.sm;
+/// Room after a status label and at both ends of the status button.
+const STATUS_LABEL_PAD: i32 = niwoe_tokens::Spacing::DEFAULT.xs;
 
 // Panel taskbar-indicator opacities. The colour is ALWAYS a theme colour; only
 // these fixed contrast values live here (the taskbar's "active app" design
 // language, manifest §9). Named once instead of inline magic.
 /// Segment divider hairline (over the theme text colour).
 const SEGMENT_DIVIDER_OPACITY: u8 = PanelTokens::DEFAULT.divider_alpha;
-const GAP: i32 = niwoe_tokens::Spacing::DEFAULT.xs;
 
 // Floating island
 const SIDE_MARGIN: i32 = PANEL_SIDE_MARGIN as i32;
@@ -54,46 +59,9 @@ const SURFACE_H: i32 = PANEL_SURFACE_HEIGHT as i32;
 const ISLAND_TOP: i32 = PANEL_TOP_SHADOW as i32;
 // Segment divider chrome
 const DIVIDER_W: i32 = niwoe_ui::style::Spacing::DEFAULT.md + 1;
-// Frosted-glass island: transparent shell tint over the compositor-owned
-// live backdrop blur. Noise stays off so the real blurred scene remains legible.
 
 const FONT_SIZE: f32 = Typography::DEFAULT.caption_size as f32;
 const ACCENT_LINE_H: i32 = niwoe_tokens::Controls::FOCUS_WIDTH;
-
-/// Neutral application-grid symbol. Branding is deliberately absent from the
-/// everyday panel (design manifest §9).
-fn build_launcher_icon(theme: &Theme) -> Option<Pixmap> {
-    use tiny_skia::{Paint, PathBuilder};
-
-    let size = LAUNCHER_ICON_SIZE;
-    let mut pm = Pixmap::new(size, size)?;
-    let mut paint = Paint {
-        anti_alias: true,
-        ..Paint::default()
-    };
-    let color = theme.palette.text;
-    paint.set_color_rgba8(color.r, color.g, color.b, color.a);
-    let inset = theme.spacing.xs as f32;
-    let step = (size as f32 - inset * 2.0) / 2.0;
-    let radius = step / 4.0;
-    for row in 0..2 {
-        for column in 0..2 {
-            let center_x = inset + step * (column as f32 + 0.5);
-            let center_y = inset + step * (row as f32 + 0.5);
-            if let Some(path) = PathBuilder::from_circle(center_x, center_y, radius) {
-                pm.as_mut().fill_path(
-                    &path,
-                    &paint,
-                    tiny_skia::FillRule::Winding,
-                    Transform::identity(),
-                    None,
-                );
-            }
-        }
-    }
-
-    Some(pm)
-}
 
 #[path = "panel_view/status_symbols.rs"]
 pub(crate) mod status_symbols;
@@ -158,6 +126,26 @@ pub(crate) fn warm_status_notifier_icons(icon_cache: &mut IconCache, items: &[St
     }
 }
 
+/// Everything the panel shows, gathered once per draw or hit test.
+pub(crate) struct PanelInputs<'a> {
+    pub width: u32,
+    pub window_entries: &'a [PanelWindowEntry],
+    pub network_state: &'a NetworkState,
+    pub audio_snapshot: &'a AudioSnapshot,
+    pub status_notifier_items: &'a [StatusNotifierItem],
+    pub network_popup_open: bool,
+    pub audio_popup_open: bool,
+    pub battery: &'a crate::battery::BatterySnapshot,
+    pub active_workspace: u8,
+    pub workspaces: &'a [crate::wayland::WorkspaceEntry],
+    /// Windows per workspace, indexed like `workspace - 1`.
+    pub window_counts: &'a [u16; niwoe_config::MAX_WORKSPACES],
+    pub clock: &'a str,
+    pub icon_cache: &'a IconCache,
+    pub screenshot_icon: Option<Pixmap>,
+    pub modules: &'a [niwoe_config::panel_preferences::PanelModule],
+}
+
 const SNI_PANEL_IDS: [&str; 8] = [
     "panel-sni-0",
     "panel-sni-1",
@@ -176,6 +164,7 @@ const SNI_PANEL_IDS: [&str; 8] = [
 
 include!("panel_view/chips.rs");
 include!("panel_view/workspace_tabs.rs");
+include!("panel_view/islands.rs");
 include!("panel_view/windows.rs");
 include!("panel_view/layout.rs");
 include!("panel_view/render.rs");

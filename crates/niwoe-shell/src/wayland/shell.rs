@@ -176,7 +176,7 @@ pub(crate) struct PanelRenderSignature {
     pub(crate) height: u32,
     pub(crate) active_workspace: u8,
     pub(crate) occupied_state_available: bool,
-    pub(crate) occupied_workspaces: [bool; niwoe_config::MAX_WORKSPACES],
+    pub(crate) workspace_window_counts: [u16; niwoe_config::MAX_WORKSPACES],
     pub(crate) focused_title: Option<String>,
     pub(crate) window_entries: Vec<PanelWindowEntry>,
     pub(crate) clock: String,

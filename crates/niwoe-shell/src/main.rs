@@ -371,11 +371,13 @@ mod tests {
 
     #[test]
     fn workspace_and_quick_settings_align_below_their_panel_groups() {
+        let side = super::PANEL_SIDE_MARGIN as i32;
         assert_eq!(
             WORKSPACE_POPUP_LEFT_MARGIN + super::POPUP_SHADOW_PAD,
-            niwoe_tokens::Panel::DEFAULT.control_width as i32
+            side + niwoe_tokens::Panel::DEFAULT.control_width as i32
         );
-        assert_eq!(NETWORK_POPUP_RIGHT_MARGIN + super::POPUP_SHADOW_PAD, 0);
+        // The quick settings card ends where the right island ends.
+        assert_eq!(NETWORK_POPUP_RIGHT_MARGIN + super::POPUP_SHADOW_PAD, side);
     }
 
     #[test]
