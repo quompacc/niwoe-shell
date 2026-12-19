@@ -74,6 +74,12 @@ impl Renderer {
         }
     }
 
+    /// Render the next request even when it equals the last one: the frame
+    /// was shown on a surface that no longer exists.
+    pub(crate) fn forget(&mut self) {
+        self.last = None;
+    }
+
     /// The newest finished frame, if it belongs to the latest request.
     pub(crate) fn take(&mut self) -> Option<Frame> {
         let (generation, frame) = self.slot.lock().ok()?.take()?;

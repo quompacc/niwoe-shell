@@ -15,8 +15,7 @@ use crate::{
 impl LayerShellHandler for NiwoeShell {
     fn closed(&mut self, _conn: &Connection, qh: &QueueHandle<Self>, layer: &LayerSurface) {
         if self.panel == *layer {
-            warn!("Panel layer surface closed by compositor; terminating shell");
-            self.exit = true;
+            self.surfaces_lost();
             return;
         }
 
@@ -173,6 +172,7 @@ impl LayerShellHandler for NiwoeShell {
                 configure.new_size.1
             );
             self.panel_configured = true;
+            self.surfaces_working();
             if configure.new_size.0 > 0 {
                 self.width = configure.new_size.0;
             } else if let Some(output_width) = self.panel_output_width_fallback() {

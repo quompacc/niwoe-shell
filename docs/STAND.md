@@ -392,6 +392,14 @@ den Wayland-Socket nicht. Gilt genauso für greetd.
    Nicht geprüft: echter zweiter Monitor, Suspend, echte Hardware. Das
    Aussehen ist noch das alte (Karte „NIWOE Desktop“, feste Maße im Code).
 
+8. Bildschirm aus und wieder an (VM, `niri msg output … off/on`, auch
+   gesperrt): Vorher schloss niri alle Flächen der Shell, und die Shell
+   beendete sich (beim ersten Mal nach einem Protokollfehler, danach
+   absichtlich, weil die Leiste geschlossen war). Jetzt legt sie alle
+   Flächen neu an, sobald wieder ein Bildschirm da ist, und zeichnet auch
+   das Hintergrundbild neu. Zweimal hintereinander und mit Sperre davor
+   geprüft. Nicht geprüft: echter Monitor abziehen, mehrere Monitore.
+
 Offen in Phase 4:
 
 - Sperrbildschirm im neuen Design (Entwurf nötig).

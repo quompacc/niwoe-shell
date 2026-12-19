@@ -75,6 +75,11 @@ impl Glass {
         }
     }
 
+    /// The compositor, to create surfaces again after they were lost.
+    pub(crate) fn compositor(&self) -> &CompositorState {
+        &self.compositor
+    }
+
     /// Whether the compositor blurs (announced after binding).
     pub(crate) fn blur(&self) -> bool {
         self.blur

@@ -9,6 +9,7 @@ mod popup_placement;
 mod render;
 mod shell;
 mod state;
+mod surfaces;
 mod tick;
 mod time;
 mod types;

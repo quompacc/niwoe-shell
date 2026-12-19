@@ -273,6 +273,11 @@ pub(crate) struct NiwoeShell {
     /// Blur behind the glass surfaces, and what lies behind it.
     pub(crate) glass: super::glass::Glass,
     pub(crate) glass_surfaces: super::glass::GlassSurfaces,
+    /// To create the layer surfaces again after niri closed them.
+    pub(crate) layer_shell: smithay_client_toolkit::shell::wlr_layer::LayerShell,
+    /// niri closed the surfaces; rebuild after this dispatch (`surfaces.rs`).
+    pub(crate) surfaces_lost: bool,
+    pub(crate) surface_rebuild_attempts: u8,
     pub(crate) backdrop: niwoe_tokens::Backdrop,
     pub(crate) notification_buffer: Option<Buffer>,
     pub(crate) pool: SlotPool,

@@ -217,6 +217,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     while !shell.exit {
         event_loop.dispatch(None, &mut shell)?;
+        shell.restore_surfaces(&qh);
     }
 
     Ok(())

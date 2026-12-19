@@ -4,6 +4,14 @@ use tracing::info;
 use super::super::{CommitReason, CommitSurfaceKind, NiwoeShell};
 
 pub(super) fn commit_initial_surfaces(shell: &mut NiwoeShell) {
+    commit_new_surfaces(shell);
+    if crate::first_login::claim_first_login_hub() {
+        shell.open_hub_on_first_login();
+    }
+}
+
+/// The first commit of a new set of layer surfaces, at start or after a rebuild.
+pub(crate) fn commit_new_surfaces(shell: &mut NiwoeShell) {
     shell.desktop_layer.commit();
     info!("Desktop background surface committed without input buffer");
     shell.desktop_menu_layer.commit();
@@ -22,7 +30,4 @@ pub(super) fn commit_initial_surfaces(shell: &mut NiwoeShell) {
     info!("Notification surface created and committed");
     shell.wifi_modal_layer.commit();
     info!("Wi-Fi password modal surface initial commit");
-    if crate::first_login::claim_first_login_hub() {
-        shell.open_hub_on_first_login();
-    }
 }
