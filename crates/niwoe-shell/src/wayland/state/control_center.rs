@@ -139,6 +139,10 @@ impl NiwoeShell {
             idle_timeout_secs: self.idle_timeout_secs,
             input: &self.input_config,
             touchpad_present: crate::input_settings::touchpad_present(),
+            display_trial_seconds: self
+                .display_trial
+                .as_ref()
+                .map(|t| t.seconds_left(std::time::Instant::now())),
             pinned_apps: &self.pinned_apps,
             output_workspaces: &self.output_workspaces,
             display_mode_dropdown_open: self.display_mode_dropdown_open,

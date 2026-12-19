@@ -1,5 +1,6 @@
-/// Accept both the optimistic config value and the compositor's Debug snapshot.
-/// A mirrored or unknown transform returns to normal on the existing four-step control.
+/// The next step of the four-step rotation control. Accepts the page's
+/// labels ("Normal", "90", …) and the older "_90" spelling; a mirrored or
+/// unknown transform returns to normal.
 fn next_output_transform(current: Option<&str>) -> Option<&'static str> {
     match current {
         None | Some("" | "Normal") => Some("90"),

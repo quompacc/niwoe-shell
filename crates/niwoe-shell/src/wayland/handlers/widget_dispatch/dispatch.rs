@@ -38,6 +38,8 @@ impl NiwoeShell {
             | WidgetAction::ApplyCursorThemeByIndex(_)
             | WidgetAction::SetIdleTimeout(_)
             | WidgetAction::SetInput(_)
+            | WidgetAction::KeepOutputChange
+            | WidgetAction::RevertOutputChange
             | WidgetAction::SetDefaultSinkVolume(_)
             | WidgetAction::ToggleDefaultSinkMute
             | WidgetAction::SetDefaultAudioOutput(_)
@@ -340,29 +342,9 @@ impl NiwoeShell {
                 self.close_launcher_after_launch(qh, RepaintReason::Pointer);
                 self.spawn_file_picker();
             }
-            WidgetAction::SetPrimaryOutput(idx) => {
-                if let Some(output) = self.output_workspaces.get(idx).cloned() {
-                    let Some(name) = output.output_name else {
-                        tracing::warn!(
-                            "cannot set primary output without output name: output_id={}",
-                            output.output_id
-                        );
-                        return;
-                    };
-                    // Output settings are saved only; niri applies outputs
-                    // once they go through niri IPC and outputs.kdl.
-                    niwoe_config::NiwoeConfig::save_primary_output(&name);
-                    for state in &mut self.output_workspaces {
-                        state.primary = state.output_name.as_deref() == Some(name.as_str());
-                    }
-                    self.draw_launcher(qh, RepaintReason::Pointer);
-                }
-            }
+            WidgetAction::SetPrimaryOutput(idx) => self.set_primary_output(qh, idx),
             WidgetAction::CycleOutputScale(idx) => {
-                if let Some(output) = self.output_workspaces.get(idx).cloned() {
-                    let Some(name) = output.output_name else {
-                        return;
-                    };
+                if let Some(output) = self.output_workspaces.get(idx) {
                     // Advance to the next scale in the cycle (wrap around).
                     let cur = output.scale_millis as f64 / 1000.0;
                     let cycle = crate::settings_view::DISPLAY_SCALE_CYCLE;
@@ -371,26 +353,18 @@ impl NiwoeShell {
                         .position(|s| (s - cur).abs() < 0.001)
                         .unwrap_or(usize::MAX);
                     let next = cycle[pos.wrapping_add(1) % cycle.len()];
-                    niwoe_config::NiwoeConfig::save_output_scale(&name, next);
-                    if let Some(state) = self.output_workspaces.get_mut(idx) {
-                        state.scale_millis = (next * 1000.0).round() as u32;
-                    }
-                    self.draw_launcher(qh, RepaintReason::Pointer);
+                    self.change_output(qh, idx, |setup| setup.scale = next);
                 }
             }
             WidgetAction::CycleOutputTransform(idx) => {
-                if let Some(output) = self.output_workspaces.get(idx).cloned() {
-                    let Some(name) = output.output_name else {
-                        return;
-                    };
+                if let Some(output) = self.output_workspaces.get(idx) {
                     let next = next_output_transform(output.transform.as_deref());
-                    niwoe_config::NiwoeConfig::save_output_transform(&name, next);
-                    if let Some(state) = self.output_workspaces.get_mut(idx) {
-                        state.transform = next.map(|s| s.to_string());
-                    }
-                    self.draw_launcher(qh, RepaintReason::Pointer);
+                    let transform = crate::display_settings::transform_from(next);
+                    self.change_output(qh, idx, |setup| setup.transform = transform);
                 }
             }
+            WidgetAction::KeepOutputChange => self.keep_output_change(qh),
+            WidgetAction::RevertOutputChange => self.revert_output_change(qh),
             WidgetAction::PageProviders { forward } => self.page_providers(qh, forward),
             WidgetAction::PageDisplay { modes, forward } => self.page_display(qh, modes, forward),
             WidgetAction::ToggleOutputModeDropdown(idx) => {

@@ -24,6 +24,10 @@ impl NiwoeShell {
         category: crate::settings_view::SettingsCategory,
         change: Option<crate::default_apps::refresh::ChangeRequest>,
     ) {
+        if category == crate::settings_view::SettingsCategory::Display {
+            // niri answers at once; no worker needed.
+            self.refresh_outputs();
+        }
         if !crate::settings_refresh::supports(category) {
             return;
         }

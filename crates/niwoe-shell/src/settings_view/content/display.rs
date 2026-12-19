@@ -18,9 +18,40 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     } else {
         let idx = ctx.display_pages.output.min(outputs - 1);
         let output = &ctx.output_workspaces[idx];
-        rows.push(display_navigation(
-            row_w, idx, outputs, false, outputs, outputs,
-        ));
+        if outputs > 1 {
+            rows.push(display_navigation(
+                row_w, idx, outputs, false, outputs, outputs,
+            ));
+        }
+        if let Some(seconds) = ctx.display_trial_seconds {
+            rows.push(settings_text_row(
+                "Änderung behalten?",
+                format!("Ohne Bestätigung wird sie in {seconds} s zurückgenommen."),
+                row_w,
+                None,
+                true,
+                Some(Symbol::Monitor),
+                None,
+                ctx.pal,
+            ));
+            let button = |id: &'static str, label: &'static str| {
+                Box::new(SettingsControl {
+                    id: Some(id),
+                    kind: niwoe_ui::widget::ComponentKind::Button,
+                    disabled: false,
+                    label: label.into(),
+                    selected: false,
+                    width: c.cursor_size_width,
+                }) as Box<dyn Widget>
+            };
+            rows.push(Box::new(Container::row(
+                c.option_gap,
+                vec![
+                    button("display-keep", "Behalten"),
+                    button("display-revert", "Zurücknehmen"),
+                ],
+            )));
+        }
         let title = format!(
             "Bildschirm {}{}",
             idx + 1,
@@ -62,7 +93,6 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             }),
             ctx.pal,
         ));
-        let width = (row_w - c.display_control_gap * 2) / 3;
         let scale = format!("{:.1} %", output.scale_millis as f64 / 10.0).replace('.', ",");
         let rotation = match output.transform.as_deref() {
             Some("90" | "_90") => "90°",
@@ -75,9 +105,10 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             Some("Normal" | "") => "0°",
             _ => "Ausrichtung unbekannt",
         };
-        rows.push(Box::new(Container::row(
-            c.display_control_gap,
-            vec![
+        // The primary output only matters with more than one.
+        let columns = if outputs > 1 { 3 } else { 2 };
+        let width = (row_w - c.display_control_gap * (columns - 1)) / columns;
+        let mut controls = vec![
                 settings_text_row(
                     "Primäranzeige",
                     if output.primary {
@@ -112,8 +143,11 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                     None,
                     ctx.pal,
                 ),
-            ],
-        )));
+        ];
+        if outputs < 2 {
+            controls.remove(0);
+        }
+        rows.push(Box::new(Container::row(c.display_control_gap, controls)));
         if expanded {
             let slots = display_mode_page_size(ctx.content_h);
             let pages = indices.len().div_ceil(slots).max(1);

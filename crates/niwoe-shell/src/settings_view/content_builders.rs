@@ -34,6 +34,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) idle_timeout_secs: Option<u64>,
     pub(crate) input: &'a niwoe_config::InputConfig,
     pub(crate) touchpad_present: bool,
+    /// Seconds until an unconfirmed monitor change is undone.
+    pub(crate) display_trial_seconds: Option<u64>,
     pub(crate) pinned_apps: &'a [PinnedApp],
     pub(crate) output_workspaces: &'a [OutputWorkspaceState],
     pub(crate) display_mode_dropdown_open: Option<usize>,

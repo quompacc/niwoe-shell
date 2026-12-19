@@ -14,6 +14,7 @@ mod control_center;
 mod cursor;
 mod deck_mutation;
 mod default_apps;
+mod display_settings;
 mod draw;
 mod first_login;
 mod font_resolve;

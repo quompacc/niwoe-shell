@@ -5,46 +5,21 @@ impl NiwoeShell {
         output_index: usize,
         mode_index: usize,
     ) {
-        let Some(output) = self.output_workspaces.get(output_index).cloned() else {
-            return;
-        };
-        let Some(name) = output.output_name.clone() else {
-            tracing::warn!(
-                "cannot set output mode without output name: output_id={}",
-                output.output_id
-            );
-            return;
-        };
-        let Some(next_mode) = output
-            .modes
-            .get(mode_index)
+        let Some(mode) = self
+            .output_workspaces
+            .get(output_index)
+            .and_then(|output| output.modes.get(mode_index))
             .filter(|mode| mode.width > 0 && mode.height > 0)
             .cloned()
         else {
             return;
         };
-
-        niwoe_config::NiwoeConfig::save_output_mode(
-            &name,
-            next_mode.width,
-            next_mode.height,
-            next_mode.refresh_millihz,
+        let wanted = (
+            mode.width as u16,
+            mode.height as u16,
+            mode.refresh_millihz.unwrap_or(0).max(0) as u32,
         );
-        for state in &mut self.output_workspaces {
-            if state.output_name.as_deref() == Some(name.as_str()) {
-                state.width = next_mode.width;
-                state.height = next_mode.height;
-                state.refresh_millihz = next_mode.refresh_millihz;
-                for mode in &mut state.modes {
-                    mode.current = mode.width == next_mode.width
-                        && mode.height == next_mode.height
-                        && mode.refresh_millihz == next_mode.refresh_millihz;
-                }
-            }
-        }
-        // Saved only, like the other output settings.
-        self.display_mode_dropdown_open = None;
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.change_output(qh, output_index, |setup| setup.mode = Some(wanted));
     }
 
     fn dispatch_power_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {

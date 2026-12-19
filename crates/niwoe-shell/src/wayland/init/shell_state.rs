@@ -123,6 +123,7 @@ NiwoeShell {
         idle_timeout_secs: niwoe_config.general.idle_timeout_secs,
         idle: Default::default(),
         input_config: niwoe_config.input.clone(),
+        display_trial: None,
         theme,
         font: RefCell::new(font),
         icon_cache,

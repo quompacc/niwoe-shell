@@ -92,6 +92,10 @@ impl NiwoeShell {
         if !self.audio_settled && now < self.audio_poll_until {
             consider(now + RECHECK);
         }
+        if let Some(trial) = &self.display_trial {
+            // Once a second for the countdown, and exactly at the end.
+            consider(trial.deadline.min(now + RECHECK));
+        }
         if self.network_popup_open {
             consider(self.network_polled_at + crate::network_watch::POPUP_REFRESH);
         }

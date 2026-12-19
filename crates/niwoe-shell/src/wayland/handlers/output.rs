@@ -11,24 +11,39 @@ impl OutputHandler for NiwoeShell {
     fn new_output(
         &mut self,
         _conn: &Connection,
-        _qh: &QueueHandle<Self>,
+        qh: &QueueHandle<Self>,
         _output: wl_output::WlOutput,
     ) {
+        self.outputs_changed(qh);
     }
 
     fn update_output(
         &mut self,
         _conn: &Connection,
-        _qh: &QueueHandle<Self>,
+        qh: &QueueHandle<Self>,
         _output: wl_output::WlOutput,
     ) {
+        self.outputs_changed(qh);
     }
 
     fn output_destroyed(
         &mut self,
         _conn: &Connection,
-        _qh: &QueueHandle<Self>,
+        qh: &QueueHandle<Self>,
         _output: wl_output::WlOutput,
     ) {
+        self.outputs_changed(qh);
+    }
+}
+
+impl NiwoeShell {
+    /// A monitor came, went or changed: refresh the display page if shown.
+    fn outputs_changed(&mut self, qh: &QueueHandle<Self>) {
+        if self.launcher_settings_open
+            && self.settings_category == crate::settings_view::SettingsCategory::Display
+        {
+            self.refresh_outputs();
+            self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
+        }
     }
 }

@@ -275,6 +275,7 @@ fn test_tree_with_display(
             idle_timeout_secs: None,
             input: &niwoe_config::InputConfig::default(),
             touchpad_present: false,
+            display_trial_seconds: None,
             pinned_apps: &[],
             output_workspaces: outputs,
             display_mode_dropdown_open: dropdown,

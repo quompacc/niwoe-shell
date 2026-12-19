@@ -9,6 +9,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn tick(&mut self, qh: &QueueHandle<Self>) {
+        self.tick_output_trial(qh);
         let now = Instant::now();
         if self.volume_osd_open && !self.audio_volume_dragging {
             if let Some(hide_at) = self.volume_osd_hide_at {
