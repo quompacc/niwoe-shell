@@ -24,6 +24,9 @@ pub(crate) use desktop_menu::DesktopMenu;
 mod wifi_modal;
 pub(crate) use wifi_modal::WifiModal;
 
+mod default_apps;
+pub(crate) use default_apps::DefaultAppsPage;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -236,13 +239,7 @@ pub(crate) struct NiwoeShell {
     /// Whether the background surface carries a wallpaper buffer.
     pub(crate) desktop_mapped: bool,
     pub(crate) wifi_modal: WifiModal,
-    // Settings -> Standard-Apps page state.
-    pub(crate) default_apps_index: Option<crate::default_apps::MimeAppIndex>,
-    pub(crate) default_apps_current:
-        std::collections::HashMap<crate::default_apps::DefaultAppCategory, String>,
-    pub(crate) default_apps_picker_open: Option<crate::default_apps::DefaultAppCategory>,
-    pub(crate) default_apps_status: crate::default_apps::refresh::UiState,
-    pub(crate) default_apps_page: usize,
+    pub(crate) default_apps: DefaultAppsPage,
     pub(crate) wallpaper: crate::wallpaper_render::Renderer,
     /// Blur behind the glass surfaces, and what lies behind it.
     pub(crate) glass: super::glass::Glass,

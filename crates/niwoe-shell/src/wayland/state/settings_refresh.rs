@@ -18,7 +18,7 @@ impl NiwoeShell {
         &mut self,
         request: crate::default_apps::refresh::ChangeRequest,
     ) {
-        if self.default_apps_index.is_none() {
+        if self.default_apps.index.is_none() {
             return;
         }
         self.request_settings_refresh_with_default_apps(
@@ -43,7 +43,7 @@ impl NiwoeShell {
             return;
         }
         if category == crate::settings_view::SettingsCategory::DefaultApps {
-            self.default_apps_status.start(change.is_some());
+            self.default_apps.status.start(change.is_some());
             self.control_center_nav.widget_focus = None;
         }
         crate::settings_refresh::spawn(
@@ -110,14 +110,14 @@ impl NiwoeShell {
                     if value.outcome.as_ref().is_some_and(|outcome| {
                         !matches!(outcome, crate::default_apps::refresh::ChangeOutcome::Failed)
                     }) {
-                        self.default_apps_picker_open = None;
-                        self.default_apps_page = 0;
+                        self.default_apps.picker_open = None;
+                        self.default_apps.page = 0;
                     }
                     self.control_center_nav.widget_focus = None;
-                    self.default_apps_status
+                    self.default_apps.status
                         .finish(value.failed_reads, value.outcome.as_ref());
-                    self.default_apps_index = Some(value.index);
-                    self.default_apps_current = value.current;
+                    self.default_apps.index = Some(value.index);
+                    self.default_apps.current = value.current;
                 }
                 crate::settings_refresh::SettingsData::Wallpaper(value) => {
                     if value.requested_selected != self.wallpaper_path {
@@ -139,7 +139,7 @@ impl NiwoeShell {
                 }
                 crate::settings_refresh::SettingsData::Failed => {
                     if result.category == crate::settings_view::SettingsCategory::DefaultApps {
-                        self.default_apps_status.fail();
+                        self.default_apps.status.fail();
                     }
                 }
                 crate::settings_refresh::SettingsData::Cursor(value) => {

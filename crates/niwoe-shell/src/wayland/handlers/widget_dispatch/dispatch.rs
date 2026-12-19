@@ -351,8 +351,8 @@ impl NiwoeShell {
             }
             WidgetAction::DefaultAppsClosePicker => {
                 tracing::info!("default_apps: close picker (back)");
-                self.default_apps_picker_open = None;
-                self.default_apps_page = 0;
+                self.default_apps.picker_open = None;
+                self.default_apps.page = 0;
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::DefaultAppsTogglePicker(idx) => {
@@ -363,8 +363,8 @@ impl NiwoeShell {
                 else {
                     return;
                 };
-                self.default_apps_page = 0;
-                self.default_apps_picker_open = match self.default_apps_picker_open {
+                self.default_apps.page = 0;
+                self.default_apps.picker_open = match self.default_apps.picker_open {
                     Some(open) if open == cat => None,
                     _ => Some(cat),
                 };
@@ -378,7 +378,7 @@ impl NiwoeShell {
                 else {
                     return;
                 };
-                let Some(index) = self.default_apps_index.as_ref() else {
+                let Some(index) = self.default_apps.index.as_ref() else {
                     return;
                 };
                 let apps = index.apps_for_mime(cat.representative_mime());

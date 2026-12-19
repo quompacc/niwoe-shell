@@ -1,8 +1,8 @@
 impl NiwoeShell {
     fn page_default_apps(&mut self, qh: &QueueHandle<Self>, forward: bool) {
         let (Some(category), Some(index)) = (
-            self.default_apps_picker_open,
-            self.default_apps_index.as_ref(),
+            self.default_apps.picker_open,
+            self.default_apps.index.as_ref(),
         ) else {
             return;
         };
@@ -15,12 +15,12 @@ impl NiwoeShell {
         let pages = count
             .div_ceil(crate::settings_view::default_apps_page_size(content_height))
             .max(1);
-        self.default_apps_page = if forward {
-            self.default_apps_page.saturating_add(1).min(pages - 1)
+        self.default_apps.page = if forward {
+            self.default_apps.page.saturating_add(1).min(pages - 1)
         } else {
-            self.default_apps_page.saturating_sub(1)
+            self.default_apps.page.saturating_sub(1)
         };
-        self.control_center_nav.widget_focus = Some(if self.default_apps_page > 0 {
+        self.control_center_nav.widget_focus = Some(if self.default_apps.page > 0 {
             "default-apps-previous"
         } else {
             "default-apps-next"

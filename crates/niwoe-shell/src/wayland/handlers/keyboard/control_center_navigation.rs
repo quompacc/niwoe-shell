@@ -84,7 +84,7 @@ impl NiwoeShell {
         }
         if key == Keysym::Escape {
             match escape_target(
-                self.default_apps_picker_open.is_some(),
+                self.default_apps.picker_open.is_some(),
                 self.display_mode_dropdown_open.is_some(),
                 self.settings_category == crate::settings_view::SettingsCategory::Workspaces
                     && self.settings_workspace_open.is_some(),
