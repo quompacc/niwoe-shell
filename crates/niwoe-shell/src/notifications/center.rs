@@ -80,6 +80,11 @@ impl NotificationCenter {
         self.toasts.clear();
     }
 
+    /// Take every toast off screen; the history and its unread marks stay.
+    pub fn hide_toasts(&mut self) {
+        self.toasts.clear();
+    }
+
     /// Drop expired toasts; true when one went.
     pub fn expire(&mut self, now: Instant) -> bool {
         let before = self.toasts.len();
@@ -193,6 +198,18 @@ mod tests {
         assert_eq!(c.unread(), 0);
         assert!(!c.has_toasts());
         assert_eq!(c.history().count(), 2);
+    }
+
+    #[test]
+    fn hiding_the_toasts_keeps_the_history_unread() {
+        let now = Instant::now();
+        let mut c = NotificationCenter::default();
+        c.push(note(1, Urgency::Normal, now));
+        c.push(note(2, Urgency::Critical, now));
+        c.hide_toasts();
+        assert!(!c.has_toasts());
+        assert_eq!(c.history().count(), 2);
+        assert_eq!(c.unread(), 2);
     }
 
     #[test]
