@@ -148,25 +148,24 @@ pub fn spawn() -> std::io::Result<cchannel::Channel<DbusEvent>> {
                     return;
                 }
             };
-            rt.block_on(async move {
-                if let Err(e) = run(tx).await {
-                    error!(
-                        error = %e,
-                        "notifications: dbus serve failed; daemon disabled until shell restarts"
-                    );
-                }
+            // Ids stay unique across a reconnect: a reused id would replace
+            // an older entry in the history.
+            let next_id = Arc::new(AtomicU32::new(1));
+            crate::dbus_retry::keep_serving("notifications", &rt, || {
+                run(tx.clone(), next_id.clone())
             });
         })?;
     Ok(rx)
 }
 
-async fn run(tx: cchannel::Sender<DbusEvent>) -> zbus::Result<()> {
+/// Take the name and serve until it is lost.
+async fn run(tx: cchannel::Sender<DbusEvent>, next_id: Arc<AtomicU32>) -> zbus::Result<()> {
     let service = NotificationsService {
-        next_id: Arc::new(AtomicU32::new(1)),
+        next_id,
         tx,
         senders: Mutex::new(SenderTracker::default()),
     };
-    let _conn = Builder::session()?
+    let conn = Builder::session()?
         .name(SERVICE_NAME)?
         .serve_at(OBJECT_PATH, service)?
         .build()
@@ -176,8 +175,5 @@ async fn run(tx: cchannel::Sender<DbusEvent>) -> zbus::Result<()> {
         path = OBJECT_PATH,
         "notifications: dbus daemon ready"
     );
-    // Hold the connection alive forever; the thread exits only if the
-    // process does.
-    std::future::pending::<()>().await;
-    Ok(())
+    crate::dbus_retry::until_name_lost(&conn, SERVICE_NAME).await
 }

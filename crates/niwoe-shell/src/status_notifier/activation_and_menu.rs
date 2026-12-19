@@ -67,28 +67,39 @@ async fn run(tx: cchannel::Sender<DbusEvent>) -> zbus::Result<()> {
         path = OBJECT_PATH,
         "status-notifier: watcher ready"
     );
-    drop_vanished_items(&conn, &state, &tx).await
+    let result = drop_vanished_items(&conn, &state, &tx).await;
+    // The items belong to the old connection; they register again with
+    // the next watcher.
+    let _ = tx.send(DbusEvent::ItemsChanged(Vec::new()));
+    result
 }
 
 /// Follow NameOwnerChanged and drop the items of applications that left
-/// the bus, so a restarted app does not leave a dead icon behind.
+/// the bus, so a restarted app does not leave a dead icon behind. Returns
+/// when the watcher's own name is lost or the bus is gone.
 async fn drop_vanished_items(
     conn: &Connection,
     state: &Mutex<WatcherState>,
     tx: &cchannel::Sender<DbusEvent>,
 ) -> zbus::Result<()> {
-    use zbus::export::futures_core::Stream;
-
     let dbus = fdo::DBusProxy::new(conn).await?;
     let mut changes = dbus.receive_name_owner_changed().await?;
     let emitter = SignalEmitter::new(conn, OBJECT_PATH)?;
-    while let Some(signal) =
-        std::future::poll_fn(|cx| std::pin::Pin::new(&mut changes).poll_next(cx)).await
-    {
+    let me = conn.unique_name().map(|n| n.to_string());
+    while let Some(signal) = crate::dbus_retry::next_signal(&mut changes).await {
         let Ok(args) = signal.args() else {
             continue;
         };
-        if args.new_owner().is_some() {
+        let new_owner = args.new_owner().as_ref().map(|owner| owner.to_string());
+        if crate::dbus_retry::lost_name(
+            args.name().as_str(),
+            new_owner.as_deref(),
+            SERVICE_NAME,
+            me.as_deref(),
+        ) {
+            return Ok(());
+        }
+        if new_owner.is_some() {
             continue;
         }
         let (gone, items) = {
@@ -108,8 +119,7 @@ async fn drop_vanished_items(
             warn!(error = ?e, "status-notifier: main loop channel closed; dropping update");
         }
     }
-    warn!("status-notifier: NameOwnerChanged stream ended");
-    std::future::pending::<()>().await;
+    info!("status-notifier: bus connection closed");
     Ok(())
 }
 

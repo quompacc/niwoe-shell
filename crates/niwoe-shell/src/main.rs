@@ -10,6 +10,7 @@ mod context_menu;
 mod control;
 mod control_center;
 mod cursor;
+mod dbus_retry;
 mod deck_mutation;
 mod default_apps;
 mod display_settings;

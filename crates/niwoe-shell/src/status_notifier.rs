@@ -297,14 +297,7 @@ pub fn spawn() -> std::io::Result<StatusNotifierSource> {
                     return;
                 }
             };
-            rt.block_on(async move {
-                if let Err(e) = run(watcher_tx).await {
-                    error!(
-                        error = %e,
-                        "status-notifier: dbus serve failed; watcher disabled until shell restarts"
-                    );
-                }
-            });
+            crate::dbus_retry::keep_serving("status-notifier", &rt, || run(watcher_tx.clone()));
         })?;
     Ok(StatusNotifierSource { rx, tx })
 }
