@@ -6,8 +6,6 @@
 mod auth;
 mod dbus;
 mod details;
-mod panic_log;
-mod password;
 mod singleton;
 mod ui;
 mod wayland;
@@ -46,7 +44,7 @@ fn install_panic_logger() {
             payload,
             backtrace
         );
-        panic_log::append(&line);
+        niwoe_sys::panic_log::append("polkit-panic.log", &line);
         default_hook(info);
     }));
 }

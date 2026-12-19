@@ -13,6 +13,7 @@ niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }
 libc = "0.2"
 niwoe-config = { path = "../niwoe-config" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
 nix = { version = "0.29", features = ["user"] }
 smithay-client-toolkit = "0.19"
 tiny-skia = { workspace = true }

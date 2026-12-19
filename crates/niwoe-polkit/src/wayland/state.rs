@@ -181,8 +181,7 @@ impl AppState {
             width: POPUP_W,
             height,
             configured: false,
-            shm_ptr: std::ptr::null_mut(),
-            shm_size: 0,
+            shm: None,
             buffer: None,
         });
     }
@@ -192,9 +191,7 @@ impl AppState {
             if let Some(buf) = p.buffer.take() {
                 buf.destroy();
             }
-            if !p.shm_ptr.is_null() {
-                unsafe { libc::munmap(p.shm_ptr as *mut c_void, p.shm_size) };
-            }
+            p.shm = None;
             p.layer_surface.destroy();
             p.surface.destroy();
         }
@@ -213,73 +210,39 @@ impl AppState {
         if self
             .popup
             .as_ref()
-            .map(|p| p.shm_size != size || p.buffer.is_none())
+            .map(|p| p.shm.as_ref().map(niwoe_sys::shm::Mapping::len) != Some(size) || p.buffer.is_none())
             .unwrap_or(false)
         {
             // Tear down old buffer
-            {
-                let p = self.popup.as_mut().unwrap();
-                if let Some(buf) = p.buffer.take() {
-                    buf.destroy();
-                }
-                if !p.shm_ptr.is_null() {
-                    unsafe { libc::munmap(p.shm_ptr as *mut c_void, p.shm_size) };
-                    p.shm_ptr = std::ptr::null_mut();
-                    p.shm_size = 0;
-                }
-            }
-            let owned_fd = match create_anonymous_shm() {
-                Ok(fd) => fd,
-                Err(err) => {
-                    warn!(%err, "shared-memory file creation failed");
-                    return;
-                }
-            };
-            unsafe {
-                if libc::ftruncate(owned_fd.as_raw_fd(), size as i64) < 0 {
-                    warn!("ftruncate failed");
-                    return;
-                }
-            }
-            let ptr = unsafe {
-                libc::mmap(
-                    std::ptr::null_mut(),
-                    size,
-                    libc::PROT_READ | libc::PROT_WRITE,
-                    libc::MAP_SHARED,
-                    owned_fd.as_raw_fd(),
-                    0,
-                )
-            };
-            if ptr == libc::MAP_FAILED {
-                warn!("mmap failed");
-                return;
-            }
-            let shm = self.shm.as_ref().unwrap();
-            let pool = shm.create_pool(owned_fd.as_fd(), size as i32, qh, ());
-            let buf = pool.create_buffer(
-                0,
-                w as i32,
-                h as i32,
-                stride,
-                wl_shm::Format::Argb8888,
-                qh,
-                (),
-            );
-            pool.destroy();
             let p = self.popup.as_mut().unwrap();
-            p.shm_ptr = ptr as *mut u8;
-            p.shm_size = size;
-            p.buffer = Some(buf);
+            if let Some(buf) = p.buffer.take() {
+                buf.destroy();
+            }
+            p.shm = None;
+            let shm = self.shm.as_ref().unwrap();
+            match niwoe_sys::shm::create_buffer(shm, c"niwoe-polkit", w, h, qh) {
+                Ok((mapping, buf)) => {
+                    p.shm = Some(mapping);
+                    p.buffer = Some(buf);
+                }
+                Err(err) => {
+                    warn!(%err, "shared-memory buffer creation failed");
+                    return;
+                }
+            }
         }
 
-        let popup = self.popup.as_ref().unwrap();
+        let Some(popup) = self.popup.as_mut() else {
+            return;
+        };
         let active = match &self.active {
             Some(a) => a,
             None => return,
         };
 
-        let pixels: &mut [u8] = unsafe { std::slice::from_raw_parts_mut(popup.shm_ptr, size) };
+        let Some(pixels) = popup.shm.as_mut().map(niwoe_sys::shm::Mapping::as_mut_slice) else {
+            return;
+        };
         let view = ui::View {
             title: "Authentifizierung erforderlich",
             message: if active.message.is_empty() {

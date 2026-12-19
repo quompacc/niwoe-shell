@@ -4,15 +4,15 @@ mod clock;
 mod detach;
 mod guard;
 mod layout_name;
-mod password;
 mod scene;
 mod wake;
 
+use niwoe_sys::password;
 use scene::Status as LockStatus;
 
 use wake::Wake;
 
-use std::os::unix::io::{AsRawFd, BorrowedFd};
+use std::os::unix::io::AsRawFd;
 use std::sync::mpsc;
 
 use tiny_skia::Pixmap;
@@ -85,8 +85,7 @@ struct LockSurface {
     picture: Option<Pixmap>,
     /// The glass card's tint cover over this background.
     cover: u8,
-    shm_ptr: *mut u8,
-    shm_size: usize,
+    shm: Option<niwoe_sys::shm::Mapping>,
     buffer: Option<wl_buffer::WlBuffer>,
 }
 
@@ -154,9 +153,7 @@ impl AppState {
         if let Some(buffer) = ls.buffer {
             buffer.destroy();
         }
-        if !ls.shm_ptr.is_null() {
-            unsafe { libc::munmap(ls.shm_ptr as *mut _, ls.shm_size) };
-        }
+        drop(ls.shm);
         if ls.output.version() >= 3 {
             ls.output.release();
         }
@@ -475,11 +472,7 @@ impl Dispatch<ext_session_lock_surface_v1::ExtSessionLockSurfaceV1, ()> for AppS
                 .find(|ls| &ls.lock_surface == lock_surface_proxy)
             {
                 if ls.width != w || ls.height != h {
-                    if !ls.shm_ptr.is_null() {
-                        unsafe { libc::munmap(ls.shm_ptr as *mut _, ls.shm_size) };
-                        ls.shm_ptr = std::ptr::null_mut();
-                        ls.shm_size = 0;
-                    }
+                    ls.shm = None;
                     ls.buffer = None;
                     ls.width = w;
                     ls.height = h;
@@ -500,7 +493,6 @@ delegate_noop!(AppState: ignore wl_buffer::WlBuffer);
 
 // ── SHM buffer helpers ────────────────────────────────────────────────────────
 
-include!("main/render_helpers.rs");
 include!("main/render.rs");
 include!("main/runtime.rs");
 

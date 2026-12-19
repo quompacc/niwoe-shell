@@ -1,0 +1,7 @@
+//! Low-level helpers shared by several NIWOE programs. Each module is small,
+//! std plus `libc`/`zeroize`; the `wl_shm` buffer helper needs the `wayland`
+//! feature.
+
+pub mod panic_log;
+pub mod password;
+pub mod shm;

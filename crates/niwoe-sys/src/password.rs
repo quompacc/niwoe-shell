@@ -1,8 +1,5 @@
 //! The typed password, kept in one fixed buffer.
 //!
-//! Copy of `niwoe-lock/src/password.rs`; there is no shared crate both
-//! depend on that already has `zeroize`.
-//!
 //! The buffer is reserved once with [`CAPACITY`] bytes and never grows, so
 //! no reallocation leaves an old copy behind; input beyond it is refused.
 //! Removed characters are zeroed before they are cut off, and the whole
@@ -11,14 +8,14 @@
 use zeroize::{Zeroize, Zeroizing};
 
 /// Bytes of UTF-8 the password field takes.
-pub(crate) const CAPACITY: usize = 256;
+pub const CAPACITY: usize = 256;
 
-pub(crate) fn new() -> Zeroizing<String> {
+pub fn new() -> Zeroizing<String> {
     Zeroizing::new(String::with_capacity(CAPACITY))
 }
 
 /// Append `ch`; false when it does not fit.
-pub(crate) fn push(password: &mut Zeroizing<String>, ch: char) -> bool {
+pub fn push(password: &mut Zeroizing<String>, ch: char) -> bool {
     if password.len() + ch.len_utf8() > CAPACITY.min(password.capacity()) {
         return false;
     }
@@ -27,7 +24,7 @@ pub(crate) fn push(password: &mut Zeroizing<String>, ch: char) -> bool {
 }
 
 /// Remove the last character.
-pub(crate) fn backspace(password: &mut Zeroizing<String>) {
+pub fn backspace(password: &mut Zeroizing<String>) {
     let Some((i, _)) = password.char_indices().next_back() else {
         return;
     };
@@ -39,7 +36,7 @@ pub(crate) fn backspace(password: &mut Zeroizing<String>) {
 }
 
 /// Empty it, zeroing every byte; the buffer is kept.
-pub(crate) fn clear(password: &mut Zeroizing<String>) {
+pub fn clear(password: &mut Zeroizing<String>) {
     password.zeroize();
 }
 

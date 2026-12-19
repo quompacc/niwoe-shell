@@ -9,8 +9,6 @@
 // the codebase.
 
 use std::collections::VecDeque;
-use std::os::fd::{AsFd, FromRawFd, OwnedFd};
-use std::os::raw::c_void;
 use std::os::unix::io::AsRawFd;
 use std::time::{Duration, Instant};
 
@@ -30,17 +28,8 @@ use xkbcommon::xkb;
 use zeroize::Zeroizing;
 
 use crate::dbus::{AuthRequest, Identity, Outcome};
-use crate::{password, ui};
-
-fn create_anonymous_shm() -> std::io::Result<OwnedFd> {
-    // SAFETY: the name is a static NUL-terminated C string.
-    let raw_fd = unsafe { libc::memfd_create(c"niwoe-polkit".as_ptr(), libc::MFD_CLOEXEC) };
-    if raw_fd < 0 {
-        return Err(std::io::Error::last_os_error());
-    }
-    // SAFETY: memfd_create returned a new descriptor owned by this call.
-    Ok(unsafe { OwnedFd::from_raw_fd(raw_fd) })
-}
+use crate::ui;
+use niwoe_sys::password;
 
 pub struct PamResult {
     pub cookie: String,
@@ -94,8 +83,7 @@ struct PopupSurface {
     width: u32,
     height: u32,
     configured: bool,
-    shm_ptr: *mut u8,
-    shm_size: usize,
+    shm: Option<niwoe_sys::shm::Mapping>,
     buffer: Option<wl_buffer::WlBuffer>,
 }
 

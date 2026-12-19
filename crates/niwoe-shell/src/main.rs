@@ -35,7 +35,6 @@ mod notification_view;
 mod notifications;
 mod panel;
 mod panel_view;
-mod panic_log;
 mod popup_card;
 mod power_profile;
 mod printers;
@@ -184,7 +183,7 @@ fn install_panic_logger() {
             payload,
             backtrace
         );
-        panic_log::append(&line);
+        niwoe_sys::panic_log::append("shell-panic.log", &line);
         default_hook(info);
     }));
 }

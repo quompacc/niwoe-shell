@@ -231,10 +231,8 @@ fn run_lock() -> u8 {
     }
 
     // Clean up shm mappings
-    for ls in &state.lock_surfaces {
-        if !ls.shm_ptr.is_null() {
-            unsafe { libc::munmap(ls.shm_ptr as *mut _, ls.shm_size) };
-        }
+    for ls in &mut state.lock_surfaces {
+        ls.shm = None;
     }
 
     if state.refused {

@@ -15,6 +15,7 @@ niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }
 niwoe-wallpaper = { path = "../niwoe-wallpaper" }
 niwoe-sysfs = { path = "../niwoe-sysfs" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
 libc = "0.2"
 tiny-skia = { workspace = true }
 tracing = { workspace = true }

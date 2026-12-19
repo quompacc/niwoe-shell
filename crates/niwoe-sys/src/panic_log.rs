@@ -1,6 +1,7 @@
 //! Panic log file in the user's state directory
 //! (`$XDG_STATE_HOME/niwoe/` or `~/.local/state/niwoe/`), never in a shared
-//! directory such as `/tmp`.
+//! directory such as `/tmp`. Each program passes its own file name
+//! (`shell-panic.log`, `polkit-panic.log`).
 
 use std::{
     fs::{DirBuilder, File, OpenOptions},
@@ -9,11 +10,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const FILE_NAME: &str = "shell-panic.log";
-
 /// `$XDG_STATE_HOME/niwoe`, else `$HOME/.local/state/niwoe`. Relative or
 /// empty values are ignored; `None` when neither is usable.
-pub(crate) fn state_dir(xdg_state_home: Option<&str>, home: Option<&str>) -> Option<PathBuf> {
+pub fn state_dir(xdg_state_home: Option<&str>, home: Option<&str>) -> Option<PathBuf> {
     let absolute =
         |value: &str| (!value.is_empty() && value.starts_with('/')).then(|| value.to_owned());
     if let Some(base) = xdg_state_home.and_then(absolute) {
@@ -23,7 +22,7 @@ pub(crate) fn state_dir(xdg_state_home: Option<&str>, home: Option<&str>) -> Opt
     Some(PathBuf::from(home).join(".local/state/niwoe"))
 }
 
-fn open_log(dir: &Path) -> Option<File> {
+fn open_log(dir: &Path, file_name: &str) -> Option<File> {
     DirBuilder::new()
         .recursive(true)
         .mode(0o700)
@@ -34,18 +33,19 @@ fn open_log(dir: &Path) -> Option<File> {
         .append(true)
         .mode(0o600)
         .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
-        .open(dir.join(FILE_NAME))
+        .open(dir.join(file_name))
         .ok()
 }
 
-/// Appends `line` to the panic log; silently does nothing without a usable
-/// state directory (stderr still gets the panic).
-pub(crate) fn append(line: &str) {
+/// Appends `line` to the panic log `file_name` in the state directory;
+/// silently does nothing without a usable state directory (stderr still gets
+/// the panic).
+pub fn append(file_name: &str, line: &str) {
     let dir = state_dir(
         std::env::var("XDG_STATE_HOME").ok().as_deref(),
         std::env::var("HOME").ok().as_deref(),
     );
-    if let Some(mut file) = dir.as_deref().and_then(open_log) {
+    if let Some(mut file) = dir.as_deref().and_then(|dir| open_log(dir, file_name)) {
         let _ = file.write_all(line.as_bytes());
     }
 }
@@ -54,6 +54,8 @@ pub(crate) fn append(line: &str) {
 mod tests {
     use super::*;
     use std::os::unix::fs::{symlink, MetadataExt};
+
+    const FILE_NAME: &str = "test-panic.log";
 
     #[test]
     fn resolves_state_dir() {
@@ -78,7 +80,7 @@ mod tests {
         let base = std::env::temp_dir().join(format!("niwoe-panic-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let dir = base.join("niwoe");
-        let mut file = open_log(&dir).expect("opens");
+        let mut file = open_log(&dir, FILE_NAME).expect("opens");
         file.write_all(b"x").unwrap();
         assert_eq!(std::fs::metadata(&dir).unwrap().mode() & 0o777, 0o700);
         assert_eq!(
@@ -87,7 +89,7 @@ mod tests {
         );
         std::fs::remove_file(dir.join(FILE_NAME)).unwrap();
         symlink(base.join("target"), dir.join(FILE_NAME)).unwrap();
-        assert!(open_log(&dir).is_none());
+        assert!(open_log(&dir, FILE_NAME).is_none());
         assert!(!base.join("target").exists());
         let _ = std::fs::remove_dir_all(&base);
     }

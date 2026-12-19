@@ -24,8 +24,7 @@ fn create_lock_surface(
         background: None,
         picture: None,
         cover: 0,
-        shm_ptr: std::ptr::null_mut(),
-        shm_size: 0,
+        shm: None,
         buffer: None,
     });
 }
@@ -37,20 +36,17 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
         return;
     }
     let output_size = (w as usize) * (h as usize) * 4;
-    if ls.shm_ptr.is_null() || ls.shm_size != output_size {
-        if !ls.shm_ptr.is_null() {
-            unsafe { libc::munmap(ls.shm_ptr as *mut _, ls.shm_size) };
-        }
+    if ls.shm.as_ref().map(niwoe_sys::shm::Mapping::len) != Some(output_size) {
+        ls.shm = None;
         ls.buffer = None;
         let shm = state.shm.as_ref().unwrap();
-        match create_shm_buffer(shm, w, h, qh) {
-            Some((ptr, sz, buf)) => {
-                ls.shm_ptr = ptr;
-                ls.shm_size = sz;
+        match niwoe_sys::shm::create_buffer(shm, c"niwoe-lock-shm", w, h, qh) {
+            Ok((mapping, buf)) => {
+                ls.shm = Some(mapping);
                 ls.buffer = Some(buf);
             }
-            None => {
-                tracing::error!("cannot render lock surface without shared memory");
+            Err(error) => {
+                tracing::error!(%error, "cannot render lock surface without shared memory");
                 ls.needs_render = false;
                 state.finished = true;
                 state.running = false;
@@ -101,7 +97,9 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
     scene::paint(&mut picture.as_mut(), bg, &state.style, &scene, ls.cover);
 
     // RGBA → BGRA (wl_shm ARGB8888 is BGRA in memory); the picture is opaque.
-    let dst = unsafe { std::slice::from_raw_parts_mut(ls.shm_ptr, ls.shm_size) };
+    let Some(dst) = ls.shm.as_mut().map(niwoe_sys::shm::Mapping::as_mut_slice) else {
+        return;
+    };
     for (out, px) in dst
         .as_chunks_mut::<4>()
         .0
