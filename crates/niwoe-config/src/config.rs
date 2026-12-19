@@ -94,6 +94,7 @@ pub struct NiwoeConfig {
     pub wallpaper: Option<WallpaperConfig>,
     pub outputs: Vec<OutputEntry>,
     pub panel: PanelConfig,
+    pub input: InputConfig,
 }
 
 impl NiwoeConfig {
@@ -149,6 +150,7 @@ impl NiwoeConfig {
                 path: wallpaper.path,
                 mode: wallpaper.mode,
             }),
+            input: toml.input,
             outputs: toml
                 .outputs
                 .into_iter()
@@ -249,6 +251,7 @@ struct NiwoeToml {
     wallpaper: Option<WallpaperToml>,
     outputs: BTreeMap<String, OutputToml>,
     panel: PanelToml,
+    input: InputConfig,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -311,5 +314,6 @@ include!("config/mutation.rs");
 include!("config/output_toml.rs");
 include!("config/wallpapers.rs");
 include!("config/write.rs");
+include!("config/input.rs");
 #[path = "config/wallpaper_catalog.rs"]
 mod wallpaper_catalog;

@@ -7,8 +7,8 @@ pub mod panel_preferences;
 pub mod theme;
 
 pub use config::{
-    config_directory, CursorConfig, GeneralConfig, NiwoeConfig, PanelConfig, PinnedAppConfig,
-    WallpaperConfig, WallpaperEntry,
+    config_directory, CursorConfig, GeneralConfig, InputConfig, NiwoeConfig, PanelConfig,
+    PinnedAppConfig, WallpaperConfig, WallpaperEntry,
 };
 pub use keybind::{Action, Keybind, KeybindConfig, Modifiers, SplitDir};
 pub use output::{OutputEntry, OutputModeConfig, OutputPositionConfig};
