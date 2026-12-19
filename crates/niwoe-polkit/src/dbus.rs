@@ -103,12 +103,11 @@ impl AgentService {
         check_cookie(&cookie)?;
         let ids = parse_identities(&identities);
         if ids.is_empty() {
-            warn!(action_id, cookie, "polkit: no usable identities, declining");
+            warn!(action_id, "polkit: no usable identities, declining");
             return Ok(());
         }
         info!(
             action_id = %action_id,
-            cookie = %cookie,
             identities = ids.len(),
             "polkit: BeginAuthentication received"
         );
@@ -162,7 +161,7 @@ impl AgentService {
     ) -> zbus::fdo::Result<()> {
         self.check_caller(&header)?;
         check_cookie(&cookie)?;
-        debug!(cookie = %cookie, "polkit: CancelAuthentication");
+        debug!("polkit: CancelAuthentication");
         if let Some(tx) = self.pending.lock().unwrap().remove(&cookie) {
             let _ = tx.send(());
         }

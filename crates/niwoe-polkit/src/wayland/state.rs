@@ -36,7 +36,7 @@ impl AppState {
         // new one — polkit will retry. Most desktops queue; we'll add a
         // queue if it becomes a real annoyance.
         if self.active.is_some() {
-            warn!(cookie = %req.cookie, "polkit: popup already active, declining new request");
+            warn!(action_id = %req.action_id, "polkit: popup already active, declining new request");
             let _ = req.reply.send(Outcome::Cancelled);
             return;
         }
@@ -50,7 +50,6 @@ impl AppState {
         });
         info!(
             action_id = %req.action_id,
-            cookie = %req.cookie,
             identity = %identity.username,
             "polkit: opening auth popup"
         );
@@ -91,7 +90,7 @@ impl AppState {
     pub fn on_cancel_from_polkit(&mut self, cookie: String) {
         if let Some(active) = &self.active {
             if active.cookie == cookie {
-                debug!(cookie = %cookie, "polkit: external cancel; closing popup");
+                debug!(action_id = %active.action_id, "polkit: external cancel; closing popup");
                 self.finish(Outcome::Cancelled);
             }
         }

@@ -47,8 +47,7 @@ pub struct PamResult {
 }
 
 pub struct ActiveAuth {
-    // Nur fuers Logging/zukuenftige Anzeige gehalten.
-    #[allow(dead_code)]
+    /// Logged instead of the cookie, which is a secret for the request.
     pub action_id: String,
     pub message: String,
     /// Command and action, wrapped once when the request arrives.
