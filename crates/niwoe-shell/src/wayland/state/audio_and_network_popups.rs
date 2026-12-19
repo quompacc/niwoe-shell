@@ -54,8 +54,8 @@ impl NiwoeShell {
         }
         self.close_shared_popup(reason);
 
-        if self.launcher_state.open {
-            self.launcher_state.close();
+        if self.launcher.state.open {
+            self.launcher.state.close();
             self.surfaces.launcher.layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(reason);
@@ -202,8 +202,8 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         menu_state: status_notifier::StatusNotifierMenuState,
     ) {
-        if self.launcher_state.open {
-            self.launcher_state.close();
+        if self.launcher.state.open {
+            self.launcher.state.close();
             self.surfaces.launcher.layer
                 .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
             self.unmap_launcher(CommitReason::Input);

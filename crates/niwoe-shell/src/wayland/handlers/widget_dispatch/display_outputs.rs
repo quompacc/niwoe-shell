@@ -104,7 +104,7 @@ impl NiwoeShell {
         };
         if std::time::Instant::now() >= trial.deadline {
             self.revert_output_change(qh);
-        } else if self.launcher_settings_open
+        } else if self.launcher.settings_open
             && self.settings_category == crate::settings_view::SettingsCategory::Display
         {
             self.draw_launcher(qh, RepaintReason::Ipc);

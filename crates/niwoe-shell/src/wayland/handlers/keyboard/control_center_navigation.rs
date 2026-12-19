@@ -76,7 +76,7 @@ impl NiwoeShell {
                 _ => return true,
             }
         }
-        if !self.launcher_settings_open {
+        if !self.launcher.settings_open {
             return false;
         }
         if key == Keysym::space && self.control_center_nav.widget_focus.is_none() {

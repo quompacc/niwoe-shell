@@ -172,7 +172,7 @@ impl NiwoeShell {
             reason,
             self.surfaces.panel.configured,
             self.surfaces.panel.width,
-            self.launcher_state.open,
+            self.launcher.state.open,
             self.surfaces.panel.configured && self.surfaces.panel.width > 0
         );
 

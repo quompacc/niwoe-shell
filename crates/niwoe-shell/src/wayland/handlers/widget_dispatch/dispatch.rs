@@ -128,7 +128,7 @@ impl NiwoeShell {
         match action {
             WidgetAction::ReturnToHub => self.return_to_hub(qh),
             WidgetAction::ToggleSettings => {
-                if self.launcher_settings_open {
+                if self.launcher.settings_open {
                     self.close_settings(qh, RepaintReason::Pointer);
                 } else {
                     self.settings_search.clear();

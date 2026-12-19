@@ -144,7 +144,7 @@ impl NiwoeShell {
                 }
                 crate::settings_refresh::SettingsData::Cursor(value) => {
                     if !value.matches(&self.appearance.cursor_themes, self.appearance.cursor_size) {
-                        if self.launcher_settings_open
+                        if self.launcher.settings_open
                             && self.effective_settings_category() == result.category
                         {
                             self.request_settings_refresh(result.category);
@@ -154,8 +154,8 @@ impl NiwoeShell {
                     self.appearance.cursor_previews = value;
                 }
             }
-            if self.launcher_state.open
-                && self.launcher_settings_open
+            if self.launcher.state.open
+                && self.launcher.settings_open
                 && self.effective_settings_category() == result.category
             {
                 self.draw_launcher(qh, RepaintReason::Ipc);

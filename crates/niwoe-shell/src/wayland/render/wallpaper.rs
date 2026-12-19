@@ -94,13 +94,13 @@ impl NiwoeShell {
             self.theme.decorations.bar_glass_alpha.unwrap_or_default() * 100.0,
             self.desktop.bar_backdrop
         );
-        self.launcher_dirty = true;
+        self.launcher.dirty = true;
         self.calendar.dirty = true;
         self.workspace_popup.dirty = true;
         self.network.dirty = true;
         self.audio.dirty = true;
         self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
-        if self.launcher_state.open {
+        if self.launcher.state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
         }
     }

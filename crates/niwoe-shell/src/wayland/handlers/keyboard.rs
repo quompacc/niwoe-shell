@@ -41,11 +41,11 @@ impl KeyboardHandler for NiwoeShell {
         } else {
             SurfaceKind::None
         };
-        if self.launcher_state.open {
+        if self.launcher.state.open {
             debug!(
                 "launcher keyboard focus enter: focus={:?} open={} configured={}",
                 self.seat.keyboard_focus,
-                self.launcher_state.open,
+                self.launcher.state.open,
                 self.surfaces.launcher.configured
             );
         }
@@ -59,10 +59,10 @@ impl KeyboardHandler for NiwoeShell {
         _: &wl_surface::WlSurface,
         _: u32,
     ) {
-        if self.launcher_state.open {
+        if self.launcher.state.open {
             debug!(
                 "launcher keyboard focus leave: previous={:?} open={}",
-                self.seat.keyboard_focus, self.launcher_state.open
+                self.seat.keyboard_focus, self.launcher.state.open
             );
         }
         self.seat.keyboard_focus = SurfaceKind::None;
@@ -111,8 +111,8 @@ impl KeyboardHandler for NiwoeShell {
         }
 
         // ── Popup / context-menu dismissals ──────────────────────────────────
-        if is_escape && self.context_menu.is_some() {
-            self.context_menu = None;
+        if is_escape && self.launcher.context_menu.is_some() {
+            self.launcher.context_menu = None;
             self.draw_launcher(qh, RepaintReason::Keyboard);
             return;
         }
@@ -339,12 +339,12 @@ impl KeyboardHandler for NiwoeShell {
         if self.calendar.open && is_escape {
             self.close_calendar_popup(CommitReason::Input);
             self.draw_panel(qh, RepaintReason::Keyboard);
-            if !self.launcher_state.open {
+            if !self.launcher.state.open {
                 return;
             }
         }
 
-        if !self.launcher_state.open {
+        if !self.launcher.state.open {
             return;
         }
 
@@ -352,7 +352,7 @@ impl KeyboardHandler for NiwoeShell {
         // grabs the keyboard; the Settings page no longer captures it inline.)
 
         // ── "Arbeitsbereiche": a new name is being typed ─────────────────────
-        if self.launcher_settings_open
+        if self.launcher.settings_open
             && self.settings_category == crate::settings_view::SettingsCategory::Workspaces
             && self.workspace_settings.rename.is_some()
         {
@@ -369,7 +369,7 @@ impl KeyboardHandler for NiwoeShell {
             return;
         }
 
-        if self.launcher_settings_open {
+        if self.launcher.settings_open {
             if is_escape {
                 if !self.settings_search.is_empty() {
                     self.edit_settings_search(String::clear);

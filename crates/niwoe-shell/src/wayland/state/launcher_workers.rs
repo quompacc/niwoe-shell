@@ -10,11 +10,11 @@ impl NiwoeShell {
     /// `tick()` drains via `poll_launcher_icons_warm`. No-op if already warmed
     /// or a warm is already in flight.
     fn warm_launcher_icons(&mut self) {
-        if self.launcher_icons_warmed || self.launcher_icons_rx.is_some() {
+        if self.launcher.icons_warmed || self.launcher.icons_rx.is_some() {
             return;
         }
         let mut names: Vec<String> = self
-            .launcher_state
+            .launcher.state
             .apps
             .iter()
             .filter_map(|app| app.icon_name.clone())
@@ -24,7 +24,7 @@ impl NiwoeShell {
         names.sort();
         names.dedup();
         if names.is_empty() {
-            self.launcher_icons_warmed = true;
+            self.launcher.icons_warmed = true;
             return;
         }
         let (theme_name, symbolic_color) = self.icon_cache.loader_config();
@@ -40,31 +40,31 @@ impl NiwoeShell {
             let _ = tx.send(batch);
             crate::wake::wake();
         });
-        self.launcher_icons_rx = Some(rx);
+        self.launcher.icons_rx = Some(rx);
         // Mark warmed now so re-opens before results arrive don't re-spawn; the
         // results are applied when the worker finishes.
-        self.launcher_icons_warmed = true;
+        self.launcher.icons_warmed = true;
     }
 
     /// Apply a finished off-thread icon warm, if one has arrived. Called when a
     /// worker wakes the loop; cheap `try_recv`, never blocks. Redraws the launcher so the
     /// freshly-decoded icons appear the moment they land.
     pub(crate) fn poll_launcher_icons_warm(&mut self, qh: &QueueHandle<Self>) {
-        let Some(rx) = self.launcher_icons_rx.as_ref() else {
+        let Some(rx) = self.launcher.icons_rx.as_ref() else {
             return;
         };
         match rx.try_recv() {
             Ok(batch) => {
-                self.launcher_icons_rx = None;
+                self.launcher.icons_rx = None;
                 for (name, size, image) in batch {
                     self.icon_cache.insert_loaded(name, size, image);
                 }
-                if self.launcher_state.open {
+                if self.launcher.state.open {
                     self.draw_launcher(qh, RepaintReason::Ipc);
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                self.launcher_icons_rx = None;
+                self.launcher.icons_rx = None;
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
@@ -76,7 +76,7 @@ impl NiwoeShell {
     /// The worker thread posts the fresh list to `launcher_apps_rx`, which
     /// `tick()` swaps in. No-op if a rescan is already in flight.
     pub(crate) fn request_launcher_apps_refresh(&mut self) {
-        if self.launcher_apps_rx.is_some() {
+        if self.launcher.apps_rx.is_some() {
             return;
         }
         let (tx, rx) = std::sync::mpsc::channel();
@@ -84,33 +84,33 @@ impl NiwoeShell {
             let _ = tx.send(crate::launcher::DesktopApp::load_system());
             crate::wake::wake();
         });
-        self.launcher_apps_rx = Some(rx);
+        self.launcher.apps_rx = Some(rx);
     }
 
     /// Apply a finished background app-list rescan, if one has arrived. Called
     /// when a worker wakes the loop; cheap `try_recv`, never blocks.
     pub(crate) fn poll_launcher_apps_refresh(&mut self, qh: &QueueHandle<Self>) {
-        let Some(rx) = self.launcher_apps_rx.as_ref() else {
+        let Some(rx) = self.launcher.apps_rx.as_ref() else {
             return;
         };
         match rx.try_recv() {
             Ok(apps) => {
-                self.launcher_apps_rx = None;
-                self.launcher_state.apps = apps;
+                self.launcher.apps_rx = None;
+                self.launcher.state.apps = apps;
                 if self.refresh_workspace_icons() {
                     self.draw_panel(qh, RepaintReason::Ipc);
                 }
                 // New app list → the old warm is stale. Cancel any in-flight
                 // warm and re-request so the fresh apps get their icons.
-                self.launcher_icons_warmed = false;
-                self.launcher_icons_rx = None;
-                if self.launcher_state.open {
+                self.launcher.icons_warmed = false;
+                self.launcher.icons_rx = None;
+                if self.launcher.state.open {
                     self.warm_launcher_icons();
                     self.draw_launcher(qh, RepaintReason::Ipc);
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                self.launcher_apps_rx = None;
+                self.launcher.apps_rx = None;
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }

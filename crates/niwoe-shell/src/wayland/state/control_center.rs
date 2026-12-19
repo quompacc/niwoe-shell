@@ -28,17 +28,17 @@ impl NiwoeShell {
     }
 
     pub(crate) fn control_center_visible(&self) -> bool {
-        self.launcher_settings_open || self.panel_settings.open
+        self.launcher.settings_open || self.panel_settings.open
     }
 
     /// The Leiste page is in front: open and not covered by a settings page.
     pub(crate) fn panel_settings_visible(&self) -> bool {
-        self.panel_settings.open && !self.launcher_settings_open
+        self.panel_settings.open && !self.launcher.settings_open
     }
 
     pub(crate) fn control_center_page(&self) -> crate::control_center::Page {
         use crate::control_center::Page;
-        if self.launcher_settings_open {
+        if self.launcher.settings_open {
             Page::for_settings(self.effective_settings_category())
         } else {
             Page::Panel
@@ -148,7 +148,7 @@ impl NiwoeShell {
             bluetooth_snapshot: &self.network.bluetooth,
             wifi_networks: &self.network.wifi_networks,
             pinned_adding: self.settings_pinned_adding,
-            all_apps: &self.launcher_state.apps,
+            all_apps: &self.launcher.state.apps,
             icon_cache: &self.icon_cache,
             armed_power: self
                 .power.armed

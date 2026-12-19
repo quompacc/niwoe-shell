@@ -102,11 +102,11 @@ impl NiwoeShell {
         if !self.control_center_visible() {
             self.show_control_center_layer(qh);
         }
-        self.launcher_settings_open = false;
+        self.launcher.settings_open = false;
         self.settings_return_to_panel = false;
-        self.hub_search_active = false;
-        self.search_query.clear();
-        self.hub_hovered = None;
+        self.launcher.hub_search_active = false;
+        self.launcher.search_query.clear();
+        self.launcher.hub_hovered = None;
         let state = &mut self.panel_settings;
         if !state.open {
             state.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());
@@ -118,7 +118,7 @@ impl NiwoeShell {
                 state.message.clear();
             }
         }
-        self.launcher_dirty = true;
+        self.launcher.dirty = true;
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
     pub(crate) fn panel_form_action(&mut self, qh: &QueueHandle<Self>, index: usize) {

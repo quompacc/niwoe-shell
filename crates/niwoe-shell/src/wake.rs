@@ -46,7 +46,7 @@ impl crate::wayland::NiwoeShell {
         &mut self,
         category: crate::settings_view::SettingsCategory,
     ) {
-        if self.launcher_settings_open && self.settings_category == category {
+        if self.launcher.settings_open && self.settings_category == category {
             self.request_settings_refresh(category);
         }
     }
@@ -70,7 +70,7 @@ impl crate::wayland::NiwoeShell {
             self.audio.snapshot = snapshot;
             self.audio.dirty = self.shared_popup.is_audio();
             self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
-            if self.launcher_settings_open {
+            if self.launcher.settings_open {
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
             }
         }
@@ -79,10 +79,10 @@ impl crate::wayland::NiwoeShell {
             self.apply_wallpaper(qh, path, mode);
         }
         // The update query fills its cache and wakes us; show it if visible.
-        if self.launcher_settings_open
+        if self.launcher.settings_open
             && self.settings_category == crate::settings_view::SettingsCategory::Updates
         {
-            self.launcher_dirty = true;
+            self.launcher.dirty = true;
             self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
         }
     }

@@ -24,7 +24,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn launcher_fitted_size(&self) -> (u32, u32) {
-        if self.launcher_is_fullscreen {
+        if self.launcher.is_fullscreen {
             let (_, _, width, height) = self.launcher_card_rect();
             (width, height)
         } else {
@@ -35,39 +35,39 @@ impl NiwoeShell {
 
     pub(crate) fn draw_launcher(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
         let control_center_visible = self.control_center_visible();
-        if self.launcher_is_fullscreen {
+        if self.launcher.is_fullscreen {
             let (x, y, _, _) = self.launcher_card_rect();
-            self.launcher_visual_x = x;
-            self.launcher_visual_y = y;
+            self.launcher.visual_x = x;
+            self.launcher.visual_y = y;
         }
         debug!(
             "draw_launcher: reason={:?} open={} configured={} launcher_dirty={} commit_expected={}",
             reason,
-            self.launcher_state.open,
+            self.launcher.state.open,
             self.surfaces.launcher.configured,
-            self.launcher_dirty,
-            self.surfaces.launcher.configured && self.launcher_state.open
+            self.launcher.dirty,
+            self.surfaces.launcher.configured && self.launcher.state.open
         );
-        if !self.surfaces.launcher.configured || !self.launcher_state.open {
-            if !self.launcher_state.open {
+        if !self.surfaces.launcher.configured || !self.launcher.state.open {
+            if !self.launcher.state.open {
                 self.panel_preview.clear();
             }
             // open=true configured=false means the layer configure never arrived.
             debug!(
                 "draw_launcher skipped: reason={:?} open={} configured={}",
-                reason, self.launcher_state.open, self.surfaces.launcher.configured
+                reason, self.launcher.state.open, self.surfaces.launcher.configured
             );
             return;
         }
         self.prepare_hub();
         self.stats.repaint.record_launcher(reason);
 
-        let width = if self.launcher_is_fullscreen {
+        let width = if self.launcher.is_fullscreen {
             self.surfaces.launcher.width
         } else {
             LAUNCHER_WIDTH
         };
-        let height = if self.launcher_is_fullscreen {
+        let height = if self.launcher.is_fullscreen {
             self.surfaces.launcher.height
         } else {
             LAUNCHER_HEIGHT
@@ -99,7 +99,7 @@ impl NiwoeShell {
             Vec::new()
         };
         let panel_settings_visible = self.panel_settings_visible();
-        let panel_preview = if self.panel_settings.open && !self.launcher_settings_open
+        let panel_preview = if self.panel_settings.open && !self.launcher.settings_open
         {
             let c = niwoe_tokens::ControlCenter::DEFAULT;
             let preview_width =
@@ -132,7 +132,7 @@ impl NiwoeShell {
                 panel_preview.as_deref(),
                 &self.theme,
             );
-        } else if self.launcher_settings_open {
+        } else if self.launcher.settings_open {
             crate::settings_view::draw_settings_launcher(
                 &mut content,
                 content_width,
@@ -148,13 +148,13 @@ impl NiwoeShell {
                 windows: &self.compositor.windows,
                 focused_window: self.compositor.focused_window_id.as_deref(),
                 workspaces: &self.workspace_popup.state.entries,
-                hardware: self.hub_hardware.as_ref().map_or(&[], |h| h.parts.as_slice()),
-                apps: &self.launcher_state.apps,
+                hardware: self.launcher.hub_hardware.as_ref().map_or(&[], |h| h.parts.as_slice()),
+                apps: &self.launcher.state.apps,
                 icons: &self.icon_cache,
                 selected: self.hub.selected,
-                hovered: self.hub_hovered,
+                hovered: self.launcher.hub_hovered,
                 searching: self.hub_listing(),
-                query: &self.search_query,
+                query: &self.launcher.search_query,
                 results: &hub_results,
             };
             crate::hub_view::draw_hub(
@@ -172,7 +172,7 @@ impl NiwoeShell {
                 niwoe_ui::effect::paint_focus(&mut pm, area, focus_color, focus_radius);
             }
         }
-        if let Some(ref cm) = self.context_menu {
+        if let Some(ref cm) = self.launcher.context_menu {
             let items = crate::context_menu::item_list(
                 cm.is_terminal,
                 cm.is_pinned,
@@ -190,7 +190,7 @@ impl NiwoeShell {
             );
         }
 
-        if let Some(picker) = &self.window_picker {
+        if let Some(picker) = &self.launcher.window_picker {
             crate::window_picker::draw(
                 &mut content,
                 content_width,
@@ -237,12 +237,12 @@ impl NiwoeShell {
                 return;
             };
 
-            if self.launcher_is_fullscreen {
+            if self.launcher.is_fullscreen {
                 {
                     // Blit fitted card content into the full-screen canvas at visual offset.
                     let fw = width as usize;
-                    let vx = self.launcher_visual_x.max(0) as usize;
-                    let vy = self.launcher_visual_y.max(0) as usize;
+                    let vx = self.launcher.visual_x.max(0) as usize;
+                    let vy = self.launcher.visual_y.max(0) as usize;
                     canvas.fill(0);
                     // Soft drop shadow around the rounded glass launcher. Keep the
                     // card interior clear so its transparent body cannot reveal a
@@ -291,10 +291,10 @@ impl NiwoeShell {
             }
 
             // The hub card when it floats, else the whole surface.
-            let glass = if self.launcher_is_fullscreen {
+            let glass = if self.launcher.is_fullscreen {
                 super::glass::GlassShape {
-                    x: self.launcher_visual_x.max(0),
-                    y: self.launcher_visual_y.max(0),
+                    x: self.launcher.visual_x.max(0),
+                    y: self.launcher.visual_y.max(0),
                     w: lw as i32,
                     h: lh as i32,
                     r: launcher_radius,
@@ -328,7 +328,7 @@ impl NiwoeShell {
                 "draw_launcher committed: reason={:?} width={} height={}",
                 reason, width, height
             );
-            self.launcher_dirty = false;
+            self.launcher.dirty = false;
         }
     }
 
@@ -337,7 +337,7 @@ impl NiwoeShell {
         debug!(
             "unmap_launcher: reason={:?} open={} configured={} surface=launcher attach_none=true commit=true",
             reason,
-            self.launcher_state.open,
+            self.launcher.state.open,
             self.surfaces.launcher.configured
         );
         self.surfaces.launcher.layer.wl_surface().attach(None, 0, 0);
@@ -359,6 +359,6 @@ impl NiwoeShell {
                 | smithay_client_toolkit::shell::wlr_layer::Anchor::RIGHT,
         );
         self.surfaces.launcher.layer.set_size(0, 0);
-        self.launcher_dirty = false;
+        self.launcher.dirty = false;
     }
 }

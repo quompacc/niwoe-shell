@@ -152,7 +152,7 @@ impl crate::wayland::NiwoeShell {
         for entry in &mut self.workspace_popup.state.entries {
             let icon = icon_of(
                 &self.workspace_settings.config,
-                &self.launcher_state.apps,
+                &self.launcher.state.apps,
                 &entry.name,
             );
             if entry.icon != icon {

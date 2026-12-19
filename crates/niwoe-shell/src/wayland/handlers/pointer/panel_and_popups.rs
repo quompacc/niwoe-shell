@@ -189,7 +189,7 @@ macro_rules! handle_panel_and_popups_pointer {
         if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
             // A status-menu tile may open the Hub (settings) while this click
             // is handled; only a Hub that was open before may close below.
-            let launcher_was_open = $shell.launcher_state.open;
+            let launcher_was_open = $shell.launcher.state.open;
             let action = match $shell.seat.pointer_surface {
                 SurfaceKind::Panel => $shell
                     .panel_state
@@ -330,7 +330,7 @@ macro_rules! handle_panel_and_popups_pointer {
             let is_launcher_toggle =
                 matches!(action, Some(crate::wayland::ClickAction::ToggleLauncher));
             if launcher_was_open
-                && $shell.launcher_state.open
+                && $shell.launcher.state.open
                 && $shell.seat.pointer_surface != SurfaceKind::Launcher
                 && !is_launcher_toggle
             {

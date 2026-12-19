@@ -16,7 +16,7 @@ impl CompositorHandler for NiwoeShell {
         _new_factor: i32,
     ) {
         if self.surfaces.launcher.layer.wl_surface() == _surface {
-            self.launcher_dirty = self.launcher_state.open;
+            self.launcher.dirty = self.launcher.state.open;
         }
     }
 
@@ -40,8 +40,8 @@ impl CompositorHandler for NiwoeShell {
             tracing::trace!(
                 "panel frame callback received: dirty-flag set only (no immediate draw/commit)"
             );
-        } else if self.launcher_state.open && self.surfaces.launcher.layer.wl_surface() == surface {
-            self.launcher_dirty = true;
+        } else if self.launcher.state.open && self.surfaces.launcher.layer.wl_surface() == surface {
+            self.launcher.dirty = true;
             tracing::trace!(
                 "launcher frame callback received: dirty-flag set only (no immediate draw/commit)"
             );

@@ -6,7 +6,7 @@ use wayland_client::QueueHandle;
 
 impl NiwoeShell {
     fn picker_action(&mut self, qh: &QueueHandle<Self>, hit: Hit) {
-        let Some(mut picker) = self.window_picker.take() else {
+        let Some(mut picker) = self.launcher.window_picker.take() else {
             return;
         };
         let count = if picker.target_window.is_some() {
@@ -19,7 +19,7 @@ impl NiwoeShell {
             Hit::Back => {
                 if picker.target_window.take().is_some() {
                     picker.selected = 0;
-                    self.window_picker = Some(picker);
+                    self.launcher.window_picker = Some(picker);
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
                 return;
@@ -55,7 +55,7 @@ impl NiwoeShell {
                 }
             }
         }
-        self.window_picker = Some(picker);
+        self.launcher.window_picker = Some(picker);
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 
@@ -71,9 +71,9 @@ impl NiwoeShell {
         // the press that closes a Control Center page would open the window
         // list beneath the pointer on release.
         if matches!(event, PointerEventKind::Press { button: 0x110, .. }) {
-            self.hub_press_armed = self.hub_visible();
+            self.launcher.hub_press_armed = self.hub_visible();
         }
-        if let Some(picker) = &self.window_picker {
+        if let Some(picker) = &self.launcher.window_picker {
             // Switching workspaces must wait until the implicit pointer grab ends.
             // Consume the release here so it cannot activate the Hub beneath.
             if let PointerEventKind::Release { button, .. } = event {
@@ -106,15 +106,15 @@ impl NiwoeShell {
     }
 
     pub(crate) fn window_picker_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) -> bool {
-        if self.window_picker.is_none() {
-            if key == Keysym::F6 && !self.hub_search_active {
-                self.window_picker = Some(Picker::default());
+        if self.launcher.window_picker.is_none() {
+            if key == Keysym::F6 && !self.launcher.hub_search_active {
+                self.launcher.window_picker = Some(Picker::default());
                 self.draw_launcher(qh, RepaintReason::Keyboard);
                 return true;
             }
             return false;
         }
-        let picker = self.window_picker.as_mut().unwrap();
+        let picker = self.launcher.window_picker.as_mut().unwrap();
         let count = if picker.target_window.is_some() {
             self.workspace_popup.state.entries.len()
         } else {

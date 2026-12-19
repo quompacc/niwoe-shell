@@ -8,9 +8,7 @@ use smithay_client_toolkit::{
     shm::{slot::SlotPool, Shm},
 };
 
-use crate::{
-    icons::IconCache, launcher, panel, panel::PanelWindowEntry, panel::PinnedApp, TextRenderer,
-};
+use crate::{icons::IconCache, panel, panel::PanelWindowEntry, panel::PinnedApp, TextRenderer};
 
 mod desktop_menu;
 pub(crate) use desktop_menu::DesktopMenu;
@@ -59,6 +57,9 @@ pub(crate) use workspace_popup::WorkspacePopup;
 
 mod desktop;
 pub(crate) use desktop::Desktop;
+
+mod launcher;
+pub(crate) use launcher::LauncherUi;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
@@ -279,9 +280,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) layer_shell: smithay_client_toolkit::shell::wlr_layer::LayerShell,
     pub(crate) pool: SlotPool,
     pub(crate) workspace_settings: WorkspaceSettings,
-    pub(crate) launcher_is_fullscreen: bool,
-    pub(crate) launcher_visual_x: i32,
-    pub(crate) launcher_visual_y: i32,
+    pub(crate) launcher: LauncherUi,
     pub(crate) audio: AudioUi,
     pub(crate) tray: Tray,
     pub(crate) power: PowerState,
@@ -298,9 +297,6 @@ pub(crate) struct NiwoeShell {
         std::collections::HashSet<crate::settings_view::SettingsCategory>,
     pub(crate) printer_snapshot: crate::printers::PrinterSnapshot,
     pub(crate) deck_mutation: crate::deck_mutation::DeckMutation,
-    /// Launcher grid app-icons are warmed lazily on first open (keeps startup
-    /// fast); this flips true once they have been warmed.
-    pub(crate) launcher_icons_warmed: bool,
     pub(crate) seat: SeatInput,
     pub(crate) appearance: Appearance,
     pub(crate) input_config: niwoe_config::InputConfig,
@@ -311,43 +307,20 @@ pub(crate) struct NiwoeShell {
     pub(crate) network: NetworkUi,
     pub(crate) panel_state: panel::PanelState,
     pub(crate) pinned_apps: Vec<PinnedApp>,
-    pub(crate) launcher_state: launcher::LauncherState,
-    /// In-flight background rescan of the desktop-entry app list (LAUNCH-2). The
-    /// worker thread sends the freshly-scanned apps here; `tick()` swaps them in.
-    pub(crate) launcher_apps_rx: Option<std::sync::mpsc::Receiver<Vec<launcher::DesktopApp>>>,
-    /// In-flight off-thread warm of the launcher grid icons (LAUNCH-3). The
-    /// worker decodes icons and posts ready buffers here; `tick()` inserts them
-    /// into the cache. Replaces the old synchronous warm that froze on open.
-    #[allow(clippy::type_complexity)]
-    pub(crate) launcher_icons_rx:
-        Option<std::sync::mpsc::Receiver<Vec<(String, u32, Option<crate::icons::IconImage>)>>>,
     pub(crate) workspace_popup: WorkspacePopup,
     pub(crate) compositor: CompositorView,
     pub(crate) display_mode_dropdown_open: Option<usize>,
     pub(crate) display_pages: crate::settings_view::DisplayPages,
     pub(crate) provider_page: usize,
-    pub(crate) launcher_dirty: bool,
     pub(crate) ui_preview_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
     pub(crate) panel_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
-    pub(crate) hub_hovered: Option<usize>,
     pub(crate) settings_hovered: bool,
-    pub(crate) hovered_power_btn: Option<usize>,
-    pub(crate) launcher_settings_open: bool,
-    /// The last left press landed on the visible Hub.
-    pub(crate) hub_press_armed: bool,
     /// Leiste page of the Control Center (module order and draft).
     pub(crate) panel_settings: crate::control_center::panel_modules::PanelUi,
     /// Settings were opened from the Leiste page; closing them returns there.
     pub(crate) settings_return_to_panel: bool,
     pub(crate) control_center_nav: crate::control_center::Navigation,
-    pub(crate) context_menu: Option<crate::context_menu::ContextMenuState>,
-    pub(crate) hidden_execs: std::collections::HashSet<String>,
-    pub(crate) search_query: String,
-    pub(crate) hub_search_active: bool,
     pub(crate) hub: crate::hub_state::HubState,
-    /// The Hub's device card, read on its first open.
-    pub(crate) hub_hardware: Option<crate::sysinfo::hardware::Hardware>,
-    pub(crate) window_picker: Option<crate::window_picker::Picker>,
     pub(crate) settings_search: String,
     pub(crate) calendar: CalendarPopup,
     /// Which popup the shared `network_layer` shows, if any.

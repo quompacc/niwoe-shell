@@ -298,11 +298,11 @@ pub(crate) fn redraw_after_ipc(
         shell.audio.osd_pending = false;
     }
     shell.draw_panel(qh, RepaintReason::Ipc);
-    if shell.launcher_state.open {
+    if shell.launcher.state.open {
         shell.draw_launcher(qh, RepaintReason::Ipc);
-    } else if shell.launcher_dirty {
+    } else if shell.launcher.dirty {
         shell.unmap_launcher(CommitReason::EventLoopTick);
-        shell.launcher_dirty = false;
+        shell.launcher.dirty = false;
     }
     if shell.calendar.open {
         shell.draw_calendar_popup(qh, RepaintReason::Ipc);

@@ -108,7 +108,7 @@ impl NiwoeShell {
             .map(|p| p.program.as_str())
             .collect();
         let mut addable: Vec<&crate::launcher::DesktopApp> = self
-            .launcher_state
+            .launcher.state
             .apps
             .iter()
             .filter(|a| !pinned_programs.contains(a.program.as_str()))
@@ -152,7 +152,7 @@ impl NiwoeShell {
                 }
             }
             DesktopContextMenuAction::Launcher => {
-                if !self.launcher_state.open {
+                if !self.launcher.state.open {
                     self.handle_panel_click(qh, crate::wayland::ClickAction::ToggleLauncher);
                 }
             }
@@ -224,7 +224,7 @@ impl NiwoeShell {
                     .any(|p| p.program == cm.exec.as_ref())
                 {
                     let icon_name = self
-                        .launcher_state
+                        .launcher.state
                         .apps
                         .iter()
                         .find(|a| a.program == cm.exec.as_ref())
@@ -246,7 +246,7 @@ impl NiwoeShell {
                 self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
             }
             ContextMenuAction::RemoveFromLauncher => {
-                self.hidden_execs.insert(cm.exec.to_string());
+                self.launcher.hidden_execs.insert(cm.exec.to_string());
                 self.save_hidden_apps();
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
             }

@@ -223,8 +223,8 @@ impl NiwoeShell {
         self.update_occupied_workspaces();
         self.update_focused_title();
         self.panel_last_signature = None;
-        if self.launcher_state.open {
-            self.launcher_dirty = true;
+        if self.launcher.state.open {
+            self.launcher.dirty = true;
         }
         if self.workspace_popup.open {
             self.workspace_popup.dirty = true;

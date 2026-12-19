@@ -40,7 +40,7 @@ impl NiwoeShell {
             }),
             Some(category) => {
                 let preferred = crate::default_apps::query_default(category.representative_mime());
-                let apps = &self.launcher_state.apps;
+                let apps = &self.launcher.state.apps;
                 preferred
                     .as_ref()
                     .and_then(|id| apps.iter().find(|app| &app.desktop_id == id))

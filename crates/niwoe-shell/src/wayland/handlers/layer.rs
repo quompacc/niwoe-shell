@@ -40,9 +40,9 @@ impl LayerShellHandler for NiwoeShell {
         if self.surfaces.launcher.layer == *layer {
             warn!("Launcher layer surface closed by compositor; recovering launcher state");
             self.panel_preview.clear();
-            self.launcher_state.open = false;
+            self.launcher.state.open = false;
             self.surfaces.launcher.configured = false;
-            self.launcher_dirty = false;
+            self.launcher.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;
         }
@@ -182,10 +182,10 @@ impl LayerShellHandler for NiwoeShell {
                 requested_h,
                 clamped_w,
                 clamped_h,
-                self.launcher_state.open,
-                self.launcher_is_fullscreen
+                self.launcher.state.open,
+                self.launcher.is_fullscreen
             );
-            if self.launcher_is_fullscreen {
+            if self.launcher.is_fullscreen {
                 // Fullscreen mode: the Hub spans the output; Control Center
                 // starts below the persistent panel reservation.
                 self.surfaces
@@ -201,14 +201,14 @@ impl LayerShellHandler for NiwoeShell {
                 self.surfaces.launcher.width = w;
                 self.surfaces.launcher.height = h;
                 let (x, y, _, _) = self.launcher_card_rect();
-                self.launcher_visual_x = x;
-                self.launcher_visual_y = y;
+                self.launcher.visual_x = x;
+                self.launcher.visual_y = y;
                 tracing::debug!(
                     "launcher fullscreen: {}x{} visual@({},{})",
                     w,
                     h,
-                    self.launcher_visual_x,
-                    self.launcher_visual_y
+                    self.launcher.visual_x,
+                    self.launcher.visual_y
                 );
             } else {
                 self.surfaces
@@ -228,7 +228,7 @@ impl LayerShellHandler for NiwoeShell {
                 self.surfaces.launcher.width = LAUNCHER_WIDTH;
                 self.surfaces.launcher.height = LAUNCHER_HEIGHT;
             }
-            if self.launcher_state.open {
+            if self.launcher.state.open {
                 self.draw_launcher(qh, RepaintReason::LayerConfigure);
             }
         } else if self.surfaces.calendar.layer == *layer {

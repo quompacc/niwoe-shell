@@ -49,7 +49,7 @@ impl NiwoeShell {
                 ws::unassign(&mut self.workspace_settings.config, index, app)
             }
             (PageAction::Assign(n), Some(index)) => {
-                let app = ws::candidates(&self.workspace_settings.config, index, &self.launcher_state.apps)
+                let app = ws::candidates(&self.workspace_settings.config, index, &self.launcher.state.apps)
                     .get(n)
                     .map(|app| (*app).clone());
                 app.is_some_and(|app| ws::assign(&mut self.workspace_settings.config, index, &app))
@@ -76,7 +76,7 @@ impl NiwoeShell {
         let count = crate::workspace_settings::candidates(
             &self.workspace_settings.config,
             index,
-            &self.launcher_state.apps,
+            &self.launcher.state.apps,
         )
         .len();
         let assigned = self.workspace_settings.config.get(index).map_or(0, |w| w.apps.len());

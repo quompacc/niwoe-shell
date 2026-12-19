@@ -18,7 +18,7 @@ impl NiwoeShell {
         let menu = self.shared_popup.is_network();
         crate::panel_view::OpenButtons {
             hub: self.hub_visible(),
-            search: self.hub_visible() && self.hub_search_active,
+            search: self.hub_visible() && self.launcher.hub_search_active,
             clock: self.calendar.open,
             status: (menu && !self.status_menu_from_session) || self.shared_popup.is_audio(),
             bell: self.notifications.history_open,
@@ -90,17 +90,17 @@ impl NiwoeShell {
                 tracing::info!("panel click: ToggleLauncher (registered)");
                 self.toggle_launcher();
                 self.draw_panel(qh, RepaintReason::Pointer);
-                if self.launcher_state.open {
+                if self.launcher.state.open {
                     self.draw_launcher(qh, RepaintReason::Pointer);
                 } else {
                     self.unmap_launcher(CommitReason::Input);
                 }
             }
             ClickAction::OpenHubSearch => {
-                if !self.launcher_state.open {
+                if !self.launcher.state.open {
                     self.toggle_launcher();
                 }
-                self.hub_search_active = true;
+                self.launcher.hub_search_active = true;
                 self.draw_panel(qh, RepaintReason::Pointer);
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }

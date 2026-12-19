@@ -8,24 +8,24 @@ const PAGE_STEP: usize = 5;
 
 impl NiwoeShell {
     pub(crate) fn hub_visible(&self) -> bool {
-        self.launcher_state.open
-            && !self.launcher_settings_open
+        self.launcher.state.open
+            && !self.launcher.settings_open
             && !self.panel_settings.open
-            && self.window_picker.is_none()
+            && self.launcher.window_picker.is_none()
     }
 
     /// The result list is shown: a query, or "Alle Programme".
     pub(crate) fn hub_listing(&self) -> bool {
-        self.hub_search_active || self.hub.all_apps
+        self.launcher.hub_search_active || self.hub.all_apps
     }
 
     pub(crate) fn hub_results(&self) -> Vec<hub_state::ResultRow> {
         hub_state::search(
             &self.workspace_popup.state.entries,
             &self.compositor.windows,
-            &self.launcher_state.apps,
-            &self.search_query,
-            &self.hidden_execs,
+            &self.launcher.state.apps,
+            &self.launcher.search_query,
+            &self.launcher.hidden_execs,
         )
     }
 
@@ -56,7 +56,7 @@ impl NiwoeShell {
             let (tiles, rows) = self.hub_rest_items();
             (0..tiles + rows + CHIPS).find(|&i| self.rest_target(i).as_ref() == Some(&target))
         };
-        self.hub_hovered = None;
+        self.launcher.hub_hovered = None;
     }
 
     /// Tiles and window rows at rest.
@@ -66,8 +66,8 @@ impl NiwoeShell {
 
     /// Read the device card's values on the first open; they do not change.
     pub(crate) fn prepare_hub(&mut self) {
-        if self.hub_visible() && self.hub_hardware.is_none() {
-            self.hub_hardware = Some(crate::sysinfo::hardware::Hardware::gather(
+        if self.hub_visible() && self.launcher.hub_hardware.is_none() {
+            self.launcher.hub_hardware = Some(crate::sysinfo::hardware::Hardware::gather(
                 &self.system_info.os_name,
             ));
         }
@@ -86,7 +86,8 @@ impl NiwoeShell {
             }
             Target::App(id) => {
                 let Some(app) = self
-                    .launcher_state
+                    .launcher
+                    .state
                     .apps
                     .iter()
                     .find(|app| hub_state::app_identity(app) == id)
@@ -105,15 +106,15 @@ impl NiwoeShell {
                 return;
             }
             Target::AllApps => {
-                self.search_query.clear();
-                self.hub_search_active = false;
+                self.launcher.search_query.clear();
+                self.launcher.hub_search_active = false;
                 self.hub.all_apps = true;
                 self.hub.selected = Some(0);
                 self.draw_launcher(qh, RepaintReason::Pointer);
                 return;
             }
             Target::AllWindows => {
-                self.window_picker = Some(Default::default());
+                self.launcher.window_picker = Some(Default::default());
                 self.draw_launcher(qh, RepaintReason::Pointer);
                 return;
             }
@@ -123,11 +124,11 @@ impl NiwoeShell {
 
     /// Back from a query or "Alle Programme" to the Hub at rest.
     fn leave_hub_listing(&mut self) {
-        self.hub_search_active = false;
+        self.launcher.hub_search_active = false;
         self.hub.all_apps = false;
-        self.search_query.clear();
+        self.launcher.search_query.clear();
         self.hub.selected = None;
-        self.hub_hovered = None;
+        self.launcher.hub_hovered = None;
     }
 
     pub(crate) fn hub_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) -> bool {
@@ -145,8 +146,8 @@ impl NiwoeShell {
                 return true;
             }
             Keysym::BackSpace => {
-                self.search_query.pop();
-                if self.search_query.is_empty() && !self.hub.all_apps {
+                self.launcher.search_query.pop();
+                if self.launcher.search_query.is_empty() && !self.hub.all_apps {
                     self.leave_hub_listing();
                 } else {
                     self.hub.selected = Some(0);
@@ -186,13 +187,13 @@ impl NiwoeShell {
                 let Some(c) = key.key_char().filter(|c| !c.is_control()) else {
                     return true;
                 };
-                self.hub_search_active = true;
+                self.launcher.hub_search_active = true;
                 self.hub.all_apps = false;
-                self.search_query.push(c);
+                self.launcher.search_query.push(c);
                 self.hub.selected = Some(0);
             }
         }
-        self.hub_hovered = None;
+        self.launcher.hub_hovered = None;
         self.draw_launcher(qh, RepaintReason::Keyboard);
         true
     }
@@ -241,10 +242,10 @@ impl NiwoeShell {
         match event {
             PointerEventKind::Motion { .. } => {
                 let hovered = hit(self).and_then(|(i, _)| i);
-                if self.hub_hovered == hovered {
+                if self.launcher.hub_hovered == hovered {
                     return true;
                 }
-                self.hub_hovered = hovered;
+                self.launcher.hub_hovered = hovered;
             }
             PointerEventKind::Axis { vertical, .. } if listing => {
                 let Some(back) = hub_state::scroll_back(vertical.discrete, vertical.absolute)
@@ -257,7 +258,7 @@ impl NiwoeShell {
             PointerEventKind::Release { button: 0x110, .. } => {
                 // Only a click whose press also hit the Hub acts: the press
                 // that closes a settings page must not launch what lies below.
-                if !std::mem::take(&mut self.hub_press_armed) {
+                if !std::mem::take(&mut self.launcher.hub_press_armed) {
                     return true;
                 }
                 if let Some((_, target)) = hit(self) {
@@ -278,7 +279,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn discard_hub_on_lock(&mut self) {
-        self.launcher_state.close();
+        self.launcher.state.close();
         self.surfaces.launcher.layer.set_keyboard_interactivity(
             smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity::OnDemand,
         );

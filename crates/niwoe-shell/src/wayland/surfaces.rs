@@ -323,12 +323,12 @@ impl NiwoeShell {
         self.desktop.wallpaper.forget();
         self.notifications.mapped = false;
         self.panel_last_signature = None;
-        self.launcher_state.open = false;
-        self.launcher_is_fullscreen = false;
-        self.launcher_settings_open = false;
-        self.hub_search_active = false;
-        self.window_picker = None;
-        self.launcher_dirty = true;
+        self.launcher.state.open = false;
+        self.launcher.is_fullscreen = false;
+        self.launcher.settings_open = false;
+        self.launcher.hub_search_active = false;
+        self.launcher.window_picker = None;
+        self.launcher.dirty = true;
         self.calendar.open = false;
         self.calendar.dirty = true;
         self.workspace_popup.open = false;

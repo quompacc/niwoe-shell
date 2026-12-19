@@ -7,10 +7,10 @@ macro_rules! handle_launcher_pointer {
             // draw_overlay / hit tests operate on the fitted content
             // buffer, so we need coords relative to that buffer, not the surface.
             // A click outside the visual area is discarded early.
-            let local_pos = if $shell.launcher_is_fullscreen {
+            let local_pos = if $shell.launcher.is_fullscreen {
                 let (px, py) = $event.position;
-                let vx = $shell.launcher_visual_x as f64;
-                let vy = $shell.launcher_visual_y as f64;
+                let vx = $shell.launcher.visual_x as f64;
+                let vy = $shell.launcher.visual_y as f64;
                 let (fitted_width, fitted_height) = $shell.launcher_fitted_size();
                 let (lw, lh) = (fitted_width as f64, fitted_height as f64);
                 if px < vx || px >= vx + lw || py < vy || py >= vy + lh {
@@ -31,7 +31,7 @@ macro_rules! handle_launcher_pointer {
                 && matches!($event.kind, PointerEventKind::Press { .. })
             {
                 $shell.control_center_nav = Default::default();
-                $shell.launcher_dirty = true;
+                $shell.launcher.dirty = true;
             }
 
             if $shell.window_picker_pointer(
@@ -49,7 +49,7 @@ macro_rules! handle_launcher_pointer {
             // ── Step 0: Context-menu left-click — before the widget tree so clicking
             //    a menu item does not also fire the underlying tile.
             if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
-                if let Some(cm) = $shell.context_menu.take() {
+                if let Some(cm) = $shell.launcher.context_menu.take() {
                     let items = context_menu::item_list(
                         cm.is_terminal,
                         cm.is_pinned,
@@ -69,7 +69,7 @@ macro_rules! handle_launcher_pointer {
 
             // ── Step 2: Context-menu hover tracking.
             if let PointerEventKind::Motion { .. } = $event.kind {
-                if let Some(ref mut cm) = $shell.context_menu {
+                if let Some(ref mut cm) = $shell.launcher.context_menu {
                     let items = context_menu::item_list(
                         cm.is_terminal,
                         cm.is_pinned,
@@ -86,9 +86,9 @@ macro_rules! handle_launcher_pointer {
 
             // ── Step 3: Right-click — open context menu for app under cursor.
             if let PointerEventKind::Press { button: 0x111, .. } = $event.kind {
-                $shell.context_menu = None;
+                $shell.launcher.context_menu = None;
                 // Fall through to widget tree for settings right-click
-                let tree = if $shell.launcher_settings_open {
+                let tree = if $shell.launcher.settings_open {
                     $shell.settings_widget_tree(content_width, content_height)
                 } else {
                     return;
@@ -108,7 +108,7 @@ macro_rules! handle_launcher_pointer {
                         {
                             if let Some(exec) = widget.launch_exec() {
                                 let app = $shell
-                                    .launcher_state
+                                    .launcher.state
                                     .apps
                                     .iter()
                                     .find(|a| a.program == exec);
@@ -144,7 +144,7 @@ macro_rules! handle_launcher_pointer {
                                     content_width as i32,
                                     content_height as i32,
                                 );
-                                $shell.context_menu = Some(context_menu::ContextMenuState {
+                                $shell.launcher.context_menu = Some(context_menu::ContextMenuState {
                                     x: mx,
                                     y: my,
                                     app_name,
@@ -175,7 +175,7 @@ macro_rules! handle_launcher_pointer {
                     continue;
                 }
             }
-            if $shell.launcher_settings_open {
+            if $shell.launcher.settings_open {
                 if let Some(ev) = translate_pointer_event(&$event.kind, local_pos) {
                     let tree = { $shell.settings_widget_tree(content_width, content_height) };
                     let pixel_size = niwoe_ui::PixelSize {

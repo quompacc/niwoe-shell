@@ -46,7 +46,7 @@ impl NiwoeShell {
     pub(crate) fn arm_power(&mut self, qh: &QueueHandle<Self>, id: &str) {
         self.power.armed = Some((id.to_string(), std::time::Instant::now()));
         self.reschedule_tick();
-        if self.launcher_state.open {
+        if self.launcher.state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
         }
     }
@@ -56,19 +56,19 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         reason: RepaintReason,
     ) {
-        if !self.launcher_state.open {
+        if !self.launcher.state.open {
             return;
         }
-        self.launcher_state.close();
-        self.window_picker = None;
-        self.launcher_settings_open = false;
+        self.launcher.state.close();
+        self.launcher.window_picker = None;
+        self.launcher.settings_open = false;
         self.settings_return_to_panel = false;
         self.panel_settings.open = false;
         self.panel_last_signature = None;
         self.settings_pinned_adding = false;
         self.close_workspace_details();
-        self.search_query.clear();
-        self.hub_hovered = None;
+        self.launcher.search_query.clear();
+        self.launcher.hub_hovered = None;
         self.surfaces.launcher.layer
             .set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
         self.unmap_launcher(CommitReason::Input);
@@ -91,7 +91,7 @@ impl NiwoeShell {
             self.appearance.wallpaper_path,
             mode
         );
-        if self.launcher_settings_open {
+        if self.launcher.settings_open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
         }
     }
@@ -112,7 +112,7 @@ impl NiwoeShell {
     pub(crate) fn save_hidden_apps(&self) {
         let path = hidden_apps_path();
         let content: String = self
-            .hidden_execs
+            .launcher.hidden_execs
             .iter()
             .map(|s| s.as_str())
             .collect::<Vec<_>>()
@@ -221,17 +221,17 @@ impl NiwoeShell {
             &mut self.icon_cache,
             &self.tray.items,
         );
-        self.launcher_icons_warmed = false;
+        self.launcher.icons_warmed = false;
         niwoe_config::NiwoeConfig::save_theme(&name);
         crate::theme_export::export_theme(&self.theme, self.cursor());
         tracing::info!("Theme applied: {}", name);
-        self.launcher_dirty = true;
+        self.launcher.dirty = true;
         self.calendar.dirty = true;
         self.workspace_popup.dirty = true;
         self.network.dirty = true;
         self.audio.dirty = true;
         self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
-        if self.launcher_state.open {
+        if self.launcher.state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
         }
     }
