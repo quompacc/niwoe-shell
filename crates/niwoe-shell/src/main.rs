@@ -18,6 +18,7 @@ mod draw;
 mod first_login;
 mod font_resolve;
 mod glass_card;
+mod glass_kit;
 mod guard;
 mod hub_state;
 mod hub_view;

@@ -4,16 +4,14 @@
 //!
 //! Drawing and hit-testing share one layout, computed from the tokens at
 //! the card's design size; smaller screens get the same picture scaled.
+use crate::glass_kit::{draw_symbol, fill, outline, section_label, text_at, Ink};
 use crate::hub_state::{Group, ResultRow, Target};
 use crate::panel::PinnedApp;
 use crate::sysinfo::hardware::Part;
 use crate::wayland::{WindowInfo, WorkspaceEntry};
 use niwoe_tokens::{Controls, Hub, Typography};
 use niwoe_ui::{
-    effect::{
-        measure_text, paint_border, paint_fill, paint_text, rounded_rect_path, symbol_icon,
-        truncate_to_fit, Symbol,
-    },
+    effect::{measure_text, truncate_to_fit, Symbol},
     paint::Rect,
     style::Color,
 };
@@ -225,72 +223,6 @@ pub(crate) fn draw_hub(
     {
         bgra.copy_from_slice(&[rgba[2], rgba[1], rgba[0], rgba[3]]);
     }
-}
-
-/// The colors of one draw.
-struct Ink {
-    text: Color,
-    dim: Color,
-    accent: Color,
-    fill: Color,
-    selected: Color,
-    accent_soft: Color,
-    border: Color,
-}
-
-impl Ink {
-    fn new(theme: &niwoe_ui::Theme, config: &niwoe_config::ThemeConfig) -> Self {
-        let p = theme.palette;
-        Self {
-            text: p.text,
-            dim: p.text_dim,
-            accent: p.accent,
-            fill: with_alpha(p.text, H.fill_alpha),
-            selected: with_alpha(p.text, H.selected_alpha),
-            accent_soft: with_alpha(p.accent, H.accent_alpha),
-            border: crate::ui::tokens::glass_border_from_config(config),
-        }
-    }
-}
-
-fn with_alpha(color: Color, a: u8) -> Color {
-    Color { a, ..color }
-}
-
-fn fill(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: i32) {
-    if let Some(path) = rounded_rect_path(rect, radius) {
-        paint_fill(pm, &path, color);
-    }
-}
-
-fn outline(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: i32, width: f32) {
-    if let Some(path) = rounded_rect_path(rect, radius) {
-        paint_border(pm, &path, color, width);
-    }
-}
-
-/// Text vertically centered in `rect`, starting at `x`.
-fn text_at(pm: &mut PixmapMut<'_>, text: &str, x: i32, rect: Rect, size: f32, color: Color) {
-    let (ascent, descent) = niwoe_ui::effect::ui_line_metrics(size);
-    let baseline = (rect.y as f32 + (rect.height as f32 + ascent + descent) / 2.0).round();
-    paint_text(pm, text, x, baseline as i32, size, color);
-}
-
-fn draw_symbol(pm: &mut PixmapMut<'_>, symbol: Symbol, x: i32, y: i32, size: i32, color: Color) {
-    if let Some(icon) = symbol_icon(symbol, color, size as u32) {
-        pm.draw_pixmap(
-            x,
-            y,
-            icon.as_ref().as_ref(),
-            &PixmapPaint::default(),
-            Transform::identity(),
-            None,
-        );
-    }
-}
-
-fn section_label(pm: &mut PixmapMut<'_>, rect: Rect, text: &str, ink: &Ink) {
-    text_at(pm, &text.to_uppercase(), rect.x, rect, CAPTION, ink.dim);
 }
 
 fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, ink: &Ink) {
