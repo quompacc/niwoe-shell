@@ -54,6 +54,7 @@ impl NiwoeShell {
         self.panel_settings.open = false;
         self.panel_last_signature = None;
         self.settings_pinned_adding = false;
+        self.close_workspace_details();
         self.search_query.clear();
         self.hub_hovered = None;
         self.launcher_layer

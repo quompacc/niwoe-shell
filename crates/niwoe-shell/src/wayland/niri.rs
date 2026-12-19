@@ -62,6 +62,7 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model) -> NiriSnapshot {
                 .name
                 .clone()
                 .unwrap_or_else(|| workspace.idx.to_string()),
+            icon: None,
         })
         .collect();
     NiriSnapshot {
@@ -151,6 +152,21 @@ impl NiwoeShell {
         })
     }
 
+    pub(crate) fn niri_move_workspace_to_index(&self, name: &str, index: u8) -> bool {
+        self.niri_action(niwoe_niri::Action::MoveWorkspaceToIndex {
+            index: usize::from(index),
+            reference: Some(niwoe_niri::WorkspaceReferenceArg::Name(name.into())),
+        })
+    }
+
+    /// Give a workspace a new name; its windows stay on it.
+    pub(crate) fn niri_rename_workspace(&self, old: &str, new: &str) -> bool {
+        self.niri_action(niwoe_niri::Action::SetWorkspaceName {
+            name: new.into(),
+            workspace: Some(niwoe_niri::WorkspaceReferenceArg::Name(old.into())),
+        })
+    }
+
     /// End the session: niri quits and the login shell returns.
     pub(crate) fn niri_quit(&self) -> bool {
         self.niri_action(niwoe_niri::Action::Quit {
@@ -182,6 +198,8 @@ impl NiwoeShell {
         }
         self.windows = next.windows;
         self.workspace_state.entries = next.workspaces;
+        self.refresh_workspace_icons();
+        self.order_named_workspaces();
         for (slot, count) in self
             .workspace_window_counts
             .iter_mut()

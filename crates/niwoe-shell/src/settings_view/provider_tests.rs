@@ -105,6 +105,7 @@ fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box
             default_apps_picker_open: None,
             default_apps_page: 0,
             default_apps_status: &crate::default_apps::refresh::UiState::default(),
+            workspaces: Default::default(),
         },
         &crate::ui::tokens::theme_from_config(&ThemeConfig::default()),
     )

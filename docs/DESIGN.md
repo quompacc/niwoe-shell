@@ -122,8 +122,10 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
 - Keine durchgehende Leiste, sondern drei schwebende Inseln mit Abstand zum
   Rand: links Hub-Schaltfläche, Arbeitsbereiche und Titel des aktiven
   Fensters; in der Mitte Uhrzeit und Datum; rechts Netz, Ton und Sitzung.
-- Arbeitsbereiche als Pillen: breit und im Akzent = aktiv, Länge nach Zahl
-  der Fenster, Punkt = leer.
+- Arbeitsbereiche als Reiter (Runde 7): die Nummer und das Symbol des
+  ersten Programms, das dem Bereich auf der Seite „Arbeitsbereiche“
+  zugewiesen ist; kein Name, der steht in den Einstellungen. Aktiv = auf
+  dem Akzent, mit Fenstern = gedimmte Textfarbe, leer = noch blasser.
 - Alle Knöpfe der Leiste verhalten sich gleich, immer als Pille: in Ruhe
   nichts, unter dem Zeiger ein Schleier in der Textfarbe, gedrückt ein
   stärkerer, und im Akzent, solange ihr Fenster offen ist (Hub, Kalender,

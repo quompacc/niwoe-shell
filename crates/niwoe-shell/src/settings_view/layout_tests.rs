@@ -301,6 +301,7 @@ fn test_tree_with_display(
                 busy: apps.busy,
                 ..Default::default()
             },
+            workspaces: Default::default(),
         },
         &theme,
     )

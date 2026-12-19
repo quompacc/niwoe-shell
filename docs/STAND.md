@@ -491,7 +491,33 @@ Offen in Phase 4:
   Öffnen; das Menü nimmt die Tastatur, darum meldet niri dann kein
   fokussiertes Fenster. In der VM geprüft (Desktop, Leiste, Fenster,
   Pfeiltasten, Esc, Untermenü, Einträge), 14 von 14 Zyklen ohne Fehler.
-- Neu (Nutzer, 19.12.2026): Seite „Arbeitsbereiche“ in den Einstellungen.
+- Arbeitsbereiche (Nutzer, 19.12.2026, Entwurf Runde 7 mit kompakter
+  Leiste abgenommen), gebaut und in der VM geprüft:
+  - Seite „Arbeitsbereiche“ unter PROGRAMME: hinzufügen („Bereich N“),
+    umbenennen (tippen, Enter/Esc), nach vorn, löschen; Programme zuweisen
+    und herausnehmen, Auswahl seitenweise. Ein Programm gehört zu höchstens
+    einem Bereich; höchstens 9 Bereiche mit je 6 Programmen; reine Zahlen
+    als Namen sind gesperrt (niri läse sie als Position).
+  - Gespeichert in `config.toml` (`[workspaces]`), für niri in
+    `generated/workspaces.kdl` (`workspace "…"` plus Fensterregeln
+    `match app-id="(?i)^…$"` / `open-on-workspace`). app-id = StartupWMClass
+    der .desktop-Datei, sonst ihr Name.
+  - Die niri-Konfiguration muss `include optional=true
+    "generated/workspaces.kdl"` enthalten (in der VM ergänzt, Sicherung
+    `config.kdl.vor-workspaces`); fehlt sie, warnt die Shell im Log.
+  - niri setzt Bereiche, die beim Neuladen einen Namen bekommen, nach vorn;
+    die Shell schiebt die benannten danach per IPC in die Reihenfolge der
+    Seite. Umbenennen geht zuerst per IPC an niri, damit die Fenster im
+    Bereich bleiben. Gelöschte Bereiche verlieren nur den Namen.
+  - Leiste: Reiter mit Nummer und Programmsymbol statt der Pillen.
+  - Nicht gebaut aus dem Entwurf: die Schalter „Zum Programm wechseln“
+    (niri wechselt beim Öffnen bereits auf den Bereich) und „Leere behalten“
+    (benannte Bereiche bleiben bei niri ohnehin). Ziehen zum Umsortieren ist
+    durch „Nach vorn“ ersetzt. Esc auf der Detailansicht schließt die
+    Einstellungen statt zur Übersicht zu gehen.
+  - In der VM sind weder Firefox noch Thunar installiert; geprüft mit foot,
+    GTK-Demo und Icon Editor. 14 von 14 Zyklen ohne Fehler.
+- Ursprünglicher Plan (Nutzer, 19.12.2026): Seite „Arbeitsbereiche“ in den Einstellungen.
   Arbeitsbereiche hinzufügen und löschen, und einem Arbeitsbereich Programme
   zuweisen (z. B. 2 = Firefox, 3 = Dateimanager), die dort immer öffnen.
   Plan: niri kennt benannte Arbeitsbereiche (`workspace "…"`) und

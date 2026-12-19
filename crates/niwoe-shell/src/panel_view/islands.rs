@@ -122,21 +122,32 @@ impl Widget for HubButton {
     }
 }
 
-/// A workspace as a pill: wide and in the accent when active, its length
-/// growing with the windows on it, a dot when empty.
-struct WorkspacePill {
+/// A workspace as a tab (DESIGN.md, "Leiste"): its number and the symbol
+/// of the first program given to it; on the accent when active, fainter
+/// when empty.
+struct WorkspaceTab {
     workspace: u8,
     windows: u8,
     active: bool,
+    icon: Option<Pixmap>,
 }
 
-impl WorkspacePill {
-    fn slot_width(windows: u8, active: bool) -> i32 {
-        PanelTokens::DEFAULT.pill_width(windows, active) + 2 * PanelTokens::DEFAULT.pill_padding
+impl WorkspaceTab {
+    /// The number as text, borrowed from the tab's widget id.
+    fn number(workspace: u8) -> &'static str {
+        TAB_IDS
+            .get(workspace.saturating_sub(1) as usize)
+            .and_then(|id| id.rsplit('-').next())
+            .unwrap_or("")
+    }
+
+    fn slot_width(workspace: u8, icon: bool) -> i32 {
+        let (number, _) = measure_text(Self::number(workspace), FONT_SIZE);
+        PanelTokens::DEFAULT.tab_width(number, icon)
     }
 }
 
-impl Widget for WorkspacePill {
+impl Widget for WorkspaceTab {
     fn id(&self) -> Option<&'static str> {
         TAB_IDS
             .get(self.workspace.saturating_sub(1) as usize)
@@ -146,7 +157,7 @@ impl Widget for WorkspacePill {
     fn style(&self) -> WidgetStyle {
         WidgetStyle {
             size: UiSize {
-                width: ui_length(Self::slot_width(self.windows, self.active) as f32),
+                width: ui_length(Self::slot_width(self.workspace, self.icon.is_some()) as f32),
                 height: ui_length(CHIP_H as f32),
             },
             flex_shrink: 0.0,
@@ -155,23 +166,35 @@ impl Widget for WorkspacePill {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        paint_button_state(area, canvas, theme, state, false);
+        paint_button_state(area, canvas, theme, state, self.active);
         let tokens = PanelTokens::DEFAULT;
-        let width = tokens.pill_width(self.windows, self.active);
-        let pill = Rect {
-            x: area.x + (area.width - width) / 2,
-            y: area.y + (area.height - tokens.pill_height) / 2,
-            width,
-            height: tokens.pill_height,
-        };
-        let text = theme.palette.text;
+        let number = Self::number(self.workspace);
+        let (number_w, number_h) = measure_text(number, FONT_SIZE);
+        let content = tokens.tab_width(number_w, self.icon.is_some()) - 2 * tokens.tab_padding;
+        let x = area.x + (area.width - content) / 2;
+        let dim = theme.palette.text_dim;
         let color = match (self.active, self.windows) {
             (true, _) => theme.palette.accent,
-            (false, 0) => Color::rgba(text.r, text.g, text.b, tokens.pill_empty_alpha),
-            (false, _) => Color::rgba(text.r, text.g, text.b, tokens.pill_occupied_alpha),
+            (false, 0) => Color::rgba(dim.r, dim.g, dim.b, tokens.tab_empty_alpha),
+            (false, _) => dim,
         };
-        if let Some(path) = rounded_rect_path(pill, tokens.pill_height / 2) {
-            paint_fill(canvas, &path, color);
+        paint_text(
+            canvas,
+            number,
+            x,
+            area.y + (area.height + number_h) / 2,
+            FONT_SIZE,
+            color,
+        );
+        if let Some(icon) = &self.icon {
+            canvas.draw_pixmap(
+                x + number_w + tokens.tab_gap,
+                area.y + (area.height - icon.height() as i32) / 2,
+                icon.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
         }
     }
 }

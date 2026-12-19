@@ -291,6 +291,14 @@ pub(crate) struct NiwoeShell {
     /// The menu's layer while open: the whole output, so a click beside
     /// the card (also into a window) closes the menu.
     pub(crate) desktop_menu_full: (u32, u32),
+    /// The named workspaces of the "Arbeitsbereiche" page.
+    pub(crate) workspace_config: Vec<niwoe_config::WorkspaceConfig>,
+    /// The last move sent to put the named workspaces in order.
+    pub(crate) workspace_reorder_sent: Option<(String, u8)>,
+    /// "Arbeitsbereiche" page: open workspace, program page, typed name.
+    pub(crate) settings_workspace_open: Option<usize>,
+    pub(crate) settings_workspace_page: usize,
+    pub(crate) settings_workspace_rename: Option<String>,
     pub(crate) launcher_width: u32,
     pub(crate) launcher_height: u32,
     pub(crate) launcher_is_fullscreen: bool,

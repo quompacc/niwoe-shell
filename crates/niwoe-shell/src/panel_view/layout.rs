@@ -45,6 +45,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         active_workspace,
         workspaces,
         window_counts,
+        icon_cache,
         open.hub,
     );
     let right = right_island(
@@ -101,6 +102,7 @@ fn left_island(
     active_workspace: u8,
     workspaces: &[crate::wayland::WorkspaceEntry],
     window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
+    icon_cache: &IconCache,
     hub_open: bool,
 ) -> Container {
     let tokens = PanelTokens::DEFAULT;
@@ -113,7 +115,7 @@ fn left_island(
 
     // Fixed pages in niri order; the active pill always shows, the rest are
     // reachable through the overflow control.
-    let widest = WorkspacePill::slot_width(u8::MAX, true);
+    let widest = WorkspaceTab::slot_width(niwoe_config::MAX_WORKSPACES as u8, true);
     let total = workspaces.len().clamp(1, niwoe_config::MAX_WORKSPACES);
     let room = (side_width - chrome).max(0);
     let capacity = if total as i32 * widest <= room {
@@ -132,16 +134,19 @@ fn left_island(
     let mut pills: Vec<Box<dyn Widget>> = Vec::with_capacity(shown);
     let mut used = chrome;
     for position in pages {
-        let workspace = workspaces
-            .get(position as usize - 1)
-            .map_or(position, |entry| entry.workspace);
-        let pill = WorkspacePill {
+        let entry = workspaces.get(position as usize - 1);
+        let workspace = entry.map_or(position, |entry| entry.workspace);
+        let icon = entry
+            .and_then(|entry| entry.icon.as_deref())
+            .and_then(|name| icon_cache.lookup(name, PanelTokens::DEFAULT.tab_icon_size as u32))
+            .and_then(icon_image_to_pixmap);
+        used += WorkspaceTab::slot_width(workspace, icon.is_some());
+        pills.push(Box::new(WorkspaceTab {
             workspace,
             windows: windows(workspace),
             active: workspace == active_workspace,
-        };
-        used += WorkspacePill::slot_width(pill.windows, pill.active);
-        pills.push(Box::new(pill));
+            icon,
+        }));
     }
     children.push(Box::new(Container::new(
         WidgetStyle {

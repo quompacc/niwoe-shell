@@ -219,6 +219,7 @@ mod tests {
                 .map(|slot| crate::wayland::WorkspaceEntry {
                     workspace: slot,
                     name: slot.to_string(),
+                    icon: None,
                 })
                 .collect();
             for slot in 1..=count {
@@ -256,6 +257,7 @@ mod tests {
                 } else {
                     slot.to_string()
                 },
+                icon: None,
             })
             .collect();
         state.select_active(64);
@@ -330,6 +332,7 @@ mod tests {
             .map(|slot| crate::wayland::WorkspaceEntry {
                 workspace: slot,
                 name: slot.to_string(),
+                icon: None,
             })
             .collect();
         let theme = niwoe_config::ThemeConfig::default();

@@ -3,6 +3,7 @@ include!("content/wallpaper.rs");
 include!("content/display.rs");
 include!("content/pinned_apps.rs");
 include!("content/default_apps.rs");
+include!("content/workspaces.rs");
 include!("content/system_overview.rs");
 include!("content/network.rs");
 include!("content/power.rs");
@@ -63,6 +64,19 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) default_apps_picker_open: Option<crate::default_apps::DefaultAppCategory>,
     pub(crate) default_apps_page: usize,
     pub(crate) default_apps_status: &'a crate::default_apps::refresh::UiState,
+    pub(crate) workspaces: WorkspacesView<'a>,
+}
+
+/// What the "Arbeitsbereiche" page shows.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct WorkspacesView<'a> {
+    pub(crate) list: &'a [niwoe_config::WorkspaceConfig],
+    /// The workspace whose details are open.
+    pub(crate) open: Option<usize>,
+    /// Page of the program list.
+    pub(crate) page: usize,
+    /// The new name while it is typed.
+    pub(crate) rename: Option<&'a str>,
 }
 
 /// What a page builder gets: the shell's state plus the page's geometry.
@@ -115,6 +129,7 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Display => build_display_content(&content_ctx),
         SettingsCategory::PinnedApps => build_pinned_apps_content(&content_ctx),
         SettingsCategory::DefaultApps => build_default_apps_content(&content_ctx),
+        SettingsCategory::Workspaces => build_workspaces_content(&content_ctx),
         SettingsCategory::SystemOverview => build_system_overview_content(&content_ctx),
         SettingsCategory::Network => build_network_content(&content_ctx),
         SettingsCategory::Power => build_power_content(&content_ctx),

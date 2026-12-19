@@ -67,6 +67,7 @@ mod tests {
             workspaces: vec![crate::wayland::WorkspaceEntry {
                 workspace: 1,
                 name: "1".into(),
+                icon: None,
             }],
             window_counts: [0; niwoe_config::MAX_WORKSPACES],
             clock: "12:00".into(),

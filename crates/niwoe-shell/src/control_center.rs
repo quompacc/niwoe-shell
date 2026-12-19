@@ -42,7 +42,10 @@ pub(crate) const GROUPS: [(&str, &str, &[Page]); 4] = [
     (
         "PROGRAMME",
         "Einstellungen · Programme",
-        &[Page::Settings(Category::DefaultApps)],
+        &[
+            Page::Settings(Category::DefaultApps),
+            Page::Settings(Category::Workspaces),
+        ],
     ),
     (
         "GERÄTE",
@@ -95,6 +98,7 @@ impl Page {
                 Category::Wallpaper => Symbol::Image,
                 Category::Cursor => Symbol::Pointer,
                 Category::DefaultApps | Category::PinnedApps => Symbol::Grid,
+                Category::Workspaces => Symbol::Workspace,
                 Category::Display => Symbol::Monitor,
                 Category::Network => Symbol::NetworkWired,
                 Category::Bluetooth => Symbol::Bluetooth,
@@ -408,6 +412,7 @@ mod tests {
                 "Mauszeiger",
                 "Leiste",
                 "Standard-Apps",
+                "Arbeitsbereiche",
                 "Anzeige",
                 "Netzwerk",
                 "Bluetooth",

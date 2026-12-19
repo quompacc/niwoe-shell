@@ -34,7 +34,8 @@ impl NiwoeShell {
                 &theme_name,
                 &symbolic_color,
                 &names,
-                &[22, 24, 32],
+                // 16: the rows of the "Arbeitsbereiche" page.
+                &[niwoe_tokens::Controls::SYMBOL_SIZE, 22, 24, 32],
             );
             let _ = tx.send(batch);
             crate::wake::wake();
@@ -96,6 +97,9 @@ impl NiwoeShell {
             Ok(apps) => {
                 self.launcher_apps_rx = None;
                 self.launcher_state.apps = apps;
+                if self.refresh_workspace_icons() {
+                    self.draw_panel(qh, RepaintReason::Ipc);
+                }
                 // New app list → the old warm is stale. Cancel any in-flight
                 // warm and re-request so the fresh apps get their icons.
                 self.launcher_icons_warmed = false;

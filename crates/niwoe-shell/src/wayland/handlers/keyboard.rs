@@ -342,6 +342,15 @@ impl KeyboardHandler for NiwoeShell {
         // (Wi-Fi password entry is handled by the centered modal above, which
         // grabs the keyboard; the Settings page no longer captures it inline.)
 
+        // ── "Arbeitsbereiche": a new name is being typed ─────────────────────
+        if self.launcher_settings_open
+            && self.settings_category == crate::settings_view::SettingsCategory::Workspaces
+            && self.settings_workspace_rename.is_some()
+        {
+            self.workspace_rename_key(qh, event.keysym);
+            return;
+        }
+
         // ── Settings view: type-to-search; Escape clears then exits ───────────
         if self.control_center_key(qh, event.keysym) {
             return;

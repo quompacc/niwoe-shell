@@ -68,6 +68,7 @@ fn workspace_labels_prefer_niri_names() {
     let named = [WorkspaceEntry {
         workspace: 3,
         name: "Notizen".into(),
+        icon: None,
     }];
     assert_eq!(workspace_label(3, &named), "Notizen");
     assert_eq!(workspace_label(2, &named), "Bereich 2");

@@ -60,6 +60,12 @@ pub(crate) fn sync_from_config(config: &niwoe_config::NiwoeConfig) {
     if !config.input.is_empty() {
         write("input", input_kdl(&config.input));
     }
+    if !config.workspaces.is_empty() {
+        write(
+            "workspaces",
+            crate::workspace_settings::kdl(&config.workspaces),
+        );
+    }
 }
 
 /// niri's `input` section with only the chosen values. niri flags such as

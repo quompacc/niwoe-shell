@@ -66,6 +66,7 @@ pub(crate) enum WidgetAction {
     PinnedOpenAdd,
     PinnedCloseAdd,
     PinnedAddApp(usize),
+    Workspace(crate::workspace_settings::PageAction),
     SetPrimaryOutput(usize),
     CycleOutputScale(usize),
     CycleOutputTransform(usize),
@@ -105,6 +106,7 @@ const DEFAULT_APPS_SET_PREFIX: &str = "default-apps-set-";
 pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
     exact_action_for_id(id)
         .or_else(|| crate::input_settings::change_for_id(id).map(WidgetAction::SetInput))
+        .or_else(|| crate::workspace_settings::PageAction::parse(id).map(WidgetAction::Workspace))
         .or_else(|| {
             crate::control_center::pages()
                 .find(|page| page.id() == id)

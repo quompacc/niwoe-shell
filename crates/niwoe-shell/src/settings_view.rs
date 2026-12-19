@@ -35,6 +35,7 @@ pub enum SettingsCategory {
     Wallpaper,
     PinnedApps,
     DefaultApps,
+    Workspaces,
     SystemOverview,
     Network,
     Bluetooth,
@@ -53,7 +54,8 @@ impl SettingsCategory {
         SettingsCategory::Cursor,
     ];
 
-    pub const DESKTOP_APPS: &'static [SettingsCategory] = &[SettingsCategory::DefaultApps];
+    pub const DESKTOP_APPS: &'static [SettingsCategory] =
+        &[SettingsCategory::DefaultApps, SettingsCategory::Workspaces];
 
     pub const DEVICES: &'static [SettingsCategory] = &[
         SettingsCategory::Display,
@@ -86,6 +88,7 @@ impl SettingsCategory {
             SettingsCategory::Wallpaper => "Hintergrund",
             SettingsCategory::PinnedApps => "Angeheftet",
             SettingsCategory::DefaultApps => "Standard-Apps",
+            SettingsCategory::Workspaces => "Arbeitsbereiche",
             SettingsCategory::SystemOverview => "Übersicht",
             SettingsCategory::Network => "Netzwerk",
             SettingsCategory::Bluetooth => "Bluetooth",
@@ -106,6 +109,7 @@ impl SettingsCategory {
             SettingsCategory::Wallpaper => "settings-cat-wallpaper",
             SettingsCategory::PinnedApps => "settings-cat-pinned",
             SettingsCategory::DefaultApps => "settings-cat-default-apps",
+            SettingsCategory::Workspaces => "settings-cat-workspaces",
             SettingsCategory::SystemOverview => "settings-cat-system-overview",
             SettingsCategory::Network => "settings-cat-network",
             SettingsCategory::Bluetooth => "settings-cat-bluetooth",
@@ -174,6 +178,15 @@ impl SettingsCategory {
                 "archiv",
                 "dateimanager",
                 "explorer",
+            ],
+            SettingsCategory::Workspaces => &[
+                "arbeitsbereich",
+                "arbeitsbereiche",
+                "workspace",
+                "workspaces",
+                "bereich",
+                "desktop",
+                "zuweisen",
             ],
             SettingsCategory::SystemOverview => &[
                 "übersicht",
@@ -504,7 +517,7 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = categories.iter().copied().collect();
 
-        assert_eq!(categories.len(), 14);
+        assert_eq!(categories.len(), 15);
         assert!(categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));

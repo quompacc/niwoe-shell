@@ -59,6 +59,7 @@ mod widget_action;
 mod widget_traversal;
 mod wifi_password_modal;
 mod window_picker;
+mod workspace_settings;
 mod workspaces;
 
 use panel::PinnedApp;

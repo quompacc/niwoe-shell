@@ -71,6 +71,7 @@ fn entries(total: u8) -> Vec<crate::wayland::WorkspaceEntry> {
         .map(|workspace| crate::wayland::WorkspaceEntry {
             workspace,
             name: workspace.to_string(),
+            icon: None,
         })
         .collect()
 }
@@ -258,7 +259,7 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
 }
 
 #[test]
-fn pills_grow_with_windows_and_the_active_one_is_widest() {
+fn tabs_without_a_program_are_round_whatever_the_windows() {
     let mut counts = NO_WINDOWS;
     counts[0] = 2;
     counts[1] = 1;
@@ -272,14 +273,14 @@ fn pills_grow_with_windows_and_the_active_one_is_widest() {
         &Theme::TOKYO_NIGHT_METRO,
     );
     let width = |id| zone(&zones, id).rect.w;
-    let pad = 2 * PanelTokens::DEFAULT.pill_padding;
-    assert_eq!(width("panel-workspace-1"), 36 + pad);
-    assert_eq!(width("panel-workspace-2"), 18 + pad);
-    assert_eq!(width("panel-workspace-3"), 8 + pad);
+    let round = PanelTokens::DEFAULT.tab_min_width;
+    assert_eq!(width("panel-workspace-1"), round);
+    assert_eq!(width("panel-workspace-2"), round);
+    assert_eq!(width("panel-workspace-3"), round);
 }
 
 #[test]
-fn workspace_pages_are_fixed_and_keep_the_active_pill_visible() {
+fn workspace_pages_are_fixed_and_keep_the_active_tab_visible() {
     let pills = |active| {
         let (zones, _) = layout_panel(
             1024,

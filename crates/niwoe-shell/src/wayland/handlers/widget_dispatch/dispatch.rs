@@ -73,6 +73,7 @@ impl NiwoeShell {
             | WidgetAction::PinnedOpenAdd
             | WidgetAction::PinnedCloseAdd
             | WidgetAction::PinnedAddApp(_) => self.dispatch_pinned_action(qh, action),
+            WidgetAction::Workspace(action) => self.dispatch_workspace_action(qh, action),
         }
     }
 

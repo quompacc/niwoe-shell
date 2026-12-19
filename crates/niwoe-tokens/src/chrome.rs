@@ -68,21 +68,15 @@ pub struct Panel {
     pub clock_padding: i32,
     /// Round hub button at the start of the left island.
     pub hub_button_size: i32,
-    /// Workspace pills: height, the dot of an empty workspace, and the
-    /// width for windows (`pill_base_width` + `pill_window_step` per window,
-    /// up to `pill_max_windows`); the active one is `pill_active_extra`
-    /// wider and in the accent.
-    pub pill_height: i32,
-    pub pill_empty_width: i32,
-    pub pill_base_width: i32,
-    pub pill_window_step: i32,
-    pub pill_max_windows: i32,
-    pub pill_active_extra: i32,
-    /// Horizontal room around each pill, which is the click target.
-    pub pill_padding: i32,
-    /// Opacity of the pills of inactive workspaces, with and without windows.
-    pub pill_occupied_alpha: u8,
-    pub pill_empty_alpha: u8,
+    /// Workspace tabs (`control_height` tall): the number and the symbol
+    /// of the first program given to the workspace, `tab_gap` apart, with
+    /// `tab_padding` on each side; at least `tab_min_width` wide. The
+    /// active one lies on the accent; an empty one is fainter.
+    pub tab_padding: i32,
+    pub tab_gap: i32,
+    pub tab_min_width: i32,
+    pub tab_icon_size: i32,
+    pub tab_empty_alpha: u8,
     /// Longest title of the active window before it is cut.
     pub title_max_width: i32,
     /// Light edge along the top inside of an island (over white).
@@ -111,15 +105,11 @@ impl Panel {
         island_padding_start: 4,
         clock_padding: 20,
         hub_button_size: 36,
-        pill_height: 8,
-        pill_empty_width: 8,
-        pill_base_width: 12,
-        pill_window_step: 6,
-        pill_max_windows: 4,
-        pill_active_extra: 12,
-        pill_padding: 4,
-        pill_occupied_alpha: 115,
-        pill_empty_alpha: 56,
+        tab_padding: 9,
+        tab_gap: 5,
+        tab_min_width: 32,
+        tab_icon_size: 16,
+        tab_empty_alpha: 140,
         title_max_width: 320,
         island_highlight_alpha: 20,
     };
@@ -134,16 +124,14 @@ impl Panel {
         self.top_shadow + self.height
     }
 
-    /// Width of a workspace pill with `windows` windows.
-    pub fn pill_width(self, windows: u8, active: bool) -> i32 {
-        let windows = i32::from(windows).min(self.pill_max_windows);
-        match (active, windows) {
-            (false, 0) => self.pill_empty_width,
-            (false, n) => self.pill_base_width + self.pill_window_step * n,
-            (true, n) => {
-                self.pill_base_width + self.pill_window_step * n.max(1) + self.pill_active_extra
-            }
-        }
+    /// Width of a workspace tab whose number is `number_width` wide.
+    pub fn tab_width(self, number_width: i32, icon: bool) -> i32 {
+        let icon = if icon {
+            self.tab_gap + self.tab_icon_size
+        } else {
+            0
+        };
+        (2 * self.tab_padding + number_width + icon).max(self.tab_min_width)
     }
 }
 
@@ -519,11 +507,10 @@ mod tests {
         assert_eq!(Launcher::DEFAULT.grid_columns, 2);
         assert_eq!(Panel::DEFAULT.surface_height(), 86);
         assert_eq!(Panel::DEFAULT.window_reservation(), 54);
-        // The approved draft: active with two windows 36, one window 18,
-        // empty 8.
-        assert_eq!(Panel::DEFAULT.pill_width(2, true), 36);
-        assert_eq!(Panel::DEFAULT.pill_width(1, false), 18);
-        assert_eq!(Panel::DEFAULT.pill_width(0, false), 8);
+        // The approved draft (Round 7): a bare number keeps the round
+        // minimum, a number with a symbol grows by the symbol.
+        assert_eq!(Panel::DEFAULT.tab_width(8, false), 32);
+        assert_eq!(Panel::DEFAULT.tab_width(8, true), 47);
         assert_eq!(Panel::DEFAULT.control_height, 32);
         assert_eq!(Panel::DEFAULT.app_icon_size, 22);
         assert_eq!(Panel::DEFAULT.status_icon_size, 22);
