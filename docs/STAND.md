@@ -362,8 +362,8 @@ In der Test-VM geändert: Autologin auf tty1 (alte Datei
 Für die NIWOE-niri-Konfiguration (später in `niwoe-os`):
 `include optional=true "generated/environment.kdl"` und
 `spawn-at-startup "niwoe-shell"`. Pakete, die dafür gebraucht werden und
-noch freigegeben werden müssen: `qt5ct`, `qt6ct`, `font-inter`,
-`papirus-icon-theme`.
+vom Nutzer am 19.12.2026 als feste Abhängigkeiten freigegeben: `qt5ct`,
+`qt6ct`, `font-inter`, `papirus-icon-theme` (kommen ins Metapaket).
 
 In der Test-VM geändert (zusätzlich): `qt5ct`, `qt6ct`, `font-inter` und die
 GTK-Demos installiert; niri startet die Shell selbst. tty1 wartet jetzt auf
