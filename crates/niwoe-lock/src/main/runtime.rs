@@ -35,7 +35,7 @@ fn run_lock() -> u8 {
         lock_surfaces: Vec::new(),
         xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
         xkb_state: None,
-        password: Zeroizing::new(String::new()),
+        password: password::new(),
         username: get_username(),
         status: LockStatus::Idle,
         auth_rx: None,
@@ -117,7 +117,7 @@ fn run_lock() -> u8 {
                 break;
             } else {
                 state.status = LockStatus::Failed;
-                *state.password = String::new();
+                password::clear(&mut state.password);
                 state.mark_all_dirty();
             }
         }

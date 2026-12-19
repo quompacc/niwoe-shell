@@ -80,12 +80,43 @@ impl Drop for ConvData {
         // Zeroize our password copy
         let pass = std::mem::replace(&mut self.pass, CString::new("x").unwrap());
         let raw = pass.into_raw();
-        let len = unsafe { libc::strlen(raw) } + 1;
-        for i in 0..len {
-            unsafe { std::ptr::write_volatile(raw.add(i) as *mut u8, 0) };
+        unsafe {
+            zero_c_string(raw);
+            drop(CString::from_raw(raw));
         }
-        unsafe { drop(CString::from_raw(raw)) };
     }
+}
+
+/// Overwrite a NUL-terminated string with zeros, the NUL included.
+unsafe fn zero_c_string(raw: *mut std::os::raw::c_char) {
+    let len = libc::strlen(raw) + 1;
+    for i in 0..len {
+        std::ptr::write_volatile(raw.add(i) as *mut u8, 0);
+    }
+}
+
+/// Free the first `filled` answers of a failed conversation, zeroed (one
+/// may be the password), and the array itself.
+unsafe fn free_responses(resp: *mut pam_response, filled: usize) {
+    for i in 0..filled {
+        let answer = (*resp.add(i)).resp;
+        if !answer.is_null() {
+            zero_c_string(answer);
+            free(answer as *mut c_void);
+        }
+    }
+    free(resp as *mut c_void);
+}
+
+/// The password as a C string, built in a buffer that already has room for
+/// the NUL, so no reallocation leaves an unzeroed copy behind.
+fn password_c_string(password: &str) -> Option<CString> {
+    if password.contains('\0') {
+        return None;
+    }
+    let mut bytes = Vec::with_capacity(password.len() + 1);
+    bytes.extend_from_slice(password.as_bytes());
+    CString::new(bytes).ok()
 }
 
 unsafe extern "C" fn conv_cb(
@@ -108,7 +139,7 @@ unsafe extern "C" fn conv_cb(
     for i in 0..num_msg as isize {
         let m_ptr = *msg.offset(i);
         if m_ptr.is_null() {
-            free(resp as *mut c_void);
+            free_responses(resp, i as usize);
             return PAM_CONV_ERR;
         }
         let m = &*m_ptr;
@@ -122,7 +153,7 @@ unsafe extern "C" fn conv_cb(
             }
             x if x == PAM_TEXT_INFO || x == PAM_ERROR_MSG => {}
             _ => {
-                free(resp as *mut c_void);
+                free_responses(resp, i as usize);
                 return PAM_CONV_ERR;
             }
         }
@@ -155,9 +186,8 @@ pub fn authenticate(username: &str, password: &Zeroizing<String>) -> bool {
         Ok(s) => s,
         Err(_) => return false,
     };
-    let pass_c = match CString::new(password.as_str()) {
-        Ok(s) => s,
-        Err(_) => return false,
+    let Some(pass_c) = password_c_string(password) else {
+        return false;
     };
     let service_c = CString::new(PAM_SERVICE).unwrap();
 
@@ -207,6 +237,13 @@ mod tests {
     use super::ffi::*;
     use std::mem::{align_of, size_of};
     use std::os::raw::{c_char, c_int};
+
+    #[test]
+    fn the_password_c_string_needs_no_reallocation() {
+        let c = super::password_c_string("geheim").unwrap();
+        assert_eq!(c.as_bytes(), b"geheim");
+        assert!(super::password_c_string("a\0b").is_none());
+    }
 
     #[test]
     fn struct_layout_matches_linux_pam() {

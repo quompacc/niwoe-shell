@@ -25,7 +25,7 @@ fn test_state() -> AppState {
         lock_surfaces: Vec::new(),
         xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
         xkb_state: Some(us_keymap_state()),
-        password: Zeroizing::new(String::new()),
+        password: password::new(),
         username: "tester".to_string(),
         status: LockStatus::Idle,
         auth_rx: None,

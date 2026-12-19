@@ -4,6 +4,7 @@ mod clock;
 mod detach;
 mod guard;
 mod layout_name;
+mod password;
 mod scene;
 mod wake;
 
@@ -373,11 +374,7 @@ fn handle_key(state: &mut AppState, linux_key: u32) {
             state.mark_all_dirty();
         }
         xkbcommon::xkb::keysyms::KEY_BackSpace => {
-            // Remove last UTF-8 character
-            let mut s = std::mem::take(&mut *state.password);
-            let new_len = s.char_indices().next_back().map(|(i, _)| i).unwrap_or(0);
-            s.truncate(new_len);
-            *state.password = s;
+            password::backspace(&mut state.password);
             if state.status == LockStatus::Failed {
                 state.status = LockStatus::Idle;
             }
@@ -386,7 +383,7 @@ fn handle_key(state: &mut AppState, linux_key: u32) {
         xkbcommon::xkb::keysyms::KEY_Escape => {
             // Clear password field on Escape (but don't exit)
             if !state.password.is_empty() {
-                *state.password = String::new();
+                password::clear(&mut state.password);
                 state.status = LockStatus::Idle;
                 state.mark_all_dirty();
             }
@@ -398,8 +395,7 @@ fn handle_key(state: &mut AppState, linux_key: u32) {
                 .map(|s| s.key_get_utf8(xkb_key))
                 .unwrap_or_default();
             for ch in utf8.chars() {
-                if !ch.is_control() {
-                    state.password.push(ch);
+                if !ch.is_control() && password::push(&mut state.password, ch) {
                     if state.status == LockStatus::Failed {
                         state.status = LockStatus::Idle;
                     }
