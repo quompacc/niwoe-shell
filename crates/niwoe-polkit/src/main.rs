@@ -6,6 +6,7 @@
 mod auth;
 mod dbus;
 mod details;
+mod panic_log;
 mod password;
 mod singleton;
 mod ui;
@@ -47,14 +48,7 @@ fn install_panic_logger() {
             payload,
             backtrace
         );
-        if let Ok(mut f) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open("/tmp/niwoe-polkit-panic.log")
-        {
-            use std::io::Write;
-            let _ = f.write_all(line.as_bytes());
-        }
+        panic_log::append(&line);
         default_hook(info);
     }));
 }
