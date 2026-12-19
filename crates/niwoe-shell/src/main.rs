@@ -26,6 +26,7 @@ mod hub_view;
 mod icons;
 mod idle;
 mod input_settings;
+mod instance;
 mod launcher;
 mod network;
 mod network_popup;
@@ -209,6 +210,10 @@ fn main() -> std::process::ExitCode {
         .init();
 
     install_panic_logger();
+    // Before the guard: its restarted shells share this lock.
+    let instance::Instance::First(_session_lock) = instance::take() else {
+        return std::process::ExitCode::from(instance::ALREADY_RUNNING);
+    };
     niwoe_guard::run("niwoe-shell", run_shell, guard::decide)
 }
 

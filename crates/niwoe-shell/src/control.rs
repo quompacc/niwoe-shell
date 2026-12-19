@@ -4,10 +4,9 @@
 //! `$XDG_RUNTIME_DIR/niwoe/shell.sock`. The listener sits in the calloop
 //! event loop, so nothing wakes up until a command arrives.
 
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -63,24 +62,7 @@ pub(crate) fn insert_source(
 /// a socket file, so two shells starting at once cannot unlink each
 /// other's live socket. The kernel releases the lock when a shell dies.
 fn lock_socket(dir: &Path) -> std::io::Result<Option<File>> {
-    let file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .mode(0o600)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
-        .open(dir.join("shell.sock.lock"))?;
-    // SAFETY: flock borrows the valid descriptor; File owns its lifetime.
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
-        return Ok(Some(file));
-    }
-    let error = std::io::Error::last_os_error();
-    if error.kind() == std::io::ErrorKind::WouldBlock {
-        Ok(None)
-    } else {
-        Err(error)
-    }
+    niwoe_sys::single_instance::try_lock(&dir.join("shell.sock.lock"))
 }
 
 fn bind() -> Option<(UnixListener, File)> {
