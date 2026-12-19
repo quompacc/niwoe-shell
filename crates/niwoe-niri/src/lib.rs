@@ -14,6 +14,10 @@ pub mod config;
 pub use niri_ipc::state::EventStreamStatePart;
 use niri_ipc::{state::EventStreamState, Reply, Request, Response};
 pub use niri_ipc::{Action, Event, Window, Workspace, WorkspaceReferenceArg};
+pub use niri_ipc::{
+    ConfiguredMode, Mode, ModeToSet, Output, OutputAction, OutputConfigChanged, ScaleToSet,
+    Transform,
+};
 
 /// Which part of the model an event touched, so the shell only redraws
 /// what changed.
@@ -147,6 +151,40 @@ pub fn run_action(path: &Path, action: Action) -> io::Result<()> {
     let mut stream = BufReader::new(UnixStream::connect(path)?);
     match send_on(&mut stream, &Request::Action(action))? {
         Ok(Response::Handled) => Ok(()),
+        Ok(other) => Err(unexpected(other)),
+        Err(message) => Err(io::Error::other(message)),
+    }
+}
+
+/// All outputs niri knows, sorted by name. niri sends no event when they
+/// change, so callers ask again when they need fresh values.
+pub fn outputs(path: &Path) -> io::Result<Vec<Output>> {
+    let mut stream = BufReader::new(UnixStream::connect(path)?);
+    match send_on(&mut stream, &Request::Outputs)? {
+        Ok(Response::Outputs(map)) => {
+            let mut outputs: Vec<Output> = map.into_values().collect();
+            outputs.sort_by(|a, b| a.name.cmp(&b.name));
+            Ok(outputs)
+        }
+        Ok(other) => Err(unexpected(other)),
+        Err(message) => Err(io::Error::other(message)),
+    }
+}
+
+/// Change one output until niri's config next changes. This is a preview:
+/// only a written `outputs.kdl` makes it last.
+pub fn configure_output(
+    path: &Path,
+    output: &str,
+    action: OutputAction,
+) -> io::Result<OutputConfigChanged> {
+    let mut stream = BufReader::new(UnixStream::connect(path)?);
+    let request = Request::Output {
+        output: output.to_string(),
+        action,
+    };
+    match send_on(&mut stream, &request)? {
+        Ok(Response::OutputConfigChanged(changed)) => Ok(changed),
         Ok(other) => Err(unexpected(other)),
         Err(message) => Err(io::Error::other(message)),
     }
