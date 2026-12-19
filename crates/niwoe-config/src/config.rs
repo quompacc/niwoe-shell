@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
 };
@@ -7,7 +7,6 @@ use std::{
 use serde::Deserialize;
 
 use crate::{
-    keybind::KeybindConfig,
     output::{OutputEntry, OutputToml},
     theme::{Wallpaper, WallpaperMode},
 };
@@ -39,9 +38,8 @@ impl Default for CursorConfig {
     fn default() -> Self {
         Self {
             // NIWOE defaults to KDE Breeze so the desktop cursor
-            // matches the small white login cursor by default. Source-only
-            // builds without Breeze installed fall back through the compositor
-            // cursor loader.
+            // matches the small white login cursor. Without Breeze
+            // installed, niri falls back to its default cursor.
             theme: "Breeze_Light".to_string(),
             size: 24,
         }
@@ -88,7 +86,6 @@ pub struct WallpaperEntry {
 
 #[derive(Default)]
 pub struct NiwoeConfig {
-    pub keybinds: KeybindConfig,
     pub general: GeneralConfig,
     pub cursor: Option<CursorConfig>,
     pub wallpaper: Option<WallpaperConfig>,
@@ -129,14 +126,7 @@ impl NiwoeConfig {
         let toml: NiwoeToml =
             toml::from_str(raw).map_err(|e| format!("TOML parse error: {}", e))?;
 
-        let keybinds = if toml.keybinds.is_empty() {
-            KeybindConfig::default()
-        } else {
-            KeybindConfig::from_map(&toml.keybinds)?
-        };
-
         Ok(Self {
-            keybinds,
             general: GeneralConfig {
                 theme: toml.general.theme,
                 // 0 is "off"; see set_idle_timeout_in_toml.
@@ -245,7 +235,6 @@ struct PanelToml {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 struct NiwoeToml {
-    keybinds: HashMap<String, String>,
     general: GeneralToml,
     cursor: Option<CursorToml>,
     wallpaper: Option<WallpaperToml>,

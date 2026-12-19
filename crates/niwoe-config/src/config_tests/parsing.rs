@@ -289,23 +289,9 @@ fn reload_from_path_with_missing_file_resets_to_defaults() {
 }
 
 #[test]
-fn keybinds_section_remains_supported() {
+fn old_keybinds_section_is_ignored() {
+    // Keys belong to niri now; configs from the old compositor still load.
     let path = unique_test_path("keybinds.toml");
-    write(
-        &path,
-        r#"
-[keybinds]
-"Super+1" = "workspace 1"
-"Super+Space" = "toggle-launcher"
-"#,
-    );
-    let config = NiwoeConfig::load_from(&path).expect("valid keybind config");
-    assert!(config.keybinds.bindings().len() >= 2);
-}
-
-#[test]
-fn reload_from_path_with_invalid_keybind_keeps_previous_config() {
-    let path = unique_test_path("invalid-keybind.toml");
     write(
         &path,
         r#"
@@ -316,11 +302,6 @@ theme = "niwoe"
 "Super+NotARealKey" = "toggle-tiling"
 "#,
     );
-
-    let mut config = NiwoeConfig::default();
-    config.general.theme = "old-theme".to_string();
-
-    let result = config.reload_from_path(&path);
-    assert!(result.is_err());
-    assert_eq!(config.general.theme, "old-theme");
+    let config = NiwoeConfig::load_from(&path).expect("old keybinds are ignored");
+    assert_eq!(config.general.theme, "niwoe");
 }

@@ -107,7 +107,6 @@ mode = { width = 1920, height = 1080 }
             refresh_millihz: None,
         })
     );
-    assert!(!config.keybinds.bindings().is_empty());
 }
 
 #[test]

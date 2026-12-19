@@ -16,8 +16,8 @@ include!("widget_dispatch/provider_paging.rs");
 include!("widget_dispatch/display_transform.rs");
 include!("widget_dispatch/default_apps_paging.rs");
 
-/// Map the three privileged actions to the platform session-service API. Lock
-/// and logout stay on the existing compositor IPC path.
+/// Map the three privileged actions to the platform session-service API.
+/// Lock starts niwoe-lock and logout asks niri to quit; neither goes here.
 fn system_power_action(action: WidgetAction) -> Option<crate::system_power::SystemPowerAction> {
     use crate::system_power::SystemPowerAction;
     match action {

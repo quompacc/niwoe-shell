@@ -659,12 +659,10 @@ dependencies = [
 name = "niwoe-config"
 version = "0.5.1"
 dependencies = [
- "bitflags 2.11.1",
  "niwoe-tokens",
  "serde",
  "toml",
  "tracing",
- "xkbcommon 0.7.0",
 ]
 
 [[package]]
