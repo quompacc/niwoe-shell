@@ -81,6 +81,33 @@ impl AudioSnapshot {
     }
 }
 
+/// Result of the latest [`change_in_background`], picked up on wake.
+static CHANGED: std::sync::Mutex<Option<AudioSnapshot>> = std::sync::Mutex::new(None);
+
+/// Run a wpctl change and a fresh poll off the event loop; each wpctl call
+/// may wait up to its timeout when PipeWire hangs. [`take_changed`] then
+/// returns the new state.
+pub(crate) fn change_in_background(change: impl FnOnce() + Send + 'static) {
+    let spawned = std::thread::Builder::new()
+        .name("niwoe-audio-change".into())
+        .spawn(move || {
+            change();
+            let snapshot = AudioSnapshot::poll();
+            if let Ok(mut slot) = CHANGED.lock() {
+                *slot = Some(snapshot);
+            }
+            crate::wake::wake();
+        });
+    if let Err(error) = spawned {
+        tracing::warn!("audio change not started: {error}");
+    }
+}
+
+/// The audio state after the last background change, once.
+pub(crate) fn take_changed() -> Option<AudioSnapshot> {
+    CHANGED.lock().ok()?.take()
+}
+
 /// Set the default sink volume to `percent` (0..=100). Best-effort: a failing
 /// backend never breaks the caller.
 pub(crate) fn set_default_sink_volume(percent: u8) {

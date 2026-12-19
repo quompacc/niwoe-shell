@@ -49,6 +49,14 @@ impl crate::wayland::NiwoeShell {
         self.poll_settings_refresh(qh);
         self.poll_deck_mutations(qh);
         self.show_wallpaper();
+        if let Some(snapshot) = crate::audio::take_changed() {
+            self.audio_snapshot = snapshot;
+            self.audio_dirty = self.audio_popup_open;
+            self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
+            if self.launcher_settings_open {
+                self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
+            }
+        }
         if let Some(path) = self.poll_wallpaper_picker() {
             let mode = self.wallpaper_mode;
             self.apply_wallpaper(qh, path, mode);

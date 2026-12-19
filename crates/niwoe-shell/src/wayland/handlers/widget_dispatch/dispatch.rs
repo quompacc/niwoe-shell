@@ -245,33 +245,25 @@ impl NiwoeShell {
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
+            // System state, not NIWOE config: wpctl runs in the background
+            // and the page redraws when the new state is read back.
             WidgetAction::SetDefaultSinkVolume(percent) => {
-                // System state, not NIWOE config: drive wpctl directly, then
-                // re-poll so the page reflects the real new level.
-                crate::audio::set_default_sink_volume(percent);
-                self.audio_snapshot = crate::audio::AudioSnapshot::poll();
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                crate::audio::change_in_background(move || {
+                    crate::audio::set_default_sink_volume(percent)
+                });
             }
             WidgetAction::ToggleDefaultSinkMute => {
-                crate::audio::toggle_default_sink_mute();
-                self.audio_snapshot = crate::audio::AudioSnapshot::poll();
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                crate::audio::change_in_background(crate::audio::toggle_default_sink_mute);
             }
             WidgetAction::SetDefaultAudioOutput(idx) => {
-                // Look up the wpctl id by position in the current snapshot, make
-                // it the default sink, then re-poll so the page reflects it.
-                if let Some(device) = self.audio_snapshot.outputs.get(idx) {
-                    crate::audio::set_default_device(device.id);
-                    self.audio_snapshot = crate::audio::AudioSnapshot::poll();
+                if let Some(id) = self.audio_snapshot.outputs.get(idx).map(|d| d.id) {
+                    crate::audio::change_in_background(move || crate::audio::set_default_device(id));
                 }
-                self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::SetDefaultAudioInput(idx) => {
-                if let Some(device) = self.audio_snapshot.inputs.get(idx) {
-                    crate::audio::set_default_device(device.id);
-                    self.audio_snapshot = crate::audio::AudioSnapshot::poll();
+                if let Some(id) = self.audio_snapshot.inputs.get(idx).map(|d| d.id) {
+                    crate::audio::change_in_background(move || crate::audio::set_default_device(id));
                 }
-                self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::ActivateConnection(idx) => {
                 // Bringing a link up can block for seconds (DHCP/auth), so the
