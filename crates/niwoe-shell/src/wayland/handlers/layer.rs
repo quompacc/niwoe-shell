@@ -135,32 +135,10 @@ impl LayerShellHandler for NiwoeShell {
             }
             self.request_wallpaper();
         } else if self.desktop_menu_layer == *layer {
-            // Re-assert the menu's current desired geometry. desktop_menu_width /
-            // desktop_menu_height are maintained by open_desktop_context_menu and
-            // the pointer handler (they widen when the settings flyout opens).
-            // Never recompute from the item list here — that would ignore the
-            // expanded width and cause the same protocol error we fixed before.
-            let desired_w = self
-                .desktop_menu_width
-                .max(crate::context_menu::MENU_WIDTH as u32);
-            let desired_h = self.desktop_menu_height.max(1);
-            self.desktop_menu_layer
-                .set_anchor(Anchor::TOP | Anchor::LEFT);
-            if let Some(ref menu) = self.desktop_context_menu {
-                let (top, left) = crate::popup_margin_at(menu.x, menu.y);
-                self.desktop_menu_layer.set_margin(top, 0, 0, left);
-            }
-            self.desktop_menu_layer.set_size(desired_w, desired_h);
-            tracing::debug!(
-                "desktop menu configure: forcing {}x{} (compositor suggested {}x{})",
-                desired_w,
-                desired_h,
-                configure.new_size.0,
-                configure.new_size.1
-            );
+            // The menu's layer covers the output while open; the card is
+            // drawn at its place inside it.
+            self.desktop_menu_full = configure.new_size;
             self.desktop_menu_configured = true;
-            self.desktop_menu_width = desired_w;
-            self.desktop_menu_height = desired_h;
             if self.desktop_menu_open {
                 self.draw_desktop_menu(qh, RepaintReason::LayerConfigure);
             }

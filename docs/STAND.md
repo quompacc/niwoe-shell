@@ -481,6 +481,16 @@ Offen in Phase 4:
   (TwistGreen) aus den Entwürfen, dunkel und hell, dazu die helle invertierte
   Fassung als Auswahl (`assets/wallpapers/README.md`). In der VM über Hub,
   Einstellungen, Statusmenü und Sperrbildschirm in beiden Modi geprüft.
+- Behoben (Nutzer, 19.12.2026): Das Kontextmenü des Desktops ging bei einem
+  Klick daneben nicht zu. Offen deckt seine Fläche jetzt den ganzen
+  Bildschirm ab wie der Hub; ein Klick neben die Karte schließt es, auch
+  über Fenstern und der Leiste, ein Rechtsklick daneben setzt es um.
+  Ebenso schließt es, wenn ein Fenster den Fokus bekommt oder der
+  Arbeitsbereich wechselt. Dabei gelernt: niri vergisst beim Ausblenden einer
+  Ebene Tastatur und Exclusive Zone, die Shell setzt beides bei jedem
+  Öffnen; das Menü nimmt die Tastatur, darum meldet niri dann kein
+  fokussiertes Fenster. In der VM geprüft (Desktop, Leiste, Fenster,
+  Pfeiltasten, Esc, Untermenü, Einträge), 14 von 14 Zyklen ohne Fehler.
 - Neu (Nutzer, 19.12.2026): Seite „Arbeitsbereiche“ in den Einstellungen.
   Arbeitsbereiche hinzufügen und löschen, und einem Arbeitsbereich Programme
   zuweisen (z. B. 2 = Firefox, 3 = Dateimanager), die dort immer öffnen.

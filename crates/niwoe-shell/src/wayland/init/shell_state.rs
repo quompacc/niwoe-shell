@@ -61,6 +61,7 @@ NiwoeShell {
         desktop_width: 1024,
         desktop_height: 768,
         desktop_menu_width: crate::context_menu::MENU_WIDTH as u32,
+        desktop_menu_full: (0, 0),
         desktop_menu_height: 1,
         launcher_width: LAUNCHER_WIDTH,
         launcher_height: LAUNCHER_HEIGHT,

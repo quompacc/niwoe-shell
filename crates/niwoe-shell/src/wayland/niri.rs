@@ -166,6 +166,16 @@ impl NiwoeShell {
         }
         let hub_target = self.hub_selection_target();
         let next = snapshot(&self.niri);
+        // A window taking the focus (a new one opening) or a switch to
+        // another workspace moves on from the desktop menu. The menu taking
+        // the keyboard leaves no window focused: that one keeps it open.
+        let window_focused =
+            next.focused_window_id.is_some() && next.focused_window_id != self.focused_window_id;
+        if self.desktop_menu_open
+            && (window_focused || next.active_workspace != self.active_workspace)
+        {
+            self.close_desktop_menu();
+        }
         if next.active_workspace != self.active_workspace {
             self.active_workspace = next.active_workspace;
             self.workspace_indicator_dirty = true;

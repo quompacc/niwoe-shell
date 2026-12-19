@@ -74,11 +74,10 @@ impl Layers {
             Some("niwoe-desktop-menu"),
             None,
         );
-        desktop_menu_layer.set_anchor(Anchor::TOP | Anchor::LEFT);
-        desktop_menu_layer.set_size(
-            crate::popup_surface_w(crate::context_menu::MENU_WIDTH as u32),
-            crate::popup_surface_h(1),
-        );
+        // While open the menu's layer covers the output (a click beside the
+        // card closes it); the card is drawn at the click.
+        desktop_menu_layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
+        desktop_menu_layer.set_size(0, 0);
         // Like the desktop it opens on: in screen coordinates, not below
         // the bar's reserved zone, so the menu opens at the click.
         desktop_menu_layer.set_exclusive_zone(-1);
@@ -264,7 +263,8 @@ impl Glass {
             workspace: self.surface(layers.workspace.wl_surface(), qh, GlassOnly),
             network: self.surface(layers.network.wl_surface(), qh, GlassOnly),
             notification: self.surface(layers.notification.wl_surface(), qh, Everywhere),
-            desktop_menu: self.surface(layers.desktop_menu.wl_surface(), qh, GlassOnly),
+            // The open menu covers the output: a click beside it closes it.
+            desktop_menu: self.surface(layers.desktop_menu.wl_surface(), qh, Everywhere),
             wifi_modal: self.surface(layers.wifi_modal.wl_surface(), qh, Everywhere),
         }
     }

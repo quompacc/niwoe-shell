@@ -19,6 +19,16 @@ macro_rules! handle_overlays_and_desktop_pointer {
         };
         $shell.pointer_position = $event.position;
 
+        // A press anywhere but on the desktop menu closes it; the press
+        // still does what it does there (a right click on the desktop
+        // opens the menu again at the new place).
+        if $shell.desktop_menu_open
+            && $shell.pointer_surface != SurfaceKind::DesktopMenu
+            && matches!($event.kind, PointerEventKind::Press { .. })
+        {
+            $shell.close_desktop_menu();
+        }
+
         // Toasts and the history take clicks only on their cards (input
         // region); they act in place and leave the other popups alone.
         if &$event.surface == $shell.notification_layer.wl_surface() {
@@ -97,7 +107,11 @@ macro_rules! handle_overlays_and_desktop_pointer {
                 PointerEventKind::Motion { .. } | PointerEventKind::Enter { .. }
             ) {
                 let pad = crate::POPUP_SHADOW_PAD as f64;
-                let (px, py) = ($event.position.0 - pad, $event.position.1 - pad);
+                let (ox, oy) = $shell.desktop_menu_origin();
+                let (px, py) = (
+                    $event.position.0 - ox as f64 - pad,
+                    $event.position.1 - oy as f64 - pad,
+                );
                 // Wider hover region (main menu → gap → flyout) keeps
                 // submenu_open sticky across the visual gap. Narrow
                 // region is still used for the actual flyout click hit.
@@ -151,7 +165,11 @@ macro_rules! handle_overlays_and_desktop_pointer {
 
             if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
                 let pad = crate::POPUP_SHADOW_PAD as f64;
-                let (px, py) = ($event.position.0 - pad, $event.position.1 - pad);
+                let (ox, oy) = $shell.desktop_menu_origin();
+                let (px, py) = (
+                    $event.position.0 - ox as f64 - pad,
+                    $event.position.1 - oy as f64 - pad,
+                );
                 let open = $shell
                     .desktop_context_menu
                     .as_ref()
@@ -167,9 +185,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
                     $shell.draw_desktop_menu($qh, RepaintReason::Pointer);
                     continue;
                 }
-                $shell.desktop_context_menu = None;
-                $shell.desktop_menu_open = false;
-                $shell.unmap_desktop_menu(crate::wayland::CommitReason::Input);
+                $shell.close_desktop_menu();
                 match selection {
                     Some(context_menu::DesktopSelection::Sub(sub)) => {
                         $shell.handle_settings_sub_action($qh, sub)
@@ -182,10 +198,11 @@ macro_rules! handle_overlays_and_desktop_pointer {
                 continue;
             }
 
+            // A right click beside the menu moves it there (it stays mapped:
+            // an unmap would hand the focus back and close it again).
             if let PointerEventKind::Press { button: 0x111, .. } = $event.kind {
-                $shell.desktop_context_menu = None;
-                $shell.desktop_menu_open = false;
-                $shell.unmap_desktop_menu(crate::wayland::CommitReason::Input);
+                $shell.open_desktop_context_menu($event.position.0 as i32, $event.position.1 as i32);
+                $shell.draw_desktop_menu($qh, RepaintReason::Pointer);
                 continue;
             }
         }

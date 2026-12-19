@@ -138,9 +138,7 @@ impl KeyboardHandler for NiwoeShell {
                     self.draw_desktop_menu(qh, RepaintReason::Keyboard);
                 } else {
                     // Second Esc (or no submenu): close whole menu
-                    self.desktop_context_menu = None;
-                    self.desktop_menu_open = false;
-                    self.unmap_desktop_menu(CommitReason::Input);
+                    self.close_desktop_menu();
                 }
                 return;
             }
@@ -247,9 +245,7 @@ impl KeyboardHandler for NiwoeShell {
                         .as_ref()
                         .and_then(|m| m.submenu_hover_idx)
                         .and_then(|idx| crate::context_menu::submenu_items().get(idx).map(|i| i.1));
-                    self.desktop_context_menu = None;
-                    self.desktop_menu_open = false;
-                    self.unmap_desktop_menu(CommitReason::Input);
+                    self.close_desktop_menu();
                     if let Some(sub) = sub_action {
                         self.handle_settings_sub_action(qh, sub);
                     }
@@ -263,9 +259,7 @@ impl KeyboardHandler for NiwoeShell {
                                 .get(idx)
                                 .map(|i| i.1)
                         });
-                    self.desktop_context_menu = None;
-                    self.desktop_menu_open = false;
-                    self.unmap_desktop_menu(CommitReason::Input);
+                    self.close_desktop_menu();
                     if let Some(action) = action {
                         self.handle_desktop_context_menu_action(qh, action);
                     }

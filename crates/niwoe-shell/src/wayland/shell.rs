@@ -285,8 +285,12 @@ pub(crate) struct NiwoeShell {
     pub(crate) width: u32,
     pub(crate) desktop_width: u32,
     pub(crate) desktop_height: u32,
+    /// The menu card with its shadow pad (the part that is drawn).
     pub(crate) desktop_menu_width: u32,
     pub(crate) desktop_menu_height: u32,
+    /// The menu's layer while open: the whole output, so a click beside
+    /// the card (also into a window) closes the menu.
+    pub(crate) desktop_menu_full: (u32, u32),
     pub(crate) launcher_width: u32,
     pub(crate) launcher_height: u32,
     pub(crate) launcher_is_fullscreen: bool,

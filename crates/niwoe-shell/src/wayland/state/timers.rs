@@ -101,12 +101,21 @@ impl NiwoeShell {
         self.desktop_menu_width = crate::popup_surface_w(crate::context_menu::MENU_WIDTH as u32);
         self.desktop_menu_height = crate::popup_surface_h(menu_height.max(1));
         self.desktop_menu_buffer = None;
+        // The whole output: a click beside the card closes the menu. Moving
+        // the card or opening the flyout is only a repaint.
         self.desktop_menu_layer
-            .set_anchor(Anchor::TOP | Anchor::LEFT);
-        let (top, left) = crate::popup_margin_at(x, y);
-        self.desktop_menu_layer.set_margin(top, 0, 0, left);
-        self.desktop_menu_layer
-            .set_size(self.desktop_menu_width, self.desktop_menu_height);
+            .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
+        self.desktop_menu_layer.set_margin(0, 0, 0, 0);
+        self.desktop_menu_layer.set_size(0, 0);
+        // niri forgets these when the layer is unmapped: set them on every
+        // open. Arrow keys and Esc work the menu; it opens at the click,
+        // not below the bar's zone.
+        self.desktop_menu_layer.set_keyboard_interactivity(
+            smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity::Exclusive,
+        );
+        self.desktop_menu_layer.set_exclusive_zone(-1);
+        // After an unmap niri configures the layer anew (the configure
+        // draws); otherwise the size is known and the caller draws now.
         if !self.desktop_menu_configured {
             self.desktop_menu_layer.commit();
         }
@@ -197,10 +206,8 @@ impl NiwoeShell {
 
     fn close_desktop_context_menu_from_ipc(&mut self) {
         if self.desktop_menu_open || self.desktop_context_menu.is_some() {
-            self.desktop_context_menu = None;
-            self.desktop_menu_open = false;
             self.desktop_menu_opened_at = None;
-            self.unmap_desktop_menu(CommitReason::UnknownOther);
+            self.close_desktop_menu();
         }
     }
 }
