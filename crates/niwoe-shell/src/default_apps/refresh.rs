@@ -1,6 +1,6 @@
 //! Serialized refresh/write requests and verified outcomes for the Settings worker.
 use super::{
-    command::{Backend, XdgMime},
+    mimeapps::{Backend, MimeApps},
     DefaultAppCategory, MimeAppIndex, MAX_APPS_PER_CATEGORY,
 };
 use std::collections::{HashMap, HashSet};
@@ -77,7 +77,7 @@ pub(crate) struct RefreshData {
 impl RefreshData {
     pub(crate) fn load(icon_config: &(String, String), request: Option<ChangeRequest>) -> Self {
         let mut index = MimeAppIndex::load_system();
-        let mut backend = XdgMime::new();
+        let mut backend = MimeApps::new();
         let outcome = request.map(|request| apply(&index, request, &mut backend));
         let (current, failed_reads) = snapshot(&mut backend);
         index.prepare_previews(icon_config, &current);

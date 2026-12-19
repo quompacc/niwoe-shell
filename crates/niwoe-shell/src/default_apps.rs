@@ -3,10 +3,7 @@
 //!
 //! The Linux convention for "what app opens what MIME type" lives in
 //! `~/.config/mimeapps.list` (user override) and `/usr/share/applications/`
-//! (system-wide). The supported way to read/write it is the `xdg-mime` CLI:
-//!
-//!     xdg-mime query default <mime>          -> "<app>.desktop\n"
-//!     xdg-mime default       <app> <mime>... -> updates mimeapps.list
+//! (system-wide); `mimeapps` reads and writes those files directly.
 //!
 //! We wrap that with strong-typed categories (web browser, email, etc.) so
 //! the settings UI doesn't have to think about individual MIME strings, plus
@@ -229,7 +226,7 @@ impl DefaultAppCategory {
 /// and `set_default_for_mimes` stamps it onto every MIME of the category.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MimeAppCandidate {
-    /// e.g. `firefox.desktop`. Identifies the app inside `xdg-mime default`.
+    /// e.g. `firefox.desktop`. Identifies the app in `mimeapps.list`.
     pub desktop_id: String,
     /// Human-readable name (`Name=` field).
     pub name: String,
@@ -241,7 +238,7 @@ pub struct MimeAppCandidate {
 
 /// Snapshot of every desktop entry on the system that handles at least one
 /// MIME type, indexed for quick "apps for MIME" lookup. Built once and reused
-/// across UI ticks; `xdg-mime` reads + writes still go to disk per call.
+/// across UI ticks; default reads and writes still go to disk per call.
 #[derive(Debug, Clone, Default)]
 pub struct MimeAppIndex {
     apps: Vec<MimeAppCandidate>,
@@ -350,22 +347,10 @@ pub fn pick_file_manager() -> (String, Vec<String>) {
     ("gio".to_string(), vec!["open".to_string(), home])
 }
 
-/// Existing quick-start lookup; Settings reads use the checked worker backend.
+/// The default application for `mime`, from the `mimeapps.list` files.
 pub fn query_default(mime: &str) -> Option<String> {
-    let out = std::process::Command::new("xdg-mime")
-        .env("LC_ALL", "C")
-        .args(["query", "default", mime])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let id = String::from_utf8(out.stdout).ok()?.trim().to_string();
-    if id.is_empty() {
-        None
-    } else {
-        Some(id)
-    }
+    use mimeapps::Backend;
+    mimeapps::MimeApps::new().query(mime).ok().flatten()
 }
 
 fn desktop_app_dirs() -> Vec<PathBuf> {
@@ -393,7 +378,7 @@ fn desktop_app_dirs() -> Vec<PathBuf> {
 mod entry;
 #[cfg(test)]
 use entry::parse_mime_candidate;
-mod command;
+mod mimeapps;
 mod previews;
 pub(crate) mod refresh;
 #[cfg(test)]
