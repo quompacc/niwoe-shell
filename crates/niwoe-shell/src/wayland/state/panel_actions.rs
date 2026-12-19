@@ -21,7 +21,7 @@ impl NiwoeShell {
             search: self.hub_visible() && self.hub_search_active,
             clock: self.calendar_popup_open,
             status: (menu && !self.status_menu_from_session) || self.shared_popup.is_audio(),
-            bell: self.notification_history_open,
+            bell: self.notifications.history_open,
             session: menu && self.status_menu_from_session,
         }
     }

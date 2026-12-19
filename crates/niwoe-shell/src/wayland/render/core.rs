@@ -74,9 +74,9 @@ impl NiwoeShell {
             occupied_state_available: self.occupied_state_available,
             workspace_window_counts: self.workspace_window_counts,
             bell: (
-                self.notification_center.unread(),
-                self.notification_center.dnd(),
-                self.notification_history_open,
+                self.notifications.center.unread(),
+                self.notifications.center.dnd(),
+                self.notifications.history_open,
             ),
             focused_title: self.focused_title.clone(),
             window_entries,
@@ -274,8 +274,8 @@ impl NiwoeShell {
                 icon_cache: &self.icon_cache,
                 screenshot_icon,
                 modules: self.panel_settings.effective(),
-                unread: self.notification_center.unread(),
-                dnd: self.notification_center.dnd(),
+                unread: self.notifications.center.unread(),
+                dnd: self.notifications.center.dnd(),
                 open,
             };
             self.panel_drawn_open = open;

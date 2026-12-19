@@ -321,7 +321,7 @@ impl NiwoeShell {
         self.surfaces.reset();
         self.desktop_mapped = false;
         self.wallpaper.forget();
-        self.notification_mapped = false;
+        self.notifications.mapped = false;
         self.panel_last_signature = None;
         self.launcher_state.open = false;
         self.launcher_is_fullscreen = false;
@@ -340,8 +340,8 @@ impl NiwoeShell {
         self.quick_settings_volume_pending = None;
         self.network_dirty = true;
         self.audio_dirty = true;
-        self.notification_history_open = false;
-        self.notification_dirty = true;
+        self.notifications.history_open = false;
+        self.notifications.dirty = true;
         self.desktop_menu.open = false;
         self.desktop_menu.context = None;
         self.wifi_modal.open = false;

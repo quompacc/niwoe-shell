@@ -116,8 +116,8 @@ impl NiwoeShell {
                 consider(hide_at);
             }
         }
-        if !self.notification_history_open {
-            if let Some(at) = self.notification_center.next_deadline(now) {
+        if !self.notifications.history_open {
+            if let Some(at) = self.notifications.center.next_deadline(now) {
                 consider(at);
             }
         }

@@ -29,8 +29,8 @@ impl NiwoeShell {
             icon_cache: &self.icon_cache,
             screenshot_icon,
             modules: self.panel_settings.effective(),
-            unread: self.notification_center.unread(),
-            dnd: self.notification_center.dnd(),
+            unread: self.notifications.center.unread(),
+            dnd: self.notifications.center.dnd(),
             open: self.open_buttons(),
         }
     }

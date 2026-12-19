@@ -287,7 +287,7 @@ macro_rules! handle_panel_and_popups_pointer {
                 action,
                 Some(crate::wayland::ClickAction::ToggleNotificationHistory)
             );
-            if $shell.notification_history_open && !keep_notification_history_open {
+            if $shell.notifications.history_open && !keep_notification_history_open {
                 $shell.close_notification_history($qh);
             }
             let keep_audio_popup_open =

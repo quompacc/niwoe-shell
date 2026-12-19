@@ -32,6 +32,9 @@ pub(crate) use workspace_settings::WorkspaceSettings;
 mod tray;
 pub(crate) use tray::Tray;
 
+mod notifications;
+pub(crate) use notifications::NotificationUi;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RepaintReason {
     Ipc,
@@ -281,14 +284,7 @@ pub(crate) struct NiwoeShell {
     // Power-button arming for confirm-twice destructive actions.
     // Stores button id + arm timestamp. None = no button is armed.
     pub(crate) armed_power: Option<(String, std::time::Instant)>,
-    /// Toasts, history, unread entries and "Nicht stören".
-    pub(crate) notification_center: crate::notifications::NotificationCenter,
-    pub(crate) notification_history_open: bool,
-    /// Whether the notification surface carries a buffer.
-    pub(crate) notification_mapped: bool,
-    /// Click targets of the notification surface, surface-local.
-    pub(crate) notification_hits: Vec<(crate::Rect, crate::notification_view::NoteHit)>,
-    pub(crate) notification_dirty: bool,
+    pub(crate) notifications: NotificationUi,
     pub(crate) settings_category: crate::settings_view::SettingsCategory,
     pub(crate) settings_pinned_adding: bool,
     pub(crate) system_info: crate::sysinfo::SystemInfo,

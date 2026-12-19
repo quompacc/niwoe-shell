@@ -73,11 +73,11 @@ impl NiwoeShell {
         };
         let cards = crate::notification_view::draw(
             &mut pixmap.as_mut(),
-            &self.notification_center,
-            self.notification_history_open,
+            &self.notifications.center,
+            self.notifications.history_open,
             std::time::Instant::now(),
             &self.theme,
-            &mut self.notification_hits,
+            &mut self.notifications.hits,
         );
 
         let stride = buffer::shm_buffer_stride(width);
@@ -121,8 +121,8 @@ impl NiwoeShell {
             }
             surface.damage_buffer(0, 0, width as i32, height as i32);
             self.surfaces.notification.layer.commit();
-            self.notification_mapped = true;
-            self.notification_dirty = false;
+            self.notifications.mapped = true;
+            self.notifications.dirty = false;
             return;
         }
     }
@@ -136,9 +136,9 @@ impl NiwoeShell {
             &self.surfaces.notification.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
-        self.notification_mapped = false;
-        self.notification_hits.clear();
-        self.notification_dirty = false;
+        self.notifications.mapped = false;
+        self.notifications.hits.clear();
+        self.notifications.dirty = false;
         // Unmapping resets a layer surface to its freshly created state
         // (wlr-layer-shell). Re-arm it right away so the next toast can map
         // after the configure that answers this commit; attaching a buffer to
