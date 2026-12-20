@@ -268,6 +268,10 @@ fn right_island(
         - tokens.island_padding_start
         - 2 * (SCREENSHOT_W + ISLAND_ITEM_GAP);
     let tray_capacity = (room.max(0) / (SNI_W + ISLAND_ITEM_GAP)) as usize;
+    // A running recording is always shown, with or without the camera.
+    if let Some(seconds) = open.recording {
+        children.push(Box::new(RecordingMark::new(seconds)));
+    }
     for module in modules {
         match module {
             PanelModule::Tray => {
@@ -294,7 +298,7 @@ fn right_island(
                     )));
                 }
             }
-            PanelModule::Screenshot => {
+            PanelModule::Screenshot if open.recording.is_none() => {
                 children.push(Box::new(PanelChip::new(
                     "panel-screenshot",
                     "Foto".into(),
@@ -315,6 +319,7 @@ fn right_island(
                     open.search,
                 )));
             }
+            PanelModule::Screenshot => {}
             PanelModule::Status => {
                 // Network and sound, then the bell, then the session
                 // (DESIGN.md, "Benachrichtigungen").

@@ -244,5 +244,6 @@ NiwoeShell {
                 },
         },
         tick_timer: Default::default(),
+        capture: Default::default(),
         exit: false,
     }

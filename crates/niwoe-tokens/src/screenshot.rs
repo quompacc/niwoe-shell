@@ -80,6 +80,12 @@ pub struct Screenshot {
     pub record_soft_alpha: u8,
     /// The key caps on a filled button: its text colour at this opacity.
     pub cap_on_fill_alpha: u8,
+    /// The recording mark in the bar: red dot, the stop square, the room
+    /// at its ends and between dot, time and square.
+    pub record_dot: i32,
+    pub record_stop: i32,
+    pub record_pad: i32,
+    pub record_gap: i32,
 }
 
 impl Screenshot {
@@ -126,6 +132,10 @@ impl Screenshot {
         veil_alpha_light: 128,
         record_soft_alpha: 41,
         cap_on_fill_alpha: 56,
+        record_dot: 8,
+        record_stop: 10,
+        record_pad: 12,
+        record_gap: 8,
     };
 
     /// The veil's cover for the mode.

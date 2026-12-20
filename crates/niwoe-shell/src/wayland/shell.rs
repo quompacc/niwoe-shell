@@ -311,5 +311,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) panel_preview: super::panel_preview::PanelPreviewCache,
     pub(crate) stats: Diagnostics,
     pub(crate) tick_timer: super::tick::TickTimer,
+    /// The screenshot tool and the screen recording.
+    pub(crate) capture: crate::capture::Capture,
     pub(crate) exit: bool,
 }

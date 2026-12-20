@@ -177,6 +177,7 @@ impl NiwoeShell {
                     LaunchTarget::Files => Some(DefaultAppCategory::FileManager),
                 },
             ),
+            Command::Screenshot(what) => self.screenshot(what)?,
         }
         Ok(())
     }
