@@ -10,7 +10,10 @@
 //! the shell's shadow fades over ±`blur` around the shifted edge, as CSS
 //! does. Only the part outside the glass is painted.
 //!
-//! NOTE: the *window* drop shadow is not here: niri draws it.
+//! Windows get a third level, [`Elevation::WINDOW`], which niri draws (the
+//! shell writes it to niri's `generated/appearance.kdl`). It sits between
+//! island and card: tiled windows are only 16 px apart, a card-sized shadow
+//! would smear over the neighbour.
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Elevation {
@@ -42,6 +45,17 @@ impl Elevation {
         alpha_light: 0.18,
     };
 
+    /// Normal windows, drawn by niri: `0 10px 30px`, 45 % dark, 16 % light.
+    pub const WINDOW: Elevation = Elevation {
+        blur: 30.0,
+        offset_y: 10,
+        alpha_dark: 0.45,
+        alpha_light: 0.16,
+    };
+
+    /// An inactive window's shadow, as a share of the active one's opacity.
+    pub const WINDOW_INACTIVE: f32 = 0.6;
+
     /// The opacity for the mode.
     pub const fn alpha(self, light: bool) -> f32 {
         if light {
@@ -72,6 +86,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn windows_float_between_islands_and_cards() {
+        let (i, w, c) = (Elevation::ISLAND, Elevation::WINDOW, Elevation::CARD);
+        assert!(i.blur < w.blur && w.blur < c.blur);
+        assert!(i.offset_y < w.offset_y && w.offset_y < c.offset_y);
+        const { assert!(Elevation::WINDOW_INACTIVE < 1.0) };
+    }
+
+    #[test]
     fn cards_float_above_islands() {
         const { assert!(Elevation::CARD.blur > Elevation::ISLAND.blur) };
         const { assert!(Elevation::CARD.offset_y > Elevation::ISLAND.offset_y) };
@@ -79,7 +101,7 @@ mod tests {
 
     #[test]
     fn the_light_shadow_is_fainter() {
-        for level in [Elevation::ISLAND, Elevation::CARD] {
+        for level in [Elevation::ISLAND, Elevation::WINDOW, Elevation::CARD] {
             assert!(level.alpha(true) < level.alpha(false));
         }
     }

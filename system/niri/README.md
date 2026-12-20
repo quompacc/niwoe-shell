@@ -35,8 +35,13 @@ Inhalt in Kürze:
   nur für ihre runden Flächen). Eine `background-effect`-Regel für die
   Ebenen `niwoe-*` wäre doppelt und würde das ganze Rechteck weichzeichnen;
   die Vorlage schaltet für diese Ebenen nur den Schatten ab.
+- Schatten: Die Vorlage schaltet niris Fensterschatten ein (dunkle
+  Rückfallwerte); Größe und Deckkraft je Modus, für schwebende Fenster den
+  größeren der Karten, schreibt die Shell nach `generated/appearance.kdl`.
+  Nur außerhalb des Fensters (`draw-behind-window false`).
 - Terminal als Glas: Eine Regel für `app-id="^kitty$"` schaltet die
-  Unschärfe dahinter ein und `draw-border-with-background` aus. Wie dünn
+  Unschärfe dahinter ein und `draw-border-with-background` aus; schwebend
+  ohne xray, damit das Glas die Fenster darunter zeigt. Wie dünn
   inaktive kitty-Fenster werden (`opacity`, je Modus), schreibt die Shell
   nach `generated/appearance.kdl`.
 - Fenster: Lücken 16, Ecken 12 (`Radius::lg`), Fokusrahmen 2 px im Akzent

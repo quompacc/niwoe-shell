@@ -139,21 +139,45 @@ pub(crate) fn cursor_kdl(theme: &str, size: u32) -> String {
 }
 
 /// niri's focus ring in the accent of the active mode (DESIGN.md, "Kontrast
-/// und Fokus"). Only the colours: width and the rest stay in the user's
-/// `config.kdl`, which also keeps the dark accent for when this file is
-/// missing. Also the inactive terminal's glass (`TerminalGlass::inactive`):
-/// the blur rule itself is static and lives in `config.kdl`.
+/// und Fokus"), the window shadow (`Elevation::WINDOW`, fainter in the
+/// light mode and on inactive windows) and the inactive terminal's glass
+/// (`TerminalGlass::inactive`). The focus ring's width and the terminal's
+/// blur rule stay in the user's `config.kdl`, which also keeps dark
+/// fallbacks for when this file is missing.
 pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
+    use niwoe_tokens::Elevation;
     let accent = theme.colors.accent;
     let hex = format!("#{:02x}{:02x}{:02x}", accent.r, accent.g, accent.b);
-    let inactive = niwoe_tokens::TerminalGlass::of(theme.appearance_is_light()).inactive;
+    let light = theme.appearance_is_light();
+    let inactive = niwoe_tokens::TerminalGlass::of(light).inactive;
+    let tiled = shadow_kdl(Elevation::WINDOW, light, "on\n        spread 0\n        ");
+    let floating = shadow_kdl(Elevation::CARD, light, "");
     format!(
         "// Written by NIWOE settings. Changes here are overwritten.\n\
          layout {{\n    focus-ring {{\n        active-color \"{hex}\"\n        \
-         inactive-color \"{hex}00\"\n    }}\n}}\n\n\
-         // The inactive terminal shows more of the blurred wallpaper.\n\
-         window-rule {{\n    match app-id=\"^kitty$\" is-active=false\n    \
-         opacity {inactive:.2}\n}}\n"
+         inactive-color \"{hex}00\"\n    }}\n\n    \
+         // Windows float like the shell's glass, below the cards.\n    \
+         {tiled}}}\n\n\
+         // Floating windows lie above the tiled ones: the cards' shadow.\n\
+         window-rule {{\n    match is-floating=true\n    {floating}}}\n\n\
+         // The inactive tiled terminal shows more of the blurred wallpaper;\n\
+         // a floating one lies over other windows and keeps its cover.\n\
+         window-rule {{\n    match app-id=\"^kitty$\" is-active=false is-floating=false\n    \
+         opacity {inactive:.2}\n}}\n",
+    )
+}
+
+/// niri's `shadow` block for one elevation; inactive windows cast
+/// `Elevation::WINDOW_INACTIVE` of the opacity. Only outside the window.
+fn shadow_kdl(level: niwoe_tokens::Elevation, light: bool, head: &str) -> String {
+    let alpha = |a: f32| (a.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let active = alpha(level.alpha(light));
+    let resting = alpha(level.alpha(light) * niwoe_tokens::Elevation::WINDOW_INACTIVE);
+    format!(
+        "shadow {{\n        {head}softness {}\n        offset x=0 y={}\n        \
+         draw-behind-window false\n        color \"#000000{active:02x}\"\n        \
+         inactive-color \"#000000{resting:02x}\"\n    }}\n",
+        level.blur, level.offset_y
     )
 }
 
@@ -183,13 +207,40 @@ mod tests {
     }
 
     #[test]
+    fn windows_cast_the_window_shadow_fainter_when_light_or_inactive() {
+        let mut manager = niwoe_config::ThemeManager::new();
+        for (mode, active, inactive) in [("dark", "73", "45"), ("light", "29", "18")] {
+            manager.set_theme(mode).unwrap();
+            let kdl = appearance_kdl(&manager.current().config);
+            assert!(
+                kdl.contains("shadow {\n        on\n        spread 0\n"),
+                "{kdl}"
+            );
+            // Floating windows: the cards' shadow, 0 24px 60px.
+            assert!(kdl.contains("match is-floating=true\n    shadow {\n        softness 60\n"));
+            assert!(kdl.contains("offset x=0 y=24\n"));
+            assert!(kdl.contains("softness 30\n") && kdl.contains("offset x=0 y=10\n"));
+            assert!(kdl.contains("draw-behind-window false"));
+            assert_eq!(kdl.matches('{').count(), kdl.matches('}').count(), "{kdl}");
+            assert!(
+                kdl.contains(&format!("color \"#000000{active}\"")),
+                "{mode}: {kdl}"
+            );
+            assert!(
+                kdl.contains(&format!("inactive-color \"#000000{inactive}\"")),
+                "{mode}: {kdl}"
+            );
+        }
+    }
+
+    #[test]
     fn the_inactive_terminal_thins_per_mode() {
         let mut manager = niwoe_config::ThemeManager::new();
         for (mode, opacity) in [("dark", "0.72"), ("light", "0.66")] {
             manager.set_theme(mode).unwrap();
             let kdl = appearance_kdl(&manager.current().config);
             assert!(
-                kdl.contains("match app-id=\"^kitty$\" is-active=false"),
+                kdl.contains("match app-id=\"^kitty$\" is-active=false is-floating=false"),
                 "{kdl}"
             );
             assert!(

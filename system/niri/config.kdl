@@ -57,8 +57,19 @@ layout {
         off
     }
 
+    // Windows float like the shell's glass (DESIGN.md, "Material"):
+    // Elevation::WINDOW, 0 10px 30px. The shell writes the mode's opacity
+    // (and these sizes) to generated/appearance.kdl, included below; the
+    // dark values here only hold while that file is missing. Only outside
+    // the window: behind the glass terminal it would shine through.
     shadow {
-        off
+        on
+        softness 30
+        spread 0
+        offset x=0 y=10
+        draw-behind-window false
+        color "#00000073"
+        inactive-color "#00000045"
     }
 }
 
@@ -83,6 +94,18 @@ window-rule {
     draw-border-with-background false
     background-effect {
         blur true
+    }
+}
+
+// A floating terminal lies above other windows (niri always stacks the
+// floating layer above the tiled one). With xray it would show the
+// wallpaper and cut a hole through the windows below; without it niri
+// blurs what really lies beneath (experimental in niri 26.04: no blur
+// during the open/close animation).
+window-rule {
+    match app-id="^kitty$" is-floating=true
+    background-effect {
+        xray false
     }
 }
 
