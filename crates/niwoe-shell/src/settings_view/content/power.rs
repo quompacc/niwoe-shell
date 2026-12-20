@@ -27,6 +27,9 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             }) as Box<dyn Widget>
         })
         .collect();
+    // The densest page: its sections sit closer together than elsewhere so
+    // that everything fits the fixed card on the minimum canvas.
+    let section_gap = niwoe_tokens::Spacing::DEFAULT.sm;
     let mut rows: Vec<Box<dyn Widget>> = vec![
         Box::new(SidebarSectionLabel {
             text: "BILDSCHIRM-LEERLAUF",
@@ -37,13 +40,13 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         Box::new(SidebarSectionLabel {
             text: "SPERREN IM LEERLAUF",
             width: row_w,
-            pad_top: c.group_gap,
+            pad_top: section_gap,
         }),
         Box::new(Container::row(c.option_gap, lock_chips)),
         Box::new(SidebarSectionLabel {
             text: "SITZUNG",
             width: row_w,
-            pad_top: c.group_gap,
+            pad_top: section_gap,
         }),
     ];
     let armed = ctx

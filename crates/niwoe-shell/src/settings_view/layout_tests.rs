@@ -103,6 +103,11 @@ fn display_modes_keep_original_indices_and_all_targets_fit_every_page() {
                     None,
                 );
                 let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+                super::card_tests::assert_card_holds_content(
+                    root.as_ref(),
+                    &layout,
+                    "layout_tests.rs",
+                );
                 let targets =
                     crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
                 for &mode in indices.iter().skip(page * slots).take(slots) {
@@ -220,7 +225,7 @@ fn app_categories_and_twelve_cursor_themes_are_visible_and_pointer_reachable() {
     }
 }
 
-fn test_tree(
+pub(super) fn test_tree(
     width: u32,
     height: u32,
     category: SettingsCategory,
@@ -377,6 +382,7 @@ fn twenty_four_app_choices_keep_original_actions_and_fit_every_page() {
                 }),
             );
             let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+            super::card_tests::assert_card_holds_content(root.as_ref(), &layout, "layout_tests.rs");
             let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
             for app in page * slots..((page + 1) * slots).min(24) {
                 let id = default_apps_set_id(3, app).unwrap();
@@ -491,6 +497,7 @@ fn all_forty_wallpapers_have_pointer_and_keyboard_targets_across_pages() {
                 page,
             );
             let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+            super::card_tests::assert_card_holds_content(root.as_ref(), &layout, "layout_tests.rs");
             let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
             for (index, &id) in WALLPAPER_WIDGET_IDS
                 .iter()

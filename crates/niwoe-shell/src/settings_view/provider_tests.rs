@@ -136,6 +136,11 @@ fn full_provider_lists_keep_every_original_action_visible_and_reachable_on_every
             for page in 0..pages {
                 let root = tree(width, height, category, page);
                 let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+                super::card_tests::assert_card_holds_content(
+                    root.as_ref(),
+                    &layout,
+                    "provider_tests.rs",
+                );
                 let targets =
                     crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
                 for ids in &groups {

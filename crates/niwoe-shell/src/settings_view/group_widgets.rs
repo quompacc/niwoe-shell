@@ -12,12 +12,19 @@ fn settings_group_inner_width(content_width: u32) -> i32 {
     settings_group_width(content_width) - SETTINGS_CHROME.group_pad * 2
 }
 
+/// Every page's card has the same height: the whole page body, with the
+/// same distance to the bottom edge as to the sides. Its size never follows
+/// the amount of content.
+fn settings_group_height(content_height: u32) -> i32 {
+    (content_height as i32 - SETTINGS_CHROME.content_pad).max(0)
+}
+
 fn settings_group_body_height(content_height: u32) -> u32 {
-    content_height.saturating_sub(
-        (SETTINGS_CHROME.group_pad * 2
-            + SETTINGS_CHROME.group_heading_height
-            + SETTINGS_CHROME.group_gap) as u32,
-    )
+    (settings_group_height(content_height)
+        - SETTINGS_CHROME.group_pad * 2
+        - SETTINGS_CHROME.group_heading_height
+        - SETTINGS_CHROME.group_gap)
+        .max(0) as u32
 }
 
 /// Rows of `row_height`, separated by the option gap, that fit into a settings
@@ -39,7 +46,7 @@ fn build_settings_group_page(
     let inner_width = settings_group_inner_width(content_width);
     let group = Box::new(SettingsGroupPanel {
         width: group_width,
-        height: 0,
+        height: settings_group_height(content_height),
         children: vec![
             Box::new(SettingsGroupHeading {
                 width: inner_width,
