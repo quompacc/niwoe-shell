@@ -284,6 +284,25 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Maße in
   Wortmarke oben, „Anmelden“ statt „Gesperrt seit …“, Benutzerwahl,
   Neustart/Ausschalten statt Netz und Akku unten rechts.
 
+## Passwortdialog (polkit)
+
+Seit 20.12.2026 in der Sprache der Sperrkarte (`niwoe-scene`), Maße in
+`niwoe_tokens::AuthDialog` und `LockScreen`.
+
+- Glaskarte mit feiner Kante, Radius und Schatten der Karten
+  (`Elevation::CARD`); der Schattenrand nimmt keine Klicks an.
+- Kopf wie die Benutzerzeile der Sperre: Schloss im Akzentkissen, Titel,
+  darunter „Anmelden als …“. Danach die Meldung von polkit (höchstens drei
+  Zeilen), dann „Befehl“ und „Aktion“ in einer ruhigen Fläche.
+- Passwort als dieselbe Pille wie auf der Sperre (Schloss, Punkte,
+  Fokusring, runder Akzentknopf), eine Zeile darunter: Hinweis, „Wird
+  geprüft …“ oder Fehler mit Warnzeichen.
+- **Deckendes Glas, keine Unschärfe:** Der Dialog nimmt die Deckung für
+  „ohne Unschärfe“ (`Backdrop::Unblurred`) und bittet den Compositor um
+  keinen Weichzeichner. Bei einer Passwortabfrage soll nichts hinter dem
+  Dialog durchscheinen, das sich als Teil von ihm ausgeben könnte.
+- Bedienung nur mit der Tastatur (Enter, Esc), wie auf der Sperre.
+
 ## Boot und Login
 
 Abgenommen am 20.12.2026 (Entwurf „NIWOE Boot und Login“). Boot, Login,

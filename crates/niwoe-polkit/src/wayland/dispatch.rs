@@ -166,6 +166,7 @@ impl Dispatch<zwlr_layer_surface_v1::ZwlrLayerSurfaceV1, ()> for AppState {
 // geometry events, wl_surface emits Enter/Leave when it crosses
 // outputs — none of which we care about.
 delegate_noop!(AppState: wl_compositor::WlCompositor);
+delegate_noop!(AppState: wl_region::WlRegion);
 delegate_noop!(AppState: wl_shm_pool::WlShmPool);
 delegate_noop!(AppState: zwlr_layer_shell_v1::ZwlrLayerShellV1);
 

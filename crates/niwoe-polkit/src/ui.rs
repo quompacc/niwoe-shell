@@ -1,33 +1,24 @@
-// Tiny-skia + fontdue rendering of the polkit auth popup. Pure, no
-// Wayland here. Output is RGBA which the wayland layer expects to be
-// converted to BGRA (ARGB8888 little-endian) by the caller.
+// The polkit password dialog, drawn with tiny-skia straight into the
+// shared-memory buffer. Pure, no Wayland here.
 //
-// Colors and corner radius come from the active niwoe theme so the
-// popup matches whatever the rest of the desktop is wearing — light,
-// dark, custom — instead of a hardcoded Tokyo Night palette.
+// It speaks the lock card's language (`niwoe-scene`, approved draft "NIWOE
+// Boot und Login"): a glass card with frame and the cards' soft shadow, a
+// round accent cushion, the password pill with focus ring and button, one
+// line of help or error below. Sizes in `niwoe_tokens::AuthDialog` and
+// `LockScreen`, colours and radii from the active theme.
+//
+// The glass is the opaque kind (`Backdrop::Unblurred`): the dialog asks for
+// no blur, so nothing behind it shows through and no window can dress up
+// as part of it.
 
-use niwoe_config::{Color as ThemeColor, ThemeConfig, ThemeSurface};
-use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, PixmapMut, Transform};
+use niwoe_config::{ThemeConfig, ThemeSurface};
+use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, text, with_alpha};
+use niwoe_scene::{paint_line, paint_pill, FieldText, Style, Tone};
+use niwoe_tokens::{glass_alpha, AuthDialog, Backdrop, Elevation, LockScreen};
+use niwoe_ui::effect::Symbol;
+use tiny_skia::PixmapMut;
 
-use crate::details::{self, Section};
-
-pub const CARD_W: u32 = 520;
-/// Card height without detail blocks.
-const CARD_H: u32 = 340;
-/// Width of the text column inside the card.
-pub const CONTENT_W: f32 = CARD_W as f32 - 56.0;
-
-/// Detail blocks start below the (at most two) message lines.
-const DETAILS_TOP: f32 = 136.0;
-const DETAIL_LABEL_SIZE: f32 = 12.0;
-const DETAIL_LABEL_STEP: f32 = 18.0;
-const DETAIL_LINE_STEP: f32 = 20.0;
-const DETAIL_GAP: f32 = 8.0;
-/// Space between the last detail block and the identity.
-const DETAILS_BOTTOM_GAP: f32 = 16.0;
-
-const FIELD_W: f32 = 420.0;
-const FIELD_H: f32 = 44.0;
+use crate::details::Section;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Status {
@@ -38,330 +29,256 @@ pub enum Status {
 
 pub struct View<'a> {
     pub title: &'a str,
-    pub message: &'a str,
-    pub username: &'a str,
+    /// "Anmelden als eduard".
+    pub subline: &'a str,
+    /// Polkit's message, wrapped once per request ([`message_lines`]).
+    pub message: &'a [String],
     pub password_len: usize,
     pub status: Status,
     pub hint: &'a str,
     pub details: &'a [Section],
 }
 
-/// Extra height the detail blocks need.
+/// Room around the card for its shadow; the surface is this much larger
+/// on every side.
+pub const SHADOW_PAD: i32 = Elevation::CARD.outer_extent();
+
+/// Width of the text column inside the card.
+pub fn content_width() -> f32 {
+    let d = AuthDialog::DEFAULT;
+    (d.card_width - 2 * LockScreen::DEFAULT.card_padding) as f32
+}
+
+/// Width of a line inside the detail box.
+pub fn detail_width() -> f32 {
+    content_width() - 2.0 * AuthDialog::DEFAULT.detail_padding as f32
+}
+
+/// Polkit's message wrapped to the card, cut with "…" after
+/// `message_max_lines`. Done once per request, not per frame.
+pub fn message_lines(message: &str) -> Vec<String> {
+    let d = AuthDialog::DEFAULT;
+    wrap_text(
+        d.message_size,
+        message,
+        content_width(),
+        d.message_max_lines,
+    )
+}
+
+fn message_height(lines: usize) -> f32 {
+    let d = AuthDialog::DEFAULT;
+    if lines == 0 {
+        return 0.0;
+    }
+    lines as f32 * line_height(d.message_size)
+        + (lines - 1) as f32 * d.message_line_gap as f32
+        + d.block_gap as f32
+}
+
 fn details_height(details: &[Section]) -> f32 {
+    let d = AuthDialog::DEFAULT;
     if details.is_empty() {
         return 0.0;
     }
+    let value = line_height(d.detail_value_size) + d.detail_line_gap as f32;
     let blocks: f32 = details
         .iter()
-        .map(|s| DETAIL_LABEL_STEP + s.lines.len() as f32 * DETAIL_LINE_STEP)
+        .map(|s| {
+            line_height(d.detail_label_size)
+                + d.detail_line_gap as f32
+                + s.lines.len() as f32 * value
+        })
         .sum();
-    blocks + (details.len() - 1) as f32 * DETAIL_GAP + DETAILS_BOTTOM_GAP
+    blocks
+        + (details.len() - 1) as f32 * d.detail_section_gap as f32
+        + 2.0 * d.detail_padding as f32
+        + d.block_gap as f32
 }
 
-/// Height of the card (and the surface) for these detail blocks.
-pub fn card_height(details: &[Section]) -> u32 {
-    CARD_H + details_height(details).ceil() as u32
+/// Width and height of the card for this content.
+pub fn card_size(message: usize, details: &[Section]) -> (u32, u32) {
+    let d = AuthDialog::DEFAULT;
+    let t = LockScreen::DEFAULT;
+    let h = 2.0 * t.card_padding as f32
+        + t.avatar_size as f32
+        + d.block_gap as f32
+        + message_height(message)
+        + details_height(details)
+        + t.field_height as f32
+        + t.field_line_gap as f32
+        + line_height(t.line_size);
+    (d.card_width as u32, h.ceil() as u32)
 }
 
-/// Render the popup into `pixels` (RGBA, width*height*4 bytes).
+/// Width and height of the surface: the card and its shadow margin.
+pub fn surface_size(message: usize, details: &[Section]) -> (u32, u32) {
+    let (w, h) = card_size(message, details);
+    let pad = 2 * SHADOW_PAD as u32;
+    (w + pad, h + pad)
+}
+
+/// Render the dialog into `pixels` (`width`×`height`, BGRA premultiplied,
+/// as `wl_shm` ARGB8888 wants it). Allocates nothing.
 pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, view: &View<'_>) {
-    let colors = &theme.colors;
-    let treatment = theme.decorations.surface_treatment(ThemeSurface::Modal);
-    let radius = treatment.radius.min(20.0);
-    let control_radius = theme
-        .decorations
-        .surface_radius(ThemeSurface::Control)
-        .min(20.0);
-
-    let card_bg = u32_from_color(colors.surface_alt, treatment.fill_alpha);
-    let text = u32_from_color(colors.text, 0xff);
-    let dim = u32_from_color(colors.text_dim, 0xff);
-    let accent = u32_from_color(colors.accent, 0xff);
-    let border = u32_from_color(colors.border, treatment.frame_alpha);
-    let field_bg = u32_from_color(colors.surface, treatment.fill_alpha.saturating_add(32));
-    let err = u32_from_color(colors.error, 0xff);
-
-    let mut pm = Pixmap::new(width, height).expect("pixmap");
-    {
-        let mut pm_mut = pm.as_mut();
-        // Transparent outside — the rounded card sits over the screen.
-        fill_rect(&mut pm_mut, 0.0, 0.0, width as f32, height as f32, 0.0, 0);
-
-        let card_h = card_height(view.details);
-        let cx = width as f32 / 2.0;
-        let cy = height as f32 / 2.0;
-        let card_x = cx - CARD_W as f32 / 2.0;
-        let card_y = cy - card_h as f32 / 2.0;
-
-        // Subtle 1-px hairline border under the card for separation
-        // against bright wallpapers (the light theme).
-        fill_rect(
-            &mut pm_mut,
-            card_x - 1.0,
-            card_y - 1.0,
-            CARD_W as f32 + 2.0,
-            card_h as f32 + 2.0,
-            radius + 1.0,
-            border,
-        );
-        fill_rect(
-            &mut pm_mut,
-            card_x,
-            card_y,
-            CARD_W as f32,
-            card_h as f32,
-            radius,
-            card_bg,
-        );
-
-        // Title (calligraphic ambition, plain Adwaita Sans for now — font
-        // upgrade later once niwoe-ui hands us an Italianno reference).
-        draw_text_centered(&mut pm_mut, 22.0, cx, card_y + 36.0, view.title, text);
-
-        // Short cyan accent rule below the title.
-        let rule_w: f32 = 60.0;
-        fill_rect(
-            &mut pm_mut,
-            cx - rule_w / 2.0,
-            card_y + 56.0,
-            rule_w,
-            1.0,
-            0.0,
-            accent,
-        );
-
-        // Polkit message — 2-line max with ellipsis.
-        let mut msg_y = card_y + 86.0;
-        let msg_lines = wrap_text(14.0, view.message, CONTENT_W, 2);
-        for line in &msg_lines {
-            draw_text_centered(&mut pm_mut, 14.0, cx, msg_y, line, dim);
-            msg_y += 22.0;
-        }
-
-        // What will run: command and action, left-aligned in quiet text.
-        let text_x = cx - CONTENT_W / 2.0;
-        let mut detail_y = card_y + DETAILS_TOP;
-        for section in view.details {
-            draw_text_top(
-                &mut pm_mut,
-                DETAIL_LABEL_SIZE,
-                text_x,
-                detail_y,
-                section.label,
-                dim,
-            );
-            detail_y += DETAIL_LABEL_STEP;
-            for line in &section.lines {
-                draw_text_top(
-                    &mut pm_mut,
-                    details::VALUE_SIZE,
-                    text_x,
-                    detail_y,
-                    line,
-                    dim,
-                );
-                detail_y += DETAIL_LINE_STEP;
-            }
-            detail_y += DETAIL_GAP;
-        }
-        // Everything below moves down by the height of the detail blocks.
-        let shift = details_height(view.details);
-
-        // Identity — prominent. Username in full text color, label in dim.
-        let id_label = "Anmelden als";
-        let id_label_y = card_y + shift + 148.0;
-        draw_text_centered(&mut pm_mut, 12.0, cx, id_label_y, id_label, dim);
-        let id_name_y = card_y + shift + 166.0;
-        draw_text_centered(&mut pm_mut, 18.0, cx, id_name_y, view.username, text);
-
-        // Password field.
-        let field_x = cx - FIELD_W / 2.0;
-        let field_y = card_y + shift + 208.0;
-        let border_col = if view.status == Status::Failed {
-            err
-        } else {
-            border
-        };
-        fill_rect(
-            &mut pm_mut,
-            field_x - 1.0,
-            field_y - 1.0,
-            FIELD_W + 2.0,
-            FIELD_H + 2.0,
-            control_radius + 1.0,
-            border_col,
-        );
-        fill_rect(
-            &mut pm_mut,
-            field_x,
-            field_y,
-            FIELD_W,
-            FIELD_H,
-            control_radius,
-            field_bg,
-        );
-
-        // Bullet dots.
-        let dot_r = 5.0;
-        let dot_gap = 14.0;
-        let dot_w = dot_r * 2.0 + dot_gap;
-        let n = view.password_len.min(30);
-        let total_w = n as f32 * dot_w - dot_gap;
-        let dots_start_x = cx - total_w / 2.0 + dot_r;
-        let dots_y = field_y + FIELD_H / 2.0;
-        for i in 0..n {
-            let dx = dots_start_x + i as f32 * dot_w;
-            fill_circle(&mut pm_mut, dx, dots_y, dot_r, accent);
-        }
-        if view.password_len == 0 && view.status != Status::Checking {
-            let m = measure_text(14.0, "Passwort");
-            draw_text(
-                &mut pm_mut,
-                14.0,
-                field_x + (FIELD_W - m.total_advance) / 2.0,
-                field_y + FIELD_H / 2.0 + 5.0,
-                "Passwort",
-                dim,
-            );
-        }
-
-        // Status line.
-        let (status_text, status_col) = match view.status {
-            Status::Idle => (view.hint, dim),
-            Status::Checking => ("Wird geprüft …", text),
-            Status::Failed => ("Falsches Passwort", err),
-        };
-        draw_text_centered(
-            &mut pm_mut,
-            12.0,
-            cx,
-            card_y + card_h as f32 - 28.0,
-            status_text,
-            status_col,
-        );
-    }
-
-    let src = pm.data();
     let n = (width * height * 4) as usize;
-    pixels[..n].copy_from_slice(&src[..n]);
-    for chunk in pixels.as_chunks_mut::<4>().0.iter_mut() {
-        chunk.swap(0, 2);
+    let Some(buf) = pixels.get_mut(..n) else {
+        return;
+    };
+    buf.fill(0);
+    let style = Style::from_theme(theme);
+    let p = style.palette;
+    let d = AuthDialog::DEFAULT;
+    let t = LockScreen::DEFAULT;
+    let (cw, ch) = card_size(view.message.len(), view.details);
+    let (cx, cy) = (SHADOW_PAD as f32, SHADOW_PAD as f32);
+    let (cw, ch) = (cw as f32, ch as f32);
+
+    let card = Elevation::CARD;
+    niwoe_ui::draw_soft_shadow(
+        buf,
+        width as i32,
+        height as i32,
+        SHADOW_PAD,
+        SHADOW_PAD,
+        cw as i32,
+        ch as i32,
+        style.card_radius,
+        card.blur,
+        card.alpha(style.light),
+        card.offset_y,
+        true,
+    );
+    let Some(mut out) = PixmapMut::from_bytes(buf, width, height) else {
+        return;
+    };
+    let out = &mut out;
+    if let Some(glass) = rounded(cx, cy, cw, ch, style.card_radius) {
+        fill(
+            out,
+            &glass,
+            with_alpha(p.surface, glass_alpha(p, Backdrop::Unblurred)),
+        );
+        stroke(out, &glass, style.frame, 1.0);
     }
-}
 
-// ── primitives ───────────────────────────────────────────────────────────────
+    // Header: the lock in an accent cushion, the title, who confirms.
+    let pad = t.card_padding as f32;
+    let (ax, ay, avatar) = (cx + pad, cy + pad, t.avatar_size as f32);
+    if let Some(circle) = rounded(ax, ay, avatar, avatar, avatar / 2.0) {
+        fill(out, &circle, with_alpha(p.accent, t.accent_alpha));
+    }
+    let icon = d.header_icon_size;
+    symbol(
+        out,
+        Symbol::Lock,
+        p.accent,
+        icon,
+        ax + (avatar - icon as f32) / 2.0,
+        ay + avatar / 2.0,
+    );
+    let name_x = ax + avatar + t.avatar_gap as f32;
+    let lines = line_height(d.title_size) + t.name_line_gap as f32 + line_height(t.line_size);
+    let name_top = ay + (avatar - lines) / 2.0;
+    text(out, view.title, d.title_size, name_x, name_top, p.text);
+    text(
+        out,
+        view.subline,
+        t.line_size,
+        name_x,
+        name_top + line_height(d.title_size) + t.name_line_gap as f32,
+        p.text_dim,
+    );
 
-fn u32_from_color(c: ThemeColor, alpha: u8) -> u32 {
-    ((alpha as u32) << 24) | ((c.r as u32) << 16) | ((c.g as u32) << 8) | (c.b as u32)
-}
+    // Polkit's message.
+    let left = cx + pad;
+    let mut y = ay + avatar + d.block_gap as f32;
+    for line in view.message {
+        text(out, line, d.message_size, left, y, p.text);
+        y += line_height(d.message_size) + d.message_line_gap as f32;
+    }
+    if !view.message.is_empty() {
+        y += d.block_gap as f32 - d.message_line_gap as f32;
+    }
 
-pub fn fill_rect(pm: &mut PixmapMut, x: f32, y: f32, w: f32, h: f32, r: f32, col: u32) {
-    let mut pb = PathBuilder::new();
-    if r > 0.0 {
-        pb.move_to(x + r, y);
-        pb.line_to(x + w - r, y);
-        pb.quad_to(x + w, y, x + w, y + r);
-        pb.line_to(x + w, y + h - r);
-        pb.quad_to(x + w, y + h, x + w - r, y + h);
-        pb.line_to(x + r, y + h);
-        pb.quad_to(x, y + h, x, y + h - r);
-        pb.line_to(x, y + r);
-        pb.quad_to(x, y, x + r, y);
+    // What will run, in a quiet box.
+    if !view.details.is_empty() {
+        let box_h = details_height(view.details) - d.block_gap as f32;
+        let radius = theme.decorations.surface_radius(ThemeSurface::Control);
+        if let Some(quiet) = rounded(left, y, content_width(), box_h, radius) {
+            fill(out, &quiet, with_alpha(p.text, t.fill_alpha));
+        }
+        let inner = left + d.detail_padding as f32;
+        let mut line_y = y + d.detail_padding as f32;
+        for section in view.details {
+            text(
+                out,
+                section.label,
+                d.detail_label_size,
+                inner,
+                line_y,
+                p.text_dim,
+            );
+            line_y += line_height(d.detail_label_size) + d.detail_line_gap as f32;
+            for value in &section.lines {
+                text(out, value, d.detail_value_size, inner, line_y, p.text);
+                line_y += line_height(d.detail_value_size) + d.detail_line_gap as f32;
+            }
+            line_y += d.detail_section_gap as f32;
+        }
+        y += box_h + d.block_gap as f32;
+    }
+
+    // The password pill and the line below it.
+    let field_h = t.field_height as f32;
+    let field = if view.password_len == 0 && view.status != Status::Checking {
+        FieldText::Placeholder("Passwort")
     } else {
-        pb.move_to(x, y);
-        pb.line_to(x + w, y);
-        pb.line_to(x + w, y + h);
-        pb.line_to(x, y + h);
-    }
-    pb.close();
-    if let Some(path) = pb.finish() {
-        let mut paint = Paint::default();
-        paint.set_color(rgba_to_color(col));
-        paint.anti_alias = true;
-        pm.fill_path(
-            &path,
-            &paint,
-            FillRule::Winding,
-            Transform::identity(),
-            None,
-        );
+        FieldText::Dots(view.password_len)
+    };
+    let failed = view.status == Status::Failed;
+    paint_pill(
+        out,
+        &style,
+        (left, y, content_width(), field_h),
+        field,
+        failed,
+    );
+    let (line, tone) = match view.status {
+        Status::Idle => (view.hint, Tone::Dim),
+        Status::Checking => ("Wird geprüft …", Tone::Dim),
+        Status::Failed => ("Falsches Passwort", Tone::Error),
+    };
+    paint_line(
+        out,
+        &style,
+        left,
+        y + field_h + t.field_line_gap as f32,
+        line,
+        tone,
+    );
+
+    // tiny-skia draws RGBA; the buffer is BGRA.
+    for px in buf_chunks(pixels, n) {
+        px.swap(0, 2);
     }
 }
 
-fn fill_circle(pm: &mut PixmapMut, cx: f32, cy: f32, r: f32, col: u32) {
-    let mut pb = PathBuilder::new();
-    pb.push_circle(cx, cy, r);
-    if let Some(path) = pb.finish() {
-        let mut paint = Paint::default();
-        paint.set_color(rgba_to_color(col));
-        paint.anti_alias = true;
-        pm.fill_path(
-            &path,
-            &paint,
-            FillRule::Winding,
-            Transform::identity(),
-            None,
-        );
-    }
-}
-
-fn rgba_to_color(col: u32) -> Color {
-    let a = ((col >> 24) & 0xff) as u8;
-    let r = ((col >> 16) & 0xff) as u8;
-    let g = ((col >> 8) & 0xff) as u8;
-    let b = (col & 0xff) as u8;
-    Color::from_rgba8(r, g, b, a)
+fn buf_chunks(pixels: &mut [u8], n: usize) -> impl Iterator<Item = &mut [u8; 4]> {
+    pixels[..n].as_chunks_mut::<4>().0.iter_mut()
 }
 
 // ── text ─────────────────────────────────────────────────────────────────────
 
 pub struct TextMetrics {
     pub total_advance: f32,
-    pub ascent: f32,
 }
 
 pub fn measure_text(size: f32, text: &str) -> TextMetrics {
     let (width, _) = niwoe_ui::measure_text(text, size);
-    let (ascent, _descent) = niwoe_ui::ui_line_metrics(size);
     TextMetrics {
         total_advance: width as f32,
-        ascent,
     }
-}
-
-pub fn draw_text(pm: &mut PixmapMut, size: f32, pen_x: f32, baseline_y: f32, text: &str, col: u32) {
-    let a = ((col >> 24) & 0xff) as u8;
-    let r = ((col >> 16) & 0xff) as u8;
-    let g = ((col >> 8) & 0xff) as u8;
-    let b = (col & 0xff) as u8;
-    niwoe_ui::paint_text(
-        pm,
-        text,
-        pen_x.round() as i32,
-        baseline_y.round() as i32,
-        size,
-        niwoe_tokens::Color::rgba(r, g, b, a),
-    );
-}
-
-pub fn draw_text_centered(
-    pm: &mut PixmapMut,
-    size: f32,
-    cx: f32,
-    top_y: f32,
-    text: &str,
-    col: u32,
-) {
-    let m = measure_text(size, text);
-    let pen_x = cx - m.total_advance / 2.0;
-    let baseline_y = top_y + m.ascent;
-    draw_text(pm, size, pen_x, baseline_y, text, col);
-}
-
-/// Left-aligned text whose glyph top sits at `top_y`.
-fn draw_text_top(pm: &mut PixmapMut, size: f32, x: f32, top_y: f32, text: &str, col: u32) {
-    let m = measure_text(size, text);
-    draw_text(pm, size, x, top_y + m.ascent, text, col);
 }
 
 fn wrap_text(size: f32, text: &str, max_w: f32, max_lines: usize) -> Vec<String> {
@@ -396,82 +313,5 @@ fn wrap_text(size: f32, text: &str, max_w: f32, max_lines: usize) -> Vec<String>
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn u32_from_color_packs_argb_with_explicit_alpha() {
-        let c = ThemeColor::rgb(0x12, 0x34, 0x56);
-        // Das alpha-Argument ueberschreibt das Alpha der Farbe selbst.
-        assert_eq!(u32_from_color(c, 0x78), 0x78_12_34_56);
-        assert_eq!(u32_from_color(c, 0xFF), 0xFF_12_34_56);
-    }
-
-    #[test]
-    fn rgba_to_color_unpacks_channels() {
-        assert_eq!(
-            rgba_to_color(0x78_12_34_56),
-            Color::from_rgba8(0x12, 0x34, 0x56, 0x78)
-        );
-    }
-
-    #[test]
-    fn color_helpers_roundtrip() {
-        let c = ThemeColor::rgb(10, 20, 30);
-        let packed = u32_from_color(c, 200);
-        assert_eq!(rgba_to_color(packed), Color::from_rgba8(10, 20, 30, 200));
-    }
-
-    #[test]
-    fn card_grows_with_the_detail_blocks() {
-        assert_eq!(card_height(&[]), CARD_H);
-        let one = [Section {
-            label: "Aktion",
-            lines: vec!["a".into()],
-        }];
-        let two = [
-            Section {
-                label: "Befehl",
-                lines: vec!["a".into(), "b".into(), "c".into()],
-            },
-            one[0].clone(),
-        ];
-        assert!(card_height(&one) > CARD_H);
-        assert!(card_height(&two) > card_height(&one));
-    }
-
-    #[test]
-    fn wrap_text_short_text_stays_one_line() {
-        let lines = wrap_text(16.0, "hallo", 1000.0, 3);
-        assert_eq!(lines, vec!["hallo".to_string()]);
-    }
-
-    #[test]
-    fn wrap_text_empty_yields_single_empty_line() {
-        let lines = wrap_text(16.0, "", 1000.0, 3);
-        assert_eq!(lines, vec![String::new()]);
-    }
-
-    #[test]
-    fn wrap_text_wraps_when_too_narrow() {
-        let lines = wrap_text(16.0, "the quick brown fox jumps", 40.0, 6);
-        assert!(lines.len() > 1, "expected wrapping, got {:?}", lines);
-        assert!(lines.iter().all(|l| !l.is_empty()));
-    }
-
-    #[test]
-    fn wrap_text_truncates_with_ellipsis_at_max_lines() {
-        let lines = wrap_text(16.0, "the quick brown fox jumps over the lazy dog", 40.0, 2);
-        assert_eq!(lines.len(), 2);
-        // Letzte Zeile endet mit U+2026 (ellipsis) = UTF-8 0xE2 0x80 0xA6.
-        assert!(
-            lines
-                .last()
-                .unwrap()
-                .as_bytes()
-                .ends_with(&[0xe2, 0x80, 0xa6]),
-            "last line should end with ellipsis, got {:?}",
-            lines
-        );
-    }
-}
+#[path = "ui_tests.rs"]
+mod tests;

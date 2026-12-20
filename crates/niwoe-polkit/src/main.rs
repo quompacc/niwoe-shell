@@ -72,6 +72,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let theme = theme_manager.current().config.clone();
     info!(theme = %theme_manager.current().name, "theme loaded");
+    // The UI face (Inter) like the shell and the lock; the agent lives for
+    // the whole session, so it loads once here. Without it the built-in
+    // face draws.
+    if !niwoe_scene::fonts::load(&theme.fonts.ui) {
+        warn!(font = %theme.fonts.ui, "UI font not found; using the built-in face");
+    }
 
     // D-Bus thread sends BeginAuth/Cancel events to us.
     let dbus_rx = dbus::spawn(session_id, locale)?;

@@ -10,6 +10,7 @@
 //! font. Later phases move typography sizing here too (refactor plan).
 
 pub mod artwork;
+pub mod auth_dialog;
 pub mod chrome;
 pub mod color;
 pub mod control_center;
@@ -32,6 +33,7 @@ pub mod typography;
 pub mod window_picker;
 
 pub use artwork::Artwork;
+pub use auth_dialog::AuthDialog;
 pub use chrome::{
     Calendar, Launcher, Mask, Panel, QuickSettings, Scrollbar, Settings, WindowChrome,
     WorkspaceSwitcher,

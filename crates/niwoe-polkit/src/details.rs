@@ -11,8 +11,8 @@ use std::collections::HashMap;
 
 use crate::ui::measure_text;
 
-/// Text size of the detail values (the dialog's quiet text style).
-pub const VALUE_SIZE: f32 = 14.0;
+/// Text size of the detail values.
+pub const VALUE_SIZE: f32 = niwoe_tokens::AuthDialog::DEFAULT.detail_value_size;
 /// More command lines than this are shortened in the middle.
 const MAX_COMMAND_LINES: usize = 6;
 /// Lines kept from the start and from the end of a shortened command.

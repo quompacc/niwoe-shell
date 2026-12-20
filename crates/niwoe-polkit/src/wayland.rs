@@ -18,7 +18,7 @@ use tracing::{debug, info, warn};
 use wayland_client::{
     delegate_noop,
     protocol::{
-        wl_buffer, wl_compositor, wl_keyboard, wl_output, wl_registry, wl_seat, wl_shm,
+        wl_buffer, wl_compositor, wl_keyboard, wl_output, wl_region, wl_registry, wl_seat, wl_shm,
         wl_shm_pool, wl_surface,
     },
     Connection, Dispatch, EventQueue, QueueHandle, WEnum,
@@ -39,7 +39,10 @@ pub struct PamResult {
 pub struct ActiveAuth {
     /// Logged instead of the cookie, which is a secret for the request.
     pub action_id: String,
-    pub message: String,
+    /// Polkit's message, wrapped to the dialog once.
+    pub message: Vec<String>,
+    /// "Anmelden als …".
+    pub subline: String,
     /// Command and action, wrapped once when the request arrives.
     pub details: Vec<crate::details::Section>,
     pub cookie: String,
@@ -87,7 +90,6 @@ struct PopupSurface {
     buffer: Option<wl_buffer::WlBuffer>,
 }
 
-const POPUP_W: u32 = ui::CARD_W;
 /// Requests waiting behind the open dialog at most; more are declined.
 const MAX_QUEUED: usize = 8;
 /// How long after the dialog appears key input is ignored.
