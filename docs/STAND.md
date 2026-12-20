@@ -55,9 +55,9 @@ unter `~/VMs/sicherung/niwoe-void.vor-vollupdate.qcow2`.
 - Protokoll von `niwoe-pkgd` ist ohne syslog nicht nachlesbar (für
   niwoe-os: socklog oder eigenes Protokollziel).
 - Alter Kernel bleibt in `/boot` (`vkpurge`; Punkt für niwoe-os).
-- Die aufgezeichnete xbps-Ausgabe des vollen Updates liegt nur im
-  Scratchpad und kann weg sein; bei Bedarf beim nächsten Update neu
-  aufzeichnen und als Testdaten ablegen.
+- Die aufgezeichnete xbps-Ausgabe des vollen Updates liegt als
+  `crates/niwoe-pkgd/tests/fixtures/update-kernel-glib-recorded.txt` im
+  Repo, wird aber noch von keinem Test gelesen: Parser-Test dazu schreiben.
 
 **C. Homepage** (eigenes Repo, siehe unten „Homepage“).
 

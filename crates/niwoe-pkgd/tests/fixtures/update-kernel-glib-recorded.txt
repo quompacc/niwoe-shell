@@ -1,0 +1,88 @@
+2 packages will be downloaded:
+  glib-2.88.3_3
+  linux6.18-6.18.69_1
+2 packages will be updated:
+  glib (2.88.3_2 -> 2.88.3_3)
+  linux6.18 (6.18.68_1 -> 6.18.69_1)
+Size to download:              178MB
+Size required on disk:         195MB
+Space available on disk:        33GB
+[*] Downloading packages
+glib-2.88.3_3.x86_64.xbps.sig2: 512B [avg rate: 38MB/s]
+glib-2.88.3_3.x86_64.xbps: 3401KB [avg rate: 162GB/s]
+glib-2.88.3_3: verifying RSA signature...
+linux6.18-6.18.69_1.x86_64.xbps.sig2: 512B [avg rate: 21MB/s]
+linux6.18-6.18.69_1.x86_64.xbps: 174MB [avg rate: 58MB/s]
+Executing post-install kernel hook: 20-initramfs ...
+dracut[I]: Executing: /usr/bin/dracut --force boot/initramfs-6.18.69_1.img 6.18.69_1
+dracut[I]: 70crypt: Could not find any command of '/systemd-cryptsetup cryptsetup'!
+dracut[I]: 71overlayfs-crypt: Could not find any command of 'cryptsetup'!
+dracut[I]: 70crypt: Could not find any command of '/systemd-cryptsetup cryptsetup'!
+dracut[I]: 71overlayfs-crypt: Could not find any command of 'cryptsetup'!
+dracut[I]: *** Including module: dash ***
+dracut[I]: *** Including module: i18n ***
+dracut[I]: *** Including module: drm ***
+dracut[I]: *** Including module: plymouth ***
+dracut[I]: *** Including module: fs-lib ***
+dracut[I]: *** Including module: kernel-modules ***
+dracut[I]: *** Including module: kernel-modules-extra ***
+dracut[I]: *** Including module: qemu ***
+dracut[I]: *** Including module: resume ***
+dracut[I]: *** Including module: rootfs-block ***
+dracut[I]: *** Including module: terminfo ***
+dracut[I]: *** Including module: udev-rules ***
+dracut[I]: *** Including module: virtfs ***
+dracut[I]: *** Including module: virtiofs ***
+dracut[I]: *** Including module: initqueue ***
+dracut[I]: *** Including module: usrmount ***
+dracut[I]: *** Including module: base ***
+dracut[I]: *** Including module: shell-interpreter ***
+dracut[I]: *** Including module: shutdown ***
+dracut[I]: *** Including modules done ***
+dracut[I]: *** Installing kernel module dependencies ***
+dracut[I]: *** Installing kernel module dependencies done ***
+dracut[I]: *** Resolving dependencies for executables and libraries ***
+dracut[I]: *** Resolving dependencies for executables and libraries done ***
+dracut[I]: Could not find 'strip'. Not stripping the initramfs.
+dracut[I]: *** Generating early-microcode cpio image ***
+dracut[I]: *** Store current command line parameters ***
+dracut[I]: Stored kernel commandline:
+dracut[I]:  root=UUID=00000000-0000-4000-8000-000000000000 rootfstype=ext4 rootflags=rw,relatime
+dracut[I]: *** Creating image file '/boot/initramfs-6.18.69_1.img' ***
+dracut[I]: *** Hardlinking files ***
+dracut[I]: *** Hardlinking files done ***
+dracut[I]: Using auto-determined compression method 'gzip'
+dracut[I]: *** Creating initramfs image file '/boot/initramfs-6.18.69_1.img' done ***
+Executing post-install kernel hook: 50-bootsize ...
+Executing post-install kernel hook: 50-efibootmgr ...
+Executing post-install kernel hook: 50-grub ...
+Generating grub configuration file ...
+Found linux image: /boot/vmlinuz-6.18.69_1
+Found initrd image: /boot/initramfs-6.18.69_1.img
+Found linux image: /boot/vmlinuz-6.18.69_1
+Found initrd image: /boot/initramfs-6.18.69_1.img
+Found linux image: /boot/vmlinuz-6.18.68_1
+Found initrd image: /boot/initramfs-6.18.68_1.img
+Warning: os-prober will not be executed to detect other bootable partitions.
+Systems on them will not be added to the GRUB boot configuration.
+Check GRUB_DISABLE_OS_PROBER documentation entry.
+Adding boot menu entry for UEFI Firmware Settings ...
+done
+linux6.18-6.18.69_1: verifying RSA signature...
+[*] Collecting package files
+glib-2.88.3_3: collecting files...
+glib-2.88.3_2: collecting files...
+linux6.18-6.18.69_1: collecting files...
+linux6.18-6.18.68_1: collecting files...
+[*] Unpacking packages
+glib-2.88.3_2: updating to 2.88.3_3 ...
+glib-2.88.3_3: unpacking ...
+linux6.18-6.18.68_1: updating to 6.18.69_1 ...
+linux6.18-6.18.69_1: unpacking ...
+[*] Configuring unpacked packages
+glib-2.88.3_3: configuring ...
+glib-2.88.3_3: updated successfully.
+linux6.18-6.18.69_1: configuring ...
+linux6.18-6.18.69_1: updated successfully.
+2 downloaded, 0 installed, 2 updated, 2 configured, 0 removed, 0 on hold.
+exit=0
