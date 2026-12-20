@@ -5,6 +5,7 @@
 //! parts, so the two screens cannot drift apart.
 
 pub mod backdrop;
+pub mod boot_images;
 pub mod card;
 pub mod clock;
 pub mod draw;

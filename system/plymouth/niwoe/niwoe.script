@@ -4,7 +4,8 @@
 # with a runner in the accent that glides back and forth. Encrypted disk:
 # the password pill of the lock screen. Shutdown and reboot: wordmark,
 # runner and one line of text. Values: docs/DESIGN.md, "Boot und Login";
-# the images come from ../generate.sh.
+# the images are drawn from the tokens by niwoe_scene::boot_images
+# (`cargo run -p niwoe-scene --example plymouth-images`).
 #
 # Layout (niwoe_tokens::Boot): the ink of the wordmark is centred on the
 # screen, exactly as the login draws it; the bar hangs Boot::bar_gap (28)
@@ -96,8 +97,9 @@ dot.max = 24;
 for (i = 0; i < dot.max; i++)
   {
     dot.sprite[i] = Sprite(dot.image);
-    # Ring 4 + inset 18 + lock 14 + gap 14 = 50; each dot 8 + gap 6.
-    dot.sprite[i].SetPosition(pill.x + (50 + i * 14) * scale, bar_y + 20 * scale, 12);
+    # As the lock screen (LockScreen): ring 4 + field_padding 16 + lock
+    # 20 + field_icon_gap 12 = 52; each dot dot_size 8 + dot_gap 6.
+    dot.sprite[i].SetPosition(pill.x + (52 + i * 14) * scale, bar_y + 20 * scale, 12);
     dot.sprite[i].SetOpacity(0);
   }
 

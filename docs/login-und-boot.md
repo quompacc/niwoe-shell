@@ -29,7 +29,7 @@ erlaubt; in der VM seit 20.12.2026 installiert, siehe
 | `system/session/niwoe-greeter-session` | `/usr/bin/niwoe-greeter-session` | startet niri für den Login nur mit gültiger Konfiguration |
 | `system/plymouth/niwoe/` | `/usr/share/plymouth/themes/niwoe/` | Plymouth-Thema (Skript und PNGs) |
 | `system/plymouth/plymouthd.conf` | `/etc/plymouth/plymouthd.conf` | Thema `niwoe`, `ShowDelay=0` |
-| `system/plymouth/generate.sh` | – | erzeugt die PNGs (Übergang, siehe offene Punkte) |
+| `niwoe_scene::boot_images` | – | zeichnet die PNGs aus den Tokens (`cargo run -p niwoe-scene --example plymouth-images`, in Void mit `font-inter`) |
 | `system/grub/niwoe.cfg` | Zeilen in `/etc/default/grub` | stiller Start, Kernel-Befehlszeile |
 | `system/grub/05_niwoe` | `/etc/grub.d/05_niwoe` | Menü verdeckt, nach fehlgeschlagenem Start sichtbar |
 | `system/grub/09_niwoe_linux` | `/etc/grub.d/09_niwoe_linux` | Standard-Eintrag „NIWOE“ ohne GRUB-Texte |
@@ -306,8 +306,28 @@ Greeter kann Plymouth nicht selbst beenden.
 
 ## Plymouth-Thema `niwoe`
 
-Skript-Thema für Plymouth 22.02, Werte aus `niwoe_tokens::Boot` und dem
-Entwurf in `DESIGN.md`:
+Skript-Thema für Plymouth 22.02. Die Bilder zeichnet
+`niwoe_scene::boot_images` aus den Tokens (`Boot`, `Palette::DARK`,
+`LockScreen`, `Typography`) mit den Zeichenwegen des Logins: die Wortmarke
+mit `wordmark::render` wie im Boot-Bild des Logins, die Pille wie die der
+Sperre, die Zeilen in der UI-Schrift. Neu zeichnen:
+
+```sh
+# im Void-Bau-Container, mit font-inter (Inter von Void, FreeType von Void)
+xbps-install -Sy font-inter
+cargo run --release -p niwoe-scene --example plymouth-images
+```
+
+Das Beispiel verweigert die Arbeit, wenn fontconfig nicht Inter SemiBold
+und Inter Regular findet. Zweimal gezeichnet sind die Bilder Byte für Byte
+gleich. Der Test `boot_images` vergleicht die Formen (Bahn, Stück, Punkt,
+Pille) Byte für Byte mit den eingecheckten Bildern; die Bilder mit Text
+hängen von Schriftdatei und FreeType der Maschine ab, für sie prüft er die
+Kennwerte (Farbe aus dem Token, auf die Tinte zugeschnitten, `@2x` doppelt
+so groß, Höhe der Zeile) und, wo Inter installiert ist, die Größe der
+Wortmarke. Die Abstände stehen weiter als Zahlen in `niwoe.script`
+(`bar_gap` 28 und die Lage der Punkte), mit Verweis auf das Token.
+
 
 - Grundfarbe `#0b0f17`, Wortmarke NIWOE (Inter SemiBold, 44 px, Laufweite
   0,32 em, `#e8ecf3`). Das Bild ist auf die Tinte zugeschnitten, die Tinte
@@ -318,14 +338,17 @@ Entwurf in `DESIGN.md`:
   Deckung 31/255 (`bar_track_alpha`), Stück 48×4 im Akzent, läuft mit
   halber Kosinuskurve (ease-in-out) in 1,4 s (`bar_period_ms`) je Richtung
   hin und her.
-- Verschlüsselter Datenträger: Passwort-Pille 420×48 (Textfarbe 7 %) mit
-  2 px Akzentrahmen und 2 px Abstand an Stelle des Balkens, Schloss links,
-  Punkte 8 px mit 6 px Abstand, höchstens 24; 16 px unter dem Rahmen
-  „Der Datenträger ist verschlüsselt“ (13 px, `#9aa5b8`). Meldungen
+- Verschlüsselter Datenträger: Passwort-Pille wie die der Sperre
+  (`LockScreen`): 420×48 (`card_width` × `field_height`, Textfarbe mit
+  `fill_alpha` 15/255), Fokusring 2 px mit 2 px Abstand im Akzent, Schloss
+  20 px (`Symbol::Lock`, `text_dim`) 16 px vom Rand, Punkte 8 px mit 6 px
+  Abstand ab 52 px, höchstens 24; 16 px unter dem Ring
+  „Der Datenträger ist verschlüsselt“ (13 px, `line_size`, `text_dim`). Meldungen
   (`display-message`) und Fehler stehen in derselben Zeile; beim Start
   ohne Passwort unter dem Balken.
 - Ausschalten und Neustart: Wortmarke, Balken, 24 px darunter „Wird
-  ausgeschaltet“ bzw. „Wird neu gestartet“ (14 px, `#9aa5b8`). Der Modus
+  ausgeschaltet“ bzw. „Wird neu gestartet“ (14 px, `body_size`,
+  `text_dim`). Der Modus
   wird bei jedem Bild geprüft, `change-mode` wirkt sofort.
 - Übergabe an den Login: Status `niwoe-login` (oder `quit`) blendet Balken,
   Text und Pille aus; übrig bleiben Grundfarbe und Wortmarke, das erste
@@ -528,12 +551,6 @@ ein Link auf `~/.local/state/niwoe/shell.log`.
 
 ## Offene Punkte
 
-- Die PNGs erzeugt `system/plymouth/generate.sh` (Python mit Pillow, Inter
-  aus `font-inter`); ein Generator in Rust, der `niwoe_tokens::Boot` liest,
-  soll es ersetzen. Bis dahin stehen die Werte doppelt.
-- Die 7 % der Passwort-Pille und die Maße von Pille und Zeilen im Boot sind
-  nur Entwurf. (Die Zeilen nehmen jetzt `Palette::DARK.text_dim`
-  `#a9b4c7`, `generate.sh` liest es aus den Tokens.)
 - Plymouth bekommt in der Initramfs kein `label.so` (freie Meldungen erst
   nach dem Wechsel ins System).
 - `boot_success` wird beim Erreichen des Logins gesetzt, nicht nach einer
@@ -543,9 +560,6 @@ ein Link auf `~/.local/state/niwoe/shell.log`.
   niri hat keine Möglichkeit, bis zum ersten Bild eines Clients zu warten.
   Ebenso nach dem Abmelden rund 0,5 s Grundfarbe, bevor ein heller Login
   erscheint (`background-color` von `greeter.kdl` ist fest dunkel).
-- Wortmarke Plymouth ↔ Login: nach dem Runden der Buchstabenlagen in
-  `generate.sh` gleich bis auf das Ende des E (1 px); in der VM nicht neu
-  vermessen (dafür wäre ein Neustart nötig).
 
 Erledigt am 20.12.2026: Fokusrahmen folgt dem Modus
 (`generated/appearance.kdl`), Sperre tippt keine Kürzel mehr, Sperre und
