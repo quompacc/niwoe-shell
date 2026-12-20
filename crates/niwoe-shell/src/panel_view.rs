@@ -164,6 +164,9 @@ pub(crate) struct OpenButtons {
     pub status: bool,
     pub bell: bool,
     pub session: bool,
+    /// A screen recording runs since this many seconds: the camera
+    /// becomes the recording mark, which ends it.
+    pub recording: Option<u32>,
 }
 
 const SNI_PANEL_IDS: [&str; 8] = [
@@ -183,6 +186,7 @@ const SNI_PANEL_IDS: [&str; 8] = [
 // cluster. Purely decorative — no id, so it is never a click target.
 
 include!("panel_view/chips.rs");
+include!("panel_view/recording.rs");
 include!("panel_view/workspace_tabs.rs");
 include!("panel_view/islands.rs");
 include!("panel_view/layout.rs");

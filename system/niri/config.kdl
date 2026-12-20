@@ -247,10 +247,13 @@ binds {
     Mod+Shift+Ctrl+Down  hotkey-overlay-title="Fenster auf den Bildschirm darunter" { move-column-to-monitor-down; }
     Mod+Shift+P          hotkey-overlay-title="Bildschirme ausschalten" { power-off-monitors; }
 
-    // Bildschirmfotos
-    Print      hotkey-overlay-title="Bildschirmfoto eines Bereichs" { screenshot; }
-    Ctrl+Print hotkey-overlay-title="Bildschirmfoto des Bildschirms" { screenshot-screen; }
-    Alt+Print  hotkey-overlay-title="Bildschirmfoto des Fensters" { screenshot-window; }
+    // Bildschirmfotos und -videos: das Werkzeug niwoe-screenshot über die
+    // Shell (Druck beendet auch eine laufende Aufnahme). Mod+Druck ist niris
+    // eigenes Werkzeug, falls die Shell nicht läuft.
+    Print      hotkey-overlay-title="Bildschirmfoto oder -video aufnehmen" { spawn "niwoe-ctl" "screenshot" "area"; }
+    Ctrl+Print hotkey-overlay-title="Bildschirmfoto des Bildschirms" { spawn "niwoe-ctl" "screenshot" "screen"; }
+    Alt+Print  hotkey-overlay-title="Bildschirmfoto eines Fensters" { spawn "niwoe-ctl" "screenshot" "window"; }
+    Mod+Print  hotkey-overlay-title="Bildschirmfoto mit niri (Notlösung)" { screenshot; }
 
     // Ton, Helligkeit und Medien (gehen auch bei gesperrtem Bildschirm)
     XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Lauter" { spawn "niwoe-ctl" "volume" "+5"; }

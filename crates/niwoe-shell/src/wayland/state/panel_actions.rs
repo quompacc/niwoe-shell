@@ -23,6 +23,7 @@ impl NiwoeShell {
             status: (menu && !self.bar.status_menu_from_session) || self.shared_popup.is_audio(),
             bell: self.notifications.history_open,
             session: menu && self.bar.status_menu_from_session,
+            recording: self.capture.recording_seconds(),
         }
     }
 
@@ -86,7 +87,10 @@ impl NiwoeShell {
                 self.draw_panel_and_popup(qh, open, Self::draw_calendar_popup);
             }
             ClickAction::TakeScreenshot => {
-                self.niri_screenshot();
+                // Opens the tool, or ends a running recording.
+                if let Err(error) = self.screenshot(niwoe_ctl::screenshot::Start::Area) {
+                    self.shell_notice(qh, ("Bildschirmfoto nicht möglich", &error));
+                }
             }
             ClickAction::ToggleSettings => {
                 self.open_settings_category(qh, self.settings.category);

@@ -340,6 +340,9 @@ fn describe_spawn(bind: &Bind) -> String {
             ["volume", "mute", ..] => Some("Ton aus oder an"),
             ["volume", v, ..] if v.starts_with('-') => Some("Leiser"),
             ["volume", ..] => Some("Lauter"),
+            ["screenshot", "screen", ..] => Some("Bildschirmfoto des Bildschirms"),
+            ["screenshot", "window", ..] => Some("Bildschirmfoto eines Fensters"),
+            ["screenshot", ..] => Some("Bildschirmfoto oder -video aufnehmen"),
             _ => None,
         };
         if let Some(title) = title {

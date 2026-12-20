@@ -665,6 +665,9 @@ dependencies = [
 [[package]]
 name = "niwoe-ctl"
 version = "0.5.1"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "niwoe-freetype"
@@ -773,6 +776,29 @@ dependencies = [
  "niwoe-wallpaper",
  "tiny-skia",
  "tracing",
+ "xkbcommon 0.8.0",
+]
+
+[[package]]
+name = "niwoe-screenshot"
+version = "0.5.1"
+dependencies = [
+ "libc",
+ "niwoe-config",
+ "niwoe-ctl",
+ "niwoe-niri",
+ "niwoe-scene",
+ "niwoe-sys",
+ "niwoe-tokens",
+ "niwoe-ui",
+ "niwoe-wallpaper",
+ "png 0.18.1",
+ "tiny-skia",
+ "tracing",
+ "tracing-subscriber",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
  "xkbcommon 0.8.0",
 ]
 

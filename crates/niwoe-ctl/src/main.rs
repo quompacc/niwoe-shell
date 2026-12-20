@@ -17,6 +17,23 @@ fn main() -> ExitCode {
     };
     match niwoe_ctl::send(command) {
         Ok(()) => ExitCode::SUCCESS,
+        // Without the shell, Print still takes photos: the tool runs on its
+        // own (no notice, no video, which the shell would own).
+        Err(error)
+            if matches!(command, niwoe_ctl::Command::Screenshot(_))
+                && error.starts_with(niwoe_ctl::NOT_REACHABLE) =>
+        {
+            eprintln!("niwoe-ctl: {error}; Werkzeug ohne Shell");
+            let niwoe_ctl::Command::Screenshot(what) = command else {
+                return ExitCode::FAILURE;
+            };
+            use std::os::unix::process::CommandExt;
+            let error = std::process::Command::new("niwoe-screenshot")
+                .args(["--start", what.word(), "--standalone"])
+                .exec();
+            eprintln!("niwoe-ctl: niwoe-screenshot: {error}");
+            ExitCode::FAILURE
+        }
         Err(error) => {
             eprintln!("niwoe-ctl: {error}");
             ExitCode::FAILURE

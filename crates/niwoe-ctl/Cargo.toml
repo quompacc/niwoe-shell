@@ -6,3 +6,4 @@ edition = "2021"
 
 # Standard library only: niri key bindings start this for every key press.
 [dependencies]
+libc = "0.2"

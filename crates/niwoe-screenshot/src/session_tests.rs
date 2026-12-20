@@ -1,0 +1,99 @@
+use super::*;
+
+fn window(id: u64, x: i32) -> Candidate {
+    Candidate {
+        id,
+        rect: Rect::new(x, 70, 936, 994),
+        title: format!("Fenster {id}"),
+        app_id: "kitty".into(),
+    }
+}
+
+fn session() -> Session {
+    let windows = Windows::new(vec![window(1, 16), window(2, 968)], Some(2));
+    let mut s = Session::new(Target::Area, 1920, 1080, windows);
+    s.video_available = true;
+    s
+}
+
+#[test]
+fn letters_switch_target_and_switches() {
+    let mut s = session();
+    assert_eq!(s.key(Key::Char('s')), Action::Redraw);
+    assert_eq!(s.target, Target::Screen);
+    assert_eq!(s.key(Key::Char('s')), Action::None);
+    s.key(Key::Char('f'));
+    assert_eq!(s.target, Target::Window);
+    s.key(Key::Char('z'));
+    assert!(s.pointer);
+    // Sound belongs to videos only.
+    assert_eq!(s.key(Key::Char('t')), Action::None);
+    assert_eq!(s.key(Key::Escape), Action::Cancel);
+}
+
+#[test]
+fn the_focused_window_starts_chosen_and_tab_cycles() {
+    let mut s = session();
+    s.key(Key::Char('f'));
+    assert_eq!(s.windows.chosen().map(|c| c.id), Some(2));
+    s.key(Key::Tab { back: false });
+    assert_eq!(s.windows.chosen().map(|c| c.id), Some(1));
+    s.key(Key::Tab { back: true });
+    assert_eq!(s.windows.chosen().map(|c| c.id), Some(2));
+    assert!(s.windows.hover(100.0, 500.0));
+    assert!(!s.windows.hover(100.0, 500.0));
+    // Off every window the choice stays.
+    assert!(!s.windows.hover(1915.0, 5.0));
+    assert_eq!(s.chosen_rect(), Some(Rect::new(16, 70, 936, 994)));
+}
+
+#[test]
+fn no_window_target_without_windows() {
+    let mut s = Session::new(Target::Window, 800, 600, Windows::new(Vec::new(), None));
+    assert_eq!(s.target, Target::Area);
+    assert_eq!(s.key(Key::Char('f')), Action::None);
+}
+
+#[test]
+fn a_video_turns_the_chosen_window_into_an_area() {
+    let mut s = session();
+    s.key(Key::Char('f'));
+    assert_eq!(s.key(Key::Char('v')), Action::Redraw);
+    assert_eq!((s.kind, s.target), (Kind::Video, Target::Area));
+    assert_eq!(s.area.selection, Rect::new(968, 70, 936, 994));
+    assert!(!s.offers(Target::Window));
+    s.key(Key::Char('t'));
+    assert!(s.audio);
+    s.key(Key::Char('v'));
+    assert_eq!(s.kind, Kind::Photo);
+}
+
+#[test]
+fn no_video_without_the_recorder() {
+    let mut s = session();
+    s.video_available = false;
+    assert_eq!(s.key(Key::Char('v')), Action::None);
+    assert_eq!(s.kind, Kind::Photo);
+}
+
+#[test]
+fn arrows_work_on_the_area_only() {
+    let mut s = session();
+    let before = s.area.selection;
+    let right = |shift, ctrl| Key::Arrow {
+        dx: 1,
+        dy: 0,
+        shift,
+        ctrl,
+    };
+    s.key(right(false, false));
+    assert_eq!(s.area.selection.x, before.x + 1);
+    s.key(right(false, true));
+    assert_eq!(s.area.selection.x, before.x + 11);
+    s.key(right(true, false));
+    assert_eq!(s.area.selection.w, before.w + 1);
+    s.key(Key::Char('s'));
+    assert_eq!(s.key(right(false, false)), Action::None);
+    assert_eq!(s.chosen_rect(), Some(Rect::new(0, 0, 1920, 1080)));
+    assert_eq!(s.key(Key::Enter), Action::Shoot);
+}

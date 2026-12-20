@@ -6,6 +6,7 @@ mod audio_popup;
 mod autostart;
 mod bluetooth;
 mod buffer;
+mod capture;
 mod context_menu;
 mod control;
 mod control_center;
@@ -225,6 +226,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     niri_settings::sync_appearance(&shell.theme);
     niri_settings::write("environment", session_env::niri_kdl(session_env::vars()));
     shell.power.idle.install(event_loop.handle());
+    shell.capture.install(event_loop.handle(), qh.clone());
     shell
         .power
         .idle

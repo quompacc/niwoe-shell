@@ -538,6 +538,7 @@ fn every_bar_button_shows_hover_press_and_open_alike() {
         status: true,
         bell: true,
         session: true,
+        recording: None,
     };
     let (open, ..) = render_buttons(all_open, WidgetState::Idle);
     // A point inside each button's pill, beside its icon or text.

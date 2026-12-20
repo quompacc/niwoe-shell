@@ -1,0 +1,300 @@
+//! Where the control bar's parts go, in logical pixels of the screen, and
+//! which button a click hits. Pure: text widths come from the caller, so
+//! the layout is the same in tests and on screen. It is worked out again
+//! only when the session changes, never per frame.
+
+use crate::geometry::Rect;
+use crate::session::{Kind, Session, Target};
+use niwoe_tokens::{Keycap, Screenshot, Typography};
+
+const T: Screenshot = Screenshot::DEFAULT;
+const K: Keycap = Keycap::DEFAULT;
+pub const LABEL: f32 = Typography::DEFAULT.body_size as f32;
+pub const CAPTION: f32 = Typography::DEFAULT.caption_size as f32;
+pub const CAP_TEXT: f32 = Keycap::DEFAULT.text_size as f32;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Button {
+    Target(Target),
+    Kind(Kind),
+    Pointer,
+    Sound,
+    Shutter,
+    Cancel,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    /// The quiet pill behind the segments or the photo/video pair.
+    Group,
+    Divider,
+    Button(Button),
+    /// The key cap after the photo/video pair.
+    Cap(&'static str),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Placed {
+    pub part: Part,
+    pub rect: Rect,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bar {
+    pub rect: Rect,
+    /// Drawn in this order (groups before their buttons).
+    pub parts: Vec<Placed>,
+    /// Narrow screen: the segments and switches show no label.
+    pub compact: bool,
+}
+
+/// Width of a text at `size`.
+pub type Measure<'a> = &'a dyn Fn(&str, f32) -> i32;
+
+pub fn cap_width(label: &str, measure: Measure) -> i32 {
+    (measure(label, CAP_TEXT) + 2 * K.pad_x).max(K.min_width)
+}
+
+impl Button {
+    /// Label (hidden when compact for segments and switches) and key cap.
+    pub fn texts(self, kind: Kind) -> (&'static str, &'static str) {
+        match self {
+            Button::Target(Target::Area) => ("Bereich", "B"),
+            Button::Target(Target::Screen) => ("Bildschirm", "S"),
+            Button::Target(Target::Window) => ("Fenster", "F"),
+            Button::Kind(_) => ("", ""),
+            Button::Pointer => ("Zeiger", "Z"),
+            Button::Sound => ("Ton", "T"),
+            Button::Shutter => match kind {
+                Kind::Photo => ("Foto aufnehmen", "Enter"),
+                Kind::Video => ("Aufnahme starten", "Enter"),
+            },
+            Button::Cancel => ("", "Esc"),
+        }
+    }
+
+    /// Whether the label shows.
+    pub fn labelled(self, compact: bool) -> bool {
+        match self {
+            Button::Shutter => true,
+            Button::Kind(_) | Button::Cancel => false,
+            _ => !compact,
+        }
+    }
+
+    fn width(self, kind: Kind, compact: bool, measure: Measure) -> i32 {
+        let (label, cap) = self.texts(kind);
+        let sym = T.symbol_size as i32;
+        let label_w = if self.labelled(compact) {
+            measure(label, LABEL) + T.item_gap
+        } else {
+            0
+        };
+        let cap_w = cap_width(cap, measure);
+        match self {
+            Button::Kind(_) => T.segment_height,
+            Button::Target(_) => {
+                T.segment_pad_left + sym + T.item_gap + label_w + cap_w + T.segment_pad_right
+            }
+            Button::Pointer | Button::Sound => {
+                T.segment_pad_left
+                    + sym
+                    + T.item_gap
+                    + label_w
+                    + T.switch_width
+                    + T.item_gap
+                    + cap_w
+                    + T.segment_pad_right
+            }
+            Button::Shutter => {
+                T.shutter_pad_left
+                    + sym
+                    + T.shutter_gap
+                    + measure(label, LABEL)
+                    + T.shutter_gap
+                    + cap_w
+                    + T.shutter_pad_right
+            }
+            Button::Cancel => T.cancel_pad_left + sym + T.item_gap + cap_w + T.segment_pad_right,
+        }
+    }
+
+    fn height(self) -> i32 {
+        match self {
+            Button::Shutter => T.shutter_height,
+            _ => T.segment_height,
+        }
+    }
+}
+
+/// The bar for `session` on a screen `width` × `height`.
+pub fn layout(session: &Session, width: i32, height: i32, measure: Measure) -> Bar {
+    let compact = width < T.compact_below;
+    let kind = session.kind;
+    let mut parts: Vec<Placed> = Vec::with_capacity(16);
+    let mut x = T.bar_padding;
+    let mid = T.bar_height / 2;
+    let mut button = |parts: &mut Vec<Placed>, x: &mut i32, b: Button| {
+        let (w, h) = (b.width(kind, compact, measure), b.height());
+        parts.push(Placed {
+            part: Part::Button(b),
+            rect: Rect::new(*x, mid - h / 2, w, h),
+        });
+        *x += w;
+    };
+    let group = |parts: &mut Vec<Placed>,
+                 x: &mut i32,
+                 buttons: &[Button],
+                 button: &mut dyn FnMut(&mut Vec<Placed>, &mut i32, Button)| {
+        let at = parts.len();
+        let start = *x;
+        parts.push(Placed {
+            part: Part::Group,
+            rect: Rect::default(),
+        });
+        *x += T.group_inset;
+        for (i, b) in buttons.iter().enumerate() {
+            if i > 0 {
+                *x += T.group_gap;
+            }
+            button(parts, x, *b);
+        }
+        *x += T.group_inset;
+        let h = T.segment_height + 2 * T.group_inset;
+        parts[at].rect = Rect::new(start, mid - h / 2, *x - start, h);
+    };
+    let divider = |parts: &mut Vec<Placed>, x: &mut i32| {
+        *x += T.bar_gap;
+        parts.push(Placed {
+            part: Part::Divider,
+            rect: Rect::new(*x, mid - T.divider_height / 2, 1, T.divider_height),
+        });
+        *x += 1 + T.bar_gap;
+    };
+
+    let targets: Vec<Button> = [Target::Area, Target::Screen, Target::Window]
+        .into_iter()
+        .filter(|t| session.offers(*t))
+        .map(Button::Target)
+        .collect();
+    group(&mut parts, &mut x, &targets, &mut button);
+    divider(&mut parts, &mut x);
+    if session.video_available {
+        group(
+            &mut parts,
+            &mut x,
+            &[Button::Kind(Kind::Photo), Button::Kind(Kind::Video)],
+            &mut button,
+        );
+        x += T.item_gap;
+        let w = cap_width("V", measure);
+        parts.push(Placed {
+            part: Part::Cap("V"),
+            rect: Rect::new(x, mid - K.height / 2, w, K.height),
+        });
+        x += w + T.bar_gap;
+    }
+    button(&mut parts, &mut x, Button::Pointer);
+    if kind == Kind::Video {
+        x += T.bar_gap;
+        button(&mut parts, &mut x, Button::Sound);
+    }
+    divider(&mut parts, &mut x);
+    button(&mut parts, &mut x, Button::Shutter);
+    x += T.bar_gap;
+    button(&mut parts, &mut x, Button::Cancel);
+    x += T.bar_padding;
+
+    // Centred at the bottom; the parts were laid out from the bar's left.
+    let bar = Rect::new(
+        (width - x) / 2,
+        height - T.bar_bottom - T.bar_height,
+        x,
+        T.bar_height,
+    );
+    for p in &mut parts {
+        p.rect.x += bar.x;
+        p.rect.y += bar.y;
+    }
+    Bar {
+        rect: bar,
+        parts,
+        compact,
+    }
+}
+
+impl Bar {
+    pub fn hit(&self, x: f64, y: f64) -> Option<Button> {
+        self.parts.iter().find_map(|p| match p.part {
+            Part::Button(b) if p.rect.contains(x, y) => Some(b),
+            _ => None,
+        })
+    }
+
+    pub fn contains(&self, x: f64, y: f64) -> bool {
+        self.rect.contains(x, y)
+    }
+}
+
+/// The hint pill's items for the session (the first one is stronger when
+/// `lead` is set).
+pub fn hints(session: &Session) -> (&'static [&'static str], bool) {
+    match (session.target, session.kind) {
+        (Target::Area, Kind::Photo) => (
+            &[
+                "Ziehen: neuer Bereich",
+                "Innen ziehen: verschieben",
+                "Pfeiltasten verschieben",
+                "Umschalt + Pfeil ändert die Größe",
+            ],
+            false,
+        ),
+        (Target::Area, Kind::Video) => (
+            &[
+                "Ziehen: neuer Bereich",
+                "Innen ziehen: verschieben",
+                "Beenden: Druck oder Stopp in der Leiste",
+                "Gespeichert als MP4 in ~/Videos/Bildschirmvideos",
+            ],
+            false,
+        ),
+        (Target::Window, _) => (
+            &[
+                "Klicken oder Enter: dieses Fenster",
+                "Tab: nächstes Fenster",
+                "Nur sichtbare Fenster dieses Arbeitsbereichs",
+            ],
+            false,
+        ),
+        (Target::Screen, Kind::Photo) => (&["Klicken oder Enter: dieser Bildschirm"], true),
+        (Target::Screen, Kind::Video) => (
+            &[
+                "Beenden: Druck oder Stopp in der Leiste",
+                "Gespeichert als MP4 in ~/Videos/Bildschirmvideos",
+            ],
+            true,
+        ),
+    }
+}
+
+/// The hint pill above the bar: its width for the items (and the screen
+/// line before them when `lead` is given).
+pub fn hint_rect(bar: &Bar, items: &[&str], lead: Option<&str>, measure: Measure) -> Rect {
+    let texts = lead.into_iter().chain(items.iter().copied());
+    let (mut w, mut n) = (0, 0);
+    for t in texts {
+        w += measure(t, CAPTION);
+        n += 1;
+    }
+    let w = w + (n - 1).max(0) * T.hint_item_gap + 2 * T.pill_padding;
+    Rect::new(
+        bar.rect.x + (bar.rect.w - w) / 2,
+        bar.rect.y - T.hint_gap - T.pill_height,
+        w,
+        T.pill_height,
+    )
+}
+
+#[cfg(test)]
+#[path = "bar_tests.rs"]
+mod tests;
