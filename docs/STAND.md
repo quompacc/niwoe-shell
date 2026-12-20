@@ -3,6 +3,95 @@
 Stand: 20.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Reihenfolge ab jetzt (Entscheidung des Nutzers, 20.12.2026)
+
+„Der Hardware-Test geschieht als Installation auf dem Arbeitsrechner des
+Nutzers. Davor müssen der grafische Paketmanager (Store ‚Programme‘ im
+Hub) gebaut und der Calamares-Installer samt dem Übrigen aus niwoe-os
+fertig sein.“ Daraus folgt die Reihenfolge:
+
+1. Reste (siehe unten; dazu das Bildschirmfoto-Werkzeug, das in einem
+   eigenen Zweig gebaut wird, und die Abnahme mit echten Programmen).
+2. Phase 5: Update-Dienst. **Freigabe des Nutzers steht noch aus**; nichts
+   davon ist begonnen.
+3. Store „Programme“ im Hub (Entwurf abgenommen, siehe unten).
+4. `niwoe-os` mit Calamares-Installer: ISO, Paketauswahl, signiertes Repo
+   (Prüfliste „Einsatzfertiges System“ unten).
+5. Installation auf dem Arbeitsrechner als Hardware-Test (Prüfungen unter
+   „Pflicht: Bildschirme wachen zuverlässig auf“ und „Was nur echte
+   Hardware zeigt“ in `login-und-boot.md`).
+
+## Reste: Hub, Statusmenü, Einstellungen, Boot → Login (20.12.2026)
+
+- Hub: „Alle Programme ›“ und „Alle anzeigen ›“ sind jetzt mit Tab
+  erreichbar; die Links folgen ihrem Abschnitt in Lesereihenfolge
+  (`7527e83`). In der VM gesehen (Tab, Markierung).
+- Statusmenü: Pfeiltasten gehen zum sichtbar benachbarten Element, am Rand
+  bleibt der Fokus; Tab bleibt Lesereihenfolge; auf der Lautstärke ändern
+  Links/Rechts weiter die Lautstärke (`80d0d4e`). In der VM gesehen.
+- Einstellungen: Esc führte nach einem Besuch der Seite „Leiste“ dorthin
+  zurück (die Leiste galt als Herkunft). Jetzt führt Esc von jeder Seite
+  zum Hub (`664cdd6`). In der VM gesehen. Kein Unit-Test: Die Shell hat
+  keinen Zustand, der sich ohne Wayland bauen lässt; geprüft mit echten
+  Tasten und Klicks über QMP.
+- Hub schloss sich beim schnellen Wechsel Benutzer → Updates: nicht
+  nachgestellt (rund 50 Versuche mit Klickabständen 0–400 ms, kurze und
+  lange Klicks, Doppelklicks, Tastatur über die Seitenleiste, erster Besuch
+  der Updates nach frischem Shell-Start; kein Absturz im Log). Offen.
+- Boot → Login: Nach dem Abmelden beginnt der Login in der Grundfarbe des
+  Modus des letzten Benutzers statt ~0,5 s im Dunkel (`look.kdl`,
+  `a080728`). In der VM nicht gesehen (beide Benutzer dunkel, Abmelden
+  nicht erlaubt). Das kurze Bild in niri-Grundfarbe zwischen Plymouth und
+  Login liegt an niri und bleibt (Begründung in `login-und-boot.md`).
+- Plymouth-Bilder zeichnet jetzt `niwoe_scene::boot_images` aus den Tokens
+  (`628c62d`), `generate.sh` ist weg. Beim Neustart in der VM gesehen:
+  Splash mit Inter-Wortmarke und Balken, Wortmarke von Plymouth und Login
+  bis auf 1 Graustufe gleich, Login mit Breeze-Zeiger (Messwerte in
+  `messwerte.md`).
+
+## Bildschirmfoto-Werkzeug neu (Nutzer, 20.12.2026)
+
+„Das Screenshot-Tool von uns ist Mist bzw. hat nicht den richtigen
+Funktionsumfang. Ich finde das von GNOME super. Vielleicht können wir den
+nachbauen.“ Funktionsumfang nach dem Vorbild von GNOME: Auswahl Bereich,
+Bildschirm oder Fenster, Zeiger ein/aus, Foto und Aufnahme, in der
+NIWOE-Designsprache. Der Entwurf ist freigegeben („Genau das, was ich
+wollte“; privates Artefakt „NIWOE Bildschirmfoto“). Gebaut wird in einem
+eigenen Zweig. Video ist freigegeben: `wf-recorder` mit `ffmpeg` aus dem
+Void-Repo als neue Laufzeit-Pakete, Ton an/aus schaltbar.
+
+## Abnahme mit echten Programmen (Nutzer, 20.12.2026)
+
+„Wir haben bisher nur kitty getestet, keine echten Tools.“ Vor Installer
+und Hardware eine Abnahme in der VM mit echten Programmen: Browser,
+Dateiverwaltung, GTK- und Qt-Programme, Dialoge (Datei öffnen, polkit),
+Vollbild und Video. Dazu gehört die Prüfliste unten.
+
+## Einsatzfertiges System (Nutzer, 20.12.2026; für `niwoe-os`)
+
+„Die Installation soll ein einsatzfertiges System liefern“, ausdrücklich
+mit Medien (Codecs usw.) und Druckern. Paketauswahl des Installers, nur
+offizielle Void-Pakete; muss vor der Installation auf dem Arbeitsrechner
+stehen und gehört zur Abnahme mit echten Programmen:
+
+- [ ] Audio/Video: Codecs und Wiedergabe (ffmpeg, GStreamer-Plugins,
+      PipeWire/WirePlumber)
+- [ ] Hardware-Videobeschleunigung: VA-API-Treiber für Intel und AMD;
+      NVIDIA klären
+- [ ] Bildschirmfreigabe: xdg-desktop-portal samt Backend
+- [ ] Drucken: CUPS, cups-filters, treiberloses Drucken über IPP/Avahi,
+      gängige Treiberpakete; Verwaltung im Hub oder fertiges Werkzeug
+      (Entscheidung offen)
+- [ ] Scannen: SANE
+- [ ] Bluetooth
+- [ ] Schriften samt Emoji und CJK
+- [ ] Standardprogramme: Browser, Dateiverwaltung, Bild-, PDF- und
+      Medienbetrachter, Archive
+- [ ] Vorschaubilder
+- [ ] Firmware und Microcode (das Void-Repo `nonfree` ist offiziell;
+      Nutzung mit dem Nutzer klären)
+- [ ] Rechtschreibung und Sprachpakete Deutsch
+
 ## kitty ist das Standard-Terminal, foot ist raus (20.12.2026)
 
 Entscheidung des Nutzers vom 20.12.2026: „Dann raus mit foot. Kitty wird
@@ -68,8 +157,7 @@ offenem Fenster, Splits und Tabs; Sperre und Login gleich (Messwerte in
 `messwerte.md`). Pakete in der VM: brightnessctl, playerctl, kitty,
 nerd-fonts-symbols-ttf.
 
-Offen: Plymouth-Bilder nach dem Token-Wechsel nicht gebootet gesehen;
-Helligkeit und Medientasten in der VM nicht prüfbar. (kitty-Schrift: jetzt
+Offen: Helligkeit und Medientasten in der VM nicht prüfbar. (kitty-Schrift: jetzt
 DejaVu Sans Mono, siehe unten.)
 
 ## kitty als Glas (20.12.2026)
@@ -792,7 +880,8 @@ Store im Hub (Entscheidungen des Nutzers, 20.12.2026):
   die Farben aber aus dem Shell-Design (umgesetzt, siehe oben).
 - Offen: JetBrains Mono gibt es in den Void-Repos nicht als eigenes Paket
   (nur im sehr großen `nerd-fonts-ttf`); kitty nutzt in der VM DejaVu Sans
-  Mono. Das neue Boot-Bild mit Inter ist noch nicht gebootet gesehen.
+  Mono. Das Boot-Bild mit Inter ist inzwischen gebootet gesehen (oben,
+  „Reste“).
 
 ### Audit: Befunde (19.12.2026, vor der Behebung)
 

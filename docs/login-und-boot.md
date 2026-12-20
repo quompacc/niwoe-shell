@@ -24,7 +24,7 @@ erlaubt; in der VM seit 20.12.2026 installiert, siehe
 | – (vom Installer) | `/etc/niwoe/niri/keyboard.kdl` | Tastaturbelegung des Systems für den Login |
 | – (optional) | `/etc/niwoe/niri/outputs.kdl` | Bildschirmmodus des Logins, nur wo der bevorzugte nicht passt (Test-VM) |
 | – (Paket) | `/var/lib/niwoe/appearance/` 1777 root:root | Modus und unscharfes Bild je Benutzer für den Login |
-| – (Paket) | `/var/cache/niwoe-greeter/` 0700 `_greeter` | letzter Benutzer, Kennung des letzten Starts |
+| – (Paket) | `/var/cache/niwoe-greeter/` 0700 `_greeter` | letzter Benutzer, Kennung des letzten Starts, `look.kdl` (Grundfarbe des Login-niri) |
 | `system/session/niwoe-session` | `/usr/bin/niwoe-session` | Sitzungsstart, kopiert beim ersten Start die Vorlage |
 | `system/session/niwoe-greeter-session` | `/usr/bin/niwoe-greeter-session` | startet niri für den Login nur mit gültiger Konfiguration |
 | `system/plymouth/niwoe/` | `/usr/share/plymouth/themes/niwoe/` | Plymouth-Thema (Skript und PNGs) |
@@ -217,6 +217,19 @@ Vorgabe aus). Sonst zeigt der Login das Standardbild des Modus.
   dann der Übergang in den Modus des zuletzt angemeldeten Benutzers. Nach
   Abmelden oder Absturz des Logins kein Boot-Bild und kein Übergang
   (`/var/cache/niwoe-greeter/boot-id` merkt sich den Start).
+- Grundfarbe des Login-niri: niri zeigt seine `background-color`, bis der
+  Login sein erstes Bild hat (nach dem Abmelden rund 0,5 s, solange der
+  Hintergrund gerechnet wird). `niwoe-greeter-session` ruft vor niri
+  `niwoe-greeter --niri-look` auf; das schreibt
+  `/var/cache/niwoe-greeter/look.kdl` (`layout { background-color … }`,
+  `overview { backdrop-color … }`), das `greeter.kdl` am Ende einbindet
+  (`include optional=true`, späteres gewinnt, in der VM mit einem
+  geschachtelten niri geprüft). Nach einem Start (neue `boot-id`) ist das
+  die Grundfarbe des Boots, sonst die Grundfarbe des Modus des Benutzers
+  auf der Karte (letzter Benutzer, sonst der erste). Ein helles Login
+  beginnt nach dem Abmelden so ohne dunkles Bild. Ist die Datei kaputt
+  (`niri validate` scheitert), löscht das Skript sie und prüft noch einmal;
+  der Login startet dann mit dem Dunkel aus `greeter.kdl`.
 - Für die Auslieferung: Das Standardbild gehört dem System
   (`/usr/share/…`); im Auslieferungszustand zeigen Boot, Login, Desktop
   und Sperre dasselbe Standardbild. Das eigene Bild für den Login ist der
@@ -555,11 +568,20 @@ ein Link auf `~/.local/state/niwoe/shell.log`.
   nach dem Wechsel ins System).
 - `boot_success` wird beim Erreichen des Logins gesetzt, nicht nach einer
   Anmeldung.
-- Zwischen dem letzten Plymouth-Bild und dem ersten Bild des Logins zeigt
-  das niri des Logins ein Bild Grundfarbe ohne Wortmarke (unter 100 ms);
-  niri hat keine Möglichkeit, bis zum ersten Bild eines Clients zu warten.
-  Ebenso nach dem Abmelden rund 0,5 s Grundfarbe, bevor ein heller Login
-  erscheint (`background-color` von `greeter.kdl` ist fest dunkel).
+- Zwischen dem letzten Plymouth-Bild und dem ersten Bild des Logins kann
+  das niri des Logins ein Bild Grundfarbe ohne Wortmarke zeigen (früher
+  gemessen unter 100 ms, in der Folge vom 20.12.2026 nicht erfasst). Das
+  liegt an niri: Es zeichnet, sobald es den Bildschirm hat, und kann nicht
+  auf das erste Bild eines Clients warten; der Login ist ein Client dieses
+  niri und kann nicht früher zeichnen. Plymouth länger zu halten geht
+  nicht, denn niri braucht den Bildschirm (DRM-Master), den Plymouth erst
+  mit `plymouth deactivate` freigibt. Mit Bordmitteln nicht vermeidbar;
+  bleibt so.
+- Nach dem Abmelden beginnt der Login jetzt in der Grundfarbe seines
+  Modus (`look.kdl`, siehe oben). In der VM nicht gesehen: Beide Benutzer
+  haben den dunklen Modus, und die Sitzung des Nutzers durfte nicht
+  beendet werden; geprüft sind die Datei nach einem Start (Grundfarbe des
+  Boots) und die Unit-Tests für den hellen Fall.
 
 Erledigt am 20.12.2026: Fokusrahmen folgt dem Modus
 (`generated/appearance.kdl`), Sperre tippt keine Kürzel mehr, Sperre und

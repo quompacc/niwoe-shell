@@ -274,3 +274,25 @@ Im Leerlauf zeichnet niri nicht neu, der Schatten kostet dann nichts
 Messbares; die Unterschiede sind Streuung (der Nutzer war angemeldet). Bei
 bewegten Inhalten zeichnet niri den Schatten mit, das ist nicht gemessen.
 Maximiert und im Vollbild sauber (im Vollbild kein Schatten sichtbar).
+
+## Übergabe Boot → Login nach den Token-Bildern (20.12.2026, VM 1920×1080, nur in der VM gesehen)
+
+Neustart aus der Sitzung (`sudo reboot`), Bildfolge über VNC, je 50 ms
+ein Bild (gespeichert wird nur ein geändertes Bild). Zeiten ab Start der
+Aufnahme.
+
+| Abschnitt | Zeit |
+|---|---|
+| Splash mit Inter-Wortmarke und Balken | 9,68 s bis 12,33 s |
+| Plymouth: nur noch Wortmarke (Status `niwoe-login`) | ab 12,38 s |
+| erstes Bild des Logins (Boot-Bild, Wortmarke) | 12,78 s |
+| Übergang zum Login | 13,03 s bis 13,69 s (≈ 0,65 s) |
+
+- Wortmarke Plymouth ↔ Boot-Bild des Logins: Lage der Tinte gleich
+  (859–1059 × 524–555), größter Unterschied je Pixel 1 Graustufe (vorher
+  mit `generate.sh`: N und I je 1 px versetzt, Ende des E 1 px).
+- Das Bild in reiner niri-Grundfarbe zwischen Plymouth und Login war in
+  dieser Folge nicht zu sehen (kürzer als der Abstand der Aufnahme oder
+  diesmal ausgeblieben); früher gemessen: unter 100 ms.
+- Abmelden → heller Login: nicht gemessen (in der VM haben beide Benutzer
+  den dunklen Modus, und abmelden durfte ich nicht).
