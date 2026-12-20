@@ -38,3 +38,63 @@ pub fn from_fd(ctx: &xkb::Context, fd: &OwnedFd, size: u32) -> Option<xkb::Keyma
     unsafe { libc::munmap(ptr, size) };
     keymap
 }
+
+/// Whether a shortcut modifier is held: Ctrl, Alt or Super (Logo). A key
+/// pressed with one of them (Super+T, Ctrl+Alt+Del, …) is no input: it
+/// neither types into a password nor sends it. AltGr is the third level,
+/// not Alt, and still types (`@`, `€`, `{` on a German keyboard).
+pub fn is_shortcut(state: &xkb::State) -> bool {
+    [xkb::MOD_NAME_CTRL, xkb::MOD_NAME_ALT, xkb::MOD_NAME_LOGO]
+        .into_iter()
+        .any(|name| state.mod_name_is_active(name, xkb::STATE_MODS_EFFECTIVE))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // evdev codes; xkb adds 8.
+    const KEY_Q: u32 = 16;
+    const KEY_E: u32 = 18;
+    const KEY_LEFTCTRL: u32 = 29;
+    const KEY_LEFTALT: u32 = 56;
+    const KEY_RIGHTALT: u32 = 100;
+    const KEY_LEFTMETA: u32 = 125;
+
+    fn german() -> xkb::State {
+        let ctx = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+        let keymap =
+            xkb::Keymap::new_from_names(&ctx, "", "", "de", "", None, xkb::KEYMAP_COMPILE_NO_FLAGS)
+                .expect("compile de keymap (needs xkb data installed)");
+        xkb::State::new(&keymap)
+    }
+
+    fn hold(state: &mut xkb::State, key: u32) {
+        state.update_key(xkb::Keycode::new(key + 8), xkb::KeyDirection::Down);
+    }
+
+    #[test]
+    fn plain_keys_are_no_shortcut() {
+        let state = german();
+        assert!(!is_shortcut(&state));
+        assert_eq!(state.key_get_utf8(xkb::Keycode::new(KEY_Q + 8)), "q");
+    }
+
+    #[test]
+    fn ctrl_alt_and_super_make_a_shortcut() {
+        for modifier in [KEY_LEFTCTRL, KEY_LEFTALT, KEY_LEFTMETA] {
+            let mut state = german();
+            hold(&mut state, modifier);
+            assert!(is_shortcut(&state), "modifier {modifier}");
+        }
+    }
+
+    #[test]
+    fn altgr_still_types_the_third_level() {
+        let mut state = german();
+        hold(&mut state, KEY_RIGHTALT);
+        assert!(!is_shortcut(&state));
+        assert_eq!(state.key_get_utf8(xkb::Keycode::new(KEY_Q + 8)), "@");
+        assert_eq!(state.key_get_utf8(xkb::Keycode::new(KEY_E + 8)), "€");
+    }
+}

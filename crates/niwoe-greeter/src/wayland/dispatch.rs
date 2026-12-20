@@ -136,13 +136,8 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                 let Some(xkb_state) = state.xkb_state.as_ref() else {
                     return;
                 };
-                // A shortcut (Super+T, Ctrl+Alt+Del, …) is no input: it
-                // neither types into the password nor sends it. AltGr is
-                // the third level, not Alt, and still types.
-                let shortcut = [xkb::MOD_NAME_CTRL, xkb::MOD_NAME_ALT, xkb::MOD_NAME_LOGO]
-                    .into_iter()
-                    .any(|name| xkb_state.mod_name_is_active(name, xkb::STATE_MODS_EFFECTIVE));
-                if shortcut {
+                // A shortcut (Super+T, Ctrl+Alt+Del, …) is no input.
+                if keymap::is_shortcut(xkb_state) {
                     return;
                 }
                 let code = xkb::Keycode::new(key + 8);

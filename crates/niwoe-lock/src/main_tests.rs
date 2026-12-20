@@ -139,6 +139,42 @@ fn typing_resets_failed_status_to_idle() {
     assert_eq!(state.password.as_str(), "a");
 }
 
+#[test]
+fn shortcuts_neither_type_nor_send() {
+    const KEY_LEFTCTRL: u32 = 29;
+    const KEY_LEFTALT: u32 = 56;
+    const KEY_LEFTMETA: u32 = 125;
+    for modifier in [KEY_LEFTCTRL, KEY_LEFTALT, KEY_LEFTMETA] {
+        let mut state = test_state();
+        state.session_locked = true;
+        state.password = Zeroizing::new("ab".to_string());
+        if let Some(xkb_state) = state.xkb_state.as_mut() {
+            xkb_state.update_key(xkb::Keycode::new(modifier + 8), xkb::KeyDirection::Down);
+        }
+        handle_key(&mut state, KEY_D);
+        handle_key(&mut state, KEY_BACKSPACE);
+        handle_key(&mut state, KEY_ENTER);
+        assert_eq!(state.password.as_str(), "ab", "modifier {modifier}");
+        assert!(state.auth_rx.is_none(), "modifier {modifier}");
+    }
+}
+
+#[test]
+fn altgr_types_the_third_level() {
+    const KEY_Q: u32 = 16;
+    const KEY_RIGHTALT: u32 = 100;
+    let ctx = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+    let keymap =
+        xkb::Keymap::new_from_names(&ctx, "", "", "de", "", None, xkb::KEYMAP_COMPILE_NO_FLAGS)
+            .expect("compile de keymap (needs xkb data installed)");
+    let mut xkb_state = xkb::State::new(&keymap);
+    xkb_state.update_key(xkb::Keycode::new(KEY_RIGHTALT + 8), xkb::KeyDirection::Down);
+    let mut state = test_state();
+    state.xkb_state = Some(xkb_state);
+    handle_key(&mut state, KEY_Q);
+    assert_eq!(state.password.as_str(), "@");
+}
+
 /// `NIWOE_LOCK_PREVIEW=out.png NIWOE_LOCK_WALLPAPER=pic.png` writes the lock
 /// screen as it looks over that picture (niri takes no screenshot while
 /// the session is locked). `NIWOE_LOCK_THEME=light` picks the mode.

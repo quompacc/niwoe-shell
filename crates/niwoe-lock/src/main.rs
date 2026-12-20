@@ -296,6 +296,12 @@ fn handle_key(state: &mut AppState, linux_key: u32) {
         return;
     }
 
+    // A shortcut (Super+T, Ctrl+Alt+Del, …) is no input: it neither types
+    // into the password nor sends it. AltGr still types.
+    if state.xkb_state.as_ref().is_some_and(keymap::is_shortcut) {
+        return;
+    }
+
     let xkb_key = xkb::Keycode::new(linux_key + 8);
     let sym = state
         .xkb_state
