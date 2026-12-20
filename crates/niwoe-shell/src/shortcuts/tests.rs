@@ -189,6 +189,9 @@ fn the_shipped_shortcuts_are_grouped_in_page_order() {
     assert_eq!(find("Zu Arbeitsbereich 3").group, Group::Workspaces);
     assert_eq!(find("Bildschirm sperren").group, Group::System);
     assert_eq!(find("Lauter").keys, ["Lauter"]);
+    let shot = find("Bildschirmfoto oder -video aufnehmen");
+    assert_eq!(shot.group, Group::System);
+    assert_eq!(shot.keys, ["Druck"]);
     // The switcher's own bindings are part of the list.
     assert_eq!(find("Zum nächsten Fenster wechseln").keys, ["Alt", "Tab"]);
     // Every key once.
