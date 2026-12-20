@@ -200,8 +200,27 @@ Sperre und Desktop wirken wie aus einem Guss; noch nicht gebaut.
 Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Glaskarte oben rechts
 im Stil des Hubs: Abschnitte TON (Lautstärke als Pille, Gerät rechts in der
 Überschrift), VERBINDUNGEN (Kacheln, zwei pro Reihe, Symbolfeld leuchtet,
-wenn an), Arbeitsbereich als Zeile, SITZUNG (Sperren, Abmelden, Ausschalten;
-daneben „Alle Einstellungen ›“). Die Karte ist so hoch wie ihr Inhalt.
+wenn an), Arbeitsbereich als Zeile, SITZUNG (daneben „Alle Einstellungen
+›“). Die Karte ist so hoch wie ihr Inhalt.
+
+- SITZUNG zeigt alle fünf Aktionen (Nutzer, 20.12.2026), als gleichwertige
+  Kacheln mit Symbol über kurzem Text in zwei Reihen: Sperren, Bereitschaft,
+  Abmelden; darunter Neu starten, Ausschalten. Jede Reihe teilt die Breite
+  gleich. Fünf in einer Reihe ließen etwa 62 px je Kachel, zu schmal für
+  „Bereitschaft“. Alle Symbole in der Textfarbe, keine Warnfarbe.
+- Dieselben Aktionen, dieselbe Reihenfolge und dieselbe Ausführung wie auf
+  der Seite „Energie“. Sperren wirkt sofort; die anderen wollen zweimal
+  gewählt werden, die Kachel heißt dazwischen „Bestätigen“.
+- Bereitschaft erscheint nur, wenn elogind sie anbietet (`CanSuspend` „yes“
+  oder „challenge“); abgefragt beim Start der Shell und beim Öffnen.
+- Wartet ein Neustart auf ein Update, ist „Neu starten“ im Akzent gerahmt,
+  sein Symbol im Akzent, und unter den Kacheln steht „Ein Neustart schließt
+  ein Update ab.“ (oder der Grund aus der Markierung). Auf der Seite
+  „Energie“ trägt die Zeile den Untertitel „Schließt ein Update ab“. Quellen:
+  ein neuerer installierter Kernel als der laufende (`/usr/lib/modules` mit
+  `/boot/vmlinuz-<version>`) und die Markierung
+  `/run/niwoe/restart-required` des späteren Updaters. Gelesen beim Start
+  und beim Öffnen, nie im Takt.
 
 ## Hub
 
