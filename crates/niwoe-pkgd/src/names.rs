@@ -1,7 +1,8 @@
 //! Package names from callers. Nothing a caller sends reaches xbps unless
 //! it passed this check: ASCII letters and digits plus `+ - . _`, starting
 //! with a letter or digit (so never an option), bounded in length and
-//! count. Version patterns (`foo>=1`), paths and file names are refused.
+//! count. Version patterns (`foo>=1`), exact versions (`foo-1.0_1`),
+//! paths and file names are refused.
 
 /// Void's longest package names are around 50 characters.
 pub const MAX_NAME_LEN: usize = 96;
@@ -38,6 +39,8 @@ pub fn valid_name(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.' | b'_'))
         && !name.contains("..")
         && !name.ends_with(".xbps")
+        // `foo-1.0_1` is how xbps writes an exact version, not a name.
+        && crate::parse::split_pkgver(name).is_none()
 }
 
 /// Packages the store may never remove, and never let an installation
@@ -133,6 +136,9 @@ mod tests {
             "a\0b",
             "ä",
             "foo\u{200b}",
+            "cairo-1.18.6_1",
+            "linux6.18-6.18.69_1",
+            "xbps-0.60.7_1",
         ] {
             assert!(!valid_name(name), "{name:?}");
         }
