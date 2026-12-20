@@ -163,7 +163,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
 impl Dispatch<wl_pointer::WlPointer, ()> for AppState {
     fn event(
         state: &mut Self,
-        _: &wl_pointer::WlPointer,
+        pointer: &wl_pointer::WlPointer,
         event: wl_pointer::Event,
         _: &(),
         _: &Connection,
@@ -176,13 +176,23 @@ impl Dispatch<wl_pointer::WlPointer, ()> for AppState {
                 surface_x,
                 surface_y,
             } => {
-                if let Some(device) = &state.cursor_device {
-                    device.set_shape(serial, wp_cursor_shape_device_v1::Shape::Default);
+                match (&state.cursor_device, state.cursor_moved) {
+                    (Some(device), true) => {
+                        device.set_shape(serial, wp_cursor_shape_device_v1::Shape::Default);
+                    }
+                    // At the start the pointer rests in the middle of the
+                    // screen, on the wordmark: hidden until it moves.
+                    (Some(_), false) => {
+                        pointer.set_cursor(serial, None, 0, 0);
+                        state.cursor_hidden = Some(serial);
+                    }
+                    (None, _) => {}
                 }
                 state.pointer_on = Some(surface);
                 control::pointer_moved(state, Some((surface_x, surface_y)));
             }
             wl_pointer::Event::Leave { .. } => {
+                state.cursor_hidden = None;
                 state.pointer_on = None;
                 control::pointer_moved(state, None);
             }
@@ -190,7 +200,15 @@ impl Dispatch<wl_pointer::WlPointer, ()> for AppState {
                 surface_x,
                 surface_y,
                 ..
-            } => control::pointer_moved(state, Some((surface_x, surface_y))),
+            } => {
+                state.cursor_moved = true;
+                if let (Some(serial), Some(device)) =
+                    (state.cursor_hidden.take(), &state.cursor_device)
+                {
+                    device.set_shape(serial, wp_cursor_shape_device_v1::Shape::Default);
+                }
+                control::pointer_moved(state, Some((surface_x, surface_y)));
+            }
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),

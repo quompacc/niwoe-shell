@@ -72,8 +72,17 @@ pub fn valid_name(name: &str) -> bool {
 }
 
 /// The login names in `passwd` (its text), in file order.
+#[cfg(test)]
 pub fn parse(passwd: &str, range: UidRange, shells: Option<&[&str]>) -> Vec<String> {
-    let mut users = Vec::new();
+    accounts(passwd, range, shells)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect()
+}
+
+/// The login names in `passwd` with their uids, in file order.
+pub fn accounts(passwd: &str, range: UidRange, shells: Option<&[&str]>) -> Vec<(String, u32)> {
+    let mut users: Vec<(String, u32)> = Vec::new();
     for line in passwd.lines() {
         let fields: Vec<&str> = line.split(':').collect();
         let [name, _, uid, _, _, _, shell] = fields[..] else {
@@ -89,8 +98,8 @@ pub fn parse(passwd: &str, range: UidRange, shells: Option<&[&str]>) -> Vec<Stri
         if uid < range.min || uid > range.max || refused || !valid_name(name) {
             continue;
         }
-        if !users.iter().any(|u| u == name) {
-            users.push(name.to_string());
+        if !users.iter().any(|(u, _)| u == name) {
+            users.push((name.to_string(), uid));
         }
         if users.len() == MAX_USERS {
             break;
@@ -106,8 +115,8 @@ fn read_limited(path: &Path) -> io::Result<String> {
     Ok(text)
 }
 
-/// The users of this system.
-pub fn read() -> Vec<String> {
+/// The users of this system with their uids.
+pub fn read() -> Vec<(String, u32)> {
     let passwd = match read_limited(Path::new("/etc/passwd")) {
         Ok(text) => text,
         Err(error) => {
@@ -120,7 +129,7 @@ pub fn read() -> Vec<String> {
         .unwrap_or_default();
     let shells_text = read_limited(Path::new("/etc/shells")).ok();
     let list = shells_text.as_deref().map(shells);
-    parse(&passwd, range, list.as_deref())
+    accounts(&passwd, range, list.as_deref())
 }
 
 /// The file that remembers the last user.
@@ -160,6 +169,37 @@ impl Memory {
             .ok()?;
         let name = text.trim();
         users.iter().find(|u| *u == name).cloned()
+    }
+
+    /// Whether this is the first login screen since the machine started
+    /// (the boot picture comes before it); remembers this boot. After a
+    /// logout or a crash of the login it is not.
+    pub fn first_in_boot(&self) -> bool {
+        let Some(path) = self.path.as_ref().map(|p| p.with_file_name("boot-id")) else {
+            return true;
+        };
+        let Ok(boot) = std::fs::read_to_string("/proc/sys/kernel/random/boot_id") else {
+            return true;
+        };
+        let boot = boot.trim();
+        let mut seen = String::new();
+        let known = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+            .open(&path)
+            .and_then(|file| file.take(64).read_to_string(&mut seen))
+            .is_ok_and(|_| seen.trim() == boot);
+        if !known {
+            let written = niwoe_sys::atomic_file::write_atomic_in_place(
+                &path,
+                format!("{boot}\n").as_bytes(),
+                niwoe_sys::atomic_file::MODE_PRIVATE,
+            );
+            if let Err(error) = written {
+                tracing::warn!(%error, "boot not remembered");
+            }
+        }
+        !known
     }
 
     /// Remember `name` (only the name, nothing else).
@@ -252,6 +292,20 @@ eduard:x:1000:1000:Eduard:/home/eduard:/bin/bash
         // A name that is no longer a user is forgotten.
         assert_eq!(memory.recall(&users[..1]), None);
         assert!(memory.remember("../etc").is_err());
+        // The boot picture comes only before the first login screen of a
+        // boot, not after a logout.
+        assert!(memory.first_in_boot());
+        assert!(!memory.first_in_boot());
+        assert!(Memory::at(None).first_in_boot());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn accounts_carry_their_uid() {
+        let list = accounts(PASSWD, UidRange::default(), None);
+        assert_eq!(
+            list,
+            [("eduard".to_string(), 1000), ("gast".to_string(), 1001)]
+        );
     }
 }
