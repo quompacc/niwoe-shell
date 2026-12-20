@@ -9,6 +9,7 @@ edition = "2021"
 # the drawing of the clock, the glass card and the footer pills.
 [dependencies]
 niwoe-config = { path = "../niwoe-config" }
+niwoe-freetype = { path = "../niwoe-freetype" }
 niwoe-sys = { path = "../niwoe-sys" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }

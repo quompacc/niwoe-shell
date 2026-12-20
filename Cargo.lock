@@ -741,6 +741,7 @@ version = "0.5.1"
 dependencies = [
  "libc",
  "niwoe-config",
+ "niwoe-freetype",
  "niwoe-sys",
  "niwoe-tokens",
  "niwoe-ui",

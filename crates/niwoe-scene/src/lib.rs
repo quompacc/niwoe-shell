@@ -11,6 +11,7 @@ pub mod draw;
 pub mod keymap;
 pub mod layout_name;
 mod style;
+pub mod wordmark;
 
 pub use card::{
     bake_shadow, paint_card, paint_clock, paint_footer_pill, Card, FieldText, FooterPill, Layout,
