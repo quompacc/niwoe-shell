@@ -137,6 +137,7 @@ fn layout_panel(
             modules,
             unread: 0,
             dnd: false,
+            restart_pending: false,
             open: OpenButtons::default(),
         },
         theme,
@@ -154,7 +155,7 @@ fn layout_panel(
     (zones, layout.root)
 }
 
-fn zone<'a>(zones: &'a [ClickZone], id: &str) -> &'a ClickZone {
+pub(super) fn zone<'a>(zones: &'a [ClickZone], id: &str) -> &'a ClickZone {
     zones
         .iter()
         .find(|z| z.id.as_deref() == Some(id))
@@ -216,6 +217,7 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
             modules: &DEFAULT_MODULES,
             unread: 3,
             dnd: false,
+            restart_pending: false,
             open: OpenButtons::default(),
         },
         &theme,
@@ -475,7 +477,19 @@ fn action_for_id_as_click_screenshot() {
 }
 
 /// The bar drawn with `open` and every control in `state`: pixels and zones.
-fn render_buttons(open: OpenButtons, state: WidgetState) -> (Vec<u8>, Vec<ClickZone>, u32) {
+pub(super) fn render_buttons(
+    open: OpenButtons,
+    state: WidgetState,
+) -> (Vec<u8>, Vec<ClickZone>, u32) {
+    render_bar(open, state, false)
+}
+
+/// The same with or without a pending restart.
+pub(super) fn render_bar(
+    open: OpenButtons,
+    state: WidgetState,
+    restart_pending: bool,
+) -> (Vec<u8>, Vec<ClickZone>, u32) {
     let width = 1280u32;
     let height = PANEL_SURFACE_HEIGHT;
     let mut canvas = vec![0u8; (width * height * 4) as usize];
@@ -502,6 +516,7 @@ fn render_buttons(open: OpenButtons, state: WidgetState) -> (Vec<u8>, Vec<ClickZ
             modules: &DEFAULT_MODULES,
             unread: 0,
             dnd: false,
+            restart_pending,
             open,
         },
         &niwoe_config::ThemeConfig::default(),

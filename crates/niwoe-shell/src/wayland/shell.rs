@@ -224,6 +224,8 @@ pub(crate) struct PanelRenderSignature {
     pub(crate) workspace_window_counts: [u16; niwoe_config::MAX_WORKSPACES],
     /// Unread count, "Nicht stören", history open.
     pub(crate) bell: (usize, bool, bool),
+    /// The dot on the session button.
+    pub(crate) restart_pending: bool,
     pub(crate) focused_title: Option<String>,
     pub(crate) window_entries: Vec<PanelWindowEntry>,
     pub(crate) clock: String,

@@ -305,12 +305,13 @@ fn badge_text(unread: usize) -> Box<str> {
 }
 
 /// A round button in the right island: the bell (with its unread badge)
-/// and the session.
+/// and the session (with a dot while a restart finishes an update).
 struct RoundButton {
     id: &'static str,
     icon: Option<Pixmap>,
     active: bool,
     badge: Option<Box<str>>,
+    dot: bool,
 }
 
 impl Widget for RoundButton {
@@ -341,6 +342,18 @@ impl Widget for RoundButton {
                 Transform::identity(),
                 None,
             );
+        }
+        if self.dot {
+            let size = niwoe_tokens::Panel::DEFAULT.session_dot_size;
+            let dot = Rect {
+                x: area.x + area.width - size,
+                y: area.y,
+                width: size,
+                height: size,
+            };
+            if let Some(path) = rounded_rect_path(dot, size / 2) {
+                paint_fill(canvas, &path, theme.palette.accent);
+            }
         }
         let Some(badge) = &self.badge else {
             return;

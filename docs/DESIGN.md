@@ -221,6 +221,10 @@ wenn an), Arbeitsbereich als Zeile, SITZUNG (daneben „Alle Einstellungen
   `/boot/vmlinuz-<version>`) und die Markierung
   `/run/niwoe/restart-required` des späteren Updaters. Gelesen beim Start
   und beim Öffnen, nie im Takt.
+- Solange der Neustart wartet und das Statusmenü zu ist, trägt der
+  Sitzungs-Knopf der Leiste oben rechts einen kleinen Punkt im Akzent (wie
+  die Zahl an der Glocke); die Erklärung in Worten steht im Menü. Zur
+  Beurteilung durch den Nutzer, eigener Commit.
 
 ## Hub
 

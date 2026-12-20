@@ -148,6 +148,8 @@ pub(crate) struct PanelInputs<'a> {
     /// The bell: unread entries and "Nicht stören".
     pub unread: usize,
     pub dnd: bool,
+    /// A restart finishes an update: a dot on the session button.
+    pub restart_pending: bool,
     pub open: OpenButtons,
 }
 
@@ -189,3 +191,7 @@ include!("panel_view/render.rs");
 #[cfg(test)]
 #[path = "panel_view_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "panel_view/session_dot_tests.rs"]
+mod session_dot_tests;

@@ -28,6 +28,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         modules,
         unread,
         dnd,
+        restart_pending,
         open,
     } = input;
 
@@ -63,6 +64,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
             dnd,
             open: open.bell,
         },
+        restart_pending,
         theme,
     );
 
@@ -205,6 +207,7 @@ fn right_island(
     screenshot_icon: Option<Pixmap>,
     modules: &[niwoe_config::panel_preferences::PanelModule],
     bell: Bell,
+    restart_pending: bool,
     theme: &Theme,
 ) -> Container {
     use niwoe_config::panel_preferences::PanelModule;
@@ -322,12 +325,14 @@ fn right_island(
                         icon: icon(Symbol::Bell(bell.dnd), text),
                         active: bell.open,
                         badge: (bell.unread > 0 && !bell.open).then(|| badge_text(bell.unread)),
+                        dot: false,
                     }));
                     children.push(Box::new(RoundButton {
                         id: "panel-session",
                         icon: icon(Symbol::Power, text),
                         active: open.session,
                         badge: None,
+                        dot: restart_pending && !open.session,
                     }));
                 }
             }

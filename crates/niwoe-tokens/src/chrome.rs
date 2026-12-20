@@ -81,6 +81,9 @@ pub struct Panel {
     pub title_max_width: i32,
     /// Light edge along the top inside of an island (over white).
     pub island_highlight_alpha: u8,
+    /// The accent dot on the session button while a restart finishes an
+    /// update; the status menu says so in words.
+    pub session_dot_size: i32,
 }
 
 impl Panel {
@@ -108,6 +111,7 @@ impl Panel {
         tab_padding: 9,
         tab_gap: 5,
         tab_min_width: 32,
+        session_dot_size: 8,
         tab_icon_size: 16,
         tab_empty_alpha: 140,
         title_max_width: 320,

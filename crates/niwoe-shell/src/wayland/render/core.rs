@@ -78,6 +78,7 @@ impl NiwoeShell {
                 self.notifications.center.dnd(),
                 self.notifications.history_open,
             ),
+            restart_pending: self.power.session.restart.is_some(),
             focused_title: self.compositor.focused_title.clone(),
             window_entries,
             clock: clock.to_string(),
@@ -297,6 +298,7 @@ impl NiwoeShell {
             modules: self.settings.panel_settings.effective(),
             unread: self.notifications.center.unread(),
             dnd: self.notifications.center.dnd(),
+            restart_pending: self.power.session.restart.is_some(),
             open,
         };
         self.bar.drawn_open = open;

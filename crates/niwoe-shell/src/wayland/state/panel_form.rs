@@ -31,6 +31,7 @@ impl NiwoeShell {
             modules: self.settings.panel_settings.effective(),
             unread: self.notifications.center.unread(),
             dnd: self.notifications.center.dnd(),
+            restart_pending: false,
             open: self.open_buttons(),
         }
     }
