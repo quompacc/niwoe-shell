@@ -53,6 +53,7 @@ mod settings_view;
 mod shortcuts;
 mod spawn;
 mod status_notifier;
+mod status_notifier_icon;
 mod status_notifier_popup;
 mod surface_memory;
 mod sysinfo;

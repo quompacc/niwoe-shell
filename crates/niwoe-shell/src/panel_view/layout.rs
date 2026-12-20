@@ -280,6 +280,9 @@ fn right_island(
                     .take(tray_capacity.min(SNI_PANEL_IDS.len()))
                     .enumerate()
                 {
+                    // A themed icon in the bar's ink; else the item's own
+                    // raster icon in its colours (a silhouette of a logo
+                    // says nothing).
                     let icon = item
                         .icon_name
                         .as_deref()
@@ -288,7 +291,8 @@ fn right_island(
                         .map(|mut icon| {
                             tint_pixmap_premul(&mut icon, text);
                             icon
-                        });
+                        })
+                        .or_else(|| item.icon_pixmap.as_ref().and_then(|p| p.to_pixmap()));
                     children.push(Box::new(PanelChip::new(
                         SNI_PANEL_IDS[idx],
                         status_notifier_label(item).into_boxed_str(),

@@ -25,6 +25,8 @@ pub(crate) struct StatusNotifierItem {
     /// The application's own name for the item (`Id`).
     pub id: Option<String>,
     pub icon_name: Option<String>,
+    /// The raster icon (`IconPixmap`), for items without a themed one.
+    pub icon_pixmap: Option<Arc<crate::status_notifier_icon::TrayPixmap>>,
     pub menu_path: Option<String>,
     /// The item only has a menu: a left click opens it (`ItemIsMenu`).
     pub item_is_menu: bool,

@@ -329,6 +329,7 @@ async fn resolve_item_details(
         title: None,
         id: None,
         icon_name: None,
+        icon_pixmap: None,
         menu_path: None,
         item_is_menu: false,
     };
@@ -343,6 +344,17 @@ async fn resolve_item_details(
     item.title = read_string_property(&proxy, service, "Title").await;
     item.id = read_string_property(&proxy, service, "Id").await;
     item.icon_name = read_string_property(&proxy, service, "IconName").await;
+    item.icon_pixmap = proxy
+        .get_property::<Vec<(i32, i32, Vec<u8>)>>("IconPixmap")
+        .await
+        .ok()
+        .and_then(|images| {
+            crate::status_notifier_icon::TrayPixmap::from_argb(
+                &images,
+                niwoe_tokens::Panel::DEFAULT.status_icon_size as u32,
+            )
+        })
+        .map(Arc::new);
     item.menu_path = read_object_path_property(&proxy, service, "Menu").await;
     item.item_is_menu = proxy.get_property::<bool>("ItemIsMenu").await.unwrap_or(false);
     item
