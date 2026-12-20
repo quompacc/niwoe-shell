@@ -3,6 +3,85 @@
 Stand: 20.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Nächster Schritt: Mittwoch, 23.12.2026
+
+Der Nutzer hat am 20.12.2026 entschieden, wegen des Wochenlimits (76 %
+verbraucht, Rücksetzung Mittwoch früh) bis dahin nichts Großes mehr zu
+starten. Am Mittwoch in dieser Reihenfolge:
+
+**A. Sicherheitsfixes in der VM nachprüfen** (ein Agent, Hauptbaum).
+In der VM läuft noch der **alte** Dienst: bis zum Einspielen dort bei einem
+Update nicht „Abbrechen“ drücken.
+
+1. Im Void-Container bauen, dann einspielen (alte Fassungen als
+   `*.vor-sicherheit`): `/usr/libexec/niwoe-pkgd`, die Shell
+   (`niwoe-shell`, Client geändert), `system/pkgd/org.niwoe.packages.policy`
+   nach `/usr/share/polkit-1/actions/`; Bus mit `ReloadConfig` neu laden.
+   Besser: das Paket `niwoe-pkgd` statt der Handkopie installieren (Punkt 11).
+2. Update über die Seite „Updates“: Phase `downloading` ist abbrechbar, ein
+   Abbruch dort installiert nichts; ab `unpacking` ist der Knopf aus und
+   `Cancel` wird abgelehnt. Dafür braucht es ein offenes Update (sonst ein
+   Paket gezielt zurücksetzen oder `Install` eines Testpakets).
+3. Während der Transaktion `niwoe-pkgd` mit `kill -9` beenden: xbps läuft
+   zu Ende (`/var/log/niwoe-pkgd/xbps.out` wächst); der nächste Auftrag
+   repariert zuerst.
+4. polkit-Dialog zeigt bei Install/Remove die Paketnamen; Remove fragt
+   jedes Mal, Install innerhalb des keep-Fensters nicht (belegt die Annahme
+   zu `auth_admin_keep`). Den neuen Dialog auch im hellen Modus ansehen.
+5. `Remove(["base-system"])` und `Remove(["niri"])` → `protected`.
+6. Gefälschtes Signal an den Busnamen der Shell wird ignoriert.
+7. Leerlauf-Ende nach 60 s: Name sofort frei, neuer Aufruf startet neu.
+8. Rechte: `/var/log/niwoe-pkgd` 0700, Dateien 0600.
+9. Nicht möglich in dieser VM: Btrfs-`/` (ext4). Bleibt offen bis niwoe-os.
+10. Proxy/Spiegel mit `xbps-fetch` (gleiche Quellen aus `/etc/xbps.d`).
+11. Pakete aus dem eigenen Repo in der VM installieren (bisher nur
+    Container). Signiert wird nur auf dem Host mit dem Schlüssel des
+    Nutzers; der Schlüssel kommt nie in die VM.
+
+VM-Regeln wie immer: nicht ausschalten, Viewer offen lassen, 1920×1080,
+Passwort nur aus `~/.config/niwoe-vm.env`, Sicherung vor dem Update liegt
+unter `~/VMs/sicherung/niwoe-void.vor-vollupdate.qcow2`.
+
+**B. Kleine Befunde aus dem vollen Update** (im selben Lauf oder danach):
+
+- Splash zeigt beim Neustart „Wird ausgeschaltet“ statt „Wird neu
+  gestartet“ (`05-niwoe-splash.sh`, Prüfung `[ -x /etc/runit/reboot ]`;
+  Ursache unklar).
+- Nach Esc aus den Einstellungen öffnet erst der zweite Klick das
+  Statusmenü.
+- „Alle aktualisieren“ ausblenden, wenn alles aktuell ist (DESIGN.md:
+  Nichtverfügbares nicht zeigen).
+- Hub-Treffer „Updates“ hat ein anderes Symbol als die Seitenleiste.
+- Protokoll von `niwoe-pkgd` ist ohne syslog nicht nachlesbar (für
+  niwoe-os: socklog oder eigenes Protokollziel).
+- Alter Kernel bleibt in `/boot` (`vkpurge`; Punkt für niwoe-os).
+- Die aufgezeichnete xbps-Ausgabe des vollen Updates liegt nur im
+  Scratchpad und kann weg sein; bei Bedarf beim nächsten Update neu
+  aufzeichnen und als Testdaten ablegen.
+
+**C. Homepage** (eigenes Repo, siehe unten „Homepage“).
+
+**D. Danach anhalten:** Ergebnis melden und auf die Abnahme von Phase 5
+warten. Erst dann der Store.
+
+### Homepage (Stand 20.12.2026)
+
+- Lokal: `/home/eduard/Projekte/niwoe-homepage`, statische Seite deutsch
+  und englisch, vom Nutzer abgenommen („passt, sieht gut aus“), mit
+  Abschnitt „Warum Void Linux“. Lizenz wie die Shell (GPL-3.0-or-later).
+  Das Hintergrundbild mit dem Kompass bleibt (Entscheidung des Nutzers).
+- GitHub: `quompacc/niwoe`, **privat und leer**, als `origin` eingetragen,
+  nichts gepusht. Spätere Adresse: `quompacc.github.io/niwoe/`.
+- Vor der Veröffentlichung (Liste in `README.md` und `BILDER.md` dort):
+  sieben Bilder mit neutralem Demo-Benutzer neu aufnehmen (zeigen den
+  Benutzernamen der VM bzw. den Prozessor des Rechners), Git-Geschichte
+  neu beginnen (alte Bilder stecken darin), absolute Adressen eintragen,
+  `noindex` entfernen, `404.html` an den Unterpfad anpassen, ohne
+  JavaScript prüfen (Bilder unter der ersten Ansicht blieben im Test leer),
+  README der Shell aktualisieren („Status: Phase 0“).
+- **Pushen, öffentlich schalten und Pages einschalten nur nach erneuter
+  Rückfrage beim Nutzer.**
+
 ## Reihenfolge ab jetzt (Entscheidung des Nutzers, 20.12.2026)
 
 „Der Hardware-Test geschieht als Installation auf dem Arbeitsrechner des
@@ -17,8 +96,11 @@ fertig sein.“ Daraus folgt die Reihenfolge:
    ist gemacht (unten). **Teil 1, der Update-Dienst `niwoe-pkgd` mit
    der Seite „Updates“, ist gebaut und in der VM mit einem vollen
    Systemupdate über die Oberfläche geprüft** (unten, „Volles Update in der
-   VM“). Offen vor der Freigabe: Befund H1 (Punkt ohne Rückkehr kommt bei
-   xbps zu spät, wird in einem eigenen Zweig behoben).
+   VM“). Die Befunde der Sicherheitsprüfung (darunter H1) sind behoben
+   und im Container geprüft, **in der VM noch nicht**. Teil 2, Pakete und
+   signiertes Repo, ist gebaut und im Container geprüft. **Phase 5 ist vom
+   Nutzer noch nicht abgenommen; der Store beginnt erst nach seiner
+   Freigabe** (Regel 8).
 3. Store „Programme“ im Hub (Entwurf abgenommen, siehe unten).
 4. Eigener Dateidialog (Entscheidung des Nutzers, 20.12.2026: die
    Dateidialoge der Programme „machen unsere ganze Arbeit kaputt“):
