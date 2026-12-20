@@ -19,10 +19,10 @@ pub use events::{spawn_event_stream, EventStream};
 
 pub use niri_ipc::state::EventStreamStatePart;
 use niri_ipc::{state::EventStreamState, Reply, Request, Response};
-pub use niri_ipc::{Action, Event, Window, Workspace, WorkspaceReferenceArg};
+pub use niri_ipc::{Action, Event, Window, WindowLayout, Workspace, WorkspaceReferenceArg};
 pub use niri_ipc::{
-    ConfiguredMode, Mode, ModeToSet, Output, OutputAction, OutputConfigChanged, ScaleToSet,
-    Transform,
+    ConfiguredMode, LogicalOutput, Mode, ModeToSet, Output, OutputAction, OutputConfigChanged,
+    ScaleToSet, Transform,
 };
 
 /// How long one request may wait for niri to take or answer it. niri
@@ -171,6 +171,33 @@ pub fn outputs(path: &Path) -> io::Result<Vec<Output>> {
             outputs.sort_by(|a, b| a.name.cmp(&b.name));
             Ok(outputs)
         }
+        Ok(other) => Err(unexpected(other)),
+        Err(message) => Err(io::Error::other(message)),
+    }
+}
+
+/// All windows niri knows (the screenshot tool asks once when it opens).
+pub fn windows(path: &Path) -> io::Result<Vec<Window>> {
+    match request(path, &Request::Windows)? {
+        Ok(Response::Windows(windows)) => Ok(windows),
+        Ok(other) => Err(unexpected(other)),
+        Err(message) => Err(io::Error::other(message)),
+    }
+}
+
+/// All workspaces niri knows.
+pub fn workspaces(path: &Path) -> io::Result<Vec<Workspace>> {
+    match request(path, &Request::Workspaces)? {
+        Ok(Response::Workspaces(workspaces)) => Ok(workspaces),
+        Ok(other) => Err(unexpected(other)),
+        Err(message) => Err(io::Error::other(message)),
+    }
+}
+
+/// The output with the keyboard focus, if any.
+pub fn focused_output(path: &Path) -> io::Result<Option<Output>> {
+    match request(path, &Request::FocusedOutput)? {
+        Ok(Response::FocusedOutput(output)) => Ok(output),
         Ok(other) => Err(unexpected(other)),
         Err(message) => Err(io::Error::other(message)),
     }
