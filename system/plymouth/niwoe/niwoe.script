@@ -6,8 +6,9 @@
 # runner and one line of text. Values: docs/DESIGN.md, "Boot und Login";
 # the images come from ../generate.sh.
 #
-# Layout: the wordmark's 56 px line is centred vertically (top at 512 of
-# 1080), everything else hangs below the centre at fixed distances in
+# Layout (niwoe_tokens::Boot): the ink of the wordmark is centred on the
+# screen, exactly as the login draws it; the bar hangs Boot::bar_gap (28)
+# below the ink, everything else hangs from the bar at fixed distances in
 # pixels times the image scale. Plymouth centres every screen on the same
 # middle point, so Window.GetX/GetWidth of the smallest screen give the
 # centre of all of them.
@@ -16,8 +17,10 @@
 # nothing is reloaded or flickers.
 
 # --- Base colour #0b0f17 (Palette::DARK.background) -------------------------
-Window.SetBackgroundTopColor(0.0431, 0.0588, 0.0902);
-Window.SetBackgroundBottomColor(0.0431, 0.0588, 0.0902);
+# Plymouth truncates colour * 255, so (n + 0.5) / 255 gives exactly
+# 11, 15, 23 (the text console uses the same colour, see system/grub).
+Window.SetBackgroundTopColor(0.0451, 0.0608, 0.0922);
+Window.SetBackgroundBottomColor(0.0451, 0.0608, 0.0922);
 
 # --- Scale and centre -----------------------------------------------------
 if (Window.GetHeight() >= 1800)
@@ -39,48 +42,54 @@ fun img(name)
 cx = Window.GetX() + Window.GetWidth() / 2;
 cy = Window.GetY() + Window.GetHeight() / 2;
 
-fun place(sprite, image, top)
-  {
-    sprite.SetPosition(Math.Int(cx - image.GetWidth() / 2), Math.Int(cy + top * scale), 10);
-  }
-
-# --- Wordmark ------------------------------------------------------------
+# --- Wordmark: ink centred -------------------------------------------------
 mark.image = img("wordmark");
 mark.sprite = Sprite(mark.image);
-place(mark.sprite, mark.image, -28);
+mark.y = Math.Int(cy - mark.image.GetHeight() / 2);
+mark.sprite.SetPosition(Math.Int(cx - mark.image.GetWidth() / 2), mark.y, 10);
 
-# --- Track and runner (top 60 px below the centre, 600 of 1080) ----------
+# Top of the bar: Boot::bar_gap below the ink. Everything below hangs
+# from here.
+bar_y = mark.y + mark.image.GetHeight() + 28 * scale;
+
+fun place(sprite, image, top)
+  {
+    sprite.SetPosition(Math.Int(cx - image.GetWidth() / 2), bar_y + top * scale, 10);
+  }
+
+# --- Track and runner ------------------------------------------------------
 track.image = img("track");
 track.sprite = Sprite(track.image);
-place(track.sprite, track.image, 60);
+place(track.sprite, track.image, 0);
 track.x = Math.Int(cx - track.image.GetWidth() / 2);
-track.y = Math.Int(cy + 60 * scale);
+track.y = bar_y;
 
 runner.image = img("runner");
 runner.sprite = Sprite(runner.image);
 runner.travel = track.image.GetWidth() - runner.image.GetWidth();
 runner.sprite.SetPosition(track.x, track.y, 11);
-# 50 refreshes per second; 55 frames is 1.1 s per direction.
-runner.frames = 55;
+# 50 refreshes per second; Boot::bar_period_ms 1400 is 70 frames per run.
+runner.frames = 70;
 runner.tick = 0;
 
-# --- Shutdown and reboot line (top 88 px below the centre) ---------------
+# --- Shutdown and reboot line (24 px under the bar) ----------------------
 shutdown.image = img("shutdown");
 shutdown.sprite = Sprite(shutdown.image);
-place(shutdown.sprite, shutdown.image, 88);
+place(shutdown.sprite, shutdown.image, 28);
 reboot.image = img("reboot");
 reboot.sprite = Sprite(reboot.image);
-place(reboot.sprite, reboot.image, 88);
+place(reboot.sprite, reboot.image, 28);
 
-# --- Password pill (pill top 60 px below the centre, ring 4 px around) ----
+# --- Password pill (in place of the bar: pill top = bar top, ring 4 px
+# around), the line 16 px under the ring ------------------------------------
 pill.image = img("password");
 pill.sprite = Sprite(pill.image);
-place(pill.sprite, pill.image, 56);
+place(pill.sprite, pill.image, -4);
 pill.x = Math.Int(cx - pill.image.GetWidth() / 2);
 
 encrypted.image = img("encrypted");
 encrypted.sprite = Sprite(encrypted.image);
-place(encrypted.sprite, encrypted.image, 128);
+place(encrypted.sprite, encrypted.image, 68);
 
 dot.image = img("dot");
 dot.max = 24;
@@ -88,7 +97,7 @@ for (i = 0; i < dot.max; i++)
   {
     dot.sprite[i] = Sprite(dot.image);
     # Ring 4 + inset 18 + lock 14 + gap 14 = 50; each dot 8 + gap 6.
-    dot.sprite[i].SetPosition(pill.x + (50 + i * 14) * scale, Math.Int(cy + 80 * scale), 12);
+    dot.sprite[i].SetPosition(pill.x + (50 + i * 14) * scale, bar_y + 20 * scale, 12);
     dot.sprite[i].SetOpacity(0);
   }
 
@@ -122,10 +131,10 @@ fun show_message_line()
     global.message.image = Image.Text(message.text, 0.604, 0.647, 0.722, 1, "Inter 13px");
     message.sprite.SetImage(message.image);
     if (state == "normal")
-      top = 88;
+      top = 28;
     else
-      top = 128;
-    message.sprite.SetPosition(Math.Int(cx - message.image.GetWidth() / 2), Math.Int(cy + top * scale), 13);
+      top = 68;
+    message.sprite.SetPosition(Math.Int(cx - message.image.GetWidth() / 2), bar_y + top * scale, 13);
     message.sprite.SetOpacity(1);
   }
 
@@ -202,7 +211,7 @@ fun display_question_callback(prompt, entry)
     update_state();
     global.answer.image = Image.Text(entry, 0.910, 0.925, 0.953, 1, "Inter 15px");
     answer.sprite.SetImage(answer.image);
-    answer.sprite.SetPosition(pill.x + 50 * scale, Math.Int(cy + 84 * scale - answer.image.GetHeight() / 2), 12);
+    answer.sprite.SetPosition(pill.x + 50 * scale, Math.Int(bar_y + 24 * scale - answer.image.GetHeight() / 2), 12);
     answer.sprite.SetOpacity(1);
   }
 
