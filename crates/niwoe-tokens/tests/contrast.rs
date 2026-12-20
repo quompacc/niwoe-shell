@@ -127,3 +127,41 @@ fn muted_text_stays_readable_on_glass_over_any_blurred_wallpaper() {
         }
     }
 }
+
+#[test]
+fn key_caps_stay_readable_on_glass_rows_and_settings_cards() {
+    let cap = niwoe_tokens::Keycap::DEFAULT;
+    let hub = niwoe_tokens::Hub::DEFAULT;
+    let levels: Vec<u8> = (0..=255).step_by(15).collect();
+    let tint = |p: Palette, alpha: u8, under: Color| composite_alpha(p.text, under, alpha);
+    for p in [Palette::DARK, Palette::LIGHT] {
+        let mut surfaces = vec![p.surface_alt];
+        for &darkest in &levels {
+            for &brightest in levels.iter().filter(|&&b| b >= darkest) {
+                let alpha = niwoe_tokens::glass_alpha(
+                    p,
+                    niwoe_tokens::Backdrop::Blurred { darkest, brightest },
+                );
+                for grey in [darkest, brightest] {
+                    surfaces.push(composite_alpha(
+                        p.surface,
+                        Color::rgb(grey, grey, grey),
+                        alpha,
+                    ));
+                }
+            }
+        }
+        for surface in surfaces {
+            // A cap on the surface, on a selected result row, and that row
+            // under the pointer.
+            for under in [
+                surface,
+                tint(p, hub.selected_alpha, surface),
+                tint(p, hub.fill_alpha, tint(p, hub.selected_alpha, surface)),
+            ] {
+                let face = tint(p, cap.fill_alpha, under);
+                assert!(ratio(p.text, face) >= 4.5, "{}", ratio(p.text, face));
+            }
+        }
+    }
+}

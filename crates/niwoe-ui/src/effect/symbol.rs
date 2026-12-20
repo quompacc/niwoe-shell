@@ -54,6 +54,8 @@ pub enum Symbol {
     /// "‹ Hub" on the Hub's wide pages.
     ChevronLeft,
     Power,
+    /// The settings page "Tastenkürzel": two keys side by side.
+    Shortcut,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -403,7 +405,8 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Refresh
             | Symbol::Info
             | Symbol::ChevronLeft
-            | Symbol::Power => settings_artwork(symbol, &mut path),
+            | Symbol::Power
+            | Symbol::Shortcut => settings_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);
@@ -501,6 +504,7 @@ mod tests {
             Symbol::Info,
             Symbol::ChevronLeft,
             Symbol::Power,
+            Symbol::Shortcut,
             Symbol::ChevronUp,
             Symbol::ChevronDown,
             Symbol::Lock,

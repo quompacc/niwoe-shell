@@ -1,6 +1,6 @@
 //! Artwork of the settings navigation (Round 5 draft): design, wallpaper,
-//! pointer, power, updates, overview; the power symbol also serves the
-//! login's "Ausschalten". On the same 24-unit grid as the rest.
+//! pointer, power, updates, overview, shortcuts; the power symbol also
+//! serves the login's "Ausschalten". On the same 24-unit grid as the rest.
 use super::{rect, Symbol};
 use tiny_skia::PathBuilder;
 
@@ -71,6 +71,15 @@ pub(super) fn settings_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.move_to(14.5, 6.5);
             path.line_to(9., 12.);
             path.line_to(14.5, 17.5);
+        }
+        Symbol::Shortcut => {
+            // Two keys, each with its letter as a short stroke.
+            rect(path, 2.5, 7., 11., 17.);
+            rect(path, 13., 7., 21.5, 17.);
+            path.move_to(5.5, 10.5);
+            path.line_to(8., 10.5);
+            path.move_to(16., 10.5);
+            path.line_to(18.5, 10.5);
         }
         _ => {}
     }
