@@ -2,7 +2,10 @@
 <!DOCTYPE policyconfig PUBLIC
  "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
-<!-- Install to /usr/share/polkit-1/actions/. Reasons: docs/update-dienst.md -->
+<!-- Install to /usr/share/polkit-1/actions/. Reasons: docs/update-dienst.md
+     $(packages) and $(count) come from the service (CheckAuthorization
+     details: the names asked for, cut, and their number); polkit fills
+     them in before the dialog shows the message. -->
 <policyconfig>
   <vendor>NIWOE</vendor>
 
@@ -25,6 +28,8 @@
     <description xml:lang="en">Install updates</description>
     <message>Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.</message>
     <message xml:lang="en">Authentication is required to install updates.</message>
+    <!-- "keep": the user confirmed that an update needs one password for
+         a few minutes (e.g. xbps first, then the rest). -->
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
@@ -35,8 +40,8 @@
   <action id="org.niwoe.packages.install">
     <description>Programme installieren</description>
     <description xml:lang="en">Install programs</description>
-    <message>Zum Installieren von Programmen ist das Passwort eines Administrators nötig.</message>
-    <message xml:lang="en">Authentication is required to install programs.</message>
+    <message>Zum Installieren von $(count) Programm(en) ist das Passwort eines Administrators nötig: $(packages)</message>
+    <message xml:lang="en">Authentication is required to install $(count) program(s): $(packages)</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
@@ -47,12 +52,13 @@
   <action id="org.niwoe.packages.remove">
     <description>Programme entfernen</description>
     <description xml:lang="en">Remove programs</description>
-    <message>Zum Entfernen von Programmen ist das Passwort eines Administrators nötig.</message>
-    <message xml:lang="en">Authentication is required to remove programs.</message>
+    <message>Zum Entfernen von $(count) Programm(en) samt allem, was nur sie brauchten, ist das Passwort eines Administrators nötig: $(packages)</message>
+    <message xml:lang="en">Authentication is required to remove $(count) program(s) and what only they needed: $(packages)</message>
+    <!-- No "keep": every removal asks again, with its own names. -->
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
-      <allow_active>auth_admin_keep</allow_active>
+      <allow_active>auth_admin</allow_active>
     </defaults>
   </action>
 </policyconfig>
