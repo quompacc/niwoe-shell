@@ -109,6 +109,9 @@ fn power_action_row(
         symbol,
         if restart_pending {
             pal.accent
+        } else if id == "power-off" {
+            // Power off warns, as in the status menu.
+            pal.error
         } else {
             pal.text_dim
         },

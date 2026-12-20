@@ -40,6 +40,19 @@ fn shown(id: &str, state: &QuickSettingsState<'_>) -> bool {
 /// Session tiles from `top` in `x .. x + w`, and below them the restart
 /// note when a restart finishes an update. The label of an armed tile reads
 /// "Bestätigen"; choosing it again runs the action.
+/// The symbol's colour: power off warns in the error colour (approved
+/// draft), a restart that finishes an update is in the accent, the rest
+/// in the text colour.
+pub(super) fn symbol_color(id: &str, marked: bool, ink: &Ink) -> niwoe_ui::style::Color {
+    if marked {
+        ink.accent
+    } else if id == "power-off" {
+        ink.error
+    } else {
+        ink.text
+    }
+}
+
 pub(super) fn draw(
     pm: &mut PixmapMut<'_>,
     ink: &Ink,
@@ -89,7 +102,7 @@ pub(super) fn draw(
                 cell.x + (cell.width - size) / 2,
                 icon_y,
                 size,
-                if marked { ink.accent } else { ink.text },
+                symbol_color(id, marked, ink),
             );
             let text = tile_label(id, label, state.armed);
             let room = cell.width - 2 * q.tile_padding;

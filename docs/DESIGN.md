@@ -207,7 +207,10 @@ wenn an), Arbeitsbereich als Zeile, SITZUNG (daneben „Alle Einstellungen
   Kacheln mit Symbol über kurzem Text in zwei Reihen: Sperren, Bereitschaft,
   Abmelden; darunter Neu starten, Ausschalten. Jede Reihe teilt die Breite
   gleich. Fünf in einer Reihe ließen etwa 62 px je Kachel, zu schmal für
-  „Bereitschaft“. Alle Symbole in der Textfarbe, keine Warnfarbe.
+  „Bereitschaft“. Das Symbol von „Ausschalten“ steht in der Warnfarbe
+  (`error`), wie im abgenommenen Entwurf (Entscheidung des Nutzers,
+  20.12.2026); die anderen Symbole in der Textfarbe. Auf der Seite
+  „Energie“ ebenso.
 - Dieselben Aktionen, dieselbe Reihenfolge und dieselbe Ausführung wie auf
   der Seite „Energie“. Sperren wirkt sofort; die anderen wollen zweimal
   gewählt werden, die Kachel heißt dazwischen „Bestätigen“.

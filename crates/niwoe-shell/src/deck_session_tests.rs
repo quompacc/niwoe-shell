@@ -279,3 +279,38 @@ fn status_menu_previews() {
     }
     reset_keyboard_focus();
 }
+
+#[test]
+fn power_off_warns_in_the_error_colour_readable_in_both_modes() {
+    use niwoe_tokens::{chrome::SURFACE_ALPHA, contrast_ratio, glass::composite, Hub, Palette};
+    for p in [Palette::DARK, Palette::LIGHT] {
+        let config = theme(p);
+        let ink = Ink::new(
+            &crate::ui::tokens::glass_theme_from_config(&config),
+            &config,
+        );
+        let p = p.on_glass();
+        assert_eq!(
+            deck_session::symbol_color("power-off", false, &ink),
+            ink.error
+        );
+        assert_eq!(
+            deck_session::symbol_color("power-restart", true, &ink),
+            ink.accent
+        );
+        for id in ["power-lock", "power-sleep", "power-logout", "power-restart"] {
+            assert_eq!(deck_session::symbol_color(id, false, &ink), ink.text);
+        }
+        // The symbol on its tile over the darkest and the brightest
+        // wallpaper: at least 3:1 like any meaningful graphic.
+        for wallpaper in [
+            niwoe_tokens::Color::rgb(0, 0, 0),
+            niwoe_tokens::Color::rgb(255, 255, 255),
+        ] {
+            let glass = composite(p.surface, wallpaper, SURFACE_ALPHA);
+            let tile = composite(p.text, glass, Hub::DEFAULT.fill_alpha);
+            let value = contrast_ratio(p.error, tile);
+            assert!(value >= 3.0, "error on tile {value}");
+        }
+    }
+}
