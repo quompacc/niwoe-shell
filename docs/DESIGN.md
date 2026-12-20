@@ -221,6 +221,10 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
   Gruppen, rechts die Seite. Kopf: „‹ Hub“, Suchpille, Ortszeile, Titel.
   Esc führt zurück zur Startseite. Bedienelemente nutzen das Glas des Hubs;
   Hover und Auswahl machen sie deckender. Das gilt auch für die Leiste-Seite.
+- Die getönte Inhaltskarte einer Einstellungsseite ist auf jeder Seite
+  gleich groß (Nutzer, 20.12.2026): Sie füllt die Fläche unter dem Kopf,
+  unten mit demselben Abstand wie seitlich. Mehr Inhalt wird geblättert,
+  weniger Inhalt lässt die Karte unten leer.
 - Nicht im Hub: Räume, Bilder mit Überschrift, Aufgaben, Schnellschalter
   (Status-Knopf, „Nicht stören“ an der Glocke) und Sperren/Ausschalten
   (Sitzungs-Knopf).

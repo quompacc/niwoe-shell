@@ -557,9 +557,9 @@ Offen nach dem Audit:
   zum Abfangen von Klicks; Symbole im Hub legen pro Bild ein Pixmap an.
 - Lesbarkeit: Der Code ist im Audit gewachsen (62.999 → rund 68.400
   Rust-Zeilen), nicht geschrumpft.
-- In der VM: Programme unter `/usr/local/bin` sind der Stand `a5a8070`,
+- In der VM: Programme unter `/usr/local/bin` sind der Stand `7b88a27`,
   ältere liegen als `*.vor-audit`, `*.audit-1`, `*.audit-2`, `*.audit-3`
-  (Stand `1838ddb`) daneben;
+  (Stand `1838ddb`) und `*.audit-4` (Stand vor `de732e8`) daneben;
   `libnotify` installiert; tuigreet umgestellt (alte Datei
   `/etc/greetd/config.toml.vor-audit`); Suspend abgeschaltet.
 
@@ -576,6 +576,41 @@ Boot und Login (Entscheidung des Nutzers, 20.12.2026):
   (tuigreet bleibt Notlösung); GRUB-Einstellungen. Danach Test in der VM
   (Wunsch des Nutzers). Der Übergang von der Firmware ohne Flackern lässt
   sich nur auf echter Hardware mit UEFI prüfen.
+
+Einstellungen: Inhaltskarte immer gleich groß (Entscheidung des Nutzers,
+20.12.2026):
+
+- Die getönte Karte einer Einstellungsseite war so hoch wie ihr Inhalt und
+  sprang beim Wechsel der Seite. Jetzt füllt sie auf jeder Seite die ganze
+  Fläche unter dem Kopf, unten mit demselben Abstand wie seitlich
+  (`content_pad`, 32) (`de732e8`). Jede Seite hat genau eine Karte; die
+  Design-Seite nutzt jetzt denselben Baustein, das Token
+  `appearance_group_height` ist entfernt.
+- Folge: Listen mit Seiten zählen ihre Zeilen gegen die feste Karte und
+  zeigen auf 1040×700 eine Zeile weniger als bisher (z. B. Anzeige-Modi 1
+  statt 2, Standard-Apps 3 statt 4, Hintergründe 4 statt 6); auf
+  1200×820 nur Bluetooth und Audio je eine weniger. Vorher reichten diese
+  Listen bis an den unteren Rand der Hub-Karte. Die Energie-Seite rückt
+  ihre Abschnitte 8 statt 16 Pixel auseinander, sonst passt sie nicht in
+  die kleinste Fläche.
+- Tests: alle Seiten haben in 1200×820 und 1040×700 dasselbe Rechteck,
+  unten derselbe Abstand wie rechts; kein Element verlässt die Karte oder
+  wird gestaucht (auch auf allen Seiten der vollen Listen); leere Fläche
+  der Karte nimmt keinen Klick an.
+- Nebenbei (`7b88a27`): Zeilen und Fußlink der kleinen Popups richten sich
+  nach der Breite ihrer Karte statt nach 280; im 380 breiten Netzwerk-Popup
+  sitzt „Netzwerkeinstellungen ›“ jetzt am rechten Rand.
+- Gebaut und getestet (fmt, clippy, `cargo test`). In der VM gesehen
+  (1920×1080, Karte 1200×820): alle 14 Seiten in hell und dunkel, Karte
+  überall gleich, unten wie seitlich rund 32 Pixel. Energie: Leerlauf-Chip
+  per Klick auf 10 min, Klick in die leere Karte ohne Wirkung, per Tab und
+  Enter zurück auf 5 min. Anzeige: Modusliste per Klick auf und zu, per
+  Tab und Enter auf, Esc zu. Die Leiste-Seite hat keine getönte Karte und
+  bleibt wie sie ist. Das Netzwerk-Popup ist in der VM nicht angesehen.
+- Beobachtet, nicht behoben: Esc auf einer Einstellungsseite führte in der
+  VM zur Leiste-Seite statt zum Hub, nachdem die Leiste-Seite vorher
+  besucht war. Einmal schloss sich der Hub beim schnellen Wechsel
+  Benutzer → Updates; danach nicht wieder.
 
 ### Audit: Befunde (19.12.2026, vor der Behebung)
 
