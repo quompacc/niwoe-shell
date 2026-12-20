@@ -612,6 +612,28 @@ Einstellungen: Inhaltskarte immer gleich groß (Entscheidung des Nutzers,
   besucht war. Einmal schloss sich der Hub beim schnellen Wechsel
   Benutzer → Updates; danach nicht wieder.
 
+Stand Boot und Login am 20.12.2026 mittags:
+
+- `niwoe-greeter` ist gebaut (Commits `cc46091` bis `ebeff8d`): eigener
+  Login über greetd, Zeichencode mit der Sperre geteilt im neuen Crate
+  `niwoe-scene`, Tokens `Boot` und `Login`. 898 Tests grün, Bilder aller
+  Zustände offscreen erzeugt und angesehen. **Unter einem Compositor und
+  unter greetd noch nie gelaufen**; der Test in der VM steht aus.
+- Abweichungen und Annahmen des Logins: Karte nur auf dem ersten Ausgang
+  (die Sperre zeichnet sie auf jedem); ohne Benutzer in der Liste keine
+  Anmeldung (keine Namenseingabe); Text außer der Wortmarke in Adwaita Sans
+  wie die Sperre, nicht Inter wie die Shell; Verhalten von greetd 0.10.3
+  nach `start_session` aus den Quellen gelesen, nicht gemessen.
+- In Arbeit (eigener Zweig, VM): NIWOE-`config.kdl` für niri mit deutschen
+  Titeln an jedem Tastenkürzel, `greeter.kdl`, Plymouth-Thema, stiller
+  Start mit GRUB und runit.
+- Entscheidungen des Nutzers: niri ist der Compositor des Logins; niri
+  bekommt bei der Installation eine Konfiguration von NIWOE; Seite
+  „Tastenkürzel“ im Hub unter „Eingabe“ (nur anzeigen), mit Treffern in der
+  Hub-Suche und Einstieg auf der Startseite, gelesen aus der geltenden
+  niri-Konfiguration mit einem eigenen Leser für `binds` (keine neue
+  Abhängigkeit); niris eigene Kürzel-Übersicht bleibt aus.
+
 ### Audit: Befunde (19.12.2026, vor der Behebung)
 
 Sechs Prüfläufe über den Code, dazu `cargo audit` und `cargo deny`

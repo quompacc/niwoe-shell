@@ -36,7 +36,7 @@ impl Boot {
         wordmark: "NIWOE",
         wordmark_family: "Inter:weight=semibold",
         wordmark_size: 44.0,
-        wordmark_tracking: 0.12,
+        wordmark_tracking: 0.32,
         bar_gap: 28,
         bar_width: 160,
         bar_height: 4,
