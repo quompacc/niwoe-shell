@@ -149,7 +149,8 @@ pub const NOTIFICATION_RIGHT_MARGIN: i32 = niwoe_tokens::Notifications::DEFAULT.
 pub const POWER_ARM_TIMEOUT_MS: u128 = 4000;
 
 const DEFAULT_PINNED_PROGRAMS: [(&str, &str, &str); 3] = [
-    ("Terminal", "foot", "utilities-terminal"),
+    // The terminal NIWOE starts (`launcher::terminal_program`), kitty first.
+    ("Terminal", "", "utilities-terminal"),
     ("Browser", "chromium", "chromium"),
     ("Dateien", "nemo", "system-file-manager"),
 ];
@@ -159,7 +160,11 @@ pub(crate) fn default_pinned_apps() -> Vec<PinnedApp> {
         .into_iter()
         .map(|(label, program, icon)| PinnedApp {
             label: label.to_string(),
-            program: program.to_string(),
+            program: if program.is_empty() {
+                launcher::terminal_program().unwrap_or_else(|| "kitty".to_string())
+            } else {
+                program.to_string()
+            },
             args: vec![],
             terminal: false,
             icon_name: Some(icon.to_string()),
@@ -423,9 +428,11 @@ mod tests {
         assert_eq!(
             pinned
                 .iter()
+                .skip(1)
                 .map(|app| app.program.as_str())
                 .collect::<Vec<_>>(),
-            ["foot", "chromium", "nemo"]
+            ["chromium", "nemo"]
         );
+        assert!(!pinned[0].program.is_empty());
     }
 }

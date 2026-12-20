@@ -68,25 +68,57 @@ pub(crate) fn app_command(program: &str, args: &[String], terminal: bool) -> Opt
     Some(cmd)
 }
 
+/// The terminal NIWOE starts: `$TERMINAL`, else kitty (NIWOE's terminal,
+/// `system/kitty/`), else the first other one installed; foot is the
+/// fallback when kitty is missing.
 pub(crate) fn terminal_program() -> Option<String> {
-    env::var("TERMINAL")
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-        .or_else(|| {
-            [
-                "foot",
-                "alacritty",
-                "kitty",
-                "wezterm",
-                "ghostty",
-                "kgx",
-                "konsole",
-                "xterm",
-            ]
+    pick_terminal(
+        env::var("TERMINAL").ok(),
+        crate::spawn::is_executable_available,
+    )
+}
+
+const TERMINALS: [&str; 8] = [
+    "kitty",
+    "foot",
+    "alacritty",
+    "wezterm",
+    "ghostty",
+    "kgx",
+    "konsole",
+    "xterm",
+];
+
+fn pick_terminal(chosen: Option<String>, installed: impl Fn(&str) -> bool) -> Option<String> {
+    chosen.filter(|value| !value.trim().is_empty()).or_else(|| {
+        TERMINALS
             .into_iter()
-            .find(|candidate| crate::spawn::is_executable_available(candidate))
+            .find(|candidate| installed(candidate))
             .map(str::to_string)
-        })
+    })
+}
+
+#[cfg(test)]
+mod terminal_tests {
+    use super::pick_terminal;
+
+    #[test]
+    fn kitty_comes_first_and_foot_stands_in_for_it() {
+        assert_eq!(pick_terminal(None, |_| true).as_deref(), Some("kitty"));
+        assert_eq!(
+            pick_terminal(None, |name| name != "kitty").as_deref(),
+            Some("foot")
+        );
+        assert_eq!(
+            pick_terminal(Some("alacritty".into()), |_| true).as_deref(),
+            Some("alacritty")
+        );
+        assert_eq!(
+            pick_terminal(Some(" ".into()), |_| true).as_deref(),
+            Some("kitty")
+        );
+        assert_eq!(pick_terminal(None, |_| false), None);
+    }
 }
 
 fn is_firefox_program(program: &str) -> bool {
