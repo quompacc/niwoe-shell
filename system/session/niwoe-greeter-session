@@ -1,0 +1,24 @@
+#!/bin/sh
+# niwoe-greeter-session: the greetd greeter command of NIWOE.
+#
+# Installed as /usr/bin/niwoe-greeter-session, run by greetd as _greeter:
+#   [default_session]
+#   command = "niwoe-greeter-session"
+#   user = "_greeter"
+#
+# niri falls back to its built-in default configuration when the given one
+# does not parse, and that one has key bindings that start programs. So the
+# login niri only starts with a configuration that validates; otherwise
+# this exits, greetd logs the failure and tries again.
+
+config=${NIWOE_GREETER_CONFIG:-/etc/niwoe/niri/greeter.kdl}
+
+if ! niri validate -c "$config" >/dev/null 2>&1; then
+    echo "niwoe-greeter-session: $config is not valid, login not started" >&2
+    sleep 2
+    exit 1
+fi
+
+# Log in the runtime directory of _greeter (gone after a restart), never
+# on the console.
+exec niri -c "$config" >"${XDG_RUNTIME_DIR:-/tmp}/niri-greeter.log" 2>&1

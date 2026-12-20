@@ -1,0 +1,100 @@
+// NIWOE: niri for the login screen (niri 26.04).
+//
+// Installed as /etc/niwoe/niri/greeter.kdl. greetd starts it as user
+// _greeter through niwoe-greeter-session, which checks this file with
+// `niri validate` first. niri shows nothing but niwoe-greeter and ends
+// when the greeter ends; greetd then starts the chosen session.
+//
+// Safety: there are no key bindings, so nothing can be started from the
+// login screen. The only program is niwoe-greeter. niri's built-in
+// Ctrl+Alt+F1..F12 (switch the virtual terminal) stays as it is.
+
+input {
+    keyboard {
+        numlock
+    }
+    touchpad {
+        tap
+    }
+    // The power button stays with elogind (switch off), niri does not
+    // turn it into suspend on the login screen.
+    disable-power-key-handling
+}
+
+// Keyboard layout of the system: written by the installer into
+// /etc/niwoe/niri/keyboard.kdl (an `input { keyboard { xkb { … } } }`
+// block, merged into the section above). Without it xkb uses us.
+include optional=true "keyboard.kdl"
+
+cursor {
+    xcursor-theme "Adwaita"
+    xcursor-size 24
+}
+
+layout {
+    // Base colour of the boot splash (dark mode background, #0b0f17), so
+    // the first frame of niri matches the last Plymouth frame.
+    background-color "#0b0f17"
+    focus-ring {
+        off
+    }
+    border {
+        off
+    }
+    shadow {
+        off
+    }
+}
+
+overview {
+    backdrop-color "#0b0f17"
+}
+
+gestures {
+    hot-corners {
+        off
+    }
+}
+
+// No X11 on the login screen.
+xwayland-satellite {
+    off
+}
+
+prefer-no-csd
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+config-notification {
+    disable-failed
+}
+
+screenshot-path null
+
+animations {
+    // The login draws its own transitions.
+    off
+}
+
+// If niwoe-greeter is a normal window, it covers the screen.
+window-rule {
+    match app-id="^niwoe-greeter$"
+    open-fullscreen true
+}
+
+// The greeter asks for its blur itself (ext-background-effect-v1).
+layer-rule {
+    match namespace="^niwoe-"
+    shadow {
+        off
+    }
+}
+
+// niri ends with the greeter, also when it fails, so greetd either starts
+// the session or starts the login again.
+spawn-sh-at-startup "niwoe-greeter; exec niri msg action quit --skip-confirmation"
+
+binds {
+}
