@@ -101,7 +101,7 @@ Für den eigenen Login: `command = "niwoe-greeter-session"` (prüft
 /etc/niwoe/niri/greeter.kdl`; `niri -c …` direkt geht auch, ohne die
 Prüfung), Benutzer `_greeter`. `greeter.kdl`: keine Kürzel, keine
 Kürzel-Übersicht, kein X11, keine heiße Ecke, kein Rahmen, keine
-Animationen, Hintergrund `#0b0f17`, Zeiger Adwaita 24, Belegung aus
+Animationen, Hintergrund `#0b0f17`, Zeiger Breeze (`breeze_cursors`) 24, Belegung aus
 `keyboard.kdl`, Ein/Aus-Taste bleibt bei elogind, `niwoe-greeter` per
 `spawn-sh-at-startup "niwoe-greeter; exec niri msg action quit
 --skip-confirmation"` (endet der Greeter, auch durch einen Absturz, endet

@@ -16,10 +16,40 @@ Tastendruck) und „Terminal“ im Hub starten kitty; mit einer Shell ohne
 kitty im `PATH` erscheint die Meldung. Der Arbeitsbereich „Terminal“ in
 `~/.config/niwoe/config.toml` holt jetzt kitty statt foot (Sicherung
 `*.vor-kitty-standard`, auch für `generated/workspaces.kdl`); damit öffnet
-jedes neue kitty-Fenster auf „Terminal“. Das Paket foot ist noch
-installiert (von Hand, nichts hängt davon ab). Entfernen würde
-`xbps-remove -R foot` mit foot, foot-terminfo, fcft, libutf8proc und
-libutempter (zusammen etwa 1,5 MB); noch nicht getan.
+jedes neue kitty-Fenster auf „Terminal“. Das Paket foot ist mit Zustimmung
+des Nutzers entfernt (`xbps-remove -R foot`: foot, foot-terminfo, fcft,
+libutf8proc, libutempter). Das unbenutzte Skript
+`/usr/local/bin/niwoe-greeter-platzhalter` heißt jetzt
+`*.vor-kitty-standard`.
+
+## Zeiger: Breeze (20.12.2026)
+
+Entscheidung des Nutzers vom 20.12.2026: Breeze wird der Zeiger von NIWOE
+(DESIGN.md, „Zeiger“). Standard ist `breeze_cursors` (niwoe-config,
+`greeter.kdl`), mit Rückfall auf Adwaita, wenn das Thema fehlt. Was die
+Shell selbst startet, bekommt den zuletzt geschriebenen Zeiger
+(`XCURSOR_*`), auch nach einem Wechsel in den Einstellungen.
+
+Void hat kein eigenes Zeigerpaket: Die Themen liegen nur in `breeze-qt6`,
+das 83 Pakete (etwa 367 MiB, KDE-Unterbau) mitzieht. Darum kommt ein
+eigenes kleines Paket `niwoe-cursors-breeze` (Arbeitsname) ins signierte
+NIWOE-Repo; es gehört nach `niwoe-os`. Inhalt: nur `breeze_cursors` und
+`Breeze_Light` aus `breeze-qt6` (je etwa 16 MB). **Lizenzprüfung offen:**
+Void gibt für `breeze-qt6` GPL-2.0-or-later an; das Paket enthält keine
+Lizenzdatei für die Zeiger, und upstream (KDE `plasma/breeze`, v6.8.4)
+hat unter `cursors/` keine eigene Lizenzangabe, nur die Sammlung
+`LICENSES/` des ganzen Repos.
+
+In der VM von Hand (beim echten Paket ersetzen): `breeze-qt6-6.8.4_1`
+nur heruntergeladen (SHA-256 gegen den signierten Repo-Index geprüft,
+nicht installiert), die beiden Themen nach `/usr/share/icons/breeze_cursors`
+und `/usr/share/icons/Breeze_Light` gelegt (root, keinem Paket
+zugeordnet). `/etc/niwoe/niri/greeter.kdl` eingespielt (Sicherung
+`*.vor-breeze`), in `~/.config/niwoe/config.toml` Adwaita durch
+`breeze_cursors` ersetzt (Sicherung `*.vor-breeze`, ebenso
+`generated/cursor.kdl`). In der Sitzung gesehen: Zeiger über Fenster,
+Leiste und Hintergrund ist Breeze (verglichen mit den Bildern beider
+Themen). Der Login-Zeiger zeigt sich erst beim nächsten Anmelden.
 
 ## Nacharbeit Boot, Login, Sperre und kitty (20.12.2026)
 

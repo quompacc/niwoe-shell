@@ -87,6 +87,16 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
   eigenen Faden geladen; braucht das länger als 500 ms oder fehlt Inter,
   zeichnen beide in Adwaita Sans, ohne zu warten.
 - Terminal ist kitty mit DejaVu Sans Mono (siehe „Terminal“).
+
+**Zeiger** (Entscheidung des Nutzers vom 20.12.2026): KDE Breeze, der
+klassische dunkle Satz `breeze_cursors`, in beiden Modi, Größe 24. Gilt
+überall gleich: niri (`generated/cursor.kdl`, daraus `XCURSOR_THEME` für
+alle Programme), Shell-Ebenen und Sperre (niri zeichnet den Zeiger), Login
+(`greeter.kdl`), GTK (gsettings-Keyfile), Qt und kitty (`XCURSOR_*`). Ist
+das Thema nicht installiert, nimmt die Shell beim Schreiben Adwaita
+(`cursor::installed_or_fallback`); der Login zeigt dann niris eigenen
+Zeiger. Die helle Variante `Breeze_Light` ist wählbar, wechselt aber nicht
+von selbst mit dem Modus.
 - Sans-Größen 12 / 14 / 18 / 28.
 - Serif nur für große Überschriften. Das UI muss auch ohne Serif vollständig
   lesbar sein.
