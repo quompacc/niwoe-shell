@@ -175,9 +175,15 @@ impl Outcome {
     }
 }
 
+/// Frames per second of a screen video.
+pub const FRAME_RATE: u32 = 30;
+
 /// The recorder's arguments: the whole `output` for a screen, else the
-/// region; H.264 in yuv420p (plays everywhere) and AAC sound from the
-/// default output when `audio`. SIGINT ends the recording cleanly.
+/// region; H.264 in yuv420p (plays everywhere) at a constant
+/// [`FRAME_RATE`], and AAC sound from the default output when `audio`.
+/// SIGINT ends the recording cleanly. Frames are taken without waiting
+/// for damage (`-D`): with damage, wf-recorder ends only at the next
+/// change on screen, and a still screen kept it running after Print.
 pub fn recorder_args(
     what: Start,
     output: &str,
@@ -194,6 +200,7 @@ pub fn recorder_args(
             format!("{},{} {}x{}", region.x, region.y, region.w, region.h),
         ]);
     }
+    args.extend(["-D".into(), "-r".into(), FRAME_RATE.to_string()]);
     args.extend(
         [
             "-c",

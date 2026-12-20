@@ -85,6 +85,9 @@ fn the_recorder_gets_region_or_output_and_sound_on_request() {
         [
             "-g",
             "520,214 800x450",
+            "-D",
+            "-r",
+            "30",
             "-c",
             "libx264",
             "-p",
