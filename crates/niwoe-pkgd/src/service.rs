@@ -278,6 +278,8 @@ impl Service {
                 if let Ok(mut r) = running.lock() {
                     *r = None;
                 }
+                // After `Finished`: a client following the work stops here.
+                let _ = events.send(Event::Phase(Phase::Idle, false));
                 activity.job(false);
             });
         if spawned.is_err() {

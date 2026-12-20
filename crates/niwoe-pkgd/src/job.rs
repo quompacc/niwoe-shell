@@ -175,7 +175,6 @@ impl<'a> Job<'a> {
             Operation::Install(names) => self.change(Kind::Install, names),
             Operation::Remove(names) => self.change(Kind::Remove, names),
         };
-        self.sink.phase(Phase::Idle, false);
         result.unwrap_or_else(|fail| Outcome {
             success: false,
             code: fail.code.to_string(),

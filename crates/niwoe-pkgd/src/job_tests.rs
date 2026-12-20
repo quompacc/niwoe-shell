@@ -230,7 +230,7 @@ fn check_lists_updates_with_versions_and_effects() {
         ["xbps-install -S", "xbps-query -l", "xbps-install -n -u"]
     );
     let phases: Vec<_> = sink.phases.lock().unwrap().iter().map(|p| p.0).collect();
-    assert_eq!(phases, [Phase::Refreshing, Phase::Resolving, Phase::Idle]);
+    assert_eq!(phases, [Phase::Refreshing, Phase::Resolving]);
 }
 
 #[test]
