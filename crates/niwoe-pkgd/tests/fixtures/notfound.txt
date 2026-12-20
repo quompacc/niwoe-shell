@@ -1,0 +1,6 @@
+ERROR: Package 'nosuchpkg-xyz' not found in repository pool.
+exit=2
+ERROR: Package 'nosuchpkg-xyz' not found in repository pool.
+exit=2
+Package `nosuchpkg-xyz' is not currently installed.
+exit=2

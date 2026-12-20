@@ -1,0 +1,21 @@
+[package]
+name = "niwoe-pkgd"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# The package service: a small root process on the system bus that checks
+# for updates, installs them after a Btrfs snapshot, and later installs and
+# removes packages for the store. D-Bus activated, polkit decides who may
+# act, xbps does the work with a fixed argument vector. No crate here that
+# the workspace does not already use.
+[[bin]]
+name = "niwoe-pkgd"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+tokio = { version = "1", features = ["rt", "sync", "macros"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+zbus = { version = "5", default-features = false, features = ["tokio"] }

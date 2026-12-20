@@ -1,0 +1,6 @@
+/usr/bin/flock
+WARNING: package database locked, waiting...
+exit=124
+WARNING: package database locked, waiting...
+ERROR: Package 'nosuchpkg-xyz' not found in repository pool.
+exit=2

@@ -1,0 +1,4 @@
+cairo-1.18.6_1 update x86_64 https://repo-de.voidlinux.org/current 1544960 679646
+glib-2.88.3_3 update x86_64 https://repo-de.voidlinux.org/current 15370616 3482669
+linux6.18-6.18.69_1 update x86_64 https://repo-de.voidlinux.org/current 189024551 182842316
+exit=0

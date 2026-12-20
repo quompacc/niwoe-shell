@@ -1,0 +1,3 @@
+ERROR: [reposync] failed to fetch file `http://127.0.0.1:9/current/x86_64-repodata': Connection refused
+[*] Updating repository `http://127.0.0.1:9/current/x86_64-repodata' ...
+exit=1

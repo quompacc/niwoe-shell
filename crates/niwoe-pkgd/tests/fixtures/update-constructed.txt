@@ -1,0 +1,40 @@
+2 packages will be downloaded:
+
+  cairo-1.18.6_1 
+  linux6.18-6.18.69_1 
+2 packages will be updated:
+
+  cairo (1.18.4_1 -> 1.18.6_1) 
+  linux6.18 (6.18.68_1 -> 6.18.69_1) 
+
+Size to download:              183MB
+Size required on disk:          1MB
+Space available on disk:        33GB
+
+
+[*] Downloading packages
+cairo-1.18.6_1.x86_64.xbps.sig2: [512B 100%] 9615KB/s ETA: 00m00s
+cairo-1.18.6_1.x86_64.xbps: [663KB 100%] 20MB/s ETA: 00m00s
+cairo-1.18.6_1: verifying RSA signature...
+linux6.18-6.18.69_1.x86_64.xbps: [174MB 45%] 20MB/s ETA: 00m05s
+linux6.18-6.18.69_1.x86_64.xbps: [174MB 100%] 20MB/s ETA: 00m00s
+linux6.18-6.18.69_1: verifying RSA signature...
+
+[*] Collecting package files
+cairo-1.18.6_1: collecting files...
+linux6.18-6.18.69_1: collecting files...
+
+[*] Unpacking packages
+cairo-1.18.4_1: updating to 1.18.6_1 ...
+cairo-1.18.6_1: unpacking ...
+linux6.18-6.18.68_1: updating to 6.18.69_1 ...
+linux6.18-6.18.69_1: unpacking ...
+
+[*] Configuring unpacked packages
+cairo-1.18.6_1: configuring ...
+cairo-1.18.6_1: updated successfully.
+linux6.18-6.18.69_1: configuring ...
+linux6.18-6.18.69_1: updated successfully.
+
+0 downloaded, 0 installed, 2 updated, 2 configured, 0 removed, 0 on hold.
+exit=0

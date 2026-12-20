@@ -1,0 +1,2 @@
+sl-5.05_1 install x86_64 https://repo-de.voidlinux.org/current 36429 9469
+exit=0

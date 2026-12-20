@@ -741,6 +741,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-pkgd"
+version = "0.5.1"
+dependencies = [
+ "libc",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "zbus",
+]
+
+[[package]]
 name = "niwoe-polkit"
 version = "0.5.1"
 dependencies = [

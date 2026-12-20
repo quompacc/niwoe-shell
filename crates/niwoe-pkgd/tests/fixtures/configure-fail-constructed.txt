@@ -1,0 +1,12 @@
+[*] Downloading packages
+cairo-1.18.6_1.x86_64.xbps: [663KB 100%] 20MB/s ETA: 00m00s
+
+[*] Unpacking packages
+cairo-1.18.4_1: updating to 1.18.6_1 ...
+cairo-1.18.6_1: unpacking ...
+
+[*] Configuring unpacked packages
+cairo-1.18.6_1: configuring ...
+ERROR: cairo-1.18.6_1: [configure] INSTALL script failed to execute the post ACTION: Exec format error
+ERROR: Transaction failed! see above for errors.
+exit=1

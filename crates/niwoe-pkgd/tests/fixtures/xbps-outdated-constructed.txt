@@ -1,0 +1,2 @@
+ERROR: The 'xbps' package must be updated, please run `xbps-install -u xbps`
+exit=16
