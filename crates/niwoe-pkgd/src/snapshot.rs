@@ -137,17 +137,32 @@ pub fn is_ours(name: &str) -> bool {
         && parts.next().is_none()
 }
 
+/// The time part of one of our names, which sorts as text.
+fn stamp(name: &str) -> &str {
+    &name[..PREFIX.len() + 15]
+}
+
 /// The snapshots to delete so that `keep` of ours remain, oldest first.
-pub fn to_prune(existing: &[String], keep: usize) -> Vec<String> {
-    let mut ours: Vec<&String> = existing.iter().filter(|n| is_ours(n)).collect();
-    // The timestamp sorts as text; the reason after it does not matter.
-    ours.sort_by(|a, b| {
-        a[..PREFIX.len() + 15]
-            .cmp(&b[..PREFIX.len() + 15])
-            .then(a.cmp(b))
-    });
-    let excess = ours.len().saturating_sub(keep);
-    ours.into_iter().take(excess).cloned().collect()
+/// `taken` (the one just made) is never among them. When another of ours
+/// looks newer than `taken`, the clock is wrong now or was wrong then;
+/// nothing is pruned (`Err` says so), as the names no longer tell which
+/// snapshots are old.
+pub fn to_prune(existing: &[String], keep: usize, taken: &str) -> Result<Vec<String>, String> {
+    let mut ours: Vec<&String> = existing
+        .iter()
+        .filter(|n| is_ours(n) && n.as_str() != taken)
+        .collect();
+    if is_ours(taken) {
+        if let Some(newer) = ours.iter().find(|n| stamp(n) > stamp(taken)) {
+            return Err(format!(
+                "Snapshot {newer} ist jünger als der eben angelegte – die Uhr stimmt nicht. \
+                 Es wird kein alter Snapshot entfernt."
+            ));
+        }
+    }
+    ours.sort_by(|a, b| stamp(a).cmp(stamp(b)).then(a.cmp(b)));
+    let excess = ours.len().saturating_sub(keep.saturating_sub(1));
+    Ok(ours.into_iter().take(excess).cloned().collect())
 }
 
 // ─── Kernel interface ────────────────────────────────────────────────────────
@@ -195,7 +210,11 @@ fn open_dir(path: &Path) -> io::Result<OwnedFd> {
 }
 
 /// The snapshot directory: created 0700 when missing, must be a real
-/// directory owned by root (no link, nobody else may plant names in it).
+/// directory of the service's user (root) that nobody else can write to
+/// (no link, nobody may plant names in it). Read and search rights for
+/// others are taken away on the open directory: old programs in a snapshot
+/// keep their setuid bit, and a user who could reach them could still run
+/// a version whose hole the update has closed.
 pub fn snapshot_dir(dir: &Path) -> io::Result<OwnedFd> {
     match std::fs::symlink_metadata(dir) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
@@ -211,11 +230,18 @@ pub fn snapshot_dir(dir: &Path) -> io::Result<OwnedFd> {
     if unsafe { libc::fstat(fd.as_raw_fd(), &mut st) } != 0 {
         return Err(io::Error::last_os_error());
     }
-    if st.st_uid != 0 || st.st_mode & 0o022 != 0 {
+    // SAFETY: geteuid has no preconditions.
+    if st.st_uid != unsafe { libc::geteuid() } || st.st_mode & 0o022 != 0 {
         return Err(io::Error::other(format!(
             "{} gehört nicht root oder ist für andere beschreibbar",
             dir.display()
         )));
+    }
+    if st.st_mode & 0o077 != 0 {
+        // SAFETY: fchmod on the descriptor just checked, not on the path.
+        if unsafe { libc::fchmod(fd.as_raw_fd(), 0o700) } != 0 {
+            return Err(io::Error::last_os_error());
+        }
     }
     Ok(fd)
 }
@@ -282,13 +308,16 @@ pub fn take_in(
             Err(e) => return Err(e.to_string()),
         }
     }
-    let notes = to_prune(&list(dir), KEEP)
-        .into_iter()
-        .map(|old| match destroy(&fd, &old) {
-            Ok(()) => format!("Alter Snapshot entfernt: {old}"),
-            Err(e) => format!("Alter Snapshot {old} nicht entfernt: {e}"),
-        })
-        .collect();
+    let notes = match to_prune(&list(dir), KEEP, &name) {
+        Ok(old) => old
+            .into_iter()
+            .map(|old| match destroy(&fd, &old) {
+                Ok(()) => format!("Alter Snapshot entfernt: {old}"),
+                Err(e) => format!("Alter Snapshot {old} nicht entfernt: {e}"),
+            })
+            .collect(),
+        Err(note) => vec![note],
+    };
     Ok((name, notes))
 }
 
@@ -366,15 +395,63 @@ mod tests {
         ]
         .map(String::from)
         .to_vec();
+        let taken = "niwoe-20261220-090000-install";
         assert_eq!(
-            to_prune(&existing, KEEP),
+            to_prune(&existing, KEEP, taken).unwrap(),
             vec![
                 "niwoe-20261105-100000-update",
                 "niwoe-20261201-100000-update"
             ]
         );
-        assert!(to_prune(&existing, 50).is_empty());
-        assert_eq!(to_prune(&existing, 0).len(), 7);
+        assert!(to_prune(&existing, 50, taken).unwrap().is_empty());
+        // The one just taken stays, whatever `keep` says.
+        assert_eq!(to_prune(&existing, 0, taken).unwrap().len(), 6);
+    }
+
+    #[test]
+    fn a_wrong_clock_prunes_nothing() {
+        let existing: Vec<String> = [
+            "niwoe-20261218-100000-update",
+            "niwoe-20261219-100000-update",
+            "niwoe-20261220-100000-update",
+            "niwoe-20261221-100000-update",
+            "niwoe-20261222-100000-update",
+            "niwoe-20000101-000005-update",
+        ]
+        .map(String::from)
+        .to_vec();
+        // The clock went back to 2000: the new snapshot looks oldest.
+        let note = to_prune(&existing, KEEP, "niwoe-20000101-000005-update").unwrap_err();
+        assert!(note.contains("Uhr"), "{note}");
+    }
+
+    #[test]
+    fn the_snapshot_directory_is_closed_to_others() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let root = std::env::temp_dir().join(format!("niwoe-snapdir-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        // Missing: created 0700.
+        snapshot_dir(&root.join("new")).unwrap();
+        assert_eq!(
+            std::fs::metadata(root.join("new")).unwrap().mode() & 0o777,
+            0o700
+        );
+        // 0755 from an earlier setup: closed to 0700.
+        let open = root.join("open");
+        std::fs::create_dir(&open).unwrap();
+        std::fs::set_permissions(&open, std::fs::Permissions::from_mode(0o755)).unwrap();
+        snapshot_dir(&open).unwrap();
+        assert_eq!(std::fs::metadata(&open).unwrap().mode() & 0o777, 0o700);
+        // Writable for others: refused, not repaired.
+        let shared = root.join("shared");
+        std::fs::create_dir(&shared).unwrap();
+        std::fs::set_permissions(&shared, std::fs::Permissions::from_mode(0o777)).unwrap();
+        assert!(snapshot_dir(&shared).is_err());
+        // A link: refused.
+        std::os::unix::fs::symlink(&open, root.join("link")).unwrap();
+        assert!(snapshot_dir(&root.join("link")).is_err());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     /// Needs root and a Btrfs mount: `NIWOE_PKGD_BTRFS_TEST=/mnt/x`

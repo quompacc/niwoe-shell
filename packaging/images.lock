@@ -1,0 +1,10 @@
+# Container images used by packaging/, pinned by digest (docs/pakete.md,
+# "Bauen"). build.sh, sign.sh and verify.sh refuse an image without a
+# digest, so a changed image under the same tag never builds, signs or
+# checks NIWOE packages unnoticed.
+#
+# Update on purpose, and review what changed:
+#   podman pull ghcr.io/void-linux/void-glibc-full:latest
+#   podman image inspect --format '{{.Digest}}' ghcr.io/void-linux/void-glibc-full:latest
+# Pinned 20.12.2026: void-glibc-full of 01.12.2026 (version 20261201R1).
+void=ghcr.io/void-linux/void-glibc-full@sha256:da376065e7659b4c4a132ed0d256b531976e46827cb329ec575c199133b01272

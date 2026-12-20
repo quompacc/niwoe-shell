@@ -2,15 +2,29 @@
 //! a short-lived thread with its own small tokio runtime (the shell's event
 //! loop is calloop); while an update runs, that thread follows the
 //! service's signals until the service reports idle. No polling.
+//!
+//! Signals count only from the service itself: the match rule names the
+//! well-known name, but anyone on the bus may send a signal straight to
+//! this connection. Every signal's sender is compared with the unique name
+//! that owns `org.niwoe.Packages1`, and what a signal carries is cut to
+//! sizes the page can show.
 
 use super::{update, CheckState, Entry, Finished, Running, Service};
 
 use zbus::export::futures_core::Stream;
+use zbus::names::OwnedUniqueName;
 use zbus::{fdo, Connection, MatchRule, MessageStream};
 
 const BUS_NAME: &str = "org.niwoe.Packages1";
 const PATH: &str = "/org/niwoe/Packages1";
 const INTERFACE: &str = "org.niwoe.Packages1";
+
+/// Longest log line, detail and item the page takes from a signal.
+const MAX_TEXT: usize = 1024;
+/// Short fields: phase, code, effect, snapshot name, package name.
+const MAX_FIELD: usize = 128;
+/// Package names in one `Finished`.
+const MAX_CHANGED: usize = 4096;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Task {
@@ -153,13 +167,16 @@ async fn check(conn: &Connection, proxy: &PackagesProxy<'_>) {
             if op != "check" {
                 update(|v| {
                     v.running = Some(Running {
-                        phase,
+                        phase: bounded(phase, MAX_FIELD),
                         cancellable,
                         ..Running::default()
                     })
                 });
             }
-            follow(conn, None).await;
+            match Watch::new(conn).await {
+                Ok(watch) => follow(watch).await,
+                Err(e) => tracing::warn!("updates: signals: {e}"),
+            }
         }
     }
     let result = proxy.check_updates().await;
@@ -190,8 +207,10 @@ fn entry((name, current, new, _action, download, effect): EntryTuple) -> Entry {
 
 async fn install(conn: &Connection, proxy: &PackagesProxy<'_>) {
     // Subscribed before the call, so no signal of the new work is missed.
-    let stream = match subscribe(conn).await {
-        Ok(stream) => stream,
+    // The service may only start with this call (D-Bus activation): its
+    // unique name is asked for once the call is answered.
+    let mut watch = match Watch::new(conn).await {
+        Ok(watch) => watch,
         Err(e) => {
             fail_task(Task::Install, error_code(&e));
             return;
@@ -202,60 +221,73 @@ async fn install(conn: &Connection, proxy: &PackagesProxy<'_>) {
         fail_task(Task::Install, error_code(&e));
         return;
     }
-    follow(conn, Some(stream)).await;
+    if watch.owner.is_none() {
+        watch.owner = owner_of(&watch.dbus).await;
+    }
+    follow(watch).await;
 }
 
-async fn subscribe(conn: &Connection) -> zbus::Result<MessageStream> {
-    let rule = MatchRule::builder()
-        .msg_type(zbus::message::Type::Signal)
-        .sender(BUS_NAME)?
-        .path(PATH)?
-        .interface(INTERFACE)?
-        .build();
-    MessageStream::for_match_rule(rule, conn, Some(512)).await
+/// The service's signals, changes of its name's owner, and the owner.
+struct Watch {
+    stream: MessageStream,
+    owners: fdo::NameOwnerChangedStream,
+    dbus: fdo::DBusProxy<'static>,
+    owner: Option<OwnedUniqueName>,
+}
+
+impl Watch {
+    /// Subscribes first, then asks for the owner, so no change is missed.
+    async fn new(conn: &Connection) -> zbus::Result<Self> {
+        let rule = MatchRule::builder()
+            .msg_type(zbus::message::Type::Signal)
+            .sender(BUS_NAME)?
+            .path(PATH)?
+            .interface(INTERFACE)?
+            .build();
+        let stream = MessageStream::for_match_rule(rule, conn, Some(512)).await?;
+        let dbus = fdo::DBusProxy::new(conn).await?;
+        let owners = dbus
+            .receive_name_owner_changed_with_args(&[(0, BUS_NAME)])
+            .await?;
+        let owner = owner_of(&dbus).await;
+        Ok(Self {
+            stream,
+            owners,
+            dbus,
+            owner,
+        })
+    }
+}
+
+async fn owner_of(dbus: &fdo::DBusProxy<'_>) -> Option<OwnedUniqueName> {
+    let name = zbus::names::BusName::try_from(BUS_NAME).ok()?;
+    dbus.get_name_owner(name).await.ok()
 }
 
 /// Follows the service's signals until it reports idle or goes away.
-async fn follow(conn: &Connection, stream: Option<MessageStream>) {
-    let mut stream = match stream {
-        Some(stream) => stream,
-        None => match subscribe(conn).await {
-            Ok(stream) => stream,
-            Err(e) => {
-                tracing::warn!("updates: signals: {e}");
-                return;
-            }
-        },
-    };
-    let dbus = match fdo::DBusProxy::new(conn).await {
-        Ok(dbus) => dbus,
-        Err(_) => return,
-    };
-    let Ok(mut owners) = dbus
-        .receive_name_owner_changed_with_args(&[(0, BUS_NAME)])
-        .await
-    else {
-        return;
-    };
+async fn follow(watch: Watch) {
+    let Watch {
+        mut stream,
+        mut owners,
+        owner,
+        ..
+    } = watch;
     let mut got_finished = false;
-    loop {
-        tokio::select! {
-            message = next(&mut stream) => {
-                let Some(Ok(message)) = message else { break };
-                match handle(&message) {
-                    Signal::Idle => break,
-                    Signal::Finished => got_finished = true,
-                    Signal::Other => {}
+    // Without the owner's name no signal can be told from a fake one.
+    if let Some(owner) = owner {
+        loop {
+            tokio::select! {
+                message = next(&mut stream) => {
+                    let Some(Ok(message)) = message else { break };
+                    match handle(&message, owner.as_str()) {
+                        Signal::Idle => break,
+                        Signal::Finished => got_finished = true,
+                        Signal::Other | Signal::Foreign => {}
+                    }
                 }
-            }
-            changed = next(&mut owners) => {
-                let gone = changed
-                    .as_ref()
-                    .and_then(|c| c.args().ok())
-                    .is_none_or(|a| a.new_owner().is_none());
-                if gone {
-                    break;
-                }
+                // Any change of the owner ends the work being followed:
+                // the service went away, a new one knows nothing of it.
+                _ = next(&mut owners) => break,
             }
         }
     }
@@ -279,10 +311,23 @@ enum Signal {
     Idle,
     Finished,
     Other,
+    /// Not from the service: ignored.
+    Foreign,
 }
 
-fn handle(message: &zbus::Message) -> Signal {
+/// `text` without control characters, at most `max` characters.
+fn bounded(text: String, max: usize) -> String {
+    if text.len() <= max && !text.chars().any(char::is_control) {
+        return text;
+    }
+    text.chars().filter(|c| !c.is_control()).take(max).collect()
+}
+
+fn handle(message: &zbus::Message, owner: &str) -> Signal {
     let header = message.header();
+    if header.sender().map(|s| s.as_str()) != Some(owner) {
+        return Signal::Foreign;
+    }
     let Some(member) = header.member() else {
         return Signal::Other;
     };
@@ -295,6 +340,7 @@ fn handle(message: &zbus::Message) -> Signal {
             if phase == "idle" {
                 return Signal::Idle;
             }
+            let phase = bounded(phase, MAX_FIELD);
             update(|v| {
                 if let Some(r) = v.running.as_mut() {
                     r.phase = phase;
@@ -304,6 +350,8 @@ fn handle(message: &zbus::Message) -> Signal {
         }
         "Progress" => {
             if let Ok((fraction, item)) = body.deserialize::<(f64, String)>() {
+                let item = bounded(item, MAX_FIELD);
+                let fraction = if fraction.is_finite() { fraction } else { 0.0 };
                 update(|v| {
                     if let Some(r) = v.running.as_mut() {
                         r.fraction = fraction.clamp(0.0, 1.0);
@@ -316,6 +364,7 @@ fn handle(message: &zbus::Message) -> Signal {
         }
         "Log" => {
             if let Ok((line,)) = body.deserialize::<(String,)>() {
+                let line = bounded(line, MAX_TEXT);
                 update(|v| v.push_log(line));
             }
         }
@@ -326,11 +375,15 @@ fn handle(message: &zbus::Message) -> Signal {
             {
                 end_install(Finished {
                     success,
-                    code,
-                    detail,
-                    snapshot,
-                    effect,
-                    changed,
+                    code: bounded(code, MAX_FIELD),
+                    detail: bounded(detail, MAX_TEXT),
+                    snapshot: bounded(snapshot, MAX_FIELD),
+                    effect: bounded(effect, MAX_FIELD),
+                    changed: changed
+                        .into_iter()
+                        .take(MAX_CHANGED)
+                        .map(|n| bounded(n, MAX_FIELD))
+                        .collect(),
                 });
                 return Signal::Finished;
             }
@@ -343,6 +396,49 @@ fn handle(message: &zbus::Message) -> Signal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn signal(
+        sender: &str,
+        member: &str,
+        body: &(impl zbus::export::serde::Serialize + zbus::zvariant::DynamicType),
+    ) -> zbus::Message {
+        zbus::Message::signal(PATH, INTERFACE, member)
+            .unwrap()
+            .sender(sender)
+            .unwrap()
+            .build(body)
+            .unwrap()
+    }
+
+    #[test]
+    fn signals_from_anyone_but_the_service_are_ignored() {
+        type Body = (
+            bool,
+            &'static str,
+            &'static str,
+            &'static str,
+            &'static str,
+            Vec<String>,
+        );
+        let fake: Body = (true, "", "", "", "", vec!["cairo".into()]);
+        let message = signal(":1.99", "Finished", &fake);
+        assert!(matches!(handle(&message, ":1.5"), Signal::Foreign));
+        let idle = signal(":1.99", "Phase", &("idle", false));
+        assert!(matches!(handle(&idle, ":1.5"), Signal::Foreign));
+        let idle = signal(":1.5", "Phase", &("idle", false));
+        assert!(matches!(handle(&idle, ":1.5"), Signal::Idle));
+    }
+
+    #[test]
+    fn signal_texts_are_cut_and_cleaned() {
+        assert_eq!(bounded("ok".into(), 10), "ok");
+        assert_eq!(bounded("a\u{1b}[2Jb\nc".into(), 10), "a[2Jbc");
+        assert_eq!(
+            bounded("x".repeat(5000), MAX_TEXT).chars().count(),
+            MAX_TEXT
+        );
+        assert_eq!(bounded("ä".repeat(3), 2), "ää");
+    }
 
     #[test]
     fn method_errors_map_to_codes() {

@@ -51,6 +51,9 @@ pub(crate) fn error_message(code: &str) -> &'static str {
              später erneut zu prüfen."
         }
         "conflict" => "Pakete stehen miteinander im Konflikt.",
+        "protected" => {
+            "Das würde einen Teil des Grundsystems entfernen. Es wurde nichts verändert."
+        }
         "xbps-outdated" => "Die Paketverwaltung muss zuerst selbst aktualisiert werden.",
         "transaction-failed" => "Die Aktualisierung ist fehlgeschlagen. Details im Protokoll.",
         "cancelled" => "Abgebrochen. Die Pakete wurden nicht aktualisiert.",

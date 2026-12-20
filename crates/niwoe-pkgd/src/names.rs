@@ -1,7 +1,8 @@
 //! Package names from callers. Nothing a caller sends reaches xbps unless
 //! it passed this check: ASCII letters and digits plus `+ - . _`, starting
 //! with a letter or digit (so never an option), bounded in length and
-//! count. Version patterns (`foo>=1`), paths and file names are refused.
+//! count. Version patterns (`foo>=1`), exact versions (`foo-1.0_1`),
+//! paths and file names are refused.
 
 /// Void's longest package names are around 50 characters.
 pub const MAX_NAME_LEN: usize = 96;
@@ -38,6 +39,38 @@ pub fn valid_name(name: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.' | b'_'))
         && !name.contains("..")
         && !name.ends_with(".xbps")
+        // `foo-1.0_1` is how xbps writes an exact version, not a name.
+        && crate::parse::split_pkgver(name).is_none()
+}
+
+/// Packages the store may never remove, and never let an installation
+/// replace: without them the system does not start (`base-system`,
+/// `base-files`, `glibc`, the kernel, `runit`, `runit-void`), cannot update
+/// itself (`xbps`), or has no seat, bus, rights or desktop (`dbus`,
+/// `elogind`, `polkit`, `niri`, NIWOE's own packages). Most of the base is
+/// also guarded by xbps itself, which refuses to remove a package others
+/// still need; `base-system` is a meta package nothing depends on, and
+/// with `-R` its removal would take everything it pulled in.
+/// Installing or updating them stays allowed.
+pub const PROTECTED: &[&str] = &[
+    "base-system",
+    "base-files",
+    "xbps",
+    "glibc",
+    "linux-base",
+    "runit",
+    "runit-void",
+    "dbus",
+    "elogind",
+    "polkit",
+    "niri",
+];
+
+pub fn is_protected(name: &str) -> bool {
+    PROTECTED.contains(&name)
+        || crate::parse::is_kernel(name)
+        || name == "niwoe"
+        || name.starts_with("niwoe-")
 }
 
 /// Checks every name and drops repeats, keeping the caller's order.
@@ -103,8 +136,42 @@ mod tests {
             "a\0b",
             "ä",
             "foo\u{200b}",
+            "cairo-1.18.6_1",
+            "linux6.18-6.18.69_1",
+            "xbps-0.60.7_1",
         ] {
             assert!(!valid_name(name), "{name:?}");
+        }
+    }
+
+    #[test]
+    fn the_base_of_the_system_is_protected() {
+        for name in [
+            "base-system",
+            "xbps",
+            "glibc",
+            "linux",
+            "linux6.18",
+            "linux-lts",
+            "runit-void",
+            "dbus",
+            "elogind",
+            "polkit",
+            "niri",
+            "niwoe-desktop",
+            "niwoe-pkgd",
+        ] {
+            assert!(is_protected(name), "{name}");
+        }
+        for name in [
+            "sl",
+            "firefox",
+            "linux-firmware-network",
+            "dbus-libs",
+            "niwoes",
+            "xbps-triggers",
+        ] {
+            assert!(!is_protected(name), "{name}");
         }
     }
 

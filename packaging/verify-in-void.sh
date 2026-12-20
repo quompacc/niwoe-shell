@@ -22,7 +22,7 @@ serve() {
     sleep 0.5
     echo "repository=http://127.0.0.1:$2" >/etc/xbps.d/90-niwoe.conf
     rm -f /var/cache/xbps/niwoe-*
-    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell >/dev/null 2>&1
+    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd >/dev/null 2>&1
 }
 
 echo "== Setup (Void packages only, as on a fresh system)"
@@ -49,13 +49,13 @@ echo "     $(grep -c ' install ' /tmp/dry.out) packages would be installed"
 echo "== Install"
 xbps-install -y niwoe-desktop >/tmp/install.out 2>&1
 check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed successfully" /tmp/install.out
-for p in niwoe-shell niwoe-greeter niwoe-boot; do
+for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd; do
     check "$p installed" xbps-query "$p"
 done
 check "RSA signatures verified" grep -q "verifying RSA signature" /tmp/install.out
 grep -E "^(niwoe|WARNING|ERROR)" /tmp/install.out | grep -v "installed successfully" | sed 's/^/     /'
 check "xbps-pkgdb -a" xbps-pkgdb -a
-check "shared libraries of all binaries found" sh -c '! ldd /usr/bin/niwoe-* 2>/dev/null | grep -q "not found"'
+check "shared libraries of all binaries found" sh -c '! ldd /usr/bin/niwoe-* /usr/libexec/niwoe-pkgd 2>/dev/null | grep -q "not found"'
 
 echo "== Owners and modes"
 for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter \
@@ -70,7 +70,7 @@ check "PipeWire starts WirePlumber (link resolves)" test -f /etc/pipewire/pipewi
 check "PipeWire starts the Pulse server (link resolves)" test -f /etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
 check "greetd config untouched" sh -c 'xbps-pkgdb greetd'
 check "every NIWOE file has exactly one owner" sh -c '
-    for p in niwoe-shell niwoe-greeter niwoe-boot; do
+    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd; do
         xbps-query -f $p | sed "s/ -> .*//" | while read -r f; do
             n=$(xbps-query -o "$f" | wc -l)
             [ "$n" = 1 ] || { echo "$f: $n owners"; exit 1; }
@@ -85,6 +85,42 @@ check "greetd accepts --config" sh -c 'greetd --help | grep -q -- --config'
 check "INSTALL message of niwoe-greeter shown" grep -q "ln -s /etc/sv/niwoe-greetd /var/service/" /tmp/install.out
 check "service not enabled by the package" test ! -e /var/service/niwoe-greetd
 
+echo "== Package service: files, D-Bus activation, polkit"
+check "/usr/libexec/niwoe-pkgd 755 root" mode_owner /usr/libexec/niwoe-pkgd "755 root:root"
+for f in /usr/share/dbus-1/system-services/org.niwoe.Packages1.service \
+    /usr/share/dbus-1/system.d/org.niwoe.Packages1.conf \
+    /usr/share/polkit-1/actions/org.niwoe.packages.policy; do
+    check "$f 644 root" mode_owner "$f" "644 root:root"
+done
+check "niwoe-pkgd is not in PATH" sh -c '! command -v niwoe-pkgd'
+# A system bus as on a booted system; the service and polkitd come by
+# activation. A user without a login session calls, as from ssh.
+dbus-uuidgen --ensure
+mkdir -p /run/dbus
+dbus-daemon --system --fork
+useradd -m probe >/dev/null 2>&1
+as_probe() { su -s /bin/sh probe -c "dbus-send --system --print-reply $*"; }
+pkgd="--dest=org.niwoe.Packages1 /org/niwoe/Packages1 org.niwoe.Packages1"
+check "GetState as a user starts the service (activation)" sh -c "$(command -v su) -s /bin/sh probe -c 'dbus-send --system --print-reply $pkgd.GetState' | grep -q idle"
+check "the service runs as root" sh -c '
+    for d in /proc/[0-9]*; do
+        [ "$(cat $d/comm 2>/dev/null)" = niwoe-pkgd ] && [ "$(stat -c %U $d)" = root ] && exit 0
+    done
+    exit 1'
+as_probe "$pkgd.CheckUpdates" >/tmp/cu.out 2>&1
+check "CheckUpdates without an active session refused" grep -q AccessDenied /tmp/cu.out
+as_probe "$pkgd.Remove array:string:sl" >/tmp/rm.out 2>&1
+check "Remove without admin refused" grep -q AccessDenied /tmp/rm.out
+as_probe "$pkgd.Install array:string:-y" >/tmp/inv.out 2>&1
+check "an option as package name refused before polkit" grep -q InvalidArgs /tmp/inv.out
+as_probe --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.RequestName \
+    string:org.niwoe.Packages1 uint32:0 >/tmp/own.out 2>&1
+check "a user cannot own the service's name" grep -q AccessDenied /tmp/own.out
+check "nothing installed or changed by the refused calls" sh -c '! xbps-query sl && test ! -e /var/log/niwoe-pkgd'
+for d in /proc/[0-9]*; do
+    case "$(cat "$d/comm" 2>/dev/null)" in niwoe-pkgd | dbus-daemon | polkitd) kill "${d#/proc/}" ;; esac
+done
+
 echo "== conf_files survive a reinstall"
 echo "// local change" >>/etc/niwoe/niri/config.kdl
 xbps-install -yf niwoe-shell >/dev/null 2>&1
@@ -93,7 +129,7 @@ sed -i '/local change/d' /etc/niwoe/niri/config.kdl
 
 echo "== Removal"
 xbps-remove -Ry niwoe-desktop >/tmp/remove.out 2>&1
-check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot'
+check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot && ! xbps-query niwoe-pkgd'
 find / -xdev \( -path /proc -o -path /sys -o -path /srv -o -path /var/cache/xbps -o -path /etc/xbps.d \
     -o -path /var/db/xbps \) -prune -o -name '*niwoe*' -print >/tmp/left.out
 check "nothing named niwoe left" test ! -s /tmp/left.out

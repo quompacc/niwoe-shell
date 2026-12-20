@@ -7,7 +7,8 @@
 //! comes back (a restarted shell) what is running.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use tokio::sync::{mpsc, oneshot};
@@ -36,6 +37,41 @@ pub const IDLE_EXIT: Duration = Duration::from_secs(60);
 /// polkit's CheckAuthorization flag: the agent may ask for a password.
 const ALLOW_USER_INTERACTION: u32 = 1;
 
+/// Events waiting for the bus at most. Progress beyond this is dropped
+/// (the next one follows soon); phases, log lines and the end wait.
+pub const EVENT_QUEUE: usize = 1024;
+
+/// The package names shown in polkit's message, cut to this many bytes.
+const DETAIL_NAMES: usize = 200;
+
+/// A lock that a panicking holder left behind is still used: the state it
+/// guards is plain data and stays consistent between statements.
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// polkit details for a change: the names (cut, with the count of the
+/// rest) and how many. The actions' messages show them as `$(packages)`;
+/// polkit fills that in before the dialog sees it.
+pub fn polkit_details(names: &[String]) -> HashMap<&'static str, String> {
+    let mut shown = String::new();
+    let mut count = 0;
+    for name in names {
+        if !shown.is_empty() && shown.len() + name.len() + 2 > DETAIL_NAMES {
+            break;
+        }
+        if !shown.is_empty() {
+            shown.push_str(", ");
+        }
+        shown.push_str(name);
+        count += 1;
+    }
+    if count < names.len() {
+        shown.push_str(&format!(" … (+{})", names.len() - count));
+    }
+    HashMap::from([("packages", shown), ("count", names.len().to_string())])
+}
+
 #[proxy(
     interface = "org.freedesktop.PolicyKit1.Authority",
     default_service = "org.freedesktop.PolicyKit1",
@@ -54,7 +90,12 @@ trait Authority {
 }
 
 /// Asks polkit whether the sender of `header` may do `action`.
-async fn authorize(conn: &Connection, header: &Header<'_>, action: &str) -> fdo::Result<()> {
+async fn authorize(
+    conn: &Connection,
+    header: &Header<'_>,
+    action: &str,
+    details: &HashMap<&str, String>,
+) -> fdo::Result<()> {
     let sender = header
         .sender()
         .ok_or_else(|| fdo::Error::AccessDenied("no sender".into()))?;
@@ -62,11 +103,12 @@ async fn authorize(conn: &Connection, header: &Header<'_>, action: &str) -> fdo:
     let authority = AuthorityProxy::new(conn)
         .await
         .map_err(|e| fdo::Error::Failed(format!("polkit: {e}")))?;
+    let details: HashMap<&str, &str> = details.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let (authorized, _challenge, _) = authority
         .check_authorization(
             &("system-bus-name", subject_details),
             action,
-            &HashMap::new(),
+            &details,
             ALLOW_USER_INTERACTION,
             "",
         )
@@ -113,7 +155,8 @@ impl Drop for CallGuard<'_> {
 
 impl Activity {
     fn update(&self, f: impl FnOnce(&mut ActivityState)) {
-        if let Ok(mut s) = self.state.lock() {
+        {
+            let mut s = lock(&self.state);
             f(&mut s);
             s.last = Instant::now();
         }
@@ -131,9 +174,7 @@ impl Activity {
 
     /// Blocks until the service has been idle for `idle`.
     pub fn wait_idle(&self, idle: Duration) {
-        let Ok(mut guard) = self.state.lock() else {
-            return;
-        };
+        let mut guard = lock(&self.state);
         loop {
             let busy = guard.calls > 0 || guard.job;
             let left = idle.saturating_sub(guard.last.elapsed());
@@ -143,13 +184,15 @@ impl Activity {
             let wait = if busy { idle } else { left };
             guard = match self.changed.wait_timeout(guard, wait) {
                 Ok((g, _)) => g,
-                Err(_) => return,
+                Err(e) => e.into_inner().0,
             };
         }
     }
 }
 
 struct Running {
+    /// Tells this operation from the next one (a cancel is for this one).
+    id: u64,
     op: &'static str,
     action: &'static str,
     owner: String,
@@ -167,33 +210,34 @@ pub enum Event {
 
 pub struct Service {
     running: Arc<Mutex<Option<Running>>>,
+    next_id: AtomicU64,
     activity: Arc<Activity>,
-    events: mpsc::UnboundedSender<Event>,
+    events: mpsc::Sender<Event>,
     snapshots: Arc<dyn Snapshots>,
 }
 
+/// The job thread's side of the events. A full queue slows the job's
+/// reading of xbps' output, never xbps (it writes into a file).
 struct ChannelSink {
-    events: mpsc::UnboundedSender<Event>,
+    events: mpsc::Sender<Event>,
     running: Arc<Mutex<Option<Running>>>,
 }
 
 impl Sink for ChannelSink {
     fn phase(&self, phase: Phase, cancellable: bool) {
-        if let Ok(mut running) = self.running.lock() {
-            if let Some(r) = running.as_mut() {
-                r.phase = phase;
-                r.cancellable = cancellable;
-            }
+        if let Some(r) = lock(&self.running).as_mut() {
+            r.phase = phase;
+            r.cancellable = cancellable;
         }
-        let _ = self.events.send(Event::Phase(phase, cancellable));
+        let _ = self.events.blocking_send(Event::Phase(phase, cancellable));
     }
     fn progress(&self, fraction: f64, item: &str) {
         let _ = self
             .events
-            .send(Event::Progress(fraction, item.to_string()));
+            .try_send(Event::Progress(fraction, item.to_string()));
     }
     fn log(&self, line: &str) {
-        let _ = self.events.send(Event::Log(line.to_string()));
+        let _ = self.events.blocking_send(Event::Log(line.to_string()));
     }
 }
 
@@ -210,11 +254,12 @@ type EntryTuple = (String, String, String, String, u64, String);
 impl Service {
     pub fn new(
         activity: Arc<Activity>,
-        events: mpsc::UnboundedSender<Event>,
+        events: mpsc::Sender<Event>,
         snapshots: Arc<dyn Snapshots>,
     ) -> Self {
         Self {
             running: Arc::default(),
+            next_id: AtomicU64::new(1),
             activity,
             events,
             snapshots,
@@ -222,7 +267,7 @@ impl Service {
     }
 
     fn is_busy(&self) -> bool {
-        self.running.lock().map(|r| r.is_some()).unwrap_or(true)
+        lock(&self.running).is_some()
     }
 
     /// Claims the single slot and starts `op` on a worker thread. The
@@ -236,11 +281,14 @@ impl Service {
     ) -> fdo::Result<()> {
         let control = Arc::new(Control::default());
         {
-            let mut running = self.running.lock().map_err(|_| busy_error())?;
+            // Checked again here: polkit's dialog may have been open for a
+            // while, and another caller may have started meanwhile.
+            let mut running = lock(&self.running);
             if running.is_some() {
                 return Err(busy_error());
             }
             *running = Some(Running {
+                id: self.next_id.fetch_add(1, Ordering::Relaxed),
                 op: op.id(),
                 action,
                 owner: owner.to_string(),
@@ -263,7 +311,15 @@ impl Service {
             .name("niwoe-pkgd-job".into())
             .spawn(move || {
                 let tools = Tools::system();
-                let outcome = Job::new(&tools, snapshots.as_ref(), &sink, &control).run(&op);
+                // A panic in the job must not leave the slot taken for good.
+                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    Job::new(&tools, snapshots.as_ref(), &sink, &control).run(&op)
+                }))
+                .unwrap_or_else(|_| Outcome {
+                    code: "internal".into(),
+                    detail: "the service hit an internal error".into(),
+                    ..Outcome::default()
+                });
                 tracing::info!(
                     op = op.id(),
                     success = outcome.success,
@@ -271,21 +327,17 @@ impl Service {
                     snapshot = %outcome.snapshot,
                     "end"
                 );
-                let _ = events.send(Event::Finished(op.id(), outcome.clone()));
+                let _ = events.blocking_send(Event::Finished(op.id(), outcome.clone()));
                 if let Some(reply) = reply {
                     let _ = reply.send(outcome);
                 }
-                if let Ok(mut r) = running.lock() {
-                    *r = None;
-                }
+                *lock(&running) = None;
                 // After `Finished`: a client following the work stops here.
-                let _ = events.send(Event::Phase(Phase::Idle, false));
+                let _ = events.blocking_send(Event::Phase(Phase::Idle, false));
                 activity.job(false);
             });
         if spawned.is_err() {
-            if let Ok(mut r) = self.running.lock() {
-                *r = None;
-            }
+            *lock(&self.running) = None;
             self.activity.job(false);
             return Err(fdo::Error::Failed("internal".into()));
         }
@@ -308,7 +360,7 @@ impl Service {
         if self.is_busy() {
             return Err(busy_error());
         }
-        authorize(conn, header, action).await?;
+        authorize(conn, header, action, &polkit_details(&names)).await?;
         let owner = header.sender().map(|s| s.to_string()).unwrap_or_default();
         self.start(make(names), action, &owner, None)
     }
@@ -327,7 +379,7 @@ impl Service {
         if self.is_busy() {
             return Err(busy_error());
         }
-        authorize(conn, &header, ACTION_REFRESH).await?;
+        authorize(conn, &header, ACTION_REFRESH, &HashMap::new()).await?;
         let owner = header.sender().map(|s| s.to_string()).unwrap_or_default();
         let (tx, rx) = oneshot::channel();
         self.start(Operation::Check, ACTION_REFRESH, &owner, Some(tx))?;
@@ -415,21 +467,20 @@ impl Service {
     ) -> fdo::Result<bool> {
         let _call = self.activity.call();
         let sender = header.sender().map(|s| s.to_string()).unwrap_or_default();
-        let (owner, action) = match self
-            .running
-            .lock()
-            .ok()
-            .and_then(|r| r.as_ref().map(|r| (r.owner.clone(), r.action)))
-        {
-            Some(found) => found,
-            None => return Ok(false),
+        let found = lock(&self.running)
+            .as_ref()
+            .map(|r| (r.id, r.owner.clone(), r.action));
+        let Some((id, owner, action)) = found else {
+            return Ok(false);
         };
         if owner != sender {
-            authorize(conn, &header, action).await?;
+            authorize(conn, &header, action, &HashMap::new()).await?;
         }
-        let running = self.running.lock().map_err(|_| busy_error())?;
+        // Only the operation that was asked about (and authorized for); a
+        // new one that started while polkit asked is not touched.
+        let running = lock(&self.running);
         Ok(match running.as_ref() {
-            Some(r) if r.cancellable => {
+            Some(r) if r.id == id && r.cancellable => {
                 r.control.request_cancel();
                 true
             }
@@ -440,13 +491,9 @@ impl Service {
     /// (operation, phase, cancellable); operation is empty when idle.
     async fn get_state(&self) -> (String, String, bool) {
         let _call = self.activity.call();
-        self.running
-            .lock()
-            .ok()
-            .and_then(|r| {
-                r.as_ref()
-                    .map(|r| (r.op.to_string(), r.phase.id().to_string(), r.cancellable))
-            })
+        lock(&self.running)
+            .as_ref()
+            .map(|r| (r.op.to_string(), r.phase.id().to_string(), r.cancellable))
             .unwrap_or_else(|| (String::new(), Phase::Idle.id().to_string(), false))
     }
 
@@ -484,7 +531,7 @@ impl Service {
 }
 
 /// Sends the worker's events as signals, in order.
-pub async fn forward(conn: Connection, mut events: mpsc::UnboundedReceiver<Event>) {
+pub async fn forward(conn: Connection, mut events: mpsc::Receiver<Event>) {
     let Ok(emitter) = SignalEmitter::new(&conn, PATH) else {
         return;
     };
@@ -512,5 +559,42 @@ pub async fn forward(conn: Connection, mut events: mpsc::UnboundedReceiver<Event
         if let Err(e) = sent {
             tracing::warn!("signal: {e}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn polkit_sees_the_names_cut_with_the_count() {
+        let few = polkit_details(&["sl".into(), "figlet".into()]);
+        assert_eq!(few["packages"], "sl, figlet");
+        assert_eq!(few["count"], "2");
+        let many: Vec<String> = (0..100).map(|i| format!("package-{i:03}")).collect();
+        let details = polkit_details(&many);
+        assert!(details["packages"].len() < DETAIL_NAMES + 16);
+        assert!(details["packages"].starts_with("package-000, package-001"));
+        assert!(
+            details["packages"].ends_with(" … (+85)"),
+            "{}",
+            details["packages"]
+        );
+        assert_eq!(details["count"], "100");
+        assert_eq!(polkit_details(&[])["packages"], "");
+    }
+
+    #[test]
+    fn a_poisoned_lock_is_still_usable() {
+        let mutex = Arc::new(Mutex::new(1));
+        let held = mutex.clone();
+        let _ = std::thread::spawn(move || {
+            let _guard = held.lock().unwrap();
+            panic!("poison");
+        })
+        .join();
+        assert!(mutex.is_poisoned());
+        *lock(&mutex) += 1;
+        assert_eq!(*lock(&mutex), 2);
     }
 }

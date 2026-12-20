@@ -7,6 +7,7 @@
 //! decides who may do what. Interface, rights and threat model:
 //! `docs/update-dienst.md`.
 
+mod follow;
 mod job;
 mod marker;
 mod names;
@@ -15,6 +16,7 @@ mod runner;
 mod service;
 mod snapshot;
 mod track;
+mod xbps;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -80,9 +82,13 @@ fn main() {
     }
 }
 
+/// After giving up the name: calls that reached us before are answered,
+/// and the service ends once nothing happened for this long.
+const QUIET_EXIT: std::time::Duration = std::time::Duration::from_secs(2);
+
 async fn serve() -> zbus::Result<()> {
     let activity = Arc::new(service::Activity::default());
-    let (events, receiver) = tokio::sync::mpsc::unbounded_channel();
+    let (events, receiver) = tokio::sync::mpsc::channel(service::EVENT_QUEUE);
     let service = service::Service::new(activity.clone(), events, Arc::new(SystemSnapshots));
     let conn = zbus::connection::Builder::system()?
         .name(service::BUS_NAME)?
@@ -90,14 +96,23 @@ async fn serve() -> zbus::Result<()> {
         .build()
         .await?;
     tracing::info!("serving {}", service::BUS_NAME);
+    let (idle_tx, idle_rx) = tokio::sync::oneshot::channel();
+    let waiting = activity.clone();
     std::thread::Builder::new()
         .name("niwoe-pkgd-idle".into())
         .spawn(move || {
-            activity.wait_idle(service::IDLE_EXIT);
-            tracing::info!("idle, exiting");
-            std::process::exit(0);
+            waiting.wait_idle(service::IDLE_EXIT);
+            let _ = idle_tx.send(());
         })
         .map_err(|e| zbus::Error::Failure(e.to_string()))?;
-    service::forward(conn, receiver).await;
+    tokio::spawn(service::forward(conn.clone(), receiver));
+    let _ = idle_rx.await;
+    // Give the name up first: from now on the bus starts a new instance
+    // for new calls instead of handing them to one that is leaving.
+    if let Err(e) = conn.release_name(service::BUS_NAME).await {
+        tracing::warn!("release name: {e}");
+    }
+    let _ = tokio::task::spawn_blocking(move || activity.wait_idle(QUIET_EXIT)).await;
+    tracing::info!("idle, exiting");
     Ok(())
 }

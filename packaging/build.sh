@@ -9,19 +9,20 @@
 # Output (outside git, under target/): target/xbps/repo/ with the .xbps
 # files and the unsigned repository index; sign it with packaging/sign.sh.
 #
-# Builds in a fresh container of the official Void image with Void's own
-# Rust (no rustup), from `git archive` of the commit, so a package always
-# matches one commit. The version is the workspace version of Cargo.toml;
+# Builds in a fresh container of the official Void image (pinned by digest
+# in packaging/images.lock) with Void's own Rust (no rustup), from
+# `git archive` of the commit, so a package always matches one commit. The version is the workspace version of Cargo.toml;
 # every template has to carry the same. Needs podman (or docker via
 # NIWOE_CONTAINER=docker).
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=$root/target/xbps
-image=${NIWOE_BUILD_IMAGE:-ghcr.io/void-linux/void-glibc-full:latest}
 engine=${NIWOE_CONTAINER:-podman}
 
 die() { echo "build.sh: $*" >&2; exit 1; }
+# shellcheck source=packaging/image.sh
+. "$root/packaging/image.sh"
 
 command -v "$engine" >/dev/null || die "$engine not found"
 cd "$root"
@@ -40,6 +41,12 @@ mkdir -p "$out/cache/xbps" "$out/cache/cargo" "$out/cache/target"
 rm -rf "$out/src" "$out/repo"
 mkdir -p "$out/src" "$out/repo"
 git archive --format=tar "$commit" | tar -x -C "$out/src"
+# git archive gives every file the commit's time. Cargo decides by mtime
+# whether a workspace crate is fresh, so a build of an older commit, or a
+# clean build after a NIWOE_ALLOW_DIRTY one, would take the compiled code
+# of the other tree. Every source is therefore newer than any earlier
+# build; only the registry crates come from the cache.
+find "$out/src" -type f -exec touch {} +
 # Keep compiled crates between runs (same toolchain, same container image).
 ln -s /cache/target "$out/src/target"
 

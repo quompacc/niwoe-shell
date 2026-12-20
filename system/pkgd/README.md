@@ -6,7 +6,11 @@
 | `org.niwoe.Packages1.conf` | `/usr/share/dbus-1/system.d/` | nur root darf den Namen besitzen; alle dürfen die Schnittstelle aufrufen (polkit entscheidet) |
 | `org.niwoe.packages.policy` | `/usr/share/polkit-1/actions/` | Aktionen `refresh`, `update`, `install`, `remove` |
 
-Die Binärdatei gehört nach `/usr/libexec/niwoe-pkgd` (root:root, 0755).
+Die Binärdatei gehört nach `/usr/libexec/niwoe-pkgd` (root:root, 0755);
+das Paket `niwoe-pkgd` legt alles dorthin. Zur Laufzeit legt der Dienst
+selbst `/var/log/niwoe-pkgd/` (0700 root, Ausgabe des letzten
+xbps-Laufs), `/run/niwoe/` (Neustart-Marker) und `/.snapshots/` (0700,
+nur auf Btrfs) an.
 Kein runit-Dienst: Der Dienst läuft nur, solange er gebraucht wird, und
 beendet sich nach einer Minute ohne Arbeit selbst.
 
