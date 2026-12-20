@@ -109,6 +109,24 @@ window-rule {
     }
 }
 
+// Floating windows get a fine edge like the shell's cards, so they stand
+// out over dark windows too: a light rim while inactive, the accent while
+// active, where it joins a 1 px focus ring (2 px together, like the ring of
+// a tiled window). The shell writes the mode's colours and the floating
+// shadow to generated/appearance.kdl; the dark values here are fallbacks.
+window-rule {
+    match is-floating=true
+    focus-ring {
+        width 1
+    }
+    border {
+        on
+        width 1
+        active-color "#6ea8ff"
+        inactive-color "#ffffff28"
+    }
+}
+
 // Firefox picture-in-picture opens floating.
 window-rule {
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"

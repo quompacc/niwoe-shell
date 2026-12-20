@@ -56,6 +56,23 @@ impl Elevation {
     /// An inactive window's shadow, as a share of the active one's opacity.
     pub const WINDOW_INACTIVE: f32 = 0.6;
 
+    /// The fine edge of a floating window (niri `border`, 1 px), like the
+    /// outline of the shell's cards. In the dark mode a light rim (the
+    /// cards' highlight colour, `Interaction::neutral_hover`) at this
+    /// opacity: a shadow does not show on a dark window below.
+    // guard:allow: canonical window edge opacity, defined here once.
+    pub const EDGE_ALPHA_DARK: u8 = 40;
+    /// In the light mode the palette's border colour at this opacity.
+    // guard:allow: canonical window edge opacity, defined here once.
+    pub const EDGE_ALPHA_LIGHT: u8 = 0xff;
+    /// Width of that edge, in logical pixels. The focus ring of a floating
+    /// window shrinks by the same amount, so ring and edge together are as
+    /// wide as the ring of a tiled window.
+    pub const EDGE_WIDTH: i32 = 1;
+    /// niri's focus ring around the active window (DESIGN.md, "Kontrast
+    /// und Fokus": 2 px), as written in `system/niri/config.kdl`.
+    pub const WINDOW_RING_WIDTH: i32 = 2;
+
     /// The opacity for the mode.
     pub const fn alpha(self, light: bool) -> f32 {
         if light {

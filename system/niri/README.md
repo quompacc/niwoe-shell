@@ -38,7 +38,9 @@ Inhalt in Kürze:
 - Schatten: Die Vorlage schaltet niris Fensterschatten ein (dunkle
   Rückfallwerte); Größe und Deckkraft je Modus, für schwebende Fenster den
   größeren der Karten, schreibt die Shell nach `generated/appearance.kdl`.
-  Nur außerhalb des Fensters (`draw-behind-window false`).
+  Nur außerhalb des Fensters (`draw-behind-window false`). Schwebende
+  Fenster bekommen dazu eine feine Kante (`border` 1 px, Farben je Modus
+  ebenfalls in `generated/appearance.kdl`).
 - Terminal als Glas: Eine Regel für `app-id="^kitty$"` schaltet die
   Unschärfe dahinter ein und `draw-border-with-background` aus; schwebend
   ohne xray, damit das Glas die Fenster darunter zeigt. Wie dünn

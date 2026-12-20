@@ -131,6 +131,15 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
   (`Elevation::WINDOW_INACTIVE`). Die Werte schreibt die Shell je Modus nach
   `generated/appearance.kdl`; die Ebenen `niwoe-*` behalten „Schatten aus“,
   die Shell zeichnet ihre eigenen.
+- Schwebende Fenster haben eine feine Kante wie die Karten (Zustimmung des
+  Nutzers vom 20.12.2026): niri-`border` 1 px, inaktiv dunkel ein heller
+  Saum (Lichtfarbe der Karten mit `Elevation::EDGE_ALPHA_DARK`), hell die
+  Konturfarbe `border` der Palette. Aktiv ist die Kante im Akzent und der
+  Fokusring dafür 1 px schmaler: zusammen 2 px wie bei gekachelten
+  Fenstern. Die Kante liegt außen; beim Wechsel zwischen schwebend und
+  gekachelt springt nichts. Gekachelte Fenster bekommen keine Kante: Der
+  Abstand von 16 px zeigt das Hintergrundbild und trennt sie genug, eine
+  Kante würde sie nur verkleinern.
 - Stapelung: niri legt schwebende Fenster immer über die gekachelten, auch
   wenn ein gekacheltes den Fokus hat; das ist nicht einstellbar. Innerhalb
   der schwebenden Ebene hebt der Fokus ein Fenster nach oben.

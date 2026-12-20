@@ -50,10 +50,11 @@ schwebenden Ebene. Schwebende kitty-Fenster zeigen jetzt die Fenster
 darunter weichgezeichnet (`xray false`) statt eines Lochs aufs
 Hintergrundbild und werden inaktiv nicht mehr dünner. In der VM gesehen,
 hell und dunkel, gekachelt und schwebend aktiv, maximiert und Vollbild.
-Offen: foot hat keinen Innenabstand und nicht die NIWOE-Farben (die Ecken
-sind rund); im dunklen Modus hebt sich ein schwebendes Fenster über einem
-dunklen Fenster kaum ab (ein Schatten ist auf Schwarz unsichtbar) – eine
-feine Kante wie bei den Karten der Shell wäre der nächste Schritt.
+Schwebende Fenster haben jetzt eine feine Kante wie die Karten (inaktiv
+heller Saum bzw. Konturfarbe, aktiv Akzent, zusammen mit dem schmaleren
+Fokusring 2 px); so heben sie sich auch im dunklen Modus über dunklen
+Fenstern ab. In der VM gesehen, dunkel und hell. Offen: foot hat keinen
+Innenabstand und nicht die NIWOE-Farben (die Ecken sind rund).
 
 
 **Phase 0: Neues Repo**, abgeschlossen am 18.12.2026.

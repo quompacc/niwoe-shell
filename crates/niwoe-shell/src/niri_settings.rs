@@ -145,6 +145,7 @@ pub(crate) fn cursor_kdl(theme: &str, size: u32) -> String {
 /// blur rule stay in the user's `config.kdl`, which also keeps dark
 /// fallbacks for when this file is missing.
 pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
+    use niwoe_config::Color;
     use niwoe_tokens::Elevation;
     let accent = theme.colors.accent;
     let hex = format!("#{:02x}{:02x}{:02x}", accent.r, accent.g, accent.b);
@@ -152,6 +153,22 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
     let inactive = niwoe_tokens::TerminalGlass::of(light).inactive;
     let tiled = shadow_kdl(Elevation::WINDOW, light, "on\n        spread 0\n        ");
     let floating = shadow_kdl(Elevation::CARD, light, "");
+    // The fine edge of floating windows: accent while active (it joins the
+    // thinner focus ring), a neutral rim while inactive.
+    let edge = if light {
+        Color {
+            a: Elevation::EDGE_ALPHA_LIGHT,
+            ..theme.colors.border
+        }
+    } else {
+        Color {
+            a: Elevation::EDGE_ALPHA_DARK,
+            ..niwoe_tokens::Interaction::DEFAULT.neutral_hover
+        }
+    };
+    let edge = format!("#{:02x}{:02x}{:02x}{:02x}", edge.r, edge.g, edge.b, edge.a);
+    let ring = Elevation::WINDOW_RING_WIDTH - Elevation::EDGE_WIDTH;
+    let width = Elevation::EDGE_WIDTH;
     format!(
         "// Written by NIWOE settings. Changes here are overwritten.\n\
          layout {{\n    focus-ring {{\n        active-color \"{hex}\"\n        \
@@ -159,7 +176,10 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
          // Windows float like the shell's glass, below the cards.\n    \
          {tiled}}}\n\n\
          // Floating windows lie above the tiled ones: the cards' shadow.\n\
-         window-rule {{\n    match is-floating=true\n    {floating}}}\n\n\
+         window-rule {{\n    match is-floating=true\n    {floating}    \
+         focus-ring {{\n        width {ring}\n    }}\n    \
+         border {{\n        on\n        width {width}\n        active-color \"{hex}\"\n        \
+         inactive-color \"{edge}\"\n    }}\n}}\n\n\
          // The inactive tiled terminal shows more of the blurred wallpaper;\n\
          // a floating one lies over other windows and keeps its cover.\n\
          window-rule {{\n    match app-id=\"^kitty$\" is-active=false is-floating=false\n    \
@@ -202,7 +222,10 @@ mod tests {
             );
             assert!(kdl.contains(&format!("inactive-color \"{accent}00\"")));
             assert!(kdl.contains("layout {") && kdl.contains("focus-ring {"));
-            assert!(!kdl.contains("width"));
+            // The ring's width stays in the user's config.kdl; only the
+            // floating windows' rule narrows it.
+            let layout = &kdl[..kdl.find("window-rule").unwrap()];
+            assert!(!layout.contains("width"));
         }
     }
 
@@ -222,6 +245,9 @@ mod tests {
             assert!(kdl.contains("softness 30\n") && kdl.contains("offset x=0 y=10\n"));
             assert!(kdl.contains("draw-behind-window false"));
             assert_eq!(kdl.matches('{').count(), kdl.matches('}').count(), "{kdl}");
+            // Floating windows: a 1 px edge plus a 1 px ring, as wide as
+            // the 2 px ring of a tiled window.
+            assert!(kdl.contains("focus-ring {\n        width 1\n    }\n    border {\n        on\n        width 1\n"), "{kdl}");
             assert!(
                 kdl.contains(&format!("color \"#000000{active}\"")),
                 "{mode}: {kdl}"
