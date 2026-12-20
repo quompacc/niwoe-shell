@@ -113,6 +113,7 @@ impl<T: Send + 'static> Job<T> {
 pub(crate) struct DeckMutation {
     pub audio: Job<AudioSnapshot>,
     pub power: Job<Option<PowerProfile>>,
+    pub session: Job<crate::system_power::SessionAbilities>,
     queued_volume: Option<AudioRequest>,
     pub requested_volume: Option<u8>,
 }
@@ -145,6 +146,14 @@ impl DeckMutation {
     pub fn read_power(&mut self) {
         if self.power.status != Status::Pending {
             self.power.start(|| (crate::power_profile::current(), true));
+        }
+    }
+
+    /// Read what the session menus may offer (suspend, restart pending).
+    pub fn read_session(&mut self) {
+        if self.session.status != Status::Pending {
+            self.session
+                .start(|| (crate::system_power::SessionAbilities::read(), true));
         }
     }
 

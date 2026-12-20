@@ -161,6 +161,8 @@ impl NiwoeShell {
                 .armed
                 .as_ref()
                 .map(|(id, at)| (id.as_str(), at.elapsed().as_secs_f32())),
+            can_suspend: self.power.session.can_suspend,
+            restart_pending: self.power.session.restart.is_some(),
             default_apps_index: self.default_apps.index.as_ref(),
             default_apps_current: &self.default_apps.current,
             default_apps_picker_open: self.default_apps.picker_open,

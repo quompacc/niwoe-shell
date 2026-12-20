@@ -13,7 +13,8 @@ impl NiwoeShell {
     pub(crate) fn poll_deck_mutations(&mut self, qh: &QueueHandle<Self>) {
         let audio = self.deck_mutation.poll_audio();
         let power = self.deck_mutation.power.poll();
-        let changed = audio.is_some() || power.is_some();
+        let session = self.deck_mutation.session.poll();
+        let changed = audio.is_some() || power.is_some() || session.is_some();
         if let Some(Some(observed)) = audio {
             self.audio.snapshot = observed;
             self.draw_audio_popup(qh, RepaintReason::Clock);
@@ -23,6 +24,14 @@ impl NiwoeShell {
         }
         if let Some(Some(observed)) = power {
             self.power.profile = observed;
+        }
+        if let Some(Some(observed)) = session {
+            if self.power.session != observed {
+                self.power.session = observed;
+                if self.launcher.state.open {
+                    self.draw_launcher(qh, RepaintReason::Clock);
+                }
+            }
         }
         if changed {
             self.draw_network_popup(qh, RepaintReason::Clock);
@@ -111,6 +120,22 @@ impl NiwoeShell {
             QuickSettingsHit::Lock => {
                 self.close_network_popup(crate::wayland::CommitReason::Input);
                 self.lock_session();
+            }
+            QuickSettingsHit::Sleep => {
+                self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerSleep);
+                if self.power.armed.is_none() {
+                    // Confirmed: the menu is not open when the machine wakes.
+                    self.close_network_popup(crate::wayland::CommitReason::Input);
+                    self.draw_panel(qh, RepaintReason::Pointer);
+                } else if self.shared_popup.is_network() {
+                    self.draw_network_popup(qh, RepaintReason::Pointer);
+                }
+            }
+            QuickSettingsHit::Restart => {
+                self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerRestart);
+                if self.shared_popup.is_network() {
+                    self.draw_network_popup(qh, RepaintReason::Pointer);
+                }
             }
             QuickSettingsHit::Logout => {
                 self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerLogout);

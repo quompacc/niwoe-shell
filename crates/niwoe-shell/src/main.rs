@@ -43,6 +43,7 @@ mod printers;
 mod process;
 mod quick_settings_popup;
 mod render_scratch;
+mod restart_required;
 mod session_env;
 mod settings_refresh;
 mod settings_view;

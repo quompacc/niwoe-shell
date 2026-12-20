@@ -15,4 +15,6 @@ pub(crate) struct PowerState {
     /// Lock the session when idle blanking powers the monitors off.
     pub(crate) lock_on_idle: bool,
     pub(crate) idle: crate::idle::Idle,
+    /// Suspend available, restart pending: shown in the session menus.
+    pub(crate) session: crate::system_power::SessionAbilities,
 }

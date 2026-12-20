@@ -121,6 +121,8 @@ pub(super) fn tree_with(
             all_apps: &[],
             icon_cache: &IconCache::new(),
             armed_power: None,
+            can_suspend: true,
+            restart_pending: false,
             default_apps_index: None,
             default_apps_current: &std::collections::HashMap::new(),
             default_apps_picker_open: None,

@@ -17,7 +17,9 @@ fn focus_targets() -> Vec<(Rect, QuickSettingsHit)> {
         (WORKSPACE.with(Cell::get), QuickSettingsHit::Workspace),
         (SETTINGS.with(Cell::get), QuickSettingsHit::Settings),
         (LOCK.with(Cell::get), QuickSettingsHit::Lock),
+        (SLEEP.with(Cell::get), QuickSettingsHit::Sleep),
         (LOGOUT.with(Cell::get), QuickSettingsHit::Logout),
+        (RESTART.with(Cell::get), QuickSettingsHit::Restart),
         (POWER_OFF.with(Cell::get), QuickSettingsHit::PowerOff),
     ]
     .into_iter()

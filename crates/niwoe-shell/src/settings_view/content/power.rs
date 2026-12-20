@@ -58,20 +58,20 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         })
         .map(|(id, _)| id);
     // Two columns: five full-width rows no longer fit the minimum canvas
-    // once the page also carries "Sperren im Leerlauf".
+    // once the page also carries "Sperren im Leerlauf". Same actions, order
+    // and dispatcher as the status menu; sleep only when logind offers it.
     let cell_w = (row_w - c.option_gap) / 2;
-    for pair in [
-        ("power-sleep", "Bereitschaft"),
-        ("power-lock", "Sperren"),
-        ("power-logout", "Abmelden"),
-        ("power-restart", "Neu starten"),
-        ("power-off", "Ausschalten"),
-    ]
-    .chunks(2)
-    {
+    let shown: Vec<_> = SESSION_ACTIONS
+        .iter()
+        .filter(|(id, _, _)| *id != "power-sleep" || ctx.can_suspend)
+        .collect();
+    for pair in shown.chunks(2) {
         let cells = pair
             .iter()
-            .map(|(id, label)| power_action_row(id, label, armed, cell_w, ctx.pal))
+            .map(|(id, label, symbol)| {
+                let pending = *id == "power-restart" && ctx.restart_pending;
+                power_action_row(id, label, *symbol, armed, pending, cell_w, ctx.pal)
+            })
             .collect();
         rows.push(Box::new(Container::row(c.option_gap, cells)));
     }
@@ -84,30 +84,38 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     )
 }
 
+/// A session action; a restart that finishes an update says so in its
+/// subtitle and lights its symbol, not by colour alone.
 fn power_action_row(
     id: &'static str,
     label: &'static str,
+    symbol: niwoe_ui::effect::Symbol,
     armed: Option<&str>,
+    restart_pending: bool,
     width: i32,
     pal: &niwoe_ui::style::Palette,
 ) -> Box<dyn Widget> {
     let selected = armed == Some(id);
-    settings_text_row(
-        label,
-        if selected {
-            "Erneut wählen zum Bestätigen"
+    let subtitle = match (selected, restart_pending) {
+        (true, _) => "Erneut wählen zum Bestätigen",
+        (false, true) => "Schließt ein Update ab",
+        (false, false) => "Zweimal wählen zum Ausführen",
+    };
+    let side = niwoe_tokens::Spacing::DEFAULT.xl as u32;
+    let mut row = niwoe_ui::widget::TextRow::new(label, subtitle, width);
+    row.id = Some(id);
+    row.selected = selected;
+    row.leading = niwoe_ui::effect::symbol_icon(
+        symbol,
+        if restart_pending {
+            pal.accent
         } else {
-            "Zweimal wählen zum Ausführen"
+            pal.text_dim
         },
-        width,
-        Some(id),
-        selected,
-        Some(if id == "power-lock" {
-            niwoe_ui::effect::Symbol::Lock
-        } else {
-            niwoe_ui::effect::Symbol::System
-        }),
-        selected.then_some(niwoe_ui::effect::Symbol::Check),
-        pal,
-    )
+        side,
+    );
+    row.trailing = selected
+        .then(|| niwoe_ui::effect::symbol_icon(niwoe_ui::effect::Symbol::Check, pal.accent, side))
+        .flatten();
+    Box::new(row)
 }

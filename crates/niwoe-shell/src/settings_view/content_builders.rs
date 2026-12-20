@@ -52,6 +52,10 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) system_info: &'a SystemInfo,
     pub(crate) user_accounts: &'a crate::users::UserState,
     pub(crate) armed_power: Option<(&'a str, f32)>,
+    /// logind offers suspend; otherwise "Bereitschaft" is left out.
+    pub(crate) can_suspend: bool,
+    /// A restart finishes an update: "Neu starten" says so.
+    pub(crate) restart_pending: bool,
     pub(crate) network_state: &'a NetworkState,
     pub(crate) network_profiles: &'a [ConnectionProfile],
     pub(crate) network_list_status: crate::network::ListStatus,

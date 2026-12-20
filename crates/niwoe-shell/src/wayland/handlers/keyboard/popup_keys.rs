@@ -53,29 +53,33 @@ impl NiwoeShell {
     }
 
     /// Tab and arrows move the deck's focus, Left and Right change the
-    /// focused volume, Enter and Space run the focused control.
+    /// focused volume (elsewhere they move the focus too), Enter and Space run the focused control.
     fn quick_settings_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
         use crate::quick_settings_popup::{self as deck, QuickSettingsHit};
         match keysym {
             Keysym::Tab | Keysym::Down => deck::focus_next(false),
             Keysym::ISO_Left_Tab | Keysym::Up => deck::focus_next(true),
+            Keysym::Left | Keysym::Right
+                if !matches!(deck::focused_action(), Some(QuickSettingsHit::Volume(_))) =>
+            {
+                // Beside the volume, the arrows walk the tiles like Tab.
+                deck::focus_next(keysym == Keysym::Left);
+            }
             Keysym::Left | Keysym::Right => {
-                if matches!(deck::focused_action(), Some(QuickSettingsHit::Volume(_))) {
-                    if let Some(volume) = self
-                        .audio
-                        .snapshot
-                        .default_output
-                        .as_ref()
-                        .and_then(|d| d.volume_percent)
-                        .map(|v| self.deck_mutation.requested_volume.unwrap_or(v))
-                    {
-                        let next = if keysym == Keysym::Left {
-                            volume.saturating_sub(5)
-                        } else {
-                            volume.saturating_add(5).min(100)
-                        };
-                        self.dispatch_deck_action(qh, QuickSettingsHit::Volume(next));
-                    }
+                if let Some(volume) = self
+                    .audio
+                    .snapshot
+                    .default_output
+                    .as_ref()
+                    .and_then(|d| d.volume_percent)
+                    .map(|v| self.deck_mutation.requested_volume.unwrap_or(v))
+                {
+                    let next = if keysym == Keysym::Left {
+                        volume.saturating_sub(5)
+                    } else {
+                        volume.saturating_add(5).min(100)
+                    };
+                    self.dispatch_deck_action(qh, QuickSettingsHit::Volume(next));
                 }
             }
             Keysym::Return | Keysym::KP_Enter | Keysym::space => {

@@ -31,18 +31,9 @@ impl NiwoeShell {
                 .contains(&crate::settings_view::SettingsCategory::Bluetooth),
             power_profile: self.power.profile,
             workspace_name: &workspace_name,
-            power_armed: self
-                .power
-                .armed
-                .as_ref()
-                .map(|(id, _)| id == "power-off")
-                .unwrap_or(false),
-            logout_armed: self
-                .power
-                .armed
-                .as_ref()
-                .map(|(id, _)| id == "power-logout")
-                .unwrap_or(false),
+            armed: self.power.armed.as_ref().map(|(id, _)| id.as_str()),
+            can_suspend: self.power.session.can_suspend,
+            restart: self.power.session.restart.as_ref(),
             active_tab: self.network.popup_tab,
             wifi_networks: &self.network.wifi_networks,
             wifi_refresh_pending: self

@@ -382,9 +382,13 @@ pub struct QuickSettings {
     pub icon_box_size: i32,
     pub icon_box_radius: i32,
     pub icon_size: i32,
-    /// The workspace row and the session tiles.
+    /// The workspace row.
     pub row_height: i32,
+    /// One session tile (symbol over label). The five session actions sit
+    /// in two rows: lock, sleep, log out; restart, power off. Five in one
+    /// row would leave about 62 px a tile, too narrow for "Bereitschaft".
     pub session_height: i32,
+    pub session_rows: i32,
 }
 
 impl QuickSettings {
@@ -408,20 +412,32 @@ impl QuickSettings {
             icon_box_radius: 10,
             icon_size: 20,
             row_height: 52,
-            session_height: 76,
+            session_height: 64,
+            session_rows: 2,
         };
         q.height = q.content_height();
         q
     };
 
     /// Padding, sound, connections, workspace, session, padding; the
-    /// surface fits the most tile rows.
+    /// surface fits the most tile rows and the restart note.
     pub const fn content_height(self) -> i32 {
-        self.height_for(self.tile_rows)
+        self.height_for(self.tile_rows, true)
     }
 
-    /// The card's height with `rows` rows of connection tiles.
-    pub const fn height_for(self, rows: i32) -> i32 {
+    /// The session tiles, both rows.
+    pub const fn session_block(self) -> i32 {
+        self.session_rows * self.session_height + (self.session_rows - 1) * self.tile_gap
+    }
+
+    /// The line under the session tiles when a restart finishes an update.
+    pub const fn note_height(self) -> i32 {
+        self.label_gap + self.label_height
+    }
+
+    /// The card's height with `rows` rows of connection tiles, with or
+    /// without the restart note.
+    pub const fn height_for(self, rows: i32, note: bool) -> i32 {
         let label = self.label_height + self.label_gap;
         let tiles = rows * self.tile_height + (rows - 1) * self.tile_gap;
         2 * self.padding
@@ -431,7 +447,8 @@ impl QuickSettings {
             + tiles
             + self.row_height
             + label
-            + self.session_height
+            + self.session_block()
+            + if note { self.note_height() } else { 0 }
             + 3 * self.section_gap
     }
 }
@@ -526,7 +543,7 @@ mod tests {
         );
         assert_eq!(Mask::DEFAULT.dim_alpha, 160);
         assert_eq!(QuickSettings::DEFAULT.width, 380);
-        assert_eq!(QuickSettings::DEFAULT.height, 492);
+        assert_eq!(QuickSettings::DEFAULT.height, 580);
         assert_eq!(QuickSettings::DEFAULT.slider_thumb_size, 16);
     }
 

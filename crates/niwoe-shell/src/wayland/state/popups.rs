@@ -418,6 +418,7 @@ impl NiwoeShell {
         self.request_network_read();
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Bluetooth);
+        self.deck_mutation.read_session();
         self.surfaces
             .network
             .layer

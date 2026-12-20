@@ -101,6 +101,7 @@ NiwoeShell {
             idle_timeout_secs: niwoe_config.general.idle_timeout_secs,
             lock_on_idle: niwoe_config.general.lock_on_idle,
             idle: Default::default(),
+            session: Default::default(),
         },
         notifications: super::shell::NotificationUi {
             center: Default::default(),

@@ -329,6 +329,8 @@ fn test_tree_with_display(
             all_apps: &[],
             icon_cache: &icons,
             armed_power: None,
+            can_suspend: true,
+            restart_pending: false,
             default_apps_index: Some(apps.index),
             default_apps_current: apps.current,
             default_apps_picker_open: apps.open,

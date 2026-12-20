@@ -32,6 +32,8 @@ pub enum QuickSettingsHit {
     Volume(u8),
     PowerProfile,
     Lock,
+    Sleep,
+    Restart,
     PowerOff,
 }
 
@@ -52,7 +54,9 @@ thread_local! {
     static WORKSPACE: Cell<Rect> = const { Cell::new(ZERO_RECT) };
     static POWER_PROFILE: Cell<Rect> = const { Cell::new(ZERO_RECT) };
     static LOCK: Cell<Rect> = const { Cell::new(ZERO_RECT) };
+    static SLEEP: Cell<Rect> = const { Cell::new(ZERO_RECT) };
     static LOGOUT: Cell<Rect> = const { Cell::new(ZERO_RECT) };
+    static RESTART: Cell<Rect> = const { Cell::new(ZERO_RECT) };
     static POWER_OFF: Cell<Rect> = const { Cell::new(ZERO_RECT) };
 }
 
@@ -66,8 +70,12 @@ pub struct QuickSettingsState<'a> {
     pub power_status: crate::deck_mutation::Status,
     pub power_profile: Option<PowerProfile>,
     pub workspace_name: &'a str,
-    pub power_armed: bool,
-    pub logout_armed: bool,
+    /// The id of the session action chosen once (`SESSION_ACTIONS`).
+    pub armed: Option<&'a str>,
+    /// logind offers suspend.
+    pub can_suspend: bool,
+    /// A restart finishes an update.
+    pub restart: Option<&'a crate::restart_required::RestartNeed>,
 }
 
 /// The status menu (approved draft, round 5): sound, connections, the
@@ -175,8 +183,14 @@ pub fn draw(
     );
     WORKSPACE.with(|slot| slot.set(hit(row)));
 
-    // The session, at the bottom: heading with the settings link, three tiles.
-    let session_y = height - q.padding - q.session_height;
+    // The session, at the bottom: heading with the settings link, the
+    // tiles in two rows and, when a restart finishes an update, a note.
+    let note = if state.restart.is_some() {
+        q.note_height()
+    } else {
+        0
+    };
+    let session_y = height - q.padding - note - q.session_block();
     let label = rect(
         x,
         session_y - q.label_gap - q.label_height,
@@ -189,65 +203,9 @@ pub fn draw(
     let link_rect = rect(x + w - link_w, label.y, link_w, label.height);
     text_at(pm, link, link_rect.x, link_rect, CAPTION, ink.accent);
     SETTINGS.with(|slot| slot.set(hit(link_rect)));
-    let third = (w - 2 * q.tile_gap) / 3;
-    let session = [
-        ("Sperren", false, &LOCK, SessionIcon::Ui(Symbol::Lock)),
-        (
-            if state.logout_armed {
-                "Bestätigen"
-            } else {
-                "Abmelden"
-            },
-            state.logout_armed,
-            &LOGOUT,
-            SessionIcon::Ui(Symbol::Logout),
-        ),
-        (
-            if state.power_armed {
-                "Bestätigen"
-            } else {
-                "Ausschalten"
-            },
-            state.power_armed,
-            &POWER_OFF,
-            SessionIcon::Power,
-        ),
-    ];
-    for (i, (label, armed, slot, icon)) in session.into_iter().enumerate() {
-        let i = i as i32;
-        let cell = rect(
-            x + i * (third + q.tile_gap),
-            session_y,
-            if i == 2 {
-                w - 2 * (third + q.tile_gap)
-            } else {
-                third
-            },
-            q.session_height,
-        );
-        tile(pm, &ink, cell, armed);
-        let size = q.icon_size;
-        let label_h = q.label_height;
-        let top = cell.y + (cell.height - size - q.icon_box_radius - label_h) / 2;
-        let icon_rect = rect(cell.x + (cell.width - size) / 2, top, size, size);
-        match icon {
-            SessionIcon::Ui(symbol) => {
-                draw_symbol(pm, symbol, icon_rect.x, icon_rect.y, size, ink.text)
-            }
-            SessionIcon::Power => status_icon(pm, StatusSymbol::Power, icon_rect, ink.error),
-        }
-        let label_rect = rect(cell.x, top + size + q.icon_box_radius, cell.width, label_h);
-        let label_x = cell.x + (cell.width - measure_text(label, CAPTION).0) / 2;
-        text_at(pm, label, label_x, label_rect, CAPTION, ink.text);
-        slot.with(|slot| slot.set(hit(cell)));
-    }
+    deck_session::draw(pm, &ink, x, session_y, w, &state);
     let _ = y;
     draw_keyboard_focus(painter, theme);
-}
-
-enum SessionIcon {
-    Ui(Symbol),
-    Power,
 }
 
 const BORDER: f32 = niwoe_tokens::Controls::BORDER as f32;
@@ -420,7 +378,9 @@ pub fn hit_test(width: u32, height: u32, x: f64, y: f64) -> Option<QuickSettings
         (&AUDIO_MUTE, QuickSettingsHit::AudioMute),
         (&POWER_PROFILE, QuickSettingsHit::PowerProfile),
         (&LOCK, QuickSettingsHit::Lock),
+        (&SLEEP, QuickSettingsHit::Sleep),
         (&LOGOUT, QuickSettingsHit::Logout),
+        (&RESTART, QuickSettingsHit::Restart),
         (&POWER_OFF, QuickSettingsHit::PowerOff),
     ] {
         if slot.with(Cell::get).contains(x, y) {
@@ -451,5 +411,12 @@ include!("deck_keyboard.rs");
 #[path = "deck_controls.rs"]
 mod deck_controls;
 pub(crate) use deck_controls::card_height;
+
+#[path = "deck_session.rs"]
+mod deck_session;
+
+#[cfg(test)]
+#[path = "deck_session_tests.rs"]
+mod session_tests;
 
 include!("deck_tests.rs");

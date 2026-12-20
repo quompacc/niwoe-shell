@@ -330,6 +330,25 @@ pub(crate) const LOCK_ON_IDLE_OPTIONS: [(&str, bool, &str); 2] = [
     ("idle-lock-off", false, "Aus"),
 ];
 
+/// The session actions of the status menu and the Power page, in the order
+/// both show them: widget id (matched by `widget_action::action_for_id`),
+/// label and symbol. Both run them through the same dispatcher.
+pub(crate) const SESSION_ACTIONS: [(&str, &str, niwoe_ui::effect::Symbol); 5] = [
+    ("power-lock", "Sperren", niwoe_ui::effect::Symbol::Lock),
+    (
+        "power-sleep",
+        "Bereitschaft",
+        niwoe_ui::effect::Symbol::Sleep,
+    ),
+    ("power-logout", "Abmelden", niwoe_ui::effect::Symbol::Logout),
+    (
+        "power-restart",
+        "Neu starten",
+        niwoe_ui::effect::Symbol::Refresh,
+    ),
+    ("power-off", "Ausschalten", niwoe_ui::effect::Symbol::Power),
+];
+
 /// Volume preset chips for the default output on the Sound page, paired with
 /// their static widget id and label. The ids are matched by
 /// `widget_action::action_for_id` (the `vol-set-` prefix), so they must stay

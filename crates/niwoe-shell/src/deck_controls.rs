@@ -8,12 +8,14 @@ fn optional_tiles(state: &QuickSettingsState<'_>) -> (bool, bool) {
     )
 }
 
-/// The card's height for what it shows: one or two rows of tiles.
+/// The card's height for what it shows: one or two rows of tiles, and the
+/// restart note.
 pub(crate) fn card_height(state: &QuickSettingsState<'_>) -> u32 {
     let (bluetooth, profile) = optional_tiles(state);
     let tiles = 2 + i32::from(bluetooth) + i32::from(profile);
     let q = QuickSettings::DEFAULT;
-    q.height_for((tiles + 1) / 2).min(q.height) as u32
+    q.height_for((tiles + 1) / 2, state.restart.is_some())
+        .min(q.height) as u32
 }
 
 /// The connection tiles, two per row, below `area.y`. Missing hardware or

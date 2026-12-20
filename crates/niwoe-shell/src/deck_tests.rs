@@ -61,12 +61,13 @@ mod tests {
                     power_status: crate::deck_mutation::Status::Idle,
                     power_profile: Some(PowerProfile::Standard),
                     workspace_name: "Arbeitsbereich 2",
-                    power_armed: false,
-                    logout_armed: false,
+                    armed: None,
+                    can_suspend: true,
+                    restart: None,
                 },
             );
             let targets = focus_targets();
-            assert_eq!(targets.len(), 11);
+            assert_eq!(targets.len(), 13);
             assert_eq!(targets.last().unwrap().1, QuickSettingsHit::PowerOff);
             for (i, (rect, _)) in targets.iter().enumerate() {
                 assert!(rect.x >= 0 && rect.y >= 0);
@@ -118,8 +119,9 @@ mod tests {
                 power_status: crate::deck_mutation::Status::Idle,
                 power_profile: None,
                 workspace_name: "Arbeitsbereich 1",
-                power_armed: false,
-                logout_armed: false,
+                armed: None,
+                can_suspend: true,
+                restart: None,
             },
         );
         let targets = focus_targets();
@@ -160,7 +162,7 @@ mod tests {
         reset_keyboard_focus();
     }
 
-    fn save_preview(mut canvas: Vec<u8>, theme: &ThemeConfig, path: &str) {
+    pub(super) fn save_preview(mut canvas: Vec<u8>, theme: &ThemeConfig, path: &str) {
         let q = QuickSettings::DEFAULT;
         // The live compositor supplies the glass surface below this transparent layer.
         // Show the foreground against its theme tint in the standalone preview.
@@ -177,9 +179,11 @@ mod tests {
             pixel[3] = 255;
             pixel.swap(0, 2);
         }
+        // The card may be shorter than the surface: its height follows.
+        let height = canvas.len() as u32 / 4 / q.width as u32;
         tiny_skia::Pixmap::from_vec(
             canvas,
-            tiny_skia::IntSize::from_wh(q.width as u32, q.height as u32).unwrap(),
+            tiny_skia::IntSize::from_wh(q.width as u32, height).unwrap(),
         )
         .unwrap()
         .save_png(path)
@@ -222,8 +226,9 @@ mod tests {
                     power_status: crate::deck_mutation::Status::Idle,
                     power_profile: None,
                     workspace_name: "Arbeitsbereich 1",
-                    power_armed: false,
-                    logout_armed: false,
+                    armed: None,
+                    can_suspend: true,
+                    restart: None,
                 },
             );
             assert_eq!(
@@ -284,8 +289,9 @@ mod tests {
                     power_status: status,
                     power_profile: Some(PowerProfile::Standard),
                     workspace_name: "Arbeitsbereich 1",
-                    power_armed: false,
-                    logout_armed: false,
+                    armed: None,
+                    can_suspend: true,
+                    restart: None,
                 },
             );
             let targets = focus_targets();

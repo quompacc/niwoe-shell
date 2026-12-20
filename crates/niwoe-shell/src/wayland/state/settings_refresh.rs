@@ -5,6 +5,7 @@ impl NiwoeShell {
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Sound);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         self.deck_mutation.read_power();
+        self.deck_mutation.read_session();
     }
 
     pub(crate) fn request_settings_refresh(
@@ -35,6 +36,10 @@ impl NiwoeShell {
         if category == crate::settings_view::SettingsCategory::Display {
             // niri answers at once; no worker needed.
             self.refresh_outputs();
+        }
+        if category == crate::settings_view::SettingsCategory::Power {
+            // Suspend and a pending restart, on a worker like the menu's.
+            self.deck_mutation.read_session();
         }
         if !crate::settings_refresh::supports(category) {
             return;
