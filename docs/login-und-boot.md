@@ -19,6 +19,9 @@ und `playerctl` (noch nicht installiert, siehe `system/niri/README.md`).
 | `system/niri/config.kdl` | `/etc/niwoe/niri/config.kdl` | Vorlage der Sitzung, siehe `system/niri/README.md` |
 | `system/niri/greeter.kdl` | `/etc/niwoe/niri/greeter.kdl` | niri für den Login |
 | – (vom Installer) | `/etc/niwoe/niri/keyboard.kdl` | Tastaturbelegung des Systems für den Login |
+| – (optional) | `/etc/niwoe/niri/outputs.kdl` | Bildschirmmodus des Logins, nur wo der bevorzugte nicht passt (Test-VM) |
+| – (Paket) | `/var/lib/niwoe/appearance/` 1777 root:root | Modus und unscharfes Bild je Benutzer für den Login |
+| – (Paket) | `/var/cache/niwoe-greeter/` 0700 `_greeter` | letzter Benutzer, Kennung des letzten Starts |
 | `system/session/niwoe-session` | `/usr/bin/niwoe-session` | Sitzungsstart, kopiert beim ersten Start die Vorlage |
 | `system/session/niwoe-greeter-session` | `/usr/bin/niwoe-greeter-session` | startet niri für den Login nur mit gültiger Konfiguration |
 | `system/plymouth/niwoe/` | `/usr/share/plymouth/themes/niwoe/` | Plymouth-Thema (Skript und PNGs) |
@@ -65,7 +68,8 @@ Fenster haben runde Ecken (12) und den Fokusrahmen im Akzent.
 
 ## greetd: `/etc/greetd/config.toml`
 
-Weiterhin tuigreet (bis `niwoe-greeter` fertig ist):
+Seit 20.12.2026 in der VM `niwoe-greeter` (siehe „Der eigene Login“).
+Vorher tuigreet, die Datei liegt als `/etc/greetd/config.toml.tuigreet`:
 
 ```toml
 [terminal]
@@ -137,14 +141,154 @@ tuigreet; der Platzhalter liegt als
   `niwoe-greeter-session` vorher mit `niri validate`.
 - Strg+Alt+F1…F12 bleibt (eingebaut in niri).
 
+## Der eigene Login `niwoe-greeter` (20.12.2026, in der VM aktiv)
+
+### Einrichten
+
+1. `font-inter` (Wortmarke, Inter SemiBold).
+2. `niwoe-greeter` nach `/usr/bin` (VM: `/usr/local/bin`), dazu
+   `niwoe-greeter-session` und `greeter.kdl` wie oben.
+3. `install -d -o _greeter -g _greeter -m 0700 /var/cache/niwoe-greeter`
+   (letzter Benutzer `last-user`, Kennung des Starts `boot-id`).
+4. `install -d -m 1777 -o root -g root /var/lib/niwoe/appearance`
+   (Modus und Bild je Benutzer, siehe unten).
+5. Themes und Standardbilder müssen für `_greeter` lesbar sein
+   (`/usr/(local/)share/niwoe/themes`, `/usr/share/wallpapers/niwoe`).
+6. Optional `/etc/niwoe/config.toml` mit `[general] theme` und
+   `[wallpaper] path`/`mode`: der Modus des Systems für Benutzer ohne
+   eigene Angabe (Vorgabe dunkel mit dem Bild des Themes).
+7. greetd:
+
+```toml
+[terminal]
+vt = 1
+
+[default_session]
+command = "niwoe-greeter-session"
+user = "_greeter"
+```
+
+`GREETD_SOCK` setzt greetd, `NIRI_SOCKET` niri. Die Sitzung nach der
+Anmeldung ist `niwoe-session` (`--session` oder `NIWOE_GREETER_SESSION`
+ändert das).
+
+Rückweg zu tuigreet (per ssh): `cp /etc/greetd/config.toml.tuigreet
+/etc/greetd/config.toml; sv restart niwoe-greetd`. Zurück zum Login:
+`cp /etc/greetd/config.toml.niwoe-greeter /etc/greetd/config.toml; sv
+restart niwoe-greetd`. Ein Neustart des Dienstes beendet eine laufende
+Sitzung.
+
+### Der Login folgt dem Benutzer
+
+Der Modus (dunkel/hell) folgt immer dem Benutzer auf der Karte, das eigene
+Hintergrundbild nur, wenn der Benutzer es erlaubt (Seite „Hintergrund“,
+„Auch auf dem Anmeldebildschirm zeigen“, `[general] wallpaper_on_login`,
+Vorgabe aus). Sonst zeigt der Login das Standardbild des Modus.
+
+- Die Shell schreibt nach `/var/lib/niwoe/appearance/<uid>/` (Verzeichnis
+  vom Benutzer angelegt, 0755): `mode` (`dark` oder `light`) und, mit dem
+  Schalter, `wallpaper.png`. Das Bild ist nur die weichgezeichnete Fassung
+  in einem Viertel der Bildschirmgröße (480×270 bei 1920×1080), so wie der
+  Login sie ohnehin zeigt; eine scharfe Kopie gibt es nicht. Entscheidung
+  des Nutzers. Datenschutz: die Datei ist 0644, also für alle lokalen
+  Benutzer lesbar, aber nur unscharf.
+- Geschrieben vom Hintergrund-Arbeitsfaden der Shell, direkt aus dem für
+  den Desktop schon zusammengesetzten Bild (kein zweites Dekodieren). Beim
+  Start, bei einem Wechsel von Modus, Bild, Füllmodus oder Schalter. Ein
+  Stempel in `~/.local/state/niwoe/login-wallpaper.stamp` (0600: Pfad,
+  Größe, Änderungszeit, Füllmodus, Bildschirmgröße, Modus) verhindert
+  das Neuschreiben bei jedem Start. Mit dem Bild eines Themes oder
+  ausgeschaltetem Schalter wird die Kopie gelöscht. Fehlt das Verzeichnis
+  `/var/lib/niwoe/appearance`, schreibt die Shell nichts (ein Logeintrag).
+- Der Login liest als fremde Eingabe: Verzeichnis und Datei müssen der UID
+  des gewählten Benutzers gehören, keine Links (`O_NOFOLLOW`, auch das
+  Verzeichnis), reguläre Datei (ein FIFO blockiert nicht, `O_NONBLOCK`),
+  `mode` höchstens 16 Byte und genau `dark`/`light`, Bild höchstens 4 MiB
+  und 2048 px je Seite, nur PNG. Alles andere wird mit Logeintrag
+  übergangen; dann gilt der Modus des Systems bzw. das Standardbild.
+- Ein Arbeitsfaden macht Stil, Wortmarken und Hintergründe; die
+  Ereignisschleife bleibt frei (Tasten, Zeiger). Beim Wechsel des Benutzers
+  bleibt das alte Bild, bis das neue fertig ist, dann wechselt alles auf
+  einmal (in der VM rund 0,2 s).
+- Nach dem Start des Rechners: Boot-Bild (immer dunkel, wie Plymouth),
+  dann der Übergang in den Modus des zuletzt angemeldeten Benutzers. Nach
+  Abmelden oder Absturz des Logins kein Boot-Bild und kein Übergang
+  (`/var/cache/niwoe-greeter/boot-id` merkt sich den Start).
+- Für die Auslieferung: Das Standardbild gehört dem System
+  (`/usr/share/…`); im Auslieferungszustand zeigen Boot, Login, Desktop
+  und Sperre dasselbe Standardbild. Das eigene Bild für den Login ist der
+  getrennt bestätigte Sonderfall; alles andere (Desktop und Sperre) wechselt
+  gemeinsam.
+
+### Bildschirmmodus und Übergabe von Plymouth
+
+In der VM bevorzugt virtio-gpu 1280×800, die Sitzung läuft in 1920×1080
+(`local.kdl`). Damit Plymouth, Login und Sitzung denselben Modus haben
+(jeder Moduswechsel ist ein schwarzes Bild): Kernel-Befehlszeile
+`video=Virtual-1:1920x1080@60` (Plymouth und die Konsole nehmen diesen
+Modus; nur in der VM, in `/etc/default/grub`) und
+`/etc/niwoe/niri/outputs.kdl` mit demselben Modus für das niri des Logins
+(niri liest `video=` nicht). Auf echter Hardware ist der bevorzugte Modus
+der native, beides entfällt. Der Wechsel von 1280×800 (Firmware) auf
+1920×1080 liegt jetzt beim Laden des Grafiktreibers vor dem Splash.
+
+Übergabe: Der Dienst beendet Plymouth nicht mehr sofort, sondern schaltet
+es mit `plymouth deactivate` ab (es zeichnet nicht mehr und gibt den
+Bildschirm frei, sein letztes Bild bleibt stehen) und beendet es 5 s später
+losgelöst von greetd (`setsid -f`). Vorher gab es nach dem letzten
+Plymouth-Bild 200 ms Schwarz. Wie GDM.
+
+### In der VM gesehen (20.12.2026)
+
+- Neustart: Splash → Wortmarke allein → ein Bild niri-Grundfarbe ohne
+  Wortmarke mit Zeiger in der Mitte (unter 100 ms, das niri des Logins
+  zeichnet, bevor der Login sein erstes Bild hat) → Boot-Bild des Logins
+  → Übergang 0,7 s → Login. Deckung der Wortmarke: senkrecht 0 px, W/O/E
+  0 px, N und I je 1 px nach rechts (Rundung der Buchstabenpositionen im
+  Python-Generator der Plymouth-Bilder gegenüber dem Rust-Renderer).
+- Übergang dunkel → hell: der Hintergrund blendet über die Grundfarbe ein,
+  die Wortmarke wechselt die Farbe im Verlauf; kein Aufblitzen. In der Mitte
+  des Übergangs ist die Wortmarke auf dem mittleren Grau kurz kontrastarm.
+- Zeiger: ausgeblendet, bis die Maus bewegt wird (er lag mitten auf der
+  Wortmarke). Tippen ohne Klick geht. Belegung „Deutsch“: Anmeldung als
+  `test2` mit einem Passwort aus z, y, ä und # über die deutschen Tasten.
+  Feststelltaste-Zeile erscheint.
+- Falsches Passwort: Fehlerzeile, Feld leer, neuer Versuch geht. Richtiges
+  Passwort: Login und sein niri enden, `niwoe-session` startet; vom Enter
+  bis zum Desktop rund 0,85 s (kurz schwarz, dann Grundfarbe).
+- Abmelden: Login sofort im Modus des Benutzers, ohne Übergang; davor kurz
+  schwarz und Grundfarbe des niri.
+- Zweiter Benutzer `test2` (uid 1001, dunkel, eigenes Bild an): Pfeiltasten
+  und Wechselknopf schalten Karte, Modus und Bild um; erste Sitzung legt
+  die niri-Konfiguration an; der letzte Benutzer wird gemerkt.
+- Neustart über die Pille (zweimal, „Bestätigen“) startet neu. Ausschalten
+  nur bis „Bestätigen“; `pkcheck` für den Login-Prozess: `power-off`,
+  `reboot` und `power-off-multiple-sessions` erlaubt (Klasse greeter,
+  aktiv, lokal).
+- `kill -SEGV` auf den Login: der Guard startet ihn neu, 0,25 s
+  Grundfarbe, kein Übergang. Kürzel (Super+T, Super+Eingabe, Super+D,
+  Strg+Alt+Entf, Super+Umschalt+/) starten nichts und schreiben nichts
+  mehr ins Feld (vorher tippten sie Buchstaben und schickten das Passwort
+  ab, behoben). Strg+Alt+F2 zeigt die Konsole, Strg+Alt+F1 den Login.
+- Nicht in der VM geprüft: `/etc/niwoe/config.toml` als Modus des Systems
+  (alle Benutzer haben inzwischen eine `mode`-Datei; nur Unit-Tests).
+
+Sicherungen in der VM: `/usr/local/bin/*.vor-greeter` (Shell, Sperre,
+polkit-Agent, niwoe-ctl), `/etc/niwoe/niri/greeter.kdl.vor-greeter`,
+`/etc/sv/niwoe-greetd/run.vor-greeter`, `/etc/default/grub.vor-greeter`,
+`/boot/grub/grub.cfg.vor-greeter`, `/etc/greetd/config.toml.tuigreet`.
+Neu: `/etc/niwoe/niri/outputs.kdl`, `/etc/greetd/config.toml.niwoe-greeter`,
+`/var/cache/niwoe-greeter`, `/var/lib/niwoe/appearance`, Benutzer `test2`.
+
 ## runit-Dienst: `/etc/sv/niwoe-greetd/run`
 
 `system/runit/niwoe-greetd/run`. Eigener Dienst statt `/etc/sv/greetd`,
 damit ein Paket-Update ihn nicht überschreibt. Wartet, bis elogind am
 Systembus ist (siehe unten), setzt dann `boot_success=1` in
 `/boot/grub/grubenv` (dieser Start hat den Login erreicht), schickt
-`plymouth update --status=niwoe-login`, wartet 0,1 s und beendet Plymouth
-mit `--retain-splash`, dann `exec greetd`.
+`plymouth update --status=niwoe-login`, wartet 0,1 s, schaltet Plymouth
+mit `plymouth deactivate` ab (beendet wird es 5 s später, siehe „Der
+eigene Login“), dann `exec greetd`.
 
 Warum so streng: `sv check elogind` sagt nur, dass der Prozess läuft. Beim
 ersten Versuch startete greetd, bevor elogind am Systembus war. PAM startete
@@ -373,8 +517,9 @@ Stand vor greetd: Link `niwoe-greetd` aus `/var/service` entfernen, Link auf
 
 ## Folgen für die Testwerkzeuge
 
-Nach einem Neustart der VM steht tuigreet da. Der Name ist vorbelegt
-(`--remember`), es reicht das Passwort. `tools/vm/zyklen.sh` setzt eine
+Nach einem Neustart der VM steht `niwoe-greeter` da. Der zuletzt
+angemeldete Benutzer ist vorbelegt, es reicht das Passwort (Tastatur
+sofort im Feld, `vmtest4/typepass.sh`-Weg über QMP geht). `tools/vm/zyklen.sh` setzt eine
 laufende Sitzung voraus und liest `~/shell.log`; das ist in der VM jetzt
 ein Link auf `~/.local/state/niwoe/shell.log`.
 
@@ -392,3 +537,12 @@ ein Link auf `~/.local/state/niwoe/shell.log`.
   nach dem Wechsel ins System).
 - `boot_success` wird beim Erreichen des Logins gesetzt, nicht nach einer
   Anmeldung.
+- Zwischen dem letzten Plymouth-Bild und dem ersten Bild des Logins zeigt
+  das niri des Logins ein Bild Grundfarbe ohne Wortmarke (unter 100 ms);
+  niri hat keine Möglichkeit, bis zum ersten Bild eines Clients zu warten.
+  Ebenso nach dem Abmelden rund 0,5 s Grundfarbe, bevor ein heller Login
+  erscheint (`background-color` von `greeter.kdl` ist fest dunkel).
+- N und I der Wortmarke liegen im Plymouth-Bild 1 px weiter links als im
+  Login; erledigt sich mit dem Generator in Rust.
+- Die Sperre lässt Kürzel mit Super/Strg/Alt noch ins Passwortfeld tippen
+  (im Login behoben, Sperre nicht geändert).

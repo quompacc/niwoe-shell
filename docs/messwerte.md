@@ -200,3 +200,23 @@ sind die von OVMF, nicht die echter Hardware. Bildschirm in Boot und Login
 | Kaltstart bis Login | 10,6 s | 6,8 s |
 | Neustart aus der Sitzung bis Login | – | 9,8 s |
 | Ausschalten aus der Sitzung: Splash sichtbar nach | – (runit-Text auf der Konsole, vom Login aus gesehen) | 2,0 s, aus nach 3,5 s |
+
+## Login `niwoe-greeter` (20.12.2026, VM 1920×1080, Release-Build, nur in der VM gesehen)
+
+Bildfolgen über QEMU-VNC alle 50 ms. Zeiten aus den Bildfolgen.
+
+| Messung | Wert |
+|---|---|
+| Letztes Plymouth-Bild → erstes Bild des Logins (Wortmarke) | Plymouth-Bild bleibt stehen, dann ein Bild niri-Grundfarbe ohne Wortmarke mit Zeiger (unter 100 ms), dann das Boot-Bild des Logins; vorher (Plymouth sofort beendet) 200 ms schwarz |
+| Deckung der Wortmarke Plymouth ↔ Login | senkrecht 0 px; W, O, E 0 px; N und I je 1 px nach rechts (Schwerpunkt aller Buchstaben 0,33 px) |
+| Übergang Boot-Bild → Login | 0,7 s (wie entworfen) |
+| Enter bis erstes Bild der Sitzung mit Hintergrund | etwa 0,85 s: 0,1 s keine Ausgabe (schwarz), 0,35 s Grundfarbe, 0,2 s Hub über Grundfarbe, dann Hintergrund |
+| Abmelden bis Login (ohne Übergang) | etwa 1,0 s: 0,1 s schwarz, 0,5 s Grundfarbe, dann sofort das Login im Modus des Benutzers |
+| Absturz des Logins (`kill -SEGV`) bis Login wieder da | 0,25 s (Grundfarbe), Neustart durch den Guard |
+| Leerlauf `niwoe-greeter`, 60 s | 1 Tick CPU, 1 Aufwachvorgang (Minute); RSS 35,7 MB, PSS 26,7 MB |
+| Leerlauf Guard-Prozess, 60 s | 0 Ticks, 0 Aufwachvorgänge; RSS 4,3 MB, PSS 1,3 MB |
+| Leerlauf niri des Logins, 60 s | 4 Ticks, 189 Kontextwechsel; RSS 119,7 MB, PSS 109,3 MB |
+| Unscharfe Kopie des eigenen Bildes | 480×270 PNG, 85 KB (bei 1920×1080); 320×200, 47 KB bei 1280×800 |
+
+Aufwachvorgänge = freiwillige und unfreiwillige Kontextwechsel aller Fäden
+aus `/proc/<pid>/task/*/status`, CPU = utime+stime aus `stat`.
