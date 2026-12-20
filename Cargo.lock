@@ -743,6 +743,7 @@ dependencies = [
  "niwoe-config",
  "niwoe-sys",
  "niwoe-tokens",
+ "niwoe-ui",
  "niwoe-wallpaper",
  "tiny-skia",
  "tracing",

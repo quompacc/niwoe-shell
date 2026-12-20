@@ -30,7 +30,7 @@ fn test_state() -> AppState {
         status: LockStatus::Idle,
         auth_rx: None,
         auth_wake: Wake::new().unwrap(),
-        style: style_from_theme(&niwoe_config::ThemeConfig::default()),
+        style: scene::Style::from_theme(&niwoe_config::ThemeConfig::default()),
         source: backdrop::Source::default(),
         clock: None,
         locked_since: String::new(),
@@ -151,7 +151,7 @@ fn preview_png() {
     if let Ok(name) = std::env::var("NIWOE_LOCK_THEME") {
         manager.set_theme(&name).unwrap();
     }
-    let style = style_from_theme(&manager.current().config);
+    let style = scene::Style::from_theme(&manager.current().config);
     let source = backdrop::Source {
         path: std::env::var("NIWOE_LOCK_WALLPAPER").ok(),
         ..backdrop::Source::default()

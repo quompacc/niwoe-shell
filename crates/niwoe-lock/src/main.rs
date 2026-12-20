@@ -30,40 +30,9 @@ use zeroize::Zeroizing;
 
 /// The lock screen's colours and radii from the user's theme (same source
 /// as the shell), or the built-in default when none can be read.
-fn style_from_theme(theme: &niwoe_config::ThemeConfig) -> scene::Style {
-    let c = &theme.colors;
-    let palette = niwoe_tokens::Palette {
-        background: c.background,
-        surface: c.surface,
-        surface_alt: c.surface_alt,
-        accent: c.accent,
-        accent_alt: c.accent_alt,
-        text: c.text,
-        text_dim: c.text_dim,
-        border: c.border,
-        error: c.error,
-        warning: c.warning,
-        success: c.success,
-    };
-    let popup = niwoe_config::ThemeSurface::Popup;
-    let frame_alpha = theme.decorations.surface_treatment(popup).frame_alpha;
-    scene::Style {
-        palette: palette.on_glass(),
-        card_radius: theme.decorations.surface_radius(popup),
-        frame: niwoe_tokens::Color::rgba(c.border.r, c.border.g, c.border.b, frame_alpha),
-        light: palette.is_light(),
-    }
-}
-
 fn load_style() -> scene::Style {
     let config = niwoe_config::NiwoeConfig::load();
-    let mut manager = niwoe_config::ThemeManager::new();
-    let name = config.general.theme.trim();
-    let name = if name.is_empty() { "dark" } else { name };
-    if let Err(err) = manager.set_theme(name) {
-        tracing::warn!(theme = name, error = %err, "lock theme load failed; using default");
-    }
-    style_from_theme(&manager.current().config)
+    scene::Style::load(&config.general.theme)
 }
 
 // ── Wayland state ─────────────────────────────────────────────────────────────
