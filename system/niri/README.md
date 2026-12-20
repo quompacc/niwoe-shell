@@ -102,6 +102,18 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
   (neu bei jedem Wechsel von Bild oder Modus), und schickt
   laufenden kitty-Fenstern `SIGUSR1`.
 
+## Portale: `system/xdg-desktop-portal/niri-portals.conf`
+
+Ziel `/etc/xdg-desktop-portal/niri-portals.conf`; sie gewinnt über niris
+eigene Datei in `/usr/share/xdg-desktop-portal/`. Wie bei niri kommen
+Bildschirmfreigabe, Bildschirmfotos und Einstellungen aus
+`xdg-desktop-portal-gnome`, das Übrige aus `xdg-desktop-portal-gtk`. Anders
+als bei niri kommt der Dateidialog aus dem GTK-Backend: Das GNOME-Backend
+reicht Dateidialoge an Nautilus weiter, das NIWOE nicht mitbringt; ohne
+Nautilus erscheinen „Öffnen“ und „Speichern“ in GTK-4-Programmen (Papers,
+Loupe) gar nicht (in der VM am 20.12.2026 gesehen). Laufzeitpakete:
+`xdg-desktop-portal`, `xdg-desktop-portal-gnome`, `xdg-desktop-portal-gtk`.
+
 ## Login: `greeter.kdl`
 
 Minimal-niri für den eigenen Login (`niwoe-greeter`) unter greetd, siehe
