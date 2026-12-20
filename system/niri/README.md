@@ -71,9 +71,13 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
 - Super+Umschalt+E (Abmelden mit niris englischer Rückfrage) ist weg;
   Abmelden geht über das Statusmenü. Strg+Alt+Entf bleibt als Notausgang,
   falls die Shell nicht mehr antwortet; dann fragt niri auf Englisch.
-- Helligkeit braucht `brightnessctl`, Medientasten `playerctl` (beide in
-  den Void-Repos, in der VM nicht installiert). Ohne die Pakete tun die
-  Tasten nichts.
+- Helligkeit braucht `brightnessctl`, Medientasten `playerctl`
+  (Laufzeitabhängigkeiten, beide aus den Void-Repos; `niwoe-os` muss sie
+  mitinstallieren). Ohne die Pakete tun die Tasten nichts. In der VM
+  installiert (20.12.2026); dort gibt es aber weder Hintergrundbeleuchtung
+  noch einen Player, die Wirkung der Tasten zeigt erst echte Hardware.
+  Ob `brightnessctl` als Benutzer schreiben darf (über elogind oder die
+  Gruppe `video`), ist ebenfalls dort zu prüfen.
 
 ## Login: `greeter.kdl`
 

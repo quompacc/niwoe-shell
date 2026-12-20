@@ -10,7 +10,9 @@ diesem Repo. Hier steht, was wohin gehört, was in der VM läuft und warum.
 für die Paketgröße in Phase 5 wichtig), `grub` 2.12, `dracut` 112,
 `font-inter` 4.1. Alle aus den offiziellen Void-Repos. Für die
 Helligkeits- und Medientasten der niri-Vorlage zusätzlich `brightnessctl`
-und `playerctl` (noch nicht installiert, siehe `system/niri/README.md`).
+0.5.1 und `playerctl` 2.4.1 (Laufzeitabhängigkeiten der Sitzung, vom Nutzer
+erlaubt; in der VM seit 20.12.2026 installiert, siehe
+`system/niri/README.md`).
 
 ## Was in `system/` liegt und wohin es gehört
 
