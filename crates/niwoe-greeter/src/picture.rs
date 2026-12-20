@@ -1,0 +1,288 @@
+//! The login's picture (approved draft "NIWOE Boot und Login"): the lock
+//! screen's clock, card and footer (`niwoe_scene`), with "Anmelden" in the
+//! card, a switch button for several users, the keyboard layout at the
+//! bottom left, "Neustart" and "Ausschalten" at the bottom right and the
+//! small wordmark at the top. Before it, the boot picture: the dark base
+//! colour with the large wordmark in the middle.
+
+use niwoe_scene::draw::{fill, rounded, symbol, with_alpha};
+use niwoe_scene::{wordmark, Card, FooterPill, Layout, PillState, Side, Style};
+use niwoe_tokens::{Boot, Interaction, LockScreen, Login};
+use niwoe_ui::effect::Symbol;
+use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
+
+use crate::transition::Moment;
+use crate::view::{Power, Target};
+
+/// The wordmark in both sizes, drawn once.
+pub struct Marks {
+    /// Boot size, boot colour.
+    pub big: Option<Pixmap>,
+    /// Login size, the mode's text colour.
+    pub small: Option<Pixmap>,
+    /// Both in one colour (the dark mode): the large one alone carries the
+    /// move, the small one takes over without a fade.
+    same_colour: bool,
+}
+
+impl Marks {
+    pub fn new(style: &Style) -> Marks {
+        let mut face = wordmark::load_face();
+        let boot = Boot::DEFAULT;
+        Marks {
+            big: wordmark::render(face.as_mut(), boot.wordmark_size, boot.wordmark_color()),
+            small: wordmark::render(
+                face.as_mut(),
+                Login::DEFAULT.wordmark_size,
+                style.palette.text,
+            ),
+            same_colour: boot.wordmark_color() == style.palette.text,
+        }
+    }
+
+    /// The small wordmark's ink centre on a screen `width` wide.
+    fn small_centre(&self, width: u32) -> (f32, f32) {
+        let h = self.small.as_ref().map_or(0.0, |m| m.height() as f32);
+        (
+            width as f32 / 2.0,
+            Login::DEFAULT.wordmark_top as f32 + h / 2.0,
+        )
+    }
+}
+
+/// What changes between two pictures of the screen with the card.
+pub struct Content<'a> {
+    pub time: &'a str,
+    pub date: &'a str,
+    pub card: Card<'a>,
+    pub can_switch: bool,
+    /// The keyboard layout's name, empty while unknown.
+    pub layout: &'a str,
+    pub armed: Option<Power>,
+    pub hover: Option<Target>,
+}
+
+/// The boot picture: base colour, large wordmark in the middle.
+pub fn paint_boot(out: &mut PixmapMut, marks: &Marks) {
+    niwoe_scene::card::clear(out, Boot::DEFAULT.background());
+    if let Some(big) = &marks.big {
+        let (w, h) = (out.width() as f32, out.height() as f32);
+        wordmark::place(out, big, w / 2.0, h / 2.0, 1.0, 1.0);
+    }
+}
+
+/// Clock, card and footer over whatever `out` holds.
+pub fn paint_content(out: &mut PixmapMut, style: &Style, content: &Content, cover: u8) {
+    let layout = Layout::new(out.width(), out.height());
+    niwoe_scene::paint_clock(out, style, &layout, content.time, content.date);
+    niwoe_scene::paint_card(out, style, &layout, &content.card, cover);
+    if content.can_switch {
+        paint_switch(
+            out,
+            style,
+            &layout,
+            content.hover == Some(Target::SwitchUser),
+        );
+    }
+    if !content.layout.is_empty() {
+        let parts = [(Symbol::Keyboard, content.layout)];
+        let pill = FooterPill {
+            side: Side::Left,
+            inset: 0.0,
+            parts: &parts,
+            state: PillState::Rest,
+        };
+        niwoe_scene::paint_footer_pill(out, style, &pill, cover);
+    }
+    let parts = power_parts(content.armed);
+    for pill in power_pills(&parts, content.armed, content.hover) {
+        niwoe_scene::paint_footer_pill(out, style, &pill, cover);
+    }
+}
+
+/// The still login picture: background, small wordmark, and on the screen
+/// with the card (`content`) everything else.
+pub fn paint_login(
+    out: &mut PixmapMut,
+    bg: &Pixmap,
+    style: &Style,
+    marks: &Marks,
+    content: Option<&Content>,
+    cover: u8,
+) {
+    out.data_mut().copy_from_slice(bg.data());
+    if let Some(small) = &marks.small {
+        let (cx, cy) = marks.small_centre(out.width());
+        wordmark::place(out, small, cx, cy, 1.0, 1.0);
+    }
+    if let Some(content) = content {
+        paint_content(out, style, content, cover);
+    }
+}
+
+/// One frame of the move: the background fades in over the boot colour,
+/// the wordmark moves up and shrinks, `layer` (clock, card and footer
+/// drawn once on transparent) fades in.
+pub fn paint_moment(
+    out: &mut PixmapMut,
+    bg: &Pixmap,
+    layer: Option<&Pixmap>,
+    marks: &Marks,
+    moment: Moment,
+) {
+    niwoe_scene::card::clear(out, Boot::DEFAULT.background());
+    let over = |out: &mut PixmapMut, picture: &Pixmap, opacity: f32| {
+        if opacity > 0.0 {
+            let paint = PixmapPaint {
+                opacity: opacity.min(1.0),
+                ..PixmapPaint::default()
+            };
+            out.draw_pixmap(0, 0, picture.as_ref(), &paint, Transform::identity(), None);
+        }
+    };
+    over(out, bg, moment.travel);
+    if let Some(layer) = layer {
+        over(out, layer, moment.content);
+    }
+    let (Some(big), Some(small)) = (&marks.big, &marks.small) else {
+        return;
+    };
+    let (w, h) = (out.width() as f32, out.height() as f32);
+    let (sx, sy) = marks.small_centre(out.width());
+    let e = moment.travel;
+    let (cx, cy) = (w / 2.0 + (sx - w / 2.0) * e, h / 2.0 + (sy - h / 2.0) * e);
+    // The ink height goes from the large to the small mark's.
+    let ink = big.height() as f32 + (small.height() as f32 - big.height() as f32) * e;
+    if marks.same_colour {
+        wordmark::place(out, big, cx, cy, ink / big.height() as f32, 1.0);
+    } else {
+        // Into the mode's colour: the large mark fades out, the small one
+        // in (on top, so no light rim stays around dark letters).
+        wordmark::place(out, big, cx, cy, ink / big.height() as f32, 1.0 - e);
+        wordmark::place(out, small, cx, cy, ink / small.height() as f32, e);
+    }
+}
+
+/// The round button at the end of the user row that switches users.
+fn switch_rect(layout: &Layout) -> (f32, f32, f32) {
+    let t = LockScreen::DEFAULT;
+    let size = Login::DEFAULT.switch_size as f32;
+    let (cx, _, cw, _) = layout.card;
+    let (_, ay, avatar) = layout.avatar();
+    (
+        (cx + cw - t.card_padding) as f32 - size,
+        ay + (avatar - size) / 2.0,
+        size,
+    )
+}
+
+fn paint_switch(out: &mut PixmapMut, style: &Style, layout: &Layout, hover: bool) {
+    let p = &style.palette;
+    let login = Login::DEFAULT;
+    let (x, y, size) = switch_rect(layout);
+    let alpha = LockScreen::DEFAULT.fill_alpha
+        + if hover {
+            Interaction::GLASS_HOVER_ALPHA
+        } else {
+            0
+        };
+    if let Some(circle) = rounded(x, y, size, size, size / 2.0) {
+        fill(out, &circle, with_alpha(p.text, alpha));
+    }
+    let icon = login.switch_icon_size;
+    symbol(
+        out,
+        Symbol::ChevronDown,
+        p.text,
+        icon,
+        x + (size - icon as f32) / 2.0,
+        y + size / 2.0,
+    );
+}
+
+type PowerParts = [[(Symbol, &'static str); 1]; 2];
+
+/// "Ausschalten" in the corner, "Neustart" beside it.
+const POWERS: [Power; 2] = [Power::PowerOff, Power::Reboot];
+
+/// The two power pills' symbol and label: "Bestätigen" on the one chosen
+/// once.
+fn power_parts(armed: Option<Power>) -> PowerParts {
+    POWERS.map(|power| {
+        let (glyph, label) = match power {
+            Power::PowerOff => (Symbol::Power, "Ausschalten"),
+            Power::Reboot => (Symbol::Refresh, "Neustart"),
+        };
+        [(
+            glyph,
+            if armed == Some(power) {
+                "Bestätigen"
+            } else {
+                label
+            },
+        )]
+    })
+}
+
+fn power_pills<'a>(
+    parts: &'a PowerParts,
+    armed: Option<Power>,
+    hover: Option<Target>,
+) -> [FooterPill<'a>; 2] {
+    let pill = |index: usize, inset: f32| {
+        let power = POWERS[index];
+        FooterPill {
+            side: Side::Right,
+            inset,
+            parts: &parts[index],
+            state: if armed == Some(power) {
+                PillState::Armed
+            } else if hover == Some(Target::Power(power)) {
+                PillState::Hover
+            } else {
+                PillState::Rest
+            },
+        }
+    };
+    let first = pill(0, 0.0);
+    let inset = first.width() + Login::DEFAULT.footer_gap as f32;
+    [first, pill(1, inset)]
+}
+
+/// A clickable area: left, top, width, height.
+pub type Area = (f32, f32, f32, f32);
+
+/// What takes a click on a `width`×`height` screen with the card.
+pub fn targets(
+    width: u32,
+    height: u32,
+    can_switch: bool,
+    armed: Option<Power>,
+) -> [Option<(Target, Area)>; 4] {
+    let layout = Layout::new(width, height);
+    let (bx, by, b) = layout.button();
+    let (sx, sy, s) = switch_rect(&layout);
+    let parts = power_parts(armed);
+    let [off, reboot] = power_pills(&parts, armed, None);
+    [
+        Some((Target::Submit, (bx, by, b, b))),
+        can_switch.then_some((Target::SwitchUser, (sx, sy, s, s))),
+        Some((Target::Power(Power::PowerOff), off.rect(width, height))),
+        Some((Target::Power(Power::Reboot), reboot.rect(width, height))),
+    ]
+}
+
+/// The target at `(x, y)`, if any.
+pub fn target_at(targets: &[Option<(Target, Area)>; 4], x: f64, y: f64) -> Option<Target> {
+    let (x, y) = (x as f32, y as f32);
+    targets
+        .iter()
+        .flatten()
+        .find_map(|&(target, (ax, ay, w, h))| {
+            (x >= ax && x < ax + w && y >= ay && y < ay + h).then_some(target)
+        })
+}
+
+#[cfg(test)]
+#[path = "picture_tests.rs"]
+mod tests;

@@ -674,6 +674,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-greeter"
+version = "0.5.1"
+dependencies = [
+ "libc",
+ "niwoe-config",
+ "niwoe-guard",
+ "niwoe-niri",
+ "niwoe-scene",
+ "niwoe-sys",
+ "niwoe-tokens",
+ "niwoe-ui",
+ "serde",
+ "serde_json",
+ "tiny-skia",
+ "tracing",
+ "tracing-subscriber",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
+ "xkbcommon 0.8.0",
+ "zeroize",
+]
+
+[[package]]
 name = "niwoe-guard"
 version = "0.5.1"
 dependencies = [

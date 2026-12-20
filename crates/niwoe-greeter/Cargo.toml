@@ -1,0 +1,32 @@
+[package]
+name = "niwoe-greeter"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# The graphical login for greetd (approved draft "NIWOE Boot und Login"):
+# the lock screen's picture with a user, the password pill, restart and
+# switch off, after a short move from the boot picture.
+[[bin]]
+name = "niwoe-greeter"
+path = "src/main.rs"
+
+[dependencies]
+niwoe-config = { path = "../niwoe-config" }
+niwoe-guard = { path = "../niwoe-guard" }
+niwoe-niri = { path = "../niwoe-niri" }
+niwoe-scene = { path = "../niwoe-scene" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
+niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-ui = { path = "../niwoe-ui" }
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny-skia = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+xkbcommon = "0.8"
+zeroize = "1"
