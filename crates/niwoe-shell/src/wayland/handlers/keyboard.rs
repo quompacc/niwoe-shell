@@ -80,8 +80,12 @@ impl KeyboardHandler for NiwoeShell {
     ) {
         let is_escape = event.keysym == Keysym::Escape;
 
-        if self.notifications.history_open && is_escape {
-            self.close_notification_history(qh);
+        if self.notifications.history_open {
+            if is_escape {
+                self.close_notification_history(qh);
+            } else {
+                self.notification_history_key(qh, event.keysym);
+            }
             return;
         }
 

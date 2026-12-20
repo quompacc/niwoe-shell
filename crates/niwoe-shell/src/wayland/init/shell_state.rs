@@ -109,6 +109,8 @@ NiwoeShell {
             mapped: false,
             hits: Vec::new(),
             dirty: false,
+            link: None,
+            focus: None,
         },
         settings: super::shell::SettingsUi {
             category: crate::settings_view::SettingsCategory::default(),

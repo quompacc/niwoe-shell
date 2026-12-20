@@ -16,7 +16,10 @@ use niwoe_ui::{
 };
 use tiny_skia::{PixmapMut, PixmapPaint, Transform};
 
+use crate::notification_parts as parts;
 use crate::notifications::{center, Notification, NotificationCenter};
+
+mod history;
 use crate::panel_view::status_symbols::{icon, Symbol};
 
 const T: Tokens = Tokens::DEFAULT;
@@ -37,6 +40,10 @@ pub(crate) enum NoteHit {
     ClearAll,
     /// Inside a card, on nothing that acts.
     Card,
+    /// Button `index` of notification `id`.
+    Action(u32, u8),
+    /// The body of a toast whose sender offered a `default` action.
+    Default(u32),
 }
 
 /// The cards painted, for the blur and the input region.
@@ -84,11 +91,13 @@ fn shell_rect(r: Rect) -> crate::Rect {
 }
 
 /// Paint the toasts (or, with `history`, the history card) and collect the
-/// click targets into `hits`.
+/// click targets into `hits`. `focus` is the action button the keyboard is
+/// on in the history.
 pub(crate) fn draw(
     canvas: &mut PixmapMut<'_>,
     center: &NotificationCenter,
     history: bool,
+    focus: Option<(u32, usize)>,
     now: Instant,
     config: &ThemeConfig,
     hits: &mut Vec<(crate::Rect, NoteHit)>,
@@ -97,7 +106,7 @@ pub(crate) fn draw(
     let theme = crate::ui::tokens::glass_theme_from_config(config);
     let mut cards = Cards::default();
     if history {
-        draw_history(canvas, center, now, config, &theme, hits, &mut cards);
+        history::draw(canvas, center, focus, now, config, &theme, hits, &mut cards);
         return cards;
     }
     let mut y = 0;
@@ -117,7 +126,12 @@ pub(crate) fn draw(
             break;
         }
         crate::glass_card::paint_glass(canvas, area, T.card_radius, config, ThemeSurface::Popup);
-        hits.push((shell_rect(area), NoteHit::Open));
+        let body = if notification.default_action {
+            NoteHit::Default(notification.id)
+        } else {
+            NoteHit::Open
+        };
+        hits.push((shell_rect(area), body));
         if index == 0 {
             paint_toast(canvas, area, notification, now, &theme, hits);
         } else {
@@ -129,8 +143,9 @@ pub(crate) fn draw(
     cards
 }
 
-/// A full toast: header with sender and close button, title, up to two
-/// lines of body, the remaining-time bar for toasts that expire.
+/// A full toast: header with sender and close button, title, the picture,
+/// up to two lines of body, the buttons, the remaining-time bar for toasts
+/// that expire.
 fn toast_height(n: &Notification) -> i32 {
     let body = if n.body.trim().is_empty() {
         0
@@ -142,7 +157,13 @@ fn toast_height(n: &Notification) -> i32 {
     } else {
         0
     };
-    2 * T.card_padding + HEADER + LINE + body + bar
+    2 * T.card_padding
+        + HEADER
+        + LINE
+        + parts::preview_height(n.image.as_deref())
+        + body
+        + parts::actions_height(&n.actions)
+        + bar
 }
 
 fn paint_toast(
@@ -177,11 +198,19 @@ fn paint_toast(
     y += HEADER;
     text_row(canvas, &n.title, x, y, LINE, width, TITLE, p.text);
     y += LINE;
+    if let Some(preview) = &n.image {
+        y += S.xs;
+        y += parts::paint_preview(canvas, x, y, width, preview) - S.xs;
+    }
     if !n.body.trim().is_empty() {
         let (first, second) = wrap_two(n.body.trim(), width, META);
         text_row(canvas, &first, x, y, LINE, width, META, p.text_dim);
         text_row(canvas, &second, x, y + LINE, LINE, width, META, p.text_dim);
         y += 2 * LINE;
+    }
+    if !n.actions.is_empty() {
+        parts::paint_actions(canvas, x, y, width, n.id, &n.actions, None, theme, hits);
+        y += parts::actions_height(&n.actions);
     }
     if let Some(left) = center::remaining(n, now) {
         let track = Rect {
@@ -242,155 +271,6 @@ fn paint_compact(
     hits.push((close, NoteHit::Dismiss(n.id)));
 }
 
-fn draw_history(
-    canvas: &mut PixmapMut<'_>,
-    center: &NotificationCenter,
-    now: Instant,
-    config: &ThemeConfig,
-    theme: &Theme,
-    hits: &mut Vec<(crate::Rect, NoteHit)>,
-    cards: &mut Cards,
-) {
-    let p = theme.palette;
-    let pad = T.history_padding;
-    let count = center.history().count() as i32;
-    let fixed = 2 * pad + HEADER + T.row_gap + T.dnd_row_height + T.row_gap;
-    let room = (T.history_max_height - fixed).max(0);
-    let entry_stride = T.entry_height + T.row_gap / 2;
-    let shown = (room / entry_stride).min(count);
-    let list_h = if count == 0 {
-        LINE * 2
-    } else {
-        shown * entry_stride
-    };
-    let area = Rect {
-        x: 0,
-        y: 0,
-        width: T.width,
-        height: fixed + list_h,
-    };
-    crate::glass_card::paint_glass(canvas, area, T.card_radius, config, ThemeSurface::Popup);
-    hits.push((shell_rect(area), NoteHit::Card));
-    cards.push(area);
-
-    let x = pad;
-    let width = area.width - 2 * pad;
-    let mut y = pad;
-    text_row(
-        canvas,
-        "Benachrichtigungen",
-        x,
-        y,
-        HEADER,
-        width,
-        TITLE,
-        p.text,
-    );
-    if count > 0 {
-        let label = "Alle löschen";
-        let label_w = measure_text(label, META).0;
-        let button = Rect {
-            x: x + width - label_w - 2 * S.sm,
-            y,
-            width: label_w + 2 * S.sm,
-            height: HEADER,
-        };
-        text_row(
-            canvas,
-            label,
-            button.x + S.sm,
-            y,
-            HEADER,
-            label_w,
-            META,
-            p.accent,
-        );
-        hits.push((shell_rect(button), NoteHit::ClearAll));
-    }
-    y += HEADER + T.row_gap;
-
-    // "Nicht stören" row with its switch; the whole row toggles.
-    let row = Rect {
-        x,
-        y,
-        width,
-        height: T.dnd_row_height,
-    };
-    let alt = p.text;
-    fill(
-        canvas,
-        row,
-        Color::rgba(alt.r, alt.g, alt.b, T.entry_fill_alpha),
-    );
-    symbol(
-        canvas,
-        Symbol::Bell(true),
-        row.x + S.md,
-        row.y,
-        row.height,
-        p.text_dim,
-    );
-    let label_x = row.x + S.md + niwoe_tokens::Panel::DEFAULT.status_icon_size + S.sm;
-    text_row(
-        canvas,
-        "Nicht stören",
-        label_x,
-        y,
-        row.height,
-        width,
-        META,
-        p.text,
-    );
-    switch(canvas, row, center.dnd(), theme);
-    hits.push((shell_rect(row), NoteHit::ToggleDnd));
-    y += row.height + T.row_gap;
-
-    if count == 0 {
-        let text = "Keine Benachrichtigungen";
-        let tx = x + (width - measure_text(text, META).0) / 2;
-        text_row(canvas, text, tx, y, list_h, width, META, p.text_dim);
-        return;
-    }
-    for entry in center.history().take(shown as usize) {
-        let item = Rect {
-            x,
-            y,
-            width,
-            height: T.entry_height,
-        };
-        if entry.unread {
-            if let Some(path) = rounded_rect_path(item, T.entry_radius) {
-                paint_fill(
-                    canvas,
-                    &path,
-                    Color::rgba(alt.r, alt.g, alt.b, T.entry_fill_alpha),
-                );
-            }
-        }
-        let n = &entry.notification;
-        let ix = item.x + T.entry_padding;
-        let iw = item.width - 2 * T.entry_padding - T.close_size;
-        let top = item.y + (item.height - 3 * LINE) / 2;
-        let ago = relative_time(n.created_at, now);
-        meta_line(canvas, ix, top, LINE, iw, &n.app, &ago, theme);
-        text_row(canvas, &n.title, ix, top + LINE, LINE, iw, TITLE, p.text);
-        text_row(
-            canvas,
-            n.body.trim(),
-            ix,
-            top + 2 * LINE,
-            LINE,
-            iw,
-            META,
-            p.text_dim,
-        );
-        let cy = item.y + (item.height - T.close_size) / 2;
-        let close = close_button(canvas, item.x + item.width - S.xs - T.close_size, cy, theme);
-        hits.push((close, NoteHit::Remove(n.id)));
-        y += entry_stride;
-    }
-}
-
 /// "app · when": the sender in the text colour, the time dimmed.
 #[allow(clippy::too_many_arguments)]
 fn meta_line(
@@ -440,6 +320,14 @@ fn text_row(
     if text.is_empty() || width <= 0 {
         return;
     }
+    // One line: the sender's line breaks become separators.
+    let joined;
+    let text = if text.contains('\n') {
+        joined = text.replace('\n', " · ");
+        joined.as_str()
+    } else {
+        text
+    };
     let text = truncate_to_fit(text, width, size);
     let (_, text_h) = measure_text(&text, size);
     paint_text(canvas, &text, x, y + (height + text_h) / 2, size, color);
@@ -456,6 +344,14 @@ fn wrap_two(text: &str, width: i32, size: f32) -> (String, String) {
         Some((end, _)) => &text[..end],
         None => text,
     };
+    // A line break of the sender starts the second line.
+    if let Some((first, rest)) = text.split_once('\n') {
+        let rest = rest.replace('\n', " ");
+        return (
+            truncate_to_fit(first.trim_end(), width, size),
+            truncate_to_fit(rest.trim(), width, size),
+        );
+    }
     if measure_text(text, size).0 <= width {
         return (text.to_owned(), String::new());
     }

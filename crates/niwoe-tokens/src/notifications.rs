@@ -43,6 +43,17 @@ pub struct Notifications {
     pub default_expire_ms: u64,
     /// Unread count badge on the bell.
     pub badge_size: i32,
+    /// The picture of a toast (a screenshot, an `image-data` hint): at
+    /// most the card's inner width wide and this tall, with this radius.
+    pub preview_max_height: i32,
+    pub preview_radius: i32,
+    /// Action buttons: pill height, inner padding and the gap between them.
+    pub action_height: i32,
+    pub action_padding: i32,
+    pub action_gap: i32,
+    /// At most this many buttons; the rest of a sender's actions are left
+    /// out.
+    pub max_actions: usize,
 }
 
 impl Notifications {
@@ -69,6 +80,12 @@ impl Notifications {
         history_limit: 50,
         default_expire_ms: 6_000,
         badge_size: 16,
+        preview_max_height: 198,
+        preview_radius: 12,
+        action_height: 36,
+        action_padding: 14,
+        action_gap: 8,
+        max_actions: 3,
     };
 
     /// Height of the surface that holds the toasts or the history.

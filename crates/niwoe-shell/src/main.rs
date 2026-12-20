@@ -35,6 +35,7 @@ mod network;
 mod network_popup;
 mod network_watch;
 mod niri_settings;
+mod notification_parts;
 mod notification_view;
 mod notifications;
 mod panel;
@@ -245,7 +246,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     wayland::niri::insert_niri_source(&mut event_loop, qh.clone());
     shell.install_tick(event_loop.handle(), qh.clone());
     network_watch::insert_source(&mut event_loop, qh.clone())?;
-    insert_notifications_source(&mut event_loop, qh.clone())?;
+    shell.notifications.link = insert_notifications_source(&mut event_loop, qh.clone())?;
     shell.tray.tx = insert_status_notifier_source(&mut event_loop, qh.clone())?;
     wake::insert_source(&mut event_loop, qh.clone())?;
     shell.request_startup_snapshots();
@@ -367,12 +368,12 @@ fn insert_status_notifier_source(
 fn insert_notifications_source(
     event_loop: &mut EventLoop<'_, wayland::NiwoeShell>,
     qh: wayland_client::QueueHandle<wayland::NiwoeShell>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let rx = match notifications::spawn() {
-        Ok(rx) => rx,
+) -> Result<Option<notifications::Link>, Box<dyn std::error::Error>> {
+    let (rx, link) = match notifications::spawn() {
+        Ok(spawned) => spawned,
         Err(e) => {
             tracing::warn!(error = %e, "notifications: failed to spawn dbus thread");
-            return Ok(());
+            return Ok(None);
         }
     };
     event_loop
@@ -400,7 +401,7 @@ fn insert_notifications_source(
                 }
             }
         })?;
-    Ok(())
+    Ok(Some(link))
 }
 
 #[cfg(test)]

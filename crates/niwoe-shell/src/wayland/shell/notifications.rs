@@ -9,4 +9,9 @@ pub(crate) struct NotificationUi {
     /// Click targets of the notification surface, surface-local.
     pub(crate) hits: Vec<(crate::Rect, crate::notification_view::NoteHit)>,
     pub(crate) dirty: bool,
+    /// Back to the D-Bus thread: signals, shell notices with a picture.
+    pub(crate) link: Option<crate::notifications::Link>,
+    /// The action button the keyboard is on in the open history, as
+    /// (notification id, action index).
+    pub(crate) focus: Option<(u32, usize)>,
 }

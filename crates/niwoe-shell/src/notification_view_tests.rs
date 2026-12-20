@@ -5,13 +5,14 @@ use crate::notifications::state::Urgency;
 
 fn note(id: u32, body: &str, now: Instant) -> Notification {
     Notification {
-        id,
-        app: "Aktualisierungen".into(),
-        title: format!("Meldung {id}"),
-        body: body.into(),
-        urgency: Urgency::Normal,
         created_at: now,
-        expires_in: Some(Duration::from_secs(6)),
+        ..Notification::new(
+            id,
+            "Aktualisierungen",
+            &format!("Meldung {id}"),
+            body,
+            Some(Duration::from_secs(6)),
+        )
     }
 }
 
@@ -26,6 +27,7 @@ fn render(
         &mut pixmap.as_mut(),
         center,
         history,
+        None,
         now,
         &ThemeConfig::default(),
         &mut hits,
@@ -162,4 +164,115 @@ fn relative_times_read_naturally() {
         relative_time(now - Duration::from_secs(90_000), now),
         "vor 1 Tg."
     );
+}
+
+fn with_parts(id: u32, now: Instant) -> Notification {
+    use crate::notifications::state::Action;
+    let pixels = vec![120u8; 800 * 450 * 3];
+    let preview = crate::notifications::preview::from_raw(800, 450, 2400, false, 8, 3, &pixels);
+    Notification {
+        actions: vec![
+            Action {
+                key: "open".into(),
+                label: "Öffnen".into(),
+            },
+            Action {
+                key: "folder".into(),
+                label: "Ordner zeigen".into(),
+            },
+        ],
+        image: preview.map(std::sync::Arc::new),
+        ..note(
+            id,
+            "In die Zwischenablage kopiert\n~/Bilder/Bildschirmfotos/Bildschirmfoto.png",
+            now,
+        )
+    }
+}
+
+#[test]
+fn a_toast_shows_its_picture_and_buttons() {
+    let now = Instant::now();
+    let mut center = NotificationCenter::default();
+    let mut single = NotificationCenter::default();
+    single.push(note(3, "a\nb", now));
+    let plain = render(&single, false, now).1;
+    center.push(note(1, "Älter.", now));
+    center.push(with_parts(2, now));
+    let (_, cards, hits) = render(&center, false, now);
+    let (picture_w, picture_h) = crate::notifications::preview::box_size();
+    assert_eq!(picture_w as i32, T.width - 2 * T.card_padding);
+    assert_eq!(
+        cards.rects[0].h - plain.rects[0].h,
+        picture_h as i32 + T.row_gap + T.row_gap + T.action_height
+    );
+    let buttons: Vec<_> = hits
+        .iter()
+        .filter(|(_, h)| matches!(h, NoteHit::Action(2, _)))
+        .collect();
+    assert_eq!(buttons.len(), 2);
+    assert!(buttons[0].0.x + buttons[0].0.w <= buttons[1].0.x);
+    let (r, _) = buttons[1];
+    assert_eq!(
+        hit(&hits, f64::from(r.x + 3), f64::from(r.y + 3)),
+        Some(NoteHit::Action(2, 1))
+    );
+    // Picture, text and buttons fit the toast; the older one still follows.
+    assert!(hits
+        .iter()
+        .filter(|(_, h)| matches!(h, NoteHit::Action(..)))
+        .all(|(r, _)| r.y + r.h <= cards.rects[0].y + cards.rects[0].h));
+    assert_eq!(cards.len, 2);
+}
+
+#[test]
+fn the_history_offers_live_buttons_to_the_keyboard() {
+    let now = Instant::now();
+    let mut center = NotificationCenter::default();
+    center.push(note(1, "Ohne Knöpfe.", now));
+    center.push(with_parts(2, now));
+    center.push(with_parts(3, now));
+    center.dismiss(3);
+    let mut pixmap = tiny_skia::Pixmap::new(T.width as u32, T.surface_height() as u32).unwrap();
+    let mut hits = Vec::new();
+    let cards = draw(
+        &mut pixmap.as_mut(),
+        &center,
+        true,
+        Some((2, 1)),
+        now,
+        &ThemeConfig::default(),
+        &mut hits,
+    );
+    if let Ok(dir) = std::env::var("NIWOE_NOTE_PREVIEW") {
+        pixmap
+            .save_png(format!("{dir}/history-actions.png"))
+            .unwrap();
+    }
+    // Only the open notification keeps its buttons.
+    let buttons: Vec<_> = hits
+        .iter()
+        .filter_map(|(_, h)| match h {
+            NoteHit::Action(id, i) => Some((*id, *i)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(buttons, [(2, 0), (2, 1)]);
+    assert!(cards.rects[0].h <= T.history_max_height);
+    assert_eq!(
+        crate::notification_parts::next_focus(&hits, Some((2, 1)), true),
+        Some((2, 0))
+    );
+}
+
+#[test]
+fn a_default_action_makes_the_toast_body_act() {
+    let now = Instant::now();
+    let mut center = NotificationCenter::default();
+    center.push(Notification {
+        default_action: true,
+        ..note(5, "", now)
+    });
+    let (_, _, hits) = render(&center, false, now);
+    assert_eq!(hit(&hits, 20.0, 20.0), Some(NoteHit::Default(5)));
 }

@@ -22,8 +22,19 @@ impl NiwoeShell {
 
     /// After an event: show what is due and time the next toast step.
     pub(crate) fn refresh_notifications(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
+        self.send_notification_signals();
         self.show_notifications(qh, reason);
         self.reschedule_tick();
+    }
+
+    /// Tell the senders what happened to their notifications.
+    fn send_notification_signals(&mut self) {
+        let link = self.notifications.link.as_ref();
+        for signal in self.notifications.center.take_signals() {
+            if let Some(link) = link {
+                link.signal(signal);
+            }
+        }
     }
 
     pub(crate) fn notification_arrived(
@@ -45,16 +56,105 @@ impl NiwoeShell {
     /// previous one instead of piling up.
     pub(crate) fn shell_notice(&mut self, qh: &QueueHandle<Self>, (title, body): (&str, &str)) {
         tracing::warn!(title, body, "shell notice");
-        let notice = crate::notifications::Notification {
-            id: crate::notifications::state::SHELL_NOTICE_ID,
-            app: "NIWOE".into(),
-            title: title.into(),
-            body: body.into(),
-            urgency: crate::notifications::state::Urgency::Normal,
-            created_at: std::time::Instant::now(),
-            expires_in: crate::notifications::state::expires_in_from_timeout(-1),
-        };
+        let notice = crate::notifications::Notification::new(
+            crate::notifications::state::SHELL_NOTICE_ID,
+            "NIWOE",
+            title,
+            body,
+            crate::notifications::state::expires_in_from_timeout(-1),
+        );
         self.notification_arrived(qh, notice);
+    }
+
+    /// A notice about a saved file, with the buttons "Öffnen" and "Ordner
+    /// zeigen"; with `picture`, the file is shown in it once a worker has
+    /// decoded it.
+    pub(crate) fn file_notice(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        (app, title, body): (&str, &str, &str),
+        file: std::path::PathBuf,
+        picture: bool,
+    ) {
+        use crate::notifications::state::{Action, SHELL_NOTICE_ID};
+        tracing::info!(title, file = %file.display(), "shell notice");
+        let mut notice = crate::notifications::Notification::new(
+            SHELL_NOTICE_ID,
+            app,
+            title,
+            body,
+            crate::notifications::state::expires_in_from_timeout(-1),
+        );
+        notice.actions = vec![
+            Action {
+                key: "open".into(),
+                label: "Öffnen".into(),
+            },
+            Action {
+                key: "folder".into(),
+                label: "Ordner zeigen".into(),
+            },
+        ];
+        notice.file = Some(file.clone());
+        match &self.notifications.link {
+            Some(link) if picture => link.notice_with_picture(notice, file),
+            _ => self.notification_arrived(qh, notice),
+        }
+    }
+
+    /// The user chose action `index` of notification `id` (or its default
+    /// action with `None`).
+    fn invoke_notification_action(&mut self, qh: &QueueHandle<Self>, id: u32, index: Option<usize>) {
+        let key = match index {
+            None => "default".to_owned(),
+            Some(index) => {
+                let entry = self
+                    .notifications
+                    .center
+                    .history()
+                    .find(|e| e.notification.id == id);
+                match entry.and_then(|e| e.live_actions().get(index)) {
+                    Some(action) => action.key.clone(),
+                    None => return,
+                }
+            }
+        };
+        let Some(notification) = self.notifications.center.invoke(id, &key) else {
+            return;
+        };
+        self.notifications.focus = None;
+        if id != crate::notifications::state::SHELL_NOTICE_ID {
+            return;
+        }
+        let Some(file) = notification.file else {
+            return;
+        };
+        let Some((program, args)) = crate::notification_parts::open_command(&key, &file) else {
+            return;
+        };
+        let Some(command) = crate::launcher::app_command(&program, &args, false) else {
+            return self.open_failed(qh, &file);
+        };
+        if program == "gio" {
+            // `gio open` ends once the program is started; a failure means
+            // no program is set for the file, which the user should hear.
+            let (later, path) = (qh.clone(), file.clone());
+            let started = self.capture.run_checked(command, move |shell, ok| {
+                if !ok {
+                    shell.open_failed(&later, &path);
+                }
+            });
+            if !started {
+                self.open_failed(qh, &file);
+            }
+        } else if !crate::spawn::detached_logged(command, &program) {
+            self.open_failed(qh, &file);
+        }
+    }
+
+    fn open_failed(&mut self, qh: &QueueHandle<Self>, file: &std::path::Path) {
+        let body = file.display().to_string();
+        self.shell_notice(qh, ("Kein Programm zum Öffnen gefunden", &body));
     }
 
     pub(crate) fn notification_closed(&mut self, qh: &QueueHandle<Self>, id: u32) {
@@ -77,8 +177,37 @@ impl NiwoeShell {
         if self.notifications.history_open {
             self.notifications.center.open_history();
         }
+        self.notifications.focus = None;
         self.refresh_notifications(qh, RepaintReason::Pointer);
         self.draw_panel(qh, RepaintReason::Pointer);
+    }
+
+    /// A key in the open history: Tab and the arrows walk the buttons,
+    /// Enter and Space press the one the keyboard is on.
+    pub(crate) fn notification_history_key(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        key: smithay_client_toolkit::seat::keyboard::Keysym,
+    ) {
+        use smithay_client_toolkit::seat::keyboard::Keysym as K;
+        let forward = match key {
+            K::Tab | K::Right | K::Down => true,
+            K::ISO_Left_Tab | K::Left | K::Up => false,
+            K::Return | K::KP_Enter | K::space => {
+                if let Some((id, index)) = self.notifications.focus {
+                    self.invoke_notification_action(qh, id, Some(index));
+                    self.toggle_notification_history(qh);
+                }
+                return;
+            }
+            _ => return,
+        };
+        self.notifications.focus = crate::notification_parts::next_focus(
+            &self.notifications.hits,
+            self.notifications.focus,
+            forward,
+        );
+        self.refresh_notifications(qh, RepaintReason::Keyboard);
     }
 
     pub(crate) fn close_notification_history(&mut self, qh: &QueueHandle<Self>) {
@@ -108,6 +237,14 @@ impl NiwoeShell {
                 self.notifications.center.set_dnd(on);
             }
             NoteHit::Card => return,
+            NoteHit::Action(id, index) => {
+                self.invoke_notification_action(qh, id, Some(usize::from(index)));
+                if self.notifications.history_open {
+                    self.toggle_notification_history(qh);
+                    return;
+                }
+            }
+            NoteHit::Default(id) => self.invoke_notification_action(qh, id, None),
         }
         self.refresh_notifications(qh, RepaintReason::Pointer);
         self.draw_panel(qh, RepaintReason::Pointer);
@@ -116,6 +253,7 @@ impl NiwoeShell {
     /// Timer: drop expired toasts, move the remaining-time bars on.
     pub(crate) fn tick_notifications(&mut self, qh: &QueueHandle<Self>, now: std::time::Instant) {
         let expired = self.notifications.center.expire(now);
+        self.send_notification_signals();
         // Inside the tick the timer re-arms itself from `next_deadline`.
         if expired || (self.notifications.center.has_toasts() && !self.notifications.history_open) {
             self.show_notifications(qh, RepaintReason::Clock);

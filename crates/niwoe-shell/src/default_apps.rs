@@ -332,6 +332,12 @@ impl MimeAppIndex {
 /// directory.
 pub fn pick_file_manager() -> (String, Vec<String>) {
     let home = std::env::var("HOME").unwrap_or_else(|_| "/".to_string());
+    pick_file_manager_at(home)
+}
+
+/// Like [`pick_file_manager`], opening `dir`.
+pub fn pick_file_manager_at(dir: String) -> (String, Vec<String>) {
+    let home = dir;
     // Distribution packages live in /usr/bin; /usr/local/bin covers local builds.
     let bindirs = ["/usr/local/bin", "/usr/bin"];
     // GTK file managers only (the desktop is GTK-based); Nemo is the shipped

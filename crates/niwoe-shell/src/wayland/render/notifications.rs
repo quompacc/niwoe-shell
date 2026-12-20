@@ -74,6 +74,7 @@ impl NiwoeShell {
             &mut pixmap.as_mut(),
             &self.notifications.center,
             self.notifications.history_open,
+            self.notifications.focus,
             std::time::Instant::now(),
             &self.theme,
             &mut self.notifications.hits,

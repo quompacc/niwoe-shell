@@ -1,9 +1,12 @@
 // Notification state: the wire data model we receive from dbus and the
-// queue the shell main loop renders. Kept deliberately small for v1 —
-// just title, body, app, urgency, expire timeout. Actions, action-icons,
-// inline images, replaces_id are future work.
+// queue the shell main loop renders: title, body, app, urgency, expire
+// timeout, actions and a preview picture.
 
+use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+pub use super::preview::Preview;
 
 /// Default time a notification stays on screen if the sender did not
 /// specify an `expire_timeout`. The freedesktop spec says -1 means
@@ -55,9 +58,58 @@ pub struct Notification {
     /// Effective expiry duration after which the popup auto-dismisses.
     /// `None` means "never auto-expire" (= the sender passed 0).
     pub expires_in: Option<Duration>,
+    /// Buttons, in the sender's order, without the `default` action.
+    pub actions: Vec<Action>,
+    /// The sender offered a `default` action: a click on the toast invokes
+    /// it.
+    pub default_action: bool,
+    /// The picture from the `image-data` or `image-path` hint, already
+    /// scaled down off the main loop.
+    pub image: Option<Arc<Preview>>,
+    /// The file of a shell notice: what its actions open.
+    pub file: Option<PathBuf>,
+}
+
+/// One button of a notification (freedesktop `actions`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Action {
+    pub key: String,
+    pub label: String,
+}
+
+/// Why a notification closed (`NotificationClosed`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CloseReason {
+    Expired = 1,
+    Dismissed = 2,
+    Closed = 3,
+}
+
+/// What the main loop tells the sender of a notification.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Signal {
+    ActionInvoked(u32, String),
+    Closed(u32, CloseReason),
 }
 
 impl Notification {
+    /// A notification with only the essentials; the rest empty.
+    pub fn new(id: u32, app: &str, title: &str, body: &str, expires_in: Option<Duration>) -> Self {
+        Self {
+            id,
+            app: app.into(),
+            title: title.into(),
+            body: body.into(),
+            urgency: Urgency::Normal,
+            created_at: Instant::now(),
+            expires_in,
+            actions: Vec::new(),
+            default_action: false,
+            image: None,
+            file: None,
+        }
+    }
+
     /// True if `created_at + expires_in` is in the past.
     pub fn is_expired(&self, now: Instant) -> bool {
         match self.expires_in {
@@ -115,13 +167,8 @@ mod tests {
     fn expired_when_ttl_elapsed() {
         let now = Instant::now();
         let n = Notification {
-            id: 1,
-            app: "test".into(),
-            title: "t".into(),
-            body: "b".into(),
-            urgency: Urgency::Normal,
             created_at: now - Duration::from_millis(10_000),
-            expires_in: Some(Duration::from_millis(5_000)),
+            ..Notification::new(1, "test", "t", "b", Some(Duration::from_millis(5_000)))
         };
         assert!(n.is_expired(now));
     }
@@ -130,13 +177,8 @@ mod tests {
     fn never_expires_with_none() {
         let now = Instant::now();
         let n = Notification {
-            id: 1,
-            app: "test".into(),
-            title: "t".into(),
-            body: "b".into(),
-            urgency: Urgency::Normal,
             created_at: now - Duration::from_secs(3600),
-            expires_in: None,
+            ..Notification::new(1, "test", "t", "b", None)
         };
         assert!(!n.is_expired(now));
     }

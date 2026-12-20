@@ -58,6 +58,8 @@ struct Recording {
     path: PathBuf,
     started: Instant,
     stopping: bool,
+    /// When Print asked it to end: the length of the video.
+    stopped: Option<Instant>,
     /// The per-second redraw of the bar.
     timer: Option<RegistrationToken>,
 }
@@ -78,6 +80,37 @@ impl Capture {
         self.recording
             .as_ref()
             .map(|r| r.started.elapsed().as_secs().min(u32::MAX as u64) as u32)
+    }
+
+    /// Run `command` with the session's environment and call `ended` with
+    /// its success once it ends (pidfd, no polling). False when it did not
+    /// start.
+    pub(crate) fn run_checked(
+        &self,
+        mut command: Command,
+        ended: impl FnOnce(&mut NiwoeShell, bool) + 'static,
+    ) -> bool {
+        let Some(handle) = &self.handle else {
+            return false;
+        };
+        command
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .envs(crate::session_env::vars().iter().map(|(k, v)| (*k, v)))
+            .envs(crate::session_env::cursor_vars())
+            .process_group(0);
+        let mut child = match command.spawn() {
+            Ok(child) => child,
+            Err(error) => {
+                tracing::warn!("{:?} not started: {error}", command.get_program());
+                return false;
+            }
+        };
+        watch_exit(handle, child.id(), move |shell| {
+            let ok = child.wait().is_ok_and(|s| s.success());
+            ended(shell, ok);
+        });
+        true
     }
 
     fn tool(&mut self, pid: u32) -> Option<&mut Tool> {
@@ -123,6 +156,7 @@ impl NiwoeShell {
         if let Some(recording) = self.capture.recording.as_mut() {
             if !recording.stopping {
                 recording.stopping = true;
+                recording.stopped = Some(Instant::now());
                 tracing::info!("ending the screen recording");
                 // SAFETY: a signal to our own, not yet reaped child.
                 unsafe { libc::kill(recording.child.id() as libc::pid_t, libc::SIGINT) };
@@ -248,10 +282,16 @@ impl NiwoeShell {
                 self.shell_notice(&qh, ("Bildschirmfoto fehlgeschlagen", &error));
             }
             Outcome::Photo {
-                clipboard, path, ..
+                what,
+                width,
+                height,
+                clipboard,
+                path,
             } => {
                 let body = photo_body(clipboard, &path);
-                self.shell_notice(&qh, ("Bildschirmfoto aufgenommen", &body));
+                let app = format!("{} · {width} × {height}", what.label());
+                let text = (app.as_str(), "Bildschirmfoto aufgenommen", body.as_str());
+                self.file_notice(&qh, text, path, true);
             }
             Outcome::Video {
                 what,
@@ -340,6 +380,7 @@ impl NiwoeShell {
             path,
             started,
             stopping: false,
+            stopped: None,
             timer: timer_token,
         });
         self.draw_panel(qh, RepaintReason::Ipc);
@@ -366,8 +407,12 @@ impl NiwoeShell {
         let ok = status.as_ref().is_ok_and(|s| s.success()) || recording.stopping;
         if written && ok && !quick {
             tracing::info!(path = %recording.path.display(), "screen recording saved");
-            let body = recording.path.display().to_string();
-            self.shell_notice(&qh, ("Bildschirmvideo gespeichert", &body));
+            let end = recording.stopped.unwrap_or_else(Instant::now);
+            let seconds = end.saturating_duration_since(recording.started).as_secs();
+            let app = format!("Video · {}:{:02}", seconds / 60, seconds % 60);
+            let body = home_relative(&recording.path);
+            let text = (app.as_str(), "Bildschirmvideo gespeichert", body.as_str());
+            self.file_notice(&qh, text, recording.path.clone(), false);
         } else {
             tracing::warn!(?status, written, "screen recording failed");
             self.shell_notice(
@@ -381,12 +426,25 @@ impl NiwoeShell {
     }
 }
 
-/// The notice text of a saved photo.
+/// The notice text of a saved photo: the clipboard, then where it is.
 fn photo_body(clipboard: bool, path: &std::path::Path) -> String {
+    let place = home_relative(path);
     if clipboard {
-        format!("In die Zwischenablage kopiert · {}", path.display())
+        format!("In die Zwischenablage kopiert\n{place}")
     } else {
-        path.display().to_string()
+        place
+    }
+}
+
+/// `path` with the home folder as `~`.
+fn home_relative(path: &std::path::Path) -> String {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    match home
+        .as_deref()
+        .and_then(|home| path.strip_prefix(home).ok())
+    {
+        Some(rest) if !rest.as_os_str().is_empty() => format!("~/{}", rest.display()),
+        _ => path.display().to_string(),
     }
 }
 
@@ -435,12 +493,16 @@ mod tests {
 
     #[test]
     fn the_photo_notice_says_where_it_went() {
-        let path = std::path::Path::new("/home/a/Bilder/x.png");
+        let path = std::path::Path::new("/nirgends/Bilder/x.png");
         assert_eq!(
             photo_body(true, path),
-            "In die Zwischenablage kopiert · /home/a/Bilder/x.png"
+            "In die Zwischenablage kopiert\n/nirgends/Bilder/x.png"
         );
-        assert_eq!(photo_body(false, path), "/home/a/Bilder/x.png");
+        assert_eq!(photo_body(false, path), "/nirgends/Bilder/x.png");
+        if let Some(home) = std::env::var_os("HOME").filter(|h| h.len() > 1) {
+            let inside = PathBuf::from(home).join("Bilder/x.png");
+            assert_eq!(home_relative(&inside), "~/Bilder/x.png");
+        }
     }
 
     #[test]
