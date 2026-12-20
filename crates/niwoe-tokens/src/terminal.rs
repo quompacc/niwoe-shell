@@ -77,6 +77,27 @@ mod tests {
     }
 
     #[test]
+    fn text_reads_on_a_floating_terminal_over_any_window() {
+        // Floating, the glass blurs other windows, which may be black or
+        // white; it keeps the cards' cover, at least the design minimum.
+        for p in [Palette::DARK, Palette::LIGHT] {
+            let floor = if p.is_light() {
+                crate::glass::LIGHT_MIN_ALPHA
+            } else {
+                crate::glass::DARK_MIN_ALPHA
+            };
+            let cover = f32::from(floor) / 255.0;
+            let (active, _) = TerminalGlass::of(p.is_light()).contrast(
+                p.text,
+                p.surface_alt,
+                cover,
+                Backdrop::Unblurred,
+            );
+            assert!(active >= 4.5, "{active}");
+        }
+    }
+
+    #[test]
     fn text_on_the_cards_glass_reads_active_and_stays_legible_inactive() {
         let levels: Vec<u8> = (0..=255).step_by(15).collect();
         for p in [Palette::DARK, Palette::LIGHT] {

@@ -258,3 +258,19 @@ Gerechnet (Test in `theme_export/kitty.rs`), ungünstigste Stelle des
 Bilds: normaler Text inaktiv dunkel 4,63:1, hell 4,75:1 über dem eigenen
 Standardbild; über dem Bild des anderen Modus dunkel 4,37:1, hell 4,52:1.
 Farben aktiv mindestens 4,5:1, inaktiv mindestens 3,0:1.
+
+## Fensterschatten (20.12.2026, VM 1920×1080, nur in der VM gesehen)
+
+Leerlauf niri, 60 s, Arbeitsbereich mit zwei gekachelten Fenstern (kitty,
+foot) und einem schwebenden kitty, dunkler Modus. CPU = utime+stime aus
+`/proc/<pid>/stat`, Kontextwechsel aller Fäden.
+
+| Messung | Ticks | Kontextwechsel |
+|---|---|---|
+| Schatten aus, Lauf 1 / 2 | 15 / 15 | 315 / 315 |
+| Schatten an, Lauf 1 / 2 | 5 / 5 | 189 / 188 |
+
+Im Leerlauf zeichnet niri nicht neu, der Schatten kostet dann nichts
+Messbares; die Unterschiede sind Streuung (der Nutzer war angemeldet). Bei
+bewegten Inhalten zeichnet niri den Schatten mit, das ist nicht gemessen.
+Maximiert und im Vollbild sauber (im Vollbild kein Schatten sichtbar).

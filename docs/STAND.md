@@ -39,7 +39,22 @@ gemessen (`messwerte.md`). kitty-Fenster, die mit der alten Vorlage
 gestartet wurden, bleiben deckend, bis sie neu geöffnet werden
 (`dynamic_background_opacity` gilt nur ab Start).
 
-## Erledigt
+## Fenster mit Schatten, schwebende Fenster (20.12.2026)
+
+Auf Hinweis des Nutzers („die Fenster sind flach“, „aktive Fenster kommen
+nicht nach vorn“): Alle Fenster werfen einen niri-Schatten aus den Tokens
+(`Elevation::WINDOW`, schwebend `Elevation::CARD`, inaktiv 60 %), nur
+außerhalb des Fensters. niri legt schwebende Fenster immer über die
+gekachelten (nicht einstellbar), der Fokus hebt nur innerhalb der
+schwebenden Ebene. Schwebende kitty-Fenster zeigen jetzt die Fenster
+darunter weichgezeichnet (`xray false`) statt eines Lochs aufs
+Hintergrundbild und werden inaktiv nicht mehr dünner. In der VM gesehen,
+hell und dunkel, gekachelt und schwebend aktiv, maximiert und Vollbild.
+Offen: foot hat keinen Innenabstand und nicht die NIWOE-Farben (die Ecken
+sind rund); im dunklen Modus hebt sich ein schwebendes Fenster über einem
+dunklen Fenster kaum ab (ein Schatten ist auf Schwarz unsichtbar) – eine
+feine Kante wie bei den Karten der Shell wäre der nächste Schritt.
+
 
 **Phase 0: Neues Repo**, abgeschlossen am 18.12.2026.
 

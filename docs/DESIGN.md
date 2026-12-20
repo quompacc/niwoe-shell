@@ -120,6 +120,20 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
   (`Elevation`). Inseln der Leiste `0 8px 24px`, Karten (Hub, Popups,
   Einstellungen, Sperrkarte) `0 24px 60px`; Deckkraft dunkel 18 % / 55 %,
   hell 12 % / 18 %. Der Schattenrand einer Fläche nimmt keine Klicks an.
+- Fenster schweben auch (Entscheidung des Nutzers vom 20.12.2026, „die
+  Fenster sind flach“): niri zeichnet einen weichen Schatten nach unten,
+  nur außerhalb des Fensters (`draw-behind-window false`, sonst schiene er
+  durch das Glas-Terminal). Gekachelte Fenster `Elevation::WINDOW`
+  `0 10px 30px`, Deckkraft dunkel 45 %, hell 16 %, zwischen Insel und
+  Karte, damit er bei 16 px Abstand das Nachbarfenster nicht verschmiert.
+  Schwebende Fenster liegen höher und bekommen den Schatten der Karten
+  (`0 24px 60px`, 55 % / 18 %). Inaktive Fenster werfen 60 % davon
+  (`Elevation::WINDOW_INACTIVE`). Die Werte schreibt die Shell je Modus nach
+  `generated/appearance.kdl`; die Ebenen `niwoe-*` behalten „Schatten aus“,
+  die Shell zeichnet ihre eigenen.
+- Stapelung: niri legt schwebende Fenster immer über die gekachelten, auch
+  wenn ein gekacheltes den Fokus hat; das ist nicht einstellbar. Innerhalb
+  der schwebenden Ebene hebt der Fokus ein Fenster nach oben.
 - Hintergrundbild und Illustrationen sind keine pro Frame berechneten Effekte.
   Die UI bleibt auch ohne sie lesbar.
 
@@ -150,6 +164,15 @@ System schon hat.
   dem Standardbild des Modus. Die Graustufen (Schwarz, Weiß, helles
   Schwarz) halten 3:1. Wo nötig rückt eine Farbe zur Textfarbe; im hellen
   Modus werden die Farben dadurch dunkler.
+- Schwebend liegt das Terminal über anderen Fenstern. niris Standard-xray
+  zeigte dort das Hintergrundbild und schnitt ein „Loch“ durch die Fenster
+  darunter; deshalb `xray false` für schwebende kitty-Fenster: niri zeichnet
+  weich, was wirklich darunter liegt (in niri 26.04 experimentell, während
+  der Öffnen-/Schließen-Animation ohne Unschärfe). Schwebend entfällt die
+  Absenkung für inaktive Fenster; normaler Text hält dann über schwarzem
+  wie weißem Fensterinhalt mindestens 4,65:1 (hell, Mindestdeckung) bzw.
+  5,84:1 (dunkel). Die bunten Farben sind nur für das Hintergrundbild
+  geprüft.
 - Der Fokusrahmen füllt den Fensterhintergrund nicht
   (`draw-border-with-background false`), sonst färbt er das Glas.
 - Schrift DejaVu Sans Mono 11, Zeilenhöhe 108 %, Symbole aus
