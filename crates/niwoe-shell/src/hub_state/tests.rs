@@ -96,7 +96,10 @@ fn workspace_labels_prefer_niri_names() {
     assert_eq!(window_detail(&w, "kitty", &named), "Bereich 2");
     let w = window("1", 3, "Bildbetrachter");
     assert_eq!(window_detail(&w, "Bildbetrachter", &named), "Notizen");
-    assert_eq!(window_detail(&w, "Loupe", &named), "Bildbetrachter · Notizen");
+    assert_eq!(
+        window_detail(&w, "Loupe", &named),
+        "Bildbetrachter · Notizen"
+    );
     assert_eq!(window_name(&w, &[]), "kitty");
 }
 
