@@ -35,6 +35,10 @@ Inhalt in Kürze:
   nur für ihre runden Flächen). Eine `background-effect`-Regel für die
   Ebenen `niwoe-*` wäre doppelt und würde das ganze Rechteck weichzeichnen;
   die Vorlage schaltet für diese Ebenen nur den Schatten ab.
+- Terminal als Glas: Eine Regel für `app-id="^kitty$"` schaltet die
+  Unschärfe dahinter ein und `draw-border-with-background` aus. Wie dünn
+  inaktive kitty-Fenster werden (`opacity`, je Modus), schreibt die Shell
+  nach `generated/appearance.kdl`.
 - Fenster: Lücken 16, Ecken 12 (`Radius::lg`), Fokusrahmen 2 px im Akzent
   des aktiven Modus, kein Rand, kein Schatten, `prefer-no-csd`. Die Farbe
   schreibt die Shell beim Start und bei jedem Wechsel des Designs nach
@@ -80,13 +84,13 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
   Gruppe `video`), ist ebenfalls dort zu prüfen.
 - Super+Enter startet das Terminal: `$TERMINAL`, sonst `kitty`, sonst
   `foot`. kitty (0.48) und `nerd-fonts-symbols-ttf` (Symbole im Prompt)
-  sind Laufzeitabhängigkeiten der Sitzung; JetBrains Mono gibt es in Void
-  nur im großen `nerd-fonts-ttf`, ohne sie nimmt kitty den
-  Monospace-Standard. Die Vorlage `system/kitty/kitty.conf` gehört nach
+  sind Laufzeitabhängigkeiten der Sitzung; die Schrift ist DejaVu Sans
+  Mono (`dejavu-fonts-ttf`). Die Vorlage `system/kitty/kitty.conf` gehört nach
   `/etc/niwoe/kitty/kitty.conf`; `niwoe-session` kopiert sie nur, wenn der
   Benutzer keine `~/.config/kitty/kitty.conf` hat. Die Farben schreibt die
   Shell nach `~/.config/kitty/niwoe-theme.conf` (nur wenn die Datei fehlt
-  oder von NIWOE ist) und schickt laufenden kitty-Fenstern `SIGUSR1`.
+  oder von NIWOE ist), dazu die Deckung des Hintergrunds, und schickt
+  laufenden kitty-Fenstern `SIGUSR1`.
 
 ## Login: `greeter.kdl`
 

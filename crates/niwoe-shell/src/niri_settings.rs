@@ -141,14 +141,19 @@ pub(crate) fn cursor_kdl(theme: &str, size: u32) -> String {
 /// niri's focus ring in the accent of the active mode (DESIGN.md, "Kontrast
 /// und Fokus"). Only the colours: width and the rest stay in the user's
 /// `config.kdl`, which also keeps the dark accent for when this file is
-/// missing.
+/// missing. Also the inactive terminal's glass (`TerminalGlass::inactive`):
+/// the blur rule itself is static and lives in `config.kdl`.
 pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
     let accent = theme.colors.accent;
     let hex = format!("#{:02x}{:02x}{:02x}", accent.r, accent.g, accent.b);
+    let inactive = niwoe_tokens::TerminalGlass::of(theme.appearance_is_light()).inactive;
     format!(
         "// Written by NIWOE settings. Changes here are overwritten.\n\
          layout {{\n    focus-ring {{\n        active-color \"{hex}\"\n        \
-         inactive-color \"{hex}00\"\n    }}\n}}\n"
+         inactive-color \"{hex}00\"\n    }}\n}}\n\n\
+         // The inactive terminal shows more of the blurred wallpaper.\n\
+         window-rule {{\n    match app-id=\"^kitty$\" is-active=false\n    \
+         opacity {inactive:.2}\n}}\n"
     )
 }
 
@@ -174,6 +179,23 @@ mod tests {
             assert!(kdl.contains(&format!("inactive-color \"{accent}00\"")));
             assert!(kdl.contains("layout {") && kdl.contains("focus-ring {"));
             assert!(!kdl.contains("width"));
+        }
+    }
+
+    #[test]
+    fn the_inactive_terminal_is_thinner_glass_in_the_dark_mode() {
+        let mut manager = niwoe_config::ThemeManager::new();
+        for (mode, opacity) in [("dark", "0.85"), ("light", "0.90")] {
+            manager.set_theme(mode).unwrap();
+            let kdl = appearance_kdl(&manager.current().config);
+            assert!(
+                kdl.contains("match app-id=\"^kitty$\" is-active=false"),
+                "{kdl}"
+            );
+            assert!(
+                kdl.contains(&format!("opacity {opacity}\n")),
+                "{mode}: {kdl}"
+            );
         }
     }
 
