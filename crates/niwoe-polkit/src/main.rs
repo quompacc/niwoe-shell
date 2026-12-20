@@ -22,43 +22,6 @@ use tracing_subscriber::EnvFilter;
 
 use crate::wayland::{AppState, PamResult};
 
-fn install_panic_logger() {
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        let backtrace = std::backtrace::Backtrace::capture();
-        let payload = info
-            .payload()
-            .downcast_ref::<&str>()
-            .map(|s| s.to_string())
-            .or_else(|| info.payload().downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "<unknown panic>".to_string());
-        let loc = info
-            .location()
-            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
-            .unwrap_or_else(|| "<unknown location>".to_string());
-        let pid = std::process::id();
-        let line = format!(
-            "[{}] niwoe-polkit-agent panic pid={}\n  at: {}\n  msg: {}\n  trace: {:?}\n\n",
-            chrono_now(),
-            pid,
-            loc,
-            payload,
-            backtrace
-        );
-        niwoe_sys::panic_log::append("polkit-panic.log", &line);
-        default_hook(info);
-    }));
-}
-
-fn chrono_now() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    format!("{}", secs)
-}
-
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let env_filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     // A stdout that went away (a closed terminal) must not panic the agent.
@@ -67,7 +30,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_writer(niwoe_sys::stdio::QuietStdout::default)
         .log_internal_errors(false)
         .init();
-    install_panic_logger();
+    niwoe_sys::panic_log::install("niwoe-polkit-agent", "polkit-panic.log");
     let Some(_agent_lock) = singleton::acquire()? else {
         info!("NIWOE Polkit agent is already running; leaving it registered");
         return Ok(());

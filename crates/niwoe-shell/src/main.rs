@@ -163,43 +163,6 @@ pub(crate) fn default_pinned_apps() -> Vec<PinnedApp> {
         .collect()
 }
 
-fn install_panic_logger() {
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        let backtrace = std::backtrace::Backtrace::capture();
-        let payload = info
-            .payload()
-            .downcast_ref::<&str>()
-            .map(|s| s.to_string())
-            .or_else(|| info.payload().downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "<unknown panic>".to_string());
-        let loc = info
-            .location()
-            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
-            .unwrap_or_else(|| "<unknown location>".to_string());
-        let pid = std::process::id();
-        let line = format!(
-            "[{}] niwoe-shell panic pid={}\n  at: {}\n  msg: {}\n  trace: {:?}\n\n",
-            chrono_now(),
-            pid,
-            loc,
-            payload,
-            backtrace
-        );
-        niwoe_sys::panic_log::append("shell-panic.log", &line);
-        default_hook(info);
-    }));
-}
-
-fn chrono_now() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    format!("{}", secs)
-}
-
 fn main() -> std::process::ExitCode {
     let env_filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info"))
@@ -211,7 +174,7 @@ fn main() -> std::process::ExitCode {
         .log_internal_errors(false)
         .init();
 
-    install_panic_logger();
+    niwoe_sys::panic_log::install("niwoe-shell", "shell-panic.log");
     if !niwoe_sys::heap::release_large_frees() {
         tracing::warn!("mallopt refused: freed wallpapers may stay resident");
     }
