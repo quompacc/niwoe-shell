@@ -3,6 +3,24 @@
 Stand: 20.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## kitty ist das Standard-Terminal, foot ist raus (20.12.2026)
+
+Entscheidung des Nutzers vom 20.12.2026: „Dann raus mit foot. Kitty wird
+unser Standard-Terminal.“ Die Shell startet `$TERMINAL`, sonst kitty, ohne
+weiteren Rückfall. Fehlt kitty, zeigt sie die Meldung „Kein Terminal“
+(Super+Enter, „Terminal“ im Hub, Desktop-Menü). Testdaten nutzen kitty.
+Ältere Einträge unten, die foot nennen, sind Verlauf.
+
+In der VM (ohne Abmelden): Shell eingespielt; Super+Enter (echter
+Tastendruck) und „Terminal“ im Hub starten kitty; mit einer Shell ohne
+kitty im `PATH` erscheint die Meldung. Der Arbeitsbereich „Terminal“ in
+`~/.config/niwoe/config.toml` holt jetzt kitty statt foot (Sicherung
+`*.vor-kitty-standard`, auch für `generated/workspaces.kdl`); damit öffnet
+jedes neue kitty-Fenster auf „Terminal“. Das Paket foot ist noch
+installiert (von Hand, nichts hängt davon ab). Entfernen würde
+`xbps-remove -R foot` mit foot, foot-terminfo, fcft, libutf8proc und
+libutempter (zusammen etwa 1,5 MB); noch nicht getan.
+
 ## Nacharbeit Boot, Login, Sperre und kitty (20.12.2026)
 
 Umgesetzt: Sperre und Login in Inter (Uhr Inter Light, Ziffern gleicher
@@ -53,8 +71,7 @@ hell und dunkel, gekachelt und schwebend aktiv, maximiert und Vollbild.
 Schwebende Fenster haben jetzt eine feine Kante wie die Karten (inaktiv
 heller Saum bzw. Konturfarbe, aktiv Akzent, zusammen mit dem schmaleren
 Fokusring 2 px); so heben sie sich auch im dunklen Modus über dunklen
-Fenstern ab. In der VM gesehen, dunkel und hell. Offen: foot hat keinen
-Innenabstand und nicht die NIWOE-Farben (die Ecken sind rund).
+Fenstern ab. In der VM gesehen, dunkel und hell.
 
 
 **Phase 0: Neues Repo**, abgeschlossen am 18.12.2026.

@@ -188,7 +188,7 @@ layer-rule {
 
 binds {
     Mod+Space { spawn "niwoe-ctl" "hub" "toggle"; }
-    Mod+Return { spawn "foot"; }
+    Mod+Return { spawn "niwoe-ctl" "launch" "terminal"; }
     Mod+W { close-window; }
     Mod+F { fullscreen-window; }
     Mod+Left { focus-column-left; }

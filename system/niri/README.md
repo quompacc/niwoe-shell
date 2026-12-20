@@ -89,8 +89,10 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
   noch einen Player, die Wirkung der Tasten zeigt erst echte Hardware.
   Ob `brightnessctl` als Benutzer schreiben darf (über elogind oder die
   Gruppe `video`), ist ebenfalls dort zu prüfen.
-- Super+Enter startet das Terminal: `$TERMINAL`, sonst `kitty`, sonst
-  `foot`. kitty (0.48) und `nerd-fonts-symbols-ttf` (Symbole im Prompt)
+- Super+Enter startet das Terminal: `$TERMINAL`, sonst `kitty`. kitty ist
+  das Standard-Terminal (Nutzer, 20.12.2026); foot gehört nicht mehr dazu.
+  Fehlt kitty (und ist `$TERMINAL` nicht gesetzt), zeigt die Shell eine
+  Meldung „Kein Terminal“ statt still nichts zu tun. kitty (0.48) und `nerd-fonts-symbols-ttf` (Symbole im Prompt)
   sind Laufzeitabhängigkeiten der Sitzung; die Schrift ist DejaVu Sans
   Mono (`dejavu-fonts-ttf`). Die Vorlage `system/kitty/kitty.conf` gehört nach
   `/etc/niwoe/kitty/kitty.conf`; `niwoe-session` kopiert sie nur, wenn der

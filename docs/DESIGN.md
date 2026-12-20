@@ -151,7 +151,9 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
 Entscheidungen des Nutzers vom 20.12.2026: Das Terminal ist Glas, das
 aktive Fenster aus demselben Material wie Hub und Karten, das inaktive
 deutlich durchscheinender, aber nicht zu sehr. Schrift ist eine, die das
-System schon hat.
+System schon hat. kitty ist das einzige Terminal von NIWOE, foot ist
+entfernt (Nutzer, 20.12.2026); `$TERMINAL` bleibt die Wahl des Benutzers,
+die Glas-Regel gilt aber nur für kitty.
 
 - Aktives Fenster: kitty malt seinen Hintergrund in der Glas-Tönung der
   Karten (`glass_tint_color`, sonst `surface_alt`) mit derselben Deckung wie
