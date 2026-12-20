@@ -111,6 +111,8 @@ grep -iE "mismatch|signature|failed|error" /tmp/bad.out | grep -v "verifying RSA
 echo "== Refused: packages signed by another key"
 openssl genrsa -out /tmp/other.pem 4096 2>/dev/null
 mkdir -p /tmp/wrong && cp -a /srv/niwoe/. /tmp/wrong/
+# xbps-rindex keeps an existing .sig2; drop them so the other key signs.
+rm -f /tmp/wrong/*.sig2
 xbps-rindex --sign-pkg --privkey /tmp/other.pem /tmp/wrong/*.xbps >/dev/null 2>&1
 serve /tmp/wrong 8082
 xbps-install -S >/dev/null 2>&1
@@ -118,13 +120,15 @@ xbps-install -y niwoe-desktop >/tmp/wrong.out 2>&1
 check "package signatures of another key refused" sh -c '! xbps-query niwoe-desktop && ! xbps-query niwoe-shell'
 grep -iE "signature|failed|error" /tmp/wrong.out | grep -v "verifying RSA" | head -3 | sed 's/^/     /'
 
-echo "== Refused: unsigned index"
-mkdir -p /tmp/unsigned && cp /srv/niwoe/*.xbps /tmp/unsigned/
+echo "== Refused: unsigned index with a changed package"
+# The old signatures lie next to it; the changed package does not match.
+mkdir -p /tmp/unsigned && cp /srv/niwoe/*.xbps /srv/niwoe/*.sig2 /tmp/unsigned/
+for f in /tmp/unsigned/niwoe-desktop-*.noarch.xbps; do printf 'x' >>"$f"; done
 xbps-rindex -a /tmp/unsigned/*.xbps >/dev/null 2>&1
 serve /tmp/unsigned 8083
 xbps-install -S >/tmp/unsigned-sync.out 2>&1
 xbps-install -y niwoe-desktop >/tmp/unsigned.out 2>&1
-check "unsigned repository refused" sh -c '! xbps-query niwoe-desktop'
+check "unsigned index with a changed package refused" sh -c '! xbps-query niwoe-desktop'
 cat /tmp/unsigned-sync.out /tmp/unsigned.out | grep -iE "sign|not found|ignor" | head -3 | sed 's/^/     /'
 
 echo "== Refused: index of an unknown key (import declined)"
