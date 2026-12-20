@@ -7,6 +7,7 @@
 //! decides who may do what. Interface, rights and threat model:
 //! `docs/update-dienst.md`.
 
+mod follow;
 mod job;
 mod marker;
 mod names;
@@ -15,6 +16,7 @@ mod runner;
 mod service;
 mod snapshot;
 mod track;
+mod xbps;
 
 use std::path::Path;
 use std::sync::Arc;

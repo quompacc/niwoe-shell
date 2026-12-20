@@ -2,28 +2,36 @@
 //! remove. Runs on a worker thread; the D-Bus side only sees the [`Sink`]
 //! calls and the [`Outcome`].
 //!
-//! Order of a change: package database free → repository index → plan
-//! (dry run) → snapshot → xbps itself first if it is outdated → the
-//! transaction → unfinished packages configured → restart marker. Cancel
-//! is honoured between steps and inside a run until xbps starts changing
-//! the system.
+//! Order of a change: package database free → packages a former run left
+//! unfinished are configured → repository index → plan (dry run) →
+//! protected packages → snapshot → xbps itself first if it is outdated →
+//! download → the transaction → unfinished packages configured → restart
+//! marker.
+//!
+//! Cancel and time limits reach only the steps that change nothing:
+//! synchronising, planning, the snapshot step and the download. The
+//! transaction itself (`xbps-install -y`, `xbps-remove -y`) runs from its
+//! first moment without either: whether xbps has started to unpack cannot
+//! be told in time from its output (glibc buffers it in blocks), so the
+//! whole run counts as past the point of no return. Because the download
+//! came first, the transaction normally needs no network and ends soon.
 
-use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::parse::{self, Effect, ErrorKind, Planned};
 use crate::runner::{self, Control, Flow, Program, Stop, Stream};
 use crate::snapshot::Reason;
 use crate::track::{Phase, Tracker};
+pub use crate::xbps::{Kind, Tools};
 
 const SYNC_LIMIT: Duration = Duration::from_secs(10 * 60);
 const QUERY_LIMIT: Duration = Duration::from_secs(5 * 60);
-/// Downloading a large update over a slow line; after the point of no
-/// return there is no limit (see `runner`).
-const TRANSACTION_LIMIT: Duration = Duration::from_secs(2 * 60 * 60);
+/// Downloading a large update over a slow line. xbps itself has no time
+/// limit for a stalled download; this is the only one.
+const DOWNLOAD_LIMIT: Duration = Duration::from_secs(2 * 60 * 60);
 /// Log lines one operation sends at most; the rest is counted.
 const MAX_LOG_LINES: usize = 20_000;
-/// Standard output kept for parsing (dry run, package list).
+/// Standard output kept for parsing (dry run, package list) per program.
 const MAX_CAPTURE: usize = 8 << 20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,41 +69,6 @@ pub trait Snapshots: Send + Sync {
     fn take(&self, reason: Reason) -> Result<(String, Vec<String>), String>;
 }
 
-pub struct Tools {
-    pub install: PathBuf,
-    pub remove: PathBuf,
-    pub query: PathBuf,
-    pub reconfigure: PathBuf,
-    /// xbps' package database lock.
-    pub lock: PathBuf,
-    pub marker_dir: PathBuf,
-}
-
-impl Tools {
-    pub fn system() -> Self {
-        Self {
-            install: "/usr/bin/xbps-install".into(),
-            remove: "/usr/bin/xbps-remove".into(),
-            query: "/usr/bin/xbps-query".into(),
-            reconfigure: "/usr/bin/xbps-reconfigure".into(),
-            lock: "/var/db/xbps/lock".into(),
-            marker_dir: crate::marker::DIR.into(),
-        }
-    }
-
-    fn program(path: &std::path::Path, args: &[&str], names: &[String]) -> Program {
-        let mut argv: Vec<String> = args.iter().map(|a| a.to_string()).collect();
-        if !names.is_empty() {
-            argv.push("--".into());
-            argv.extend(names.iter().cloned());
-        }
-        Program {
-            path: path.to_path_buf(),
-            args: argv,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub name: String,
@@ -125,7 +98,7 @@ pub struct Fail {
 }
 
 impl Fail {
-    fn new(code: &'static str, detail: impl Into<String>) -> Self {
+    pub fn new(code: &'static str, detail: impl Into<String>) -> Self {
         Self {
             code,
             detail: detail.into(),
@@ -146,6 +119,15 @@ struct Ran {
     stdout: String,
     tracker: Tracker,
     finished: runner::Finished,
+}
+
+/// How a program may be stopped.
+#[derive(Clone, Copy)]
+enum Stoppable {
+    /// By cancel and by this time limit.
+    Yes(Duration),
+    /// Never: it changes the system.
+    No,
 }
 
 impl<'a> Job<'a> {
@@ -202,7 +184,7 @@ impl<'a> Job<'a> {
 
     /// Another xbps holds the package database: say so instead of waiting.
     fn database_free(&self) -> Result<(), Fail> {
-        if lock_held(&self.tools.lock) {
+        if crate::xbps::lock_held(&self.tools.lock) {
             return Err(Fail::new(
                 "locked",
                 "the package database is locked by another xbps",
@@ -215,37 +197,45 @@ impl<'a> Job<'a> {
     fn exec(
         &self,
         program: &Program,
-        limit: Duration,
+        stoppable: Stoppable,
         tracker: Tracker,
         capture: bool,
-        control: &Control,
     ) -> Result<Ran, Fail> {
         let mut tracker = tracker;
         let mut stdout = String::new();
-        let finished = runner::run(program, control, limit, |stream, line| {
-            let step = tracker.feed(line, stream == Stream::Err);
-            if capture && stream == Stream::Out {
-                if stdout.len() + line.len() < MAX_CAPTURE {
-                    stdout.push_str(line);
-                    stdout.push('\n');
+        let unstoppable = Control::default();
+        let (control, limit, cancellable) = match stoppable {
+            Stoppable::Yes(limit) => (self.control, Some(limit), true),
+            Stoppable::No => (&unstoppable, None, false),
+        };
+        let finished = runner::run(
+            program,
+            control,
+            limit,
+            &self.tools.output,
+            |stream, line| {
+                let step = tracker.feed(line, stream == Stream::Err);
+                if capture && stream == Stream::Out {
+                    if stdout.len() + line.len() < MAX_CAPTURE {
+                        stdout.push_str(line);
+                        stdout.push('\n');
+                    }
+                } else if step.log {
+                    self.log(line);
                 }
-            } else if step.log {
-                self.log(line);
-            }
-            if let Some(phase) = step.phase {
-                self.sink.phase(phase, !tracker.committed);
-            }
-            if let Some((fraction, item)) = &step.progress {
-                self.sink.progress(*fraction, item);
-            }
-            if step.flow == Some(Flow::Committed) {
-                // Tell the client at once that cancel is no longer possible.
-                if step.phase.is_none() {
+                if let Some(phase) = step.phase {
+                    self.sink.phase(phase, cancellable && !tracker.committed);
+                }
+                if let Some((fraction, item)) = &step.progress {
+                    self.sink.progress(*fraction, item);
+                }
+                if step.flow == Some(Flow::Committed) && step.phase.is_none() && cancellable {
+                    // Tell the client at once that cancel is no longer possible.
                     self.sink.phase(Phase::Unpacking, false);
                 }
-            }
-            step.flow.unwrap_or(Flow::Continue)
-        })
+                step.flow.unwrap_or(Flow::Continue)
+            },
+        )
         .map_err(|e| {
             Fail::new(
                 "internal",
@@ -290,14 +280,13 @@ impl<'a> Job<'a> {
         Err(Fail::new(ErrorKind::Failed.code(), detail))
     }
 
-    fn simple(&self, program: Program, limit: Duration, capture: bool) -> Result<String, Fail> {
-        let ran = self.exec(
-            &program,
-            limit,
-            Tracker::new(1, false),
-            capture,
-            self.control,
-        )?;
+    fn simple(
+        &self,
+        program: Program,
+        stoppable: Stoppable,
+        capture: bool,
+    ) -> Result<String, Fail> {
+        let ran = self.exec(&program, stoppable, Tracker::new(1, false), capture)?;
         Self::verdict(&ran)?;
         Ok(ran.stdout)
     }
@@ -306,23 +295,29 @@ impl<'a> Job<'a> {
         self.sink.phase(Phase::Refreshing, true);
         self.simple(
             Tools::program(&self.tools.install, &["-S"], &[]),
-            SYNC_LIMIT,
+            Stoppable::Yes(SYNC_LIMIT),
             false,
         )
         .map(|_| ())
     }
 
-    fn installed(&self) -> Result<Vec<(String, String, String)>, Fail> {
+    /// The installed packages. `stoppable` is `No` after the system
+    /// changed: a cancel then must not cut the configuring short.
+    fn installed(&self, stoppable: Stoppable) -> Result<Vec<(String, String, String)>, Fail> {
         let out = self.simple(
             Tools::program(&self.tools.query, &["-l"], &[]),
-            QUERY_LIMIT,
+            stoppable,
             true,
         )?;
         Ok(parse::parse_installed(&out))
     }
 
     fn dry(&self, kind: Kind, names: &[String]) -> Result<Vec<Planned>, Fail> {
-        let out = self.simple(kind.dry_program(self.tools, names), QUERY_LIMIT, true)?;
+        let out = self.simple(
+            kind.dry_program(self.tools, names),
+            Stoppable::Yes(QUERY_LIMIT),
+            true,
+        )?;
         Ok(parse::parse_dry_run(&out)
             .into_iter()
             .filter(|p| p.action != "hold")
@@ -334,7 +329,14 @@ impl<'a> Job<'a> {
         self.sync()?;
         self.cancel_point()?;
         self.sink.phase(Phase::Resolving, true);
-        let installed = self.installed()?;
+        let installed = self.installed(Stoppable::Yes(QUERY_LIMIT))?;
+        let open = parse::unconfigured(&installed);
+        if !open.is_empty() {
+            self.log(&format!(
+                "Nicht fertig eingerichtet (wird beim nächsten Installieren nachgeholt): {}",
+                open.join(", ")
+            ));
+        }
         let planned = match self.dry(Kind::Update, &[]) {
             Err(fail) if fail.code == "xbps-outdated" => {
                 self.log("xbps selbst hat ein Update; es wird zuerst installiert.");
@@ -342,21 +344,38 @@ impl<'a> Job<'a> {
             }
             other => other?,
         };
-        Ok(planned
+        let version_of = |name: &str| {
+            installed
+                .iter()
+                .find(|(_, n, _)| n == name)
+                .map(|(_, _, version)| version.clone())
+                .unwrap_or_default()
+        };
+        let mut entries: Vec<Entry> = planned
             .into_iter()
             .map(|p| Entry {
-                current: installed
-                    .iter()
-                    .find(|(_, name, _)| *name == p.name)
-                    .map(|(_, _, version)| version.clone())
-                    .unwrap_or_default(),
+                current: version_of(&p.name),
                 effect: parse::effect_of(&p.name),
                 name: p.name,
                 new: p.version,
                 action: p.action,
                 download: p.download_size,
             })
-            .collect())
+            .collect();
+        for name in open {
+            if !entries.iter().any(|e| e.name == name) {
+                let version = version_of(&name);
+                entries.push(Entry {
+                    effect: parse::effect_of(&name),
+                    current: version.clone(),
+                    new: version,
+                    action: "configure".into(),
+                    download: 0,
+                    name,
+                });
+            }
+        }
+        Ok(entries)
     }
 
     fn snapshot(&self, reason: Reason) -> Result<String, Fail> {
@@ -382,76 +401,15 @@ impl<'a> Job<'a> {
         Ok(name)
     }
 
-    /// The transaction itself; on failure after the point of no return
-    /// unfinished packages are still configured.
-    fn transact(&self, program: Program, total: usize, kind: Kind) -> Result<Vec<String>, Fail> {
-        self.database_free()?;
-        self.sink.phase(
-            if kind == Kind::Remove {
-                Phase::Removing
-            } else {
-                Phase::Downloading
-            },
-            true,
-        );
-        let ran = self.exec(
-            &program,
-            TRANSACTION_LIMIT,
-            Tracker::new(total, kind == Kind::Remove),
-            false,
-            self.control,
-        )?;
-        let changed = ran.tracker.done.clone();
-        if let Err(fail) = Self::verdict(&ran) {
-            if ran.finished.committed {
-                let _ = self.configure_rest();
-            }
-            return Err(fail);
-        }
-        // The plan may have counted packages xbps then left alone (held).
-        self.sink.progress(1.0, "");
-        Ok(changed)
-    }
-
-    /// `xbps-reconfigure -a` when packages were left unpacked. Never
-    /// stopped: it gets its own control, so cancel cannot reach it.
-    fn configure_rest(&self) -> Result<(), Fail> {
-        let open = parse::unconfigured(&self.installed()?);
-        if open.is_empty() {
-            return Ok(());
-        }
-        self.sink.phase(Phase::Reconfiguring, false);
-        self.log(&format!("Nicht fertig eingerichtet: {}", open.join(", ")));
-        let program = Tools::program(&self.tools.reconfigure, &["-a"], &[]);
-        let ran = self.exec(
-            &program,
-            Duration::MAX,
-            Tracker::new(open.len(), false),
-            false,
-            &Control::default(),
-        )?;
-        let still = parse::unconfigured(&self.installed()?);
-        if still.is_empty() && ran.finished.success() {
-            return Ok(());
-        }
-        Err(Fail::new(
-            "configure-failed",
-            if still.is_empty() {
-                ran.tracker.last_err_line.clone().unwrap_or_default()
-            } else {
-                still.join(", ")
-            },
-        ))
-    }
-
     fn change(&self, kind: Kind, names: &[String]) -> Result<Outcome, Fail> {
         self.database_free()?;
+        self.repair()?;
         if kind != Kind::Remove {
             self.sync()?;
             self.cancel_point()?;
         }
         self.sink.phase(Phase::Resolving, true);
-        let (mut plan, self_update) = match self.dry(kind, names) {
+        let (plan, self_update) = match self.dry(kind, names) {
             Ok(plan) => (plan, false),
             Err(fail) if fail.code == "xbps-outdated" && kind != Kind::Remove => (Vec::new(), true),
             Err(fail) => return Err(fail),
@@ -463,49 +421,29 @@ impl<'a> Job<'a> {
                 ..Outcome::default()
             });
         }
+        Self::protect(kind, &plan)?;
         self.cancel_point()?;
         let snapshot = self.snapshot(kind.reason())?;
-        self.cancel_point()?;
+        // From here on the outcome always names the snapshot and what
+        // changed, whatever fails.
         let mut changed = Vec::new();
-        if self_update {
-            self.sink.phase(Phase::SelfUpdate, true);
-            self.log("Zuerst wird xbps selbst aktualisiert.");
-            let xbps = ["xbps".to_string()];
-            changed.extend(self.transact(
-                Tools::program(&self.tools.install, &["-y", "-u"], &xbps),
-                1,
-                Kind::Update,
-            )?);
-            self.cancel_point()?;
-            self.sink.phase(Phase::Resolving, true);
-            plan = self.dry(kind, names)?;
-        }
-        let result = if plan.is_empty() {
-            Ok(Vec::new())
-        } else {
-            self.transact(kind.program(self.tools, names), plan.len(), kind)
-        };
+        let result = self.after_snapshot(kind, names, plan, self_update, &mut changed);
         let effect = changed
             .iter()
-            .chain(result.as_ref().map(|c| c.iter()).unwrap_or_default())
             .map(|n| parse::effect_of(n))
             .max()
             .unwrap_or_default();
-        let mut all = changed;
-        if let Ok(more) = &result {
-            all.extend(more.iter().cloned());
-        }
         if kind != Kind::Remove {
-            if let Some(reason) = parse::restart_reason(&all) {
+            if let Some(reason) = parse::restart_reason(&changed) {
                 if let Err(e) = crate::marker::write(&self.tools.marker_dir, reason) {
                     self.log(&format!("Neustart-Hinweis nicht geschrieben: {e}"));
                 }
             }
         }
-        let mut fail = result.err();
-        if fail.is_none() {
-            fail = self.configure_rest().err();
-        }
+        let fail = match result {
+            Ok(()) => self.configure_rest().err(),
+            Err(fail) => Some(fail),
+        };
         Ok(Outcome {
             success: fail.is_none(),
             code: fail
@@ -515,61 +453,60 @@ impl<'a> Job<'a> {
             detail: fail.map(|f| f.detail).unwrap_or_default(),
             snapshot,
             effect,
-            changed: all,
+            changed,
             entries: Vec::new(),
         })
     }
-}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Update,
-    Install,
-    Remove,
-}
-
-impl Kind {
-    fn reason(self) -> Reason {
-        match self {
-            Kind::Update => Reason::Update,
-            Kind::Install => Reason::Install,
-            Kind::Remove => Reason::Remove,
+    fn after_snapshot(
+        &self,
+        kind: Kind,
+        names: &[String],
+        mut plan: Vec<Planned>,
+        self_update: bool,
+        changed: &mut Vec<String>,
+    ) -> Result<(), Fail> {
+        self.cancel_point()?;
+        if self_update {
+            self.sink.phase(Phase::SelfUpdate, true);
+            self.log("Zuerst wird xbps selbst aktualisiert.");
+            let xbps = ["xbps".to_string()];
+            let own = self.dry(Kind::Update, &xbps)?;
+            self.download(&own)?;
+            self.cancel_point()?;
+            self.transact(
+                Kind::Update.program(self.tools, &xbps),
+                own.len().max(1),
+                Kind::Update,
+                changed,
+            )?;
+            self.cancel_point()?;
+            self.sink.phase(Phase::Resolving, true);
+            plan = self.dry(kind, names)?;
+            Self::protect(kind, &plan)?;
         }
-    }
-
-    fn dry_program(self, tools: &Tools, names: &[String]) -> Program {
-        match self {
-            Kind::Update => Tools::program(&tools.install, &["-n", "-u"], names),
-            Kind::Install => Tools::program(&tools.install, &["-n"], names),
-            Kind::Remove => Tools::program(&tools.remove, &["-n", "-R"], names),
+        if plan.is_empty() {
+            return Ok(());
         }
-    }
-
-    fn program(self, tools: &Tools, names: &[String]) -> Program {
-        match self {
-            Kind::Update => Tools::program(&tools.install, &["-y", "-u"], names),
-            Kind::Install => Tools::program(&tools.install, &["-y"], names),
-            Kind::Remove => Tools::program(&tools.remove, &["-y", "-R"], names),
+        if kind != Kind::Remove {
+            self.download(&plan)?;
+            self.cancel_point()?;
         }
+        self.transact(kind.program(self.tools, names), plan.len(), kind, changed)
     }
 }
 
-/// True while another process holds xbps' lock. Opens the file read-only
-/// and never creates it.
-pub fn lock_held(path: &std::path::Path) -> bool {
-    use std::os::fd::AsRawFd;
-    let Ok(file) = std::fs::File::open(path) else {
-        return false;
-    };
-    // SAFETY: flock on our own descriptor; released right away.
-    let rc = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
-    if rc == 0 {
-        unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_UN) };
-        return false;
-    }
-    std::io::Error::last_os_error().raw_os_error() == Some(libc::EWOULDBLOCK)
-}
+#[path = "job_steps.rs"]
+mod steps;
+
+#[cfg(test)]
+#[path = "job_fake.rs"]
+mod fake;
 
 #[cfg(test)]
 #[path = "job_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "job_safety_tests.rs"]
+mod safety_tests;

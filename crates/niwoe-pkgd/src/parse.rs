@@ -19,6 +19,9 @@ pub struct Planned {
     pub name: String,
     pub version: String,
     pub action: String,
+    pub arch: String,
+    /// Where xbps takes it from (a URL or a local directory).
+    pub repository: String,
     pub download_size: u64,
 }
 
@@ -36,11 +39,15 @@ pub fn parse_dry_run(stdout: &str) -> Vec<Planned> {
                 return None;
             }
             let (name, version) = split_pkgver(pkgver)?;
-            let download_size = fields.nth(3).and_then(|s| s.parse().ok()).unwrap_or(0);
+            let arch = fields.next().unwrap_or_default();
+            let repository = fields.next().unwrap_or_default();
+            let download_size = fields.nth(1).and_then(|s| s.parse().ok()).unwrap_or(0);
             Some(Planned {
                 name: name.to_string(),
                 version: version.to_string(),
                 action: action.to_string(),
+                arch: arch.to_string(),
+                repository: repository.to_string(),
                 download_size,
             })
         })

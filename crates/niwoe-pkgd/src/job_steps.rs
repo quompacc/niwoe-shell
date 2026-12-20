@@ -1,0 +1,156 @@
+//! The steps of a change that touch the system or prepare it: download,
+//! transaction, configuring what is left, repair, protected packages.
+//! Part of `job.rs`.
+
+use super::{Fail, Job, Kind, Stoppable, Tools, DOWNLOAD_LIMIT, QUERY_LIMIT};
+use crate::names;
+use crate::parse::{self, Planned};
+use crate::runner::Program;
+use crate::track::{Phase, Tracker};
+
+impl Job<'_> {
+    /// Fetches the plan's packages into xbps' cache, so the transaction
+    /// that follows finds them there. May be cancelled and has a time
+    /// limit; xbps checks every file's signature again before it unpacks.
+    /// When the files cannot go to the cache, xbps downloads them inside
+    /// the transaction (then without cancel and time limit).
+    pub(super) fn download(&self, plan: &[Planned]) -> Result<(), Fail> {
+        let files: Vec<(String, String)> = crate::xbps::download_files(plan)
+            .into_iter()
+            .filter(|(_, file)| {
+                let cached = self.tools.cache.join(file);
+                !(cached.exists() && self.tools.cache.join(format!("{file}.sig2")).exists())
+            })
+            .collect();
+        if files.is_empty() {
+            return Ok(());
+        }
+        if let Some(conf) = crate::xbps::own_cachedir(&self.tools.conf_dirs) {
+            self.log(&format!(
+                "Eigener Paket-Cache in {}: xbps lädt selbst (ohne Abbruch).",
+                conf.display()
+            ));
+            return Ok(());
+        }
+        if let Err(e) = crate::xbps::cache_dir(&self.tools.cache) {
+            self.log(&format!(
+                "Paket-Cache nicht nutzbar ({e}): xbps lädt selbst."
+            ));
+            return Ok(());
+        }
+        self.sink.phase(Phase::Downloading, true);
+        let mut args = Vec::with_capacity(files.len() * 2);
+        for (url, _) in &files {
+            args.push(url.clone());
+            args.push(format!("{url}.sig2"));
+        }
+        let mut program = Program::new(&self.tools.fetch, args);
+        program.dir = self.tools.cache.clone();
+        let ran = self.exec(
+            &program,
+            Stoppable::Yes(DOWNLOAD_LIMIT),
+            Tracker::new(files.len(), false),
+            false,
+        )?;
+        Self::verdict(&ran)
+    }
+
+    /// The transaction itself. Never stopped (see the module comment); on
+    /// failure what xbps left unconfigured is configured.
+    pub(super) fn transact(
+        &self,
+        program: Program,
+        total: usize,
+        kind: Kind,
+        changed: &mut Vec<String>,
+    ) -> Result<(), Fail> {
+        self.database_free()?;
+        let phase = if kind == Kind::Remove {
+            Phase::Removing
+        } else {
+            Phase::Unpacking
+        };
+        self.sink.phase(phase, false);
+        let ran = self.exec(
+            &program,
+            Stoppable::No,
+            Tracker::new(total, kind == Kind::Remove),
+            false,
+        )?;
+        changed.extend(ran.tracker.done.iter().cloned());
+        if let Err(fail) = Self::verdict(&ran) {
+            // xbps may have changed part of the system before it failed.
+            let _ = self.configure_rest();
+            return Err(fail);
+        }
+        // The plan may have counted packages xbps then left alone (held).
+        self.sink.progress(1.0, "");
+        Ok(())
+    }
+
+    /// `xbps-reconfigure -a` when packages were left unpacked. Never
+    /// stopped.
+    pub(super) fn configure_rest(&self) -> Result<(), Fail> {
+        let open = parse::unconfigured(&self.installed(Stoppable::No)?);
+        if open.is_empty() {
+            return Ok(());
+        }
+        self.sink.phase(Phase::Reconfiguring, false);
+        self.log(&format!("Nicht fertig eingerichtet: {}", open.join(", ")));
+        let program = Tools::program(&self.tools.reconfigure, &["-a"], &[]);
+        let ran = self.exec(
+            &program,
+            Stoppable::No,
+            Tracker::new(open.len(), false),
+            false,
+        )?;
+        let still = parse::unconfigured(&self.installed(Stoppable::No)?);
+        if still.is_empty() && ran.finished.success() {
+            return Ok(());
+        }
+        Err(Fail::new(
+            "configure-failed",
+            if still.is_empty() {
+                ran.tracker.last_err_line.clone().unwrap_or_default()
+            } else {
+                still.join(", ")
+            },
+        ))
+    }
+
+    /// Packages a former run left half done (the service or the machine
+    /// died during a transaction) are finished first; nothing new is
+    /// installed on top of a broken state.
+    pub(super) fn repair(&self) -> Result<(), Fail> {
+        let open = parse::unconfigured(&self.installed(Stoppable::Yes(QUERY_LIMIT))?);
+        if open.is_empty() {
+            return Ok(());
+        }
+        self.log(&format!(
+            "Von einem früheren Lauf nicht fertig: {}",
+            open.join(", ")
+        ));
+        self.configure_rest()
+    }
+
+    /// Installing or removing never takes away a package the system needs
+    /// to start, to update itself or to show the desktop (`names.rs`).
+    /// Checked against the plan, so it also covers what `-R` would take
+    /// along and virtual names. System updates are not checked: they come
+    /// from the configured, signed repositories as they are.
+    pub(super) fn protect(kind: Kind, plan: &[Planned]) -> Result<(), Fail> {
+        if kind == Kind::Update {
+            return Ok(());
+        }
+        let hit: Vec<&str> = plan
+            .iter()
+            .filter(|p| p.action == "remove" && names::is_protected(&p.name))
+            .map(|p| p.name.as_str())
+            .collect();
+        if hit.is_empty() {
+            Ok(())
+        } else {
+            Err(Fail::new("protected", hit.join(", ")))
+        }
+    }
+}

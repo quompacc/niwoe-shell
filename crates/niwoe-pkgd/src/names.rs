@@ -40,6 +40,36 @@ pub fn valid_name(name: &str) -> bool {
         && !name.ends_with(".xbps")
 }
 
+/// Packages the store may never remove, and never let an installation
+/// replace: without them the system does not start (`base-system`,
+/// `base-files`, `glibc`, the kernel, `runit`, `runit-void`), cannot update
+/// itself (`xbps`), or has no seat, bus, rights or desktop (`dbus`,
+/// `elogind`, `polkit`, `niri`, NIWOE's own packages). Most of the base is
+/// also guarded by xbps itself, which refuses to remove a package others
+/// still need; `base-system` is a meta package nothing depends on, and
+/// with `-R` its removal would take everything it pulled in.
+/// Installing or updating them stays allowed.
+pub const PROTECTED: &[&str] = &[
+    "base-system",
+    "base-files",
+    "xbps",
+    "glibc",
+    "linux-base",
+    "runit",
+    "runit-void",
+    "dbus",
+    "elogind",
+    "polkit",
+    "niri",
+];
+
+pub fn is_protected(name: &str) -> bool {
+    PROTECTED.contains(&name)
+        || crate::parse::is_kernel(name)
+        || name == "niwoe"
+        || name.starts_with("niwoe-")
+}
+
 /// Checks every name and drops repeats, keeping the caller's order.
 pub fn validate(names: &[String]) -> Result<Vec<String>, NameError> {
     if names.len() > MAX_NAMES {
@@ -105,6 +135,37 @@ mod tests {
             "foo\u{200b}",
         ] {
             assert!(!valid_name(name), "{name:?}");
+        }
+    }
+
+    #[test]
+    fn the_base_of_the_system_is_protected() {
+        for name in [
+            "base-system",
+            "xbps",
+            "glibc",
+            "linux",
+            "linux6.18",
+            "linux-lts",
+            "runit-void",
+            "dbus",
+            "elogind",
+            "polkit",
+            "niri",
+            "niwoe-desktop",
+            "niwoe-pkgd",
+        ] {
+            assert!(is_protected(name), "{name}");
+        }
+        for name in [
+            "sl",
+            "firefox",
+            "linux-firmware-network",
+            "dbus-libs",
+            "niwoes",
+            "xbps-triggers",
+        ] {
+            assert!(!is_protected(name), "{name}");
         }
     }
 
