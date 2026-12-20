@@ -295,14 +295,15 @@ pub fn paint_card_panels_with_shadow(
 }
 
 /// Draw the title text and the short cyan accent rule beneath it. The rule
-/// sits under the title word (not full-width) for a calmer look.
+/// sits under the title word (not full-width) for a calmer look. The card
+/// fills the painter, so the title may use the painter's whole inner width.
 pub fn draw_card_title(
     painter: &mut Painter<'_>,
     font: &RefCell<Option<TextRenderer>>,
     theme: &ThemeConfig,
     title: &str,
 ) {
-    let width = POPUP_WIDTH as i32;
+    let width = painter.width;
     painter.text_clipped(
         font,
         title,

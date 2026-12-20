@@ -11,6 +11,7 @@ use crate::{
 
 const LAYOUT: WorkspaceSwitcher = WorkspaceSwitcher::DEFAULT;
 const CELL_COUNT: usize = (LAYOUT.columns * LAYOUT.rows) as usize;
+const TITLE: &str = "Arbeitsbereiche · Pfeile wählen, Enter öffnet";
 #[path = "workspaces/details.rs"]
 mod details;
 
@@ -106,12 +107,7 @@ pub fn draw_workspace_popup(
     state.select_relative(0);
 
     draw_card_body(painter, theme);
-    draw_card_title(
-        painter,
-        font,
-        theme,
-        "Arbeitsbereiche · Pfeile wählen, Enter öffnet",
-    );
+    draw_card_title(painter, font, theme, TITLE);
 
     let (left, top, tile_w, tile_h) = grid_geometry();
 
@@ -244,6 +240,41 @@ mod tests {
             state.select_relative(0);
             assert_eq!(state.visible_range(), 0..1);
         }
+    }
+
+    #[test]
+    fn title_with_its_key_hint_fits_the_popup() {
+        let Some(mut font) = crate::TextRenderer::new(crate::SHELL_FONT_PX) else {
+            return;
+        };
+        let pad = crate::popup_card::PAD_X;
+        let width = crate::WORKSPACE_POPUP_WIDTH as i32;
+        let title_w = font.measure_text(super::TITLE);
+        assert!(title_w <= width - 2 * pad);
+        // Drawn alone, the title reaches its measured end: it is not cut at
+        // the narrower default popup width.
+        let height = crate::popup_card::BODY_TOP;
+        let mut buffer = vec![0_u8; (width * height * 4) as usize];
+        let font = std::cell::RefCell::new(Some(font));
+        crate::popup_card::draw_card_title(
+            &mut crate::Painter::new(&mut buffer, width, height),
+            &font,
+            &niwoe_config::ThemeConfig::default(),
+            super::TITLE,
+        );
+        let last_inked_x = (0..height)
+            .flat_map(|y| (0..width).map(move |x| (x, y)))
+            .filter(|&(x, y)| {
+                buffer[((y * width + x) * 4 + 3) as usize] != 0
+                    && y < crate::popup_card::TITLE_RULE_Y
+            })
+            .map(|(x, _)| x)
+            .max()
+            .unwrap_or(0);
+        assert!(
+            last_inked_x > pad + title_w - pad,
+            "title cut at x={last_inked_x}"
+        );
     }
 
     #[test]

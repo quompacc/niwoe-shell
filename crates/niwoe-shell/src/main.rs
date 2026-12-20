@@ -91,6 +91,8 @@ pub const NETWORK_POPUP_WIDTH: u32 = niwoe_tokens::QuickSettings::DEFAULT.width 
 // The quick-settings overview and network detail share one fixed layer surface.
 pub const NETWORK_POPUP_HEIGHT: u32 = niwoe_tokens::QuickSettings::DEFAULT.height as u32;
 pub const AUDIO_POPUP_WIDTH: u32 = 280;
+/// Text size of the bar and the small popups.
+pub const SHELL_FONT_PX: u32 = 13;
 pub const AUDIO_POPUP_HEIGHT: u32 = 200;
 pub const AUDIO_POPUP_RIGHT_MARGIN: i32 = 126;
 /// Compact volume OSD shown (centred, bottom) when the volume keys are pressed
