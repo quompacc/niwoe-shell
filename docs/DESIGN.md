@@ -86,9 +86,7 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
   (`LockScreen::clock_family`, `clock_tracking`). Die Schrift wird in einem
   eigenen Faden geladen; braucht das länger als 500 ms oder fehlt Inter,
   zeichnen beide in Adwaita Sans, ohne zu warten.
-- Terminal ist kitty mit JetBrains Mono, falls installiert, sonst der
-  Monospace-Standard des Systems. Die Farben schreibt die Shell aus der
-  Palette (`theme_export/kitty.rs`), alle Textfarben mit 4,5:1.
+- Terminal ist kitty mit DejaVu Sans Mono (siehe „Terminal“).
 - Sans-Größen 12 / 14 / 18 / 28.
 - Serif nur für große Überschriften. Das UI muss auch ohne Serif vollständig
   lesbar sein.
@@ -124,6 +122,35 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
   hell 12 % / 18 %. Der Schattenrand einer Fläche nimmt keine Klicks an.
 - Hintergrundbild und Illustrationen sind keine pro Frame berechneten Effekte.
   Die UI bleibt auch ohne sie lesbar.
+
+## Terminal
+
+Entscheidung des Nutzers vom 20.12.2026: Das Terminal ist Glas im Stil der
+Shell, mit einer Schrift, die das System schon hat.
+
+- kitty malt seinen Hintergrund halbtransparent, der Text bleibt deckend.
+  niri zeichnet dahinter das Hintergrundbild weich (Fensterregel
+  `background-effect { blur true }` für `app-id="^kitty$"`, niris
+  Standard-xray). Andere Programme bleiben deckend.
+- Aktiv leicht, inaktiv deutlich Glas. Die Stärke der Unschärfe ist in niri
+  26.04 eine globale Einstellung (`blur {}`), je Fenster gibt es nur an/aus.
+  Der Unterschied kommt deshalb über die Deckung: inaktive kitty-Fenster
+  bekommen niris `opacity` (`is-active=false`), die auch den Text etwas
+  zurücknimmt; mehr vom weichen Bild scheint durch.
+- Werte in `niwoe_tokens::TerminalGlass`: dunkel Deckung 0,88, inaktiv
+  ×0,85 (zusammen 0,75); hell 0,92, inaktiv ×0,90 (zusammen 0,83). Helles
+  Glas braucht mehr Deckung (wie bei „Material“). Die Deckung steht in
+  `niwoe-theme.conf`, die Regel für inaktive Fenster in
+  `generated/appearance.kdl`; beides schreibt die Shell beim Wechsel des
+  Designs.
+- Jede Textfarbe hält 4,5:1 (gedämpftes „bright black“ 3:1) auf dem Glas,
+  aktiv und inaktiv, über jeder Graustufe des Bilds von Schwarz bis Weiß
+  (`TerminalGlass::reads`). Wo nötig rückt eine Farbe zur Textfarbe.
+- Der Fokusrahmen füllt den Fensterhintergrund nicht
+  (`draw-border-with-background false`), sonst färbt er das Glas.
+- Schrift DejaVu Sans Mono 11, Zeilenhöhe 108 %, Symbole aus
+  `Symbols Nerd Font Mono`. Inter ist proportional und taugt nicht fürs
+  Terminal; JetBrains Mono hat in Void kein eigenes Paket.
 
 ## Leiste
 

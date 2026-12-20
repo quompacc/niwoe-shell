@@ -21,9 +21,21 @@ offenem Fenster, Splits und Tabs; Sperre und Login gleich (Messwerte in
 nerd-fonts-symbols-ttf.
 
 Offen: Plymouth-Bilder nach dem Token-Wechsel nicht gebootet gesehen;
-JetBrains Mono hat in Void kein eigenes Paket (nur in `nerd-fonts-ttf`,
-7,7 GB), kitty fällt auf DejaVu Sans Mono zurück; Helligkeit und
-Medientasten in der VM nicht prüfbar.
+Helligkeit und Medientasten in der VM nicht prüfbar. (kitty-Schrift: jetzt
+DejaVu Sans Mono, siehe unten.)
+
+## kitty als Glas (20.12.2026)
+
+Auf Wunsch des Nutzers ist das Terminal Glas statt deckend: kitty malt den
+Hintergrund mit 0,88 (dunkel) bzw. 0,92 (hell), niri zeichnet das
+Hintergrundbild dahinter weich (Fensterregel nur für kitty), inaktive
+kitty-Fenster werden über niris `opacity` dünner (×0,85 bzw. ×0,90). Die
+Unschärfe-Stärke ist in niri 26.04 nur global, daher der Unterschied über
+die Deckung. Schrift jetzt DejaVu Sans Mono 11. In der VM gesehen: zwei
+Fenster aktiv/inaktiv in beiden Modi, Wechsel des Designs bei offenen
+Fenstern; Kontrast am Bild gemessen (`messwerte.md`). kitty-Fenster, die
+mit der alten Vorlage gestartet wurden, bleiben deckend, bis sie neu
+geöffnet werden (`dynamic_background_opacity` gilt nur ab Start).
 
 ## Erledigt
 

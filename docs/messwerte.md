@@ -238,3 +238,20 @@ Bildfolgen über QEMU-VNC alle 50 ms. Zeiten aus den Bildfolgen.
 
 Aufwachvorgänge = freiwillige und unfreiwillige Kontextwechsel aller Fäden
 aus `/proc/<pid>/task/*/status`, CPU = utime+stime aus `stat`.
+
+## kitty als Glas (20.12.2026, VM 1920×1080, nur in der VM gesehen)
+
+Zwei kitty-Fenster nebeneinander über dem Standardbild des Modus, links
+aktiv, rechts inaktiv. Kontrast am Bildschirmfoto: kräftigster Bildpunkt
+der Schrift gegen den Hintergrund direkt über und unter der Zeile.
+
+| Modus, Zustand | Deckung | Text | Blau (ls) | Rot | Magenta | Gedämpft (Ziel 3:1) |
+|---|---|---|---|---|---|---|
+| hell, aktiv | 0,92 | 16,4:1 | 6,0:1 | 8,1:1 | 6,0:1 | 3,6:1 |
+| hell, inaktiv | 0,92 × 0,90 | 13,0:1 | 5,0:1 | 6,8:1 | 5,2:1 | 3,3:1 |
+| dunkel, aktiv | 0,88 | 16,2:1 | 8,8:1 | 9,7:1 | 8,8:1 | 5,5:1 |
+| dunkel, inaktiv | 0,88 × 0,85 | 11,8:1 | 6,7:1 | 7,2:1 | 6,7:1 | 4,5:1 |
+
+Über dem jeweils anderen Standardbild (hell über dunklem Bild, dunkel über
+hellem) nur gerechnet, nicht im Bild gesehen: `TerminalGlass::reads` prüft
+jede Textfarbe über allen Graustufen von 0 bis 255, aktiv und inaktiv.
