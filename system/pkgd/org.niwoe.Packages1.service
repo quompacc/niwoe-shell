@@ -1,0 +1,7 @@
+# D-Bus activation of the NIWOE package service on the system bus.
+# Install to /usr/share/dbus-1/system-services/. dbus-daemon-launch-helper
+# starts it as root on the first call; it ends itself when idle.
+[D-BUS Service]
+Name=org.niwoe.Packages1
+Exec=/usr/libexec/niwoe-pkgd
+User=root

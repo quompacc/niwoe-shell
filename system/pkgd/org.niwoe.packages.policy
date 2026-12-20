@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Install to /usr/share/polkit-1/actions/. Reasons: docs/update-dienst.md -->
+<policyconfig>
+  <vendor>NIWOE</vendor>
+
+  <!-- Refresh the repository index and list updates: changes no package,
+       so the user at the machine needs no password. -->
+  <action id="org.niwoe.packages.refresh">
+    <description>Paketquellen auf Aktualisierungen prüfen</description>
+    <description xml:lang="en">Check the package repositories for updates</description>
+    <message>Zum Prüfen auf Aktualisierungen ist eine Anmeldung nötig.</message>
+    <message xml:lang="en">Authentication is required to check for updates.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.niwoe.packages.update">
+    <description>Aktualisierungen installieren</description>
+    <description xml:lang="en">Install updates</description>
+    <message>Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.</message>
+    <message xml:lang="en">Authentication is required to install updates.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.niwoe.packages.install">
+    <description>Programme installieren</description>
+    <description xml:lang="en">Install programs</description>
+    <message>Zum Installieren von Programmen ist das Passwort eines Administrators nötig.</message>
+    <message xml:lang="en">Authentication is required to install programs.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.niwoe.packages.remove">
+    <description>Programme entfernen</description>
+    <description xml:lang="en">Remove programs</description>
+    <message>Zum Entfernen von Programmen ist das Passwort eines Administrators nötig.</message>
+    <message xml:lang="en">Authentication is required to remove programs.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>
