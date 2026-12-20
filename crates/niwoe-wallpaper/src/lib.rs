@@ -2,6 +2,9 @@
 //! screen, and how bright it is behind glass. The shell shows it on the
 //! desktop, the lock screen blurs it.
 
+pub mod blur;
+pub mod login_look;
+
 use std::path::{Path, PathBuf};
 
 use image::imageops::FilterType;

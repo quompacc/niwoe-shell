@@ -22,11 +22,19 @@ if [ -w /boot/grub/grubenv ] && command -v grub-editenv >/dev/null; then
 fi
 
 # Plymouth runs from the initramfs on. Hand over to the login: first leave
-# only base colour and wordmark (the login's first picture), let Plymouth
-# draw that frame, then end it and keep the picture.
+# only base colour and wordmark (the login's first picture) and let
+# Plymouth draw that frame. Then Plymouth stops drawing and gives up the
+# screen but stays alive, so its last frame stays on the screen until the
+# login's niri shows its own (as GDM does it); ending Plymouth right away
+# frees that frame and the screen goes black until niri is up. It ends a
+# few seconds later, detached from greetd, when the login has the screen.
 if command -v plymouth >/dev/null && plymouth --ping; then
     plymouth update --status=niwoe-login
     sleep 0.1
-    plymouth quit --retain-splash
+    if plymouth deactivate; then
+        setsid -f sh -c 'sleep 5; plymouth quit --retain-splash' </dev/null >/dev/null 2>&1
+    else
+        plymouth quit --retain-splash
+    fi
 fi
 exec greetd

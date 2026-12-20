@@ -19,6 +19,7 @@ niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }
+niwoe-wallpaper = { path = "../niwoe-wallpaper" }
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -9,6 +9,7 @@ mod config;
 mod control;
 mod flow;
 mod greetd;
+mod look;
 mod picture;
 mod power;
 mod runtime;

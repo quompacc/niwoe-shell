@@ -23,12 +23,12 @@ use crate::picture::Marks;
 use crate::transition::Transition;
 use crate::users::Memory;
 use crate::view::View;
-use niwoe_scene::{backdrop, clock, Style};
+use niwoe_scene::{clock, Style};
 
 mod dispatch;
 mod render;
 
-pub use render::render_dirty;
+pub use render::{apply_look, render_dirty};
 
 /// One output's surface and pictures.
 pub struct Screen {
@@ -112,6 +112,10 @@ pub struct AppState {
     pub pointer: Option<wl_pointer::WlPointer>,
     /// The surface under the pointer.
     pub pointer_on: Option<wl_surface::WlSurface>,
+    /// The pointer has moved since the login started.
+    pub cursor_moved: bool,
+    /// The enter serial while the cursor is hidden until the first move.
+    pub cursor_hidden: Option<u32>,
     /// Outputs announced before the layer shell was bound.
     pub pending_outputs: Vec<(u32, wl_output::WlOutput)>,
     /// The first screen carries the card.
@@ -126,7 +130,14 @@ pub struct AppState {
     pub deadline: Option<Instant>,
     pub memory: Memory,
     pub style: Style,
-    pub source: backdrop::Source,
+    /// The system's look, under every user's.
+    pub system_look: crate::config::Look,
+    /// The uid of each user of the view, in its order.
+    pub uids: Vec<u32>,
+    /// Makes the backgrounds of a look off the event loop.
+    pub worker: crate::look::Worker,
+    /// The worker generation the screens show.
+    pub shown_generation: u64,
     pub marks: Marks,
     pub clock: Option<clock::Now>,
     pub transition: Transition,
@@ -142,6 +153,16 @@ impl AppState {
         if let Some(first) = self.screens.first_mut() {
             first.needs_render = true;
         }
+    }
+
+    /// The uid of the user on the card.
+    pub fn selected_uid(&self) -> Option<u32> {
+        self.uids.get(self.view.user).copied()
+    }
+
+    /// Another user is on the card: make that user's look.
+    pub fn user_changed(&mut self) {
+        self.worker.next_generation();
     }
 
     pub fn mark_all_dirty(&mut self) {

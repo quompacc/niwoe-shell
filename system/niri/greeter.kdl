@@ -26,6 +26,12 @@ input {
 // block, merged into the section above). Without it xkb uses us.
 include optional=true "keyboard.kdl"
 
+// Screens of the system for the login: /etc/niwoe/niri/outputs.kdl, an
+// `output "…" { mode … }` block, only where the preferred mode is not the
+// one wanted (the test VM). Plymouth must run in the same mode (kernel
+// `video=`), or the hand-over from the splash jumps.
+include optional=true "outputs.kdl"
+
 cursor {
     xcursor-theme "Adwaita"
     xcursor-size 24

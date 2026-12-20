@@ -158,6 +158,7 @@ NiwoeShell {
                 .as_ref()
                 .map(|w| w.mode)
                 .unwrap_or_default(),
+            wallpaper_on_login: niwoe_config.general.wallpaper_on_login,
             cursor_size: niwoe_config
                 .cursor
                 .as_ref()

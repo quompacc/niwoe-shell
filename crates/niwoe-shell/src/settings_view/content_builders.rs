@@ -32,6 +32,7 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) wallpaper_page: usize,
     pub(crate) current_wallpaper: Option<&'a str>,
     pub(crate) wallpaper_mode: WallpaperMode,
+    pub(crate) wallpaper_on_login: bool,
     pub(crate) cursor_size: u32,
     pub(crate) cursor_previews: &'a crate::cursor::preview::CursorPreviews,
     pub(crate) available_cursor_themes: &'a [String],

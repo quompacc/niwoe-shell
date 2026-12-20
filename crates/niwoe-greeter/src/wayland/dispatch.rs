@@ -136,6 +136,15 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                 let Some(xkb_state) = state.xkb_state.as_ref() else {
                     return;
                 };
+                // A shortcut (Super+T, Ctrl+Alt+Del, …) is no input: it
+                // neither types into the password nor sends it. AltGr is
+                // the third level, not Alt, and still types.
+                let shortcut = [xkb::MOD_NAME_CTRL, xkb::MOD_NAME_ALT, xkb::MOD_NAME_LOGO]
+                    .into_iter()
+                    .any(|name| xkb_state.mod_name_is_active(name, xkb::STATE_MODS_EFFECTIVE));
+                if shortcut {
+                    return;
+                }
                 let code = xkb::Keycode::new(key + 8);
                 use xkb::keysyms;
                 let key = match xkb_state.key_get_one_sym(code).raw() {
@@ -163,7 +172,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
 impl Dispatch<wl_pointer::WlPointer, ()> for AppState {
     fn event(
         state: &mut Self,
-        _: &wl_pointer::WlPointer,
+        pointer: &wl_pointer::WlPointer,
         event: wl_pointer::Event,
         _: &(),
         _: &Connection,
@@ -176,13 +185,23 @@ impl Dispatch<wl_pointer::WlPointer, ()> for AppState {
                 surface_x,
                 surface_y,
             } => {
-                if let Some(device) = &state.cursor_device {
-                    device.set_shape(serial, wp_cursor_shape_device_v1::Shape::Default);
+                match (&state.cursor_device, state.cursor_moved) {
+                    (Some(device), true) => {
+                        device.set_shape(serial, wp_cursor_shape_device_v1::Shape::Default);
+                    }
+                    // At the start the pointer rests in the middle of the
+                    // screen, on the wordmark: hidden until it moves.
+                    (Some(_), false) => {
+                        pointer.set_cursor(serial, None, 0, 0);
+                        state.cursor_hidden = Some(serial);
+                    }
+                    (None, _) => {}
                 }
                 state.pointer_on = Some(surface);
                 control::pointer_moved(state, Some((surface_x, surface_y)));
             }
             wl_pointer::Event::Leave { .. } => {
+                state.cursor_hidden = None;
                 state.pointer_on = None;
                 control::pointer_moved(state, None);
             }
@@ -190,7 +209,15 @@ impl Dispatch<wl_pointer::WlPointer, ()> for AppState {
                 surface_x,
                 surface_y,
                 ..
-            } => control::pointer_moved(state, Some((surface_x, surface_y))),
+            } => {
+                state.cursor_moved = true;
+                if let (Some(serial), Some(device)) =
+                    (state.cursor_hidden.take(), &state.cursor_device)
+                {
+                    device.set_shape(serial, wp_cursor_shape_device_v1::Shape::Default);
+                }
+                control::pointer_moved(state, Some((surface_x, surface_y)));
+            }
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),

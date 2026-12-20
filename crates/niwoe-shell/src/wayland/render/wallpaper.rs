@@ -12,6 +12,8 @@ impl NiwoeShell {
             width: self.surfaces.desktop.width,
             height: self.surfaces.desktop.height,
             background: self.theme.colors.background,
+            login: true,
+            login_picture: self.appearance.wallpaper_on_login,
         });
     }
 

@@ -685,6 +685,7 @@ dependencies = [
  "niwoe-sys",
  "niwoe-tokens",
  "niwoe-ui",
+ "niwoe-wallpaper",
  "serde",
  "serde_json",
  "tiny-skia",
@@ -842,7 +843,9 @@ name = "niwoe-wallpaper"
 version = "0.5.1"
 dependencies = [
  "image",
+ "libc",
  "niwoe-config",
+ "niwoe-sys",
  "niwoe-tokens",
  "tracing",
 ]

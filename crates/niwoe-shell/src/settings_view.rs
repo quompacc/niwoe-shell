@@ -325,6 +325,13 @@ pub(crate) const IDLE_TIMEOUT_OPTIONS: &[(Option<u64>, &str, &str)] = &[
 /// "Sperren im Leerlauf" on the Power page: lock the session before idle
 /// blanking turns the monitors off. The ids are matched by
 /// `widget_action::action_for_id`.
+/// The chips "Auch beim Anmelden" on the Hintergrund page: id, whether
+/// the login shows the own wallpaper, label.
+pub(crate) const WALLPAPER_ON_LOGIN_OPTIONS: [(&str, bool, &str); 2] = [
+    ("wallpaper-login-on", true, "An"),
+    ("wallpaper-login-off", false, "Aus"),
+];
+
 pub(crate) const LOCK_ON_IDLE_OPTIONS: [(&str, bool, &str); 2] = [
     ("idle-lock-on", true, "An"),
     ("idle-lock-off", false, "Aus"),

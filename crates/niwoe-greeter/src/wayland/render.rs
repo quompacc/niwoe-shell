@@ -8,9 +8,10 @@ use tiny_skia::Pixmap;
 use wayland_client::{Connection, QueueHandle};
 
 use super::{AppState, Exit, Screen};
+use crate::look::{Ready, Size};
 use crate::picture::{self, Content};
 use crate::transition::Moment;
-use niwoe_scene::{backdrop, Card, Layout};
+use niwoe_scene::Card;
 
 /// Draw every screen that waits for it.
 pub fn render_dirty(state: &mut AppState, conn: &Connection, qh: &QueueHandle<AppState>) {
@@ -24,9 +25,63 @@ pub fn render_dirty(state: &mut AppState, conn: &Connection, qh: &QueueHandle<Ap
             render(state, i, conn, qh);
         }
     }
-    if state.screens.iter().all(Screen::has_background) {
-        state.source.release_picture();
+    request_look(state);
+}
+
+/// Start the worker when a screen lacks its background or another user's
+/// look is wanted, unless it already works on exactly that.
+fn request_look(state: &mut AppState) {
+    let sizes: Vec<Size> = state
+        .screens
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.configured && s.width > 0)
+        .map(|(i, s)| Size {
+            name: s.name,
+            width: s.width,
+            height: s.height,
+            primary: i == 0,
+        })
+        .collect();
+    if sizes.is_empty() {
+        return;
     }
+    let current = state.shown_generation == state.worker.generation
+        && state
+            .screens
+            .iter()
+            .all(|s| !s.configured || s.has_background());
+    if current || state.worker.running_for(&sizes) {
+        return;
+    }
+    let uid = state.selected_uid();
+    state.worker.start(&state.system_look, uid, sizes);
+}
+
+/// Show what the worker made: the mode's style and wordmarks and every
+/// screen's background, all at once.
+pub fn apply_look(state: &mut AppState, ready: Ready) {
+    tracing::info!(theme = ready.theme, "login look shown");
+    state.style = ready.style;
+    state.marks = ready.marks;
+    state.shown_generation = ready.generation;
+    let moving = state.transition.enabled() && state.transition.wants_frame(Instant::now());
+    for background in ready.backgrounds {
+        let size = background.size;
+        let Some(screen) = state
+            .screens
+            .iter_mut()
+            .find(|s| s.name == size.name && (s.width, s.height) == (size.width, size.height))
+        else {
+            continue;
+        };
+        if size.primary && moving {
+            screen.layer_picture = Pixmap::new(size.width, size.height);
+        }
+        screen.background = Some(background.picture);
+        screen.cover = background.cover;
+    }
+    state.mark_all_dirty();
 }
 
 fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandle<AppState>) {
@@ -44,7 +99,7 @@ fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandl
             let _ = conn.flush();
         }
     }
-    if !state.screens[index].has_background() && !build_background(state, index, primary) {
+    if !state.screens[index].has_background() {
         return;
     }
 
@@ -143,35 +198,6 @@ fn ensure_buffer(state: &mut AppState, index: usize, qh: &QueueHandle<AppState>)
         screen.picture = Pixmap::new(w, h);
     }
     screen.picture.is_some()
-}
-
-/// The blurred background once per size: wallpaper, veil, and on the
-/// first screen the card's cover and shadow.
-fn build_background(state: &mut AppState, index: usize, primary: bool) -> bool {
-    let screen = &mut state.screens[index];
-    let (w, h) = (screen.width, screen.height);
-    let Some(mut bg) = backdrop::render(&state.source, w, h, &state.style.palette) else {
-        tracing::error!("login background {w}x{h} not created");
-        screen.needs_render = false;
-        return false;
-    };
-    let layout = Layout::new(w, h);
-    let (x, y, cw, ch) = layout.card;
-    screen.cover = niwoe_tokens::glass_alpha(
-        state.style.palette,
-        backdrop::backdrop_in(&bg, x, y, cw, ch),
-    );
-    if primary {
-        niwoe_scene::bake_shadow(&mut bg, &layout, &state.style);
-        if state.transition.enabled() && state.transition.wants_frame(Instant::now()) {
-            screen.layer_picture = Pixmap::new(w, h);
-            // Not drawn yet: any generation differs.
-            screen.layer_generation = state.content_generation.wrapping_sub(1);
-        }
-    }
-    screen.background = Some(bg);
-    tracing::info!(cover = screen.cover, "login background {w}x{h} ready");
-    true
 }
 
 /// Copy the picture into the shm buffer and commit it; with `frame`, ask

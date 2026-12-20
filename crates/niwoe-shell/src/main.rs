@@ -29,6 +29,7 @@ mod input_settings;
 mod instance;
 mod keycaps;
 mod launcher;
+mod login_look;
 mod network;
 mod network_popup;
 mod network_watch;

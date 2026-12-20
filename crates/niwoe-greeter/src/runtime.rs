@@ -16,7 +16,7 @@ use crate::users::{self, Memory};
 use crate::view::View;
 use crate::wayland::{self, AppState, Backend, Exit};
 use crate::{control, NO_COMPOSITOR};
-use niwoe_scene::{backdrop, clock, Style};
+use niwoe_scene::{clock, Style};
 
 /// Run the login until a session is started or the compositor is gone;
 /// returns the exit code.
@@ -30,7 +30,9 @@ pub fn run(settings: &Settings, greetd_socket: Option<std::path::PathBuf>) -> u8
     };
     let mut queue = conn.new_event_queue();
     let qh = queue.handle();
-    let mut state = new_state(settings, greetd_socket);
+    let Ok(mut state) = new_state(settings, greetd_socket) else {
+        return 1;
+    };
     conn.display().get_registry(&qh, ());
     if let Err(error) = queue.roundtrip(&mut state) {
         tracing::error!("compositor gone: {error}");
@@ -66,10 +68,12 @@ pub fn run(settings: &Settings, greetd_socket: Option<std::path::PathBuf>) -> u8
     }
 }
 
-fn new_state(settings: &Settings, greetd_socket: Option<std::path::PathBuf>) -> AppState {
+fn new_state(
+    settings: &Settings,
+    greetd_socket: Option<std::path::PathBuf>,
+) -> Result<AppState, ()> {
     let look = Look::load(&settings.config);
-    let style = Style::load(&look.theme);
-    let users = users::read();
+    let (users, uids): (Vec<String>, Vec<u32>) = users::read().into_iter().unzip();
     let memory = if settings.preview {
         Memory::at(None)
     } else {
@@ -79,7 +83,28 @@ fn new_state(settings: &Settings, greetd_socket: Option<std::path::PathBuf>) -> 
     if users.is_empty() {
         tracing::error!("no user to log in found in /etc/passwd");
     }
-    AppState {
+    let view = View::new(users, last.as_deref());
+    // The mode of the user on the card from the first picture on (the
+    // wordmark's colour during the move); the background follows from
+    // the worker.
+    let uid = uids.get(view.user).copied();
+    let theme = crate::look::theme_for(
+        &look,
+        uid,
+        std::path::Path::new(niwoe_wallpaper::login_look::STORE),
+    );
+    let style = Style::load(&theme);
+    // The move from the boot picture only after a boot, not after a
+    // logout (no boot picture before it then).
+    let transition = settings.transition && memory.first_in_boot();
+    let worker = match crate::look::Worker::new() {
+        Ok(worker) => worker,
+        Err(error) => {
+            tracing::error!(%error, "no pipe for the look worker");
+            return Err(());
+        }
+    };
+    Ok(AppState {
         exit: None,
         compositor: None,
         shm: None,
@@ -89,12 +114,17 @@ fn new_state(settings: &Settings, greetd_socket: Option<std::path::PathBuf>) -> 
         cursor_device: None,
         pointer: None,
         pointer_on: None,
+        cursor_moved: false,
+        cursor_hidden: None,
         pending_outputs: Vec::new(),
         screens: Vec::new(),
         xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
         xkb_state: None,
         layout: String::new(),
-        view: View::new(users, last.as_deref()),
+        view,
+        uids,
+        worker,
+        shown_generation: u64::MAX,
         flow: Flow::new(settings.session.clone(), Vec::new()),
         backend: match greetd_socket {
             Some(socket) => Backend::Greetd {
@@ -107,16 +137,11 @@ fn new_state(settings: &Settings, greetd_socket: Option<std::path::PathBuf>) -> 
         memory,
         marks: Marks::new(&style),
         style,
-        source: backdrop::Source {
-            path: look.wallpaper,
-            mode: look.mode,
-            theme_name: look.theme,
-            ..backdrop::Source::default()
-        },
+        system_look: look,
         clock: clock::Now::local(),
-        transition: Transition::new(settings.transition),
+        transition: Transition::new(transition),
         content_generation: 0,
-    }
+    })
 }
 
 fn event_loop(state: &mut AppState, conn: &Connection, queue: &mut EventQueue<AppState>) -> Exit {
@@ -150,6 +175,7 @@ fn event_loop(state: &mut AppState, conn: &Connection, queue: &mut EventQueue<Ap
             // A negative fd is ignored by poll.
             pollfd(greetd_fd),
             pollfd(timer.as_ref().map_or(-1, |t| t.fd())),
+            pollfd(state.worker.fd()),
         ];
         let timeout = state.deadline.map_or(-1, |deadline| {
             let left = deadline.saturating_duration_since(Instant::now());
@@ -186,6 +212,11 @@ fn event_loop(state: &mut AppState, conn: &Connection, queue: &mut EventQueue<Ap
             control::greetd_ready(state);
         }
         control::check_deadline(state, Instant::now());
+        if fds[3].revents & libc::POLLIN != 0 {
+            if let Some(ready) = state.worker.take() {
+                wayland::apply_look(state, ready);
+            }
+        }
         if let Some(timer) = timer
             .as_ref()
             .filter(|_| fds[2].revents & libc::POLLIN != 0)

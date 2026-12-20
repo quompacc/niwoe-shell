@@ -64,6 +64,9 @@ fn run(state: &mut AppState, command: Command) {
         Command::Redraw => {}
         Command::Submit => submit(state),
         Command::UserChanged | Command::Cancel => {
+            if command == Command::UserChanged {
+                state.user_changed();
+            }
             let result = match &mut state.backend {
                 Backend::Greetd {
                     client: Some(client),

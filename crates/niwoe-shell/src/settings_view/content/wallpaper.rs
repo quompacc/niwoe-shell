@@ -21,6 +21,23 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     })
     .collect();
     rows.push(Box::new(Container::row(c.option_gap, modes)));
+    // The login shows the own picture only when asked: its blurred copy is
+    // readable by every local user.
+    let mut login: Vec<Box<dyn Widget>> = vec![Box::new(SettingsPageLabel {
+        label: "Auch auf dem Anmeldebildschirm zeigen".into(),
+        width: (row_w - (c.volume_preset_width + c.option_gap) * 2).max(0),
+    })];
+    login.extend(WALLPAPER_ON_LOGIN_OPTIONS.iter().map(|(id, show, label)| {
+        Box::new(SettingsControl {
+            id: Some(id),
+            kind: niwoe_ui::widget::ComponentKind::Chip,
+            disabled: false,
+            label: (*label).into(),
+            selected: *show == ctx.wallpaper_on_login,
+            width: c.volume_preset_width,
+        }) as Box<dyn Widget>
+    }));
+    rows.push(Box::new(Container::row(c.option_gap, login)));
     if crate::wayland::wallpaper_picker_available() {
         rows.push(Box::new(WallpaperBrowseRow { row_width: row_w }));
     }
