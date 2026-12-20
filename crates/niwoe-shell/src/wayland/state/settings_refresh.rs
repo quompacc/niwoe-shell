@@ -65,103 +65,145 @@ impl NiwoeShell {
 
     pub(crate) fn poll_settings_refresh(&mut self, qh: &QueueHandle<Self>) {
         while let Ok(result) = self.settings.refresh_rx.try_recv() {
-            self.settings.refresh_inflight.remove(&result.category);
-            match result.data {
-                crate::settings_refresh::SettingsData::SystemInfo(value) => {
-                    self.settings.system_info = value;
-                }
-                crate::settings_refresh::SettingsData::Users(value) => {
-                    self.settings.user_accounts = value;
-                }
-                crate::settings_refresh::SettingsData::Printers(value) => {
-                    self.settings.printers = value;
-                }
-                crate::settings_refresh::SettingsData::Audio(value) => {
-                    self.audio.settled = value.is_settled();
-                    if value != self.audio.snapshot {
-                        self.audio.snapshot = value;
-                        // The bar skips the repaint when its picture is unchanged.
-                        self.draw_panel(qh, RepaintReason::Ipc);
-                        self.draw_audio_popup(qh, RepaintReason::Ipc);
-                        if self.shared_popup.is_osd() {
-                            self.draw_volume_osd(qh, RepaintReason::Ipc);
-                        }
-                    }
-                }
-                crate::settings_refresh::SettingsData::Network(lists) => {
-                    self.network.profiles = lists.profiles;
-                    self.network.wifi_networks = lists.wifi;
-                    self.network.list_status = lists.status;
-                    if self.shared_popup.is_network()
-                        && self.network.popup_tab == crate::network_popup::NetworkTab::Wifi
-                    {
-                        self.draw_network_popup(qh, RepaintReason::Ipc);
-                    }
-                }
-                crate::settings_refresh::SettingsData::Bluetooth(value) => {
-                    self.network.bluetooth = value;
-                    if self.shared_popup.is_network()
-                        && self.network.popup_tab == crate::network_popup::NetworkTab::Status
-                    {
-                        self.draw_network_popup(qh, RepaintReason::Ipc);
-                    }
-                }
-                crate::settings_refresh::SettingsData::DefaultApps(value) => {
-                    if value.outcome.as_ref().is_some_and(|outcome| {
-                        !matches!(outcome, crate::default_apps::refresh::ChangeOutcome::Failed)
-                    }) {
-                        self.default_apps.picker_open = None;
-                        self.default_apps.page = 0;
-                    }
-                    self.settings.control_center_nav.widget_focus = None;
-                    self.default_apps
-                        .status
-                        .finish(value.failed_reads, value.outcome.as_ref());
-                    self.default_apps.index = Some(value.index);
-                    self.default_apps.current = value.current;
-                }
-                crate::settings_refresh::SettingsData::Wallpaper(value) => {
-                    if value.requested_selected != self.appearance.wallpaper_path {
-                        self.request_settings_refresh(result.category);
-                        continue;
-                    }
-                    let changed = self
-                        .appearance
-                        .wallpapers
-                        .iter()
-                        .map(|e| &e.apply_path)
-                        .ne(value.catalog.iter().map(|e| &e.apply_path));
-                    if changed {
-                        self.appearance.wallpaper_page = 0;
-                        self.settings.control_center_nav.widget_focus = None;
-                        self.settings.preview_widget_state = None;
-                    }
-                    self.appearance.wallpapers = value.catalog;
-                    self.appearance.wallpaper_thumbnails = value.previews;
-                }
-                crate::settings_refresh::SettingsData::Failed => {
-                    if result.category == crate::settings_view::SettingsCategory::DefaultApps {
-                        self.default_apps.status.fail();
-                    }
-                }
-                crate::settings_refresh::SettingsData::Cursor(value) => {
-                    if !value.matches(&self.appearance.cursor_themes, self.appearance.cursor_size) {
-                        if self.launcher.settings_open
-                            && self.effective_settings_category() == result.category
-                        {
-                            self.request_settings_refresh(result.category);
-                        }
-                        continue;
-                    }
-                    self.appearance.cursor_previews = value;
-                }
-            }
-            if self.launcher.state.open
+            let category = result.category;
+            self.settings.refresh_inflight.remove(&category);
+            if self.apply_settings_data(qh, category, result.data)
+                && self.launcher.state.open
                 && self.launcher.settings_open
-                && self.effective_settings_category() == result.category
+                && self.effective_settings_category() == category
             {
                 self.draw_launcher(qh, RepaintReason::Ipc);
             }
         }
     }
+
+    /// Take a worker's result in. False when it was stale and asked anew,
+    /// so the page has nothing new to show.
+    fn apply_settings_data(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        category: crate::settings_view::SettingsCategory,
+        data: crate::settings_refresh::SettingsData,
+    ) -> bool {
+        use crate::settings_refresh::SettingsData;
+        match data {
+            SettingsData::SystemInfo(value) => self.settings.system_info = value,
+            SettingsData::Users(value) => self.settings.user_accounts = value,
+            SettingsData::Printers(value) => self.settings.printers = value,
+            SettingsData::Audio(value) => self.apply_audio_snapshot(qh, value),
+            SettingsData::Network(lists) => {
+                self.network.profiles = lists.profiles;
+                self.network.wifi_networks = lists.wifi;
+                self.network.list_status = lists.status;
+                self.redraw_network_tab(qh, crate::network_popup::NetworkTab::Wifi);
+            }
+            SettingsData::Bluetooth(value) => {
+                self.network.bluetooth = value;
+                self.redraw_network_tab(qh, crate::network_popup::NetworkTab::Status);
+            }
+            SettingsData::DefaultApps(value) => self.apply_default_apps(value),
+            SettingsData::Wallpaper(value) => return self.apply_wallpaper_catalog(category, value),
+            SettingsData::Failed => {
+                if category == crate::settings_view::SettingsCategory::DefaultApps {
+                    self.default_apps.status.fail();
+                }
+            }
+            SettingsData::Cursor(value) => return self.apply_cursor_previews(category, value),
+        }
+        true
+    }
+
+    /// A new sound state: the bar, the sound popup and the volume OSD show
+    /// it; an unchanged one draws nothing.
+    fn apply_audio_snapshot(&mut self, qh: &QueueHandle<Self>, value: crate::audio::AudioSnapshot) {
+        self.audio.settled = value.is_settled();
+        if value == self.audio.snapshot {
+            return;
+        }
+        self.audio.snapshot = value;
+        // The bar skips the repaint when its picture is unchanged.
+        self.draw_panel(qh, RepaintReason::Ipc);
+        self.draw_audio_popup(qh, RepaintReason::Ipc);
+        if self.shared_popup.is_osd() {
+            self.draw_volume_osd(qh, RepaintReason::Ipc);
+        }
+    }
+
+    /// Redraw the network menu if it shows `tab`.
+    fn redraw_network_tab(&mut self, qh: &QueueHandle<Self>, tab: crate::network_popup::NetworkTab) {
+        if self.shared_popup.is_network() && self.network.popup_tab == tab {
+            self.draw_network_popup(qh, RepaintReason::Ipc);
+        }
+    }
+
+    fn apply_default_apps(&mut self, value: crate::default_apps::refresh::RefreshData) {
+        if default_apps_change_closes_picker(value.outcome.as_ref()) {
+            self.default_apps.picker_open = None;
+            self.default_apps.page = 0;
+        }
+        self.settings.control_center_nav.widget_focus = None;
+        self.default_apps
+            .status
+            .finish(value.failed_reads, value.outcome.as_ref());
+        self.default_apps.index = Some(value.index);
+        self.default_apps.current = value.current;
+    }
+
+    /// False when the catalog was read for a wallpaper that is no longer the
+    /// selected one; it is read again.
+    fn apply_wallpaper_catalog(
+        &mut self,
+        category: crate::settings_view::SettingsCategory,
+        value: crate::settings_refresh::wallpaper::WallpaperData,
+    ) -> bool {
+        if value.requested_selected != self.appearance.wallpaper_path {
+            self.request_settings_refresh(category);
+            return false;
+        }
+        if wallpaper_catalog_changed(&self.appearance.wallpapers, &value.catalog) {
+            self.appearance.wallpaper_page = 0;
+            self.settings.control_center_nav.widget_focus = None;
+            self.settings.preview_widget_state = None;
+        }
+        self.appearance.wallpapers = value.catalog;
+        self.appearance.wallpaper_thumbnails = value.previews;
+        true
+    }
+
+    /// False when the previews were drawn for other cursor themes or another
+    /// size; they are drawn again while the page shows them.
+    fn apply_cursor_previews(
+        &mut self,
+        category: crate::settings_view::SettingsCategory,
+        value: crate::cursor::preview::CursorPreviews,
+    ) -> bool {
+        if !value.matches(&self.appearance.cursor_themes, self.appearance.cursor_size) {
+            if self.launcher.settings_open && self.effective_settings_category() == category {
+                self.request_settings_refresh(category);
+            }
+            return false;
+        }
+        self.appearance.cursor_previews = value;
+        true
+    }
+}
+
+/// A finished default-apps change that did not fail closes the picker.
+fn default_apps_change_closes_picker(
+    outcome: Option<&crate::default_apps::refresh::ChangeOutcome>,
+) -> bool {
+    outcome.is_some_and(|outcome| {
+        !matches!(outcome, crate::default_apps::refresh::ChangeOutcome::Failed)
+    })
+}
+
+/// The wallpapers on offer differ from the shown ones (by image, in order).
+fn wallpaper_catalog_changed(
+    shown: &[niwoe_config::WallpaperEntry],
+    read: &[niwoe_config::WallpaperEntry],
+) -> bool {
+    shown
+        .iter()
+        .map(|e| &e.apply_path)
+        .ne(read.iter().map(|e| &e.apply_path))
 }
