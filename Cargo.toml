@@ -6,6 +6,7 @@ members = [
     "crates/niwoe-ui",
     "crates/niwoe-polkit",
     "crates/niwoe-lock",
+    "crates/niwoe-scene",
     "crates/niwoe-tokens",
     "crates/niwoe-app-catalog",
     "crates/niwoe-freetype",

@@ -1,6 +1,6 @@
 //! The keyboard layout's name in German. xkb names layouts in English
-//! ("German (no dead keys)"); the lock screen speaks German. Unknown names
-//! stay as xkb gives them.
+//! ("German (no dead keys)"); the lock screen and the login speak German.
+//! Unknown names stay as xkb gives them.
 
 /// Whole names and name parts, English to German.
 const NAMES: [(&str, &str); 18] = [

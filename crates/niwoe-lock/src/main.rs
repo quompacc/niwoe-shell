@@ -1,12 +1,10 @@
 mod auth;
-mod backdrop;
-mod clock;
 mod detach;
 mod guard;
-mod layout_name;
 mod scene;
 mod wake;
 
+use niwoe_scene::{backdrop, clock, layout_name};
 use niwoe_sys::password;
 use scene::Status as LockStatus;
 

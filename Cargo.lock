@@ -688,11 +688,11 @@ dependencies = [
  "libc",
  "niwoe-config",
  "niwoe-guard",
+ "niwoe-scene",
  "niwoe-sys",
  "niwoe-sysfs",
  "niwoe-tokens",
  "niwoe-ui",
- "niwoe-wallpaper",
  "tiny-skia",
  "tracing",
  "tracing-subscriber",
@@ -733,6 +733,19 @@ dependencies = [
  "xkbcommon 0.8.0",
  "zbus",
  "zeroize",
+]
+
+[[package]]
+name = "niwoe-scene"
+version = "0.5.1"
+dependencies = [
+ "libc",
+ "niwoe-config",
+ "niwoe-sys",
+ "niwoe-tokens",
+ "niwoe-wallpaper",
+ "tiny-skia",
+ "tracing",
 ]
 
 [[package]]

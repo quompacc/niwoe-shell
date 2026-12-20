@@ -1,0 +1,17 @@
+[package]
+name = "niwoe-scene"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# The picture the lock screen and the login share: the blurred wallpaper
+# behind them, the clock, the keyboard layout's name and the drawing of
+# the clock, the glass card and the footer pills.
+[dependencies]
+niwoe-config = { path = "../niwoe-config" }
+niwoe-sys = { path = "../niwoe-sys" }
+niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-wallpaper = { path = "../niwoe-wallpaper" }
+libc = "0.2"
+tiny-skia = { workspace = true }
+tracing = { workspace = true }

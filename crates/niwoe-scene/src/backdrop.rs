@@ -1,6 +1,7 @@
-//! What lies behind the lock screen: the user's wallpaper, blurred and
-//! veiled in the mode's background colour. niri blurs nothing behind a
-//! lock surface, so the lock does it itself, once per screen size.
+//! What lies behind the lock screen and the login: a wallpaper, blurred
+//! and veiled in the mode's background colour. niri blurs nothing behind a
+//! lock or login surface, so the program does it itself, once per screen
+//! size.
 
 use std::cell::OnceCell;
 
@@ -248,7 +249,7 @@ mod tests {
 
     #[test]
     fn a_released_picture_is_read_again_for_a_new_size() {
-        let path = std::env::temp_dir().join(format!("niwoe-lock-{}.png", std::process::id()));
+        let path = std::env::temp_dir().join(format!("niwoe-scene-{}.png", std::process::id()));
         let white = RgbaImage::from_raw(8, 8, vec![255; 8 * 8 * 4]).unwrap();
         white.save(&path).unwrap();
         let mut source = Source {

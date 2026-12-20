@@ -1,10 +1,10 @@
-//! The lock screen's clock: the local time, and a timer that wakes the
-//! main loop at the start of every minute (and when the system clock is
-//! set), so an idle lock screen sleeps in between.
+//! The clock of the lock screen and the login: the local time, and a timer
+//! that wakes the main loop at the start of every minute (and when the
+//! system clock is set), so an idle screen sleeps in between.
 
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 
-/// The parts of the local time the lock screen shows.
+/// The parts of the local time the lock screen and the login show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Now {
     pub hour: u8,
