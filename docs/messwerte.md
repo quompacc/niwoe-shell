@@ -184,3 +184,19 @@ Nach dem Audit (19.12.2026, Stand `1838ddb`): `tools/vm/zyklen.sh 2`,
 
 Nachlauf (20.12.2026, Stand `a5a8070`): `tools/vm/zyklen.sh 1`,
 14 Durchläufe in 102 s, 0 mit Fehler.
+
+## Boot und Ausschalten (20.12.2026, VM, UEFI/OVMF, nur in der VM gesehen)
+
+Bildfolgen über QEMU-VNC alle 100 ms (Kontaktbögen außerhalb des Repos).
+Zeiten ab dem Befehl bzw. ab dem Einschalten der VM; die Firmware-Zeiten
+sind die von OVMF, nicht die echter Hardware. Bildschirm in Boot und Login
+1280×800 (Vorgabe von OVMF), in der Sitzung 1920×1080.
+
+| Abschnitt | vorher (GRUB-Menü 5 s, Thema spinner) | nachher (NIWOE) |
+|---|---|---|
+| Kaltstart: Firmware übergibt an GRUB | 1,8 s | 1,8 s |
+| GRUB bis Splash | 6,2 s (Menü 5 s, Texte) | 2,3 s (1 s verdeckte Wartezeit) |
+| Splash bis Login (tuigreet) | 2,6 s | 2,7 s |
+| Kaltstart bis Login | 10,6 s | 6,8 s |
+| Neustart aus der Sitzung bis Login | – | 9,8 s |
+| Ausschalten aus der Sitzung: Splash sichtbar nach | – (runit-Text auf der Konsole, vom Login aus gesehen) | 2,0 s, aus nach 3,5 s |

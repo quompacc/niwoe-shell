@@ -77,7 +77,12 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
 
 Minimal-niri für den eigenen Login (`niwoe-greeter`) unter greetd, siehe
 `docs/login-und-boot.md`, Abschnitt „Login unter niri“. Keine Kürzel, kein
-Programmstart außer dem Greeter.
+Programmstart außer dem Greeter. greetd startet es als `_greeter` über
+`niwoe-greeter-session` (`system/session/`), das die Datei vorher mit
+`niri validate` prüft: Bei einem Lesefehler liefe niri sonst mit seiner
+eingebauten Vorgabe weiter, und die hat Kürzel, die Programme starten.
+Die Tastaturbelegung schreibt der Installer nach
+`/etc/niwoe/niri/keyboard.kdl`.
 
 ## Prüfen
 
