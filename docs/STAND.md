@@ -61,6 +61,26 @@ unter `~/VMs/sicherung/niwoe-void.vor-vollupdate.qcow2`.
 
 **C. Homepage** (eigenes Repo, siehe unten „Homepage“).
 
+**E. Neue Marke und Hintergrundbilder einbauen** (Wunsch des Nutzers,
+20.12.2026; Entwürfe unter `~/Projekte/niwoe-marke-entwurf/`, nicht im
+Repo). Der Nutzer hat ein Zeichen „OE“ (blauer Ring, drei Balken, der
+oberste grün), die Wortmarke NIW+OE und ein Hintergrundbild-Paar hell/dunkel
+(Kompass, Leiterbahnen, Ranke) vorgelegt. Vor dem Bau zu klären (Fragen an
+den Nutzer gestellt, Antworten stehen aus):
+
+- Originale: Zeichen und Wortmarke als SVG, Hintergrundbilder in voller
+  Auflösung (die eingefügten Bilder haben 2419×1512).
+- Hintergrundbild für den Desktop ohne Wortmarke und ohne die Beschriftungen
+  (Vorschlag), die Fassung mit Wortmarke für Homepage und Vorschau.
+- `DESIGN.md` anpassen: Zeichen in der Leiste (Hub-Schaltfläche) erlaubt;
+  Grün bleibt Statusfarbe, Ausnahme nur im Zeichen; „Kein Kompass-Logo“
+  bleibt (der Kompass ist Bildmotiv, nicht Logo).
+- Betroffen: Boot (Plymouth), Login, Sperre, „Über“, Willkommen,
+  Hub-Schaltfläche, Standard-Hintergrundbild je Modus (wechselt mit dem
+  Modus), weichgezeichnete Fassung für den Greeter, Homepage (Wortmarke,
+  Favicon, Vorschaubild, Bildschirmfotos). Kontrast über dem hellen Bild
+  neu messen.
+
 **D. Danach anhalten:** Ergebnis melden und auf die Abnahme von Phase 5
 warten. Erst dann der Store.
 
