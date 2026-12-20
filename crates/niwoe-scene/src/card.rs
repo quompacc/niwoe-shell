@@ -193,18 +193,38 @@ pub fn paint_card(out: &mut PixmapMut, style: &Style, layout: &Layout, card: &Ca
         p.text_dim,
     );
 
-    // The password pill.
-    let (fx, fy, fw, field_h) = layout.field();
+    // The password pill and the line below it.
+    let field = layout.field();
+    paint_pill(out, style, field, card.field, card.failed);
+    let (fx, fy, _, field_h) = field;
+    paint_line(
+        out,
+        style,
+        fx,
+        fy + field_h + t.field_line_gap as f32,
+        card.line,
+        card.tone,
+    );
+}
+
+/// The password pill at `(x, y, w, h)`: frame (the error colour when
+/// `failed`), the accent focus ring otherwise, the lock, the prompt or the
+/// dots, and the round accent button at its end. Shared by the lock card,
+/// the login and the polkit dialog.
+pub fn paint_pill(
+    out: &mut PixmapMut,
+    style: &Style,
+    (fx, fy, fw, field_h): (f32, f32, f32, f32),
+    field: FieldText,
+    failed: bool,
+) {
+    let t = LockScreen::DEFAULT;
+    let p = &style.palette;
     if let Some(pill) = rounded(fx, fy, fw, field_h, field_h / 2.0) {
         fill(out, &pill, with_alpha(p.text, t.fill_alpha));
-        stroke(
-            out,
-            &pill,
-            if card.failed { p.error } else { style.frame },
-            1.0,
-        );
+        stroke(out, &pill, if failed { p.error } else { style.frame }, 1.0);
     }
-    if !card.failed {
+    if !failed {
         let o = t.ring_offset + t.ring_width / 2.0;
         if let Some(ring) = rounded(
             fx - o,
@@ -227,7 +247,7 @@ pub fn paint_card(out: &mut PixmapMut, style: &Style, layout: &Layout, card: &Ca
     );
     let content_x = icon_x + t.field_icon_size as f32 + t.field_icon_gap as f32;
     let text_top = fy + (field_h - line_height(t.field_text_size)) / 2.0;
-    match card.field {
+    match field {
         FieldText::Placeholder(prompt) => {
             text(
                 out,
@@ -252,7 +272,9 @@ pub fn paint_card(out: &mut PixmapMut, style: &Style, layout: &Layout, card: &Ca
             }
         }
     }
-    let (bx, by, button) = layout.button();
+    let button = t.button_size as f32;
+    let bx = fx + fw - t.button_inset as f32 - button;
+    let by = fy + (field_h - button) / 2.0;
     if let Some(circle) = rounded(bx, by, button, button, button / 2.0) {
         fill(out, &circle, p.accent);
     }
@@ -264,22 +286,26 @@ pub fn paint_card(out: &mut PixmapMut, style: &Style, layout: &Layout, card: &Ca
         bx + (button - t.button_icon_size as f32) / 2.0,
         by + button / 2.0,
     );
+}
 
-    // One line below: error, then warning, then the hint.
-    let color = match card.tone {
+/// One line of help, warning or error starting at `(x, top)`; warning and
+/// error get the warning sign in front.
+pub fn paint_line(out: &mut PixmapMut, style: &Style, x: f32, top: f32, line: &str, tone: Tone) {
+    let t = LockScreen::DEFAULT;
+    let p = &style.palette;
+    let color = match tone {
         Tone::Dim => p.text_dim,
         Tone::Warning => p.warning,
         Tone::Error => p.error,
     };
-    let line_top = fy + field_h + t.field_line_gap as f32;
-    let mut line_x = fx;
-    if card.tone != Tone::Dim {
+    let mut line_x = x;
+    if tone != Tone::Dim {
         let size = t.line_icon_size;
-        let middle = line_top + line_height(t.line_size) / 2.0;
+        let middle = top + line_height(t.line_size) / 2.0;
         symbol(out, Symbol::Warning, color, size, line_x, middle);
         line_x += size as f32 + t.line_icon_gap as f32;
     }
-    text(out, card.line, t.line_size, line_x, line_top, color);
+    text(out, line, t.line_size, line_x, top, color);
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -16,7 +16,7 @@ mod style;
 pub mod wordmark;
 
 pub use card::{
-    bake_shadow, paint_card, paint_clock, paint_footer_pill, Card, FieldText, FooterPill, Layout,
-    PillState, Side, Tone,
+    bake_shadow, paint_card, paint_clock, paint_footer_pill, paint_line, paint_pill, Card,
+    FieldText, FooterPill, Layout, PillState, Side, Tone,
 };
 pub use style::Style;
