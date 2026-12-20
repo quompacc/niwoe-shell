@@ -31,12 +31,13 @@ impl NiwoeShell {
             self.settings.display_pages.modes = 0;
             self.settings.display_mode_dropdown_open = None;
         }
-        self.settings.control_center_nav.widget_focus = Some(match (modes, next > 0) {
-            (true, true) => "display-modes-previous",
-            (true, false) => "display-modes-next",
-            (false, true) => "display-outputs-previous",
-            (false, false) => "display-outputs-next",
-        });
+        let ids = if modes {
+            ("display-modes-previous", "display-modes-next")
+        } else {
+            ("display-outputs-previous", "display-outputs-next")
+        };
+        self.settings.control_center_nav.widget_focus =
+            Some(focus_after_paging(forward, next, pages - 1, ids));
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 }

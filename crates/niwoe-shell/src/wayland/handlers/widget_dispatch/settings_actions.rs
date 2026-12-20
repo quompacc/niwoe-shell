@@ -23,12 +23,12 @@ impl NiwoeShell {
                 } else {
                     current.saturating_sub(1)
                 };
-                self.settings.control_center_nav.widget_focus =
-                    Some(if self.appearance.wallpaper_page == last {
-                        "wallpaper-page-previous"
-                    } else {
-                        "wallpaper-page-next"
-                    });
+                self.settings.control_center_nav.widget_focus = Some(focus_after_paging(
+                    forward,
+                    self.appearance.wallpaper_page,
+                    last,
+                    ("wallpaper-page-previous", "wallpaper-page-next"),
+                ));
                 self.settings.preview_widget_state = None;
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }

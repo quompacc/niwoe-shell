@@ -20,11 +20,12 @@ impl NiwoeShell {
         } else {
             self.default_apps.page.saturating_sub(1)
         };
-        self.settings.control_center_nav.widget_focus = Some(if self.default_apps.page > 0 {
-            "default-apps-previous"
-        } else {
-            "default-apps-next"
-        });
+        self.settings.control_center_nav.widget_focus = Some(focus_after_paging(
+            forward,
+            self.default_apps.page,
+            pages - 1,
+            ("default-apps-previous", "default-apps-next"),
+        ));
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 }
