@@ -1,0 +1,38 @@
+#!/bin/sh
+# NIWOE: silent start with the menu hidden, as Fedora does it.
+#
+# Installed as /etc/grub.d/05_niwoe (after 00_header, which loads grubenv
+# and sets the timeout). The generated code:
+# - after a good start (boot_success=1 in grubenv): no menu, one second to
+#   press Esc or F4 (GRUB's own keys for the hidden menu) or to hold Shift;
+# - after a start that never reached the login (boot_success still 0, e.g.
+#   a hang or a reset), and on the very first start: the menu, 10 seconds;
+# - clears boot_success for this start. The greetd service of NIWOE sets it
+#   again once the login screen is up.
+# save_env needs grubenv on a file system GRUB can write (ext4, vfat; not
+# btrfs, LVM, RAID or an encrypted /boot). There the menu stays hidden.
+set -e
+
+cat <<'GRUB'
+### NIWOE: hidden menu, shown after a failed start ###
+if [ "${boot_success}" = "1" ]; then
+  set niwoe_last_boot_ok=1
+else
+  set niwoe_last_boot_ok=0
+fi
+set boot_success=0
+save_env boot_success
+if [ "${niwoe_last_boot_ok}" = "1" ]; then
+  if keystatus --shift; then
+    set timeout_style=menu
+    set timeout=-1
+  else
+    set timeout_style=hidden
+    set timeout=1
+  fi
+else
+  set timeout_style=menu
+  set timeout=10
+fi
+### end NIWOE ###
+GRUB
