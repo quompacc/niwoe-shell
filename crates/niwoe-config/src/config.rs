@@ -35,6 +35,13 @@ impl Default for GeneralConfig {
     }
 }
 
+/// NIWOE's cursor: KDE Breeze, the classic dark set (user's decision of
+/// 20.12.2026), in both modes.
+pub const DEFAULT_CURSOR_THEME: &str = "breeze_cursors";
+
+/// The cursor used when the chosen theme is not installed.
+pub const FALLBACK_CURSOR_THEME: &str = "Adwaita";
+
 #[derive(Debug, Clone)]
 pub struct CursorConfig {
     pub theme: String,
@@ -44,10 +51,7 @@ pub struct CursorConfig {
 impl Default for CursorConfig {
     fn default() -> Self {
         Self {
-            // NIWOE defaults to KDE Breeze so the desktop cursor
-            // matches the small white login cursor. Without Breeze
-            // installed, niri falls back to its default cursor.
-            theme: "Breeze_Light".to_string(),
+            theme: DEFAULT_CURSOR_THEME.to_string(),
             size: 24,
         }
     }
@@ -287,7 +291,7 @@ struct CursorToml {
 impl Default for CursorToml {
     fn default() -> Self {
         Self {
-            theme: "Breeze_Light".to_string(),
+            theme: DEFAULT_CURSOR_THEME.to_string(),
             size: 24,
         }
     }

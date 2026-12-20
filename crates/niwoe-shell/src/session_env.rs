@@ -18,6 +18,29 @@ use std::sync::OnceLock;
 
 use niwoe_niri::config::kdl_string;
 
+/// The cursor niri hands to what it starts, kept for what the shell starts
+/// itself: the shell's own environment holds the cursor from when it was
+/// started, which is stale after a change in the settings.
+static CURSOR: std::sync::Mutex<Option<(String, u32)>> = std::sync::Mutex::new(None);
+
+/// Remember the cursor just written for niri.
+pub(crate) fn set_cursor(theme: &str, size: u32) {
+    if let Ok(mut cursor) = CURSOR.lock() {
+        *cursor = Some((theme.to_string(), size));
+    }
+}
+
+/// `XCURSOR_THEME` and `XCURSOR_SIZE` for a program the shell starts.
+pub(crate) fn cursor_vars() -> Vec<(&'static str, String)> {
+    let cursor = CURSOR.lock().ok().and_then(|cursor| cursor.clone());
+    match cursor {
+        Some((theme, size)) if !theme.is_empty() => {
+            vec![("XCURSOR_THEME", theme), ("XCURSOR_SIZE", size.to_string())]
+        }
+        _ => Vec::new(),
+    }
+}
+
 /// The variables, worked out once per shell start.
 pub(crate) fn vars() -> &'static [(&'static str, String)] {
     static VARS: OnceLock<Vec<(&'static str, String)>> = OnceLock::new();
@@ -68,6 +91,18 @@ pub(crate) fn assignments<'a>(vars: &'a [(&'a str, String)]) -> impl Iterator<It
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cursor_vars_follow_the_last_written_cursor() {
+        set_cursor("breeze_cursors", 32);
+        assert_eq!(
+            cursor_vars(),
+            [
+                ("XCURSOR_THEME", "breeze_cursors".to_string()),
+                ("XCURSOR_SIZE", "32".to_string())
+            ]
+        );
+    }
 
     #[test]
     fn toolkit_folder_comes_first_once() {

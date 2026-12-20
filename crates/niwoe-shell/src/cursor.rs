@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use niwoe_config::{CursorConfig, NiwoeConfig};
+use niwoe_config::{CursorConfig, NiwoeConfig, FALLBACK_CURSOR_THEME};
 
 pub(crate) mod preview;
 
@@ -39,16 +39,36 @@ pub const CURSOR_THEME_WIDGET_IDS: &[&str] = &[
     "cursor-theme-11",
 ];
 
-/// The cursor theme name to show as the currently-selected one. Empty config
-/// theme falls back to the `CursorConfig` default so the picker can highlight
-/// a sensible row rather than nothing.
+/// The cursor theme in use: the one in the config (empty means the default,
+/// Breeze), or Adwaita when that is not installed.
 pub fn current_cursor_theme() -> String {
     let cursor = NiwoeConfig::load().cursor.unwrap_or_default();
-    if cursor.theme.trim().is_empty() {
+    installed_or_fallback(&cursor.theme)
+}
+
+/// The theme to hand to niri and the toolkits: `chosen` when it is
+/// installed, else [`FALLBACK_CURSOR_THEME`] when that is. Looks at the
+/// disk, so it runs when settings are written, never while drawing.
+pub fn installed_or_fallback(chosen: &str) -> String {
+    pick_installed(chosen, |name| {
+        cursor_theme_dirs()
+            .iter()
+            .any(|root| root.join(name).join("cursors").is_dir())
+    })
+}
+
+fn pick_installed(chosen: &str, installed: impl Fn(&str) -> bool) -> String {
+    let chosen = chosen.trim();
+    let chosen = if chosen.is_empty() {
         CursorConfig::default().theme
     } else {
-        cursor.theme
+        chosen.to_string()
+    };
+    if !installed(&chosen) && installed(FALLBACK_CURSOR_THEME) {
+        tracing::warn!(theme = chosen, "cursor theme not installed, using Adwaita");
+        return FALLBACK_CURSOR_THEME.to_string();
     }
+    chosen
 }
 
 /// Standard XDG icon-theme search roots that may hold cursor themes.
@@ -96,6 +116,18 @@ mod tests {
             assert_eq!(*id, format!("cursor-size-{}", px));
             assert_eq!(*label, format!("{} px", px));
         }
+    }
+
+    #[test]
+    fn breeze_is_the_default_and_adwaita_stands_in_when_missing() {
+        assert_eq!(pick_installed("", |_| true), "breeze_cursors");
+        assert_eq!(pick_installed("  ", |name| name == "Adwaita"), "Adwaita");
+        assert_eq!(pick_installed("Breeze_Light", |_| true), "Breeze_Light");
+        // Nothing to fall back to: keep the choice, niri draws its own.
+        assert_eq!(
+            pick_installed("breeze_cursors", |_| false),
+            "breeze_cursors"
+        );
     }
 
     #[test]

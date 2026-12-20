@@ -29,6 +29,7 @@ pub(crate) fn detached(mut cmd: Command) -> io::Result<()> {
     }
     cmd.stdin(Stdio::null());
     cmd.envs(crate::session_env::vars().iter().map(|(k, v)| (*k, v)));
+    cmd.envs(crate::session_env::cursor_vars());
     // SAFETY: the closure runs in the forked child before exec and only calls
     // async-signal-safe functions (fork, setsid, _exit).
     unsafe {

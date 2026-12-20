@@ -269,9 +269,7 @@ pub struct Cursor {
 impl Default for Cursor {
     fn default() -> Self {
         Self {
-            // GTK-native cursor (adwaita-cursors), not the KDE Breeze set — the
-            // desktop is GTK/Cinnamon-based, so nothing should pull in Breeze.
-            theme: "Adwaita".to_string(),
+            theme: crate::config::DEFAULT_CURSOR_THEME.to_string(),
             size: 24,
         }
     }
@@ -536,9 +534,9 @@ mod tests {
     }
 
     #[test]
-    fn test_cursor_default_uses_installed_theme() {
+    fn test_cursor_default_is_breeze() {
         let cursor = Cursor::default();
-        assert_eq!(cursor.theme, "Adwaita");
+        assert_eq!(cursor.theme, "breeze_cursors");
         assert_eq!(cursor.size, 24);
     }
 }

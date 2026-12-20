@@ -181,6 +181,7 @@ impl NiwoeShell {
     /// Save the chosen cursor and hand it to niri and to GTK.
     pub(crate) fn apply_cursor(&self) {
         niwoe_config::NiwoeConfig::save_cursor(&self.appearance.cursor_theme, self.appearance.cursor_size);
+        crate::session_env::set_cursor(&self.appearance.cursor_theme, self.appearance.cursor_size);
         crate::niri_settings::write(
             "cursor",
             crate::niri_settings::cursor_kdl(&self.appearance.cursor_theme, self.appearance.cursor_size),

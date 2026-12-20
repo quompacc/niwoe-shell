@@ -46,11 +46,13 @@ pub(crate) fn write(name: &'static str, content: String) {
 
 /// Write what the user chose in earlier sessions, so niri's files match
 /// `config.toml` even if one was removed. Settings never chosen are left
-/// to the user's own niri config.
+/// to the user's own niri config, except the cursor: NIWOE's is Breeze
+/// (Adwaita when Breeze is not installed).
 pub(crate) fn sync_from_config(config: &niwoe_config::NiwoeConfig) {
-    if let Some(cursor) = &config.cursor {
-        write("cursor", cursor_kdl(&cursor.theme, cursor.size));
-    }
+    let cursor = config.cursor.clone().unwrap_or_default();
+    let theme = crate::cursor::installed_or_fallback(&cursor.theme);
+    crate::session_env::set_cursor(&theme, cursor.size);
+    write("cursor", cursor_kdl(&theme, cursor.size));
     if !config.outputs.is_empty() {
         write(
             "outputs",
