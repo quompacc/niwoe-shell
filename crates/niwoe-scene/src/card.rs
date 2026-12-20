@@ -98,7 +98,21 @@ pub fn paint_clock(out: &mut PixmapMut, style: &Style, layout: &Layout, time: &s
     let t = LockScreen::DEFAULT;
     let p = &style.palette;
     let middle = out.width() as f32 / 2.0;
-    text_centered(out, time, t.clock_size, middle, layout.clock_top, p.text);
+    let drawn = crate::fonts::with_clock_face(|face| {
+        crate::draw::clock_text(
+            out,
+            face,
+            time,
+            t.clock_size,
+            t.clock_tracking,
+            middle,
+            layout.clock_top,
+            p.text,
+        );
+    });
+    if drawn.is_none() {
+        text_centered(out, time, t.clock_size, middle, layout.clock_top, p.text);
+    }
     text_centered(out, date, t.date_size, middle, layout.date_top, p.text);
 }
 

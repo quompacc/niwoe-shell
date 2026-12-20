@@ -93,7 +93,10 @@ fn new_state(
         uid,
         std::path::Path::new(niwoe_wallpaper::login_look::STORE),
     );
-    let style = Style::load(&theme);
+    let (style, ui_font) = Style::load_with_font(&theme);
+    // Inter like the shell and the lock, the clock in Inter Light; the
+    // built-in face when they are missing or fontconfig is slow.
+    niwoe_scene::fonts::load(&ui_font);
     // The move from the boot picture only after a boot, not after a
     // logout (no boot picture before it then).
     let transition = settings.transition && memory.first_in_boot();

@@ -29,10 +29,11 @@ use xkbcommon::xkb;
 use zeroize::Zeroizing;
 
 /// The lock screen's colours and radii from the user's theme (same source
-/// as the shell), or the built-in default when none can be read.
-fn load_style() -> scene::Style {
+/// as the shell), or the built-in default when none can be read, and the
+/// theme's UI font.
+fn load_style() -> (scene::Style, String) {
     let config = niwoe_config::NiwoeConfig::load();
-    scene::Style::load(&config.general.theme)
+    scene::Style::load_with_font(&config.general.theme)
 }
 
 // ── Wayland state ─────────────────────────────────────────────────────────────

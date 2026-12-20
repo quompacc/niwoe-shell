@@ -216,6 +216,7 @@ fn png_states() {
     };
     let dir = std::path::PathBuf::from(dir);
     std::fs::create_dir_all(&dir).unwrap();
+    niwoe_scene::fonts::load("Inter 11");
     for (w, h) in [(1920, 1080), (1366, 768)] {
         for light in [false, true] {
             let mode = if light { "hell" } else { "dunkel" };

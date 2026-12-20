@@ -24,8 +24,8 @@ pub(crate) fn read_theme_font_bytes(pattern: &str) -> Option<Vec<u8>> {
     if family.is_empty() {
         return None;
     }
-    let bytes =
-        niwoe_freetype::fontconfig::resolve(family).and_then(|path| std::fs::read(path).ok())?;
+    // Only the family itself, never a substitute fontconfig picks for it.
+    let bytes = niwoe_freetype::fontconfig::load(family)?;
     if !niwoe_ui::font_supports_text(&bytes, niwoe_tokens::font::REQUIRED_UI_GLYPHS) {
         warn!(
             "UI font {:?} lacks required glyphs; using embedded Sans",

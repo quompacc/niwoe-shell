@@ -1,11 +1,15 @@
-//! Finding a font file by family through fontconfig. Nothing is drawn
-//! here; the file is then opened as a [`crate::Font`]. Used by the shell for
-//! the theme's UI font and by the login for the wordmark.
+//! Finding a font file by family through fontconfig and reading it with a
+//! size limit. Nothing is drawn here; the bytes are then opened as a
+//! [`crate::Font`]. Used by the shell for the theme's UI font, by the lock
+//! screen and the login for their text, the clock and the wordmark.
 #![allow(non_camel_case_types, non_upper_case_globals)]
 
 use std::{
     ffi::{c_char, c_int, c_uchar, CStr, CString},
-    path::PathBuf,
+    fs::File,
+    io::Read,
+    os::unix::fs::OpenOptionsExt,
+    path::{Path, PathBuf},
     ptr,
 };
 
@@ -38,10 +42,71 @@ extern "C" {
     fn FcPatternDestroy(pattern: *mut FcPattern);
 }
 
+/// The largest font file read. Inter's static faces are about 400 KiB, a
+/// large CJK face some 20 MiB.
+pub const MAX_FONT_BYTES: u64 = 32 << 20;
+
+/// The bytes of the font for `pattern` (`"Inter"`, `"Inter:weight=light"`),
+/// but only when fontconfig found that family itself, not a substitute
+/// for it. `None` when it is missing, not a regular file, larger than
+/// [`MAX_FONT_BYTES`] or unreadable; the caller then keeps its built-in
+/// face.
+pub fn load(pattern: &str) -> Option<Vec<u8>> {
+    let family = family_of(pattern);
+    if family.is_empty() {
+        return None;
+    }
+    let found = resolve_match(pattern)?;
+    if !found
+        .families
+        .iter()
+        .any(|name| name.trim().eq_ignore_ascii_case(family))
+    {
+        return None;
+    }
+    read_bounded(&found.path, MAX_FONT_BYTES)
+}
+
+/// The family of a fontconfig pattern: what stands before `:` or `,`.
+fn family_of(pattern: &str) -> &str {
+    pattern.split([':', ',']).next().unwrap_or("").trim()
+}
+
+/// A regular file of at most `max` bytes, read whole. Opening does not
+/// block on a FIFO, and a file that grows while it is read is refused.
+pub fn read_bounded(path: &Path, max: u64) -> Option<Vec<u8>> {
+    let file = File::options()
+        .read(true)
+        .custom_flags(O_NONBLOCK | O_CLOEXEC)
+        .open(path)
+        .ok()?;
+    let meta = file.metadata().ok()?;
+    if !meta.is_file() || meta.len() > max {
+        return None;
+    }
+    let mut bytes = Vec::with_capacity(meta.len() as usize);
+    file.take(max + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= max).then_some(bytes)
+}
+
+// Open flags of Linux x86_64, without a dependency on `libc`.
+const O_NONBLOCK: i32 = 0o4000;
+const O_CLOEXEC: i32 = 0o2000000;
+
+struct Match {
+    path: PathBuf,
+    families: Vec<String>,
+}
+
 /// The file of the font fontconfig picks for `pattern`, such as `"Inter"`
 /// or `"Inter:weight=semibold"`. fontconfig always picks something; the
-/// caller decides whether a substitute will do.
+/// caller decides whether a substitute will do ([`load`] does not take
+/// one).
 pub fn resolve(pattern: &str) -> Option<PathBuf> {
+    resolve_match(pattern).map(|found| found.path)
+}
+
+fn resolve_match(pattern: &str) -> Option<Match> {
     // SAFETY: every fontconfig pointer is created and checked here and
     // destroyed on every exit path.
     unsafe {
@@ -64,18 +129,64 @@ pub fn resolve(pattern: &str) -> Option<PathBuf> {
             }
             return None;
         }
-        let mut file: *mut FcChar8 = ptr::null_mut();
-        let key = CString::new("file").ok()?;
-        let get_result = FcPatternGetString(match_pattern, key.as_ptr(), 0, &mut file);
-        let path = if get_result == FcResultMatch && !file.is_null() {
-            CStr::from_ptr(file as *const c_char)
-                .to_str()
-                .ok()
-                .map(PathBuf::from)
-        } else {
-            None
-        };
+        let path = pattern_string(match_pattern, c"file", 0).map(PathBuf::from);
+        // A face has a handful of family names (`Inter`, `Inter Light`).
+        let families = (0..8)
+            .map_while(|n| pattern_string(match_pattern, c"family", n))
+            .collect();
         FcPatternDestroy(match_pattern);
-        path
+        Some(Match {
+            path: path?,
+            families,
+        })
+    }
+}
+
+/// Value `n` of the string property `key`, copied out of the pattern.
+///
+/// # Safety
+/// `pattern` is a live fontconfig pattern.
+unsafe fn pattern_string(pattern: *const FcPattern, key: &CStr, n: c_int) -> Option<String> {
+    let mut value: *mut FcChar8 = ptr::null_mut();
+    if FcPatternGetString(pattern, key.as_ptr(), n, &mut value) != FcResultMatch || value.is_null()
+    {
+        return None;
+    }
+    CStr::from_ptr(value as *const c_char)
+        .to_str()
+        .ok()
+        .map(str::to_owned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_family_is_what_stands_before_the_properties() {
+        assert_eq!(family_of("Inter"), "Inter");
+        assert_eq!(family_of("Inter:weight=light"), "Inter");
+        assert_eq!(family_of(" Adwaita Sans , Sans"), "Adwaita Sans");
+        assert_eq!(family_of(":weight=light"), "");
+    }
+
+    #[test]
+    fn a_family_that_is_not_installed_is_not_substituted() {
+        assert!(load("NoSuchFamilyNiwoe:weight=light").is_none());
+        assert!(load("").is_none());
+    }
+
+    #[test]
+    fn reading_is_bounded() {
+        let dir = std::env::temp_dir().join(format!("niwoe-ft-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("font.ttf");
+        std::fs::write(&file, [7u8; 100]).unwrap();
+        assert_eq!(read_bounded(&file, 100).map(|b| b.len()), Some(100));
+        assert!(read_bounded(&file, 99).is_none());
+        // A directory and a missing file are no font.
+        assert!(read_bounded(&dir, MAX_FONT_BYTES).is_none());
+        assert!(read_bounded(&dir.join("missing"), MAX_FONT_BYTES).is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

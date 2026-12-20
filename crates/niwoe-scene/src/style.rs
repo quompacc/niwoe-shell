@@ -43,12 +43,18 @@ impl Style {
     /// The named theme's style, or the built-in default theme's when it
     /// cannot be read.
     pub fn load(theme_name: &str) -> Style {
+        Style::load_with_font(theme_name).0
+    }
+
+    /// [`Style::load`] and the theme's UI font (`"Inter 11"`).
+    pub fn load_with_font(theme_name: &str) -> (Style, String) {
         let mut manager = niwoe_config::ThemeManager::new();
         let name = theme_name.trim();
         let name = if name.is_empty() { "dark" } else { name };
         if let Err(err) = manager.set_theme(name) {
             tracing::warn!(theme = name, error = %err, "theme load failed; using default");
         }
-        Style::from_theme(&manager.current().config)
+        let theme = &manager.current().config;
+        (Style::from_theme(theme), theme.fonts.ui.clone())
     }
 }

@@ -12,13 +12,11 @@ use tiny_skia::{FilterQuality, Pixmap, PixmapMut, PixmapPaint, Transform};
 /// the built-in UI face when fontconfig finds nothing usable.
 pub fn load_face() -> Option<Font> {
     let boot = Boot::DEFAULT;
-    let path = niwoe_freetype::fontconfig::resolve(boot.wordmark_family)?;
-    let font = std::fs::read(&path).ok().and_then(Font::from_bytes)?;
+    let font = niwoe_freetype::fontconfig::load(boot.wordmark_family).and_then(Font::from_bytes)?;
     if !font.has_glyphs(boot.wordmark) {
-        tracing::warn!(?path, "wordmark face lacks letters; using the UI face");
+        tracing::warn!("wordmark face lacks letters; using the UI face");
         return None;
     }
-    tracing::info!(?path, "wordmark face");
     Some(font)
 }
 

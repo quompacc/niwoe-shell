@@ -9,6 +9,12 @@ pub struct LockScreen {
     pub blur_radius: u32,
     pub veil_alpha: u8,
     pub clock_size: f32,
+    /// The clock's face: Inter Light (weight 300 in the draft), found
+    /// through fontconfig; without it the UI face draws the clock.
+    pub clock_family: &'static str,
+    /// The clock's letter spacing in em (draft: -0.02em). Its digits all
+    /// take the width of the widest one (draft: tabular numbers).
+    pub clock_tracking: f32,
     pub date_size: f32,
     /// Between clock and date, and from the date down to the card.
     pub clock_gap: i32,
@@ -63,6 +69,8 @@ impl LockScreen {
         // 45 % of the background colour over the blurred picture.
         veil_alpha: 115,
         clock_size: 112.0,
+        clock_family: "Inter:weight=light",
+        clock_tracking: -0.02,
         date_size: 20.0,
         clock_gap: 6,
         card_gap: 96,

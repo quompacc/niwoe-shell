@@ -183,6 +183,7 @@ fn preview_png() {
     let Ok(out) = std::env::var("NIWOE_LOCK_PREVIEW") else {
         return;
     };
+    niwoe_scene::fonts::load("Inter 11");
     let mut manager = niwoe_config::ThemeManager::new();
     if let Ok(name) = std::env::var("NIWOE_LOCK_THEME") {
         manager.set_theme(&name).unwrap();

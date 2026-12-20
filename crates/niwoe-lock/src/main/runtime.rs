@@ -43,6 +43,10 @@ fn no_core_dumps() {
 /// the exit code: 0 unlocked, [`guard::REFUSED`],
 /// [`guard::NO_COMPOSITOR`], or 1.
 fn run_lock() -> u8 {
+    // The faces are looked up while the lock connects; it waits for them
+    // a moment at most, and draws with the built-in face without them.
+    let (style, ui_font) = load_style();
+    let fonts = niwoe_scene::fonts::start(&ui_font);
     let conn = match Connection::connect_to_env() {
         Ok(conn) => conn,
         Err(error) => {
@@ -72,7 +76,7 @@ fn run_lock() -> u8 {
         status: LockStatus::Idle,
         auth_rx: None,
         auth_wake: Wake::new().expect("wake pipe"),
-        style: load_style(),
+        style,
         source: backdrop::Source::load(),
         clock: clock::Now::local(),
         locked_since: String::new(),
@@ -101,6 +105,7 @@ fn run_lock() -> u8 {
         return guard::NO_COMPOSITOR;
     };
 
+    fonts.install(niwoe_scene::fonts::BUDGET);
     let lock = lock_manager.lock(&qh, ());
     state.lock = Some(lock);
 
