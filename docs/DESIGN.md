@@ -163,6 +163,38 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Maße in
 - Unten links der Name der Tastaturbelegung.
 - Die Uhr weckt die Sperre einmal pro Minute; sonst schläft sie.
 
+## Boot und Login
+
+Abgenommen am 20.12.2026 (Entwurf „NIWOE Boot und Login“). Boot, Login,
+Sperre und Desktop wirken wie aus einem Guss; noch nicht gebaut.
+
+- Boot (Plymouth): Grundfarbe des dunklen Modus, die Wortmarke NIWOE in der
+  Mitte, darunter ein schmaler Laufbalken im Akzent. Der Boot ist immer
+  dunkel: Plymouth kennt den Modus des Benutzers nicht, und ein heller Boot
+  blitzt nach der schwarzen Firmware.
+- Verschlüsselter Datenträger: dieselbe Passwort-Pille wie auf der Sperre,
+  unter der Wortmarke. Ausschalten: Wortmarke, Laufbalken, eine Zeile Text.
+- Übergabe: Der Login zeichnet als erstes Bild genau das letzte Boot-Bild
+  (Plymouth lässt es mit `--retain-splash` stehen). Dann blendet das
+  weichgezeichnete Hintergrundbild ein, und die Wortmarke wandert klein
+  nach oben.
+- Login: Aufbau und Maße des Sperrbildschirms (`LockScreen`): große Uhr,
+  Datum, Glaskarte mit Initiale, Name und Passwort-Pille; bei mehreren
+  Benutzern ein Knopf zum Wechseln. Unten links die Tastaturbelegung,
+  unten rechts Neustart und Ausschalten. Der Login folgt dem systemweiten
+  Modus und zeigt das Standardbild des Systems, nicht das des Benutzers.
+- Anmeldung: Die Karte geht, das Bild wird scharf, die Leiste erscheint.
+  Im Entwurf geschönt: Der Login-Prozess endet und niri startet neu; wie
+  nahtlos das wird, zeigt erst der Bau.
+- Einblenden und Wandern der Wortmarke sind einmalige, kurze Übergänge.
+  Sie brauchen eine Spezifikation und Belege auf echter Hardware
+  (Abschnitt „Leistung“).
+- Bootmanager wie bei Fedora: kein Menü, keine Texte von GRUB, keine
+  Ausgaben von Kernel, udev und runit, kein Umschalten der Auflösung. Das
+  Menü bleibt erreichbar (Taste halten, und von selbst nach einem
+  fehlgeschlagenen Start), weil die Rückkehr zu einem Snapshot darüber
+  läuft.
+
 ## Statusmenü
 
 Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Glaskarte oben rechts
@@ -221,7 +253,8 @@ dem Theme erzeugt (`niwoe-shell/src/theme_export`), Mischfaktoren stehen in
 
 ## Marke
 
-- NIWOE-Wortmarke nur in Willkommen, Login und Über.
+- NIWOE-Wortmarke nur in Boot, Willkommen, Login und Über (Boot seit
+  dem 20.12.2026).
 - Kein Kompass-Logo. Leiste und Hub-Schaltfläche verwenden neutrale
   funktionale Symbole.
 

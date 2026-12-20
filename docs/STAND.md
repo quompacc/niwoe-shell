@@ -563,6 +563,20 @@ Offen nach dem Audit:
   `libnotify` installiert; tuigreet umgestellt (alte Datei
   `/etc/greetd/config.toml.vor-audit`); Suspend abgeschaltet.
 
+Boot und Login (Entscheidung des Nutzers, 20.12.2026):
+
+- Der Entwurf „NIWOE Boot und Login“ ist abgenommen und steht in
+  `DESIGN.md`, Abschnitt „Boot und Login“. Gebaut ist davon nichts: In der
+  VM laufen weiter tuigreet und das Plymouth-Thema `spinner`.
+- Dazu gehört der Bootmanager wie bei Fedora: kein Menü, stiller Start,
+  keine Kernelausgaben. Offen ist dabei runit (Meldungen der Stufen 1 und
+  3 hinter dem Boot-Bild) und das Menü nach einem fehlgeschlagenen Start.
+- Zu bauen: Plymouth-Thema, dessen Bilder aus `niwoe-tokens` erzeugt
+  werden; eigener Login über greetd mit dem Zeichencode der Sperre
+  (tuigreet bleibt Notlösung); GRUB-Einstellungen. Danach Test in der VM
+  (Wunsch des Nutzers). Der Übergang von der Firmware ohne Flackern lässt
+  sich nur auf echter Hardware mit UEFI prüfen.
+
 ### Audit: Befunde (19.12.2026, vor der Behebung)
 
 Sechs Prüfläufe über den Code, dazu `cargo audit` und `cargo deny`
