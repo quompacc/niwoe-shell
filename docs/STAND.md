@@ -3,6 +3,28 @@
 Stand: 20.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Nacharbeit Boot, Login, Sperre und kitty (20.12.2026)
+
+Umgesetzt: Sperre und Login in Inter (Uhr Inter Light, Ziffern gleicher
+Breite), Sperre tippt keine Kürzel mehr, Fokusrahmen folgt dem Modus
+(`generated/appearance.kdl`), Boot-Zeilen und Wortmarke aus den Tokens,
+Ausschalten im Statusmenü wieder rot, Weiter/Zurück behalten den Fokus,
+Sperren auf der Energie-Seite sofort, kitty als Terminal
+(`system/kitty/kitty.conf`, Farben von der Shell in
+`~/.config/kitty/niwoe-theme.conf`, Umschalten per `SIGUSR1`).
+
+In der VM gesehen: Tastenkürzel-Seite, Statusmenü mit Neustart-Hinweis,
+Hintergrund-Seite, Sperre in Inter, Login in Inter (nach Abmelden, hell),
+Fokusrahmen in beiden Modi, kitty in beiden Modi mit Umschalten bei
+offenem Fenster, Splits und Tabs; Sperre und Login gleich (Messwerte in
+`messwerte.md`). Pakete in der VM: brightnessctl, playerctl, kitty,
+nerd-fonts-symbols-ttf.
+
+Offen: Plymouth-Bilder nach dem Token-Wechsel nicht gebootet gesehen;
+JetBrains Mono hat in Void kein eigenes Paket (nur in `nerd-fonts-ttf`,
+7,7 GB), kitty fällt auf DejaVu Sans Mono zurück; Helligkeit und
+Medientasten in der VM nicht prüfbar.
+
 ## Erledigt
 
 **Phase 0: Neues Repo**, abgeschlossen am 18.12.2026.

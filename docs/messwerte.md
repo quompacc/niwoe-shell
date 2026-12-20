@@ -161,6 +161,9 @@ Nach dem Audit (19.12.2026, `7ff90b3`): 835 bestanden, 0 fehlgeschlagen,
 Nachlauf (20.12.2026, `a5a8070`): 848 bestanden, 0 fehlgeschlagen,
 2 ignoriert.
 
+Nacharbeit Boot/Login, Sperre, kitty (20.12.2026, `0c5b20a`): 980 bestanden,
+0 fehlgeschlagen, 2 ignoriert.
+
 Phase 2: weniger Tests, weil die Tests der entfernten Module (Räume, altes
 IPC, Fensterbilder) wegfallen. CI im Void-Container grün bis `2730578`.
 
@@ -184,6 +187,21 @@ Nach dem Audit (19.12.2026, Stand `1838ddb`): `tools/vm/zyklen.sh 2`,
 
 Nachlauf (20.12.2026, Stand `a5a8070`): `tools/vm/zyklen.sh 1`,
 14 Durchläufe in 102 s, 0 mit Fehler.
+
+Sperre in Inter (20.12.2026, Stand `19145f3`): `tools/vm/zyklen.sh 1`,
+14 Durchläufe in 103 s, 0 mit Fehler.
+
+## Sperre und Login im Vergleich (20.12.2026, VM 1920×1080)
+
+Gleicher Benutzer, Modus und Hintergrund, Bild über QEMU-VNC. Hintergrund
+außerhalb von Karte, Uhr, Datum, Wortmarke und Fußzeile, Abweichung je
+Kanal (0–255):
+
+| Fall | Mittel | 99 % | Kartenfarbe | Uhr / Datum / Karte |
+|---|---|---|---|---|
+| Standardbild, dunkel (Login als `--preview`) | 0,00 | 0 | gleich | gleiche Lage und Größe |
+| Eigenes Bild, dunkel (Login aus der abgelegten Viertelgröße) | 0,05 | 1 (max. 2) | gleich | gleich |
+| Standardbild, hell (echter Login nach Abmelden) | 0,01 | 0 | gleich | gleich |
 
 ## Boot und Ausschalten (20.12.2026, VM, UEFI/OVMF, nur in der VM gesehen)
 

@@ -78,6 +78,15 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
   noch einen Player, die Wirkung der Tasten zeigt erst echte Hardware.
   Ob `brightnessctl` als Benutzer schreiben darf (über elogind oder die
   Gruppe `video`), ist ebenfalls dort zu prüfen.
+- Super+Enter startet das Terminal: `$TERMINAL`, sonst `kitty`, sonst
+  `foot`. kitty (0.48) und `nerd-fonts-symbols-ttf` (Symbole im Prompt)
+  sind Laufzeitabhängigkeiten der Sitzung; JetBrains Mono gibt es in Void
+  nur im großen `nerd-fonts-ttf`, ohne sie nimmt kitty den
+  Monospace-Standard. Die Vorlage `system/kitty/kitty.conf` gehört nach
+  `/etc/niwoe/kitty/kitty.conf`; `niwoe-session` kopiert sie nur, wenn der
+  Benutzer keine `~/.config/kitty/kitty.conf` hat. Die Farben schreibt die
+  Shell nach `~/.config/kitty/niwoe-theme.conf` (nur wenn die Datei fehlt
+  oder von NIWOE ist) und schickt laufenden kitty-Fenstern `SIGUSR1`.
 
 ## Login: `greeter.kdl`
 

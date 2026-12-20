@@ -81,6 +81,14 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
   `niwoe-config` passt schon dazu.
 - Ersatzschrift ist das eingebaute Adwaita Sans aus `niwoe-tokens`, falls
   Inter fehlt.
+- Sperre und Login schreiben in Inter wie die Shell. Die große Uhr ist
+  Inter Light (300) mit Ziffern gleicher Breite und Laufweite −0,02 em
+  (`LockScreen::clock_family`, `clock_tracking`). Die Schrift wird in einem
+  eigenen Faden geladen; braucht das länger als 500 ms oder fehlt Inter,
+  zeichnen beide in Adwaita Sans, ohne zu warten.
+- Terminal ist kitty mit JetBrains Mono, falls installiert, sonst der
+  Monospace-Standard des Systems. Die Farben schreibt die Shell aus der
+  Palette (`theme_export/kitty.rs`), alle Textfarben mit 4,5:1.
 - Sans-Größen 12 / 14 / 18 / 28.
 - Serif nur für große Überschriften. Das UI muss auch ohne Serif vollständig
   lesbar sein.
@@ -162,6 +170,13 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Maße in
 - Eine Zeile unter dem Feld: Fehler vor Feststelltaste vor Hinweis.
 - Unten links der Name der Tastaturbelegung.
 - Die Uhr weckt die Sperre einmal pro Minute; sonst schläft sie.
+- Kürzel mit Strg, Alt oder Super tippen nichts ins Feld; AltGr schon.
+- Login und Sperre teilen Hintergrund, Glas, Karte, Uhr und Datum
+  (`niwoe-scene`). In der VM am 20.12.2026 verglichen: außerhalb von Karte,
+  Uhr, Wortmarke und Fußzeile höchstens 2 von 255 Abweichung, Kartenfarbe,
+  Lage und Größe von Uhr, Datum und Karte gleich. Absichtlich verschieden:
+  Wortmarke oben, „Anmelden“ statt „Gesperrt seit …“, Benutzerwahl,
+  Neustart/Ausschalten statt Netz und Akku unten rechts.
 
 ## Boot und Login
 

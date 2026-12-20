@@ -12,7 +12,8 @@ für die Paketgröße in Phase 5 wichtig), `grub` 2.12, `dracut` 112,
 Helligkeits- und Medientasten der niri-Vorlage zusätzlich `brightnessctl`
 0.5.1 und `playerctl` 2.4.1 (Laufzeitabhängigkeiten der Sitzung, vom Nutzer
 erlaubt; in der VM seit 20.12.2026 installiert, siehe
-`system/niri/README.md`).
+`system/niri/README.md`). Als Terminal `kitty` 0.48.2 und
+`nerd-fonts-symbols-ttf` 3.5.1 (in der VM seit 20.12.2026).
 
 ## Was in `system/` liegt und wohin es gehört
 
@@ -530,11 +531,9 @@ ein Link auf `~/.local/state/niwoe/shell.log`.
 - Die PNGs erzeugt `system/plymouth/generate.sh` (Python mit Pillow, Inter
   aus `font-inter`); ein Generator in Rust, der `niwoe_tokens::Boot` liest,
   soll es ersetzen. Bis dahin stehen die Werte doppelt.
-- `#9aa5b8` (Zeilen im Boot) ist kein Token; nächstes Token ist
-  `Palette::DARK.text_dim` `#a9b4c7`. Die 7 % der Passwort-Pille und die
-  Maße von Pille und Zeilen sind ebenfalls nur Entwurf.
-- Fokusrahmen der Fenster im hellen Modus (die Shell schreibt für niri
-  keine Farben).
+- Die 7 % der Passwort-Pille und die Maße von Pille und Zeilen im Boot sind
+  nur Entwurf. (Die Zeilen nehmen jetzt `Palette::DARK.text_dim`
+  `#a9b4c7`, `generate.sh` liest es aus den Tokens.)
 - Plymouth bekommt in der Initramfs kein `label.so` (freie Meldungen erst
   nach dem Wechsel ins System).
 - `boot_success` wird beim Erreichen des Logins gesetzt, nicht nach einer
@@ -544,7 +543,10 @@ ein Link auf `~/.local/state/niwoe/shell.log`.
   niri hat keine Möglichkeit, bis zum ersten Bild eines Clients zu warten.
   Ebenso nach dem Abmelden rund 0,5 s Grundfarbe, bevor ein heller Login
   erscheint (`background-color` von `greeter.kdl` ist fest dunkel).
-- N und I der Wortmarke liegen im Plymouth-Bild 1 px weiter links als im
-  Login; erledigt sich mit dem Generator in Rust.
-- Die Sperre lässt Kürzel mit Super/Strg/Alt noch ins Passwortfeld tippen
-  (im Login behoben, Sperre nicht geändert).
+- Wortmarke Plymouth ↔ Login: nach dem Runden der Buchstabenlagen in
+  `generate.sh` gleich bis auf das Ende des E (1 px); in der VM nicht neu
+  vermessen (dafür wäre ein Neustart nötig).
+
+Erledigt am 20.12.2026: Fokusrahmen folgt dem Modus
+(`generated/appearance.kdl`), Sperre tippt keine Kürzel mehr, Sperre und
+Login in Inter (Uhr Inter Light), Boot-Zeilen aus dem Token.
