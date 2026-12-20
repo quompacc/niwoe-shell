@@ -20,39 +20,13 @@ impl NiwoeShell {
     }
 
     pub(crate) fn draw_desktop_menu(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.desktop_menu.open || !self.surfaces.desktop_menu.configured {
+        let Some(frame) = self.desktop_menu_frame() else {
             return;
-        }
+        };
         let Some(menu) = self.desktop_menu.context.as_ref() else {
             return;
         };
-        let surface_w = self.surfaces.desktop_menu.width.max(1);
-        let surface_h = self.surfaces.desktop_menu.height.max(1);
-        let (full_w, full_h) = self.desktop_menu.full;
-        if full_w == 0 || full_h == 0 {
-            return;
-        }
-        let origin = self.desktop_menu_origin();
-        let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;
-        let card_w = surface_w.saturating_sub(pad2).max(1);
-        let card_h = surface_h.saturating_sub(pad2).max(1);
-
-        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
-        let items = crate::context_menu::desktop_item_list();
-        let mut panels = vec![Rect {
-            x: 0,
-            y: 0,
-            w: crate::context_menu::MENU_WIDTH,
-            h: crate::context_menu::menu_height(items.len()),
-        }];
-        if menu.submenu_open {
-            panels.push(Rect {
-                x: crate::context_menu::MENU_WIDTH + crate::context_menu::SUBMENU_GAP,
-                y: 0,
-                w: crate::context_menu::SUBMENU_WIDTH,
-                h: crate::context_menu::submenu_height(),
-            });
-        }
+        // The card is drawn at its own origin; the frame places it.
         let local = crate::context_menu::DesktopContextMenuState {
             x: 0,
             y: 0,
@@ -60,74 +34,125 @@ impl NiwoeShell {
             submenu_open: menu.submenu_open,
             submenu_hover_idx: menu.submenu_hover_idx,
         };
-        crate::context_menu::draw_desktop_overlay(
-            &mut card_buf,
-            card_w,
-            card_h,
-            &local,
-            &items,
-            &self.theme,
-        );
-        if self.theme.decorations.glass && self.theme.decorations.glass_blur {
-            let border = self.theme.colors.border;
-            let border_alpha =
-                (self.theme.decorations.glass_frame_alpha.clamp(0.0, 1.0) * 255.0) as u8;
-            let border = niwoe_config::Color::rgba(border.r, border.g, border.b, border_alpha);
-            for panel in &panels {
-                crate::popup_card::draw_glass_card_border_in_rect_with_color(
-                    &mut card_buf,
-                    card_w as i32,
-                    card_h as i32,
-                    *panel,
-                    border,
-                    crate::ui::tokens::surface_radius_from_config(
-                        &self.theme,
-                        niwoe_config::ThemeSurface::Popup,
-                    ),
-                );
-            }
-        }
-
+        let items = crate::context_menu::desktop_item_list();
+        let panels = desktop_menu_panels(items.len(), local.submenu_open);
+        let card_buf = self.paint_desktop_menu_card(&frame, &local, &items, &panels);
         let mut menu_px =
-            crate::render_scratch::bytes((surface_w as usize) * (surface_h as usize) * 4);
+            crate::render_scratch::bytes((frame.surface_w as usize) * (frame.surface_h as usize) * 4);
         crate::popup_card::paint_card_panels_with_shadow(
             &mut menu_px,
-            surface_w,
-            surface_h,
-            card_w,
-            card_h,
+            frame.surface_w,
+            frame.surface_h,
+            frame.card_w,
+            frame.card_h,
             &card_buf,
             &panels,
             &self.theme,
         );
-        {
-            let Some((buf, canvas)) = self.surfaces.desktop_menu.buffer.canvas(&self.shm, full_w, full_h)
-            else {
-                warn!("desktop menu buffer unavailable: reason={:?}", reason);
-                return;
-            };
-            canvas.fill(0);
-            blit_at(canvas, full_w, full_h, &menu_px, surface_w, surface_h, origin);
-            self.glass.set(
-                &mut self.glass_surfaces.desktop_menu,
-                super::glass::popup_shapes(&panels, &self.theme).map(|mut shape| {
-                    shape.x += origin.0;
-                    shape.y += origin.1;
-                    shape
-                }),
-            );
-            if let Err(err) = buf.attach_to(self.surfaces.desktop_menu.layer.wl_surface()) {
-                warn!("desktop menu buffer attach failed: {}", err);
-                return;
-            }
-            self.surfaces.desktop_menu.layer.wl_surface().damage_buffer(
-                0,
-                0,
-                full_w as i32,
-                full_h as i32,
-            );
-            self.surfaces.desktop_menu.layer.commit();
+        self.present_desktop_menu(reason, &frame, &menu_px, &panels);
+    }
+
+    /// Sizes and place of the desktop menu, when it is open on a configured
+    /// layer of known size.
+    fn desktop_menu_frame(&self) -> Option<DesktopMenuFrame> {
+        if !self.desktop_menu.open || !self.surfaces.desktop_menu.configured {
+            return None;
         }
+        self.desktop_menu.context.as_ref()?;
+        let (full_w, full_h) = self.desktop_menu.full;
+        if full_w == 0 || full_h == 0 {
+            return None;
+        }
+        let surface_w = self.surfaces.desktop_menu.width.max(1);
+        let surface_h = self.surfaces.desktop_menu.height.max(1);
+        let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;
+        Some(DesktopMenuFrame {
+            surface_w,
+            surface_h,
+            full_w,
+            full_h,
+            card_w: surface_w.saturating_sub(pad2).max(1),
+            card_h: surface_h.saturating_sub(pad2).max(1),
+            origin: self.desktop_menu_origin(),
+        })
+    }
+
+    /// The menu's cards with their items, framed when the theme draws glass.
+    fn paint_desktop_menu_card(
+        &self,
+        frame: &DesktopMenuFrame,
+        local: &crate::context_menu::DesktopContextMenuState,
+        items: &[(&'static str, crate::context_menu::DesktopContextMenuAction)],
+        panels: &[Rect],
+    ) -> crate::render_scratch::Bytes {
+        let (card_w, card_h) = (frame.card_w, frame.card_h);
+        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
+        crate::context_menu::draw_desktop_overlay(
+            &mut card_buf,
+            card_w,
+            card_h,
+            local,
+            items,
+            &self.theme,
+        );
+        if !(self.theme.decorations.glass && self.theme.decorations.glass_blur) {
+            return card_buf;
+        }
+        let border = self.theme.colors.border;
+        let border_alpha = (self.theme.decorations.glass_frame_alpha.clamp(0.0, 1.0) * 255.0) as u8;
+        let border = niwoe_config::Color::rgba(border.r, border.g, border.b, border_alpha);
+        for panel in panels {
+            crate::popup_card::draw_glass_card_border_in_rect_with_color(
+                &mut card_buf,
+                card_w as i32,
+                card_h as i32,
+                *panel,
+                border,
+                crate::ui::tokens::surface_radius_from_config(
+                    &self.theme,
+                    niwoe_config::ThemeSurface::Popup,
+                ),
+            );
+        }
+        card_buf
+    }
+
+    /// Put the drawn menu on its full-screen layer at its origin, with the
+    /// blur behind its cards, and commit.
+    fn present_desktop_menu(
+        &mut self,
+        reason: RepaintReason,
+        frame: &DesktopMenuFrame,
+        menu_px: &[u8],
+        panels: &[Rect],
+    ) {
+        let (full_w, full_h, origin) = (frame.full_w, frame.full_h, frame.origin);
+        let Some((buf, canvas)) = self.surfaces.desktop_menu.buffer.canvas(&self.shm, full_w, full_h)
+        else {
+            warn!("desktop menu buffer unavailable: reason={:?}", reason);
+            return;
+        };
+        canvas.fill(0);
+        blit_at(canvas, full_w, full_h, menu_px, frame.surface_w, frame.surface_h, origin);
+        self.glass.set(
+            &mut self.glass_surfaces.desktop_menu,
+            super::glass::popup_shapes(panels, &self.theme).map(|mut shape| {
+                shape.x += origin.0;
+                shape.y += origin.1;
+                shape
+            }),
+        );
+        if let Err(err) = buf.attach_to(self.surfaces.desktop_menu.layer.wl_surface()) {
+            warn!("desktop menu buffer attach failed: {}", err);
+            return;
+        }
+        self.surfaces.desktop_menu.layer.wl_surface().damage_buffer(
+            0,
+            0,
+            full_w as i32,
+            full_h as i32,
+        );
+        self.surfaces.desktop_menu.layer.commit();
     }
 
     /// Close the desktop menu, if open.
@@ -259,6 +284,40 @@ impl NiwoeShell {
     }
 }
 
+/// Where the desktop menu is drawn: the full-screen layer (`full`), the
+/// drawn part with its shadow pad (`surface`), the card inside it, and
+/// where the drawn part starts on the layer.
+struct DesktopMenuFrame {
+    surface_w: u32,
+    surface_h: u32,
+    full_w: u32,
+    full_h: u32,
+    card_w: u32,
+    card_h: u32,
+    origin: (i32, i32),
+}
+
+/// The menu card and, when open, the settings flyout beside it, in card
+/// coordinates.
+fn desktop_menu_panels(item_count: usize, submenu_open: bool) -> Vec<Rect> {
+    use crate::context_menu::{menu_height, submenu_height, MENU_WIDTH, SUBMENU_GAP, SUBMENU_WIDTH};
+    let mut panels = vec![Rect {
+        x: 0,
+        y: 0,
+        w: MENU_WIDTH,
+        h: menu_height(item_count),
+    }];
+    if submenu_open {
+        panels.push(Rect {
+            x: MENU_WIDTH + SUBMENU_GAP,
+            y: 0,
+            w: SUBMENU_WIDTH,
+            h: submenu_height(),
+        });
+    }
+    panels
+}
+
 /// Copy the `w`x`h` pixels of `src` into the `dst_w`x`dst_h` canvas at
 /// `origin`, clipped to the canvas.
 fn blit_at(dst: &mut [u8], dst_w: u32, dst_h: u32, src: &[u8], w: u32, h: u32, origin: (i32, i32)) {
@@ -277,5 +336,27 @@ fn blit_at(dst: &mut [u8], dst_w: u32, dst_h: u32, src: &[u8], w: u32, h: u32, o
         let d = ((y * dst_w as i32 + x0) * 4) as usize;
         let n = ((x1 - x0) * 4) as usize;
         dst[d..d + n].copy_from_slice(&src[s..s + n]);
+    }
+}
+
+#[cfg(test)]
+mod desktop_menu_tests {
+    use super::desktop_menu_panels;
+    use crate::context_menu as menu;
+
+    #[test]
+    fn the_flyout_sits_beside_the_menu_and_both_fit_the_card() {
+        let n = menu::desktop_item_list().len();
+        for submenu_open in [false, true] {
+            let panels = desktop_menu_panels(n, submenu_open);
+            assert_eq!(panels.len(), if submenu_open { 2 } else { 1 });
+            assert_eq!((panels[0].x, panels[0].h), (0, menu::menu_height(n)));
+            for panel in &panels {
+                assert!(panel.x + panel.w <= menu::total_menu_width(submenu_open));
+                assert!(panel.y + panel.h <= menu::surface_height(n, submenu_open));
+            }
+        }
+        let flyout = desktop_menu_panels(n, true)[1];
+        assert_eq!(flyout.x, menu::MENU_WIDTH + menu::SUBMENU_GAP);
     }
 }
