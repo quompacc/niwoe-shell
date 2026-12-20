@@ -78,12 +78,19 @@ impl crate::wayland::NiwoeShell {
             let mode = self.appearance.wallpaper_mode;
             self.apply_wallpaper(qh, path, mode);
         }
-        // The update query fills its cache and wakes us; show it if visible.
-        if self.launcher.settings_open
-            && self.settings.category == crate::settings_view::SettingsCategory::Updates
-        {
-            self.launcher.dirty = true;
-            self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
+        // The package service's news (one wake per burst); show it if visible.
+        if crate::updates::take_ended() {
+            // An update may have set the restart marker.
+            self.deck_mutation.read_session();
+        }
+        if crate::updates::take_changed() {
+            self.settings.updates = crate::updates::view();
+            if self.launcher.settings_open
+                && self.settings.category == crate::settings_view::SettingsCategory::Updates
+            {
+                self.launcher.dirty = true;
+                self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
+            }
         }
     }
 }

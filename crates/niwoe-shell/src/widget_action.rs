@@ -100,6 +100,16 @@ pub(crate) enum WidgetAction {
     PageDefaultApps {
         forward: bool,
     },
+    /// The "Updates" page: check again, install all, cancel, log.
+    Updates(UpdatesAction),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UpdatesAction {
+    Check,
+    Install,
+    Cancel,
+    ToggleLog,
 }
 
 const DEFAULT_APPS_AUTO_ID: &str = "default-apps-auto";
@@ -220,6 +230,10 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "launcher-settings" => Some(WidgetAction::ToggleSettings),
         "show-tile-view" => Some(WidgetAction::ReturnToHub),
         DEFAULT_APPS_AUTO_ID => Some(WidgetAction::DefaultAppsAutoSet),
+        "updates-check" => Some(WidgetAction::Updates(UpdatesAction::Check)),
+        "updates-install" => Some(WidgetAction::Updates(UpdatesAction::Install)),
+        "updates-cancel" => Some(WidgetAction::Updates(UpdatesAction::Cancel)),
+        "updates-log" => Some(WidgetAction::Updates(UpdatesAction::ToggleLog)),
         "default-apps-back" => Some(WidgetAction::DefaultAppsClosePicker),
         "default-apps-previous" => Some(WidgetAction::PageDefaultApps { forward: false }),
         "default-apps-next" => Some(WidgetAction::PageDefaultApps { forward: true }),

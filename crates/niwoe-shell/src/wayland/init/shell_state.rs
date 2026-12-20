@@ -137,6 +137,7 @@ NiwoeShell {
             search: String::new(),
             shortcuts: Default::default(),
             shortcuts_stale: true,
+            updates: Default::default(),
         },
         deck_mutation: Default::default(),
         seat: super::shell::SeatInput {

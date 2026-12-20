@@ -1,55 +1,230 @@
-//! Read-only package update status for the Settings "Updates" page.
+//! The Settings page "Updates": what the package service `niwoe-pkgd`
+//! reports, and the requests the page sends it.
 //!
-//! `xbps-install -Mun` asks the Void repositories which packages have
-//! updates: `-M` keeps the fetched index in memory, so no root is needed,
-//! and `-n` only reports. It needs the network and can take seconds, so it
-//! runs once in a background thread and the page shows a placeholder until
-//! the cached result lands. The parser is unit-tested against fixture
-//! output.
+//! The shell stays unprivileged and talks to the service only over the
+//! system bus (`updates/client.rs`, on worker threads). Workers change the
+//! shared [`View`] and wake the event loop once per burst of changes; the
+//! page reads a copy when it is built. Without the service (not installed)
+//! the page falls back to the old read-only list from `xbps-install -Mun`.
 
+#[path = "updates/client.rs"]
+mod client;
+#[path = "updates/text.rs"]
+pub(crate) mod text;
+
+use std::collections::VecDeque;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-const MAX_LISTED: usize = 12;
-/// Fetching the repository index over a slow mirror can take a while, but
-/// not forever.
+/// Log lines kept for the page; the service sends more, the oldest go.
+const LOG_KEEP: usize = 200;
+/// Fetching the repository index over a slow mirror can take a while.
 const XBPS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
-type UpdateRows = Vec<(String, String)>;
-
-static CACHE: OnceLock<Mutex<Option<UpdateRows>>> = OnceLock::new();
-static STARTED: AtomicBool = AtomicBool::new(false);
-fn cache() -> &'static Mutex<Option<UpdateRows>> {
-    CACHE.get_or_init(|| Mutex::new(None))
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) enum Service {
+    #[default]
+    Unknown,
+    Available,
+    /// Not installed: read-only list, no installing.
+    Missing,
 }
 
-/// Non-blocking: returns the cached rows, kicking off the background xbps query
-/// on first call. Never runs xbps on the calling (event-loop) thread, so the
-/// shell cannot freeze on it.
-pub fn updates_rows() -> Vec<(String, String)> {
-    if !STARTED.swap(true, Ordering::SeqCst) {
-        std::thread::spawn(|| {
-            let rows = query_blocking();
-            if let Ok(mut guard) = cache().lock() {
-                *guard = Some(rows);
-            }
-            crate::wake::wake();
-        });
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) enum CheckState {
+    #[default]
+    Idle,
+    Checking,
+    Ready,
+    Failed(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Entry {
+    pub(crate) name: String,
+    pub(crate) current: String,
+    pub(crate) new: String,
+    pub(crate) download: u64,
+    /// "", "restart" or "relogin".
+    pub(crate) effect: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub(crate) struct Running {
+    /// The service's phase id, or "authorizing" while polkit asks.
+    pub(crate) phase: String,
+    pub(crate) cancellable: bool,
+    pub(crate) fraction: f64,
+    pub(crate) item: String,
+    pub(crate) cancel_requested: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct Finished {
+    pub(crate) success: bool,
+    pub(crate) code: String,
+    pub(crate) detail: String,
+    pub(crate) snapshot: String,
+    pub(crate) effect: String,
+    pub(crate) changed: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub(crate) struct View {
+    pub(crate) service: Service,
+    /// Whether a snapshot is taken, and the file system of `/`.
+    pub(crate) snapshots: Option<(bool, String)>,
+    pub(crate) check: CheckState,
+    pub(crate) entries: Vec<Entry>,
+    /// Local time of the last successful check, "14:02".
+    pub(crate) checked_at: Option<String>,
+    pub(crate) running: Option<Running>,
+    pub(crate) finished: Option<Finished>,
+    pub(crate) log: VecDeque<String>,
+    pub(crate) log_open: bool,
+}
+
+impl View {
+    pub(crate) fn push_log(&mut self, line: String) {
+        if self.log.len() == LOG_KEEP {
+            self.log.pop_front();
+        }
+        self.log.push_back(line);
     }
-    cache()
-        .lock()
-        .ok()
-        .and_then(|guard| guard.clone())
-        .unwrap_or_else(|| vec![("Status".to_string(), "wird ermittelt …".to_string())])
+
+    /// The end of an update: the list loses what was installed.
+    pub(crate) fn apply_finished(&mut self, finished: Finished) {
+        if finished.success && finished.code == "up-to-date" {
+            self.entries.clear();
+        } else {
+            self.entries.retain(|e| !finished.changed.contains(&e.name));
+        }
+        self.running = None;
+        self.finished = Some(finished);
+    }
+
+    pub(crate) fn can_install(&self) -> bool {
+        self.service == Service::Available
+            && self.running.is_none()
+            && self.check == CheckState::Ready
+            && !self.entries.is_empty()
+    }
 }
 
-fn query_blocking() -> Vec<(String, String)> {
+static STATE: OnceLock<Mutex<View>> = OnceLock::new();
+static STARTED: AtomicBool = AtomicBool::new(false);
+static CHANGED: AtomicBool = AtomicBool::new(false);
+static ENDED: AtomicBool = AtomicBool::new(false);
+
+fn state() -> &'static Mutex<View> {
+    STATE.get_or_init(|| Mutex::new(View::default()))
+}
+
+/// Changes the view from a worker. Wakes the event loop only for the first
+/// change since the page last looked, so a burst of log lines costs one
+/// redraw.
+pub(super) fn update(f: impl FnOnce(&mut View)) {
+    if let Ok(mut view) = state().lock() {
+        f(&mut view);
+    }
+    if !CHANGED.swap(true, Ordering::AcqRel) {
+        crate::wake::wake();
+    }
+}
+
+/// The page opens: the first time, ask the service.
+pub(crate) fn open() {
+    if !STARTED.swap(true, Ordering::SeqCst) {
+        client::spawn(client::Task::Check);
+    }
+}
+
+/// A copy for the page (taken when it opens and after each change).
+pub(crate) fn view() -> View {
+    state().lock().map(|v| v.clone()).unwrap_or_default()
+}
+
+/// Whether the view changed since the last call (the event loop redraws).
+pub(crate) fn take_changed() -> bool {
+    CHANGED.swap(false, Ordering::AcqRel)
+}
+
+/// Whether an update ended since the last call (the restart mark is read).
+pub(crate) fn take_ended() -> bool {
+    ENDED.swap(false, Ordering::AcqRel)
+}
+
+pub(super) fn mark_ended() {
+    ENDED.store(true, Ordering::Release);
+}
+
+pub(crate) fn check_now() {
+    let idle = state()
+        .lock()
+        .map(|v| v.running.is_none() && v.check != CheckState::Checking)
+        .unwrap_or(false);
+    if idle {
+        STARTED.store(true, Ordering::SeqCst);
+        client::spawn(client::Task::Check);
+    }
+}
+
+pub(crate) fn install_all() {
+    let ready = state().lock().map(|v| v.can_install()).unwrap_or(false);
+    if ready {
+        update(|v| {
+            v.finished = None;
+            v.log.clear();
+            v.running = Some(Running {
+                phase: "authorizing".into(),
+                ..Running::default()
+            });
+        });
+        client::spawn(client::Task::Install);
+    }
+}
+
+pub(crate) fn cancel() {
+    let cancellable = state()
+        .lock()
+        .map(|v| v.running.as_ref().is_some_and(|r| r.cancellable))
+        .unwrap_or(false);
+    if cancellable {
+        update(|v| {
+            if let Some(r) = v.running.as_mut() {
+                r.cancel_requested = true;
+            }
+        });
+        client::spawn(client::Task::Cancel);
+    }
+}
+
+pub(crate) fn toggle_log() {
+    update(|v| v.log_open = !v.log_open);
+}
+
+/// Local "HH:MM" now.
+fn local_clock() -> Option<String> {
+    // SAFETY: localtime_r writes into a zeroed tm we own.
+    unsafe {
+        let now = libc::time(std::ptr::null_mut());
+        let mut tm = std::mem::zeroed::<libc::tm>();
+        if libc::localtime_r(&now, &mut tm).is_null() {
+            return None;
+        }
+        Some(format!("{:02}:{:02}", tm.tm_hour, tm.tm_min))
+    }
+}
+
+/// Without the service: `xbps-install -Mun` keeps the fetched index in
+/// memory, so no root is needed, and `-n` only reports.
+fn legacy_query() -> Result<Vec<Entry>, String> {
     let mut command = Command::new("xbps-install");
     command.env("LC_ALL", "C").arg("-Mun");
     match crate::process::output_with_timeout(&mut command, XBPS_TIMEOUT) {
         Some(out) if out.status.success() => {
-            rows_from(&parse_updates(&String::from_utf8_lossy(&out.stdout)))
+            Ok(parse_updates(&String::from_utf8_lossy(&out.stdout)))
         }
         Some(out) => {
             tracing::warn!(
@@ -57,69 +232,53 @@ fn query_blocking() -> Vec<(String, String)> {
                 out.status,
                 String::from_utf8_lossy(&out.stderr).trim()
             );
-            unavailable()
+            Err("network".into())
         }
         None => {
             tracing::warn!("xbps-install -Mun did not run or timed out");
-            unavailable()
+            Err("network".into())
         }
     }
 }
 
-fn unavailable() -> Vec<(String, String)> {
-    vec![(
-        "Paketstatus nicht verfügbar".into(),
-        "Die Paketquellen konnten nicht abgefragt werden.".into(),
-    )]
-}
-
-/// Package names with an update, from `xbps-install -n` output:
+/// Updates from `xbps-install -n` output:
 /// `pkgver action arch repository installed_size download_size`.
-fn parse_updates(stdout: &str) -> Vec<String> {
+fn parse_updates(stdout: &str) -> Vec<Entry> {
     stdout
         .lines()
         .filter_map(|line| {
             let mut fields = line.split_whitespace();
             let pkgver = fields.next()?;
-            (fields.next()? == "update").then_some(pkgver)
+            (fields.next()? == "update").then_some(())?;
+            let download = fields.nth(3).and_then(|s| s.parse().ok()).unwrap_or(0);
+            let (name, new) = pkgver.rsplit_once('-')?;
+            (!name.is_empty()).then(|| Entry {
+                name: name.to_string(),
+                current: String::new(),
+                new: new.to_string(),
+                download,
+                effect: String::new(),
+            })
         })
-        .filter_map(|pkgver| pkgver.rsplit_once('-').map(|(name, _)| name.to_string()))
-        .filter(|name| !name.is_empty())
         .collect()
-}
-
-fn rows_from(packages: &[String]) -> Vec<(String, String)> {
-    if packages.is_empty() {
-        return vec![("Paketquellen".into(), "Alle Pakete sind aktuell".into())];
-    }
-    let mut rows = vec![("Verfügbare Updates".to_string(), packages.len().to_string())];
-    for pkg in packages.iter().take(MAX_LISTED) {
-        rows.push((pkg.clone(), "aktualisierbar".to_string()));
-    }
-    if packages.len() > MAX_LISTED {
-        rows.push((
-            "…".to_string(),
-            format!("+{} weitere", packages.len() - MAX_LISTED),
-        ));
-    }
-    rows
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_updates, rows_from};
+    use super::*;
 
     #[test]
-    fn parse_extracts_names_of_updates_only() {
+    fn parse_extracts_updates_only() {
         let out = "\
 kitty-0.48.0_1 update x86_64 https://repo-default.voidlinux.org/current 1180160 512000
 libfoo2-2.0_1 install x86_64 https://repo-default.voidlinux.org/current 20480 8192
 xdg-desktop-portal-gtk-1.15.2_1 update x86_64 https://repo-default.voidlinux.org/current 300000 90000
 ";
-        assert_eq!(
-            parse_updates(out),
-            vec!["kitty".to_string(), "xdg-desktop-portal-gtk".to_string()]
-        );
+        let entries = parse_updates(out);
+        let names: Vec<_> = entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["kitty", "xdg-desktop-portal-gtk"]);
+        assert_eq!(entries[0].new, "0.48.0_1");
+        assert_eq!(entries[0].download, 512_000);
     }
 
     #[test]
@@ -127,22 +286,61 @@ xdg-desktop-portal-gtk-1.15.2_1 update x86_64 https://repo-default.voidlinux.org
         assert!(parse_updates("\n  \nfoo\n").is_empty());
     }
 
-    #[test]
-    fn rows_up_to_date_when_empty() {
-        assert_eq!(
-            rows_from(&[]),
-            vec![("Paketquellen".into(), "Alle Pakete sind aktuell".into())]
-        );
+    fn entry(name: &str) -> Entry {
+        Entry {
+            name: name.into(),
+            current: "1_1".into(),
+            new: "2_1".into(),
+            download: 0,
+            effect: String::new(),
+        }
     }
 
     #[test]
-    fn rows_count_and_overflow() {
-        let packages: Vec<String> = (0..15).map(|i| format!("pkg{i}")).collect();
-        let rows = rows_from(&packages);
-        assert_eq!(
-            rows[0],
-            ("Verfügbare Updates".to_string(), "15".to_string())
-        );
-        assert!(rows.iter().any(|(l, _)| l == "…"));
+    fn finishing_removes_what_was_installed() {
+        let mut view = View {
+            service: Service::Available,
+            check: CheckState::Ready,
+            entries: vec![entry("cairo"), entry("glib")],
+            running: Some(Running::default()),
+            ..View::default()
+        };
+        assert!(!view.can_install(), "not while something runs");
+        view.apply_finished(Finished {
+            success: true,
+            changed: vec!["cairo".into()],
+            ..Finished::default()
+        });
+        assert_eq!(view.entries, vec![entry("glib")]);
+        assert!(view.running.is_none());
+        assert!(view.can_install());
+        view.apply_finished(Finished {
+            success: true,
+            code: "up-to-date".into(),
+            ..Finished::default()
+        });
+        assert!(view.entries.is_empty());
+        assert!(!view.can_install());
+    }
+
+    #[test]
+    fn the_log_keeps_the_newest_lines() {
+        let mut view = View::default();
+        for i in 0..LOG_KEEP + 5 {
+            view.push_log(i.to_string());
+        }
+        assert_eq!(view.log.len(), LOG_KEEP);
+        assert_eq!(view.log.front().map(String::as_str), Some("5"));
+    }
+
+    #[test]
+    fn installing_needs_the_service() {
+        let view = View {
+            service: Service::Missing,
+            check: CheckState::Ready,
+            entries: vec![entry("cairo")],
+            ..View::default()
+        };
+        assert!(!view.can_install());
     }
 }

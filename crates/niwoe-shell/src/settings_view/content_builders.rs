@@ -73,6 +73,7 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) default_apps_status: &'a crate::default_apps::refresh::UiState,
     pub(crate) workspaces: WorkspacesView<'a>,
     pub(crate) shortcuts: &'a crate::shortcuts::ShortcutList,
+    pub(crate) updates: &'a crate::updates::View,
 }
 
 /// What the "Arbeitsbereiche" page shows.

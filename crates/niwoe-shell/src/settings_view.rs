@@ -532,6 +532,7 @@ include!("settings_view/audio_system_widgets.rs");
 include!("settings_view/default_apps_widgets.rs");
 include!("settings_view/network_device_widgets.rs");
 include!("settings_view/display_widgets.rs");
+include!("settings_view/update_widgets.rs");
 include!("settings_view/display_controls.rs");
 include!("settings_view/display_paging.rs");
 include!("settings_view/provider_paging.rs");
@@ -558,6 +559,10 @@ mod provider_tests;
 #[cfg(test)]
 #[path = "settings_view/shortcut_tests.rs"]
 mod shortcut_tests;
+
+#[cfg(test)]
+#[path = "settings_view/update_tests.rs"]
+mod update_tests;
 
 #[cfg(test)]
 mod tests {

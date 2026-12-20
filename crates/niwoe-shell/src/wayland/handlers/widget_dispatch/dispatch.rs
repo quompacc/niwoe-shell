@@ -76,6 +76,19 @@ impl NiwoeShell {
             | WidgetAction::PinnedCloseAdd
             | WidgetAction::PinnedAddApp(_) => self.dispatch_pinned_action(qh, action),
             WidgetAction::Workspace(action) => self.dispatch_workspace_action(qh, action),
+            WidgetAction::Updates(action) => {
+                match action {
+                    crate::widget_action::UpdatesAction::Check => crate::updates::check_now(),
+                    crate::widget_action::UpdatesAction::Install => crate::updates::install_all(),
+                    crate::widget_action::UpdatesAction::Cancel => crate::updates::cancel(),
+                    crate::widget_action::UpdatesAction::ToggleLog => {
+                        crate::updates::toggle_log()
+                    }
+                }
+                // The page changes at once ("Warte auf Bestätigung …").
+                self.launcher.dirty = true;
+                self.draw_launcher(qh, RepaintReason::Pointer);
+            }
         }
     }
 

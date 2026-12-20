@@ -176,6 +176,7 @@ impl NiwoeShell {
                 rename: self.workspace_settings.rename.as_deref(),
             },
             shortcuts: &self.settings.shortcuts,
+            updates: &self.settings.updates,
         }
     }
 }
