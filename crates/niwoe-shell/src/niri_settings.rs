@@ -138,9 +138,44 @@ pub(crate) fn cursor_kdl(theme: &str, size: u32) -> String {
     out
 }
 
+/// niri's focus ring in the accent of the active mode (DESIGN.md, "Kontrast
+/// und Fokus"). Only the colours: width and the rest stay in the user's
+/// `config.kdl`, which also keeps the dark accent for when this file is
+/// missing.
+pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
+    let accent = theme.colors.accent;
+    let hex = format!("#{:02x}{:02x}{:02x}", accent.r, accent.g, accent.b);
+    format!(
+        "// Written by NIWOE settings. Changes here are overwritten.\n\
+         layout {{\n    focus-ring {{\n        active-color \"{hex}\"\n        \
+         inactive-color \"{hex}00\"\n    }}\n}}\n"
+    )
+}
+
+/// Hand the active mode's colours to niri.
+pub(crate) fn sync_appearance(theme: &niwoe_config::ThemeConfig) {
+    write("appearance", appearance_kdl(theme));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_focus_ring_takes_the_accent_of_the_mode() {
+        let mut manager = niwoe_config::ThemeManager::new();
+        for (mode, accent) in [("dark", "#6ea8ff"), ("light", "#1f5fd1")] {
+            manager.set_theme(mode).unwrap();
+            let kdl = appearance_kdl(&manager.current().config);
+            assert!(
+                kdl.contains(&format!("active-color \"{accent}\"")),
+                "{mode}: {kdl}"
+            );
+            assert!(kdl.contains(&format!("inactive-color \"{accent}00\"")));
+            assert!(kdl.contains("layout {") && kdl.contains("focus-ring {"));
+            assert!(!kdl.contains("width"));
+        }
+    }
 
     #[test]
     fn input_section_has_only_chosen_values() {

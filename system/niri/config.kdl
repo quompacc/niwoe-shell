@@ -44,8 +44,9 @@ layout {
     default-column-width { proportion 0.5; }
 
     // Focus frame: 2 px in the accent (DESIGN.md, "Kontrast und Fokus").
-    // #6ea8ff is the accent of the dark mode; the light mode's accent
-    // #1f5fd1 is not switched yet (the shell writes no colours for niri).
+    // The colours follow the mode: the shell writes the active mode's
+    // accent to generated/appearance.kdl (included below, it wins). The
+    // dark accent #6ea8ff here only holds while that file is missing.
     focus-ring {
         width 2
         active-color "#6ea8ff"
@@ -217,6 +218,7 @@ binds {
 // --- NIWOE-Einstellungen ------------------------------------------------------
 // Written by the NIWOE settings (crates/niwoe-shell/src/niri_settings.rs).
 // They come last so they win over the values above.
+include optional=true "generated/appearance.kdl"
 include optional=true "generated/outputs.kdl"
 include optional=true "generated/input.kdl"
 include optional=true "generated/cursor.kdl"

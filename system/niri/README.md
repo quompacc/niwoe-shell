@@ -18,7 +18,7 @@ Ausliefern wird beides später `niwoe-os`. Der Sitzungsstart liegt in
   liegt. Eine vorhandene Benutzerdatei wird nie überschrieben, auch nicht
   bei einem Update der Vorlage.
 - Was die Shell einstellt, steht nicht in dieser Datei, sondern in
-  `~/.config/niri/generated/{outputs,input,cursor,environment,workspaces}.kdl`.
+  `~/.config/niri/generated/{appearance,outputs,input,cursor,environment,workspaces}.kdl`.
   Die Vorlage bindet sie am Ende mit `include optional=true` ein, damit
   sie gewinnen. Neue Namen in `generated/` (siehe
   `crates/niwoe-shell/src/niri_settings.rs`) brauchen hier eine weitere
@@ -36,10 +36,12 @@ Inhalt in Kürze:
   Ebenen `niwoe-*` wäre doppelt und würde das ganze Rechteck weichzeichnen;
   die Vorlage schaltet für diese Ebenen nur den Schatten ab.
 - Fenster: Lücken 16, Ecken 12 (`Radius::lg`), Fokusrahmen 2 px im Akzent
-  des dunklen Modus `#6ea8ff`, kein Rand, kein Schatten, `prefer-no-csd`.
-  Im hellen Modus bleibt der Rahmen vorerst `#6ea8ff`; die Shell schreibt
-  für niri noch keine Farben (offener Punkt: eine Datei
-  `generated/appearance.kdl` je Modus).
+  des aktiven Modus, kein Rand, kein Schatten, `prefer-no-csd`. Die Farbe
+  schreibt die Shell beim Start und bei jedem Wechsel des Designs nach
+  `generated/appearance.kdl` (nur `layout { focus-ring { active-color …;
+  inactive-color … } }`, die Breite bleibt hier). niri mischt `layout` aus
+  allen Dateien, spätere Werte gewinnen; der dunkle Akzent `#6ea8ff` in
+  der Vorlage gilt nur, solange die Datei fehlt.
 - Start: PipeWire, `niwoe-shell` und `niwoe-polkit-agent`. Ihre Ausgaben
   gehen nach `~/.local/state/niwoe/` (`shell.log`, `polkit.log`), das Log
   von niri selbst schreibt `niwoe-session` nach `niri.log` daneben.

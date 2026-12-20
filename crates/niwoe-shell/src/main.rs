@@ -217,6 +217,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     niwoe_guard::report();
     activate_user_session();
     niri_settings::sync_from_config(&niwoe_config::NiwoeConfig::load());
+    niri_settings::sync_appearance(&shell.theme);
     niri_settings::write("environment", session_env::niri_kdl(session_env::vars()));
     shell.power.idle.install(event_loop.handle());
     shell
