@@ -10,6 +10,8 @@ pub(crate) struct Appearance {
     pub(crate) wallpaper_picker_rx: Option<std::sync::mpsc::Receiver<String>>,
     pub(crate) wallpaper_path: Option<String>,
     pub(crate) wallpaper_mode: niwoe_config::WallpaperMode,
+    /// The login shows the own wallpaper too (`crate::login_look`).
+    pub(crate) wallpaper_on_login: bool,
     pub(crate) cursor_size: u32,
     pub(crate) cursor_previews: crate::cursor::preview::CursorPreviews,
     pub(crate) cursor_themes: Vec<String>,

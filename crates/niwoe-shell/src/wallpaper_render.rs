@@ -22,6 +22,10 @@ pub(crate) struct Request {
     pub(crate) height: u32,
     /// Shown where the picture does not reach, and if nothing loads.
     pub(crate) background: Color,
+    /// Leave the look for the login as well (`crate::login_look`).
+    pub(crate) login: bool,
+    /// With the own wallpaper (blurred), not only the mode.
+    pub(crate) login_picture: bool,
 }
 
 type Slot = Arc<Mutex<Option<(u64, Frame)>>>;
@@ -83,6 +87,9 @@ fn render(request: &Request) -> Frame {
     );
     frame.backdrop = backdrop_of(&frame, frame.height);
     frame.bar_backdrop = backdrop_of(&frame, niwoe_tokens::Panel::DEFAULT.window_reservation());
+    if request.login {
+        crate::login_look::publish(request, &frame);
+    }
     frame
 }
 
@@ -129,6 +136,8 @@ mod tests {
                 width: 1920,
                 height: 1080,
                 background: Color::rgb(0, 0, 0),
+                login: false,
+                login_picture: false,
             });
             let frame = loop {
                 if let Some(frame) = renderer.take() {

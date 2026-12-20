@@ -296,6 +296,7 @@ fn test_tree_with_display(
             wallpaper_page: page,
             current_wallpaper: None,
             wallpaper_mode: WallpaperMode::Fill,
+            wallpaper_on_login: false,
             cursor_size: 24,
             cursor_previews: &crate::cursor::preview::CursorPreviews::default(),
             available_cursor_themes: &cursor_themes,
@@ -523,6 +524,31 @@ fn all_forty_wallpapers_have_pointer_and_keyboard_targets_across_pages() {
                     Some(id)
                 );
                 reached.insert(index);
+            }
+            for (id, _, _) in WALLPAPER_ON_LOGIN_OPTIONS {
+                let (_, area) = targets
+                    .iter()
+                    .find(|(target, _)| *target == id)
+                    .unwrap_or_else(|| panic!("{id} is clipped at {width}x{height}"));
+                let path = niwoe_ui::hit_test(
+                    &layout,
+                    niwoe_ui::PointerPosition {
+                        x: area.x + area.width / 2,
+                        y: area.y + area.height / 2,
+                    },
+                )
+                .unwrap();
+                assert_eq!(
+                    crate::widget_traversal::find_widget_at_path(root.as_ref(), &path)
+                        .and_then(|widget| widget.id()),
+                    Some(id)
+                );
+                assert_eq!(
+                    crate::widget_action::action_for_id(id),
+                    Some(crate::widget_action::WidgetAction::SetWallpaperOnLogin(
+                        id == "wallpaper-login-on"
+                    ))
+                );
             }
             assert_eq!(
                 targets

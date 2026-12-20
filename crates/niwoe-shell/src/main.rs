@@ -28,6 +28,7 @@ mod idle;
 mod input_settings;
 mod instance;
 mod launcher;
+mod login_look;
 mod network;
 mod network_popup;
 mod network_watch;

@@ -47,6 +47,15 @@ impl NiwoeShell {
                     self.draw_launcher(qh, RepaintReason::Pointer);
                 }
             }
+            WidgetAction::SetWallpaperOnLogin(show) => {
+                if self.appearance.wallpaper_on_login != show {
+                    self.appearance.wallpaper_on_login = show;
+                    niwoe_config::NiwoeConfig::save_wallpaper_on_login(show);
+                    // The wallpaper worker leaves or removes the login's copy.
+                    self.request_wallpaper();
+                }
+                self.draw_launcher(qh, RepaintReason::Pointer);
+            }
             WidgetAction::SetCursorSize(size) => {
                 if self.appearance.cursor_size != size {
                     self.appearance.cursor_size = size;

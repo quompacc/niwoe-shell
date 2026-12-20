@@ -34,6 +34,7 @@ impl NiwoeShell {
             | WidgetAction::ApplyWallpaperByIndex(_)
             | WidgetAction::PageWallpaper { .. }
             | WidgetAction::SetWallpaperMode(_)
+            | WidgetAction::SetWallpaperOnLogin(_)
             | WidgetAction::SetCursorSize(_)
             | WidgetAction::ApplyCursorThemeByIndex(_)
             | WidgetAction::SetIdleTimeout(_)
@@ -140,6 +141,7 @@ impl NiwoeShell {
             | WidgetAction::PageWallpaper { .. }
             | WidgetAction::ApplyWallpaperByIndex(_)
             | WidgetAction::SetWallpaperMode(_)
+            | WidgetAction::SetWallpaperOnLogin(_)
             | WidgetAction::SetCursorSize(_)
             | WidgetAction::ApplyCursorThemeByIndex(_)
             | WidgetAction::BrowseWallpaper => self.dispatch_appearance_action(qh, action),

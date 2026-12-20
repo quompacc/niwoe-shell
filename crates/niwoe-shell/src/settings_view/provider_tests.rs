@@ -62,6 +62,7 @@ fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box
             wallpaper_page: 0,
             current_wallpaper: None,
             wallpaper_mode: WallpaperMode::Fill,
+            wallpaper_on_login: false,
             cursor_size: 24,
             cursor_previews: &crate::cursor::preview::CursorPreviews::default(),
             available_cursor_themes: &[],

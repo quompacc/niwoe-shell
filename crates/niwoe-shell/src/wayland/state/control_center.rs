@@ -126,6 +126,7 @@ impl NiwoeShell {
             wallpaper_page: self.appearance.wallpaper_page,
             current_wallpaper: self.appearance.wallpaper_path.as_deref(),
             wallpaper_mode: self.appearance.wallpaper_mode,
+            wallpaper_on_login: self.appearance.wallpaper_on_login,
             cursor_size: self.appearance.cursor_size,
             cursor_previews: &self.appearance.cursor_previews,
             available_cursor_themes: &self.appearance.cursor_themes,

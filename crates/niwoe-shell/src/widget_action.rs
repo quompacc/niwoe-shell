@@ -44,6 +44,8 @@ pub(crate) enum WidgetAction {
         forward: bool,
     },
     SetWallpaperMode(niwoe_config::WallpaperMode),
+    /// Show the own wallpaper (blurred) on the login screen too.
+    SetWallpaperOnLogin(bool),
     SetCursorSize(u32),
     ApplyCursorThemeByIndex(usize),
     SetIdleTimeout(Option<u64>),
@@ -254,6 +256,8 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
             niwoe_config::WallpaperMode::Tile,
         )),
         "wallpaper-browse" => Some(WidgetAction::BrowseWallpaper),
+        "wallpaper-login-on" => Some(WidgetAction::SetWallpaperOnLogin(true)),
+        "wallpaper-login-off" => Some(WidgetAction::SetWallpaperOnLogin(false)),
         "pinned-add-open" => Some(WidgetAction::PinnedOpenAdd),
         "pinned-add-close" => Some(WidgetAction::PinnedCloseAdd),
         "idle-timeout-off" => Some(WidgetAction::SetIdleTimeout(None)),
