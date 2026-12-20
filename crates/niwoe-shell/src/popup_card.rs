@@ -14,7 +14,6 @@ use crate::{
     Painter, Rect, TextRenderer,
 };
 
-pub const POPUP_WIDTH: u32 = 280;
 pub const PAD_X: i32 = 16;
 pub const PAD_TOP: i32 = 14;
 pub const PAD_BOTTOM: i32 = 14;
@@ -338,7 +337,7 @@ pub fn draw_kv_row(
     value: &str,
     row_y: i32,
 ) {
-    let width = POPUP_WIDTH as i32;
+    let width = painter.width;
     let baseline = row_y + ROW_TEXT_BASELINE_OFFSET;
     painter.text_clipped(
         font,
@@ -374,7 +373,7 @@ pub fn draw_status_row(
     dot_color: Color,
     row_y: i32,
 ) {
-    let width = POPUP_WIDTH as i32;
+    let width = painter.width;
     let baseline = row_y + ROW_TEXT_BASELINE_OFFSET;
     painter.text_clipped(
         font,
@@ -426,7 +425,7 @@ pub fn draw_volume_row(
     muted: bool,
     row_y: i32,
 ) -> Rect {
-    let width = POPUP_WIDTH as i32;
+    let width = painter.width;
     let value_text = match (percent, muted) {
         (Some(v), true) => format!("{v}% stumm"),
         (Some(v), false) => format!("{v}%"),
@@ -527,7 +526,7 @@ pub fn draw_footer_link(
     height: i32,
     label: &str,
 ) -> Rect {
-    let width = POPUP_WIDTH as i32;
+    let width = painter.width;
     let text = format!("{label}  \u{203A}");
     let measured = font
         .borrow_mut()

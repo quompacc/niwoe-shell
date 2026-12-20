@@ -403,7 +403,7 @@ mod tests {
     fn popup_hit_test_returns_settings_link_in_network_detail_footer() {
         render(NetworkTab::Wifi, &[]);
         let h = crate::NETWORK_POPUP_HEIGHT;
-        let probe_x = (crate::popup_card::POPUP_WIDTH as f64) - 30.0;
+        let probe_x = (crate::NETWORK_POPUP_WIDTH as f64) - 30.0;
         let probe_y = (h as f64) - 18.0;
         assert_eq!(
             popup_hit_test(crate::NETWORK_POPUP_WIDTH, h, probe_x, probe_y),
