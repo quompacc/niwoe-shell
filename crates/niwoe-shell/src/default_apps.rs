@@ -205,6 +205,7 @@ impl DefaultAppCategory {
                 "mpv.desktop",
             ],
             Self::Pdf => &[
+                "org.gnome.Papers.desktop",
                 "org.gnome.Evince.desktop",
                 "org.kde.okular.desktop",
                 "xreader.desktop",
@@ -351,6 +352,34 @@ pub fn pick_file_manager_at(dir: String) -> (String, Vec<String>) {
         }
     }
     ("gio".to_string(), vec!["open".to_string(), home])
+}
+
+/// The installed program for `category`: the user's default from
+/// `mimeapps.list` when it is in `apps`, else the first installed one of
+/// [`DefaultAppCategory::preferred_desktop_ids`].
+pub(crate) fn installed_default(
+    category: DefaultAppCategory,
+    apps: &[niwoe_app_catalog::DesktopApp],
+) -> Option<&niwoe_app_catalog::DesktopApp> {
+    pick_installed(
+        query_default(category.representative_mime()).as_deref(),
+        category,
+        apps,
+    )
+}
+
+fn pick_installed<'a>(
+    chosen: Option<&str>,
+    category: DefaultAppCategory,
+    apps: &'a [niwoe_app_catalog::DesktopApp],
+) -> Option<&'a niwoe_app_catalog::DesktopApp> {
+    let by_id = |id: &str| apps.iter().find(|app| app.desktop_id == id);
+    chosen.and_then(by_id).or_else(|| {
+        category
+            .preferred_desktop_ids()
+            .iter()
+            .find_map(|id| by_id(id))
+    })
 }
 
 /// The default application for `mime`, from the `mimeapps.list` files.

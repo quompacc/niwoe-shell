@@ -113,3 +113,30 @@ fn index_apps_for_mime_returns_only_matching() {
     let none = idx.apps_for_mime("audio/mpeg");
     assert!(none.is_empty());
 }
+
+#[test]
+fn installed_default_prefers_the_users_choice_when_installed() {
+    let app = |id: &str| {
+        let raw = format!("[Desktop Entry]\nType=Application\nName={id}\nExec={id}\n");
+        let mut app = niwoe_app_catalog::DesktopApp::parse(&raw).unwrap();
+        app.desktop_id = format!("{id}.desktop");
+        app
+    };
+    let apps = [app("chromium"), app("firefox"), app("thunar")];
+    let web = DefaultAppCategory::WebBrowser;
+    let id = |app: Option<&niwoe_app_catalog::DesktopApp>| app.map(|a| a.desktop_id.clone());
+    assert_eq!(
+        id(pick_installed(Some("chromium.desktop"), web, &apps)).as_deref(),
+        Some("chromium.desktop")
+    );
+    // A default that is not installed falls back to the preference list.
+    assert_eq!(
+        id(pick_installed(Some("brave.desktop"), web, &apps)).as_deref(),
+        Some("firefox.desktop")
+    );
+    assert_eq!(
+        id(pick_installed(None, DefaultAppCategory::FileManager, &apps)).as_deref(),
+        Some("thunar.desktop")
+    );
+    assert!(pick_installed(None, DefaultAppCategory::Pdf, &apps).is_none());
+}

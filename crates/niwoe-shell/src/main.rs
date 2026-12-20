@@ -72,6 +72,7 @@ mod window_picker;
 mod workspace_settings;
 mod workspaces;
 
+use default_apps::DefaultAppCategory;
 use panel::PinnedApp;
 
 pub use draw::{Painter, TextRenderer};
@@ -151,26 +152,58 @@ pub const NOTIFICATION_TOP_MARGIN: i32 = niwoe_tokens::Notifications::DEFAULT.ed
 pub const NOTIFICATION_RIGHT_MARGIN: i32 = niwoe_tokens::Notifications::DEFAULT.edge_gap;
 pub const POWER_ARM_TIMEOUT_MS: u128 = 4000;
 
-const DEFAULT_PINNED_PROGRAMS: [(&str, &str, &str); 3] = [
+/// The Hub's tiles when the user pinned nothing: the terminal, then the
+/// default browser and file manager (`default_apps`, as Super+B and Super+E).
+const DEFAULT_PINNED: [(&str, Option<DefaultAppCategory>, &str); 3] = [
     // The terminal NIWOE starts (`launcher::terminal_program`): `$TERMINAL` or kitty.
-    ("Terminal", "", "utilities-terminal"),
-    ("Browser", "chromium", "chromium"),
-    ("Dateien", "nemo", "system-file-manager"),
+    ("Terminal", None, "utilities-terminal"),
+    (
+        "Browser",
+        Some(DefaultAppCategory::WebBrowser),
+        "web-browser",
+    ),
+    (
+        "Dateien",
+        Some(DefaultAppCategory::FileManager),
+        "system-file-manager",
+    ),
 ];
 
-pub(crate) fn default_pinned_apps() -> Vec<PinnedApp> {
-    DEFAULT_PINNED_PROGRAMS
+/// The default tiles for the installed `apps`. A browser or file manager
+/// that is not installed keeps its tile with no program; a click then says
+/// "Programm fehlt".
+pub(crate) fn default_pinned_apps(apps: &[launcher::DesktopApp]) -> Vec<PinnedApp> {
+    pinned_from_defaults(|category| default_apps::installed_default(category, apps))
+}
+
+fn pinned_from_defaults<'a>(
+    installed: impl Fn(DefaultAppCategory) -> Option<&'a launcher::DesktopApp>,
+) -> Vec<PinnedApp> {
+    DEFAULT_PINNED
         .into_iter()
-        .map(|(label, program, icon)| PinnedApp {
-            label: label.to_string(),
-            program: if program.is_empty() {
-                launcher::terminal_program().unwrap_or_else(|| launcher::TERMINAL.to_string())
-            } else {
-                program.to_string()
-            },
-            args: vec![],
-            terminal: false,
-            icon_name: Some(icon.to_string()),
+        .map(|(label, category, icon)| {
+            let (program, args, icon) = match category {
+                None => (
+                    launcher::terminal_program().unwrap_or_else(|| launcher::TERMINAL.to_string()),
+                    Vec::new(),
+                    icon.to_string(),
+                ),
+                Some(category) => match installed(category) {
+                    Some(app) => (
+                        app.program.clone(),
+                        app.args.clone(),
+                        app.icon_name.clone().unwrap_or_else(|| icon.to_string()),
+                    ),
+                    None => (String::new(), Vec::new(), icon.to_string()),
+                },
+            };
+            PinnedApp {
+                label: label.to_string(),
+                program,
+                args,
+                terminal: false,
+                icon_name: Some(icon),
+            }
         })
         .collect()
 }
@@ -407,7 +440,7 @@ fn insert_notifications_source(
 
 #[cfg(test)]
 mod tests {
-    use super::{default_pinned_apps, NETWORK_POPUP_RIGHT_MARGIN, WORKSPACE_POPUP_LEFT_MARGIN};
+    use super::{pinned_from_defaults, NETWORK_POPUP_RIGHT_MARGIN, WORKSPACE_POPUP_LEFT_MARGIN};
 
     #[test]
     fn workspace_and_quick_settings_align_below_their_panel_groups() {
@@ -421,23 +454,43 @@ mod tests {
     }
 
     #[test]
-    fn default_pinned_apps_contains_expected_entries() {
-        let pinned = default_pinned_apps();
+    fn default_pinned_apps_follow_the_installed_defaults() {
+        let app = |id: &str, exec: &str, icon: &str| {
+            let raw = format!(
+                "[Desktop Entry]\nType=Application\nName={id}\nExec={exec} %u\nIcon={icon}\n"
+            );
+            let mut app = crate::launcher::DesktopApp::parse(&raw).unwrap();
+            app.desktop_id = format!("{id}.desktop");
+            app
+        };
+        let apps = [
+            app("chromium", "chromium", "chromium"),
+            app("firefox", "/usr/lib/firefox/firefox", "firefox"),
+            app("thunar", "thunar", "org.xfce.thunar"),
+        ];
+        // As without a mimeapps.list: the first installed of each list.
+        let pinned = pinned_from_defaults(|category| {
+            category
+                .preferred_desktop_ids()
+                .iter()
+                .find_map(|id| apps.iter().find(|app| app.desktop_id == *id))
+        });
         assert_eq!(pinned.len(), 3);
         assert_eq!(pinned[0].label, "Terminal");
         assert_eq!(pinned[0].icon_name.as_deref(), Some("utilities-terminal"));
-        assert_eq!(pinned[1].label, "Browser");
-        assert_eq!(pinned[2].label, "Dateien");
-        assert_eq!(pinned[2].icon_name.as_deref(), Some("system-file-manager"));
-
-        assert_eq!(
-            pinned
-                .iter()
-                .skip(1)
-                .map(|app| app.program.as_str())
-                .collect::<Vec<_>>(),
-            ["chromium", "nemo"]
-        );
         assert!(!pinned[0].program.is_empty());
+        // Firefox comes before Chromium in the browser list.
+        assert_eq!(pinned[1].label, "Browser");
+        assert_eq!(pinned[1].program, "/usr/lib/firefox/firefox");
+        assert_eq!(pinned[1].icon_name.as_deref(), Some("firefox"));
+        assert_eq!(pinned[2].label, "Dateien");
+        assert_eq!(pinned[2].program, "thunar");
+        assert_eq!(pinned[2].icon_name.as_deref(), Some("org.xfce.thunar"));
+
+        // Nothing installed: the tiles stay, without a program.
+        let none = pinned_from_defaults(|_| None);
+        assert_eq!(none[1].program, "");
+        assert_eq!(none[1].icon_name.as_deref(), Some("web-browser"));
+        assert_eq!(none[2].icon_name.as_deref(), Some("system-file-manager"));
     }
 }

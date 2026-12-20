@@ -70,7 +70,7 @@ pub(crate) fn initialize(
     let launcher_apps = launcher::DesktopApp::load_system();
 
     let pinned_apps: Vec<panel::PinnedApp> = if niwoe_config.panel.pinned.is_empty() {
-        default_pinned_apps()
+        default_pinned_apps(&launcher_apps)
     } else {
         niwoe_config
             .panel

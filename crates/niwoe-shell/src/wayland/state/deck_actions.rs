@@ -49,18 +49,7 @@ impl NiwoeShell {
                 crate::launcher::DesktopApp::new("Terminal".into(), vec![program], false)
             }),
             Some(category) => {
-                let preferred = crate::default_apps::query_default(category.representative_mime());
-                let apps = &self.launcher.state.apps;
-                preferred
-                    .as_ref()
-                    .and_then(|id| apps.iter().find(|app| &app.desktop_id == id))
-                    .or_else(|| {
-                        category
-                            .preferred_desktop_ids()
-                            .iter()
-                            .find_map(|id| apps.iter().find(|app| app.desktop_id == *id))
-                    })
-                    .cloned()
+                crate::default_apps::installed_default(category, &self.launcher.state.apps).cloned()
             }
         };
         if let Some(app) = app {
