@@ -148,7 +148,7 @@ impl NiwoeShell {
                             &terminal,
                         );
                     }
-                    None => tracing::warn!("desktop menu: no terminal emulator found"),
+                    None => self.shell_notice(qh, crate::launcher::TERMINAL_MISSING),
                 }
             }
             DesktopContextMenuAction::Launcher => {

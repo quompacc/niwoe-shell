@@ -41,6 +41,7 @@ impl NiwoeShell {
 
     pub(crate) fn launch_default_app(
         &mut self,
+        qh: &QueueHandle<Self>,
         category: Option<crate::default_apps::DefaultAppCategory>,
     ) {
         let app = match category {
@@ -64,6 +65,8 @@ impl NiwoeShell {
         };
         if let Some(app) = app {
             crate::launcher::LauncherState::launch_desktop_app(app);
+        } else if category.is_none() {
+            self.shell_notice(qh, crate::launcher::TERMINAL_MISSING);
         } else {
             tracing::warn!(?category, "no installed default application found");
         }

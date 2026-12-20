@@ -112,13 +112,13 @@ mod tests {
     #[test]
     fn parse_extracts_names_of_updates_only() {
         let out = "\
-foot-1.21.0_1 update x86_64 https://repo-default.voidlinux.org/current 1180160 512000
+kitty-0.48.0_1 update x86_64 https://repo-default.voidlinux.org/current 1180160 512000
 libfoo2-2.0_1 install x86_64 https://repo-default.voidlinux.org/current 20480 8192
 xdg-desktop-portal-gtk-1.15.2_1 update x86_64 https://repo-default.voidlinux.org/current 300000 90000
 ";
         assert_eq!(
             parse_updates(out),
-            vec!["foot".to_string(), "xdg-desktop-portal-gtk".to_string()]
+            vec!["kitty".to_string(), "xdg-desktop-portal-gtk".to_string()]
         );
     }
 

@@ -11,6 +11,10 @@ use std::time::{Duration, Instant};
 /// authoritative.
 pub const DEFAULT_EXPIRE_MS: i32 = niwoe_tokens::Notifications::DEFAULT.default_expire_ms as i32;
 
+/// The id of the shell's own notices. The dbus side counts up from 1 and
+/// never gets here.
+pub const SHELL_NOTICE_ID: u32 = u32::MAX;
+
 /// `urgency` hint from the freedesktop spec.
 /// 0 = low, 1 = normal, 2 = critical. Anything else maps to Normal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

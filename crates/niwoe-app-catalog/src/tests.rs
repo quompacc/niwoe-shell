@@ -67,7 +67,7 @@ fn helper_and_broken_standalone_entries_are_not_launcher_apps() {
         assert!(!is_primary_launcher_entry(desktop_id));
     }
     for desktop_id in [
-        "foot.desktop",
+        "kitty.desktop",
         "thunar.desktop",
         "org.gnome.Calculator.desktop",
         "org.gnome.TextEditor.desktop",

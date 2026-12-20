@@ -68,9 +68,9 @@ pub(crate) fn app_command(program: &str, args: &[String], terminal: bool) -> Opt
     Some(cmd)
 }
 
-/// The terminal NIWOE starts: `$TERMINAL`, else kitty (NIWOE's terminal,
-/// `system/kitty/`), else the first other one installed; foot is the
-/// fallback when kitty is missing.
+/// The terminal NIWOE starts: `$TERMINAL` when the user chose one, else
+/// kitty, NIWOE's terminal (`system/kitty/`). There is no other fallback:
+/// when kitty is missing the shell says so ([`TERMINAL_MISSING`]).
 pub(crate) fn terminal_program() -> Option<String> {
     pick_terminal(
         env::var("TERMINAL").ok(),
@@ -78,24 +78,19 @@ pub(crate) fn terminal_program() -> Option<String> {
     )
 }
 
-const TERMINALS: [&str; 8] = [
-    "kitty",
-    "foot",
-    "alacritty",
-    "wezterm",
-    "ghostty",
-    "kgx",
-    "konsole",
-    "xterm",
-];
+/// NIWOE's terminal.
+pub(crate) const TERMINAL: &str = "kitty";
+
+/// Title and text of the notice when no terminal can be started.
+pub(crate) const TERMINAL_MISSING: (&str, &str) = (
+    "Kein Terminal",
+    "kitty ist nicht installiert. Nachinstallieren mit: sudo xbps-install kitty",
+);
 
 fn pick_terminal(chosen: Option<String>, installed: impl Fn(&str) -> bool) -> Option<String> {
-    chosen.filter(|value| !value.trim().is_empty()).or_else(|| {
-        TERMINALS
-            .into_iter()
-            .find(|candidate| installed(candidate))
-            .map(str::to_string)
-    })
+    chosen
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| installed(TERMINAL).then(|| TERMINAL.to_string()))
 }
 
 #[cfg(test)]
@@ -103,12 +98,9 @@ mod terminal_tests {
     use super::pick_terminal;
 
     #[test]
-    fn kitty_comes_first_and_foot_stands_in_for_it() {
+    fn terminal_is_the_users_choice_or_kitty_and_nothing_else() {
         assert_eq!(pick_terminal(None, |_| true).as_deref(), Some("kitty"));
-        assert_eq!(
-            pick_terminal(None, |name| name != "kitty").as_deref(),
-            Some("foot")
-        );
+        assert_eq!(pick_terminal(None, |name| name != "kitty"), None);
         assert_eq!(
             pick_terminal(Some("alacritty".into()), |_| true).as_deref(),
             Some("alacritty")

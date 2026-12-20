@@ -37,7 +37,8 @@ pub(crate) fn insert_source(
             loop {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
-                        let result = read_command(&mut stream).and_then(|c| shell.run_control(c));
+                        let result =
+                            read_command(&mut stream).and_then(|c| shell.run_control(&qh, c));
                         if let Err(error) = &result {
                             tracing::warn!("niwoe-ctl command failed: {error}");
                         }
@@ -153,7 +154,11 @@ fn read_command(stream: &mut UnixStream) -> Result<Command, String> {
 }
 
 impl NiwoeShell {
-    pub(crate) fn run_control(&mut self, command: Command) -> Result<(), String> {
+    pub(crate) fn run_control(
+        &mut self,
+        qh: &wayland_client::QueueHandle<NiwoeShell>,
+        command: Command,
+    ) -> Result<(), String> {
         match command {
             Command::HubToggle => self.toggle_launcher(),
             Command::QuickSettingsToggle => self.toggle_network_popup(CommitReason::Input),
@@ -164,11 +169,14 @@ impl NiwoeShell {
                     return Err("niwoe-lock konnte nicht gestartet werden".into());
                 }
             }
-            Command::Launch(target) => self.launch_default_app(match target {
-                LaunchTarget::Terminal => None,
-                LaunchTarget::Browser => Some(DefaultAppCategory::WebBrowser),
-                LaunchTarget::Files => Some(DefaultAppCategory::FileManager),
-            }),
+            Command::Launch(target) => self.launch_default_app(
+                qh,
+                match target {
+                    LaunchTarget::Terminal => None,
+                    LaunchTarget::Browser => Some(DefaultAppCategory::WebBrowser),
+                    LaunchTarget::Files => Some(DefaultAppCategory::FileManager),
+                },
+            ),
         }
         Ok(())
     }

@@ -203,7 +203,7 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
         height,
         PanelInputs {
             width,
-            window_entries: &[window("foot · ~/Projekte/niwoe-shell")],
+            window_entries: &[window("kitty · ~/Projekte/niwoe-shell")],
             network_state: &NetworkState::Disconnected,
             audio_snapshot: &audio,
             status_notifier_items: &[],
@@ -367,7 +367,7 @@ fn the_title_of_the_active_window_fits_its_island() {
         island_rects(&root)[0].w
     };
     let bare = island_width(&[], 1280);
-    assert!(island_width(&[window("foot")], 1280) > bare);
+    assert!(island_width(&[window("kitty")], 1280) > bare);
     let long = "a very long window title ".repeat(20);
     let with_long = island_width(&[window(&long)], 1280);
     assert!(with_long - bare <= PanelTokens::DEFAULT.title_max_width + DIVIDER_W + 8);
@@ -433,7 +433,7 @@ fn panel_targets_stay_apart_and_centred_across_viewports() {
                     active,
                     9,
                     &NO_WINDOWS,
-                    &[window("foot")],
+                    &[window("kitty")],
                     &DEFAULT_MODULES,
                     &theme,
                 );

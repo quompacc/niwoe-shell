@@ -45,7 +45,7 @@ impl NiwoeShell {
             ClickAction::FocusWindow(id) => {
                 self.niri_focus_window(&id);
             }
-            ClickAction::LaunchPinnedApp(idx) => self.launch_or_focus_pinned_app(idx),
+            ClickAction::LaunchPinnedApp(idx) => self.launch_or_focus_pinned_app(qh, idx),
             ClickAction::ToggleLauncher => self.toggle_launcher_from_panel(qh),
             ClickAction::OpenHubSearch => {
                 if !self.launcher.state.open {
@@ -126,13 +126,22 @@ impl NiwoeShell {
 
     /// A pinned app brings back its minimized window on this workspace, or
     /// starts anew.
-    fn launch_or_focus_pinned_app(&mut self, idx: usize) {
+    fn launch_or_focus_pinned_app(&mut self, qh: &QueueHandle<Self>, idx: usize) {
         let Some(app) = self.bar.pinned_apps.get(idx).cloned() else {
             return;
         };
         let ws = self.panel_active_workspace();
         if let Some(id) = first_minimized_pinned_app_window_id(&app, &self.compositor.windows, ws) {
             self.niri_focus_window(&id);
+            return;
+        }
+        if !crate::spawn::is_executable_available(&app.program) {
+            let notice = if app.program == crate::launcher::TERMINAL {
+                crate::launcher::TERMINAL_MISSING
+            } else {
+                ("Programm fehlt", "Das angeheftete Programm ist nicht installiert.")
+            };
+            self.shell_notice(qh, notice);
             return;
         }
         if let Some(cmd) = crate::launcher::app_command(&app.program, &app.args, app.terminal) {

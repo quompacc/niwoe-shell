@@ -40,6 +40,23 @@ impl NiwoeShell {
         self.draw_panel(qh, RepaintReason::Ipc);
     }
 
+    /// A notice from the shell itself, e.g. when a program it should start
+    /// is missing. It has one fixed id, so a repeated notice replaces the
+    /// previous one instead of piling up.
+    pub(crate) fn shell_notice(&mut self, qh: &QueueHandle<Self>, (title, body): (&str, &str)) {
+        tracing::warn!(title, body, "shell notice");
+        let notice = crate::notifications::Notification {
+            id: crate::notifications::state::SHELL_NOTICE_ID,
+            app: "NIWOE".into(),
+            title: title.into(),
+            body: body.into(),
+            urgency: crate::notifications::state::Urgency::Normal,
+            created_at: std::time::Instant::now(),
+            expires_in: crate::notifications::state::expires_in_from_timeout(-1),
+        };
+        self.notification_arrived(qh, notice);
+    }
+
     pub(crate) fn notification_closed(&mut self, qh: &QueueHandle<Self>, id: u32) {
         self.notifications.center.close(id);
         self.refresh_notifications(qh, RepaintReason::Ipc);

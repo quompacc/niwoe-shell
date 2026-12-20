@@ -87,8 +87,8 @@ fn actions_are_described_and_grouped() {
         (
             "Mod+T",
             "spawn",
-            &["/usr/bin/foot"],
-            "foot starten",
+            &["/usr/bin/kitty"],
+            "kitty starten",
             Group::Programs,
         ),
         (

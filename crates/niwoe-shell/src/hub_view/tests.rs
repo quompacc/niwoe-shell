@@ -35,7 +35,7 @@ fn windows(n: usize) -> Vec<WindowInfo> {
             id: format!("w{i}"),
             workspace: 1 + i as u8 % 2,
             title: format!("Dokument {i}"),
-            app_id: Some("foot".into()),
+            app_id: Some("kitty".into()),
             minimized: false,
         })
         .collect()

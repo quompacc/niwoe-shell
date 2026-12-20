@@ -18,7 +18,7 @@ fn window(id: u64, workspace_id: u64, focused: bool) -> Window {
     serde_json::from_value(serde_json::json!({
         "id": id,
         "title": format!("Fenster {id}"),
-        "app_id": "foot",
+        "app_id": "kitty",
         "pid": null,
         "workspace_id": workspace_id,
         "is_focused": focused,

@@ -6,7 +6,7 @@ fn window(id: &str, workspace: u8, title: &str) -> WindowInfo {
         id: id.into(),
         workspace,
         title: title.into(),
-        app_id: Some("foot".into()),
+        app_id: Some("kitty".into()),
         minimized: false,
     }
 }
@@ -94,7 +94,7 @@ fn workspace_labels_prefer_niri_names() {
     assert_eq!(workspace_label(2, &named), "Bereich 2");
     let w = window("1", 2, "");
     assert_eq!(window_detail(&w, &named), "Bereich 2");
-    assert_eq!(window_name(&w), "foot");
+    assert_eq!(window_name(&w), "kitty");
 }
 
 #[test]

@@ -94,7 +94,7 @@ fn includes_follow_niris_order_and_paths() {
     dir.write("parts/more.kdl", "binds { Mod+M { maximize-column; } }");
     let main = dir.write(
         "config.kdl",
-        "binds {\n Mod+Q { close-window; }\n Mod+T { spawn \"foot\"; }\n}\n\
+        "binds {\n Mod+Q { close-window; }\n Mod+T { spawn \"kitty\"; }\n}\n\
          include \"parts/keys.kdl\"\n\
          include optional=true \"generated/missing.kdl\"\n\
          include \"~/mine.kdl\"\n\

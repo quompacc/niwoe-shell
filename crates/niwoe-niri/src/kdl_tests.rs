@@ -13,14 +13,14 @@ fn s(text: &str) -> Value {
 #[test]
 fn nodes_carry_arguments_properties_and_children() {
     let node =
-        one(r#"Mod+T repeat=false hotkey-overlay-title="Terminal" { spawn "foot" "-e" "htop"; }"#);
+        one(r#"Mod+T repeat=false hotkey-overlay-title="Terminal" { spawn "kitty" "-e" "htop"; }"#);
     assert_eq!(node.name, "Mod+T");
     assert!(node.args.is_empty());
     assert_eq!(node.prop("repeat"), Some(&Value::Bool(false)));
     assert_eq!(node.prop("hotkey-overlay-title"), Some(&s("Terminal")));
     assert_eq!(node.children.len(), 1);
     assert_eq!(node.children[0].name, "spawn");
-    assert_eq!(node.children[0].args, [s("foot"), s("-e"), s("htop")]);
+    assert_eq!(node.children[0].args, [s("kitty"), s("-e"), s("htop")]);
 }
 
 #[test]

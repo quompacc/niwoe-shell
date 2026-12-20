@@ -31,7 +31,7 @@ pub struct Bind {
     pub title: Title,
     /// The action's name, e.g. `spawn` or `focus-workspace`.
     pub action: String,
-    /// The action's arguments as text (`spawn "foot"` → `["foot"]`).
+    /// The action's arguments as text (`spawn "kitty"` → `["kitty"]`).
     pub args: Vec<String>,
     /// The action's properties (`next-window filter="app-id"`).
     pub props: Vec<(String, String)>,

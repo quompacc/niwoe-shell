@@ -16,7 +16,7 @@ fn workspace(id: u64, idx: u8, focused: bool) -> niwoe_niri::Workspace {
 
 fn window(id: u64, workspace_id: u64, focused: bool) -> niwoe_niri::Window {
     serde_json::from_value(serde_json::json!({
-        "id": id, "title": format!("T{id}"), "app_id": "foot", "pid": null,
+        "id": id, "title": format!("T{id}"), "app_id": "kitty", "pid": null,
         "workspace_id": workspace_id, "is_focused": focused, "is_floating": false,
         "is_urgent": false,
         "layout": {"pos_in_scrolling_layout": null, "tile_size": [1.0, 1.0],
