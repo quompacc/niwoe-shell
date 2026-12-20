@@ -36,6 +36,12 @@ impl PowerProfile {
         }
     }
 
+    /// The profile after this one in `ALL`, wrapping around.
+    pub fn next(self) -> Self {
+        let idx = Self::ALL.iter().position(|&p| p == self).unwrap_or(0);
+        Self::ALL[(idx + 1) % Self::ALL.len()]
+    }
+
     pub fn from_daemon(value: &str) -> Option<Self> {
         match value.trim() {
             "power-saver" => Some(PowerProfile::Eco),
@@ -87,5 +93,12 @@ mod tests {
             assert_eq!(PowerProfile::from_daemon(p.daemon_id()), Some(p));
         }
         assert_eq!(PowerProfile::from_daemon("nonsense"), None);
+    }
+
+    #[test]
+    fn next_cycles_through_every_profile_and_wraps() {
+        assert_eq!(PowerProfile::Eco.next(), PowerProfile::Standard);
+        assert_eq!(PowerProfile::Standard.next(), PowerProfile::Performance);
+        assert_eq!(PowerProfile::Performance.next(), PowerProfile::Eco);
     }
 }

@@ -10,3 +10,28 @@ fn panel_global_activation_point_uses_top_panel_y() {
     );
 }
 
+
+#[test]
+fn a_bar_click_keeps_only_the_popup_it_toggles() {
+    use super::{click_keeps, BarPopup};
+    use crate::ClickAction;
+    let popups = [
+        BarPopup::Calendar,
+        BarPopup::Workspaces,
+        BarPopup::StatusMenu,
+        BarPopup::Audio,
+    ];
+    for (action, kept) in [
+        (ClickAction::Clock, Some(BarPopup::Calendar)),
+        (ClickAction::ToggleWorkspacePopup, Some(BarPopup::Workspaces)),
+        (ClickAction::ToggleNetworkPopup, Some(BarPopup::StatusMenu)),
+        (ClickAction::ToggleSessionMenu, Some(BarPopup::StatusMenu)),
+        (ClickAction::ToggleAudioPopup, Some(BarPopup::Audio)),
+        (ClickAction::TakeScreenshot, None),
+        (ClickAction::SwitchWorkspace(2), None),
+    ] {
+        for popup in popups {
+            assert_eq!(click_keeps(&action, popup), kept == Some(popup), "{action:?} {popup:?}");
+        }
+    }
+}

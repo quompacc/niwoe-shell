@@ -35,141 +35,55 @@ impl NiwoeShell {
     }
 
     pub(crate) fn handle_panel_click(&mut self, qh: &QueueHandle<Self>, action: ClickAction) {
-        if self.calendar.open && !matches!(action, ClickAction::Clock) {
-            self.close_calendar_popup(CommitReason::Input);
-        }
-        if self.workspace_popup.open && !matches!(action, ClickAction::ToggleWorkspacePopup) {
-            self.close_workspace_popup(CommitReason::Input);
-        }
-        if self.shared_popup.is_network()
-            && !matches!(
-                action,
-                ClickAction::ToggleNetworkPopup | ClickAction::ToggleSessionMenu
-            )
-        {
-            self.close_network_popup(CommitReason::Input);
-        }
-        if self.shared_popup.is_audio() && !matches!(action, ClickAction::ToggleAudioPopup) {
-            self.close_audio_popup(CommitReason::Input);
-        }
-
+        self.close_popups_left_by(&action);
         match action {
             ClickAction::WorkspacePage(_) => {}
             ClickAction::SwitchWorkspace(workspace) => {
-                if self.compositor.active_workspace != workspace {
-                    debug!(
-                        "active workspace changed: old={} new={} (panel click)",
-                        self.compositor.active_workspace, workspace
-                    );
-                    self.compositor.workspace_indicator_dirty = true;
-                }
-                self.compositor.active_workspace = workspace;
-                self.niri_focus_workspace(workspace);
+                self.set_active_workspace(workspace, "panel click");
                 self.draw_panel(qh, RepaintReason::Pointer);
             }
             ClickAction::FocusWindow(id) => {
                 self.niri_focus_window(&id);
             }
-            ClickAction::LaunchPinnedApp(idx) => {
-                if let Some(app) = self.bar.pinned_apps.get(idx).cloned() {
-                    let ws = self.panel_active_workspace();
-                    if let Some(id) = first_minimized_pinned_app_window_id(&app, &self.compositor.windows, ws)
-                    {
-                        self.niri_focus_window(&id);
-                        return;
-                    }
-
-                    if let Some(cmd) =
-                        crate::launcher::app_command(&app.program, &app.args, app.terminal)
-                    {
-                        crate::spawn::detached_logged(cmd, &app.program);
-                    }
-                }
-            }
-            ClickAction::ToggleLauncher => {
-                tracing::info!("panel click: ToggleLauncher (registered)");
-                self.toggle_launcher();
-                self.draw_panel(qh, RepaintReason::Pointer);
-                if self.launcher.state.open {
-                    self.draw_launcher(qh, RepaintReason::Pointer);
-                } else {
-                    self.unmap_launcher(CommitReason::Input);
-                }
-            }
+            ClickAction::LaunchPinnedApp(idx) => self.launch_or_focus_pinned_app(idx),
+            ClickAction::ToggleLauncher => self.toggle_launcher_from_panel(qh),
             ClickAction::OpenHubSearch => {
                 if !self.launcher.state.open {
                     self.toggle_launcher();
                 }
                 self.launcher.hub_search_active = true;
-                self.draw_panel(qh, RepaintReason::Pointer);
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_panel_and_launcher(qh);
             }
             ClickAction::ToggleWorkspacePopup => {
                 self.toggle_workspace_popup(CommitReason::Input);
-                self.draw_panel(qh, RepaintReason::Pointer);
-                if self.workspace_popup.open {
-                    self.draw_workspace_popup(qh, RepaintReason::Pointer);
-                }
+                let open = self.workspace_popup.open;
+                self.draw_panel_and_popup(qh, open, Self::draw_workspace_popup);
             }
             ClickAction::ToggleNotificationHistory => self.toggle_notification_history(qh),
             ClickAction::ToggleNetworkPopup => self.toggle_status_menu(qh, false),
             ClickAction::ToggleSessionMenu => self.toggle_status_menu(qh, true),
             ClickAction::ToggleAudioPopup => {
                 self.toggle_audio_popup(CommitReason::Input);
-                self.draw_panel(qh, RepaintReason::Pointer);
-                if self.shared_popup.is_audio() {
-                    self.draw_audio_popup(qh, RepaintReason::Pointer);
-                }
+                let open = self.shared_popup.is_audio();
+                self.draw_panel_and_popup(qh, open, Self::draw_audio_popup);
             }
-            ClickAction::CyclePowerProfile => {
-                use crate::power_profile::{self, PowerProfile};
-                let order = PowerProfile::ALL;
-                let current = power_profile::current().unwrap_or(PowerProfile::Standard);
-                let idx = order.iter().position(|&p| p == current).unwrap_or(0);
-                let next = order[(idx + 1) % order.len()];
-                let applied = if power_profile::set(next) {
-                    next
-                } else {
-                    current
-                };
-                self.power.profile = Some(applied);
-                self.show_power_profile_osd(qh, applied.label().to_string());
-            }
+            ClickAction::CyclePowerProfile => self.cycle_power_profile(qh),
             ClickAction::OpenSoundSettings => {
                 self.open_sound_settings_from_tray(CommitReason::Input);
-                self.draw_panel(qh, RepaintReason::Pointer);
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_panel_and_launcher(qh);
             }
             ClickAction::OpenNetworkSettings => {
                 self.open_network_settings_from_tray(CommitReason::Input);
-                self.draw_panel(qh, RepaintReason::Pointer);
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_panel_and_launcher(qh);
             }
             ClickAction::CloseStatusNotifierMenu => {
                 self.close_status_notifier_menu(CommitReason::Input);
             }
-            ClickAction::ActivateStatusNotifierItem(idx) => {
-                if let Some(item) = self.tray.items.get(idx) {
-                    let point = panel_global_activation_point(
-                        self.seat.pointer_position,
-                        self.panel_output_height_fallback(),
-                    );
-                    tracing::info!(
-                        idx,
-                        service = %item.service,
-                        x = point.x,
-                        y = point.y,
-                        "status-notifier: panel item clicked"
-                    );
-                    status_notifier::activate_item(item.clone(), point, self.tray.tx.clone());
-                }
-            }
+            ClickAction::ActivateStatusNotifierItem(idx) => self.activate_tray_item(idx),
             ClickAction::Clock => {
                 self.toggle_calendar_popup(CommitReason::Input);
-                self.draw_panel(qh, RepaintReason::Pointer);
-                if self.calendar.open {
-                    self.draw_calendar_popup(qh, RepaintReason::Pointer);
-                }
+                let open = self.calendar.open;
+                self.draw_panel_and_popup(qh, open, Self::draw_calendar_popup);
             }
             ClickAction::TakeScreenshot => {
                 self.niri_screenshot();
@@ -178,6 +92,114 @@ impl NiwoeShell {
                 self.open_settings_category(qh, self.settings.category);
             }
         }
+    }
+
+    /// A click on the bar closes every bar popup except the one it toggles.
+    fn close_popups_left_by(&mut self, action: &ClickAction) {
+        if self.calendar.open && !click_keeps(action, BarPopup::Calendar) {
+            self.close_calendar_popup(CommitReason::Input);
+        }
+        if self.workspace_popup.open && !click_keeps(action, BarPopup::Workspaces) {
+            self.close_workspace_popup(CommitReason::Input);
+        }
+        if self.shared_popup.is_network() && !click_keeps(action, BarPopup::StatusMenu) {
+            self.close_network_popup(CommitReason::Input);
+        }
+        if self.shared_popup.is_audio() && !click_keeps(action, BarPopup::Audio) {
+            self.close_audio_popup(CommitReason::Input);
+        }
+    }
+
+    /// Switch niri to `workspace` and mark the bar's indicator for a redraw
+    /// when that changes the active one; `source` names the click in the log.
+    fn set_active_workspace(&mut self, workspace: u8, source: &str) {
+        if self.compositor.active_workspace != workspace {
+            debug!(
+                "active workspace changed: old={} new={} ({})",
+                self.compositor.active_workspace, workspace, source
+            );
+            self.compositor.workspace_indicator_dirty = true;
+        }
+        self.compositor.active_workspace = workspace;
+        self.niri_focus_workspace(workspace);
+    }
+
+    /// A pinned app brings back its minimized window on this workspace, or
+    /// starts anew.
+    fn launch_or_focus_pinned_app(&mut self, idx: usize) {
+        let Some(app) = self.bar.pinned_apps.get(idx).cloned() else {
+            return;
+        };
+        let ws = self.panel_active_workspace();
+        if let Some(id) = first_minimized_pinned_app_window_id(&app, &self.compositor.windows, ws) {
+            self.niri_focus_window(&id);
+            return;
+        }
+        if let Some(cmd) = crate::launcher::app_command(&app.program, &app.args, app.terminal) {
+            crate::spawn::detached_logged(cmd, &app.program);
+        }
+    }
+
+    fn toggle_launcher_from_panel(&mut self, qh: &QueueHandle<Self>) {
+        tracing::info!("panel click: ToggleLauncher (registered)");
+        self.toggle_launcher();
+        self.draw_panel(qh, RepaintReason::Pointer);
+        if self.launcher.state.open {
+            self.draw_launcher(qh, RepaintReason::Pointer);
+        } else {
+            self.unmap_launcher(CommitReason::Input);
+        }
+    }
+
+    /// After a bar button toggled its popup: the bar shows the button's new
+    /// state, and the popup is drawn if it is now open.
+    fn draw_panel_and_popup(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        popup_open: bool,
+        draw_popup: fn(&mut Self, &QueueHandle<Self>, RepaintReason),
+    ) {
+        self.draw_panel(qh, RepaintReason::Pointer);
+        if popup_open {
+            draw_popup(self, qh, RepaintReason::Pointer);
+        }
+    }
+
+    fn draw_panel_and_launcher(&mut self, qh: &QueueHandle<Self>) {
+        self.draw_panel(qh, RepaintReason::Pointer);
+        self.draw_launcher(qh, RepaintReason::Pointer);
+    }
+
+    /// Step to the next power profile; the OSD shows the one in effect.
+    fn cycle_power_profile(&mut self, qh: &QueueHandle<Self>) {
+        use crate::power_profile::{self, PowerProfile};
+        let current = power_profile::current().unwrap_or(PowerProfile::Standard);
+        let next = current.next();
+        let applied = if power_profile::set(next) {
+            next
+        } else {
+            current
+        };
+        self.power.profile = Some(applied);
+        self.show_power_profile_osd(qh, applied.label().to_string());
+    }
+
+    fn activate_tray_item(&mut self, idx: usize) {
+        let Some(item) = self.tray.items.get(idx) else {
+            return;
+        };
+        let point = panel_global_activation_point(
+            self.seat.pointer_position,
+            self.panel_output_height_fallback(),
+        );
+        tracing::info!(
+            idx,
+            service = %item.service,
+            x = point.x,
+            y = point.y,
+            "status-notifier: panel item clicked"
+        );
+        status_notifier::activate_item(item.clone(), point, self.tray.tx.clone());
     }
 
     pub(crate) fn handle_workspace_click(&mut self, qh: &QueueHandle<Self>, action: ClickAction) {
@@ -189,15 +211,7 @@ impl NiwoeShell {
             return;
         }
         if let ClickAction::SwitchWorkspace(workspace) = action {
-            if self.compositor.active_workspace != workspace {
-                debug!(
-                    "active workspace changed: old={} new={} (workspace popup click)",
-                    self.compositor.active_workspace, workspace
-                );
-                self.compositor.workspace_indicator_dirty = true;
-            }
-            self.compositor.active_workspace = workspace;
-            self.niri_focus_workspace(workspace);
+            self.set_active_workspace(workspace, "workspace popup click");
             self.close_workspace_popup(CommitReason::Input);
             self.draw_panel(qh, RepaintReason::Pointer);
         }
@@ -386,6 +400,30 @@ impl NiwoeShell {
             self.stats.render.launcher.commits
         );
         self.stats.render.reset();
+    }
+}
+
+/// The bar popups a click can leave open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BarPopup {
+    Calendar,
+    Workspaces,
+    /// Network and session share one menu.
+    StatusMenu,
+    Audio,
+}
+
+/// Whether a click on the bar leaves `popup` open: only the click that
+/// toggles it does.
+fn click_keeps(action: &ClickAction, popup: BarPopup) -> bool {
+    match popup {
+        BarPopup::Calendar => matches!(action, ClickAction::Clock),
+        BarPopup::Workspaces => matches!(action, ClickAction::ToggleWorkspacePopup),
+        BarPopup::StatusMenu => matches!(
+            action,
+            ClickAction::ToggleNetworkPopup | ClickAction::ToggleSessionMenu
+        ),
+        BarPopup::Audio => matches!(action, ClickAction::ToggleAudioPopup),
     }
 }
 
