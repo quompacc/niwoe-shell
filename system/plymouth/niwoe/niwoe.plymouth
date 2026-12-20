@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=NIWOE
+Description=NIWOE: wordmark on the base colour, thin runner in the accent
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/niwoe
+ScriptFile=/usr/share/plymouth/themes/niwoe/niwoe.script
