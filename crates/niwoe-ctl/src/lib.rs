@@ -8,6 +8,8 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::Duration;
 
+pub mod screenshot;
+
 /// Longest command line the shell reads.
 pub const MAX_LINE: usize = 128;
 
@@ -20,7 +22,10 @@ Aufruf: niwoe-ctl BEFEHL
   volume +N | -N | mute    Lautstärke in Prozentpunkten ändern, Ton aus/an
   lock                     Bildschirm sperren
   launch terminal | browser | files
-                           Standardprogramm starten";
+                           Standardprogramm starten
+  screenshot [area | screen | window]
+                           Bildschirmfoto-Werkzeug öffnen (Bereich, Bildschirm,
+                           Fenster); beendet eine laufende Aufnahme";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
@@ -30,6 +35,7 @@ pub enum Command {
     Volume(VolumeChange),
     Lock,
     Launch(LaunchTarget),
+    Screenshot(screenshot::Start),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +66,12 @@ impl Command {
             ["launch", "terminal"] => Self::Launch(LaunchTarget::Terminal),
             ["launch", "browser"] => Self::Launch(LaunchTarget::Browser),
             ["launch", "files"] => Self::Launch(LaunchTarget::Files),
+            ["screenshot"] => Self::Screenshot(screenshot::Start::Area),
+            ["screenshot", what] => {
+                Self::Screenshot(screenshot::Start::parse(what).ok_or_else(|| {
+                    format!("Bildschirmfoto: area, screen oder window, nicht {what:?}")
+                })?)
+            }
             _ => return Err(format!("Unbekannter Befehl: {}", words.join(" "))),
         };
         Ok(command)
@@ -78,6 +90,7 @@ impl Command {
             Self::Launch(LaunchTarget::Terminal) => "launch terminal".into(),
             Self::Launch(LaunchTarget::Browser) => "launch browser".into(),
             Self::Launch(LaunchTarget::Files) => "launch files".into(),
+            Self::Screenshot(what) => format!("screenshot {}", what.word()),
         }
     }
 }
@@ -100,6 +113,9 @@ fn parse_step(step: &str) -> Result<VolumeChange, String> {
     })
 }
 
+/// How the error of [`send`] starts when no shell listens.
+pub const NOT_REACHABLE: &str = "Shell nicht erreichbar";
+
 /// `$XDG_RUNTIME_DIR/niwoe/shell.sock`; `None` without an absolute runtime dir.
 pub fn socket_path() -> Option<PathBuf> {
     let runtime = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?);
@@ -112,7 +128,7 @@ pub fn socket_path() -> Option<PathBuf> {
 pub fn send(command: Command) -> Result<(), String> {
     let path = socket_path().ok_or("XDG_RUNTIME_DIR ist nicht gesetzt")?;
     let mut stream = UnixStream::connect(&path)
-        .map_err(|e| format!("Shell nicht erreichbar ({}): {e}", path.display()))?;
+        .map_err(|e| format!("{NOT_REACHABLE} ({}): {e}", path.display()))?;
     let timeout = Some(Duration::from_secs(2));
     stream
         .set_read_timeout(timeout)
@@ -167,6 +183,9 @@ mod tests {
             Command::Launch(LaunchTarget::Terminal),
             Command::Launch(LaunchTarget::Browser),
             Command::Launch(LaunchTarget::Files),
+            Command::Screenshot(screenshot::Start::Area),
+            Command::Screenshot(screenshot::Start::Screen),
+            Command::Screenshot(screenshot::Start::Window),
         ];
         for command in all {
             assert_eq!(
@@ -188,6 +207,8 @@ mod tests {
             "volume -x",
             "volume +5 extra",
             "launch editor",
+            "screenshot region",
+            "screenshot area now",
         ] {
             assert!(Command::parse(line.split_whitespace()).is_err(), "{line}");
         }
