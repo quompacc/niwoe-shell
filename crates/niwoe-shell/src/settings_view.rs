@@ -41,6 +41,7 @@ pub enum SettingsCategory {
     Bluetooth,
     Sound,
     Input,
+    Shortcuts,
     Printers,
     Power,
     Users,
@@ -63,6 +64,7 @@ impl SettingsCategory {
         SettingsCategory::Bluetooth,
         SettingsCategory::Sound,
         SettingsCategory::Input,
+        SettingsCategory::Shortcuts,
         SettingsCategory::Printers,
     ];
 
@@ -94,6 +96,7 @@ impl SettingsCategory {
             SettingsCategory::Bluetooth => "Bluetooth",
             SettingsCategory::Sound => "Audio",
             SettingsCategory::Input => "Eingabe",
+            SettingsCategory::Shortcuts => "Tastenkürzel",
             SettingsCategory::Printers => "Drucker",
             SettingsCategory::Power => "Energie",
             SettingsCategory::Users => "Benutzer",
@@ -115,6 +118,7 @@ impl SettingsCategory {
             SettingsCategory::Bluetooth => "settings-cat-bluetooth",
             SettingsCategory::Sound => "settings-cat-sound",
             SettingsCategory::Input => "settings-cat-input",
+            SettingsCategory::Shortcuts => "settings-cat-shortcuts",
             SettingsCategory::Printers => "settings-cat-printers",
             SettingsCategory::Power => "settings-cat-power",
             SettingsCategory::Users => "settings-cat-users",
@@ -250,6 +254,14 @@ impl SettingsCategory {
                 "touchpad",
                 "zeigergeschwindigkeit",
                 "scrollen",
+            ],
+            SettingsCategory::Shortcuts => &[
+                "tastenkürzel",
+                "kürzel",
+                "tastenkombination",
+                "shortcut",
+                "hotkey",
+                "keybind",
             ],
             SettingsCategory::Power => &[
                 "energie",
@@ -518,6 +530,10 @@ mod network_tests;
 mod provider_tests;
 
 #[cfg(test)]
+#[path = "settings_view/shortcut_tests.rs"]
+mod shortcut_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -529,7 +545,7 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = categories.iter().copied().collect();
 
-        assert_eq!(categories.len(), 15);
+        assert_eq!(categories.len(), 16);
         assert!(categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));

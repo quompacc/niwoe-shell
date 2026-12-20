@@ -11,6 +11,26 @@ fn window(id: &str, workspace: u8, title: &str) -> WindowInfo {
     }
 }
 
+/// The search without shortcuts.
+fn search(
+    workspaces: &[WorkspaceEntry],
+    windows: &[WindowInfo],
+    apps: &[crate::launcher::DesktopApp],
+    query: &str,
+    hidden: &HashSet<String>,
+) -> Vec<ResultRow> {
+    super::search(
+        &Sources {
+            workspaces,
+            windows,
+            apps,
+            hidden,
+            shortcuts: &[],
+        },
+        query,
+    )
+}
+
 fn app(name: &str) -> crate::launcher::DesktopApp {
     crate::launcher::DesktopApp::new(name.into(), vec![name.to_lowercase()], false)
 }
@@ -90,4 +110,32 @@ fn every_settings_area_has_a_name() {
     assert_eq!(SettingsCategory::ALL.len(), 4);
     let rows = search(&[], &[], &[], "anz", &HashSet::new());
     assert_eq!(rows[0].detail, "Einstellungen › Geräte");
+}
+
+#[test]
+fn shortcuts_are_found_by_title_in_their_own_group_last() {
+    let shortcuts = crate::shortcuts::tests::shipped();
+    let apps = [app("Fensterputzer")];
+    let rows = super::search(
+        &Sources {
+            workspaces: &[],
+            windows: &[],
+            apps: &apps,
+            hidden: &HashSet::new(),
+            shortcuts: &shortcuts,
+        },
+        "fenster schl",
+    );
+    let hit = rows.last().expect("a shortcut");
+    assert_eq!(hit.group, Group::Shortcuts);
+    assert_eq!(hit.title, "Fenster schließen");
+    assert_eq!(hit.matched, Some((0, 12)));
+    assert_eq!(hit.detail, "Tastenkürzel › Fenster");
+    let id = &shortcuts.iter().find(|s| s.title == hit.title).unwrap().id;
+    assert_eq!(hit.target, Target::Shortcut(id.clone()));
+    // The page itself is found by its keywords.
+    let rows = search(&[], &[], &[], "tastenk", &HashSet::new());
+    assert!(rows
+        .iter()
+        .any(|r| r.target == Target::Settings(SettingsCategory::Shortcuts)));
 }

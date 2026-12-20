@@ -42,6 +42,8 @@ pub(crate) struct HubInput<'a> {
     pub searching: bool,
     pub query: &'a str,
     pub results: &'a [ResultRow],
+    /// The shortcuts the results point at, for their caps.
+    pub shortcuts: &'a [crate::shortcuts::Shortcut],
 }
 
 /// Where everything sits on the card at rest.
@@ -55,6 +57,7 @@ pub(crate) struct Layout {
     pub rows: [Rect; H.window_rows as usize],
     pub settings_label: Rect,
     pub all_settings: Rect,
+    pub shortcuts_link: Rect,
     pub chips: [Rect; H.chip_columns as usize],
     pub device_label: Rect,
     pub device: Rect,
@@ -125,6 +128,14 @@ pub(crate) fn layout(width: u32) -> Layout {
     };
     let settings_label = full_label(settings_y);
     let device_label = full_label(device_y);
+    let all_settings = link(settings_label, ALL_SETTINGS);
+    let shortcuts_link = Rect {
+        x: all_settings.x
+            - niwoe_tokens::Spacing::DEFAULT.xl
+            - measure_text(SHORTCUTS, BODY - 1.0).0,
+        width: measure_text(SHORTCUTS, BODY - 1.0).0,
+        ..all_settings
+    };
     Layout {
         search,
         all_apps: link(apps_label, ALL_APPS),
@@ -133,7 +144,8 @@ pub(crate) fn layout(width: u32) -> Layout {
         all_windows: link(windows_label, ALL_WINDOWS),
         windows_label,
         rows,
-        all_settings: link(settings_label, ALL_SETTINGS),
+        all_settings,
+        shortcuts_link,
         settings_label,
         chips,
         device: Rect {
@@ -149,6 +161,14 @@ pub(crate) fn layout(width: u32) -> Layout {
 const ALL_APPS: &str = "Alle Programme ›";
 const ALL_WINDOWS: &str = "Alle anzeigen ›";
 const ALL_SETTINGS: &str = "Alle Einstellungen ›";
+const SHORTCUTS: &str = "Tastenkürzel ›";
+
+/// The links beside the settings heading, in keyboard order after the
+/// settings row: the shortcuts, then all settings.
+pub(crate) const LINKS: [Target; 2] = [
+    Target::Settings(SettingsCategory::Shortcuts),
+    Target::SettingsHome,
+];
 
 /// The settings row: the most used pages (Round 6 draft).
 pub(crate) const SETTINGS_CHIPS: [SettingsCategory; H.chip_columns as usize] = [
@@ -183,10 +203,12 @@ pub(crate) fn rest_target(
         windows
             .get(index - tiles)
             .map(|w| Target::Window(w.id.clone()))
+    } else if index < tiles + rows + SETTINGS_CHIPS.len() {
+        Some(Target::Settings(SETTINGS_CHIPS[index - tiles - rows]))
     } else {
-        SETTINGS_CHIPS
-            .get(index - tiles - rows)
-            .map(|&c| Target::Settings(c))
+        LINKS
+            .get(index - tiles - rows - SETTINGS_CHIPS.len())
+            .cloned()
     }
 }
 
@@ -204,8 +226,11 @@ pub(crate) fn hit_rest(
     if inside(&l.all_apps) {
         return Some((None, Target::AllApps));
     }
-    if inside(&l.all_settings) {
-        return Some((None, Target::SettingsHome));
+    let links = tiles + rows + SETTINGS_CHIPS.len();
+    for (i, rect) in [l.shortcuts_link, l.all_settings].iter().enumerate() {
+        if inside(&link_area(*rect)) {
+            return Some((Some(links + i), LINKS[i].clone()));
+        }
     }
     if let Some(i) = l.chips.iter().position(inside) {
         return Some((Some(tiles + rows + i), Target::Settings(SETTINGS_CHIPS[i])));
@@ -399,6 +424,7 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
                 detail,
                 right: &place,
                 enter: false,
+                extra: 0,
             },
             |pm, r| {
                 icon_box(
@@ -426,20 +452,37 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
     }
 
     section_label(pm, l.settings_label, "Einstellungen", ink);
-    text_at(
-        pm,
-        ALL_SETTINGS,
-        l.all_settings.x,
-        l.all_settings,
-        BODY - 1.0,
-        ink.accent,
-    );
+    let links = tiles + rows + SETTINGS_CHIPS.len();
+    for (i, (rect, label)) in [
+        (l.shortcuts_link, SHORTCUTS),
+        (l.all_settings, ALL_SETTINGS),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if marked(links + i) {
+            fill(pm, link_area(rect), ink.selected, H.row_radius);
+        }
+        text_at(pm, label, rect.x, rect, BODY - 1.0, ink.accent);
+    }
     for (i, (rect, page)) in l.chips.iter().zip(SETTINGS_CHIPS).enumerate() {
         draw_chip(pm, *rect, marked(tiles + rows + i), page, ink);
     }
 
     section_label(pm, l.device_label, "Dieses Gerät", ink);
     device::draw_device(pm, l.device, input.hardware, ink);
+}
+
+/// A link and the room around it: its hover and keyboard mark, and where a
+/// click hits it.
+fn link_area(rect: Rect) -> Rect {
+    let (x, y) = (SMALL_GAP * 2, SMALL_GAP);
+    Rect {
+        x: rect.x - x,
+        y: rect.y - y,
+        width: rect.width + 2 * x,
+        height: rect.height + 2 * y,
+    }
 }
 
 /// A settings entry: its symbol in the accent, then its name.

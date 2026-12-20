@@ -24,4 +24,8 @@ pub(crate) struct SettingsUi {
     pub(crate) return_to_panel: bool,
     pub(crate) control_center_nav: crate::control_center::Navigation,
     pub(crate) search: String,
+    /// niri's key bindings for the page "Tastenkürzel" and the Hub search.
+    pub(crate) shortcuts: crate::shortcuts::ShortcutList,
+    /// Read them again when the Hub next opens (first open, niri reloaded).
+    pub(crate) shortcuts_stale: bool,
 }

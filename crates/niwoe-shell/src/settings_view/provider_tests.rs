@@ -1,6 +1,25 @@
 use super::*;
 
 fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box<dyn Widget> {
+    tree_with(
+        width,
+        height,
+        category,
+        page,
+        &super::layout_tests::SHIPPED_SHORTCUTS,
+        &ThemeConfig::default(),
+    )
+}
+
+/// Full provider lists, the given shortcuts, drawn for `config`.
+pub(super) fn tree_with(
+    width: u32,
+    height: u32,
+    category: SettingsCategory,
+    page: usize,
+    shortcuts: &crate::shortcuts::ShortcutList,
+    config: &ThemeConfig,
+) -> Box<dyn Widget> {
     let devices: Vec<_> = (0..8)
         .map(|i| AudioDevice {
             id: 5000 + i,
@@ -53,7 +72,7 @@ fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box
         &SettingsState {
             selected: category,
             search: "",
-            glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
+            glass_border: crate::ui::tokens::glass_border_from_config(config),
             place: "",
             available_themes: &[],
             current_theme: "",
@@ -108,8 +127,9 @@ fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box
             default_apps_page: 0,
             default_apps_status: &crate::default_apps::refresh::UiState::default(),
             workspaces: Default::default(),
+            shortcuts,
         },
-        &crate::ui::tokens::theme_from_config(&ThemeConfig::default()),
+        &crate::ui::tokens::theme_from_config(config),
     )
 }
 

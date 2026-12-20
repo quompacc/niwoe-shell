@@ -225,6 +225,14 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
   gleich groß (Nutzer, 20.12.2026): Sie füllt die Fläche unter dem Kopf,
   unten mit demselben Abstand wie seitlich. Mehr Inhalt wird geblättert,
   weniger Inhalt lässt die Karte unten leer.
+- Seite „Tastenkürzel“ (abgenommen am 20.12.2026), unter „Eingabe“: zeigt
+  die Kürzel nur an, nichts wird bearbeitet. Quelle ist die geltende
+  niri-Konfiguration mit ihren Einbindungen, gelesen beim Öffnen und nach
+  jedem Neuladen durch niri. Titel aus `hotkey-overlay-title`, Tasten als
+  kleine Kappen in deutscher Beschriftung, in Gruppen. niris eigene
+  Übersicht bleibt aus. Die Hub-Suche findet Kürzel nach Titel in einer
+  eigenen Gruppe; auf der Startseite steht „Tastenkürzel ›“ neben „Alle
+  Einstellungen ›“.
 - Nicht im Hub: Räume, Bilder mit Überschrift, Aufgaben, Schnellschalter
   (Status-Knopf, „Nicht stören“ an der Glocke) und Sperren/Ausschalten
   (Sitzungs-Knopf).

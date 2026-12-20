@@ -227,6 +227,7 @@ impl NiwoeShell {
                 searching: self.hub_listing(),
                 query: &self.launcher.search_query,
                 results: hub_results,
+                shortcuts: self.settings.shortcuts.shown(),
             };
             crate::hub_view::draw_hub(content, content_width, content_height, &input, &self.theme);
         }

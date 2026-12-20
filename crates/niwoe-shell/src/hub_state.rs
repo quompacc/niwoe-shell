@@ -23,6 +23,8 @@ pub(crate) enum Target {
     SettingsHome,
     AllApps,
     AllWindows,
+    /// A shortcut by its key (`Shortcut::id`); it opens their page.
+    Shortcut(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +32,7 @@ pub(crate) enum Group {
     Apps,
     Windows,
     Settings,
+    Shortcuts,
 }
 
 impl Group {
@@ -38,6 +41,7 @@ impl Group {
             Group::Apps => "Programme",
             Group::Windows => "Offene Fenster",
             Group::Settings => "Einstellungen",
+            Group::Shortcuts => "Tastenkürzel",
         }
     }
 }
@@ -52,15 +56,25 @@ pub(crate) struct ResultRow {
     pub matched: Option<(usize, usize)>,
 }
 
-/// Results grouped as the Hub lists them: programs, windows, settings.
-/// An empty query lists every program (the "Alle Programme" view).
-pub(crate) fn search(
-    workspaces: &[WorkspaceEntry],
-    windows: &[WindowInfo],
-    apps: &[crate::launcher::DesktopApp],
-    query: &str,
-    hidden: &std::collections::HashSet<String>,
-) -> Vec<ResultRow> {
+/// What the Hub searches; borrowed from the shell.
+pub(crate) struct Sources<'a> {
+    pub workspaces: &'a [WorkspaceEntry],
+    pub windows: &'a [WindowInfo],
+    pub apps: &'a [crate::launcher::DesktopApp],
+    pub hidden: &'a std::collections::HashSet<String>,
+    pub shortcuts: &'a [crate::shortcuts::Shortcut],
+}
+
+/// Results grouped as the Hub lists them: programs, windows, settings,
+/// shortcuts. An empty query lists every program ("Alle Programme").
+pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
+    let Sources {
+        workspaces,
+        windows,
+        apps,
+        hidden,
+        shortcuts,
+    } = *sources;
     let q = query.trim().to_lowercase();
     let visible = apps.iter().filter(|a| !hidden.contains(&a.program));
     if q.is_empty() {
@@ -106,6 +120,16 @@ pub(crate) fn search(
                 }),
         );
     }
+    // Shortcuts by their title; Enter opens their page.
+    rows.extend(shortcuts.iter().filter_map(|s| {
+        find(&s.title, &q).map(|matched| ResultRow {
+            target: Target::Shortcut(s.id.clone()),
+            group: Group::Shortcuts,
+            title: s.title.clone(),
+            detail: format!("Tastenkürzel › {}", s.group.label()),
+            matched: Some(matched),
+        })
+    }));
     rows
 }
 

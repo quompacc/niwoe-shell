@@ -133,6 +133,8 @@ NiwoeShell {
             return_to_panel: false,
             control_center_nav: Default::default(),
             search: String::new(),
+            shortcuts: Default::default(),
+            shortcuts_stale: true,
         },
         deck_mutation: Default::default(),
         seat: super::shell::SeatInput {

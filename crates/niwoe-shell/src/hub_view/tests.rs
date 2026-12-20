@@ -105,10 +105,27 @@ fn clicks_at_rest_hit_tiles_windows_and_links() {
         hit_rest(x, y, W, 8, &wins),
         Some((Some(8 + 3 + 2), Target::Settings(SETTINGS_CHIPS[2])))
     );
+    // The links beside the settings heading follow the settings row.
+    let (x, y) = at(l.shortcuts_link);
+    assert_eq!(
+        hit_rest(x, y, W, 0, &[]),
+        Some((
+            Some(SETTINGS_CHIPS.len()),
+            Target::Settings(SettingsCategory::Shortcuts)
+        ))
+    );
     let (x, y) = at(l.all_settings);
     assert_eq!(
         hit_rest(x, y, W, 0, &[]),
-        Some((None, Target::SettingsHome))
+        Some((Some(SETTINGS_CHIPS.len() + 1), Target::SettingsHome))
+    );
+    assert_eq!(
+        rest_target(8 + 3 + SETTINGS_CHIPS.len(), 8, 3, &wins),
+        Some(Target::Settings(SettingsCategory::Shortcuts))
+    );
+    assert_eq!(
+        rest_target(8 + 3 + SETTINGS_CHIPS.len() + 2, 8, 3, &wins),
+        None
     );
     let (x, y) = at(l.rows[1]);
     assert_eq!(
@@ -198,6 +215,7 @@ fn hub_draws_rest_and_search() {
             searching,
             query: if searching { "te" } else { "" },
             results: &results,
+            shortcuts: &[],
         };
         let mut canvas = vec![0; (W * HT * 4) as usize];
         draw_hub(&mut canvas, W, HT, &input, &config);
@@ -211,6 +229,77 @@ fn hub_draws_rest_and_search() {
                 .unwrap()
                 .save_png(format!("{dir}/hub-{name}.png"))
                 .unwrap();
+        }
+    }
+}
+
+/// The search with shortcut results, and the rest with the link
+/// "Tastenkürzel ›" chosen by keyboard; `NIWOE_HUB_PREVIEW=dir` saves them.
+#[test]
+fn hub_draws_shortcut_results_and_links() {
+    let shortcuts = crate::shortcuts::tests::shipped();
+    let pins = pinned(8);
+    let wins = windows(2);
+    let icons = crate::icons::IconCache::new();
+    let apps = [crate::launcher::DesktopApp::new(
+        "Fensterputzer".into(),
+        vec!["fensterputzer".into()],
+        false,
+    )];
+    let hidden = std::collections::HashSet::new();
+    let sources = crate::hub_state::Sources {
+        workspaces: &[],
+        windows: &wins,
+        apps: &apps,
+        hidden: &hidden,
+        shortcuts: &shortcuts,
+    };
+    let results = crate::hub_state::search(&sources, "fenster");
+    assert!(results.iter().any(|r| r.group == Group::Shortcuts));
+    let first_shortcut = results
+        .iter()
+        .position(|r| r.group == Group::Shortcuts)
+        .unwrap();
+    let rest_link = 8 + 2 + SETTINGS_CHIPS.len();
+    for (name, searching, selected) in [
+        ("search-shortcuts", true, Some(first_shortcut)),
+        ("rest-links", false, Some(rest_link)),
+    ] {
+        for (mode, p) in [
+            ("dark", niwoe_tokens::Palette::DARK),
+            ("light", niwoe_tokens::Palette::LIGHT),
+        ] {
+            let mut config = niwoe_config::ThemeConfig::default();
+            let c = &mut config.colors;
+            (c.background, c.surface, c.surface_alt) = (p.background, p.surface, p.surface_alt);
+            (c.accent, c.accent_alt, c.border) = (p.accent, p.accent_alt, p.border);
+            (c.text, c.text_dim) = (p.text, p.text_dim);
+            let input = HubInput {
+                pinned: &pins,
+                windows: &wins,
+                focused_window: None,
+                workspaces: &[],
+                hardware: &[],
+                apps: &apps,
+                icons: &icons,
+                selected,
+                hovered: None,
+                searching,
+                query: if searching { "fenster" } else { "" },
+                results: &results,
+                shortcuts: &shortcuts,
+            };
+            let mut canvas = vec![0; (W * HT * 4) as usize];
+            draw_hub(&mut canvas, W, HT, &input, &config);
+            if let Ok(dir) = std::env::var("NIWOE_HUB_PREVIEW") {
+                for p in canvas.as_chunks_mut::<4>().0 {
+                    p.swap(0, 2);
+                }
+                tiny_skia::Pixmap::from_vec(canvas, tiny_skia::IntSize::from_wh(W, HT).unwrap())
+                    .unwrap()
+                    .save_png(format!("{dir}/hub-{name}-{mode}.png"))
+                    .unwrap();
+            }
         }
     }
 }

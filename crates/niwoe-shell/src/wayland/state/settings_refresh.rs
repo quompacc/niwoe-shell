@@ -109,8 +109,32 @@ impl NiwoeShell {
                 }
             }
             SettingsData::Cursor(value) => return self.apply_cursor_previews(category, value),
+            SettingsData::Shortcuts(value) => self.apply_shortcuts(qh, value),
         }
         true
+    }
+
+    /// niri read its configuration again, so its key bindings may have
+    /// changed: read them now while the Hub is open, else when it opens.
+    pub(crate) fn niri_config_reloaded(&mut self) {
+        self.settings.shortcuts_stale = !self.launcher.state.open;
+        if self.launcher.state.open {
+            self.request_settings_refresh(crate::settings_view::SettingsCategory::Shortcuts);
+        }
+    }
+
+    /// New shortcuts: the page shows them (the caller redraws it) and a
+    /// Hub search that lists them follows.
+    fn apply_shortcuts(&mut self, qh: &QueueHandle<Self>, value: crate::shortcuts::ShortcutList) {
+        if value == self.settings.shortcuts {
+            return;
+        }
+        let target = self.hub_selection_target();
+        self.settings.shortcuts = value;
+        if self.hub_visible() && self.hub_listing() {
+            self.reconcile_hub_selection(target);
+            self.draw_launcher(qh, RepaintReason::Ipc);
+        }
     }
 
     /// A new sound state: the bar, the sound popup and the volume OSD show

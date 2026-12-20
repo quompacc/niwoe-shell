@@ -185,6 +185,9 @@ impl NiwoeShell {
 
     /// Apply one niri event; true when something visible changed.
     pub(crate) fn apply_niri_event(&mut self, event: niwoe_niri::Event) -> bool {
+        if matches!(event, niwoe_niri::Event::ConfigLoaded { failed: false }) {
+            self.niri_config_reloaded();
+        }
         let change = self.compositor.model.apply(event);
         if !change.workspaces && !change.windows {
             return false;

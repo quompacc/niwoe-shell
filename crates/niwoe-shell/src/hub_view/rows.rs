@@ -75,16 +75,19 @@ pub(super) struct RowText<'a> {
     pub right: &'a str,
     /// Keep room for the Enter symbol right of the note.
     pub enter: bool,
+    /// Room kept free left of the note (a shortcut's caps).
+    pub extra: i32,
 }
 
 /// A list row: icon box, title over detail, a quiet note on the right.
+/// Returns where the room kept by `extra` ends on the right.
 pub(super) fn row(
     pm: &mut PixmapMut<'_>,
     rect: Rect,
     text: RowText<'_>,
     icon: impl FnOnce(&mut PixmapMut<'_>, Rect),
     ink: &Ink,
-) {
+) -> i32 {
     let pad = GAP;
     let boxed = Rect {
         x: rect.x + pad,
@@ -108,7 +111,9 @@ pub(super) fn row(
         text_at(pm, text.right, note_x, rect, CAPTION, ink.dim);
     }
     let x = boxed.x + boxed.width + GAP;
-    let room = rect.x + rect.width - pad - right_w - x;
+    let extra_end = rect.x + rect.width - pad - right_w;
+    let extra = if text.extra > 0 { text.extra + GAP } else { 0 };
+    let room = extra_end - extra - x;
     let half = rect.height / 2;
     // Without a detail line the title sits in the middle of the row.
     let top = if text.detail.is_empty() {
@@ -136,6 +141,7 @@ pub(super) fn row(
             ink.dim,
         );
     }
+    extra_end
 }
 
 /// A title with the matched part in the accent.

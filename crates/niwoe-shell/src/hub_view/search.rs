@@ -133,7 +133,15 @@ pub(super) fn draw_results(
                 fill(pm, rect, ink.selected, H.row_radius);
             }
             let hint = if is_selected { "Öffnen" } else { "" };
-            row(
+            let keys = match &r.target {
+                Target::Shortcut(id) => input
+                    .shortcuts
+                    .iter()
+                    .find(|s| &s.id == id)
+                    .map_or(&[][..], |s| s.keys.as_slice()),
+                _ => &[],
+            };
+            let caps_end = row(
                 pm,
                 rect,
                 RowText {
@@ -142,10 +150,12 @@ pub(super) fn draw_results(
                     detail: &r.detail,
                     right: hint,
                     enter: is_selected,
+                    extra: crate::keycaps::width(keys),
                 },
                 |pm, b| result_icon(pm, b, r, input, ink),
                 ink,
             );
+            crate::keycaps::draw(pm, keys, caps_end, rect, ink);
             if is_selected {
                 let icon = Controls::SYMBOL_SIZE as i32;
                 draw_symbol(
@@ -190,6 +200,7 @@ fn result_icon(pm: &mut PixmapMut<'_>, rect: Rect, r: &ResultRow, input: &HubInp
                 .and_then(|w| window_icon(w, input.apps));
             icon_box(pm, rect, input.icons, name, Symbol::Window, false, ink);
         }
+        Target::Shortcut(_) => icon_box(pm, rect, input.icons, None, Symbol::Shortcut, false, ink),
         _ => icon_box(pm, rect, input.icons, None, Symbol::Settings, false, ink),
     }
 }

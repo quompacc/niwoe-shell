@@ -16,6 +16,7 @@ pub(crate) enum SettingsData {
     DefaultApps(crate::default_apps::refresh::RefreshData),
     Wallpaper(wallpaper::WallpaperData),
     Cursor(crate::cursor::preview::CursorPreviews),
+    Shortcuts(crate::shortcuts::ShortcutList),
     /// The worker ended without data (it panicked); the page keeps what it
     /// showed and may ask again.
     Failed,
@@ -68,6 +69,7 @@ pub(crate) fn supports(category: SettingsCategory) -> bool {
             | SettingsCategory::DefaultApps
             | SettingsCategory::Wallpaper
             | SettingsCategory::Cursor
+            | SettingsCategory::Shortcuts
     )
 }
 
@@ -115,6 +117,7 @@ pub(crate) fn spawn(
                     cursor.previous,
                 ))
             }
+            SettingsCategory::Shortcuts => SettingsData::Shortcuts(crate::shortcuts::load()),
             _ => return,
         };
         sender.send(data);
@@ -137,6 +140,7 @@ mod tests {
         assert!(supports(SettingsCategory::Wallpaper));
         assert!(!supports(SettingsCategory::Theme));
         assert!(supports(SettingsCategory::Cursor));
+        assert!(supports(SettingsCategory::Shortcuts));
         assert!(!supports(SettingsCategory::Display));
     }
 

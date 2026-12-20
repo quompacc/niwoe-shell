@@ -14,6 +14,7 @@ include!("content/sound.rs");
 include!("content/printers.rs");
 include!("content/cursor.rs");
 include!("content/input.rs");
+include!("content/shortcuts.rs");
 
 /// Everything the settings pages show, borrowed from the shell. Built once
 /// per draw by `NiwoeShell::settings_state`.
@@ -66,6 +67,7 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) default_apps_page: usize,
     pub(crate) default_apps_status: &'a crate::default_apps::refresh::UiState,
     pub(crate) workspaces: WorkspacesView<'a>,
+    pub(crate) shortcuts: &'a crate::shortcuts::ShortcutList,
 }
 
 /// What the "Arbeitsbereiche" page shows.
@@ -141,6 +143,7 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Printers => build_printers_content(&content_ctx),
         SettingsCategory::Cursor => build_cursor_content(&content_ctx),
         SettingsCategory::Input => build_input_content(&content_ctx),
+        SettingsCategory::Shortcuts => build_shortcuts_content(&content_ctx),
     };
 
     let header = Box::new(SettingsHeader::new(

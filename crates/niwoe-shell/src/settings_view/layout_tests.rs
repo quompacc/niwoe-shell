@@ -245,6 +245,12 @@ pub(super) fn test_tree(
     )
 }
 
+/// The shortcut page shows NIWOE's shipped bindings.
+pub(super) static SHIPPED_SHORTCUTS: std::sync::LazyLock<crate::shortcuts::ShortcutList> =
+    std::sync::LazyLock::new(|| {
+        crate::shortcuts::ShortcutList::Ready(crate::shortcuts::tests::shipped())
+    });
+
 #[allow(clippy::too_many_arguments)] // Fixture for the existing flat settings-state boundary.
 fn test_tree_with_display(
     width: u32,
@@ -332,6 +338,7 @@ fn test_tree_with_display(
                 ..Default::default()
             },
             workspaces: Default::default(),
+            shortcuts: &SHIPPED_SHORTCUTS,
         },
         &theme,
     )

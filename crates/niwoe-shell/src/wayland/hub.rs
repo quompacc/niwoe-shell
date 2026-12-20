@@ -21,11 +21,14 @@ impl NiwoeShell {
 
     pub(crate) fn hub_results(&self) -> Vec<hub_state::ResultRow> {
         hub_state::search(
-            &self.workspace_popup.state.entries,
-            &self.compositor.windows,
-            &self.launcher.state.apps,
+            &hub_state::Sources {
+                workspaces: &self.workspace_popup.state.entries,
+                windows: &self.compositor.windows,
+                apps: &self.launcher.state.apps,
+                hidden: &self.launcher.hidden_execs,
+                shortcuts: self.settings.shortcuts.shown(),
+            },
             &self.launcher.search_query,
-            &self.launcher.hidden_execs,
         )
     }
 
@@ -54,7 +57,8 @@ impl NiwoeShell {
                 .or_else(|| (!rows.is_empty()).then_some(0))
         } else {
             let (tiles, rows) = self.hub_rest_items();
-            (0..tiles + rows + CHIPS).find(|&i| self.rest_target(i).as_ref() == Some(&target))
+            (0..tiles + rows + CHIPS + LINKS)
+                .find(|&i| self.rest_target(i).as_ref() == Some(&target))
         };
         self.launcher.hub_hovered = None;
     }
@@ -65,7 +69,12 @@ impl NiwoeShell {
     }
 
     /// Read the device card's values on the first open; they do not change.
+    /// The shortcuts are read on the first open and after niri reloaded
+    /// its configuration, so the search finds them.
     pub(crate) fn prepare_hub(&mut self) {
+        if self.launcher.state.open && std::mem::take(&mut self.settings.shortcuts_stale) {
+            self.request_settings_refresh(crate::settings_view::SettingsCategory::Shortcuts);
+        }
         if self.hub_visible() && self.launcher.hub_hardware.is_none() {
             self.launcher.hub_hardware = Some(crate::sysinfo::hardware::Hardware::gather(
                 &self.settings.system_info.os_name,
@@ -99,6 +108,10 @@ impl NiwoeShell {
             }
             Target::Settings(category) => {
                 self.open_settings_category(qh, category);
+                return;
+            }
+            Target::Shortcut(_) => {
+                self.open_settings_category(qh, crate::settings_view::SettingsCategory::Shortcuts);
                 return;
             }
             Target::SettingsHome => {
@@ -180,7 +193,7 @@ impl NiwoeShell {
                     next_result(self.hub.selected, self.hub_results().len(), key)
                 } else {
                     let (tiles, rows) = self.hub_rest_items();
-                    next_rest(self.hub.selected, tiles, rows + CHIPS, key)
+                    next_rest(self.hub.selected, tiles, rows + CHIPS + LINKS, key)
                 };
             }
             _ => {
@@ -313,6 +326,8 @@ fn next_result(current: Option<usize>, count: usize, key: Keysym) -> Option<usiz
 /// Move over the tiles (a grid) and the window rows (a list) at rest.
 /// The settings row's entries, after the tiles and windows in keyboard order.
 const CHIPS: usize = crate::hub_view::SETTINGS_CHIPS.len();
+/// "Tastenkürzel ›" and "Alle Einstellungen ›", after the settings row.
+const LINKS: usize = crate::hub_view::LINKS.len();
 
 fn next_rest(current: Option<usize>, tiles: usize, rows: usize, key: Keysym) -> Option<usize> {
     let count = tiles + rows;
