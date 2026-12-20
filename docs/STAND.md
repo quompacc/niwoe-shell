@@ -66,12 +66,21 @@ unter `~/VMs/sicherung/niwoe-void.vor-vollupdate.qcow2`.
 Repo). Der Nutzer hat ein Zeichen „OE“ (blauer Ring, drei Balken, der
 oberste grün), die Wortmarke NIW+OE und ein Hintergrundbild-Paar hell/dunkel
 (Kompass, Leiterbahnen, Ranke) vorgelegt. Vor dem Bau zu klären (Fragen an
-den Nutzer gestellt, Antworten stehen aus):
+den Nutzer gestellt und beantwortet):
 
-- Originale: Zeichen und Wortmarke als SVG, Hintergrundbilder in voller
-  Auflösung (die eingefügten Bilder haben 2419×1512).
-- Hintergrundbild für den Desktop ohne Wortmarke und ohne die Beschriftungen
-  (Vorschlag), die Fassung mit Wortmarke für Homepage und Vorschau.
+- **Originale liegen vor** (20.12.2026): Wortmarke, Zeichen (auch eine
+  16-px-Fassung und einfarbige Fassungen) und App-Icon als SVG unter
+  `~/Projekte/niwoe-marke-entwurf/svg/NIWOE_SVG/2_Wortmarke_und_Icons/`;
+  Hintergrundbilder als SVG (3840×2400) direkt im Ordner:
+  `NIWOE_Wallpaper_hell.svg` und `NIWOE_Wallpaper_dunkel.svg` (Fassung mit
+  Ring statt Chip in der Mitte, vom Nutzer gewählt). Maße der Wortmarke:
+  viewBox `-12 -12 636 142`, Strichstärke 21, runde Enden; Farben
+  `#12304F` (hell) , Ring `#2E9FDC`, Balken oben `#2FC274`. Diese Werte
+  gehören in `niwoe-tokens`, nicht in den Zeichencode.
+- Das Hintergrundbild bleibt mit Wortmarke und Beschriftungen (Entscheidung
+  des Nutzers: es ist das bisherige Bild, nur mit Schrift).
+- Vor dem Einbau prüfen, ob die Dateien im Ordner und die im Zip
+  (`1_Wallpaper_aktuell`) dieselbe Fassung sind; die im Ordner sind neuer.
 - `DESIGN.md` anpassen: Zeichen in der Leiste (Hub-Schaltfläche) erlaubt;
   Grün bleibt Statusfarbe, Ausnahme nur im Zeichen; „Kein Kompass-Logo“
   bleibt (der Kompass ist Bildmotiv, nicht Logo).
