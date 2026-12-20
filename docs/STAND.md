@@ -699,6 +699,24 @@ Entscheidungen des Nutzers vom 20.12.2026:
   liefert keine AppStream-Daten, ungeprüft) in `niwoe-os`. Vor dem Bau ein
   Entwurf zur Abnahme.
 
+Store im Hub (Entscheidungen des Nutzers, 20.12.2026):
+
+- Der Entwurf „NIWOE Store im Hub“ ist abgenommen („sieht gut aus“): ein
+  Bereich „Programme“ in der breiten Hub-Karte wie die Einstellungen, mit
+  Entdecken, Installiert, Aktualisierungen und Kategorien links; Detailseite
+  mit Quelle und „signiert“; Treffer „Im Store“ in der Hub-Suche. Gebaut
+  ist davon nichts.
+- Aktualisierungen ziehen ganz in diesen Bereich um. Der Eintrag „Updates“
+  in den Einstellungen entfällt, sobald der Bereich gebaut ist (bis dahin
+  bleibt die heutige Seite). Die Hub-Suche führt bei „update“ dorthin; die
+  markierte Kachel „Neu starten“ und der Punkt in der Leiste bleiben
+  Hinweise.
+- kitty ist das Terminal, mit dem Verhalten aus den Dotfiles des Nutzers,
+  die Farben aber aus dem Shell-Design (umgesetzt, siehe oben).
+- Offen: JetBrains Mono gibt es in den Void-Repos nicht als eigenes Paket
+  (nur im sehr großen `nerd-fonts-ttf`); kitty nutzt in der VM DejaVu Sans
+  Mono. Das neue Boot-Bild mit Inter ist noch nicht gebootet gesehen.
+
 ### Audit: Befunde (19.12.2026, vor der Behebung)
 
 Sechs Prüfläufe über den Code, dazu `cargo audit` und `cargo deny`
