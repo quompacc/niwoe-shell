@@ -12,12 +12,22 @@ fertig sein.“ Daraus folgt die Reihenfolge:
 
 1. Reste (siehe unten; dazu das Bildschirmfoto-Werkzeug, das in einem
    eigenen Zweig gebaut wird, und die Abnahme mit echten Programmen).
-2. Phase 5: Update-Dienst. **Freigabe des Nutzers steht noch aus**; nichts
-   davon ist begonnen.
+2. Phase 5: Update-Dienst. **Der Nutzer hat am 20.12.2026 Phase 5
+   freigegeben („ja, mach die Abnahme und danach Phase 5“).** Die Abnahme
+   ist gemacht (unten); Phase 5 selbst ist noch nicht begonnen.
 3. Store „Programme“ im Hub (Entwurf abgenommen, siehe unten).
-4. `niwoe-os` mit Calamares-Installer: ISO, Paketauswahl, signiertes Repo
+4. Eigener Dateidialog (Entscheidung des Nutzers, 20.12.2026: die
+   Dateidialoge der Programme „machen unsere ganze Arbeit kaputt“):
+   eigenes Portal-Backend, Arbeitsname `xdg-desktop-portal-niwoe`, mit
+   FileChooser in unserer Designsprache; Entwurf zur Abnahme vor dem Bau;
+   nutzt die Listen-, Raster- und Such-Bausteine des Stores. Grundlage:
+   „Dateidialoge: woher sie kommen“ und „Systemdialoge und Integration –
+   Bestandsaufnahme“ unten. Der Nutzer dazu: „Denk an alles. Nicht nur der
+   Dateidialog ist wichtig. Auch z. B. die Autozuweisung, welches Tool für
+   welche Dateien zuständig ist.“
+5. `niwoe-os` mit Calamares-Installer: ISO, Paketauswahl, signiertes Repo
    (Prüfliste „Einsatzfertiges System“ unten).
-5. Installation auf dem Arbeitsrechner als Hardware-Test (Prüfungen unter
+6. Installation auf dem Arbeitsrechner als Hardware-Test (Prüfungen unter
    „Pflicht: Bildschirme wachen zuverlässig auf“ und „Was nur echte
    Hardware zeigt“ in `login-und-boot.md`).
 
@@ -112,6 +122,161 @@ gesehen), Vorschaubild für Videos.
 und Hardware eine Abnahme in der VM mit echten Programmen: Browser,
 Dateiverwaltung, GTK- und Qt-Programme, Dialoge (Datei öffnen, polkit),
 Vollbild und Video. Dazu gehört die Prüfliste unten.
+
+### Ergebnis (20.12.2026, VM 1920×1080, Benutzer eduard, dunkel und hell)
+
+Nur in der VM gesehen; echte Tasten und Maus über QMP, Bilder über VNC,
+Portal-Aufrufe mit `dbus-monitor` belegt. Installierte Programme (offizielles
+Void-Repo, bleiben in der VM): firefox, Thunar, loupe, papers, mpv,
+FeatherPad, xdg-utils, qbittorrent, qt6-wayland (zusammen 66 Pakete, Platte
+4,3 → 5,0 GB). Mit Qt 6 ohne `qt6-wayland` laufen Qt-Programme über
+XWayland.
+
+Behoben (je gebaut, in der VM neu geprüft):
+
+- Kacheln „Browser“ und „Dateien“ waren fest chromium und nemo („Programm
+  fehlt“); jetzt das installierte Standardprogramm wie Super+B/E (`f1b49ca`).
+- Programmnamen in der Sprache des Nutzers (Name[de]), Suche auch über
+  Keywords, GenericName und Programmdatei („loupe“, „pdf“); Fenster im Hub
+  mit Programmname und Symbol statt roher App-ID, auch bei abweichender
+  Groß-/Kleinschreibung (`9409224`).
+- Heller Modus: Schrift auf Akzent, Fehler, Warnung, Erfolg in GTK,
+  libadwaita, Qt und kitty war dunkel auf dunkler Füllung (rund 3:1, auf
+  Rot 2:1); jetzt „Schrift auf Akzent“ aus DESIGN.md (`7f85039`). Laufende
+  libadwaita-Programme übernehmen die neue Datei erst nach einem Neustart
+  des Programms (einmalig; danach wechseln sie live).
+- Qt-Programme nehmen den Dateidialog des Portals statt Qts eigenem
+  englischem Dialog (`a1467c7`).
+- Dateidialoge von GTK-4-Programmen (Papers, Loupe) erschienen gar nicht:
+  niris Portal-Vorgabe schickt sie an xdg-desktop-portal-gnome, das sie an
+  Nautilus weiterreicht. Eigene `niri-portals.conf` mit FileChooser aus
+  xdg-desktop-portal-gtk (`05b037b`).
+- Bildsymbole von Statussymbolen (IconPixmap; Qt, Electron): statt „QB“
+  jetzt das Programmsymbol (`c9195a8`).
+
+Prüfliste:
+
+| Prüfpunkt | Ergebnis |
+|---|---|
+| 1 Start aus Hub, Kacheln, Suche, Namen, Symbole, Fensterrahmen | PASS nach Fix (Bilder 25, 26, 72). Doppelstart nicht beobachtet. Fensterdeko: `prefer-no-csd` bleibt; Firefox, libadwaita zeichnen eigene Kopfleisten (Programmsache). |
+| 2 Dunkel/hell live in GTK3, GTK4/libadwaita, Qt6, Firefox; Inter; Zeiger | PASS (18/19-*, 70, 71, 75); Qt live. Zeiger in GTK, Qt, Firefox gleich (Breeze) nur nach Augenschein. |
+| 3 Dateidialoge, Menüs, polkit | PASS nach Fix (dialoge-*.png, 24-polkit). Dialoge sind GTK-3-Dialoge, nicht NIWOE (siehe unten). polkit-Dialog noch nicht im Phase-4-Design (offen). Schlüsselbund: nicht prüfbar (kein gnome-keyring installiert). |
+| 4 Vollbild mpv/Firefox, Leerlauf, Leerlaufsperre, Lautstärke, MPRIS | PASS (35, 38, 40): Leiste verschwindet, Shell 0 Ticks, Sperre nicht ausgelöst, Lautstärketasten mit Einblendung, Wiedergabetaste hält Firefox an. mpv meldet sich nicht über MPRIS (`mpv-mpris` fehlt, niwoe-os). |
+| 5 „Öffnen“/„Ordner zeigen“, xdg-open, Standard-Apps | PASS (27–32). Ohne eigene Zuordnung öffnete xdg-open PNG und PDF in Firefox und Ordner in kitty (siehe Bestandsaufnahme). |
+| 6 Bildschirmfreigabe | PASS: Portal-Auswahl (GNOME-Backend) und Bild 1920×1080 30 fps in Firefox (43–45). Kein Hinweis in der Leiste, dass geteilt wird (fehlt als Funktion). |
+| 7 Zwischenablage, Ziehen | PASS Text Qt→Firefox→Qt→GTK3 (52–54), Datei Thunar→Firefox (58). Bild einfügen nur mit dem Werkzeug geprüft (früher gtk4-demo). kitty nicht geprüft. |
+| 8 Statussymbole, Benachrichtigungen | PASS: qBittorrent-Symbol und -Menü, Firefox-Benachrichtigung, notify-send mit Bild und Knöpfen meldet „ja“ (48–51). Offen: NewIcon/NewStatus werden nicht verfolgt, Häkchen in Menüs fehlen, Verlauf überlebt keinen Shell-Neustart. |
+| 9 Arbeitsbereiche, Regeln | PASS: kitty → „Terminal“ von Bereich 3 aus, anderes bleibt; Mod+V, Mod+Strg+2; Firefox-Bild-im-Bild schwebt (46); Dialoge schweben. Schwebend gemachtes Fenster behält Kachelgröße und ragt unten aus dem Bild (60; niri-Vorgabe, offen). |
+| 10 Fenstermodus des Werkzeugs | PASS gekachelt und schwebender Dialog (62–65). Beschriftung zeigt die rohe App-ID („firefox“, „xdg-desktop-portal-gtk“) statt Programmname (offen). Sperre nicht geprüft (Passwort des Nutzers). |
+| 11 Shell töten/neu starten | PASS: 8 von 8 Fenstern bleiben, Symbol und Benachrichtigungen kommen zurück (66–68). Messwerte in `messwerte.md`. |
+| 12 Zweite Inter-Stärke | Nicht begonnen: Die UI-Schrift ist ein einziges globales FreeType-Gesicht (`niwoe-ui/src/effect/text.rs`) mit einem Glyphen-Speicher; eine zweite Stärke braucht eine Stärke im Text-API und einen Speicher je Gesicht – größer als ein kleiner sauberer Schritt. Der Login zeichnet die Wortmarke mit einem eigenen `Font` aus `fontconfig::load("Inter:weight=semibold")` einmal je Größe in ein Bild (`niwoe-scene/src/wordmark.rs`); so ginge es für wenige feste Beschriftungen. |
+
+Nicht geprüft: zweiter Benutzer (ohne Abmelden nicht möglich), echte
+Sperre, XWayland-Programme, kitty in Zwischenablage-Tests,
+`GTK_USE_PORTAL=1` an einem GTK-3-Programm mit `GtkFileChooserNative`.
+
+Offen in der Shell: polkit-Dialog im Phase-4-Design; Freigabe-Hinweis in
+der Leiste; Statussymbole NewIcon/NewStatus und Häkchen; Werkzeug zeigt
+Programmnamen; Benachrichtigungsverlauf über Neustart; Größe schwebend
+gemachter Fenster (niri-Regel); nach einem Shell-Neustart fehlte einmal das
+Loupe-Symbol in der Fensterliste der Hub-Übersicht (70; danach da, nicht
+nachgestellt). mpv blieb nach `close-window` im Vollbild hängen und endete
+erst mit SIGKILL (Programmsache, beobachtet).
+
+Hinweis: In der VM hat die Abnahme über „Leere Zuordnungen automatisch
+ergänzen“ `~/.config/mimeapps.list` des Benutzers eduard angelegt (vorher
+keine Datei): Firefox, Thunar, Loupe, mpv, Papers.
+
+### Dateidialoge: woher sie kommen (20.12.2026, belegt)
+
+Portal-Backends installiert: `xdg-desktop-portal` 1.22.2, `-gnome` 48,
+`-gtk` 1.15.3 (beide `UseIn=gnome`). `xdg-desktop-portal` läuft mit
+`XDG_CURRENT_DESKTOP=niri` und liest `niri-portals.conf`; unsere Datei in
+`/etc/xdg-desktop-portal/` geht vor niris in `/usr/share/`. Die Shell
+startet Programme mit `XDG_CURRENT_DESKTOP=NIWOE` (nur für Programme, nicht
+für das Portal).
+
+| Programm | Dialog in der Voreinstellung | Beleg |
+|---|---|---|
+| Firefox 162 (GTK 3) | Portal → `xdg-desktop-portal-gtk` (GTK-3-Dialog), Titel englisch | `dialoge-firefox.png`, dbus: `portal.FileChooser.OpenFile` → `impl.portal.FileChooser` |
+| Papers (GTK 4/libadwaita) | Portal → `xdg-desktop-portal-gtk` | `dialoge-papers.png`, dbus wie oben |
+| GTK 4 ohne Portal (`GDK_DEBUG=no-portals`, gtk4-demo) | GTK-4-eigener Dialog im Programm | `dialoge-gtk4nativ.png`, kein Portal-Aufruf |
+| GTK 3 `GtkFileChooserButton`/`-Dialog` (gtk3-demo) | GTK-3-eigener Dialog im Programm, nie Portal | `dialoge-gtk3nativ.png`, kein Portal-Aufruf |
+| FeatherPad (Qt 6, qt6ct `standard_dialogs=xdgdesktopportal`) | Portal → `xdg-desktop-portal-gtk` | `dialoge-qt6.png`, dbus wie oben |
+| Qt 6 mit `standard_dialogs=default` (vorher) | Qts eigener Dialog, englisch | `22-qt-oeffnen.png` |
+| kitty | hat keinen Dateidialog | – |
+
+Folgerung für einen eigenen FileChooser: Ein Backend
+`xdg-desktop-portal-niwoe`, eingetragen in `niri-portals.conf`, erreicht
+heute Firefox, alle GTK-4-Programme mit `GtkFileDialog` (Voreinstellung) und
+Qt über qt6ct. Nicht erreicht werden GTK-3-Programme, die
+`GtkFileChooserDialog` direkt benutzen (Thunar-Dialoge, Mousepad, GIMP 2
+usw.), und Programme mit eigenem Dialog. `GTK_USE_PORTAL=1` wirkt nur bei
+`GtkFileChooserNative` (nicht geprüft). Der GNOME-Dialog des Portals
+erscheint 936×994 (Größe der Spalte) als schwebendes Fenster über dem
+Elternfenster.
+
+### Systemdialoge und Integration – Bestandsaufnahme (20.12.2026)
+
+Portale, die das Frontend anbietet: Account, Background, Camera, Clipboard,
+DynamicLauncher, Email, FileChooser, GameMode, GlobalShortcuts, Inhibit,
+InputCapture, Location, MemoryMonitor, NetworkMonitor, Notification,
+OpenURI, PowerProfileMonitor, Print, ProxyResolver, Realtime,
+RemoteDesktop, ScreenCast, Screenshot, Settings, Trash, Usb, Wallpaper.
+Backends (introspiziert): gnome = Access, Account, AppChooser, Background,
+DynamicLauncher, FileChooser, GlobalShortcuts, Lockdown, Notification,
+Print, ScreenCast, Screenshot, Settings, Usb, Wallpaper; gtk = Access,
+Account, AppChooser, DynamicLauncher, Email, FileChooser, Inhibit,
+Lockdown, Notification, Print, Settings, Wallpaper. Nach unserer
+`niri-portals.conf`: FileChooser, Access, Notification → gtk; Secret →
+gnome-keyring (nicht installiert, also ohne Backend); alles Übrige gnome,
+dann gtk.
+
+Sortiert nach „stört am meisten“:
+
+| Stelle | Wer liefert heute | In der VM gesehen | Einschätzung | Aufwand |
+|---|---|---|---|---|
+| Datei öffnen/speichern | Portal → xdg-desktop-portal-gtk (GTK 3); GTK-3-Programme eigener GTK-3-Dialog | ja, `dialoge-*.png` | eigen bauen als Portal (`xdg-desktop-portal-niwoe`, FileChooser) | groß |
+| Standardprogramme (Typ → Programm) | ohne Benutzerwahl `mimeinfo.cache` in Paketreihenfolge: PNG und PDF → Firefox, Ordner → `kitty-open`; Shell-Seite „Standard-Apps“ setzt `~/.config/mimeapps.list` | ja, 28–32 (xdg-open PDF → Firefox, Ordner → kitty) | Seite gibt es (9 Gruppen, „automatisch ergänzen“); fehlt: Vorgaben im System (`/usr/share/applications/mimeapps.list` bzw. `/etc/xdg/mimeapps.list`, niwoe-os), Archive ohne Programm, mailto → Firefox | mittel (niwoe-os), klein (Seite) |
+| „Öffnen mit“ / Programm wählen | Programme selbst (Thunar-Menü, GTK 3); Portal AppChooser (gnome) ließ sich mit `OpenURI ask=true` nicht sichtbar auslösen | Thunar-Menü ja (`dialoge-thunar-kontextmenue.png`); Portal-Dialog nein | eigen bauen als Portal (AppChooser) zusammen mit FileChooser | mittel |
+| Kein Programm für einen Typ | Shell meldet „Kein Programm zum Öffnen gefunden“; `xdg-open` schweigt | Shell-Meldung früher ja | Hinweis mit Weg in den Store (nach Store) | klein |
+| Menüs, Meldungen, Kopfleisten der Programme | GTK 3: NIWOE-Dark/Light (theme_export); libadwaita: Farbvariablen; Qt: qt6ct-Palette mit Stil Fusion | ja (74, 53, 71) | über Thema angleichen; Menüs in GTK 3 eckig ohne Schatten, Qt-Fusion fremd (Qt-Stil fehlt) | mittel |
+| Bildschirmfreigabe: Auswahl | Portal → xdg-desktop-portal-gnome (GTK 4, „Window/Display“ englisch) | ja (44) | eigen bauen als Portal (ScreenCast-Auswahl), dazu Freigabe-Hinweis in der Leiste | mittel |
+| polkit | `niwoe-polkit-agent` (eigen) | ja (24) | ins Phase-4-Design bringen | klein |
+| Schlüsselbund (Secret, Entsperren) | niemand (gnome-keyring, gcr, libsecret fehlen) | nein | niwoe-os: gnome-keyring + Prompter; Prompter später eigen | mittel |
+| Rückfragen Kamera/Mikrofon/Standort (Access) | Portal → gtk | nein | über Thema angleichen; später eigen | klein |
+| Drucken, Drucker hinzufügen | Druckdialog des Toolkits; CUPS fehlt | nein | niwoe-os (CUPS, cups-filters); Verwaltung offen | mittel |
+| Wechseldatenträger | niemand (udisks2, gvfs fehlen) | nein | niwoe-os; Einhängen/Auswerfen in der Leiste eigen | mittel |
+| Bluetooth-Kopplung | niemand (bluez fehlt) | nein | niwoe-os + Seite im Hub | mittel |
+| ssh-askpass, pinentry | pinentry (curses) installiert, kein grafisches askpass | nein | niwoe-os (pinentry-gtk o. ä.); später eigen | klein |
+| Farb- und Schriftwähler | Toolkit | gtk3-/gtk4-demo „Pickers“ gesehen | bleibt Sache des Programms | – |
+| Emoji- und Zeicheneingabe, Eingabemethoden | GTK-eigene Emoji-Auswahl; ibus/fcitx fehlen | nein | niwoe-os; Emoji-Auswahl im Hub denkbar | mittel |
+| Settings (hell/dunkel, Akzent) | Portal → gnome liest unsere gsettings-Schlüsseldatei | ja (color-scheme 1/2) | erledigt; Akzent und Kontrast nicht geprüft | – |
+| Screenshot-Portal | Portal → gnome | nein | eigen über unser Werkzeug (Portal-Backend) | mittel |
+| Benachrichtigungen | Shell (org.freedesktop.Notifications); Portal Notification → gtk → Shell | ja (48–51) | erledigt | – |
+| Inhibit (Leerlauf) | Programme über Wayland idle-inhibit; Portal Inhibit → gtk braucht GNOME-SessionManager | Wayland-Weg ja (Sperre blieb aus) | Portal-Weg offen | klein |
+| Lautstärke-/Helligkeitseinblendung | Shell | Lautstärke ja (40) | erledigt; Helligkeit nicht geprüft | – |
+| Abmelden/Ausschalten | Shell (Energie im Statusmenü) | früher ja | erledigt | – |
+| „Programm reagiert nicht“ | niemand (niri hat keinen) | nein | eigen (Shell) | mittel |
+| WLAN-Passwort | Shell | früher ja | erledigt; Captive-Portal-Anmeldung: niemand, nicht geprüft | klein |
+| XWayland-Programme | xwayland-satellite 0.8.3 | nicht geprüft | prüfen (Zeiger, Skalierung) | – |
+| Account, Wallpaper, Email, GlobalShortcuts, Background, DynamicLauncher | Portal → gnome/gtk | nein | später je nach Bedarf | – |
+
+### Für `niwoe-os` aufgefallen (Abnahme 20.12.2026)
+
+- `system/xdg-desktop-portal/niri-portals.conf` nach
+  `/etc/xdg-desktop-portal/` installieren.
+- Vorgaben für Standardprogramme (`mimeapps.list` im System); ohne sie
+  öffnet `xdg-open` PNG/PDF in Firefox und Ordner in kitty.
+- `firefox-i18n-de` (Firefox ist sonst englisch), `qt6-wayland` (+
+  `qt5-wayland`), `qt6-translations`.
+- `mpv-mpris` (Medientasten für mpv), `wl-clipboard`.
+- `gnome-keyring` (Secret-Portal ist eingetragen, Backend fehlt), CUPS,
+  udisks2/gvfs, bluez, grafisches pinentry/askpass.
+- `xdg-user-dirs` deutsch einheitlich (im Home liegen Bilder und Pictures
+  nebeneinander).
+- RealtimeKit fehlt (PipeWire warnt bei jedem `wpctl`).
+- `kernel.sysrq=0` (siehe Bildschirmfoto-Werkzeug).
 
 ## Einsatzfertiges System (Nutzer, 20.12.2026; für `niwoe-os`)
 

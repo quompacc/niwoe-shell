@@ -311,3 +311,20 @@ Aufnahme.
 Der Speicher bei offenem Werkzeug sind vor allem die eingefrorenen Bilder
 (ohne und mit Zeiger, beide mit Schleier, das verwischte Bild für das Glas)
 zu je 8 MB. Renderzeiten pro Bild sind nicht gemessen.
+
+## Abnahme mit echten Programmen (20.12.2026, VM 1920×1080, Release-Build, nur in der VM gesehen)
+
+| Wert | Messung |
+|---|---|
+| Shell-CPU im Leerlauf, 60 s, 7 Programme offen (Firefox, Thunar mit 2 Fenstern, Papers, Loupe, FeatherPad, qBittorrent, kitty) | 1 Tick (10 ms) = 0,02 % |
+| Shell-Speicher dabei (RSS / davon anonym), Hauptprozess | 32,7 MB / 5,5 MB |
+| Shell-Speicher Aufpasserprozess (RSS) | 7,4 MB |
+| niri dabei, 60 s | 59 Ticks ≈ 1 % (Software-Zeichnung der VM) |
+| Shell-CPU bei mpv im Vollbild mit Video, 30 s | 0 Ticks |
+| Shell-CPU bei Firefox-Video im Vollbild, 20 s | 0 Ticks |
+| Leerlaufsperre (`swayidle` Probe, 8 s) bei laufendem Video im Vollbild (mpv 30 s, Firefox 20 s) | nicht ausgelöst |
+| dieselbe Probe bei angehaltenem mpv | nach 8 s ausgelöst |
+| Fenster nach `kill -9` der Shell | 8 von 8 bleiben; Neustart der Shell: qBittorrent-Symbol meldet sich in 0,01 s neu an |
+
+Der Speicher des Hauptprozesses ist vor allem geteilter Speicher
+(Schrift, Bibliotheken, Puffer der Flächen); anonym sind 5,5 MB.
