@@ -8,7 +8,7 @@ Installer später übernehmen muss.
 
 ## Zuschnitt
 
-Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), vier Pakete.
+Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), fünf Pakete.
 Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 
 | Paket | Inhalt | Abhängigkeiten (außer Bibliotheken) |
@@ -16,8 +16,8 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 | `niwoe-shell` | `niwoe-shell`, `niwoe-ctl`, `niwoe-lock`, `niwoe-polkit-agent`, `niwoe-screenshot`, `niwoe-session`; Themes `/usr/share/niwoe/themes/{dark,light}`, Hintergrund `/usr/share/wallpapers/niwoe/`; Vorlagen `/etc/niwoe/niri/config.kdl`, `/etc/niwoe/kitty/kitty.conf`; `/etc/xdg-desktop-portal/niri-portals.conf`; `/etc/pam.d/niwoe-lock`; `/etc/pipewire/pipewire.conf.d/{10-wireplumber,20-pipewire-pulse}.conf` (Links auf Voids Beispiele) | `niri dbus elogind polkit pipewire wireplumber` |
 | `niwoe-greeter` | `niwoe-greeter`, `niwoe-greeter-session`, `/etc/niwoe/niri/greeter.kdl`, `/etc/niwoe/greetd/config.toml`, Dienst `/etc/sv/niwoe-greetd` (mit Log-Dienst über `vlogger`); legt `/var/cache/niwoe-greeter` (0700 `_greeter`) und `/var/lib/niwoe/appearance` (1777 root) an | `niwoe-shell` (gleiche Version), `greetd niri font-inter` |
 | `niwoe-boot` | Plymouth-Thema `/usr/share/plymouth/themes/niwoe/`, `/etc/grub.d/05_niwoe`, `/etc/grub.d/09_niwoe_linux`, `/etc/runit/shutdown.d/05-niwoe-splash.sh`; als Beispiele in `/usr/share/examples/niwoe-boot/`: `plymouthd.conf`, `grub-default.cfg`, `rc.conf.niwoe` | `niwoe-greeter` (gleiche Version), `plymouth` |
-| `niwoe-desktop` | Metapaket, keine Dateien | die drei Pakete in gleicher Version und alles unten unter „Metapaket“ |
-| `niwoe-pkgd` | Entwurf, wird noch nicht gebaut (`broken=`), Dateiliste TODO | `dbus polkit xbps` |
+| `niwoe-pkgd` | Paketdienst `/usr/libexec/niwoe-pkgd` (755 root, nicht im `PATH`); `/usr/share/dbus-1/system-services/org.niwoe.Packages1.service`, `/usr/share/dbus-1/system.d/org.niwoe.Packages1.conf`, `/usr/share/polkit-1/actions/org.niwoe.packages.policy` (644) | `dbus polkit xbps` |
+| `niwoe-desktop` | Metapaket, keine Dateien | die vier Pakete in gleicher Version und alles unten unter „Metapaket“ |
 
 Warum so:
 
@@ -34,10 +34,11 @@ Warum so:
   runit-Stufe 3) und zieht Plymouth mit `gtk+3` nach. Hängt an
   `niwoe-greeter`, weil `05_niwoe` das GRUB-Menü nur versteckt, wenn der
   Dienst `niwoe-greetd` den Start als gelungen meldet.
-- **Update-Dienst getrennt** (sobald gebaut): das einzige Teil, das als
-  root hinter polkit läuft. Eigenes Paket heißt eigenes Prüfen und eigenes
-  Aktualisieren. Nach dem Zusammenführen wird `niwoe-pkgd` ein
-  Unterpaket von `niwoe-shell` (Hinweise in der Vorlage).
+- **Paketdienst getrennt:** das einzige Teil, das als root hinter polkit
+  läuft (`docs/update-dienst.md`). Eigenes Paket heißt eigenes Prüfen und
+  eigenes Aktualisieren. Eigene Vorlage (`build_style=cargo`,
+  `-p niwoe-pkgd`), gleiche Quelle und Version; der Bus startet ihn, kein
+  runit-Dienst.
 - **Kein eigenes Datenpaket.** Themes und Bilder (rund 22 MB) brauchen
   Shell, Sperre und Login gleichermaßen; sie liegen in `niwoe-shell`, an dem
   der Login ohnehin hängt.
@@ -152,10 +153,20 @@ Weg und Begründung:
   hier auf. Vorschlag: `rust-version = "1.99"` im Workspace festhalten
   (nicht gesetzt; `Cargo.toml` gehört gerade dem Update-Dienst-Zweig).
 - **Frischer Container, Quelle aus `git archive`.** Abbild
-  `ghcr.io/void-linux/void-glibc-full`, darin nur offizielle Pakete. Jedes
-  Paket gehört zu genau einem Commit (`source-revisions` im Paket, bei
-  `NIWOE_ALLOW_DIRTY` mit `-dirty`). Kompilierte Crates und
-  heruntergeladene Pakete bleiben in `target/xbps/cache/`.
+  `ghcr.io/void-linux/void-glibc-full`, festgelegt per Digest in
+  `packaging/images.lock` (`build.sh`, `sign.sh` und `verify.sh` lesen es
+  über `packaging/image.sh` und brechen bei einem Abbild ohne
+  `@sha256:` ab, auch über `NIWOE_BUILD_IMAGE`). Neues Abbild: Digest
+  bewusst eintragen (`podman pull …:latest`, `podman image inspect
+  --format '{{.Digest}}'`), dann bauen und `verify.sh`. Darin nur
+  offizielle Pakete. Jedes Paket gehört zu genau einem Commit
+  (`source-revisions` im Paket, bei `NIWOE_ALLOW_DIRTY` mit `-dirty`).
+  Kompilierte Crates und heruntergeladene Pakete bleiben in
+  `target/xbps/cache/`. Weil `git archive` allen Dateien die Zeit des
+  Commits gibt und cargo nach Zeitstempeln entscheidet, setzt `build.sh`
+  alle Quelldateien nach dem Auspacken auf „jetzt“: die eigenen Crates
+  werden immer neu übersetzt, nie aus dem Bau eines anderen Stands (etwa
+  `NIWOE_ALLOW_DIRTY`) übernommen; fremde Crates bleiben im Cache.
 - **Nicht xbps-src selbst, aber dieselben Vorlagen.** `build-in-void.sh`
   liest `packaging/srcpkgs/*/template`, ruft `do_install` und die
   `pkg_install` der Unterpakete mit denselben `v*`-Helfern auf, trägt
@@ -182,10 +193,31 @@ packaging/sign.sh             # signiert target/xbps/repo
 ```
 
 `xbps-rindex --sign` (Index) und `--sign-pkg` (je Paket eine `.sig2`) laufen
-in einem Wegwerf-Container ohne Netz; der private Schlüssel ist dort nur
-als einzelne Datei schreibgeschützt eingehängt und wird nie kopiert.
-`sign.sh` bricht ab, wenn der Schlüssel fehlt, nicht Modus 600 hat oder
-nicht zum öffentlichen Schlüssel im Repo passt.
+in einem Wegwerf-Container des per Digest festgelegten Abbilds: ohne Netz,
+ohne Capabilities, `no-new-privileges`, Wurzel nur lesbar; der private
+Schlüssel ist dort nur als einzelne Datei schreibgeschützt eingehängt und
+wird nie kopiert. `sign.sh` bricht ab, wenn der Schlüssel fehlt, nicht
+Modus 600 hat oder nicht zum öffentlichen Schlüssel im Repo passt.
+
+Danach prüft `sign.sh` auf dem Rechner selbst, ohne dem Container zu
+trauen: keine Datei verschwunden, nur einfache Dateien mit einfachen
+Namen, keine neue Datei außer je Paket einer `.sig2`, die genau 512 Byte
+hat und mit dem vertrauten öffentlichen Schlüssel prüft (`openssl dgst
+-sha256 -verify`), jedes Paket byteweise unverändert, im Index dieselben
+Teile wie vorher, `index.plist` und `stage.plist` unverändert und
+`index-meta.plist` byteweise genau so, wie `xbps-rindex` sie für diesen
+Schlüssel und Unterzeichner schreibt. Sonst werden die neuen Dateien
+entfernt, der alte Index zurückgelegt, und nichts darf veröffentlicht
+werden. So kann auch ein manipuliertes Abbild weder den Schlüssel im Repo
+ablegen noch etwas anderes signieren lassen, ohne dass es auffällt.
+
+`packaging/test-sign.sh` prüft das mit einem Wegwerf-Schlüssel in einem
+temporären Verzeichnis (nie mit dem echten): eine saubere Signatur geht
+durch, ein Abbild ohne Digest wird abgelehnt, und fünf manipulierte
+Signier-Abbilder (Schlüssel als neue Datei, Schlüssel an eine Signatur
+gehängt, Paket verändert, Link hinterlassen, Schlüssel in
+`index-meta.plist` versteckt) fallen alle auf (20.12.2026, alle bestanden).
+Für `verify.sh` mit einem Test-Schlüssel: `NIWOE_REPO_TRUSTED=<plist>`.
 
 ## Schlüsselverwaltung
 
@@ -274,6 +306,13 @@ Paket setzen muss.
 - `xbps-install -y niwoe-desktop`: jedes NIWOE-Paket „verifying RSA
   signature“, installiert; `xbps-pkgdb -a` sauber; alle Bibliotheken der
   Programme gefunden (`ldd`).
+- Paketdienst: `/usr/libexec/niwoe-pkgd` 755 root und nicht im `PATH`,
+  D-Bus- und polkit-Dateien 644 root. Mit einem Systembus im Container:
+  `GetState` als gewöhnlicher Benutzer startet den Dienst über die
+  Aktivierung, er läuft als root; `CheckUpdates` und `Remove` ohne aktive
+  Sitzung lehnt polkit ab (`AccessDenied`), `-y` als Paketname lehnt der
+  Dienst vor polkit ab (`InvalidArgs`), ein Benutzer kann den Busnamen
+  nicht besitzen, und nichts wurde installiert.
 - Rechte und Besitzer: Programme 755 root, `/var/cache/niwoe-greeter` 700
   `_greeter`, `/var/lib/niwoe/appearance` 1777 root, Dienstskript 755,
   PAM-Datei 644; PipeWire-Links lösen auf; jede NIWOE-Datei hat genau einen
@@ -287,8 +326,9 @@ Paket setzen muss.
   Repo-Eintrag und Schlüssel des Tests), `xbps-pkgdb -a` sauber. Vom
   Benutzer geänderte Konfigurationsdateien behält xbps beim Entfernen (so
   gewollt); der Benutzer `_greeter` bleibt (gehört greetd).
-- Abgelehnt (40 Prüfungen, alle bestanden): ein um ein Byte verändertes
-  Paket („the RSA signature is not valid“), Pakete mit Signaturen eines
+- Abgelehnt (insgesamt 53 Prüfungen, alle bestanden; zuletzt 20.12.2026
+  mit Paketdienst, signiert mit einem Wegwerf-Schlüssel): ein um ein Byte
+  verändertes Paket („the RSA signature is not valid“), Pakete mit Signaturen eines
   anderen Schlüssels (ebenso), ein unsignierter Index mit verändertem Paket
   (xbps übergeht das Repo ganz, „not found in repository pool“), ein Index
   eines fremden Schlüssels (xbps fragt, Antwort „n“, nichts installiert).
