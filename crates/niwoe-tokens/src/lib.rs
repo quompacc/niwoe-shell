@@ -19,6 +19,7 @@ pub mod glass;
 pub mod hub;
 pub mod interaction;
 pub mod lock;
+pub mod login;
 pub mod notifications;
 pub mod radius;
 pub mod settings;
@@ -29,7 +30,7 @@ pub mod window_picker;
 
 pub use artwork::Artwork;
 pub use chrome::{
-    Calendar, Greeter, Launcher, Mask, Panel, QuickSettings, Scrollbar, Settings, WindowChrome,
+    Calendar, Launcher, Mask, Panel, QuickSettings, Scrollbar, Settings, WindowChrome,
     WorkspaceSwitcher,
 };
 pub use color::{contrast_ratio, contrast_text, relative_luminance, Color, Palette};
@@ -39,6 +40,7 @@ pub use glass::{glass_alpha, Backdrop};
 pub use hub::Hub;
 pub use interaction::Interaction;
 pub use lock::LockScreen;
+pub use login::{Boot, Easing, Login};
 pub use notifications::Notifications;
 pub use radius::Radius;
 pub use spacing::{Controls, Spacing};
