@@ -1,0 +1,28 @@
+[package]
+name = "niwoe-screenshot"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+[[bin]]
+name = "niwoe-screenshot"
+path = "src/main.rs"
+
+[dependencies]
+niwoe-config = { path = "../niwoe-config" }
+niwoe-ctl = { path = "../niwoe-ctl" }
+niwoe-niri = { path = "../niwoe-niri" }
+niwoe-scene = { path = "../niwoe-scene" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
+niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-ui = { path = "../niwoe-ui" }
+niwoe-wallpaper = { path = "../niwoe-wallpaper" }
+libc = "0.2"
+png = { version = "0.18", default-features = false }
+tiny-skia = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+xkbcommon = "0.8"
