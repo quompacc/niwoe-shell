@@ -1,34 +1,38 @@
 # Template file for 'niwoe-pkgd'
 #
-# DRAFT: the update service (crates/niwoe-pkgd) is being built on another
-# branch. Once it is merged, this becomes a subpackage of niwoe-shell
-# (niwoe-pkgd_package() there, `-p niwoe-pkgd` in make_build_args, symlink
-# srcpkgs/niwoe-pkgd -> niwoe-shell) and this file goes away. Kept as its
-# own package because it runs as root behind polkit, unlike everything else
-# of NIWOE: it can be installed, updated and audited on its own.
-#
-# TODO (file list, from the merged branch):
-#   /usr/libexec/niwoe-pkgd or /usr/bin/niwoe-pkgd   the service
-#   /usr/share/dbus-1/system-services/*.service       D-Bus activation
-#   /usr/share/dbus-1/system.d/*.conf                 bus policy
-#   /usr/share/polkit-1/actions/*.policy              polkit actions
-#   /etc/sv/niwoe-pkgd/                               only if not D-Bus activated
+# The package service (crates/niwoe-pkgd): checks for updates, installs
+# them after a Btrfs snapshot, and later installs and removes programs for
+# the store. It is the one part of NIWOE that runs as root (started by
+# D-Bus activation, polkit decides who may do what; docs/update-dienst.md),
+# so it is a package of its own: installed, updated and audited on its own.
+# Same source and version as niwoe-shell; built by packaging/build.sh like
+# the other templates.
 pkgname=niwoe-pkgd
 version=0.5.1
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-pkgd"
 hostmakedepends="pkg-config"
+# dbus: the system bus and its launch helper start the service; polkit
+# decides; xbps does the work (xbps-install, -remove, -query,
+# -reconfigure, -fetch).
 depends="dbus polkit xbps"
-short_desc="NIWOE update service (xbps behind polkit)"
+short_desc="NIWOE package service: updates and programs through xbps and polkit"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"
 homepage="https://github.com/quompacc/niwoe-shell"
 distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}.tar.gz"
+# Set with xgensum once the release tag exists; build.sh builds from the
+# git tree and does not use distfiles.
 checksum=0000000000000000000000000000000000000000000000000000000000000000
-broken="draft: crates/niwoe-pkgd is not merged yet, file list TODO"
 
 do_install() {
-	vbin target/${RUST_TARGET}/release/niwoe-pkgd
-	# TODO: D-Bus service and policy, polkit actions (see above).
+	# Not in PATH: only dbus-daemon-launch-helper starts it (as root).
+	vinstall target/${RUST_TARGET}/release/niwoe-pkgd 755 usr/libexec
+	# D-Bus activation, bus policy (only root may own the name), polkit
+	# actions. Packages own files in these directories, admins use /etc.
+	vinstall system/pkgd/org.niwoe.Packages1.service 644 \
+		usr/share/dbus-1/system-services
+	vinstall system/pkgd/org.niwoe.Packages1.conf 644 usr/share/dbus-1/system.d
+	vinstall system/pkgd/org.niwoe.packages.policy 644 usr/share/polkit-1/actions
 }
