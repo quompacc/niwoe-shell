@@ -7,13 +7,19 @@ fn all_power_and_idle_actions_fit_and_are_reachable_on_the_minimum_canvas() {
         let root = test_tree(width, height, SettingsCategory::Power, &[], 0);
         let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
         let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
-        for id in IDLE_TIMEOUT_OPTIONS.iter().map(|(_, id, _)| *id).chain([
-            "power-sleep",
-            "power-lock",
-            "power-logout",
-            "power-restart",
-            "power-off",
-        ]) {
+        let lock_ids = LOCK_ON_IDLE_OPTIONS.iter().map(|(id, _, _)| *id);
+        for id in IDLE_TIMEOUT_OPTIONS
+            .iter()
+            .map(|(_, id, _)| *id)
+            .chain(lock_ids)
+            .chain([
+                "power-sleep",
+                "power-lock",
+                "power-logout",
+                "power-restart",
+                "power-off",
+            ])
+        {
             let (_, area) = targets
                 .iter()
                 .find(|(target, _)| *target == id)
@@ -32,6 +38,24 @@ fn all_power_and_idle_actions_fit_and_are_reachable_on_the_minimum_canvas() {
                 Some(id)
             );
         }
+    }
+}
+
+#[test]
+fn power_action_subtitles_fit_their_column_on_the_minimum_canvas() {
+    let cc = niwoe_tokens::ControlCenter::DEFAULT;
+    let content_w = cc.canvas_min_width - cc.sidebar_width as u32;
+    let cell_w = (settings_group_inner_width(content_w) - SETTINGS_CHROME.option_gap) / 2;
+    let s = niwoe_tokens::Spacing::DEFAULT;
+    // Both icons: the leading symbol and, while armed, the trailing check.
+    let text_w = cell_w - 2 * s.lg - 2 * (s.xl + s.md);
+    let size = niwoe_tokens::Typography::DEFAULT.body_size as f32;
+    for subtitle in [
+        "Zweimal wählen zum Ausführen",
+        "Erneut wählen zum Bestätigen",
+    ] {
+        let (measured, _) = niwoe_ui::effect::measure_text(subtitle, size);
+        assert!(measured <= text_w, "{subtitle}: {measured} > {text_w}");
     }
 }
 
@@ -272,6 +296,7 @@ fn test_tree_with_display(
             available_cursor_themes: &cursor_themes,
             current_cursor_theme: "",
             idle_timeout_secs: None,
+            lock_on_idle: true,
             input: &niwoe_config::InputConfig::default(),
             touchpad_present: false,
             display_trial_seconds: None,

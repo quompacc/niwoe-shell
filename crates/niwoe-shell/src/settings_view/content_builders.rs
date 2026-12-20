@@ -36,6 +36,7 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) available_cursor_themes: &'a [String],
     pub(crate) current_cursor_theme: &'a str,
     pub(crate) idle_timeout_secs: Option<u64>,
+    pub(crate) lock_on_idle: bool,
     pub(crate) input: &'a niwoe_config::InputConfig,
     pub(crate) touchpad_present: bool,
     /// Seconds until an unconfirmed monitor change is undone.

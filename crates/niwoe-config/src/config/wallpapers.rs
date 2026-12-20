@@ -77,13 +77,22 @@ fn find_general_key_line(raw: &str, key: &str) -> Option<usize> {
 /// would turn blanking back on after a restart. Pure string transform so it
 /// can be unit-tested without a real config directory.
 fn set_idle_timeout_in_toml(raw: &str, secs: Option<u64>) -> String {
-    const KEY: &str = "idle_timeout_secs";
+    set_general_key_in_toml(raw, "idle_timeout_secs", &secs.unwrap_or(0).to_string())
+}
+
+/// Replace or insert the `lock_on_idle` key in `[general]`. Written in both
+/// states so the file says what the Energie page shows.
+fn set_lock_on_idle_in_toml(raw: &str, lock: bool) -> String {
+    set_general_key_in_toml(raw, "lock_on_idle", if lock { "true" } else { "false" })
+}
+
+/// Replace or insert `<key> = <value_literal>` in `[general]`, preserving the
+/// rest of the file; appends a `[general]` section when there is none.
+fn set_general_key_in_toml(raw: &str, key: &str, value_literal: &str) -> String {
     let nl = '\n';
-    let secs = secs.unwrap_or(0);
+    let new_line = format!("{} = {}", key, value_literal);
 
-    let new_line = format!("{} = {}", KEY, secs);
-
-    if let Some(pos) = find_general_key_line(raw, KEY) {
+    if let Some(pos) = find_general_key_line(raw, key) {
         let mut out = String::new();
         for (i, l) in raw.lines().enumerate() {
             if i == pos {

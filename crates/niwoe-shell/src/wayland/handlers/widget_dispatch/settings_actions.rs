@@ -94,6 +94,14 @@ impl NiwoeShell {
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
+            WidgetAction::SetLockOnIdle(lock) => {
+                if self.power.lock_on_idle != lock {
+                    self.power.lock_on_idle = lock;
+                    niwoe_config::NiwoeConfig::save_lock_on_idle(lock);
+                    self.power.idle.set(self.power.idle_timeout_secs, lock);
+                }
+                self.draw_launcher(qh, RepaintReason::Pointer);
+            }
             _ => unreachable!("non system action routed to system dispatcher"),
         }
     }

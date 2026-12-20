@@ -313,3 +313,17 @@ fn lock_on_idle_is_on_unless_turned_off() {
     let config = NiwoeConfig::parse("[general]\nlock_on_idle = false\n").expect("parses");
     assert!(!config.general.lock_on_idle);
 }
+
+#[test]
+fn set_lock_on_idle_replaces_inserts_and_round_trips() {
+    let raw = "[general]\ntheme = \"x\"\nlock_on_idle = true\n";
+    let off = super::set_lock_on_idle_in_toml(raw, false);
+    assert!(off.contains("lock_on_idle = false"));
+    assert!(!off.contains("lock_on_idle = true"));
+    assert!(!NiwoeConfig::parse(&off).expect("parses").general.lock_on_idle);
+    let on = super::set_lock_on_idle_in_toml(&off, true);
+    assert!(NiwoeConfig::parse(&on).expect("parses").general.lock_on_idle);
+    let fresh = super::set_lock_on_idle_in_toml("[cursor]\nsize = 24\n", false);
+    assert!(fresh.starts_with("[cursor]\nsize = 24\n"));
+    assert!(!NiwoeConfig::parse(&fresh).expect("parses").general.lock_on_idle);
+}

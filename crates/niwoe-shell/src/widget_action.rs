@@ -47,6 +47,7 @@ pub(crate) enum WidgetAction {
     SetCursorSize(u32),
     ApplyCursorThemeByIndex(usize),
     SetIdleTimeout(Option<u64>),
+    SetLockOnIdle(bool),
     SetInput(crate::input_settings::InputChange),
     KeepOutputChange,
     RevertOutputChange,
@@ -256,6 +257,8 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "pinned-add-open" => Some(WidgetAction::PinnedOpenAdd),
         "pinned-add-close" => Some(WidgetAction::PinnedCloseAdd),
         "idle-timeout-off" => Some(WidgetAction::SetIdleTimeout(None)),
+        "idle-lock-on" => Some(WidgetAction::SetLockOnIdle(true)),
+        "idle-lock-off" => Some(WidgetAction::SetLockOnIdle(false)),
         "display-keep" => Some(WidgetAction::KeepOutputChange),
         "display-revert" => Some(WidgetAction::RevertOutputChange),
         "mute-toggle" => Some(WidgetAction::ToggleDefaultSinkMute),
@@ -383,6 +386,13 @@ mod tests {
         );
         assert_eq!(action_for_id("idle-timeout-"), None);
         assert_eq!(action_for_id("idle-timeout-nope"), None);
+    }
+
+    #[test]
+    fn action_for_id_lock_on_idle_matches_the_power_page_chips() {
+        for (id, lock, _) in crate::settings_view::LOCK_ON_IDLE_OPTIONS {
+            assert_eq!(action_for_id(id), Some(WidgetAction::SetLockOnIdle(lock)));
+        }
     }
 
     #[test]

@@ -14,6 +14,19 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             }) as Box<dyn Widget>
         })
         .collect();
+    let lock_chips = LOCK_ON_IDLE_OPTIONS
+        .iter()
+        .map(|(id, lock, label)| {
+            Box::new(SettingsControl {
+                id: Some(id),
+                kind: niwoe_ui::widget::ComponentKind::Chip,
+                disabled: false,
+                label: (*label).into(),
+                selected: *lock == ctx.lock_on_idle,
+                width: c.volume_preset_width,
+            }) as Box<dyn Widget>
+        })
+        .collect();
     let mut rows: Vec<Box<dyn Widget>> = vec![
         Box::new(SidebarSectionLabel {
             text: "BILDSCHIRM-LEERLAUF",
@@ -21,6 +34,12 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             pad_top: 0,
         }),
         Box::new(Container::row(c.option_gap, idle_chips)),
+        Box::new(SidebarSectionLabel {
+            text: "SPERREN IM LEERLAUF",
+            width: row_w,
+            pad_top: c.group_gap,
+        }),
+        Box::new(Container::row(c.option_gap, lock_chips)),
         Box::new(SidebarSectionLabel {
             text: "SITZUNG",
             width: row_w,
@@ -35,14 +54,23 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                 && *elapsed * 1000.0 < crate::POWER_ARM_TIMEOUT_MS as f32
         })
         .map(|(id, _)| id);
-    for (id, label) in [
+    // Two columns: five full-width rows no longer fit the minimum canvas
+    // once the page also carries "Sperren im Leerlauf".
+    let cell_w = (row_w - c.option_gap) / 2;
+    for pair in [
         ("power-sleep", "Bereitschaft"),
         ("power-lock", "Sperren"),
         ("power-logout", "Abmelden"),
         ("power-restart", "Neu starten"),
         ("power-off", "Ausschalten"),
-    ] {
-        rows.push(power_action_row(id, label, armed, row_w, ctx.pal));
+    ]
+    .chunks(2)
+    {
+        let cells = pair
+            .iter()
+            .map(|(id, label)| power_action_row(id, label, armed, cell_w, ctx.pal))
+            .collect();
+        rows.push(Box::new(Container::row(c.option_gap, cells)));
     }
     build_settings_group_page(
         ctx.content_w,
@@ -64,9 +92,9 @@ fn power_action_row(
     settings_text_row(
         label,
         if selected {
-            "Erneut auswählen, um zu bestätigen"
+            "Erneut wählen zum Bestätigen"
         } else {
-            "Zweimal auswählen, um die Aktion auszuführen"
+            "Zweimal wählen zum Ausführen"
         },
         width,
         Some(id),

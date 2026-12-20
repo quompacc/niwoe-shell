@@ -129,6 +129,20 @@ impl NiwoeConfig {
     /// Pass `None` to disable idle blanking (stored as `0`). The shell
     /// applies it by restarting swayidle.
     pub fn save_idle_timeout(secs: Option<u64>) {
+        Self::rewrite_config("idle_timeout_secs", |raw| {
+            set_idle_timeout_in_toml(raw, secs)
+        });
+    }
+
+    /// Write (or update) the `lock_on_idle` key in the [general] section.
+    /// The shell applies it by restarting swayidle.
+    pub fn save_lock_on_idle(lock: bool) {
+        Self::rewrite_config("lock_on_idle", |raw| set_lock_on_idle_in_toml(raw, lock));
+    }
+
+    /// Read config.toml (empty when missing), transform it and write it back
+    /// atomically; `what` names the change in the log.
+    fn rewrite_config(what: &str, transform: impl FnOnce(&str) -> String) {
         let config_path = config_directory().join("config.toml");
         let raw = if config_path.exists() {
             fs::read_to_string(&config_path).unwrap_or_default()
@@ -136,15 +150,15 @@ impl NiwoeConfig {
             String::new()
         };
 
-        let out = set_idle_timeout_in_toml(&raw, secs);
+        let out = transform(&raw);
 
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
         if let Err(e) = write_atomic(&config_path, out.as_bytes()) {
-            warn!("Failed to write idle timeout to config: {}", e);
+            warn!("Failed to write {} to config: {}", what, e);
         } else {
-            info!("Saved idle_timeout_secs={:?} to {:?}", secs, config_path);
+            info!("Saved {} to {:?}", what, config_path);
         }
     }
 

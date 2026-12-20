@@ -37,6 +37,7 @@ impl NiwoeShell {
             | WidgetAction::SetCursorSize(_)
             | WidgetAction::ApplyCursorThemeByIndex(_)
             | WidgetAction::SetIdleTimeout(_)
+            | WidgetAction::SetLockOnIdle(_)
             | WidgetAction::SetInput(_)
             | WidgetAction::KeepOutputChange
             | WidgetAction::RevertOutputChange
@@ -142,9 +143,9 @@ impl NiwoeShell {
             | WidgetAction::SetCursorSize(_)
             | WidgetAction::ApplyCursorThemeByIndex(_)
             | WidgetAction::BrowseWallpaper => self.dispatch_appearance_action(qh, action),
-            WidgetAction::SetInput(_) | WidgetAction::SetIdleTimeout(_) => {
-                self.dispatch_system_action(qh, action)
-            }
+            WidgetAction::SetInput(_)
+            | WidgetAction::SetIdleTimeout(_)
+            | WidgetAction::SetLockOnIdle(_) => self.dispatch_system_action(qh, action),
             WidgetAction::SetDefaultSinkVolume(_)
             | WidgetAction::ToggleDefaultSinkMute
             | WidgetAction::SetDefaultAudioOutput(_)

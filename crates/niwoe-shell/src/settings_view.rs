@@ -310,6 +310,14 @@ pub(crate) const IDLE_TIMEOUT_OPTIONS: &[(Option<u64>, &str, &str)] = &[
     (Some(1800), "idle-timeout-1800", "30 min"),
 ];
 
+/// "Sperren im Leerlauf" on the Power page: lock the session before idle
+/// blanking turns the monitors off. The ids are matched by
+/// `widget_action::action_for_id`.
+pub(crate) const LOCK_ON_IDLE_OPTIONS: [(&str, bool, &str); 2] = [
+    ("idle-lock-on", true, "An"),
+    ("idle-lock-off", false, "Aus"),
+];
+
 /// Volume preset chips for the default output on the Sound page, paired with
 /// their static widget id and label. The ids are matched by
 /// `widget_action::action_for_id` (the `vol-set-` prefix), so they must stay
