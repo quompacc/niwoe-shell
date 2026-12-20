@@ -15,7 +15,7 @@ use tracing::debug;
 mod desktop_entry;
 mod restore;
 
-pub use desktop_entry::{launch_argv, DesktopEntry, ExecArg};
+pub use desktop_entry::{launch_argv, locale_keys, DesktopEntry, ExecArg};
 #[cfg(test)]
 mod restore_tests;
 
@@ -49,6 +49,10 @@ pub struct DesktopApp {
     pub terminal: bool,
     pub categories: Vec<String>,
     pub icon_name: Option<String>,
+    /// Lowercase words the Hub search also finds the program by: its
+    /// keywords and generic name (localized and English) and the name of
+    /// its executable ("loupe" finds "Bildbetrachter").
+    pub keywords: Vec<String>,
     name_key: String,
     exec_key: String,
 }
@@ -75,6 +79,7 @@ impl DesktopApp {
             terminal,
             categories: Vec::new(),
             icon_name: None,
+            keywords: Vec::new(),
         }
     }
 
@@ -122,6 +127,12 @@ impl DesktopApp {
         Self::parse_entry(raw, false, None)
     }
 
+    /// Like [`Self::parse`], with the names for `locales`
+    /// ([`locale_keys`]) instead of the process's locale.
+    pub fn parse_localized(raw: &str, locales: &[String]) -> Result<Self, &'static str> {
+        Self::parse_entry_in(raw, false, None, locales)
+    }
+
     /// Resolve an installed MIME handler even when it is hidden from launch menus.
     /// Hidden/deleted entries and every other executable/visibility check still apply.
     pub fn parse_mime_handler(raw: &str) -> Result<Self, &'static str> {
@@ -132,6 +143,15 @@ impl DesktopApp {
         raw: &str,
         allow_no_display: bool,
         location: Option<&str>,
+    ) -> Result<Self, &'static str> {
+        Self::parse_entry_in(raw, allow_no_display, location, process_locales())
+    }
+
+    fn parse_entry_in(
+        raw: &str,
+        allow_no_display: bool,
+        location: Option<&str>,
+        locales: &[String],
     ) -> Result<Self, &'static str> {
         let entry = DesktopEntry::parse(raw);
         if entry.get("Type") != Some("Application") {
@@ -159,7 +179,7 @@ impl DesktopApp {
             return Err("tryexec-unavailable");
         }
 
-        let name = entry.non_empty("Name").ok_or("missing-name")?;
+        let name = entry.localized("Name", locales).ok_or("missing-name")?;
         let exec = entry.exec(location)?;
         let mut app = Self::new(
             name.to_owned(),
@@ -170,6 +190,7 @@ impl DesktopApp {
             app.categories = parse_categories(raw_categories);
         }
         app.icon_name = entry.get("Icon").and_then(normalize_icon_name);
+        app.keywords = search_keywords(&entry, locales, &app.program);
         app.startup_wm_class = entry.non_empty("StartupWMClass").map(str::to_owned);
         app.file_argv = file_argv(exec);
         if app.name.is_empty() || app.program.is_empty() {
@@ -177,6 +198,43 @@ impl DesktopApp {
         }
         Ok(app)
     }
+}
+
+/// The locale keys of this process (`LC_ALL`, `LC_MESSAGES`, `LANG`),
+/// worked out once.
+fn process_locales() -> &'static [String] {
+    static LOCALES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    LOCALES.get_or_init(|| {
+        ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .iter()
+            .find_map(|var| env::var(var).ok().filter(|value| !value.is_empty()))
+            .map(|locale| locale_keys(&locale))
+            .unwrap_or_default()
+    })
+}
+
+/// Lowercase search words: `Keywords` and `GenericName`, localized and
+/// plain, and the executable's file name; each once.
+fn search_keywords(entry: &DesktopEntry, locales: &[String], program: &str) -> Vec<String> {
+    let mut words: Vec<String> = Vec::new();
+    let mut push = |word: &str| {
+        let word = word.trim().to_lowercase();
+        if !word.is_empty() && !words.contains(&word) {
+            words.push(word);
+        }
+    };
+    for key in ["Keywords", "GenericName"] {
+        for value in [entry.localized(key, locales), entry.non_empty(key)]
+            .into_iter()
+            .flatten()
+        {
+            value.split(';').for_each(&mut push);
+        }
+    }
+    if let Some(exe) = Path::new(program).file_name().and_then(|n| n.to_str()) {
+        push(exe);
+    }
+    words
 }
 
 /// The `Exec` arguments with their single `%f`/`%F` slot, when the program

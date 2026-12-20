@@ -127,3 +127,30 @@ fn launch_argv_leaves_out_the_file_placeholders() {
     let args = exec("%f app %F x").unwrap();
     assert_eq!(launch_argv(&args), ["app", "x"]);
 }
+
+#[test]
+fn locale_keys_follow_the_spec_order() {
+    assert_eq!(
+        crate::locale_keys("de_DE.UTF-8@euro"),
+        ["de_DE@euro", "de_DE", "de@euro", "de"]
+    );
+    assert_eq!(crate::locale_keys("de_DE.UTF-8"), ["de_DE", "de"]);
+    assert_eq!(crate::locale_keys("de"), ["de"]);
+    assert!(crate::locale_keys("C.UTF-8").is_empty());
+    assert!(crate::locale_keys("POSIX").is_empty());
+    assert!(crate::locale_keys("").is_empty());
+}
+
+#[test]
+fn names_and_keywords_come_in_the_users_language() {
+    let raw = "[Desktop Entry]\nType=Application\nName=Image Viewer\n\
+               Name[de]=Bildbetrachter\nGenericName=Viewer\nKeywords=Picture;\n\
+               Keywords[de]=Bild;Foto;\nExec=loupe %U\n";
+    let de = crate::locale_keys("de_DE.UTF-8");
+    let app = crate::DesktopApp::parse_localized(raw, &de).unwrap();
+    assert_eq!(app.name, "Bildbetrachter");
+    assert_eq!(app.keywords, ["bild", "foto", "picture", "viewer", "loupe"]);
+    let app = crate::DesktopApp::parse_localized(raw, &[]).unwrap();
+    assert_eq!(app.name, "Image Viewer");
+    assert_eq!(app.keywords, ["picture", "viewer", "loupe"]);
+}

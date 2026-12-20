@@ -82,22 +82,33 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
         rows.sort_by_key(|r| r.title.to_lowercase());
         return rows;
     }
+    // By name, else by a keyword, generic name or executable that starts
+    // with the query ("loupe" finds "Bildbetrachter"); those show no
+    // highlight.
     let mut programs: Vec<_> = visible
-        .filter_map(|a| find(&a.name, &q).map(|m| app_row(a, Some(m))))
+        .filter_map(|a| match find(&a.name, &q) {
+            Some(m) => Some(app_row(a, Some(m))),
+            None => a
+                .keywords
+                .iter()
+                .any(|k| k.starts_with(&q))
+                .then(|| app_row(a, None)),
+        })
         .collect();
     // Names that start with the query first, then the rest, each by name.
     programs.sort_by_key(|r| (r.matched.is_none_or(|m| m.0 != 0), r.title.to_lowercase()));
     let mut rows = programs;
     rows.extend(windows.iter().filter_map(|w| {
-        let name = window_name(w);
+        let name = window_name(w, apps);
+        let name_hit = find(&name, &q);
         let title_hit = find(&w.title, &q);
         let app_hit = w.app_id.as_deref().and_then(|a| find(a, &q));
-        (title_hit.is_some() || app_hit.is_some()).then(|| ResultRow {
+        (name_hit.is_some() || title_hit.is_some() || app_hit.is_some()).then(|| ResultRow {
             target: Target::Window(w.id.clone()),
             group: Group::Windows,
-            matched: find(&name, &q),
+            matched: name_hit,
+            detail: window_detail(w, &name, workspaces),
             title: name,
-            detail: window_detail(w, workspaces),
         })
     }));
     // Settings pages by name, or by a keyword that starts with the query
@@ -156,8 +167,12 @@ fn find(text: &str, query: &str) -> Option<(usize, usize)> {
     }
 }
 
-/// The bold line of a window row: its program, else its title.
-pub(crate) fn window_name(w: &WindowInfo) -> String {
+/// The bold line of a window row: its program's name, else its app id,
+/// else its title.
+pub(crate) fn window_name(w: &WindowInfo, apps: &[crate::launcher::DesktopApp]) -> String {
+    if let Some(app) = w.app_id.as_deref().and_then(|id| window_app(id, apps)) {
+        return app.name.clone();
+    }
     w.app_id
         .clone()
         .filter(|a| !a.trim().is_empty())
@@ -165,10 +180,45 @@ pub(crate) fn window_name(w: &WindowInfo) -> String {
         .unwrap_or_else(|| "Fenster".into())
 }
 
-/// The quiet line of a window row: its title and workspace.
-pub(crate) fn window_detail(w: &WindowInfo, workspaces: &[WorkspaceEntry]) -> String {
+/// The catalogue entry of a window with `app_id`: its desktop file
+/// (`firefox.desktop`, also the last part of `org.qbittorrent.qBittorrent`)
+/// or its `StartupWMClass`, ignoring case: X11 programs report their class
+/// ("FeatherPad" for `featherpad.desktop`).
+pub(crate) fn window_app<'a>(
+    app_id: &str,
+    apps: &'a [crate::launcher::DesktopApp],
+) -> Option<&'a crate::launcher::DesktopApp> {
+    let id = app_id.trim();
+    if id.is_empty() {
+        return None;
+    }
+    let stem = |a: &'a crate::launcher::DesktopApp| a.desktop_id.trim_end_matches(".desktop");
+    let class = |a: &crate::launcher::DesktopApp| {
+        a.startup_wm_class
+            .as_deref()
+            .is_some_and(|c| c.eq_ignore_ascii_case(id))
+    };
+    apps.iter()
+        .find(|a| stem(a) == id || a.startup_wm_class.as_deref() == Some(id))
+        .or_else(|| {
+            apps.iter()
+                .find(|a| stem(a).eq_ignore_ascii_case(id) || class(a))
+        })
+        .or_else(|| {
+            apps.iter().find(|a| {
+                stem(a)
+                    .rsplit('.')
+                    .next()
+                    .is_some_and(|last| last.eq_ignore_ascii_case(id))
+            })
+        })
+}
+
+/// The quiet line of a window row: its title and workspace. A title that
+/// only repeats the program's `name` is left out.
+pub(crate) fn window_detail(w: &WindowInfo, name: &str, workspaces: &[WorkspaceEntry]) -> String {
     let place = workspace_label(w.workspace, workspaces);
-    let mut detail = if w.title.trim().is_empty() {
+    let mut detail = if w.title.trim().is_empty() || w.title == name {
         place
     } else {
         format!("{} · {place}", w.title)

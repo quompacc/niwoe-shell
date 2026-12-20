@@ -58,6 +58,15 @@ impl DesktopEntry {
         self.get(key).filter(|v| !v.is_empty())
     }
 
+    /// The non-empty value of `key` for the first of `locales` that has
+    /// one (`Name[de_DE]`, `Name[de]`), else the plain `key`.
+    pub fn localized(&self, key: &str, locales: &[String]) -> Option<&str> {
+        locales
+            .iter()
+            .find_map(|locale| self.non_empty(&format!("{key}[{locale}]")))
+            .or_else(|| self.non_empty(key))
+    }
+
     pub fn is_true(&self, key: &str) -> bool {
         self.get(key)
             .is_some_and(|v| v.eq_ignore_ascii_case("true"))
@@ -74,6 +83,36 @@ impl DesktopEntry {
         };
         expand_exec(exec, &fields)
     }
+}
+
+/// The locale keys to look for, best first, after the desktop entry spec:
+/// `lang_COUNTRY@MODIFIER`, `lang_COUNTRY`, `lang@MODIFIER`, `lang`. The
+/// encoding (`.UTF-8`) is dropped; `C` and `POSIX` have none.
+pub fn locale_keys(locale: &str) -> Vec<String> {
+    let (rest, modifier) = match locale.split_once('@') {
+        Some((rest, modifier)) => (rest, Some(modifier)),
+        None => (locale, None),
+    };
+    let rest = rest.split('.').next().unwrap_or("");
+    let (lang, country) = match rest.split_once('_') {
+        Some((lang, country)) => (lang, Some(country)),
+        None => (rest, None),
+    };
+    if lang.is_empty() || lang == "C" || lang == "POSIX" {
+        return Vec::new();
+    }
+    let mut keys = Vec::new();
+    if let (Some(country), Some(modifier)) = (country, modifier) {
+        keys.push(format!("{lang}_{country}@{modifier}"));
+    }
+    if let Some(country) = country {
+        keys.push(format!("{lang}_{country}"));
+    }
+    if let Some(modifier) = modifier {
+        keys.push(format!("{lang}@{modifier}"));
+    }
+    keys.push(lang.to_string());
+    keys
 }
 
 /// The plain argument vector of `args`, without the file placeholders.

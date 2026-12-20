@@ -386,7 +386,7 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
             fill(pm, *rect, ink.selected, H.row_radius);
         }
         let place = crate::hub_state::workspace_label(w.workspace, input.workspaces);
-        let name = crate::hub_state::window_name(w);
+        let name = crate::hub_state::window_name(w, input.apps);
         // A title that only repeats the program name says nothing new.
         let detail = if w.title == name {
             ""

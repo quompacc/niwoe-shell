@@ -93,8 +93,11 @@ fn workspace_labels_prefer_niri_names() {
     assert_eq!(workspace_label(3, &named), "Notizen");
     assert_eq!(workspace_label(2, &named), "Bereich 2");
     let w = window("1", 2, "");
-    assert_eq!(window_detail(&w, &named), "Bereich 2");
-    assert_eq!(window_name(&w), "kitty");
+    assert_eq!(window_detail(&w, "kitty", &named), "Bereich 2");
+    let w = window("1", 3, "Bildbetrachter");
+    assert_eq!(window_detail(&w, "Bildbetrachter", &named), "Notizen");
+    assert_eq!(window_detail(&w, "Loupe", &named), "Bildbetrachter · Notizen");
+    assert_eq!(window_name(&w, &[]), "kitty");
 }
 
 #[test]
@@ -138,4 +141,83 @@ fn shortcuts_are_found_by_title_in_their_own_group_last() {
     assert!(rows
         .iter()
         .any(|r| r.target == Target::Settings(SettingsCategory::Shortcuts)));
+}
+
+fn entry(id: &str, raw: &str) -> crate::launcher::DesktopApp {
+    let raw = format!("[Desktop Entry]\nType=Application\n{raw}");
+    let mut app = crate::launcher::DesktopApp::parse_localized(&raw, &[]).unwrap();
+    app.desktop_id = format!("{id}.desktop");
+    app
+}
+
+#[test]
+fn windows_carry_their_programs_name() {
+    let apps = [
+        entry("org.gnome.Loupe", "Name=Bildbetrachter\nExec=loupe %U\n"),
+        entry("featherpad", "Name=FeatherPad\nExec=featherpad %U\n"),
+        entry(
+            "org.qbittorrent.qBittorrent",
+            "Name=qBittorrent\nExec=qbittorrent %U\n",
+        ),
+        entry(
+            "chromium",
+            "Name=Chromium\nExec=chromium\nStartupWMClass=Chromium-browser\n",
+        ),
+    ];
+    let name = |app_id: &str| {
+        let mut w = window("1", 1, "Titel");
+        w.app_id = Some(app_id.into());
+        window_name(&w, &apps)
+    };
+    assert_eq!(name("org.gnome.Loupe"), "Bildbetrachter");
+    // X11 programs report their class, in their own case.
+    assert_eq!(name("FeatherPad"), "FeatherPad");
+    assert_eq!(name("qBittorrent"), "qBittorrent");
+    assert_eq!(name("chromium-browser"), "Chromium");
+    assert_eq!(name("unbekannt"), "unbekannt");
+    // The search finds a window by its program's name.
+    let mut w = window("7", 1, "Foto.png");
+    w.app_id = Some("org.gnome.Loupe".into());
+    let rows = search(&[], &[w], &[], "bildbe", &HashSet::new());
+    assert!(
+        rows.is_empty(),
+        "without the catalogue only id and title count"
+    );
+    let mut w = window("7", 1, "Foto.png");
+    w.app_id = Some("org.gnome.Loupe".into());
+    let rows = search(&[], &[w], &apps, "bildbe", &HashSet::new());
+    assert_eq!(
+        rows.last().map(|r| r.title.as_str()),
+        Some("Bildbetrachter")
+    );
+}
+
+#[test]
+fn programs_are_found_by_keyword_and_executable() {
+    let apps = [
+        entry(
+            "org.gnome.Papers",
+            "Name=Document Viewer\nName[de]=Dokumentenbetrachter\n\
+             Keywords=pdf;Viewer;\nKeywords[de]=Dokument;Betrachter;\nExec=papers %U\n",
+        ),
+        entry(
+            "thunar",
+            "Name=Thunar\nGenericName=File Manager\nExec=thunar %U\n",
+        ),
+    ];
+    let titles = |q: &str| -> Vec<String> {
+        search(&[], &[], &apps, q, &HashSet::new())
+            .into_iter()
+            .filter(|r| r.group == Group::Apps)
+            .map(|r| r.title)
+            .collect()
+    };
+    assert_eq!(titles("papers"), ["Document Viewer"]);
+    assert_eq!(titles("pdf"), ["Document Viewer"]);
+    assert_eq!(titles("file"), ["Thunar"]);
+    // Inside a keyword does not count, only its start.
+    assert!(titles("anager").is_empty());
+    // A name hit keeps its highlight and comes first.
+    let rows = search(&[], &[], &apps, "thu", &HashSet::new());
+    assert_eq!(rows[0].matched, Some((0, 3)));
 }

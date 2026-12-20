@@ -39,11 +39,7 @@ pub(super) fn window_icon<'a>(
     apps: &'a [crate::launcher::DesktopApp],
 ) -> Option<&'a str> {
     let id = w.app_id.as_deref()?;
-    apps.iter()
-        .find(|a| {
-            a.desktop_id.trim_end_matches(".desktop") == id
-                || a.startup_wm_class.as_deref() == Some(id)
-        })
+    crate::hub_state::window_app(id, apps)
         .and_then(|a| a.icon_name.as_deref())
         .or(Some(id))
 }
