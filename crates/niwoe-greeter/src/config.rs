@@ -32,6 +32,8 @@ pub struct Settings {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Parsed {
     Run(Settings),
+    /// Write niri's base colour for the next login (`niri_look`) and end.
+    NiriLook(Settings),
     Help,
     Wrong(String),
 }
@@ -40,6 +42,7 @@ pub const USAGE: &str = "\
 niwoe-greeter: the NIWOE login for greetd
 
   niwoe-greeter [--preview] [--no-transition] [--session COMMAND]
+  niwoe-greeter --niri-look
 
   --preview         without greetd, for development: nobody is logged in,
                     nothing is restarted or switched off; Esc ends it
@@ -47,6 +50,8 @@ niwoe-greeter: the NIWOE login for greetd
                     picture (also NIWOE_GREETER_TRANSITION=0)
   --session CMD     the session started after the login (also
                     NIWOE_GREETER_SESSION; default: niwoe-session)
+  --niri-look       write the base colour of the login's niri (look.kdl
+                    beside last-user) and end; run before niri starts
 
 greetd's socket comes from GREETD_SOCK. The look comes from
 /etc/niwoe/config.toml (NIWOE_GREETER_CONFIG for another file).";
@@ -67,9 +72,11 @@ pub fn parse(
             .unwrap_or_else(|| PathBuf::from(SYSTEM_CONFIG)),
     };
     let mut args = args.into_iter();
+    let mut niri_look = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--preview" => settings.preview = true,
+            "--niri-look" => niri_look = true,
             "--no-transition" => settings.transition = false,
             "--session" => match args.next() {
                 Some(cmd) if !split(&cmd).is_empty() => settings.session = split(&cmd),
@@ -81,6 +88,9 @@ pub fn parse(
     }
     if settings.session.is_empty() {
         settings.session = vec![DEFAULT_SESSION.to_string()];
+    }
+    if niri_look {
+        return Parsed::NiriLook(settings);
     }
     Parsed::Run(settings)
 }
@@ -159,6 +169,7 @@ mod tests {
         // A relative path is not trusted.
         assert_eq!(s.config, PathBuf::from(SYSTEM_CONFIG));
         assert_eq!(run(&["--help"], &[]), Parsed::Help);
+        assert!(matches!(run(&["--niri-look"], &[]), Parsed::NiriLook(_)));
         assert!(matches!(run(&["--session"], &[]), Parsed::Wrong(_)));
         assert!(matches!(run(&["--bogus"], &[]), Parsed::Wrong(_)));
     }

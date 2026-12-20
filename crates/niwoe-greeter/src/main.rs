@@ -10,6 +10,7 @@ mod control;
 mod flow;
 mod greetd;
 mod look;
+mod niri_look;
 mod picture;
 mod power;
 mod runtime;
@@ -49,6 +50,20 @@ fn main() -> ExitCode {
     no_core_dumps();
     let settings = match config::parse(std::env::args().skip(1), |key| std::env::var(key).ok()) {
         Parsed::Run(settings) => settings,
+        Parsed::NiriLook(settings) => {
+            let written = niri_look::write(
+                &config::Look::load(&settings.config),
+                &users::Memory::system(),
+                std::path::Path::new(niwoe_wallpaper::login_look::STORE),
+            );
+            return match written {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("niwoe-greeter: {} not written: {error}", niri_look::FILE);
+                    ExitCode::FAILURE
+                }
+            };
+        }
         Parsed::Help => {
             println!("{}", config::USAGE);
             return ExitCode::SUCCESS;

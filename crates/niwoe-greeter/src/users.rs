@@ -132,6 +132,13 @@ pub fn read() -> Vec<(String, u32)> {
     accounts(&passwd, range, list.as_deref())
 }
 
+/// The kernel's id of this boot.
+fn current_boot() -> Option<String> {
+    std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
+        .ok()
+        .map(|boot| boot.trim().to_string())
+}
+
 /// The file that remembers the last user.
 #[derive(Debug, Clone)]
 pub struct Memory {
@@ -171,24 +178,34 @@ impl Memory {
         users.iter().find(|u| *u == name).cloned()
     }
 
-    /// Whether this is the first login screen since the machine started
-    /// (the boot picture comes before it); remembers this boot. After a
-    /// logout or a crash of the login it is not.
-    pub fn first_in_boot(&self) -> bool {
-        let Some(path) = self.path.as_ref().map(|p| p.with_file_name("boot-id")) else {
-            return true;
+    /// A file beside `last-user` in the same private directory.
+    pub fn path_beside(&self, name: &str) -> Option<PathBuf> {
+        self.path.as_ref().map(|p| p.with_file_name(name))
+    }
+
+    /// Whether a login screen was already shown since the machine started;
+    /// only reads.
+    pub fn boot_known(&self) -> bool {
+        let (Some(path), Some(boot)) = (self.path_beside("boot-id"), current_boot()) else {
+            return false;
         };
-        let Ok(boot) = std::fs::read_to_string("/proc/sys/kernel/random/boot_id") else {
-            return true;
-        };
-        let boot = boot.trim();
         let mut seen = String::new();
-        let known = OpenOptions::new()
+        OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
             .open(&path)
             .and_then(|file| file.take(64).read_to_string(&mut seen))
-            .is_ok_and(|_| seen.trim() == boot);
+            .is_ok_and(|_| seen.trim() == boot)
+    }
+
+    /// Whether this is the first login screen since the machine started
+    /// (the boot picture comes before it); remembers this boot. After a
+    /// logout or a crash of the login it is not.
+    pub fn first_in_boot(&self) -> bool {
+        let (Some(path), Some(boot)) = (self.path_beside("boot-id"), current_boot()) else {
+            return true;
+        };
+        let known = self.boot_known();
         if !known {
             let written = niwoe_sys::atomic_file::write_atomic_in_place(
                 &path,

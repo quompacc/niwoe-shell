@@ -12,11 +12,21 @@
 # this exits, greetd logs the failure and tries again.
 
 config=${NIWOE_GREETER_CONFIG:-/etc/niwoe/niri/greeter.kdl}
+look=${NIWOE_GREETER_CACHE:-/var/cache/niwoe-greeter}/look.kdl
+
+# niri's base colour until the login has drawn (greeter.kdl includes
+# look.kdl): the boot's dark after a boot, the mode of the user on the card
+# after a logout. Without it niri keeps the dark of greeter.kdl.
+niwoe-greeter --niri-look 2>/dev/null || rm -f "$look"
 
 if ! niri validate -c "$config" >/dev/null 2>&1; then
-    echo "niwoe-greeter-session: $config is not valid, login not started" >&2
-    sleep 2
-    exit 1
+    # A broken look.kdl must never keep the login away.
+    rm -f "$look"
+    if ! niri validate -c "$config" >/dev/null 2>&1; then
+        echo "niwoe-greeter-session: $config is not valid, login not started" >&2
+        sleep 2
+        exit 1
+    fi
 fi
 
 # Log in the runtime directory of _greeter (gone after a restart), never

@@ -58,6 +58,12 @@ overview {
     backdrop-color "#0b0f17"
 }
 
+// After a logout the base follows the mode of the user on the card, so a
+// light login does not start on dark: niwoe-greeter --niri-look writes
+// these two colours before niri starts (niwoe-greeter-session). After a
+// boot it writes the boot's dark, as above.
+include optional=true "/var/cache/niwoe-greeter/look.kdl"
+
 gestures {
     hot-corners {
         off
