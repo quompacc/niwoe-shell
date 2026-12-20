@@ -60,6 +60,26 @@ fn power_action_subtitles_fit_their_column_on_the_minimum_canvas() {
 }
 
 #[test]
+fn lock_runs_at_once_the_other_actions_ask_twice() {
+    assert_eq!(power_subtitle("power-lock", false, false), "Sperrt sofort");
+    assert_eq!(power_subtitle("power-lock", true, true), "Sperrt sofort");
+    for id in ["power-sleep", "power-logout", "power-off"] {
+        assert_eq!(
+            power_subtitle(id, false, false),
+            "Zweimal wählen zum Ausführen"
+        );
+        assert_eq!(
+            power_subtitle(id, true, false),
+            "Erneut wählen zum Bestätigen"
+        );
+    }
+    assert_eq!(
+        power_subtitle("power-restart", false, true),
+        "Schließt ein Update ab"
+    );
+}
+
+#[test]
 fn display_modes_keep_original_indices_and_all_targets_fit_every_page() {
     let outputs: Vec<_> = (0..16)
         .map(|output| OutputWorkspaceState {

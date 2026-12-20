@@ -84,6 +84,17 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     )
 }
 
+/// What a session action's row says below its name. Lock runs at once,
+/// the others want a second choice.
+pub(crate) fn power_subtitle(id: &str, armed: bool, restart_pending: bool) -> &'static str {
+    match (armed, restart_pending) {
+        _ if id == "power-lock" => "Sperrt sofort",
+        (true, _) => "Erneut wählen zum Bestätigen",
+        (false, true) => "Schließt ein Update ab",
+        (false, false) => "Zweimal wählen zum Ausführen",
+    }
+}
+
 /// A session action; a restart that finishes an update says so in its
 /// subtitle and lights its symbol, not by colour alone.
 fn power_action_row(
@@ -96,11 +107,7 @@ fn power_action_row(
     pal: &niwoe_ui::style::Palette,
 ) -> Box<dyn Widget> {
     let selected = armed == Some(id);
-    let subtitle = match (selected, restart_pending) {
-        (true, _) => "Erneut wählen zum Bestätigen",
-        (false, true) => "Schließt ein Update ab",
-        (false, false) => "Zweimal wählen zum Ausführen",
-    };
+    let subtitle = power_subtitle(id, selected, restart_pending);
     let side = niwoe_tokens::Spacing::DEFAULT.xl as u32;
     let mut row = niwoe_ui::widget::TextRow::new(label, subtitle, width);
     row.id = Some(id);

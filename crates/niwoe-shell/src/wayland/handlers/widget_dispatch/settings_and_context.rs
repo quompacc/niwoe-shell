@@ -31,18 +31,18 @@ impl NiwoeShell {
             WidgetAction::PowerLogout => "power-logout",
             _ => unreachable!("non power action routed to power dispatcher"),
         };
+        // Locking loses nothing: it runs at once, as in the status menu.
+        if matches!(action, WidgetAction::PowerLock) {
+            self.close_launcher_after_launch(qh, RepaintReason::Pointer);
+            self.lock_session();
+            return;
+        }
         if !self.try_consume_armed_power(id) {
             self.arm_power(qh, id);
             return;
         }
 
         self.close_launcher_after_launch(qh, RepaintReason::Pointer);
-        if matches!(action, WidgetAction::PowerLock) {
-            if !self.lock_session() {
-                self.arm_power(qh, id);
-            }
-            return;
-        }
 
         if let Some(action) = system_power_action(action) {
             tracing::info!(?action, "power: request through platform session service");
