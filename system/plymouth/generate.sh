@@ -21,7 +21,13 @@ font_dir=${1:-${FONT_DIR:-/usr/share/fonts/TTF/inter}}
 
 # --- Tokens (dark mode; the boot is always dark) ----------------------------
 TEXT="#e8ecf3"        # Palette::DARK.text
-TEXT_MUTED="#9aa5b8"  # draft value, no token yet (nearest: Palette::DARK.text_dim #a9b4c7)
+# Palette::DARK.text_dim, read from niwoe-tokens so it cannot drift.
+TEXT_MUTED=$(sed -n '/pub const DARK: Palette/,/}/s/.*text_dim: Color::rgb(0x\(..\), 0x\(..\), 0x\(..\)).*/#\1\2\3/p' \
+    "$here/../../crates/niwoe-tokens/src/color.rs")
+case $TEXT_MUTED in
+    \#??????) ;;
+    *) echo "generate.sh: Palette::DARK.text_dim not found in niwoe-tokens" >&2; exit 1 ;;
+esac
 ACCENT="#6ea8ff"      # Palette::DARK.accent
 TRACK_ALPHA=31        # Boot::bar_track_alpha (0-255): text colour for the track
 PILL_ALPHA=0.07       # draft: text colour at 7 % for the password pill
@@ -119,8 +125,10 @@ def wordmark(scale):
     d = ImageDraw.Draw(mask)
     x = float(size)
     for c in word:
-        d.text((x, 1.5 * size), c, font=font, fill=255, anchor="ls")
-        x += font.getlength(c) + track
+        # As the login places them (niwoe_scene::wordmark): hinted whole
+        # pixel advances, each letter at the rounded pen position.
+        d.text((round(x), 1.5 * size), c, font=font, fill=255, anchor="ls")
+        x += round(font.getlength(c)) + track
     # Crop to the ink: every pixel with any coverage.
     mask = mask.crop(mask.getbbox())
     img = Image.new("RGBA", mask.size, TEXT + (0,))

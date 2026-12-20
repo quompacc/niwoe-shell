@@ -128,7 +128,7 @@ fun show_message_line()
         message.sprite.SetOpacity(0);
         return;
       }
-    global.message.image = Image.Text(message.text, 0.604, 0.647, 0.722, 1, "Inter 13px");
+    global.message.image = Image.Text(message.text, 0.663, 0.706, 0.780, 1, "Inter 13px");
     message.sprite.SetImage(message.image);
     if (state == "normal")
       top = 28;
