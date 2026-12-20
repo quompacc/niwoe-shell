@@ -53,6 +53,7 @@ pub enum Symbol {
     Info,
     /// "‹ Hub" on the Hub's wide pages.
     ChevronLeft,
+    Power,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -401,7 +402,8 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Battery
             | Symbol::Refresh
             | Symbol::Info
-            | Symbol::ChevronLeft => settings_artwork(symbol, &mut path),
+            | Symbol::ChevronLeft
+            | Symbol::Power => settings_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);
@@ -498,6 +500,7 @@ mod tests {
             Symbol::Refresh,
             Symbol::Info,
             Symbol::ChevronLeft,
+            Symbol::Power,
             Symbol::ChevronUp,
             Symbol::ChevronDown,
             Symbol::Lock,
