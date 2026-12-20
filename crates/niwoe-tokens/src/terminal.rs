@@ -1,47 +1,37 @@
-//! The terminal (kitty) as glass, like the shell's surfaces.
+//! The terminal (kitty) as glass, the same material as the shell's cards.
 //!
-//! niri blurs behind kitty (window rule `background-effect { blur true }`,
-//! with niri's default xray the backdrop is the wallpaper). kitty paints its
-//! background at [`TerminalGlass::cover`]; the text stays opaque. niri's
-//! blur strength is one global setting, so the inactive window looks more
-//! like glass by letting more of the blurred wallpaper through: niri's
-//! `opacity` window rule ([`TerminalGlass::inactive`]) thins the whole
-//! window, text included. The light glass needs more cover than the dark
-//! one (DESIGN.md, "Material").
+//! The active terminal window is painted like the Hub: the cards' glass
+//! tint at the cards' cover ([`crate::glass_alpha`] over the measured
+//! wallpaper), with niri's blur behind it (window rule, default xray, the
+//! same global blur as for the shell's layers). The text stays opaque.
 //!
-//! The terminal cannot follow the wallpaper the way the shell's glass does,
-//! so its text colours are kept readable over any grey level behind it
-//! ([`TerminalGlass::reads`]).
+//! niri 26.04 sets the blur strength only globally, so an inactive terminal
+//! looks more like glass by letting more of the blurred wallpaper through:
+//! niri's `opacity` window rule ([`TerminalGlass::inactive`]) thins the
+//! whole window. kitty cannot cover an unfocused window differently on its
+//! own, so the text fades with it; the factor is chosen so that normal text
+//! keeps 4.5:1 over the default wallpaper of each mode.
 //!
 //! guard:allow-file: canonical terminal glass values in niwoe-tokens.
 
-use crate::{contrast_ratio, Color};
+use crate::{contrast_ratio, Backdrop, Color};
 
-/// Cover of the terminal's background in one mode.
+/// How an inactive terminal window thins in one mode.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TerminalGlass {
-    /// kitty's `background_opacity` (0..=1) of the active window.
-    pub cover: f32,
-    /// niri's `opacity` of an inactive terminal window, on top of `cover`.
+    /// niri's `opacity` of an inactive terminal window: its share of the
+    /// active window's cover, text included.
     pub inactive: f32,
 }
 
-/// Grey levels of the blurred wallpaper the text colours are checked
-/// against, from black to white.
-const GREY_STEP: usize = 15;
+/// Steps through the grey levels of the blurred wallpaper.
+const GREY_STEP: usize = 5;
 
 impl TerminalGlass {
-    /// Dark mode: the dark tint keeps its contrast with less cover.
-    pub const DARK: TerminalGlass = TerminalGlass {
-        cover: 0.88,
-        inactive: 0.85,
-    };
-    /// Light mode: more cover, a light tint over a dark wallpaper loses
-    /// contrast quickly.
-    pub const LIGHT: TerminalGlass = TerminalGlass {
-        cover: 0.92,
-        inactive: 0.90,
-    };
+    /// Dark mode: an inactive window keeps 72 % of the active cover.
+    pub const DARK: TerminalGlass = TerminalGlass { inactive: 0.72 };
+    /// Light mode: 66 %; dark text fades faster over a bright picture.
+    pub const LIGHT: TerminalGlass = TerminalGlass { inactive: 0.66 };
 
     pub const fn of(light: bool) -> TerminalGlass {
         if light {
@@ -51,47 +41,55 @@ impl TerminalGlass {
         }
     }
 
-    /// Whether `text` keeps `ratio` on the terminal background `bg`, active
-    /// and inactive, over every grey level of the wallpaper behind it.
-    pub fn reads(self, text: Color, bg: Color, ratio: f32) -> bool {
-        (0..=255usize).step_by(GREY_STEP).chain([255]).all(|level| {
-            let grey = Color::rgb(level as u8, level as u8, level as u8);
-            let active = contrast_ratio(text, grey.lerp(bg, self.cover));
-            let thin = self.cover * self.inactive;
-            let inactive = contrast_ratio(grey.lerp(text, self.inactive), grey.lerp(bg, thin));
-            active >= ratio && inactive >= ratio
-        })
+    /// The lowest contrast of `text` on the terminal glass (`tint` at
+    /// `cover`) over every grey level of `backdrop`: (active, inactive).
+    /// Without blur anything may lie behind, so every grey counts.
+    pub fn contrast(self, text: Color, tint: Color, cover: f32, backdrop: Backdrop) -> (f32, f32) {
+        let (low, high) = match backdrop {
+            Backdrop::Blurred { darkest, brightest } => (darkest, brightest),
+            Backdrop::Unblurred => (0, u8::MAX),
+        };
+        let mut worst = (f32::MAX, f32::MAX);
+        for level in (low..=high).step_by(GREY_STEP).chain([high]) {
+            let grey = Color::rgb(level, level, level);
+            let active = contrast_ratio(text, grey.lerp(tint, cover));
+            let inactive = contrast_ratio(
+                grey.lerp(text, self.inactive),
+                grey.lerp(tint, cover * self.inactive),
+            );
+            worst = (worst.0.min(active), worst.1.min(inactive));
+        }
+        worst
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::TerminalGlass;
-    use crate::Palette;
+    use crate::{glass_alpha, Backdrop, Palette};
 
     #[test]
-    fn light_glass_covers_more_and_the_inactive_window_is_thinner() {
-        let (dark, light) = (TerminalGlass::DARK, TerminalGlass::LIGHT);
-        assert!(light.cover > dark.cover);
-        assert!(light.inactive > dark.inactive);
-        for glass in [dark, light] {
-            assert!(glass.cover < 1.0 && glass.inactive < 1.0);
+    fn the_inactive_window_is_thinner_glass() {
+        for glass in [TerminalGlass::DARK, TerminalGlass::LIGHT] {
+            assert!(glass.inactive > 0.5 && glass.inactive < 0.8);
         }
-        assert_eq!(TerminalGlass::of(true), light);
+        assert_eq!(TerminalGlass::of(true), TerminalGlass::LIGHT);
     }
 
     #[test]
-    fn the_text_colour_reads_on_terminal_glass_in_both_modes() {
+    fn text_on_the_cards_glass_reads_active_and_stays_legible_inactive() {
+        let levels: Vec<u8> = (0..=255).step_by(15).collect();
         for p in [Palette::DARK, Palette::LIGHT] {
             let glass = TerminalGlass::of(p.is_light());
-            assert!(glass.reads(p.text, p.background, 4.5));
-            // Over a black and a white wallpaper the text would not read on
-            // a bare tint: the check does look at the wallpaper.
-            let bare = TerminalGlass {
-                cover: 0.2,
-                inactive: 1.0,
-            };
-            assert!(!bare.reads(p.text, p.background, 4.5));
+            for &darkest in &levels {
+                for &brightest in levels.iter().filter(|&&b| b >= darkest) {
+                    let backdrop = Backdrop::Blurred { darkest, brightest };
+                    let cover = f32::from(glass_alpha(p, backdrop)) / 255.0;
+                    let (active, inactive) = glass.contrast(p.text, p.surface_alt, cover, backdrop);
+                    assert!(active >= 4.5, "{darkest}..{brightest}: {active}");
+                    assert!(inactive >= 3.0, "{darkest}..{brightest}: {inactive}");
+                }
+            }
         }
     }
 }

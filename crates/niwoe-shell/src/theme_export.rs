@@ -88,11 +88,20 @@ pub(crate) fn export_theme(theme: &ThemeConfig, cursor: Cursor) {
     gsettings::write(&config, theme, cursor);
     qt::write(&config, theme);
     kde::write(&toolkit_dir(&config), theme);
-    kitty::write(&config, theme);
     tracing::info!(
         "theme_export: GTK and Qt files written (light={})",
         theme.appearance_is_light()
     );
+}
+
+/// Write the terminal's colours and glass. The glass cover follows the
+/// wallpaper (`backdrop`, where the cards measured it), so this runs on a
+/// mode switch and whenever the cover changes.
+pub(crate) fn export_terminal(theme: &ThemeConfig, backdrop: niwoe_tokens::Backdrop) {
+    let Some(config) = config_home() else {
+        return;
+    };
+    kitty::write(&config, theme, backdrop);
 }
 
 /// NIWOE's own folder for toolkit files that only the session points to.

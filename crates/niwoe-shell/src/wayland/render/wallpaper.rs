@@ -56,13 +56,23 @@ impl NiwoeShell {
         crate::render_scratch::trim_heap();
     }
 
-    /// The glass cover over `backdrop` for the current mode and blur.
-    fn glass_cover(&self, backdrop: niwoe_tokens::Backdrop) -> f32 {
-        let backdrop = if self.glass.blur() {
+    /// What lies behind the glass: `backdrop`, or anything without blur.
+    fn behind_glass(&self, backdrop: niwoe_tokens::Backdrop) -> niwoe_tokens::Backdrop {
+        if self.glass.blur() {
             backdrop
         } else {
             niwoe_tokens::Backdrop::Unblurred
-        };
+        }
+    }
+
+    /// Hand the cards' glass to the terminal (kitty), which wears it too.
+    pub(crate) fn export_terminal(&self) {
+        crate::theme_export::export_terminal(&self.theme, self.behind_glass(self.desktop.backdrop));
+    }
+
+    /// The glass cover over `backdrop` for the current mode and blur.
+    fn glass_cover(&self, backdrop: niwoe_tokens::Backdrop) -> f32 {
+        let backdrop = self.behind_glass(backdrop);
         let palette = crate::ui::tokens::palette_from_config(&self.theme);
         f32::from(niwoe_tokens::glass_alpha(palette, backdrop)) / 255.0
     }
@@ -89,6 +99,7 @@ impl NiwoeShell {
         if !self.set_glass_covers() {
             return;
         }
+        self.export_terminal();
         info!(
             "glass cover: cards {:.0} % ({:?}), bar {:.0} % ({:?})",
             self.theme.decorations.glass_alpha * 100.0,

@@ -183,9 +183,9 @@ mod tests {
     }
 
     #[test]
-    fn the_inactive_terminal_is_thinner_glass_in_the_dark_mode() {
+    fn the_inactive_terminal_thins_per_mode() {
         let mut manager = niwoe_config::ThemeManager::new();
-        for (mode, opacity) in [("dark", "0.85"), ("light", "0.90")] {
+        for (mode, opacity) in [("dark", "0.72"), ("light", "0.66")] {
             manager.set_theme(mode).unwrap();
             let kdl = appearance_kdl(&manager.current().config);
             assert!(

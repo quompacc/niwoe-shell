@@ -225,6 +225,7 @@ impl NiwoeShell {
         self.launcher.icons_warmed = false;
         niwoe_config::NiwoeConfig::save_theme(&name);
         crate::theme_export::export_theme(&self.theme, self.cursor());
+        self.export_terminal();
         crate::niri_settings::sync_appearance(&self.theme);
         tracing::info!("Theme applied: {}", name);
         self.launcher.dirty = true;

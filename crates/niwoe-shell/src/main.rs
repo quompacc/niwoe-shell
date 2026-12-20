@@ -230,6 +230,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
         .idle
         .set(shell.power.idle_timeout_secs, shell.power.lock_on_idle);
     theme_export::export_theme(&shell.theme, shell.cursor());
+    shell.export_terminal();
     if niwoe_guard::restarted() {
         tracing::warn!("shell restarted after a crash; autostart is not run again");
     } else {
