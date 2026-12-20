@@ -1,0 +1,94 @@
+# niri-Konfiguration von NIWOE
+
+Zwei Dateien für niri 26.04 aus den Void-Paketen:
+
+| Datei | Wohin | Wofür |
+|---|---|---|
+| `config.kdl` | `/etc/niwoe/niri/config.kdl` | Vorlage für die Sitzung des Benutzers |
+| `greeter.kdl` | `/etc/niwoe/niri/greeter.kdl` | niri für den Login unter greetd |
+
+Ausliefern wird beides später `niwoe-os`. Der Sitzungsstart liegt in
+`system/session/niwoe-session` (Ziel `/usr/bin/niwoe-session`).
+
+## Sitzung: `config.kdl` (Vorschlag)
+
+- `/etc/niwoe/niri/config.kdl` ist eine Vorlage. Beim ersten Start einer
+  NIWOE-Sitzung kopiert `niwoe-session` sie nach
+  `~/.config/niri/config.kdl`, aber nur, wenn dort weder Datei noch Link
+  liegt. Eine vorhandene Benutzerdatei wird nie überschrieben, auch nicht
+  bei einem Update der Vorlage.
+- Was die Shell einstellt, steht nicht in dieser Datei, sondern in
+  `~/.config/niri/generated/{outputs,input,cursor,environment,workspaces}.kdl`.
+  Die Vorlage bindet sie am Ende mit `include optional=true` ein, damit
+  sie gewinnen. Neue Namen in `generated/` (siehe
+  `crates/niwoe-shell/src/niri_settings.rs`) brauchen hier eine weitere
+  Zeile; die Shell warnt im Log, wenn ein Include fehlt.
+- `local.kdl` neben der `config.kdl` ist für Besonderheiten eines Rechners
+  (in der Test-VM der feste Modus 1920×1080). Sie wird nicht ausgeliefert.
+- Folge der Kopie: Eine neue Vorlage erreicht bestehende Benutzer nicht von
+  selbst. Offen ist, ob `niwoe-os` bei einem Update die alte Vorlage mit der
+  Benutzerdatei vergleicht und nur eine unveränderte Datei ersetzt.
+
+Inhalt in Kürze:
+
+- Glas: Die Shell fordert die Unschärfe selbst an (`ext-background-effect-v1`,
+  nur für ihre runden Flächen). Eine `background-effect`-Regel für die
+  Ebenen `niwoe-*` wäre doppelt und würde das ganze Rechteck weichzeichnen;
+  die Vorlage schaltet für diese Ebenen nur den Schatten ab.
+- Fenster: Lücken 16, Ecken 12 (`Radius::lg`), Fokusrahmen 2 px im Akzent
+  des dunklen Modus `#6ea8ff`, kein Rand, kein Schatten, `prefer-no-csd`.
+  Im hellen Modus bleibt der Rahmen vorerst `#6ea8ff`; die Shell schreibt
+  für niri noch keine Farben (offener Punkt: eine Datei
+  `generated/appearance.kdl` je Modus).
+- Start: PipeWire, `niwoe-shell` und `niwoe-polkit-agent`. Ihre Ausgaben
+  gehen nach `~/.local/state/niwoe/` (`shell.log`, `polkit.log`), das Log
+  von niri selbst schreibt `niwoe-session` nach `niri.log` daneben.
+- niris eigene Kürzel-Übersicht ist aus und hat kein Kürzel mehr.
+
+## Tastenkürzel
+
+Jedes Kürzel hat einen deutschen `hotkey-overlay-title`; den liest die
+geplante Hub-Seite „Tastenkürzel“. Schema: `Super` wählt, `Super+Strg`
+schiebt das Fenster, `Super+Umschalt` arbeitet mit Bildschirmen.
+
+| Gruppe | Kürzel |
+|---|---|
+| Hub und Leiste | Super+Leertaste Hub, Super+S Statusmenü, Super+I Einstellungen |
+| Programme | Super+Eingabe Terminal, Super+B Browser, Super+E Dateien (über `niwoe-ctl launch`, also die Standardprogramme) |
+| Fenster | Super+Q schließen, Super+Pfeile wählen, Super+Strg+Pfeile schieben, Super+Pos1/Ende, Super+Komma/Punkt (Spalte), Super+W Reiter, Super+R Breite, Super+Minus/Plus, Super+F maximieren, Super+Umschalt+F Vollbild, Super+C zentrieren, Super+V schwebend, Alt+Tab und Alt+Umschalt+Tab Fensterwechsel |
+| Arbeitsbereiche | Super+O Übersicht, Super+1…9, Super+Strg+1…9, Super+Bild auf/ab, Super+Mausrad |
+| Bildschirme | Super+Umschalt+Pfeile, Super+Umschalt+Strg+Pfeile, Super+Umschalt+P aus |
+| System | Super+L sperren, Druck (Bereich, mit Strg der Bildschirm, mit Alt das Fenster), Ton-, Helligkeits- und Medientasten, Super+Esc Kürzel freigeben, Strg+Alt+Entf Notausgang |
+
+Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
+
+- Weg sind die Vim-Kürzel (H/J/K/L, U/I), damit Super+L sperren und
+  Super+I die Einstellungen öffnen kann, sowie Kürzel für Programme, die
+  NIWOE nicht hat (fuzzel, swaylock, orca), und Super+Umschalt+/ (niris
+  Kürzel-Übersicht).
+- Super+Umschalt+E (Abmelden mit niris englischer Rückfrage) ist weg;
+  Abmelden geht über das Statusmenü. Strg+Alt+Entf bleibt als Notausgang,
+  falls die Shell nicht mehr antwortet; dann fragt niri auf Englisch.
+- Helligkeit braucht `brightnessctl`, Medientasten `playerctl` (beide in
+  den Void-Repos, in der VM nicht installiert). Ohne die Pakete tun die
+  Tasten nichts.
+
+## Login: `greeter.kdl`
+
+Minimal-niri für den eigenen Login (`niwoe-greeter`) unter greetd, siehe
+`docs/login-und-boot.md`, Abschnitt „Login unter niri“. Keine Kürzel, kein
+Programmstart außer dem Greeter. greetd startet es als `_greeter` über
+`niwoe-greeter-session` (`system/session/`), das die Datei vorher mit
+`niri validate` prüft: Bei einem Lesefehler liefe niri sonst mit seiner
+eingebauten Vorgabe weiter, und die hat Kürzel, die Programme starten.
+Die Tastaturbelegung schreibt der Installer nach
+`/etc/niwoe/niri/keyboard.kdl`.
+
+## Prüfen
+
+```sh
+niri validate -c /etc/niwoe/niri/config.kdl
+niri validate -c /etc/niwoe/niri/greeter.kdl
+```
+
+Beide sind in der VM mit niri 26.04 gültig (20.12.2026).

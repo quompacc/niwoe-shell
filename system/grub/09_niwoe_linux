@@ -1,0 +1,25 @@
+#!/bin/sh
+# NIWOE: the default boot entry without GRUB's texts.
+#
+# Installed as /etc/grub.d/09_niwoe_linux, so its entry comes first
+# (GRUB_DEFAULT=0). It takes the first entry that 10_linux generates (the
+# newest kernel) and drops its `echo` lines ("Loading Linux ...", "Loading
+# initial ramdisk ..."), which upstream GRUB always prints; Fedora patches
+# 10_linux for that, Void does not. The entries of 10_linux stay in the
+# menu as they are. If 10_linux ever prints something else, this prints
+# nothing and the Void entry boots, with its texts.
+set -e
+
+linux_script=${grub_mkconfig_dir:-/etc/grub.d}/10_linux
+[ -x "$linux_script" ] || exit 0
+
+"$linux_script" | awk '
+    !started && /^menuentry / {
+        started = 1
+        sub(/^menuentry '\''[^'\'']*'\''/, "menuentry '\''NIWOE'\''")
+        gsub(/'\''gnulinux-simple-/, "'\''niwoe-")
+    }
+    started && /^[ \t]*echo[ \t]/ { next }
+    started { print }
+    started && /^}$/ { exit }
+'

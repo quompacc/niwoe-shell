@@ -1,22 +1,71 @@
 # Login und Boot (Phase 4, in der Test-VM eingerichtet)
 
-Stand 19.12.2026. Gilt für Void (runit, elogind). Ausgeliefert wird das
-später von `niwoe-os`; hier steht, was in der VM läuft und warum.
+Stand 20.12.2026. Gilt für Void (runit, elogind). Ausgeliefert wird das
+später von `niwoe-os`; die Dateien liegen bis dahin unter `system/` in
+diesem Repo. Hier steht, was wohin gehört, was in der VM läuft und warum.
 
 ## Pakete
 
 `greetd` 0.10.3, `tuigreet` 0.11.2, `plymouth` 22.02 (zieht `gtk+3` mit,
-für die Paketgröße in Phase 5 wichtig). Alle aus den offiziellen Void-Repos.
+für die Paketgröße in Phase 5 wichtig), `grub` 2.12, `dracut` 112,
+`font-inter` 4.1. Alle aus den offiziellen Void-Repos. Für die
+Helligkeits- und Medientasten der niri-Vorlage zusätzlich `brightnessctl`
+und `playerctl` (noch nicht installiert, siehe `system/niri/README.md`).
 
-## Sitzung starten: `/usr/local/bin/niwoe-session`
+## Was in `system/` liegt und wohin es gehört
 
-```sh
-#!/bin/sh
-# NIWOE session for greetd: niri with its own session bus (runit, no systemd).
-exec dbus-run-session niri --session >"$HOME/niri.log" 2>&1
-```
+| Datei im Repo | Ziel | Zweck |
+|---|---|---|
+| `system/niri/config.kdl` | `/etc/niwoe/niri/config.kdl` | Vorlage der Sitzung, siehe `system/niri/README.md` |
+| `system/niri/greeter.kdl` | `/etc/niwoe/niri/greeter.kdl` | niri für den Login |
+| – (vom Installer) | `/etc/niwoe/niri/keyboard.kdl` | Tastaturbelegung des Systems für den Login |
+| `system/session/niwoe-session` | `/usr/bin/niwoe-session` | Sitzungsstart, kopiert beim ersten Start die Vorlage |
+| `system/session/niwoe-greeter-session` | `/usr/bin/niwoe-greeter-session` | startet niri für den Login nur mit gültiger Konfiguration |
+| `system/plymouth/niwoe/` | `/usr/share/plymouth/themes/niwoe/` | Plymouth-Thema (Skript und PNGs) |
+| `system/plymouth/plymouthd.conf` | `/etc/plymouth/plymouthd.conf` | Thema `niwoe`, `ShowDelay=0` |
+| `system/plymouth/generate.sh` | – | erzeugt die PNGs (Übergang, siehe offene Punkte) |
+| `system/grub/niwoe.cfg` | Zeilen in `/etc/default/grub` | stiller Start, Kernel-Befehlszeile |
+| `system/grub/05_niwoe` | `/etc/grub.d/05_niwoe` | Menü verdeckt, nach fehlgeschlagenem Start sichtbar |
+| `system/grub/09_niwoe_linux` | `/etc/grub.d/09_niwoe_linux` | Standard-Eintrag „NIWOE“ ohne GRUB-Texte |
+| `system/runit/niwoe-greetd/run` | `/etc/sv/niwoe-greetd/run` | greetd-Dienst mit Übergabe von Plymouth |
+| `system/runit/shutdown.d/05-niwoe-splash.sh` | `/etc/runit/shutdown.d/` | Splash beim Ausschalten und Neustart |
+| `system/runit/rc.conf.niwoe` | an `/etc/rc.conf` anhängen | Splash vor einer Notfall-Shell beenden |
+
+Keine Datei überschreibt eine Datei eines fremden Pakets. Ausnahmen, die
+`niwoe-os` als Konfiguration setzen muss: `/etc/default/grub`,
+`/etc/rc.conf` und `/etc/plymouth/plymouthd.conf` sind Konfigurationsdateien
+von `grub`, `runit-void` und `plymouth` (xbps behält Änderungen daran).
+
+## Reihenfolge beim Einrichten
+
+1. Pakete, `font-inter`.
+2. niri-Dateien, Sitzungsskripte, `keyboard.kdl`.
+3. Plymouth-Thema und `plymouthd.conf`, dann `dracut --force` (das
+   Thema muss in die Initramfs; `lsinitrd | grep themes/niwoe`).
+4. `/etc/grub.d/05_niwoe`, `09_niwoe_linux`, Zeilen aus `niwoe.cfg` in
+   `/etc/default/grub`, dann `update-grub` und `grub-script-check
+   /boot/grub/grub.cfg`. `grub-editenv /boot/grub/grubenv set
+   boot_success=1`, sonst kommt beim ersten Start das Menü.
+5. `rc.conf.niwoe` anhängen, `shutdown.d`-Datei, greetd-Dienst.
+
+## Sitzung starten: `niwoe-session`
+
+`system/session/niwoe-session`, in der VM als `/usr/local/bin/niwoe-session`.
+Kopiert `/etc/niwoe/niri/config.kdl` nach `~/.config/niri/config.kdl`, aber
+nur, wenn dort weder Datei noch Link liegt, und startet
+`dbus-run-session niri --session`. Das Log von niri steht in
+`~/.local/state/niwoe/niri.log`, daneben `shell.log` und `polkit.log`.
+
+In der VM gesehen: Erster Start ohne `config.kdl` legt die Vorlage an,
+Sitzung in 1920×1080 (über `~/.config/niri/local.kdl`), Shell, Glas des
+Hubs, polkit-Agent registriert. Kürzel geprüft: Super+Leertaste (Hub auf
+und zu), Super+Eingabe (Terminal), Super+Q (schließen), Super+1/2 und
+Super+Strg+3 (Arbeitsbereiche), Super+L (Sperre, Entsperren mit Passwort).
+Fenster haben runde Ecken (12) und den Fokusrahmen im Akzent.
 
 ## greetd: `/etc/greetd/config.toml`
+
+Weiterhin tuigreet (bis `niwoe-greeter` fertig ist):
 
 ```toml
 [terminal]
@@ -35,26 +84,67 @@ den letzten Namen nicht lesen. Dort steht nur Name und Sitzung, kein Passwort.
 
 Kein `[initial_session]` (keine automatische Anmeldung). `agetty-tty1` ist
 aus, weil greetd VT 1 nutzt; `seatd` bleibt aus, elogind verwaltet den Seat.
+Die Gettys auf tty2 bis tty6 laufen; sie sind nur nach Strg+Alt+F2…F6
+sichtbar.
+
+## Login unter niri (`greeter.kdl`), mit Platzhalter geprüft
+
+Für den eigenen Login: `command = "niwoe-greeter-session"` (prüft
+`greeter.kdl` mit `niri validate` und startet dann `niri -c
+/etc/niwoe/niri/greeter.kdl`; `niri -c …` direkt geht auch, ohne die
+Prüfung), Benutzer `_greeter`. `greeter.kdl`: keine Kürzel, keine
+Kürzel-Übersicht, kein X11, keine heiße Ecke, kein Rahmen, keine
+Animationen, Hintergrund `#0b0f17`, Zeiger Adwaita 24, Belegung aus
+`keyboard.kdl`, Ein/Aus-Taste bleibt bei elogind, `niwoe-greeter` per
+`spawn-sh-at-startup "niwoe-greeter; exec niri msg action quit
+--skip-confirmation"` (endet der Greeter, auch durch einen Absturz, endet
+niri). niri hat keine Leerlauf- oder DPMS-Abschaltung von sich aus.
+
+Test am 20.12.2026 in der VM mit einem Platzhalter (`niwoe-greeter` als
+Skript: tuigreet in foot mit `--app-id niwoe-greeter`), danach wieder
+tuigreet; der Platzhalter liegt als
+`/usr/local/bin/niwoe-greeter-platzhalter`.
+
+- greetd → niri als `_greeter` → Greeter → Anmeldung → Greeter endet →
+  niri endet → Benutzersitzung startet: geht. Vom Ende des Greeters bis
+  zum ersten Bild der Sitzung rund 0,5 s, dazwischen zwei schwarze Bilder
+  (Moduswechsel 1280×800 → 1920×1080, nur VM) und ein graues Bild von niri
+  vor dem Hintergrundbild (deshalb setzt die Vorlage jetzt
+  `background-color "#0b0f17"`).
+- Rechte: `_greeter` (uid 995, Gruppe `video`) bekommt das DRM-Gerät über
+  elogind ohne weitere Rechte. elogind führt die Sitzung als
+  `Class=greeter`, `Type=tty` (greetd setzt für den Greeter kein
+  `XDG_SESSION_TYPE`), `Seat=seat0`, `VTNr=1`, `Remote=no`, `Active=yes`,
+  `State=active`. Sie ist also eine aktive lokale Sitzung (Grundlage für
+  `allow_active` von polkit bei Neustart und Ausschalten); einen
+  polkit-Aufruf aus dem Login heraus habe ich nicht ausgeführt.
+- `XDG_RUNTIME_DIR` (`/run/user/995`) legt elogind an. Das Log von niri
+  schreibt `niwoe-greeter-session` dorthin (`niri-greeter.log`), nie auf
+  die Konsole.
+- greetd 0.10.3 wartet nach `start_session`, bis der Greeter-Befehl (niri)
+  endet, und startet erst dann die Sitzung. Beendet sich niri nicht
+  (Test ohne `quit`), beendet greetd es nach rund 5 s selbst; die Sitzung
+  kommt dann entsprechend später. Der Greeter muss niri also selbst
+  beenden.
+- `GREETD_SOCK` kommt von greetd in die Umgebung von niri und von dort an
+  alle Kinder; `NIRI_SOCKET` setzt niri für seine Kinder.
+- Sicherheit: Super+T, Super+D, Super+Eingabe, Super+Alt+L,
+  Super+Umschalt+/ und Strg+Alt+Entf starten im Login nichts (gezählt:
+  danach dieselben Prozesse von `_greeter`). Stolperstein: Lässt sich die
+  Konfiguration nicht lesen, läuft niri trotzdem weiter, mit seiner
+  eingebauten Vorgabe samt Kürzeln für Programme (in der VM nachgestellt:
+  „error loading config“, niri läuft). Deshalb prüft
+  `niwoe-greeter-session` vorher mit `niri validate`.
+- Strg+Alt+F1…F12 bleibt (eingebaut in niri).
 
 ## runit-Dienst: `/etc/sv/niwoe-greetd/run`
 
-Eigener Dienst statt `/etc/sv/greetd`, damit ein Paket-Update ihn nicht
-überschreibt.
-
-```sh
-#!/bin/sh
-sv check dbus >/dev/null || exit 1
-sv check elogind >/dev/null || exit 1
-dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
-    org.freedesktop.DBus.NameHasOwner string:org.freedesktop.login1 2>/dev/null \
-    | grep -q "boolean true" || exit 1
-mountpoint -q /run/user || exit 1
-exec 2>&1
-if command -v plymouth >/dev/null && plymouth --ping; then
-    plymouth quit --retain-splash
-fi
-exec greetd
-```
+`system/runit/niwoe-greetd/run`. Eigener Dienst statt `/etc/sv/greetd`,
+damit ein Paket-Update ihn nicht überschreibt. Wartet, bis elogind am
+Systembus ist (siehe unten), setzt dann `boot_success=1` in
+`/boot/grub/grubenv` (dieser Start hat den Login erreicht), schickt
+`plymouth update --status=niwoe-login`, wartet 0,1 s und beendet Plymouth
+mit `--retain-splash`, dann `exec greetd`.
 
 Warum so streng: `sv check elogind` sagt nur, dass der Prozess läuft. Beim
 ersten Versuch startete greetd, bevor elogind am Systembus war. PAM startete
@@ -63,20 +153,176 @@ Sitzung bekam kein `/run/user/1000`, und niri brach mit `PermissionDenied`
 ab. Solange eine Bedingung fehlt, endet das Skript, und runsv versucht es
 nach einer Sekunde wieder.
 
-## Plymouth
+`plymouth --ping` und `plymouth quit` gehen nur als root (als Benutzer:
+„unexpectedly disconnected“). Die Übergabe bleibt deshalb im Dienst; der
+Greeter kann Plymouth nicht selbst beenden.
 
-- `/etc/plymouth/plymouthd.conf`: `Theme=spinner`, `ShowDelay=0`. Vorläufig;
-  ein eigenes NIWOE-Thema braucht einen abgenommenen Entwurf.
-- dracut bringt das Modul `45plymouth` mit; nach Änderungen `dracut --force`.
-- Kernel-Befehlszeile (`/etc/default/grub`, danach `update-grub`):
-  `loglevel=3 quiet splash rd.udev.log_level=3 udev.log_level=3 vt.global_cursor_default=0`.
-- Zusammenspiel mit runit: plymouthd startet in der Initramfs, folgt per
-  `--newroot` ins echte System, läuft durch runit-Stufe 1 und wird im
-  greetd-Dienst direkt vor greetd mit `--retain-splash` beendet. Im
-  Debug-Log der VM: Splash ab 0,66 s, Ende bei 3,1 s. Vom Nutzer in der VM
-  gesehen (weißer Kreis), danach kommt tuigreet.
-- Nicht eingerichtet: Splash beim Herunterfahren (runit-Stufe 3) und die
-  Passwortabfrage für verschlüsselte Platten.
+## Plymouth-Thema `niwoe`
+
+Skript-Thema für Plymouth 22.02, Werte aus `niwoe_tokens::Boot` und dem
+Entwurf in `DESIGN.md`:
+
+- Grundfarbe `#0b0f17`, Wortmarke NIWOE (Inter SemiBold, 44 px, Laufweite
+  0,32 em, `#e8ecf3`). Das Bild ist auf die Tinte zugeschnitten, die Tinte
+  liegt in der Bildmitte, wie der Login sie zeichnet (gemessen in der VM:
+  Mitte der Tinte bei 639/400 auf 1280×800, Abweichung unter 1 px durch
+  die Schwelle der Messung).
+- Laufbalken 28 px unter der Tinte (`bar_gap`): Bahn 160×4, Textfarbe mit
+  Deckung 31/255 (`bar_track_alpha`), Stück 48×4 im Akzent, läuft mit
+  halber Kosinuskurve (ease-in-out) in 1,4 s (`bar_period_ms`) je Richtung
+  hin und her.
+- Verschlüsselter Datenträger: Passwort-Pille 420×48 (Textfarbe 7 %) mit
+  2 px Akzentrahmen und 2 px Abstand an Stelle des Balkens, Schloss links,
+  Punkte 8 px mit 6 px Abstand, höchstens 24; 16 px unter dem Rahmen
+  „Der Datenträger ist verschlüsselt“ (13 px, `#9aa5b8`). Meldungen
+  (`display-message`) und Fehler stehen in derselben Zeile; beim Start
+  ohne Passwort unter dem Balken.
+- Ausschalten und Neustart: Wortmarke, Balken, 24 px darunter „Wird
+  ausgeschaltet“ bzw. „Wird neu gestartet“ (14 px, `#9aa5b8`). Der Modus
+  wird bei jedem Bild geprüft, `change-mode` wirkt sofort.
+- Übergabe an den Login: Status `niwoe-login` (oder `quit`) blendet Balken,
+  Text und Pille aus; übrig bleiben Grundfarbe und Wortmarke, das erste
+  Bild des Logins. Nach `quit` zeichnet Plymouth nichts mehr, deshalb der
+  Status mit 0,1 s Vorlauf im greetd-Dienst. In der VM gesehen: letztes
+  Plymouth-Bild nur mit Wortmarke, danach tuigreet.
+- Kein Flackern zwischen Zuständen: alle Bilder werden einmal geladen,
+  Zustände schalten nur die Deckung.
+- Skalierung: Ab 1800 px Bildhöhe nimmt das Thema die `@2x`-Bilder und
+  verdoppelt die Abstände. Ob Plymouth 22.02 im Skript-Plugin selbst
+  skaliert, ist nicht geprüft (die VM hat 1280×800).
+- Mehrere Bildschirme: Plymouth legt alle Bildschirme mittig übereinander;
+  die Mitte des kleinsten ist die Mitte aller. Wortmarke und Balken sind
+  so auf jedem Bildschirm mittig; die `@2x`-Wahl richtet sich nach dem
+  kleinsten. Nur auf echter Hardware prüfbar.
+- Initramfs: dracut nimmt das Thema mit (`lsinitrd`), aber nicht das
+  Text-Plugin `label.so`. Freie Meldungen (`Image.Text`) erscheinen deshalb
+  erst nach dem Wechsel ins echte System; die festen Zeilen sind Bilder
+  und gehen immer.
+
+In der VM gesehen (Plymouth aus einer Root-Shell und beim echten Start):
+Start, Meldungszeile, Passwortabfrage (`plymouth ask-for-password`, sieben
+Zeichen ergeben sieben Punkte, das Passwort kam richtig an), Wechsel auf
+Ausschalten und Neustart, Übergabe, echtes Ausschalten und echter
+Neustart. Esc: Mit laufendem Plymouth aus einer Root-Shell schaltet Esc
+auf die Textansicht (Konsole in der Grundfarbe) und wieder zurück. Beim
+echten Start hatte ein Esc während des Splash keine sichtbare Wirkung;
+Ursache nicht geklärt (zu früh, in der Initramfs, oder die Tastatur war
+noch nicht da).
+
+## Stiller Start wie Fedora
+
+GRUB (`system/grub/`):
+
+- Kein Menü: Nach einem guten Start wartet GRUB 1 s verdeckt
+  (`timeout_style=hidden`, wie Fedora). Esc oder F4 in dieser Sekunde
+  öffnet das Menü und hält es offen; in der VM beide geprüft. Umschalt
+  halten (`keystatus --shift`) hatte in der VM keine Wirkung (über QMP
+  gedrückt); auf echter Hardware prüfen.
+- Menü von selbst nach einem fehlgeschlagenen Start: `05_niwoe` setzt bei
+  jedem Start `boot_success=0` in grubenv und zeigt das Menü (10 s), wenn
+  der letzte Start es nicht auf 1 gebracht hat. Der greetd-Dienst setzt es
+  auf 1, sobald der Login erreicht ist. Das ist Fedoras Verfahren ohne
+  Fedoras GRUB-Patches (die stecken dort in `00_header`/`10_linux`); es
+  braucht nur `save_env`, also grubenv auf ext4 oder vfat, nicht auf
+  btrfs, LVM, RAID oder verschlüsseltem `/boot`. In der VM gesehen: ohne
+  Kennzeichen Menü mit Countdown, mit Kennzeichen kein Menü. Kriterium ist
+  „Login erreicht“, nicht wie bei Fedora „zwei Minuten angemeldet“.
+- Keine Texte: Void-GRUB schreibt immer „Loading Linux …“ und „Loading
+  initial ramdisk …“. `09_niwoe_linux` übernimmt den ersten Eintrag von
+  `10_linux` ohne diese Zeilen als ersten Eintrag „NIWOE“; die Einträge von
+  Void bleiben im Menü. Schwarz-auf-schwarz (`color_normal`) wirkt am
+  EFI-Textterminal nicht, verworfen. „Booting `NIWOE'“ erscheint nur, wenn
+  der Eintrag aus dem Menü gewählt wird.
+- Kein Moduswechsel: `GRUB_TERMINAL_OUTPUT=console` (GRUB setzt keinen
+  eigenen Grafikmodus), `GRUB_GFXPAYLOAD_LINUX=keep`.
+- Kernel-Befehlszeile mit Begründung je Option in `niwoe.cfg`: `quiet
+  loglevel=3 splash rd.udev.log_level=3 udev.log_level=3
+  vt.global_cursor_default=0` und `vt.default_red/grn/blu`, das die
+  Konsolenfarbe 0 (Hintergrund) auf `#0b0f17` setzt. Damit hat jede
+  Textkonsole (auch tuigreet und die Textansicht von Plymouth) die
+  Grundfarbe, und ein kurzer Blick auf die Konsole fällt nicht auf.
+  `plymouth.ignore-serial-consoles` ist nicht nötig (keine `console=` in
+  der Befehlszeile).
+
+runit:
+
+- Stufe 1 und 2: Plymouth läuft aus der Initramfs, die Konsole ist im
+  Grafikmodus; „Welcome to Void!“ und die Meldungen der core-services
+  sind in den Bildfolgen nicht zu sehen.
+- Stufe 3: `shutdown.d/05-niwoe-splash.sh` löscht VT 1, stoppt
+  `niwoe-greetd` (und damit die Sitzung), löscht VT 1 noch einmal (der
+  sterbende Greeter schreibt sonst „error: i/o error“ hin, in der VM
+  gesehen) und startet Plymouth im Modus `shutdown` oder `reboot`
+  (`/etc/runit/reboot` ausführbar = Neustart). Die Meldungen von
+  `10-sv-stop.sh` und den folgenden Skripten liegen hinter dem Splash.
+- Notfall-Shell: Schlägt in Stufe 1 ein core-service fehl (z. B. fsck),
+  öffnet runit-void eine Shell auf der Konsole, die hinter dem Splash
+  unsichtbar wäre. `rc.conf.niwoe` ersetzt `emergency_shell` (rc.conf wird
+  nach `/etc/runit/functions` gelesen) durch dieselbe Shell mit vorherigem
+  `plymouth quit`. In der VM nur nachgestellt (Splash an, Funktion
+  aufgerufen, Splash weg), kein echter fsck-Fehler.
+  In der Initramfs beendet dracut den Splash vor seiner Notfall-Shell
+  selbst (`50-plymouth-emergency.sh`).
+
+## Bildfolgen (VM, 20.12.2026)
+
+Über einen zusätzlichen VNC-Ausgang der VM (127.0.0.1:5977) alle 100 ms
+ein Bild; `screendump` von QEMU liefert mit virtio-gpu-gl nach dem Start
+des Kernels nur „no surface“. Jedes Bild mit Text, Cursor, Moduswechsel
+oder fremdem Bild:
+
+Vorher, Kaltstart: QEMU-Hinweis „Display output is not active“, OVMF-Zeilen
+„BdsDxe: loading/starting Boot0005“, GRUB-Menü 5 s, „Booting `Void'“,
+„Loading Linux …“, „Loading initial ramdisk …“, TianoCore-Logo, Kreis von
+`spinner`, ein schwarzes Bild, tuigreet auf schwarz. Vorher, Neustart vom
+Login aus: runit-Meldungen über tuigreet, keine Splash.
+
+Nachher, Kaltstart bis Login (6,8 s): QEMU-Hinweis, schwarz,
+TianoCore-Logo mit den zwei OVMF-Zeilen (Firmware, 2 s inkl. GRUB-Sekunde),
+Logo allein (Kernel), Splash, Wortmarke allein (Übergabe), tuigreet in der
+Grundfarbe. Kein GRUB-Text, kein Kernel- oder runit-Text, kein Cursor.
+
+Nachher, Neustart aus der Sitzung: ein schwarzes Bild (Moduswechsel
+1920×1080 → 1280×800, weil die VM in Sitzung und Konsole verschiedene Modi
+hat), ein leeres Bild in der Grundfarbe (0,1 bis 0,5 s), Splash „Wird neu
+gestartet“, leeres Bild in der Grundfarbe, Reset der VM; dann wie
+Kaltstart. In zwei von vier Starts lag zwischen Wortmarke und tuigreet
+ein schwarzes Bild (100 ms), in zweien nicht.
+
+Nachher, Ausschalten aus der Sitzung: schwarzes Bild (Moduswechsel), leere
+Grundfarbe, Splash „Wird ausgeschaltet“, leere Grundfarbe, aus.
+
+Messwerte: `docs/messwerte.md`, Abschnitt „Boot und Ausschalten“.
+
+## Was nur echte Hardware zeigt
+
+- Übergang von der Firmware: Logo des Herstellers (BGRT) und ob der Kernel
+  den Modus der Firmware ohne Flackern übernimmt (in der VM: 1280×800 von
+  OVMF, Wechsel von efifb auf virtio-gpu ohne sichtbares Flackern).
+- Ob der Modus der Sitzung dem der Konsole gleicht (dann entfallen die
+  schwarzen Bilder bei Ausschalten und Übergabe).
+- Mehrere Bildschirme und Hi-DPI (`@2x`).
+- Umschalt halten im GRUB, Esc im Splash beim echten Start.
+- Passwortabfrage einer verschlüsselten Platte im echten Ablauf (dracut
+  `crypt`).
+
+## Rückweg in der VM
+
+Sicherung der ganzen VM vor allen Änderungen an GRUB und Initramfs (VM
+ausgeschaltet, kopiert): `~/VMs/sicherung/niwoe-void.vor-boot.qcow2`,
+`niwoe-void_VARS.vor-boot.qcow2` (NVRAM), `niwoe-void.vor-boot.xml`
+(Domäne ohne VNC). Einzelne Dateien in der VM: `/etc/default/grub.vor-boot`,
+`/boot/grub/grub.cfg.vor-boot`, `/boot/grub/grubenv.vor-boot`,
+`/boot/initramfs-6.18.68_1.img.vor-boot`,
+`/etc/plymouth/plymouthd.conf.vor-boot`, `/etc/sv/niwoe-greetd/run.vor-boot`,
+`/etc/rc.conf.vor-boot`, `/usr/local/bin/niwoe-session.vor-auslieferung`,
+`~/.config/niri/config.kdl.vor-auslieferung`,
+`/etc/greetd/config.toml.vor-niri-greeter`. Neu: `/etc/grub.d/05_niwoe`,
+`/etc/grub.d/09_niwoe_linux`, `/etc/runit/shutdown.d/05-niwoe-splash.sh`,
+`/etc/niwoe/`, `/usr/share/plymouth/themes/niwoe/`.
+
+Startet die VM nicht: Esc beim Start, im Menü „Void GNU/Linux“ wählen
+(geprüft: bootet mit Texten). Sonst die Sicherung zurückkopieren.
 
 ## Herunterfahren hängt nach Suspend (nur VM, 19.12.2026)
 
@@ -118,15 +364,31 @@ Suspend-Test die Datei umbenennen und nach dem Test neu starten, wobei der
 Neustart danach den Reset braucht. Nicht für `niwoe-os` übernehmen: auf
 echter Hardware ist Suspend gewollt.
 
-## Sicherungen in der VM
+## Ältere Sicherungen in der VM
 
 `/etc/greetd/config.toml.orig`, `/etc/default/grub.vor-greetd`,
 `/etc/sv/agetty-tty1/conf.mit-autologin` (der alte Autologin). Zurück zum
-alten Stand: Link `niwoe-greetd` aus `/var/service` entfernen, Link auf
+Stand vor greetd: Link `niwoe-greetd` aus `/var/service` entfernen, Link auf
 `agetty-tty1` setzen, Autologin-`conf` zurückkopieren.
 
 ## Folgen für die Testwerkzeuge
 
 Nach einem Neustart der VM steht tuigreet da. Der Name ist vorbelegt
 (`--remember`), es reicht das Passwort. `tools/vm/zyklen.sh` setzt eine
-laufende Sitzung voraus.
+laufende Sitzung voraus und liest `~/shell.log`; das ist in der VM jetzt
+ein Link auf `~/.local/state/niwoe/shell.log`.
+
+## Offene Punkte
+
+- Die PNGs erzeugt `system/plymouth/generate.sh` (Python mit Pillow, Inter
+  aus `font-inter`); ein Generator in Rust, der `niwoe_tokens::Boot` liest,
+  soll es ersetzen. Bis dahin stehen die Werte doppelt.
+- `#9aa5b8` (Zeilen im Boot) ist kein Token; nächstes Token ist
+  `Palette::DARK.text_dim` `#a9b4c7`. Die 7 % der Passwort-Pille und die
+  Maße von Pille und Zeilen sind ebenfalls nur Entwurf.
+- Fokusrahmen der Fenster im hellen Modus (die Shell schreibt für niri
+  keine Farben).
+- Plymouth bekommt in der Initramfs kein `label.so` (freie Meldungen erst
+  nach dem Wechsel ins System).
+- `boot_success` wird beim Erreichen des Logins gesetzt, nicht nach einer
+  Anmeldung.
