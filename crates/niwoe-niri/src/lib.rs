@@ -10,8 +10,10 @@ use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+pub mod binds;
 pub mod config;
 mod events;
+pub mod kdl;
 
 pub use events::{spawn_event_stream, EventStream};
 
