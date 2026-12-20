@@ -333,6 +333,7 @@ fn describe_spawn(bind: &Bind) -> String {
             ["hub", ..] => Some("Hub öffnen oder schließen"),
             ["quick-settings", ..] => Some("Statusmenü öffnen oder schließen"),
             ["settings", ..] => Some("Einstellungen öffnen"),
+            ["notifications", ..] => Some("Benachrichtigungen öffnen oder schließen"),
             ["lock", ..] => Some("Bildschirm sperren"),
             ["launch", "terminal", ..] => Some("Terminal öffnen"),
             ["launch", "browser", ..] => Some("Browser öffnen"),

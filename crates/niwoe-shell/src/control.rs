@@ -163,6 +163,7 @@ impl NiwoeShell {
             Command::HubToggle => self.toggle_launcher(),
             Command::QuickSettingsToggle => self.toggle_network_popup(CommitReason::Input),
             Command::SettingsOpen => self.open_system_settings_from_ipc(),
+            Command::NotificationsToggle => self.toggle_notification_history(qh),
             Command::Volume(change) => self.change_volume(change)?,
             Command::Lock => {
                 if !self.lock_session() {

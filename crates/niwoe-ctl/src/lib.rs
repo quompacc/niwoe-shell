@@ -19,6 +19,7 @@ Aufruf: niwoe-ctl BEFEHL
   hub toggle               Hub öffnen oder schließen
   quick-settings toggle    Schnelleinstellungen öffnen oder schließen
   settings open            Einstellungen öffnen
+  notifications toggle     Benachrichtigungen öffnen oder schließen
   volume +N | -N | mute    Lautstärke in Prozentpunkten ändern, Ton aus/an
   lock                     Bildschirm sperren
   launch terminal | browser | files
@@ -32,6 +33,7 @@ pub enum Command {
     HubToggle,
     QuickSettingsToggle,
     SettingsOpen,
+    NotificationsToggle,
     Volume(VolumeChange),
     Lock,
     Launch(LaunchTarget),
@@ -60,6 +62,7 @@ impl Command {
             ["hub", "toggle"] => Self::HubToggle,
             ["quick-settings", "toggle"] => Self::QuickSettingsToggle,
             ["settings", "open"] => Self::SettingsOpen,
+            ["notifications", "toggle"] => Self::NotificationsToggle,
             ["volume", "mute"] => Self::Volume(VolumeChange::Mute),
             ["volume", step] => Self::Volume(parse_step(step)?),
             ["lock"] => Self::Lock,
@@ -83,6 +86,7 @@ impl Command {
             Self::HubToggle => "hub toggle".into(),
             Self::QuickSettingsToggle => "quick-settings toggle".into(),
             Self::SettingsOpen => "settings open".into(),
+            Self::NotificationsToggle => "notifications toggle".into(),
             Self::Volume(VolumeChange::Up(n)) => format!("volume +{n}"),
             Self::Volume(VolumeChange::Down(n)) => format!("volume -{n}"),
             Self::Volume(VolumeChange::Mute) => "volume mute".into(),
@@ -176,6 +180,7 @@ mod tests {
             Command::HubToggle,
             Command::QuickSettingsToggle,
             Command::SettingsOpen,
+            Command::NotificationsToggle,
             Command::Volume(VolumeChange::Up(5)),
             Command::Volume(VolumeChange::Down(100)),
             Command::Volume(VolumeChange::Mute),
