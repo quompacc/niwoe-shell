@@ -166,6 +166,7 @@ fn qt_settings_name_scheme_icons_and_font() {
     );
     assert!(s.contains("color_scheme_path=/c/qt6ct/colors/NIWOE.conf\n"));
     assert!(s.contains("custom_palette=true\n"));
+    assert!(s.contains("standard_dialogs=xdgdesktopportal\n"));
     assert!(s.contains("general=\"Inter,11,-1,5,400,"));
     assert!(is_niwoe_generated(&s));
     assert_eq!(qt::split_font("Inter 11"), ("Inter", 11));

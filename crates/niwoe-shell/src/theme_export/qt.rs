@@ -2,6 +2,10 @@
 //! the icon theme and the font. Both plugins answer to
 //! `QT_QPA_PLATFORMTHEME=qt6ct` (each registers both names) and read their
 //! own folder, so one variable covers both Qt versions.
+//!
+//! File dialogs come from the desktop portal (`standard_dialogs`), the same
+//! GTK dialog every other program shows, in German and in NIWOE's colours;
+//! Qt's own dialog is English without the Qt translations.
 
 use std::path::Path;
 
@@ -51,7 +55,7 @@ pub(super) fn settings(theme: &ThemeConfig, version: Version, scheme_path: &str)
          color_scheme_path={scheme_path}\n\
          custom_palette=true\n\
          icon_theme={icons}\n\
-         standard_dialogs=default\n\
+         standard_dialogs=xdgdesktopportal\n\
          style=Fusion\n\n\
          [Fonts]\n\
          fixed=\"{fixed}\"\n\
