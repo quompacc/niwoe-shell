@@ -89,7 +89,8 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
   `/etc/niwoe/kitty/kitty.conf`; `niwoe-session` kopiert sie nur, wenn der
   Benutzer keine `~/.config/kitty/kitty.conf` hat. Die Farben schreibt die
   Shell nach `~/.config/kitty/niwoe-theme.conf` (nur wenn die Datei fehlt
-  oder von NIWOE ist), dazu die Deckung des Hintergrunds, und schickt
+  oder von NIWOE ist), dazu Tönung und Deckung der Karten als Hintergrund
+  (neu bei jedem Wechsel von Bild oder Modus), und schickt
   laufenden kitty-Fenstern `SIGUSR1`.
 
 ## Login: `greeter.kdl`

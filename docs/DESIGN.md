@@ -125,27 +125,31 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
 
 ## Terminal
 
-Entscheidung des Nutzers vom 20.12.2026: Das Terminal ist Glas im Stil der
-Shell, mit einer Schrift, die das System schon hat.
+Entscheidungen des Nutzers vom 20.12.2026: Das Terminal ist Glas, das
+aktive Fenster aus demselben Material wie Hub und Karten, das inaktive
+deutlich durchscheinender, aber nicht zu sehr. Schrift ist eine, die das
+System schon hat.
 
-- kitty malt seinen Hintergrund halbtransparent, der Text bleibt deckend.
-  niri zeichnet dahinter das Hintergrundbild weich (Fensterregel
-  `background-effect { blur true }` für `app-id="^kitty$"`, niris
-  Standard-xray). Andere Programme bleiben deckend.
-- Aktiv leicht, inaktiv deutlich Glas. Die Stärke der Unschärfe ist in niri
-  26.04 eine globale Einstellung (`blur {}`), je Fenster gibt es nur an/aus.
-  Der Unterschied kommt deshalb über die Deckung: inaktive kitty-Fenster
-  bekommen niris `opacity` (`is-active=false`), die auch den Text etwas
-  zurücknimmt; mehr vom weichen Bild scheint durch.
-- Werte in `niwoe_tokens::TerminalGlass`: dunkel Deckung 0,88, inaktiv
-  ×0,85 (zusammen 0,75); hell 0,92, inaktiv ×0,90 (zusammen 0,83). Helles
-  Glas braucht mehr Deckung (wie bei „Material“). Die Deckung steht in
-  `niwoe-theme.conf`, die Regel für inaktive Fenster in
-  `generated/appearance.kdl`; beides schreibt die Shell beim Wechsel des
-  Designs.
-- Jede Textfarbe hält 4,5:1 (gedämpftes „bright black“ 3:1) auf dem Glas,
-  aktiv und inaktiv, über jeder Graustufe des Bilds von Schwarz bis Weiß
-  (`TerminalGlass::reads`). Wo nötig rückt eine Farbe zur Textfarbe.
+- Aktives Fenster: kitty malt seinen Hintergrund in der Glas-Tönung der
+  Karten (`glass_tint_color`, sonst `surface_alt`) mit derselben Deckung wie
+  die Karten (`glass_alpha` über dem gemessenen Hintergrundbild, siehe
+  „Material“). niri zeichnet dahinter weich: Fensterregel
+  `background-effect { blur true }` für `app-id="^kitty$"`, dieselbe globale
+  Unschärfe wie für die Ebenen der Shell (kein eigener `blur {}`-Block).
+  Ändern sich Bild oder Modus, schreibt die Shell `niwoe-theme.conf` neu.
+  Andere Programme bleiben deckend.
+- Inaktives Fenster: Die Stärke der Unschärfe ist in niri 26.04 nur global,
+  und kitty kann ein unfokussiertes Fenster nicht anders decken. Der
+  Unterschied kommt deshalb über niris `opacity` (`is-active=false`), die
+  auch den Text zurücknimmt: dunkel ×0,72, hell ×0,66 der aktiven Deckung
+  (`niwoe_tokens::TerminalGlass`). Gewünscht waren etwa 0,6 bzw. 0,5–0,6;
+  darunter fällt normaler Text über dem Standardbild unter 4,5:1.
+- Kontrast: Jede Textfarbe hält im aktiven Fenster 4,5:1 und im inaktiven
+  3:1 über jedem Grau des Hintergrundbilds (jeweils mit der Deckung, die
+  `glass_alpha` für dieses Bild wählt); normaler Text inaktiv 4,5:1 über
+  dem Standardbild des Modus. Die Graustufen (Schwarz, Weiß, helles
+  Schwarz) halten 3:1. Wo nötig rückt eine Farbe zur Textfarbe; im hellen
+  Modus werden die Farben dadurch dunkler.
 - Der Fokusrahmen füllt den Fensterhintergrund nicht
   (`draw-border-with-background false`), sonst färbt er das Glas.
 - Schrift DejaVu Sans Mono 11, Zeilenhöhe 108 %, Symbole aus
