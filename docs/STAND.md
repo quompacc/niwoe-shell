@@ -87,6 +87,46 @@ Beschreibung, Rechte, Bedrohungsmodell und Snapshot: `update-dienst.md`.
 - **Volles Systemupdate:** am 20.12.2026 nach Freigabe des Nutzers über
   die Oberfläche ausgeführt (nächster Abschnitt).
 
+### Sicherheitsprüfung des Update-Dienstes (20.12.2026)
+
+Eine unabhängige Prüfung fand einen hohen Befund (H1), fünf mittlere, acht
+niedrige und sieben Hinweise. Alle sind bestätigt und behoben oder
+dokumentiert; Einzelheiten in `docs/update-dienst.md` und `docs/pakete.md`.
+
+- **H1:** xbps puffert seine Ausgabe an der Pipe, der Dienst hielt die
+  Installation deshalb für abbrechbar (beim vollen Update in der VM live
+  gesehen). Jetzt lädt der Dienst die Pakete zuerst mit `xbps-fetch`
+  (abbrechbar); die Transaktion läuft danach ohne Abbruch und ohne
+  Zeitgrenze. Entfernen ist nie abbrechbar.
+- Die Ausgabe von xbps geht in Dateien unter `/var/log/niwoe-pkgd`; stirbt
+  der Dienst, läuft xbps zu Ende. Unkonfigurierte Pakete werden vor jedem
+  Auftrag repariert.
+- Schutzliste gegen den Plan des Trockenlaufs (Code `protected`); polkit
+  zeigt die Paketnamen; Entfernen fragt jedes Mal (`auth_admin`).
+- `/.snapshots` ist 0700; der neue Snapshot wird nie gelöscht.
+- Die Shell nimmt Signale nur vom eindeutigen Busnamen des Dienstes.
+- Container-Abbilder sind per Digest festgelegt (`packaging/images.lock`);
+  `sign.sh` prüft nach dem Signieren auf dem Host (`packaging/test-sign.sh`).
+- `niwoe-pkgd` wird als Paket gebaut und steckt in `niwoe-desktop`.
+
+**Nachweis:** gebaut, Tests grün, im Container geprüft (verify 53/53, echtes
+xbps). **In der VM noch nicht gesehen.** Dort vorher die Policy-Datei und
+die Binärdatei neu einspielen, dann prüfen: Abbruch beim Laden, kein Abbruch
+ab dem Entpacken, `kill -9` des Dienstes während der Transaktion,
+Paketnamen im polkit-Dialog, `protected` für `base-system` und `niri`,
+gefälschtes Signal, Leerlauf-Ende, Rechte von `/var/log/niwoe-pkgd`.
+Offen: Alter der Repo-Daten, Härtung mit Capabilities, Reichweite von
+`auth_admin_keep` belegen, Btrfs-`/`.
+
+### Phase 5, Teil 2: Pakete und signiertes Repo (20.12.2026)
+
+Vorlagen unter `packaging/srcpkgs/` (`niwoe-shell`, `niwoe-greeter`,
+`niwoe-boot`, `niwoe-pkgd`, Metapaket `niwoe-desktop`), Bau, Signatur und
+Prüfung im Void-Container (`docs/pakete.md`). Der private Schlüssel liegt
+nur auf dem Rechner des Nutzers, im Repo steht der öffentliche
+(`packaging/keys/niwoe-repo.plist`). **Nachweis:** nur im Container; auf
+einem laufenden System noch nicht installiert, nichts hochgeladen.
+
 ### Volles Update in der VM (20.12.2026)
 
 Bilder: `/tmp/claude-1000/s/638605955287/scratchpad/vollupdate/`. Ablauf
