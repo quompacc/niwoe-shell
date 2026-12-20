@@ -1,11 +1,11 @@
 //! The windows a screen shows, from niri's window list: those on the
 //! screen's active workspace that have a place in its view, topmost first.
 //!
-//! Assumed (to be checked in the VM): `tile_pos_in_workspace_view` is in
-//! logical pixels from the screen's top left corner, the view covering the
-//! whole screen. Floating windows lie above tiled ones; among them the one
-//! focused last is on top. A window without a position (niri leaves it
-//! unset for some) is not offered.
+//! `tile_pos_in_workspace_view` is in logical pixels from the screen's top
+//! left corner (seen in the VM with niri 26.04). niri sets it only for
+//! floating windows; `tiled` fills it in for the tiled ones. Floating
+//! windows lie above tiled ones; among them the one focused last is on
+//! top. A window without a position is not offered.
 
 use niwoe_niri::{Window, Workspace};
 

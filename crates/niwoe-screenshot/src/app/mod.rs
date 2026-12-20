@@ -186,6 +186,10 @@ pub struct Niri {
     pub focused: Option<String>,
     pub windows: Vec<niwoe_niri::Window>,
     pub workspaces: Vec<niwoe_niri::Workspace>,
+    /// The gap between windows and the focus ring's colour, to find the
+    /// tiled windows (`tiled`).
+    pub gap: f64,
+    pub ring: Option<[u8; 3]>,
 }
 
 impl Niri {
@@ -206,6 +210,12 @@ impl Niri {
                 .inspect_err(|e| tracing::warn!("niri windows: {e}"))
                 .unwrap_or_default(),
             workspaces: niwoe_niri::workspaces(&path).unwrap_or_default(),
+            gap: niwoe_niri::config::config_dir()
+                .and_then(|dir| std::fs::read_to_string(dir.join("config.kdl")).ok())
+                .map_or(16.0, |text| niwoe_screenshot::tiled::gap_from_config(&text)),
+            ring: niwoe_screenshot::tiled::ring_from_appearance(
+                &niwoe_niri::config::read_generated("appearance"),
+            ),
         }
     }
 }

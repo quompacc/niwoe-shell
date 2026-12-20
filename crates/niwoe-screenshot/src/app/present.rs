@@ -63,11 +63,20 @@ impl App {
         if screen.frozen.is_none() {
             return;
         }
+        let windows = self.placed_windows(index);
         let (list, focused) = niwoe_screenshot::windows::on_screen(
-            &self.niri.windows,
+            &windows,
             &self.niri.workspaces,
             &screen.connector,
             screen.bounds(),
+        );
+        tracing::info!(
+            niri = self.niri.windows.len(),
+            offered = list.len(),
+            ring = ?self.niri.ring,
+            gap = self.niri.gap,
+            output = %screen.connector,
+            "windows on the screen"
         );
         let windows = Windows::new(list, focused);
         let old = self.session.take();
@@ -96,6 +105,38 @@ impl App {
                 s.needs_render = true;
             }
         }
+    }
+
+    /// niri's windows, the tiled ones of screen `index` placed with the
+    /// help of its frozen picture (`tiled`).
+    fn placed_windows(&self, index: usize) -> Vec<niwoe_niri::Window> {
+        let mut windows = self.niri.windows.clone();
+        let (Some(screen), Some(ring)) = (self.screens.get(index), self.niri.ring) else {
+            return windows;
+        };
+        let Some(frozen) = screen.frozen.as_ref() else {
+            return windows;
+        };
+        let picture = frozen.picture(false);
+        let scale = screen.scale.max(1.0);
+        let near = |a: u8, b: u8| a.abs_diff(b) <= niwoe_screenshot::tiled::RING_TOLERANCE;
+        niwoe_screenshot::tiled::place(
+            &mut windows,
+            &self.niri.workspaces,
+            &screen.connector,
+            screen.bounds(),
+            self.niri.gap,
+            |x, y| {
+                let (px, py) = ((f64::from(x) * scale) as i64, (f64::from(y) * scale) as i64);
+                if px < 0 || py < 0 {
+                    return false;
+                }
+                picture.pixel(px as u32, py as u32).is_some_and(|p| {
+                    near(p.red(), ring[0]) && near(p.green(), ring[1]) && near(p.blue(), ring[2])
+                })
+            },
+        );
+        windows
     }
 
     /// Lay the bar out again for the session.
