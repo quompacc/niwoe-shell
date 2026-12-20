@@ -8,6 +8,7 @@ pub mod backdrop;
 pub mod card;
 pub mod clock;
 pub mod draw;
+pub mod keymap;
 pub mod layout_name;
 mod style;
 

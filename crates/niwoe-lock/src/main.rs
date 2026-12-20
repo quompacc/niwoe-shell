@@ -4,7 +4,7 @@ mod guard;
 mod scene;
 mod wake;
 
-use niwoe_scene::{backdrop, clock, layout_name};
+use niwoe_scene::{backdrop, clock, keymap, layout_name};
 use niwoe_sys::password;
 use scene::Status as LockStatus;
 
@@ -253,36 +253,11 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                 fd,
                 size,
             } => {
-                let size_usize = size as usize;
-                let raw = fd.as_raw_fd();
-                let ptr = unsafe {
-                    libc::mmap(
-                        std::ptr::null_mut(),
-                        size_usize,
-                        libc::PROT_READ,
-                        libc::MAP_PRIVATE,
-                        raw,
-                        0,
-                    )
-                };
-                if ptr == libc::MAP_FAILED {
-                    return;
+                if let Some(keymap) = keymap::from_fd(&state.xkb_ctx, &fd, size) {
+                    state.layout = layout_name::german(keymap.layout_get_name(0));
+                    state.xkb_state = Some(xkb::State::new(&keymap));
+                    state.mark_all_dirty();
                 }
-                let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, size_usize) };
-                let len = size_usize.saturating_sub(1); // strip trailing NUL
-                if let Ok(s) = std::str::from_utf8(&bytes[..len]) {
-                    if let Some(keymap) = xkb::Keymap::new_from_string(
-                        &state.xkb_ctx,
-                        s.to_string(),
-                        xkb::KEYMAP_FORMAT_TEXT_V1,
-                        0,
-                    ) {
-                        state.layout = layout_name::german(keymap.layout_get_name(0));
-                        state.xkb_state = Some(xkb::State::new(&keymap));
-                        state.mark_all_dirty();
-                    }
-                }
-                unsafe { libc::munmap(ptr, size_usize) };
             }
             wl_keyboard::Event::Modifiers {
                 mods_depressed,

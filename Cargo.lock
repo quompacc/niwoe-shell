@@ -747,6 +747,7 @@ dependencies = [
  "niwoe-wallpaper",
  "tiny-skia",
  "tracing",
+ "xkbcommon 0.8.0",
 ]
 
 [[package]]
