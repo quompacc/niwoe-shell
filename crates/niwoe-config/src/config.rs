@@ -19,6 +19,9 @@ pub struct GeneralConfig {
     pub idle_timeout_secs: Option<u64>,
     /// Lock the session when the idle timeout powers the monitors off.
     pub lock_on_idle: bool,
+    /// Show the user's own wallpaper (blurred) on the login screen too.
+    /// Off by default: the copy is readable by every local user.
+    pub wallpaper_on_login: bool,
 }
 
 impl Default for GeneralConfig {
@@ -27,6 +30,7 @@ impl Default for GeneralConfig {
             theme: "dark".to_string(),
             idle_timeout_secs: Some(300),
             lock_on_idle: true,
+            wallpaper_on_login: false,
         }
     }
 }
@@ -137,6 +141,7 @@ impl NiwoeConfig {
                 // 0 is "off"; see set_idle_timeout_in_toml.
                 idle_timeout_secs: toml.general.idle_timeout_secs.filter(|&secs| secs > 0),
                 lock_on_idle: toml.general.lock_on_idle,
+                wallpaper_on_login: toml.general.wallpaper_on_login,
             },
             cursor: toml.cursor.map(|cursor| CursorConfig {
                 theme: cursor.theme,
@@ -258,6 +263,7 @@ struct GeneralToml {
     #[serde(default)]
     idle_timeout_secs: Option<u64>,
     lock_on_idle: bool,
+    wallpaper_on_login: bool,
 }
 
 impl Default for GeneralToml {
@@ -266,6 +272,7 @@ impl Default for GeneralToml {
             theme: "dark".to_string(),
             idle_timeout_secs: Some(300),
             lock_on_idle: true,
+            wallpaper_on_login: false,
         }
     }
 }

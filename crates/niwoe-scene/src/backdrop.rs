@@ -10,9 +10,7 @@ use niwoe_tokens::{Backdrop, Color, LockScreen, Palette};
 use niwoe_wallpaper::RgbaImage;
 use tiny_skia::Pixmap;
 
-/// The picture is blurred at this fraction of the screen size: a blur
-/// this wide needs no detail, and it keeps the work small.
-const SCALE_DOWN: usize = 4;
+use niwoe_wallpaper::blur::{self, Small, SCALE_DOWN};
 
 /// Which wallpaper to show and how.
 pub struct Source {
@@ -94,90 +92,37 @@ pub fn render(source: &Source, width: u32, height: u32, palette: &Palette) -> Op
     Some(out)
 }
 
-/// Blur the BGRA `src` into the RGBA `dst` of the same size: average down
-/// by [`SCALE_DOWN`], three box passes each way (close to a Gaussian),
-/// then bilinear back up.
+/// Blur the BGRA `src` into the RGBA `dst` of the same size (see
+/// [`niwoe_wallpaper::blur`]).
 fn blur_into(src: &[u8], w: usize, h: usize, radius: usize, dst: &mut [u8]) {
-    let (sw, sh) = (w.div_ceil(SCALE_DOWN), h.div_ceil(SCALE_DOWN));
-    let mut small = vec![[0f32; 3]; sw * sh];
-    for (sy, row) in small.chunks_mut(sw).enumerate() {
-        for (sx, cell) in row.iter_mut().enumerate() {
-            let (mut sum, mut n) = ([0f32; 3], 0f32);
-            for y in sy * SCALE_DOWN..((sy + 1) * SCALE_DOWN).min(h) {
-                for x in sx * SCALE_DOWN..((sx + 1) * SCALE_DOWN).min(w) {
-                    let i = (y * w + x) * 4;
-                    // BGRA in, RGB out.
-                    sum[0] += src[i + 2] as f32;
-                    sum[1] += src[i + 1] as f32;
-                    sum[2] += src[i] as f32;
-                    n += 1.0;
-                }
-            }
-            *cell = sum.map(|c| c / n.max(1.0));
-        }
-    }
-    let r = (radius / SCALE_DOWN).max(1);
-    let mut scratch = vec![[0f32; 3]; sw.max(sh)];
-    for _ in 0..3 {
-        for y in 0..sh {
-            box_pass(&mut small, y * sw, 1, sw, r, &mut scratch);
-        }
-        for x in 0..sw {
-            box_pass(&mut small, x, sw, sh, r, &mut scratch);
-        }
-    }
-    for y in 0..h {
-        let fy = ((y as f32 + 0.5) / SCALE_DOWN as f32 - 0.5).clamp(0.0, (sh - 1) as f32);
-        let (y0, ty) = (fy as usize, fy.fract());
-        let y1 = (y0 + 1).min(sh - 1);
-        for x in 0..w {
-            let fx = ((x as f32 + 0.5) / SCALE_DOWN as f32 - 0.5).clamp(0.0, (sw - 1) as f32);
-            let (x0, tx) = (fx as usize, fx.fract());
-            let x1 = (x0 + 1).min(sw - 1);
-            let at = |xx: usize, yy: usize| small[yy * sw + xx];
-            let i = (y * w + x) * 4;
-            for c in 0..3 {
-                let top = at(x0, y0)[c] * (1.0 - tx) + at(x1, y0)[c] * tx;
-                let bottom = at(x0, y1)[c] * (1.0 - tx) + at(x1, y1)[c] * tx;
-                dst[i + c] = (top * (1.0 - ty) + bottom * ty).round() as u8;
-            }
-            dst[i + 3] = 255;
-        }
-    }
+    let small = blur::shrink_blur(src, w, h, radius);
+    let full = (
+        0.0,
+        0.0,
+        w as f32 / SCALE_DOWN as f32,
+        h as f32 / SCALE_DOWN as f32,
+    );
+    blur::enlarge(&small, full, w, h, dst);
 }
 
-/// One box blur of `len` cells, `stride` apart from `start`; edges repeat.
-fn box_pass(
-    cells: &mut [[f32; 3]],
-    start: usize,
-    stride: usize,
-    len: usize,
-    r: usize,
-    scratch: &mut [[f32; 3]],
-) {
-    let at = |cells: &[[f32; 3]], i: isize| {
-        let i = i.clamp(0, len as isize - 1) as usize;
-        cells[start + i * stride]
-    };
-    let width = (2 * r + 1) as f32;
-    let mut sum = [0f32; 3];
-    for i in -(r as isize)..=(r as isize) {
-        let v = at(cells, i);
-        for c in 0..3 {
-            sum[c] += v[c];
-        }
-    }
-    for (i, out) in scratch.iter_mut().enumerate().take(len) {
-        *out = sum.map(|s| s / width);
-        let leaving = at(cells, i as isize - r as isize);
-        let entering = at(cells, i as isize + r as isize + 1);
-        for c in 0..3 {
-            sum[c] += entering[c] - leaving[c];
-        }
-    }
-    for (i, value) in scratch.iter().enumerate().take(len) {
-        cells[start + i * stride] = *value;
-    }
+/// The background from a picture blurred beforehand (a user's own
+/// wallpaper as the shell left it for the login): cut to fill the screen,
+/// enlarged and veiled. No blur here, so it is cheap.
+pub fn render_blurred(small: &Small, width: u32, height: u32, palette: &Palette) -> Option<Pixmap> {
+    let mut out = Pixmap::new(width, height)?;
+    blur::enlarge(
+        small,
+        small.fill_crop(width, height),
+        width as usize,
+        height as usize,
+        out.data_mut(),
+    );
+    veil(
+        out.data_mut(),
+        palette.background,
+        LockScreen::DEFAULT.veil_alpha,
+    );
+    Some(out)
 }
 
 /// `color` at `alpha` over every pixel of the opaque RGBA `pixels`.

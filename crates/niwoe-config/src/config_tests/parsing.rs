@@ -327,3 +327,11 @@ fn set_lock_on_idle_replaces_inserts_and_round_trips() {
     assert!(fresh.starts_with("[cursor]\nsize = 24\n"));
     assert!(!NiwoeConfig::parse(&fresh).expect("parses").general.lock_on_idle);
 }
+
+#[test]
+fn the_wallpaper_stays_off_the_login_unless_turned_on() {
+    let config = NiwoeConfig::parse("[general]\ntheme = \"dark\"\n").expect("parses");
+    assert!(!config.general.wallpaper_on_login);
+    let on = super::set_general_key_in_toml("[general]\ntheme = \"x\"\n", "wallpaper_on_login", "true");
+    assert!(NiwoeConfig::parse(&on).expect("parses").general.wallpaper_on_login);
+}

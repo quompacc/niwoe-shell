@@ -140,6 +140,14 @@ impl NiwoeConfig {
         Self::rewrite_config("lock_on_idle", |raw| set_lock_on_idle_in_toml(raw, lock));
     }
 
+    /// Write (or update) the `wallpaper_on_login` key in the [general]
+    /// section: whether the login shows the user's own wallpaper.
+    pub fn save_wallpaper_on_login(show: bool) {
+        Self::rewrite_config("wallpaper_on_login", |raw| {
+            set_general_key_in_toml(raw, "wallpaper_on_login", if show { "true" } else { "false" })
+        });
+    }
+
     /// Read config.toml (empty when missing), transform it and write it back
     /// atomically; `what` names the change in the log.
     fn rewrite_config(what: &str, transform: impl FnOnce(&str) -> String) {
