@@ -328,3 +328,19 @@ zu je 8 MB. Renderzeiten pro Bild sind nicht gemessen.
 
 Der Speicher des Hauptprozesses ist vor allem geteilter Speicher
 (Schrift, Bibliotheken, Puffer der Flächen); anonym sind 5,5 MB.
+
+## Update-Dienst `niwoe-pkgd` (20.12.2026, VM 1920×1080, Release-Build)
+
+| Wert | Messung |
+|---|---|
+| Codezeilen Dienst (`crates/niwoe-pkgd/src`, mit Tests) | 3646, davon Tests 740 in eigenen Dateien |
+| Codezeilen Shell (Client, Texte, Seite, Bausteine, Seitentests) | 1593 |
+| Programmgröße (Release, Void) | 6,1 MB |
+| Direkte Abhängigkeiten | `libc`, `tokio`, `tracing`, `tracing-subscriber`, `zbus` – alle schon im Workspace |
+| Crates im Baum (normal) | 82 |
+| Speicher während Suchen, Installieren, Update (RSS / Spitze) | 6,3 MB / 6,3 MB |
+| Speicher im Leerlauf | 0 – der Dienst beendet sich nach 60 s |
+| Suchen (`CheckUpdates`, Quellen aktuell) | 0,8 s |
+
+Gemessen über `/proc/<pid>/status` alle 0,25 s während der Aufträge.
+

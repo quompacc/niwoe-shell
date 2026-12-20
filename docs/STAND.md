@@ -14,7 +14,8 @@ fertig sein.“ Daraus folgt die Reihenfolge:
    eigenen Zweig gebaut wird, und die Abnahme mit echten Programmen).
 2. Phase 5: Update-Dienst. **Der Nutzer hat am 20.12.2026 Phase 5
    freigegeben („ja, mach die Abnahme und danach Phase 5“).** Die Abnahme
-   ist gemacht (unten); Phase 5 selbst ist noch nicht begonnen.
+   ist gemacht (unten). **Teil 1, der Update-Dienst `niwoe-pkgd` mit
+   der Seite „Updates“, ist gebaut** (unten); er wartet auf die Abnahme.
 3. Store „Programme“ im Hub (Entwurf abgenommen, siehe unten).
 4. Eigener Dateidialog (Entscheidung des Nutzers, 20.12.2026: die
    Dateidialoge der Programme „machen unsere ganze Arbeit kaputt“):
@@ -30,6 +31,85 @@ fertig sein.“ Daraus folgt die Reihenfolge:
 6. Installation auf dem Arbeitsrechner als Hardware-Test (Prüfungen unter
    „Pflicht: Bildschirme wachen zuverlässig auf“ und „Was nur echte
    Hardware zeigt“ in `login-und-boot.md`).
+
+## Phase 5, Teil 1: Update-Dienst (20.12.2026)
+
+Beschreibung, Rechte, Bedrohungsmodell und Snapshot: `update-dienst.md`.
+
+- `niwoe-pkgd` (neues Crate): eigener Prozess als root, D-Bus-Aktivierung
+  auf dem Systembus, Ende nach 60 s Leerlauf. Schnittstelle
+  `org.niwoe.Packages1` mit `CheckUpdates`, `InstallUpdates`, `Install`,
+  `Remove`, `Cancel`, `GetState`, `SnapshotSupport`; Signale `Phase`,
+  `Progress`, `Log`, `Finished` (`a8501a7`, `7ba9948`).
+- polkit: `refresh` ohne Passwort für die aktive lokale Sitzung, `update`,
+  `install`, `remove` mit `auth_admin_keep`; Subjekt ist der Busname.
+  Dateien in `system/pkgd/` (`4614c4f`).
+- Snapshot vor jeder Änderung, wenn `/` Btrfs ist:
+  `/.snapshots/niwoe-JJJJMMTT-HHMMSS-<grund>`, schreibgeschützt, die
+  letzten 5 bleiben, mindestens 1 GiB frei. Fehlschlag = kein Update. Ohne
+  Btrfs läuft das Update, die Seite sagt „Kein Snapshot möglich“.
+- Seite „Updates“ in den Einstellungen: „Jetzt prüfen“, „Alle
+  aktualisieren“, „Abbrechen“ (nur vor dem Entpacken), Phase mit
+  Fortschrittsbalken, aufklappbares Protokoll, Ergebnis mit Snapshot-Name,
+  eigene Zeile „Neustart nötig“, Fehler als deutsche Sätze. Ohne Dienst
+  bleibt die alte Nur-Anzeige (`bc6b507`). Nach einem Neustart-Update
+  liest die Shell den Marker neu, die Kachel „Neu starten“ wird markiert.
+
+### Nachweise
+
+- **Gebaut und unit-getestet:** 44 Tests im Dienst (Namen, Parser mit in
+  der VM aufgezeichneten xbps-Ausgaben, Zustandsmaschine, Snapshot-Namen
+  und Aufräumen, Runner, Marker), 10 Tests für den Client und die Texte,
+  2 für die Seite in 9 Zuständen, beiden Modi und zwei Größen.
+- **Offscreen angesehen** (dunkel/hell, 1200×820 und 1040×700):
+  `/tmp/claude-1000/s/638605955287/scratchpad/phase5/preview/`.
+- **In der VM über den Systembus geprüft** (ssh, mit einer
+  vorübergehenden polkit-Regel für `eduard`, danach entfernt): Aktivierung;
+  Suchen (0,8 s); `sl` installiert und wieder entfernt; **echtes Update nur
+  von `cairo`** (1.18.4_2 → 1.18.6_1) mit vollständigen Signalen und ohne
+  Marker; Abbruch während des Synchronisierens (nichts installiert);
+  belegte xbps-Sperre → `locked`; zweiter Auftrag → `busy`; ohne Regel
+  über ssh → `not-authorized`; ungültige Namen (`-y`, `sl;id`) →
+  `InvalidArgs`; Dienst endet nach 60 s Leerlauf.
+- **Nur auf einem Loop-Image** (Btrfs, 512 MB, in der VM): echte
+  Snapshots per ioctl, schreibgeschützt, Aufräumen auf 5, Zusatz `-2`,
+  fremder Snapshot bleibt. `/` der VM ist ext4.
+- **Nicht gesehen:** die Seite in der VM und der polkit-Dialog beim Klick
+  auf „Alle aktualisieren“. Die Sitzung des Nutzers war während der ganzen
+  Prüfung gesperrt (Leerlaufsperre 13:00); entsperren hätte sein Passwort
+  gebraucht. Ebenfalls nicht geprüft: ein Update mit Snapshot auf echtem
+  Btrfs-`/`, ein Kernel-Update mit Marker (nur Unit-Test), ein
+  Selbst-Update von xbps (nur Unit-Test mit nachgebauter Ausgabe), ein
+  echter Konfigurationsfehler (nur Unit-Test).
+- **Nicht ausgeführt:** ein volles Systemupdate. In der VM stehen noch
+  `glib` und `linux6.18` aus; sie bleiben bis zur Freigabe des Nutzers.
+
+### Offen
+
+- Rückkehr zu einem Snapshot über das Bootmenü: gehört zu `niwoe-os`
+  (Phase 6). Ort und Name sind so gewählt, dass ein Eintrag daraus erzeugt
+  werden kann.
+- Paketierung (`packaging/`, eigener Zweig): muss `/usr/libexec/niwoe-pkgd`
+  und die drei Dateien aus `system/pkgd/` mitliefern.
+- Auswahl einzelner Pakete auf der Seite (der Dienst kann es,
+  `InstallUpdates(names)`); jetzt gibt es nur „Alle aktualisieren“.
+- Der Store nutzt später `Install`, `Remove`, die Signale und die Texte
+  aus `updates/text.rs`; die Seite zieht dann aus den Einstellungen in den
+  Store „Aktualisierungen“ um.
+
+### In der VM von Hand (Phase 5)
+
+| Was | Wo | Vorher |
+|---|---|---|
+| Dienst | `/usr/libexec/niwoe-pkgd` (root, 0755) | gab es nicht |
+| D-Bus-Aktivierung | `/usr/share/dbus-1/system-services/org.niwoe.Packages1.service` | gab es nicht |
+| Bus-Regeln | `/usr/share/dbus-1/system.d/org.niwoe.Packages1.conf` (danach `ReloadConfig`) | gab es nicht |
+| polkit-Aktionen | `/usr/share/polkit-1/actions/org.niwoe.packages.policy` | gab es nicht |
+| Shell | `/usr/local/bin/niwoe-shell` | alte Fassung als `niwoe-shell.vor-phase5` |
+| Paket `cairo` | 1.18.6_1 (über den Dienst) | 1.18.4_2 |
+| Paket `sl` | zweimal installiert und entfernt | nicht installiert, ist es wieder nicht |
+| polkit-Testregel | `/etc/polkit-1/rules.d/49-niwoe-pkgd-test.rules` | angelegt und wieder entfernt |
+| Btrfs-Loop-Image | `/var/tmp`, eingehängt unter `/mnt/niwoe-btrfs-test` | angelegt und wieder entfernt |
 
 ## Reste: Hub, Statusmenü, Einstellungen, Boot → Login (20.12.2026)
 
