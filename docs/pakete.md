@@ -1,0 +1,339 @@
+# Pakete und signiertes Repo (Phase 5)
+
+Stand 20.12.2026. Alles von NIWOE wird als XBPS-Paket gebaut und aus einem
+eigenen, signierten Repo installiert (UEBERGABE, „Paketierung“,
+„Paketquellen“). ISO und Installer gehören nach `niwoe-os`; hier steht, was
+die Pakete enthalten, wie sie gebaut und signiert werden und was der
+Installer später übernehmen muss.
+
+## Zuschnitt
+
+Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), vier Pakete.
+Wenige Pakete, getrennt nur, wo es einen Grund gibt:
+
+| Paket | Inhalt | Abhängigkeiten (außer Bibliotheken) |
+|---|---|---|
+| `niwoe-shell` | `niwoe-shell`, `niwoe-ctl`, `niwoe-lock`, `niwoe-polkit-agent`, `niwoe-screenshot`, `niwoe-session`; Themes `/usr/share/niwoe/themes/{dark,light}`, Hintergrund `/usr/share/wallpapers/niwoe/`; Vorlagen `/etc/niwoe/niri/config.kdl`, `/etc/niwoe/kitty/kitty.conf`; `/etc/xdg-desktop-portal/niri-portals.conf`; `/etc/pam.d/niwoe-lock`; `/etc/pipewire/pipewire.conf.d/{10-wireplumber,20-pipewire-pulse}.conf` (Links auf Voids Beispiele) | `niri dbus elogind polkit pipewire wireplumber` |
+| `niwoe-greeter` | `niwoe-greeter`, `niwoe-greeter-session`, `/etc/niwoe/niri/greeter.kdl`, `/etc/niwoe/greetd/config.toml`, Dienst `/etc/sv/niwoe-greetd` (mit Log-Dienst über `vlogger`); legt `/var/cache/niwoe-greeter` (0700 `_greeter`) und `/var/lib/niwoe/appearance` (1777 root) an | `niwoe-shell` (gleiche Version), `greetd niri font-inter` |
+| `niwoe-boot` | Plymouth-Thema `/usr/share/plymouth/themes/niwoe/`, `/etc/grub.d/05_niwoe`, `/etc/grub.d/09_niwoe_linux`, `/etc/runit/shutdown.d/05-niwoe-splash.sh`; als Beispiele in `/usr/share/examples/niwoe-boot/`: `plymouthd.conf`, `grub-default.cfg`, `rc.conf.niwoe` | `niwoe-greeter` (gleiche Version), `plymouth` |
+| `niwoe-desktop` | Metapaket, keine Dateien | die drei Pakete in gleicher Version und alles unten unter „Metapaket“ |
+| `niwoe-pkgd` | Entwurf, wird noch nicht gebaut (`broken=`), Dateiliste TODO | `dbus polkit xbps` |
+
+Warum so:
+
+- **Sitzung in einem Paket.** Shell, Sperre, polkit-Agent, Werkzeug und
+  `niwoe-ctl` laufen alle als der angemeldete Benutzer, kommen aus einem
+  Commit und sind nur zusammen getestet. Getrennte Pakete brächten
+  Versionsmischungen ohne Nutzen. Ein Absturz trennt schon heute die
+  Prozesse, nicht die Pakete.
+- **Login getrennt.** Läuft als `_greeter` unter greetd, bringt einen
+  Systemdienst und Systemverzeichnisse mit; wer nur die Sitzung will (z. B.
+  mit tuigreet), braucht ihn nicht. Er hängt an `niwoe-shell`, denn nach
+  der Anmeldung startet er `niwoe-session` und liest die Themes.
+- **Boot getrennt.** Greift in den Start ein (GRUB-Skripte,
+  runit-Stufe 3) und zieht Plymouth mit `gtk+3` nach. Hängt an
+  `niwoe-greeter`, weil `05_niwoe` das GRUB-Menü nur versteckt, wenn der
+  Dienst `niwoe-greetd` den Start als gelungen meldet.
+- **Update-Dienst getrennt** (sobald gebaut): das einzige Teil, das als
+  root hinter polkit läuft. Eigenes Paket heißt eigenes Prüfen und eigenes
+  Aktualisieren. Nach dem Zusammenführen wird `niwoe-pkgd` ein
+  Unterpaket von `niwoe-shell` (Hinweise in der Vorlage).
+- **Kein eigenes Datenpaket.** Themes und Bilder (rund 22 MB) brauchen
+  Shell, Sperre und Login gleichermaßen; sie liegen in `niwoe-shell`, an dem
+  der Login ohnehin hängt.
+
+Die Vorlagen liegen in `packaging/srcpkgs/` im Format von void-packages:
+`niwoe-shell/template` ist die Quelle, `niwoe-greeter` und `niwoe-boot`
+sind Unterpakete (Funktionen `…_package` und Links auf das Verzeichnis),
+`niwoe-desktop/template` ist eigenständig (`build_style=meta`). Hinweise
+nach der Installation stehen in `niwoe-greeter.INSTALL.msg` und
+`niwoe-boot.INSTALL.msg`; xbps zeigt sie an.
+
+### Fremde Dateien
+
+Kein Paket ersetzt eine Datei eines anderen Pakets (im Container geprüft:
+jede NIWOE-Datei hat genau einen Besitzer). Wo eine Einstellung in einer
+Konfigurationsdatei eines fremden Pakets steht, liefert NIWOE sie nur als
+Beispiel, und der Installer bzw. der Verwalter setzt sie:
+
+| Einstellung | Fremde Datei (Paket) | Lösung |
+|---|---|---|
+| greetd startet den NIWOE-Login | `/etc/greetd/config.toml` (greetd) | eigene Datei `/etc/niwoe/greetd/config.toml`; `niwoe-greetd` startet `greetd --config` damit (ohne die Datei wie bisher) |
+| Plymouth-Thema `niwoe`, `ShowDelay=0` | `/etc/plymouth/plymouthd.conf` (plymouth) | Beispiel `plymouthd.conf`, dann `dracut --force` |
+| Stiller Start, Kernel-Befehlszeile | `/etc/default/grub` (grub) | Beispiel `grub-default.cfg`, dann `update-grub` |
+| Notfall-Shell beendet den Splash | `/etc/rc.conf` (runit-void) | Beispiel `rc.conf.niwoe` anhängen |
+| Dienst an, Getty auf tty1 aus | `/var/service/` | `INSTALL.msg` von `niwoe-greeter`; Pakete schalten unter Void nie Dienste ein |
+
+Eigene Dateien in fremden Verzeichnissen (`/etc/grub.d/`,
+`/etc/runit/shutdown.d/`, `/etc/xdg-desktop-portal/`,
+`/etc/pipewire/pipewire.conf.d/`, `/etc/pam.d/`) sind Absicht: Dort lesen die
+Programme Ergänzungen. `05_niwoe` wirkt ab dem nächsten `update-grub` (das
+auch jedes Kernel-Update ausführt); ohne eingeschalteten `niwoe-greetd`
+käme dann bei jedem Start 10 s das Menü. Das steht in der Meldung von
+`niwoe-boot`.
+
+`conf_files` (xbps behält Änderungen des Verwalters und legt die neue
+Fassung als `.new-<version>` daneben): die niri-Vorlagen, die
+kitty-Vorlage, die Portal-Datei, der PAM-Dienst, die greetd-Datei und die
+GRUB- und runit-Skripte (wie `grub` es mit seinen eigenen Skripten in
+`/etc/grub.d/` hält).
+
+## Abhängigkeiten
+
+Jeder Name ist am 20.12.2026 gegen das offizielle Void-Repo
+(`repo-default.voidlinux.org/current`) geprüft (`xbps-query -R`); Version
+zur Zeit der Prüfung. Bibliotheken (glibc, libgcc, fontconfig, freetype,
+libxkbcommon, pam-libs) kommen von selbst dazu: der Bau trägt für jede
+gebrauchte `.so` das besitzende Paket ein, wie xbps-src es tut.
+
+In den Paketen selbst (ohne sie gehen die Dateien des Pakets nicht):
+
+| Paket | Version | Wofür |
+|---|---|---|
+| `niri` | 26.04 | Compositor der Sitzung und des Logins |
+| `dbus` | 1.16.6 | `dbus-run-session` in `niwoe-session` |
+| `elogind` | 252.39 | Sitz und Sitzungen (kein seatd) |
+| `polkit` | 127 | polkit-Agent, `pkexec` |
+| `pipewire`, `wireplumber` | 1.6.12, 0.5.19 | niri startet `pipewire`, das über `pipewire.conf.d` WirePlumber und den Pulse-Server startet |
+| `greetd` | 0.10.3 | Login (legt `_greeter` an) |
+| `font-inter` | 4.1 | Wortmarke des Logins |
+| `plymouth` | 22.02.122 | Boot-Splash |
+
+Im Metapaket `niwoe-desktop` (was die Funktionen des Desktops brauchen;
+Freigaben des Nutzers in STAND.md):
+
+| Paket | Version | Wofür |
+|---|---|---|
+| `tuigreet` | 0.11.2 | Notlösung des Logins (UEBERGABE: bleibt installiert) |
+| `xwayland-satellite` | 0.8.3 | X11-Programme |
+| `xdg-desktop-portal`, `-gtk`, `-gnome` | 1.22.2, 1.15.3, 48.0 | Portale laut `niri-portals.conf` (Dateidialog, Bildschirmfreigabe, Einstellungen) |
+| `NetworkManager` | 1.58.1 | Netzwerk-Seite und -Menü (`nmcli`) |
+| `swayidle` | 1.9.1 | Leerlauf, Sperre im Leerlauf |
+| `brightnessctl`, `playerctl` | 0.5.1, 2.4.1 | Helligkeits- und Medientasten |
+| `wf-recorder`, `ffmpeg6` | 0.6.0, 6.1.6 | Bildschirmvideo im Werkzeug |
+| `kitty`, `dejavu-fonts-ttf`, `nerd-fonts-symbols-ttf` | 0.48.2, 2.37, 3.5.1 | Standard-Terminal mit Schrift und Symbolen |
+| `font-inter`, `papirus-icon-theme` | 4.1, 20260801 | Schrift und Symbole der Shell |
+| `qt5ct`, `qt6ct` | 1.9, 0.11 | Qt-Programme im NIWOE-Design |
+| `xdg-utils` | 1.2.1 | `xdg-open` für Programme |
+
+Bewusst nicht im Metapaket, sondern Paketauswahl von `niwoe-os`
+(„Einsatzfertiges System“ und „Für niwoe-os aufgefallen“ in STAND.md):
+Programme (Browser, Dateiverwaltung, Betrachter), Codecs und GStreamer,
+Grafiktreiber (`mesa-dri`, NVIDIA), Firmware, CUPS, SANE, bluez, udisks2/gvfs,
+gnome-keyring, `qt6-wayland`/`qt5-wayland`, `wl-clipboard`, `mpv-mpris`,
+`xdg-user-dirs`, `rtkit`, Sprachpakete. Ebenfalls offen: `zenity` (Knopf
+„Bild wählen“ der Hintergrund-Seite, fehlt er, ist der Knopf weg; zieht GTK
+4 mit, wird ohnehin vom eigenen Dateidialog abgelöst) und
+`power-profiles-daemon` (Energieprofile, sonst ausgeblendet).
+
+Ein Container mit `void-glibc-full` zieht für `niwoe-desktop` 330 Pakete
+nach (Trockenlauf); auf einem installierten Void-Basissystem sind es
+weniger.
+
+## Bauen
+
+```sh
+packaging/build.sh            # aus HEAD; bricht bei uncommitteten Änderungen ab
+NIWOE_ALLOW_DIRTY=1 packaging/build.sh   # nur zum Ausprobieren, nie veröffentlichen
+```
+
+Ergebnis: `target/xbps/repo/` mit den `.xbps` und dem noch unsignierten
+Index `x86_64-repodata` (außerhalb von Git; `.gitignore` und ein Test halten
+Pakete aus dem Baum).
+
+Weg und Begründung:
+
+- **Voids eigenes Rust.** Void liefert Rust 1.99, `rust-toolchain.toml`
+  sagt `stable` (heute 1.100). Der Workspace baut mit 1.99 ohne Änderung
+  (geprüft am 20.12.2026). Gebaut wird deshalb wie in xbps-src mit Voids
+  `rust`, `cargo` und `cargo-auditable` (die Abhängigkeitsliste steckt in
+  den Programmen, wichtig für den CVE-Abgleich in Phase 6), nicht mit
+  rustup. Bricht ein neues Sprachmittel den Bau mit Voids Rust, fällt das
+  hier auf. Vorschlag: `rust-version = "1.99"` im Workspace festhalten
+  (nicht gesetzt; `Cargo.toml` gehört gerade dem Update-Dienst-Zweig).
+- **Frischer Container, Quelle aus `git archive`.** Abbild
+  `ghcr.io/void-linux/void-glibc-full`, darin nur offizielle Pakete. Jedes
+  Paket gehört zu genau einem Commit (`source-revisions` im Paket, bei
+  `NIWOE_ALLOW_DIRTY` mit `-dirty`). Kompilierte Crates und
+  heruntergeladene Pakete bleiben in `target/xbps/cache/`.
+- **Nicht xbps-src selbst, aber dieselben Vorlagen.** `build-in-void.sh`
+  liest `packaging/srcpkgs/*/template`, ruft `do_install` und die
+  `pkg_install` der Unterpakete mit denselben `v*`-Helfern auf, trägt
+  Bibliotheken als Abhängigkeiten ein, schreibt das `INSTALL`-Skript für
+  `make_dirs` wie xbps-src (Trigger `mkdirs` aus `xbps-triggers`) und ruft
+  `xbps-create`. Das braucht keinen void-packages-Baum (rund 1 GB) und
+  keinen Chroot, und eine Vorlage ist die einzige Beschreibung jedes
+  Pakets. Unterschiede zu xbps-src: keine `-dbg`-Pakete, Abhängigkeiten
+  auf Bibliotheken mit der installierten statt der kleinsten Version.
+- **In void-packages einhängen** (nicht ausprobiert): die Verzeichnisse
+  aus `packaging/srcpkgs/` nach `void-packages/srcpkgs/` kopieren, nach
+  dem Tag `v<version>` `xgensum -i niwoe-shell` (setzt `checksum`), dann
+  `./xbps-src pkg niwoe-desktop`. `xlint` meldet für alle Vorlagen nichts.
+
+Versionen: Alle Vorlagen tragen die Workspace-Version (Test
+`packaging_guard`, und `build.sh` bricht sonst ab). Jede veröffentlichte
+Änderung braucht eine höhere Version oder `revision`, sonst aktualisieren
+installierte Systeme nicht.
+
+## Signieren
+
+```sh
+packaging/sign.sh             # signiert target/xbps/repo
+```
+
+`xbps-rindex --sign` (Index) und `--sign-pkg` (je Paket eine `.sig2`) laufen
+in einem Wegwerf-Container ohne Netz; der private Schlüssel ist dort nur
+als einzelne Datei schreibgeschützt eingehängt und wird nie kopiert.
+`sign.sh` bricht ab, wenn der Schlüssel fehlt, nicht Modus 600 hat oder
+nicht zum öffentlichen Schlüssel im Repo passt.
+
+## Schlüsselverwaltung
+
+- **Privater Schlüssel:** `~/.config/niwoe/niwoe-repo-signing.pem` auf dem
+  Rechner des Nutzers (RSA 4096, PEM; Verzeichnis 700, Datei 600), erzeugt
+  am 20.12.2026 mit `packaging/keygen.sh`. Nie in Git, in Commits, Berichten,
+  Ausgaben, Container-Abbildern oder der VM. `.gitignore` schließt `*.pem`,
+  `*.key` usw. aus, der Test `packaging_guard` schlägt bei privaten
+  Schlüsseln (auch base64 in einer plist) und Schlüssel- oder Paketdateien
+  irgendwo im Arbeitsbaum fehl.
+- **Öffentlicher Schlüssel:** `packaging/keys/niwoe-repo.plist`, genau die
+  Datei, die xbps beim Vertrauen anlegt. Auf einem Rechner liegt sie als
+  `/var/db/xbps/keys/<Fingerabdruck>.plist`.
+- **Fingerabdruck:** `bc:e2:90:b2:66:f9:4d:8f:35:02:81:1c:4c:55:c3:c5`
+  (so zeigt ihn `xbps-install` beim ersten Abgleich; nachrechnen mit
+  `packaging/fingerprint.sh packaging/keys/niwoe-repo.plist`).
+- **Sicherung:** Der Nutzer legt die Datei in KeePass ab (als Anhang; dazu
+  den Fingerabdruck). Wiederherstellen: Datei an den alten Ort, `chmod 700
+  ~/.config/niwoe`, `chmod 600` auf die Datei; `sign.sh` prüft, ob sie
+  passt. Der Schlüssel hat keine Passphrase (die Datei ist die Sicherung);
+  eine Passphrase ginge mit `openssl genrsa -aes256` und `XBPS_PASSPHRASE`
+  beim Signieren.
+- **Verlust:** Neue Pakete lassen sich nicht mehr mit dem vertrauten
+  Schlüssel signieren. Neuen Schlüssel mit `keygen.sh` erzeugen (anderer
+  Pfad), `niwoe-repo.plist` ersetzen. Bestehende Rechner fragen beim
+  nächsten Abgleich, ob sie dem neuen Schlüssel trauen; der Fingerabdruck
+  muss auf einem zweiten Weg (nicht über das Repo) bekannt sein, und die
+  alte Datei unter `/var/db/xbps/keys/` wird gelöscht.
+- **Geplanter Tausch oder Verdacht auf Diebstahl:** wie Verlust, aber
+  vorher mit dem alten Schlüssel ein Paket ausliefern, das den neuen
+  öffentlichen Schlüssel nach `/var/db/xbps/keys/` legt (so macht es Void
+  mit dem Paket `xbps`). Bei Diebstahl zusätzlich den alten Schlüssel auf
+  allen Rechnern entfernen; Pakete, die damit signiert sind, gelten nicht
+  mehr.
+
+## Repo auf einem Rechner einbinden
+
+```sh
+# Vertrauen ohne Rückfrage, wie der Installer es macht:
+cp niwoe-repo.plist /var/db/xbps/keys/bc:e2:90:b2:66:f9:4d:8f:35:02:81:1c:4c:55:c3:c5.plist
+echo 'repository=https://<ort>/current' > /etc/xbps.d/20-niwoe.conf
+xbps-install -S niwoe-desktop
+```
+
+Ohne vorab hinterlegten Schlüssel fragt `xbps-install -S` einmal, ob es dem
+Schlüssel „NIWOE“ mit obigem Fingerabdruck trauen soll. xbps prüft
+Signaturen nur bei Repos über HTTP(S); ein lokales Verzeichnis als
+`repository=` wird nicht geprüft (darum dient die Prüfung unten einen
+HTTP-Server).
+
+Danach (bis der Installer es tut): `niwoe-greetd` einschalten und
+`agetty-tty1` aus (Meldung von `niwoe-greeter`), die Schritte aus der Meldung
+von `niwoe-boot`, Tastaturbelegung in `/etc/niwoe/niri/keyboard.kdl`.
+
+**Umstieg der Test-VM** (dort liegt alles von Hand unter `/usr/local`):
+vor dem Installieren `/usr/local/bin/niwoe-*` und
+`/usr/local/share/niwoe/themes` entfernen, sonst gewinnen die alten
+Programme über `PATH` und `XDG_DATA_DIRS`. Nicht gemacht; die VM gehört dem
+Zweig des Update-Dienstes.
+
+## Wo das Repo liegt (offen, Entscheidung des Nutzers)
+
+Nichts eingerichtet, nichts hochgeladen. Nötig sind nur statische Dateien
+über HTTPS: `x86_64-repodata`, die `.xbps` und ihre `.sig2`, alle in einem
+Verzeichnis (Pakete `noarch` liegen daneben). Geeignet ist jeder
+Webserver oder Dateihoster mit HTTPS (eigener Server mit nginx/Caddy,
+Objektspeicher mit CDN, GitHub Releases/Pages mit ihren Größengrenzen;
+das größte Paket hat heute 31 MB). Beim Hochladen zuerst Pakete und
+Signaturen, zuletzt `x86_64-repodata`, damit kein Rechner einen Index
+ohne Pakete sieht. Ältere Pakete eine Weile liegen lassen (Rückweg).
+Getrennte Pfade für Test und Freigabe (`/testing`, `/current`) passen zum
+geprüften Snapshot aus Phase 6. Sobald die URL steht: ein kleines Paket
+`niwoe-repo` mit `/usr/share/xbps.d/20-niwoe.conf` und dem öffentlichen
+Schlüssel (wie Voids `void-repo-nonfree`), damit der Installer nur ein
+Paket setzen muss.
+
+## Geprüft (nur im Container)
+
+`packaging/verify.sh` installiert das signierte Repo in einem frischen
+`void-glibc-full`-Container über einen HTTP-Server darin, mit dem
+öffentlichen Schlüssel vorab in `/var/db/xbps/keys/`. Ergebnis am
+20.12.2026: alle Prüfungen bestanden.
+
+- Abgleich ohne Rückfrage (Schlüssel vertraut), Trockenlauf löst
+  `niwoe-desktop` mit allen Abhängigkeiten auf.
+- `xbps-install -y niwoe-desktop`: jedes NIWOE-Paket „verifying RSA
+  signature“, installiert; `xbps-pkgdb -a` sauber; alle Bibliotheken der
+  Programme gefunden (`ldd`).
+- Rechte und Besitzer: Programme 755 root, `/var/cache/niwoe-greeter` 700
+  `_greeter`, `/var/lib/niwoe/appearance` 1777 root, Dienstskript 755,
+  PAM-Datei 644; PipeWire-Links lösen auf; jede NIWOE-Datei hat genau einen
+  Besitzer; greetds eigene Datei unverändert.
+- `niri validate` nimmt `config.kdl` und `greeter.kdl` an, alle Skripte
+  lassen sich lesen (`sh -n`), `greetd --config` gibt es, die Meldung des
+  Logins erscheint, der Dienst ist nicht eingeschaltet.
+- Eine geänderte `/etc/niwoe/niri/config.kdl` übersteht ein
+  Neuinstallieren.
+- `xbps-remove -R niwoe-desktop`: danach kein Pfad mit „niwoe“ mehr (außer
+  Repo-Eintrag und Schlüssel des Tests), `xbps-pkgdb -a` sauber. Vom
+  Benutzer geänderte Konfigurationsdateien behält xbps beim Entfernen (so
+  gewollt); der Benutzer `_greeter` bleibt (gehört greetd).
+- Abgelehnt (40 Prüfungen, alle bestanden): ein um ein Byte verändertes
+  Paket („the RSA signature is not valid“), Pakete mit Signaturen eines
+  anderen Schlüssels (ebenso), ein unsignierter Index mit verändertem Paket
+  (xbps übergeht das Repo ganz, „not found in repository pool“), ein Index
+  eines fremden Schlüssels (xbps fragt, Antwort „n“, nichts installiert).
+
+Nicht geprüft: ein laufendes System. Kein Start, kein Login über den
+Paket-Dienst, keine Plymouth- oder GRUB-Wirkung, kein `update-grub`, kein
+Update von einer älteren Paketversion, kein Bau mit xbps-src selbst, keine
+Installation in der VM oder auf echter Hardware.
+
+## Was der Installer (`niwoe-os`) übernimmt
+
+- Öffentlichen Schlüssel und Repo-Eintrag setzen (oder das Paket
+  `niwoe-repo`, sobald es eine URL gibt), `niwoe-desktop` installieren.
+- Dienste: `dbus`, `elogind`, `NetworkManager`, `niwoe-greetd` an,
+  `agetty-tty1` aus, kein `seatd`.
+- Boot: `plymouthd.conf`, Zeilen in `/etc/default/grub`, `rc.conf.niwoe`,
+  `dracut --force`, `update-grub`, `boot_success=1` (Meldung von
+  `niwoe-boot`).
+- `/etc/niwoe/niri/keyboard.kdl` (Tastatur des Systems), optional
+  `/etc/niwoe/config.toml` (Modus des Systems).
+- `kernel.sysrq=0` (sonst erreicht Alt+Druck niri nicht).
+- Paketauswahl „Einsatzfertiges System“ (oben unter „Abhängigkeiten“).
+- Zeiger Breeze: eigenes Paket `niwoe-cursors-breeze` (Lizenzprüfung offen,
+  STAND.md); bis dahin fehlt es in den Paketen.
+
+## Abgleich: in der VM von Hand eingespielt (STAND.md)
+
+| Von Hand in der VM | Jetzt |
+|---|---|
+| Programme in `/usr/local/bin` (Shell, Sperre, polkit-Agent, `niwoe-ctl`, Login, Werkzeug, `niwoe-session`, `niwoe-greeter-session`) | Paket (`/usr/bin`) |
+| Themes in `/usr/local/share/niwoe/themes` | Paket (`/usr/share/niwoe/themes`) |
+| `/etc/niwoe/niri/config.kdl`, `greeter.kdl`, `/etc/niwoe/kitty/kitty.conf` | Paket (`conf_files`) |
+| `/etc/xdg-desktop-portal/niri-portals.conf` | Paket |
+| `/etc/pam.d/niwoe-lock` | Paket |
+| `/etc/pipewire/pipewire.conf.d/` (WirePlumber, Pulse) | Paket (`niwoe-shell`) |
+| `/etc/sv/niwoe-greetd/run` | Paket, dazu Log-Dienst |
+| `/etc/greetd/config.toml` mit `niwoe-greeter` | ersetzt durch `/etc/niwoe/greetd/config.toml` im Paket; greetds Datei bleibt unberührt |
+| `/var/cache/niwoe-greeter`, `/var/lib/niwoe/appearance` | Paket (`make_dirs`) |
+| Plymouth-Thema, GRUB-Skripte, `shutdown.d` | Paket (`niwoe-boot`) |
+| `/usr/share/wallpapers/niwoe/` | Paket |
+| `plymouthd.conf`, Zeilen in `/etc/default/grub`, `rc.conf`, `dracut`, `update-grub`, `boot_success` | nicht: nur Beispiele, Installer |
+| Dienst `niwoe-greetd` an, `agetty-tty1` aus | nicht: Installer (Meldung im Paket) |
+| `/etc/niwoe/niri/keyboard.kdl` | nicht: Installer |
+| `/etc/niwoe/niri/outputs.kdl`, `local.kdl`, Autologin, `sudoers.d`, `elogind/sleep.conf.d`, VNC-Ausgang, Sicherungen `*.vor-*` | nicht: nur VM |
+| Breeze-Zeiger in `/usr/share/icons` | nicht: `niwoe-cursors-breeze` offen |
+| `kernel.sysrq=0` (nur bis Neustart) | nicht: Installer |
+| Laufzeitpakete (kitty, Schriften, qt5ct/qt6ct, papirus, brightnessctl, playerctl, swayidle, wf-recorder, ffmpeg6, greetd, tuigreet, plymouth, Portale, NetworkManager, PipeWire) | Metapaket `niwoe-desktop` bzw. Abhängigkeiten |
+| Programme der Abnahme (firefox, Thunar, loupe, papers, mpv, …), `libnotify` | nicht: Paketauswahl `niwoe-os` |

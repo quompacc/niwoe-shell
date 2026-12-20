@@ -37,4 +37,11 @@ if command -v plymouth >/dev/null && plymouth --ping; then
         plymouth quit --retain-splash
     fi
 fi
+
+# NIWOE's own greetd configuration (package niwoe-greeter), so the package
+# never has to change /etc/greetd/config.toml of the greetd package. Without
+# it (set up by hand), greetd reads its own file as before.
+if [ -r /etc/niwoe/greetd/config.toml ]; then
+    exec greetd --config /etc/niwoe/greetd/config.toml
+fi
 exec greetd

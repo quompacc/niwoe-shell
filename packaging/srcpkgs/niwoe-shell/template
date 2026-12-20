@@ -1,0 +1,140 @@
+# Template file for 'niwoe-shell'
+#
+# One source, one version, three packages (see docs/pakete.md):
+#   niwoe-shell    the session: shell, lock, polkit agent, screenshot tool,
+#                  niwoe-ctl, session start, themes, templates
+#   niwoe-greeter  the login under greetd (runs as _greeter, own service)
+#   niwoe-boot     Plymouth theme, GRUB scripts, runit shutdown splash
+# The meta package niwoe-desktop (own template) pulls the whole desktop.
+#
+# Built two ways from this file: by xbps-src in a void-packages tree, or by
+# packaging/build.sh straight from the git tree (it runs do_install and the
+# pkg_install functions below with the same helpers). Keep `version` equal
+# to the workspace version in Cargo.toml; build.sh and a test check that.
+pkgname=niwoe-shell
+version=0.5.1
+revision=1
+build_style=cargo
+make_build_args="-p niwoe-shell -p niwoe-ctl -p niwoe-lock -p niwoe-polkit
+ -p niwoe-screenshot -p niwoe-greeter"
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel
+ pam-devel"
+# Shared libraries come in on their own (shlib dependencies). Listed here is
+# what the session needs at run time beyond them: niri as the compositor,
+# dbus-run-session, elogind for the seat, polkit for the agent and pkexec,
+# PipeWire with WirePlumber, which pipewire.conf.d below starts.
+depends="niri dbus elogind polkit pipewire wireplumber"
+short_desc="NIWOE desktop shell for niri: bar, hub, settings and lock screen"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}.tar.gz"
+# Set with xgensum once the release tag exists; build.sh builds from the
+# git tree and does not use distfiles.
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+conf_files="
+ /etc/niwoe/niri/config.kdl
+ /etc/niwoe/kitty/kitty.conf
+ /etc/xdg-desktop-portal/niri-portals.conf
+ /etc/pam.d/niwoe-lock"
+
+do_install() {
+	local _bin _rel=target/${RUST_TARGET}/release
+
+	for _bin in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent \
+		niwoe-screenshot niwoe-greeter; do
+		vbin ${_rel}/${_bin}
+	done
+	vbin system/session/niwoe-session
+	vbin system/session/niwoe-greeter-session
+
+	# Session: templates the session copies to a new user, portals, PAM.
+	vinstall system/niri/config.kdl 644 etc/niwoe/niri
+	vinstall system/kitty/kitty.conf 644 etc/niwoe/kitty
+	vinstall system/xdg-desktop-portal/niri-portals.conf 644 etc/xdg-desktop-portal
+	vinstall assets/pam.d/niwoe-lock 644 etc/pam.d
+	# niri starts only `pipewire`; PipeWire then starts WirePlumber and the
+	# Pulse server (Void's documented way, files of the pipewire and
+	# wireplumber packages).
+	vmkdir etc/pipewire/pipewire.conf.d
+	ln -s /usr/share/examples/wireplumber/10-wireplumber.conf \
+		${DESTDIR}/etc/pipewire/pipewire.conf.d/10-wireplumber.conf
+	ln -s /usr/share/examples/pipewire/20-pipewire-pulse.conf \
+		${DESTDIR}/etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
+
+	# Themes (also read by the login) and the extra wallpaper.
+	vmkdir usr/share/niwoe/themes
+	vcopy "themes/dark themes/light" usr/share/niwoe/themes
+	vinstall assets/wallpapers/quompass-hell-invertiert.png 644 \
+		usr/share/wallpapers/niwoe
+
+	# Login.
+	vinstall system/niri/greeter.kdl 644 etc/niwoe/niri
+	vinstall system/greetd/config.toml 644 etc/niwoe/greetd
+	vinstall system/runit/niwoe-greetd/run 755 etc/sv/niwoe-greetd
+	ln -s /run/runit/supervise.niwoe-greetd ${DESTDIR}/etc/sv/niwoe-greetd/supervise
+	vmkdir etc/sv/niwoe-greetd/log
+	printf '#!/bin/sh\nexec vlogger -t niwoe-greetd -p daemon\n' \
+		>${DESTDIR}/etc/sv/niwoe-greetd/log/run
+	chmod 755 ${DESTDIR}/etc/sv/niwoe-greetd/log/run
+	ln -s /run/runit/supervise.niwoe-greetd-log \
+		${DESTDIR}/etc/sv/niwoe-greetd/log/supervise
+
+	# Boot.
+	vmkdir usr/share/plymouth/themes/niwoe
+	vcopy "system/plymouth/niwoe/*" usr/share/plymouth/themes/niwoe
+	vinstall system/grub/05_niwoe 755 etc/grub.d
+	vinstall system/grub/09_niwoe_linux 755 etc/grub.d
+	vinstall system/runit/shutdown.d/05-niwoe-splash.sh 644 etc/runit/shutdown.d
+	# Settings in files of other packages (plymouth, grub, runit-void): only
+	# shipped as examples; niwoe-os or the admin sets them (docs/pakete.md).
+	vinstall system/plymouth/plymouthd.conf 644 usr/share/examples/niwoe-boot
+	vinstall system/grub/niwoe.cfg 644 usr/share/examples/niwoe-boot grub-default.cfg
+	vinstall system/runit/rc.conf.niwoe 644 usr/share/examples/niwoe-boot
+}
+
+niwoe-greeter_package() {
+	short_desc="NIWOE login screen for greetd"
+	# niwoe-session (started after login) and the themes are in niwoe-shell.
+	# Inter draws the wordmark. tuigreet, the fallback, comes with
+	# niwoe-desktop.
+	depends="${sourcepkg}-${version}_${revision} greetd niri font-inter"
+	conf_files="
+	 /etc/niwoe/niri/greeter.kdl
+	 /etc/niwoe/greetd/config.toml"
+	# The last user and niri's base colour (only _greeter reads them); the
+	# mode and the blurred picture each user's shell leaves for the login
+	# (docs/login-und-boot.md, "Der Login folgt dem Benutzer"). _greeter
+	# comes from the greetd package.
+	# /var/lib/niwoe after its subdirectory, so removal (rmdir in this
+	# order) leaves neither behind.
+	make_dirs="
+	 /var/cache/niwoe-greeter 0700 _greeter _greeter
+	 /var/lib/niwoe/appearance 1777 root root
+	 /var/lib/niwoe 0755 root root"
+	pkg_install() {
+		vmove usr/bin/niwoe-greeter
+		vmove usr/bin/niwoe-greeter-session
+		vmove etc/niwoe/niri/greeter.kdl
+		vmove etc/niwoe/greetd
+		vmove etc/sv/niwoe-greetd
+	}
+}
+
+niwoe-boot_package() {
+	short_desc="NIWOE boot splash, silent GRUB start and shutdown splash"
+	# The GRUB menu stays hidden only after a start that reached the login,
+	# which the niwoe-greetd service records.
+	depends="niwoe-greeter-${version}_${revision} plymouth"
+	conf_files="
+	 /etc/grub.d/05_niwoe
+	 /etc/grub.d/09_niwoe_linux
+	 /etc/runit/shutdown.d/05-niwoe-splash.sh"
+	pkg_install() {
+		vmove usr/share/plymouth
+		vmove etc/grub.d
+		vmove etc/runit
+		vmove usr/share/examples/niwoe-boot
+	}
+}

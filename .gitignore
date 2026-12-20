@@ -1,1 +1,13 @@
 /target
+
+# Signing keys and built packages never go into git (docs/pakete.md).
+# The public key of the repository is packaging/keys/niwoe-repo.plist.
+*.pem
+*.key
+*.p12
+*.pfx
+*.xbps
+*.xbps.sig
+*.xbps.sig2
+*-repodata
+*-stagedata

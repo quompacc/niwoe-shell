@@ -1,0 +1,17 @@
+# NIWOE: greetd configuration of the NIWOE login.
+#
+# Installed as /etc/niwoe/greetd/config.toml (package niwoe-greeter). The
+# service niwoe-greetd starts greetd with this file, so /etc/greetd/config.toml
+# (a configuration file of the greetd package) stays untouched.
+#
+# Way back to tuigreet (stays installed as the fallback): replace the command
+# below with
+#   command = "tuigreet --time --remember --remember-user-session --cmd niwoe-session"
+# and run `sv restart niwoe-greetd` (ends a running session).
+
+[terminal]
+vt = 1
+
+[default_session]
+command = "niwoe-greeter-session"
+user = "_greeter"

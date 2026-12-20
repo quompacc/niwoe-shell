@@ -1,0 +1,148 @@
+#!/bin/sh
+# packaging/verify-in-void.sh <fingerprint>: the checks of
+# packaging/verify.sh, run inside a fresh Void container (root there).
+# /srv/niwoe is the signed repository, /srv/niwoe-repo.plist its public key.
+set -u
+
+fp=$1
+fails=0
+pass() { echo "PASS $*"; }
+fail() { echo "FAIL $*"; fails=$((fails + 1)); }
+check() { # check <description> <command...>
+    d=$1
+    shift
+    if "$@" >/tmp/check.out 2>&1; then pass "$d"; else fail "$d"; sed 's/^/     /' /tmp/check.out; fi
+}
+mode_owner() { [ "$(stat -c '%a %U:%G' "$1")" = "$2" ]; }
+
+# serve <dir> <port>: the repository at http://127.0.0.1:<port>, the only
+# NIWOE repository the client knows; cached NIWOE packages are dropped.
+serve() {
+    darkhttpd "$1" --addr 127.0.0.1 --port "$2" --daemon >/dev/null 2>&1
+    sleep 0.5
+    echo "repository=http://127.0.0.1:$2" >/etc/xbps.d/90-niwoe.conf
+    rm -f /var/cache/xbps/niwoe-*
+    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell >/dev/null 2>&1
+}
+
+echo "== Setup (Void packages only, as on a fresh system)"
+xbps-install -Syu xbps >/dev/null 2>&1
+xbps-install -yu >/dev/null 2>&1
+xbps-install -y darkhttpd openssl >/dev/null 2>&1 || { echo "setup failed"; exit 2; }
+rm -f /var/cache/xbps/niwoe-*
+
+# The installer puts the public key in place; no question on first sync.
+cp /srv/niwoe-repo.plist "/var/db/xbps/keys/$fp.plist"
+serve /srv/niwoe 8080
+xbps-install -S </dev/null >/tmp/sync.out 2>&1
+if grep -q "import this public key" /tmp/sync.out; then
+    fail "trusted key: xbps asked to import it"
+else
+    pass "trusted key: sync without a question"
+fi
+
+echo "== Dry run"
+xbps-install -n niwoe-desktop >/tmp/dry.out 2>&1
+check "dry run resolves niwoe-desktop" grep -q '^niwoe-desktop-' /tmp/dry.out
+echo "     $(grep -c ' install ' /tmp/dry.out) packages would be installed"
+
+echo "== Install"
+xbps-install -y niwoe-desktop >/tmp/install.out 2>&1
+check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed successfully" /tmp/install.out
+for p in niwoe-shell niwoe-greeter niwoe-boot; do
+    check "$p installed" xbps-query "$p"
+done
+check "RSA signatures verified" grep -q "verifying RSA signature" /tmp/install.out
+grep -E "^(niwoe|WARNING|ERROR)" /tmp/install.out | grep -v "installed successfully" | sed 's/^/     /'
+check "xbps-pkgdb -a" xbps-pkgdb -a
+check "shared libraries of all binaries found" sh -c '! ldd /usr/bin/niwoe-* 2>/dev/null | grep -q "not found"'
+
+echo "== Owners and modes"
+for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter \
+    niwoe-session niwoe-greeter-session; do
+    check "/usr/bin/$f 755 root" mode_owner "/usr/bin/$f" "755 root:root"
+done
+check "/var/cache/niwoe-greeter 700 _greeter" mode_owner /var/cache/niwoe-greeter "700 _greeter:_greeter"
+check "/var/lib/niwoe/appearance 1777 root" mode_owner /var/lib/niwoe/appearance "1777 root:root"
+check "/etc/sv/niwoe-greetd/run 755" mode_owner /etc/sv/niwoe-greetd/run "755 root:root"
+check "/etc/pam.d/niwoe-lock 644" mode_owner /etc/pam.d/niwoe-lock "644 root:root"
+check "PipeWire starts WirePlumber (link resolves)" test -f /etc/pipewire/pipewire.conf.d/10-wireplumber.conf
+check "PipeWire starts the Pulse server (link resolves)" test -f /etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
+check "greetd config untouched" sh -c 'xbps-pkgdb greetd'
+check "every NIWOE file has exactly one owner" sh -c '
+    for p in niwoe-shell niwoe-greeter niwoe-boot; do
+        xbps-query -f $p | sed "s/ -> .*//" | while read -r f; do
+            n=$(xbps-query -o "$f" | wc -l)
+            [ "$n" = 1 ] || { echo "$f: $n owners"; exit 1; }
+        done || exit 1
+    done'
+check "niri accepts config.kdl" niri validate -c /etc/niwoe/niri/config.kdl
+check "niri accepts greeter.kdl" niri validate -c /etc/niwoe/niri/greeter.kdl
+check "shell scripts parse" sh -n /usr/bin/niwoe-session /usr/bin/niwoe-greeter-session \
+    /etc/sv/niwoe-greetd/run /etc/grub.d/05_niwoe /etc/grub.d/09_niwoe_linux \
+    /etc/runit/shutdown.d/05-niwoe-splash.sh
+check "greetd accepts --config" sh -c 'greetd --help | grep -q -- --config'
+check "INSTALL message of niwoe-greeter shown" grep -q "ln -s /etc/sv/niwoe-greetd /var/service/" /tmp/install.out
+check "service not enabled by the package" test ! -e /var/service/niwoe-greetd
+
+echo "== conf_files survive a reinstall"
+echo "// local change" >>/etc/niwoe/niri/config.kdl
+xbps-install -yf niwoe-shell >/dev/null 2>&1
+check "changed /etc/niwoe/niri/config.kdl kept" grep -q "local change" /etc/niwoe/niri/config.kdl
+sed -i '/local change/d' /etc/niwoe/niri/config.kdl
+
+echo "== Removal"
+xbps-remove -Ry niwoe-desktop >/tmp/remove.out 2>&1
+check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot'
+find / -xdev \( -path /proc -o -path /sys -o -path /srv -o -path /var/cache/xbps -o -path /etc/xbps.d \
+    -o -path /var/db/xbps \) -prune -o -name '*niwoe*' -print >/tmp/left.out
+check "nothing named niwoe left" test ! -s /tmp/left.out
+check "xbps-pkgdb -a after removal" xbps-pkgdb -a
+
+echo "== Refused: a changed package"
+mkdir -p /tmp/bad && cp -a /srv/niwoe/. /tmp/bad/
+for f in /tmp/bad/niwoe-desktop-*.noarch.xbps; do printf 'x' >>"$f"; done
+serve /tmp/bad 8081
+xbps-install -S >/dev/null 2>&1
+xbps-install -y niwoe-desktop >/tmp/bad.out 2>&1
+check "changed package refused" sh -c '! xbps-query niwoe-desktop'
+grep -iE "mismatch|signature|failed|error" /tmp/bad.out | grep -v "verifying RSA" | head -3 | sed 's/^/     /'
+
+echo "== Refused: packages signed by another key"
+openssl genrsa -out /tmp/other.pem 4096 2>/dev/null
+mkdir -p /tmp/wrong && cp -a /srv/niwoe/. /tmp/wrong/
+# xbps-rindex keeps an existing .sig2; drop them so the other key signs.
+rm -f /tmp/wrong/*.sig2
+xbps-rindex --sign-pkg --privkey /tmp/other.pem /tmp/wrong/*.xbps >/dev/null 2>&1
+serve /tmp/wrong 8082
+xbps-install -S >/dev/null 2>&1
+xbps-install -y niwoe-desktop >/tmp/wrong.out 2>&1
+check "package signatures of another key refused" sh -c '! xbps-query niwoe-desktop && ! xbps-query niwoe-shell'
+grep -iE "signature|failed|error" /tmp/wrong.out | grep -v "verifying RSA" | head -3 | sed 's/^/     /'
+
+echo "== Refused: unsigned index with a changed package"
+# The old signatures lie next to it; the changed package does not match.
+mkdir -p /tmp/unsigned && cp /srv/niwoe/*.xbps /srv/niwoe/*.sig2 /tmp/unsigned/
+for f in /tmp/unsigned/niwoe-desktop-*.noarch.xbps; do printf 'x' >>"$f"; done
+xbps-rindex -a /tmp/unsigned/*.xbps >/dev/null 2>&1
+serve /tmp/unsigned 8083
+xbps-install -S >/tmp/unsigned-sync.out 2>&1
+xbps-install -y niwoe-desktop >/tmp/unsigned.out 2>&1
+check "unsigned index with a changed package refused" sh -c '! xbps-query niwoe-desktop'
+cat /tmp/unsigned-sync.out /tmp/unsigned.out | grep -iE "sign|not found|ignor" | head -3 | sed 's/^/     /'
+
+echo "== Refused: index of an unknown key (import declined)"
+mkdir -p /tmp/foreign && cp /srv/niwoe/*.xbps /tmp/foreign/
+xbps-rindex -a /tmp/foreign/*.xbps >/dev/null 2>&1
+xbps-rindex --sign --signedby Fremd --privkey /tmp/other.pem /tmp/foreign >/dev/null 2>&1
+xbps-rindex --sign-pkg --privkey /tmp/other.pem /tmp/foreign/*.xbps >/dev/null 2>&1
+serve /tmp/foreign 8084
+echo n | xbps-install -S >/tmp/foreign-sync.out 2>&1
+check "unknown key: xbps asks before trusting it" grep -q "import this public key" /tmp/foreign-sync.out
+xbps-install -y niwoe-desktop >/tmp/foreign.out 2>&1
+check "unknown key declined: nothing installed" sh -c '! xbps-query niwoe-desktop'
+grep -iE "not found|sign|error" /tmp/foreign.out | head -3 | sed 's/^/     /'
+
+echo
+if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; fi
+exit "$fails"
