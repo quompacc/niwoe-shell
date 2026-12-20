@@ -20,8 +20,6 @@ pub(crate) struct SettingsUi {
     pub(crate) hovered: bool,
     /// Leiste page of the Control Center (module order and draft).
     pub(crate) panel_settings: crate::control_center::panel_modules::PanelUi,
-    /// Settings were opened from the Leiste page; closing them returns there.
-    pub(crate) return_to_panel: bool,
     pub(crate) control_center_nav: crate::control_center::Navigation,
     pub(crate) search: String,
     /// niri's key bindings for the page "Tastenkürzel" and the Hub search.

@@ -197,7 +197,7 @@ impl NiwoeShell {
             if !self.settings.search.is_empty() {
                 self.edit_settings_search(String::clear);
             } else {
-                self.close_settings(qh, RepaintReason::Keyboard);
+                self.close_settings(qh);
                 return;
             }
             self.draw_launcher(qh, RepaintReason::Keyboard);

@@ -131,7 +131,7 @@ impl NiwoeShell {
             WidgetAction::ReturnToHub => self.return_to_hub(qh),
             WidgetAction::ToggleSettings => {
                 if self.launcher.settings_open {
-                    self.close_settings(qh, RepaintReason::Pointer);
+                    self.close_settings(qh);
                 } else {
                     self.settings.search.clear();
                     self.open_settings_category(qh, self.settings.category);

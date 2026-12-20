@@ -131,7 +131,6 @@ NiwoeShell {
                 panel.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());
                 panel
             },
-            return_to_panel: false,
             control_center_nav: Default::default(),
             search: String::new(),
             shortcuts: Default::default(),

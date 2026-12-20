@@ -22,7 +22,6 @@ impl NiwoeShell {
         self.settings.control_center_nav = Default::default();
         self.settings.preview_widget_state = None;
         self.launcher.settings_open = false;
-        self.settings.return_to_panel = false;
         self.settings.panel_settings.open = false;
         self.bar.last_signature = None;
         self.launcher.hub_hovered = None;
@@ -42,7 +41,6 @@ impl NiwoeShell {
 
     pub(crate) fn toggle_launcher(&mut self) {
         self.launcher.window_picker = None;
-        self.settings.return_to_panel = false;
         let open_before = self.launcher.state.open;
         if !open_before && self.calendar.open {
             self.close_calendar_popup(CommitReason::Input);
@@ -148,11 +146,8 @@ impl NiwoeShell {
     }
 
     fn prepare_settings_category(&mut self, category: crate::settings_view::SettingsCategory) {
-        if !self.launcher.settings_open {
-            self.settings.return_to_panel = self.settings.panel_settings.open;
-        }
-        // Keep a panel draft while visiting its settings; Escape restores
-        // this exact origin rather than silently discarding it.
+        // A Leiste draft stays open behind while another page is visited,
+        // so the sidebar can lead back to it; Esc leads to the Hub.
         self.settings.control_center_nav = Default::default();
         self.settings.preview_widget_state = None;
         self.settings.search.clear();
@@ -170,16 +165,12 @@ impl NiwoeShell {
         }
     }
 
-    pub(crate) fn close_settings(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
+    pub(crate) fn close_settings(&mut self, qh: &QueueHandle<Self>) {
         self.launcher.settings_open = false;
         self.settings.preview_widget_state = None;
-        if self.settings.return_to_panel && self.settings.panel_settings.open {
-            self.launcher.dirty = true;
-            self.draw_launcher(qh, reason);
-        } else {
-            self.return_to_hub(qh);
-        }
-        self.settings.return_to_panel = false;
+        // The pages are peers: Esc leads to the Hub, also after a visit
+        // to the Leiste page, whose draft may still be open behind.
+        self.return_to_hub(qh);
     }
 
     fn open_sound_settings_from_tray(&mut self, reason: CommitReason) {

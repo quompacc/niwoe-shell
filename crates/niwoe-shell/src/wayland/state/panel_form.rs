@@ -105,7 +105,6 @@ impl NiwoeShell {
             self.show_control_center_layer(qh);
         }
         self.launcher.settings_open = false;
-        self.settings.return_to_panel = false;
         self.launcher.hub_search_active = false;
         self.launcher.search_query.clear();
         self.launcher.hub_hovered = None;
