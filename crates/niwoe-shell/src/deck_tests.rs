@@ -2,11 +2,12 @@
 mod tests {
     use super::*;
 
-    #[test]
-    fn populated_deck_targets_do_not_overlap_and_follow_visual_order_in_both_themes() {
+    /// The deck with every control available, drawn in `theme`.
+    fn draw_populated(theme: &ThemeConfig) -> Vec<u8> {
         use crate::audio::{AudioDevice, AudioServiceState};
         let q = QuickSettings::DEFAULT;
-        let font = RefCell::new(TextRenderer::new(niwoe_tokens::Typography::DEFAULT.body_size.into(),
+        let font = RefCell::new(TextRenderer::new(
+            niwoe_tokens::Typography::DEFAULT.body_size.into(),
         ));
         let mut audio = AudioSnapshot::unavailable();
         audio.service = AudioServiceState::Running;
@@ -17,6 +18,40 @@ mod tests {
             muted: false,
             is_default: true,
         });
+        let mut canvas = vec![0; (q.width * q.height * 4) as usize];
+        reset_keyboard_focus();
+        draw(
+            &mut Painter::new(&mut canvas, q.width, q.height),
+            &font,
+            theme,
+            QuickSettingsState {
+                network: &NetworkState::Connected {
+                    kind: ConnectionKind::Wifi { signal: Some(80) },
+                    connection_name: "Ein sehr langer drahtloser Netzwerkname".into(),
+                },
+                audio: &audio,
+                bluetooth: &crate::bluetooth::BluetoothSnapshot {
+                    adapter_present: true,
+                    powered: true,
+                    ..Default::default()
+                },
+                bluetooth_pending: false,
+                volume_preview: None,
+                audio_status: crate::deck_mutation::Status::Idle,
+                power_status: crate::deck_mutation::Status::Idle,
+                power_profile: Some(PowerProfile::Standard),
+                workspace_name: "Arbeitsbereich 2",
+                armed: None,
+                can_suspend: true,
+                restart: None,
+            },
+        );
+        canvas
+    }
+
+    #[test]
+    fn populated_deck_targets_do_not_overlap_and_follow_visual_order_in_both_themes() {
+        let q = QuickSettings::DEFAULT;
         let mut previous_targets = None;
         for (name, p) in [
             ("dark", niwoe_tokens::Palette::DARK),
@@ -38,34 +73,7 @@ mod tests {
                 },
                 ..ThemeConfig::default()
             };
-            let mut canvas = vec![0; (q.width * q.height * 4) as usize];
-            reset_keyboard_focus();
-            draw(
-                &mut Painter::new(&mut canvas, q.width, q.height),
-                &font,
-                &theme,
-                QuickSettingsState {
-                    network: &NetworkState::Connected {
-                        kind: ConnectionKind::Wifi { signal: Some(80) },
-                        connection_name: "Ein sehr langer drahtloser Netzwerkname".into(),
-                    },
-                    audio: &audio,
-                    bluetooth: &crate::bluetooth::BluetoothSnapshot {
-                        adapter_present: true,
-                        powered: true,
-                        ..Default::default()
-                    },
-                    bluetooth_pending: false,
-                    volume_preview: None,
-                    audio_status: crate::deck_mutation::Status::Idle,
-                    power_status: crate::deck_mutation::Status::Idle,
-                    power_profile: Some(PowerProfile::Standard),
-                    workspace_name: "Arbeitsbereich 2",
-                    armed: None,
-                    can_suspend: true,
-                    restart: None,
-                },
-            );
+            let canvas = draw_populated(&theme);
             let targets = focus_targets();
             assert_eq!(targets.len(), 13);
             assert_eq!(targets.last().unwrap().1, QuickSettingsHit::PowerOff);
@@ -93,6 +101,57 @@ mod tests {
             if let Ok(prefix) = std::env::var("NIWOE_DECK_POPULATED_PREVIEW") {
                 save_preview(canvas, &theme, &format!("{prefix}-{name}.png"));
             }
+        }
+        reset_keyboard_focus();
+    }
+
+    #[test]
+    fn arrows_follow_the_drawn_neighbours() {
+        use QuickSettingsHit as Q;
+        use Direction::{Down, Left, Right, Up};
+        let _canvas = draw_populated(&ThemeConfig::default());
+        // Without a focus, Down starts at the top and Up at the bottom.
+        focus_towards(Down);
+        assert_eq!(focused_action(), Some(Q::AudioMute));
+        reset_keyboard_focus();
+        focus_towards(Up);
+        assert_eq!(focused_action(), Some(Q::PowerOff));
+        // (from, key, to): sound on top, the connections as a 2×2 grid,
+        // the workspace row, the settings link and the session tiles in a
+        // row of three over a row of two. At an edge the focus stays.
+        for (from, key, to) in [
+            (Q::AudioMute, Right, Q::Volume(0)),
+            (Q::AudioMute, Down, Q::Network),
+            (Q::Volume(0), Down, Q::Network),
+            (Q::Network, Right, Q::Bluetooth),
+            (Q::Network, Down, Q::Display),
+            (Q::Network, Up, Q::AudioMute),
+            (Q::Network, Left, Q::Network),
+            (Q::Bluetooth, Up, Q::Volume(0)),
+            (Q::Bluetooth, Right, Q::Bluetooth),
+            (Q::Bluetooth, Down, Q::PowerProfile),
+            (Q::PowerProfile, Left, Q::Display),
+            (Q::PowerProfile, Up, Q::Bluetooth),
+            (Q::Display, Down, Q::Workspace),
+            (Q::Workspace, Up, Q::Display),
+            (Q::Workspace, Down, Q::Settings),
+            (Q::Settings, Down, Q::Logout),
+            (Q::Settings, Up, Q::Workspace),
+            (Q::Lock, Up, Q::Workspace),
+            (Q::Lock, Right, Q::Sleep),
+            (Q::Lock, Down, Q::Restart),
+            (Q::Logout, Up, Q::Settings),
+            (Q::Logout, Down, Q::PowerOff),
+            (Q::Logout, Left, Q::Sleep),
+            (Q::Restart, Up, Q::Lock),
+            (Q::Restart, Right, Q::PowerOff),
+            (Q::PowerOff, Up, Q::Logout),
+            (Q::PowerOff, Left, Q::Restart),
+            (Q::PowerOff, Down, Q::PowerOff),
+        ] {
+            KEYBOARD_FOCUS.with(|s| s.set(Some(from)));
+            focus_towards(key);
+            assert_eq!(focused_action(), Some(to), "{from:?} {key:?}");
         }
         reset_keyboard_focus();
     }

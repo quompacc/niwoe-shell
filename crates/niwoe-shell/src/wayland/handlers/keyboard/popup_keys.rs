@@ -52,19 +52,19 @@ impl NiwoeShell {
         false
     }
 
-    /// Tab and arrows move the deck's focus, Left and Right change the
-    /// focused volume (elsewhere they move the focus too), Enter and Space run the focused control.
+    /// Tab walks the deck in reading order, the arrows move the focus to
+    /// the control drawn next to it; on the volume, Left and Right change
+    /// it. Enter and Space run the focused control.
     fn quick_settings_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
-        use crate::quick_settings_popup::{self as deck, QuickSettingsHit};
+        use crate::quick_settings_popup::{self as deck, Direction, QuickSettingsHit};
+        let on_volume = matches!(deck::focused_action(), Some(QuickSettingsHit::Volume(_)));
         match keysym {
-            Keysym::Tab | Keysym::Down => deck::focus_next(false),
-            Keysym::ISO_Left_Tab | Keysym::Up => deck::focus_next(true),
-            Keysym::Left | Keysym::Right
-                if !matches!(deck::focused_action(), Some(QuickSettingsHit::Volume(_))) =>
-            {
-                // Beside the volume, the arrows walk the tiles like Tab.
-                deck::focus_next(keysym == Keysym::Left);
-            }
+            Keysym::Tab => deck::focus_next(false),
+            Keysym::ISO_Left_Tab => deck::focus_next(true),
+            Keysym::Up => deck::focus_towards(Direction::Up),
+            Keysym::Down => deck::focus_towards(Direction::Down),
+            Keysym::Left if !on_volume => deck::focus_towards(Direction::Left),
+            Keysym::Right if !on_volume => deck::focus_towards(Direction::Right),
             Keysym::Left | Keysym::Right => {
                 if let Some(volume) = self
                     .audio
