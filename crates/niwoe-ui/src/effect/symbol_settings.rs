@@ -1,6 +1,7 @@
 //! Artwork of the settings navigation (Round 5 draft): design, wallpaper,
 //! pointer, power, updates, overview, shortcuts; the power symbol also
-//! serves the login's "Ausschalten". On the same 24-unit grid as the rest.
+//! serves the login's "Ausschalten", the moon the session's "Bereitschaft".
+//! On the same 24-unit grid as the rest.
 use super::{rect, Symbol};
 use tiny_skia::PathBuilder;
 
@@ -67,6 +68,14 @@ pub(super) fn settings_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.move_to(12., 3.5);
             path.line_to(12., 11.5);
         }
+        Symbol::Sleep => {
+            // A crescent: the outer arc of a circle round (12, 12), closed
+            // by the inner arc of a circle round (17, 7) that cuts it.
+            path.move_to(20.43, 13.11);
+            arc(path, (12., 12., 8.5), 7.5, 262.5);
+            arc(path, (17., 7., 7.), 209.3, 60.7);
+            path.close();
+        }
         Symbol::ChevronLeft => {
             path.move_to(14.5, 6.5);
             path.line_to(9., 12.);
@@ -82,5 +91,15 @@ pub(super) fn settings_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.line_to(18.5, 10.5);
         }
         _ => {}
+    }
+}
+
+/// Line segments along a circle `(cx, cy, r)` from one angle to another
+/// (degrees, y down), continuing the current contour.
+fn arc(path: &mut PathBuilder, (cx, cy, r): (f32, f32, f32), from: f32, to: f32) {
+    const STEPS: u16 = 16;
+    for step in 1..=STEPS {
+        let angle = (from + (to - from) * f32::from(step) / f32::from(STEPS)).to_radians();
+        path.line_to(cx + r * angle.cos(), cy + r * angle.sin());
     }
 }

@@ -54,6 +54,8 @@ pub enum Symbol {
     /// "‹ Hub" on the Hub's wide pages.
     ChevronLeft,
     Power,
+    /// Sleep (suspend): a crescent moon.
+    Sleep,
     /// The settings page "Tastenkürzel": two keys side by side.
     Shortcut,
 }
@@ -406,6 +408,7 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Info
             | Symbol::ChevronLeft
             | Symbol::Power
+            | Symbol::Sleep
             | Symbol::Shortcut => settings_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
@@ -504,6 +507,7 @@ mod tests {
             Symbol::Info,
             Symbol::ChevronLeft,
             Symbol::Power,
+            Symbol::Sleep,
             Symbol::Shortcut,
             Symbol::ChevronUp,
             Symbol::ChevronDown,
