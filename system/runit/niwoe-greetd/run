@@ -1,0 +1,32 @@
+#!/bin/sh
+# runit service niwoe-greetd: the login (greetd) on VT 1.
+# Installed as /etc/sv/niwoe-greetd/run; an own service, so a greetd update
+# does not overwrite it.
+#
+# greetd only once elogind is really up (runit knows no dependencies).
+# "sv check" only says the process runs; PAM needs elogind on the system
+# bus, or the session gets no /run/user and the compositor no seat. runsv
+# retries after a second while this exits.
+sv check dbus >/dev/null || exit 1
+sv check elogind >/dev/null || exit 1
+dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus.NameHasOwner string:org.freedesktop.login1 2>/dev/null \
+    | grep -q "boolean true" || exit 1
+mountpoint -q /run/user || exit 1
+exec 2>&1
+
+# This start reached the login: GRUB keeps its menu hidden next time
+# (/etc/grub.d/05_niwoe).
+if [ -w /boot/grub/grubenv ] && command -v grub-editenv >/dev/null; then
+    grub-editenv /boot/grub/grubenv set boot_success=1
+fi
+
+# Plymouth runs from the initramfs on. Hand over to the login: first leave
+# only base colour and wordmark (the login's first picture), let Plymouth
+# draw that frame, then end it and keep the picture.
+if command -v plymouth >/dev/null && plymouth --ping; then
+    plymouth update --status=niwoe-login
+    sleep 0.1
+    plymouth quit --retain-splash
+fi
+exec greetd

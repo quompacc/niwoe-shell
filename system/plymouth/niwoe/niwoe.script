@@ -1,0 +1,262 @@
+# NIWOE boot splash (Plymouth 22.02, script plugin).
+#
+# Base colour, the wordmark NIWOE in the middle and under it a thin track
+# with a runner in the accent that glides back and forth. Encrypted disk:
+# the password pill of the lock screen. Shutdown and reboot: wordmark,
+# runner and one line of text. Values: docs/DESIGN.md, "Boot und Login";
+# the images come from ../generate.sh.
+#
+# Layout (niwoe_tokens::Boot): the ink of the wordmark is centred on the
+# screen, exactly as the login draws it; the bar hangs Boot::bar_gap (28)
+# below the ink, everything else hangs from the bar at fixed distances in
+# pixels times the image scale. Plymouth centres every screen on the same
+# middle point, so Window.GetX/GetWidth of the smallest screen give the
+# centre of all of them.
+#
+# All sprites are made once; a state change only switches opacities, so
+# nothing is reloaded or flickers.
+
+# --- Base colour #0b0f17 (Palette::DARK.background) -------------------------
+# Plymouth truncates colour * 255, so (n + 0.5) / 255 gives exactly
+# 11, 15, 23 (the text console uses the same colour, see system/grub).
+Window.SetBackgroundTopColor(0.0451, 0.0608, 0.0922);
+Window.SetBackgroundBottomColor(0.0451, 0.0608, 0.0922);
+
+# --- Scale and centre -----------------------------------------------------
+if (Window.GetHeight() >= 1800)
+  {
+    scale = 2;
+    suffix = "@2x.png";
+  }
+else
+  {
+    scale = 1;
+    suffix = ".png";
+  }
+
+fun img(name)
+  {
+    return Image(name + suffix);
+  }
+
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() / 2;
+
+# --- Wordmark: ink centred -------------------------------------------------
+mark.image = img("wordmark");
+mark.sprite = Sprite(mark.image);
+mark.y = Math.Int(cy - mark.image.GetHeight() / 2);
+mark.sprite.SetPosition(Math.Int(cx - mark.image.GetWidth() / 2), mark.y, 10);
+
+# Top of the bar: Boot::bar_gap below the ink. Everything below hangs
+# from here.
+bar_y = mark.y + mark.image.GetHeight() + 28 * scale;
+
+fun place(sprite, image, top)
+  {
+    sprite.SetPosition(Math.Int(cx - image.GetWidth() / 2), bar_y + top * scale, 10);
+  }
+
+# --- Track and runner ------------------------------------------------------
+track.image = img("track");
+track.sprite = Sprite(track.image);
+place(track.sprite, track.image, 0);
+track.x = Math.Int(cx - track.image.GetWidth() / 2);
+track.y = bar_y;
+
+runner.image = img("runner");
+runner.sprite = Sprite(runner.image);
+runner.travel = track.image.GetWidth() - runner.image.GetWidth();
+runner.sprite.SetPosition(track.x, track.y, 11);
+# 50 refreshes per second; Boot::bar_period_ms 1400 is 70 frames per run.
+runner.frames = 70;
+runner.tick = 0;
+
+# --- Shutdown and reboot line (24 px under the bar) ----------------------
+shutdown.image = img("shutdown");
+shutdown.sprite = Sprite(shutdown.image);
+place(shutdown.sprite, shutdown.image, 28);
+reboot.image = img("reboot");
+reboot.sprite = Sprite(reboot.image);
+place(reboot.sprite, reboot.image, 28);
+
+# --- Password pill (in place of the bar: pill top = bar top, ring 4 px
+# around), the line 16 px under the ring ------------------------------------
+pill.image = img("password");
+pill.sprite = Sprite(pill.image);
+place(pill.sprite, pill.image, -4);
+pill.x = Math.Int(cx - pill.image.GetWidth() / 2);
+
+encrypted.image = img("encrypted");
+encrypted.sprite = Sprite(encrypted.image);
+place(encrypted.sprite, encrypted.image, 68);
+
+dot.image = img("dot");
+dot.max = 24;
+for (i = 0; i < dot.max; i++)
+  {
+    dot.sprite[i] = Sprite(dot.image);
+    # Ring 4 + inset 18 + lock 14 + gap 14 = 50; each dot 8 + gap 6.
+    dot.sprite[i].SetPosition(pill.x + (50 + i * 14) * scale, bar_y + 20 * scale, 12);
+    dot.sprite[i].SetOpacity(0);
+  }
+
+# Free text: messages, errors and question answers, in the line under the
+# pill (password) or under the track (boot, shutdown).
+message.sprite = Sprite();
+message.sprite.SetOpacity(0);
+message.text = "";
+answer.sprite = Sprite();
+answer.sprite.SetOpacity(0);
+
+state = "normal";
+mode = "";
+
+# --- Drawing of the states --------------------------------------------------
+# Opacity 1 or 0 for a condition (the script has no numeric booleans).
+fun on(condition)
+  {
+    if (condition)
+      return 1;
+    return 0;
+  }
+
+fun show_message_line()
+  {
+    if (message.text == "")
+      {
+        message.sprite.SetOpacity(0);
+        return;
+      }
+    global.message.image = Image.Text(message.text, 0.604, 0.647, 0.722, 1, "Inter 13px");
+    message.sprite.SetImage(message.image);
+    if (state == "normal")
+      top = 28;
+    else
+      top = 68;
+    message.sprite.SetPosition(Math.Int(cx - message.image.GetWidth() / 2), bar_y + top * scale, 13);
+    message.sprite.SetOpacity(1);
+  }
+
+fun update_state()
+  {
+    if (state == "normal")
+      {
+        busy = 1;
+        ask = 0;
+      }
+    else if (state == "quit")
+      {
+        busy = 0;
+        ask = 0;
+      }
+    else
+      {
+        busy = 0;
+        ask = 1;
+      }
+    track.sprite.SetOpacity(busy);
+    runner.sprite.SetOpacity(busy);
+    pill.sprite.SetOpacity(ask);
+
+    text_free = on(message.text == "");
+    shutdown.sprite.SetOpacity(busy * text_free * on(mode == "shutdown"));
+    reboot.sprite.SetOpacity(busy * text_free * on(mode == "reboot"));
+    encrypted.sprite.SetOpacity(on(state == "password") * text_free);
+    if (state != "password")
+      for (i = 0; i < dot.max; i++)
+        dot.sprite[i].SetOpacity(0);
+    if (state != "question")
+      answer.sprite.SetOpacity(0);
+    show_message_line();
+  }
+
+# --- Callbacks --------------------------------------------------------------
+fun refresh_callback()
+  {
+    new_mode = Plymouth.GetMode();
+    if (new_mode != mode)
+      {
+        global.mode = new_mode;
+        update_state();
+      }
+    if (state != "normal")
+      return;
+    # Ease in and out (half a cosine) from left to right and back.
+    global.runner.tick = (runner.tick + 1) % (2 * runner.frames);
+    p = runner.tick / runner.frames;
+    if (p > 1)
+      p = 2 - p;
+    e = (1 - Math.Cos(Math.Pi * p)) / 2;
+    runner.sprite.SetX(track.x + Math.Int(runner.travel * e + 0.5));
+  }
+
+fun display_normal_callback()
+  {
+    global.state = "normal";
+    update_state();
+  }
+
+fun display_password_callback(prompt, bullets)
+  {
+    global.state = "password";
+    update_state();
+    for (i = 0; i < dot.max; i++)
+      dot.sprite[i].SetOpacity(on(i < bullets));
+  }
+
+fun display_question_callback(prompt, entry)
+  {
+    global.state = "question";
+    update_state();
+    global.answer.image = Image.Text(entry, 0.910, 0.925, 0.953, 1, "Inter 15px");
+    answer.sprite.SetImage(answer.image);
+    answer.sprite.SetPosition(pill.x + 50 * scale, Math.Int(bar_y + 24 * scale - answer.image.GetHeight() / 2), 12);
+    answer.sprite.SetOpacity(1);
+  }
+
+fun display_message_callback(text)
+  {
+    global.message.text = text;
+    update_state();
+  }
+
+fun hide_message_callback(text)
+  {
+    global.message.text = "";
+    update_state();
+  }
+
+# The login hand-over: leave only base colour and wordmark, the first
+# frame the login draws. Plymouth draws nothing more once it quits, so the
+# greetd service first sends `plymouth update --status=niwoe-login`, waits
+# a frame and only then calls `plymouth quit --retain-splash`.
+fun to_login()
+  {
+    global.state = "quit";
+    global.message.text = "";
+    update_state();
+  }
+
+fun update_status_callback(status)
+  {
+    if (status == "niwoe-login")
+      to_login();
+  }
+
+fun quit_callback()
+  {
+    to_login();
+  }
+
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayQuestionFunction(display_question_callback);
+Plymouth.SetDisplayMessageFunction(display_message_callback);
+Plymouth.SetHideMessageFunction(hide_message_callback);
+Plymouth.SetUpdateStatusFunction(update_status_callback);
+Plymouth.SetQuitFunction(quit_callback);
+
+mode = Plymouth.GetMode();
+update_state();

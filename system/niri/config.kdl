@@ -1,0 +1,228 @@
+// NIWOE: niri configuration of the NIWOE session (niri 26.04).
+//
+// Installed as /etc/niwoe/niri/config.kdl. On the first start of a NIWOE
+// session, niwoe-session copies it to ~/.config/niri/config.kdl if no file
+// is there yet; an existing user file is never overwritten (see README.md).
+//
+// The NIWOE settings never rewrite this file. They write their own files
+// under generated/ next to it, included at the end (later values win).
+// Design values (accent, radius, gaps) follow docs/DESIGN.md and
+// niwoe-tokens; when the tokens change, change them here as well.
+//
+// Every key binding carries a German hotkey-overlay-title. The Hub page
+// "Tastenkürzel" reads these titles; keep them short, in plain German, and
+// give every new binding one.
+
+// --- Eingabe ----------------------------------------------------------------
+// The keyboard layout, repeat and mouse speed come from the NIWOE settings
+// (generated/input.kdl). The values here are only what the settings do not
+// cover.
+input {
+    keyboard {
+        numlock
+    }
+
+    touchpad {
+        tap
+        natural-scroll
+    }
+}
+
+// --- Anordnung der Fenster ----------------------------------------------------
+layout {
+    // Behind the wallpaper: the base colour of boot and login (#0b0f17),
+    // so the first frame of the session is not niri's grey.
+    background-color "#0b0f17"
+    gaps 16
+    center-focused-column "never"
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    default-column-width { proportion 0.5; }
+
+    // Focus frame: 2 px in the accent (DESIGN.md, "Kontrast und Fokus").
+    // #6ea8ff is the accent of the dark mode; the light mode's accent
+    // #1f5fd1 is not switched yet (the shell writes no colours for niri).
+    focus-ring {
+        width 2
+        active-color "#6ea8ff"
+        inactive-color "#6ea8ff00"
+    }
+
+    border {
+        off
+    }
+
+    shadow {
+        off
+    }
+}
+
+// Ask programs to leave out their own title bars where they can.
+prefer-no-csd
+
+// Windows get the corner radius of the shell's cards (Radius::lg, 12).
+window-rule {
+    geometry-corner-radius 12
+    clip-to-geometry true
+}
+
+// Firefox picture-in-picture opens floating.
+window-rule {
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+
+// --- NIWOE-Ebenen -----------------------------------------------------------
+// Bar, Hub, popups, notifications, lock and polkit dialog. The shell asks
+// for the blur itself (ext-background-effect-v1, only for its rounded
+// shapes, with niri's default xray), so no blur rule is needed here; a
+// rule would blur the whole rectangle. No shadow behind the glass.
+layer-rule {
+    match namespace="^niwoe-"
+    shadow {
+        off
+    }
+}
+
+// --- Start der Sitzung --------------------------------------------------------
+// PipeWire starts WirePlumber and the Pulse server itself
+// (/etc/pipewire/pipewire.conf.d). Logs go to ~/.local/state/niwoe/.
+spawn-at-startup "pipewire"
+spawn-sh-at-startup "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/niwoe\"; mkdir -p \"$d\" && exec niwoe-shell >\"$d/shell.log\" 2>&1"
+spawn-sh-at-startup "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/niwoe\"; mkdir -p \"$d\" && exec niwoe-polkit-agent >\"$d/polkit.log\" 2>&1"
+
+// niri's own hotkey overview stays closed; the Hub shows the shortcuts.
+hotkey-overlay {
+    skip-at-startup
+}
+
+screenshot-path "~/Bilder/Bildschirmfotos/Bildschirmfoto vom %Y-%m-%d um %H-%M-%S.png"
+
+// --- Fensterwechsel (Alt+Tab) -----------------------------------------------
+recent-windows {
+    binds {
+        Alt+Tab       hotkey-overlay-title="Zum nächsten Fenster wechseln" { next-window; }
+        Alt+Shift+Tab hotkey-overlay-title="Zum vorigen Fenster wechseln" { previous-window; }
+    }
+}
+
+// --- Tastenkürzel -----------------------------------------------------------
+// Mod is the Super key (Windows key). Scheme: Mod moves the focus,
+// Mod+Ctrl moves the window, Mod+Shift works on screens.
+binds {
+    // Hub und Leiste
+    Mod+Space hotkey-overlay-title="Hub öffnen oder schließen" { spawn "niwoe-ctl" "hub" "toggle"; }
+    Mod+S     hotkey-overlay-title="Statusmenü öffnen oder schließen" { spawn "niwoe-ctl" "quick-settings" "toggle"; }
+    Mod+I     hotkey-overlay-title="Einstellungen öffnen" { spawn "niwoe-ctl" "settings" "open"; }
+
+    // Programme
+    Mod+Return hotkey-overlay-title="Terminal öffnen" { spawn "niwoe-ctl" "launch" "terminal"; }
+    Mod+B      hotkey-overlay-title="Browser öffnen" { spawn "niwoe-ctl" "launch" "browser"; }
+    Mod+E      hotkey-overlay-title="Dateien öffnen" { spawn "niwoe-ctl" "launch" "files"; }
+
+    // Fenster
+    Mod+Q repeat=false hotkey-overlay-title="Fenster schließen" { close-window; }
+    Mod+Left       hotkey-overlay-title="Fenster links wählen" { focus-column-left; }
+    Mod+Right      hotkey-overlay-title="Fenster rechts wählen" { focus-column-right; }
+    Mod+Up         hotkey-overlay-title="Fenster darüber wählen" { focus-window-up; }
+    Mod+Down       hotkey-overlay-title="Fenster darunter wählen" { focus-window-down; }
+    Mod+Home       hotkey-overlay-title="Erstes Fenster wählen" { focus-column-first; }
+    Mod+End        hotkey-overlay-title="Letztes Fenster wählen" { focus-column-last; }
+    Mod+Ctrl+Left  hotkey-overlay-title="Fenster nach links schieben" { move-column-left; }
+    Mod+Ctrl+Right hotkey-overlay-title="Fenster nach rechts schieben" { move-column-right; }
+    Mod+Ctrl+Up    hotkey-overlay-title="Fenster nach oben schieben" { move-window-up; }
+    Mod+Ctrl+Down  hotkey-overlay-title="Fenster nach unten schieben" { move-window-down; }
+    Mod+Ctrl+Home  hotkey-overlay-title="Fenster an den Anfang schieben" { move-column-to-first; }
+    Mod+Ctrl+End   hotkey-overlay-title="Fenster ans Ende schieben" { move-column-to-last; }
+    Mod+Comma      hotkey-overlay-title="Fenster in die Spalte holen" { consume-window-into-column; }
+    Mod+Period     hotkey-overlay-title="Fenster aus der Spalte lösen" { expel-window-from-column; }
+    Mod+W          hotkey-overlay-title="Spalte als Reiter zeigen" { toggle-column-tabbed-display; }
+    Mod+R          hotkey-overlay-title="Fensterbreite wechseln" { switch-preset-column-width; }
+    Mod+Minus      hotkey-overlay-title="Fenster schmaler" { set-column-width "-10%"; }
+    Mod+Plus       hotkey-overlay-title="Fenster breiter" { set-column-width "+10%"; }
+    Mod+F          hotkey-overlay-title="Fenster maximieren" { maximize-column; }
+    Mod+Shift+F    hotkey-overlay-title="Vollbild" { fullscreen-window; }
+    Mod+C          hotkey-overlay-title="Fenster zentrieren" { center-column; }
+    Mod+V          hotkey-overlay-title="Fenster frei schweben lassen" { toggle-window-floating; }
+    Mod+Shift+V    hotkey-overlay-title="Zwischen freien und angeordneten Fenstern wechseln" { switch-focus-between-floating-and-tiling; }
+
+    // Arbeitsbereiche
+    Mod+O repeat=false hotkey-overlay-title="Übersicht öffnen oder schließen" { toggle-overview; }
+    Mod+Page_Up        hotkey-overlay-title="Arbeitsbereich darüber" { focus-workspace-up; }
+    Mod+Page_Down      hotkey-overlay-title="Arbeitsbereich darunter" { focus-workspace-down; }
+    Mod+Ctrl+Page_Up   hotkey-overlay-title="Fenster einen Arbeitsbereich nach oben" { move-column-to-workspace-up; }
+    Mod+Ctrl+Page_Down hotkey-overlay-title="Fenster einen Arbeitsbereich nach unten" { move-column-to-workspace-down; }
+    Mod+WheelScrollUp        cooldown-ms=150 hotkey-overlay-title="Arbeitsbereich darüber (Mausrad)" { focus-workspace-up; }
+    Mod+WheelScrollDown      cooldown-ms=150 hotkey-overlay-title="Arbeitsbereich darunter (Mausrad)" { focus-workspace-down; }
+    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 hotkey-overlay-title="Fenster einen Arbeitsbereich nach oben (Mausrad)" { move-column-to-workspace-up; }
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 hotkey-overlay-title="Fenster einen Arbeitsbereich nach unten (Mausrad)" { move-column-to-workspace-down; }
+    Mod+1 hotkey-overlay-title="Zu Arbeitsbereich 1" { focus-workspace 1; }
+    Mod+2 hotkey-overlay-title="Zu Arbeitsbereich 2" { focus-workspace 2; }
+    Mod+3 hotkey-overlay-title="Zu Arbeitsbereich 3" { focus-workspace 3; }
+    Mod+4 hotkey-overlay-title="Zu Arbeitsbereich 4" { focus-workspace 4; }
+    Mod+5 hotkey-overlay-title="Zu Arbeitsbereich 5" { focus-workspace 5; }
+    Mod+6 hotkey-overlay-title="Zu Arbeitsbereich 6" { focus-workspace 6; }
+    Mod+7 hotkey-overlay-title="Zu Arbeitsbereich 7" { focus-workspace 7; }
+    Mod+8 hotkey-overlay-title="Zu Arbeitsbereich 8" { focus-workspace 8; }
+    Mod+9 hotkey-overlay-title="Zu Arbeitsbereich 9" { focus-workspace 9; }
+    Mod+Ctrl+1 hotkey-overlay-title="Fenster auf Arbeitsbereich 1" { move-column-to-workspace 1; }
+    Mod+Ctrl+2 hotkey-overlay-title="Fenster auf Arbeitsbereich 2" { move-column-to-workspace 2; }
+    Mod+Ctrl+3 hotkey-overlay-title="Fenster auf Arbeitsbereich 3" { move-column-to-workspace 3; }
+    Mod+Ctrl+4 hotkey-overlay-title="Fenster auf Arbeitsbereich 4" { move-column-to-workspace 4; }
+    Mod+Ctrl+5 hotkey-overlay-title="Fenster auf Arbeitsbereich 5" { move-column-to-workspace 5; }
+    Mod+Ctrl+6 hotkey-overlay-title="Fenster auf Arbeitsbereich 6" { move-column-to-workspace 6; }
+    Mod+Ctrl+7 hotkey-overlay-title="Fenster auf Arbeitsbereich 7" { move-column-to-workspace 7; }
+    Mod+Ctrl+8 hotkey-overlay-title="Fenster auf Arbeitsbereich 8" { move-column-to-workspace 8; }
+    Mod+Ctrl+9 hotkey-overlay-title="Fenster auf Arbeitsbereich 9" { move-column-to-workspace 9; }
+
+    // Bildschirme
+    Mod+Shift+Left       hotkey-overlay-title="Bildschirm links wählen" { focus-monitor-left; }
+    Mod+Shift+Right      hotkey-overlay-title="Bildschirm rechts wählen" { focus-monitor-right; }
+    Mod+Shift+Up         hotkey-overlay-title="Bildschirm darüber wählen" { focus-monitor-up; }
+    Mod+Shift+Down       hotkey-overlay-title="Bildschirm darunter wählen" { focus-monitor-down; }
+    Mod+Shift+Ctrl+Left  hotkey-overlay-title="Fenster auf den Bildschirm links" { move-column-to-monitor-left; }
+    Mod+Shift+Ctrl+Right hotkey-overlay-title="Fenster auf den Bildschirm rechts" { move-column-to-monitor-right; }
+    Mod+Shift+Ctrl+Up    hotkey-overlay-title="Fenster auf den Bildschirm darüber" { move-column-to-monitor-up; }
+    Mod+Shift+Ctrl+Down  hotkey-overlay-title="Fenster auf den Bildschirm darunter" { move-column-to-monitor-down; }
+    Mod+Shift+P          hotkey-overlay-title="Bildschirme ausschalten" { power-off-monitors; }
+
+    // Bildschirmfotos
+    Print      hotkey-overlay-title="Bildschirmfoto eines Bereichs" { screenshot; }
+    Ctrl+Print hotkey-overlay-title="Bildschirmfoto des Bildschirms" { screenshot-screen; }
+    Alt+Print  hotkey-overlay-title="Bildschirmfoto des Fensters" { screenshot-window; }
+
+    // Ton, Helligkeit und Medien (gehen auch bei gesperrtem Bildschirm)
+    XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Lauter" { spawn "niwoe-ctl" "volume" "+5"; }
+    XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Leiser" { spawn "niwoe-ctl" "volume" "-5"; }
+    XF86AudioMute        allow-when-locked=true hotkey-overlay-title="Ton aus oder an" { spawn "niwoe-ctl" "volume" "mute"; }
+    XF86AudioMicMute     allow-when-locked=true hotkey-overlay-title="Mikrofon aus oder an" { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86MonBrightnessUp   allow-when-locked=true hotkey-overlay-title="Heller" { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
+    XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Dunkler" { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
+    XF86AudioPlay allow-when-locked=true hotkey-overlay-title="Wiedergabe oder Pause" { spawn "playerctl" "play-pause"; }
+    XF86AudioStop allow-when-locked=true hotkey-overlay-title="Wiedergabe stoppen" { spawn "playerctl" "stop"; }
+    XF86AudioPrev allow-when-locked=true hotkey-overlay-title="Voriger Titel" { spawn "playerctl" "previous"; }
+    XF86AudioNext allow-when-locked=true hotkey-overlay-title="Nächster Titel" { spawn "playerctl" "next"; }
+
+    // System
+    Mod+L hotkey-overlay-title="Bildschirm sperren" { spawn "niwoe-ctl" "lock"; }
+    Mod+Escape allow-inhibiting=false hotkey-overlay-title="Tastenkürzel für das Programm freigeben oder zurückholen" { toggle-keyboard-shortcuts-inhibit; }
+    // Emergency exit if the shell no longer answers; niri asks first.
+    Ctrl+Alt+Delete hotkey-overlay-title="Sitzung beenden (Notausgang)" { quit; }
+}
+
+// --- NIWOE-Einstellungen ------------------------------------------------------
+// Written by the NIWOE settings (crates/niwoe-shell/src/niri_settings.rs).
+// They come last so they win over the values above.
+include optional=true "generated/outputs.kdl"
+include optional=true "generated/input.kdl"
+include optional=true "generated/cursor.kdl"
+include optional=true "generated/environment.kdl"
+include optional=true "generated/workspaces.kdl"
+
+// Local additions of this machine (e.g. a fixed mode for a test VM).
+// Not shipped; create it by hand if needed.
+include optional=true "local.kdl"

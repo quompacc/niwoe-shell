@@ -1,0 +1,23 @@
+#!/bin/sh
+# niwoe-session: start the NIWOE session for greetd (runit, no systemd).
+#
+# Installed as /usr/bin/niwoe-session. Gives the user the NIWOE niri
+# configuration on the first start: /etc/niwoe/niri/config.kdl is copied to
+# ~/.config/niri/config.kdl only if no file (or link) is there yet. An
+# existing user configuration is never touched.
+# niri gets its own session bus (dbus-run-session); its log goes to
+# $XDG_STATE_HOME/niwoe/niri.log (default ~/.local/state/niwoe/niri.log).
+
+template=/etc/niwoe/niri/config.kdl
+config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/niri
+state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/niwoe
+
+if [ -r "$template" ] && [ ! -e "$config_dir/config.kdl" ] && [ ! -L "$config_dir/config.kdl" ]; then
+    mkdir -p "$config_dir" &&
+        cp "$template" "$config_dir/config.kdl.niwoe-new" &&
+        mv -n "$config_dir/config.kdl.niwoe-new" "$config_dir/config.kdl"
+    rm -f "$config_dir/config.kdl.niwoe-new"
+fi
+
+mkdir -p "$state_dir"
+exec dbus-run-session niri --session >"$state_dir/niri.log" 2>&1
