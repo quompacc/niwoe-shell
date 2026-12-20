@@ -1,6 +1,6 @@
 # Aktueller Stand
 
-Stand: 19.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 20.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Erledigt
@@ -378,7 +378,8 @@ außen, Stabilität, Abhängigkeiten, Speicher, Refactoring). Seit dem Abend
 des 19.12.2026 gilt: nach jedem Fix committen und pushen (Nutzer). Gepusht, CI grün bis `7ff90b3`.
 
 Entscheidungen des Nutzers: Sperre im Leerlauf zusammen mit dem Abschalten
-der Monitore (`[general] lock_on_idle`, Standard an, nur in `config.toml`);
+der Monitore (`[general] lock_on_idle`, Standard an, zuerst nur in `config.toml`,
+seit `d9da41b` auch als Schalter auf der Energie-Seite);
 tuigreet merkt Benutzer und Sitzung, Cache 0700, Passwort ganz verdeckt
 (steht in `login-und-boot.md`, in der VM umgestellt); `cargo-deny` kommt in
 die CI; `ruzstd` auf 0.9. Lizenz der Crates: `GPL-3.0-or-later`
@@ -507,6 +508,41 @@ Nachlauf am 19.12.2026 abends (`a0617bb`, `77bae18`, `1838ddb`):
 - Entscheidung des Nutzers: Die Spitze von rund 100 MB beim Verkleinern
   eines 4K-Hintergrundbilds ist in Ordnung.
 
+Nachlauf am 20.12.2026 (`d9da41b` bis `a5a8070`):
+
+- Schalter „Sperren im Leerlauf“ auf der Energie-Seite (`d9da41b`): Chips
+  An/Aus wie die übrigen Einstellungen, gespeichert als `[general]
+  lock_on_idle`, swayidle startet sofort neu. Damit die Seite noch in die
+  kleinste Fläche (1040×700) passt, stehen die fünf Sitzungsaktionen jetzt
+  in zwei Spalten, ihre Hinweise sind kürzer („Zweimal wählen zum
+  Ausführen“, „Erneut wählen zum Bestätigen“). In der VM gesehen: Schalter
+  sichtbar, per Maus aus und per Tastatur (Umschalt+Tab, Enter) wieder an,
+  `config.toml` ändert sich, swayidle läuft danach ohne bzw. mit
+  `niwoe-lock -f` im Leerlaufbefehl. Steht wieder auf an.
+- Überschrift des Arbeitsbereich-Popups (`08f888b`): Ursache war
+  `draw_card_title`, das jeden Titel auf die Standardbreite 280 statt auf
+  die Breite der Karte (320) beschnitt. In der VM gesehen: Popup über „+3“
+  zeigt „Arbeitsbereiche · Pfeile wählen, Enter öffnet“ vollständig. Der
+  Titel ist 278 von 288 möglichen Pixeln breit; eine breitere
+  Theme-Schrift könnte ihn wieder kürzen.
+- Lange Funktionen in benannte Schritte zerlegt, ohne Verhaltensänderung:
+  `draw_panel` 166 → 34 Zeilen (`dd6fa3b`), `handle_panel_click` 145 → 59
+  (`263e90b`), `control_center_key` 122 → 44 (`a31facc`),
+  `draw_desktop_menu` 110 → 32 (`04936ed`), `poll_settings_refresh` 101 →
+  13 (`a5a8070`); längster neuer Teilschritt 53 Zeilen (`paint_panel`).
+  Neue Tests für die herausgelöste Logik. In der VM gesehen: Leiste mit
+  Uhr, Statusgruppe und Arbeitsbereichen; Klicks auf Uhr, Status, Sitzung,
+  Glocke, Arbeitsbereich, Hub, Suche, Fensterchip und „+3“ samt Blättern
+  und Wechsel; Kontrollzentrum mit F8, Pfeilen, Tab, Umschalt+Tab, Enter
+  und Esc (auch Esc schließt erst die Modusliste der Anzeige);
+  Desktop-Menü per Rechtsklick, Pfeilen, Untermenü und Esc; Audio-Seite
+  folgt `niwoe-ctl volume`; Anzeige- und Hintergrund-Seite laden. Eine
+  Tray-Anwendung lief nicht, Tray-Klicks sind daher nicht erneut geprüft.
+  `tools/vm/zyklen.sh 1`: 14 Zyklen, 0 mit Fehler.
+- Lautstärke, die außerhalb der Shell (`wpctl`) geändert wird, zeigt die
+  Audio-Seite erst beim nächsten Öffnen; das war vorher genauso (kein
+  Polling).
+
 Offen nach dem Audit:
 
 - Echte Hardware: Aufwachen der Monitore, Suspend, NVIDIA, mehrere
@@ -514,20 +550,16 @@ Offen nach dem Audit:
   Touchpad, Bluetooth, Drucker.
 - Void: polkit 127 gegen die gemeldeten CVEs im Helfer prüfen; Plymouth,
   greetd und die übrigen Pakete sind nicht gegen CVEs geprüft.
-- Kleinkram: Überschrift des Arbeitsbereich-Popups ist abgeschnitten
-  („Pfeile wählen, Enter ö…“); `outputs_changed` zeichnet die
+- Kleinkram: `outputs_changed` zeichnet die
   Anzeige-Seite einmal in alter Größe; Signalstärke im WLAN-Menü nur so
   frisch wie das letzte Öffnen (nmcli meldet Änderungen nicht).
 - Speicher, nicht nötig für das Ziel: Vollbildflächen von Hub und Menü nur
   zum Abfangen von Klicks; Symbole im Hub legen pro Bild ein Pixmap an.
-- Lesbarkeit: `draw_panel` (166), `handle_panel_click` (145),
-  `control_center_key` (122), `draw_desktop_menu` (110),
-  `poll_settings_refresh` (101) sind noch lang. Der Code ist im Audit
-  gewachsen (62.999 → rund 68.400 Rust-Zeilen), nicht geschrumpft.
-- Schalter „Sperren im Leerlauf“ fehlt auf der Energie-Seite
-  (`lock_on_idle` nur in `config.toml`).
-- In der VM: Programme unter `/usr/local/bin` sind der Stand `1838ddb`,
-  ältere liegen als `*.vor-audit`, `*.audit-1`, `*.audit-2` daneben;
+- Lesbarkeit: Der Code ist im Audit gewachsen (62.999 → rund 68.400
+  Rust-Zeilen), nicht geschrumpft.
+- In der VM: Programme unter `/usr/local/bin` sind der Stand `a5a8070`,
+  ältere liegen als `*.vor-audit`, `*.audit-1`, `*.audit-2`, `*.audit-3`
+  (Stand `1838ddb`) daneben;
   `libnotify` installiert; tuigreet umgestellt (alte Datei
   `/etc/greetd/config.toml.vor-audit`); Suspend abgeschaltet.
 

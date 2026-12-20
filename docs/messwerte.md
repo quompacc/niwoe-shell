@@ -158,6 +158,9 @@ Test `wallpaper_changes_return_memory` (RssAnon nach acht Wechseln: vorher
 Nach dem Audit (19.12.2026, `7ff90b3`): 835 bestanden, 0 fehlgeschlagen,
 2 ignoriert. `cargo audit` ohne Lücken, `cargo deny check` grün, auch in der CI.
 
+Nachlauf (20.12.2026, `a5a8070`): 848 bestanden, 0 fehlgeschlagen,
+2 ignoriert.
+
 Phase 2: weniger Tests, weil die Tests der entfernten Module (Räume, altes
 IPC, Fensterbilder) wegfallen. CI im Void-Container grün bis `2730578`.
 
@@ -178,3 +181,6 @@ Hardware und Suspend stehen aus.
 Nach dem Audit (19.12.2026, Stand `1838ddb`): `tools/vm/zyklen.sh 2`,
 28 Durchläufe in 204 s, 0 mit Fehler. Suspend ist in der VM abgeschaltet
 (virtio-gpu hängt nach s2idle) und steht auf echter Hardware aus.
+
+Nachlauf (20.12.2026, Stand `a5a8070`): `tools/vm/zyklen.sh 1`,
+14 Durchläufe in 102 s, 0 mit Fehler.
