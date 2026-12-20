@@ -7,13 +7,15 @@
 //!
 //! Every colour comes from the theme: text, background, accent, the status
 //! colours for red, yellow and green, cyan and magenta turned from the
-//! accent's hue. Each one keeps `Toolkit::term_text_contrast` on the
-//! background.
+//! accent's hue. The background is glass (`TerminalGlass`): kitty paints it
+//! at the mode's cover and niri blurs the wallpaper behind it. Each text
+//! colour keeps `Toolkit::term_text_contrast` on that glass, active and
+//! inactive, over any wallpaper.
 
 use std::path::{Path, PathBuf};
 
 use niwoe_config::{Color, ThemeConfig};
-use niwoe_tokens::{contrast_ratio, Toolkit};
+use niwoe_tokens::{TerminalGlass, Toolkit};
 
 use super::palette::Shades;
 
@@ -41,19 +43,18 @@ pub(super) fn ansi(theme: &ThemeConfig) -> [Color; 16] {
     let c = &theme.colors;
     let t = Toolkit::DEFAULT;
     let bg = c.background;
-    let text = |color: Color| keep_contrast(color, bg, c.text, t.term_text_contrast);
+    let glass = TerminalGlass::of(theme.appearance_is_light());
+    let text =
+        |color: Color| keep_contrast(color, c.text, |x| glass.reads(x, bg, t.term_text_contrast));
     let red = text(c.error);
     let green = text(c.success);
     let yellow = text(c.warning);
     let blue = text(c.accent);
     let magenta = text(turn_hue(c.accent, t.term_magenta_hue));
     let cyan = text(turn_hue(c.accent, t.term_cyan_hue));
-    let dim = keep_contrast(
-        c.text_dim.lerp(bg, t.term_dim),
-        bg,
-        c.text,
-        t.term_dim_contrast,
-    );
+    let dim = keep_contrast(c.text_dim.lerp(bg, t.term_dim), c.text, |x| {
+        glass.reads(x, bg, t.term_dim_contrast)
+    });
     // "Black" and "white": on a dark terminal black is a surface and
     // white the text; on a light one the other way round.
     let (black, white, bright_white) = if theme.appearance_is_light() {
@@ -95,6 +96,8 @@ pub(super) fn theme_conf(theme: &ThemeConfig) -> String {
          # changes here are overwritten. Your own colours belong in kitty.conf\n\
          # after its globinclude line.\n\n"
     );
+    let glass = TerminalGlass::of(theme.appearance_is_light());
+    s.push_str(&format!("{:<24}{:.2}\n", "background_opacity", glass.cover));
     let mut set = |key: &str, color: Color| {
         s.push_str(&format!("{key:<24}{}\n", color.to_hex()));
     };
@@ -123,11 +126,11 @@ pub(super) fn theme_conf(theme: &ThemeConfig) -> String {
 }
 
 /// `color`, moved towards `towards` (the text colour) in small steps until
-/// it has `ratio` against `bg`.
-fn keep_contrast(color: Color, bg: Color, towards: Color, ratio: f32) -> Color {
+/// it `reads`.
+fn keep_contrast(color: Color, towards: Color, reads: impl Fn(Color) -> bool) -> Color {
     let mut out = color;
     for step in 1..=20 {
-        if contrast_ratio(out, bg) >= ratio {
+        if reads(out) {
             break;
         }
         out = color.lerp(towards, step as f32 / 20.0);
@@ -208,6 +211,7 @@ fn reload_running() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use niwoe_tokens::contrast_ratio;
 
     fn mode(name: &str) -> ThemeConfig {
         let mut manager = niwoe_config::ThemeManager::new();
@@ -226,13 +230,21 @@ mod tests {
             // Black on a light terminal and white on a dark one are text.
             let mut text: Vec<usize> = vec![1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14];
             text.extend(if light { [0, 0] } else { [7, 15] });
+            let glass = TerminalGlass::of(light);
             for i in text {
                 let ratio = contrast_ratio(colors[i], bg);
                 assert!(ratio >= t.term_text_contrast, "{name} color{i}: {ratio}");
+                // On the glass, over any wallpaper, active and inactive.
+                assert!(
+                    glass.reads(colors[i], bg, t.term_text_contrast),
+                    "{name} color{i} on glass"
+                );
             }
             let ratio = contrast_ratio(colors[8], bg);
             assert!(ratio >= t.term_dim_contrast, "{name} color8: {ratio}");
+            assert!(glass.reads(colors[8], bg, t.term_dim_contrast));
             assert!(contrast_ratio(theme.colors.text, bg) >= t.term_text_contrast);
+            assert!(glass.reads(theme.colors.text, bg, t.term_text_contrast));
         }
     }
 
@@ -255,6 +267,8 @@ mod tests {
         assert!(super::super::is_niwoe_generated(&dark));
         assert_ne!(dark, light);
         assert!(dark.contains("background              #0b0f17"));
+        assert!(dark.contains("background_opacity      0.88"));
+        assert!(light.contains("background_opacity      0.92"));
         assert!(dark.contains("color15 "));
         assert_eq!(dark.lines().filter(|l| l.starts_with("color")).count(), 16);
     }
