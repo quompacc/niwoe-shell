@@ -37,10 +37,10 @@ impl Shades {
             knob_hover: knob.lerp(c.accent, t.knob_hover),
             scroll: c.surface.lerp(c.text, t.scroll),
             scroll_hover: c.surface.lerp(c.text, t.scroll_hover),
-            on_accent: readable_on(c.accent, theme),
-            on_error: readable_on(c.error, theme),
-            on_warning: readable_on(c.warning, theme),
-            on_success: readable_on(c.success, theme),
+            on_accent: readable_on(c.accent),
+            on_error: readable_on(c.error),
+            on_warning: readable_on(c.warning),
+            on_success: readable_on(c.success),
         }
     }
 }
@@ -61,14 +61,12 @@ pub(super) fn app_icon_theme(theme: &ThemeConfig) -> String {
     }
 }
 
-/// Whichever of the theme's text and background colours reads better on `bg`.
-pub(super) fn readable_on(bg: Color, theme: &ThemeConfig) -> Color {
-    let lum = 0.299 * bg.r as f32 + 0.587 * bg.g as f32 + 0.114 * bg.b as f32;
-    if lum > 140.0 {
-        theme.colors.background
-    } else {
-        theme.colors.text
-    }
+/// Text on a filled `bg` (accent, error, ...): the shell's "Schrift auf
+/// Akzent" (DESIGN.md), whichever of near-black and white has the higher
+/// contrast. The mode's own text colour is no choice here: in the light
+/// mode it is dark, like the dark accent it would sit on.
+pub(super) fn readable_on(bg: Color) -> Color {
+    niwoe_tokens::contrast_text(bg)
 }
 
 /// The GNOME accent name nearest to `accent` by hue (GNOME offers a fixed

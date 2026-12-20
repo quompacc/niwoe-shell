@@ -227,15 +227,31 @@ fn the_users_gtk4_css_stays_untouched() {
 
 #[test]
 fn readable_on_picks_the_contrasting_role() {
-    let dark = ThemeConfig::default();
+    use niwoe_tokens::Palette;
     assert_eq!(
-        palette::readable_on(Color::rgb(0xff, 0xff, 0xff), &dark),
-        dark.colors.background
+        palette::readable_on(Color::rgb(0xff, 0xff, 0xff)),
+        Palette::TEXT_ON_LIGHT
     );
     assert_eq!(
-        palette::readable_on(Color::rgb(0x10, 0x10, 0x10), &dark),
-        dark.colors.text
+        palette::readable_on(Color::rgb(0x10, 0x10, 0x10)),
+        Palette::TEXT_ON_DARK
     );
+    // DESIGN.md, "Schrift auf Akzent": dark on the dark mode's accent,
+    // white on the light mode's (and on its error, warning and success).
+    assert_eq!(
+        palette::readable_on(Palette::DARK.accent),
+        Palette::TEXT_ON_LIGHT
+    );
+    for bg in [
+        Palette::LIGHT.accent,
+        Palette::LIGHT.error,
+        Palette::LIGHT.warning,
+        Palette::LIGHT.success,
+    ] {
+        let fg = palette::readable_on(bg);
+        assert_eq!(fg, Palette::TEXT_ON_DARK);
+        assert!(niwoe_tokens::contrast_ratio(fg, bg) >= 4.5);
+    }
 }
 
 #[test]
