@@ -34,7 +34,9 @@ pub struct Output {
 struct Follower {
     out: File,
     err: File,
-    inotify: OwnedFd,
+    /// `None` when the user's inotify instances are used up: the output
+    /// is then read once, when the program has exited.
+    inotify: Option<OwnedFd>,
 }
 
 /// Tells the follow thread that the program has exited: it reads what is
@@ -128,6 +130,18 @@ pub fn open(dir: &Path) -> io::Result<Output> {
     let stderr = open_at(&dirfd, ERR_NAME, write)?;
     let out = open_at(&dirfd, OUT_NAME, libc::O_RDONLY)?;
     let err = open_at(&dirfd, ERR_NAME, libc::O_RDONLY)?;
+    let inotify = watch(dir)
+        .map_err(|e| tracing::warn!("inotify: {e}; output at the end"))
+        .ok();
+    Ok(Output {
+        stdout,
+        stderr,
+        follower: Follower { out, err, inotify },
+    })
+}
+
+/// An inotify instance that reports changes of both files.
+fn watch(dir: &Path) -> io::Result<OwnedFd> {
     // SAFETY: inotify_init1 has no preconditions.
     let inotify = owned(unsafe { libc::inotify_init1(libc::IN_CLOEXEC | libc::IN_NONBLOCK) })?;
     for name in [OUT_NAME, ERR_NAME] {
@@ -141,11 +155,7 @@ pub fn open(dir: &Path) -> io::Result<Output> {
             )
         })?;
     }
-    Ok(Output {
-        stdout,
-        stderr,
-        follower: Follower { out, err, inotify },
-    })
+    Ok(inotify)
 }
 
 impl Output {
@@ -179,17 +189,18 @@ impl Follower {
             }
             let mut fds = [
                 libc::pollfd {
-                    fd: self.inotify.as_raw_fd(),
-                    events: libc::POLLIN,
-                    revents: 0,
-                },
-                libc::pollfd {
                     fd: wake.as_raw_fd(),
                     events: libc::POLLIN,
                     revents: 0,
                 },
+                libc::pollfd {
+                    fd: self.inotify.as_ref().map_or(-1, |fd| fd.as_raw_fd()),
+                    events: libc::POLLIN,
+                    revents: 0,
+                },
             ];
-            // SAFETY: poll on two descriptors we own, no time limit.
+            // SAFETY: poll on descriptors we own (a negative one is
+            // skipped), no time limit.
             let rc = unsafe { libc::poll(fds.as_mut_ptr(), 2, -1) };
             if rc < 0 {
                 if io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
@@ -198,16 +209,19 @@ impl Follower {
                 finishing = true; // read what is there and stop
                 continue;
             }
-            if fds[0].revents != 0 {
-                // The events only wake us; what changed is read above.
-                let mut buf = [0u8; 4096];
-                // SAFETY: reads into our buffer from our non-blocking fd.
-                while unsafe {
-                    libc::read(self.inotify.as_raw_fd(), buf.as_mut_ptr().cast(), buf.len())
-                } > 0
-                {}
-            }
             if fds[1].revents != 0 {
+                if let Some(inotify) = &self.inotify {
+                    // The events only wake us; what changed is read above.
+                    let mut buf = [0u8; 4096];
+                    // SAFETY: reads into our buffer from our non-blocking fd.
+                    while unsafe {
+                        libc::read(inotify.as_raw_fd(), buf.as_mut_ptr().cast(), buf.len())
+                    } > 0
+                    {}
+                }
+            }
+            // Written to, or closed when the run ends without a word.
+            if fds[0].revents != 0 {
                 finishing = true;
             }
         }
@@ -291,6 +305,51 @@ mod tests {
         assert_eq!(got[2].len(), MAX_LINE);
         assert_eq!(lines.rest().as_deref(), Some("last"));
         assert_eq!(lines.rest(), None);
+    }
+
+    fn follow_writes(dir: &Path, watch: bool) -> Vec<String> {
+        use std::io::Write;
+        let mut output = open(dir).unwrap();
+        if !watch {
+            output.follower.inotify = None;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (mut out, mut err, finish) = output.follow(tx).unwrap();
+        out.write_all(b"one\ntwo").unwrap();
+        err.write_all(b"oops\n").unwrap();
+        if watch {
+            // Live: the first line comes before the end.
+            match rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap() {
+                Msg::Line(Stream::Out, line) | Msg::Line(Stream::Err, line) => {
+                    assert!(line == "one" || line == "oops", "{line}")
+                }
+                _ => panic!("no line"),
+            }
+        }
+        finish.finish();
+        let mut lines = Vec::new();
+        for msg in rx {
+            match msg {
+                Msg::Line(_, line) => lines.push(line),
+                Msg::Closed => break,
+                _ => {}
+            }
+        }
+        lines
+    }
+
+    #[test]
+    fn output_is_followed_live_and_without_inotify_at_the_end() {
+        let dir = temp("live");
+        let live = follow_writes(&dir, true);
+        assert_eq!(live.len(), 2, "{live:?}");
+        assert!(live.contains(&"two".to_string()));
+        let late = follow_writes(&dir, false);
+        assert_eq!(late.len(), 3, "{late:?}");
+        for line in ["one", "two", "oops"] {
+            assert!(late.contains(&line.to_string()));
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
