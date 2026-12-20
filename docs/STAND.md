@@ -634,6 +634,49 @@ Stand Boot und Login am 20.12.2026 mittags:
   niri-Konfiguration mit einem eigenen Leser für `binds` (keine neue
   Abhängigkeit); niris eigene Kürzel-Übersicht bleibt aus.
 
+Stand am 20.12.2026 nachmittags:
+
+- Systemteil ist in `main` (`d465120`): `system/niri/config.kdl` und
+  `greeter.kdl`, `system/session/`, Plymouth-Thema, stiller Start mit GRUB
+  und runit. In der VM gesehen, vom Nutzer im Viewer gesehen („der Boot
+  sieht sehr gut aus“). Einzelheiten in `login-und-boot.md`. Die VM hat
+  eine VNC-Ausgabe (127.0.0.1:5977) nur zum Aufnehmen von Bildfolgen; sie
+  bleibt in der VM und gehört nicht in den Installer.
+- Seite „Tastenkürzel“ (`2ec5929`, `c8d44b1`, `5765898`): gebaut, Tests
+  grün, Bilder offscreen angesehen; **in der VM noch nicht gesehen**.
+- Statusmenü mit allen fünf Sitzungsaktionen und Kennzeichnung eines
+  wartenden Neustarts (`7e80aa7`, `59db5d5`, `cc1bafb`): gebaut, Tests
+  grün (943), Bilder offscreen angesehen; **in der VM noch nicht
+  gesehen**. Offen: Ausschalt-Symbol ohne Rot bestätigen lassen; Vergleich
+  bei absichtlich älterem (LTS-)Kernel.
+- In Arbeit (eigener Zweig, VM): erster echter Lauf von `niwoe-greeter`
+  unter greetd; Login folgt dem Modus des Benutzers; eigenes
+  Hintergrundbild im Login.
+
+Entscheidungen des Nutzers vom 20.12.2026:
+
+- Pakete `brightnessctl` und `playerctl` dürfen dazu (Helligkeits- und
+  Medientasten). Die Shell schreibt `generated/appearance.kdl`, damit der
+  Fokusrahmen dem Modus folgt. `boot_success` gilt ab dem Login-Bildschirm.
+  Noch nicht umgesetzt.
+- Sperre und Login nutzen Inter wie die Shell (Ersatz Adwaita Sans). Noch
+  nicht umgesetzt.
+- Der Login folgt dem Modus des Benutzers ohne Rückfrage. Das eigene
+  Hintergrundbild zeigt er nur nach getrennter Bestätigung: Schalter auf
+  der Seite „Hintergrund“, dauerhaft, anfangs aus, ohne Root-Passwort.
+  Abgelegt wird nur die weichgezeichnete, kleine Fassung. Sonst gilt ein
+  Bildwechsel überall gemeinsam.
+- Updates installieren bleibt in Phase 5 (mit Snapshot).
+- Grafischer Paketmanager: neu in Rust, als Bereich des Hubs („der Hub ist
+  die Zentrale“), optisch aus `niwoe-ui` und den Tokens. Vorlage ist der
+  eigene Meridian Store des Nutzers (github.com/quompacc/meridian-store):
+  übernommen werden Rechte-Modell und der kleine Rust-Dienst mit polkit und
+  D-Bus (auf xbps umgestellt), nichts vom C++/QML-Teil, kein Flatpak, kein
+  AUR. Reihenfolge: in Phase 5 der Dienst für Updates, danach der Store als
+  eigene Phase, der Katalog (Symbole, Kategorien, Beschreibungen; Void
+  liefert keine AppStream-Daten, ungeprüft) in `niwoe-os`. Vor dem Bau ein
+  Entwurf zur Abnahme.
+
 ### Audit: Befunde (19.12.2026, vor der Behebung)
 
 Sechs Prüfläufe über den Code, dazu `cargo audit` und `cargo deny`
