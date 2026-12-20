@@ -60,6 +60,52 @@ wollte“; privates Artefakt „NIWOE Bildschirmfoto“). Gebaut wird in einem
 eigenen Zweig. Video ist freigegeben: `wf-recorder` mit `ffmpeg` aus dem
 Void-Repo als neue Laufzeit-Pakete, Ton an/aus schaltbar.
 
+Stand 20.12.2026: gebaut (`d3102a7`) und in der VM abgenommen
+(1920×1080, Benutzer eduard angemeldet, dunkel und hell; echte Tasten
+und Maus über QMP, Bilder über VNC). In der VM gesehen:
+
+- Druck: eingefrorenes Bild, Schleier, Leiste; Bereich ziehen,
+  verschieben, Griffe, Pfeile und Umschalt+Pfeile, Enter speichert unter
+  `~/Bilder/Bildschirmfotos/`. Die Datei ist pixelgleich mit dem
+  VNC-Bild desselben Bereichs (Farben, Ausrichtung). Die Zwischenablage
+  trägt das Bild (in gtk4-demo „Clipboard“ eingefügt).
+- Strg+Druck: Bildschirm; Z schaltet den Zeiger ins Bild.
+- Alt+Druck: Fensterrahmen genau auf gekachelten und schwebenden
+  Fenstern, Tab wechselt; ein Fensterfoto ist pixelgleich mit dem
+  Bildschirmausschnitt. niri gibt Lagen nur für schwebende Fenster; die
+  gekachelten berechnet das Werkzeug aus Spalten, Lücke und dem Fokusring
+  im Bild (`80718d2`). Ohne Fokusring auf einem gekachelten Fenster
+  (Fokus auf einem schwebenden) bietet es gekachelte Fenster nur an, wenn
+  alle Spalten auf den Bildschirm passen.
+- Alt+Druck kommt bei `kernel.sysrq=1` (Void-Vorgabe) nie bei niri an:
+  der SysRq-Filter des Kernels schluckt Alt+Druck. In der VM bis zum
+  nächsten Neustart mit `sysctl kernel.sysrq=0` geprüft. **Für
+  `niwoe-os`: `kernel.sysrq=0` setzen** (oder Alt+Druck umbelegen).
+- Video: Bereich und Bildschirm, Ton an/aus; H.264 30 fps, AAC, Ton vom
+  Systemausgang (`@DEFAULT_MONITOR@` unter PipeWire-Pulse, Sinuston im
+  Video gemessen). Rote Marke zählt, Druck beendet. wf-recorder beendete
+  sich mit Damage-Tracking erst beim nächsten Bildwechsel; jetzt `-D -r
+  30` (`b63f591`).
+- Ohne Shell öffnet Druck das Werkzeug eigenständig (ohne Video),
+  Super+Druck niris Werkzeug.
+- Sperre: Druck bei laufendem `niwoe-lock` tut nichts (mit einem Prozess
+  dieses Namens geprüft). Echtes Sperren bei offenem Werkzeug nicht
+  geprüft (ließe sich nur mit dem Passwort des Nutzers lösen).
+- Nach dem Foto bleibt der Prozess nur, solange er die Zwischenablage
+  anbietet (wie `wl-copy`, ohne Zeitgrenze); kopiert ein anderes
+  Programm, endet er. Die Shell wacht ohne Aufnahme nicht auf.
+- Benachrichtigungen können jetzt Knöpfe und Bilder (`0e34289`), auch für
+  fremde Programme (`notify-send -A`, `image-path`: Knopf meldet
+  `ActionInvoked`, Tastatur über Super+N, Tab, Enter). „Öffnen“ und
+  „Ordner zeigen“ melden in der VM „Kein Programm zum Öffnen gefunden“,
+  weil dort weder Bildbetrachter noch Dateiverwaltung installiert sind.
+
+Laufzeit-Pakete für `niwoe-os`: `wf-recorder` (zieht SDL2, libavdevice6,
+libavfilter6, libpostproc6, libswscale6, libvidstab, vmaf, libcddb,
+libcdio, libcdio-paranoia, libsndio mit) und `ffmpeg6` (mit `ffplay6`).
+Offen: Mikrofon in Videos, gedrehte und skalierte Ausgaben (nur 1:1
+gesehen), Vorschaubild für Videos.
+
 ## Abnahme mit echten Programmen (Nutzer, 20.12.2026)
 
 „Wir haben bisher nur kitty getestet, keine echten Tools.“ Vor Installer

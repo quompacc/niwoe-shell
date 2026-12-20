@@ -296,3 +296,18 @@ Aufnahme.
   diesmal ausgeblieben); früher gemessen: unter 100 ms.
 - Abmelden → heller Login: nicht gemessen (in der VM haben beide Benutzer
   den dunklen Modus, und abmelden durfte ich nicht).
+
+## Bildschirmfoto-Werkzeug (20.12.2026, VM 1920×1080, Release-Build, nur in der VM gesehen)
+
+| Wert | Messung |
+|---|---|
+| Speicher bei offenem Werkzeug (RSS / Spitze) | 68 MB / 69 MB |
+| Speicher danach, solange die Zwischenablage angeboten wird | 12 MB |
+| CPU für Start, Einfrieren, Auswahl ziehen (utime+stime) | 0,15 s |
+| Aufwachen des offenen Werkzeugs ohne Eingabe (10 s) | 0 |
+| Aufwachen der Shell ohne Aufnahme (30 s) | 2 (Minute der Uhr) |
+| Video 1920×1080 mit Ton, 1,8 s | 51 Bilder (30 fps), AAC 2 Kanäle |
+
+Der Speicher bei offenem Werkzeug sind vor allem die eingefrorenen Bilder
+(ohne und mit Zeiger, beide mit Schleier, das verwischte Bild für das Glas)
+zu je 8 MB. Renderzeiten pro Bild sind nicht gemessen.

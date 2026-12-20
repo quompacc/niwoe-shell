@@ -231,6 +231,37 @@ Abgenommen am 18.12.2026 (Vergleichsseite, Runde 3).
   entfernen.
 - Nicht stören: Glocke durchgestrichen, keine Toasts, Meldungen landen
   trotzdem im Verlauf.
+- Bild und Knöpfe (Entwurf „NIWOE Bildschirmfoto“, Bild „Danach“): Ein
+  Bild aus `image-data`/`image-path` steht unter dem Titel, so breit wie
+  der Karteninhalt und höchstens 198 px hoch, Radius 12. Knöpfe
+  (`actions`, höchstens drei) als Pillen 36 px hoch unter dem Text, der
+  erste im Akzent. Ein `default`-Knopf macht den Toast selbst klickbar.
+  Ein Toast mit Knöpfen bleibt nach seiner Zeit im Verlauf offen, dort
+  mit Knöpfen; Super+N öffnet den Verlauf, Tab und die Pfeile wandern
+  über die Knöpfe, Enter drückt. Werte in `niwoe_tokens::Notifications`.
+
+## Bildschirmfoto
+
+Abgenommen am 20.12.2026 (Entwurf „NIWOE Bildschirmfoto“), eigener Prozess
+`niwoe-screenshot`.
+
+- Eingefrorenes Bild unter einem Schleier in der Grundfarbe des dunklen
+  Modus (Deckkraft dunkel 160, hell 128); die Auswahl zeigt das Bild ohne
+  Schleier.
+- Glas-Pille 64 px hoch, 32 px über dem unteren Rand, mittig: Segmente
+  Bereich/Bildschirm/Fenster, Foto/Video, Schalter Zeiger (und Ton bei
+  Video), Auslöser im Akzent (bei Video Fehlerrot), Abbrechen. Jede Wahl
+  mit ihrer Taste als Tastenkappe (B, S, F, V, Z, T, Enter, Esc). Darüber
+  eine Pille mit der Tastenhilfe. Unter 1600 px Breite fallen die
+  Beschriftungen weg.
+- Auswahl mit 2-px-Akzentrahmen und acht Griffen (14 px, weiß mit
+  Akzentring), daneben Größe und Lage. Fensterrahmen 4 px um das Fenster,
+  Radius 12, mit Name und Größe. Video kennt nur Bereich und Bildschirm.
+- Aufnahme-Marke in der Leiste statt der Kamera: Fehlerrot weich mit
+  Punkt, Zeit und Stopp-Quadrat; Druck oder Klick beendet.
+- Danach ein Toast mit Bild, „In die Zwischenablage kopiert“, Pfad und
+  den Knöpfen „Öffnen“ und „Ordner zeigen“ (Video ohne Bild).
+- Alle Werte in `niwoe_tokens::Screenshot`.
 
 ## Sperrbildschirm
 
