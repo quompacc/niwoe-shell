@@ -344,3 +344,23 @@ Der Speicher des Hauptprozesses ist vor allem geteilter Speicher
 
 Gemessen über `/proc/<pid>/status` alle 0,25 s während der Aufträge.
 
+
+## Volles Systemupdate über die Seite „Updates“ (20.12.2026, VM 1920×1080, Release-Build, nur in der VM gesehen)
+
+Ein Lauf: `glib` 2.88.3_2 → 2.88.3_3 und `linux6.18` 6.18.68_1 →
+6.18.69_1 (178 MB Download, 195 MB auf der Platte). Zeiten aus den
+D-Bus-Signalen (`dbus-monitor` als root), Speicher und CPU aus
+`/proc/<pid>/stat` und `status` einmal pro Sekunde.
+
+| Wert | Messung |
+|---|---|
+| Klick „Alle aktualisieren“ → polkit-Dialog | unter 1 s |
+| Passwort bestätigt → `Finished` | 12,3 s |
+| davon Quellen + Plan | 0,3 s |
+| davon Download (178 MB, 58 MB/s) | 3,4 s |
+| davon Entpacken, Konfigurieren, dracut, GRUB | 8,5 s (dracut allein 7,5 s) |
+| `niwoe-pkgd` während des Laufs | 0,1 % CPU, 6,2 MiB RSS |
+| `xbps-install` (Spitze) | 76 MiB RSS |
+| Shell (Hauptprozess) während des Laufs | 7,3 % CPU eines Kerns, 71 MiB RSS (Protokoll offen, Balken) |
+| niri während des Laufs | 4,6 % CPU |
+| Klick „Bestätigen“ (Neu starten) → Login sichtbar | etwa 11 s (Splash, Firmware 2 s, Plymouth 3 s) |

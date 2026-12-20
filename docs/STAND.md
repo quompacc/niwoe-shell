@@ -15,7 +15,10 @@ fertig sein.“ Daraus folgt die Reihenfolge:
 2. Phase 5: Update-Dienst. **Der Nutzer hat am 20.12.2026 Phase 5
    freigegeben („ja, mach die Abnahme und danach Phase 5“).** Die Abnahme
    ist gemacht (unten). **Teil 1, der Update-Dienst `niwoe-pkgd` mit
-   der Seite „Updates“, ist gebaut** (unten); er wartet auf die Abnahme.
+   der Seite „Updates“, ist gebaut und in der VM mit einem vollen
+   Systemupdate über die Oberfläche geprüft** (unten, „Volles Update in der
+   VM“). Offen vor der Freigabe: Befund H1 (Punkt ohne Rückkehr kommt bei
+   xbps zu spät, wird in einem eigenen Zweig behoben).
 3. Store „Programme“ im Hub (Entwurf abgenommen, siehe unten).
 4. Eigener Dateidialog (Entscheidung des Nutzers, 20.12.2026: die
    Dateidialoge der Programme „machen unsere ganze Arbeit kaputt“):
@@ -81,8 +84,84 @@ Beschreibung, Rechte, Bedrohungsmodell und Snapshot: `update-dienst.md`.
   Btrfs-`/`, ein Kernel-Update mit Marker (nur Unit-Test), ein
   Selbst-Update von xbps (nur Unit-Test mit nachgebauter Ausgabe), ein
   echter Konfigurationsfehler (nur Unit-Test).
-- **Nicht ausgeführt:** ein volles Systemupdate. In der VM stehen noch
-  `glib` und `linux6.18` aus; sie bleiben bis zur Freigabe des Nutzers.
+- **Volles Systemupdate:** am 20.12.2026 nach Freigabe des Nutzers über
+  die Oberfläche ausgeführt (nächster Abschnitt).
+
+### Volles Update in der VM (20.12.2026)
+
+Bilder: `/tmp/claude-1000/s/638605955287/scratchpad/vollupdate/`. Ablauf
+wie ein Nutzer: Sperre gelöst, Hub-Suche „updates“, Seite „Updates“,
+„Jetzt prüfen“, „Alle aktualisieren“, polkit-Dialog, Passwort, Lauf,
+Statusmenü, „Neu starten“ → „Bestätigen“, Login.
+
+- **Sicherung vorher, VM lief weiter:** `virsh backup-begin` (Push-Modus,
+  Plattenkette unverändert) nach `~/VMs/sicherung/niwoe-void.vor-vollupdate.qcow2`
+  (6,0 GB, `qemu-img check` ohne Fehler), dazu NVRAM und Domänen-XML.
+  Absturzkonsistent (kein Gastagent, kein fsfreeze).
+- **Ergebnis:** 2 Pakete, `glib` 2.88.3_3 und `linux6.18` 6.18.69_1.
+  Seite: Liste mit Größen und „Neustart nötig“ am Kernel, „Kein Snapshot
+  möglich: / liegt auf ext4“ vorher und im Ergebnis, Phasen mit Balken,
+  aufklappbares Protokoll (dracut- und GRUB-Ausgabe sichtbar), Ergebnis
+  „2 Pakete aktualisiert“ und Zeile „Neustart nötig“. Marker
+  `/run/niwoe/restart-required` = „Neuer Kernel installiert“, Punkt am
+  Ein/Aus-Symbol der Leiste, Kachel „Neu starten“ markiert mit Zeile
+  „Neuer Kernel installiert“. Die Shell blieb bedienbar (Protokoll während
+  des Downloads aufgeklappt). Messwerte in `messwerte.md`.
+- **Befund H1 live gesehen (nicht ausgelöst):** xbps puffert stdout an der
+  Pipe. Die eigenen Zeilen von xbps („[*] Unpacking packages“, „updating
+  to“, „configuring“) kamen erst beim Ende von xbps in einem Schwung
+  (alle innerhalb 1 ms, 8,5 s nach dem Download). Die Ausgabe von dracut
+  und GRUB kam dagegen sofort. Während dracut das Initramfs baute, zeigte
+  die Seite „Wird geladen … linux6.18 · 40 %“ und einen aktiven Knopf
+  „Abbrechen“ (Bild `13-lauf-dracut-zeigt-laden-ausschnitt.png`); der
+  Dienst hielt den Auftrag für abbrechbar. „Abbrechen“ wurde nicht
+  gedrückt, `Cancel` nie aufgerufen (im Signalprotokoll belegt).
+  `xbps-pkgdb -a` danach ohne Befund, alle Pakete `ii`. Behebung in einem
+  eigenen Zweig.
+- **Aufgezeichnete Ausgabe** des Laufs (aus den `Log`-Signalen, Wurzel-UUID
+  ersetzt, Download-Fortschrittszeilen fehlen, weil der Dienst sie nicht
+  weitergibt): `/tmp/claude-1000/s/638605955287/scratchpad/vollupdate/update-kernel-glib-recorded.txt`,
+  im Format der Testdaten (`exit=0` am Ende); gehört zum H1-Zweig.
+- **Kernel-Update und Boot:** Der Kernel-Hook baute
+  `initramfs-6.18.69_1.img` mit dem Plymouth-Modul und dem Thema `niwoe`,
+  `50-grub` erzeugte `grub.cfg` neu; `09_niwoe_linux` nimmt den neuen
+  Kernel als Eintrag „NIWOE“, Befehlszeile (quiet, splash, Palette) und
+  `GRUB_TIMEOUT_STYLE=hidden` blieben. Nach dem Neustart: kein GRUB-Menü,
+  Splash, Login nach etwa 11 s, `uname -r` = 6.18.69_1, Marker weg,
+  Kachel nicht markiert, „Updates“ zeigt „Alle Pakete sind aktuell“.
+  Unsere Boot-Anpassungen haben das Kernel-Update überlebt. Der alte
+  Kernel 6.18.68_1 bleibt in `/boot` (Void räumt erst mit `vkpurge` auf;
+  Punkt für `niwoe-boot`/`niwoe-os`).
+- **Neu gesehen, offen:** Beim Neustart aus dem Statusmenü (elogind
+  `Reboot`) zeigte der Splash „Wird ausgeschaltet“ statt „Wird neu
+  gestartet“; `login-und-boot.md` beschreibt für den Neustart vom
+  20.12. (damals über `reboot`) „Wird neu gestartet“. Die Entscheidung
+  trifft `shutdown.d/05-niwoe-splash.sh` über `[ -x /etc/runit/reboot ]`.
+  Ursache nicht geklärt; Punkt für das Paket `niwoe-boot`.
+- **Rauchtest nach dem Neustart:** Login, Hub, Sperren und Entsperren,
+  Bildschirmfoto-Werkzeug, Terminal; keine Warnungen oder Fehler in
+  `shell.log` und `polkit.log`; niri nur die bekannten Hinweise
+  (`locale1`, vblank).
+- **Weitere Beobachtungen:** Der erste Klick auf das Ein/Aus-Symbol der
+  Leiste nach dem Schließen der Einstellungen mit Esc öffnet das
+  Statusmenü nicht, erst der zweite (mehrfach gesehen, nicht weiter
+  untersucht). „Alle aktualisieren“ bleibt sichtbar, aber gesperrt, wenn
+  alles aktuell ist (DESIGN: Nicht Verfügbares ausblenden). Der
+  Hub-Treffer „Updates“ zeigt ein Sonnensymbol, die Seitenleiste ein
+  Kreispfeil. niri führt `spawn` nicht aus, solange die Sitzung gesperrt
+  ist (Neustart des polkit-Agenten erst nach dem Entsperren). Das
+  Protokoll von `niwoe-pkgd` geht über `vlogger` an syslog; in der VM
+  läuft kein syslog, es ist also nicht nachlesbar.
+- **polkit-Dialog im Phase-4-Design** (`fc2e328`, `402f9aa`, Regel in
+  `DESIGN.md` „Passwortdialog (polkit)“): Offscreen dunkel/hell in vier
+  Zuständen (`vollupdate/polkit-offscreen/`), in der VM mit
+  `pkexec /usr/bin/true` gesehen (leer, Eingabe, falsches Passwort, Esc;
+  `vollupdate/polkit-vorher-nachher.png`). Das volle Update selbst lief
+  noch mit dem alten Dialog (`07-polkit-dialog.png`).
+- **Nicht geprüft:** „Abbrechen“ nach Beginn des Entpackens (wegen H1
+  gestrichen); Update mit Snapshot auf Btrfs-`/`; Selbst-Update von xbps;
+  Konfigurationsfehler; der neue polkit-Dialog im hellen Modus in der VM
+  (nur offscreen).
 
 ### Offen
 
@@ -110,6 +189,10 @@ Beschreibung, Rechte, Bedrohungsmodell und Snapshot: `update-dienst.md`.
 | Paket `sl` | zweimal installiert und entfernt | nicht installiert, ist es wieder nicht |
 | polkit-Testregel | `/etc/polkit-1/rules.d/49-niwoe-pkgd-test.rules` | angelegt und wieder entfernt |
 | Btrfs-Loop-Image | `/var/tmp`, eingehängt unter `/mnt/niwoe-btrfs-test` | angelegt und wieder entfernt |
+| Pakete `glib`, `linux6.18` | 2.88.3_3, 6.18.69_1 (volles Update über die Seite) | 2.88.3_2, 6.18.68_1 (alter Kernel liegt noch in `/boot`) |
+| polkit-Agent | `/usr/local/bin/niwoe-polkit-agent` (neuer Dialog) | alte Fassung als `niwoe-polkit-agent.vor-vollupdate` |
+| SysRq aus | `/etc/sysctl.d/90-niwoe-vm-sysrq.conf` (`kernel.sysrq = 0`), wirkt ab Start | stand nach jedem Neustart wieder auf dem Kernel-Standard |
+| Sicherung | `~/VMs/sicherung/niwoe-void.vor-vollupdate.qcow2`, `…_VARS.vor-vollupdate.qcow2`, `….vor-vollupdate.xml` (auf dem Host) | – |
 
 ## Reste: Hub, Statusmenü, Einstellungen, Boot → Login (20.12.2026)
 
