@@ -30,6 +30,9 @@ input {
 
 // --- Anordnung der Fenster ----------------------------------------------------
 layout {
+    // Behind the wallpaper: the base colour of boot and login (#0b0f17),
+    // so the first frame of the session is not niri's grey.
+    background-color "#0b0f17"
     gaps 16
     center-focused-column "never"
 
