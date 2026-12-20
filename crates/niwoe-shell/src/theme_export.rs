@@ -16,6 +16,8 @@
 //!   them only with `QT_QPA_PLATFORMTHEME=qt6ct`, which the session sets.
 //! - KDE programs: `kdeglobals` in `~/.config/niwoe/toolkit`, which the
 //!   session puts first in `XDG_CONFIG_DIRS`.
+//! - kitty: `~/.config/kitty/niwoe-theme.conf` for the active mode; running
+//!   kitty windows reload it at once (`kitty.rs`).
 //!
 //! Written at start, on a mode switch and when the cursor changes. GTK and
 //! libadwaita programs follow at once (GIO watches the keyfile, see
@@ -24,6 +26,7 @@
 mod gsettings;
 mod gtk;
 mod kde;
+mod kitty;
 mod palette;
 mod qt;
 #[cfg(test)]
@@ -85,6 +88,7 @@ pub(crate) fn export_theme(theme: &ThemeConfig, cursor: Cursor) {
     gsettings::write(&config, theme, cursor);
     qt::write(&config, theme);
     kde::write(&toolkit_dir(&config), theme);
+    kitty::write(&config, theme);
     tracing::info!(
         "theme_export: GTK and Qt files written (light={})",
         theme.appearance_is_light()
