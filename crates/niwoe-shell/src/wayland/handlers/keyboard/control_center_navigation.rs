@@ -31,6 +31,17 @@ fn escape_target(app_picker: bool, display_modes: bool, workspace_details: bool)
     }
 }
 
+/// The focus target after `current` among `count` targets, wrapping; with
+/// nothing focused, the first (or the last, going backwards).
+fn next_focus(current: Option<usize>, count: usize, backwards: bool) -> usize {
+    let count = count.max(1);
+    match current {
+        Some(index) => (index + if backwards { count - 1 } else { 1 }) % count,
+        None if backwards => count - 1,
+        None => 0,
+    }
+}
+
 impl NiwoeShell {
     pub(super) fn control_center_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) -> bool {
         if !self.control_center_visible() {
@@ -48,32 +59,8 @@ impl NiwoeShell {
             return true;
         }
         if let Some(index) = self.settings.control_center_nav.sidebar_focus {
-            match key {
-                Keysym::Tab | Keysym::ISO_Left_Tab => {
-                    self.settings.control_center_nav.sidebar_focus = None;
-                    self.settings.control_center_nav.widget_focus = None;
-                }
-                Keysym::Up | Keysym::Down | Keysym::Left | Keysym::Right => {
-                    self.settings.control_center_nav.sidebar_focus = Some(next_page(
-                        index,
-                        matches!(key, Keysym::Up | Keysym::Left),
-                        pages().count(),
-                    ));
-                    self.draw_launcher(qh, RepaintReason::Keyboard);
-                    return true;
-                }
-                Keysym::Return | Keysym::KP_Enter | Keysym::space => {
-                    if let Some(page) = pages().nth(index) {
-                        self.navigate_control_center_page(qh, page);
-                    }
-                    return true;
-                }
-                Keysym::Escape => {
-                    self.settings.control_center_nav.sidebar_focus = None;
-                    self.draw_launcher(qh, RepaintReason::Keyboard);
-                    return true;
-                }
-                _ => return true,
+            if let Some(handled) = self.sidebar_key(qh, index, key) {
+                return handled;
             }
         }
         if !self.launcher.settings_open {
@@ -83,28 +70,7 @@ impl NiwoeShell {
             return false;
         }
         if key == Keysym::Escape {
-            match escape_target(
-                self.default_apps.picker_open.is_some(),
-                self.settings.display_mode_dropdown_open.is_some(),
-                self.settings.category == crate::settings_view::SettingsCategory::Workspaces
-                    && self.workspace_settings.open.is_some(),
-            ) {
-                Dismiss::AppPicker => self.dispatch_widget_action(
-                    qh,
-                    crate::widget_action::WidgetAction::DefaultAppsClosePicker,
-                ),
-                Dismiss::DisplayModes => {
-                    self.settings.display_mode_dropdown_open = None;
-                    self.draw_launcher(qh, RepaintReason::Keyboard);
-                }
-                Dismiss::WorkspaceDetails => {
-                    self.close_workspace_details();
-                    self.settings.control_center_nav.widget_focus = None;
-                    self.draw_launcher(qh, RepaintReason::Keyboard);
-                }
-                Dismiss::Page => return false,
-            }
-            return true;
+            return self.dismiss_settings_selection(qh);
         }
         if !matches!(
             key,
@@ -118,16 +84,81 @@ impl NiwoeShell {
         ) {
             return false;
         }
+        self.settings_widget_key(qh, key);
+        true
+    }
+
+    /// A key while the sidebar has the focus: `Some(handled)` when it was
+    /// the sidebar's, `None` when Tab hands the focus on to the page.
+    fn sidebar_key(&mut self, qh: &QueueHandle<Self>, index: usize, key: Keysym) -> Option<bool> {
+        match key {
+            Keysym::Tab | Keysym::ISO_Left_Tab => {
+                self.settings.control_center_nav.sidebar_focus = None;
+                self.settings.control_center_nav.widget_focus = None;
+                return None;
+            }
+            Keysym::Up | Keysym::Down | Keysym::Left | Keysym::Right => {
+                self.settings.control_center_nav.sidebar_focus = Some(next_page(
+                    index,
+                    matches!(key, Keysym::Up | Keysym::Left),
+                    pages().count(),
+                ));
+                self.draw_launcher(qh, RepaintReason::Keyboard);
+            }
+            Keysym::Return | Keysym::KP_Enter | Keysym::space => {
+                if let Some(page) = pages().nth(index) {
+                    self.navigate_control_center_page(qh, page);
+                }
+            }
+            Keysym::Escape => {
+                self.settings.control_center_nav.sidebar_focus = None;
+                self.draw_launcher(qh, RepaintReason::Keyboard);
+            }
+            _ => {}
+        }
+        Some(true)
+    }
+
+    /// Esc on a settings page closes what is open on it first; false when
+    /// nothing is, so Esc leaves the page.
+    fn dismiss_settings_selection(&mut self, qh: &QueueHandle<Self>) -> bool {
+        match escape_target(
+            self.default_apps.picker_open.is_some(),
+            self.settings.display_mode_dropdown_open.is_some(),
+            self.settings.category == crate::settings_view::SettingsCategory::Workspaces
+                && self.workspace_settings.open.is_some(),
+        ) {
+            Dismiss::AppPicker => self.dispatch_widget_action(
+                qh,
+                crate::widget_action::WidgetAction::DefaultAppsClosePicker,
+            ),
+            Dismiss::DisplayModes => {
+                self.settings.display_mode_dropdown_open = None;
+                self.draw_launcher(qh, RepaintReason::Keyboard);
+            }
+            Dismiss::WorkspaceDetails => {
+                self.close_workspace_details();
+                self.settings.control_center_nav.widget_focus = None;
+                self.draw_launcher(qh, RepaintReason::Keyboard);
+            }
+            Dismiss::Page => return false,
+        }
+        true
+    }
+
+    /// Tab, the arrows, Enter and Space on the controls of a settings page:
+    /// move the focus, or run the focused control.
+    fn settings_widget_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) {
         let (width, height) = self.launcher_content_size();
         let tree = self.settings_widget_tree(width, height);
         let viewport = niwoe_ui::PixelSize { width, height };
         let Ok(layout) = niwoe_ui::compute_layout(tree.as_ref(), viewport) else {
-            return true;
+            return;
         };
         let targets = crate::widget_traversal::focus_targets(tree.as_ref(), &layout, viewport);
         if targets.is_empty() {
             self.settings.control_center_nav.widget_focus = None;
-            return true;
+            return;
         }
         let current = self
             .settings
@@ -142,17 +173,10 @@ impl NiwoeShell {
             }
         } else {
             let backwards = matches!(key, Keysym::ISO_Left_Tab | Keysym::Up);
-            let next = match current {
-                Some(index) => {
-                    (index + if backwards { targets.len() - 1 } else { 1 }) % targets.len()
-                }
-                None if backwards => targets.len() - 1,
-                None => 0,
-            };
+            let next = next_focus(current, targets.len(), backwards);
             self.settings.control_center_nav.widget_focus = Some(targets[next].0);
         }
         self.draw_launcher(qh, RepaintReason::Keyboard);
-        true
     }
 }
 
@@ -166,6 +190,15 @@ mod tests {
         assert_eq!(escape_target(true, true, true), Dismiss::AppPicker);
         assert_eq!(escape_target(false, false, true), Dismiss::WorkspaceDetails);
         assert_eq!(escape_target(false, false, false), Dismiss::Page);
+    }
+    #[test]
+    fn widget_focus_starts_at_either_end_and_wraps() {
+        assert_eq!(next_focus(None, 4, false), 0);
+        assert_eq!(next_focus(None, 4, true), 3);
+        assert_eq!(next_focus(Some(3), 4, false), 0);
+        assert_eq!(next_focus(Some(0), 4, true), 3);
+        assert_eq!(next_focus(Some(1), 4, false), 2);
+        assert_eq!(next_focus(Some(2), 4, true), 1);
     }
     #[test]
     fn keyboard_traverses_every_visible_page_and_wraps_in_both_directions() {
