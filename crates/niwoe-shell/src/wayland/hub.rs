@@ -56,16 +56,15 @@ impl NiwoeShell {
                 .position(|r| r.target == target)
                 .or_else(|| (!rows.is_empty()).then_some(0))
         } else {
-            let (tiles, rows) = self.hub_rest_items();
-            (0..tiles + rows + CHIPS + LINKS)
+            (0..self.hub_rest_order().len())
                 .find(|&i| self.rest_target(i).as_ref() == Some(&target))
         };
         self.launcher.hub_hovered = None;
     }
 
-    /// Tiles and window rows at rest.
-    fn hub_rest_items(&self) -> (usize, usize) {
-        crate::hub_view::rest_items(self.bar.pinned_apps.len(), self.compositor.windows.len())
+    /// The keyboard order at rest.
+    fn hub_rest_order(&self) -> crate::hub_view::RestOrder {
+        crate::hub_view::RestOrder::new(self.bar.pinned_apps.len(), self.compositor.windows.len())
     }
 
     /// Read the device card's values on the first open; they do not change.
@@ -192,8 +191,13 @@ impl NiwoeShell {
                 self.hub.selected = if listing {
                     next_result(self.hub.selected, self.hub_results().len(), key)
                 } else {
-                    let (tiles, rows) = self.hub_rest_items();
-                    next_rest(self.hub.selected, tiles, rows + CHIPS + LINKS, key)
+                    let order = self.hub_rest_order();
+                    next_rest(
+                        self.hub.selected,
+                        order.tiles,
+                        order.len() - order.tiles,
+                        key,
+                    )
                 };
             }
             _ => {
@@ -211,10 +215,10 @@ impl NiwoeShell {
         true
     }
 
-    /// The target of a tile or window row at rest.
+    /// The target of a stop at rest.
     fn rest_target(&self, index: usize) -> Option<Target> {
-        let (tiles, rows) = self.hub_rest_items();
-        crate::hub_view::rest_target(index, tiles, rows, &self.compositor.windows)
+        self.hub_rest_order()
+            .target(index, &self.compositor.windows)
     }
 
     pub(crate) fn hub_pointer(
@@ -323,12 +327,8 @@ fn next_result(current: Option<usize>, count: usize, key: Keysym) -> Option<usiz
     })
 }
 
-/// Move over the tiles (a grid) and the window rows (a list) at rest.
-/// The settings row's entries, after the tiles and windows in keyboard order.
-const CHIPS: usize = crate::hub_view::SETTINGS_CHIPS.len();
-/// "Tastenkürzel ›" and "Alle Einstellungen ›", after the settings row.
-const LINKS: usize = crate::hub_view::LINKS.len();
-
+/// Move over the tiles (a grid), then the other stops at rest (a list, see
+/// `RestOrder`).
 fn next_rest(current: Option<usize>, tiles: usize, rows: usize, key: Keysym) -> Option<usize> {
     let count = tiles + rows;
     if count == 0 {
@@ -385,5 +385,46 @@ mod tests {
         assert_eq!(next_rest(Some(7), 8, 3, Keysym::Right), Some(8));
         assert_eq!(next_rest(Some(10), 8, 3, Keysym::Down), Some(0));
         assert_eq!(next_rest(Some(0), 0, 0, Keysym::Down), None);
+    }
+
+    /// Tab walks every stop at rest once, "Alle Programme ›" right after
+    /// the tiles, and Shift+Tab walks back the same way.
+    #[test]
+    fn tab_reaches_every_link_at_rest() {
+        let windows: Vec<_> = (0..5)
+            .map(|i| crate::wayland::WindowInfo {
+                id: format!("w{i}"),
+                workspace: 1,
+                title: String::new(),
+                app_id: None,
+                minimized: false,
+            })
+            .collect();
+        let order = crate::hub_view::RestOrder::new(8, windows.len());
+        let others = order.len() - order.tiles;
+        let mut seen = Vec::new();
+        let mut at = None;
+        for _ in 0..order.len() {
+            at = next_rest(at, order.tiles, others, Keysym::Tab);
+            seen.push(order.target(at.unwrap(), &windows).unwrap());
+        }
+        assert_eq!(seen[order.tiles], Target::AllApps);
+        for target in [
+            Target::AllApps,
+            Target::AllWindows,
+            Target::SettingsHome,
+            Target::Settings(crate::settings_view::SettingsCategory::Shortcuts),
+        ] {
+            assert!(seen.contains(&target), "{target:?} not reached by Tab");
+        }
+        assert_eq!(next_rest(at, order.tiles, others, Keysym::Tab), Some(0));
+        let mut back = Vec::new();
+        let mut at = None;
+        for _ in 0..order.len() {
+            at = next_rest(at, order.tiles, others, Keysym::ISO_Left_Tab);
+            back.push(order.target(at.unwrap(), &windows).unwrap());
+        }
+        back.reverse();
+        assert_eq!(back, seen);
     }
 }

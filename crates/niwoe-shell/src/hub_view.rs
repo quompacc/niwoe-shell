@@ -180,39 +180,8 @@ pub(crate) const SETTINGS_CHIPS: [SettingsCategory; H.chip_columns as usize] = [
     SettingsCategory::Power,
 ];
 
-/// Program tiles and window rows at rest. In keyboard order the settings
-/// row follows them.
-pub(crate) fn rest_items(input_pinned: usize, windows: usize) -> (usize, usize) {
-    (
-        input_pinned.min(H.tiles()),
-        windows.min(H.window_rows as usize),
-    )
-}
-
-/// What item `index` at rest opens: a tile, a window row (by `windows`) or
-/// a settings entry.
-pub(crate) fn rest_target(
-    index: usize,
-    tiles: usize,
-    rows: usize,
-    windows: &[WindowInfo],
-) -> Option<Target> {
-    if index < tiles {
-        Some(Target::Pinned(index))
-    } else if index < tiles + rows {
-        windows
-            .get(index - tiles)
-            .map(|w| Target::Window(w.id.clone()))
-    } else if index < tiles + rows + SETTINGS_CHIPS.len() {
-        Some(Target::Settings(SETTINGS_CHIPS[index - tiles - rows]))
-    } else {
-        LINKS
-            .get(index - tiles - rows - SETTINGS_CHIPS.len())
-            .cloned()
-    }
-}
-
-/// What a click at rest lands on; `index` counts tiles, then windows.
+/// What a click at rest lands on: its place in the keyboard order and its
+/// target.
 pub(crate) fn hit_rest(
     x: i32,
     y: i32,
@@ -222,27 +191,29 @@ pub(crate) fn hit_rest(
 ) -> Option<(Option<usize>, Target)> {
     let l = layout(width);
     let inside = |r: &Rect| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
-    let (tiles, rows) = rest_items(pinned, windows.len());
-    if inside(&l.all_apps) {
-        return Some((None, Target::AllApps));
+    let order = RestOrder::new(pinned, windows.len());
+    let at = |index: usize| Some((Some(index), order.target(index, windows)?));
+    if inside(&link_area(l.all_apps)) {
+        return at(order.all_apps());
     }
-    let links = tiles + rows + SETTINGS_CHIPS.len();
     for (i, rect) in [l.shortcuts_link, l.all_settings].iter().enumerate() {
         if inside(&link_area(*rect)) {
-            return Some((Some(links + i), LINKS[i].clone()));
+            return at(order.link(i));
         }
     }
     if let Some(i) = l.chips.iter().position(inside) {
-        return Some((Some(tiles + rows + i), Target::Settings(SETTINGS_CHIPS[i])));
+        return at(order.chip(i));
     }
-    if windows.len() > rows && inside(&l.all_windows) {
-        return Some((None, Target::AllWindows));
+    if let Some(index) = order.all_windows() {
+        if inside(&link_area(l.all_windows)) {
+            return at(index);
+        }
     }
-    if let Some(i) = l.tiles[..tiles].iter().position(inside) {
-        return Some((Some(i), Target::Pinned(i)));
+    if let Some(i) = l.tiles[..order.tiles].iter().position(inside) {
+        return at(i);
     }
-    let i = l.rows[..rows].iter().position(inside)?;
-    Some((Some(tiles + i), Target::Window(windows[i].id.clone())))
+    let i = l.rows[..order.rows].iter().position(inside)?;
+    at(order.row(i))
 }
 
 pub(crate) fn draw_hub(
@@ -360,10 +331,14 @@ fn draw_tile(
 }
 
 fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink) {
-    let (tiles, rows) = rest_items(input.pinned.len(), input.windows.len());
+    let order = RestOrder::new(input.pinned.len(), input.windows.len());
+    let (tiles, rows) = (order.tiles, order.rows);
     let marked = |i: usize| input.selected == Some(i) || input.hovered == Some(i);
 
     section_label(pm, l.apps_label, "Programme", ink);
+    if marked(order.all_apps()) {
+        fill(pm, link_area(l.all_apps), ink.selected, H.row_radius);
+    }
     text_at(
         pm,
         ALL_APPS,
@@ -392,7 +367,10 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         &format!("Offene Fenster · {count}"),
         ink,
     );
-    if count > rows {
+    if let Some(index) = order.all_windows() {
+        if marked(index) {
+            fill(pm, link_area(l.all_windows), ink.selected, H.row_radius);
+        }
         text_at(
             pm,
             ALL_WINDOWS,
@@ -404,7 +382,7 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
     }
     for (i, (rect, w)) in l.rows.iter().zip(input.windows).take(rows).enumerate() {
         let focused = input.focused_window == Some(w.id.as_str());
-        if marked(tiles + i) || focused {
+        if marked(order.row(i)) || focused {
             fill(pm, *rect, ink.selected, H.row_radius);
         }
         let place = crate::hub_state::workspace_label(w.workspace, input.workspaces);
@@ -452,7 +430,6 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
     }
 
     section_label(pm, l.settings_label, "Einstellungen", ink);
-    let links = tiles + rows + SETTINGS_CHIPS.len();
     for (i, (rect, label)) in [
         (l.shortcuts_link, SHORTCUTS),
         (l.all_settings, ALL_SETTINGS),
@@ -460,13 +437,13 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
     .into_iter()
     .enumerate()
     {
-        if marked(links + i) {
+        if marked(order.link(i)) {
             fill(pm, link_area(rect), ink.selected, H.row_radius);
         }
         text_at(pm, label, rect.x, rect, BODY - 1.0, ink.accent);
     }
     for (i, (rect, page)) in l.chips.iter().zip(SETTINGS_CHIPS).enumerate() {
-        draw_chip(pm, *rect, marked(tiles + rows + i), page, ink);
+        draw_chip(pm, *rect, marked(order.chip(i)), page, ink);
     }
 
     section_label(pm, l.device_label, "Dieses Gerät", ink);
@@ -516,6 +493,9 @@ fn group_label(pm: &mut PixmapMut<'_>, rect: Rect, group: Group, ink: &Ink) {
 
 #[path = "hub_view/device.rs"]
 mod device;
+#[path = "hub_view/order.rs"]
+mod order;
+pub(crate) use order::RestOrder;
 #[path = "hub_view/rows.rs"]
 mod rows;
 use rows::*;

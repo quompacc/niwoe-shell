@@ -91,6 +91,7 @@ fn layout_fills_the_card_without_overlaps() {
 fn clicks_at_rest_hit_tiles_windows_and_links() {
     let l = layout(W);
     let wins = windows(5);
+    let order = RestOrder::new(8, wins.len());
     let at = |r: Rect| (r.x + r.width / 2, r.y + r.height / 2);
     let (x, y) = at(l.tiles[5]);
     assert_eq!(
@@ -99,45 +100,41 @@ fn clicks_at_rest_hit_tiles_windows_and_links() {
     );
     // A tile without a pinned program is empty.
     assert_eq!(hit_rest(x, y, W, 3, &wins), None);
-    // The settings row follows tiles and windows in keyboard order.
     let (x, y) = at(l.chips[2]);
     assert_eq!(
         hit_rest(x, y, W, 8, &wins),
-        Some((Some(8 + 3 + 2), Target::Settings(SETTINGS_CHIPS[2])))
+        Some((Some(order.chip(2)), Target::Settings(SETTINGS_CHIPS[2])))
     );
     // The links beside the settings heading follow the settings row.
+    let empty = RestOrder::new(0, 0);
     let (x, y) = at(l.shortcuts_link);
     assert_eq!(
         hit_rest(x, y, W, 0, &[]),
         Some((
-            Some(SETTINGS_CHIPS.len()),
+            Some(empty.link(0)),
             Target::Settings(SettingsCategory::Shortcuts)
         ))
     );
     let (x, y) = at(l.all_settings);
     assert_eq!(
         hit_rest(x, y, W, 0, &[]),
-        Some((Some(SETTINGS_CHIPS.len() + 1), Target::SettingsHome))
-    );
-    assert_eq!(
-        rest_target(8 + 3 + SETTINGS_CHIPS.len(), 8, 3, &wins),
-        Some(Target::Settings(SettingsCategory::Shortcuts))
-    );
-    assert_eq!(
-        rest_target(8 + 3 + SETTINGS_CHIPS.len() + 2, 8, 3, &wins),
-        None
+        Some((Some(empty.link(1)), Target::SettingsHome))
     );
     let (x, y) = at(l.rows[1]);
     assert_eq!(
         hit_rest(x, y, W, 8, &wins),
-        Some((Some(9), Target::Window("w1".into())))
+        Some((Some(order.row(1)), Target::Window("w1".into())))
     );
+    // The heading links have their place in the keyboard order too.
     let (x, y) = at(l.all_apps);
-    assert_eq!(hit_rest(x, y, W, 8, &wins), Some((None, Target::AllApps)));
+    assert_eq!(
+        hit_rest(x, y, W, 8, &wins),
+        Some((Some(order.all_apps()), Target::AllApps))
+    );
     let (x, y) = at(l.all_windows);
     assert_eq!(
         hit_rest(x, y, W, 8, &wins),
-        Some((None, Target::AllWindows))
+        Some((order.all_windows(), Target::AllWindows))
     );
     // "Alle anzeigen" only appears when windows are left over.
     assert_eq!(hit_rest(x, y, W, 8, &windows(2)), None);
@@ -260,7 +257,7 @@ fn hub_draws_shortcut_results_and_links() {
         .iter()
         .position(|r| r.group == Group::Shortcuts)
         .unwrap();
-    let rest_link = 8 + 2 + SETTINGS_CHIPS.len();
+    let rest_link = RestOrder::new(8, 2).link(0);
     for (name, searching, selected) in [
         ("search-shortcuts", true, Some(first_shortcut)),
         ("rest-links", false, Some(rest_link)),
