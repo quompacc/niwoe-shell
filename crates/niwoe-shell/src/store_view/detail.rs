@@ -45,11 +45,11 @@ pub(super) fn build(
         if run.cancellable && !run.cancel_requested {
             actions.push(ActionButton::new(Some(ids::CANCEL), "Abbrechen", false));
         }
-        note = format!(
-            "{} {} %",
-            text::phase_label(&run.phase),
-            (run.fraction * 100.0).round() as u32
-        );
+        // No "0 %" while the password is asked for.
+        note = match (run.fraction * 100.0).round() as u32 {
+            0 => text::phase_label(&run.phase).to_string(),
+            percent => format!("{} {percent} %", text::phase_label(&run.phase)),
+        };
     } else if program.is_installed() {
         if program.app.is_some() {
             actions.push(ActionButton::new(Some(ids::LAUNCH), "Öffnen", true));
