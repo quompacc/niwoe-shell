@@ -43,6 +43,7 @@ pub struct TargetFacts {
 impl Dialog {
     pub(super) fn refresh_texts(&mut self) {
         self.texts.target = self.target_facts();
+        let blocked = self.trouble.is_some() || self.stuck();
         let ext = (self.purpose == Purpose::Save)
             .then(|| self.filter_extension())
             .flatten();
@@ -57,7 +58,6 @@ impl Dialog {
             self.label.clone()
         };
         t.accept_on = !matches!(b.accept(), Outcome::Nothing);
-        let blocked = self.trouble.is_some() || self.hold.is_some();
         match &self.purpose {
             Purpose::Open => {}
             Purpose::Folder => {

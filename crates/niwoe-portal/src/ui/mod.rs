@@ -149,14 +149,19 @@ impl Ui {
             .map(PathBuf::from)
             .unwrap_or_else(|| "/".into());
         let host = host::find(&ask.app_id);
-        let app = if ask.app_id.is_empty() {
+        // Without a parent window the caller may have no window at all;
+        // the focused one would then name the wrong program.
+        let has_parent = !matches!(ask.parent, crate::portal::Parent::None);
+        let app = if ask.app_id.is_empty() && has_parent {
             host.as_ref()
                 .and_then(|h| h.app_id.clone())
                 .unwrap_or_default()
         } else {
             ask.app_id.clone()
         };
-        let start = recent::file().and_then(|f| recent::load(&f, &app));
+        let start = recent::file()
+            .filter(|_| !app.is_empty())
+            .and_then(|f| recent::load(&f, &app));
         let mut window = Window::open(ask, id, wl, style, &wl.qh, home, host.as_ref(), start);
         window.app_id = app;
         wl.flush();
@@ -349,7 +354,7 @@ impl Ui {
             return;
         };
         let mut window = self.windows.swap_remove(i);
-        if matches!(answer, Answer::Files { .. }) {
+        if matches!(answer, Answer::Files { .. }) && !window.app_id.is_empty() {
             // The next dialog of this program opens here.
             let dir = &window.dialog.browser.dir;
             if let Some(Err(e)) = recent::file().map(|f| recent::store(&f, &window.app_id, dir)) {

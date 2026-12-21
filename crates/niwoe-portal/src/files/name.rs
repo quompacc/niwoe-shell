@@ -74,16 +74,48 @@ pub fn split(name: &str) -> (&str, &str) {
 }
 
 /// The extension a filter stands for: its first plain "*.ext" pattern.
+/// GTK sends patterns case-blind ("*.[tT][xX][tT]"); those count as plain.
 pub fn extension(filter: &Filter) -> Option<String> {
     filter.rules.iter().find_map(|rule| match rule {
-        Rule::Glob(glob) => {
-            let ext = glob.strip_prefix('*')?;
-            let plain =
-                ext.starts_with('.') && ext.len() > 1 && !ext[1..].contains(['*', '?', '[', '.']);
-            plain.then(|| ext.to_owned())
-        }
+        Rule::Glob(glob) => plain_extension(glob.trim().strip_prefix("*.")?),
         Rule::Mime(_) => None,
     })
+}
+
+/// Whether `ext` (".html") is one of the filter's plain extensions.
+pub fn has_extension(filter: &Filter, ext: &str) -> bool {
+    filter.rules.iter().any(|rule| match rule {
+        Rule::Glob(glob) => glob
+            .trim()
+            .strip_prefix("*.")
+            .and_then(plain_extension)
+            .is_some_and(|e| e.eq_ignore_ascii_case(ext)),
+        Rule::Mime(_) => false,
+    })
+}
+
+/// ".txt" for "txt" or "[tT][xX][tT]"; nothing for other patterns.
+fn plain_extension(glob: &str) -> Option<String> {
+    let mut ext = String::from(".");
+    let mut chars = glob.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '[' => {
+                let group: String = chars.by_ref().take_while(|&c| c != ']').collect();
+                let mut letters = group.chars();
+                let (a, b) = (letters.next()?, letters.next());
+                // One letter in its two cases, or a lone character.
+                let same = b.is_none_or(|b| a.to_lowercase().eq(b.to_lowercase()));
+                if letters.next().is_some() || !same {
+                    return None;
+                }
+                ext.extend(a.to_lowercase());
+            }
+            '*' | '?' | ']' | '.' | '/' => return None,
+            c => ext.push(c),
+        }
+    }
+    (ext.len() > 1).then_some(ext)
 }
 
 /// `name` with `ext` (".pdf") instead of its own extension.
@@ -96,7 +128,13 @@ pub fn with_extension(name: &str, ext: &str) -> String {
 /// free.
 pub fn keep_both(name: &str, taken: impl Fn(&str) -> bool) -> String {
     let (stem, ext) = split(name);
-    (2..)
+    // "Notizen (2)" goes on with 3, not to "Notizen (2) (2)".
+    let (stem, first) = stem
+        .strip_suffix(')')
+        .and_then(|s| s.rsplit_once(" ("))
+        .and_then(|(base, n)| Some((base, n.parse::<u32>().ok()? + 1)))
+        .unwrap_or((stem, 2));
+    (first..)
         .map(|n| format!("{stem} ({n}){ext}"))
         .find(|candidate| !taken(candidate))
         .unwrap_or_else(|| name.to_owned())
@@ -144,6 +182,12 @@ mod tests {
         let pdf = Filter::new("PDF", [(0, "*.pdf".into()), (1, "application/pdf".into())]);
         assert_eq!(extension(&pdf).as_deref(), Some(".pdf"));
         let any = Filter::new("Alle", [(0, "*".into())]);
+        let gtk = Filter::new("Text", [(0, "*.[tT][xX][tT]".into())]);
+        assert_eq!(extension(&gtk).as_deref(), Some(".txt"));
+        let odd = Filter::new("Bilder", [(0, "*.[jp][pn]g".into())]);
+        assert_eq!(extension(&odd), None);
+        let web = Filter::new("Web", [(0, "*.htm".into()), (0, "*.html".into())]);
+        assert!(has_extension(&web, ".html") && !has_extension(&web, ".txt"));
         assert_eq!(extension(&any), None);
         assert_eq!(with_extension("Bericht.odt", ".pdf"), "Bericht.pdf");
         assert_eq!(with_extension("Bericht", ".pdf"), "Bericht.pdf");
@@ -153,6 +197,11 @@ mod tests {
     fn both_are_kept_under_a_free_name() {
         let taken = |n: &str| ["a (2).pdf", "Neuer Ordner"].contains(&n);
         assert_eq!(keep_both("a.pdf", taken), "a (3).pdf");
+        assert_eq!(keep_both("Notizen (2).txt", |_| false), "Notizen (3).txt");
+        assert_eq!(
+            keep_both("Liste (alt).txt", |_| false),
+            "Liste (alt) (2).txt"
+        );
         assert_eq!(new_folder(taken), "Neuer Ordner 2");
     }
 }

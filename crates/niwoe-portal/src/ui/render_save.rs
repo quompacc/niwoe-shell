@@ -74,12 +74,12 @@ fn field_text(
     }
 }
 
-/// The fill of selected text: the accent, quiet.
+/// The fill of selected text: the accent, soft.
 fn paint_mark(p: Palette) -> Color {
-    FileDialog::selected(Palette {
-        text: p.accent,
-        ..p
-    })
+    Color {
+        a: niwoe_tokens::Hub::DEFAULT.accent_alpha,
+        ..p.accent
+    }
 }
 
 /// "Name", the field and the type pill.

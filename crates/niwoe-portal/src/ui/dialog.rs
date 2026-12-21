@@ -95,6 +95,8 @@ pub struct Dialog {
     pub name: Field,
     pub name_focus: bool,
     pub own_extension: bool,
+    /// The extension the app proposed, taken again by a type that fits it.
+    pub first_extension: String,
     /// The field of a folder being made, and what went wrong with it.
     pub new_folder: Option<Field>,
     pub new_folder_error: Option<String>,
@@ -174,6 +176,7 @@ impl Dialog {
             name: Field::default(),
             name_focus: false,
             own_extension: false,
+            first_extension: String::new(),
             new_folder: None,
             new_folder_error: None,
             confirm: None,

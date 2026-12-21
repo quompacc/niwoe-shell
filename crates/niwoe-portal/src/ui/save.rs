@@ -89,8 +89,9 @@ impl Dialog {
         if text.trim().is_empty() {
             text = format!("Unbenannt{}", ext.as_deref().unwrap_or(""));
         }
-        self.own_extension = ext.is_some_and(|e| name::split(&text).1 != e);
         self.name.set(&text);
+        self.first_extension = name::split(&text).1.to_owned();
+        self.own_extension = self.own_extension_now();
         let stem = name::split(&text).0.len();
         self.name.select(0, stem);
         self.name_focus = true;
@@ -99,9 +100,13 @@ impl Dialog {
     /// The extension the chosen filter stands for (".pdf").
     pub fn filter_extension(&self) -> Option<String> {
         let b = &self.browser;
-        b.filter
-            .and_then(|i| b.filters.get(i))
-            .and_then(name::extension)
+        let filter = b.filter.and_then(|i| b.filters.get(i))?;
+        // The name's own one when it fits the type (".html" of ".htm, .html").
+        let own = name::split(&self.name.text).1;
+        if !own.is_empty() && name::has_extension(filter, own) {
+            return Some(own.to_ascii_lowercase());
+        }
+        name::extension(filter)
     }
 
     /// The folder an answer goes to: the chosen folder, else the open one.
@@ -136,9 +141,14 @@ impl Dialog {
         });
     }
 
+    /// The folder cannot be read; an empty one is no hindrance.
+    pub(super) fn stuck(&self) -> bool {
+        self.hold.is_some() && self.browser.error.is_some()
+    }
+
     /// What keeps saving here, if anything.
     pub(super) fn find_trouble(&self) -> Option<Trouble> {
-        if !self.saving() || self.hold.is_some() {
+        if !self.saving() || self.stuck() {
             return None;
         }
         if let Some(space) = self.space.as_ref().filter(|s| !s.writable) {
@@ -210,7 +220,20 @@ impl Dialog {
         if self.purpose != Purpose::Save || self.own_extension {
             return;
         }
-        if let Some(ext) = self.filter_extension() {
+        let b = &self.browser;
+        let Some(filter) = b.filter.and_then(|i| b.filters.get(i)) else {
+            return;
+        };
+        let has = |ext: &str| !ext.is_empty() && name::has_extension(filter, ext);
+        if has(name::split(&self.name.text).1) {
+            return;
+        }
+        let ext = if has(&self.first_extension) {
+            Some(self.first_extension.clone())
+        } else {
+            name::extension(filter)
+        };
+        if let Some(ext) = ext {
             let renamed = name::with_extension(&self.name.text, &ext);
             let stem = name::split(&renamed).0.len();
             self.name.set(&renamed);
@@ -218,10 +241,18 @@ impl Dialog {
         }
     }
 
+    /// Whether the name's extension is not the chosen type's.
+    fn own_extension_now(&self) -> bool {
+        let b = &self.browser;
+        let ext = name::split(&self.name.text).1;
+        b.filter
+            .and_then(|i| b.filters.get(i))
+            .is_some_and(|f| name::extension(f).is_some() && !name::has_extension(f, ext))
+    }
+
     /// After the name was edited.
     fn name_edited(&mut self) {
-        let ext = self.filter_extension();
-        self.own_extension = ext.is_some_and(|e| name::split(&self.name.text).1 != e);
+        self.own_extension = self.own_extension_now();
         self.relayout();
     }
 
@@ -343,7 +374,7 @@ impl Dialog {
 
     /// The main button while saving.
     pub fn save(&mut self) -> Action {
-        if self.trouble.is_some() || self.hold.is_some() {
+        if self.trouble.is_some() || self.stuck() {
             return Action::Redraw;
         }
         let dir = self.target_dir();
@@ -392,7 +423,8 @@ pub fn short_path(dir: &Path, home: &Path) -> String {
     let name = place_name(dir, home);
     match dir.parent() {
         Some(parent) if dir != home => format!("{} › {name}", place_name(parent, home)),
-        _ => name,
+        // The home folder shows where it lives.
+        _ => dir.to_string_lossy().into_owned(),
     }
 }
 

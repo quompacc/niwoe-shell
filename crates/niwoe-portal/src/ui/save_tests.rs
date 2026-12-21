@@ -287,3 +287,40 @@ fn preview_saving() {
     });
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn an_empty_folder_still_takes_the_file() {
+    let dir = folder("empty");
+    let mut d = saving(&dir, &options("a.pdf"), false);
+    let g = d.browser.reload();
+    d.browser.receive(g, Vec::new(), true, None);
+    d.relayout();
+    assert!(d.hold.is_some());
+    assert!(d.texts.accept_on);
+    assert!(matches!(d.key(Key::Enter, none(), ""), Action::Answer(_)));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_type_takes_back_the_proposed_extension() {
+    let dir = folder("back");
+    let mut o = options("Seite.html");
+    o.filters = vec![
+        Filter::new(
+            "Web",
+            [
+                (0, "*.[hH][tT][mM]".into()),
+                (0, "*.[hH][tT][mM][lL]".into()),
+            ],
+        ),
+        Filter::new("Text", [(0, "*.[tT][xX][tT]".into())]),
+    ];
+    let mut d = saving(&dir, &o, false);
+    assert!(!d.own_extension);
+    assert_eq!(d.texts.filter, "Web (.html)");
+    d.activate(Target::Menu(1));
+    assert_eq!(d.name.text, "Seite.txt");
+    d.activate(Target::Menu(0));
+    assert_eq!(d.name.text, "Seite.html");
+    let _ = std::fs::remove_dir_all(dir);
+}

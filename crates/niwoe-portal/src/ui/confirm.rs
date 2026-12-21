@@ -108,7 +108,10 @@ impl Confirm {
         };
         let mut c = Confirm::new(
             title,
-            format!("{clash} von {} gibt es in „{place}“ schon.", names.len()),
+            match names.iter().find(|n| dir.join(n).exists()) {
+                Some(one) if clash == 1 => format!("„{one}“ gibt es in „{place}“ schon."),
+                _ => format!("{clash} von {} gibt es in „{place}“ schon.", names.len()),
+            },
             "Ersetzen überschreibt sie; „Beide behalten“ speichert sie mit einer Nummer im \
              Namen."
                 .into(),
