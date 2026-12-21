@@ -142,7 +142,13 @@ pub fn build(
             .collect();
         take(&mut ids.iter())
     };
-    rest.sort_by_key(|p| p.name.to_lowercase());
+    // Text editors first: they show any file's content ("Trotzdem öffnen
+    // mit", board 07), then by name.
+    let reads_text = |id: &str| {
+        apps.get(&format!("{id}.desktop"))
+            .is_some_and(|a| a.mime_types.iter().any(|m| m == "text/plain"))
+    };
+    rest.sort_by_key(|p| (!reads_text(&p.id), p.name.to_lowercase()));
     // What the store has for the type and is not installed yet (by name
     // or by the desktop ID's last part).
     let installed = |e: &niwoe_catalog::Entry| {
@@ -227,7 +233,8 @@ mod tests {
         let db = MimeDb::default();
         let c = build("application/zip", &[], &db, &apps, &assoc);
         assert!(!c.any());
-        assert_eq!(c.store[0].package, "xarchiver");
+        assert_eq!(c.store[0].package, "file-roller");
+        assert_eq!(c.rest[0].id, "featherpad", "text editors first");
         assert_eq!(c.rest.len(), 3);
         let _ = std::fs::remove_dir_all(dir);
     }

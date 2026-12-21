@@ -84,7 +84,7 @@ fn a_type_finds_its_programs_then_those_of_its_family() {
     };
     assert_eq!(names("image/x-xcf", &[])[0], "gimp");
     assert!(names("image/x-xcf", &[]).contains(&"loupe".to_string()));
-    assert_eq!(names("application/zip", &[]), ["xarchiver", "file-roller"]);
+    assert_eq!(names("application/zip", &[]), ["file-roller", "xarchiver"]);
     // A shell script is text: the text editors.
     assert_eq!(
         names("application/x-shellscript", &["text/plain"])[0],
