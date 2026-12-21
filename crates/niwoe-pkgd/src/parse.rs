@@ -279,6 +279,25 @@ pub fn is_kernel(name: &str) -> bool {
     }
 }
 
+/// NIWOE packages that do not run in the session: the package service
+/// (started on demand, gone when idle), login and boot, data and tools.
+/// Updating them needs no new login.
+fn outside_the_session(name: &str) -> bool {
+    matches!(
+        name,
+        "niwoe-pkgd"
+            | "niwoe-greeter"
+            | "niwoe-greetd"
+            | "niwoe-greeter-session"
+            | "niwoe-boot"
+            | "niwoe-splash"
+            | "niwoe-repo-key"
+            | "niwoe-ctl"
+            | "niwoe-catalog"
+            | "niwoe-screenshot"
+    )
+}
+
 pub fn effect_of(name: &str) -> Effect {
     if is_kernel(name)
         || matches!(
@@ -290,7 +309,7 @@ pub fn effect_of(name: &str) -> Effect {
     } else if matches!(
         name,
         "niri" | "mesa" | "mesa-dri" | "pipewire" | "wireplumber" | "xwayland-satellite"
-    ) || name.starts_with("niwoe")
+    ) || (name.starts_with("niwoe") && !outside_the_session(name))
         || name.starts_with("xdg-desktop-portal")
     {
         Effect::Relogin

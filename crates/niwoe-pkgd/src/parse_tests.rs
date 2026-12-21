@@ -209,6 +209,10 @@ fn kernels_and_session_parts() {
     assert_eq!(effect_of("glibc"), Effect::Restart);
     assert_eq!(effect_of("niri"), Effect::Relogin);
     assert_eq!(effect_of("niwoe-shell"), Effect::Relogin);
+    assert_eq!(effect_of("niwoe-polkit-agent"), Effect::Relogin);
+    // The package service is started on demand: no new login for it.
+    assert_eq!(effect_of("niwoe-pkgd"), Effect::None);
+    assert_eq!(effect_of("niwoe-greeter"), Effect::None);
     assert_eq!(effect_of("cairo"), Effect::None);
     assert_eq!(
         restart_reason(&["cairo".into(), "linux6.18".into()]),
