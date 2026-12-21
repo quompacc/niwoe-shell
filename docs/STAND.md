@@ -3,6 +3,64 @@
 Stand: 21.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Eigener Dateidialog: Schritte 8 und 9 gebaut (21.12.2026)
+
+Nach `PLAN.md`, Abschnitt 4 (Standardprogramme), Schritte 8 („Öffnen mit“,
+Tafel 07) und 9 (Seite „Standard-Apps“, Tafel 08), vom Nutzer zusammen
+freigegeben. Keine neuen externen Abhängigkeiten. In der VM gesehen
+(dunkel und hell), nicht auf echter Hardware.
+
+- **„Öffnen mit“ (AppChooser)** im Portal: „Empfohlen“ (Standard zuerst,
+  Programme, die den Typ nennen), „Weitere Programme“ (Familie des Typs,
+  die von der App gesendeten), „Alle Programme zeigen“, Karte „Im Store
+  suchen“ mit Beispielen aus dem Katalog. Schalter „Immer für <Typ>
+  verwenden“ gilt für den einzelnen Typ: schreibt `mimeapps.list` über
+  niwoe-mime (Default + Added Associations) und setzt im Permission-Store
+  des Portals (`desktop-used-apps`) den Zähler, damit das nächste
+  OpenURI/OpenFile ohne Rückfrage öffnet (in der VM geprüft).
+  `UpdateChoices` lädt die Liste neu. Fenster 600×780 (Tokens).
+- **Kein passendes Programm:** Hinweis, „AUS DEM STORE · SIGNIERT“ mit
+  Programmen aus `crates/niwoe-catalog/typen.tsv` (neu: Typ → Pakete),
+  „Installieren“ über `org.niwoe.Packages1` (polkit-Passwort wie im
+  Store) mit Fortschritt; danach öffnet das neue Programm die Datei von
+  selbst (in der VM mit Xarchiver geprüft, Paket danach entfernt). „Im
+  Store weitersuchen“ öffnet den Store im Hub über `niwoe-ctl store
+  search <Typ>`; der Store findet Programme jetzt auch über ihre Typen
+  (ZIP, PDF, XCF). „Trotzdem öffnen mit“: Texteditoren zuerst.
+- **Shell:** Wo eine Datei-Mitteilung „Kein Programm zum Öffnen gefunden“
+  meldete, fragt sie jetzt das Portal (`OpenURI.OpenFile` mit `ask`); die
+  alte Meldung bleibt nur, wenn das Portal nicht erreichbar ist. Gebaut,
+  in der VM nicht ausgelöst (dort hat jeder Typ einer Datei-Mitteilung ein
+  Programm); derselbe Aufruf ist über `portal_probe open-with` geprüft.
+- **Aktiviert:** `AppChooser=niwoe;gtk;` in
+  `system/xdg-desktop-portal/niri-portals.conf` und in der VM.
+- **Seite „Standard-Apps“** (Schritt 9, eigener Agent, gemergt): neun
+  Gruppen in zwei Spalten mit Herkunft „Vorgabe von NIWOE“ / „Von dir
+  gewählt“, Aufklappen mit Kandidaten, „fehlt“ mit Store-Pille, „Alle
+  Dateitypen einzeln ›“, „Auf Vorgaben zurücksetzen“ (entfernt nur die
+  eigenen Standard-Einträge der Typen der Seite). Eigene mimeapps-Logik
+  der Seite durch niwoe-mime ersetzt. Vorgaben in
+  `system/xdg/niwoe-mimeapps.list` (→ `/etc/xdg/niwoe-mimeapps.list`).
+
+**Offen für niwoe-os bzw. zur Entscheidung:**
+
+- Platzhalter in den Vorgaben: Firefox für `mailto` (kein Mailprogramm in
+  der Paketauswahl), FeatherPad als Texteditor, Archive ohne Vorgabe.
+- `XDG_CURRENT_DESKTOP`: niri setzt `niri`. `niwoe-mimeapps.list` lesen
+  nur die Shell, das Portal und Programme, die die Shell startet
+  (`NIWOE`). gio im Portal-Frontend und von niri gestartete Programme
+  lesen sie nicht: nach „Zurücksetzen“ fiel PDF in der VM unter `niri`
+  auf Firefox zurück (unter `NIWOE` richtig Papers). Wege: (a)
+  `environment { XDG_CURRENT_DESKTOP "NIWOE:niri" }` in der niri-config
+  (Portal-Konfiguration dann `niwoe-portals.conf` prüfen), (b) die Datei
+  zusätzlich als `niri-mimeapps.list` installieren.
+- Xarchiver aus Void öffnet ZIP nur mit `unzip`; File Roller steht darum
+  jetzt zuerst. Zip-Unterstützung der Archivprogramme in niwoe-os prüfen.
+- Mehrzahl in „Immer für PDF-Dokument verwenden“ (die Beschreibung aus
+  shared-mime-info ist Einzahl).
+- Nach „Im Store weitersuchen“ bekommt der noch offene Dialog die Tastatur
+  nicht von selbst zurück (Klick nötig).
+
 ## Eigener Dateidialog: Schritte 6 und 7 gebaut (21.12.2026)
 
 Nach `PLAN.md`, Abschnitt 5, Schritte 6 (Vorschau) und 7 (Suche, Zuletzt

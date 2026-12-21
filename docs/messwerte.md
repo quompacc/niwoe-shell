@@ -513,3 +513,16 @@ Schritte 6 und 7: Vorschau, Miniaturen, Suche.
 
 Zeiten aus dem Log des Portals (`search done … ms=`). Nicht gemessen:
 Zeit bis zur ersten Miniatur, RSS über mehrere Stunden.
+
+Schritte 8 und 9: „Öffnen mit“ und Standard-Apps.
+
+| Wert | Messung |
+|---|---|
+| Vom Öffnen des Fensters bis zur fertigen Programmliste (Log) | 15–34 ms |
+| RSS mit offenem „Öffnen mit“ (PDF, Symbole geladen) | 28,1 MB (Spitze 28,1 MB) |
+| RSS nach dem Schließen | 22,0 MB |
+| CPU im Leerlauf, „Öffnen mit“ offen, Zeiger still, 10 s | 0 Ticks |
+| Threads | 5 |
+| Installieren aus dem Dialog (Xarchiver, 1 Paket) bis zur Liste mit dem neuen Programm, mit Passworteingabe per QMP | 9,1 s |
+
+Nicht gemessen: Installation größerer Programme, RSS über mehrere Stunden.
