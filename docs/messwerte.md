@@ -498,3 +498,18 @@ Schritt 5: Speichern, Rückfrage, Ordner wählen.
 | CPU im Leerlauf, Speichern-Dialog offen, Zeiger still, 10 s | 0 Ticks |
 | Threads | 4 |
 | Abfrage bei niri beim Öffnen | eine (`Windows`), danach keine |
+
+Schritte 6 und 7: Vorschau, Miniaturen, Suche.
+
+| Wert | Messung |
+|---|---|
+| RSS, Raster mit 86 Bildern (56 kleine PNG/SVG, 30 Bildschirmfotos bis 1920×1080), bis zum Ende geblättert | 49,8 MB (Spitze 49,8 MB) |
+| dasselbe nach dem Öffnen der großen Vorschau | 49,6 MB |
+| CPU im Leerlauf, Raster mit Miniaturen offen, Zeiger still, 10 s | 0 Ticks |
+| Namenssuche ohne Treffer in `/usr/share` (130 969 Einträge), Cache warm | 44–49 ms |
+| dasselbe nach `drop_caches` (kalt) | 176 ms |
+| Suche „notiz“ im persönlichen Ordner (144 Einträge ohne versteckte Ordner) | unter 1 ms |
+| Threads | 5 (dazu `portal-preview`) |
+
+Zeiten aus dem Log des Portals (`search done … ms=`). Nicht gemessen:
+Zeit bis zur ersten Miniatur, RSS über mehrere Stunden.

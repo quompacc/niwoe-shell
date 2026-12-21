@@ -3,6 +3,86 @@
 Stand: 21.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Eigener Dateidialog: Schritte 6 und 7 gebaut (21.12.2026)
+
+Nach `PLAN.md`, Abschnitt 5, Schritte 6 (Vorschau) und 7 (Suche, Zuletzt
+verwendet, Lesezeichen) mit den Tafeln 01–03 und 09, vom Nutzer zusammen
+freigegeben. Commits 25385bb (Maße), b93c928 (Vorschau), 143aa06 (Suche,
+Zuletzt verwendet, Lesezeichen, kleine offene Punkte), b29a811
+(Nachbesserungen aus dem VM-Test). Keine neuen Abhängigkeiten: `image`,
+`png`, `resvg` waren schon im Workspace; MD5 ist eine kleine eigene
+Umsetzung mit den RFC-Werten und dem Beispiel der Thumbnail-Spezifikation
+als Tests.
+
+- Vorschau rechts: PNG/JPEG/WebP (`image`, mit Grenzen für Größe und
+  Pixel), SVG (`resvg`), Textanfang (4 KiB, UTF-8-sicher, Zeilenzahl bis
+  1 MiB), alles andere aus `~/.cache/thumbnails/{normal,large,x-large,
+  xx-large}` (MD5 der GLib-URI, `Thumb::URI` und `Thumb::MTime` geprüft),
+  sonst das Symbol. Abmessungen bzw. „· N Zeilen“ in den Fakten.
+- Miniaturen in den Rasterkacheln, eigener Faden `portal-preview`,
+  neueste Anfrage zuerst, alte Listings werden verworfen, Zwischenspeicher
+  höchstens 160 Bilder. Leertaste = große Vorschau, Leertaste/Esc/Klick
+  schließt, Pfeile blättern weiter.
+- Suche (nur Namen): Feld in der Werkzeugleiste („In „X“ suchen“),
+  Tippen im Öffnen-Dialog oder Strg+F startet sie. Bereich „Persönlicher
+  Ordner“ / „Nur in „X““, Treffer mit Fundstelle im Akzent und dem Ort
+  darunter, „N Treffer · Namen“, höchstens 500 Treffer, versteckte nur mit
+  dem Schalter. Arbeitsfaden, jede neue Eingabe bricht die alte Suche ab.
+  ↓ zum ersten Treffer, Alt+Enter zeigt den Ordner, Esc leert. Keine
+  Treffer: Zustand aus Tafel 09 mit „Im persönlichen Ordner suchen“ und
+  „Suche leeren“.
+- „Zuletzt verwendet“ in der Seitenleiste: `recently-used.xbel` ohne
+  XML-Crate gelesen, nur vorhandene Dateien, nach Nutzung sortiert
+  (Spalte „Verwendet“). Gewählte und gespeicherte Dateien trägt der Dialog
+  dort nach wie GTK (neue Datei, umbenennen); vorhandene Einträge bekommen
+  nur neue Zeiten, der Rest bleibt Byte für Byte.
+- Lesezeichen: Strg+D (markierter Ordner, sonst der offene) oder
+  Rechtsklick auf einen Ordner (Seitenleiste, Liste, Pfad) → „Lesezeichen
+  hinzufügen/entfernen“; `~/.config/gtk-3.0/bookmarks` atomar, alle
+  offenen Dialoge bekommen die neuen Orte.
+- Kleine Punkte: „Neuer Ordner“ (und sein Hinweis) fehlt in
+  schreibgeschützten Ordnern, Strg+Umschalt+N tut dort nichts; freier
+  Platz wird neu gelesen, wenn der Ordner verschwindet; Rückfrage und
+  Kontextmenü werfen Schatten aus `Elevation` (CARD bzw. ISLAND).
+- `ui/mod.rs` war über 600 Zeilen: die Antworten des Arbeitsfadens stehen
+  jetzt in `ui/worker_side.rs`.
+
+In der VM gesehen (Release-Build, dunkel und hell, Bilder
+`scratchpad/portal/vm/s7-*.png`):
+
+- Loupe: Raster mit Miniaturen (86 Bilder, PNG und SVG), Abmessungen
+  rechts, große Vorschau mit Leertaste, Suche „bild-1“ im Ordner, Treffer
+  geöffnet.
+- Papers: PDF-Vorschau rechts und im Raster aus dem Thumbnail-Cache.
+  **Ehrlich:** In der VM gibt es keinen Thumbnail-Dienst; die vier
+  Thumbnails habe ich mit `papers-thumbnailer` erzeugt und `Thumb::URI`/
+  `Thumb::MTime` von Hand eingetragen, so wie tumbler es täte. Danach
+  wieder gelöscht.
+- „Zuletzt verwendet“ zeigt die von Loupe, Papers und dem Dialog
+  eingetragenen Dateien; GLib liest unsere Einträge und schreibt sie
+  weiter (geprüft in der Datei).
+- Strg+D legte das Lesezeichen „Anleitungen“ an, Rechtsklick → „Lesezeichen
+  entfernen“ nahm es wieder heraus.
+- FeatherPad: Suche „umzug“ im persönlichen Ordner, Textvorschau mit
+  12 Zeilen; „Nichts gefunden“ mit beiden Knöpfen in `/usr/share`.
+  „Speichern unter“ in `/usr/share`: kein „Neuer Ordner“.
+- Testdaten (Testbilder, Textdatei, Thumbnails, `gtk-3.0`) wieder
+  entfernt, Programme beendet, Modus dunkel wie vorgefunden.
+
+Offen bzw. bewusst weggelassen:
+
+- tumbler per D-Bus anstoßen: weggelassen. tumbler fehlt in der VM und
+  kommt erst mit niwoe-os; ohne Dienst wäre der Code ungetestet. Bis dahin
+  erscheinen PDF-Vorschauen nur, wenn ein anderes Programm Thumbnails
+  angelegt hat.
+- Seitenzahl bei PDF: weggelassen (bräuchte einen PDF-Leser).
+- Textvorschau in der UI-Schrift: `niwoe_scene` bietet keine
+  Festbreitenschrift; Tabulatoren werden zu vier Leerzeichen.
+- Auswerfen von Wechseldatenträgern: offen. udisks2 ist in der VM nicht
+  installiert, ohne Dienst bräuchte das Aushängen Sonderrechte; das Symbol
+  ist da, der Knopf kommt mit udisks2 in niwoe-os.
+- Inhaltssuche: nein (Entscheidung des Nutzers).
+
 ## Eigener Dateidialog: Entwurf abgenommen (21.12.2026)
 
 Der Nutzer zum Entwurf (9 Tafeln hell/dunkel, Plan in
