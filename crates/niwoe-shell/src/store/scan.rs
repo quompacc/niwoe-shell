@@ -120,18 +120,19 @@ pub(crate) fn request(force: bool, max_age: Duration) {
                 return false;
             }
             s.state = ScanState::Loading;
-            if force {
-                // Sizes and plans change with what is installed.
-                s.details.clear();
-            }
             true
         })
         .unwrap_or(false);
     if start {
-        spawn("niwoe-store-scan", || {
+        spawn("niwoe-store-scan", move || {
             let scan = run_scan();
             change(|s| {
                 s.scanned_at = Some(Instant::now());
+                if force {
+                    // Sizes and plans change with what is installed; the
+                    // open page asks again.
+                    s.details.clear();
+                }
                 match scan {
                     Some(scan) => {
                         s.scan = Some(Arc::new(scan));

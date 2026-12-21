@@ -62,11 +62,27 @@ impl NiwoeShell {
     pub(crate) fn poll_store(&mut self, qh: &QueueHandle<Self>) {
         if self.store.take_news() {
             self.store.rebuild(&self.launcher.state.apps);
+            self.request_store_detail();
             if self.store.open || (self.hub_visible() && self.hub_listing()) {
                 self.launcher.dirty = true;
                 self.draw_launcher(qh, RepaintReason::Ipc);
             }
         }
+    }
+
+    /// The open program's details, once per read of the packages.
+    fn request_store_detail(&self) {
+        let Some(package) = self.store.detail.as_deref() else {
+            return;
+        };
+        if self.store.details.contains_key(package)
+            || self.store.scan_state == crate::store::scan::ScanState::Loading
+        {
+            return;
+        }
+        let installed = crate::store::programs::find(&self.store.programs, package)
+            .is_some_and(crate::store::Program::is_installed);
+        crate::store::scan::request_detail(package, installed);
     }
 
     /// The package service finished a run: what is installed changed.
