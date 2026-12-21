@@ -3,6 +3,30 @@
 Stand: 21.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Eigener Dateidialog: Entwurf abgenommen (21.12.2026)
+
+Der Nutzer zum Entwurf (9 Tafeln hell/dunkel, Plan in
+`~/Projekte/niwoe-entwuerfe/dateidialog/PLAN.md`, Artefakt „NIWOE
+Dateidialog“): „ich finde alles super. Deutlich besser als das was jetzt
+unter linux zu sehen ist.“ Damit gelten die Empfehlungen zu den offenen
+Punkten:
+
+1. Dialog als Glas wie Hub und Store.
+2. PDF-Vorschau aus dem Thumbnail-Cache; tumbler kommt als Paket in
+   niwoe-os. Kein Rust-Crate für PDF.
+3. MIME-Erkennung mit eigenem kleinem Leser (shared-mime-info), kein
+   `xdg-mime`-Crate.
+4. Suche nur nach Namen.
+5. Vorgaben für Texteditor, Archive und mailto: entscheidet sich mit der
+   Paketauswahl in niwoe-os; bis dahin FeatherPad als Platzhalter.
+6. „Immer verwenden“ gilt für den einzelnen Dateityp.
+7. Installieren direkt aus „Öffnen mit“ (Passwort wie im Store).
+8. `GTK_USE_PORTAL=1` in der Sitzung.
+9. Musik und Videos in der Seitenleiste nur, wenn der Ordner Inhalt hat.
+
+Neue Abhängigkeiten sind nicht nötig (smithay-client-toolkit, zbus, image,
+resvg sind schon im Workspace). Bau nach `PLAN.md`, Abschnitt 5.
+
 ## Nächster Schritt: Mittwoch, 23.12.2026
 
 Der Nutzer hat am 20.12.2026 entschieden, wegen des Wochenlimits (76 %
