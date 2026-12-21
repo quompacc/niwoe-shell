@@ -104,48 +104,38 @@ fn preview_png() {
         return;
     };
     niwoe_scene::fonts::load("Inter 11");
-    use std::collections::HashMap;
-    let names = |packages: &str, count: &str| {
-        HashMap::from([
-            ("packages".to_string(), packages.to_string()),
-            ("count".to_string(), count.to_string()),
-        ])
-    };
     let cases = [
         (
             "installieren-1",
             "org.niwoe.packages.install",
-            names("gnome-mines", "1"),
+            "Zum Installieren von gnome-mines ist das Passwort eines Administrators nötig.",
         ),
         (
             "installieren-3",
             "org.niwoe.packages.install",
-            names("gimp, inkscape, gnome-mines", "3"),
+            "Zum Installieren von gimp, inkscape, gnome-mines ist das Passwort eines \
+             Administrators nötig.",
         ),
         (
             "entfernen",
             "org.niwoe.packages.remove",
-            names("gnome-mines", "1"),
+            "Zum Entfernen von gnome-mines samt allem, was nur dafür gebraucht wurde, ist das \
+             Passwort eines Administrators nötig.",
         ),
-        ("aktualisieren", "org.niwoe.packages.update", names("", "0")),
+        ("aktualisieren", "org.niwoe.packages.update", ""),
         (
             "fremd-pkexec",
             "org.freedesktop.policykit.exec",
-            HashMap::new(),
+            "Authentication is needed to run `/usr/bin/true' as the super user",
         ),
     ];
     for name in ["dark", "light"] {
         let theme = theme(name);
-        for (state, action, details) in &cases {
-            let wording = crate::wording::describe(
-                action,
-                "Authentication is needed to run `/usr/bin/true' as the super user",
-                details,
-                crate::wording::catalog_name,
-            );
+        for (state, action, message) in cases {
+            let wording = crate::wording::describe(action, message, crate::wording::catalog_name);
             let title = title_line(&wording.title);
             let message = message_lines(&wording.paragraphs);
-            let (len, status) = if *state == "entfernen" {
+            let (len, status) = if state == "entfernen" {
                 (0, Status::Failed)
             } else {
                 (3, Status::Idle)

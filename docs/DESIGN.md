@@ -298,9 +298,11 @@ Seit 20.12.2026 in der Sprache der Sperrkarte (`niwoe-scene`), Maße in
   installieren“, „Minen entfernen“ (ein Paket, mit dem deutschen Namen aus
   dem Store-Katalog, sonst dem Paketnamen), „3 Programme installieren“,
   „Aktualisierungen installieren“, „Nach Aktualisierungen suchen“. Der
-  Agent baut ihn aus der Aktion und polkits Details `packages`/`count`
-  (`wording.rs`); in den Titel kommt nur ein geprüfter Paketname, sonst
-  „Programme installieren“. Darunter ein Satz („Zum Installieren ist das
+  Agent baut ihn aus der Aktion und den Paketnamen, die polkit in die
+  Meldung der `.policy` einsetzt (polkitd reicht die Details von
+  `niwoe-pkgd` nicht an den Agenten weiter; `wording.rs`, ein Test hält
+  die Sätze gleich mit der Datei). In den Titel kommt nur ein geprüfter
+  Paketname, sonst „Programme installieren“. Darunter ein Satz („Zum Installieren ist das
   Passwort eines Administrators nötig.“) und „Paket: gnome-mines“ bzw.
   „Pakete: a, b, c“: die Paketnamen bleiben sichtbar (Befund M4), jeder
   Absatz höchstens drei Zeilen. Fremde Aktionen (z. B. pkexec): Titel

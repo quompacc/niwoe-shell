@@ -61,7 +61,6 @@ impl AppState {
         let wording = crate::wording::describe(
             &req.action_id,
             &req.message,
-            &req.details,
             crate::wording::catalog_name,
         );
         self.active = Some(ActiveAuth {

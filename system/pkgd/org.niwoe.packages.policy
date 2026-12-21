@@ -7,9 +7,10 @@
      details: the names asked for, cut, and their number); polkit fills
      them in before the dialog shows the message. polkit has no plural
      forms, so the messages name the packages without counting them and
-     read right for one and for many. NIWOE's own agent builds its title
-     and sentence from the same details (crates/niwoe-polkit/src/wording.rs);
-     these messages are for other agents. -->
+     read right for one and for many. polkitd does not pass the details
+     on to the agent, so NIWOE's agent reads the names out of these
+     messages for its title (crates/niwoe-polkit/src/wording.rs, a test
+     holds the install and remove sentences to this file). -->
 <policyconfig>
   <vendor>NIWOE</vendor>
 
