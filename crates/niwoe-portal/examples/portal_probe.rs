@@ -3,6 +3,7 @@
 //!
 //!   portal_probe open-file [close-after-secs]
 //!   portal_probe save-file [close-after-secs]
+//!   portal_probe save-files [close-after-secs]          (two files)
 //!   portal_probe open-uri <uri> [close-after-secs]     (ask=true: "Öffnen mit")
 //!
 //! With `close-after-secs` the probe withdraws its request
@@ -61,12 +62,18 @@ async fn run(args: &[String]) -> zbus::Result<()> {
             options.insert("current_name", Value::from("Notiz.txt"));
             ("save-file", args.get(1))
         }
+        Some("save-files") => {
+            // Byte strings with their NUL, as GTK sends them.
+            let files = vec![b"Notizen.txt\0".to_vec(), b"Einkauf.txt\0".to_vec()];
+            options.insert("files", Value::from(files));
+            ("save-files", args.get(1))
+        }
         Some("open-uri") => {
             options.insert("ask", Value::from(true));
             ("open-uri", args.get(2))
         }
         _ => {
-            eprintln!("usage: portal_probe open-file|open-folder|save-file|open-uri <uri> [close-after-secs]");
+            eprintln!("usage: portal_probe open-file|open-folder|save-file|save-files|open-uri <uri> [close-after-secs]");
             std::process::exit(2);
         }
     };
@@ -85,6 +92,11 @@ async fn run(args: &[String]) -> zbus::Result<()> {
                 &body,
             )
             .await?
+        }
+        "save-files" => {
+            let body = ("", "Probe: mehrere speichern", options);
+            let iface = "org.freedesktop.portal.FileChooser";
+            call(&conn, iface, "SaveFiles", &body).await?
         }
         _ => {
             let body = ("", "Probe: öffnen", options);
