@@ -5,118 +5,118 @@
 # Kategorien: internet buero multimedia grafik entwicklung spiele system zubehoer
 # Marken (optional, durch Kommas getrennt): empfohlen, beliebt
 # Reihenfolge innerhalb von „empfohlen“ und „beliebt“ = Reihenfolge der Anzeige.
-firefox	internet	Firefox	Webbrowser	empfohlen
-libreoffice	buero	LibreOffice	Texte, Tabellen, Folien	empfohlen
-gimp	grafik	GIMP	Bildbearbeitung	empfohlen
-vlc	multimedia	VLC	Medienwiedergabe	empfohlen
-thunderbird	internet	Thunderbird	E-Mail und Kalender	beliebt
-inkscape	grafik	Inkscape	Vektorgrafik	beliebt
-krita	grafik	Krita	Malen und Zeichnen	beliebt
-obs	multimedia	OBS Studio	Aufnahme und Streaming	beliebt
-audacity	multimedia	Audacity	Tonbearbeitung	beliebt
-Signal-Desktop	internet	Signal	Nachrichten	beliebt
-blender	grafik	Blender	3D und Animation	beliebt
-papers	buero	Papers	Dokumente ansehen	beliebt
-handbrake	multimedia	HandBrake	Videos umwandeln	beliebt
-vscode	entwicklung	Code – OSS	Editor für Code	beliebt
-chromium	internet	Chromium	Webbrowser
-epiphany	internet	Web	Einfacher Webbrowser
-telegram-desktop	internet	Telegram	Nachrichten
-element-desktop	internet	Element	Chat über Matrix
-nextcloud-client	internet	Nextcloud	Dateien abgleichen
-transmission-gtk	internet	Transmission	BitTorrent
-qbittorrent	internet	qBittorrent	BitTorrent
-deluge-gtk	internet	Deluge	BitTorrent
-filezilla	internet	FileZilla	Dateien per FTP und SFTP
-hexchat	internet	HexChat	IRC-Chat
-evolution	internet	Evolution	E-Mail, Kalender, Kontakte
-remmina	internet	Remmina	Fernzugriff auf andere Rechner
-abiword	buero	AbiWord	Textverarbeitung
-gnumeric	buero	Gnumeric	Tabellenkalkulation
-calibre	buero	Calibre	E-Books verwalten
-foliate	buero	Foliate	E-Books lesen
-evince	buero	Evince	Dokumente ansehen
-okular	buero	Okular	Dokumente ansehen
-zathura	buero	Zathura	Dokumente ansehen, per Tastatur
-xournalpp	buero	Xournal++	Handschriftliche Notizen, PDF kommentieren
-simple-scan	buero	Scanner	Dokumente scannen
-gnucash	buero	GnuCash	Buchhaltung
-homebank	buero	HomeBank	Haushaltsbuch
-mpv	multimedia	mpv	Videowiedergabe
-celluloid	multimedia	Celluloid	Videowiedergabe
-kdenlive	multimedia	Kdenlive	Videoschnitt
-shotcut	multimedia	Shotcut	Videoschnitt
-rhythmbox	multimedia	Rhythmbox	Musik hören und verwalten
-lollypop	multimedia	Lollypop	Musik hören
-strawberry	multimedia	Strawberry	Musiksammlung
-audacious	multimedia	Audacious	Musik hören
-easyeffects	multimedia	Easy Effects	Klangeffekte für PipeWire
-ardour	multimedia	Ardour	Tonstudio
-lmms	multimedia	LMMS	Musik machen
-musescore	multimedia	MuseScore	Noten schreiben
-picard	multimedia	Picard	Musikdateien beschriften
-soundconverter	multimedia	SoundConverter	Audiodateien umwandeln
-darktable	grafik	darktable	Fotos entwickeln, Rohbilder
-rawtherapee	grafik	RawTherapee	Rohbilder bearbeiten
-digikam	grafik	digiKam	Fotos verwalten
-shotwell	grafik	Shotwell	Fotos verwalten
-loupe	grafik	Bildbetrachter	Bilder ansehen
-eog	grafik	Eye of GNOME	Bilder ansehen
-gthumb	grafik	gThumb	Bilder ansehen und ordnen
-scribus	grafik	Scribus	Satz und Layout
-mypaint	grafik	MyPaint	Digital malen
+firefox	internet	Firefox	Freier Webbrowser von Mozilla	empfohlen
+libreoffice	buero	LibreOffice	Texte, Tabellen und Präsentationen	empfohlen
+gimp	grafik	GIMP	Fotos und Bilder bearbeiten	empfohlen
+vlc	multimedia	VLC	Spielt fast jedes Video- und Audioformat	empfohlen
+thunderbird	internet	Thunderbird	E-Mail, Kalender und Adressbuch	beliebt
+inkscape	grafik	Inkscape	Vektorgrafiken und Illustrationen zeichnen	beliebt
+krita	grafik	Krita	Digital malen und zeichnen	beliebt
+obs	multimedia	OBS Studio	Bildschirm aufnehmen und live streamen	beliebt
+audacity	multimedia	Audacity	Tonaufnahmen schneiden und bearbeiten	beliebt
+Signal-Desktop	internet	Signal	Verschlüsselte Nachrichten und Anrufe	beliebt
+blender	grafik	Blender	3D-Modelle, Animation und Rendering	beliebt
+papers	buero	Papers	PDF und andere Dokumente lesen	beliebt
+handbrake	multimedia	HandBrake	Videos in andere Formate umwandeln	beliebt
+vscode	entwicklung	Code – OSS	Quelltext-Editor, freie Fassung von VS Code	beliebt
+chromium	internet	Chromium	Freier Webbrowser, Grundlage von Chrome
+epiphany	internet	Web	Schlichter Webbrowser von GNOME
+telegram-desktop	internet	Telegram	Nachrichten und Gruppen über Telegram
+element-desktop	internet	Element	Verschlüsselter Chat über Matrix
+nextcloud-client	internet	Nextcloud	Dateien mit der eigenen Nextcloud abgleichen
+transmission-gtk	internet	Transmission	Schlichter BitTorrent-Client
+qbittorrent	internet	qBittorrent	BitTorrent-Client mit eingebauter Suche
+deluge-gtk	internet	Deluge	BitTorrent-Client mit Erweiterungen
+filezilla	internet	FileZilla	Dateien per FTP und SFTP übertragen
+hexchat	internet	HexChat	Chatten im IRC
+evolution	internet	Evolution	E-Mail, Kalender, Kontakte und Aufgaben
+remmina	internet	Remmina	Fernzugriff per RDP, VNC und SSH
+abiword	buero	AbiWord	Schlanke Textverarbeitung
+gnumeric	buero	Gnumeric	Schnelle Tabellenkalkulation
+calibre	buero	Calibre	E-Books verwalten und umwandeln
+foliate	buero	Foliate	E-Books angenehm lesen
+evince	buero	Evince	PDF und andere Dokumente ansehen
+okular	buero	Okular	Dokumente ansehen und kommentieren
+zathura	buero	Zathura	Schlanker Dokumentbetrachter für die Tastatur
+xournalpp	buero	Xournal++	Handschriftliche Notizen, PDFs kommentieren
+simple-scan	buero	Scanner	Dokumente und Fotos scannen
+gnucash	buero	GnuCash	Buchhaltung für Haushalt und kleine Firmen
+homebank	buero	HomeBank	Haushaltsbuch für die eigenen Finanzen
+mpv	multimedia	mpv	Schlanker Videoplayer, per Tastatur bedient
+celluloid	multimedia	Celluloid	Einfacher Videoplayer auf Basis von mpv
+kdenlive	multimedia	Kdenlive	Videoschnitt mit mehreren Spuren
+shotcut	multimedia	Shotcut	Videoschnitt für viele Formate
+rhythmbox	multimedia	Rhythmbox	Musiksammlung hören und verwalten
+lollypop	multimedia	Lollypop	Musik hören, nach Alben geordnet
+strawberry	multimedia	Strawberry	Große Musiksammlungen abspielen und ordnen
+audacious	multimedia	Audacious	Leichter Musikplayer
+easyeffects	multimedia	Easy Effects	Equalizer und Klangeffekte für PipeWire
+ardour	multimedia	Ardour	Mehrspur-Tonstudio für Aufnahme und Mischung
+lmms	multimedia	LMMS	Musik am Rechner komponieren
+musescore	multimedia	MuseScore	Noten schreiben und abspielen
+picard	multimedia	Picard	Musikdateien automatisch beschriften
+soundconverter	multimedia	SoundConverter	Audiodateien in andere Formate umwandeln
+darktable	grafik	darktable	Rohbilder entwickeln, Fotos verwalten
+rawtherapee	grafik	RawTherapee	Rohbilder entwickeln und bearbeiten
+digikam	grafik	digiKam	Große Fotosammlungen verwalten
+shotwell	grafik	Shotwell	Fotos importieren und ordnen
+loupe	grafik	Bildbetrachter	Bilder schnell ansehen
+eog	grafik	Eye of GNOME	Klassischer Bildbetrachter von GNOME
+gthumb	grafik	gThumb	Bilder ansehen, ordnen und bearbeiten
+scribus	grafik	Scribus	Satz und Layout für Druckvorlagen
+mypaint	grafik	MyPaint	Malen mit natürlichen Pinseln
 geany	entwicklung	Geany	Schlanke Entwicklungsumgebung
-kate	entwicklung	Kate	Texteditor für Code
-gnome-builder	entwicklung	Builder	Entwicklungsumgebung
-qtcreator	entwicklung	Qt Creator	Entwicklungsumgebung für Qt
-emacs-gtk3	entwicklung	Emacs	Editor
-neovim-qt	entwicklung	Neovim Qt	Neovim mit Fenster
-meld	entwicklung	Meld	Dateien vergleichen und zusammenführen
-gitg	entwicklung	gitg	Git-Verlauf ansehen
-ghex	entwicklung	GHex	Hex-Editor
-sqlitebrowser	entwicklung	DB Browser for SQLite	SQLite-Datenbanken bearbeiten
-gnome-mines	spiele	Minen	Minen räumen
-gnome-2048	spiele	2048	Zahlen schieben
-gnome-sudoku	spiele	Sudoku	Zahlenrätsel
-aisleriot	spiele	Patience	Kartenspiele
-kpat	spiele	KPatience	Kartenspiele
-gnome-chess	spiele	Schach	Schach spielen
-quadrapassel	spiele	Quadrapassel	Fallende Blöcke
-supertuxkart	spiele	SuperTuxKart	Kartrennen
-supertux2	spiele	SuperTux	Jump-and-Run
-0ad	spiele	0 A.D.	Echtzeit-Strategie
-luanti	spiele	Luanti	Klötzchenwelt bauen
-xonotic	spiele	Xonotic	Ego-Shooter
-wesnoth	spiele	Wesnoth	Rundenbasierte Strategie
-hedgewars	spiele	Hedgewars	Rundenbasierte Artillerie
-openttd	spiele	OpenTTD	Transport-Simulation
-gparted	system	GParted	Partitionen bearbeiten
-gnome-disk-utility	system	Laufwerke	Datenträger verwalten
-baobab	system	Speicherbelegung	Belegten Speicher ansehen
-gnome-system-monitor	system	Systemüberwachung	Prozesse und Auslastung
-virt-manager	system	Virtual Machine Manager	Virtuelle Maschinen
-gnome-boxes	system	Boxes	Virtuelle Maschinen, einfach
-wireshark-qt	system	Wireshark	Netzwerkverkehr untersuchen
-bleachbit	system	BleachBit	Speicher aufräumen
-timeshift	system	Timeshift	Sicherungen des Systems
-pavucontrol	system	Lautstärkeregler	Audiogeräte im Detail
-blueman	system	Blueman	Bluetooth-Geräte
-seahorse	system	Passwörter und Schlüssel	Schlüssel verwalten
-dconf-editor	system	dconf-Editor	Einstellungen im Detail
-gnome-calculator	zubehoer	Rechner	Taschenrechner
-galculator	zubehoer	Galculator	Wissenschaftlicher Rechner
-gnome-text-editor	zubehoer	Texteditor	Einfacher Texteditor
-mousepad	zubehoer	Mousepad	Einfacher Texteditor
-FeatherPad	zubehoer	FeatherPad	Einfacher Texteditor
+kate	entwicklung	Kate	Leistungsfähiger Texteditor für Code
+gnome-builder	entwicklung	Builder	Entwicklungsumgebung für GNOME-Programme
+qtcreator	entwicklung	Qt Creator	Entwicklungsumgebung für Qt und C++
+emacs-gtk3	entwicklung	Emacs	Erweiterbarer Editor mit eigenem Fenster
+neovim-qt	entwicklung	Neovim Qt	Neovim in einem eigenen Fenster
+meld	entwicklung	Meld	Dateien und Ordner vergleichen
+gitg	entwicklung	gitg	Git-Verlauf ansehen und durchsuchen
+ghex	entwicklung	GHex	Binärdateien Byte für Byte bearbeiten
+sqlitebrowser	entwicklung	DB Browser for SQLite	SQLite-Datenbanken ansehen und bearbeiten
+gnome-mines	spiele	Minen	Versteckte Minen aufspüren
+gnome-2048	spiele	2048	Zahlen schieben, bis 2048 entsteht
+gnome-sudoku	spiele	Sudoku	Das klassische Zahlenrätsel
+aisleriot	spiele	Patience	Viele Patience-Kartenspiele
+kpat	spiele	KPatience	Patience-Kartenspiele von KDE
+gnome-chess	spiele	Schach	Schach gegen den Rechner oder zu zweit
+quadrapassel	spiele	Quadrapassel	Fallende Blöcke zu Reihen ordnen
+supertuxkart	spiele	SuperTuxKart	Kartrennen mit Tux und Freunden
+supertux2	spiele	SuperTux	Jump-and-Run mit Tux
+0ad	spiele	0 A.D.	Historische Echtzeit-Strategie
+luanti	spiele	Luanti	Welten aus Blöcken bauen und erkunden
+xonotic	spiele	Xonotic	Schneller Ego-Shooter
+wesnoth	spiele	Wesnoth	Rundenbasierte Fantasy-Strategie
+hedgewars	spiele	Hedgewars	Igel im rundenbasierten Artilleriekampf
+openttd	spiele	OpenTTD	Ein Transportimperium aufbauen
+gparted	system	GParted	Partitionen anlegen und ändern
+gnome-disk-utility	system	Laufwerke	Datenträger prüfen und einrichten
+baobab	system	Speicherbelegung	Zeigt, was den Speicher belegt
+gnome-system-monitor	system	Systemüberwachung	Prozesse und Auslastung im Blick
+virt-manager	system	Virtual Machine Manager	Virtuelle Maschinen verwalten
+gnome-boxes	system	Boxes	Virtuelle Maschinen, ganz einfach
+wireshark-qt	system	Wireshark	Netzwerkverkehr mitschneiden und untersuchen
+bleachbit	system	BleachBit	Speicher freiräumen, Spuren löschen
+timeshift	system	Timeshift	System sichern und zurückholen
+pavucontrol	system	Lautstärkeregler	Audiogeräte und Lautstärken im Detail
+blueman	system	Blueman	Bluetooth-Geräte verbinden
+seahorse	system	Passwörter und Schlüssel	GPG- und SSH-Schlüssel verwalten
+dconf-editor	system	dconf-Editor	Versteckte Einstellungen bearbeiten
+gnome-calculator	zubehoer	Rechner	Taschenrechner mit wissenschaftlichem Modus
+galculator	zubehoer	Galculator	Wissenschaftlicher Taschenrechner
+gnome-text-editor	zubehoer	Texteditor	Einfacher Texteditor von GNOME
+mousepad	zubehoer	Mousepad	Schlichter Texteditor von Xfce
+FeatherPad	zubehoer	FeatherPad	Leichter Texteditor auf Qt-Basis
 file-roller	zubehoer	Archivverwaltung	Archive packen und entpacken
-xarchiver	zubehoer	Xarchiver	Archive packen und entpacken
-Thunar	zubehoer	Thunar	Dateien verwalten
-nautilus	zubehoer	Dateien	Dateien verwalten
-pcmanfm	zubehoer	PCManFM	Dateien verwalten
-keepassxc	zubehoer	KeePassXC	Passwörter verwalten
-gnome-clocks	zubehoer	Uhren	Wecker, Stoppuhr, Weltzeit
-gnome-weather	zubehoer	Wetter	Wettervorhersage
-gnome-calendar	zubehoer	Kalender	Termine
-gnome-maps	zubehoer	Karten	Karten und Wege
+xarchiver	zubehoer	Xarchiver	Schlanke Archivverwaltung
+Thunar	zubehoer	Thunar	Schneller Dateimanager von Xfce
+nautilus	zubehoer	Dateien	Dateimanager von GNOME
+pcmanfm	zubehoer	PCManFM	Leichter Dateimanager
+keepassxc	zubehoer	KeePassXC	Passwörter sicher verwalten
+gnome-clocks	zubehoer	Uhren	Wecker, Stoppuhr und Weltzeit
+gnome-weather	zubehoer	Wetter	Wettervorhersage für viele Orte
+gnome-calendar	zubehoer	Kalender	Termine planen und ansehen
+gnome-maps	zubehoer	Karten	Karten, Orte und Wege
 gnome-characters	zubehoer	Zeichen	Sonderzeichen und Emoji finden
 flameshot	zubehoer	Flameshot	Bildschirmfotos mit Markierungen
