@@ -59,6 +59,13 @@ class Descriptions(unittest.TestCase):
         self.assertEqual(m.metadata_license, "CC0-1.0")
         self.assertEqual(m.launchables, ["org.example.App.desktop"])
 
+    def test_namespaced_metainfo_reads(self):
+        doc = metainfo("<p>One.</p>").replace(
+            b"<component ", b'<component xmlns="https://specifications.freedesktop.org/metainfo/1.0" '
+        )
+        m = appstream.read_metainfo("m.xml", doc)
+        self.assertEqual((m.id, m.description), ("org.example.App", ["One."]))
+
     def test_english_when_a_part_lacks_german(self):
         m = appstream.read_metainfo(
             "m.xml",

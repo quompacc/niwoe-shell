@@ -91,7 +91,11 @@ class Metainfo:
 
 def read_metainfo(path, data):
     root = parse_xml(data)
-    if local(root.tag) not in ("component", "application"):
+    # Some files put the elements into the metainfo namespace
+    # (xmlns="https://specifications.freedesktop.org/metainfo/1.0").
+    for element in root.iter():
+        element.tag = local(element.tag)
+    if root.tag not in ("component", "application"):
         raise Refused(f"root element <{local(root.tag)}>")
     return Metainfo(path, root)
 
