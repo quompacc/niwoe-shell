@@ -42,7 +42,6 @@ pub struct Identity {
 pub struct AuthRequest {
     pub action_id: String,
     pub message: String,
-    pub details: HashMap<String, String>,
     pub cookie: String,
     pub identities: Vec<Identity>,
     /// UI loop sends the user's outcome back here. Dropping it (or sending
@@ -117,12 +116,12 @@ impl AgentService {
             pending.insert(cookie.clone(), cancel_tx);
         }
 
-        // polkit sends pkexec's command line only as a caller pid.
-        let details = crate::process_command::with_command_line(details);
+        // The dialog shows polkit's message, not the command or action
+        // (decision of the user, 21.12.2026: only the password is asked).
+        drop(details);
         let req = AuthRequest {
             action_id,
             message,
-            details,
             cookie: cookie.clone(),
             identities: ids,
             reply: reply_tx,

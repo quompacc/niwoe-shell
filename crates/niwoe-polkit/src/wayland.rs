@@ -43,8 +43,6 @@ pub struct ActiveAuth {
     pub message: Vec<String>,
     /// "Anmelden als …".
     pub subline: String,
-    /// Command and action, wrapped once when the request arrives.
-    pub details: Vec<crate::details::Section>,
     pub cookie: String,
     pub identity: Identity,
     pub password: Zeroizing<String>,

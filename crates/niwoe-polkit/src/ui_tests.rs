@@ -7,20 +7,7 @@ fn theme(name: &str) -> ThemeConfig {
     manager.current().config.clone()
 }
 
-fn sections() -> Vec<Section> {
-    vec![
-        Section {
-            label: "Befehl",
-            lines: vec!["/usr/bin/true".into()],
-        },
-        Section {
-            label: "Aktion",
-            lines: vec!["org.niwoe.packages.update".into()],
-        },
-    ]
-}
-
-fn view<'a>(message: &'a [String], details: &'a [Section], len: usize, status: Status) -> View<'a> {
+fn view(message: &[String], len: usize, status: Status) -> View<'_> {
     View {
         title: "Authentifizierung erforderlich",
         subline: "Anmelden als eduard",
@@ -28,7 +15,6 @@ fn view<'a>(message: &'a [String], details: &'a [Section], len: usize, status: S
         password_len: len,
         status,
         hint: "Enter bestätigt · Esc bricht ab",
-        details,
     }
 }
 
@@ -39,14 +25,14 @@ fn px(buf: &[u8], w: u32, x: u32, y: u32) -> [u8; 4] {
 }
 
 #[test]
-fn the_card_grows_with_message_and_details() {
-    let (w0, h0) = card_size(0, &[]);
-    let (w1, h1) = card_size(2, &[]);
-    let (w2, h2) = card_size(2, &sections());
+fn the_card_grows_with_the_message() {
+    let (w0, h0) = card_size(0);
+    let (w1, h1) = card_size(1);
+    let (w2, h2) = card_size(2);
     assert_eq!(w0, AuthDialog::DEFAULT.card_width as u32);
     assert!(w0 == w1 && w1 == w2);
     assert!(h0 < h1 && h1 < h2);
-    let (sw, sh) = surface_size(2, &sections());
+    let (sw, sh) = surface_size(2);
     assert_eq!(
         (sw, sh),
         (w2 + 2 * SHADOW_PAD as u32, h2 + 2 * SHADOW_PAD as u32)
@@ -71,18 +57,11 @@ fn the_card_is_glass_on_a_clear_surface_in_both_modes() {
     let message = message_lines(
         "Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.",
     );
-    let details = sections();
     for name in ["dark", "light"] {
         let theme = theme(name);
-        let (w, h) = surface_size(message.len(), &details);
+        let (w, h) = surface_size(message.len());
         let mut buf = vec![0u8; (w * h * 4) as usize];
-        render(
-            &mut buf,
-            w,
-            h,
-            &theme,
-            &view(&message, &details, 5, Status::Idle),
-        );
+        render(&mut buf, w, h, &theme, &view(&message, 5, Status::Idle));
         // Outside the card and its shadow: nothing.
         assert_eq!(px(&buf, w, 0, 0)[3], 0, "{name}");
         // Just below the card: the shadow, partly transparent.
@@ -101,22 +80,16 @@ fn the_card_is_glass_on_a_clear_surface_in_both_modes() {
 fn a_failed_try_turns_the_pill_frame_into_the_error_colour() {
     let theme = theme("dark");
     let message = message_lines("x");
-    let (w, h) = surface_size(message.len(), &[]);
+    let (w, h) = surface_size(message.len());
     let mut idle = vec![0u8; (w * h * 4) as usize];
     let mut failed = idle.clone();
-    render(
-        &mut idle,
-        w,
-        h,
-        &theme,
-        &view(&message, &[], 0, Status::Idle),
-    );
+    render(&mut idle, w, h, &theme, &view(&message, 0, Status::Idle));
     render(
         &mut failed,
         w,
         h,
         &theme,
-        &view(&message, &[], 0, Status::Failed),
+        &view(&message, 0, Status::Failed),
     );
     assert_ne!(idle, failed);
 }
@@ -130,41 +103,25 @@ fn preview_png() {
         return;
     };
     niwoe_scene::fonts::load("Inter 11");
-    let message = message_lines(
+    let update = message_lines(
         "Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.",
     );
-    let update = vec![Section {
-        label: "Aktion",
-        lines: vec!["org.niwoe.packages.update".into()],
-    }];
-    let pkexec = vec![
-        Section {
-            label: "Befehl",
-            lines: vec!["/usr/bin/xbps-install -Su".into()],
-        },
-        Section {
-            label: "Aktion",
-            lines: vec!["org.freedesktop.policykit.exec".into()],
-        },
-    ];
+    let install = message_lines(
+        "Zum Installieren von 1 Programm(en) ist das Passwort eines Administrators nötig: \
+         gnome-mines",
+    );
     for name in ["dark", "light"] {
         let theme = theme(name);
-        let states: [(&str, &[Section], usize, Status); 4] = [
+        let states: [(&str, &[String], usize, Status); 4] = [
             ("leer", &update, 0, Status::Idle),
             ("eingabe", &update, 8, Status::Idle),
             ("fehler", &update, 0, Status::Failed),
-            ("befehl", &pkexec, 3, Status::Checking),
+            ("installieren", &install, 3, Status::Checking),
         ];
-        for (state, details, len, status) in states {
-            let (w, h) = surface_size(message.len(), details);
+        for (state, message, len, status) in states {
+            let (w, h) = surface_size(message.len());
             let mut buf = vec![0u8; (w * h * 4) as usize];
-            render(
-                &mut buf,
-                w,
-                h,
-                &theme,
-                &view(&message, details, len, status),
-            );
+            render(&mut buf, w, h, &theme, &view(message, len, status));
             let bg = theme.colors.background;
             let mut pic = tiny_skia::Pixmap::new(w, h).unwrap();
             for (dst, src) in pic.data_mut().chunks_mut(4).zip(buf.chunks(4)) {

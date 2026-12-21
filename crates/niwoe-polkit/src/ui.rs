@@ -4,21 +4,22 @@
 // It speaks the lock card's language (`niwoe-scene`, approved draft "NIWOE
 // Boot und Login"): a glass card with frame and the cards' soft shadow, a
 // round accent cushion, the password pill with focus ring and button, one
-// line of help or error below. Sizes in `niwoe_tokens::AuthDialog` and
-// `LockScreen`, colours and radii from the active theme.
+// line of help or error below. Only polkit's message says what is asked
+// for; command and action are not shown (decision of the user,
+// 21.12.2026: "only the password prompt"). Sizes in
+// `niwoe_tokens::AuthDialog` and `LockScreen`, colours and radii from the
+// active theme.
 //
 // The glass is the opaque kind (`Backdrop::Unblurred`): the dialog asks for
 // no blur, so nothing behind it shows through and no window can dress up
 // as part of it.
 
-use niwoe_config::{ThemeConfig, ThemeSurface};
+use niwoe_config::ThemeConfig;
 use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, text, with_alpha};
 use niwoe_scene::{paint_line, paint_pill, FieldText, Style, Tone};
 use niwoe_tokens::{glass_alpha, AuthDialog, Backdrop, Elevation, LockScreen};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
-
-use crate::details::Section;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Status {
@@ -36,7 +37,6 @@ pub struct View<'a> {
     pub password_len: usize,
     pub status: Status,
     pub hint: &'a str,
-    pub details: &'a [Section],
 }
 
 /// Room around the card for its shadow; the surface is this much larger
@@ -47,11 +47,6 @@ pub const SHADOW_PAD: i32 = Elevation::CARD.outer_extent();
 pub fn content_width() -> f32 {
     let d = AuthDialog::DEFAULT;
     (d.card_width - 2 * LockScreen::DEFAULT.card_padding) as f32
-}
-
-/// Width of a line inside the detail box.
-pub fn detail_width() -> f32 {
-    content_width() - 2.0 * AuthDialog::DEFAULT.detail_padding as f32
 }
 
 /// Polkit's message wrapped to the card, cut with "…" after
@@ -76,35 +71,14 @@ fn message_height(lines: usize) -> f32 {
         + d.block_gap as f32
 }
 
-fn details_height(details: &[Section]) -> f32 {
-    let d = AuthDialog::DEFAULT;
-    if details.is_empty() {
-        return 0.0;
-    }
-    let value = line_height(d.detail_value_size) + d.detail_line_gap as f32;
-    let blocks: f32 = details
-        .iter()
-        .map(|s| {
-            line_height(d.detail_label_size)
-                + d.detail_line_gap as f32
-                + s.lines.len() as f32 * value
-        })
-        .sum();
-    blocks
-        + (details.len() - 1) as f32 * d.detail_section_gap as f32
-        + 2.0 * d.detail_padding as f32
-        + d.block_gap as f32
-}
-
 /// Width and height of the card for this content.
-pub fn card_size(message: usize, details: &[Section]) -> (u32, u32) {
+pub fn card_size(message: usize) -> (u32, u32) {
     let d = AuthDialog::DEFAULT;
     let t = LockScreen::DEFAULT;
     let h = 2.0 * t.card_padding as f32
         + t.avatar_size as f32
         + d.block_gap as f32
         + message_height(message)
-        + details_height(details)
         + t.field_height as f32
         + t.field_line_gap as f32
         + line_height(t.line_size);
@@ -112,8 +86,8 @@ pub fn card_size(message: usize, details: &[Section]) -> (u32, u32) {
 }
 
 /// Width and height of the surface: the card and its shadow margin.
-pub fn surface_size(message: usize, details: &[Section]) -> (u32, u32) {
-    let (w, h) = card_size(message, details);
+pub fn surface_size(message: usize) -> (u32, u32) {
+    let (w, h) = card_size(message);
     let pad = 2 * SHADOW_PAD as u32;
     (w + pad, h + pad)
 }
@@ -130,7 +104,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     let p = style.palette;
     let d = AuthDialog::DEFAULT;
     let t = LockScreen::DEFAULT;
-    let (cw, ch) = card_size(view.message.len(), view.details);
+    let (cw, ch) = card_size(view.message.len());
     let (cx, cy) = (SHADOW_PAD as f32, SHADOW_PAD as f32);
     let (cw, ch) = (cw as f32, ch as f32);
 
@@ -199,34 +173,6 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     }
     if !view.message.is_empty() {
         y += d.block_gap as f32 - d.message_line_gap as f32;
-    }
-
-    // What will run, in a quiet box.
-    if !view.details.is_empty() {
-        let box_h = details_height(view.details) - d.block_gap as f32;
-        let radius = theme.decorations.surface_radius(ThemeSurface::Control);
-        if let Some(quiet) = rounded(left, y, content_width(), box_h, radius) {
-            fill(out, &quiet, with_alpha(p.text, t.fill_alpha));
-        }
-        let inner = left + d.detail_padding as f32;
-        let mut line_y = y + d.detail_padding as f32;
-        for section in view.details {
-            text(
-                out,
-                section.label,
-                d.detail_label_size,
-                inner,
-                line_y,
-                p.text_dim,
-            );
-            line_y += line_height(d.detail_label_size) + d.detail_line_gap as f32;
-            for value in &section.lines {
-                text(out, value, d.detail_value_size, inner, line_y, p.text);
-                line_y += line_height(d.detail_value_size) + d.detail_line_gap as f32;
-            }
-            line_y += d.detail_section_gap as f32;
-        }
-        y += box_h + d.block_gap as f32;
     }
 
     // The password pill and the line below it.

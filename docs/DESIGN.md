@@ -294,7 +294,13 @@ Seit 20.12.2026 in der Sprache der Sperrkarte (`niwoe-scene`), Maße in
   (`Elevation::CARD`); der Schattenrand nimmt keine Klicks an.
 - Kopf wie die Benutzerzeile der Sperre: Schloss im Akzentkissen, Titel,
   darunter „Anmelden als …“. Danach die Meldung von polkit (höchstens drei
-  Zeilen), dann „Befehl“ und „Aktion“ in einer ruhigen Fläche.
+  Zeilen; bei Installieren und Entfernen mit den Paketnamen). Liefert polkit
+  keine Meldung, steht dort „Für diese Änderung am System ist das Passwort
+  eines Administrators nötig.“
+- Kein „Befehl“ und keine „Aktion“ (Nutzer, 21.12.2026: „Das sind Infos, die
+  die meisten Nutzer nicht sehen wollen. Es soll nur die Passwortabfrage
+  kommen.“). Die Meldung wird weiter von Steuer- und Richtungszeichen
+  befreit sichtbar gemacht (`details::sanitize`).
 - Passwort als dieselbe Pille wie auf der Sperre (Schloss, Punkte,
   Fokusring, runder Akzentknopf), eine Zeile darunter: Hinweis, „Wird
   geprüft …“ oder Fehler mit Warnzeichen.

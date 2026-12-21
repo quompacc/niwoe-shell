@@ -58,17 +58,15 @@ impl AppState {
             identity = %identity.username,
             "polkit: opening auth popup"
         );
-        let details = crate::details::sections(&req.action_id, &req.details, ui::detail_width());
         let message = crate::details::sanitize(&req.message);
         let message = if message.trim().is_empty() {
-            "Eine Anwendung benötigt Administratorrechte.".to_string()
+            "Für diese Änderung am System ist das Passwort eines Administrators nötig.".to_string()
         } else {
             message
         };
         self.active = Some(ActiveAuth {
             message: ui::message_lines(&message),
             subline: format!("Anmelden als {}", identity.username),
-            details,
             action_id: req.action_id,
             cookie: req.cookie,
             identity,
@@ -164,8 +162,8 @@ impl AppState {
             return;
         };
         let (width, height) = self.active.as_ref().map_or_else(
-            || ui::surface_size(1, &[]),
-            |a| ui::surface_size(a.message.len(), &a.details),
+            || ui::surface_size(1),
+            |a| ui::surface_size(a.message.len()),
         );
         let surface = compositor.create_surface(qh, ());
         let layer_surface = layer_shell.get_layer_surface(
@@ -267,7 +265,6 @@ impl AppState {
             password_len: active.password.chars().count(),
             status: active.status,
             hint: "Enter bestätigt · Esc bricht ab",
-            details: &active.details,
         };
         ui::render(pixels, w, h, &self.theme, &view);
 
