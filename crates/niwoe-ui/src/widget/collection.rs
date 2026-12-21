@@ -232,6 +232,8 @@ pub struct ActionButton {
     pub id: Option<&'static str>,
     pub label: &'static str,
     pub primary: bool,
+    /// Accent text without a pill until hovered ("Webseite des Projekts ›").
+    pub link: bool,
     pub symbol: Option<Arc<Pixmap>>,
     pub height: i32,
 }
@@ -242,8 +244,17 @@ impl ActionButton {
             id,
             label,
             primary,
+            link: false,
             symbol: None,
             height: S.action_height,
+        }
+    }
+
+    /// A text link that leads somewhere else.
+    pub fn link(id: Option<&'static str>, label: &'static str) -> Self {
+        Self {
+            link: true,
+            ..Self::new(id, label, false)
         }
     }
 
@@ -276,6 +287,18 @@ impl Widget for ActionButton {
         let enabled = self.id.is_some();
         let (base, ink) = if self.primary {
             (p.accent, p.on_accent())
+        } else if self.link {
+            (
+                Color {
+                    a: if enabled && state != WidgetState::Idle {
+                        H.selected_alpha
+                    } else {
+                        0
+                    },
+                    ..p.accent
+                },
+                p.accent,
+            )
         } else {
             (
                 Color {
