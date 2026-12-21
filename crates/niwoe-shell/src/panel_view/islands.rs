@@ -101,14 +101,18 @@ impl Widget for HubButton {
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         paint_button_state(area, canvas, theme, state, self.open);
-        // The brand's mark "OE" (DESIGN.md, "Marke"): in the mode's brand
-        // colours, on the accent while the Hub is open in one colour.
+        // The brand's mark "OE" (DESIGN.md, "Marke") in the mode's brand
+        // colours. While the Hub is open it lies on the accent cushion,
+        // where the light mode's ring and green bar fade (1.6:1 and 1.2:1):
+        // then all of it in the letters' colour, the brand's one-colour
+        // drawing.
         let size = PanelTokens::DEFAULT.hub_symbol_size;
         let mark = Brand::symbol_for(size as f32);
+        let brand = BrandColors::for_palette(theme.palette);
         let colors = if self.open {
-            BrandColors::mono(niwoe_tokens::contrast_text(theme.palette.accent))
+            BrandColors::mono(brand.ink)
         } else {
-            BrandColors::for_palette(theme.palette)
+            brand
         };
         // On whole pixels, so the small drawing stays sharp.
         let x = area.x + (area.width - size) / 2;

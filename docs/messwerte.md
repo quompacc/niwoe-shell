@@ -402,7 +402,8 @@ Schleier). 1920 × 1080, in Klammern 1366 × 768 wo anders:
 | Login: Buchstaben der Wortmarke | 16,06 | 11,08 |
 | Login: Ring / grüner Balken (Markenfarben) | 8,86 / 9,95 | 2,43 / 1,90 |
 | Hub-Schaltfläche: Buchstabenfarbe / Ring / grüner Balken | 14,72 / 8,13 / 9,12 | 9,23 / 2,03 / 1,59 |
-| Hub-Schaltfläche offen (einfarbig auf Akzent) | 7,95 | 5,81 |
+| Hub-Schaltfläche offen (einfarbig in Buchstabenfarbe auf dem Akzentkissen) | 9,88 | 7,08 |
+| zum Vergleich offen in Markenfarben: Ring / grüner Balken | 5,45 / 6,12 | 1,56 / 1,22 |
 
 Alle Texte halten 4,5:1. Ring und grüner Balken sind die Markenfarben des
 Nutzers und im hellen Modus schwach (Logo, keine Schrift; die dunklen

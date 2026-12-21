@@ -97,11 +97,12 @@ fn the_hub_button_shows_the_mark_in_the_brand_colours_of_the_mode() {
         for color in [colors.ink, colors.ring, colors.top] {
             assert!(shows(&canvas, &zones, 1280, color), "{color:?}");
         }
-        // On the accent, while the Hub is open: one colour, no green.
+        // On the accent cushion, while the Hub is open: all in the letters'
+        // colour, no green.
         let (canvas, zones) = bar(&theme(p), 1280, true, WidgetState::Idle);
-        let on_accent = niwoe_tokens::contrast_text(p.accent);
-        assert!(shows(&canvas, &zones, 1280, on_accent));
+        assert!(shows(&canvas, &zones, 1280, colors.ink));
         assert!(!shows(&canvas, &zones, 1280, colors.top));
+        assert!(!shows(&canvas, &zones, 1280, colors.ring));
     }
 }
 

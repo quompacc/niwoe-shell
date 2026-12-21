@@ -442,14 +442,16 @@ von `niwoe_ui::brand` (pixelgleich zu den SVG, Test `brand_svg`).
   kürzer. Keine Schrift, sie wird gezeichnet. Farben je Grund: auf dunkel
   `#E6F6FF`, Ring `#4FC3F7`, Balken oben `#3DDC84`; auf hell `#12304F`,
   Ring `#2E9FDC`, Balken oben `#2FC274`; einfarbig, wo der Grund es
-  verlangt (auf dem Akzent).
+  verlangt (auf dem Akzentkissen der offenen Hub-Schaltfläche).
 - Die Wortmarke steht nur in Boot, Willkommen, Login, Über (Seite
   „Übersicht“) und im Standard-Hintergrundbild (Entscheidung des Nutzers
   vom 20.12.2026: Wortmarke und die Beschriftungen SHELL, COMPOSITOR,
   KERNEL bleiben im Bild).
 - **Zeichen „OE“** (Ring und drei Balken) ist das Logo. Es ist die
-  Hub-Schaltfläche der Leiste: in den Markenfarben des Modus, offen
-  einfarbig in der Schrift auf dem Akzent; Ruhe, Zeiger, gedrückt und offen
+  Hub-Schaltfläche der Leiste: in den Markenfarben des Modus; offen liegt
+  es auf dem Akzentkissen und ist dann ganz in der Buchstabenfarbe der
+  Marke (die einfarbige Fassung), weil Ring und grüner Balken dort im
+  hellen Modus auf 1,6:1 und 1,2:1 fielen. Ruhe, Zeiger, gedrückt und offen
   wie bei allen Knöpfen der Leiste. Bis 20 px Kantenlänge gilt die eigene
   16-px-Zeichnung (ganze Pixel, Balken als Rechtecke), darüber die große.
 - Der Kompass ist Bildmotiv des Hintergrunds, kein Logo. Sonst verwenden
