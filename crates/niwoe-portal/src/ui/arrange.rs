@@ -11,6 +11,7 @@ use super::hold::Hold;
 use super::layout::{Layout, Rect};
 use super::save::NEW_FOLDER;
 use super::sidebar;
+use crate::files::browser::View;
 
 const D: FileDialog = FileDialog::DEFAULT;
 
@@ -36,14 +37,17 @@ impl Dialog {
     /// Lay out everything that depends on the listing, size and texts.
     pub fn relayout(&mut self) {
         let save = self.purpose == Purpose::Save;
-        let folder_w = if self.purpose.makes_folders() {
+        let open = self.purpose == Purpose::Open;
+        self.update_space();
+        let folder_w = if self.purpose.makes_folders() && self.writable_here() {
             new_folder_width()
+        } else if open {
+            D.search_width as f32
         } else {
             0.0
         };
         let (w, h) = (self.layout.width as i32, self.layout.height as i32);
-        self.layout = Layout::with(w, h, save, folder_w);
-        self.update_space();
+        self.layout = Layout::with(w, h, save, folder_w, open);
         self.hold = if self.new_folder.is_some() {
             None
         } else {
@@ -93,8 +97,20 @@ impl Dialog {
         }
         self.place_name_row();
         self.place_fix();
-        self.side = sidebar::rows(self.layout.sidebar_inner, self.app.is_some(), &self.places);
+        let recent = self.searches();
+        let app = self.app.is_some();
+        self.side = sidebar::rows(self.layout.sidebar_inner, app, recent, &self.places);
         self.crumbs = crumbs(&self.browser.dir, &self.home, self.layout.path);
+        if self.browser.view == View::Recent {
+            self.crumbs.truncate(1);
+            if let Some(c) = self.crumbs.first_mut() {
+                c.label = sidebar::RECENT.into();
+                c.rect.w = niwoe_ui::measure_text(sidebar::RECENT, D.body_size).0 as f32
+                    + 2.0 * D.crumb_pad as f32;
+                c.path = self.home.clone();
+            }
+        }
+        self.place_scope();
         if self.menu.is_some() {
             self.menu = Some(self.menu_rows());
         }

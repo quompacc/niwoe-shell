@@ -6,7 +6,7 @@ use std::sync::Arc;
 use super::crumbs::place_name;
 use super::dialog::{Dialog, Purpose};
 use super::save::short_path;
-use crate::files::browser::Outcome;
+use crate::files::browser::{Outcome, View};
 use crate::files::preview::Preview;
 use crate::files::{format, Failure};
 
@@ -148,6 +148,20 @@ impl Dialog {
                 };
                 t.facts.push(("Ort", place));
                 t.facts_mime = Some((Arc::clone(&e.mime), e.dir));
+            }
+            None if b.view != View::Folder => {
+                let n = b.visible.len() as u32;
+                if let View::Search { text, root } = &b.view {
+                    t.facts_title = format!("„{text}“");
+                    t.facts_kind = "Suche nach Namen".into();
+                    t.facts.push(("Treffer", n.to_string()));
+                    t.facts.push(("Gesucht in", place_name(root, &self.home)));
+                } else {
+                    t.facts_title = super::sidebar::RECENT.into();
+                    t.facts_kind = "Dateien, die es noch gibt".into();
+                    t.facts.push(("Anzahl", file_count(n as usize)));
+                }
+                t.facts_mime = None;
             }
             None => {
                 t.facts_title = place;

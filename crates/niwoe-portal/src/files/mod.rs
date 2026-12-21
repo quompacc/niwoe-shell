@@ -12,9 +12,11 @@ pub mod places;
 pub mod preview;
 pub mod previewer;
 pub mod recent;
+pub mod search;
 pub mod thumb;
 pub mod uri;
 pub mod worker;
+pub mod xbel;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -62,8 +64,9 @@ pub struct Entry {
     pub from: Option<Arc<Path>>,
     pub place: Box<str>,
     /// Search hits: the bytes of the name the search text matched.
-    #[allow(dead_code)] // filled by the search (next commit)
     pub hit: Option<(u32, u32)>,
+    /// "Zuletzt verwendet": when it was used (seconds; 0 elsewhere).
+    pub used: i64,
 }
 
 impl Entry {

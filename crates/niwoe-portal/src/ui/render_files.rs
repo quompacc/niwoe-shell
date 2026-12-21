@@ -16,6 +16,7 @@ use super::layout::{Rect, Target};
 use super::paint::{self, round_fill, state_fill, text_fit};
 use super::render::Frame;
 use super::render_preview;
+use super::render_search;
 use crate::files::browser::Sort;
 use crate::files::Entry;
 
@@ -69,9 +70,14 @@ pub fn head_and_note(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
         let cols = &dialog.columns;
         let size = D.caption_size;
         let top = top_in(c.head, size);
+        let date = if b.view == crate::files::browser::View::Recent {
+            "Verwendet"
+        } else {
+            "Geändert"
+        };
         for (label, x, sort, right) in [
             ("Name", cols.name_x, Sort::Name, false),
-            ("Geändert", cols.date_x, Sort::Modified, false),
+            (date, cols.date_x, Sort::Modified, false),
             ("Größe", cols.size_right, Sort::Size, true),
         ] {
             let w = niwoe_ui::measure_text(label, size).0 as f32;
@@ -196,14 +202,8 @@ fn row(
     let lend = e.hidden || (d.purpose == Purpose::Save && !e.dir);
     let ink = if lend { p.text_dim } else { p.text };
     let name = names.fit(d.browser.generation, &e.name, cols.name_w, D.body_size);
-    text(
-        out,
-        name,
-        D.body_size,
-        r.x + cols.name_x,
-        top_in(r, D.body_size),
-        ink,
-    );
+    let x = r.x + cols.name_x;
+    render_search::name(out, p, e, name, x, r, cols.name_w, ink);
     let small = D.small_size;
     let top = top_in(r, small);
     text(out, &e.date, small, r.x + cols.date_x, top, p.text_dim);

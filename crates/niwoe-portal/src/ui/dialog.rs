@@ -40,6 +40,8 @@ pub enum Action {
     Answer(Answer),
     /// Move the window (the press was on the title).
     Move,
+    /// Add or take out the bookmark of this folder.
+    Bookmark(PathBuf),
 }
 
 /// What the dialog is for.
@@ -100,6 +102,11 @@ pub struct Dialog {
     /// Previews of files, and whether the large view (Space) is open.
     pub previews: super::previews::Previews,
     pub quick: bool,
+    /// Opening: the search, its scope pills (home, here), the context
+    /// menu of a folder.
+    pub search: Option<super::search::Search>,
+    pub scope: [Rect; 2],
+    pub context: Option<super::search::Context>,
     /// The field of a folder being made, and what went wrong with it.
     pub new_folder: Option<Field>,
     pub new_folder_error: Option<String>,
@@ -182,6 +189,9 @@ impl Dialog {
             first_extension: String::new(),
             previews: Default::default(),
             quick: false,
+            search: None,
+            scope: [Rect::default(); 2],
+            context: None,
             new_folder: None,
             new_folder_error: None,
             confirm: None,
@@ -215,6 +225,13 @@ impl Dialog {
                 Target::None
             };
         }
+        if let Some(c) = &self.context {
+            return if c.row.contains(x, y) {
+                Target::Context
+            } else {
+                Target::None
+            };
+        }
         if let Some(c) = &self.confirm {
             return c
                 .buttons
@@ -240,6 +257,9 @@ impl Dialog {
             (self.name_rect, Target::Name),
             (self.kind_rect, Target::Kind),
             (l.new_folder, Target::NewFolder),
+            (l.search, Target::Search),
+            (self.scope[0], Target::Scope(true)),
+            (self.scope[1], Target::Scope(false)),
             (self.fix_rect, Target::Suggest),
             (l.close, Target::Close),
             (l.back, Target::Back),
@@ -310,6 +330,10 @@ impl Dialog {
             return Action::Redraw;
         }
         let target = self.hit(x, y);
+        if self.context.is_some() && target != Target::Context {
+            self.context = None;
+            return Action::Redraw;
+        }
         if self.menu.is_some() && !matches!(target, Target::Menu(_)) {
             self.menu = None;
             return Action::Redraw;
@@ -319,8 +343,19 @@ impl Dialog {
             self.new_folder = None;
             self.relayout();
         }
+        if let Some(s) = self.search.as_mut() {
+            s.focus = target == Target::Search;
+        }
         match target {
             Target::TitleBar => Action::Move,
+            Target::Search => {
+                self.start_search("");
+                let at = x as f32 - self.search_text_x();
+                if let Some(s) = self.search.as_mut() {
+                    s.field.click(at, D.body_size, shift);
+                }
+                Action::Redraw
+            }
             Target::Name => {
                 let at = x as f32 - self.name_text_x();
                 self.press_name(at, shift)
@@ -404,6 +439,12 @@ impl Dialog {
                 }
                 None => Action::Redraw,
             },
+            Target::Scope(wide) => self.set_scope(wide),
+            Target::Recent => self.show_recent(),
+            Target::Context => match self.context.take() {
+                Some(c) => Action::Bookmark(c.path),
+                None => Action::Redraw,
+            },
             Target::List => self.set_mode(Mode::List),
             Target::Grid => self.set_mode(Mode::Grid),
             Target::Head(sort) => {
@@ -425,6 +466,13 @@ impl Dialog {
             Target::Hidden => {
                 let show = !self.browser.show_hidden;
                 self.browser.set_hidden(show);
+                if matches!(
+                    self.browser.view,
+                    crate::files::browser::View::Search { .. }
+                ) {
+                    // The walk left hidden ones out: search again.
+                    return self.run_search();
+                }
                 self.relayout();
                 Action::Redraw
             }
@@ -448,6 +496,7 @@ impl Dialog {
 
     pub fn go(&mut self, dir: PathBuf) -> Action {
         self.location = None;
+        self.search = None;
         let generation = self.browser.go(dir);
         self.listing(generation)
     }
@@ -456,6 +505,15 @@ impl Dialog {
         self.scroll = 0.0;
         self.last_click = None;
         self.quick = false;
+        self.context = None;
+        // Back from a search to the folder: the search is over.
+        let typed = self
+            .search
+            .as_ref()
+            .is_some_and(|s| !s.field.text.trim().is_empty());
+        if typed && self.browser.view == crate::files::browser::View::Folder {
+            self.search = None;
+        }
         self.relayout();
         Action::List(generation)
     }
@@ -485,6 +543,9 @@ impl Dialog {
 
     /// The place whose folder is open, for the sidebar.
     pub fn current_place(&self) -> Option<usize> {
+        if self.browser.view != crate::files::browser::View::Folder {
+            return None;
+        }
         self.places.iter().position(|p| p.path == self.browser.dir)
     }
 

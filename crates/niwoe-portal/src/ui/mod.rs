@@ -22,12 +22,15 @@ mod render;
 mod render_files;
 mod render_preview;
 mod render_save;
+mod render_search;
 mod save;
+mod search;
 mod sidebar;
 mod texts;
 mod watch;
 mod window;
 mod wl;
+mod worker_side;
 
 use std::path::PathBuf;
 
@@ -37,8 +40,8 @@ use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use wayland_client::protocol::wl_buffer::WlBuffer;
 
 use crate::files::previewer::{Previewer, Request};
-use crate::files::recent;
 use crate::files::worker::{Done, Job, Worker};
+use crate::files::{recent, uri};
 use crate::portal::{Answer, Ask, ToUi};
 use dialog::Action;
 use icons::Icons;
@@ -223,102 +226,6 @@ impl Ui {
     }
 
     /// Ask the worker for window's folder in listing `generation`.
-    fn list(&self, window: &Window, generation: u64) {
-        let b = &window.dialog.browser;
-        if let Some(worker) = self.worker.as_ref() {
-            worker.send(Job::List {
-                window: window.id,
-                generation,
-                latest: b.latest.clone(),
-                dir: b.dir.clone(),
-                filters: b.filters.clone(),
-            });
-        }
-    }
-
-    fn worker_done(&mut self, done: Done) {
-        match done {
-            Done::Listed {
-                window,
-                generation,
-                entries,
-                last,
-                error,
-            } => {
-                let (Some(w), Some(worker)) = (
-                    self.windows.iter_mut().find(|w| w.id == window),
-                    self.worker.as_ref(),
-                ) else {
-                    return;
-                };
-                let mimes: Vec<_> = entries.iter().map(|e| e.mime.clone()).collect();
-                if !w.dialog.browser.receive(generation, entries, last, error) {
-                    return;
-                }
-                let d = niwoe_tokens::FileDialog::DEFAULT;
-                self.icons.want(worker, mimes.iter(), d.list_icon);
-                self.icons.want(worker, mimes.iter(), d.grid_icon);
-                w.dialog.relayout();
-                w.dialog.reveal_focus();
-                if last {
-                    if let Some(watch) = self.watch.as_mut() {
-                        watch.set(window, &w.dialog.browser.dir);
-                    }
-                }
-                w.dirty = true;
-            }
-            Done::Counted {
-                window,
-                generation,
-                counts,
-            } => {
-                let Some(w) = self.windows.iter_mut().find(|w| w.id == window) else {
-                    return;
-                };
-                if w.dialog.browser.counted(generation, counts) {
-                    w.dialog.relayout();
-                    w.dirty = true;
-                }
-            }
-            Done::Icon { mime, size, image } => {
-                let found = image.is_some();
-                self.icons.arrived(mime, size, image);
-                if found {
-                    for w in &mut self.windows {
-                        w.dirty = true;
-                    }
-                }
-            }
-            Done::Setup {
-                window,
-                places,
-                app,
-            } => {
-                let Some(w) = self.windows.iter_mut().find(|w| w.id == window) else {
-                    return;
-                };
-                w.dialog.places = places;
-                w.dialog.app = app;
-                w.dialog.relayout();
-                w.dirty = true;
-            }
-            Done::Preview {
-                window,
-                key,
-                px,
-                preview,
-            } => {
-                let Some(w) = self.windows.iter_mut().find(|w| w.id == window) else {
-                    return;
-                };
-                w.dialog.previews.arrived(key, px, preview);
-                w.dialog.refresh_texts();
-                w.dirty = true;
-            }
-        }
-        self.draw_dirty();
-    }
-
     fn draw_dirty(&mut self) {
         let Some(wl) = self.wl.as_ref() else { return };
         for w in self.windows.iter_mut().filter(|w| w.dirty) {
@@ -378,6 +285,13 @@ impl Ui {
                     self.with_window(Some(id), |w, _, _| w.toplevel._move(&seat, serial));
                 }
             }
+            Action::Bookmark(path) => {
+                if let Some(worker) = self.worker.as_ref() {
+                    worker.send(Job::Bookmark { path });
+                }
+                self.with_window(Some(id), |w, _, _| w.dirty = true);
+                self.draw_dirty();
+            }
             Action::Answer(answer) => {
                 match &answer {
                     Answer::Files { uris } => tracing::info!(id, files = uris.len(), "chosen"),
@@ -394,6 +308,12 @@ impl Ui {
             return;
         };
         let mut window = self.windows.swap_remove(i);
+        if let (Answer::Files { uris }, Some(worker)) = (&answer, self.worker.as_ref()) {
+            // "Zuletzt verwendet", as GTK's own dialog notes it.
+            let paths = uris.iter().filter_map(|u| uri::to_path(u)).collect();
+            let app = window.app_id.clone();
+            worker.send(Job::Used { paths, app });
+        }
         if matches!(answer, Answer::Files { .. }) && !window.app_id.is_empty() {
             // The next dialog of this program opens here.
             let dir = &window.dialog.browser.dir;
@@ -459,6 +379,16 @@ impl Ui {
         self.apply(id, action, Some(serial));
     }
 
+    fn pointer_context(&mut self) {
+        let Some(id) = self.pointer.window else {
+            return;
+        };
+        let (x, y) = (self.pointer.x, self.pointer.y);
+        let mut action = Action::None;
+        self.with_window(Some(id), |w, _, _| action = w.dialog.context_at(x, y));
+        self.apply(id, action, None);
+    }
+
     fn pointer_wheel(&mut self, dy: f64) {
         let Some(id) = self.pointer.window else {
             return;
@@ -519,33 +449,6 @@ impl Ui {
             .windows
             .iter_mut()
             .any(|w| w.released(buffer, wl, icons));
-    }
-
-    /// inotify: watch `wd` saw a change.
-    fn folder_changed(&mut self, wd: i32) {
-        let Some(watch) = self.watch.as_mut() else {
-            return;
-        };
-        for id in watch.windows(wd) {
-            if !self.changed.contains(&id) {
-                self.changed.push(id);
-            }
-        }
-        if !self.changed.is_empty() && !watch.settling {
-            watch.settling = watch::settle_later(&self.handle);
-        }
-    }
-
-    fn reload_changed(&mut self) {
-        if let Some(watch) = self.watch.as_mut() {
-            watch.settling = false;
-        }
-        for id in std::mem::take(&mut self.changed) {
-            if let Some(i) = self.windows.iter().position(|w| w.id == id) {
-                let generation = self.windows[i].dialog.browser.reload();
-                self.list(&self.windows[i], generation);
-            }
-        }
     }
 }
 

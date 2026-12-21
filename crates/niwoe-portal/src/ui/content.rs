@@ -98,6 +98,19 @@ impl Content {
         content
     }
 
+    /// Make room above the column heads for the scope of a search;
+    /// returns the row.
+    pub fn add_scope(&mut self) -> Rect {
+        let h = D.scope_height as f32;
+        let row = Rect::new(self.head.x, self.head.y, self.head.w, h);
+        let (head, v) = (self.head, self.viewport);
+        if head.h > 0.0 {
+            self.head = Rect::new(head.x, head.y + h, head.w, head.h);
+        }
+        self.viewport = Rect::new(v.x, v.y + h, v.w, v.h - h);
+        row
+    }
+
     /// Make room above the files for the new folder's row.
     pub fn add_lead(&mut self) {
         let step = (D.row_height + D.row_gap) as f32;
@@ -317,6 +330,7 @@ mod tests {
             from: None,
             place: Box::from(""),
             hit: None,
+            used: 0,
         };
         let mut all: Vec<Entry> = (0..dirs).map(|i| entry(format!("d{i:03}"), true)).collect();
         all.extend((0..files).map(|i| entry(format!("f{i:03}"), false)));

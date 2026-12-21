@@ -42,6 +42,13 @@ pub enum Target {
     Suggest,
     /// The buttons of the question before overwriting.
     Confirm(usize),
+    /// Opening: the search field, its scope (`true`: the home folder),
+    /// "Zuletzt verwendet" in the sidebar.
+    Search,
+    Scope(bool),
+    Recent,
+    /// The one action of the context menu (a bookmark).
+    Context,
 }
 
 /// A rectangle in logical pixels.
@@ -100,6 +107,8 @@ pub struct Layout {
     /// "Neuer Ordner" in the toolbar (empty when the dialog cannot make
     /// folders).
     pub new_folder: Rect,
+    /// Opening: the search field in the same place (board 03).
+    pub search: Rect,
     pub list: Rect,
     pub grid: Rect,
     pub card: Rect,
@@ -111,12 +120,19 @@ pub struct Layout {
 
 impl Layout {
     pub fn new(width: i32, height: i32) -> Layout {
-        Layout::with(width, height, false, 0.0)
+        Layout::with(width, height, false, 0.0, false)
     }
 
-    /// With the name row of saving and a "Neuer Ordner" button
-    /// `new_folder_w` wide (0 = none).
-    pub fn with(width: i32, height: i32, name_row: bool, new_folder_w: f32) -> Layout {
+    /// With the name row of saving and a part `new_folder_w` wide right of
+    /// the path bar (0 = none): "Neuer Ordner", or with `search` the
+    /// search field.
+    pub fn with(
+        width: i32,
+        height: i32,
+        name_row: bool,
+        new_folder_w: f32,
+        search: bool,
+    ) -> Layout {
         let (w, h) = (width as f32, height as f32);
         let side = D.sidebar_width as f32;
         let pad = D.view_pad as f32;
@@ -167,10 +183,15 @@ impl Layout {
             x1 - switch_w - gap - forward.right() - gap - folder_room,
             tool,
         );
-        let new_folder = if new_folder_w > 0.0 {
+        let extra = if new_folder_w > 0.0 {
             Rect::new(path.right() + gap, ry, new_folder_w, round)
         } else {
             Rect::default()
+        };
+        let (new_folder, search) = if search {
+            (Rect::default(), extra)
+        } else {
+            (extra, Rect::default())
         };
         let footer_h = D.footer_height as f32;
         let footer = Rect::new(side, h - footer_h, w - side, footer_h);
@@ -201,6 +222,7 @@ impl Layout {
             path,
             name_row,
             new_folder,
+            search,
             list,
             grid,
             card,
@@ -286,7 +308,7 @@ mod tests {
     #[test]
     fn saving_adds_a_name_row_and_a_folder_button() {
         let open = Layout::new(1200, 820);
-        let save = Layout::with(1200, 820, true, 150.0);
+        let save = Layout::with(1200, 820, true, 150.0, false);
         assert!(save.name_row.h > 0.0 && save.name_row.y >= save.title.bottom());
         assert!(save.path.y >= save.name_row.bottom());
         assert!(save.card.y > open.card.y);

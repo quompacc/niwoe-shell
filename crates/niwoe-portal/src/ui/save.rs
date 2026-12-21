@@ -27,6 +27,10 @@ pub struct Space {
     pub dir: PathBuf,
     pub free: Option<u64>,
     pub writable: bool,
+    /// Looked up while the folder could not be read.
+    pub failed: bool,
+    /// Whether the open folder takes a new folder.
+    pub here_writable: bool,
 }
 
 /// What a fix in the note does.
@@ -125,20 +129,33 @@ impl Dialog {
         self.browser.dir.clone()
     }
 
-    /// Look up room and rights of the target folder when it changed.
+    /// Look up room and rights of the target folder when it changed (or
+    /// went away meanwhile).
     pub(super) fn update_space(&mut self) {
         if self.purpose == Purpose::Open {
             return;
         }
         let dir = self.target_dir();
-        if self.space.as_ref().is_some_and(|s| s.dir == dir) {
+        let failed = self.browser.error.is_some();
+        if self
+            .space
+            .as_ref()
+            .is_some_and(|s| s.dir == dir && s.failed == failed)
+        {
             return;
         }
         self.space = Some(Space {
-            free: disk::space(&dir).map(|(_, free)| free),
+            free: disk::space(&dir).map(|(_, free)| free).filter(|_| !failed),
             writable: disk::writable(&dir),
+            here_writable: disk::writable(&self.browser.dir),
+            failed,
             dir,
         });
+    }
+
+    /// Whether "Neuer Ordner" can work in the open folder.
+    pub(super) fn writable_here(&self) -> bool {
+        self.space.as_ref().is_none_or(|s| s.here_writable)
     }
 
     /// The folder cannot be read; an empty one is no hindrance.
@@ -211,6 +228,8 @@ impl Dialog {
                 let g = self.browser.reload();
                 self.listing(g)
             }
+            Fix::Widen => self.set_scope(true),
+            Fix::Clear => self.clear_search(),
         }
     }
 
@@ -309,6 +328,10 @@ impl Dialog {
 
     /// Start making a folder in the open one.
     pub fn start_new_folder(&mut self) -> Action {
+        if !self.writable_here() || self.browser.error.is_some() {
+            // No folder can be made here; the button is not shown.
+            return Action::None;
+        }
         let b = &self.browser;
         let taken = |n: &str| b.entries.iter().any(|e| &*e.name == n);
         let mut field = Field::new(&name::new_folder(taken));

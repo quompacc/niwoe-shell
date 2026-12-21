@@ -14,17 +14,20 @@ use crate::files::places::{Kind, Place};
 use crate::files::worker::App;
 
 const D: FileDialog = FileDialog::DEFAULT;
+pub const RECENT: &str = "Zuletzt verwendet";
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Row {
     /// The app that asks (mark, name, "wartet auf Auswahl").
     App(Rect),
     Caps(&'static str, Rect),
+    /// "Zuletzt verwendet", after the home folder (opening only).
+    Recent(Rect),
     Place(usize, Rect),
 }
 
 /// The rows inside `inner` for `places`, with the app on top if known.
-pub fn rows(inner: Rect, app: bool, places: &[Place]) -> Vec<Row> {
+pub fn rows(inner: Rect, app: bool, recent: bool, places: &[Place]) -> Vec<Row> {
     let mut out = Vec::new();
     let mut y = inner.y;
     if app {
@@ -54,6 +57,10 @@ pub fn rows(inner: Rect, app: bool, places: &[Place]) -> Vec<Row> {
             }
             out.push(Row::Place(i, Rect::new(inner.x, y, inner.w, row_h)));
             y += row_h + D.nav_gap as f32;
+            if recent && places[i].kind == Kind::Home {
+                out.push(Row::Recent(Rect::new(inner.x, y, inner.w, row_h)));
+                y += row_h + D.nav_gap as f32;
+            }
         }
     }
     out
@@ -62,6 +69,7 @@ pub fn rows(inner: Rect, app: bool, places: &[Place]) -> Vec<Row> {
 pub fn hit(rows: &[Row], x: f64, y: f64) -> Option<Target> {
     rows.iter().find_map(|row| match row {
         Row::Place(i, r) if r.contains(x, y) => Some(Target::Place(*i)),
+        Row::Recent(r) if r.contains(x, y) => Some(Target::Recent),
         _ => None,
     })
 }
@@ -85,6 +93,8 @@ pub struct Look<'a> {
     pub app: Option<&'a App>,
     /// The place whose folder is open.
     pub current: Option<usize>,
+    /// "Zuletzt verwendet" is shown.
+    pub recent: bool,
     pub hover: Target,
     pub pressed: Target,
 }
@@ -102,6 +112,12 @@ pub fn draw(out: &mut PixmapMut, style: &Style, area: Rect, rows: &[Row], look: 
         match *row {
             Row::App(r) => draw_app(out, style, r, look.app),
             Row::Caps(label, r) => text(out, label, D.caps_size, r.x, r.y, p.text_dim),
+            Row::Recent(r) => {
+                let t = Target::Recent;
+                let on = look.recent;
+                let back = paint::state_fill(p, on, look.hover == t, look.pressed == t);
+                draw_row(out, style, r, back, Symbol::History, RECENT, "");
+            }
             Row::Place(i, r) => {
                 let Some(place) = look.places.get(i) else {
                     continue;
@@ -113,37 +129,43 @@ pub fn draw(out: &mut PixmapMut, style: &Style, area: Rect, rows: &[Row], look: 
                     look.hover == target,
                     look.pressed == target,
                 );
-                if let (Some(color), Some(shape)) =
-                    (back, rounded(r.x, r.y, r.w, r.h, D.nav_radius as f32))
-                {
-                    fill(out, &shape, color);
-                }
-                let x = r.x + D.nav_pad as f32;
-                symbol(
-                    out,
-                    symbol_of(place.kind),
-                    p.text,
-                    D.nav_icon,
-                    x,
-                    r.middle(),
-                );
-                let label_x = x + D.nav_icon as f32 + D.button_gap as f32;
-                let note_w = if place.note.is_empty() {
-                    0.0
-                } else {
-                    niwoe_ui::measure_text(&place.note, D.caption_size).0 as f32
-                };
-                let room = r.right() - D.nav_pad as f32 - label_x - note_w;
-                let size = D.body_size;
-                let top = r.y + (r.h - line_height(size)) / 2.0;
-                paint::text_fit(out, &place.label, size, label_x, top, room, p.text);
-                if note_w > 0.0 {
-                    let top = r.y + (r.h - line_height(D.caption_size)) / 2.0;
-                    let nx = r.right() - D.nav_pad as f32 - note_w;
-                    text(out, &place.note, D.caption_size, nx, top, p.text_dim);
-                }
+                let icon = symbol_of(place.kind);
+                draw_row(out, style, r, back, icon, &place.label, &place.note);
             }
         }
+    }
+}
+
+/// One row: its fill, symbol, label and a note at the right.
+fn draw_row(
+    out: &mut PixmapMut,
+    style: &Style,
+    r: Rect,
+    back: Option<niwoe_tokens::Color>,
+    icon: Symbol,
+    label: &str,
+    note: &str,
+) {
+    let p = style.palette;
+    if let (Some(color), Some(shape)) = (back, rounded(r.x, r.y, r.w, r.h, D.nav_radius as f32)) {
+        fill(out, &shape, color);
+    }
+    let x = r.x + D.nav_pad as f32;
+    symbol(out, icon, p.text, D.nav_icon, x, r.middle());
+    let label_x = x + D.nav_icon as f32 + D.button_gap as f32;
+    let note_w = if note.is_empty() {
+        0.0
+    } else {
+        niwoe_ui::measure_text(note, D.caption_size).0 as f32
+    };
+    let room = r.right() - D.nav_pad as f32 - label_x - note_w;
+    let size = D.body_size;
+    let top = r.y + (r.h - line_height(size)) / 2.0;
+    paint::text_fit(out, label, size, label_x, top, room, p.text);
+    if note_w > 0.0 {
+        let top = r.y + (r.h - line_height(D.caption_size)) / 2.0;
+        let nx = r.right() - D.nav_pad as f32 - note_w;
+        text(out, note, D.caption_size, nx, top, p.text_dim);
     }
 }
 
@@ -212,7 +234,7 @@ mod tests {
             place(Kind::Documents),
             place(Kind::Device),
         ];
-        let rows = rows(inner, true, &places);
+        let rows = rows(inner, true, true, &places);
         let caps: Vec<&str> = rows
             .iter()
             .filter_map(|r| match r {
@@ -228,6 +250,14 @@ mod tests {
         assert_eq!(
             hit(&rows, (first.x + 5.0) as f64, (first.y + 5.0) as f64),
             Some(Target::Place(0))
+        );
+        // "Zuletzt verwendet" follows the home folder.
+        let Row::Recent(recent) = rows[3] else {
+            panic!()
+        };
+        assert_eq!(
+            hit(&rows, (recent.x + 5.0) as f64, (recent.y + 5.0) as f64),
+            Some(Target::Recent)
         );
     }
 }

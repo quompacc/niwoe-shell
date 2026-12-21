@@ -40,6 +40,8 @@ use super::Ui;
 
 /// evdev code of the main button.
 const BTN_LEFT: u32 = 0x110;
+/// evdev code of the second button (context menu).
+const BTN_RIGHT: u32 = 0x111;
 /// Pixels one step of a wheel reports (niri: 15) and how far the dialog
 /// scrolls for it.
 const WHEEL_REPORT: f64 = 15.0;
@@ -185,6 +187,11 @@ impl Dispatch<WlPointer, ()> for Ui {
                 button: BTN_LEFT,
                 state: WEnum::Value(pressed),
             } => state.pointer_button(serial, time, pressed == wl_pointer::ButtonState::Pressed),
+            wl_pointer::Event::Button {
+                button: BTN_RIGHT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } => state.pointer_context(),
             wl_pointer::Event::Axis {
                 axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
                 value,

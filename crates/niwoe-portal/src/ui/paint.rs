@@ -303,3 +303,23 @@ pub fn hints(out: &mut PixmapMut, p: Palette, r: Rect, hints: &[(&[&str], &str)]
         x += mw + (D.footer_pad + D.row_gap) as f32;
     }
 }
+
+/// The soft shadow of a raised card `r` (Elevation tokens), drawn under
+/// it before the card itself.
+pub fn shadow(out: &mut PixmapMut, r: Rect, radius: f32, e: niwoe_tokens::Elevation, light: bool) {
+    let (w, h) = (out.width() as i32, out.height() as i32);
+    niwoe_ui::draw_soft_shadow(
+        out.data_mut(),
+        w,
+        h,
+        r.x.round() as i32,
+        r.y.round() as i32,
+        r.w.round() as i32,
+        r.h.round() as i32,
+        radius,
+        e.blur,
+        e.alpha(light),
+        e.offset_y,
+        false,
+    );
+}

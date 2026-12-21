@@ -54,6 +54,9 @@ impl Dialog {
         if self.confirm.is_some() {
             return self.confirm_key(key, mods);
         }
+        if self.context.take().is_some() && key == Key::Escape {
+            return Action::Redraw;
+        }
         if self.quick {
             match key {
                 Key::Space | Key::Escape => {
@@ -73,6 +76,9 @@ impl Dialog {
         }
         if self.new_folder.is_some() {
             return self.new_folder_key(key, mods, text);
+        }
+        if let Some(action) = self.search_key(key, mods, text) {
+            return action;
         }
         if key == Key::Char('n') && mods.ctrl && mods.shift && self.purpose.makes_folders() {
             return self.start_new_folder();
@@ -143,6 +149,8 @@ impl Dialog {
                 Action::Redraw
             }
             Key::Char('h') if mods.ctrl => self.activate(super::layout::Target::Hidden),
+            Key::Char('f') if mods.ctrl => self.start_search(""),
+            Key::Char('d') if mods.ctrl => self.toggle_bookmark(),
             Key::Char('a') if mods.ctrl => {
                 self.browser.select_all();
                 self.after_choice()
@@ -154,6 +162,15 @@ impl Dialog {
                 self.location = Some(text.to_owned());
                 self.location_all = false;
                 Action::Redraw
+            }
+            // Typing a name searches for it, as in GTK.
+            _ if self.searches()
+                && !mods.ctrl
+                && !mods.alt
+                && !text.trim().is_empty()
+                && !text.chars().any(char::is_control) =>
+            {
+                self.start_search(text)
             }
             _ => Action::None,
         }

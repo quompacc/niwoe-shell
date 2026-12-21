@@ -131,6 +131,44 @@ pub fn bookmarks_of(text: &str) -> Vec<Place> {
         .collect()
 }
 
+/// The bookmarks file `text` with `path` added at the end, or taken out
+/// when it is there; `true` when it was added. Other lines stay as they
+/// are.
+pub fn toggle_bookmark(text: &str, path: &Path) -> (String, bool) {
+    let marks = |line: &str| {
+        let target = line.trim().split_once(' ').map_or(line.trim(), |(t, _)| t);
+        uri::to_path(target).is_some_and(|p| p == path)
+    };
+    if text.lines().any(marks) {
+        let mut out = String::with_capacity(text.len());
+        for line in text.lines().filter(|l| !marks(l)) {
+            out.push_str(line);
+            out.push('\n');
+        }
+        return (out, false);
+    }
+    let mut out = text.to_owned();
+    if !out.is_empty() && !out.ends_with('\n') {
+        out.push('\n');
+    }
+    out.push_str(&uri::from_path(path));
+    out.push('\n');
+    (out, true)
+}
+
+/// Add or take out the bookmark for `path` in `config`/gtk-3.0/bookmarks,
+/// written to a new file and renamed over the old one.
+pub fn store_bookmark(config: &Path, path: &Path) -> std::io::Result<bool> {
+    let file = config.join("gtk-3.0/bookmarks");
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    let (text, added) = toggle_bookmark(&text, path);
+    std::fs::create_dir_all(config.join("gtk-3.0"))?;
+    let tmp = config.join("gtk-3.0/bookmarks.niwoe-neu");
+    std::fs::write(&tmp, text)?;
+    std::fs::rename(&tmp, &file)?;
+    Ok(added)
+}
+
 /// Mounted drives under `/run/media/<user>/` from `/proc/self/mountinfo`.
 pub fn devices(mountinfo: &str, user: &str) -> Vec<Place> {
     let base = format!("/run/media/{user}/");
@@ -192,6 +230,20 @@ mod tests {
             Some(PathBuf::from("/srv/videos"))
         );
         assert_eq!(user_dir(text, "XDG_PICTURES_DIR", home), None);
+    }
+
+    #[test]
+    fn a_bookmark_is_added_and_taken_out_again() {
+        let text = "file:///home/ed/Projekte Projekte\nsftp://nas/x\n";
+        let (added, yes) = toggle_bookmark(text, Path::new("/home/ed/Mein Ordner"));
+        assert!(yes);
+        assert_eq!(added, format!("{text}file:///home/ed/Mein%20Ordner\n"));
+        let (back, yes) = toggle_bookmark(&added, Path::new("/home/ed/Mein Ordner"));
+        assert!(!yes);
+        assert_eq!(back, text);
+        let (gone, _) = toggle_bookmark(text, Path::new("/home/ed/Projekte"));
+        assert_eq!(gone, "sftp://nas/x\n");
+        assert_eq!(toggle_bookmark("", Path::new("/a")).0, "file:///a\n");
     }
 
     #[test]

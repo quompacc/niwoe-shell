@@ -17,6 +17,7 @@ use super::paint::{self, round_fill, state_fill, text_fit, text_in};
 use super::render_files::{self, Names};
 use super::render_preview;
 use super::render_save;
+use super::render_search;
 use super::sidebar::{self, Look};
 
 const D: FileDialog = FileDialog::DEFAULT;
@@ -81,6 +82,7 @@ pub fn render(
         places: &dialog.places,
         app: dialog.app.as_ref(),
         current: dialog.current_place(),
+        recent: dialog.browser.view == crate::files::browser::View::Recent,
         hover: dialog.hover,
         pressed: dialog.pressed,
     };
@@ -112,6 +114,7 @@ pub fn render(
     toolbar(out, dialog, style);
     render_save::name_row(out, dialog, style);
     render_save::new_folder_button(out, dialog, style);
+    render_search::field(out, dialog, style);
 
     // The files and the facts.
     round_fill(out, l.card, D.card_radius as f32, FileDialog::fill(p));
@@ -124,6 +127,7 @@ pub fn render(
         }
     }
     render_files::head_and_note(out, dialog, style);
+    render_search::scope(out, dialog, style);
     render_save::fix(out, dialog, style);
     render_save::hold(out, dialog, style);
     render_save::new_folder_row(out, dialog, style);
@@ -154,6 +158,7 @@ pub fn render(
     // Key hints.
     match dialog.mode {
         _ if render_save::hints(out, p, dialog) => {}
+        _ if render_search::hints(out, p, dialog) => {}
         Mode::List if dialog.browser.multiple => {
             let hints = [
                 LIST_HINTS[0],
@@ -172,6 +177,7 @@ pub fn render(
     if dialog.menu.is_some() {
         menu(out, dialog, style);
     }
+    render_search::context(out, dialog, style);
     render_preview::quick(out, dialog, frame);
     render_save::confirm(out, dialog, style);
 

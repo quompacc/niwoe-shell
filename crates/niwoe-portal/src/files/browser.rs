@@ -29,8 +29,20 @@ pub enum Outcome {
     Nothing,
 }
 
+/// What the files are: the open folder, search hits below a folder, or
+/// the recently used files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum View {
+    Folder,
+    Search { text: String, root: PathBuf },
+    Recent,
+}
+
 pub struct Browser {
     pub dir: PathBuf,
+    pub view: View,
+    /// The order before "Zuletzt verwendet" sorted by time.
+    sort_before: Option<(Sort, bool)>,
     back: Vec<PathBuf>,
     forward: Vec<PathBuf>,
     /// Sorted: folders first, then by `sort`.
@@ -63,6 +75,8 @@ impl Browser {
     pub fn new(dir: PathBuf, filters: Arc<[Filter]>, filter: Option<usize>) -> Self {
         Browser {
             dir,
+            view: View::Folder,
+            sort_before: None,
             back: Vec::new(),
             forward: Vec::new(),
             entries: Vec::new(),
@@ -105,8 +119,58 @@ impl Browser {
         self.begin()
     }
 
+    /// Search below `root` for names containing `text`.
+    pub fn search(&mut self, text: String, root: PathBuf) -> u64 {
+        self.leave_recent();
+        self.view = View::Search { text, root };
+        self.keep.clear();
+        self.keep_focus = None;
+        self.begin()
+    }
+
+    /// The recently used files, newest first.
+    pub fn recent(&mut self) -> u64 {
+        if self.view != View::Recent {
+            self.sort_before = Some((self.sort, self.descending));
+            self.sort = Sort::Modified;
+            self.descending = true;
+        }
+        self.view = View::Recent;
+        self.keep.clear();
+        self.keep_focus = None;
+        self.begin()
+    }
+
+    /// Go into `dir` with the focus on `name` ("Ordner zeigen").
+    pub fn reveal_in(&mut self, dir: PathBuf, name: Box<str>) -> u64 {
+        let generation = self.go(dir);
+        self.keep_focus = Some(name);
+        generation
+    }
+
+    /// Back to the open folder from a search or the recent files.
+    pub fn folder(&mut self) -> u64 {
+        self.leave_view();
+        self.keep.clear();
+        self.keep_focus = None;
+        self.begin()
+    }
+
+    fn leave_view(&mut self) {
+        self.leave_recent();
+        self.view = View::Folder;
+    }
+
+    fn leave_recent(&mut self) {
+        if let Some((sort, descending)) = self.sort_before.take() {
+            self.sort = sort;
+            self.descending = descending;
+        }
+    }
+
     /// Go into `dir`.
     pub fn go(&mut self, dir: PathBuf) -> u64 {
+        self.leave_view();
         if dir != self.dir {
             let from = std::mem::replace(&mut self.dir, dir);
             self.back.push(from);
@@ -118,7 +182,7 @@ impl Browser {
     }
 
     pub fn can_go_back(&self) -> bool {
-        !self.back.is_empty()
+        !self.back.is_empty() || self.view != View::Folder
     }
 
     pub fn can_go_forward(&self) -> bool {
@@ -126,6 +190,9 @@ impl Browser {
     }
 
     pub fn back(&mut self) -> Option<u64> {
+        if self.view != View::Folder {
+            return Some(self.folder());
+        }
         let dir = self.back.pop()?;
         let from = std::mem::replace(&mut self.dir, dir);
         self.keep_focus = child_name(&from, &self.dir);
@@ -136,6 +203,7 @@ impl Browser {
 
     pub fn forward(&mut self) -> Option<u64> {
         let dir = self.forward.pop()?;
+        self.leave_view();
         let from = std::mem::replace(&mut self.dir, dir);
         self.back.push(from);
         self.keep.clear();
@@ -240,9 +308,12 @@ impl Browser {
     /// Sort the entries and work out what shows.
     fn order(&mut self) {
         let (sort, descending) = (self.sort, self.descending);
+        let recent = self.view == View::Recent;
         self.entries.sort_by(|a, b| {
             let by = match sort {
                 Sort::Name => Ordering::Equal,
+                // The recent files: by their use.
+                Sort::Modified if recent => a.used.cmp(&b.used),
                 Sort::Modified => a.mtime.cmp(&b.mtime),
                 Sort::Size => a.size.cmp(&b.size),
             }

@@ -9,7 +9,7 @@ use niwoe_ui::effect::Symbol;
 
 use super::crumbs::place_name;
 use super::layout::Rect;
-use crate::files::browser::Browser;
+use crate::files::browser::{Browser, View};
 use crate::files::Failure;
 
 const D: FileDialog = FileDialog::DEFAULT;
@@ -20,6 +20,9 @@ pub enum Fix {
     Back,
     Home,
     Retry,
+    /// Search the whole home folder; empty the search.
+    Widen,
+    Clear,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -82,6 +85,41 @@ impl Hold {
             ),
             Some(Failure::Other(_)) => return None,
             None if browser.loading || !browser.visible.is_empty() => return None,
+            None if matches!(browser.view, View::Search { .. }) => {
+                let View::Search { text, root } = &browser.view else {
+                    return None;
+                };
+                let wide = root == home;
+                let place = if wide {
+                    "im persönlichen Ordner".to_owned()
+                } else {
+                    format!("in „{}“ und seinen Unterordnern", place_name(root, home))
+                };
+                let hidden = if browser.show_hidden {
+                    ""
+                } else {
+                    " Versteckte Dateien sind nicht dabei."
+                };
+                let mut buttons = Vec::new();
+                if !wide {
+                    buttons.push(("Im persönlichen Ordner suchen", Fix::Widen));
+                }
+                buttons.push(("Suche leeren", Fix::Clear));
+                (
+                    Symbol::Search,
+                    false,
+                    format!("Nichts gefunden für „{text}“"),
+                    format!("Gesucht in Namen {place}.{hidden}"),
+                    buttons,
+                )
+            }
+            None if browser.view == View::Recent => (
+                Symbol::History,
+                false,
+                "Noch nichts verwendet".to_owned(),
+                "Hier stehen Dateien, die du zuletzt geöffnet oder gespeichert hast.".to_owned(),
+                vec![("Persönlicher Ordner", Fix::Home)],
+            ),
             None if browser.filtered_out > 0 => return None,
             None => {
                 let text = match (saving, browser.folders_only) {

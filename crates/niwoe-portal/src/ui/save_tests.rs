@@ -212,6 +212,12 @@ fn a_read_only_folder_offers_home() {
     assert!(trouble.text.contains("schreibgeschützt"));
     assert!(!d.texts.accept_on);
     assert_eq!(trouble.fix.as_ref().unwrap().0, "Persönlicher Ordner");
+    // No "Neuer Ordner" where none can be made.
+    assert_eq!(d.layout.new_folder.w, 0.0);
+    let mut d = d;
+    assert_eq!(d.start_new_folder(), Action::None);
+    let free = saving(&folder("frei"), &o, false);
+    assert!(free.layout.new_folder.w > 0.0);
 }
 
 #[test]
@@ -223,6 +229,8 @@ fn a_gone_folder_offers_to_try_again() {
     d.relayout();
     let hold = d.hold.as_ref().expect("gone");
     assert_eq!(hold.buttons[0].1, Fix::Retry);
+    // The free room of a folder that is gone is not shown any more.
+    assert_eq!(d.space.as_ref().and_then(|s| s.free), None);
     let r = hold.rects[0];
     let at = ((r.x + 2.0) as f64, (r.y + 2.0) as f64);
     assert_eq!(d.hit(at.0, at.1), Target::Fix(0));

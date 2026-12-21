@@ -6,7 +6,7 @@
 
 use niwoe_scene::draw::{line_height, symbol, text, text_centered};
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, FileDialog, Palette};
+use niwoe_tokens::{Color, Elevation, FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
@@ -47,7 +47,7 @@ pub fn hints(out: &mut PixmapMut, p: Palette, dialog: &Dialog) -> bool {
 /// A text field's text from `x` with selection and, when `caret`, the
 /// caret; centred on `middle`.
 #[allow(clippy::too_many_arguments)]
-fn field_text(
+pub(super) fn field_text(
     out: &mut PixmapMut,
     p: Palette,
     f: &Field,
@@ -390,6 +390,7 @@ pub fn confirm(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
         c.card.w + 2.0,
         c.card.h + 2.0,
     );
+    paint::shadow(out, c.card, radius, Elevation::CARD, style.light);
     round_fill(out, edge, radius + 1.0, p.border);
     round_fill(out, c.card, radius, p.surface_alt);
     round_fill(out, c.icon, D.row_radius as f32, FileDialog::selected(p));

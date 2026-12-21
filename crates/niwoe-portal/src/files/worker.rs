@@ -20,6 +20,9 @@ use super::filter::{self, Filter};
 use super::places::{self, Place};
 use super::{format, Entry};
 
+#[path = "worker_find.rs"]
+mod find;
+
 /// Entries per chunk of a listing.
 const CHUNK: usize = 256;
 /// Folders with more entries than this are typed by name only, without
@@ -46,6 +49,30 @@ pub enum Job {
         app_id: String,
         theme: Arc<str>,
         size: u32,
+    },
+    /// Names containing `text` below `root` (board 03).
+    Search {
+        window: u32,
+        generation: u64,
+        latest: Arc<AtomicU64>,
+        root: PathBuf,
+        text: String,
+        hidden: bool,
+        filters: Arc<[Filter]>,
+        home: PathBuf,
+    },
+    /// Note chosen or saved files in "Zuletzt verwendet" (as GTK does).
+    Used { paths: Vec<PathBuf>, app: String },
+    /// Add or take out the bookmark of a folder; all windows get the new
+    /// places.
+    Bookmark { path: PathBuf },
+    /// "Zuletzt verwendet".
+    Recent {
+        window: u32,
+        generation: u64,
+        latest: Arc<AtomicU64>,
+        filters: Arc<[Filter]>,
+        home: PathBuf,
     },
 }
 
@@ -78,6 +105,8 @@ pub enum Done {
         places: Vec<Place>,
         app: Option<App>,
     },
+    /// The places changed (a bookmark): for every window.
+    Places { places: Vec<Place> },
     /// From the preview thread.
     Preview {
         window: u32,
@@ -127,6 +156,52 @@ impl State {
                     dir,
                     filters,
                 } => self.list(window, generation, &latest, &dir, &filters, &done),
+                Job::Search {
+                    window,
+                    generation,
+                    latest,
+                    root,
+                    text,
+                    hidden,
+                    filters,
+                    home,
+                } => {
+                    let out = find::Out {
+                        window,
+                        generation,
+                        latest: &latest,
+                        done: &done,
+                    };
+                    self.search(&out, &root, &text, hidden, &filters, &home)
+                }
+                Job::Recent {
+                    window,
+                    generation,
+                    latest,
+                    filters,
+                    home,
+                } => {
+                    let out = find::Out {
+                        window,
+                        generation,
+                        latest: &latest,
+                        done: &done,
+                    };
+                    self.recent(&out, &filters, &home)
+                }
+                Job::Used { paths, app } => {
+                    self.used(&paths, &app);
+                    true
+                }
+                Job::Bookmark { path } => {
+                    let config = self.dirs().config_home.clone();
+                    match places::store_bookmark(&config, &path) {
+                        Ok(added) => tracing::info!(?path, added, "bookmark"),
+                        Err(e) => tracing::warn!("bookmark not stored: {e}"),
+                    }
+                    let places = self.places();
+                    done.send(Done::Places { places }).is_ok()
+                }
                 Job::Icon { theme, mime, size } => {
                     let image = self.icon(&theme, &mime, size);
                     done.send(Done::Icon { mime, size, image }).is_ok()
@@ -314,6 +389,7 @@ impl State {
             from: None,
             place: Box::from(""),
             hit: None,
+            used: 0,
             dir: is_dir,
             size: if is_dir { 0 } else { meta.len() },
             mtime,
@@ -376,6 +452,20 @@ impl State {
                 .and_then(niwoe_icons::icon_image_to_pixmap)
                 .map(Arc::new)
         })
+    }
+
+    fn used(&mut self, paths: &[PathBuf], app: &str) {
+        let Some(file) = super::xbel::file() else {
+            return;
+        };
+        let db = self.db();
+        let items: Vec<_> = paths
+            .iter()
+            .map(|p| (super::uri::from_path(p), db.type_of_path(p)))
+            .collect();
+        if let Err(e) = super::xbel::note(&file, &items, app) {
+            tracing::warn!("recently used not noted: {e}");
+        }
     }
 
     fn places(&mut self) -> Vec<Place> {
