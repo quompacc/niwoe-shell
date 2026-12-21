@@ -7,7 +7,7 @@
 
 use niwoe_scene::draw::{fill, rounded, symbol, with_alpha};
 use niwoe_scene::{wordmark, Card, FooterPill, Layout, PillState, Side, Style};
-use niwoe_tokens::{Boot, Interaction, LockScreen, Login};
+use niwoe_tokens::{Boot, BrandColors, Interaction, LockScreen, Login};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
 
@@ -16,27 +16,23 @@ use crate::view::{Power, Target};
 
 /// The wordmark in both sizes, drawn once.
 pub struct Marks {
-    /// Boot size, boot colour.
+    /// Boot size, boot colours.
     pub big: Option<Pixmap>,
-    /// Login size, the mode's text colour.
+    /// Login size, the mode's colours.
     pub small: Option<Pixmap>,
-    /// Both in one colour (the dark mode): the large one alone carries the
-    /// move, the small one takes over without a fade.
+    /// Both in the same colours (the dark mode): the large one alone
+    /// carries the move, the small one takes over without a fade.
     same_colour: bool,
 }
 
 impl Marks {
     pub fn new(style: &Style) -> Marks {
-        let mut face = wordmark::load_face();
         let boot = Boot::DEFAULT;
+        let colors = BrandColors::for_palette(style.palette);
         Marks {
-            big: wordmark::render(face.as_mut(), boot.wordmark_size, boot.wordmark_color()),
-            small: wordmark::render(
-                face.as_mut(),
-                Login::DEFAULT.wordmark_size,
-                style.palette.text,
-            ),
-            same_colour: boot.wordmark_color() == style.palette.text,
+            big: wordmark::render(boot.wordmark_height, boot.wordmark_colors()),
+            small: wordmark::render(Login::DEFAULT.wordmark_height, colors),
+            same_colour: boot.wordmark_colors() == colors,
         }
     }
 

@@ -1,7 +1,7 @@
 //! The pictures of the Plymouth theme `niwoe` (`system/plymouth/niwoe`),
 //! drawn from the tokens with the login's own drawing, so the boot cannot
 //! drift from the login and the lock screen: the wordmark as the login
-//! draws it (`wordmark::render`), the bar of `Boot`, the password pill of
+//! draws it (`wordmark::render`, from `Brand::WORDMARK`), the bar of `Boot`, the password pill of
 //! the lock screen (`LockScreen`) and the lines in the UI face.
 //!
 //! Plymouth knows no fonts or tokens; it shows these pictures. The example
@@ -9,7 +9,6 @@
 //! this code. Every picture comes at scale 1 and 2 (`@2x`, for screens of
 //! 1800 pixels height or more).
 
-use niwoe_freetype::Font;
 use niwoe_tokens::{Boot, Color, LockScreen, Typography};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
@@ -34,8 +33,8 @@ pub fn file_name(stem: &str, scale: u32) -> String {
     }
 }
 
-/// The pictures without text: they need no font and are the same on every
-/// machine.
+/// The pictures without text, the wordmark among them: they need no font
+/// and are the same on every machine.
 pub fn shapes(scale: u32) -> Vec<(&'static str, Pixmap)> {
     let s = scale as f32;
     let boot = Boot::DEFAULT;
@@ -51,26 +50,24 @@ pub fn shapes(scale: u32) -> Vec<(&'static str, Pixmap)> {
         ("runner", bar(boot.bar_piece, boot.bar_color())),
         ("dot", pill(dot, dot, p.text)),
         ("password", password(s)),
+        (
+            "wordmark",
+            crate::wordmark::render(boot.wordmark_height * s, boot.wordmark_colors()),
+        ),
     ]
     .into_iter()
     .filter_map(|(name, picture)| Some((name, picture?)))
     .collect()
 }
 
-/// The pictures with text: the wordmark in `wordmark_face` (Inter
-/// SemiBold), the lines in the active UI face (Inter, see
+/// The pictures with text: the lines in the active UI face (Inter, see
 /// `niwoe_ui::set_ui_font`).
-pub fn texts(scale: u32, wordmark_face: Option<&mut Font>) -> Vec<(&'static str, Pixmap)> {
+pub fn texts(scale: u32) -> Vec<(&'static str, Pixmap)> {
     let s = scale as f32;
-    let boot = Boot::DEFAULT;
     let dim = Boot::PALETTE.text_dim;
     let line = LockScreen::DEFAULT.line_size * s;
     let power = f32::from(Typography::DEFAULT.body_size) * s;
     [
-        (
-            "wordmark",
-            crate::wordmark::render(wordmark_face, boot.wordmark_size * s, boot.wordmark_color()),
-        ),
         ("encrypted", text_line(ENCRYPTED, line, dim)),
         ("shutdown", text_line(SHUTDOWN, power, dim)),
         ("reboot", text_line(REBOOT, power, dim)),

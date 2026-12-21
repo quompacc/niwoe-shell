@@ -1,11 +1,10 @@
 //! The shipped pictures of the Plymouth theme against the generator.
 //!
-//! The shapes need no font: they must match byte for byte. The pictures
-//! with text depend on the font files and FreeType of the machine that
-//! drew them (Void, `font-inter`); another machine, or one without Inter,
-//! draws other pixels. For them the test checks what the tokens decide:
-//! the colour, the cut to the ink, the scales, and, where Inter is
-//! installed, the wordmark's size.
+//! The shapes, the wordmark among them, need no font: they must match
+//! byte for byte. The pictures with text depend on the font files and
+//! FreeType of the machine that drew them (Void, `font-inter`); another
+//! machine, or one without Inter, draws other pixels. For them the test
+//! checks what the tokens decide: the colour and the scales.
 
 use super::*;
 use std::path::PathBuf;
@@ -23,14 +22,14 @@ fn shipped(stem: &str, scale: u32) -> Pixmap {
 fn the_shapes_are_the_shipped_ones_byte_for_byte() {
     for scale in SCALES {
         let made = shapes(scale);
-        assert_eq!(made.len(), 4);
+        assert_eq!(made.len(), 5);
         for (stem, picture) in made {
             let path = shipped_dir().join(file_name(stem, scale));
             let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
             assert!(
                 picture.encode_png().unwrap() == bytes,
                 "{} differs from the generator: run `cargo run -p niwoe-scene --example \
-                 plymouth-images` (in Void with font-inter)",
+                 plymouth-images -- --shapes`",
                 path.display()
             );
         }
@@ -66,18 +65,12 @@ fn assert_ink(stem: &str, picture: &Pixmap, color: Color) {
         }
     }
     assert!(rows.iter().any(|&r| r), "{stem}: no ink");
-    if stem == "wordmark" {
-        // Cut to the ink: the login centres the ink, Plymouth the picture.
-        assert!(columns[0] && columns[w as usize - 1], "{stem}: not cut");
-        assert!(rows[0] && rows[h as usize - 1], "{stem}: not cut");
-    }
+    assert!(columns.iter().any(|&c| c), "{stem}: no ink");
 }
 
 #[test]
 fn the_shipped_text_pictures_follow_the_tokens() {
-    let boot = Boot::DEFAULT;
     for (stem, color) in [
-        ("wordmark", boot.wordmark_color()),
         ("encrypted", Boot::PALETTE.text_dim),
         ("shutdown", Boot::PALETTE.text_dim),
         ("reboot", Boot::PALETTE.text_dim),
@@ -91,10 +84,6 @@ fn the_shipped_text_pictures_follow_the_tokens() {
             assert!((2 * a).abs_diff(b) <= 3, "{stem}: {a} and {b} at @2x");
         }
     }
-    // The wordmark: capitals with wide tracking, about the cap height high.
-    let mark = shipped("wordmark", 1);
-    assert!(mark.height() < boot.wordmark_size as u32);
-    assert!(mark.width() > 5 * mark.height());
     // The lines in their line box (about 1.5 times the size).
     let line = shipped("encrypted", 1);
     let size = LockScreen::DEFAULT.line_size;
@@ -102,22 +91,17 @@ fn the_shipped_text_pictures_follow_the_tokens() {
 }
 
 #[test]
-fn where_inter_is_installed_the_wordmark_has_the_shipped_size() {
-    let Some(mut face) =
-        niwoe_freetype::fontconfig::load(Boot::DEFAULT.wordmark_family).and_then(Font::from_bytes)
-    else {
-        eprintln!("Inter SemiBold not installed: wordmark size not compared");
-        return;
-    };
+fn the_shipped_wordmark_is_cut_to_its_ink() {
+    // The login centres the ink, Plymouth the picture: both must agree.
     for scale in SCALES {
-        let made = crate::wordmark::render(
-            Some(&mut face),
-            Boot::DEFAULT.wordmark_size * scale as f32,
-            Boot::DEFAULT.wordmark_color(),
-        )
-        .unwrap();
-        let shipped = shipped("wordmark", scale);
-        assert!(made.width().abs_diff(shipped.width()) <= 1);
-        assert!(made.height().abs_diff(shipped.height()) <= 1);
+        let mark = shipped("wordmark", scale);
+        let (w, h) = (mark.width(), mark.height());
+        let ink = |x: u32, y: u32| mark.pixel(x, y).is_some_and(|c| c.alpha() > 0);
+        assert!((0..h).any(|y| ink(0, y)) && (0..h).any(|y| ink(w - 1, y)));
+        assert!((0..w).any(|x| ink(x, 0)) && (0..w).any(|x| ink(x, h - 1)));
+        assert_eq!(
+            h,
+            (Boot::DEFAULT.wordmark_height * scale as f32).ceil() as u32
+        );
     }
 }
