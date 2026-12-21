@@ -161,8 +161,8 @@ Modus und wurde nicht geändert. Ergebnis je Punkt:
 - **Store, dritte Runde vom Nutzer angenommen** (21.12.2026): Store-Karte
   unter den Programm-Kacheln, nur noch vier angeheftete Programme im Hub,
   Passwortdialog mit der Aktion im Titel („ok, finde ich gut so. Das muss
-  sich natürlich im Alltag noch beweisen“). Offen: Passwortdialog im hellen
-  Modus nicht deckend (Text dahinter schwach sichtbar).
+  sich natürlich im Alltag noch beweisen“). Passwortdialog im hellen
+  Modus nicht deckend: behoben, siehe „Passwortdialog deckend“ unten.
 - **Store begonnen** (21.12.2026). Entwurf (abgenommen) als Vorlage unter
   `~/Projekte/niwoe-entwuerfe/store/` (`Main`, `Detail`, `Suche`,
   `Updates`; Tafeln der Design-Leinwand, Artefakt „NIWOE Store im Hub“).
@@ -239,6 +239,30 @@ Modus, Dialog für 3 Pakete, Aktualisierungen und pkexec
 **Aufgefallen, offen:** Hinter dem Passwortdialog ist auf dem Store im
 hellen Modus Text schwach zu erkennen (deckendes Glas nicht ganz
 deckend); unverändert seit der ersten Runde, nicht angefasst.
+
+### Passwortdialog deckend (21.12.2026, erledigt)
+
+**Ursache:** Die Karte nahm die gemeinsame Deckung ohne Unschärfe
+(`chrome::SURFACE_ALPHA`, 235 von 255, also 92 %). Ohne Weichzeichner
+scheinen 8 % des Fensters dahinter scharf durch: dunkler Text auf hellem
+Grund mit etwa 1,2:1 (hell 1,17, dunkel 1,22), im hellen Modus lesbar.
+Kein Rechenfehler, kein niri-Blur und keine Layer-Regel beteiligt.
+**Behoben:** Neues Token `AuthDialog::cover_alpha` (voll deckend), die Karte
+nimmt es statt `glass_alpha(…, Unblurred)`; Kante, Radius und Schatten
+bleiben. Tests: Geisterbild hinter der Karte 1:1 in beiden Modi, Inneres
+der Karte voll deckend, Texte ≥ 4,5:1. **Kontrast auf der Karte**
+(gemessen): dunkel Text 15,25, gedämpft 8,64, Fehler 9,15, Akzent 7,49;
+hell Text 17,42, gedämpft 8,88, Fehler 8,56, Akzent 5,55.
+**In der VM gesehen** (Release-Build aus dem Void-Container, vorige
+Fassung als `niwoe-polkit-agent.vor-polkit-deckend`): dunkel und hell über
+den Store (Minen installieren und entfernen, je über der Detailseite mit
+Beschreibungstext; am Ende entfernt, Kernel-Update nicht angefasst) und
+hell über `pkexec /usr/bin/true` aus kitty (Titel
+„Passwort erforderlich“, Ergebnis 0). Die Karte ist in beiden Modi eine
+einzige Farbe (genau `surface`); im alten Bild waren es an derselben
+Stelle 41 Töne. Nebenbefund: Installieren fragt nach einer Bestätigung
+fünf Minuten lang nicht erneut (`auth_admin_keep`, so gewollt), Entfernen
+fragt immer. Modus am Ende wie vorgefunden (dunkel).
 
 ## Store, zweite Runde (21.12.2026)
 

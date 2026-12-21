@@ -318,10 +318,13 @@ Seit 20.12.2026 in der Sprache der Sperrkarte (`niwoe-scene`), Maße in
 - Passwort als dieselbe Pille wie auf der Sperre (Schloss, Punkte,
   Fokusring, runder Akzentknopf), eine Zeile darunter: Hinweis, „Wird
   geprüft …“ oder Fehler mit Warnzeichen.
-- **Deckendes Glas, keine Unschärfe:** Der Dialog nimmt die Deckung für
-  „ohne Unschärfe“ (`Backdrop::Unblurred`) und bittet den Compositor um
-  keinen Weichzeichner. Bei einer Passwortabfrage soll nichts hinter dem
-  Dialog durchscheinen, das sich als Teil von ihm ausgeben könnte.
+- **Deckendes Glas, keine Unschärfe:** Die Karte deckt ganz
+  (`AuthDialog::cover_alpha`, seit 21.12.2026), der Dialog bittet den
+  Compositor um keinen Weichzeichner. Bei einer Passwortabfrage soll nichts
+  hinter dem Dialog durchscheinen, das sich als Teil von ihm ausgeben
+  könnte. Mit der gemeinsamen Deckung ohne Unschärfe (235 von 255) schien
+  Text dahinter mit etwa 1,2:1 durch, im hellen Modus lesbar. Das Glas
+  bleibt in Kante, Radius und Schatten.
 - Bedienung nur mit der Tastatur (Enter, Esc), wie auf der Sperre.
 
 ## Boot und Login
