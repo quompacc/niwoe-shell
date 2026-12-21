@@ -98,6 +98,21 @@ impl NiwoeShell {
         }
     }
 
+    /// The full-screen Hub lies above the bar, so a press on a bar button
+    /// while the Hub is open reaches the Hub, outside its card. That press
+    /// closes the Hub and then does what the button does, unless the button
+    /// itself opens the Hub (then closing is all). `(x, y)` in output
+    /// coordinates, which are the bar's: it spans the top of the output.
+    pub(crate) fn bar_action_below_hub(&self, x: f64, y: f64) -> Option<ClickAction> {
+        self.bar
+            .state
+            .clicks
+            .iter()
+            .find(|zone| zone.rect.contains(x, y))
+            .map(|zone| zone.action.clone())
+            .filter(|action| !opens_the_hub(action))
+    }
+
     /// A click on the bar closes every bar popup except the one it toggles.
     fn close_popups_left_by(&mut self, action: &ClickAction) {
         if self.calendar.open && !click_keeps(action, BarPopup::Calendar) {
@@ -438,6 +453,14 @@ fn click_keeps(action: &ClickAction, popup: BarPopup) -> bool {
         ),
         BarPopup::Audio => matches!(action, ClickAction::ToggleAudioPopup),
     }
+}
+
+/// Bar buttons that open the Hub: pressed while it is open, they close it.
+fn opens_the_hub(action: &ClickAction) -> bool {
+    matches!(
+        action,
+        ClickAction::ToggleLauncher | ClickAction::OpenHubSearch | ClickAction::ToggleSettings
+    )
 }
 
 pub(crate) fn load_hidden_apps() -> std::collections::HashSet<String> {

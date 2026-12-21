@@ -35,3 +35,25 @@ fn a_bar_click_keeps_only_the_popup_it_toggles() {
         }
     }
 }
+
+#[test]
+fn bar_buttons_that_open_the_hub_only_close_it() {
+    use super::opens_the_hub;
+    use crate::ClickAction;
+    for action in [
+        ClickAction::ToggleLauncher,
+        ClickAction::OpenHubSearch,
+        ClickAction::ToggleSettings,
+    ] {
+        assert!(opens_the_hub(&action), "{action:?}");
+    }
+    for action in [
+        ClickAction::ToggleSessionMenu,
+        ClickAction::ToggleNetworkPopup,
+        ClickAction::ToggleNotificationHistory,
+        ClickAction::Clock,
+        ClickAction::SwitchWorkspace(2),
+    ] {
+        assert!(!opens_the_hub(&action), "{action:?}");
+    }
+}
