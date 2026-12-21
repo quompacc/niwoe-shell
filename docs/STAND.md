@@ -158,6 +158,11 @@ Modus und wurde nicht geändert. Ergebnis je Punkt:
   Store an. Ich finde alles super.“). Einzige Anmerkung: die Schrift; in
   der VM wegen der Auflösung nicht zu beurteilen, bleibt so und wird auf
   echter Hardware angesehen.
+- **Store, dritte Runde vom Nutzer angenommen** (21.12.2026): Store-Karte
+  unter den Programm-Kacheln, nur noch vier angeheftete Programme im Hub,
+  Passwortdialog mit der Aktion im Titel („ok, finde ich gut so. Das muss
+  sich natürlich im Alltag noch beweisen“). Offen: Passwortdialog im hellen
+  Modus nicht deckend (Text dahinter schwach sichtbar).
 - **Store begonnen** (21.12.2026). Entwurf (abgenommen) als Vorlage unter
   `~/Projekte/niwoe-entwuerfe/store/` (`Main`, `Detail`, `Suche`,
   `Updates`; Tafeln der Design-Leinwand, Artefakt „NIWOE Store im Hub“).
