@@ -89,6 +89,75 @@ Offen:
 - Testwerkzeug: `cargo run -p niwoe-portal --example portal_probe --
   open-file|save-file|open-uri URI [Sekunden bis Close]`.
 
+## Eigener Dateidialog: Schritt 4 „Öffnen“ gebaut (21.12.2026)
+
+Nach `PLAN.md`, Abschnitt 5, Schritt 4, und den Tafeln 01 (Liste) und 02
+(Raster). Commits 6a3133d (Symbol-Lader als Crate `niwoe-icons`, damit
+Portal und Shell ihn teilen), fd54d95 (Maße und Symbole), 0560a0f
+(Ansicht), dazu die Nachbesserungen aus dem VM-Test.
+
+- Seitenleiste: Programm, das fragt (Name und Symbol aus der App-ID, wenn
+  das Frontend eine liefert), Orte (Persönlicher Ordner, Dokumente,
+  Bilder, Downloads; Musik und Videos nur mit Inhalt), Lesezeichen aus
+  `~/.config/gtk-3.0/bookmarks`, Geräte unter `/run/media/$USER` aus
+  `/proc/self/mountinfo` mit Größe (statvfs). Auswerfen fehlt noch.
+- Oben: Zurück/Vor, Pfadleiste aus Pillen (kürzt mit „…“), Strg+L bzw.
+  „/“ oder „~“ öffnet das Ortsfeld (Text ganz ausgewählt, Tippen
+  ersetzt), Umschalter Liste/Raster. Suche fehlt (Schritt 7).
+- Liste (Name, Geändert, Größe, Klick auf den Kopf sortiert), Raster mit
+  Ordner-Pillen und Kacheln, Ordner zuerst. Filter aus `filters` und
+  `current_filter` als Pille mit Menü und Hinweis „N Dateien sind durch
+  den Filter … ausgeblendet“. Mehrfachauswahl (Strg/Umschalt, Strg+A) bei
+  `multiple`, `directory=true` zeigt nur Ordner, Versteckte per Schalter
+  und Strg+H. Tastatur mit Wiederholung: Pfeile, Bild auf/ab, Pos1/Ende,
+  Enter, Rücktaste/Alt+Hoch, Alt+Links/Rechts, Strg+1/2, Esc. Doppelklick
+  oder Enter öffnet; der Knopf zählt („3 öffnen“) und gibt file://-URIs.
+- Faktenspalte rechts (Symbol, Typ, Größe, Geändert, Ort, Summe der Wahl);
+  echte Vorschau erst Schritt 6.
+- Ordner liest ein Arbeitsfaden in Stücken, veraltete Listen werden
+  verworfen; inotify nur auf dem offenen Ordner, solange der Dialog offen
+  ist, gebündelt nach 300 ms. Symbole aus Papirus wie im Store, Typ über
+  `niwoe-mime`.
+- Speichern und „Öffnen mit“ bleiben Platzhalter (Schritte 5 und 8).
+
+Abweichungen: Liste und Raster zeichnet der Dialog selbst mit denselben
+Tokens wie `collection`; die `collection`-Bausteine sind Taffy-Bäume mit
+festen IDs und taugen nicht für tausende Zeilen mit Scrollen. Kacheln
+zeigen das Papirus-Symbol des Typs, keine Miniaturen (Schritt 6). Das
+Portal nimmt `libc` und `xkbcommon` aus dem Workspace dazu.
+
+In der VM gesehen (Release-Build, dunkel und hell, Bilder
+`scratchpad/portal/vm/s4-*.png`):
+
+- Papers Strg+O: Filter „Alle Dokumente“ mit 6 Einträgen im Menü,
+  „PDF-Dokumente“ gewählt, Hinweis zählt die ausgeblendete `.txt`; drei
+  PDFs per Umschalt+Pfeil gewählt, „3 öffnen“ → Papers öffnet alle drei.
+  Papers übergibt `current_folder`, der Dialog startet dort.
+- Loupe Strg+O: Raster mit Bildschirmfotos, Scrollen mit dem Rad, neue
+  Datei im Ordner erscheint ohne Zutun (inotify), Enter öffnet das Bild.
+- Großer Ordner (8321 SVG): sofort bedienbar, Ende per Ende-Taste.
+- Firefox Strg+O: Titel „Open File - Mozilla Firefox“, PDF geöffnet. Ohne
+  App-ID vom Frontend fehlt der Programmkopf in der Seitenleiste.
+- Ordnerwahl (`portal_probe open-folder`): nur Ordner, Knopf
+  „Auswählen“, Antwort `file:///home/eduard/Dokumente/Anleitungen`.
+- Speichern-Platzhalter bricht sauber ab (Antwort 1).
+
+Offen:
+
+- Zahl der Objekte eines Ordners zählt versteckte Dateien mit, die
+  Faktenspalte des offenen Ordners nicht (8 gegen 6).
+- Der Dialog merkt sich den letzten Ordner nicht selbst (nur über
+  `current_folder` der App).
+- Firefox und andere ohne Registrierung: kein Programmkopf.
+- Platzhalter Speichern: „Abbrechen“ sitzt nicht ganz rechts.
+- In der VM steht `niri-portals.conf` wieder auf gtk (Sicherung
+  `niri-portals.conf.vor-schritt4`), weil Speichern noch fehlt; ein
+  Dateidialog, der nur abbrechen kann, würde das Speichern in allen
+  Programmen verhindern. Das neue Binary ist installiert (altes als
+  `/usr/libexec/xdg-desktop-portal-niwoe.vor-schritt4`). Testdateien
+  liegen in `~/Dokumente/Anleitungen` der VM.
+- `portal_probe` kann jetzt auch `open-folder`.
+
 ## Nächster Schritt: Mittwoch, 23.12.2026
 
 Der Nutzer hat am 20.12.2026 entschieden, wegen des Wochenlimits (76 %

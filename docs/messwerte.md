@@ -473,3 +473,18 @@ Schritt 3: Fenster mit Platzhalter-Inhalt.
 | Threads | 3 |
 
 Nicht gemessen: Zeit bis zum ersten Bild, CPU-Leerlauf über 60 s.
+
+Schritt 4: Ansicht „Öffnen“ (Liste, Raster, Orte, Filter).
+
+| Wert | Messung |
+|---|---|
+| RSS, Ordner `/usr/share/icons/Papirus/64x64/apps` (8321 SVG) im Raster offen | 33,8 MB |
+| dasselbe als Liste, ans Ende gesprungen | 35,0 MB |
+| RSS nach dem Schließen | 24,9 MB (Spitze 34,3 MB) |
+| RSS bei einem kleinen Ordner, nach dem Schließen | 20,5 MB |
+| CPU im Leerlauf, großer Ordner offen, Zeiger still, 30 s | 0 Ticks |
+| Leerlauf-Ende nach dem letzten Aufruf | weiterhin 60 s |
+| Threads | 4 (dazu der Arbeitsfaden `portal-files`) |
+
+Nicht gemessen: Zeit bis zur ersten Zeile beim großen Ordner (sichtbar
+sofort, Zahlen der Unterordner kommen nach).
