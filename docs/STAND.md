@@ -3,6 +3,56 @@
 Stand: 21.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Eigener Dateidialog: Phase abgeschlossen bis auf Abnahme des Nutzers (21.12.2026)
+
+Schritt 10 (Abnahme nach `PLAN.md`) in der VM gemacht; dazu Weg (a) aus
+den offenen Punkten unten, Entscheidung des Nutzers. Gebaut und in der VM
+gesehen, nicht auf echter Hardware. Offen ist nur die Abnahme durch den
+Nutzer.
+
+- **Sitzung heißt `NIWOE:niri`** (`crates/niwoe-shell/src/session_env.rs`):
+  `XDG_CURRENT_DESKTOP=NIWOE:niri` und `GTK_USE_PORTAL=1` gehen wie die
+  übrigen Variablen nach `generated/environment.kdl` (niri gibt sie allem,
+  was es startet), an `dbus-update-activation-environment` (Portal-
+  Frontend und andere Bus-Dienste) und an Programme, die die Shell selbst
+  startet (`launcher.rs`, bisher `NIWOE`). Die niri-config-Vorlage bindet
+  `generated/environment.kdl` schon ein; `niwoe-session` setzt keine
+  Umgebung. Folgen, in der VM geprüft:
+  - xdg-desktop-portal sucht `niwoe-portals.conf`, findet keine und nimmt
+    `niri-portals.conf` (Dateidialog und „Öffnen mit“ kamen vom eigenen
+    Backend). Keine zweite Datei nötig.
+  - gio liest `niwoe-mimeapps.list` vor niris Listen: ohne eigene
+    `mimeapps.list` öffnet PDF unter `NIWOE:niri` Papers und PNG Loupe,
+    unter `niri` Firefox.
+  - Qt (qt6ct, `standard_dialogs=xdgdesktopportal`), GTK und die Shell
+    unverändert; die Shell prüft nirgends auf `niri` in der Variable
+    (Autostart liest die Liste, niwoe-mime nimmt `niwoe` dazu).
+  - **Nur so geprüft:** Die Sitzung wurde nicht neu gestartet. Shell und
+    Portal-Frontend wurden neu gestartet, niri übernahm die neue
+    `environment.kdl` beim Neuladen der Konfiguration; neu gestartete
+    Programme hatten `XDG_CURRENT_DESKTOP=NIWOE:niri` und
+    `GTK_USE_PORTAL=1`. Ein frischer Login ist noch nicht gesehen.
+- **Abnahme** (Bilder in `/tmp/claude-1000/s/463468236157/scratchpad/portal/vm10/`):
+  Papers (GTK 4) Öffnen und Speichern (Kopie geschrieben), Loupe (GTK 4)
+  Bild geöffnet, GTK 3 (`gtk3-demo-application`, Portal nur über
+  `GTK_USE_PORTAL` aus der Sitzung) Öffnen, FeatherPad (Qt) Öffnen und
+  Speichern, Firefox Öffnen, Speichern und Ordner wählen
+  (Download-Ordner), Chromium Öffnen und Speichern (aus dem Void-Repo
+  installiert, danach entfernt). „Öffnen mit“ für PDF, XCF, ZIP.
+  Dunkel und hell, 1920×1080 und 1366×768 (vorübergehend über `niri msg
+  output`, danach wieder 1920×1080).
+- **Behoben:** Store-Vorschläge zeigen die Symbole des Katalogs statt
+  Buchstaben; „Trotzdem öffnen mit“ zeigt vor „Alle Programme“ nur die
+  Texteditoren (bei ZIP stand vorher Audacity oben); „Immer für
+  PDF-Dateien verwenden“ und „Programme für PDF-Dateien“ (Mehrzahl aus der
+  Endung); Texte des Dialogs entstehen beim Laden, nicht beim Zeichnen;
+  beide Dialoge halten 16 px Abstand zu niris Grenzen (vorher lief der
+  Rand bei 1366×768 unten aus dem Bild).
+- **Offen:** Nach „Im Store weitersuchen“ bekommt der noch offene Dialog
+  die Tastatur nicht von selbst zurück (der Store im Hub hat sie; nicht
+  klein, bleibt). Firefox und Chromium schicken eigene Titel („- Settings —
+  Mozilla Firefox“, „Alle Dateien“), die der Dialog so zeigt.
+
 ## Eigener Dateidialog: Schritte 8 und 9 gebaut (21.12.2026)
 
 Nach `PLAN.md`, Abschnitt 4 (Standardprogramme), Schritte 8 („Öffnen mit“,
@@ -46,7 +96,7 @@ freigegeben. Keine neuen externen Abhängigkeiten. In der VM gesehen
 
 - Platzhalter in den Vorgaben: Firefox für `mailto` (kein Mailprogramm in
   der Paketauswahl), FeatherPad als Texteditor, Archive ohne Vorgabe.
-- `XDG_CURRENT_DESKTOP`: niri setzt `niri`. `niwoe-mimeapps.list` lesen
+- Erledigt mit Weg (a), siehe oben. `XDG_CURRENT_DESKTOP`: niri setzt `niri`. `niwoe-mimeapps.list` lesen
   nur die Shell, das Portal und Programme, die die Shell startet
   (`NIWOE`). gio im Portal-Frontend und von niri gestartete Programme
   lesen sie nicht: nach „Zurücksetzen“ fiel PDF in der VM unter `niri`
@@ -56,8 +106,7 @@ freigegeben. Keine neuen externen Abhängigkeiten. In der VM gesehen
   zusätzlich als `niri-mimeapps.list` installieren.
 - Xarchiver aus Void öffnet ZIP nur mit `unzip`; File Roller steht darum
   jetzt zuerst. Zip-Unterstützung der Archivprogramme in niwoe-os prüfen.
-- Mehrzahl in „Immer für PDF-Dokument verwenden“ (die Beschreibung aus
-  shared-mime-info ist Einzahl).
+- Mehrzahl in „Immer für PDF-Dokument verwenden“ (erledigt, siehe oben).
 - Nach „Im Store weitersuchen“ bekommt der noch offene Dialog die Tastatur
   nicht von selbst zurück (Klick nötig).
 

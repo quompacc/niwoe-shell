@@ -526,3 +526,13 @@ Schritte 8 und 9: „Öffnen mit“ und Standard-Apps.
 | Installieren aus dem Dialog (Xarchiver, 1 Paket) bis zur Liste mit dem neuen Programm, mit Passworteingabe per QMP | 9,1 s |
 
 Nicht gemessen: Installation größerer Programme, RSS über mehrere Stunden.
+
+Schritt 10: Abnahme (nach dem Wechsel auf `NIWOE:niri`).
+
+| Wert | Messung |
+|---|---|
+| RSS mit offenem „Öffnen mit“ (XCF, drei Katalogsymbole) | 28,5 MB (Spitze seit Start 34,2 MB nach Dialogen in fünf Programmen) |
+| RSS nach dem Schließen | 24,8 MB |
+| CPU im Leerlauf, „Öffnen mit“ offen, Zeiger still, 10 s | 0 Ticks |
+| Threads | 5 |
+| Fenster „Öffnen mit“ bei 1366×768 (niris Grenze 714 px hoch) | 600×682, ganz sichtbar |

@@ -43,7 +43,8 @@ Warum so:
   runit-Dienst.
 - **Portal getrennt:** Dateidialoge und „Öffnen mit“ für
   xdg-desktop-portal (`system/portal/README.md`). Die Sitzung nennt das
-  Backend in `niri-portals.conf` vor gtk; fehlt das Paket, nimmt das
+  Backend in `niri-portals.conf` vor gtk (die Sitzung heißt `NIWOE:niri`;
+  ohne `niwoe-portals.conf` gilt diese Datei); fehlt das Paket, nimmt das
   Frontend gtk. So lässt sich der eigene Dialog abwählen, ohne die Sitzung
   anzufassen. Der Sitzungsbus startet es, kein runit-Dienst.
 - **Katalog getrennt:** keine Programme, nur erzeugte Daten aus fremden
