@@ -316,7 +316,14 @@ impl NiwoeShell {
                     .flatten();
                 if let Some(package) = install {
                     self.open_store_program(qh, &package);
-                    self.dispatch_store_action(qh, crate::store_view::ids::StoreAction::Install);
+                    // While the service checks for updates the page waits
+                    // with its "Installieren".
+                    if !self.store_state().busy() {
+                        self.dispatch_store_action(
+                            qh,
+                            crate::store_view::ids::StoreAction::Install,
+                        );
+                    }
                     return true;
                 }
                 if let Some((_, target)) = hit(self) {

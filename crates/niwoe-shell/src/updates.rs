@@ -233,9 +233,12 @@ fn run_package(job: Job) -> bool {
     let valid = job
         .package()
         .is_some_and(niwoe_catalog::xbps::valid_package_name);
+    // The service runs one thing at a time, a check too.
     let idle = state()
         .lock()
-        .map(|v| v.running.is_none() && v.service != Service::Missing)
+        .map(|v| {
+            v.running.is_none() && v.check != CheckState::Checking && v.service != Service::Missing
+        })
         .unwrap_or(false);
     if valid && idle {
         start(job);

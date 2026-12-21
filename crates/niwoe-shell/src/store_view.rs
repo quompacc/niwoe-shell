@@ -55,9 +55,10 @@ impl StoreState<'_> {
             .filter(|r| r.job.package() == Some(package))
     }
 
-    /// Some run of the package service is going on.
-    fn busy(&self) -> bool {
-        self.updates.running.is_some()
+    /// The package service is busy: a run, or a check for updates (it
+    /// does one thing at a time).
+    pub(crate) fn busy(&self) -> bool {
+        self.updates.running.is_some() || self.updates.check == crate::updates::CheckState::Checking
     }
 
     fn update_count(&self) -> usize {

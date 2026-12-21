@@ -58,10 +58,13 @@ pub(super) fn build(
         actions.push(ActionButton::new(remove, "Entfernen", false));
     } else if program.available.is_some() {
         let install = (!state.busy()).then_some(ids::INSTALL);
+        if state.updates.check == crate::updates::CheckState::Checking {
+            note = "Erst nach der Prüfung auf Updates".into();
+        }
         let mut button = ActionButton::new(install, "Installieren", true);
         button.symbol = symbol(Symbol::Download, p.on_accent());
         actions.push(button);
-        if let Some(plan) = detail.and_then(|d| d.plan) {
+        if let Some(plan) = detail.and_then(|d| d.plan).filter(|_| note.is_empty()) {
             note = format!("{} Download", text::size(plan.download));
         }
     }
