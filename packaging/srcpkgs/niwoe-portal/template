@@ -1,0 +1,35 @@
+# Template file for 'niwoe-portal'
+#
+# The portal backend (crates/niwoe-portal): NIWOE's file dialogs and
+# "Öffnen mit" for xdg-desktop-portal. Runs as the user, started by D-Bus
+# activation on the session bus; the session's niri-portals.conf (package
+# niwoe-shell) prefers it and falls back to the GTK backend when this
+# package is not installed. Same source and version as niwoe-shell; built
+# by packaging/build.sh like the other templates.
+pkgname=niwoe-portal
+version=0.5.1
+revision=1
+build_style=cargo
+make_build_args="-p niwoe-portal"
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
+# xdg-desktop-portal is the frontend that calls it; shared-mime-info gives
+# the file types; the GTK backend is the fallback named in the session's
+# portals.conf.
+depends="dbus xdg-desktop-portal xdg-desktop-portal-gtk shared-mime-info"
+short_desc="NIWOE portal backend: file dialogs and open-with for xdg-desktop-portal"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}.tar.gz"
+# Set with xgensum once the release tag exists; build.sh builds from the
+# git tree and does not use distfiles.
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+
+do_install() {
+	# Not in PATH: only the session bus starts it.
+	vinstall target/${RUST_TARGET}/release/xdg-desktop-portal-niwoe 755 usr/libexec
+	vinstall system/portal/org.freedesktop.impl.portal.desktop.niwoe.service 644 \
+		usr/share/dbus-1/services
+	vinstall system/portal/niwoe.portal 644 usr/share/xdg-desktop-portal/portals
+}

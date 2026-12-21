@@ -21,6 +21,7 @@ members = [
     "crates/niwoe-pkgd",
     "crates/niwoe-catalog",
     "crates/niwoe-mime",
+    "crates/niwoe-portal",
 ]
 
 [workspace.package]

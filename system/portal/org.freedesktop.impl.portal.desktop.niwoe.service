@@ -1,0 +1,6 @@
+# D-Bus activation of the NIWOE portal backend on the session bus.
+# Install to /usr/share/dbus-1/services/. The bus starts it as the user on
+# the first call of xdg-desktop-portal; it ends itself when idle.
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.niwoe
+Exec=/usr/libexec/xdg-desktop-portal-niwoe

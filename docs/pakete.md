@@ -8,7 +8,7 @@ Installer später übernehmen muss.
 
 ## Zuschnitt
 
-Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), sechs Pakete.
+Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), sieben Pakete.
 Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 
 | Paket | Inhalt | Abhängigkeiten (außer Bibliotheken) |
@@ -17,8 +17,9 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 | `niwoe-greeter` | `niwoe-greeter`, `niwoe-greeter-session`, `/etc/niwoe/niri/greeter.kdl`, `/etc/niwoe/greetd/config.toml`, Dienst `/etc/sv/niwoe-greetd` (mit Log-Dienst über `vlogger`); legt `/var/cache/niwoe-greeter` (0700 `_greeter`) und `/var/lib/niwoe/appearance` (1777 root) an | `niwoe-shell` (gleiche Version), `greetd niri font-inter` |
 | `niwoe-boot` | Plymouth-Thema `/usr/share/plymouth/themes/niwoe/`, `/etc/grub.d/05_niwoe`, `/etc/grub.d/09_niwoe_linux`, `/etc/runit/shutdown.d/05-niwoe-splash.sh`; als Beispiele in `/usr/share/examples/niwoe-boot/`: `plymouthd.conf`, `grub-default.cfg`, `rc.conf.niwoe` | `niwoe-greeter` (gleiche Version), `plymouth` |
 | `niwoe-pkgd` | Paketdienst `/usr/libexec/niwoe-pkgd` (755 root, nicht im `PATH`); `/usr/share/dbus-1/system-services/org.niwoe.Packages1.service`, `/usr/share/dbus-1/system.d/org.niwoe.Packages1.conf`, `/usr/share/polkit-1/actions/org.niwoe.packages.policy` (644) | `dbus polkit xbps` |
+| `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer); `/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.niwoe.service`, `/usr/share/xdg-desktop-portal/portals/niwoe.portal` | `dbus xdg-desktop-portal xdg-desktop-portal-gtk shared-mime-info` |
 | `niwoe-catalog` | Daten des Stores `/usr/share/niwoe/catalog/`: `details.tsv`, `icons/<paket>.svg\|png`, `QUELLEN.md` (erzeugt, siehe „Katalog“), `noarch` | keine |
-| `niwoe-desktop` | Metapaket, keine Dateien | die fünf Pakete in gleicher Version und alles unten unter „Metapaket“ |
+| `niwoe-desktop` | Metapaket, keine Dateien | die sechs Pakete in gleicher Version und alles unten unter „Metapaket“ |
 
 Warum so:
 
@@ -40,6 +41,11 @@ Warum so:
   eigenes Aktualisieren. Eigene Vorlage (`build_style=cargo`,
   `-p niwoe-pkgd`), gleiche Quelle und Version; der Bus startet ihn, kein
   runit-Dienst.
+- **Portal getrennt:** Dateidialoge und „Öffnen mit“ für
+  xdg-desktop-portal (`system/portal/README.md`). Die Sitzung nennt das
+  Backend in `niri-portals.conf` vor gtk; fehlt das Paket, nimmt das
+  Frontend gtk. So lässt sich der eigene Dialog abwählen, ohne die Sitzung
+  anzufassen. Der Sitzungsbus startet es, kein runit-Dienst.
 - **Katalog getrennt:** keine Programme, nur erzeugte Daten aus fremden
   Paketen mit deren Lizenzen; wird neu gebaut, wenn sich Beschreibungen
   oder Symbole ändern, ohne dass sich an der Shell etwas ändert. Fehlt er,

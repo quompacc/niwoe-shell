@@ -790,6 +790,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-portal"
+version = "0.5.1"
+dependencies = [
+ "niwoe-sys",
+ "smithay-client-toolkit",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "zbus",
+]
+
+[[package]]
 name = "niwoe-scene"
 version = "0.5.1"
 dependencies = [

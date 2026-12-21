@@ -14,6 +14,7 @@ depends="
  niwoe-greeter-${version}_${revision}
  niwoe-boot-${version}_${revision}
  niwoe-pkgd-${version}_${revision}
+ niwoe-portal-${version}_${revision}
  niwoe-catalog-${version}_${revision}
  tuigreet
  xwayland-satellite
