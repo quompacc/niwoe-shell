@@ -92,9 +92,12 @@ die gewünschten Namen; was `-R` mitnehmen würde, steht erst nach dem
 Trockenlauf fest und wird gegen die Schutzliste geprüft (siehe „Ablauf“).
 Bei `update` bleibt die Meldung allgemein („alle“ hat keine Namen).
 
-**Reichweite von „keep“ (Annahme, nicht in der VM geprüft):** polkit merkt
+**Reichweite von „keep“ (in der VM belegt, 21.12.2026):** polkit merkt
 sich eine Bestätigung für einige Minuten für dieselbe Aktion und denselben
-aufrufenden Prozess, unabhängig von den Details. Ein bestätigtes Update
+aufrufenden Prozess, unabhängig von den Details. Gesehen: derselbe Prozess
+installierte nach `Install(cowsay)` mit Dialog `Install(figlet)` ohne
+Dialog; ein anderer Prozess wurde eine Minute später erneut gefragt;
+`Remove` fragte jedes Mal. Ein bestätigtes Update
 erlaubt also für diese Zeit weitere Updates derselben Shell ohne Frage,
 ein bestätigtes Installieren weitere Installationen beliebiger Pakete aus
 den eingerichteten Quellen durch denselben Prozess. Entfernen ist deshalb
@@ -254,7 +257,7 @@ der polkit-Antwort die Auftragsnummer). Eine Panik im Auftrag endet mit
 | Wer / was | Was er kann | Was ihn begrenzt |
 |---|---|---|
 | Benutzer in der aktiven lokalen Sitzung | Updates suchen ohne Passwort; Updates, Installieren, Entfernen nur mit Admin-Passwort | polkit pro Aufruf, Subjekt = Busname; Entfernen fragt jedes Mal |
-| Derselbe Prozess kurz nach einer Bestätigung | weitere Updates bzw. Installationen beliebiger Pakete ohne erneute Frage (`auth_admin_keep`, einige Minuten, Annahme siehe „Rechte“) | nur aus den eingerichteten, signierten Quellen; Schutzliste; nicht für Entfernen |
+| Derselbe Prozess kurz nach einer Bestätigung | weitere Updates bzw. Installationen beliebiger Pakete ohne erneute Frage (`auth_admin_keep`, einige Minuten, je Prozess; in der VM belegt, siehe „Rechte“) | nur aus den eingerichteten, signierten Quellen; Schutzliste; nicht für Entfernen |
 | Benutzer der aktiven Sitzung ohne Admin-Passwort | kann durch wiederholtes Suchen den einzigen Auftragsplatz belegen, so dass ein Update `busy` bekommt | Suchen ist zeitlich begrenzt (10 + 5 min); keine Änderung am System. Nicht weiter begrenzt (offen) |
 | Böswilliger lokaler Benutzer ohne Admin-Passwort | `GetState`, `SnapshotSupport` aufrufen und die Rundsende-Signale mitlesen (Phase, Fortschritt, Protokollzeilen, Ergebnis mit Paketnamen und Snapshot-Name) | keine Änderung am System; ssh und inaktive Sitzungen dürfen nicht einmal suchen. Die Signale sind bewusst nicht geheim: Paketnamen und Versionen eines Systems gelten nicht als vertraulich |
 | Lokaler Benutzer, der der Shell gefälschte Signale schickt (`Finished(true,…)`, `Phase("idle")`, riesige `Log`) | nichts | die Shell nimmt Signale nur vom eindeutigen Busnamen des Dienstes; Texte gekürzt (1024 bzw. 128 Zeichen, ohne Steuerzeichen), höchstens 4096 Namen, 200 Protokollzeilen |
@@ -315,5 +318,14 @@ entfernen – erst nach einem vollen Update samt Kernel in der VM.
 - In der VM über den Systembus (vor der Sicherheitsprüfung, siehe
   `STAND.md`): Aktivierung, Suchen, Installieren und Entfernen von `sl`,
   echtes Update nur von `cairo`, Abbruch vor dem Entpacken, belegte Sperre,
-  `busy`, Ablehnung über ssh, Ende nach 60 s Leerlauf. **Die Änderungen der
-  Sicherheitsprüfung sind in der VM noch nicht gesehen.**
+  `busy`, Ablehnung über ssh, Ende nach 60 s Leerlauf.
+- Die Änderungen der Sicherheitsprüfung in der VM (21.12.2026, Einzelheiten
+  in `STAND.md`): Abbruch beim Laden über die Seite (nichts installiert),
+  `Cancel` in `reconfiguring` und `unpacking` abgelehnt, `kill -9` des
+  Dienstes während der Transaktion (xbps läuft zu Ende), Reparatur eines
+  `uu`-Pakets vor dem nächsten Auftrag, Paketnamen im polkit-Dialog (dunkel
+  und hell), `protected` für `base-system` und `niri`, gefälschte Signale
+  ohne Wirkung, Ende nach 60 s, Rechte von `/var/log/niwoe-pkgd`, Laden vom
+  Spiegel aus `/etc/xbps.d`, Paket `niwoe-pkgd` aus dem eigenen Repo über
+  den Dienst installiert. Nicht geprüft: Btrfs-`/`, Proxy (die feste
+  Umgebung lässt `HTTP_PROXY` u. ä. nicht durch).

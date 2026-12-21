@@ -1,6 +1,6 @@
 # Aktueller Stand
 
-Stand: 20.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 21.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Nächster Schritt: Mittwoch, 23.12.2026
@@ -9,9 +9,12 @@ Der Nutzer hat am 20.12.2026 entschieden, wegen des Wochenlimits (76 %
 verbraucht, Rücksetzung Mittwoch früh) bis dahin nichts Großes mehr zu
 starten. Am Mittwoch in dieser Reihenfolge:
 
+**A und B sind am 21.12.2026 erledigt** (vom Nutzer auf Montag vorgezogen).
+Ergebnis je Punkt unter „Sicherheitsfixes in der VM nachgeprüft
+(21.12.2026)“ im Abschnitt Phase 5. Offen bleiben A.9 (Btrfs-`/`), Proxy
+(A.10) und die Pakete außer `niwoe-pkgd` auf einem laufenden System (A.11).
+
 **A. Sicherheitsfixes in der VM nachprüfen** (ein Agent, Hauptbaum).
-In der VM läuft noch der **alte** Dienst: bis zum Einspielen dort bei einem
-Update nicht „Abbrechen“ drücken.
 
 1. Im Void-Container bauen, dann einspielen (alte Fassungen als
    `*.vor-sicherheit`): `/usr/libexec/niwoe-pkgd`, die Shell
@@ -221,13 +224,138 @@ dokumentiert; Einzelheiten in `docs/update-dienst.md` und `docs/pakete.md`.
 - `niwoe-pkgd` wird als Paket gebaut und steckt in `niwoe-desktop`.
 
 **Nachweis:** gebaut, Tests grün, im Container geprüft (verify 53/53, echtes
-xbps). **In der VM noch nicht gesehen.** Dort vorher die Policy-Datei und
-die Binärdatei neu einspielen, dann prüfen: Abbruch beim Laden, kein Abbruch
-ab dem Entpacken, `kill -9` des Dienstes während der Transaktion,
-Paketnamen im polkit-Dialog, `protected` für `base-system` und `niri`,
-gefälschtes Signal, Leerlauf-Ende, Rechte von `/var/log/niwoe-pkgd`.
-Offen: Alter der Repo-Daten, Härtung mit Capabilities, Reichweite von
-`auth_admin_keep` belegen, Btrfs-`/`.
+xbps), **am 21.12.2026 in der VM gesehen** (nächster Abschnitt).
+Offen: Alter der Repo-Daten, Härtung mit Capabilities, Btrfs-`/`, Proxy.
+
+### Sicherheitsfixes in der VM nachgeprüft (21.12.2026)
+
+Bilder: `/tmp/claude-1000/s/463468236157/scratchpad/vm/img/`. Prüfungen
+über die Oberfläche (QMP-Maus und -Tastatur, Bilder über VNC) und über
+ssh. Für die ssh-Aufrufe lag vorübergehend eine polkit-Regel
+`/etc/polkit-1/rules.d/49-niwoe-pkgd-test.rules` (nur `eduard`, nur nicht
+lokal oder nicht aktiv) in der VM; danach entfernt, ssh bekommt wieder
+„Access denied“. Für den Abbruch beim Laden war der Eingang der VM kurz
+auf 20 Mbit/s gedrosselt (`tc`, danach entfernt).
+
+1. **Eingespielt:** Dienst, Shell und Policy aus `5945146` (alte Fassungen
+   `*.vor-sicherheit`), `ReloadConfig`. Später den Dienst durch das Paket
+   ersetzt (Punkt 11). — gesehen.
+2. **Abbruch nur beim Laden** — gesehen. Seite „Updates“ mit echten
+   offenen Updates (6, darunter `linux6.18` 6.18.70_1): „Alle
+   aktualisieren“, polkit-Dialog, Passwort; „Wird geladen … linux6.18 ·
+   13 %“ mit aktivem „Abbrechen“ (`05-downloading.png`), Klick → Ergebnis
+   „Abgebrochen. Die Pakete wurden nicht aktualisiert.“
+   (`07-cancelled.png`), alle sechs Pakete unverändert. Signale:
+   `downloading true` → `Finished(false, "cancelled")` → `idle`. Zurück
+   bleibt eine angefangene `linux6.18-6.18.70_1.x86_64.xbps.part` (5 MB)
+   im Cache. **Kein Abbruch ab der Transaktion** — über den Bus geprüft:
+   `Cancel()` während `xbps-reconfigure` (Phase `reconfiguring`, `false`)
+   und während `xbps-install -y` (Phase `unpacking`, `false`) gibt beide
+   Male `false`, die Pakete (`libpoppler`, `poppler-glib`) wurden fertig
+   installiert. Die Seite im Zustand „Entpacken“ mit gesperrtem Knopf ist
+   in der VM nicht abgebildet (Transaktion kleiner Pakete unter 1 s), nur
+   offscreen.
+3. **`kill -9` während der Transaktion** — geprüft: Update von `ngtcp2`
+   über den Bus, `kill -9` des Dienstes, sobald `xbps-install -y` lief.
+   xbps lief zu Ende (0,16 s), `xbps.out` wuchs danach von 0 auf 765 Byte,
+   `ngtcp2` 1.27.0_1 `ii`, `xbps-pkgdb -a` ohne Befund. **Reparatur vor dem
+   nächsten Auftrag** — geprüft: `libmd4c` mit `xbps-install -U` nur
+   entpackt (`uu`); `CheckUpdates` listete es mit Aktion `configure`; der
+   nächste Auftrag lief zuerst `xbps-reconfigure -a` (Phase
+   `reconfiguring`), danach `libmd4c` `ii`.
+4. **polkit-Dialog mit Namen** — gesehen: „Zum Installieren von 1
+   Programm(en) … nötig: sl“ (`11-polkit-install-sl.png`), „Zum Entfernen
+   … nötig: cowsay“ und „… figlet“ (`13-`, `14-probe-*-crop.png`), dunkel
+   und **hell** (`16-polkit-remove-light.png`, danach zurück auf dunkel).
+   **Reichweite von `auth_admin_keep` belegt:** Ein Prozess mit einer
+   Busverbindung (Testprogramm, im Sitzungskontext über niri gestartet)
+   rief `Install(cowsay)` (Dialog), dann `Install(figlet)` (kein Dialog,
+   Antwort nach 2 ms), dann `Remove(cowsay)` und `Remove(figlet)` (je ein
+   Dialog). Ein neuer Prozess eine Minute nach einer Bestätigung wurde
+   erneut gefragt; „keep“ gilt also je Prozess. Die Shell: Update um
+   13:27 mit Dialog, um 13:29 ohne, um 13:33 wieder mit Dialog. Die Aufrufe aus der Sitzung kamen über
+   `niri msg action spawn` (`busctl`), denn den Store gibt es noch nicht.
+5. **Schutzliste** — geprüft: `Remove(["base-system"])` →
+   `protected` mit „base-system, linux, linux-base, linux6.18, runit-void,
+   runit, xbps, base-files“ (der Plan von `-R`); `Remove(["niri"])` →
+   `protected` „niri“; beide Pakete unverändert.
+6. **Gefälschte Signale** — geprüft: Während die Shell auf ihr Update
+   wartete (Dialog offen, Busname `:1.460`), schickte `eduard` über ssh
+   `Phase("unpacking")`, `Progress`, `Log`, `Finished(true, …, "restart",
+   ["gefaelscht"])` und `Phase("idle")`, einmal als Rundsendung und einmal
+   direkt an die Shell. Die Seite blieb unverändert
+   (`20-`/`21-…forge.png`); danach zeigte sie das echte Ergebnis „1 Paket
+   aktualisiert“, keinen Neustart-Hinweis, kein „gefaelscht“.
+7. **Leerlauf-Ende** — geprüft: 60,15 s nach dem letzten Aufruf Busname
+   frei und Prozess beendet; ein neuer Aufruf startete eine neue Instanz.
+8. **Rechte** — geprüft: `/var/log/niwoe-pkgd` 0700 root, `xbps.out` und
+   `xbps.err` 0600 root.
+9. **Btrfs-`/`** — nicht möglich (ext4), offen bis `niwoe-os`.
+10. **Quellen** — geprüft: `xbps-fetch` lud von
+    `https://repo-de.voidlinux.org/current`, dem Spiegel aus
+    `/etc/xbps.d/00-repository-main.conf` (nicht dem Standard aus
+    `/usr/share/xbps.d`). **Proxy nicht geprüft und nicht unterstützt:**
+    Der Dienst startet xbps mit fester Umgebung, `HTTP_PROXY` u. ä.
+    kommen nicht an. Offen (für `niwoe-os` entscheiden, ob ein Proxy aus
+    einer Datei unter `/etc` gelesen werden soll).
+11. **Paket aus dem eigenen Repo in der VM** — geprüft für `niwoe-pkgd`:
+    `packaging/build.sh` aus `5945146`, signiert mit `sign.sh` und einem
+    **Wegwerf-Schlüssel** (der Schlüssel des Nutzers wurde nicht benutzt),
+    Repo über einen ssh-Rückkanal als `http://127.0.0.1:8711`; den
+    öffentlichen Wegwerf-Schlüssel und `/etc/xbps.d/20-niwoe-test.conf`
+    nur für den Test eingetragen, danach samt Repo-Index entfernt.
+    `Install(["niwoe-pkgd"])` **über den Dienst selbst**: Signaturprüfung
+    im Protokoll, Paket `niwoe-pkgd-0.5.1_1` `ii`, die Handkopien sind
+    jetzt Paketdateien, `xbps-pkgdb` ohne Befund, Dienst nach dem Neustart
+    aktiv. `xbps-install -n niwoe-desktop` löste ohne Fehler auf (nur die
+    vier NIWOE-Pakete neu); `niwoe-shell`, `niwoe-greeter`, `niwoe-boot`
+    bewusst **nicht** installiert (sie würden `/usr/bin`, `/etc/niwoe` und
+    `/etc/sv/niwoe-greetd` der VM übernehmen).
+
+Kleine Befunde aus dem vollen Update (B):
+
+- **Splash beim Neustart** — Ursache gefunden und behoben (`4b145cd`):
+  `/run` ist `noexec` eingehängt, `[ -x /etc/runit/reboot ]` fragt
+  `access(2)` und ist dort immer falsch; runit selbst prüft das Bit per
+  `stat`. In der VM mit einem Protokoll in Stufe 3 belegt (Datei `0100`,
+  trotzdem `plymouthd --mode=shutdown`), danach liest das Skript die
+  Rechte mit `stat`. Gesehen: „Wird ausgeschaltet“ vorher,
+  „Wird neu gestartet“ nachher (`51-splash-vorher-nachher.png`).
+- **Statusmenü erst beim zweiten Klick** — Ursache: Esc aus den
+  Einstellungen führt zum Hub; der Hub ist eine Vollbildfläche über der
+  Leiste, der Klick auf das Ein/Aus-Symbol schloss nur den Hub. Behoben
+  (`1bc15e3`): der Klick schließt den Hub und tut, was der Knopf der
+  Leiste tut (Knöpfe, die selbst den Hub öffnen, schließen ihn nur). In
+  der VM gesehen (`34-power-from-hub-s.png`).
+- **„Alle aktualisieren“ ausgeblendet, wenn alles aktuell ist**
+  (`18eceee`); gesehen (`10-polkit-or-run.png`). Gesperrt sichtbar bleibt
+  er nur, während eine neue Prüfung über einer Liste mit Updates läuft.
+- **Hub-Treffer „Updates“** zeigt jetzt den Kreispfeil der Seitenleiste
+  (alle Einstellungsseiten im Hub ihr Seitensymbol, `5945146`); gesehen
+  (`02-hub-updates-crop.png`).
+- **Parser-Test** liest `update-kernel-glib-recorded.txt` (`5dd48e3`):
+  Phasen, ein Übergang, beide Pakete, Neustart nötig, keine der
+  dracut-/GRUB-Zeilen gilt als Fehler.
+- syslog und `vkpurge` bleiben Punkte für `niwoe-os` (unten unter
+  „Weitere Beobachtungen“ und „Kernel-Update und Boot“).
+
+Neu gesehen, nicht behoben:
+
+- Die Seite „Updates“ folgt nur Aufträgen, die die Shell selbst startet;
+  Aufträge anderer Programme (ssh, später der Store) zeigt sie erst nach
+  „Jetzt prüfen“. Für den Store zu entscheiden.
+- Das Ergebnis des letzten Auftrags („Aktualisierung nicht
+  abgeschlossen“) bleibt nach einem neuen „Jetzt prüfen“ stehen.
+- `niwoe-pkgd` gilt als `niwoe*` und meldet nach seinem eigenen Update
+  „Abmelden“; nötig ist das nicht (der Bus startet beim nächsten Aufruf
+  die neue Fassung).
+- In der VM: Nach dem Schließen einer Vollbildfläche (Hub) unter dem
+  stehenden Zeiger kamen Klicks an derselben Stelle ohne Bewegung nicht
+  an; mit einer echten Maus fällt das kaum auf (niri schickt `enter` erst
+  bei Bewegung). Die Bestätigung im Statusmenü gilt 4 s; QMP-Klicks mit
+  Bildschirmfoto dazwischen waren zu langsam (kein Fehler).
+- Offene Updates in der VM gelassen: `linux6.18` 6.18.70_1 (der Abbruch
+  oben betraf es; für ein Kernel-Update ohne Auftrag kein Neustart).
 
 ### Phase 5, Teil 2: Pakete und signiertes Repo (20.12.2026)
 
@@ -344,6 +472,12 @@ Statusmenü, „Neu starten“ → „Bestätigen“, Login.
 | polkit-Agent | `/usr/local/bin/niwoe-polkit-agent` (neuer Dialog) | alte Fassung als `niwoe-polkit-agent.vor-vollupdate` |
 | SysRq aus | `/etc/sysctl.d/90-niwoe-vm-sysrq.conf` (`kernel.sysrq = 0`), wirkt ab Start | stand nach jedem Neustart wieder auf dem Kernel-Standard |
 | Sicherung | `~/VMs/sicherung/niwoe-void.vor-vollupdate.qcow2`, `…_VARS.vor-vollupdate.qcow2`, `….vor-vollupdate.xml` (auf dem Host) | – |
+| Dienst (21.12.) | `/usr/libexec/niwoe-pkgd` und die drei Dateien aus `system/pkgd/` jetzt aus dem **Paket** `niwoe-pkgd-0.5.1_1` (`5945146`, mit einem Wegwerf-Schlüssel signiert, Schlüssel wieder entfernt) | Handkopie, alte Binärdatei als `niwoe-pkgd.vor-sicherheit` |
+| polkit-Aktionen (21.12.) | `org.niwoe.packages.policy` mit Namen, `remove` ohne keep (jetzt Paketdatei) | alte als `org.niwoe.packages.policy.vor-sicherheit` |
+| Shell (21.12.) | `/usr/local/bin/niwoe-shell` aus `1bc15e3` | vorige als `niwoe-shell.vor-sicherheit` |
+| Splash-Skript (21.12.) | `/etc/runit/shutdown.d/05-niwoe-splash.sh` aus `4b145cd` | vorige als `05-niwoe-splash.sh.vor-sicherheit` (wird nicht gelesen, kein `.sh`) |
+| Pakete (21.12.) | `libmd4c` 0.6.0_1, `libpoppler` und `poppler-glib` 26.12.0_1, `ngtcp2` 1.27.0_1, `removed-packages` 0.1.20261219_1 (über den Dienst); `sl`, `cowsay`, `figlet` installiert und wieder entfernt (mit `perl`, `libxcrypt-devel`) | `removed-packages` war kurz auf 0.1.20261127_1 zurückgesetzt; `linux6.18` war kurz gesperrt (`hold`), wieder frei, Update 6.18.70_1 offen |
+| Testhilfen (21.12.) | polkit-Testregel, Test-Repo `20-niwoe-test.conf`, Wegwerf-Schlüssel, Stufe-3-Protokoll `04-`/`06-niwoe-debug.sh` | angelegt und wieder entfernt |
 
 ## Reste: Hub, Statusmenü, Einstellungen, Boot → Login (20.12.2026)
 

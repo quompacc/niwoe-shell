@@ -364,3 +364,18 @@ D-Bus-Signalen (`dbus-monitor` als root), Speicher und CPU aus
 | Shell (Hauptprozess) während des Laufs | 7,3 % CPU eines Kerns, 71 MiB RSS (Protokoll offen, Balken) |
 | niri während des Laufs | 4,6 % CPU |
 | Klick „Bestätigen“ (Neu starten) → Login sichtbar | etwa 11 s (Splash, Firmware 2 s, Plymouth 3 s) |
+
+## Sicherheitsfixes des Update-Dienstes in der VM (21.12.2026, VM 1920×1080, Release-Build, nur in der VM gesehen)
+
+Gemessen mit Zeitstempeln aus Skripten über ssh (`date +%T.%N`) und den
+D-Bus-Signalen (`dbus-monitor` als root). Download während des
+Abbruch-Tests absichtlich gedrosselt (`tc`-Policer 20 Mbit/s am Eingang,
+danach entfernt).
+
+| Wert | Messung |
+|---|---|
+| `kill -9` des Dienstes während der Transaktion (`ngtcp2`) → Ende von `xbps-install` | 0,16 s; `xbps.out` wuchs danach von 0 auf 765 Byte, Paket `ii`, `xbps-pkgdb -a` ohne Befund |
+| letzter Aufruf → Busname frei und Prozess beendet (Leerlauf) | 60,15 s (Abtastung 0,2 s) |
+| neuer Aufruf nach dem Ende → Antwort aus neuer Instanz | 0,02 s |
+| Beginn der Reparatur (`xbps-reconfigure -a`, ein `uu`-Paket) → Beginn der Transaktion (Pakete schon im Cache) | 0,4 s |
+| Programmgröße `niwoe-pkgd` (Paket, Voids Rust mit `cargo-auditable`) | 4,2 MB (Handbau mit rustup: 6,2 MB) |
