@@ -203,13 +203,8 @@ pub(crate) fn check_now() {
         .unwrap_or(false);
     if idle {
         STARTED.store(true, Ordering::SeqCst);
-        // A new check replaces the last update's result on the page; a
-        // store job's result stays on its program's page.
-        update(|v| {
-            if v.finished.as_ref().is_some_and(|f| f.job == Job::Update) {
-                v.finished = None;
-            }
-        });
+        // A new check takes the last run's result off the page.
+        update(|v| v.finished = None);
         client::spawn(client::Task::Check);
     }
 }
