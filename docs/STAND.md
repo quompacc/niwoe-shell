@@ -169,6 +169,71 @@ Modus und wurde nicht geändert. Ergebnis je Punkt:
   der Rückmeldung des Nutzers „Der store ist nur als kleine
   schriftandeutung oben im hub … Es nur die passwort abfrage kommen“),
   wartet auf seine Durchsicht. Siehe „Store, zweite Runde“.
+- **Store, dritte Runde gebaut und in der VM gesehen** (21.12.2026,
+  Freigabe des Nutzers: Karte nach links unter die Kacheln, Dialog
+  sprachlich glätten), wartet auf seine Durchsicht. Siehe „Store, dritte
+  Runde“.
+
+## Store, dritte Runde (21.12.2026)
+
+Commits `2d4018f` (Karte), `6ebe105` (`.policy` ohne „(en)“), `db0e4a0`
+und `d24b402` (Titel im Passwortdialog), `3bd3e04` (Fehler im
+Store-Auftrag, siehe unten). CI grün.
+
+- **Karte „Store“ links unter den Kacheln**, so breit wie die Kachelreihe,
+  unten bündig mit der dritten Fensterzeile. Die Programmspalte zeigt eine
+  Reihe aus vier Kacheln (vorher bis zu acht in zwei Reihen); mehr
+  angeheftete Programme stehen unter „Alle Programme“. Die Fensterliste
+  zeigt wieder drei Zeilen. Der Hub ist 24 px niedriger (568 statt 592),
+  weil die linke Spalte jetzt genau so hoch ist wie drei Fensterzeilen.
+  Inhalt der Karte unverändert; auf voller Breite wirkt sie ruhig, eine
+  zweite Angabe rechts (Zahl der Aktualisierungen) hätte die Zeile darunter
+  nur wiederholt, deshalb nicht. Tab nach Lesereihenfolge: Kacheln,
+  Store-Karte, „Alle Programme ›“, Fenster, „Alle anzeigen ›“,
+  Einstellungen, „Tastenkürzel ›“, „Alle Einstellungen ›“ (die Verweise
+  einer Überschrift folgen dem Inhalt ihres Abschnitts, wie bisher). Pfeil
+  nach unten von einer Kachel führt auf die Karte.
+- **Passwortdialog:** Titel nennt die Aktion („Minen installieren“,
+  „Minen entfernen“, „3 Programme installieren“, „Aktualisierungen
+  installieren“, „Nach Aktualisierungen suchen“; fremde Aktionen
+  „Passwort erforderlich“). Darunter „Zum Installieren ist das Passwort
+  eines Administrators nötig.“ und „Paket: gnome-mines“ bzw. „Pakete: …“.
+  Anzeigename aus `niwoe-catalog` (Workspace-Crate nur mit std, im Agenten
+  neu als Abhängigkeit; nötig für den deutschen Namen). **Befund in der
+  VM:** polkitd reicht die Details von `niwoe-pkgd` (`packages`, `count`)
+  nicht an den Agenten weiter, nur `polkit.caller-pid` und
+  `polkit.subject-pid`. Der Agent liest die Namen deshalb aus der Meldung,
+  die polkitd aus der `.policy` füllt; ein Test hält die Sätze gleich mit
+  der Datei. Passt die Meldung nicht, steht sie unverändert unter
+  „Programme installieren“.
+- **`.policy`:** „Zum Installieren von $(packages) ist das Passwort eines
+  Administrators nötig.“, „Zum Entfernen von $(packages) samt allem, was
+  nur dafür gebraucht wurde, ist …“ (englisch entsprechend). Passt für ein
+  und mehrere Pakete.
+- **Fehler gefunden und behoben (`3bd3e04`):** Startete der Aufruf des
+  Stores `niwoe-pkgd` erst (D-Bus-Aktivierung, der Dienst beendet sich nach
+  60 s Leerlauf), hielt die Shell das NameOwnerChanged dieses Starts für
+  das Ende des Dienstes: „Der Paketdienst hat sich unerwartet beendet“,
+  obwohl Installieren und Entfernen gelangen, und der Store las die Pakete
+  nicht neu (Minen weiter mit „Installieren“). Zweimal in der VM gesehen,
+  nach dem Fix in beiden Richtungen nicht mehr (jeweils mit beendetem
+  Dienst gestartet).
+
+**In der VM gesehen** (1920×1080, hell, Release-Build aus dem
+Void-Container, `.policy` nach `/usr/share/polkit-1/actions/` kopiert,
+vorige Fassungen als `*.vor-store3`; Bilder flüchtig unter
+`/tmp/claude-1000/s/463468236157/scratchpad/store3/vm/`): Hub mit Karte
+unter den Kacheln (0 Fenster), Karte unter dem Zeiger und mit Tab, Store
+per Enter auf der Karte und per Klick, Karte mit „1 Aktualisierung
+bereit“. gnome-mines installiert: Dialog „Minen installieren“ mit „Paket:
+gnome-mines“, Passwort, „Installiert. Es steht jetzt auch im Hub …“;
+wieder entfernt: Dialog „Minen entfernen“, „Entfernt.“. Kernel-Update
+nicht installiert. **Nur offscreen:** Hub mit 3 und 5 Fenstern, dunkler
+Modus, Dialog für 3 Pakete, Aktualisierungen und pkexec
+(`store3/offscreen/`, `store3/polkit/`).
+**Aufgefallen, offen:** Hinter dem Passwortdialog ist auf dem Store im
+hellen Modus Text schwach zu erkennen (deckendes Glas nicht ganz
+deckend); unverändert seit der ersten Runde, nicht angefasst.
 
 ## Store, zweite Runde (21.12.2026)
 
