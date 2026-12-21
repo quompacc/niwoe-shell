@@ -206,8 +206,20 @@ fn choosing_a_folder_names_it_on_the_button() {
 
 #[test]
 fn a_read_only_folder_offers_home() {
+    // root may write everywhere (access(2) ignores the mode bits for it,
+    // as in the CI container); a read-only folder cannot be shown there.
+    // SAFETY: geteuid has no preconditions.
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipped: root writes into read-only folders");
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
     let o = options("a.pdf");
-    let d = saving(Path::new("/proc"), &o, false);
+    let locked = folder("schreibgeschuetzt");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let d = saving(&locked, &o, false);
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let _ = std::fs::remove_dir_all(&locked);
     let trouble = d.trouble.as_ref().expect("read only");
     assert!(trouble.text.contains("schreibgeschützt"));
     assert!(!d.texts.accept_on);
