@@ -323,8 +323,10 @@ Sperre und Desktop wirken wie aus einem Guss; noch nicht gebaut.
 - Login: Aufbau und Maße des Sperrbildschirms (`LockScreen`): große Uhr,
   Datum, Glaskarte mit Initiale, Name und Passwort-Pille; bei mehreren
   Benutzern ein Knopf zum Wechseln. Unten links die Tastaturbelegung,
-  unten rechts Neustart und Ausschalten. Der Login folgt dem systemweiten
-  Modus und zeigt das Standardbild des Systems, nicht das des Benutzers.
+  unten rechts Neustart und Ausschalten. Der Login sieht aus wie die
+  Sitzung, in die man gleich kommt: Er folgt dem Modus und dem
+  (weichgezeichneten) Hintergrundbild des Benutzers auf der Karte
+  (Entscheidung des Nutzers, 21.12.2026).
 - Anmeldung: Die Karte geht, das Bild wird scharf, die Leiste erscheint.
   Im Entwurf geschönt: Der Login-Prozess endet und niri startet neu; wie
   nahtlos das wird, zeigt erst der Bau.

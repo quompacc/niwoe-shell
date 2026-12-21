@@ -146,10 +146,15 @@ Modus und wurde nicht geändert. Ergebnis je Punkt:
 - Bildschirmfoto-Werkzeug in beiden Modi: Deckung und Auswahl richtig.
 - Kein Fehler gefunden, kein Commit nötig. Am Ende: eduard angemeldet,
   entsperrt, dunkler Modus wie vorgefunden.
-- Aufgefallen, offen: `DESIGN.md` („Boot und Login“) sagt, der Login folge
-  dem systemweiten Modus; gebaut ist, dass er dem Modus des Benutzers auf
-  der Karte folgt (`niwoe-greeter/src/look.rs`). Text oder Verhalten
-  angleichen (Entscheidung des Nutzers).
+- Login-Modus geklärt (Nutzer, 21.12.2026: „Ich würde den Login so
+  gestalten wie die Sitzung“): Er folgt dem Modus des Benutzers auf der
+  Karte, wie gebaut (`niwoe-greeter/src/look.rs`); `DESIGN.md` angepasst.
+- **Homepage veröffentlicht** (21.12.2026, Freigabe des Nutzers):
+  `https://quompacc.github.io/niwoe/`, Repo `quompacc/niwoe` öffentlich,
+  Geschichte vor dem ersten Push neu begonnen (keine alten Bilder mit
+  privaten Angaben), GitHub Pages aus `main` /, `noindex` entfernt.
+- **Abnahme Phase 5:** Der Nutzer sieht sich das System selbst an (Boot bis
+  Sitzung in der VM) und nimmt danach ab. Der Store beginnt erst danach.
 
 **Neu gesehen bei A/B, offen:** Die Seite „Updates“ zeigt Aufträge anderer
 Programme nicht an; das alte Ergebnis bleibt nach „Jetzt prüfen“ stehen;

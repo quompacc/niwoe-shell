@@ -5,8 +5,10 @@ Sperrbildschirm und Passwortabfrage. Geschrieben in Rust, läuft als normaler
 Wayland-Client unter dem Compositor [niri](https://github.com/YaLTeR/niri) auf
 Void Linux.
 
-Status: Phase 0. Der Code ist aus `niwoe-desktop` übernommen und baut ohne
-eigenen Compositor. Unter niri wurde er noch nicht gestartet.
+Status: in Entwicklung, noch kein Download. Phasen 1 bis 5 sind gebaut und
+in einer Test-VM unter niri geprüft; der aktuelle Stand steht in
+[`docs/STAND.md`](docs/STAND.md). Projektseite:
+<https://quompacc.github.io/niwoe/>.
 
 ## Crates
 
