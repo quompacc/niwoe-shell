@@ -123,6 +123,16 @@ pub struct FileDialog {
     pub confirm_pad: i32,
     /// Most bytes of a file name (Linux `NAME_MAX`).
     pub name_max: usize,
+    /// Previews (board 01): the box in the facts column, the large view
+    /// (Space) around the card, kept previews.
+    pub preview_height: i32,
+    pub quick_pad: i32,
+    pub preview_keep: usize,
+    /// Search (board 03): the field in the toolbar, the scope row above
+    /// the hits, most hits.
+    pub search_width: i32,
+    pub scope_height: i32,
+    pub search_limit: usize,
 }
 
 impl FileDialog {
@@ -209,6 +219,12 @@ impl FileDialog {
         confirm_width: 500,
         confirm_pad: S.xl,
         name_max: 255,
+        preview_height: 220,
+        quick_pad: S.xl,
+        preview_keep: 160,
+        search_width: 260,
+        scope_height: 44,
+        search_limit: 500,
     };
 
     /// A quiet fill on the glass (pills, cards, the path bar).
