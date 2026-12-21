@@ -3,9 +3,11 @@
 //! the start page recommends. Void ships no AppStream catalogue, so the
 //! list is kept by hand in `katalog.tsv` (see `docs/STAND.md`, "Store").
 //!
-//! The crate also reads xbps's output (`xbps`) and ranks search hits
-//! (`search`). It runs no program itself; the shell does, on a worker.
+//! The crate also reads xbps's output (`xbps`), ranks search hits
+//! (`search`) and reads the generated descriptions and icons (`extra`). It
+//! runs no program itself; the shell does, on a worker.
 
+pub mod extra;
 pub mod search;
 pub mod xbps;
 
