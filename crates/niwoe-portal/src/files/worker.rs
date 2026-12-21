@@ -278,7 +278,9 @@ impl State {
 
     fn dirs(&mut self) -> &XdgDirs {
         self.dirs.get_or_insert_with(|| {
-            let mut dirs = XdgDirs::from_env();
+            // The session's defaults (niwoe-mimeapps.list), as the shell
+            // and the programs it starts read them.
+            let mut dirs = XdgDirs::from_env().with_desktop("niwoe");
             // D-Bus activation may start us without a locale; NIWOE speaks
             // German.
             if dirs.locales.is_empty() {

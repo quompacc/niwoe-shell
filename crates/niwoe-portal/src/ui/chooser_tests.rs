@@ -79,7 +79,8 @@ fn the_default_is_chosen_and_enter_opens_it() {
     assert_eq!(
         action,
         Action::Answer(Answer::App {
-            choice: "org.gnome.Papers".into()
+            choice: "org.gnome.Papers".into(),
+            always: None,
         })
     );
     d.key(Key::Down, Default::default(), "");

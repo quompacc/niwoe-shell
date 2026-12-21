@@ -55,6 +55,10 @@ struct Call {
 
 impl Portal {
     async fn ask(&self, server: &ObjectServer, call: Call) -> (u32, Results) {
+        reply(&self.answer(server, call).await)
+    }
+
+    async fn answer(&self, server: &ObjectServer, call: Call) -> Answer {
         let _busy = self.activity.begin();
         let handle = call.handle.to_string();
         tracing::info!(
@@ -71,7 +75,7 @@ impl Portal {
             Ok(true) => {}
             Ok(false) | Err(_) => {
                 tracing::warn!(%handle, "request object path is taken");
-                return reply(&Answer::Failed);
+                return Answer::Failed;
             }
         }
         let (tx, rx) = tokio::sync::oneshot::channel();
@@ -92,7 +96,7 @@ impl Portal {
         };
         let _ = server.remove::<Request, _>(handle.as_str()).await;
         tracing::info!(%handle, response = answer.response(), "dialog answered");
-        reply(&answer)
+        answer
     }
 }
 
@@ -177,6 +181,7 @@ struct AppChooser(Portal);
 #[zbus::interface(name = "org.freedesktop.impl.portal.AppChooser")]
 impl AppChooser {
     #[zbus(out_args("response", "results"))]
+    #[allow(clippy::too_many_arguments)]
     async fn choose_application(
         &self,
         handle: OwnedObjectPath,
@@ -185,7 +190,9 @@ impl AppChooser {
         choices: Vec<String>,
         options: HashMap<String, OwnedValue>,
         #[zbus(object_server)] server: &ObjectServer,
+        #[zbus(connection)] conn: &zbus::Connection,
     ) -> (u32, Results) {
+        let asker = app_id.clone();
         let call = Call {
             handle,
             kind: Kind::ChooseApp,
@@ -195,7 +202,15 @@ impl AppChooser {
             options,
             choices,
         };
-        self.0.ask(server, call).await
+        let answer = self.0.answer(server, call).await;
+        if let Answer::App {
+            choice,
+            always: Some(mime),
+        } = &answer
+        {
+            crate::remember::always(conn, &asker, mime, choice).await;
+        }
+        reply(&answer)
     }
 
     async fn update_choices(&self, handle: OwnedObjectPath, choices: Vec<String>) {

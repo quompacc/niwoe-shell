@@ -169,8 +169,12 @@ pub enum Answer {
     Failed,
     /// Files or a folder were chosen (response 0): `file://` URIs.
     Files { uris: Vec<String> },
-    /// A program was chosen (response 0): its desktop ID.
-    App { choice: String },
+    /// A program was chosen (response 0): its desktop ID; `always`: the
+    /// type it is to open from now on without asking ("Immer … verwenden").
+    App {
+        choice: String,
+        always: Option<String>,
+    },
 }
 
 impl Answer {
@@ -193,7 +197,7 @@ impl Answer {
         };
         match self {
             Answer::Files { uris } => put("uris", Value::from(uris.clone())),
-            Answer::App { choice } => put("choice", Value::from(choice.as_str())),
+            Answer::App { choice, .. } => put("choice", Value::from(choice.as_str())),
             Answer::Cancelled | Answer::Failed => {}
         }
         out
@@ -291,6 +295,7 @@ mod tests {
         assert!(files.results().contains_key("uris"));
         let app = Answer::App {
             choice: "org.gnome.Papers".into(),
+            always: None,
         };
         assert_eq!(app.response(), 0);
         assert!(app.results().contains_key("choice"));

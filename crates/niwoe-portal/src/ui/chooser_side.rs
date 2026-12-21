@@ -155,23 +155,24 @@ impl Ui {
         self.draw_dirty();
     }
 
-    /// "Immer für … verwenden" counts when a program was chosen.
+    /// "Immer für … verwenden": the user's mimeapps.list (for programs
+    /// that open files themselves); the portal's memory is set by the
+    /// D-Bus side before it answers.
     pub(super) fn chosen_app(&self, window: &Window, answer: &Answer) {
-        let (Answer::App { choice }, Some(c), Some(worker)) = (
-            answer,
-            window.dialog.chooser.as_deref(),
-            self.worker.as_ref(),
-        ) else {
+        let (Answer::App { choice, always }, Some(worker)) = (answer, self.worker.as_ref()) else {
             return;
         };
-        tracing::info!(id = window.id, choice, always = c.always, "program chosen");
-        if c.always {
-            if let Some(d) = c.data.as_ref() {
-                worker.send(Job::Always {
-                    mime: d.mime.clone(),
-                    id: choice.clone(),
-                });
-            }
+        tracing::info!(
+            id = window.id,
+            choice,
+            always = always.is_some(),
+            "program chosen"
+        );
+        if let Some(mime) = always {
+            worker.send(Job::Always {
+                mime: mime.clone(),
+                id: choice.clone(),
+            });
         }
     }
 }

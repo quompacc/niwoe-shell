@@ -90,7 +90,9 @@ pub fn build(
     let program = |id: &str| -> Option<Program> {
         let app = apps.get(&format!("{}.desktop", bare(id)))?;
         let short_id = short_name(&app.id);
-        let mut note = if short_id.eq_ignore_ascii_case(&app.name) {
+        // Only a reverse-DNS ID says something the name does not.
+        let says_more = bare(&app.id).contains('.') && !short_id.eq_ignore_ascii_case(&app.name);
+        let mut note = if !says_more {
             String::new()
         } else {
             short_id.to_owned()

@@ -14,6 +14,7 @@ mod activity;
 mod dbus;
 mod files;
 mod portal;
+mod remember;
 mod ui;
 
 use smithay_client_toolkit::reexports::calloop::{

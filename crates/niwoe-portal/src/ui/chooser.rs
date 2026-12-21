@@ -253,8 +253,12 @@ impl Chooser {
     /// The answer for the chosen program.
     pub fn answer(&self) -> Option<Answer> {
         let p = self.program(self.selected?)?;
+        let always = self
+            .always
+            .then(|| self.data.as_ref().map(|d| d.mime.clone()));
         Some(Answer::App {
             choice: p.id.clone(),
+            always: always.flatten(),
         })
     }
 
