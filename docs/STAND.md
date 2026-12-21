@@ -93,6 +93,33 @@ den Nutzer gestellt und beantwortet):
   Favicon, Vorschaubild, Bildschirmfotos). Kontrast über dem hellen Bild
   neu messen.
 
+**E erledigt (21.12.2026, offscreen, in der VM noch nicht gesehen):**
+Wortmarke und Zeichen „OE“ aus `niwoe_tokens::brand`, gezeichnet von
+`niwoe_ui::brand` (pixelgleich zu den SVG in `assets/brand`). Wortmarke in
+Boot (Plymouth-Bilder neu), Login und Einstellungen › Übersicht; Zeichen als
+Hub-Schaltfläche (24 px, bei offenem Hub einfarbig). Die beiden Bilder des
+Nutzers sind die Bilder der Themes (`themes/{dark,light}/assets/wallpaper.png`,
+3840×2400) und wechseln mit dem Modus. **Alle übrigen Hintergrundbilder sind
+entfernt** (Nutzer, 21.12.2026: „Wenn jemand später ein eigenes Wallpaper
+haben will, soll er es sich selbst aussuchen“; eine kleine Bilderserie des
+Nutzers kann später kommen). Kontrast über beiden Bildern gemessen, alle
+Texte ≥ 4,5:1. Dabei behoben: die Helligkeitsmessung hinter Sperre und Login
+(`grey_level`) ergab immer 255. Nach Ermessen entschieden (Nutzer: „nach
+eigenem Ermessen“): Ring und Grün im hellen Modus bleiben in den
+Markenfarben, der weichgezeichnete Fleck der Wortmarke unter Sperr- und
+Login-Karte bleibt, Lizenz der Bilder GPL-3.0-or-later.
+In der VM zu prüfen: Plymouth → Login pixelgleich und Übergang, Login und
+Sperre in beiden Modi, Hub-Schaltfläche (Ruhe, Zeiger, gedrückt, offen,
+Fokus), Bildwechsel mit dem Modus, Seite „Übersicht“, `dracut --force` für
+die neuen Plymouth-Bilder, Bildschirmfoto-Werkzeug (Deckung geändert).
+
+**Neu gesehen bei A/B, offen:** Die Seite „Updates“ zeigt Aufträge anderer
+Programme nicht an; das alte Ergebnis bleibt nach „Jetzt prüfen“ stehen;
+nach einem Update von `niwoe-pkgd` erscheint unnötig „Abmelden“; der Dienst
+reicht `HTTP_PROXY` nicht an xbps weiter (niwoe-os); eine angefangene
+`.part`-Datei bleibt nach Abbruch im Cache; `linux6.18` 6.18.70 ist in der
+VM offen.
+
 **D. Danach anhalten:** Ergebnis melden und auf die Abnahme von Phase 5
 warten. Erst dann der Store.
 
