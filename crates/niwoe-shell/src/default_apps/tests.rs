@@ -1,39 +1,6 @@
 use super::*;
 
 #[test]
-fn stored_hidden_from_menu_handler_keeps_name_without_becoming_a_choice() {
-    let dir = std::env::temp_dir().join(format!("niwoe-mime-metadata-test-{}", std::process::id()));
-    fs::create_dir(&dir).unwrap();
-    let metadata = "[Desktop Entry]\nType=Application\nName=Installed Handler\nExec=viewer %U\nIcon=viewer\nMimeType=image/jpeg;\n";
-    fs::write(dir.join("visible.desktop"), metadata).unwrap();
-    fs::write(
-        dir.join("handler.desktop"),
-        metadata.to_owned() + "NoDisplay=true\n",
-    )
-    .unwrap();
-    fs::write(
-        dir.join("deleted.desktop"),
-        metadata.to_owned() + "Hidden=true\n",
-    )
-    .unwrap();
-    let index = MimeAppIndex::load_from_dirs(vec![dir.clone()]);
-    assert_eq!(
-        index.lookup("handler.desktop").unwrap().name,
-        "Installed Handler"
-    );
-    assert!(index.lookup("deleted.desktop").is_none());
-    assert_eq!(
-        index
-            .apps_for_mime("image/jpeg")
-            .iter()
-            .map(|app| app.desktop_id.as_str())
-            .collect::<Vec<_>>(),
-        vec!["visible.desktop"]
-    );
-    fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
 fn category_metadata_matches_per_variant() {
     for cat in DefaultAppCategory::ALL {
         assert!(!cat.label().is_empty(), "label missing for {:?}", cat);
@@ -55,63 +22,6 @@ fn category_metadata_matches_per_variant() {
             cat
         );
     }
-}
-
-#[test]
-fn parse_minimal_desktop_entry_with_mimes() {
-    let raw = r#"
-[Desktop Entry]
-Type=Application
-Name=Demo Viewer
-Exec=demo %U
-Icon=demo
-MimeType=image/png;image/jpeg;
-"#;
-    let path = std::path::PathBuf::from("/tmp/demo.desktop");
-    std::fs::write(&path, raw).unwrap();
-    let app = parse_mime_candidate(&path).expect("parsed");
-    assert_eq!(app.desktop_id, "demo.desktop");
-    assert_eq!(app.name, "Demo Viewer");
-    assert_eq!(app.icon.as_deref(), Some("demo"));
-    assert_eq!(
-        app.mime_types,
-        vec!["image/png".to_string(), "image/jpeg".to_string()]
-    );
-    let _ = std::fs::remove_file(&path);
-}
-
-#[test]
-fn parse_hidden_entry_is_skipped() {
-    let raw =
-        "[Desktop Entry]\nType=Application\nName=Hidden\nMimeType=text/plain\nNoDisplay=true\n";
-    let path = std::path::PathBuf::from("/tmp/hidden-default-apps-test.desktop");
-    std::fs::write(&path, raw).unwrap();
-    assert!(parse_mime_candidate(&path).is_none());
-    let _ = std::fs::remove_file(&path);
-}
-
-#[test]
-fn index_apps_for_mime_returns_only_matching() {
-    let mut idx = MimeAppIndex::default();
-    idx.apps.push(MimeAppCandidate {
-        desktop_id: "a.desktop".to_string(),
-        name: "Alpha".to_string(),
-        icon: None,
-        mime_types: vec!["image/png".to_string()],
-    });
-    idx.apps.push(MimeAppCandidate {
-        desktop_id: "b.desktop".to_string(),
-        name: "Bravo".to_string(),
-        icon: None,
-        mime_types: vec!["text/plain".to_string()],
-    });
-    idx.by_mime.insert("image/png".to_string(), vec![0]);
-    idx.by_mime.insert("text/plain".to_string(), vec![1]);
-    let png = idx.apps_for_mime("image/png");
-    assert_eq!(png.len(), 1);
-    assert_eq!(png[0].desktop_id, "a.desktop");
-    let none = idx.apps_for_mime("audio/mpeg");
-    assert!(none.is_empty());
 }
 
 #[test]
@@ -139,4 +49,74 @@ fn installed_default_prefers_the_users_choice_when_installed() {
         Some("thunar.desktop")
     );
     assert!(pick_installed(None, DefaultAppCategory::Pdf, &apps).is_none());
+}
+
+#[test]
+fn every_type_belongs_to_one_category_and_the_store_is_named() {
+    let all: Vec<&str> = snapshot::all_types().map(|(_, mime)| mime).collect();
+    let unique: std::collections::BTreeSet<&str> = all.iter().copied().collect();
+    assert_eq!(all.len(), unique.len(), "a type in two categories");
+    for category in DefaultAppCategory::ALL {
+        assert!(category.store_link().contains("Im Store"));
+        assert!(!category.store_query().is_empty());
+    }
+    // A single type writes only itself; a category all of its types.
+    let png = all.iter().position(|m| *m == "image/png").unwrap();
+    assert_eq!(Subject::Type(png).mimes(), ["image/png"]);
+    assert_eq!(
+        Subject::Type(png).category(),
+        Some(DefaultAppCategory::ImageViewer)
+    );
+    assert_eq!(
+        Subject::Group(DefaultAppCategory::Pdf).mimes(),
+        ["application/pdf"]
+    );
+    assert!(Subject::Type(all.len()).mimes().is_empty());
+}
+
+/// The session's presets in `system/xdg/niwoe-mimeapps.list` (installed
+/// as `/etc/xdg/niwoe-mimeapps.list`): every type of a category names the
+/// same program, the placeholders as decided, archives none.
+#[test]
+fn the_session_presets_cover_every_category_but_archives() {
+    let text = include_str!("../../../../system/xdg/niwoe-mimeapps.list");
+    let path = std::path::Path::new("/etc/xdg/niwoe-mimeapps.list");
+    let user = std::path::Path::new("/home/u/.config/mimeapps.list");
+    let assoc = niwoe_mime::Associations::from_texts(&[(path, text)], user);
+    let expected = |category| match category {
+        DefaultAppCategory::WebBrowser | DefaultAppCategory::Email => Some("firefox.desktop"),
+        DefaultAppCategory::FileManager => Some("thunar.desktop"),
+        DefaultAppCategory::TextEditor => Some("featherpad.desktop"),
+        DefaultAppCategory::ImageViewer => Some("org.gnome.Loupe.desktop"),
+        DefaultAppCategory::VideoPlayer | DefaultAppCategory::AudioPlayer => Some("mpv.desktop"),
+        DefaultAppCategory::Pdf => Some("org.gnome.Papers.desktop"),
+        DefaultAppCategory::Archive => None,
+    };
+    for &category in DefaultAppCategory::ALL {
+        for mime in category.all_mimes() {
+            let listed = assoc.listed_default(mime, |_| true);
+            assert_eq!(
+                listed.as_ref().map(|(id, _)| id.as_str()),
+                expected(category),
+                "{mime}"
+            );
+            if let Some((id, origin)) = listed {
+                assert_eq!(origin, niwoe_mime::Origin::System);
+                // The preset names a program the category prefers.
+                assert!(
+                    category.preferred_desktop_ids().contains(&id.as_str())
+                        || id == "firefox.desktop"
+                );
+            }
+        }
+    }
+    // Nothing but the page's types: a reset clears what the file sets.
+    let known: Vec<&str> = snapshot::all_types().map(|(_, m)| m).collect();
+    for line in text
+        .lines()
+        .filter(|l| l.contains('=') && !l.starts_with('#'))
+    {
+        let mime = line.split('=').next().unwrap();
+        assert!(known.contains(&mime), "{mime} is on no page");
+    }
 }

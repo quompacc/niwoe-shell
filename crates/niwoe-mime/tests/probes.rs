@@ -253,3 +253,61 @@ fn scratch(tag: &str) -> PathBuf {
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
+
+#[test]
+fn the_desktop_specific_file_of_niwoe_counts_once_the_desktop_is_named() {
+    // Under niri alone the session's file is not read.
+    let (_, index, assoc) = load(&dirs());
+    assert_eq!(
+        assoc.default_for("image/jpeg", &index),
+        Some(("org.gnome.Loupe.desktop".into(), Origin::Implicit))
+    );
+    let dirs = dirs().with_desktop("NIWOE");
+    assert_eq!(dirs.desktops, ["niwoe", "niri"]);
+    assert_eq!(
+        dirs.clone().with_desktop("niwoe").desktops,
+        ["niwoe", "niri"]
+    );
+    assert_eq!(
+        dirs.mimeapps_files()[..3],
+        [
+            fixtures().join("config/niwoe-mimeapps.list"),
+            fixtures().join("config/niri-mimeapps.list"),
+            fixtures().join("config/mimeapps.list"),
+        ]
+    );
+    let (_, index, assoc) = load(&dirs);
+    assert_eq!(
+        assoc.default_for("image/jpeg", &index),
+        Some(("org.gnome.Loupe.desktop".into(), Origin::System))
+    );
+    // The user's own choice still wins over the session's preset.
+    assert_eq!(
+        assoc.default_for("text/plain", &index),
+        Some(("mousepad.desktop".into(), Origin::User))
+    );
+    // The preset is the first system file's installed default.
+    assert_eq!(
+        assoc.preset_for("text/plain", &index).as_deref(),
+        Some("org.gnome.Papers.desktop")
+    );
+    assert_eq!(assoc.preset_for("video/mp4", &index), None);
+}
+
+#[test]
+fn listed_defaults_ask_who_is_installed_and_never_guess() {
+    let (_, index, assoc) = load(&dirs());
+    assert_eq!(
+        assoc.listed_default("application/pdf", |id| id == "not-installed.desktop"),
+        Some(("not-installed.desktop".into(), Origin::System))
+    );
+    assert_eq!(
+        assoc.listed_default("application/pdf", |id| index.contains(id)),
+        Some(("org.gnome.Papers.desktop".into(), Origin::System))
+    );
+    // image/jpeg is declared by Loupe but no list names a default.
+    assert_eq!(assoc.listed_default("image/jpeg", |_| true), None);
+    let papers = index.get("org.gnome.Papers.desktop").unwrap();
+    assert_eq!(papers.generic_name.as_deref(), Some("Dokumente ansehen"));
+    assert_eq!(index.get("mousepad.desktop").unwrap().generic_name, None);
+}

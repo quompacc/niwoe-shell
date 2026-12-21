@@ -264,62 +264,60 @@ impl NiwoeShell {
         }
     }
 
-    /// Standard-Apps: fill empty choices, the picker and a pick.
+    /// Standard-Apps: open a category or type, choose a program, the sub
+    /// page, the store and the reset.
     fn dispatch_default_apps_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
+        use crate::default_apps::{refresh::ChangeRequest, DefaultAppCategory, Subject};
         match action {
-            WidgetAction::DefaultAppsAutoSet => {
-                self.start_default_apps_change(
-                    crate::default_apps::refresh::ChangeRequest::FillEmpty,
-                );
-                self.draw_launcher(qh, RepaintReason::Pointer);
-            }
             WidgetAction::DefaultAppsClosePicker => {
-                tracing::info!("default_apps: close picker (back)");
-                self.default_apps.picker_open = None;
-                self.default_apps.page = 0;
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.default_apps.close_one();
+                self.settings.control_center_nav.widget_focus = None;
             }
-            WidgetAction::DefaultAppsTogglePicker(idx) => {
-                tracing::info!("default_apps: toggle picker idx={}", idx);
-                let Some(cat) = crate::default_apps::DefaultAppCategory::ALL
-                    .get(idx)
-                    .copied()
+            WidgetAction::DefaultAppsToggleGroup(index) => {
+                let Some(&category) = DefaultAppCategory::ALL.get(index) else {
+                    return;
+                };
+                self.default_apps.toggle(Subject::Group(category));
+            }
+            WidgetAction::DefaultAppsToggleType(index) => {
+                self.default_apps.toggle(Subject::Type(index));
+            }
+            WidgetAction::DefaultAppsTypes => {
+                self.default_apps.reset_view();
+                self.default_apps.types = true;
+                self.settings.control_center_nav.widget_focus = None;
+            }
+            WidgetAction::DefaultAppsReset => {
+                self.start_default_apps_change(ChangeRequest::Reset);
+            }
+            WidgetAction::DefaultAppsStore(index) => {
+                let Some(&category) = DefaultAppCategory::ALL.get(index) else {
+                    return;
+                };
+                tracing::info!("default_apps: store for {}", category.label());
+                self.open_store_search(qh, category.store_query().to_string());
+                return;
+            }
+            WidgetAction::DefaultAppsPick(index) => {
+                let page = &self.default_apps;
+                let Some(subject) = page.open else {
+                    return;
+                };
+                let Some(program) = page
+                    .assignment(subject)
+                    .and_then(|assignment| assignment.programs.get(index))
                 else {
                     return;
                 };
-                self.default_apps.page = 0;
-                self.default_apps.picker_open = match self.default_apps.picker_open {
-                    Some(open) if open == cat => None,
-                    _ => Some(cat),
-                };
-                self.draw_launcher(qh, RepaintReason::Pointer);
-            }
-            WidgetAction::DefaultAppsPick { cat_idx, app_idx } => {
-                tracing::info!("default_apps: pick cat_idx={} app_idx={}", cat_idx, app_idx);
-                let Some(cat) = crate::default_apps::DefaultAppCategory::ALL
-                    .get(cat_idx)
-                    .copied()
-                else {
-                    return;
-                };
-                let Some(index) = self.default_apps.index.as_ref() else {
-                    return;
-                };
-                let apps = index.apps_for_mime(cat.representative_mime());
-                let Some(app) = apps.get(app_idx) else {
-                    return;
-                };
-                if app_idx >= crate::default_apps::MAX_APPS_PER_CATEGORY {
-                    return;
-                }
-                let request = crate::default_apps::refresh::ChangeRequest::Pick {
-                    category: cat,
-                    desktop_id: app.desktop_id.clone(),
+                tracing::info!("default_apps: pick {} for {subject:?}", program.id);
+                let request = ChangeRequest::Pick {
+                    subject,
+                    id: program.id.clone(),
                 };
                 self.start_default_apps_change(request);
-                self.draw_launcher(qh, RepaintReason::Pointer);
             }
             _ => unreachable!("non default apps action routed to default apps dispatcher"),
         }
+        self.draw_launcher(qh, RepaintReason::Pointer);
     }
 }

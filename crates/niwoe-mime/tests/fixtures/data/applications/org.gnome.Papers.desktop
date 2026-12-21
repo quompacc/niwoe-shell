@@ -2,6 +2,8 @@
 Type=Application
 Name=Document Viewer
 Name[de]=Dokumentenbetrachter
+GenericName=Document Viewer
+GenericName[de]=Dokumente ansehen
 Exec=papers %U
 Icon=org.gnome.Papers
 MimeType=application/pdf;application/x-pdf;

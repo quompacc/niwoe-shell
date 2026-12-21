@@ -42,19 +42,49 @@ fn build_settings_group_page(
     description: impl Into<std::borrow::Cow<'static, str>>,
     body: Box<dyn Widget>,
 ) -> Box<dyn Widget> {
+    build_settings_group_page_with_links(
+        content_width,
+        content_height,
+        (title, description.into()),
+        Vec::new(),
+        body,
+    )
+}
+
+/// A group page whose heading has links on the right ("Alle Dateitypen
+/// einzeln ›").
+fn build_settings_group_page_with_links(
+    content_width: u32,
+    content_height: u32,
+    (title, description): (&'static str, std::borrow::Cow<'static, str>),
+    links: Vec<niwoe_ui::widget::collection::ActionButton>,
+    body: Box<dyn Widget>,
+) -> Box<dyn Widget> {
     let group_width = settings_group_width(content_width);
     let inner_width = settings_group_inner_width(content_width);
+    let gap = niwoe_tokens::Spacing::DEFAULT.sm;
+    let links_width: i32 = links.iter().map(|link| link.width() + gap).sum();
+    let heading = Box::new(SettingsGroupHeading {
+        width: inner_width - links_width,
+        title,
+        description,
+    }) as Box<dyn Widget>;
+    let heading = if links.is_empty() {
+        heading
+    } else {
+        let links = links
+            .into_iter()
+            .map(|link| Box::new(link) as Box<dyn Widget>)
+            .collect();
+        Box::new(Container::row(
+            gap,
+            vec![heading, Box::new(Container::row(gap, links))],
+        ))
+    };
     let group = Box::new(SettingsGroupPanel {
         width: group_width,
         height: settings_group_height(content_height),
-        children: vec![
-            Box::new(SettingsGroupHeading {
-                width: inner_width,
-                title,
-                description: description.into(),
-            }) as Box<dyn Widget>,
-            body,
-        ],
+        children: vec![heading, body],
     }) as Box<dyn Widget>;
     Box::new(Container::top_viewport(
         content_width,

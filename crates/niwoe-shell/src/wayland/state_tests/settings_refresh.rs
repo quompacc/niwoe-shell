@@ -4,10 +4,7 @@ fn only_a_default_apps_change_that_did_not_fail_closes_the_picker() {
     assert!(!default_apps_change_closes_picker(None));
     assert!(!default_apps_change_closes_picker(Some(&ChangeOutcome::Failed)));
     assert!(default_apps_change_closes_picker(Some(&ChangeOutcome::Saved)));
-    assert!(default_apps_change_closes_picker(Some(&ChangeOutcome::Filled {
-        changed: 1,
-        unavailable: 0,
-    })));
+    assert!(default_apps_change_closes_picker(Some(&ChangeOutcome::Reset)));
 }
 
 #[test]

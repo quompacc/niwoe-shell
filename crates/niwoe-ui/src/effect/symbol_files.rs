@@ -1,6 +1,7 @@
 //! Artwork of the file dialog (approved draft "NIWOE Dateidialog"): the
-//! places in its sidebar and the step forward in its path bar. On the same
-//! 24-unit grid as the rest.
+//! places in its sidebar and the step forward in its path bar; the
+//! categories of the settings page "Standard-Apps". On the same 24-unit
+//! grid as the rest.
 use super::Symbol;
 use tiny_skia::PathBuilder;
 
@@ -68,6 +69,35 @@ pub(super) fn files_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.close();
             path.move_to(5., 18.);
             path.line_to(19., 18.);
+        }
+        Symbol::Mail => {
+            path.move_to(3., 6.);
+            path.line_to(21., 6.);
+            path.line_to(21., 18.);
+            path.line_to(3., 18.);
+            path.close();
+            path.move_to(3., 7.);
+            path.line_to(12., 13.);
+            path.line_to(21., 7.);
+        }
+        Symbol::TextLines => {
+            for (y, end) in [(6., 20.), (10., 20.), (14., 20.), (18., 14.)] {
+                path.move_to(4., y);
+                path.line_to(end, y);
+            }
+        }
+        Symbol::Archive => {
+            path.move_to(3., 4.);
+            path.line_to(21., 4.);
+            path.line_to(21., 8.);
+            path.line_to(3., 8.);
+            path.close();
+            path.move_to(5., 8.);
+            path.line_to(5., 20.);
+            path.line_to(19., 20.);
+            path.line_to(19., 8.);
+            path.move_to(10., 12.);
+            path.line_to(14., 12.);
         }
         _ => {}
     }

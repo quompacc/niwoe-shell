@@ -883,6 +883,7 @@ dependencies = [
  "niwoe-freetype",
  "niwoe-guard",
  "niwoe-icons",
+ "niwoe-mime",
  "niwoe-niri",
  "niwoe-sys",
  "niwoe-sysfs",

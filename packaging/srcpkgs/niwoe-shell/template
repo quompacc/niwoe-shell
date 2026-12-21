@@ -37,6 +37,7 @@ conf_files="
  /etc/niwoe/niri/config.kdl
  /etc/niwoe/kitty/kitty.conf
  /etc/xdg-desktop-portal/niri-portals.conf
+ /etc/xdg/niwoe-mimeapps.list
  /etc/pam.d/niwoe-lock"
 
 do_install() {
@@ -49,10 +50,12 @@ do_install() {
 	vbin system/session/niwoe-session
 	vbin system/session/niwoe-greeter-session
 
-	# Session: templates the session copies to a new user, portals, PAM.
+	# Session: templates the session copies to a new user, portals, the
+	# session's default programs, PAM.
 	vinstall system/niri/config.kdl 644 etc/niwoe/niri
 	vinstall system/kitty/kitty.conf 644 etc/niwoe/kitty
 	vinstall system/xdg-desktop-portal/niri-portals.conf 644 etc/xdg-desktop-portal
+	vinstall system/xdg/niwoe-mimeapps.list 644 etc/xdg
 	vinstall assets/pam.d/niwoe-lock 644 etc/pam.d
 	# niri starts only `pipewire`; PipeWire then starts WirePlumber and the
 	# Pulse server (Void's documented way, files of the pipewire and

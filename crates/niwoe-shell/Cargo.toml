@@ -18,6 +18,7 @@ niwoe-niri = { path = "../niwoe-niri" }
 niwoe-ctl = { path = "../niwoe-ctl" }
 niwoe-guard = { path = "../niwoe-guard" }
 niwoe-ui = { path = "../niwoe-ui" }
+niwoe-mime = { path = "../niwoe-mime" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-icons = { path = "../niwoe-icons" }
 serde_json = "1"

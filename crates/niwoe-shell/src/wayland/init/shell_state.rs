@@ -43,13 +43,7 @@ NiwoeShell {
             prompt: None,
             input: String::new(),
         },
-        default_apps: super::shell::DefaultAppsPage {
-            index: None,
-            current: std::collections::HashMap::new(),
-            picker_open: None,
-            page: 0,
-            status: crate::default_apps::refresh::UiState::default(),
-        },
+        default_apps: Default::default(),
         audio: super::shell::AudioUi {
             volume_dragging: false,
             quick_settings_volume_pending: None,

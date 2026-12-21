@@ -548,6 +548,9 @@ mod network_tests;
 mod provider_tests;
 
 #[cfg(test)]
+#[path = "settings_view/default_apps_tests.rs"]
+mod default_apps_tests;
+#[cfg(test)]
 #[path = "settings_view/shortcut_tests.rs"]
 mod shortcut_tests;
 

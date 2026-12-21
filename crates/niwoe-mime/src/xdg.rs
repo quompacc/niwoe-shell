@@ -58,6 +58,18 @@ impl XdgDirs {
         }
     }
 
+    /// With `desktop` (lowercase) as the most important desktop, unless
+    /// it is named already. The NIWOE shell runs under niri's
+    /// `XDG_CURRENT_DESKTOP=niri` but starts programs with `NIWOE`; it
+    /// reads `niwoe-mimeapps.list` like the programs it starts.
+    pub fn with_desktop(mut self, desktop: &str) -> Self {
+        let desktop = desktop.to_lowercase();
+        if !self.desktops.contains(&desktop) {
+            self.desktops.insert(0, desktop);
+        }
+        self
+    }
+
     /// The data directories, the user's first.
     pub fn data(&self) -> impl Iterator<Item = &PathBuf> {
         std::iter::once(&self.data_home).chain(&self.data_dirs)

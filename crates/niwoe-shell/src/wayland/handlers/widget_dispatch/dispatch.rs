@@ -60,11 +60,16 @@ impl NiwoeShell {
             | WidgetAction::PageDisplay { .. }
             | WidgetAction::PageProviders { .. }
             | WidgetAction::SetOutputMode { .. }
-            | WidgetAction::DefaultAppsAutoSet
-            | WidgetAction::DefaultAppsTogglePicker(_)
-            | WidgetAction::DefaultAppsPick { .. }
+            | WidgetAction::DefaultAppsToggleGroup(_)
+            | WidgetAction::DefaultAppsToggleType(_)
+            | WidgetAction::DefaultAppsPick(_)
+            | WidgetAction::DefaultAppsStore(_)
+            | WidgetAction::DefaultAppsTypes
+            | WidgetAction::DefaultAppsReset
             | WidgetAction::DefaultAppsClosePicker => self.dispatch_settings_action(qh, action),
-            WidgetAction::PageDefaultApps { forward } => self.page_default_apps(qh, forward),
+            WidgetAction::PageDefaultApps { choices, forward } => {
+                self.page_default_apps(qh, choices, forward)
+            }
             WidgetAction::PowerOff
             | WidgetAction::PowerRestart
             | WidgetAction::PowerSleep
@@ -180,10 +185,13 @@ impl NiwoeShell {
             | WidgetAction::PageDisplay { .. }
             | WidgetAction::ToggleOutputModeDropdown(_)
             | WidgetAction::SetOutputMode { .. } => self.dispatch_display_action(qh, action),
-            WidgetAction::DefaultAppsAutoSet
-            | WidgetAction::DefaultAppsClosePicker
-            | WidgetAction::DefaultAppsTogglePicker(_)
-            | WidgetAction::DefaultAppsPick { .. } => self.dispatch_default_apps_action(qh, action),
+            WidgetAction::DefaultAppsToggleGroup(_)
+            | WidgetAction::DefaultAppsToggleType(_)
+            | WidgetAction::DefaultAppsPick(_)
+            | WidgetAction::DefaultAppsStore(_)
+            | WidgetAction::DefaultAppsTypes
+            | WidgetAction::DefaultAppsReset
+            | WidgetAction::DefaultAppsClosePicker => self.dispatch_default_apps_action(qh, action),
             _ => unreachable!("non settings action routed to settings dispatcher"),
         }
     }

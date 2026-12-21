@@ -82,6 +82,10 @@ pub enum Symbol {
     Pencil,
     FolderPlus,
     Eject,
+    /// The settings page "Standard-Apps": e-mail, text editor, archives.
+    Mail,
+    TextLines,
+    Archive,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -458,7 +462,10 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Bookmark
             | Symbol::Pencil
             | Symbol::FolderPlus
-            | Symbol::Eject => files_artwork(symbol, &mut path),
+            | Symbol::Eject
+            | Symbol::Mail
+            | Symbol::TextLines
+            | Symbol::Archive => files_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);

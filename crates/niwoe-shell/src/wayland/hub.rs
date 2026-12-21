@@ -142,9 +142,7 @@ impl NiwoeShell {
                 return;
             }
             Target::StoreSearch(query) => {
-                self.open_store(qh, crate::store::Section::Discover);
-                self.store.query = query;
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.open_store_search(qh, query);
                 return;
             }
         }

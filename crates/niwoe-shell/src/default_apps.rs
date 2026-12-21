@@ -1,20 +1,15 @@
 //! Default application management — the data layer behind the Settings
 //! "Standard-Apps" page.
 //!
-//! The Linux convention for "what app opens what MIME type" lives in
-//! `~/.config/mimeapps.list` (user override) and `/usr/share/applications/`
-//! (system-wide); `mimeapps` reads and writes those files directly.
+//! What opens what lives in the XDG `mimeapps.list` files: the user's
+//! `~/.config/mimeapps.list` before the session's presets
+//! (`/etc/xdg/niwoe-mimeapps.list`, `system/xdg/`) and the system's. They
+//! are read and written by `niwoe-mime`.
 //!
-//! We wrap that with strong-typed categories (web browser, email, etc.) so
-//! the settings UI doesn't have to think about individual MIME strings, plus
-//! a sensible-defaults heuristic that picks an installed app for empty
-//! categories.
+//! We wrap that with categories (web browser, email, etc.) so the
+//! settings page doesn't have to think about individual MIME strings.
 
-use std::collections::HashMap;
-use std::fs;
-use std::path::PathBuf;
-
-const XDG_DATA_DIRS_DEFAULT: &str = "/usr/local/share:/usr/share";
+/// The most programs offered for one category or type.
 pub(crate) const MAX_APPS_PER_CATEGORY: usize = 24;
 
 /// One of the user-facing default-app categories the settings page exposes.
@@ -31,8 +26,8 @@ pub enum DefaultAppCategory {
     ImageViewer,
     VideoPlayer,
     AudioPlayer,
-    Pdf,
     Archive,
+    Pdf,
 }
 
 impl DefaultAppCategory {
@@ -44,8 +39,8 @@ impl DefaultAppCategory {
         Self::ImageViewer,
         Self::VideoPlayer,
         Self::AudioPlayer,
-        Self::Pdf,
         Self::Archive,
+        Self::Pdf,
     ];
 
     pub fn label(self) -> &'static str {
@@ -59,6 +54,52 @@ impl DefaultAppCategory {
             Self::AudioPlayer => "Audioplayer",
             Self::Pdf => "PDF",
             Self::Archive => "Archive",
+        }
+    }
+
+    /// The symbol of the category's row.
+    pub fn symbol(self) -> niwoe_ui::effect::Symbol {
+        use niwoe_ui::effect::Symbol;
+        match self {
+            Self::WebBrowser => Symbol::Globe,
+            Self::Email => Symbol::Mail,
+            Self::FileManager => Symbol::Folder,
+            Self::TextEditor => Symbol::TextLines,
+            Self::ImageViewer => Symbol::Image,
+            Self::VideoPlayer => Symbol::Video,
+            Self::AudioPlayer => Symbol::Music,
+            Self::Pdf => Symbol::Document,
+            Self::Archive => Symbol::Archive,
+        }
+    }
+
+    /// What the store is searched for when a program is missing.
+    pub fn store_query(self) -> &'static str {
+        match self {
+            Self::WebBrowser => "Browser",
+            Self::Email => "E-Mail",
+            Self::FileManager => "Dateimanager",
+            Self::TextEditor => "Texteditor",
+            Self::ImageViewer => "Bildbetrachter",
+            Self::VideoPlayer => "Video",
+            Self::AudioPlayer => "Musik",
+            Self::Pdf => "PDF",
+            Self::Archive => "Archiv",
+        }
+    }
+
+    /// The link to the store below the open category.
+    pub fn store_link(self) -> &'static str {
+        match self {
+            Self::WebBrowser => "Im Store nach Browsern suchen ›",
+            Self::Email => "Im Store nach E-Mail-Programmen suchen ›",
+            Self::FileManager => "Im Store nach Dateimanagern suchen ›",
+            Self::TextEditor => "Im Store nach Texteditoren suchen ›",
+            Self::ImageViewer => "Im Store nach Bildbetrachtern suchen ›",
+            Self::VideoPlayer => "Im Store nach Videoprogrammen suchen ›",
+            Self::AudioPlayer => "Im Store nach Musikprogrammen suchen ›",
+            Self::Pdf => "Im Store nach PDF-Programmen suchen ›",
+            Self::Archive => "Im Store nach Archivprogrammen suchen ›",
         }
     }
 
@@ -169,6 +210,7 @@ impl DefaultAppCategory {
                 "nemo.desktop",
             ],
             Self::TextEditor => &[
+                "featherpad.desktop",
                 "org.gnome.TextEditor.desktop",
                 "org.gnome.gedit.desktop",
                 "code.desktop",
@@ -219,110 +261,6 @@ impl DefaultAppCategory {
                 "xarchiver.desktop",
             ],
         }
-    }
-}
-
-/// A `.desktop` file that declares it handles at least one MIME type. The
-/// settings UI shows a dropdown of these per category; the user picks one
-/// and `set_default_for_mimes` stamps it onto every MIME of the category.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MimeAppCandidate {
-    /// e.g. `firefox.desktop`. Identifies the app in `mimeapps.list`.
-    pub desktop_id: String,
-    /// Human-readable name (`Name=` field).
-    pub name: String,
-    /// `Icon=` value, when present.
-    pub icon: Option<String>,
-    /// All MIME types this app advertises (`MimeType=...`).
-    pub mime_types: Vec<String>,
-}
-
-/// Snapshot of every desktop entry on the system that handles at least one
-/// MIME type, indexed for quick "apps for MIME" lookup. Built once and reused
-/// across UI ticks; default reads and writes still go to disk per call.
-#[derive(Debug, Clone, Default)]
-pub struct MimeAppIndex {
-    apps: Vec<MimeAppCandidate>,
-    by_mime: HashMap<String, Vec<usize>>,
-    previews: HashMap<String, std::sync::Arc<tiny_skia::Pixmap>>,
-}
-
-impl MimeAppIndex {
-    pub fn load_system() -> Self {
-        Self::load_from_dirs(desktop_app_dirs())
-    }
-
-    pub(crate) fn load_from_dirs(dirs: Vec<PathBuf>) -> Self {
-        let mut apps = Vec::new();
-        let mut by_mime: HashMap<String, Vec<usize>> = HashMap::new();
-        for dir in dirs {
-            let Ok(entries) = fs::read_dir(&dir) else {
-                continue;
-            };
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if !path.extension().map(|e| e == "desktop").unwrap_or(false) {
-                    continue;
-                }
-                let Some((app, selectable)) = entry::parse_mime_entry(&path) else {
-                    continue;
-                };
-                if app.mime_types.is_empty() {
-                    continue;
-                }
-                // Dedupe by desktop_id (user override > /usr/local > /usr).
-                if apps
-                    .iter()
-                    .any(|a: &MimeAppCandidate| a.desktop_id == app.desktop_id)
-                {
-                    continue;
-                }
-                let idx = apps.len();
-                if selectable {
-                    for mime in &app.mime_types {
-                        by_mime.entry(mime.clone()).or_default().push(idx);
-                    }
-                }
-                apps.push(app);
-            }
-        }
-        Self {
-            apps,
-            by_mime,
-            previews: HashMap::new(),
-        }
-    }
-
-    /// All candidate apps that advertise `mime` in their `MimeType=` line,
-    /// sorted by display name (alphabetical, case-insensitive).
-    pub fn apps_for_mime(&self, mime: &str) -> Vec<&MimeAppCandidate> {
-        let mut out: Vec<&MimeAppCandidate> = self
-            .by_mime
-            .get(mime)
-            .map(|idxs| idxs.iter().filter_map(|i| self.apps.get(*i)).collect())
-            .unwrap_or_default();
-        out.sort_by(|a, b| {
-            a.name
-                .to_lowercase()
-                .cmp(&b.name.to_lowercase())
-                .then_with(|| a.desktop_id.cmp(&b.desktop_id))
-        });
-        out
-    }
-
-    /// Lookup the displayed app candidate behind a `desktop_id`.
-    pub fn lookup(&self, desktop_id: &str) -> Option<&MimeAppCandidate> {
-        self.apps.iter().find(|a| a.desktop_id == desktop_id)
-    }
-
-    pub(crate) fn app_icon(
-        &self,
-        app: &MimeAppCandidate,
-    ) -> Option<std::sync::Arc<tiny_skia::Pixmap>> {
-        app.icon
-            .as_ref()
-            .and_then(|name| self.previews.get(name))
-            .cloned()
     }
 }
 
@@ -384,37 +322,30 @@ fn pick_installed<'a>(
 
 /// The default application for `mime`, from the `mimeapps.list` files.
 pub fn query_default(mime: &str) -> Option<String> {
-    use mimeapps::Backend;
-    mimeapps::MimeApps::new().query(mime).ok().flatten()
+    niwoe_mime::Associations::load(&xdg_dirs())
+        .listed_default(mime, |_| true)
+        .map(|(id, _)| id)
 }
 
-fn desktop_app_dirs() -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    if let Some(home) = std::env::var_os("HOME") {
-        let mut user = PathBuf::from(home);
-        user.push(".local/share/applications");
-        out.push(user);
-    }
-    // Treat a present-but-EMPTY XDG_DATA_DIRS like an unset one: otherwise the
-    // system applications/ dirs are skipped, the app index is nearly empty, and
-    // every default renders as a raw `foo.desktop` string ("not recognized").
-    let data_dirs = std::env::var("XDG_DATA_DIRS")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| XDG_DATA_DIRS_DEFAULT.to_string());
-    for dir in data_dirs.split(':').filter(|s| !s.is_empty()) {
-        let mut path = PathBuf::from(dir);
-        path.push("applications");
-        out.push(path);
-    }
-    out
+/// The XDG folders as programs the shell starts see them: the shell runs
+/// under niri's `XDG_CURRENT_DESKTOP=niri` but starts programs with
+/// `NIWOE` (`launcher::app_command`), so the session's
+/// `niwoe-mimeapps.list` counts here too.
+pub(crate) fn xdg_dirs() -> niwoe_mime::XdgDirs {
+    niwoe_mime::XdgDirs::from_env().with_desktop(SESSION_DESKTOP)
 }
 
-mod entry;
-#[cfg(test)]
-use entry::parse_mime_candidate;
-mod mimeapps;
-mod previews;
+/// The desktop name programs started by the shell see.
+pub(crate) const SESSION_DESKTOP: &str = "niwoe";
+
+mod page;
+pub(crate) use page::{PageState, Subject};
 pub(crate) mod refresh;
+mod snapshot;
+pub(crate) use snapshot::{Assignment, Origin, Snapshot, TypeEntry};
+#[cfg(test)]
+pub(crate) mod fixture;
+#[cfg(test)]
+pub(crate) use snapshot::Program;
 #[cfg(test)]
 mod tests;

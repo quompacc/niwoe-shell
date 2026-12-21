@@ -1,40 +1,39 @@
-//! Serialized refresh/write requests and verified outcomes for the Settings worker.
-use super::{
-    mimeapps::{Backend, MimeApps},
-    DefaultAppCategory, MimeAppIndex, MAX_APPS_PER_CATEGORY,
-};
-use std::collections::{HashMap, HashSet};
+//! Serialized refresh/write requests and verified outcomes for the Settings
+//! worker. Writes go to the user's `mimeapps.list` through `niwoe-mime`
+//! (atomic) and count only when a fresh read shows them.
+use super::{DefaultAppCategory, Snapshot, Subject};
+use niwoe_mime::{Associations, DesktopIndex, MimeDb, Origin, XdgDirs};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ChangeRequest {
-    Pick {
-        category: DefaultAppCategory,
-        desktop_id: String,
-    },
-    FillEmpty,
+    /// Make `id` the program for `subject`.
+    Pick { subject: Subject, id: String },
+    /// "Auf Vorgaben zurücksetzen": drop the user's own defaults of every
+    /// type the page knows.
+    Reset,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ChangeOutcome {
     Saved,
-    Filled { changed: usize, unavailable: usize },
+    Reset,
     Failed,
 }
 
 #[derive(Default)]
 pub(crate) struct UiState {
     pub busy: bool,
+    /// Shown instead of the page's description; empty at rest.
     pub message: String,
-    pub failed_reads: HashSet<DefaultAppCategory>,
 }
 
 impl UiState {
     pub(crate) fn start(&mut self, writing: bool) {
         self.busy = true;
         self.message = if writing {
-            "Zuordnungen werden gespeichert und geprüft…"
+            "Zuordnung wird gespeichert und geprüft …"
         } else {
-            "Installierte Apps und Zuordnungen werden geladen…"
+            "Programme und Zuordnungen werden gelesen …"
         }
         .into();
     }
@@ -42,144 +41,102 @@ impl UiState {
     /// The worker ended without an answer.
     pub(crate) fn fail(&mut self) {
         self.busy = false;
-        self.message = "Zuordnungen konnten nicht geladen werden. Seite erneut öffnen.".into();
+        self.message = "Zuordnungen konnten nicht gelesen werden. Seite erneut öffnen.".into();
     }
 
-    pub(crate) fn finish(
-        &mut self,
-        failed_reads: HashSet<DefaultAppCategory>,
-        outcome: Option<&ChangeOutcome>,
-    ) {
+    pub(crate) fn finish(&mut self, outcome: Option<&ChangeOutcome>) {
         self.busy = false;
-        self.message = if !failed_reads.is_empty() {
-            "Zuordnungen konnten nicht vollständig geladen werden. Seite erneut öffnen.".into()
-        } else {
-            match outcome {
-                Some(ChangeOutcome::Saved) => "Zuordnung gespeichert und geprüft.".into(),
-                Some(ChangeOutcome::Filled {
-                    changed,
-                    unavailable,
-                }) => format!(
-                    "{changed} leere Zuordnungen ergänzt · {unavailable} ohne passende App."
-                ),
-                Some(ChangeOutcome::Failed) => {
-                    "Zuordnung nicht vollständig übernommen. Angezeigt wird der gelesene Stand."
-                        .into()
-                }
-                None => String::new(),
+        self.message = match outcome {
+            Some(ChangeOutcome::Reset) => {
+                "Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.".into()
             }
+            Some(ChangeOutcome::Failed) => {
+                "Zuordnung nicht vollständig übernommen. Angezeigt wird der gelesene Stand.".into()
+            }
+            Some(ChangeOutcome::Saved) | None => String::new(),
         };
-        self.failed_reads = failed_reads;
     }
 }
 
 pub(crate) struct RefreshData {
-    pub index: MimeAppIndex,
-    pub current: HashMap<DefaultAppCategory, String>,
-    pub failed_reads: HashSet<DefaultAppCategory>,
+    pub snapshot: Snapshot,
     pub outcome: Option<ChangeOutcome>,
 }
 
 impl RefreshData {
     pub(crate) fn load(icon_config: &(String, String), request: Option<ChangeRequest>) -> Self {
-        let mut index = MimeAppIndex::load_system();
-        let mut backend = MimeApps::new();
-        let outcome = request.map(|request| apply(&index, request, &mut backend));
-        let (current, failed_reads) = snapshot(&mut backend);
-        index.prepare_previews(icon_config, &current);
-        Self {
-            index,
-            current,
-            failed_reads,
-            outcome,
-        }
+        let dirs = super::xdg_dirs();
+        let db = MimeDb::load(&dirs);
+        let apps = DesktopIndex::load(&dirs);
+        let outcome = request.map(|request| apply(&dirs, &db, &apps, request));
+        let mut snapshot = Snapshot::read(&db, &apps, &Associations::load(&dirs));
+        snapshot.prepare_icons(icon_config);
+        Self { snapshot, outcome }
     }
 }
 
-fn snapshot(
-    backend: &mut impl Backend,
-) -> (
-    HashMap<DefaultAppCategory, String>,
-    HashSet<DefaultAppCategory>,
-) {
-    let mut current = HashMap::new();
-    let mut failed = HashSet::new();
-    for &category in DefaultAppCategory::ALL {
-        match backend.query(category.representative_mime()) {
-            Ok(Some(id)) => {
-                current.insert(category, id);
-            }
-            Ok(None) => {}
-            Err(()) => {
-                failed.insert(category);
-            }
-        }
-    }
-    (current, failed)
+/// Every type of every category, the ones a reset clears.
+fn all_mimes() -> Vec<&'static str> {
+    DefaultAppCategory::ALL
+        .iter()
+        .flat_map(|c| c.all_mimes().iter().copied())
+        .collect()
 }
 
-fn verified_write(backend: &mut impl Backend, category: DefaultAppCategory, id: &str) -> bool {
-    backend.set(id, category.all_mimes())
-        && category.all_mimes().iter().all(|mime| {
-            backend
-                .query(mime)
-                .is_ok_and(|actual| actual.as_deref() == Some(id))
-        })
-}
-
-fn apply(
-    index: &MimeAppIndex,
+pub(crate) fn apply(
+    dirs: &XdgDirs,
+    db: &MimeDb,
+    apps: &DesktopIndex,
     request: ChangeRequest,
-    backend: &mut impl Backend,
 ) -> ChangeOutcome {
+    let user_file = dirs.user_mimeapps();
     match request {
-        ChangeRequest::Pick {
-            category,
-            desktop_id,
-        } => {
-            // Resolve again after the click: a cached candidate may have been removed.
-            let valid = index
-                .apps_for_mime(category.representative_mime())
-                .into_iter()
-                .take(MAX_APPS_PER_CATEGORY)
-                .any(|app| app.desktop_id == desktop_id);
-            if valid && verified_write(backend, category, &desktop_id) {
+        ChangeRequest::Pick { subject, id } => {
+            let mimes = subject.mimes();
+            let Some(&first) = mimes.first() else {
+                return ChangeOutcome::Failed;
+            };
+            // Resolve again after the click: the program may be gone.
+            let offered = Associations::load(dirs).candidates(first, db, apps);
+            let valid = apps.get(&id).is_some()
+                && offered
+                    .exact
+                    .iter()
+                    .chain(&offered.related)
+                    .any(|c| *c == id);
+            if !valid {
+                return ChangeOutcome::Failed;
+            }
+            if let Err(error) = niwoe_mime::set_default(&user_file, mimes, &id) {
+                tracing::warn!("default apps: writing {}: {error}", user_file.display());
+                return ChangeOutcome::Failed;
+            }
+            let written = Associations::load(dirs);
+            let all = mimes
+                .iter()
+                .all(|mime| written.default_for(mime, apps) == Some((id.clone(), Origin::User)));
+            if all {
                 ChangeOutcome::Saved
             } else {
                 ChangeOutcome::Failed
             }
         }
-        ChangeRequest::FillEmpty => {
-            let mut changed = 0;
-            let mut unavailable = 0;
-            let mut failed = false;
-            for &category in DefaultAppCategory::ALL {
-                match backend.query(category.representative_mime()) {
-                    Ok(Some(_)) => continue,
-                    Err(()) => {
-                        failed = true;
-                        continue;
-                    }
-                    Ok(None) => {}
-                }
-                let candidates = index.apps_for_mime(category.representative_mime());
-                let chosen = category
-                    .preferred_desktop_ids()
-                    .iter()
-                    .find(|id| candidates.iter().any(|app| app.desktop_id == **id));
-                match chosen {
-                    Some(id) if verified_write(backend, category, id) => changed += 1,
-                    Some(_) => failed = true,
-                    None => unavailable += 1,
-                }
+        ChangeRequest::Reset => {
+            let mimes = all_mimes();
+            if let Err(error) = niwoe_mime::reset_defaults(&user_file, &mimes) {
+                tracing::warn!("default apps: resetting {}: {error}", user_file.display());
+                return ChangeOutcome::Failed;
             }
-            if failed {
+            let written = Associations::load(dirs);
+            let mine = mimes.iter().any(|mime| {
+                written
+                    .listed_default(mime, |_| true)
+                    .is_some_and(|(_, origin)| origin == Origin::User)
+            });
+            if mine {
                 ChangeOutcome::Failed
             } else {
-                ChangeOutcome::Filled {
-                    changed,
-                    unavailable,
-                }
+                ChangeOutcome::Reset
             }
         }
     }
