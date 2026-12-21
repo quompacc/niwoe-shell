@@ -201,6 +201,11 @@ fn result_icon(pm: &mut PixmapMut<'_>, rect: Rect, r: &ResultRow, input: &HubInp
             icon_box(pm, rect, input.icons, name, Symbol::Window, false, ink);
         }
         Target::Shortcut(_) => icon_box(pm, rect, input.icons, None, Symbol::Shortcut, false, ink),
+        // A settings page shows the symbol of its sidebar entry.
+        Target::Settings(category) => {
+            let symbol = crate::control_center::Page::for_settings(*category).icon();
+            icon_box(pm, rect, input.icons, None, symbol, false, ink);
+        }
         _ => icon_box(pm, rect, input.icons, None, Symbol::Settings, false, ink),
     }
 }
