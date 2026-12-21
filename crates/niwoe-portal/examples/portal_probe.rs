@@ -5,6 +5,7 @@
 //!   portal_probe save-file [close-after-secs]
 //!   portal_probe save-files [close-after-secs]          (two files)
 //!   portal_probe open-uri <uri> [close-after-secs]     (ask=true: "Öffnen mit")
+//!   portal_probe open-with <path> [ask]                (OpenURI.OpenFile)
 //!
 //! With `close-after-secs` the probe withdraws its request
 //! (`org.freedesktop.portal.Request.Close`) after that many seconds; the
@@ -72,12 +73,26 @@ async fn run(args: &[String]) -> zbus::Result<()> {
             options.insert("ask", Value::from(true));
             ("open-uri", args.get(2))
         }
+        Some("open-with") => {
+            options.insert("ask", Value::from(args.get(2).is_some_and(|a| a == "ask")));
+            ("open-with", None)
+        }
         _ => {
-            eprintln!("usage: portal_probe open-file|open-folder|save-file|save-files|open-uri <uri> [close-after-secs]");
+            eprintln!("usage: portal_probe open-file|open-folder|save-file|save-files|open-uri <uri>|open-with <path> [ask] [close-after-secs]");
             std::process::exit(2);
         }
     };
     let path: OwnedObjectPath = match what {
+        "open-with" => {
+            let file = std::fs::File::open(args.get(1).map(String::as_str).unwrap_or(""))
+                .map_err(|e| zbus::Error::Failure(e.to_string()))?;
+            let fd = zbus::zvariant::Fd::from(std::os::fd::AsFd::as_fd(&file));
+            let iface = Some("org.freedesktop.portal.OpenURI");
+            let reply = conn
+                .call_method(Some(DEST), PATH, iface, "OpenFile", &("", fd, options))
+                .await?;
+            reply.body().deserialize()?
+        }
         "open-uri" => {
             let uri = args.get(1).cloned().unwrap_or_default();
             let body = ("", uri.as_str(), options);
