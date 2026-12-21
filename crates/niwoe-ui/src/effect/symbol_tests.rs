@@ -57,6 +57,10 @@ fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         Symbol::Package,
         Symbol::Shield,
         Symbol::Store,
+        Symbol::ChevronRight,
+        Symbol::Music,
+        Symbol::Video,
+        Symbol::Bookmark,
     ] {
         for size in [Controls::SYMBOL_SIZE, 24, 32] {
             let icon = symbol_icon(symbol, niwoe_tokens::Palette::DARK.text, size).unwrap();

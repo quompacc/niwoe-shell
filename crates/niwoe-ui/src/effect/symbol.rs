@@ -74,6 +74,11 @@ pub enum Symbol {
     Shield,
     /// The store "Programme": a shopping bag.
     Store,
+    /// The file dialog: a step forward, music, videos, a bookmark.
+    ChevronRight,
+    Music,
+    Video,
+    Bookmark,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -84,6 +89,9 @@ use settings::settings_artwork;
 #[path = "symbol_store.rs"]
 mod store;
 use store::store_artwork;
+#[path = "symbol_files.rs"]
+mod files;
+use files::files_artwork;
 
 /// A closed rectangle on the 24-unit grid.
 pub(super) fn rect(path: &mut PathBuilder, x0: f32, y0: f32, x1: f32, y1: f32) {
@@ -441,6 +449,9 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Package
             | Symbol::Shield
             | Symbol::Store => store_artwork(symbol, &mut path),
+            Symbol::ChevronRight | Symbol::Music | Symbol::Video | Symbol::Bookmark => {
+                files_artwork(symbol, &mut path)
+            }
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);

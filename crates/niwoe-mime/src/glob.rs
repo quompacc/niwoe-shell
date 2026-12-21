@@ -147,7 +147,7 @@ fn kind_of(pattern: &str) -> Kind {
 /// Shell-style matching of `name` against `pattern` (`*`, `?`, `[abc]`,
 /// `[a-z]`, `[!x]`), byte-wise, without special meaning for `/` (file
 /// names here have none). Iterative with one backtrack point for `*`.
-pub(crate) fn fnmatch(pattern: &[u8], name: &[u8]) -> bool {
+pub fn fnmatch(pattern: &[u8], name: &[u8]) -> bool {
     let (mut p, mut n) = (0, 0);
     let mut star: Option<(usize, usize)> = None;
     while n < name.len() {

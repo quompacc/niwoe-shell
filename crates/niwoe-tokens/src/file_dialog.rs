@@ -3,8 +3,9 @@
 //! 21.12.2026): a floating window of glass like the Hub and the store,
 //! with its own title bar (niri draws none). Sizes in logical pixels;
 //! colours come from the palette, radii from [`crate::Radius`].
+// guard:allow-file: canonical file dialog tokens; the sidebar's tint is defined here.
 
-use crate::{glass_alpha, Backdrop, Controls, Palette, Radius, Spacing, Typography};
+use crate::{glass_alpha, Backdrop, Color, Controls, Hub, Palette, Radius, Spacing, Typography};
 
 const S: Spacing = Spacing::DEFAULT;
 
@@ -36,6 +37,78 @@ pub struct FileDialog {
     pub button_pad: i32,
     pub button_gap: i32,
     pub footer_pad: i32,
+
+    /// The sidebar: width, room inside, a place's row (height, radius,
+    /// inner pad, gap, symbol), caps headings (size, room above and below)
+    /// and the app that asks (its mark).
+    pub sidebar_width: i32,
+    pub sidebar_pad_y: i32,
+    pub sidebar_pad_x: i32,
+    pub nav_height: i32,
+    pub nav_radius: i32,
+    pub nav_pad: i32,
+    pub nav_gap: i32,
+    pub nav_icon: u32,
+    pub caps_size: f32,
+    pub caps_above: i32,
+    pub caps_below: i32,
+    pub app_mark: i32,
+    /// Room left and right of the views (toolbar, card, footer).
+    pub view_pad: i32,
+    /// The toolbar under the title: its height, the round buttons, the
+    /// crumbs in the path bar, the list/grid switch.
+    pub toolbar_height: i32,
+    pub round_size: i32,
+    pub crumb_height: i32,
+    pub crumb_pad: i32,
+    pub crumb_icon: u32,
+    pub switch_pad: i32,
+    pub switch_item: i32,
+    /// The card with the files, the gap around it, the facts beside it.
+    pub content_gap: i32,
+    pub card_radius: i32,
+    pub card_pad: i32,
+    pub facts_width: i32,
+    pub fact_height: i32,
+    /// The list: column heads, rows, the check circle, the icon's slot and
+    /// size, the columns "Geändert" and "Größe", their smaller text.
+    pub head_height: i32,
+    pub row_height: i32,
+    pub row_gap: i32,
+    pub row_radius: i32,
+    pub row_pad: i32,
+    pub check_size: i32,
+    pub icon_slot: i32,
+    pub list_icon: u32,
+    pub date_width: i32,
+    pub size_width: i32,
+    pub small_size: f32,
+    pub caption_size: f32,
+    /// The grid: folder pills, tiles (least width, radius, pad), the
+    /// picture box and its icon.
+    pub pill_small_height: i32,
+    pub grid_pad: i32,
+    pub tile_min_width: i32,
+    pub tile_radius: i32,
+    pub tile_pad: i32,
+    pub tile_gap: i32,
+    pub thumb_height: i32,
+    pub grid_icon: u32,
+    /// The scroll bar's width and the room one wheel step scrolls.
+    pub scrollbar_width: i32,
+    pub wheel_step: f64,
+    /// The row of key hints, the footer, the filter pill, the switch for
+    /// hidden files (track and knob), the main buttons' extra pad.
+    pub hints_height: i32,
+    pub footer_height: i32,
+    pub pill_height: i32,
+    pub toggle_width: i32,
+    pub toggle_height: i32,
+    pub toggle_knob: i32,
+    pub main_button_pad: i32,
+    /// The menu of filters: a row's height, the menu's width.
+    pub menu_row: i32,
+    pub menu_width: i32,
 }
 
 impl FileDialog {
@@ -56,7 +129,89 @@ impl FileDialog {
         button_pad: S.lg - S.xs,
         button_gap: S.md,
         footer_pad: S.lg,
+
+        sidebar_width: crate::Settings::DEFAULT.sidebar_width,
+        sidebar_pad_y: S.lg + S.xs,
+        sidebar_pad_x: S.md + 2,
+        nav_height: 36,
+        nav_radius: Radius::DEFAULT.md,
+        nav_pad: S.md,
+        nav_gap: 2,
+        nav_icon: 18,
+        caps_size: Typography::DEFAULT.caption_size as f32,
+        caps_above: S.md + 2,
+        caps_below: S.xs,
+        app_mark: Hub::DEFAULT.icon_box_size,
+        view_pad: S.xl,
+        toolbar_height: Controls::FORM_HEIGHT,
+        round_size: Controls::MIN_HEIGHT,
+        crumb_height: 36,
+        crumb_pad: S.md - 2,
+        crumb_icon: 14,
+        switch_pad: S.xs,
+        switch_item: 36,
+        content_gap: S.lg,
+        card_radius: Radius::DEFAULT.lg,
+        card_pad: S.sm,
+        facts_width: crate::Store::DEFAULT.facts_width,
+        fact_height: crate::Store::DEFAULT.fact_row_height,
+        head_height: 32,
+        row_height: 48,
+        row_gap: S.xs,
+        row_radius: Hub::DEFAULT.row_radius,
+        row_pad: S.md,
+        check_size: 20,
+        icon_slot: Hub::DEFAULT.icon_box_size,
+        list_icon: 32,
+        date_width: 150,
+        size_width: 80,
+        small_size: 13.0,
+        caption_size: Typography::DEFAULT.caption_size as f32,
+        pill_small_height: 36,
+        grid_pad: S.lg,
+        tile_min_width: 140,
+        tile_radius: Hub::DEFAULT.tile_radius,
+        tile_pad: S.sm,
+        tile_gap: S.md,
+        thumb_height: 128,
+        grid_icon: 64,
+        scrollbar_width: Controls::TRACK_HEIGHT,
+        wheel_step: 48.0,
+        hints_height: 28,
+        footer_height: 76,
+        pill_height: Controls::MIN_HEIGHT,
+        toggle_width: 40,
+        toggle_height: 24,
+        toggle_knob: 16,
+        main_button_pad: S.xl - 2,
+        menu_row: 36,
+        menu_width: 260,
     };
+
+    /// A quiet fill on the glass (pills, cards, the path bar).
+    pub fn fill(p: Palette) -> Color {
+        Color {
+            a: Hub::DEFAULT.fill_alpha,
+            ..p.text
+        }
+    }
+
+    /// The fill of a chosen row, crumb or place; also the hairlines.
+    pub fn selected(p: Palette) -> Color {
+        Color {
+            a: Hub::DEFAULT.selected_alpha,
+            ..p.text
+        }
+    }
+
+    /// The sidebar's tint over the glass: a breath lighter.
+    pub fn sidebar(p: Palette) -> Color {
+        if p.is_light() {
+            Color { a: 71, ..p.surface }
+        } else {
+            Color { a: 8, ..p.text }
+        }
+    }
 
     /// The cover of the dialog's glass. It floats above other windows and
     /// niri blurs what really lies beneath it (window rule, `xray false`),
@@ -120,6 +275,16 @@ mod tests {
         assert_eq!(d.size_within(0, 0), (1200, 820));
         assert_eq!(d.size_within(1366, 700), (1200, 700));
         assert_eq!(d.size_within(500, 300), (640, 420));
+    }
+
+    #[test]
+    fn the_list_fits_the_default_window() {
+        let d = FileDialog::DEFAULT;
+        let fixed = d.sidebar_width + 2 * d.pad + d.content_gap + d.facts_width;
+        let columns = d.check_size + d.icon_slot + d.date_width + d.size_width;
+        assert!(fixed + columns + 4 * d.row_pad < d.width);
+        assert!(d.list_icon as i32 <= d.icon_slot);
+        assert!((d.grid_icon as i32) < d.thumb_height);
     }
 
     #[test]

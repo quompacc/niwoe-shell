@@ -22,5 +22,6 @@ pub use apps::{App, DesktopIndex};
 pub use assoc::{Associations, Candidates, Origin};
 pub use db::MimeDb;
 pub use edit::{reset_defaults, set_default};
+pub use glob::fnmatch;
 pub use magic::SNIFF_LEN;
 pub use xdg::XdgDirs;
