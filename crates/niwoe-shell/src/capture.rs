@@ -85,6 +85,11 @@ impl Capture {
     /// Run `command` with the session's environment and call `ended` with
     /// its success once it ends (pidfd, no polling). False when it did not
     /// start.
+    /// The event loop, once installed.
+    pub(crate) fn loop_handle(&self) -> Option<&LoopHandle<'static, NiwoeShell>> {
+        self.handle.as_ref()
+    }
+
     pub(crate) fn run_checked(
         &self,
         mut command: Command,

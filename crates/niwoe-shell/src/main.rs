@@ -38,6 +38,7 @@ mod niri_settings;
 mod notification_parts;
 mod notification_view;
 mod notifications;
+mod open_with;
 mod panel;
 mod panel_view;
 mod popup_card;

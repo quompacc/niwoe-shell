@@ -152,7 +152,21 @@ impl NiwoeShell {
         }
     }
 
+    /// No program opened the file: "Öffnen mit" from the portal, with
+    /// the store's programs for its type; the notice only without it.
     fn open_failed(&mut self, qh: &QueueHandle<Self>, file: &std::path::Path) {
+        let (later, path) = (qh.clone(), file.to_path_buf());
+        let asked = self.capture.loop_handle().is_some_and(|handle| {
+            crate::open_with::ask(handle, file.to_path_buf(), move |shell| {
+                shell.no_program(&later, &path)
+            })
+        });
+        if !asked {
+            self.no_program(qh, file);
+        }
+    }
+
+    fn no_program(&mut self, qh: &QueueHandle<Self>, file: &std::path::Path) {
         let body = file.display().to_string();
         self.shell_notice(qh, ("Kein Programm zum Öffnen gefunden", &body));
     }
