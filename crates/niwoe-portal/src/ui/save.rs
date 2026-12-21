@@ -119,7 +119,7 @@ impl Dialog {
                 .map(|&i| &self.browser.entries[i as usize])
                 .filter(|e| e.chosen && e.dir);
             if let (Some(e), None) = (chosen.next(), chosen.next()) {
-                return self.browser.dir.join(&*e.name);
+                return e.path_in(&self.browser.dir);
             }
         }
         self.browser.dir.clone()

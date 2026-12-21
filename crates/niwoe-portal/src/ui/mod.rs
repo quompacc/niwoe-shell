@@ -17,8 +17,10 @@ mod icons;
 mod keyboard;
 mod layout;
 mod paint;
+mod previews;
 mod render;
 mod render_files;
+mod render_preview;
 mod render_save;
 mod save;
 mod sidebar;
@@ -34,6 +36,7 @@ use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use wayland_client::protocol::wl_buffer::WlBuffer;
 
+use crate::files::previewer::{Previewer, Request};
 use crate::files::recent;
 use crate::files::worker::{Done, Job, Worker};
 use crate::portal::{Answer, Ask, ToUi};
@@ -62,6 +65,7 @@ pub struct Ui {
     keyboard: Keyboard,
     font_loaded: bool,
     worker: Option<Worker>,
+    previewer: Option<Previewer>,
     icons: Icons,
     watch: Option<Watch>,
     /// Windows whose folder changed, read again after a pause.
@@ -81,6 +85,7 @@ impl Ui {
             keyboard: Keyboard::default(),
             font_loaded: false,
             worker: None,
+            previewer: None,
             icons: Icons::default(),
             watch: None,
             changed: Vec::new(),
@@ -211,6 +216,8 @@ impl Ui {
                 }
             })
             .map_err(|e| format!("worker channel: {e}"))?;
+        let previewer = Previewer::spawn(tx.clone()).map_err(|e| format!("previews: {e}"))?;
+        self.previewer = Some(previewer);
         self.worker = Some(Worker::spawn(tx).map_err(|e| format!("worker: {e}"))?);
         Ok(())
     }
@@ -295,12 +302,45 @@ impl Ui {
                 w.dialog.relayout();
                 w.dirty = true;
             }
+            Done::Preview {
+                window,
+                key,
+                px,
+                preview,
+            } => {
+                let Some(w) = self.windows.iter_mut().find(|w| w.id == window) else {
+                    return;
+                };
+                w.dialog.previews.arrived(key, px, preview);
+                w.dialog.refresh_texts();
+                w.dirty = true;
+            }
         }
         self.draw_dirty();
     }
 
     fn draw_dirty(&mut self) {
         let Some(wl) = self.wl.as_ref() else { return };
+        for w in self.windows.iter_mut().filter(|w| w.dirty) {
+            let Some(previewer) = self.previewer.as_ref() else {
+                break;
+            };
+            let b = &w.dialog.browser;
+            let (generation, latest) = (b.generation, b.latest.clone());
+            for want in w.dialog.wanted() {
+                previewer.send(Request {
+                    window: w.id,
+                    generation,
+                    latest: latest.clone(),
+                    key: want.key,
+                    path: want.path,
+                    mime: want.mime,
+                    mtime: want.mtime,
+                    size: want.size,
+                    px: want.px,
+                });
+            }
+        }
         for w in &mut self.windows {
             w.draw(wl, &wl.qh, &self.icons);
         }

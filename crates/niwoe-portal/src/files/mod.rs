@@ -6,12 +6,17 @@ pub mod browser;
 pub mod disk;
 pub mod filter;
 pub mod format;
+pub mod md5;
 pub mod name;
 pub mod places;
+pub mod preview;
+pub mod previewer;
 pub mod recent;
+pub mod thumb;
 pub mod uri;
 pub mod worker;
 
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// Why a folder shows no files.
@@ -51,4 +56,19 @@ pub struct Entry {
     pub amount: Box<str>,
     /// Chosen by the user (the window side sets it).
     pub chosen: bool,
+    /// Search hits and recent files: the folder it is in (`None`: the
+    /// open folder) and that folder for the second line ("Dokumente ›
+    /// Haushalt").
+    pub from: Option<Arc<Path>>,
+    pub place: Box<str>,
+    /// Search hits: the bytes of the name the search text matched.
+    #[allow(dead_code)] // filled by the search (next commit)
+    pub hit: Option<(u32, u32)>,
+}
+
+impl Entry {
+    /// Where the entry is, with the open folder `dir` for plain listings.
+    pub fn path_in(&self, dir: &Path) -> PathBuf {
+        self.from.as_deref().unwrap_or(dir).join(&*self.name)
+    }
 }

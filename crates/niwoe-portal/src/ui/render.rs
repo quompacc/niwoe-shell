@@ -15,19 +15,22 @@ use super::icons::Icons;
 use super::layout::{Rect, Target};
 use super::paint::{self, round_fill, state_fill, text_fit, text_in};
 use super::render_files::{self, Names};
+use super::render_preview;
 use super::render_save;
 use super::sidebar::{self, Look};
 
 const D: FileDialog = FileDialog::DEFAULT;
 
 /// Hints under the list and under the grid (draft boards 01 and 02).
-const LIST_HINTS: [(&[&str], &str); 3] = [
+const LIST_HINTS: [(&[&str], &str); 4] = [
+    (&["Leertaste"], "Vorschau"),
     (&["Strg", "L"], "Ort eintippen"),
     (&["Strg", "H"], "Versteckte"),
     (&["Esc"], "Abbrechen"),
 ];
 const MANY_HINT: (&[&str], &str) = (&["Strg", "Klick"], "Mehrere wählen");
-const GRID_HINTS: [(&[&str], &str); 4] = [
+const GRID_HINTS: [(&[&str], &str); 5] = [
+    (&["Leertaste"], "Vorschau"),
     (&["Pfeile"], "Bewegen"),
     (&["Enter"], "Öffnen"),
     (&["Strg", "1"], "Liste"),
@@ -152,7 +155,13 @@ pub fn render(
     match dialog.mode {
         _ if render_save::hints(out, p, dialog) => {}
         Mode::List if dialog.browser.multiple => {
-            let hints = [MANY_HINT, LIST_HINTS[0], LIST_HINTS[1], LIST_HINTS[2]];
+            let hints = [
+                LIST_HINTS[0],
+                MANY_HINT,
+                LIST_HINTS[1],
+                LIST_HINTS[2],
+                LIST_HINTS[3],
+            ];
             paint::hints(out, p, l.hints, &hints);
         }
         Mode::List => paint::hints(out, p, l.hints, &LIST_HINTS),
@@ -163,6 +172,7 @@ pub fn render(
     if dialog.menu.is_some() {
         menu(out, dialog, style);
     }
+    render_preview::quick(out, dialog, frame);
     render_save::confirm(out, dialog, style);
 
     swap_channels(&mut pixels[..n]);

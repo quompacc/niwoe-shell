@@ -15,6 +15,7 @@ use super::dialog::{Dialog, Purpose};
 use super::layout::{Rect, Target};
 use super::paint::{self, round_fill, state_fill, text_fit};
 use super::render::Frame;
+use super::render_preview;
 use crate::files::browser::Sort;
 use crate::files::Entry;
 
@@ -271,8 +272,10 @@ fn tile(
     let pad = D.tile_pad as f32;
     let thumb = Rect::new(r.x + pad, r.y + pad, r.w - 2.0 * pad, D.thumb_height as f32);
     round_fill(out, thumb, D.card_radius as f32 - 2.0, FileDialog::fill(p));
-    let icon = f.icons.get(&e.mime, D.grid_icon);
-    paint::icon_or(out, icon, fallback(e), p.text_dim, thumb, D.grid_icon);
+    if !render_preview::tile(out, d, e, thumb) {
+        let icon = f.icons.get(&e.mime, D.grid_icon);
+        paint::icon_or(out, icon, fallback(e), p.text_dim, thumb, D.grid_icon);
+    }
     if e.chosen && d.browser.multiple {
         let side = D.check_size as f32;
         paint::check(out, p, thumb.x + pad, thumb.y + pad + side / 2.0, true);
@@ -312,22 +315,28 @@ pub fn facts(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
     let r = dialog.layout.facts;
     let pad = D.grid_pad as f32;
     let inner = Rect::new(r.x + pad, r.y + pad, r.w - 2.0 * pad, r.h - 2.0 * pad);
-    let thumb = Rect::new(
-        inner.x,
-        inner.y,
-        inner.w,
-        D.thumb_height as f32 + D.grid_pad as f32 * 2.0,
-    );
-    round_fill(out, thumb, D.card_radius as f32 - 2.0, FileDialog::fill(p));
-    let icon = t
-        .facts_mime
-        .as_ref()
-        .and_then(|(mime, _)| frame.icons.get(mime, D.grid_icon));
-    let symbol_of = match &t.facts_mime {
-        Some((_, false)) => Symbol::Document,
-        _ => Symbol::Folder,
+    let thumb = match render_preview::facts_box(out, dialog, p, inner) {
+        Some(r) => r,
+        None => {
+            let thumb = Rect::new(
+                inner.x,
+                inner.y,
+                inner.w,
+                D.thumb_height as f32 + D.grid_pad as f32 * 2.0,
+            );
+            round_fill(out, thumb, D.card_radius as f32 - 2.0, FileDialog::fill(p));
+            let icon = t
+                .facts_mime
+                .as_ref()
+                .and_then(|(mime, _)| frame.icons.get(mime, D.grid_icon));
+            let symbol_of = match &t.facts_mime {
+                Some((_, false)) => Symbol::Document,
+                _ => Symbol::Folder,
+            };
+            paint::icon_or(out, icon, symbol_of, p.text_dim, thumb, D.grid_icon);
+            thumb
+        }
     };
-    paint::icon_or(out, icon, symbol_of, p.text_dim, thumb, D.grid_icon);
     let mut y = thumb.bottom() + D.content_gap as f32;
     text_fit(
         out,

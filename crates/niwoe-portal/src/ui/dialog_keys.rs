@@ -54,6 +54,17 @@ impl Dialog {
         if self.confirm.is_some() {
             return self.confirm_key(key, mods);
         }
+        if self.quick {
+            match key {
+                Key::Space | Key::Escape => {
+                    self.quick = false;
+                    return Action::Redraw;
+                }
+                // The arrows go on to the next file with the view open.
+                Key::Up | Key::Down | Key::Left | Key::Right => {}
+                _ => return Action::None,
+            }
+        }
         if self.menu.is_some() {
             return self.menu_key(key);
         }
@@ -99,7 +110,7 @@ impl Dialog {
             Key::Escape => Action::Answer(Answer::Cancelled),
             Key::Enter if save => match self.browser.focused() {
                 Some(e) if e.dir => {
-                    let path = self.browser.dir.join(&*e.name);
+                    let path = e.path_in(&self.browser.dir);
                     self.go(path)
                 }
                 _ => self.save(),
@@ -116,6 +127,11 @@ impl Dialog {
             Key::Space if mods.ctrl => {
                 self.browser.toggle_focused();
                 self.after_choice()
+            }
+            Key::Space => {
+                // The large view of the focused file.
+                self.quick = self.browser.focused().is_some_and(|e| !e.dir);
+                Action::Redraw
             }
             Key::Char('l') if mods.ctrl => {
                 let mut path = self.browser.dir.to_string_lossy().into_owned();

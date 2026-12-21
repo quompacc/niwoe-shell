@@ -97,6 +97,9 @@ pub struct Dialog {
     pub own_extension: bool,
     /// The extension the app proposed, taken again by a type that fits it.
     pub first_extension: String,
+    /// Previews of files, and whether the large view (Space) is open.
+    pub previews: super::previews::Previews,
+    pub quick: bool,
     /// The field of a folder being made, and what went wrong with it.
     pub new_folder: Option<Field>,
     pub new_folder_error: Option<String>,
@@ -177,6 +180,8 @@ impl Dialog {
             name_focus: false,
             own_extension: false,
             first_extension: String::new(),
+            previews: Default::default(),
+            quick: false,
             new_folder: None,
             new_folder_error: None,
             confirm: None,
@@ -300,6 +305,10 @@ impl Dialog {
 
     /// A press of the main button at (`x`, `y`) at `time` (ms).
     pub fn press(&mut self, x: f64, y: f64, time: u32, ctrl: bool, shift: bool) -> Action {
+        if self.quick {
+            self.quick = false;
+            return Action::Redraw;
+        }
         let target = self.hit(x, y);
         if self.menu.is_some() && !matches!(target, Target::Menu(_)) {
             self.menu = None;
@@ -446,6 +455,7 @@ impl Dialog {
     pub fn listing(&mut self, generation: u64) -> Action {
         self.scroll = 0.0;
         self.last_click = None;
+        self.quick = false;
         self.relayout();
         Action::List(generation)
     }

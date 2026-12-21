@@ -7,6 +7,7 @@ use super::crumbs::place_name;
 use super::dialog::{Dialog, Purpose};
 use super::save::short_path;
 use crate::files::browser::Outcome;
+use crate::files::preview::Preview;
 use crate::files::{format, Failure};
 
 /// Texts that follow the state, made when it changes.
@@ -43,6 +44,7 @@ pub struct TargetFacts {
 impl Dialog {
     pub(super) fn refresh_texts(&mut self) {
         self.texts.target = self.target_facts();
+        let facts_px = self.facts_px();
         let blocked = self.trouble.is_some() || self.stuck();
         let ext = (self.purpose == Purpose::Save)
             .then(|| self.filter_extension())
@@ -124,8 +126,26 @@ impl Dialog {
             Some(e) => {
                 t.facts_title = e.name.to_string();
                 t.facts_kind = e.kind.to_string();
-                t.facts.push(("Größe", e.amount.to_string()));
+                let seen = self.previews.get(super::previews::key(&b.dir, e), facts_px);
+                let size = match seen {
+                    Some(Preview::Text {
+                        lines: Some(lines), ..
+                    }) => format!("{} · {}", e.amount, lines_text(*lines)),
+                    _ => e.amount.to_string(),
+                };
+                t.facts.push(("Größe", size));
+                if let Some(Preview::Image { width, height, .. }) = seen {
+                    if *width > 0 {
+                        t.facts
+                            .push(("Abmessungen", format!("{width} × {height} px")));
+                    }
+                }
                 t.facts.push(("Geändert", e.date.to_string()));
+                let place = if e.place.is_empty() {
+                    place
+                } else {
+                    e.place.to_string()
+                };
                 t.facts.push(("Ort", place));
                 t.facts_mime = Some((Arc::clone(&e.mime), e.dir));
             }
@@ -212,6 +232,14 @@ impl Dialog {
             }
         }
         Some(f)
+    }
+}
+
+fn lines_text(n: usize) -> String {
+    if n == 1 {
+        "1 Zeile".into()
+    } else {
+        format!("{n} Zeilen")
     }
 }
 

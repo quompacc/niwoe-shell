@@ -14,6 +14,9 @@ fn entry(name: &str, dir: bool, size: u64, mtime: i64, filters: u64) -> Entry {
         date: "".into(),
         amount: "".into(),
         chosen: false,
+        from: None,
+        place: Box::from(""),
+        hit: None,
     }
 }
 

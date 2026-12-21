@@ -805,6 +805,7 @@ dependencies = [
 name = "niwoe-portal"
 version = "0.5.1"
 dependencies = [
+ "image",
  "libc",
  "niwoe-app-catalog",
  "niwoe-config",
@@ -815,6 +816,8 @@ dependencies = [
  "niwoe-sys",
  "niwoe-tokens",
  "niwoe-ui",
+ "png 0.18.1",
+ "resvg",
  "smithay-client-toolkit",
  "tiny-skia",
  "tokio",

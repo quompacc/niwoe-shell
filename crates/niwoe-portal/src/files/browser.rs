@@ -389,7 +389,7 @@ impl Browser {
     /// or, with none, the open one.
     pub fn accept(&self) -> Outcome {
         if self.folders_only {
-            let dirs: Vec<PathBuf> = self.chosen().map(|e| self.dir.join(&*e.name)).collect();
+            let dirs: Vec<PathBuf> = self.chosen().map(|e| e.path_in(&self.dir)).collect();
             return if dirs.is_empty() {
                 Outcome::Choose(vec![self.dir.clone()])
             } else {
@@ -399,14 +399,14 @@ impl Browser {
         let files: Vec<PathBuf> = self
             .chosen()
             .filter(|e| !e.dir)
-            .map(|e| self.dir.join(&*e.name))
+            .map(|e| e.path_in(&self.dir))
             .collect();
         if !files.is_empty() {
             return Outcome::Choose(files);
         }
         let mut dirs = self.chosen().filter(|e| e.dir);
         match (dirs.next(), dirs.next()) {
-            (Some(dir), None) => Outcome::Enter(self.dir.join(&*dir.name)),
+            (Some(dir), None) => Outcome::Enter(dir.path_in(&self.dir)),
             _ => Outcome::Nothing,
         }
     }
@@ -418,12 +418,12 @@ impl Browser {
             return Outcome::Nothing;
         };
         if e.dir {
-            return Outcome::Enter(self.dir.join(&*e.name));
+            return Outcome::Enter(e.path_in(&self.dir));
         }
         if e.chosen {
             return self.accept();
         }
-        Outcome::Choose(vec![self.dir.join(&*e.name)])
+        Outcome::Choose(vec![e.path_in(&self.dir)])
     }
 
     /// The number the main button counts ("2 öffnen").

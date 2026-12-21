@@ -78,6 +78,13 @@ pub enum Done {
         places: Vec<Place>,
         app: Option<App>,
     },
+    /// From the preview thread.
+    Preview {
+        window: u32,
+        key: u64,
+        px: u32,
+        preview: super::preview::Preview,
+    },
 }
 
 pub struct Worker {
@@ -304,6 +311,9 @@ impl State {
             key: text.to_lowercase().into_boxed_str(),
             name: text.into_owned().into_boxed_str(),
             chosen: false,
+            from: None,
+            place: Box::from(""),
+            hit: None,
             dir: is_dir,
             size: if is_dir { 0 } else { meta.len() },
             mtime,
