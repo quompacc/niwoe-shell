@@ -9,7 +9,7 @@
 //! that owns `org.niwoe.Packages1`, and what a signal carries is cut to
 //! sizes the page can show.
 
-use super::{update, CheckState, Entry, Finished, Running, Service};
+use super::{update, CheckState, Entry, Finished, Job, Running, Service};
 
 use zbus::export::futures_core::Stream;
 use zbus::names::OwnedUniqueName;
@@ -26,10 +26,11 @@ const MAX_FIELD: usize = 128;
 /// Package names in one `Finished`.
 const MAX_CHANGED: usize = 4096;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Task {
     Check,
-    Install,
+    /// An update, or the store's install or removal.
+    Run(Job),
     Cancel,
 }
 
@@ -43,6 +44,8 @@ type EntryTuple = (String, String, String, String, u64, String);
 trait Packages {
     fn check_updates(&self) -> zbus::Result<(bool, String, String, Vec<EntryTuple>)>;
     fn install_updates(&self, names: &[&str]) -> zbus::Result<()>;
+    fn install(&self, names: &[&str]) -> zbus::Result<()>;
+    fn remove(&self, names: &[&str]) -> zbus::Result<()>;
     fn cancel(&self) -> zbus::Result<bool>;
     fn get_state(&self) -> zbus::Result<(String, String, bool)>;
     fn snapshot_support(&self) -> zbus::Result<(bool, String)>;
@@ -109,7 +112,7 @@ async fn run(task: Task) {
     };
     match task {
         Task::Check => check(&conn, &proxy).await,
-        Task::Install => install(&conn, &proxy).await,
+        Task::Run(job) => run_job(&conn, &proxy, &job).await,
         Task::Cancel => {
             if let Err(e) = proxy.cancel().await {
                 tracing::warn!("updates: cancel: {e}");
@@ -121,7 +124,7 @@ async fn run(task: Task) {
 fn fail_task(task: Task, code: &str) {
     match task {
         Task::Check => update(|v| v.check = CheckState::Failed(code.into())),
-        Task::Install => end_install(Finished {
+        Task::Run(_) => end_install(Finished {
             code: code.into(),
             ..Finished::default()
         }),
@@ -205,20 +208,25 @@ fn entry((name, current, new, _action, download, effect): EntryTuple) -> Entry {
     }
 }
 
-async fn install(conn: &Connection, proxy: &PackagesProxy<'_>) {
+async fn run_job(conn: &Connection, proxy: &PackagesProxy<'_>, job: &Job) {
     // Subscribed before the call, so no signal of the new work is missed.
     // The service may only start with this call (D-Bus activation): its
     // unique name is asked for once the call is answered.
     let mut watch = match Watch::new(conn).await {
         Ok(watch) => watch,
         Err(e) => {
-            fail_task(Task::Install, error_code(&e));
+            fail_task(Task::Run(job.clone()), error_code(&e));
             return;
         }
     };
-    if let Err(e) = proxy.install_updates(&[]).await {
-        tracing::info!("updates: install: {e}");
-        fail_task(Task::Install, error_code(&e));
+    let called = match job {
+        Job::Update => proxy.install_updates(&[]).await,
+        Job::Install(name) => proxy.install(&[name.as_str()]).await,
+        Job::Remove(name) => proxy.remove(&[name.as_str()]).await,
+    };
+    if let Err(e) = called {
+        tracing::info!("packages: {job:?}: {e}");
+        fail_task(Task::Run(job.clone()), error_code(&e));
         return;
     }
     if watch.owner.is_none() {
@@ -384,6 +392,8 @@ fn handle(message: &zbus::Message, owner: &str) -> Signal {
                         .take(MAX_CHANGED)
                         .map(|n| bounded(n, MAX_FIELD))
                         .collect(),
+                    // Taken from the running job when it is applied.
+                    job: Job::Update,
                 });
                 return Signal::Finished;
             }

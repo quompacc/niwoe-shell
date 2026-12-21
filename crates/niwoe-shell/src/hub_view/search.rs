@@ -88,6 +88,44 @@ pub(crate) fn place(
     }
 }
 
+/// "Installieren" on a row "Im Store", at the row's right end.
+const INSTALL: &str = "Installieren";
+
+pub(crate) fn install_pill(row: Rect) -> Rect {
+    let s = niwoe_tokens::Store::DEFAULT;
+    let width = measure_text(INSTALL, BODY - 1.0).0 + s.action_pad * 2;
+    Rect {
+        x: row.x + row.width - GAP - width,
+        y: row.y + (row.height - s.action_height) / 2,
+        width,
+        height: s.action_height,
+    }
+}
+
+/// The program whose "Installieren" is at a point.
+pub(crate) fn hit_install(
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    rows: &[ResultRow],
+    selected: usize,
+) -> Option<String> {
+    let mut found = None;
+    place(rows, selected, width, height, |p| {
+        if let Placed::Row(i, r) = p {
+            let pill = install_pill(r);
+            if let Target::StoreProgram(package) = &rows[i].target {
+                if x >= pill.x && x < pill.x + pill.width && y >= pill.y && y < pill.y + pill.height
+                {
+                    found = Some(package.clone());
+                }
+            }
+        }
+    });
+    found
+}
+
 /// The result row at a point.
 pub(crate) fn hit_result(
     x: i32,
@@ -132,7 +170,8 @@ pub(super) fn draw_results(
             if is_selected || input.hovered == Some(i) {
                 fill(pm, rect, ink.selected, H.row_radius);
             }
-            let hint = if is_selected { "Öffnen" } else { "" };
+            let offer = matches!(r.target, Target::StoreProgram(_));
+            let hint = if is_selected && !offer { "Öffnen" } else { "" };
             let keys = match &r.target {
                 Target::Shortcut(id) => input
                     .shortcuts
@@ -149,14 +188,30 @@ pub(super) fn draw_results(
                     matched: r.matched,
                     detail: &r.detail,
                     right: hint,
-                    enter: is_selected,
-                    extra: crate::keycaps::width(keys),
+                    enter: is_selected && !offer,
+                    extra: if offer {
+                        install_pill(rect).width
+                    } else {
+                        crate::keycaps::width(keys)
+                    },
                 },
                 |pm, b| result_icon(pm, b, r, input, ink),
                 ink,
             );
             crate::keycaps::draw(pm, keys, caps_end, rect, ink);
-            if is_selected {
+            if offer {
+                let pill = install_pill(rect);
+                fill(pm, pill, ink.fill, pill.height / 2);
+                let w = measure_text(INSTALL, BODY - 1.0).0;
+                text_at(
+                    pm,
+                    INSTALL,
+                    pill.x + (pill.width - w) / 2,
+                    pill,
+                    BODY - 1.0,
+                    ink.text,
+                );
+            } else if is_selected {
                 let icon = Controls::SYMBOL_SIZE as i32;
                 draw_symbol(
                     pm,
@@ -201,6 +256,26 @@ fn result_icon(pm: &mut PixmapMut<'_>, rect: Rect, r: &ResultRow, input: &HubInp
             icon_box(pm, rect, input.icons, name, Symbol::Window, false, ink);
         }
         Target::Shortcut(_) => icon_box(pm, rect, input.icons, None, Symbol::Shortcut, false, ink),
+        // A program not installed yet: its initial, as in the store.
+        Target::StoreProgram(_) => {
+            fill(pm, rect, ink.accent_soft, H.icon_box_radius);
+            let letter = niwoe_ui::widget::collection::Mark::letter(&r.title);
+            if let Some(letter) = letter.letter_text() {
+                let w = measure_text(letter, BODY).0;
+                text_at(
+                    pm,
+                    letter,
+                    rect.x + (rect.width - w) / 2,
+                    rect,
+                    BODY,
+                    ink.accent,
+                );
+            }
+        }
+        Target::StoreSearch(_) => icon_box(pm, rect, input.icons, None, Symbol::Search, false, ink),
+        Target::Store(section) => {
+            icon_box(pm, rect, input.icons, None, section.symbol(), false, ink);
+        }
         // A settings page shows the symbol of its sidebar entry.
         Target::Settings(category) => {
             let symbol = crate::control_center::Page::for_settings(*category).icon();

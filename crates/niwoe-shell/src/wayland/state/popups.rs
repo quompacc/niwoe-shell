@@ -23,6 +23,7 @@ impl NiwoeShell {
         self.settings.preview_widget_state = None;
         self.launcher.settings_open = false;
         self.settings.panel_settings.open = false;
+        self.store.open = false;
         self.bar.last_signature = None;
         self.launcher.hub_hovered = None;
         self.launcher.dirty = true;
@@ -91,6 +92,7 @@ impl NiwoeShell {
             self.launcher.is_fullscreen = false;
             self.launcher.settings_open = false;
             self.settings.panel_settings.open = false;
+            self.store.open = false;
             self.bar.last_signature = None;
             self.launcher.hub_search_active = false;
             self.settings.category = crate::settings_view::SettingsCategory::default();
@@ -156,6 +158,7 @@ impl NiwoeShell {
         self.settings.display_mode_dropdown_open = None;
         self.settings.display_pages = Default::default();
         self.launcher.settings_open = true;
+        self.store.open = false;
         self.settings.category = category;
         self.appearance.wallpaper_page = 0;
         self.settings.provider_page = 0;

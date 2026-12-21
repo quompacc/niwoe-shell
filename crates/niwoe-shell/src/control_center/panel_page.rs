@@ -219,9 +219,11 @@ pub(crate) fn draw(
     crate::glass_kit::page_head(
         &mut pm,
         column(width),
-        crate::control_center::place_line(crate::control_center::Page::Panel),
-        "Leiste",
-        "",
+        (
+            crate::control_center::place_line(crate::control_center::Page::Panel),
+            "Leiste",
+        ),
+        ("", "Einstellungen suchen"),
         &ink,
     );
     let back = crate::glass_kit::page_back_rect(column(width));

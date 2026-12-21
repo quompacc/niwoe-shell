@@ -26,6 +26,7 @@ fn search(
             apps,
             hidden,
             shortcuts: &[],
+            store: &[],
         },
         query,
     )
@@ -129,6 +130,7 @@ fn shortcuts_are_found_by_title_in_their_own_group_last() {
             apps: &apps,
             hidden: &HashSet::new(),
             shortcuts: &shortcuts,
+            store: &[],
         },
         "fenster schl",
     );
@@ -223,4 +225,66 @@ fn programs_are_found_by_keyword_and_executable() {
     // A name hit keeps its highlight and comes first.
     let rows = search(&[], &[], &apps, "thu", &HashSet::new());
     assert_eq!(rows[0].matched, Some((0, 3)));
+}
+
+fn program(package: &str, name: &str, summary: &str, installed: bool) -> crate::store::Program {
+    crate::store::Program {
+        package: package.into(),
+        name: name.into(),
+        summary: summary.into(),
+        category: niwoe_catalog::Category::Graphics,
+        recommended: false,
+        popular: false,
+        available: Some("1_1".into()),
+        installed: installed.then(|| "1_1".into()),
+        app: None,
+        icon: None,
+        keywords: Vec::new(),
+    }
+}
+
+#[test]
+fn the_store_offers_what_is_not_installed_and_updates_lead_to_it() {
+    let store = [
+        program("gimp", "GIMP", "Bildbearbeitung", false),
+        program("krita", "Krita", "Bilder malen", false),
+        program("darktable", "darktable", "Bilder entwickeln", false),
+        program("shotwell", "Shotwell", "Bilder verwalten", false),
+        program("ristretto", "Ristretto", "Bildbetrachter", true),
+    ];
+    let hidden = HashSet::new();
+    let sources = |store| Sources {
+        workspaces: &[],
+        windows: &[],
+        apps: &[],
+        hidden: &hidden,
+        shortcuts: &[],
+        store,
+    };
+    let rows = super::search(&sources(&store), "bild");
+    let offered: Vec<_> = rows
+        .iter()
+        .filter(|r| r.group == Group::Store)
+        .map(|r| r.target.clone())
+        .collect();
+    // Three programs, then the way to all hits; the installed one is no offer.
+    assert_eq!(offered.len(), 4);
+    assert!(offered[..3]
+        .iter()
+        .all(|t| matches!(t, Target::StoreProgram(p) if p != "ristretto")));
+    assert_eq!(offered[3], Target::StoreSearch("bild".into()));
+
+    for query in ["update", "Aktualis", "upgrade"] {
+        let rows = super::search(&sources(&[]), &query.to_lowercase());
+        assert!(
+            rows.iter()
+                .any(|r| r.target == Target::Store(crate::store::Section::Updates)),
+            "{query}"
+        );
+    }
+    // A short word inside another is no hit.
+    let rows = super::search(&sources(&[]), "up");
+    assert!(!rows
+        .iter()
+        .any(|r| r.target == Target::Store(crate::store::Section::Updates)));
 }

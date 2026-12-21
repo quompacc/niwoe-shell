@@ -294,6 +294,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) power: PowerState,
     pub(crate) notifications: NotificationUi,
     pub(crate) settings: SettingsUi,
+    /// The store "Programme" in the wide Hub card.
+    pub(crate) store: crate::store::StoreUi,
     pub(crate) deck_mutation: crate::deck_mutation::DeckMutation,
     pub(crate) seat: SeatInput,
     pub(crate) appearance: Appearance,

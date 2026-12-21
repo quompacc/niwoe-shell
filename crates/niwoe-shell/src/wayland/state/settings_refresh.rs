@@ -37,12 +37,6 @@ impl NiwoeShell {
             // niri answers at once; no worker needed.
             self.refresh_outputs();
         }
-        if category == crate::settings_view::SettingsCategory::Updates {
-            // The first visit asks the package service; later ones show
-            // what it reported.
-            crate::updates::open();
-            self.settings.updates = crate::updates::view();
-        }
         if category == crate::settings_view::SettingsCategory::Power {
             // Suspend and a pending restart, on a worker like the menu's.
             self.deck_mutation.read_session();

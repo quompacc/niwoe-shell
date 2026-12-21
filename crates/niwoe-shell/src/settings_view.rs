@@ -45,7 +45,6 @@ pub enum SettingsCategory {
     Printers,
     Power,
     Users,
-    Updates,
 }
 
 impl SettingsCategory {
@@ -71,7 +70,6 @@ impl SettingsCategory {
     pub const SYSTEM: &'static [SettingsCategory] = &[
         SettingsCategory::Power,
         SettingsCategory::Users,
-        SettingsCategory::Updates,
         SettingsCategory::SystemOverview,
     ];
 
@@ -100,7 +98,6 @@ impl SettingsCategory {
             SettingsCategory::Printers => "Drucker",
             SettingsCategory::Power => "Energie",
             SettingsCategory::Users => "Benutzer",
-            SettingsCategory::Updates => "Updates",
         }
     }
 
@@ -122,7 +119,6 @@ impl SettingsCategory {
             SettingsCategory::Printers => "settings-cat-printers",
             SettingsCategory::Power => "settings-cat-power",
             SettingsCategory::Users => "settings-cat-users",
-            SettingsCategory::Updates => "settings-cat-updates",
         }
     }
 
@@ -284,14 +280,6 @@ impl SettingsCategory {
                 "yubikey",
                 "authentifizierung",
                 "account",
-            ],
-            SettingsCategory::Updates => &[
-                "updates",
-                "aktualisierung",
-                "paket",
-                "upgrade",
-                "wartung",
-                "version",
             ],
         }
     }
@@ -580,7 +568,7 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = categories.iter().copied().collect();
 
-        assert_eq!(categories.len(), 16);
+        assert_eq!(categories.len(), 15);
         assert!(categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));

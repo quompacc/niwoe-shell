@@ -21,6 +21,8 @@ const DISPLAY_MODE_SELECT_PREFIX: &str = "display-mode-select-";
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum WidgetAction {
+    /// A button or item of the store "Programme".
+    Store(crate::store_view::ids::StoreAction),
     LaunchApp {
         program: String,
         args: Vec<String>,
@@ -118,10 +120,11 @@ const DEFAULT_APPS_SET_PREFIX: &str = "default-apps-set-";
 
 pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
     exact_action_for_id(id)
+        .or_else(|| crate::store_view::ids::action_for_id(id).map(WidgetAction::Store))
         .or_else(|| crate::input_settings::change_for_id(id).map(WidgetAction::SetInput))
         .or_else(|| crate::workspace_settings::PageAction::parse(id).map(WidgetAction::Workspace))
         .or_else(|| {
-            crate::control_center::pages()
+            crate::control_center::all_pages()
                 .find(|page| page.id() == id)
                 .map(WidgetAction::OpenControlCenter)
         })

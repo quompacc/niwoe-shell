@@ -1,0 +1,204 @@
+// The store "Programme" in the wide Hub card: open and leave it, its
+// sidebar, search and pages, and its actions through the package service.
+// Included into `state.rs`.
+
+impl NiwoeShell {
+    /// Opens the store at `section` (from the Hub, its search or the
+    /// sidebar); reads the packages unless a recent read is fresh.
+    pub(crate) fn open_store(&mut self, qh: &QueueHandle<Self>, section: crate::store::Section) {
+        if !self.control_center_visible() {
+            self.show_control_center_layer(qh);
+        }
+        if !self.launcher.state.open {
+            self.toggle_launcher();
+        }
+        self.launcher.settings_open = false;
+        self.launcher.hub_search_active = false;
+        self.launcher.search_query.clear();
+        self.launcher.hub_hovered = None;
+        self.settings.control_center_nav = Default::default();
+        self.settings.preview_widget_state = None;
+        let store = &mut self.store;
+        store.open = true;
+        store.section = section;
+        store.detail = None;
+        store.query.clear();
+        store.page = 0;
+        crate::store::scan::request(false, crate::store::SCAN_MAX_AGE);
+        // The first visit asks the package service for updates; later ones
+        // show what it reported (the bar's dot keeps it current).
+        crate::updates::open();
+        self.settings.updates = crate::updates::view();
+        self.refresh_store();
+        self.launcher.dirty = true;
+        self.draw_panel(qh, RepaintReason::Pointer);
+        self.draw_launcher(qh, RepaintReason::Pointer);
+    }
+
+    /// Opens a program's page in the store.
+    pub(crate) fn open_store_program(&mut self, qh: &QueueHandle<Self>, package: &str) {
+        if !self.store.open {
+            self.open_store(qh, crate::store::Section::Discover);
+        }
+        let installed = crate::store::programs::find(&self.store.programs, package)
+            .is_some_and(crate::store::Program::is_installed);
+        crate::store::scan::request_detail(package, installed);
+        self.store.detail = Some(package.to_string());
+        self.settings.control_center_nav = Default::default();
+        self.settings.preview_widget_state = None;
+        self.refresh_store();
+        self.draw_launcher(qh, RepaintReason::Pointer);
+    }
+
+    /// Takes over what the store's workers found and joins the programs
+    /// again when needed.
+    fn refresh_store(&mut self) {
+        self.store.take_news();
+        self.store.rebuild(&self.launcher.state.apps);
+    }
+
+    /// The worker news for the store: a new read of the packages, a
+    /// program's details, the end of a job. Redraws when the store shows.
+    pub(crate) fn poll_store(&mut self, qh: &QueueHandle<Self>) {
+        if self.store.take_news() {
+            self.store.rebuild(&self.launcher.state.apps);
+            if self.store.open || (self.hub_visible() && self.hub_listing()) {
+                self.launcher.dirty = true;
+                self.draw_launcher(qh, RepaintReason::Ipc);
+            }
+        }
+    }
+
+    /// The package service finished a run: what is installed changed.
+    pub(crate) fn store_job_ended(&mut self) {
+        crate::store::scan::request(true, crate::store::SCAN_MAX_AGE);
+        // A new program brings its desktop entry, a removed one takes it.
+        self.request_launcher_apps_refresh();
+    }
+
+    pub(crate) fn store_state(&self) -> crate::store_view::StoreState<'_> {
+        crate::store_view::StoreState {
+            ui: &self.store,
+            updates: &self.settings.updates,
+            icons: &self.icon_cache,
+            glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
+        }
+    }
+
+    /// The program the n-th item of the shown list stands for.
+    fn store_item(&self, index: usize) -> Option<String> {
+        crate::store::listing(&self.store)
+            .items
+            .get(index)
+            .map(|program| program.package.clone())
+    }
+
+    pub(crate) fn dispatch_store_action(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        action: crate::store_view::ids::StoreAction,
+    ) {
+        use crate::store_view::ids::StoreAction;
+        let detail = self.store.detail.clone();
+        match action {
+            StoreAction::Open(index) => {
+                if let Some(package) = self.store_item(index) {
+                    self.open_store_program(qh, &package);
+                }
+                return;
+            }
+            StoreAction::Act(index) => {
+                if let Some(package) = self.store_item(index) {
+                    crate::updates::install_package(&package);
+                }
+            }
+            StoreAction::Install => {
+                if let Some(package) = detail {
+                    crate::updates::install_package(&package);
+                }
+            }
+            StoreAction::Remove => {
+                if let Some(package) = detail {
+                    crate::updates::remove_package(&package);
+                }
+            }
+            StoreAction::Cancel => crate::updates::cancel(),
+            StoreAction::Launch => {
+                let app = detail
+                    .and_then(|p| crate::store::programs::find(&self.store.programs, &p)?.app.clone())
+                    .and_then(|id| {
+                        self.launcher
+                            .state
+                            .apps
+                            .iter()
+                            .find(|app| crate::hub_state::app_identity(app) == id)
+                            .cloned()
+                    });
+                if let Some(app) = app {
+                    crate::launcher::LauncherState::launch_desktop_app(app);
+                    self.close_launcher_after_launch(qh, RepaintReason::Pointer);
+                }
+                return;
+            }
+            StoreAction::Homepage => {
+                let homepage = detail.and_then(|p| match self.store.details.get(&p) {
+                    Some(crate::store::scan::DetailState::Ready(d)) => Some(d.homepage.clone()),
+                    _ => None,
+                });
+                if let Some(url) = homepage.filter(|u| u.starts_with("https://") || u.starts_with("http://")) {
+                    let mut cmd = std::process::Command::new("xdg-open");
+                    cmd.arg(url);
+                    crate::spawn::detached_logged(cmd, "xdg-open");
+                }
+                return;
+            }
+            StoreAction::Back => {
+                self.store.detail = None;
+                self.settings.control_center_nav = Default::default();
+            }
+            StoreAction::Page { forward } => {
+                let page = &mut self.store.page;
+                *page = if forward { *page + 1 } else { page.saturating_sub(1) };
+            }
+        }
+        // A job just started shows "Warte auf Freigabe" at once.
+        self.settings.updates = crate::updates::view();
+        self.launcher.dirty = true;
+        self.draw_launcher(qh, RepaintReason::Pointer);
+    }
+
+    /// Keys of the store's search and Esc: a program's page first, then
+    /// the query, then back to the Hub.
+    pub(crate) fn store_search_key(&mut self, qh: &QueueHandle<Self>, keysym: smithay_client_toolkit::seat::keyboard::Keysym) {
+        let store = &mut self.store;
+        if keysym == smithay_client_toolkit::seat::keyboard::Keysym::Escape {
+            if store.detail.take().is_none() {
+                if store.query.is_empty() {
+                    self.close_store(qh);
+                    return;
+                }
+                store.query.clear();
+                store.page = 0;
+            }
+        } else if keysym == smithay_client_toolkit::seat::keyboard::Keysym::BackSpace {
+            if store.query.pop().is_none() {
+                return;
+            }
+            store.detail = None;
+            store.page = 0;
+        } else if let Some(ch) = keysym.key_char().filter(|c| !c.is_control()) {
+            store.query.push(ch);
+            store.detail = None;
+            store.page = 0;
+        } else {
+            return;
+        }
+        self.settings.control_center_nav = Default::default();
+        self.draw_launcher(qh, RepaintReason::Keyboard);
+    }
+
+    pub(crate) fn close_store(&mut self, qh: &QueueHandle<Self>) {
+        self.store.open = false;
+        self.return_to_hub(qh);
+    }
+}

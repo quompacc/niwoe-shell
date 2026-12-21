@@ -51,6 +51,8 @@ pub(crate) struct Layout {
     pub search: Rect,
     pub apps_label: Rect,
     pub all_apps: Rect,
+    /// "Store ›", left of "Alle Programme ›".
+    pub store: Rect,
     pub tiles: [Rect; H.tiles()],
     pub windows_label: Rect,
     pub all_windows: Rect,
@@ -136,9 +138,17 @@ pub(crate) fn layout(width: u32) -> Layout {
         width: measure_text(SHORTCUTS, BODY - 1.0).0,
         ..all_settings
     };
+    let all_apps = link(apps_label, ALL_APPS);
+    let store_w = measure_text(STORE, BODY - 1.0).0;
+    let store = Rect {
+        x: all_apps.x - niwoe_tokens::Spacing::DEFAULT.xl - store_w,
+        width: store_w,
+        ..all_apps
+    };
     Layout {
         search,
-        all_apps: link(apps_label, ALL_APPS),
+        all_apps,
+        store,
         apps_label,
         tiles,
         all_windows: link(windows_label, ALL_WINDOWS),
@@ -159,6 +169,7 @@ pub(crate) fn layout(width: u32) -> Layout {
 }
 
 const ALL_APPS: &str = "Alle Programme ›";
+const STORE: &str = "Store ›";
 const ALL_WINDOWS: &str = "Alle anzeigen ›";
 const ALL_SETTINGS: &str = "Alle Einstellungen ›";
 const SHORTCUTS: &str = "Tastenkürzel ›";
@@ -195,6 +206,9 @@ pub(crate) fn hit_rest(
     let at = |index: usize| Some((Some(index), order.target(index, windows)?));
     if inside(&link_area(l.all_apps)) {
         return at(order.all_apps());
+    }
+    if inside(&link_area(l.store)) {
+        return at(order.store());
     }
     for (i, rect) in [l.shortcuts_link, l.all_settings].iter().enumerate() {
         if inside(&link_area(*rect)) {
@@ -336,17 +350,15 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
     let marked = |i: usize| input.selected == Some(i) || input.hovered == Some(i);
 
     section_label(pm, l.apps_label, "Programme", ink);
-    if marked(order.all_apps()) {
-        fill(pm, link_area(l.all_apps), ink.selected, H.row_radius);
+    for (index, rect, label) in [
+        (order.store(), l.store, STORE),
+        (order.all_apps(), l.all_apps, ALL_APPS),
+    ] {
+        if marked(index) {
+            fill(pm, link_area(rect), ink.selected, H.row_radius);
+        }
+        text_at(pm, label, rect.x, rect, BODY - 1.0, ink.accent);
     }
-    text_at(
-        pm,
-        ALL_APPS,
-        l.all_apps.x,
-        l.all_apps,
-        BODY - 1.0,
-        ink.accent,
-    );
     for (i, (rect, app)) in l.tiles.iter().zip(input.pinned).take(tiles).enumerate() {
         draw_tile(
             pm,

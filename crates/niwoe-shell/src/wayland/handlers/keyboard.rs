@@ -177,6 +177,10 @@ impl NiwoeShell {
             return;
         }
 
+        if self.store.open {
+            self.store_search_key(qh, keysym);
+            return;
+        }
         if self.launcher.settings_open {
             self.settings_search_key(qh, keysym);
             return;

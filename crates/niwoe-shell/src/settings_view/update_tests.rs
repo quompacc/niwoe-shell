@@ -64,6 +64,7 @@ fn log() -> std::collections::VecDeque<String> {
 fn states() -> Vec<(&'static str, View)> {
     let running = View {
         running: Some(Running {
+            job: crate::updates::Job::Update,
             phase: "downloading".into(),
             cancellable: true,
             fraction: 0.42,
@@ -75,6 +76,7 @@ fn states() -> Vec<(&'static str, View)> {
     };
     let committed = View {
         running: Some(Running {
+            job: crate::updates::Job::Update,
             phase: "unpacking".into(),
             cancellable: false,
             fraction: 0.6,
@@ -139,15 +141,24 @@ fn states() -> Vec<(&'static str, View)> {
     ]
 }
 
+/// The page "Aktualisierungen", now in the store.
 fn tree(width: u32, height: u32, view: &View, config: &ThemeConfig) -> Box<dyn Widget> {
-    super::provider_tests::tree_with_updates(
+    let ui = crate::store::StoreUi {
+        open: true,
+        section: crate::store::Section::Updates,
+        ..Default::default()
+    };
+    let icons = crate::icons::IconCache::new();
+    crate::store_view::build_store_widget_tree(
         width,
         height,
-        SettingsCategory::Updates,
-        0,
-        &super::layout_tests::SHIPPED_SHORTCUTS,
-        config,
-        view,
+        &crate::store_view::StoreState {
+            ui: &ui,
+            updates: view,
+            icons: &icons,
+            glass_border: crate::ui::tokens::glass_border_from_config(config),
+        },
+        &settings_theme_from_config(config),
     )
 }
 

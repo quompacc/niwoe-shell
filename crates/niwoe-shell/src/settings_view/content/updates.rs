@@ -1,4 +1,23 @@
-fn build_updates_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
+/// The page "Aktualisierungen" of the store, in a page column
+/// `content_w` × `content_h` (below the head).
+pub(crate) fn build_updates_page(
+    content_w: u32,
+    content_h: u32,
+    view: &crate::updates::View,
+    pal: &niwoe_ui::style::Palette,
+) -> Box<dyn Widget> {
+    struct Ctx<'a> {
+        content_w: u32,
+        content_h: u32,
+        updates: &'a crate::updates::View,
+        pal: &'a niwoe_ui::style::Palette,
+    }
+    let ctx = &Ctx {
+        content_w,
+        content_h,
+        updates: view,
+        pal,
+    };
     use crate::updates::{text, CheckState, Service};
     let c = SETTINGS_CHROME;
     let row_w = settings_group_inner_width(ctx.content_w);
@@ -156,7 +175,7 @@ fn build_updates_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             }),
             niwoe_tokens::Controls::TRACK_HEIGHT,
         );
-    } else if let Some(done) = &view.finished {
+    } else if let Some(done) = view.update_result() {
         // The result: what happened, the snapshot, what is needed now.
         let mut detail = if done.success {
             text::snapshot_line(&done.snapshot, view.snapshots.as_ref())

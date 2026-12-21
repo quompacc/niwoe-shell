@@ -76,6 +76,7 @@ impl NiwoeShell {
         self.launcher.state.open = false;
         self.launcher.is_fullscreen = false;
         self.launcher.settings_open = false;
+        self.store.open = false;
         self.launcher.hub_search_active = false;
         self.launcher.window_picker = None;
         self.launcher.dirty = true;

@@ -1,5 +1,6 @@
 //! The keyboard order of the Hub at rest. Every section's links follow
-//! its content, in reading order: the program tiles, "Alle Programme ›",
+//! its content, in reading order: the program tiles, "Store ›",
+//! "Alle Programme ›",
 //! the window rows, "Alle anzeigen ›" (only while windows are left over),
 //! the settings row, "Tastenkürzel ›" and "Alle Einstellungen ›".
 use super::{LINKS, SETTINGS_CHIPS};
@@ -30,9 +31,14 @@ impl RestOrder {
         }
     }
 
-    /// "Alle Programme ›", right after the tiles.
-    pub(crate) fn all_apps(self) -> usize {
+    /// "Store ›", right after the tiles.
+    pub(crate) fn store(self) -> usize {
         self.tiles
+    }
+
+    /// "Alle Programme ›", beside it.
+    pub(crate) fn all_apps(self) -> usize {
+        self.store() + 1
     }
 
     pub(crate) fn row(self, i: usize) -> usize {
@@ -62,6 +68,9 @@ impl RestOrder {
     pub(crate) fn target(self, index: usize, windows: &[WindowInfo]) -> Option<Target> {
         if index < self.tiles {
             return Some(Target::Pinned(index));
+        }
+        if index == self.store() {
+            return Some(Target::Store(crate::store::Section::Discover));
         }
         if index == self.all_apps() {
             return Some(Target::AllApps);
@@ -101,11 +110,15 @@ mod tests {
             .map(|i| order.target(i, &windows))
             .collect();
         assert_eq!(targets[7], Some(Target::Pinned(7)));
-        assert_eq!(targets[8], Some(Target::AllApps));
-        assert_eq!(targets[9], Some(Target::Window("w0".into())));
-        assert_eq!(targets[11], Some(Target::Window("w2".into())));
-        assert_eq!(targets[12], Some(Target::AllWindows));
-        assert_eq!(targets[13], Some(Target::Settings(SETTINGS_CHIPS[0])));
+        assert_eq!(
+            targets[8],
+            Some(Target::Store(crate::store::Section::Discover))
+        );
+        assert_eq!(targets[9], Some(Target::AllApps));
+        assert_eq!(targets[10], Some(Target::Window("w0".into())));
+        assert_eq!(targets[12], Some(Target::Window("w2".into())));
+        assert_eq!(targets[13], Some(Target::AllWindows));
+        assert_eq!(targets[14], Some(Target::Settings(SETTINGS_CHIPS[0])));
         assert_eq!(targets[order.link(0)], Some(LINKS[0].clone()));
         assert_eq!(targets.last().cloned().flatten(), Some(LINKS[1].clone()));
         assert!(targets.iter().all(Option::is_some), "a stop opens nothing");
@@ -114,8 +127,8 @@ mod tests {
         // Without windows left over, "Alle anzeigen ›" is no stop.
         let few = RestOrder::new(0, 2);
         assert_eq!(few.all_windows(), None);
-        assert_eq!(few.target(0, &windows), Some(Target::AllApps));
-        assert_eq!(few.chip(0), 3);
+        assert_eq!(few.target(1, &windows), Some(Target::AllApps));
+        assert_eq!(few.chip(0), 4);
         assert!((0..few.len()).all(|i| few.target(i, &windows) != Some(Target::AllWindows)));
     }
 }

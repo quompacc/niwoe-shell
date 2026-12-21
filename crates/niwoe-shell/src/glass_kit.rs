@@ -121,9 +121,8 @@ pub(crate) fn section_label(pm: &mut PixmapMut<'_>, rect: Rect, text: &str, ink:
 pub(crate) fn page_head(
     pm: &mut PixmapMut<'_>,
     area: Rect,
-    place: &str,
-    title: &str,
-    query: &str,
+    (place, title): (&str, &str),
+    (query, placeholder): (&str, &str),
     ink: &Ink,
 ) {
     let c = niwoe_tokens::Settings::DEFAULT;
@@ -139,7 +138,7 @@ pub(crate) fn page_head(
     } else {
         "Esc leert"
     };
-    search_pill(pm, pill, ink, query, "Einstellungen suchen", hint);
+    search_pill(pm, pill, ink, query, placeholder, hint);
     let place_row = Rect {
         x: back.x,
         y: back.y + back.height + c.header_gap,

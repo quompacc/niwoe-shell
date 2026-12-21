@@ -131,6 +131,14 @@ fn clicks_at_rest_hit_tiles_windows_and_links() {
         hit_rest(x, y, W, 8, &wins),
         Some((Some(order.all_apps()), Target::AllApps))
     );
+    let (x, y) = at(l.store);
+    assert_eq!(
+        hit_rest(x, y, W, 8, &wins),
+        Some((
+            Some(order.store()),
+            Target::Store(crate::store::Section::Discover)
+        ))
+    );
     let (x, y) = at(l.all_windows);
     assert_eq!(
         hit_rest(x, y, W, 8, &wins),
@@ -250,6 +258,7 @@ fn hub_draws_shortcut_results_and_links() {
         apps: &apps,
         hidden: &hidden,
         shortcuts: &shortcuts,
+        store: &[],
     };
     let results = crate::hub_state::search(&sources, "fenster");
     assert!(results.iter().any(|r| r.group == Group::Shortcuts));

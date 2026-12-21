@@ -11,6 +11,7 @@ impl NiwoeShell {
         self.launcher.state.open
             && !self.launcher.settings_open
             && !self.settings.panel_settings.open
+            && !self.store.open
             && self.launcher.window_picker.is_none()
     }
 
@@ -27,6 +28,7 @@ impl NiwoeShell {
                 apps: &self.launcher.state.apps,
                 hidden: &self.launcher.hidden_execs,
                 shortcuts: self.settings.shortcuts.shown(),
+                store: &self.store.programs,
             },
             &self.launcher.search_query,
         )
@@ -130,6 +132,21 @@ impl NiwoeShell {
                 self.draw_launcher(qh, RepaintReason::Pointer);
                 return;
             }
+            Target::Store(section) => {
+                self.open_store(qh, section);
+                return;
+            }
+            Target::StoreProgram(package) => {
+                self.open_store(qh, crate::store::Section::Discover);
+                self.open_store_program(qh, &package);
+                return;
+            }
+            Target::StoreSearch(query) => {
+                self.open_store(qh, crate::store::Section::Discover);
+                self.store.query = query;
+                self.draw_launcher(qh, RepaintReason::Pointer);
+                return;
+            }
         }
         self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
     }
@@ -204,6 +221,11 @@ impl NiwoeShell {
                 let Some(c) = key.key_char().filter(|c| !c.is_control()) else {
                     return true;
                 };
+                if self.launcher.search_query.is_empty() {
+                    // The hits "Im Store" need the packages; read them
+                    // unless a recent read is fresh.
+                    crate::store::scan::request(false, crate::store::SCAN_MAX_AGE);
+                }
                 self.launcher.hub_search_active = true;
                 self.hub.all_apps = false;
                 self.launcher.search_query.push(c);
@@ -276,6 +298,25 @@ impl NiwoeShell {
                 // Only a click whose press also hit the Hub acts: the press
                 // that closes a settings page must not launch what lies below.
                 if !std::mem::take(&mut self.launcher.hub_press_armed) {
+                    return true;
+                }
+                // "Installieren" on a row "Im Store": install it and show
+                // its page, where the progress runs.
+                let install = listing
+                    .then(|| {
+                        crate::hub_view::search::hit_install(
+                            x,
+                            y,
+                            width,
+                            height,
+                            &self.hub_results(),
+                            self.hub.selected.unwrap_or(0),
+                        )
+                    })
+                    .flatten();
+                if let Some(package) = install {
+                    self.open_store_program(qh, &package);
+                    self.dispatch_store_action(qh, crate::store_view::ids::StoreAction::Install);
                     return true;
                 }
                 if let Some((_, target)) = hit(self) {
@@ -408,7 +449,11 @@ mod tests {
             at = next_rest(at, order.tiles, others, Keysym::Tab);
             seen.push(order.target(at.unwrap(), &windows).unwrap());
         }
-        assert_eq!(seen[order.tiles], Target::AllApps);
+        assert_eq!(
+            seen[order.tiles],
+            Target::Store(crate::store::Section::Discover)
+        );
+        assert_eq!(seen[order.tiles + 1], Target::AllApps);
         for target in [
             Target::AllApps,
             Target::AllWindows,

@@ -73,7 +73,6 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) default_apps_status: &'a crate::default_apps::refresh::UiState,
     pub(crate) workspaces: WorkspacesView<'a>,
     pub(crate) shortcuts: &'a crate::shortcuts::ShortcutList,
-    pub(crate) updates: &'a crate::updates::View,
 }
 
 /// What the "Arbeitsbereiche" page shows.
@@ -144,7 +143,6 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Power => build_power_content(&content_ctx),
         SettingsCategory::Users => build_users_content(&content_ctx),
         SettingsCategory::Bluetooth => build_bluetooth_content(&content_ctx),
-        SettingsCategory::Updates => build_updates_content(&content_ctx),
         SettingsCategory::Sound => build_sound_content(&content_ctx),
         SettingsCategory::Printers => build_printers_content(&content_ctx),
         SettingsCategory::Cursor => build_cursor_content(&content_ctx),

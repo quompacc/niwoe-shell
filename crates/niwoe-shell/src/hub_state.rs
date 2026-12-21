@@ -25,12 +25,19 @@ pub(crate) enum Target {
     AllWindows,
     /// A shortcut by its key (`Shortcut::id`); it opens their page.
     Shortcut(String),
+    /// The store "Programme" at one of its pages.
+    Store(crate::store::Section),
+    /// A program's page in the store, by package.
+    StoreProgram(String),
+    /// The store's search with the Hub's query.
+    StoreSearch(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Group {
     Apps,
     Windows,
+    Store,
     Settings,
     Shortcuts,
 }
@@ -40,6 +47,7 @@ impl Group {
         match self {
             Group::Apps => "Programme",
             Group::Windows => "Offene Fenster",
+            Group::Store => "Im Store",
             Group::Settings => "Einstellungen",
             Group::Shortcuts => "Tastenkürzel",
         }
@@ -63,6 +71,8 @@ pub(crate) struct Sources<'a> {
     pub apps: &'a [crate::launcher::DesktopApp],
     pub hidden: &'a std::collections::HashSet<String>,
     pub shortcuts: &'a [crate::shortcuts::Shortcut],
+    /// The store's programs; those not installed are offered "Im Store".
+    pub store: &'a [crate::store::Program],
 }
 
 /// Results grouped as the Hub lists them: programs, windows, settings,
@@ -74,6 +84,7 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
         apps,
         hidden,
         shortcuts,
+        store,
     } = *sources;
     let q = query.trim().to_lowercase();
     let visible = apps.iter().filter(|a| !hidden.contains(&a.program));
@@ -98,6 +109,7 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
     // Names that start with the query first, then the rest, each by name.
     programs.sort_by_key(|r| (r.matched.is_none_or(|m| m.0 != 0), r.title.to_lowercase()));
     let mut rows = programs;
+    rows.extend(store_rows(store, query));
     rows.extend(windows.iter().filter_map(|w| {
         let name = window_name(w, apps);
         let name_hit = find(&name, &q);
@@ -111,6 +123,19 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
             title: name,
         })
     }));
+    // Updates live in the store now: "update" leads to its page.
+    if UPDATE_WORDS
+        .iter()
+        .any(|w| w.starts_with(&q) && q.len() >= 3)
+    {
+        rows.push(ResultRow {
+            target: Target::Store(crate::store::Section::Updates),
+            group: Group::Settings,
+            title: "Aktualisierungen".into(),
+            detail: "Programme › Aktualisierungen".into(),
+            matched: find("Aktualisierungen", &q),
+        });
+    }
     // Settings pages by name, or by a keyword that starts with the query
     // ("wlan" finds Netzwerk; a short query inside a keyword does not).
     let areas = ["Darstellung", "Programme", "Geräte", "System"];
@@ -141,6 +166,49 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
             matched: Some(matched),
         })
     }));
+    rows
+}
+
+/// Words that lead to the store's updates.
+const UPDATE_WORDS: [&str; 6] = [
+    "updates",
+    "update",
+    "aktualisierungen",
+    "upgrade",
+    "paket",
+    "wartung",
+];
+
+/// Programs shown "Im Store" per query; the rest is a click away.
+const STORE_HITS: usize = 3;
+
+/// Programs not installed that the store has for the query, best first,
+/// then a row for all of the store's hits.
+fn store_rows(store: &[crate::store::Program], query: &str) -> Vec<ResultRow> {
+    let hits: Vec<_> = crate::store::programs::search(store, query)
+        .into_iter()
+        .filter(|(p, _)| !p.is_installed())
+        .collect();
+    let mut rows: Vec<ResultRow> = hits
+        .iter()
+        .take(STORE_HITS)
+        .map(|(p, matched)| ResultRow {
+            target: Target::StoreProgram(p.package.clone()),
+            group: Group::Store,
+            title: p.name.clone(),
+            detail: p.summary.clone(),
+            matched: *matched,
+        })
+        .collect();
+    if hits.len() > STORE_HITS {
+        rows.push(ResultRow {
+            target: Target::StoreSearch(query.trim().to_string()),
+            group: Group::Store,
+            title: "Alle Treffer im Store".into(),
+            detail: format!("{} Programme", hits.len()),
+            matched: None,
+        });
+    }
     rows
 }
 

@@ -106,7 +106,13 @@ impl NiwoeShell {
             .control_center_nav
             .sidebar_focus
             .filter(|_| control_center_visible)
-            .map(|index| crate::control_center::entry_rect(content_height, index));
+            .map(|index| {
+                crate::control_center::entry_rect(
+                    content_height,
+                    self.control_center_page().area(),
+                    index,
+                )
+            });
         let hub_results = if self.hub_listing() {
             self.hub_results()
         } else {
@@ -162,7 +168,7 @@ impl NiwoeShell {
         &mut self,
         content_width: u32,
     ) -> Option<std::sync::Arc<tiny_skia::Pixmap>> {
-        if self.settings.panel_settings.open && !self.launcher.settings_open {
+        if self.panel_settings_visible() {
             let c = niwoe_tokens::ControlCenter::DEFAULT;
             let preview_width =
                 content_width.saturating_sub((c.outer_pad * 2 + c.sidebar_width) as u32);
@@ -198,6 +204,15 @@ impl NiwoeShell {
                 &self.settings.panel_settings,
                 panel_preview,
                 &self.theme,
+            );
+        } else if self.store.open {
+            crate::store_view::draw_store(
+                content,
+                (content_width, content_height),
+                &self.store_state(),
+                self.settings.control_center_nav.widget_focus,
+                &self.theme,
+                &state_fn,
             );
         } else if self.launcher.settings_open {
             crate::settings_view::draw_settings_launcher(

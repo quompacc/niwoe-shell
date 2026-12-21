@@ -7,6 +7,28 @@ pub(crate) fn draw_settings_launcher(
     theme_config: &ThemeConfig,
     state_fn: &dyn Fn(&[usize]) -> WidgetState,
 ) {
+    let theme = settings_theme_from_config(theme_config);
+    let root = build_settings_widget_tree(width, height, state, &theme);
+    draw_widget_page(
+        canvas,
+        (width, height),
+        root.as_ref(),
+        focused_widget,
+        theme_config,
+        state_fn,
+    );
+}
+
+/// A page of the wide Hub card (the settings, the store): the card, the
+/// page's widgets, the keyboard focus ring.
+pub(crate) fn draw_widget_page(
+    canvas: &mut [u8],
+    (width, height): (u32, u32),
+    root: &dyn Widget,
+    focused_widget: Option<&'static str>,
+    theme_config: &ThemeConfig,
+    state_fn: &dyn Fn(&[usize]) -> WidgetState,
+) {
     let expected = (width as usize)
         .saturating_mul(height as usize)
         .saturating_mul(4);
@@ -19,13 +41,12 @@ pub(crate) fn draw_settings_launcher(
     let theme = settings_theme_from_config(theme_config);
     pixmap.fill(tiny_skia::Color::TRANSPARENT);
     crate::control_center::frame::paint_card(&mut pixmap.as_mut(), width, height, theme_config);
-    let root = build_settings_widget_tree(width, height, state, &theme);
-    if let Ok(layout) = niwoe_ui::compute_layout(&*root, niwoe_ui::PixelSize { width, height }) {
+    if let Ok(layout) = niwoe_ui::compute_layout(root, niwoe_ui::PixelSize { width, height }) {
         let mut pm = pixmap.as_mut();
-        let _ = niwoe_ui::render(&*root, &layout, &mut pm, &theme, state_fn);
+        let _ = niwoe_ui::render(root, &layout, &mut pm, &theme, state_fn);
         if let Some(id) = focused_widget {
             if let Some((_, area)) = crate::widget_traversal::focus_targets(
-                root.as_ref(),
+                root,
                 &layout,
                 niwoe_ui::PixelSize { width, height },
             )

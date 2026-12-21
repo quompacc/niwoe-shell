@@ -82,15 +82,15 @@ impl crate::wayland::NiwoeShell {
         if crate::updates::take_ended() {
             // An update may have set the restart marker.
             self.deck_mutation.read_session();
+            self.store_job_ended();
         }
         if crate::updates::take_changed() {
             self.settings.updates = crate::updates::view();
-            if self.launcher.settings_open
-                && self.settings.category == crate::settings_view::SettingsCategory::Updates
-            {
+            if self.store.open {
                 self.launcher.dirty = true;
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
             }
         }
+        self.poll_store(qh);
     }
 }

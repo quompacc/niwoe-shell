@@ -28,17 +28,19 @@ impl NiwoeShell {
     }
 
     pub(crate) fn control_center_visible(&self) -> bool {
-        self.launcher.settings_open || self.settings.panel_settings.open
+        self.launcher.settings_open || self.settings.panel_settings.open || self.store.open
     }
 
     /// The Leiste page is in front: open and not covered by a settings page.
     pub(crate) fn panel_settings_visible(&self) -> bool {
-        self.settings.panel_settings.open && !self.launcher.settings_open
+        self.settings.panel_settings.open && !self.launcher.settings_open && !self.store.open
     }
 
     pub(crate) fn control_center_page(&self) -> crate::control_center::Page {
         use crate::control_center::Page;
-        if self.launcher.settings_open {
+        if self.store.open {
+            Page::Store(self.store.section)
+        } else if self.launcher.settings_open {
             Page::for_settings(self.effective_settings_category())
         } else {
             Page::Panel
@@ -79,7 +81,7 @@ impl NiwoeShell {
         if x < 0 || x >= c.sidebar_width {
             return false;
         }
-        if let Some(page) = crate::control_center::hit(height, x, y) {
+        if let Some(page) = crate::control_center::hit(height, self.control_center_page().area(), x, y) {
             self.navigate_control_center_page(qh, page);
         }
         true
@@ -96,6 +98,7 @@ impl NiwoeShell {
         match page {
             Page::Settings(category) => self.open_settings_category(qh, category),
             Page::Panel => self.open_panel_form(qh),
+            Page::Store(section) => self.open_store(qh, section),
         }
     }
 
@@ -104,6 +107,14 @@ impl NiwoeShell {
         width: u32,
         height: u32,
     ) -> Box<dyn niwoe_ui::Widget> {
+        if self.store.open {
+            return crate::store_view::build_store_widget_tree(
+                width,
+                height,
+                &self.store_state(),
+                &crate::glass_kit::glass_theme(&self.theme),
+            );
+        }
         crate::settings_view::build_settings_widget_tree(
             width,
             height,
@@ -176,7 +187,6 @@ impl NiwoeShell {
                 rename: self.workspace_settings.rename.as_deref(),
             },
             shortcuts: &self.settings.shortcuts,
-            updates: &self.settings.updates,
         }
     }
 }

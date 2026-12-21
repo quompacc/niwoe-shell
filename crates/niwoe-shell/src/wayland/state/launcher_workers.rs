@@ -103,6 +103,9 @@ impl NiwoeShell {
             Ok(apps) => {
                 self.launcher.apps_rx = None;
                 self.launcher.state.apps = apps;
+                // The store knows which programs have a desktop entry.
+                self.store.stale = true;
+                self.store.rebuild(&self.launcher.state.apps);
                 if self.refresh_workspace_icons() {
                     self.draw_panel(qh, RepaintReason::Ipc);
                 }

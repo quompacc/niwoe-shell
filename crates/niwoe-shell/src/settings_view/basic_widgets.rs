@@ -4,23 +4,34 @@ fn settings_theme_from_config(config: &ThemeConfig) -> Theme {
 
 /// The page head of the wide Hub (Round 6 draft): "‹ Hub" and the Hub's
 /// search pill, then the page's place and its title. Typing anywhere
-/// searches the settings.
-struct SettingsHeader {
+/// searches the page's area (the settings, or the store).
+pub(crate) struct SettingsHeader {
     width: i32,
-    place: &'static str,
-    title: &'static str,
+    place: Box<str>,
+    title: Box<str>,
     query: Box<str>,
+    placeholder: &'static str,
     border: Color,
     children: Vec<Box<dyn Widget>>,
 }
 
 impl SettingsHeader {
     fn new(width: i32, place: &'static str, title: &'static str, query: &str, border: Color) -> Self {
+        Self::with_search(width, (place, title), (query, "Einstellungen suchen"), border)
+    }
+
+    pub(crate) fn with_search(
+        width: i32,
+        (place, title): (&str, &str),
+        (query, placeholder): (&str, &'static str),
+        border: Color,
+    ) -> Self {
         Self {
             width,
-            place,
-            title,
+            place: place.into(),
+            title: title.into(),
             query: query.into(),
+            placeholder,
             border,
             children: vec![Box::new(HubBackButton { border })],
         }
@@ -41,7 +52,13 @@ impl Widget for SettingsHeader {
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _state: WidgetState) {
         let ink = crate::glass_kit::Ink::with_border(theme, self.border);
-        crate::glass_kit::page_head(canvas, area, self.place, self.title, &self.query, &ink);
+        crate::glass_kit::page_head(
+            canvas,
+            area,
+            (&self.place, &self.title),
+            (&self.query, self.placeholder),
+            &ink,
+        );
     }
 
     fn children(&self) -> &[Box<dyn Widget>] {

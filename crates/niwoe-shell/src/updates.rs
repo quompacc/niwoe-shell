@@ -50,8 +50,29 @@ pub(crate) struct Entry {
     pub(crate) effect: String,
 }
 
+/// What a run of the service does: the system update of the page
+/// "Aktualisierungen", or the store installing or removing one program.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) enum Job {
+    #[default]
+    Update,
+    Install(String),
+    Remove(String),
+}
+
+impl Job {
+    /// The package a store job is about.
+    pub(crate) fn package(&self) -> Option<&str> {
+        match self {
+            Job::Update => None,
+            Job::Install(name) | Job::Remove(name) => Some(name),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) struct Running {
+    pub(crate) job: Job,
     /// The service's phase id, or "authorizing" while polkit asks.
     pub(crate) phase: String,
     pub(crate) cancellable: bool,
@@ -62,6 +83,7 @@ pub(crate) struct Running {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) struct Finished {
+    pub(crate) job: Job,
     pub(crate) success: bool,
     pub(crate) code: String,
     pub(crate) detail: String,
@@ -93,15 +115,24 @@ impl View {
         self.log.push_back(line);
     }
 
-    /// The end of an update: the list loses what was installed.
-    pub(crate) fn apply_finished(&mut self, finished: Finished) {
-        if finished.success && finished.code == "up-to-date" {
+    /// The end of a run: the list of updates loses what was installed.
+    /// A finished run takes the job of the running one, so the result
+    /// shows where the run was started.
+    pub(crate) fn apply_finished(&mut self, mut finished: Finished) {
+        if let Some(running) = self.running.take() {
+            finished.job = running.job;
+        }
+        if finished.job == Job::Update && finished.success && finished.code == "up-to-date" {
             self.entries.clear();
         } else {
             self.entries.retain(|e| !finished.changed.contains(&e.name));
         }
-        self.running = None;
         self.finished = Some(finished);
+    }
+
+    /// The result of the last system update, for the page "Aktualisierungen".
+    pub(crate) fn update_result(&self) -> Option<&Finished> {
+        self.finished.as_ref().filter(|f| f.job == Job::Update)
     }
 
     pub(crate) fn can_install(&self) -> bool {
@@ -184,16 +215,45 @@ pub(crate) fn check_now() {
 pub(crate) fn install_all() {
     let ready = state().lock().map(|v| v.can_install()).unwrap_or(false);
     if ready {
-        update(|v| {
-            v.finished = None;
-            v.log.clear();
-            v.running = Some(Running {
-                phase: "authorizing".into(),
-                ..Running::default()
-            });
-        });
-        client::spawn(client::Task::Install);
+        start(Job::Update);
     }
+}
+
+/// The store installs one program, or removes it. Refused while another
+/// run of the shell is going on; the service itself also answers `busy`.
+pub(crate) fn install_package(name: &str) -> bool {
+    run_package(Job::Install(name.to_string()))
+}
+
+pub(crate) fn remove_package(name: &str) -> bool {
+    run_package(Job::Remove(name.to_string()))
+}
+
+fn run_package(job: Job) -> bool {
+    let valid = job
+        .package()
+        .is_some_and(niwoe_catalog::xbps::valid_package_name);
+    let idle = state()
+        .lock()
+        .map(|v| v.running.is_none() && v.service != Service::Missing)
+        .unwrap_or(false);
+    if valid && idle {
+        start(job);
+    }
+    valid && idle
+}
+
+fn start(job: Job) {
+    update(|v| {
+        v.finished = None;
+        v.log.clear();
+        v.running = Some(Running {
+            job: job.clone(),
+            phase: "authorizing".into(),
+            ..Running::default()
+        });
+    });
+    client::spawn(client::Task::Run(job));
 }
 
 pub(crate) fn cancel() {
@@ -359,6 +419,34 @@ xdg-desktop-portal-gtk-1.15.2_1 update x86_64 https://repo-default.voidlinux.org
         }
         assert_eq!(view.log.len(), LOG_KEEP);
         assert_eq!(view.log.front().map(String::as_str), Some("5"));
+    }
+
+    #[test]
+    fn a_store_job_keeps_the_update_list_and_its_result_stays_in_the_store() {
+        let mut view = View {
+            service: Service::Available,
+            check: CheckState::Ready,
+            entries: vec![entry("cairo")],
+            running: Some(Running {
+                job: Job::Install("gnome-mines".into()),
+                ..Running::default()
+            }),
+            ..View::default()
+        };
+        view.apply_finished(Finished {
+            success: true,
+            code: "up-to-date".into(),
+            changed: vec!["gnome-mines".into()],
+            ..Finished::default()
+        });
+        assert_eq!(view.entries, vec![entry("cairo")], "not an update");
+        assert_eq!(
+            view.finished.as_ref().map(|f| &f.job),
+            Some(&Job::Install("gnome-mines".into()))
+        );
+        assert!(view.update_result().is_none());
+        assert_eq!(Job::Remove("x".into()).package(), Some("x"));
+        assert_eq!(Job::Update.package(), None);
     }
 
     #[test]

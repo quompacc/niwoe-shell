@@ -825,6 +825,7 @@ dependencies = [
  "image",
  "libc",
  "niwoe-app-catalog",
+ "niwoe-catalog",
  "niwoe-config",
  "niwoe-ctl",
  "niwoe-freetype",

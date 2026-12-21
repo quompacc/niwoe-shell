@@ -20,26 +20,6 @@ pub(super) fn tree_with(
     shortcuts: &crate::shortcuts::ShortcutList,
     config: &ThemeConfig,
 ) -> Box<dyn Widget> {
-    tree_with_updates(
-        width,
-        height,
-        category,
-        page,
-        shortcuts,
-        config,
-        &crate::updates::View::default(),
-    )
-}
-
-pub(super) fn tree_with_updates(
-    width: u32,
-    height: u32,
-    category: SettingsCategory,
-    page: usize,
-    shortcuts: &crate::shortcuts::ShortcutList,
-    config: &ThemeConfig,
-    updates: &crate::updates::View,
-) -> Box<dyn Widget> {
     let devices: Vec<_> = (0..8)
         .map(|i| AudioDevice {
             id: 5000 + i,
@@ -151,7 +131,6 @@ pub(super) fn tree_with_updates(
             default_apps_status: &crate::default_apps::refresh::UiState::default(),
             workspaces: Default::default(),
             shortcuts,
-            updates,
         },
         &crate::ui::tokens::theme_from_config(config),
     )

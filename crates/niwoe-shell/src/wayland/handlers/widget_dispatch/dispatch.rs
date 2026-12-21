@@ -25,6 +25,7 @@ impl NiwoeShell {
             WidgetAction::LaunchApp { .. } | WidgetAction::LaunchExec(_) => {
                 self.dispatch_launch_action(qh, action);
             }
+            WidgetAction::Store(action) => self.dispatch_store_action(qh, action),
             WidgetAction::ToggleCalendar
             | WidgetAction::ToggleNetworkPopup
             | WidgetAction::ToggleWorkspacePopup => self.dispatch_popup_action(qh, action),

@@ -55,6 +55,8 @@ mod spawn;
 mod status_notifier;
 mod status_notifier_icon;
 mod status_notifier_popup;
+mod store;
+mod store_view;
 mod surface_memory;
 mod sysinfo;
 mod system_power;

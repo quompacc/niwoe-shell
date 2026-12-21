@@ -222,6 +222,7 @@ NiwoeShell {
             occupied_unavailable_logged: false,
         },
         hub: Default::default(),
+        store: Default::default(),
         calendar: super::shell::CalendarPopup {
             dirty: true,
             open: false,

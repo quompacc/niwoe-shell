@@ -13,14 +13,13 @@ fn config(p: niwoe_tokens::Palette) -> ThemeConfig {
 
 /// The page as the shell draws it on its card.
 fn draw(width: u32, height: u32, config: &ThemeConfig) -> tiny_skia::Pixmap {
-    let root = super::provider_tests::tree_with_updates(
+    let root = super::provider_tests::tree_with(
         width,
         height,
         SettingsCategory::SystemOverview,
         0,
         &super::layout_tests::SHIPPED_SHORTCUTS,
         config,
-        &crate::updates::View::default(),
     );
     let viewport = niwoe_ui::PixelSize { width, height };
     let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();

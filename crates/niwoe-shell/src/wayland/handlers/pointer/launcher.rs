@@ -92,7 +92,7 @@ macro_rules! handle_launcher_pointer {
             if let PointerEventKind::Press { button: 0x111, .. } = $event.kind {
                 $shell.launcher.context_menu = None;
                 // Fall through to widget tree for settings right-click
-                let tree = if $shell.launcher.settings_open {
+                let tree = if $shell.launcher.settings_open || $shell.store.open {
                     $shell.settings_widget_tree(content_width, content_height)
                 } else {
                     return;
@@ -183,7 +183,7 @@ macro_rules! handle_launcher_pointer {
                     continue;
                 }
             }
-            if $shell.launcher.settings_open {
+            if $shell.launcher.settings_open || $shell.store.open {
                 if let Some(ev) = translate_pointer_event(&$event.kind, local_pos) {
                     let tree = { $shell.settings_widget_tree(content_width, content_height) };
                     let pixel_size = niwoe_ui::PixelSize {

@@ -362,7 +362,6 @@ fn test_tree_with_display(
             },
             workspaces: Default::default(),
             shortcuts: &SHIPPED_SHORTCUTS,
-            updates: &crate::updates::View::default(),
         },
         &theme,
     )

@@ -54,7 +54,8 @@ impl NiwoeShell {
         if key == Keysym::F8 {
             self.settings.control_center_nav.widget_focus = None;
             self.settings.control_center_nav.sidebar_focus =
-                pages().position(|page| page == self.control_center_page());
+                pages(self.control_center_page().area())
+                    .position(|page| page == self.control_center_page());
             self.draw_launcher(qh, RepaintReason::Keyboard);
             return true;
         }
@@ -63,14 +64,14 @@ impl NiwoeShell {
                 return handled;
             }
         }
-        if !self.launcher.settings_open {
+        if !self.launcher.settings_open && !self.store.open {
             return false;
         }
         if key == Keysym::space && self.settings.control_center_nav.widget_focus.is_none() {
             return false;
         }
         if key == Keysym::Escape {
-            return self.dismiss_settings_selection(qh);
+            return !self.store.open && self.dismiss_settings_selection(qh);
         }
         if !matches!(
             key,
@@ -101,12 +102,12 @@ impl NiwoeShell {
                 self.settings.control_center_nav.sidebar_focus = Some(next_page(
                     index,
                     matches!(key, Keysym::Up | Keysym::Left),
-                    pages().count(),
+                    pages(self.control_center_page().area()).count(),
                 ));
                 self.draw_launcher(qh, RepaintReason::Keyboard);
             }
             Keysym::Return | Keysym::KP_Enter | Keysym::space => {
-                if let Some(page) = pages().nth(index) {
+                if let Some(page) = pages(self.control_center_page().area()).nth(index) {
                     self.navigate_control_center_page(qh, page);
                 }
             }
@@ -202,7 +203,7 @@ mod tests {
     }
     #[test]
     fn keyboard_traverses_every_visible_page_and_wraps_in_both_directions() {
-        let shown: Vec<Page> = pages().collect();
+        let shown: Vec<Page> = pages(crate::control_center::Area::Settings).collect();
         let n = shown.len();
         for index in 0..n {
             assert_eq!(next_page(next_page(index, false, n), true, n), index);
