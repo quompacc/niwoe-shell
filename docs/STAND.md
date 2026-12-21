@@ -162,6 +162,65 @@ Modus und wurde nicht geändert. Ergebnis je Punkt:
   `~/Projekte/niwoe-entwuerfe/store/` (`Main`, `Detail`, `Suche`,
   `Updates`; Tafeln der Design-Leinwand, Artefakt „NIWOE Store im Hub“).
 
+## Store „Programme“: Plan (21.12.2026)
+
+Freigabe des Nutzers nach der Abnahme von Phase 5. Vorlage: Entwurf „NIWOE
+Store im Hub“ (`~/Projekte/niwoe-entwuerfe/store/`).
+
+**Datenquelle (geprüft in der VM, 21.12.2026).** Void hat keine
+AppStream-Katalogdaten: `AppStream`/`appstream-glib` sind nur die Werkzeuge,
+`appstream-data` o. ä. gibt es nicht, `/usr/share/swcatalog` fehlt. Die
+Dateilisten nicht installierter Pakete stehen nicht in den Repodaten
+(`xbps-query -R -f` lädt sie je Paket aus dem Netz). Gemessen ohne Root:
+`xbps-query -Rs ""` 0,15 s (alle 14 846 Pakete mit Version und
+Kurzbeschreibung, installierte mit `[*]`), `xbps-query -o
+'/usr/share/applications/*.desktop'` 0,6 s (welches Paket welche
+.desktop-Datei liefert), `xbps-query -R --show <paket>` und `xbps-install -n
+<paket>` je 0,1 s (Größe, Lizenz, Webseite, Quelle; nachzuziehende Pakete
+und Download), `xbps-query -L` (Quellen mit „RSA signed“). Die Repodaten
+direkt zu lesen bräuchte zstd, tar und einen plist-Leser (neue
+Abhängigkeiten) und ist nicht schneller als xbps selbst.
+
+Daraus:
+
+- **Katalog `niwoe-catalog`** (neues Crate ohne Abhängigkeiten): eine
+  gepflegte Liste `katalog.tsv` mit Paketname, Kategorie, deutschem
+  Anzeigenamen, deutscher Kurzbeschreibung und den Marken „empfohlen“ und
+  „beliebt“. Rund 110 bekannte Programme aus den offiziellen Void-Repos,
+  jeder Name in der VM gegen `xbps-query -Rs` geprüft. Dazu die Parser für
+  die xbps-Ausgaben (getestet). „Programme“ sind die Katalogeinträge plus
+  jedes installierte Paket, das eine sichtbare .desktop-Datei liefert
+  (Name, Symbol und Kategorie dann aus der .desktop-Datei).
+- **Grenze jetzt/`niwoe-os`:** Der Katalog ist in die Shell eingebaut und
+  von Hand gepflegt. Ein größerer, erzeugter Katalog (alle Repo-Pakete mit
+  .desktop-Datei, Symbole, Bildschirmfotos, Beschreibungen) gehört nach
+  `niwoe-os` (Bau-Werkzeug über das Repo) und ersetzt dann die Datei.
+- **Ereignisgesteuert:** Die xbps-Abfragen laufen auf einem Arbeitsthread,
+  wenn der Store geöffnet wird und nach jedem eigenen Auftrag; das Ergebnis
+  bleibt im Speicher, der Zeichenpfad liest nur. Details einer Detailseite
+  werden beim Öffnen einmal geholt und gemerkt.
+- **Symbole:** installierte Programme mit dem Symbol ihrer .desktop-Datei
+  aus dem Icon-Theme, alle anderen mit der Buchstaben-Kachel des Entwurfs.
+- **Installieren/Entfernen** nur über `niwoe-pkgd` (`Install`, `Remove`,
+  Signale, Fehlercodes, polkit). Die Auftragsverfolgung in `updates/` wird
+  dafür um die Art des Auftrags erweitert, nicht verdoppelt.
+- **Aktualisierungen** ziehen als Unterseite in den Store; die Seite
+  „Updates“ verschwindet aus den Einstellungen, ihr Aufbau wird
+  wiederverwendet. Hub-Suche „update“ führt dorthin.
+- **Bausteine** für Liste, Raster, Seitenweise und Suche allgemein
+  (`collection`), damit der spätere Dateidialog sie nutzt.
+
+Annahmen (gebaut, vom Nutzer zu bestätigen):
+
+1. Die Store-Suche findet nur Programme (Katalog + installierte mit
+   .desktop-Datei), keine beliebigen Pakete wie Bibliotheken.
+2. Der Hub bekommt neben „Alle Programme ›“ einen Verweis „Store ›“.
+3. Keine Bildschirmfotos auf der Detailseite (keine Daten; Nichtverfügbares
+   wird nicht gezeigt). Die Beschreibung ist die englische Kurzbeschreibung
+   des Pakets unter dem deutschen Katalogtext.
+4. Entfernen nimmt mit `xbps-remove -R` auch nicht mehr gebrauchte
+   Abhängigkeiten mit (so baut es der Dienst); die Schutzliste gilt.
+
 **Neu gesehen bei A/B, offen:** Die Seite „Updates“ zeigt Aufträge anderer
 Programme nicht an; das alte Ergebnis bleibt nach „Jetzt prüfen“ stehen;
 nach einem Update von `niwoe-pkgd` erscheint unnötig „Abmelden“; der Dienst
