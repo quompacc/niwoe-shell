@@ -793,11 +793,18 @@ dependencies = [
 name = "niwoe-portal"
 version = "0.5.1"
 dependencies = [
+ "niwoe-config",
+ "niwoe-scene",
  "niwoe-sys",
+ "niwoe-tokens",
+ "niwoe-ui",
  "smithay-client-toolkit",
+ "tiny-skia",
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "wayland-client",
+ "wayland-protocols",
  "zbus",
 ]
 

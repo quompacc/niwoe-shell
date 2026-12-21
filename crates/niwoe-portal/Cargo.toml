@@ -13,9 +13,16 @@ name = "xdg-desktop-portal-niwoe"
 path = "src/main.rs"
 
 [dependencies]
-niwoe-sys = { path = "../niwoe-sys" }
+niwoe-config = { path = "../niwoe-config" }
+niwoe-scene = { path = "../niwoe-scene" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
+niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-ui = { path = "../niwoe-ui" }
 smithay-client-toolkit = "0.19"
+tiny-skia = { workspace = true }
 tokio = { version = "1", features = ["rt", "sync", "macros"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
 zbus = { version = "5", default-features = false, features = ["tokio"] }

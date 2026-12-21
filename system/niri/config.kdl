@@ -127,6 +127,22 @@ window-rule {
     }
 }
 
+// File dialogs and "Öffnen mit" (xdg-desktop-portal-niwoe) are glass like
+// the Hub. With a parent window niri opens them floating and centred over
+// it; this rule makes them float also when the app sent no handle (GTK 3
+// before 3.24.44 exports only xdg-foreign v1). The dialog asks for the blur
+// itself (ext-background-effect-v1); without xray niri blurs what really
+// lies beneath, the parent window, like for a floating terminal. The focus
+// ring must not fill the background, it would tint the glass.
+window-rule {
+    match app-id=r#"^org\.niwoe\.Portal$"#
+    open-floating true
+    draw-border-with-background false
+    background-effect {
+        xray false
+    }
+}
+
 // Firefox picture-in-picture opens floating.
 window-rule {
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"

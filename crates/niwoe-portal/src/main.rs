@@ -13,13 +13,14 @@
 mod activity;
 mod dbus;
 mod portal;
+mod ui;
 
 use smithay_client_toolkit::reexports::calloop::{
     channel::{channel, Event},
     EventLoop,
 };
 
-use portal::{Answer, ToUi};
+use portal::ToUi;
 
 const LOG_FILE: &str = "portal.log";
 
@@ -34,7 +35,7 @@ fn main() {
         tracing::error!("D-Bus thread: {e}");
         std::process::exit(1);
     }
-    let mut event_loop: EventLoop<'static, bool> = match EventLoop::try_new() {
+    let mut event_loop: EventLoop<'static, ui::Ui> = match EventLoop::try_new() {
         Ok(event_loop) => event_loop,
         Err(e) => {
             tracing::error!("event loop: {e}");
@@ -43,35 +44,18 @@ fn main() {
     };
     let inserted = event_loop
         .handle()
-        .insert_source(from_dbus, |event, _, running| match event {
-            Event::Msg(ToUi::Ask(ask)) => {
-                // First step of the plan: answer without a dialog, to check
-                // the way from the app through the frontend to us and back.
-                tracing::info!(
-                    handle = %ask.handle,
-                    kind = ?ask.kind,
-                    app_id = %ask.app_id,
-                    parent = ?ask.parent,
-                    title = %ask.title,
-                    options = ?ask.options,
-                    choices = ?ask.choices,
-                    "no dialog yet, answering cancelled"
-                );
-                let _ = ask.reply.send(Answer::Cancelled);
-            }
-            Event::Msg(ToUi::Close(handle)) => tracing::info!(%handle, "close"),
-            Event::Msg(ToUi::UpdateChoices { handle, choices }) => {
-                tracing::info!(%handle, ?choices, "choices updated")
-            }
-            Event::Msg(ToUi::Quit) | Event::Closed => *running = false,
+        .insert_source(from_dbus, |event, _, ui| match event {
+            Event::Msg(message) => ui.handle(message),
+            Event::Closed => ui.handle(ToUi::Quit),
         });
     if let Err(e) = inserted {
         tracing::error!("event loop: {e}");
         std::process::exit(1);
     }
-    let mut running = true;
-    while running {
-        if let Err(e) = event_loop.dispatch(None, &mut running) {
+    let mut ui = ui::Ui::new(event_loop.handle());
+    // Sleeps until a request or a Wayland event arrives; nothing polls.
+    while ui.running {
+        if let Err(e) = event_loop.dispatch(None, &mut ui) {
             tracing::error!("event loop: {e}");
             break;
         }

@@ -1,0 +1,335 @@
+//! One dialog window: an `xdg_toplevel` with app ID `org.niwoe.Portal`,
+//! tied to the app's window over xdg-foreign v2 when the app sent a
+//! handle (niri then opens it floating and centred over its parent), with
+//! the blur behind its glass asked for over ext-background-effect.
+
+use niwoe_scene::Style;
+use niwoe_tokens::FileDialog;
+use wayland_client::protocol::{wl_buffer::WlBuffer, wl_surface::WlSurface};
+use wayland_client::QueueHandle;
+use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1;
+use wayland_protocols::xdg::dialog::v1::client::xdg_dialog_v1::XdgDialogV1;
+use wayland_protocols::xdg::foreign::zv2::client::zxdg_imported_v2::ZxdgImportedV2;
+use wayland_protocols::xdg::shell::client::{xdg_surface::XdgSurface, xdg_toplevel::XdgToplevel};
+
+use super::render::{self, Layout, Target, View};
+use super::wl::Wl;
+use super::Ui;
+use crate::portal::{Answer, Ask, Kind, Parent};
+
+pub const APP_ID: &str = "org.niwoe.Portal";
+
+struct Buffer {
+    mapping: niwoe_sys::shm::Mapping,
+    buffer: WlBuffer,
+    width: u32,
+    height: u32,
+    /// Held by the compositor until it sends `release`.
+    busy: bool,
+}
+
+pub struct Window {
+    pub id: u32,
+    pub handle: String,
+    reply: Option<tokio::sync::oneshot::Sender<Answer>>,
+    title: String,
+    body: &'static str,
+    pub surface: WlSurface,
+    xdg_surface: XdgSurface,
+    pub toplevel: XdgToplevel,
+    imported: Option<ZxdgImportedV2>,
+    effect: Option<ExtBackgroundEffectSurfaceV1>,
+    dialog: Option<XdgDialogV1>,
+    style: Style,
+    cover: u8,
+    cancel_w: f32,
+    pub width: i32,
+    pub height: i32,
+    /// Size from the last toplevel configure (0 = ours to choose) and
+    /// niri's bounds for it.
+    pub pending: (i32, i32),
+    pub bounds: (i32, i32),
+    pub configured: bool,
+    layout: Layout,
+    blur_size: (i32, i32),
+    buffers: Vec<Buffer>,
+    dirty: bool,
+    pub hover: Target,
+    pub pressed: Target,
+}
+
+const CANCEL: &str = "Abbrechen";
+
+impl Window {
+    pub fn open(ask: Ask, id: u32, wl: &Wl, style: Style, qh: &QueueHandle<Ui>) -> Window {
+        let surface = wl.compositor.create_surface(qh, id);
+        let xdg_surface = wl.wm_base.get_xdg_surface(&surface, qh, id);
+        let toplevel = xdg_surface.get_toplevel(qh, id);
+        let title = title_of(&ask);
+        tracing::info!(
+            id,
+            app_id = %ask.app_id,
+            kind = ?ask.kind,
+            choices = ask.choices.len(),
+            "opening dialog window"
+        );
+        toplevel.set_app_id(APP_ID.into());
+        toplevel.set_title(title.clone());
+        let d = FileDialog::DEFAULT;
+        toplevel.set_min_size(d.min_width, d.min_height);
+        let imported = match (&ask.parent, wl.importer.as_ref()) {
+            (Parent::Wayland(handle), Some(importer)) => {
+                let imported = importer.import_toplevel(handle.clone(), qh, id);
+                imported.set_parent_of(&surface);
+                Some(imported)
+            }
+            _ => None,
+        };
+        // niri has no xdg-dialog yet; the request waits for the day it has.
+        let dialog = wl.dialogs.as_ref().map(|manager| {
+            let dialog = manager.get_xdg_dialog(&toplevel, qh, ());
+            if ask.options.modal {
+                dialog.set_modal();
+            }
+            dialog
+        });
+        let effect = wl
+            .effects
+            .as_ref()
+            .map(|manager| manager.get_background_effect(&surface, qh, ()));
+        surface.commit();
+        let cover = FileDialog::cover(style.palette, wl.blur);
+        let cancel_w = niwoe_ui::measure_text(CANCEL, d.body_size).0 as f32;
+        tracing::info!(
+            id,
+            parent = imported.is_some(),
+            blur = wl.blur,
+            cover,
+            "dialog window opened"
+        );
+        Window {
+            id,
+            handle: ask.handle,
+            reply: Some(ask.reply),
+            title,
+            body: match ask.kind {
+                Kind::ChooseApp => "Öffnen mit",
+                _ => "Dateidialog",
+            },
+            surface,
+            xdg_surface,
+            toplevel,
+            imported,
+            effect,
+            dialog,
+            style,
+            cover,
+            cancel_w,
+            width: 0,
+            height: 0,
+            pending: (0, 0),
+            bounds: (0, 0),
+            configured: false,
+            layout: Layout::new(0, 0, cancel_w),
+            blur_size: (0, 0),
+            buffers: Vec::new(),
+            dirty: true,
+            hover: Target::None,
+            pressed: Target::None,
+        }
+    }
+
+    /// The parent's handle was not valid (or the app went away): the
+    /// dialog stays, now without a parent.
+    pub fn parent_gone(&mut self) {
+        if let Some(imported) = self.imported.take() {
+            tracing::info!(id = self.id, "parent window handle not valid");
+            imported.destroy();
+        }
+    }
+
+    /// Answer the call; the window is closed by [`Window::destroy`].
+    pub fn answer(&mut self, answer: Answer) {
+        if let Some(reply) = self.reply.take() {
+            let _ = reply.send(answer);
+        }
+    }
+
+    pub fn destroy(mut self) {
+        self.answer(Answer::Cancelled);
+        if let Some(effect) = self.effect.take() {
+            effect.destroy();
+        }
+        if let Some(imported) = self.imported.take() {
+            imported.destroy();
+        }
+        if let Some(dialog) = self.dialog.take() {
+            dialog.destroy();
+        }
+        self.toplevel.destroy();
+        self.xdg_surface.destroy();
+        self.surface.destroy();
+        for buffer in self.buffers.drain(..) {
+            buffer.buffer.destroy();
+        }
+    }
+
+    /// After `xdg_surface.configure`: take the size and draw.
+    pub fn configure(&mut self, serial: u32, wl: &Wl, qh: &QueueHandle<Ui>) {
+        self.xdg_surface.ack_configure(serial);
+        let d = FileDialog::DEFAULT;
+        let (fit_w, fit_h) = d.size_within(self.bounds.0, self.bounds.1);
+        let width = if self.pending.0 > 0 {
+            self.pending.0
+        } else {
+            fit_w
+        };
+        let height = if self.pending.1 > 0 {
+            self.pending.1
+        } else {
+            fit_h
+        };
+        if (width, height) != (self.width, self.height) {
+            self.width = width;
+            self.height = height;
+            self.layout = Layout::new(width, height, self.cancel_w);
+            self.dirty = true;
+        }
+        self.configured = true;
+        self.draw(wl, qh);
+    }
+
+    /// Point the pointer at `target`; redraw when that changes something.
+    pub fn set_hover(&mut self, target: Target, wl: &Wl, qh: &QueueHandle<Ui>) {
+        if self.hover != target {
+            self.hover = target;
+            self.dirty = true;
+            self.draw(wl, qh);
+        }
+    }
+
+    pub fn set_pressed(&mut self, target: Target, wl: &Wl, qh: &QueueHandle<Ui>) {
+        if self.pressed != target {
+            self.pressed = target;
+            self.dirty = true;
+            self.draw(wl, qh);
+        }
+    }
+
+    pub fn hit(&self, x: f64, y: f64) -> Target {
+        self.layout.hit(x, y)
+    }
+
+    /// The compositor let go of `buffer`; draw what waited for it.
+    pub fn released(&mut self, buffer: &WlBuffer, wl: &Wl, qh: &QueueHandle<Ui>) -> bool {
+        let Some(b) = self.buffers.iter_mut().find(|b| &b.buffer == buffer) else {
+            return false;
+        };
+        b.busy = false;
+        self.draw(wl, qh);
+        true
+    }
+
+    /// Draw when something changed and a buffer is free. Two buffers at
+    /// most; while both are held, the next release draws.
+    pub fn draw(&mut self, wl: &Wl, qh: &QueueHandle<Ui>) {
+        if !self.configured || !self.dirty || self.width <= 0 || self.height <= 0 {
+            return;
+        }
+        let (w, h) = (self.width as u32, self.height as u32);
+        // Free buffers of an old size go.
+        let mut i = 0;
+        while i < self.buffers.len() {
+            let b = &self.buffers[i];
+            if !b.busy && (b.width, b.height) != (w, h) {
+                self.buffers.swap_remove(i).buffer.destroy();
+            } else {
+                i += 1;
+            }
+        }
+        let slot = match self
+            .buffers
+            .iter()
+            .position(|b| !b.busy && (b.width, b.height) == (w, h))
+        {
+            Some(slot) => slot,
+            None if self.buffers.len() < 2 => {
+                match niwoe_sys::shm::create_buffer(&wl.shm, c"niwoe-portal", w, h, qh) {
+                    Ok((mapping, buffer)) => {
+                        self.buffers.push(Buffer {
+                            mapping,
+                            buffer,
+                            width: w,
+                            height: h,
+                            busy: false,
+                        });
+                        self.buffers.len() - 1
+                    }
+                    Err(e) => {
+                        tracing::warn!("shared-memory buffer: {e}");
+                        return;
+                    }
+                }
+            }
+            None => return,
+        };
+        let view = View {
+            title: &self.title,
+            body: self.body,
+            cancel: CANCEL,
+            hover: self.hover,
+            pressed: self.pressed,
+            cover: self.cover,
+        };
+        let buffer = &mut self.buffers[slot];
+        render::render(
+            buffer.mapping.as_mut_slice(),
+            w,
+            h,
+            &self.style,
+            &self.layout,
+            &view,
+        );
+        buffer.busy = true;
+        let wl_buffer = buffer.buffer.clone();
+        self.set_blur(wl);
+        self.surface.attach(Some(&wl_buffer), 0, 0);
+        self.surface.damage_buffer(0, 0, w as i32, h as i32);
+        self.surface.commit();
+        self.dirty = false;
+    }
+
+    /// Blur behind the rounded glass, set again only when the size changed.
+    fn set_blur(&mut self, wl: &Wl) {
+        let (Some(effect), true) = (self.effect.as_ref(), wl.blur) else {
+            return;
+        };
+        if self.blur_size == (self.width, self.height) {
+            return;
+        }
+        self.blur_size = (self.width, self.height);
+        let region = wl.compositor.create_region(&wl.qh, ());
+        let r = FileDialog::DEFAULT.corner_radius;
+        for (x, y, w, h) in super::shape_rects(self.width, self.height, r) {
+            region.add(x, y, w, h);
+        }
+        effect.set_blur_region(Some(&region));
+        region.destroy();
+    }
+}
+
+/// The title: the app's, else one for the kind of dialog.
+fn title_of(ask: &Ask) -> String {
+    let title = ask.title.trim();
+    if !title.is_empty() {
+        return title.to_owned();
+    }
+    match ask.kind {
+        Kind::Open if ask.options.directory => "Ordner wählen",
+        Kind::Open => "Datei öffnen",
+        Kind::Save => "Speichern",
+        Kind::SaveFiles => "Dateien speichern",
+        Kind::ChooseApp => "Öffnen mit",
+    }
+    .to_owned()
+}

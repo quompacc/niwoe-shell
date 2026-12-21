@@ -132,7 +132,7 @@ pub struct Ask {
 
 /// The dialog's answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
-// Files and App come with the dialog's views (step 4 of the plan).
+// Files and App come with the dialog's views (plan, steps 4 and 8).
 #[cfg_attr(not(test), allow(dead_code))]
 pub enum Answer {
     /// The user closed or cancelled the dialog (response 1).
