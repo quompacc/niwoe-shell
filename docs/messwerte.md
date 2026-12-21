@@ -364,3 +364,52 @@ D-Bus-Signalen (`dbus-monitor` als root), Speicher und CPU aus
 | Shell (Hauptprozess) während des Laufs | 7,3 % CPU eines Kerns, 71 MiB RSS (Protokoll offen, Balken) |
 | niri während des Laufs | 4,6 % CPU |
 | Klick „Bestätigen“ (Neu starten) → Login sichtbar | etwa 11 s (Splash, Firmware 2 s, Plymouth 3 s) |
+
+
+## Neue Marke und Hintergrundbilder (21.12.2026, offscreen, nicht in der VM gesehen)
+
+**Zeichnung gegen die SVG-Originale** (`assets/brand`,
+`cargo test -p niwoe-shell --test brand_svg -- --nocapture`): Wortmarke,
+Zeichen und 16-px-Zeichen in beiden Modi, je drei bis vier Breiten (16 bis
+636 px), gegen resvg 0.45: größte Abweichung 0/255 in jedem Kanal, also
+pixelgleich (der Kreis wird wie in usvg aus vier kubischen Bögen gebaut;
+mit tiny-skias eigenem Kreis waren es bis 64/255 am Ring). Gegen librsvg
+2.63 (Cairo, unabhängiger Renderer): RMSE 0,8–1,9 %, nur an den
+geglätteten Kanten.
+
+**Hintergrundbilder**: `NIWOE_Wallpaper_{hell,dunkel}.svg` aus dem Ordner
+und aus dem Zip (`1_Wallpaper_aktuell`) ergeben dieselben Pixel (RMSE 0);
+gegen die Vorschau mit Ring 1,5 % (hell) bzw. 1,9 % (dunkel) RMSE, gegen
+die alte Fassung mit Chip 3,5 % bzw. 4,4 %. PNG 3840 × 2400 RGB: hell
+5,0 MB, dunkel 3,1 MB (vorher Quompass 7,1 / 6,3 MB).
+
+**Kontrast über den neuen Standardbildern**
+(`cargo test --release -p niwoe-scene --test default_wallpapers --
+--ignored --nocapture`; Glas mit `glass_alpha`, kleinster Wert über alle
+Tönungen in Ruhe, unter dem Zeiger und gedrückt und über das dunkelste und
+hellste Graufeld; Sperre und Login über dem weichgezeichneten Bild mit
+Schleier). 1920 × 1080, in Klammern 1366 × 768 wo anders:
+
+| Fläche | dunkel | hell |
+|---|---|---|
+| Leiste: Graufelder / Deckung | 9–33 / 199 | 185–226 / 150 |
+| Leiste: Text / gedämpft | 10,95 / 7,88 | 10,62 / 7,35 |
+| Karten (ganzes Bild): Graufelder | 8–174 (8–144) | 113–247 (122–246) |
+| Karten: Text / gedämpft | 6,80 / 4,89 (7,50 / 5,39) | 7,63 / 5,28 (7,99 / 5,53) |
+| Sperre/Login: Uhr und Datum | 9,17 (10,66) | 12,41 (13,80) |
+| Sperr-/Login-Karte: gedämpft (Deckung) | 7,13 (199) | 8,14 (150) |
+| Fußzeilen-Pillen: Text | 10,53 | 11,42 |
+| Login: Buchstaben der Wortmarke | 16,06 | 11,08 |
+| Login: Ring / grüner Balken (Markenfarben) | 8,86 / 9,95 | 2,43 / 1,90 |
+| Hub-Schaltfläche: Buchstabenfarbe / Ring / grüner Balken | 14,72 / 8,13 / 9,12 | 9,23 / 2,03 / 1,59 |
+| Hub-Schaltfläche offen (einfarbig auf Akzent) | 7,95 | 5,81 |
+
+Alle Texte halten 4,5:1. Ring und grüner Balken sind die Markenfarben des
+Nutzers und im hellen Modus schwach (Logo, keine Schrift; die dunklen
+Balken tragen das Zeichen).
+
+Bei dieser Messung gefunden und behoben: `niwoe_scene::backdrop::grey_level`
+nahm die Luma 0..255 von `relative_luminance` als WCAG-Luminanz, jede
+Fläche hinter Sperre, Login und Bildschirmfoto-Werkzeug galt als Grau 255.
+Vorher deckte die Sperrkarte im dunklen Modus mit 226 statt 199, im hellen
+Modus über dunklen Stellen eines eigenen Bilds zu dünn.
