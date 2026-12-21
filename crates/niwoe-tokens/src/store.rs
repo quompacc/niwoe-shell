@@ -1,0 +1,62 @@
+//! The store "Programme" in the wide Hub card (approved draft "NIWOE Store
+//! im Hub", 20.12.2026): tiles of the recommended programs, two columns of
+//! rows, a page per program. Fills, rims and the icon squares come from
+//! the Hub's tokens; only the store's own geometry is here.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Store {
+    /// Tiles of "Empfohlen": columns and height.
+    pub tile_columns: i32,
+    pub tile_height: i32,
+    /// Inner padding of tiles, rows and the facts of a program's page.
+    pub item_pad: i32,
+    /// The letter square of a tile; rows use the Hub's icon box.
+    pub tile_icon_size: i32,
+    /// Lists: columns, row height, the gap between columns and rows.
+    pub list_columns: i32,
+    pub row_height: i32,
+    pub item_gap: i32,
+    pub row_gap: i32,
+    /// A section's caps heading and the room below it.
+    pub label_height: i32,
+    pub label_gap: i32,
+    /// Between two sections of a page.
+    pub section_gap: i32,
+    /// The pill of "Installieren": height and side padding.
+    pub action_height: i32,
+    pub action_pad: i32,
+    /// The program's page: its icon square, the facts' height and columns.
+    pub detail_icon_size: i32,
+    pub fact_height: i32,
+    pub fact_columns: i32,
+    /// The count beside "Aktualisierungen" in the sidebar.
+    pub badge_size: i32,
+}
+
+impl Store {
+    pub const DEFAULT: Store = Store {
+        tile_columns: 4,
+        tile_height: 168,
+        item_pad: 16,
+        tile_icon_size: 48,
+        list_columns: 2,
+        row_height: 56,
+        item_gap: 12,
+        row_gap: 8,
+        label_height: 16,
+        label_gap: 14,
+        section_gap: 20,
+        action_height: 32,
+        action_pad: 14,
+        detail_icon_size: 72,
+        fact_height: 58,
+        fact_columns: 4,
+        badge_size: 18,
+    };
+}
+
+impl Default for Store {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}

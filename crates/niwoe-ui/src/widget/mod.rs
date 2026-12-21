@@ -7,6 +7,7 @@
 
 pub mod base;
 pub mod button;
+pub mod collection;
 pub mod component;
 pub mod selection_row;
 pub mod text_row;
