@@ -10,14 +10,14 @@
 // `niwoe_tokens::AuthDialog` and `LockScreen`, colours and radii from the
 // active theme.
 //
-// The glass is the opaque kind (`Backdrop::Unblurred`): the dialog asks for
-// no blur, so nothing behind it shows through and no window can dress up
-// as part of it.
+// The glass covers fully (`AuthDialog::cover_alpha`): the dialog asks for
+// no blur, and any translucency would let the window behind show through
+// sharply, so no window can dress up as part of it.
 
 use niwoe_config::ThemeConfig;
 use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, text, with_alpha};
 use niwoe_scene::{paint_line, paint_pill, FieldText, Style, Tone};
-use niwoe_tokens::{glass_alpha, AuthDialog, Backdrop, Elevation, LockScreen};
+use niwoe_tokens::{AuthDialog, Elevation, LockScreen};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
@@ -142,11 +142,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     };
     let out = &mut out;
     if let Some(glass) = rounded(cx, cy, cw, ch, style.card_radius) {
-        fill(
-            out,
-            &glass,
-            with_alpha(p.surface, glass_alpha(p, Backdrop::Unblurred)),
-        );
+        fill(out, &glass, with_alpha(p.surface, d.cover_alpha));
         stroke(out, &glass, style.frame, 1.0);
     }
 

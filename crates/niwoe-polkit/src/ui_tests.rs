@@ -54,7 +54,7 @@ fn a_long_message_is_cut_after_three_lines() {
 }
 
 #[test]
-fn the_card_is_glass_on_a_clear_surface_in_both_modes() {
+fn the_card_covers_fully_on_a_clear_surface_in_both_modes() {
     let message = message_lines(&[
         "Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.",
     ]);
@@ -68,12 +68,9 @@ fn the_card_is_glass_on_a_clear_surface_in_both_modes() {
         // Just below the card: the shadow, partly transparent.
         let below = px(&buf, w, w / 2, h - SHADOW_PAD as u32 + 8);
         assert!(below[3] > 0 && below[3] < 255, "{name}: {below:?}");
-        // Inside: the glass cover of the unblurred kind.
+        // Inside: fully covered, nothing behind shows through.
         let inside = px(&buf, w, SHADOW_PAD as u32 + 4, h / 2);
-        assert!(
-            inside[3] >= niwoe_tokens::chrome::SURFACE_ALPHA,
-            "{name}: {inside:?}"
-        );
+        assert_eq!(inside[3], u8::MAX, "{name}: {inside:?}");
     }
 }
 
