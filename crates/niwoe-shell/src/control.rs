@@ -179,6 +179,16 @@ impl NiwoeShell {
                 },
             ),
             Command::Screenshot(what) => self.screenshot(what)?,
+            // From the file dialog's "Öffnen mit" (another process).
+            Command::StoreSearch(query) => {
+                self.open_store(qh, crate::store::Section::Discover);
+                self.store.query = query;
+                self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
+            }
+            Command::StoreProgram(package) => {
+                self.open_store(qh, crate::store::Section::Discover);
+                self.open_store_program(qh, &package);
+            }
         }
         Ok(())
     }

@@ -24,11 +24,13 @@ Aufruf: niwoe-ctl BEFEHL
   lock                     Bildschirm sperren
   launch terminal | browser | files
                            Standardprogramm starten
+  store search WÖRTER       Store im Hub öffnen und nach WÖRTER suchen
+  store program PAKET      Store im Hub mit dem Programm PAKET öffnen
   screenshot [area | screen | window]
                            Bildschirmfoto-Werkzeug öffnen (Bereich, Bildschirm,
                            Fenster); beendet eine laufende Aufnahme";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     HubToggle,
     QuickSettingsToggle,
@@ -38,6 +40,10 @@ pub enum Command {
     Lock,
     Launch(LaunchTarget),
     Screenshot(screenshot::Start),
+    /// The store in the Hub with a search (the file dialog's "Im Store
+    /// weitersuchen") or with one program.
+    StoreSearch(String),
+    StoreProgram(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +75,12 @@ impl Command {
             ["launch", "terminal"] => Self::Launch(LaunchTarget::Terminal),
             ["launch", "browser"] => Self::Launch(LaunchTarget::Browser),
             ["launch", "files"] => Self::Launch(LaunchTarget::Files),
+            ["store", "program", package] if valid_package(package) => {
+                Self::StoreProgram((*package).to_owned())
+            }
+            ["store", "search", query @ ..] if !query.is_empty() => {
+                Self::StoreSearch(query.join(" "))
+            }
             ["screenshot"] => Self::Screenshot(screenshot::Start::Area),
             ["screenshot", what] => {
                 Self::Screenshot(screenshot::Start::parse(what).ok_or_else(|| {
@@ -95,8 +107,19 @@ impl Command {
             Self::Launch(LaunchTarget::Browser) => "launch browser".into(),
             Self::Launch(LaunchTarget::Files) => "launch files".into(),
             Self::Screenshot(what) => format!("screenshot {}", what.word()),
+            Self::StoreSearch(query) => format!("store search {query}"),
+            Self::StoreProgram(package) => format!("store program {package}"),
         }
     }
+}
+
+/// A package name as xbps writes them: letters, digits and `-_.+`.
+fn valid_package(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 64
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.+".contains(c))
 }
 
 fn parse_step(step: &str) -> Result<VolumeChange, String> {
@@ -129,7 +152,7 @@ pub fn socket_path() -> Option<PathBuf> {
 }
 
 /// Send one command and wait briefly for the shell's answer.
-pub fn send(command: Command) -> Result<(), String> {
+pub fn send(command: &Command) -> Result<(), String> {
     let path = socket_path().ok_or("XDG_RUNTIME_DIR ist nicht gesetzt")?;
     let mut stream = UnixStream::connect(&path)
         .map_err(|e| format!("{NOT_REACHABLE} ({}): {e}", path.display()))?;
@@ -173,6 +196,17 @@ pub fn reply_line(result: &Result<(), String>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn store_lines_carry_a_query_or_a_package() {
+        let search = Command::parse("store search Programme für PDF".split(' ')).unwrap();
+        assert_eq!(search, Command::StoreSearch("Programme für PDF".into()));
+        assert_eq!(Command::parse(search.line().split(' ')), Ok(search));
+        let program = Command::parse(["store", "program", "xarchiver"]).unwrap();
+        assert_eq!(program.line(), "store program xarchiver");
+        assert!(Command::parse(["store", "program", "a;b"]).is_err());
+        assert!(Command::parse(["store", "search"]).is_err());
+    }
 
     #[test]
     fn every_command_survives_its_own_line() {

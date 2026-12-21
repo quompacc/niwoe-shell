@@ -15,7 +15,7 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    match niwoe_ctl::send(command) {
+    match niwoe_ctl::send(&command) {
         Ok(()) => ExitCode::SUCCESS,
         // Without the shell, Print still takes photos: the tool runs on its
         // own (no notice, no video, which the shell would own).
