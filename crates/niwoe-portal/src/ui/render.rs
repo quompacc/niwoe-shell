@@ -73,8 +73,8 @@ pub fn render(
     if let Some(glass) = rounded(0.0, 0.0, l.width, l.height, D.corner_radius as f32) {
         fill(out, &glass, with_alpha(p.surface, frame.cover));
     }
-    if let Some(word) = dialog.placeholder {
-        placeholder(out, dialog, style, word);
+    if let Some(c) = dialog.chooser.as_deref() {
+        super::render_chooser::draw(out, dialog, c, frame, scratch);
         swap_channels(&mut pixels[..n]);
         return;
     }
@@ -194,7 +194,7 @@ fn swap_channels(pixels: &mut [u8]) {
 /// A round button: hover and press fill it, `quiet` ones have no fill at
 /// rest.
 #[allow(clippy::too_many_arguments)]
-fn round_button(
+pub(super) fn round_button(
     out: &mut PixmapMut,
     dialog: &Dialog,
     r: Rect,
@@ -480,47 +480,6 @@ fn menu(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
             p.text,
         );
     }
-}
-
-/// Saving and "Öffnen mit" for now: the title, a word, "Abbrechen".
-fn placeholder(out: &mut PixmapMut, dialog: &Dialog, style: &Style, word: &str) {
-    let p = style.palette;
-    let l = &dialog.layout;
-    let x = D.view_pad as f32;
-    let top = (l.title.h - line_height(D.title_size)) / 2.0;
-    text_fit(
-        out,
-        &dialog.title,
-        D.title_size,
-        x,
-        top,
-        l.close.x - x,
-        p.text,
-    );
-    round_button(
-        out,
-        dialog,
-        l.close,
-        Target::Close,
-        Symbol::Close,
-        D.close_icon_size,
-        true,
-        style,
-    );
-    let mid = l.height / 2.0 - line_height(D.title_size) / 2.0;
-    niwoe_scene::draw::text_centered(out, word, D.title_size, l.width / 2.0, mid, p.text_dim);
-    let f = &dialog.footer;
-    let hover = dialog.hover == Target::Cancel;
-    paint::pill(
-        out,
-        p,
-        f.cancel,
-        CANCEL,
-        false,
-        true,
-        hover,
-        dialog.pressed == Target::Cancel,
-    );
 }
 
 #[cfg(test)]

@@ -109,6 +109,8 @@ impl Ui {
                 w.dialog.relayout();
                 w.dirty = true;
             }
+            Done::Apps { window, choices } => self.apps_done(window, *choices),
+            Done::Install { window, step } => self.install_step(window, step),
             Done::Places { places } => {
                 for w in &mut self.windows {
                     w.dialog.places = places.clone();

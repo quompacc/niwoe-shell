@@ -19,6 +19,8 @@ path = "src/main.rs"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 libc = "0.2"
 niwoe-app-catalog = { path = "../niwoe-app-catalog" }
+niwoe-catalog = { path = "../niwoe-catalog" }
+niwoe-ctl = { path = "../niwoe-ctl" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }

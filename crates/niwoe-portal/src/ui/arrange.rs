@@ -36,6 +36,10 @@ pub fn new_folder_width() -> f32 {
 impl Dialog {
     /// Lay out everything that depends on the listing, size and texts.
     pub fn relayout(&mut self) {
+        if let Some(c) = self.chooser.as_deref_mut() {
+            c.place(self.layout.width, self.layout.height);
+            return;
+        }
         let save = self.purpose == Purpose::Save;
         let open = self.purpose == Purpose::Open;
         self.update_space();
@@ -83,18 +87,9 @@ impl Dialog {
         let toggle_w =
             D.toggle_width as f32 + D.card_pad as f32 * 1.5 + measure(HIDDEN, D.body_size);
         let cancel_w = measure(CANCEL, D.body_size) + 2.0 * D.button_pad as f32;
-        let accept_w = if self.placeholder.is_some() {
-            0.0
-        } else {
-            measure(&self.texts.accept, D.body_size) + 2.0 * D.main_button_pad as f32
-        };
+        let accept_w = measure(&self.texts.accept, D.body_size) + 2.0 * D.main_button_pad as f32;
         self.footer = self.layout.footer(filter_w, cancel_w, accept_w);
         self.footer.toggle.w = toggle_w;
-        if self.placeholder.is_some() {
-            // Only "Abbrechen": at the right end.
-            let gap = D.button_gap as f32;
-            self.footer.cancel.x += gap;
-        }
         self.place_name_row();
         self.place_fix();
         let recent = self.searches();

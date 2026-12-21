@@ -49,6 +49,13 @@ pub enum Target {
     Recent,
     /// The one action of the context menu (a bookmark).
     Context,
+    /// "Öffnen mit": a program, the install pill of a store offer, "Alle
+    /// Programme zeigen", a way to the store, "Immer … verwenden".
+    App(usize),
+    Offer(usize),
+    ShowAll,
+    StoreLink,
+    Always,
 }
 
 /// A rectangle in logical pixels.

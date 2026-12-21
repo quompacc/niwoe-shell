@@ -5,10 +5,13 @@
 //! changes; a window draws only when something changed.
 
 mod arrange;
+mod chooser;
+mod chooser_side;
 mod confirm;
 mod content;
 mod crumbs;
 mod dialog;
+mod dialog_chooser;
 mod dialog_keys;
 mod field;
 mod hold;
@@ -19,6 +22,7 @@ mod layout;
 mod paint;
 mod previews;
 mod render;
+mod render_chooser;
 mod render_files;
 mod render_preview;
 mod render_save;
@@ -105,10 +109,7 @@ impl Ui {
                     self.finish(id, Answer::Cancelled);
                 }
             }
-            ToUi::UpdateChoices { handle, choices } => {
-                // "Öffnen mit" shows no programs yet (plan, step 8).
-                tracing::info!(%handle, ?choices, "choices updated");
-            }
+            ToUi::UpdateChoices { handle, choices } => self.update_choices(&handle, choices),
             ToUi::Quit => {
                 for window in self.windows.drain(..) {
                     window.destroy();
@@ -173,16 +174,18 @@ impl Ui {
         let mut window = Window::open(ask, id, wl, style, &wl.qh, home, host.as_ref(), start);
         window.app_id = app;
         wl.flush();
-        if window.dialog.placeholder.is_none() {
+        if let Some(worker) = self.worker.as_ref() {
+            worker.send(Job::Setup {
+                window: id,
+                app_id: window.app_id.clone(),
+                theme: self.icons.theme(),
+                size: niwoe_tokens::Hub::DEFAULT.app_icon_size as u32,
+            });
+        }
+        if window.dialog.chooser.is_some() {
+            self.ask_apps(&window);
+        } else {
             let generation = window.dialog.browser.start();
-            if let Some(worker) = self.worker.as_ref() {
-                worker.send(Job::Setup {
-                    window: id,
-                    app_id: window.app_id.clone(),
-                    theme: self.icons.theme(),
-                    size: niwoe_tokens::Hub::DEFAULT.app_icon_size as u32,
-                });
-            }
             self.list(&window, generation);
         }
         self.windows.push(window);
@@ -292,6 +295,7 @@ impl Ui {
                 self.with_window(Some(id), |w, _, _| w.dirty = true);
                 self.draw_dirty();
             }
+            Action::Install(_) | Action::Store(_) => self.chooser_action(id, action),
             Action::Answer(answer) => {
                 match &answer {
                     Answer::Files { uris } => tracing::info!(id, files = uris.len(), "chosen"),
@@ -308,6 +312,7 @@ impl Ui {
             return;
         };
         let mut window = self.windows.swap_remove(i);
+        self.chosen_app(&window, &answer);
         if let (Answer::Files { uris }, Some(worker)) = (&answer, self.worker.as_ref()) {
             // "Zuletzt verwendet", as GTK's own dialog notes it.
             let paths = uris.iter().filter_map(|u| uri::to_path(u)).collect();

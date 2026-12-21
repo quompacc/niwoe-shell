@@ -20,6 +20,8 @@ use super::filter::{self, Filter};
 use super::places::{self, Place};
 use super::{format, Entry};
 
+#[path = "worker_apps.rs"]
+mod apps;
 #[path = "worker_find.rs"]
 mod find;
 
@@ -61,6 +63,20 @@ pub enum Job {
         filters: Arc<[Filter]>,
         home: PathBuf,
     },
+    /// "Öffnen mit": what to offer for a type.
+    Apps {
+        window: u32,
+        mime: String,
+        sent: Vec<String>,
+        theme: Arc<str>,
+        size: u32,
+    },
+    /// "Immer für … verwenden".
+    Always { mime: String, id: String },
+    /// "Im Store suchen" etc.: a line for the shell.
+    Store(niwoe_ctl::Command),
+    /// "Installieren" in "Öffnen mit" (a thread of its own).
+    Install { window: u32, package: String },
     /// Note chosen or saved files in "Zuletzt verwendet" (as GTK does).
     Used { paths: Vec<PathBuf>, app: String },
     /// Add or take out the bookmark of a folder; all windows get the new
@@ -104,6 +120,16 @@ pub enum Done {
         window: u32,
         places: Vec<Place>,
         app: Option<App>,
+    },
+    /// "Öffnen mit": what to offer.
+    Apps {
+        window: u32,
+        choices: Box<super::choices::Choices>,
+    },
+    /// An installation from "Öffnen mit" moved on or ended.
+    Install {
+        window: u32,
+        step: super::install::Step,
     },
     /// The places changed (a bookmark): for every window.
     Places { places: Vec<Place> },
@@ -188,6 +214,28 @@ impl State {
                         done: &done,
                     };
                     self.recent(&out, &filters, &home)
+                }
+                Job::Apps {
+                    window,
+                    mime,
+                    sent,
+                    theme,
+                    size,
+                } => {
+                    let choices = Box::new(self.choices(&mime, &sent, &theme, size));
+                    done.send(Done::Apps { window, choices }).is_ok()
+                }
+                Job::Always { mime, id } => {
+                    self.always(&mime, &id);
+                    true
+                }
+                Job::Store(command) => {
+                    apps::to_store(&command);
+                    true
+                }
+                Job::Install { window, package } => {
+                    super::install::start(window, package, done.clone());
+                    true
                 }
                 Job::Used { paths, app } => {
                     self.used(&paths, &app);

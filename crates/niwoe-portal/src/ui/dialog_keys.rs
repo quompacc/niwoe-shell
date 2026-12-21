@@ -41,11 +41,8 @@ pub struct Mods {
 impl Dialog {
     /// A key press; `text` is what it types (empty for none).
     pub fn key(&mut self, key: Key, mods: Mods, text: &str) -> Action {
-        if self.placeholder.is_some() {
-            return match key {
-                Key::Escape => Action::Answer(Answer::Cancelled),
-                _ => Action::None,
-            };
+        if self.chooser.is_some() {
+            return self.chooser_key(key);
         }
         // Shift and the like arrive as keys of their own.
         if key == Key::Other && text.is_empty() {

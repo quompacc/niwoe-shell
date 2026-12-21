@@ -28,7 +28,7 @@ use crate::portal::{Answer, Options};
 
 const D: FileDialog = FileDialog::DEFAULT;
 /// Two presses on the same item within this many milliseconds open it.
-const DOUBLE_CLICK_MS: u32 = 400;
+pub(super) const DOUBLE_CLICK_MS: u32 = 400;
 
 /// What the window has to do after an event.
 #[derive(Debug, PartialEq)]
@@ -42,6 +42,10 @@ pub enum Action {
     Move,
     /// Add or take out the bookmark of this folder.
     Bookmark(PathBuf),
+    /// "Öffnen mit": install this package from the store, or open the
+    /// store in the shell.
+    Install(String),
+    Store(niwoe_ctl::Command),
 }
 
 /// What the dialog is for.
@@ -66,9 +70,8 @@ impl Purpose {
 pub struct Dialog {
     pub title: String,
     pub purpose: Purpose,
-    /// Saving and "Öffnen mit" show only a word and "Abbrechen" yet
-    /// (plan, steps 5 and 8).
-    pub placeholder: Option<&'static str>,
+    /// "Öffnen mit" (board 07) instead of files.
+    pub chooser: Option<Box<super::chooser::Chooser>>,
     pub(super) label: String,
     pub browser: Browser,
     pub mode: Mode,
@@ -161,7 +164,7 @@ impl Dialog {
         Dialog {
             title,
             purpose,
-            placeholder: None,
+            chooser: None,
             label,
             browser,
             mode: Mode::List,
@@ -214,16 +217,8 @@ impl Dialog {
 
     pub fn hit(&self, x: f64, y: f64) -> Target {
         let l = &self.layout;
-        if self.placeholder.is_some() {
-            return if l.close.contains(x, y) {
-                Target::Close
-            } else if self.footer.cancel.contains(x, y) {
-                Target::Cancel
-            } else if (y as f32) < l.title.h {
-                Target::TitleBar
-            } else {
-                Target::None
-            };
+        if self.chooser.is_some() {
+            return self.chooser_hit(x, y);
         }
         if let Some(c) = &self.context {
             return if c.row.contains(x, y) {
@@ -329,6 +324,9 @@ impl Dialog {
             self.quick = false;
             return Action::Redraw;
         }
+        if self.chooser.is_some() {
+            return self.chooser_press(x, y, time);
+        }
         let target = self.hit(x, y);
         if self.context.is_some() && target != Target::Context {
             self.context = None;
@@ -401,6 +399,9 @@ impl Dialog {
     }
 
     pub fn activate(&mut self, target: Target) -> Action {
+        if self.chooser.is_some() {
+            return self.chooser_activate(target);
+        }
         match target {
             Target::Close | Target::Cancel => Action::Answer(Answer::Cancelled),
             Target::Accept if self.saving() => self.save(),
@@ -489,6 +490,9 @@ impl Dialog {
 
     /// One wheel step is `dy` (positive: down).
     pub fn wheel(&mut self, dy: f64) -> bool {
+        if let Some(c) = self.chooser.as_deref_mut() {
+            return c.wheel(dy);
+        }
         let before = self.scroll;
         self.scroll = (self.scroll + dy as f32).clamp(0.0, self.content.max_scroll());
         self.scroll != before

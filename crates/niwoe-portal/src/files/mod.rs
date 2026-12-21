@@ -3,9 +3,11 @@
 //! browsing state (folder, history, order, selection, focus).
 
 pub mod browser;
+pub mod choices;
 pub mod disk;
 pub mod filter;
 pub mod format;
+pub mod install;
 pub mod md5;
 pub mod name;
 pub mod places;

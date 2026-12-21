@@ -16,6 +16,7 @@ use wayland_protocols::xdg::dialog::v1::client::xdg_dialog_v1::XdgDialogV1;
 use wayland_protocols::xdg::foreign::zv2::client::zxdg_imported_v2::ZxdgImportedV2;
 use wayland_protocols::xdg::shell::client::{xdg_surface::XdgSurface, xdg_toplevel::XdgToplevel};
 
+use super::chooser::Chooser;
 use super::dialog::Dialog;
 use super::host::Host;
 use super::icons::Icons;
@@ -97,12 +98,21 @@ impl Window {
         toplevel.set_app_id(APP_ID.into());
         toplevel.set_title(title.clone());
         let d = FileDialog::DEFAULT;
-        toplevel.set_min_size(d.min_width, d.min_height);
+        if ask.kind == Kind::ChooseApp {
+            toplevel.set_min_size(d.chooser_width, d.chooser_min_height);
+        } else {
+            toplevel.set_min_size(d.min_width, d.min_height);
+        }
         // niri centres a dialog over its parent when it maps; over a
         // narrow parent that would push it to the screen's edge. Then it
         // maps alone (niri centres it on the screen) and gets its parent
         // right after, which only ties the stacking.
-        let parent_now = host.is_none_or(|h| h.width >= d.width as f64);
+        let want_w = if ask.kind == Kind::ChooseApp {
+            d.chooser_width
+        } else {
+            d.width
+        };
+        let parent_now = host.is_none_or(|h| h.width >= want_w as f64);
         let imported = match (&ask.parent, wl.importer.as_ref()) {
             (Parent::Wayland(handle), Some(importer)) => {
                 let imported = importer.import_toplevel(handle.clone(), qh, id);
@@ -135,8 +145,14 @@ impl Window {
             Kind::Open => {}
             Kind::Save => dialog.for_saving(&ask.options, false),
             Kind::SaveFiles => dialog.for_saving(&ask.options, true),
-            // "Öffnen mit" shows no programs yet (plan, step 8).
-            Kind::ChooseApp => dialog.placeholder = Some("Öffnen mit"),
+            Kind::ChooseApp => {
+                let o = &ask.options;
+                let mime = o.content_type.clone().unwrap_or_default();
+                let name = o.filename.clone().unwrap_or_default();
+                let mut chooser = Chooser::new(name, mime, ask.choices.clone());
+                chooser.last = o.last_choice.clone();
+                dialog.chooser = Some(Box::new(chooser));
+            }
         }
         tracing::info!(
             id,
@@ -212,7 +228,11 @@ impl Window {
     pub fn configure(&mut self, serial: u32, wl: &Wl, icons: &Icons) {
         self.xdg_surface.ack_configure(serial);
         let d = FileDialog::DEFAULT;
-        let (fit_w, fit_h) = d.size_within(self.bounds.0, self.bounds.1);
+        let (fit_w, fit_h) = if self.dialog.chooser.is_some() {
+            d.chooser_within(self.bounds.0, self.bounds.1)
+        } else {
+            d.size_within(self.bounds.0, self.bounds.1)
+        };
         let width = if self.pending.0 > 0 {
             self.pending.0
         } else {
