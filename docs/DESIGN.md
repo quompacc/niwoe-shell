@@ -458,6 +458,17 @@ Entwurf „NIWOE Store im Hub“ (21.12.2026), gebaut am 21.12.2026.
   „…“. Keine Bildschirmfotos, solange es keine Daten dafür gibt.
 - Namen stehen in der normalen Stärke: Die Shell hat nur eine Schriftstärke
   (offener Punkt „Zweite Inter-Stärke“); der Entwurf zeigt halbfett.
+- „Aktualisierungen“ (Tafel „Updates“ des Entwurfs, 21.12.2026): Kopf mit
+  Zahl und „Zuletzt geprüft“, rechts „Jetzt prüfen“ und „Alle
+  aktualisieren“ (beim Lauf nur „Abbrechen“); darunter die Snapshot-Zeile.
+  Läuft etwas, steht oben „Wird aktualisiert“ (bzw. „Wird installiert“,
+  „Wird entfernt“ bei Aufträgen aus dem Store) mit dem Paket, an dem der
+  Dienst gerade arbeitet, Phase und Balken; der Prozentwert ist der des
+  ganzen Laufs (der Dienst meldet keinen Fortschritt je Paket). Die übrigen
+  Pakete stehen unter „Warten“, ohne Lauf unter „Verfügbar“, mit „Neustart
+  nötig“/„Abmelden nötig“ in `warning`. Danach das Ergebnis in einer
+  ruhigen Fläche; „Jetzt prüfen“ nimmt das alte Ergebnis weg. Unten die
+  Neustart-Notiz und „Protokoll anzeigen ›“.
 - Ein laufender Auftrag sperrt alle anderen „Installieren“/„Entfernen“
   (ohne Kennung, gedämpft); auf der Detailseite stehen Phase und Balken.
 

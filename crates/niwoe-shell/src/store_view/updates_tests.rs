@@ -1,8 +1,9 @@
-//! The page "Updates" in every state: it fits the card, offers the right
-//! actions, and draws in both modes. `NIWOE_SETTINGS_PREVIEW=dir` saves the
-//! states as PNG.
+//! The store's page "Aktualisierungen" in every state: it fits the card,
+//! offers the right actions, and draws in both modes.
+//! `NIWOE_STORE_PREVIEW=dir` saves the states as PNG.
 use super::*;
-use crate::updates::{CheckState, Entry, Finished, Running, Service, View};
+use crate::updates::{CheckState, Entry, Finished, Job, Running, Service, View};
+use niwoe_config::ThemeConfig;
 
 const SIZES: [(u32, u32); 2] = [(1200, 820), (1040, 700)];
 
@@ -109,7 +110,28 @@ fn states() -> Vec<(&'static str, View)> {
         snapshots: Some((true, "btrfs".into())),
         ..ready(false)
     };
+    let installing = View {
+        running: Some(Running {
+            job: Job::Install("gimp".into()),
+            phase: "downloading".into(),
+            cancellable: true,
+            fraction: 0.3,
+            item: "gimp".into(),
+            cancel_requested: false,
+        }),
+        ..ready(false)
+    };
+    let installed = View {
+        finished: Some(Finished {
+            job: Job::Install("gimp".into()),
+            success: true,
+            ..Finished::default()
+        }),
+        ..ready(false)
+    };
     vec![
+        ("installing", installing),
+        ("installed", installed),
         (
             "checking",
             View {
@@ -158,7 +180,7 @@ fn tree(width: u32, height: u32, view: &View, config: &ThemeConfig) -> Box<dyn W
             icons: &icons,
             glass_border: crate::ui::tokens::glass_border_from_config(config),
         },
-        &settings_theme_from_config(config),
+        &crate::glass_kit::glass_theme(config),
     )
 }
 
@@ -169,13 +191,24 @@ fn every_state_fits_and_offers_the_right_actions() {
             let viewport = niwoe_ui::PixelSize { width, height };
             let root = tree(width, height, &view, &ThemeConfig::default());
             let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-            super::card_tests::assert_card_holds_content(root.as_ref(), &layout, name);
             let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
+            for (id, r) in &targets {
+                assert!(
+                    r.x >= 0
+                        && r.y >= 0
+                        && r.x + r.width <= width as i32
+                        && r.y + r.height <= height as i32,
+                    "{name} {width}x{height}: {id} at {r:?}"
+                );
+            }
             let has = |id: &str| targets.iter().any(|(t, _)| *t == id);
             assert_eq!(has("updates-install"), view.can_install(), "{name}");
+            // A store job is cancelled on its program's page.
             assert_eq!(
                 has("updates-cancel"),
-                view.running.as_ref().is_some_and(|r| r.cancellable),
+                view.running
+                    .as_ref()
+                    .is_some_and(|r| r.cancellable && r.job == Job::Update),
                 "{name}"
             );
             assert_eq!(
@@ -190,7 +223,7 @@ fn every_state_fits_and_offers_the_right_actions() {
 
 #[test]
 fn every_state_draws_in_both_modes() {
-    let dir = std::env::var("NIWOE_SETTINGS_PREVIEW").ok();
+    let dir = std::env::var("NIWOE_STORE_PREVIEW").ok();
     for (mode, config) in [("dark", ThemeConfig::default()), ("light", light())] {
         for (width, height) in SIZES {
             for (name, view) in states() {
@@ -204,7 +237,7 @@ fn every_state_draws_in_both_modes() {
                     height,
                     &config,
                 );
-                let theme = settings_theme_from_config(&config);
+                let theme = crate::glass_kit::glass_theme(&config);
                 niwoe_ui::render(
                     root.as_ref(),
                     &layout,
@@ -215,7 +248,7 @@ fn every_state_draws_in_both_modes() {
                 .unwrap();
                 if let Some(dir) = &dir {
                     pixmap
-                        .save_png(format!("{dir}/updates-{mode}-{width}x{height}-{name}.png"))
+                        .save_png(format!("{dir}/updates-{name}-{mode}-{width}x{height}.png"))
                         .unwrap();
                 }
             }

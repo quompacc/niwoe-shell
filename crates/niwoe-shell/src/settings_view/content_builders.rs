@@ -9,7 +9,6 @@ include!("content/network.rs");
 include!("content/power.rs");
 include!("content/users.rs");
 include!("content/bluetooth.rs");
-include!("content/updates.rs");
 include!("content/sound.rs");
 include!("content/printers.rs");
 include!("content/cursor.rs");

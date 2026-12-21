@@ -130,11 +130,6 @@ impl View {
         self.finished = Some(finished);
     }
 
-    /// The result of the last system update, for the page "Aktualisierungen".
-    pub(crate) fn update_result(&self) -> Option<&Finished> {
-        self.finished.as_ref().filter(|f| f.job == Job::Update)
-    }
-
     pub(crate) fn can_install(&self) -> bool {
         self.service == Service::Available
             && self.running.is_none()
@@ -208,6 +203,13 @@ pub(crate) fn check_now() {
         .unwrap_or(false);
     if idle {
         STARTED.store(true, Ordering::SeqCst);
+        // A new check replaces the last update's result on the page; a
+        // store job's result stays on its program's page.
+        update(|v| {
+            if v.finished.as_ref().is_some_and(|f| f.job == Job::Update) {
+                v.finished = None;
+            }
+        });
         client::spawn(client::Task::Check);
     }
 }
@@ -447,7 +449,6 @@ xdg-desktop-portal-gtk-1.15.2_1 update x86_64 https://repo-default.voidlinux.org
             view.finished.as_ref().map(|f| &f.job),
             Some(&Job::Install("gnome-mines".into()))
         );
-        assert!(view.update_result().is_none());
         assert_eq!(Job::Remove("x".into()).package(), Some("x"));
         assert_eq!(Job::Update.package(), None);
     }

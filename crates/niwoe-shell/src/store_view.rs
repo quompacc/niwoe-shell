@@ -16,6 +16,10 @@ pub(crate) use detail_body::homepage;
 pub(crate) mod ids;
 #[path = "store_view/lists.rs"]
 mod lists;
+#[path = "store_view/updates.rs"]
+mod updates;
+#[path = "store_view/updates_parts.rs"]
+mod updates_parts;
 
 use crate::store::{Program, Section, StoreUi};
 use niwoe_tokens::{Controls, Hub, Settings, Store};
@@ -149,17 +153,12 @@ pub(crate) fn build_store_widget_tree(
 /// The page body below the head.
 fn body(content_w: u32, content_h: u32, state: &StoreState<'_>, theme: &Theme) -> Box<dyn Widget> {
     let searching = !state.ui.query.trim().is_empty();
-    if state.ui.section == Section::Updates && !searching && state.ui.detail.is_none() {
-        return crate::settings_view::build_updates_page(
-            content_w,
-            content_h,
-            state.updates,
-            &theme.palette,
-        );
-    }
     let inner = Inner::new(content_w, content_h);
     let content = match state.detail() {
         Some(program) => detail::build(program, inner, state, theme),
+        None if state.ui.section == Section::Updates && !searching => {
+            updates::build(inner, state, theme)
+        }
         None => lists::build(inner, state, theme),
     };
     panel(content_w, content_h, content)
@@ -332,3 +331,6 @@ pub(crate) const ICON_SIZE: u32 = H.app_icon_size as u32;
 #[cfg(test)]
 #[path = "store_view/tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "store_view/updates_tests.rs"]
+mod updates_tests;
