@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Document Viewer
+Name[de]=Dokumentenbetrachter
+Exec=papers %U
+Icon=org.gnome.Papers
+MimeType=application/pdf;application/x-pdf;

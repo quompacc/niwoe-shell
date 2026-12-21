@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mime-type xmlns="http://www.freedesktop.org/standards/shared-mime-info" type="application/pdf">
+  <!--Created automatically by update-mime-database. DO NOT EDIT!-->
+  <comment>PDF document</comment>
+  <comment xml:lang="de">PDF-Dokument</comment>
+  <comment xml:lang="fr">document PDF</comment>
+</mime-type>

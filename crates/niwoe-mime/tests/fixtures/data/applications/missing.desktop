@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Missing
+Exec=missing %U
+TryExec=/nonexistent/niwoe-probe-binary
+MimeType=application/pdf;

@@ -1,0 +1,7 @@
+# Vorgaben des Systems (Probe)
+[Default Applications]
+application/pdf=not-installed.desktop;org.gnome.Papers.desktop;
+text/plain=featherpad.desktop;
+
+[Added Associations]
+application/pdf=kde-okular.desktop;

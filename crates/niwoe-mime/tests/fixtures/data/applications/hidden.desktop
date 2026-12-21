@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Hidden
+Exec=hidden %U
+Hidden=true
+MimeType=application/pdf;

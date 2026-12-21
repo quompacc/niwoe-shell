@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Okular
+Exec=okular %U
+NoDisplay=true
+MimeType=application/pdf;

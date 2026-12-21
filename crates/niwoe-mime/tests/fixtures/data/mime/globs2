@@ -1,0 +1,12 @@
+# Probe für die Tests von niwoe-mime (Auszug im Format von update-mime-database).
+50:application/pdf:*.pdf
+50:image/png:*.png
+50:application/zip:*.zip
+50:text/plain:*.txt
+50:text/x-csrc:*.c
+50:application/x-shellscript:*.sh
+50:application/x-probe-a:*.dat
+50:application/x-probe-b:*.dat
+50:application/x-compressed-tar:*.tar.gz
+50:application/gzip:*.gz
+10:text/x-readme:readme*

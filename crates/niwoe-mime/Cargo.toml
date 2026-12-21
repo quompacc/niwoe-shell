@@ -1,0 +1,16 @@
+[package]
+name = "niwoe-mime"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# File types and the programs for them, read straight from the XDG files:
+# shared-mime-info (globs2, magic, subclasses, aliases, type names), the
+# desktop entries' MimeType= and the mimeapps.list files (read and
+# written). Used by the file dialog (niwoe-portal) and later the shell's
+# "Standard-Apps". Only workspace crates; no xdg-mime crate (decision of
+# the user, 21.12.2026).
+[dependencies]
+niwoe-app-catalog = { path = "../niwoe-app-catalog" }
+niwoe-sys = { path = "../niwoe-sys" }
+tracing = { workspace = true }

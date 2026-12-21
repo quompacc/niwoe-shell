@@ -1,0 +1,6 @@
+# Eigene Wahl (Probe)
+[Default Applications]
+text/plain=mousepad.desktop;
+
+[Removed Associations]
+application/pdf=kde-okular.desktop;

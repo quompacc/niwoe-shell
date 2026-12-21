@@ -20,6 +20,7 @@ members = [
     "crates/niwoe-screenshot",
     "crates/niwoe-pkgd",
     "crates/niwoe-catalog",
+    "crates/niwoe-mime",
 ]
 
 [workspace.package]

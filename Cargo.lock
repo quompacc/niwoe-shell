@@ -735,6 +735,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-mime"
+version = "0.5.1"
+dependencies = [
+ "niwoe-app-catalog",
+ "niwoe-sys",
+ "tracing",
+]
+
+[[package]]
 name = "niwoe-niri"
 version = "0.5.1"
 dependencies = [

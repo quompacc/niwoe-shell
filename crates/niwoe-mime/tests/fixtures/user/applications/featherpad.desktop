@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=FeatherPad (eigene Fassung)
+Exec=featherpad --standalone %U
+MimeType=text/plain;
