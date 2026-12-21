@@ -93,7 +93,7 @@ den Nutzer gestellt und beantwortet):
   Favicon, Vorschaubild, Bildschirmfotos). Kontrast über dem hellen Bild
   neu messen.
 
-**E erledigt (21.12.2026, offscreen, in der VM noch nicht gesehen):**
+**E erledigt (21.12.2026; in der VM gesehen, siehe unten):**
 Wortmarke und Zeichen „OE“ aus `niwoe_tokens::brand`, gezeichnet von
 `niwoe_ui::brand` (pixelgleich zu den SVG in `assets/brand`). Wortmarke in
 Boot (Plymouth-Bilder neu), Login und Einstellungen › Übersicht; Zeichen als
@@ -112,6 +112,44 @@ In der VM zu prüfen: Plymouth → Login pixelgleich und Übergang, Login und
 Sperre in beiden Modi, Hub-Schaltfläche (Ruhe, Zeiger, gedrückt, offen,
 Fokus), Bildwechsel mit dem Modus, Seite „Übersicht“, `dracut --force` für
 die neuen Plymouth-Bilder, Bildschirmfoto-Werkzeug (Deckung geändert).
+
+**E in der VM gesehen (21.12.2026, 1920×1080):** Eingespielt wurden
+Shell, Greeter, Sperre, Bildschirmfoto-Werkzeug und Polkit-Agent (alte
+Fassungen `/usr/local/bin/*.vor-marke`), die beiden neuen `wallpaper.png`
+in `/usr/local/share/niwoe/themes/{dark,light}/assets/` (`*.vor-marke`),
+die neuen Wortmarken-Bilder im Plymouth-Thema (altes Thema
+`niwoe.vor-marke`), danach `dracut --force` für 6.18.69_1 (altes initramfs
+`*.vor-marke`; die neuen Bilder stehen im initramfs). Das frühere
+Zusatzbild `/usr/share/wallpapers/niwoe/quompass-hell-invertiert.png` liegt
+jetzt unter `/var/backups/niwoe-vor-marke/`; Alpine Dawn war in der VM nicht
+installiert. `~/.config/niwoe/config.toml` von eduard nennt als Hintergrund
+das Bild des dunklen Themes selbst (kein eigenes Bild); es wechselt mit dem
+Modus und wurde nicht geändert. Ergebnis je Punkt:
+
+- Neustart über das Statusmenü: Splash „Wird neu gestartet“ mit neuer
+  Wortmarke, Boot-Splash mit neuer Wortmarke und Laufbalken, dann Login.
+  Übergabe ohne Schwarzbild in Abständen von etwa 0,7 s gesehen (letztes
+  Plymouth-Bild nur Wortmarke, nächstes Bild schon der einblendende Login
+  mit der Wortmarke oben). Pixelgleichheit des ersten Login-Bilds nicht im
+  Einzelbild belegt (Aufnahme zu langsam).
+- Login dunkel und hell (hell über den Benutzer `demo` im hellen Modus),
+  Wortmarke oben in den Farben des Modus, Grün im obersten Balken.
+- Sperre dunkel und hell mit neuem, weichgezeichnetem Bild.
+- Hub-Schaltfläche: Ruhe (Zeichen in Markenfarben), Zeiger (Kissen),
+  gedrückt und offen (einfarbig auf dem Akzentkissen; der Druck öffnet den
+  Hub sofort). Fokus: Die Leiste hat keinen Tastaturfokus, entfällt.
+- Bild wechselt mit dem Modus (dunkel → hell → dunkel), auch der Eintrag
+  `[wallpaper] path` folgt.
+- Seite „Übersicht“ mit Wortmarke in beiden Modi. Sie zeigt Rechnernamen
+  und den Prozessor; der Hub zeigt unter „Dieses Gerät“ ebenfalls den
+  Prozessor (die VM reicht den des Wirts durch, i9-14900).
+- Bildschirmfoto-Werkzeug in beiden Modi: Deckung und Auswahl richtig.
+- Kein Fehler gefunden, kein Commit nötig. Am Ende: eduard angemeldet,
+  entsperrt, dunkler Modus wie vorgefunden.
+- Aufgefallen, offen: `DESIGN.md` („Boot und Login“) sagt, der Login folge
+  dem systemweiten Modus; gebaut ist, dass er dem Modus des Benutzers auf
+  der Karte folgt (`niwoe-greeter/src/look.rs`). Text oder Verhalten
+  angleichen (Entscheidung des Nutzers).
 
 **Neu gesehen bei A/B, offen:** Die Seite „Updates“ zeigt Aufträge anderer
 Programme nicht an; das alte Ergebnis bleibt nach „Jetzt prüfen“ stehen;
@@ -140,6 +178,25 @@ warten. Erst dann der Store.
   README der Shell aktualisieren („Status: Phase 0“).
 - **Pushen, öffentlich schalten und Pages einschalten nur nach erneuter
   Rückfrage beim Nutzer.**
+- **Stand 21.12.2026** (lokale Commits `063e630`..`ebc49e8`, nichts
+  gepusht): neue Wortmarke als SVG in Kopf, Fuß und 404-Seite (Farben je
+  Modus), Favicon = Zeichen „OE“ in der 16-px-Zeichnung (hell/dunkel nach
+  Browser), PNG-Icon und Apple-Touch-Icon = App-Icon, neues
+  Open-Graph-Bild. **Alle neun Bildschirmfotos neu und sauber**, mit einem
+  vorübergehenden Benutzer `demo` (Prompt ohne Rechnernamen, Hub beim
+  Suchen, weil die Startansicht den Prozessor des Wirts zeigt); dafür lief
+  eine zweite greetd-Instanz auf VT 7 als runit-Dienst, die Sitzung von
+  eduard blieb unberührt. `demo` und der Dienst sind wieder gelöscht.
+  Fahrplan nachgeführt (Update-Dienst samt Sicherheitsprüfung in der VM,
+  Snapshot ohne Btrfs ungeprüft; eigenes Paket aus dem signierten
+  Test-Repo in der VM; neue Marke erledigt). Ohne JavaScript: alle Bilder
+  werden geladen, alle Abschnitte sichtbar; die leeren Bildrahmen in
+  Headless-Aufnahmen sind ein Effekt des Aufnahmezeitpunkts (mit und ohne
+  JavaScript gleich), kein Fehler der Seite. Seitengewicht: Grundlast
+  (HTML, CSS, JS, Schrift, Icon) 104 KB unkomprimiert, Bilder in AVIF
+  152 KB (1600 px) bzw. 65 KB (800 px). Offen vor der Veröffentlichung:
+  Git-Geschichte neu beginnen (alte Bilder), Adresse, `noindex`, absolute
+  Adressen, `404.html`-Links, README der Shell.
 
 ## Reihenfolge ab jetzt (Entscheidung des Nutzers, 20.12.2026)
 
