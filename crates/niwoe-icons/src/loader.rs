@@ -511,7 +511,7 @@ mod tests;
 
 /// Decodes one SVG or PNG file at `size` (bounded like every icon file),
 /// for icons that come with a path, such as the store's catalogue.
-pub(crate) fn decode_file(path: &Path, size: u32) -> Option<IconImage> {
+pub fn decode_file(path: &Path, size: u32) -> Option<IconImage> {
     if size == 0 {
         return None;
     }

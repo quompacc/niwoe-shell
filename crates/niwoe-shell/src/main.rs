@@ -24,7 +24,7 @@ mod glass_kit;
 mod guard;
 mod hub_state;
 mod hub_view;
-mod icons;
+use niwoe_icons as icons;
 mod idle;
 mod input_settings;
 mod instance;

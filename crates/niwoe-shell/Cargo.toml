@@ -19,9 +19,7 @@ niwoe-ctl = { path = "../niwoe-ctl" }
 niwoe-guard = { path = "../niwoe-guard" }
 niwoe-ui = { path = "../niwoe-ui" }
 niwoe-tokens = { path = "../niwoe-tokens" }
-png = { version = "0.18", default-features = false }
-resvg = { version = "0.45", default-features = false }
-ruzstd = "0.9"
+niwoe-icons = { path = "../niwoe-icons" }
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 niwoe-wallpaper = { path = "../niwoe-wallpaper" }
@@ -40,3 +38,7 @@ wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 # event loop stays calloop-based.
 zbus = { version = "5", default-features = false, features = ["tokio"] }
 tokio = { version = "1", features = ["rt", "sync", "macros"] }
+
+[dev-dependencies]
+# tests/brand_svg.rs renders the brand SVGs.
+resvg = { version = "0.45", default-features = false }

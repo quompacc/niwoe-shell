@@ -714,6 +714,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-icons"
+version = "0.5.1"
+dependencies = [
+ "libc",
+ "png 0.18.1",
+ "resvg",
+ "ruzstd",
+ "tiny-skia",
+ "tracing",
+]
+
+[[package]]
 name = "niwoe-lock"
 version = "0.5.1"
 dependencies = [
@@ -859,15 +871,14 @@ dependencies = [
  "niwoe-ctl",
  "niwoe-freetype",
  "niwoe-guard",
+ "niwoe-icons",
  "niwoe-niri",
  "niwoe-sys",
  "niwoe-sysfs",
  "niwoe-tokens",
  "niwoe-ui",
  "niwoe-wallpaper",
- "png 0.18.1",
  "resvg",
- "ruzstd",
  "serde_json",
  "smithay-client-toolkit",
  "tiny-skia",

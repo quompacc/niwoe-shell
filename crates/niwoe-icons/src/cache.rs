@@ -13,8 +13,14 @@ pub struct IconCache {
     generation: u64,
 }
 
+impl Default for IconCache {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl IconCache {
-    #[cfg(test)]
+    /// A cache for the default theme (tests and previews).
     pub fn new() -> Self {
         Self::new_for_theme(super::lookup_default_theme(), "#c0caf5")
     }
@@ -68,7 +74,7 @@ impl IconCache {
     }
 
     /// Changes only when cached results are inserted, never during lookup.
-    pub(crate) fn generation(&self) -> u64 {
+    pub fn generation(&self) -> u64 {
         self.generation
     }
 
@@ -131,7 +137,7 @@ mod tests {
     use png::{BitDepth, ColorType, Encoder};
 
     use super::IconCache;
-    use crate::icons::loader::IconLoader;
+    use crate::loader::IconLoader;
 
     struct TempDir {
         path: PathBuf,

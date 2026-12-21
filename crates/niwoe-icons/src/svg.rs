@@ -1,6 +1,6 @@
 use resvg::{tiny_skia, usvg};
 
-use crate::icons::IconImage;
+use crate::IconImage;
 
 /// Decode SVG bytes into an IconImage rendered at exactly (size x size).
 /// Returns None for invalid/unparseable SVG. Output is BGRA non-premultiplied.

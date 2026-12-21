@@ -1,0 +1,17 @@
+[package]
+name = "niwoe-icons"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# Icon themes (freedesktop icon-theme spec, Qt rcc archives), PNG and SVG
+# decoding, and a cache of decoded icons. Moved out of the shell so the
+# portal's file dialog draws the same icons.
+
+[dependencies]
+libc = "0.2"
+png = { version = "0.18", default-features = false }
+resvg = { version = "0.45", default-features = false }
+ruzstd = "0.9"
+tiny-skia = { workspace = true }
+tracing = { workspace = true }

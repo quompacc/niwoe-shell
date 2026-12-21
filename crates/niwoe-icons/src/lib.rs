@@ -1,3 +1,6 @@
+//! Icons of the desktop: lookup in icon themes (Papirus, Breeze, hicolor,
+//! pixmaps, Qt rcc archives), decoding PNG and SVG, and a cache.
+
 mod cache;
 mod loader;
 mod rcc;
@@ -6,7 +9,7 @@ mod theme_index;
 mod untrusted;
 
 pub use cache::IconCache;
-pub(crate) use loader::decode_file;
+pub use loader::decode_file;
 
 #[derive(Debug, Clone)]
 pub struct IconImage {
@@ -15,7 +18,7 @@ pub struct IconImage {
     pub bgra: Vec<u8>,
 }
 
-pub(crate) fn icon_image_to_pixmap(img: &IconImage) -> Option<tiny_skia::Pixmap> {
+pub fn icon_image_to_pixmap(img: &IconImage) -> Option<tiny_skia::Pixmap> {
     let mut pixmap = tiny_skia::Pixmap::new(img.width, img.height)?;
     let data = pixmap.data_mut();
     for (i, chunk) in img.bgra.as_chunks::<4>().0.iter().enumerate() {
