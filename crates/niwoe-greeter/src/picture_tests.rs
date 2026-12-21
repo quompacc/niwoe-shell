@@ -18,7 +18,7 @@ fn style(light: bool) -> Style {
 fn wallpaper() -> backdrop::Source {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/wallpapers/niwoe-alpine-dawn.png"
+        "/../../themes/dark/assets/wallpaper.png"
     );
     backdrop::Source {
         path: Some(path.to_string()),
