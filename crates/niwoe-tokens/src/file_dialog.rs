@@ -141,6 +141,9 @@ pub struct FileDialog {
     pub app_row: i32,
     pub app_mark_small: i32,
     pub store_card: i32,
+    /// Room kept free between the window and the edges of niri's bounds
+    /// (they reach the screen's edge; the border must stay on screen).
+    pub screen_margin: i32,
 }
 
 impl FileDialog {
@@ -239,6 +242,7 @@ impl FileDialog {
         app_row: 56,
         app_mark_small: 36,
         store_card: 72,
+        screen_margin: 16,
     };
 
     /// A quiet fill on the glass (pills, cards, the path bar).
@@ -292,34 +296,30 @@ impl FileDialog {
         glass_alpha(on_glass, backdrop)
     }
 
-    /// The window size for niri's bounds (0 = no limit): the default,
-    /// shrunk to fit, never under the minimum.
+    /// `want` within `bound` (0 = no limit) less the margin on both
+    /// sides, never under `min`.
+    fn fit(&self, want: i32, bound: i32, min: i32) -> i32 {
+        if bound > 0 {
+            want.min(bound - 2 * self.screen_margin).max(min)
+        } else {
+            want
+        }
+    }
+
     /// The size of "Öffnen mit" within niri's bounds.
     pub fn chooser_within(&self, bound_w: i32, bound_h: i32) -> (i32, i32) {
-        let fit = |want: i32, bound: i32, min: i32| {
-            if bound > 0 {
-                want.min(bound).max(min)
-            } else {
-                want
-            }
-        };
         (
-            fit(self.chooser_width, bound_w, self.chooser_width),
-            fit(self.chooser_height, bound_h, self.chooser_min_height),
+            self.fit(self.chooser_width, bound_w, self.chooser_width),
+            self.fit(self.chooser_height, bound_h, self.chooser_min_height),
         )
     }
 
+    /// The window size for niri's bounds (0 = no limit): the default,
+    /// shrunk to fit, never under the minimum.
     pub fn size_within(&self, bound_w: i32, bound_h: i32) -> (i32, i32) {
-        let fit = |want: i32, bound: i32, min: i32| {
-            if bound > 0 {
-                want.min(bound).max(min)
-            } else {
-                want
-            }
-        };
         (
-            fit(self.width, bound_w, self.min_width),
-            fit(self.height, bound_h, self.min_height),
+            self.fit(self.width, bound_w, self.min_width),
+            self.fit(self.height, bound_h, self.min_height),
         )
     }
 }
@@ -349,7 +349,9 @@ mod tests {
     fn the_size_follows_the_screen() {
         let d = FileDialog::DEFAULT;
         assert_eq!(d.size_within(0, 0), (1200, 820));
-        assert_eq!(d.size_within(1366, 700), (1200, 700));
+        assert_eq!(d.size_within(1366, 700), (1200, 668));
+        // 1366×768 under the bar: the whole window with its border.
+        assert_eq!(d.chooser_within(1366, 714), (600, 682));
         assert_eq!(d.size_within(500, 300), (640, 420));
     }
 
