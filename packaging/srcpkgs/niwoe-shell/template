@@ -63,11 +63,9 @@ do_install() {
 	ln -s /usr/share/examples/pipewire/20-pipewire-pulse.conf \
 		${DESTDIR}/etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
 
-	# Themes (also read by the login) and the extra wallpaper.
+	# Themes with their wallpapers (also read by the login).
 	vmkdir usr/share/niwoe/themes
 	vcopy "themes/dark themes/light" usr/share/niwoe/themes
-	vinstall assets/wallpapers/quompass-hell-invertiert.png 644 \
-		usr/share/wallpapers/niwoe
 
 	# Login.
 	vinstall system/niri/greeter.kdl 644 etc/niwoe/niri

@@ -13,7 +13,7 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 
 | Paket | Inhalt | Abhängigkeiten (außer Bibliotheken) |
 |---|---|---|
-| `niwoe-shell` | `niwoe-shell`, `niwoe-ctl`, `niwoe-lock`, `niwoe-polkit-agent`, `niwoe-screenshot`, `niwoe-session`; Themes `/usr/share/niwoe/themes/{dark,light}`, Hintergrund `/usr/share/wallpapers/niwoe/`; Vorlagen `/etc/niwoe/niri/config.kdl`, `/etc/niwoe/kitty/kitty.conf`; `/etc/xdg-desktop-portal/niri-portals.conf`; `/etc/pam.d/niwoe-lock`; `/etc/pipewire/pipewire.conf.d/{10-wireplumber,20-pipewire-pulse}.conf` (Links auf Voids Beispiele) | `niri dbus elogind polkit pipewire wireplumber` |
+| `niwoe-shell` | `niwoe-shell`, `niwoe-ctl`, `niwoe-lock`, `niwoe-polkit-agent`, `niwoe-screenshot`, `niwoe-session`; Themes `/usr/share/niwoe/themes/{dark,light}` mit je einem Hintergrundbild; Vorlagen `/etc/niwoe/niri/config.kdl`, `/etc/niwoe/kitty/kitty.conf`; `/etc/xdg-desktop-portal/niri-portals.conf`; `/etc/pam.d/niwoe-lock`; `/etc/pipewire/pipewire.conf.d/{10-wireplumber,20-pipewire-pulse}.conf` (Links auf Voids Beispiele) | `niri dbus elogind polkit pipewire wireplumber` |
 | `niwoe-greeter` | `niwoe-greeter`, `niwoe-greeter-session`, `/etc/niwoe/niri/greeter.kdl`, `/etc/niwoe/greetd/config.toml`, Dienst `/etc/sv/niwoe-greetd` (mit Log-Dienst über `vlogger`); legt `/var/cache/niwoe-greeter` (0700 `_greeter`) und `/var/lib/niwoe/appearance` (1777 root) an | `niwoe-shell` (gleiche Version), `greetd niri font-inter` |
 | `niwoe-boot` | Plymouth-Thema `/usr/share/plymouth/themes/niwoe/`, `/etc/grub.d/05_niwoe`, `/etc/grub.d/09_niwoe_linux`, `/etc/runit/shutdown.d/05-niwoe-splash.sh`; als Beispiele in `/usr/share/examples/niwoe-boot/`: `plymouthd.conf`, `grub-default.cfg`, `rc.conf.niwoe` | `niwoe-greeter` (gleiche Version), `plymouth` |
 | `niwoe-pkgd` | Paketdienst `/usr/libexec/niwoe-pkgd` (755 root, nicht im `PATH`); `/usr/share/dbus-1/system-services/org.niwoe.Packages1.service`, `/usr/share/dbus-1/system.d/org.niwoe.Packages1.conf`, `/usr/share/polkit-1/actions/org.niwoe.packages.policy` (644) | `dbus polkit xbps` |
@@ -368,7 +368,7 @@ Installation in der VM oder auf echter Hardware.
 | `/etc/greetd/config.toml` mit `niwoe-greeter` | ersetzt durch `/etc/niwoe/greetd/config.toml` im Paket; greetds Datei bleibt unberührt |
 | `/var/cache/niwoe-greeter`, `/var/lib/niwoe/appearance` | Paket (`make_dirs`) |
 | Plymouth-Thema, GRUB-Skripte, `shutdown.d` | Paket (`niwoe-boot`) |
-| `/usr/share/wallpapers/niwoe/` | Paket |
+| `/usr/share/wallpapers/niwoe/` | nicht mehr: nur die zwei Bilder der Themes (Nutzer, 21.12.2026) |
 | `plymouthd.conf`, Zeilen in `/etc/default/grub`, `rc.conf`, `dracut`, `update-grub`, `boot_success` | nicht: nur Beispiele, Installer |
 | Dienst `niwoe-greetd` an, `agetty-tty1` aus | nicht: Installer (Meldung im Paket) |
 | `/etc/niwoe/niri/keyboard.kdl` | nicht: Installer |

@@ -117,7 +117,7 @@ mod tests {
     fn wallpaper_changes_return_memory() {
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
         let pictures = [
-            format!("{root}/assets/wallpapers/quompass-hell-invertiert.png"),
+            format!("{root}/themes/dark/assets/wallpaper.png"),
             format!("{root}/themes/light/assets/wallpaper.png"),
         ];
         // As in main: without this every change leaves memory behind.

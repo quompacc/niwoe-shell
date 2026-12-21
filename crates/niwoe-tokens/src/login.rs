@@ -1,24 +1,20 @@
 //! Boot and login (approved draft "NIWOE Boot und Login", 20.12.2026).
 //!
 //! The boot picture is always dark: the base colour of the dark mode, the
-//! wordmark NIWOE in the middle and a thin running bar in the accent below
+//! wordmark NIWOE (`Brand::WORDMARK`) in the middle and a thin running bar in the accent below
 //! it. The login's first picture is exactly that picture without the bar
 //! (Plymouth keeps its last frame with `--retain-splash`); then the
 //! blurred wallpaper fades in, the wordmark moves up and shrinks, and the
 //! clock, the card and the footer fade in. Everything else on the login
 //! uses the lock screen's measures (`LockScreen`).
 
-use crate::{Color, Palette};
+use crate::{BrandColors, Color, Palette};
 
 /// The boot splash. A generator for the Plymouth theme reads these too.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Boot {
-    pub wordmark: &'static str,
-    /// Inter, semibold, in capitals.
-    pub wordmark_family: &'static str,
-    pub wordmark_size: f32,
-    /// Extra space after every letter, as a share of the size.
-    pub wordmark_tracking: f32,
+    /// The height of the wordmark's ink (`Brand::WORDMARK`).
+    pub wordmark_height: f32,
     /// From the wordmark's lower edge down to the bar.
     pub bar_gap: i32,
     /// The bar's track and the piece that runs along it.
@@ -33,10 +29,7 @@ pub struct Boot {
 
 impl Boot {
     pub const DEFAULT: Boot = Boot {
-        wordmark: "NIWOE",
-        wordmark_family: "Inter:weight=semibold",
-        wordmark_size: 44.0,
-        wordmark_tracking: 0.32,
+        wordmark_height: 40.0,
         bar_gap: 28,
         bar_width: 160,
         bar_height: 4,
@@ -53,8 +46,9 @@ impl Boot {
         Self::PALETTE.background
     }
 
-    pub const fn wordmark_color(self) -> Color {
-        Self::PALETTE.text
+    /// The wordmark's colours on the dark base.
+    pub const fn wordmark_colors(self) -> BrandColors {
+        BrandColors::DARK
     }
 
     pub const fn bar_color(self) -> Color {
@@ -108,9 +102,9 @@ impl Easing {
 /// What the login adds to the lock screen's measures.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Login {
-    /// The small wordmark at the top, its upper edge this far from the
-    /// screen's top edge.
-    pub wordmark_size: f32,
+    /// The small wordmark at the top: the height of its ink, its upper
+    /// edge this far from the screen's top edge.
+    pub wordmark_height: f32,
     pub wordmark_top: i32,
     /// The one transition from the boot picture to the login.
     pub transition_ms: u32,
@@ -127,7 +121,7 @@ pub struct Login {
 
 impl Login {
     pub const DEFAULT: Login = Login {
-        wordmark_size: 18.0,
+        wordmark_height: 18.0,
         wordmark_top: 44,
         transition_ms: 700,
         easing: Easing::DECELERATE,
@@ -161,7 +155,10 @@ mod tests {
     #[test]
     fn the_boot_picture_is_readable() {
         let boot = Boot::DEFAULT;
-        assert!(contrast_ratio(boot.wordmark_color(), boot.background()) >= 4.5);
+        let mark = boot.wordmark_colors();
+        assert!(contrast_ratio(mark.ink, boot.background()) >= 4.5);
+        assert!(contrast_ratio(mark.ring, boot.background()) >= 3.0);
+        assert!(contrast_ratio(mark.top, boot.background()) >= 3.0);
         assert!(contrast_ratio(boot.bar_color(), boot.background()) >= 3.0);
         assert!(boot.bar_piece < boot.bar_width);
     }
@@ -180,7 +177,7 @@ mod tests {
         for height in [720, 768] {
             let free = (height - stack) as f32;
             let clock_top = (free * lock.top_share).round() as i32;
-            let wordmark_bottom = login.wordmark_top + login.wordmark_size.ceil() as i32;
+            let wordmark_bottom = login.wordmark_top + login.wordmark_height.ceil() as i32;
             assert!(
                 wordmark_bottom < clock_top,
                 "{height}: {wordmark_bottom} ≥ {clock_top}"
@@ -194,6 +191,6 @@ mod tests {
         let login = Login::DEFAULT;
         assert!(login.switch_size <= LockScreen::DEFAULT.avatar_size);
         assert!(login.switch_icon_size as i32 <= login.switch_size);
-        assert!(Boot::DEFAULT.wordmark_size > login.wordmark_size);
+        assert!(Boot::DEFAULT.wordmark_height > login.wordmark_height);
     }
 }

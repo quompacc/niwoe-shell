@@ -11,6 +11,7 @@
 
 pub mod artwork;
 pub mod auth_dialog;
+pub mod brand;
 pub mod chrome;
 pub mod color;
 pub mod control_center;
@@ -34,6 +35,7 @@ pub mod window_picker;
 
 pub use artwork::Artwork;
 pub use auth_dialog::AuthDialog;
+pub use brand::{Brand, BrandColors, Mark};
 pub use chrome::{
     Calendar, Launcher, Mask, Panel, QuickSettings, Scrollbar, Settings, WindowChrome,
     WorkspaceSwitcher,

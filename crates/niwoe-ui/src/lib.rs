@@ -4,6 +4,7 @@
 //! This crate currently provides module skeletons and dependency smoke tests only.
 //! Render-loop contracts forbid heap allocation and clone-heavy hot-path logic.
 
+pub mod brand;
 pub mod effect;
 pub mod event;
 pub mod paint;

@@ -89,7 +89,7 @@ fn status_icon_tint_preserves_alpha_and_uses_premultiplied_theme_color() {
 
 use niwoe_config::panel_preferences::PanelModule;
 
-const DEFAULT_MODULES: [PanelModule; 2] = [PanelModule::Tray, PanelModule::Status];
+pub(super) const DEFAULT_MODULES: [PanelModule; 2] = [PanelModule::Tray, PanelModule::Status];
 
 fn entries(total: u8) -> Vec<crate::wayland::WorkspaceEntry> {
     (1..=total)

@@ -2,8 +2,7 @@
 //! (shell, ui widgets, lock screen, polkit agent) references a single copy
 //! instead of embedding its own. See the design-tokens audit (2026-06-04).
 //!
-//! The wordmark NIWOE on the boot splash and the login is set in Inter
-//! semibold (`Boot::wordmark_family`), found through fontconfig.
+//! The wordmark NIWOE is no text: it is drawn from `Brand::WORDMARK`.
 
 /// Adwaita Sans Regular — the NIWOE desktop UI typeface.
 pub const ADWAITA_SANS_REGULAR: &[u8] = include_bytes!("../assets/fonts/AdwaitaSans-Regular.ttf");

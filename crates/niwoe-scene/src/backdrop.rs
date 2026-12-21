@@ -159,9 +159,21 @@ pub fn backdrop_in(bg: &Pixmap, x: i32, y: i32, w: i32, h: i32) -> Backdrop {
     Backdrop::Blurred { darkest, brightest }
 }
 
-/// The grey level with the same luminance as `(r, g, b)`.
+/// The grey level with the same luminance as `(r, g, b)`: WCAG's relative
+/// luminance (linear light, 0 to 1, as `contrast_ratio` and the shell's
+/// `niwoe_wallpaper::backdrop_of` take it), encoded back to sRGB.
+/// (`niwoe_tokens::relative_luminance` is a 0..255 luma for picking a
+/// foreground; with it every colour came out as 255.)
 fn grey_level(r: u8, g: u8, b: u8) -> u8 {
-    let lum = niwoe_tokens::relative_luminance(Color::rgb(r, g, b));
+    let linear = |v: u8| {
+        let s = v as f32 / 255.0;
+        if s <= 0.04045 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let lum = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
     let s = if lum <= 0.003_130_8 {
         lum * 12.92
     } else {
@@ -230,5 +242,26 @@ mod tests {
             }
         );
         assert_eq!(backdrop_in(&bg, 20, 20, 4, 4), Backdrop::Unblurred);
+    }
+
+    #[test]
+    fn greys_keep_their_level_and_colours_their_luminance() {
+        for level in [0, 11, 64, 128, 200, 255] {
+            assert_eq!(grey_level(level, level, level), level);
+        }
+        // The dark base of the dark mode is dark, a pure green brighter
+        // than a pure blue of the same value.
+        let base = Palette::DARK.background;
+        assert!(grey_level(base.r, base.g, base.b) < 20);
+        assert!(grey_level(0, 200, 0) > grey_level(0, 0, 200));
+        let mut bg = Pixmap::new(8, 8).unwrap();
+        bg.fill(tiny_skia::Color::from_rgba8(40, 40, 40, 255));
+        assert_eq!(
+            backdrop_in(&bg, 0, 0, 8, 8),
+            Backdrop::Blurred {
+                darkest: 40,
+                brightest: 40
+            }
+        );
     }
 }
