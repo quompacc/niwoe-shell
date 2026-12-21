@@ -438,10 +438,26 @@ Entwurf „NIWOE Store im Hub“ (21.12.2026), gebaut am 21.12.2026.
   Hauptpille Akzent mit `on_accent`, „Installiert“ und „signiert“ in
   `success`, „nicht signiert“ in `warning`. Text-Verweise im Akzent ohne
   Pille, unter dem Zeiger mit leichter Akzentfläche.
-- Programme ohne installiertes Symbol zeigen ihren Anfangsbuchstaben; es
-  werden keine Bilder aus dem Netz geladen.
+- Symbole: installierte Programme mit dem Symbol des Icon-Themes, sonst
+  das Symbol aus den Katalogdaten (`/usr/share/niwoe/catalog/icons`), sonst
+  der Anfangsbuchstabe. Gerastert im Hintergrund beim ersten Zeigen und
+  begrenzt gemerkt; bis dahin der Buchstabe. Es werden keine Bilder aus
+  dem Netz geladen.
+- Detailseite (21.12.2026): Kopf mit Symbol, Name, deutscher
+  Kurzbeschreibung, Quelle („signiert“) und dem Hauptknopf
+  (`Store.main_action_height`, wie im Entwurf). Darunter links die lange
+  Beschreibung aus den Katalogdaten (Absätze, Aufzählungen) und „Mehr aus
+  <Kategorie>“ mit weiteren Programmen derselben Kategorie, so viele wie
+  passen; rechts die Fakten in einer ruhigen Fläche (Version, Größe,
+  Lizenz, Kategorie, Paket, nachgezogene Pakete) und „Webseite des
+  Projekts ›“. Die Beschreibung hat Vorrang; sie wird nur gekürzt, wenn
+  sie höher als die ganze Spalte ist. **Nur deutsche Texte:** Gibt es
+  keine deutsche Langbeschreibung, steht keine da (kein englischer Text,
+  auch nicht die Kurzbeschreibung des Pakets), nichts doppelt.
 - Nichts Unbekanntes wird erfunden: fehlt ein Wert, steht „–“, beim Laden
   „…“. Keine Bildschirmfotos, solange es keine Daten dafür gibt.
+- Namen stehen in der normalen Stärke: Die Shell hat nur eine Schriftstärke
+  (offener Punkt „Zweite Inter-Stärke“); der Entwurf zeigt halbfett.
 - Ein laufender Auftrag sperrt alle anderen „Installieren“/„Entfernen“
   (ohne Kennung, gedämpft); auf der Detailseite stehen Phase und Balken.
 

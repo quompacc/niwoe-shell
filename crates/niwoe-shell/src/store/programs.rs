@@ -177,6 +177,14 @@ pub(crate) fn search<'a>(
     hits.into_iter().map(|(p, hit)| (p, hit.matched)).collect()
 }
 
+/// Other programs of `program`'s category for its page, in the
+/// catalogue's order (the recommended and popular ones come first there).
+pub(crate) fn similar<'a>(programs: &'a [Program], program: &Program) -> Vec<&'a Program> {
+    shown(programs)
+        .filter(|p| p.category == program.category && p.package != program.package)
+        .collect()
+}
+
 pub(crate) fn find<'a>(programs: &'a [Program], package: &str) -> Option<&'a Program> {
     programs.iter().find(|p| p.package == package)
 }

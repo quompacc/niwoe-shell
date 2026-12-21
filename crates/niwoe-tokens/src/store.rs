@@ -25,10 +25,15 @@ pub struct Store {
     /// The pill of "Installieren": height and side padding.
     pub action_height: i32,
     pub action_pad: i32,
-    /// The program's page: its icon square, the facts' height and columns.
+    /// The program's page: its icon square, the main action's height (as
+    /// in the draft), the facts' column and the height of one fact.
     pub detail_icon_size: i32,
-    pub fact_height: i32,
-    pub fact_columns: i32,
+    pub main_action_height: i32,
+    pub facts_width: i32,
+    pub fact_row_height: i32,
+    /// Extra room between the lines and the paragraphs of a description.
+    pub line_gap: i32,
+    pub paragraph_gap: i32,
     /// The count beside "Aktualisierungen" in the sidebar.
     pub badge_size: i32,
 }
@@ -49,8 +54,11 @@ impl Store {
         action_height: 32,
         action_pad: 14,
         detail_icon_size: 72,
-        fact_height: 58,
-        fact_columns: 4,
+        main_action_height: 44,
+        facts_width: 280,
+        fact_row_height: 36,
+        line_gap: 8,
+        paragraph_gap: 8,
         badge_size: 18,
     };
 }

@@ -1,5 +1,6 @@
 //! Building blocks for lists of things: a row and a tile for one item, an
-//! action pill, a caps heading, a progress bar, a fact box and a pager.
+//! action pill, a caps heading, a progress bar, a list of facts, a block
+//! of wrapped text and a pager.
 //! Made for the store "Programme" and kept free of it, so other lists (the
 //! file dialog) draw items the same way.
 //!
@@ -575,7 +576,10 @@ impl Widget for ItemTile {
 #[path = "collection_parts.rs"]
 mod parts;
 use parts::paint_progress;
-pub use parts::{cell_width, grid, pager, Fact, ProgressBar, SectionLabel, TextLine};
+pub use parts::{cell_width, grid, pager, ProgressBar, SectionLabel, TextLine};
+#[path = "collection_text.rs"]
+mod text;
+pub use text::{lines_height, wrap_paragraphs, FactList, TextBlock, WrappedLine};
 
 #[cfg(test)]
 #[path = "collection_tests.rs"]

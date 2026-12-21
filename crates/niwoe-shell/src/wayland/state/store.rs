@@ -123,6 +123,19 @@ impl NiwoeShell {
                 }
                 return;
             }
+            StoreAction::Similar(index) => {
+                let package = detail.and_then(|d| {
+                    let programs = &self.store.programs;
+                    let program = crate::store::programs::find(programs, &d)?;
+                    crate::store::programs::similar(programs, program)
+                        .get(index)
+                        .map(|p| p.package.clone())
+                });
+                if let Some(package) = package {
+                    self.open_store_program(qh, &package);
+                }
+                return;
+            }
             StoreAction::Act(index) => {
                 if let Some(package) = self.store_item(index) {
                     crate::updates::install_package(&package);
@@ -157,11 +170,15 @@ impl NiwoeShell {
                 return;
             }
             StoreAction::Homepage => {
-                let homepage = detail.and_then(|p| match self.store.details.get(&p) {
-                    Some(crate::store::scan::DetailState::Ready(d)) => Some(d.homepage.clone()),
-                    _ => None,
+                let homepage = detail.and_then(|package| {
+                    let program = crate::store::programs::find(&self.store.programs, &package)?;
+                    let known = match self.store.details.get(&package) {
+                        Some(crate::store::scan::DetailState::Ready(d)) => Some(d),
+                        _ => None,
+                    };
+                    crate::store_view::homepage(program, known).map(str::to_string)
                 });
-                if let Some(url) = homepage.filter(|u| u.starts_with("https://") || u.starts_with("http://")) {
+                if let Some(url) = homepage {
                     let mut cmd = std::process::Command::new("xdg-open");
                     cmd.arg(url);
                     crate::spawn::detached_logged(cmd, "xdg-open");

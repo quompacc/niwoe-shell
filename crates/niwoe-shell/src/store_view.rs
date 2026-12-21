@@ -9,6 +9,9 @@
 
 #[path = "store_view/detail.rs"]
 mod detail;
+#[path = "store_view/detail_body.rs"]
+mod detail_body;
+pub(crate) use detail_body::homepage;
 #[path = "store_view/ids.rs"]
 pub(crate) mod ids;
 #[path = "store_view/lists.rs"]

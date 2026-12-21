@@ -7,6 +7,7 @@ use std::sync::OnceLock;
 const ITEM_IDS: usize = 384;
 const OPEN_PREFIX: &str = "store-open-";
 const ACT_PREFIX: &str = "store-act-";
+const SIMILAR_PREFIX: &str = "store-similar-";
 
 pub(crate) const INSTALL: &str = "store-install";
 pub(crate) const REMOVE: &str = "store-remove";
@@ -24,6 +25,8 @@ pub(crate) enum StoreAction {
     Open(usize),
     /// The n-th item's own action: install it.
     Act(usize),
+    /// On a program's page: open the n-th of its similar programs.
+    Similar(usize),
     Install,
     Remove,
     Launch,
@@ -56,6 +59,11 @@ pub(crate) fn act_id(index: usize) -> Option<&'static str> {
     table(&IDS, ACT_PREFIX).get(index).copied()
 }
 
+pub(crate) fn similar_id(index: usize) -> Option<&'static str> {
+    static IDS: OnceLock<Vec<&'static str>> = OnceLock::new();
+    table(&IDS, SIMILAR_PREFIX).get(index).copied()
+}
+
 pub(crate) fn action_for_id(id: &str) -> Option<StoreAction> {
     let indexed = |prefix: &str| id.strip_prefix(prefix)?.parse::<usize>().ok();
     if let Some(i) = indexed(OPEN_PREFIX) {
@@ -63,6 +71,9 @@ pub(crate) fn action_for_id(id: &str) -> Option<StoreAction> {
     }
     if let Some(i) = indexed(ACT_PREFIX) {
         return Some(StoreAction::Act(i));
+    }
+    if let Some(i) = indexed(SIMILAR_PREFIX) {
+        return Some(StoreAction::Similar(i));
     }
     Some(match id {
         INSTALL => StoreAction::Install,
@@ -91,6 +102,10 @@ mod tests {
             Some(StoreAction::Open(12))
         );
         assert_eq!(action_for_id("store-act-3"), Some(StoreAction::Act(3)));
+        assert_eq!(
+            action_for_id(similar_id(2).unwrap()),
+            Some(StoreAction::Similar(2))
+        );
         assert_eq!(
             action_for_id(PAGE_NEXT),
             Some(StoreAction::Page { forward: true })

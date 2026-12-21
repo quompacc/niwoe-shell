@@ -1,15 +1,14 @@
-//! A program's page: its mark, name, summary and source ("signiert"), the
-//! one main action, the facts, the description and where it comes from.
-//! Its details are fetched once when the page opens (`store::scan`).
-use super::{ids, mark, spacer, symbol, Inner, StoreState, S};
+//! A program's page: its mark, name, German summary and source
+//! ("signiert") with the one main action; below it the body
+//! (`detail_body`): description, more of the category, the facts. Its
+//! details are fetched once when the page opens (`store::scan`).
+use super::{detail_body, ids, mark, spacer, symbol, Inner, StoreState, S};
 use crate::store::scan::DetailState;
 use crate::store::Program;
 use crate::updates::text;
 use niwoe_tokens::{Controls, Spacing, Typography};
 use niwoe_ui::effect::{measure_text, paint_image_contain, paint_text, truncate_to_fit, Symbol};
-use niwoe_ui::widget::collection::{
-    cell_width, grid, ActionButton, Fact, Mark, ProgressBar, SectionLabel, TextLine,
-};
+use niwoe_ui::widget::collection::{ActionButton, Mark, ProgressBar, TextLine};
 use niwoe_ui::{
     style::Color, ui_length, widget::Container, widget::Widget, AlignItems, FlexDirection, Rect,
     Theme, UiSize, WidgetState, WidgetStyle,
@@ -77,6 +76,10 @@ pub(super) fn build(
             (format!("{label}, nicht signiert"), false)
         }
     });
+    // The head's buttons are as tall as in the draft.
+    for action in &mut actions {
+        action.height = S.main_action_height;
+    }
     let actions_w: i32 = actions.iter().map(ActionButton::width).sum::<i32>()
         + Spacing::DEFAULT.sm * actions.len().saturating_sub(1) as i32;
     let actions_w = actions_w.max(measure_text(&note, CAPTION).0);
@@ -153,104 +156,16 @@ pub(super) fn build(
         used += S.item_gap + BODY as i32 + Spacing::DEFAULT.md;
     }
 
-    // The facts.
-    let waiting = if loading { "…" } else { "–" };
-    let version = program
-        .installed
-        .as_deref()
-        .or(detail.map(|d| d.version.as_str()).filter(|v| !v.is_empty()))
-        .or(program.available.as_deref())
-        .unwrap_or(waiting)
-        .to_string();
-    let size = detail
-        .filter(|d| d.installed_size > 0)
-        .map_or_else(|| waiting.to_string(), |d| text::size(d.installed_size));
-    let license = detail
-        .map(|d| d.license.as_str())
-        .filter(|l| !l.is_empty())
-        .unwrap_or(waiting)
-        .to_string();
-    let fact_w = cell_width(inner.width, S.fact_columns, S.item_gap);
-    let size_label = if program.is_installed() {
-        "Belegt"
-    } else {
-        "Belegt nach der Installation"
-    };
-    let facts: Vec<Box<dyn Widget>> = vec![
-        Box::new(Fact::new("Version", &version, fact_w)),
-        Box::new(Fact::new(size_label, &size, fact_w)),
-        Box::new(Fact::new("Lizenz", &license, fact_w)),
-        Box::new(Fact::new("Kategorie", program.category.label(), fact_w)),
-    ];
     out.push(spacer(S.section_gap));
-    out.push(Box::new(grid(
-        S.fact_columns as usize,
-        S.item_gap,
-        0,
-        facts,
-    )));
-    used += S.section_gap + S.fact_height;
-
-    // The description: the catalogue's words, then the package's own.
-    out.push(spacer(S.section_gap));
-    out.push(Box::new(SectionLabel::new("Beschreibung", inner.width)));
-    out.push(spacer(S.label_gap));
-    out.push(Box::new(TextLine::new(
-        &program.summary,
-        inner.width,
-        false,
-        false,
-    )));
-    used += S.section_gap + S.label_height + S.label_gap + BODY as i32 + Spacing::DEFAULT.md;
-    if let Some(d) =
-        detail.filter(|d| !d.description.is_empty() && d.description != program.summary)
-    {
-        out.push(Box::new(TextLine::new(
-            &format!("Aus dem Paket: {}", d.description),
-            inner.width,
-            false,
-            true,
-        )));
-        used += BODY as i32 + Spacing::DEFAULT.md;
-    }
-
-    // At the bottom: the package, what it brings along, the project's page.
-    let mut facts = format!("Paket: {}", program.package);
-    if let Some(plan) = detail.and_then(|d| d.plan).filter(|p| p.extra > 0) {
-        facts.push_str(&match plan.extra {
-            1 => "   ·   Zieht 1 weiteres Paket nach".to_string(),
-            n => format!("   ·   Zieht {n} weitere Pakete nach"),
-        });
-    }
-    let mut footer: Vec<Box<dyn Widget>> = Vec::new();
-    let link = detail
-        .filter(|d| d.homepage.starts_with("https://") || d.homepage.starts_with("http://"))
-        .map(|_| ActionButton::link(Some(ids::HOMEPAGE), "Webseite des Projekts ›"));
-    let link_w = link.as_ref().map_or(0, ActionButton::width);
-    footer.push(Box::new(TextLine::new(
-        &facts,
-        inner.width - link_w - S.item_gap,
-        true,
-        true,
-    )));
-    if let Some(link) = link {
-        footer.push(Box::new(link));
-    }
-    out.push(spacer(
-        (inner.height - used - S.action_height).max(S.section_gap),
+    used += S.section_gap;
+    out.push(detail_body::build(
+        program,
+        detail,
+        loading,
+        (inner.width, inner.height - used),
+        state,
+        theme,
     ));
-    out.push(Box::new(Container::new(
-        WidgetStyle {
-            flex_direction: FlexDirection::Row,
-            align_items: Some(AlignItems::Center),
-            gap: UiSize {
-                width: ui_length(S.item_gap as f32),
-                height: ui_length(0.0_f32),
-            },
-            ..Default::default()
-        },
-        footer,
-    )));
     out
 }
 

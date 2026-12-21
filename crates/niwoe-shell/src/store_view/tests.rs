@@ -20,6 +20,22 @@ fn light() -> ThemeConfig {
     t
 }
 
+/// Generated data: a long German description for GIMP, an English one
+/// for Krita (not shown).
+fn extra() -> niwoe_catalog::extra::Data {
+    let tsv = "gimp\thttps://www.gimp.org/\tCC0-1.0\tGIMP ist ein freies Programm zur \
+               Bearbeitung von Fotos und Bildern. Es eignet sich zum Retuschieren, für \
+               Collagen und zum Malen, mit Ebenen, Masken und vielen Filtern.\\n• Ebenen, \
+               Masken und Kanäle\\n• Werkzeuge zum Auswählen, Freistellen und Retuschieren\\n\
+               • Liest und schreibt viele Formate, auch Photoshop-Dateien\\nMit Erweiterungen \
+               in Python und Scheme lässt es sich an eigene Arbeitsabläufe anpassen.\tde\n\
+               krita\thttps://krita.org/\tCC0-1.0\tKrita is a painting program.\ten\n";
+    niwoe_catalog::extra::Data {
+        details: niwoe_catalog::extra::parse_details(tsv),
+        icons: Default::default(),
+    }
+}
+
 /// The whole catalogue in the repository, Firefox and Thunderbird
 /// installed with their desktop entries.
 fn ui(section: crate::store::Section) -> crate::store::StoreUi {
@@ -44,6 +60,7 @@ fn ui(section: crate::store::Section) -> crate::store::StoreUi {
         installed,
         owners,
         repositories: vec![("https://repo-de.voidlinux.org/current".into(), true)],
+        extra: std::sync::Arc::new(extra()),
         ..Default::default()
     };
     let apps: Vec<DesktopApp> = [("firefox", "Firefox"), ("thunderbird", "Thunderbird")]
@@ -132,6 +149,7 @@ fn pages() -> Vec<(&'static str, crate::store::StoreUi, View)> {
         ("detail-gimp", detail("gimp"), View::default()),
         ("detail-firefox", detail("firefox"), View::default()),
         ("detail-laedt", detail("krita"), View::default()),
+        ("detail-ohne-text", detail("inkscape"), View::default()),
         ("detail-installiert-gerade", detail("gimp"), running("gimp")),
         (
             "entdecken-beschaeftigt",
@@ -229,6 +247,13 @@ fn pages_offer_what_one_can_do() {
 
     let gimp = ids("detail-gimp");
     assert!(gimp.contains(&ids::INSTALL) && gimp.contains(&ids::HOMEPAGE));
+    // More of the category below the description.
+    assert!(gimp.contains(&ids::similar_id(0).unwrap()));
+    // Krita's description is English: none is shown, more programs are.
+    let krita = ids("detail-laedt");
+    assert!(krita.contains(&ids::similar_id(3).unwrap()));
+    // Its homepage comes from the generated data while xbps is asked.
+    assert!(krita.contains(&ids::HOMEPAGE));
     assert!(!gimp.contains(&ids::REMOVE));
     let firefox = ids("detail-firefox");
     assert!(firefox.contains(&ids::REMOVE) && firefox.contains(&ids::LAUNCH));

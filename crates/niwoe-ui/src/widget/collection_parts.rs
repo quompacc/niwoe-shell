@@ -1,6 +1,6 @@
-//! The smaller parts of [`super`]: bar, caps heading, text line, fact box,
-//! grid and pager.
-use super::{fill, text_in, ActionButton, Container, Widget, BODY, CAPTION, GAP, H, S};
+//! The smaller parts of [`super`]: bar, caps heading, text line, grid and
+//! pager.
+use super::{fill, text_in, ActionButton, Container, Widget, BODY, CAPTION, GAP, S};
 use crate::effect::truncate_to_fit;
 use crate::{ui_length, Rect, Theme, UiSize, WidgetState, WidgetStyle};
 use niwoe_tokens::{Controls, Spacing};
@@ -115,70 +115,6 @@ impl Widget for TextLine {
         let p = theme.palette;
         let color = if self.dim { p.text_dim } else { p.text };
         text_in(canvas, &self.text, area.x, area, self.size, color);
-    }
-}
-
-/// A small box with a label above a value ("Version", "1.2_1").
-pub struct Fact {
-    label: &'static str,
-    value: Box<str>,
-    width: i32,
-}
-
-impl Fact {
-    pub fn new(label: &'static str, value: &str, width: i32) -> Self {
-        Self {
-            label,
-            value: truncate_to_fit(value, width - S.item_pad * 2, BODY).into(),
-            width,
-        }
-    }
-}
-
-impl Widget for Fact {
-    fn style(&self) -> WidgetStyle {
-        WidgetStyle {
-            flex_shrink: 0.0,
-            size: UiSize {
-                width: ui_length(self.width as f32),
-                height: ui_length(S.fact_height as f32),
-            },
-            ..Default::default()
-        }
-    }
-    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _: WidgetState) {
-        fill(canvas, area, theme.palette.surface, H.row_radius);
-        let inner = Rect {
-            x: area.x + S.item_pad,
-            width: area.width - S.item_pad * 2,
-            ..area
-        };
-        let label = Rect {
-            y: area.y + Spacing::DEFAULT.sm,
-            height: CAPTION as i32 + Spacing::DEFAULT.sm,
-            ..inner
-        };
-        let value = Rect {
-            y: label.y + label.height,
-            height: BODY as i32 + Spacing::DEFAULT.md,
-            ..inner
-        };
-        text_in(
-            canvas,
-            self.label,
-            inner.x,
-            label,
-            CAPTION,
-            theme.palette.text_dim,
-        );
-        text_in(
-            canvas,
-            &self.value,
-            inner.x,
-            value,
-            BODY,
-            theme.palette.text,
-        );
     }
 }
 
