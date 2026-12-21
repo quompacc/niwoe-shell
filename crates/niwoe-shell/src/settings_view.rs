@@ -545,6 +545,10 @@ include!("settings_view/draw.rs");
 mod layout_tests;
 
 #[cfg(test)]
+#[path = "settings_view/about_tests.rs"]
+mod about_tests;
+
+#[cfg(test)]
 #[path = "settings_view/card_tests.rs"]
 mod card_tests;
 

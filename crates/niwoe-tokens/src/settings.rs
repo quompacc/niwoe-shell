@@ -46,6 +46,9 @@ pub struct Settings {
     pub cursor_size_width: i32,
     pub device_control_width: i32,
     pub volume_preset_width: i32,
+    /// The wordmark at the top of "Übersicht" (DESIGN.md, "Marke": "Über"):
+    /// the height of its ink.
+    pub about_wordmark_height: i32,
     /// Internal settings cards are opaque like the archived reference.
     pub card_alpha: u8,
     /// Navigation-band opacity; Settings must not expose launcher blur.
@@ -103,6 +106,7 @@ impl Settings {
         cursor_size_width: 160,
         device_control_width: 160,
         volume_preset_width: 104,
+        about_wordmark_height: 28,
         card_alpha: 255,
         sidebar_alpha: 255,
         search_alpha: 255,
