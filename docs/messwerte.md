@@ -441,5 +441,20 @@ Modus über dunklen Stellen eines eigenen Bilds zu dünn.
 | Katalog | 115 Programme, 8 Kategorien |
 | Paketlesen ohne Root (aus dem Plan) | `-Rs` mit Filter 0,14 s, `-o *.desktop` 0,6 s, Detail 0,1 + 0,12 s |
 
+### Zweite Runde: Katalog mit Symbolen und Texten (21.12.2026, VM, Release-Build)
+
+| Wert | Messung |
+|---|---|
+| Katalogdaten in der VM | `details.tsv` 97 Zeilen, 113 Symbole (83 SVG, 30 PNG), 3,1 MB |
+| Shell-CPU im Leerlauf, 60 s, Store offen (Grafik, 13 Symbole), Zeiger still | 0 Ticks (zweimal gemessen) |
+| Shell-Speicher Store offen, Hauptprozess (RSS / PSS anonym) | 75,9 MB / 15,4 MB |
+| Shell-CPU im Leerlauf, 60 s, Store und Hub zu | 1 Tick (10 ms) |
+| Shell-Speicher Store zu (RSS / PSS anonym) | 34,2 MB / 5,3 MB |
+
+RSS bei offenem Store höher als in der ersten Runde (58,0 MB): größerer
+Puffer der Programmseite und die gerasterten Symbole; der anonyme Anteil
+ist gleich geblieben, der Rest ist geteilter Speicher (Puffer). Nicht
+gemessen: Symbole beim ersten Rastern (Dauer je Symbol).
+
 Offscreen-Bilder aller Store-Seiten in beiden Modi und zwei Größen:
 `NIWOE_STORE_PREVIEW=dir cargo test -p niwoe-shell store_view`.

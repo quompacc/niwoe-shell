@@ -165,6 +165,68 @@ Modus und wurde nicht geändert. Ergebnis je Punkt:
   Durchsicht des Nutzers. Stand, Abweichungen und offene Fragen unter
   „Store „Programme“: gebaut“.
 
+- **Store, zweite Runde gebaut und in der VM gesehen** (21.12.2026, nach
+  der Rückmeldung des Nutzers „Der store ist nur als kleine
+  schriftandeutung oben im hub … Es nur die passwort abfrage kommen“),
+  wartet auf seine Durchsicht. Siehe „Store, zweite Runde“.
+
+## Store, zweite Runde (21.12.2026)
+
+- **Einstieg im Hub:** Karte „Store“ unten in der Spalte „Offene Fenster“
+  (Variante V3), Höhe 72, Glas-Kissen mit Tüten-Symbol, Titel, Zeile
+  „Neue Programme entdecken“ bzw. „N Aktualisierungen bereit“, Pfeil. Die
+  Fensterliste zeigt dafür 2 statt 3 Zeilen. Tab: Kacheln, Alle Programme,
+  Fenster, Alle Fenster, Store, Einstellungen. Verworfen: V1 Kachel neben
+  den angehefteten Programmen (vermischt Store und Programme), V2 Band unter
+  dem Hub (Hub 88 px höher, Pille wirkt wie Werbung). Bilder aller drei
+  Varianten in beiden Modi (Scratchpad, flüchtig):
+  `/tmp/claude-1000/s/463468236157/scratchpad/store2/einstieg/`
+  (`v1-kachel-*`, `v2-band-*`, `v3-karte-*`, `*-bild.png` auf dem
+  Hintergrund).
+- **Passwortdialog:** ohne Block „Befehl/Aktion“, für alle Aktionen. Bleibt:
+  Titel, „Anmelden als …“, die Nachricht von polkit (mit Paketnamen),
+  Passwort, Fehlerzeile. Ohne Nachricht: „Für diese Änderung am System ist
+  das Passwort eines Administrators nötig.“
+- **Katalogdaten:** `niwoe_catalog::extra` lädt `details.tsv` und `icons/`
+  aus `/usr/share/niwoe/catalog/` (oder `NIWOE_CATALOG_DIR`) im
+  Hintergrund-Scan. Grenzen: Datei 8 MiB, Text 1200 Zeichen, 24 Absätze,
+  Steuerzeichen raus, nur http(s)-Webseiten. Symbole werden erst beim
+  Zeigen gerastert (eigener Faden), höchstens 384 im Speicher.
+- **Nur deutsche Texte:** Eine englische Langbeschreibung wird nicht
+  gezeigt (lieber keine als eine englische); die englische Kurzzeile
+  „Aus dem Paket: …“ ist weg. In der VM: 59 deutsch, 38 englisch (nicht
+  gezeigt), 18 ohne.
+- **Programmseite:** Kopf (Symbol, Name, Kurztext, „signiert“, Hauptknopf
+  44 px hoch), links „Beschreibung“ (hat Vorrang) und „Mehr aus
+  <Kategorie>“, rechts Fakten (Version, Größe/Belegt, Lizenz, Kategorie,
+  Paket, Bringt mit) und „Webseite des Projekts ›“.
+- **Aktualisierungen:** Tafel „Updates“ des Entwurfs. Kopf mit Zahl und
+  Zeit, „Jetzt prüfen“, „Alle aktualisieren“; „Wird aktualisiert“ mit dem
+  Paket, an dem der Dienst arbeitet; die anderen unter „Warten“. Der
+  Prozentwert gilt für den ganzen Lauf, der Dienst meldet keinen
+  Fortschritt je Paket. Store-Aufträge erscheinen als „Wird installiert“
+  bzw. „Wird entfernt“ und danach als Ergebnis. „Jetzt prüfen“ nimmt das
+  alte Ergebnis weg. Nach einem Update von `niwoe-pkgd` (und den anderen
+  Teilen außerhalb der Sitzung) kein „Abmelden nötig“ mehr.
+- **Namen nicht halbfett:** Im Repo gibt es nur eine Schriftstärke
+  (Punkt 12 „Zweite Inter-Stärke“ offen); keine Schrift ergänzt.
+
+**In der VM gesehen** (Release-Build aus dem Void-Container, voller Katalog
+des Katalog-Agenten unter `/usr/share/niwoe/catalog/`, Bilder unter
+`/tmp/claude-1000/s/463468236157/scratchpad/store2/vm/`): Karte im Hub,
+Store per Klick, Symbole in Listen, Raster und Hub-Suche, GIMP ohne
+Beschreibung (englisch), Inkscape und Minen mit deutschem Text,
+gnome-mines installiert (Dialog nur mit Passwort, Nachricht mit
+„gnome-mines“) und wieder entfernt, Ergebnis beider Aufträge auf der Seite
+„Aktualisierungen“, „Jetzt prüfen“, Protokoll. Das Kernel-Update wurde
+nicht installiert.
+**Nicht gesehen:** „Wird installiert/entfernt“ und „Wird aktualisiert“
+mit Balken live (die Aufträge waren in unter 2 s fertig; nur offscreen),
+der dunkle Modus in der VM (nur offscreen), echte Hardware.
+**Aufgefallen:** Das HandBrake-Symbol (SVG mit eingebettetem PNG) wirkt
+blass; der Test `control::tests::only_one_shell_holds_the_socket_lock`
+schlug lokal einmal fehl und lief danach zweimal durch (alt, unabhängig).
+
 ## Store „Programme“: Plan (21.12.2026)
 
 Freigabe des Nutzers nach der Abnahme von Phase 5. Vorlage: Entwurf „NIWOE
@@ -293,10 +355,8 @@ Nutzer).
 
 **Abweichungen vom Entwurf:**
 
-1. „Aktualisierungen“ ist die alte Seite (Knöpfe, Snapshot-Zeile,
-   Protokoll), nicht die neue Tafel mit Zahl im Kopf, „Wird aktualisiert“
-   und Warteliste. Logik ist dieselbe; das Aussehen nachzuziehen ist ein
-   eigener Schritt.
+1. (Erledigt in der zweiten Runde: „Aktualisierungen“ ist jetzt die Tafel
+   des Entwurfs.)
 2. Keine Bildschirmfotos (Annahme 3).
 3. Hub-Suche: kein „Strg+Enter installiert“; Enter öffnet die Seite, die
    Pille „Installieren“ auf der Zeile installiert per Klick.
@@ -306,9 +366,9 @@ Nutzer).
 **Offen für den Nutzer:** Annahmen 1–4 oben; ob die neue
 Aktualisierungen-Tafel gebaut werden soll; ob „Store ›“ im Hub bleibt.
 
-**Neu gesehen bei A/B, offen:** Die Seite „Updates“ zeigt Aufträge anderer
-Programme nicht an; das alte Ergebnis bleibt nach „Jetzt prüfen“ stehen;
-nach einem Update von `niwoe-pkgd` erscheint unnötig „Abmelden“; der Dienst
+**Neu gesehen bei A/B, offen:** (Erledigt in der zweiten Runde: Aufträge
+anderer Programme auf der Seite, altes Ergebnis nach „Jetzt prüfen“,
+„Abmelden“ nach `niwoe-pkgd`.) Der Dienst
 reicht `HTTP_PROXY` nicht an xbps weiter (niwoe-os); eine angefangene
 `.part`-Datei bleibt nach Abbruch im Cache; `linux6.18` 6.18.70 ist in der
 VM offen.
