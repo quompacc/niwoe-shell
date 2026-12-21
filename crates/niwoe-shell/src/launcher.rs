@@ -59,7 +59,7 @@ pub(crate) fn app_command(program: &str, args: &[String], terminal: bool) -> Opt
     };
     cmd.args(args)
         .env("XDG_SESSION_TYPE", "wayland")
-        .env("XDG_CURRENT_DESKTOP", "NIWOE")
+        .env("XDG_CURRENT_DESKTOP", crate::session_env::DESKTOP)
         .env("XDG_SESSION_DESKTOP", "niwoe")
         .env("DESKTOP_SESSION", "niwoe");
     if is_firefox_program(program) && env::var_os("MOZ_ENABLE_WAYLAND").is_none() {

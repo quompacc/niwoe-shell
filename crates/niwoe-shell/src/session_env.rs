@@ -7,6 +7,12 @@
 //!   from qt5ct and qt6ct.
 //! - `XDG_CONFIG_DIRS` starts with NIWOE's toolkit folder, where KDE
 //!   programs find `kdeglobals`. A user's own `~/.config/kdeglobals` wins.
+//! - `XDG_CURRENT_DESKTOP=NIWOE:niri` (niri itself says `niri`): gio and
+//!   the portal frontend read NIWOE's defaults (`niwoe-mimeapps.list`)
+//!   before niri's; `niri-portals.conf` still applies, as there is no
+//!   `niwoe-portals.conf`. Decision of the user (file dialog, way a).
+//! - `GTK_USE_PORTAL=1`: GTK 3 programs use the portal's file dialog
+//!   (NIWOE's) instead of their own.
 //!
 //! They reach programs three ways: niri passes them to everything it starts
 //! (`generated/environment.kdl`), D-Bus to the services it starts (the
@@ -41,6 +47,10 @@ pub(crate) fn cursor_vars() -> Vec<(&'static str, String)> {
     }
 }
 
+/// What the session calls itself: NIWOE first, niri for what knows only
+/// niri (its portal configuration).
+pub(crate) const DESKTOP: &str = "NIWOE:niri";
+
 /// The variables, worked out once per shell start.
 pub(crate) fn vars() -> &'static [(&'static str, String)] {
     static VARS: OnceLock<Vec<(&'static str, String)>> = OnceLock::new();
@@ -55,6 +65,8 @@ fn compute(config_dirs: Option<&str>, config_home: Option<&Path>) -> Vec<(&'stat
     let mut vars = vec![
         ("GSETTINGS_BACKEND", "keyfile".to_string()),
         ("QT_QPA_PLATFORMTHEME", "qt6ct".to_string()),
+        ("XDG_CURRENT_DESKTOP", DESKTOP.to_string()),
+        ("GTK_USE_PORTAL", "1".to_string()),
     ];
     if let Some(home) = config_home {
         let toolkit = crate::theme_export::toolkit_dir(home);
@@ -130,10 +142,16 @@ mod tests {
         let kdl = niri_kdl(&vars);
         assert!(kdl.contains("environment {\n    GSETTINGS_BACKEND \"keyfile\"\n"));
         assert!(kdl.contains("    QT_QPA_PLATFORMTHEME \"qt6ct\"\n"));
+        assert!(kdl.contains("    XDG_CURRENT_DESKTOP \"NIWOE:niri\"\n"));
         let args: Vec<_> = assignments(&vars).collect();
         assert_eq!(
             args,
-            ["GSETTINGS_BACKEND=keyfile", "QT_QPA_PLATFORMTHEME=qt6ct"]
+            [
+                "GSETTINGS_BACKEND=keyfile",
+                "QT_QPA_PLATFORMTHEME=qt6ct",
+                "XDG_CURRENT_DESKTOP=NIWOE:niri",
+                "GTK_USE_PORTAL=1"
+            ]
         );
     }
 }

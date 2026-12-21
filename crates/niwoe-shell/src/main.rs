@@ -308,7 +308,8 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
 /// runit and elogind, with no systemd --user manager, so this is the only
 /// step. Best-effort: without the tool nothing happens.
 fn activate_user_session() {
-    const VARS: &[&str] = &["WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"];
+    // XDG_CURRENT_DESKTOP comes with the session's own variables.
+    const VARS: &[&str] = &["WAYLAND_DISPLAY", "XDG_SESSION_TYPE"];
     let mut command = std::process::Command::new("dbus-update-activation-environment");
     command
         .args(VARS)

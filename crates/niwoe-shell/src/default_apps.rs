@@ -327,10 +327,10 @@ pub fn query_default(mime: &str) -> Option<String> {
         .map(|(id, _)| id)
 }
 
-/// The XDG folders as programs the shell starts see them: the shell runs
-/// under niri's `XDG_CURRENT_DESKTOP=niri` but starts programs with
-/// `NIWOE` (`launcher::app_command`), so the session's
-/// `niwoe-mimeapps.list` counts here too.
+/// The XDG folders as programs the shell starts see them
+/// (`XDG_CURRENT_DESKTOP=NIWOE:niri`, `session_env`): the session's
+/// `niwoe-mimeapps.list` counts here too, also when the shell itself was
+/// started before niri had the session's environment (first login).
 pub(crate) fn xdg_dirs() -> niwoe_mime::XdgDirs {
     niwoe_mime::XdgDirs::from_env().with_desktop(SESSION_DESKTOP)
 }
