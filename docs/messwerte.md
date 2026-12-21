@@ -488,3 +488,13 @@ Schritt 4: Ansicht „Öffnen“ (Liste, Raster, Orte, Filter).
 
 Nicht gemessen: Zeit bis zur ersten Zeile beim großen Ordner (sichtbar
 sofort, Zahlen der Unterordner kommen nach).
+
+Schritt 5: Speichern, Rückfrage, Ordner wählen.
+
+| Wert | Messung |
+|---|---|
+| RSS mit offenem Speichern-Dialog nach rund 15 Dialogen (Firefox, Papers, FeatherPad, Proben) | 29,7 MB |
+| RSS nach dem Schließen | 22,1 MB (Spitze 29,7 MB) |
+| CPU im Leerlauf, Speichern-Dialog offen, Zeiger still, 10 s | 0 Ticks |
+| Threads | 4 |
+| Abfrage bei niri beim Öffnen | eine (`Windows`), danach keine |

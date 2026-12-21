@@ -158,6 +158,96 @@ Offen:
   liegen in `~/Dokumente/Anleitungen` der VM.
 - `portal_probe` kann jetzt auch `open-folder`.
 
+## Eigener Dateidialog: Schritt 5 „Speichern“ gebaut (21.12.2026)
+
+Nach `PLAN.md`, Abschnitt 5, Schritt 5, und den Tafeln 04 (Speichern), 05
+(Rückfrage), 06 (Ordner wählen) und den Zuständen aus 09. Commits 273d1a3
+(Symbole Stift, Ordner mit Plus, Auswerfen), cd17e92 (Maße), bf7c6d7
+(Speichern, mehrere speichern, Ordner wählen), dazu die Nachbesserungen
+aus dem VM-Test.
+
+**In der VM ist der eigene Dateidialog jetzt aktiv:**
+`/etc/xdg-desktop-portal/niri-portals.conf` = `system/xdg-desktop-portal/
+niri-portals.conf` mit `FileChooser=niwoe;gtk;`. „Öffnen mit“
+(AppChooser) bleibt bis Schritt 8 beim GTK-Backend (Zeile entfernt, auch
+im Repo). Sicherung `niri-portals.conf.vor-schritt5`.
+
+- Speichern: Namensfeld oben mit `current_name` bzw. `current_file`
+  (Ordner und Name), Name ohne Endung vorausgewählt, ohne Vorschlag
+  „Unbenannt“ + Endung. Typ-Pille aus `filters` zeigt die Endung
+  („Text Files (.txt)“) und tauscht sie beim Wechsel, solange der Nutzer
+  keine eigene getippt hat; passt die vorgeschlagene Endung zum Typ
+  (.html bei „*.htm, *.html“), bleibt sie. GTK schickt Muster wie
+  `*.[tT][xX][tT]`, die werden als `.txt` gelesen.
+- Vorhandene Dateien sind blasser, ein Klick übernimmt den Namen,
+  Doppelklick speichert. Enter speichert (auf einem Ordner: öffnet ihn),
+  Tab wechselt zur Liste, Strg+Umschalt+N oder „Neuer Ordner“ legt eine
+  Zeile über der Liste an (Enter legt an und öffnet, Esc bricht ab).
+- Rückfrage beim Überschreiben als Karte über einem Schleier: Vorauswahl
+  „Beide behalten“ (Name (2).ext, aus „Name (2)“ wird „Name (3)“),
+  „Ersetzen“ in Fehlerfarbe, Abbrechen; Pfeile/Tab wechseln, Esc zurück.
+- Prüfungen: leer, „/“ (Vorschlag mit „-“), „.“/„..“, zu lang (255 Byte,
+  gekürzt), schreibgeschützter Ordner (Vorschlag „Persönlicher Ordner“).
+  Hinweis in Fehlerfarbe unten in der Liste mit Pille „Vorschlag
+  nehmen“, der Knopf „Speichern“ ist aus.
+- Zustände statt der Liste: „Kein Zugriff auf „X““, „„X“ gibt es nicht
+  mehr“ bzw. „Der USB-Stick ist nicht mehr da“ (unter `/run/media`,
+  Knöpfe „Erneut versuchen“, „Persönlicher Ordner“), „Dieser Ordner ist
+  leer“ (Speichern geht dort trotzdem).
+- Rechts „SPEICHERN IN“: Ordner, Pfad, Inhalt, freier Platz (statvfs),
+  Schreibrecht nur wenn nein. Ordner wählen: „GEWÄHLT“, Schreibrecht
+  ja/nein, Knopf „„X“ wählen“, Fußzeile „Ohne Markierung gilt der offene
+  Ordner“. SaveFiles: nur Ordner, rechts die Namen, vorhandene als
+  „vorhanden“ markiert, eine Rückfrage für alle, Antwort je Datei.
+- Mittig: niri setzt einen Dialog mit Elternfenster mittig über das
+  Elternfenster und schiebt ihn bei schmalen Eltern an den Rand. Der
+  Dialog fragt beim Öffnen einmal niri (`niwoe-niri`, Fenster mit Fokus);
+  ist das Fenster schmaler als der Dialog, erscheint er ohne Eltern (niri
+  mittet ihn auf dem Bildschirm) und bekommt das Elternfenster nach dem
+  ersten Bild (dann nur noch Stapelung). Kein Abfragen danach.
+- Letzter Ordner je Programm in `$XDG_STATE_HOME/niwoe/dateidialog-ordner`
+  (Zeilen „App-ID Tab Pfad“, höchstens 64, atomar über Umbenennen), nur
+  wenn die App keinen `current_folder` schickt.
+- Programmkopf: fehlt die App-ID vom Frontend und hat die Anfrage ein
+  Elternfenster, kommt sie von niri (Fenster mit Fokus); ohne beides kein
+  Kopf.
+- Objektzahl der Ordner zählt versteckte Dateien nicht mehr.
+
+In der VM gesehen (Release-Build, Bilder `scratchpad/portal/vm/s5-*.png`):
+
+- FeatherPad (Qt 6 über das Portal) „Speichern unter“: Dialog mittig auf
+  dem Bildschirm (FeatherPad ist schmaler), Kopf „FeatherPad“, Klick auf
+  `Notizen.txt` übernimmt den Namen, Enter → Rückfrage, „Beide behalten“
+  → `Notizen (2).txt` gespeichert; ungültiger Name `Bericht/Entwurf.txt`
+  → Hinweis, „Vorschlag nehmen“ → `Bericht-Entwurf.txt` gespeichert;
+  „Ersetzen“ überschreibt.
+- Firefox „Seite speichern“: startet in Downloads (leer, Speichern geht),
+  Typ „Text Files (.txt)“ macht `ENCHANT.txt`, zurück zu „Web Page,
+  complete (.html)“ wieder `ENCHANT.html`; gespeichert. „Neuer Ordner“
+  `Webseiten` angelegt, betreten, dort gespeichert.
+- Papers (GTK 4) „Speichern unter“: startet in `Anleitungen`, Rückfrage
+  für `Waschmaschine.pdf`, Esc, neuer Name → gespeichert.
+- `portal_probe save-files`: `Notizen.txt` als vorhanden markiert,
+  Rückfrage, Antwort `Notizen (3).txt` und `Einkauf.txt`.
+- `portal_probe open-folder`: kein Programmkopf, `/root` → „Kein Zugriff“,
+  `/usr` → Schreibrecht nein, Dokumente markiert, Strg+Enter → Antwort
+  `file:///home/eduard/Dokumente`.
+- Ordner während des Speicherns gelöscht → „„Weg“ gibt es nicht mehr“,
+  `/usr/share` → schreibgeschützt mit Vorschlag. Hell und dunkel; Modus
+  wieder dunkel. Testdateien wieder entfernt.
+
+Offen:
+
+- Echter USB-Stick nicht geprüft (nur gelöschter Ordner); Auswerfen fehlt.
+- Ein Probe-Aufruf ohne Fenster bekam vor der Nachbesserung den Kopf des
+  Fensters mit Fokus; jetzt nur noch mit Elternfenster. Ein Programm ohne
+  App-ID, dessen Fenster beim Aufruf nicht den Fokus hat, bekäme den
+  falschen Kopf (selten, nicht gesehen).
+- Freier Platz bleibt nach „Ordner weg“ der alte Wert.
+- Ordner wählen zeigt „Neuer Ordner“ auch in schreibgeschützten Ordnern
+  (Anlegen meldet dann den Fehler in der Zeile).
+- Die Rückfrage hat keinen Schatten, nur einen Rand.
+
 ## Nächster Schritt: Mittwoch, 23.12.2026
 
 Der Nutzer hat am 20.12.2026 entschieden, wegen des Wochenlimits (76 %
