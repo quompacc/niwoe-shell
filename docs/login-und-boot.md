@@ -436,7 +436,10 @@ runit:
   `niwoe-greetd` (und damit die Sitzung), löscht VT 1 noch einmal (der
   sterbende Greeter schreibt sonst „error: i/o error“ hin, in der VM
   gesehen) und startet Plymouth im Modus `shutdown` oder `reboot`
-  (`/etc/runit/reboot` ausführbar = Neustart). Die Meldungen von
+  (Neustart, wenn der Besitzer `/etc/runit/reboot` ausführen darf;
+  gelesen werden die Rechte mit `stat`, nicht mit `[ -x ]`: `/run` ist
+  `noexec`, `access(2)` sagt dort immer nein, und bis zum 21.12.2026
+  zeigte deshalb jeder Neustart „Wird ausgeschaltet“). Die Meldungen von
   `10-sv-stop.sh` und den folgenden Skripten liegen hinter dem Splash.
 - Notfall-Shell: Schlägt in Stufe 1 ein core-service fehl (z. B. fsck),
   öffnet runit-void eine Shell auf der Konsole, die hinter dem Splash

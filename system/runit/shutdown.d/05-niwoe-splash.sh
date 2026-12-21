@@ -12,10 +12,13 @@ if [ -z "$IS_CONTAINER" ] && command -v plymouthd >/dev/null; then
     printf '\033[2J\033[H' >/dev/tty1 2>/dev/null
     sv force-stop niwoe-greetd >/dev/null 2>&1
     printf '\033[2J\033[H' >/dev/tty1 2>/dev/null
-    if [ -x /etc/runit/reboot ]; then
-        plymouthd --mode=reboot --attach-to-session
-    else
-        plymouthd --mode=shutdown --attach-to-session
-    fi
+    # runit reboots when the owner may execute /etc/runit/reboot (a link
+    # into /run). /run is mounted noexec, so `[ -x ]` (access(2)) is always
+    # false there and every reboot showed "Wird ausgeschaltet"; read the
+    # mode bits instead, as runit does.
+    case $(stat -L -c %a /etc/runit/reboot 2>/dev/null) in
+    [1357]??) plymouthd --mode=reboot --attach-to-session ;;
+    *) plymouthd --mode=shutdown --attach-to-session ;;
+    esac
     plymouth show-splash
 fi
