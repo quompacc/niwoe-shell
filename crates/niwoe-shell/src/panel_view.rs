@@ -1,5 +1,5 @@
 use niwoe_config::ThemeSurface;
-use niwoe_tokens::{Interaction, Panel as PanelTokens, Typography};
+use niwoe_tokens::{Brand, BrandColors, Interaction, Panel as PanelTokens, Typography};
 use niwoe_ui::{
     compute_layout,
     effect::{measure_text, paint_fill, paint_text, rounded_rect_path},
@@ -199,3 +199,7 @@ mod tests;
 #[cfg(test)]
 #[path = "panel_view/session_dot_tests.rs"]
 mod session_dot_tests;
+
+#[cfg(test)]
+#[path = "panel_view/hub_mark_tests.rs"]
+mod hub_mark_tests;

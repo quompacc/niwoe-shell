@@ -68,6 +68,9 @@ pub struct Panel {
     pub clock_padding: i32,
     /// Round hub button at the start of the left island.
     pub hub_button_size: i32,
+    /// The brand's mark "OE" on the hub button: the side of its view box
+    /// (`Brand::symbol_for`), the ink about 22 by 14 pixels.
+    pub hub_symbol_size: i32,
     /// Workspace tabs (`control_height` tall): the number and the symbol
     /// of the first program given to the workspace, `tab_gap` apart, with
     /// `tab_padding` on each side; at least `tab_min_width` wide. The
@@ -108,6 +111,7 @@ impl Panel {
         island_padding_start: 4,
         clock_padding: 20,
         hub_button_size: 36,
+        hub_symbol_size: 24,
         tab_padding: 9,
         tab_gap: 5,
         tab_min_width: 32,

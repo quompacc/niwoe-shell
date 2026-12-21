@@ -270,8 +270,9 @@ impl Brand {
     };
 
     /// Up to this many pixels of view box the mark is drawn from its
-    /// 16-pixel drawing, above from the large one.
-    pub const SMALL_UP_TO: f32 = 24.0;
+    /// 16-pixel drawing, above from the large one (scaled further, the
+    /// small drawing's whole-pixel bars blur and look heavy).
+    pub const SMALL_UP_TO: f32 = 20.0;
 
     /// The mark for a view box `size` pixels wide.
     pub fn symbol_for(size: f32) -> Mark {
@@ -325,6 +326,7 @@ mod tests {
     #[test]
     fn small_sizes_take_the_small_drawing() {
         assert_eq!(Brand::symbol_for(16.0), Brand::SYMBOL_SMALL);
-        assert_eq!(Brand::symbol_for(32.0), Brand::SYMBOL);
+        assert_eq!(Brand::symbol_for(20.0), Brand::SYMBOL_SMALL);
+        assert_eq!(Brand::symbol_for(24.0), Brand::SYMBOL);
     }
 }

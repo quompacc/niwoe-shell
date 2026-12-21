@@ -100,25 +100,21 @@ impl Widget for HubButton {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        let accent = theme.palette.accent;
         paint_button_state(area, canvas, theme, state, self.open);
-        // Four rounded squares: the neutral "all programs" symbol.
-        let cell = area.width / 6;
-        let gap = cell * 2 / 3;
-        let grid = cell * 2 + gap;
-        let x0 = area.x + (area.width - grid) / 2;
-        let y0 = area.y + (area.height - grid) / 2;
-        for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-            let square = Rect {
-                x: x0 + dx * (cell + gap),
-                y: y0 + dy * (cell + gap),
-                width: cell,
-                height: cell,
-            };
-            if let Some(path) = rounded_rect_path(square, niwoe_tokens::Radius::DEFAULT.sm / 2) {
-                paint_fill(canvas, &path, accent);
-            }
-        }
+        // The brand's mark "OE" (DESIGN.md, "Marke"): in the mode's brand
+        // colours, on the accent while the Hub is open in one colour.
+        let size = PanelTokens::DEFAULT.hub_symbol_size;
+        let mark = Brand::symbol_for(size as f32);
+        let colors = if self.open {
+            BrandColors::mono(niwoe_tokens::contrast_text(theme.palette.accent))
+        } else {
+            BrandColors::for_palette(theme.palette)
+        };
+        // On whole pixels, so the small drawing stays sharp.
+        let x = area.x + (area.width - size) / 2;
+        let y = area.y + (area.height - size) / 2;
+        let transform = niwoe_ui::brand::box_transform(&mark, x as f32, y as f32, size as f32);
+        niwoe_ui::brand::paint_mark(canvas, &mark, colors, transform);
     }
 }
 
