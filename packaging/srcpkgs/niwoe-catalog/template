@@ -1,0 +1,34 @@
+# Template file for 'niwoe-catalog'
+#
+# Data of the store "Programme": a German or English description, the
+# project's web page and an icon for the programs of the built-in catalogue
+# (crates/niwoe-catalog/katalog.tsv). Void ships no AppStream catalogue, so
+# packaging/catalog/generate.sh takes them on the build machine out of the
+# programs' own packages (metainfo, icons), after checking each package's
+# signature; packaging/build.sh runs it before building. Without this
+# package the store shows only the short texts of katalog.tsv.
+#
+# The generator is GPL-3.0-or-later like NIWOE. The descriptions keep the
+# licence of their metainfo (mostly CC0-1.0 or FSFAP), the icons that of
+# their program; QUELLEN.md lists both for every file, and programs under
+# an unfree licence get no icon. In void-packages the generated catalog/
+# directory would be a distfile of its own (docs/pakete.md, "Katalog").
+pkgname=niwoe-catalog
+version=0.5.1
+revision=1
+archs=noarch
+short_desc="NIWOE store catalogue: descriptions and icons of programs"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+
+do_install() {
+	vinstall catalog/details.tsv 644 usr/share/niwoe/catalog
+	vinstall catalog/QUELLEN.md 644 usr/share/niwoe/catalog
+	vmkdir usr/share/niwoe/catalog/icons
+	local icon
+	for icon in catalog/icons/*.svg catalog/icons/*.png; do
+		[ -f "$icon" ] || continue
+		vinstall "$icon" 644 usr/share/niwoe/catalog/icons
+	done
+}

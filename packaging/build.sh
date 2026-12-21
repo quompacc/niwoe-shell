@@ -47,6 +47,18 @@ git archive --format=tar "$commit" | tar -x -C "$out/src"
 # of the other tree. Every source is therefore newer than any earlier
 # build; only the registry crates come from the cache.
 find "$out/src" -type f -exec touch {} +
+# The store's catalogue data (packaging/catalog/generate.sh) for the
+# package niwoe-catalog: generated from the packages of the Void repos with
+# the commit's generator and katalog.tsv, or taken from NIWOE_CATALOG_DIR
+# (a catalog/ made by generate.sh before, to save the run).
+if [ -n "${NIWOE_CATALOG_DIR:-}" ]; then
+    [ -f "$NIWOE_CATALOG_DIR/details.tsv" ] || die "no details.tsv in $NIWOE_CATALOG_DIR"
+    cp -R "$NIWOE_CATALOG_DIR" "$out/src/catalog"
+else
+    NIWOE_CATALOG_CACHE=${NIWOE_CATALOG_CACHE:-$root/target/catalog-cache} \
+        sh "$out/src/packaging/catalog/generate.sh" \
+        "$out/src/crates/niwoe-catalog/katalog.tsv" "$out/src"
+fi
 # Keep compiled crates between runs (same toolchain, same container image).
 ln -s /cache/target "$out/src/target"
 
