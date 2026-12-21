@@ -133,6 +133,14 @@ pub struct FileDialog {
     pub search_width: i32,
     pub scope_height: i32,
     pub search_limit: usize,
+    /// "Öffnen mit" (board 07): the window, its least height, a program's
+    /// row and the mark in it, the store card.
+    pub chooser_width: i32,
+    pub chooser_height: i32,
+    pub chooser_min_height: i32,
+    pub app_row: i32,
+    pub app_mark_small: i32,
+    pub store_card: i32,
 }
 
 impl FileDialog {
@@ -225,6 +233,12 @@ impl FileDialog {
         search_width: 260,
         scope_height: 44,
         search_limit: 500,
+        chooser_width: 600,
+        chooser_height: 780,
+        chooser_min_height: 520,
+        app_row: 56,
+        app_mark_small: 36,
+        store_card: 72,
     };
 
     /// A quiet fill on the glass (pills, cards, the path bar).
@@ -280,6 +294,21 @@ impl FileDialog {
 
     /// The window size for niri's bounds (0 = no limit): the default,
     /// shrunk to fit, never under the minimum.
+    /// The size of "Öffnen mit" within niri's bounds.
+    pub fn chooser_within(&self, bound_w: i32, bound_h: i32) -> (i32, i32) {
+        let fit = |want: i32, bound: i32, min: i32| {
+            if bound > 0 {
+                want.min(bound).max(min)
+            } else {
+                want
+            }
+        };
+        (
+            fit(self.chooser_width, bound_w, self.chooser_width),
+            fit(self.chooser_height, bound_h, self.chooser_min_height),
+        )
+    }
+
     pub fn size_within(&self, bound_w: i32, bound_h: i32) -> (i32, i32) {
         let fit = |want: i32, bound: i32, min: i32| {
             if bound > 0 {
