@@ -218,8 +218,17 @@ fn app_categories_and_twelve_cursor_themes_are_visible_and_pointer_reachable() {
             let ids: Vec<_> = if category == SettingsCategory::Cursor {
                 crate::cursor::CURSOR_THEME_WIDGET_IDS.to_vec()
             } else {
+                // Archives have no program: their store pill is the target.
                 (0..crate::default_apps::DefaultAppCategory::ALL.len())
-                    .map(|i| default_apps_pick_id(i).unwrap())
+                    .map(|i| {
+                        if crate::default_apps::DefaultAppCategory::ALL[i]
+                            == crate::default_apps::DefaultAppCategory::Archive
+                        {
+                            default_apps_store_id(i).unwrap()
+                        } else {
+                            default_apps_group_id(i).unwrap()
+                        }
+                    })
                     .collect()
             };
             for id in ids {
@@ -281,7 +290,42 @@ fn test_tree_with_display(
     outputs: &[OutputWorkspaceState],
     dropdown: Option<usize>,
     display_pages: DisplayPages,
-    apps: Option<DefaultAppsFixture<'_>>,
+    apps: Option<&crate::default_apps::PageState>,
+) -> Box<dyn Widget> {
+    test_tree_with_config(
+        (width, height),
+        category,
+        (wallpapers, page),
+        (outputs, dropdown, display_pages),
+        apps,
+        &ThemeConfig::default(),
+    )
+}
+
+/// The page "Standard-Apps" with `apps`, drawn with `config`.
+pub(super) fn test_tree_with_apps(
+    width: u32,
+    height: u32,
+    apps: &crate::default_apps::PageState,
+    config: &ThemeConfig,
+) -> Box<dyn Widget> {
+    test_tree_with_config(
+        (width, height),
+        SettingsCategory::DefaultApps,
+        (&[], 0),
+        (&[], None, DisplayPages::default()),
+        Some(apps),
+        config,
+    )
+}
+
+fn test_tree_with_config(
+    (width, height): (u32, u32),
+    category: SettingsCategory,
+    (wallpapers, page): (&[WallpaperEntry], usize),
+    (outputs, dropdown, display_pages): (&[OutputWorkspaceState], Option<usize>, DisplayPages),
+    apps: Option<&crate::default_apps::PageState>,
+    config: &ThemeConfig,
 ) -> Box<dyn Widget> {
     let printer = PrinterSnapshot {
         service: PrinterServiceState::Unavailable,
@@ -296,16 +340,9 @@ fn test_tree_with_display(
     let network = NetworkState::Disconnected;
     let bluetooth = BluetoothSnapshot::default();
     let icons = IconCache::new();
-    let index = crate::default_apps::MimeAppIndex::default();
-    let current = std::collections::HashMap::new();
-    let apps = apps.unwrap_or(DefaultAppsFixture {
-        index: &index,
-        current: &current,
-        open: None,
-        page: 0,
-        busy: false,
-    });
-    let theme = crate::ui::tokens::theme_from_config(&ThemeConfig::default());
+    let board = crate::default_apps::fixture::board();
+    let apps = apps.unwrap_or(&board);
+    let theme = crate::ui::tokens::theme_from_config(config);
     let cursor_themes = (0..12).map(|i| format!("Theme {i}")).collect::<Vec<_>>();
     build_settings_widget_tree(
         width,
@@ -352,156 +389,12 @@ fn test_tree_with_display(
             armed_power: None,
             can_suspend: true,
             restart_pending: false,
-            default_apps_index: Some(apps.index),
-            default_apps_current: apps.current,
-            default_apps_picker_open: apps.open,
-            default_apps_page: apps.page,
-            default_apps_status: &crate::default_apps::refresh::UiState {
-                busy: apps.busy,
-                ..Default::default()
-            },
+            default_apps: apps,
             workspaces: Default::default(),
             shortcuts: &SHIPPED_SHORTCUTS,
         },
         &theme,
     )
-}
-
-struct DefaultAppsFixture<'a> {
-    index: &'a crate::default_apps::MimeAppIndex,
-    current: &'a std::collections::HashMap<crate::default_apps::DefaultAppCategory, String>,
-    open: Option<crate::default_apps::DefaultAppCategory>,
-    page: usize,
-    busy: bool,
-}
-
-#[test]
-fn twenty_four_app_choices_keep_original_actions_and_fit_every_page() {
-    let dir = std::env::temp_dir().join(format!("niwoe-mime-layout-test-{}", std::process::id()));
-    std::fs::create_dir(&dir).unwrap();
-    for i in 0..30 {
-        std::fs::write(dir.join(format!("choice-{i:02}.desktop")),format!("[Desktop Entry]\nType=Application\nName=Choice {i:02} with a long descriptive application name\nExec=fixture %U\nMimeType=text/plain;\n")).unwrap();
-    }
-    let index = crate::default_apps::MimeAppIndex::load_from_dirs(vec![dir.clone()]);
-    let current = std::collections::HashMap::from([(
-        crate::default_apps::DefaultAppCategory::TextEditor,
-        "choice-23.desktop".into(),
-    )]);
-    for (width, height) in [(1200, 820), (1040, 700)] {
-        let viewport = niwoe_ui::PixelSize { width, height };
-        let content_height = page_body_height(height);
-        let slots = default_apps_page_size(content_height);
-        let pages = 24_usize.div_ceil(slots);
-        let mut reached = std::collections::BTreeSet::new();
-        for page in 0..pages {
-            let root = test_tree_with_display(
-                width,
-                height,
-                SettingsCategory::DefaultApps,
-                &[],
-                0,
-                &[],
-                None,
-                DisplayPages::default(),
-                Some(DefaultAppsFixture {
-                    index: &index,
-                    current: &current,
-                    open: Some(crate::default_apps::DefaultAppCategory::TextEditor),
-                    page,
-                    busy: false,
-                }),
-            );
-            let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-            super::card_tests::assert_card_holds_content(root.as_ref(), &layout, "layout_tests.rs");
-            let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
-            for app in page * slots..((page + 1) * slots).min(24) {
-                let id = default_apps_set_id(3, app).unwrap();
-                let (_, area) = targets
-                    .iter()
-                    .find(|(target, _)| *target == id)
-                    .unwrap_or_else(|| panic!("{id} clipped at {width}x{height}"));
-                let path = niwoe_ui::hit_test(
-                    &layout,
-                    niwoe_ui::PointerPosition {
-                        x: area.x + area.width / 2,
-                        y: area.y + area.height / 2,
-                    },
-                )
-                .unwrap();
-                assert_eq!(
-                    crate::widget_traversal::find_widget_at_path(root.as_ref(), &path)
-                        .and_then(|widget| widget.id()),
-                    Some(id)
-                );
-                assert_eq!(
-                    crate::widget_action::action_for_id(id),
-                    Some(crate::widget_action::WidgetAction::DefaultAppsPick {
-                        cat_idx: 3,
-                        app_idx: app
-                    })
-                );
-                reached.insert(app);
-            }
-            assert_eq!(
-                targets.iter().any(|(id, _)| *id == "default-apps-previous"),
-                page > 0
-            );
-            assert_eq!(
-                targets.iter().any(|(id, _)| *id == "default-apps-next"),
-                page + 1 < pages
-            );
-            assert!(targets.iter().any(|(id, _)| *id == "default-apps-back"));
-        }
-        assert_eq!(reached, (0..24).collect());
-    }
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
-fn default_app_writes_are_not_focusable_while_busy_but_back_remains_available() {
-    let dir = std::env::temp_dir().join(format!("niwoe-mime-busy-test-{}", std::process::id()));
-    std::fs::create_dir(&dir).unwrap();
-    std::fs::write(
-        dir.join("choice.desktop"),
-        "[Desktop Entry]\nType=Application\nName=Choice\nExec=true\nMimeType=text/plain;\n",
-    )
-    .unwrap();
-    let index = crate::default_apps::MimeAppIndex::load_from_dirs(vec![dir.clone()]);
-    let current = std::collections::HashMap::new();
-    for (width, height) in [(1200, 820), (1040, 700)] {
-        for open in [
-            None,
-            Some(crate::default_apps::DefaultAppCategory::TextEditor),
-        ] {
-            let root = test_tree_with_display(
-                width,
-                height,
-                SettingsCategory::DefaultApps,
-                &[],
-                0,
-                &[],
-                None,
-                DisplayPages::default(),
-                Some(DefaultAppsFixture {
-                    index: &index,
-                    current: &current,
-                    open,
-                    page: 0,
-                    busy: true,
-                }),
-            );
-            let viewport = niwoe_ui::PixelSize { width, height };
-            let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-            let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
-            assert!(!targets
-                .iter()
-                .any(|(id, _)| *id == "default-apps-auto" || id.starts_with("default-apps-set-")));
-            if open.is_some() {
-                assert!(targets.iter().any(|(id, _)| *id == "default-apps-back"));
-            }
-        }
-    }
-    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

@@ -16,8 +16,7 @@ impl NiwoeShell {
         self.settings.control_center_nav.widget_focus = None;
         let current = self.effective_settings_category();
         if current != previous {
-            self.default_apps.picker_open = None;
-            self.default_apps.page = 0;
+            self.default_apps.reset_view();
             self.settings.display_mode_dropdown_open = None;
             self.settings.display_pages = Default::default();
             self.settings.preview_widget_state = None;
@@ -175,11 +174,7 @@ impl NiwoeShell {
                 .map(|(id, at)| (id.as_str(), at.elapsed().as_secs_f32())),
             can_suspend: self.power.session.can_suspend,
             restart_pending: self.power.session.restart.is_some(),
-            default_apps_index: self.default_apps.index.as_ref(),
-            default_apps_current: &self.default_apps.current,
-            default_apps_picker_open: self.default_apps.picker_open,
-            default_apps_page: self.default_apps.page,
-            default_apps_status: &self.default_apps.status,
+            default_apps: &self.default_apps,
             workspaces: crate::settings_view::WorkspacesView {
                 list: &self.workspace_settings.config,
                 open: self.workspace_settings.open,

@@ -153,8 +153,7 @@ impl NiwoeShell {
         self.settings.control_center_nav = Default::default();
         self.settings.preview_widget_state = None;
         self.settings.search.clear();
-        self.default_apps.picker_open = None;
-        self.default_apps.page = 0;
+        self.default_apps.reset_view();
         self.settings.display_mode_dropdown_open = None;
         self.settings.display_pages = Default::default();
         self.launcher.settings_open = true;

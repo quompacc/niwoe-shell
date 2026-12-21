@@ -19,7 +19,7 @@ impl NiwoeShell {
         &mut self,
         request: crate::default_apps::refresh::ChangeRequest,
     ) {
-        if self.default_apps.index.is_none() {
+        if self.default_apps.snapshot.is_none() {
             return;
         }
         self.request_settings_refresh_with_default_apps(
@@ -167,15 +167,13 @@ impl NiwoeShell {
 
     fn apply_default_apps(&mut self, value: crate::default_apps::refresh::RefreshData) {
         if default_apps_change_closes_picker(value.outcome.as_ref()) {
-            self.default_apps.picker_open = None;
-            self.default_apps.page = 0;
+            // A saved choice closes its list; the sub page stays.
+            self.default_apps.open = None;
+            self.default_apps.choice_page = 0;
         }
         self.settings.control_center_nav.widget_focus = None;
-        self.default_apps
-            .status
-            .finish(value.failed_reads, value.outcome.as_ref());
-        self.default_apps.index = Some(value.index);
-        self.default_apps.current = value.current;
+        self.default_apps.status.finish(value.outcome.as_ref());
+        self.default_apps.snapshot = Some(value.snapshot);
     }
 
     /// False when the catalog was read for a wallpaper that is no longer the

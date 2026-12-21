@@ -124,7 +124,7 @@ impl NiwoeShell {
     /// nothing is, so Esc leaves the page.
     fn dismiss_settings_selection(&mut self, qh: &QueueHandle<Self>) -> bool {
         match escape_target(
-            self.default_apps.picker_open.is_some(),
+            self.default_apps.has_open(),
             self.settings.display_mode_dropdown_open.is_some(),
             self.settings.category == crate::settings_view::SettingsCategory::Workspaces
                 && self.workspace_settings.open.is_some(),

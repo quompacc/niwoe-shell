@@ -64,12 +64,7 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) pinned_adding: bool,
     pub(crate) all_apps: &'a [DesktopApp],
     pub(crate) icon_cache: &'a IconCache,
-    pub(crate) default_apps_index: Option<&'a crate::default_apps::MimeAppIndex>,
-    pub(crate) default_apps_current:
-        &'a std::collections::HashMap<crate::default_apps::DefaultAppCategory, String>,
-    pub(crate) default_apps_picker_open: Option<crate::default_apps::DefaultAppCategory>,
-    pub(crate) default_apps_page: usize,
-    pub(crate) default_apps_status: &'a crate::default_apps::refresh::UiState,
+    pub(crate) default_apps: &'a crate::default_apps::PageState,
     pub(crate) workspaces: WorkspacesView<'a>,
     pub(crate) shortcuts: &'a crate::shortcuts::ShortcutList,
 }

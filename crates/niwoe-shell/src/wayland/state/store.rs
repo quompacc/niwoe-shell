@@ -35,6 +35,14 @@ impl NiwoeShell {
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 
+    /// Opens the store with a search (the Hub's search, the settings page
+    /// "Standard-Apps" for a missing program).
+    pub(crate) fn open_store_search(&mut self, qh: &QueueHandle<Self>, query: String) {
+        self.open_store(qh, crate::store::Section::Discover);
+        self.store.query = query;
+        self.draw_launcher(qh, RepaintReason::Pointer);
+    }
+
     /// Opens a program's page in the store.
     pub(crate) fn open_store_program(&mut self, qh: &QueueHandle<Self>, package: &str) {
         if !self.store.open {

@@ -16,9 +16,6 @@ pub(crate) use desktop_menu::DesktopMenu;
 mod wifi_modal;
 pub(crate) use wifi_modal::WifiModal;
 
-mod default_apps;
-pub(crate) use default_apps::DefaultAppsPage;
-
 mod workspace_settings;
 pub(crate) use workspace_settings::WorkspaceSettings;
 
@@ -280,7 +277,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) surfaces: super::layer_slot::Surfaces,
     pub(crate) desktop: Desktop,
     pub(crate) wifi_modal: WifiModal,
-    pub(crate) default_apps: DefaultAppsPage,
+    /// Settings -> Standard-Apps.
+    pub(crate) default_apps: crate::default_apps::PageState,
     /// Blur behind the glass surfaces, and what lies behind it.
     pub(crate) glass: super::glass::Glass,
     pub(crate) glass_surfaces: super::glass::GlassSurfaces,

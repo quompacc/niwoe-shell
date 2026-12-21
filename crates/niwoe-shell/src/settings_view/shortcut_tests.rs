@@ -11,7 +11,7 @@ fn content(width: u32, height: u32) -> (u32, u32) {
     (width - sidebar, page_body_height(height))
 }
 
-fn light() -> ThemeConfig {
+pub(super) fn light() -> ThemeConfig {
     let p = niwoe_tokens::Palette::LIGHT;
     let mut t = ThemeConfig::default();
     let c = &mut t.colors;

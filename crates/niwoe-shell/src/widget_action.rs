@@ -87,19 +87,24 @@ pub(crate) enum WidgetAction {
         output_index: usize,
         mode_index: usize,
     },
-    /// Apply sensible defaults to every category that doesn't currently
-    /// have one set. Triggered by the page-top button.
-    DefaultAppsAutoSet,
-    /// Toggle the candidate-list expander for category index `idx`.
-    DefaultAppsTogglePicker(usize),
-    /// Pick an app at `app_idx` in the candidate list for category `cat_idx`.
-    DefaultAppsPick {
-        cat_idx: usize,
-        app_idx: usize,
-    },
-    /// Close the picker and return to the nine-category overview.
+    /// Standard-Apps: open or close the programs of the category at this
+    /// index of `DefaultAppCategory::ALL`.
+    DefaultAppsToggleGroup(usize),
+    /// Open or close the programs of a single type (sub page).
+    DefaultAppsToggleType(usize),
+    /// Choose the program at this index of the open category or type.
+    DefaultAppsPick(usize),
+    /// The store, searched for programs of the category at this index.
+    DefaultAppsStore(usize),
+    /// The sub page "Alle Dateitypen einzeln".
+    DefaultAppsTypes,
+    /// "Auf Vorgaben zurücksetzen".
+    DefaultAppsReset,
+    /// Close the open programs, else the sub page.
     DefaultAppsClosePicker,
+    /// Page the open programs (`choices`) or the sub page's list.
     PageDefaultApps {
+        choices: bool,
         forward: bool,
     },
     /// The "Updates" page: check again, install all, cancel, log.
@@ -114,9 +119,10 @@ pub(crate) enum UpdatesAction {
     ToggleLog,
 }
 
-const DEFAULT_APPS_AUTO_ID: &str = "default-apps-auto";
-const DEFAULT_APPS_PICK_PREFIX: &str = "default-apps-pick-";
-const DEFAULT_APPS_SET_PREFIX: &str = "default-apps-set-";
+pub(crate) const DEFAULT_APPS_GROUP_PREFIX: &str = "default-apps-group-";
+pub(crate) const DEFAULT_APPS_TYPE_PREFIX: &str = "default-apps-type-";
+pub(crate) const DEFAULT_APPS_CHOICE_PREFIX: &str = "default-apps-choice-";
+pub(crate) const DEFAULT_APPS_STORE_PREFIX: &str = "default-apps-store-";
 
 pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
     exact_action_for_id(id)
@@ -203,20 +209,31 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
         .or_else(|| {
             parse_indexed_action(
                 id,
-                DEFAULT_APPS_PICK_PREFIX,
-                WidgetAction::DefaultAppsTogglePicker,
+                DEFAULT_APPS_GROUP_PREFIX,
+                WidgetAction::DefaultAppsToggleGroup,
             )
         })
-        .or_else(|| parse_default_apps_set_action(id))
-}
-
-fn parse_default_apps_set_action(id: &str) -> Option<WidgetAction> {
-    let tail = id.strip_prefix(DEFAULT_APPS_SET_PREFIX)?;
-    // "<cat_idx>-<app_idx>"
-    let mut parts = tail.splitn(2, '-');
-    let cat_idx = parts.next()?.parse::<usize>().ok()?;
-    let app_idx = parts.next()?.parse::<usize>().ok()?;
-    Some(WidgetAction::DefaultAppsPick { cat_idx, app_idx })
+        .or_else(|| {
+            parse_indexed_action(
+                id,
+                DEFAULT_APPS_TYPE_PREFIX,
+                WidgetAction::DefaultAppsToggleType,
+            )
+        })
+        .or_else(|| {
+            parse_indexed_action(
+                id,
+                DEFAULT_APPS_CHOICE_PREFIX,
+                WidgetAction::DefaultAppsPick,
+            )
+        })
+        .or_else(|| {
+            parse_indexed_action(
+                id,
+                DEFAULT_APPS_STORE_PREFIX,
+                WidgetAction::DefaultAppsStore,
+            )
+        })
 }
 
 fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
@@ -232,14 +249,29 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "power-logout" => Some(WidgetAction::PowerLogout),
         "launcher-settings" => Some(WidgetAction::ToggleSettings),
         "show-tile-view" => Some(WidgetAction::ReturnToHub),
-        DEFAULT_APPS_AUTO_ID => Some(WidgetAction::DefaultAppsAutoSet),
+        "default-apps-types" => Some(WidgetAction::DefaultAppsTypes),
+        "default-apps-reset" => Some(WidgetAction::DefaultAppsReset),
         "updates-check" => Some(WidgetAction::Updates(UpdatesAction::Check)),
         "updates-install" => Some(WidgetAction::Updates(UpdatesAction::Install)),
         "updates-cancel" => Some(WidgetAction::Updates(UpdatesAction::Cancel)),
         "updates-log" => Some(WidgetAction::Updates(UpdatesAction::ToggleLog)),
         "default-apps-back" => Some(WidgetAction::DefaultAppsClosePicker),
-        "default-apps-previous" => Some(WidgetAction::PageDefaultApps { forward: false }),
-        "default-apps-next" => Some(WidgetAction::PageDefaultApps { forward: true }),
+        "default-apps-previous" => Some(WidgetAction::PageDefaultApps {
+            choices: false,
+            forward: false,
+        }),
+        "default-apps-next" => Some(WidgetAction::PageDefaultApps {
+            choices: false,
+            forward: true,
+        }),
+        "default-apps-choices-previous" => Some(WidgetAction::PageDefaultApps {
+            choices: true,
+            forward: false,
+        }),
+        "default-apps-choices-next" => Some(WidgetAction::PageDefaultApps {
+            choices: true,
+            forward: true,
+        }),
         "provider-page-previous" => Some(WidgetAction::PageProviders { forward: false }),
         "provider-page-next" => Some(WidgetAction::PageProviders { forward: true }),
         "display-outputs-previous" => Some(WidgetAction::PageDisplay {
