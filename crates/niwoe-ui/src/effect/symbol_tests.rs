@@ -21,6 +21,7 @@ fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         Symbol::ChevronDown,
         Symbol::Lock,
         Symbol::Check,
+        Symbol::Close,
         Symbol::App,
         Symbol::Window,
         Symbol::Workspace,

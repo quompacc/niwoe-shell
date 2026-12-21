@@ -10,6 +10,8 @@ pub enum Symbol {
     ChevronDown,
     Lock,
     Check,
+    /// A cross: close a window (the portal's dialogs).
+    Close,
     App,
     Window,
     Workspace,
@@ -462,6 +464,12 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                 path.move_to(4., 12.);
                 path.line_to(9., 17.);
                 path.line_to(20., 6.);
+            }
+            Symbol::Close => {
+                path.move_to(6.5, 6.5);
+                path.line_to(17.5, 17.5);
+                path.move_to(17.5, 6.5);
+                path.line_to(6.5, 17.5);
             }
             Symbol::App | Symbol::Window => {
                 path.move_to(3., 4.);
