@@ -57,8 +57,8 @@ pub(crate) struct Layout {
     pub windows_label: Rect,
     pub all_windows: Rect,
     pub rows: [Rect; H.window_rows as usize],
-    /// The store's card at the foot of the windows column, level with
-    /// the bottom of the tiles.
+    /// The store's card below the tiles, as wide as the programs column
+    /// and level with the last window row.
     pub store_card: Rect,
     pub settings_label: Rect,
     pub all_settings: Rect,
@@ -105,11 +105,10 @@ pub(crate) fn layout(width: u32) -> Layout {
         width: windows_w,
         height: H.row_height,
     });
-    let tiles_bottom = content_y + H.tile_rows * (H.tile_height + H.tile_gap) - H.tile_gap;
     let store_card = Rect {
-        x: windows_x,
-        y: tiles_bottom - H.store_card_height,
-        width: windows_w,
+        x,
+        y: content_y + H.tile_rows * (H.tile_height + H.tile_gap),
+        width: H.tile_columns * (tile_w + H.tile_gap) - H.tile_gap,
         height: H.store_card_height,
     };
     let settings_y = middle + H.middle_height() + H.section_gap;
@@ -208,11 +207,11 @@ pub(crate) fn hit_rest(
     let inside = |r: &Rect| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
     let order = RestOrder::new(pinned, windows.len());
     let at = |index: usize| Some((Some(index), order.target(index, windows)?));
-    if inside(&link_area(l.all_apps)) {
-        return at(order.all_apps());
-    }
     if inside(&l.store_card) {
         return at(order.store());
+    }
+    if inside(&link_area(l.all_apps)) {
+        return at(order.all_apps());
     }
     for (i, rect) in [l.shortcuts_link, l.all_settings].iter().enumerate() {
         if inside(&link_area(*rect)) {

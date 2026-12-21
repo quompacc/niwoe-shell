@@ -394,13 +394,8 @@ fn next_rest(current: Option<usize>, tiles: usize, rows: usize, key: Keysym) -> 
         Keysym::Home => 0,
         Keysym::End => count - 1,
         Keysym::Up if i < tiles => i.checked_sub(columns).unwrap_or(i),
-        Keysym::Down if i < tiles => {
-            if i + columns < tiles {
-                i + columns
-            } else {
-                i
-            }
-        }
+        // From the last row of tiles down to the store's card below them.
+        Keysym::Down if i < tiles => (i + columns).min(tiles),
         Keysym::Up | Keysym::Left | Keysym::ISO_Left_Tab | Keysym::Page_Up => {
             i.checked_sub(1).unwrap_or(count - 1)
         }
@@ -428,16 +423,16 @@ mod tests {
         assert_eq!(next_rest(None, 8, 3, Keysym::Tab), Some(0));
         assert_eq!(next_rest(None, 8, 3, Keysym::ISO_Left_Tab), Some(10));
         assert_eq!(next_rest(Some(1), 8, 3, Keysym::Down), Some(5));
-        assert_eq!(next_rest(Some(5), 8, 3, Keysym::Down), Some(5));
+        // Below the last row of tiles: the first stop after them.
+        assert_eq!(next_rest(Some(5), 8, 3, Keysym::Down), Some(8));
         assert_eq!(next_rest(Some(5), 8, 3, Keysym::Up), Some(1));
         assert_eq!(next_rest(Some(7), 8, 3, Keysym::Right), Some(8));
         assert_eq!(next_rest(Some(10), 8, 3, Keysym::Down), Some(0));
         assert_eq!(next_rest(Some(0), 0, 0, Keysym::Down), None);
     }
 
-    /// Tab walks every stop at rest once, "Alle Programme ›" right after
-    /// the tiles, the store's card after the windows, and Shift+Tab walks
-    /// back the same way.
+    /// Tab walks every stop at rest once, the store's card right after the
+    /// tiles, then "Alle Programme ›", and Shift+Tab walks back the same way.
     #[test]
     fn tab_reaches_every_link_at_rest() {
         let windows: Vec<_> = (0..5)
@@ -457,14 +452,19 @@ mod tests {
             at = next_rest(at, order.tiles, others, Keysym::Tab);
             seen.push(order.target(at.unwrap(), &windows).unwrap());
         }
-        assert_eq!(seen[order.tiles], Target::AllApps);
         assert_eq!(
-            seen[order.store()],
+            seen[order.tiles],
             Target::Store(crate::store::Section::Discover)
         );
+        assert_eq!(seen[order.tiles + 1], Target::AllApps);
         assert_eq!(
-            seen[order.store() + 1],
+            seen[order.chip(0)],
             Target::Settings(crate::hub_view::SETTINGS_CHIPS[0])
+        );
+        // Down from a tile leads to the card below the tiles.
+        assert_eq!(
+            next_rest(Some(1), order.tiles, others, Keysym::Down),
+            Some(order.store())
         );
         for target in [
             Target::AllApps,

@@ -16,7 +16,8 @@ pub struct Hub {
     /// A section heading ("PROGRAMME") and the room below it.
     pub label_height: i32,
     pub label_gap: i32,
-    /// Programs and windows share the middle row 3 : 2.
+    /// Programs and windows share the middle row 3 : 2. The programs side
+    /// holds the pinned tiles and, below them, the store's card.
     pub column_gap: i32,
     pub apps_share: i32,
     pub windows_share: i32,
@@ -26,7 +27,7 @@ pub struct Hub {
     pub tile_gap: i32,
     pub tile_radius: i32,
     pub tile_icon_size: i32,
-    /// Window rows at rest; below them the store's card.
+    /// Window rows at rest.
     pub window_rows: i32,
     pub row_height: i32,
     pub row_gap: i32,
@@ -35,8 +36,8 @@ pub struct Hub {
     pub icon_box_size: i32,
     pub icon_box_radius: i32,
     pub app_icon_size: i32,
-    /// The store's card at the foot of the windows column: its height and
-    /// the cushion behind its symbol.
+    /// The store's card below the program tiles, as wide as their column:
+    /// its height and the cushion behind its symbol.
     pub store_card_height: i32,
     pub store_cushion_size: i32,
     /// The settings row: entries to the most used pages (Round 6 draft).
@@ -61,7 +62,7 @@ pub struct Hub {
 impl Hub {
     pub const DEFAULT: Hub = Hub {
         width: 880,
-        height: 592,
+        height: 568,
         top_gap: 16,
         padding: 28,
         section_gap: 24,
@@ -72,12 +73,12 @@ impl Hub {
         apps_share: 3,
         windows_share: 2,
         tile_columns: 4,
-        tile_rows: 2,
+        tile_rows: 1,
         tile_height: 96,
         tile_gap: 8,
         tile_radius: 14,
         tile_icon_size: 32,
-        window_rows: 2,
+        window_rows: 3,
         row_height: 56,
         row_gap: 4,
         row_radius: 12,
@@ -105,12 +106,15 @@ impl Hub {
         (self.tile_columns * self.tile_rows) as usize
     }
 
-    /// Height of the middle row: a heading and two rows of tiles.
+    /// Height of the middle row: a heading, the rows of tiles and the
+    /// store's card below them.
     pub const fn middle_height(self) -> i32 {
-        self.label_height
-            + self.label_gap
-            + self.tile_rows * self.tile_height
-            + (self.tile_rows - 1) * self.tile_gap
+        self.label_height + self.label_gap + self.programs_height()
+    }
+
+    /// The program column below its heading: tiles, then the store's card.
+    pub const fn programs_height(self) -> i32 {
+        self.tile_rows * (self.tile_height + self.tile_gap) + self.store_card_height
     }
 
     /// The card's height from its parts; `height` must match it.
@@ -178,20 +182,19 @@ mod tests {
             + hub.label_gap
             + hub.window_rows * hub.row_height
             + (hub.window_rows - 1) * hub.row_gap;
-        assert!(windows <= hub.middle_height());
-        // The store's card fits below the window rows.
-        assert!(windows + hub.label_gap + hub.store_card_height <= hub.middle_height());
+        // The window rows end level with the store's card.
+        assert_eq!(windows, hub.middle_height());
     }
 
     #[test]
     fn small_cards_draw_at_design_size() {
         let hub = Hub::DEFAULT;
-        assert_eq!(hub.canvas_size(880, 592), (880, 592));
-        assert_eq!(hub.canvas_size(440, 296), (880, 592));
-        let (w, h) = hub.canvas_size(700, 592);
+        assert_eq!(hub.canvas_size(880, 568), (880, 568));
+        assert_eq!(hub.canvas_size(440, 284), (880, 568));
+        let (w, h) = hub.canvas_size(700, 568);
         assert_eq!(w, 880);
-        assert!(h >= 592);
-        for (w, h) in [(1, 592), (880, 1), (1, 1)] {
+        assert!(h >= 568);
+        for (w, h) in [(1, 568), (880, 1), (1, 1)] {
             let (cw, ch) = hub.canvas_size(w, h);
             assert!(cw <= hub.width as u32 * 2 && ch <= hub.height as u32 * 2);
         }

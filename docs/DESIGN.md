@@ -385,21 +385,28 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
 
 - Glaskarte unter der Leiste, mittig, 880 breit. Öffnet mit dem Hub-Knopf
   oder Super + Leertaste. Das Suchfeld hat immer den Fokus; Tippen sucht.
-- In Ruhe: Programme (angeheftete als Kacheln; „Alle Programme“ öffnet die
-  volle Liste), offene Fenster mit Arbeitsbereich (zwei, „Alle anzeigen“
-  öffnet die Fensterliste), darunter die Karte „Store“, Einstellungen
-  (sechs Einstiege und „Alle Einstellungen ›“, Runde 6) und „Dieses Gerät“
-  mit festen Angaben.
+- In Ruhe: Programme (eine Reihe aus vier angehefteten Kacheln, darunter
+  die Karte „Store“; „Alle Programme“ öffnet die volle Liste), offene
+  Fenster mit Arbeitsbereich (drei, „Alle anzeigen“ öffnet die
+  Fensterliste), Einstellungen (sechs Einstiege und „Alle Einstellungen ›“,
+  Runde 6) und „Dieses Gerät“ mit festen Angaben.
 - **Karte „Store“** (21.12.2026, Rückmeldung des Nutzers: ein Textverweis
-  ist „zu wenig“): am Fuß der Fensterspalte, bündig mit der unteren
-  Kachelreihe, `Hub.store_card_height`. Fläche Akzent mit
-  `Hub.accent_alpha`, die Tasche (`Symbol::Store`) im Akzentkissen, „Store“
-  über einer gedämpften Zeile („3 Aktualisierungen bereit“, sonst „Neue
-  Programme entdecken“), rechts ein Pfeil. Unter dem Zeiger und mit der
-  Tastatur zusätzlich die Auswahltönung. In der Tab-Reihenfolge nach den
-  Fenstern. Dafür zeigt die Fensterspalte zwei statt drei Fenster.
-  Verworfene Varianten (Kachel im Programmraster, Band unter dem Suchfeld)
-  als Bilder in der Store-Doku von `STAND.md`.
+  ist „zu wenig“; am selben Tag aus der Fensterspalte nach links
+  verschoben, weil sie dort ein Fenster verdrängte und links unter den
+  Kacheln eine leere Fläche blieb): unter den Kacheln, so breit wie die
+  Kachelreihe, `Hub.store_card_height`, unten bündig mit der dritten
+  Fensterzeile. Fläche Akzent mit `Hub.accent_alpha`, die Tasche
+  (`Symbol::Store`) im Akzentkissen, „Store“ über einer gedämpften Zeile
+  („3 Aktualisierungen bereit“, sonst „Neue Programme entdecken“), rechts
+  ein Pfeil. Unter dem Zeiger und mit der Tastatur zusätzlich die
+  Auswahltönung. Tab-Reihenfolge nach Lesereihenfolge, Verweise nach dem
+  Inhalt ihres Abschnitts: Kacheln, Store-Karte, „Alle Programme ›“,
+  Fenster, „Alle anzeigen ›“, Einstellungen. Pfeil nach unten von einer
+  Kachel führt auf die Karte. Mehr als vier angeheftete Programme stehen
+  unter „Alle Programme“. Der Hub ist dadurch 24 px niedriger (568 statt
+  592). Verworfene Varianten (Kachel im Programmraster, Band unter dem
+  Suchfeld, Karte am Fuß der Fensterspalte) als Bilder in der Store-Doku
+  von `STAND.md`.
 - Beim Tippen ersetzt die Trefferliste alles unter dem Suchfeld, gruppiert
   nach Programmen, Fenstern und Einstellungen. Der erste Treffer ist
   gewählt, der passende Teil steht im Akzent.
