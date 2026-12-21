@@ -38,6 +38,11 @@ pub fn hints(out: &mut PixmapMut, p: Palette, dialog: &Dialog) -> bool {
     let r = dialog.layout.hints;
     match dialog.purpose {
         Purpose::Open => return false,
+        // Without "Neuer Ordner" (read only), without its hint.
+        Purpose::Save if dialog.layout.new_folder.w <= 0.0 => {
+            let hints = [SAVE_HINTS[0], SAVE_HINTS[1], SAVE_HINTS[3]];
+            paint::hints(out, p, r, &hints)
+        }
         Purpose::Save => paint::hints(out, p, r, &SAVE_HINTS),
         Purpose::Folder | Purpose::SaveMany(_) => paint::hints(out, p, r, &FOLDER_HINTS),
     }

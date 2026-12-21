@@ -59,6 +59,7 @@ impl State {
         let query = text.to_lowercase();
         let limit = FileDialog::DEFAULT.search_limit;
         let now = format::local(now_secs());
+        let started = std::time::Instant::now();
         let mut queue = std::collections::VecDeque::from([root.to_path_buf()]);
         let (mut found, mut visited) = (0, 0);
         let mut chunk = Vec::with_capacity(CHUNK);
@@ -97,6 +98,7 @@ impl State {
                     return false;
                 }
                 if found >= limit {
+                    log_done(found, visited, started);
                     return out.send(chunk, true);
                 }
             }
@@ -104,6 +106,7 @@ impl State {
                 break;
             }
         }
+        log_done(found, visited, started);
         out.send(chunk, true)
     }
 
@@ -142,4 +145,9 @@ impl State {
         }
         out.send(entries, true)
     }
+}
+
+fn log_done(found: usize, visited: usize, started: std::time::Instant) {
+    let ms = started.elapsed().as_millis() as u64;
+    tracing::info!(found, visited, ms, "search done");
 }

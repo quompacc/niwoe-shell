@@ -142,8 +142,8 @@ pub fn hints(out: &mut PixmapMut, p: Palette, dialog: &Dialog) -> bool {
 }
 
 /// A row's name and, for hits and recent files, its folder below. `cut`
-/// is the name as it fits; the found part is drawn in the accent when
-/// the name was not cut.
+/// is the name as it fits; the found part is drawn in the accent unless
+/// the cut took it.
 #[allow(clippy::too_many_arguments)]
 pub fn name(
     out: &mut PixmapMut,
@@ -165,7 +165,8 @@ pub fn name(
     };
     let top = r.y + (r.h - total) / 2.0;
     match e.hit {
-        Some((a, b)) if cut.len() == e.name.len() && (b as usize) <= cut.len() => {
+        // A cut name keeps its start, so a hit there is still marked.
+        Some((a, b)) if e.name.get(..b as usize).is_some_and(|s| cut.starts_with(s)) => {
             let (a, b) = (a as usize, b as usize);
             let w = |s: &str| niwoe_ui::measure_text(s, size).0 as f32;
             text(out, &cut[..a], size, x, top, ink);
