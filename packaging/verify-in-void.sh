@@ -22,7 +22,7 @@ serve() {
     sleep 0.5
     echo "repository=http://127.0.0.1:$2" >/etc/xbps.d/90-niwoe.conf
     rm -f /var/cache/xbps/niwoe-*
-    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd >/dev/null 2>&1
+    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-catalog >/dev/null 2>&1
 }
 
 echo "== Setup (Void packages only, as on a fresh system)"
@@ -49,7 +49,7 @@ echo "     $(grep -c ' install ' /tmp/dry.out) packages would be installed"
 echo "== Install"
 xbps-install -y niwoe-desktop >/tmp/install.out 2>&1
 check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed successfully" /tmp/install.out
-for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd; do
+for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog; do
     check "$p installed" xbps-query "$p"
 done
 check "RSA signatures verified" grep -q "verifying RSA signature" /tmp/install.out
@@ -66,11 +66,13 @@ check "/var/cache/niwoe-greeter 700 _greeter" mode_owner /var/cache/niwoe-greete
 check "/var/lib/niwoe/appearance 1777 root" mode_owner /var/lib/niwoe/appearance "1777 root:root"
 check "/etc/sv/niwoe-greetd/run 755" mode_owner /etc/sv/niwoe-greetd/run "755 root:root"
 check "/etc/pam.d/niwoe-lock 644" mode_owner /etc/pam.d/niwoe-lock "644 root:root"
+check "store catalogue 644" mode_owner /usr/share/niwoe/catalog/details.tsv "644 root:root"
+check "store catalogue has icons" sh -c 'ls /usr/share/niwoe/catalog/icons/*.svg >/dev/null'
 check "PipeWire starts WirePlumber (link resolves)" test -f /etc/pipewire/pipewire.conf.d/10-wireplumber.conf
 check "PipeWire starts the Pulse server (link resolves)" test -f /etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
 check "greetd config untouched" sh -c 'xbps-pkgdb greetd'
 check "every NIWOE file has exactly one owner" sh -c '
-    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd; do
+    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog; do
         xbps-query -f $p | sed "s/ -> .*//" | while read -r f; do
             n=$(xbps-query -o "$f" | wc -l)
             [ "$n" = 1 ] || { echo "$f: $n owners"; exit 1; }
@@ -129,7 +131,7 @@ sed -i '/local change/d' /etc/niwoe/niri/config.kdl
 
 echo "== Removal"
 xbps-remove -Ry niwoe-desktop >/tmp/remove.out 2>&1
-check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot && ! xbps-query niwoe-pkgd'
+check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot && ! xbps-query niwoe-pkgd && ! xbps-query niwoe-catalog'
 find / -xdev \( -path /proc -o -path /sys -o -path /srv -o -path /var/cache/xbps -o -path /etc/xbps.d \
     -o -path /var/db/xbps \) -prune -o -name '*niwoe*' -print >/tmp/left.out
 check "nothing named niwoe left" test ! -s /tmp/left.out

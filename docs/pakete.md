@@ -8,7 +8,7 @@ Installer später übernehmen muss.
 
 ## Zuschnitt
 
-Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), fünf Pakete.
+Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), sechs Pakete.
 Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 
 | Paket | Inhalt | Abhängigkeiten (außer Bibliotheken) |
@@ -17,7 +17,8 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 | `niwoe-greeter` | `niwoe-greeter`, `niwoe-greeter-session`, `/etc/niwoe/niri/greeter.kdl`, `/etc/niwoe/greetd/config.toml`, Dienst `/etc/sv/niwoe-greetd` (mit Log-Dienst über `vlogger`); legt `/var/cache/niwoe-greeter` (0700 `_greeter`) und `/var/lib/niwoe/appearance` (1777 root) an | `niwoe-shell` (gleiche Version), `greetd niri font-inter` |
 | `niwoe-boot` | Plymouth-Thema `/usr/share/plymouth/themes/niwoe/`, `/etc/grub.d/05_niwoe`, `/etc/grub.d/09_niwoe_linux`, `/etc/runit/shutdown.d/05-niwoe-splash.sh`; als Beispiele in `/usr/share/examples/niwoe-boot/`: `plymouthd.conf`, `grub-default.cfg`, `rc.conf.niwoe` | `niwoe-greeter` (gleiche Version), `plymouth` |
 | `niwoe-pkgd` | Paketdienst `/usr/libexec/niwoe-pkgd` (755 root, nicht im `PATH`); `/usr/share/dbus-1/system-services/org.niwoe.Packages1.service`, `/usr/share/dbus-1/system.d/org.niwoe.Packages1.conf`, `/usr/share/polkit-1/actions/org.niwoe.packages.policy` (644) | `dbus polkit xbps` |
-| `niwoe-desktop` | Metapaket, keine Dateien | die vier Pakete in gleicher Version und alles unten unter „Metapaket“ |
+| `niwoe-catalog` | Daten des Stores `/usr/share/niwoe/catalog/`: `details.tsv`, `icons/<paket>.svg\|png`, `QUELLEN.md` (erzeugt, siehe „Katalog“), `noarch` | keine |
+| `niwoe-desktop` | Metapaket, keine Dateien | die fünf Pakete in gleicher Version und alles unten unter „Metapaket“ |
 
 Warum so:
 
@@ -39,14 +40,20 @@ Warum so:
   eigenes Aktualisieren. Eigene Vorlage (`build_style=cargo`,
   `-p niwoe-pkgd`), gleiche Quelle und Version; der Bus startet ihn, kein
   runit-Dienst.
-- **Kein eigenes Datenpaket.** Themes und Bilder (rund 22 MB) brauchen
+- **Katalog getrennt:** keine Programme, nur erzeugte Daten aus fremden
+  Paketen mit deren Lizenzen; wird neu gebaut, wenn sich Beschreibungen
+  oder Symbole ändern, ohne dass sich an der Shell etwas ändert. Fehlt er,
+  zeigt der Store nur die Kurztexte aus `katalog.tsv`.
+- **Kein eigenes Datenpaket für Themes.** Themes und Bilder (rund 22 MB) brauchen
   Shell, Sperre und Login gleichermaßen; sie liegen in `niwoe-shell`, an dem
   der Login ohnehin hängt.
 
 Die Vorlagen liegen in `packaging/srcpkgs/` im Format von void-packages:
 `niwoe-shell/template` ist die Quelle, `niwoe-greeter` und `niwoe-boot`
 sind Unterpakete (Funktionen `…_package` und Links auf das Verzeichnis),
-`niwoe-desktop/template` ist eigenständig (`build_style=meta`). Hinweise
+`niwoe-desktop/template` ist eigenständig (`build_style=meta`),
+`niwoe-catalog/template` auch (ohne `build_style`, nur `do_install`,
+`archs=noarch`). Hinweise
 nach der Installation stehen in `niwoe-greeter.INSTALL.msg` und
 `niwoe-boot.INSTALL.msg`; xbps zeigt sie an.
 
@@ -138,6 +145,11 @@ packaging/build.sh            # aus HEAD; bricht bei uncommitteten Änderungen a
 NIWOE_ALLOW_DIRTY=1 packaging/build.sh   # nur zum Ausprobieren, nie veröffentlichen
 ```
 
+Vor dem Paketbau erzeugt `build.sh` mit dem Generator des Commits die
+Daten von `niwoe-catalog` (Abschnitt „Katalog“); mit
+`NIWOE_CATALOG_DIR=<verzeichnis>` nimmt es stattdessen ein vorher mit
+`packaging/catalog/generate.sh` erzeugtes `catalog/`.
+
 Ergebnis: `target/xbps/repo/` mit den `.xbps` und dem noch unsignierten
 Index `x86_64-repodata` (außerhalb von Git; `.gitignore` und ein Test halten
 Pakete aus dem Baum).
@@ -185,6 +197,85 @@ Versionen: Alle Vorlagen tragen die Workspace-Version (Test
 `packaging_guard`, und `build.sh` bricht sonst ab). Jede veröffentlichte
 Änderung braucht eine höhere Version oder `revision`, sonst aktualisieren
 installierte Systeme nicht.
+
+## Katalog (`niwoe-catalog`)
+
+Void liefert keine AppStream-Sammlung (STAND.md, „Store“). Viele Pakete
+bringen aber selbst ihre Metainfo (`/usr/share/metainfo/*.xml`, älter
+`/usr/share/appdata/`) und Symbole (`/usr/share/icons/hicolor/`,
+`/usr/share/pixmaps/`) mit. Daraus baut `packaging/catalog/generate.sh` die
+Daten des Stores, wie Fedora und Debian mit appstream-generator: **auf dem
+Build-Rechner, nicht beim Nutzer.**
+
+```sh
+packaging/catalog/generate.sh                    # alle Pakete aus katalog.tsv → target/catalog/catalog/
+packaging/catalog/generate.sh "" /tmp/x gimp vlc # nur diese, nach /tmp/x/catalog/
+python3 -I packaging/catalog/test_appstream.py   # Tests des Lesers (Standardbibliothek)
+```
+
+Ablauf (`generate.py`, Python 3.14 nur mit Standardbibliothek, im per
+Digest festgelegten Void-Abbild mit `python3`, `ImageMagick` und `openssl`
+aus den offiziellen Repos):
+
+1. `xbps-install -S` gleicht den Index ab (Schlüssel aus dem Abbild).
+2. Je Paket aus `katalog.tsv`: Version, Architektur, Quelle und SHA256 aus
+   dem Index (`xbps-query -R -S`); nur `repo-default.voidlinux.org`.
+3. `.xbps` und `.sig2` mit `xbps-fetch` nach `target/catalog-cache/`
+   (bleibt, ein zweiter Lauf lädt nichts). **Vor dem Lesen** muss die
+   SHA256 der im Index entsprechen und die `.sig2` eine gültige
+   RSA-Signatur eines Schlüssels aus `/var/db/xbps/keys` sein (`openssl
+   dgst -sha256 -verify`, dieselbe Prüfung, die xbps vor dem Entpacken
+   macht). Nicht `xbps-install -D`: das lädt alle Abhängigkeiten mit
+   (Gigabytes an Bibliotheken, die niemand liest).
+4. Das zstd-tar wird im Speicher gelesen (`tarfile`), nur Metainfo,
+   Desktop-Einträge und Symbole, Verweise innerhalb des Pakets aufgelöst.
+   Nichts wird installiert, unter einem Namen aus dem Archiv geschrieben
+   oder ausgeführt.
+5. XML: Dokumente mit DOCTYPE, Entitäten, `xml-stylesheet` oder in
+   UTF-16 werden abgelehnt, bevor expat sie sieht (ElementTree lädt ohnehin
+   keine externen Entitäten; defusedxml gibt es in Void nicht).
+6. Beschreibung: Deutsch, wenn jeder Absatz und mindestens die Hälfte der
+   Aufzählungspunkte übersetzt sind (unübersetzte Punkte fallen weg), sonst
+   Englisch; nie gemischt. Höchstens 1200 Zeichen, an Absatz- bzw.
+   Satzgrenze gekürzt. Webseite aus der Metainfo (ohne `utm_`/`mtm_`),
+   sonst aus der Void-Vorlage, nur http(s).
+7. Symbol: Name aus dem Desktop-Eintrag der Metainfo (sonst dem sichtbaren
+   des Pakets); zuerst das SVG aus `hicolor/scalable`, sonst das größte PNG
+   ab 64 px (größer als 256 px: mit ImageMagick verkleinert), sonst
+   `pixmaps`. Ein SVG mit `<script>`, `foreignObject`, Ereignis-Attributen,
+   `href`/`url()` auf etwas anderes als `#…` oder ein eingebettetes PNG/JPEG,
+   `@import` oder über 1 MiB wird abgelehnt, dann gilt das nächste.
+   Programme aus `nonfree` oder mit unfreier Lizenz bekommen kein Symbol.
+8. Pakete, deren Daten in einem anderen Paket liegen, stehen in
+   `DATA_PACKAGES` (`libreoffice` → `libreoffice-common` mit dem Symbol
+   der Startmitte, ohne Metainfo, die es nur je Modul gibt; `audacious`,
+   `wireshark-qt`, `transmission-gtk`, `deluge-gtk`). Nicht gelesen:
+   `0ad-data`, `xonotic-data` (1,6 und 1,1 GB).
+
+Ausgabe `catalog/` (Vertrag mit dem Lader der Shell):
+
+- `details.tsv`: UTF-8, je Paket mit Beschreibung eine Zeile, Tabulatoren:
+  `paket`, `homepage`, `metadata_license`, `beschreibung`, `sprache`
+  (`de`/`en`). Absätze durch die zwei Zeichen `\n`, Aufzählungspunkte als
+  Absätze mit „• “. Ohne Kopfzeile; Pakete ohne Beschreibung fehlen.
+- `icons/<paket>.svg` oder `.png`, höchstens eine Datei je Paket.
+- `QUELLEN.md`: je Paket Version, Lizenz des Programms (gilt für das
+  Symbol), Metadaten-Lizenz (gilt für die Beschreibung), Herkunftsdateien,
+  Hinweise.
+
+Eine Probe von fünf Paketen liegt in `packaging/catalog/beispiel/`; sonst
+kommen die erzeugten Daten nicht ins Repo.
+
+**Lauf vom 21.12.2026** (115 Pakete): Beschreibung deutsch 59, englisch
+38, ohne 18 (keine Metainfo in Voids Paket, u. a. Firefox, Thunderbird,
+Chromium, Signal; LibreOffice nur je Modul); Symbol 113, ohne 2
+(`hedgewars` nur XPM, `pcmanfm` nutzt ein Theme-Symbol). Erster Lauf: 2,36
+GB geladen (120 Pakete), 127 s; ein Lauf mit vollem Cache 25 s. Ergebnis
+2,9 MB, als Paket 1,5 MB. Metadaten-Lizenzen: 85 × CC0-1.0, sonst
+CC-BY(-SA), GFDL, GPL-or-GFDL; alle Programme frei.
+
+In void-packages wäre `catalog/` ein eigenes Distfile (als Tarball neben
+dem Release), weil xbps-src während des Baus kein Netz hat.
 
 ## Signieren
 

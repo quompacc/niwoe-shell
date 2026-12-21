@@ -11,3 +11,6 @@
 *.xbps.sig2
 *-repodata
 *-stagedata
+
+# Python bytecode of packaging/catalog (generator and its tests).
+__pycache__/

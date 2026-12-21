@@ -11,8 +11,9 @@
 # helpers, adds the shared-library dependencies (owner of every NEEDED
 # library), writes the INSTALL script for make_dirs like xbps-src does
 # (mkdirs trigger of xbps-triggers), and calls xbps-create. Supported is
-# what the NIWOE templates use: build_style cargo and meta, depends,
-# conf_files, make_dirs, <pkg>.INSTALL.msg, `broken` (skipped).
+# what the NIWOE templates use: build_style cargo and meta, no build_style
+# (only do_install, as for data), archs=noarch, depends, conf_files,
+# make_dirs, <pkg>.INSTALL.msg, `broken` (skipped).
 
 # version, revision, short_desc, license, ... come from the templates.
 # shellcheck disable=SC2154
@@ -201,7 +202,7 @@ build_template() (
 	DESTDIR=$work/destdir/$pkgname-$version
 	rm -rf "$DESTDIR"
 	mkdir -p "$DESTDIR"
-	case $build_style in
+	case ${build_style:-} in
 	cargo)
 		msg "$pkgname: cargo build ($(rustc --version))"
 		(
@@ -214,6 +215,11 @@ build_template() (
 		(cd "$wrksrc" && pkgname=$pkgname && do_install)
 		;;
 	meta) ;;
+	'')
+		msg "$pkgname: do_install"
+		PKGDESTDIR=$DESTDIR
+		(cd "$wrksrc" && pkgname=$pkgname && do_install)
+		;;
 	*) die "$pkgname: build_style $build_style is not supported here" ;;
 	esac
 
@@ -236,7 +242,7 @@ build_template() (
 	# What the subpackages did not take is the main package.
 	find "$DESTDIR" -mindepth 1 -depth -type d -empty -delete
 	strip_elf "$DESTDIR"
-	if [ "$build_style" = meta ]; then
+	if [ "${build_style:-}" = meta ] || [ "${archs:-}" = noarch ]; then
 		make_xbps "$pkgname" "$DESTDIR" noarch "$srcpkgs/$pkgname/INSTALL.msg"
 	else
 		make_xbps "$pkgname" "$DESTDIR" "$arch" "$srcpkgs/$pkgname/INSTALL.msg"
