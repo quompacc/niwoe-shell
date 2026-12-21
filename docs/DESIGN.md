@@ -407,6 +407,27 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
   (Status-Knopf, „Nicht stören“ an der Glocke) und Sperren/Ausschalten
   (Sitzungs-Knopf).
 
+## Store „Programme“
+
+Entwurf „NIWOE Store im Hub“ (21.12.2026), gebaut am 21.12.2026.
+
+- Ein zweiter Bereich der breiten Hub-Karte mit derselben Kopfzeile
+  („‹ Hub“, Suchpille „Programme suchen“, Ortszeile, Titel) und eigener
+  Seitenleiste. Die Seite liegt auf einer getönten Karte wie eine
+  Einstellungsgruppe.
+- Maße nur aus `niwoe_tokens::Store` (Spalten, Höhen, Abstände); Farben aus
+  der Palette: Flächen `surface`, Buchstaben-Kachel im Akzent mit
+  `Hub.accent_alpha`, Zweitpillen in Text mit `Hub.selected_alpha`,
+  Hauptpille Akzent mit `on_accent`, „Installiert“ und „signiert“ in
+  `success`, „nicht signiert“ in `warning`. Text-Verweise im Akzent ohne
+  Pille, unter dem Zeiger mit leichter Akzentfläche.
+- Programme ohne installiertes Symbol zeigen ihren Anfangsbuchstaben; es
+  werden keine Bilder aus dem Netz geladen.
+- Nichts Unbekanntes wird erfunden: fehlt ein Wert, steht „–“, beim Laden
+  „…“. Keine Bildschirmfotos, solange es keine Daten dafür gibt.
+- Ein laufender Auftrag sperrt alle anderen „Installieren“/„Entfernen“
+  (ohne Kennung, gedämpft); auf der Detailseite stehen Phase und Balken.
+
 ## GTK- und Qt-Programme
 
 Fremde Programme bekommen dieselben Farben, Papirus und Inter. Alles wird aus

@@ -428,3 +428,18 @@ nahm die Luma 0..255 von `relative_luminance` als WCAG-Luminanz, jede
 Fläche hinter Sperre, Login und Bildschirmfoto-Werkzeug galt als Grau 255.
 Vorher deckte die Sperrkarte im dunklen Modus mit 226 statt 199, im hellen
 Modus über dunklen Stellen eines eigenen Bilds zu dünn.
+
+## Store „Programme“ (21.12.2026, VM 1920×1080, Release-Build, nur in der VM gesehen)
+
+| Wert | Messung |
+|---|---|
+| Shell-CPU im Leerlauf, 60 s, Store offen (Entdecken, Zeiger still) | 0 Ticks |
+| Shell-CPU im Leerlauf, 60 s, Store und Hub zu | 0 Ticks |
+| Shell-Speicher Store offen (RSS / anonym), Hauptprozess | 58,0 MB / 15,7 MB |
+| Shell-Speicher Store zu, Katalog und Paketliste geladen | 31,6 MB / 5,5 MB (vorher ohne Store 32,7 / 5,5) |
+| gnome-mines installieren (612 kB, 2 Abhängigkeiten), Passwort → „Installiert“ | ≈ 1,5 s |
+| Katalog | 115 Programme, 8 Kategorien |
+| Paketlesen ohne Root (aus dem Plan) | `-Rs` mit Filter 0,14 s, `-o *.desktop` 0,6 s, Detail 0,1 + 0,12 s |
+
+Offscreen-Bilder aller Store-Seiten in beiden Modi und zwei Größen:
+`NIWOE_STORE_PREVIEW=dir cargo test -p niwoe-shell store_view`.

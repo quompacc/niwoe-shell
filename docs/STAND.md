@@ -161,6 +161,9 @@ Modus und wurde nicht geändert. Ergebnis je Punkt:
 - **Store begonnen** (21.12.2026). Entwurf (abgenommen) als Vorlage unter
   `~/Projekte/niwoe-entwuerfe/store/` (`Main`, `Detail`, `Suche`,
   `Updates`; Tafeln der Design-Leinwand, Artefakt „NIWOE Store im Hub“).
+- **Store gebaut und in der VM gesehen** (21.12.2026), wartet auf die
+  Durchsicht des Nutzers. Stand, Abweichungen und offene Fragen unter
+  „Store „Programme“: gebaut“.
 
 ## Store „Programme“: Plan (21.12.2026)
 
@@ -220,6 +223,88 @@ Annahmen (gebaut, vom Nutzer zu bestätigen):
    des Pakets unter dem deutschen Katalogtext.
 4. Entfernen nimmt mit `xbps-remove -R` auch nicht mehr gebrauchte
    Abhängigkeiten mit (so baut es der Dienst); die Schutzliste gilt.
+
+## Store „Programme“: gebaut (21.12.2026)
+
+Commits `c97a565` bis `f58cad4` (davor `31d277c`, `5863448`). CI grün.
+
+**Gebaut:**
+
+- Zweiter Bereich der breiten Hub-Karte neben den Einstellungen
+  (`store.rs`, `store/`, `store_view.rs`, `store_view/`,
+  `wayland/state/store.rs`). Eigene Seitenleiste: PROGRAMME (Entdecken,
+  Installiert, Aktualisierungen mit Zahl), KATEGORIEN (acht), unten die
+  Quellenzeile aus `xbps-query -L` („Quelle: Void-Paketquellen, signiert“).
+- Entdecken: vier Kacheln „Empfohlen“, darunter „Beliebt“ in zwei Spalten.
+  Installiert, Kategorien und Suche: Zeilen in zwei Spalten, seitenweise.
+- Detailseite: Kachel, Name, Kurztext, Quelle mit „signiert“ (Schild) oder
+  „nicht signiert“ (Warnung), Installieren/Öffnen/Entfernen/Abbrechen,
+  Download-Größe, Fortschritt mit Phase, Ergebnis- und Fehlertext aus
+  `updates::text::error_message`, Fakten (Version, Belegt, Lizenz,
+  Kategorie), Beschreibung, Paket, nachgezogene Pakete, „Webseite des
+  Projekts ›“ (`xdg-open`, nur http/https). Die Seitenleiste markiert die
+  Kategorie des Programms.
+- Aufträge nur über `niwoe-pkgd` (`Install`, `Remove`): `updates.rs` kennt
+  jetzt die Art des Auftrags (`Job`), ein Store-Auftrag lässt die
+  Update-Liste stehen. Während einer Prüfung auf Updates wartet
+  „Installieren“ (der Dienst macht eins nach dem anderen).
+- „Aktualisierungen“ ist die bisherige Seite „Updates“, umgezogen; der
+  Eintrag in den Einstellungen ist weg (15 statt 16 Seiten).
+- Hub: „Store ›“ neben „Alle Programme ›“ (Tab-Reihenfolge davor). Suche:
+  Gruppe „Im Store“ mit bis zu drei nicht installierten Programmen und
+  „Installieren“ auf der Zeile, danach „Alle Treffer im Store“; „update“,
+  „aktualis…“, „upgrade“, „paket“, „wartung“ führen zu Aktualisierungen.
+  Die Pakete liest der Hub beim ersten Tastendruck einer Suche (höchstens
+  alle 5 min neu).
+- Tastatur wie in den Einstellungen: Tippen sucht im Store, Tab/Pfeile
+  laufen über Seitenleiste und Seite, Enter löst aus, Esc schließt erst
+  die Detailseite, dann leert es die Suche, dann geht es zum Hub. F8 setzt
+  den Fokus in die Seitenleiste.
+- Neue allgemeine Teile: `niwoe-ui::widget::collection` (Zeile, Kachel,
+  Pillen, Fortschritt, Raster, Blättern, Text-Verweis), Store-Symbole,
+  `glass_kit::page_head` mit Platzhalter, `draw_widget_page`.
+
+**In der VM gesehen** (1920×1080, hell, Release-Build aus dem
+Void-Container, Bilder unter dem Scratchpad `store/vm-*.png`):
+Store über „Store ›“ geöffnet, echte Daten (Firefox und Papers mit Symbol
+und „Installiert“), Spiele → Minen → Detail mit 48.1_1, 2,5 MB, GPL,
+„Void-Paketquellen, signiert“, 612 kB Download, 2 nachgezogene Pakete.
+„Installieren“ → polkit-Dialog (`org.niwoe.packages.install`) → Passwort
+→ in ~1,5 s „Installiert. Es steht jetzt auch im Hub …“, Symbol erscheint,
+Öffnen/Entfernen. Hub-Suche „minen“: vorher unter „Im Store“, danach unter
+„Programme“; Enter startet gnome-mines. „Entfernen“ → polkit
+(`org.niwoe.packages.remove`, Text „samt allem, was nur sie brauchten“) →
+„Entfernt.“, `xbps-query` bestätigt. Aktualisierungen im Store zeigt
+`linux6.18` (nicht installiert), Hub-Suche „update“ → Enter öffnet die
+Seite. Tab-Fokus in der Seitenleiste gesehen.
+
+**In der VM gefunden und behoben:** Nach einem Auftrag fehlten auf der
+Detailseite Größe, Lizenz und Quelle (Details wurden beim Neulesen verworfen
+und nicht neu geholt). Ein Installieren direkt nach dem ersten Öffnen kam
+als „busy“ zurück (der Store prüft beim ersten Besuch auf Updates).
+
+**Nicht gesehen:** dunkler Modus in der VM (nur offscreen), echte
+Hardware, Abbrechen eines laufenden Store-Auftrags, ein geschütztes Paket
+entfernen (`protected`), ein Programm ohne Desktop-Eintrag, sehr lange
+Listen über mehrere Seiten mit der Maus, der Hub-Knopf „Installieren“
+während einer Prüfung. Einmal ging in der VM der Hub während fünf
+Tab-Drücken zu; nicht nachgestellt (Zeiger stand am Rand, vielleicht der
+Nutzer).
+
+**Abweichungen vom Entwurf:**
+
+1. „Aktualisierungen“ ist die alte Seite (Knöpfe, Snapshot-Zeile,
+   Protokoll), nicht die neue Tafel mit Zahl im Kopf, „Wird aktualisiert“
+   und Warteliste. Logik ist dieselbe; das Aussehen nachzuziehen ist ein
+   eigener Schritt.
+2. Keine Bildschirmfotos (Annahme 3).
+3. Hub-Suche: kein „Strg+Enter installiert“; Enter öffnet die Seite, die
+   Pille „Installieren“ auf der Zeile installiert per Klick.
+4. Die Store-Hilfe „Alle Treffer im Store ›“ ist eine Zeile der Gruppe statt
+   eines Verweises in der Fußzeile.
+
+**Offen für den Nutzer:** Annahmen 1–4 oben; ob die neue
+Aktualisierungen-Tafel gebaut werden soll; ob „Store ›“ im Hub bleibt.
 
 **Neu gesehen bei A/B, offen:** Die Seite „Updates“ zeigt Aufträge anderer
 Programme nicht an; das alte Ergebnis bleibt nach „Jetzt prüfen“ stehen;
