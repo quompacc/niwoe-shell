@@ -53,6 +53,10 @@ async fn run(args: &[String]) -> zbus::Result<()> {
     options.insert("handle_token", Value::from(TOKEN));
     let (what, close_after) = match args.first().map(String::as_str) {
         Some("open-file") => ("open-file", args.get(1)),
+        Some("open-folder") => {
+            options.insert("directory", Value::from(true));
+            ("open-file", args.get(1))
+        }
         Some("save-file") => {
             options.insert("current_name", Value::from("Notiz.txt"));
             ("save-file", args.get(1))
@@ -62,7 +66,7 @@ async fn run(args: &[String]) -> zbus::Result<()> {
             ("open-uri", args.get(2))
         }
         _ => {
-            eprintln!("usage: portal_probe open-file|save-file|open-uri <uri> [close-after-secs]");
+            eprintln!("usage: portal_probe open-file|open-folder|save-file|open-uri <uri> [close-after-secs]");
             std::process::exit(2);
         }
     };

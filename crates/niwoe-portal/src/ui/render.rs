@@ -242,9 +242,14 @@ fn toolbar(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
             let cut = shown.char_indices().nth(1).map_or(shown.len(), |(i, _)| i);
             shown = &shown[cut..];
         }
-        text_in(out, shown, D.body_size, bar, pad, p.text);
-        let caret_x = bar.x + pad + niwoe_ui::measure_text(shown, D.body_size).0 as f32 + 1.0;
+        let shown_w = niwoe_ui::measure_text(shown, D.body_size).0 as f32;
         let h = line_height(D.body_size);
+        if dialog.location_all && !shown.is_empty() {
+            let mark = Rect::new(bar.x + pad - 2.0, bar.middle() - h / 2.0, shown_w + 4.0, h);
+            round_fill(out, mark, D.row_gap as f32, FileDialog::selected(p));
+        }
+        text_in(out, shown, D.body_size, bar, pad, p.text);
+        let caret_x = bar.x + pad + shown_w + 1.0;
         if let Some(caret) = rounded(caret_x, bar.middle() - h / 2.0, 1.5, h, 0.0) {
             fill(out, &caret, p.text);
         }

@@ -79,6 +79,8 @@ pub struct Dialog {
     pub pressed: Target,
     pub menu: Option<Vec<Rect>>,
     pub location: Option<String>,
+    /// The typed place is selected whole: typing replaces it (Ctrl+L).
+    pub location_all: bool,
     pub crumbs: Vec<Crumb>,
     pub texts: Texts,
     last_click: Option<(usize, u32)>,
@@ -135,6 +137,7 @@ impl Dialog {
             pressed: Target::None,
             menu: None,
             location: None,
+            location_all: false,
             crumbs: Vec::new(),
             texts: Texts::default(),
             last_click: None,
@@ -164,10 +167,10 @@ impl Dialog {
         let filter_w = if self.browser.filters.is_empty() {
             0.0
         } else {
-            measure(&self.texts.filter)
-                + 2.0 * D.button_pad as f32
-                + (D.crumb_icon * 2) as f32
-                + D.row_pad as f32
+            // As drawn: pad, symbol, gap, name, gap, chevron, pad.
+            let rest =
+                2.0 * D.button_pad as f32 + (D.crumb_icon * 2 + 2) as f32 + 2.0 * D.card_pad as f32;
+            (measure(&self.texts.filter) + rest + 1.0).min(D.menu_width as f32)
         };
         let toggle_w = D.toggle_width as f32 + D.card_pad as f32 * 1.5 + measure(HIDDEN);
         let cancel_w = measure(CANCEL) + 2.0 * D.button_pad as f32;

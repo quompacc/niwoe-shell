@@ -92,6 +92,7 @@ impl Dialog {
                     path.push('/');
                 }
                 self.location = Some(path);
+                self.location_all = true;
                 Action::Redraw
             }
             Key::Char('h') if mods.ctrl => self.activate(super::layout::Target::Hidden),
@@ -104,6 +105,7 @@ impl Dialog {
             // Typing a path starts the place field, as in GTK.
             Key::Char('/' | '~') if !mods.ctrl && !mods.alt => {
                 self.location = Some(text.to_owned());
+                self.location_all = false;
                 Action::Redraw
             }
             _ => Action::None,
@@ -142,7 +144,20 @@ impl Dialog {
         let Some(typed) = self.location.as_mut() else {
             return Action::None;
         };
+        // Shift and the like arrive as keys of their own.
+        if key == Key::Other && text.is_empty() {
+            return Action::None;
+        }
+        let all = std::mem::take(&mut self.location_all);
         match key {
+            Key::Char('a') if mods.ctrl => {
+                self.location_all = true;
+                Action::Redraw
+            }
+            Key::BackSpace if all => {
+                typed.clear();
+                Action::Redraw
+            }
             Key::Escape => {
                 self.location = None;
                 Action::Redraw
@@ -167,6 +182,9 @@ impl Dialog {
                 && !text.is_empty()
                 && !text.chars().any(char::is_control) =>
             {
+                if all {
+                    typed.clear();
+                }
                 typed.push_str(text);
                 Action::Redraw
             }

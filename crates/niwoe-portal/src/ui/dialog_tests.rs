@@ -181,12 +181,17 @@ fn keys_move_open_and_type_a_place() {
         d.location.as_deref(),
         Some("/home/ed/Dokumente/Anleitungen/")
     );
-    d.key(Key::BackSpace, none, "");
-    d.key(Key::Char('x'), none, "x");
+    d.key(Key::Other, none, "");
+    d.key(Key::Char('/'), none, "/");
     assert_eq!(
         d.location.as_deref(),
-        Some("/home/ed/Dokumente/Anleitungenx")
+        Some("/"),
+        "typing replaces the place"
     );
+    d.key(Key::Char('u'), none, "u");
+    d.key(Key::BackSpace, none, "");
+    d.key(Key::Char('x'), none, "x");
+    assert_eq!(d.location.as_deref(), Some("/x"));
     d.key(Key::Escape, none, "");
     assert_eq!(
         d.location, None,
