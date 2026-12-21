@@ -293,9 +293,20 @@ async fn follow(watch: Watch) {
                         Signal::Other | Signal::Foreign => {}
                     }
                 }
-                // Any change of the owner ends the work being followed:
-                // the service went away, a new one knows nothing of it.
-                _ = next(&mut owners) => break,
+                // A change of the owner ends the work being followed: the
+                // service went away, a new one knows nothing of it. Not the
+                // service's own start: a call that activated it is answered
+                // before this loop, its NameOwnerChanged is still queued.
+                change = next(&mut owners) => {
+                    let Some(change) = change else { break };
+                    let new_owner = change
+                        .args()
+                        .ok()
+                        .and_then(|a| a.new_owner().as_ref().map(|o| o.to_string()));
+                    if owner_left(new_owner.as_deref(), owner.as_str()) {
+                        break;
+                    }
+                }
             }
         }
     }
@@ -309,6 +320,12 @@ async fn follow(watch: Watch) {
             ..Finished::default()
         });
     }
+}
+
+/// Whether a change of the service's name to `new_owner` means the owner
+/// being followed is gone: anything but that owner taking the name.
+fn owner_left(new_owner: Option<&str>, owner: &str) -> bool {
+    new_owner != Some(owner)
 }
 
 async fn next<S: Stream + Unpin>(stream: &mut S) -> Option<S::Item> {
@@ -406,6 +423,16 @@ fn handle(message: &zbus::Message, owner: &str) -> Signal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Seen in the VM (21.12.2026): an install that started the service
+    /// ended as "service-lost", because the start itself was taken for a
+    /// change of the owner.
+    #[test]
+    fn the_services_own_start_is_no_loss() {
+        assert!(!owner_left(Some(":1.40"), ":1.40"));
+        assert!(owner_left(None, ":1.40"));
+        assert!(owner_left(Some(":1.41"), ":1.40"));
+    }
 
     fn signal(
         sender: &str,
