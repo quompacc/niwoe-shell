@@ -1,15 +1,31 @@
 # Hintergründe
 
-Die Standardhintergründe sind die Quompass-Bilder (TwistGreen), vom Nutzer
-am 19.12.2026 gewählt:
+Die Standardhintergründe sind die NIWOE-Bilder mit Kompass, Leiterbahnen,
+Ranke, Wortmarke und den Beschriftungen SHELL, COMPOSITOR und KERNEL, die
+Fassung mit Ring in der Mitte (vom Nutzer am 20.12.2026 gewählt; es ist das
+bisherige Quompass-Bild, jetzt mit Schrift). Jeder Modus hat sein Bild, es
+wechselt mit dem Modus:
 
-- `themes/dark/assets/wallpaper.png`: Quompass TwistGreen, dunkel, 3840 × 2160.
-- `themes/light/assets/wallpaper.png`: Quompass TwistGreen, hell, 3840 × 2400.
-- `quompass-hell-invertiert.png` (hier): helle, invertierte Fassung,
-  3840 × 2160, als zusätzliche Auswahl. Installiert nach
-  `/usr/share/wallpapers/niwoe/`, damit Einstellungen › Hintergrund es findet.
+- `themes/dark/assets/wallpaper.png`: NIWOE dunkel, 3840 × 2400.
+- `themes/light/assets/wallpaper.png`: NIWOE hell, 3840 × 2400.
+- `quompass-hell-invertiert.png` (hier): helle, invertierte Fassung des
+  früheren Quompass-Bilds, 3840 × 2160, als zusätzliche Auswahl.
+  Installiert nach `/usr/share/wallpapers/niwoe/`, damit Einstellungen ›
+  Hintergrund es findet.
 
-Die PNGs sind verlustfrei neu gespeichert (gleiche Pixel, kleiner).
+Herkunft: Entwürfe des Nutzers, `NIWOE_Wallpaper_hell.svg` und
+`NIWOE_Wallpaper_dunkel.svg` (3840 × 2400, ohne Skripte und ohne Verweise
+nach außen), mit librsvg 2.63 (ImageMagick 7.1, `magick RSVG:…`) in voller
+Größe gerendert und verlustfrei als RGB-PNG gespeichert (`-alpha off`,
+Kompressionsstufe 9). Die SVG im Zip-Ordner `1_Wallpaper_aktuell` ergeben
+dieselben Pixel. Bildschirme in 16:9 schneiden beim Füllen oben und unten
+je 5 % ab; Wortmarke und Beschriftungen bleiben im Bild. Lizenz wie das
+Repo: GPL-3.0-or-later.
+
+Die früheren Standardbilder (Quompass TwistGreen, dunkel 3840 × 2160 und
+hell 3840 × 2400, gewählt am 19.12.2026) stecken in der Git-Geschichte.
+
+Die PNGs sind verlustfrei gespeichert.
 
 # Alpine Dawn
 
