@@ -153,8 +153,14 @@ Modus und wurde nicht geändert. Ergebnis je Punkt:
   `https://quompacc.github.io/niwoe/`, Repo `quompacc/niwoe` öffentlich,
   Geschichte vor dem ersten Push neu begonnen (keine alten Bilder mit
   privaten Angaben), GitHub Pages aus `main` /, `noindex` entfernt.
-- **Abnahme Phase 5:** Der Nutzer sieht sich das System selbst an (Boot bis
-  Sitzung in der VM) und nimmt danach ab. Der Store beginnt erst danach.
+- **Phase 5 abgenommen** (Nutzer, 21.12.2026, nach eigener Durchsicht in
+  der VM von Boot bis Sitzung: „Bisher sieht alles gut aus … Fang mit dem
+  Store an. Ich finde alles super.“). Einzige Anmerkung: die Schrift; in
+  der VM wegen der Auflösung nicht zu beurteilen, bleibt so und wird auf
+  echter Hardware angesehen.
+- **Store begonnen** (21.12.2026). Entwurf (abgenommen) als Vorlage unter
+  `~/Projekte/niwoe-entwuerfe/store/` (`Main`, `Detail`, `Suche`,
+  `Updates`; Tafeln der Design-Leinwand, Artefakt „NIWOE Store im Hub“).
 
 **Neu gesehen bei A/B, offen:** Die Seite „Updates“ zeigt Aufträge anderer
 Programme nicht an; das alte Ergebnis bleibt nach „Jetzt prüfen“ stehen;
