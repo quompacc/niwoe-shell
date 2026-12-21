@@ -110,6 +110,17 @@ impl View {
             && self.check == CheckState::Ready
             && !self.entries.is_empty()
     }
+
+    /// Whether "Alle aktualisieren" is shown greyed out: only while a new
+    /// check runs over a list that still has updates, so the button does
+    /// not jump away and back. With nothing to install it is hidden
+    /// (DESIGN.md: what is not available is not shown).
+    pub(crate) fn install_waits(&self) -> bool {
+        self.service == Service::Available
+            && self.running.is_none()
+            && self.check == CheckState::Checking
+            && !self.entries.is_empty()
+    }
 }
 
 static STATE: OnceLock<Mutex<View>> = OnceLock::new();
@@ -321,6 +332,23 @@ xdg-desktop-portal-gtk-1.15.2_1 update x86_64 https://repo-default.voidlinux.org
         });
         assert!(view.entries.is_empty());
         assert!(!view.can_install());
+        assert!(!view.install_waits(), "up to date: the button is hidden");
+    }
+
+    #[test]
+    fn install_button_waits_only_while_rechecking_a_list() {
+        let mut view = View {
+            service: Service::Available,
+            check: CheckState::Checking,
+            entries: vec![entry("cairo")],
+            ..View::default()
+        };
+        assert!(view.install_waits());
+        view.entries.clear();
+        assert!(!view.install_waits(), "nothing known to install");
+        view.entries.push(entry("cairo"));
+        view.service = Service::Missing;
+        assert!(!view.install_waits(), "no service: display only");
     }
 
     #[test]

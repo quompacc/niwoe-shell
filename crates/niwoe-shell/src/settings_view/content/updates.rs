@@ -70,7 +70,7 @@ fn build_updates_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                 label: "Alle aktualisieren",
                 width: primary_w,
             }));
-        } else {
+        } else if view.install_waits() {
             head.push(Box::new(SettingsControl {
                 id: None,
                 label: "Alle aktualisieren".into(),
