@@ -1,0 +1,40 @@
+//! The files the dialog shows, without any window: reading folders (on a
+//! worker thread), the places of the sidebar, the app's filters, and the
+//! browsing state (folder, history, order, selection, focus).
+
+pub mod browser;
+pub mod filter;
+pub mod format;
+pub mod places;
+pub mod uri;
+pub mod worker;
+
+use std::sync::Arc;
+
+/// One file or folder in the open folder. Display texts are made on the
+/// worker, so drawing only reads.
+#[derive(Debug, Clone)]
+pub struct Entry {
+    pub name: Box<str>,
+    /// The name in lower case, for sorting.
+    pub key: Box<str>,
+    pub dir: bool,
+    /// Bytes (files).
+    pub size: u64,
+    /// Seconds since the epoch.
+    pub mtime: i64,
+    /// Its type (`application/pdf`, `inode/directory`) and the type's name
+    /// in German ("PDF-Dokument").
+    pub mime: Arc<str>,
+    pub kind: Arc<str>,
+    /// Starts with a dot.
+    pub hidden: bool,
+    /// Bit `i`: the app's filter `i` lets it through.
+    pub filters: u64,
+    /// "Heute, 09:12", "12.11.2026".
+    pub date: Box<str>,
+    /// "2,4 MB"; for folders "8 Objekte" once counted.
+    pub amount: Box<str>,
+    /// Chosen by the user (the window side sets it).
+    pub chosen: bool,
+}

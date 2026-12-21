@@ -805,7 +805,11 @@ dependencies = [
 name = "niwoe-portal"
 version = "0.5.1"
 dependencies = [
+ "libc",
+ "niwoe-app-catalog",
  "niwoe-config",
+ "niwoe-icons",
+ "niwoe-mime",
  "niwoe-scene",
  "niwoe-sys",
  "niwoe-tokens",
@@ -817,6 +821,7 @@ dependencies = [
  "tracing-subscriber",
  "wayland-client",
  "wayland-protocols",
+ "xkbcommon 0.8.0",
  "zbus",
 ]
 

@@ -1,10 +1,14 @@
 //! One dialog window: an `xdg_toplevel` with app ID `org.niwoe.Portal`,
 //! tied to the app's window over xdg-foreign v2 when the app sent a
 //! handle (niri then opens it floating and centred over its parent), with
-//! the blur behind its glass asked for over ext-background-effect.
+//! the blur behind its glass asked for over ext-background-effect. What
+//! it shows and does lives in [`Dialog`].
+
+use std::path::PathBuf;
 
 use niwoe_scene::Style;
 use niwoe_tokens::FileDialog;
+use tiny_skia::Pixmap;
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_surface::WlSurface};
 use wayland_client::QueueHandle;
 use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1;
@@ -12,7 +16,10 @@ use wayland_protocols::xdg::dialog::v1::client::xdg_dialog_v1::XdgDialogV1;
 use wayland_protocols::xdg::foreign::zv2::client::zxdg_imported_v2::ZxdgImportedV2;
 use wayland_protocols::xdg::shell::client::{xdg_surface::XdgSurface, xdg_toplevel::XdgToplevel};
 
-use super::render::{self, Layout, Target, View};
+use super::dialog::Dialog;
+use super::icons::Icons;
+use super::render::{self, Frame};
+use super::render_files::Names;
 use super::wl::Wl;
 use super::Ui;
 use crate::portal::{Answer, Ask, Kind, Parent};
@@ -31,18 +38,17 @@ struct Buffer {
 pub struct Window {
     pub id: u32,
     pub handle: String,
+    pub app_id: String,
     reply: Option<tokio::sync::oneshot::Sender<Answer>>,
-    title: String,
-    body: &'static str,
     pub surface: WlSurface,
     xdg_surface: XdgSurface,
     pub toplevel: XdgToplevel,
     imported: Option<ZxdgImportedV2>,
     effect: Option<ExtBackgroundEffectSurfaceV1>,
-    dialog: Option<XdgDialogV1>,
-    style: Style,
+    dialog_role: Option<XdgDialogV1>,
+    pub style: Style,
     cover: u8,
-    cancel_w: f32,
+    pub dialog: Dialog,
     pub width: i32,
     pub height: i32,
     /// Size from the last toplevel configure (0 = ours to choose) and
@@ -50,18 +56,22 @@ pub struct Window {
     pub pending: (i32, i32),
     pub bounds: (i32, i32),
     pub configured: bool,
-    layout: Layout,
     blur_size: (i32, i32),
     buffers: Vec<Buffer>,
-    dirty: bool,
-    pub hover: Target,
-    pub pressed: Target,
+    scratch: Option<Pixmap>,
+    names: Names,
+    pub dirty: bool,
 }
 
-const CANCEL: &str = "Abbrechen";
-
 impl Window {
-    pub fn open(ask: Ask, id: u32, wl: &Wl, style: Style, qh: &QueueHandle<Ui>) -> Window {
+    pub fn open(
+        ask: Ask,
+        id: u32,
+        wl: &Wl,
+        style: Style,
+        qh: &QueueHandle<Ui>,
+        home: PathBuf,
+    ) -> Window {
         let surface = wl.compositor.create_surface(qh, id);
         let xdg_surface = wl.wm_base.get_xdg_surface(&surface, qh, id);
         let toplevel = xdg_surface.get_toplevel(qh, id);
@@ -70,7 +80,10 @@ impl Window {
             id,
             app_id = %ask.app_id,
             kind = ?ask.kind,
+            filters = ask.options.filters.len(),
             choices = ask.choices.len(),
+            multiple = ask.options.multiple,
+            directory = ask.options.directory,
             "opening dialog window"
         );
         toplevel.set_app_id(APP_ID.into());
@@ -86,7 +99,7 @@ impl Window {
             _ => None,
         };
         // niri has no xdg-dialog yet; the request waits for the day it has.
-        let dialog = wl.dialogs.as_ref().map(|manager| {
+        let dialog_role = wl.dialogs.as_ref().map(|manager| {
             let dialog = manager.get_xdg_dialog(&toplevel, qh, ());
             if ask.options.modal {
                 dialog.set_modal();
@@ -99,7 +112,12 @@ impl Window {
             .map(|manager| manager.get_background_effect(&surface, qh, ()));
         surface.commit();
         let cover = FileDialog::cover(style.palette, wl.blur);
-        let cancel_w = niwoe_ui::measure_text(CANCEL, d.body_size).0 as f32;
+        let mut dialog = Dialog::new(title, &ask.options, home);
+        dialog.placeholder = match ask.kind {
+            Kind::Open => None,
+            Kind::Save | Kind::SaveFiles => Some("Speichern"),
+            Kind::ChooseApp => Some("Öffnen mit"),
+        };
         tracing::info!(
             id,
             parent = imported.is_some(),
@@ -110,32 +128,27 @@ impl Window {
         Window {
             id,
             handle: ask.handle,
+            app_id: ask.app_id,
             reply: Some(ask.reply),
-            title,
-            body: match ask.kind {
-                Kind::ChooseApp => "Öffnen mit",
-                _ => "Dateidialog",
-            },
             surface,
             xdg_surface,
             toplevel,
             imported,
             effect,
-            dialog,
+            dialog_role,
             style,
             cover,
-            cancel_w,
+            dialog,
             width: 0,
             height: 0,
             pending: (0, 0),
             bounds: (0, 0),
             configured: false,
-            layout: Layout::new(0, 0, cancel_w),
             blur_size: (0, 0),
             buffers: Vec::new(),
+            scratch: None,
+            names: Names::default(),
             dirty: true,
-            hover: Target::None,
-            pressed: Target::None,
         }
     }
 
@@ -163,7 +176,7 @@ impl Window {
         if let Some(imported) = self.imported.take() {
             imported.destroy();
         }
-        if let Some(dialog) = self.dialog.take() {
+        if let Some(dialog) = self.dialog_role.take() {
             dialog.destroy();
         }
         self.toplevel.destroy();
@@ -175,7 +188,7 @@ impl Window {
     }
 
     /// After `xdg_surface.configure`: take the size and draw.
-    pub fn configure(&mut self, serial: u32, wl: &Wl, qh: &QueueHandle<Ui>) {
+    pub fn configure(&mut self, serial: u32, wl: &Wl, icons: &Icons) {
         self.xdg_surface.ack_configure(serial);
         let d = FileDialog::DEFAULT;
         let (fit_w, fit_h) = d.size_within(self.bounds.0, self.bounds.1);
@@ -192,47 +205,26 @@ impl Window {
         if (width, height) != (self.width, self.height) {
             self.width = width;
             self.height = height;
-            self.layout = Layout::new(width, height, self.cancel_w);
+            self.dialog.resize(width, height);
             self.dirty = true;
         }
         self.configured = true;
-        self.draw(wl, qh);
-    }
-
-    /// Point the pointer at `target`; redraw when that changes something.
-    pub fn set_hover(&mut self, target: Target, wl: &Wl, qh: &QueueHandle<Ui>) {
-        if self.hover != target {
-            self.hover = target;
-            self.dirty = true;
-            self.draw(wl, qh);
-        }
-    }
-
-    pub fn set_pressed(&mut self, target: Target, wl: &Wl, qh: &QueueHandle<Ui>) {
-        if self.pressed != target {
-            self.pressed = target;
-            self.dirty = true;
-            self.draw(wl, qh);
-        }
-    }
-
-    pub fn hit(&self, x: f64, y: f64) -> Target {
-        self.layout.hit(x, y)
+        self.draw(wl, &wl.qh, icons);
     }
 
     /// The compositor let go of `buffer`; draw what waited for it.
-    pub fn released(&mut self, buffer: &WlBuffer, wl: &Wl, qh: &QueueHandle<Ui>) -> bool {
+    pub fn released(&mut self, buffer: &WlBuffer, wl: &Wl, icons: &Icons) -> bool {
         let Some(b) = self.buffers.iter_mut().find(|b| &b.buffer == buffer) else {
             return false;
         };
         b.busy = false;
-        self.draw(wl, qh);
+        self.draw(wl, &wl.qh, icons);
         true
     }
 
     /// Draw when something changed and a buffer is free. Two buffers at
     /// most; while both are held, the next release draws.
-    pub fn draw(&mut self, wl: &Wl, qh: &QueueHandle<Ui>) {
+    pub fn draw(&mut self, wl: &Wl, qh: &QueueHandle<Ui>, icons: &Icons) {
         if !self.configured || !self.dirty || self.width <= 0 || self.height <= 0 {
             return;
         }
@@ -273,12 +265,9 @@ impl Window {
             }
             None => return,
         };
-        let view = View {
-            title: &self.title,
-            body: self.body,
-            cancel: CANCEL,
-            hover: self.hover,
-            pressed: self.pressed,
+        let frame = Frame {
+            style: &self.style,
+            icons,
             cover: self.cover,
         };
         let buffer = &mut self.buffers[slot];
@@ -286,9 +275,10 @@ impl Window {
             buffer.mapping.as_mut_slice(),
             w,
             h,
-            &self.style,
-            &self.layout,
-            &view,
+            &self.dialog,
+            &frame,
+            &mut self.scratch,
+            &mut self.names,
         );
         buffer.busy = true;
         let wl_buffer = buffer.buffer.clone();
@@ -326,6 +316,7 @@ fn title_of(ask: &Ask) -> String {
     }
     match ask.kind {
         Kind::Open if ask.options.directory => "Ordner wählen",
+        Kind::Open if ask.options.multiple => "Dateien öffnen",
         Kind::Open => "Datei öffnen",
         Kind::Save => "Speichern",
         Kind::SaveFiles => "Dateien speichern",

@@ -36,12 +36,13 @@ use wayland_protocols::xdg::shell::client::{
     xdg_wm_base::{self, XdgWmBase},
 };
 
-use super::render::Target;
 use super::Ui;
 
-/// evdev codes.
+/// evdev code of the main button.
 const BTN_LEFT: u32 = 0x110;
-const KEY_ESC: u32 = 1;
+/// Pixels one step of a wheel reports (niri: 15) and how far the dialog
+/// scrolls for it.
+const WHEEL_REPORT: f64 = 15.0;
 
 pub struct Wl {
     pub conn: Connection,
@@ -172,13 +173,7 @@ impl Dispatch<WlPointer, ()> for Ui {
                 state.pointer.window = window_of(&surface);
                 state.pointer_moved(surface_x, surface_y);
             }
-            wl_pointer::Event::Leave { .. } => {
-                state.with_window(state.pointer.window, |w, wl| {
-                    w.set_hover(Target::None, wl, &wl.qh);
-                    w.set_pressed(Target::None, wl, &wl.qh);
-                });
-                state.pointer.window = None;
-            }
+            wl_pointer::Event::Leave { .. } => state.pointer_left(),
             wl_pointer::Event::Motion {
                 surface_x,
                 surface_y,
@@ -186,10 +181,18 @@ impl Dispatch<WlPointer, ()> for Ui {
             } => state.pointer_moved(surface_x, surface_y),
             wl_pointer::Event::Button {
                 serial,
+                time,
                 button: BTN_LEFT,
                 state: WEnum::Value(pressed),
+            } => state.pointer_button(serial, time, pressed == wl_pointer::ButtonState::Pressed),
+            wl_pointer::Event::Axis {
+                axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
+                value,
                 ..
-            } => state.pointer_button(serial, pressed == wl_pointer::ButtonState::Pressed),
+            } => {
+                let step = niwoe_tokens::FileDialog::DEFAULT.wheel_step;
+                state.pointer_wheel(value * step / WHEEL_REPORT);
+            }
             _ => {}
         }
     }
@@ -205,18 +208,39 @@ impl Dispatch<WlKeyboard, ()> for Ui {
         _: &QueueHandle<Self>,
     ) {
         match event {
+            wl_keyboard::Event::Keymap {
+                format: WEnum::Value(wl_keyboard::KeymapFormat::XkbV1),
+                fd,
+                size,
+            } => state.keyboard.keymap(&fd, size),
             wl_keyboard::Event::Enter { surface, .. } => {
                 state.keyboard_window = window_of(&surface);
             }
-            wl_keyboard::Event::Leave { .. } => state.keyboard_window = None,
+            wl_keyboard::Event::Leave { .. } => {
+                state.keyboard_window = None;
+                state.keyboard.stop_repeat(&state.handle);
+            }
+            wl_keyboard::Event::Modifiers {
+                mods_depressed,
+                mods_latched,
+                mods_locked,
+                group,
+                ..
+            } => state
+                .keyboard
+                .modifiers(mods_depressed, mods_latched, mods_locked, group),
+            wl_keyboard::Event::RepeatInfo { rate, delay } => {
+                state.keyboard.repeat_info(rate, delay);
+            }
             wl_keyboard::Event::Key {
-                key: KEY_ESC,
-                state: WEnum::Value(wl_keyboard::KeyState::Pressed),
+                key,
+                state: WEnum::Value(pressed),
                 ..
             } => {
-                if let Some(id) = state.keyboard_window {
-                    tracing::info!(id, "Escape: cancelled");
-                    state.cancel(id);
+                if pressed == wl_keyboard::KeyState::Pressed {
+                    state.key_pressed(key);
+                } else {
+                    state.key_released(key);
                 }
             }
             // The keymap's descriptor is closed when the event drops.
@@ -250,7 +274,7 @@ impl Dispatch<XdgSurface, u32> for Ui {
         _: &QueueHandle<Self>,
     ) {
         if let xdg_surface::Event::Configure { serial } = event {
-            state.with_window(Some(*id), |w, wl| w.configure(serial, wl, &wl.qh));
+            state.with_window(Some(*id), |w, wl, icons| w.configure(serial, wl, icons));
         }
     }
 }
@@ -266,14 +290,14 @@ impl Dispatch<XdgToplevel, u32> for Ui {
     ) {
         match event {
             xdg_toplevel::Event::Configure { width, height, .. } => {
-                state.with_window(Some(*id), |w, _| w.pending = (width, height));
+                state.with_window(Some(*id), |w, _, _| w.pending = (width, height));
             }
             xdg_toplevel::Event::ConfigureBounds { width, height } => {
-                state.with_window(Some(*id), |w, _| w.bounds = (width, height));
+                state.with_window(Some(*id), |w, _, _| w.bounds = (width, height));
             }
             xdg_toplevel::Event::Close => {
                 tracing::info!(id, "closed by the compositor");
-                state.cancel(*id);
+                state.finish(*id, crate::portal::Answer::Cancelled);
             }
             _ => {}
         }
@@ -290,7 +314,7 @@ impl Dispatch<ZxdgImportedV2, u32> for Ui {
         _: &QueueHandle<Self>,
     ) {
         if let zxdg_imported_v2::Event::Destroyed = event {
-            state.with_window(Some(*id), |w, _| w.parent_gone());
+            state.with_window(Some(*id), |w, _, _| w.parent_gone());
         }
     }
 }

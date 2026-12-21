@@ -12,6 +12,7 @@
 
 mod activity;
 mod dbus;
+mod files;
 mod portal;
 mod ui;
 

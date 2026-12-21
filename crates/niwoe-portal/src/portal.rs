@@ -6,6 +6,8 @@ use std::collections::HashMap;
 
 use zbus::zvariant::{OwnedValue, Value};
 
+use crate::files::filter::Filter;
+
 /// The kind of dialog a call wants.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -61,6 +63,9 @@ pub struct Options {
     /// AppChooser: the file's type and name.
     pub content_type: Option<String>,
     pub filename: Option<String>,
+    /// OpenFile/SaveFile: the app's filters and the one to start with.
+    pub filters: Vec<Filter>,
+    pub current_filter: Option<Filter>,
 }
 
 impl Options {
@@ -93,8 +98,31 @@ impl Options {
             last_choice: string("last_choice"),
             content_type: string("content_type"),
             filename: string("filename"),
+            filters: match options.get("filters").map(|v| &**v) {
+                Some(Value::Array(array)) => array.iter().filter_map(filter_of).collect(),
+                _ => Vec::new(),
+            },
+            current_filter: options.get("current_filter").and_then(|v| filter_of(v)),
         }
     }
+}
+
+/// A filter `(sa(us))`: its name and its patterns (0) or types (1).
+fn filter_of(value: &Value<'_>) -> Option<Filter> {
+    let Value::Structure(s) = value else {
+        return None;
+    };
+    let [Value::Str(name), Value::Array(rules)] = s.fields() else {
+        return None;
+    };
+    let rules = rules.iter().filter_map(|rule| match rule {
+        Value::Structure(r) => match r.fields() {
+            [Value::U32(kind), Value::Str(text)] => Some((*kind, text.to_string())),
+            _ => None,
+        },
+        _ => None,
+    });
+    Some(Filter::new(name, rules))
 }
 
 /// An `ay` path without its closing NUL.
@@ -229,6 +257,26 @@ mod tests {
             Some(&b"/home/eduard/Dokumente"[..])
         );
         assert_eq!(options.files, [b"a.txt".to_vec(), b"b.txt".to_vec()]);
+    }
+
+    #[test]
+    fn filters_come_with_patterns_and_types() {
+        let pdf = (
+            "PDF-Dokumente",
+            vec![(0u32, "*.pdf"), (1u32, "application/pdf")],
+        );
+        let images = ("Bilder", vec![(1u32, "image/*")]);
+        let mut map = HashMap::new();
+        map.insert(
+            "filters".into(),
+            owned(Value::from(vec![pdf.clone(), images])),
+        );
+        map.insert("current_filter".into(), owned(Value::from(pdf)));
+        let options = Options::parse(&map);
+        assert_eq!(options.filters.len(), 2);
+        assert_eq!(options.filters[0].name, "PDF-Dokumente");
+        assert_eq!(options.filters[0].rules.len(), 2);
+        assert_eq!(options.current_filter.as_ref(), Some(&options.filters[0]));
     }
 
     #[test]
