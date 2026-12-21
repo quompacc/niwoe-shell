@@ -293,14 +293,26 @@ Seit 20.12.2026 in der Sprache der Sperrkarte (`niwoe-scene`), Maße in
 - Glaskarte mit feiner Kante, Radius und Schatten der Karten
   (`Elevation::CARD`); der Schattenrand nimmt keine Klicks an.
 - Kopf wie die Benutzerzeile der Sperre: Schloss im Akzentkissen, Titel,
-  darunter „Anmelden als …“. Danach die Meldung von polkit (höchstens drei
-  Zeilen; bei Installieren und Entfernen mit den Paketnamen). Liefert polkit
-  keine Meldung, steht dort „Für diese Änderung am System ist das Passwort
-  eines Administrators nötig.“
+  darunter „Anmelden als …“. Der Titel nennt die Aktion in wenigen Worten
+  (21.12.2026, statt „Authentifizierung erforderlich“): „Minen
+  installieren“, „Minen entfernen“ (ein Paket, mit dem deutschen Namen aus
+  dem Store-Katalog, sonst dem Paketnamen), „3 Programme installieren“,
+  „Aktualisierungen installieren“, „Nach Aktualisierungen suchen“. Der
+  Agent baut ihn aus der Aktion und polkits Details `packages`/`count`
+  (`wording.rs`); in den Titel kommt nur ein geprüfter Paketname, sonst
+  „Programme installieren“. Darunter ein Satz („Zum Installieren ist das
+  Passwort eines Administrators nötig.“) und „Paket: gnome-mines“ bzw.
+  „Pakete: a, b, c“: die Paketnamen bleiben sichtbar (Befund M4), jeder
+  Absatz höchstens drei Zeilen. Fremde Aktionen (z. B. pkexec): Titel
+  „Passwort erforderlich“, darunter die Meldung von polkit; fehlt sie,
+  „Für diese Änderung am System ist das Passwort eines Administrators
+  nötig.“ Die Meldungen der `.policy` nennen die Pakete ohne Zählung
+  („Zum Installieren von $(packages) ist …“), weil polkit keine
+  Pluralformen kennt; so lesen sie sich auch in anderen Agenten richtig.
 - Kein „Befehl“ und keine „Aktion“ (Nutzer, 21.12.2026: „Das sind Infos, die
   die meisten Nutzer nicht sehen wollen. Es soll nur die Passwortabfrage
-  kommen.“). Die Meldung wird weiter von Steuer- und Richtungszeichen
-  befreit sichtbar gemacht (`details::sanitize`).
+  kommen.“). Meldung und Paketnamen werden weiter von Steuer- und
+  Richtungszeichen befreit sichtbar gemacht (`details::sanitize`).
 - Passwort als dieselbe Pille wie auf der Sperre (Schloss, Punkte,
   Fokusring, runder Akzentknopf), eine Zeile darunter: Hinweis, „Wird
   geprüft …“ oder Fehler mit Warnzeichen.

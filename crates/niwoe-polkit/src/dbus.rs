@@ -42,6 +42,9 @@ pub struct Identity {
 pub struct AuthRequest {
     pub action_id: String,
     pub message: String,
+    /// polkit's details; for NIWOE's package actions `packages` and
+    /// `count`, which give the dialog its title.
+    pub details: HashMap<String, String>,
     pub cookie: String,
     pub identities: Vec<Identity>,
     /// UI loop sends the user's outcome back here. Dropping it (or sending
@@ -116,12 +119,13 @@ impl AgentService {
             pending.insert(cookie.clone(), cancel_tx);
         }
 
-        // The dialog shows polkit's message, not the command or action
-        // (decision of the user, 21.12.2026: only the password is asked).
-        drop(details);
+        // The dialog shows a title and polkit's message, not the command
+        // or action (decision of the user, 21.12.2026: only the password
+        // is asked).
         let req = AuthRequest {
             action_id,
             message,
+            details,
             cookie: cookie.clone(),
             identities: ids,
             reply: reply_tx,

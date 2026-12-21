@@ -760,6 +760,7 @@ name = "niwoe-polkit"
 version = "0.5.1"
 dependencies = [
  "libc",
+ "niwoe-catalog",
  "niwoe-config",
  "niwoe-scene",
  "niwoe-sys",

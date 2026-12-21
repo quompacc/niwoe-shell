@@ -4,9 +4,9 @@
 // It speaks the lock card's language (`niwoe-scene`, approved draft "NIWOE
 // Boot und Login"): a glass card with frame and the cards' soft shadow, a
 // round accent cushion, the password pill with focus ring and button, one
-// line of help or error below. Only polkit's message says what is asked
-// for; command and action are not shown (decision of the user,
-// 21.12.2026: "only the password prompt"). Sizes in
+// line of help or error below. A short title and a sentence say what is
+// asked for (`wording.rs`); command and action are not shown (decision of
+// the user, 21.12.2026: "only the password prompt"). Sizes in
 // `niwoe_tokens::AuthDialog` and `LockScreen`, colours and radii from the
 // active theme.
 //
@@ -32,7 +32,8 @@ pub struct View<'a> {
     pub title: &'a str,
     /// "Anmelden als eduard".
     pub subline: &'a str,
-    /// Polkit's message, wrapped once per request ([`message_lines`]).
+    /// The sentence below the title, wrapped once per request
+    /// ([`message_lines`]).
     pub message: &'a [String],
     pub password_len: usize,
     pub status: Status,
@@ -49,16 +50,29 @@ pub fn content_width() -> f32 {
     (d.card_width - 2 * LockScreen::DEFAULT.card_padding) as f32
 }
 
-/// Polkit's message wrapped to the card, cut with "…" after
+/// The message's paragraphs wrapped to the card, each cut with "…" after
 /// `message_max_lines`. Done once per request, not per frame.
-pub fn message_lines(message: &str) -> Vec<String> {
+pub fn message_lines(paragraphs: &[impl AsRef<str>]) -> Vec<String> {
     let d = AuthDialog::DEFAULT;
-    wrap_text(
-        d.message_size,
-        message,
-        content_width(),
-        d.message_max_lines,
-    )
+    paragraphs
+        .iter()
+        .flat_map(|p| {
+            wrap_text(
+                d.message_size,
+                p.as_ref(),
+                content_width(),
+                d.message_max_lines,
+            )
+        })
+        .collect()
+}
+
+/// The title cut to the room beside the cushion. Once per request.
+pub fn title_line(title: &str) -> String {
+    let d = AuthDialog::DEFAULT;
+    let t = LockScreen::DEFAULT;
+    let room = content_width() - (t.avatar_size + t.avatar_gap) as f32;
+    niwoe_ui::truncate_to_fit(title, room as i32, d.title_size)
 }
 
 fn message_height(lines: usize) -> f32 {

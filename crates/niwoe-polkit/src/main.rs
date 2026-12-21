@@ -9,6 +9,7 @@ mod details;
 mod singleton;
 mod ui;
 mod wayland;
+mod wording;
 
 use niwoe_config::{NiwoeConfig, ThemeManager};
 use smithay_client_toolkit::reexports::calloop::{

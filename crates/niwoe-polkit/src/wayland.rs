@@ -39,7 +39,9 @@ pub struct PamResult {
 pub struct ActiveAuth {
     /// Logged instead of the cookie, which is a secret for the request.
     pub action_id: String,
-    /// Polkit's message, wrapped to the dialog once.
+    /// The action in a few words ("Minen installieren").
+    pub title: String,
+    /// The sentence below the title, wrapped to the dialog once.
     pub message: Vec<String>,
     /// "Anmelden als …".
     pub subline: String,

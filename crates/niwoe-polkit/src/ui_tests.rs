@@ -9,7 +9,7 @@ fn theme(name: &str) -> ThemeConfig {
 
 fn view(message: &[String], len: usize, status: Status) -> View<'_> {
     View {
-        title: "Authentifizierung erforderlich",
+        title: "Aktualisierungen installieren",
         subline: "Anmelden als eduard",
         message,
         password_len: len,
@@ -41,8 +41,9 @@ fn the_card_grows_with_the_message() {
 
 #[test]
 fn a_long_message_is_cut_after_three_lines() {
-    let lines =
-        message_lines(&"Zum Installieren von Aktualisierungen ist ein Passwort nötig. ".repeat(20));
+    let lines = message_lines(&[
+        "Zum Installieren von Aktualisierungen ist ein Passwort nötig. ".repeat(20),
+    ]);
     assert_eq!(lines.len(), AuthDialog::DEFAULT.message_max_lines);
     assert!(lines.last().unwrap().ends_with('…'));
     for line in &lines[..lines.len() - 1] {
@@ -54,9 +55,9 @@ fn a_long_message_is_cut_after_three_lines() {
 
 #[test]
 fn the_card_is_glass_on_a_clear_surface_in_both_modes() {
-    let message = message_lines(
+    let message = message_lines(&[
         "Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.",
-    );
+    ]);
     for name in ["dark", "light"] {
         let theme = theme(name);
         let (w, h) = surface_size(message.len());
@@ -79,7 +80,7 @@ fn the_card_is_glass_on_a_clear_surface_in_both_modes() {
 #[test]
 fn a_failed_try_turns_the_pill_frame_into_the_error_colour() {
     let theme = theme("dark");
-    let message = message_lines("x");
+    let message = message_lines(&["x"]);
     let (w, h) = surface_size(message.len());
     let mut idle = vec![0u8; (w * h * 4) as usize];
     let mut failed = idle.clone();
@@ -103,25 +104,60 @@ fn preview_png() {
         return;
     };
     niwoe_scene::fonts::load("Inter 11");
-    let update = message_lines(
-        "Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.",
-    );
-    let install = message_lines(
-        "Zum Installieren von 1 Programm(en) ist das Passwort eines Administrators nötig: \
-         gnome-mines",
-    );
+    use std::collections::HashMap;
+    let names = |packages: &str, count: &str| {
+        HashMap::from([
+            ("packages".to_string(), packages.to_string()),
+            ("count".to_string(), count.to_string()),
+        ])
+    };
+    let cases = [
+        (
+            "installieren-1",
+            "org.niwoe.packages.install",
+            names("gnome-mines", "1"),
+        ),
+        (
+            "installieren-3",
+            "org.niwoe.packages.install",
+            names("gimp, inkscape, gnome-mines", "3"),
+        ),
+        (
+            "entfernen",
+            "org.niwoe.packages.remove",
+            names("gnome-mines", "1"),
+        ),
+        ("aktualisieren", "org.niwoe.packages.update", names("", "0")),
+        (
+            "fremd-pkexec",
+            "org.freedesktop.policykit.exec",
+            HashMap::new(),
+        ),
+    ];
     for name in ["dark", "light"] {
         let theme = theme(name);
-        let states: [(&str, &[String], usize, Status); 4] = [
-            ("leer", &update, 0, Status::Idle),
-            ("eingabe", &update, 8, Status::Idle),
-            ("fehler", &update, 0, Status::Failed),
-            ("installieren", &install, 3, Status::Checking),
-        ];
-        for (state, message, len, status) in states {
+        for (state, action, details) in &cases {
+            let wording = crate::wording::describe(
+                action,
+                "Authentication is needed to run `/usr/bin/true' as the super user",
+                details,
+                crate::wording::catalog_name,
+            );
+            let title = title_line(&wording.title);
+            let message = message_lines(&wording.paragraphs);
+            let (len, status) = if *state == "entfernen" {
+                (0, Status::Failed)
+            } else {
+                (3, Status::Idle)
+            };
+            let view = View {
+                title: &title,
+                message: &message,
+                ..view(&message, len, status)
+            };
             let (w, h) = surface_size(message.len());
             let mut buf = vec![0u8; (w * h * 4) as usize];
-            render(&mut buf, w, h, &theme, &view(message, len, status));
+            render(&mut buf, w, h, &theme, &view);
             let bg = theme.colors.background;
             let mut pic = tiny_skia::Pixmap::new(w, h).unwrap();
             for (dst, src) in pic.data_mut().chunks_mut(4).zip(buf.chunks(4)) {

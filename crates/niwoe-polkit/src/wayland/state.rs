@@ -58,14 +58,15 @@ impl AppState {
             identity = %identity.username,
             "polkit: opening auth popup"
         );
-        let message = crate::details::sanitize(&req.message);
-        let message = if message.trim().is_empty() {
-            "Für diese Änderung am System ist das Passwort eines Administrators nötig.".to_string()
-        } else {
-            message
-        };
+        let wording = crate::wording::describe(
+            &req.action_id,
+            &req.message,
+            &req.details,
+            crate::wording::catalog_name,
+        );
         self.active = Some(ActiveAuth {
-            message: ui::message_lines(&message),
+            title: ui::title_line(&wording.title),
+            message: ui::message_lines(&wording.paragraphs),
             subline: format!("Anmelden als {}", identity.username),
             action_id: req.action_id,
             cookie: req.cookie,
@@ -259,7 +260,7 @@ impl AppState {
             return;
         };
         let view = ui::View {
-            title: "Authentifizierung erforderlich",
+            title: &active.title,
             subline: &active.subline,
             message: &active.message,
             password_len: active.password.chars().count(),
