@@ -63,17 +63,20 @@ pub fn parse_search(stdout: &str) -> impl Iterator<Item = Available<'_>> {
     })
 }
 
-/// `ii FeatherPad-1.6.4_1   Lightweight …` → (name, version). Only
-/// packages in state `ii` (installed and configured) or `uu`/`hr`
+/// `ii FeatherPad-1.6.4_1   Lightweight …` → (name, version, summary).
+/// Only packages in state `ii` (installed and configured) or `uu`/`hr`
 /// (unpacked, half-removed) count as present.
-pub fn parse_installed(stdout: &str) -> impl Iterator<Item = (&str, &str)> {
+pub fn parse_installed(stdout: &str) -> impl Iterator<Item = (&str, &str, &str)> {
     stdout.lines().filter_map(|line| {
-        let mut fields = line.split_whitespace();
-        let state = fields.next()?;
+        let rest = line.trim_start();
+        let (state, rest) = rest.split_once(char::is_whitespace)?;
         if !matches!(state, "ii" | "uu" | "hr") {
             return None;
         }
-        split_pkgver(fields.next()?)
+        let rest = rest.trim_start();
+        let (pkgver, summary) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+        let (name, version) = split_pkgver(pkgver)?;
+        Some((name, version, summary.trim()))
     })
 }
 

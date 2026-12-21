@@ -36,7 +36,21 @@ ii FeatherPad-1.6.4_1                        Lightweight Qt6 plain-text editor f
 ?? weird-1_1 x
 ";
     let list: Vec<_> = parse_installed(out).collect();
-    assert_eq!(list, [("AppStream", "1.1.2_1"), ("FeatherPad", "1.6.4_1")]);
+    assert_eq!(
+        list,
+        [
+            (
+                "AppStream",
+                "1.1.2_1",
+                "Tools and libraries to work with AppStream metadata"
+            ),
+            (
+                "FeatherPad",
+                "1.6.4_1",
+                "Lightweight Qt6 plain-text editor for Linux"
+            )
+        ]
+    );
 }
 
 #[test]
