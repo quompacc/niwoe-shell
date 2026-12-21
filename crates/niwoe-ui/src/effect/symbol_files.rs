@@ -38,6 +38,37 @@ pub(super) fn files_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.line_to(6., 21.);
             path.close();
         }
+        Symbol::Pencil => {
+            path.move_to(4., 20.);
+            path.line_to(4., 16.);
+            path.line_to(15., 5.);
+            path.line_to(19., 9.);
+            path.line_to(8., 20.);
+            path.close();
+            path.move_to(13., 7.);
+            path.line_to(17., 11.);
+        }
+        Symbol::FolderPlus => {
+            path.move_to(3., 6.);
+            path.line_to(9., 6.);
+            path.line_to(11., 8.);
+            path.line_to(21., 8.);
+            path.line_to(21., 19.);
+            path.line_to(3., 19.);
+            path.close();
+            path.move_to(12., 11.);
+            path.line_to(12., 16.);
+            path.move_to(9.5, 13.5);
+            path.line_to(14.5, 13.5);
+        }
+        Symbol::Eject => {
+            path.move_to(12., 5.);
+            path.line_to(19., 13.);
+            path.line_to(5., 13.);
+            path.close();
+            path.move_to(5., 18.);
+            path.line_to(19., 18.);
+        }
         _ => {}
     }
 }

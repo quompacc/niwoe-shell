@@ -79,6 +79,9 @@ pub enum Symbol {
     Music,
     Video,
     Bookmark,
+    Pencil,
+    FolderPlus,
+    Eject,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -449,9 +452,13 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Package
             | Symbol::Shield
             | Symbol::Store => store_artwork(symbol, &mut path),
-            Symbol::ChevronRight | Symbol::Music | Symbol::Video | Symbol::Bookmark => {
-                files_artwork(symbol, &mut path)
-            }
+            Symbol::ChevronRight
+            | Symbol::Music
+            | Symbol::Video
+            | Symbol::Bookmark
+            | Symbol::Pencil
+            | Symbol::FolderPlus
+            | Symbol::Eject => files_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);
