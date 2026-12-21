@@ -1,0 +1,49 @@
+# NIWOE: default programs of the NIWOE session (XDG MIME Applications
+# spec, desktop-specific file). Installed as /etc/xdg/niwoe-mimeapps.list.
+# Read by programs the shell starts (XDG_CURRENT_DESKTOP=NIWOE) and by the
+# shell's page "Standard-Apps", where it shows as "Vorgabe von NIWOE".
+# The user's ~/.config/mimeapps.list goes first; "Auf Vorgaben
+# zurücksetzen" removes the user's entries for these types again.
+#
+# Placeholders until decided (docs/STAND.md, file dialog plan section 4):
+# Firefox for mailto (no mail program in the package selection),
+# FeatherPad for text. Archives stay empty: the page offers the store.
+[Default Applications]
+x-scheme-handler/http=firefox.desktop;
+x-scheme-handler/https=firefox.desktop;
+x-scheme-handler/about=firefox.desktop;
+x-scheme-handler/unknown=firefox.desktop;
+text/html=firefox.desktop;
+application/xhtml+xml=firefox.desktop;
+x-scheme-handler/mailto=firefox.desktop;
+inode/directory=thunar.desktop;
+text/plain=featherpad.desktop;
+text/markdown=featherpad.desktop;
+text/x-readme=featherpad.desktop;
+text/x-log=featherpad.desktop;
+image/jpeg=org.gnome.Loupe.desktop;
+image/png=org.gnome.Loupe.desktop;
+image/gif=org.gnome.Loupe.desktop;
+image/webp=org.gnome.Loupe.desktop;
+image/svg+xml=org.gnome.Loupe.desktop;
+image/bmp=org.gnome.Loupe.desktop;
+image/tiff=org.gnome.Loupe.desktop;
+image/heif=org.gnome.Loupe.desktop;
+image/heic=org.gnome.Loupe.desktop;
+video/mp4=mpv.desktop;
+video/x-matroska=mpv.desktop;
+video/webm=mpv.desktop;
+video/quicktime=mpv.desktop;
+video/x-msvideo=mpv.desktop;
+video/mpeg=mpv.desktop;
+video/ogg=mpv.desktop;
+audio/mpeg=mpv.desktop;
+audio/flac=mpv.desktop;
+audio/ogg=mpv.desktop;
+audio/wav=mpv.desktop;
+audio/x-wav=mpv.desktop;
+audio/aac=mpv.desktop;
+audio/mp4=mpv.desktop;
+audio/x-vorbis+ogg=mpv.desktop;
+audio/opus=mpv.desktop;
+application/pdf=org.gnome.Papers.desktop;
