@@ -15,6 +15,8 @@ pub struct App {
     pub id: String,
     /// Name in the user's language.
     pub name: String,
+    /// `GenericName` in the user's language ("Webbrowser"), if any.
+    pub generic_name: Option<String>,
     pub icon: Option<String>,
     /// The types it declares, as written (aliases not resolved).
     pub mime_types: Vec<String>,
@@ -113,6 +115,10 @@ fn read_app(path: &Path, id: String, locales: &[String]) -> Option<App> {
     Some(App {
         id,
         name,
+        generic_name: entry
+            .localized("GenericName", locales)
+            .filter(|g| !g.is_empty())
+            .map(str::to_owned),
         icon: entry.non_empty("Icon").map(str::to_owned),
         mime_types,
         no_display: entry.is_true("NoDisplay"),

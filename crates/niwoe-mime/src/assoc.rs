@@ -117,25 +117,53 @@ impl Associations {
     /// a `[Default Applications]` line, file by file; else the most
     /// preferred associated program. With its origin.
     pub fn default_for(&self, mime: &str, apps: &DesktopIndex) -> Option<(String, Origin)> {
-        for file in &self.files {
-            if let Some(id) = ListFile::get(&file.defaults, mime)
+        self.listed_default(mime, |id| apps.contains(id))
+            .or_else(|| {
+                self.associated(mime, apps)
+                    .into_iter()
+                    .next()
+                    .map(|id| (id, Origin::Implicit))
+            })
+    }
+
+    /// The default program for exactly `mime` as the lists name it: the
+    /// first ID that `installed` accepts, file by file. No fallback to
+    /// associated programs.
+    pub fn listed_default(
+        &self,
+        mime: &str,
+        installed: impl Fn(&str) -> bool,
+    ) -> Option<(String, Origin)> {
+        self.files.iter().find_map(|file| {
+            let id = ListFile::get(&file.defaults, mime)
                 .iter()
-                .find(|id| apps.contains(id))
-            {
-                // The user's files: mimeapps.list and <desktop>-mimeapps.list
-                // in $XDG_CONFIG_HOME.
-                let origin = if file.path.parent() == self.user.parent() {
-                    Origin::User
-                } else {
-                    Origin::System
-                };
-                return Some((id.clone(), origin));
-            }
+                .find(|id| installed(id))?;
+            Some((id.clone(), self.origin_of(file)))
+        })
+    }
+
+    /// The system's default for exactly `mime` (what applies once the
+    /// user's own entry is gone): the lists outside the user's folder.
+    pub fn preset_for(&self, mime: &str, apps: &DesktopIndex) -> Option<String> {
+        self.files
+            .iter()
+            .filter(|file| self.origin_of(file) == Origin::System)
+            .find_map(|file| {
+                ListFile::get(&file.defaults, mime)
+                    .iter()
+                    .find(|id| apps.contains(id))
+                    .cloned()
+            })
+    }
+
+    /// The user's files: mimeapps.list and <desktop>-mimeapps.list in
+    /// $XDG_CONFIG_HOME.
+    fn origin_of(&self, file: &ListFile) -> Origin {
+        if file.path.parent() == self.user.parent() {
+            Origin::User
+        } else {
+            Origin::System
         }
-        self.associated(mime, apps)
-            .into_iter()
-            .next()
-            .map(|id| (id, Origin::Implicit))
     }
 
     /// The default program for `mime` or, failing that, for its nearest

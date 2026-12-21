@@ -1,0 +1,4 @@
+# Vorgaben der NIWOE-Sitzung (Probe)
+[Default Applications]
+image/jpeg=org.gnome.Loupe.desktop;
+text/plain=org.gnome.Papers.desktop;
