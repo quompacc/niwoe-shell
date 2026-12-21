@@ -182,6 +182,9 @@ mod tests {
 
     const INSTALL_OK: &str = include_str!("../tests/fixtures/install-ok.txt");
     const REMOVE_OK: &str = include_str!("../tests/fixtures/remove-ok.txt");
+    /// The full update of 20.12.2026 in the VM (glib and a kernel, with the
+    /// output of dracut and GRUB in between), from the `Log` signals.
+    const UPDATE_KERNEL: &str = include_str!("../tests/fixtures/update-kernel-glib-recorded.txt");
 
     fn feed_all(tracker: &mut Tracker, text: &str) -> Vec<Step> {
         text.lines().map(|l| tracker.feed(l, false)).collect()
@@ -211,6 +214,37 @@ mod tests {
         assert!(t.errors.is_empty());
         // Download progress is for the bar, not for the log.
         assert!(steps.iter().any(|s| s.progress.is_some() && !s.log));
+    }
+
+    #[test]
+    fn recorded_kernel_update_reads_cleanly() {
+        let mut t = Tracker::new(2, false);
+        let steps = feed_all(&mut t, UPDATE_KERNEL);
+        let phases: Vec<_> = steps.iter().filter_map(|s| s.phase).collect();
+        assert_eq!(
+            phases,
+            [Phase::Downloading, Phase::Unpacking, Phase::Configuring]
+        );
+        let commits = steps
+            .iter()
+            .filter(|s| s.flow == Some(Flow::Committed))
+            .count();
+        assert_eq!(commits, 1, "committed once, at unpacking");
+        let fractions: Vec<f64> = steps
+            .iter()
+            .filter_map(|s| s.progress.as_ref().map(|p| p.0))
+            .collect();
+        assert!(fractions.windows(2).all(|w| w[0] <= w[1]), "{fractions:?}");
+        assert_eq!(*fractions.last().unwrap(), 1.0);
+        assert_eq!(t.done, ["glib", "linux6.18"]);
+        // dracut ("Could not find …") and GRUB ("Warning: os-prober …")
+        // talk a lot; none of it is an xbps error.
+        assert!(t.errors.is_empty(), "{:?}", t.errors);
+        assert!(!t.lock_wait);
+        assert_eq!(
+            crate::parse::restart_reason(&t.done),
+            Some("Neuer Kernel installiert")
+        );
     }
 
     #[test]
