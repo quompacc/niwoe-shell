@@ -10,13 +10,15 @@ use std::sync::Arc;
 use niwoe_tokens::FileDialog;
 
 use super::content::{Columns, Content, Mode};
+use super::crumbs::{crumbs, Crumb};
 use super::layout::{Footer, Layout, Rect, Target};
 use super::sidebar::{self, Row};
+use super::texts::Texts;
 use crate::files::browser::{Browser, Outcome, Sort};
 use crate::files::filter::Filter;
 use crate::files::places::Place;
+use crate::files::uri;
 use crate::files::worker::App;
-use crate::files::{format, uri};
 use crate::portal::{Answer, Options};
 
 const D: FileDialog = FileDialog::DEFAULT;
@@ -35,36 +37,12 @@ pub enum Action {
     Move,
 }
 
-/// One step of the path bar.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Crumb {
-    pub label: Box<str>,
-    pub path: PathBuf,
-    pub rect: Rect,
-}
-
-/// Texts that follow the state, made when it changes.
-#[derive(Debug, Default)]
-pub struct Texts {
-    pub accept: String,
-    pub accept_on: bool,
-    pub filter: String,
-    pub note: String,
-    pub summary: String,
-    pub facts_title: String,
-    pub facts_kind: String,
-    pub facts: Vec<(&'static str, String)>,
-    pub facts_mime: Option<(Arc<str>, bool)>,
-    /// The grid's caption over the files ("DATEIEN · 8").
-    pub files_caps: String,
-}
-
 pub struct Dialog {
     pub title: String,
     /// Saving and "Öffnen mit" show only a word and "Abbrechen" yet
     /// (plan, steps 5 and 8).
     pub placeholder: Option<&'static str>,
-    label: String,
+    pub(super) label: String,
     pub browser: Browser,
     pub mode: Mode,
     pub layout: Layout,
@@ -83,8 +61,8 @@ pub struct Dialog {
     pub location_all: bool,
     pub crumbs: Vec<Crumb>,
     pub texts: Texts,
-    last_click: Option<(usize, u32)>,
-    home: PathBuf,
+    pub(super) last_click: Option<(usize, u32)>,
+    pub(super) home: PathBuf,
 }
 
 pub const CANCEL: &str = "Abbrechen";
@@ -199,69 +177,6 @@ impl Dialog {
                 )
             })
             .collect()
-    }
-
-    fn refresh_texts(&mut self) {
-        let b = &self.browser;
-        let t = &mut self.texts;
-        let count = b.accept_count();
-        t.accept = if count > 1 && self.label == "Öffnen" {
-            format!("{count} öffnen")
-        } else if count > 1 {
-            format!("{} ({count})", self.label)
-        } else {
-            self.label.clone()
-        };
-        t.accept_on = !matches!(b.accept(), Outcome::Nothing);
-        t.filter = b
-            .filter
-            .and_then(|i| b.filters.get(i))
-            .map(|f| f.name.clone())
-            .unwrap_or_else(|| "Alle Dateien".into());
-        t.note = if let Some(error) = &b.error {
-            error.clone()
-        } else if b.loading && b.visible.is_empty() {
-            "Wird gelesen …".into()
-        } else if b.filtered_out > 0 {
-            let n = b.filtered_out;
-            let files = if n == 1 { "Datei ist" } else { "Dateien sind" };
-            format!("{n} {files} durch den Filter „{}“ ausgeblendet.", t.filter)
-        } else if b.visible.is_empty() {
-            "Dieser Ordner ist leer.".into()
-        } else {
-            String::new()
-        };
-        let files = b
-            .visible
-            .iter()
-            .filter(|&&i| !b.entries[i as usize].dir)
-            .count();
-        t.files_caps = format!("DATEIEN · {files}");
-        let (n, size) = b.chosen_sum();
-        t.summary = if n > 1 {
-            format!("{n} ausgewählt · zusammen {}", format::size(size))
-        } else {
-            String::new()
-        };
-        let place = place_name(&b.dir, &self.home);
-        t.facts.clear();
-        match b.focused() {
-            Some(e) => {
-                t.facts_title = e.name.to_string();
-                t.facts_kind = e.kind.to_string();
-                t.facts.push(("Größe", e.amount.to_string()));
-                t.facts.push(("Geändert", e.date.to_string()));
-                t.facts.push(("Ort", place));
-                t.facts_mime = Some((Arc::clone(&e.mime), e.dir));
-            }
-            None => {
-                t.facts_title = place;
-                t.facts_kind = "Ordner".into();
-                t.facts
-                    .push(("Inhalt", format::count(b.visible.len() as u32)));
-                t.facts_mime = None;
-            }
-        }
     }
 
     pub fn hit(&self, x: f64, y: f64) -> Target {
@@ -502,71 +417,6 @@ impl Dialog {
     pub fn home(&self) -> &Path {
         &self.home
     }
-}
-
-/// What the place of `dir` is called: "Persönlicher Ordner" for home.
-fn place_name(dir: &Path, home: &Path) -> String {
-    if dir == home {
-        return "Persönlicher Ordner".into();
-    }
-    dir.file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "/".into())
-}
-
-/// The path bar's steps for `dir` inside `bar`: from home when below it,
-/// else from the root; leading steps give way to "…" when they do not
-/// fit.
-pub fn crumbs(dir: &Path, home: &Path, bar: Rect) -> Vec<Crumb> {
-    let mut steps: Vec<(Box<str>, PathBuf)> = Vec::new();
-    let rest = if !home.as_os_str().is_empty() && dir.starts_with(home) {
-        steps.push(("Persönlicher Ordner".into(), home.to_path_buf()));
-        dir.strip_prefix(home).unwrap_or(Path::new(""))
-    } else {
-        steps.push(("/".into(), PathBuf::from("/")));
-        dir.strip_prefix("/").unwrap_or(dir)
-    };
-    let mut path = steps[0].1.clone();
-    for part in rest.components() {
-        path.push(part);
-        steps.push((part.as_os_str().to_string_lossy().into(), path.clone()));
-    }
-    let pad = D.crumb_pad as f32;
-    let sep = D.crumb_icon as f32 + 2.0 * D.nav_gap as f32;
-    let width = |label: &str| niwoe_ui::measure_text(label, D.body_size).0 as f32 + 2.0 * pad;
-    let room = bar.w - 2.0 * D.switch_pad as f32;
-    let mut first = 0;
-    let total = |from: usize| -> f32 {
-        let lead = if from > 0 { width("…") + sep } else { 0.0 };
-        lead + steps[from..].iter().map(|(l, _)| width(l)).sum::<f32>()
-            + sep * (steps.len() - from).saturating_sub(1) as f32
-    };
-    while first + 1 < steps.len() && total(first) > room {
-        first += 1;
-    }
-    let h = D.crumb_height as f32;
-    let y = bar.y + (bar.h - h) / 2.0;
-    let mut x = bar.x + D.switch_pad as f32;
-    let mut out = Vec::with_capacity(steps.len() - first + 1);
-    if first > 0 {
-        let w = width("…");
-        out.push(Crumb {
-            label: "…".into(),
-            path: steps[first - 1].1.clone(),
-            rect: Rect::new(x, y, w, h),
-        });
-        x += w + sep;
-    }
-    for (label, path) in steps.into_iter().skip(first) {
-        let w = width(&label).min(bar.right() - x - D.switch_pad as f32);
-        out.push(Crumb {
-            label,
-            path,
-            rect: Rect::new(x, y, w, h),
-        });
-        x += w + sep;
-    }
-    out
 }
 
 #[cfg(test)]

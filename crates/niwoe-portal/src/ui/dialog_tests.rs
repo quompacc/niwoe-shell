@@ -1,6 +1,6 @@
 use super::*;
 use crate::files::places::Kind;
-use crate::files::Entry;
+use crate::files::{format, Entry};
 use crate::ui::dialog_keys::{Key, Mods};
 
 fn entry(name: &str, dir: bool, size: u64, filters: u64) -> Entry {

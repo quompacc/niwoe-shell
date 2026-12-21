@@ -5,6 +5,7 @@
 //! changes; a window draws only when something changed.
 
 mod content;
+mod crumbs;
 mod dialog;
 mod dialog_keys;
 mod icons;
@@ -14,6 +15,7 @@ mod paint;
 mod render;
 mod render_files;
 mod sidebar;
+mod texts;
 mod watch;
 mod window;
 mod wl;
