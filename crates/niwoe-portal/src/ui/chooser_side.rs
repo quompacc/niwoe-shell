@@ -73,7 +73,8 @@ impl Ui {
                         .as_deref_mut()
                         .and_then(|c| c.installing.as_mut())
                     {
-                        x.error = Some("Das Programm öffnet diesen Typ nicht.".into());
+                        let error = "Das Programm öffnet diesen Typ nicht.";
+                        x.set(1.0, true, Some(error.into()));
                     }
                 }
             }
@@ -95,22 +96,22 @@ impl Ui {
         };
         let again = match step {
             Step::Progress(f) => {
-                x.fraction = f;
+                x.set(f, false, None);
                 false
             }
             Step::Done { ok: true, .. } => {
                 tracing::info!(id, package = %x.package, "installed");
-                x.fraction = 1.0;
-                x.done = true;
+                x.set(1.0, true, None);
                 true
             }
             Step::Done { ok: false, detail } => {
                 tracing::info!(id, package = %x.package, %detail, "not installed");
-                x.error = Some(if detail.is_empty() {
+                let error = if detail.is_empty() {
                     "Nicht installiert.".into()
                 } else {
                     detail
-                });
+                };
+                x.set(x.fraction, false, Some(error));
                 false
             }
         };

@@ -20,14 +20,18 @@ pub struct Program {
     pub note: String,
     pub icon_names: Vec<String>,
     pub icon: Option<Arc<Pixmap>>,
+    /// It opens plain text: shown first under "Trotzdem öffnen mit".
+    pub reads_text: bool,
 }
 
 /// A program from the catalogue that can be installed.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Offer {
     pub package: String,
     pub name: String,
     pub summary: String,
+    /// The catalogue's icon (`/usr/share/niwoe/catalog/icons`).
+    pub icon: Option<Arc<Pixmap>>,
 }
 
 /// Everything the dialog shows for one file.
@@ -45,6 +49,17 @@ pub struct Choices {
 }
 
 impl Choices {
+    /// The files of the type in the plural: "PDF-Dateien" from the
+    /// extension, else the description (shared-mime-info has only the
+    /// singular).
+    pub fn files(&self) -> String {
+        if self.short != self.kind && !self.short.is_empty() {
+            format!("{}-Dateien", self.short)
+        } else {
+            self.kind.clone()
+        }
+    }
+
     /// Programs that fit the type at all.
     pub fn any(&self) -> bool {
         !self.recommended.is_empty() || !self.others.is_empty()
@@ -109,6 +124,7 @@ pub fn build(
             note,
             icon_names: app.icon.iter().cloned().collect(),
             icon: None,
+            reads_text: app.mime_types.iter().any(|m| m == "text/plain"),
         })
     };
     let mut seen: Vec<String> = Vec::new();
@@ -144,11 +160,7 @@ pub fn build(
     };
     // Text editors first: they show any file's content ("Trotzdem öffnen
     // mit", board 07), then by name.
-    let reads_text = |id: &str| {
-        apps.get(&format!("{id}.desktop"))
-            .is_some_and(|a| a.mime_types.iter().any(|m| m == "text/plain"))
-    };
-    rest.sort_by_key(|p| (!reads_text(&p.id), p.name.to_lowercase()));
+    rest.sort_by_key(|p| (!p.reads_text, p.name.to_lowercase()));
     // What the store has for the type and is not installed yet (by name
     // or by the desktop ID's last part).
     let installed = |e: &niwoe_catalog::Entry| {
@@ -166,6 +178,7 @@ pub fn build(
                 package: e.package.clone(),
                 name: e.name.clone(),
                 summary: e.summary.clone(),
+                icon: None,
             })
             .take(4)
             .collect()

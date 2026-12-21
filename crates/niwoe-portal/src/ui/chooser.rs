@@ -16,6 +16,15 @@ const D: FileDialog = FileDialog::DEFAULT;
 const FEW: usize = 3;
 pub const OPEN: &str = "Öffnen";
 
+/// What "Trotzdem öffnen mit" shows before "Alle Programme": the text
+/// editors (they show any file's content), else the first few.
+fn few(rest: &[Program]) -> usize {
+    match rest.iter().take_while(|p| p.reads_text).count() {
+        0 => FEW.min(rest.len()),
+        n => n.min(FEW),
+    }
+}
+
 /// A part of the scrolled list.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Item {
@@ -30,7 +39,7 @@ pub enum Item {
     MoreStore,
 }
 
-/// An installation under way or failed.
+/// An installation under way or failed; `line` is its second line.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Installing {
     pub offer: usize,
@@ -38,6 +47,33 @@ pub struct Installing {
     pub fraction: f64,
     pub error: Option<String>,
     pub done: bool,
+    pub line: String,
+}
+
+impl Installing {
+    /// Move to `fraction`, or end; the line follows.
+    pub fn set(&mut self, fraction: f64, done: bool, error: Option<String>) {
+        self.fraction = fraction;
+        self.done = done;
+        self.line = match (&error, done) {
+            (Some(e), _) => e.clone(),
+            (None, true) => "Installiert".into(),
+            (None, false) => format!("Wird installiert … {} %", (fraction * 100.0).round()),
+        };
+        self.error = error;
+    }
+}
+
+/// The texts that are not names, made when the data changes (not while
+/// drawing).
+#[derive(Debug, Default, PartialEq)]
+pub struct Lines {
+    /// Under the file's name: "PDF-Dokument · aus Firefox".
+    pub file: String,
+    pub store: String,
+    pub info: String,
+    pub always: String,
+    pub always_note: String,
 }
 
 #[derive(Debug, Default)]
@@ -54,6 +90,7 @@ pub struct Chooser {
     pub show_all: bool,
     pub always: bool,
     pub installing: Option<Installing>,
+    pub lines: Lines,
     /// Laid out: the list's area, its items (content coordinates), its
     /// height and scrolling; the switch and the store card's place.
     pub area: Rect,
@@ -87,7 +124,7 @@ impl Chooser {
         } else if d.any() {
             0
         } else {
-            FEW.min(d.rest.len())
+            few(&d.rest)
         };
         d.recommended
             .iter()
@@ -113,6 +150,36 @@ impl Chooser {
                 (0..self.programs()).find(|&i| self.program(i).is_some_and(|p| p.id == id))
             })
             .or_else(|| self.data.as_ref().filter(|d| d.any()).map(|_| 0));
+    }
+
+    /// Write [`Lines`] for the data and the asking program's name.
+    pub fn write_lines(&mut self, app: Option<&str>) {
+        let Some(d) = self.data.as_ref() else {
+            self.lines = Lines {
+                file: self.mime.clone(),
+                ..Lines::default()
+            };
+            return;
+        };
+        let files = d.files();
+        let examples: Vec<&str> = d.store.iter().take(2).map(|o| o.name.as_str()).collect();
+        self.lines = Lines {
+            file: match app {
+                Some(app) => format!("{} · aus {app}", d.kind),
+                None => d.kind.clone(),
+            },
+            store: if examples.is_empty() {
+                format!("Programme für {files}")
+            } else {
+                format!("Programme für {files}, z. B. {}", examples.join(", "))
+            },
+            info: format!(
+                "{} ({}) öffnet nur ein Programm, das den Typ kennt.",
+                d.kind, d.short
+            ),
+            always: format!("Immer für {files} verwenden"),
+            always_note: format!("Ändert die Standard-App „{}“ in den Einstellungen", d.short),
+        };
     }
 
     /// Lay out the list for a window of `w`×`h`.
@@ -188,7 +255,7 @@ impl Chooser {
             let shown = if self.show_all {
                 d.rest.len()
             } else {
-                FEW.min(d.rest.len())
+                few(&d.rest)
             };
             if shown > 0 {
                 push(Item::Caps("TROTZDEM ÖFFNEN MIT"), caps, &mut y);
@@ -327,13 +394,16 @@ impl Chooser {
         };
         let package = offer.package.clone();
         self.offer = i;
-        self.installing = Some(Installing {
+        let mut installing = Installing {
             offer: i,
             package: package.clone(),
             fraction: 0.0,
             error: None,
             done: false,
-        });
+            line: String::new(),
+        };
+        installing.set(0.0, false, None);
+        self.installing = Some(installing);
         Action::Install(package)
     }
 

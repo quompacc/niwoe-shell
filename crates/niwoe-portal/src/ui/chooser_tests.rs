@@ -11,6 +11,7 @@ fn program(id: &str, name: &str, note: &str) -> Program {
         note: note.into(),
         icon_names: Vec::new(),
         icon: None,
+        reads_text: id == "featherpad",
     }
 }
 
@@ -41,6 +42,7 @@ fn xcf() -> Choices {
         package: package.into(),
         name: name.into(),
         summary: summary.into(),
+        icon: None,
     };
     Choices {
         mime: "image/x-xcf".into(),
@@ -149,11 +151,29 @@ fn without_a_program_the_store_offers_and_installs_once() {
         Action::Install("gimp".into())
     );
     assert_eq!(d.activate(Target::Offer(1)), Action::None, "one at a time");
-    chooser(&mut d).installing.as_mut().unwrap().error = Some("abgelehnt".into());
+    chooser(&mut d)
+        .installing
+        .as_mut()
+        .unwrap()
+        .set(0.0, false, Some("abgelehnt".into()));
     assert_eq!(
         d.activate(Target::Offer(1)),
         Action::Install("krita".into())
     );
+}
+
+#[test]
+fn texts_are_made_before_drawing() {
+    let mut d = dialog(pdf(), "Anleitung.pdf");
+    let c = chooser(&mut d);
+    c.write_lines(Some("Firefox"));
+    assert_eq!(c.lines.file, "PDF-Dokument · aus Firefox");
+    assert_eq!(c.lines.always, "Immer für PDF-Dateien verwenden");
+    let mut d = dialog(xcf(), "Plakat.xcf");
+    d.activate(Target::Offer(0));
+    let x = chooser(&mut d).installing.as_mut().unwrap();
+    x.set(0.4, false, None);
+    assert_eq!(x.line, "Wird installiert … 40 %");
 }
 
 #[test]
@@ -174,7 +194,11 @@ fn preview_chooser() {
     previews("oeffnen-mit-installiert", || {
         let mut d = dialog(xcf(), "Plakat Sommerfest.xcf");
         d.activate(Target::Offer(0));
-        chooser(&mut d).installing.as_mut().unwrap().fraction = 0.4;
+        chooser(&mut d)
+            .installing
+            .as_mut()
+            .unwrap()
+            .set(0.4, false, None);
         d
     });
 }

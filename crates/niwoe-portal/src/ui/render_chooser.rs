@@ -141,12 +141,6 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                     m.x + (mark - s as f32) / 2.0,
                     m.middle(),
                 );
-                let names: Vec<&str> = d.store.iter().take(2).map(|o| o.name.as_str()).collect();
-                let second = if names.is_empty() {
-                    format!("Programme für {}", d.kind)
-                } else {
-                    format!("Programme für {}, z. B. {}", d.kind, names.join(", "))
-                };
                 let inner = Rect::new(r.x, r.y, r.w - pad * 2.0 - s as f32, r.h);
                 two_lines(
                     out,
@@ -154,7 +148,7 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                     m.right() + pad * 1.5,
                     inner,
                     "Im Store suchen",
-                    &second,
+                    &c.lines.store,
                 );
                 symbol(
                     out,
@@ -177,10 +171,6 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                     card.x + pad * 1.5,
                     card.middle(),
                 );
-                let second = format!(
-                    "{} ({}) öffnet nur ein Programm, das den Typ kennt.",
-                    d.kind, d.short
-                );
                 let x = card.x + pad * 3.0 + s as f32;
                 two_lines(
                     out,
@@ -188,7 +178,7 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                     x,
                     card,
                     "Kein Programm für diesen Dateityp installiert.",
-                    &second,
+                    &c.lines.info,
                 );
             }
             Item::Offer(i) => {
@@ -202,21 +192,16 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                     paint::focus_ring(out, p, row, D.row_radius as f32);
                 }
                 let m = Rect::new(row.x + pad, row.middle() - mark / 2.0, mark, mark);
-                paint::mark(out, style, None, &offer.name, m);
+                paint::mark(out, style, offer.icon.as_deref(), &offer.name, m);
                 let pill = Chooser::pill_of(r);
-                let (second, label): (String, &str) = match busy {
-                    Some(x) if x.error.is_some() => {
-                        (x.error.clone().unwrap_or_default(), "Nochmal")
-                    }
-                    Some(x) if x.done => ("Installiert".into(), "Öffnet …"),
-                    Some(x) => (
-                        format!("Wird installiert … {} %", (x.fraction * 100.0).round()),
-                        "",
-                    ),
-                    None => (offer.summary.clone(), "Installieren"),
+                let (second, label): (&str, &str) = match busy {
+                    Some(x) if x.error.is_some() => (&x.line, "Nochmal"),
+                    Some(x) if x.done => (&x.line, "Öffnet …"),
+                    Some(x) => (&x.line, ""),
+                    None => (&offer.summary, "Installieren"),
                 };
                 let text_room = Rect::new(row.x, row.y, pill.x - row.x, row.h);
-                two_lines(out, style, m.right() + pad, text_room, &offer.name, &second);
+                two_lines(out, style, m.right() + pad, text_room, &offer.name, second);
                 match busy {
                     Some(x) if x.error.is_none() && !x.done => {
                         // The progress as a thin bar in the pill's place.
@@ -281,10 +266,7 @@ pub fn draw(
     let icon = frame.icons.get(&c.mime, D.list_icon);
     paint::icon_or(out, icon, Symbol::Document, p.text, m, D.list_icon);
     let kind = c.data.as_ref().map_or(c.mime.as_str(), |d| d.kind.as_str());
-    let second = match dialog.app.as_ref() {
-        Some(app) => format!("{kind} · aus {}", app.name),
-        None => kind.to_owned(),
-    };
+    let second = c.lines.file.as_str();
     let name = if c.file_name.is_empty() {
         kind
     } else {
@@ -296,7 +278,7 @@ pub fn draw(
         m.right() + D.row_pad as f32 * 1.5,
         f,
         name,
-        &second,
+        second,
     );
 
     // The list on its own canvas, so rows cut at its edges.
@@ -328,14 +310,9 @@ pub fn draw(
     if any && c.toggle.h > 0.0 {
         let t = c.toggle;
         paint::switch(out, p, t.x, t.middle(), c.always);
-        let (kind, short) = c
-            .data
-            .as_ref()
-            .map_or(("", ""), |d| (d.kind.as_str(), d.short.as_str()));
-        let first = format!("Immer für {kind} verwenden");
-        let second = format!("Ändert die Standard-App „{short}“ in den Einstellungen");
         let x = t.x + D.toggle_width as f32 + D.card_pad as f32 * 1.5;
-        two_lines(out, style, x, t, &first, &second);
+        let l = &c.lines;
+        two_lines(out, style, x, t, &l.always, &l.always_note);
     }
 
     // The footer.

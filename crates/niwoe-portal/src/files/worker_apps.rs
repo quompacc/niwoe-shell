@@ -26,6 +26,17 @@ impl State {
         };
         let mut found = choices::build(mime, sent, db, &apps, &assoc);
         let lists = [&mut found.recommended, &mut found.others, &mut found.rest];
+        // The store's offers with the catalogue's own icons, as the store
+        // shows them.
+        let icons = niwoe_catalog::extra::dir().join("icons");
+        for offer in &mut found.store {
+            offer.icon = ["svg", "png"].iter().find_map(|ext| {
+                let path = icons.join(format!("{}.{ext}", offer.package));
+                niwoe_icons::decode_file(&path, size)
+                    .and_then(|image| niwoe_icons::icon_image_to_pixmap(&image))
+                    .map(Arc::new)
+            });
+        }
         for list in lists {
             for p in list.iter_mut() {
                 let names = std::mem::take(&mut p.icon_names);
