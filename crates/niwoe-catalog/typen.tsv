@@ -1,0 +1,56 @@
+# Welche Programme des Katalogs welche Dateitypen öffnen (NIWOE). Für
+# „Öffnen mit“, wenn kein installiertes Programm einen Typ kennt.
+# Spalten, durch einen Tabulator getrennt:
+#   Typ  Pakete (durch Kommas, das passendste zuerst)
+# Ein Typ endet mit „/*“ für alle Untertypen (image/*). Jedes Paket muss im
+# Katalog stehen (Test).
+application/pdf	papers,evince,okular,zathura
+image/vnd.djvu	papers,evince,okular
+application/epub+zip	foliate,calibre
+image/x-xcf	gimp
+image/svg+xml	inkscape,loupe
+image/x-krita	krita
+application/x-krita	krita
+image/x-adobe-dng	darktable,rawtherapee
+image/*	loupe,gimp,gthumb,shotwell
+video/*	mpv,vlc,celluloid
+audio/*	mpv,vlc,audacious,rhythmbox
+audio/x-mpegurl	vlc,audacious
+application/zip	xarchiver,file-roller
+application/x-7z-compressed	xarchiver,file-roller
+application/x-tar	xarchiver,file-roller
+application/x-compressed-tar	xarchiver,file-roller
+application/x-bzip2-compressed-tar	xarchiver,file-roller
+application/x-xz-compressed-tar	xarchiver,file-roller
+application/x-zstd-compressed-tar	xarchiver,file-roller
+application/gzip	xarchiver,file-roller
+application/x-bzip2	xarchiver,file-roller
+application/x-xz	xarchiver,file-roller
+application/zstd	xarchiver,file-roller
+application/vnd.rar	xarchiver,file-roller
+application/x-rar	xarchiver,file-roller
+application/x-cpio	file-roller
+application/x-iso9660-image	file-roller,gnome-disk-utility
+application/vnd.oasis.opendocument.text	libreoffice,abiword
+application/vnd.oasis.opendocument.spreadsheet	libreoffice,gnumeric
+application/vnd.oasis.opendocument.presentation	libreoffice
+application/vnd.oasis.opendocument.graphics	libreoffice
+application/msword	libreoffice,abiword
+application/vnd.openxmlformats-officedocument.wordprocessingml.document	libreoffice,abiword
+application/vnd.ms-excel	libreoffice,gnumeric
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet	libreoffice,gnumeric
+application/vnd.ms-powerpoint	libreoffice
+application/vnd.openxmlformats-officedocument.presentationml.presentation	libreoffice
+application/rtf	libreoffice,abiword
+text/csv	libreoffice,gnumeric
+application/x-sqlite3	sqlitebrowser
+application/vnd.sqlite3	sqlitebrowser
+application/x-bittorrent	transmission-gtk,qbittorrent
+x-scheme-handler/magnet	transmission-gtk,qbittorrent
+message/rfc822	thunderbird,evolution
+x-scheme-handler/mailto	thunderbird,evolution
+application/x-gnucash	gnucash
+application/x-musescore	musescore
+application/x-blender	blender
+application/x-scribus	scribus
+text/*	FeatherPad,gnome-text-editor,mousepad,geany

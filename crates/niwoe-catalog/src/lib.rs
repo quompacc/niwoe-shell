@@ -15,6 +15,7 @@ use std::sync::OnceLock;
 
 /// The built-in catalogue, as shipped.
 const KATALOG: &str = include_str!("../katalog.tsv");
+const TYPEN: &str = include_str!("../typen.tsv");
 
 /// The sidebar's categories, in the order of the draft.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -165,6 +166,67 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, ParseError> {
         });
     }
     Ok(entries)
+}
+
+/// Reads `typen.tsv`: a type (or `major/*`) and the packages that open
+/// it, best first. Unknown packages are an error, like in [`parse`].
+pub fn parse_types(text: &str, known: &[Entry]) -> Result<Vec<(String, Vec<String>)>, ParseError> {
+    let mut out = Vec::new();
+    for (index, raw) in text.lines().enumerate() {
+        let fail = |reason| ParseError {
+            line: index + 1,
+            reason,
+        };
+        if raw.trim().is_empty() || raw.starts_with('#') {
+            continue;
+        }
+        let Some((mime, packages)) = raw.split_once('\t') else {
+            return Err(fail("expected a type and packages"));
+        };
+        let mime = mime.trim();
+        if mime.is_empty() || !mime.contains('/') || mime.contains(char::is_whitespace) {
+            return Err(fail("not a type"));
+        }
+        let packages: Vec<String> = packages.split(',').map(|p| p.trim().to_owned()).collect();
+        if packages
+            .iter()
+            .any(|p| !known.iter().any(|e| &e.package == p))
+        {
+            return Err(fail("package not in the catalogue"));
+        }
+        out.push((mime.to_owned(), packages));
+    }
+    Ok(out)
+}
+
+/// The programs of the catalogue that open `mime`, best first: those for
+/// the type itself, then for its `ancestors` (most specific first), then
+/// for its major type (`image/*`).
+pub fn for_type(mime: &str, ancestors: &[&str]) -> Vec<&'static Entry> {
+    static TYPES: OnceLock<Vec<(String, Vec<String>)>> = OnceLock::new();
+    let types = TYPES.get_or_init(|| parse_types(TYPEN, builtin()).unwrap_or_default());
+    let mut wanted: Vec<String> = std::iter::once(mime)
+        .chain(ancestors.iter().copied())
+        .map(str::to_owned)
+        .collect();
+    let majors: Vec<String> = wanted
+        .iter()
+        .filter_map(|m| m.split_once('/').map(|(major, _)| format!("{major}/*")))
+        .collect();
+    wanted.extend(majors);
+    let mut out: Vec<&'static Entry> = Vec::new();
+    for want in &wanted {
+        let Some((_, packages)) = types.iter().find(|(t, _)| t == want) else {
+            continue;
+        };
+        for package in packages {
+            let entry = builtin().iter().find(|e| &e.package == package);
+            if let Some(entry) = entry.filter(|e| !out.iter().any(|o| o.package == e.package)) {
+                out.push(entry);
+            }
+        }
+    }
+    out
 }
 
 /// The catalogue built into this version.

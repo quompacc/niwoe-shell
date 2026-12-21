@@ -68,3 +68,27 @@ fn sources_are_named() {
     );
     assert_eq!(source_label("/srv/repo"), "Weitere Paketquelle");
 }
+
+#[test]
+fn every_type_names_programs_of_the_catalogue() {
+    let types = parse_types(TYPEN, builtin()).expect("typen.tsv");
+    assert!(types.len() > 30);
+    assert!(parse_types("image/png\tgibtsnicht\n", builtin()).is_err());
+    assert!(parse_types("kein-typ\tgimp\n", builtin()).is_err());
+}
+
+#[test]
+fn a_type_finds_its_programs_then_those_of_its_family() {
+    let names = |m: &str, a: &[&str]| -> Vec<String> {
+        for_type(m, a).iter().map(|e| e.package.clone()).collect()
+    };
+    assert_eq!(names("image/x-xcf", &[])[0], "gimp");
+    assert!(names("image/x-xcf", &[]).contains(&"loupe".to_string()));
+    assert_eq!(names("application/zip", &[]), ["xarchiver", "file-roller"]);
+    // A shell script is text: the text editors.
+    assert_eq!(
+        names("application/x-shellscript", &["text/plain"])[0],
+        "FeatherPad"
+    );
+    assert!(names("application/x-gibtsnicht", &[]).is_empty());
+}
