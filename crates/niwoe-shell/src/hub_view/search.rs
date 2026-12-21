@@ -256,9 +256,25 @@ fn result_icon(pm: &mut PixmapMut<'_>, rect: Rect, r: &ResultRow, input: &HubInp
             icon_box(pm, rect, input.icons, name, Symbol::Window, false, ink);
         }
         Target::Shortcut(_) => icon_box(pm, rect, input.icons, None, Symbol::Shortcut, false, ink),
-        // A program not installed yet: its initial, as in the store.
-        Target::StoreProgram(_) => {
+        // A program not installed yet: the catalogue's icon, else its
+        // initial, as in the store.
+        Target::StoreProgram(package) => {
             fill(pm, rect, ink.accent_soft, H.icon_box_radius);
+            let size = H.app_icon_size as u32;
+            if let Some(icon) = crate::store::art::get(package, size) {
+                let inset = (rect.width - H.app_icon_size) / 2;
+                niwoe_ui::effect::paint_image_contain(
+                    pm,
+                    &icon,
+                    Rect {
+                        x: rect.x + inset,
+                        y: rect.y + (rect.height - H.app_icon_size) / 2,
+                        width: H.app_icon_size,
+                        height: H.app_icon_size,
+                    },
+                );
+                return;
+            }
             let letter = niwoe_ui::widget::collection::Mark::letter(&r.title);
             if let Some(letter) = letter.letter_text() {
                 let w = measure_text(letter, BODY).0;

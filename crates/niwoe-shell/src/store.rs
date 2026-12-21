@@ -6,6 +6,8 @@
 //! catalogue and the Hub's desktop entries when either changes. Jobs run
 //! through `crate::updates` (the one client of `niwoe-pkgd`).
 
+#[path = "store/art.rs"]
+pub(crate) mod art;
 #[path = "store/programs.rs"]
 pub(crate) mod programs;
 #[path = "store/scan.rs"]
@@ -118,6 +120,9 @@ impl StoreUi {
         if scan.as_ref().map(std::sync::Arc::as_ptr)
             != self.scan.as_ref().map(std::sync::Arc::as_ptr)
         {
+            if let Some(scan) = &scan {
+                art::set_files(&scan.icons);
+            }
             self.scan = scan;
             self.stale = true;
         }
@@ -172,6 +177,20 @@ pub(crate) fn listing(ui: &StoreUi) -> Listing<'_> {
         matched: vec![None; items.len()],
         items,
         featured,
+    }
+}
+
+/// The second line of the store's card in the Hub: the updates ready
+/// (once the package service was asked), else an invitation.
+pub(crate) fn hub_note(updates: &crate::updates::View) -> std::borrow::Cow<'static, str> {
+    let ready = match updates.check {
+        crate::updates::CheckState::Ready => updates.entries.len(),
+        _ => 0,
+    };
+    match ready {
+        0 => "Neue Programme entdecken".into(),
+        1 => "1 Aktualisierung bereit".into(),
+        n => format!("{n} Aktualisierungen bereit").into(),
     }
 }
 

@@ -26,6 +26,11 @@ pub(crate) struct Program {
     pub(crate) icon: Option<String>,
     /// More words it is found by (the desktop entry's keywords).
     pub(crate) keywords: Vec<String>,
+    /// The generated German description in paragraphs; empty when there
+    /// is none (an English one is not shown).
+    pub(crate) about: Vec<niwoe_catalog::extra::Paragraph>,
+    /// The project's page from the generated data, if xbps has none.
+    pub(crate) homepage: String,
 }
 
 impl Program {
@@ -54,6 +59,21 @@ fn entry_of<'a>(ids: &[String], package: &str, apps: &'a [DesktopApp]) -> Option
         .or_else(|| ids.iter().find_map(shown))
 }
 
+/// The German description and the homepage the generator found.
+fn extra_of(scan: &Scan, package: &str) -> (Vec<niwoe_catalog::extra::Paragraph>, String) {
+    use niwoe_catalog::extra::Language;
+    scan.extra
+        .details
+        .get(package)
+        .map_or_else(Default::default, |e| {
+            let about = match e.language {
+                Language::German => e.description.clone(),
+                Language::English => Vec::new(),
+            };
+            (about, e.homepage.clone())
+        })
+}
+
 /// Every program the store shows: the catalogue in its order, then each
 /// other installed package with a desktop entry the Hub lists.
 pub(crate) fn build(scan: &Scan, apps: &[DesktopApp]) -> Vec<Program> {
@@ -67,6 +87,7 @@ pub(crate) fn build(scan: &Scan, apps: &[DesktopApp]) -> Vec<Program> {
             let app = installed
                 .as_ref()
                 .and_then(|_| entry_of(ids, &e.package, apps));
+            let (about, homepage) = extra_of(scan, &e.package);
             Program {
                 package: e.package.clone(),
                 name: e.name.clone(),
@@ -79,6 +100,8 @@ pub(crate) fn build(scan: &Scan, apps: &[DesktopApp]) -> Vec<Program> {
                 app: app.map(crate::hub_state::app_identity),
                 icon: app.and_then(|a| a.icon_name.clone()),
                 keywords: app.map(|a| a.keywords.clone()).unwrap_or_default(),
+                about,
+                homepage,
             }
         })
         .collect();
@@ -89,6 +112,7 @@ pub(crate) fn build(scan: &Scan, apps: &[DesktopApp]) -> Vec<Program> {
         .filter_map(|(package, ids)| {
             let (version, summary) = scan.installed.get(package)?;
             let app = entry_of(ids, package, apps)?;
+            let (about, homepage) = extra_of(scan, package);
             Some(Program {
                 package: package.clone(),
                 name: app.name.clone(),
@@ -101,6 +125,8 @@ pub(crate) fn build(scan: &Scan, apps: &[DesktopApp]) -> Vec<Program> {
                 app: Some(crate::hub_state::app_identity(app)),
                 icon: app.icon_name.clone(),
                 keywords: app.keywords.clone(),
+                about,
+                homepage,
             })
         })
         .collect();

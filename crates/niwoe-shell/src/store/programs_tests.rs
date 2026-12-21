@@ -52,6 +52,7 @@ fn scan() -> Scan {
             ("kitty".into(), vec!["kitty.desktop".into()]),
         ]),
         repositories: vec![],
+        ..Default::default()
     }
 }
 

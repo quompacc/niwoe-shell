@@ -246,8 +246,9 @@ pub(crate) fn spacer(height: i32) -> Box<dyn Widget> {
     ))
 }
 
-/// The program's own icon when it is installed and the theme has it, else
-/// its initial.
+/// The program's icon: the theme's when it is installed and the theme has
+/// it, else the catalogue's (rastered in the background, `store::art`),
+/// else its initial.
 pub(crate) fn mark(program: &Program, icons: &crate::icons::IconCache, size: u32) -> Mark {
     program
         .icon
@@ -255,7 +256,9 @@ pub(crate) fn mark(program: &Program, icons: &crate::icons::IconCache, size: u32
         .filter(|_| program.is_installed())
         .and_then(|name| icons.lookup(name, size))
         .and_then(crate::icons::icon_image_to_pixmap)
-        .map_or_else(|| Mark::letter(&program.name), |p| Mark::Image(Arc::new(p)))
+        .map(Arc::new)
+        .or_else(|| crate::store::art::get(&program.package, size))
+        .map_or_else(|| Mark::letter(&program.name), Mark::Image)
 }
 
 pub(crate) fn symbol(symbol: Symbol, color: Color) -> Option<Arc<tiny_skia::Pixmap>> {

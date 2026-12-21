@@ -31,6 +31,11 @@ pub(crate) struct Scan {
     pub(crate) owners: HashMap<String, Vec<String>>,
     /// Repository → signed.
     pub(crate) repositories: Vec<(String, bool)>,
+    /// The generated descriptions and icons (`niwoe_catalog::extra`);
+    /// empty without the package `niwoe-catalog`.
+    pub(crate) extra: Arc<niwoe_catalog::extra::Data>,
+    /// Its icon files, shared with `super::art`.
+    pub(crate) icons: Arc<HashMap<String, std::path::PathBuf>>,
 }
 
 /// The facts of a program's page.
@@ -86,6 +91,11 @@ fn change(f: impl FnOnce(&mut Shared)) {
     if !CHANGED.swap(true, Ordering::AcqRel) {
         crate::wake::wake();
     }
+}
+
+/// Wakes the shell for news that is not in [`Shared`] (rastered icons).
+pub(crate) fn notify() {
+    change(|_| {});
 }
 
 /// Whether the store's data changed since the last call.
@@ -216,6 +226,9 @@ pub(crate) fn catalogue_pattern(names: impl Iterator<Item = impl AsRef<str>>) ->
 
 fn run_scan() -> Option<Scan> {
     let mut scan = Scan::default();
+    let mut extra = niwoe_catalog::extra::load(&niwoe_catalog::extra::dir());
+    scan.icons = Arc::new(std::mem::take(&mut extra.icons));
+    scan.extra = Arc::new(extra);
     let installed = query(&["-l"])?;
     for (name, version, summary) in xbps::parse_installed(&installed) {
         scan.installed

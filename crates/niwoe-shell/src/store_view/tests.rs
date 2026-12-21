@@ -44,6 +44,7 @@ fn ui(section: crate::store::Section) -> crate::store::StoreUi {
         installed,
         owners,
         repositories: vec![("https://repo-de.voidlinux.org/current".into(), true)],
+        ..Default::default()
     };
     let apps: Vec<DesktopApp> = [("firefox", "Firefox"), ("thunderbird", "Thunderbird")]
         .iter()

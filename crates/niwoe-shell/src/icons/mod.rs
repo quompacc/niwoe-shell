@@ -6,6 +6,7 @@ mod theme_index;
 mod untrusted;
 
 pub use cache::IconCache;
+pub(crate) use loader::decode_file;
 
 #[derive(Debug, Clone)]
 pub struct IconImage {

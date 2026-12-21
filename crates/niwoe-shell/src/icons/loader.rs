@@ -83,6 +83,17 @@ impl IconLoader {
         }
     }
 
+    /// A loader that only decodes files given by path (no theme lookup).
+    fn files_only() -> Self {
+        Self {
+            theme_name: String::new(),
+            symbolic_color: String::new(),
+            search_paths: Vec::new(),
+            pixmaps_paths: Vec::new(),
+            rcc_sources: Vec::new(),
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn new_for_tests(
         theme_name: &str,
@@ -497,3 +508,12 @@ include!("loader/decode.rs");
 #[cfg(test)]
 #[path = "loader_tests.rs"]
 mod tests;
+
+/// Decodes one SVG or PNG file at `size` (bounded like every icon file),
+/// for icons that come with a path, such as the store's catalogue.
+pub(crate) fn decode_file(path: &Path, size: u32) -> Option<IconImage> {
+    if size == 0 {
+        return None;
+    }
+    IconLoader::files_only().decode_icon_path(path, size)
+}

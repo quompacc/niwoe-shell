@@ -240,6 +240,8 @@ fn program(package: &str, name: &str, summary: &str, installed: bool) -> crate::
         app: None,
         icon: None,
         keywords: Vec::new(),
+        about: Vec::new(),
+        homepage: String::new(),
     }
 }
 
