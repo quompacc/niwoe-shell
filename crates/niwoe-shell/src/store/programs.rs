@@ -99,7 +99,14 @@ pub(crate) fn build(scan: &Scan, apps: &[DesktopApp]) -> Vec<Program> {
                 installed,
                 app: app.map(crate::hub_state::app_identity),
                 icon: app.and_then(|a| a.icon_name.clone()),
-                keywords: app.map(|a| a.keywords.clone()).unwrap_or_default(),
+                // The desktop entry's words, and the types it opens
+                // (what "Öffnen mit" searches the store for).
+                keywords: app
+                    .map(|a| a.keywords.clone())
+                    .unwrap_or_default()
+                    .into_iter()
+                    .chain(niwoe_catalog::type_words(&e.package))
+                    .collect(),
                 about,
                 homepage,
             }

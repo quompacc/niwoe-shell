@@ -199,12 +199,39 @@ pub fn parse_types(text: &str, known: &[Entry]) -> Result<Vec<(String, Vec<Strin
     Ok(out)
 }
 
+fn types() -> &'static [(String, Vec<String>)] {
+    static TYPES: OnceLock<Vec<(String, Vec<String>)>> = OnceLock::new();
+    TYPES.get_or_init(|| parse_types(TYPEN, builtin()).unwrap_or_default())
+}
+
+/// Words for the types `package` opens, to find it by them in the store
+/// ("zip", "pdf", "xcf" from `application/zip` …): the parts of each
+/// subtype without `x-` and `vnd.`.
+pub fn type_words(package: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (mime, packages) in types() {
+        if !packages.iter().any(|p| p == package) {
+            continue;
+        }
+        let Some((_, sub)) = mime.split_once('/') else {
+            continue;
+        };
+        let sub = sub.trim_start_matches("x-").trim_start_matches("vnd.");
+        for word in sub.split(['.', '+', '-']) {
+            let word = word.to_lowercase();
+            if word.len() >= 2 && word != "*" && !out.contains(&word) {
+                out.push(word);
+            }
+        }
+    }
+    out
+}
+
 /// The programs of the catalogue that open `mime`, best first: those for
 /// the type itself, then for its `ancestors` (most specific first), then
 /// for its major type (`image/*`).
 pub fn for_type(mime: &str, ancestors: &[&str]) -> Vec<&'static Entry> {
-    static TYPES: OnceLock<Vec<(String, Vec<String>)>> = OnceLock::new();
-    let types = TYPES.get_or_init(|| parse_types(TYPEN, builtin()).unwrap_or_default());
+    let types = types();
     let mut wanted: Vec<String> = std::iter::once(mime)
         .chain(ancestors.iter().copied())
         .map(str::to_owned)

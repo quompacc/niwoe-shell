@@ -92,3 +92,11 @@ fn a_type_finds_its_programs_then_those_of_its_family() {
     );
     assert!(names("application/x-gibtsnicht", &[]).is_empty());
 }
+
+#[test]
+fn programs_are_found_by_their_types() {
+    assert!(type_words("xarchiver").contains(&"zip".to_string()));
+    assert!(type_words("gimp").contains(&"xcf".to_string()));
+    assert!(type_words("papers").contains(&"pdf".to_string()));
+    assert!(type_words("firefox").is_empty());
+}

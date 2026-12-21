@@ -126,4 +126,10 @@ fn search_ranks_names_first() {
     assert!(search(&programs, "").is_empty());
     let hits = search(&programs, "bild");
     assert_eq!(hits[0].0.package, "gimp", "found by its summary");
+    // "Öffnen mit" searches by the file's type.
+    let hits = search(&programs, "XCF");
+    assert!(
+        hits.iter().any(|(p, _)| p.package == "gimp"),
+        "found by its types"
+    );
 }
