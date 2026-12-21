@@ -26,6 +26,7 @@ pub struct Hub {
     pub tile_gap: i32,
     pub tile_radius: i32,
     pub tile_icon_size: i32,
+    /// Window rows at rest; below them the store's card.
     pub window_rows: i32,
     pub row_height: i32,
     pub row_gap: i32,
@@ -34,6 +35,10 @@ pub struct Hub {
     pub icon_box_size: i32,
     pub icon_box_radius: i32,
     pub app_icon_size: i32,
+    /// The store's card at the foot of the windows column: its height and
+    /// the cushion behind its symbol.
+    pub store_card_height: i32,
+    pub store_cushion_size: i32,
     /// The settings row: entries to the most used pages (Round 6 draft).
     pub chip_columns: i32,
     pub chip_height: i32,
@@ -72,13 +77,15 @@ impl Hub {
         tile_gap: 8,
         tile_radius: 14,
         tile_icon_size: 32,
-        window_rows: 3,
+        window_rows: 2,
         row_height: 56,
         row_gap: 4,
         row_radius: 12,
         icon_box_size: 36,
         icon_box_radius: 10,
         app_icon_size: 24,
+        store_card_height: 72,
+        store_cushion_size: 44,
         chip_columns: 6,
         chip_height: 44,
         device_columns: 5,
@@ -172,6 +179,8 @@ mod tests {
             + hub.window_rows * hub.row_height
             + (hub.window_rows - 1) * hub.row_gap;
         assert!(windows <= hub.middle_height());
+        // The store's card fits below the window rows.
+        assert!(windows + hub.label_gap + hub.store_card_height <= hub.middle_height());
     }
 
     #[test]

@@ -70,6 +70,8 @@ pub enum Symbol {
     Sun,
     Package,
     Shield,
+    /// The store "Programme": a shopping bag.
+    Store,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -435,7 +437,8 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Gamepad
             | Symbol::Sun
             | Symbol::Package
-            | Symbol::Shield => store_artwork(symbol, &mut path),
+            | Symbol::Shield
+            | Symbol::Store => store_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);

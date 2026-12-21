@@ -436,7 +436,8 @@ mod tests {
     }
 
     /// Tab walks every stop at rest once, "Alle Programme ›" right after
-    /// the tiles, and Shift+Tab walks back the same way.
+    /// the tiles, the store's card after the windows, and Shift+Tab walks
+    /// back the same way.
     #[test]
     fn tab_reaches_every_link_at_rest() {
         let windows: Vec<_> = (0..5)
@@ -456,11 +457,15 @@ mod tests {
             at = next_rest(at, order.tiles, others, Keysym::Tab);
             seen.push(order.target(at.unwrap(), &windows).unwrap());
         }
+        assert_eq!(seen[order.tiles], Target::AllApps);
         assert_eq!(
-            seen[order.tiles],
+            seen[order.store()],
             Target::Store(crate::store::Section::Discover)
         );
-        assert_eq!(seen[order.tiles + 1], Target::AllApps);
+        assert_eq!(
+            seen[order.store() + 1],
+            Target::Settings(crate::hub_view::SETTINGS_CHIPS[0])
+        );
         for target in [
             Target::AllApps,
             Target::AllWindows,

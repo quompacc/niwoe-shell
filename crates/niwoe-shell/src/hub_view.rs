@@ -44,6 +44,8 @@ pub(crate) struct HubInput<'a> {
     pub results: &'a [ResultRow],
     /// The shortcuts the results point at, for their caps.
     pub shortcuts: &'a [crate::shortcuts::Shortcut],
+    /// The store card's second line: updates ready, or an invitation.
+    pub store_note: &'a str,
 }
 
 /// Where everything sits on the card at rest.
@@ -51,12 +53,13 @@ pub(crate) struct Layout {
     pub search: Rect,
     pub apps_label: Rect,
     pub all_apps: Rect,
-    /// "Store ›", left of "Alle Programme ›".
-    pub store: Rect,
     pub tiles: [Rect; H.tiles()],
     pub windows_label: Rect,
     pub all_windows: Rect,
     pub rows: [Rect; H.window_rows as usize],
+    /// The store's card at the foot of the windows column, level with
+    /// the bottom of the tiles.
+    pub store_card: Rect,
     pub settings_label: Rect,
     pub all_settings: Rect,
     pub shortcuts_link: Rect,
@@ -102,6 +105,13 @@ pub(crate) fn layout(width: u32) -> Layout {
         width: windows_w,
         height: H.row_height,
     });
+    let tiles_bottom = content_y + H.tile_rows * (H.tile_height + H.tile_gap) - H.tile_gap;
+    let store_card = Rect {
+        x: windows_x,
+        y: tiles_bottom - H.store_card_height,
+        width: windows_w,
+        height: H.store_card_height,
+    };
     let settings_y = middle + H.middle_height() + H.section_gap;
     let chips_y = settings_y + H.label_height + H.label_gap;
     let chip_w = (inner - (H.chip_columns - 1) * H.tile_gap) / H.chip_columns;
@@ -138,22 +148,15 @@ pub(crate) fn layout(width: u32) -> Layout {
         width: measure_text(SHORTCUTS, BODY - 1.0).0,
         ..all_settings
     };
-    let all_apps = link(apps_label, ALL_APPS);
-    let store_w = measure_text(STORE, BODY - 1.0).0;
-    let store = Rect {
-        x: all_apps.x - niwoe_tokens::Spacing::DEFAULT.xl - store_w,
-        width: store_w,
-        ..all_apps
-    };
     Layout {
         search,
-        all_apps,
-        store,
+        all_apps: link(apps_label, ALL_APPS),
         apps_label,
         tiles,
         all_windows: link(windows_label, ALL_WINDOWS),
         windows_label,
         rows,
+        store_card,
         all_settings,
         shortcuts_link,
         settings_label,
@@ -169,7 +172,8 @@ pub(crate) fn layout(width: u32) -> Layout {
 }
 
 const ALL_APPS: &str = "Alle Programme ›";
-const STORE: &str = "Store ›";
+/// The store card's title.
+const STORE: &str = "Store";
 const ALL_WINDOWS: &str = "Alle anzeigen ›";
 const ALL_SETTINGS: &str = "Alle Einstellungen ›";
 const SHORTCUTS: &str = "Tastenkürzel ›";
@@ -207,7 +211,7 @@ pub(crate) fn hit_rest(
     if inside(&link_area(l.all_apps)) {
         return at(order.all_apps());
     }
-    if inside(&link_area(l.store)) {
+    if inside(&l.store_card) {
         return at(order.store());
     }
     for (i, rect) in [l.shortcuts_link, l.all_settings].iter().enumerate() {
@@ -350,15 +354,17 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
     let marked = |i: usize| input.selected == Some(i) || input.hovered == Some(i);
 
     section_label(pm, l.apps_label, "Programme", ink);
-    for (index, rect, label) in [
-        (order.store(), l.store, STORE),
-        (order.all_apps(), l.all_apps, ALL_APPS),
-    ] {
-        if marked(index) {
-            fill(pm, link_area(rect), ink.selected, H.row_radius);
-        }
-        text_at(pm, label, rect.x, rect, BODY - 1.0, ink.accent);
+    if marked(order.all_apps()) {
+        fill(pm, link_area(l.all_apps), ink.selected, H.row_radius);
     }
+    text_at(
+        pm,
+        ALL_APPS,
+        l.all_apps.x,
+        l.all_apps,
+        BODY - 1.0,
+        ink.accent,
+    );
     for (i, (rect, app)) in l.tiles.iter().zip(input.pinned).take(tiles).enumerate() {
         draw_tile(
             pm,
@@ -441,6 +447,14 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         );
     }
 
+    draw_store_card(
+        pm,
+        l.store_card,
+        marked(order.store()),
+        input.store_note,
+        ink,
+    );
+
     section_label(pm, l.settings_label, "Einstellungen", ink);
     for (i, (rect, label)) in [
         (l.shortcuts_link, SHORTCUTS),
@@ -460,6 +474,57 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
 
     section_label(pm, l.device_label, "Dieses Gerät", ink);
     device::draw_device(pm, l.device, input.hardware, ink);
+}
+
+/// The store's entry: a card in the accent's soft tint with the bag in a
+/// cushion, "Store" over a note, and an arrow that it leads somewhere.
+fn draw_store_card(pm: &mut PixmapMut<'_>, rect: Rect, marked: bool, note: &str, ink: &Ink) {
+    fill(pm, rect, ink.accent_soft, H.tile_radius);
+    if marked {
+        fill(pm, rect, ink.selected, H.tile_radius);
+    }
+    outline(pm, rect, ink.border, H.tile_radius, Controls::BORDER as f32);
+    let side = H.store_cushion_size;
+    let pad = (rect.height - side) / 2;
+    let cushion = Rect {
+        x: rect.x + pad,
+        y: rect.y + pad,
+        width: side,
+        height: side,
+    };
+    fill(pm, cushion, ink.accent_soft, H.icon_box_radius);
+    let icon = H.app_icon_size;
+    draw_symbol(
+        pm,
+        Symbol::Store,
+        cushion.x + (side - icon) / 2,
+        cushion.y + (side - icon) / 2,
+        icon,
+        ink.accent,
+    );
+    let arrow = Controls::SYMBOL_SIZE as i32;
+    let arrow_x = rect.x + rect.width - pad - arrow;
+    draw_symbol(
+        pm,
+        Symbol::ArrowRight,
+        arrow_x,
+        rect.y + (rect.height - arrow) / 2,
+        arrow,
+        ink.accent,
+    );
+    let x = cushion.x + side + GAP;
+    let half = Rect {
+        y: cushion.y,
+        height: side / 2,
+        ..rect
+    };
+    text_at(pm, STORE, x, half, BODY, ink.text);
+    let note = truncate_to_fit(note, arrow_x - GAP - x, CAPTION);
+    let lower = Rect {
+        y: cushion.y + side / 2,
+        ..half
+    };
+    text_at(pm, &note, x, lower, CAPTION, ink.dim);
 }
 
 /// A link and the room around it: its hover and keyboard mark, and where a

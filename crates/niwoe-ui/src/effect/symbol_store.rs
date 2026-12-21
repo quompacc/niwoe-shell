@@ -1,5 +1,6 @@
 //! Artwork of the store "Programme" (approved draft "NIWOE Store im Hub"):
-//! its navigation, the categories and the shield of a signed source. On
+//! its navigation, the categories, the shield of a signed source and the
+//! bag of the store itself. On
 //! the same 24-unit grid as the rest, traced from the draft's outlines.
 use super::{rect, Symbol};
 use tiny_skia::PathBuilder;
@@ -107,6 +108,14 @@ pub(super) fn store_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.line_to(5., 6.);
             path.close();
             line(path, &[(9., 12.), (11., 14.), (15., 10.)]);
+        }
+        Symbol::Store => {
+            line(path, &[(5., 8.), (19., 8.), (18., 21.), (6., 21.)]);
+            path.close();
+            path.move_to(9., 11.);
+            path.line_to(9., 7.);
+            path.cubic_to(9., 3., 15., 3., 15., 7.);
+            path.line_to(15., 11.);
         }
         _ => {}
     }

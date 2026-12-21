@@ -386,9 +386,20 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
 - Glaskarte unter der Leiste, mittig, 880 breit. Öffnet mit dem Hub-Knopf
   oder Super + Leertaste. Das Suchfeld hat immer den Fokus; Tippen sucht.
 - In Ruhe: Programme (angeheftete als Kacheln; „Alle Programme“ öffnet die
-  volle Liste), offene Fenster mit Arbeitsbereich (drei, „Alle anzeigen“
-  öffnet die Fensterliste), Einstellungen (sechs Einstiege und „Alle
-  Einstellungen ›“, Runde 6) und „Dieses Gerät“ mit festen Angaben.
+  volle Liste), offene Fenster mit Arbeitsbereich (zwei, „Alle anzeigen“
+  öffnet die Fensterliste), darunter die Karte „Store“, Einstellungen
+  (sechs Einstiege und „Alle Einstellungen ›“, Runde 6) und „Dieses Gerät“
+  mit festen Angaben.
+- **Karte „Store“** (21.12.2026, Rückmeldung des Nutzers: ein Textverweis
+  ist „zu wenig“): am Fuß der Fensterspalte, bündig mit der unteren
+  Kachelreihe, `Hub.store_card_height`. Fläche Akzent mit
+  `Hub.accent_alpha`, die Tasche (`Symbol::Store`) im Akzentkissen, „Store“
+  über einer gedämpften Zeile („3 Aktualisierungen bereit“, sonst „Neue
+  Programme entdecken“), rechts ein Pfeil. Unter dem Zeiger und mit der
+  Tastatur zusätzlich die Auswahltönung. In der Tab-Reihenfolge nach den
+  Fenstern. Dafür zeigt die Fensterspalte zwei statt drei Fenster.
+  Verworfene Varianten (Kachel im Programmraster, Band unter dem Suchfeld)
+  als Bilder in der Store-Doku von `STAND.md`.
 - Beim Tippen ersetzt die Trefferliste alles unter dem Suchfeld, gruppiert
   nach Programmen, Fenstern und Einstellungen. Der erste Treffer ist
   gewählt, der passende Teil steht im Akzent.

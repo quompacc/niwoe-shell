@@ -55,6 +55,7 @@ fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         Symbol::Sun,
         Symbol::Package,
         Symbol::Shield,
+        Symbol::Store,
     ] {
         for size in [Controls::SYMBOL_SIZE, 24, 32] {
             let icon = symbol_icon(symbol, niwoe_tokens::Palette::DARK.text, size).unwrap();

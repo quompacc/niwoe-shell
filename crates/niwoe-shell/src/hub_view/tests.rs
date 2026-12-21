@@ -131,7 +131,7 @@ fn clicks_at_rest_hit_tiles_windows_and_links() {
         hit_rest(x, y, W, 8, &wins),
         Some((Some(order.all_apps()), Target::AllApps))
     );
-    let (x, y) = at(l.store);
+    let (x, y) = at(l.store_card);
     assert_eq!(
         hit_rest(x, y, W, 8, &wins),
         Some((
@@ -221,6 +221,7 @@ fn hub_draws_rest_and_search() {
             query: if searching { "te" } else { "" },
             results: &results,
             shortcuts: &[],
+            store_note: "Neue Programme entdecken",
         };
         let mut canvas = vec![0; (W * HT * 4) as usize];
         draw_hub(&mut canvas, W, HT, &input, &config);
@@ -294,6 +295,7 @@ fn hub_draws_shortcut_results_and_links() {
                 query: if searching { "fenster" } else { "" },
                 results: &results,
                 shortcuts: &shortcuts,
+                store_note: "3 Aktualisierungen bereit",
             };
             let mut canvas = vec![0; (W * HT * 4) as usize];
             draw_hub(&mut canvas, W, HT, &input, &config);

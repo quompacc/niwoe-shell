@@ -225,6 +225,7 @@ impl NiwoeShell {
                 &state_fn,
             );
         } else {
+            let store_note = crate::store::hub_note(&self.settings.updates);
             let input = crate::hub_view::HubInput {
                 pinned: &self.bar.pinned_apps,
                 windows: &self.compositor.windows,
@@ -243,6 +244,7 @@ impl NiwoeShell {
                 query: &self.launcher.search_query,
                 results: hub_results,
                 shortcuts: self.settings.shortcuts.shown(),
+                store_note: &store_note,
             };
             crate::hub_view::draw_hub(content, content_width, content_height, &input, &self.theme);
         }
