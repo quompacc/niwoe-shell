@@ -458,3 +458,18 @@ gemessen: Symbole beim ersten Rastern (Dauer je Symbol).
 
 Offscreen-Bilder aller Store-Seiten in beiden Modi und zwei Größen:
 `NIWOE_STORE_PREVIEW=dir cargo test -p niwoe-shell store_view`.
+
+## Dateidialog-Portal `xdg-desktop-portal-niwoe` (21.12.2026, VM 1920×1080, Release-Build, nur in der VM gesehen)
+
+Schritt 3: Fenster mit Platzhalter-Inhalt.
+
+| Wert | Messung |
+|---|---|
+| RSS frisch aktiviert, noch kein Dialog | 7,0 MB |
+| RSS mit offenem Dialog (1200×820, zwei Puffer) | 24,1 MB |
+| RSS nach dem Schließen (Wayland-Verbindung und Schrift bleiben) | 16,4 MB |
+| CPU im Leerlauf, Dialog offen, Zeiger still, 5 s | 0 Ticks |
+| Leerlauf-Ende nach dem letzten Aufruf | 60 s (Log: „idle, exiting“) |
+| Threads | 3 |
+
+Nicht gemessen: Zeit bis zum ersten Bild, CPU-Leerlauf über 60 s.

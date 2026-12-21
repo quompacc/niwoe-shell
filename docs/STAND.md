@@ -27,6 +27,68 @@ Punkten:
 Neue Abhängigkeiten sind nicht nötig (smithay-client-toolkit, zbus, image,
 resvg sind schon im Workspace). Bau nach `PLAN.md`, Abschnitt 5.
 
+## Eigener Dateidialog: Schritte 1–3 gebaut (21.12.2026)
+
+Nach `PLAN.md`, Abschnitt 5. Schritt 4 (echter Inhalt) erst nach
+Rückmeldung des Nutzers.
+
+1. **`niwoe-mime`** (Bibliothek): eigener shared-mime-info-Leser (globs2,
+   kompiliertes magic, aliases, subclasses, generic-icons, Kommentare),
+   Desktop-Index (.desktop → MIME-Typen, Hidden/TryExec beachtet) und
+   mimeapps.list lesen und schreiben nach XDG (Nutzer vor System,
+   atomar). Fixture-Tests. Commit 2d2e4ae.
+2. **`niwoe-portal`** (Binary `xdg-desktop-portal-niwoe`, eigenes Paket):
+   zbus-Dienst `org.freedesktop.impl.portal.desktop.niwoe` mit FileChooser
+   (OpenFile, SaveFile, SaveFiles) und AppChooser (ChooseApplication,
+   UpdateChoices), Request-Objekte, `niwoe.portal`, D-Bus-Service-Datei,
+   `niri-portals.conf` mit `FileChooser=niwoe;gtk;` und
+   `AppChooser=niwoe;gtk;`, Leerlauf-Ende nach 60 s. Commit 4b26434.
+3. **Eigenes Fenster** (xdg-toplevel `org.niwoe.Portal`, rohes
+   wayland-client): Titelleiste mit Titel, rundem Schließen-Knopf und
+   Ziehen, Glas über ext-background-effect, Eltern über xdg-foreign v2,
+   Escape = Abbrechen. Inhalt nur Platzhalter („Dateidialog“ bzw. „Öffnen
+   mit“ und „Abbrechen“). Maße im Token-Modul `FileDialog`. niri-Regel:
+   schwebend, ohne xray. Commits d3cedd2, e721083.
+
+In der VM gesehen (Release-Build aus dem Void-Container, dunkel, Stichprobe
+hell):
+
+- Portal startet per D-Bus-Aktivierung, beendet sich 60 s nach dem letzten
+  Aufruf.
+- Papers (GTK 4) Strg+O: Dialog schwebt mittig über Papers (am
+  Bildschirmrand gehalten, weil Papers schmaler ist), Glas zeigt Papers
+  verschwommen. Abbrechen, Schließen-Knopf, Escape → Papers bekommt
+  „abgebrochen“ und läuft weiter. Ziehen an der Titelleiste geht.
+- Firefox Strg+O: Dialog mit Eltern (Titel „Open File - Mozilla Firefox“).
+- GTK 3 (`GTK_USE_PORTAL=1 gtk3-demo-application`): erreicht uns, schickt
+  aber kein Eltern-Handle; der Dialog schwebt dank der Regel mittig.
+- „Öffnen mit“ (OpenURI mit ask, https): AppChooser-Platzhalter erscheint.
+- Request.Close von der App schließt den Dialog.
+- `kill -9` des Portals bei offenem Dialog: Fenster weg, Papers läuft
+  weiter; nächstes Strg+O startet das Portal neu.
+- Ohne `niwoe.portal` nimmt das Frontend den GTK-Dialog.
+
+Offen:
+
+- **Absturz fällt nicht auf gtk zurück.** xdg-desktop-portal wählt das
+  Backend nur nach vorhandenen `.portal`-Dateien; stürzt unser Dienst ab,
+  bekommt die App einen Fehler, kein GTK-Dialog.
+- HiDPI: nur Maßstab 1 (kein buffer_scale/fractional-scale).
+- niri kennt xdg-dialog-v1 nicht; „modal“ wird nicht erzwungen.
+- Der Hub listet den Dialog als „org.niwoe.Portal“ (keine .desktop-Datei).
+- Wechsel hell/dunkel greift erst beim nächsten Dialog.
+- `gtk4-demo-application` ist in der VM kaputt (Template-Fehler), deshalb
+  Papers als GTK-4-Probe.
+- Die Einstellungsseite „Standard-Apps“ hat eigenen mimeapps-Code; später
+  auf `niwoe-mime` umstellen.
+- In der VM steht `niri-portals.conf` wieder auf dem alten Stand (gtk),
+  weil der Platzhalter nur abbrechen kann. Testfassung liegt als
+  `/etc/xdg-desktop-portal/niri-portals.conf.niwoe-test`; Binary, Service-
+  und Portal-Datei sowie die niri-Regel in `~/.config/niri/config.kdl`
+  (Sicherung `config.kdl.vor-portal`) bleiben installiert.
+- Testwerkzeug: `cargo run -p niwoe-portal --example portal_probe --
+  open-file|save-file|open-uri URI [Sekunden bis Close]`.
+
 ## Nächster Schritt: Mittwoch, 23.12.2026
 
 Der Nutzer hat am 20.12.2026 entschieden, wegen des Wochenlimits (76 %
