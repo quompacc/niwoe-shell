@@ -148,7 +148,8 @@ tuigreet; der Platzhalter liegt als
 
 ### Einrichten
 
-1. `font-inter` (Wortmarke, Inter SemiBold).
+1. `font-inter` (Uhr und Texte; die Wortmarke ist seit 21.12.2026 keine
+   Schrift mehr, sie wird aus `niwoe_tokens::Brand` gezeichnet).
 2. `niwoe-greeter` nach `/usr/bin` (VM: `/usr/local/bin`), dazu
    `niwoe-greeter-session` und `greeter.kdl` wie oben.
 3. `install -d -o _greeter -g _greeter -m 0700 /var/cache/niwoe-greeter`
@@ -321,32 +322,36 @@ Greeter kann Plymouth nicht selbst beenden.
 
 Skript-Thema für Plymouth 22.02. Die Bilder zeichnet
 `niwoe_scene::boot_images` aus den Tokens (`Boot`, `Palette::DARK`,
-`LockScreen`, `Typography`) mit den Zeichenwegen des Logins: die Wortmarke
-mit `wordmark::render` wie im Boot-Bild des Logins, die Pille wie die der
-Sperre, die Zeilen in der UI-Schrift. Neu zeichnen:
+`LockScreen`, `Typography`, `Brand`) mit den Zeichenwegen des Logins: die
+Wortmarke mit `wordmark::render` wie im Boot-Bild des Logins, die Pille wie
+die der Sperre, die Zeilen in der UI-Schrift. Neu zeichnen:
 
 ```sh
-# im Void-Bau-Container, mit font-inter (Inter von Void, FreeType von Void)
+# Formen und Wortmarke, ohne Schrift, auf jeder Maschine gleich
+cargo run --release -p niwoe-scene --example plymouth-images -- --shapes
+# alles, im Void-Bau-Container mit font-inter (Inter und FreeType von Void)
 xbps-install -Sy font-inter
 cargo run --release -p niwoe-scene --example plymouth-images
 ```
 
-Das Beispiel verweigert die Arbeit, wenn fontconfig nicht Inter SemiBold
-und Inter Regular findet. Zweimal gezeichnet sind die Bilder Byte für Byte
+Ohne `--shapes` verweigert das Beispiel die Arbeit, wenn fontconfig nicht
+Inter Regular findet. Zweimal gezeichnet sind die Bilder Byte für Byte
 gleich. Der Test `boot_images` vergleicht die Formen (Bahn, Stück, Punkt,
-Pille) Byte für Byte mit den eingecheckten Bildern; die Bilder mit Text
-hängen von Schriftdatei und FreeType der Maschine ab, für sie prüft er die
-Kennwerte (Farbe aus dem Token, auf die Tinte zugeschnitten, `@2x` doppelt
-so groß, Höhe der Zeile) und, wo Inter installiert ist, die Größe der
-Wortmarke. Die Abstände stehen weiter als Zahlen in `niwoe.script`
+Pille, Wortmarke) Byte für Byte mit den eingecheckten Bildern; die Bilder
+mit Text hängen von Schriftdatei und FreeType der Maschine ab, für sie
+prüft er die Kennwerte (Farbe aus dem Token, `@2x` doppelt so groß, Höhe
+der Zeile). Die Abstände stehen weiter als Zahlen in `niwoe.script`
 (`bar_gap` 28 und die Lage der Punkte), mit Verweis auf das Token.
 
 
-- Grundfarbe `#0b0f17`, Wortmarke NIWOE (Inter SemiBold, 44 px, Laufweite
-  0,32 em, `#e8ecf3`). Das Bild ist auf die Tinte zugeschnitten, die Tinte
-  liegt in der Bildmitte, wie der Login sie zeichnet (gemessen in der VM:
-  Mitte der Tinte bei 639/400 auf 1280×800, Abweichung unter 1 px durch
-  die Schwelle der Messung).
+- Grundfarbe `#0b0f17`, Wortmarke NIWOE (seit 21.12.2026 die Marke des
+  Nutzers aus `Brand::WORDMARK`, Tinte 40 px hoch, 183 × 40 bzw. 365 × 80
+  bei `@2x`, Farben für dunklen Grund). Das Bild ist auf die Tinte
+  zugeschnitten und liegt in der Bildmitte; Plymouth rundet die Lage mit
+  `Math.Int` ab, der Login (`wordmark::place`) ebenso, damit die Übergabe
+  auch bei ungerader Breite pixelgleich ist (offscreen gerechnet, in der VM
+  noch nicht nachgemessen; mit der alten Schrift-Wortmarke: Mitte der
+  Tinte bei 639/400 auf 1280×800).
 - Laufbalken 28 px unter der Tinte (`bar_gap`): Bahn 160×4, Textfarbe mit
   Deckung 31/255 (`bar_track_alpha`), Stück 48×4 im Akzent, läuft mit
   halber Kosinuskurve (ease-in-out) in 1,4 s (`bar_period_ms`) je Richtung

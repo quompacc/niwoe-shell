@@ -38,7 +38,8 @@ der Umsetzung in `niwoe-tokens` übertragen und vom `contrast`-Test geprüft.
 - Genau ein Akzent: Blau. Er markiert die wesentliche Aktion, aktive Schalter,
   den aktiven Arbeitsbereich und den Fokusrahmen.
 - Grün aus dem Wallpaper ist Statusfarbe für „verbunden“ und „aktiv“, kein
-  zweiter Akzent.
+  zweiter Akzent. Einzige Ausnahme: der oberste Balken im Zeichen „OE“ und
+  in der Wortmarke ist grün, als Teil der Marke (siehe „Marke“).
 - Inaktive Icons und Konturen sind neutral.
 - Status hat eigene semantische Farben und immer zusätzlich Text oder Icon,
   nie nur Farbe.
@@ -309,7 +310,8 @@ Abgenommen am 20.12.2026 (Entwurf „NIWOE Boot und Login“). Boot, Login,
 Sperre und Desktop wirken wie aus einem Guss; noch nicht gebaut.
 
 - Boot (Plymouth): Grundfarbe des dunklen Modus, die Wortmarke NIWOE in der
-  Mitte, darunter ein schmaler Laufbalken im Akzent. Der Boot ist immer
+  Mitte (seit 21.12.2026 die Marke des Nutzers, 40 px hoch, in den Farben
+  für dunklen Grund), darunter ein schmaler Laufbalken im Akzent. Der Boot ist immer
   dunkel: Plymouth kennt den Modus des Benutzers nicht, und ein heller Boot
   blitzt nach der schwarzen Firmware.
 - Verschlüsselter Datenträger: dieselbe Passwort-Pille wie auf der Sperre,
@@ -431,10 +433,30 @@ dem Theme erzeugt (`niwoe-shell/src/theme_export`), Mischfaktoren stehen in
 
 ## Marke
 
-- NIWOE-Wortmarke nur in Boot, Willkommen, Login und Über (Boot seit
-  dem 20.12.2026).
-- Kein Kompass-Logo. Leiste und Hub-Schaltfläche verwenden neutrale
-  funktionale Symbole.
+Vom Nutzer am 20.12.2026 vorgelegt und abgenommen; Originale als SVG in
+`assets/brand/`, Maße und Farben in `niwoe_tokens::brand`, gezeichnet
+von `niwoe_ui::brand` (pixelgleich zu den SVG, Test `brand_svg`).
+
+- **Wortmarke** NIW + OE: N, I und W als Striche mit runden Enden, das O
+  als blauer Ring, das E als drei Balken, der oberste grün, der mittlere
+  kürzer. Keine Schrift, sie wird gezeichnet. Farben je Grund: auf dunkel
+  `#E6F6FF`, Ring `#4FC3F7`, Balken oben `#3DDC84`; auf hell `#12304F`,
+  Ring `#2E9FDC`, Balken oben `#2FC274`; einfarbig, wo der Grund es
+  verlangt (auf dem Akzent).
+- Die Wortmarke steht nur in Boot, Willkommen, Login, Über (Seite
+  „Übersicht“) und im Standard-Hintergrundbild (Entscheidung des Nutzers
+  vom 20.12.2026: Wortmarke und die Beschriftungen SHELL, COMPOSITOR,
+  KERNEL bleiben im Bild).
+- **Zeichen „OE“** (Ring und drei Balken) ist das Logo. Es ist die
+  Hub-Schaltfläche der Leiste: in den Markenfarben des Modus, offen
+  einfarbig in der Schrift auf dem Akzent; Ruhe, Zeiger, gedrückt und offen
+  wie bei allen Knöpfen der Leiste. Bis 20 px Kantenlänge gilt die eigene
+  16-px-Zeichnung (ganze Pixel, Balken als Rechtecke), darüber die große.
+- Der Kompass ist Bildmotiv des Hintergrunds, kein Logo. Sonst verwenden
+  die Leiste und ihre Knöpfe neutrale funktionale Symbole.
+- Grün ist im Zeichen erlaubt, sonst nur Statusfarbe (siehe „Farbe“).
+  Ring und grüner Balken erreichen auf hellem Grund nur 2:1 bis 2,4:1
+  (Markenfarben, keine Schrift; Messwerte in `docs/messwerte.md`).
 
 ## Leistung
 
