@@ -110,6 +110,19 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
     programs.sort_by_key(|r| (r.matched.is_none_or(|m| m.0 != 0), r.title.to_lowercase()));
     let mut rows = programs;
     rows.extend(store_rows(store, query));
+    // Updates live in the store now: "update" leads to its page.
+    if UPDATE_WORDS
+        .iter()
+        .any(|w| w.starts_with(&q) && q.len() >= 3)
+    {
+        rows.push(ResultRow {
+            target: Target::Store(crate::store::Section::Updates),
+            group: Group::Store,
+            title: "Aktualisierungen".into(),
+            detail: "Programme › Aktualisierungen".into(),
+            matched: find("Aktualisierungen", &q),
+        });
+    }
     rows.extend(windows.iter().filter_map(|w| {
         let name = window_name(w, apps);
         let name_hit = find(&name, &q);
@@ -123,19 +136,6 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
             title: name,
         })
     }));
-    // Updates live in the store now: "update" leads to its page.
-    if UPDATE_WORDS
-        .iter()
-        .any(|w| w.starts_with(&q) && q.len() >= 3)
-    {
-        rows.push(ResultRow {
-            target: Target::Store(crate::store::Section::Updates),
-            group: Group::Settings,
-            title: "Aktualisierungen".into(),
-            detail: "Programme › Aktualisierungen".into(),
-            matched: find("Aktualisierungen", &q),
-        });
-    }
     // Settings pages by name, or by a keyword that starts with the query
     // ("wlan" finds Netzwerk; a short query inside a keyword does not).
     let areas = ["Darstellung", "Programme", "Geräte", "System"];
