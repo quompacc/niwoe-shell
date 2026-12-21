@@ -109,6 +109,20 @@ pub struct FileDialog {
     /// The menu of filters: a row's height, the menu's width.
     pub menu_row: i32,
     pub menu_width: i32,
+    /// Saving (board 04): the name row's height, the room for its label,
+    /// the pencil in the field.
+    pub name_height: i32,
+    pub name_label: i32,
+    pub name_icon: u32,
+    /// The states of board 09: the icon tile, its symbol, the text width.
+    pub state_tile: i32,
+    pub state_icon: u32,
+    pub state_width: i32,
+    /// The question before overwriting (board 05): width and padding.
+    pub confirm_width: i32,
+    pub confirm_pad: i32,
+    /// Most bytes of a file name (Linux `NAME_MAX`).
+    pub name_max: usize,
 }
 
 impl FileDialog {
@@ -186,6 +200,15 @@ impl FileDialog {
         main_button_pad: S.xl - 2,
         menu_row: 36,
         menu_width: 260,
+        name_height: 52,
+        name_label: 88,
+        name_icon: 16,
+        state_tile: 64,
+        state_icon: 28,
+        state_width: 460,
+        confirm_width: 500,
+        confirm_pad: S.xl,
+        name_max: 255,
     };
 
     /// A quiet fill on the glass (pills, cards, the path bar).
@@ -201,6 +224,14 @@ impl FileDialog {
         Color {
             a: Hub::DEFAULT.selected_alpha,
             ..p.text
+        }
+    }
+
+    /// The veil over the dialog while it asks before overwriting.
+    pub fn veil(p: Palette) -> Color {
+        Color {
+            a: 150,
+            ..p.surface
         }
     }
 
