@@ -1,0 +1,70 @@
+use super::*;
+
+#[test]
+fn the_shipped_catalogue_reads_without_error() {
+    let entries = parse(KATALOG).expect("katalog.tsv");
+    assert!(entries.len() >= 100, "{}", entries.len());
+    assert_eq!(builtin().len(), entries.len());
+    // The start page of the draft: four recommended, ten or more popular.
+    let recommended: Vec<_> = entries
+        .iter()
+        .filter(|e| e.recommended)
+        .map(|e| e.name.as_str())
+        .collect();
+    assert_eq!(recommended, ["Firefox", "LibreOffice", "GIMP", "VLC"]);
+    assert!(entries.iter().filter(|e| e.popular).count() >= 10);
+    // Every category of the sidebar has programs.
+    for category in Category::ALL {
+        assert!(
+            entries.iter().filter(|e| e.category == category).count() >= 5,
+            "{category:?}"
+        );
+    }
+}
+
+#[test]
+fn broken_lines_are_refused_with_their_number() {
+    let err = |text: &str| parse(text).unwrap_err();
+    assert_eq!(err("# x\nfoo\tinternet\tFoo").line, 2);
+    assert_eq!(err("foo\tirgendwo\tFoo\tBar").reason, "unknown category");
+    assert_eq!(err("foo\tinternet\tFoo\tBar\ttoll").reason, "unknown mark");
+    assert_eq!(err("-y\tinternet\tFoo\tBar").reason, "not a package name");
+    assert_eq!(
+        err("foo\tinternet\tFoo\tBar\nfoo\tspiele\tFoo\tBar").reason,
+        "package listed twice"
+    );
+    assert_eq!(err("foo\tinternet\t\tBar").reason, "empty field");
+    let ok = parse("foo\tspiele\tFoo\tBar\tbeliebt, empfohlen\n\n").unwrap();
+    assert!(ok[0].popular && ok[0].recommended);
+    assert_eq!(ok[0].category, Category::Games);
+}
+
+#[test]
+fn desktop_categories_map_to_the_sidebar() {
+    let c = |list: &[&str]| {
+        Category::from_desktop(&list.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+    };
+    assert_eq!(c(&["GTK", "Game", "LogicGame"]), Category::Games);
+    assert_eq!(c(&["Network", "WebBrowser"]), Category::Internet);
+    assert_eq!(c(&["AudioVideo", "Player"]), Category::Multimedia);
+    assert_eq!(c(&["Graphics", "Viewer"]), Category::Graphics);
+    assert_eq!(c(&["Utility", "TextEditor"]), Category::Accessories);
+    assert_eq!(c(&["Settings", "HardwareSettings"]), Category::System);
+    assert_eq!(c(&[]), Category::Accessories);
+    for category in Category::ALL {
+        assert_eq!(Category::from_key(category.key()), Some(category));
+    }
+}
+
+#[test]
+fn sources_are_named() {
+    assert_eq!(
+        source_label("https://repo-de.voidlinux.org/current"),
+        "Void-Paketquellen"
+    );
+    assert_eq!(
+        source_label("https://quompacc.github.io/niwoe-repo/current"),
+        "NIWOE-Paketquelle"
+    );
+    assert_eq!(source_label("/srv/repo"), "Weitere Paketquelle");
+}

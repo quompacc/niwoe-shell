@@ -1,0 +1,9 @@
+[package]
+name = "niwoe-catalog"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# The store's catalogue of programs and the readers for xbps's output.
+# Only std: the shell runs xbps-query itself and hands the text in.
+[dependencies]
