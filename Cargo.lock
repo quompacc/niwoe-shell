@@ -810,6 +810,7 @@ dependencies = [
  "niwoe-config",
  "niwoe-icons",
  "niwoe-mime",
+ "niwoe-niri",
  "niwoe-scene",
  "niwoe-sys",
  "niwoe-tokens",

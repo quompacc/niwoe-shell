@@ -48,7 +48,7 @@ pub struct Browser {
     pub multiple: bool,
     pub folders_only: bool,
     pub loading: bool,
-    pub error: Option<String>,
+    pub error: Option<super::Failure>,
     /// Files the filter hides (hidden files not counted unless shown).
     pub filtered_out: usize,
     pub generation: u64,
@@ -170,7 +170,7 @@ impl Browser {
         generation: u64,
         entries: Vec<Entry>,
         last: bool,
-        error: Option<String>,
+        error: Option<super::Failure>,
     ) -> bool {
         if generation != self.generation {
             return false;

@@ -17,6 +17,7 @@ use wayland_protocols::xdg::foreign::zv2::client::zxdg_imported_v2::ZxdgImported
 use wayland_protocols::xdg::shell::client::{xdg_surface::XdgSurface, xdg_toplevel::XdgToplevel};
 
 use super::dialog::Dialog;
+use super::host::Host;
 use super::icons::Icons;
 use super::render::{self, Frame};
 use super::render_files::Names;
@@ -61,9 +62,14 @@ pub struct Window {
     scratch: Option<Pixmap>,
     names: Names,
     pub dirty: bool,
+    /// The parent is set after the first frame (see [`Window::open`]).
+    parent_later: bool,
 }
 
 impl Window {
+    /// `host`: the asking window as niri sees it; `start`: the folder to
+    /// open in when the app names none (the program's last one).
+    #[allow(clippy::too_many_arguments)]
     pub fn open(
         ask: Ask,
         id: u32,
@@ -71,6 +77,8 @@ impl Window {
         style: Style,
         qh: &QueueHandle<Ui>,
         home: PathBuf,
+        host: Option<&Host>,
+        start: Option<PathBuf>,
     ) -> Window {
         let surface = wl.compositor.create_surface(qh, id);
         let xdg_surface = wl.wm_base.get_xdg_surface(&surface, qh, id);
@@ -90,10 +98,17 @@ impl Window {
         toplevel.set_title(title.clone());
         let d = FileDialog::DEFAULT;
         toplevel.set_min_size(d.min_width, d.min_height);
+        // niri centres a dialog over its parent when it maps; over a
+        // narrow parent that would push it to the screen's edge. Then it
+        // maps alone (niri centres it on the screen) and gets its parent
+        // right after, which only ties the stacking.
+        let parent_now = host.is_none_or(|h| h.width >= d.width as f64);
         let imported = match (&ask.parent, wl.importer.as_ref()) {
             (Parent::Wayland(handle), Some(importer)) => {
                 let imported = importer.import_toplevel(handle.clone(), qh, id);
-                imported.set_parent_of(&surface);
+                if parent_now {
+                    imported.set_parent_of(&surface);
+                }
                 Some(imported)
             }
             _ => None,
@@ -113,11 +128,16 @@ impl Window {
         surface.commit();
         let cover = FileDialog::cover(style.palette, wl.blur);
         let mut dialog = Dialog::new(title, &ask.options, home);
-        dialog.placeholder = match ask.kind {
-            Kind::Open => None,
-            Kind::Save | Kind::SaveFiles => Some("Speichern"),
-            Kind::ChooseApp => Some("Öffnen mit"),
-        };
+        if let Some(dir) = start.filter(|_| ask.options.current_folder.is_none()) {
+            dialog.browser.dir = dir;
+        }
+        match ask.kind {
+            Kind::Open => {}
+            Kind::Save => dialog.for_saving(&ask.options, false),
+            Kind::SaveFiles => dialog.for_saving(&ask.options, true),
+            // "Öffnen mit" shows no programs yet (plan, step 8).
+            Kind::ChooseApp => dialog.placeholder = Some("Öffnen mit"),
+        }
         tracing::info!(
             id,
             parent = imported.is_some(),
@@ -149,6 +169,7 @@ impl Window {
             scratch: None,
             names: Names::default(),
             dirty: true,
+            parent_later: !parent_now,
         }
     }
 
@@ -287,6 +308,11 @@ impl Window {
         self.surface.damage_buffer(0, 0, w as i32, h as i32);
         self.surface.commit();
         self.dirty = false;
+        if std::mem::take(&mut self.parent_later) {
+            if let Some(imported) = self.imported.as_ref() {
+                imported.set_parent_of(&self.surface);
+            }
+        }
     }
 
     /// Blur behind the rounded glass, set again only when the size changed.
@@ -318,7 +344,7 @@ fn title_of(ask: &Ask) -> String {
         Kind::Open if ask.options.directory => "Ordner wählen",
         Kind::Open if ask.options.multiple => "Dateien öffnen",
         Kind::Open => "Datei öffnen",
-        Kind::Save => "Speichern",
+        Kind::Save => "Datei speichern",
         Kind::SaveFiles => "Dateien speichern",
         Kind::ChooseApp => "Öffnen mit",
     }

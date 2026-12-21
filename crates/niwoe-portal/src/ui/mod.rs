@@ -4,16 +4,23 @@
 //! Wayland sends an event, the file worker answers or a watched folder
 //! changes; a window draws only when something changed.
 
+mod arrange;
+mod confirm;
 mod content;
 mod crumbs;
 mod dialog;
 mod dialog_keys;
+mod field;
+mod hold;
+mod host;
 mod icons;
 mod keyboard;
 mod layout;
 mod paint;
 mod render;
 mod render_files;
+mod render_save;
+mod save;
 mod sidebar;
 mod texts;
 mod watch;
@@ -27,6 +34,7 @@ use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use wayland_client::protocol::wl_buffer::WlBuffer;
 
+use crate::files::recent;
 use crate::files::worker::{Done, Job, Worker};
 use crate::portal::{Answer, Ask, ToUi};
 use dialog::Action;
@@ -140,7 +148,17 @@ impl Ui {
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|| "/".into());
-        let mut window = Window::open(ask, id, wl, style, &wl.qh, home);
+        let host = host::find(&ask.app_id);
+        let app = if ask.app_id.is_empty() {
+            host.as_ref()
+                .and_then(|h| h.app_id.clone())
+                .unwrap_or_default()
+        } else {
+            ask.app_id.clone()
+        };
+        let start = recent::file().and_then(|f| recent::load(&f, &app));
+        let mut window = Window::open(ask, id, wl, style, &wl.qh, home, host.as_ref(), start);
+        window.app_id = app;
         wl.flush();
         if window.dialog.placeholder.is_none() {
             let generation = window.dialog.browser.start();
@@ -331,6 +349,13 @@ impl Ui {
             return;
         };
         let mut window = self.windows.swap_remove(i);
+        if matches!(answer, Answer::Files { .. }) {
+            // The next dialog of this program opens here.
+            let dir = &window.dialog.browser.dir;
+            if let Some(Err(e)) = recent::file().map(|f| recent::store(&f, &window.app_id, dir)) {
+                tracing::warn!("last folder not kept: {e}");
+            }
+        }
         window.answer(answer);
         window.destroy();
         if let Some(watch) = self.watch.as_mut() {

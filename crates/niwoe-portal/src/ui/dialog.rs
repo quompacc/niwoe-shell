@@ -1,7 +1,8 @@
-//! The state of one "Öffnen" dialog and what the pointer does in it: the
+//! The state of one file dialog and what the pointer does in it: the
 //! folder being browsed, the view (list or grid), scrolling, the filter
 //! menu, the place being typed (Ctrl+L), and the texts that change with
-//! the choice. Drawing reads this; nothing here talks to Wayland.
+//! the choice. Saving adds its own parts (`save.rs`). Drawing reads this;
+//! nothing here talks to Wayland.
 
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
@@ -9,9 +10,13 @@ use std::sync::Arc;
 
 use niwoe_tokens::FileDialog;
 
+use super::confirm::Confirm;
 use super::content::{Columns, Content, Mode};
-use super::crumbs::{crumbs, Crumb};
+use super::crumbs::Crumb;
+use super::field::Field;
+use super::hold::Hold;
 use super::layout::{Footer, Layout, Rect, Target};
+use super::save::{Space, Trouble};
 use super::sidebar::{self, Row};
 use super::texts::Texts;
 use crate::files::browser::{Browser, Outcome, Sort};
@@ -37,8 +42,28 @@ pub enum Action {
     Move,
 }
 
+/// What the dialog is for.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Purpose {
+    Open,
+    /// Choosing a folder (`directory`, board 06).
+    Folder,
+    /// Saving one file (board 04).
+    Save,
+    /// Saving several files into a folder: their names.
+    SaveMany(Vec<String>),
+}
+
+impl Purpose {
+    /// Whether the dialog can make folders here.
+    pub fn makes_folders(&self) -> bool {
+        !matches!(self, Purpose::Open)
+    }
+}
+
 pub struct Dialog {
     pub title: String,
+    pub purpose: Purpose,
     /// Saving and "Öffnen mit" show only a word and "Abbrechen" yet
     /// (plan, steps 5 and 8).
     pub placeholder: Option<&'static str>,
@@ -63,6 +88,25 @@ pub struct Dialog {
     pub texts: Texts,
     pub(super) last_click: Option<(usize, u32)>,
     pub(super) home: PathBuf,
+    /// A state that takes the place of the files (board 09).
+    pub hold: Option<Hold>,
+    /// Saving: the name, whether it has the keyboard, whether the user
+    /// chose the extension (then the type pill leaves it alone).
+    pub name: Field,
+    pub name_focus: bool,
+    pub own_extension: bool,
+    /// The field of a folder being made, and what went wrong with it.
+    pub new_folder: Option<Field>,
+    pub new_folder_error: Option<String>,
+    pub confirm: Option<Confirm>,
+    /// What keeps saving here, with a way out.
+    pub trouble: Option<Trouble>,
+    /// Free room and the right to write in a folder, by folder.
+    pub space: Option<Space>,
+    /// The name field, the type pill, the fix in the note (laid out).
+    pub name_rect: Rect,
+    pub kind_rect: Rect,
+    pub fix_rect: Rect,
 }
 
 pub const CANCEL: &str = "Abbrechen";
@@ -97,8 +141,14 @@ impl Dialog {
             _ if options.directory => "Auswählen".into(),
             _ => "Öffnen".into(),
         };
+        let purpose = if options.directory {
+            Purpose::Folder
+        } else {
+            Purpose::Open
+        };
         Dialog {
             title,
+            purpose,
             placeholder: None,
             label,
             browser,
@@ -120,6 +170,18 @@ impl Dialog {
             texts: Texts::default(),
             last_click: None,
             home,
+            hold: None,
+            name: Field::default(),
+            name_focus: false,
+            own_extension: false,
+            new_folder: None,
+            new_folder_error: None,
+            confirm: None,
+            trouble: None,
+            space: None,
+            name_rect: Rect::default(),
+            kind_rect: Rect::default(),
+            fix_rect: Rect::default(),
         }
     }
 
@@ -128,55 +190,8 @@ impl Dialog {
         self.relayout();
     }
 
-    /// Lay out everything that depends on the listing, size and texts.
-    pub fn relayout(&mut self) {
-        self.refresh_texts();
-        let note = !self.texts.note.is_empty();
-        let pill = |name: &str| {
-            niwoe_ui::measure_text(name, D.small_size).0 as f32
-                + (2 * D.crumb_pad + 2 * D.row_gap) as f32
-                + D.crumb_icon as f32
-                + D.card_pad as f32
-        };
-        self.content = Content::build(self.mode, self.layout.card, &self.browser, note, pill);
-        self.columns = Columns::new(self.content.viewport.w, self.browser.multiple);
-        self.scroll = self.scroll.clamp(0.0, self.content.max_scroll());
-        let measure = |s: &str| niwoe_ui::measure_text(s, D.body_size).0 as f32;
-        let filter_w = if self.browser.filters.is_empty() {
-            0.0
-        } else {
-            // As drawn: pad, symbol, gap, name, gap, chevron, pad.
-            let rest =
-                2.0 * D.button_pad as f32 + (D.crumb_icon * 2 + 2) as f32 + 2.0 * D.card_pad as f32;
-            (measure(&self.texts.filter) + rest + 1.0).min(D.menu_width as f32)
-        };
-        let toggle_w = D.toggle_width as f32 + D.card_pad as f32 * 1.5 + measure(HIDDEN);
-        let cancel_w = measure(CANCEL) + 2.0 * D.button_pad as f32;
-        let accept_w = measure(&self.texts.accept) + 2.0 * D.main_button_pad as f32;
-        self.footer = self.layout.footer(filter_w, cancel_w, accept_w);
-        self.footer.toggle.w = toggle_w;
-        self.side = sidebar::rows(self.layout.sidebar_inner, self.app.is_some(), &self.places);
-        self.crumbs = crumbs(&self.browser.dir, &self.home, self.layout.path);
-        if self.menu.is_some() {
-            self.menu = Some(self.menu_rows());
-        }
-    }
-
-    fn menu_rows(&self) -> Vec<Rect> {
-        let f = self.footer.filter;
-        let h = D.menu_row as f32;
-        let n = self.browser.filters.len();
-        let top = f.y - D.card_pad as f32 - n as f32 * h - 2.0 * D.card_pad as f32;
-        (0..n)
-            .map(|i| {
-                Rect::new(
-                    f.x + D.card_pad as f32,
-                    top + D.card_pad as f32 + i as f32 * h,
-                    D.menu_width as f32 - 2.0 * D.card_pad as f32,
-                    h,
-                )
-            })
-            .collect()
+    pub fn saving(&self) -> bool {
+        matches!(self.purpose, Purpose::Save | Purpose::SaveMany(_))
     }
 
     pub fn hit(&self, x: f64, y: f64) -> Target {
@@ -192,14 +207,32 @@ impl Dialog {
                 Target::None
             };
         }
+        if let Some(c) = &self.confirm {
+            return c
+                .buttons
+                .iter()
+                .position(|r| r.contains(x, y))
+                .map_or(Target::None, Target::Confirm);
+        }
         if let Some(menu) = &self.menu {
             return menu
                 .iter()
                 .position(|r| r.contains(x, y))
                 .map_or(Target::None, Target::Menu);
         }
+        if let Some(i) = self
+            .hold
+            .as_ref()
+            .and_then(|h| h.rects.iter().position(|r| r.contains(x, y)))
+        {
+            return Target::Fix(i);
+        }
         let f = &self.footer;
         let fixed = [
+            (self.name_rect, Target::Name),
+            (self.kind_rect, Target::Kind),
+            (l.new_folder, Target::NewFolder),
+            (self.fix_rect, Target::Suggest),
             (l.close, Target::Close),
             (l.back, Target::Back),
             (l.forward, Target::Forward),
@@ -223,8 +256,10 @@ impl Dialog {
                 .position(|c| c.rect.contains(x, y))
                 .map_or(Target::None, Target::Crumb);
         }
-        if let Some(v) = self.content.hit(x, y, self.scroll) {
-            return Target::Item(v);
+        if self.hold.is_none() {
+            if let Some(v) = self.content.hit(x, y, self.scroll) {
+                return Target::Item(v);
+            }
         }
         if self.content.head.contains(x, y) {
             let cx = x as f32 - self.content.head.x;
@@ -267,21 +302,36 @@ impl Dialog {
             self.menu = None;
             return Action::Redraw;
         }
+        if self.new_folder.is_some() && !self.content.lead.contains(x, y) {
+            // A press elsewhere drops the folder being named.
+            self.new_folder = None;
+            self.relayout();
+        }
         match target {
             Target::TitleBar => Action::Move,
+            Target::Name => {
+                let at = x as f32 - self.name_text_x();
+                self.press_name(at, shift)
+            }
             Target::Item(v) => {
+                self.name_focus = false;
                 let double = self
                     .last_click
                     .is_some_and(|(at, t)| at == v && time.wrapping_sub(t) < DOUBLE_CLICK_MS);
                 self.location = None;
                 if double && !ctrl && !shift {
                     self.last_click = None;
+                    let file = self.browser.entry(v).is_some_and(|e| !e.dir);
+                    if self.purpose == Purpose::Save && file {
+                        self.borrow_name(v);
+                        return self.save();
+                    }
                     let outcome = self.browser.open(v);
                     return self.outcome(outcome);
                 }
                 self.last_click = Some((v, time));
                 self.browser.click(v, ctrl, shift);
-                self.refresh_texts();
+                self.borrow_name(v);
                 self.after_choice()
             }
             Target::None | Target::Location => Action::None,
@@ -306,9 +356,19 @@ impl Dialog {
     pub fn activate(&mut self, target: Target) -> Action {
         match target {
             Target::Close | Target::Cancel => Action::Answer(Answer::Cancelled),
+            Target::Accept if self.saving() => self.save(),
+            Target::Accept if !self.texts.accept_on => Action::Redraw,
             Target::Accept => {
                 let outcome = self.browser.accept();
                 self.outcome(outcome)
+            }
+            Target::Confirm(i) => self.confirm_choose(i),
+            Target::Fix(i) => self.hold_fix(i),
+            Target::Suggest => self.take_fix(),
+            Target::NewFolder => self.start_new_folder(),
+            Target::Kind => {
+                self.menu = Some(self.menu_rows());
+                Action::Redraw
             }
             Target::Back => self
                 .browser
@@ -346,6 +406,7 @@ impl Dialog {
             Target::Menu(i) => {
                 self.menu = None;
                 self.browser.set_filter(Some(i));
+                self.follow_filter();
                 self.relayout();
                 Action::Redraw
             }
@@ -421,4 +482,4 @@ impl Dialog {
 
 #[cfg(test)]
 #[path = "dialog_tests.rs"]
-mod tests;
+pub(crate) mod tests;

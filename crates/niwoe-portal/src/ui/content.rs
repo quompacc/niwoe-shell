@@ -47,6 +47,8 @@ pub struct Content {
     pub folders_label: Option<f32>,
     pub files_label: Option<f32>,
     pub height: f32,
+    /// A row above the files for a new folder's name (empty when none).
+    pub lead: Rect,
 }
 
 impl Content {
@@ -94,6 +96,14 @@ impl Content {
             content.height = (browser.visible.len() as f32 * step - D.row_gap as f32).max(0.0);
         }
         content
+    }
+
+    /// Make room above the files for the new folder's row.
+    pub fn add_lead(&mut self) {
+        let step = (D.row_height + D.row_gap) as f32;
+        let v = self.viewport;
+        self.lead = Rect::new(v.x, v.y, v.w, D.row_height as f32);
+        self.viewport = Rect::new(v.x, v.y + step, v.w, v.h - step);
     }
 
     fn lay_grid(&mut self, browser: &Browser, pill_w: impl Fn(&str) -> f32) {

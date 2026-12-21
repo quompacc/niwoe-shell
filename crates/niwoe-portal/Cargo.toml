@@ -19,6 +19,7 @@ niwoe-config = { path = "../niwoe-config" }
 niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
 niwoe-icons = { path = "../niwoe-icons" }
+niwoe-niri = { path = "../niwoe-niri" }
 niwoe-mime = { path = "../niwoe-mime" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }

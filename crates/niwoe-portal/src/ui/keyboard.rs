@@ -86,6 +86,8 @@ impl Keyboard {
             keysyms::KEY_Return | keysyms::KEY_KP_Enter => Key::Enter,
             keysyms::KEY_Escape => Key::Escape,
             keysyms::KEY_BackSpace => Key::BackSpace,
+            keysyms::KEY_Delete | keysyms::KEY_KP_Delete => Key::Delete,
+            keysyms::KEY_Tab | keysyms::KEY_ISO_Left_Tab => Key::Tab,
             keysyms::KEY_space => Key::Space,
             _ => match char::from_u32(xkb::keysym_to_utf32(sym)) {
                 Some(c) if c != '\0' && !c.is_control() => {

@@ -168,16 +168,9 @@ fn unescape(field: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-/// A file system's size in bytes (`statvfs`).
+/// A file system's size in bytes.
 fn capacity(path: &Path) -> Option<u64> {
-    let c = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).ok()?;
-    // SAFETY: plain data, written by statvfs.
-    let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
-    // SAFETY: a valid C string and a valid out pointer.
-    if unsafe { libc::statvfs(c.as_ptr(), &mut st) } != 0 {
-        return None;
-    }
-    Some(st.f_blocks.saturating_mul(st.f_frsize))
+    super::disk::space(path).map(|(size, _)| size)
 }
 
 #[cfg(test)]

@@ -23,6 +23,8 @@ pub enum Key {
     Enter,
     Escape,
     BackSpace,
+    Delete,
+    Tab,
     Space,
     /// A key that types this (lower case for letters).
     Char(char),
@@ -45,11 +47,32 @@ impl Dialog {
                 _ => Action::None,
             };
         }
+        // Shift and the like arrive as keys of their own.
+        if key == Key::Other && text.is_empty() {
+            return Action::None;
+        }
+        if self.confirm.is_some() {
+            return self.confirm_key(key, mods);
+        }
         if self.menu.is_some() {
             return self.menu_key(key);
         }
         if self.location.is_some() {
             return self.location_key(key, mods, text);
+        }
+        if self.new_folder.is_some() {
+            return self.new_folder_key(key, mods, text);
+        }
+        if key == Key::Char('n') && mods.ctrl && mods.shift && self.purpose.makes_folders() {
+            return self.start_new_folder();
+        }
+        let save = self.purpose == super::dialog::Purpose::Save;
+        if save && self.name_focus && !(mods.ctrl && key == Key::Char('l')) {
+            return self.name_key(key, mods, text);
+        }
+        if save && key == Key::Tab {
+            self.name_focus = true;
+            return Action::Redraw;
         }
         let step = |step| Some(step);
         let moved = match key {
@@ -74,6 +97,14 @@ impl Dialog {
         }
         match key {
             Key::Escape => Action::Answer(Answer::Cancelled),
+            Key::Enter if save => match self.browser.focused() {
+                Some(e) if e.dir => {
+                    let path = self.browser.dir.join(&*e.name);
+                    self.go(path)
+                }
+                _ => self.save(),
+            },
+            Key::Enter if mods.ctrl && self.saving() => self.save(),
             Key::Enter => match self.browser.focus {
                 Some(vis) if !mods.ctrl => {
                     let outcome = self.browser.open(vis);
@@ -136,6 +167,7 @@ impl Dialog {
             _ => return Action::None,
         };
         self.browser.set_filter(Some(pick));
+        self.follow_filter();
         self.relayout();
         Action::Redraw
     }
@@ -144,10 +176,6 @@ impl Dialog {
         let Some(typed) = self.location.as_mut() else {
             return Action::None;
         };
-        // Shift and the like arrive as keys of their own.
-        if key == Key::Other && text.is_empty() {
-            return Action::None;
-        }
         let all = std::mem::take(&mut self.location_all);
         match key {
             Key::Char('a') if mods.ctrl => {

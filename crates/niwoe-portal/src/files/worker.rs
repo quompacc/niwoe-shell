@@ -61,7 +61,7 @@ pub enum Done {
         generation: u64,
         entries: Vec<Entry>,
         last: bool,
-        error: Option<String>,
+        error: Option<super::Failure>,
     },
     Counted {
         window: u32,
@@ -185,7 +185,7 @@ impl State {
                         generation,
                         entries: Vec::new(),
                         last: true,
-                        error: Some(error_text(&e)),
+                        error: Some(failure(&e)),
                     })
                     .is_ok();
             }
@@ -236,7 +236,14 @@ impl State {
                 return true;
             }
             let n = std::fs::read_dir(dir.join(&name))
-                .map(|entries| entries.take(COUNT_LIMIT).count() as u32)
+                .map(|entries| {
+                    // Hidden ones do not count, as in the list.
+                    entries
+                        .flatten()
+                        .filter(|e| !e.file_name().as_encoded_bytes().starts_with(b"."))
+                        .take(COUNT_LIMIT)
+                        .count() as u32
+                })
                 .ok();
             if let Some(n) = n {
                 counts.push((
@@ -392,11 +399,11 @@ fn now_secs() -> i64 {
         .map_or(0, |d| d.as_secs() as i64)
 }
 
-/// A reading error the way the dialog says it.
-fn error_text(e: &std::io::Error) -> String {
+/// A reading error, sorted for the dialog.
+fn failure(e: &std::io::Error) -> super::Failure {
     match e.kind() {
-        std::io::ErrorKind::PermissionDenied => "Kein Zugriff auf diesen Ordner.".into(),
-        std::io::ErrorKind::NotFound => "Diesen Ordner gibt es nicht mehr.".into(),
-        _ => format!("Der Ordner lässt sich nicht lesen ({e})."),
+        std::io::ErrorKind::PermissionDenied => super::Failure::Denied,
+        std::io::ErrorKind::NotFound => super::Failure::Gone,
+        _ => super::Failure::Other(format!("Der Ordner lässt sich nicht lesen ({e}).")),
     }
 }

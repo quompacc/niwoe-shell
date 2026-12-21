@@ -1,9 +1,10 @@
 use super::*;
 use crate::files::places::Kind;
 use crate::files::{format, Entry};
+use crate::ui::crumbs::crumbs;
 use crate::ui::dialog_keys::{Key, Mods};
 
-fn entry(name: &str, dir: bool, size: u64, filters: u64) -> Entry {
+pub(crate) fn entry(name: &str, dir: bool, size: u64, filters: u64) -> Entry {
     Entry {
         name: name.into(),
         key: name.to_lowercase().into(),
@@ -255,55 +256,58 @@ fn crumbs_start_at_home_and_give_way_when_narrow() {
 }
 
 /// `NIWOE_PORTAL_PREVIEW=dir cargo test -p niwoe-portal preview`: the
-/// dialog as list and grid in both modes, as PNG.
-#[test]
-fn preview() {
+/// dialog made by `make` in both modes as `{name}-dark.png` and
+/// `{name}-light.png`.
+pub(crate) fn previews(name: &str, make: impl Fn() -> Dialog) {
     let Some(dir) = std::env::var_os("NIWOE_PORTAL_PREVIEW") else {
         return;
     };
     let dir = PathBuf::from(dir);
     std::fs::create_dir_all(&dir).unwrap();
-    for name in ["dark", "light"] {
+    for theme_name in ["dark", "light"] {
         let mut manager = niwoe_config::ThemeManager::new();
-        manager.set_theme(name).unwrap();
+        manager.set_theme(theme_name).unwrap();
         let theme = &manager.current().config;
         niwoe_scene::fonts::load(&theme.fonts.ui);
         let style = niwoe_scene::Style::from_theme(theme);
-        for mode in [Mode::List, Mode::Grid] {
+        let d = make();
+        let icons = super::super::icons::Icons::default();
+        let frame = super::super::render::Frame {
+            style: &style,
+            icons: &icons,
+            cover: niwoe_tokens::FileDialog::cover(style.palette, true),
+        };
+        let (w, h) = (d.layout.width as u32, d.layout.height as u32);
+        let mut pixels = vec![0u8; (w * h * 4) as usize];
+        let (mut scratch, mut names) = (None, Default::default());
+        super::super::render::render(&mut pixels, w, h, &d, &frame, &mut scratch, &mut names);
+        let mut pic = tiny_skia::Pixmap::new(w, h).unwrap();
+        let back = if style.light { 235 } else { 20 };
+        // guard:allow: preview backdrop in a test, not drawing code
+        pic.fill(tiny_skia::Color::from_rgba8(back, back, back, 255));
+        for px in pixels.as_chunks_mut::<4>().0.iter_mut() {
+            px.swap(0, 2);
+        }
+        let size = tiny_skia::IntSize::from_wh(w, h).unwrap();
+        let layer = tiny_skia::Pixmap::from_vec(pixels, size).unwrap();
+        let paint = Default::default();
+        let at = tiny_skia::Transform::identity();
+        pic.draw_pixmap(0, 0, layer.as_ref(), &paint, at, None);
+        pic.save_png(dir.join(format!("{name}-{theme_name}.png")))
+            .unwrap();
+    }
+}
+
+#[test]
+fn preview() {
+    for mode in [Mode::List, Mode::Grid] {
+        previews(&format!("oeffnen-{mode:?}"), || {
             let mut d = sample(true);
             d.set_mode(mode);
             d.browser.click(2, false, false);
             d.browser.click(3, true, false);
             d.after_choice();
-            let icons = super::super::icons::Icons::default();
-            let frame = super::super::render::Frame {
-                style: &style,
-                icons: &icons,
-                cover: niwoe_tokens::FileDialog::cover(style.palette, true),
-            };
-            let (w, h) = (1200u32, 820u32);
-            let mut pixels = vec![0u8; (w * h * 4) as usize];
-            let (mut scratch, mut names) = (None, Default::default());
-            super::super::render::render(&mut pixels, w, h, &d, &frame, &mut scratch, &mut names);
-            let mut pic = tiny_skia::Pixmap::new(w, h).unwrap();
-            let back = if style.light { 235 } else { 20 };
-            pic.fill(tiny_skia::Color::from_rgba8(back, back, back, 255));
-            for px in pixels.as_chunks_mut::<4>().0.iter_mut() {
-                px.swap(0, 2);
-            }
-            let layer =
-                tiny_skia::Pixmap::from_vec(pixels, tiny_skia::IntSize::from_wh(w, h).unwrap())
-                    .unwrap();
-            pic.draw_pixmap(
-                0,
-                0,
-                layer.as_ref(),
-                &Default::default(),
-                tiny_skia::Transform::identity(),
-                None,
-            );
-            pic.save_png(dir.join(format!("{name}-{mode:?}.png")))
-                .unwrap();
-        }
+            d
+        });
     }
 }

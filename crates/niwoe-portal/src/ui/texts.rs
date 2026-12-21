@@ -4,9 +4,10 @@
 use std::sync::Arc;
 
 use super::crumbs::place_name;
-use super::dialog::Dialog;
+use super::dialog::{Dialog, Purpose};
+use super::save::short_path;
 use crate::files::browser::Outcome;
-use crate::files::format;
+use crate::files::{format, Failure};
 
 /// Texts that follow the state, made when it changes.
 #[derive(Debug, Default)]
@@ -22,10 +23,29 @@ pub struct Texts {
     pub facts_mime: Option<(Arc<str>, bool)>,
     /// The grid's caption over the files ("DATEIEN · 8").
     pub files_caps: String,
+    /// Saving and choosing a folder: the target instead of the facts.
+    pub target: Option<TargetFacts>,
+}
+
+/// The facts card while saving or choosing a folder (boards 04 and 06).
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct TargetFacts {
+    pub caps: &'static str,
+    pub name: String,
+    pub path: String,
+    /// Label, value, and for yes/no values whether it is yes.
+    pub rows: Vec<(&'static str, String, Option<bool>)>,
+    /// SaveFiles: the names, and whether one is there already.
+    pub files: Vec<(String, bool)>,
+    pub foot: String,
 }
 
 impl Dialog {
     pub(super) fn refresh_texts(&mut self) {
+        self.texts.target = self.target_facts();
+        let ext = (self.purpose == Purpose::Save)
+            .then(|| self.filter_extension())
+            .flatten();
         let b = &self.browser;
         let t = &mut self.texts;
         let count = b.accept_count();
@@ -37,23 +57,54 @@ impl Dialog {
             self.label.clone()
         };
         t.accept_on = !matches!(b.accept(), Outcome::Nothing);
+        let blocked = self.trouble.is_some() || self.hold.is_some();
+        match &self.purpose {
+            Purpose::Open => {}
+            Purpose::Folder => {
+                if self.label == "Auswählen" {
+                    let target = t.target.as_ref().map_or("", |f| f.name.as_str());
+                    t.accept = format!("„{target}“ wählen");
+                }
+                t.accept_on = b.error.is_none();
+            }
+            Purpose::Save | Purpose::SaveMany(_) => {
+                t.accept = self.label.clone();
+                t.accept_on = !blocked;
+            }
+        }
         t.filter = b
             .filter
             .and_then(|i| b.filters.get(i))
             .map(|f| f.name.clone())
             .unwrap_or_else(|| "Alle Dateien".into());
-        t.note = if let Some(error) = &b.error {
-            error.clone()
+        if let Some(ext) = ext.filter(|e| !t.filter.contains(e.as_str())) {
+            t.filter = format!("{} ({ext})", t.filter);
+        }
+        t.note = if let Some(Failure::Other(text)) = &b.error {
+            text.clone()
+        } else if let Some(trouble) = &self.trouble {
+            trouble.text.clone()
+        } else if b.error.is_some() || self.hold.is_some() {
+            String::new()
         } else if b.loading && b.visible.is_empty() {
             "Wird gelesen …".into()
         } else if b.filtered_out > 0 {
             let n = b.filtered_out;
             let files = if n == 1 { "Datei ist" } else { "Dateien sind" };
             format!("{n} {files} durch den Filter „{}“ ausgeblendet.", t.filter)
-        } else if b.visible.is_empty() {
-            "Dieser Ordner ist leer.".into()
         } else {
-            String::new()
+            match self.purpose {
+                Purpose::Open => String::new(),
+                Purpose::Save => {
+                    "Vorhandene Dateien sind blasser: Ein Klick übernimmt den Namen.".into()
+                }
+                Purpose::Folder => "Hier werden nur Ordner gezeigt. Doppelklick öffnet einen \
+                                    Ordner, „Wählen“ nimmt den markierten."
+                    .into(),
+                Purpose::SaveMany(_) => "Hier werden nur Ordner gezeigt. Doppelklick öffnet \
+                                         einen Ordner; ohne Markierung gilt der offene."
+                    .into(),
+            }
         };
         let files = b
             .visible
@@ -81,10 +132,101 @@ impl Dialog {
             None => {
                 t.facts_title = place;
                 t.facts_kind = "Ordner".into();
-                t.facts
-                    .push(("Inhalt", format::count(b.visible.len() as u32)));
+                let shown = b.entries.iter().filter(|e| !e.hidden).count();
+                t.facts.push(("Inhalt", format::count(shown as u32)));
                 t.facts_mime = None;
             }
         }
+    }
+
+    /// The target's facts while saving or choosing a folder.
+    fn target_facts(&self) -> Option<TargetFacts> {
+        if self.purpose == Purpose::Open {
+            return None;
+        }
+        let b = &self.browser;
+        let dir = self.target_dir();
+        let mut f = TargetFacts {
+            caps: if self.purpose == Purpose::Folder {
+                "GEWÄHLT"
+            } else {
+                "SPEICHERN IN"
+            },
+            name: place_name(&dir, &self.home),
+            path: short_path(&dir, &self.home),
+            ..TargetFacts::default()
+        };
+        let content = if b.error.is_some() {
+            "unbekannt".to_owned()
+        } else if dir == b.dir {
+            let shown = b.entries.iter().filter(|e| !e.hidden);
+            let (dirs, files) = shown.fold(
+                (0, 0),
+                |(d, f), e| {
+                    if e.dir {
+                        (d + 1, f)
+                    } else {
+                        (d, f + 1)
+                    }
+                },
+            );
+            match (dirs, files) {
+                (0, 0) => "leer".to_owned(),
+                (d, 0) => folders(d),
+                (0, f) => file_count(f),
+                (d, f) => format!("{}, {}", folders(d), file_count(f)),
+            }
+        } else {
+            b.focused()
+                .filter(|e| e.dir)
+                .map_or(String::new(), |e| e.amount.to_string())
+        };
+        let space = self.space.as_ref().filter(|s| s.dir == dir);
+        let free = space
+            .and_then(|s| s.free)
+            .map_or("unbekannt".to_owned(), format::size);
+        let writable = space.is_some_and(|s| s.writable);
+        f.rows.push(("Inhalt", content, None));
+        f.rows.push(("Freier Platz", free, None));
+        match &self.purpose {
+            Purpose::Folder => {
+                let yes = if writable { "ja" } else { "nein" };
+                f.rows.push(("Schreibrecht", yes.into(), Some(writable)));
+                let open = place_name(&b.dir, &self.home);
+                f.foot = format!("Ohne Markierung gilt der offene Ordner („{open}“).");
+            }
+            Purpose::SaveMany(names) => {
+                f.files = names
+                    .iter()
+                    .map(|n| (n.clone(), dir.join(n).exists()))
+                    .collect();
+                let clash = f.files.iter().filter(|(_, c)| *c).count();
+                if clash > 0 {
+                    f.foot = format!("{clash} davon gibt es dort schon; du wirst gefragt.");
+                }
+            }
+            _ => {
+                if !writable {
+                    f.rows.push(("Schreibrecht", "nein".into(), Some(false)));
+                }
+            }
+        }
+        Some(f)
+    }
+}
+
+fn folders(n: usize) -> String {
+    if n == 1 {
+        "1 Ordner".into()
+    } else {
+        format!("{n} Ordner")
+    }
+}
+
+fn file_count(n: usize) -> String {
+    if n == 1 {
+        "1 Datei".into()
+    } else {
+        format!("{n} Dateien")
     }
 }

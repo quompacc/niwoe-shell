@@ -3,13 +3,27 @@
 //! browsing state (folder, history, order, selection, focus).
 
 pub mod browser;
+pub mod disk;
 pub mod filter;
 pub mod format;
+pub mod name;
 pub mod places;
+pub mod recent;
 pub mod uri;
 pub mod worker;
 
 use std::sync::Arc;
+
+/// Why a folder shows no files.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Failure {
+    /// Reading it is not allowed.
+    Denied,
+    /// It went away (deleted, or the stick was pulled).
+    Gone,
+    /// Anything else, in the dialog's words.
+    Other(String),
+}
 
 /// One file or folder in the open folder. Display texts are made on the
 /// worker, so drawing only reads.

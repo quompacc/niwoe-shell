@@ -15,6 +15,7 @@ use super::icons::Icons;
 use super::layout::{Rect, Target};
 use super::paint::{self, round_fill, state_fill, text_fit, text_in};
 use super::render_files::{self, Names};
+use super::render_save;
 use super::sidebar::{self, Look};
 
 const D: FileDialog = FileDialog::DEFAULT;
@@ -106,17 +107,26 @@ pub fn render(
     );
 
     toolbar(out, dialog, style);
+    render_save::name_row(out, dialog, style);
+    render_save::new_folder_button(out, dialog, style);
 
     // The files and the facts.
     round_fill(out, l.card, D.card_radius as f32, FileDialog::fill(p));
     if l.facts.w > 0.0 {
         round_fill(out, l.facts, D.card_radius as f32, FileDialog::fill(p));
-        render_files::facts(out, dialog, frame);
+        if dialog.texts.target.is_some() {
+            render_save::target(out, dialog, style);
+        } else {
+            render_files::facts(out, dialog, frame);
+        }
     }
     render_files::head_and_note(out, dialog, style);
+    render_save::fix(out, dialog, style);
+    render_save::hold(out, dialog, style);
+    render_save::new_folder_row(out, dialog, style);
     let vp = dialog.content.viewport;
     let (vw, vh) = (vp.w.round() as u32, vp.h.round() as u32);
-    if vw > 0 && vh > 0 {
+    if vw > 0 && vh > 0 && dialog.hold.is_none() {
         if scratch
             .as_ref()
             .is_none_or(|s| (s.width(), s.height()) != (vw, vh))
@@ -140,6 +150,7 @@ pub fn render(
 
     // Key hints.
     match dialog.mode {
+        _ if render_save::hints(out, p, dialog) => {}
         Mode::List if dialog.browser.multiple => {
             let hints = [MANY_HINT, LIST_HINTS[0], LIST_HINTS[1], LIST_HINTS[2]];
             paint::hints(out, p, l.hints, &hints);
@@ -152,6 +163,7 @@ pub fn render(
     if dialog.menu.is_some() {
         menu(out, dialog, style);
     }
+    render_save::confirm(out, dialog, style);
 
     swap_channels(&mut pixels[..n]);
 }
@@ -506,6 +518,7 @@ mod tests {
         let style = Style::from_theme(&theme);
         let (w, h) = (900u32, 600u32);
         let mut dialog = Dialog::new("Datei öffnen".into(), &Options::default(), "/".into());
+        dialog.browser.start();
         dialog.resize(w as i32, h as i32);
         let icons = Icons::default();
         let frame = Frame {

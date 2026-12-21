@@ -33,6 +33,15 @@ pub enum Target {
     Hidden,
     Cancel,
     Accept,
+    /// Saving: the name field, the type pill, "Neuer Ordner".
+    Name,
+    Kind,
+    NewFolder,
+    /// The way out of a state (board 09) and the fix of a typed name.
+    Fix(usize),
+    Suggest,
+    /// The buttons of the question before overwriting.
+    Confirm(usize),
 }
 
 /// A rectangle in logical pixels.
@@ -86,6 +95,11 @@ pub struct Layout {
     pub back: Rect,
     pub forward: Rect,
     pub path: Rect,
+    /// Saving: the row with the name and the type (empty otherwise).
+    pub name_row: Rect,
+    /// "Neuer Ordner" in the toolbar (empty when the dialog cannot make
+    /// folders).
+    pub new_folder: Rect,
     pub list: Rect,
     pub grid: Rect,
     pub card: Rect,
@@ -97,6 +111,12 @@ pub struct Layout {
 
 impl Layout {
     pub fn new(width: i32, height: i32) -> Layout {
+        Layout::with(width, height, false, 0.0)
+    }
+
+    /// With the name row of saving and a "Neuer Ordner" button
+    /// `new_folder_w` wide (0 = none).
+    pub fn with(width: i32, height: i32, name_row: bool, new_folder_w: f32) -> Layout {
         let (w, h) = (width as f32, height as f32);
         let side = D.sidebar_width as f32;
         let pad = D.view_pad as f32;
@@ -120,7 +140,13 @@ impl Layout {
         let round = D.round_size as f32;
         let x0 = side + pad;
         let x1 = w - pad;
-        let tool_y = bar;
+        let name_h = if name_row {
+            D.name_height as f32 + D.content_gap as f32 / 2.0
+        } else {
+            0.0
+        };
+        let name_row = Rect::new(x0, bar, x1 - x0, name_h - D.content_gap as f32 / 2.0);
+        let tool_y = bar + name_h;
         let ry = tool_y + (tool - round) / 2.0;
         let back = Rect::new(x0, ry, round, round);
         let forward = Rect::new(back.right() + D.switch_pad as f32, ry, round, round);
@@ -130,12 +156,22 @@ impl Layout {
         let grid = Rect::new(x1 - sp - item, tool_y + (tool - item) / 2.0, item, item);
         let list = Rect::new(grid.x - sp - item, grid.y, item, item);
         let gap = D.button_gap as f32;
+        let folder_room = if new_folder_w > 0.0 {
+            new_folder_w + gap
+        } else {
+            0.0
+        };
         let path = Rect::new(
             forward.right() + gap,
             tool_y,
-            x1 - switch_w - gap - forward.right() - gap,
+            x1 - switch_w - gap - forward.right() - gap - folder_room,
             tool,
         );
+        let new_folder = if new_folder_w > 0.0 {
+            Rect::new(path.right() + gap, ry, new_folder_w, round)
+        } else {
+            Rect::default()
+        };
         let footer_h = D.footer_height as f32;
         let footer = Rect::new(side, h - footer_h, w - side, footer_h);
         let hints_h = D.hints_height as f32;
@@ -163,6 +199,8 @@ impl Layout {
             back,
             forward,
             path,
+            name_row,
+            new_folder,
             list,
             grid,
             card,
@@ -243,6 +281,17 @@ mod tests {
         assert!(f.filter.right() < f.toggle.x);
         assert!(f.cancel.right() < f.accept.x);
         assert!(f.accept.right() < 1200.0);
+    }
+
+    #[test]
+    fn saving_adds_a_name_row_and_a_folder_button() {
+        let open = Layout::new(1200, 820);
+        let save = Layout::with(1200, 820, true, 150.0);
+        assert!(save.name_row.h > 0.0 && save.name_row.y >= save.title.bottom());
+        assert!(save.path.y >= save.name_row.bottom());
+        assert!(save.card.y > open.card.y);
+        assert!(save.new_folder.x > save.path.right() && save.new_folder.right() < save.list.x);
+        assert_eq!(open.new_folder, Rect::default());
     }
 
     #[test]

@@ -11,7 +11,7 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
 use super::content::Columns;
-use super::dialog::Dialog;
+use super::dialog::{Dialog, Purpose};
 use super::layout::{Rect, Target};
 use super::paint::{self, round_fill, state_fill, text_fit};
 use super::render::Frame;
@@ -64,7 +64,7 @@ pub fn head_and_note(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let p = style.palette;
     let c = &dialog.content;
     let b = &dialog.browser;
-    if c.head.h > 0.0 {
+    if c.head.h > 0.0 && dialog.hold.is_none() {
         let cols = &dialog.columns;
         let size = D.caption_size;
         let top = top_in(c.head, size);
@@ -106,7 +106,7 @@ pub fn head_and_note(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     }
     let note = &dialog.texts.note;
     if c.note.h > 0.0 && !note.is_empty() {
-        let ink = if b.error.is_some() {
+        let ink = if b.error.is_some() || dialog.trouble.is_some() {
             p.error
         } else {
             p.text_dim
@@ -120,7 +120,7 @@ pub fn head_and_note(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
             D.caption_size,
             tx,
             top_in(c.note, D.caption_size),
-            c.note.right() - tx,
+            c.note.right() - tx - dialog.fix_rect.w,
             ink,
         );
     }
@@ -191,7 +191,9 @@ fn row(
     let icon_r = Rect::new(r.x + cols.icon_x, r.middle() - slot / 2.0, slot, slot);
     let icon = f.icons.get(&e.mime, D.list_icon);
     paint::icon_or(out, icon, fallback(e), p.text_dim, icon_r, D.list_icon);
-    let ink = if e.hidden { p.text_dim } else { p.text };
+    // Saving: files are there to lend a name, so they step back.
+    let lend = e.hidden || (d.purpose == Purpose::Save && !e.dir);
+    let ink = if lend { p.text_dim } else { p.text };
     let name = names.fit(d.browser.generation, &e.name, cols.name_w, D.body_size);
     text(
         out,
@@ -278,7 +280,9 @@ fn tile(
     let tx = thumb.x + D.row_gap as f32;
     let room = thumb.w - 2.0 * D.row_gap as f32;
     let name_top = thumb.bottom() + pad;
-    let ink = if e.hidden { p.text_dim } else { p.text };
+    // Saving: files are there to lend a name, so they step back.
+    let lend = e.hidden || (d.purpose == Purpose::Save && !e.dir);
+    let ink = if lend { p.text_dim } else { p.text };
     let name = names.fit(d.browser.generation, &e.name, room, D.body_size);
     text(out, name, D.body_size, tx, name_top, ink);
     let size_top = name_top + line_height(D.body_size);
