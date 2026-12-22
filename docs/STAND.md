@@ -199,15 +199,17 @@ zu NIWOE passen (Nutzer, 22.12.2026). Belegt: Void hat kein Paket
 `calamares` (`xbps-query -Rs`), wohl aber `kpmcore`; Calamares kommt also
 als eigenes Paket ins signierte Repo. Entwurf vor dem Bau, wie immer.
 
-### Installer: Entwurf 1 liegt zur Abnahme (22.12.2026)
+### Installer: Entwurf abgenommen, Pakete gebaut (22.12.2026)
 
-Lokales Repo `~/Projekte/niwoe-os` (noch nicht auf GitHub), Plan dort in
-`PLAN.md`. Calamares 3.4.3 läuft mit NIWOE-Oberfläche in hell und dunkel; in
-einer Wegwerf-VM bis „Fertig“ durchgeklickt, Partitionen auf der virtuellen
-Platte angelegt, Kopieren des Systems nur simuliert. Die Festplatten-Seite
-braucht einen eigenen Patch (`calamares/patches/niwoe-look.patch`), deshalb
-eigenes Paket im signierten Repo. Nächster Schritt nach der Abnahme: dieses
-Paket, dann die ISO.
+Repo `niwoe-os` (GitHub privat, dazu Gitea im Heimnetz; `git push origin`
+geht an beide). Alles Weitere dort in `PLAN.md`. `niwoe-calamares` 3.4.3 und
+`niwoe-installer` 0.1.0 laufen in einem frischen Void in der Wegwerf-VM:
+leere Platte, neben nachgestelltem Windows, manuelle Seite. Kopieren des
+Systems nur simuliert; Pakete nicht signiert, nicht veröffentlicht.
+
+Entscheidungen: immer Btrfs (außer von Hand), kein snapper, Verschlüsselung
+angeboten, nicht vorausgewählt. **Nächster Schritt:** ISO mit `void-mklive`
+und echtes Kopieren des Systems.
 
 ## Eigener Dateidialog: Entwurf abgenommen (21.12.2026)
 
