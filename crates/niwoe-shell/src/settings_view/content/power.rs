@@ -90,7 +90,7 @@ pub(crate) fn power_subtitle(id: &str, armed: bool, restart_pending: bool) -> &'
     match (armed, restart_pending) {
         _ if id == "power-lock" => "Sperrt sofort",
         (true, _) => "Erneut wählen zum Bestätigen",
-        (false, true) => "Schließt ein Update ab",
+        (false, true) => "Ein Neustart steht aus",
         (false, false) => "Zweimal wählen zum Ausführen",
     }
 }

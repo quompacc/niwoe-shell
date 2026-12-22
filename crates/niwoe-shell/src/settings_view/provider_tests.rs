@@ -127,6 +127,7 @@ pub(super) fn tree_with(
             default_apps: &crate::default_apps::PageState::default(),
             workspaces: Default::default(),
             shortcuts,
+            updates: &crate::updates::View::default(),
         },
         &crate::ui::tokens::theme_from_config(config),
     )

@@ -38,6 +38,7 @@ pub(crate) fn category_available(category: SettingsCategory) -> bool {
                 && std::fs::read_dir("/sys/class/bluetooth")
                     .is_ok_and(|mut adapters| adapters.next().is_some())
         }),
+        SettingsCategory::Restore => crate::updates::restore::available(),
         SettingsCategory::Printers => *PRINTERS.get_or_init(|| program_on_path("lpstat")),
         _ => true,
     }

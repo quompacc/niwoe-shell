@@ -9,6 +9,7 @@ const AUDIO_DEFAULT_IN_PREFIX: &str = "audio-default-in-";
 const NET_CONNECT_PREFIX: &str = "net-connect-";
 const WIFI_CONNECT_PREFIX: &str = "wifi-connect-";
 const BT_DEVICE_PREFIX: &str = "bt-device-";
+const RESTORE_ASK_PREFIX: &str = "restore-ask-";
 const PINNED_MOVE_UP_PREFIX: &str = "pinned-move-up-";
 const PINNED_MOVE_DOWN_PREFIX: &str = "pinned-move-dn-";
 const PINNED_REMOVE_PREFIX: &str = "pinned-remove-";
@@ -19,6 +20,8 @@ const DISPLAY_SCALE_PREFIX: &str = "display-scale-";
 const DISPLAY_ROTATE_PREFIX: &str = "display-rotate-";
 const DISPLAY_MODE_TOGGLE_PREFIX: &str = "display-mode-toggle-";
 const DISPLAY_MODE_SELECT_PREFIX: &str = "display-mode-select-";
+
+use crate::updates::restore::Action as RestoreAction;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum WidgetAction {
@@ -114,6 +117,8 @@ pub(crate) enum WidgetAction {
     },
     /// The "Updates" page: check again, install all, cancel, log.
     Updates(UpdatesAction),
+    /// The page "Wiederherstellung".
+    Restore(crate::updates::restore::Action),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -187,6 +192,11 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
         })
         .or_else(|| parse_indexed_action(id, NET_CONNECT_PREFIX, WidgetAction::ActivateConnection))
         .or_else(|| parse_indexed_action(id, WIFI_CONNECT_PREFIX, WidgetAction::WifiConnect))
+        .or_else(|| {
+            parse_indexed_action(id, RESTORE_ASK_PREFIX, |i| {
+                WidgetAction::Restore(RestoreAction::Ask(i))
+            })
+        })
         .or_else(|| parse_indexed_action(id, BT_DEVICE_PREFIX, WidgetAction::BluetoothDevice))
         .or_else(|| parse_indexed_action(id, PINNED_MOVE_UP_PREFIX, WidgetAction::PinnedMoveUp))
         .or_else(|| parse_indexed_action(id, PINNED_MOVE_DOWN_PREFIX, WidgetAction::PinnedMoveDown))
@@ -257,6 +267,8 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "show-tile-view" => Some(WidgetAction::ReturnToHub),
         "default-apps-types" => Some(WidgetAction::DefaultAppsTypes),
         "default-apps-reset" => Some(WidgetAction::DefaultAppsReset),
+        "restore-go" => Some(WidgetAction::Restore(RestoreAction::Go)),
+        "restore-no" => Some(WidgetAction::Restore(RestoreAction::Back)),
         "updates-check" => Some(WidgetAction::Updates(UpdatesAction::Check)),
         "updates-install" => Some(WidgetAction::Updates(UpdatesAction::Install)),
         "updates-cancel" => Some(WidgetAction::Updates(UpdatesAction::Cancel)),

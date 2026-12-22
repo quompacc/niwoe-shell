@@ -8,6 +8,7 @@ include!("content/system_overview.rs");
 include!("content/network.rs");
 include!("content/power.rs");
 include!("content/users.rs");
+include!("content/restore.rs");
 include!("content/bluetooth.rs");
 include!("content/sound.rs");
 include!("content/printers.rs");
@@ -67,6 +68,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) default_apps: &'a crate::default_apps::PageState,
     pub(crate) workspaces: WorkspacesView<'a>,
     pub(crate) shortcuts: &'a crate::shortcuts::ShortcutList,
+    /// The package service: its snapshots and a running return.
+    pub(crate) updates: &'a crate::updates::View,
 }
 
 /// What the "Arbeitsbereiche" page shows.
@@ -136,6 +139,7 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Network => build_network_content(&content_ctx),
         SettingsCategory::Power => build_power_content(&content_ctx),
         SettingsCategory::Users => build_users_content(&content_ctx),
+        SettingsCategory::Restore => build_restore_content(&content_ctx),
         SettingsCategory::Bluetooth => build_bluetooth_content(&content_ctx),
         SettingsCategory::Sound => build_sound_content(&content_ctx),
         SettingsCategory::Printers => build_printers_content(&content_ctx),

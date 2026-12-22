@@ -32,6 +32,8 @@ pub(super) enum Task {
     /// An update, or the store's install or removal.
     Run(Job),
     Cancel,
+    /// The snapshots for the page "Wiederherstellung".
+    Snapshots,
 }
 
 type EntryTuple = (String, String, String, String, u64, String);
@@ -46,6 +48,8 @@ trait Packages {
     fn install_updates(&self, names: &[&str]) -> zbus::Result<()>;
     fn install(&self, names: &[&str]) -> zbus::Result<()>;
     fn remove(&self, names: &[&str]) -> zbus::Result<()>;
+    fn snapshots(&self) -> zbus::Result<(Vec<(String, i64)>, bool)>;
+    fn rollback(&self, name: &str) -> zbus::Result<()>;
     fn cancel(&self) -> zbus::Result<bool>;
     fn get_state(&self) -> zbus::Result<(String, String, bool)>;
     fn snapshot_support(&self) -> zbus::Result<(bool, String)>;
@@ -112,7 +116,12 @@ async fn run(task: Task) {
     };
     match task {
         Task::Check => check(&conn, &proxy).await,
-        Task::Run(job) => run_job(&conn, &proxy, &job).await,
+        Task::Run(job) => {
+            run_job(&conn, &proxy, &job).await;
+            // A run may take a snapshot or delete an old one.
+            read_snapshots(&proxy).await;
+        }
+        Task::Snapshots => read_snapshots(&proxy).await,
         Task::Cancel => {
             if let Err(e) = proxy.cancel().await {
                 tracing::warn!("updates: cancel: {e}");
@@ -129,7 +138,16 @@ fn fail_task(task: Task, code: &str) {
             ..Finished::default()
         }),
         Task::Cancel => {}
+        Task::Snapshots => update(|v| v.restore.read = Err(code.into())),
     }
+}
+
+async fn read_snapshots(proxy: &PackagesProxy<'_>) {
+    let answer = proxy.snapshots().await;
+    update(|v| match answer {
+        Ok((list, aside)) => v.restore.take(list, aside),
+        Err(e) => v.restore.read = Err(error_code(&e).into()),
+    });
 }
 
 fn end_install(finished: Finished) {
@@ -223,6 +241,7 @@ async fn run_job(conn: &Connection, proxy: &PackagesProxy<'_>, job: &Job) {
         Job::Update => proxy.install_updates(&[]).await,
         Job::Install(name) => proxy.install(&[name.as_str()]).await,
         Job::Remove(name) => proxy.remove(&[name.as_str()]).await,
+        Job::Rollback(name) => proxy.rollback(name).await,
     };
     if let Err(e) = called {
         tracing::info!("packages: {job:?}: {e}");

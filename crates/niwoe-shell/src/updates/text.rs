@@ -13,6 +13,7 @@ pub(crate) fn phase_label(phase: &str) -> &'static str {
         "configuring" => "Wird eingerichtet …",
         "removing" => "Wird entfernt …",
         "reconfiguring" => "Einrichtung wird nachgeholt …",
+        "restoring" => "Wird wiederhergestellt …",
         _ => "Wird vorbereitet …",
     }
 }
@@ -63,6 +64,11 @@ pub(crate) fn error_message(code: &str) -> &'static str {
         "protected" => {
             "Das würde einen Teil des Grundsystems entfernen. Es wurde nichts verändert."
         }
+        "restart-first" => {
+            "Das System wurde auf einen Snapshot zurückgesetzt. Bitte zuerst neu starten."
+        }
+        "no-snapshot" => "Diesen Snapshot gibt es nicht mehr. Es wurde nichts verändert.",
+        "rollback-failed" => "Der Snapshot ließ sich nicht wiederherstellen.",
         "xbps-outdated" => "Die Paketverwaltung muss zuerst selbst aktualisiert werden.",
         "transaction-failed" => "Die Aktualisierung ist fehlgeschlagen. Details im Protokoll.",
         "cancelled" => "Abgebrochen. Die Pakete wurden nicht aktualisiert.",
@@ -180,6 +186,9 @@ mod tests {
             "unresolved",
             "conflict",
             "xbps-outdated",
+            "restart-first",
+            "no-snapshot",
+            "rollback-failed",
             "transaction-failed",
             "cancelled",
             "not-authorized",

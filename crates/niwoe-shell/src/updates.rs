@@ -9,6 +9,8 @@
 
 #[path = "updates/client.rs"]
 mod client;
+#[path = "updates/restore.rs"]
+pub(crate) mod restore;
 #[path = "updates/text.rs"]
 pub(crate) mod text;
 
@@ -58,13 +60,15 @@ pub(crate) enum Job {
     Update,
     Install(String),
     Remove(String),
+    /// The page "Wiederherstellung": back to the snapshot of this name.
+    Rollback(String),
 }
 
 impl Job {
     /// The package a store job is about.
     pub(crate) fn package(&self) -> Option<&str> {
         match self {
-            Job::Update => None,
+            Job::Update | Job::Rollback(_) => None,
             Job::Install(name) | Job::Remove(name) => Some(name),
         }
     }
@@ -105,6 +109,7 @@ pub(crate) struct View {
     pub(crate) finished: Option<Finished>,
     pub(crate) log: VecDeque<String>,
     pub(crate) log_open: bool,
+    pub(crate) restore: restore::Restore,
 }
 
 impl View {

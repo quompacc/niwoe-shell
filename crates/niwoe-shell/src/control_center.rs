@@ -106,6 +106,7 @@ pub(crate) const GROUPS: [Group; 4] = [
         &[
             Page::Settings(Category::Power),
             Page::Settings(Category::Users),
+            Page::Settings(Category::Restore),
             Page::Settings(Category::SystemOverview),
         ],
     ),
@@ -157,6 +158,7 @@ impl Page {
                 Category::Printers => Symbol::Printer,
                 Category::Power => Symbol::Battery,
                 Category::Users => Symbol::User,
+                Category::Restore => Symbol::History,
                 Category::SystemOverview => Symbol::Info,
             },
         }
@@ -545,6 +547,7 @@ mod tests {
                 "Drucker",
                 "Energie",
                 "Benutzer",
+                "Wiederherstellung",
                 "Übersicht",
             ]
         );

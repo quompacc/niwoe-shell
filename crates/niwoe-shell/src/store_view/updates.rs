@@ -264,6 +264,7 @@ fn lists(
             }
             Job::Install(p) => ("Wird installiert", p.clone(), String::new()),
             Job::Remove(p) => ("Wird entfernt", p.clone(), String::new()),
+            Job::Rollback(_) => ("Wiederherstellung", "Snapshot".into(), String::new()),
         };
         used += label(heading, w, out);
         let shown = package_name(&name, state);
@@ -369,6 +370,17 @@ fn result_text(
                 done.success,
             )
         }
+        // The settings page tells more; here only that it happened.
+        Job::Rollback(_) if done.success => (
+            "Snapshot wiederhergestellt".into(),
+            "Neustart nötig".into(),
+            true,
+        ),
+        Job::Rollback(_) => (
+            "Snapshot nicht wiederhergestellt".into(),
+            text::error_message(&done.code).to_string(),
+            false,
+        ),
         Job::Install(p) | Job::Remove(p) => {
             let name = package_name(p, state);
             let verb = if matches!(done.job, Job::Install(_)) {

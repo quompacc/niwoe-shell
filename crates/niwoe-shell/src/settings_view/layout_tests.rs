@@ -75,7 +75,7 @@ fn lock_runs_at_once_the_other_actions_ask_twice() {
     }
     assert_eq!(
         power_subtitle("power-restart", false, true),
-        "Schließt ein Update ab"
+        "Ein Neustart steht aus"
     );
 }
 
@@ -394,6 +394,7 @@ fn test_tree_with_config(
             default_apps: apps,
             workspaces: Default::default(),
             shortcuts: &SHIPPED_SHORTCUTS,
+            updates: &crate::updates::View::default(),
         },
         &theme,
     )

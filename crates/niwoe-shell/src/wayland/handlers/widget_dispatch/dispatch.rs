@@ -84,6 +84,13 @@ impl NiwoeShell {
             | WidgetAction::PinnedCloseAdd
             | WidgetAction::PinnedAddApp(_) => self.dispatch_pinned_action(qh, action),
             WidgetAction::Workspace(action) => self.dispatch_workspace_action(qh, action),
+            WidgetAction::Restore(action) => {
+                crate::updates::restore::act(action);
+                self.settings.updates = crate::updates::view();
+                self.settings.control_center_nav.widget_focus = None;
+                self.launcher.dirty = true;
+                self.draw_launcher(qh, RepaintReason::Pointer);
+            }
             WidgetAction::Updates(action) => {
                 match action {
                     crate::widget_action::UpdatesAction::Check => crate::updates::check_now(),

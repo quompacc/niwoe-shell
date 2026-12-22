@@ -41,6 +41,11 @@ impl NiwoeShell {
             // Suspend and a pending restart, on a worker like the menu's.
             self.deck_mutation.read_session();
         }
+        if category == crate::settings_view::SettingsCategory::Restore {
+            // The package service answers on its own worker.
+            crate::updates::restore::open();
+            self.settings.updates = crate::updates::view();
+        }
         if !crate::settings_refresh::supports(category) {
             return;
         }

@@ -87,7 +87,10 @@ impl crate::wayland::NiwoeShell {
         if crate::updates::take_changed() {
             self.settings.updates = crate::updates::view();
             // The store's pages, and the Hub's store card with its count.
-            if self.store.open || self.hub_visible() {
+            // or the snapshots in the settings.
+            let restore = self.launcher.settings_open
+                && self.settings.category == crate::settings_view::SettingsCategory::Restore;
+            if self.store.open || restore || self.hub_visible() {
                 self.launcher.dirty = true;
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
             }

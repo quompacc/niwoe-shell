@@ -45,6 +45,7 @@ pub enum SettingsCategory {
     Printers,
     Power,
     Users,
+    Restore,
 }
 
 impl SettingsCategory {
@@ -70,6 +71,7 @@ impl SettingsCategory {
     pub const SYSTEM: &'static [SettingsCategory] = &[
         SettingsCategory::Power,
         SettingsCategory::Users,
+        SettingsCategory::Restore,
         SettingsCategory::SystemOverview,
     ];
 
@@ -98,6 +100,7 @@ impl SettingsCategory {
             SettingsCategory::Printers => "Drucker",
             SettingsCategory::Power => "Energie",
             SettingsCategory::Users => "Benutzer",
+            SettingsCategory::Restore => "Wiederherstellung",
         }
     }
 
@@ -119,168 +122,7 @@ impl SettingsCategory {
             SettingsCategory::Printers => "settings-cat-printers",
             SettingsCategory::Power => "settings-cat-power",
             SettingsCategory::Users => "settings-cat-users",
-        }
-    }
-
-    /// Extra German search terms so the settings search matches intent, not
-    /// just the visible category label (e.g. "wlan" -> Netzwerk, "akku" -> Energie).
-    pub fn search_keywords(&self) -> &'static [&'static str] {
-        match self {
-            SettingsCategory::Theme => &[
-                "theme",
-                "erscheinungsbild",
-                "farbe",
-                "farben",
-                "dunkel",
-                "hell",
-                "dark",
-                "light",
-                "akzent",
-                "palette",
-                "stil",
-            ],
-            SettingsCategory::Cursor => &["cursor", "zeiger", "maus", "pointer", "größe"],
-            SettingsCategory::Wallpaper => &[
-                "wallpaper",
-                "hintergrund",
-                "bild",
-                "tapete",
-                "desktop",
-                "foto",
-            ],
-            SettingsCategory::PinnedApps => &[
-                "pinned",
-                "angeheftet",
-                "favoriten",
-                "panel",
-                "dock",
-                "verknüpfung",
-                "apps",
-            ],
-            SettingsCategory::DefaultApps => &[
-                "standard",
-                "default",
-                "öffnen",
-                "öffnen mit",
-                "mime",
-                "dateityp",
-                "browser",
-                "webbrowser",
-                "e-mail",
-                "mail",
-                "texteditor",
-                "editor",
-                "bilder",
-                "video",
-                "audio",
-                "musik",
-                "pdf",
-                "archiv",
-                "dateimanager",
-                "explorer",
-            ],
-            SettingsCategory::Workspaces => &[
-                "arbeitsbereich",
-                "arbeitsbereiche",
-                "workspace",
-                "workspaces",
-                "bereich",
-                "desktop",
-                "zuweisen",
-            ],
-            SettingsCategory::SystemOverview => &[
-                "übersicht",
-                "overview",
-                "system",
-                "info",
-                "version",
-                "gerät",
-                "status",
-            ],
-            SettingsCategory::Display => &[
-                "anzeige",
-                "display",
-                "monitor",
-                "auflösung",
-                "bildschirm",
-                "skalierung",
-                "helligkeit",
-                "ausgabe",
-            ],
-            SettingsCategory::Network => &[
-                "netzwerk",
-                "network",
-                "wlan",
-                "wifi",
-                "w-lan",
-                "ethernet",
-                "vpn",
-                "dns",
-                "internet",
-                "verbindung",
-                "lan",
-            ],
-            SettingsCategory::Bluetooth => &[
-                "bluetooth",
-                "funk",
-                "kopfhörer",
-                "gerät",
-                "pairing",
-                "koppeln",
-                "headset",
-            ],
-            SettingsCategory::Sound => &[
-                "audio",
-                "sound",
-                "ton",
-                "lautstärke",
-                "lautsprecher",
-                "mikrofon",
-                "pipewire",
-                "wiedergabe",
-            ],
-            SettingsCategory::Printers => &["drucker", "printer", "cups", "drucken", "scan"],
-            SettingsCategory::Input => &[
-                "tastatur",
-                "keyboard",
-                "layout",
-                "tastenwiederholung",
-                "maus",
-                "mouse",
-                "touchpad",
-                "zeigergeschwindigkeit",
-                "scrollen",
-            ],
-            SettingsCategory::Shortcuts => &[
-                "tastenkürzel",
-                "kürzel",
-                "tastenkombination",
-                "shortcut",
-                "hotkey",
-                "keybind",
-            ],
-            SettingsCategory::Power => &[
-                "energie",
-                "power",
-                "akku",
-                "batterie",
-                "ruhezustand",
-                "suspend",
-                "standby",
-                "helligkeit",
-                "sparmodus",
-            ],
-            SettingsCategory::Users => &[
-                "benutzer",
-                "user",
-                "konto",
-                "anmeldung",
-                "login",
-                "passwort",
-                "yubikey",
-                "authentifizierung",
-                "account",
-            ],
+            SettingsCategory::Restore => "settings-cat-restore",
         }
     }
 }
@@ -512,6 +354,7 @@ pub(crate) const WALLPAPER_WIDGET_IDS: &[&str] = &[
     "settings-wallpaper-39",
 ];
 
+include!("settings_view/keywords.rs");
 include!("settings_view/ids.rs");
 include!("settings_view/basic_widgets.rs");
 include!("settings_view/group_widgets.rs");
@@ -557,6 +400,9 @@ mod default_apps_tests;
 #[path = "settings_view/display_map_tests.rs"]
 mod display_map_tests;
 #[cfg(test)]
+#[path = "settings_view/restore_tests.rs"]
+mod restore_tests;
+#[cfg(test)]
 #[path = "settings_view/shortcut_tests.rs"]
 mod shortcut_tests;
 
@@ -572,7 +418,7 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = categories.iter().copied().collect();
 
-        assert_eq!(categories.len(), 15);
+        assert_eq!(categories.len(), 16);
         assert!(categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));
