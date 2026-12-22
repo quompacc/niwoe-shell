@@ -211,6 +211,26 @@ Entscheidungen: immer Btrfs (außer von Hand), kein snapper, Verschlüsselung
 angeboten, nicht vorausgewählt. **Nächster Schritt:** ISO mit `void-mklive`
 und echtes Kopieren des Systems.
 
+### Weg zur Installation auf dem Rechner des Nutzers (22.12.2026)
+
+Zielrechner: zwei 4K-Monitore, RTX 4070 SUPER, eine NVMe mit dem jetzigen
+System (bleibt unberührt). Installiert wird auf einer eigenen USB-SSD.
+
+Entscheidungen des Nutzers:
+
+- Leiste auf **allen** Monitoren, Hintergrundbild ebenso. Benachrichtigungen
+  nur auf dem Hauptmonitor (Vorschlag, kein Widerspruch).
+- Der Installer erkennt NVIDIA-Karten und bietet den Treiber **per Auswahl**
+  an (unfrei, Voids offizielles Zusatz-Repo).
+
+Befund im Code (`a09002e`): Die Shell legt nur eine Leiste und einen
+Hintergrund an, und kein Programm außer dem Bildschirmfoto-Werkzeug beachtet
+die Skalierung; über 100 % vergrößert niri das Bild, es wird unscharf.
+
+Reihenfolge: ISO und Installation in der VM; scharfe Darstellung und mehrere
+Monitore (Zweig `hidpi`); gezielter Audit des Neuen seit dem 19.12.2026;
+NVIDIA live vom Stick prüfen; Installation auf der USB-SSD.
+
 ## Eigener Dateidialog: Entwurf abgenommen (21.12.2026)
 
 Der Nutzer zum Entwurf (9 Tafeln hell/dunkel, Plan in
