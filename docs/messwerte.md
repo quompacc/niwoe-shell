@@ -536,3 +536,43 @@ Schritt 10: Abnahme (nach dem Wechsel auf `NIWOE:niri`).
 | CPU im Leerlauf, „Öffnen mit“ offen, Zeiger still, 10 s | 0 Ticks |
 | Threads | 5 |
 | Fenster „Öffnen mit“ bei 1366×768 (niris Grenze 714 px hoch) | 600×682, ganz sichtbar |
+
+## Skalierung und zwei Monitore (22.12.2026, Wegwerf-VM, niri, zwei Ausgänge 3840×2160, Release-Build, nur in der VM gesehen)
+
+„Vorher“ ist `a09002e`: Leiste und Hintergrund nur auf einem Monitor, alles
+bei 100 % gezeichnet und vom Compositor vergrößert. Das virtio-Bild sagt
+nichts über NVIDIA oder echte Monitore.
+
+Gesehen:
+
+| Fall | Ergebnis |
+|---|---|
+| 100 %, 3840×2160 und 1920×1080, Pixelvergleich vorher/nachher | Shell (nur bei 3840×2160 verglichen), Dateidialog, Passwortdialog, Login, Sperre gleich bis auf wenige Pixel am blinkenden Textcursor des Terminals; ein Rest von 15 (AE) auf der Einstellungsseite in einem von zwei Vergleichen ist nicht untersucht |
+| Startbild des Logins | bei 1920×1080 gleich; ab 1800 px Höhe absichtlich doppelt so groß, damit die Wortmarke zu Plymouths `@2x`-Bild passt |
+| 125, 150, 200 % | Leiste, Hub, Dateidialog, Passwortdialog, Login, Sperre; Shell-Flächen dazu bei 125 und 200 % |
+| Gemischt 200/150 % und 125/200 % | beide Leisten und Hintergründe scharf, Arbeitsbereiche je Monitor, Hub auf dem geklickten, Einstellungen und Statusmenü per Tastatur auf dem fokussierten, Benachrichtigung und Lautstärke auf dem aktiven Monitor, Sperre und Login auf beiden |
+| Monitor aus und wieder an, Maßstab im Betrieb gewechselt | derselbe Shell-Prozess, Leiste und Hintergrund kommen wieder |
+
+Der Lautstärke-Test lief mit einem nachgebauten `wpctl`, ohne echten Ton.
+
+Shell, beide Ausgänge mit gleichem Maßstab:
+
+| Wert | vorher 100 % | nachher 100 % | vorher 200 % | nachher 200 % |
+|---|---|---|---|---|
+| RSS nach dem Start | 56,1 MB | 89,2 MB | 30,6 MB | 96,9 MB |
+| davon eigener Speicher (RssAnon) | 3,2 MB | 3,1 MB | 3,7 MB | 4,2 MB |
+| davon geteilte Bildpuffer (RssShmem) | 35,0 MB | 68,7 MB | 9,4 MB | 75,1 MB |
+| RSS nach je zehnmal Hub, Statusmenü, Verlauf | 64,1 MB | 94,5 MB | 37,4 MB | 117,5 MB |
+| CPU des Hauptthreads je Öffnen und Schließen: Hub | 48 ms | 39 ms | 38 ms | 64 ms |
+| ebenso Statusmenü | 32 ms | 10 ms | 21 ms | 35 ms |
+| ebenso Verlauf | 10 ms | 4 ms | 3 ms | 20 ms |
+
+- Der Zuwachs sind Bildpuffer: Ein Hintergrundbild in 3840×2160 braucht
+  32 MB, jetzt je Monitor eines; bei 200 % war es vorher ein Viertel davon.
+- Die CPU-Zeiten sind Einzelläufe und streuen stark (derselbe Stand bei
+  100 %: Statusmenü 10 und 26 ms, Verlauf 4 und 16 ms). Belastbar ist nur
+  die Größenordnung. Zeit je Bild auf dem Monitor ist nicht gemessen.
+- Leerlauf, zwei Monitore, 25 s und 15 s: nachher 0 CPU-Ticks und 0
+  Kontextwechsel. Ohne `wpctl` in der VM waren es vorher wie nachher 2 bis 4
+  Ticks und 50 Kontextwechsel in 25 s; vorher mit `wpctl` nicht gemessen.
+- 125/200 %, ein Monitor aus: 86 MB, wieder an: 114 MB.
