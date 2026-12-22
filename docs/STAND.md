@@ -43,12 +43,14 @@ dem Test gesehen, gedruckt wurde nichts. **Fehlt:** Drucker ohne IPP Everywhere
 `cups-pk-helper`. Für USB prüfen: `ipp-usb`.
 
 **Veröffentlicht:** 0.5.7 am 22.12.2026 (Druckerseite, `wl-clipboard`).
+0.5.8 am 22.12.2026 (Deutsch und Englisch, Seite „Leiste“ auf skalierten
+Bildschirmen, Ersatz-Login); die letzte ISO enthält 0.5.7.
 
 **Reihenfolge, vom Nutzer bestätigt (22.12.2026):** Sicherung, sicherer Start,
 Mehrsprachigkeit (Deutsch und Englisch), Flatpak im Store, Verlauf der
 Zwischenablage (ohne Passwörter), Barrierefreiheit.
 
-- **Sicherer Start, Login (gebaut, unveröffentlicht):** Ist `greeter.kdl`
+- **Sicherer Start, Login (0.5.8):** Ist `greeter.kdl`
   ungültig oder startet der Login dreimal in einer Minute, kommt tuigreet
   statt einer Endlosschleife. Mit Ersatzprogrammen geprüft
   (`packaging/test-greeter-session.sh`); mit ungültiger Datei auch in der VM mit
