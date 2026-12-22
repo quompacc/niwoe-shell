@@ -130,12 +130,13 @@ Freigaben des Nutzers in STAND.md):
 | `font-inter`, `papirus-icon-theme` | 4.1, 20260801 | Schrift und Symbole der Shell |
 | `qt5ct`, `qt6ct` | 1.9, 0.11 | Qt-Programme im NIWOE-Design |
 | `xdg-utils` | 1.2.1 | `xdg-open` für Programme |
+| `wl-clipboard` | 2.3.0 | Zwischenablage für Terminalprogramme (`wl-copy`, `wl-paste`) |
 
 Bewusst nicht im Metapaket, sondern Paketauswahl von `niwoe-os`
 („Einsatzfertiges System“ und „Für niwoe-os aufgefallen“ in STAND.md):
 Programme (Browser, Dateiverwaltung, Betrachter), Codecs und GStreamer,
 Grafiktreiber (`mesa-dri`, NVIDIA), Firmware, CUPS, SANE, bluez, udisks2/gvfs,
-gnome-keyring, `qt6-wayland`/`qt5-wayland`, `wl-clipboard`, `mpv-mpris`,
+gnome-keyring, `qt6-wayland`/`qt5-wayland`, `mpv-mpris`,
 `xdg-user-dirs`, `rtkit`, Sprachpakete. Ebenfalls offen: `zenity` (Knopf
 „Bild wählen“ der Hintergrund-Seite, fehlt er, ist der Knopf weg; zieht GTK
 4 mit, wird ohnehin vom eigenen Dateidialog abgelöst) und

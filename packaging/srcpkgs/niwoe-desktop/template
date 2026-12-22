@@ -35,7 +35,8 @@ depends="
  papirus-icon-theme
  qt5ct
  qt6ct
- xdg-utils"
+ xdg-utils
+ wl-clipboard"
 short_desc="NIWOE desktop on niri (meta package)"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"
