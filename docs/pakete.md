@@ -356,7 +356,7 @@ Für `verify.sh` mit einem Test-Schlüssel: `NIWOE_REPO_TRUSTED=<plist>`.
 ```sh
 # Vertrauen ohne Rückfrage, wie der Installer es macht:
 cp niwoe-repo.plist /var/db/xbps/keys/bc:e2:90:b2:66:f9:4d:8f:35:02:81:1c:4c:55:c3:c5.plist
-echo 'repository=https://<ort>/current' > /etc/xbps.d/20-niwoe.conf
+echo 'repository=https://github.com/quompacc/niwoe-shell/releases/download/current' > /etc/xbps.d/20-niwoe.conf
 xbps-install -S niwoe-desktop
 ```
 
@@ -376,21 +376,34 @@ vor dem Installieren `/usr/local/bin/niwoe-*` und
 Programme über `PATH` und `XDG_DATA_DIRS`. Nicht gemacht; die VM gehört dem
 Zweig des Update-Dienstes.
 
-## Wo das Repo liegt (offen, Entscheidung des Nutzers)
+## Wo das Repo liegt
 
-Nichts eingerichtet, nichts hochgeladen. Nötig sind nur statische Dateien
-über HTTPS: `x86_64-repodata`, die `.xbps` und ihre `.sig2`, alle in einem
-Verzeichnis (Pakete `noarch` liegen daneben). Geeignet ist jeder
-Webserver oder Dateihoster mit HTTPS (eigener Server mit nginx/Caddy,
-Objektspeicher mit CDN, GitHub Releases/Pages mit ihren Größengrenzen;
-das größte Paket hat heute 31 MB). Beim Hochladen zuerst Pakete und
-Signaturen, zuletzt `x86_64-repodata`, damit kein Rechner einen Index
-ohne Pakete sieht. Ältere Pakete eine Weile liegen lassen (Rückweg).
-Getrennte Pfade für Test und Freigabe (`/testing`, `/current`) passen zum
-geprüften Snapshot aus Phase 6. Sobald die URL steht: ein kleines Paket
-`niwoe-repo` mit `/usr/share/xbps.d/20-niwoe.conf` und dem öffentlichen
-Schlüssel (wie Voids `void-repo-nonfree`), damit der Installer nur ein
-Paket setzen muss.
+Öffentlich auf GitHub (Entscheidung des Nutzers, 22.12.2026): die Dateien
+**eines** Releases mit dem festen Tag `current` in `quompacc/niwoe-shell`,
+Adresse `https://github.com/quompacc/niwoe-shell/releases/download/current`.
+xbps folgt der Weiterleitung von GitHub und übernimmt die Zeit der Datei
+(im Container geprüft). Nicht Pages: dort lägen alle Paketstände für immer
+in der Git-Historie.
+
+- `niwoe-repo` (Teil von `niwoe-desktop`) bringt die Adresse
+  (`/usr/share/xbps.d/20-niwoe.conf`) und den öffentlichen Schlüssel mit.
+  `20-` steht hinter Voids Quellen: gleichnamige Pakete kommen immer von
+  Void. Abschalten: leere Datei `/etc/xbps.d/20-niwoe.conf`.
+- Neue Fassung veröffentlichen: Version in `Cargo.toml` und allen Vorlagen
+  erhöhen, committen, pushen, CI abwarten, dann
+
+  ```sh
+  packaging/build.sh && packaging/sign.sh && packaging/verify.sh
+  packaging/publish.sh --check    # prüft alles, lädt nichts hoch
+  packaging/publish.sh
+  ```
+
+  `publish.sh` lehnt ab: uncommittete Dateien, einen Stand, der nicht main
+  auf GitHub ist, Pakete aus einem anderen Commit, fehlende oder falsche
+  Signaturen und eine schon veröffentlichte Version mit anderem Inhalt. Der
+  Index kommt zuletzt. Ältere Pakete bleiben liegen (Rückweg).
+- Lizenztexte der eingebauten Crates und der Schrift liegen in
+  `/usr/share/licenses/<paket>/THIRD-PARTY.txt` (`packaging/licenses.sh`).
 
 ## Geprüft (nur im Container)
 

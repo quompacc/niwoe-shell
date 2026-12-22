@@ -22,7 +22,7 @@ serve() {
     sleep 0.5
     echo "repository=http://127.0.0.1:$2" >/etc/xbps.d/90-niwoe.conf
     rm -f /var/cache/xbps/niwoe-*
-    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-catalog >/dev/null 2>&1
+    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-catalog niwoe-repo >/dev/null 2>&1
 }
 
 echo "== Setup (Void packages only, as on a fresh system)"
@@ -32,6 +32,8 @@ xbps-install -y darkhttpd openssl >/dev/null 2>&1 || { echo "setup failed"; exit
 rm -f /var/cache/xbps/niwoe-*
 
 # The installer puts the public key in place; no question on first sync.
+# Masks the address niwoe-repo brings: only the repository here counts.
+: >/etc/xbps.d/20-niwoe.conf
 cp /srv/niwoe-repo.plist "/var/db/xbps/keys/$fp.plist"
 serve /srv/niwoe 8080
 xbps-install -S </dev/null >/tmp/sync.out 2>&1
@@ -49,7 +51,7 @@ echo "     $(grep -c ' install ' /tmp/dry.out) packages would be installed"
 echo "== Install"
 xbps-install -y niwoe-desktop >/tmp/install.out 2>&1
 check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed successfully" /tmp/install.out
-for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog; do
+for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog niwoe-repo; do
     check "$p installed" xbps-query "$p"
 done
 check "RSA signatures verified" grep -q "verifying RSA signature" /tmp/install.out
@@ -72,7 +74,7 @@ check "PipeWire starts WirePlumber (link resolves)" test -f /etc/pipewire/pipewi
 check "PipeWire starts the Pulse server (link resolves)" test -f /etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
 check "greetd config untouched" sh -c 'xbps-pkgdb greetd'
 check "every NIWOE file has exactly one owner" sh -c '
-    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog; do
+    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog niwoe-repo; do
         xbps-query -f $p | sed "s/ -> .*//" | while read -r f; do
             n=$(xbps-query -o "$f" | wc -l)
             [ "$n" = 1 ] || { echo "$f: $n owners"; exit 1; }
@@ -94,6 +96,11 @@ for f in /usr/share/dbus-1/system-services/org.niwoe.Packages1.service \
     /usr/share/polkit-1/actions/org.niwoe.packages.policy; do
     check "$f 644 root" mode_owner "$f" "644 root:root"
 done
+check "niwoe-repo owns the trusted key" sh -c "xbps-query -o '/var/db/xbps/keys/$fp.plist' | grep -q ^niwoe-repo- &&
+    cmp /srv/niwoe-repo.plist '/var/db/xbps/keys/$fp.plist'"
+check "niwoe-repo adds one https repository" sh -c 'test "$(grep -c ^repository=https:// /usr/share/xbps.d/20-niwoe.conf)" = 1'
+check "licences of the built-in software" sh -c 'grep -q "Open Font License" /usr/share/licenses/niwoe-shell/THIRD-PARTY.txt &&
+    test -s /usr/share/licenses/niwoe-pkgd/THIRD-PARTY.txt && test -s /usr/share/licenses/niwoe-portal/THIRD-PARTY.txt'
 check "niwoe-pkgd is not in PATH" sh -c '! command -v niwoe-pkgd'
 # A system bus as on a booted system; the service and polkitd come by
 # activation. A user without a login session calls, as from ssh.
@@ -131,7 +138,7 @@ sed -i '/local change/d' /etc/niwoe/niri/config.kdl
 
 echo "== Removal"
 xbps-remove -Ry niwoe-desktop >/tmp/remove.out 2>&1
-check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot && ! xbps-query niwoe-pkgd && ! xbps-query niwoe-catalog'
+check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot && ! xbps-query niwoe-pkgd && ! xbps-query niwoe-catalog && ! xbps-query niwoe-repo'
 find / -xdev \( -path /proc -o -path /sys -o -path /srv -o -path /var/cache/xbps -o -path /etc/xbps.d \
     -o -path /var/db/xbps \) -prune -o -name '*niwoe*' -print >/tmp/left.out
 check "nothing named niwoe left" test ! -s /tmp/left.out

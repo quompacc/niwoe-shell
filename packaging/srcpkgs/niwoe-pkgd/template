@@ -8,7 +8,7 @@
 # Same source and version as niwoe-shell; built by packaging/build.sh like
 # the other templates.
 pkgname=niwoe-pkgd
-version=0.5.2
+version=0.5.3
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-pkgd"
@@ -27,6 +27,11 @@ distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}
 checksum=0000000000000000000000000000000000000000000000000000000000000000
 
 do_install() {
+	local _licenses
+	_licenses=$(mktemp)
+	sh packaging/licenses.sh "$_licenses" niwoe-pkgd
+	vlicense "$_licenses" THIRD-PARTY.txt
+	vlicense LICENSE
 	# Not in PATH: only dbus-daemon-launch-helper starts it (as root).
 	vinstall target/${RUST_TARGET}/release/niwoe-pkgd 755 usr/libexec
 	# D-Bus activation, bus policy (only root may own the name), polkit

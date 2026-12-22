@@ -1,0 +1,21 @@
+# Template file for 'niwoe-repo'
+#
+# Where NIWOE packages come from and the public key they are signed with,
+# like Void's void-repo-nonfree. Part of niwoe-desktop: with it NIWOE gets
+# its updates together with Void's (docs/pakete.md, "Wo das Repo liegt").
+pkgname=niwoe-repo
+version=0.5.3
+revision=1
+archs=noarch
+short_desc="NIWOE package repository and its public key"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+
+do_install() {
+	vinstall system/xbps/20-niwoe.conf 644 usr/share/xbps.d
+	# xbps looks for a key under its fingerprint (packaging/fingerprint.sh;
+	# publish.sh compares them).
+	vinstall packaging/keys/niwoe-repo.plist 644 var/db/xbps/keys \
+		bc:e2:90:b2:66:f9:4d:8f:35:02:81:1c:4c:55:c3:c5.plist
+}

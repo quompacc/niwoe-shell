@@ -7,7 +7,7 @@
 # package is not installed. Same source and version as niwoe-shell; built
 # by packaging/build.sh like the other templates.
 pkgname=niwoe-portal
-version=0.5.2
+version=0.5.3
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-portal"
@@ -27,6 +27,11 @@ distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}
 checksum=0000000000000000000000000000000000000000000000000000000000000000
 
 do_install() {
+	local _licenses
+	_licenses=$(mktemp)
+	sh packaging/licenses.sh "$_licenses" niwoe-portal
+	vlicense "$_licenses" THIRD-PARTY.txt
+	vlicense LICENSE
 	# Not in PATH: only the session bus starts it.
 	vinstall target/${RUST_TARGET}/release/xdg-desktop-portal-niwoe 755 usr/libexec
 	vinstall system/portal/org.freedesktop.impl.portal.desktop.niwoe.service 644 \
