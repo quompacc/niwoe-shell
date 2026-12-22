@@ -67,6 +67,24 @@ fn a_dragged_monitor_goes_to_the_nearest_side_and_snaps() {
         corners(&dropped(&places, 0, 2500, 1300)),
         [(0, 1440), (0, 0)]
     );
+    // Onto the other one: past it, wherever exactly it was let go.
+    for (x, y) in [(2560, 0), (1400, 100), (3700, -90)] {
+        assert_eq!(
+            side_of(&dropped(&places, 0, x, y), 0),
+            Some(Side::Right),
+            "{x} {y}"
+        );
+        assert_eq!(
+            side_of(&dropped(&places, 1, 2560 - x, y), 1),
+            Some(Side::Left),
+            "{x} {y}"
+        );
+    }
+    let stacked = beside(&places, 0, Side::Above);
+    assert_eq!(
+        side_of(&dropped(&stacked, 0, 200, 1400), 0),
+        Some(Side::Below)
+    );
     // Half offset is kept.
     assert_eq!(
         corners(&dropped(&places, 0, 100, 700)),

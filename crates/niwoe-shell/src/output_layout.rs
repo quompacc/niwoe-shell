@@ -201,7 +201,8 @@ pub(crate) fn beside(places: &[Place], index: usize, side: Side) -> Vec<Place> {
 }
 
 /// Monitor `index` was dropped with its top left at `x`, `y`: it goes to the
-/// nearest free place that touches another one.
+/// nearest free place that touches another one. Dropped onto another, it
+/// goes past it in the direction it was moved: that is how two are swapped.
 pub(crate) fn dropped(places: &[Place], index: usize, x: i32, y: i32) -> Vec<Place> {
     if places.len() < 2 || index >= places.len() {
         return places.to_vec();
@@ -212,10 +213,26 @@ pub(crate) fn dropped(places: &[Place], index: usize, x: i32, y: i32) -> Vec<Pla
         y,
         ..places[index]
     };
+    let (dx, dy) = (x - places[index].x, y - places[index].y);
+    let ahead = match (dx.abs() >= dy.abs(), dx > 0, dy > 0) {
+        (true, true, _) => Side::Right,
+        (true, false, _) => Side::Left,
+        (false, _, true) => Side::Below,
+        (false, _, false) => Side::Above,
+    };
+    let (middle_x, middle_y) = (x + wanted.width / 2, y + wanted.height / 2);
+    let onto = rest
+        .iter()
+        .find(|p| (p.x..p.right()).contains(&middle_x) && (p.y..p.bottom()).contains(&middle_y))
+        .map(|other| wanted.next_to(other, ahead));
+    let free = |place: &Place| !rest.iter().any(|other| other.overlaps(place));
+    if let Some(place) = onto.filter(free) {
+        return with(rest, index, place);
+    }
     let nearest = rest
         .iter()
         .flat_map(|other| Side::ALL.map(|side| wanted.next_to(other, side)))
-        .filter(|place| !rest.iter().any(|other| other.overlaps(place)))
+        .filter(free)
         .min_by_key(|place| {
             let (dx, dy) = (i64::from(place.x - x), i64::from(place.y - y));
             dx * dx + dy * dy

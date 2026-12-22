@@ -12,6 +12,7 @@ struct DisplayTile {
     title: Box<str>,
     subtitle: Box<str>,
     selected: bool,
+    dragged: bool,
 }
 
 /// How the map shows logical pixels: scaled by `factor`, then moved.
@@ -115,6 +116,7 @@ fn build_display_map(ctx: &SettingsContentContext<'_>, chosen: usize) -> Box<dyn
                 name.into()
             },
             selected: index == chosen,
+            dragged: drag.is_some(),
         });
         if drag.is_some() {
             dragged = Some(tile);
@@ -155,7 +157,7 @@ fn display_sides(ctx: &SettingsContentContext<'_>, chosen: usize) -> Box<dyn Wid
     ] {
         row.push(Box::new(SettingsControl {
             id: Some(id),
-            kind: niwoe_ui::widget::ComponentKind::Button,
+            kind: niwoe_ui::widget::ComponentKind::Chip,
             disabled: false,
             label: label.into(),
             selected: side == Some(own),
@@ -227,6 +229,11 @@ impl Widget for DisplayTile {
             WidgetState::Pressed => Interaction::DEFAULT.pressed(base),
         };
         if let Some(path) = rounded_rect_path(area, theme.radius.sm) {
+            if self.dragged {
+                // Glass would show the text of the monitor below.
+                let ground = crate::glass_kit::with_alpha(p.background, u8::MAX);
+                paint_fill(canvas, &path, ground);
+            }
             paint_fill(canvas, &path, color);
             let border = if self.selected {
                 p.accent
