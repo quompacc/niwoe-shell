@@ -23,14 +23,24 @@ anderes dasteht.
 
 | Bereich | Befund | Offen |
 |---|---|---|
-| Zwischenablage | niri und kitty bieten Text an; `wl-clipboard` fehlte, Terminalprogramme (Claude Code) brauchen es. In der Paketliste der ISO ergänzt | Bestehende Installationen bekommen es so nicht: Abhängigkeit von `niwoe-desktop`? Verlauf fehlt ganz |
-| Drucker | CUPS und avahi laufen, Brother DCP-L3550CDW im Netz gefunden (`lpstat -e`), kein Testdruck | Seite „Drucker“ zeigt nur `lpstat -p`, also „0 Drucker“; Hinzufügen, Standard, Testseite fehlen. Benutzer ist nicht in `lpadmin`, `lpinfo` meldet „Verboten“ |
+| Zwischenablage | niri und kitty bieten Text an; `wl-clipboard` fehlte, Terminalprogramme (Claude Code) brauchen es. Jetzt Abhängigkeit von `niwoe-desktop`, kommt also auch per Update | Verlauf fehlt ganz |
+| Drucker | CUPS und avahi laufen, Brother DCP-L3550CDW im Netz gefunden (`lpstat -e`), kein Testdruck | Neue Seite „Drucker“ (unten) in der Sitzung ansehen, Testdruck |
 | Scanner | `scanimage -L` findet ihn (eSCL) | Es gab kein Scanprogramm; `simple-scan` in der ISO ergänzt, nicht ausprobiert |
 | Monitore | zwei 4K, je 60 Hz, 1,5-fach | Anordnen von Hand und nach Neustart prüfen |
 | Ton | Standard ist der digitale Ausgang (IEC958), nicht der Monitor (HDMI) | Hört der Nutzer etwas? Vorauswahl prüfen |
 | NVIDIA, Netz, Bluetooth | Treiber 620.85.02 läuft, verbunden, an | Kopplung nicht geprüft |
 | Bereitschaft | `deep` ist gewählt, NVIDIA-Skript für elogind liegt | Aufwachen nicht geprüft |
 | Sicherung | läuft ohne systemd nicht von selbst | täglicher Lauf unter runit |
+
+**Seite „Drucker“ (gebaut, unveröffentlicht):** zeigt auch Drucker im Netz
+(`lpstat -l -e`), dazu Standard per Klick, „Testseite drucken“, „Neu suchen“.
+Ohne Root und ohne neue Abhängigkeit, denn CUPS druckt auf Netzdrucker ohne
+Einrichtung. Den Standard schreibt die Shell selbst nach `~/.cups/lpoptions`:
+`lpoptions -d` meldet Erfolg, speichert für Netzdrucker aber nichts (CUPS
+2.4.20). Die Abfrage lief gegen das echte CUPS, die Seite ist nur als Bild aus
+dem Test gesehen, gedruckt wurde nichts. **Fehlt:** Drucker ohne IPP Everywhere
+(alte USB-Geräte, Adresse von Hand); dafür braucht es polkit, etwa
+`cups-pk-helper`. Für USB prüfen: `ipp-usb`.
 
 ## Farben inaktiver Fenster, Symbole im Store (22.12.2026, Version 0.5.6)
 

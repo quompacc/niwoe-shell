@@ -336,6 +336,7 @@ fn test_tree_with_config(
         default_available: false,
         printers: Vec::new(),
         job_count: None,
+        notice: Default::default(),
     };
     let audio = AudioSnapshot::unavailable();
     let system = SystemInfo::default();

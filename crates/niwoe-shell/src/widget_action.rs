@@ -9,6 +9,7 @@ const AUDIO_DEFAULT_IN_PREFIX: &str = "audio-default-in-";
 const NET_CONNECT_PREFIX: &str = "net-connect-";
 const WIFI_CONNECT_PREFIX: &str = "wifi-connect-";
 const BT_DEVICE_PREFIX: &str = "bt-device-";
+const PRINTER_DEFAULT_PREFIX: &str = "printer-default-";
 const RESTORE_ASK_PREFIX: &str = "restore-ask-";
 const PINNED_MOVE_UP_PREFIX: &str = "pinned-move-up-";
 const PINNED_MOVE_DOWN_PREFIX: &str = "pinned-move-dn-";
@@ -68,6 +69,9 @@ pub(crate) enum WidgetAction {
     ToggleBluetoothPower,
     ToggleBluetoothScan,
     BluetoothDevice(usize),
+    SetDefaultPrinter(usize),
+    PrintTestPage,
+    SearchPrinters,
     BrowseWallpaper,
     PinnedMoveUp(usize),
     PinnedMoveDown(usize),
@@ -198,6 +202,9 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
             })
         })
         .or_else(|| parse_indexed_action(id, BT_DEVICE_PREFIX, WidgetAction::BluetoothDevice))
+        .or_else(|| {
+            parse_indexed_action(id, PRINTER_DEFAULT_PREFIX, WidgetAction::SetDefaultPrinter)
+        })
         .or_else(|| parse_indexed_action(id, PINNED_MOVE_UP_PREFIX, WidgetAction::PinnedMoveUp))
         .or_else(|| parse_indexed_action(id, PINNED_MOVE_DOWN_PREFIX, WidgetAction::PinnedMoveDown))
         .or_else(|| parse_indexed_action(id, PINNED_REMOVE_PREFIX, WidgetAction::PinnedRemove))
@@ -347,6 +354,8 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "mute-toggle" => Some(WidgetAction::ToggleDefaultSinkMute),
         "bt-power-toggle" => Some(WidgetAction::ToggleBluetoothPower),
         "bt-scan-toggle" => Some(WidgetAction::ToggleBluetoothScan),
+        "printer-test" => Some(WidgetAction::PrintTestPage),
+        "printer-search" => Some(WidgetAction::SearchPrinters),
         _ => None,
     }
 }

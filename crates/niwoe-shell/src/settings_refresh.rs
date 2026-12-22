@@ -124,6 +124,23 @@ pub(crate) fn spawn(
     });
 }
 
+/// A change on the printer page, then the list anew with what came of it.
+pub(crate) fn spawn_printer_change(
+    change: impl FnOnce() -> crate::printers::PrinterNotice + Send + 'static,
+    tx: Sender<SettingsRefreshResult>,
+) {
+    std::thread::spawn(move || {
+        let sender = ResultSender {
+            category: SettingsCategory::Printers,
+            tx: Some(tx),
+        };
+        let notice = change();
+        let mut snapshot = crate::printers::PrinterSnapshot::poll();
+        snapshot.notice = notice;
+        sender.send(SettingsData::Printers(snapshot));
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

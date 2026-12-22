@@ -59,6 +59,7 @@ fn audio_device_row(
 }
 
 fn printer_device_row(
+    id: &'static str,
     printer: &PrinterInfo,
     width: i32,
     pal: &niwoe_ui::style::Palette,
@@ -80,14 +81,19 @@ fn printer_device_row(
         Some(false) => "Nimmt keine Aufträge an",
         None => "Auftragsannahme unbekannt",
     };
-    settings_text_row(
-        printer.name.as_str(),
-        format!(
+    let detail = match (printer.discovered, printer.is_default) {
+        (true, true) => "Im Netz gefunden · Standard".into(),
+        (true, false) => "Im Netz gefunden · Als Standard verwenden".into(),
+        (false, _) => format!(
             "{status} · {accepting} · {}",
             printer_job_count_label(printer.job_count)
         ),
+    };
+    settings_text_row(
+        printer.label(),
+        detail,
         width,
-        None,
+        (!printer.is_default).then_some(id),
         printer.is_default,
         Some(niwoe_ui::effect::Symbol::Printer),
         printer

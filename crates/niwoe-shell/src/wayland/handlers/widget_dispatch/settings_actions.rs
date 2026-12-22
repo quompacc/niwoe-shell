@@ -216,6 +216,40 @@ impl NiwoeShell {
         }
     }
 
+    /// Printers: the user's default, the test page and a new search.
+    fn dispatch_printer_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
+        use crate::printers::{print_test_page, set_default, PrinterNotice};
+        match action {
+            WidgetAction::SetDefaultPrinter(idx) => {
+                if let Some(name) = self.settings.printers.choose_default(idx) {
+                    self.change_printers(move || set_default(&name));
+                }
+            }
+            WidgetAction::PrintTestPage => {
+                let printers = &mut self.settings.printers;
+                if printers.notice != PrinterNotice::TestSending {
+                    if let Some(name) = printers.default_printer.clone() {
+                        printers.notice = PrinterNotice::TestSending;
+                        self.change_printers(move || print_test_page(&name));
+                    }
+                }
+            }
+            WidgetAction::SearchPrinters => {
+                self.request_settings_refresh(crate::settings_view::SettingsCategory::Printers);
+            }
+            _ => unreachable!("non printer action routed to printer dispatcher"),
+        }
+        self.draw_launcher(qh, RepaintReason::Pointer);
+    }
+
+    /// Run `change` on a worker; the page shows its notice with a new reading.
+    fn change_printers(
+        &self,
+        change: impl FnOnce() -> crate::printers::PrinterNotice + Send + 'static,
+    ) {
+        crate::settings_refresh::spawn_printer_change(change, self.settings.refresh_tx.clone());
+    }
+
     /// Displays: outputs, modes and the pages of the display list.
     fn dispatch_display_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {

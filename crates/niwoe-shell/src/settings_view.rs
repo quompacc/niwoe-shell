@@ -17,7 +17,7 @@ use crate::panel::PinnedApp;
 
 use crate::bluetooth::BluetoothSnapshot;
 use crate::network::{ConnectionProfile, NetworkState, WifiNetwork};
-use crate::printers::{PrinterInfo, PrinterServiceState, PrinterSnapshot};
+use crate::printers::{PrinterInfo, PrinterNotice, PrinterServiceState, PrinterSnapshot};
 use crate::sysinfo::SystemInfo;
 use crate::wayland::{OutputModeState, OutputWorkspaceState};
 use niwoe_config::{ThemeConfig, WallpaperEntry, WallpaperMode};
@@ -137,7 +137,6 @@ const PINNED_BTN_W: i32 = 30;
 const PINNED_MAX: usize = 16;
 const DISPLAY_MODE_OPTION_MAX: usize = 256;
 const DISPLAY_OUTPUT_MAX: usize = 16;
-const PRINTER_MAX: usize = 8;
 const SOUND_MAX: usize = 8;
 
 /// Selectable idle screen-blank timeouts for the Power page, each paired with
@@ -263,6 +262,17 @@ pub(crate) const WIFI_NETWORK_IDS: &[&str] = &[
 /// pairs (or connects, if already paired) that device. Matched by
 /// `widget_action::action_for_id` (the `bt-device-` prefix). Length bounds how
 /// many devices are shown.
+pub(crate) const PRINTER_DEFAULT_IDS: &[&str] = &[
+    "printer-default-0",
+    "printer-default-1",
+    "printer-default-2",
+    "printer-default-3",
+    "printer-default-4",
+    "printer-default-5",
+    "printer-default-6",
+    "printer-default-7",
+];
+
 pub(crate) const BT_DEVICE_IDS: &[&str] = &[
     "bt-device-0",
     "bt-device-1",
@@ -399,6 +409,9 @@ mod default_apps_tests;
 #[cfg(test)]
 #[path = "settings_view/display_map_tests.rs"]
 mod display_map_tests;
+#[cfg(test)]
+#[path = "settings_view/printers_tests.rs"]
+mod printers_tests;
 #[cfg(test)]
 #[path = "settings_view/restore_tests.rs"]
 mod restore_tests;

@@ -4,6 +4,12 @@ use std::time::Duration;
 
 /// lpstat answers at once unless cupsd or a remote server hangs.
 const LPSTAT_TIMEOUT: Duration = Duration::from_secs(3);
+/// `lpstat -e` listens about a second for printers in the network.
+const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(6);
+/// The first job for a network printer also asks it what it can do.
+const PRINT_TIMEOUT: Duration = Duration::from_secs(30);
+/// CUPS's own test page.
+const TEST_PAGE: &str = "/usr/share/cups/data/testprint";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PrinterSnapshot {
@@ -13,6 +19,18 @@ pub(crate) struct PrinterSnapshot {
     pub(crate) default_available: bool,
     pub(crate) printers: Vec<PrinterInfo>,
     pub(crate) job_count: Option<usize>,
+    pub(crate) notice: PrinterNotice,
+}
+
+/// What the last button press on the page came to.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum PrinterNotice {
+    #[default]
+    None,
+    TestSending,
+    TestSent,
+    TestFailed,
+    DefaultFailed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,6 +48,16 @@ pub(crate) struct PrinterInfo {
     pub(crate) status: String,
     pub(crate) is_default: bool,
     pub(crate) job_count: Option<usize>,
+    /// Found in the network, no queue of its own: CUPS prints to it
+    /// without any setup.
+    pub(crate) discovered: bool,
+}
+
+impl PrinterInfo {
+    /// CUPS writes "Brother_DCP_L3550CDW_series"; people read spaces.
+    pub(crate) fn label(&self) -> String {
+        self.name.replace('_', " ")
+    }
 }
 
 impl PrinterSnapshot {
@@ -42,6 +70,7 @@ impl PrinterSnapshot {
             default_available: false,
             printers: Vec::new(),
             job_count: None,
+            notice: PrinterNotice::None,
         }
     }
 
@@ -74,11 +103,12 @@ impl PrinterSnapshot {
                 default_available: false,
                 printers: Vec::new(),
                 job_count: None,
+                notice: PrinterNotice::None,
             };
         }
 
         let printer_output = run_lpstat(&["-p"])
-            .filter(|out| out.success)
+            .filter(|out| out.success || out.no_queues)
             .map(|out| out.stdout);
         let default_output = run_lpstat(&["-d"])
             .filter(|out| out.success)
@@ -90,13 +120,129 @@ impl PrinterSnapshot {
             .filter(|out| out.success)
             .map(|out| out.stdout);
 
-        snapshot_from_reads(
+        let discovered = run_lpstat_for(&["-l", "-e"], DISCOVERY_TIMEOUT)
+            .filter(|out| out.success)
+            .map(|out| out.stdout);
+
+        let mut snapshot = snapshot_from_reads(
             service,
             printer_output.as_deref(),
             default_output.as_deref(),
             accepting_output.as_deref(),
             jobs_output.as_deref(),
-        )
+        );
+        snapshot.add_discovered(discovered.as_deref().unwrap_or_default());
+        snapshot
+    }
+
+    /// Append the network printers of `lpstat -l -e` that have no queue.
+    fn add_discovered(&mut self, listing: &str) {
+        for line in listing.lines() {
+            let mut fields = line.split_whitespace();
+            let (Some(name), Some("network")) = (fields.next(), fields.next()) else {
+                continue;
+            };
+            if self.printers.iter().any(|printer| printer.name == name) {
+                continue;
+            }
+            self.printers.push(PrinterInfo {
+                name: name.to_string(),
+                enabled: true,
+                accepting: None,
+                status: String::new(),
+                is_default: self.default_printer.as_deref() == Some(name),
+                job_count: None,
+                discovered: true,
+            });
+        }
+        self.sort();
+    }
+
+    fn sort(&mut self) {
+        self.printers
+            .sort_by_cached_key(|printer| (!printer.is_default, printer.name.to_ascii_lowercase()));
+    }
+
+    /// Show `index` as the default at once; the next reading confirms it.
+    pub(crate) fn choose_default(&mut self, index: usize) -> Option<String> {
+        let name = self.printers.get(index)?.name.clone();
+        for printer in &mut self.printers {
+            printer.is_default = printer.name == name;
+        }
+        self.default_printer = Some(name.clone());
+        self.default_available = true;
+        self.notice = PrinterNotice::None;
+        Some(name)
+    }
+}
+
+/// Make `name` the user's default printer. Not `lpoptions -d`: it reports
+/// success but stores nothing for a printer without a queue (CUPS 2.4.20).
+pub(crate) fn set_default(name: &str) -> PrinterNotice {
+    let Some(home) = std::env::var_os("HOME") else {
+        return PrinterNotice::DefaultFailed;
+    };
+    let path = std::path::Path::new(&home).join(".cups/lpoptions");
+    let old = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(error) => {
+            tracing::warn!("{}: {error}", path.display());
+            return PrinterNotice::DefaultFailed;
+        }
+    };
+    let new = with_default(&old, name);
+    match niwoe_config::atomic_file::write_atomic(
+        &path,
+        new.as_bytes(),
+        niwoe_config::atomic_file::MODE_SHARED,
+    ) {
+        Ok(()) => PrinterNotice::None,
+        Err(error) => {
+            tracing::warn!("{}: {error}", path.display());
+            PrinterNotice::DefaultFailed
+        }
+    }
+}
+
+/// `lpoptions` text with `name` as the default. Each line is "Default" or
+/// "Dest", the printer, then its saved options; the options all stay.
+fn with_default(old: &str, name: &str) -> String {
+    let mut chosen = format!("Default {name}");
+    let mut others = String::new();
+    for line in old.lines() {
+        let mut parts = line.trim().splitn(3, char::is_whitespace);
+        let kind = parts.next().unwrap_or_default();
+        let printer = parts.next().unwrap_or_default();
+        let options = parts.next().unwrap_or_default().trim();
+        let entry = kind.eq_ignore_ascii_case("default") || kind.eq_ignore_ascii_case("dest");
+        if entry && printer == name {
+            if !options.is_empty() {
+                chosen = format!("Default {name} {options}");
+            }
+        } else if entry && options.is_empty() {
+            // A former default without options says nothing any more.
+        } else if entry {
+            others.push_str(&format!("Dest {printer} {options}\n"));
+        } else if !line.trim().is_empty() {
+            others.push_str(line);
+            others.push('\n');
+        }
+    }
+    format!("{chosen}\n{others}")
+}
+
+/// Send CUPS's test page to `name`.
+pub(crate) fn print_test_page(name: &str) -> PrinterNotice {
+    let mut command = Command::new("lp");
+    command.args(["-d", name, "-t", "NIWOE Testseite", TEST_PAGE]);
+    match crate::process::output_with_timeout(&mut command, PRINT_TIMEOUT) {
+        Some(output) if output.status.success() => PrinterNotice::TestSent,
+        Some(output) => {
+            tracing::warn!("lp: {}", String::from_utf8_lossy(&output.stderr).trim());
+            PrinterNotice::TestFailed
+        }
+        None => PrinterNotice::TestFailed,
     }
 }
 
@@ -136,29 +282,25 @@ pub(crate) fn parse_snapshot(
     let accepting_by_name = parse_accepting(accepting);
     let jobs_by_name = parse_jobs(jobs);
 
-    let mut rows: Vec<PrinterInfo> = printers
+    let rows: Vec<PrinterInfo> = printers
         .lines()
         .filter_map(|line| {
             parse_printer_line(line, &default_name, &accepting_by_name, &jobs_by_name)
         })
         .collect();
-    rows.sort_by(|a, b| {
-        b.is_default.cmp(&a.is_default).then_with(|| {
-            a.name
-                .to_ascii_lowercase()
-                .cmp(&b.name.to_ascii_lowercase())
-        })
-    });
 
     let job_count = jobs_by_name.values().sum();
-    PrinterSnapshot {
+    let mut snapshot = PrinterSnapshot {
         service,
         default_printer: default_name,
         list_available: true,
         default_available: true,
         printers: rows,
         job_count: Some(job_count),
-    }
+        notice: PrinterNotice::None,
+    };
+    snapshot.sort();
+    snapshot
 }
 
 fn parse_printer_line(
@@ -191,6 +333,7 @@ fn parse_printer_line(
         status,
         is_default: default_name.as_deref() == Some(name),
         job_count: Some(jobs),
+        discovered: false,
     })
 }
 
@@ -249,15 +392,26 @@ fn parse_jobs(output: &str) -> HashMap<String, usize> {
 #[derive(Debug)]
 struct CommandOutput {
     success: bool,
+    /// lpstat calls it an error when no queue is set up; the list is empty.
+    no_queues: bool,
     stdout: String,
 }
 
+fn is_no_queues(stderr: &[u8]) -> bool {
+    String::from_utf8_lossy(stderr).contains("No destinations added")
+}
+
 fn run_lpstat(args: &[&str]) -> Option<CommandOutput> {
+    run_lpstat_for(args, LPSTAT_TIMEOUT)
+}
+
+fn run_lpstat_for(args: &[&str], timeout: Duration) -> Option<CommandOutput> {
     let mut command = Command::new("lpstat");
     command.env("LC_ALL", "C").args(args);
-    let output = crate::process::output_with_timeout(&mut command, LPSTAT_TIMEOUT)?;
+    let output = crate::process::output_with_timeout(&mut command, timeout)?;
     Some(CommandOutput {
         success: output.status.success(),
+        no_queues: is_no_queues(&output.stderr),
         stdout: String::from_utf8(output.stdout).ok()?,
     })
 }
@@ -316,6 +470,55 @@ mod tests {
         assert_eq!(snapshot.printers[0].job_count, Some(2));
         assert_eq!(snapshot.printers[1].accepting, Some(false));
         assert!(!snapshot.printers[1].enabled);
+    }
+
+    #[test]
+    fn network_printers_join_the_list_once_and_can_be_the_default() {
+        let mut snapshot = parse_snapshot(
+            PrinterServiceState::Running,
+            "printer Office is idle. enabled since Mon 01 Jan 2024\n",
+            "system default destination: Brother_L3550\n",
+            "",
+            "",
+        );
+        snapshot.add_discovered(
+            "Brother_L3550 network none dnssd://Brother._ipp._tcp.local/?uuid=1\n\
+             Office permanent ipp://localhost/printers/Office ipp://10.0.0.2/ipp/print\n\
+             Office network none dnssd://Office._ipp._tcp.local/\n",
+        );
+        let names: Vec<_> = snapshot.printers.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Brother_L3550", "Office"]);
+        assert!(snapshot.printers[0].discovered && snapshot.printers[0].is_default);
+        assert_eq!(snapshot.printers[0].label(), "Brother L3550");
+        assert!(!snapshot.printers[1].discovered);
+
+        assert_eq!(snapshot.choose_default(1).as_deref(), Some("Office"));
+        assert!(snapshot.printers[1].is_default && !snapshot.printers[0].is_default);
+        assert_eq!(snapshot.choose_default(9), None);
+    }
+
+    #[test]
+    fn no_queue_at_all_is_an_empty_list_not_an_error() {
+        assert!(super::is_no_queues(b"lpstat: No destinations added.\n"));
+        assert!(!super::is_no_queues(b"lpstat: Connection refused\n"));
+    }
+
+    /// Reads this machine's CUPS: `cargo test -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs CUPS and a printer"]
+    fn the_real_printers() {
+        println!("{:#?}", super::PrinterSnapshot::poll());
+    }
+
+    #[test]
+    fn a_new_default_keeps_all_saved_options() {
+        use super::with_default;
+        assert_eq!(with_default("", "A"), "Default A\n");
+        assert_eq!(with_default("Default A\n", "B"), "Default B\n");
+        assert_eq!(
+            with_default("Default A sides=two-sided\nDest B media=A4 x='a b'\n", "B"),
+            "Default B media=A4 x='a b'\nDest A sides=two-sided\n"
+        );
     }
 
     #[test]
