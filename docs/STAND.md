@@ -258,12 +258,31 @@ die Skalierung; über 100 % vergrößert niri das Bild, es wird unscharf.
 
 Schritt 2 (Zweig `hidpi`) ist seit `c84888a` in main.
 
-Neue ISO vom 22.12.2026 (`niwoe-os` `2da4a6e`, Shell `339c701`), in der VM
-abgenommen: Start von DVD, USB und Ventoy, LUKS2 mit Abfrage im Startbild,
-Plattenwahl ohne Vorauswahl, NVIDIA-Schritt. Offen: echte Hardware, der
-NVIDIA-Treiber auf einer echten Karte, Rückkehr zu Sicherungspunkten.
-**Nächster Schritt:** Der Nutzer startet sie live von seinem Ventoy-Stick;
-parallel der gezielte Audit. Installiert wird erst nach dem Audit.
+Die erste abgenommene ISO vom 22.12.2026 (`niwoe-os` `2da4a6e`) ist
+**überholt und nicht zum Installieren gedacht**: Der Audit fand zwei Wege,
+auf denen die manuelle Seite eine andere als die gewählte Platte verändert.
+
+**Gezielter Audit des Neuen seit dem 19.12.2026** (drei Prüfläufe, nur
+lesend; Funde im Code nachgeprüft):
+
+- Kein Weg zu root ohne Passwort. `cargo audit`: 0 Schwachstellen.
+- `niwoe-pkgd` (`b645854`): Fehlversuche verdrängen keine guten Snapshots
+  mehr; volles `/boot` und ein Kernel ohne Initramfs werden erkannt; die
+  xbps-Sperre ist für Benutzer zu; `InstallUpdates` installiert nichts
+  Neues; ein kaputtes Paket lässt sich aktualisieren und entfernen.
+- Sitzung (`4005541`, `20876f8`, `322b24c`): präparierte SVG-Dateien,
+  Eingaben in den eben geöffneten Dateidialog, falscher Ordner beim
+  Neuladen, Speichergrenze der Vorschau, doppelte Tastatur und liegen
+  gebliebene Puffer im Sperrbildschirm.
+- Installer (`niwoe-os`): vergessene Änderungen an einer anderen Platte,
+  GRUB-Ziel beim BIOS-Start, `crypttab`; siehe dort `PLAN.md`.
+
+Offen: Alte Kernel auf eigenem `/boot` räumt noch kein Programm auf (Regel in
+`niwoe-os/PLAN.md`); ist es voll, melden Updates `boot-full` und enden.
+Geprüft sind die Korrekturen mit Tests, nicht auf echter Hardware.
+
+**Nächster Schritt:** neue ISO mit allen Korrekturen, dann Live-Test vom
+Ventoy-Stick des Nutzers, dann Installation auf der USB-SSD.
 
 Reihenfolge: ISO und Installation in der VM; scharfe Darstellung und mehrere
 Monitore (Zweig `hidpi`); gezielter Audit des Neuen seit dem 19.12.2026;
