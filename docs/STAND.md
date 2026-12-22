@@ -15,6 +15,23 @@ nicht in der restic-Sicherung.
 - `niwoe-repo` 0.5.6 ließ sich in einem Void-Container aus der öffentlichen
   Quelle installieren (Schlüsselfrage mit passendem Fingerabdruck).
 
+## Alltag auf echter Hardware (22.12.2026, 0.5.6 auf der SSD des Nutzers)
+
+Vorgabe des Nutzers: Zwischenablage, Drucker, Monitore „und alles drum und
+dran“ müssen von selbst gehen. Per Kommandozeile geprüft, sofern nichts
+anderes dasteht.
+
+| Bereich | Befund | Offen |
+|---|---|---|
+| Zwischenablage | niri und kitty bieten Text an; `wl-clipboard` fehlte, Terminalprogramme (Claude Code) brauchen es. In der Paketliste der ISO ergänzt | Bestehende Installationen bekommen es so nicht: Abhängigkeit von `niwoe-desktop`? Verlauf fehlt ganz |
+| Drucker | CUPS und avahi laufen, Brother DCP-L3550CDW im Netz gefunden (`lpstat -e`), kein Testdruck | Seite „Drucker“ zeigt nur `lpstat -p`, also „0 Drucker“; Hinzufügen, Standard, Testseite fehlen. Benutzer ist nicht in `lpadmin`, `lpinfo` meldet „Verboten“ |
+| Scanner | `scanimage -L` findet ihn (eSCL) | Es gab kein Scanprogramm; `simple-scan` in der ISO ergänzt, nicht ausprobiert |
+| Monitore | zwei 4K, je 60 Hz, 1,5-fach | Anordnen von Hand und nach Neustart prüfen |
+| Ton | Standard ist der digitale Ausgang (IEC958), nicht der Monitor (HDMI) | Hört der Nutzer etwas? Vorauswahl prüfen |
+| NVIDIA, Netz, Bluetooth | Treiber 620.85.02 läuft, verbunden, an | Kopplung nicht geprüft |
+| Bereitschaft | `deep` ist gewählt, NVIDIA-Skript für elogind liegt | Aufwachen nicht geprüft |
+| Sicherung | läuft ohne systemd nicht von selbst | täglicher Lauf unter runit |
+
 ## Farben inaktiver Fenster, Symbole im Store (22.12.2026, Version 0.5.6)
 
 Beim Aufnehmen der Videos in 4K gefunden und behoben, in einer Wegwerf-VM
