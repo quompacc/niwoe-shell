@@ -1,4 +1,4 @@
-use resvg::{tiny_skia, usvg};
+use resvg::tiny_skia;
 
 use crate::IconImage;
 
@@ -27,9 +27,8 @@ pub fn decode_svg_with_symbolic_color(
         return None;
     }
 
-    let options = usvg::Options::default();
     let substituted = substitute_color_scheme(data, symbolic_color);
-    let tree = usvg::Tree::from_data(&substituted, &options).ok()?;
+    let tree = crate::svg_guard::parse(&substituted)?;
     let native_size = tree.size();
     let native_w = native_size.width();
     let native_h = native_size.height();

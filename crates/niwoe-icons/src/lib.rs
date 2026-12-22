@@ -5,6 +5,7 @@ mod cache;
 mod loader;
 mod rcc;
 pub mod svg;
+pub mod svg_guard;
 mod theme_index;
 mod untrusted;
 

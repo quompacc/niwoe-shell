@@ -44,6 +44,10 @@ pub enum Preview {
 /// The preview of `path` (type `mime`, modified at `mtime`, `size` bytes)
 /// fitting a `px`×`px` box.
 pub fn make(path: &Path, mime: &str, mtime: i64, size: u64, px: u32) -> Preview {
+    // A FIFO or device named like a picture would hold up this thread.
+    if !std::fs::metadata(path).is_ok_and(|m| m.is_file()) {
+        return Preview::None;
+    }
     let root = thumb::root();
     let cached = || {
         root.as_deref()
@@ -156,7 +160,7 @@ fn render_svg(path: &Path, size: u64, px: u32) -> Option<(Pixmap, u32, u32)> {
         return None;
     }
     let data = std::fs::read(path).ok()?;
-    let tree = resvg::usvg::Tree::from_data(&data, &resvg::usvg::Options::default()).ok()?;
+    let tree = niwoe_icons::svg_guard::parse(&data)?;
     let s = tree.size();
     let (w, h) = (s.width(), s.height());
     if w <= 0.0 || h <= 0.0 {
