@@ -51,7 +51,9 @@ Zwischenablage (ohne Passwörter), Barrierefreiheit.
 - **Sicherer Start, Login (gebaut, unveröffentlicht):** Ist `greeter.kdl`
   ungültig oder startet der Login dreimal in einer Minute, kommt tuigreet
   statt einer Endlosschleife. Mit Ersatzprogrammen geprüft
-  (`packaging/test-greeter-session.sh`), nicht mit greetd oder in der VM.
+  (`packaging/test-greeter-session.sh`); mit ungültiger Datei auch in der VM mit
+  greetd gesehen. Der Dienst legt `/var/cache/niwoe-greeter` an, wenn es fehlt
+  (im Live-System der Fall).
 - **Sicherer Start, offen:** Voids Notfall-Shell (`emergency_shell`) fragt kein
   Passwort. root ist gesperrt, `sulogin` hilft also nicht. Der Eingriff trifft
   jeden Start und muss vorher in der VM geprüft werden.

@@ -15,6 +15,11 @@ dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DB
 mountpoint -q /run/user || exit 1
 exec 2>&1
 
+# The login's own directory (last user, colours, last starts). The package
+# makes it, but the live system and cleaners empty /var/cache.
+[ -d /var/cache/niwoe-greeter ] ||
+    install -d -m 700 -o _greeter -g _greeter /var/cache/niwoe-greeter
+
 # This start reached the login: GRUB keeps its menu hidden next time
 # (/etc/grub.d/05_niwoe).
 if [ -w /boot/grub/grubenv ] && command -v grub-editenv >/dev/null; then
