@@ -16,6 +16,7 @@ use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use niwoe_scene::{backdrop, Layout, Style};
+use niwoe_ui::{scale, Scale};
 use niwoe_wallpaper::login_look;
 use tiny_skia::Pixmap;
 
@@ -33,8 +34,10 @@ pub fn theme_for(system: &Look, uid: Option<u32>, store: &Path) -> String {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Size {
     pub name: u32,
+    /// Physical pixels.
     pub width: u32,
     pub height: u32,
+    pub scale: Scale,
     /// The screen with the card (its shadow is baked in).
     pub primary: bool,
 }
@@ -45,6 +48,7 @@ pub struct Background {
     pub picture: Pixmap,
     /// The glass cover of the card over it.
     pub cover: u8,
+    pub marks: Marks,
 }
 
 /// What the worker made for one look.
@@ -52,7 +56,6 @@ pub struct Ready {
     pub generation: u64,
     pub theme: String,
     pub style: Style,
-    pub marks: Marks,
     pub backgrounds: Vec<Background>,
 }
 
@@ -152,7 +155,6 @@ fn make(generation: u64, system: &Look, uid: Option<u32>, sizes: &[Size]) -> Rea
     let store = Path::new(login_look::STORE);
     let theme = theme_for(system, uid, store);
     let style = Style::load(&theme);
-    let marks = Marks::new(&style);
     let own = uid.and_then(|uid| login_look::read_picture(store, uid));
     let source = backdrop::Source {
         path: system.wallpaper.clone(),
@@ -163,12 +165,14 @@ fn make(generation: u64, system: &Look, uid: Option<u32>, sizes: &[Size]) -> Rea
     let backgrounds = sizes
         .iter()
         .filter_map(|&size| {
+            let _scale = scale::enter(size.scale);
             let (w, h) = (size.width, size.height);
             let mut picture = match &own {
                 Some(small) => backdrop::render_blurred(small, w, h, &style.palette),
                 None => backdrop::render(&source, w, h, &style.palette),
             }?;
-            let layout = Layout::new(w, h);
+            let (width, height) = scale::logical_size(w, h);
+            let layout = Layout::new(width, height);
             let (x, y, cw, ch) = layout.card;
             let cover = niwoe_tokens::glass_alpha(
                 style.palette,
@@ -181,6 +185,7 @@ fn make(generation: u64, system: &Look, uid: Option<u32>, sizes: &[Size]) -> Rea
                 size,
                 picture,
                 cover,
+                marks: Marks::new(&style, h),
             })
         })
         .collect();
@@ -198,7 +203,6 @@ fn make(generation: u64, system: &Look, uid: Option<u32>, sizes: &[Size]) -> Rea
         generation,
         theme,
         style,
-        marks,
         backgrounds,
     }
 }
@@ -242,6 +246,7 @@ mod tests {
             name: 1,
             width: 64,
             height: 48,
+            scale: Scale::ONE,
             primary: true,
         }];
         worker.start(&system, None, sizes.clone());

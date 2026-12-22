@@ -50,7 +50,7 @@ pub(crate) fn publish(request: &Request, frame: &Frame) {
         &frame.pixels,
         frame.width as usize,
         frame.height as usize,
-        niwoe_tokens::LockScreen::DEFAULT.blur_radius as usize,
+        blur_radius(request) as usize,
     );
     match writer.picture(&small) {
         Ok(()) => {
@@ -70,6 +70,15 @@ pub(crate) fn publish(request: &Request, frame: &Frame) {
         }
         Err(error) => tracing::warn!(%error, "login look: copy not written"),
     }
+}
+
+/// The login's blur in the pixels of the frame it is made from.
+fn blur_radius(request: &Request) -> u32 {
+    let radius = niwoe_tokens::LockScreen::DEFAULT.blur_radius;
+    request
+        .sizes
+        .first()
+        .map_or(radius, |s| s.scale.len(radius))
 }
 
 /// The user's own picture, if the request shows one and it is not a
@@ -107,7 +116,7 @@ fn theme_pictures() -> Vec<PathBuf> {
 fn stamp(path: &Path, request: &Request, frame: &Frame) -> Option<String> {
     let meta = fs::metadata(path).ok()?;
     Some(format!(
-        "{}\n{} {} {}\n{:?} {}x{} {}\n",
+        "{}\n{} {} {}\n{:?} {}x{} {} {}\n",
         path.display(),
         meta.len(),
         meta.mtime(),
@@ -115,6 +124,7 @@ fn stamp(path: &Path, request: &Request, frame: &Frame) -> Option<String> {
         request.mode,
         frame.width,
         frame.height,
+        blur_radius(request),
         request.theme_name,
     ))
 }

@@ -13,7 +13,7 @@ pub fn render(height: f32, colors: BrandColors) -> Option<Pixmap> {
     niwoe_ui::brand::render_mark(&Brand::WORDMARK, height, colors)
 }
 
-/// Draw `mark` with its ink centred on `(cx, cy)`, scaled by `scale`, at
+/// Draw `mark` with its ink centred on `(cx, cy)` in canvas pixels, scaled by `scale`, at
 /// `opacity`.
 pub fn place(out: &mut PixmapMut, mark: &Pixmap, cx: f32, cy: f32, scale: f32, opacity: f32) {
     if opacity <= 0.0 {

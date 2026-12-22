@@ -9,7 +9,7 @@ use wayland_client::{Connection, QueueHandle};
 
 use super::{AppState, Exit, Screen};
 use crate::look::{Ready, Size};
-use crate::picture::{self, Content};
+use crate::picture::{self, Content, Marks};
 use crate::transition::Moment;
 use niwoe_scene::Card;
 
@@ -36,11 +36,15 @@ fn request_look(state: &mut AppState) {
         .iter()
         .enumerate()
         .filter(|(_, s)| s.configured && s.width > 0)
-        .map(|(i, s)| Size {
-            name: s.name,
-            width: s.width,
-            height: s.height,
-            primary: i == 0,
+        .map(|(i, s)| {
+            let (width, height) = s.pixels();
+            Size {
+                name: s.name,
+                width,
+                height,
+                scale: s.scale(),
+                primary: i == 0,
+            }
         })
         .collect();
     if sizes.is_empty() {
@@ -63,7 +67,6 @@ fn request_look(state: &mut AppState) {
 pub fn apply_look(state: &mut AppState, ready: Ready) {
     tracing::info!(theme = ready.theme, "login look shown");
     state.style = ready.style;
-    state.marks = ready.marks;
     state.shown_generation = ready.generation;
     let moving = state.transition.enabled() && state.transition.wants_frame(Instant::now());
     for background in ready.backgrounds {
@@ -71,7 +74,7 @@ pub fn apply_look(state: &mut AppState, ready: Ready) {
         let Some(screen) = state
             .screens
             .iter_mut()
-            .find(|s| s.name == size.name && (s.width, s.height) == (size.width, size.height))
+            .find(|s| s.name == size.name && s.pixels() == (size.width, size.height))
         else {
             continue;
         };
@@ -80,6 +83,7 @@ pub fn apply_look(state: &mut AppState, ready: Ready) {
         }
         screen.background = Some(background.picture);
         screen.cover = background.cover;
+        screen.marks = Some(background.marks);
     }
     state.mark_all_dirty();
 }
@@ -89,12 +93,15 @@ fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandl
     if !ensure_buffer(state, index, qh) {
         return;
     }
+    let _scale = niwoe_ui::scale::enter(state.screens[index].scale());
     // The boot picture first, while the background is being blurred.
     if state.transition.enabled() && !state.screens[index].boot_shown {
         let screen = &mut state.screens[index];
         screen.boot_shown = true;
+        let (_, height) = screen.pixels();
         if let Some(picture) = screen.picture.as_mut() {
-            picture::paint_boot(&mut picture.as_mut(), &state.marks);
+            let marks = Marks::new(&state.style, height);
+            picture::paint_boot(&mut picture.as_mut(), &marks);
             present(screen, None);
             let _ = conn.flush();
         }
@@ -135,7 +142,11 @@ fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandl
     let generation = state.content_generation;
     let screen = &mut state.screens[index];
     let content = primary.then_some(&content);
-    let (Some(bg), Some(picture)) = (screen.background.as_ref(), screen.picture.as_mut()) else {
+    let (Some(bg), Some(marks), Some(picture)) = (
+        screen.background.as_ref(),
+        screen.marks.as_ref(),
+        screen.picture.as_mut(),
+    ) else {
         return;
     };
     if moment == Moment::END {
@@ -143,7 +154,7 @@ fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandl
             &mut picture.as_mut(),
             bg,
             &state.style,
-            &state.marks,
+            marks,
             content,
             screen.cover,
         );
@@ -161,7 +172,7 @@ fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandl
             &mut picture.as_mut(),
             bg,
             screen.layer_picture.as_ref(),
-            &state.marks,
+            marks,
             moment,
         );
     }
@@ -171,7 +182,7 @@ fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandl
 /// A shm buffer of the screen's size and a picture to draw into.
 fn ensure_buffer(state: &mut AppState, index: usize, qh: &QueueHandle<AppState>) -> bool {
     let screen = &mut state.screens[index];
-    let (w, h) = (screen.width, screen.height);
+    let (w, h) = screen.pixels();
     let size = w as usize * h as usize * 4;
     if screen.shm.as_ref().map(niwoe_sys::shm::Mapping::len) != Some(size) {
         screen.shm = None;
@@ -222,10 +233,11 @@ fn present(screen: &mut Screen, frame: Option<&QueueHandle<AppState>>) {
     {
         *out = [px[2], px[1], px[0], px[3]];
     }
+    screen.scale.apply(screen.width, screen.height);
     screen.surface.attach(Some(buffer), 0, 0);
     screen
         .surface
-        .damage_buffer(0, 0, screen.width as i32, screen.height as i32);
+        .damage_buffer(0, 0, picture.width() as i32, picture.height() as i32);
     if let Some(qh) = frame {
         screen.surface.frame(qh, screen.name);
         screen.frame_pending = true;

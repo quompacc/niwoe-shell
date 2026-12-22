@@ -53,7 +53,8 @@ pub use niwoe_scene::{bake_shadow, Layout, Style};
 /// `cover` is the glass card's tint cover for this background.
 pub fn paint(out: &mut PixmapMut, bg: &Pixmap, style: &Style, scene: &Scene, cover: u8) {
     out.data_mut().copy_from_slice(bg.data());
-    let layout = Layout::new(out.width(), out.height());
+    let (width, height) = niwoe_ui::scale::logical_size(out.width(), out.height());
+    let layout = Layout::new(width, height);
     niwoe_scene::paint_clock(out, style, &layout, scene.time, scene.date);
 
     // One line below the pill: error, then Caps Lock, then the hint.
@@ -155,6 +156,39 @@ mod tests {
         for (i, a) in pictures.iter().enumerate() {
             for b in &pictures[i + 1..] {
                 assert_ne!(a.data(), b.data());
+            }
+        }
+    }
+
+    #[test]
+    fn a_scaled_screen_shows_the_same_picture_with_more_pixels() {
+        let one = picture(&scene(3, Status::Idle, false));
+        for steps in [150, 180, 240] {
+            let scale = niwoe_ui::Scale::from_steps(steps);
+            let _scale = niwoe_ui::scale::enter(scale);
+            let (w, h) = (scale.len(1280), scale.len(800));
+            let mut bg = Pixmap::new(w, h).unwrap();
+            bg.fill(tiny_skia::Color::from_rgba8(40, 50, 70, 255));
+            let mut out = Pixmap::new(w, h).unwrap();
+            let scene = scene(3, Status::Idle, false);
+            paint(&mut out.as_mut(), &bg, &style(), &scene, 220);
+            // The mean of coarse cells: text and shapes sit where they do
+            // at 100 %.
+            let mean = |p: &Pixmap, x: u32, y: u32, cell: u32| {
+                let (w, h) = (p.width(), p.height());
+                let (x0, x1) = (x * w / cell, (x + 1) * w / cell);
+                let (y0, y1) = (y * h / cell, (y + 1) * h / cell);
+                let sum: u64 = (y0..y1)
+                    .flat_map(|y| (x0..x1).map(move |x| (x, y)))
+                    .map(|(x, y)| u64::from(p.data()[((y * w + x) * 4 + 1) as usize]))
+                    .sum();
+                sum as f32 / ((x1 - x0) * (y1 - y0)) as f32
+            };
+            for y in 0..20 {
+                for x in 0..20 {
+                    let (a, b) = (mean(&one, x, y, 20), mean(&out, x, y, 20));
+                    assert!((a - b).abs() < 6.0, "{steps} at {x},{y}: {a} {b}");
+                }
             }
         }
     }

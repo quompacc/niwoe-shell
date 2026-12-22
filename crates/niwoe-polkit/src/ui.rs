@@ -18,8 +18,7 @@ use niwoe_config::ThemeConfig;
 use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, text, with_alpha};
 use niwoe_scene::{paint_line, paint_pill, FieldText, Style, Tone};
 use niwoe_tokens::{AuthDialog, Elevation, LockScreen};
-use niwoe_ui::effect::Symbol;
-use tiny_skia::PixmapMut;
+use niwoe_ui::{effect::Symbol, scale};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Status {
@@ -106,10 +105,11 @@ pub fn surface_size(message: usize) -> (u32, u32) {
     (w + pad, h + pad)
 }
 
-/// Render the dialog into `pixels` (`width`×`height`, BGRA premultiplied,
+/// Render the dialog into `pixels` (logical `width`×`height` at the current
+/// scale, BGRA premultiplied,
 /// as `wl_shm` ARGB8888 wants it). Allocates nothing.
 pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, view: &View<'_>) {
-    let n = (width * height * 4) as usize;
+    let n = scale::canvas_bytes(width, height);
     let Some(buf) = pixels.get_mut(..n) else {
         return;
     };
@@ -137,7 +137,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
         card.offset_y,
         true,
     );
-    let Some(mut out) = PixmapMut::from_bytes(buf, width, height) else {
+    let Some(mut out) = scale::canvas(buf, width, height) else {
         return;
     };
     let out = &mut out;

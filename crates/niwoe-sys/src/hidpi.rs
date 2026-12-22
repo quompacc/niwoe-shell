@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use wayland_client::globals::GlobalList;
-use wayland_client::protocol::wl_surface::WlSurface;
+use wayland_client::protocol::{wl_registry::WlRegistry, wl_surface::WlSurface};
 use wayland_client::{Connection, Dispatch, Proxy, QueueHandle};
 use wayland_protocols::wp::fractional_scale::v1::client::{
     wp_fractional_scale_manager_v1::{self, WpFractionalScaleManagerV1},
@@ -31,11 +31,12 @@ pub trait ScaleHandler {
         Self: Sized;
 }
 
-/// The two protocol objects, both or neither: a fractional scale without a
-/// viewport could not be shown.
+/// The two protocol objects; used only together: a fractional scale
+/// without a viewport could not be shown.
 #[derive(Debug, Clone, Default)]
 pub struct ScaleManager {
-    globals: Option<(WpFractionalScaleManagerV1, WpViewporter)>,
+    fractional: Option<WpFractionalScaleManagerV1>,
+    viewporter: Option<WpViewporter>,
 }
 
 /// User data of a surface's scale object.
@@ -59,18 +60,28 @@ impl ScaleManager {
     where
         D: Dispatch<WpFractionalScaleManagerV1, ()> + Dispatch<WpViewporter, ()> + 'static,
     {
-        let fractional = globals.bind(qh, 1..=1, ());
-        let viewporter = globals.bind(qh, 1..=1, ());
-        Self::from_globals(fractional.ok(), viewporter.ok())
+        Self {
+            fractional: globals.bind(qh, 1..=1, ()).ok(),
+            viewporter: globals.bind(qh, 1..=1, ()).ok(),
+        }
     }
 
-    /// For programs that bind their globals themselves.
-    pub fn from_globals(
-        fractional: Option<WpFractionalScaleManagerV1>,
-        viewporter: Option<WpViewporter>,
-    ) -> Self {
-        Self {
-            globals: fractional.zip(viewporter),
+    /// For programs that bind their globals themselves: takes the global if
+    /// it is one of the two. Surfaces created before both came stay at the
+    /// whole buffer scale.
+    pub fn global<D>(
+        &mut self,
+        registry: &WlRegistry,
+        name: u32,
+        interface: &str,
+        qh: &QueueHandle<D>,
+    ) where
+        D: Dispatch<WpFractionalScaleManagerV1, ()> + Dispatch<WpViewporter, ()> + 'static,
+    {
+        if interface == WpFractionalScaleManagerV1::interface().name {
+            self.fractional = Some(registry.bind(name, 1, qh, ()));
+        } else if interface == WpViewporter::interface().name {
+            self.viewporter = Some(registry.bind(name, 1, qh, ()));
         }
     }
 
@@ -80,7 +91,8 @@ impl ScaleManager {
         D: Dispatch<WpFractionalScaleV1, ScaleData> + Dispatch<WpViewport, ()> + 'static,
     {
         let steps = Arc::new(AtomicU32::new(STEPS));
-        let objects = self.globals.as_ref().map(|(manager, viewporter)| {
+        let objects = self.fractional.as_ref().zip(self.viewporter.as_ref());
+        let objects = objects.map(|(manager, viewporter)| {
             let data = ScaleData {
                 surface: surface.clone(),
                 steps: Arc::clone(&steps),

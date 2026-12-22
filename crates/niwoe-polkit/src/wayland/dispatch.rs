@@ -26,11 +26,19 @@ impl Dispatch<wl_registry::WlRegistry, ()> for AppState {
                 "zwlr_layer_shell_v1" => {
                     state.layer_shell = Some(registry.bind(name, version.min(4), qh, ()));
                 }
-                _ => {}
+                other => state.scales.global(registry, name, other, qh),
             }
         }
     }
 }
+
+impl ScaleHandler for AppState {
+    fn surface_scale_changed(&mut self, qh: &QueueHandle<Self>, _: &wl_surface::WlSurface) {
+        self.draw(qh);
+    }
+}
+
+niwoe_sys::delegate_hidpi!(AppState);
 
 // ── Seat / Keyboard ─────────────────────────────────────────────────────────
 

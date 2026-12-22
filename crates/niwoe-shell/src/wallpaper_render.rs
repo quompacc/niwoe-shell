@@ -18,6 +18,7 @@ pub(crate) struct Size {
     pub(crate) height: u32,
     /// The strip at the top behind the bar.
     pub(crate) bar_height: u32,
+    pub(crate) scale: niwoe_ui::Scale,
 }
 
 /// What to draw, and for which screens.
@@ -151,6 +152,7 @@ mod tests {
                     width: 1920,
                     height: 1080,
                     bar_height: niwoe_tokens::Panel::DEFAULT.window_reservation(),
+                    scale: niwoe_ui::Scale::ONE,
                 }],
                 background: Color::rgb(0, 0, 0),
                 login: false,

@@ -160,5 +160,6 @@ fn screen_size(
         width: scale.len(desktop.width),
         height: scale.len(desktop.height),
         bar_height: scale.len(niwoe_tokens::Panel::DEFAULT.window_reservation()),
+        scale,
     }
 }
