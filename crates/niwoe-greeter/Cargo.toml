@@ -12,6 +12,7 @@ name = "niwoe-greeter"
 path = "src/main.rs"
 
 [dependencies]
+niwoe-i18n = { path = "../niwoe-i18n" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-guard = { path = "../niwoe-guard" }
 niwoe-niri = { path = "../niwoe-niri" }

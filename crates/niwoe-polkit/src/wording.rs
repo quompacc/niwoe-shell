@@ -14,6 +14,8 @@
 //! test holds them to the file). A message that does not match is shown as
 //! it is, under a general title.
 
+use niwoe_i18n::{mark, t, tr};
+
 const INSTALL: &str = "org.niwoe.packages.install";
 const REMOVE: &str = "org.niwoe.packages.remove";
 const UPDATE: &str = "org.niwoe.packages.update";
@@ -42,10 +44,10 @@ const REMOVE_MESSAGES: [(&str, &str); 2] = [
 ];
 
 /// Title of an action this agent knows nothing about.
-pub const GENERAL_TITLE: &str = "Passwort erforderlich";
+pub const GENERAL_TITLE: &str = mark!("Password required");
 /// Shown when polkit brings no message.
 pub const GENERAL_MESSAGE: &str =
-    "Für diese Änderung am System ist das Passwort eines Administrators nötig.";
+    mark!("This change to the system needs an administrator's password.");
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Wording {
@@ -61,34 +63,33 @@ pub fn describe(
     message: &str,
     name_of: impl Fn(&str) -> Option<String>,
 ) -> Wording {
-    let (verb, templates, sentence) = match action_id {
+    let install = action_id == INSTALL;
+    let (templates, sentence) = match action_id {
         INSTALL => (
-            "installieren",
             &INSTALL_MESSAGES,
-            "Zum Installieren ist das Passwort eines Administrators nötig.",
+            t!("Installing needs an administrator's password."),
         ),
         REMOVE => (
-            "entfernen",
             &REMOVE_MESSAGES,
-            "Zum Entfernen samt allem, was nur dafür gebraucht wurde, ist das Passwort eines Administrators nötig.",
+            t!("Removing it along with anything needed only for it needs an administrator's password."),
         ),
         UPDATE => {
             return own(
-                "Aktualisierungen installieren",
-                "Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.",
+                t!("Install updates"),
+                t!("Installing updates needs an administrator's password."),
             )
         }
         // polkit's message names the time of the snapshot.
         ROLLBACK => {
             return Wording {
-                title: "Snapshot wiederherstellen".into(),
+                title: t!("Restore snapshot").into(),
                 paragraphs: vec![shown_message(message)],
             }
         }
         REFRESH => {
             return own(
-                "Nach Aktualisierungen suchen",
-                "Zum Suchen nach Aktualisierungen ist eine Anmeldung nötig.",
+                t!("Check for updates"),
+                t!("Checking for updates needs authentication."),
             )
         }
         _ => return foreign(message),
@@ -99,23 +100,43 @@ pub fn describe(
         .filter(|names| !names.trim().is_empty())
     else {
         return Wording {
-            title: format!("Programme {verb}"),
+            title: apps_title(install).into(),
             paragraphs: vec![shown_message(message)],
         };
     };
     let (total, single) = count(names);
     let title = match single {
-        Some(name) => format!("{} {verb}", name_of(name).unwrap_or_else(|| name.into())),
-        None if total > 1 => format!("{total} Programme {verb}"),
-        None => format!("Programme {verb}"),
+        Some(name) => {
+            let name = name_of(name).unwrap_or_else(|| name.into());
+            if install {
+                t!("Install {name}", name = name)
+            } else {
+                t!("Remove {name}", name = name)
+            }
+        }
+        None if total > 1 && install => t!("Install {count} apps", count = total),
+        None if total > 1 => t!("Remove {count} apps", count = total),
+        None => apps_title(install).into(),
     };
-    let label = if single.is_some() { "Paket" } else { "Pakete" };
+    let label = if single.is_some() {
+        t!("Package")
+    } else {
+        t!("Packages")
+    };
     Wording {
         title,
         paragraphs: vec![
             sentence.into(),
             format!("{label}: {}", crate::details::sanitize(names)),
         ],
+    }
+}
+
+fn apps_title(install: bool) -> &'static str {
+    if install {
+        t!("Install apps")
+    } else {
+        t!("Remove apps")
     }
 }
 
@@ -151,7 +172,7 @@ fn own(title: &str, sentence: &str) -> Wording {
 /// Another program's action: a general title and polkit's message.
 fn foreign(message: &str) -> Wording {
     Wording {
-        title: GENERAL_TITLE.into(),
+        title: tr(GENERAL_TITLE).into(),
         paragraphs: vec![shown_message(message)],
     }
 }
@@ -160,7 +181,7 @@ fn foreign(message: &str) -> Wording {
 fn shown_message(message: &str) -> String {
     let message = crate::details::sanitize(message);
     if message.trim().is_empty() {
-        GENERAL_MESSAGE.to_string()
+        tr(GENERAL_MESSAGE).to_string()
     } else {
         message
     }

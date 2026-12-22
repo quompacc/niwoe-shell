@@ -1,5 +1,6 @@
 //! The path bar's steps and the names of places.
 
+use niwoe_i18n::t;
 use std::path::{Path, PathBuf};
 
 use niwoe_tokens::FileDialog;
@@ -16,10 +17,10 @@ pub struct Crumb {
     pub rect: Rect,
 }
 
-/// What the place of `dir` is called: "Persönlicher Ordner" for home.
+/// What the place of `dir` is called: t!("Home folder") for home.
 pub fn place_name(dir: &Path, home: &Path) -> String {
     if dir == home {
-        return "Persönlicher Ordner".into();
+        return t!("Home folder").into();
     }
     dir.file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -32,7 +33,7 @@ pub fn place_name(dir: &Path, home: &Path) -> String {
 pub fn crumbs(dir: &Path, home: &Path, bar: Rect) -> Vec<Crumb> {
     let mut steps: Vec<(Box<str>, PathBuf)> = Vec::new();
     let rest = if !home.as_os_str().is_empty() && dir.starts_with(home) {
-        steps.push(("Persönlicher Ordner".into(), home.to_path_buf()));
+        steps.push((t!("Home folder").into(), home.to_path_buf()));
         dir.strip_prefix(home).unwrap_or(Path::new(""))
     } else {
         steps.push(("/".into(), PathBuf::from("/")));

@@ -6,6 +6,7 @@
 
 mod app;
 
+use niwoe_i18n::t;
 use std::io::Write;
 use std::process::ExitCode;
 
@@ -43,15 +44,15 @@ fn parse_args(args: &[String]) -> Result<Args, String> {
             "--start" => {
                 let word = it
                     .next()
-                    .ok_or("--start braucht area, screen oder window")?;
-                out.start = match Start::parse(word).ok_or(format!("unbekannt: {word}"))? {
+                    .ok_or(t!("--start needs area, screen or window"))?;
+                out.start = match Start::parse(word).ok_or(t!("unknown: {word}", word = word))? {
                     Start::Area => Target::Area,
                     Start::Screen => Target::Screen,
                     Start::Window => Target::Window,
                 };
             }
             "--standalone" => out.standalone = true,
-            other => return Err(format!("unbekanntes Argument: {other}")),
+            other => return Err(t!("unknown argument: {word}", word = other)),
         }
     }
     Ok(out)

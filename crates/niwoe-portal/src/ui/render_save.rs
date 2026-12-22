@@ -4,6 +4,7 @@
 //! in the note, a state instead of the files, the question before
 //! overwriting.
 
+use niwoe_i18n::{mark, t, tr};
 use niwoe_scene::draw::{line_height, symbol, text, text_centered};
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, Elevation, FileDialog, Palette};
@@ -21,16 +22,16 @@ const D: FileDialog = FileDialog::DEFAULT;
 
 type Hint = (&'static [&'static str], &'static str);
 const SAVE_HINTS: [Hint; 4] = [
-    (&["Enter"], "Speichern"),
-    (&["Tab"], "Zur Liste"),
-    (&["Strg", "Umschalt", "N"], "Neuer Ordner"),
-    (&["Esc"], "Abbrechen"),
+    (&["Enter"], mark!("Save")),
+    (&["Tab"], mark!("To the list")),
+    (&[mark!("Ctrl"), mark!("Shift"), "N"], mark!("New folder")),
+    (&["Esc"], mark!("Cancel")),
 ];
 const FOLDER_HINTS: [Hint; 4] = [
-    (&["Enter"], "Ordner öffnen"),
-    (&["Strg", "Enter"], "Wählen"),
-    (&["Rück"], "Eine Ebene hoch"),
-    (&["Esc"], "Abbrechen"),
+    (&["Enter"], mark!("Open folder")),
+    (&[mark!("Ctrl"), "Enter"], mark!("Select")),
+    (&[mark!("Backspace##short")], mark!("One level up")),
+    (&["Esc"], mark!("Cancel")),
 ];
 
 /// The hints of saving and choosing a folder; false for opening.
@@ -38,7 +39,7 @@ pub fn hints(out: &mut PixmapMut, p: Palette, dialog: &Dialog) -> bool {
     let r = dialog.layout.hints;
     match dialog.purpose {
         Purpose::Open => return false,
-        // Without "Neuer Ordner" (read only), without its hint.
+        // Without mark!("New folder") (read only), without its hint.
         Purpose::Save if dialog.layout.new_folder.w <= 0.0 => {
             let hints = [SAVE_HINTS[0], SAVE_HINTS[1], SAVE_HINTS[3]];
             paint::hints(out, p, r, &hints)
@@ -87,7 +88,7 @@ fn paint_mark(p: Palette) -> Color {
     }
 }
 
-/// "Name", the field and the type pill.
+/// t!("Name"), the field and the type pill.
 pub fn name_row(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let r = dialog.name_rect;
     if r.w <= 0.0 {
@@ -95,7 +96,7 @@ pub fn name_row(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     }
     let p = style.palette;
     let row = dialog.layout.name_row;
-    text_in(out, "Name", D.body_size, row, 0.0, p.text_dim);
+    text_in(out, t!("Name"), D.body_size, row, 0.0, p.text_dim);
     round_fill(out, r, r.h / 2.0, FileDialog::fill(p));
     let focused = dialog.name_focus
         && dialog.confirm.is_none()
@@ -161,7 +162,7 @@ pub fn name_row(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     }
 }
 
-/// "Neuer Ordner" in the toolbar.
+/// mark!("New folder") in the toolbar.
 pub fn new_folder_button(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let r = dialog.layout.new_folder;
     if r.w <= 0.0 {
@@ -175,7 +176,7 @@ pub fn new_folder_button(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let x = r.x + D.button_pad as f32;
     symbol(out, Symbol::FolderPlus, p.text, D.crumb_icon, x, r.middle());
     let dx = D.button_pad as f32 + D.crumb_icon as f32 + D.card_pad as f32;
-    text_in(out, NEW_FOLDER, D.body_size, r, dx, p.text);
+    text_in(out, tr(NEW_FOLDER), D.body_size, r, dx, p.text);
 }
 
 /// The row of a folder being named, above the files.
@@ -197,7 +198,7 @@ pub fn new_folder_row(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let note = dialog
         .new_folder_error
         .as_deref()
-        .unwrap_or("Enter legt an, Esc bricht ab");
+        .unwrap_or(t!("Enter creates, Esc cancels"));
     let ink = if dialog.new_folder_error.is_some() {
         p.error
     } else {
@@ -328,7 +329,7 @@ pub fn target(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     }
     if !f.files.is_empty() {
         y += D.row_pad as f32;
-        let caps = format!("DATEIEN · {}", f.files.len());
+        let caps = t!("FILES · {count}", count = f.files.len());
         text(out, &caps, D.caps_size, inner.x, y, p.text_dim);
         y += line_height(D.caps_size) + D.caps_below as f32;
         let lh = line_height(D.small_size) + D.row_gap as f32;
@@ -430,9 +431,16 @@ pub fn confirm(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
             let back = state_fill(p, false, hover, pressed).unwrap_or(FileDialog::fill(p));
             round_fill(out, r, r.h / 2.0, back);
             let top = r.y + (r.h - line_height(D.body_size)) / 2.0;
-            text_centered(out, LABELS[i], D.body_size, r.x + r.w / 2.0, top, p.error);
+            text_centered(
+                out,
+                tr(LABELS[i]),
+                D.body_size,
+                r.x + r.w / 2.0,
+                top,
+                p.error,
+            );
         } else {
-            paint::pill(out, p, r, LABELS[i], i == KEEP, true, hover, pressed);
+            paint::pill(out, p, r, tr(LABELS[i]), i == KEEP, true, hover, pressed);
         }
         if c.focus == i {
             paint::focus_ring(out, p, r, r.h / 2.0);

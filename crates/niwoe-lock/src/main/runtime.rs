@@ -89,7 +89,7 @@ fn run_lock() -> u8 {
     };
     state.locked_since = state
         .clock
-        .map(|now| format!("Gesperrt seit {}", now.time()))
+        .map(|now| niwoe_i18n::t!("Locked since {time}", time = now.time()))
         .unwrap_or_default();
     let timer = clock::MinuteTimer::new()
         .inspect_err(|error| tracing::warn!("no clock timer: {error}"))

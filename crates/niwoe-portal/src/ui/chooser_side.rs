@@ -9,6 +9,7 @@ use crate::files::choices::Choices;
 use crate::files::install::Step;
 use crate::files::worker::Job;
 use crate::portal::Answer;
+use niwoe_i18n::t;
 
 /// A program's icon in `window`, in physical pixels.
 fn app_icon_size(window: &Window) -> u32 {
@@ -115,7 +116,7 @@ impl Ui {
                         .as_deref_mut()
                         .and_then(|c| c.installing.as_mut())
                     {
-                        let error = "Das Programm öffnet diesen Typ nicht.";
+                        let error = t!("The app does not open this type.");
                         x.set(1.0, true, Some(error.into()));
                     }
                 }
@@ -149,7 +150,7 @@ impl Ui {
             Step::Done { ok: false, detail } => {
                 tracing::info!(id, package = %x.package, %detail, "not installed");
                 let error = if detail.is_empty() {
-                    "Nicht installiert.".into()
+                    t!("Not installed.").into()
                 } else {
                     detail
                 };

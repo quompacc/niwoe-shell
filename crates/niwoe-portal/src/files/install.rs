@@ -3,6 +3,7 @@
 //! asks for the password. A thread of its own follows the service's
 //! signals (no polling) and reports steps to the window side.
 
+use niwoe_i18n::t;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use zbus::export::futures_core::Stream;
 use zbus::{fdo, Connection, MatchRule, MessageStream};
@@ -65,7 +66,7 @@ fn failed(detail: &str) -> Step {
 async fn run(window: u32, package: &str, done: &Sender<Done>) -> Step {
     let conn = match Connection::system().await {
         Ok(conn) => conn,
-        Err(e) => return failed(&format!("Systembus: {e}")),
+        Err(e) => return failed(&t!("System bus: {error}", error = e)),
     };
     // Subscribed before the call, so no signal of the work is missed.
     let rule = MatchRule::builder()
@@ -103,7 +104,7 @@ async fn run(window: u32, package: &str, done: &Sender<Done>) -> Step {
         Err(_) => None,
     };
     let Some(owner) = owner else {
-        return failed("Paketdienst nicht erreichbar");
+        return failed(t!("Package service not reachable"));
     };
     while let Some(message) = next(&mut stream).await {
         let Ok(message) = message else { continue };
@@ -140,7 +141,7 @@ async fn run(window: u32, package: &str, done: &Sender<Done>) -> Step {
             _ => {}
         }
     }
-    failed("Paketdienst beendet")
+    failed(t!("Package service ended"))
 }
 
 async fn next<S: Stream + Unpin>(stream: &mut S) -> Option<S::Item> {

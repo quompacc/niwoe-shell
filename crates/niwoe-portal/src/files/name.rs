@@ -3,6 +3,7 @@
 //! free name for "Beide behalten" ("Bericht (2).odt").
 
 use super::filter::{Filter, Rule};
+use niwoe_i18n::t;
 
 /// What keeps a typed name from being saved.
 #[derive(Debug, Clone, PartialEq)]
@@ -20,12 +21,15 @@ impl Problem {
     /// The hint under the files, with `name` as typed.
     pub fn text(&self, name: &str) -> String {
         match self {
-            Problem::Empty => "Gib einen Namen ein.".into(),
+            Problem::Empty => t!("Enter a name.").into(),
             Problem::Slash(s) => {
-                format!("Ein Name darf kein „/“ enthalten. Vorschlag: „{s}“.")
+                t!(
+                    "A name must not contain “/”. Suggestion: “{name}”.",
+                    name = s
+                )
             }
-            Problem::Dots => format!("„{name}“ ist kein Name für eine Datei."),
-            Problem::TooLong(_) => "Der Name ist zu lang. Vorschlag: gekürzt.".into(),
+            Problem::Dots => t!("“{name}” is not a name for a file.", name = name),
+            Problem::TooLong(_) => t!("The name is too long. Suggestion: shortened.").into(),
         }
     }
 
@@ -140,9 +144,9 @@ pub fn keep_both(name: &str, taken: impl Fn(&str) -> bool) -> String {
         .unwrap_or_else(|| name.to_owned())
 }
 
-/// The first of "Neuer Ordner", "Neuer Ordner 2", … that is free.
+/// The first of t!("New folder"), "Neuer Ordner 2", … that is free.
 pub fn new_folder(taken: impl Fn(&str) -> bool) -> String {
-    let base = "Neuer Ordner";
+    let base = t!("New folder");
     if !taken(base) {
         return base.into();
     }

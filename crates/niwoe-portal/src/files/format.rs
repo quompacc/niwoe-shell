@@ -2,14 +2,16 @@
 //! the draft): "712 kB", "2,4 MB", "Heute, 09:12", "12.11.2026",
 //! "8 Objekte".
 
+use niwoe_i18n::t;
+
 /// A size in bytes, in decimal units with one decimal under ten.
 pub fn size(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["kB", "MB", "GB", "TB", "PB"];
     if bytes < 1000 {
         return if bytes == 1 {
-            "1 Byte".into()
+            t!("1 byte").into()
         } else {
-            format!("{bytes} Bytes")
+            t!("{count} bytes", count = bytes)
         };
     }
     let mut value = bytes as f64 / 1000.0;
@@ -19,7 +21,7 @@ pub fn size(bytes: u64) -> String {
         unit += 1;
     }
     if value < 9.95 {
-        format!("{:.1} {}", value, UNITS[unit]).replace('.', ",")
+        format!("{} {}", niwoe_i18n::decimal(value, 1), UNITS[unit])
     } else {
         format!("{:.0} {}", value, UNITS[unit])
     }
@@ -28,9 +30,9 @@ pub fn size(bytes: u64) -> String {
 /// How many things a folder holds.
 pub fn count(n: u32) -> String {
     match n {
-        0 => "leer".into(),
-        1 => "1 Objekt".into(),
-        n => format!("{n} Objekte"),
+        0 => t!("empty").into(),
+        1 => t!("1 item").into(),
+        n => t!("{count} items", count = n),
     }
 }
 
@@ -76,9 +78,9 @@ pub fn date(when: Option<Local>, now: Option<Local>) -> String {
     };
     let days_ago = now.map(|now| now.days - when.days);
     match days_ago {
-        Some(0) => format!("Heute, {:02}:{:02}", when.hour, when.minute),
-        Some(1) => format!("Gestern, {:02}:{:02}", when.hour, when.minute),
-        _ => format!("{:02}.{:02}.{}", when.day, when.month, when.year),
+        Some(0) => format!("{}, {:02}:{:02}", t!("Today"), when.hour, when.minute),
+        Some(1) => format!("{}, {:02}:{:02}", t!("Yesterday"), when.hour, when.minute),
+        _ => niwoe_i18n::date(when.year, when.month, when.day),
     }
 }
 

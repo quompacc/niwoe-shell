@@ -8,6 +8,7 @@ edition = "2021"
 # behind them, the clock, the keymap and the keyboard layout's name, and
 # the drawing of the clock, the glass card and the footer pills.
 [dependencies]
+niwoe-i18n = { path = "../niwoe-i18n" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-freetype = { path = "../niwoe-freetype" }
 niwoe-sys = { path = "../niwoe-sys" }

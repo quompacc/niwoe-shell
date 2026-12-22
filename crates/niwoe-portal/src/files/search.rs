@@ -2,6 +2,7 @@
 //! the matching and the second line of a hit. The walk itself runs on the
 //! file worker.
 
+use niwoe_i18n::t;
 use std::path::Path;
 
 /// The bytes of `name` where `query` (already lower case) is found,
@@ -32,10 +33,10 @@ fn match_at(name: &str, query: &str) -> Option<usize> {
 }
 
 /// The folder `dir` for the second line: "Dokumente › Haushalt" below
-/// the home folder, "Persönlicher Ordner" for it, else the path.
+/// the home folder, t!("Home folder") for it, else the path.
 pub fn place(dir: &Path, home: &Path) -> String {
     if dir == home {
-        return "Persönlicher Ordner".into();
+        return t!("Home folder").into();
     }
     match dir.strip_prefix(home) {
         Ok(rest) => rest

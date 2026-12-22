@@ -2,6 +2,7 @@
 //! folder, no access, a folder (or stick) that went away. An icon tile,
 //! a title, a few lines and the ways out.
 
+use niwoe_i18n::t;
 use std::path::Path;
 
 use niwoe_tokens::FileDialog;
@@ -47,40 +48,38 @@ impl Hold {
     pub fn of(browser: &Browser, home: &Path, saving: bool) -> Option<Hold> {
         let name = place_name(&browser.dir, home);
         let back = if browser.can_go_back() {
-            ("Zurück", Fix::Back)
+            (t!("Back"), Fix::Back)
         } else {
-            ("Persönlicher Ordner", Fix::Home)
+            (t!("Home folder"), Fix::Home)
         };
         let (icon, warn, title, text, buttons) = match &browser.error {
             Some(Failure::Denied) => (
                 Symbol::Lock,
                 false,
-                format!("Kein Zugriff auf „{name}“"),
-                "Dieser Ordner gehört einem anderen Benutzer. NIWOE fragt hier nicht nach \
-                 einem Passwort: Ein Programm bekommt nur, was du ihm gibst."
+                t!("No access to “{name}”", name = name),
+                t!("This folder belongs to another user. NIWOE does not ask for a password here: an app only gets what you give it.")
                     .to_owned(),
                 vec![back],
             ),
             Some(Failure::Gone) if removable(&browser.dir) => (
                 Symbol::Warning,
                 true,
-                "Der USB-Stick ist nicht mehr da".to_owned(),
-                "Er wurde entfernt, während der Ordner offen war. Steck ihn wieder ein oder \
-                 wähle einen anderen Ort."
+                t!("The USB stick is gone").to_owned(),
+                t!("It was removed while the folder was open. Plug it in again or choose another place.")
                     .to_owned(),
                 vec![
-                    ("Erneut versuchen", Fix::Retry),
-                    ("Persönlicher Ordner", Fix::Home),
+                    (t!("Try again"), Fix::Retry),
+                    (t!("Home folder"), Fix::Home),
                 ],
             ),
             Some(Failure::Gone) => (
                 Symbol::Warning,
                 true,
-                format!("„{name}“ gibt es nicht mehr"),
-                "Der Ordner wurde gelöscht oder verschoben.".to_owned(),
+                t!("“{name}” no longer exists", name = name),
+                t!("The folder was deleted or moved.").to_owned(),
                 vec![
-                    ("Erneut versuchen", Fix::Retry),
-                    ("Persönlicher Ordner", Fix::Home),
+                    (t!("Try again"), Fix::Retry),
+                    (t!("Home folder"), Fix::Home),
                 ],
             ),
             Some(Failure::Other(_)) => return None,
@@ -91,57 +90,55 @@ impl Hold {
                 };
                 let wide = root == home;
                 let place = if wide {
-                    "im persönlichen Ordner".to_owned()
+                    t!("in the home folder").to_owned()
                 } else {
-                    format!("in „{}“ und seinen Unterordnern", place_name(root, home))
+                    t!("in “{name}” and its subfolders", name = place_name(root, home))
                 };
                 let hidden = if browser.show_hidden {
                     ""
                 } else {
-                    " Versteckte Dateien sind nicht dabei."
+                    t!(" Hidden files are not included.")
                 };
                 let mut buttons = Vec::new();
                 if !wide {
-                    buttons.push(("Im persönlichen Ordner suchen", Fix::Widen));
+                    buttons.push((t!("Search the home folder"), Fix::Widen));
                 }
-                buttons.push(("Suche leeren", Fix::Clear));
+                buttons.push((t!("Clear search"), Fix::Clear));
                 (
                     Symbol::Search,
                     false,
-                    format!("Nichts gefunden für „{text}“"),
-                    format!("Gesucht in Namen {place}.{hidden}"),
+                    t!("Nothing found for “{text}”", text = text),
+                    t!("Searched names {place}.{hidden}", place = place, hidden = hidden),
                     buttons,
                 )
             }
             None if browser.view == View::Recent => (
                 Symbol::History,
                 false,
-                "Noch nichts verwendet".to_owned(),
-                "Hier stehen Dateien, die du zuletzt geöffnet oder gespeichert hast.".to_owned(),
-                vec![("Persönlicher Ordner", Fix::Home)],
+                t!("Nothing used yet").to_owned(),
+                t!("Files you opened or saved recently appear here.").to_owned(),
+                vec![(t!("Home folder"), Fix::Home)],
             ),
             None if browser.filtered_out > 0 => return None,
             None => {
                 let text = match (saving, browser.folders_only) {
                     (_, true) => {
-                        "Hier gibt es keine Ordner. Mit „Neuer Ordner“ legst du einen \
-                                  an, oder du wählst diesen."
+                        t!("There are no folders here. “New folder” creates one, or you choose this one.")
                     }
                     (true, false) => {
-                        "Hier liegt noch nichts. Mit „Neuer Ordner“ oder beim \
-                                      Speichern kommt etwas hinein."
+                        t!("There is nothing here yet. “New folder” or saving puts something in.")
                     }
-                    (false, false) => "Hier liegt noch nichts.",
+                    (false, false) => t!("There is nothing here yet."),
                 };
                 let buttons = if browser.can_go_back() {
-                    vec![("Zurück", Fix::Back)]
+                    vec![(t!("Back"), Fix::Back)]
                 } else {
                     Vec::new()
                 };
                 (
                     Symbol::Folder,
                     false,
-                    "Dieser Ordner ist leer".to_owned(),
+                    t!("This folder is empty").to_owned(),
                     text.to_owned(),
                     buttons,
                 )

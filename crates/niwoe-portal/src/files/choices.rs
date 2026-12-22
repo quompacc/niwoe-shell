@@ -4,6 +4,7 @@
 //! other programs for "Alle Programme zeigen", and when nothing fits,
 //! programs from the store's catalogue.
 
+use niwoe_i18n::t;
 use std::sync::Arc;
 
 use niwoe_mime::Associations;
@@ -54,7 +55,7 @@ impl Choices {
     /// singular).
     pub fn files(&self) -> String {
         if self.short != self.kind && !self.short.is_empty() {
-            format!("{}-Dateien", self.short)
+            t!("{kind} files", kind = self.short)
         } else {
             self.kind.clone()
         }
@@ -116,7 +117,7 @@ pub fn build(
             if !note.is_empty() {
                 note.push_str(" · ");
             }
-            note.push_str(&format!("Standard für {short}"));
+            note.push_str(&t!("Default for {kind}", kind = short));
         }
         Some(Program {
             id: bare(&app.id).to_owned(),

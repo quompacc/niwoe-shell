@@ -2,6 +2,7 @@
 //! purpose, the state or files in the card, the footer and the name row
 //! with their measured buttons, the filter menu, the question.
 
+use niwoe_i18n::tr;
 use niwoe_tokens::FileDialog;
 
 use super::content::{Columns, Content};
@@ -27,7 +28,7 @@ pub fn pill_width(name: &str) -> f32 {
 
 /// "Neuer Ordner" with its symbol.
 pub fn new_folder_width() -> f32 {
-    measure(NEW_FOLDER, D.body_size)
+    measure(tr(NEW_FOLDER), D.body_size)
         + 2.0 * D.button_pad as f32
         + D.crumb_icon as f32
         + D.card_pad as f32
@@ -87,8 +88,8 @@ impl Dialog {
             pill_width(&self.texts.filter)
         };
         let toggle_w =
-            D.toggle_width as f32 + D.card_pad as f32 * 1.5 + measure(HIDDEN, D.body_size);
-        let cancel_w = measure(CANCEL, D.body_size) + 2.0 * D.button_pad as f32;
+            D.toggle_width as f32 + D.card_pad as f32 * 1.5 + measure(tr(HIDDEN), D.body_size);
+        let cancel_w = measure(tr(CANCEL), D.body_size) + 2.0 * D.button_pad as f32;
         let accept_w = measure(&self.texts.accept, D.body_size) + 2.0 * D.main_button_pad as f32;
         self.footer = self.layout.footer(filter_w, cancel_w, accept_w);
         self.footer.toggle.w = toggle_w;
@@ -101,8 +102,8 @@ impl Dialog {
         if self.browser.view == View::Recent {
             self.crumbs.truncate(1);
             if let Some(c) = self.crumbs.first_mut() {
-                c.label = sidebar::RECENT.into();
-                c.rect.w = niwoe_ui::measure_text(sidebar::RECENT, D.body_size).0 as f32
+                c.label = tr(sidebar::RECENT).into();
+                c.rect.w = niwoe_ui::measure_text(tr(sidebar::RECENT), D.body_size).0 as f32
                     + 2.0 * D.crumb_pad as f32;
                 c.path = self.home.clone();
             }

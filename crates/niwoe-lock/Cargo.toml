@@ -9,6 +9,7 @@ name = "niwoe-lock"
 path = "src/main.rs"
 
 [dependencies]
+niwoe-i18n = { path = "../niwoe-i18n" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-guard = { path = "../niwoe-guard" }
 niwoe-scene = { path = "../niwoe-scene" }

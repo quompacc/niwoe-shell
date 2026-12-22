@@ -2,6 +2,7 @@
 //! in groups (Orte, Lesezeichen, Geräte). Rows are laid out when the
 //! places arrive or the size changes; drawing only reads them.
 
+use niwoe_i18n::{mark, t, tr};
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text};
 use niwoe_scene::Style;
 use niwoe_tokens::FileDialog;
@@ -14,14 +15,14 @@ use crate::files::places::{Kind, Place};
 use crate::files::worker::App;
 
 const D: FileDialog = FileDialog::DEFAULT;
-pub const RECENT: &str = "Zuletzt verwendet";
+pub const RECENT: &str = mark!("Recently used");
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Row {
-    /// The app that asks (mark, name, "wartet auf Auswahl").
+    /// The app that asks (mark, name, t!("is waiting for a choice")).
     App(Rect),
     Caps(&'static str, Rect),
-    /// "Zuletzt verwendet", after the home folder (opening only).
+    /// mark!("Recently used"), after the home folder (opening only).
     Recent(Rect),
     Place(usize, Rect),
 }
@@ -37,9 +38,11 @@ pub fn rows(inner: Rect, app: bool, recent: bool, places: &[Place]) -> Vec<Row> 
     }
     type Member = fn(Kind) -> bool;
     let groups: [(&'static str, Member); 3] = [
-        ("ORTE", |k| !matches!(k, Kind::Bookmark | Kind::Device)),
-        ("LESEZEICHEN", |k| k == Kind::Bookmark),
-        ("GERÄTE", |k| k == Kind::Device),
+        (t!("PLACES"), |k| {
+            !matches!(k, Kind::Bookmark | Kind::Device)
+        }),
+        (t!("BOOKMARKS"), |k| k == Kind::Bookmark),
+        (t!("DEVICES"), |k| k == Kind::Device),
     ];
     let caps_h = line_height(D.caps_size);
     let row_h = D.nav_height as f32;
@@ -93,7 +96,7 @@ pub struct Look<'a> {
     pub app: Option<&'a App>,
     /// The place whose folder is open.
     pub current: Option<usize>,
-    /// "Zuletzt verwendet" is shown.
+    /// mark!("Recently used") is shown.
     pub recent: bool,
     pub hover: Target,
     pub pressed: Target,
@@ -116,7 +119,7 @@ pub fn draw(out: &mut PixmapMut, style: &Style, area: Rect, rows: &[Row], look: 
                 let t = Target::Recent;
                 let on = look.recent;
                 let back = paint::state_fill(p, on, look.hover == t, look.pressed == t);
-                draw_row(out, style, r, back, Symbol::History, RECENT, "");
+                draw_row(out, style, r, back, Symbol::History, tr(RECENT), "");
             }
             Row::Place(i, r) => {
                 let Some(place) = look.places.get(i) else {
@@ -187,7 +190,7 @@ fn draw_app(out: &mut PixmapMut, style: &Style, r: Rect, app: Option<&App>) {
     paint::text_fit(out, &app.name, D.body_size, tx, top, room, p.text);
     text(
         out,
-        "wartet auf Auswahl",
+        t!("is waiting for a choice"),
         D.caption_size,
         tx,
         r.middle(),

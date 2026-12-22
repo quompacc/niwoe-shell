@@ -130,10 +130,8 @@ fn local_time(secs: i64) -> Option<String> {
         return None;
     }
     Some(format!(
-        "{:02}.{:02}.{:04}, {:02}:{:02}",
-        tm.tm_mday,
-        tm.tm_mon + 1,
-        tm.tm_year + 1900,
+        "{}, {:02}:{:02}",
+        niwoe_i18n::date(tm.tm_year + 1900, tm.tm_mon as u32 + 1, tm.tm_mday as u32),
         tm.tm_hour,
         tm.tm_min
     ))

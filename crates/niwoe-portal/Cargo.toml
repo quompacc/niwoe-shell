@@ -13,6 +13,7 @@ name = "xdg-desktop-portal-niwoe"
 path = "src/main.rs"
 
 [dependencies]
+niwoe-i18n = { path = "../niwoe-i18n" }
 # Previews with the decoders the shell already uses (same versions and
 # features): image for PNG/JPEG/WebP, resvg for SVG, png for the text
 # chunks of cached thumbnails.

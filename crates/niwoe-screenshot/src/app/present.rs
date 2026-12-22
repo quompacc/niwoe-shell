@@ -180,7 +180,7 @@ impl App {
                     screen.buffer = Some(buffer);
                 }
                 Err(error) => {
-                    self.fatal = Some(format!("Kein gemeinsamer Speicher: {error}"));
+                    self.fatal = Some(niwoe_i18n::t!("No shared memory: {error}", error = error));
                     self.close_surfaces();
                     return;
                 }

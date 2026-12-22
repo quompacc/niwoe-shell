@@ -15,6 +15,7 @@
 // sharply, so no window can dress up as part of it.
 
 use niwoe_config::ThemeConfig;
+use niwoe_i18n::t;
 use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, text, with_alpha};
 use niwoe_scene::{paint_line, paint_pill, FieldText, Style, Tone};
 use niwoe_tokens::{AuthDialog, Elevation, LockScreen};
@@ -188,7 +189,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     // The password pill and the line below it.
     let field_h = t.field_height as f32;
     let field = if view.password_len == 0 && view.status != Status::Checking {
-        FieldText::Placeholder("Passwort")
+        FieldText::Placeholder(t!("Password"))
     } else {
         FieldText::Dots(view.password_len)
     };
@@ -202,8 +203,8 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     );
     let (line, tone) = match view.status {
         Status::Idle => (view.hint, Tone::Dim),
-        Status::Checking => ("Wird geprüft …", Tone::Dim),
-        Status::Failed => ("Falsches Passwort", Tone::Error),
+        Status::Checking => (t!("Checking …"), Tone::Dim),
+        Status::Failed => (t!("Wrong password"), Tone::Error),
     };
     paint_line(
         out,

@@ -114,7 +114,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                 size,
             } => {
                 if let Some(keymap) = keymap::from_fd(&state.xkb_ctx, &fd, size) {
-                    state.layout = layout_name::german(keymap.layout_get_name(0));
+                    state.layout = layout_name::localized(keymap.layout_get_name(0));
                     state.xkb_state = Some(xkb::State::new(&keymap));
                     state.content_changed();
                 }
@@ -132,7 +132,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                 xkb_state.update_mask(mods_depressed, mods_latched, mods_locked, 0, 0, group);
                 let caps =
                     xkb_state.mod_name_is_active(xkb::MOD_NAME_CAPS, xkb::STATE_MODS_EFFECTIVE);
-                let layout = layout_name::german(xkb_state.get_keymap().layout_get_name(group));
+                let layout = layout_name::localized(xkb_state.get_keymap().layout_get_name(group));
                 if caps != state.view.caps_lock || layout != state.layout {
                     state.view.caps_lock = caps;
                     state.layout = layout;

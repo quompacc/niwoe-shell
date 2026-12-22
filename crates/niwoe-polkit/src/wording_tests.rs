@@ -87,13 +87,13 @@ fn other_actions_keep_polkits_message() {
         "Authentication is needed to run `/usr/bin/true' as the super user",
         minen,
     );
-    assert_eq!(w.title, GENERAL_TITLE);
+    assert_eq!(w.title, niwoe_i18n::tr(GENERAL_TITLE));
     assert_eq!(
         w.paragraphs,
         ["Authentication is needed to run `/usr/bin/true' as the super user"]
     );
     let w = describe("org.example.x", " ", minen);
-    assert_eq!(w.paragraphs, [GENERAL_MESSAGE]);
+    assert_eq!(w.paragraphs, [niwoe_i18n::tr(GENERAL_MESSAGE)]);
     let w = describe("org.example.x", "a\u{202e}b", minen);
     assert_eq!(w.paragraphs, ["a\\u{202e}b"]);
 }

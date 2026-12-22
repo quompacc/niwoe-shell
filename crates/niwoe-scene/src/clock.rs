@@ -2,6 +2,7 @@
 //! that wakes the main loop at the start of every minute (and when the
 //! system clock is set), so an idle screen sleeps in between.
 
+use niwoe_i18n::t;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 
 /// The parts of the local time the lock screen and the login show.
@@ -43,32 +44,37 @@ impl Now {
 
     /// "Samstag, 19. Dezember".
     pub fn date(&self) -> String {
-        const DAYS: [&str; 7] = [
-            "Sonntag",
-            "Montag",
-            "Dienstag",
-            "Mittwoch",
-            "Donnerstag",
-            "Freitag",
-            "Samstag",
+        let days: [&str; 7] = [
+            t!("Sunday"),
+            t!("Monday"),
+            t!("Tuesday"),
+            t!("Wednesday"),
+            t!("Thursday"),
+            t!("Friday"),
+            t!("Saturday"),
         ];
-        const MONTHS: [&str; 12] = [
-            "Januar",
-            "Februar",
-            "März",
-            "April",
-            "Mai",
-            "Juni",
-            "Juli",
-            "August",
-            "September",
-            "Oktober",
-            "November",
-            "Dezember",
+        let months: [&str; 12] = [
+            t!("January"),
+            t!("February"),
+            t!("March"),
+            t!("April"),
+            t!("May"),
+            t!("June"),
+            t!("July"),
+            t!("August"),
+            t!("September"),
+            t!("October"),
+            t!("November"),
+            t!("December"),
         ];
-        let day = DAYS.get(self.weekday as usize).copied().unwrap_or("");
-        let month = MONTHS.get(self.month as usize).copied().unwrap_or("");
-        format!("{day}, {}. {month}", self.day)
+        let day = days.get(self.weekday as usize).copied().unwrap_or("");
+        let month = months.get(self.month as usize).copied().unwrap_or("");
+        t!(
+            "{weekday}, {day} {month}",
+            weekday = day,
+            day = self.day,
+            month = month
+        )
     }
 }
 

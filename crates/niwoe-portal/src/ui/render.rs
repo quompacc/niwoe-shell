@@ -3,6 +3,7 @@
 //! with the close button, the toolbar, the card with the files (see
 //! `render_files.rs`), the key hints and the footer. Pure, no Wayland.
 
+use niwoe_i18n::{mark, tr};
 use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, with_alpha};
 use niwoe_scene::Style;
 use niwoe_tokens::{Controls, FileDialog};
@@ -24,18 +25,18 @@ const D: FileDialog = FileDialog::DEFAULT;
 
 /// Hints under the list and under the grid (draft boards 01 and 02).
 const LIST_HINTS: [(&[&str], &str); 4] = [
-    (&["Leertaste"], "Vorschau"),
-    (&["Strg", "L"], "Ort eintippen"),
-    (&["Strg", "H"], "Versteckte"),
-    (&["Esc"], "Abbrechen"),
+    (&[mark!("Space")], mark!("Preview")),
+    (&[mark!("Ctrl"), "L"], mark!("Type a location")),
+    (&[mark!("Ctrl"), "H"], mark!("Hidden files##hint")),
+    (&["Esc"], mark!("Cancel")),
 ];
-const MANY_HINT: (&[&str], &str) = (&["Strg", "Klick"], "Mehrere wählen");
+const MANY_HINT: (&[&str], &str) = (&[mark!("Ctrl"), mark!("Click")], mark!("Select several"));
 const GRID_HINTS: [(&[&str], &str); 5] = [
-    (&["Leertaste"], "Vorschau"),
-    (&["Pfeile"], "Bewegen"),
-    (&["Enter"], "Öffnen"),
-    (&["Strg", "1"], "Liste"),
-    (&["Strg", "2"], "Raster"),
+    (&[mark!("Space")], mark!("Preview")),
+    (&[mark!("Arrows")], mark!("Move")),
+    (&["Enter"], mark!("Open")),
+    (&[mark!("Ctrl"), "1"], mark!("List")),
+    (&[mark!("Ctrl"), "2"], mark!("Grid")),
 ];
 
 /// What a frame needs besides the dialog.
@@ -385,14 +386,14 @@ fn footer(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let t = f.toggle;
     paint::switch(out, p, t.x, t.middle(), dialog.browser.show_hidden);
     let label_x = D.toggle_width as f32 + D.card_pad as f32 * 1.5;
-    text_in(out, HIDDEN, D.small_size, t, label_x, p.text);
+    text_in(out, tr(HIDDEN), D.small_size, t, label_x, p.text);
     let hover = |target| dialog.hover == target;
     let pressed = |target| dialog.pressed == target;
     paint::pill(
         out,
         p,
         f.cancel,
-        CANCEL,
+        tr(CANCEL),
         false,
         true,
         hover(Target::Cancel),

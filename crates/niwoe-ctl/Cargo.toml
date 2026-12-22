@@ -6,4 +6,5 @@ edition = "2021"
 
 # Standard library only: niri key bindings start this for every key press.
 [dependencies]
+niwoe-i18n = { path = "../niwoe-i18n" }
 libc = "0.2"

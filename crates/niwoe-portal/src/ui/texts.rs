@@ -1,6 +1,7 @@
 //! The texts that follow the dialog's state: the main button, the
 //! filter, the note under the files, the facts beside them.
 
+use niwoe_i18n::t;
 use std::sync::Arc;
 
 use super::crumbs::place_name;
@@ -52,8 +53,8 @@ impl Dialog {
         let b = &self.browser;
         let t = &mut self.texts;
         let count = b.accept_count();
-        t.accept = if count > 1 && self.label == "Öffnen" {
-            format!("{count} öffnen")
+        t.accept = if count > 1 && self.label == t!("Open") {
+            t!("Open {count}", count = count)
         } else if count > 1 {
             format!("{} ({count})", self.label)
         } else {
@@ -63,9 +64,9 @@ impl Dialog {
         match &self.purpose {
             Purpose::Open => {}
             Purpose::Folder => {
-                if self.label == "Auswählen" {
+                if self.label == t!("Choose") {
                     let target = t.target.as_ref().map_or("", |f| f.name.as_str());
-                    t.accept = format!("„{target}“ wählen");
+                    t.accept = t!("Choose “{name}”", name = target);
                 }
                 t.accept_on = b.error.is_none();
             }
@@ -78,7 +79,7 @@ impl Dialog {
             .filter
             .and_then(|i| b.filters.get(i))
             .map(|f| f.name.clone())
-            .unwrap_or_else(|| "Alle Dateien".into());
+            .unwrap_or_else(|| t!("All files").into());
         if let Some(ext) = ext.filter(|e| !t.filter.contains(e.as_str())) {
             t.filter = format!("{} ({ext})", t.filter);
         }
@@ -89,22 +90,30 @@ impl Dialog {
         } else if b.error.is_some() || self.hold.is_some() {
             String::new()
         } else if b.loading && b.visible.is_empty() {
-            "Wird gelesen …".into()
+            t!("Reading …").into()
         } else if b.filtered_out > 0 {
             let n = b.filtered_out;
-            let files = if n == 1 { "Datei ist" } else { "Dateien sind" };
-            format!("{n} {files} durch den Filter „{}“ ausgeblendet.", t.filter)
+            if n == 1 {
+                t!(
+                    "1 file is hidden by the filter “{filter}”.",
+                    filter = t.filter
+                )
+            } else {
+                t!(
+                    "{count} files are hidden by the filter “{filter}”.",
+                    count = n,
+                    filter = t.filter
+                )
+            }
         } else {
             match self.purpose {
                 Purpose::Open => String::new(),
                 Purpose::Save => {
-                    "Vorhandene Dateien sind blasser: Ein Klick übernimmt den Namen.".into()
+                    t!("Existing files are paler: a click takes over the name.").into()
                 }
-                Purpose::Folder => "Hier werden nur Ordner gezeigt. Doppelklick öffnet einen \
-                                    Ordner, „Wählen“ nimmt den markierten."
+                Purpose::Folder => t!("Only folders are shown here. A double click opens a folder, “Choose” takes the selected one.")
                     .into(),
-                Purpose::SaveMany(_) => "Hier werden nur Ordner gezeigt. Doppelklick öffnet \
-                                         einen Ordner; ohne Markierung gilt der offene."
+                Purpose::SaveMany(_) => t!("Only folders are shown here. A double click opens a folder; with none selected, the open one is used.")
                     .into(),
             }
         };
@@ -113,10 +122,14 @@ impl Dialog {
             .iter()
             .filter(|&&i| !b.entries[i as usize].dir)
             .count();
-        t.files_caps = format!("DATEIEN · {files}");
+        t.files_caps = t!("FILES · {count}", count = files);
         let (n, size) = b.chosen_sum();
         t.summary = if n > 1 {
-            format!("{n} ausgewählt · zusammen {}", format::size(size))
+            t!(
+                "{count} selected · {size} in total",
+                count = n,
+                size = format::size(size)
+            )
         } else {
             String::new()
         };
@@ -133,41 +146,42 @@ impl Dialog {
                     }) => format!("{} · {}", e.amount, lines_text(*lines)),
                     _ => e.amount.to_string(),
                 };
-                t.facts.push(("Größe", size));
+                t.facts.push((t!("Size"), size));
                 if let Some(Preview::Image { width, height, .. }) = seen {
                     if *width > 0 {
                         t.facts
-                            .push(("Abmessungen", format!("{width} × {height} px")));
+                            .push((t!("Dimensions"), format!("{width} × {height} px")));
                     }
                 }
-                t.facts.push(("Geändert", e.date.to_string()));
+                t.facts.push((t!("Changed"), e.date.to_string()));
                 let place = if e.place.is_empty() {
                     place
                 } else {
                     e.place.to_string()
                 };
-                t.facts.push(("Ort", place));
+                t.facts.push((t!("Location"), place));
                 t.facts_mime = Some((Arc::clone(&e.mime), e.dir));
             }
             None if b.view != View::Folder => {
                 let n = b.visible.len() as u32;
                 if let View::Search { text, root } = &b.view {
-                    t.facts_title = format!("„{text}“");
-                    t.facts_kind = "Suche nach Namen".into();
-                    t.facts.push(("Treffer", n.to_string()));
-                    t.facts.push(("Gesucht in", place_name(root, &self.home)));
+                    t.facts_title = t!("“{text}”", text = text);
+                    t.facts_kind = t!("Search by name").into();
+                    t.facts.push((t!("Results"), n.to_string()));
+                    t.facts
+                        .push((t!("Searched in"), place_name(root, &self.home)));
                 } else {
-                    t.facts_title = super::sidebar::RECENT.into();
-                    t.facts_kind = "Dateien, die es noch gibt".into();
-                    t.facts.push(("Anzahl", file_count(n as usize)));
+                    t.facts_title = niwoe_i18n::tr(super::sidebar::RECENT).into();
+                    t.facts_kind = t!("Files that still exist").into();
+                    t.facts.push((t!("Count"), file_count(n as usize)));
                 }
                 t.facts_mime = None;
             }
             None => {
                 t.facts_title = place;
-                t.facts_kind = "Ordner".into();
+                t.facts_kind = t!("Folder").into();
                 let shown = b.entries.iter().filter(|e| !e.hidden).count();
-                t.facts.push(("Inhalt", format::count(shown as u32)));
+                t.facts.push((t!("Content"), format::count(shown as u32)));
                 t.facts_mime = None;
             }
         }
@@ -182,16 +196,16 @@ impl Dialog {
         let dir = self.target_dir();
         let mut f = TargetFacts {
             caps: if self.purpose == Purpose::Folder {
-                "GEWÄHLT"
+                t!("CHOSEN")
             } else {
-                "SPEICHERN IN"
+                t!("SAVE IN")
             },
             name: place_name(&dir, &self.home),
             path: short_path(&dir, &self.home),
             ..TargetFacts::default()
         };
         let content = if b.error.is_some() {
-            "unbekannt".to_owned()
+            t!("unknown").to_owned()
         } else if dir == b.dir {
             let shown = b.entries.iter().filter(|e| !e.hidden);
             let (dirs, files) = shown.fold(
@@ -205,7 +219,7 @@ impl Dialog {
                 },
             );
             match (dirs, files) {
-                (0, 0) => "leer".to_owned(),
+                (0, 0) => t!("empty").to_owned(),
                 (d, 0) => folders(d),
                 (0, f) => file_count(f),
                 (d, f) => format!("{}, {}", folders(d), file_count(f)),
@@ -218,16 +232,19 @@ impl Dialog {
         let space = self.space.as_ref().filter(|s| s.dir == dir);
         let free = space
             .and_then(|s| s.free)
-            .map_or("unbekannt".to_owned(), format::size);
+            .map_or(t!("unknown").to_owned(), format::size);
         let writable = space.is_some_and(|s| s.writable);
-        f.rows.push(("Inhalt", content, None));
-        f.rows.push(("Freier Platz", free, None));
+        f.rows.push((t!("Content"), content, None));
+        f.rows.push((t!("Free space"), free, None));
         match &self.purpose {
             Purpose::Folder => {
-                let yes = if writable { "ja" } else { "nein" };
-                f.rows.push(("Schreibrecht", yes.into(), Some(writable)));
+                let yes = if writable { t!("yes") } else { t!("no") };
+                f.rows.push((t!("Writable"), yes.into(), Some(writable)));
                 let open = place_name(&b.dir, &self.home);
-                f.foot = format!("Ohne Markierung gilt der offene Ordner („{open}“).");
+                f.foot = t!(
+                    "With none selected, the open folder is used (“{name}”).",
+                    name = open
+                );
             }
             Purpose::SaveMany(names) => {
                 f.files = names
@@ -236,12 +253,15 @@ impl Dialog {
                     .collect();
                 let clash = f.files.iter().filter(|(_, c)| *c).count();
                 if clash > 0 {
-                    f.foot = format!("{clash} davon gibt es dort schon; du wirst gefragt.");
+                    f.foot = t!(
+                        "{count} of them already exist there; you will be asked.",
+                        count = clash
+                    );
                 }
             }
             _ => {
                 if !writable {
-                    f.rows.push(("Schreibrecht", "nein".into(), Some(false)));
+                    f.rows.push((t!("Writable"), t!("no").into(), Some(false)));
                 }
             }
         }
@@ -251,24 +271,24 @@ impl Dialog {
 
 fn lines_text(n: usize) -> String {
     if n == 1 {
-        "1 Zeile".into()
+        t!("1 line").into()
     } else {
-        format!("{n} Zeilen")
+        t!("{count} lines", count = n)
     }
 }
 
 fn folders(n: usize) -> String {
     if n == 1 {
-        "1 Ordner".into()
+        t!("1 folder").into()
     } else {
-        format!("{n} Ordner")
+        t!("{count} folders", count = n)
     }
 }
 
 fn file_count(n: usize) -> String {
     if n == 1 {
-        "1 Datei".into()
+        t!("1 file").into()
     } else {
-        format!("{n} Dateien")
+        t!("{count} files", count = n)
     }
 }

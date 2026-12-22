@@ -4,6 +4,7 @@
 //! (`~/.config/gtk-3.0/bookmarks`) and mounted removable drives under
 //! `/run/media/$USER` (udisks2 is not there yet, plan section 3).
 
+use niwoe_i18n::t;
 use std::path::{Path, PathBuf};
 
 use super::uri;
@@ -34,7 +35,7 @@ pub struct Place {
 pub fn read(home: &Path, config: &Path, user: &str, mountinfo: &str) -> Vec<Place> {
     let mut out = vec![Place {
         kind: Kind::Home,
-        label: "Persönlicher Ordner".into(),
+        label: t!("Home folder").into(),
         path: home.to_path_buf(),
         note: String::new(),
     }];
@@ -43,20 +44,42 @@ pub fn read(home: &Path, config: &Path, user: &str, mountinfo: &str) -> Vec<Plac
         (
             "XDG_DOCUMENTS_DIR",
             Kind::Documents,
-            "Dokumente",
-            "Dokumente",
+            t!("Documents"),
+            ["Dokumente", "Documents"],
         ),
-        ("XDG_PICTURES_DIR", Kind::Pictures, "Bilder", "Bilder"),
+        (
+            "XDG_PICTURES_DIR",
+            Kind::Pictures,
+            t!("Pictures"),
+            ["Bilder", "Pictures"],
+        ),
         (
             "XDG_DOWNLOAD_DIR",
             Kind::Downloads,
-            "Downloads",
-            "Downloads",
+            t!("Downloads"),
+            ["Downloads", "Downloads"],
         ),
-        ("XDG_MUSIC_DIR", Kind::Music, "Musik", "Musik"),
-        ("XDG_VIDEOS_DIR", Kind::Videos, "Videos", "Videos"),
+        (
+            "XDG_MUSIC_DIR",
+            Kind::Music,
+            t!("Music"),
+            ["Musik", "Music"],
+        ),
+        (
+            "XDG_VIDEOS_DIR",
+            Kind::Videos,
+            t!("Videos"),
+            ["Videos", "Videos"],
+        ),
     ] {
-        let path = user_dir(&dirs, key, home).unwrap_or_else(|| home.join(fallback));
+        let path = user_dir(&dirs, key, home).unwrap_or_else(|| {
+            let [german, english] = fallback.map(|name| home.join(name));
+            if german.is_dir() {
+                german
+            } else {
+                english
+            }
+        });
         // A user dir set to home itself means "none" (xdg-user-dirs).
         if path == home || !path.is_dir() {
             continue;

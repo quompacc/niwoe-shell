@@ -3,6 +3,7 @@
 //! folder below, the hints while searching, and the context menu of a
 //! folder (its bookmark).
 
+use niwoe_i18n::{mark, t, tr};
 use niwoe_scene::draw::{line_height, rounded, stroke, symbol, text};
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, FileDialog, Palette};
@@ -22,15 +23,15 @@ const D: FileDialog = FileDialog::DEFAULT;
 
 type Hint = (&'static [&'static str], &'static str);
 const SEARCH_HINTS: [Hint; 4] = [
-    (&["↓"], "Zum ersten Treffer"),
-    (&["Enter"], "Öffnen"),
-    (&["Alt", "Enter"], "Ordner zeigen"),
-    (&["Esc"], "Suche leeren"),
+    (&["↓"], mark!("To the first result")),
+    (&["Enter"], mark!("Open")),
+    (&["Alt", "Enter"], mark!("Show folder")),
+    (&["Esc"], mark!("Clear search")),
 ];
 const RECENT_HINTS: [Hint; 3] = [
-    (&["Enter"], "Öffnen"),
-    (&["Alt", "Enter"], "Ordner zeigen"),
-    (&["Esc"], "Abbrechen"),
+    (&["Enter"], mark!("Open")),
+    (&["Alt", "Enter"], mark!("Show folder")),
+    (&["Esc"], mark!("Cancel")),
 ];
 
 /// The field in the toolbar ("In „X“ suchen").
@@ -61,7 +62,7 @@ pub fn field(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let typed = search.map_or("", |s| s.field.text.as_str());
     let mut room = r.right() - x - D.row_pad as f32;
     if !typed.is_empty() {
-        let hint = "Esc leert";
+        let hint = t!("Esc clears");
         let w = niwoe_ui::measure_text(hint, D.caption_size).0 as f32;
         let top = r.y + (r.h - line_height(D.caption_size)) / 2.0;
         text(
@@ -80,7 +81,7 @@ pub fn field(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
         }
         _ => {
             let dir = search.map_or(&dialog.browser.dir, |s| &s.dir);
-            let label = format!("In „{}“ suchen", place_name(dir, dialog.home()));
+            let label = t!("Search in “{name}”", name = place_name(dir, dialog.home()));
             let top = r.y + (r.h - line_height(D.body_size)) / 2.0;
             text_fit(out, &label, D.body_size, x, top, room, p.text_dim);
         }
@@ -98,7 +99,10 @@ pub fn scope(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
         return;
     };
     let here_text = here_label(&s.dir, dialog.home());
-    for (r, wide, label) in [(home, true, HOME_SCOPE), (here, false, here_text.as_str())] {
+    for (r, wide, label) in [
+        (home, true, tr(HOME_SCOPE)),
+        (here, false, here_text.as_str()),
+    ] {
         if r.w <= 0.0 {
             continue;
         }
@@ -217,9 +221,9 @@ pub fn context(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
         r.middle(),
     );
     let label = if c.adds {
-        "Lesezeichen hinzufügen"
+        t!("Add bookmark")
     } else {
-        "Lesezeichen entfernen"
+        t!("Remove bookmark")
     };
     let tx = x + (D.crumb_icon + 2) as f32 + D.card_pad as f32;
     let top = r.y + (r.h - line_height(D.body_size)) / 2.0;

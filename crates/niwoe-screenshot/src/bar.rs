@@ -5,6 +5,7 @@
 
 use crate::geometry::Rect;
 use crate::session::{Kind, Session, Target};
+use niwoe_i18n::{mark, t, tr};
 use niwoe_tokens::{Keycap, Screenshot, Typography};
 
 const T: Screenshot = Screenshot::DEFAULT;
@@ -59,15 +60,15 @@ impl Button {
     /// Label (hidden when compact for segments and switches) and key cap.
     pub fn texts(self, kind: Kind) -> (&'static str, &'static str) {
         match self {
-            Button::Target(Target::Area) => ("Bereich", "B"),
-            Button::Target(Target::Screen) => ("Bildschirm", "S"),
-            Button::Target(Target::Window) => ("Fenster", "F"),
+            Button::Target(Target::Area) => (t!("Area"), t!("A##key")),
+            Button::Target(Target::Screen) => (t!("Screen"), t!("S##key")),
+            Button::Target(Target::Window) => (t!("Window"), t!("W##key")),
             Button::Kind(_) => ("", ""),
-            Button::Pointer => ("Zeiger", "Z"),
-            Button::Sound => ("Ton", "T"),
+            Button::Pointer => (t!("Pointer"), t!("P##key")),
+            Button::Sound => (t!("Sound##recording"), t!("O##key")),
             Button::Shutter => match kind {
-                Kind::Photo => ("Foto aufnehmen", "Enter"),
-                Kind::Video => ("Aufnahme starten", "Enter"),
+                Kind::Photo => (t!("Take photo"), "Enter"),
+                Kind::Video => (t!("Start recording"), "Enter"),
             },
             Button::Cancel => ("", "Esc"),
         }
@@ -242,35 +243,35 @@ pub fn hints(session: &Session) -> (&'static [&'static str], bool) {
     match (session.target, session.kind) {
         (Target::Area, Kind::Photo) => (
             &[
-                "Ziehen: neuer Bereich",
-                "Innen ziehen: verschieben",
-                "Pfeiltasten verschieben",
-                "Umschalt + Pfeil ändert die Größe",
+                mark!("Drag: new area"),
+                mark!("Drag inside: move"),
+                mark!("Arrow keys move"),
+                mark!("Shift + arrow changes the size"),
             ],
             false,
         ),
         (Target::Area, Kind::Video) => (
             &[
-                "Ziehen: neuer Bereich",
-                "Innen ziehen: verschieben",
-                "Beenden: Druck oder Stopp in der Leiste",
-                "Gespeichert als MP4 in ~/Videos/Bildschirmvideos",
+                mark!("Drag: new area"),
+                mark!("Drag inside: move"),
+                mark!("Finish: Print or Stop in the panel"),
+                mark!("Saved as MP4 in ~/Videos/Bildschirmvideos"),
             ],
             false,
         ),
         (Target::Window, _) => (
             &[
-                "Klicken oder Enter: dieses Fenster",
-                "Tab: nächstes Fenster",
-                "Nur sichtbare Fenster dieses Arbeitsbereichs",
+                mark!("Click or Enter: this window"),
+                mark!("Tab: next window"),
+                mark!("Only visible windows of this workspace"),
             ],
             false,
         ),
-        (Target::Screen, Kind::Photo) => (&["Klicken oder Enter: dieser Bildschirm"], true),
+        (Target::Screen, Kind::Photo) => (&[mark!("Click or Enter: this screen")], true),
         (Target::Screen, Kind::Video) => (
             &[
-                "Beenden: Druck oder Stopp in der Leiste",
-                "Gespeichert als MP4 in ~/Videos/Bildschirmvideos",
+                mark!("Finish: Print or Stop in the panel"),
+                mark!("Saved as MP4 in ~/Videos/Bildschirmvideos"),
             ],
             true,
         ),
@@ -279,8 +280,8 @@ pub fn hints(session: &Session) -> (&'static [&'static str], bool) {
 
 /// The hint pill above the bar: its width for the items (and the screen
 /// line before them when `lead` is given).
-pub fn hint_rect(bar: &Bar, items: &[&str], lead: Option<&str>, measure: Measure) -> Rect {
-    let texts = lead.into_iter().chain(items.iter().copied());
+pub fn hint_rect(bar: &Bar, items: &[&'static str], lead: Option<&str>, measure: Measure) -> Rect {
+    let texts = lead.into_iter().chain(items.iter().map(|item| tr(item)));
     let (mut w, mut n) = (0, 0);
     for t in texts {
         w += measure(t, CAPTION);

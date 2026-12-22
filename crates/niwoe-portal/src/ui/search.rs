@@ -4,6 +4,7 @@
 //! as in GTK. Esc empties it, Alt+Enter shows the folder of a hit.
 //! Ctrl+D or the context menu add or take out a folder's bookmark.
 
+use niwoe_i18n::{mark, t, tr};
 use std::path::PathBuf;
 
 use niwoe_tokens::FileDialog;
@@ -234,7 +235,7 @@ impl Dialog {
         let row = self.content.add_scope();
         let h = D.pill_small_height as f32;
         let y = row.y + (row.h - h) / 2.0;
-        let home_w = scope_width(HOME_SCOPE, true);
+        let home_w = scope_width(tr(HOME_SCOPE), true);
         self.scope[0] = Rect::new(row.x, y, home_w, h);
         if s.dir != self.home {
             let here = here_label(&s.dir, &self.home);
@@ -251,19 +252,22 @@ impl Dialog {
     /// The scope row's count ("12 Treffer · Namen").
     pub fn scope_count(&self) -> String {
         if self.browser.loading {
-            return "Sucht …".to_owned();
+            return t!("Searching …").to_owned();
         }
         let n = self.browser.visible.len();
         let more = if n >= D.search_limit { "+" } else { "" };
-        format!("{n}{more} Treffer · Namen")
+        t!("{count} results · names", count = format_args!("{n}{more}"))
     }
 }
 
-pub const HOME_SCOPE: &str = "Persönlicher Ordner";
+pub const HOME_SCOPE: &str = mark!("Home folder");
 
 /// „Nur in „Dokumente““.
 pub fn here_label(dir: &std::path::Path, home: &std::path::Path) -> String {
-    format!("Nur in „{}“", super::crumbs::place_name(dir, home))
+    t!(
+        "Only in “{name}”",
+        name = super::crumbs::place_name(dir, home)
+    )
 }
 
 /// A scope pill's width for `label`, with room for a symbol.

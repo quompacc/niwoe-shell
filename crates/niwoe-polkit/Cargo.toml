@@ -9,6 +9,7 @@ name = "niwoe-polkit-agent"
 path = "src/main.rs"
 
 [dependencies]
+niwoe-i18n = { path = "../niwoe-i18n" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 # The store's catalogue: display names for the dialog's title. A
 # workspace crate with std only.

@@ -1,6 +1,7 @@
 //! Taking the photo (file and clipboard) or handing the video to the
 //! shell.
 
+use niwoe_i18n::t;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -55,13 +56,16 @@ impl App {
         // The picture is in hand: the tool goes before the slow part.
         self.close_surfaces();
         let Some((w, h, rgba)) = crop else {
-            self.outcome = Some(Outcome::Failed("Kein Bild des Bildschirms".into()));
+            self.outcome = Some(Outcome::Failed(t!("No picture of the screen").into()));
             return;
         };
         let png = match save::encode_png(w, h, &rgba) {
             Ok(png) => png,
             Err(error) => {
-                self.outcome = Some(Outcome::Failed(format!("PNG nicht erzeugt: {error}")));
+                self.outcome = Some(Outcome::Failed(t!(
+                    "PNG not created: {error}",
+                    error = error
+                )));
                 return;
             }
         };
@@ -69,7 +73,7 @@ impl App {
             .map(PathBuf::from)
             .unwrap_or_default();
         let saved = save::photo_path(&save::photo_pattern(), &home)
-            .ok_or_else(|| "Kein Ablageort".to_string())
+            .ok_or_else(|| t!("No place to save").to_string())
             .and_then(|path| {
                 save::write_new(&path, &png).map_err(|e| format!("{}: {e}", path.display()))
             });
@@ -77,7 +81,7 @@ impl App {
             Ok(path) => path,
             Err(error) => {
                 tracing::error!("photo not saved: {error}");
-                self.outcome = Some(Outcome::Failed(format!("Nicht gespeichert: {error}")));
+                self.outcome = Some(Outcome::Failed(t!("Not saved: {error}", error = error)));
                 return;
             }
         };

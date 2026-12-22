@@ -4,6 +4,7 @@
 //! the choice. Saving adds its own parts (`save.rs`). Drawing reads this;
 //! nothing here talks to Wayland.
 
+use niwoe_i18n::mark;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -126,8 +127,8 @@ pub struct Dialog {
     pub fix_rect: Rect,
 }
 
-pub const CANCEL: &str = "Abbrechen";
-pub const HIDDEN: &str = "Versteckte Dateien";
+pub const CANCEL: &str = mark!("Cancel");
+pub const HIDDEN: &str = mark!("Hidden files");
 
 impl Dialog {
     pub fn new(title: String, options: &Options, home: PathBuf) -> Dialog {
@@ -155,8 +156,8 @@ impl Dialog {
         browser.folders_only = options.directory;
         let label = match options.accept_label.as_deref().map(|l| l.replace('_', "")) {
             Some(l) if !l.trim().is_empty() => l,
-            _ if options.directory => "Auswählen".into(),
-            _ => "Öffnen".into(),
+            _ if options.directory => niwoe_i18n::t!("Choose").into(),
+            _ => niwoe_i18n::t!("Open").into(),
         };
         let purpose = if options.directory {
             Purpose::Folder

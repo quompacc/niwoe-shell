@@ -3,6 +3,7 @@
 use super::{fill, text_in, ActionButton, Container, Widget, BODY, CAPTION, GAP, S};
 use crate::effect::truncate_to_fit;
 use crate::{ui_length, Rect, Theme, UiSize, WidgetState, WidgetStyle};
+use niwoe_i18n::t;
 use niwoe_tokens::{Controls, Spacing};
 use tiny_skia::PixmapMut;
 
@@ -146,11 +147,11 @@ pub fn pager(
         return None;
     }
     let page = page.min(pages - 1);
-    let back = ActionButton::new((page > 0).then_some(previous), "‹ Zurück", false);
-    let on = ActionButton::new((page + 1 < pages).then_some(next), "Weiter ›", false);
+    let back = ActionButton::new((page > 0).then_some(previous), t!("‹ Previous"), false);
+    let on = ActionButton::new((page + 1 < pages).then_some(next), t!("Next ›"), false);
     let used = back.width() + on.width() + GAP * 2;
     let label = TextLine::new(
-        &format!("Seite {} von {}", page + 1, pages),
+        &t!("Page {page} of {pages}", page = page + 1, pages = pages),
         (width - used).max(0),
         true,
         true,

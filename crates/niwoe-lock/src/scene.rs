@@ -4,6 +4,7 @@
 //! pill at the bottom left names the keyboard layout, one at the bottom
 //! right shows the network link and the power source.
 
+use niwoe_i18n::t;
 use niwoe_scene::{Card, FieldText, FooterPill, PillState, Side, Tone};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
@@ -30,7 +31,7 @@ pub struct Scene<'a> {
     pub layout: &'a str,
     /// The network link that is up, if any.
     pub link: Option<niwoe_sysfs::Link>,
-    /// "Netzbetrieb", or the battery's charge such as "72 % · lädt".
+    /// t!("Mains power"), or the battery's charge such as "72 % · lädt".
     pub power: &'a str,
 }
 
@@ -38,12 +39,12 @@ pub struct Scene<'a> {
 pub fn power_label(battery: &niwoe_sysfs::BatterySnapshot) -> String {
     use niwoe_sysfs::ChargeState;
     if !battery.present {
-        return "Netzbetrieb".to_string();
+        return t!("Mains power").to_string();
     }
     match battery.state {
-        ChargeState::Charging => format!("{} % · lädt", battery.capacity),
-        ChargeState::Full => format!("{} % · voll", battery.capacity),
-        _ => format!("{} %", battery.capacity),
+        ChargeState::Charging => t!("{percent}% · charging", percent = battery.capacity),
+        ChargeState::Full => t!("{percent}% · full", percent = battery.capacity),
+        _ => t!("{percent}%", percent = battery.capacity),
     }
 }
 
@@ -59,16 +60,16 @@ pub fn paint(out: &mut PixmapMut, bg: &Pixmap, style: &Style, scene: &Scene, cov
 
     // One line below the pill: error, then Caps Lock, then the hint.
     let (line, tone) = match (scene.status, scene.caps_lock) {
-        (Status::Failed, _) => ("Falsches Passwort. Bitte noch einmal.", Tone::Error),
-        (Status::Pending, _) => ("Wird geprüft …", Tone::Dim),
-        (Status::Idle, true) => ("Feststelltaste ist an", Tone::Warning),
-        (Status::Idle, false) => ("Enter entsperrt · Esc leert das Feld", Tone::Dim),
+        (Status::Failed, _) => (t!("Wrong password. Please try again."), Tone::Error),
+        (Status::Pending, _) => (t!("Checking …"), Tone::Dim),
+        (Status::Idle, true) => (t!("Caps Lock is on"), Tone::Warning),
+        (Status::Idle, false) => (t!("Enter unlocks · Esc clears the field"), Tone::Dim),
     };
     let card = Card {
         user: scene.user,
         subline: scene.since,
         field: if scene.password_len == 0 {
-            FieldText::Placeholder("Passwort")
+            FieldText::Placeholder(t!("Password"))
         } else {
             FieldText::Dots(scene.password_len)
         },
@@ -83,9 +84,9 @@ pub fn paint(out: &mut PixmapMut, bg: &Pixmap, style: &Style, scene: &Scene, cov
         footer(out, style, Side::Left, &parts, cover);
     }
     let link = match scene.link {
-        Some(niwoe_sysfs::Link::Wired) => (Symbol::NetworkWired, "Verbunden"),
-        Some(niwoe_sysfs::Link::Wireless) => (Symbol::Network, "Verbunden"),
-        None => (Symbol::Network, "Nicht verbunden"),
+        Some(niwoe_sysfs::Link::Wired) => (Symbol::NetworkWired, t!("Connected")),
+        Some(niwoe_sysfs::Link::Wireless) => (Symbol::Network, t!("Connected")),
+        None => (Symbol::Network, t!("Not connected")),
     };
     footer(
         out,

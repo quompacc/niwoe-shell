@@ -1,10 +1,11 @@
 //! The login's picture (approved draft "NIWOE Boot und Login"): the lock
 //! screen's clock, card and footer (`niwoe_scene`), with "Anmelden" in the
 //! card, a switch button for several users, the keyboard layout at the
-//! bottom left, "Neustart" and "Ausschalten" at the bottom right and the
+//! bottom left, t!("Restart##login") and t!("Shut down") at the bottom right and the
 //! small wordmark at the top. Before it, the boot picture: the dark base
 //! colour with the large wordmark in the middle.
 
+use niwoe_i18n::t;
 use niwoe_scene::draw::{fill, rounded, symbol, with_alpha};
 use niwoe_scene::{wordmark, Card, FooterPill, Layout, PillState, Side, Style};
 use niwoe_tokens::{Boot, BrandColors, Interaction, LockScreen, Login};
@@ -211,21 +212,21 @@ fn paint_switch(out: &mut PixmapMut, style: &Style, layout: &Layout, hover: bool
 
 type PowerParts = [[(Symbol, &'static str); 1]; 2];
 
-/// "Ausschalten" in the corner, "Neustart" beside it.
+/// t!("Shut down") in the corner, t!("Restart##login") beside it.
 const POWERS: [Power; 2] = [Power::PowerOff, Power::Reboot];
 
-/// The two power pills' symbol and label: "Bestätigen" on the one chosen
+/// The two power pills' symbol and label: t!("Confirm") on the one chosen
 /// once.
 fn power_parts(armed: Option<Power>) -> PowerParts {
     POWERS.map(|power| {
         let (glyph, label) = match power {
-            Power::PowerOff => (Symbol::Power, "Ausschalten"),
-            Power::Reboot => (Symbol::Refresh, "Neustart"),
+            Power::PowerOff => (Symbol::Power, t!("Shut down")),
+            Power::Reboot => (Symbol::Refresh, t!("Restart##login")),
         };
         [(
             glyph,
             if armed == Some(power) {
-                "Bestätigen"
+                t!("Confirm")
             } else {
                 label
             },

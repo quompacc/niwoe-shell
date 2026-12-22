@@ -2,6 +2,7 @@
 //! lying free with its frame, the pills and the control bar. Allocates
 //! nothing: the texts that change are written into the caller's buffers.
 
+use niwoe_i18n::{t, tr};
 use std::fmt::Write as _;
 
 use niwoe_tokens::{Elevation, Screenshot};
@@ -85,7 +86,7 @@ fn area_marks(c: &mut Canvas, scene: &Scene, bar: &Bar, frozen: &Frozen, scratch
     scratch.a.clear();
     scratch.b.clear();
     let _ = write!(scratch.a, "{} × {}", sel.w, sel.h);
-    let _ = write!(scratch.b, "bei {}, {}", sel.x, sel.y);
+    let _ = write!(scratch.b, "{} {}, {}", t!("at"), sel.x, sel.y);
     let w = pill_width(c, &scratch.a, &scratch.b);
     let h = T.pill_height;
     let bounds = scene.session.area.bounds;
@@ -118,7 +119,7 @@ fn window_marks(c: &mut Canvas, scene: &Scene, frozen: &Frozen, scratch: &mut Sc
     scratch.a.clear();
     scratch.b.clear();
     let name = if window.app_id.is_empty() {
-        "Fenster"
+        t!("Window")
     } else {
         window.app_id.as_str()
     };
@@ -213,6 +214,7 @@ fn hint(c: &mut Canvas, scene: &Scene, bar: &Bar, frozen: &Frozen) {
         x += c.measure(lead, CAPTION) + T.hint_item_gap as f32;
     }
     for item in items {
+        let item = tr(item);
         c.text(item, x, rect, CAPTION, ink.dim);
         x += c.measure(item, CAPTION) + T.hint_item_gap as f32;
     }

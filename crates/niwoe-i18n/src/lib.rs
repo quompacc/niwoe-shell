@@ -156,6 +156,14 @@ pub fn fill(text: &str, values: &[(&str, &dyn Display)]) -> String {
     out
 }
 
+/// A day as numbers: "03.12.2026", in English "2026-12-03".
+pub fn date(year: i32, month: u32, day: u32) -> String {
+    match current() {
+        Language::English => format!("{year:04}-{month:02}-{day:02}"),
+        Language::German => format!("{day:02}.{month:02}.{year:04}"),
+    }
+}
+
 /// `value` with `digits` places and the language's decimal sign.
 pub fn decimal(value: f64, digits: usize) -> String {
     let text = format!("{value:.digits$}");

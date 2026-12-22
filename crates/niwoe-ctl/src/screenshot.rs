@@ -3,6 +3,7 @@
 //! tool writes one result line on its standard output and closes it; the
 //! shell shows the notice or starts the recording.
 
+use niwoe_i18n::t;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -49,12 +50,12 @@ impl Start {
         }
     }
 
-    /// "Bereich", "Bildschirm", "Fenster".
+    /// t!("Area"), t!("Screen"), t!("Window").
     pub fn label(self) -> &'static str {
         match self {
-            Start::Area => "Bereich",
-            Start::Screen => "Bildschirm",
-            Start::Window => "Fenster",
+            Start::Area => t!("Area"),
+            Start::Screen => t!("Screen"),
+            Start::Window => t!("Window"),
         }
     }
 }

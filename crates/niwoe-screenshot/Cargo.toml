@@ -9,6 +9,7 @@ name = "niwoe-screenshot"
 path = "src/main.rs"
 
 [dependencies]
+niwoe-i18n = { path = "../niwoe-i18n" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-ctl = { path = "../niwoe-ctl" }
 niwoe-niri = { path = "../niwoe-niri" }

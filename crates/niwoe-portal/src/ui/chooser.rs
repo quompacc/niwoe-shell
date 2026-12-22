@@ -3,6 +3,7 @@
 //! (`files::choices`); a program from the store is installed by
 //! `files::install`. Drawing is in `render_chooser.rs`.
 
+use niwoe_i18n::{mark, t, tr};
 use niwoe_tokens::FileDialog;
 
 use super::dialog::Action;
@@ -14,7 +15,7 @@ use crate::portal::Answer;
 const D: FileDialog = FileDialog::DEFAULT;
 /// Programs shown under "Trotzdem öffnen mit" before "Alle Programme".
 const FEW: usize = 3;
-pub const OPEN: &str = "Öffnen";
+pub const OPEN: &str = mark!("Open");
 
 /// What "Trotzdem öffnen mit" shows before "Alle Programme": the text
 /// editors (they show any file's content), else the first few.
@@ -57,8 +58,11 @@ impl Installing {
         self.done = done;
         self.line = match (&error, done) {
             (Some(e), _) => e.clone(),
-            (None, true) => "Installiert".into(),
-            (None, false) => format!("Wird installiert … {} %", (fraction * 100.0).round()),
+            (None, true) => t!("Installed").into(),
+            (None, false) => t!(
+                "Installing … {percent}%",
+                percent = (fraction * 100.0).round()
+            ),
         };
         self.error = error;
     }
@@ -165,20 +169,28 @@ impl Chooser {
         let examples: Vec<&str> = d.store.iter().take(2).map(|o| o.name.as_str()).collect();
         self.lines = Lines {
             file: match app {
-                Some(app) => format!("{} · aus {app}", d.kind),
+                Some(app) => t!("{kind} · from {app}", kind = d.kind, app = app),
                 None => d.kind.clone(),
             },
             store: if examples.is_empty() {
-                format!("Programme für {files}")
+                t!("Apps for {files}", files = files)
             } else {
-                format!("Programme für {files}, z. B. {}", examples.join(", "))
+                t!(
+                    "Apps for {files}, such as {examples}",
+                    files = files,
+                    examples = examples.join(", ")
+                )
             },
-            info: format!(
-                "{} ({}) öffnet nur ein Programm, das den Typ kennt.",
-                d.kind, d.short
+            info: t!(
+                "Only an app that knows the type can open {kind} ({short}).",
+                kind = d.kind,
+                short = d.short
             ),
-            always: format!("Immer für {files} verwenden"),
-            always_note: format!("Ändert die Standard-App „{}“ in den Einstellungen", d.short),
+            always: t!("Always use for {files}", files = files),
+            always_note: t!(
+                "Changes the default app “{kind}” in the settings",
+                kind = d.short
+            ),
         };
     }
 
@@ -196,13 +208,13 @@ impl Chooser {
         let button_h = D.button_height as f32;
         let measure = |s: &str| niwoe_ui::measure_text(s, D.body_size).0 as f32;
         let accept_w = if any {
-            measure(OPEN) + 2.0 * D.main_button_pad as f32
+            measure(tr(OPEN)) + 2.0 * D.main_button_pad as f32
         } else {
             0.0
         };
         let button_y = self.footer.middle() - button_h / 2.0;
         self.accept = Rect::new(w - pad - accept_w, button_y, accept_w, button_h);
-        let cancel_w = measure(super::dialog::CANCEL) + 2.0 * D.button_pad as f32;
+        let cancel_w = measure(tr(super::dialog::CANCEL)) + 2.0 * D.button_pad as f32;
         let gap = if any { D.button_gap as f32 } else { 0.0 };
         self.cancel = Rect::new(self.accept.x - gap - cancel_w, button_y, cancel_w, button_h);
         let y0 = self.file_row.bottom() + D.content_gap as f32;
@@ -226,14 +238,14 @@ impl Chooser {
         let (n_rec, n_oth) = (d.recommended.len(), d.others.len());
         if any {
             if n_rec > 0 {
-                push(Item::Caps("EMPFOHLEN"), caps, &mut y);
+                push(Item::Caps(t!("RECOMMENDED")), caps, &mut y);
                 for i in 0..n_rec {
                     push(Item::Program(i), row + gap, &mut y);
                 }
             }
             let shown_rest = if self.show_all { d.rest.len() } else { 0 };
             if n_oth + shown_rest > 0 {
-                push(Item::Caps("WEITERE PROGRAMME"), caps, &mut y);
+                push(Item::Caps(t!("OTHER APPS")), caps, &mut y);
                 for i in n_rec..n_rec + n_oth + shown_rest {
                     push(Item::Program(i), row + gap, &mut y);
                 }
@@ -241,12 +253,12 @@ impl Chooser {
             if !self.show_all && !d.rest.is_empty() {
                 push(Item::ShowAll, link, &mut y);
             }
-            push(Item::Caps("MEHR IM STORE"), caps, &mut y);
+            push(Item::Caps(t!("MORE IN THE STORE")), caps, &mut y);
             push(Item::StoreCard, D.store_card as f32, &mut y);
         } else {
             push(Item::Info, D.store_card as f32 + gap, &mut y);
             if !d.store.is_empty() {
-                push(Item::Caps("AUS DEM STORE · SIGNIERT"), caps, &mut y);
+                push(Item::Caps(t!("FROM THE STORE · SIGNED")), caps, &mut y);
                 for i in 0..d.store.len() {
                     push(Item::Offer(i), row + gap, &mut y);
                 }
@@ -258,7 +270,7 @@ impl Chooser {
                 few(&d.rest)
             };
             if shown > 0 {
-                push(Item::Caps("TROTZDEM ÖFFNEN MIT"), caps, &mut y);
+                push(Item::Caps(t!("OPEN ANYWAY WITH")), caps, &mut y);
                 for i in 0..shown {
                     push(Item::Program(i), row + gap, &mut y);
                 }
@@ -279,8 +291,8 @@ impl Chooser {
     /// The install pill of offer row `r` (content coordinates).
     pub fn pill_of(r: Rect) -> Rect {
         let h = D.pill_small_height as f32;
-        let w = niwoe_ui::measure_text("Installieren", D.body_size).0 as f32
-            + 2.0 * D.button_pad as f32;
+        let w =
+            niwoe_ui::measure_text(t!("Install"), D.body_size).0 as f32 + 2.0 * D.button_pad as f32;
         Rect::new(
             r.right() - D.row_pad as f32 - w,
             r.y + (r.h - D.row_gap as f32 - h) / 2.0,

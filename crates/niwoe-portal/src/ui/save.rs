@@ -3,6 +3,7 @@
 //! a folder, and the answer (after asking before overwriting, see
 //! `confirm.rs`).
 
+use niwoe_i18n::{mark, t};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
@@ -19,7 +20,7 @@ use crate::files::{disk, name, uri};
 use crate::portal::{Answer, Options};
 
 const D: FileDialog = FileDialog::DEFAULT;
-pub const NEW_FOLDER: &str = "Neuer Ordner";
+pub const NEW_FOLDER: &str = mark!("New folder");
 
 /// Room and the right to write in one folder, looked up once per folder.
 #[derive(Debug, Clone, PartialEq)]
@@ -69,7 +70,7 @@ impl Dialog {
         let label = options.accept_label.as_deref().map(|l| l.replace('_', ""));
         self.label = match label {
             Some(l) if !l.trim().is_empty() => l,
-            _ => "Speichern".into(),
+            _ => t!("Save").into(),
         };
         if many {
             return;
@@ -91,7 +92,11 @@ impl Dialog {
         }
         let ext = self.filter_extension();
         if text.trim().is_empty() {
-            text = format!("Unbenannt{}", ext.as_deref().unwrap_or(""));
+            text = format!(
+                "{}{}",
+                niwoe_i18n::t!("Untitled"),
+                ext.as_deref().unwrap_or("")
+            );
         }
         self.name.set(&text);
         self.first_extension = name::split(&text).1.to_owned();
@@ -153,7 +158,7 @@ impl Dialog {
         });
     }
 
-    /// Whether "Neuer Ordner" can work in the open folder.
+    /// Whether mark!("New folder") can work in the open folder.
     pub(super) fn writable_here(&self) -> bool {
         self.space.as_ref().is_none_or(|s| s.here_writable)
     }
@@ -171,9 +176,12 @@ impl Dialog {
         if let Some(space) = self.space.as_ref().filter(|s| !s.writable) {
             let place = place_name(&space.dir, &self.home);
             let fix = (space.dir != self.home)
-                .then(|| ("Persönlicher Ordner", Remedy::Go(self.home.clone())));
+                .then(|| (t!("Home folder"), Remedy::Go(self.home.clone())));
             return Some(Trouble {
-                text: format!("In „{place}“ darf nicht gespeichert werden (schreibgeschützt)."),
+                text: t!(
+                    "Saving in “{place}” is not allowed (read-only).",
+                    place = place
+                ),
                 fix,
             });
         }
@@ -185,7 +193,7 @@ impl Dialog {
             text: problem.text(&self.name.text),
             fix: problem
                 .suggestion()
-                .map(|s| ("Vorschlag nehmen", Remedy::Name(s.to_owned()))),
+                .map(|s| (t!("Take suggestion"), Remedy::Name(s.to_owned()))),
         })
     }
 
@@ -384,11 +392,13 @@ impl Dialog {
             }
             Err(e) => {
                 self.new_folder_error = Some(match e.kind() {
-                    std::io::ErrorKind::AlreadyExists => format!("„{typed}“ gibt es schon."),
-                    std::io::ErrorKind::PermissionDenied => {
-                        "Hier darf kein Ordner angelegt werden.".into()
+                    std::io::ErrorKind::AlreadyExists => {
+                        t!("“{name}” already exists.", name = typed)
                     }
-                    _ => format!("Der Ordner ließ sich nicht anlegen ({e})."),
+                    std::io::ErrorKind::PermissionDenied => {
+                        t!("Creating a folder is not allowed here.").into()
+                    }
+                    _ => t!("The folder could not be created ({error}).", error = e),
                 });
                 Action::Redraw
             }

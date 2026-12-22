@@ -28,8 +28,12 @@ fn lookup(name: &str) -> Option<&'static str> {
     NAMES.iter().find(|(en, _)| *en == name).map(|(_, de)| *de)
 }
 
-/// `xkb` ("German (no dead keys)") in German ("Deutsch (ohne Akzenttasten)").
-pub fn german(xkb: &str) -> String {
+/// `xkb` ("German (no dead keys)") in the current language ("Deutsch
+/// (ohne Akzenttasten)").
+pub fn localized(xkb: &str) -> String {
+    if niwoe_i18n::current() == niwoe_i18n::Language::English {
+        return xkb.to_owned();
+    }
     if let Some(whole) = lookup(xkb) {
         return whole.to_owned();
     }
@@ -48,19 +52,19 @@ pub fn german(xkb: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::german;
+    use super::localized;
 
     #[test]
     fn names_turn_german_and_unknown_ones_stay() {
-        assert_eq!(german("German"), "Deutsch");
+        assert_eq!(localized("German"), "Deutsch");
         assert_eq!(
-            german("German (no dead keys)"),
+            localized("German (no dead keys)"),
             "Deutsch (ohne Akzenttasten)"
         );
-        assert_eq!(german("German (Switzerland)"), "Deutsch (Schweiz)");
-        assert_eq!(german("English (US)"), "Englisch (USA)");
-        assert_eq!(german("German (Neo 2)"), "Deutsch (Neo 2)");
-        assert_eq!(german("Klingon"), "Klingon");
-        assert_eq!(german(""), "");
+        assert_eq!(localized("German (Switzerland)"), "Deutsch (Schweiz)");
+        assert_eq!(localized("English (US)"), "Englisch (USA)");
+        assert_eq!(localized("German (Neo 2)"), "Deutsch (Neo 2)");
+        assert_eq!(localized("Klingon"), "Klingon");
+        assert_eq!(localized(""), "");
     }
 }

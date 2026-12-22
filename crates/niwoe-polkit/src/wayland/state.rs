@@ -67,7 +67,7 @@ impl AppState {
         self.active = Some(ActiveAuth {
             title: ui::title_line(&wording.title),
             message: ui::message_lines(&wording.paragraphs),
-            subline: format!("Anmelden als {}", identity.username),
+            subline: niwoe_i18n::t!("Sign in as {name}", name = identity.username),
             action_id: req.action_id,
             cookie: req.cookie,
             identity,
@@ -272,7 +272,7 @@ impl AppState {
             message: &active.message,
             password_len: active.password.chars().count(),
             status: active.status,
-            hint: "Enter bestätigt · Esc bricht ab",
+            hint: niwoe_i18n::t!("Enter confirms · Esc cancels"),
         };
         ui::render(pixels, width, height, &self.theme, &view);
 

@@ -3,6 +3,7 @@
 //! choice. Keys and clicks come in, commands for the main loop go out;
 //! greetd itself is the [`Flow`](crate::flow::Flow)'s business.
 
+use niwoe_i18n::t;
 use niwoe_scene::{FieldText, Tone};
 use niwoe_sys::password;
 use zeroize::Zeroizing;
@@ -179,14 +180,14 @@ impl View {
         Command::UserChanged
     }
 
-    /// The pill: PAM's question or "Passwort", dots or the visible answer.
+    /// The pill: PAM's question or t!("Password"), dots or the visible answer.
     pub fn field_text<'a>(&'a self, question: Option<(Echo, &'a str)>) -> FieldText<'a> {
         let echo = question.map_or(Echo::Hidden, |(echo, _)| echo);
         if self.field.is_empty() {
             let prompt = question
                 .map(|(_, q)| q.trim_end_matches(':').trim())
                 .filter(|q| !q.is_empty())
-                .unwrap_or("Passwort");
+                .unwrap_or(t!("Password"));
             return FieldText::Placeholder(prompt);
         }
         match echo {
@@ -200,31 +201,31 @@ impl View {
     pub fn line<'a>(&self, phase: Phase, notice: Option<(&'a str, bool)>) -> (&'a str, Tone) {
         match (self.status, phase) {
             (_, Phase::Waiting(Pending::Start) | Phase::Started) => {
-                return ("Sitzung wird gestartet …", Tone::Dim)
+                return (t!("Starting the session …"), Tone::Dim)
             }
             (_, Phase::Waiting(Pending::Create | Pending::Answer)) => {
-                return ("Wird geprüft …", Tone::Dim)
+                return (t!("Checking …"), Tone::Dim)
             }
             (Status::Failed(failure), _) => return (failure_text(failure), Tone::Error),
             (Status::Preview, _) => {
-                return ("Vorschau: Hier wird niemand angemeldet.", Tone::Warning)
+                return (t!("Preview: nobody is signed in here."), Tone::Warning)
             }
             _ => {}
         }
         match notice {
             Some((text, true)) if !text.is_empty() => (text, Tone::Error),
-            _ if self.caps_lock => ("Feststelltaste ist an", Tone::Warning),
+            _ if self.caps_lock => (t!("Caps Lock is on"), Tone::Warning),
             Some((text, false)) if !text.is_empty() => (text, Tone::Dim),
-            _ => ("Enter meldet an", Tone::Dim),
+            _ => (t!("Enter signs in"), Tone::Dim),
         }
     }
 }
 
 fn failure_text(failure: Failure) -> &'static str {
     match failure {
-        Failure::Denied => "Falsches Passwort. Bitte noch einmal.",
-        Failure::Refused => "Anmelden ist gerade nicht möglich.",
-        Failure::Lost => "Keine Verbindung zum Anmeldedienst.",
+        Failure::Denied => t!("Wrong password. Please try again."),
+        Failure::Refused => t!("Signing in is not possible right now."),
+        Failure::Lost => t!("No connection to the login service."),
     }
 }
 

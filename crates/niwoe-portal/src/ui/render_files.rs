@@ -2,6 +2,7 @@
 //! and tiles of the grid (on their own canvas, scrolled), the scroll bar,
 //! the note under them and the facts of the focused item.
 
+use niwoe_i18n::t;
 use std::collections::HashMap;
 
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text};
@@ -71,14 +72,14 @@ pub fn head_and_note(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
         let size = D.caption_size;
         let top = top_in(c.head, size);
         let date = if b.view == crate::files::browser::View::Recent {
-            "Verwendet"
+            t!("Used")
         } else {
-            "Geändert"
+            t!("Changed")
         };
         for (label, x, sort, right) in [
-            ("Name", cols.name_x, Sort::Name, false),
+            (t!("Name"), cols.name_x, Sort::Name, false),
             (date, cols.date_x, Sort::Modified, false),
-            ("Größe", cols.size_right, Sort::Size, true),
+            (t!("Size"), cols.size_right, Sort::Size, true),
         ] {
             let w = niwoe_ui::measure_text(label, size).0 as f32;
             let arrow = D.crumb_icon as f32;
@@ -140,7 +141,7 @@ pub fn items(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>, names: &mu
     let p = frame.style.palette;
     if c.grid {
         let files = dialog.texts.files_caps.as_str();
-        for (label, y) in [("ORDNER", c.folders_label), (files, c.files_label)] {
+        for (label, y) in [(t!("FOLDERS"), c.folders_label), (files, c.files_label)] {
             if let Some(y) = y {
                 text(
                     out,

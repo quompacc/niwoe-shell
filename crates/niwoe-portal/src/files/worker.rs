@@ -6,6 +6,7 @@
 //! once. A newer listing for the same window makes the older one stop
 //! (`latest`).
 
+use niwoe_i18n::t;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -464,7 +465,7 @@ impl State {
             return Arc::clone(k);
         }
         let name = if mime == niwoe_mime::db::DIRECTORY {
-            "Ordner".to_owned()
+            t!("Folder").to_owned()
         } else {
             self.db
                 .as_ref()
@@ -554,6 +555,9 @@ fn failure(e: &std::io::Error) -> super::Failure {
     match e.kind() {
         std::io::ErrorKind::PermissionDenied => super::Failure::Denied,
         std::io::ErrorKind::NotFound => super::Failure::Gone,
-        _ => super::Failure::Other(format!("Der Ordner lässt sich nicht lesen ({e}).")),
+        _ => super::Failure::Other(niwoe_i18n::t!(
+            "The folder cannot be read ({error}).",
+            error = e
+        )),
     }
 }

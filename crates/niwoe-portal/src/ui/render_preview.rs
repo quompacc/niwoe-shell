@@ -2,6 +2,7 @@
 //! pictures in the grid's tiles and the large view over the files (Space).
 //! Only looks previews up; asking for them happens before the frame.
 
+use niwoe_i18n::t;
 use niwoe_scene::draw::{line_height, text, text_centered};
 use niwoe_tokens::{FileDialog, Palette};
 use tiny_skia::PixmapMut;
@@ -101,7 +102,7 @@ pub fn quick(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
     let pad = D.quick_pad as f32;
     let title_h = line_height(D.title_size);
     let top = r.y + pad;
-    let hint = "Leertaste oder Esc schließt";
+    let hint = t!("Space or Esc closes");
     let hint_w = niwoe_ui::measure_text(hint, D.caption_size).0 as f32;
     let room = r.w - 2.0 * pad - hint_w - D.content_gap as f32;
     text_fit(out, &e.name, D.title_size, r.x + pad, top, room, p.text);
@@ -125,7 +126,14 @@ pub fn quick(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
         None => {
             let mid = body.x + body.w / 2.0;
             let y = body.middle() - line_height(D.body_size) / 2.0;
-            text_centered(out, "Wird geladen …", D.body_size, mid, y, p.text_dim);
+            text_centered(
+                out,
+                t!("Loading …##preview"),
+                D.body_size,
+                mid,
+                y,
+                p.text_dim,
+            );
             true
         }
     };
@@ -135,6 +143,6 @@ pub fn quick(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
         paint::icon_or(out, icon, sym, p.text_dim, body, D.grid_icon);
         let y = body.middle() + D.grid_icon as f32;
         let mid = body.x + body.w / 2.0;
-        text_centered(out, "Keine Vorschau", D.small_size, mid, y, p.text_dim);
+        text_centered(out, t!("No preview"), D.small_size, mid, y, p.text_dim);
     }
 }

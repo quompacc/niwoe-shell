@@ -3,6 +3,7 @@
 //! the area selection and the chosen window. Pure.
 
 use crate::geometry::{Area, Rect};
+use niwoe_i18n::t;
 use niwoe_tokens::Screenshot;
 
 const T: Screenshot = Screenshot::DEFAULT;
@@ -179,24 +180,26 @@ impl Session {
     }
 
     pub fn key(&mut self, key: Key) -> Action {
+        // The letters are the ones on the buttons, in the current language.
+        let is = |cap: &str| matches!(key, Key::Char(c) if cap.chars().eq(c.to_uppercase()));
         match key {
             Key::Escape => Action::Cancel,
             Key::Enter => match self.chosen_rect() {
                 Some(_) => Action::Shoot,
                 None => Action::None,
             },
-            Key::Char('b') => self.set_target(Target::Area),
-            Key::Char('s') => self.set_target(Target::Screen),
-            Key::Char('f') => self.set_target(Target::Window),
+            Key::Char(_) if is(t!("A##key")) => self.set_target(Target::Area),
+            Key::Char(_) if is(t!("S##key")) => self.set_target(Target::Screen),
+            Key::Char(_) if is(t!("W##key")) => self.set_target(Target::Window),
             Key::Char('v') => self.set_kind(match self.kind {
                 Kind::Photo => Kind::Video,
                 Kind::Video => Kind::Photo,
             }),
-            Key::Char('z') => {
+            Key::Char(_) if is(t!("P##key")) => {
                 self.pointer = !self.pointer;
                 Action::Redraw
             }
-            Key::Char('t') if self.kind == Kind::Video => {
+            Key::Char(_) if is(t!("O##key")) && self.kind == Kind::Video => {
                 self.audio = !self.audio;
                 Action::Redraw
             }

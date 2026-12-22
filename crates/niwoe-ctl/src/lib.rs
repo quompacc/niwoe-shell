@@ -3,6 +3,7 @@
 //! niri key bindings start `niwoe-ctl`, which sends one line per connection,
 //! such as `volume +5`, and reads one line back: `ok` or `error <text>`.
 
+use niwoe_i18n::{mark, t, tr};
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
@@ -141,7 +142,7 @@ fn parse_step(step: &str) -> Result<VolumeChange, String> {
 }
 
 /// How the error of [`send`] starts when no shell listens.
-pub const NOT_REACHABLE: &str = "Shell nicht erreichbar";
+pub const NOT_REACHABLE: &str = mark!("Shell not reachable");
 
 /// `$XDG_RUNTIME_DIR/niwoe/shell.sock`; `None` without an absolute runtime dir.
 pub fn socket_path() -> Option<PathBuf> {
@@ -153,9 +154,9 @@ pub fn socket_path() -> Option<PathBuf> {
 
 /// Send one command and wait briefly for the shell's answer.
 pub fn send(command: &Command) -> Result<(), String> {
-    let path = socket_path().ok_or("XDG_RUNTIME_DIR ist nicht gesetzt")?;
+    let path = socket_path().ok_or(t!("XDG_RUNTIME_DIR is not set"))?;
     let mut stream = UnixStream::connect(&path)
-        .map_err(|e| format!("{NOT_REACHABLE} ({}): {e}", path.display()))?;
+        .map_err(|e| format!("{} ({}): {e}", tr(NOT_REACHABLE), path.display()))?;
     let timeout = Some(Duration::from_secs(2));
     stream
         .set_read_timeout(timeout)
@@ -170,7 +171,7 @@ pub fn send(command: &Command) -> Result<(), String> {
     stream
         .take(MAX_LINE as u64)
         .read_to_string(&mut reply)
-        .map_err(|e| format!("Keine Antwort der Shell: {e}"))?;
+        .map_err(|e| t!("No answer from the shell: {error}", error = e))?;
     parse_reply(&reply)
 }
 
@@ -180,7 +181,7 @@ pub fn parse_reply(reply: &str) -> Result<(), String> {
         "ok" => Ok(()),
         other => Err(other
             .strip_prefix("error ")
-            .unwrap_or("Unerwartete Antwort der Shell")
+            .unwrap_or(t!("Unexpected answer from the shell"))
             .to_string()),
     }
 }

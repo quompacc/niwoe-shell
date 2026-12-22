@@ -675,6 +675,7 @@ name = "niwoe-ctl"
 version = "0.5.7"
 dependencies = [
  "libc",
+ "niwoe-i18n",
 ]
 
 [[package]]
@@ -691,6 +692,7 @@ dependencies = [
  "libc",
  "niwoe-config",
  "niwoe-guard",
+ "niwoe-i18n",
  "niwoe-niri",
  "niwoe-scene",
  "niwoe-sys",
@@ -740,6 +742,7 @@ dependencies = [
  "libc",
  "niwoe-config",
  "niwoe-guard",
+ "niwoe-i18n",
  "niwoe-scene",
  "niwoe-sys",
  "niwoe-sysfs",
@@ -791,6 +794,7 @@ dependencies = [
  "libc",
  "niwoe-catalog",
  "niwoe-config",
+ "niwoe-i18n",
  "niwoe-scene",
  "niwoe-sys",
  "niwoe-tokens",
@@ -819,6 +823,7 @@ dependencies = [
  "niwoe-catalog",
  "niwoe-config",
  "niwoe-ctl",
+ "niwoe-i18n",
  "niwoe-icons",
  "niwoe-mime",
  "niwoe-niri",
@@ -846,6 +851,7 @@ dependencies = [
  "libc",
  "niwoe-config",
  "niwoe-freetype",
+ "niwoe-i18n",
  "niwoe-sys",
  "niwoe-tokens",
  "niwoe-ui",
@@ -862,6 +868,7 @@ dependencies = [
  "libc",
  "niwoe-config",
  "niwoe-ctl",
+ "niwoe-i18n",
  "niwoe-niri",
  "niwoe-scene",
  "niwoe-sys",
@@ -938,6 +945,7 @@ version = "0.5.7"
 dependencies = [
  "fontdue",
  "niwoe-freetype",
+ "niwoe-i18n",
  "niwoe-tokens",
  "taffy",
  "tiny-skia",

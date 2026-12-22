@@ -1,8 +1,9 @@
-//! The question before overwriting (board 05): "Ersetzen" in the error
-//! colour on the left, "Abbrechen" and the preselected "Beide behalten"
+//! The question before overwriting (board 05): mark!("Replace") in the error
+//! colour on the left, mark!("Cancel") and the preselected mark!("Keep both")
 //! on the right. Arrows and Tab move between them, Enter takes one,
 //! Escape closes the question.
 
+use niwoe_i18n::{mark, t, tr};
 use std::path::{Path, PathBuf};
 
 use niwoe_tokens::FileDialog;
@@ -19,14 +20,14 @@ const D: FileDialog = FileDialog::DEFAULT;
 pub const REPLACE: usize = 0;
 pub const CANCEL: usize = 1;
 pub const KEEP: usize = 2;
-pub const LABELS: [&str; 3] = ["Ersetzen", "Abbrechen", "Beide behalten"];
+pub const LABELS: [&str; 3] = [mark!("Replace"), mark!("Cancel"), mark!("Keep both")];
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Confirm {
     pub title: String,
     pub head: String,
     pub text: String,
-    /// The answer for "Ersetzen" and for "Beide behalten".
+    /// The answer for mark!("Replace") and for mark!("Keep both").
     pub replace: Vec<PathBuf>,
     pub keep: Vec<PathBuf>,
     /// The button with the keyboard.
@@ -72,13 +73,25 @@ impl Confirm {
         keep: &str,
     ) -> Confirm {
         let had = match facts {
-            Some((size, date)) => format!("Vorhanden: {size}, geändert {}. ", on_date(&date)),
+            Some((size, date)) => t!(
+                "Existing: {size}, changed {date}. ",
+                size = size,
+                date = on_date(&date)
+            ),
             None => String::new(),
         };
         let mut c = Confirm::new(
-            "Datei ersetzen?".into(),
-            format!("„{typed}“ gibt es in „{place}“ schon."),
-            format!("{had}Ersetzen überschreibt sie; „Beide behalten“ speichert als „{keep}“."),
+            t!("Replace file?").into(),
+            t!(
+                "“{name}” already exists in “{place}”.",
+                name = typed,
+                place = place
+            ),
+            t!(
+                "{had}Replace overwrites it; “Keep both” saves as “{name}”.",
+                had = had,
+                name = keep
+            ),
             vec![dir.join(typed)],
         );
         c.keep = vec![dir.join(keep)];
@@ -102,19 +115,26 @@ impl Confirm {
             }
         }
         let title = if clash == 1 {
-            "Datei ersetzen?".to_owned()
+            t!("Replace file?").to_owned()
         } else {
-            format!("{clash} Dateien ersetzen?")
+            t!("Replace {count} files?", count = clash)
         };
         let mut c = Confirm::new(
             title,
             match names.iter().find(|n| taken(&dir.join(n))) {
-                Some(one) if clash == 1 => format!("„{one}“ gibt es in „{place}“ schon."),
-                _ => format!("{clash} von {} gibt es in „{place}“ schon.", names.len()),
+                Some(one) if clash == 1 => t!(
+                    "“{name}” already exists in “{place}”.",
+                    name = one,
+                    place = place
+                ),
+                _ => t!(
+                    "{count} of {total} already exist in “{place}”.",
+                    count = clash,
+                    total = names.len(),
+                    place = place
+                ),
             },
-            "Ersetzen überschreibt sie; „Beide behalten“ speichert sie mit einer Nummer im \
-             Namen."
-                .into(),
+            t!("Replace overwrites them; “Keep both” saves them with a number in the name.").into(),
             replace,
         );
         c.keep = keep;
@@ -150,7 +170,7 @@ impl Confirm {
         self.lines_y = self.head_y + lh(D.body_size) * self.head_lines.len() as f32 + gap / 2.0;
         let by = self.card.bottom() - pad - button_h;
         let width = |i: usize| {
-            niwoe_ui::measure_text(LABELS[i], D.body_size).0 as f32 + 2.0 * D.button_pad as f32
+            niwoe_ui::measure_text(tr(LABELS[i]), D.body_size).0 as f32 + 2.0 * D.button_pad as f32
         };
         let bgap = D.button_gap as f32;
         let keep = Rect::new(x + w - pad - width(KEEP), by, width(KEEP), button_h);
@@ -164,7 +184,7 @@ impl Confirm {
 fn on_date(date: &str) -> String {
     match date.split_once(", ") {
         Some((day, time)) => format!("{}, {time}", day.to_lowercase()),
-        None => format!("am {date}"),
+        None => t!("on {date}", date = date),
     }
 }
 

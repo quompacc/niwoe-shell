@@ -2,6 +2,7 @@
 //! choice, report it, then keep the picture in the clipboard until
 //! something else takes its place. Only Wayland events wake it.
 
+use niwoe_i18n::t;
 use wayland_client::{Connection, EventQueue};
 use xkbcommon::xkb;
 
@@ -19,7 +20,7 @@ pub struct Options {
 /// Run the tool; `report` gets the outcome as soon as it is known (before
 /// the clipboard wait).
 pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), String> {
-    let conn = Connection::connect_to_env().map_err(|e| format!("Kein Wayland: {e}"))?;
+    let conn = Connection::connect_to_env().map_err(|e| t!("No Wayland: {error}", error = e))?;
     let mut queue: EventQueue<App> = conn.new_event_queue();
     let qh = queue.handle();
     let config = niwoe_config::NiwoeConfig::load();
@@ -63,10 +64,10 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
     queue.roundtrip(&mut app).map_err(|e| e.to_string())?;
     queue.roundtrip(&mut app).map_err(|e| e.to_string())?;
     if app.compositor.is_none() || app.shm.is_none() || app.layer_shell.is_none() {
-        return Err("Dem Compositor fehlt wl_compositor, wl_shm oder die Layer-Shell".into());
+        return Err(t!("The compositor lacks wl_compositor, wl_shm or the layer shell").into());
     }
     if app.screencopy.is_none() {
-        return Err("Der Compositor kann keine Bildschirmkopie (wlr-screencopy)".into());
+        return Err(t!("The compositor cannot copy the screen (wlr-screencopy)").into());
     }
     app.niri = Niri::load();
     place_screens(&mut app);
@@ -86,7 +87,7 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
     pending_fonts.install(niwoe_scene::fonts::BUDGET);
     let first = focused_screen(&app);
     let Some(first) = first else {
-        return Err("Kein Bild eines Bildschirms".into());
+        return Err(t!("No picture of any screen").into());
     };
     app.activate(first);
     app.show_surfaces(&qh);

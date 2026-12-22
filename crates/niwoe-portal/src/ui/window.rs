@@ -4,6 +4,7 @@
 //! the blur behind its glass asked for over ext-background-effect. What
 //! it shows and does lives in [`Dialog`].
 
+use niwoe_i18n::t;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -414,12 +415,12 @@ fn title_of(ask: &Ask) -> String {
             .collect();
     }
     match ask.kind {
-        Kind::Open if ask.options.directory => "Ordner wählen",
-        Kind::Open if ask.options.multiple => "Dateien öffnen",
-        Kind::Open => "Datei öffnen",
-        Kind::Save => "Datei speichern",
-        Kind::SaveFiles => "Dateien speichern",
-        Kind::ChooseApp => "Öffnen mit",
+        Kind::Open if ask.options.directory => t!("Choose a folder"),
+        Kind::Open if ask.options.multiple => t!("Open files"),
+        Kind::Open => t!("Open a file"),
+        Kind::Save => t!("Save a file"),
+        Kind::SaveFiles => t!("Save files"),
+        Kind::ChooseApp => t!("Open with"),
     }
     .to_owned()
 }

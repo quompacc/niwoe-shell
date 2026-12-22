@@ -299,13 +299,14 @@ pub fn switch(out: &mut PixmapMut, p: Palette, x: f32, middle: f32, on: bool) {
 }
 
 /// Key caps and their meaning in a row ("Strg L Ort eintippen").
-pub fn hints(out: &mut PixmapMut, p: Palette, r: Rect, hints: &[(&[&str], &str)]) {
+pub fn hints(out: &mut PixmapMut, p: Palette, r: Rect, hints: &[(&[&'static str], &'static str)]) {
     let k = Keycap::DEFAULT;
     let size = k.text_size as f32;
     let cap_h = k.height as f32;
     let mut x = r.x;
     for (keys, meaning) in hints {
         for key in *keys {
+            let key = niwoe_i18n::tr(key);
             let w = (niwoe_ui::measure_text(key, size).0 + 2 * k.pad_x).max(k.min_width) as f32;
             if x + w > r.right() {
                 return;
@@ -322,6 +323,7 @@ pub fn hints(out: &mut PixmapMut, p: Palette, r: Rect, hints: &[(&[&str], &str)]
             );
             x += w + k.gap as f32;
         }
+        let meaning = niwoe_i18n::tr(meaning);
         let mw = niwoe_ui::measure_text(meaning, size).0 as f32;
         if x + mw > r.right() {
             return;

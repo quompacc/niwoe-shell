@@ -1,8 +1,9 @@
 //! Drawing "Öffnen mit" (board 07): the file, the programs (recommended,
 //! others, all), the store card, the switch "Immer … verwenden", the
 //! footer; without a fitting program the note, store offers with
-//! "Installieren" and "Trotzdem öffnen mit".
+//! t!("Install") and "Trotzdem öffnen mit".
 
+use niwoe_i18n::{mark, t, tr};
 use niwoe_scene::draw::{line_height, symbol, text};
 use niwoe_scene::Style;
 use niwoe_tokens::{FileDialog, Hub};
@@ -16,8 +17,8 @@ use super::paint::{self, round_fill, state_fill, text_fit};
 use super::render::{round_button, Frame};
 
 const D: FileDialog = FileDialog::DEFAULT;
-const HINTS: [(&[&str], &str); 2] = [(&["↑", "↓"], "Wählen"), (&["Enter"], OPEN)];
-const AFTER_INSTALL: &str = "Nach der Installation öffnet die Datei von selbst.";
+const HINTS: [(&[&str], &str); 2] = [(&["↑", "↓"], mark!("Select")), (&["Enter"], OPEN)];
+const AFTER_INSTALL: &str = mark!("The file opens by itself after the installation.");
 
 /// Two lines (name, note) beside a mark, centred in `r` from `x`.
 fn two_lines(out: &mut PixmapMut, style: &Style, x: f32, r: Rect, first: &str, second: &str) {
@@ -100,7 +101,7 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                     out,
                     style,
                     r,
-                    "Alle Programme zeigen",
+                    t!("Show all apps"),
                     Symbol::ChevronDown,
                     hover,
                 );
@@ -111,7 +112,7 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                     out,
                     style,
                     r,
-                    "Im Store weitersuchen",
+                    t!("Continue in the store"),
                     Symbol::ArrowRight,
                     hover,
                 );
@@ -147,7 +148,7 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                     style,
                     m.right() + pad * 1.5,
                     inner,
-                    "Im Store suchen",
+                    t!("Search the store"),
                     &c.lines.store,
                 );
                 symbol(
@@ -177,7 +178,7 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                     style,
                     x,
                     card,
-                    "Kein Programm für diesen Dateityp installiert.",
+                    t!("No app installed for this file type."),
                     &c.lines.info,
                 );
             }
@@ -195,10 +196,10 @@ fn list(out: &mut PixmapMut, dialog: &Dialog, c: &Chooser, frame: &Frame<'_>) {
                 paint::mark(out, style, offer.icon.as_deref(), &offer.name, m);
                 let pill = Chooser::pill_of(r);
                 let (second, label): (&str, &str) = match busy {
-                    Some(x) if x.error.is_some() => (&x.line, "Nochmal"),
-                    Some(x) if x.done => (&x.line, "Öffnet …"),
+                    Some(x) if x.error.is_some() => (&x.line, t!("Again")),
+                    Some(x) if x.done => (&x.line, t!("Opening …")),
                     Some(x) => (&x.line, ""),
-                    None => (&offer.summary, "Installieren"),
+                    None => (&offer.summary, t!("Install")),
                 };
                 let text_room = Rect::new(row.x, row.y, pill.x - row.x, row.h);
                 two_lines(out, style, m.right() + pad, text_room, &offer.name, second);
@@ -311,7 +312,7 @@ pub fn draw(
         let top = line.middle() - line_height(D.small_size) / 2.0;
         text_fit(
             out,
-            AFTER_INSTALL,
+            tr(AFTER_INSTALL),
             D.small_size,
             pad,
             top,
@@ -325,7 +326,7 @@ pub fn draw(
         out,
         p,
         c.cancel,
-        CANCEL,
+        tr(CANCEL),
         false,
         true,
         hover(Target::Cancel),
@@ -334,6 +335,6 @@ pub fn draw(
     if c.accept.w > 0.0 {
         let on = c.selected.is_some();
         let (h, pr) = (hover(Target::Accept), pressed(Target::Accept));
-        paint::pill(out, p, c.accept, OPEN, true, on, h, pr);
+        paint::pill(out, p, c.accept, tr(OPEN), true, on, h, pr);
     }
 }

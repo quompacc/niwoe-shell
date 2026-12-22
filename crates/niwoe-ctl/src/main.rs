@@ -21,7 +21,7 @@ fn main() -> ExitCode {
         // own (no notice, no video, which the shell would own).
         Err(error)
             if matches!(command, niwoe_ctl::Command::Screenshot(_))
-                && error.starts_with(niwoe_ctl::NOT_REACHABLE) =>
+                && error.starts_with(niwoe_i18n::tr(niwoe_ctl::NOT_REACHABLE)) =>
         {
             eprintln!("niwoe-ctl: {error}; Werkzeug ohne Shell");
             let niwoe_ctl::Command::Screenshot(what) = command else {
