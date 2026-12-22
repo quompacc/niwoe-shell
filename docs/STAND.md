@@ -15,8 +15,11 @@ gesehen (außer wo genannt), nicht auf echter Hardware:
   niris Dunkelrot (Konfiguration gesehen, Rahmen selbst nicht).
 - **HandBrake und Loupe im Store:** SVG mit eingebettetem Bild wird beim
   Bauen des Katalogs als PNG gezeichnet.
-- **Gebaut, nicht veröffentlicht.** Öffentlich ist 0.5.5.
-- **Vorstellungsfilm** mit Konzept und Musik: niwoe-os `VIDEOS.md`.
+- **Veröffentlicht** am 22.12.2026 in der öffentlichen Paketquelle. Die Abfrage
+  von dort aus einer VM steht noch aus; die letzte ISO enthält 0.5.5.
+- **Vorstellungsfilm** mit Konzept und Musik: niwoe-os `VIDEOS.md`. Bild vom
+  Nutzer für gut befunden, Musik neu gemacht (Urteil steht aus).
+- **Projektseite** aktualisiert: Store, Dateidialog, Wiederherstellung, Fahrplan.
 
 ## Snapshots in Oberfläche und Startmenü (22.12.2026, Version 0.5.5)
 

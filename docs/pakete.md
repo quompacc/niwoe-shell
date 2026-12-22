@@ -221,8 +221,8 @@ python3 -I packaging/catalog/test_appstream.py   # Tests des Lesers (Standardbib
 ```
 
 Ablauf (`generate.py`, Python 3.14 nur mit Standardbibliothek, im per
-Digest festgelegten Void-Abbild mit `python3`, `ImageMagick` und `openssl`
-aus den offiziellen Repos):
+Digest festgelegten Void-Abbild mit `python3`, `ImageMagick`,
+`librsvg-utils` und `openssl` aus den offiziellen Repos):
 
 1. `xbps-install -S` gleicht den Index ab (Schlüssel aus dem Abbild).
 2. Je Paket aus `katalog.tsv`: Version, Architektur, Quelle und SHA256 aus
