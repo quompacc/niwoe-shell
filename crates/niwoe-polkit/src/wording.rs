@@ -17,6 +17,7 @@
 const INSTALL: &str = "org.niwoe.packages.install";
 const REMOVE: &str = "org.niwoe.packages.remove";
 const UPDATE: &str = "org.niwoe.packages.update";
+const ROLLBACK: &str = "org.niwoe.packages.rollback";
 const REFRESH: &str = "org.niwoe.packages.refresh";
 
 /// The install messages of `org.niwoe.packages.policy` around
@@ -76,6 +77,13 @@ pub fn describe(
                 "Aktualisierungen installieren",
                 "Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.",
             )
+        }
+        // polkit's message names the time of the snapshot.
+        ROLLBACK => {
+            return Wording {
+                title: "Snapshot wiederherstellen".into(),
+                paragraphs: vec![shown_message(message)],
+            }
         }
         REFRESH => {
             return own(

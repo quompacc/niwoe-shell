@@ -28,6 +28,8 @@ pub struct Tools {
     pub boot: PathBuf,
     /// Void's script that removes old kernels.
     pub vkpurge: PathBuf,
+    /// `niwoe-rollback`: returns to a snapshot, writes the boot menu.
+    pub rollback: PathBuf,
 }
 
 impl Tools {
@@ -45,6 +47,7 @@ impl Tools {
             conf_dirs: vec!["/etc/xbps.d".into(), "/usr/share/xbps.d".into()],
             boot: "/boot".into(),
             vkpurge: "/usr/bin/vkpurge".into(),
+            rollback: "/usr/bin/niwoe-rollback".into(),
         }
     }
 

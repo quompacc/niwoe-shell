@@ -72,6 +72,7 @@ impl Fake {
             conf_dirs: vec![dir.join("xbps.d")],
             boot: dir.join("boot"),
             vkpurge: dir.join("vkpurge"),
+            rollback: dir.join("niwoe-rollback"),
         };
         Self { dir, log, tools }
     }
@@ -190,6 +191,8 @@ impl Sink for Recorder {
 
 pub(super) struct FakeSnapshots {
     pub(super) btrfs: bool,
+    pub(super) list: Vec<String>,
+    pub(super) aside: bool,
     pub(super) free: u64,
     pub(super) fail: bool,
     pub(super) boot_free: Option<u64>,
@@ -204,6 +207,8 @@ impl FakeSnapshots {
     pub(super) fn none() -> Self {
         Self {
             btrfs: false,
+            list: Vec::new(),
+            aside: false,
             free: u64::MAX,
             fail: false,
             boot_free: None,
@@ -227,6 +232,12 @@ impl Snapshots for FakeSnapshots {
         } else {
             Err("ext4".into())
         }
+    }
+    fn list(&self) -> Vec<String> {
+        self.list.clone()
+    }
+    fn set_aside(&self) -> bool {
+        self.aside
     }
     fn free_bytes(&self) -> Option<u64> {
         Some(self.free)

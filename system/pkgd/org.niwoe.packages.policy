@@ -66,4 +66,17 @@
       <allow_active>auth_admin</allow_active>
     </defaults>
   </action>
+
+  <action id="org.niwoe.packages.rollback">
+    <description>Zu einem Snapshot zurückkehren</description>
+    <description xml:lang="en">Return to a snapshot</description>
+    <message>Zum Zurückkehren auf den Stand vom $(time) ist das Passwort eines Administrators nötig. Programme und Systemeinstellungen sind danach wie damals.</message>
+    <message xml:lang="en">Authentication is required to return the system to its state of $(time). Programs and system settings will be as they were then.</message>
+    <!-- No "keep": it changes the whole system, so it always asks. -->
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
 </policyconfig>

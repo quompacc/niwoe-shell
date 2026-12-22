@@ -45,6 +45,8 @@ pub enum Operation {
     Update(Vec<String>),
     Install(Vec<String>),
     Remove(Vec<String>),
+    /// Back to the snapshot of this name.
+    Rollback(String),
 }
 
 impl Operation {
@@ -54,6 +56,7 @@ impl Operation {
             Operation::Update(_) => "update",
             Operation::Install(_) => "install",
             Operation::Remove(_) => "remove",
+            Operation::Rollback(_) => "rollback",
         }
     }
 }
@@ -68,6 +71,10 @@ pub trait Sink: Send + Sync {
 pub trait Snapshots: Send + Sync {
     /// `Err` names the file system when it cannot snapshot.
     fn support(&self) -> Result<(), String>;
+    /// Our snapshots, newest first.
+    fn list(&self) -> Vec<String>;
+    /// The system returned to a snapshot and waits for the restart.
+    fn set_aside(&self) -> bool;
     fn free_bytes(&self) -> Option<u64>;
     /// Free bytes on `/boot`; `None` when it is no file system of its own.
     fn boot_free_bytes(&self) -> Option<u64>;
@@ -171,6 +178,7 @@ impl<'a> Job<'a> {
             Operation::Update(names) => self.change(Kind::Update, names),
             Operation::Install(names) => self.change(Kind::Install, names),
             Operation::Remove(names) => self.change(Kind::Remove, names),
+            Operation::Rollback(name) => self.rollback(name),
         };
         result.unwrap_or_else(|fail| Outcome {
             success: false,
@@ -411,6 +419,7 @@ impl<'a> Job<'a> {
     }
 
     fn change(&self, kind: Kind, names: &[String]) -> Result<Outcome, Fail> {
+        self.not_set_aside()?;
         self.database_free()?;
         match self.repair() {
             // Updating or removing the broken package is the way out.
@@ -477,7 +486,9 @@ impl<'a> Job<'a> {
         self.tidy_snapshots(&mut snapshot, fail.is_none());
         if fail.is_none() && kind == Kind::Update {
             self.remove_old_kernels();
+            self.remove_old_systems();
         }
+        self.renew_boot_menu();
         Ok(Outcome {
             success: fail.is_none(),
             code: fail
@@ -526,6 +537,8 @@ impl<'a> Job<'a> {
     }
 }
 
+#[path = "job_rollback.rs"]
+mod rollback;
 #[path = "job_steps.rs"]
 mod steps;
 
@@ -536,6 +549,10 @@ mod fake;
 #[cfg(test)]
 #[path = "job_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "job_rollback_tests.rs"]
+mod rollback_tests;
 
 #[cfg(test)]
 #[path = "job_safety_tests.rs"]

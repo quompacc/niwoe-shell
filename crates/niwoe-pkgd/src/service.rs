@@ -8,8 +8,8 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
 use tokio::sync::{mpsc, oneshot};
 use zbus::message::Header;
@@ -17,6 +17,7 @@ use zbus::object_server::SignalEmitter;
 use zbus::zvariant::Value;
 use zbus::{fdo, interface, proxy, Connection};
 
+use crate::activity::Activity;
 use crate::job::{Job, Operation, Outcome, Sink, Snapshots, Tools};
 use crate::names;
 use crate::runner::Control;
@@ -29,6 +30,7 @@ pub const ACTION_REFRESH: &str = "org.niwoe.packages.refresh";
 pub const ACTION_UPDATE: &str = "org.niwoe.packages.update";
 pub const ACTION_INSTALL: &str = "org.niwoe.packages.install";
 pub const ACTION_REMOVE: &str = "org.niwoe.packages.remove";
+pub const ACTION_ROLLBACK: &str = "org.niwoe.packages.rollback";
 
 /// The service quits after this long without calls or work; D-Bus starts
 /// it again on the next call.
@@ -46,7 +48,7 @@ const DETAIL_NAMES: usize = 200;
 
 /// A lock that a panicking holder left behind is still used: the state it
 /// guards is plain data and stays consistent between statements.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -119,74 +121,6 @@ async fn authorize(
         Ok(())
     } else {
         Err(fdo::Error::AccessDenied("not-authorized".into()))
-    }
-}
-
-/// Counts calls in flight and running work; ends the process when idle.
-#[derive(Default)]
-pub struct Activity {
-    state: Mutex<ActivityState>,
-    changed: Condvar,
-}
-
-struct ActivityState {
-    calls: usize,
-    job: bool,
-    last: Instant,
-}
-
-impl Default for ActivityState {
-    fn default() -> Self {
-        Self {
-            calls: 0,
-            job: false,
-            last: Instant::now(),
-        }
-    }
-}
-
-pub struct CallGuard<'a>(&'a Activity);
-
-impl Drop for CallGuard<'_> {
-    fn drop(&mut self) {
-        self.0.update(|s| s.calls = s.calls.saturating_sub(1));
-    }
-}
-
-impl Activity {
-    fn update(&self, f: impl FnOnce(&mut ActivityState)) {
-        {
-            let mut s = lock(&self.state);
-            f(&mut s);
-            s.last = Instant::now();
-        }
-        self.changed.notify_all();
-    }
-
-    pub fn call(&self) -> CallGuard<'_> {
-        self.update(|s| s.calls += 1);
-        CallGuard(self)
-    }
-
-    fn job(&self, running: bool) {
-        self.update(|s| s.job = running);
-    }
-
-    /// Blocks until the service has been idle for `idle`.
-    pub fn wait_idle(&self, idle: Duration) {
-        let mut guard = lock(&self.state);
-        loop {
-            let busy = guard.calls > 0 || guard.job;
-            let left = idle.saturating_sub(guard.last.elapsed());
-            if !busy && left.is_zero() {
-                return;
-            }
-            let wait = if busy { idle } else { left };
-            guard = match self.changed.wait_timeout(guard, wait) {
-                Ok((g, _)) => g,
-                Err(e) => e.into_inner().0,
-            };
-        }
     }
 }
 
@@ -456,6 +390,40 @@ impl Service {
         let _call = self.activity.call();
         self.change(conn, &header, names, ACTION_REMOVE, Operation::Remove, true)
             .await
+    }
+
+    /// The snapshots the system can return to, newest first, each with its
+    /// time (seconds since 1970); and whether it already returned to one and
+    /// waits for the restart.
+    async fn snapshots(&self) -> (Vec<(String, i64)>, bool) {
+        let _call = self.activity.call();
+        let list = self
+            .snapshots
+            .list()
+            .into_iter()
+            .filter_map(|name| crate::snapshot::time_of(&name).map(|time| (name, time)))
+            .collect();
+        (list, self.snapshots.set_aside())
+    }
+
+    /// Returns the system to the snapshot `name`; it takes effect with the
+    /// next restart. The end comes as `Finished`.
+    async fn rollback(
+        &self,
+        #[zbus(connection)] conn: &Connection,
+        #[zbus(header)] header: Header<'_>,
+        name: String,
+    ) -> fdo::Result<()> {
+        let _call = self.activity.call();
+        let time = crate::snapshot::local_time(&name)
+            .ok_or_else(|| fdo::Error::InvalidArgs("no snapshot name".into()))?;
+        if self.is_busy() {
+            return Err(busy_error());
+        }
+        let details = HashMap::from([("time", time)]);
+        authorize(conn, &header, ACTION_ROLLBACK, &details).await?;
+        let owner = header.sender().map(|s| s.to_string()).unwrap_or_default();
+        self.start(Operation::Rollback(name), ACTION_ROLLBACK, &owner, None)
     }
 
     /// Asks the running operation to stop. True when it will; false when

@@ -7,6 +7,7 @@
 //! decides who may do what. Interface, rights and threat model:
 //! `docs/update-dienst.md`.
 
+mod activity;
 mod follow;
 mod job;
 mod kernels;
@@ -34,6 +35,14 @@ const SNAPSHOT_DIR: &str = "/.snapshots";
 impl Snapshots for SystemSnapshots {
     fn support(&self) -> Result<(), String> {
         snapshot::support(Path::new("/"))
+    }
+
+    fn list(&self) -> Vec<String> {
+        snapshot::list_in(Path::new(SNAPSHOT_DIR))
+    }
+
+    fn set_aside(&self) -> bool {
+        std::fs::read_to_string("/proc/self/mountinfo").is_ok_and(|m| snapshot::set_aside(&m))
     }
 
     fn free_bytes(&self) -> Option<u64> {
@@ -108,7 +117,7 @@ fn main() {
 const QUIET_EXIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 async fn serve() -> zbus::Result<()> {
-    let activity = Arc::new(service::Activity::default());
+    let activity = Arc::new(activity::Activity::default());
     let (events, receiver) = tokio::sync::mpsc::channel(service::EVENT_QUEUE);
     let service = service::Service::new(activity.clone(), events, Arc::new(SystemSnapshots));
     let conn = zbus::connection::Builder::system()?

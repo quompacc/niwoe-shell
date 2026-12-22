@@ -128,6 +128,71 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
     (y, m, d)
 }
 
+/// Seconds since 1970 from one of our names; the reverse of [`name_for`].
+pub fn time_of(name: &str) -> Option<i64> {
+    if !is_ours(name) {
+        return None;
+    }
+    let part = |from: usize, len: usize| -> i64 {
+        name[PREFIX.len() + from..][..len].parse().unwrap_or(0)
+    };
+    // SAFETY: timegm reads a tm we own; every field is set or zero.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    tm.tm_year = part(0, 4) as i32 - 1900;
+    tm.tm_mon = part(4, 2) as i32 - 1;
+    tm.tm_mday = part(6, 2) as i32;
+    tm.tm_hour = part(9, 2) as i32;
+    tm.tm_min = part(11, 2) as i32;
+    tm.tm_sec = part(13, 2) as i32;
+    Some(unsafe { libc::timegm(&mut tm) })
+}
+
+/// The local time of one of our names, "22.12.2026, 13:28": for polkit's
+/// question.
+pub fn local_time(name: &str) -> Option<String> {
+    let secs: libc::time_t = time_of(name)?;
+    // SAFETY: localtime_r writes into a zeroed tm we own.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    if unsafe { libc::localtime_r(&secs, &mut tm) }.is_null() {
+        return None;
+    }
+    Some(format!(
+        "{:02}.{:02}.{:04}, {:02}:{:02}",
+        tm.tm_mday,
+        tm.tm_mon + 1,
+        tm.tm_year + 1900,
+        tm.tm_hour,
+        tm.tm_min
+    ))
+}
+
+/// Our snapshots in `dir`, newest first. Empty when there is no `dir`.
+pub fn list_in(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| is_ours(name))
+        .collect();
+    names.sort_by(|a, b| stamp(b).cmp(stamp(a)).then(b.cmp(a)));
+    names
+}
+
+/// Whether the running system was set aside by `niwoe-rollback`: it runs
+/// from `@vorher-…` until the restart, and what is changed in it is lost.
+/// `mountinfo` is `/proc/self/mountinfo`.
+pub fn set_aside(mountinfo: &str) -> bool {
+    mountinfo
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split(' ').skip(3);
+            Some((fields.next()?, fields.next()?))
+        })
+        .rfind(|(_, mounted)| *mounted == "/")
+        .is_some_and(|(root, _)| root.starts_with("/@vorher-"))
+}
+
 /// True only for names this service made: prefix, 8 digits, 6 digits,
 /// reason, and an optional `-2`… suffix for a second one in the same second.
 pub fn is_ours(name: &str) -> bool {
@@ -370,220 +435,5 @@ pub fn list(dir: &Path) -> Vec<String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::Duration;
-
-    #[test]
-    fn ioctl_numbers_match_the_kernel_headers() {
-        assert_eq!(std::mem::size_of::<VolArgsV2>(), 4096);
-        assert_eq!(std::mem::size_of::<VolArgs>(), 4096);
-        assert_eq!(SNAP_CREATE_V2, 0x5000_9417);
-        assert_eq!(SNAP_DESTROY, 0x5000_940F);
-    }
-
-    #[test]
-    fn names_carry_utc_time_and_reason() {
-        let t = UNIX_EPOCH + Duration::from_secs(1_797_777_005); // 2026-12-20 14:30:05 UTC
-        assert_eq!(name_for(t, Reason::Update), "niwoe-20261220-143005-update");
-        assert_eq!(
-            name_for(UNIX_EPOCH, Reason::Install),
-            "niwoe-19700101-000000-install"
-        );
-        let leap = UNIX_EPOCH + Duration::from_secs(1_709_164_800); // 2024-02-29
-        assert_eq!(
-            name_for(leap, Reason::Remove),
-            "niwoe-20240229-000000-remove"
-        );
-        assert!(is_ours(&name_for(t, Reason::Remove)));
-    }
-
-    #[test]
-    fn only_our_exact_names_count() {
-        assert!(is_ours("niwoe-20261220-143005-update"));
-        assert!(is_ours("niwoe-20261220-143005-update-2"));
-        for other in [
-            "niwoe-20261220-143005",
-            "niwoe-2026122-143005-update",
-            "niwoe-20261220-143005-backup",
-            "niwoe-20261220-143005-update-",
-            "niwoe-20261220-143005-update-x",
-            "niwoe-20261220-143005-update-2-3",
-            "snapper-1",
-            "1",
-            "@",
-            "niwoe-",
-        ] {
-            assert!(!is_ours(other), "{other}");
-        }
-    }
-
-    #[test]
-    fn pruning_keeps_the_newest_of_ours_only() {
-        let existing: Vec<String> = [
-            "niwoe-20261201-100000-update",
-            "niwoe-20261220-090000-install",
-            "keep-me",
-            "niwoe-20261105-100000-update",
-            "niwoe-20261210-100000-remove",
-            "niwoe-20261215-100000-update",
-            "niwoe-20261218-100000-update",
-            "niwoe-20261218-100000-update-2",
-        ]
-        .map(String::from)
-        .to_vec();
-        let taken = "niwoe-20261220-090000-install";
-        assert_eq!(
-            to_prune(&existing, KEEP, taken).unwrap(),
-            vec![
-                "niwoe-20261105-100000-update",
-                "niwoe-20261201-100000-update"
-            ]
-        );
-        assert!(to_prune(&existing, 50, taken).unwrap().is_empty());
-        // The one just taken stays, whatever `keep` says.
-        assert_eq!(to_prune(&existing, 0, taken).unwrap().len(), 6);
-    }
-
-    #[test]
-    fn store_installs_do_not_push_out_the_update_snapshots() {
-        let mut existing: Vec<String> = (1..=3)
-            .map(|d| format!("niwoe-2026120{d}-100000-update"))
-            .collect();
-        for d in 10..=16 {
-            let taken = format!("niwoe-202612{d}-100000-install");
-            existing.push(taken.clone());
-            let old = to_prune(&existing, KEEP, &taken).unwrap();
-            existing.retain(|n| !old.contains(n));
-        }
-        assert_eq!(
-            existing,
-            [
-                "niwoe-20261201-100000-update",
-                "niwoe-20261202-100000-update",
-                "niwoe-20261203-100000-update",
-                "niwoe-20261215-100000-install",
-                "niwoe-20261216-100000-install",
-            ]
-        );
-    }
-
-    #[test]
-    fn a_wrong_clock_prunes_nothing() {
-        let existing: Vec<String> = [
-            "niwoe-20261218-100000-update",
-            "niwoe-20261219-100000-update",
-            "niwoe-20261220-100000-update",
-            "niwoe-20261221-100000-update",
-            "niwoe-20261222-100000-update",
-            "niwoe-20000101-000005-update",
-        ]
-        .map(String::from)
-        .to_vec();
-        // The clock went back to 2000: the new snapshot looks oldest.
-        let note = to_prune(&existing, KEEP, "niwoe-20000101-000005-update").unwrap_err();
-        assert!(note.contains("Uhr"), "{note}");
-    }
-
-    #[test]
-    fn the_snapshot_directory_is_closed_to_others() {
-        use std::os::unix::fs::{MetadataExt, PermissionsExt};
-        let root = std::env::temp_dir().join(format!("niwoe-snapdir-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).unwrap();
-        // Missing: created 0700.
-        snapshot_dir(&root.join("new")).unwrap();
-        assert_eq!(
-            std::fs::metadata(root.join("new")).unwrap().mode() & 0o777,
-            0o700
-        );
-        // 0755 from an earlier setup: closed to 0700.
-        let open = root.join("open");
-        std::fs::create_dir(&open).unwrap();
-        std::fs::set_permissions(&open, std::fs::Permissions::from_mode(0o755)).unwrap();
-        snapshot_dir(&open).unwrap();
-        assert_eq!(std::fs::metadata(&open).unwrap().mode() & 0o777, 0o700);
-        // Writable for others: refused, not repaired.
-        let shared = root.join("shared");
-        std::fs::create_dir(&shared).unwrap();
-        std::fs::set_permissions(&shared, std::fs::Permissions::from_mode(0o777)).unwrap();
-        assert!(snapshot_dir(&shared).is_err());
-        // A link: refused.
-        std::os::unix::fs::symlink(&open, root.join("link")).unwrap();
-        assert!(snapshot_dir(&root.join("link")).is_err());
-        std::fs::remove_dir_all(&root).unwrap();
-    }
-
-    /// Needs root and a Btrfs mount: `NIWOE_PKGD_BTRFS_TEST=/mnt/x`
-    /// (a scratch file system, e.g. on a loop file). Run with `--ignored`.
-    #[test]
-    #[ignore]
-    fn real_btrfs_snapshots_on_a_scratch_file_system() {
-        let Some(mount) = std::env::var_os("NIWOE_PKGD_BTRFS_TEST") else {
-            return;
-        };
-        let mount = Path::new(&mount);
-        support(mount).expect("the test mount is Btrfs");
-        std::fs::write(mount.join("etc-file"), b"before").unwrap();
-        let dir = mount.join(".snapshots");
-        let start = UNIX_EPOCH + Duration::from_secs(1_797_777_005);
-        let mut names = Vec::new();
-        for i in 0..7u64 {
-            let name = take_in(
-                mount,
-                &dir,
-                Reason::Update,
-                start + Duration::from_secs(i * 60),
-            )
-            .unwrap();
-            println!("{name} {:?}", prune_in(&dir, KEEP, &name));
-            names.push(name);
-        }
-        // Same second again: a suffix, not a failure.
-        let twin = take_in(
-            mount,
-            &dir,
-            Reason::Update,
-            start + Duration::from_secs(6 * 60),
-        )
-        .unwrap();
-        assert_eq!(twin, format!("{}-2", names[6]));
-        prune_in(&dir, KEEP, &twin);
-        let mut left: Vec<String> = list(&dir).into_iter().filter(|n| is_ours(n)).collect();
-        left.sort();
-        assert_eq!(left.len(), KEEP);
-        assert!(!left.contains(&names[0]) && !left.contains(&names[2]));
-        // Read-only, and it holds the state of its time.
-        let snap = dir.join(&names[6]);
-        assert_eq!(std::fs::read(snap.join("etc-file")).unwrap(), b"before");
-        let err = std::fs::write(snap.join("new"), b"x").unwrap_err();
-        assert_eq!(err.raw_os_error(), Some(libc::EROFS));
-        // A foreign snapshot in the same place is never pruned.
-        let fd = snapshot_dir(&dir).unwrap();
-        create(mount, &fd, "other-tool-1").unwrap();
-        let last = take_in(
-            mount,
-            &dir,
-            Reason::Install,
-            start + Duration::from_secs(3600),
-        )
-        .unwrap();
-        prune_in(&dir, KEEP, &last);
-        assert!(discard_in(&dir, "other-tool-1").is_err());
-        discard_in(&dir, &last).unwrap();
-        assert!(!list(&dir).contains(&last));
-        assert!(list(&dir).contains(&"other-tool-1".to_string()));
-        for name in list(&dir) {
-            destroy(&fd, &name).unwrap();
-        }
-        assert!(list(&dir).is_empty());
-    }
-
-    #[test]
-    fn the_test_machine_root_is_some_file_system() {
-        // Only checks that the call works; the type depends on the host.
-        let _ = support(Path::new("/"));
-        assert!(free_bytes(Path::new("/")).is_some());
-        assert!(support(Path::new("/does/not/exist")).is_err());
-    }
-}
+#[path = "snapshot_tests.rs"]
+mod tests;

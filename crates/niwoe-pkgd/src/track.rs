@@ -18,6 +18,8 @@ pub enum Phase {
     Configuring,
     Removing,
     Reconfiguring,
+    /// The system returns to a snapshot.
+    Restoring,
 }
 
 impl Phase {
@@ -33,6 +35,7 @@ impl Phase {
             Phase::Configuring => "configuring",
             Phase::Removing => "removing",
             Phase::Reconfiguring => "reconfiguring",
+            Phase::Restoring => "restoring",
         }
     }
 }
