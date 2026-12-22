@@ -3,7 +3,7 @@
 // open category shows its programs on a panel the width of the page. The
 // sub page t!("All file types") lists the single types.
 
-const DEFAULT_APPS_DESCRIPTION: &str = mark!("Applies to double clicks, “Open with” and links from apps. Your own choice takes precedence over NIWOE's default.");
+const DEFAULT_APPS_DESCRIPTION: &str = mark!("Applies to double clicks, “Open with” and links from apps. Your choice overrides NIWOE's default.");
 
 /// The open panel with `choices` programs.
 fn default_app_panel_height(choices: usize) -> i32 {

@@ -1,6 +1,6 @@
 // settings_view.rs — widget-based settings sub-page for the launcher.
 
-use niwoe_i18n::{mark, t};
+use niwoe_i18n::{mark, t, Language};
 use niwoe_tokens::{Interaction, Settings, Typography};
 use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
@@ -167,6 +167,22 @@ pub(crate) const WALLPAPER_ON_LOGIN_OPTIONS: [(&str, bool, &str); 2] = [
 pub(crate) const LOCK_ON_IDLE_OPTIONS: [(&str, bool, &str); 2] = [
     ("idle-lock-on", true, mark!("On")),
     ("idle-lock-off", false, mark!("Off")),
+];
+
+/// The languages on the Appearance page: id, choice, label. A language is
+/// named in itself, so everybody finds their own.
+pub(crate) const LANGUAGE_OPTIONS: [(&str, Option<Language>, &str); 3] = [
+    ("language-system", None, mark!("System##language")),
+    (
+        "language-de",
+        Some(Language::German),
+        Language::German.name(),
+    ),
+    (
+        "language-en",
+        Some(Language::English),
+        Language::English.name(),
+    ),
 ];
 
 /// The session actions of the status menu and the Power page, in the order

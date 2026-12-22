@@ -83,6 +83,7 @@ impl AppState {
 
     fn reload_theme(&mut self) {
         let config = NiwoeConfig::load();
+        config.apply_language();
         let mut manager = ThemeManager::new();
         if !config.general.theme.is_empty() && config.general.theme != manager.current().name {
             if let Err(err) = manager.set_theme(&config.general.theme) {

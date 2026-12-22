@@ -1,0 +1,117 @@
+# English names and descriptions for katalog.tsv: package, name, summary.
+# A test holds the two lists to the same packages.
+firefox	Firefox	Free web browser from Mozilla
+libreoffice	LibreOffice	Documents, spreadsheets and presentations
+gimp	GIMP	Edit photos and pictures
+vlc	VLC	Plays almost any video and audio format
+thunderbird	Thunderbird	Email, calendar and address book
+inkscape	Inkscape	Draw vector graphics and illustrations
+krita	Krita	Digital painting and drawing
+obs	OBS Studio	Record the screen and stream live
+audacity	Audacity	Cut and edit sound recordings
+Signal-Desktop	Signal	Encrypted messages and calls
+blender	Blender	3D models, animation and rendering
+papers	Papers	Read PDF and other documents
+handbrake	HandBrake	Convert videos to other formats
+vscode	Code – OSS	Source code editor, free version of VS Code
+chromium	Chromium	Free web browser, the basis of Chrome
+epiphany	Web	Simple web browser from GNOME
+telegram-desktop	Telegram	Messages and groups on Telegram
+element-desktop	Element	Encrypted chat over Matrix
+nextcloud-client	Nextcloud	Sync files with your own Nextcloud
+transmission-gtk	Transmission	Simple BitTorrent client
+qbittorrent	qBittorrent	BitTorrent client with built-in search
+deluge-gtk	Deluge	BitTorrent client with extensions
+filezilla	FileZilla	Transfer files over FTP and SFTP
+hexchat	HexChat	Chat on IRC
+evolution	Evolution	Email, calendar, contacts and tasks
+remmina	Remmina	Remote access over RDP, VNC and SSH
+abiword	AbiWord	Lightweight word processor
+gnumeric	Gnumeric	Fast spreadsheet
+calibre	Calibre	Manage and convert e-books
+foliate	Foliate	Read e-books comfortably
+evince	Evince	View PDF and other documents
+okular	Okular	View and annotate documents
+zathura	Zathura	Lightweight document viewer for the keyboard
+xournalpp	Xournal++	Handwritten notes, annotate PDFs
+simple-scan	Scanner	Scan documents and photos
+gnucash	GnuCash	Accounting for households and small businesses
+homebank	HomeBank	Keep track of your own finances
+mpv	mpv	Lightweight video player, driven by the keyboard
+celluloid	Celluloid	Simple video player based on mpv
+kdenlive	Kdenlive	Video editing with several tracks
+shotcut	Shotcut	Video editing for many formats
+rhythmbox	Rhythmbox	Play and manage your music collection
+lollypop	Lollypop	Listen to music, sorted by album
+strawberry	Strawberry	Play and organize large music collections
+audacious	Audacious	Lightweight music player
+easyeffects	Easy Effects	Equalizer and sound effects for PipeWire
+ardour	Ardour	Multitrack studio for recording and mixing
+lmms	LMMS	Compose music on the computer
+musescore	MuseScore	Write and play sheet music
+picard	Picard	Tag music files automatically
+soundconverter	SoundConverter	Convert audio files to other formats
+darktable	darktable	Develop raw photos, manage your pictures
+rawtherapee	RawTherapee	Develop and edit raw photos
+digikam	digiKam	Manage large photo collections
+shotwell	Shotwell	Import and organize photos
+loupe	Image Viewer	View pictures quickly
+eog	Eye of GNOME	Classic image viewer from GNOME
+gthumb	gThumb	View, organize and edit pictures
+scribus	Scribus	Typesetting and layout for print
+mypaint	MyPaint	Paint with natural brushes
+geany	Geany	Lightweight development environment
+kate	Kate	Powerful text editor for code
+gnome-builder	Builder	Development environment for GNOME apps
+qtcreator	Qt Creator	Development environment for Qt and C++
+emacs-gtk3	Emacs	Extensible editor with its own window
+neovim-qt	Neovim Qt	Neovim in its own window
+meld	Meld	Compare files and folders
+gitg	gitg	View and search Git history
+ghex	GHex	Edit binary files byte by byte
+sqlitebrowser	DB Browser for SQLite	View and edit SQLite databases
+gnome-mines	Mines	Find the hidden mines
+gnome-2048	2048	Slide numbers until you reach 2048
+gnome-sudoku	Sudoku	The classic number puzzle
+aisleriot	Solitaire	Many solitaire card games
+kpat	KPatience	Solitaire card games from KDE
+gnome-chess	Chess	Chess against the computer or for two
+quadrapassel	Quadrapassel	Arrange falling blocks into rows
+supertuxkart	SuperTuxKart	Kart racing with Tux and friends
+supertux2	SuperTux	Jump and run with Tux
+0ad	0 A.D.	Historical real-time strategy
+luanti	Luanti	Build and explore worlds made of blocks
+xonotic	Xonotic	Fast first-person shooter
+wesnoth	Wesnoth	Turn-based fantasy strategy
+hedgewars	Hedgewars	Hedgehogs in turn-based artillery battle
+openttd	OpenTTD	Build a transport empire
+gparted	GParted	Create and change partitions
+gnome-disk-utility	Disks	Check and set up drives
+baobab	Disk Usage Analyzer	Shows what takes up your storage
+gnome-system-monitor	System Monitor	Keep an eye on processes and load
+virt-manager	Virtual Machine Manager	Manage virtual machines
+gnome-boxes	Boxes	Virtual machines made simple
+wireshark-qt	Wireshark	Capture and inspect network traffic
+bleachbit	BleachBit	Free up space, delete traces
+timeshift	Timeshift	Back up and restore the system
+pavucontrol	Volume Control	Audio devices and volumes in detail
+blueman	Blueman	Connect Bluetooth devices
+seahorse	Passwords and Keys	Manage GPG and SSH keys
+dconf-editor	dconf Editor	Edit hidden settings
+gnome-calculator	Calculator	Calculator with a scientific mode
+galculator	Galculator	Scientific calculator
+gnome-text-editor	Text Editor	Simple text editor from GNOME
+mousepad	Mousepad	Simple text editor from Xfce
+FeatherPad	FeatherPad	Lightweight text editor based on Qt
+file-roller	Archive Manager	Pack and unpack archives
+xarchiver	Xarchiver	Lightweight archive manager
+Thunar	Thunar	Fast file manager from Xfce
+nautilus	Files	File manager from GNOME
+pcmanfm	PCManFM	Lightweight file manager
+keepassxc	KeePassXC	Manage passwords securely
+gnome-clocks	Clocks	Alarm, stopwatch and world time
+gnome-weather	Weather	Weather forecast for many places
+gnome-calendar	Calendar	Plan and view appointments
+gnome-maps	Maps	Maps, places and routes
+gnome-characters	Characters	Find special characters and emoji
+flameshot	Flameshot	Screenshots with annotations

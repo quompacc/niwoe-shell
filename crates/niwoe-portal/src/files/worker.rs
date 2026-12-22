@@ -282,10 +282,10 @@ impl State {
             // The session's defaults (niwoe-mimeapps.list), as the shell
             // and the programs it starts read them.
             let mut dirs = XdgDirs::from_env().with_desktop("niwoe");
-            // D-Bus activation may start us without a locale; NIWOE speaks
-            // German.
+            // D-Bus activation may start us without a locale.
             if dirs.locales.is_empty() {
-                dirs.locales = niwoe_app_catalog::locale_keys("de_DE.UTF-8");
+                let code = niwoe_i18n::current().code();
+                dirs.locales = niwoe_app_catalog::locale_keys(code);
             }
             dirs
         })

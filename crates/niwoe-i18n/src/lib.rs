@@ -33,7 +33,7 @@ impl Language {
     pub const ALL: [Language; 2] = [Language::German, Language::English];
 
     /// Its name in itself, as language lists show it.
-    pub fn name(self) -> &'static str {
+    pub const fn name(self) -> &'static str {
         match self {
             Language::German => "Deutsch",
             Language::English => "English",
@@ -41,7 +41,7 @@ impl Language {
     }
 
     /// The value in config.toml.
-    pub fn code(self) -> &'static str {
+    pub const fn code(self) -> &'static str {
         match self {
             Language::German => "de",
             Language::English => "en",
@@ -67,10 +67,21 @@ thread_local! {
     static OVERRIDE: Cell<Option<Language>> = const { Cell::new(None) };
 }
 
-/// Choose the language: the user's setting, else the system's locale.
+/// Choose the language: the user's setting, else the locale of the process,
+/// else the system's (the login and D-Bus services start without one).
 pub fn init(setting: Option<&str>) {
     let variable = |name: &str| std::env::var(name).ok();
-    set(choose(setting, variable));
+    let system = || std::fs::read_to_string("/etc/locale.conf").unwrap_or_default();
+    set(choose(setting, variable, system));
+}
+
+/// The value of `LANG` in the text of `/etc/locale.conf`.
+fn system_locale(conf: &str) -> Option<String> {
+    let value = conf
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("LANG="))?;
+    let value = value.trim().trim_matches(['"', '\'']);
+    (!value.is_empty()).then(|| value.to_string())
 }
 
 pub fn set(language: Language) {
@@ -96,7 +107,11 @@ pub fn with_language<T>(language: Language, body: impl FnOnce() -> T) -> T {
 }
 
 /// POSIX order: LC_ALL, LC_MESSAGES, LANG; an empty one counts as unset.
-fn choose(setting: Option<&str>, variable: impl Fn(&str) -> Option<String>) -> Language {
+fn choose(
+    setting: Option<&str>,
+    variable: impl Fn(&str) -> Option<String>,
+    system: impl FnOnce() -> String,
+) -> Language {
     if let Some(setting) = setting.filter(|setting| !setting.is_empty()) {
         return Language::from_locale(setting);
     }
@@ -104,6 +119,7 @@ fn choose(setting: Option<&str>, variable: impl Fn(&str) -> Option<String>) -> L
         .into_iter()
         .filter_map(variable)
         .find(|value| !value.is_empty())
+        .or_else(|| system_locale(&system()))
         .map_or(Language::English, |value| Language::from_locale(&value))
 }
 
@@ -126,6 +142,15 @@ pub fn tr(english: &'static str) -> &'static str {
         Language::German => german().get(english).copied(),
     };
     translated.unwrap_or_else(|| english.split_once("##").map_or(english, |(text, _)| text))
+}
+
+/// The text of the current language whose German line is `text`: for texts
+/// that reach NIWOE in German, from its own configuration files. Reads the
+/// whole table; not for drawing.
+pub fn from_german(text: &str) -> Option<&'static str> {
+    lines()
+        .find(|(_, german)| *german == text)
+        .map(|(english, _)| tr(english))
 }
 
 /// `text` with every `{name}` replaced. Values are never read as text to

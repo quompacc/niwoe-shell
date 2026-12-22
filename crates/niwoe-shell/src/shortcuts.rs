@@ -76,11 +76,15 @@ fn reason(error: &ReadError) -> String {
             .unwrap_or_else(|| path.display().to_string())
     };
     match error {
-        ReadError::Missing(path) => format!("{} fehlt.", name(path)),
-        ReadError::Unreadable(path, _) => format!("{} ist nicht lesbar.", name(path)),
-        ReadError::Syntax(path, e) => format!("{} ist fehlerhaft (Zeile {}).", name(path), e.line),
+        ReadError::Missing(path) => t!("{file} is missing.", file = name(path)),
+        ReadError::Unreadable(path, _) => t!("{file} is not readable.", file = name(path)),
+        ReadError::Syntax(path, e) => t!(
+            "{file} has an error (line {line}).",
+            file = name(path),
+            line = e.line
+        ),
         ReadError::Includes(path, _) => {
-            format!("Die Einbindungen in {} sind fehlerhaft.", name(path))
+            t!("The includes in {file} have an error.", file = name(path))
         }
     }
 }
@@ -93,7 +97,7 @@ pub(crate) fn from_binds(binds: &[Bind]) -> Vec<Shortcut> {
         .filter_map(|bind| {
             let title = match &bind.title {
                 Title::Hidden => return None,
-                Title::Text(text) if !plain(text).trim().is_empty() => plain(text),
+                Title::Text(text) if !plain(text).trim().is_empty() => localized(plain(text)),
                 _ => describe(bind),
             };
             let (mods, trigger) = niwoe_niri::binds::key_identity(&bind.key);
@@ -108,6 +112,41 @@ pub(crate) fn from_binds(binds: &[Bind]) -> Vec<Shortcut> {
     list.sort_by_key(|s| s.group);
     list
 }
+
+/// A title of NIWOE's own niri configuration, which is German, in the
+/// current language. A title the user wrote stays as it is.
+fn localized(title: String) -> String {
+    if niwoe_i18n::current() == niwoe_i18n::Language::German {
+        return title;
+    }
+    let digits = title.trim_start_matches(|c: char| !c.is_ascii_digit());
+    if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+        let start = &title[..title.len() - digits.len()];
+        if let Some(text) = niwoe_i18n::from_german(&format!("{start}{{number}}")) {
+            return niwoe_i18n::fill(text, &[("number", &digits)]);
+        }
+    }
+    let whole = niwoe_i18n::from_german(&title).map(str::to_string);
+    whole
+        .or_else(|| {
+            let (text, note) = title.split_once(" (")?;
+            let text = niwoe_i18n::from_german(text)?;
+            let note = niwoe_i18n::from_german(note.strip_suffix(')')?)?;
+            Some(format!("{text} ({note})"))
+        })
+        .unwrap_or(title)
+}
+
+/// Titles only the shipped configuration has; `localized` looks them up.
+const _: [&str; 7] = [
+    mark!("mouse wheel"),
+    mark!("fallback"),
+    mark!("emergency exit"),
+    mark!("Screenshot with niri"),
+    mark!("Microphone off or on"),
+    mark!("Play or pause"),
+    mark!("Stop playback"),
+];
 
 /// A title without Pango markup (niri allows it in titles).
 fn plain(text: &str) -> String {
@@ -280,7 +319,7 @@ pub(crate) fn group(bind: &Bind) -> Group {
     }
 }
 
-/// A German title from the action, for bindings without their own.
+/// A title from the action, for bindings without their own.
 pub(crate) fn describe(bind: &Bind) -> String {
     let arg = bind.args.first().map(String::as_str).unwrap_or_default();
     match bind.action.as_str() {

@@ -17,7 +17,35 @@ fn build_theme_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             }) as Box<dyn Widget>
         })
         .collect();
-    let options = Box::new(Container::row(SETTINGS_CHROME.option_gap, rows)) as Box<dyn Widget>;
+    let languages = crate::settings_view::LANGUAGE_OPTIONS
+        .iter()
+        .map(|(id, language, label)| {
+            Box::new(SettingsControl {
+                id: Some(id),
+                kind: niwoe_ui::widget::ComponentKind::Chip,
+                disabled: false,
+                label: niwoe_i18n::tr(label).into(),
+                selected: *language == ctx.language,
+                width: SETTINGS_CHROME.wallpaper_control_width,
+            }) as Box<dyn Widget>
+        })
+        .collect();
+    let options = Box::new(Container::column(
+        SETTINGS_CHROME.option_gap,
+        vec![
+            Box::new(Container::row(SETTINGS_CHROME.option_gap, rows)) as Box<dyn Widget>,
+            Box::new(SidebarSectionLabel {
+                text: t!("LANGUAGE"),
+                width: options_w,
+                pad_top: SETTINGS_CHROME.group_gap,
+            }),
+            Box::new(Container::row(SETTINGS_CHROME.option_gap, languages)),
+            Box::new(SettingsPageLabel {
+                label: t!("Applies to NIWOE itself. Other apps and the login use the system's language.").into(),
+                width: options_w,
+            }),
+        ],
+    )) as Box<dyn Widget>;
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,

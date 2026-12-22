@@ -111,6 +111,7 @@ impl NiwoeShell {
                 }
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
+            WidgetAction::SetLanguage(language) => self.apply_language(qh, language),
             _ => unreachable!("non system action routed to system dispatcher"),
         }
     }

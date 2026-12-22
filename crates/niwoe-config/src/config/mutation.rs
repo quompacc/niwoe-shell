@@ -140,6 +140,17 @@ impl NiwoeConfig {
         Self::rewrite_config("lock_on_idle", |raw| set_lock_on_idle_in_toml(raw, lock));
     }
 
+    /// Write (or update) the `language` key in the [general] section; `""`
+    /// follows the system's locale.
+    pub fn save_language(code: Option<&'static str>) {
+        Self::rewrite_config("language", |raw| set_language_in_toml(raw, code));
+    }
+
+    /// Speak the configured language in this process from now on.
+    pub fn apply_language(&self) {
+        niwoe_i18n::init(self.general.language.as_deref());
+    }
+
     /// Write (or update) the `wallpaper_on_login` key in the [general]
     /// section: whether the login shows the user's own wallpaper.
     pub fn save_wallpaper_on_login(show: bool) {

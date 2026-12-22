@@ -130,6 +130,7 @@ NiwoeShell {
             search: String::new(),
             shortcuts: Default::default(),
             shortcuts_stale: true,
+            language: niwoe_config.general.language.as_deref().map(niwoe_i18n::Language::from_locale),
             updates: Default::default(),
         },
         deck_mutation: Default::default(),

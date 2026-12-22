@@ -189,6 +189,38 @@ impl NiwoeShell {
         crate::theme_export::export_theme(&self.theme, self.cursor());
     }
 
+    /// Speak `language` (`None`: the system's) from now on. Texts made
+    /// earlier are made again: shortcuts, the store's programs, the
+    /// programs per type, and every surface.
+    pub(crate) fn apply_language(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        language: Option<niwoe_i18n::Language>,
+    ) {
+        use crate::settings_view::SettingsCategory;
+        if self.settings.language != language {
+            self.settings.language = language;
+            let code = language.map(niwoe_i18n::Language::code);
+            niwoe_config::NiwoeConfig::save_language(code);
+            niwoe_i18n::init(code);
+            self.store.stale = true;
+            self.store.rebuild(&self.launcher.state.apps);
+            for category in [
+                SettingsCategory::Shortcuts,
+                SettingsCategory::DefaultApps,
+                SettingsCategory::SystemOverview,
+            ] {
+                self.request_settings_refresh(category);
+            }
+            self.calendar.dirty = true;
+            self.workspace_popup.dirty = true;
+            self.network.dirty = true;
+            self.audio.dirty = true;
+            self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
+        }
+        self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
+    }
+
     pub(crate) fn apply_theme(&mut self, qh: &QueueHandle<Self>, name: String) {
         let mut theme_manager = niwoe_config::ThemeManager::new();
         // The old mode's own picture follows the mode; a picture the user

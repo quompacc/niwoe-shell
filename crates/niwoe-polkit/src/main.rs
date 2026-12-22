@@ -59,6 +59,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // the user's configured choice lives in NiwoeConfig.general.theme.
     // Apply it explicitly, same dance as niwoe-shell/init.rs.
     let niwoe_config = NiwoeConfig::load();
+    niwoe_config.apply_language();
     let mut theme_manager = ThemeManager::new();
     if !niwoe_config.general.theme.is_empty()
         && niwoe_config.general.theme != theme_manager.current().name

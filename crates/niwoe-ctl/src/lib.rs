@@ -14,7 +14,15 @@ pub mod screenshot;
 /// Longest command line the shell reads.
 pub const MAX_LINE: usize = 128;
 
-pub const USAGE: &str = "\
+/// The help text in the current language.
+pub fn usage() -> &'static str {
+    match niwoe_i18n::current() {
+        niwoe_i18n::Language::German => USAGE_DE,
+        niwoe_i18n::Language::English => USAGE_EN,
+    }
+}
+
+const USAGE_DE: &str = "\
 Aufruf: niwoe-ctl BEFEHL
 
   hub toggle               Hub öffnen oder schließen
@@ -30,6 +38,23 @@ Aufruf: niwoe-ctl BEFEHL
   screenshot [area | screen | window]
                            Bildschirmfoto-Werkzeug öffnen (Bereich, Bildschirm,
                            Fenster); beendet eine laufende Aufnahme";
+
+const USAGE_EN: &str = "\
+Usage: niwoe-ctl COMMAND
+
+  hub toggle               open or close the Hub
+  quick-settings toggle    open or close the quick settings
+  settings open            open the settings
+  notifications toggle     open or close the notifications
+  volume +N | -N | mute    change the volume by percent, sound off/on
+  lock                     lock the screen
+  launch terminal | browser | files
+                           start the default app
+  store search WORDS       open the store in the Hub and search for WORDS
+  store program PACKAGE    open the store in the Hub with the app PACKAGE
+  screenshot [area | screen | window]
+                           open the screenshot tool (area, screen, window);
+                           ends a running recording";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -85,10 +110,13 @@ impl Command {
             ["screenshot"] => Self::Screenshot(screenshot::Start::Area),
             ["screenshot", what] => {
                 Self::Screenshot(screenshot::Start::parse(what).ok_or_else(|| {
-                    format!("Bildschirmfoto: area, screen oder window, nicht {what:?}")
+                    t!(
+                        "Screenshot: area, screen or window, not “{word}”",
+                        word = what
+                    )
                 })?)
             }
-            _ => return Err(format!("Unbekannter Befehl: {}", words.join(" "))),
+            _ => return Err(t!("Unknown command: {command}", command = words.join(" "))),
         };
         Ok(command)
     }
@@ -124,7 +152,7 @@ fn valid_package(name: &str) -> bool {
 }
 
 fn parse_step(step: &str) -> Result<VolumeChange, String> {
-    let invalid = || format!("Lautstärke erwartet +N, -N oder mute, nicht {step:?}");
+    let invalid = || t!("Volume takes +N, -N or mute, not “{word}”", word = step);
     let (up, digits) = match step.split_at_checked(1) {
         Some(("+", digits)) => (true, digits),
         Some(("-", digits)) => (false, digits),

@@ -1,4 +1,4 @@
-// The page t!("Shortcuts") (approved 20.12.2026): niri's key bindings as
+// The page "Shortcuts" (approved 20.12.2026): niri's key bindings as
 // they are configured, in groups, the keys as caps. Display only. Long
 // lists are paged like the other lists; a group cut by a column or page
 // repeats its heading.
@@ -104,7 +104,7 @@ fn shortcut_pages(
         })
         .collect();
     let mut rows: Vec<Box<dyn Widget>> = vec![Box::new(Container::row(k.column_gap, shown))];
-    let label = provider_count_label(list.len(), list.len(), t!("Shortcuts"));
+    let label = provider_count_label(list.len(), list.len(), t!("shortcuts##count"));
     if let Some(navigation) = provider_navigation(row_w, page, 1, pages, label) {
         rows.push(navigation);
     }

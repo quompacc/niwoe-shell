@@ -88,6 +88,7 @@ pub(super) fn tree_with(
             current_cursor_theme: "",
             idle_timeout_secs: None,
             lock_on_idle: true,
+            language: None,
             input: &niwoe_config::InputConfig::default(),
             touchpad_present: false,
             display_trial_seconds: None,

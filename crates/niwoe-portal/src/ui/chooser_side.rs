@@ -186,7 +186,7 @@ impl Ui {
         };
         match action {
             Action::Install(package) => {
-                tracing::info!(id, package, "install from Öffnen mit");
+                tracing::info!(id, package, "install from Open with");
                 worker.send(Job::Install {
                     window: id,
                     package,

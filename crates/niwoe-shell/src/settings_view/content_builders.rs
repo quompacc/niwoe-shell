@@ -39,6 +39,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) current_cursor_theme: &'a str,
     pub(crate) idle_timeout_secs: Option<u64>,
     pub(crate) lock_on_idle: bool,
+    /// The language chosen; `None` follows the system.
+    pub(crate) language: Option<niwoe_i18n::Language>,
     pub(crate) input: &'a niwoe_config::InputConfig,
     pub(crate) touchpad_present: bool,
     /// Seconds until an unconfirmed monitor change is undone.

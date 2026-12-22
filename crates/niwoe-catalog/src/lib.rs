@@ -16,6 +16,7 @@ use std::sync::OnceLock;
 
 /// The built-in catalogue, as shipped.
 const KATALOG: &str = include_str!("../katalog.tsv");
+const KATALOG_EN: &str = include_str!("../katalog.en.tsv");
 const TYPEN: &str = include_str!("../typen.tsv");
 
 /// The sidebar's categories, in the order of the draft.
@@ -257,10 +258,32 @@ pub fn for_type(mime: &str, ancestors: &[&str]) -> Vec<&'static Entry> {
     out
 }
 
-/// The catalogue built into this version.
+/// The catalogue built into this version, in the current language.
 pub fn builtin() -> &'static [Entry] {
-    static ENTRIES: OnceLock<Vec<Entry>> = OnceLock::new();
-    ENTRIES.get_or_init(|| parse(KATALOG).unwrap_or_default())
+    static GERMAN: OnceLock<Vec<Entry>> = OnceLock::new();
+    static ENGLISH: OnceLock<Vec<Entry>> = OnceLock::new();
+    let german = || parse(KATALOG).unwrap_or_default();
+    match niwoe_i18n::current() {
+        niwoe_i18n::Language::German => GERMAN.get_or_init(german),
+        niwoe_i18n::Language::English => ENGLISH.get_or_init(|| in_english(german())),
+    }
+}
+
+/// `entries` with the English names and descriptions.
+fn in_english(mut entries: Vec<Entry>) -> Vec<Entry> {
+    for line in KATALOG_EN.lines().filter(|line| !line.starts_with('#')) {
+        let mut fields = line.split('\t');
+        let (Some(package), Some(name), Some(summary)) =
+            (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        if let Some(entry) = entries.iter_mut().find(|e| e.package == package) {
+            entry.name = name.to_string();
+            entry.summary = summary.to_string();
+        }
+    }
+    entries
 }
 
 /// Whether `repository` is one of Void's own.

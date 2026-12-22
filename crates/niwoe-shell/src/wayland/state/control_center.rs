@@ -143,6 +143,7 @@ impl NiwoeShell {
             current_cursor_theme: &self.appearance.cursor_theme,
             idle_timeout_secs: self.power.idle_timeout_secs,
             lock_on_idle: self.power.lock_on_idle,
+            language: self.settings.language,
             input: &self.settings.input_config,
             touchpad_present: crate::input_settings::touchpad_present(),
             display_trial_seconds: self

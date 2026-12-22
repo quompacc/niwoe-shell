@@ -76,15 +76,15 @@ impl DefaultAppCategory {
     /// What the store is searched for when a program is missing.
     pub fn store_query(self) -> &'static str {
         match self {
-            Self::WebBrowser => "Browser",
-            Self::Email => "E-Mail",
-            Self::FileManager => "Dateimanager",
-            Self::TextEditor => "Texteditor",
-            Self::ImageViewer => "Bildbetrachter",
-            Self::VideoPlayer => "Video",
-            Self::AudioPlayer => "Musik",
+            Self::WebBrowser => t!("browser##search"),
+            Self::Email => t!("email##search"),
+            Self::FileManager => t!("file manager##search"),
+            Self::TextEditor => t!("text editor##search"),
+            Self::ImageViewer => t!("image viewer##search"),
+            Self::VideoPlayer => t!("video##search"),
+            Self::AudioPlayer => t!("music##search"),
             Self::Pdf => "PDF",
-            Self::Archive => "Archiv",
+            Self::Archive => t!("archive##search"),
         }
     }
 

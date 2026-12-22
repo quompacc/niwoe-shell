@@ -79,7 +79,7 @@ fn build_bluetooth_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Bluetooth-Geräte",
+        t!("Bluetooth devices"),
         t!("Adapter status, search and paired devices."),
         Box::new(Container::column(c.option_gap, rows)),
     )

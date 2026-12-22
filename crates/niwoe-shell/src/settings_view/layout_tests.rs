@@ -369,6 +369,7 @@ fn test_tree_with_config(
             current_cursor_theme: "",
             idle_timeout_secs: None,
             lock_on_idle: true,
+            language: None,
             input: &niwoe_config::InputConfig::default(),
             touchpad_present: false,
             display_trial_seconds: display_pages.trial_in_tests,
@@ -488,5 +489,50 @@ fn all_forty_wallpapers_have_pointer_and_keyboard_targets_across_pages() {
             );
         }
         assert_eq!(reached.len(), wallpapers.len());
+    }
+}
+
+/// A longer English text must not push a control off the page.
+#[test]
+fn every_page_offers_the_same_controls_in_every_language() {
+    for (width, height) in [(1200, 820), (1040, 700)] {
+        for category in SettingsCategory::ALL.iter().flat_map(|group| group.iter()) {
+            let ids = |language| {
+                niwoe_i18n::with_language(language, || {
+                    let viewport = niwoe_ui::PixelSize { width, height };
+                    let root = test_tree(width, height, *category, &[], 0);
+                    let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+                    crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport)
+                        .into_iter()
+                        .map(|(id, _)| id)
+                        .collect::<Vec<_>>()
+                })
+            };
+            assert_eq!(
+                ids(Language::English),
+                ids(Language::German),
+                "{category:?} at {width}x{height}"
+            );
+        }
+    }
+}
+
+/// Every page as a picture in both languages, for a look at the texts:
+/// `NIWOE_SETTINGS_PREVIEW=<dir> cargo test -p niwoe-shell`.
+#[test]
+fn every_page_as_a_picture_in_every_language() {
+    let Some(dir) = std::env::var("NIWOE_SETTINGS_PREVIEW").ok() else {
+        return;
+    };
+    let config = niwoe_config::ThemeConfig::default();
+    for language in Language::ALL {
+        niwoe_i18n::with_language(language, || {
+            for category in SettingsCategory::ALL.iter().flat_map(|group| group.iter()) {
+                let root = test_tree(1040, 700, *category, &[], 0);
+                super::about_tests::paint(root.as_ref(), 1040, 700, &config)
+                    .save_png(format!("{dir}/page-{}-{category:?}.png", language.code()))
+                    .unwrap();
+            }
+        });
     }
 }

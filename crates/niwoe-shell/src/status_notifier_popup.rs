@@ -120,7 +120,7 @@ pub fn draw_status_notifier_menu(
         }
         let indent = (entry.depth as i32).min(3) * 14;
         let label = if entry.label.trim().is_empty() {
-            "Untitled"
+            niwoe_i18n::t!("Untitled")
         } else {
             entry.label.as_str()
         };

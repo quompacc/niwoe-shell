@@ -68,7 +68,8 @@ App	Programm
 App missing	Programm fehlt
 Appearance	Design
 Appearance##area	Darstellung
-Applies to double clicks, “Open with” and links from apps. Your own choice takes precedence over NIWOE's default.	Gilt für Doppelklicks, „Öffnen mit“ und Links aus Programmen. Eine eigene Wahl geht der Vorgabe von NIWOE vor.
+Applies to NIWOE itself. Other apps and the login use the system's language.	Gilt für NIWOE selbst. Andere Programme und die Anmeldung nehmen die Sprache des Systems.
+Applies to double clicks, “Open with” and links from apps. Your choice overrides NIWOE's default.	Gilt für Doppelklicks, „Öffnen mit“ und Links aus Programmen. Eine eigene Wahl geht der Vorgabe von NIWOE vor.
 Apps	Programme
 Apps and system settings go back to how they were at that time.	Programme und Systemeinstellungen sind danach wieder wie zu diesem Zeitpunkt.
 Apps for {files}	Programme für {files}
@@ -107,6 +108,7 @@ Before removing an app	Vor dem Entfernen eines Programms
 Before the update, NIWOE takes a read-only snapshot of the system.	Vor dem Update legt NIWOE einen schreibgeschützten Snapshot des Systems an.
 Below	Unten
 Bluetooth	Bluetooth
+Bluetooth devices	Bluetooth-Geräte
 Bluetooth is off	Bluetooth ist ausgeschaltet
 Bluetooth unavailable	Bluetooth nicht verfügbar
 Bluetooth: off	Bluetooth: aus
@@ -183,6 +185,7 @@ December	Dezember
 Default apps	Standard-Apps
 Default device	Standardgerät
 Default for {kind}	Standard für {kind}
+Default output	Standard-Ausgabe
 Default printer	Standard-Drucker
 Default printer unavailable	Standard-Drucker nicht verfügbar
 Del	Entf
@@ -333,6 +336,7 @@ Keep both	Beide behalten
 Keep the change?	Änderung behalten?
 Kernel	Kernel
 Keyboard and mouse	Tastatur und Maus
+LANGUAGE	SPRACHE
 LOCK WHEN IDLE	SPERREN IM LEERLAUF
 Large · 32 px	Groß · 32 px
 Last checked: today, {time}	Zuletzt geprüft: heute, {time}
@@ -377,6 +381,7 @@ Medium	Mittel
 Memory	Speicher
 Memory##RAM	Arbeitsspeicher
 Microphone	Mikrofon
+Microphone off or on	Mikrofon aus oder an
 Middle mouse button	Mittlere Maustaste
 Missing	Fehlt
 Mon	Mo
@@ -580,7 +585,9 @@ Pinned	Angeheftet
 Pinned apps	Angeheftete Anwendungen
 Planning the update …	Aktualisierung wird geplant …
 Play	Wiedergabe
+Play or pause	Wiedergabe oder Pause
 Pointer	Zeiger
+Pointer theme	Mauszeiger-Thema
 Popular	Beliebt
 Position of display {number}	Bildschirm {number} steht
 Position {number} · {detail}	Position {number} · {detail}
@@ -682,6 +689,8 @@ Screenshot of an area	Bildschirmfoto eines Bereichs
 Screenshot of the screen	Bildschirmfoto des Bildschirms
 Screenshot of the window	Bildschirmfoto des Fensters
 Screenshot taken	Bildschirmfoto aufgenommen
+Screenshot with niri	Bildschirmfoto mit niri
+Screenshot: area, screen or window, not “{word}”	Bildschirmfoto: area, screen oder window, nicht „{word}“
 Search	Suche
 Search again	Neu suchen
 Search apps	Programme suchen
@@ -773,6 +782,7 @@ Status	Status
 Status icons	Statussymbole
 Status unknown	Status unbekannt
 Stop	Stopp
+Stop playback	Wiedergabe stoppen
 Store	Store
 Sun	So
 Sunday	Sonntag
@@ -790,6 +800,7 @@ System	System
 System bus: {error}	Systembus: {error}
 System snapshots	Snapshots des Systems
 System status	Systemstatus
+System##language	System
 TOUCHPAD · NATURAL SCROLLING	TOUCHPAD · NATÜRLICHES SCROLLEN
 TOUCHPAD · POINTER SPEED	TOUCHPAD · ZEIGERGESCHWINDIGKEIT
 TOUCHPAD · TAP TO CLICK	TOUCHPAD · ANTIPPEN ZUM KLICKEN
@@ -814,9 +825,11 @@ The available Wi-Fi networks could not be read.	Die verfügbaren WLANs konnten n
 The boot partition /boot has too little space for the new kernel. Nothing was changed.	Auf der Startpartition /boot ist zu wenig Platz für den neuen Kernel. Es wurde nichts verändert.
 The command did not arrive in time	Befehl kam nicht rechtzeitig
 The command is not UTF-8	Befehl ist kein UTF-8
+The command is not readable: {error}	Befehl nicht lesbar: {error}
 The command is too long or has no line end	Befehl zu lang oder ohne Zeilenende
 The compositor cannot copy the screen (wlr-screencopy)	Der Compositor kann keine Bildschirmkopie (wlr-screencopy)
 The compositor lacks wl_compositor, wl_shm or the layer shell	Dem Compositor fehlt wl_compositor, wl_shm oder die Layer-Shell
+The configuration directory is missing	Konfigurationsverzeichnis fehlt
 The default could not be saved	Standard konnte nicht gespeichert werden
 The device list or pairing status could not be read.	Geräteliste oder Kopplungsstatus konnten nicht gelesen werden.
 The display information has not arrived yet.	Die Anzeigeinformationen wurden noch nicht empfangen.
@@ -825,6 +838,7 @@ The first one is taken with the next update or the next app.	Der erste entsteht 
 The folder cannot be read ({error}).	Der Ordner lässt sich nicht lesen ({error}).
 The folder could not be created ({error}).	Der Ordner ließ sich nicht anlegen ({error}).
 The folder was deleted or moved.	Der Ordner wurde gelöscht oder verschoben.
+The includes in {file} have an error.	Die Einbindungen in {file} sind fehlerhaft.
 The last query reported no visible Wi-Fi networks.	Die letzte Abfrage hat keine sichtbaren WLANs gemeldet.
 The list of printers could not be read.	Die Liste der Drucker konnte nicht gelesen werden.
 The local accounts could not be read.	Die lokalen Konten konnten nicht gelesen werden.
@@ -889,6 +903,7 @@ Unavailable	Nicht verfügbar
 Undo	Zurücknehmen
 Unexpected answer from the shell	Unerwartete Antwort der Shell
 Unexpected error in the package service.	Unerwarteter Fehler im Paketdienst.
+Unknown command: {command}	Unbekannter Befehl: {command}
 Unpin from panel	Vom Panel lösen
 Untitled	Unbenannt
 Untitled window	Fenster ohne Titel
@@ -910,6 +925,7 @@ View only: the package service is not installed, so nothing can be installed her
 Void repositories	Void-Paketquellen
 Volume	Lautstärke
 Volume down	Leiser
+Volume takes +N, -N or mute, not “{word}”	Lautstärke erwartet +N, -N oder mute, nicht „{word}“
 Volume unknown	Lautstärke unbekannt
 Volume up	Lauter
 Volume {percent}%	Lautstärke {percent} %
@@ -949,8 +965,15 @@ You can go back again once the task is finished.	Zurückkehren geht wieder, wenn
 Your files and personal settings stay as they are now.	Deine Dateien und deine persönlichen Einstellungen bleiben, wie sie jetzt sind.
 Your own associations were removed. NIWOE's defaults apply.	Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.
 and {count} more	und {count} weitere
+archive##search	Archiv
 at	bei
+browser##search	Browser
+email##search	E-Mail
+emergency exit	Notausgang
 empty	leer
+fallback	Notlösung
+file manager##search	Dateimanager
+image viewer##search	Bildbetrachter
 in the home folder	im persönlichen Ordner
 in “{name}” and its subfolders	in „{name}“ und seinen Unterordnern
 inputs	Eingaben
@@ -960,6 +983,8 @@ kitty is not installed. Install it with: sudo xbps-install kitty	kitty ist nicht
 missing	fehlt
 mode	Modus
 modes	Modi
+mouse wheel	Mausrad
+music##search	Musik
 new: {version}	neu: {version}
 niri creates workspaces as needed and removes empty ones.	niri legt Arbeitsbereiche nach Bedarf an und räumt leere wieder ab.
 niwoe-lock could not be started	niwoe-lock konnte nicht gestartet werden
@@ -976,9 +1001,12 @@ printers##count	Drucker
 profile	Profil
 profiles	Profile
 removed	entfernt
+shortcuts##count	Tastenkürzel
+text editor##search	Texteditor
 unknown	unbekannt
 unknown argument: {word}	unbekanntes Argument: {word}
 unknown: {word}	unbekannt: {word}
+video##search	Video
 wf-recorder ended without writing a video. Details are in the shell's log.	wf-recorder hat beendet, ohne ein Video zu schreiben. Details im Protokoll der Shell.
 wf-recorder is not installed	wf-recorder ist nicht installiert
 yes	ja
@@ -1004,6 +1032,9 @@ yes	ja
 {count} selected · {size} in total	{count} ausgewählt · zusammen {size}
 {count} updates	{count} Aktualisierungen
 {count} updates ready	{count} Aktualisierungen bereit
+{file} has an error (line {line}).	{file} ist fehlerhaft (Zeile {line}).
+{file} is missing.	{file} fehlt.
+{file} is not readable.	{file} ist nicht lesbar.
 {had}Replace overwrites it; “Keep both” saves as “{name}”.	{had}Ersetzen überschreibt sie; „Beide behalten“ speichert als „{name}“.
 {kind} files	{kind}-Dateien
 {kind} · from {app}	{kind} · aus {app}

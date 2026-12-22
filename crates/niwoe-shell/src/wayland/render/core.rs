@@ -52,7 +52,7 @@ impl NiwoeShell {
             .map(|window| panel::PanelWindowEntry {
                 id: window.id.clone(),
                 title: if window.title.trim().is_empty() {
-                    "Window".to_string()
+                    t!("Window").to_string()
                 } else {
                     window.title.clone()
                 },

@@ -13,13 +13,19 @@ fn the_setting_wins_then_the_locale_in_posix_order() {
         }
     };
     use Language::{English, German};
-    assert_eq!(choose(Some("en"), env(&[("LANG", "de_DE.UTF-8")])), English);
-    assert_eq!(choose(None, env(&[("LANG", "de_DE.UTF-8")])), German);
-    assert_eq!(choose(Some(""), env(&[("LANG", "de_AT@euro")])), German);
+    let choose = |setting, variable: &dyn Fn(&str) -> Option<String>| {
+        super::choose(setting, variable, String::new)
+    };
+    assert_eq!(
+        choose(Some("en"), &env(&[("LANG", "de_DE.UTF-8")])),
+        English
+    );
+    assert_eq!(choose(None, &env(&[("LANG", "de_DE.UTF-8")])), German);
+    assert_eq!(choose(Some(""), &env(&[("LANG", "de_AT@euro")])), German);
     assert_eq!(
         choose(
             None,
-            env(&[
+            &env(&[
                 ("LC_ALL", ""),
                 ("LC_MESSAGES", "en_US.UTF-8"),
                 ("LANG", "de")
@@ -27,9 +33,15 @@ fn the_setting_wins_then_the_locale_in_posix_order() {
         ),
         English
     );
-    assert_eq!(choose(None, env(&[("LANG", "fr_FR.UTF-8")])), English);
-    assert_eq!(choose(None, env(&[("LANG", "C")])), English);
-    assert_eq!(choose(None, env(&[])), English);
+    assert_eq!(choose(None, &env(&[("LANG", "fr_FR.UTF-8")])), English);
+    assert_eq!(choose(None, &env(&[("LANG", "C")])), English);
+    assert_eq!(choose(None, &env(&[])), English);
+    let system = || "LC_TIME=C\nLANG=\"de_DE.UTF-8\"\n".to_string();
+    assert_eq!(super::choose(None, env(&[]), system), German);
+    assert_eq!(
+        super::choose(None, env(&[("LANG", "en_GB.UTF-8")]), system),
+        English
+    );
 }
 
 #[test]

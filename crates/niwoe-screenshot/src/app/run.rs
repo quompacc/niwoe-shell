@@ -20,10 +20,11 @@ pub struct Options {
 /// Run the tool; `report` gets the outcome as soon as it is known (before
 /// the clipboard wait).
 pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), String> {
+    let config = niwoe_config::NiwoeConfig::load();
+    config.apply_language();
     let conn = Connection::connect_to_env().map_err(|e| t!("No Wayland: {error}", error = e))?;
     let mut queue: EventQueue<App> = conn.new_event_queue();
     let qh = queue.handle();
-    let config = niwoe_config::NiwoeConfig::load();
     let (style, ui_font) = niwoe_scene::Style::load_with_font(&config.general.theme);
     let pending_fonts = niwoe_scene::fonts::start(&ui_font);
     let mut app = App {

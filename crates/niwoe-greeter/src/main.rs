@@ -48,6 +48,7 @@ fn main() -> ExitCode {
         .init();
     niwoe_sys::panic_log::install("niwoe-greeter", "greeter-panic.log");
     no_core_dumps();
+    niwoe_i18n::init(None);
     let settings = match config::parse(std::env::args().skip(1), |key| std::env::var(key).ok()) {
         Parsed::Run(settings) => settings,
         Parsed::NiriLook(settings) => {

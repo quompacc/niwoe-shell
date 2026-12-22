@@ -100,3 +100,29 @@ fn programs_are_found_by_their_types() {
     assert!(type_words("papers").contains(&"pdf".to_string()));
     assert!(type_words("firefox").is_empty());
 }
+
+#[test]
+fn every_program_has_its_english_line_and_no_line_is_left_over() {
+    let packages = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            .map(|line| line.split('\t').next().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(packages(super::KATALOG_EN), packages(super::KATALOG));
+    for line in super::KATALOG_EN.lines().filter(|l| !l.starts_with('#')) {
+        let fields: Vec<_> = line.split('\t').collect();
+        assert!(
+            fields.len() == 3 && fields.iter().all(|f| !f.trim().is_empty()),
+            "{line}"
+        );
+    }
+    let mines = |language| {
+        niwoe_i18n::with_language(language, || {
+            let all = builtin();
+            all.iter().find(|e| e.package == "gnome-mines").unwrap()
+        })
+    };
+    assert_eq!(mines(niwoe_i18n::Language::German).name, "Minen");
+    assert_eq!(mines(niwoe_i18n::Language::English).name, "Mines");
+}

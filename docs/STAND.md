@@ -60,12 +60,17 @@ Zwischenablage (ohne Passwörter), Barrierefreiheit.
 - **Flatpak, Vorgabe des Nutzers:** ergänzt, was Void nicht hat. Void bleibt
   erste Wahl; Flathub nur nach Zustimmung im Store und gekennzeichnet.
 
-- **Mehrsprachigkeit (begonnen):** Crate `niwoe-i18n`, nur Standardbibliothek.
-  Englisch steht im Code (`t!("…")`), Deutsch in `crates/niwoe-i18n/de.tsv`;
-  Tests finden fehlende und überflüssige Zeilen. Muster: Seite „Drucker“ und die
-  Navigation der Einstellungen. Bis alles umgestellt ist, ruft kein Programm
-  `init` auf, NIWOE bleibt also ganz deutsch. Danach: `[general] language`,
-  Seite in den Einstellungen, Installer, polkit-Texte.
+- **Mehrsprachigkeit (gebaut, unveröffentlicht):** Deutsch und Englisch in allen
+  Programmen. Crate `niwoe-i18n`, nur Standardbibliothek: Englisch steht im Code
+  (`t!("…")`), Deutsch in `crates/niwoe-i18n/de.tsv`, der Store-Katalog auf
+  Englisch in `katalog.en.tsv`; Tests finden fehlende und überflüssige Zeilen.
+  Sprache: `[general] language` in config.toml, sonst Locale, sonst
+  `/etc/locale.conf`. Wahl unter Einstellungen → Design, wirkt sofort; der Login
+  nimmt immer die Systemsprache. Deutsche Titel aus der niri-Konfiguration werden
+  zum Anzeigen übersetzt. Einstellungsseiten nur als Testbilder gesehen, das
+  Umschalten noch nicht in einer Sitzung.
+  **Noch deutsch:** Protokoll von `niwoe-pkgd`, Bilder beim Hochfahren, GRUB,
+  Ordner- und Dateinamen der Aufnahmen, niris eigene Kürzelübersicht, Installer.
 
 ## Farben inaktiver Fenster, Symbole im Store (22.12.2026, Version 0.5.6)
 

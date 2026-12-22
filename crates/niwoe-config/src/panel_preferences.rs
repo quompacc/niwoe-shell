@@ -81,7 +81,9 @@ impl PanelPreferences {
             )
             .into());
         }
-        let parent = path.parent().ok_or("Konfigurationsverzeichnis fehlt")?;
+        let parent = path
+            .parent()
+            .ok_or(t!("The configuration directory is missing"))?;
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         let temp = path.with_extension(format!(
             "p10-{}-{}",

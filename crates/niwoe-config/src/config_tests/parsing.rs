@@ -335,3 +335,14 @@ fn the_wallpaper_stays_off_the_login_unless_turned_on() {
     let on = super::set_general_key_in_toml("[general]\ntheme = \"x\"\n", "wallpaper_on_login", "true");
     assert!(NiwoeConfig::parse(&on).expect("parses").general.wallpaper_on_login);
 }
+
+#[test]
+fn the_language_is_the_systems_until_chosen_and_round_trips() {
+    let language = |raw: &str| NiwoeConfig::parse(raw).expect("parses").general.language;
+    assert_eq!(language("[general]\ntheme = \"dark\"\n"), None);
+    let english = super::set_language_in_toml("[general]\ntheme = \"dark\"\n", Some("en"));
+    assert_eq!(language(&english).as_deref(), Some("en"));
+    let system = super::set_language_in_toml(&english, None);
+    assert_eq!(language(&system), None);
+    assert!(system.contains("theme = \"dark\""));
+}

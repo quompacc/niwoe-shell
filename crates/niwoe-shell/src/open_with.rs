@@ -23,7 +23,7 @@ pub(crate) fn ask(
     let mut failed = Some(failed);
     let inserted = handle.insert_source(rx, move |event, _, shell| {
         if let Event::Msg(error) = event {
-            tracing::warn!("Öffnen mit: {error}");
+            tracing::warn!("open with: {error}");
             if let Some(failed) = failed.take() {
                 failed(shell);
             }

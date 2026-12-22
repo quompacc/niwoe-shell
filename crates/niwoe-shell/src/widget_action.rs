@@ -57,6 +57,8 @@ pub(crate) enum WidgetAction {
     ApplyCursorThemeByIndex(usize),
     SetIdleTimeout(Option<u64>),
     SetLockOnIdle(bool),
+    /// `None` follows the system.
+    SetLanguage(Option<niwoe_i18n::Language>),
     SetInput(crate::input_settings::InputChange),
     KeepOutputChange,
     RevertOutputChange,
@@ -335,6 +337,13 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "pinned-add-open" => Some(WidgetAction::PinnedOpenAdd),
         "pinned-add-close" => Some(WidgetAction::PinnedCloseAdd),
         "idle-timeout-off" => Some(WidgetAction::SetIdleTimeout(None)),
+        "language-system" => Some(WidgetAction::SetLanguage(None)),
+        "language-de" => Some(WidgetAction::SetLanguage(Some(
+            niwoe_i18n::Language::German,
+        ))),
+        "language-en" => Some(WidgetAction::SetLanguage(Some(
+            niwoe_i18n::Language::English,
+        ))),
         "idle-lock-on" => Some(WidgetAction::SetLockOnIdle(true)),
         "idle-lock-off" => Some(WidgetAction::SetLockOnIdle(false)),
         "display-side-left" => Some(WidgetAction::ArrangeOutput(
@@ -484,6 +493,13 @@ mod tests {
     fn action_for_id_lock_on_idle_matches_the_power_page_chips() {
         for (id, lock, _) in crate::settings_view::LOCK_ON_IDLE_OPTIONS {
             assert_eq!(action_for_id(id), Some(WidgetAction::SetLockOnIdle(lock)));
+        }
+    }
+
+    #[test]
+    fn action_for_id_language_matches_the_chips() {
+        for (id, language, _) in crate::settings_view::LANGUAGE_OPTIONS {
+            assert_eq!(action_for_id(id), Some(WidgetAction::SetLanguage(language)));
         }
     }
 

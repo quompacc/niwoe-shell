@@ -55,7 +55,7 @@ fn build_cursor_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                     } else if selected {
                         t!("Selected")
                     } else {
-                        "Mauszeiger-Thema"
+                        t!("Pointer theme")
                     },
                     is_selected: selected,
                     row_width: width,

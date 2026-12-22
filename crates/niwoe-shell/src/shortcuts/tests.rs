@@ -214,3 +214,27 @@ fn unreadable_configurations_give_a_short_reason() {
     assert_eq!(reason(&error), "config.kdl fehlt.");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Every title of the shipped niri configuration has its English text; a
+/// title the user wrote stays.
+#[test]
+fn shipped_titles_are_shown_in_english_too() {
+    let (german, english) = (
+        shipped(),
+        niwoe_i18n::with_language(niwoe_i18n::Language::English, shipped),
+    );
+    assert_eq!(german.len(), english.len());
+    for (german, english) in german.iter().zip(&english) {
+        assert_ne!(german.title, english.title, "{}", german.id);
+    }
+    niwoe_i18n::with_language(niwoe_i18n::Language::English, || {
+        let title = |text: &str| localized(text.to_string());
+        assert_eq!(title("Zu Arbeitsbereich 3"), "Go to workspace 3");
+        assert_eq!(
+            title("Arbeitsbereich darunter (Mausrad)"),
+            "Workspace below (mouse wheel)"
+        );
+        assert_eq!(title("Mein Skript 7"), "Mein Skript 7");
+        assert_eq!(title("Notizen (privat)"), "Notizen (privat)");
+    });
+}

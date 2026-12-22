@@ -24,6 +24,8 @@ pub(crate) struct SettingsUi {
     pub(crate) search: String,
     /// niri's key bindings for the page "Tastenkürzel" and the Hub search.
     pub(crate) shortcuts: crate::shortcuts::ShortcutList,
+    /// The language chosen; `None` follows the system.
+    pub(crate) language: Option<niwoe_i18n::Language>,
     /// Read them again when the Hub next opens (first open, niri reloaded).
     pub(crate) shortcuts_stale: bool,
     /// What the page "Updates" shows, copied from `crate::updates`.

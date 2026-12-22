@@ -36,7 +36,7 @@ fn build_sound_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     if running {
         if let Some(default) = snapshot.default_output.as_ref() {
             rows.push(settings_text_row(
-                "Standard-Ausgabe",
+                t!("Default output"),
                 default.name.as_str(),
                 row_w,
                 None,

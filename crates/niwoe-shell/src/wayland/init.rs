@@ -42,6 +42,7 @@ pub(crate) fn initialize(
     let glass = super::glass::Glass::bind(&globals, &qh, compositor);
 
     let niwoe_config = NiwoeConfig::load();
+    niwoe_config.apply_language();
     let mut theme_manager = ThemeManager::new();
     // The saved mode; an old or unknown name falls back to dark.
     let mode = crate::settings_view::THEME_MODES

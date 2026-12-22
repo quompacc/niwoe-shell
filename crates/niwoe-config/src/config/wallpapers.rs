@@ -80,6 +80,11 @@ fn set_idle_timeout_in_toml(raw: &str, secs: Option<u64>) -> String {
     set_general_key_in_toml(raw, "idle_timeout_secs", &secs.unwrap_or(0).to_string())
 }
 
+/// Replace or insert the `language` key in `[general]`.
+fn set_language_in_toml(raw: &str, code: Option<&'static str>) -> String {
+    set_general_key_in_toml(raw, "language", &format!("\"{}\"", code.unwrap_or("")))
+}
+
 /// Replace or insert the `lock_on_idle` key in `[general]`. Written in both
 /// states so the file says what the Energie page shows.
 fn set_lock_on_idle_in_toml(raw: &str, lock: bool) -> String {

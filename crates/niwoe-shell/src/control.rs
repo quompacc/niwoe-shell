@@ -143,7 +143,7 @@ fn read_command(stream: &mut UnixStream) -> Result<Command, String> {
         match stream.read(&mut buffer[used..]) {
             Ok(0) => break,
             Ok(n) => used += n,
-            Err(e) => return Err(format!("Befehl nicht lesbar: {e}")),
+            Err(e) => return Err(t!("The command is not readable: {error}", error = e)),
         }
     }
     let line = std::str::from_utf8(&buffer[..used]).map_err(|_| t!("The command is not UTF-8"))?;

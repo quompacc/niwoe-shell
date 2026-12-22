@@ -131,8 +131,10 @@ impl Ui {
         if self.watch.is_none() {
             self.watch = Watch::new(&self.handle);
         }
-        // The mode may have changed since the last dialog.
-        let name = niwoe_config::NiwoeConfig::load().general.theme;
+        // Mode and language may have changed since the last dialog.
+        let config = niwoe_config::NiwoeConfig::load();
+        config.apply_language();
+        let name = config.general.theme;
         let mut manager = niwoe_config::ThemeManager::new();
         let name = if name.trim().is_empty() {
             "dark"
