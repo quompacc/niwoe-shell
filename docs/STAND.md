@@ -3,6 +3,18 @@
 Stand: 22.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Umzug des Nutzers auf NIWOE (22.12.2026)
+
+Der Nutzer wechselt zum Arbeiten auf die USB-SSD (dort 0.5.1 mit NVIDIA-
+Treiber); Fedora bleibt ein bis zwei Wochen als Rückweg. Skript und Anleitung:
+niwoe-os `umzug/`. Filme liegen auf dem NAS (`Backups/niwoe-filme`), sie sind
+nicht in der restic-Sicherung.
+
+- **Nächster Schritt auf NIWOE:** `umzug.sh pruefen`, dann Fehler aus dem
+  Alltag sammeln. Danach tägliche Sicherung ohne systemd, Mehrsprachigkeit.
+- `niwoe-repo` 0.5.6 ließ sich in einem Void-Container aus der öffentlichen
+  Quelle installieren (Schlüsselfrage mit passendem Fingerabdruck).
+
 ## Farben inaktiver Fenster, Symbole im Store (22.12.2026, Version 0.5.6)
 
 Beim Aufnehmen der Videos in 4K gefunden und behoben, in einer Wegwerf-VM
@@ -15,8 +27,7 @@ gesehen (außer wo genannt), nicht auf echter Hardware:
   niris Dunkelrot (Konfiguration gesehen, Rahmen selbst nicht).
 - **HandBrake und Loupe im Store:** SVG mit eingebettetem Bild wird beim
   Bauen des Katalogs als PNG gezeichnet.
-- **Veröffentlicht** am 22.12.2026 in der öffentlichen Paketquelle. Die Abfrage
-  von dort aus einer VM steht noch aus; die letzte ISO enthält 0.5.5.
+- **Veröffentlicht** am 22.12.2026 in der öffentlichen Paketquelle; die letzte ISO enthält 0.5.5.
 - **Vorstellungsfilm** mit Konzept und Musik: niwoe-os `VIDEOS.md`. Bild vom
   Nutzer für gut befunden, Musik düster nach seiner Wahl „Tiefer Grund“ (Filmfassung gefällt).
   Dazu ein schnell geschnittener Promofilm (deutsch und englisch), gefällt;
