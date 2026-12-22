@@ -20,7 +20,7 @@ use wayland_protocols::ext::background_effect::v1::client::{
     ext_background_effect_surface_v1::{self, ExtBackgroundEffectSurfaceV1},
 };
 
-use super::NiwoeShell;
+use super::{layers::Popup, NiwoeShell};
 
 /// A rounded rectangle to blur, in surface-local logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,9 +39,10 @@ pub(crate) struct Glass {
     blur: bool,
 }
 
-/// Blur state of every glass surface of the shell.
+/// Blur state of the shell's glass windows; each bar has its own
+/// (`screens.rs`).
+#[derive(Default)]
 pub(crate) struct GlassSurfaces {
-    pub(crate) panel: GlassSurface,
     pub(crate) launcher: GlassSurface,
     pub(crate) calendar: GlassSurface,
     pub(crate) workspace: GlassSurface,
@@ -51,6 +52,20 @@ pub(crate) struct GlassSurfaces {
     pub(crate) wifi_modal: GlassSurface,
 }
 
+impl GlassSurfaces {
+    pub(crate) fn of(&mut self, popup: Popup) -> &mut GlassSurface {
+        match popup {
+            Popup::Launcher => &mut self.launcher,
+            Popup::Calendar => &mut self.calendar,
+            Popup::Workspace => &mut self.workspace,
+            Popup::Shared => &mut self.network,
+            Popup::Notification => &mut self.notification,
+            Popup::DesktopMenu => &mut self.desktop_menu,
+            Popup::WifiModal => &mut self.wifi_modal,
+        }
+    }
+}
+
 /// One surface's blur state.
 #[derive(Default)]
 pub(crate) struct GlassSurface {
@@ -58,6 +73,14 @@ pub(crate) struct GlassSurface {
     shapes: Vec<GlassShape>,
     /// Set when the surface takes pointer input on its glass only.
     input: Option<WlSurface>,
+}
+
+impl Drop for GlassSurface {
+    fn drop(&mut self) {
+        if let Some(effect) = self.effect.take() {
+            effect.destroy();
+        }
+    }
 }
 
 /// Where a glass surface takes pointer input.

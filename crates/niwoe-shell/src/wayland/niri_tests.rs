@@ -28,6 +28,35 @@ fn window(id: u64, workspace_id: u64, focused: bool) -> niwoe_niri::Window {
 }
 
 #[test]
+fn each_monitor_has_its_own_workspaces() {
+    let on = |id, idx, output: &str, active, focused| niwoe_niri::Workspace {
+        output: Some(output.into()),
+        is_active: active,
+        is_focused: focused,
+        ..workspace(id, idx, false)
+    };
+    let mut model = Model::default();
+    model.apply(Event::WorkspacesChanged {
+        workspaces: vec![
+            on(1, 1, "DP-2", true, false),
+            on(2, 2, "DP-2", false, false),
+            on(3, 1, "DP-3", false, false),
+            on(4, 2, "DP-3", true, true),
+        ],
+    });
+    model.apply(Event::WindowsChanged {
+        windows: vec![window(1, 1, false), window(2, 3, false), window(3, 4, true)],
+    });
+    let snap = snapshot(&model);
+    let view = |name: &str| snap.views.iter().find(|v| v.output == name).unwrap();
+    assert_eq!(snap.focused_output.as_deref(), Some("DP-3"));
+    assert_eq!((view("DP-2").active, view("DP-3").active), (1, 2));
+    assert_eq!(view("DP-2").counts[..2], [1, 0]);
+    assert_eq!(view("DP-3").counts[..2], [1, 1]);
+    assert_eq!(snap.windows[1].output.as_deref(), Some("DP-3"));
+}
+
+#[test]
 fn snapshot_maps_niri_ids_to_workspace_numbers() {
     let mut model = Model::default();
     model.apply(Event::WorkspacesChanged {
@@ -45,9 +74,10 @@ fn snapshot_maps_niri_ids_to_workspace_numbers() {
         ],
     });
     let snap = snapshot(&model);
-    assert_eq!(snap.active_workspace, 2);
+    let view = &snap.views[0];
+    assert_eq!(view.active, 2);
     assert_eq!(
-        snap.workspaces
+        view.entries
             .iter()
             .map(|w| (w.workspace, w.name.as_str()))
             .collect::<Vec<_>>(),
@@ -60,14 +90,14 @@ fn snapshot_maps_niri_ids_to_workspace_numbers() {
             .collect::<Vec<_>>(),
         [("1", 1), ("2", 1), ("3", 2)]
     );
-    assert_eq!(&snap.workspace_window_counts[..3], &[2, 1, 0]);
+    assert_eq!(&view.counts[..3], &[2, 1, 0]);
     assert_eq!(snap.focused_window_id.as_deref(), Some("3"));
 }
 
 #[test]
-fn empty_model_shows_workspace_one() {
+fn an_empty_model_has_no_monitors() {
     let snap = snapshot(&Model::default());
-    assert_eq!(snap.active_workspace, 1);
+    assert!(snap.views.is_empty() && snap.focused_output.is_none());
     assert!(snap.windows.is_empty() && snap.focused_window_id.is_none());
 }
 

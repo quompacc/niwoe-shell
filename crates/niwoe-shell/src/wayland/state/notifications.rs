@@ -14,9 +14,21 @@ impl NiwoeShell {
     /// that again on its configure would loop.
     fn show_notifications(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
         if self.notification_surface_wanted() {
+            if !self.notifications.mapped {
+                self.place_notifications();
+            }
             self.draw_notification_popup(qh, reason);
         } else if self.notifications.mapped {
             self.unmap_notification_popup(CommitReason::UnknownOther);
+        }
+    }
+
+    /// Put the surface on the monitor it opens on; it is drawn once niri
+    /// has configured it.
+    fn place_notifications(&mut self) {
+        if self.place_popup(Popup::Notification) {
+            self.notifications.mapped = false;
+            self.surfaces.notification.layer.commit();
         }
     }
 
@@ -179,6 +191,10 @@ impl NiwoeShell {
 
     pub(crate) fn toggle_notification_history(&mut self, qh: &QueueHandle<Self>) {
         self.notifications.history_open = !self.notifications.history_open;
+        // Toasts may be up on another monitor: the history opens here.
+        if self.notifications.history_open {
+            self.place_notifications();
+        }
         // Like the other windows of the bar, the open history takes the
         // keyboard, so Esc closes it. Toasts never take it.
         self.surfaces.notification.layer.set_keyboard_interactivity(

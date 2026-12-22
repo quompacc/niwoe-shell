@@ -39,12 +39,16 @@ impl NiwoeShell {
 
     pub(crate) fn panel_window_entries(
         &self,
-        active_workspace: u8,
+        view: &super::types::OutputView,
     ) -> Vec<panel::PanelWindowEntry> {
         let focused_window_id = self.compositor.focused_window_id.as_deref();
-        self.compositor.windows
+        self.compositor
+            .windows
             .iter()
-            .filter(|window| window.workspace == active_workspace)
+            .filter(|window| {
+                window.workspace == view.active
+                    && window.output.as_deref().unwrap_or_default() == view.output
+            })
             .map(|window| panel::PanelWindowEntry {
                 id: window.id.clone(),
                 title: if window.title.trim().is_empty() {
@@ -61,18 +65,17 @@ impl NiwoeShell {
 
     fn panel_render_signature(
         &self,
-        width: u32,
-        height: u32,
-        active_workspace: u8,
+        screen: &super::screens::Screen,
         clock: &str,
     ) -> PanelRenderSignature {
-        let window_entries = self.panel_window_entries(active_workspace);
+        let view = self.compositor.view(&screen.name);
+        let window_entries = self.panel_window_entries(view);
         PanelRenderSignature {
-            width,
-            height,
-            active_workspace,
+            width: screen.panel.width,
+            height: crate::PANEL_SURFACE_HEIGHT,
+            active_workspace: view.active,
             occupied_state_available: self.compositor.occupied_state_available,
-            workspace_window_counts: self.compositor.workspace_window_counts,
+            workspace_window_counts: view.counts,
             bell: (
                 self.notifications.center.unread(),
                 self.notifications.center.dnd(),
@@ -86,7 +89,8 @@ impl NiwoeShell {
             audio_label: self.audio.snapshot.panel_label(),
             audio_icon: self.audio.snapshot.icon_name(),
             status_notifier_items: self
-                .tray.items
+                .tray
+                .items
                 .iter()
                 .map(|item| {
                     format!(
@@ -101,13 +105,18 @@ impl NiwoeShell {
                 .collect(),
             network_popup_open: self.shared_popup.is_network(),
             audio_popup_open: self.shared_popup.is_audio(),
-            hover_widget: self
-                .bar.widget_state
+            hover_widget: screen
+                .hover
                 .as_ref()
                 .map(|(path, state)| (path.as_slice().to_vec(), *state)),
-            open: self.open_buttons(),
+            open: self.open_buttons(screen),
             theme: self.theme_render_signature(),
-            pinned_apps: self.bar.pinned_apps.iter().map(|p| p.program.clone()).collect(),
+            pinned_apps: self
+                .bar
+                .pinned_apps
+                .iter()
+                .map(|p| p.program.clone())
+                .collect(),
         }
     }
 
@@ -120,7 +129,6 @@ impl NiwoeShell {
 
     fn commit_reason_label(reason: CommitReason) -> &'static str {
         match reason {
-            CommitReason::InitialCreate => "initial_create",
             CommitReason::ConfigureAck => "configure_ack",
             CommitReason::DrawPanel => "draw_panel",
             CommitReason::DrawLauncher => "draw_launcher",
@@ -144,7 +152,7 @@ impl NiwoeShell {
         }
     }
 
-    pub(crate) fn commit_surface(&mut self, surface_kind: CommitSurfaceKind, reason: CommitReason) {
+    fn record_commit(&mut self, surface_kind: CommitSurfaceKind, reason: CommitReason) {
         self.stats.commit.record(surface_kind, reason);
         match surface_kind {
             CommitSurfaceKind::Panel => self.stats.render.panel.commits += 1,
@@ -162,72 +170,59 @@ impl NiwoeShell {
             surface_kind,
             reason
         );
-        match surface_kind {
-            CommitSurfaceKind::Panel => self.surfaces.panel.layer.commit(),
-            CommitSurfaceKind::Launcher => self.surfaces.launcher.layer.commit(),
-        }
     }
-    pub(crate) fn draw_panel(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
-        if !self.panel_drawable(reason) {
-            return;
-        }
-        self.stats.repaint.record_panel(reason);
-        let _scale = self.surfaces.panel.enter();
 
-        let active_workspace = self.panel_active_workspace();
-        let width = self.surfaces.panel.width;
-        let height = crate::PANEL_SURFACE_HEIGHT;
+    pub(crate) fn commit_launcher(&mut self, reason: CommitReason) {
+        self.record_commit(CommitSurfaceKind::Launcher, reason);
+        self.surfaces.launcher.layer.commit();
+    }
+
+    /// Draw the bars that changed since they were last drawn.
+    pub(crate) fn draw_panel(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
         let clock = if self.bar.last_clock.is_empty() {
             time::formatted_time()
         } else {
             self.bar.last_clock.clone()
         };
-        let signature = self.panel_render_signature(width, height, active_workspace, &clock);
-        if self.panel_unchanged(reason, &signature) {
-            return;
+        for index in 0..self.screens.len() {
+            self.draw_bar(index, reason, &clock);
         }
-        let Some(islands) = self.paint_panel(reason, active_workspace, &clock) else {
-            return;
-        };
-        if self.compositor.workspace_indicator_dirty {
-            tracing::debug!(
-                "panel workspace indicator updated: active_workspace={} legacy_active_workspace={}",
-                active_workspace,
-                self.compositor.active_workspace
-            );
-            self.compositor.workspace_indicator_dirty = false;
-        }
-        self.set_panel_glass(&islands);
-        if self.present_panel(reason) {
-            self.bar.last_signature = Some(signature);
-        }
+        self.compositor.workspace_indicator_dirty = false;
     }
 
-    /// The bar has a configured, non-empty surface to draw into.
-    fn panel_drawable(&self, reason: RepaintReason) -> bool {
-        let (configured, width) = (self.surfaces.panel.configured, self.surfaces.panel.width);
-        debug!(
-            "draw_panel: reason={:?} configured={} width={} launcher_open={} commit_expected={}",
-            reason,
-            configured,
-            width,
-            self.launcher.state.open,
-            configured && width > 0
-        );
-        if !configured || width == 0 {
+    fn draw_bar(&mut self, index: usize, reason: RepaintReason, clock: &str) {
+        let screen = &self.screens[index];
+        if !screen.panel.configured || screen.panel.width == 0 {
             debug!(
-                "draw_panel skipped: reason={:?} configured={} width={}",
-                reason, configured, width
+                "draw_panel skipped: reason={:?} output={} configured={} width={}",
+                reason, screen.name, screen.panel.configured, screen.panel.width
             );
-            return false;
+            return;
         }
-        true
+        let _scale = screen.panel.enter();
+        let signature = self.panel_render_signature(screen, clock);
+        self.stats.repaint.record_panel(reason);
+        if self.panel_unchanged(index, reason, &signature) {
+            return;
+        }
+        let Some(islands) = self.paint_panel(index, reason, clock) else {
+            return;
+        };
+        self.set_panel_glass(index, &islands);
+        if self.present_panel(index, reason) {
+            self.screens[index].last_signature = Some(signature);
+        }
     }
 
     /// True when the last drawn bar looked the same; counts the skip or the
     /// render either way.
-    fn panel_unchanged(&mut self, reason: RepaintReason, signature: &PanelRenderSignature) -> bool {
-        if self.bar.last_signature.as_ref() == Some(signature) {
+    fn panel_unchanged(
+        &mut self,
+        index: usize,
+        reason: RepaintReason,
+        signature: &PanelRenderSignature,
+    ) -> bool {
+        if self.screens[index].last_signature.as_ref() == Some(signature) {
             self.stats.render.panel.skips += 1;
             debug!(
                 "draw_panel skipped: reason={:?} commit=no signature_unchanged=true",
@@ -241,8 +236,7 @@ impl NiwoeShell {
         }
         self.stats.render.panel.renders += 1;
         if self.stats.render_enabled {
-            let old_sig = self
-                .bar
+            let old_sig = self.screens[index]
                 .last_signature
                 .as_ref()
                 .map(Self::signature_hash)
@@ -260,24 +254,27 @@ impl NiwoeShell {
     /// when no buffer could be had.
     fn paint_panel(
         &mut self,
+        index: usize,
         reason: RepaintReason,
-        active_workspace: u8,
         clock: &str,
     ) -> Option<crate::panel_view::PanelIslands> {
-        let width = self.surfaces.panel.width;
         let height = crate::PANEL_SURFACE_HEIGHT;
-        let window_entries = self.panel_window_entries(active_workspace);
-        let open = self.open_buttons();
+        let screen = &self.screens[index];
+        let width = screen.panel.width;
+        let window_entries = self.panel_window_entries(self.compositor.view(&screen.name));
+        let open = self.open_buttons(screen);
         let screenshot_icon = Self::panel_screenshot_icon(&self.icon_cache);
+        let screen = &mut self.screens[index];
+        let view = self.compositor.view(&screen.name);
         let canvas = panel_canvas(
             &mut self.pool,
-            &mut self.surfaces.panel.buffer,
+            &mut screen.panel.buffer,
             width,
             height,
             reason,
         )?;
         let state_fn = |path: &[usize]| -> niwoe_ui::WidgetState {
-            match self.bar.widget_state.as_ref() {
+            match screen.hover.as_ref() {
                 Some((p, s)) if p.as_slice().starts_with(path) => *s,
                 _ => niwoe_ui::WidgetState::Idle,
             }
@@ -290,9 +287,9 @@ impl NiwoeShell {
             audio_snapshot: &self.audio.snapshot,
             status_notifier_items: &self.tray.items,
             battery: &self.power.battery,
-            active_workspace,
-            workspaces: &self.workspace_popup.state.entries,
-            window_counts: &self.compositor.workspace_window_counts,
+            active_workspace: view.active,
+            workspaces: &view.entries,
+            window_counts: &view.counts,
             clock,
             icon_cache: &self.icon_cache,
             screenshot_icon,
@@ -302,22 +299,22 @@ impl NiwoeShell {
             restart_pending: self.power.session.restart.is_some(),
             open,
         };
-        self.bar.drawn_open = open;
+        screen.drawn_open = open;
         Some(crate::panel_view::draw_panel_ui(
             canvas,
             height,
             input,
             &self.theme,
             &state_fn,
-            &mut self.bar.state.clicks,
+            &mut screen.clicks,
         ))
     }
 
     /// Blur behind each drawn island of the bar.
-    fn set_panel_glass(&mut self, islands: &crate::panel_view::PanelIslands) {
+    fn set_panel_glass(&mut self, index: usize, islands: &crate::panel_view::PanelIslands) {
         let radius = niwoe_tokens::Panel::DEFAULT.edge_radius;
         self.glass.set(
-            &mut self.glass_surfaces.panel,
+            &mut self.screens[index].glass,
             islands
                 .iter()
                 .filter(|island| island.w > 0)
@@ -333,11 +330,12 @@ impl NiwoeShell {
 
     /// Attach the painted buffer, damage it whole and commit. False when
     /// the buffer could not be attached.
-    fn present_panel(&mut self, reason: RepaintReason) -> bool {
-        let width = self.surfaces.panel.width;
+    fn present_panel(&mut self, index: usize, reason: RepaintReason) -> bool {
+        let panel = &self.screens[index].panel;
+        let width = panel.width;
         let height = crate::PANEL_SURFACE_HEIGHT;
-        let attached = match self.surfaces.panel.buffer.as_ref() {
-            Some(buf) => buf.attach_to(self.surfaces.panel.layer.wl_surface()),
+        let attached = match panel.buffer.as_ref() {
+            Some(buf) => buf.attach_to(panel.layer.wl_surface()),
             None => return false,
         };
         if let Err(err) = attached {
@@ -347,8 +345,9 @@ impl NiwoeShell {
             );
             return false;
         }
-        self.surfaces.panel.show(width, height);
-        self.commit_surface(
+        panel.show(width, height);
+        panel.layer.commit();
+        self.record_commit(
             CommitSurfaceKind::Panel,
             Self::commit_reason_from_repaint(reason, true),
         );

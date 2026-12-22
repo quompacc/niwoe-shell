@@ -1,7 +1,7 @@
 use smithay_client_toolkit::shell::wlr_layer::{
     Anchor, LayerShellHandler, LayerSurface, LayerSurfaceConfigure,
 };
-use tracing::{debug, warn};
+use tracing::warn;
 use wayland_client::{Connection, QueueHandle};
 
 use crate::wayland::shared_popup::SharedPopup;
@@ -17,23 +17,23 @@ mod configure;
 
 impl LayerShellHandler for NiwoeShell {
     fn closed(&mut self, _conn: &Connection, qh: &QueueHandle<Self>, layer: &LayerSurface) {
-        if self.surfaces.panel.layer == *layer {
-            self.surfaces.mark_lost();
-            return;
-        }
-
-        if self.surfaces.desktop.layer == *layer {
-            warn!("Desktop background layer surface closed by compositor; disabling desktop menu input");
-            self.surfaces.desktop.configured = false;
-            self.desktop.mapped = false;
-            self.desktop_menu.context = None;
-            self.desktop_menu.open = false;
-            return;
+        for screen in &mut self.screens {
+            // The output is going, or the shell builds the screen again
+            // after this dispatch.
+            if screen.panel.layer == *layer {
+                screen.panel.closed();
+                return;
+            }
+            if screen.desktop.layer == *layer {
+                screen.desktop.closed();
+                screen.wallpaper_shown = false;
+                return;
+            }
         }
 
         if self.surfaces.desktop_menu.layer == *layer {
             warn!("Desktop menu layer surface closed by compositor; recovering menu state");
-            self.surfaces.desktop_menu.configured = false;
+            self.surfaces.desktop_menu.closed();
             self.desktop_menu.context = None;
             self.desktop_menu.open = false;
             return;
@@ -43,7 +43,7 @@ impl LayerShellHandler for NiwoeShell {
             warn!("Launcher layer surface closed by compositor; recovering launcher state");
             self.panel_preview.clear();
             self.launcher.state.open = false;
-            self.surfaces.launcher.configured = false;
+            self.surfaces.launcher.closed();
             self.launcher.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;
@@ -52,7 +52,7 @@ impl LayerShellHandler for NiwoeShell {
         if self.surfaces.calendar.layer == *layer {
             warn!("Calendar popup layer surface closed by compositor; recovering popup state");
             self.calendar.open = false;
-            self.surfaces.calendar.configured = false;
+            self.surfaces.calendar.closed();
             self.calendar.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;
@@ -61,7 +61,7 @@ impl LayerShellHandler for NiwoeShell {
         if self.surfaces.workspace.layer == *layer {
             warn!("Workspace popup layer surface closed by compositor; recovering popup state");
             self.workspace_popup.open = false;
-            self.surfaces.workspace.configured = false;
+            self.surfaces.workspace.closed();
             self.workspace_popup.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;
@@ -72,7 +72,7 @@ impl LayerShellHandler for NiwoeShell {
             self.shared_popup = SharedPopup::None;
             self.audio.osd_hide_at = None;
             self.audio.volume_dragging = false;
-            self.surfaces.network.configured = false;
+            self.surfaces.network.closed();
             self.network.dirty = false;
             self.audio.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
@@ -85,7 +85,7 @@ impl LayerShellHandler for NiwoeShell {
             self.notifications.center.hide_toasts();
             self.notifications.history_open = false;
             self.notifications.mapped = false;
-            self.surfaces.notification.configured = false;
+            self.surfaces.notification.closed();
             self.notifications.dirty = false;
             self.draw_panel(qh, RepaintReason::LayerConfigure);
             return;
@@ -93,7 +93,7 @@ impl LayerShellHandler for NiwoeShell {
 
         if self.surfaces.wifi_modal.layer == *layer {
             warn!("Wi-Fi password modal layer surface closed by compositor; clearing modal state");
-            self.surfaces.wifi_modal.configured = false;
+            self.surfaces.wifi_modal.closed();
             self.wifi_modal.open = false;
             self.wifi_modal.prompt = None;
             self.wifi_modal.input.clear();
@@ -112,12 +112,12 @@ impl LayerShellHandler for NiwoeShell {
         configure: LayerSurfaceConfigure,
         _serial: u32,
     ) {
-        if self.surfaces.desktop.layer == *layer {
-            self.configure_desktop(configure);
+        if let Some(index) = self.screens.iter().position(|s| s.desktop.layer == *layer) {
+            self.configure_desktop(index, configure);
+        } else if let Some(index) = self.screens.iter().position(|s| s.panel.layer == *layer) {
+            self.configure_panel(qh, index, configure);
         } else if self.surfaces.desktop_menu.layer == *layer {
             self.configure_desktop_menu(qh, configure);
-        } else if self.surfaces.panel.layer == *layer {
-            self.configure_panel(qh, configure);
         } else if self.surfaces.launcher.layer == *layer {
             self.configure_launcher(qh, configure);
         } else if self.surfaces.calendar.layer == *layer {
@@ -131,43 +131,5 @@ impl LayerShellHandler for NiwoeShell {
         } else if self.surfaces.wifi_modal.layer == *layer {
             self.configure_wifi_modal(qh);
         }
-    }
-}
-
-impl NiwoeShell {
-    fn panel_output_width_fallback(&self) -> Option<i32> {
-        self.output_state
-            .outputs()
-            .filter_map(|output| self.output_state.info(&output))
-            .filter_map(|info| {
-                info.logical_size
-                    .map(|(w, _)| w)
-                    .or_else(|| {
-                        info.modes
-                            .iter()
-                            .find(|mode| mode.current)
-                            .map(|mode| mode.dimensions.0)
-                    })
-                    .filter(|width| *width > 0)
-            })
-            .max()
-    }
-
-    fn output_height_fallback(&self) -> Option<i32> {
-        self.output_state
-            .outputs()
-            .filter_map(|output| self.output_state.info(&output))
-            .filter_map(|info| {
-                info.logical_size
-                    .map(|(_, h)| h)
-                    .or_else(|| {
-                        info.modes
-                            .iter()
-                            .find(|mode| mode.current)
-                            .map(|mode| mode.dimensions.1)
-                    })
-                    .filter(|height| *height > 0)
-            })
-            .max()
     }
 }

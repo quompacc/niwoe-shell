@@ -10,7 +10,7 @@ use crate::hub_state::{Group, ResultRow, Target};
 use crate::panel::PinnedApp;
 use crate::settings_view::SettingsCategory;
 use crate::sysinfo::hardware::Part;
-use crate::wayland::{WindowInfo, WorkspaceEntry};
+use crate::wayland::WindowInfo;
 use niwoe_tokens::{Controls, Hub, Typography};
 use niwoe_ui::{
     effect::{measure_text, paint_icon, truncate_to_fit, Symbol},
@@ -32,7 +32,6 @@ pub(crate) struct HubInput<'a> {
     pub pinned: &'a [PinnedApp],
     pub windows: &'a [WindowInfo],
     pub focused_window: Option<&'a str>,
-    pub workspaces: &'a [WorkspaceEntry],
     pub hardware: &'a [(Part, String)],
     pub apps: &'a [crate::launcher::DesktopApp],
     pub icons: &'a crate::icons::IconCache,
@@ -402,7 +401,7 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         if marked(order.row(i)) || focused {
             fill(pm, *rect, ink.selected, H.row_radius);
         }
-        let place = crate::hub_state::workspace_label(w.workspace, input.workspaces);
+        let place = crate::hub_state::workspace_label(w);
         let name = crate::hub_state::window_name(w, input.apps);
         // A title that only repeats the program name says nothing new.
         let detail = if w.title == name {

@@ -23,7 +23,6 @@ impl NiwoeShell {
     pub(crate) fn hub_results(&self) -> Vec<hub_state::ResultRow> {
         hub_state::search(
             &hub_state::Sources {
-                workspaces: &self.workspace_popup.state.entries,
                 windows: &self.compositor.windows,
                 apps: &self.launcher.state.apps,
                 hidden: &self.launcher.hidden_execs,
@@ -437,6 +436,8 @@ mod tests {
             .map(|i| crate::wayland::WindowInfo {
                 id: format!("w{i}"),
                 workspace: 1,
+                output: None,
+                workspace_name: None,
                 title: String::new(),
                 app_id: None,
                 minimized: false,

@@ -38,21 +38,16 @@ impl NiwoeShell {
     }
 
     fn surface_scale(&self, surface: &WlSurface) -> Option<&SurfaceScale> {
-        let s = &self.surfaces;
-        [
-            (&s.desktop.layer, &s.desktop.scale),
-            (&s.desktop_menu.layer, &s.desktop_menu.scale),
-            (&s.wifi_modal.layer, &s.wifi_modal.scale),
-            (&s.panel.layer, &s.panel.scale),
-            (&s.launcher.layer, &s.launcher.scale),
-            (&s.calendar.layer, &s.calendar.scale),
-            (&s.workspace.layer, &s.workspace.scale),
-            (&s.network.layer, &s.network.scale),
-            (&s.notification.layer, &s.notification.scale),
-        ]
-        .into_iter()
-        .find(|(layer, _)| layer.wl_surface() == surface)
-        .map(|(_, scale)| scale)
+        self.screens
+            .iter()
+            .find_map(|s| {
+                if s.has_bar(surface) {
+                    Some(&s.panel.scale)
+                } else {
+                    s.has_desktop(surface).then_some(&s.desktop.scale)
+                }
+            })
+            .or_else(|| self.surfaces.scale_of(surface))
     }
 
     /// A scale seen for the first time needs the icons in its size: the
@@ -71,11 +66,13 @@ impl NiwoeShell {
 
     fn redraw_surface(&mut self, qh: &QueueHandle<Self>, surface: &WlSurface) {
         let reason = RepaintReason::LayerConfigure;
-        let s = &self.surfaces;
-        if s.panel.layer.wl_surface() == surface {
-            self.bar.last_signature = None;
+        if let Some(screen) = self.screens.iter_mut().find(|s| s.has_bar(surface)) {
+            screen.last_signature = None;
             self.draw_panel(qh, reason);
-        } else if s.desktop.layer.wl_surface() == surface {
+            return;
+        }
+        let s = &self.surfaces;
+        if self.screens.iter().any(|s| s.has_desktop(surface)) {
             self.request_wallpaper();
         } else if s.launcher.layer.wl_surface() == surface {
             if self.launcher.state.open {

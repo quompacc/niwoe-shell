@@ -1,30 +1,21 @@
 use super::*;
 
 impl NiwoeShell {
-    /// The wallpaper layer: the whole output.
-    pub(super) fn configure_desktop(&mut self, configure: LayerSurfaceConfigure) {
-        let width = if configure.new_size.0 > 0 {
-            configure.new_size.0
-        } else {
-            self.panel_output_width_fallback().unwrap_or(1) as u32
-        };
-        let height = if configure.new_size.1 > 0 {
-            configure.new_size.1
-        } else {
-            self.output_height_fallback()
-                .unwrap_or(crate::PANEL_HEIGHT as i32 + 1) as u32
-        };
-        tracing::debug!("desktop configure: size={}x{}", width, height);
-        self.surfaces.desktop.configured = true;
-        self.surfaces.desktop.width = width.max(1);
-        self.surfaces.desktop.height = height.max(1);
+    /// The wallpaper layer of a screen: the whole output.
+    pub(super) fn configure_desktop(&mut self, index: usize, configure: LayerSurfaceConfigure) {
+        let screen = &mut self.screens[index];
+        let (width, height) = configure.new_size;
+        tracing::debug!(output = %screen.name, "desktop configure: size={width}x{height}");
+        screen.desktop.configured = true;
+        screen.desktop.width = width.max(1);
+        screen.desktop.height = height.max(1);
         // sctk has acked the configure. With a wallpaper on screen,
         // commit to keep the old picture until the new size is ready.
         // Before the first one there is nothing to unmap: a commit then
         // would only ask niri for another configure, so the ack waits
         // for the wallpaper's own commit.
-        if self.desktop.mapped {
-            smithay_client_toolkit::shell::WaylandSurface::commit(&self.surfaces.desktop.layer);
+        if screen.wallpaper_shown {
+            smithay_client_toolkit::shell::WaylandSurface::commit(&screen.desktop.layer);
         }
         self.request_wallpaper();
     }
@@ -44,28 +35,19 @@ impl NiwoeShell {
         }
     }
 
-    /// The bar: takes the configured width, or the output's.
+    /// The bar of a screen: as wide as its output.
     pub(super) fn configure_panel(
         &mut self,
         qh: &QueueHandle<Self>,
+        index: usize,
         configure: LayerSurfaceConfigure,
     ) {
-        tracing::info!(
-            "panel configure: size={}x{}",
-            configure.new_size.0,
-            configure.new_size.1
-        );
-        self.surfaces.panel.configured = true;
-        self.surfaces.working();
-        if configure.new_size.0 > 0 {
-            self.surfaces.panel.width = configure.new_size.0;
-        } else if let Some(output_width) = self.panel_output_width_fallback() {
-            self.surfaces.panel.width = output_width as u32;
-            debug!(
-                "panel configure width fallback used: output_width={} (configure width was 0)",
-                output_width
-            );
-        }
+        let screen = &mut self.screens[index];
+        let (width, height) = configure.new_size;
+        tracing::info!(output = %screen.name, "panel configure: size={width}x{height}");
+        screen.panel.configured = true;
+        screen.panel.width = width;
+        screen.working();
         self.draw_panel(qh, RepaintReason::LayerConfigure);
     }
 

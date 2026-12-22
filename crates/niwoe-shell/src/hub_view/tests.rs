@@ -34,6 +34,8 @@ fn windows(n: usize) -> Vec<WindowInfo> {
         .map(|i| WindowInfo {
             id: format!("w{i}"),
             workspace: 1 + i as u8 % 2,
+            output: None,
+            workspace_name: None,
             title: format!("Dokument {i}"),
             app_id: Some("kitty".into()),
             minimized: false,
@@ -220,7 +222,6 @@ fn hub_draws_rest_and_search() {
             pinned: &pins,
             windows: &wins,
             focused_window: Some("w0"),
-            workspaces: &[],
             hardware: &hardware,
             apps: &[],
             icons: &icons,
@@ -263,7 +264,6 @@ fn hub_draws_shortcut_results_and_links() {
     )];
     let hidden = std::collections::HashSet::new();
     let sources = crate::hub_state::Sources {
-        workspaces: &[],
         windows: &wins,
         apps: &apps,
         hidden: &hidden,
@@ -294,7 +294,6 @@ fn hub_draws_shortcut_results_and_links() {
                 pinned: &pins,
                 windows: &wins,
                 focused_window: None,
-                workspaces: &[],
                 hardware: &[],
                 apps: &apps,
                 icons: &icons,
@@ -350,7 +349,6 @@ fn hub_draws_the_store_card_in_every_state() {
                     pinned: &pins,
                     windows: &wins,
                     focused_window: None,
-                    workspaces: &[],
                     hardware: &[],
                     apps: &[],
                     icons: &icons,

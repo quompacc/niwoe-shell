@@ -229,7 +229,6 @@ impl NiwoeShell {
                 pinned: &self.bar.pinned_apps,
                 windows: &self.compositor.windows,
                 focused_window: self.compositor.focused_window_id.as_deref(),
-                workspaces: &self.workspace_popup.state.entries,
                 hardware: self
                     .launcher
                     .hub_hardware
@@ -262,9 +261,7 @@ impl NiwoeShell {
             let focus_theme = crate::ui::tokens::theme_from_config(&self.theme);
             let focus_color = crate::ui::tokens::bgra_color(focus_theme.palette.border_focus());
             let focus_radius = focus_theme.radius.sm;
-            if let Some(mut pm) =
-                niwoe_ui::scale::canvas(content, content_width, content_height)
-            {
+            if let Some(mut pm) = niwoe_ui::scale::canvas(content, content_width, content_height) {
                 niwoe_ui::effect::paint_focus(&mut pm, area, focus_color, focus_radius);
             }
         }
@@ -362,10 +359,7 @@ impl NiwoeShell {
             return;
         }
         self.surfaces.launcher.show(width, height);
-        self.commit_surface(
-            CommitSurfaceKind::Launcher,
-            Self::commit_reason_from_repaint(reason, false),
-        );
+        self.commit_launcher(Self::commit_reason_from_repaint(reason, false));
         debug!(
             "draw_launcher committed: reason={:?} width={} height={}",
             reason, width, height
@@ -382,7 +376,7 @@ impl NiwoeShell {
             self.surfaces.launcher.configured
         );
         self.surfaces.launcher.layer.wl_surface().attach(None, 0, 0);
-        self.commit_surface(CommitSurfaceKind::Launcher, reason);
+        self.commit_launcher(reason);
         // The null buffer is committed: give the full-screen memory back.
         self.surfaces.launcher.buffer.release();
         crate::render_scratch::release_large();

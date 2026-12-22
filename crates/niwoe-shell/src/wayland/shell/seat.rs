@@ -8,5 +8,7 @@ pub(crate) struct SeatInput {
     pub(crate) keyboard_focus: SurfaceKind,
     pub(crate) pointer: Option<wl_pointer::WlPointer>,
     pub(crate) pointer_position: (f64, f64),
+    /// The monitor of the surface a pointer event being handled is on.
+    pub(crate) pointer_output: Option<wayland_client::protocol::wl_output::WlOutput>,
     pub(crate) pointer_surface: SurfaceKind,
 }

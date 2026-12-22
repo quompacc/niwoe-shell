@@ -1,34 +1,7 @@
 macro_rules! handle_panel_and_popups_pointer {
     ($shell:ident, $qh:ident, $event:ident) => {{
         if $shell.seat.pointer_surface == SurfaceKind::Panel {
-            if let Some(ev) = translate_pointer_event(&$event.kind, $event.position) {
-                let window_entries = $shell.panel_window_entries($shell.panel_active_workspace());
-                // The screenshot icon does not change the layout.
-                let tree = crate::panel_view::build_panel_widget_tree(
-                    $shell.panel_inputs(&window_entries, None),
-                    &crate::ui::tokens::theme_from_config(&$shell.theme),
-                );
-                let pixel_size = niwoe_ui::PixelSize {
-                    width: $shell.surfaces.panel.width,
-                    height: crate::PANEL_SURFACE_HEIGHT,
-                };
-                if let Ok(layout) = niwoe_ui::compute_layout(&*tree, pixel_size) {
-                    let pos = niwoe_ui::PointerPosition {
-                        x: $event.position.0 as i32,
-                        y: $event.position.1 as i32,
-                    };
-                    let path = niwoe_ui::hit_test(&layout, pos);
-                    let new_state = super::pointer_state::apply_pointer_event(
-                        $shell.bar.widget_state.clone(),
-                        &ev,
-                        path,
-                    );
-                    if new_state != $shell.bar.widget_state {
-                        $shell.bar.widget_state = new_state;
-                        $shell.draw_panel($qh, RepaintReason::Pointer);
-                    }
-                }
-            }
+            $shell.hover_bar($qh, $event);
             // No continue — Press events must fall through to the ClickZone handler below.
         }
 
@@ -50,8 +23,7 @@ macro_rules! handle_panel_and_popups_pointer {
         if let PointerEventKind::Press { button: 0x111, .. } = $event.kind {
             if $shell.seat.pointer_surface == SurfaceKind::Panel {
                 let action = $shell
-                    .bar.state
-                    .clicks
+                    .bar_clicks(&$event.surface)
                     .iter()
                     .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
                     .map(|zone| zone.action.clone());
@@ -143,8 +115,7 @@ macro_rules! handle_panel_and_popups_pointer {
         if let PointerEventKind::Press { button: 0x112, .. } = $event.kind {
             if $shell.seat.pointer_surface == SurfaceKind::Panel {
                 let action = $shell
-                    .bar.state
-                    .clicks
+                    .bar_clicks(&$event.surface)
                     .iter()
                     .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
                     .map(|zone| zone.action.clone());
@@ -175,9 +146,8 @@ macro_rules! handle_panel_and_popups_pointer {
         if $shell.seat.pointer_surface == SurfaceKind::Panel && workspace_click_activation(&$event.kind)
         {
             let action = $shell
-                .bar.state
-                .clicks
-                .iter()
+                    .bar_clicks(&$event.surface)
+                    .iter()
                 .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
                 .map(|zone| zone.action.clone());
             if let Some(action @ crate::wayland::ClickAction::SwitchWorkspace(_)) = action {
@@ -192,8 +162,7 @@ macro_rules! handle_panel_and_popups_pointer {
             let launcher_was_open = $shell.launcher.state.open;
             let action = match $shell.seat.pointer_surface {
                 SurfaceKind::Panel => $shell
-                    .bar.state
-                    .clicks
+                    .bar_clicks(&$event.surface)
                     .iter()
                     .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
                     .map(|zone| zone.action.clone()),

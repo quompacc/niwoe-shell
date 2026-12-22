@@ -1,7 +1,6 @@
 //! The shell's layer surfaces with what each one carries: the layer, whether
-//! niri configured it, its buffer and its size. A fresh set after niri closed
-//! the old one starts from `Surfaces::reset`, so no surface can keep a stale
-//! flag or buffer.
+//! niri configured it, its buffer and its size. A new surface for a slot
+//! (`LayerSlot::adopt`) starts over, so none can keep a stale flag or buffer.
 
 use smithay_client_toolkit::shell::{wlr_layer::LayerSurface, WaylandSurface};
 use smithay_client_toolkit::shm::slot::Buffer;
@@ -9,7 +8,9 @@ use smithay_client_toolkit::shm::slot::Buffer;
 use niwoe_sys::hidpi::SurfaceScale;
 use niwoe_ui::scale::{self, Scale};
 
-use super::layers::{Layers, ScaledLayer};
+use wayland_client::protocol::{wl_output::WlOutput, wl_surface::WlSurface};
+
+use super::layers::{Popup, ScaledLayer};
 use crate::surface_memory::{Reuse, SurfaceMemory};
 
 /// What a surface draws into: a buffer from the shared pool, or memory of
@@ -36,6 +37,10 @@ pub(crate) struct LayerSlot<B> {
     /// The scale of its output; gone before the surface it belongs to.
     pub(crate) scale: SurfaceScale,
     pub(crate) layer: LayerSurface,
+    /// The monitor it was put on; `None` when niri picked one.
+    pub(crate) output: Option<WlOutput>,
+    /// niri has not closed it; a closed one is replaced before it opens.
+    pub(crate) alive: bool,
     /// niri sent the first configure for this layer.
     pub(crate) configured: bool,
     pub(crate) buffer: B,
@@ -45,10 +50,12 @@ pub(crate) struct LayerSlot<B> {
 }
 
 impl<B: SlotBuffer> LayerSlot<B> {
-    fn new(layer: ScaledLayer, buffer: B, (width, height): (u32, u32)) -> Self {
+    pub(crate) fn new(layer: ScaledLayer, buffer: B, (width, height): (u32, u32)) -> Self {
         Self {
             scale: layer.scale,
             layer: layer.layer,
+            output: None,
+            alive: true,
             configured: false,
             buffer,
             width,
@@ -74,22 +81,37 @@ impl<B: SlotBuffer> LayerSlot<B> {
         );
     }
 
-    fn replace(&mut self, layer: ScaledLayer) {
+    pub(crate) fn on(mut self, output: &WlOutput) -> Self {
+        self.output = Some(output.clone());
+        self
+    }
+
+    /// Takes a new surface in place of the old one. The size stays until
+    /// the next configure.
+    fn adopt(&mut self, layer: ScaledLayer, output: Option<WlOutput>) {
         self.scale = layer.scale;
         self.layer = layer.layer;
+        self.output = output;
+        self.alive = true;
+        self.configured = false;
+        self.buffer.release();
+    }
+
+    /// niri closed the surface: its output is gone.
+    pub(crate) fn closed(&mut self) {
+        self.alive = false;
+        self.configured = false;
+        self.output = None;
     }
 }
 
-/// Every layer surface of the shell, and whether niri closed them.
+/// The layer surfaces that exist once; bars and wallpapers are per monitor
+/// (`screens.rs`).
 pub(crate) struct Surfaces {
-    /// The wallpaper. The size is the whole output.
-    pub(crate) desktop: LayerSlot<SurfaceMemory>,
     /// The desktop menu. The size is the card with its shadow pad.
     pub(crate) desktop_menu: LayerSlot<SurfaceMemory>,
     /// The Wi-Fi password modal; its size is fixed and not tracked here.
     pub(crate) wifi_modal: LayerSlot<Option<Buffer>>,
-    /// The bar; only its width is tracked.
-    pub(crate) panel: LayerSlot<Option<Buffer>>,
     /// The Hub and the Control Center.
     pub(crate) launcher: LayerSlot<SurfaceMemory>,
     pub(crate) calendar: LayerSlot<Option<Buffer>>,
@@ -98,16 +120,11 @@ pub(crate) struct Surfaces {
     /// popup's.
     pub(crate) network: LayerSlot<Option<Buffer>>,
     pub(crate) notification: LayerSlot<Option<Buffer>>,
-    /// niri closed the surfaces; rebuild after this dispatch (`surfaces.rs`).
-    pub(crate) lost: bool,
-    pub(crate) rebuild_attempts: u8,
 }
 
 /// The size each surface starts with, before its first configure.
 pub(crate) struct InitialSizes {
-    pub(crate) desktop: (u32, u32),
     pub(crate) desktop_menu: (u32, u32),
-    pub(crate) panel: (u32, u32),
     pub(crate) launcher: (u32, u32),
     pub(crate) calendar: (u32, u32),
     pub(crate) workspace: (u32, u32),
@@ -116,73 +133,104 @@ pub(crate) struct InitialSizes {
 }
 
 impl Surfaces {
-    pub(crate) fn new(layers: Layers, sizes: InitialSizes) -> Self {
-        Self {
-            desktop: LayerSlot::new(
-                layers.desktop,
-                SurfaceMemory::new(Reuse::FreshPool),
-                sizes.desktop,
-            ),
-            desktop_menu: LayerSlot::new(
-                layers.desktop_menu,
-                SurfaceMemory::new(Reuse::DoubleBuffer),
-                sizes.desktop_menu,
-            ),
-            wifi_modal: LayerSlot::new(layers.wifi_modal, None, (0, 0)),
-            panel: LayerSlot::new(layers.panel, None, sizes.panel),
-            launcher: LayerSlot::new(
-                layers.launcher,
-                SurfaceMemory::new(Reuse::DoubleBuffer),
-                sizes.launcher,
-            ),
-            calendar: LayerSlot::new(layers.calendar, None, sizes.calendar),
-            workspace: LayerSlot::new(layers.workspace, None, sizes.workspace),
-            network: LayerSlot::new(layers.network, None, sizes.network),
-            notification: LayerSlot::new(layers.notification, None, sizes.notification),
-            lost: false,
-            rebuild_attempts: 0,
+    /// Surfaces before any monitor is known. None is committed: each is
+    /// replaced by one on its monitor when it first opens.
+    pub(crate) fn new(create: impl Fn(Popup) -> ScaledLayer, sizes: InitialSizes) -> Self {
+        let large = || SurfaceMemory::new(Reuse::DoubleBuffer);
+        let mut new = Self {
+            desktop_menu: LayerSlot::new(create(Popup::DesktopMenu), large(), sizes.desktop_menu),
+            wifi_modal: LayerSlot::new(create(Popup::WifiModal), None, (0, 0)),
+            launcher: LayerSlot::new(create(Popup::Launcher), large(), sizes.launcher),
+            calendar: LayerSlot::new(create(Popup::Calendar), None, sizes.calendar),
+            workspace: LayerSlot::new(create(Popup::Workspace), None, sizes.workspace),
+            network: LayerSlot::new(create(Popup::Shared), None, sizes.network),
+            notification: LayerSlot::new(create(Popup::Notification), None, sizes.notification),
+        };
+        new.launcher.alive = false;
+        new.calendar.alive = false;
+        new.workspace.alive = false;
+        new.network.alive = false;
+        new.notification.alive = false;
+        new.desktop_menu.alive = false;
+        new.wifi_modal.alive = false;
+        new
+    }
+
+    /// Whether `popup`'s surface is usable, and its monitor.
+    pub(crate) fn place_of(&self, popup: Popup) -> (bool, &Option<WlOutput>) {
+        match popup {
+            Popup::Launcher => (self.launcher.alive, &self.launcher.output),
+            Popup::Calendar => (self.calendar.alive, &self.calendar.output),
+            Popup::Workspace => (self.workspace.alive, &self.workspace.output),
+            Popup::Shared => (self.network.alive, &self.network.output),
+            Popup::Notification => (self.notification.alive, &self.notification.output),
+            Popup::DesktopMenu => (self.desktop_menu.alive, &self.desktop_menu.output),
+            Popup::WifiModal => (self.wifi_modal.alive, &self.wifi_modal.output),
         }
     }
 
-    /// Takes a new set of layers. The old ones are dropped here, before
-    /// `reset` gives their buffers back.
-    pub(crate) fn replace_layers(&mut self, layers: Layers) {
-        self.desktop.replace(layers.desktop);
-        self.desktop_menu.replace(layers.desktop_menu);
-        self.wifi_modal.replace(layers.wifi_modal);
-        self.panel.replace(layers.panel);
-        self.launcher.replace(layers.launcher);
-        self.calendar.replace(layers.calendar);
-        self.workspace.replace(layers.workspace);
-        self.network.replace(layers.network);
-        self.notification.replace(layers.notification);
+    pub(crate) fn adopt(&mut self, popup: Popup, layer: ScaledLayer, output: Option<WlOutput>) {
+        match popup {
+            Popup::Launcher => self.launcher.adopt(layer, output),
+            Popup::Calendar => self.calendar.adopt(layer, output),
+            Popup::Workspace => self.workspace.adopt(layer, output),
+            Popup::Shared => self.network.adopt(layer, output),
+            Popup::Notification => self.notification.adopt(layer, output),
+            Popup::DesktopMenu => self.desktop_menu.adopt(layer, output),
+            Popup::WifiModal => self.wifi_modal.adopt(layer, output),
+        }
     }
 
-    /// Fresh surfaces know nothing: none is configured, none has a buffer.
-    /// The sizes stay until the next configure.
-    pub(crate) fn reset(&mut self) {
-        let all = [
-            &mut self.desktop.configured,
-            &mut self.desktop_menu.configured,
-            &mut self.panel.configured,
-            &mut self.launcher.configured,
-            &mut self.calendar.configured,
-            &mut self.workspace.configured,
-            &mut self.network.configured,
-            &mut self.notification.configured,
-            &mut self.wifi_modal.configured,
-        ];
-        for configured in all {
-            *configured = false;
-        }
-        self.desktop.buffer.release();
-        self.desktop_menu.buffer.release();
-        self.panel.buffer.release();
-        self.launcher.buffer.release();
-        self.calendar.buffer.release();
-        self.workspace.buffer.release();
-        self.network.buffer.release();
-        self.notification.buffer.release();
-        self.wifi_modal.buffer.release();
+    /// Every slot's surface, scale and monitor.
+    fn all(&self) -> [(&LayerSurface, &SurfaceScale, &Option<WlOutput>); 7] {
+        [
+            (
+                &self.launcher.layer,
+                &self.launcher.scale,
+                &self.launcher.output,
+            ),
+            (
+                &self.calendar.layer,
+                &self.calendar.scale,
+                &self.calendar.output,
+            ),
+            (
+                &self.workspace.layer,
+                &self.workspace.scale,
+                &self.workspace.output,
+            ),
+            (
+                &self.network.layer,
+                &self.network.scale,
+                &self.network.output,
+            ),
+            (
+                &self.notification.layer,
+                &self.notification.scale,
+                &self.notification.output,
+            ),
+            (
+                &self.desktop_menu.layer,
+                &self.desktop_menu.scale,
+                &self.desktop_menu.output,
+            ),
+            (
+                &self.wifi_modal.layer,
+                &self.wifi_modal.scale,
+                &self.wifi_modal.output,
+            ),
+        ]
+    }
+
+    pub(crate) fn scale_of(&self, surface: &WlSurface) -> Option<&SurfaceScale> {
+        let mut all = self.all().into_iter();
+        all.find(|(layer, ..)| layer.wl_surface() == surface)
+            .map(|(_, scale, _)| scale)
+    }
+
+    pub(crate) fn output_of(&self, surface: &WlSurface) -> Option<WlOutput> {
+        let mut all = self.all().into_iter();
+        all.find(|(layer, ..)| layer.wl_surface() == surface)
+            .and_then(|(.., output)| output.clone())
     }
 }

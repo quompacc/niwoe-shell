@@ -64,7 +64,7 @@ impl NiwoeShell {
         self.launcher.settings_open = false;
         self.settings.panel_settings.open = false;
         self.store.open = false;
-        self.bar.last_signature = None;
+        self.invalidate_bars();
         self.settings.pinned_adding = false;
         self.close_workspace_details();
         self.launcher.search_query.clear();

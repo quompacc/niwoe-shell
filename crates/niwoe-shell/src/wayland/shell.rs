@@ -81,7 +81,6 @@ pub(crate) enum CommitSurfaceKind {
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum CommitReason {
-    InitialCreate,
     ConfigureAck,
     DrawPanel,
     DrawLauncher,
@@ -92,7 +91,6 @@ pub(crate) enum CommitReason {
 
 #[derive(Default)]
 pub(crate) struct CommitReasonCounts {
-    pub(crate) initial_create: u64,
     pub(crate) configure_ack: u64,
     pub(crate) draw_panel: u64,
     pub(crate) draw_launcher: u64,
@@ -104,7 +102,6 @@ pub(crate) struct CommitReasonCounts {
 impl CommitReasonCounts {
     pub(crate) fn record(&mut self, reason: CommitReason) {
         match reason {
-            CommitReason::InitialCreate => self.initial_create += 1,
             CommitReason::ConfigureAck => self.configure_ack += 1,
             CommitReason::DrawPanel => self.draw_panel += 1,
             CommitReason::DrawLauncher => self.draw_launcher += 1,
@@ -115,8 +112,7 @@ impl CommitReasonCounts {
     }
 
     pub(crate) fn total(&self) -> u64 {
-        self.initial_create
-            + self.configure_ack
+        self.configure_ack
             + self.draw_panel
             + self.draw_launcher
             + self.event_loop_tick
@@ -275,6 +271,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) shm: Shm,
     /// The layer surfaces with their buffers, sizes and configure state.
     pub(crate) surfaces: super::layer_slot::Surfaces,
+    /// The monitors, each with its bar and wallpaper.
+    pub(crate) screens: Vec<super::screens::Screen>,
     pub(crate) desktop: Desktop,
     pub(crate) wifi_modal: WifiModal,
     /// Settings -> Standard-Apps.
@@ -282,7 +280,8 @@ pub(crate) struct NiwoeShell {
     /// Blur behind the glass surfaces, and what lies behind it.
     pub(crate) glass: super::glass::Glass,
     pub(crate) glass_surfaces: super::glass::GlassSurfaces,
-    /// To create the layer surfaces again after niri closed them.
+    /// To create layer surfaces while running: monitors come and go.
+    pub(crate) qh: wayland_client::QueueHandle<NiwoeShell>,
     pub(crate) layer_shell: smithay_client_toolkit::shell::wlr_layer::LayerShell,
     /// Fractional output scales, or the whole ones without the protocol.
     pub(crate) scales: niwoe_sys::hidpi::ScaleManager,

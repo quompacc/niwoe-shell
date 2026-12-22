@@ -9,10 +9,7 @@ use wayland_client::QueueHandle;
 
 use crate::{status_notifier, status_notifier_popup};
 
-use super::{
-    time, types::WindowInfo, ClickAction, CommitReason, CommitSurfaceKind, NiwoeShell,
-    RepaintReason,
-};
+use super::{time, types::WindowInfo, ClickAction, CommitReason, NiwoeShell, Popup, RepaintReason};
 
 fn panel_global_activation_point(
     pointer_position: (f64, f64),

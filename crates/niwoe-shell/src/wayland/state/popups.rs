@@ -24,7 +24,7 @@ impl NiwoeShell {
         self.launcher.settings_open = false;
         self.settings.panel_settings.open = false;
         self.store.open = false;
-        self.bar.last_signature = None;
+        self.invalidate_bars();
         self.launcher.hub_hovered = None;
         self.launcher.dirty = true;
         self.draw_panel(qh, RepaintReason::Pointer);
@@ -68,6 +68,7 @@ impl NiwoeShell {
             // Fullscreen layer surface, transparent except for the launcher card.
             // This gives the software shadow space to render around the card
             // without moving the visible launcher away from the panel.
+            self.place_popup(Popup::Launcher);
             self.surfaces
                 .launcher
                 .layer
@@ -84,7 +85,7 @@ impl NiwoeShell {
             );
             self.launcher.is_fullscreen = true;
             self.surfaces.launcher.configured = false;
-            self.commit_surface(CommitSurfaceKind::Launcher, CommitReason::Input);
+            self.commit_launcher(CommitReason::Input);
             self.launcher.search_query.clear();
             self.launcher.hub_search_active = false;
             self.launcher.hub_hovered = None;
@@ -93,7 +94,7 @@ impl NiwoeShell {
             self.launcher.settings_open = false;
             self.settings.panel_settings.open = false;
             self.store.open = false;
-            self.bar.last_signature = None;
+            self.invalidate_bars();
             self.launcher.hub_search_active = false;
             self.settings.category = crate::settings_view::SettingsCategory::default();
             self.surfaces
@@ -103,13 +104,12 @@ impl NiwoeShell {
             tracing::debug!("launcher focus release: keyboard_interactivity=OnDemand");
         }
         // Force a panel re-commit on launcher toggle to avoid stale/missing panel attachment.
-        self.bar.last_signature = None;
+        self.invalidate_bars();
         self.launcher.dirty = true;
         tracing::debug!(
-            "toggle_launcher: open_before={} open_after={} panel_configured={} launcher_configured={} launcher_size={}x{} launcher_dirty={} keyboard_focus={:?}",
+            "toggle_launcher: open_before={} open_after={} launcher_configured={} launcher_size={}x{} launcher_dirty={} keyboard_focus={:?}",
             open_before,
             open_after,
-            self.surfaces.panel.configured,
             self.surfaces.launcher.configured,
             self.surfaces.launcher.width,
             self.surfaces.launcher.height,
@@ -239,6 +239,7 @@ impl NiwoeShell {
             self.unmap_launcher(reason);
         }
 
+        self.place_popup(Popup::Calendar);
         self.calendar.open = true;
         self.surfaces.calendar.layer.set_anchor(Anchor::TOP);
         self.surfaces
@@ -318,6 +319,7 @@ impl NiwoeShell {
             .state
             .select_active(self.panel_active_workspace());
         self.close_desktop_context_menu_from_ipc();
+        self.place_popup(Popup::Workspace);
         self.workspace_popup.open = true;
         self.workspace_popup.hover_idx = None;
         self.surfaces
@@ -400,6 +402,7 @@ impl NiwoeShell {
             self.close_workspace_popup(reason);
         }
 
+        self.place_popup(Popup::Shared);
         self.shared_popup = SharedPopup::Network;
         self.reschedule_tick();
         self.network.popup_tab = crate::network_popup::NetworkTab::Status;

@@ -11,17 +11,25 @@ use niwoe_config::{Color, WallpaperMode};
 pub(crate) use niwoe_wallpaper::Frame;
 use niwoe_wallpaper::{backdrop_of, compose, load, source};
 
-/// What to draw and how big, in physical pixels.
+/// The size of a screen in physical pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Size {
+    pub(crate) width: u32,
+    pub(crate) height: u32,
+    /// The strip at the top behind the bar.
+    pub(crate) bar_height: u32,
+}
+
+/// What to draw, and for which screens.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Request {
     /// The wallpaper the user picked; empty for the theme's own.
     pub(crate) path: Option<String>,
     pub(crate) mode: WallpaperMode,
     pub(crate) theme_name: String,
-    pub(crate) width: u32,
-    pub(crate) height: u32,
-    /// The strip at the top behind the bar.
-    pub(crate) bar_height: u32,
+    /// One frame per size; the picture is decoded once. The first is also
+    /// the login's.
+    pub(crate) sizes: Vec<Size>,
     /// Shown where the picture does not reach, and if nothing loads.
     pub(crate) background: Color,
     /// Leave the look for the login as well (`crate::login_look`).
@@ -30,7 +38,7 @@ pub(crate) struct Request {
     pub(crate) login_picture: bool,
 }
 
-type Slot = Arc<Mutex<Option<(u64, Frame)>>>;
+type Slot = Arc<Mutex<Option<(u64, Vec<Frame>)>>>;
 
 /// Hands requests to workers and keeps only the newest result.
 #[derive(Default)]
@@ -53,9 +61,9 @@ impl Renderer {
         let spawned = std::thread::Builder::new()
             .name("niwoe-wallpaper".into())
             .spawn(move || {
-                let frame = render(&request);
+                let frames = render(&request);
                 if let Ok(mut slot) = slot.lock() {
-                    *slot = Some((generation, frame));
+                    *slot = Some((generation, frames));
                 }
                 crate::wake::wake();
             });
@@ -71,28 +79,32 @@ impl Renderer {
         self.last = None;
     }
 
-    /// The newest finished frame, if it belongs to the latest request.
-    pub(crate) fn take(&mut self) -> Option<Frame> {
-        let (generation, frame) = self.slot.lock().ok()?.take()?;
-        (generation == self.generation).then_some(frame)
+    /// The newest finished frames, if they belong to the latest request.
+    pub(crate) fn take(&mut self) -> Option<Vec<Frame>> {
+        let (generation, frames) = self.slot.lock().ok()?.take()?;
+        (generation == self.generation).then_some(frames)
     }
 }
 
-fn render(request: &Request) -> Frame {
+fn render(request: &Request) -> Vec<Frame> {
     let image = source(request.path.as_deref(), &request.theme_name).and_then(|path| load(&path));
-    let mut frame = compose(
-        image.as_ref(),
-        request.mode,
-        request.width,
-        request.height,
-        request.background,
-    );
-    frame.backdrop = backdrop_of(&frame, frame.height);
-    frame.bar_backdrop = backdrop_of(&frame, request.bar_height);
-    if request.login {
-        crate::login_look::publish(request, &frame);
+    let mut frames = Vec::with_capacity(request.sizes.len());
+    for (index, size) in request.sizes.iter().enumerate() {
+        let mut frame = compose(
+            image.as_ref(),
+            request.mode,
+            size.width,
+            size.height,
+            request.background,
+        );
+        frame.backdrop = backdrop_of(&frame, frame.height);
+        frame.bar_backdrop = backdrop_of(&frame, size.bar_height);
+        if request.login && index == 0 {
+            crate::login_look::publish(request, &frame);
+        }
+        frames.push(frame);
     }
-    frame
+    frames
 }
 
 #[cfg(test)]
@@ -135,9 +147,11 @@ mod tests {
                 path: Some(pictures[round % 2].clone()),
                 mode: WallpaperMode::Fill,
                 theme_name: String::new(),
-                width: 1920,
-                height: 1080,
-                bar_height: niwoe_tokens::Panel::DEFAULT.window_reservation(),
+                sizes: vec![Size {
+                    width: 1920,
+                    height: 1080,
+                    bar_height: niwoe_tokens::Panel::DEFAULT.window_reservation(),
+                }],
                 background: Color::rgb(0, 0, 0),
                 login: false,
                 login_picture: false,

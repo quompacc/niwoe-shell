@@ -36,6 +36,43 @@ impl PointerHandler for NiwoeShell {
             handle_launcher_pointer!(self, qh, event);
             handle_panel_and_popups_pointer!(self, qh, event);
         }
+        self.seat.pointer_output = None;
         self.sync_panel_open_state(qh);
+    }
+}
+
+impl NiwoeShell {
+    /// The bar's control under the pointer takes its hovered or pressed look.
+    fn hover_bar(&mut self, qh: &QueueHandle<Self>, event: &PointerEvent) {
+        let Some(input) = translate_pointer_event(&event.kind, event.position) else {
+            return;
+        };
+        let Some(index) = self.screens.iter().position(|s| s.has_bar(&event.surface)) else {
+            return;
+        };
+        let screen = &self.screens[index];
+        let window_entries = self.panel_window_entries(self.compositor.view(&screen.name));
+        // The screenshot icon does not change the layout.
+        let tree = crate::panel_view::build_panel_widget_tree(
+            self.panel_inputs(screen, &window_entries, None),
+            &crate::ui::tokens::theme_from_config(&self.theme),
+        );
+        let size = niwoe_ui::PixelSize {
+            width: screen.panel.width,
+            height: crate::PANEL_SURFACE_HEIGHT,
+        };
+        let Ok(layout) = niwoe_ui::compute_layout(&*tree, size) else {
+            return;
+        };
+        let position = niwoe_ui::PointerPosition {
+            x: event.position.0 as i32,
+            y: event.position.1 as i32,
+        };
+        let path = niwoe_ui::hit_test(&layout, position);
+        let hover = super::pointer_state::apply_pointer_event(screen.hover.clone(), &input, path);
+        if hover != screen.hover {
+            self.screens[index].hover = hover;
+            self.draw_panel(qh, RepaintReason::Pointer);
+        }
     }
 }

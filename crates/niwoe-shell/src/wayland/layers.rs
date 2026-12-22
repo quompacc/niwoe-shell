@@ -1,5 +1,5 @@
 //! Creating the shell's layer surfaces: namespace, layer, anchor, size and
-//! keyboard mode of each, and the blur objects that go with them.
+//! keyboard mode of each.
 
 use niwoe_sys::hidpi::{ScaleManager, SurfaceScale};
 use smithay_client_toolkit::{
@@ -9,17 +9,15 @@ use smithay_client_toolkit::{
         WaylandSurface,
     },
 };
-use tracing::{debug, info};
-use wayland_client::QueueHandle;
+use wayland_client::{protocol::wl_output::WlOutput, QueueHandle};
 
 use crate::{
     CALENDAR_POPUP_HEIGHT, CALENDAR_POPUP_WIDTH, LAUNCHER_HEIGHT, LAUNCHER_WIDTH,
-    NETWORK_POPUP_HEIGHT, NETWORK_POPUP_RIGHT_MARGIN, NETWORK_POPUP_WIDTH,
-    SHELL_POPUP_BOTTOM_MARGIN, WORKSPACE_POPUP_HEIGHT, WORKSPACE_POPUP_LEFT_MARGIN,
-    WORKSPACE_POPUP_WIDTH,
+    NETWORK_POPUP_HEIGHT, NETWORK_POPUP_RIGHT_MARGIN, NETWORK_POPUP_WIDTH, WORKSPACE_POPUP_HEIGHT,
+    WORKSPACE_POPUP_LEFT_MARGIN, WORKSPACE_POPUP_WIDTH,
 };
 
-use super::{glass::Glass, glass::GlassSurfaces, NiwoeShell};
+use super::{glass::Input, NiwoeShell};
 
 /// A layer surface and the scale of its output.
 pub(crate) struct ScaledLayer {
@@ -27,57 +25,72 @@ pub(crate) struct ScaledLayer {
     pub(crate) layer: LayerSurface,
 }
 
-/// Every layer surface of the shell.
-pub(crate) struct Layers {
-    pub(crate) desktop: ScaledLayer,
-    pub(crate) desktop_menu: ScaledLayer,
-    pub(crate) wifi_modal: ScaledLayer,
-    pub(crate) panel: ScaledLayer,
-    pub(crate) launcher: ScaledLayer,
-    pub(crate) calendar: ScaledLayer,
-    pub(crate) workspace: ScaledLayer,
-    pub(crate) network: ScaledLayer,
-    pub(crate) notification: ScaledLayer,
+/// Follow the scale of `layer`'s output.
+pub(crate) fn scaled(
+    layer: LayerSurface,
+    scales: &ScaleManager,
+    qh: &QueueHandle<NiwoeShell>,
+) -> ScaledLayer {
+    ScaledLayer {
+        scale: scales.surface(layer.wl_surface(), qh),
+        layer,
+    }
 }
 
-impl Layers {
-    pub(crate) fn create(
-        compositor: &CompositorState,
-        layer_shell: &LayerShell,
-        scales: &ScaleManager,
-        qh: &QueueHandle<NiwoeShell>,
-    ) -> Self {
-        let scaled = |layer: LayerSurface| ScaledLayer {
-            scale: scales.surface(layer.wl_surface(), qh),
-            layer,
-        };
-        let desktop_layer = create_desktop(compositor, layer_shell, qh);
-        let desktop_menu_layer = create_desktop_menu(compositor, layer_shell, qh);
-        let wifi_modal_layer = create_wifi_modal(compositor, layer_shell, qh);
-        let panel = create_panel(compositor, layer_shell, qh);
-        let launcher_layer = create_launcher(compositor, layer_shell, qh);
-        let calendar_layer = create_calendar(compositor, layer_shell, qh);
-        let workspace_layer = create_workspace(compositor, layer_shell, qh);
-        let network_layer = create_network(compositor, layer_shell, qh);
-        let notification_layer = create_notification(compositor, layer_shell, qh);
-        Self {
-            desktop: scaled(desktop_layer),
-            desktop_menu: scaled(desktop_menu_layer),
-            wifi_modal: scaled(wifi_modal_layer),
-            panel: scaled(panel),
-            launcher: scaled(launcher_layer),
-            calendar: scaled(calendar_layer),
-            workspace: scaled(workspace_layer),
-            network: scaled(network_layer),
-            notification: scaled(notification_layer),
+/// The windows of the shell that exist once and open on one monitor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Popup {
+    /// The Hub and the Control Center.
+    Launcher,
+    Calendar,
+    Workspace,
+    /// The shared popup layer (`shared_popup.rs`).
+    Shared,
+    Notification,
+    DesktopMenu,
+    WifiModal,
+}
+
+impl Popup {
+    /// Where the surface takes pointer input.
+    pub(crate) fn input(self) -> Input {
+        match self {
+            Self::Calendar | Self::Workspace | Self::Shared => Input::GlassOnly,
+            // The Hub and the open menu cover the output: a click beside
+            // them closes them. The notifications set their own region
+            // (cards and buttons).
+            Self::Launcher | Self::Notification | Self::DesktopMenu | Self::WifiModal => {
+                Input::Everywhere
+            }
         }
     }
 }
 
-fn create_desktop(
+/// The layer surface of `popup` on `output`; without one niri picks.
+pub(crate) fn create(
+    popup: Popup,
     compositor: &CompositorState,
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
+    output: Option<&WlOutput>,
+) -> LayerSurface {
+    let create = match popup {
+        Popup::Launcher => create_launcher,
+        Popup::Calendar => create_calendar,
+        Popup::Workspace => create_workspace,
+        Popup::Shared => create_network,
+        Popup::Notification => create_notification,
+        Popup::DesktopMenu => create_desktop_menu,
+        Popup::WifiModal => create_wifi_modal,
+    };
+    create(compositor, layer_shell, qh, output)
+}
+
+pub(crate) fn create_desktop(
+    compositor: &CompositorState,
+    layer_shell: &LayerShell,
+    qh: &QueueHandle<NiwoeShell>,
+    output: &WlOutput,
 ) -> LayerSurface {
     let desktop_surface = compositor.create_surface(qh);
     let desktop_layer = layer_shell.create_layer_surface(
@@ -85,14 +98,13 @@ fn create_desktop(
         desktop_surface,
         Layer::Background,
         Some("niwoe-desktop"),
-        None,
+        Some(output),
     );
     desktop_layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
     desktop_layer.set_size(0, 0);
     // -1: reach under the panel too, which is glass over the wallpaper.
     desktop_layer.set_exclusive_zone(-1);
     desktop_layer.set_keyboard_interactivity(KeyboardInteractivity::None);
-    info!("Desktop background surface created");
     desktop_layer
 }
 
@@ -100,6 +112,7 @@ fn create_desktop_menu(
     compositor: &CompositorState,
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
+    output: Option<&WlOutput>,
 ) -> LayerSurface {
     let desktop_menu_surface = compositor.create_surface(qh);
     let desktop_menu_layer = layer_shell.create_layer_surface(
@@ -107,7 +120,7 @@ fn create_desktop_menu(
         desktop_menu_surface,
         Layer::Overlay,
         Some("niwoe-desktop-menu"),
-        None,
+        output,
     );
     // While open the menu's layer covers the output (a click beside the
     // card closes it); the card is drawn at the click.
@@ -117,7 +130,6 @@ fn create_desktop_menu(
     // the bar's reserved zone, so the menu opens at the click.
     desktop_menu_layer.set_exclusive_zone(-1);
     desktop_menu_layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-    info!("Desktop menu surface created");
     desktop_menu_layer
 }
 
@@ -125,6 +137,7 @@ fn create_wifi_modal(
     compositor: &CompositorState,
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
+    output: Option<&WlOutput>,
 ) -> LayerSurface {
     // Wi-Fi password modal: centered overlay, mapped only while the user is
     // entering a password.
@@ -134,7 +147,7 @@ fn create_wifi_modal(
         wifi_modal_surface,
         Layer::Overlay,
         Some("niwoe-wifi-password"),
-        None,
+        output,
     );
     wifi_modal_layer.set_size(
         crate::wifi_password_modal::MODAL_WIDTH as u32,
@@ -142,24 +155,28 @@ fn create_wifi_modal(
     );
     wifi_modal_layer.set_exclusive_zone(0);
     wifi_modal_layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-    info!("Wi-Fi password modal surface created");
     wifi_modal_layer
 }
 
-fn create_panel(
+pub(crate) fn create_panel(
     compositor: &CompositorState,
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
+    output: &WlOutput,
 ) -> LayerSurface {
     let panel_surface = compositor.create_surface(qh);
-    let panel =
-        layer_shell.create_layer_surface(qh, panel_surface, Layer::Top, Some("niwoe-panel"), None);
+    let panel = layer_shell.create_layer_surface(
+        qh,
+        panel_surface,
+        Layer::Top,
+        Some("niwoe-panel"),
+        Some(output),
+    );
     panel.set_anchor(Anchor::TOP | Anchor::LEFT | Anchor::RIGHT);
     panel.set_size(0, crate::PANEL_SURFACE_HEIGHT);
     // Windows start below the islands; the shadow strip under them stays free.
     panel.set_exclusive_zone(niwoe_tokens::Panel::DEFAULT.window_reservation() as i32);
     panel.set_keyboard_interactivity(KeyboardInteractivity::None);
-    info!("Panel surface created");
     panel
 }
 
@@ -167,6 +184,7 @@ fn create_launcher(
     compositor: &CompositorState,
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
+    output: Option<&WlOutput>,
 ) -> LayerSurface {
     let launcher_surface = compositor.create_surface(qh);
     let launcher_layer = layer_shell.create_layer_surface(
@@ -174,19 +192,13 @@ fn create_launcher(
         launcher_surface,
         Layer::Top,
         Some("niwoe-launcher"),
-        None,
+        output,
     );
     launcher_layer.set_anchor(Anchor::BOTTOM);
     launcher_layer.set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, 0);
     launcher_layer.set_size(LAUNCHER_WIDTH, LAUNCHER_HEIGHT);
     launcher_layer.set_exclusive_zone(0);
     launcher_layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-    debug!(
-        "Launcher surface created: namespace=niwoe-launcher layer=Top anchor=Bottom size={}x{} margin_bottom={} exclusive_zone=0 keyboard_interactivity=Exclusive",
-        LAUNCHER_WIDTH,
-        LAUNCHER_HEIGHT,
-        SHELL_POPUP_BOTTOM_MARGIN
-    );
     launcher_layer
 }
 
@@ -194,6 +206,7 @@ fn create_calendar(
     compositor: &CompositorState,
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
+    output: Option<&WlOutput>,
 ) -> LayerSurface {
     let calendar_surface = compositor.create_surface(qh);
     // Dedicated overlay namespace keeps compositor glass classification exact.
@@ -202,7 +215,7 @@ fn create_calendar(
         calendar_surface,
         Layer::Overlay,
         Some("niwoe-calendar-popup"),
-        None,
+        output,
     );
     calendar_layer.set_anchor(Anchor::TOP);
     let calendar_right = 0;
@@ -213,13 +226,6 @@ fn create_calendar(
     );
     calendar_layer.set_exclusive_zone(0);
     calendar_layer.set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
-    debug!(
-        "Calendar popup surface created: namespace=niwoe-calendar-popup layer=Overlay anchor=Top size={}x{} margin_bottom={} margin_right={} exclusive_zone=0 keyboard_interactivity=OnDemand",
-        CALENDAR_POPUP_WIDTH,
-        CALENDAR_POPUP_HEIGHT,
-        SHELL_POPUP_BOTTOM_MARGIN,
-        calendar_right
-    );
     calendar_layer
 }
 
@@ -227,6 +233,7 @@ fn create_workspace(
     compositor: &CompositorState,
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
+    output: Option<&WlOutput>,
 ) -> LayerSurface {
     let workspace_surface = compositor.create_surface(qh);
     let workspace_layer = layer_shell.create_layer_surface(
@@ -234,7 +241,7 @@ fn create_workspace(
         workspace_surface,
         Layer::Overlay,
         Some("niwoe-workspace-popup"),
-        None,
+        output,
     );
     workspace_layer.set_anchor(Anchor::TOP | Anchor::LEFT);
     let workspace_left = WORKSPACE_POPUP_LEFT_MARGIN;
@@ -245,13 +252,6 @@ fn create_workspace(
     );
     workspace_layer.set_exclusive_zone(0);
     workspace_layer.set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
-    debug!(
-        "Workspace popup surface created: namespace=niwoe-workspace-popup layer=Overlay anchor=Top|Left size={}x{} margin_bottom={} margin_right={} exclusive_zone=0 keyboard_interactivity=OnDemand",
-        WORKSPACE_POPUP_WIDTH,
-        WORKSPACE_POPUP_HEIGHT,
-        SHELL_POPUP_BOTTOM_MARGIN,
-        WORKSPACE_POPUP_LEFT_MARGIN
-    );
     workspace_layer
 }
 
@@ -259,6 +259,7 @@ fn create_network(
     compositor: &CompositorState,
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
+    output: Option<&WlOutput>,
 ) -> LayerSurface {
     let network_surface = compositor.create_surface(qh);
     let network_layer = layer_shell.create_layer_surface(
@@ -266,7 +267,7 @@ fn create_network(
         network_surface,
         Layer::Overlay,
         Some("niwoe-network-popup"),
-        None,
+        output,
     );
     network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
     network_layer.set_margin(
@@ -281,13 +282,6 @@ fn create_network(
     );
     network_layer.set_exclusive_zone(0);
     network_layer.set_keyboard_interactivity(KeyboardInteractivity::OnDemand);
-    debug!(
-        "Network popup surface created: namespace=niwoe-network-popup layer=Overlay anchor=Top|Right size={}x{} margin_bottom={} margin_right={} exclusive_zone=0 keyboard_interactivity=OnDemand",
-        NETWORK_POPUP_WIDTH,
-        NETWORK_POPUP_HEIGHT,
-        SHELL_POPUP_BOTTOM_MARGIN,
-        NETWORK_POPUP_RIGHT_MARGIN
-    );
     network_layer
 }
 
@@ -295,6 +289,7 @@ fn create_notification(
     compositor: &CompositorState,
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
+    output: Option<&WlOutput>,
 ) -> LayerSurface {
     // Phase A1.3: notification popup, anchored top-right, no keyboard
     // input (purely informational). Stays unmapped (1x1 commit) when
@@ -305,35 +300,9 @@ fn create_notification(
         notification_surface,
         Layer::Overlay,
         Some("niwoe-notification"),
-        None,
+        output,
     );
     super::render::configure_notification_layer(&notification_layer);
     notification_layer.set_keyboard_interactivity(KeyboardInteractivity::None);
-    debug!(
-        "Notification surface created: namespace=niwoe-notification layer=Overlay anchor=Top|Right size={}x{} margin_top={} margin_right={} exclusive_zone=0 keyboard_interactivity=None",
-        crate::NOTIFICATION_WIDTH,
-        crate::NOTIFICATION_HEIGHT,
-        crate::NOTIFICATION_TOP_MARGIN,
-        crate::NOTIFICATION_RIGHT_MARGIN
-    );
     notification_layer
-}
-
-impl Glass {
-    /// The blur objects for a set of layers.
-    pub(crate) fn surfaces(&self, layers: &Layers, qh: &QueueHandle<NiwoeShell>) -> GlassSurfaces {
-        use super::glass::Input::{Everywhere, GlassOnly};
-        // The notifications set their own input region (cards and buttons).
-        GlassSurfaces {
-            panel: self.surface(layers.panel.layer.wl_surface(), qh, GlassOnly),
-            launcher: self.surface(layers.launcher.layer.wl_surface(), qh, Everywhere),
-            calendar: self.surface(layers.calendar.layer.wl_surface(), qh, GlassOnly),
-            workspace: self.surface(layers.workspace.layer.wl_surface(), qh, GlassOnly),
-            network: self.surface(layers.network.layer.wl_surface(), qh, GlassOnly),
-            notification: self.surface(layers.notification.layer.wl_surface(), qh, Everywhere),
-            // The open menu covers the output: a click beside it closes it.
-            desktop_menu: self.surface(layers.desktop_menu.layer.wl_surface(), qh, Everywhere),
-            wifi_modal: self.surface(layers.wifi_modal.layer.wl_surface(), qh, Everywhere),
-        }
-    }
 }

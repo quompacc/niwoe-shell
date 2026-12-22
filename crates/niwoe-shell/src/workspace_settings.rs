@@ -149,7 +149,11 @@ impl crate::wayland::NiwoeShell {
     /// one changed.
     pub(crate) fn refresh_workspace_icons(&mut self) -> bool {
         let mut changed = false;
-        for entry in &mut self.workspace_popup.state.entries {
+        let views = self.compositor.views.iter_mut();
+        for entry in views
+            .flat_map(|view| &mut view.entries)
+            .chain(&mut self.workspace_popup.state.entries)
+        {
             let icon = icon_of(
                 &self.workspace_settings.config,
                 &self.launcher.state.apps,
@@ -171,10 +175,10 @@ impl crate::wayland::NiwoeShell {
     /// design), when no symbol name changed.
     pub(crate) fn warm_workspace_icons(&mut self) {
         let names: Vec<&str> = self
-            .workspace_popup
-            .state
-            .entries
+            .compositor
+            .views
             .iter()
+            .flat_map(|view| &view.entries)
             .filter_map(|entry| entry.icon.as_deref())
             .collect();
         crate::output_scale::warm(
@@ -182,7 +186,7 @@ impl crate::wayland::NiwoeShell {
             &names,
             niwoe_tokens::Panel::DEFAULT.tab_icon_size as u32,
         );
-        self.bar.last_signature = None;
+        self.invalidate_bars();
     }
 }
 

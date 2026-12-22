@@ -72,12 +72,12 @@ impl NiwoeShell {
 
     pub(crate) fn open_desktop_context_menu(&mut self, x: i32, y: i32) {
         self.close_workspace_popup(CommitReason::Input);
-        let desktop_w = self
-            .surfaces
-            .desktop
-            .width
-            .max(crate::context_menu::MENU_WIDTH as u32) as i32;
-        let desktop_h = self.surfaces.desktop.height.max(1) as i32;
+        self.place_popup(Popup::DesktopMenu);
+        let (width, height) = self
+            .popup_screen()
+            .map_or((0, 0), |s| (s.desktop.width, s.desktop.height));
+        let desktop_w = width.max(crate::context_menu::MENU_WIDTH as u32) as i32;
+        let desktop_h = height.max(1) as i32;
         let (x, y) = crate::context_menu::desktop_clamp_position(x, y, desktop_w, desktop_h);
         let n_desktop = crate::context_menu::desktop_item_list().len();
         let menu_height = crate::context_menu::surface_height(n_desktop, false) as u32;
@@ -128,6 +128,7 @@ impl NiwoeShell {
         // Re-assert geometry on every open: after a close+reopen cycle sctk's
         // pending set_size is gone, so the next commit would attempt width=0 and
         // wlr-layer-shell would kill the surface.
+        self.place_popup(Popup::WifiModal);
         self.surfaces.wifi_modal.layer.set_size(
             crate::wifi_password_modal::MODAL_WIDTH as u32,
             crate::wifi_password_modal::MODAL_HEIGHT as u32,

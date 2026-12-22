@@ -1,60 +1,73 @@
 impl NiwoeShell {
-    /// Ask for the wallpaper at the desktop's size. Cheap when nothing
+    /// Ask for the wallpaper at the size of every screen. Cheap when nothing
     /// changed: the renderer drops a request equal to the last one.
     pub(crate) fn request_wallpaper(&mut self) {
-        if !self.surfaces.desktop.configured {
-            return;
-        }
-        let scale = Scale::from_steps(self.surfaces.desktop.scale.steps());
-        self.desktop.wallpaper.request(crate::wallpaper_render::Request {
-            path: self.appearance.wallpaper_path.clone(),
-            mode: self.appearance.wallpaper_mode,
-            theme_name: self.appearance.theme_name.clone(),
-            width: scale.len(self.surfaces.desktop.width),
-            height: scale.len(self.surfaces.desktop.height),
-            bar_height: scale.len(niwoe_tokens::Panel::DEFAULT.window_reservation()),
-            background: self.theme.colors.background,
-            login: true,
-            login_picture: self.appearance.wallpaper_on_login,
-        });
-    }
-
-    /// Put a finished wallpaper on the background surface.
-    pub(crate) fn show_wallpaper(&mut self, qh: &QueueHandle<Self>) {
-        let Some(frame) = self.desktop.wallpaper.take() else {
-            return;
-        };
-        self.desktop.backdrop = frame.backdrop;
-        self.desktop.bar_backdrop = frame.bar_backdrop;
-        self.update_glass(qh);
-        let (width, height) = (self.surfaces.desktop.width, self.surfaces.desktop.height);
-        let _scale = self.surfaces.desktop.enter();
-        if (frame.width, frame.height) != (niwoe_ui::scale::len(width), niwoe_ui::scale::len(height)) {
-            // The desktop was resized meanwhile; a newer request is running.
-            return;
-        }
-        {
-            // A wallpaper still held by niri is not drawn over: it gets a
-            // fresh pool and the old one goes once niri lets go of it.
-            let Some((buf, canvas)) =
-                self.surfaces.desktop.buffer
-                    .canvas(&self.shm, width, height)
-            else {
-                warn!("wallpaper buffer unavailable");
-                return;
-            };
-            canvas.copy_from_slice(&frame.pixels);
-            if let Err(err) = buf.attach_to(self.surfaces.desktop.layer.wl_surface()) {
-                warn!("wallpaper attach failed: {err}");
+        let mut sizes = Vec::with_capacity(self.screens.len());
+        for screen in self.screens.iter().filter(|s| s.desktop.alive) {
+            if !screen.desktop.configured {
+                // Its configure asks again, then for all at once.
                 return;
             }
-            self.surfaces.desktop.show(width, height);
-            self.surfaces.desktop.layer.commit();
-            self.desktop.mapped = true;
-            info!("wallpaper shown: {}x{}", frame.width, frame.height);
+            let size = screen_size(&screen.desktop);
+            if !sizes.contains(&size) {
+                sizes.push(size);
+            }
         }
-        // The decoded frame is gone: give its heap back.
-        drop(frame.pixels);
+        if sizes.is_empty() {
+            return;
+        }
+        self.desktop
+            .wallpaper
+            .request(crate::wallpaper_render::Request {
+                path: self.appearance.wallpaper_path.clone(),
+                mode: self.appearance.wallpaper_mode,
+                theme_name: self.appearance.theme_name.clone(),
+                sizes,
+                background: self.theme.colors.background,
+                login: true,
+                login_picture: self.appearance.wallpaper_on_login,
+            });
+    }
+
+    /// Put a finished wallpaper on the background of every screen.
+    pub(crate) fn show_wallpaper(&mut self, qh: &QueueHandle<Self>) {
+        let Some(frames) = self.desktop.wallpaper.take() else {
+            return;
+        };
+        self.desktop.backdrops = frames
+            .iter()
+            .map(|f| (f.backdrop, f.bar_backdrop))
+            .collect();
+        self.update_glass(qh);
+        for screen in self.screens.iter_mut().filter(|s| s.desktop.configured) {
+            let _scale = screen.desktop.enter();
+            let size = screen_size(&screen.desktop);
+            // None: resized meanwhile; a newer request is running.
+            let Some(frame) = frames
+                .iter()
+                .find(|f| (f.width, f.height) == (size.width, size.height))
+            else {
+                continue;
+            };
+            let (width, height) = (screen.desktop.width, screen.desktop.height);
+            // A wallpaper still held by niri is not drawn over: it gets a
+            // fresh pool and the old one goes once niri lets go of it.
+            let Some((buf, canvas)) = screen.desktop.buffer.canvas(&self.shm, width, height) else {
+                warn!("wallpaper buffer unavailable");
+                continue;
+            };
+            canvas.copy_from_slice(&frame.pixels);
+            if let Err(err) = buf.attach_to(screen.desktop.layer.wl_surface()) {
+                warn!("wallpaper attach failed: {err}");
+                continue;
+            }
+            screen.desktop.show(width, height);
+            screen.desktop.layer.commit();
+            screen.wallpaper_shown = true;
+            info!(output = %screen.name, "wallpaper shown: {}x{}", frame.width, frame.height);
+        }
+        // The decoded frames are gone: give their heap back.
+        drop(frames);
         crate::render_scratch::trim_heap();
     }
 
@@ -69,12 +82,27 @@ impl NiwoeShell {
 
     /// Hand the cards' glass to the terminal (kitty), which wears it too.
     pub(crate) fn export_terminal(&self) {
-        crate::theme_export::export_terminal(&self.theme, self.behind_glass(self.desktop.backdrop));
+        crate::theme_export::export_terminal(&self.theme, self.backdrops().0);
+    }
+
+    /// What lies behind the cards and behind the bars. The covers are the
+    /// same on every screen, so the backdrop that needs the most counts.
+    fn backdrops(&self) -> (niwoe_tokens::Backdrop, niwoe_tokens::Backdrop) {
+        let palette = crate::ui::tokens::palette_from_config(&self.theme);
+        let most = |of: fn(
+            &(niwoe_tokens::Backdrop, niwoe_tokens::Backdrop),
+        ) -> niwoe_tokens::Backdrop| {
+            let backdrops = self.desktop.backdrops.iter().map(of);
+            backdrops
+                .map(|backdrop| self.behind_glass(backdrop))
+                .max_by_key(|backdrop| niwoe_tokens::glass_alpha(palette, *backdrop))
+                .unwrap_or(niwoe_tokens::Backdrop::Unblurred)
+        };
+        (most(|b| b.0), most(|b| b.1))
     }
 
     /// The glass cover over `backdrop` for the current mode and blur.
     fn glass_cover(&self, backdrop: niwoe_tokens::Backdrop) -> f32 {
-        let backdrop = self.behind_glass(backdrop);
         let palette = crate::ui::tokens::palette_from_config(&self.theme);
         f32::from(niwoe_tokens::glass_alpha(palette, backdrop)) / 255.0
     }
@@ -83,8 +111,9 @@ impl NiwoeShell {
     /// bar alone, one for every card, which may open anywhere. Returns
     /// whether either changed.
     pub(crate) fn set_glass_covers(&mut self) -> bool {
-        let cards = self.glass_cover(self.desktop.backdrop);
-        let bar = Some(self.glass_cover(self.desktop.bar_backdrop));
+        let (behind_cards, behind_bar) = self.backdrops();
+        let cards = self.glass_cover(behind_cards);
+        let bar = Some(self.glass_cover(behind_bar));
         let decorations = &mut self.theme.decorations;
         if (decorations.glass_alpha - cards).abs() < f32::EPSILON
             && decorations.bar_glass_alpha == bar
@@ -102,12 +131,13 @@ impl NiwoeShell {
             return;
         }
         self.export_terminal();
+        let (behind_cards, behind_bar) = self.backdrops();
         info!(
             "glass cover: cards {:.0} % ({:?}), bar {:.0} % ({:?})",
             self.theme.decorations.glass_alpha * 100.0,
-            self.desktop.backdrop,
+            behind_cards,
             self.theme.decorations.bar_glass_alpha.unwrap_or_default() * 100.0,
-            self.desktop.bar_backdrop
+            behind_bar
         );
         self.launcher.dirty = true;
         self.calendar.dirty = true;
@@ -118,5 +148,17 @@ impl NiwoeShell {
         if self.launcher.state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
         }
+    }
+}
+
+/// The physical size of a screen's wallpaper.
+fn screen_size(
+    desktop: &super::layer_slot::LayerSlot<crate::surface_memory::SurfaceMemory>,
+) -> crate::wallpaper_render::Size {
+    let scale = Scale::from_steps(desktop.scale.steps());
+    crate::wallpaper_render::Size {
+        width: scale.len(desktop.width),
+        height: scale.len(desktop.height),
+        bar_height: scale.len(niwoe_tokens::Panel::DEFAULT.window_reservation()),
     }
 }

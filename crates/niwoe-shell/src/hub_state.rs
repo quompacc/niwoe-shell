@@ -66,7 +66,6 @@ pub(crate) struct ResultRow {
 
 /// What the Hub searches; borrowed from the shell.
 pub(crate) struct Sources<'a> {
-    pub workspaces: &'a [WorkspaceEntry],
     pub windows: &'a [WindowInfo],
     pub apps: &'a [crate::launcher::DesktopApp],
     pub hidden: &'a std::collections::HashSet<String>,
@@ -79,7 +78,6 @@ pub(crate) struct Sources<'a> {
 /// shortcuts. An empty query lists every program ("Alle Programme").
 pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
     let Sources {
-        workspaces,
         windows,
         apps,
         hidden,
@@ -132,7 +130,7 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
             target: Target::Window(w.id.clone()),
             group: Group::Windows,
             matched: name_hit,
-            detail: window_detail(w, &name, workspaces),
+            detail: window_detail(w, &name),
             title: name,
         })
     }));
@@ -284,8 +282,8 @@ pub(crate) fn window_app<'a>(
 
 /// The quiet line of a window row: its title and workspace. A title that
 /// only repeats the program's `name` is left out.
-pub(crate) fn window_detail(w: &WindowInfo, name: &str, workspaces: &[WorkspaceEntry]) -> String {
-    let place = workspace_label(w.workspace, workspaces);
+pub(crate) fn window_detail(w: &WindowInfo, name: &str) -> String {
+    let place = workspace_label(w);
     let mut detail = if w.title.trim().is_empty() || w.title == name {
         place
     } else {
@@ -297,13 +295,11 @@ pub(crate) fn window_detail(w: &WindowInfo, name: &str, workspaces: &[WorkspaceE
     detail
 }
 
-/// "Bereich 2" for an unnamed workspace, else its niri name.
-pub(crate) fn workspace_label(workspace: u8, workspaces: &[WorkspaceEntry]) -> String {
-    workspaces
-        .iter()
-        .find(|e| e.workspace == workspace && e.name != workspace.to_string())
-        .map(|e| e.name.clone())
-        .unwrap_or_else(|| format!("Bereich {workspace}"))
+/// "Bereich 2" for a window on an unnamed workspace, else its niri name.
+pub(crate) fn workspace_label(w: &WindowInfo) -> String {
+    w.workspace_name
+        .clone()
+        .unwrap_or_else(|| format!("Bereich {}", w.workspace))
 }
 
 /// "Arbeitsbereich 2" for an unnamed workspace, else its niri name.

@@ -2,9 +2,9 @@ macro_rules! handle_overlays_and_desktop_pointer {
     ($shell:ident, $qh:ident, $event:ident) => {{
         $shell.seat.pointer_surface = if &$event.surface == $shell.surfaces.desktop_menu.layer.wl_surface() {
             SurfaceKind::DesktopMenu
-        } else if &$event.surface == $shell.surfaces.desktop.layer.wl_surface() {
+        } else if $shell.screens.iter().any(|s| s.has_desktop(&$event.surface)) {
             SurfaceKind::Desktop
-        } else if &$event.surface == $shell.surfaces.panel.layer.wl_surface() {
+        } else if $shell.screens.iter().any(|s| s.has_bar(&$event.surface)) {
             SurfaceKind::Panel
         } else if &$event.surface == $shell.surfaces.launcher.layer.wl_surface() {
             SurfaceKind::Launcher
@@ -18,6 +18,15 @@ macro_rules! handle_overlays_and_desktop_pointer {
             SurfaceKind::None
         };
         $shell.seat.pointer_position = $event.position;
+        $shell.seat.pointer_output = $shell.output_of(&$event.surface);
+        if matches!($event.kind, PointerEventKind::Press { .. })
+            && matches!(
+                $shell.seat.pointer_surface,
+                SurfaceKind::Panel | SurfaceKind::Desktop
+            )
+        {
+            $shell.enter_clicked_screen($qh);
+        }
 
         // A press anywhere but on the desktop menu closes it; the press
         // still does what it does there (a right click on the desktop
@@ -65,7 +74,11 @@ macro_rules! handle_overlays_and_desktop_pointer {
             $shell.seat.pointer_position = (-1.0, -1.0);
             match $shell.seat.pointer_surface {
                 SurfaceKind::Panel => {
-                    if $shell.bar.widget_state.take().is_some() {
+                    let mut left = false;
+                    for screen in &mut $shell.screens {
+                        left |= screen.hover.take().is_some();
+                    }
+                    if left {
                         $shell.draw_panel($qh, RepaintReason::Pointer);
                     }
                 }

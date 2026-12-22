@@ -297,7 +297,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
             tracing::error!("Wayland protocol error, ending the shell: {error}");
             return Err(error.into());
         }
-        shell.restore_surfaces(&qh);
+        shell.restore_screens();
     }
 
     Ok(())
