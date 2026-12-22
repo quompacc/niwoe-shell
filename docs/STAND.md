@@ -3,6 +3,23 @@
 Stand: 22.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Zurück zu einem Snapshot, Videos mit 60 Bildern (22.12.2026, Version 0.5.4)
+
+- **Fund der Probe:** Snapshots gab es, aber keinen Weg zurück. Von Hand
+  ging es unverschlüsselt; verschlüsselt blieb der Start in der Notfall-Shell
+  stehen (neuer Kernel in `/boot`, Module fehlen im Snapshot).
+- **Neu:** `niwoe-rollback`, auch vom Live-System. In zwei Wegwerf-VMs auf
+  vier Wegen geprüft (`docs/update-dienst.md`, „Zurück zu einem Snapshot“).
+  Nicht auf echter Hardware.
+- **Bildschirmvideo:** mit NVIDIA-Treiber 60 Bilder/s über die Karte, sonst 30
+  über den Prozessor. In der VM gesehen ist nur der Rückfall auf den
+  Prozessor; **der NVIDIA-Weg ist ungeprüft**.
+- **ISO** vom 22.12.2026 mit 0.5.4: in der VM installiert und gestartet.
+- **Nächster Schritt:** Probeaufnahme auf der SSD des Nutzers, dann Videos
+  (Konzept in niwoe-os `VIDEOS.md`).
+- **Offen, Entscheidung des Nutzers:** Rückkehr auch über die Oberfläche und als
+  Eintrag im Startmenü.
+
 ## Öffentliche Paketquelle (22.12.2026, Version 0.5.3)
 
 Entscheidung des Nutzers: Die Updates liegen öffentlich auf GitHub, nicht auf
@@ -17,7 +34,7 @@ seinem Server. Aufbau und Ablauf: `docs/pakete.md` („Wo das Repo liegt“).
   Btrfs hat. Nicht auf echter Hardware.
 - **Einmalig nötig** auf Systemen von dieser ISO (kennt die Quelle nicht):
   `sudo xbps-install -S -R https://github.com/quompacc/niwoe-shell/releases/download/current niwoe-repo`
-- **Offen:** neue ISO mit 0.5.3. Name und Adresse des Betreuers stehen in
+- Name und Adresse des Betreuers stehen in
   jedem Paket (wie schon in der Git-Historie); der Nutzer kann eine andere
   wählen.
 
@@ -37,8 +54,6 @@ echter Hardware.
 
 - **Bekannt:** Der Login kennt die Anordnung nicht (eigenes niri), dort
   stehen die Monitore in niris Reihenfolge.
-- **Offen, Voraussetzung für den Alltag:** Rückkehr zu einem Snapshot ist nie
-  geprobt.
 
 ## Scharfe Darstellung und mehrere Monitore (22.12.2026, Zweig `hidpi`)
 

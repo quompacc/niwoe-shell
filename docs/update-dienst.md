@@ -375,7 +375,7 @@ entfernen – erst nach einem vollen Update samt Kernel in der VM.
   Zusatz `-2`, fremder Snapshot bleibt): **nur auf einem Loop-Image** in
   der VM (`real_btrfs_snapshots_on_a_scratch_file_system`, mit
   `NIWOE_PKGD_BTRFS_TEST`), weil `/` der VM ext4 ist. Ein Update mit
-  Snapshot auf einem echten Btrfs-`/` ist nicht geprüft.
+  Snapshot auf einem echten Btrfs-`/`: am 22.12.2026 in der VM geprüft.
 - In der VM über den Systembus (vor der Sicherheitsprüfung, siehe
   `STAND.md`): Aktivierung, Suchen, Installieren und Entfernen von `sl`,
   echtes Update nur von `cairo`, Abbruch vor dem Entpacken, belegte Sperre,
