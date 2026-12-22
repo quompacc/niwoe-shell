@@ -23,7 +23,12 @@ window, .background { background-color: @@BG@@; color: @@TEXT@@; }
   background-color: @@SURFACE@@;
   color: @@TEXT@@;
 }
-.sidebar, .navigation-sidebar { background-color: @@SURFACE_ALT@@; }
+/* Inactive windows: GTK turns lists neutral grey. */
+listview:backdrop, list:backdrop, searchbar > revealer > box:backdrop {
+  background-color: @@SURFACE@@;
+  border-color: @@BORDER@@;
+}
+.sidebar, .navigation-sidebar, .sidebar:backdrop, .navigation-sidebar:backdrop { background-color: @@SURFACE_ALT@@; }
 headerbar, headerbar:backdrop {
   background-image: none;
   background-color: @@SURFACE@@;
@@ -40,6 +45,9 @@ button {
   color: @@TEXT@@;
   box-shadow: none;
 }
+button:backdrop { background-image: none; border-color: @@BORDER@@; color: @@TEXT@@; }
+button:backdrop:disabled { color: @@TEXT_DIM@@; }
+button.flat:backdrop { border-color: transparent; }
 button:hover { background-color: @@CONTROL_HOVER@@; }
 button:active, button:checked { background-color: @@CONTROL_PRESSED@@; }
 button.flat { background-color: transparent; border-color: transparent; }

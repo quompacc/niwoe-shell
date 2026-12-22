@@ -68,6 +68,23 @@ fn gtk_themes_recolour_the_matching_builtin_theme() {
     assert!(gtk4.contains("Default/Default-light.css"));
 }
 
+/// Adwaita draws inactive windows in its own grey; ours keep the palette.
+#[test]
+fn inactive_windows_keep_the_palette() {
+    let css = gtk::substitute(gtk::GTK3_TEMPLATE, &ThemeConfig::default());
+    for selector in [
+        ".background:backdrop",
+        ".view:backdrop",
+        "list:backdrop",
+        ".sidebar:backdrop",
+        "menubar:backdrop",
+    ] {
+        assert!(css.contains(selector), "{selector}");
+    }
+    let gtk4 = gtk::substitute(gtk::GTK4_TEMPLATE, &light_theme());
+    assert!(gtk4.contains("listview:backdrop") && gtk4.contains("button:backdrop"));
+}
+
 #[test]
 fn libadwaita_gets_both_palettes() {
     let css = gtk::libadwaita_css(&modes());

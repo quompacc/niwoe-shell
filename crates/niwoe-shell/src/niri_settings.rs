@@ -169,6 +169,7 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
         }
     };
     let edge = format!("#{:02x}{:02x}{:02x}{:02x}", edge.r, edge.g, edge.b, edge.a);
+    let ground = theme.colors.background.to_hex();
     let ring = Elevation::WINDOW_RING_WIDTH - Elevation::EDGE_WIDTH;
     let width = Elevation::EDGE_WIDTH;
     format!(
@@ -177,6 +178,8 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
          inactive-color \"{hex}00\"\n    }}\n\n    \
          // Windows float like the shell's glass, below the cards.\n    \
          {tiled}}}\n\n\
+         // The ground behind the workspaces in the overview.\n\
+         overview {{\n    backdrop-color \"{ground}\"\n}}\n\n\
          // Floating windows lie above the tiled ones: the cards' shadow.\n\
          window-rule {{\n    match is-floating=true\n    {floating}    \
          focus-ring {{\n        width {ring}\n    }}\n    \
@@ -224,6 +227,8 @@ mod tests {
             );
             assert!(kdl.contains(&format!("inactive-color \"{accent}00\"")));
             assert!(kdl.contains("layout {") && kdl.contains("focus-ring {"));
+            let ground = manager.current().config.colors.background.to_hex();
+            assert!(kdl.contains(&format!("overview {{\n    backdrop-color \"{ground}\"")));
             // The ring's width stays in the user's config.kdl; only the
             // floating windows' rule narrows it.
             let layout = &kdl[..kdl.find("window-rule").unwrap()];

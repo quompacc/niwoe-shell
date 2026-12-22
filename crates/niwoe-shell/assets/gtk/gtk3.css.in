@@ -57,6 +57,46 @@ toolbar, .toolbar, actionbar > revealer > box, searchbar > revealer > box, .inli
 separator { background-color: @@BORDER@@; }
 frame > border, .frame, scrolledwindow > overshoot { border-color: @@BORDER@@; }
 
+/* Inactive windows: Adwaita turns them neutral grey (`:backdrop`). Here
+ * they keep their surfaces, only the text around the content steps back. */
+.background:backdrop, dialog:backdrop, menubar:backdrop, .menubar:backdrop {
+  background-color: @@BG@@;
+  color: @@TEXT_DIM@@;
+}
+.view:backdrop, iconview:backdrop, .view text:backdrop, iconview text:backdrop,
+textview text:backdrop, list:backdrop, .content-view:backdrop, calendar:backdrop,
+treeview.view header button:backdrop {
+  background-color: @@SURFACE@@;
+  border-color: @@BORDER@@;
+  color: @@TEXT@@;
+}
+.sidebar:backdrop, .sidebar list:backdrop, stacksidebar list:backdrop,
+placessidebar list:backdrop, assistant .sidebar:backdrop {
+  background-color: @@SURFACE_ALT@@;
+  border-color: @@BORDER@@;
+}
+placessidebar row:backdrop { color: @@TEXT@@; }
+.inline-toolbar:backdrop, searchbar > revealer > box:backdrop, .location-bar:backdrop,
+actionbar > revealer > box:backdrop, notebook > stack:not(:only-child):backdrop,
+scrolledwindow junction:backdrop {
+  background-color: @@SURFACE@@;
+  border-color: @@BORDER@@;
+}
+scale trough:backdrop, scale fill:backdrop, progressbar trough:backdrop,
+levelbar trough:backdrop {
+  background-color: @@CONTROL@@;
+  border-color: @@BORDER@@;
+}
+separator:backdrop, separator.sidebar:backdrop { background-color: @@BORDER@@; }
+paned > separator.wide:backdrop {
+  background-color: @@BG@@;
+  background-image: image(@@BORDER@@), image(@@BORDER@@);
+}
+frame > border:backdrop, .frame:backdrop { border-color: @@BORDER@@; }
+scrollbar slider:backdrop { background-color: @@SCROLL@@; }
+notebook > header tab:backdrop { color: @@TEXT_DIM@@; }
+notebook > header tab:backdrop:checked { color: @@TEXT@@; }
+
 /* Buttons */
 button, headerbar button, button:backdrop, headerbar button:backdrop,
 combobox button, combobox button:backdrop {
@@ -222,12 +262,13 @@ notebook > header.left > tabs > tab:checked { box-shadow: inset -3px 0 @@ACCENT@
 notebook > header.right > tabs > tab:checked { box-shadow: inset 3px 0 @@ACCENT@@; }
 
 /* Menus, popovers, tooltips */
-menu, .menu, .context-menu, popover.background, popover.background:backdrop {
+menu, .menu, .context-menu, menu:backdrop, .menu:backdrop, .context-menu:backdrop,
+popover.background, popover.background:backdrop {
   background-color: @@SURFACE_ALT@@;
   border-color: @@BORDER@@;
   color: @@TEXT@@;
 }
-tooltip.background {
+tooltip.background, tooltip.background:backdrop {
   background-color: @@SURFACE_ALT@@;
   border-color: @@BORDER@@;
 }
