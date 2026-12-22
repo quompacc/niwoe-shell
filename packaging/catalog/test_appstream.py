@@ -120,6 +120,14 @@ class Svg(unittest.TestCase):
             )
         )
 
+    def test_embedded_picture_is_noticed(self):
+        self.assertFalse(appstream.has_picture(self.svg("<rect/>")))
+        self.assertTrue(
+            appstream.has_picture(
+                self.svg('<g><image href="data:image/png;base64,iVBORw0KGgo="/></g>')
+            )
+        )
+
     def test_unclean_svg_is_refused(self):
         for body, attrs in (
             ("<script>alert(1)</script>", ""),

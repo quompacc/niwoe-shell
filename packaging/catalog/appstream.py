@@ -319,6 +319,11 @@ def check_svg(data):
                 raise Refused("@import in style")
 
 
+def has_picture(data):
+    """Whether the SVG embeds a picture instead of only drawing."""
+    return any(local(e.tag).lower() == "image" for e in parse_xml(data).iter())
+
+
 def png_size(data):
     """(width, height) of a PNG, or None if it is not one."""
     if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":

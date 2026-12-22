@@ -9,7 +9,7 @@
 # names after the output dir limit the run to these (for trying things).
 #
 # Runs generate.py in a fresh container of the Void image pinned in
-# packaging/images.lock, with python3 and ImageMagick from the official
+# packaging/images.lock, with python3, ImageMagick and librsvg from the official
 # repositories. The packages are downloaded to NIWOE_CATALOG_CACHE
 # (default target/catalog-cache, outside git, reused between runs) and
 # checked there against the repository index and their signatures before
@@ -45,7 +45,7 @@ only=
     "$image" sh -c "
         set -e
         xbps-install -Syu xbps >/dev/null
-        xbps-install -y python3 ImageMagick openssl >/dev/null
+        xbps-install -y python3 ImageMagick librsvg-utils openssl >/dev/null
         exec python3 -I /gen/generate.py --katalog /katalog.tsv \
             --cache /cache --out /out $only
     "

@@ -277,6 +277,11 @@ def choose_icon(files, names, result, out_dir, free):
                     result.notes.append(f"Symbol {path} abgelehnt: {why}")
                     continue
                 ext = "svg"
+                if appstream.has_picture(data):
+                    data = draw_svg(data, path, result)
+                    if data is None:
+                        continue
+                    ext = "png"
             else:
                 size = appstream.png_size(data)
                 if not size:
@@ -297,6 +302,21 @@ def choose_icon(files, names, result, out_dir, free):
             result.icon = f"icons/{result.package}.{ext}"
             result.icon_from = "/" + path
             return
+
+
+def draw_svg(data, path, result):
+    """An SVG around an embedded picture, drawn as PNG: the shell leaves
+    pictures inside an SVG out (niwoe-icons, svg_guard) and would show
+    only what is drawn around them. Only in the build container."""
+    size = str(ICON_MAX_PX)
+    run = subprocess.run(
+        ["rsvg-convert", "-w", size, "-h", size, "--keep-aspect-ratio", "-f", "png"],
+        input=data, capture_output=True,
+    )
+    if run.returncode != 0 or not appstream.png_size(run.stdout):
+        result.notes.append(f"Symbol {path} nicht gezeichnet")
+        return None
+    return run.stdout
 
 
 def shrink_png(data, size, result):
