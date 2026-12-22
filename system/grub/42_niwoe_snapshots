@@ -1,0 +1,13 @@
+#!/bin/sh
+# NIWOE: the snapshots in the boot menu, last. The entries are in a file of
+# their own that niwoe-rollback --startmenue renews when snapshots come and
+# go; so this configuration need not be written each time.
+set -e
+
+cat <<'GRUB'
+### NIWOE: restore a snapshot ###
+if [ -s $prefix/niwoe-snapshots.cfg ]; then
+  source $prefix/niwoe-snapshots.cfg
+fi
+### end NIWOE ###
+GRUB

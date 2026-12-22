@@ -19,6 +19,14 @@ exec 2>&1
 # (/etc/grub.d/05_niwoe).
 if [ -w /boot/grub/grubenv ] && command -v grub-editenv >/dev/null; then
     grub-editenv /boot/grub/grubenv set boot_success=1
+    # GRUB cannot write to Btrfs, so it could not take the mark back when a
+    # start begins: there it uses this file on the EFI partition.
+    if [ "$(stat -f -c %T /boot/grub)" = btrfs ] && mountpoint -q /boot/efi; then
+        env=/boot/efi/EFI/NIWOE/grubenv
+        mkdir -p "${env%/*}"
+        [ -s "$env" ] || grub-editenv "$env" create
+        grub-editenv "$env" set boot_success=1
+    fi
 fi
 
 # Plymouth runs from the initramfs on. Hand over to the login: first leave

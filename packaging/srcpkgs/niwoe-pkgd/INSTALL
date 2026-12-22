@@ -1,0 +1,8 @@
+# The boot menu gets its entries for the snapshots with the installation, not
+# only with the next change. Does nothing without Btrfs or GRUB, and while an
+# image is built.
+case "${ACTION}" in
+post)
+	/usr/bin/niwoe-rollback --startmenue >/dev/null 2>&1 || :
+	;;
+esac

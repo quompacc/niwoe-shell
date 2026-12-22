@@ -1,0 +1,4 @@
+#!/bin/sh
+# Kernels came or went (after 50-grub): the entries of the snapshots name
+# kernels too. Not on Btrfs, or while an image is built: nothing to do.
+/usr/bin/niwoe-rollback --startmenue >/dev/null 2>&1 || :

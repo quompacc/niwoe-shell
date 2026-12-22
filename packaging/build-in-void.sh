@@ -13,7 +13,8 @@
 # (mkdirs trigger of xbps-triggers), and calls xbps-create. Supported is
 # what the NIWOE templates use: build_style cargo and meta, no build_style
 # (only do_install, as for data), archs=noarch, depends, conf_files,
-# make_dirs, <pkg>.INSTALL.msg, `broken` (skipped).
+# make_dirs, a package's own INSTALL (not together with make_dirs),
+# <pkg>.INSTALL.msg, `broken` (skipped).
 
 # version, revision, short_desc, license, ... come from the templates.
 # shellcheck disable=SC2154
@@ -139,6 +140,16 @@ write_install_script() {
 		chmod 755 "$dest/INSTALL"
 		sed "s/post-install/post-remove/" "$dest/INSTALL" >"$dest/REMOVE"
 		chmod 755 "$dest/REMOVE"
+	elif [ -f "${msgfile%.msg}" ]; then
+		# The package's own script, with the variables xbps-src sets.
+		{
+			echo '#!/bin/sh'
+			echo 'export PATH="/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin"'
+			echo 'ACTION="$1" PKGNAME="$2" VERSION="$3" UPDATE="$4"'
+			cat "${msgfile%.msg}"
+			echo 'exit 0'
+		} >"$dest/INSTALL"
+		chmod 755 "$dest/INSTALL"
 	fi
 	if [ -f "$msgfile" ]; then
 		install -m644 "$msgfile" "$dest/INSTALL.msg"

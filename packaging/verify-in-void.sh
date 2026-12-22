@@ -98,6 +98,12 @@ for f in /usr/share/dbus-1/system-services/org.niwoe.Packages1.service \
 done
 check "/usr/bin/niwoe-rollback 755, parses, refuses without Btrfs" sh -c 'test -x /usr/bin/niwoe-rollback &&
     sh -n /usr/bin/niwoe-rollback && ! niwoe-rollback >/dev/null 2>&1'
+check "boot menu entries for snapshots: grub.d file and kernel hooks, silent without Btrfs" sh -c '
+    test -x /etc/grub.d/42_niwoe_snapshots && /etc/grub.d/42_niwoe_snapshots | grep -q niwoe-snapshots.cfg &&
+    for d in post-install post-remove; do
+        test -x /etc/kernel.d/$d/60-niwoe-rollback || exit 1
+        [ -z "$(/etc/kernel.d/$d/60-niwoe-rollback 2>&1)" ] || exit 1
+    done'
 check "niwoe-repo owns the trusted key" sh -c "xbps-query -o '/var/db/xbps/keys/$fp.plist' | grep -q ^niwoe-repo- &&
     cmp /srv/niwoe-repo.plist '/var/db/xbps/keys/$fp.plist'"
 check "niwoe-repo adds one https repository" sh -c 'test "$(grep -c ^repository=https:// /usr/share/xbps.d/20-niwoe.conf)" = 1'

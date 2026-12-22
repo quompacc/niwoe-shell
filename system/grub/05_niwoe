@@ -9,19 +9,37 @@
 #   a hang or a reset), and on the very first start: the menu, 10 seconds;
 # - clears boot_success for this start. The greetd service of NIWOE sets it
 #   again once the login screen is up.
-# save_env needs grubenv on a file system GRUB can write (ext4, vfat; not
-# btrfs, LVM, RAID or an encrypted /boot). There the menu stays hidden.
+# save_env needs a file system GRUB can write (ext4, vfat; not btrfs, LVM,
+# RAID or an encrypted /boot). With /boot on Btrfs the greetd service keeps
+# the mark in EFI/NIWOE/grubenv on the EFI partition instead, and it counts
+# here when it is there. Without one (BIOS) the menu stays hidden.
 set -e
 
 cat <<'GRUB'
 ### NIWOE: hidden menu, shown after a failed start ###
+set niwoe_env=
+if [ "${grub_platform}" = "efi" ]; then
+  insmod regexp
+  insmod part_gpt
+  insmod fat
+  regexp --set=1:niwoe_esp '^(\([^)]*\))' "${cmdpath}"
+  if [ -s "${niwoe_esp}/EFI/NIWOE/grubenv" ]; then
+    set niwoe_env="${niwoe_esp}/EFI/NIWOE/grubenv"
+    set boot_success=0
+    load_env --file "${niwoe_env}" boot_success
+  fi
+fi
 if [ "${boot_success}" = "1" ]; then
   set niwoe_last_boot_ok=1
 else
   set niwoe_last_boot_ok=0
 fi
 set boot_success=0
-save_env boot_success
+if [ -n "${niwoe_env}" ]; then
+  save_env --file "${niwoe_env}" boot_success
+else
+  save_env boot_success
+fi
 if [ "${niwoe_last_boot_ok}" = "1" ]; then
   if keystatus --shift; then
     set timeout_style=menu

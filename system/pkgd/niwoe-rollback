@@ -3,7 +3,10 @@
 #
 #   niwoe-rollback                 list the snapshots
 #   niwoe-rollback NAME [--ja]     make NAME the system again (then restart)
-#   niwoe-rollback --aufraeumen    delete the systems set aside by it
+#   niwoe-rollback --aufraeumen [--tage N]
+#                                  delete the systems set aside by it (only
+#                                  those older than N days)
+#   niwoe-rollback --startmenue    write GRUB's entries for the snapshots
 #   ... --geraet DEVICE            work on the installed system on DEVICE
 #
 # As root, on the installed system or, when that does not start, from the
@@ -17,6 +20,12 @@
 # snapshot: one whose modules the snapshot lacks would start and find no
 # drivers. Those move into the system set aside, and GRUB's menu is written
 # anew by the restored system.
+#
+# GRUB's entries (submenu "Einen Snapshot wiederherstellen") start a kernel
+# with niwoe.rollback=NAME and one more initramfs, niwoe-rollback.img: this
+# script and a dracut hook, no programs. The hook runs the script before the
+# system is mounted, with the programs of the snapshot, then restarts. The
+# normal initramfs stays as dracut made it.
 set -eu
 PATH=/usr/bin:/usr/sbin:/bin:/sbin
 export PATH
@@ -50,7 +59,95 @@ close() {
     for m in "$sys/sys" "$sys/proc" "$sys/dev" "$sys/boot" "$sys" "$work/boot" "$top"; do
         mountpoint -q "$m" && umount "$m"
     done
+    rm -rf "$work/image"
     rmdir "$sys" "$work/boot" "$top" "$work" 2>/dev/null || :
+}
+
+# The hook in the initramfs (dash, sourced by dracut with getarg and $root).
+hook() {
+    cat <<'HOOK'
+niwoe_name=$(getarg niwoe.rollback=)
+if [ -n "$niwoe_name" ]; then (
+    snap=/run/niwoe-snapshot
+    device=${root#block:}
+    mkdir -p $snap
+    ok=0
+    plymouth display-message --text="Der Snapshot wird wiederhergestellt"
+    if mount -t btrfs -o "subvol=@snapshots/$niwoe_name" "$device" $snap; then
+        for m in dev proc sys run; do mount --bind /$m $snap/$m; done
+        cp /usr/lib/niwoe-rollback.sh /run/niwoe-rollback.sh
+        # chroot is not in the initramfs: the snapshot's, with its own libc.
+        lib=$snap/usr/lib
+        $lib/ld-linux-x86-64.so.2 --library-path $lib $snap/usr/bin/chroot $snap \
+            /bin/sh /run/niwoe-rollback.sh --geraet "$device" --ja "$niwoe_name" && ok=1
+        for m in run sys proc dev; do umount $snap/$m; done
+        umount $snap
+    fi >/run/niwoe-rollback.log 2>&1
+    if [ $ok = 1 ]; then
+        reboot -f
+        echo b >/proc/sysrq-trigger
+    fi
+    plymouth quit
+    echo "Der Snapshot $niwoe_name liess sich nicht wiederherstellen:"
+    cat /run/niwoe-rollback.log
+    echo "In 20 Sekunden startet das bisherige System."
+    sleep 20
+) >/dev/console 2>&1 </dev/console; fi
+HOOK
+}
+
+# menu BOOT: the entries and the extra initramfs in this /boot, made from
+# the entries grub-mkconfig wrote. Files are replaced whole.
+menu() {
+    boot_dir=$1
+    grub_cfg=$boot_dir/grub/grub.cfg
+    [ -s "$grub_cfg" ] || return 1
+    command -v cpio >/dev/null || return 1
+    tree=$work/image
+    mkdir -p "$tree/var/lib/dracut/hooks/pre-mount" "$tree/usr/lib"
+    chmod -R 755 "$tree"
+    hook >"$tree/var/lib/dracut/hooks/pre-mount/10-niwoe-rollback.sh"
+    cp "$0" "$tree/usr/lib/niwoe-rollback.sh"
+    chmod 755 "$tree/var/lib/dracut/hooks/pre-mount/10-niwoe-rollback.sh" "$tree/usr/lib/niwoe-rollback.sh"
+    (cd "$tree" && find . -type f | sed 's|^\./||' | cpio -o -H newc --quiet) >"$boot_dir/.niwoe-rollback.img"
+    rm -rf "$tree"
+    entries=$boot_dir/grub/.niwoe-snapshots.cfg
+    {
+        echo "# Written by niwoe-rollback --startmenue."
+        count=0
+        for dir in $(ls -r "$snapshots"); do
+            is_ours "$dir" && [ -d "$snapshots/$dir/usr/lib/modules" ] || continue
+            [ $count = 0 ] && echo "submenu 'Einen Snapshot wiederherstellen' {"
+            count=$((count + 1))
+            # Its own kernel when that is still there, else the first entry.
+            entry=
+            for modules in $(ls "$snapshots/$dir/usr/lib/modules" | sort -rV); do
+                entry=$(first_entry "$grub_cfg" "vmlinuz-$modules ")
+                [ -z "$entry" ] || break
+            done
+            [ -n "$entry" ] || entry=$(first_entry "$grub_cfg" vmlinuz-)
+            [ -n "$entry" ] || continue
+            printf '%s\n' "$entry" | sed -E \
+                -e "s/^[ \t]*menuentry '[^']*'/menuentry 'Stand vom $(when "$dir"), $(why "$dir")'/" \
+                -e "s/'(gnulinux|niwoe)-[^']*'/'niwoe-rollback-$dir'/" \
+                -e "s|^([ \t]*linux[ \t].*)|\1 niwoe.rollback=$dir|" \
+                -e 's|^([ \t]*initrd[ \t]+(.*[ \t])?)([^ \t]*/)([^ \t/]+)[ \t]*$|\1\3\4 \3niwoe-rollback.img|'
+        done
+        [ $count = 0 ] || echo "}"
+    } >"$entries"
+    mv "$boot_dir/.niwoe-rollback.img" "$boot_dir/niwoe-rollback.img"
+    mv "$entries" "$boot_dir/grub/niwoe-snapshots.cfg"
+}
+
+# first_entry FILE TEXT: the first menuentry whose linux line has TEXT,
+# without GRUB's `echo` lines.
+first_entry() {
+    awk -v text="$2" '
+        /^[ \t]*menuentry / { block = ""; inside = 1; hit = 0 }
+        inside && !/^[ \t]*echo[ \t]/ { block = block $0 "\n" }
+        inside && /^[ \t]*linux[ \t]/ && index($0 " ", text) { hit = 1 }
+        inside && /^[ \t]*}$/ { inside = 0; if (hit) { printf "%s", block; exit } }
+    ' "$1"
 }
 
 [ "$(id -u)" = 0 ] || die "bitte mit sudo starten"
@@ -59,10 +156,18 @@ device=
 name=
 yes=0
 clean=0
+days=
+menu_only=0
 while [ $# -gt 0 ]; do
     case $1 in
     --ja) yes=1 ;;
     --aufraeumen) clean=1 ;;
+    --startmenue) menu_only=1 ;;
+    --tage)
+        case ${2:-} in '' | *[!0-9]*) die "--tage braucht eine Zahl" ;; esac
+        days=$2
+        shift
+        ;;
     --geraet) [ $# -gt 1 ] || die "--geraet braucht ein Gerät"; device=$2; shift ;;
     -*) die "unbekannte Option $1" ;;
     *) [ -z "$name" ] || die "nur ein Snapshot"; name=$1 ;;
@@ -85,10 +190,24 @@ mount -t btrfs -o subvolid=5 "$device" "$top"
 [ -d "$top/@" ] && [ -d "$top/@snapshots" ] || die "auf $device liegt kein System von NIWOE"
 snapshots=$top/@snapshots
 
+if [ "$menu_only" = 1 ]; then
+    [ "$running" = /@ ] || die "nur auf dem installierten, laufenden System"
+    # Once: the line of 42_niwoe_snapshots in GRUB's configuration.
+    [ -s /boot/grub/grub.cfg ] || die "kein Startmenü von GRUB in /boot/grub"
+    grep -q niwoe-snapshots.cfg /boot/grub/grub.cfg || grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+    menu /boot || die "das Startmenü ließ sich nicht schreiben"
+    exit 0
+fi
+
 if [ "$clean" = 1 ]; then
     found=
+    limit=$(date -d "${days:-0} days ago" +%Y%m%d)
     for old in "$top"/@vorher-*; do
         [ -d "$old" ] && [ "/${old##*/}" != "$running" ] || continue
+        if [ -n "$days" ]; then
+            day=$(echo "${old##*/}" | sed -nE 's/^@vorher-([0-9]{8})-[0-9]{6}$/\1/p')
+            [ -n "$day" ] && [ "$day" -lt "$limit" ] || continue
+        fi
         found="$found ${old##*/}"
     done
     [ -n "$found" ] || { echo "Nichts aufzuräumen."; exit 0; }
@@ -176,8 +295,22 @@ if [ -n "$away" ]; then
         echo "Achtung: Das Startmenü ließ sich nicht neu schreiben. Beim Start" >&2
         echo "\"Advanced options\" und dort einen dieser Kernel wählen:$usable" >&2
     }
-    sync
 fi
+if [ -n "$boot" ]; then
+    # The next start is a wanted one: no menu that asks what went wrong.
+    [ ! -f "$work/boot/grub/grubenv" ] || grub-editenv "$work/boot/grub/grubenv" set boot_success=1 || :
+    menu "$work/boot" || :
+else
+    menu "$top/@/boot" || :
+    # The mark is on the EFI partition then (05_niwoe). The running system
+    # has set it already; from outside it is still to be set.
+    efi=$(awk '$1 !~ /^#/ && $2 == "/boot/efi" { print $1; exit }' "$snap/etc/fstab")
+    if [ -z "$running" ] && [ -n "$efi" ] && efi=$(findfs "$efi") && mount "$efi" "$work/boot"; then
+        env=$work/boot/EFI/NIWOE/grubenv
+        [ ! -s "$env" ] || grub-editenv "$env" set boot_success=1 || :
+    fi
+fi
+sync
 echo "Fertig. Bitte jetzt neu starten."
 echo "Das bisherige System liegt als $old bereit; löschen mit:"
 echo "  sudo niwoe-rollback --aufraeumen"
