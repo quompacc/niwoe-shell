@@ -1,6 +1,7 @@
 //! Building blocks shared by the shell's glass cards (Hub, status menu):
 //! one set of colours and the fills, outlines, text and symbols drawn with
 //! them. Fills and cushions follow the Hub's tokens (approved round 4).
+use niwoe_i18n::t;
 use niwoe_tokens::{Hub, Typography};
 use niwoe_ui::{
     effect::{
@@ -135,9 +136,9 @@ pub(crate) fn page_head(
         ..back
     };
     let hint = if query.is_empty() {
-        "Esc zurück zum Hub"
+        t!("Esc back to the Hub")
     } else {
-        "Esc leert"
+        t!("Esc clears")
     };
     search_pill(pm, pill, ink, query, placeholder, hint);
     let place_row = Rect {
@@ -196,7 +197,7 @@ pub(crate) fn back_button(pm: &mut PixmapMut<'_>, rect: Rect, ink: &Ink, marked:
     let x = rect.x + pad + icon + niwoe_tokens::Spacing::DEFAULT.xs;
     text_at(
         pm,
-        "Hub",
+        t!("Hub"),
         x,
         rect,
         Typography::DEFAULT.body_size as f32,

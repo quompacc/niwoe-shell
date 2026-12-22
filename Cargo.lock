@@ -714,6 +714,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-i18n"
+version = "0.5.7"
+
+[[package]]
 name = "niwoe-icons"
 version = "0.5.7"
 dependencies = [
@@ -882,6 +886,7 @@ dependencies = [
  "niwoe-ctl",
  "niwoe-freetype",
  "niwoe-guard",
+ "niwoe-i18n",
  "niwoe-icons",
  "niwoe-mime",
  "niwoe-niri",

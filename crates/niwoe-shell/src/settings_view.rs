@@ -1,5 +1,6 @@
 // settings_view.rs — widget-based settings sub-page for the launcher.
 
+use niwoe_i18n::t;
 use niwoe_tokens::{Interaction, Settings, Typography};
 use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
@@ -84,23 +85,23 @@ impl SettingsCategory {
 
     pub fn label(&self) -> &'static str {
         match self {
-            SettingsCategory::Theme => "Design",
-            SettingsCategory::Cursor => "Mauszeiger",
-            SettingsCategory::Display => "Anzeige",
-            SettingsCategory::Wallpaper => "Hintergrund",
-            SettingsCategory::PinnedApps => "Angeheftet",
-            SettingsCategory::DefaultApps => "Standard-Apps",
-            SettingsCategory::Workspaces => "Arbeitsbereiche",
-            SettingsCategory::SystemOverview => "Übersicht",
-            SettingsCategory::Network => "Netzwerk",
-            SettingsCategory::Bluetooth => "Bluetooth",
-            SettingsCategory::Sound => "Audio",
-            SettingsCategory::Input => "Eingabe",
-            SettingsCategory::Shortcuts => "Tastenkürzel",
-            SettingsCategory::Printers => "Drucker",
-            SettingsCategory::Power => "Energie",
-            SettingsCategory::Users => "Benutzer",
-            SettingsCategory::Restore => "Wiederherstellung",
+            SettingsCategory::Theme => t!("Appearance"),
+            SettingsCategory::Cursor => t!("Mouse pointer"),
+            SettingsCategory::Display => t!("Displays"),
+            SettingsCategory::Wallpaper => t!("Background"),
+            SettingsCategory::PinnedApps => t!("Pinned"),
+            SettingsCategory::DefaultApps => t!("Default apps"),
+            SettingsCategory::Workspaces => t!("Workspaces"),
+            SettingsCategory::SystemOverview => t!("About"),
+            SettingsCategory::Network => t!("Network"),
+            SettingsCategory::Bluetooth => t!("Bluetooth"),
+            SettingsCategory::Sound => t!("Sound"),
+            SettingsCategory::Input => t!("Input"),
+            SettingsCategory::Shortcuts => t!("Shortcuts"),
+            SettingsCategory::Printers => t!("Printers"),
+            SettingsCategory::Power => t!("Power"),
+            SettingsCategory::Users => t!("Users"),
+            SettingsCategory::Restore => t!("Restore"),
         }
     }
 

@@ -1,0 +1,7 @@
+[package]
+name = "niwoe-i18n"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# The languages of NIWOE's own texts. Std only.

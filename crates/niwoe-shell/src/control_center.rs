@@ -1,5 +1,6 @@
 //! Shared Control Center frame: sidebar navigation for settings and the Leiste page.
 //! Draw only on invalidation. Native symbols use the bounded shared artwork cache.
+use niwoe_i18n::{mark, t, tr};
 use niwoe_tokens::{ControlCenter, Controls, Spacing, Typography};
 use niwoe_ui::{
     effect::{symbol_icon, truncate_to_fit, Symbol},
@@ -70,8 +71,8 @@ pub(crate) const STORE_GROUPS: [Group; 2] = [
 /// The settings' navigation groups, in the order of the drafts.
 pub(crate) const GROUPS: [Group; 4] = [
     (
-        "DARSTELLUNG",
-        "Einstellungen · Darstellung",
+        mark!("APPEARANCE"),
+        mark!("Settings · Appearance"),
         &[
             Page::Settings(Category::Theme),
             Page::Settings(Category::Wallpaper),
@@ -80,16 +81,16 @@ pub(crate) const GROUPS: [Group; 4] = [
         ],
     ),
     (
-        "PROGRAMME",
-        "Einstellungen · Programme",
+        mark!("APPS"),
+        mark!("Settings · Apps"),
         &[
             Page::Settings(Category::DefaultApps),
             Page::Settings(Category::Workspaces),
         ],
     ),
     (
-        "GERÄTE",
-        "Einstellungen · Geräte",
+        mark!("DEVICES"),
+        mark!("Settings · Devices"),
         &[
             Page::Settings(Category::Display),
             Page::Settings(Category::Network),
@@ -101,8 +102,8 @@ pub(crate) const GROUPS: [Group; 4] = [
         ],
     ),
     (
-        "SYSTEM",
-        "Einstellungen · System",
+        mark!("SYSTEM"),
+        mark!("Settings · System"),
         &[
             Page::Settings(Category::Power),
             Page::Settings(Category::Users),
@@ -122,7 +123,7 @@ impl Page {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Settings(category) => category.label(),
-            Self::Panel => "Leiste",
+            Self::Panel => t!("Panel"),
             Self::Store(section) => section.label(),
         }
     }
@@ -204,7 +205,7 @@ pub(crate) fn place_line(page: Page) -> &'static str {
     groups(page.area())
         .iter()
         .find(|(_, _, pages)| pages.contains(&page))
-        .map_or("", |(_, name, _)| name)
+        .map_or("", |(_, name, _)| tr(name))
 }
 
 /// A heading or an entry of the navigation, with its place.
@@ -220,7 +221,7 @@ fn slots(height: u32, area: Area) -> Vec<Slot> {
         .iter()
         .map(|(label, _, pages)| {
             let shown: Vec<Page> = pages.iter().copied().filter(|p| p.available()).collect();
-            (*label, shown)
+            (tr(label), shown)
         })
         .filter(|(_, pages)| !pages.is_empty())
         .collect();

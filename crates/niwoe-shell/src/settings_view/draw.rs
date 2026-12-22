@@ -65,8 +65,8 @@ pub(crate) fn draw_widget_page(
 fn printer_service_message(service: PrinterServiceState) -> &'static str {
     match service {
         PrinterServiceState::Running => "",
-        PrinterServiceState::Stopped => "Der CUPS-Druckdienst läuft nicht.",
-        PrinterServiceState::Unavailable => "Der Druckstatus konnte nicht gelesen werden.",
+        PrinterServiceState::Stopped => t!("The CUPS print service is not running."),
+        PrinterServiceState::Unavailable => t!("The print status could not be read."),
     }
 }
 

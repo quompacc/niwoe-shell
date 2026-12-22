@@ -19,9 +19,9 @@ fn build_printers_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     };
     let status = settings_text_row(
         match snapshot.service {
-            PrinterServiceState::Running => "Druckdienst aktiv",
-            PrinterServiceState::Stopped => "Druckdienst nicht aktiv",
-            PrinterServiceState::Unavailable => "Druckstatus nicht verfügbar",
+            PrinterServiceState::Running => t!("Print service running"),
+            PrinterServiceState::Stopped => t!("Print service stopped"),
+            PrinterServiceState::Unavailable => t!("Print status unavailable"),
         },
         if snapshot.service == PrinterServiceState::Running {
             format!(
@@ -30,10 +30,14 @@ fn build_printers_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                     provider_count_label(
                         snapshot.printers.len().min(PRINTER_DEFAULT_IDS.len()),
                         snapshot.printers.len(),
-                        "Drucker",
+                        if snapshot.printers.len() == 1 {
+ t!("printer##count")
+ } else {
+ t!("printers##count")
+ },
                     )
                 } else {
-                    "Druckerliste nicht verfügbar".into()
+                    t!("Printer list unavailable").into()
                 },
                 printer_job_count_label(snapshot.job_count)
             )
@@ -47,10 +51,10 @@ fn build_printers_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         None,
         ctx.pal,
     );
-    let mut rows = vec![with_button(status, "printer-search", "Neu suchen", false)];
+    let mut rows = vec![with_button(status, "printer-search", t!("Search again"), false)];
     if running {
         let default = settings_text_row(
-            "Standard-Drucker",
+            t!("Default printer"),
             printer_default_text(snapshot),
             text_w,
             None,
@@ -62,20 +66,20 @@ fn build_printers_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         rows.push(with_button(
             default,
             "printer-test",
-            "Testseite drucken",
+            t!("Print test page"),
             snapshot.default_printer.is_none() || snapshot.notice == PrinterNotice::TestSending,
         ));
         if snapshot.printers.is_empty() {
             rows.push(settings_text_row(
                 if snapshot.list_available {
-                    "Kein Drucker gefunden"
+                    t!("No printer found")
                 } else {
-                    "Druckerliste nicht verfügbar"
+                    t!("Printer list unavailable")
                 },
                 if snapshot.list_available {
-                    "Netzwerkdrucker erscheinen von selbst, sobald sie eingeschaltet sind."
+                    t!("Network printers appear by themselves once they are switched on.")
                 } else {
-                    "Die Liste der Drucker konnte nicht gelesen werden."
+                    t!("The list of printers could not be read.")
                 },
                 row_w,
                 None,
@@ -103,8 +107,8 @@ fn build_printers_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Drucker",
-        "Drucker im Netz sind ohne Einrichtung bereit. Zum Festlegen des Standards auswählen.",
+        t!("Printers"),
+        t!("Network printers are ready without setup. Select one to make it the default."),
         Box::new(Container::column(c.option_gap, rows)),
     )
 }
@@ -112,15 +116,15 @@ fn build_printers_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
 /// The default printer, or what the last button press came to.
 fn printer_default_text(snapshot: &PrinterSnapshot) -> String {
     match snapshot.notice {
-        PrinterNotice::TestSending => return "Testseite wird gesendet …".into(),
-        PrinterNotice::TestSent => return "Testseite an den Drucker übergeben".into(),
-        PrinterNotice::TestFailed => return "Testseite konnte nicht gedruckt werden".into(),
-        PrinterNotice::DefaultFailed => return "Standard konnte nicht gespeichert werden".into(),
+        PrinterNotice::TestSending => return t!("Sending the test page …").into(),
+        PrinterNotice::TestSent => return t!("Test page handed to the printer").into(),
+        PrinterNotice::TestFailed => return t!("The test page could not be printed").into(),
+        PrinterNotice::DefaultFailed => return t!("The default could not be saved").into(),
         PrinterNotice::None => {}
     }
     match &snapshot.default_printer {
         Some(name) => name.replace('_', " "),
-        None if snapshot.default_available => "Noch keiner gewählt".into(),
-        None => "Standard-Drucker nicht verfügbar".into(),
+        None if snapshot.default_available => t!("None chosen yet").into(),
+        None => t!("Default printer unavailable").into(),
     }
 }

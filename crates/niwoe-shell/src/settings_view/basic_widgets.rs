@@ -17,7 +17,7 @@ pub(crate) struct SettingsHeader {
 
 impl SettingsHeader {
     fn new(width: i32, place: &'static str, title: &'static str, query: &str, border: Color) -> Self {
-        Self::with_search(width, (place, title), (query, "Einstellungen suchen"), border)
+        Self::with_search(width, (place, title), (query, t!("Search settings")), border)
     }
 
     pub(crate) fn with_search(

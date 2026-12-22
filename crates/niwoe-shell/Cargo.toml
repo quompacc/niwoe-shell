@@ -21,6 +21,7 @@ niwoe-ui = { path = "../niwoe-ui" }
 niwoe-mime = { path = "../niwoe-mime" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-icons = { path = "../niwoe-icons" }
+niwoe-i18n = { path = "../niwoe-i18n" }
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 niwoe-wallpaper = { path = "../niwoe-wallpaper" }

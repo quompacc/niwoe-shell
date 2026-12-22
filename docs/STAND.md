@@ -58,6 +58,13 @@ Zwischenablage (ohne Passwörter), Barrierefreiheit.
 - **Flatpak, Vorgabe des Nutzers:** ergänzt, was Void nicht hat. Void bleibt
   erste Wahl; Flathub nur nach Zustimmung im Store und gekennzeichnet.
 
+- **Mehrsprachigkeit (begonnen):** Crate `niwoe-i18n`, nur Standardbibliothek.
+  Englisch steht im Code (`t!("…")`), Deutsch in `crates/niwoe-i18n/de.tsv`;
+  Tests finden fehlende und überflüssige Zeilen. Muster: Seite „Drucker“ und die
+  Navigation der Einstellungen. Bis alles umgestellt ist, ruft kein Programm
+  `init` auf, NIWOE bleibt also ganz deutsch. Danach: `[general] language`,
+  Seite in den Einstellungen, Installer, polkit-Texte.
+
 ## Farben inaktiver Fenster, Symbole im Store (22.12.2026, Version 0.5.6)
 
 Beim Aufnehmen der Videos in 4K gefunden und behoben, in einer Wegwerf-VM

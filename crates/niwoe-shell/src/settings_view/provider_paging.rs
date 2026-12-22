@@ -63,7 +63,7 @@ fn provider_navigation(
 
 fn provider_count_label(count: usize, total: usize, label: &str) -> String {
     if count < total {
-        format!("{count} von {total} {label}")
+        t!("{count} of {total} {label}", count = count, total = total, label = label)
     } else {
         format!("{count} {label}")
     }
@@ -81,9 +81,9 @@ fn network_count_label(count: usize, total: Option<usize>, wifi: bool) -> String
 
 fn printer_job_count_label(count: Option<usize>) -> String {
     match count {
-        Some(1) => "1 Druckauftrag".into(),
-        Some(count) => format!("{count} Druckaufträge"),
-        None => "Druckaufträge nicht verfügbar".into(),
+        Some(1) => t!("1 print job").into(),
+        Some(count) => t!("{count} print jobs", count = count),
+        None => t!("Print jobs unavailable").into(),
     }
 }
 

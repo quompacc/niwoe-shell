@@ -66,24 +66,24 @@ fn printer_device_row(
 ) -> Box<dyn Widget> {
     // Translate only known CUPS states; retain an unknown diagnostic from the provider.
     let status = if printer.status == "is idle" {
-        "Warteschlange im Leerlauf"
+        t!("Idle")
     } else if printer.status.starts_with("is printing") {
-        "Druckt"
+        t!("Printing")
     } else if !printer.enabled {
-        "Warteschlange deaktiviert"
+        t!("Queue disabled")
     } else if printer.status.is_empty() {
-        "Status unbekannt"
+        t!("Status unknown")
     } else {
         &printer.status
     };
     let accepting = match printer.accepting {
-        Some(true) => "Nimmt Aufträge an",
-        Some(false) => "Nimmt keine Aufträge an",
-        None => "Auftragsannahme unbekannt",
+        Some(true) => t!("Accepts jobs"),
+        Some(false) => t!("Rejects jobs"),
+        None => t!("Job acceptance unknown"),
     };
     let detail = match (printer.discovered, printer.is_default) {
-        (true, true) => "Im Netz gefunden · Standard".into(),
-        (true, false) => "Im Netz gefunden · Als Standard verwenden".into(),
+        (true, true) => t!("Found in the network · Default").into(),
+        (true, false) => t!("Found in the network · Use as default").into(),
         (false, _) => format!(
             "{status} · {accepting} · {}",
             printer_job_count_label(printer.job_count)

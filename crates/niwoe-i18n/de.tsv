@@ -1,0 +1,65 @@
+# English<TAB>German, sorted. See src/lib.rs for the rules.
+1 print job	1 Druckauftrag
+APPEARANCE	DARSTELLUNG
+APPS	PROGRAMME
+About	Übersicht
+Accepts jobs	Nimmt Aufträge an
+Appearance	Design
+Background	Hintergrund
+Bluetooth	Bluetooth
+DEVICES	GERÄTE
+Default apps	Standard-Apps
+Default printer	Standard-Drucker
+Default printer unavailable	Standard-Drucker nicht verfügbar
+Displays	Anzeige
+Esc back to the Hub	Esc zurück zum Hub
+Esc clears	Esc leert
+Found in the network · Default	Im Netz gefunden · Standard
+Found in the network · Use as default	Im Netz gefunden · Als Standard verwenden
+Hub	Hub
+Idle	Warteschlange im Leerlauf
+Input	Eingabe
+Job acceptance unknown	Auftragsannahme unbekannt
+Mouse pointer	Mauszeiger
+Network	Netzwerk
+Network printers appear by themselves once they are switched on.	Netzwerkdrucker erscheinen von selbst, sobald sie eingeschaltet sind.
+Network printers are ready without setup. Select one to make it the default.	Drucker im Netz sind ohne Einrichtung bereit. Zum Festlegen des Standards auswählen.
+No printer found	Kein Drucker gefunden
+None chosen yet	Noch keiner gewählt
+Panel	Leiste
+Pinned	Angeheftet
+Power	Energie
+Print jobs unavailable	Druckaufträge nicht verfügbar
+Print service running	Druckdienst aktiv
+Print service stopped	Druckdienst nicht aktiv
+Print status unavailable	Druckstatus nicht verfügbar
+Print test page	Testseite drucken
+Printer list unavailable	Druckerliste nicht verfügbar
+Printers	Drucker
+Printing	Druckt
+Queue disabled	Warteschlange deaktiviert
+Rejects jobs	Nimmt keine Aufträge an
+Restore	Wiederherstellung
+SYSTEM	SYSTEM
+Search again	Neu suchen
+Search settings	Einstellungen suchen
+Sending the test page …	Testseite wird gesendet …
+Settings · Appearance	Einstellungen · Darstellung
+Settings · Apps	Einstellungen · Programme
+Settings · Devices	Einstellungen · Geräte
+Settings · System	Einstellungen · System
+Shortcuts	Tastenkürzel
+Sound	Audio
+Status unknown	Status unbekannt
+Test page handed to the printer	Testseite an den Drucker übergeben
+The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
+The default could not be saved	Standard konnte nicht gespeichert werden
+The list of printers could not be read.	Die Liste der Drucker konnte nicht gelesen werden.
+The print status could not be read.	Der Druckstatus konnte nicht gelesen werden.
+The test page could not be printed	Testseite konnte nicht gedruckt werden
+Users	Benutzer
+Workspaces	Arbeitsbereiche
+printer##count	Drucker
+printers##count	Drucker
+{count} of {total} {label}	{count} von {total} {label}
+{count} print jobs	{count} Druckaufträge

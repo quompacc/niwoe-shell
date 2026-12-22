@@ -28,7 +28,22 @@ pub(super) fn snapshot(count: usize) -> PrinterSnapshot {
 }
 
 #[test]
-fn every_printer_and_both_buttons_are_reachable_on_both_sizes() {
+fn every_printer_and_both_buttons_are_reachable_in_every_language() {
+    for language in niwoe_i18n::Language::ALL {
+        niwoe_i18n::with_language(language, || check_page(language.code()));
+    }
+    assert_eq!(
+        action_for_id("printer-test"),
+        Some(WidgetAction::PrintTestPage)
+    );
+    assert_eq!(
+        action_for_id("printer-search"),
+        Some(WidgetAction::SearchPrinters)
+    );
+}
+
+/// The page in the current language, on both sizes and in both modes.
+fn check_page(language: &str) {
     let dir = std::env::var("NIWOE_SETTINGS_PREVIEW").ok();
     for (mode, config) in [
         ("dark", ThemeConfig::default()),
@@ -59,17 +74,9 @@ fn every_printer_and_both_buttons_are_reachable_on_both_sizes() {
             assert!(has("printer-test") && has("printer-search"));
             if let Some(dir) = &dir {
                 super::about_tests::paint(root.as_ref(), width, height, &config)
-                    .save_png(format!("{dir}/printers-{mode}-{width}.png"))
+                    .save_png(format!("{dir}/printers-{language}-{mode}-{width}.png"))
                     .unwrap();
             }
         }
     }
-    assert_eq!(
-        action_for_id("printer-test"),
-        Some(WidgetAction::PrintTestPage)
-    );
-    assert_eq!(
-        action_for_id("printer-search"),
-        Some(WidgetAction::SearchPrinters)
-    );
 }
