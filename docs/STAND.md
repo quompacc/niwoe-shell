@@ -18,7 +18,7 @@ gesehen (außer wo genannt), nicht auf echter Hardware:
 - **Veröffentlicht** am 22.12.2026 in der öffentlichen Paketquelle. Die Abfrage
   von dort aus einer VM steht noch aus; die letzte ISO enthält 0.5.5.
 - **Vorstellungsfilm** mit Konzept und Musik: niwoe-os `VIDEOS.md`. Bild vom
-  Nutzer für gut befunden, Musik neu gemacht (Urteil steht aus).
+  Nutzer für gut befunden, Musik düster nach seiner Wahl „Tiefer Grund“ (Filmfassung: Urteil steht aus).
 - **Projektseite** aktualisiert: Store, Dateidialog, Wiederherstellung, Fahrplan.
 
 ## Snapshots in Oberfläche und Startmenü (22.12.2026, Version 0.5.5)
