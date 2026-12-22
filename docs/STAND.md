@@ -245,10 +245,18 @@ Entscheidungen des Nutzers:
   nur auf dem Hauptmonitor (Vorschlag, kein Widerspruch).
 - Der Installer erkennt NVIDIA-Karten und bietet den Treiber **per Auswahl**
   an (unfrei, Voids offizielles Zusatz-Repo).
+- Der Treiber liegt auf der ISO. Empfohlen, aber nicht vorausgewählt;
+  daneben der freie Treiber.
+- Verschlüsselung: LUKS2, eigenes unverschlüsseltes `/boot`, Abfrage im
+  Startbild mit der gewählten Tastatur. Bekannter Nachteil: Der Kernel ist
+  gegen Austausch am Gerät nicht geschützt; ältere Kernel müssen für
+  Sicherungspunkte bleiben.
 
 Befund im Code (`a09002e`): Die Shell legt nur eine Leiste und einen
 Hintergrund an, und kein Programm außer dem Bildschirmfoto-Werkzeug beachtet
 die Skalierung; über 100 % vergrößert niri das Bild, es wird unscharf.
+
+Schritt 2 (Zweig `hidpi`) ist seit `c84888a` in main.
 
 Reihenfolge: ISO und Installation in der VM; scharfe Darstellung und mehrere
 Monitore (Zweig `hidpi`); gezielter Audit des Neuen seit dem 19.12.2026;
