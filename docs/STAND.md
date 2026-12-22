@@ -277,8 +277,15 @@ lesend; Funde im Code nachgeprüft):
 - Installer (`niwoe-os`): vergessene Änderungen an einer anderen Platte,
   GRUB-Ziel beim BIOS-Start, `crypttab`; siehe dort `PLAN.md`.
 
-Offen: Alte Kernel auf eigenem `/boot` räumt noch kein Programm auf (Regel in
-`niwoe-os/PLAN.md`); ist es voll, melden Updates `boot-full` und enden.
+Alte Kernel entfernt `niwoe-pkgd` seit `e7c0c6a` selbst (Regeln in
+`update-dienst.md`; mit Voids `vkpurge` im Container geprüft).
+
+**Kernel und Aktualität von Void** (22.12.2026 abgefragt): `linux` ist
+6.18.70, die Langzeitreihe, einen Tag alt oder jünger; `linux-mainline` ist
+7.3.10, `linux7.4` ist da. Void hält sich als Vorgabe an die Langzeitreihe.
+Zurück liegen u. a. glibc (2.41, aktuell 2.44) und gcc 14. Ob NIWOE den
+neuesten Kernel zur Wahl anbietet, entscheidet der Nutzer.
+
 Geprüft sind die Korrekturen mit Tests, nicht auf echter Hardware.
 
 **Nächster Schritt:** neue ISO mit allen Korrekturen, dann Live-Test vom
