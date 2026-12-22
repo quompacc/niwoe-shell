@@ -60,6 +60,10 @@ Zwischenablage (ohne Passwörter), Barrierefreiheit.
 - **Flatpak, Vorgabe des Nutzers:** ergänzt, was Void nicht hat. Void bleibt
   erste Wahl; Flathub nur nach Zustimmung im Store und gekennzeichnet.
 
+- **Seite „Leiste“ abgeschnitten (vom Nutzer gemeldet, behoben,
+  unveröffentlicht):** Auf skalierten Bildschirmen (125 % und mehr) lagen
+  „Früher“, „Später“, „Abbrechen“ und „Speichern“ außerhalb des Fensters.
+  Bei 150 % als Testbild gesehen, nicht in der Sitzung.
 - **Mehrsprachigkeit (gebaut, unveröffentlicht):** Deutsch und Englisch in allen
   Programmen. Crate `niwoe-i18n`, nur Standardbibliothek: Englisch steht im Code
   (`t!("…")`), Deutsch in `crates/niwoe-i18n/de.tsv`, der Store-Katalog auf

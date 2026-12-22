@@ -109,8 +109,10 @@ fn preview_y() -> i32 {
     control(C.canvas_min_width, C.canvas_min_height, 9).y + C.panel_module_height + S.xxl * 2
 }
 
+/// `size` is the page's logical size; `pm` counts device pixels.
 fn native_control(
     pm: &mut tiny_skia::PixmapMut<'_>,
+    size: (u32, u32),
     state: &PanelUi,
     index: usize,
     text: &str,
@@ -118,7 +120,7 @@ fn native_control(
 ) {
     super::frame::control(
         pm,
-        control(pm.width(), pm.height(), index),
+        control(size.0, size.1, index),
         text,
         super::frame::ControlState {
             enabled: enabled(state, index),
@@ -132,6 +134,7 @@ fn native_control(
 
 fn draw_module(
     pm: &mut tiny_skia::PixmapMut<'_>,
+    size: (u32, u32),
     state: &PanelUi,
     row: usize,
     config: &niwoe_config::ThemeConfig,
@@ -140,7 +143,7 @@ fn draw_module(
     let module = MODULES[row];
     let position = state.draft.iter().position(|entry| *entry == module);
     let index = row * 3;
-    let area = control(pm.width(), pm.height(), index);
+    let area = control(size.0, size.1, index);
     fill(
         pm,
         area,
@@ -201,8 +204,8 @@ fn draw_module(
     if enabled(state, index) && state.focus == index {
         paint_focus(pm, area, p.border_focus(), Radius::DEFAULT.sm);
     }
-    native_control(pm, state, index + 1, t!("Earlier"), config);
-    native_control(pm, state, index + 2, t!("Later"), config);
+    native_control(pm, size, state, index + 1, t!("Earlier"), config);
+    native_control(pm, size, state, index + 2, t!("Later"), config);
 }
 
 pub(crate) fn draw(
@@ -249,7 +252,7 @@ pub(crate) fn draw(
         p.text_dim,
     );
     for row in 0..MODULES.len() {
-        draw_module(&mut pm, state, row, config);
+        draw_module(&mut pm, (width, height), state, row, config);
     }
     let caption = if available as u32 > C.panel_preview_max_width {
         t!("PANEL PREVIEW · ACTUAL SIZE · SECTION")
@@ -303,8 +306,15 @@ pub(crate) fn draw(
         Typography::DEFAULT.caption_size as f32,
         if state.failed { p.error } else { p.text_dim },
     );
-    native_control(&mut pm, state, 12, t!("Save changes"), config);
-    native_control(&mut pm, state, 13, t!("Cancel"), config);
+    native_control(
+        &mut pm,
+        (width, height),
+        state,
+        12,
+        t!("Save changes"),
+        config,
+    );
+    native_control(&mut pm, (width, height), state, 13, t!("Cancel"), config);
     for (rgba, bgra) in image
         .data()
         .as_chunks::<4>()
