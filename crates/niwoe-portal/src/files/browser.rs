@@ -462,8 +462,14 @@ impl Browser {
     /// What the main button gives: the chosen files (folders are entered
     /// when one alone is chosen); for a folder dialog the chosen folder
     /// or, with none, the open one.
+    ///
+    /// While the folder is read (again) the choice is not known, and the
+    /// open folder must not stand in for the chosen one.
     pub fn accept(&self) -> Outcome {
         if self.folders_only {
+            if self.loading {
+                return Outcome::Nothing;
+            }
             let dirs: Vec<PathBuf> = self.chosen().map(|e| e.path_in(&self.dir)).collect();
             return if dirs.is_empty() {
                 Outcome::Choose(vec![self.dir.clone()])

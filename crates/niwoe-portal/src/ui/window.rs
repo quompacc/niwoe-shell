@@ -5,6 +5,7 @@
 //! it shows and does lives in [`Dialog`].
 
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use niwoe_scene::Style;
 use niwoe_sys::hidpi::SurfaceScale;
@@ -67,7 +68,23 @@ pub struct Window {
     pub dirty: bool,
     /// The parent is set after the first frame (see [`Window::open`]).
     parent_later: bool,
+    /// When the first frame went out.
+    shown_at: Option<Instant>,
 }
+
+/// Input counts only after the dialog was on screen this long: a program
+/// can open it while the user types or clicks elsewhere, and that Enter or
+/// click must not hand out files.
+const INPUT_GRACE: Duration = Duration::from_millis(400);
+
+fn accepts_input(shown_at: Option<Instant>, now: Instant) -> bool {
+    shown_at.is_some_and(|shown| now.saturating_duration_since(shown) >= INPUT_GRACE)
+}
+
+/// Longest title and parent handle passed on: a Wayland message holds
+/// 4096 bytes, and a longer one ends the connection.
+const MAX_TITLE: usize = 512;
+const MAX_HANDLE: usize = 1024;
 
 impl Window {
     /// `host`: the asking window as niri sees it; `start`: the folder to
@@ -116,7 +133,7 @@ impl Window {
         };
         let parent_now = host.is_none_or(|h| h.width >= want_w as f64);
         let imported = match (&ask.parent, wl.importer.as_ref()) {
-            (Parent::Wayland(handle), Some(importer)) => {
+            (Parent::Wayland(handle), Some(importer)) if handle.len() <= MAX_HANDLE => {
                 let imported = importer.import_toplevel(handle.clone(), qh, id);
                 if parent_now {
                     imported.set_parent_of(&surface);
@@ -190,6 +207,7 @@ impl Window {
             names: Names::default(),
             dirty: true,
             parent_later: !parent_now,
+            shown_at: None,
         }
     }
 
@@ -207,6 +225,10 @@ impl Window {
         if let Some(reply) = self.reply.take() {
             let _ = reply.send(answer);
         }
+    }
+
+    pub fn accepts_input(&self) -> bool {
+        accepts_input(self.shown_at, Instant::now())
     }
 
     pub fn destroy(mut self) {
@@ -351,6 +373,7 @@ impl Window {
         self.surface.damage_buffer(0, 0, w as i32, h as i32);
         self.surface.commit();
         self.dirty = false;
+        self.shown_at.get_or_insert_with(Instant::now);
         if std::mem::take(&mut self.parent_later) {
             if let Some(imported) = self.imported.as_ref() {
                 imported.set_parent_of(&self.surface);
@@ -381,7 +404,14 @@ impl Window {
 fn title_of(ask: &Ask) -> String {
     let title = ask.title.trim();
     if !title.is_empty() {
-        return title.to_owned();
+        return title
+            .chars()
+            .filter(|c| !c.is_control())
+            .scan(0, |len, c| {
+                *len += c.len_utf8();
+                (*len <= MAX_TITLE).then_some(c)
+            })
+            .collect();
     }
     match ask.kind {
         Kind::Open if ask.options.directory => "Ordner wählen",

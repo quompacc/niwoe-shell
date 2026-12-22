@@ -11,7 +11,7 @@ use super::dialog::{Action, Dialog, Purpose};
 use super::dialog_keys::{Key, Mods};
 use super::hold::wrap;
 use super::layout::Rect;
-use super::save::answer;
+use super::save::{answer, taken};
 use crate::files::name;
 
 const D: FileDialog = FileDialog::DEFAULT;
@@ -91,10 +91,10 @@ impl Confirm {
         let mut keep = Vec::with_capacity(names.len());
         for n in names {
             let path = dir.join(n);
-            if path.exists() {
+            if taken(&path) {
                 // Free also against the names given before.
                 let free = name::keep_both(n, |c| {
-                    dir.join(c).exists() || keep.iter().any(|k: &PathBuf| k.ends_with(c))
+                    taken(&dir.join(c)) || keep.iter().any(|k: &PathBuf| k.ends_with(c))
                 });
                 keep.push(dir.join(free));
             } else {
@@ -108,7 +108,7 @@ impl Confirm {
         };
         let mut c = Confirm::new(
             title,
-            match names.iter().find(|n| dir.join(n).exists()) {
+            match names.iter().find(|n| taken(&dir.join(n))) {
                 Some(one) if clash == 1 => format!("„{one}“ gibt es in „{place}“ schon."),
                 _ => format!("{clash} von {} gibt es in „{place}“ schon.", names.len()),
             },

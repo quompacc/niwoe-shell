@@ -58,7 +58,7 @@ impl Dialog {
                     .files
                     .iter()
                     .map(|b| String::from_utf8_lossy(b).into_owned())
-                    .filter(|n| !n.is_empty() && !n.contains('/'))
+                    .filter(|n| !matches!(n.as_str(), "" | "." | "..") && !n.contains('/'))
                     .collect(),
             )
         } else {
@@ -409,17 +409,17 @@ impl Dialog {
                     // A folder's name: go in, as GTK does.
                     return self.go(path);
                 }
-                if !path.exists() {
+                if !taken(&path) {
                     return answer(&[path]);
                 }
                 let existing = self.browser.entries.iter().find(|e| *e.name == *typed);
                 let facts = existing.map(|e| (e.amount.to_string(), e.date.to_string()));
-                let keep = name::keep_both(&typed, |n| dir.join(n).exists());
+                let keep = name::keep_both(&typed, |n| taken(&dir.join(n)));
                 let place = place_name(&dir, &self.home);
                 self.confirm = Some(Confirm::single(&typed, &place, facts, &dir, &keep));
             }
             Purpose::SaveMany(names) => {
-                let clash: Vec<&String> = names.iter().filter(|n| dir.join(n).exists()).collect();
+                let clash: Vec<&String> = names.iter().filter(|n| taken(&dir.join(n))).collect();
                 if clash.is_empty() {
                     let paths: Vec<PathBuf> = names.iter().map(|n| dir.join(n)).collect();
                     return answer(&paths);
@@ -432,6 +432,12 @@ impl Dialog {
         self.relayout();
         Action::Redraw
     }
+}
+
+/// Something has this name, also a link that leads nowhere: writing to it
+/// would create the file it names.
+pub fn taken(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
 }
 
 /// The answer with these files.

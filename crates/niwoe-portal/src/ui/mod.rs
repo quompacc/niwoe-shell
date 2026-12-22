@@ -368,7 +368,9 @@ impl Ui {
         let mods = self.keyboard.mods();
         let mut action = Action::None;
         self.with_window(Some(id), |w, _, _| {
-            action = if pressed {
+            action = if !w.accepts_input() {
+                Action::None
+            } else if pressed {
                 w.dialog.press(x, y, time, mods.ctrl, mods.shift)
             } else {
                 w.dialog.release(x, y)
@@ -432,7 +434,11 @@ impl Ui {
     fn dispatch_key(&mut self, id: u32, key: dialog_keys::Key, text: &str) {
         let mods = self.keyboard.mods();
         let mut action = Action::None;
-        self.with_window(Some(id), |w, _, _| action = w.dialog.key(key, mods, text));
+        self.with_window(Some(id), |w, _, _| {
+            if w.accepts_input() {
+                action = w.dialog.key(key, mods, text);
+            }
+        });
         if let Action::Answer(Answer::Cancelled) = action {
             tracing::info!(id, "Escape: cancelled");
         }

@@ -5,6 +5,8 @@
 //! tag, a new one a `<bookmark>` block before `</xbel>`; everything else
 //! stays byte for byte. Written to a new file and renamed over the old.
 
+use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 /// Recent files shown at most.
@@ -175,7 +177,12 @@ pub fn note(file: &Path, paths: &[(String, String)], app: &str) -> std::io::Resu
     } else {
         app
     };
-    let mut text = std::fs::read_to_string(file).ok();
+    let mut text = match std::fs::read_to_string(file) {
+        Ok(text) => Some(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        // Unreadable is not empty: the list is left as it is.
+        Err(e) => return Err(e),
+    };
     for (href, mime) in paths {
         text = Some(add(text.as_deref(), href, mime, app, exec, &now));
     }
@@ -184,7 +191,14 @@ pub fn note(file: &Path, paths: &[(String, String)], app: &str) -> std::io::Resu
         std::fs::create_dir_all(dir)?;
     }
     let tmp = file.with_extension("xbel.niwoe-neu");
-    std::fs::write(&tmp, text)?;
+    // The list tells what the user worked on; only they may read it.
+    let _ = std::fs::remove_file(&tmp);
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&tmp)?
+        .write_all(text.as_bytes())?;
     std::fs::rename(&tmp, file)
 }
 

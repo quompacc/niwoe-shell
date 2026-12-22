@@ -232,7 +232,7 @@ impl Dialog {
             Purpose::SaveMany(names) => {
                 f.files = names
                     .iter()
-                    .map(|n| (n.clone(), dir.join(n).exists()))
+                    .map(|n| (n.clone(), super::save::taken(&dir.join(n))))
                     .collect();
                 let clash = f.files.iter().filter(|(_, c)| *c).count();
                 if clash > 0 {

@@ -147,6 +147,10 @@ fn a_folder_dialog_shows_folders_and_answers_the_open_one() {
     assert_eq!(b.accept(), Outcome::Choose(vec!["/home/ed".into()]));
     b.click(0, false, false);
     assert_eq!(b.accept(), Outcome::Choose(vec!["/home/ed/Archiv".into()]));
+    // Read again: the choice comes back with the listing. Until then the
+    // open folder is no answer.
+    b.reload();
+    assert_eq!(b.accept(), Outcome::Nothing);
 }
 
 #[test]
