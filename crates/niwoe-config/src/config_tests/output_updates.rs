@@ -275,3 +275,20 @@ transform = "garbage"
         Some("garbage".to_string())
     );
 }
+
+#[test]
+fn a_saved_position_replaces_auto_and_is_read_back() {
+    let new = super::set_output_key_in_toml("", "DP-1", "position", "{ x = 2560, y = -10 }");
+    let both = super::set_output_key_in_toml(&new, "DP-2", "scale", "1.5");
+    let both = super::set_output_key_in_toml(&both, "DP-2", "position", "{ x = 0, y = 0 }");
+    assert_eq!(both.matches("position").count(), 2, "{both}");
+    let path = unique_test_path("outputs-saved-position.toml");
+    write(&path, &both);
+    let config = NiwoeConfig::load_from(&path).expect("outputs parse");
+    for (name, x, y) in [("DP-1", 2560, -10), ("DP-2", 0, 0)] {
+        assert_eq!(
+            output_by_name(&config, name).position,
+            OutputPositionConfig::Coord { x, y }
+        );
+    }
+}

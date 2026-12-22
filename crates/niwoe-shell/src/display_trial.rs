@@ -3,13 +3,13 @@
 //! The 15 s preview of a monitor change lives in the shell's memory. If the
 //! shell dies during it, niri would keep the previewed mode (possibly a
 //! black screen) until its config next changes. So while a preview runs,
-//! the setup it replaced is written to `$XDG_RUNTIME_DIR/niwoe/display-trial`;
+//! the setup of all outputs before it is written to `$XDG_RUNTIME_DIR/niwoe/display-trial`;
 //! "Behalten" or "Zurücknehmen" remove the file, and a shell that finds it
 //! at start puts that setup back.
 
 use std::path::PathBuf;
 
-use crate::display_settings::OutputSetup;
+use crate::display_settings::{OutputSetup, Setups};
 
 const FILE_NAME: &str = "display-trial";
 
@@ -20,7 +20,14 @@ fn path() -> Option<PathBuf> {
         .then(|| runtime.join("niwoe").join(FILE_NAME))
 }
 
-fn encode(output: &str, setup: &OutputSetup) -> String {
+fn encode(setups: &Setups) -> String {
+    let outputs = setups
+        .iter()
+        .map(|(output, setup)| encode_one(output, setup));
+    serde_json::Value::Array(outputs.collect()).to_string()
+}
+
+fn encode_one(output: &str, setup: &OutputSetup) -> serde_json::Value {
     serde_json::json!({
         "output": output,
         "mode": setup.mode.map(|(width, height, millihz)| [
@@ -30,12 +37,16 @@ fn encode(output: &str, setup: &OutputSetup) -> String {
         ]),
         "scale": setup.scale,
         "transform": serde_json::to_value(setup.transform).unwrap_or_default(),
+        "position": setup.position,
     })
-    .to_string()
 }
 
-fn decode(text: &str) -> Option<(String, OutputSetup)> {
+fn decode(text: &str) -> Option<Setups> {
     let value: serde_json::Value = serde_json::from_str(text).ok()?;
+    value.as_array()?.iter().map(decode_one).collect()
+}
+
+fn decode_one(value: &serde_json::Value) -> Option<(String, OutputSetup)> {
     let output = value.get("output")?.as_str()?.to_string();
     let mode = match value.get("mode")? {
         serde_json::Value::Null => None,
@@ -51,22 +62,24 @@ fn decode(text: &str) -> Option<(String, OutputSetup)> {
     };
     let scale = value.get("scale")?.as_f64()?;
     let transform = serde_json::from_value(value.get("transform")?.clone()).ok()?;
+    let position = serde_json::from_value(value.get("position")?.clone()).ok()?;
     Some((
         output,
         OutputSetup {
             mode,
             scale,
             transform,
+            position,
         },
     ))
 }
 
-/// A preview of `output` started; `previous` is what undoes it.
-pub(crate) fn remember(output: &str, previous: &OutputSetup) {
+/// A preview started; `previous` is what undoes it.
+pub(crate) fn remember(previous: &Setups) {
     let Some(path) = path() else {
         return;
     };
-    let text = encode(output, previous);
+    let text = encode(previous);
     if let Err(error) = niwoe_config::atomic_file::write_atomic(&path, text.as_bytes(), 0o600) {
         tracing::warn!(
             "display preview not recorded at {}: {error}",
@@ -95,9 +108,9 @@ pub(crate) fn restore_after_crash() {
         return;
     };
     match decode(&text) {
-        Some((output, previous)) => match crate::display_settings::apply(&output, &previous) {
-            Ok(()) => tracing::warn!("output {output}: unconfirmed preview undone"),
-            Err(error) => tracing::warn!("output {output}: preview not undone: {error}"),
+        Some(previous) => match crate::display_settings::apply(&previous) {
+            Ok(()) => tracing::warn!("unconfirmed display preview undone"),
+            Err(error) => tracing::warn!("display preview not undone: {error}"),
         },
         None => tracing::warn!("{}: unreadable, ignored", path.display()),
     }
@@ -116,24 +129,24 @@ mod tests {
             mode: Some((2560, 1440, 143_912)),
             scale: 1.25,
             transform: Transform::Flipped270,
+            position: Some((-20, 1440)),
         };
-        let (output, back) = decode(&encode("DP-1", &setup)).unwrap();
-        assert_eq!(output, "DP-1");
-        assert_eq!(back, setup);
         let off = OutputSetup {
             mode: None,
             scale: 1.0,
             transform: Transform::Normal,
+            position: None,
         };
-        assert_eq!(decode(&encode("HDMI-A-1", &off)).unwrap().1, off);
+        let setups = vec![("DP-1".to_string(), setup), ("HDMI-A-1".to_string(), off)];
+        assert_eq!(decode(&encode(&setups)), Some(setups));
     }
 
     #[test]
     fn broken_files_are_rejected() {
         assert!(decode("").is_none());
-        assert!(decode("{\"output\":\"DP-1\"}").is_none());
+        assert!(decode("[{\"output\":\"DP-1\"}]").is_none());
         assert!(decode(
-            "{\"output\":\"DP-1\",\"mode\":[70000,1,1],\"scale\":1.0,\"transform\":\"Normal\"}"
+            "[{\"output\":\"DP-1\",\"mode\":[70000,1,1],\"scale\":1.0,\"transform\":\"Normal\",\"position\":null}]"
         )
         .is_none());
     }

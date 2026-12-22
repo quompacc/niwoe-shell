@@ -14,6 +14,11 @@ macro_rules! handle_launcher_pointer {
                 let (fitted_width, fitted_height) = $shell.launcher_fitted_size();
                 let (lw, lh) = (fitted_width as f64, fitted_height as f64);
                 if px < vx || px >= vx + lw || py < vy || py >= vy + lh {
+                    if matches!($event.kind, PointerEventKind::Release { .. })
+                        && $shell.settings.display_pages.drag.take().is_some()
+                    {
+                        $shell.draw_launcher($qh, RepaintReason::Pointer);
+                    }
                     if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
                         $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
                         // A bar button under the Hub acts on the same press.
@@ -198,6 +203,15 @@ macro_rules! handle_launcher_pointer {
                                 y: local_pos.1 as i32,
                             };
                             let path = niwoe_ui::hit_test(&layout, pos);
+                            let over = path
+                                .as_ref()
+                                .and_then(|path| {
+                                    crate::widget_traversal::find_widget_at_path(&*tree, path)
+                                })
+                                .and_then(|widget| widget.id());
+                            if $shell.drag_output($qh, &ev, over) {
+                                continue;
+                            }
                             let clicked_path = super::pointer_state::detect_click(
                                 $shell.settings.preview_widget_state.as_ref(),
                                 &ev,

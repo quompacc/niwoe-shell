@@ -289,6 +289,17 @@ impl NiwoeConfig {
         write_output_key(output_name, "scale", &literal, "scale");
     }
 
+    /// Set the place of one output, in logical pixels.
+    pub fn save_output_position(output_name: &str, x: i32, y: i32) {
+        let output_name = output_name.trim();
+        if output_name.is_empty() {
+            warn!("Refusing to save output position for empty output name");
+            return;
+        }
+        let literal = format!("{{ x = {x}, y = {y} }}");
+        write_output_key(output_name, "position", &literal, "position");
+    }
+
     /// Set the `transform` (rotation) for one output. `None` removes the key
     /// (back to normal orientation). Accepts "90"/"180"/"270"/"normal"/flips.
     pub fn save_output_transform(output_name: &str, transform: Option<&str>) {

@@ -316,7 +316,9 @@ fn set_output_key_in_toml(raw: &str, output_name: &str, key: &str, value_literal
         out.push('\n');
         out.push_str(&format!("[outputs.{:?}]\n", output_name));
         out.push_str("enabled = true\n");
-        out.push_str("position = \"auto\"\n");
+        if key != "position" {
+            out.push_str("position = \"auto\"\n");
+        }
         out.push_str(&key_line);
     }
 

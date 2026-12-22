@@ -70,6 +70,25 @@ const PINNED_ADD_IDS: [&str; 16] = [
     "pinned-add-app-14",
     "pinned-add-app-15",
 ];
+const DISPLAY_SELECT_IDS: [&str; DISPLAY_OUTPUT_MAX] = [
+    "display-select-0",
+    "display-select-1",
+    "display-select-2",
+    "display-select-3",
+    "display-select-4",
+    "display-select-5",
+    "display-select-6",
+    "display-select-7",
+    "display-select-8",
+    "display-select-9",
+    "display-select-10",
+    "display-select-11",
+    "display-select-12",
+    "display-select-13",
+    "display-select-14",
+    "display-select-15",
+];
+
 const DISPLAY_PRIMARY_IDS: [&str; 16] = [
     "display-primary-0",
     "display-primary-1",

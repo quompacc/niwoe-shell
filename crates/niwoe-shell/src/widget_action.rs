@@ -14,6 +14,7 @@ const PINNED_MOVE_DOWN_PREFIX: &str = "pinned-move-dn-";
 const PINNED_REMOVE_PREFIX: &str = "pinned-remove-";
 const PINNED_ADD_APP_PREFIX: &str = "pinned-add-app-";
 const DISPLAY_PRIMARY_PREFIX: &str = "display-primary-";
+const DISPLAY_SELECT_PREFIX: &str = "display-select-";
 const DISPLAY_SCALE_PREFIX: &str = "display-scale-";
 const DISPLAY_ROTATE_PREFIX: &str = "display-rotate-";
 const DISPLAY_MODE_TOGGLE_PREFIX: &str = "display-mode-toggle-";
@@ -73,6 +74,10 @@ pub(crate) enum WidgetAction {
     PinnedAddApp(usize),
     Workspace(crate::workspace_settings::PageAction),
     SetPrimaryOutput(usize),
+    /// Choose the output the display page changes.
+    SelectOutput(usize),
+    /// Put the chosen output on this side of the others.
+    ArrangeOutput(crate::output_layout::Side),
     CycleOutputScale(usize),
     CycleOutputTransform(usize),
     ToggleOutputModeDropdown(usize),
@@ -190,6 +195,7 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
         .or_else(|| {
             parse_indexed_action(id, DISPLAY_PRIMARY_PREFIX, WidgetAction::SetPrimaryOutput)
         })
+        .or_else(|| parse_indexed_action(id, DISPLAY_SELECT_PREFIX, WidgetAction::SelectOutput))
         .or_else(|| parse_indexed_action(id, DISPLAY_SCALE_PREFIX, WidgetAction::CycleOutputScale))
         .or_else(|| {
             parse_indexed_action(
@@ -312,6 +318,18 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "idle-timeout-off" => Some(WidgetAction::SetIdleTimeout(None)),
         "idle-lock-on" => Some(WidgetAction::SetLockOnIdle(true)),
         "idle-lock-off" => Some(WidgetAction::SetLockOnIdle(false)),
+        "display-side-left" => Some(WidgetAction::ArrangeOutput(
+            crate::output_layout::Side::Left,
+        )),
+        "display-side-right" => Some(WidgetAction::ArrangeOutput(
+            crate::output_layout::Side::Right,
+        )),
+        "display-side-above" => Some(WidgetAction::ArrangeOutput(
+            crate::output_layout::Side::Above,
+        )),
+        "display-side-below" => Some(WidgetAction::ArrangeOutput(
+            crate::output_layout::Side::Below,
+        )),
         "display-keep" => Some(WidgetAction::KeepOutputChange),
         "display-revert" => Some(WidgetAction::RevertOutputChange),
         "mute-toggle" => Some(WidgetAction::ToggleDefaultSinkMute),

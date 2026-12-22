@@ -39,6 +39,7 @@ mod notification_parts;
 mod notification_view;
 mod notifications;
 mod open_with;
+mod output_layout;
 mod output_scale;
 mod panel;
 mod panel_view;

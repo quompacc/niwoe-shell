@@ -18,7 +18,15 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     } else {
         let idx = ctx.display_pages.output.min(outputs - 1);
         let output = &ctx.output_workspaces[idx];
-        if outputs > 1 {
+        let expanded = ctx.display_mode_dropdown_open == Some(idx);
+        // The list of modes needs the room of the picture.
+        let map = !expanded && placed_outputs(ctx.output_workspaces).len() > 1;
+        if map {
+            rows.push(build_display_map(ctx, idx));
+            if ctx.display_trial_seconds.is_none() {
+                rows.push(display_sides(ctx, idx));
+            }
+        } else if outputs > 1 {
             rows.push(display_navigation(
                 row_w, idx, outputs, false, outputs, outputs,
             ));
@@ -64,18 +72,19 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         let subtitle = selected_display_mode(output)
             .map(display_mode_label)
             .unwrap_or_else(|| "Aktueller Modus nicht verfügbar".into());
-        rows.push(settings_text_row(
-            title,
-            subtitle,
-            row_w,
-            None,
-            false,
-            Some(Symbol::Monitor),
-            None,
-            ctx.pal,
-        ));
+        if !map {
+            rows.push(settings_text_row(
+                title,
+                subtitle,
+                row_w,
+                None,
+                false,
+                Some(Symbol::Monitor),
+                None,
+                ctx.pal,
+            ));
+        }
         let indices = display_mode_indices(output);
-        let expanded = ctx.display_mode_dropdown_open == Some(idx);
         let combo_label = selected_display_mode(output)
             .map(display_mode_label)
             .unwrap_or_else(|| "Keine Modi verfügbar".into());
@@ -190,7 +199,11 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         ctx.content_w,
         ctx.content_h,
         "Bildschirme",
-        "Bildschirm wählen und Auflösung, Skalierung oder Ausrichtung anpassen.",
+        if outputs > 1 {
+            "Zieh die Bildschirme so, wie sie auf dem Tisch stehen. Ein Klick wählt einen aus."
+        } else {
+            "Auflösung, Skalierung oder Ausrichtung anpassen."
+        },
         Box::new(Container::column(c.option_gap, rows)),
     )
 }

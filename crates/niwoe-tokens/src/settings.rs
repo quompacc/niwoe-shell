@@ -27,6 +27,9 @@ pub struct Settings {
     pub display_mode_height: i32,
     pub display_control_height: i32,
     pub display_control_gap: i32,
+    /// The picture of the monitors; lower when the window is small.
+    pub display_map_max_height: i32,
+    pub display_side_width: i32,
     pub sidebar_row_height: i32,
     pub sidebar_section_height: i32,
     pub sidebar_group_gap: i32,
@@ -87,6 +90,8 @@ impl Settings {
         display_mode_height: 64,
         display_control_height: 64,
         display_control_gap: 8,
+        display_map_max_height: 240,
+        display_side_width: 112,
         sidebar_row_height: crate::Controls::MIN_HEIGHT,
         sidebar_section_height: 18,
         sidebar_group_gap: crate::Spacing::DEFAULT.xs,

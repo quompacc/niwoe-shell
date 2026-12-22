@@ -55,6 +55,8 @@ impl NiwoeShell {
             | WidgetAction::BrowseWallpaper
             | WidgetAction::SetPrimaryOutput(_)
             | WidgetAction::CycleOutputScale(_)
+            | WidgetAction::SelectOutput(_)
+            | WidgetAction::ArrangeOutput(_)
             | WidgetAction::CycleOutputTransform(_)
             | WidgetAction::ToggleOutputModeDropdown(_)
             | WidgetAction::PageDisplay { .. }
@@ -178,6 +180,8 @@ impl NiwoeShell {
             | WidgetAction::BluetoothDevice(_) => self.dispatch_network_action(qh, action),
             WidgetAction::SetPrimaryOutput(_)
             | WidgetAction::CycleOutputScale(_)
+            | WidgetAction::SelectOutput(_)
+            | WidgetAction::ArrangeOutput(_)
             | WidgetAction::CycleOutputTransform(_)
             | WidgetAction::KeepOutputChange
             | WidgetAction::RevertOutputChange

@@ -3,6 +3,26 @@
 pub(crate) struct DisplayPages {
     pub output: usize,
     pub modes: usize,
+    pub drag: Option<DisplayDrag>,
+    /// Lets a test show the countdown.
+    #[cfg(test)]
+    pub trial_in_tests: Option<u64>,
+}
+
+/// A monitor being moved in the picture, by that many pixels.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DisplayDrag {
+    pub output: usize,
+    pub start: (i32, i32),
+    pub dx: i32,
+    pub dy: i32,
+}
+
+impl DisplayDrag {
+    /// More than a click with an unsteady hand.
+    pub(crate) fn moved(&self) -> bool {
+        self.dx.abs().max(self.dy.abs()) >= niwoe_tokens::Spacing::DEFAULT.xs
+    }
 }
 
 pub(crate) fn display_mode_page_size(content_height: u32) -> usize {

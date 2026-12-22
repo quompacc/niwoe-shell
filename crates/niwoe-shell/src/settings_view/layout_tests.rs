@@ -119,6 +119,7 @@ fn display_modes_keep_original_indices_and_all_targets_fit_every_page() {
                     DisplayPages {
                         output,
                         modes: page,
+                        ..Default::default()
                     },
                     None,
                 );
@@ -192,6 +193,7 @@ fn empty_display_snapshot_and_oversized_page_positions_are_safe() {
             DisplayPages {
                 output: usize::MAX,
                 modes: usize::MAX,
+                ..Default::default()
             },
             None,
         );
@@ -281,7 +283,7 @@ pub(super) static SHIPPED_SHORTCUTS: std::sync::LazyLock<crate::shortcuts::Short
     });
 
 #[allow(clippy::too_many_arguments)] // Fixture for the existing flat settings-state boundary.
-fn test_tree_with_display(
+pub(super) fn test_tree_with_display(
     width: u32,
     height: u32,
     category: SettingsCategory,
@@ -368,7 +370,7 @@ fn test_tree_with_config(
             lock_on_idle: true,
             input: &niwoe_config::InputConfig::default(),
             touchpad_present: false,
-            display_trial_seconds: None,
+            display_trial_seconds: display_pages.trial_in_tests,
             pinned_apps: &[],
             output_workspaces: outputs,
             display_mode_dropdown_open: dropdown,

@@ -21,8 +21,8 @@ pub use niri_ipc::state::EventStreamStatePart;
 use niri_ipc::{state::EventStreamState, Reply, Request, Response};
 pub use niri_ipc::{Action, Event, Window, WindowLayout, Workspace, WorkspaceReferenceArg};
 pub use niri_ipc::{
-    ConfiguredMode, LogicalOutput, Mode, ModeToSet, Output, OutputAction, OutputConfigChanged,
-    ScaleToSet, Transform,
+    ConfiguredMode, ConfiguredPosition, LogicalOutput, Mode, ModeToSet, Output, OutputAction,
+    OutputConfigChanged, PositionToSet, ScaleToSet, Transform,
 };
 
 /// How long one request may wait for niri to take or answer it. niri

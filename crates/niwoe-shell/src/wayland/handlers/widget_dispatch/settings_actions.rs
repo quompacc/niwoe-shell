@@ -220,6 +220,19 @@ impl NiwoeShell {
     fn dispatch_display_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {
             WidgetAction::SetPrimaryOutput(idx) => self.set_primary_output(qh, idx),
+            WidgetAction::SelectOutput(idx) => {
+                self.settings.display_pages = crate::settings_view::DisplayPages {
+                    output: idx,
+                    ..Default::default()
+                };
+                self.settings.display_mode_dropdown_open = None;
+                self.draw_launcher(qh, RepaintReason::Pointer);
+            }
+            WidgetAction::ArrangeOutput(side) => {
+                self.arrange_output(qh, self.settings.display_pages.output, |places, index| {
+                    crate::output_layout::beside(places, index, side)
+                });
+            }
             WidgetAction::CycleOutputScale(idx) => {
                 if let Some(output) = self.compositor.output_workspaces.get(idx) {
                     // Advance to the next scale in the cycle (wrap around).

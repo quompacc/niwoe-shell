@@ -524,6 +524,7 @@ include!("settings_view/network_device_widgets.rs");
 include!("settings_view/display_widgets.rs");
 include!("settings_view/display_controls.rs");
 include!("settings_view/display_paging.rs");
+include!("settings_view/display_map.rs");
 include!("settings_view/provider_paging.rs");
 include!("settings_view/navigation.rs");
 include!("settings_view/content_builders.rs");
@@ -552,6 +553,9 @@ mod provider_tests;
 #[cfg(test)]
 #[path = "settings_view/default_apps_tests.rs"]
 mod default_apps_tests;
+#[cfg(test)]
+#[path = "settings_view/display_map_tests.rs"]
+mod display_map_tests;
 #[cfg(test)]
 #[path = "settings_view/shortcut_tests.rs"]
 mod shortcut_tests;
