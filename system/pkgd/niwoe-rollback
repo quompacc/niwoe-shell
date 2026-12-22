@@ -1,0 +1,183 @@
+#!/bin/sh
+# niwoe-rollback: return the system to a snapshot niwoe-pkgd took.
+#
+#   niwoe-rollback                 list the snapshots
+#   niwoe-rollback NAME [--ja]     make NAME the system again (then restart)
+#   niwoe-rollback --aufraeumen    delete the systems set aside by it
+#   ... --geraet DEVICE            work on the installed system on DEVICE
+#
+# As root, on the installed system or, when that does not start, from the
+# live system with --geraet (docs/update-dienst.md, "Zurück zu einem
+# Snapshot"); nothing of the broken system is run then. Needs btrfs-progs and the layout of the NIWOE installer:
+# subvolumes @ (/) and @snapshots (/.snapshots). /home is a subvolume of
+# its own and stays as it is.
+#
+# The current system is not deleted but renamed to @vorher-DATE. With an own
+# /boot (encrypted systems) the kernels there can be newer than the
+# snapshot: one whose modules the snapshot lacks would start and find no
+# drivers. Those move into the system set aside, and GRUB's menu is written
+# anew by the restored system.
+set -eu
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+export PATH
+umask 077
+work=/run/niwoe-rollback
+top=$work/top
+sys=$work/system
+
+die() { echo "niwoe-rollback: $*" >&2; exit 1; }
+confirm() {
+    [ "$yes" = 1 ] && return 0
+    printf '%s [j/N] ' "$1"
+    read -r answer || answer=
+    case $answer in j | J | ja | Ja) ;; *) echo "Nichts geändert."; exit 0 ;; esac
+}
+# The names of niwoe-pkgd: niwoe-YYYYMMDD-HHMMSS-reason, time in UTC.
+is_ours() {
+    echo "$1" | grep -qxE 'niwoe-[0-9]{8}-[0-9]{6}-(update|install|remove)(-[0-9]{1,2})?'
+}
+when() {
+    date -d "$(echo "$1" | sed -E 's/^niwoe-(....)(..)(..)-(..)(..)(..)-.*/\1-\2-\3 \4:\5:\6 UTC/')" '+%d.%m.%Y %H:%M'
+}
+why() {
+    case $1 in
+    *-update*) echo "vor einem Update" ;;
+    *-install*) echo "vor einer Installation" ;;
+    *) echo "vor dem Entfernen eines Programms" ;;
+    esac
+}
+close() {
+    for m in "$sys/sys" "$sys/proc" "$sys/dev" "$sys/boot" "$sys" "$work/boot" "$top"; do
+        mountpoint -q "$m" && umount "$m"
+    done
+    rmdir "$sys" "$work/boot" "$top" "$work" 2>/dev/null || :
+}
+
+[ "$(id -u)" = 0 ] || die "bitte mit sudo starten"
+command -v btrfs >/dev/null || die "das Paket btrfs-progs fehlt"
+device=
+name=
+yes=0
+clean=0
+while [ $# -gt 0 ]; do
+    case $1 in
+    --ja) yes=1 ;;
+    --aufraeumen) clean=1 ;;
+    --geraet) [ $# -gt 1 ] || die "--geraet braucht ein Gerät"; device=$2; shift ;;
+    -*) die "unbekannte Option $1" ;;
+    *) [ -z "$name" ] || die "nur ein Snapshot"; name=$1 ;;
+    esac
+    shift
+done
+running=
+if [ -z "$device" ]; then
+    [ "$(findmnt -no FSTYPE /)" = btrfs ] ||
+        die "/ liegt nicht auf Btrfs; vom Live-System aus mit --geraet"
+    device=$(findmnt -no SOURCE / | sed 's/\[.*//')
+    running=$(findmnt -no FSROOT /)
+fi
+
+mkdir "$work" 2>/dev/null || die "$work gibt es schon; läuft niwoe-rollback bereits?"
+trap close EXIT
+trap 'exit 1' INT TERM HUP
+mkdir "$top" "$sys" "$work/boot"
+mount -t btrfs -o subvolid=5 "$device" "$top"
+[ -d "$top/@" ] && [ -d "$top/@snapshots" ] || die "auf $device liegt kein System von NIWOE"
+snapshots=$top/@snapshots
+
+if [ "$clean" = 1 ]; then
+    found=
+    for old in "$top"/@vorher-*; do
+        [ -d "$old" ] && [ "/${old##*/}" != "$running" ] || continue
+        found="$found ${old##*/}"
+    done
+    [ -n "$found" ] || { echo "Nichts aufzuräumen."; exit 0; }
+    echo "Beiseitegelegte Systeme:$found"
+    confirm "Endgültig löschen?"
+    for old in $found; do btrfs subvolume delete "$top/$old" >/dev/null; done
+    echo "Gelöscht."
+    exit 0
+fi
+
+if [ -z "$name" ]; then
+    none=1
+    for dir in "$snapshots"/niwoe-*; do
+        [ -d "$dir" ] && is_ours "${dir##*/}" || continue
+        none=0
+        echo "${dir##*/}   $(when "${dir##*/}"), $(why "${dir##*/}")"
+    done
+    [ "$none" = 0 ] || { echo "Keine Snapshots."; exit 0; }
+    echo
+    echo "Zurück mit: sudo niwoe-rollback NAME"
+    exit 0
+fi
+
+is_ours "$name" || die "$name ist kein Name eines NIWOE-Snapshots"
+snap=$snapshots/$name
+[ -d "$snap/usr/lib/modules" ] || die "$snap fehlt oder ist kein System"
+[ "${running:-/@}" = /@ ] ||
+    die "das laufende System liegt nicht in @ (schon zurückgekehrt? Dann erst neu starten)"
+for p in xbps-install xbps-remove xbps-reconfigur; do # names have 15 characters
+    pgrep -x "$p" >/dev/null && die "gerade läuft $p; bitte warten"
+done
+
+# Kernels in an own /boot that the snapshot cannot use.
+boot=$(awk '$1 !~ /^#/ && $2 == "/boot" { print $1; exit }' "$snap/etc/fstab")
+away=
+if [ -n "$boot" ]; then
+    case $boot in UUID=* | LABEL=* | PARTUUID=*) boot=$(findfs "$boot") || die "/boot nicht gefunden" ;; esac
+    mount "$boot" "$work/boot"
+    usable=
+    for kernel in "$work"/boot/vmlinuz-*; do
+        [ -f "$kernel" ] || continue
+        version=${kernel##*/vmlinuz-}
+        if [ -d "$snap/usr/lib/modules/$version/kernel" ]; then
+            [ -s "$work/boot/initramfs-$version.img" ] && usable="$usable $version"
+        else
+            away="$away $version"
+        fi
+    done
+    [ -n "$usable" ] || die "in /boot liegt kein Kernel, mit dem dieser Snapshot startet"
+fi
+
+echo "Zurück zum Stand vom $(when "$name") ($(why "$name"))."
+echo "Programme, Systemeinstellungen und Passwörter sind danach wie damals."
+echo "Deine Dateien in /home bleiben, wie sie jetzt sind."
+[ -z "$away" ] || echo "Neuere Kernel kommen aus dem Startmenü:$away"
+confirm "Weiter?"
+
+[ ! -e "$top/@neu" ] || btrfs subvolume delete "$top/@neu" >/dev/null
+btrfs subvolume snapshot "$snap" "$top/@neu" >/dev/null
+# Copies first; /boot itself changes only after the switch. The directory
+# boot of the old system is empty, its own /boot was mounted over it.
+for version in $away; do
+    for file in "$work"/boot/*-"$version" "$work"/boot/*-"$version".img; do
+        [ ! -f "$file" ] || cp -p "$file" "$top/@/boot/"
+    done
+done
+sync
+
+old=@vorher-$(date +%Y%m%d-%H%M%S)
+mv "$top/@" "$top/$old"
+mv "$top/@neu" "$top/@" || {
+    mv "$top/$old" "$top/@"
+    die "Umbenennen fehlgeschlagen, das System ist unverändert"
+}
+sync
+
+if [ -n "$away" ]; then
+    for version in $away; do
+        rm -f "$work"/boot/*-"$version" "$work"/boot/*-"$version".img
+    done
+    mount -t btrfs -o subvol=@ "$device" "$sys"
+    mount --bind "$work/boot" "$sys/boot"
+    for m in dev proc sys; do mount --bind "/$m" "$sys/$m"; done
+    chroot "$sys" grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || {
+        echo "Achtung: Das Startmenü ließ sich nicht neu schreiben. Beim Start" >&2
+        echo "\"Advanced options\" und dort einen dieser Kernel wählen:$usable" >&2
+    }
+    sync
+fi
+echo "Fertig. Bitte jetzt neu starten."
+echo "Das bisherige System liegt als $old bereit; löschen mit:"
+echo "  sudo niwoe-rollback --aufraeumen"

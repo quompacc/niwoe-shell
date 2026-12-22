@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use niwoe_ctl::screenshot::{self, Outcome, Start};
+use niwoe_ctl::screenshot::{self, Encoder, Outcome, Start};
 use smithay_client_toolkit::reexports::calloop::{
     generic::Generic,
     timer::{TimeoutAction, Timer},
@@ -30,6 +30,9 @@ const TOOL: &str = "niwoe-screenshot";
 /// A recorder that ends this soon did not record (wrong device, no
 /// encoder): its end is a failure even with status 0.
 const QUICK_END: Duration = Duration::from_secs(1);
+/// The card's encoder needs a moment to say no; within this time the
+/// recording starts again on the processor.
+const ENCODER_TRIAL: Duration = Duration::from_secs(3);
 const SECOND: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
@@ -53,8 +56,18 @@ struct Tool {
     output: Option<RegistrationToken>,
 }
 
+/// What to record, kept for a second try with the other encoder.
+struct Job {
+    what: Start,
+    output: String,
+    region: screenshot::Region,
+    audio: bool,
+    encoder: Encoder,
+}
+
 struct Recording {
     child: Child,
+    job: Job,
     path: PathBuf,
     started: Instant,
     stopping: bool,
@@ -303,18 +316,20 @@ impl NiwoeShell {
                 output,
                 region,
                 audio,
-            } => self.start_recording(&qh, what, &output, region, audio),
+            } => self.start_recording(
+                &qh,
+                Job {
+                    what,
+                    output,
+                    region,
+                    audio,
+                    encoder: Encoder::detect(),
+                },
+            ),
         }
     }
 
-    fn start_recording(
-        &mut self,
-        qh: &QueueHandle<NiwoeShell>,
-        what: Start,
-        output: &str,
-        region: screenshot::Region,
-        audio: bool,
-    ) {
+    fn start_recording(&mut self, qh: &QueueHandle<NiwoeShell>, job: Job) {
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
             .unwrap_or_default();
@@ -336,7 +351,12 @@ impl NiwoeShell {
         let mut command = Command::new(screenshot::RECORDER);
         command
             .args(screenshot::recorder_args(
-                what, output, region, audio, &path,
+                job.what,
+                &job.output,
+                job.region,
+                job.audio,
+                job.encoder,
+                &path,
             ))
             .stdin(Stdio::null())
             .stdout(Stdio::null());
@@ -366,7 +386,7 @@ impl NiwoeShell {
                 return;
             }
         };
-        tracing::info!(path = %path.display(), audio, "screen recording started");
+        tracing::info!(path = %path.display(), audio = job.audio, encoder = ?job.encoder, "screen recording started");
         let started = Instant::now();
         let mut timer_token = None;
         if let Some(handle) = self.capture.handle.clone() {
@@ -382,6 +402,7 @@ impl NiwoeShell {
         }
         self.capture.recording = Some(Recording {
             child,
+            job,
             path,
             started,
             stopping: false,
@@ -418,6 +439,20 @@ impl NiwoeShell {
             let body = home_relative(&recording.path);
             let text = (app.as_str(), "Bildschirmvideo gespeichert", body.as_str());
             self.file_notice(&qh, text, recording.path.clone(), false);
+        } else if recording.job.encoder == Encoder::Nvidia
+            && !recording.stopping
+            && recording.started.elapsed() < ENCODER_TRIAL
+        {
+            tracing::warn!(?status, "NVENC did not start, the processor encodes");
+            let _ = std::fs::remove_file(&recording.path);
+            let encoder = Encoder::Processor;
+            self.start_recording(
+                &qh,
+                Job {
+                    encoder,
+                    ..recording.job
+                },
+            );
         } else {
             tracing::warn!(?status, written, "screen recording failed");
             self.shell_notice(

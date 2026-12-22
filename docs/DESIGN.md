@@ -260,6 +260,9 @@ Abgenommen am 20.12.2026 (Entwurf „NIWOE Bildschirmfoto“), eigener Prozess
   Radius 12, mit Name und Größe. Video kennt nur Bereich und Bildschirm.
 - Aufnahme-Marke in der Leiste statt der Kamera: Fehlerrot weich mit
   Punkt, Zeit und Stopp-Quadrat; Druck oder Klick beendet.
+- Videos: mit NVIDIA-Treiber 60 Bilder/s über den Encoder der Karte, sonst
+  30 über den Prozessor. Startet der Encoder nicht, beginnt die Aufnahme
+  von selbst neu auf dem Prozessor.
 - Danach ein Toast mit Bild, „In die Zwischenablage kopiert“, Pfad und
   den Knöpfen „Öffnen“ und „Ordner zeigen“ (Video ohne Bild).
 - Alle Werte in `niwoe_tokens::Screenshot`.

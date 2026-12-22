@@ -79,7 +79,7 @@ fn the_recorder_gets_region_or_output_and_sound_on_request() {
         w: 800,
         h: 450,
     };
-    let args = recorder_args(Start::Area, "DP-1", region, false, file);
+    let args = recorder_args(Start::Area, "DP-1", region, false, Encoder::Processor, file);
     assert_eq!(
         args,
         [
@@ -101,8 +101,10 @@ fn the_recorder_gets_region_or_output_and_sound_on_request() {
             "/home/n/Videos/Bildschirmvideos/v.mp4"
         ]
     );
-    let args = recorder_args(Start::Screen, "DP-1", region, true, file);
+    let args = recorder_args(Start::Screen, "DP-1", region, true, Encoder::Nvidia, file);
     assert_eq!(&args[..2], ["-o", "DP-1"]);
+    assert!(args.windows(2).any(|w| w == ["-r", "60"]));
+    assert!(args.windows(2).any(|w| w == ["-c", "h264_nvenc"]));
     assert!(args.contains(&"--audio=@DEFAULT_MONITOR@".to_string()));
     assert!(args.windows(2).any(|w| w == ["-C", "aac"]));
     assert!(!args.contains(&"-g".to_string()));

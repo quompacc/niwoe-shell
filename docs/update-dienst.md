@@ -273,6 +273,46 @@ der polkit-Antwort die Auftragsnummer). Eine Panik im Auftrag endet mit
   enthält Datum, Uhrzeit und Grund, der Ort ist fest; ein Bootmenü-Eintrag
   kann daraus später erzeugt werden.
 
+## Zurück zu einem Snapshot
+
+`niwoe-rollback` (Paket `niwoe-pkgd`, Skript `system/pkgd/niwoe-rollback`):
+
+```sh
+sudo niwoe-rollback                  # Snapshots mit Zeit und Anlass
+sudo niwoe-rollback NAME             # zurück, danach neu starten
+sudo niwoe-rollback --aufraeumen     # beiseitegelegte Systeme löschen
+```
+
+**Startet das System nicht mehr:** Zuerst im Startmenü (Esc beim Start)
+unter „Advanced options“ den älteren Kernel versuchen. Sonst vom
+NIWOE-Stick starten und im Terminal:
+
+```sh
+lsblk -f                             # Systempartition suchen (btrfs)
+sudo cryptsetup open /dev/sdX3 niwoe # nur verschlüsselt (crypto_LUKS)
+sudo niwoe-rollback --geraet /dev/sdX2            # Liste
+sudo niwoe-rollback --geraet /dev/sdX2 NAME       # zurück
+```
+
+Verschlüsselt ist das Gerät danach `/dev/mapper/niwoe`.
+
+- `/home`, `/var/log` und `/var/cache` sind eigene Subvolumes und bleiben.
+  Programme, `/etc` und Passwörter sind danach wie damals.
+- Der Snapshot bleibt unverändert; das bisherige System heißt
+  `@vorher-DATUM` und belegt Platz, bis man aufräumt.
+- **Eigenes `/boot` (verschlüsselt):** liegt nicht im Snapshot. Ein neuerer
+  Kernel, dessen Module dem Snapshot fehlen, startet zwar, findet aber keine
+  Treiber und bleibt in der Notfall-Shell stehen (in der VM gesehen). Der
+  Befehl legt solche Kernel in `@vorher-DATUM/boot` und schreibt das
+  Startmenü neu. Passt kein Kernel in `/boot`, lehnt er vorher ab.
+- Vom Live-System aus läuft kein Programm des kaputten Systems.
+- Geprüft am 22.12.2026 in zwei VMs mit echter Installation, Update 0.5.1 →
+  0.5.3 über den Store und Kernel 6.18 → 7.4: aus dem laufenden System und
+  vom Live-System (dort ohne `libc` und runit), je unverschlüsselt und
+  verschlüsselt. Danach Start, `xbps-pkgdb -a` sauber, Dateien in `/home`
+  unverändert. Nicht auf echter Hardware.
+- Offen: kein Weg über die Oberfläche und kein eigener Eintrag im Startmenü.
+
 ## Bedrohungsmodell
 
 | Wer / was | Was er kann | Was ihn begrenzt |

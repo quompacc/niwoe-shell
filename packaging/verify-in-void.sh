@@ -96,6 +96,8 @@ for f in /usr/share/dbus-1/system-services/org.niwoe.Packages1.service \
     /usr/share/polkit-1/actions/org.niwoe.packages.policy; do
     check "$f 644 root" mode_owner "$f" "644 root:root"
 done
+check "/usr/bin/niwoe-rollback 755, parses, refuses without Btrfs" sh -c 'test -x /usr/bin/niwoe-rollback &&
+    sh -n /usr/bin/niwoe-rollback && ! niwoe-rollback >/dev/null 2>&1'
 check "niwoe-repo owns the trusted key" sh -c "xbps-query -o '/var/db/xbps/keys/$fp.plist' | grep -q ^niwoe-repo- &&
     cmp /srv/niwoe-repo.plist '/var/db/xbps/keys/$fp.plist'"
 check "niwoe-repo adds one https repository" sh -c 'test "$(grep -c ^repository=https:// /usr/share/xbps.d/20-niwoe.conf)" = 1'

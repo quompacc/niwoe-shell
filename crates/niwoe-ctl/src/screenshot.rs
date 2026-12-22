@@ -175,12 +175,59 @@ impl Outcome {
     }
 }
 
-/// Frames per second of a screen video.
-pub const FRAME_RATE: u32 = 30;
+/// What encodes a screen video. The graphics card does it at 60 frames
+/// per second without load on the processor; without a card for it the
+/// processor encodes 30, which older computers keep up with too.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Encoder {
+    /// NVENC of an NVIDIA card with NVIDIA's own driver.
+    Nvidia,
+    Processor,
+}
+
+impl Encoder {
+    /// NVIDIA's driver (not nouveau) makes `/dev/nvidiactl`. Whether the
+    /// card really encodes shows only when it starts; the shell then
+    /// falls back to [`Encoder::Processor`].
+    pub fn detect() -> Self {
+        if Path::new("/dev/nvidiactl").exists() {
+            Encoder::Nvidia
+        } else {
+            Encoder::Processor
+        }
+    }
+
+    /// Frames per second.
+    pub fn frame_rate(self) -> u32 {
+        match self {
+            Encoder::Nvidia => 60,
+            Encoder::Processor => 30,
+        }
+    }
+
+    /// Codec and its parameters: constant quality, H.264 in both.
+    fn args(self) -> &'static [&'static str] {
+        match self {
+            Encoder::Nvidia => &[
+                "-c",
+                "h264_nvenc",
+                "-p",
+                "preset=p5",
+                "-p",
+                "rc=vbr",
+                "-p",
+                "cq=20",
+                "-p",
+                "b=0",
+            ],
+            Encoder::Processor => &["-c", "libx264", "-p", "preset=veryfast", "-p", "crf=23"],
+        }
+    }
+}
 
 /// The recorder's arguments: the whole `output` for a screen, else the
 /// region; H.264 in yuv420p (plays everywhere) at a constant
-/// [`FRAME_RATE`], and AAC sound from the default output when `audio`.
+/// frame rate, and AAC sound from the default output when `audio`.
 /// SIGINT ends the recording cleanly. Frames are taken without waiting
 /// for damage (`-D`): with damage, wf-recorder ends only at the next
 /// change on screen, and a still screen kept it running after Print.
@@ -189,6 +236,7 @@ pub fn recorder_args(
     output: &str,
     region: Region,
     audio: bool,
+    encoder: Encoder,
     file: &Path,
 ) -> Vec<String> {
     let mut args: Vec<String> = Vec::new();
@@ -200,20 +248,9 @@ pub fn recorder_args(
             format!("{},{} {}x{}", region.x, region.y, region.w, region.h),
         ]);
     }
-    args.extend(["-D".into(), "-r".into(), FRAME_RATE.to_string()]);
-    args.extend(
-        [
-            "-c",
-            "libx264",
-            "-p",
-            "preset=veryfast",
-            "-p",
-            "crf=23",
-            "-x",
-            "yuv420p",
-        ]
-        .map(String::from),
-    );
+    args.extend(["-D".into(), "-r".into(), encoder.frame_rate().to_string()]);
+    args.extend(encoder.args().iter().map(|a| a.to_string()));
+    args.extend(["-x".into(), "yuv420p".into()]);
     if audio {
         args.push(format!("--audio={SYSTEM_SOUND}"));
         args.extend(["-C".into(), "aac".into()]);
