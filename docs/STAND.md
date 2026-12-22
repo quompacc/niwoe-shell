@@ -3,6 +3,24 @@
 Stand: 22.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Öffentliche Paketquelle (22.12.2026, Version 0.5.3)
+
+Entscheidung des Nutzers: Die Updates liegen öffentlich auf GitHub, nicht auf
+seinem Server. Aufbau und Ablauf: `docs/pakete.md` („Wo das Repo liegt“).
+
+- **Veröffentlicht:** 0.5.3, acht Pakete, signiert, Release `current`. Neu:
+  Paket `niwoe-repo` (Adresse und Schlüssel, Teil von `niwoe-desktop`),
+  Lizenztexte der eingebauten Teile, `packaging/publish.sh`.
+- **In einer Wegwerf-VM gesehen** (ISO vom 22.12. mit 0.5.1, Live-System):
+  Quelle eingetragen, sieben Updates im Store angezeigt, mit Passwort
+  eingespielt, alle auf 0.5.3. Ohne Snapshot, weil das Live-System kein
+  Btrfs hat. Nicht auf echter Hardware.
+- **Einmalig nötig** auf Systemen von dieser ISO (kennt die Quelle nicht):
+  `sudo xbps-install -S -R https://github.com/quompacc/niwoe-shell/releases/download/current niwoe-repo`
+- **Offen:** neue ISO mit 0.5.3. Name und Adresse des Betreuers stehen in
+  jedem Paket (wie schon in der Git-Historie); der Nutzer kann eine andere
+  wählen.
+
 ## Installiert auf echter Hardware, Monitore anordnen (22.12.2026)
 
 **Auf echter Hardware:** Der Nutzer hat NIWOE mit der ISO vom 22.12. auf
@@ -19,9 +37,8 @@ echter Hardware.
 
 - **Bekannt:** Der Login kennt die Anordnung nicht (eigenes niri), dort
   stehen die Monitore in niris Reihenfolge.
-- **Offen, Voraussetzung für den Alltag:** Das installierte System hat keine
-  Quelle für NIWOE-Updates (Pakete von Hand); Rückkehr zu einem Snapshot ist
-  nie geprobt.
+- **Offen, Voraussetzung für den Alltag:** Rückkehr zu einem Snapshot ist nie
+  geprobt.
 
 ## Scharfe Darstellung und mehrere Monitore (22.12.2026, Zweig `hidpi`)
 
