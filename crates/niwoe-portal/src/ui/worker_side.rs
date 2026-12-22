@@ -63,8 +63,11 @@ impl Ui {
                     return;
                 }
                 let d = niwoe_tokens::FileDialog::DEFAULT;
-                self.icons.want(worker, mimes.iter(), d.list_icon);
-                self.icons.want(worker, mimes.iter(), d.grid_icon);
+                let scale = w.dialog.scale;
+                self.icons
+                    .want(worker, mimes.iter(), scale.len(d.list_icon));
+                self.icons
+                    .want(worker, mimes.iter(), scale.len(d.grid_icon));
                 w.dialog.relayout();
                 w.dialog.reveal_focus();
                 if last {

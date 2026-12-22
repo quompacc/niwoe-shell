@@ -69,6 +69,8 @@ impl Purpose {
 
 pub struct Dialog {
     pub title: String,
+    /// The output's; previews and icons are made for it.
+    pub scale: niwoe_ui::Scale,
     pub purpose: Purpose,
     /// "Öffnen mit" (board 07) instead of files.
     pub chooser: Option<Box<super::chooser::Chooser>>,
@@ -162,6 +164,7 @@ impl Dialog {
             Purpose::Open
         };
         Dialog {
+            scale: niwoe_ui::Scale::ONE,
             title,
             purpose,
             chooser: None,

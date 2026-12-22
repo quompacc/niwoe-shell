@@ -198,9 +198,12 @@ fn draw_app(out: &mut PixmapMut, style: &Style, r: Rect, app: Option<&App>) {
 /// The sidebar's tint: rounded at the window's left corners only.
 fn rounded_left(area: Rect) -> Option<tiny_skia::Path> {
     let r = D.corner_radius as f32;
+    // Its straight edge on a whole pixel, as `rounded` does it.
+    let factor = niwoe_ui::scale::current().factor();
+    let edge = (area.right() * factor).round() / factor;
     let mut pb = tiny_skia::PathBuilder::new();
     let k = 0.552_284_8 * r;
-    let (x0, y0, x1, y1) = (area.x, area.y, area.right(), area.bottom());
+    let (x0, y0, x1, y1) = (area.x, area.y, edge, area.bottom());
     pb.move_to(x0 + r, y0);
     pb.line_to(x1, y0);
     pb.line_to(x1, y1);

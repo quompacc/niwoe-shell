@@ -174,14 +174,7 @@ impl Ui {
         let mut window = Window::open(ask, id, wl, style, &wl.qh, home, host.as_ref(), start);
         window.app_id = app;
         wl.flush();
-        if let Some(worker) = self.worker.as_ref() {
-            worker.send(Job::Setup {
-                window: id,
-                app_id: window.app_id.clone(),
-                theme: self.icons.theme(),
-                size: niwoe_tokens::Hub::DEFAULT.app_icon_size as u32,
-            });
-        }
+        self.ask_setup(&window);
         if window.dialog.chooser.is_some() {
             self.ask_apps(&window);
         } else {

@@ -7,7 +7,7 @@ use niwoe_scene::draw::{line_height, symbol, text};
 use niwoe_scene::Style;
 use niwoe_tokens::{FileDialog, Hub};
 use niwoe_ui::effect::Symbol;
-use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
+use tiny_skia::{Pixmap, PixmapMut};
 
 use super::chooser::{Chooser, Item, OPEN};
 use super::dialog::{Dialog, CANCEL};
@@ -282,28 +282,9 @@ pub fn draw(
     );
 
     // The list on its own canvas, so rows cut at its edges.
-    let a = c.area;
-    let (vw, vh) = (a.w.round() as u32, a.h.round() as u32);
-    if vw > 0 && vh > 0 {
-        if scratch
-            .as_ref()
-            .is_none_or(|s| (s.width(), s.height()) != (vw, vh))
-        {
-            *scratch = Pixmap::new(vw, vh);
-        }
-        if let Some(canvas) = scratch.as_mut() {
-            canvas.fill(tiny_skia::Color::TRANSPARENT);
-            list(&mut canvas.as_mut(), dialog, c, frame);
-            out.draw_pixmap(
-                a.x.round() as i32,
-                a.y.round() as i32,
-                canvas.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
-        }
-    }
+    paint::clipped(out, scratch, c.area, |canvas| {
+        list(canvas, dialog, c, frame);
+    });
 
     // "Immer für … verwenden".
     let any = c.data.as_ref().is_some_and(|d| d.any());
