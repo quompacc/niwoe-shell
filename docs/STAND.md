@@ -19,7 +19,8 @@ gesehen (außer wo genannt), nicht auf echter Hardware:
   von dort aus einer VM steht noch aus; die letzte ISO enthält 0.5.5.
 - **Vorstellungsfilm** mit Konzept und Musik: niwoe-os `VIDEOS.md`. Bild vom
   Nutzer für gut befunden, Musik düster nach seiner Wahl „Tiefer Grund“ (Filmfassung gefällt).
-  Dazu ein schnell geschnittener Promofilm, Urteil steht aus.
+  Dazu ein schnell geschnittener Promofilm (deutsch und englisch), gefällt;
+  YouTube-Texte und Vorschaubilder liegen in niwoe-os bereit.
 - **Projektseite** aktualisiert: Store, Dateidialog, Wiederherstellung, Fahrplan.
 
 ## Snapshots in Oberfläche und Startmenü (22.12.2026, Version 0.5.5)
