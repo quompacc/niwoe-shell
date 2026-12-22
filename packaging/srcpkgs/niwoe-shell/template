@@ -104,9 +104,8 @@ do_install() {
 niwoe-greeter_package() {
 	short_desc="NIWOE login screen for greetd"
 	# niwoe-session (started after login) and the themes are in niwoe-shell.
-	# Inter draws the wordmark. tuigreet, the fallback, comes with
-	# niwoe-desktop.
-	depends="${sourcepkg}-${version}_${revision} greetd niri font-inter"
+	# Inter draws the wordmark. tuigreet is the login when ours cannot start.
+	depends="${sourcepkg}-${version}_${revision} greetd niri font-inter tuigreet"
 	conf_files="
 	 /etc/niwoe/niri/greeter.kdl
 	 /etc/niwoe/greetd/config.toml"

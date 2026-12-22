@@ -33,6 +33,8 @@ größeren Schritt aktualisieren.
    Keine Heap-Allokation und keine Theme-Kopien im Render-Loop.
 6. Neue Abhängigkeiten nur mit Begründung und nach Rückfrage.
 7. Nur offizielle Void-Repos und das eigene signierte Repo als Paketquellen.
+   Ausnahme (Nutzer, 22.12.2026): Flathub für Programme, die Void nicht hat,
+   erst nach Zustimmung im Store und dort gekennzeichnet.
 8. Kleine Commits. Nach jeder Phase anhalten und auf Freigabe warten.
 
 ## Vor jedem Commit mit Rust-Änderung

@@ -30,9 +30,9 @@ anderes dasteht.
 | Ton | Standard ist der digitale Ausgang (IEC958), nicht der Monitor (HDMI) | Hört der Nutzer etwas? Vorauswahl prüfen |
 | NVIDIA, Netz, Bluetooth | Treiber 620.85.02 läuft, verbunden, an | Kopplung nicht geprüft |
 | Bereitschaft | `deep` ist gewählt, NVIDIA-Skript für elogind liegt | Aufwachen nicht geprüft |
-| Sicherung | läuft ohne systemd nicht von selbst | täglicher Lauf unter runit |
+| Sicherung | runit-Dienst in den dotfiles des Nutzers (`system/void`), erste Sicherung von Hand gelaufen, Rückprobe gleich | Nutzer muss den Dienst mit sudo einrichten; Lösung für alle mit Seite in den Einstellungen |
 
-**Seite „Drucker“ (gebaut, unveröffentlicht):** zeigt auch Drucker im Netz
+**Seite „Drucker“ (0.5.7):** zeigt auch Drucker im Netz
 (`lpstat -l -e`), dazu Standard per Klick, „Testseite drucken“, „Neu suchen“.
 Ohne Root und ohne neue Abhängigkeit, denn CUPS druckt auf Netzdrucker ohne
 Einrichtung. Den Standard schreibt die Shell selbst nach `~/.cups/lpoptions`:
@@ -41,6 +41,22 @@ Einrichtung. Den Standard schreibt die Shell selbst nach `~/.cups/lpoptions`:
 dem Test gesehen, gedruckt wurde nichts. **Fehlt:** Drucker ohne IPP Everywhere
 (alte USB-Geräte, Adresse von Hand); dafür braucht es polkit, etwa
 `cups-pk-helper`. Für USB prüfen: `ipp-usb`.
+
+**Veröffentlicht:** 0.5.7 am 22.12.2026 (Druckerseite, `wl-clipboard`).
+
+**Reihenfolge, vom Nutzer bestätigt (22.12.2026):** Sicherung, sicherer Start,
+Mehrsprachigkeit (Deutsch und Englisch), Flatpak im Store, Verlauf der
+Zwischenablage (ohne Passwörter), Barrierefreiheit.
+
+- **Sicherer Start, Login (gebaut, unveröffentlicht):** Ist `greeter.kdl`
+  ungültig oder startet der Login dreimal in einer Minute, kommt tuigreet
+  statt einer Endlosschleife. Mit Ersatzprogrammen geprüft
+  (`packaging/test-greeter-session.sh`), nicht mit greetd oder in der VM.
+- **Sicherer Start, offen:** Voids Notfall-Shell (`emergency_shell`) fragt kein
+  Passwort. root ist gesperrt, `sulogin` hilft also nicht. Der Eingriff trifft
+  jeden Start und muss vorher in der VM geprüft werden.
+- **Flatpak, Vorgabe des Nutzers:** ergänzt, was Void nicht hat. Void bleibt
+  erste Wahl; Flathub nur nach Zustimmung im Store und gekennzeichnet.
 
 ## Farben inaktiver Fenster, Symbole im Store (22.12.2026, Version 0.5.6)
 

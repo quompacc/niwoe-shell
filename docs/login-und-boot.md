@@ -26,7 +26,7 @@ erlaubt; in der VM seit 20.12.2026 installiert, siehe
 | – (Paket) | `/var/lib/niwoe/appearance/` 1777 root:root | Modus und unscharfes Bild je Benutzer für den Login |
 | – (Paket) | `/var/cache/niwoe-greeter/` 0700 `_greeter` | letzter Benutzer, Kennung des letzten Starts, `look.kdl` (Grundfarbe des Login-niri) |
 | `system/session/niwoe-session` | `/usr/bin/niwoe-session` | Sitzungsstart, kopiert beim ersten Start die Vorlage |
-| `system/session/niwoe-greeter-session` | `/usr/bin/niwoe-greeter-session` | startet niri für den Login nur mit gültiger Konfiguration |
+| `system/session/niwoe-greeter-session` | `/usr/bin/niwoe-greeter-session` | startet niri für den Login nur mit gültiger Konfiguration; sonst, und nach drei Starts in einer Minute, die Textanmeldung (tuigreet) |
 | `system/plymouth/niwoe/` | `/usr/share/plymouth/themes/niwoe/` | Plymouth-Thema (Skript und PNGs) |
 | `system/plymouth/plymouthd.conf` | `/etc/plymouth/plymouthd.conf` | Thema `niwoe`, `ShowDelay=0` |
 | `niwoe_scene::boot_images` | – | zeichnet die PNGs aus den Tokens (`cargo run -p niwoe-scene --example plymouth-images`, in Void mit `font-inter`) |

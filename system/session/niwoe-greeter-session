@@ -8,11 +8,29 @@
 #
 # niri falls back to its built-in default configuration when the given one
 # does not parse, and that one has key bindings that start programs. So the
-# login niri only starts with a configuration that validates; otherwise
-# this exits, greetd logs the failure and tries again.
+# login niri only starts with a configuration that validates.
+#
+# runit restarts greetd whenever this ends, and each start takes the screen,
+# so a login that cannot come up must not simply exit: with an invalid
+# configuration, or after three starts within a minute, the plain text login
+# (tuigreet) takes over. It asks for the same password.
 
 config=${NIWOE_GREETER_CONFIG:-/etc/niwoe/niri/greeter.kdl}
-look=${NIWOE_GREETER_CACHE:-/var/cache/niwoe-greeter}/look.kdl
+cache=${NIWOE_GREETER_CACHE:-/var/cache/niwoe-greeter}
+look=$cache/look.kdl
+starts=$cache/starts
+
+text_login() {
+    echo "niwoe-greeter-session: $1, starting the text login" >&2
+    rm -f "$starts"
+    exec tuigreet --time --cmd niwoe-session
+}
+
+# The last starts, one time per line; a clock set back does not count.
+now=$(date +%s)
+recent=$(awk -v now="$now" '$1 <= now && now - $1 < 60' "$starts" 2>/dev/null)
+[ "$(printf '%s\n' "$recent" | grep -c .)" -lt 3 ] || text_login "the login ended three times within a minute"
+printf '%s\n' "$recent" "$now" | grep . >"$starts" 2>/dev/null
 
 # niri's base colour until the login has drawn (greeter.kdl includes
 # look.kdl): the boot's dark after a boot, the mode of the user on the card
@@ -23,9 +41,7 @@ if ! niri validate -c "$config" >/dev/null 2>&1; then
     # A broken look.kdl must never keep the login away.
     rm -f "$look"
     if ! niri validate -c "$config" >/dev/null 2>&1; then
-        echo "niwoe-greeter-session: $config is not valid, login not started" >&2
-        sleep 2
-        exit 1
+        text_login "$config is not valid"
     fi
 fi
 
