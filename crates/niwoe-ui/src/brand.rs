@@ -22,6 +22,7 @@ pub fn paint_mark(
         line_join: LineJoin::Round,
         ..Stroke::default()
     };
+    let on_canvas = transform.post_concat(crate::scale::transform());
     for shape in mark.shapes {
         let (path, role, filled) = match *shape {
             Shape::Line { points, role } => {
@@ -55,9 +56,9 @@ pub fn paint_mark(
         };
         paint.set_color_rgba8(c.r, c.g, c.b, c.a);
         if filled {
-            canvas.fill_path(&path, &paint, FillRule::Winding, transform, None);
+            canvas.fill_path(&path, &paint, FillRule::Winding, on_canvas, None);
         } else {
-            canvas.stroke_path(&path, &paint, &stroke, transform, None);
+            canvas.stroke_path(&path, &paint, &stroke, on_canvas, None);
         }
     }
 }
@@ -86,11 +87,13 @@ pub fn box_transform(mark: &Mark, x: f32, y: f32, size: f32) -> Transform {
 }
 
 /// `mark` with its ink `ink_height` pixels high, on a picture cut to the
-/// ink (rounded up to whole pixels, the ink at the top left).
+/// ink (rounded up to whole pixels, the ink at the top left), rasterized
+/// for the current scale.
 pub fn render_mark(mark: &Mark, ink_height: f32, colors: BrandColors) -> Option<Pixmap> {
     let s = ink_height / mark.ink_height();
     let (w, h) = (mark.ink_width() * s, ink_height);
-    let mut out = Pixmap::new(w.ceil() as u32, h.ceil() as u32)?;
+    let factor = crate::scale::current().factor();
+    let mut out = Pixmap::new((w * factor).ceil() as u32, (h * factor).ceil() as u32)?;
     paint_mark(
         &mut out.as_mut(),
         mark,

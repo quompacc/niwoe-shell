@@ -84,14 +84,13 @@ impl Widget for SelectionRow<'_> {
             } else if let Some(check) =
                 effect::symbol_icon(effect::Symbol::Check, p.on_accent(), Controls::SYMBOL_SIZE)
             {
-                canvas.draw_pixmap(
-                    mark.x,
-                    mark.y,
-                    check.as_ref().as_ref(),
-                    &Default::default(),
-                    tiny_skia::Transform::identity(),
-                    None,
-                );
+                let side = Controls::SYMBOL_SIZE as i32;
+                let at = Rect {
+                    width: side,
+                    height: side,
+                    ..mark
+                };
+                effect::paint_icon(canvas, &check, at, Controls::SYMBOL_SIZE);
             }
         }
         let x = mark.x + mark.width + s.sm;

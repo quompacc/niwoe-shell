@@ -1,8 +1,8 @@
-use tiny_skia::{Paint, Path, PixmapMut, Stroke, Transform};
+use tiny_skia::{Paint, Path, PixmapMut, Stroke};
 
 use crate::style::Color;
 
-/// Stroke a precomputed path as a border.
+/// Stroke a precomputed path (logical coordinates) as a border.
 ///
 /// Render-loop contract: allocation-free for valid inputs.
 pub fn paint_border(canvas: &mut PixmapMut<'_>, path: &Path, color: Color, stroke_width: f32) {
@@ -20,7 +20,7 @@ pub fn paint_border(canvas: &mut PixmapMut<'_>, path: &Path, color: Color, strok
         width: stroke_width,
         ..Stroke::default()
     };
-    canvas.stroke_path(path, &paint, &stroke, Transform::identity(), None);
+    canvas.stroke_path(path, &paint, &stroke, crate::scale::transform(), None);
 }
 
 fn to_tiny_skia_color(color: Color) -> tiny_skia::Color {

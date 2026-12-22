@@ -110,13 +110,18 @@ pub(super) fn rect(path: &mut PathBuilder, x0: f32, y0: f32, x1: f32, y1: f32) {
 }
 thread_local! { static CACHE: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) }; }
 
+/// `symbol` rasterized for a logical `size` at the current scale; draw it
+/// with `paint_icon`, or with `paint_image_contain` into a square of `size`.
+///
 /// Key: artwork/color/physical size. Different theme/scale cannot reuse old
-/// pixels. FIFO eviction bounds total raster storage to 32 * 96 * 96 * 4 bytes;
+/// pixels. FIFO eviction bounds total raster storage to 32 * 96 * 96 * 4 bytes
+/// at scale 1 (scale² times that above);
 /// the cache dies with its UI thread. Hits clone an Arc, never the pixel buffer.
 pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap>> {
     if size == 0 || size > Controls::SYMBOL_MAX_SIZE {
         return None;
     }
+    let size = crate::scale::len(size);
     CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
         if let Some((_, _, _, image)) = cache

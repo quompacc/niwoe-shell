@@ -8,6 +8,7 @@ pub mod brand;
 pub mod effect;
 pub mod event;
 pub mod paint;
+pub mod scale;
 pub mod style;
 pub mod widget;
 pub use effect::{

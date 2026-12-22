@@ -4,7 +4,7 @@ use niwoe_tokens::{Controls, Spacing, Typography};
 use niwoe_ui::{
     paint_text,
     widget::{Component, ComponentKind, ComponentState},
-    Rect, Theme, WidgetState,
+    Rect, Theme, Widget, WidgetState,
 };
 use tiny_skia::Pixmap;
 
@@ -31,15 +31,17 @@ fn main() {
     ];
     for (name, theme) in [("dark", Theme::DARK), ("light", Theme::LIGHT)] {
         for (width, height) in [(1366, 768), (1920, 1080)] {
-            for scale in [1.0_f32, 1.5, 2.0] {
+            for scale in [120, 180, 240] {
+                let scale = niwoe_ui::scale::Scale::from_steps(scale);
+                let _entered = niwoe_ui::scale::enter(scale);
                 for (wall, bg) in [
                     ("dark", Theme::DARK.palette.background),
                     ("light", Theme::LIGHT.palette.background),
                 ] {
                     // A full sheet has a fixed logical viewport; physical output
                     // increases with scale, so this is not a small-output fit test.
-                    let px = |v: i32| (v as f32 * scale).round() as i32;
-                    let mut sheet = Pixmap::new(px(width) as u32, px(height) as u32).unwrap();
+                    let mut sheet =
+                        Pixmap::new(scale.len(width as u32), scale.len(height as u32)).unwrap();
                     sheet.fill(tiny_skia::Color::from_rgba8(bg.r, bg.g, bg.b, bg.a));
                     let gap = Spacing::DEFAULT.lg;
                     let pad = Spacing::DEFAULT.xxl;
@@ -50,16 +52,7 @@ fn main() {
                         width: width - pad * 2,
                         height: height - pad * 2,
                     };
-                    let path = niwoe_ui::rounded_rect_path(
-                        Rect {
-                            x: px(surface.x),
-                            y: px(surface.y),
-                            width: px(surface.width),
-                            height: px(surface.height),
-                        },
-                        px(theme.radius.lg),
-                    )
-                    .unwrap();
+                    let path = niwoe_ui::rounded_rect_path(surface, theme.radius.lg).unwrap();
                     // Match default glass solidity; keep this example coupled to
                     // the central token below (the config default uses it too).
                     let c = theme.palette.surface_overlay();
@@ -73,9 +66,8 @@ fn main() {
                             niwoe_tokens::chrome::SURFACE_ALPHA,
                         ),
                     );
-                    scaled_text(
+                    paint_text(
                         &mut canvas,
-                        scale,
                         "Komponenten · gleiche Widgets, gleiche Geometrie",
                         pad * 2,
                         pad * 2,
@@ -85,9 +77,8 @@ fn main() {
                     let label_w = pad * 4;
                     let col = (surface.width - pad * 2 - label_w) / states.len() as i32;
                     for (i, state) in states.iter().enumerate() {
-                        scaled_text(
+                        paint_text(
                             &mut canvas,
-                            scale,
                             state,
                             pad * 2 + label_w + i as i32 * col,
                             pad * 3,
@@ -97,9 +88,8 @@ fn main() {
                     }
                     let mut y = pad * 3 + gap;
                     for kind in kinds {
-                        scaled_text(
+                        paint_text(
                             &mut canvas,
-                            scale,
                             &format!("{kind:?}"),
                             pad * 2,
                             y + Controls::MIN_HEIGHT / 2,
@@ -126,7 +116,7 @@ fn main() {
                                 3 => WidgetState::Pressed,
                                 _ => WidgetState::Idle,
                             };
-                            widget.paint_scaled(
+                            widget.paint(
                                 Rect {
                                     x: pad * 2 + label_w + i as i32 * col,
                                     y,
@@ -136,7 +126,6 @@ fn main() {
                                 &mut canvas,
                                 &theme,
                                 pointer,
-                                scale,
                             );
                         }
                         y += if kind == ComponentKind::Card {
@@ -145,10 +134,10 @@ fn main() {
                             Controls::FORM_HEIGHT + gap
                         };
                     }
-                    scaled_text(&mut canvas,scale,"Sans-Fallback: ÄÖÜ äöü ß € – … ← → ✓ | Lange deutsche Bezeichnungen werden gekürzt.",pad*2,y+gap,Typography::DEFAULT.caption_size as f32,theme.palette.text_dim);
+                    paint_text(&mut canvas,"Sans-Fallback: ÄÖÜ äöü ß € – … ← → ✓ | Lange deutsche Bezeichnungen werden gekürzt.",pad*2,y+gap,Typography::DEFAULT.caption_size as f32,theme.palette.text_dim);
                     let file = format!(
                         "{out}/{name}-{width}x{height}-{}-{wall}.png",
-                        (scale * 100.0) as u32
+                        (scale.factor() * 100.0) as u32
                     );
                     sheet.save_png(&file).unwrap();
                     println!("{file}");
@@ -156,24 +145,4 @@ fn main() {
             }
         }
     }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn scaled_text(
-    canvas: &mut tiny_skia::PixmapMut<'_>,
-    scale: f32,
-    text: &str,
-    x: i32,
-    y: i32,
-    size: f32,
-    color: niwoe_tokens::Color,
-) {
-    paint_text(
-        canvas,
-        text,
-        (x as f32 * scale).round() as i32,
-        (y as f32 * scale).round() as i32,
-        size * scale,
-        color,
-    );
 }

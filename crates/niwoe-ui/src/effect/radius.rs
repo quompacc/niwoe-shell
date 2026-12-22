@@ -11,10 +11,13 @@ pub fn rounded_rect_path(rect: Rect, radius: i32) -> Option<Path> {
         return None;
     }
 
-    let x = rect.x as f32;
-    let y = rect.y as f32;
-    let w = rect.width as f32;
-    let h = rect.height as f32;
+    // The path stays logical, its edges come to lie on physical pixels.
+    let on_canvas = crate::scale::rect(rect);
+    let factor = crate::scale::current().factor();
+    let x = on_canvas.x as f32 / factor;
+    let y = on_canvas.y as f32 / factor;
+    let w = on_canvas.width as f32 / factor;
+    let h = on_canvas.height as f32 / factor;
     let right = x + w;
     let bottom = y + h;
     let r = (radius.max(0) as f32).min(w * 0.5).min(h * 0.5);

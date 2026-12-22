@@ -2,7 +2,7 @@
 
 use niwoe_tokens::{Controls, Interaction, Typography};
 use taffy::prelude::{length, Size, Style};
-use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
+use tiny_skia::{Pixmap, PixmapMut};
 
 use crate::{
     effect::{measure_text, paint_metro_surface, paint_text},
@@ -175,18 +175,8 @@ impl Widget for Button {
 
         if self.armed_progress.is_none() {
             if let Some(ref icon) = self.icon {
-                let iw = icon.width() as i32;
-                let ih = icon.height() as i32;
-                let x = area.x + (area.width - iw) / 2;
-                let y = area.y + (area.height - ih) / 2;
-                canvas.draw_pixmap(
-                    x,
-                    y,
-                    icon.as_ref(),
-                    &PixmapPaint::default(),
-                    Transform::identity(),
-                    None,
-                );
+                let size = icon.width().max(icon.height());
+                crate::effect::paint_icon(canvas, icon, area, size);
             }
         }
 
@@ -237,7 +227,7 @@ fn paint_progress_ring(canvas: &mut PixmapMut<'_>, area: Rect, color: Color, pro
         line_cap: LineCap::Round,
         ..Stroke::default()
     };
-    canvas.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+    canvas.stroke_path(&path, &paint, &stroke, crate::scale::transform(), None);
 }
 
 #[cfg(test)]
