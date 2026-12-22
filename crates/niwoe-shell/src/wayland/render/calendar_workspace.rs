@@ -12,13 +12,14 @@ impl NiwoeShell {
             return;
         }
 
+        let _scale = self.surfaces.calendar.enter();
         let surface_w = self.surfaces.calendar.width;
         let surface_h = self.surfaces.calendar.height;
         let card_w = CALENDAR_POPUP_WIDTH;
         let card_h = CALENDAR_POPUP_HEIGHT;
 
         // Render the card into its own temp buffer at card-natural size.
-        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
+        let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             self.paint_calendar_card(&mut painter, card_w, card_h);
@@ -222,13 +223,14 @@ impl NiwoeShell {
         if !self.workspace_popup.open || !self.surfaces.workspace.configured {
             return;
         }
+        let _scale = self.surfaces.workspace.enter();
         let surface_w = self.surfaces.workspace.width;
         let surface_h = self.surfaces.workspace.height;
         let card_w = WORKSPACE_POPUP_WIDTH;
         let card_h = WORKSPACE_POPUP_HEIGHT;
         let active_workspace = self.panel_active_workspace() as u32;
 
-        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
+        let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             workspaces::draw_workspace_popup(

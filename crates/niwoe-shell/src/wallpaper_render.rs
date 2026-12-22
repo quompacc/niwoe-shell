@@ -11,7 +11,7 @@ use niwoe_config::{Color, WallpaperMode};
 pub(crate) use niwoe_wallpaper::Frame;
 use niwoe_wallpaper::{backdrop_of, compose, load, source};
 
-/// What to draw and how big.
+/// What to draw and how big, in physical pixels.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Request {
     /// The wallpaper the user picked; empty for the theme's own.
@@ -20,6 +20,8 @@ pub(crate) struct Request {
     pub(crate) theme_name: String,
     pub(crate) width: u32,
     pub(crate) height: u32,
+    /// The strip at the top behind the bar.
+    pub(crate) bar_height: u32,
     /// Shown where the picture does not reach, and if nothing loads.
     pub(crate) background: Color,
     /// Leave the look for the login as well (`crate::login_look`).
@@ -86,7 +88,7 @@ fn render(request: &Request) -> Frame {
         request.background,
     );
     frame.backdrop = backdrop_of(&frame, frame.height);
-    frame.bar_backdrop = backdrop_of(&frame, niwoe_tokens::Panel::DEFAULT.window_reservation());
+    frame.bar_backdrop = backdrop_of(&frame, request.bar_height);
     if request.login {
         crate::login_look::publish(request, &frame);
     }
@@ -135,6 +137,7 @@ mod tests {
                 theme_name: String::new(),
                 width: 1920,
                 height: 1080,
+                bar_height: niwoe_tokens::Panel::DEFAULT.window_reservation(),
                 background: Color::rgb(0, 0, 0),
                 login: false,
                 login_picture: false,

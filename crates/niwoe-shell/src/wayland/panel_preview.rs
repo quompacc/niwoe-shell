@@ -9,6 +9,7 @@ type NotifierKey = (String, Option<String>, Option<String>, Option<String>);
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct PreviewKey {
     pub width: u32,
+    pub scale: niwoe_ui::scale::Scale,
     pub active_workspace: u8,
     pub workspaces: Vec<crate::wayland::WorkspaceEntry>,
     pub window_counts: [u16; niwoe_config::MAX_WORKSPACES],
@@ -63,6 +64,7 @@ mod tests {
     fn key() -> PreviewKey {
         PreviewKey {
             width: 1366,
+            scale: niwoe_ui::scale::Scale::ONE,
             active_workspace: 0,
             workspaces: vec![crate::wayland::WorkspaceEntry {
                 workspace: 1,

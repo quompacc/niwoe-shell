@@ -66,16 +66,11 @@ impl Widget for PanelStatusIcon {
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _state: WidgetState) {
         if let Some(ref icon) = self.icon {
-            let x = area.x + (TRAY_W - icon.width() as i32) / 2;
-            let y = area.y + (area.height - icon.height() as i32) / 2;
-            canvas.draw_pixmap(
-                x,
-                y,
-                icon.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
+            let slot = Rect {
+                width: TRAY_W,
+                ..area
+            };
+            paint_icon(canvas, icon, slot, STATUS_ICON_SIZE);
         } else {
             let (text_w, _) = measure_text(&self.label, FONT_SIZE);
             paint_text(
@@ -193,18 +188,7 @@ impl Widget for PanelChip {
         paint_button_state(area, canvas, theme, state, self.active);
 
         if let Some(ref icon) = self.icon {
-            let iw = icon.width() as i32;
-            let ih = icon.height() as i32;
-            let x = area.x + (area.width - iw) / 2;
-            let y = area.y + (area.height - ih) / 2;
-            canvas.draw_pixmap(
-                x,
-                y,
-                icon.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
+            paint_icon(canvas, icon, area, STATUS_ICON_SIZE);
         } else {
             let (text_w, _) = measure_text(&self.label, FONT_SIZE);
             let tx = area.x + (area.width - text_w) / 2;

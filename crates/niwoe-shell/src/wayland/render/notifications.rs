@@ -10,13 +10,14 @@ impl NiwoeShell {
         let Some(menu) = self.shared_popup.status_notifier_menu() else {
             return;
         };
+        let _scale = self.surfaces.network.enter();
         let surface_w = self.tray.menu_width;
         let surface_h = self.tray.menu_height;
         let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;
         let card_w = surface_w.saturating_sub(pad2).max(1);
         let card_h = surface_h.saturating_sub(pad2).max(1);
 
-        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
+        let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             let title = menu.state.title.as_str();
@@ -65,6 +66,7 @@ impl NiwoeShell {
         if !self.notification_surface_wanted() || !self.surfaces.notification.configured {
             return;
         }
+        let _scale = self.surfaces.notification.enter();
         let width = self.surfaces.notification.width;
         let height = self.surfaces.notification.height;
         let Some(mut pixmap) = crate::render_scratch::pixmap(width, height) else {
@@ -80,14 +82,12 @@ impl NiwoeShell {
             &mut self.notifications.hits,
         );
 
-        let stride = buffer::shm_buffer_stride(width);
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
                 &mut self.pool,
                 &mut self.surfaces.notification.buffer,
                 width,
                 height,
-                stride,
             );
             let Some(buf) = buf else {
                 warn!("notification buffer unavailable: reason={:?}", reason);
@@ -119,7 +119,7 @@ impl NiwoeShell {
                 warn!("notification buffer attach failed: {}", err);
                 return;
             }
-            surface.damage_buffer(0, 0, width as i32, height as i32);
+            self.surfaces.notification.show(width, height);
             self.surfaces.notification.layer.commit();
             self.notifications.mapped = true;
             self.notifications.dirty = false;

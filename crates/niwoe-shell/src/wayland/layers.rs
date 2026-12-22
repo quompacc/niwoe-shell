@@ -1,6 +1,7 @@
 //! Creating the shell's layer surfaces: namespace, layer, anchor, size and
 //! keyboard mode of each, and the blur objects that go with them.
 
+use niwoe_sys::hidpi::{ScaleManager, SurfaceScale};
 use smithay_client_toolkit::{
     compositor::CompositorState,
     shell::{
@@ -20,25 +21,36 @@ use crate::{
 
 use super::{glass::Glass, glass::GlassSurfaces, NiwoeShell};
 
+/// A layer surface and the scale of its output.
+pub(crate) struct ScaledLayer {
+    pub(crate) scale: SurfaceScale,
+    pub(crate) layer: LayerSurface,
+}
+
 /// Every layer surface of the shell.
 pub(crate) struct Layers {
-    pub(crate) desktop: LayerSurface,
-    pub(crate) desktop_menu: LayerSurface,
-    pub(crate) wifi_modal: LayerSurface,
-    pub(crate) panel: LayerSurface,
-    pub(crate) launcher: LayerSurface,
-    pub(crate) calendar: LayerSurface,
-    pub(crate) workspace: LayerSurface,
-    pub(crate) network: LayerSurface,
-    pub(crate) notification: LayerSurface,
+    pub(crate) desktop: ScaledLayer,
+    pub(crate) desktop_menu: ScaledLayer,
+    pub(crate) wifi_modal: ScaledLayer,
+    pub(crate) panel: ScaledLayer,
+    pub(crate) launcher: ScaledLayer,
+    pub(crate) calendar: ScaledLayer,
+    pub(crate) workspace: ScaledLayer,
+    pub(crate) network: ScaledLayer,
+    pub(crate) notification: ScaledLayer,
 }
 
 impl Layers {
     pub(crate) fn create(
         compositor: &CompositorState,
         layer_shell: &LayerShell,
+        scales: &ScaleManager,
         qh: &QueueHandle<NiwoeShell>,
     ) -> Self {
+        let scaled = |layer: LayerSurface| ScaledLayer {
+            scale: scales.surface(layer.wl_surface(), qh),
+            layer,
+        };
         let desktop_layer = create_desktop(compositor, layer_shell, qh);
         let desktop_menu_layer = create_desktop_menu(compositor, layer_shell, qh);
         let wifi_modal_layer = create_wifi_modal(compositor, layer_shell, qh);
@@ -49,15 +61,15 @@ impl Layers {
         let network_layer = create_network(compositor, layer_shell, qh);
         let notification_layer = create_notification(compositor, layer_shell, qh);
         Self {
-            desktop: desktop_layer,
-            desktop_menu: desktop_menu_layer,
-            wifi_modal: wifi_modal_layer,
-            panel,
-            launcher: launcher_layer,
-            calendar: calendar_layer,
-            workspace: workspace_layer,
-            network: network_layer,
-            notification: notification_layer,
+            desktop: scaled(desktop_layer),
+            desktop_menu: scaled(desktop_menu_layer),
+            wifi_modal: scaled(wifi_modal_layer),
+            panel: scaled(panel),
+            launcher: scaled(launcher_layer),
+            calendar: scaled(calendar_layer),
+            workspace: scaled(workspace_layer),
+            network: scaled(network_layer),
+            notification: scaled(notification_layer),
         }
     }
 }
@@ -313,15 +325,15 @@ impl Glass {
         use super::glass::Input::{Everywhere, GlassOnly};
         // The notifications set their own input region (cards and buttons).
         GlassSurfaces {
-            panel: self.surface(layers.panel.wl_surface(), qh, GlassOnly),
-            launcher: self.surface(layers.launcher.wl_surface(), qh, Everywhere),
-            calendar: self.surface(layers.calendar.wl_surface(), qh, GlassOnly),
-            workspace: self.surface(layers.workspace.wl_surface(), qh, GlassOnly),
-            network: self.surface(layers.network.wl_surface(), qh, GlassOnly),
-            notification: self.surface(layers.notification.wl_surface(), qh, Everywhere),
+            panel: self.surface(layers.panel.layer.wl_surface(), qh, GlassOnly),
+            launcher: self.surface(layers.launcher.layer.wl_surface(), qh, Everywhere),
+            calendar: self.surface(layers.calendar.layer.wl_surface(), qh, GlassOnly),
+            workspace: self.surface(layers.workspace.layer.wl_surface(), qh, GlassOnly),
+            network: self.surface(layers.network.layer.wl_surface(), qh, GlassOnly),
+            notification: self.surface(layers.notification.layer.wl_surface(), qh, Everywhere),
             // The open menu covers the output: a click beside it closes it.
-            desktop_menu: self.surface(layers.desktop_menu.wl_surface(), qh, Everywhere),
-            wifi_modal: self.surface(layers.wifi_modal.wl_surface(), qh, Everywhere),
+            desktop_menu: self.surface(layers.desktop_menu.layer.wl_surface(), qh, Everywhere),
+            wifi_modal: self.surface(layers.wifi_modal.layer.wl_surface(), qh, Everywhere),
         }
     }
 }

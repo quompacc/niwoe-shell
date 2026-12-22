@@ -57,7 +57,7 @@ impl NiwoeShell {
             "rebuilding shell surfaces"
         );
 
-        let layers = Layers::create(self.glass.compositor(), &self.layer_shell, qh);
+        let layers = Layers::create(self.glass.compositor(), &self.layer_shell, &self.scales, qh);
         // The old blur objects go before the surfaces they belong to.
         self.glass_surfaces = self.glass.surfaces(&layers, qh);
         self.surfaces.replace_layers(layers);

@@ -284,6 +284,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) glass_surfaces: super::glass::GlassSurfaces,
     /// To create the layer surfaces again after niri closed them.
     pub(crate) layer_shell: smithay_client_toolkit::shell::wlr_layer::LayerShell,
+    /// Fractional output scales, or the whole ones without the protocol.
+    pub(crate) scales: niwoe_sys::hidpi::ScaleManager,
     pub(crate) pool: SlotPool,
     pub(crate) workspace_settings: WorkspaceSettings,
     pub(crate) launcher: LauncherUi,

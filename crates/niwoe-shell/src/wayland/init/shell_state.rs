@@ -61,6 +61,7 @@ NiwoeShell {
         glass,
         glass_surfaces,
         layer_shell,
+        scales,
         pool,
         launcher: super::shell::LauncherUi {
             is_fullscreen: false,

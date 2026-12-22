@@ -18,7 +18,7 @@ fn draw_overlay_with_background(
     let n = items.len();
     let mw = MENU_WIDTH as u32;
     let mh = menu_height(n) as u32;
-    let Some(mut pm) = Pixmap::new(mw, mh) else {
+    let Some(mut pm) = Pixmap::new(niwoe_ui::scale::len(mw), niwoe_ui::scale::len(mh)) else {
         return;
     };
     let pal = menu_palette_from_config(theme_config);
@@ -195,7 +195,7 @@ fn draw_submenu_overlay(
     let n = items.len();
     let mw = SUBMENU_WIDTH as u32;
     let mh = submenu_height() as u32;
-    let Some(mut pm) = Pixmap::new(mw, mh) else {
+    let Some(mut pm) = Pixmap::new(niwoe_ui::scale::len(mw), niwoe_ui::scale::len(mh)) else {
         return;
     };
     let pal = menu_palette_from_config(theme_config);
@@ -271,7 +271,11 @@ fn draw_submenu_overlay(
 }
 
 /// Alpha-composite a tiny_skia Pixmap (premultiplied RGBA) over a Wayland BGRA canvas.
+/// `cw`×`ch` and the place are logical.
 fn blit_over(canvas: &mut [u8], cw: i32, ch: i32, pm: &Pixmap, dx: i32, dy: i32) {
+    let scale = niwoe_ui::scale::current();
+    let (cw, ch) = (scale.len(cw as u32) as i32, scale.len(ch as u32) as i32);
+    let (dx, dy) = (scale.px(dx), scale.px(dy));
     let pw = pm.width() as i32;
     let ph = pm.height() as i32;
     let src = pm.pixels();

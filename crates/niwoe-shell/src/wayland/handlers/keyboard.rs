@@ -78,6 +78,8 @@ impl KeyboardHandler for NiwoeShell {
         _: u32,
         event: KeyEvent,
     ) {
+        // Focus moves over the layout of the draw: the Hub's scale.
+        let _scale = self.surfaces.launcher.enter();
         let is_escape = event.keysym == Keysym::Escape;
 
         if self.notifications.history_open {

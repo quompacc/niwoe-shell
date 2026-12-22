@@ -177,8 +177,11 @@ impl crate::wayland::NiwoeShell {
             .iter()
             .filter_map(|entry| entry.icon.as_deref())
             .collect();
-        self.icon_cache
-            .warm(&names, niwoe_tokens::Panel::DEFAULT.tab_icon_size as u32);
+        crate::output_scale::warm(
+            &mut self.icon_cache,
+            &names,
+            niwoe_tokens::Panel::DEFAULT.tab_icon_size as u32,
+        );
         self.bar.last_signature = None;
     }
 }

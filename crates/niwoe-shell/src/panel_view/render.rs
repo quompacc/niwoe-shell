@@ -90,9 +90,7 @@ pub(crate) fn draw_panel_ui(
     clicks_out: &mut Vec<ClickZone>,
 ) -> PanelIslands {
     let width = input.width;
-    let expected_len = (width as usize)
-        .saturating_mul(height as usize)
-        .saturating_mul(4);
+    let expected_len = niwoe_ui::scale::canvas_bytes(width, height);
     let none = NO_ISLANDS;
     if canvas.len() != expected_len {
         tracing::warn!(

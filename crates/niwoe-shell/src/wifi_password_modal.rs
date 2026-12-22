@@ -99,7 +99,7 @@ pub(crate) fn draw_wifi_password_modal(
 ) {
     let w = MODAL_WIDTH as u32;
     let h = MODAL_HEIGHT as u32;
-    let Some(mut pm) = Pixmap::new(w, h) else {
+    let Some(mut pm) = Pixmap::new(niwoe_ui::scale::len(w), niwoe_ui::scale::len(h)) else {
         return;
     };
     let pal = palette_from_config(theme_config);
@@ -201,7 +201,12 @@ pub(crate) fn draw_wifi_password_modal(
         pal.surface,
     );
 
-    blit(canvas, canvas_w as i32, canvas_h as i32, &pm);
+    blit(
+        canvas,
+        niwoe_ui::scale::len(canvas_w) as i32,
+        niwoe_ui::scale::len(canvas_h) as i32,
+        &pm,
+    );
 }
 
 fn fit(s: &str, max: usize) -> String {

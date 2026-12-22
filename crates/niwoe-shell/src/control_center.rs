@@ -5,7 +5,7 @@ use niwoe_ui::{
     effect::{symbol_icon, truncate_to_fit, Symbol},
     ui_length, Position, Rect, TaffyRect, Theme, UiSize, Widget, WidgetState, WidgetStyle,
 };
-use tiny_skia::{PixmapMut, PixmapPaint, Transform};
+use tiny_skia::PixmapMut;
 
 #[path = "control_center/frame.rs"]
 pub(crate) mod frame;
@@ -317,14 +317,12 @@ impl Widget for Entry {
         let size = Controls::SYMBOL_SIZE as i32;
         let icon_color = if self.selected { p.accent } else { p.text_dim };
         if let Some(icon) = symbol_icon(self.page.icon(), icon_color, size as u32) {
-            canvas.draw_pixmap(
-                area.x + C.nav_item_pad,
-                area.y + (area.height - size) / 2,
-                icon.as_ref().as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
+            let at = Rect {
+                x: area.x + C.nav_item_pad,
+                width: size,
+                ..area
+            };
+            niwoe_ui::effect::paint_icon(canvas, &icon, at, size as u32);
         }
         let x = area.x + C.nav_item_pad + size + C.nav_item_pad;
         let mut right = area.x + area.width - S.md;

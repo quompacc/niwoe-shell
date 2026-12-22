@@ -28,8 +28,9 @@ fn workspace_assign_id(n: usize) -> Option<&'static str> {
 
 /// A program's icon for a row, or the neutral program symbol.
 fn workspace_app_icon(ctx: &SettingsContentContext<'_>, icon: Option<&str>) -> Option<std::sync::Arc<Pixmap>> {
-    icon.and_then(|name| ctx.icon_cache.lookup(name, niwoe_tokens::Controls::SYMBOL_SIZE))
-        .and_then(icon_image_to_pixmap)
+    icon.and_then(|name| {
+        crate::output_scale::icon(ctx.icon_cache, name, niwoe_tokens::Controls::SYMBOL_SIZE)
+    })
         .map(std::sync::Arc::new)
         .or_else(|| {
             niwoe_ui::effect::symbol_icon(

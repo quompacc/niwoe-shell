@@ -49,9 +49,10 @@ pub(crate) fn set_files(files: &Arc<HashMap<String, PathBuf>>) {
     art.count = 0;
 }
 
-/// The icon of `package` at `size`, when rastered; else it is queued and
+/// The icon of `package` for a logical `size` at the scale of this draw, when rastered; else it is queued and
 /// `None` until the worker is done.
 pub(crate) fn get(package: &str, size: u32) -> Option<Arc<Pixmap>> {
+    let size = niwoe_ui::scale::len(size);
     let mut art = art().lock().ok()?;
     if let Some(slot) = art.slots.get(&size).and_then(|m| m.get(package)) {
         return match slot {

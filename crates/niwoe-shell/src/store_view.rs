@@ -256,8 +256,7 @@ pub(crate) fn mark(program: &Program, icons: &crate::icons::IconCache, size: u32
         .icon
         .as_deref()
         .filter(|_| program.is_installed())
-        .and_then(|name| icons.lookup(name, size))
-        .and_then(crate::icons::icon_image_to_pixmap)
+        .and_then(|name| crate::output_scale::icon(icons, name, size))
         .map(Arc::new)
         .or_else(|| crate::store::art::get(&program.package, size))
         .map_or_else(|| Mark::letter(&program.name), Mark::Image)

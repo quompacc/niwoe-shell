@@ -2,12 +2,11 @@ impl NiwoeShell {
     pub(crate) fn panel_screenshot_icon(
         icons: &crate::icons::IconCache,
     ) -> Option<tiny_skia::Pixmap> {
-        icons
-            .lookup(
-                "camera-photo-symbolic",
-                niwoe_tokens::Panel::DEFAULT.status_icon_size as u32,
-            )
-            .and_then(crate::icons::icon_image_to_pixmap)
+        crate::output_scale::icon(
+            icons,
+            "camera-photo-symbolic",
+            niwoe_tokens::Panel::DEFAULT.status_icon_size as u32,
+        )
     }
     /// What the panel shows, for a draw or a hit test.
     pub(crate) fn panel_inputs<'a>(
@@ -44,6 +43,7 @@ impl NiwoeShell {
         let height = crate::PANEL_SURFACE_HEIGHT;
         let key = PreviewKey {
             width,
+            scale: niwoe_ui::scale::current(),
             active_workspace: self.panel_active_workspace(),
             workspaces: self.workspace_popup.state.entries.clone(),
             window_counts: self.compositor.workspace_window_counts,
@@ -73,8 +73,11 @@ impl NiwoeShell {
         if let Some(image) = self.panel_preview.get(&key) {
             return Some(image);
         }
-        let size = tiny_skia::IntSize::from_wh(width, height)?;
-        let mut pixels = vec![0; width as usize * height as usize * 4];
+        let size = tiny_skia::IntSize::from_wh(
+            niwoe_ui::scale::len(width),
+            niwoe_ui::scale::len(height),
+        )?;
+        let mut pixels = vec![0; niwoe_ui::scale::canvas_bytes(width, height)];
         let window_entries = self.panel_window_entries(self.panel_active_workspace());
         let input = crate::panel_view::PanelInputs {
             width,

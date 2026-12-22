@@ -93,7 +93,7 @@ pub(crate) fn draw(
     workspaces: &[WorkspaceEntry],
     theme: &niwoe_config::ThemeConfig,
 ) {
-    let Some(mut pm) = tiny_skia::PixmapMut::from_bytes(canvas, width, height) else {
+    let Some(mut pm) = niwoe_ui::scale::canvas(canvas, width, height) else {
         return;
     };
     let p = crate::ui::tokens::bgra_palette_from_config(theme);

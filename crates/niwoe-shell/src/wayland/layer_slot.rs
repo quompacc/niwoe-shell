@@ -3,10 +3,13 @@
 //! the old one starts from `Surfaces::reset`, so no surface can keep a stale
 //! flag or buffer.
 
-use smithay_client_toolkit::shell::wlr_layer::LayerSurface;
+use smithay_client_toolkit::shell::{wlr_layer::LayerSurface, WaylandSurface};
 use smithay_client_toolkit::shm::slot::Buffer;
 
-use super::layers::Layers;
+use niwoe_sys::hidpi::SurfaceScale;
+use niwoe_ui::scale::{self, Scale};
+
+use super::layers::{Layers, ScaledLayer};
 use crate::surface_memory::{Reuse, SurfaceMemory};
 
 /// What a surface draws into: a buffer from the shared pool, or memory of
@@ -30,6 +33,8 @@ impl SlotBuffer for SurfaceMemory {
 
 /// One layer surface and its state.
 pub(crate) struct LayerSlot<B> {
+    /// The scale of its output; gone before the surface it belongs to.
+    pub(crate) scale: SurfaceScale,
     pub(crate) layer: LayerSurface,
     /// niri sent the first configure for this layer.
     pub(crate) configured: bool,
@@ -40,14 +45,38 @@ pub(crate) struct LayerSlot<B> {
 }
 
 impl<B: SlotBuffer> LayerSlot<B> {
-    fn new(layer: LayerSurface, buffer: B, (width, height): (u32, u32)) -> Self {
+    fn new(layer: ScaledLayer, buffer: B, (width, height): (u32, u32)) -> Self {
         Self {
-            layer,
+            scale: layer.scale,
+            layer: layer.layer,
             configured: false,
             buffer,
             width,
             height,
         }
+    }
+
+    /// Draw at this surface's scale while the guard lives.
+    pub(crate) fn enter(&self) -> scale::Entered {
+        scale::enter(Scale::from_steps(self.scale.steps()))
+    }
+
+    /// Damage the attached buffer whole and show it at `width`×`height`
+    /// logical pixels, from the next commit on. Needs the surface's scale
+    /// entered.
+    pub(crate) fn show(&self, width: u32, height: u32) {
+        self.scale.apply(width, height);
+        self.layer.wl_surface().damage_buffer(
+            0,
+            0,
+            scale::len(width) as i32,
+            scale::len(height) as i32,
+        );
+    }
+
+    fn replace(&mut self, layer: ScaledLayer) {
+        self.scale = layer.scale;
+        self.layer = layer.layer;
     }
 }
 
@@ -118,15 +147,15 @@ impl Surfaces {
     /// Takes a new set of layers. The old ones are dropped here, before
     /// `reset` gives their buffers back.
     pub(crate) fn replace_layers(&mut self, layers: Layers) {
-        self.desktop.layer = layers.desktop;
-        self.desktop_menu.layer = layers.desktop_menu;
-        self.wifi_modal.layer = layers.wifi_modal;
-        self.panel.layer = layers.panel;
-        self.launcher.layer = layers.launcher;
-        self.calendar.layer = layers.calendar;
-        self.workspace.layer = layers.workspace;
-        self.network.layer = layers.network;
-        self.notification.layer = layers.notification;
+        self.desktop.replace(layers.desktop);
+        self.desktop_menu.replace(layers.desktop_menu);
+        self.wifi_modal.replace(layers.wifi_modal);
+        self.panel.replace(layers.panel);
+        self.launcher.replace(layers.launcher);
+        self.calendar.replace(layers.calendar);
+        self.workspace.replace(layers.workspace);
+        self.network.replace(layers.network);
+        self.notification.replace(layers.notification);
     }
 
     /// Fresh surfaces know nothing: none is configured, none has a buffer.

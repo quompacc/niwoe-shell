@@ -26,6 +26,9 @@ const MAX_DECODED_BYTES: u64 = 256 * 1024 * 1024;
 #[derive(Debug, Clone)]
 pub struct Preview {
     pixmap: Pixmap,
+    /// The logical size it is shown at; the raster has the pixels of the
+    /// largest scale in use, as far as the picture has them.
+    size: (u32, u32),
 }
 
 impl Preview {
@@ -33,10 +36,22 @@ impl Preview {
         &self.pixmap
     }
 
+    /// Width and height in the toast, logical.
+    pub fn size(&self) -> (i32, i32) {
+        (self.size.0 as i32, self.size.1 as i32)
+    }
+
     /// Straight RGBA rows, scaled to fit [`box_size`].
     fn from_rgba(image: image::RgbaImage) -> Option<Self> {
         let (max_w, max_h) = box_size();
-        let (w, h) = fit(image.width(), image.height(), max_w, max_h)?;
+        let shown = fit(image.width(), image.height(), max_w, max_h)?;
+        let scale = crate::output_scale::largest();
+        let (w, h) = fit(
+            image.width(),
+            image.height(),
+            scale.len(shown.0),
+            scale.len(shown.1),
+        )?;
         let image = if (w, h) == image.dimensions() {
             image
         } else {
@@ -52,6 +67,7 @@ impl Preview {
         }
         Some(Self {
             pixmap: Pixmap::from_vec(data, size)?,
+            size: shown,
         })
     }
 }

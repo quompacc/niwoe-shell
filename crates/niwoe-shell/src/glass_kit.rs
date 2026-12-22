@@ -3,11 +3,13 @@
 //! them. Fills and cushions follow the Hub's tokens (approved round 4).
 use niwoe_tokens::{Hub, Typography};
 use niwoe_ui::{
-    effect::{paint_border, paint_fill, paint_text, rounded_rect_path, symbol_icon, Symbol},
+    effect::{
+        paint_border, paint_fill, paint_icon, paint_text, rounded_rect_path, symbol_icon, Symbol,
+    },
     paint::Rect,
     style::Color,
 };
-use tiny_skia::{PixmapMut, PixmapPaint, Transform};
+use tiny_skia::PixmapMut;
 
 const H: Hub = Hub::DEFAULT;
 const CAPTION: f32 = Typography::DEFAULT.caption_size as f32;
@@ -99,14 +101,13 @@ pub(crate) fn draw_symbol(
     color: Color,
 ) {
     if let Some(icon) = symbol_icon(symbol, color, size as u32) {
-        pm.draw_pixmap(
+        let area = Rect {
             x,
             y,
-            icon.as_ref().as_ref(),
-            &PixmapPaint::default(),
-            Transform::identity(),
-            None,
-        );
+            width: size,
+            height: size,
+        };
+        paint_icon(pm, &icon, area, size as u32);
     }
 }
 

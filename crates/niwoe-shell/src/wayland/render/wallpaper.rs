@@ -5,12 +5,14 @@ impl NiwoeShell {
         if !self.surfaces.desktop.configured {
             return;
         }
+        let scale = Scale::from_steps(self.surfaces.desktop.scale.steps());
         self.desktop.wallpaper.request(crate::wallpaper_render::Request {
             path: self.appearance.wallpaper_path.clone(),
             mode: self.appearance.wallpaper_mode,
             theme_name: self.appearance.theme_name.clone(),
-            width: self.surfaces.desktop.width,
-            height: self.surfaces.desktop.height,
+            width: scale.len(self.surfaces.desktop.width),
+            height: scale.len(self.surfaces.desktop.height),
+            bar_height: scale.len(niwoe_tokens::Panel::DEFAULT.window_reservation()),
             background: self.theme.colors.background,
             login: true,
             login_picture: self.appearance.wallpaper_on_login,
@@ -25,7 +27,9 @@ impl NiwoeShell {
         self.desktop.backdrop = frame.backdrop;
         self.desktop.bar_backdrop = frame.bar_backdrop;
         self.update_glass(qh);
-        if (frame.width, frame.height) != (self.surfaces.desktop.width, self.surfaces.desktop.height) {
+        let (width, height) = (self.surfaces.desktop.width, self.surfaces.desktop.height);
+        let _scale = self.surfaces.desktop.enter();
+        if (frame.width, frame.height) != (niwoe_ui::scale::len(width), niwoe_ui::scale::len(height)) {
             // The desktop was resized meanwhile; a newer request is running.
             return;
         }
@@ -34,7 +38,7 @@ impl NiwoeShell {
             // fresh pool and the old one goes once niri lets go of it.
             let Some((buf, canvas)) =
                 self.surfaces.desktop.buffer
-                    .canvas(&self.shm, frame.width, frame.height)
+                    .canvas(&self.shm, width, height)
             else {
                 warn!("wallpaper buffer unavailable");
                 return;
@@ -44,9 +48,7 @@ impl NiwoeShell {
                 warn!("wallpaper attach failed: {err}");
                 return;
             }
-            self.surfaces.desktop.layer
-                .wl_surface()
-                .damage_buffer(0, 0, frame.width as i32, frame.height as i32);
+            self.surfaces.desktop.show(width, height);
             self.surfaces.desktop.layer.commit();
             self.desktop.mapped = true;
             info!("wallpaper shown: {}x{}", frame.width, frame.height);

@@ -193,7 +193,8 @@ impl Snapshot {
             .flat_map(|a| &a.programs)
             .filter_map(|p| p.icon.clone())
             .collect();
-        let side = niwoe_tokens::Hub::DEFAULT.app_icon_size as u32;
+        let side =
+            crate::output_scale::largest().len(niwoe_tokens::Hub::DEFAULT.app_icon_size as u32);
         let batch = crate::icons::IconCache::load_batch(
             &config.0,
             &config.1,

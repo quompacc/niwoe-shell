@@ -38,10 +38,14 @@ impl WallpaperData {
     pub fn load(request: WallpaperRequest) -> Self {
         let catalog = NiwoeConfig::scan_wallpaper_dirs();
         let c = niwoe_tokens::Settings::DEFAULT;
+        let scale = crate::output_scale::largest();
         let previews = load_previews(
             &catalog,
             request.previous,
-            (c.wallpaper_thumbnail_width, c.wallpaper_thumbnail_height),
+            (
+                scale.len(c.wallpaper_thumbnail_width),
+                scale.len(c.wallpaper_thumbnail_height),
+            ),
         );
         Self {
             requested_selected: request.selected,

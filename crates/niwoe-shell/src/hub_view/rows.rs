@@ -12,23 +12,15 @@ pub(super) fn draw_app_icon(
     fallback: Symbol,
     color: Color,
 ) {
-    let (x, y) = (
-        rect.x + (rect.width - size) / 2,
-        rect.y + (rect.height - size) / 2,
-    );
-    match name
-        .and_then(|n| icons.lookup(n, size as u32))
-        .and_then(crate::icons::icon_image_to_pixmap)
-    {
-        Some(image) => pm.draw_pixmap(
-            x,
-            y,
-            image.as_ref(),
-            &PixmapPaint::default(),
-            Transform::identity(),
-            None,
-        ),
-        None => draw_symbol(pm, fallback, x, y, size, color),
+    let at = Rect {
+        x: rect.x + (rect.width - size) / 2,
+        y: rect.y + (rect.height - size) / 2,
+        width: size,
+        height: size,
+    };
+    match name.and_then(|n| crate::output_scale::icon(icons, n, size as u32)) {
+        Some(image) => paint_icon(pm, &image, at, size as u32),
+        None => draw_symbol(pm, fallback, at.x, at.y, size, color),
     }
 }
 

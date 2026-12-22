@@ -29,10 +29,7 @@ pub(crate) fn draw_widget_page(
     theme_config: &ThemeConfig,
     state_fn: &dyn Fn(&[usize]) -> WidgetState,
 ) {
-    let expected = (width as usize)
-        .saturating_mul(height as usize)
-        .saturating_mul(4);
-    if canvas.len() != expected {
+    if canvas.len() != niwoe_ui::scale::canvas_bytes(width, height) {
         return;
     }
     let Some(mut pixmap) = crate::render_scratch::pixmap(width, height) else {

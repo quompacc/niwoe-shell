@@ -26,7 +26,7 @@ const LABEL: f32 = Typography::DEFAULT.caption_size as f32;
 
 /// Room the picture takes in a toast, with the gap below it.
 pub(crate) fn preview_height(preview: Option<&Preview>) -> i32 {
-    preview.map_or(0, |p| p.pixmap().height() as i32 + T.row_gap)
+    preview.map_or(0, |p| p.size().1 + T.row_gap)
 }
 
 /// Room a row of buttons takes, with the gap above it.
@@ -47,7 +47,7 @@ pub(crate) fn paint_preview(
     preview: &Preview,
 ) -> i32 {
     let pixmap = preview.pixmap();
-    let (w, h) = (pixmap.width() as i32, pixmap.height() as i32);
+    let (w, h) = preview.size();
     let area = Rect {
         x: x + (width - w).max(0) / 2,
         y,
@@ -57,13 +57,26 @@ pub(crate) fn paint_preview(
     let Some(path) = rounded_rect_path(area, T.preview_radius.min(h / 2).min(w / 2)) else {
         return 0;
     };
+    // On whole physical pixels: a raster of this scale is only copied.
+    let Some(path) = path.transform(niwoe_ui::scale::transform()) else {
+        return 0;
+    };
+    let target = niwoe_ui::scale::rect(area);
+    let fit = (
+        target.width as f32 / pixmap.width() as f32,
+        target.height as f32 / pixmap.height() as f32,
+    );
     let paint = Paint {
         shader: Pattern::new(
             pixmap.as_ref(),
             SpreadMode::Pad,
-            FilterQuality::Nearest,
+            if fit == (1.0, 1.0) {
+                FilterQuality::Nearest
+            } else {
+                FilterQuality::Bilinear
+            },
             1.0,
-            Transform::from_translate(area.x as f32, area.y as f32),
+            Transform::from_row(fit.0, 0.0, 0.0, fit.1, target.x as f32, target.y as f32),
         ),
         anti_alias: true,
         ..Paint::default()

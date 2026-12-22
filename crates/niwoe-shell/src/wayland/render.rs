@@ -1,5 +1,6 @@
 use std::hash::{Hash, Hasher};
 
+use niwoe_ui::scale::Scale;
 use smithay_client_toolkit::shell::WaylandSurface;
 use tracing::{debug, info, warn};
 use wayland_client::QueueHandle;
@@ -66,7 +67,11 @@ fn german_month_name(month: u8) -> &'static str {
 /// Make the four corners of a packed ARGB8888 buffer transparent so a
 /// rectangular surface renders with rounded corners. Anti-aliased via a 1px
 /// coverage falloff; channels are scaled together (premultiplied-safe).
+/// All sizes are logical; `buf` is a canvas of the current scale.
 fn round_buffer_corners(buf: &mut [u8], w: usize, h: usize, radius: i32) {
+    let w = niwoe_ui::scale::len(w as u32) as usize;
+    let h = niwoe_ui::scale::len(h as u32) as usize;
+    let radius = niwoe_ui::scale::px(radius);
     if radius <= 0 || w == 0 || h == 0 {
         return;
     }

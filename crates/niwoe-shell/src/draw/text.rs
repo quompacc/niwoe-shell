@@ -48,8 +48,11 @@ impl TextRenderer {
         color: Color,
     ) -> bool {
         let ink = TextInk::new(color);
-        let (w, h) = (painter.width, painter.height);
-        let end_x = x + max_w;
+        let (w, h) = (painter.px_w, painter.px_h);
+        let scale = niwoe_ui::scale::current();
+        let size_px = self.size_px * scale.factor();
+        let end_x = scale.px(x + max_w);
+        let (x, baseline) = (scale.px(x), scale.px(baseline));
         let mut pen_x = x as f32;
         let mut drew = false;
 
@@ -57,7 +60,7 @@ impl TextRenderer {
             if pen_x.round() as i32 >= end_x {
                 break;
             }
-            let Some(glyph) = font.rasterize(ch, self.size_px) else {
+            let Some(glyph) = font.rasterize(ch, size_px) else {
                 return false;
             };
             let left = pen_x.round() as i32 + glyph.left;
@@ -89,9 +92,7 @@ impl TextRenderer {
     }
 
     pub fn measure_text(&mut self, text: &str) -> i32 {
-        with_ui_face(|font| font.measure_text(text, self.size_px))
-            .flatten()
-            .map_or(0, |(width, _)| width)
+        niwoe_ui::measure_text(text, self.size_px).0
     }
 }
 

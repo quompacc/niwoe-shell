@@ -14,13 +14,16 @@ pub fn shm_buffer_size(width: u32, height: u32) -> usize {
     shm_buffer_stride(width) as usize * height as usize
 }
 
+/// The buffer for a logical `width`×`height` at the current scale: the
+/// current one while its size fits, else a new one.
 pub fn buffer_for<'a>(
     pool: &mut SlotPool,
     current: &'a mut Option<Buffer>,
     width: u32,
     height: u32,
-    stride: i32,
 ) -> Option<&'a mut Buffer> {
+    let (width, height) = (niwoe_ui::scale::len(width), niwoe_ui::scale::len(height));
+    let stride = shm_buffer_stride(width);
     let recreate = current
         .as_ref()
         .map(|buf| buf.height() != height as i32 || buf.stride() != stride)

@@ -351,7 +351,8 @@ async fn resolve_item_details(
         .and_then(|images| {
             crate::status_notifier_icon::TrayPixmap::from_argb(
                 &images,
-                niwoe_tokens::Panel::DEFAULT.status_icon_size as u32,
+                crate::output_scale::largest()
+                    .len(niwoe_tokens::Panel::DEFAULT.status_icon_size as u32),
             )
         })
         .map(Arc::new);

@@ -40,8 +40,13 @@ pub(crate) fn trim_heap() {
 /// A zeroed byte buffer that returns to the pool when dropped.
 pub(crate) struct Bytes(Vec<u8>);
 
+/// A zeroed canvas for a logical `width`×`height` at the current scale.
+pub(crate) fn canvas(width: u32, height: u32) -> Bytes {
+    bytes(niwoe_ui::scale::canvas_bytes(width, height))
+}
+
 /// `len` zero bytes, reusing the smallest pooled buffer that fits.
-pub(crate) fn bytes(len: usize) -> Bytes {
+fn bytes(len: usize) -> Bytes {
     let mut buffer = BYTES.with(|pool| {
         let mut pool = pool.borrow_mut();
         let fit = pool
@@ -88,8 +93,10 @@ impl Drop for Bytes {
 /// A transparent pixmap that returns to the pool when dropped.
 pub(crate) struct ScratchPixmap(Option<Pixmap>);
 
-/// A cleared `width`×`height` pixmap, reused when one of that size is pooled.
+/// A cleared pixmap for a logical `width`×`height` at the current scale,
+/// reused when one of that size is pooled.
 pub(crate) fn pixmap(width: u32, height: u32) -> Option<ScratchPixmap> {
+    let (width, height) = (niwoe_ui::scale::len(width), niwoe_ui::scale::len(height));
     let pooled = PIXMAPS.with(|pool| {
         let mut pool = pool.borrow_mut();
         let found = pool

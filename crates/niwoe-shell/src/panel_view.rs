@@ -2,7 +2,7 @@ use niwoe_config::ThemeSurface;
 use niwoe_tokens::{Brand, BrandColors, Interaction, Panel as PanelTokens, Typography};
 use niwoe_ui::{
     compute_layout,
-    effect::{measure_text, paint_fill, paint_text, rounded_rect_path},
+    effect::{measure_text, paint_fill, paint_icon, paint_text, rounded_rect_path},
     paint::{LayoutNode, Rect},
     render,
     style::Color,
@@ -11,17 +11,13 @@ use niwoe_ui::{
     AlignItems, FlexDirection, JustifyContent, PixelSize, TaffyRect, Theme, UiSize, WidgetState,
     WidgetStyle,
 };
-use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
+use tiny_skia::{Pixmap, PixmapMut, Transform};
 
 use crate::ui::tokens::glass_theme_from_config;
 use crate::{
-    audio::AudioSnapshot,
-    icons::{icon_image_to_pixmap, IconCache},
-    network::NetworkState,
-    panel::PanelWindowEntry,
-    status_notifier::StatusNotifierItem,
-    ClickAction, ClickZone, Rect as ShellRect, PANEL_BOTTOM_GAP, PANEL_HEIGHT, PANEL_SIDE_MARGIN,
-    PANEL_SURFACE_HEIGHT, PANEL_TOP_SHADOW,
+    audio::AudioSnapshot, icons::IconCache, network::NetworkState, panel::PanelWindowEntry,
+    status_notifier::StatusNotifierItem, ClickAction, ClickZone, Rect as ShellRect,
+    PANEL_BOTTOM_GAP, PANEL_HEIGHT, PANEL_SIDE_MARGIN, PANEL_SURFACE_HEIGHT, PANEL_TOP_SHADOW,
 };
 
 const CHIP_H: i32 = PanelTokens::DEFAULT.control_height as i32;
@@ -125,7 +121,7 @@ pub(crate) fn warm_status_notifier_icons(icon_cache: &mut IconCache, items: &[St
         .filter(|name| !name.is_empty())
         .collect();
     if !names.is_empty() {
-        icon_cache.warm(&names, STATUS_ICON_SIZE);
+        crate::output_scale::warm(icon_cache, &names, STATUS_ICON_SIZE);
     }
 }
 

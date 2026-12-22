@@ -172,6 +172,7 @@ impl NiwoeShell {
             return;
         }
         self.stats.repaint.record_panel(reason);
+        let _scale = self.surfaces.panel.enter();
 
         let active_workspace = self.panel_active_workspace();
         let width = self.surfaces.panel.width;
@@ -346,11 +347,7 @@ impl NiwoeShell {
             );
             return false;
         }
-        self.surfaces
-            .panel
-            .layer
-            .wl_surface()
-            .damage_buffer(0, 0, width as i32, height as i32);
+        self.surfaces.panel.show(width, height);
         self.commit_surface(
             CommitSurfaceKind::Panel,
             Self::commit_reason_from_repaint(reason, true),
@@ -372,9 +369,8 @@ fn panel_canvas<'pool>(
     height: u32,
     reason: RepaintReason,
 ) -> Option<&'pool mut [u8]> {
-    let stride = buffer::shm_buffer_stride(width);
     for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-        let Some(buf) = buffer::buffer_for(pool, buffer, width, height, stride) else {
+        let Some(buf) = buffer::buffer_for(pool, buffer, width, height) else {
             warn!(
                 "panel buffer unavailable: reason={:?} width={} height={}",
                 reason, width, height

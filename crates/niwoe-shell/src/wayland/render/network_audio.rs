@@ -4,6 +4,7 @@ impl NiwoeShell {
             return;
         }
         let draw_started = std::time::Instant::now();
+        let _scale = self.surfaces.network.enter();
         let surface_w = self.surfaces.network.width;
         let surface_h = self.surfaces.network.height;
         let card_w = NETWORK_POPUP_WIDTH;
@@ -42,7 +43,7 @@ impl NiwoeShell {
                 .contains(&crate::settings_view::SettingsCategory::Network),
         };
         let card_h = popup_state.card_height();
-        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
+        let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             network_popup::draw_network_popup(&mut painter, &self.font, &self.theme, &popup_state);
@@ -91,12 +92,13 @@ impl NiwoeShell {
         if !self.shared_popup.is_audio() || !self.surfaces.network.configured {
             return;
         }
+        let _scale = self.surfaces.network.enter();
         let surface_w = self.audio.popup_width;
         let surface_h = self.audio.popup_height;
         let card_w = AUDIO_POPUP_WIDTH;
         let card_h = AUDIO_POPUP_HEIGHT;
 
-        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
+        let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             audio_popup::draw_audio_popup(
@@ -123,12 +125,13 @@ impl NiwoeShell {
         if !self.shared_popup.is_osd() || !self.surfaces.network.configured {
             return;
         }
+        let _scale = self.surfaces.network.enter();
         let surface_w = self.audio.osd_width;
         let surface_h = self.audio.osd_height;
         let card_w = crate::VOLUME_OSD_WIDTH;
         let card_h = crate::VOLUME_OSD_HEIGHT;
 
-        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
+        let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
             if let Some(label) = self.shared_popup.osd_label() {

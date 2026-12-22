@@ -187,14 +187,13 @@ impl Widget for WorkspaceTab {
             color,
         );
         if let Some(icon) = &self.icon {
-            canvas.draw_pixmap(
-                x + number_w + tokens.tab_gap,
-                area.y + (area.height - icon.height() as i32) / 2,
-                icon.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
+            let size = tokens.tab_icon_size;
+            let at = Rect {
+                x: x + number_w + tokens.tab_gap,
+                width: size,
+                ..area
+            };
+            paint_icon(canvas, icon, at, size as u32);
         }
     }
 }
@@ -334,14 +333,7 @@ impl Widget for RoundButton {
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         paint_button_state(area, canvas, theme, state, self.active);
         if let Some(icon) = &self.icon {
-            canvas.draw_pixmap(
-                area.x + (area.width - icon.width() as i32) / 2,
-                area.y + (area.height - icon.height() as i32) / 2,
-                icon.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
+            paint_icon(canvas, icon, area, STATUS_ICON_SIZE);
         }
         if self.dot {
             let size = niwoe_tokens::Panel::DEFAULT.session_dot_size;

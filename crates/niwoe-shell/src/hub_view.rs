@@ -13,11 +13,11 @@ use crate::sysinfo::hardware::Part;
 use crate::wayland::{WindowInfo, WorkspaceEntry};
 use niwoe_tokens::{Controls, Hub, Typography};
 use niwoe_ui::{
-    effect::{measure_text, truncate_to_fit, Symbol},
+    effect::{measure_text, paint_icon, truncate_to_fit, Symbol},
     paint::Rect,
     style::Color,
 };
-use tiny_skia::{PixmapMut, PixmapPaint, Transform};
+use tiny_skia::PixmapMut;
 
 const H: Hub = Hub::DEFAULT;
 const CAPTION: f32 = Typography::DEFAULT.caption_size as f32;
@@ -240,7 +240,7 @@ pub(crate) fn draw_hub(
     input: &HubInput<'_>,
     config: &niwoe_config::ThemeConfig,
 ) {
-    if canvas.len() != width as usize * height as usize * 4 {
+    if canvas.len() != niwoe_ui::scale::canvas_bytes(width, height) {
         return;
     }
     let Some(mut image) = crate::render_scratch::pixmap(width, height) else {

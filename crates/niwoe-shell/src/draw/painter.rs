@@ -9,10 +9,15 @@ use super::{bitmap, text::TextRenderer};
 const DEFAULT_ROUNDISH_RADIUS: i32 = niwoe_tokens::Radius::DEFAULT.sm;
 const CORNER_AA_SAMPLE_OFFSETS: [f32; 2] = [0.25, 0.75];
 
+/// Draws into a premultiplied BGRA canvas. `width`, `height` and all
+/// coordinates are logical; the canvas has the pixels of the current scale.
 pub struct Painter<'a> {
     pub(crate) data: &'a mut [u8],
     pub(crate) width: i32,
     pub(crate) height: i32,
+    /// The canvas in physical pixels.
+    pub(super) px_w: i32,
+    pub(super) px_h: i32,
 }
 
 impl<'a> Painter<'a> {
@@ -21,7 +26,19 @@ impl<'a> Painter<'a> {
             data,
             width,
             height,
+            px_w: niwoe_ui::scale::len(width.max(0) as u32) as i32,
+            px_h: niwoe_ui::scale::len(height.max(0) as u32) as i32,
         }
+    }
+
+    /// The canvas for tiny-skia, in logical coordinates.
+    pub(crate) fn pixmap(&mut self) -> Option<tiny_skia::PixmapMut<'_>> {
+        tiny_skia::PixmapMut::from_bytes(self.data, self.px_w as u32, self.px_h as u32)
+    }
+
+    /// The canvas size in physical pixels.
+    pub(crate) fn physical_size(&self) -> (i32, i32) {
+        (self.px_w, self.px_h)
     }
 
     pub fn clear(&mut self, color: Color) {
@@ -44,19 +61,16 @@ impl<'a> Painter<'a> {
         let Some(icon) = niwoe_ui::effect::symbol_icon(symbol, color, size) else {
             return;
         };
-        let Some(mut target) =
-            tiny_skia::PixmapMut::from_bytes(self.data, self.width as u32, self.height as u32)
-        else {
+        let Some(mut target) = self.pixmap() else {
             return;
         };
-        target.draw_pixmap(
+        let area = niwoe_ui::Rect {
             x,
             y,
-            icon.as_ref().as_ref(),
-            &tiny_skia::PixmapPaint::default(),
-            tiny_skia::Transform::identity(),
-            None,
-        );
+            width: size as i32,
+            height: size as i32,
+        };
+        niwoe_ui::effect::paint_icon(&mut target, &icon, area, size);
     }
 
     pub fn roundish_rect(&mut self, rect: Rect, color: Color) {
@@ -64,9 +78,7 @@ impl<'a> Painter<'a> {
     }
 
     pub fn focus(&mut self, rect: Rect, color: Color, radius: i32) {
-        if let Some(mut target) =
-            tiny_skia::PixmapMut::from_bytes(self.data, self.width as u32, self.height as u32)
-        {
+        if let Some(mut target) = self.pixmap() {
             niwoe_ui::effect::paint_focus(
                 &mut target,
                 niwoe_ui::Rect {
@@ -89,9 +101,7 @@ impl<'a> Painter<'a> {
         title_color: Color,
         detail_color: Color,
     ) {
-        if let Some(mut target) =
-            tiny_skia::PixmapMut::from_bytes(self.data, self.width as u32, self.height as u32)
-        {
+        if let Some(mut target) = self.pixmap() {
             niwoe_ui::effect::paint_text_pair(
                 &mut target,
                 niwoe_ui::Rect {
@@ -113,14 +123,18 @@ impl<'a> Painter<'a> {
     }
 
     pub fn rect(&mut self, rect: Rect, color: Color) {
-        let x0 = rect.x.clamp(0, self.width);
-        let y0 = rect.y.clamp(0, self.height);
-        let x1 = (rect.x + rect.w).clamp(0, self.width);
-        let y1 = (rect.y + rect.h).clamp(0, self.height);
+        self.rect_px(physical(rect), color);
+    }
+
+    fn rect_px(&mut self, rect: Rect, color: Color) {
+        let x0 = rect.x.clamp(0, self.px_w);
+        let y0 = rect.y.clamp(0, self.px_h);
+        let x1 = (rect.x + rect.w).clamp(0, self.px_w);
+        let y1 = (rect.y + rect.h).clamp(0, self.px_h);
         let pixel = argb(color).to_le_bytes();
 
         for y in y0..y1 {
-            let row = (y * self.width * 4) as usize;
+            let row = (y * self.px_w * 4) as usize;
             for x in x0..x1 {
                 let offset = row + (x * 4) as usize;
                 self.data[offset..offset + 4].copy_from_slice(&pixel);
@@ -129,15 +143,16 @@ impl<'a> Painter<'a> {
     }
 
     fn fill_rounded_rect(&mut self, rect: Rect, color: Color, desired_radius: i32) {
-        let radius = clamped_radius(rect.w, rect.h, desired_radius);
+        let rect = physical(rect);
+        let radius = clamped_radius(rect.w, rect.h, niwoe_ui::scale::px(desired_radius));
         if radius <= 0 {
-            self.rect(rect, color);
+            self.rect_px(rect, color);
             return;
         }
 
         let center_w = rect.w - radius * 2;
         if center_w > 0 {
-            self.rect(
+            self.rect_px(
                 Rect {
                     x: rect.x + radius,
                     y: rect.y,
@@ -150,7 +165,7 @@ impl<'a> Painter<'a> {
 
         let side_h = rect.h - radius * 2;
         if side_h > 0 {
-            self.rect(
+            self.rect_px(
                 Rect {
                     x: rect.x,
                     y: rect.y + radius,
@@ -159,7 +174,7 @@ impl<'a> Painter<'a> {
                 },
                 color,
             );
-            self.rect(
+            self.rect_px(
                 Rect {
                     x: rect.x + rect.w - radius,
                     y: rect.y + radius,
@@ -188,21 +203,21 @@ impl<'a> Painter<'a> {
                     self.fill_pixel(bl.0, bl.1, color);
                     self.fill_pixel(br.0, br.1, color);
                 } else {
-                    self.blend_pixel(tl.0, tl.1, color, coverage);
-                    self.blend_pixel(tr.0, tr.1, color, coverage);
-                    self.blend_pixel(bl.0, bl.1, color, coverage);
-                    self.blend_pixel(br.0, br.1, color, coverage);
+                    self.blend_px(tl.0, tl.1, color, coverage);
+                    self.blend_px(tr.0, tr.1, color, coverage);
+                    self.blend_px(bl.0, bl.1, color, coverage);
+                    self.blend_px(br.0, br.1, color, coverage);
                 }
             }
         }
     }
 
     fn fill_pixel(&mut self, x: i32, y: i32, color: Color) {
-        if x < 0 || y < 0 || x >= self.width || y >= self.height {
+        if x < 0 || y < 0 || x >= self.px_w || y >= self.px_h {
             return;
         }
 
-        let offset = ((y * self.width + x) * 4) as usize;
+        let offset = ((y * self.px_w + x) * 4) as usize;
         self.data[offset] = premul_component(color.b, color.a);
         self.data[offset + 1] = premul_component(color.g, color.a);
         self.data[offset + 2] = premul_component(color.r, color.a);
@@ -303,11 +318,21 @@ impl<'a> Painter<'a> {
         bitmap::draw_bitmap_text(self, text, x, baseline - 10, max_w, color);
     }
 
+    /// Blend the logical pixel `(x, y)`.
     pub fn blend_pixel(&mut self, x: i32, y: i32, color: Color, alpha: u8) {
-        if x < 0 || y < 0 || x >= self.width || y >= self.height || alpha == 0 {
+        let area = physical(Rect { x, y, w: 1, h: 1 });
+        for py in area.y..area.y + area.h {
+            for px in area.x..area.x + area.w {
+                self.blend_px(px, py, color, alpha);
+            }
+        }
+    }
+
+    fn blend_px(&mut self, x: i32, y: i32, color: Color, alpha: u8) {
+        if x < 0 || y < 0 || x >= self.px_w || y >= self.px_h || alpha == 0 {
             return;
         }
-        let offset = ((y * self.width + x) * 4) as usize;
+        let offset = ((y * self.px_w + x) * 4) as usize;
         let src_a = (u16::from(color.a) * u16::from(alpha)) / 255;
         let inv_a = 255 - src_a;
 
@@ -350,7 +375,7 @@ impl<'a> Painter<'a> {
                     continue;
                 }
 
-                let dst_offset = ((dst_y * self.width + dst_x) * 4) as usize;
+                let dst_offset = ((dst_y * self.px_w + dst_x) * 4) as usize;
                 let inv_a = 255 - u16::from(src_a);
                 let src_a_u16 = u16::from(src_a);
                 let dst_b = u16::from(self.data[dst_offset]);
@@ -366,6 +391,22 @@ impl<'a> Painter<'a> {
                 self.data[dst_offset + 3] = 255;
             }
         }
+    }
+}
+
+/// `rect` on the canvas, its edges on whole physical pixels.
+fn physical(rect: Rect) -> Rect {
+    let area = niwoe_ui::scale::rect(niwoe_ui::Rect {
+        x: rect.x,
+        y: rect.y,
+        width: rect.w,
+        height: rect.h,
+    });
+    Rect {
+        x: area.x,
+        y: area.y,
+        w: area.width,
+        h: area.height,
     }
 }
 

@@ -20,16 +20,22 @@ pub(crate) enum Symbol {
 }
 
 type Entry = (Symbol, Color, Pixmap);
+/// Two scales of the common symbols: a bar on each of two monitors.
+const MAX_ENTRIES: usize = 64;
 thread_local! { static CACHE: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) }; }
 
-/// Bounded, theme-keyed raster cache. No icon decoding or rerasterization on idle redraws.
+/// Bounded raster cache, keyed by theme colour and output scale. No icon decoding or rerasterization on idle redraws.
 pub(crate) fn icon(symbol: Symbol, color: Color) -> Option<Pixmap> {
     CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
-        if let Some((_, _, pm)) = cache.iter().find(|(s, c, _)| *s == symbol && *c == color) {
+        let side = niwoe_ui::scale::len(STATUS_ICON_SIZE);
+        if let Some((_, _, pm)) = cache
+            .iter()
+            .find(|(s, c, pm)| *s == symbol && *c == color && pm.width() == side)
+        {
             return Some(pm.clone());
         }
-        let mut pm = Pixmap::new(STATUS_ICON_SIZE, STATUS_ICON_SIZE)?;
+        let mut pm = Pixmap::new(side, side)?;
         let mut path = PathBuilder::new();
         match symbol {
             Symbol::Bell(muted) => {
@@ -184,10 +190,10 @@ pub(crate) fn icon(symbol: Symbol, color: Color) -> Option<Pixmap> {
             &path.finish()?,
             &paint,
             &stroke,
-            Transform::from_scale(STATUS_ICON_SIZE as f32 / 24., STATUS_ICON_SIZE as f32 / 24.),
+            Transform::from_scale(side as f32 / 24., side as f32 / 24.),
             None,
         );
-        if cache.len() >= 32 {
+        if cache.len() >= MAX_ENTRIES {
             cache.remove(0);
         }
         cache.push((symbol, color, pm.clone()));

@@ -117,14 +117,7 @@ pub(crate) fn control(
 }
 pub(crate) fn symbol(pm: &mut PixmapMut<'_>, area: Rect, artwork: Symbol, color: Color) {
     if let Some(image) = symbol_icon(artwork, color, Controls::SYMBOL_SIZE) {
-        pm.draw_pixmap(
-            area.x + (area.width - image.width() as i32) / 2,
-            area.y + (area.height - image.height() as i32) / 2,
-            image.as_ref().as_ref(),
-            &tiny_skia::PixmapPaint::default(),
-            tiny_skia::Transform::identity(),
-            None,
-        );
+        niwoe_ui::effect::paint_icon(pm, &image, area, Controls::SYMBOL_SIZE);
     }
 }
 

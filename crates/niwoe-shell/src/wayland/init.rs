@@ -40,7 +40,8 @@ pub(crate) fn initialize(
     info!("Layer shell protocol bound");
     let shm = Shm::bind(&globals, &qh).expect("wl_shm is not available");
 
-    let layers = super::layers::Layers::create(&compositor, &layer_shell, &qh);
+    let scales = niwoe_sys::hidpi::ScaleManager::bind(&globals, &qh);
+    let layers = super::layers::Layers::create(&compositor, &layer_shell, &scales, &qh);
     let glass = super::glass::Glass::bind(&globals, &qh, compositor);
     let glass_surfaces = glass.surfaces(&layers, &qh);
 

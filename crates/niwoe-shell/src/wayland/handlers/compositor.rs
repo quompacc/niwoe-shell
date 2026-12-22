@@ -11,13 +11,12 @@ impl CompositorHandler for NiwoeShell {
     fn scale_factor_changed(
         &mut self,
         _conn: &Connection,
-        _qh: &QueueHandle<Self>,
-        _surface: &wl_surface::WlSurface,
-        _new_factor: i32,
+        qh: &QueueHandle<Self>,
+        surface: &wl_surface::WlSurface,
+        new_factor: i32,
     ) {
-        if self.surfaces.launcher.layer.wl_surface() == _surface {
-            self.launcher.dirty = self.launcher.state.open;
-        }
+        // Counts only without the fractional protocol.
+        self.surface_whole_scale(qh, surface, new_factor);
     }
 
     fn transform_changed(

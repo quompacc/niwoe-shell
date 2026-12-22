@@ -13,6 +13,7 @@ mod compositor;
 mod keyboard;
 mod layer;
 mod output;
+mod output_scale;
 mod pointer;
 mod pointer_state;
 mod pointer_translate;
@@ -28,6 +29,7 @@ delegate_keyboard!(NiwoeShell);
 delegate_pointer!(NiwoeShell);
 delegate_layer!(NiwoeShell);
 delegate_registry!(NiwoeShell);
+niwoe_sys::delegate_hidpi!(NiwoeShell);
 
 impl ProvidesRegistryState for NiwoeShell {
     fn registry(&mut self) -> &mut RegistryState {

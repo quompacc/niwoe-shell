@@ -30,32 +30,25 @@ impl NiwoeShell {
                 niwoe_config::ThemeSurface::Popup,
             ),
         );
-        let (slot, glass_surface, layer) = match target {
+        let (slot, glass_surface) = match target {
             CardSurface::Calendar => (
-                &mut self.surfaces.calendar.buffer,
+                &mut self.surfaces.calendar,
                 &mut self.glass_surfaces.calendar,
-                &self.surfaces.calendar.layer,
             ),
             CardSurface::Workspace => (
-                &mut self.surfaces.workspace.buffer,
+                &mut self.surfaces.workspace,
                 &mut self.glass_surfaces.workspace,
-                &self.surfaces.workspace.layer,
             ),
-            CardSurface::Shared => (
-                &mut self.surfaces.network.buffer,
-                &mut self.glass_surfaces.network,
-                &self.surfaces.network.layer,
-            ),
+            CardSurface::Shared => (&mut self.surfaces.network, &mut self.glass_surfaces.network),
         };
-        let stride = buffer::shm_buffer_stride(surface_w);
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
-            let Some(buf) = buffer::buffer_for(&mut self.pool, slot, surface_w, surface_h, stride)
+            let Some(buf) = buffer::buffer_for(&mut self.pool, &mut slot.buffer, surface_w, surface_h)
             else {
                 warn!("{what} buffer unavailable: reason={:?}", reason);
                 return false;
             };
             let Some(canvas) = buf.canvas(&mut self.pool) else {
-                *slot = None;
+                slot.buffer = None;
                 if attempt + 1 < CANVAS_RETRY_ATTEMPTS {
                     continue;
                 }
@@ -75,14 +68,12 @@ impl NiwoeShell {
                 glass_surface,
                 super::glass::popup_card_shape(card_w, card_h, &self.theme),
             );
-            if let Err(err) = buf.attach_to(layer.wl_surface()) {
+            if let Err(err) = buf.attach_to(slot.layer.wl_surface()) {
                 warn!("{what} buffer attach failed: {}", err);
                 return false;
             }
-            layer
-                .wl_surface()
-                .damage_buffer(0, 0, surface_w as i32, surface_h as i32);
-            layer.commit();
+            slot.show(surface_w, surface_h);
+            slot.layer.commit();
             return true;
         }
         false
