@@ -25,6 +25,7 @@ pub struct Tools {
     pub cache: PathBuf,
     /// xbps' configuration directories.
     pub conf_dirs: Vec<PathBuf>,
+    pub boot: PathBuf,
 }
 
 impl Tools {
@@ -40,6 +41,7 @@ impl Tools {
             output: "/var/log/niwoe-pkgd".into(),
             cache: "/var/cache/xbps".into(),
             conf_dirs: vec!["/etc/xbps.d".into(), "/usr/share/xbps.d".into()],
+            boot: "/boot".into(),
         }
     }
 
@@ -168,6 +170,21 @@ pub fn cache_dir(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Closes the lock file to everyone but root. xbps creates it readable for
+/// all, and `flock` needs no more than that: any user could hold it and
+/// keep updates from ever running. xbps keeps the rights of a file it finds.
+pub fn close_lock(path: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)?
+        .set_permissions(std::fs::Permissions::from_mode(0o600))
+}
+
 /// True while another process holds xbps' lock. Opens the file read-only
 /// and never creates it.
 pub fn lock_held(path: &Path) -> bool {
@@ -230,6 +247,24 @@ mod tests {
             own_cachedir(&[dir.join("missing"), dir.clone()]),
             Some(dir.join("10-cache.conf"))
         );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_lock_is_closed_to_others() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("niwoe-lock-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let lock = dir.join("lock");
+        close_lock(&lock).unwrap();
+        assert_eq!(mode(&lock), 0o600);
+        std::fs::set_permissions(&lock, std::fs::Permissions::from_mode(0o644)).unwrap();
+        close_lock(&lock).unwrap();
+        assert_eq!(mode(&lock), 0o600);
+        std::os::unix::fs::symlink(&lock, dir.join("link")).unwrap();
+        assert!(close_lock(&dir.join("link")).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

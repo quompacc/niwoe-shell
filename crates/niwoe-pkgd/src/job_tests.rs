@@ -160,10 +160,13 @@ fn a_failure_after_the_snapshot_keeps_its_name() {
         ],
     );
     fake.program(&fake.tools.query, &[answer("-l", INSTALLED)]);
-    let (outcome, _) = run(&fake, &FakeSnapshots::btrfs(), Operation::Update(vec![]));
+    let snaps = FakeSnapshots::btrfs();
+    let (outcome, _) = run(&fake, &snaps, Operation::Update(vec![]));
     assert!(!outcome.success);
     assert_eq!(outcome.code, "transaction-failed");
     assert_eq!(outcome.snapshot, "niwoe-20261220-143005-update");
+    // Good older snapshots survive failed attempts.
+    assert_eq!(*snaps.tidied.lock().unwrap(), ["prune 10"]);
 }
 
 #[test]

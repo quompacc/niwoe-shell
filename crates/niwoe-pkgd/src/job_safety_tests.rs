@@ -178,14 +178,95 @@ fn packages_left_unconfigured_are_finished_first() {
     );
     assert_eq!(calls[4], "xbps-install -S");
 
-    // When it cannot be finished, nothing new is installed on top.
+    // When it cannot be finished, nothing new is installed on top; an
+    // update goes on (it may bring the fixed package) and says what is open.
     let fake = Fake::new("repairfail");
     standard_update(&fake);
     fake.program(&fake.tools.query, &[answer("-l", INSTALLED_OPEN)]);
     fake.program(&fake.tools.reconfigure, &[answer("-a", EMPTY_OK)]);
-    let (outcome, _) = run(&fake, &FakeSnapshots::none(), Operation::Update(vec![]));
+    let (outcome, _) = run(
+        &fake,
+        &FakeSnapshots::none(),
+        Operation::Install(vec!["sl".into()]),
+    );
     assert_eq!(outcome.code, "configure-failed");
     assert_eq!(outcome.detail, "cairo");
+    assert!(!fake.calls().iter().any(|c| c.starts_with("xbps-install")));
+    let (outcome, _) = run(&fake, &FakeSnapshots::none(), Operation::Update(vec![]));
+    assert_eq!(outcome.code, "configure-failed");
+    assert_eq!(outcome.changed, ["cairo", "linux6.18"]);
+}
+
+#[test]
+fn an_attempt_that_changes_nothing_costs_no_snapshot() {
+    let fake = Fake::new("snapcost");
+    standard_update(&fake);
+    let snaps = FakeSnapshots::btrfs();
+    let (outcome, _) = cancel_at(&fake, &snaps, Operation::Update(vec![]), Phase::Downloading);
+    assert_eq!(outcome.code, "cancelled");
+    assert!(snaps.taken.lock().unwrap().is_empty());
+    // Cancelled right after the snapshot: it goes again, nothing else does.
+    let (outcome, _) = cancel_at(&fake, &snaps, Operation::Update(vec![]), Phase::Snapshot);
+    assert_eq!(outcome.code, "cancelled");
+    assert_eq!(outcome.snapshot, "");
+    assert_eq!(*snaps.tidied.lock().unwrap(), ["discard"]);
+    assert!(!fake.calls().iter().any(|c| c.contains("-y")));
+    let (outcome, _) = run(&fake, &snaps, Operation::Update(vec![]));
+    assert!(outcome.success, "{outcome:?}");
+    assert_eq!(*snaps.tidied.lock().unwrap(), ["discard", "prune 5"]);
+}
+
+#[test]
+fn a_full_boot_partition_stops_a_kernel_update_before_any_change() {
+    let fake = Fake::new("bootfull");
+    standard_update(&fake);
+    let snaps = FakeSnapshots {
+        boot_free: Some(100 << 20),
+        ..FakeSnapshots::btrfs()
+    };
+    let (outcome, _) = run(&fake, &snaps, Operation::Update(vec![]));
+    assert_eq!(outcome.code, "boot-full");
+    assert!(!fake
+        .calls()
+        .iter()
+        .any(|c| c.contains("-y") || c.contains("fetch")));
+    assert!(snaps.taken.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_kernel_without_initramfs_is_no_success() {
+    let fake = Fake::new("noinitramfs");
+    standard_update(&fake);
+    std::fs::create_dir_all(&fake.tools.boot).unwrap();
+    let boot = |name: &str, data: &str| std::fs::write(fake.tools.boot.join(name), data).unwrap();
+    boot("vmlinuz-6.18.69_1", "kernel");
+    let snaps = FakeSnapshots::btrfs();
+    let (outcome, _) = run(&fake, &snaps, Operation::Update(vec![]));
+    assert!(!outcome.success);
+    assert_eq!(outcome.code, "kernel-not-ready");
+    assert_eq!(outcome.detail, "6.18.69_1");
+    assert_eq!(outcome.snapshot, "niwoe-20261220-143005-update");
+    boot("initramfs-6.18.69_1.img", "");
+    let (outcome, _) = run(&fake, &snaps, Operation::Update(vec![]));
+    assert_eq!(outcome.code, "kernel-not-ready");
+    boot("initramfs-6.18.69_1.img", "data");
+    let (outcome, _) = run(&fake, &snaps, Operation::Update(vec![]));
+    assert!(outcome.success, "{outcome:?}");
+}
+
+/// `xbps-install -u NAME` would install it, while the administrator was
+/// asked about updates.
+#[test]
+fn an_update_never_installs_something_new() {
+    let fake = Fake::new("notinstalled");
+    standard_update(&fake);
+    let (outcome, _) = run(
+        &fake,
+        &FakeSnapshots::btrfs(),
+        Operation::Update(vec!["cairo".into(), "sl".into()]),
+    );
+    assert_eq!(outcome.code, "not-installed");
+    assert_eq!(outcome.detail, "sl");
     assert!(!fake.calls().iter().any(|c| c.starts_with("xbps-install")));
 }
 

@@ -39,7 +39,20 @@ impl Snapshots for SystemSnapshots {
         snapshot::free_bytes(Path::new("/"))
     }
 
-    fn take(&self, reason: Reason) -> Result<(String, Vec<String>), String> {
+    fn boot_free_bytes(&self) -> Option<u64> {
+        snapshot::own_file_system(Path::new("/boot"))
+            .then(|| snapshot::free_bytes(Path::new("/boot")).unwrap_or(0))
+    }
+
+    fn prune(&self, keep: usize, taken: &str) -> Vec<String> {
+        snapshot::prune_in(Path::new(SNAPSHOT_DIR), keep, taken)
+    }
+
+    fn discard(&self, taken: &str) -> Result<(), String> {
+        snapshot::discard_in(Path::new(SNAPSHOT_DIR), taken)
+    }
+
+    fn take(&self, reason: Reason) -> Result<String, String> {
         snapshot::take_in(
             Path::new("/"),
             Path::new(SNAPSHOT_DIR),
@@ -65,6 +78,9 @@ fn main() {
     }
     unsafe {
         libc::umask(0o022);
+    }
+    if let Err(e) = xbps::close_lock(Path::new("/var/db/xbps/lock")) {
+        tracing::warn!("xbps lock: {e}");
     }
     let runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()

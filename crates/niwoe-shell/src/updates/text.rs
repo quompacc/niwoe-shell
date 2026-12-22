@@ -37,6 +37,15 @@ pub(crate) fn error_message(code: &str) -> &'static str {
             "Zu wenig freier Speicher für Snapshot und Aktualisierung (mindestens 1 GB). \
              Es wurde nichts verändert."
         }
+        "boot-full" => {
+            "Auf der Startpartition /boot ist zu wenig Platz für den neuen Kernel. \
+             Es wurde nichts verändert."
+        }
+        "kernel-not-ready" => {
+            "Der neue Kernel ist noch nicht startbereit. Bitte jetzt nicht neu \
+             starten. Details im Protokoll."
+        }
+        "not-installed" => "Aktualisiert werden nur Programme, die installiert sind.",
         "snapshot-failed" => {
             "Der Snapshot konnte nicht angelegt werden. Ohne Snapshot wird nicht \
              aktualisiert; es wurde nichts verändert."
@@ -162,6 +171,9 @@ mod tests {
             "busy",
             "disk-full",
             "low-space",
+            "boot-full",
+            "kernel-not-ready",
+            "not-installed",
             "snapshot-failed",
             "configure-failed",
             "not-found",

@@ -4,9 +4,13 @@
 //!
 //! Order of a change: package database free → packages a former run left
 //! unfinished are configured → repository index → plan (dry run) →
-//! protected packages → snapshot → xbps itself first if it is outdated →
-//! download → the transaction → unfinished packages configured → restart
-//! marker.
+//! protected packages → room on `/` and `/boot` → download → snapshot →
+//! the transaction → the new kernel can start → unfinished packages
+//! configured → restart marker → old snapshots pruned. If xbps itself is
+//! outdated it goes first: download, snapshot, xbps, then a new plan.
+//!
+//! The snapshot comes after the download, so an attempt that fails or is
+//! cancelled there costs no old snapshot.
 //!
 //! Cancel and time limits reach only the steps that change nothing:
 //! synchronising, planning, the snapshot step and the download. The
@@ -65,8 +69,14 @@ pub trait Snapshots: Send + Sync {
     /// `Err` names the file system when it cannot snapshot.
     fn support(&self) -> Result<(), String>;
     fn free_bytes(&self) -> Option<u64>;
-    /// Takes the snapshot, prunes old ones; returns its name and notes.
-    fn take(&self, reason: Reason) -> Result<(String, Vec<String>), String>;
+    /// Free bytes on `/boot`; `None` when it is no file system of its own.
+    fn boot_free_bytes(&self) -> Option<u64>;
+    /// Takes the snapshot and returns its name; removes nothing.
+    fn take(&self, reason: Reason) -> Result<String, String>;
+    /// Removes old snapshots down to `keep`, never `taken`; returns notes.
+    fn prune(&self, keep: usize, taken: &str) -> Vec<String>;
+    /// Removes the snapshot just taken, as nothing was changed after it.
+    fn discard(&self, taken: &str) -> Result<(), String>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -112,6 +122,8 @@ pub struct Job<'a> {
     pub sink: &'a dyn Sink,
     pub control: &'a Control,
     logged: std::cell::Cell<usize>,
+    /// A transaction was started: the system may have changed.
+    begun: std::cell::Cell<bool>,
 }
 
 /// Outcome of one run of a program.
@@ -143,6 +155,7 @@ impl<'a> Job<'a> {
             sink,
             control,
             logged: std::cell::Cell::new(0),
+            begun: std::cell::Cell::new(false),
         }
     }
 
@@ -386,24 +399,27 @@ impl<'a> Job<'a> {
             return Ok(String::new());
         }
         self.sink.phase(Phase::Snapshot, true);
-        let free = self.snapshots.free_bytes().unwrap_or(0);
-        if free < crate::snapshot::MIN_FREE_BYTES {
-            return Err(Fail::new("low-space", format!("{} MiB free", free >> 20)));
-        }
-        let (name, notes) = self
+        self.room_for_snapshot()?;
+        let name = self
             .snapshots
             .take(reason)
             .map_err(|e| Fail::new("snapshot-failed", e))?;
         self.log(&format!("Snapshot angelegt: {name}"));
-        for note in notes {
-            self.log(&note);
-        }
         Ok(name)
     }
 
     fn change(&self, kind: Kind, names: &[String]) -> Result<Outcome, Fail> {
         self.database_free()?;
-        self.repair()?;
+        match self.repair() {
+            // Updating or removing the broken package is the way out.
+            Err(fail) if fail.code == "configure-failed" && kind != Kind::Install => {
+                self.log(&format!("Lässt sich nicht einrichten: {}", fail.detail));
+            }
+            other => other?,
+        }
+        if kind == Kind::Update {
+            self.only_installed(names)?;
+        }
         if kind != Kind::Remove {
             self.sync()?;
             self.cancel_point()?;
@@ -422,12 +438,24 @@ impl<'a> Job<'a> {
             });
         }
         Self::protect(kind, &plan)?;
+        self.room_for_snapshot()?;
+        self.room_for_kernels(&plan)?;
+        let own = if self_update {
+            self.log("Zuerst wird xbps selbst aktualisiert.");
+            self.dry(Kind::Update, &["xbps".to_string()])?
+        } else {
+            Vec::new()
+        };
+        if kind != Kind::Remove {
+            self.download(if self_update { &own } else { &plan })?;
+        }
         self.cancel_point()?;
-        let snapshot = self.snapshot(kind.reason())?;
+        let mut snapshot = self.snapshot(kind.reason())?;
         // From here on the outcome always names the snapshot and what
         // changed, whatever fails.
         let mut changed = Vec::new();
-        let result = self.after_snapshot(kind, names, plan, self_update, &mut changed);
+        let own = self_update.then_some(own.len());
+        let result = self.after_snapshot(kind, names, plan, own, &mut changed);
         let effect = changed
             .iter()
             .map(|n| parse::effect_of(n))
@@ -444,6 +472,7 @@ impl<'a> Job<'a> {
             Ok(()) => self.configure_rest().err(),
             Err(fail) => Some(fail),
         };
+        self.tidy_snapshots(&mut snapshot, fail.is_none());
         Ok(Outcome {
             success: fail.is_none(),
             code: fail
@@ -463,20 +492,16 @@ impl<'a> Job<'a> {
         kind: Kind,
         names: &[String],
         mut plan: Vec<Planned>,
-        self_update: bool,
+        self_update: Option<usize>,
         changed: &mut Vec<String>,
     ) -> Result<(), Fail> {
         self.cancel_point()?;
-        if self_update {
+        if let Some(own) = self_update {
             self.sink.phase(Phase::SelfUpdate, true);
-            self.log("Zuerst wird xbps selbst aktualisiert.");
             let xbps = ["xbps".to_string()];
-            let own = self.dry(Kind::Update, &xbps)?;
-            self.download(&own)?;
-            self.cancel_point()?;
             self.transact(
                 Kind::Update.program(self.tools, &xbps),
-                own.len().max(1),
+                own.max(1),
                 Kind::Update,
                 changed,
             )?;
@@ -484,15 +509,15 @@ impl<'a> Job<'a> {
             self.sink.phase(Phase::Resolving, true);
             plan = self.dry(kind, names)?;
             Self::protect(kind, &plan)?;
+            self.room_for_kernels(&plan)?;
+            self.download(&plan)?;
+            self.cancel_point()?;
         }
         if plan.is_empty() {
             return Ok(());
         }
-        if kind != Kind::Remove {
-            self.download(&plan)?;
-            self.cancel_point()?;
-        }
-        self.transact(kind.program(self.tools, names), plan.len(), kind, changed)
+        self.transact(kind.program(self.tools, names), plan.len(), kind, changed)?;
+        self.kernels_can_start(&plan)
     }
 }
 

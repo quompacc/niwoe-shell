@@ -19,6 +19,11 @@ pub const PREFIX: &str = "niwoe-";
 /// The newest snapshots kept. Weekly updates make this about a month back;
 /// every snapshot pins the old files, so more costs real disk space.
 pub const KEEP: usize = 5;
+/// Kept while changes fail, so that good older ones survive some attempts.
+pub const KEEP_AFTER_FAILURE: usize = 10;
+/// Among the kept, at least this many from before updates: a few programs
+/// from the store must not push all of those out.
+const KEEP_UPDATES: usize = 3;
 /// Below this much free space no snapshot is taken: the update then writes
 /// new files while the snapshot still holds the old ones.
 pub const MIN_FREE_BYTES: u64 = 1 << 30;
@@ -85,6 +90,13 @@ pub fn free_bytes(root: &Path) -> Option<u64> {
         .then(|| st.f_bavail as u64 * st.f_frsize as u64)
 }
 
+/// Whether `path` is a file system other than the one of `/`.
+pub fn own_file_system(path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let device = |p: &Path| std::fs::metadata(p).map(|m| m.dev()).ok();
+    matches!((device(path), device(Path::new("/"))), (Some(a), Some(b)) if a != b)
+}
+
 /// `niwoe-20261220-143005-update` for the given time (UTC).
 pub fn name_for(time: SystemTime, reason: Reason) -> String {
     let secs = time
@@ -143,7 +155,8 @@ fn stamp(name: &str) -> &str {
 }
 
 /// The snapshots to delete so that `keep` of ours remain, oldest first.
-/// `taken` (the one just made) is never among them. When another of ours
+/// `taken` (the one just made) is never among them, nor are the newest
+/// [`KEEP_UPDATES`] from before updates. When another of ours
 /// looks newer than `taken`, the clock is wrong now or was wrong then;
 /// nothing is pruned (`Err` says so), as the names no longer tell which
 /// snapshots are old.
@@ -161,8 +174,21 @@ pub fn to_prune(existing: &[String], keep: usize, taken: &str) -> Result<Vec<Str
         }
     }
     ours.sort_by(|a, b| stamp(a).cmp(stamp(b)).then(a.cmp(b)));
-    let excess = ours.len().saturating_sub(keep.saturating_sub(1));
-    Ok(ours.into_iter().take(excess).cloned().collect())
+    let others = keep.saturating_sub(1);
+    let excess = ours.len().saturating_sub(others);
+    let safe: Vec<&String> = ours
+        .iter()
+        .rev()
+        .filter(|n| n[PREFIX.len() + 15..].starts_with("-update"))
+        .take(KEEP_UPDATES.min(others))
+        .copied()
+        .collect();
+    Ok(ours
+        .into_iter()
+        .filter(|n| !safe.contains(n))
+        .take(excess)
+        .cloned()
+        .collect())
 }
 
 // ─── Kernel interface ────────────────────────────────────────────────────────
@@ -286,21 +312,15 @@ pub fn destroy(dir: &OwnedFd, name: &str) -> io::Result<()> {
     Ok(())
 }
 
-/// Takes the snapshot of `root` in `dir` and prunes ours down to [`KEEP`].
-/// Returns its name and one note per pruned (or unprunable) snapshot.
-pub fn take_in(
-    root: &Path,
-    dir: &Path,
-    reason: Reason,
-    now: SystemTime,
-) -> Result<(String, Vec<String>), String> {
+/// Takes the snapshot of `root` in `dir` and returns its name.
+pub fn take_in(root: &Path, dir: &Path, reason: Reason, now: SystemTime) -> Result<String, String> {
     let fd = snapshot_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let base = name_for(now, reason);
     let mut name = base.clone();
     let mut n = 2;
     loop {
         match create(root, &fd, &name) {
-            Ok(()) => break,
+            Ok(()) => return Ok(name),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists && n < 10 => {
                 name = format!("{base}-{n}");
                 n += 1;
@@ -308,7 +328,16 @@ pub fn take_in(
             Err(e) => return Err(e.to_string()),
         }
     }
-    let notes = match to_prune(&list(dir), KEEP, &name) {
+}
+
+/// Prunes ours in `dir` down to `keep`; one note per pruned (or
+/// unprunable) snapshot.
+pub fn prune_in(dir: &Path, keep: usize, taken: &str) -> Vec<String> {
+    let fd = match snapshot_dir(dir) {
+        Ok(fd) => fd,
+        Err(e) => return vec![format!("{}: {e}", dir.display())],
+    };
+    match to_prune(&list(dir), keep, taken) {
         Ok(old) => old
             .into_iter()
             .map(|old| match destroy(&fd, &old) {
@@ -317,8 +346,16 @@ pub fn take_in(
             })
             .collect(),
         Err(note) => vec![note],
-    };
-    Ok((name, notes))
+    }
+}
+
+/// Deletes the snapshot `taken`, only if the name is one of ours.
+pub fn discard_in(dir: &Path, taken: &str) -> Result<(), String> {
+    if !is_ours(taken) {
+        return Err("fremder Name".into());
+    }
+    let fd = snapshot_dir(dir).map_err(|e| e.to_string())?;
+    destroy(&fd, taken).map_err(|e| e.to_string())
 }
 
 pub fn list(dir: &Path) -> Vec<String> {
@@ -409,6 +446,29 @@ mod tests {
     }
 
     #[test]
+    fn store_installs_do_not_push_out_the_update_snapshots() {
+        let mut existing: Vec<String> = (1..=3)
+            .map(|d| format!("niwoe-2026120{d}-100000-update"))
+            .collect();
+        for d in 10..=16 {
+            let taken = format!("niwoe-202612{d}-100000-install");
+            existing.push(taken.clone());
+            let old = to_prune(&existing, KEEP, &taken).unwrap();
+            existing.retain(|n| !old.contains(n));
+        }
+        assert_eq!(
+            existing,
+            [
+                "niwoe-20261201-100000-update",
+                "niwoe-20261202-100000-update",
+                "niwoe-20261203-100000-update",
+                "niwoe-20261215-100000-install",
+                "niwoe-20261216-100000-install",
+            ]
+        );
+    }
+
+    #[test]
     fn a_wrong_clock_prunes_nothing() {
         let existing: Vec<String> = [
             "niwoe-20261218-100000-update",
@@ -469,18 +529,18 @@ mod tests {
         let start = UNIX_EPOCH + Duration::from_secs(1_797_777_005);
         let mut names = Vec::new();
         for i in 0..7u64 {
-            let (name, notes) = take_in(
+            let name = take_in(
                 mount,
                 &dir,
                 Reason::Update,
                 start + Duration::from_secs(i * 60),
             )
             .unwrap();
-            println!("{name} {notes:?}");
+            println!("{name} {:?}", prune_in(&dir, KEEP, &name));
             names.push(name);
         }
         // Same second again: a suffix, not a failure.
-        let (twin, _) = take_in(
+        let twin = take_in(
             mount,
             &dir,
             Reason::Update,
@@ -488,6 +548,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(twin, format!("{}-2", names[6]));
+        prune_in(&dir, KEEP, &twin);
         let mut left: Vec<String> = list(&dir).into_iter().filter(|n| is_ours(n)).collect();
         left.sort();
         assert_eq!(left.len(), KEEP);
@@ -500,13 +561,17 @@ mod tests {
         // A foreign snapshot in the same place is never pruned.
         let fd = snapshot_dir(&dir).unwrap();
         create(mount, &fd, "other-tool-1").unwrap();
-        take_in(
+        let last = take_in(
             mount,
             &dir,
             Reason::Install,
             start + Duration::from_secs(3600),
         )
         .unwrap();
+        prune_in(&dir, KEEP, &last);
+        assert!(discard_in(&dir, "other-tool-1").is_err());
+        discard_in(&dir, &last).unwrap();
+        assert!(!list(&dir).contains(&last));
         assert!(list(&dir).contains(&"other-tool-1".to_string()));
         for name in list(&dir) {
             destroy(&fd, &name).unwrap();

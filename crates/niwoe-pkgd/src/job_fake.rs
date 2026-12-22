@@ -70,6 +70,7 @@ impl Fake {
             output: dir.join("out"),
             cache: dir.join("cache"),
             conf_dirs: vec![dir.join("xbps.d")],
+            boot: dir.join("boot"),
         };
         Self { dir, log, tools }
     }
@@ -190,7 +191,10 @@ pub(super) struct FakeSnapshots {
     pub(super) btrfs: bool,
     pub(super) free: u64,
     pub(super) fail: bool,
+    pub(super) boot_free: Option<u64>,
     pub(super) taken: Mutex<Vec<Reason>>,
+    /// `prune KEEP` and `discard`, in order.
+    pub(super) tidied: Mutex<Vec<String>>,
 }
 
 impl FakeSnapshots {
@@ -199,7 +203,9 @@ impl FakeSnapshots {
             btrfs: false,
             free: u64::MAX,
             fail: false,
+            boot_free: None,
             taken: Mutex::default(),
+            tidied: Mutex::default(),
         }
     }
     pub(super) fn btrfs() -> Self {
@@ -221,15 +227,23 @@ impl Snapshots for FakeSnapshots {
     fn free_bytes(&self) -> Option<u64> {
         Some(self.free)
     }
-    fn take(&self, reason: Reason) -> Result<(String, Vec<String>), String> {
+    fn boot_free_bytes(&self) -> Option<u64> {
+        self.boot_free
+    }
+    fn prune(&self, keep: usize, _taken: &str) -> Vec<String> {
+        self.tidied.lock().unwrap().push(format!("prune {keep}"));
+        Vec::new()
+    }
+    fn discard(&self, _taken: &str) -> Result<(), String> {
+        self.tidied.lock().unwrap().push("discard".into());
+        Ok(())
+    }
+    fn take(&self, reason: Reason) -> Result<String, String> {
         if self.fail {
             return Err("No space left on device (os error 28)".into());
         }
         self.taken.lock().unwrap().push(reason);
-        Ok((
-            format!("niwoe-20261220-143005-{}", reason.word()),
-            vec!["Alter Snapshot entfernt: niwoe-20261101-100000-update".into()],
-        ))
+        Ok(format!("niwoe-20261220-143005-{}", reason.word()))
     }
 }
 
@@ -242,13 +256,21 @@ pub(super) fn run(fake: &Fake, snaps: &FakeSnapshots, op: Operation) -> (Outcome
 
 /// Runs `op` and presses "cancel" when `phase` is reported.
 pub(super) fn run_cancel_at(fake: &Fake, op: Operation, phase: Phase) -> (Outcome, Recorder) {
+    cancel_at(fake, &FakeSnapshots::none(), op, phase)
+}
+
+pub(super) fn cancel_at(
+    fake: &Fake,
+    snaps: &FakeSnapshots,
+    op: Operation,
+    phase: Phase,
+) -> (Outcome, Recorder) {
     let control = std::sync::Arc::new(Control::default());
     let sink = Recorder {
         cancel_at: Some((phase, control.clone())),
         ..Recorder::default()
     };
-    let snaps = FakeSnapshots::none();
-    let outcome = Job::new(&fake.tools, &snaps, &sink, &control).run(&op);
+    let outcome = Job::new(&fake.tools, snaps, &sink, &control).run(&op);
     (outcome, sink)
 }
 

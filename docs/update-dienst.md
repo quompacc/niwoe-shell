@@ -59,7 +59,8 @@ Dienst `unpacking` bzw. `removing` mit `false`, und alles danach bleibt
 
 Fehlercodes (die Shell übersetzt sie in deutsche Sätze,
 `updates/text.rs`): `busy`, `locked`, `not-authorized`, `network`,
-`signature`, `untrusted-key`, `disk-full`, `low-space`,
+`signature`, `untrusted-key`, `disk-full`, `low-space`, `boot-full`,
+`kernel-not-ready`, `not-installed`,
 `configure-failed`, `not-found`, `unresolved`, `conflict`, `protected`,
 `snapshot-failed`, `cancelled`, `timeout`, `transaction-failed`,
 `internal`, `up-to-date`. Ungültige Namen lehnt der Dienst als D-Bus-Fehler
@@ -165,12 +166,17 @@ Abbruch und ohne Zeitgrenze).
 ## Ablauf eines Auftrags
 
 1. Ist die xbps-Sperre (`flock` auf `/var/db/xbps/lock`) belegt, endet der
-   Auftrag mit `locked`. xbps würde sonst still warten.
+   Auftrag mit `locked`. xbps würde sonst still warten. Der Dienst setzt
+   die Sperrdatei beim Start auf 0600: xbps legt sie für alle lesbar an,
+   und schon damit könnte jeder Benutzer sie dauerhaft belegen. Abfragen
+   als Benutzer (`xbps-query`, `xbps-install -Mun`) brauchen sie nicht.
 2. Pakete, die ein früherer Lauf unkonfiguriert ließ (Dienst oder Rechner
    während der Transaktion gestorben), werden mit `xbps-reconfigure -a`
-   fertig eingerichtet (nicht abbrechbar). Bleibt etwas offen, endet der
-   Auftrag mit `configure-failed` und den Namen; es wird nichts Neues
-   darauf installiert.
+   fertig eingerichtet (nicht abbrechbar). Bleibt etwas offen, endet eine
+   Installation mit `configure-failed` und den Namen. Aktualisieren und
+   Entfernen laufen weiter, denn nur sie beheben ein kaputtes Paket.
+   Einzeln genannte Updates müssen installiert sein (`not-installed`):
+   `xbps-install -u NAME` würde sonst Neues installieren.
 3. Quellen synchronisieren (nicht beim Entfernen). Abbruchpunkt.
 4. Trockenlauf (`-n`): Plan, Größen, Fehler wie fehlende Pakete oder
    Konflikte. Nichts zu tun → `up-to-date`.
@@ -190,15 +196,19 @@ Abbruch und ohne Zeitgrenze).
    gesehen: `Remove(["xbps"])` endet mit `unresolved`). Installieren und
    Aktualisieren dieser Pakete bleibt erlaubt. Updates werden nicht
    geprüft: sie kommen so, wie die signierten Quellen sie liefern.
-6. Snapshot (siehe unten). Schlägt er fehl, endet der Auftrag; es wurde
-   nichts geändert. Ab hier nennt das Ergebnis immer den Snapshot und die
-   geänderten Pakete, auch bei einem Fehler.
-7. Meldet xbps „The 'xbps' package must be updated“, wird zuerst xbps
-   allein geladen und aktualisiert, danach der Plan neu berechnet (und neu
-   gegen die Schutzliste geprüft).
-8. Laden in den Cache (abbrechbar, siehe oben).
+6. Platz prüfen: 1 GiB auf `/` (`low-space`). Ist `/boot` ein eigenes
+   Dateisystem, dort 300 MiB je neuem Kernel (`boot-full`); xbps prüft das
+   nicht und meldet auch ohne Initramfs Erfolg.
+7. Laden in den Cache (abbrechbar, siehe oben), dann der Snapshot (siehe
+   unten). Schlägt er fehl, endet der Auftrag; es wurde nichts geändert.
+   Ab hier nennt das Ergebnis den Snapshot und die geänderten Pakete, auch
+   bei einem Fehler.
+8. Meldet xbps „The 'xbps' package must be updated“, gelten Laden und
+   Snapshot zuerst nur xbps selbst; danach wird der Plan neu berechnet,
+   neu geprüft und geladen.
 9. Transaktion (nicht abbrechbar). Schlägt sie fehl, wird eingerichtet,
-   was sie unkonfiguriert ließ.
+   was sie unkonfiguriert ließ. Danach muss jeder neue Kernel in `/boot`
+   ein Initramfs haben, sonst `kernel-not-ready`.
 10. Bleiben Pakete unkonfiguriert (Fehler in einem INSTALL-Skript,
     `[configure]`), läuft `xbps-reconfigure -a` (nicht abbrechbar), dann
     wird erneut geprüft. Bleibt etwas unkonfiguriert, lautet das Ergebnis
@@ -243,6 +253,11 @@ der polkit-Antwort die Auftragsnummer). Eine Panik im Auftrag endet mit
   kommt aus der Zeit im Namen; sieht ein vorhandener Snapshot jünger aus
   als der eben angelegte (Uhr falsch, jetzt oder damals), wird nichts
   gelöscht und das Protokoll sagt es.
+- Aufgeräumt wird erst **nach** einer erfolgreichen Änderung. Nach einem
+  Fehler bleiben bis zu 10, denn der neueste kann schon den kaputten Stand
+  zeigen. Begann keine Transaktion, verschwindet der neue Snapshot wieder.
+  Mindestens die 3 neuesten Update-Snapshots bleiben immer; Installationen
+  aus dem Store verdrängen sie nicht.
 - Vor dem Snapshot müssen mindestens **1 GiB** frei sein (`low-space`),
   weil ein Snapshot zwar sofort fast nichts kostet, das Update danach aber
   alte und neue Dateien doppelt hält.
@@ -265,7 +280,7 @@ der polkit-Antwort die Auftragsnummer). Eine Panik im Auftrag endet mit
 | Store, der Teile des Grundsystems entfernen oder ersetzen will (auch über `-R`, virtuelle Namen) | nichts | Schutzliste gegen den Plan, vor dem Snapshot |
 | Fremder Prozess, der den Busnamen übernehmen will | nichts | Bus-Regel: nur root besitzt `org.niwoe.Packages1` (im Container geprüft) |
 | Abbruch mitten im Update (Cancel, Absturz der Shell, Abmelden) | beim Synchronisieren, Planen, Snapshot und Laden: sauberer Abbruch, nichts geändert; ab der Transaktion wird nicht mehr abgebrochen | Transaktion ohne Abbruch und Zeitgrenze von Beginn an; Dienst unabhängig von der Shell |
-| Absturz oder Ende des Dienstes während der Transaktion | xbps läuft zu Ende (Ausgabe in Dateien, kein SIGPIPE) | beim nächsten Auftrag zuerst `xbps-reconfigure -a`; bleibt etwas offen, `configure-failed` und kein neues Paket darauf; Suchen zeigt solche Pakete. Ohne neuen Auftrag bleibt der Zustand, bis jemand sucht oder installiert |
+| Absturz oder Ende des Dienstes während der Transaktion | xbps läuft zu Ende (Ausgabe in Dateien, kein SIGPIPE) | beim nächsten Auftrag zuerst `xbps-reconfigure -a`; bleibt etwas offen, `configure-failed` und keine Installation darauf; Suchen zeigt solche Pakete. Ohne neuen Auftrag bleibt der Zustand, bis jemand sucht oder installiert |
 | Stromausfall während der Transaktion | halb entpackte oder unkonfigurierte Pakete | wie oben (nur `xbps-reconfigure -a`; halb entpackte Dateien repariert das nicht); Snapshot (Btrfs) als Rückweg |
 | Volle Platte | Update bricht ab | Prüfung 1 GiB vor dem Snapshot; xbps prüft den Platz selbst (`disk-full`). Ist die Platte ganz voll, fehlt auch die Ausgabe in `/var/log/niwoe-pkgd` |
 | Manipulierte Pakete oder Spiegel | nichts installieren | xbps prüft die RSA-Signatur jedes Pakets, auch aus dem Cache (`signature`); neue Schlüssel werden nie automatisch angenommen |

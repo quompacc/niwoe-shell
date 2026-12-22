@@ -8,6 +8,9 @@ use crate::parse::{self, Planned};
 use crate::runner::Program;
 use crate::track::{Phase, Tracker};
 
+/// A kernel with its initramfs (up to 235 MB seen), and some reserve.
+const KERNEL_BYTES: u64 = 300 << 20;
+
 impl Job<'_> {
     /// Fetches the plan's packages into xbps' cache, so the transaction
     /// that follows finds them there. May be cancelled and has a time
@@ -71,6 +74,7 @@ impl Job<'_> {
             Phase::Unpacking
         };
         self.sink.phase(phase, false);
+        self.begun.set(true);
         let ran = self.exec(
             &program,
             Stoppable::No,
@@ -118,9 +122,103 @@ impl Job<'_> {
         ))
     }
 
+    /// Room for the snapshot and the update after it.
+    pub(super) fn room_for_snapshot(&self) -> Result<(), Fail> {
+        if self.snapshots.support().is_err() {
+            return Ok(());
+        }
+        let free = self.snapshots.free_bytes().unwrap_or(0);
+        if free < crate::snapshot::MIN_FREE_BYTES {
+            return Err(Fail::new("low-space", format!("{} MiB free", free >> 20)));
+        }
+        Ok(())
+    }
+
+    /// xbps looks at the room on `/` only. When `/boot` is a file system
+    /// of its own (encrypted installation) and full, the initramfs is not
+    /// written and xbps still reports success.
+    pub(super) fn room_for_kernels(&self, plan: &[Planned]) -> Result<(), Fail> {
+        let kernels = plan
+            .iter()
+            .filter(|p| p.action != "remove" && parse::is_kernel(&p.name))
+            .count() as u64;
+        let Some(free) = self.snapshots.boot_free_bytes() else {
+            return Ok(());
+        };
+        if kernels > 0 && free < kernels * KERNEL_BYTES {
+            return Err(Fail::new(
+                "boot-full",
+                format!("/boot: {} MiB free", free >> 20),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Every kernel of `plan` that is now in `/boot` has its initramfs.
+    /// Meta packages (`linux`) have no file there and are passed over.
+    pub(super) fn kernels_can_start(&self, plan: &[Planned]) -> Result<(), Fail> {
+        let boot = &self.tools.boot;
+        let filled = |path: std::path::PathBuf| path.metadata().is_ok_and(|m| m.len() > 0);
+        let broken: Vec<&str> = plan
+            .iter()
+            .filter(|p| p.action != "remove" && parse::is_kernel(&p.name))
+            .map(|p| p.version.as_str())
+            .filter(|v| boot.join(format!("vmlinuz-{v}")).exists())
+            .filter(|v| !filled(boot.join(format!("initramfs-{v}.img"))))
+            .collect();
+        if broken.is_empty() {
+            Ok(())
+        } else {
+            Err(Fail::new("kernel-not-ready", broken.join(", ")))
+        }
+    }
+
+    /// `xbps-install -u NAME` installs a package that is not there yet. The
+    /// question to the administrator speaks of updates only.
+    pub(super) fn only_installed(&self, names: &[String]) -> Result<(), Fail> {
+        if names.is_empty() {
+            return Ok(());
+        }
+        let installed = self.installed(Stoppable::Yes(QUERY_LIMIT))?;
+        let new: Vec<&str> = names
+            .iter()
+            .map(String::as_str)
+            .filter(|n| !installed.iter().any(|(_, name, _)| name == n))
+            .collect();
+        if new.is_empty() {
+            Ok(())
+        } else {
+            Err(Fail::new("not-installed", new.join(", ")))
+        }
+    }
+
+    /// After the change: old snapshots go only once it succeeded. A failed
+    /// one keeps more, as the newest may already hold the broken state.
+    /// When no transaction began, the new snapshot has no use.
+    pub(super) fn tidy_snapshots(&self, taken: &mut String, success: bool) {
+        use crate::snapshot::{KEEP, KEEP_AFTER_FAILURE};
+        if taken.is_empty() {
+            return;
+        }
+        if !self.begun.get() {
+            match self.snapshots.discard(taken) {
+                Ok(()) => {
+                    self.log(&format!("Snapshot wieder entfernt: {taken}"));
+                    taken.clear();
+                }
+                Err(e) => self.log(&format!("Snapshot {taken} nicht entfernt: {e}")),
+            }
+            return;
+        }
+        let keep = if success { KEEP } else { KEEP_AFTER_FAILURE };
+        for note in self.snapshots.prune(keep, taken) {
+            self.log(&note);
+        }
+    }
+
     /// Packages a former run left half done (the service or the machine
-    /// died during a transaction) are finished first; nothing new is
-    /// installed on top of a broken state.
+    /// died during a transaction) are finished first. If that fails,
+    /// nothing new is installed on top; updating and removing go on.
     pub(super) fn repair(&self) -> Result<(), Fail> {
         let open = parse::unconfigured(&self.installed(Stoppable::Yes(QUERY_LIMIT))?);
         if open.is_empty() {
