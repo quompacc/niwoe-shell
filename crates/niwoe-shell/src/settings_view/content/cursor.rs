@@ -3,10 +3,10 @@ fn build_cursor_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let row_w = settings_group_inner_width(ctx.content_w);
     let mut rows: Vec<Box<dyn Widget>> = Vec::new();
     let labels = [
-        "Klein · 16 px",
-        "Normal · 24 px",
-        "Groß · 32 px",
-        "Sehr groß · 48 px",
+        t!("Small · 16 px"),
+        t!("Normal · 24 px"),
+        t!("Large · 32 px"),
+        t!("Very large · 48 px"),
     ];
     let size_chips = crate::cursor::CURSOR_SIZE_OPTIONS
         .iter()
@@ -26,7 +26,7 @@ fn build_cursor_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     if ctx.available_cursor_themes.is_empty() {
         rows.push(Box::new(SettingsPlaceholder {
             width: row_w,
-            text: "Keine Mauszeiger-Themen installiert.",
+            text: t!("No mouse pointer themes installed."),
         }));
     } else {
         let width = (row_w - c.option_gap * (c.cursor_grid_columns - 1) as i32)
@@ -49,11 +49,11 @@ fn build_cursor_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                     name: entry.map(|e| e.label.as_str()).unwrap_or(name).into(),
                     image: entry.and_then(|e| e.image.clone()),
                     status: if entry.is_none() {
-                        "Vorschau wird geladen …"
+                        t!("Loading preview …")
                     } else if entry.is_some_and(|e| e.image.is_none()) {
-                        "Vorschau nicht verfügbar"
+                        t!("Preview unavailable")
                     } else if selected {
-                        "Ausgewählt"
+                        t!("Selected")
                     } else {
                         "Mauszeiger-Thema"
                     },
@@ -74,8 +74,8 @@ fn build_cursor_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Mauszeiger",
-        "Größe und Darstellung wählen. Die Vorschau zeigt das echte Zeigerbild.",
+        t!("Mouse pointer"),
+        t!("Choose size and look. The preview shows the real pointer image."),
         Box::new(Container::column(c.option_gap, rows)),
     )
 }

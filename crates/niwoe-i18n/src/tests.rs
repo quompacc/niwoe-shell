@@ -48,6 +48,12 @@ fn a_missing_translation_is_english_and_notes_are_never_shown() {
     }
 }
 
+#[test]
+fn numbers_take_the_decimal_sign_of_the_language() {
+    with_language(Language::German, || assert_eq!(decimal(59.94, 2), "59,94"));
+    with_language(Language::English, || assert_eq!(decimal(125.0, 1), "125.0"));
+}
+
 fn placeholders(text: &str) -> BTreeSet<&str> {
     text.split('{')
         .skip(1)

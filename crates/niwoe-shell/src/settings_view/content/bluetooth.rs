@@ -8,8 +8,8 @@ fn build_bluetooth_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     let mut rows: Vec<Box<dyn Widget>> = Vec::new();
     if !snapshot.adapter_present {
         rows.push(settings_text_row(
-            "Bluetooth nicht verfügbar",
-            "Kein Adapter erkannt oder Bluetooth-Status nicht lesbar.",
+            t!("Bluetooth unavailable"),
+            t!("No adapter found, or the Bluetooth status could not be read."),
             row_w,
             None,
             false,
@@ -20,14 +20,14 @@ fn build_bluetooth_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     } else {
         rows.push(bluetooth_adapter_controls(snapshot));
         rows.push(Box::new(SidebarSectionLabel {
-            text: "GERÄTE",
+            text: t!("DEVICES"),
             width: row_w,
             pad_top: c.group_gap,
         }));
         if !snapshot.powered {
             rows.push(settings_text_row(
-                "Bluetooth ist ausgeschaltet",
-                "Zum Suchen und Verbinden zuerst Bluetooth einschalten.",
+                t!("Bluetooth is off"),
+                t!("Turn on Bluetooth to search and connect."),
                 row_w,
                 None,
                 false,
@@ -38,14 +38,14 @@ fn build_bluetooth_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
         } else if snapshot.devices.is_empty() {
             rows.push(settings_text_row(
                 if snapshot.device_status_available {
-                    "Keine Geräte verfügbar"
+                    t!("No devices available")
                 } else {
-                    "Gerätestatus nicht verfügbar"
+                    t!("Device status unavailable")
                 },
                 if snapshot.device_status_available {
-                    "Mit „Geräte suchen“ nach Geräten in der Nähe suchen."
+                    t!("Use “Search for devices” to find devices nearby.")
                 } else {
-                    "Geräteliste oder Kopplungsstatus konnten nicht gelesen werden."
+                    t!("The device list or pairing status could not be read.")
                 },
                 row_w,
                 None,
@@ -70,7 +70,7 @@ fn build_bluetooth_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
                 ctx.provider_page,
                 slots,
                 count,
-                provider_count_label(count, snapshot.devices.len(), "Geräte"),
+                provider_count_label(count, snapshot.devices.len(), t!("Devices")),
             ) {
                 rows.push(footer);
             }
@@ -80,7 +80,7 @@ fn build_bluetooth_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
         ctx.content_w,
         ctx.content_h,
         "Bluetooth-Geräte",
-        "Adapterstatus, Suche und gekoppelte Geräte.",
+        t!("Adapter status, search and paired devices."),
         Box::new(Container::column(c.option_gap, rows)),
     )
 }

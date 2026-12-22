@@ -8,7 +8,7 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                 id: Some(id),
                 kind: niwoe_ui::widget::ComponentKind::Chip,
                 disabled: false,
-                label: (*label).into(),
+                label: niwoe_i18n::tr(label).into(),
                 selected: *secs == ctx.idle_timeout_secs,
                 width: c.volume_preset_width,
             }) as Box<dyn Widget>
@@ -21,7 +21,7 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                 id: Some(id),
                 kind: niwoe_ui::widget::ComponentKind::Chip,
                 disabled: false,
-                label: (*label).into(),
+                label: niwoe_i18n::tr(label).into(),
                 selected: *lock == ctx.lock_on_idle,
                 width: c.volume_preset_width,
             }) as Box<dyn Widget>
@@ -32,19 +32,19 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let section_gap = niwoe_tokens::Spacing::DEFAULT.sm;
     let mut rows: Vec<Box<dyn Widget>> = vec![
         Box::new(SidebarSectionLabel {
-            text: "BILDSCHIRM-LEERLAUF",
+            text: t!("TURN OFF SCREEN WHEN IDLE"),
             width: row_w,
             pad_top: 0,
         }),
         Box::new(Container::row(c.option_gap, idle_chips)),
         Box::new(SidebarSectionLabel {
-            text: "SPERREN IM LEERLAUF",
+            text: t!("LOCK WHEN IDLE"),
             width: row_w,
             pad_top: section_gap,
         }),
         Box::new(Container::row(c.option_gap, lock_chips)),
         Box::new(SidebarSectionLabel {
-            text: "SITZUNG",
+            text: t!("SESSION"),
             width: row_w,
             pad_top: section_gap,
         }),
@@ -70,7 +70,7 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             .iter()
             .map(|(id, label, symbol)| {
                 let pending = *id == "power-restart" && ctx.restart_pending;
-                power_action_row(id, label, *symbol, armed, pending, cell_w, ctx.pal)
+                power_action_row(id, niwoe_i18n::tr(label), *symbol, armed, pending, cell_w, ctx.pal)
             })
             .collect();
         rows.push(Box::new(Container::row(c.option_gap, cells)));
@@ -78,8 +78,8 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Leerlauf und Sitzung",
-        "Sitzungsaktionen mit erneuter Bestätigung. Eine andere Auswahl bricht die Bestätigung ab.",
+        t!("Idle and session"),
+        t!("Session actions ask for confirmation. Selecting something else cancels it."),
         Box::new(Container::column(c.option_gap, rows)),
     )
 }
@@ -88,10 +88,10 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
 /// the others want a second choice.
 pub(crate) fn power_subtitle(id: &str, armed: bool, restart_pending: bool) -> &'static str {
     match (armed, restart_pending) {
-        _ if id == "power-lock" => "Sperrt sofort",
-        (true, _) => "Erneut wählen zum Bestätigen",
-        (false, true) => "Ein Neustart steht aus",
-        (false, false) => "Zweimal wählen zum Ausführen",
+        _ if id == "power-lock" => t!("Locks at once"),
+        (true, _) => t!("Select again to confirm"),
+        (false, true) => t!("A restart is pending"),
+        (false, false) => t!("Select twice to run"),
     }
 }
 

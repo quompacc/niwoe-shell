@@ -3,10 +3,10 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     let row_w = settings_group_inner_width(ctx.content_w);
     let mut rows: Vec<Box<dyn Widget>> = Vec::new();
     let modes: Vec<Box<dyn Widget>> = [
-        ("wallpaper-mode-fill", "Füllen", WallpaperMode::Fill),
-        ("wallpaper-mode-fit", "Einpassen", WallpaperMode::Fit),
-        ("wallpaper-mode-center", "Zentrieren", WallpaperMode::Center),
-        ("wallpaper-mode-tile", "Kacheln", WallpaperMode::Tile),
+        ("wallpaper-mode-fill", t!("Fill"), WallpaperMode::Fill),
+        ("wallpaper-mode-fit", t!("Fit"), WallpaperMode::Fit),
+        ("wallpaper-mode-center", t!("Center"), WallpaperMode::Center),
+        ("wallpaper-mode-tile", t!("Tile"), WallpaperMode::Tile),
     ]
     .into_iter()
     .map(|(id, label, mode)| {
@@ -24,7 +24,7 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     // The login shows the own picture only when asked: its blurred copy is
     // readable by every local user.
     let mut login: Vec<Box<dyn Widget>> = vec![Box::new(SettingsPageLabel {
-        label: "Auch auf dem Anmeldebildschirm zeigen".into(),
+        label: t!("Show on the login screen too").into(),
         width: (row_w - (c.volume_preset_width + c.option_gap) * 2).max(0),
     })];
     login.extend(WALLPAPER_ON_LOGIN_OPTIONS.iter().map(|(id, show, label)| {
@@ -32,7 +32,7 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
             id: Some(id),
             kind: niwoe_ui::widget::ComponentKind::Chip,
             disabled: false,
-            label: (*label).into(),
+            label: niwoe_i18n::tr(label).into(),
             selected: *show == ctx.wallpaper_on_login,
             width: c.volume_preset_width,
         }) as Box<dyn Widget>
@@ -65,13 +65,13 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
                 is_selected: selected,
                 row_width: width,
                 status: if preview.is_none() {
-                    "Vorschau wird geladen …"
+                    t!("Loading preview …")
                 } else if preview.is_some_and(|p| p.image.is_none()) {
-                    "Vorschau nicht verfügbar"
+                    t!("Preview unavailable")
                 } else if selected {
-                    "Ausgewählt"
+                    t!("Selected")
                 } else {
-                    "Hintergrundbild"
+                    t!("Wallpaper")
                 },
             }) as Box<dyn Widget>
         })
@@ -87,13 +87,13 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     if entries.is_empty() {
         rows.push(Box::new(SettingsPlaceholder {
             width: row_w,
-            text: "Keine Hintergrundbilder gefunden.",
+            text: t!("No wallpapers found."),
         }));
     }
     let mut footer: Vec<Box<dyn Widget>> = Vec::new();
     for (id, label, disabled) in [
-        ("wallpaper-page-previous", "Zurück", page == 0),
-        ("wallpaper-page-next", "Weiter", page + 1 == pages),
+        ("wallpaper-page-previous", t!("Previous"), page == 0),
+        ("wallpaper-page-next", t!("Next"), page + 1 == pages),
     ] {
         footer.push(Box::new(SettingsControl {
             id: Some(id),
@@ -105,11 +105,11 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
         }));
     }
     footer.push(Box::new(SettingsPageLabel {
-        label: format!(
-            "Seite {} von {} · {} Bilder",
-            page + 1,
-            pages,
-            entries.len()
+        label: t!(
+            "Page {page} of {pages} · {count} pictures",
+            page = page + 1,
+            pages = pages,
+            count = entries.len()
         ),
         width: (row_w - c.wallpaper_control_width * 2 - c.option_gap * 2).max(0),
     }));
@@ -117,8 +117,8 @@ fn build_wallpaper_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Hintergrund",
-        "Bild und Darstellung wählen. Die Vorschau zeigt das ausgewählte Motiv.",
+        t!("Background"),
+        t!("Choose picture and layout. The preview shows the selected picture."),
         Box::new(Container::column(c.option_gap, rows)),
     )
 }

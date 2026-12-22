@@ -1,4 +1,4 @@
-// ─── "Arbeitsbereiche" page ──────────────────────────────────────────────────
+// ─── t!("Workspaces") page ──────────────────────────────────────────────────
 
 /// Widget ids `<prefix><n>` for `count` rows, made once.
 fn indexed_ids(cell: &'static std::sync::OnceLock<Vec<&'static str>>, prefix: &str, count: usize, n: usize) -> Option<&'static str> {
@@ -64,8 +64,8 @@ fn build_workspaces_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget>
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Arbeitsbereiche",
-        "Benannte Arbeitsbereiche bleiben immer da, auch leer. Zugewiesene Programme öffnen immer auf ihrem Bereich.",
+        t!("Workspaces"),
+        t!("Named workspaces always stay, even when empty. Assigned apps always open on their workspace."),
         body,
     )
 }
@@ -76,14 +76,14 @@ fn workspace_overview(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let list = ctx.workspaces.list;
     let mut rows: Vec<Box<dyn Widget>> = vec![workspace_button(
         "workspace-add",
-        "Arbeitsbereich hinzufügen",
+        t!("Add workspace"),
         row_w,
         list.len() >= crate::workspace_settings::MAX,
     )];
     if list.is_empty() {
         rows.push(settings_text_row(
-            "Noch keine benannten Arbeitsbereiche",
-            "niri legt Arbeitsbereiche nach Bedarf an und räumt leere wieder ab.",
+            t!("No named workspaces yet"),
+            t!("niri creates workspaces as needed and removes empty ones."),
             row_w,
             None,
             false,
@@ -104,7 +104,7 @@ fn workspace_overview(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             })
             .collect();
         let subtitle = if names.is_empty() {
-            "Kein Programm zugewiesen".to_string()
+            t!("No app assigned").to_string()
         } else {
             names.join(", ")
         };
@@ -139,7 +139,7 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Box<dyn 
     let workspace = &view.list[index];
     let mut rows: Vec<Box<dyn Widget>> = vec![workspace_button(
         "workspace-back",
-        "Zurück zur Übersicht",
+        t!("Back to the overview"),
         row_w,
         false,
     )];
@@ -149,19 +149,19 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Box<dyn 
     rows.push(Box::new(Container::row(
         c.option_gap,
         vec![
-            workspace_button("workspace-rename", "Umbenennen", third, view.rename.is_some()),
-            workspace_button("workspace-up", "Nach vorn", third, index == 0),
-            workspace_button("workspace-delete", "Löschen", third, false),
+            workspace_button("workspace-rename", t!("Rename"), third, view.rename.is_some()),
+            workspace_button("workspace-up", t!("Move forward"), third, index == 0),
+            workspace_button("workspace-delete", t!("Delete"), third, false),
         ],
     )));
     let (title, subtitle) = match view.rename {
         Some(typed) => (
             format!("{} · {typed}|", index + 1),
-            "Neuen Namen tippen · Enter übernimmt · Esc bricht ab",
+            t!("Type a new name · Enter saves · Esc cancels"),
         ),
         None => (
             format!("{} · {}", index + 1, workspace.name),
-            "Name in der Leiste und für niri",
+            t!("Name in the panel and for niri"),
         ),
     };
     rows.push(settings_text_row(
@@ -180,7 +180,7 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Box<dyn 
         let app = ctx.all_apps.iter().find(|a| a.desktop_id == assigned.desktop_id);
         let mut row = niwoe_ui::widget::TextRow::new(
             app.map_or(assigned.app_id.as_str(), |a| a.name.as_str()),
-            "Öffnet immer hier · Klicken nimmt es heraus",
+            t!("Always opens here · Click to remove it"),
             row_w,
         );
         row.id = workspace_unassign_id(n);
@@ -205,8 +205,8 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Box<dyn 
     let page = view.page.min(pages - 1);
     for (n, app) in candidates.iter().enumerate().skip(page * slots).take(slots) {
         let subtitle = match crate::workspace_settings::home_of(view.list, &app.desktop_id) {
-            Some(home) => format!("Öffnet auf „{home}“ · Hierher holen"),
-            None => "Hier öffnen".to_string(),
+            Some(home) => t!("Opens on “{home}” · Bring it here", home = home),
+            None => t!("Open here").to_string(),
         };
         let mut row = niwoe_ui::widget::TextRow::new(app.name.as_str(), subtitle, row_w);
         row.id = (!full).then(|| workspace_assign_id(n)).flatten();
@@ -217,18 +217,18 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Box<dyn 
     rows.push(Box::new(Container::row(
         c.option_gap,
         vec![
-            workspace_button("workspace-previous", "Zurück", c.wallpaper_control_width, page == 0),
+            workspace_button("workspace-previous", t!("Previous"), c.wallpaper_control_width, page == 0),
             workspace_button(
                 "workspace-next",
-                "Weiter",
+                t!("Next"),
                 c.wallpaper_control_width,
                 page + 1 >= pages,
             ),
             Box::new(SettingsPageLabel {
                 label: if full {
-                    format!("Seite {} von {pages} · höchstens {} Programme", page + 1, crate::workspace_settings::MAX_APPS)
+                    t!("Page {page} of {pages} · at most {max} apps", page = page + 1, pages = pages, max = crate::workspace_settings::MAX_APPS)
                 } else {
-                    format!("Seite {} von {pages} · {count} Programme", page + 1)
+                    t!("Page {page} of {pages} · {count} apps", page = page + 1, pages = pages, count = count)
                 },
                 width: (row_w - c.wallpaper_control_width * 2 - c.option_gap * 2).max(0),
             }),

@@ -13,18 +13,18 @@ fn build_sound_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let running = snapshot.service == AudioServiceState::Running;
     let mut rows: Vec<Box<dyn Widget>> = vec![settings_text_row(
         if running {
-            "Audio-Dienst aktiv"
+            t!("Audio service running")
         } else {
-            "Audio-Status nicht verfügbar"
+            t!("Audio status unavailable")
         },
         if running {
-            format!(
-                "{} Ausgabegeräte · {} Eingabegeräte",
-                snapshot.outputs.len(),
-                snapshot.inputs.len()
+            t!(
+                "Output devices: {outputs} · Input devices: {inputs}",
+                outputs = snapshot.outputs.len(),
+                inputs = snapshot.inputs.len()
             )
         } else {
-            "Der Status der Audio-Geräte konnte nicht gelesen werden.".into()
+            t!("The status of the audio devices could not be read.").into()
         },
         row_w,
         None,
@@ -48,8 +48,8 @@ fn build_sound_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             rows.push(audio_volume_controls(default));
         } else {
             rows.push(settings_text_row(
-                "Keine Standard-Ausgabe",
-                "Es ist kein Ziel für Lautstärke und Stummschaltung bekannt.",
+                t!("No default output"),
+                t!("There is no known target for volume and mute."),
                 row_w,
                 None,
                 false,
@@ -61,13 +61,13 @@ fn build_sound_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         let mut columns = Vec::new();
         for (label, devices, ids, symbol) in [
             (
-                "AUSGABE",
+                t!("OUTPUT"),
                 &snapshot.outputs,
                 AUDIO_OUTPUT_IDS,
                 niwoe_ui::effect::Symbol::Speaker,
             ),
             (
-                "EINGABE",
+                t!("INPUT"),
                 &snapshot.inputs,
                 AUDIO_INPUT_IDS,
                 niwoe_ui::effect::Symbol::Microphone,
@@ -80,8 +80,8 @@ fn build_sound_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             })];
             if devices.is_empty() {
                 device_rows.push(settings_text_row(
-                    "Keine Geräte gemeldet",
-                    "Für diesen Bereich ist kein Gerät bekannt.",
+                    t!("No devices reported"),
+                    t!("No device is known for this section."),
                     half_w,
                     None,
                     false,
@@ -118,12 +118,12 @@ fn build_sound_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                 provider_count_label(
                     snapshot.outputs.len().min(SOUND_MAX),
                     snapshot.outputs.len(),
-                    "Ausgaben"
+                    t!("outputs")
                 ),
                 provider_count_label(
                     snapshot.inputs.len().min(SOUND_MAX),
                     snapshot.inputs.len(),
-                    "Eingaben"
+                    t!("inputs")
                 )
             ),
         ) {
@@ -133,8 +133,8 @@ fn build_sound_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Audio-Geräte",
-        "Ausgabe, Eingabe und Lautstärke für diese Sitzung.",
+        t!("Audio devices"),
+        t!("Output, input and volume for this session."),
         Box::new(Container::column(c.option_gap, rows)),
     )
 }

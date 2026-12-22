@@ -6,8 +6,8 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let outputs = ctx.output_workspaces.len().min(DISPLAY_OUTPUT_MAX);
     if outputs == 0 {
         rows.push(settings_text_row(
-            "Keine Bildschirme verfügbar",
-            "Die Anzeigeinformationen wurden noch nicht empfangen.",
+            t!("No displays available"),
+            t!("The display information has not arrived yet."),
             row_w,
             None,
             false,
@@ -33,8 +33,8 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         }
         if let Some(seconds) = ctx.display_trial_seconds {
             rows.push(settings_text_row(
-                "Änderung behalten?",
-                format!("Ohne Bestätigung wird sie in {seconds} s zurückgenommen."),
+                t!("Keep the change?"),
+                t!("Without confirmation it is undone in {seconds} s.", seconds = seconds),
                 row_w,
                 None,
                 true,
@@ -55,23 +55,23 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             rows.push(Box::new(Container::row(
                 c.option_gap,
                 vec![
-                    button("display-keep", "Behalten"),
-                    button("display-revert", "Zurücknehmen"),
+                    button("display-keep", t!("Keep")),
+                    button("display-revert", t!("Undo")),
                 ],
             )));
         }
-        let title = format!(
-            "Bildschirm {}{}",
-            idx + 1,
-            if output.primary {
-                " · Primäranzeige"
+        let title = t!(
+            "Display {number}{note}",
+            number = idx + 1,
+            note = if output.primary {
+                t!(" · Primary display")
             } else {
                 ""
             }
         );
         let subtitle = selected_display_mode(output)
             .map(display_mode_label)
-            .unwrap_or_else(|| "Aktueller Modus nicht verfügbar".into());
+            .unwrap_or_else(|| t!("Current mode unavailable").into());
         if !map {
             rows.push(settings_text_row(
                 title,
@@ -87,9 +87,9 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         let indices = display_mode_indices(output);
         let combo_label = selected_display_mode(output)
             .map(display_mode_label)
-            .unwrap_or_else(|| "Keine Modi verfügbar".into());
+            .unwrap_or_else(|| t!("No modes available").into());
         rows.push(settings_text_row(
-            "Auflösung und Bildwiederholrate",
+            t!("Resolution and refresh rate"),
             combo_label,
             row_w,
             (!indices.is_empty()).then(|| DISPLAY_MODE_TOGGLE_IDS[idx]),
@@ -102,28 +102,28 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             }),
             ctx.pal,
         ));
-        let scale = format!("{:.1} %", output.scale_millis as f64 / 10.0).replace('.', ",");
+        let scale = t!("{percent}%", percent = niwoe_i18n::decimal(output.scale_millis as f64 / 10.0, 1));
         let rotation = match output.transform.as_deref() {
             Some("90" | "_90") => "90°",
             Some("180" | "_180") => "180°",
             Some("270" | "_270") => "270°",
-            Some("Flipped") => "Gespiegelt",
-            Some("Flipped90") => "Gespiegelt · 90°",
-            Some("Flipped180") => "Gespiegelt · 180°",
-            Some("Flipped270") => "Gespiegelt · 270°",
+            Some("Flipped") => t!("Flipped"),
+            Some("Flipped90") => t!("Flipped · 90°"),
+            Some("Flipped180") => t!("Flipped · 180°"),
+            Some("Flipped270") => t!("Flipped · 270°"),
             Some("Normal" | "") => "0°",
-            _ => "Ausrichtung unbekannt",
+            _ => t!("Orientation unknown"),
         };
         // The primary output only matters with more than one.
         let columns = if outputs > 1 { 3 } else { 2 };
         let width = (row_w - c.display_control_gap * (columns - 1)) / columns;
         let mut controls = vec![
                 settings_text_row(
-                    "Primäranzeige",
+                    t!("Primary display"),
                     if output.primary {
-                        "Ausgewählt"
+                        t!("Selected")
                     } else {
-                        "Als primär setzen"
+                        t!("Make primary")
                     },
                     width,
                     (!output.primary).then(|| DISPLAY_PRIMARY_IDS[idx]),
@@ -133,7 +133,7 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                     ctx.pal,
                 ),
                 settings_text_row(
-                    "Skalierung",
+                    t!("Scale"),
                     scale,
                     width,
                     Some(DISPLAY_SCALE_IDS[idx]),
@@ -143,7 +143,7 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                     ctx.pal,
                 ),
                 settings_text_row(
-                    "Drehung",
+                    t!("Rotation"),
                     rotation,
                     width,
                     Some(DISPLAY_ROTATE_IDS[idx]),
@@ -164,10 +164,10 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             for mode_idx in indices.iter().skip(page * slots).take(slots) {
                 let mode = &output.modes[*mode_idx];
                 let subtitle = match (mode.current, mode.preferred) {
-                    (true, true) => "Aktuell · Bevorzugter Modus",
-                    (true, false) => "Aktuell",
-                    (false, true) => "Bevorzugter Modus",
-                    (false, false) => "Verfügbarer Modus",
+                    (true, true) => t!("Current · Preferred mode"),
+                    (true, false) => t!("Current"),
+                    (false, true) => t!("Preferred mode"),
+                    (false, false) => t!("Available mode"),
                 };
                 rows.push(settings_text_row(
                     display_mode_label(mode),
@@ -198,11 +198,11 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Bildschirme",
+        t!("Connected displays"),
         if outputs > 1 {
-            "Zieh die Bildschirme so, wie sie auf dem Tisch stehen. Ein Klick wählt einen aus."
+            t!("Drag the displays to match how they stand on your desk. Click one to select it.")
         } else {
-            "Auflösung, Skalierung oder Ausrichtung anpassen."
+            t!("Adjust resolution, scale or orientation.")
         },
         Box::new(Container::column(c.option_gap, rows)),
     )

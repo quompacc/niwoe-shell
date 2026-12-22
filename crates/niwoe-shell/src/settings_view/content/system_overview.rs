@@ -4,7 +4,7 @@ fn build_system_overview_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Wi
         (
             label.to_string(),
             if value.is_empty() || value == "—" {
-                "Nicht verfügbar".into()
+                t!("Unavailable").into()
             } else {
                 value.to_string()
             },
@@ -17,8 +17,8 @@ fn build_system_overview_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Wi
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Geräteinformationen",
-        "Grundlegende Daten dieser NIWOE-Installation.",
+        t!("Device information"),
+        t!("Basic facts about this NIWOE installation."),
         Box::new(Container::column(SETTINGS_CHROME.option_gap, rows)),
     )
 }

@@ -1,6 +1,6 @@
 // settings_view.rs — widget-based settings sub-page for the launcher.
 
-use niwoe_i18n::t;
+use niwoe_i18n::{mark, t};
 use niwoe_tokens::{Interaction, Settings, Typography};
 use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
@@ -146,7 +146,7 @@ const SOUND_MAX: usize = 8;
 /// `widget_action::action_for_id` (`idle-timeout-off` and the `idle-timeout-`
 /// prefix), so they must stay in sync with that parser.
 pub(crate) const IDLE_TIMEOUT_OPTIONS: &[(Option<u64>, &str, &str)] = &[
-    (None, "idle-timeout-off", "Aus"),
+    (None, "idle-timeout-off", mark!("Off")),
     (Some(60), "idle-timeout-60", "1 min"),
     (Some(300), "idle-timeout-300", "5 min"),
     (Some(600), "idle-timeout-600", "10 min"),
@@ -160,32 +160,40 @@ pub(crate) const IDLE_TIMEOUT_OPTIONS: &[(Option<u64>, &str, &str)] = &[
 /// The chips "Auch beim Anmelden" on the Hintergrund page: id, whether
 /// the login shows the own wallpaper, label.
 pub(crate) const WALLPAPER_ON_LOGIN_OPTIONS: [(&str, bool, &str); 2] = [
-    ("wallpaper-login-on", true, "An"),
-    ("wallpaper-login-off", false, "Aus"),
+    ("wallpaper-login-on", true, mark!("On")),
+    ("wallpaper-login-off", false, mark!("Off")),
 ];
 
 pub(crate) const LOCK_ON_IDLE_OPTIONS: [(&str, bool, &str); 2] = [
-    ("idle-lock-on", true, "An"),
-    ("idle-lock-off", false, "Aus"),
+    ("idle-lock-on", true, mark!("On")),
+    ("idle-lock-off", false, mark!("Off")),
 ];
 
 /// The session actions of the status menu and the Power page, in the order
 /// both show them: widget id (matched by `widget_action::action_for_id`),
 /// label and symbol. Both run them through the same dispatcher.
 pub(crate) const SESSION_ACTIONS: [(&str, &str, niwoe_ui::effect::Symbol); 5] = [
-    ("power-lock", "Sperren", niwoe_ui::effect::Symbol::Lock),
+    ("power-lock", mark!("Lock"), niwoe_ui::effect::Symbol::Lock),
     (
         "power-sleep",
-        "Bereitschaft",
+        mark!("Sleep"),
         niwoe_ui::effect::Symbol::Sleep,
     ),
-    ("power-logout", "Abmelden", niwoe_ui::effect::Symbol::Logout),
+    (
+        "power-logout",
+        mark!("Log out"),
+        niwoe_ui::effect::Symbol::Logout,
+    ),
     (
         "power-restart",
-        "Neu starten",
+        mark!("Restart"),
         niwoe_ui::effect::Symbol::Refresh,
     ),
-    ("power-off", "Ausschalten", niwoe_ui::effect::Symbol::Power),
+    (
+        "power-off",
+        mark!("Shut down"),
+        niwoe_ui::effect::Symbol::Power,
+    ),
 ];
 
 /// Volume preset chips for the default output on the Sound page, paired with
@@ -288,7 +296,8 @@ pub(crate) const BT_DEVICE_IDS: &[&str] = &[
 /// The two modes of the one design language (`docs/DESIGN.md`): theme
 /// directory name and label. The option at index i has id
 /// `THEME_WIDGET_IDS[i]`.
-pub(crate) const THEME_MODES: &[(&str, &str)] = &[("dark", "Dunkel"), ("light", "Hell")];
+pub(crate) const THEME_MODES: &[(&str, &str)] =
+    &[("dark", mark!("Dark")), ("light", mark!("Light"))];
 
 /// The mode a theme name belongs to; unknown or old names count as dark,
 /// like the theme manager's fallback.

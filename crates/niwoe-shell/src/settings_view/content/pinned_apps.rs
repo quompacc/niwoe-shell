@@ -13,7 +13,7 @@ fn build_pinned_apps_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget
 
         let back_btn = Box::new(Button::with_id(
             "pinned-add-close",
-            "← Zurück",
+            t!("← Back"),
             ctx.pal.accent,
             row_w,
             36,
@@ -48,7 +48,7 @@ fn build_pinned_apps_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget
 
         let add_btn = Box::new(Button::with_id(
             "pinned-add-open",
-            "+ Anwendung hinzufügen",
+            t!("+ Add app"),
             ctx.pal.accent,
             row_w,
             36,
@@ -57,7 +57,7 @@ fn build_pinned_apps_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget
         if count == 0 {
             let placeholder = Box::new(SettingsPlaceholder {
                 width: row_w,
-                text: "Keine angehefteten Anwendungen.",
+                text: t!("No pinned apps."),
             }) as Box<dyn Widget>;
             Box::new(Container::column(4, vec![add_btn, placeholder])) as Box<dyn Widget>
         } else {
@@ -125,8 +125,8 @@ fn build_pinned_apps_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Angeheftete Anwendungen",
-        "Historische Schnellstartzuordnungen aus früheren Konfigurationen.",
+        t!("Pinned apps"),
+        t!("Old quick-launch assignments from earlier configurations."),
         body,
     )
 }

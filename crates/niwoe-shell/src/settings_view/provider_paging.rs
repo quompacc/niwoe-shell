@@ -42,8 +42,8 @@ fn provider_navigation(
     let c = SETTINGS_CHROME;
     let mut children: Vec<Box<dyn Widget>> = Vec::new();
     for (id, text, disabled) in [
-        ("provider-page-previous", "Zurück", page == 0),
-        ("provider-page-next", "Weiter", page + 1 >= pages),
+        ("provider-page-previous", t!("Previous"), page == 0),
+        ("provider-page-next", t!("Next"), page + 1 >= pages),
     ] {
         children.push(Box::new(SettingsControl {
             id: Some(id),
@@ -55,7 +55,7 @@ fn provider_navigation(
         }));
     }
     children.push(Box::new(SettingsPageLabel {
-        label: format!("Seite {} von {} · {label}", page + 1, pages),
+        label: t!("Page {page} of {pages} · {label}", page = page + 1, pages = pages, label = label),
         width: (width - c.wallpaper_control_width * 2 - c.option_gap * 2).max(0),
     }));
     Some(Box::new(Container::row(c.option_gap, children)))
@@ -71,11 +71,11 @@ fn provider_count_label(count: usize, total: usize, label: &str) -> String {
 
 fn network_count_label(count: usize, total: Option<usize>, wifi: bool) -> String {
     match total {
-        None if wifi => "WLAN-Anzahl unbekannt".into(),
-        None => "Profilanzahl unbekannt".into(),
-        Some(1) if wifi => provider_count_label(count, 1, "WLAN"),
-        Some(1) => provider_count_label(count, 1, "Profil"),
-        Some(total) => provider_count_label(count, total, if wifi { "WLANs" } else { "Profile" }),
+        None if wifi => t!("Number of Wi-Fi networks unknown").into(),
+        None => t!("Number of profiles unknown").into(),
+        Some(1) if wifi => provider_count_label(count, 1, t!("Wi-Fi network")),
+        Some(1) => provider_count_label(count, 1, t!("profile")),
+        Some(total) => provider_count_label(count, total, if wifi { t!("Wi-Fi networks") } else { t!("profiles") }),
     }
 }
 

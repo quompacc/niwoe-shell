@@ -75,6 +75,7 @@ pub(super) fn draw(
         let cell_w = (w - (count - 1) * q.tile_gap) / count;
         let y = top + row * (q.session_height + q.tile_gap);
         for (i, (id, label, symbol)) in in_row().enumerate() {
+            let label = niwoe_i18n::tr(label);
             let Some((_, slot)) = target(id) else {
                 continue;
             };
@@ -87,7 +88,7 @@ pub(super) fn draw(
                 cell_w
             };
             let cell = rect(cell_x, y, width, q.session_height);
-            let armed = tile_label(id, label, state.armed) != *label;
+            let armed = tile_label(id, label, state.armed) != label;
             let marked = *id == "power-restart" && state.restart.is_some();
             tile(pm, ink, cell, armed);
             if marked {

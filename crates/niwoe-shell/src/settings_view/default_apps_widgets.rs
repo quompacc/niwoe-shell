@@ -1,7 +1,7 @@
 // ─── Standard-Apps page widgets (draft "Dateidialog", board 08) ─────────────
 //
 // A category's row (symbol, name over program, origin and chevron, or
-// "fehlt" with a store pill), the open category with its programs, and
+// mark!("missing") with a store pill), the open category with its programs, and
 // the line below them. Texts are cut while the tree is built; painting
 // only draws. Sizes from the Hub's and the store's tokens.
 
@@ -19,7 +19,7 @@ const DEFAULT_APP_PANEL_PAD: i32 = niwoe_tokens::Spacing::DEFAULT.sm;
 /// The programs start below the category's name.
 const DEFAULT_APP_INDENT: i32 = DEFAULT_APP_PAD + niwoe_tokens::Hub::DEFAULT.icon_box_size;
 const DEFAULT_APP_TYPE_MAX: usize = 64;
-const DEFAULT_APP_NOTE: &str = "Auch „Öffnen mit … Immer verwenden“ setzt diese Wahl.";
+const DEFAULT_APP_NOTE: &str = mark!("“Open with … Always use” sets this choice too.");
 
 /// Stable `'static` ids `prefix` + index, leaked once per table.
 fn default_apps_id(
@@ -142,7 +142,7 @@ enum DefaultAppTrailing {
         label: &'static str,
         chevron: Option<std::sync::Arc<Pixmap>>,
     },
-    /// "fehlt" in the warning colour; the store pill is a child.
+    /// mark!("missing") in the warning colour; the store pill is a child.
     Missing(Option<std::sync::Arc<Pixmap>>),
 }
 
@@ -185,7 +185,7 @@ impl DefaultAppRow {
                 niwoe_ui::measure_text(label, caption).0 + s.md + symbol
             }
             DefaultAppTrailing::Missing(_) => {
-                niwoe_ui::measure_text(DEFAULT_APP_MISSING, caption).0 + s.sm + symbol + pill_w
+                niwoe_ui::measure_text(niwoe_i18n::tr(DEFAULT_APP_MISSING), caption).0 + s.sm + symbol + pill_w
             }
         };
         let mut room = width - DEFAULT_APP_PAD * 2 - h.icon_box_size - s.md * 2 - trailing_w;
@@ -220,7 +220,7 @@ impl DefaultAppRow {
     }
 }
 
-const DEFAULT_APP_MISSING: &str = "fehlt";
+const DEFAULT_APP_MISSING: &str = mark!("missing");
 
 /// Whether rows `width` wide fold the origin into their second line: when
 /// one of `titles` would not fit beside the longest origin.
@@ -321,7 +321,7 @@ impl Widget for DefaultAppRow {
                     niwoe_ui::effect::paint_image_contain(canvas, warning, icon_at(x));
                 }
                 x += symbol + s.sm;
-                default_app_text(canvas, DEFAULT_APP_MISSING, x, area, caption, p.warning);
+                default_app_text(canvas, niwoe_i18n::tr(DEFAULT_APP_MISSING), x, area, caption, p.warning);
             }
         }
     }
@@ -500,18 +500,18 @@ fn default_apps_navigation(
         vec![
             default_apps_button(
                 "default-apps-previous",
-                "Zurück",
+                t!("Previous"),
                 c.wallpaper_control_width,
                 page == 0,
             ),
             default_apps_button(
                 "default-apps-next",
-                "Weiter",
+                t!("Next"),
                 c.wallpaper_control_width,
                 page + 1 >= pages,
             ),
             Box::new(SettingsPageLabel {
-                label: format!("Seite {} von {} · {label}", page + 1, pages),
+                label: t!("Page {page} of {pages} · {label}", page = page + 1, pages = pages, label = label),
                 width: (width - c.wallpaper_control_width * 2 - c.option_gap * 2).max(0),
             }),
         ],

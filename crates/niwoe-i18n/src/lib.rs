@@ -156,6 +156,15 @@ pub fn fill(text: &str, values: &[(&str, &dyn Display)]) -> String {
     out
 }
 
+/// `value` with `digits` places and the language's decimal sign.
+pub fn decimal(value: f64, digits: usize) -> String {
+    let text = format!("{value:.digits$}");
+    match current() {
+        Language::English => text,
+        Language::German => text.replace('.', ","),
+    }
+}
+
 #[macro_export]
 macro_rules! t {
     ($text:literal) => { $crate::tr($text) };

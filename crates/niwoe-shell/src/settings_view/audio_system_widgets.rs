@@ -18,9 +18,9 @@ fn audio_volume_controls(default: &AudioDevice) -> Box<dyn Widget> {
         kind: niwoe_ui::widget::ComponentKind::Chip,
         disabled: false,
         label: if default.muted {
-            "Stumm: an"
+            t!("Mute: on")
         } else {
-            "Stumm: aus"
+            t!("Mute: off")
         }
         .into(),
         selected: default.muted,
@@ -38,13 +38,13 @@ fn audio_device_row(
 ) -> Box<dyn Widget> {
     let volume = device
         .volume_percent
-        .map(|percent| format!("Lautstärke {percent} %"))
-        .unwrap_or_else(|| "Lautstärke unbekannt".into());
-    let mute = if device.muted { " · Stumm" } else { "" };
+        .map(|percent| t!("Volume {percent}%", percent = percent))
+        .unwrap_or_else(|| t!("Volume unknown").into());
+    let mute = if device.muted { t!(" · Muted") } else { "" };
     let target = if device.is_default {
-        "Standardgerät"
+        t!("Default device")
     } else {
-        "Als Standard verwenden"
+        t!("Use as default")
     };
     settings_text_row(
         device.name.as_str(),

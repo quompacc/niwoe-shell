@@ -1,8 +1,8 @@
 fn display_mode_label(mode: &OutputModeState) -> String {
     let refresh = mode
         .refresh_millihz
-        .map(|millihz| format!("{:.2} Hz", millihz as f64 / 1000.0).replace('.', ","))
-        .unwrap_or_else(|| "Bildwiederholrate unbekannt".to_string());
+        .map(|millihz| format!("{} Hz", niwoe_i18n::decimal(millihz as f64 / 1000.0, 2)))
+        .unwrap_or_else(|| t!("Refresh rate unknown").to_string());
     format!("{} × {} · {}", mode.width, mode.height, refresh)
 }
 

@@ -1,4 +1,4 @@
-// The page "Tastenkürzel" (approved 20.12.2026): niri's key bindings as
+// The page t!("Shortcuts") (approved 20.12.2026): niri's key bindings as
 // they are configured, in groups, the keys as caps. Display only. Long
 // lists are paged like the other lists; a group cut by a column or page
 // repeats its heading.
@@ -59,23 +59,23 @@ fn build_shortcuts_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> 
     };
     let body: Box<dyn Widget> = match ctx.shortcuts {
         ShortcutList::Unread => quiet(
-            "Tastenkürzel werden gelesen",
-            "Die niri-Konfiguration wird gelesen.",
+            t!("Reading shortcuts"),
+            t!("Reading the niri configuration."),
         ),
         ShortcutList::Failed(reason) => {
-            quiet("Die Tastenkürzel konnten nicht gelesen werden", reason)
+            quiet(t!("The shortcuts could not be read"), reason)
         }
         ShortcutList::Ready(list) if list.is_empty() => quiet(
-            "Keine Tastenkürzel",
-            "In der niri-Konfiguration sind keine Tastenkürzel eingetragen.",
+            t!("No shortcuts"),
+            t!("The niri configuration contains no shortcuts."),
         ),
         ShortcutList::Ready(list) => shortcut_pages(ctx, list, row_w),
     };
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Geltende Tastenkürzel",
-        "Aus der niri-Konfiguration dieser Sitzung, nur zur Ansicht.",
+        t!("Active shortcuts"),
+        t!("From this session's niri configuration, view only."),
         body,
     )
 }
@@ -104,7 +104,7 @@ fn shortcut_pages(
         })
         .collect();
     let mut rows: Vec<Box<dyn Widget>> = vec![Box::new(Container::row(k.column_gap, shown))];
-    let label = provider_count_label(list.len(), list.len(), "Tastenkürzel");
+    let label = provider_count_label(list.len(), list.len(), t!("Shortcuts"));
     if let Some(navigation) = provider_navigation(row_w, page, 1, pages, label) {
         rows.push(navigation);
     }

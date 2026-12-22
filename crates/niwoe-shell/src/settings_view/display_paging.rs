@@ -67,7 +67,7 @@ fn display_navigation(
             } else {
                 "display-outputs-previous"
             },
-            "Zurück",
+            t!("Previous"),
             page == 0,
         ),
         (
@@ -76,7 +76,7 @@ fn display_navigation(
             } else {
                 "display-outputs-next"
             },
-            "Weiter",
+            t!("Next"),
             page + 1 >= pages,
         ),
     ] {
@@ -92,15 +92,15 @@ fn display_navigation(
 
     children.push(Box::new(SettingsPageLabel {
         label: if modes {
-            format!(
-                "Seite {} von {} · {} {}",
-                page + 1,
-                pages,
-                count,
-                display_mode_count_label(count, total)
+            t!(
+                "Page {page} of {pages} · {count} {label}",
+                page = page + 1,
+                pages = pages,
+                count = count,
+                label = display_mode_count_label(count, total)
             )
         } else {
-            format!("Bildschirm {} von {}", page + 1, pages)
+            t!("Display {page} of {pages}", page = page + 1, pages = pages)
         },
         width: (width - c.wallpaper_control_width * 2 - c.option_gap * 2).max(0),
     }));
@@ -109,9 +109,9 @@ fn display_navigation(
 
 fn display_mode_count_label(count: usize, total: usize) -> String {
     if count < total {
-        format!("von {total} Moduseinträgen")
+        t!("of {total} mode entries", total = total)
     } else {
-        if count == 1 { "Modus" } else { "Modi" }.into()
+        if count == 1 { t!("mode") } else { t!("modes") }.into()
     }
 }
 
@@ -141,7 +141,7 @@ mod display_limit_tests {
             display_mode_count_label(indices.len(), 299),
             "von 299 Moduseinträgen"
         );
-        assert_eq!(display_mode_count_label(1, 1), "Modus");
-        assert_eq!(display_mode_count_label(36, 36), "Modi");
+        assert_eq!(display_mode_count_label(1, 1), t!("mode"));
+        assert_eq!(display_mode_count_label(36, 36), t!("modes"));
     }
 }

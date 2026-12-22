@@ -13,11 +13,10 @@ pub(crate) const RESTORE_IDS: &[&str] = &[
 
 /// What a return changes, asked before it runs.
 const RESTORE_QUESTION: [&str; 4] = [
-    "Programme und Systemeinstellungen sind danach wieder wie zu diesem Zeitpunkt.",
-    "Deine Dateien und deine persönlichen Einstellungen bleiben, wie sie jetzt sind.",
-    "Was seitdem installiert oder aktualisiert wurde, muss danach neu installiert werden.",
-    "Der heutige Stand wird beiseitegelegt und nach 14 Tagen beim nächsten Update gelöscht. \
-     Wirksam wird alles mit einem Neustart.",
+    mark!("Apps and system settings go back to how they were at that time."),
+    mark!("Your files and personal settings stay as they are now."),
+    mark!("Anything installed or updated since then has to be installed again."),
+    niwoe_i18n::mark!("Today's state is set aside and deleted with the next update after 14 days. Everything takes effect with a restart."),
 ];
 
 fn build_restore_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
@@ -42,8 +41,8 @@ fn restore_page(
     build_settings_group_page(
         content_w,
         content_h,
-        "Snapshots des Systems",
-        "NIWOE legt vor jeder Änderung an den Programmen einen an und behält die letzten fünf.",
+        t!("System snapshots"),
+        t!("NIWOE takes one before every change to the apps and keeps the last five."),
         Box::new(Container::column(SETTINGS_CHROME.option_gap, rows)),
     )
 }
@@ -74,13 +73,13 @@ fn restore_question(
     pal: &niwoe_ui::style::Palette,
 ) -> Vec<Box<dyn Widget>> {
     use niwoe_ui::widget::collection::{wrap_paragraphs, ActionButton, TextBlock, Trailing};
-    let lines = wrap_paragraphs(RESTORE_QUESTION.map(|text| (true, text)), w);
+    let lines = wrap_paragraphs(RESTORE_QUESTION.map(|text| (true, niwoe_i18n::tr(text))), w);
     vec![
         restore_row(
             niwoe_ui::effect::Symbol::History,
             pal.accent,
             (
-                &format!("Zum Stand vom {} zurückkehren?", chosen.time),
+                &t!("Go back to the state of {time}?", time = chosen.time),
                 chosen.reason(),
             ),
             Trailing::None,
@@ -90,8 +89,8 @@ fn restore_question(
         Box::new(Container::row(
             niwoe_tokens::Spacing::DEFAULT.sm,
             vec![
-                Box::new(ActionButton::new(Some("restore-go"), "Zurückkehren", true)),
-                Box::new(ActionButton::new(Some("restore-no"), "Abbrechen", false)),
+                Box::new(ActionButton::new(Some("restore-go"), t!("Go back"), true)),
+                Box::new(ActionButton::new(Some("restore-no"), t!("Cancel"), false)),
             ],
         )),
     ]
@@ -113,12 +112,12 @@ fn restore_list(
         let line = if matches!(running.job, Job::Rollback(_)) {
             text::phase_label(&running.phase)
         } else {
-            "Zurückkehren geht wieder, wenn der Vorgang fertig ist."
+            t!("You can go back again once the task is finished.")
         };
         let title = if matches!(running.job, Job::Rollback(_)) {
-            "Snapshot wird wiederhergestellt"
+            t!("Restoring the snapshot")
         } else {
-            "Die Paketverwaltung arbeitet gerade"
+            t!("The package manager is busy")
         };
         rows.push(restore_row(
             Symbol::Refresh,
@@ -130,16 +129,16 @@ fn restore_list(
     } else if restore.aside {
         // Two choices, like every other restart of the shell.
         let label = if armed {
-            "Wirklich neu starten"
+            t!("Really restart")
         } else {
-            "Neu starten"
+            t!("Restart")
         };
         rows.push(restore_row(
             Symbol::CheckCircle,
             pal.success,
             (
-                "Der Snapshot ist wiederhergestellt",
-                "Er gilt ab dem nächsten Start. Bis dahin lässt sich nichts installieren.",
+                t!("The snapshot is restored"),
+                t!("It takes effect at the next start. Until then nothing can be installed."),
             ),
             Trailing::Action(ActionButton::new(Some("power-restart"), label, true)),
             w,
@@ -160,11 +159,11 @@ fn restore_list(
         ));
     }
     let empty = match &restore.read {
-        Err(code) => Some(("Snapshots nicht lesbar", text::error_message(code))),
-        Ok(false) => Some(("Snapshots werden gelesen", "Der Paketdienst wird gefragt.")),
+        Err(code) => Some((t!("Snapshots cannot be read"), text::error_message(code))),
+        Ok(false) => Some((t!("Reading snapshots"), t!("Asking the package service."))),
         Ok(true) if restore.list.is_empty() => Some((
-            "Noch kein Snapshot",
-            "Der erste entsteht mit dem nächsten Update oder dem nächsten Programm.",
+            t!("No snapshot yet"),
+            t!("The first one is taken with the next update or the next app."),
         )),
         Ok(true) => None,
     };
@@ -188,7 +187,7 @@ fn restore_list(
     let fit = settings_group_rows(content_h, used, row_h);
     for (snapshot, id) in restore.list.iter().zip(RESTORE_IDS).take(fit) {
         let trailing = if free {
-            Trailing::Action(ActionButton::new(Some(id), "Zurückkehren", false))
+            Trailing::Action(ActionButton::new(Some(id), t!("Go back"), false))
         } else {
             Trailing::None
         };
@@ -202,7 +201,7 @@ fn restore_list(
     }
     if note {
         rows.push(Box::new(niwoe_ui::widget::collection::TextLine::new(
-            "Startet das System einmal nicht, hilft im Startmenü „Einen Snapshot wiederherstellen“.",
+            t!("If the system ever fails to start, choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu."),
             w,
             true,
             true,

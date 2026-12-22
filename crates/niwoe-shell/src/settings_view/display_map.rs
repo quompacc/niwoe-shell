@@ -109,9 +109,9 @@ fn build_display_map(ctx: &SettingsContentContext<'_>, chosen: usize) -> Box<dyn
         let tile = Box::new(DisplayTile {
             index,
             rect,
-            title: format!("Bildschirm {}", index + 1).into(),
+            title: t!("Display {number}", number = index + 1).into(),
             subtitle: if output.focused {
-                format!("{name} · hier").into()
+                t!("{name} · here", name = name).into()
             } else {
                 name.into()
             },
@@ -146,14 +146,14 @@ fn display_sides(ctx: &SettingsContentContext<'_>, chosen: usize) -> Box<dyn Wid
         .and_then(|own| side_of(&places, own));
     let buttons = c.display_side_width * 4 + c.option_gap * 4;
     let mut row: Vec<Box<dyn Widget>> = vec![Box::new(SettingsPageLabel {
-        label: format!("Bildschirm {} steht", chosen + 1),
+        label: t!("Position of display {number}", number = chosen + 1),
         width: (row_w - buttons).max(0),
     })];
     for (id, label, own) in [
-        ("display-side-left", "Links", Side::Left),
-        ("display-side-right", "Rechts", Side::Right),
-        ("display-side-above", "Oben", Side::Above),
-        ("display-side-below", "Unten", Side::Below),
+        ("display-side-left", t!("Left"), Side::Left),
+        ("display-side-right", t!("Right"), Side::Right),
+        ("display-side-above", t!("Above"), Side::Above),
+        ("display-side-below", t!("Below"), Side::Below),
     ] {
         row.push(Box::new(SettingsControl {
             id: Some(id),

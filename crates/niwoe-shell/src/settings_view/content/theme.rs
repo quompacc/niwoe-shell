@@ -9,7 +9,7 @@ fn build_theme_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         .map(|(i, (_, label))| {
             Box::new(ThemeOption {
                 index: i,
-                name: (*label).into(),
+                name: niwoe_i18n::tr(label).into(),
                 preview_is_light: i == 1,
                 is_selected: i == selected,
                 accent: ctx.pal.accent,
@@ -21,8 +21,8 @@ fn build_theme_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Oberfläche",
-        "Dunkel oder hell, mit denselben Proportionen und demselben Glas.",
+        t!("Interface"),
+        t!("Dark or light, with the same proportions and the same glass."),
         options,
     )
 }

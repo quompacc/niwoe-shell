@@ -1,9 +1,9 @@
 // The page "Standard-Apps" (draft "Dateidialog", board 08): the nine
 // categories in two columns, each with its program and who chose it; an
 // open category shows its programs on a panel the width of the page. The
-// sub page "Alle Dateitypen einzeln" lists the single types.
+// sub page t!("All file types") lists the single types.
 
-const DEFAULT_APPS_DESCRIPTION: &str = "Gilt für Doppelklicks, „Öffnen mit“ und Links aus Programmen. Eine eigene Wahl geht der Vorgabe von NIWOE vor.";
+const DEFAULT_APPS_DESCRIPTION: &str = mark!("Applies to double clicks, “Open with” and links from apps. Your own choice takes precedence over NIWOE's default.");
 
 /// The open panel with `choices` programs.
 fn default_app_panel_height(choices: usize) -> i32 {
@@ -47,15 +47,15 @@ fn build_default_apps_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widge
     let page = ctx.default_apps;
     let row_w = settings_group_inner_width(ctx.content_w);
     let description: std::borrow::Cow<'static, str> = if page.status.message.is_empty() {
-        DEFAULT_APPS_DESCRIPTION.into()
+        niwoe_i18n::tr(DEFAULT_APPS_DESCRIPTION).into()
     } else {
         page.status.message.clone().into()
     };
     let ready = page.snapshot.is_some() && !page.status.busy;
     let Some(snapshot) = page.snapshot.as_ref() else {
         let body = settings_text_row(
-            "Programme werden gelesen",
-            "Installierte Programme und gespeicherte Zuordnungen werden geprüft.",
+            t!("Reading apps"),
+            t!("Checking installed apps and saved associations."),
             row_w,
             None,
             false,
@@ -63,28 +63,28 @@ fn build_default_apps_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widge
             None,
             ctx.pal,
         );
-        return build_settings_group_page(ctx.content_w, ctx.content_h, "Welches Programm öffnet was", description, body);
+        return build_settings_group_page(ctx.content_w, ctx.content_h, t!("Which app opens what"), description, body);
     };
     if page.types {
         return build_settings_group_page_with_links(
             ctx.content_w,
             ctx.content_h,
-            ("Alle Dateitypen einzeln", if page.status.message.is_empty() {
-                "Eine Wahl hier gilt nur für diesen einen Dateityp.".into()
+            (t!("All file types"), if page.status.message.is_empty() {
+                t!("A choice here applies to this one file type only.").into()
             } else {
                 description
             }),
-            vec![default_apps_link("default-apps-back", "‹ Zurück zu den Gruppen", true)],
+            vec![default_apps_link("default-apps-back", t!("‹ Back to the groups"), true)],
             default_apps_types_body(ctx, snapshot, row_w),
         );
     }
     build_settings_group_page_with_links(
         ctx.content_w,
         ctx.content_h,
-        ("Welches Programm öffnet was", description),
+        (t!("Which app opens what"), description),
         vec![
-            default_apps_link("default-apps-types", "Alle Dateitypen einzeln ›", ready),
-            default_apps_link("default-apps-reset", "Auf Vorgaben zurücksetzen", ready),
+            default_apps_link("default-apps-types", t!("All file types ›"), ready),
+            default_apps_link("default-apps-reset", t!("Reset to defaults"), ready),
         ],
         default_apps_overview(ctx, snapshot, row_w),
     )
@@ -174,7 +174,7 @@ fn default_app_group_row(
         _ => {
             let mut pill = niwoe_ui::widget::collection::ActionButton::new(
                 (!ctx.default_apps.status.busy).then(|| default_apps_store_id(index)).flatten(),
-                "Store",
+                t!("Store"),
                 false,
             );
             pill.symbol = niwoe_ui::effect::symbol_icon(niwoe_ui::effect::Symbol::Store, pal.text, side);
@@ -184,7 +184,7 @@ fn default_app_group_row(
                 true,
                 mark,
                 category.label(),
-                "Kein Programm installiert",
+                t!("No app installed"),
                 (
                     DefaultAppTrailing::Missing(niwoe_ui::effect::symbol_icon(
                         niwoe_ui::effect::Symbol::Warning,
@@ -236,7 +236,7 @@ fn default_app_type_row(
             },
         ),
         _ => (
-            with_type("Kein Programm"),
+            with_type(t!("No app")),
             DefaultAppTrailing::Missing(niwoe_ui::effect::symbol_icon(
                 niwoe_ui::effect::Symbol::Warning,
                 pal.warning,
@@ -311,8 +311,8 @@ fn default_app_panel(
     let note = if pages > 1 {
         let mut pager: Vec<niwoe_ui::widget::collection::ActionButton> = Vec::new();
         for (id, label, enabled) in [
-            ("default-apps-choices-previous", "‹ Zurück", shown_page > 0),
-            ("default-apps-choices-next", "Weiter ›", shown_page + 1 < pages),
+            ("default-apps-choices-previous", t!("‹ Previous"), shown_page > 0),
+            ("default-apps-choices-next", t!("Next ›"), shown_page + 1 < pages),
         ] {
             let mut button = niwoe_ui::widget::collection::ActionButton::link(enabled.then_some(id), label);
             button.height = DEFAULT_APP_FOOTER_H;
@@ -321,7 +321,7 @@ fn default_app_panel(
         }
         let note = DefaultAppNote {
             width: rest - s.md,
-            text: format!("{} von {}", shown_page + 1, pages).into(),
+            text: t!("{page} of {pages}", page = shown_page + 1, pages = pages).into(),
         };
         footer.push(Box::new(note));
         footer.extend(pager.into_iter().map(|b| Box::new(b) as Box<dyn Widget>));
@@ -329,7 +329,7 @@ fn default_app_panel(
     } else {
         Some(DefaultAppNote {
             width: rest,
-            text: DEFAULT_APP_NOTE.into(),
+            text: niwoe_i18n::tr(DEFAULT_APP_NOTE).into(),
         })
     };
     footer.extend(note.map(|n| Box::new(n) as Box<dyn Widget>));
@@ -390,6 +390,6 @@ fn default_apps_types_body(
         rows.push(Box::new(Container::row(DEFAULT_APP_COLUMN_GAP, vec![first])));
     }
     let list = Box::new(Container::column(DEFAULT_APP_ROW_GAP, rows)) as Box<dyn Widget>;
-    let navigation = default_apps_navigation(row_w, shown, pages, format!("{count} Dateitypen"));
+    let navigation = default_apps_navigation(row_w, shown, pages, t!("{count} file types", count = count));
     Box::new(Container::column(DEFAULT_APP_ROW_GAP, vec![list, navigation]))
 }

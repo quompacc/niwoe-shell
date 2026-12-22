@@ -27,21 +27,21 @@ fn build_network_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let mut profile_rows: Vec<Box<dyn Widget>> = Vec::new();
     let mut wifi_rows: Vec<Box<dyn Widget>> = Vec::new();
     profile_rows.push(Box::new(SidebarSectionLabel {
-        text: "GESPEICHERTE VERBINDUNGEN",
+        text: t!("SAVED CONNECTIONS"),
         width: summary_w,
         pad_top: c.group_gap,
     }));
     if ctx.network_profiles.is_empty() {
         profile_rows.push(settings_text_row(
             if ctx.network_list_status.profiles_available {
-                "Keine Verbindungen gespeichert"
+                t!("No saved connections")
             } else {
-                "Profilliste nicht verfügbar"
+                t!("Profile list unavailable")
             },
             if ctx.network_list_status.profiles_available {
-                "Es wurden keine gespeicherten Verbindungen gemeldet."
+                t!("No saved connections were reported.")
             } else {
-                "Die gespeicherten Verbindungen konnten nicht gelesen werden."
+                t!("The saved connections could not be read.")
             },
             summary_w,
             None,
@@ -63,21 +63,21 @@ fn build_network_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         }
     }
     wifi_rows.push(Box::new(SidebarSectionLabel {
-        text: "WLAN-NETZWERKE",
+        text: t!("WI-FI NETWORKS"),
         width: summary_w,
         pad_top: c.group_gap,
     }));
     if ctx.wifi_networks.is_empty() {
         wifi_rows.push(settings_text_row(
             if ctx.network_list_status.wifi_available {
-                "Keine WLAN-Netzwerke gemeldet"
+                t!("No Wi-Fi networks reported")
             } else {
-                "WLAN-Liste nicht verfügbar"
+                t!("Wi-Fi list unavailable")
             },
             if ctx.network_list_status.wifi_available {
-                "Die letzte Abfrage hat keine sichtbaren WLANs gemeldet."
+                t!("The last query reported no visible Wi-Fi networks.")
             } else {
-                "Die verfügbaren WLANs konnten nicht gelesen werden."
+                t!("The available Wi-Fi networks could not be read.")
             },
             summary_w,
             None,
@@ -133,8 +133,8 @@ fn build_network_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Verbindungen",
-        "Aktiver Netzwerkstatus, gespeicherte Profile und verfügbare WLANs.",
+        t!("Connections"),
+        t!("Current network status, saved profiles and available Wi-Fi networks."),
         Box::new(Container::column(c.option_gap, rows)),
     )
 }

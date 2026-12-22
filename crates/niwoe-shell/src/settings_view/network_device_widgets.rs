@@ -9,9 +9,9 @@ fn bluetooth_adapter_controls(snapshot: &BluetoothSnapshot) -> Box<dyn Widget> {
                 kind: niwoe_ui::widget::ComponentKind::Chip,
                 disabled: false,
                 label: if snapshot.powered {
-                    "Bluetooth: an"
+                    t!("Bluetooth: on")
                 } else {
-                    "Bluetooth: aus"
+                    t!("Bluetooth: off")
                 }
                 .into(),
                 selected: snapshot.powered,
@@ -22,9 +22,9 @@ fn bluetooth_adapter_controls(snapshot: &BluetoothSnapshot) -> Box<dyn Widget> {
                 kind: niwoe_ui::widget::ComponentKind::Button,
                 disabled: !snapshot.powered || snapshot.scanning,
                 label: if snapshot.scanning {
-                    "Suche läuft"
+                    t!("Searching")
                 } else {
-                    "Geräte suchen"
+                    t!("Search for devices")
                 }
                 .into(),
                 selected: false,
@@ -44,15 +44,15 @@ fn network_profile_row(
     pal: &niwoe_ui::style::Palette,
 ) -> Box<dyn Widget> {
     use niwoe_ui::effect::Symbol;
-    let kind = if profile.type_label == "Bridge" {
-        "Netzwerkbrücke"
-    } else {
-        &profile.type_label
+    let kind = match profile.type_label.as_str() {
+        "Bridge" => t!("Network bridge"),
+        "WLAN" => t!("Wi-Fi"),
+        other => other,
     };
     let status = if profile.active {
-        "Verbunden"
+        t!("Connected")
     } else {
-        "Zum Verbinden auswählen"
+        t!("Select to connect")
     };
     settings_text_row(
         profile.name.as_str(),
@@ -80,18 +80,18 @@ fn wifi_row(
 ) -> Box<dyn Widget> {
     use niwoe_ui::effect::Symbol;
     let security = if network.secured {
-        "Gesichert"
+        t!("Secured")
     } else {
-        "Offenes WLAN"
+        t!("Open network")
     };
     let status = if network.in_use {
-        "Verbunden"
+        t!("Connected")
     } else {
-        "Zum Verbinden auswählen"
+        t!("Select to connect")
     };
     settings_text_row(
         network.ssid.as_str(),
-        format!("{security} · Signal {} % · {status}", network.signal),
+        t!("{security} · Signal {signal}% · {status}", security = security, signal = network.signal, status = status),
         width,
         (!network.in_use)
             .then(|| WIFI_NETWORK_IDS.get(index).copied())
@@ -120,11 +120,11 @@ fn bluetooth_device_row(
         device.name.as_str()
     };
     let status = if device.connected {
-        "Verbunden"
+        t!("Connected")
     } else if device.paired {
-        "Gekoppelt · Zum Verbinden auswählen"
+        t!("Paired · Select to connect")
     } else {
-        "Nicht gekoppelt · Zum Koppeln auswählen"
+        t!("Not paired · Select to pair")
     };
     settings_text_row(
         title,

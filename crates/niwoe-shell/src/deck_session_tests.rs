@@ -96,6 +96,7 @@ fn each_action_has_its_own_hit_and_a_power_widget_action() {
 #[test]
 fn the_action_chosen_once_asks_for_confirmation_except_lock() {
     for (id, label, _) in SESSION_ACTIONS {
+        let label = niwoe_i18n::tr(label);
         assert_eq!(deck_session::tile_label(id, label, None), label);
         assert_eq!(
             deck_session::tile_label(id, label, Some("power-other")),
@@ -129,6 +130,7 @@ fn five_actions_fit_their_tiles_and_the_card_fits_its_content_in_both_modes() {
             let mut bottom = 0;
             let mut top = i32::MAX;
             for (id, label, _) in SESSION_ACTIONS {
+                let label = niwoe_i18n::tr(label);
                 let cell = slot(id);
                 if id == "power-sleep" && !can_suspend {
                     assert_eq!(cell.w, 0, "sleep is left out");

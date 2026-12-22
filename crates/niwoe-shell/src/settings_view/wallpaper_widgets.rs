@@ -119,8 +119,8 @@ impl Widget for WallpaperBrowseRow {
                 width: (area.x + area.width - c.group_pad - x).max(0),
                 height: area.height,
             },
-            "Eigenes Bild auswählen …",
-            "Öffnet die Dateiauswahl",
+            t!("Choose your own picture …"),
+            t!("Opens the file chooser"),
             theme.palette.text,
             theme.palette.text_dim,
         );

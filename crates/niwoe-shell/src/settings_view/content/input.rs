@@ -24,7 +24,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let cfg = ctx.input;
     section(
         &mut rows,
-        "TASTATURLAYOUT",
+        t!("KEYBOARD LAYOUT"),
         input::LAYOUTS
             .iter()
             .map(|(id, code, label)| {
@@ -36,7 +36,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let delay = cfg.repeat_delay.unwrap_or(input::DEFAULT_REPEAT_DELAY);
     section(
         &mut rows,
-        "TASTENWIEDERHOLUNG · VERZÖGERUNG",
+        t!("KEY REPEAT · DELAY"),
         input::REPEAT_DELAYS
             .iter()
             .map(|(id, ms, label)| chip(id, label, *ms == delay, c.cursor_size_width))
@@ -45,7 +45,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let rate = cfg.repeat_rate.unwrap_or(input::DEFAULT_REPEAT_RATE);
     section(
         &mut rows,
-        "TASTENWIEDERHOLUNG · GESCHWINDIGKEIT",
+        t!("KEY REPEAT · SPEED"),
         input::REPEAT_RATES
             .iter()
             .map(|(id, r, label)| chip(id, label, *r == rate, c.cursor_size_width))
@@ -53,7 +53,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     );
     section(
         &mut rows,
-        "MAUS · ZEIGERGESCHWINDIGKEIT",
+        t!("MOUSE · POINTER SPEED"),
         input::MOUSE_SPEEDS
             .iter()
             .map(|(id, speed, label)| {
@@ -66,7 +66,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     if ctx.touchpad_present {
         section(
             &mut rows,
-            "TOUCHPAD · ZEIGERGESCHWINDIGKEIT",
+            t!("TOUCHPAD · POINTER SPEED"),
             input::TOUCHPAD_SPEEDS
                 .iter()
                 .map(|(id, speed, label)| {
@@ -78,7 +78,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         let tap = cfg.touchpad_tap.unwrap_or(false);
         section(
             &mut rows,
-            "TOUCHPAD · ANTIPPEN ZUM KLICKEN",
+            t!("TOUCHPAD · TAP TO CLICK"),
             input::TAP
                 .iter()
                 .map(|(id, on, label)| chip(id, label, *on == tap, c.cursor_size_width))
@@ -87,7 +87,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         let natural = cfg.touchpad_natural_scroll.unwrap_or(false);
         section(
             &mut rows,
-            "TOUCHPAD · NATÜRLICHES SCROLLEN",
+            t!("TOUCHPAD · NATURAL SCROLLING"),
             input::NATURAL_SCROLL
                 .iter()
                 .map(|(id, on, label)| chip(id, label, *on == natural, c.cursor_size_width))
@@ -97,8 +97,8 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     build_settings_group_page(
         ctx.content_w,
         ctx.content_h,
-        "Tastatur und Maus",
-        "Änderungen gelten sofort und bleiben nach einem Neustart erhalten.",
+        t!("Keyboard and mouse"),
+        t!("Changes take effect at once and are kept after a restart."),
         Box::new(Container::column(c.option_gap, rows)),
     )
 }
