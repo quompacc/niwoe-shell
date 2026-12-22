@@ -26,6 +26,8 @@ pub struct Tools {
     /// xbps' configuration directories.
     pub conf_dirs: Vec<PathBuf>,
     pub boot: PathBuf,
+    /// Void's script that removes old kernels.
+    pub vkpurge: PathBuf,
 }
 
 impl Tools {
@@ -42,6 +44,7 @@ impl Tools {
             cache: "/var/cache/xbps".into(),
             conf_dirs: vec!["/etc/xbps.d".into(), "/usr/share/xbps.d".into()],
             boot: "/boot".into(),
+            vkpurge: "/usr/bin/vkpurge".into(),
         }
     }
 

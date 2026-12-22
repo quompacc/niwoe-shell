@@ -71,6 +71,7 @@ impl Fake {
             cache: dir.join("cache"),
             conf_dirs: vec![dir.join("xbps.d")],
             boot: dir.join("boot"),
+            vkpurge: dir.join("vkpurge"),
         };
         Self { dir, log, tools }
     }
@@ -192,6 +193,8 @@ pub(super) struct FakeSnapshots {
     pub(super) free: u64,
     pub(super) fail: bool,
     pub(super) boot_free: Option<u64>,
+    /// `None`: the snapshots cannot be read.
+    pub(super) kernels: Option<Vec<String>>,
     pub(super) taken: Mutex<Vec<Reason>>,
     /// `prune KEEP` and `discard`, in order.
     pub(super) tidied: Mutex<Vec<String>>,
@@ -204,6 +207,7 @@ impl FakeSnapshots {
             free: u64::MAX,
             fail: false,
             boot_free: None,
+            kernels: Some(Vec::new()),
             taken: Mutex::default(),
             tidied: Mutex::default(),
         }
@@ -229,6 +233,9 @@ impl Snapshots for FakeSnapshots {
     }
     fn boot_free_bytes(&self) -> Option<u64> {
         self.boot_free
+    }
+    fn kernels(&self) -> Result<Vec<String>, String> {
+        self.kernels.clone().ok_or_else(|| "unreadable".into())
     }
     fn prune(&self, keep: usize, _taken: &str) -> Vec<String> {
         self.tidied.lock().unwrap().push(format!("prune {keep}"));

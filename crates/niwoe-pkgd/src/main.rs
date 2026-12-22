@@ -9,6 +9,7 @@
 
 mod follow;
 mod job;
+mod kernels;
 mod marker;
 mod names;
 mod parse;
@@ -42,6 +43,10 @@ impl Snapshots for SystemSnapshots {
     fn boot_free_bytes(&self) -> Option<u64> {
         snapshot::own_file_system(Path::new("/boot"))
             .then(|| snapshot::free_bytes(Path::new("/boot")).unwrap_or(0))
+    }
+
+    fn kernels(&self) -> Result<Vec<String>, String> {
+        kernels::of_snapshots(Path::new(SNAPSHOT_DIR)).map_err(|e| e.to_string())
     }
 
     fn prune(&self, keep: usize, taken: &str) -> Vec<String> {

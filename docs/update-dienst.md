@@ -261,6 +261,12 @@ der polkit-Antwort die Auftragsnummer). Eine Panik im Auftrag endet mit
 - Vor dem Snapshot müssen mindestens **1 GiB** frei sein (`low-space`),
   weil ein Snapshot zwar sofort fast nichts kostet, das Update danach aber
   alte und neue Dateien doppelt hält.
+- **Alte Kernel** (`kernels.rs`): Void entfernt sie nie selbst. Nach jedem
+  erfolgreichen Update, und vorher, wenn `/boot` zu voll ist, entfernt der
+  Dienst sie mit `vkpurge rm`. Es bleiben: der laufende, die aktuellen der
+  installierten Pakete, der neueste alte als zweiter Startweg und bei
+  eigenem `/boot` der Kernel, mit dem jeder Snapshot startet. Sind die
+  Snapshots nicht lesbar, bleibt alles. Fehler stehen nur im Protokoll.
 - Schlägt der Snapshot fehl, wird nicht aktualisiert. Eine Wahl „ohne
   Snapshot“ gibt es bewusst nicht (Entscheidung 20.12.2026).
 - **Offen für `niwoe-os` (Phase 6):** Rückkehr über das Bootmenü. Der Name

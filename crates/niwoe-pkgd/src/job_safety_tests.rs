@@ -234,6 +234,50 @@ fn a_full_boot_partition_stops_a_kernel_update_before_any_change() {
 }
 
 #[test]
+fn old_kernels_go_after_a_successful_update() {
+    let fake = Fake::new("oldkernels");
+    standard_update(&fake);
+    fake.program(
+        &fake.tools.vkpurge,
+        &[
+            answer("list", "6.18.60_1\n6.18.61_1\n6.18.66_1\nexit=0\n"),
+            answer("rm 6.18.60_1", EMPTY_OK),
+            answer("rm 6.18.60_1 6.18.61_1", EMPTY_OK),
+        ],
+    );
+    let last = || fake.calls().last().cloned().unwrap();
+    let own_boot = |kernels| FakeSnapshots {
+        boot_free: Some(1 << 30),
+        kernels,
+        ..FakeSnapshots::btrfs()
+    };
+    // `/boot` inside the snapshots: they bring their kernels along.
+    let (outcome, _) = run(&fake, &FakeSnapshots::btrfs(), Operation::Update(vec![]));
+    assert!(outcome.success, "{outcome:?}");
+    assert_eq!(last(), "vkpurge rm 6.18.60_1 6.18.61_1");
+    // `/boot` of its own: what a snapshot starts with stays.
+    let snaps = own_boot(Some(vec!["6.18.61_1".into()]));
+    run(&fake, &snaps, Operation::Update(vec![]));
+    assert_eq!(last(), "vkpurge rm 6.18.60_1");
+    // Snapshots not readable: nothing goes, the update is still fine.
+    let (outcome, _) = run(&fake, &own_boot(None), Operation::Update(vec![]));
+    assert!(outcome.success);
+    assert_eq!(last(), "xbps-query -l");
+}
+
+#[test]
+fn no_kernel_goes_when_the_new_one_cannot_start() {
+    let fake = Fake::new("keepkernels");
+    standard_update(&fake);
+    fake.program(&fake.tools.vkpurge, &[answer("list", EMPTY_OK)]);
+    std::fs::create_dir_all(&fake.tools.boot).unwrap();
+    std::fs::write(fake.tools.boot.join("vmlinuz-6.18.69_1"), "kernel").unwrap();
+    let (outcome, _) = run(&fake, &FakeSnapshots::btrfs(), Operation::Update(vec![]));
+    assert_eq!(outcome.code, "kernel-not-ready");
+    assert!(!fake.calls().iter().any(|c| c.starts_with("vkpurge")));
+}
+
+#[test]
 fn a_kernel_without_initramfs_is_no_success() {
     let fake = Fake::new("noinitramfs");
     standard_update(&fake);

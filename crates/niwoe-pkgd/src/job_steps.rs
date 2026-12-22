@@ -142,9 +142,13 @@ impl Job<'_> {
             .iter()
             .filter(|p| p.action != "remove" && parse::is_kernel(&p.name))
             .count() as u64;
-        let Some(free) = self.snapshots.boot_free_bytes() else {
+        let Some(mut free) = self.snapshots.boot_free_bytes() else {
             return Ok(());
         };
+        if kernels > 0 && free < kernels * KERNEL_BYTES {
+            self.remove_old_kernels();
+            free = self.snapshots.boot_free_bytes().unwrap_or(0);
+        }
         if kernels > 0 && free < kernels * KERNEL_BYTES {
             return Err(Fail::new(
                 "boot-full",
@@ -152,6 +156,52 @@ impl Job<'_> {
             ));
         }
         Ok(())
+    }
+
+    /// Removes the kernels nothing needs any more (`kernels.rs`) with
+    /// Void's `vkpurge`, which also renews the boot menu. A problem here is
+    /// only logged: the update itself is done.
+    pub(super) fn remove_old_kernels(&self) {
+        if !self.tools.vkpurge.exists() {
+            return;
+        }
+        let needed =
+            if self.snapshots.boot_free_bytes().is_some() && self.snapshots.support().is_ok() {
+                match self.snapshots.kernels() {
+                    Ok(needed) => needed,
+                    Err(e) => {
+                        self.log(&format!("Alte Kernel bleiben, Snapshots nicht lesbar: {e}"));
+                        return;
+                    }
+                }
+            } else {
+                Vec::new()
+            };
+        let result = self
+            .simple(
+                Tools::program(&self.tools.vkpurge, &["list"], &[]),
+                Stoppable::No,
+                true,
+            )
+            .and_then(|listed| {
+                let old = crate::kernels::to_remove(&listed, &needed);
+                if old.is_empty() {
+                    return Ok(());
+                }
+                self.log(&format!("Alte Kernel werden entfernt: {}", old.join(", ")));
+                self.sink.phase(Phase::Removing, false);
+                let mut args = vec!["rm"];
+                args.extend(old.iter().map(String::as_str));
+                self.simple(
+                    Tools::program(&self.tools.vkpurge, &args, &[]),
+                    Stoppable::No,
+                    false,
+                )
+                .map(|_| ())
+            });
+        if let Err(fail) = result {
+            self.log(&format!("Alte Kernel nicht entfernt: {}", fail.detail));
+        }
     }
 
     /// Every kernel of `plan` that is now in `/boot` has its initramfs.

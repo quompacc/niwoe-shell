@@ -6,7 +6,7 @@
 //! unfinished are configured → repository index → plan (dry run) →
 //! protected packages → room on `/` and `/boot` → download → snapshot →
 //! the transaction → the new kernel can start → unfinished packages
-//! configured → restart marker → old snapshots pruned. If xbps itself is
+//! configured → restart marker → old snapshots and kernels removed. If xbps itself is
 //! outdated it goes first: download, snapshot, xbps, then a new plan.
 //!
 //! The snapshot comes after the download, so an attempt that fails or is
@@ -71,6 +71,8 @@ pub trait Snapshots: Send + Sync {
     fn free_bytes(&self) -> Option<u64>;
     /// Free bytes on `/boot`; `None` when it is no file system of its own.
     fn boot_free_bytes(&self) -> Option<u64>;
+    /// The kernel each snapshot starts with.
+    fn kernels(&self) -> Result<Vec<String>, String>;
     /// Takes the snapshot and returns its name; removes nothing.
     fn take(&self, reason: Reason) -> Result<String, String>;
     /// Removes old snapshots down to `keep`, never `taken`; returns notes.
@@ -473,6 +475,9 @@ impl<'a> Job<'a> {
             Err(fail) => Some(fail),
         };
         self.tidy_snapshots(&mut snapshot, fail.is_none());
+        if fail.is_none() && kind == Kind::Update {
+            self.remove_old_kernels();
+        }
         Ok(Outcome {
             success: fail.is_none(),
             code: fail
