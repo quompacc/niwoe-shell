@@ -3,6 +3,26 @@
 Stand: 22.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Installiert auf echter Hardware, Monitore anordnen (22.12.2026)
+
+**Auf echter Hardware:** Der Nutzer hat NIWOE mit der ISO vom 22.12. auf
+seiner USB-SSD installiert (i9-14900, RTX 4070 SUPER, zwei 4K-Monitore) und
+ist mit Ablauf und Aussehen sehr zufrieden. Er kann sich NIWOE als tägliches
+System vorstellen. Einzelheiten zu NVIDIA, Ton, Netz und Bluetooth hat er
+nicht genannt; nicht als geprüft führen.
+
+**Version 0.5.2:** Monitore anordnen (Einstellungen → Anzeige, Regeln in
+`DESIGN.md`), vom Nutzer vermisst. In einer Wegwerf-VM mit zwei
+4K-Ausgängen gesehen: Ziehen, Knöpfe, Rücknahme nach 15 s, Behalten,
+Skalierung mit Nachbar, Absturz während der Probe, neue Sitzung. Nicht auf
+echter Hardware.
+
+- **Bekannt:** Der Login kennt die Anordnung nicht (eigenes niri), dort
+  stehen die Monitore in niris Reihenfolge.
+- **Offen, Voraussetzung für den Alltag:** Das installierte System hat keine
+  Quelle für NIWOE-Updates (Pakete von Hand); Rückkehr zu einem Snapshot ist
+  nie geprobt.
+
 ## Scharfe Darstellung und mehrere Monitore (22.12.2026, Zweig `hidpi`)
 
 Entscheidung des Nutzers: Leiste und Hintergrundbild auf allen Monitoren,

@@ -571,6 +571,11 @@ von `niwoe_ui::brand` (pixelgleich zu den SVG, Test `brand_svg`).
   und Einblendungen erscheinen auf dem aktiven Monitor.
 - Sperre und Login decken jeden Monitor in dessen Maßstab ab; das
   Eingabefeld des Logins steht nur auf einem.
+- Einstellungen → Anzeige zeigt ab zwei Monitoren ihr Bild im Kleinen:
+  Klick wählt, Ziehen ordnet an, vier Knöpfe tun dasselbe ohne Maus.
+  Zwischen Monitoren gibt es nie eine Lücke oder Überlappung
+  (`output_layout.rs`); neue Skalierung, Auflösung oder Drehung rückt die
+  Nachbarn nach. Auch die Anordnung gilt erst nach „Behalten“.
 
 ## Leistung
 

@@ -63,7 +63,7 @@ impl Place {
             [0, (other_length - length) / 2, other_length - length]
                 .into_iter()
                 .map(|offset| start + offset)
-                .filter(|edge| (edge - free).abs() <= small / 8)
+                .filter(|edge| (edge - free).abs() <= small / 5)
                 .min_by_key(|edge| (edge - free).abs())
                 .unwrap_or(free)
         };
