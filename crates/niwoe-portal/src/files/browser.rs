@@ -350,6 +350,10 @@ impl Browser {
             .position(|&i| *self.entries[i as usize].name == *name)
     }
 
+    pub fn mimes(&self) -> impl Iterator<Item = &std::sync::Arc<str>> {
+        self.entries.iter().map(|e| &e.mime)
+    }
+
     pub fn entry(&self, vis: usize) -> Option<&Entry> {
         self.visible.get(vis).map(|&i| &self.entries[i as usize])
     }

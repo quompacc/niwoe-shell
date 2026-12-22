@@ -16,6 +16,7 @@ use super::AppState;
 use crate::control;
 use crate::view::Key;
 use niwoe_scene::{keymap, layout_name};
+use niwoe_sys::hidpi::ScaleHandler;
 
 /// Linux's code of the left mouse button.
 const BTN_LEFT: u32 = 0x110;
@@ -51,12 +52,22 @@ impl Dispatch<wl_registry::WlRegistry, ()> for AppState {
                     let output = registry.bind(name, version.min(3), qh, ());
                     state.add_screen(name, output, qh);
                 }
-                _ => {}
+                other => state.scales.global(registry, name, other, qh),
             },
             _ => {}
         }
     }
 }
+
+impl ScaleHandler for AppState {
+    fn surface_scale_changed(&mut self, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface) {
+        if let Some(screen) = self.screens.iter_mut().find(|s| s.surface == *surface) {
+            screen.needs_render = true;
+        }
+    }
+}
+
+niwoe_sys::delegate_hidpi!(AppState);
 
 impl Dispatch<wl_seat::WlSeat, ()> for AppState {
     fn event(

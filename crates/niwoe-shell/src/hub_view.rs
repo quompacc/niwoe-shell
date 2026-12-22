@@ -10,14 +10,14 @@ use crate::hub_state::{Group, ResultRow, Target};
 use crate::panel::PinnedApp;
 use crate::settings_view::SettingsCategory;
 use crate::sysinfo::hardware::Part;
-use crate::wayland::{WindowInfo, WorkspaceEntry};
+use crate::wayland::WindowInfo;
 use niwoe_tokens::{Controls, Hub, Typography};
 use niwoe_ui::{
-    effect::{measure_text, truncate_to_fit, Symbol},
+    effect::{measure_text, paint_icon, truncate_to_fit, Symbol},
     paint::Rect,
     style::Color,
 };
-use tiny_skia::{PixmapMut, PixmapPaint, Transform};
+use tiny_skia::PixmapMut;
 
 const H: Hub = Hub::DEFAULT;
 const CAPTION: f32 = Typography::DEFAULT.caption_size as f32;
@@ -32,7 +32,6 @@ pub(crate) struct HubInput<'a> {
     pub pinned: &'a [PinnedApp],
     pub windows: &'a [WindowInfo],
     pub focused_window: Option<&'a str>,
-    pub workspaces: &'a [WorkspaceEntry],
     pub hardware: &'a [(Part, String)],
     pub apps: &'a [crate::launcher::DesktopApp],
     pub icons: &'a crate::icons::IconCache,
@@ -240,7 +239,7 @@ pub(crate) fn draw_hub(
     input: &HubInput<'_>,
     config: &niwoe_config::ThemeConfig,
 ) {
-    if canvas.len() != width as usize * height as usize * 4 {
+    if canvas.len() != niwoe_ui::scale::canvas_bytes(width, height) {
         return;
     }
     let Some(mut image) = crate::render_scratch::pixmap(width, height) else {
@@ -402,7 +401,7 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         if marked(order.row(i)) || focused {
             fill(pm, *rect, ink.selected, H.row_radius);
         }
-        let place = crate::hub_state::workspace_label(w.workspace, input.workspaces);
+        let place = crate::hub_state::workspace_label(w);
         let name = crate::hub_state::window_name(w, input.apps);
         // A title that only repeats the program name says nothing new.
         let detail = if w.title == name {

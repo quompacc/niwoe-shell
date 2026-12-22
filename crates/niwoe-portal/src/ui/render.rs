@@ -6,8 +6,8 @@
 use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, with_alpha};
 use niwoe_scene::Style;
 use niwoe_tokens::{Controls, FileDialog};
-use niwoe_ui::effect::Symbol;
-use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
+use niwoe_ui::{effect::Symbol, scale};
+use tiny_skia::{Pixmap, PixmapMut};
 
 use super::content::Mode;
 use super::dialog::{Dialog, CANCEL, HIDDEN};
@@ -46,7 +46,7 @@ pub struct Frame<'a> {
     pub cover: u8,
 }
 
-/// Render into `pixels` (`width`×`height`, BGRA premultiplied as
+/// Render into `pixels` (logical `width`×`height` at the current scale, BGRA premultiplied as
 /// `wl_shm` ARGB8888 wants it). `scratch` holds the scrolled files.
 pub fn render(
     pixels: &mut [u8],
@@ -57,12 +57,12 @@ pub fn render(
     scratch: &mut Option<Pixmap>,
     names: &mut Names,
 ) {
-    let n = (width as usize) * (height as usize) * 4;
+    let n = scale::canvas_bytes(width, height);
     let Some(buf) = pixels.get_mut(..n) else {
         return;
     };
     buf.fill(0);
-    let Some(mut out) = PixmapMut::from_bytes(buf, width, height) else {
+    let Some(mut out) = scale::canvas(buf, width, height) else {
         return;
     };
     let out = &mut out;
@@ -132,26 +132,10 @@ pub fn render(
     render_save::hold(out, dialog, style);
     render_save::new_folder_row(out, dialog, style);
     let vp = dialog.content.viewport;
-    let (vw, vh) = (vp.w.round() as u32, vp.h.round() as u32);
-    if vw > 0 && vh > 0 && dialog.hold.is_none() {
-        if scratch
-            .as_ref()
-            .is_none_or(|s| (s.width(), s.height()) != (vw, vh))
-        {
-            *scratch = Pixmap::new(vw, vh);
-        }
-        if let Some(canvas) = scratch.as_mut() {
-            canvas.fill(tiny_skia::Color::TRANSPARENT);
-            render_files::items(&mut canvas.as_mut(), dialog, frame, names);
-            out.draw_pixmap(
-                vp.x.round() as i32,
-                vp.y.round() as i32,
-                canvas.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
-        }
+    if vp.w.round() > 0.0 && vp.h.round() > 0.0 && dialog.hold.is_none() {
+        paint::clipped(out, scratch, vp, |canvas| {
+            render_files::items(canvas, dialog, frame, names);
+        });
         render_files::scrollbar(out, dialog, style);
     }
 

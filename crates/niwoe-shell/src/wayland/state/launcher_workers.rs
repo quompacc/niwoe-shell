@@ -41,7 +41,12 @@ impl NiwoeShell {
                 &symbolic_color,
                 &names,
                 // 16: the rows of the "Arbeitsbereiche" page.
-                &[niwoe_tokens::Controls::SYMBOL_SIZE, 22, 24, 32],
+                &crate::output_scale::icon_sizes(&[
+                    niwoe_tokens::Controls::SYMBOL_SIZE,
+                    22,
+                    24,
+                    32,
+                ]),
             );
             let _ = tx.send(batch);
             crate::wake::wake();
@@ -50,6 +55,16 @@ impl NiwoeShell {
         // Mark warmed now so re-opens before results arrive don't re-spawn; the
         // results are applied when the worker finishes.
         self.launcher.icons_warmed = true;
+    }
+
+    /// The icons are needed again (another output scale): now if the Hub is
+    /// open, else when it opens.
+    pub(crate) fn reload_launcher_icons(&mut self) {
+        self.launcher.icons_warmed = false;
+        self.launcher.icons_rx = None;
+        if self.launcher.state.open {
+            self.warm_launcher_icons();
+        }
     }
 
     /// Apply a finished off-thread icon warm, if one has arrived. Called when a

@@ -37,6 +37,7 @@ use wayland_protocols::xdg::shell::client::{
 };
 
 use super::Ui;
+use niwoe_sys::hidpi::{ScaleHandler, ScaleManager};
 
 /// evdev code of the main button.
 const BTN_LEFT: u32 = 0x110;
@@ -63,6 +64,7 @@ pub struct Wl {
     cursor_shapes: Option<WpCursorShapeManagerV1>,
     cursor: Option<WpCursorShapeDeviceV1>,
     pub dialogs: Option<XdgWmDialogV1>,
+    pub scales: ScaleManager,
 }
 
 impl Wl {
@@ -91,6 +93,7 @@ impl Wl {
             cursor_shapes: globals.bind(&qh, 1..=1, ()).ok(),
             cursor: None,
             dialogs: globals.bind(&qh, 1..=1, ()).ok(),
+            scales: ScaleManager::bind(&globals, &qh),
             conn,
             qh,
         };
@@ -110,6 +113,16 @@ impl Wl {
 fn window_of(surface: &WlSurface) -> Option<u32> {
     surface.data::<u32>().copied()
 }
+
+impl ScaleHandler for Ui {
+    fn surface_scale_changed(&mut self, _: &QueueHandle<Self>, surface: &WlSurface) {
+        if let Some(id) = window_of(surface) {
+            self.rescaled(id);
+        }
+    }
+}
+
+niwoe_sys::delegate_hidpi!(Ui);
 
 impl Dispatch<WlRegistry, GlobalListContents> for Ui {
     fn event(

@@ -10,10 +10,10 @@ pub(crate) mod niri;
 mod panel_preview;
 mod popup_placement;
 mod render;
+mod screens;
 mod shared_popup;
 mod shell;
 mod state;
-mod surfaces;
 mod tick;
 mod time;
 mod types;
@@ -22,6 +22,7 @@ mod window_picker;
 pub use types::{ClickAction, ClickZone, Rect};
 
 pub(crate) use init::initialize;
+pub(crate) use layers::Popup;
 pub(crate) use shell::{CommitReason, CommitStats, CommitSurfaceKind, NiwoeShell, RepaintReason};
 pub(crate) use state::wallpaper_picker_available;
 pub(crate) use types::{

@@ -7,6 +7,7 @@ impl AppState {
             shm: None,
             seat: None,
             layer_shell: None,
+            scales: ScaleManager::default(),
             xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
             xkb_state: None,
             active: None,
@@ -190,7 +191,9 @@ impl AppState {
             .set_keyboard_interactivity(zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive);
         // No anchor → centered by the compositor.
         surface.commit();
+        let scale = self.scales.surface(&surface, qh);
         self.popup = Some(PopupSurface {
+            scale,
             surface,
             layer_surface,
             width,
@@ -207,6 +210,7 @@ impl AppState {
                 buf.destroy();
             }
             p.shm = None;
+            drop(p.scale);
             p.layer_surface.destroy();
             p.surface.destroy();
         }
@@ -214,12 +218,16 @@ impl AppState {
 
     /// Render path that has access to a real QueueHandle.
     pub fn draw(&mut self, qh: &QueueHandle<Self>) {
-        let (w, h) = match self.popup.as_ref() {
-            Some(p) if p.configured => (p.width, p.height),
+        let (width, height, scale) = match self.popup.as_ref() {
+            Some(p) if p.configured => {
+                let scale = niwoe_ui::Scale::from_steps(p.scale.steps());
+                (p.width, p.height, scale)
+            }
             _ => return,
         };
-        let stride = (w * 4) as i32;
-        let size = (stride as u32 * h) as usize;
+        let _scale = niwoe_ui::scale::enter(scale);
+        let (w, h) = (scale.len(width), scale.len(height));
+        let size = niwoe_ui::scale::canvas_bytes(width, height);
 
         // (Re)allocate shm if needed
         if self
@@ -266,9 +274,10 @@ impl AppState {
             status: active.status,
             hint: "Enter bestätigt · Esc bricht ab",
         };
-        ui::render(pixels, w, h, &self.theme, &view);
+        ui::render(pixels, width, height, &self.theme, &view);
 
         if let Some(buf) = &popup.buffer {
+            popup.scale.apply(width, height);
             popup.surface.attach(Some(buf), 0, 0);
             popup.surface.damage_buffer(0, 0, w as i32, h as i32);
             popup.surface.commit();

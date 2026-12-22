@@ -30,11 +30,16 @@ impl Icons {
         Arc::clone(&self.theme)
     }
 
+    /// The icon for logical `size` at the current scale.
     pub fn get(&self, mime: &str, size: u32) -> Option<&Arc<Pixmap>> {
-        self.found.get(&size)?.get(mime)?.as_ref()
+        self.found
+            .get(&niwoe_ui::scale::len(size))?
+            .get(mime)?
+            .as_ref()
     }
 
-    /// Ask the worker for the icons of `mimes` at `size` not yet known.
+    /// Ask the worker for the icons of `mimes` at `size` physical pixels not
+    /// yet known.
     pub fn want<'a>(
         &mut self,
         worker: &Worker,

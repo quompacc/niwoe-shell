@@ -125,8 +125,8 @@ impl NiwoeShell {
             });
             self.save_pinned_apps();
             if let Some(ref icon_name) = app.icon_name {
-                self.icon_cache.warm(&[icon_name.as_str()], 22);
-                self.icon_cache.warm(&[icon_name.as_str()], 24);
+                crate::output_scale::warm(&mut self.icon_cache, &[icon_name.as_str()], 22);
+                crate::output_scale::warm(&mut self.icon_cache, &[icon_name.as_str()], 24);
             }
             self.settings.pinned_adding = false;
             self.draw_panel(qh, RepaintReason::Pointer);

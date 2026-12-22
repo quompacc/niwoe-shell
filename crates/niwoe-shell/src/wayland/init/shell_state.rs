@@ -10,11 +10,12 @@ NiwoeShell {
         output_state: OutputState::new(&globals, &qh),
         shm,
         surfaces: super::layer_slot::Surfaces::new(
-            layers,
+            |popup| {
+                let layer = super::layers::create(popup, glass.compositor(), &layer_shell, &qh, None);
+                super::layers::scaled(layer, &scales, &qh)
+            },
             super::layer_slot::InitialSizes {
-                desktop: (1024, 768),
                 desktop_menu: (crate::context_menu::MENU_WIDTH as u32, 1),
-                panel: (1024, crate::PANEL_SURFACE_HEIGHT),
                 launcher: (LAUNCHER_WIDTH, LAUNCHER_HEIGHT),
                 calendar: (
                     crate::popup_surface_w(CALENDAR_POPUP_WIDTH),
@@ -31,12 +32,9 @@ NiwoeShell {
                 notification: (crate::NOTIFICATION_WIDTH, crate::NOTIFICATION_HEIGHT),
             },
         ),
-        desktop: super::shell::Desktop {
-            mapped: false,
-            backdrop: niwoe_tokens::Backdrop::Unblurred,
-            bar_backdrop: niwoe_tokens::Backdrop::Unblurred,
-            wallpaper: Default::default(),
-        },
+        screens: Vec::new(),
+        desktop: Default::default(),
+        qh: qh.clone(),
         wifi_modal: super::shell::WifiModal {
             open: false,
             hover: None,
@@ -59,8 +57,9 @@ NiwoeShell {
             dirty: true,
         },
         glass,
-        glass_surfaces,
+        glass_surfaces: Default::default(),
         layer_shell,
+        scales,
         pool,
         launcher: super::shell::LauncherUi {
             is_fullscreen: false,
@@ -139,6 +138,7 @@ NiwoeShell {
             keyboard_focus: SurfaceKind::None,
             pointer: None,
             pointer_position: (0.0, 0.0),
+            pointer_output: None,
             pointer_surface: SurfaceKind::None,
         },
         appearance: super::shell::Appearance {
@@ -185,12 +185,8 @@ NiwoeShell {
             reads: Default::default(),
         },
         bar: super::shell::BarUi {
-            state: panel::PanelState::new(),
             pinned_apps,
-            widget_state: None,
             status_menu_from_session: false,
-            drawn_open: Default::default(),
-            last_signature: None,
             last_clock: String::new(),
         },
         workspace_popup: super::shell::WorkspacePopup {
@@ -204,6 +200,9 @@ NiwoeShell {
             model: Default::default(),
             focused_title: None,
             windows: Vec::new(),
+            views: Vec::new(),
+            focused_output: None,
+            switched_by_click: false,
             active_workspace: 0,
             focused_output_id: None,
             output_workspaces: Vec::new(),

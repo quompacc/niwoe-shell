@@ -14,7 +14,7 @@ use niwoe_ui::{
     style::Color,
     Theme,
 };
-use tiny_skia::{PixmapMut, PixmapPaint, Transform};
+use tiny_skia::PixmapMut;
 
 use crate::notification_parts as parts;
 use crate::notifications::{center, Notification, NotificationCenter};
@@ -394,15 +394,14 @@ fn fill(canvas: &mut PixmapMut<'_>, rect: Rect, color: Color) {
 
 fn symbol(canvas: &mut PixmapMut<'_>, s: Symbol, x: i32, y: i32, height: i32, color: Color) {
     if let Some(pm) = icon(s, color) {
-        let top = y + (height - pm.height() as i32) / 2;
-        canvas.draw_pixmap(
+        let size = niwoe_tokens::Panel::DEFAULT.status_icon_size;
+        let area = Rect {
             x,
-            top,
-            pm.as_ref(),
-            &PixmapPaint::default(),
-            Transform::identity(),
-            None,
-        );
+            y,
+            width: size,
+            height,
+        };
+        niwoe_ui::effect::paint_icon(canvas, &pm, area, size as u32);
     }
 }
 

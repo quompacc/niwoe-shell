@@ -7,6 +7,7 @@
 use std::path::PathBuf;
 
 use niwoe_scene::Style;
+use niwoe_sys::hidpi::SurfaceScale;
 use niwoe_tokens::FileDialog;
 use tiny_skia::Pixmap;
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_surface::WlSurface};
@@ -43,6 +44,7 @@ pub struct Window {
     pub app_id: String,
     reply: Option<tokio::sync::oneshot::Sender<Answer>>,
     pub surface: WlSurface,
+    surface_scale: SurfaceScale,
     xdg_surface: XdgSurface,
     pub toplevel: XdgToplevel,
     imported: Option<ZxdgImportedV2>,
@@ -135,6 +137,7 @@ impl Window {
             .effects
             .as_ref()
             .map(|manager| manager.get_background_effect(&surface, qh, ()));
+        let surface_scale = wl.scales.surface(&surface, qh);
         surface.commit();
         let cover = FileDialog::cover(style.palette, wl.blur);
         let mut dialog = Dialog::new(title, &ask.options, home);
@@ -167,6 +170,7 @@ impl Window {
             app_id: ask.app_id,
             reply: Some(ask.reply),
             surface,
+            surface_scale,
             xdg_surface,
             toplevel,
             imported,
@@ -216,12 +220,27 @@ impl Window {
         if let Some(dialog) = self.dialog_role.take() {
             dialog.destroy();
         }
+        drop(self.surface_scale);
         self.toplevel.destroy();
         self.xdg_surface.destroy();
         self.surface.destroy();
         for buffer in self.buffers.drain(..) {
             buffer.buffer.destroy();
         }
+    }
+
+    /// The output's scale changed: everything is measured and drawn again.
+    /// Returns whether icons and previews are too small now.
+    pub fn rescale(&mut self) -> bool {
+        let before = self.dialog.scale;
+        let scale = niwoe_ui::Scale::from_steps(self.surface_scale.steps());
+        self.dialog.scale = scale;
+        self.names = Names::default();
+        if self.width > 0 {
+            self.dialog.relayout();
+        }
+        self.dirty = true;
+        scale > before
     }
 
     /// After `xdg_surface.configure`: take the size and draw.
@@ -269,7 +288,10 @@ impl Window {
         if !self.configured || !self.dirty || self.width <= 0 || self.height <= 0 {
             return;
         }
-        let (w, h) = (self.width as u32, self.height as u32);
+        let scale = self.dialog.scale;
+        let _scale = niwoe_ui::scale::enter(scale);
+        let (width, height) = (self.width as u32, self.height as u32);
+        let (w, h) = (scale.len(width), scale.len(height));
         // Free buffers of an old size go.
         let mut i = 0;
         while i < self.buffers.len() {
@@ -314,8 +336,8 @@ impl Window {
         let buffer = &mut self.buffers[slot];
         render::render(
             buffer.mapping.as_mut_slice(),
-            w,
-            h,
+            width,
+            height,
             &self.dialog,
             &frame,
             &mut self.scratch,
@@ -324,6 +346,7 @@ impl Window {
         buffer.busy = true;
         let wl_buffer = buffer.buffer.clone();
         self.set_blur(wl);
+        self.surface_scale.apply(width, height);
         self.surface.attach(Some(&wl_buffer), 0, 0);
         self.surface.damage_buffer(0, 0, w as i32, h as i32);
         self.surface.commit();

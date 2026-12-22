@@ -1,8 +1,8 @@
-use tiny_skia::{FillRule, Paint, Path, PixmapMut, Transform};
+use tiny_skia::{FillRule, Paint, Path, PixmapMut};
 
 use crate::style::Color;
 
-/// Fill a precomputed path with a solid color.
+/// Fill a precomputed path (logical coordinates) with a solid color.
 ///
 /// Render-loop contract: allocation-free for valid inputs.
 pub fn paint_fill(canvas: &mut PixmapMut<'_>, path: &Path, color: Color) {
@@ -15,7 +15,13 @@ pub fn paint_fill(canvas: &mut PixmapMut<'_>, path: &Path, color: Color) {
         ..Paint::default()
     };
     paint.set_color(to_tiny_skia_color(color));
-    canvas.fill_path(path, &paint, FillRule::Winding, Transform::identity(), None);
+    canvas.fill_path(
+        path,
+        &paint,
+        FillRule::Winding,
+        crate::scale::transform(),
+        None,
+    );
 }
 
 fn to_tiny_skia_color(color: Color) -> tiny_skia::Color {

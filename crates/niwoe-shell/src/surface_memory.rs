@@ -36,7 +36,8 @@ impl SurfaceMemory {
         }
     }
 
-    /// A `width`×`height` buffer to draw into, with its pixels. Reuses the
+    /// A buffer for a logical `width`×`height` at the current scale to draw
+    /// into, with its pixels. Reuses the
     /// current buffer while the compositor does not hold it. `None` when
     /// shared memory is not available.
     pub(crate) fn canvas(
@@ -45,10 +46,9 @@ impl SurfaceMemory {
         width: u32,
         height: u32,
     ) -> Option<(&Buffer, &mut [u8])> {
-        let stride = crate::buffer::shm_buffer_stride(width);
         for _ in 0..2 {
             if self.pool.is_none() {
-                let size = crate::buffer::shm_buffer_size(width, height).max(1);
+                let size = niwoe_ui::scale::canvas_bytes(width, height).max(1);
                 match SlotPool::new(size, shm) {
                     Ok(pool) => self.pool = Some(pool),
                     Err(err) => {
@@ -58,7 +58,7 @@ impl SurfaceMemory {
                 }
             }
             let pool = self.pool.as_mut()?;
-            let buffer = crate::buffer::buffer_for(pool, &mut self.buffer, width, height, stride)?;
+            let buffer = crate::buffer::buffer_for(pool, &mut self.buffer, width, height)?;
             if buffer.canvas(pool).is_some() {
                 break;
             }

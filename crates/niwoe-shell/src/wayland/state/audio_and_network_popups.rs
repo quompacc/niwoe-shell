@@ -72,6 +72,7 @@ impl NiwoeShell {
         }
 
         self.audio.snapshot = crate::audio::AudioSnapshot::poll();
+        self.place_popup(Popup::Shared);
         self.shared_popup = SharedPopup::Audio;
         self.surfaces
             .network
@@ -154,8 +155,9 @@ impl NiwoeShell {
         self.reschedule_tick();
         let mapped = self.shared_popup.is_osd();
         self.shared_popup = osd;
-        if mapped {
-            // Already mapped: just refresh the content and the timer.
+        let moved = self.place_popup(Popup::Shared);
+        if mapped && !moved {
+            // Already mapped there: just refresh the content and the timer.
             self.draw_volume_osd(qh, RepaintReason::Pointer);
             return;
         }
@@ -237,6 +239,7 @@ impl NiwoeShell {
             self.close_shared_popup(CommitReason::Input);
         }
 
+        self.place_popup(Popup::Shared);
         let entries = menu_state.menu.display_entries();
         let height = status_notifier_popup::menu_height(entries.len());
         self.tray.menu_width = crate::popup_surface_w(status_notifier_popup::SNI_MENU_WIDTH);

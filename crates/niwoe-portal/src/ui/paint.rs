@@ -115,18 +115,52 @@ pub fn mark(out: &mut PixmapMut, style: &Style, icon: Option<&Pixmap>, name: &st
     }
 }
 
+/// Draw into `area` through a canvas of its own (`scratch`, kept for the
+/// next frame), so what runs over the edges is cut off.
+pub fn clipped(
+    out: &mut PixmapMut,
+    scratch: &mut Option<Pixmap>,
+    area: Rect,
+    draw: impl FnOnce(&mut PixmapMut),
+) {
+    let r = niwoe_ui::scale::rect(whole(area));
+    if r.width <= 0 || r.height <= 0 {
+        return;
+    }
+    let size = (r.width as u32, r.height as u32);
+    if scratch
+        .as_ref()
+        .is_none_or(|s| (s.width(), s.height()) != size)
+    {
+        *scratch = Pixmap::new(size.0, size.1);
+    }
+    if let Some(canvas) = scratch.as_mut() {
+        canvas.fill(tiny_skia::Color::TRANSPARENT);
+        draw(&mut canvas.as_mut());
+        out.draw_pixmap(
+            r.x,
+            r.y,
+            canvas.as_ref(),
+            &tiny_skia::PixmapPaint::default(),
+            tiny_skia::Transform::identity(),
+            None,
+        );
+    }
+}
+
+/// `r` on whole logical pixels.
+fn whole(r: Rect) -> niwoe_ui::Rect {
+    niwoe_ui::Rect {
+        x: r.x.round() as i32,
+        y: r.y.round() as i32,
+        width: r.w.round() as i32,
+        height: r.h.round() as i32,
+    }
+}
+
 /// An icon scaled into `r` (never up).
 pub fn image(out: &mut PixmapMut, icon: &Pixmap, r: Rect) {
-    niwoe_ui::effect::paint_image_contain(
-        out,
-        icon,
-        niwoe_ui::Rect {
-            x: r.x.round() as i32,
-            y: r.y.round() as i32,
-            width: r.w.round() as i32,
-            height: r.h.round() as i32,
-        },
-    );
+    niwoe_ui::effect::paint_image_contain(out, icon, whole(r));
 }
 
 /// An icon from the store, or a symbol while it is not there.
@@ -307,11 +341,11 @@ pub fn hints(out: &mut PixmapMut, p: Palette, r: Rect, hints: &[(&[&str], &str)]
 /// The soft shadow of a raised card `r` (Elevation tokens), drawn under
 /// it before the card itself.
 pub fn shadow(out: &mut PixmapMut, r: Rect, radius: f32, e: niwoe_tokens::Elevation, light: bool) {
-    let (w, h) = (out.width() as i32, out.height() as i32);
+    let (w, h) = niwoe_ui::scale::logical_size(out.width(), out.height());
     niwoe_ui::draw_soft_shadow(
         out.data_mut(),
-        w,
-        h,
+        w as i32,
+        h as i32,
         r.x.round() as i32,
         r.y.round() as i32,
         r.w.round() as i32,

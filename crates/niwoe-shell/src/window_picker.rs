@@ -93,7 +93,7 @@ pub(crate) fn draw(
     workspaces: &[WorkspaceEntry],
     theme: &niwoe_config::ThemeConfig,
 ) {
-    let Some(mut pm) = tiny_skia::PixmapMut::from_bytes(canvas, width, height) else {
+    let Some(mut pm) = niwoe_ui::scale::canvas(canvas, width, height) else {
         return;
     };
     let p = crate::ui::tokens::bgra_palette_from_config(theme);
@@ -147,12 +147,9 @@ pub(crate) fn draw(
             )
         } else {
             let w = &windows[index];
-            let place = workspaces
-                .iter()
-                .find(|entry| {
-                    entry.workspace == w.workspace && entry.name != w.workspace.to_string()
-                })
-                .map(|entry| entry.name.clone())
+            let place = w
+                .workspace_name
+                .clone()
                 .unwrap_or_else(|| format!("Arbeitsbereich {}", w.workspace));
             (
                 title(w).to_owned(),
@@ -315,6 +312,8 @@ mod tests {
                 id: format!("window-{i}"),
                 title: format!("Dokument {} - mehrere Fenster derselben App", i + 1),
                 workspace: (i % 3 + 1) as u8,
+                output: None,
+                workspace_name: None,
                 minimized: i % 2 == 0,
                 app_id: Some("org.example.Editor".into()),
             })

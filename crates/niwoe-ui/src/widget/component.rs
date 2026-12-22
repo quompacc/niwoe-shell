@@ -90,37 +90,6 @@ impl Widget for Component<'_> {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, pointer: WidgetState) {
-        self.paint_scaled(area, canvas, theme, pointer, 1.0);
-    }
-}
-
-impl Component<'_> {
-    /// Rasterize at the output scale; glyphs are rendered at physical size,
-    /// never enlarged from a low-resolution intermediate.
-    pub fn paint_scaled(
-        &self,
-        area: Rect,
-        canvas: &mut PixmapMut<'_>,
-        theme: &Theme,
-        pointer: WidgetState,
-        scale: f32,
-    ) {
-        if !scale.is_finite() || scale <= 0.0 {
-            return;
-        }
-        let px = |v: i32| (v as f32 * scale).round() as i32;
-        let area = Rect {
-            x: px(area.x),
-            y: px(area.y),
-            width: px(area.width),
-            height: px(area.height),
-        };
-        let mut theme = *theme;
-        theme.spacing.sm = px(theme.spacing.sm);
-        theme.spacing.lg = px(theme.spacing.lg);
-        theme.radius.sm = px(theme.radius.sm);
-        theme.radius.md = px(theme.radius.md);
-        theme.radius.lg = px(theme.radius.lg);
         let pal = theme.palette;
         let interactive = self.accepts_input();
         let selected = self.state.selected && interactive;
@@ -153,7 +122,7 @@ impl Component<'_> {
         } else {
             pal.border_subtle()
         };
-        let body = inset(area, px(Controls::BORDER));
+        let body = inset(area, Controls::BORDER);
         let radius = if self.kind == ComponentKind::Card {
             theme.radius.lg
         } else {
@@ -162,36 +131,36 @@ impl Component<'_> {
         if self.kind != ComponentKind::Text {
             if let Some(path) = rounded_rect_path(body, radius) {
                 paint_fill(canvas, &path, bg);
-                paint_border(canvas, &path, outline, px(Controls::BORDER) as f32);
+                paint_border(canvas, &path, outline, Controls::BORDER as f32);
             }
         }
         if self.state.focused && interactive {
-            if let Some(path) = rounded_rect_path(inset(area, px(Controls::FOCUS_INSET)), radius) {
+            if let Some(path) = rounded_rect_path(inset(area, Controls::FOCUS_INSET), radius) {
                 paint_border(
                     canvas,
                     &path,
                     pal.border_focus(),
-                    px(Controls::FOCUS_WIDTH) as f32,
+                    Controls::FOCUS_WIDTH as f32,
                 );
             }
         }
         if self.kind == ComponentKind::Slider {
             let track = Rect {
                 x: area.x + theme.spacing.lg,
-                y: area.y + (area.height - px(Controls::TRACK_HEIGHT)) / 2,
+                y: area.y + (area.height - Controls::TRACK_HEIGHT) / 2,
                 width: (area.width - theme.spacing.lg * 2).max(0),
-                height: px(Controls::TRACK_HEIGHT),
+                height: Controls::TRACK_HEIGHT,
             };
             if let Some(path) = rounded_rect_path(track, theme.radius.sm) {
                 paint_fill(canvas, &path, pal.border_control());
             }
             let thumb = Rect {
                 x: track.x
-                    + ((track.width - px(Controls::THUMB_SIZE)).max(0) as f32
+                    + ((track.width - Controls::THUMB_SIZE).max(0) as f32
                         * self.value.clamp(0.0, 1.0)) as i32,
-                y: area.y + (area.height - px(Controls::THUMB_SIZE)) / 2,
-                width: px(Controls::THUMB_SIZE),
-                height: px(Controls::THUMB_SIZE),
+                y: area.y + (area.height - Controls::THUMB_SIZE) / 2,
+                width: Controls::THUMB_SIZE,
+                height: Controls::THUMB_SIZE,
             };
             if let Some(path) = rounded_rect_path(thumb, theme.radius.md) {
                 paint_fill(
@@ -206,14 +175,14 @@ impl Component<'_> {
             }
             return;
         }
-        let size = Typography::DEFAULT.body_size as f32 * scale;
+        let size = Typography::DEFAULT.body_size as f32;
         let marked = selected
             && matches!(
                 self.kind,
                 ComponentKind::Tab | ComponentKind::Chip | ComponentKind::Card
             );
         let mark_width = if marked {
-            px(Controls::SYMBOL_SIZE as i32) + theme.spacing.sm
+            Controls::SYMBOL_SIZE as i32 + theme.spacing.sm
         } else {
             0
         };
@@ -233,18 +202,20 @@ impl Component<'_> {
             fg,
         );
         if marked {
-            if let Some(check) = crate::effect::symbol_icon(
-                crate::effect::Symbol::Check,
-                fg,
-                px(Controls::SYMBOL_SIZE as i32) as u32,
-            ) {
-                canvas.draw_pixmap(
-                    area.x + area.width - theme.spacing.lg - check.width() as i32,
-                    area.y + (area.height - check.height() as i32) / 2,
-                    check.as_ref().as_ref(),
-                    &Default::default(),
-                    tiny_skia::Transform::identity(),
-                    None,
+            if let Some(check) =
+                crate::effect::symbol_icon(crate::effect::Symbol::Check, fg, Controls::SYMBOL_SIZE)
+            {
+                let side = Controls::SYMBOL_SIZE as i32;
+                crate::effect::paint_icon(
+                    canvas,
+                    &check,
+                    Rect {
+                        x: area.x + area.width - theme.spacing.lg - side,
+                        y: area.y,
+                        width: side,
+                        height: area.height,
+                    },
+                    Controls::SYMBOL_SIZE,
                 );
             }
         }

@@ -7,15 +7,19 @@ fn margin(output_width: i32, center: i32, card_width: i32, shadow: i32) -> i32 {
 
 impl NiwoeShell {
     pub(crate) fn workspace_popup_left_margin(&self) -> i32 {
-        let trigger = self
-            .bar
-            .state
+        let Some(screen) = self
+            .screen_on(self.surfaces.workspace.output.as_ref())
+            .or_else(|| self.popup_screen())
+        else {
+            return crate::WORKSPACE_POPUP_LEFT_MARGIN;
+        };
+        let trigger = screen
             .clicks
             .iter()
             .find(|zone| matches!(zone.action, super::ClickAction::ToggleWorkspacePopup));
         trigger.map_or(crate::WORKSPACE_POPUP_LEFT_MARGIN, |zone| {
             margin(
-                self.surfaces.panel.width as i32,
+                screen.panel.width as i32,
                 zone.rect.x + zone.rect.w / 2,
                 crate::WORKSPACE_POPUP_WIDTH as i32,
                 crate::POPUP_SHADOW_PAD,

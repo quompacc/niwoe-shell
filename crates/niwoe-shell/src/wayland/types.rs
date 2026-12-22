@@ -27,6 +27,10 @@ pub(crate) struct WindowInfo {
     pub(crate) id: String,
     pub(crate) title: String,
     pub(crate) workspace: u8,
+    /// The monitor its workspace is on.
+    pub output: Option<String>,
+    /// The name niri gives that workspace, if it has one.
+    pub workspace_name: Option<String>,
     pub(crate) minimized: bool,
     pub(crate) app_id: Option<String>,
 }
@@ -88,6 +92,26 @@ pub(crate) struct OutputModeState {
     pub refresh_millihz: Option<i32>,
     pub current: bool,
     pub preferred: bool,
+}
+
+/// The workspaces of one monitor, as its bar shows them.
+#[derive(Debug, Clone)]
+pub(crate) struct OutputView {
+    pub output: String,
+    /// The workspace shown on it, by its number; zero before niri reports.
+    pub active: u8,
+    pub entries: Vec<WorkspaceEntry>,
+    pub counts: [u16; niwoe_config::MAX_WORKSPACES],
+}
+
+impl OutputView {
+    /// A monitor niri has not reported yet.
+    pub(crate) const NONE: Self = Self {
+        output: String::new(),
+        active: 0,
+        entries: Vec::new(),
+        counts: [0; niwoe_config::MAX_WORKSPACES],
+    };
 }
 
 /// An output with its active workspace and display settings.

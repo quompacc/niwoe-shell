@@ -13,7 +13,10 @@ fn create_lock_surface(
     // ext-session-lock forbids committing before the first configure has been
     // acknowledged. The configure handler schedules the initial render, whose
     // buffer attach performs the first surface commit.
+    let scale = state.scales.surface(&surface, qh);
     state.lock_surfaces.push(LockSurface {
+        scale,
+        configured: false,
         output_name,
         output,
         surface,
@@ -31,10 +34,11 @@ fn create_lock_surface(
 
 fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) {
     let ls = &mut state.lock_surfaces[idx];
-    let (w, h) = (ls.width, ls.height);
+    let (w, h) = ls.pixels();
     if w == 0 || h == 0 {
         return;
     }
+    let _scale = niwoe_ui::scale::enter(ls.scale());
     let output_size = (w as usize) * (h as usize) * 4;
     if ls.shm.as_ref().map(niwoe_sys::shm::Mapping::len) != Some(output_size) {
         ls.shm = None;
@@ -62,7 +66,7 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
             ls.needs_render = false;
             return;
         };
-        let layout = scene::Layout::new(w, h);
+        let layout = scene::Layout::new(ls.width, ls.height);
         let (x, y, cw, ch) = layout.card;
         ls.cover = niwoe_tokens::glass_alpha(state.style.palette, backdrop::backdrop_in(&bg, x, y, cw, ch));
         scene::bake_shadow(&mut bg, &layout, &state.style);
@@ -106,6 +110,7 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
     }
 
     let buf = ls.buffer.as_ref().unwrap();
+    ls.scale.apply(ls.width, ls.height);
     ls.surface.attach(Some(buf), 0, 0);
     ls.surface.damage_buffer(0, 0, w as i32, h as i32);
     ls.surface.commit();

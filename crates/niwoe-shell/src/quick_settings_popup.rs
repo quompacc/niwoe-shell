@@ -89,9 +89,8 @@ pub fn draw(
     let q = QuickSettings::DEFAULT;
     draw_card_body(painter, theme);
     let ink = Ink::new(&crate::ui::tokens::glass_theme_from_config(theme), theme).bgra();
-    let (width, height) = (painter.width, painter.height);
-    let Some(mut pm) = tiny_skia::PixmapMut::from_bytes(painter.data, width as u32, height as u32)
-    else {
+    let height = painter.height;
+    let Some(mut pm) = painter.pixmap() else {
         return;
     };
     let pm = &mut pm;
@@ -318,14 +317,8 @@ fn status_icon(pm: &mut PixmapMut<'_>, symbol: StatusSymbol, r: UiRect, color: C
     let Some(icon) = crate::panel_view::status_symbols::icon(symbol, color) else {
         return;
     };
-    pm.draw_pixmap(
-        r.x + (r.width - icon.width() as i32) / 2,
-        r.y + (r.height - icon.height() as i32) / 2,
-        icon.as_ref(),
-        &tiny_skia::PixmapPaint::default(),
-        tiny_skia::Transform::identity(),
-        None,
-    );
+    let size = niwoe_tokens::Panel::DEFAULT.status_icon_size as u32;
+    niwoe_ui::effect::paint_icon(pm, &icon, r, size);
 }
 
 fn draw_slider(pm: &mut PixmapMut<'_>, ink: &Ink, area: UiRect, volume: u8, muted: bool) {

@@ -27,8 +27,7 @@ fn build_pinned_apps_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget
                 let row_icon = app
                     .icon_name
                     .as_deref()
-                    .and_then(|n| ctx.icon_cache.lookup(n, 24))
-                    .and_then(icon_image_to_pixmap);
+                    .and_then(|n| crate::output_scale::icon(ctx.icon_cache, n, PINNED_ICON as u32));
                 Box::new(AddAppRow {
                     index: i,
                     name: app.name.as_str().into(),
@@ -84,8 +83,7 @@ fn build_pinned_apps_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget
                     let app_icon = app
                         .icon_name
                         .as_deref()
-                        .and_then(|n| ctx.icon_cache.lookup(n, 24))
-                        .and_then(icon_image_to_pixmap);
+                        .and_then(|n| crate::output_scale::icon(ctx.icon_cache, n, PINNED_ICON as u32));
                     let label = Box::new(PinnedAppLabel {
                         label: app.label.clone().into(),
                         program: app.program.clone().into(),

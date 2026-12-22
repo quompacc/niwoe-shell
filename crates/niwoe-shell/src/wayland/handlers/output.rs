@@ -12,9 +12,9 @@ impl OutputHandler for NiwoeShell {
         &mut self,
         _conn: &Connection,
         qh: &QueueHandle<Self>,
-        _output: wl_output::WlOutput,
+        output: wl_output::WlOutput,
     ) {
-        self.surfaces.output_appeared();
+        self.add_screen(&output);
         self.outputs_changed(qh);
     }
 
@@ -31,8 +31,9 @@ impl OutputHandler for NiwoeShell {
         &mut self,
         _conn: &Connection,
         qh: &QueueHandle<Self>,
-        _output: wl_output::WlOutput,
+        output: wl_output::WlOutput,
     ) {
+        self.remove_screen(&output);
         self.outputs_changed(qh);
     }
 }

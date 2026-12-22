@@ -1,7 +1,30 @@
 # Aktueller Stand
 
-Stand: 21.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 22.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
+
+## Scharfe Darstellung und mehrere Monitore (22.12.2026, Zweig `hidpi`)
+
+Entscheidung des Nutzers: Leiste und Hintergrundbild auf allen Monitoren,
+Benachrichtigungen, Einblendungen und Dialoge nur auf dem aktiven; Menüs und
+Hub auf dem Monitor der geklickten Leiste, per Tastatur auf dem
+fokussierten. Regeln in `docs/DESIGN.md` („Skalierung und mehrere
+Monitore“). Keine neuen Abhängigkeiten.
+
+- **Gebaut:** Shell, Dateidialog, Sperre, Login und Passwortdialog zeichnen
+  im Maßstab ihres Monitors. Eine Fläche je Monitor für Leiste und
+  Hintergrund, An- und Abstecken im laufenden Betrieb, verschiedene
+  Maßstäbe nebeneinander, Arbeitsbereiche je Monitor.
+- **In einer Wegwerf-VM gesehen** (niri, zwei Ausgänge 3840×2160): siehe
+  `docs/messwerte.md`.
+- **Nur gebaut, nicht gesehen:** ganzzahliger Maßstab ohne die beiden
+  Protokolle (niri kann sie).
+- **Offen:** echte Hardware (zwei 4K-Monitore, NVIDIA); Login über greetd
+  (gesehen ist nur `niwoe-greeter --preview`).
+- **Bekannt, bleibt vorerst:** Bilder von Tray-Programmen bleiben in der
+  Größe, in der sie zuerst geladen wurden, bis das Programm sie neu
+  meldet. Plymouth kennt nur 1× und 2×. Der Hub nennt Fenster zweier
+  Monitore beide „Bereich 1“.
 
 ## Eigener Dateidialog: Phase abgeschlossen bis auf Abnahme des Nutzers (21.12.2026)
 
@@ -301,7 +324,7 @@ Offen:
 - **Absturz fällt nicht auf gtk zurück.** xdg-desktop-portal wählt das
   Backend nur nach vorhandenen `.portal`-Dateien; stürzt unser Dienst ab,
   bekommt die App einen Fehler, kein GTK-Dialog.
-- HiDPI: nur Maßstab 1 (kein buffer_scale/fractional-scale).
+- ~~HiDPI: nur Maßstab 1.~~ Erledigt am 22.12.2026 (siehe oben).
 - niri kennt xdg-dialog-v1 nicht; „modal“ wird nicht erzwungen.
 - Der Hub listet den Dialog als „org.niwoe.Portal“ (keine .desktop-Datei).
 - Wechsel hell/dunkel greift erst beim nächsten Dialog.

@@ -175,10 +175,20 @@ pub fn clear_ui_font() {
     }
 }
 
+/// Width and height of `text` in logical pixels, as [`paint_text`] sets it
+/// at the current scale. The width is rounded up, so nothing laid out with
+/// it is cut.
 pub fn measure_text(text: &str, size_px: f32) -> (i32, i32) {
     if text.is_empty() {
         return (0, 0);
     }
+    let scale = crate::scale::current();
+    let (width, height) = measure_text_px(text, size_px * scale.factor());
+    (scale.logical_ceil(width), scale.logical_round(height))
+}
+
+/// [`measure_text`] in physical pixels.
+fn measure_text_px(text: &str, size_px: f32) -> (i32, i32) {
     if let Ok(mut guard) = freetype_font().lock() {
         if let Some(font) = guard.as_mut() {
             if let Some(measured) = font.measure_text(text, size_px) {
@@ -202,7 +212,7 @@ pub fn measure_text(text: &str, size_px: f32) -> (i32, i32) {
     (width.round() as i32, max_above + max_below)
 }
 
-/// (ascent, descent) of the active UI font at `size_px`, in pixels. Descent is
+/// (ascent, descent) of the active UI font at `size_px`, in logical pixels. Descent is
 /// negative (below the baseline), per the usual font-metrics convention. Used
 /// by client-drawn surfaces (lock screen, polkit) that lay text out by hand.
 pub fn ui_line_metrics(size_px: f32) -> (f32, f32) {
@@ -211,6 +221,8 @@ pub fn ui_line_metrics(size_px: f32) -> (f32, f32) {
         .unwrap_or((size_px * 0.8, -size_px * 0.2))
 }
 
+/// Paint `text` from the logical position `x` on `baseline`. The glyphs are
+/// rasterized at the current scale.
 pub fn paint_text(
     canvas: &mut PixmapMut<'_>,
     text: &str,
@@ -222,6 +234,9 @@ pub fn paint_text(
     if text.is_empty() {
         return;
     }
+    let scale = crate::scale::current();
+    let (x, baseline) = (scale.px(x), scale.px(baseline));
+    let size_px = size_px * scale.factor();
     if paint_text_freetype(canvas, text, x, baseline, size_px, color) {
         return;
     }
@@ -266,6 +281,7 @@ pub fn paint_text(
     }
 }
 
+/// [`paint_text`] in physical pixels; false when FreeType cannot draw it.
 fn paint_text_freetype(
     canvas: &mut PixmapMut<'_>,
     text: &str,

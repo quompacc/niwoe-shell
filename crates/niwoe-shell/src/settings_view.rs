@@ -8,10 +8,10 @@ use niwoe_ui::{
     widget::{Button, Container, Widget},
     FlexDirection, Rect, TaffyRect, Theme, UiSize, WidgetState, WidgetStyle,
 };
-use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
+use tiny_skia::{Pixmap, PixmapMut};
 
 use crate::audio::{AudioDevice, AudioServiceState, AudioSnapshot};
-use crate::icons::{icon_image_to_pixmap, IconCache};
+use crate::icons::IconCache;
 use crate::launcher::DesktopApp;
 use crate::panel::PinnedApp;
 
@@ -289,6 +289,8 @@ impl SettingsCategory {
 
 const SETTINGS_CHROME: Settings = Settings::DEFAULT;
 const PINNED_ROW_H: i32 = 44;
+/// Edge of the program icon in such a row.
+const PINNED_ICON: i32 = 24;
 const PINNED_BTN_W: i32 = 30;
 const PINNED_MAX: usize = 16;
 const DISPLAY_MODE_OPTION_MAX: usize = 256;

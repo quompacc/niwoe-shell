@@ -24,6 +24,7 @@ use crate::transition::Transition;
 use crate::users::Memory;
 use crate::view::View;
 use niwoe_scene::{clock, Style};
+use niwoe_sys::hidpi::{ScaleManager, SurfaceScale};
 
 mod dispatch;
 mod render;
@@ -37,6 +38,8 @@ pub struct Screen {
     pub output: wl_output::WlOutput,
     pub surface: wl_surface::WlSurface,
     pub layer: zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
+    pub scale: SurfaceScale,
+    /// Logical.
     pub width: u32,
     pub height: u32,
     pub configured: bool,
@@ -47,6 +50,8 @@ pub struct Screen {
     /// The blurred, veiled wallpaper (with the card's shadow on the first
     /// screen), at this size.
     pub background: Option<Pixmap>,
+    /// The wordmark for this screen.
+    pub marks: Option<Marks>,
     /// The finished picture before it goes into the shm buffer.
     pub picture: Option<Pixmap>,
     /// Clock, card and footer on transparent, only during the move.
@@ -62,10 +67,21 @@ impl Screen {
     pub fn has_background(&self) -> bool {
         self.background
             .as_ref()
-            .is_some_and(|bg| (bg.width(), bg.height()) == (self.width, self.height))
+            .is_some_and(|bg| (bg.width(), bg.height()) == self.pixels())
+    }
+
+    pub fn scale(&self) -> niwoe_ui::Scale {
+        niwoe_ui::Scale::from_steps(self.scale.steps())
+    }
+
+    /// The buffer's size.
+    pub fn pixels(&self) -> (u32, u32) {
+        let scale = self.scale();
+        (scale.len(self.width), scale.len(self.height))
     }
 
     fn destroy(self) {
+        drop(self.scale);
         self.layer.destroy();
         self.surface.destroy();
         if let Some(buffer) = self.buffer {
@@ -105,6 +121,7 @@ pub struct AppState {
     pub exit: Option<Exit>,
     pub compositor: Option<wl_compositor::WlCompositor>,
     pub shm: Option<wl_shm::WlShm>,
+    pub scales: ScaleManager,
     pub seat: Option<wl_seat::WlSeat>,
     pub layer_shell: Option<zwlr_layer_shell_v1::ZwlrLayerShellV1>,
     pub cursor_shapes: Option<wp_cursor_shape_manager_v1::WpCursorShapeManagerV1>,
@@ -116,7 +133,9 @@ pub struct AppState {
     pub cursor_moved: bool,
     /// The enter serial while the cursor is hidden until the first move.
     pub cursor_hidden: Option<u32>,
-    /// Outputs announced before the layer shell was bound.
+    /// Every global was announced: surfaces can be made.
+    pub globals_known: bool,
+    /// Outputs announced before that.
     pub pending_outputs: Vec<(u32, wl_output::WlOutput)>,
     /// The first screen carries the card.
     pub screens: Vec<Screen>,
@@ -138,7 +157,6 @@ pub struct AppState {
     pub worker: crate::look::Worker,
     /// The worker generation the screens show.
     pub shown_generation: u64,
-    pub marks: Marks,
     pub clock: Option<clock::Now>,
     pub transition: Transition,
     /// Counts every change of clock, card or footer, so the move's layer
@@ -183,7 +201,8 @@ impl AppState {
     /// A layer surface on `output`, configured by the compositor before
     /// the first picture.
     pub fn add_screen(&mut self, name: u32, output: wl_output::WlOutput, qh: &QueueHandle<Self>) {
-        let (Some(compositor), Some(layer_shell)) = (&self.compositor, &self.layer_shell) else {
+        let globals = self.compositor.as_ref().zip(self.layer_shell.as_ref());
+        let Some((compositor, layer_shell)) = globals.filter(|_| self.globals_known) else {
             self.pending_outputs.push((name, output));
             return;
         };
@@ -202,7 +221,10 @@ impl AppState {
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         layer.set_size(0, 0);
         surface.commit();
+        let scale = self.scales.surface(&surface, qh);
         self.screens.push(Screen {
+            scale,
+            marks: None,
             name,
             output,
             surface,

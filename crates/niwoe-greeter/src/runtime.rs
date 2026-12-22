@@ -10,7 +10,6 @@ use xkbcommon::xkb;
 
 use crate::config::{Look, Settings};
 use crate::flow::Flow;
-use crate::picture::Marks;
 use crate::transition::Transition;
 use crate::users::{self, Memory};
 use crate::view::View;
@@ -42,6 +41,7 @@ pub fn run(settings: &Settings, greetd_socket: Option<std::path::PathBuf>) -> u8
         tracing::error!("the compositor lacks wl_compositor, wl_shm or zwlr_layer_shell_v1");
         return NO_COMPOSITOR;
     }
+    state.globals_known = true;
     for (name, output) in std::mem::take(&mut state.pending_outputs) {
         state.add_screen(name, output, &qh);
     }
@@ -111,6 +111,7 @@ fn new_state(
         exit: None,
         compositor: None,
         shm: None,
+        scales: Default::default(),
         seat: None,
         layer_shell: None,
         cursor_shapes: None,
@@ -119,6 +120,7 @@ fn new_state(
         pointer_on: None,
         cursor_moved: false,
         cursor_hidden: None,
+        globals_known: false,
         pending_outputs: Vec::new(),
         screens: Vec::new(),
         xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
@@ -138,7 +140,6 @@ fn new_state(
         },
         deadline: None,
         memory,
-        marks: Marks::new(&style),
         style,
         system_look: look,
         clock: clock::Now::local(),

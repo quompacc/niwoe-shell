@@ -61,6 +61,7 @@ fn run_lock() -> u8 {
         running: true,
         compositor: None,
         shm: None,
+        scales: Default::default(),
         seat: None,
         lock_manager: None,
         lock: None,

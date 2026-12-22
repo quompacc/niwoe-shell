@@ -60,6 +60,7 @@ impl NiwoeShell {
             );
             return;
         }
+        let _scale = self.surfaces.launcher.enter();
         self.prepare_hub();
         self.stats.repaint.record_launcher(reason);
 
@@ -121,9 +122,7 @@ impl NiwoeShell {
         let panel_preview = self.launcher_panel_preview(content_width);
 
         // Draw and hit-test the same card fitted to the logical layer size.
-        let lw = content_width as usize;
-        let lh = content_height as usize;
-        let mut content = crate::render_scratch::bytes(lw * lh * 4);
+        let mut content = crate::render_scratch::canvas(content_width, content_height);
         self.paint_launcher_page(
             &mut content,
             (content_width, content_height),
@@ -136,15 +135,16 @@ impl NiwoeShell {
         let (lw, lh) = (fitted_width as usize, fitted_height as usize);
         if (content_width, content_height) != (fitted_width, fitted_height) {
             // Only below the minimum canvas size; this path allocates.
+            let scale = niwoe_ui::scale::current();
             let source = image::ImageBuffer::<image::Rgba<u8>, &[u8]>::from_raw(
-                content_width,
-                content_height,
+                scale.len(content_width),
+                scale.len(content_height),
                 content.as_slice(),
             )?;
             *content = image::imageops::resize(
                 &source,
-                fitted_width,
-                fitted_height,
+                scale.len(fitted_width),
+                scale.len(fitted_height),
                 image::imageops::FilterType::Triangle,
             )
             .into_raw();
@@ -230,7 +230,6 @@ impl NiwoeShell {
                 pinned: &self.bar.pinned_apps,
                 windows: &self.compositor.windows,
                 focused_window: self.compositor.focused_window_id.as_deref(),
-                workspaces: &self.workspace_popup.state.entries,
                 hardware: self
                     .launcher
                     .hub_hardware
@@ -263,9 +262,7 @@ impl NiwoeShell {
             let focus_theme = crate::ui::tokens::theme_from_config(&self.theme);
             let focus_color = crate::ui::tokens::bgra_color(focus_theme.palette.border_focus());
             let focus_radius = focus_theme.radius.sm;
-            if let Some(mut pm) =
-                tiny_skia::PixmapMut::from_bytes(content, content_width, content_height)
-            {
+            if let Some(mut pm) = niwoe_ui::scale::canvas(content, content_width, content_height) {
                 niwoe_ui::effect::paint_focus(&mut pm, area, focus_color, focus_radius);
             }
         }
@@ -332,7 +329,7 @@ impl NiwoeShell {
             let is_light = crate::ui::tokens::palette_from_config(&self.theme).is_light();
             blit_floating_card(canvas, (width, height), at, card, is_light);
         } else {
-            canvas[..card.width * card.height * 4].copy_from_slice(&card.pixels);
+            canvas[..card.pixels.len()].copy_from_slice(&card.pixels);
         }
 
         // The hub card when it floats, else the whole surface.
@@ -355,11 +352,6 @@ impl NiwoeShell {
         };
         self.glass
             .set(&mut self.glass_surfaces.launcher, std::iter::once(glass));
-        self.surfaces
-            .launcher
-            .layer
-            .wl_surface()
-            .damage_buffer(0, 0, width as i32, height as i32);
         if let Err(err) = buf.attach_to(self.surfaces.launcher.layer.wl_surface()) {
             warn!(
                 "launcher buffer attach failed: reason={:?} width={} height={} error={}",
@@ -367,10 +359,8 @@ impl NiwoeShell {
             );
             return;
         }
-        self.commit_surface(
-            CommitSurfaceKind::Launcher,
-            Self::commit_reason_from_repaint(reason, false),
-        );
+        self.surfaces.launcher.show(width, height);
+        self.commit_launcher(Self::commit_reason_from_repaint(reason, false));
         debug!(
             "draw_launcher committed: reason={:?} width={} height={}",
             reason, width, height
@@ -387,7 +377,7 @@ impl NiwoeShell {
             self.surfaces.launcher.configured
         );
         self.surfaces.launcher.layer.wl_surface().attach(None, 0, 0);
-        self.commit_surface(CommitSurfaceKind::Launcher, reason);
+        self.commit_launcher(reason);
         // The null buffer is committed: give the full-screen memory back.
         self.surfaces.launcher.buffer.release();
         crate::render_scratch::release_large();
@@ -420,7 +410,7 @@ struct LauncherCard {
 }
 
 /// Blits the card into the full-screen canvas at `at`, over a soft drop
-/// shadow.
+/// shadow. Sizes and place are logical.
 fn blit_floating_card(
     canvas: &mut [u8],
     (width, height): (u32, u32),
@@ -428,24 +418,29 @@ fn blit_floating_card(
     card: &LauncherCard,
     is_light: bool,
 ) {
-    let (lw, lh) = (card.width, card.height);
-    let fw = width as usize;
+    let scale = niwoe_ui::scale::current();
+    let physical = |v: usize| scale.len(v as u32) as usize;
+    let (lw, lh) = (physical(card.width), physical(card.height));
+    let (vx, vy) = (scale.px(vx as i32) as usize, scale.px(vy as i32) as usize);
+    let (fw, fh) = (scale.len(width) as usize, scale.len(height) as usize);
     canvas.fill(0);
     // Soft drop shadow around the rounded glass launcher. Keep the
     // card interior clear so its transparent body cannot reveal a
     // dark shadow veil over the compositor-owned glass backdrop.
-    niwoe_ui::draw_soft_shadow(
+    let shadow = niwoe_tokens::Elevation::CARD;
+    niwoe_ui::effect::draw_soft_shadow_px(
         canvas,
-        width as i32,
-        height as i32,
-        vx as i32,
-        vy as i32,
-        lw as i32,
-        lh as i32,
-        card.radius as f32,
-        niwoe_tokens::Elevation::CARD.blur,
-        niwoe_tokens::Elevation::CARD.alpha(is_light),
-        niwoe_tokens::Elevation::CARD.offset_y,
+        (fw as i32, fh as i32),
+        niwoe_ui::Rect {
+            x: vx as i32,
+            y: vy as i32,
+            width: lw as i32,
+            height: lh as i32,
+        },
+        card.radius as f32 * scale.factor(),
+        shadow.blur * scale.factor(),
+        shadow.alpha(is_light),
+        scale.px(shadow.offset_y),
         true,
     );
     // Composite the (premultiplied) content over the shadow so the

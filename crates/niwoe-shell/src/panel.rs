@@ -1,9 +1,3 @@
-use crate::ClickZone;
-
-pub struct PanelState {
-    pub clicks: Vec<ClickZone>,
-}
-
 #[derive(Debug, Clone)]
 pub struct PinnedApp {
     pub label: String,
@@ -20,10 +14,4 @@ pub struct PanelWindowEntry {
     pub focused: bool,
     pub minimized: bool,
     pub app_id: Option<String>,
-}
-
-impl PanelState {
-    pub fn new() -> Self {
-        Self { clicks: Vec::new() }
-    }
 }

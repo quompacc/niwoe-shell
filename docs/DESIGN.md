@@ -551,6 +551,27 @@ von `niwoe_ui::brand` (pixelgleich zu den SVG, Test `brand_svg`).
   Ring und grüner Balken erreichen auf hellem Grund nur 2:1 bis 2,4:1
   (Markenfarben, keine Schrift; Messwerte in `docs/messwerte.md`).
 
+## Skalierung und mehrere Monitore
+
+- Layout, Eingabe und alle Maße der Tokens sind logische Pixel. Gezeichnet
+  wird in physischen Pixeln: `niwoe_ui::scale` hält den Maßstab des
+  laufenden Zeichnens (Schritte von 1/120), die Grundfunktionen lesen ihn
+  und rastern Schrift, Symbole, Radien und Schatten in dieser Größe. Nichts
+  wird aus einem kleineren Bild vergrößert. Bei 100 % ist jede Umrechnung
+  die Identität.
+- Den Maßstab liefert `niwoe_sys::hidpi` je Fläche: `wp_fractional_scale_v1`
+  mit `wp_viewporter`, ohne diese Protokolle der ganzzahlige
+  `buffer_scale`. Jedes Zeichnen betritt zuerst den Maßstab seiner Fläche
+  (`enter()`); `LayerSlot::show` prüft das in Debug-Builds.
+- Leiste und Hintergrundbild gibt es auf jedem Monitor, jeweils in dessen
+  Maßstab (`wayland/screens.rs`). Die Leiste zeigt die Arbeitsbereiche ihres
+  Monitors.
+- Alles andere gibt es einmal. Per Klick öffnet es sich auf dem Monitor der
+  geklickten Leiste, per Tastatur auf dem fokussierten. Benachrichtigungen
+  und Einblendungen erscheinen auf dem aktiven Monitor.
+- Sperre und Login decken jeden Monitor in dessen Maßstab ab; das
+  Eingabefeld des Logins steht nur auf einem.
+
 ## Leistung
 
 - Statische Flächen zeichnen nur auf Ereignis neu.

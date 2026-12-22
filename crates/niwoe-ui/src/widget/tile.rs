@@ -6,7 +6,7 @@
 
 use niwoe_tokens::{Controls, Interaction, Spacing, Typography};
 use taffy::prelude::{span, Style};
-use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
+use tiny_skia::{Pixmap, PixmapMut};
 
 use crate::{
     effect::{paint_metro_surface, paint_text, truncate_to_fit},
@@ -164,20 +164,15 @@ impl Widget for Tile {
         );
 
         if let Some(ref icon) = self.icon {
-            let iw = icon.width() as i32;
-            let ih = icon.height() as i32;
-            let x = area.x + (area.width - iw) / 2;
+            let size = icon.width().max(icon.height());
             let icon_center_y =
                 area.y + (area.height as f32 * Controls::TILE_ICON_CENTER_FRACTION) as i32;
-            let y = icon_center_y - ih / 2;
-            canvas.draw_pixmap(
-                x,
-                y,
-                icon.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
+            let row = Rect {
+                y: icon_center_y - size as i32 / 2,
+                height: size as i32,
+                ..area
+            };
+            crate::effect::paint_icon(canvas, icon, row, size);
         }
     }
 }

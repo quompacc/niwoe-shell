@@ -8,7 +8,7 @@
 use niwoe_scene::draw::{fill, rounded, symbol, with_alpha};
 use niwoe_scene::{wordmark, Card, FooterPill, Layout, PillState, Side, Style};
 use niwoe_tokens::{Boot, BrandColors, Interaction, LockScreen, Login};
-use niwoe_ui::effect::Symbol;
+use niwoe_ui::{effect::Symbol, scale, Scale};
 use tiny_skia::{Pixmap, PixmapMut, PixmapPaint, Transform};
 
 use crate::transition::Moment;
@@ -26,24 +26,36 @@ pub struct Marks {
 }
 
 impl Marks {
-    pub fn new(style: &Style) -> Marks {
+    /// For a screen `height` physical pixels high, at the current scale.
+    pub fn new(style: &Style, height: u32) -> Marks {
         let boot = Boot::DEFAULT;
+        let big = {
+            let _scale = scale::enter(boot_scale(height));
+            wordmark::render(boot.wordmark_height, boot.wordmark_colors())
+        };
         let colors = BrandColors::for_palette(style.palette);
         Marks {
-            big: wordmark::render(boot.wordmark_height, boot.wordmark_colors()),
+            big,
             small: wordmark::render(Login::DEFAULT.wordmark_height, colors),
             same_colour: boot.wordmark_colors() == colors,
         }
     }
 
-    /// The small wordmark's ink centre on a screen `width` wide.
+    /// The small wordmark's ink centre on a canvas `width` wide, both in
+    /// physical pixels.
     fn small_centre(&self, width: u32) -> (f32, f32) {
         let h = self.small.as_ref().map_or(0.0, |m| m.height() as f32);
         (
             width as f32 / 2.0,
-            Login::DEFAULT.wordmark_top as f32 + h / 2.0,
+            scale::px(Login::DEFAULT.wordmark_top) as f32 + h / 2.0,
         )
     }
+}
+
+/// The scale Plymouth drew the boot picture in (`niwoe.script`): the
+/// login takes over its wordmark, whatever scale the compositor uses.
+fn boot_scale(height: u32) -> Scale {
+    Scale::whole(if height >= 1800 { 2 } else { 1 })
 }
 
 /// What changes between two pictures of the screen with the card.
@@ -69,7 +81,8 @@ pub fn paint_boot(out: &mut PixmapMut, marks: &Marks) {
 
 /// Clock, card and footer over whatever `out` holds.
 pub fn paint_content(out: &mut PixmapMut, style: &Style, content: &Content, cover: u8) {
-    let layout = Layout::new(out.width(), out.height());
+    let (width, height) = scale::logical_size(out.width(), out.height());
+    let layout = Layout::new(width, height);
     niwoe_scene::paint_clock(out, style, &layout, content.time, content.date);
     niwoe_scene::paint_card(out, style, &layout, &content.card, cover);
     if content.can_switch {

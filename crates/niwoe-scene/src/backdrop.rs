@@ -70,7 +70,7 @@ impl Source {
     }
 }
 
-/// The finished background, opaque RGBA.
+/// The finished background, opaque RGBA, `width`×`height` physical pixels.
 pub fn render(source: &Source, width: u32, height: u32, palette: &Palette) -> Option<Pixmap> {
     let frame = niwoe_wallpaper::compose(
         source.picture(),
@@ -85,7 +85,7 @@ pub fn render(source: &Source, width: u32, height: u32, palette: &Palette) -> Op
         &frame.pixels,
         width as usize,
         height as usize,
-        tokens.blur_radius as usize,
+        niwoe_ui::scale::len(tokens.blur_radius) as usize,
         out.data_mut(),
     );
     veil(out.data_mut(), palette.background, tokens.veil_alpha);
@@ -136,9 +136,20 @@ fn veil(pixels: &mut [u8], color: Color, alpha: u8) {
 }
 
 /// How bright the background is inside `(x, y, w, h)`: the darkest and
-/// brightest grey level (by luminance). It is already blurred, so single
+/// brightest grey level (by luminance). The area is logical. It is already blurred, so single
 /// pixels will do.
 pub fn backdrop_in(bg: &Pixmap, x: i32, y: i32, w: i32, h: i32) -> Backdrop {
+    let niwoe_ui::Rect {
+        x,
+        y,
+        width: w,
+        height: h,
+    } = niwoe_ui::scale::rect(niwoe_ui::Rect {
+        x,
+        y,
+        width: w,
+        height: h,
+    });
     let (bw, bh) = (bg.width() as i32, bg.height() as i32);
     let (x0, y0) = (x.clamp(0, bw), y.clamp(0, bh));
     let (x1, y1) = ((x + w).clamp(0, bw), (y + h).clamp(0, bh));

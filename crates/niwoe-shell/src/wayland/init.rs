@@ -1,7 +1,5 @@
 use std::{cell::RefCell, time::Instant};
 pub(super) mod assets;
-mod commit;
-pub(super) use commit::commit_new_surfaces;
 mod flags;
 use niwoe_config::{NiwoeConfig, ThemeManager};
 use smithay_client_toolkit::{
@@ -40,9 +38,8 @@ pub(crate) fn initialize(
     info!("Layer shell protocol bound");
     let shm = Shm::bind(&globals, &qh).expect("wl_shm is not available");
 
-    let layers = super::layers::Layers::create(&compositor, &layer_shell, &qh);
+    let scales = niwoe_sys::hidpi::ScaleManager::bind(&globals, &qh);
     let glass = super::glass::Glass::bind(&globals, &qh, compositor);
-    let glass_surfaces = glass.surfaces(&layers, &qh);
 
     let niwoe_config = NiwoeConfig::load();
     let mut theme_manager = ThemeManager::new();
@@ -102,7 +99,10 @@ pub(crate) fn initialize(
     let commit_stats_enabled = flags::enabled("NIWOE_SHELL_COMMIT_STATS");
     let render_stats_enabled = flags::enabled("NIWOE_SHELL_RENDER_STATS");
 
+    // The bars and wallpapers follow with the first outputs (screens.rs).
     let mut shell = include!("init/shell_state.rs");
-    commit::commit_initial_surfaces(&mut shell);
+    if crate::first_login::claim_first_login_hub() {
+        shell.open_hub_on_first_login();
+    }
     Ok((shell, qh, conn))
 }

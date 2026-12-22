@@ -8,12 +8,13 @@ fn window(id: &str, workspace: u8, title: &str) -> WindowInfo {
         title: title.into(),
         app_id: Some("kitty".into()),
         minimized: false,
+        output: None,
+        workspace_name: None,
     }
 }
 
 /// The search without shortcuts.
 fn search(
-    workspaces: &[WorkspaceEntry],
     windows: &[WindowInfo],
     apps: &[crate::launcher::DesktopApp],
     query: &str,
@@ -21,7 +22,6 @@ fn search(
 ) -> Vec<ResultRow> {
     super::search(
         &Sources {
-            workspaces,
             windows,
             apps,
             hidden,
@@ -40,7 +40,7 @@ fn app(name: &str) -> crate::launcher::DesktopApp {
 fn results_come_grouped_programs_windows_settings() {
     let apps = [app("Texteditor"), app("Terminal"), app("Rechner")];
     let windows = [window("1", 1, "Texte.md"), window("2", 2, "Rechnung")];
-    let rows = search(&[], &windows, &apps, "te", &HashSet::new());
+    let rows = search(&windows, &apps, "te", &HashSet::new());
     let groups: Vec<_> = rows.iter().map(|r| r.group).collect();
     let mut sorted = groups.clone();
     sorted.sort_by_key(|g| *g as u8);
@@ -61,7 +61,7 @@ fn results_come_grouped_programs_windows_settings() {
 #[test]
 fn matches_are_marked_and_prefixes_come_first() {
     let apps = [app("Systemmonitor"), app("Monitor")];
-    let rows = search(&[], &[], &apps, "MONI", &HashSet::new());
+    let rows = search(&[], &apps, "MONI", &HashSet::new());
     assert_eq!(rows[0].title, "Monitor");
     assert_eq!(rows[0].matched, Some((0, 4)));
     assert_eq!(rows[1].matched, Some((6, 10)));
@@ -69,7 +69,7 @@ fn matches_are_marked_and_prefixes_come_first() {
 
 #[test]
 fn settings_are_found_by_keyword() {
-    let rows = search(&[], &[], &[], "wlan", &HashSet::new());
+    let rows = search(&[], &[], "wlan", &HashSet::new());
     assert!(rows
         .iter()
         .any(|r| r.target == Target::Settings(SettingsCategory::Network)));
@@ -79,28 +79,22 @@ fn settings_are_found_by_keyword() {
 fn an_empty_query_lists_every_visible_program() {
     let apps = [app("Zeichnen"), app("Atlas"), app("Versteckt")];
     let hidden: HashSet<String> = [apps[2].program.clone()].into();
-    let rows = search(&[], &[window("1", 1, "x")], &apps, "  ", &hidden);
+    let rows = search(&[window("1", 1, "x")], &apps, "  ", &hidden);
     let titles: Vec<_> = rows.iter().map(|r| r.title.as_str()).collect();
     assert_eq!(titles, ["Atlas", "Zeichnen"]);
 }
 
 #[test]
 fn workspace_labels_prefer_niri_names() {
-    let named = [WorkspaceEntry {
-        workspace: 3,
-        name: "Notizen".into(),
-        icon: None,
-    }];
-    assert_eq!(workspace_label(3, &named), "Notizen");
-    assert_eq!(workspace_label(2, &named), "Bereich 2");
     let w = window("1", 2, "");
-    assert_eq!(window_detail(&w, "kitty", &named), "Bereich 2");
-    let w = window("1", 3, "Bildbetrachter");
-    assert_eq!(window_detail(&w, "Bildbetrachter", &named), "Notizen");
-    assert_eq!(
-        window_detail(&w, "Loupe", &named),
-        "Bildbetrachter · Notizen"
-    );
+    assert_eq!(window_detail(&w, "kitty"), "Bereich 2");
+    let w = WindowInfo {
+        workspace_name: Some("Notizen".into()),
+        ..window("1", 3, "Bildbetrachter")
+    };
+    assert_eq!(workspace_label(&w), "Notizen");
+    assert_eq!(window_detail(&w, "Bildbetrachter"), "Notizen");
+    assert_eq!(window_detail(&w, "Loupe"), "Bildbetrachter · Notizen");
     assert_eq!(window_name(&w, &[]), "kitty");
 }
 
@@ -115,7 +109,7 @@ fn scroll_direction_ignores_horizontal_frames() {
 fn every_settings_area_has_a_name() {
     // `search` names the areas in this order; a new area needs a name.
     assert_eq!(SettingsCategory::ALL.len(), 4);
-    let rows = search(&[], &[], &[], "anz", &HashSet::new());
+    let rows = search(&[], &[], "anz", &HashSet::new());
     assert_eq!(rows[0].detail, "Einstellungen › Geräte");
 }
 
@@ -125,7 +119,6 @@ fn shortcuts_are_found_by_title_in_their_own_group_last() {
     let apps = [app("Fensterputzer")];
     let rows = super::search(
         &Sources {
-            workspaces: &[],
             windows: &[],
             apps: &apps,
             hidden: &HashSet::new(),
@@ -142,7 +135,7 @@ fn shortcuts_are_found_by_title_in_their_own_group_last() {
     let id = &shortcuts.iter().find(|s| s.title == hit.title).unwrap().id;
     assert_eq!(hit.target, Target::Shortcut(id.clone()));
     // The page itself is found by its keywords.
-    let rows = search(&[], &[], &[], "tastenk", &HashSet::new());
+    let rows = search(&[], &[], "tastenk", &HashSet::new());
     assert!(rows
         .iter()
         .any(|r| r.target == Target::Settings(SettingsCategory::Shortcuts)));
@@ -183,14 +176,14 @@ fn windows_carry_their_programs_name() {
     // The search finds a window by its program's name.
     let mut w = window("7", 1, "Foto.png");
     w.app_id = Some("org.gnome.Loupe".into());
-    let rows = search(&[], &[w], &[], "bildbe", &HashSet::new());
+    let rows = search(&[w], &[], "bildbe", &HashSet::new());
     assert!(
         rows.is_empty(),
         "without the catalogue only id and title count"
     );
     let mut w = window("7", 1, "Foto.png");
     w.app_id = Some("org.gnome.Loupe".into());
-    let rows = search(&[], &[w], &apps, "bildbe", &HashSet::new());
+    let rows = search(&[w], &apps, "bildbe", &HashSet::new());
     assert_eq!(
         rows.last().map(|r| r.title.as_str()),
         Some("Bildbetrachter")
@@ -211,7 +204,7 @@ fn programs_are_found_by_keyword_and_executable() {
         ),
     ];
     let titles = |q: &str| -> Vec<String> {
-        search(&[], &[], &apps, q, &HashSet::new())
+        search(&[], &apps, q, &HashSet::new())
             .into_iter()
             .filter(|r| r.group == Group::Apps)
             .map(|r| r.title)
@@ -223,7 +216,7 @@ fn programs_are_found_by_keyword_and_executable() {
     // Inside a keyword does not count, only its start.
     assert!(titles("anager").is_empty());
     // A name hit keeps its highlight and comes first.
-    let rows = search(&[], &[], &apps, "thu", &HashSet::new());
+    let rows = search(&[], &apps, "thu", &HashSet::new());
     assert_eq!(rows[0].matched, Some((0, 3)));
 }
 
@@ -256,7 +249,6 @@ fn the_store_offers_what_is_not_installed_and_updates_lead_to_it() {
     ];
     let hidden = HashSet::new();
     let sources = |store| Sources {
-        workspaces: &[],
         windows: &[],
         apps: &[],
         hidden: &hidden,

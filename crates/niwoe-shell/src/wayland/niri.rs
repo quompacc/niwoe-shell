@@ -8,71 +8,82 @@
 use smithay_client_toolkit::reexports::calloop::{channel, EventLoop};
 use wayland_client::QueueHandle;
 
-use super::{types::WindowInfo, types::WorkspaceEntry, CommitReason, NiwoeShell};
+use super::types::{OutputView, WindowInfo, WorkspaceEntry};
+use super::{CommitReason, NiwoeShell};
 
 /// The shell's view of the niri model after an event.
 #[derive(Debug, Default)]
 pub(crate) struct NiriSnapshot {
-    pub(crate) active_workspace: u8,
-    /// Workspaces of the focused output, in niri's order.
-    pub(crate) workspaces: Vec<WorkspaceEntry>,
+    /// One view per monitor, each with its workspaces in niri's order.
+    pub(crate) views: Vec<OutputView>,
+    pub(crate) focused_output: Option<String>,
     pub(crate) windows: Vec<WindowInfo>,
-    pub(crate) workspace_window_counts: Vec<u16>,
     pub(crate) focused_window_id: Option<String>,
 }
 
 pub(crate) fn snapshot(model: &niwoe_niri::Model) -> NiriSnapshot {
-    let index_of = |id: Option<u64>| {
-        model
-            .workspaces()
-            .into_iter()
-            .find(|workspace| Some(workspace.id) == id)
-            .map(|workspace| workspace.idx)
-    };
-    let mut counts = vec![0u16; niwoe_config::MAX_WORKSPACES];
+    let workspaces = model.workspaces();
+    let mut views: Vec<OutputView> = Vec::new();
+    for workspace in &workspaces {
+        let output = workspace.output.as_deref().unwrap_or_default();
+        let at = views.iter().position(|view| view.output == output);
+        let at = at.unwrap_or_else(|| {
+            views.push(OutputView {
+                output: output.into(),
+                ..OutputView::NONE
+            });
+            views.len() - 1
+        });
+        let view = &mut views[at];
+        if workspace.is_active {
+            view.active = workspace.idx.min(niwoe_config::MAX_WORKSPACES as u8);
+        }
+        if view.entries.len() < niwoe_config::MAX_WORKSPACES {
+            view.entries.push(WorkspaceEntry {
+                workspace: workspace.idx,
+                name: workspace
+                    .name
+                    .clone()
+                    .unwrap_or_else(|| workspace.idx.to_string()),
+                icon: None,
+            });
+        }
+    }
     let windows = model
         .windows()
         .into_iter()
         .map(|window| {
-            let workspace = index_of(window.workspace_id)
-                .unwrap_or(1)
+            let home = workspaces
+                .iter()
+                .find(|workspace| Some(workspace.id) == window.workspace_id);
+            let output = home.and_then(|workspace| workspace.output.clone());
+            let workspace = home
+                .map_or(1, |workspace| workspace.idx)
                 .clamp(1, niwoe_config::MAX_WORKSPACES as u8);
-            let slot = &mut counts[workspace as usize - 1];
-            *slot = slot.saturating_add(1);
+            if let Some(view) = views
+                .iter_mut()
+                .find(|view| Some(&view.output) == output.as_ref())
+            {
+                let slot = &mut view.counts[workspace as usize - 1];
+                *slot = slot.saturating_add(1);
+            }
             WindowInfo {
                 id: window.id.to_string(),
                 title: window.title.clone().unwrap_or_default(),
                 workspace,
+                output,
+                workspace_name: home.and_then(|workspace| workspace.name.clone()),
                 minimized: false,
                 app_id: window.app_id.clone(),
             }
         })
         .collect();
-    let focused_output = model
-        .focused_workspace()
-        .and_then(|workspace| workspace.output.clone());
-    let workspaces = model
-        .workspaces()
-        .into_iter()
-        .filter(|workspace| focused_output.is_none() || workspace.output == focused_output)
-        .take(niwoe_config::MAX_WORKSPACES)
-        .map(|workspace| WorkspaceEntry {
-            workspace: workspace.idx,
-            name: workspace
-                .name
-                .clone()
-                .unwrap_or_else(|| workspace.idx.to_string()),
-            icon: None,
-        })
-        .collect();
     NiriSnapshot {
-        workspaces,
-        active_workspace: model
+        views,
+        focused_output: model
             .focused_workspace()
-            .map_or(1, |workspace| workspace.idx)
-            .min(niwoe_config::MAX_WORKSPACES as u8),
+            .and_then(|workspace| workspace.output.clone()),
         windows,
-        workspace_window_counts: counts,
         focused_window_id: model.focused_window().map(|window| window.id.to_string()),
     }
 }
@@ -194,44 +205,48 @@ impl NiwoeShell {
         }
         let hub_target = self.hub_selection_target();
         let next = snapshot(&self.compositor.model);
+        let focused_before = self.compositor.focused_output.clone();
+        let focus_before = std::mem::replace(
+            &mut self.compositor.focused_window_id,
+            next.focused_window_id,
+        );
+        let active_before = self.compositor.active_workspace;
+        self.compositor.windows = next.windows;
+        self.compositor.views = next.views;
+        // niri names no focus while a monitor goes; keep the last one then.
+        if next.focused_output.is_some() {
+            self.compositor.focused_output = next.focused_output;
+        }
+        self.show_focused_view();
+        self.refresh_workspace_icons();
+        self.order_named_workspaces();
         // A window taking the focus (a new one opening, a click on one) or
         // a switch to another workspace moves on from the desktop menu and
         // the calendar and workspace popups. A popup taking the keyboard
         // leaves no window focused: that keeps it open.
-        if moves_on_from_popups(
-            &self.compositor.focused_window_id,
-            &next.focused_window_id,
-            self.compositor.active_workspace,
-            next.active_workspace,
-        ) {
-            self.close_desktop_menu();
-            if self.calendar.open || self.workspace_popup.open {
-                self.close_calendar_popup(CommitReason::Input);
-                self.close_workspace_popup(CommitReason::Input);
-            }
+        let followed_click = focus_before != self.compositor.focused_window_id
+            && std::mem::take(&mut self.compositor.switched_by_click);
+        let moved_on = if followed_click {
+            false
+        } else if self.compositor.focused_output == focused_before {
+            moves_on_from_popups(
+                &focus_before,
+                &self.compositor.focused_window_id,
+                active_before,
+                self.compositor.active_workspace,
+            )
+        } else {
+            // Another monitor got the focus: also by the click that opened
+            // the popup there, which then stays.
+            true
+        };
+        if moved_on {
+            self.close_popups_moved_on_from(self.compositor.focused_output == focused_before);
         }
-        if next.active_workspace != self.compositor.active_workspace {
-            self.compositor.active_workspace = next.active_workspace;
-            self.compositor.workspace_indicator_dirty = true;
-        }
-        self.compositor.windows = next.windows;
-        self.workspace_popup.state.entries = next.workspaces;
-        self.refresh_workspace_icons();
-        self.order_named_workspaces();
-        for (slot, count) in self
-            .compositor
-            .workspace_window_counts
-            .iter_mut()
-            .zip(next.workspace_window_counts)
-        {
-            *slot = count;
-        }
-        self.compositor.focused_window_id = next.focused_window_id;
         self.compositor.workspace_state_received = true;
         self.compositor.occupied_state_available = true;
-        self.update_occupied_workspaces();
         self.update_focused_title();
-        self.bar.last_signature = None;
+        self.invalidate_bars();
         if self.launcher.state.open {
             self.launcher.dirty = true;
         }
@@ -240,6 +255,59 @@ impl NiwoeShell {
         }
         self.reconcile_hub_selection(hub_target);
         true
+    }
+}
+
+impl NiwoeShell {
+    /// Close the desktop menu, the calendar and the workspace popup; after
+    /// the focus went to another monitor only those not on it.
+    fn close_popups_moved_on_from(&mut self, same_output: bool) {
+        let focused = self.compositor.focused_output.as_deref();
+        let focused = self
+            .screens
+            .iter()
+            .find(|s| Some(s.name.as_str()) == focused)
+            .map(|s| s.output.clone());
+        let left = |output: &Option<wayland_client::protocol::wl_output::WlOutput>| {
+            same_output || focused.is_none() || *output != focused
+        };
+        let s = &self.surfaces;
+        let (menu, calendar, workspace) = (
+            left(&s.desktop_menu.output),
+            left(&s.calendar.output),
+            left(&s.workspace.output),
+        );
+        if menu {
+            self.close_desktop_menu();
+        }
+        if calendar {
+            self.close_calendar_popup(CommitReason::Input);
+        }
+        if workspace {
+            self.close_workspace_popup(CommitReason::Input);
+        }
+    }
+
+    /// Take the focused monitor's workspaces for everything that shows only
+    /// one monitor: the Hub, the workspace popup, the settings.
+    pub(crate) fn show_focused_view(&mut self) {
+        let focused = self.compositor.focused_output.as_deref();
+        let views = &self.compositor.views;
+        let Some(view) = views
+            .iter()
+            .find(|view| Some(view.output.as_str()) == focused)
+            .or_else(|| views.first())
+        else {
+            self.workspace_popup.state.entries.clear();
+            return;
+        };
+        if view.active != self.compositor.active_workspace {
+            self.compositor.active_workspace = view.active;
+            self.compositor.workspace_indicator_dirty = true;
+        }
+        self.workspace_popup.state.entries.clone_from(&view.entries);
+        self.compositor.workspace_window_counts = view.counts;
+        self.update_occupied_workspaces();
     }
 }
 

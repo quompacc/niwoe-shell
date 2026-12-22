@@ -29,7 +29,10 @@ use zeroize::Zeroizing;
 
 use crate::dbus::{AuthRequest, Identity, Outcome};
 use crate::ui;
-use niwoe_sys::password;
+use niwoe_sys::{
+    hidpi::{ScaleHandler, ScaleManager, SurfaceScale},
+    password,
+};
 
 pub struct PamResult {
     pub cookie: String,
@@ -65,6 +68,7 @@ pub struct AppState {
     shm: Option<wl_shm::WlShm>,
     seat: Option<wl_seat::WlSeat>,
     layer_shell: Option<zwlr_layer_shell_v1::ZwlrLayerShellV1>,
+    scales: ScaleManager,
 
     // Keyboard
     xkb_ctx: xkb::Context,
@@ -83,6 +87,8 @@ pub struct AppState {
 struct PopupSurface {
     surface: wl_surface::WlSurface,
     layer_surface: zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
+    scale: SurfaceScale,
+    /// Logical.
     width: u32,
     height: u32,
     configured: bool,

@@ -2,29 +2,30 @@ impl NiwoeShell {
     pub(crate) fn panel_screenshot_icon(
         icons: &crate::icons::IconCache,
     ) -> Option<tiny_skia::Pixmap> {
-        icons
-            .lookup(
-                "camera-photo-symbolic",
-                niwoe_tokens::Panel::DEFAULT.status_icon_size as u32,
-            )
-            .and_then(crate::icons::icon_image_to_pixmap)
+        crate::output_scale::icon(
+            icons,
+            "camera-photo-symbolic",
+            niwoe_tokens::Panel::DEFAULT.status_icon_size as u32,
+        )
     }
     /// What the panel shows, for a draw or a hit test.
     pub(crate) fn panel_inputs<'a>(
         &'a self,
+        screen: &crate::wayland::screens::Screen,
         window_entries: &'a [crate::panel::PanelWindowEntry],
         screenshot_icon: Option<tiny_skia::Pixmap>,
     ) -> crate::panel_view::PanelInputs<'a> {
+        let view = self.compositor.view(&screen.name);
         crate::panel_view::PanelInputs {
-            width: self.surfaces.panel.width,
+            width: screen.panel.width,
             window_entries,
             network_state: self.network.controller.state(),
             audio_snapshot: &self.audio.snapshot,
             status_notifier_items: &self.tray.items,
             battery: &self.power.battery,
-            active_workspace: self.panel_active_workspace(),
-            workspaces: &self.workspace_popup.state.entries,
-            window_counts: &self.compositor.workspace_window_counts,
+            active_workspace: view.active,
+            workspaces: &view.entries,
+            window_counts: &view.counts,
             clock: &self.bar.last_clock,
             icon_cache: &self.icon_cache,
             screenshot_icon,
@@ -32,7 +33,7 @@ impl NiwoeShell {
             unread: self.notifications.center.unread(),
             dnd: self.notifications.center.dnd(),
             restart_pending: false,
-            open: self.open_buttons(),
+            open: self.open_buttons(screen),
         }
     }
     pub(crate) fn panel_form_preview(
@@ -44,6 +45,7 @@ impl NiwoeShell {
         let height = crate::PANEL_SURFACE_HEIGHT;
         let key = PreviewKey {
             width,
+            scale: niwoe_ui::scale::current(),
             active_workspace: self.panel_active_workspace(),
             workspaces: self.workspace_popup.state.entries.clone(),
             window_counts: self.compositor.workspace_window_counts,
@@ -73,13 +75,20 @@ impl NiwoeShell {
         if let Some(image) = self.panel_preview.get(&key) {
             return Some(image);
         }
-        let size = tiny_skia::IntSize::from_wh(width, height)?;
-        let mut pixels = vec![0; width as usize * height as usize * 4];
-        let window_entries = self.panel_window_entries(self.panel_active_workspace());
+        let size = tiny_skia::IntSize::from_wh(
+            niwoe_ui::scale::len(width),
+            niwoe_ui::scale::len(height),
+        )?;
+        let mut pixels = vec![0; niwoe_ui::scale::canvas_bytes(width, height)];
+        let screen = self
+            .screen_on(self.surfaces.launcher.output.as_ref())
+            .or_else(|| self.popup_screen())?;
+        let window_entries = self.panel_window_entries(self.compositor.view(&screen.name));
         let input = crate::panel_view::PanelInputs {
             width,
             open: Default::default(),
             ..self.panel_inputs(
+                screen,
                 &window_entries,
                 Self::panel_screenshot_icon(&self.icon_cache),
             )
@@ -142,7 +151,7 @@ impl NiwoeShell {
             }
             _ => {}
         }
-        self.bar.last_signature = None;
+        self.invalidate_bars();
         self.draw_panel(qh, RepaintReason::Pointer);
         self.draw_launcher(qh, RepaintReason::Pointer);
     }

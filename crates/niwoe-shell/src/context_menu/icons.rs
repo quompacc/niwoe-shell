@@ -6,7 +6,7 @@ fn draw_menu_icon(
     icon: MenuIcon,
     color: niwoe_ui::style::Color,
 ) {
-    use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Stroke, Transform};
+    use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Stroke};
     let mut paint = Paint {
         anti_alias: true,
         ..Default::default()
@@ -22,7 +22,7 @@ fn draw_menu_icon(
     let m = |x: f32, y: f32| (ox + x / 16.0 * sz, oy + y / 16.0 * sz);
     let stroke_pb = |canvas: &mut tiny_skia::PixmapMut<'_>, pb: PathBuilder| {
         if let Some(path) = pb.finish() {
-            canvas.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+            canvas.stroke_path(&path, &paint, &stroke, niwoe_ui::scale::transform(), None);
         }
     };
     match icon {
@@ -65,7 +65,7 @@ fn draw_menu_icon(
                             &path,
                             &paint,
                             FillRule::Winding,
-                            Transform::identity(),
+                            niwoe_ui::scale::transform(),
                             None,
                         );
                     }
@@ -112,7 +112,7 @@ fn draw_menu_icon(
                         &path,
                         &paint,
                         FillRule::Winding,
-                        Transform::identity(),
+                        niwoe_ui::scale::transform(),
                         None,
                     );
                 }
@@ -155,7 +155,7 @@ fn draw_submenu_arrow_indicator(
     item_top: i32,
     color: niwoe_ui::style::Color,
 ) {
-    use tiny_skia::{FillRule, Paint, PathBuilder, Transform};
+    use tiny_skia::{FillRule, Paint, PathBuilder};
     let mut paint = Paint {
         anti_alias: true,
         ..Default::default()
@@ -180,7 +180,7 @@ fn draw_submenu_arrow_indicator(
             &path,
             &paint,
             FillRule::Winding,
-            Transform::identity(),
+            niwoe_ui::scale::transform(),
             None,
         );
     }

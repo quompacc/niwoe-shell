@@ -63,7 +63,7 @@ fn scene(w: u32, h: u32, light: bool) -> Scene {
     let (x, y, cw, ch) = layout.card;
     let cover = niwoe_tokens::glass_alpha(style.palette, backdrop::backdrop_in(&bg, x, y, cw, ch));
     niwoe_scene::bake_shadow(&mut bg, &layout, &style);
-    let marks = Marks::new(&style);
+    let marks = Marks::new(&style, h);
     Scene {
         bg,
         cover,

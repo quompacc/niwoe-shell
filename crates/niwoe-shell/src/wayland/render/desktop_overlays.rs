@@ -26,6 +26,7 @@ impl NiwoeShell {
         let Some(menu) = self.desktop_menu.context.as_ref() else {
             return;
         };
+        let _scale = self.surfaces.desktop_menu.enter();
         // The card is drawn at its own origin; the frame places it.
         let local = crate::context_menu::DesktopContextMenuState {
             x: 0,
@@ -38,7 +39,7 @@ impl NiwoeShell {
         let panels = desktop_menu_panels(items.len(), local.submenu_open);
         let card_buf = self.paint_desktop_menu_card(&frame, &local, &items, &panels);
         let mut menu_px =
-            crate::render_scratch::bytes((frame.surface_w as usize) * (frame.surface_h as usize) * 4);
+            crate::render_scratch::canvas(frame.surface_w, frame.surface_h);
         crate::popup_card::paint_card_panels_with_shadow(
             &mut menu_px,
             frame.surface_w,
@@ -86,7 +87,7 @@ impl NiwoeShell {
         panels: &[Rect],
     ) -> crate::render_scratch::Bytes {
         let (card_w, card_h) = (frame.card_w, frame.card_h);
-        let mut card_buf = crate::render_scratch::bytes((card_w as usize) * (card_h as usize) * 4);
+        let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
         crate::context_menu::draw_desktop_overlay(
             &mut card_buf,
             card_w,
@@ -146,12 +147,7 @@ impl NiwoeShell {
             warn!("desktop menu buffer attach failed: {}", err);
             return;
         }
-        self.surfaces.desktop_menu.layer.wl_surface().damage_buffer(
-            0,
-            0,
-            full_w as i32,
-            full_h as i32,
-        );
+        self.surfaces.desktop_menu.show(full_w, full_h);
         self.surfaces.desktop_menu.layer.commit();
     }
 
@@ -202,6 +198,7 @@ impl NiwoeShell {
         if !self.wifi_modal.open || !self.surfaces.wifi_modal.configured {
             return;
         }
+        let _scale = self.surfaces.wifi_modal.enter();
         let width = crate::wifi_password_modal::MODAL_WIDTH as u32;
         let height = crate::wifi_password_modal::MODAL_HEIGHT as u32;
         let ssid = self
@@ -211,14 +208,12 @@ impl NiwoeShell {
             .map(|network| network.ssid.clone())
             .unwrap_or_default();
         let pw_len = self.wifi_modal.input.chars().count();
-        let stride = buffer::shm_buffer_stride(width);
         for attempt in 0..CANVAS_RETRY_ATTEMPTS {
             let buf = buffer::buffer_for(
                 &mut self.pool,
                 &mut self.surfaces.wifi_modal.buffer,
                 width,
                 height,
-                stride,
             );
             let Some(buf) = buf else {
                 warn!("wifi modal buffer unavailable: reason={:?}", reason);
@@ -259,9 +254,7 @@ impl NiwoeShell {
                 warn!("wifi modal buffer attach failed: {}", err);
                 return;
             }
-            self.surfaces.wifi_modal.layer
-                .wl_surface()
-                .damage_buffer(0, 0, width as i32, height as i32);
+            self.surfaces.wifi_modal.show(width, height);
             self.surfaces.wifi_modal.layer.commit();
             return;
         }
@@ -318,10 +311,12 @@ fn desktop_menu_panels(item_count: usize, submenu_open: bool) -> Vec<Rect> {
     panels
 }
 
-/// Copy the `w`x`h` pixels of `src` into the `dst_w`x`dst_h` canvas at
-/// `origin`, clipped to the canvas.
+/// Copy the canvas `src` (`w`x`h`) into the canvas `dst` (`dst_w`x`dst_h`) at
+/// `origin`, clipped to it. All logical, both of the current scale.
 fn blit_at(dst: &mut [u8], dst_w: u32, dst_h: u32, src: &[u8], w: u32, h: u32, origin: (i32, i32)) {
-    let (ox, oy) = origin;
+    let scale = niwoe_ui::scale::current();
+    let (dst_w, dst_h, w, h) = (scale.len(dst_w), scale.len(dst_h), scale.len(w), scale.len(h));
+    let (ox, oy) = (scale.px(origin.0), scale.px(origin.1));
     let x0 = ox.max(0);
     let x1 = (ox + w as i32).min(dst_w as i32);
     if x1 <= x0 {

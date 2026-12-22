@@ -1,6 +1,7 @@
 //! Drawing primitives of the lock screen and the login: text laid out by
 //! its line box, symbols centred on a line, rounded shapes, fills and
-//! strokes on a tiny-skia pixmap.
+//! strokes on a tiny-skia pixmap. Sizes and positions are logical, drawn at
+//! the current scale (`niwoe_ui::scale`).
 
 use niwoe_freetype::Font;
 use niwoe_tokens::Color;
@@ -50,6 +51,8 @@ pub fn clock_text(
     top: f32,
     color: Color,
 ) {
+    let scale = niwoe_ui::scale::current().factor();
+    let (size, cx, top) = (size * scale, cx * scale, top * scale);
     let Some((ascent, _)) = face.line_metrics(size) else {
         return;
     };
@@ -120,8 +123,8 @@ pub fn clock_width(face: &mut Font, s: &str, size: f32, cell: f32, gap: f32) -> 
 pub fn symbol(out: &mut PixmapMut, symbol: Symbol, color: Color, size: u32, x: f32, middle: f32) {
     if let Some(icon) = symbol_icon(symbol, color, size) {
         out.draw_pixmap(
-            x.round() as i32,
-            (middle - size as f32 / 2.0).round() as i32,
+            niwoe_ui::scale::px(x.round() as i32),
+            niwoe_ui::scale::px((middle - size as f32 / 2.0).round() as i32),
             icon.as_ref().as_ref(),
             &PixmapPaint::default(),
             Transform::identity(),
@@ -135,8 +138,11 @@ pub fn with_alpha(color: Color, alpha: u8) -> Color {
 }
 
 /// A rectangle with corners of radius `r` (clamped to half the shorter
-/// side); `None` for an empty one.
+/// side), its edges on whole pixels of a scaled canvas; `None` for an
+/// empty one.
 pub fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
+    let (x, w) = on_pixels(x, w);
+    let (y, h) = on_pixels(y, h);
     let r = r.min(w / 2.0).min(h / 2.0).max(0.0);
     let rect = Rect::from_xywh(x, y, w, h)?;
     if r <= 0.0 {
@@ -159,6 +165,19 @@ pub fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
     pb.finish()
 }
 
+/// A logical span whose ends lie on physical pixels when they lie on
+/// logical ones. At scale 1 the span stays as it is.
+fn on_pixels(start: f32, extent: f32) -> (f32, f32) {
+    let scale = niwoe_ui::scale::current();
+    if scale == niwoe_ui::Scale::ONE || start.fract() != 0.0 || extent.fract() != 0.0 {
+        return (start, extent);
+    }
+    let factor = scale.factor();
+    let from = (start * factor).round();
+    let to = ((start + extent) * factor).round().max(from + 1.0);
+    (from / factor, (to - from) / factor)
+}
+
 fn paint_of(color: Color) -> Paint<'static> {
     let mut paint = Paint::default();
     paint.set_color_rgba8(color.r, color.g, color.b, color.a);
@@ -171,7 +190,7 @@ pub fn fill(out: &mut PixmapMut, path: &Path, color: Color) {
         path,
         &paint_of(color),
         FillRule::Winding,
-        Transform::identity(),
+        niwoe_ui::scale::transform(),
         None,
     );
 }
@@ -181,7 +200,13 @@ pub fn stroke(out: &mut PixmapMut, path: &Path, color: Color, width: f32) {
         width,
         ..Stroke::default()
     };
-    out.stroke_path(path, &paint_of(color), &stroke, Transform::identity(), None);
+    out.stroke_path(
+        path,
+        &paint_of(color),
+        &stroke,
+        niwoe_ui::scale::transform(),
+        None,
+    );
 }
 
 #[cfg(test)]

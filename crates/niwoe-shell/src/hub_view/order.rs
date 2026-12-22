@@ -100,6 +100,8 @@ mod tests {
             .map(|i| WindowInfo {
                 id: format!("w{i}"),
                 workspace: 1,
+                output: None,
+                workspace_name: None,
                 title: String::new(),
                 app_id: None,
                 minimized: false,

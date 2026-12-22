@@ -93,22 +93,24 @@ impl Previews {
 }
 
 impl Dialog {
-    /// The box of the facts column's preview.
+    /// The box of the facts column's preview; like the other boxes in
+    /// physical pixels.
     pub fn facts_px(&self) -> u32 {
         let w = self.layout.facts.w - 2.0 * D.grid_pad as f32;
-        w.max(0.0).round() as u32
+        self.scale.len(w.max(0.0).round() as u32)
     }
 
     /// The box of a tile's preview: one size for every window width, so
     /// a resize keeps what is there (tiles fit it in with `contain`).
     pub fn tile_px(&self) -> u32 {
-        D.thumb_height as u32 * 3 / 2
+        self.scale.len(D.thumb_height as u32 * 3 / 2)
     }
 
     /// The box of the large view.
     pub fn quick_px(&self) -> u32 {
         let r = self.quick_rect();
-        (r.w.max(r.h) - 2.0 * D.quick_pad as f32).max(0.0).round() as u32
+        let side = r.w.max(r.h) - 2.0 * D.quick_pad as f32;
+        self.scale.len(side.max(0.0).round() as u32)
     }
 
     /// The large view: over the files and the facts.

@@ -4,13 +4,13 @@
 //! along the bottom edge. Maße in `niwoe_tokens::LockScreen`.
 
 use niwoe_tokens::{contrast_text, Color, Elevation, Interaction, LockScreen};
-use niwoe_ui::effect::Symbol;
+use niwoe_ui::{effect::Symbol, scale};
 use tiny_skia::{PathBuilder, Pixmap, PixmapMut, Rect};
 
 use crate::draw::{fill, line_height, rounded, stroke, symbol, text, text_centered, with_alpha};
 use crate::Style;
 
-/// Where the parts sit on a `width`×`height` screen.
+/// Where the parts sit on a `width`×`height` screen, all logical.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layout {
     pub clock_top: f32,
@@ -75,12 +75,12 @@ impl Layout {
 /// afterwards, every picture starts from it.
 pub fn bake_shadow(bg: &mut Pixmap, layout: &Layout, style: &Style) {
     let (x, y, w, h) = layout.card;
-    let (bw, bh) = (bg.width() as i32, bg.height() as i32);
+    let (bw, bh) = scale::logical_size(bg.width(), bg.height());
     let card = Elevation::CARD;
     niwoe_ui::draw_soft_shadow(
         bg.data_mut(),
-        bw,
-        bh,
+        bw as i32,
+        bh as i32,
         x,
         y,
         w,
@@ -97,7 +97,8 @@ pub fn bake_shadow(bg: &mut Pixmap, layout: &Layout, style: &Style) {
 pub fn paint_clock(out: &mut PixmapMut, style: &Style, layout: &Layout, time: &str, date: &str) {
     let t = LockScreen::DEFAULT;
     let p = &style.palette;
-    let middle = out.width() as f32 / 2.0;
+    let (width, _) = scale::logical_size(out.width(), out.height());
+    let middle = width as f32 / 2.0;
     let drawn = crate::fonts::with_clock_face(|face| {
         crate::draw::clock_text(
             out,
@@ -370,7 +371,8 @@ fn part_width(label: &str) -> f32 {
 pub fn paint_footer_pill(out: &mut PixmapMut, style: &Style, pill: &FooterPill, cover: u8) {
     let t = LockScreen::DEFAULT;
     let p = &style.palette;
-    let (x, y, w, h) = pill.rect(out.width(), out.height());
+    let (width, height) = scale::logical_size(out.width(), out.height());
+    let (x, y, w, h) = pill.rect(width, height);
     let icon = t.line_icon_size as f32;
     let pad = t.pill_padding as f32;
     let ink = match pill.state {

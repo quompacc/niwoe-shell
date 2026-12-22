@@ -31,19 +31,14 @@ impl Widget for AddAppRow {
             paint_fill(canvas, &path, bg);
         }
         let text_x = if let Some(ref icon) = self.icon {
-            let iw = icon.width() as i32;
-            let ih = icon.height() as i32;
-            let ix = area.x + 6;
-            let iy = area.y + (area.height - ih) / 2;
-            canvas.draw_pixmap(
-                ix,
-                iy,
-                icon.as_ref(),
-                &PixmapPaint::default(),
-                Transform::identity(),
-                None,
-            );
-            area.x + 6 + iw + 6
+            let size = PINNED_ICON;
+            let at = Rect {
+                x: area.x + 6,
+                width: size,
+                ..area
+            };
+            niwoe_ui::effect::paint_icon(canvas, icon, at, size as u32);
+            area.x + 6 + size + 6
         } else {
             area.x + 10
         };

@@ -39,6 +39,7 @@ mod notification_parts;
 mod notification_view;
 mod notifications;
 mod open_with;
+mod output_scale;
 mod panel;
 mod panel_view;
 mod popup_card;
@@ -296,7 +297,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
             tracing::error!("Wayland protocol error, ending the shell: {error}");
             return Err(error.into());
         }
-        shell.restore_surfaces(&qh);
+        shell.restore_screens();
     }
 
     Ok(())

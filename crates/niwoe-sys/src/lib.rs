@@ -4,6 +4,8 @@
 
 pub mod atomic_file;
 pub mod heap;
+#[cfg(feature = "wayland")]
+pub mod hidpi;
 pub mod panic_log;
 pub mod password;
 pub mod shm;

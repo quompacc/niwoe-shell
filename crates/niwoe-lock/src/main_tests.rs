@@ -15,6 +15,7 @@ fn test_state() -> AppState {
         running: true,
         compositor: None,
         shm: None,
+        scales: Default::default(),
         seat: None,
         lock_manager: None,
         lock: None,

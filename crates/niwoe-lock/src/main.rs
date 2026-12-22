@@ -5,7 +5,10 @@ mod scene;
 mod wake;
 
 use niwoe_scene::{backdrop, clock, keymap, layout_name};
-use niwoe_sys::password;
+use niwoe_sys::{
+    hidpi::{ScaleHandler, ScaleManager, SurfaceScale},
+    password,
+};
 use scene::Status as LockStatus;
 
 use wake::Wake;
@@ -44,8 +47,11 @@ struct LockSurface {
     output: wl_output::WlOutput,
     surface: wl_surface::WlSurface,
     lock_surface: ext_session_lock_surface_v1::ExtSessionLockSurfaceV1,
+    scale: SurfaceScale,
+    /// Logical.
     width: u32,
     height: u32,
+    configured: bool,
     needs_render: bool,
     /// The blurred wallpaper with the card's shadow, at this size.
     background: Option<Pixmap>,
@@ -62,7 +68,17 @@ impl LockSurface {
     fn has_background(&self) -> bool {
         self.background
             .as_ref()
-            .is_some_and(|bg| (bg.width(), bg.height()) == (self.width, self.height))
+            .is_some_and(|bg| (bg.width(), bg.height()) == self.pixels())
+    }
+
+    fn scale(&self) -> niwoe_ui::Scale {
+        niwoe_ui::Scale::from_steps(self.scale.steps())
+    }
+
+    /// The buffer's size.
+    fn pixels(&self) -> (u32, u32) {
+        let scale = self.scale();
+        (scale.len(self.width), scale.len(self.height))
     }
 }
 
@@ -73,6 +89,7 @@ struct AppState {
     running: bool,
     compositor: Option<wl_compositor::WlCompositor>,
     shm: Option<wl_shm::WlShm>,
+    scales: ScaleManager,
     seat: Option<wl_seat::WlSeat>,
     lock_manager: Option<ext_session_lock_manager_v1::ExtSessionLockManagerV1>,
     lock: Option<ext_session_lock_v1::ExtSessionLockV1>,
@@ -125,6 +142,7 @@ impl AppState {
         };
         let ls = self.lock_surfaces.remove(i);
         tracing::info!(output = name, "output removed while locked");
+        drop(ls.scale);
         ls.lock_surface.destroy();
         ls.surface.destroy();
         if let Some(buffer) = ls.buffer {
@@ -197,11 +215,23 @@ impl Dispatch<wl_registry::WlRegistry, ()> for AppState {
                             ),
                     );
                 }
-                _ => {}
+                other => state.scales.global(registry, name, other, qh),
             }
         }
     }
 }
+
+impl ScaleHandler for AppState {
+    fn surface_scale_changed(&mut self, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface) {
+        // Drawn with the first configure, or again if that came before.
+        let mut all = self.lock_surfaces.iter_mut();
+        if let Some(ls) = all.find(|ls| ls.surface == *surface && ls.configured) {
+            ls.needs_render = true;
+        }
+    }
+}
+
+niwoe_sys::delegate_hidpi!(AppState);
 
 // ── Output events (mostly ignore; size comes from lock surface configure) ────
 
@@ -435,6 +465,7 @@ impl Dispatch<ext_session_lock_surface_v1::ExtSessionLockSurfaceV1, ()> for AppS
                     ls.width = w;
                     ls.height = h;
                 }
+                ls.configured = true;
                 ls.needs_render = true;
             }
         }

@@ -7,12 +7,14 @@ edition = "2021"
 # Small low-level helpers shared by the shell, the lock, the polkit agent and
 # the config crates: the zeroizing password buffer, the private panic log,
 # crash-safe file replacement and memfd-backed shared memory. The wl_shm
-# buffer helper is behind the `wayland` feature, so crates without a Wayland
+# buffer helper and the output scale (hidpi) are behind the `wayland` feature, so crates without a Wayland
 # connection (niwoe-config, niwoe-niri) do not pull in wayland-client.
 [features]
-wayland = ["dep:wayland-client"]
+wayland = ["dep:wayland-client", "dep:wayland-protocols"]
 
 [dependencies]
 libc = "0.2"
 zeroize = "1"
 wayland-client = { version = "0.31", optional = true }
+# The version and features the Wayland programs of this workspace already use.
+wayland-protocols = { version = "0.32", features = ["client", "staging"], optional = true }

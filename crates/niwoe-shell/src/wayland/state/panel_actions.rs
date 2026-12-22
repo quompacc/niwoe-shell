@@ -2,7 +2,8 @@ impl NiwoeShell {
     /// The status and the session button open the same menu. A click on
     /// the other button while it is open only moves the highlight there.
     fn toggle_status_menu(&mut self, qh: &QueueHandle<Self>, from_session: bool) {
-        let switch_only = self.shared_popup.is_network() && self.bar.status_menu_from_session != from_session;
+        let switch_only =
+            self.shared_popup.is_network() && self.bar.status_menu_from_session != from_session;
         self.bar.status_menu_from_session = from_session;
         if !switch_only {
             self.toggle_network_popup(CommitReason::Input);
@@ -13,15 +14,28 @@ impl NiwoeShell {
         self.draw_panel(qh, RepaintReason::Pointer);
     }
 
-    /// Which bar buttons have their window open.
-    pub(crate) fn open_buttons(&self) -> crate::panel_view::OpenButtons {
-        let menu = self.shared_popup.is_network();
+    /// Which buttons of a screen's bar have their window open, on that
+    /// screen.
+    pub(crate) fn open_buttons(
+        &self,
+        screen: &crate::wayland::screens::Screen,
+    ) -> crate::panel_view::OpenButtons {
+        let s = &self.surfaces;
+        let here = |output: &Option<wayland_client::protocol::wl_output::WlOutput>| {
+            output
+                .as_ref()
+                .is_none_or(|output| *output == screen.output)
+        };
+        let hub = self.hub_visible() && here(&s.launcher.output);
+        let shared = here(&s.network.output);
+        let menu = shared && self.shared_popup.is_network();
         crate::panel_view::OpenButtons {
-            hub: self.hub_visible(),
-            search: self.hub_visible() && self.launcher.hub_search_active,
-            clock: self.calendar.open,
-            status: (menu && !self.bar.status_menu_from_session) || self.shared_popup.is_audio(),
-            bell: self.notifications.history_open,
+            hub,
+            search: hub && self.launcher.hub_search_active,
+            clock: self.calendar.open && here(&s.calendar.output),
+            status: (menu && !self.bar.status_menu_from_session)
+                || (shared && self.shared_popup.is_audio()),
+            bell: self.notifications.history_open && here(&s.notification.output),
             session: menu && self.bar.status_menu_from_session,
             recording: self.capture.recording_seconds(),
         }
@@ -30,7 +44,11 @@ impl NiwoeShell {
     /// Redraw the bar when a button's window opened or closed since it was
     /// last drawn, whatever opened or closed it.
     pub(crate) fn sync_panel_open_state(&mut self, qh: &QueueHandle<Self>) {
-        if self.open_buttons() != self.bar.drawn_open {
+        if self
+            .screens
+            .iter()
+            .any(|screen| self.open_buttons(screen) != screen.drawn_open)
+        {
             self.draw_panel(qh, RepaintReason::Pointer);
         }
     }
@@ -104,8 +122,8 @@ impl NiwoeShell {
     /// itself opens the Hub (then closing is all). `(x, y)` in output
     /// coordinates, which are the bar's: it spans the top of the output.
     pub(crate) fn bar_action_below_hub(&self, x: f64, y: f64) -> Option<ClickAction> {
-        self.bar
-            .state
+        self.screen_on(self.surfaces.launcher.output.as_ref())
+            .or_else(|| self.screens.first())?
             .clicks
             .iter()
             .find(|zone| zone.rect.contains(x, y))
@@ -158,7 +176,10 @@ impl NiwoeShell {
             let notice = if app.program == crate::launcher::TERMINAL {
                 crate::launcher::TERMINAL_MISSING
             } else {
-                ("Programm fehlt", "Das angeheftete Programm ist nicht installiert.")
+                (
+                    "Programm fehlt",
+                    "Das angeheftete Programm ist nicht installiert.",
+                )
             };
             self.shell_notice(qh, notice);
             return;
@@ -232,7 +253,8 @@ impl NiwoeShell {
 
     pub(crate) fn handle_workspace_click(&mut self, qh: &QueueHandle<Self>, action: ClickAction) {
         if let ClickAction::WorkspacePage(step) = action {
-            self.workspace_popup.state
+            self.workspace_popup
+                .state
                 .select_relative(step as isize * crate::workspaces::page_size() as isize);
             self.workspace_popup.hover_idx = None;
             self.draw_workspace_popup(qh, RepaintReason::Pointer);
@@ -275,11 +297,7 @@ impl NiwoeShell {
                 y = point.y,
                 "status-notifier: panel item context-menu requested"
             );
-            status_notifier::context_menu_item(
-                item.clone(),
-                point,
-                self.tray.tx.clone(),
-            );
+            status_notifier::context_menu_item(item.clone(), point, self.tray.tx.clone());
         }
     }
 
@@ -387,16 +405,14 @@ impl NiwoeShell {
             return;
         }
         info!(
-            "shell commit summary: total={} panel(initial_create={} configure_ack={} draw_panel={} draw_launcher={} event_loop_tick={} input={} other={}) launcher(initial_create={} configure_ack={} draw_panel={} draw_launcher={} event_loop_tick={} input={} other={})",
+            "shell commit summary: total={} panel(configure_ack={} draw_panel={} draw_launcher={} event_loop_tick={} input={} other={}) launcher(configure_ack={} draw_panel={} draw_launcher={} event_loop_tick={} input={} other={})",
             self.stats.commit.total(),
-            self.stats.commit.panel.initial_create,
             self.stats.commit.panel.configure_ack,
             self.stats.commit.panel.draw_panel,
             self.stats.commit.panel.draw_launcher,
             self.stats.commit.panel.event_loop_tick,
             self.stats.commit.panel.input,
             self.stats.commit.panel.unknown_other,
-            self.stats.commit.launcher.initial_create,
             self.stats.commit.launcher.configure_ack,
             self.stats.commit.launcher.draw_panel,
             self.stats.commit.launcher.draw_launcher,

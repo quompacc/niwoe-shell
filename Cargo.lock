@@ -908,6 +908,7 @@ version = "0.5.1"
 dependencies = [
  "libc",
  "wayland-client",
+ "wayland-protocols",
  "zeroize",
 ]
 

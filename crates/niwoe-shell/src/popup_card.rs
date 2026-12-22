@@ -46,17 +46,14 @@ pub fn draw_card_body(painter: &mut Painter<'_>, theme: &ThemeConfig) {
         .surface_treatment(ThemeSurface::Popup)
         .fill_alpha;
     let tint = theme.colors.surface;
-    fill_card(
-        painter,
-        Color::rgba(tint.r, tint.g, tint.b, fill),
-        card_radius(theme),
-    );
-    draw_card_border(painter, glass_border_from_config(theme), card_radius(theme));
+    let radius = niwoe_ui::scale::px(card_radius(theme));
+    fill_card(painter, Color::rgba(tint.r, tint.g, tint.b, fill), radius);
+    draw_card_border(painter, glass_border_from_config(theme), radius);
 }
 
 /// Fill the rounded card with `color`, antialiased at the corners.
 fn fill_card(painter: &mut Painter<'_>, color: Color, radius: i32) {
-    let (w, h) = (painter.width.max(0), painter.height.max(0));
+    let (w, h) = painter.physical_size();
     for y in 0..h {
         for x in 0..w {
             let coverage = rounded_rect_coverage(x, y, w, h, radius);
@@ -64,7 +61,7 @@ fn fill_card(painter: &mut Painter<'_>, color: Color, radius: i32) {
                 continue;
             }
             let alpha = ((u16::from(color.a) * u16::from(coverage)) / 255) as u8;
-            let offset = ((y * painter.width + x) * 4) as usize;
+            let offset = ((y * w + x) * 4) as usize;
             painter.data[offset] = ((u16::from(color.b) * u16::from(alpha)) / 255) as u8;
             painter.data[offset + 1] = ((u16::from(color.g) * u16::from(alpha)) / 255) as u8;
             painter.data[offset + 2] = ((u16::from(color.r) * u16::from(alpha)) / 255) as u8;
@@ -74,8 +71,8 @@ fn fill_card(painter: &mut Painter<'_>, color: Color, radius: i32) {
 }
 
 fn draw_card_border(painter: &mut Painter<'_>, color: Color, radius: i32) {
-    let w = painter.width.max(0);
-    let h = painter.height.max(0);
+    let (w, h) = painter.physical_size();
+    let line = niwoe_ui::scale::len(1) as i32;
     if w == 0 || h == 0 {
         return;
     }
@@ -86,7 +83,7 @@ fn draw_card_border(painter: &mut Painter<'_>, color: Color, radius: i32) {
             if outer == 0 {
                 continue;
             }
-            let inner = rounded_rect_coverage(x - 1, y - 1, w - 2, h - 2, radius - 1);
+            let inner = inner_coverage(x, y, (w, h), radius, line);
             let coverage = outer.saturating_sub(inner);
             if coverage == 0 {
                 continue;
@@ -94,7 +91,7 @@ fn draw_card_border(painter: &mut Painter<'_>, color: Color, radius: i32) {
 
             // Premultiplied "over" the tint already there.
             let alpha = ((u16::from(color.a) * u16::from(coverage)) / 255) as u8;
-            let offset = ((y * painter.width + x) * 4) as usize;
+            let offset = ((y * w + x) * 4) as usize;
             let keep = 255 - u16::from(alpha);
             for (i, channel) in [color.b, color.g, color.r].into_iter().enumerate() {
                 let src = (u16::from(channel) * u16::from(alpha)) / 255;
@@ -105,6 +102,17 @@ fn draw_card_border(painter: &mut Painter<'_>, color: Color, radius: i32) {
             painter.data[offset + 3] = (u16::from(alpha) + dst_a).min(255) as u8;
         }
     }
+}
+
+/// Coverage of what lies inside a frame `line` pixels thick.
+fn inner_coverage(x: i32, y: i32, (w, h): (i32, i32), radius: i32, line: i32) -> u8 {
+    rounded_rect_coverage(
+        x - line,
+        y - line,
+        w - 2 * line,
+        h - 2 * line,
+        radius - line,
+    )
 }
 
 fn rounded_rect_coverage(x: i32, y: i32, w: i32, h: i32, radius: i32) -> u8 {
@@ -176,23 +184,35 @@ fn draw_card_border_in_rect(
     if buf_w <= 0 || buf_h <= 0 || rect.w <= 0 || rect.h <= 0 {
         return;
     }
+    let scale = niwoe_ui::scale::current();
+    let buf_w = scale.len(buf_w as u32) as i32;
+    let buf_h = scale.len(buf_h as u32) as i32;
+    let area = niwoe_ui::scale::rect(niwoe_ui::Rect {
+        x: rect.x,
+        y: rect.y,
+        width: rect.w,
+        height: rect.h,
+    });
+    let (w, h) = (area.width, area.height);
+    let radius = scale.px(radius);
+    let line = scale.len(1) as i32;
 
-    for y in 0..rect.h {
-        let py = rect.y + y;
+    for y in 0..h {
+        let py = area.y + y;
         if py < 0 || py >= buf_h {
             continue;
         }
-        for x in 0..rect.w {
-            let px = rect.x + x;
+        for x in 0..w {
+            let px = area.x + x;
             if px < 0 || px >= buf_w {
                 continue;
             }
 
-            let outer = rounded_rect_coverage(x, y, rect.w, rect.h, radius);
+            let outer = rounded_rect_coverage(x, y, w, h, radius);
             if outer == 0 {
                 continue;
             }
-            let inner = rounded_rect_coverage(x - 1, y - 1, rect.w - 2, rect.h - 2, radius - 1);
+            let inner = inner_coverage(x, y, (w, h), radius, line);
             let coverage = outer.saturating_sub(inner);
             if coverage == 0 {
                 continue;
@@ -211,7 +231,7 @@ fn draw_card_border_in_rect(
     }
 }
 
-/// Composite an already-rendered `card_buf` (card_w * card_h * 4 BGRA bytes)
+/// Composite an already-rendered `card_buf` (a BGRA canvas of card_w × card_h)
 /// onto a layer-shell `surface` buffer plus a soft drop shadow. The surface
 /// buffer is sized `card + 2*POPUP_SHADOW_PAD`; the card lands at
 /// `(PAD, PAD)` with the shadow filling the surrounding margin.
@@ -281,15 +301,16 @@ pub fn paint_card_panels_with_shadow(
             true,
         );
     }
+    use niwoe_ui::scale;
     niwoe_ui::composite_card_onto_surface(
         surface,
-        surface_w as usize,
-        surface_h as usize,
+        scale::len(surface_w) as usize,
+        scale::len(surface_h) as usize,
         card_buf,
-        card_w as usize,
-        card_h as usize,
-        pad as usize,
-        pad as usize,
+        scale::len(card_w) as usize,
+        scale::len(card_h) as usize,
+        scale::px(pad) as usize,
+        scale::px(pad) as usize,
     );
 }
 

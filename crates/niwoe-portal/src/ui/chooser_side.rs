@@ -10,7 +10,46 @@ use crate::files::install::Step;
 use crate::files::worker::Job;
 use crate::portal::Answer;
 
+/// A program's icon in `window`, in physical pixels.
+fn app_icon_size(window: &Window) -> u32 {
+    let size = niwoe_tokens::Hub::DEFAULT.app_icon_size as u32;
+    window.dialog.scale.len(size)
+}
+
 impl Ui {
+    /// Ask the worker for the places and the asking program.
+    pub(super) fn ask_setup(&self, window: &Window) {
+        if let Some(worker) = self.worker.as_ref() {
+            worker.send(Job::Setup {
+                window: window.id,
+                app_id: window.app_id.clone(),
+                theme: self.icons.theme(),
+                size: app_icon_size(window),
+            });
+        }
+    }
+
+    /// Window `id` is on an output of another scale.
+    pub(super) fn rescaled(&mut self, id: u32) {
+        let Some(i) = self.windows.iter().position(|w| w.id == id) else {
+            return;
+        };
+        if self.windows[i].rescale() {
+            let w = &self.windows[i];
+            self.ask_setup(w);
+            if w.dialog.chooser.is_some() {
+                self.ask_apps(w);
+            } else if let Some(worker) = self.worker.as_ref() {
+                let d = niwoe_tokens::FileDialog::DEFAULT;
+                for size in [d.list_icon, d.grid_icon] {
+                    let mimes = w.dialog.browser.mimes();
+                    self.icons.want(worker, mimes, w.dialog.scale.len(size));
+                }
+            }
+        }
+        self.draw_dirty();
+    }
+
     /// Ask the worker what to offer in `window`.
     pub(super) fn ask_apps(&self, window: &Window) {
         let (Some(c), Some(worker)) = (window.dialog.chooser.as_deref(), self.worker.as_ref())
@@ -22,7 +61,7 @@ impl Ui {
             mime: c.mime.clone(),
             sent: c.sent.clone(),
             theme: self.icons.theme(),
-            size: niwoe_tokens::Hub::DEFAULT.app_icon_size as u32,
+            size: app_icon_size(window),
         });
     }
 
@@ -49,7 +88,10 @@ impl Ui {
         let mime: std::sync::Arc<str> = std::sync::Arc::from(choices.mime.as_str());
         c.set_data(choices);
         if let Some(worker) = self.worker.as_ref() {
-            let size = niwoe_tokens::FileDialog::DEFAULT.list_icon;
+            let size = w
+                .dialog
+                .scale
+                .len(niwoe_tokens::FileDialog::DEFAULT.list_icon);
             self.icons.want(worker, std::iter::once(&mime), size);
         }
         w.dialog.relayout();

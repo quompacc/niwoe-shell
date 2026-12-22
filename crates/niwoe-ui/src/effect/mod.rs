@@ -9,8 +9,10 @@
 mod border;
 mod dominant_color;
 mod fill;
+mod icon;
 mod image_contain;
 mod image_cover;
+pub use icon::paint_icon;
 pub use image_contain::paint_image_contain;
 mod metro_surface;
 mod radius;
@@ -25,7 +27,7 @@ pub use fill::paint_fill;
 pub use image_cover::{image_cover_transform, paint_image_cover};
 pub use metro_surface::paint_metro_surface;
 pub use radius::rounded_rect_path;
-pub use shadow::{composite_card_onto_surface, draw_soft_shadow};
+pub use shadow::{composite_card_onto_surface, draw_soft_shadow, draw_soft_shadow_px};
 pub use symbol::{symbol_icon, Symbol};
 pub use text::{
     blend_text_sample, clear_ui_font, font_supports_text, measure_text, paint_text, set_ui_font,

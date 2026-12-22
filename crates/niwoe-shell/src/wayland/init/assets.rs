@@ -1,21 +1,33 @@
 use niwoe_config::ThemeConfig;
 
-use crate::{icons::IconCache, panel};
+use crate::{icons::IconCache, output_scale::warm, panel};
 
 pub(in crate::wayland) fn build_icon_cache(
     theme: &ThemeConfig,
     pinned_apps: &[panel::PinnedApp],
 ) -> IconCache {
+    let mut icon_cache = IconCache::new_for_theme(&theme.icons.theme, &theme.colors.text.to_hex());
+    warm_common(&mut icon_cache, pinned_apps);
+    icon_cache
+}
+
+/// The icons the bar needs at once and the pinned programs', for every
+/// scale in use. What is loaded already is left alone.
+pub(in crate::wayland) fn warm_common(
+    icon_cache: &mut IconCache,
+    pinned_apps: &[panel::PinnedApp],
+) {
     let app_icon_size = niwoe_tokens::Panel::DEFAULT.app_icon_size as u32;
     let status_icon_size = niwoe_tokens::Panel::DEFAULT.status_icon_size as u32;
-    let mut icon_cache = IconCache::new_for_theme(&theme.icons.theme, &theme.colors.text.to_hex());
     // Only warm icons needed immediately by the panel and tray. Launcher grid
     // icons remain lazy so SVG decoding cannot delay the first panel frame.
-    icon_cache.warm(
+    warm(
+        icon_cache,
         &["utilities-terminal", "chrome", "firefox", "org.kde.dolphin"],
         app_icon_size,
     );
-    icon_cache.warm(
+    warm(
+        icon_cache,
         &[
             "network-wired-symbolic",
             "network-wired-disconnected-symbolic",
@@ -33,7 +45,8 @@ pub(in crate::wayland) fn build_icon_cache(
         ],
         status_icon_size,
     );
-    icon_cache.warm(
+    warm(
+        icon_cache,
         &[
             "thunderbird",
             "chrome",
@@ -49,7 +62,8 @@ pub(in crate::wayland) fn build_icon_cache(
         ],
         64,
     );
-    icon_cache.warm(
+    warm(
+        icon_cache,
         &[
             "system-shutdown",
             "system-reboot",
@@ -66,11 +80,9 @@ pub(in crate::wayland) fn build_icon_cache(
         .filter(|name| !name.is_empty())
         .collect();
     if !pinned_icons.is_empty() {
-        icon_cache.warm(&pinned_icons, app_icon_size);
-        icon_cache.warm(&pinned_icons, 24);
-        icon_cache.warm(&pinned_icons, 32);
-        icon_cache.warm(&pinned_icons, 48);
+        warm(icon_cache, &pinned_icons, app_icon_size);
+        warm(icon_cache, &pinned_icons, 24);
+        warm(icon_cache, &pinned_icons, 32);
+        warm(icon_cache, &pinned_icons, 48);
     }
-
-    icon_cache
 }

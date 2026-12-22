@@ -15,7 +15,7 @@
 /// at byte 3. The source card has already had `round_buffer_corners` applied,
 /// which scales corner-pixel RGB by coverage — that's the premultiplied form.
 /// Doing straight-alpha here would multiply by alpha again and darken the
-/// AA ring at every rounded corner.
+/// AA ring at every rounded corner. All sizes are physical pixels.
 #[allow(clippy::too_many_arguments)]
 pub fn composite_card_onto_surface(
     dst: &mut [u8],
@@ -70,6 +70,7 @@ fn rounded_box_sdf(px: f32, py: f32, cx: f32, cy: f32, hx: f32, hy: f32, r: f32)
 /// Blend a soft drop shadow of a rounded rect into `buf` (4 bytes/pixel,
 /// premultiplied, alpha at byte 3). The shadow is only painted where pixels
 /// fall *outside* the rounded rect (signed distance > 0), fading over `blur`.
+/// All sizes are logical; `buf` is a canvas of the current scale.
 #[allow(clippy::too_many_arguments)]
 pub fn draw_soft_shadow(
     buf: &mut [u8],
@@ -90,6 +91,47 @@ pub fn draw_soft_shadow(
     // surfaces must pass true so the shadow cannot darken their backdrop.
     clip_inside: bool,
 ) {
+    let scale = crate::scale::current();
+    let caster = crate::scale::rect(crate::Rect {
+        x,
+        y,
+        width: w,
+        height: h,
+    });
+    draw_soft_shadow_px(
+        buf,
+        (
+            scale.len(buf_w.max(0) as u32) as i32,
+            scale.len(buf_h.max(0) as u32) as i32,
+        ),
+        caster,
+        radius * scale.factor(),
+        blur * scale.factor(),
+        alpha,
+        scale.px(offset_y),
+        clip_inside,
+    );
+}
+
+/// [`draw_soft_shadow`] with every size already in physical pixels, for a
+/// caster that is itself a picture.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_soft_shadow_px(
+    buf: &mut [u8],
+    (buf_w, buf_h): (i32, i32),
+    caster: crate::Rect,
+    radius: f32,
+    blur: f32,
+    alpha: f32,
+    offset_y: i32,
+    clip_inside: bool,
+) {
+    let crate::Rect {
+        x,
+        y,
+        width: w,
+        height: h,
+    } = caster;
     if w <= 0 || h <= 0 || blur <= 0.0 || alpha <= 0.0 {
         return;
     }
@@ -107,8 +149,16 @@ pub fn draw_soft_shadow(
     let y0 = (sy - pad).max(0);
     let x1 = (x + w + pad).min(buf_w);
     let y1 = (sy + h + pad).min(buf_h);
+    // Rows between the corners: everything between the side edges is the
+    // element's own, nothing to compute there (most of a large card).
+    let corner = radius.ceil() as i32 + 1;
     for py in y0..y1 {
-        for px in x0..x1 {
+        let own = if clip_inside && w > 2 && py > y + corner && py < y + h - corner {
+            (x + 1).max(x0)..(x + w - 1).min(x1)
+        } else {
+            x0..x0
+        };
+        for px in (x0..own.start).chain(own.end..x1) {
             if clip_inside {
                 // Discard inside the actual (un-offset) element; coverage
                 // still comes from the drop-shifted SDF below, so the shadow

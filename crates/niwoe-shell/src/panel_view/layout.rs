@@ -140,8 +140,10 @@ fn left_island(
         let workspace = entry.map_or(position, |entry| entry.workspace);
         let icon = entry
             .and_then(|entry| entry.icon.as_deref())
-            .and_then(|name| icon_cache.lookup(name, PanelTokens::DEFAULT.tab_icon_size as u32))
-            .and_then(icon_image_to_pixmap);
+            .and_then(|name| {
+                let size = PanelTokens::DEFAULT.tab_icon_size as u32;
+                crate::output_scale::icon(icon_cache, name, size)
+            });
         used += WorkspaceTab::slot_width(workspace, icon.is_some());
         pills.push(Box::new(WorkspaceTab {
             workspace,
@@ -286,8 +288,7 @@ fn right_island(
                     let icon = item
                         .icon_name
                         .as_deref()
-                        .and_then(|name| icon_cache.lookup(name, STATUS_ICON_SIZE))
-                        .and_then(icon_image_to_pixmap)
+                        .and_then(|name| crate::output_scale::icon(icon_cache, name, STATUS_ICON_SIZE))
                         .map(|mut icon| {
                             tint_pixmap_premul(&mut icon, text);
                             icon

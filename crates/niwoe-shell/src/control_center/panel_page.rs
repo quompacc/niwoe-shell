@@ -253,9 +253,10 @@ pub(crate) fn draw(
         p.text_dim,
     );
     if let Some(preview) = preview {
+        // The preview is a draw of the bar at this scale.
         pm.draw_pixmap(
-            x,
-            preview_y(),
+            niwoe_ui::scale::px(x),
+            niwoe_ui::scale::px(preview_y()),
             preview.as_ref(),
             &tiny_skia::PixmapPaint::default(),
             tiny_skia::Transform::identity(),

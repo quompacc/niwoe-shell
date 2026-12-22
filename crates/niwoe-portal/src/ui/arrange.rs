@@ -36,6 +36,7 @@ pub fn new_folder_width() -> f32 {
 impl Dialog {
     /// Lay out everything that depends on the listing, size and texts.
     pub fn relayout(&mut self) {
+        let _scale = niwoe_ui::scale::enter(self.scale);
         if let Some(c) = self.chooser.as_deref_mut() {
             c.write_lines(self.app.as_ref().map(|a| a.name.as_str()));
             c.place(self.layout.width, self.layout.height);
