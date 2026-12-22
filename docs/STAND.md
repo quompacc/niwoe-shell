@@ -3,6 +3,21 @@
 Stand: 22.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Farben inaktiver Fenster, Symbole im Store (22.12.2026, Version 0.5.6)
+
+Beim Aufnehmen der Videos in 4K gefunden und behoben, in einer Wegwerf-VM
+gesehen (außer wo genannt), nicht auf echter Hardware:
+
+- **Inaktive GTK-3-Fenster** (Thunar) wurden neutralgrau, jetzt behalten sie
+  unsere Farben. GTK 4 ohne libadwaita ebenso, das ist nur gebaut.
+- **niris Übersicht** hat unseren dunklen Grund statt Grau.
+- **Fenster, die Aufmerksamkeit wollen,** bekommen unsere Warnfarbe statt
+  niris Dunkelrot (Konfiguration gesehen, Rahmen selbst nicht).
+- **HandBrake und Loupe im Store:** SVG mit eingebettetem Bild wird beim
+  Bauen des Katalogs als PNG gezeichnet.
+- **Gebaut, nicht veröffentlicht.** Öffentlich ist 0.5.5.
+- **Vorstellungsfilm** mit Konzept und Musik: niwoe-os `VIDEOS.md`.
+
 ## Snapshots in Oberfläche und Startmenü (22.12.2026, Version 0.5.5)
 
 Entscheidung des Nutzers: Rückkehr auch über die Oberfläche und das Startmenü.
