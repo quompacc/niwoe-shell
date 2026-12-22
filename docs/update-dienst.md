@@ -37,6 +37,8 @@ Objekt `/org/niwoe/Packages1` auf dem Systembus.
 | `Cancel()` | `b` – angenommen | Auftraggeber selbst, sonst die Aktion des Auftrags |
 | `GetState()` | `(s operation, s phase, b cancellable)` | keins |
 | `SnapshotSupport()` | `(b btrfs, s fs)` | keins |
+| `Snapshots()` | `(a(sx) Name und Zeit, neueste zuerst; b wartet auf Neustart)` | keins |
+| `Rollback(s name)` | sofort; Ergebnis per Signal, Wirkung `restart` | `rollback` |
 
 `CheckUpdates` führt Pakete, die ein früherer Lauf unkonfiguriert
 zurückließ, mit der Aktion `configure` auf (installiert = neu); das nächste
@@ -51,7 +53,7 @@ die Shell nimmt sie nur vom eindeutigen Busnamen an, der
 
 Phasen: `refreshing`, `resolving`, `snapshot`, `self-update`,
 `downloading`, `unpacking`, `configuring`, `removing`, `reconfiguring`,
-`idle`. Abbrechbar (`cancellable = true`) sind nur `refreshing`,
+`restoring`, `idle`. Abbrechbar (`cancellable = true`) sind nur `refreshing`,
 `resolving`, `snapshot`, `self-update` (bis zu seiner Transaktion) und das
 vorgezogene `downloading`. Sobald die Transaktion beginnt, meldet der
 Dienst `unpacking` bzw. `removing` mit `false`, und alles danach bleibt
@@ -63,7 +65,7 @@ Fehlercodes (die Shell übersetzt sie in deutsche Sätze,
 `kernel-not-ready`, `not-installed`,
 `configure-failed`, `not-found`, `unresolved`, `conflict`, `protected`,
 `snapshot-failed`, `cancelled`, `timeout`, `transaction-failed`,
-`internal`, `up-to-date`. Ungültige Namen lehnt der Dienst als D-Bus-Fehler
+`restart-first`, `no-snapshot`, `rollback-failed`, `internal`, `up-to-date`. Ungültige Namen lehnt der Dienst als D-Bus-Fehler
 `InvalidArgs` ab. Die Shell ergänzt `no-service`, `service-lost` und
 `no-bus`.
 
@@ -75,6 +77,7 @@ Fehlercodes (die Shell übersetzt sie in deutsche Sätze,
 | `org.niwoe.packages.update` | `auth_admin_keep` | `auth_admin` | Ändert das System als root. Ein Admin bestätigt mit Passwort; „keep“ (vom Nutzer so bestätigt) erspart beim Nachfassen innerhalb weniger Minuten eine zweite Frage. |
 | `org.niwoe.packages.install` | `auth_admin_keep` | `auth_admin` | Wie `update`: neue Software als root ins System. |
 | `org.niwoe.packages.remove` | `auth_admin` | `auth_admin` | Kann Teile des Systems entfernen; fragt deshalb jedes Mal, mit den Namen. |
+| `org.niwoe.packages.rollback` | `auth_admin` | `auth_admin` | Setzt das ganze System zurück; fragt jedes Mal, mit dem Zeitpunkt. |
 
 Die Prüfung läuft über `CheckAuthorization` mit dem Subjekt
 `system-bus-name` (eindeutiger Busname des Aufrufers), nie über eine PID.
@@ -275,7 +278,17 @@ der polkit-Antwort die Auftragsnummer). Eine Panik im Auftrag endet mit
 
 ## Zurück zu einem Snapshot
 
-`niwoe-rollback` (Paket `niwoe-pkgd`, Skript `system/pkgd/niwoe-rollback`):
+Drei Wege, ein Skript (`system/pkgd/niwoe-rollback`, Paket `niwoe-pkgd`):
+
+- **Oberfläche:** Einstellungen → System → Wiederherstellung. Fragt nach,
+  verlangt das Administrator-Passwort, danach „Neu starten“. Bis zum
+  Neustart lehnt der Dienst jede Änderung ab (`restart-first`): Sie ginge
+  verloren, weil noch das beiseitegelegte System läuft.
+- **Startmenü:** „Einen Snapshot wiederherstellen“. Kommt nach einem
+  gescheiterten Start von selbst, sonst mit Esc beim Einschalten. Ohne
+  Passwort, außer dem der Verschlüsselung (wer am Startmenü sitzt, kann auch
+  sonst alles ändern).
+- **Terminal:**
 
 ```sh
 sudo niwoe-rollback                  # Snapshots mit Zeit und Anlass
@@ -283,9 +296,7 @@ sudo niwoe-rollback NAME             # zurück, danach neu starten
 sudo niwoe-rollback --aufraeumen     # beiseitegelegte Systeme löschen
 ```
 
-**Startet das System nicht mehr:** Zuerst im Startmenü (Esc beim Start)
-unter „Advanced options“ den älteren Kernel versuchen. Sonst vom
-NIWOE-Stick starten und im Terminal:
+**Hilft auch das Startmenü nicht:** vom NIWOE-Stick starten und im Terminal:
 
 ```sh
 lsblk -f                             # Systempartition suchen (btrfs)
@@ -299,7 +310,19 @@ Verschlüsselt ist das Gerät danach `/dev/mapper/niwoe`.
 - `/home`, `/var/log` und `/var/cache` sind eigene Subvolumes und bleiben.
   Programme, `/etc` und Passwörter sind danach wie damals.
 - Der Snapshot bleibt unverändert; das bisherige System heißt
-  `@vorher-DATUM` und belegt Platz, bis man aufräumt.
+  `@vorher-DATUM` und belegt Platz. Ist es älter als 14 Tage, löscht es das
+  nächste erfolgreiche Update.
+- **So arbeitet der Eintrag im Startmenü:** `niwoe-rollback --startmenue`
+  schreibt `/boot/grub/niwoe-snapshots.cfg` (eingebunden von
+  `/etc/grub.d/42_niwoe_snapshots`) und eine kleine zweite Initramfs
+  `/boot/niwoe-rollback.img` mit Skript und dracut-Hook. Der Eintrag startet
+  einen vorhandenen Kernel mit `niwoe.rollback=NAME`; der Hook führt das
+  Skript mit den Programmen des Snapshots aus, bevor das System eingehängt
+  ist, und startet neu. Die normale Initramfs bleibt unverändert. Misslingt
+  es, steht der Grund 20 s auf dem Schirm, dann startet das bisherige System.
+  Erneuert nach jeder Paketänderung über den Dienst und durch die
+  Kernel-Hooks `60-niwoe-rollback`. Änderungen mit `xbps-install` im Terminal
+  legen keinen Snapshot an, daran ändert sich nichts.
 - **Eigenes `/boot` (verschlüsselt):** liegt nicht im Snapshot. Ein neuerer
   Kernel, dessen Module dem Snapshot fehlen, startet zwar, findet aber keine
   Treiber und bleibt in der Notfall-Shell stehen (in der VM gesehen). Der
@@ -311,7 +334,12 @@ Verschlüsselt ist das Gerät danach `/dev/mapper/niwoe`.
   vom Live-System (dort ohne `libc` und runit), je unverschlüsselt und
   verschlüsselt. Danach Start, `xbps-pkgdb -a` sauber, Dateien in `/home`
   unverändert. Nicht auf echter Hardware.
-- Offen: kein Weg über die Oberfläche und kein eigener Eintrag im Startmenü.
+- Oberfläche und Startmenü (0.5.5), geprüft am 22.12.2026 in denselben VMs,
+  unverschlüsselt und verschlüsselt: Rückkehr über die Einstellungen;
+  Rückkehr über das Startmenü mit Kernel 7.4 → 6.18; System ohne `libc`, bash
+  und runit (startet nachweislich nicht mehr) allein über das Startmenü
+  gerettet; Eintrag ohne passenden Snapshot startet das alte System. Nicht
+  auf echter Hardware.
 
 ## Bedrohungsmodell
 
@@ -322,6 +350,7 @@ Verschlüsselt ist das Gerät danach `/dev/mapper/niwoe`.
 | Benutzer der aktiven Sitzung ohne Admin-Passwort | kann durch wiederholtes Suchen den einzigen Auftragsplatz belegen, so dass ein Update `busy` bekommt | Suchen ist zeitlich begrenzt (10 + 5 min); keine Änderung am System. Nicht weiter begrenzt (offen) |
 | Böswilliger lokaler Benutzer ohne Admin-Passwort | `GetState`, `SnapshotSupport` aufrufen und die Rundsende-Signale mitlesen (Phase, Fortschritt, Protokollzeilen, Ergebnis mit Paketnamen und Snapshot-Name) | keine Änderung am System; ssh und inaktive Sitzungen dürfen nicht einmal suchen. Die Signale sind bewusst nicht geheim: Paketnamen und Versionen eines Systems gelten nicht als vertraulich |
 | Lokaler Benutzer, der der Shell gefälschte Signale schickt (`Finished(true,…)`, `Phase("idle")`, riesige `Log`) | nichts | die Shell nimmt Signale nur vom eindeutigen Busnamen des Dienstes; Texte gekürzt (1024 bzw. 128 Zeichen, ohne Steuerzeichen), höchstens 4096 Namen, 200 Protokollzeilen |
+| Zurückkehren über `Rollback` | nur auf einen vorhandenen, eigenen Snapshot, mit Admin-Passwort | eigene polkit-Aktion, fragt jedes Mal; der Name muss in der Liste stehen, bevor ihn das Skript bekommt |
 | Manipulierte Paketnamen (`-y`, `--rootdir=…`, `a;b`, `../x`, Pfade, Dateinamen `*.xbps`, `foo-1.0_1`) | nichts | strenge Namensprüfung vor polkit, Namen nach `--`, keine Shell, feste Programme und Umgebung |
 | Store, der Teile des Grundsystems entfernen oder ersetzen will (auch über `-R`, virtuelle Namen) | nichts | Schutzliste gegen den Plan, vor dem Snapshot |
 | Fremder Prozess, der den Busnamen übernehmen will | nichts | Bus-Regel: nur root besitzt `org.niwoe.Packages1` (im Container geprüft) |

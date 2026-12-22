@@ -412,7 +412,11 @@ GRUB (`system/grub/`):
   auf 1, sobald der Login erreicht ist. Das ist Fedoras Verfahren ohne
   Fedoras GRUB-Patches (die stecken dort in `00_header`/`10_linux`); es
   braucht nur `save_env`, also grubenv auf ext4 oder vfat, nicht auf
-  btrfs, LVM, RAID oder verschlüsseltem `/boot`. In der VM gesehen: ohne
+  btrfs, LVM, RAID oder verschlüsseltem `/boot`. Liegt `/boot` auf Btrfs
+  (unverschlüsselte Installation), führt der greetd-Dienst das Kennzeichen
+  deshalb in `EFI/NIWOE/grubenv` auf der EFI-Partition; bis 0.5.4 blieb das
+  Menü dort nach einem gescheiterten Start verborgen. Mit BIOS statt UEFI
+  gilt das weiter: Esc beim Einschalten. In der VM gesehen: ohne
   Kennzeichen Menü mit Countdown, mit Kennzeichen kein Menü. Kriterium ist
   „Login erreicht“, nicht wie bei Fedora „zwei Minuten angemeldet“.
 - Keine Texte: Void-GRUB schreibt immer „Loading Linux …“ und „Loading

@@ -3,6 +3,23 @@
 Stand: 22.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Snapshots in Oberfläche und Startmenü (22.12.2026, Version 0.5.5)
+
+Entscheidung des Nutzers: Rückkehr auch über die Oberfläche und das Startmenü.
+
+- **Neu:** Einstellungen → System → Wiederherstellung; „Einen Snapshot
+  wiederherstellen“ im Startmenü; beiseitegelegte Systeme verschwinden nach 14
+  Tagen. Aufbau und Prüfungen: `docs/update-dienst.md`.
+- **Dabei gefunden und behoben:** Unverschlüsselt kam das Startmenü nach einem
+  gescheiterten Start nie von selbst (GRUB kann nicht auf Btrfs schreiben).
+  Das Kennzeichen liegt jetzt auf der EFI-Partition. Ohne UEFI bleibt es bei
+  Esc.
+- In zwei Wegwerf-VMs geprüft, auch mit zerstörtem System. **Nicht auf echter
+  Hardware.**
+- **Videos, entschieden:** keine Sprache, deutscher Text im Bild, englische
+  Untertitel bei YouTube, eigenes Aufnahmewerkzeug (niwoe-os `VIDEOS.md`).
+- **Nächster Schritt:** Update auf der SSD des Nutzers, Probeaufnahme.
+
 ## Zurück zu einem Snapshot, Videos mit 60 Bildern (22.12.2026, Version 0.5.4)
 
 - **Fund der Probe:** Snapshots gab es, aber keinen Weg zurück. Von Hand
@@ -17,8 +34,6 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 - **ISO** vom 22.12.2026 mit 0.5.4: in der VM installiert und gestartet.
 - **Nächster Schritt:** Probeaufnahme auf der SSD des Nutzers, dann Videos
   (Konzept in niwoe-os `VIDEOS.md`).
-- **Offen, Entscheidung des Nutzers:** Rückkehr auch über die Oberfläche und als
-  Eintrag im Startmenü.
 
 ## Öffentliche Paketquelle (22.12.2026, Version 0.5.3)
 
