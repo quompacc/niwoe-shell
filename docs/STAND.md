@@ -16,6 +16,8 @@ Entscheidung des Nutzers: Rückkehr auch über die Oberfläche und das Startmen�
   Esc.
 - In zwei Wegwerf-VMs geprüft, auch mit zerstörtem System. **Nicht auf echter
   Hardware.**
+- **Veröffentlicht** als 0.5.5 (öffentliche Quelle abgefragt). Neue ISO vom
+  22.12.2026 (`45465cf6…`) in der VM installiert und geprüft.
 - **Videos, entschieden:** keine Sprache, deutscher Text im Bild, englische
   Untertitel bei YouTube, eigenes Aufnahmewerkzeug (niwoe-os `VIDEOS.md`).
 - **Nächster Schritt:** Update auf der SSD des Nutzers, Probeaufnahme.
