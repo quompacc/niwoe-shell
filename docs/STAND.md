@@ -288,8 +288,17 @@ neuesten Kernel zur Wahl anbietet, entscheidet der Nutzer.
 
 Geprüft sind die Korrekturen mit Tests, nicht auf echter Hardware.
 
-**Nächster Schritt:** neue ISO mit allen Korrekturen, dann Live-Test vom
-Ventoy-Stick des Nutzers, dann Installation auf der USB-SSD.
+**Neue ISO vom 22.12.2026** (`niwoe-os` `630b760`, Shell `e7c0c6a`):
+`niwoe-os/out/niwoe-20261222-x86_64.iso`, SHA-256 `1fd95e58…992b1615`; sie
+ersetzt die gleichnamige vom Vormittag. In VMs abgenommen: Klickweg mit
+fremder Platte (danach bitgleich), Ventoy, verschlüsselt auf USB, Kernel-Paket
+neu eingespielt samt Aufräumen und Neustart, Start mit `linux7.4` und
+gebautem NVIDIA-Modul; mit der ISO davor: BIOS von Hand, „Freier Treiber“,
+zwei 4K-Ausgänge. Nicht geprüft: echte Hardware, NVIDIA an einer echten
+Karte, echtes Windows, Rückkehr zu einem Snapshot.
+
+**Nächster Schritt:** Live-Test vom Ventoy-Stick des Nutzers, dann
+Installation auf der USB-SSD.
 
 Reihenfolge: ISO und Installation in der VM; scharfe Darstellung und mehrere
 Monitore (Zweig `hidpi`); gezielter Audit des Neuen seit dem 19.12.2026;
