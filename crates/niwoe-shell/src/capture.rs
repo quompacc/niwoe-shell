@@ -9,6 +9,7 @@
 //! children are watched through a pidfd, not polled; the only timer is
 //! the recording's second, and only while it runs.
 
+use niwoe_i18n::t;
 use std::io::Read;
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
@@ -197,13 +198,17 @@ impl NiwoeShell {
                 if self.niri_screenshot() {
                     return Ok(());
                 }
-                return Err(format!("{TOOL} nicht gestartet: {error}"));
+                return Err(t!(
+                    "{tool} did not start: {error}",
+                    tool = TOOL,
+                    error = error
+                ));
             }
         };
         let Some(stdout) = child.stdout.take() else {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("Keine Verbindung zum Werkzeug".into());
+            return Err(t!("No connection to the tool").into());
         };
         set_nonblocking(&stdout);
         let pid = child.id();
@@ -265,7 +270,7 @@ impl NiwoeShell {
         let line = text.lines().next().unwrap_or("");
         let outcome = Outcome::parse(line).unwrap_or_else(|| {
             tracing::warn!(line, "the screenshot tool gave no result");
-            Outcome::Failed("Das Werkzeug hat keine Antwort gegeben".into())
+            Outcome::Failed(t!("The tool gave no answer").into())
         });
         self.outcome(outcome);
     }
@@ -297,7 +302,7 @@ impl NiwoeShell {
         match outcome {
             Outcome::Cancelled => {}
             Outcome::Failed(error) => {
-                self.shell_notice(&qh, ("Bildschirmfoto fehlgeschlagen", &error));
+                self.shell_notice(&qh, (t!("Screenshot failed"), &error));
             }
             Outcome::Photo {
                 what,
@@ -308,7 +313,7 @@ impl NiwoeShell {
             } => {
                 let body = photo_body(clipboard, &path);
                 let app = format!("{} · {width} × {height}", what.label());
-                let text = (app.as_str(), "Bildschirmfoto aufgenommen", body.as_str());
+                let text = (app.as_str(), t!("Screenshot taken"), body.as_str());
                 self.file_notice(&qh, text, path, true);
             }
             Outcome::Video {
@@ -336,7 +341,10 @@ impl NiwoeShell {
         let Some(stamp) = screenshot::Stamp::now() else {
             self.shell_notice(
                 qh,
-                ("Aufnahme nicht gestartet", "Die Uhrzeit ist nicht lesbar."),
+                (
+                    t!("Recording not started"),
+                    t!("The time could not be read."),
+                ),
             );
             return;
         };
@@ -344,7 +352,7 @@ impl NiwoeShell {
         if let Some(dir) = path.parent() {
             if let Err(error) = std::fs::create_dir_all(dir) {
                 let body = format!("{}: {error}", dir.display());
-                self.shell_notice(qh, ("Aufnahme nicht gestartet", &body));
+                self.shell_notice(qh, (t!("Recording not started"), &body));
                 return;
             }
         }
@@ -374,15 +382,15 @@ impl NiwoeShell {
                 self.shell_notice(
                     qh,
                     (
-                        "wf-recorder ist nicht installiert",
-                        "Bildschirmvideos brauchen das Paket wf-recorder.",
+                        t!("wf-recorder is not installed"),
+                        t!("Screen recordings need the package wf-recorder."),
                     ),
                 );
                 return;
             }
             Err(error) => {
                 let body = format!("wf-recorder: {error}");
-                self.shell_notice(qh, ("Aufnahme nicht gestartet", &body));
+                self.shell_notice(qh, (t!("Recording not started"), &body));
                 return;
             }
         };
@@ -437,7 +445,7 @@ impl NiwoeShell {
             let seconds = end.saturating_duration_since(recording.started).as_secs();
             let app = format!("Video · {}:{:02}", seconds / 60, seconds % 60);
             let body = home_relative(&recording.path);
-            let text = (app.as_str(), "Bildschirmvideo gespeichert", body.as_str());
+            let text = (app.as_str(), t!("Screen recording saved"), body.as_str());
             self.file_notice(&qh, text, recording.path.clone(), false);
         } else if recording.job.encoder == Encoder::Nvidia
             && !recording.stopping
@@ -458,8 +466,8 @@ impl NiwoeShell {
             self.shell_notice(
                 &qh,
                 (
-                    "Aufnahme fehlgeschlagen",
-                    "wf-recorder hat beendet, ohne ein Video zu schreiben. Details im Protokoll der Shell.",
+                    t!("Recording failed"),
+                    t!("wf-recorder ended without writing a video. Details are in the shell's log."),
                 ),
             );
         }
@@ -470,7 +478,7 @@ impl NiwoeShell {
 fn photo_body(clipboard: bool, path: &std::path::Path) -> String {
     let place = home_relative(path);
     if clipboard {
-        format!("In die Zwischenablage kopiert\n{place}")
+        format!("{}\n{place}", t!("Copied to the clipboard"))
     } else {
         place
     }

@@ -4,6 +4,7 @@
 //! `$XDG_RUNTIME_DIR/niwoe/shell.sock`. The listener sits in the calloop
 //! event loop, so nothing wakes up until a command arrives.
 
+use niwoe_i18n::t;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
@@ -134,7 +135,7 @@ fn read_command(stream: &mut UnixStream) -> Result<Command, String> {
     while used < buffer.len() && !buffer[..used].contains(&b'\n') {
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
-            return Err("Befehl kam nicht rechtzeitig".into());
+            return Err(t!("The command did not arrive in time").into());
         }
         stream
             .set_read_timeout(Some(left))
@@ -145,11 +146,11 @@ fn read_command(stream: &mut UnixStream) -> Result<Command, String> {
             Err(e) => return Err(format!("Befehl nicht lesbar: {e}")),
         }
     }
-    let line = std::str::from_utf8(&buffer[..used]).map_err(|_| "Befehl ist kein UTF-8")?;
+    let line = std::str::from_utf8(&buffer[..used]).map_err(|_| t!("The command is not UTF-8"))?;
     let line = line
         .split_once('\n')
         .map(|(line, _)| line)
-        .ok_or("Befehl zu lang oder ohne Zeilenende")?;
+        .ok_or(t!("The command is too long or has no line end"))?;
     Command::parse(line.split_whitespace())
 }
 
@@ -167,7 +168,7 @@ impl NiwoeShell {
             Command::Volume(change) => self.change_volume(change)?,
             Command::Lock => {
                 if !self.lock_session() {
-                    return Err("niwoe-lock konnte nicht gestartet werden".into());
+                    return Err(t!("niwoe-lock could not be started").into());
                 }
             }
             Command::Launch(target) => self.launch_default_app(
@@ -196,7 +197,7 @@ impl NiwoeShell {
     fn change_volume(&mut self, change: VolumeChange) -> Result<(), String> {
         let current = crate::audio::AudioSnapshot::poll()
             .default_output
-            .ok_or("Kein Audioausgang")?
+            .ok_or(t!("No audio output"))?
             .volume_percent
             .unwrap_or(50);
         match change {

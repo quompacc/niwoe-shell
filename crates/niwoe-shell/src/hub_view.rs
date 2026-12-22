@@ -11,6 +11,7 @@ use crate::panel::PinnedApp;
 use crate::settings_view::SettingsCategory;
 use crate::sysinfo::hardware::Part;
 use crate::wayland::WindowInfo;
+use niwoe_i18n::{mark, t, tr};
 use niwoe_tokens::{Controls, Hub, Typography};
 use niwoe_ui::{
     effect::{measure_text, paint_icon, truncate_to_fit, Symbol},
@@ -37,7 +38,7 @@ pub(crate) struct HubInput<'a> {
     pub icons: &'a crate::icons::IconCache,
     pub selected: Option<usize>,
     pub hovered: Option<usize>,
-    /// Searching or "Alle Programme": the result list is shown.
+    /// Searching or t!("All apps"): the result list is shown.
     pub searching: bool,
     pub query: &'a str,
     pub results: &'a [ResultRow],
@@ -138,20 +139,20 @@ pub(crate) fn layout(width: u32) -> Layout {
     };
     let settings_label = full_label(settings_y);
     let device_label = full_label(device_y);
-    let all_settings = link(settings_label, ALL_SETTINGS);
+    let all_settings = link(settings_label, tr(ALL_SETTINGS));
     let shortcuts_link = Rect {
         x: all_settings.x
             - niwoe_tokens::Spacing::DEFAULT.xl
-            - measure_text(SHORTCUTS, BODY - 1.0).0,
-        width: measure_text(SHORTCUTS, BODY - 1.0).0,
+            - measure_text(tr(SHORTCUTS), BODY - 1.0).0,
+        width: measure_text(tr(SHORTCUTS), BODY - 1.0).0,
         ..all_settings
     };
     Layout {
         search,
-        all_apps: link(apps_label, ALL_APPS),
+        all_apps: link(apps_label, tr(ALL_APPS)),
         apps_label,
         tiles,
-        all_windows: link(windows_label, ALL_WINDOWS),
+        all_windows: link(windows_label, tr(ALL_WINDOWS)),
         windows_label,
         rows,
         store_card,
@@ -169,12 +170,12 @@ pub(crate) fn layout(width: u32) -> Layout {
     }
 }
 
-const ALL_APPS: &str = "Alle Programme ›";
+const ALL_APPS: &str = mark!("All apps ›");
 /// The store card's title.
-const STORE: &str = "Store";
-const ALL_WINDOWS: &str = "Alle anzeigen ›";
-const ALL_SETTINGS: &str = "Alle Einstellungen ›";
-const SHORTCUTS: &str = "Tastenkürzel ›";
+const STORE: &str = mark!("Store");
+const ALL_WINDOWS: &str = mark!("Show all ›");
+const ALL_SETTINGS: &str = mark!("All settings ›");
+const SHORTCUTS: &str = mark!("Shortcuts ›");
 
 /// The links beside the settings heading, in keyboard order after the
 /// settings row: the shortcuts, then all settings.
@@ -284,14 +285,14 @@ pub(crate) fn draw_hub(
 fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, ink: &Ink) {
     // Esc leaves a listing for the Hub at rest, with or without a query.
     let hint = if input.searching {
-        "Esc zurück"
+        t!("Esc back")
     } else {
-        "Super + Leertaste"
+        t!("Super + Space")
     };
     let placeholder = if input.searching {
-        "Alle Programme"
+        t!("All apps")
     } else {
-        "Programme, Fenster und Einstellungen suchen"
+        t!("Search apps, windows and settings")
     };
     crate::glass_kit::search_pill(pm, rect, ink, input.query, placeholder, hint);
 }
@@ -351,13 +352,13 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
     let (tiles, rows) = (order.tiles, order.rows);
     let marked = |i: usize| input.selected == Some(i) || input.hovered == Some(i);
 
-    section_label(pm, l.apps_label, "Programme", ink);
+    section_label(pm, l.apps_label, t!("Apps"), ink);
     if marked(order.all_apps()) {
         fill(pm, link_area(l.all_apps), ink.selected, H.row_radius);
     }
     text_at(
         pm,
-        ALL_APPS,
+        tr(ALL_APPS),
         l.all_apps.x,
         l.all_apps,
         BODY - 1.0,
@@ -380,7 +381,7 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
     section_label(
         pm,
         l.windows_label,
-        &format!("Offene Fenster · {count}"),
+        &t!("Open windows · {count}", count = count),
         ink,
     );
     if let Some(index) = order.all_windows() {
@@ -389,7 +390,7 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         }
         text_at(
             pm,
-            ALL_WINDOWS,
+            tr(ALL_WINDOWS),
             l.all_windows.x,
             l.all_windows,
             BODY - 1.0,
@@ -437,7 +438,7 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
     if count == 0 {
         text_at(
             pm,
-            "Keine offenen Fenster",
+            t!("No open windows"),
             l.rows[0].x + GAP,
             l.rows[0],
             BODY - 1.0,
@@ -453,10 +454,10 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         ink,
     );
 
-    section_label(pm, l.settings_label, "Einstellungen", ink);
+    section_label(pm, l.settings_label, t!("Settings"), ink);
     for (i, (rect, label)) in [
-        (l.shortcuts_link, SHORTCUTS),
-        (l.all_settings, ALL_SETTINGS),
+        (l.shortcuts_link, tr(SHORTCUTS)),
+        (l.all_settings, tr(ALL_SETTINGS)),
     ]
     .into_iter()
     .enumerate()
@@ -470,12 +471,12 @@ fn draw_rest(pm: &mut PixmapMut<'_>, l: &Layout, input: &HubInput<'_>, ink: &Ink
         draw_chip(pm, *rect, marked(order.chip(i)), page, ink);
     }
 
-    section_label(pm, l.device_label, "Dieses Gerät", ink);
+    section_label(pm, l.device_label, t!("This device"), ink);
     device::draw_device(pm, l.device, input.hardware, ink);
 }
 
 /// The store's entry: a card in the accent's soft tint with the bag in a
-/// cushion, "Store" over a note, and an arrow that it leads somewhere.
+/// cushion, mark!("Store") over a note, and an arrow that it leads somewhere.
 fn draw_store_card(pm: &mut PixmapMut<'_>, rect: Rect, marked: bool, note: &str, ink: &Ink) {
     fill(pm, rect, ink.accent_soft, H.tile_radius);
     if marked {
@@ -516,7 +517,7 @@ fn draw_store_card(pm: &mut PixmapMut<'_>, rect: Rect, marked: bool, note: &str,
         height: side / 2,
         ..rect
     };
-    text_at(pm, STORE, x, half, BODY, ink.text);
+    text_at(pm, tr(STORE), x, half, BODY, ink.text);
     let note = truncate_to_fit(note, arrow_x - GAP - x, CAPTION);
     let lower = Rect {
         y: cushion.y + side / 2,

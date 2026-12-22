@@ -4,6 +4,7 @@
 //! The surface is as wide as a card and tall enough for the history; only
 //! the cards are painted, blurred and take input.
 
+use niwoe_i18n::t;
 use std::time::Instant;
 
 use niwoe_config::{ThemeConfig, ThemeSurface};
@@ -185,7 +186,7 @@ fn paint_toast(
         HEADER,
         width - T.close_size,
         &n.app,
-        "jetzt",
+        t!("now"),
         theme,
     );
     let close = close_button(
@@ -284,7 +285,7 @@ fn meta_line(
     theme: &Theme,
 ) {
     let app = if app.trim().is_empty() {
-        "System"
+        t!("System")
     } else {
         app.trim()
     };
@@ -376,10 +377,10 @@ fn wrap_two(text: &str, width: i32, size: f32) -> (String, String) {
 fn relative_time(at: Instant, now: Instant) -> String {
     let minutes = now.saturating_duration_since(at).as_secs() / 60;
     match minutes {
-        0 => "jetzt".to_owned(),
-        1..=59 => format!("vor {minutes} Min."),
-        60..=1439 => format!("vor {} Std.", minutes / 60),
-        _ => format!("vor {} Tg.", minutes / 1440),
+        0 => t!("now").to_owned(),
+        1..=59 => t!("{count} min ago", count = minutes),
+        60..=1439 => t!("{count} h ago", count = minutes / 60),
+        _ => t!("{count} d ago", count = minutes / 1440),
     }
 }
 

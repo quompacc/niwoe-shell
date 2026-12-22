@@ -3,10 +3,11 @@
 //! size, centered by its anchor, so everything is drawn at the origin. The
 //! shell opens it when the user picks a secured network (from the network tray
 //! popup or the Settings network page); the typed password lives in
-//! `wifi_password_input` and is shown masked. Enter / "Verbinden" connects,
-//! Esc / "Abbrechen" cancels.
+//! `wifi_password_input` and is shown masked. Enter / t!("Connect") connects,
+//! Esc / t!("Cancel") cancels.
 
 use niwoe_config::{ThemeConfig, ThemeSurface};
+use niwoe_i18n::t;
 use niwoe_tokens::Interaction;
 use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
@@ -129,7 +130,7 @@ pub(crate) fn draw_wifi_password_modal(
     // Title + the SSID being joined.
     paint_text(
         &mut pm.as_mut(),
-        "Mit WLAN verbinden",
+        t!("Connect to Wi-Fi"),
         PAD_X,
         46,
         17.0,
@@ -147,7 +148,7 @@ pub(crate) fn draw_wifi_password_modal(
     if password_len == 0 {
         paint_text(
             &mut pm.as_mut(),
-            "Passwort",
+            t!("Password"),
             field.x + 12,
             field.y + 26,
             13.5,
@@ -186,7 +187,7 @@ pub(crate) fn draw_wifi_password_modal(
     }
     paint_text(
         &mut pm.as_mut(),
-        "Abbrechen",
+        t!("Cancel"),
         cancel.x + 50,
         cancel.y + 28,
         13.5,
@@ -194,7 +195,7 @@ pub(crate) fn draw_wifi_password_modal(
     );
     paint_text(
         &mut pm.as_mut(),
-        "Verbinden",
+        t!("Connect"),
         connect.x + 52,
         connect.y + 28,
         13.5,

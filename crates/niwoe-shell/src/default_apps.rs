@@ -45,15 +45,15 @@ impl DefaultAppCategory {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::WebBrowser => "Web-Browser",
-            Self::Email => "E-Mail",
-            Self::FileManager => "Dateimanager",
-            Self::TextEditor => "Texteditor",
-            Self::ImageViewer => "Bildbetrachter",
-            Self::VideoPlayer => "Videoplayer",
-            Self::AudioPlayer => "Audioplayer",
+            Self::WebBrowser => t!("Web browser"),
+            Self::Email => t!("Email"),
+            Self::FileManager => t!("File manager"),
+            Self::TextEditor => t!("Text editor"),
+            Self::ImageViewer => t!("Image viewer"),
+            Self::VideoPlayer => t!("Video player"),
+            Self::AudioPlayer => t!("Audio player"),
             Self::Pdf => "PDF",
-            Self::Archive => "Archive",
+            Self::Archive => t!("Archives"),
         }
     }
 
@@ -91,15 +91,15 @@ impl DefaultAppCategory {
     /// The link to the store below the open category.
     pub fn store_link(self) -> &'static str {
         match self {
-            Self::WebBrowser => "Im Store nach Browsern suchen ›",
-            Self::Email => "Im Store nach E-Mail-Programmen suchen ›",
-            Self::FileManager => "Im Store nach Dateimanagern suchen ›",
-            Self::TextEditor => "Im Store nach Texteditoren suchen ›",
-            Self::ImageViewer => "Im Store nach Bildbetrachtern suchen ›",
-            Self::VideoPlayer => "Im Store nach Videoprogrammen suchen ›",
-            Self::AudioPlayer => "Im Store nach Musikprogrammen suchen ›",
-            Self::Pdf => "Im Store nach PDF-Programmen suchen ›",
-            Self::Archive => "Im Store nach Archivprogrammen suchen ›",
+            Self::WebBrowser => t!("Search the store for browsers ›"),
+            Self::Email => t!("Search the store for email apps ›"),
+            Self::FileManager => t!("Search the store for file managers ›"),
+            Self::TextEditor => t!("Search the store for text editors ›"),
+            Self::ImageViewer => t!("Search the store for image viewers ›"),
+            Self::VideoPlayer => t!("Search the store for video apps ›"),
+            Self::AudioPlayer => t!("Search the store for music apps ›"),
+            Self::Pdf => t!("Search the store for PDF apps ›"),
+            Self::Archive => t!("Search the store for archive apps ›"),
         }
     }
 
@@ -339,6 +339,7 @@ pub(crate) fn xdg_dirs() -> niwoe_mime::XdgDirs {
 pub(crate) const SESSION_DESKTOP: &str = "niwoe";
 
 mod page;
+use niwoe_i18n::t;
 pub(crate) use page::{PageState, Subject};
 pub(crate) mod refresh;
 mod snapshot;

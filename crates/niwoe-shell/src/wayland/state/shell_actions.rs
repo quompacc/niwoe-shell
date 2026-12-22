@@ -134,7 +134,7 @@ impl NiwoeShell {
             std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-1".into());
         std::thread::spawn(move || {
             let out = std::process::Command::new(WALLPAPER_PICKER)
-                .args(WALLPAPER_PICKER_ARGS)
+                .args(wallpaper_picker_args())
                 .env("WAYLAND_DISPLAY", &wayland_display)
                 .env("GDK_BACKEND", "wayland")
                 .output();

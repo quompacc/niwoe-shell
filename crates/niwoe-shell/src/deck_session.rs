@@ -1,7 +1,8 @@
 use super::*;
+use niwoe_i18n::{mark, t};
 
 /// The restart note when the marker gave no reason of its own.
-pub(crate) const RESTART_NOTE: &str = "Ein Neustart schließt ein Update ab.";
+pub(crate) const RESTART_NOTE: &str = mark!("A restart finishes an update.");
 
 /// The menu's hit and slot for a session action of `SESSION_ACTIONS`.
 pub(super) fn target(
@@ -24,10 +25,10 @@ fn row_of(id: &str) -> i32 {
     i32::from(matches!(id, "power-restart" | "power-off"))
 }
 
-/// "Bestätigen" on the action chosen once. Locking runs at once.
+/// t!("Confirm") on the action chosen once. Locking runs at once.
 pub(super) fn tile_label<'a>(id: &str, label: &'a str, armed: Option<&str>) -> &'a str {
     if armed == Some(id) && id != "power-lock" {
-        "Bestätigen"
+        t!("Confirm")
     } else {
         label
     }
@@ -39,7 +40,7 @@ fn shown(id: &str, state: &QuickSettingsState<'_>) -> bool {
 
 /// Session tiles from `top` in `x .. x + w`, and below them the restart
 /// note when a restart finishes an update. The label of an armed tile reads
-/// "Bestätigen"; choosing it again runs the action.
+/// t!("Confirm"); choosing it again runs the action.
 /// The symbol's colour: power off warns in the error colour (approved
 /// draft), a restart that finishes an update is in the accent, the rest
 /// in the text colour.
@@ -122,7 +123,10 @@ pub(super) fn draw(
         }
     }
     if let Some(need) = state.restart {
-        let note = need.reason.as_deref().unwrap_or(RESTART_NOTE);
+        let note = need
+            .reason
+            .as_deref()
+            .unwrap_or_else(|| niwoe_i18n::tr(RESTART_NOTE));
         let note = truncate_to_fit(note, w, CAPTION);
         let line = rect(x, top + q.session_block() + q.label_gap, w, q.label_height);
         text_at(pm, &note, x, line, CAPTION, ink.text);

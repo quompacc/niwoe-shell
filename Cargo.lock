@@ -654,11 +654,15 @@ dependencies = [
 [[package]]
 name = "niwoe-catalog"
 version = "0.5.7"
+dependencies = [
+ "niwoe-i18n",
+]
 
 [[package]]
 name = "niwoe-config"
 version = "0.5.7"
 dependencies = [
+ "niwoe-i18n",
  "niwoe-sys",
  "niwoe-tokens",
  "serde",

@@ -2,6 +2,7 @@
 //! catalogue and the settings pages. Never a second index.
 use crate::settings_view::SettingsCategory;
 use crate::wayland::{WindowInfo, WorkspaceEntry};
+use niwoe_i18n::t;
 
 #[derive(Default)]
 pub(crate) struct HubState {
@@ -25,7 +26,7 @@ pub(crate) enum Target {
     AllWindows,
     /// A shortcut by its key (`Shortcut::id`); it opens their page.
     Shortcut(String),
-    /// The store "Programme" at one of its pages.
+    /// The store t!("Apps") at one of its pages.
     Store(crate::store::Section),
     /// A program's page in the store, by package.
     StoreProgram(String),
@@ -45,11 +46,11 @@ pub(crate) enum Group {
 impl Group {
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Group::Apps => "Programme",
-            Group::Windows => "Offene Fenster",
-            Group::Store => "Im Store",
-            Group::Settings => "Einstellungen",
-            Group::Shortcuts => "Tastenkürzel",
+            Group::Apps => t!("Apps"),
+            Group::Windows => t!("Open windows"),
+            Group::Store => t!("In the store"),
+            Group::Settings => t!("Settings"),
+            Group::Shortcuts => t!("Shortcuts"),
         }
     }
 }
@@ -70,7 +71,7 @@ pub(crate) struct Sources<'a> {
     pub apps: &'a [crate::launcher::DesktopApp],
     pub hidden: &'a std::collections::HashSet<String>,
     pub shortcuts: &'a [crate::shortcuts::Shortcut],
-    /// The store's programs; those not installed are offered "Im Store".
+    /// The store's programs; those not installed are offered t!("In the store").
     pub store: &'a [crate::store::Program],
 }
 
@@ -116,9 +117,9 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
         rows.push(ResultRow {
             target: Target::Store(crate::store::Section::Updates),
             group: Group::Store,
-            title: "Aktualisierungen".into(),
-            detail: "Programme › Aktualisierungen".into(),
-            matched: find("Aktualisierungen", &q),
+            title: t!("Updates").into(),
+            detail: t!("Apps › Updates").into(),
+            matched: find(t!("Updates"), &q),
         });
     }
     rows.extend(windows.iter().filter_map(|w| {
@@ -136,7 +137,12 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
     }));
     // Settings pages by name, or by a keyword that starts with the query
     // ("wlan" finds Netzwerk; a short query inside a keyword does not).
-    let areas = ["Darstellung", "Programme", "Geräte", "System"];
+    let areas = [
+        t!("Appearance##area"),
+        t!("Apps"),
+        t!("Devices"),
+        t!("System"),
+    ];
     for (area, pages) in areas.into_iter().zip(SettingsCategory::ALL) {
         rows.extend(
             pages
@@ -149,7 +155,7 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
                     target: Target::Settings(*c),
                     group: Group::Settings,
                     title: c.label().into(),
-                    detail: format!("Einstellungen › {area}"),
+                    detail: t!("Settings › {area}", area = area),
                     matched: find(c.label(), &q),
                 }),
         );
@@ -160,7 +166,7 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
             target: Target::Shortcut(s.id.clone()),
             group: Group::Shortcuts,
             title: s.title.clone(),
-            detail: format!("Tastenkürzel › {}", s.group.label()),
+            detail: t!("Shortcuts › {group}", group = s.group.label()),
             matched: Some(matched),
         })
     }));
@@ -177,7 +183,7 @@ const UPDATE_WORDS: [&str; 6] = [
     "wartung",
 ];
 
-/// Programs shown "Im Store" per query; the rest is a click away.
+/// Programs shown t!("In the store") per query; the rest is a click away.
 const STORE_HITS: usize = 3;
 
 /// Programs not installed that the store has for the query, best first,
@@ -202,8 +208,8 @@ fn store_rows(store: &[crate::store::Program], query: &str) -> Vec<ResultRow> {
         rows.push(ResultRow {
             target: Target::StoreSearch(query.trim().to_string()),
             group: Group::Store,
-            title: "Alle Treffer im Store".into(),
-            detail: format!("{} Programme", hits.len()),
+            title: t!("All results in the store").into(),
+            detail: t!("{count} apps", count = hits.len()),
             matched: None,
         });
     }
@@ -215,7 +221,7 @@ fn app_row(app: &crate::launcher::DesktopApp, matched: Option<(usize, usize)>) -
         target: Target::App(app_identity(app)),
         group: Group::Apps,
         title: app.name.clone(),
-        detail: "Programm".into(),
+        detail: t!("App").into(),
         matched,
     }
 }
@@ -243,7 +249,7 @@ pub(crate) fn window_name(w: &WindowInfo, apps: &[crate::launcher::DesktopApp]) 
         .clone()
         .filter(|a| !a.trim().is_empty())
         .or_else(|| (!w.title.trim().is_empty()).then(|| w.title.clone()))
-        .unwrap_or_else(|| "Fenster".into())
+        .unwrap_or_else(|| t!("Window").into())
 }
 
 /// The catalogue entry of a window with `app_id`: its desktop file
@@ -290,7 +296,7 @@ pub(crate) fn window_detail(w: &WindowInfo, name: &str) -> String {
         format!("{} · {place}", w.title)
     };
     if w.minimized {
-        detail.push_str(" · Minimiert");
+        detail.push_str(t!(" · Minimized"));
     }
     detail
 }
@@ -299,13 +305,13 @@ pub(crate) fn window_detail(w: &WindowInfo, name: &str) -> String {
 pub(crate) fn workspace_label(w: &WindowInfo) -> String {
     w.workspace_name
         .clone()
-        .unwrap_or_else(|| format!("Bereich {}", w.workspace))
+        .unwrap_or_else(|| t!("Workspace {number}##short", number = w.workspace))
 }
 
 /// "Arbeitsbereich 2" for an unnamed workspace, else its niri name.
 pub(crate) fn workspace_title(entry: &WorkspaceEntry) -> String {
     if entry.name == entry.workspace.to_string() {
-        format!("Arbeitsbereich {}", entry.workspace)
+        t!("Workspace {number}", number = entry.workspace)
     } else {
         entry.name.clone()
     }

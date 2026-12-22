@@ -1,3 +1,5 @@
+use niwoe_i18n::t;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum WeekStart {
     Monday,
@@ -18,7 +20,15 @@ impl Default for CalendarDisplayPolicy {
 
 pub(crate) fn weekday_labels(week_start: WeekStart) -> [&'static str; 7] {
     match week_start {
-        WeekStart::Monday => ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+        WeekStart::Monday => [
+            t!("Mon"),
+            t!("Tue"),
+            t!("Wed"),
+            t!("Thu"),
+            t!("Fri"),
+            t!("Sat"),
+            t!("Sun"),
+        ],
     }
 }
 

@@ -2,6 +2,7 @@
 //! worker. Writes go to the user's `mimeapps.list` through `niwoe-mime`
 //! (atomic) and count only when a fresh read shows them.
 use super::{DefaultAppCategory, Snapshot, Subject};
+use niwoe_i18n::t;
 use niwoe_mime::{Associations, DesktopIndex, MimeDb, Origin, XdgDirs};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,9 +32,9 @@ impl UiState {
     pub(crate) fn start(&mut self, writing: bool) {
         self.busy = true;
         self.message = if writing {
-            "Zuordnung wird gespeichert und geprüft …"
+            t!("Saving and checking the association …")
         } else {
-            "Programme und Zuordnungen werden gelesen …"
+            t!("Reading apps and associations …")
         }
         .into();
     }
@@ -41,17 +42,17 @@ impl UiState {
     /// The worker ended without an answer.
     pub(crate) fn fail(&mut self) {
         self.busy = false;
-        self.message = "Zuordnungen konnten nicht gelesen werden. Seite erneut öffnen.".into();
+        self.message = t!("The associations could not be read. Open the page again.").into();
     }
 
     pub(crate) fn finish(&mut self, outcome: Option<&ChangeOutcome>) {
         self.busy = false;
         self.message = match outcome {
             Some(ChangeOutcome::Reset) => {
-                "Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.".into()
+                t!("Your own associations were removed. NIWOE's defaults apply.").into()
             }
             Some(ChangeOutcome::Failed) => {
-                "Zuordnung nicht vollständig übernommen. Angezeigt wird der gelesene Stand.".into()
+                t!("The association was not fully applied. What was read is shown.").into()
             }
             Some(ChangeOutcome::Saved) | None => String::new(),
         };

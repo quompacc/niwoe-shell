@@ -1,6 +1,6 @@
 //! The store's page "Aktualisierungen" (draft panel "Updates"): the count
-//! and when it was checked with "Jetzt prüfen" and "Alle aktualisieren",
-//! the snapshot notice, then what runs ("Wird aktualisiert" with its bar,
+//! and when it was checked with t!("Check now") and t!("Update all"),
+//! the snapshot notice, then what runs (t!("Updating") with its bar,
 //! or the store's own job), what waits, the result, and at the foot the
 //! restart note and the log.
 //!
@@ -10,6 +10,7 @@
 use super::updates_parts::{tone_color, HeadTitle, LogLines, Notice};
 use super::{mark, rows_fitting, spacer, symbol, Inner, StoreState, S};
 use crate::updates::{text, CheckState, Entry, Job, Service, View};
+use niwoe_i18n::t;
 use niwoe_tokens::Spacing;
 use niwoe_ui::effect::Symbol;
 use niwoe_ui::widget::collection::{
@@ -61,7 +62,7 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
     // The snapshot before the update, or why nothing can be installed.
     let notice = match view.service {
         Service::Missing => {
-            "Nur Anzeige: Der Paketdienst ist nicht installiert, hier wird nichts installiert."
+            t!("View only: the package service is not installed, so nothing can be installed here.")
                 .to_string()
         }
         _ => text::snapshot_notice(view.snapshots.as_ref()),
@@ -80,9 +81,9 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
     let restart = view.entries.iter().any(|e| e.effect == "restart");
     let log_link = (!view.log.is_empty()).then(|| {
         let label = if view.log_open {
-            "Protokoll ausblenden ›"
+            t!("Hide log ›")
         } else {
-            "Protokoll anzeigen ›"
+            t!("Show log ›")
         };
         ActionButton::link(Some("updates-log"), label)
     });
@@ -150,25 +151,25 @@ fn head_actions(view: &View) -> Vec<ActionButton> {
             return Vec::new();
         }
         if running.cancel_requested {
-            return vec![ActionButton::new(None, "Wird abgebrochen …", false)];
+            return vec![ActionButton::new(None, t!("Cancelling …"), false)];
         }
         let id = running.cancellable.then_some("updates-cancel");
-        return vec![ActionButton::new(id, "Abbrechen", false)];
+        return vec![ActionButton::new(id, t!("Cancel"), false)];
     }
     let checking = view.check == CheckState::Checking;
     let mut actions = vec![ActionButton::new(
         (!checking).then_some("updates-check"),
-        "Jetzt prüfen",
+        t!("Check now"),
         false,
     )];
     if view.can_install() {
         actions.push(ActionButton::new(
             Some("updates-install"),
-            "Alle aktualisieren",
+            t!("Update all"),
             true,
         ));
     } else if view.install_waits() {
-        actions.push(ActionButton::new(None, "Alle aktualisieren", true));
+        actions.push(ActionButton::new(None, t!("Update all"), true));
     }
     actions
 }
@@ -176,18 +177,15 @@ fn head_actions(view: &View) -> Vec<ActionButton> {
 fn head_text(view: &View) -> (String, String) {
     match &view.check {
         CheckState::Idle | CheckState::Checking => (
-            "Wird geprüft …".into(),
-            "Die Paketquellen werden abgefragt.".into(),
+            t!("Checking …").into(),
+            t!("Asking the repositories.").into(),
         ),
-        CheckState::Failed(code) => (
-            "Prüfen fehlgeschlagen".into(),
-            text::error_message(code).into(),
-        ),
+        CheckState::Failed(code) => (t!("Check failed").into(), text::error_message(code).into()),
         CheckState::Ready => (
             text::count(view.entries.len()),
             view.checked_at
                 .as_deref()
-                .map(|t| format!("Zuletzt geprüft: heute, {t}"))
+                .map(|t| t!("Last checked: today, {time}", time = t))
                 .unwrap_or_default(),
         ),
     }
@@ -212,7 +210,7 @@ fn package_name(name: &str, state: &StoreState<'_>) -> String {
         .map_or_else(|| name.to_string(), |p| p.name.clone())
 }
 
-/// A package's effect as a note on its row ("Neustart nötig").
+/// A package's effect as a note on its row (t!("Restart needed")).
 fn effect_status(entry: &Entry, theme: &Theme, waiting: bool) -> Trailing {
     match text::effect_label(&entry.effect) {
         Some(label) => Trailing::Status(Status {
@@ -248,7 +246,7 @@ fn lists(
             label: if percent == 0 {
                 phase.into()
             } else {
-                format!("{phase} {percent} %").into()
+                t!("{phase} {percent}%", phase = phase, percent = percent).into()
             },
             symbol: None,
             tone: Tone::Plain,
@@ -257,14 +255,14 @@ fn lists(
             Job::Update => {
                 let entry = view.entries.iter().find(|e| e.name == running.item);
                 current = entry.map(|e| e.name.as_str());
-                let name = entry.map_or("Alle Pakete", |e| e.name.as_str());
+                let name = entry.map_or(t!("All packages"), |e| e.name.as_str());
                 let line =
                     entry.map_or_else(String::new, |e| text::versions(&e.current, &e.new, 0));
-                ("Wird aktualisiert", name.to_string(), line)
+                (t!("Updating"), name.to_string(), line)
             }
-            Job::Install(p) => ("Wird installiert", p.clone(), String::new()),
-            Job::Remove(p) => ("Wird entfernt", p.clone(), String::new()),
-            Job::Rollback(_) => ("Wiederherstellung", "Snapshot".into(), String::new()),
+            Job::Install(p) => (t!("Installing"), p.clone(), String::new()),
+            Job::Remove(p) => (t!("Removing"), p.clone(), String::new()),
+            Job::Rollback(_) => (t!("Restore"), t!("Snapshot").into(), String::new()),
         };
         used += label(heading, w, out);
         let shown = package_name(&name, state);
@@ -305,7 +303,11 @@ fn lists(
     if entries.is_empty() {
         return used;
     }
-    let heading = if waiting { "Warten" } else { "Verfügbar" };
+    let heading = if waiting {
+        t!("Waiting")
+    } else {
+        t!("Available")
+    };
     used += label(heading, w, out);
     let fit = rows_fitting(room - used).max(1);
     // Too many: the rows that fit above the line "und … weitere".
@@ -338,7 +340,7 @@ fn lists(
     if entries.len() > shown {
         out.push(spacer(S.row_gap));
         out.push(Box::new(TextLine::new(
-            &format!("und {} weitere", entries.len() - shown),
+            &t!("and {count} more", count = entries.len() - shown),
             w,
             false,
             true,
@@ -372,21 +374,21 @@ fn result_text(
         }
         // The settings page tells more; here only that it happened.
         Job::Rollback(_) if done.success => (
-            "Snapshot wiederhergestellt".into(),
-            "Neustart nötig".into(),
+            t!("Snapshot restored").into(),
+            t!("Restart needed").into(),
             true,
         ),
         Job::Rollback(_) => (
-            "Snapshot nicht wiederhergestellt".into(),
+            t!("Snapshot not restored").into(),
             text::error_message(&done.code).to_string(),
             false,
         ),
         Job::Install(p) | Job::Remove(p) => {
             let name = package_name(p, state);
             let verb = if matches!(done.job, Job::Install(_)) {
-                ("installiert", "nicht installiert")
+                (t!("installed"), t!("not installed"))
             } else {
-                ("entfernt", "nicht entfernt")
+                (t!("removed"), t!("not removed"))
             };
             if done.success {
                 (format!("{name} {}", verb.0), String::new(), true)

@@ -44,8 +44,8 @@ pub(crate) type Group = (&'static str, &'static str, &'static [Page]);
 /// The store's navigation (approved draft "NIWOE Store im Hub").
 pub(crate) const STORE_GROUPS: [Group; 2] = [
     (
-        "PROGRAMME",
-        "Programme",
+        mark!("APPS"),
+        mark!("Apps"),
         &[
             Page::Store(Section::Discover),
             Page::Store(Section::Installed),
@@ -53,8 +53,8 @@ pub(crate) const STORE_GROUPS: [Group; 2] = [
         ],
     ),
     (
-        "KATEGORIEN",
-        "Programme",
+        mark!("CATEGORIES"),
+        mark!("Apps"),
         &[
             Page::Store(Section::Category(StoreCategory::Internet)),
             Page::Store(Section::Category(StoreCategory::Office)),

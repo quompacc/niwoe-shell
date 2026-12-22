@@ -2,6 +2,7 @@
 //! the package service lists, the one asked about, and the return to it.
 
 use super::{client, state, update, Job, Service};
+use niwoe_i18n::t;
 use std::sync::OnceLock;
 
 /// What the page shows, part of [`super::View`].
@@ -40,13 +41,13 @@ impl Snapshot {
     pub(crate) fn reason(&self) -> &'static str {
         let has = |word: &str| self.name.split('-').any(|part| part == word);
         if has("update") {
-            "Vor einem Update"
+            t!("Before an update")
         } else if has("install") {
-            "Vor der Installation eines Programms"
+            t!("Before installing an app")
         } else if has("remove") {
-            "Vor dem Entfernen eines Programms"
+            t!("Before removing an app")
         } else {
-            "Snapshot"
+            t!("Snapshot")
         }
     }
 }

@@ -1,5 +1,6 @@
 use super::{NiwoeShell, RepaintReason};
 use crate::window_picker::{Hit, Picker};
+use niwoe_i18n::t;
 use niwoe_tokens::window_picker::WindowPicker as L;
 use smithay_client_toolkit::seat::{keyboard::Keysym, pointer::PointerEventKind};
 use wayland_client::QueueHandle;
@@ -39,14 +40,14 @@ impl NiwoeShell {
                             if self.niri_move_window_to_workspace(id, entry.workspace) {
                                 picker.target_window = None;
                                 picker.selected = 0;
-                                picker.message = "Verschieben angefordert".into();
+                                picker.message = t!("Move requested").into();
                             } else {
-                                picker.message = "Verbindung unterbrochen".into();
+                                picker.message = t!("Connection lost").into();
                             }
                         }
                     } else {
                         picker.target_window = None;
-                        picker.message = "Fenster wurde geschlossen".into();
+                        picker.message = t!("The window was closed").into();
                     }
                 } else if let Some(window) = self.compositor.windows.get(index).cloned() {
                     self.niri_focus_window(&window.id);

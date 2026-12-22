@@ -1,3 +1,4 @@
+use niwoe_i18n::t;
 use std::cell::RefCell;
 
 use niwoe_config::ThemeConfig;
@@ -40,9 +41,9 @@ pub fn draw_audio_popup(
     let mut row_y = BODY_TOP;
 
     let (status_text, dot_color) = match snapshot.service {
-        AudioServiceState::Running => ("Aktiv", colors.success),
+        AudioServiceState::Running => (t!("Active"), colors.success),
         AudioServiceState::Unavailable => (
-            "Nicht verfügbar",
+            t!("Unavailable"),
             crate::ui::tokens::glass_dim_from_config(theme),
         ),
     };
@@ -50,7 +51,7 @@ pub fn draw_audio_popup(
         painter,
         font,
         theme,
-        "Status",
+        t!("Status"),
         status_text,
         dot_color,
         row_y,
@@ -61,8 +62,8 @@ pub fn draw_audio_popup(
         .default_output
         .as_ref()
         .map(|device| fit_text(&device.name, 24))
-        .unwrap_or_else(|| "Keine".to_string());
-    draw_kv_row(painter, font, theme, "Ausgabe", &output, row_y);
+        .unwrap_or_else(|| t!("None").to_string());
+    draw_kv_row(painter, font, theme, t!("Output"), &output, row_y);
     row_y += ROW_HEIGHT;
 
     let percent = snapshot
@@ -75,7 +76,7 @@ pub fn draw_audio_popup(
         .as_ref()
         .map(|device| device.muted)
         .unwrap_or(false);
-    let volume_bar = draw_volume_row(painter, font, theme, "Lautstärke", percent, muted, row_y);
+    let volume_bar = draw_volume_row(painter, font, theme, t!("Volume"), percent, muted, row_y);
     VOLUME_BAR_RECT.with(|r| r.set(volume_bar));
     row_y += ROW_HEIGHT;
 
@@ -83,10 +84,10 @@ pub fn draw_audio_popup(
         .default_input
         .as_ref()
         .map(|device| fit_text(&device.name, 24))
-        .unwrap_or_else(|| "Kein".to_string());
-    draw_kv_row(painter, font, theme, "Mikrofon", &input, row_y);
+        .unwrap_or_else(|| t!("None##microphone").to_string());
+    draw_kv_row(painter, font, theme, t!("Microphone"), &input, row_y);
 
-    let link_rect = draw_footer_link(painter, font, theme, height, "Soundeinstellungen");
+    let link_rect = draw_footer_link(painter, font, theme, height, t!("Sound settings"));
     SETTINGS_LINK_RECT.with(|r| r.set(link_rect));
 }
 
@@ -110,7 +111,7 @@ pub fn draw_volume_osd(
         .map(|device| device.muted)
         .unwrap_or(false);
     let row_y = (crate::VOLUME_OSD_HEIGHT as i32 - ROW_HEIGHT) / 2;
-    let bar = draw_volume_row(painter, font, theme, "Lautstärke", percent, muted, row_y);
+    let bar = draw_volume_row(painter, font, theme, t!("Volume"), percent, muted, row_y);
     VOLUME_BAR_RECT.with(|r| r.set(bar));
 }
 

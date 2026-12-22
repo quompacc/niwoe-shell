@@ -17,7 +17,7 @@ impl NiwoeShell {
             .iter()
             .find(|entry| entry.workspace == active_workspace)
             .map(crate::hub_state::workspace_title)
-            .unwrap_or_else(|| format!("Arbeitsbereich {active_workspace}"));
+            .unwrap_or_else(|| t!("Workspace {number}", number = active_workspace));
 
         let popup_state = network_popup::NetworkPopupState {
             network: self.network.controller.state(),
@@ -139,7 +139,7 @@ impl NiwoeShell {
                     &mut painter,
                     &self.font,
                     &self.theme,
-                    "Energieprofil",
+                    t!("Power profile"),
                     label,
                 );
             } else {

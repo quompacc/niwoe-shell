@@ -2,6 +2,7 @@
 //! and per single type the current program, who chose it and the
 //! programs on offer. Painting only reads it.
 use super::{DefaultAppCategory, MAX_APPS_PER_CATEGORY};
+use niwoe_i18n::t;
 use niwoe_mime::{Associations, DesktopIndex, MimeDb};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -20,9 +21,9 @@ pub(crate) struct Program {
 /// Who chose the current program.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Origin {
-    /// The user's own `mimeapps.list` ("Von dir gewählt").
+    /// The user's own `mimeapps.list` (t!("Chosen by you")).
     User,
-    /// A file of the system or the session ("Vorgabe von NIWOE").
+    /// A file of the system or the session (t!("NIWOE default")).
     Preset,
     /// No file names one; the first capable program applies.
     Automatic,
@@ -39,9 +40,9 @@ impl Origin {
 
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Self::User => "Von dir gewählt",
-            Self::Preset => "Vorgabe von NIWOE",
-            Self::Automatic => "Automatisch gewählt",
+            Self::User => t!("Chosen by you"),
+            Self::Preset => t!("NIWOE default"),
+            Self::Automatic => t!("Chosen automatically"),
         }
     }
 }

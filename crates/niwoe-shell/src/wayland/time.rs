@@ -1,3 +1,4 @@
+use niwoe_i18n::t;
 use std::{
     ffi::{CStr, CString},
     ptr,
@@ -39,19 +40,41 @@ pub(super) fn formatted_time() -> String {
             return String::new();
         }
         let mut out = [0_i8; 64];
-        let weekday = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]
-            .get(tm.tm_wday as usize)
-            .copied()
-            .unwrap_or("");
+        let weekday = [
+            t!("Sun"),
+            t!("Mon"),
+            t!("Tue"),
+            t!("Wed"),
+            t!("Thu"),
+            t!("Fri"),
+            t!("Sat"),
+        ]
+        .get(tm.tm_wday as usize)
+        .copied()
+        .unwrap_or("");
         let month = [
-            "Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.",
-            "Dez.",
+            t!("Jan"),
+            t!("Feb"),
+            t!("Mar"),
+            t!("Apr"),
+            t!("May"),
+            t!("Jun"),
+            t!("Jul"),
+            t!("Aug"),
+            t!("Sep"),
+            t!("Oct"),
+            t!("Nov"),
+            t!("Dec"),
         ]
         .get(tm.tm_mon as usize)
         .copied()
         .unwrap_or("");
-        let fmt =
-            CString::new(format!("%H:%M  {weekday}. %-d. {month}")).expect("valid strftime format");
+        let fmt = CString::new(t!(
+            "%H:%M  {weekday} %-d {month}",
+            weekday = weekday,
+            month = month
+        ))
+        .expect("valid strftime format");
         let len = libc::strftime(out.as_mut_ptr(), out.len(), fmt.as_ptr(), &tm);
         if len == 0 {
             String::new()

@@ -1,3 +1,4 @@
+use niwoe_i18n::{mark, t, tr};
 use std::cell::RefCell;
 
 use niwoe_config::ThemeConfig;
@@ -11,7 +12,7 @@ use crate::{
 
 const LAYOUT: WorkspaceSwitcher = WorkspaceSwitcher::DEFAULT;
 const CELL_COUNT: usize = (LAYOUT.columns * LAYOUT.rows) as usize;
-const TITLE: &str = "Arbeitsbereiche · Pfeile wählen, Enter öffnet";
+const TITLE: &str = mark!("Workspaces · Arrows select, Enter opens");
 #[path = "workspaces/details.rs"]
 mod details;
 
@@ -107,7 +108,7 @@ pub fn draw_workspace_popup(
     state.select_relative(0);
 
     draw_card_body(painter, theme);
-    draw_card_title(painter, font, theme, TITLE);
+    draw_card_title(painter, font, theme, tr(TITLE));
 
     let (left, top, tile_w, tile_h) = grid_geometry();
 
@@ -154,11 +155,11 @@ pub fn draw_workspace_popup(
             crate::ui::tokens::glass_dim_from_config(theme)
         };
         let state_label = if is_active {
-            "AKTIV"
+            t!("ACTIVE")
         } else if is_occupied {
-            "BELEGT"
+            t!("IN USE")
         } else {
-            "FREI"
+            t!("FREE")
         };
         painter.text_pair(
             Rect {

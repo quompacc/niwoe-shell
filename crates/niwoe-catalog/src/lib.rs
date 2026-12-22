@@ -11,6 +11,7 @@ pub mod extra;
 pub mod search;
 pub mod xbps;
 
+use niwoe_i18n::t;
 use std::sync::OnceLock;
 
 /// The built-in catalogue, as shipped.
@@ -44,14 +45,14 @@ impl Category {
 
     pub fn label(self) -> &'static str {
         match self {
-            Category::Internet => "Internet",
-            Category::Office => "Büro",
-            Category::Multimedia => "Multimedia",
-            Category::Graphics => "Grafik",
-            Category::Development => "Entwicklung",
-            Category::Games => "Spiele",
-            Category::System => "System",
-            Category::Accessories => "Zubehör",
+            Category::Internet => t!("Internet"),
+            Category::Office => t!("Office"),
+            Category::Multimedia => t!("Multimedia"),
+            Category::Graphics => t!("Graphics"),
+            Category::Development => t!("Development"),
+            Category::Games => t!("Games"),
+            Category::System => t!("System"),
+            Category::Accessories => t!("Accessories"),
         }
     }
 
@@ -90,7 +91,7 @@ impl Category {
             Category::Internet
         } else if has("Office") {
             Category::Office
-        } else if has("System") || has("Settings") {
+        } else if has(t!("System")) || has("Settings") {
             Category::System
         } else {
             Category::Accessories
@@ -262,14 +263,19 @@ pub fn builtin() -> &'static [Entry] {
     ENTRIES.get_or_init(|| parse(KATALOG).unwrap_or_default())
 }
 
+/// Whether `repository` is one of Void's own.
+pub fn is_void(repository: &str) -> bool {
+    repository.contains("voidlinux")
+}
+
 /// Where a package comes from, as the detail page says it.
 pub fn source_label(repository: &str) -> &'static str {
-    if repository.contains("voidlinux") {
-        "Void-Paketquellen"
+    if is_void(repository) {
+        t!("Void repositories")
     } else if repository.contains("niwoe") {
-        "NIWOE-Paketquelle"
+        t!("NIWOE repository")
     } else {
-        "Weitere Paketquelle"
+        t!("Other repository")
     }
 }
 

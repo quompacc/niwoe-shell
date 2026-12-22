@@ -72,7 +72,7 @@ impl NiwoeShell {
         model: &CalendarMonthModel,
     ) {
         let labels = weekday_labels(self.calendar.display_policy.week_start);
-        let header_text = format!("{} {}", german_month_name(model.month), model.year);
+        let header_text = format!("{} {}", month_name(model.month), model.year);
         crate::popup_card::draw_card_title(painter, &self.font, &self.theme, &header_text);
         let content = Rect {
             x: card.x + crate::popup_card::PAD_X,

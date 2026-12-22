@@ -29,7 +29,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             .iter()
             .map(|(id, code, label)| {
                 let selected = cfg.keyboard_layout.as_deref() == Some(*code);
-                chip(id, label, selected, c.cursor_size_width)
+                chip(id, niwoe_i18n::tr(label), selected, c.cursor_size_width)
             })
             .collect(),
     );
@@ -39,7 +39,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         t!("KEY REPEAT · DELAY"),
         input::REPEAT_DELAYS
             .iter()
-            .map(|(id, ms, label)| chip(id, label, *ms == delay, c.cursor_size_width))
+            .map(|(id, ms, label)| chip(id, niwoe_i18n::tr(label), *ms == delay, c.cursor_size_width))
             .collect(),
     );
     let rate = cfg.repeat_rate.unwrap_or(input::DEFAULT_REPEAT_RATE);
@@ -48,7 +48,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         t!("KEY REPEAT · SPEED"),
         input::REPEAT_RATES
             .iter()
-            .map(|(id, r, label)| chip(id, label, *r == rate, c.cursor_size_width))
+            .map(|(id, r, label)| chip(id, niwoe_i18n::tr(label), *r == rate, c.cursor_size_width))
             .collect(),
     );
     section(
@@ -58,7 +58,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             .iter()
             .map(|(id, speed, label)| {
                 let selected = input::same_speed(cfg.mouse_speed, *speed);
-                chip(id, label, selected, c.cursor_size_width)
+                chip(id, niwoe_i18n::tr(label), selected, c.cursor_size_width)
             })
             .collect(),
     );
@@ -71,7 +71,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                 .iter()
                 .map(|(id, speed, label)| {
                     let selected = input::same_speed(cfg.touchpad_speed, *speed);
-                    chip(id, label, selected, c.cursor_size_width)
+                    chip(id, niwoe_i18n::tr(label), selected, c.cursor_size_width)
                 })
                 .collect(),
         );
@@ -81,7 +81,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             t!("TOUCHPAD · TAP TO CLICK"),
             input::TAP
                 .iter()
-                .map(|(id, on, label)| chip(id, label, *on == tap, c.cursor_size_width))
+                .map(|(id, on, label)| chip(id, niwoe_i18n::tr(label), *on == tap, c.cursor_size_width))
                 .collect(),
         );
         let natural = cfg.touchpad_natural_scroll.unwrap_or(false);
@@ -90,7 +90,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             t!("TOUCHPAD · NATURAL SCROLLING"),
             input::NATURAL_SCROLL
                 .iter()
-                .map(|(id, on, label)| chip(id, label, *on == natural, c.cursor_size_width))
+                .map(|(id, on, label)| chip(id, niwoe_i18n::tr(label), *on == natural, c.cursor_size_width))
                 .collect(),
         );
     }

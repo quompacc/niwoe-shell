@@ -1,82 +1,76 @@
 //! What the "Updates" page says: the service's codes in plain German.
 
+use niwoe_i18n::t;
+
 /// What a phase of the service is called on the page.
 pub(crate) fn phase_label(phase: &str) -> &'static str {
     match phase {
-        "authorizing" => "Warte auf Bestätigung …",
-        "refreshing" => "Paketquellen werden abgefragt …",
-        "resolving" => "Aktualisierung wird geplant …",
-        "snapshot" => "Snapshot wird angelegt …",
-        "self-update" => "Paketverwaltung wird zuerst aktualisiert …",
-        "downloading" => "Wird geladen …",
-        "unpacking" => "Wird installiert …",
-        "configuring" => "Wird eingerichtet …",
-        "removing" => "Wird entfernt …",
-        "reconfiguring" => "Einrichtung wird nachgeholt …",
-        "restoring" => "Wird wiederhergestellt …",
-        _ => "Wird vorbereitet …",
+        "authorizing" => t!("Waiting for confirmation …"),
+        "refreshing" => t!("Asking the repositories …"),
+        "resolving" => t!("Planning the update …"),
+        "snapshot" => t!("Taking a snapshot …"),
+        "self-update" => t!("Updating the package manager first …"),
+        "downloading" => t!("Downloading …"),
+        "unpacking" => t!("Installing …"),
+        "configuring" => t!("Configuring …"),
+        "removing" => t!("Removing …"),
+        "reconfiguring" => t!("Completing the configuration …"),
+        "restoring" => t!("Restoring …"),
+        _ => t!("Preparing …"),
     }
 }
 
 /// One sentence for a failure code from the service or the client.
 pub(crate) fn error_message(code: &str) -> &'static str {
     match code {
-        "network" => "Keine Verbindung zu den Paketquellen. Bitte die Netzwerkverbindung prüfen.",
-        "timeout" => "Die Paketquellen antworten zu langsam. Der Vorgang wurde abgebrochen.",
-        "signature" => "Ein Paket hat keine gültige Signatur. Es wurde nicht installiert.",
+        "network" => t!("No connection to the repositories. Please check the network connection."),
+        "timeout" => t!("The repositories respond too slowly. The task was cancelled."),
+        "signature" => t!("A package has no valid signature. It was not installed."),
         "untrusted-key" => {
-            "Eine Paketquelle nutzt einen Schlüssel, der noch nicht bestätigt ist. \
-             Ein Administrator muss ihn einmal im Terminal bestätigen."
+            t!("A repository uses a key that is not confirmed yet. An administrator has to confirm it once in the terminal.")
         }
         "locked" => {
-            "Die Paketverwaltung wird gerade von einem anderen Programm benutzt. \
-             Bitte später erneut versuchen."
+            t!("Another program is using the package manager right now. Please try again later.")
         }
-        "busy" => "Es läuft bereits ein anderer Vorgang der Paketverwaltung.",
-        "disk-full" => "Nicht genug freier Speicher für die Aktualisierung.",
+        "busy" => t!("Another package manager task is already running."),
+        "disk-full" => t!("Not enough free space for the update."),
         "low-space" => {
-            "Zu wenig freier Speicher für Snapshot und Aktualisierung (mindestens 1 GB). \
-             Es wurde nichts verändert."
+            t!("Too little free space for snapshot and update (at least 1 GB). Nothing was changed.")
         }
         "boot-full" => {
-            "Auf der Startpartition /boot ist zu wenig Platz für den neuen Kernel. \
-             Es wurde nichts verändert."
+            t!("The boot partition /boot has too little space for the new kernel. Nothing was changed.")
         }
         "kernel-not-ready" => {
-            "Der neue Kernel ist noch nicht startbereit. Bitte jetzt nicht neu \
-             starten. Details im Protokoll."
+            t!("The new kernel is not ready to start yet. Please do not restart now. Details are in the log.")
         }
-        "not-installed" => "Aktualisiert werden nur Programme, die installiert sind.",
+        "not-installed" => t!("Only installed apps are updated."),
         "snapshot-failed" => {
-            "Der Snapshot konnte nicht angelegt werden. Ohne Snapshot wird nicht \
-             aktualisiert; es wurde nichts verändert."
+            t!("The snapshot could not be taken. There is no update without a snapshot; nothing was changed.")
         }
         "configure-failed" => {
-            "Die Pakete sind installiert, aber nicht alle ließen sich einrichten. \
-             Details im Protokoll."
+            t!("The packages are installed, but not all of them could be configured. Details are in the log.")
         }
-        "not-found" => "Ein Paket wurde in den Paketquellen nicht gefunden.",
+        "not-found" => t!("A package was not found in the repositories."),
         "unresolved" => {
-            "Abhängigkeiten lassen sich gerade nicht auflösen. Meist hilft es, \
-             später erneut zu prüfen."
+            t!("Dependencies cannot be resolved right now. Checking again later usually helps.")
         }
-        "conflict" => "Pakete stehen miteinander im Konflikt.",
+        "conflict" => t!("Packages conflict with each other."),
         "protected" => {
-            "Das würde einen Teil des Grundsystems entfernen. Es wurde nichts verändert."
+            t!("This would remove part of the base system. Nothing was changed.")
         }
         "restart-first" => {
-            "Das System wurde auf einen Snapshot zurückgesetzt. Bitte zuerst neu starten."
+            t!("The system was reset to a snapshot. Please restart first.")
         }
-        "no-snapshot" => "Diesen Snapshot gibt es nicht mehr. Es wurde nichts verändert.",
-        "rollback-failed" => "Der Snapshot ließ sich nicht wiederherstellen.",
-        "xbps-outdated" => "Die Paketverwaltung muss zuerst selbst aktualisiert werden.",
-        "transaction-failed" => "Die Aktualisierung ist fehlgeschlagen. Details im Protokoll.",
-        "cancelled" => "Abgebrochen. Die Pakete wurden nicht aktualisiert.",
-        "not-authorized" => "Nicht bestätigt. Es wurde nichts verändert.",
-        "no-service" => "Der Paketdienst ist nicht installiert.",
-        "service-lost" => "Der Paketdienst hat sich unerwartet beendet. Bitte erneut prüfen.",
-        "no-bus" => "Der Systembus ist nicht erreichbar.",
-        _ => "Unerwarteter Fehler im Paketdienst.",
+        "no-snapshot" => t!("This snapshot no longer exists. Nothing was changed."),
+        "rollback-failed" => t!("The snapshot could not be restored."),
+        "xbps-outdated" => t!("The package manager has to be updated first."),
+        "transaction-failed" => t!("The update failed. Details are in the log."),
+        "cancelled" => t!("Cancelled. The packages were not updated."),
+        "not-authorized" => t!("Not confirmed. Nothing was changed."),
+        "no-service" => t!("The package service is not installed."),
+        "service-lost" => t!("The package service ended unexpectedly. Please check again."),
+        "no-bus" => t!("The system bus cannot be reached."),
+        _ => t!("Unexpected error in the package service."),
     }
 }
 
@@ -89,7 +83,7 @@ pub(crate) fn size(bytes: u64) -> String {
             return if tenths >= 100 {
                 format!("{} {unit}", (bytes + scale / 2) / scale)
             } else {
-                format!("{},{} {unit}", tenths / 10, tenths % 10)
+                format!("{} {unit}", niwoe_i18n::decimal(tenths as f64 / 10.0, 1))
             };
         }
     }
@@ -98,16 +92,16 @@ pub(crate) fn size(bytes: u64) -> String {
 
 pub(crate) fn count(n: usize) -> String {
     match n {
-        0 => "Alle Pakete sind aktuell".into(),
-        1 => "1 Aktualisierung".into(),
-        n => format!("{n} Aktualisierungen"),
+        0 => t!("All packages are up to date").into(),
+        1 => t!("1 update").into(),
+        n => t!("{count} updates", count = n),
     }
 }
 
 /// Subtitle of a package row: "1.18.4_1 → 1.18.6_1 · 664 kB".
 pub(crate) fn versions(current: &str, new: &str, download: u64) -> String {
     let mut out = if current.is_empty() {
-        format!("neu: {new}")
+        t!("new: {version}", version = new)
     } else {
         format!("{current} → {new}")
     };
@@ -120,8 +114,8 @@ pub(crate) fn versions(current: &str, new: &str, download: u64) -> String {
 
 pub(crate) fn effect_label(effect: &str) -> Option<&'static str> {
     match effect {
-        "restart" => Some("Neustart nötig"),
-        "relogin" => Some("Abmelden nötig"),
+        "restart" => Some(t!("Restart needed")),
+        "relogin" => Some(t!("Log out needed")),
         _ => None,
     }
 }
@@ -129,12 +123,12 @@ pub(crate) fn effect_label(effect: &str) -> Option<&'static str> {
 /// The result line after an update.
 pub(crate) fn finished_title(success: bool, code: &str, changed: usize) -> String {
     if !success {
-        return "Aktualisierung nicht abgeschlossen".into();
+        return t!("Update not completed").into();
     }
     match (code, changed) {
-        ("up-to-date", _) | (_, 0) => "Alles ist aktuell".into(),
-        (_, 1) => "1 Paket aktualisiert".into(),
-        (_, n) => format!("{n} Pakete aktualisiert"),
+        ("up-to-date", _) | (_, 0) => t!("Everything is up to date").into(),
+        (_, 1) => t!("1 package updated").into(),
+        (_, n) => t!("{count} packages updated", count = n),
     }
 }
 
@@ -143,8 +137,8 @@ pub(crate) fn snapshot_line(snapshot: &str, support: Option<&(bool, String)>) ->
         return format!("Snapshot: {snapshot}");
     }
     match support {
-        Some((false, fs)) => format!("Kein Snapshot möglich: / liegt auf {fs}, nicht auf Btrfs."),
-        _ => "Kein Snapshot angelegt.".into(),
+        Some((false, fs)) => t!("No snapshot possible: / is on {fs}, not on Btrfs.", fs = fs),
+        _ => t!("No snapshot taken.").into(),
     }
 }
 
@@ -152,12 +146,13 @@ pub(crate) fn snapshot_line(snapshot: &str, support: Option<&(bool, String)>) ->
 pub(crate) fn snapshot_notice(support: Option<&(bool, String)>) -> String {
     match support {
         Some((true, _)) => {
-            "Vor dem Update legt NIWOE einen schreibgeschützten Snapshot des Systems an.".into()
+            t!("Before the update, NIWOE takes a read-only snapshot of the system.").into()
         }
-        Some((false, fs)) => format!(
-            "Kein Snapshot möglich: / liegt auf {fs}, nicht auf Btrfs. Das Update geht trotzdem."
+        Some((false, fs)) => t!(
+            "No snapshot possible: / is on {fs}, not on Btrfs. The update works anyway.",
+            fs = fs
         ),
-        None => "Paketdienst wird gefragt …".into(),
+        None => t!("Asking the package service …").into(),
     }
 }
 

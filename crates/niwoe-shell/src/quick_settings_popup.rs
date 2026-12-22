@@ -1,3 +1,4 @@
+use niwoe_i18n::t;
 use std::cell::{Cell, RefCell};
 
 use niwoe_config::ThemeConfig;
@@ -104,14 +105,22 @@ pub fn draw(
     let audio_ready =
         device.is_some() && state.audio_status != crate::deck_mutation::Status::Pending;
     let detail = match state.audio_status {
-        _ if state.volume_preview.is_some() => "Loslassen zum Übernehmen".to_string(),
-        crate::deck_mutation::Status::Pending => "Wird geändert …".into(),
-        crate::deck_mutation::Status::Failed => "Nicht übernommen – erneut versuchen".into(),
+        _ if state.volume_preview.is_some() => t!("Release to apply").to_string(),
+        crate::deck_mutation::Status::Pending => t!("Changing …##volume").into(),
+        crate::deck_mutation::Status::Failed => t!("Not applied – try again").into(),
         crate::deck_mutation::Status::Idle => device
             .map(|d| d.name.clone())
-            .unwrap_or_else(|| "Nicht verfügbar".into()),
+            .unwrap_or_else(|| t!("Unavailable").into()),
     };
-    y = heading(pm, &ink, x, y, w, "Ton", Some((&detail, ink.dim)));
+    y = heading(
+        pm,
+        &ink,
+        x,
+        y,
+        w,
+        t!("Sound##heading"),
+        Some((&detail, ink.dim)),
+    );
     let pill = rect(x, y, w, q.slider_row_height);
     fill(pm, pill, ink.fill, pill.height / 2);
     outline(pm, pill, ink.border, pill.height / 2, BORDER);
@@ -147,7 +156,7 @@ pub fn draw(
     y += q.slider_row_height + q.section_gap;
 
     // Connections: two tiles per row.
-    y = heading(pm, &ink, x, y, w, "Verbindungen", None);
+    y = heading(pm, &ink, x, y, w, t!("Connections"), None);
     y = deck_controls::draw(pm, &ink, rect(x, y, w, 0), &state) + q.section_gap;
 
     // The workspace.
@@ -169,7 +178,7 @@ pub fn draw(
         label_x,
         row,
         x + w - label_x - q.tile_padding * 2,
-        "Arbeitsbereich",
+        t!("Workspace"),
         state.workspace_name,
     );
     text_at(
@@ -196,8 +205,8 @@ pub fn draw(
         w,
         q.label_height,
     );
-    section_label(pm, label, "Sitzung", &ink);
-    let link = "Alle Einstellungen ›";
+    section_label(pm, label, t!("Session"), &ink);
+    let link = t!("All settings ›");
     let link_w = measure_text(link, CAPTION).0;
     let link_rect = rect(x + w - link_w, label.y, link_w, label.height);
     text_at(pm, link, link_rect.x, link_rect, CAPTION, ink.accent);

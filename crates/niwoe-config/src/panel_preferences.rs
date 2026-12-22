@@ -1,4 +1,5 @@
 //! Versioned independent panel document; does not rewrite config.toml or foreign settings.
+use niwoe_i18n::t;
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -50,7 +51,7 @@ impl PanelPreferences {
                 .enumerate()
                 .any(|(i, m)| self.modules[..i].contains(m))
         {
-            return Err("Ungültige oder unbekannte Leistenkonfiguration".into());
+            return Err(t!("Invalid or unknown panel configuration").into());
         }
         Ok(())
     }
@@ -59,7 +60,7 @@ impl PanelPreferences {
         match fs::symlink_metadata(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
             Ok(m) if !m.is_file() || m.len() > 4096 => {
-                return Err("Leistenkonfiguration ist keine kleine reguläre Datei".into())
+                return Err(t!("The panel configuration is not a small regular file").into())
             }
             Err(e) => return Err(e.to_string()),
             _ => {}
@@ -75,7 +76,10 @@ impl PanelPreferences {
         self.validate()?;
         let previous = Self::load(path)?;
         if previous.revision != expected || expected.checked_add(1) != Some(self.revision) {
-            return Err("Konflikt: Leiste wurde zwischenzeitlich geändert. Entwurf prüfen und erneut speichern.".into());
+            return Err(t!(
+                "Conflict: the panel was changed in the meantime. Check your draft and save again."
+            )
+            .into());
         }
         let parent = path.parent().ok_or("Konfigurationsverzeichnis fehlt")?;
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -100,13 +104,13 @@ impl PanelPreferences {
                 .map_err(|e| e.to_string())?;
             file.sync_all().map_err(|e| e.to_string())?;
             if Self::load(path)? != previous {
-                return Err("Konflikt: Konfiguration geändert".into());
+                return Err(t!("Conflict: the configuration changed").into());
             }
             fs::rename(&temp, path).map_err(|e| e.to_string())?;
             #[cfg(unix)]
             fs::File::open(parent)
                 .and_then(|f| f.sync_all())
-                .map_err(|e| format!("Dauerhafte Speicherung nicht bestätigt: {e}"))?;
+                .map_err(|e| t!("Saving was not confirmed: {error}", error = e))?;
             Ok(())
         })();
         let _ = fs::remove_file(temp);

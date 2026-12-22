@@ -3,6 +3,7 @@
 //! search, in pages of two columns.
 use super::{ids, mark, rows_fitting, spacer, trailing, Inner, StoreState, S};
 use crate::store::{scan::ScanState, Listing, Section};
+use niwoe_i18n::t;
 use niwoe_ui::widget::collection::{
     cell_width, grid, pager, ItemRow, ItemTile, SectionLabel, TextLine,
 };
@@ -12,8 +13,8 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
     let ui = state.ui;
     if ui.programs.is_empty() {
         let text = match ui.scan_state {
-            ScanState::Failed => "Die Paketliste konnte nicht gelesen werden.",
-            _ => "Die Paketliste wird gelesen …",
+            ScanState::Failed => t!("The package list could not be read."),
+            _ => t!("Reading the package list …"),
         };
         return vec![Box::new(TextLine::new(text, inner.width, false, true))];
     }
@@ -55,7 +56,7 @@ fn discover(
     theme: &Theme,
 ) -> Vec<Box<dyn Widget>> {
     let mut out = Vec::new();
-    label("Empfohlen", inner.width, &mut out);
+    label(t!("Recommended"), inner.width, &mut out);
     let tile_w = cell_width(inner.width, S.tile_columns, S.item_gap);
     let tiles: Vec<Box<dyn Widget>> = (0..listing.featured.min(S.tile_columns as usize))
         .map(|i| {
@@ -84,7 +85,7 @@ fn discover(
         return out;
     }
     out.push(spacer(S.section_gap));
-    label("Beliebt", inner.width, &mut out);
+    label(t!("Popular"), inner.width, &mut out);
     let used = (S.label_height + S.label_gap) * 2 + S.tile_height + S.section_gap;
     let slots = rows_fitting(inner.height - used) * S.list_columns as usize;
     let row_w = cell_width(inner.width, S.list_columns, S.item_gap);
@@ -132,20 +133,19 @@ fn list(
     let searching = !ui.query.trim().is_empty();
     let mut out = Vec::new();
     let heading = match (searching, count) {
-        (true, 1) => "1 Treffer".to_string(),
-        (true, n) => format!("{n} Treffer"),
-        (false, 1) => "1 Programm".to_string(),
-        (false, n) => format!("{n} Programme"),
+        (true, 1) => t!("1 result").to_string(),
+        (true, n) => t!("{count} results", count = n),
+        (false, 1) => t!("1 app").to_string(),
+        (false, n) => t!("{count} apps", count = n),
     };
     label(&heading, inner.width, &mut out);
     if count == 0 {
         let text = match (searching, ui.section) {
             (true, _) => {
-                "Nichts gefunden. Der Store kennt die Programme seines Katalogs und alle \
-                 installierten; Bibliotheken und Werkzeuge ohne Fenster sind nicht dabei."
+                t!("Nothing found. The store knows the apps of its catalog and all installed ones; libraries and tools without a window are not included.")
             }
-            (false, Section::Installed) => "Noch keine Programme installiert.",
-            _ => "In dieser Kategorie ist gerade nichts zu haben.",
+            (false, Section::Installed) => t!("No apps installed yet."),
+            _ => t!("There is nothing in this category right now."),
         };
         out.push(Box::new(TextLine::new(text, inner.width, false, true)));
         return out;

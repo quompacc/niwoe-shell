@@ -55,7 +55,7 @@ impl NiwoeShell {
         if let Some(app) = app {
             crate::launcher::LauncherState::launch_desktop_app(app);
         } else if category.is_none() {
-            self.shell_notice(qh, crate::launcher::TERMINAL_MISSING);
+            self.shell_notice(qh, crate::launcher::terminal_missing());
         } else {
             tracing::warn!(?category, "no installed default application found");
         }

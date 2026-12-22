@@ -14,6 +14,7 @@ pub(crate) mod programs;
 pub(crate) mod scan;
 
 use niwoe_catalog::Category;
+use niwoe_i18n::t;
 pub(crate) use programs::Program;
 
 /// How long a read of the packages counts as fresh when the store opens
@@ -71,9 +72,9 @@ impl Section {
 
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Section::Discover => "Entdecken",
-            Section::Installed => "Installiert",
-            Section::Updates => "Aktualisierungen",
+            Section::Discover => t!("Discover"),
+            Section::Installed => t!("Installed"),
+            Section::Updates => t!("Updates"),
             Section::Category(c) => c.label(),
         }
     }
@@ -188,9 +189,9 @@ pub(crate) fn hub_note(updates: &crate::updates::View) -> std::borrow::Cow<'stat
         _ => 0,
     };
     match ready {
-        0 => "Neue Programme entdecken".into(),
-        1 => "1 Aktualisierung bereit".into(),
-        n => format!("{n} Aktualisierungen bereit").into(),
+        0 => t!("Discover new apps").into(),
+        1 => t!("1 update ready").into(),
+        n => t!("{count} updates ready", count = n).into(),
     }
 }
 
@@ -202,11 +203,11 @@ pub(crate) fn sources_line(repositories: &[(String, bool)]) -> &'static str {
     let all_signed = repositories.iter().all(|(_, signed)| *signed);
     let only_void = repositories
         .iter()
-        .all(|(url, _)| niwoe_catalog::source_label(url) == "Void-Paketquellen");
+        .all(|(url, _)| niwoe_catalog::is_void(url));
     match (only_void, all_signed) {
-        (true, true) => "Quelle: Void-Paketquellen, signiert",
-        (false, true) => "Quellen: Void und weitere, signiert",
-        (_, false) => "Quellen: nicht alle signiert",
+        (true, true) => t!("Source: Void repositories, signed"),
+        (false, true) => t!("Sources: Void and others, signed"),
+        (_, false) => t!("Sources: not all signed"),
     }
 }
 

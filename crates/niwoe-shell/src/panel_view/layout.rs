@@ -306,7 +306,7 @@ fn right_island(
             PanelModule::Screenshot if open.recording.is_none() => {
                 children.push(Box::new(PanelChip::new(
                     "panel-screenshot",
-                    "Foto".into(),
+                    t!("Photo").into(),
                     screenshot_icon.clone().map(|mut icon| {
                         tint_pixmap_premul(&mut icon, text);
                         icon
@@ -318,7 +318,7 @@ fn right_island(
             PanelModule::Search => {
                 children.push(Box::new(PanelChip::new(
                     "panel-search",
-                    "Suche".into(),
+                    t!("Search").into(),
                     icon(Symbol::Search, text),
                     SCREENSHOT_W,
                     open.search,

@@ -3,6 +3,7 @@
 //! (`niwoe_niri::binds`) when the page or the Hub opens and again after
 //! niri reloads it; nothing is polled. Display only: NIWOE never writes
 //! bindings.
+use niwoe_i18n::{mark, t, tr};
 use niwoe_niri::binds::{Bind, ReadError, Title};
 
 /// One binding as shown.
@@ -28,11 +29,11 @@ pub(crate) enum Group {
 impl Group {
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Group::HubAndBar => "Hub und Leiste",
-            Group::Windows => "Fenster",
-            Group::Workspaces => "Arbeitsbereiche",
-            Group::Programs => "Programme",
-            Group::System => "System",
+            Group::HubAndBar => t!("Hub and panel"),
+            Group::Windows => t!("Windows"),
+            Group::Workspaces => t!("Workspaces"),
+            Group::Programs => t!("Apps"),
+            Group::System => t!("System"),
         }
     }
 }
@@ -131,16 +132,16 @@ fn plain(text: &str) -> String {
 pub(crate) fn key_labels(key: &str) -> Vec<String> {
     let mut parts: Vec<&str> = key.split('+').map(str::trim).collect();
     let trigger = parts.pop().unwrap_or_default();
-    const ORDER: [(&[&str], &str); 6] = [
+    let order: [(&[&str], &str); 6] = [
         (&["mod", "super", "win"], "Super"),
-        (&["ctrl", "control"], "Strg"),
+        (&["ctrl", "control"], t!("Ctrl")),
         (&["alt"], "Alt"),
         (&["iso_level3_shift", "mod5"], "AltGr"),
-        (&["iso_level5_shift", "mod3"], "Ebene 5"),
-        (&["shift"], "Umschalt"),
+        (&["iso_level5_shift", "mod3"], t!("Level 5")),
+        (&["shift"], t!("Shift")),
     ];
     let mut keys: Vec<String> = Vec::new();
-    for (names, label) in ORDER {
+    for (names, label) in order {
         if parts
             .iter()
             .any(|p| names.contains(&p.to_ascii_lowercase().as_str()))
@@ -157,21 +158,21 @@ fn trigger_label(key: &str) -> String {
     let lower = key.to_ascii_lowercase();
     let named = match lower.as_str() {
         "return" | "kp_enter" => "Enter",
-        "space" => "Leertaste",
+        "space" => t!("Space"),
         "left" => "←",
         "right" => "→",
         "up" => "↑",
         "down" => "↓",
-        "page_up" | "prior" => "Bild ↑",
-        "page_down" | "next" => "Bild ↓",
-        "home" => "Pos1",
-        "end" => "Ende",
+        "page_up" | "prior" => t!("Page ↑"),
+        "page_down" | "next" => t!("Page ↓"),
+        "home" => t!("Home"),
+        "end" => t!("End"),
         "escape" => "Esc",
         "tab" => "Tab",
-        "backspace" => "Rücktaste",
-        "delete" => "Entf",
-        "insert" => "Einfg",
-        "print" => "Druck",
+        "backspace" => t!("Backspace"),
+        "delete" => t!("Del"),
+        "insert" => t!("Ins"),
+        "print" => t!("Print"),
         "comma" => ",",
         "period" => ".",
         "minus" => "-",
@@ -184,26 +185,26 @@ fn trigger_label(key: &str) -> String {
         "grave" => "`",
         "bracketleft" => "[",
         "bracketright" => "]",
-        "xf86audioraisevolume" => "Lauter",
-        "xf86audiolowervolume" => "Leiser",
-        "xf86audiomute" => "Stumm",
-        "xf86audiomicmute" => "Mikrofon stumm",
-        "xf86monbrightnessup" => "Heller",
-        "xf86monbrightnessdown" => "Dunkler",
-        "xf86audioplay" => "Wiedergabe",
-        "xf86audiopause" => "Pause",
-        "xf86audiostop" => "Stopp",
-        "xf86audioprev" => "Voriger Titel",
-        "xf86audionext" => "Nächster Titel",
-        "mouseleft" => "Linke Maustaste",
-        "mouseright" => "Rechte Maustaste",
-        "mousemiddle" => "Mittlere Maustaste",
-        "mouseback" => "Maustaste zurück",
-        "mouseforward" => "Maustaste vor",
-        "wheelscrollup" => "Mausrad ↑",
-        "wheelscrolldown" => "Mausrad ↓",
-        "wheelscrollleft" => "Mausrad ←",
-        "wheelscrollright" => "Mausrad →",
+        "xf86audioraisevolume" => t!("Volume up"),
+        "xf86audiolowervolume" => t!("Volume down"),
+        "xf86audiomute" => t!("Mute"),
+        "xf86audiomicmute" => t!("Mute microphone"),
+        "xf86monbrightnessup" => t!("Brighter"),
+        "xf86monbrightnessdown" => t!("Dimmer"),
+        "xf86audioplay" => t!("Play"),
+        "xf86audiopause" => t!("Pause"),
+        "xf86audiostop" => t!("Stop"),
+        "xf86audioprev" => t!("Previous track"),
+        "xf86audionext" => t!("Next track"),
+        "mouseleft" => t!("Left mouse button"),
+        "mouseright" => t!("Right mouse button"),
+        "mousemiddle" => t!("Middle mouse button"),
+        "mouseback" => t!("Back mouse button"),
+        "mouseforward" => t!("Forward mouse button"),
+        "wheelscrollup" => t!("Mouse wheel ↑"),
+        "wheelscrolldown" => t!("Mouse wheel ↓"),
+        "wheelscrollleft" => t!("Mouse wheel ←"),
+        "wheelscrollright" => t!("Mouse wheel →"),
         "touchpadscrollup" => "Touchpad ↑",
         "touchpadscrolldown" => "Touchpad ↓",
         "touchpadscrollleft" => "Touchpad ←",
@@ -284,22 +285,22 @@ pub(crate) fn describe(bind: &Bind) -> String {
     let arg = bind.args.first().map(String::as_str).unwrap_or_default();
     match bind.action.as_str() {
         "spawn" | "spawn-sh" => return describe_spawn(bind),
-        "focus-workspace" => return format!("Zu Arbeitsbereich {arg}"),
+        "focus-workspace" => return t!("Go to workspace {number}", number = arg),
         "move-column-to-workspace" | "move-window-to-workspace" => {
-            return format!("Fenster auf Arbeitsbereich {arg}")
+            return t!("Move window to workspace {number}", number = arg)
         }
         "set-column-width" | "set-window-width" => {
             return match arg.chars().next() {
-                Some('-') => "Fenster schmaler".into(),
-                Some('+') => "Fenster breiter".into(),
-                _ => format!("Fensterbreite {arg}"),
+                Some('-') => t!("Make window narrower").into(),
+                Some('+') => t!("Make window wider").into(),
+                _ => t!("Window width {size}", size = arg),
             }
         }
         "set-window-height" => {
             return match arg.chars().next() {
-                Some('-') => "Fenster niedriger".into(),
-                Some('+') => "Fenster höher".into(),
-                _ => format!("Fensterhöhe {arg}"),
+                Some('-') => t!("Make window shorter").into(),
+                Some('+') => t!("Make window taller").into(),
+                _ => t!("Window height {size}", size = arg),
             }
         }
         "next-window" | "previous-window" => {
@@ -307,21 +308,18 @@ pub(crate) fn describe(bind: &Bind) -> String {
                 .props
                 .iter()
                 .any(|(n, v)| n == "filter" && v == "app-id");
-            let way = if bind.action == "next-window" {
-                "nächsten"
-            } else {
-                "vorigen"
+            let title = match (bind.action == "next-window", same) {
+                (true, true) => t!("Switch to the app's next window"),
+                (false, true) => t!("Switch to the app's previous window"),
+                (true, false) => t!("Switch to the next window"),
+                (false, false) => t!("Switch to the previous window"),
             };
-            return if same {
-                format!("Zum {way} Fenster des Programms wechseln")
-            } else {
-                format!("Zum {way} Fenster wechseln")
-            };
+            return title.into();
         }
         _ => {}
     }
     match ACTIONS.iter().find(|(name, _)| *name == bind.action) {
-        Some((_, title)) => (*title).into(),
+        Some((_, title)) => tr(title).into(),
         None => readable(&bind.action),
     }
 }
@@ -330,20 +328,20 @@ fn describe_spawn(bind: &Bind) -> String {
     let args: Vec<&str> = bind.args.iter().map(String::as_str).collect();
     if program(bind) == "niwoe-ctl" && bind.action == "spawn" {
         let title = match args.get(1..).unwrap_or_default() {
-            ["hub", ..] => Some("Hub öffnen oder schließen"),
-            ["quick-settings", ..] => Some("Statusmenü öffnen oder schließen"),
-            ["settings", ..] => Some("Einstellungen öffnen"),
-            ["notifications", ..] => Some("Benachrichtigungen öffnen oder schließen"),
-            ["lock", ..] => Some("Bildschirm sperren"),
-            ["launch", "terminal", ..] => Some("Terminal öffnen"),
-            ["launch", "browser", ..] => Some("Browser öffnen"),
-            ["launch", "files", ..] => Some("Dateien öffnen"),
-            ["volume", "mute", ..] => Some("Ton aus oder an"),
-            ["volume", v, ..] if v.starts_with('-') => Some("Leiser"),
-            ["volume", ..] => Some("Lauter"),
-            ["screenshot", "screen", ..] => Some("Bildschirmfoto des Bildschirms"),
-            ["screenshot", "window", ..] => Some("Bildschirmfoto eines Fensters"),
-            ["screenshot", ..] => Some("Bildschirmfoto oder -video aufnehmen"),
+            ["hub", ..] => Some(t!("Open or close the Hub")),
+            ["quick-settings", ..] => Some(t!("Open or close the status menu")),
+            ["settings", ..] => Some(t!("Open settings")),
+            ["notifications", ..] => Some(t!("Open or close notifications")),
+            ["lock", ..] => Some(t!("Lock screen")),
+            ["launch", "terminal", ..] => Some(t!("Open terminal")),
+            ["launch", "browser", ..] => Some(t!("Open browser")),
+            ["launch", "files", ..] => Some(t!("Open files")),
+            ["volume", "mute", ..] => Some(t!("Sound off or on")),
+            ["volume", v, ..] if v.starts_with('-') => Some(t!("Volume down")),
+            ["volume", ..] => Some(t!("Volume up")),
+            ["screenshot", "screen", ..] => Some(t!("Screenshot of the screen")),
+            ["screenshot", "window", ..] => Some(t!("Screenshot of a window")),
+            ["screenshot", ..] => Some(t!("Take a screenshot or recording")),
             _ => None,
         };
         if let Some(title) = title {
@@ -352,9 +350,9 @@ fn describe_spawn(bind: &Bind) -> String {
     }
     let name = program(bind);
     if name.is_empty() {
-        "Befehl ausführen".into()
+        t!("Run command").into()
     } else {
-        format!("{name} starten")
+        t!("Start {name}", name = name)
     }
 }
 
@@ -370,145 +368,160 @@ fn readable(action: &str) -> String {
 
 /// Titles of niri's common actions without arguments.
 const ACTIONS: &[(&str, &str)] = &[
-    ("close-window", "Fenster schließen"),
-    ("fullscreen-window", "Vollbild"),
-    ("toggle-windowed-fullscreen", "Vollbild im Fenster"),
-    ("maximize-column", "Fenster maximieren"),
-    ("maximize-window-to-edges", "Fenster bis an die Ränder"),
-    ("center-column", "Fenster zentrieren"),
-    ("center-window", "Fenster zentrieren"),
-    ("center-visible-columns", "Sichtbare Fenster zentrieren"),
-    ("focus-column-left", "Fenster links wählen"),
-    ("focus-column-right", "Fenster rechts wählen"),
-    ("focus-window-up", "Fenster darüber wählen"),
-    ("focus-window-down", "Fenster darunter wählen"),
-    ("focus-column-first", "Erstes Fenster wählen"),
-    ("focus-column-last", "Letztes Fenster wählen"),
-    ("focus-window-previous", "Vorher benutztes Fenster wählen"),
-    ("move-column-left", "Fenster nach links schieben"),
-    ("move-column-right", "Fenster nach rechts schieben"),
-    ("move-window-up", "Fenster nach oben schieben"),
-    ("move-window-down", "Fenster nach unten schieben"),
-    ("move-column-to-first", "Fenster an den Anfang schieben"),
-    ("move-column-to-last", "Fenster ans Ende schieben"),
-    ("consume-window-into-column", "Fenster in die Spalte holen"),
-    ("expel-window-from-column", "Fenster aus der Spalte lösen"),
+    ("close-window", mark!("Close window")),
+    ("fullscreen-window", mark!("Fullscreen")),
+    (
+        "toggle-windowed-fullscreen",
+        mark!("Fullscreen inside the window"),
+    ),
+    ("maximize-column", mark!("Maximize window")),
+    (
+        "maximize-window-to-edges",
+        mark!("Window to the screen edges"),
+    ),
+    ("center-column", mark!("Center window")),
+    ("center-window", mark!("Center window")),
+    ("center-visible-columns", mark!("Center visible windows")),
+    ("focus-column-left", mark!("Focus window on the left")),
+    ("focus-column-right", mark!("Focus window on the right")),
+    ("focus-window-up", mark!("Focus window above")),
+    ("focus-window-down", mark!("Focus window below")),
+    ("focus-column-first", mark!("Focus first window")),
+    ("focus-column-last", mark!("Focus last window")),
+    (
+        "focus-window-previous",
+        mark!("Focus previously used window"),
+    ),
+    ("move-column-left", mark!("Move window left")),
+    ("move-column-right", mark!("Move window right")),
+    ("move-window-up", mark!("Move window up")),
+    ("move-window-down", mark!("Move window down")),
+    ("move-column-to-first", mark!("Move window to the start")),
+    ("move-column-to-last", mark!("Move window to the end")),
+    (
+        "consume-window-into-column",
+        mark!("Bring window into the column"),
+    ),
+    (
+        "expel-window-from-column",
+        mark!("Take window out of the column"),
+    ),
     (
         "consume-or-expel-window-left",
-        "Fenster nach links in eine Spalte",
+        mark!("Move window left into a column"),
     ),
     (
         "consume-or-expel-window-right",
-        "Fenster nach rechts in eine Spalte",
+        mark!("Move window right into a column"),
     ),
-    ("toggle-column-tabbed-display", "Spalte als Reiter zeigen"),
-    ("switch-preset-column-width", "Fensterbreite wechseln"),
-    ("switch-preset-window-width", "Fensterbreite wechseln"),
-    ("switch-preset-window-height", "Fensterhöhe wechseln"),
-    ("reset-window-height", "Fensterhöhe zurücksetzen"),
+    ("toggle-column-tabbed-display", mark!("Show column as tabs")),
+    ("switch-preset-column-width", mark!("Switch window width")),
+    ("switch-preset-window-width", mark!("Switch window width")),
+    ("switch-preset-window-height", mark!("Switch window height")),
+    ("reset-window-height", mark!("Reset window height")),
     (
         "expand-column-to-available-width",
-        "Fenster auf freie Breite ziehen",
+        mark!("Expand window to the free width"),
     ),
-    ("toggle-window-floating", "Fenster frei schweben lassen"),
+    ("toggle-window-floating", mark!("Let window float")),
     (
         "switch-focus-between-floating-and-tiling",
-        "Zwischen freien und angeordneten Fenstern wechseln",
+        mark!("Switch between floating and tiled windows"),
     ),
-    ("focus-workspace-up", "Arbeitsbereich darüber"),
-    ("focus-workspace-down", "Arbeitsbereich darunter"),
+    ("focus-workspace-up", mark!("Workspace above")),
+    ("focus-workspace-down", mark!("Workspace below")),
     (
         "focus-workspace-previous",
-        "Vorher benutzter Arbeitsbereich",
+        mark!("Previously used workspace"),
     ),
     (
         "move-column-to-workspace-up",
-        "Fenster einen Arbeitsbereich nach oben",
+        mark!("Move window one workspace up"),
     ),
     (
         "move-column-to-workspace-down",
-        "Fenster einen Arbeitsbereich nach unten",
+        mark!("Move window one workspace down"),
     ),
     (
         "move-window-to-workspace-up",
-        "Fenster einen Arbeitsbereich nach oben",
+        mark!("Move window one workspace up"),
     ),
     (
         "move-window-to-workspace-down",
-        "Fenster einen Arbeitsbereich nach unten",
+        mark!("Move window one workspace down"),
     ),
-    ("move-workspace-up", "Arbeitsbereich nach oben schieben"),
-    ("move-workspace-down", "Arbeitsbereich nach unten schieben"),
+    ("move-workspace-up", mark!("Move workspace up")),
+    ("move-workspace-down", mark!("Move workspace down")),
     (
         "move-workspace-to-monitor-left",
-        "Arbeitsbereich auf den Bildschirm links",
+        mark!("Move workspace to the display on the left"),
     ),
     (
         "move-workspace-to-monitor-right",
-        "Arbeitsbereich auf den Bildschirm rechts",
+        mark!("Move workspace to the display on the right"),
     ),
     (
         "move-workspace-to-monitor-up",
-        "Arbeitsbereich auf den Bildschirm darüber",
+        mark!("Move workspace to the display above"),
     ),
     (
         "move-workspace-to-monitor-down",
-        "Arbeitsbereich auf den Bildschirm darunter",
+        mark!("Move workspace to the display below"),
     ),
-    ("toggle-overview", "Übersicht öffnen oder schließen"),
-    ("open-overview", "Übersicht öffnen"),
-    ("close-overview", "Übersicht schließen"),
-    ("focus-monitor-left", "Bildschirm links wählen"),
-    ("focus-monitor-right", "Bildschirm rechts wählen"),
-    ("focus-monitor-up", "Bildschirm darüber wählen"),
-    ("focus-monitor-down", "Bildschirm darunter wählen"),
-    ("focus-monitor-previous", "Vorigen Bildschirm wählen"),
-    ("focus-monitor-next", "Nächsten Bildschirm wählen"),
+    ("toggle-overview", mark!("Open or close the overview")),
+    ("open-overview", mark!("Open the overview")),
+    ("close-overview", mark!("Close the overview")),
+    ("focus-monitor-left", mark!("Focus display on the left")),
+    ("focus-monitor-right", mark!("Focus display on the right")),
+    ("focus-monitor-up", mark!("Focus display above")),
+    ("focus-monitor-down", mark!("Focus display below")),
+    ("focus-monitor-previous", mark!("Focus previous display")),
+    ("focus-monitor-next", mark!("Focus next display")),
     (
         "move-column-to-monitor-left",
-        "Fenster auf den Bildschirm links",
+        mark!("Move window to the display on the left"),
     ),
     (
         "move-column-to-monitor-right",
-        "Fenster auf den Bildschirm rechts",
+        mark!("Move window to the display on the right"),
     ),
     (
         "move-column-to-monitor-up",
-        "Fenster auf den Bildschirm darüber",
+        mark!("Move window to the display above"),
     ),
     (
         "move-column-to-monitor-down",
-        "Fenster auf den Bildschirm darunter",
+        mark!("Move window to the display below"),
     ),
     (
         "move-window-to-monitor-left",
-        "Fenster auf den Bildschirm links",
+        mark!("Move window to the display on the left"),
     ),
     (
         "move-window-to-monitor-right",
-        "Fenster auf den Bildschirm rechts",
+        mark!("Move window to the display on the right"),
     ),
     (
         "move-window-to-monitor-up",
-        "Fenster auf den Bildschirm darüber",
+        mark!("Move window to the display above"),
     ),
     (
         "move-window-to-monitor-down",
-        "Fenster auf den Bildschirm darunter",
+        mark!("Move window to the display below"),
     ),
-    ("screenshot", "Bildschirmfoto eines Bereichs"),
-    ("screenshot-screen", "Bildschirmfoto des Bildschirms"),
-    ("screenshot-window", "Bildschirmfoto des Fensters"),
-    ("power-off-monitors", "Bildschirme ausschalten"),
-    ("power-on-monitors", "Bildschirme einschalten"),
-    ("quit", "Sitzung beenden"),
-    ("suspend", "Bereitschaft"),
+    ("screenshot", mark!("Screenshot of an area")),
+    ("screenshot-screen", mark!("Screenshot of the screen")),
+    ("screenshot-window", mark!("Screenshot of the window")),
+    ("power-off-monitors", mark!("Turn displays off")),
+    ("power-on-monitors", mark!("Turn displays on")),
+    ("quit", mark!("End session")),
+    ("suspend", mark!("Sleep")),
     (
         "toggle-keyboard-shortcuts-inhibit",
-        "Tastenkürzel für das Programm freigeben oder zurückholen",
+        mark!("Give shortcuts to the app or take them back"),
     ),
-    ("show-hotkey-overlay", "Tastenkürzel von niri zeigen"),
-    ("switch-layout", "Tastaturbelegung wechseln"),
+    ("show-hotkey-overlay", mark!("Show niri's shortcuts")),
+    ("switch-layout", mark!("Switch keyboard layout")),
 ];
 
 #[cfg(test)]

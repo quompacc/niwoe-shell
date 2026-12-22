@@ -4,6 +4,7 @@
 //! and `/etc/os-release`. Any unreadable source degrades to a dash rather than
 //! failing, so the page always renders.
 
+use niwoe_i18n::t;
 use std::fs;
 
 pub(crate) mod hardware;
@@ -78,12 +79,12 @@ impl SystemInfo {
     /// Label/value pairs for the settings view, in display order.
     pub fn rows(&self) -> [(&'static str, &str); 6] {
         [
-            ("System", self.os_name.as_str()),
-            ("Hostname", self.hostname.as_str()),
-            ("Kernel", self.kernel.as_str()),
-            ("Laufzeit", self.uptime.as_str()),
-            ("Prozessor", self.cpu.as_str()),
-            ("Speicher", self.memory.as_str()),
+            (t!("System"), self.os_name.as_str()),
+            (t!("Hostname"), self.hostname.as_str()),
+            (t!("Kernel"), self.kernel.as_str()),
+            (t!("Uptime"), self.uptime.as_str()),
+            (t!("Processor"), self.cpu.as_str()),
+            (t!("Memory"), self.memory.as_str()),
         ]
     }
 }
@@ -161,7 +162,11 @@ fn parse_meminfo_kib(s: &str) -> (Option<u64>, Option<u64>) {
 
 fn format_memory(total: Option<u64>, available: Option<u64>) -> String {
     match (total, available) {
-        (Some(t), Some(a)) => format!("{} / {} belegt", gib(t.saturating_sub(a)), gib(t)),
+        (Some(t), Some(a)) => t!(
+            "{used} / {total} used",
+            used = gib(t.saturating_sub(a)),
+            total = gib(t)
+        ),
         (Some(t), None) => gib(t),
         _ => UNKNOWN.to_string(),
     }

@@ -3,6 +3,7 @@
 //! text geometry.
 use super::frame::{contains, draw_sidebar, fill, outline, paint_text_left_centered};
 use super::panel_modules::{label, PanelUi, MODULES};
+use niwoe_i18n::t;
 use niwoe_tokens::{ControlCenter, Controls, Interaction, Radius, Spacing, Typography};
 use niwoe_ui::{
     effect::{paint_text, truncate_to_fit},
@@ -75,7 +76,7 @@ pub(crate) fn focus_order(state: &PanelUi) -> Vec<usize> {
     (0..14).filter(|index| enabled(state, *index)).collect()
 }
 
-/// "‹ Hub" acts like "Abbrechen": the draft is dropped, the Hub returns.
+/// "‹ Hub" acts like t!("Cancel"): the draft is dropped, the Hub returns.
 pub(crate) fn hit(state: &PanelUi, x: i32, y: i32, width: u32, height: u32) -> Option<usize> {
     if contains(crate::glass_kit::page_back_rect(column(width)), x, y) {
         return Some(CANCEL);
@@ -86,7 +87,8 @@ pub(crate) fn hit(state: &PanelUi, x: i32, y: i32, width: u32, height: u32) -> O
 }
 
 const CANCEL: usize = 13;
-const INTRO: &str = "Speichern übernimmt die Änderungen. Hub und Uhr bleiben immer erreichbar.";
+const INTRO: &str =
+    niwoe_i18n::mark!("Save applies the changes. Hub and clock always stay available.");
 
 /// The page column right of the navigation, head included.
 fn column(width: u32) -> Rect {
@@ -162,16 +164,22 @@ fn draw_module(
         super::frame::symbol(pm, checkbox, Symbol::Check, p.text);
     }
     let detail = match module {
-        niwoe_config::panel_preferences::PanelModule::Tray => "Symbole und Menüs geöffneter Apps",
-        niwoe_config::panel_preferences::PanelModule::Screenshot => "Bildschirmfoto aufnehmen",
-        niwoe_config::panel_preferences::PanelModule::Search => "Hub und Suche öffnen",
+        niwoe_config::panel_preferences::PanelModule::Tray => t!("Icons and menus of open apps"),
+        niwoe_config::panel_preferences::PanelModule::Screenshot => t!("Take a screenshot"),
+        niwoe_config::panel_preferences::PanelModule::Search => t!("Open Hub and search"),
         niwoe_config::panel_preferences::PanelModule::Status => {
-            "Netzwerk, Lautstärke und vorhandener Akku"
+            t!("Network, volume and battery if present")
         }
     };
     let detail = position.map_or_else(
-        || format!("Ausgeblendet · {detail}"),
-        |p| format!("Position {} · {detail}", p + 1),
+        || t!("Hidden · {detail}", detail = detail),
+        |p| {
+            t!(
+                "Position {number} · {detail}",
+                number = p + 1,
+                detail = detail
+            )
+        },
     );
     let x = checkbox.x + checkbox.width + S.sm;
     paint_text_pair(
@@ -193,8 +201,8 @@ fn draw_module(
     if enabled(state, index) && state.focus == index {
         paint_focus(pm, area, p.border_focus(), Radius::DEFAULT.sm);
     }
-    native_control(pm, state, index + 1, "Früher", config);
-    native_control(pm, state, index + 2, "Später", config);
+    native_control(pm, state, index + 1, t!("Earlier"), config);
+    native_control(pm, state, index + 2, t!("Later"), config);
 }
 
 pub(crate) fn draw(
@@ -221,16 +229,20 @@ pub(crate) fn draw(
         column(width),
         (
             crate::control_center::place_line(crate::control_center::Page::Panel),
-            "Leiste",
+            t!("Panel"),
         ),
-        ("", "Einstellungen suchen"),
+        ("", t!("Search settings")),
         &ink,
     );
     let back = crate::glass_kit::page_back_rect(column(width));
     crate::glass_kit::back_button(&mut pm, back, &ink, false);
     paint_text(
         &mut pm,
-        &truncate_to_fit(INTRO, available, Typography::DEFAULT.caption_size as f32),
+        &truncate_to_fit(
+            niwoe_i18n::tr(INTRO),
+            available,
+            Typography::DEFAULT.caption_size as f32,
+        ),
         x,
         rows_y() - S.md,
         Typography::DEFAULT.caption_size as f32,
@@ -240,9 +252,9 @@ pub(crate) fn draw(
         draw_module(&mut pm, state, row, config);
     }
     let caption = if available as u32 > C.panel_preview_max_width {
-        "LEISTENVORSCHAU · ORIGINALGRÖSSE · AUSSCHNITT"
+        t!("PANEL PREVIEW · ACTUAL SIZE · SECTION")
     } else {
-        "LEISTENVORSCHAU · ORIGINALGRÖSSE"
+        t!("PANEL PREVIEW · ACTUAL SIZE")
     };
     paint_text(
         &mut pm,
@@ -265,7 +277,7 @@ pub(crate) fn draw(
     }
     paint_text(
         &mut pm,
-        "CPU-, GPU- und Sensoranzeigen sind noch nicht verfügbar.",
+        t!("CPU, GPU and sensor displays are not available yet."),
         x,
         preview_y() + crate::PANEL_SURFACE_HEIGHT as i32 + S.xl,
         Typography::DEFAULT.caption_size as f32,
@@ -273,9 +285,9 @@ pub(crate) fn draw(
     );
     let footer = control(width, height, 13);
     let message = if !state.ready && state.message.is_empty() {
-        "Leisteneinstellungen werden geladen …"
+        t!("Loading panel settings …")
     } else if state.message.is_empty() {
-        "Lokaler Entwurf · Abbrechen verwirft die Änderungen."
+        t!("Local draft · Cancel discards the changes.")
     } else {
         &state.message
     };
@@ -289,14 +301,10 @@ pub(crate) fn draw(
         x,
         footer,
         Typography::DEFAULT.caption_size as f32,
-        if state.message.contains("nicht gespeichert") || state.message.contains("Konflikt") {
-            p.error
-        } else {
-            p.text_dim
-        },
+        if state.failed { p.error } else { p.text_dim },
     );
-    native_control(&mut pm, state, 12, "Änderungen speichern", config);
-    native_control(&mut pm, state, 13, "Abbrechen", config);
+    native_control(&mut pm, state, 12, t!("Save changes"), config);
+    native_control(&mut pm, state, 13, t!("Cancel"), config);
     for (rgba, bgra) in image
         .data()
         .as_chunks::<4>()

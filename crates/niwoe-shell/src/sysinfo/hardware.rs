@@ -3,6 +3,7 @@
 //! the session runs (DESIGN.md, "Ruhe statt Live-Werte"). A value that
 //! cannot be read is left out, not shown as a dash.
 
+use niwoe_i18n::t;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -21,11 +22,11 @@ pub(crate) enum Part {
 impl Part {
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Part::Processor => "Prozessor",
-            Part::Graphics => "Grafik",
-            Part::Memory => "Arbeitsspeicher",
-            Part::Disk => "Datenträger",
-            Part::System => "System",
+            Part::Processor => t!("Processor"),
+            Part::Graphics => t!("Graphics"),
+            Part::Memory => t!("Memory##RAM"),
+            Part::Disk => t!("Disk"),
+            Part::System => t!("System"),
         }
     }
 }
@@ -72,7 +73,11 @@ fn processor(cpuinfo: &str) -> Option<String> {
         .filter(|l| l.starts_with("processor"))
         .count();
     Some(if threads > 1 {
-        format!("{model} · {threads} Threads")
+        t!(
+            "{model} · {threads} threads",
+            model = model,
+            threads = threads
+        )
     } else {
         model
     })
@@ -107,7 +112,7 @@ fn memory(kib: u64) -> String {
     if gib >= 10.0 {
         format!("{} GiB", gib.round() as u64)
     } else {
-        format!("{:.1} GiB", gib).replace('.', ",")
+        format!("{} GiB", niwoe_i18n::decimal(gib, 1))
     }
 }
 
@@ -239,7 +244,7 @@ fn disk_size(bytes: u64) -> String {
         if (rounded - rounded.round()).abs() < f64::EPSILON {
             format!("{} TB", rounded as u64)
         } else {
-            format!("{rounded:.1} TB").replace('.', ",")
+            format!("{} TB", niwoe_i18n::decimal(rounded, 1))
         }
     } else {
         format!("{} GB", (bytes as f64 / 1e9).round() as u64)

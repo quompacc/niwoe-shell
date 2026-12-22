@@ -1,3 +1,4 @@
+use niwoe_i18n::t;
 use std::{env, path::Path, process::Command};
 
 pub use niwoe_app_catalog::DesktopApp;
@@ -70,7 +71,7 @@ pub(crate) fn app_command(program: &str, args: &[String], terminal: bool) -> Opt
 
 /// The terminal NIWOE starts: `$TERMINAL` when the user chose one, else
 /// kitty, NIWOE's terminal (`system/kitty/`). There is no other fallback:
-/// when kitty is missing the shell says so ([`TERMINAL_MISSING`]).
+/// when kitty is missing the shell says so ([`terminal_missing`]).
 pub(crate) fn terminal_program() -> Option<String> {
     pick_terminal(
         env::var("TERMINAL").ok(),
@@ -82,10 +83,12 @@ pub(crate) fn terminal_program() -> Option<String> {
 pub(crate) const TERMINAL: &str = "kitty";
 
 /// Title and text of the notice when no terminal can be started.
-pub(crate) const TERMINAL_MISSING: (&str, &str) = (
-    "Kein Terminal",
-    "kitty ist nicht installiert. Nachinstallieren mit: sudo xbps-install kitty",
-);
+pub(crate) fn terminal_missing() -> (&'static str, &'static str) {
+    (
+        t!("No terminal"),
+        t!("kitty is not installed. Install it with: sudo xbps-install kitty"),
+    )
+}
 
 fn pick_terminal(chosen: Option<String>, installed: impl Fn(&str) -> bool) -> Option<String> {
     chosen

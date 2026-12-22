@@ -2,6 +2,7 @@
 //! Maps the user-facing Eco / Standard / Full names to the daemon's
 //! power-saver / balanced / performance profiles.
 
+use niwoe_i18n::t;
 use std::process::Command;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,9 +31,9 @@ impl PowerProfile {
     /// User-facing label for the popup.
     pub fn label(self) -> &'static str {
         match self {
-            PowerProfile::Eco => "Eco",
-            PowerProfile::Standard => "Standard",
-            PowerProfile::Performance => "Volle Leistung",
+            PowerProfile::Eco => t!("Eco"),
+            PowerProfile::Standard => t!("Standard"),
+            PowerProfile::Performance => t!("Full performance"),
         }
     }
 

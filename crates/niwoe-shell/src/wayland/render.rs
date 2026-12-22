@@ -1,3 +1,4 @@
+use niwoe_i18n::t;
 use std::hash::{Hash, Hasher};
 
 use niwoe_ui::scale::Scale;
@@ -45,21 +46,21 @@ include!("render/notifications.rs");
 include!("render/popup_card.rs");
 include!("render/wallpaper.rs");
 
-/// German month name from a 1-based month number.
-fn german_month_name(month: u8) -> &'static str {
+/// Month name in the current language from a 1-based month number.
+fn month_name(month: u8) -> &'static str {
     match month {
-        1 => "Januar",
-        2 => "Februar",
-        3 => "März",
-        4 => "April",
-        5 => "Mai",
-        6 => "Juni",
-        7 => "Juli",
-        8 => "August",
-        9 => "September",
-        10 => "Oktober",
-        11 => "November",
-        12 => "Dezember",
+        1 => t!("January"),
+        2 => t!("February"),
+        3 => t!("March"),
+        4 => t!("April"),
+        5 => t!("May"),
+        6 => t!("June"),
+        7 => t!("July"),
+        8 => t!("August"),
+        9 => t!("September"),
+        10 => t!("October"),
+        11 => t!("November"),
+        12 => t!("December"),
         _ => "",
     }
 }

@@ -1,4 +1,4 @@
-//! The store "Programme" in the wide Hub card (approved draft "NIWOE Store
+//! The store t!("Apps") in the wide Hub card (approved draft "NIWOE Store
 //! im Hub"): the store's navigation on the left, the Hub's head with the
 //! store's search, and below a glass panel with the page: Entdecken,
 //! Installiert, a category, the hits of a search, a program's page, or
@@ -12,6 +12,7 @@ mod detail;
 #[path = "store_view/detail_body.rs"]
 mod detail_body;
 pub(crate) use detail_body::homepage;
+use niwoe_i18n::t;
 #[path = "store_view/ids.rs"]
 pub(crate) mod ids;
 #[path = "store_view/lists.rs"]
@@ -80,14 +81,14 @@ impl StoreState<'_> {
 fn page_titles(state: &StoreState<'_>) -> (String, String) {
     if let Some(program) = state.detail() {
         return (
-            format!("Programme · {}", program.category.label()),
+            t!("Apps · {category}", category = program.category.label()),
             program.name.clone(),
         );
     }
     if !state.ui.query.trim().is_empty() {
-        return ("Programme".into(), "Suche".into());
+        return (t!("Apps").into(), t!("Search").into());
     }
-    ("Programme".into(), state.ui.section.label().into())
+    (t!("Apps").into(), state.ui.section.label().into())
 }
 
 pub(crate) fn build_store_widget_tree(
@@ -121,7 +122,7 @@ pub(crate) fn build_store_widget_tree(
     let header = Box::new(crate::settings_view::SettingsHeader::with_search(
         content_w as i32,
         (&place, &title),
-        (hint_query, "Programme suchen"),
+        (hint_query, t!("Search apps")),
         state.glass_border,
     )) as Box<dyn Widget>;
     let body = body(content_w, content_h, state, theme);
@@ -267,7 +268,7 @@ pub(crate) fn symbol(symbol: Symbol, color: Color) -> Option<Arc<tiny_skia::Pixm
 }
 
 /// What an item shows on the right in a list: its progress while the
-/// store works on it, "✓ Installiert", or "Installieren".
+/// store works on it, "✓ Installiert", or t!("Install").
 pub(crate) fn trailing(
     program: &Program,
     act: Option<&'static str>,
@@ -288,14 +289,14 @@ pub(crate) fn trailing(
     }
     if program.is_installed() {
         return Trailing::Status(Status {
-            label: "Installiert".into(),
+            label: t!("Installed").into(),
             symbol: symbol(Symbol::CheckCircle, p.success),
             tone: Tone::Good,
         });
     }
     // While another run goes on, the pill waits (no id).
     let id = act.filter(|_| !state.busy());
-    Trailing::Action(ActionButton::new(id, "Installieren", false))
+    Trailing::Action(ActionButton::new(id, t!("Install"), false))
 }
 
 /// Rows that fit into `height` with `S.row_gap` between them.

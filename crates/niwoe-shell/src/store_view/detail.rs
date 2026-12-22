@@ -6,6 +6,7 @@ use super::{detail_body, ids, mark, spacer, symbol, Inner, StoreState, S};
 use crate::store::scan::DetailState;
 use crate::store::Program;
 use crate::updates::text;
+use niwoe_i18n::t;
 use niwoe_tokens::{Controls, Spacing, Typography};
 use niwoe_ui::effect::{measure_text, paint_image_contain, paint_text, truncate_to_fit, Symbol};
 use niwoe_ui::widget::collection::{ActionButton, Mark, ProgressBar, TextLine};
@@ -42,38 +43,42 @@ pub(super) fn build(
     let mut note = String::new();
     if let Some(run) = running {
         if run.cancellable && !run.cancel_requested {
-            actions.push(ActionButton::new(Some(ids::CANCEL), "Abbrechen", false));
+            actions.push(ActionButton::new(Some(ids::CANCEL), t!("Cancel"), false));
         }
         // No "0 %" while the password is asked for.
         note = match (run.fraction * 100.0).round() as u32 {
             0 => text::phase_label(&run.phase).to_string(),
-            percent => format!("{} {percent} %", text::phase_label(&run.phase)),
+            percent => t!(
+                "{phase} {percent}%",
+                phase = text::phase_label(&run.phase),
+                percent = percent
+            ),
         };
     } else if program.is_installed() {
         if program.app.is_some() {
-            actions.push(ActionButton::new(Some(ids::LAUNCH), "Öffnen", true));
+            actions.push(ActionButton::new(Some(ids::LAUNCH), t!("Open"), true));
         }
         let remove = (!state.busy()).then_some(ids::REMOVE);
-        actions.push(ActionButton::new(remove, "Entfernen", false));
+        actions.push(ActionButton::new(remove, t!("Remove"), false));
     } else if program.available.is_some() {
         let install = (!state.busy()).then_some(ids::INSTALL);
         if state.updates.check == crate::updates::CheckState::Checking {
-            note = "Erst nach der Prüfung auf Updates".into();
+            note = t!("After the check for updates").into();
         }
-        let mut button = ActionButton::new(install, "Installieren", true);
+        let mut button = ActionButton::new(install, t!("Install"), true);
         button.symbol = symbol(Symbol::Download, p.on_accent());
         actions.push(button);
         if let Some(plan) = detail.and_then(|d| d.plan).filter(|_| note.is_empty()) {
-            note = format!("{} Download", text::size(plan.download));
+            note = t!("{size} download", size = text::size(plan.download));
         }
     }
     let source = detail.filter(|d| !d.repository.is_empty()).map(|d| {
         let signed = state.ui.signed(&d.repository);
         let label = niwoe_catalog::source_label(&d.repository);
         if signed {
-            (format!("{label}, signiert"), true)
+            (t!("{source}, signed", source = label), true)
         } else {
-            (format!("{label}, nicht signiert"), false)
+            (t!("{source}, not signed", source = label), false)
         }
     });
     // The head's buttons are as tall as in the draft.
@@ -144,7 +149,7 @@ pub(super) fn build(
             match (&done.job, program.is_installed()) {
                 (crate::updates::Job::Remove(_), false) => "Entfernt.".to_string(),
                 (crate::updates::Job::Install(_), true) => {
-                    "Installiert. Es steht jetzt auch im Hub unter „Alle Programme“.".into()
+                    t!("Installed. You now find it in the Hub too, under “All apps”.").into()
                 }
                 _ => "Fertig.".into(),
             }

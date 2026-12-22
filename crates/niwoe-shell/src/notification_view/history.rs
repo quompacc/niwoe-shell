@@ -1,7 +1,8 @@
-//! The history behind the bell: "Nicht stören", "Alle löschen" and the
+//! The history behind the bell: t!("Do not disturb"), t!("Clear all") and the
 //! entries, newest first. An entry whose sender still waits for an answer
 //! shows its buttons; the keyboard walks them with Tab.
 
+use niwoe_i18n::t;
 use std::time::Instant;
 
 use niwoe_config::{ThemeConfig, ThemeSurface};
@@ -72,7 +73,7 @@ pub(super) fn draw(
     let mut y = pad;
     text_row(
         canvas,
-        "Benachrichtigungen",
+        t!("Notifications"),
         x,
         y,
         HEADER,
@@ -81,7 +82,7 @@ pub(super) fn draw(
         p.text,
     );
     if count > 0 {
-        let label = "Alle löschen";
+        let label = t!("Clear all");
         let label_w = measure_text(label, META).0;
         let button = Rect {
             x: x + width - label_w - 2 * S.sm,
@@ -103,7 +104,7 @@ pub(super) fn draw(
     }
     y += HEADER + T.row_gap;
 
-    // "Nicht stören" row with its switch; the whole row toggles.
+    // t!("Do not disturb") row with its switch; the whole row toggles.
     let row = Rect {
         x,
         y,
@@ -127,7 +128,7 @@ pub(super) fn draw(
     let label_x = row.x + S.md + niwoe_tokens::Panel::DEFAULT.status_icon_size + S.sm;
     text_row(
         canvas,
-        "Nicht stören",
+        t!("Do not disturb"),
         label_x,
         y,
         row.height,
@@ -140,7 +141,7 @@ pub(super) fn draw(
     y += row.height + T.row_gap;
 
     if count == 0 {
-        let text = "Keine Benachrichtigungen";
+        let text = t!("No notifications");
         let tx = x + (width - measure_text(text, META).0) / 2;
         text_row(canvas, text, tx, y, list_h, width, META, p.text_dim);
         return;

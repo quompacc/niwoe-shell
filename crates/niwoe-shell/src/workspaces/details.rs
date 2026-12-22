@@ -1,4 +1,5 @@
 use super::*;
+use niwoe_i18n::t;
 
 pub(super) fn draw(
     painter: &mut Painter<'_>,
@@ -39,10 +40,10 @@ pub(super) fn draw(
     let y = WORKSPACE_POPUP_HEIGHT as i32 - PAD_BOTTOM - LAYOUT.navigation_height;
     let button_width = width / 3;
     for (step, label, x, enabled) in [
-        (-1, "Zurück", PAD_X, range.start > 0),
+        (-1, t!("Previous"), PAD_X, range.start > 0),
         (
             1,
-            "Weiter",
+            t!("Next"),
             PAD_X + width - button_width,
             range.end < state.entries.len(),
         ),

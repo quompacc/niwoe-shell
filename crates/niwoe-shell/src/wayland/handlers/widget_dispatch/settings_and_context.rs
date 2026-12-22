@@ -148,7 +148,7 @@ impl NiwoeShell {
                             &terminal,
                         );
                     }
-                    None => self.shell_notice(qh, crate::launcher::TERMINAL_MISSING),
+                    None => self.shell_notice(qh, crate::launcher::terminal_missing()),
                 }
             }
             DesktopContextMenuAction::Launcher => {

@@ -2,6 +2,7 @@
 //! match selected, key hints at the bottom. Drawing and hit-testing walk
 //! the same placement.
 use super::*;
+use niwoe_i18n::{mark, t};
 
 /// One placed line of the result list.
 pub(crate) enum Placed {
@@ -88,12 +89,12 @@ pub(crate) fn place(
     }
 }
 
-/// "Installieren" on a row "Im Store", at the row's right end.
-const INSTALL: &str = "Installieren";
+/// t!("Install") on a row "Im Store", at the row's right end.
+const INSTALL: &str = mark!("Install");
 
 pub(crate) fn install_pill(row: Rect) -> Rect {
     let s = niwoe_tokens::Store::DEFAULT;
-    let width = measure_text(INSTALL, BODY - 1.0).0 + s.action_pad * 2;
+    let width = measure_text(niwoe_i18n::tr(INSTALL), BODY - 1.0).0 + s.action_pad * 2;
     Rect {
         x: row.x + row.width - GAP - width,
         y: row.y + (row.height - s.action_height) / 2,
@@ -102,7 +103,7 @@ pub(crate) fn install_pill(row: Rect) -> Rect {
     }
 }
 
-/// The program whose "Installieren" is at a point.
+/// The program whose t!("Install") is at a point.
 pub(crate) fn hit_install(
     x: i32,
     y: i32,
@@ -160,7 +161,7 @@ pub(super) fn draw_results(
             height: H.result_height,
             ..area
         };
-        text_at(pm, "Nichts gefunden", area.x + GAP, line, BODY, ink.dim);
+        text_at(pm, t!("Nothing found"), area.x + GAP, line, BODY, ink.dim);
     }
     place(input.results, selected, width, height, |p| match p {
         Placed::Heading(group, rect) => group_label(pm, rect, group, ink),
@@ -171,7 +172,11 @@ pub(super) fn draw_results(
                 fill(pm, rect, ink.selected, H.row_radius);
             }
             let offer = matches!(r.target, Target::StoreProgram(_));
-            let hint = if is_selected && !offer { "Öffnen" } else { "" };
+            let hint = if is_selected && !offer {
+                t!("Open")
+            } else {
+                ""
+            };
             let keys = match &r.target {
                 Target::Shortcut(id) => input
                     .shortcuts
@@ -202,10 +207,10 @@ pub(super) fn draw_results(
             if offer {
                 let pill = install_pill(rect);
                 fill(pm, pill, ink.fill, pill.height / 2);
-                let w = measure_text(INSTALL, BODY - 1.0).0;
+                let w = measure_text(niwoe_i18n::tr(INSTALL), BODY - 1.0).0;
                 text_at(
                     pm,
-                    INSTALL,
+                    niwoe_i18n::tr(INSTALL),
                     pill.x + (pill.width - w) / 2,
                     pill,
                     BODY - 1.0,
@@ -231,7 +236,7 @@ pub(super) fn draw_results(
         height: H.hint_height,
     };
     let mut x = hints.x;
-    for hint in ["↑ ↓ wählen", "Enter öffnen", "Esc zurück"] {
+    for hint in [t!("↑ ↓ select"), t!("Enter open"), t!("Esc back")] {
         text_at(pm, hint, x, hints, CAPTION, ink.dim);
         x += measure_text(hint, CAPTION).0 + niwoe_tokens::Spacing::DEFAULT.xl;
     }

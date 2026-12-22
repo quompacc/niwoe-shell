@@ -1,4 +1,5 @@
 use super::*;
+use niwoe_i18n::t;
 
 /// Whether the Bluetooth and the power-profile tile are shown.
 fn optional_tiles(state: &QuickSettingsState<'_>) -> (bool, bool) {
@@ -32,30 +33,38 @@ pub(super) fn draw(
         NetworkState::Connected {
             kind: ConnectionKind::Wifi { .. },
             ..
-        } => ("WLAN", "Verbunden", StatusSymbol::Wifi(true), true),
-        NetworkState::Connected { .. } => {
-            ("Netzwerk", "Verbunden", StatusSymbol::Wired(true), true)
-        }
-        NetworkState::Disconnected => ("WLAN", "Getrennt", StatusSymbol::Wifi(false), false),
-        NetworkState::Offline => ("WLAN", "Fehlt", StatusSymbol::Wifi(false), false),
+        } => (t!("Wi-Fi"), t!("Connected"), StatusSymbol::Wifi(true), true),
+        NetworkState::Connected { .. } => (
+            t!("Network"),
+            t!("Connected"),
+            StatusSymbol::Wired(true),
+            true,
+        ),
+        NetworkState::Disconnected => (
+            t!("Wi-Fi"),
+            t!("Disconnected"),
+            StatusSymbol::Wifi(false),
+            false,
+        ),
+        NetworkState::Offline => (t!("Wi-Fi"), t!("Missing"), StatusSymbol::Wifi(false), false),
     };
     let bluetooth_ready = state.bluetooth.adapter_present && !state.bluetooth_pending;
     let bluetooth_detail = if state.bluetooth_pending {
-        "Lädt …"
+        t!("Loading …")
     } else if !state.bluetooth.adapter_present {
-        "Fehlt"
+        t!("Missing")
     } else if state.bluetooth.powered {
-        "Ein"
+        t!("On##tile")
     } else {
-        "Aus"
+        t!("Off")
     };
     let profile_detail = match (state.power_status, state.power_profile) {
-        (crate::deck_mutation::Status::Pending, _) => "Ändert …",
-        (crate::deck_mutation::Status::Failed, _) => "Fehler",
-        (_, Some(PowerProfile::Eco)) => "Eco",
-        (_, Some(PowerProfile::Standard)) => "Standard",
-        (_, Some(PowerProfile::Performance)) => "Maximal",
-        (_, None) => "Fehlt",
+        (crate::deck_mutation::Status::Pending, _) => t!("Changing …"),
+        (crate::deck_mutation::Status::Failed, _) => t!("Error"),
+        (_, Some(PowerProfile::Eco)) => t!("Eco"),
+        (_, Some(PowerProfile::Standard)) => t!("Standard"),
+        (_, Some(PowerProfile::Performance)) => t!("Maximum"),
+        (_, None) => t!("Missing"),
     };
     let (bluetooth_shown, profile_shown) = optional_tiles(state);
     // (label, detail, symbol, clickable, lit, slot, shown)
@@ -70,7 +79,7 @@ pub(super) fn draw(
             true,
         ),
         (
-            "Bluetooth",
+            t!("Bluetooth"),
             bluetooth_detail,
             StatusSymbol::Bluetooth,
             bluetooth_ready,
@@ -79,8 +88,8 @@ pub(super) fn draw(
             bluetooth_shown,
         ),
         (
-            "Anzeige",
-            "Öffnen",
+            t!("Displays"),
+            t!("Open"),
             StatusSymbol::Display,
             true,
             false,
@@ -88,7 +97,7 @@ pub(super) fn draw(
             true,
         ),
         (
-            "Leistung",
+            t!("Performance"),
             profile_detail,
             StatusSymbol::Performance,
             state.power_profile.is_some()

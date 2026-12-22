@@ -1,6 +1,7 @@
 //! Window identities, never app identities, drive the Hub's window actions.
 use crate::wayland::WindowInfo;
 use crate::wayland::WorkspaceEntry;
+use niwoe_i18n::t;
 use niwoe_tokens::{window_picker::WindowPicker as L, Controls, Radius, Spacing, Typography};
 use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path, truncate_to_fit},
@@ -114,10 +115,10 @@ pub(crate) fn draw(
         windows
             .iter()
             .find(|w| &w.id == id)
-            .map(|w| format!("Verschieben: {}", title(w)))
-            .unwrap_or_else(|| "Fenster wurde geschlossen".into())
+            .map(|w| t!("Move: {window}", window = title(w)))
+            .unwrap_or_else(|| t!("The window was closed").into())
     } else {
-        format!("Alle Fenster · {count}")
+        t!("All windows · {count}", count = count)
     };
     paint_text(
         &mut pm,
@@ -143,17 +144,21 @@ pub(crate) fn draw(
             let entry = &workspaces[index];
             (
                 entry.name.clone(),
-                format!("Arbeitsbereich {}", entry.workspace),
+                t!("Workspace {number}", number = entry.workspace),
             )
         } else {
             let w = &windows[index];
             let place = w
                 .workspace_name
                 .clone()
-                .unwrap_or_else(|| format!("Arbeitsbereich {}", w.workspace));
+                .unwrap_or_else(|| t!("Workspace {number}", number = w.workspace));
             (
                 title(w).to_owned(),
-                format!("{}{}", place, if w.minimized { " · minimiert" } else { "" }),
+                format!(
+                    "{}{}",
+                    place,
+                    if w.minimized { t!(" · minimized") } else { "" }
+                ),
             )
         };
         let text_width = r.width
@@ -178,7 +183,7 @@ pub(crate) fn draw(
         if picker.target_window.is_none() {
             paint_text(
                 &mut pm,
-                "Verschieben …",
+                t!("Move …"),
                 rect.x + rect.width - L::ACTION_WIDTH + pad,
                 y + L::ROW_HEIGHT / 2,
                 caption,
@@ -189,7 +194,7 @@ pub(crate) fn draw(
     if count == 0 {
         paint_text(
             &mut pm,
-            "Keine offenen Fenster",
+            t!("No open windows"),
             rect.x + pad,
             rect.y + L::HEADER + L::ROW_HEIGHT,
             body,
@@ -197,10 +202,10 @@ pub(crate) fn draw(
         );
     }
     let y = rect.y + rect.height - L::FOOTER / 2;
-    paint_text(&mut pm, "‹ Zurück", rect.x + pad, y, caption, p.text);
+    paint_text(&mut pm, t!("‹ Previous"), rect.x + pad, y, caption, p.text);
     paint_text(
         &mut pm,
-        "Schließen",
+        t!("Close"),
         rect.x + rect.width / 3 + pad,
         y,
         caption,
@@ -208,7 +213,7 @@ pub(crate) fn draw(
     );
     paint_text(
         &mut pm,
-        "Weiter ›",
+        t!("Next ›"),
         rect.x + rect.width * 2 / 3 + pad,
         y,
         caption,
@@ -228,7 +233,7 @@ pub(crate) fn draw(
 
 fn title(window: &WindowInfo) -> &str {
     if window.title.trim().is_empty() {
-        window.app_id.as_deref().unwrap_or("Fenster ohne Titel")
+        window.app_id.as_deref().unwrap_or(t!("Untitled window"))
     } else {
         &window.title
     }

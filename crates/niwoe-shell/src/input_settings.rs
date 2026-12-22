@@ -6,51 +6,52 @@
 //! own niri config has them; for display, niri's defaults stand in.
 
 use niwoe_config::InputConfig;
+use niwoe_i18n::mark;
 
 /// xkb layouts offered, with their German names.
 pub(crate) const LAYOUTS: &[(&str, &str, &str)] = &[
-    ("input-layout-de", "de", "Deutsch"),
-    ("input-layout-ch", "ch", "Schweiz"),
-    ("input-layout-us", "us", "Englisch (US)"),
-    ("input-layout-fr", "fr", "Französisch"),
+    ("input-layout-de", "de", mark!("German")),
+    ("input-layout-ch", "ch", mark!("Swiss")),
+    ("input-layout-us", "us", mark!("English (US)")),
+    ("input-layout-fr", "fr", mark!("French")),
 ];
 
 /// Delay before a held key repeats, in ms. niri's default is 600.
 pub(crate) const REPEAT_DELAYS: &[(&str, u32, &str)] = &[
-    ("input-delay-250", 250, "Kurz"),
-    ("input-delay-400", 400, "Mittel"),
-    ("input-delay-600", 600, "Lang"),
+    ("input-delay-250", 250, mark!("Short")),
+    ("input-delay-400", 400, mark!("Medium")),
+    ("input-delay-600", 600, mark!("Long")),
 ];
 pub(crate) const DEFAULT_REPEAT_DELAY: u32 = 600;
 
 /// Repeats per second. niri's default is 25.
 pub(crate) const REPEAT_RATES: &[(&str, u32, &str)] = &[
-    ("input-rate-25", 25, "Langsam"),
-    ("input-rate-35", 35, "Mittel"),
-    ("input-rate-50", 50, "Schnell"),
+    ("input-rate-25", 25, mark!("Slow")),
+    ("input-rate-35", 35, mark!("Medium")),
+    ("input-rate-50", 50, mark!("Fast")),
 ];
 pub(crate) const DEFAULT_REPEAT_RATE: u32 = 25;
 
 /// libinput acceleration. niri's default is 0.
 pub(crate) const MOUSE_SPEEDS: &[(&str, f64, &str)] = &[
-    ("input-mouse-slow", -0.5, "Langsam"),
-    ("input-mouse-normal", 0.0, "Normal"),
-    ("input-mouse-fast", 0.5, "Schnell"),
+    ("input-mouse-slow", -0.5, mark!("Slow")),
+    ("input-mouse-normal", 0.0, mark!("Normal")),
+    ("input-mouse-fast", 0.5, mark!("Fast")),
 ];
 pub(crate) const TOUCHPAD_SPEEDS: &[(&str, f64, &str)] = &[
-    ("input-touchpad-slow", -0.5, "Langsam"),
-    ("input-touchpad-normal", 0.0, "Normal"),
-    ("input-touchpad-fast", 0.5, "Schnell"),
+    ("input-touchpad-slow", -0.5, mark!("Slow")),
+    ("input-touchpad-normal", 0.0, mark!("Normal")),
+    ("input-touchpad-fast", 0.5, mark!("Fast")),
 ];
 
 /// Switches with an on and an off chip.
 pub(crate) const TAP: [(&str, bool, &str); 2] = [
-    ("input-tap-on", true, "An"),
-    ("input-tap-off", false, "Aus"),
+    ("input-tap-on", true, mark!("On")),
+    ("input-tap-off", false, mark!("Off")),
 ];
 pub(crate) const NATURAL_SCROLL: [(&str, bool, &str); 2] = [
-    ("input-natural-on", true, "An"),
-    ("input-natural-off", false, "Aus"),
+    ("input-natural-on", true, mark!("On")),
+    ("input-natural-off", false, mark!("Off")),
 ];
 
 #[derive(Debug, Clone, PartialEq)]

@@ -107,7 +107,7 @@ impl NiwoeShell {
             ClickAction::TakeScreenshot => {
                 // Opens the tool, or ends a running recording.
                 if let Err(error) = self.screenshot(niwoe_ctl::screenshot::Start::Area) {
-                    self.shell_notice(qh, ("Bildschirmfoto nicht möglich", &error));
+                    self.shell_notice(qh, (t!("Screenshot not possible"), &error));
                 }
             }
             ClickAction::ToggleSettings => {
@@ -174,11 +174,11 @@ impl NiwoeShell {
         }
         if !crate::spawn::is_executable_available(&app.program) {
             let notice = if app.program == crate::launcher::TERMINAL {
-                crate::launcher::TERMINAL_MISSING
+                crate::launcher::terminal_missing()
             } else {
                 (
-                    "Programm fehlt",
-                    "Das angeheftete Programm ist nicht installiert.",
+                    t!("App missing"),
+                    t!("The pinned app is not installed."),
                 )
             };
             self.shell_notice(qh, notice);

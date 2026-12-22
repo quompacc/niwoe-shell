@@ -78,7 +78,7 @@ impl NiwoeShell {
         self.notification_arrived(qh, notice);
     }
 
-    /// A notice about a saved file, with the buttons "Öffnen" and "Ordner
+    /// A notice about a saved file, with the buttons t!("Open") and "Ordner
     /// zeigen"; with `picture`, the file is shown in it once a worker has
     /// decoded it.
     pub(crate) fn file_notice(
@@ -100,11 +100,11 @@ impl NiwoeShell {
         notice.actions = vec![
             Action {
                 key: "open".into(),
-                label: "Öffnen".into(),
+                label: t!("Open").into(),
             },
             Action {
                 key: "folder".into(),
-                label: "Ordner zeigen".into(),
+                label: t!("Show folder").into(),
             },
         ];
         notice.file = Some(file.clone());
@@ -180,7 +180,7 @@ impl NiwoeShell {
 
     fn no_program(&mut self, qh: &QueueHandle<Self>, file: &std::path::Path) {
         let body = file.display().to_string();
-        self.shell_notice(qh, ("Kein Programm zum Öffnen gefunden", &body));
+        self.shell_notice(qh, (t!("No app found to open it"), &body));
     }
 
     pub(crate) fn notification_closed(&mut self, qh: &QueueHandle<Self>, id: u32) {

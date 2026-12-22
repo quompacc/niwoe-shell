@@ -2,6 +2,7 @@
 mod lists;
 pub(crate) mod monitor;
 pub(crate) use lists::{ListStatus, NetworkLists};
+use niwoe_i18n::t;
 mod nmcli;
 pub use self::nmcli::{
     activate_connection, connect_wifi, read_state, ConnectionProfile, NetworkController,
@@ -49,25 +50,25 @@ impl NetworkState {
     /// Label/value rows for the Settings network page (read-only summary).
     pub fn settings_rows(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::Offline => vec![("Status", "Nicht verfügbar".to_string())],
-            Self::Disconnected => vec![("Status", "Getrennt".to_string())],
+            Self::Offline => vec![(t!("Status"), t!("Unavailable").to_string())],
+            Self::Disconnected => vec![(t!("Status"), t!("Disconnected").to_string())],
             Self::Connected {
                 kind,
                 connection_name,
             } => {
                 let mut rows = vec![
-                    ("Status", "Verbunden".to_string()),
-                    ("Verbindung", connection_name.clone()),
+                    (t!("Status"), t!("Connected").to_string()),
+                    (t!("Connection"), connection_name.clone()),
                 ];
                 let (type_label, signal) = match kind {
                     ConnectionKind::Ethernet => ("Ethernet", None),
-                    ConnectionKind::Wifi { signal } => ("WLAN", *signal),
+                    ConnectionKind::Wifi { signal } => (t!("Wi-Fi"), *signal),
                     ConnectionKind::Vpn => ("VPN", None),
-                    ConnectionKind::Other => ("Andere", None),
+                    ConnectionKind::Other => (t!("Other"), None),
                 };
-                rows.push(("Typ", type_label.to_string()));
+                rows.push((t!("Type"), type_label.to_string()));
                 if let Some(sig) = signal {
-                    rows.push(("Signal", format!("{sig} %")));
+                    rows.push((t!("Signal"), t!("{percent}%", percent = sig)));
                 }
                 rows
             }

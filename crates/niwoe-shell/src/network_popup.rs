@@ -1,3 +1,4 @@
+use niwoe_i18n::t;
 use std::cell::{Cell, RefCell};
 
 use niwoe_config::ThemeConfig;
@@ -110,7 +111,7 @@ pub fn draw_network_popup(
         NetworkTab::Wifi => {
             QUICK_SETTINGS_ACTIVE.with(|active| active.set(false));
             draw_card_body(painter, theme);
-            draw_card_title(painter, font, theme, "Netzwerk");
+            draw_card_title(painter, font, theme, t!("Network"));
             draw_tabs(painter, font, theme, state.active_tab);
             draw_wifi_tab(
                 painter,
@@ -124,7 +125,7 @@ pub fn draw_network_popup(
                 font,
                 theme,
                 NETWORK_POPUP_HEIGHT as i32,
-                "Netzwerkeinstellungen",
+                t!("Network settings"),
             );
             SETTINGS_LINK_RECT.with(|r| r.set(link_rect));
         }
@@ -145,9 +146,9 @@ fn draw_wifi_tab(
         painter.text_clipped(
             font,
             if refresh_pending {
-                "WLAN-Netzwerke werden gesucht …"
+                t!("Searching for Wi-Fi networks …")
             } else {
-                "Keine WLAN-Netzwerke gefunden"
+                t!("No Wi-Fi networks found")
             },
             PAD_X,
             CONTENT_TOP + ROW_TEXT_BASELINE_OFFSET,
@@ -234,7 +235,7 @@ fn draw_tabs(
         painter,
         font,
         theme,
-        "Status",
+        t!("Status"),
         status_x,
         active_tab == NetworkTab::Status,
     );
@@ -252,7 +253,7 @@ fn draw_tabs(
         painter,
         font,
         theme,
-        "WLAN",
+        t!("Wi-Fi"),
         wifi_x,
         active_tab == NetworkTab::Wifi,
     );

@@ -4,6 +4,7 @@
 //! Only human accounts (UID in the login range) are listed; system and
 //! `nobody` accounts are filtered out.
 
+use niwoe_i18n::t;
 use std::fs;
 
 #[derive(Debug, Clone, Default)]
@@ -42,15 +43,15 @@ impl UserAccounts {
     /// Label/value rows for the settings view: the current login first, then
     /// one row per local account (the active one is marked).
     pub fn rows(&self) -> Vec<(String, String)> {
-        let mut rows = vec![("Angemeldet als".to_string(), self.current.clone())];
+        let mut rows = vec![(t!("Signed in as").to_string(), self.current.clone())];
         if self.accounts.is_empty() {
-            rows.push(("Konten".to_string(), "keine lokalen Benutzer".to_string()));
+            rows.push((t!("Accounts").to_string(), t!("no local users").to_string()));
         } else {
             for user in &self.accounts {
                 let status = if user.name == self.current {
-                    "Angemeldetes Konto"
+                    t!("Signed-in account")
                 } else {
-                    "Lokales Konto"
+                    t!("Local account")
                 };
                 rows.push((user.name.clone(), status.to_string()));
             }

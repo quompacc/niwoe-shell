@@ -1,3 +1,4 @@
+use niwoe_i18n::mark;
 use smithay_client_toolkit::reexports::calloop::EventLoop;
 use tracing_subscriber::EnvFilter;
 
@@ -161,14 +162,14 @@ pub const POWER_ARM_TIMEOUT_MS: u128 = 4000;
 /// default browser and file manager (`default_apps`, as Super+B and Super+E).
 const DEFAULT_PINNED: [(&str, Option<DefaultAppCategory>, &str); 3] = [
     // The terminal NIWOE starts (`launcher::terminal_program`): `$TERMINAL` or kitty.
-    ("Terminal", None, "utilities-terminal"),
+    (mark!("Terminal"), None, "utilities-terminal"),
     (
-        "Browser",
+        mark!("Browser"),
         Some(DefaultAppCategory::WebBrowser),
         "web-browser",
     ),
     (
-        "Dateien",
+        mark!("Files"),
         Some(DefaultAppCategory::FileManager),
         "system-file-manager",
     ),
@@ -203,7 +204,7 @@ fn pinned_from_defaults<'a>(
                 },
             };
             PinnedApp {
-                label: label.to_string(),
+                label: niwoe_i18n::tr(label).to_string(),
                 program,
                 args,
                 terminal: false,

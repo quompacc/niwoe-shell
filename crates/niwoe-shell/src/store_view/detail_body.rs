@@ -7,6 +7,7 @@ use super::{ids, mark, rows_fitting, spacer, StoreState, S};
 use crate::store::scan::Detail;
 use crate::store::Program;
 use crate::updates::text;
+use niwoe_i18n::t;
 use niwoe_ui::effect::Symbol;
 use niwoe_ui::widget::collection::{
     wrap_paragraphs, ActionButton, FactList, ItemRow, SectionLabel, Status, TextBlock, Tone,
@@ -79,7 +80,7 @@ fn left(
     let mut out = Vec::new();
     let mut used = 0;
     if !program.about.is_empty() {
-        used += label("Beschreibung", width, &mut out);
+        used += label(t!("Description"), width, &mut out);
         let block = TextBlock::new(wrapped(program, width), width, height - used);
         used += block.height();
         out.push(Box::new(block));
@@ -97,7 +98,7 @@ fn left(
         return out;
     }
     label(
-        &format!("Mehr aus {}", program.category.label()),
+        &t!("More from {category}", category = program.category.label()),
         width,
         &mut out,
     );
@@ -105,7 +106,7 @@ fn left(
     for (i, other) in similar.into_iter().take(count).enumerate() {
         let trailing = if other.is_installed() {
             Trailing::Status(Status {
-                label: "Installiert".into(),
+                label: t!("Installed").into(),
                 symbol: super::symbol(Symbol::CheckCircle, p.success),
                 tone: Tone::Good,
             })
@@ -174,32 +175,32 @@ fn facts(program: &Program, detail: Option<&Detail>, loading: bool) -> FactList 
         .unwrap_or(waiting)
         .to_string();
     let mut rows = vec![
-        ("Version", version),
+        (t!("Version"), version),
         (
             if program.is_installed() {
-                "Belegt"
+                t!("Takes up")
             } else {
-                "Größe"
+                t!("Size")
             },
             size,
         ),
-        ("Lizenz", license),
-        ("Kategorie", program.category.label().to_string()),
-        ("Paket", program.package.clone()),
+        (t!("License"), license),
+        (t!("Category"), program.category.label().to_string()),
+        (t!("Package"), program.package.clone()),
     ];
     if let Some(plan) = detail.and_then(|d| d.plan).filter(|p| p.extra > 0) {
         rows.push((
-            "Bringt mit",
+            t!("Brings along"),
             match plan.extra {
-                1 => "1 weiteres Paket".to_string(),
-                n => format!("{n} weitere Pakete"),
+                1 => t!("1 more package").to_string(),
+                n => t!("{count} more packages", count = n),
             },
         ));
     }
     let link = homepage(program, detail).map(|_| {
         Box::new(ActionButton::link(
             Some(ids::HOMEPAGE),
-            "Webseite des Projekts ›",
+            t!("Project website ›"),
         )) as _
     });
     FactList::new(rows, S.facts_width, link)

@@ -1,4 +1,5 @@
 use niwoe_config::ThemeConfig;
+use niwoe_i18n::t;
 use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
     paint::Rect,
@@ -143,41 +144,44 @@ pub(crate) fn item_list(
 ) -> Vec<(&'static str, ContextMenuAction)> {
     let mut items: Vec<(&str, ContextMenuAction)> = Vec::new();
     items.push(if is_running {
-        ("Fokussieren", ContextMenuAction::Launch)
+        (t!("Focus"), ContextMenuAction::Launch)
     } else {
-        ("Starten", ContextMenuAction::Launch)
+        (t!("Start"), ContextMenuAction::Launch)
     });
-    items.push(("Neues Fenster", ContextMenuAction::NewWindow));
+    items.push((t!("New window"), ContextMenuAction::NewWindow));
     if !is_terminal {
-        items.push(("Im Terminal starten", ContextMenuAction::LaunchInTerminal));
+        items.push((t!("Start in terminal"), ContextMenuAction::LaunchInTerminal));
     }
     if is_pinned {
-        items.push(("Vom Panel lösen", ContextMenuAction::UnpinFromPanel));
+        items.push((t!("Unpin from panel"), ContextMenuAction::UnpinFromPanel));
     } else {
-        items.push(("An Panel anheften", ContextMenuAction::PinToPanel));
+        items.push((t!("Pin to panel"), ContextMenuAction::PinToPanel));
     }
-    items.push(("Entfernen", ContextMenuAction::RemoveFromLauncher));
+    items.push((t!("Remove"), ContextMenuAction::RemoveFromLauncher));
     items
 }
 
 pub(crate) fn desktop_item_list() -> Vec<(&'static str, DesktopContextMenuAction)> {
     vec![
-        ("Terminal öffnen", DesktopContextMenuAction::Terminal),
-        ("Hub öffnen", DesktopContextMenuAction::Launcher),
-        ("Dateimanager öffnen", DesktopContextMenuAction::FileManager),
-        ("Einstellungen", DesktopContextMenuAction::Settings),
-        ("Bildschirm sperren", DesktopContextMenuAction::LockScreen),
+        (t!("Open terminal"), DesktopContextMenuAction::Terminal),
+        (t!("Open Hub"), DesktopContextMenuAction::Launcher),
+        (
+            t!("Open file manager"),
+            DesktopContextMenuAction::FileManager,
+        ),
+        (t!("Settings"), DesktopContextMenuAction::Settings),
+        (t!("Lock screen"), DesktopContextMenuAction::LockScreen),
     ]
 }
 
 pub(crate) fn submenu_items() -> Vec<(&'static str, SettingsSubAction)> {
     vec![
-        ("Anzeige", SettingsSubAction::Display),
-        ("Hintergrund", SettingsSubAction::Wallpaper),
-        ("Mauszeiger", SettingsSubAction::Theme),
-        ("Audio", SettingsSubAction::Sound),
-        ("Netzwerk", SettingsSubAction::Network),
-        ("Energie", SettingsSubAction::Power),
+        (t!("Displays"), SettingsSubAction::Display),
+        (t!("Background"), SettingsSubAction::Wallpaper),
+        (t!("Mouse pointer"), SettingsSubAction::Theme),
+        (t!("Sound"), SettingsSubAction::Sound),
+        (t!("Network"), SettingsSubAction::Network),
+        (t!("Power"), SettingsSubAction::Power),
     ]
 }
 

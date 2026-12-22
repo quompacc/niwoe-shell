@@ -1,3 +1,4 @@
+use niwoe_i18n::t;
 use std::collections::{HashMap, HashSet};
 use std::process::Command;
 use std::time::Duration;
@@ -235,7 +236,7 @@ fn with_default(old: &str, name: &str) -> String {
 /// Send CUPS's test page to `name`.
 pub(crate) fn print_test_page(name: &str) -> PrinterNotice {
     let mut command = Command::new("lp");
-    command.args(["-d", name, "-t", "NIWOE Testseite", TEST_PAGE]);
+    command.args(["-d", name, "-t", t!("NIWOE test page"), TEST_PAGE]);
     match crate::process::output_with_timeout(&mut command, PRINT_TIMEOUT) {
         Some(output) if output.status.success() => PrinterNotice::TestSent,
         Some(output) => {

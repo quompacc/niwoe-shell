@@ -1,3 +1,4 @@
+use niwoe_i18n::t;
 use std::time::{Duration, Instant};
 
 use super::shared_popup::{SharedPopup, TrayMenu};
@@ -83,13 +84,15 @@ fn compute_occupied_workspaces(
 /// The file dialog for "Eigenes Bild auswählen": zenity, if installed.
 /// niwoe-file-picker from the old desktop does not exist in this repo.
 pub(crate) const WALLPAPER_PICKER: &str = "/usr/bin/zenity";
-pub(crate) const WALLPAPER_PICKER_ARGS: &[&str] = &[
-    "--file-selection",
-    "--title=Hintergrundbild auswählen",
-    "--ok-label=Auswählen",
-    "--cancel-label=Abbrechen",
-    "--file-filter=Bilder | *.jpg *.jpeg *.png *.webp",
-];
+pub(crate) fn wallpaper_picker_args() -> [&'static str; 5] {
+    [
+        "--file-selection",
+        t!("--title=Choose wallpaper"),
+        t!("--ok-label=Choose"),
+        t!("--cancel-label=Cancel"),
+        t!("--file-filter=Pictures | *.jpg *.jpeg *.png *.webp"),
+    ]
+}
 
 /// Whether the picker exists; checked once, so the row is shown or not.
 pub(crate) fn wallpaper_picker_available() -> bool {

@@ -1,5 +1,6 @@
 //! Leiste modules: which status modules the panel shows and in what order.
 use niwoe_config::panel_preferences::{PanelModule, PanelPreferences};
+use niwoe_i18n::t;
 use std::path::Path;
 
 pub(crate) const MODULES: [PanelModule; 4] = [
@@ -10,10 +11,10 @@ pub(crate) const MODULES: [PanelModule; 4] = [
 ];
 pub(crate) fn label(module: PanelModule) -> &'static str {
     match module {
-        PanelModule::Tray => "Statussymbole",
-        PanelModule::Screenshot => "Bildschirmfoto",
-        PanelModule::Search => "Suche",
-        PanelModule::Status => "Systemstatus",
+        PanelModule::Tray => t!("Status icons"),
+        PanelModule::Screenshot => t!("Screenshot"),
+        PanelModule::Search => t!("Search"),
+        PanelModule::Status => t!("System status"),
     }
 }
 
@@ -42,6 +43,8 @@ pub(crate) struct PanelUi {
     pub draft: Vec<PanelModule>,
     pub focus: usize,
     pub message: String,
+    /// `message` reports an error.
+    pub failed: bool,
 }
 impl Default for PanelUi {
     fn default() -> Self {
@@ -54,6 +57,7 @@ impl Default for PanelUi {
             draft: PanelPreferences::default().modules,
             focus: 0,
             message: String::new(),
+            failed: false,
         }
     }
 }
@@ -64,9 +68,10 @@ impl PanelUi {
         match PanelPreferences::load(path) {
             Ok(saved) => {
                 if self.open && saved.revision > self.draft_revision {
-                    self.message =
-                        "Leiste wurde geändert. Entwurf bleibt erhalten; Abbrechen lädt neu."
-                            .into();
+                    self.message = t!(
+                        "The panel was changed elsewhere. Your draft is kept; Cancel reloads it."
+                    )
+                    .into();
                 }
                 self.revision = saved.revision;
                 self.saved = saved.modules;
@@ -78,6 +83,7 @@ impl PanelUi {
             }
             Err(error) => {
                 self.message = error;
+                self.failed = true;
                 self.ready = false;
             }
         }
@@ -95,7 +101,8 @@ impl PanelUi {
                 self.revision = next.revision;
                 self.draft_revision = next.revision;
                 self.saved = next.modules;
-                self.message = "Leiste dauerhaft gespeichert".into();
+                self.message = t!("Panel saved").into();
+                self.failed = false;
                 self.open = false;
             }
             Err(error) => {
@@ -105,6 +112,7 @@ impl PanelUi {
                     self.saved = current.modules;
                 }
                 self.message = error;
+                self.failed = true;
             }
         }
     }

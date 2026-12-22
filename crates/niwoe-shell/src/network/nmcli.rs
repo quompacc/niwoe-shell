@@ -1,3 +1,4 @@
+use niwoe_i18n::t;
 use std::{
     io::Write,
     process::{Command, Stdio},
@@ -219,8 +220,8 @@ pub(crate) fn parse_saved_connections(output: &str) -> Vec<ConnectionProfile> {
             k if k.contains("wireless") || k == "wifi" => "WLAN",
             k if k.contains("vpn") || k.contains("wireguard") => "VPN",
             k if k.contains("bridge") => "Bridge",
-            k if k.contains("tun") => "Tunnel",
-            _ => "Andere",
+            k if k.contains("tun") => t!("Tunnel"),
+            _ => t!("Other"),
         };
         profiles.push(ConnectionProfile {
             name,
