@@ -64,6 +64,15 @@ struct LockSurface {
 }
 
 impl LockSurface {
+    /// The compositor keeps what it still shows; without `destroy` every
+    /// new size would leave a whole picture behind.
+    fn drop_buffer(&mut self) {
+        self.shm = None;
+        if let Some(buffer) = self.buffer.take() {
+            buffer.destroy();
+        }
+    }
+
     /// Whether the blurred background for the current size is built.
     fn has_background(&self) -> bool {
         self.background
@@ -91,6 +100,8 @@ struct AppState {
     shm: Option<wl_shm::WlShm>,
     scales: ScaleManager,
     seat: Option<wl_seat::WlSeat>,
+    /// One only: with two, every key would arrive twice and no password fit.
+    keyboard: Option<wl_keyboard::WlKeyboard>,
     lock_manager: Option<ext_session_lock_manager_v1::ExtSessionLockManagerV1>,
     lock: Option<ext_session_lock_v1::ExtSessionLockV1>,
     session_locked: bool,
@@ -251,7 +262,7 @@ impl Dispatch<wl_output::WlOutput, ()> for AppState {
 
 impl Dispatch<wl_seat::WlSeat, ()> for AppState {
     fn event(
-        _state: &mut Self,
+        state: &mut Self,
         seat: &wl_seat::WlSeat,
         event: wl_seat::Event,
         _: &(),
@@ -262,8 +273,15 @@ impl Dispatch<wl_seat::WlSeat, ()> for AppState {
             capabilities: WEnum::Value(caps),
         } = event
         {
-            if caps.contains(wl_seat::Capability::Keyboard) {
-                seat.get_keyboard(qh, ());
+            // Comes again whenever any device is added or removed.
+            if !caps.contains(wl_seat::Capability::Keyboard) {
+                if let Some(keyboard) = state.keyboard.take() {
+                    if keyboard.version() >= 3 {
+                        keyboard.release();
+                    }
+                }
+            } else if state.keyboard.is_none() {
+                state.keyboard = Some(seat.get_keyboard(qh, ()));
             }
         }
     }
@@ -460,8 +478,7 @@ impl Dispatch<ext_session_lock_surface_v1::ExtSessionLockSurfaceV1, ()> for AppS
                 .find(|ls| &ls.lock_surface == lock_surface_proxy)
             {
                 if ls.width != w || ls.height != h {
-                    ls.shm = None;
-                    ls.buffer = None;
+                    ls.drop_buffer();
                     ls.width = w;
                     ls.height = h;
                 }

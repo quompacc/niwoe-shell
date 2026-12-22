@@ -41,8 +41,7 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
     let _scale = niwoe_ui::scale::enter(ls.scale());
     let output_size = (w as usize) * (h as usize) * 4;
     if ls.shm.as_ref().map(niwoe_sys::shm::Mapping::len) != Some(output_size) {
-        ls.shm = None;
-        ls.buffer = None;
+        ls.drop_buffer();
         let shm = state.shm.as_ref().unwrap();
         match niwoe_sys::shm::create_buffer(shm, c"niwoe-lock-shm", w, h, qh) {
             Ok((mapping, buf)) => {

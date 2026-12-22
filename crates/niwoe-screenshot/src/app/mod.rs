@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use tiny_skia::Pixmap;
 use wayland_client::protocol::{
-    wl_buffer, wl_compositor, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface,
+    wl_buffer, wl_compositor, wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface,
 };
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1,
@@ -151,6 +151,7 @@ pub struct App {
     pub cursor_shapes: Option<wp_cursor_shape_manager_v1::WpCursorShapeManagerV1>,
     pub cursor_device: Option<wp_cursor_shape_device_v1::WpCursorShapeDeviceV1>,
     pub wl_pointer: Option<wl_pointer::WlPointer>,
+    pub wl_keyboard: Option<wl_keyboard::WlKeyboard>,
     pub screens: Vec<Screen>,
     /// The screen with the bar.
     pub active: usize,

@@ -109,8 +109,8 @@ impl Dispatch<wl_seat::WlSeat, ()> for App {
         else {
             return;
         };
-        if caps.contains(wl_seat::Capability::Keyboard) {
-            seat.get_keyboard(qh, ());
+        if caps.contains(wl_seat::Capability::Keyboard) && state.wl_keyboard.is_none() {
+            state.wl_keyboard = Some(seat.get_keyboard(qh, ()));
         }
         if caps.contains(wl_seat::Capability::Pointer) && state.wl_pointer.is_none() {
             let pointer = seat.get_pointer(qh, ());

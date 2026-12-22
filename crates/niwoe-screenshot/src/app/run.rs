@@ -36,6 +36,7 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
         cursor_shapes: None,
         cursor_device: None,
         wl_pointer: None,
+        wl_keyboard: None,
         screens: Vec::new(),
         active: 0,
         session: None,
@@ -71,10 +72,15 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
     place_screens(&mut app);
 
     app.start_captures(&qh);
-    while !app.captures_done() {
+    // A screen that goes away meanwhile may never answer.
+    while !app.captures_done() && !app.finished {
         queue
             .blocking_dispatch(&mut app)
             .map_err(|e| e.to_string())?;
+    }
+    if app.finished {
+        report(app.outcome.as_ref().unwrap_or(&Outcome::Cancelled));
+        return Ok(());
     }
     app.freeze();
     pending_fonts.install(niwoe_scene::fonts::BUDGET);

@@ -17,6 +17,7 @@ fn test_state() -> AppState {
         shm: None,
         scales: Default::default(),
         seat: None,
+        keyboard: None,
         lock_manager: None,
         lock: None,
         session_locked: false,
