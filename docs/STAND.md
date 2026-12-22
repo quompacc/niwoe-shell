@@ -190,6 +190,15 @@ Offen bzw. bewusst weggelassen:
   ist da, der Knopf kommt mit udisks2 in niwoe-os.
 - Inhaltssuche: nein (Entscheidung des Nutzers).
 
+## Dateidialog abgenommen, niwoe-os beginnt (22.12.2026)
+
+Der Nutzer zum fertigen Dateidialog: „also ich finde den super. Lass uns mit
+dem Installer weiter machen.“ Der Dateidialog ist damit als Phase
+abgeschlossen. Es folgt niwoe-os mit Calamares; der Installer soll optisch
+zu NIWOE passen (Nutzer, 22.12.2026). Belegt: Void hat kein Paket
+`calamares` (`xbps-query -Rs`), wohl aber `kpmcore`; Calamares kommt also
+als eigenes Paket ins signierte Repo. Entwurf vor dem Bau, wie immer.
+
 ## Eigener Dateidialog: Entwurf abgenommen (21.12.2026)
 
 Der Nutzer zum Entwurf (9 Tafeln hell/dunkel, Plan in
