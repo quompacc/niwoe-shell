@@ -60,19 +60,20 @@ Zwischenablage (ohne Passwörter), Barrierefreiheit.
 - **Flatpak, Vorgabe des Nutzers:** ergänzt, was Void nicht hat. Void bleibt
   erste Wahl; Flathub nur nach Zustimmung im Store und gekennzeichnet.
 
-- **Seite „Leiste“ abgeschnitten (vom Nutzer gemeldet, behoben,
-  unveröffentlicht):** Auf skalierten Bildschirmen (125 % und mehr) lagen
+- **Seite „Leiste“ abgeschnitten (vom Nutzer gemeldet, behoben
+  in 0.5.8):** Auf skalierten Bildschirmen (125 % und mehr) lagen
   „Früher“, „Später“, „Abbrechen“ und „Speichern“ außerhalb des Fensters.
-  Bei 150 % als Testbild gesehen, nicht in der Sitzung.
-- **Mehrsprachigkeit (gebaut, unveröffentlicht):** Deutsch und Englisch in allen
+  Bei 150 % in der VM gesehen.
+- **Mehrsprachigkeit (0.5.8):** Deutsch und Englisch in allen
   Programmen. Crate `niwoe-i18n`, nur Standardbibliothek: Englisch steht im Code
   (`t!("…")`), Deutsch in `crates/niwoe-i18n/de.tsv`, der Store-Katalog auf
   Englisch in `katalog.en.tsv`; Tests finden fehlende und überflüssige Zeilen.
   Sprache: `[general] language` in config.toml, sonst Locale, sonst
   `/etc/locale.conf`. Wahl unter Einstellungen → Design, wirkt sofort; der Login
   nimmt immer die Systemsprache. Deutsche Titel aus der niri-Konfiguration werden
-  zum Anzeigen übersetzt. Einstellungsseiten nur als Testbilder gesehen, das
-  Umschalten noch nicht in einer Sitzung.
+  zum Anzeigen übersetzt. In der VM umgeschaltet und auf Englisch gesehen:
+  Hub, Store, Statusmenü, Sperre, Design, Tastenkürzel; die übrigen
+  Einstellungsseiten nur als Testbilder.
   **Noch deutsch:** Protokoll von `niwoe-pkgd`, Bilder beim Hochfahren, GRUB,
   Ordner- und Dateinamen der Aufnahmen, niris eigene Kürzelübersicht, Installer.
 

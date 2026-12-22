@@ -191,7 +191,7 @@ impl NiwoeShell {
 
     /// Speak `language` (`None`: the system's) from now on. Texts made
     /// earlier are made again: shortcuts, the store's programs, the
-    /// programs per type, and every surface.
+    /// programs per type, the clock, and every surface.
     pub(crate) fn apply_language(
         &mut self,
         qh: &QueueHandle<Self>,
@@ -202,7 +202,17 @@ impl NiwoeShell {
             self.settings.language = language;
             let code = language.map(niwoe_i18n::Language::code);
             niwoe_config::NiwoeConfig::save_language(code);
+            let defaults = crate::DEFAULT_PINNED.map(|(label, _, _)| label);
+            let before = defaults.map(niwoe_i18n::tr);
             niwoe_i18n::init(code);
+            // The default programs in the Hub; own names stay.
+            for app in &mut self.bar.pinned_apps {
+                if let Some(at) = before.iter().position(|label| *label == app.label) {
+                    app.label = niwoe_i18n::tr(defaults[at]).to_string();
+                }
+            }
+            self.bar.last_clock = crate::wayland::time::formatted_time();
+            self.launcher.hub_hardware = None;
             self.store.stale = true;
             self.store.rebuild(&self.launcher.state.apps);
             for category in [
