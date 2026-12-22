@@ -12,7 +12,7 @@
 # pkg_install functions below with the same helpers). Keep `version` equal
 # to the workspace version in Cargo.toml; build.sh and a test check that.
 pkgname=niwoe-shell
-version=0.5.5
+version=0.5.6
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-shell -p niwoe-ctl -p niwoe-lock -p niwoe-polkit

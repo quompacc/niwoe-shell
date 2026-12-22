@@ -4,7 +4,7 @@
 # like Void's void-repo-nonfree. Part of niwoe-desktop: with it NIWOE gets
 # its updates together with Void's (docs/pakete.md, "Wo das Repo liegt").
 pkgname=niwoe-repo
-version=0.5.5
+version=0.5.6
 revision=1
 archs=noarch
 short_desc="NIWOE package repository and its public key"

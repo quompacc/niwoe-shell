@@ -170,12 +170,14 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
     };
     let edge = format!("#{:02x}{:02x}{:02x}{:02x}", edge.r, edge.g, edge.b, edge.a);
     let ground = theme.colors.background.to_hex();
+    // A window that asks for attention; niri's own colour is a dark red.
+    let urgent = theme.colors.warning.to_hex();
     let ring = Elevation::WINDOW_RING_WIDTH - Elevation::EDGE_WIDTH;
     let width = Elevation::EDGE_WIDTH;
     format!(
         "// Written by NIWOE settings. Changes here are overwritten.\n\
          layout {{\n    focus-ring {{\n        active-color \"{hex}\"\n        \
-         inactive-color \"{hex}00\"\n    }}\n\n    \
+         inactive-color \"{hex}00\"\n        urgent-color \"{urgent}\"\n    }}\n\n    \
          // Windows float like the shell's glass, below the cards.\n    \
          {tiled}}}\n\n\
          // The ground behind the workspaces in the overview.\n\
@@ -184,7 +186,7 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
          window-rule {{\n    match is-floating=true\n    {floating}    \
          focus-ring {{\n        width {ring}\n    }}\n    \
          border {{\n        on\n        width {width}\n        active-color \"{hex}\"\n        \
-         inactive-color \"{edge}\"\n    }}\n}}\n\n\
+         inactive-color \"{edge}\"\n        urgent-color \"{urgent}\"\n    }}\n}}\n\n\
          // The inactive tiled terminal shows more of the blurred wallpaper;\n\
          // a floating one lies over other windows and keeps its cover.\n\
          window-rule {{\n    match app-id=\"^kitty$\" is-active=false is-floating=false\n    \
@@ -227,6 +229,11 @@ mod tests {
             );
             assert!(kdl.contains(&format!("inactive-color \"{accent}00\"")));
             assert!(kdl.contains("layout {") && kdl.contains("focus-ring {"));
+            let urgent = manager.current().config.colors.warning.to_hex();
+            assert_eq!(
+                kdl.matches(&format!("urgent-color \"{urgent}\"")).count(),
+                2
+            );
             let ground = manager.current().config.colors.background.to_hex();
             assert!(kdl.contains(&format!("overview {{\n    backdrop-color \"{ground}\"")));
             // The ring's width stays in the user's config.kdl; only the
