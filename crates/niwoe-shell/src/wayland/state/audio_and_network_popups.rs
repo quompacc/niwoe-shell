@@ -155,12 +155,12 @@ impl NiwoeShell {
         self.reschedule_tick();
         let mapped = self.shared_popup.is_osd();
         self.shared_popup = osd;
-        if mapped {
-            // Already mapped: just refresh the content and the timer.
+        let moved = self.place_popup(Popup::Shared);
+        if mapped && !moved {
+            // Already mapped there: just refresh the content and the timer.
             self.draw_volume_osd(qh, RepaintReason::Pointer);
             return;
         }
-        self.place_popup(Popup::Shared);
         self.surfaces.network.layer.set_anchor(Anchor::BOTTOM);
         self.surfaces
             .network

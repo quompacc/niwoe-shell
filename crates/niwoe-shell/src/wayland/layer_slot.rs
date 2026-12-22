@@ -72,6 +72,7 @@ impl<B: SlotBuffer> LayerSlot<B> {
     /// logical pixels, from the next commit on. Needs the surface's scale
     /// entered.
     pub(crate) fn show(&self, width: u32, height: u32) {
+        debug_assert_eq!(scale::current().steps(), self.scale.steps());
         self.scale.apply(width, height);
         self.layer.wl_surface().damage_buffer(
             0,

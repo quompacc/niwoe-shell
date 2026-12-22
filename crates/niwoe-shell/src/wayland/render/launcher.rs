@@ -60,6 +60,7 @@ impl NiwoeShell {
             );
             return;
         }
+        let _scale = self.surfaces.launcher.enter();
         self.prepare_hub();
         self.stats.repaint.record_launcher(reason);
 
