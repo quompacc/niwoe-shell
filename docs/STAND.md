@@ -20,7 +20,7 @@ aber, wenn ihn die Sitzung nicht abholt. `niwoe-session` tut das jetzt
 (`packaging/test-session.sh` prüft es). Vorher kam beim ersten Programm, das
 später ein gespeichertes Passwort brauchte, die Frage nach dem Passwort.
 
-**Auf dem Rechner des Nutzers aufgefallen, behoben in 0.11.1:** Der eigene Dateidialog zeigte keine Netzwerkfreigaben (jetzt
+**Auf dem Rechner des Nutzers aufgefallen, behoben in 0.11.1 (veröffentlicht am 23.12.2026):** Der eigene Dateidialog zeigte keine Netzwerkfreigaben (jetzt
 Gruppe „Netz“, `files/shares.rs`, Handys unter „Geräte“), und „Es gibt schon
 eine Sicherung“ fand in einer Freigabe nichts, was tiefer als eine Ebene lag.
 Die Suche fand die Sicherung auf dem NAS des Nutzers in 0,3 s. In der VM
