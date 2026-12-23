@@ -8,8 +8,7 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 Der Nutzer fand: Der Ein/Aus-Knopf der Leiste öffnete dieselbe Karte wie Netz
 und Ton. In „Kompakt“ ist der Knopf ganz weg, das Startmenü hat die Sitzung; der
 Punkt für den Neustart sitzt dort am Startknopf. In „Schwebend“ zwei Karten (`docs/DESIGN.md`, „Sitzungsmenü“); in der Test-VM
-gesehen (dunkel, kompakt): öffnen, wechseln, Super + S, schließen. **Noch nicht
-veröffentlicht.**
+gesehen (dunkel, kompakt): öffnen, wechseln, Super + S, schließen. **In 0.12.2.**
 
 ## Verlorene Kopien (23.12.2026)
 
