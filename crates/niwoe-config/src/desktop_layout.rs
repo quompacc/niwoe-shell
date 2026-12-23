@@ -7,17 +7,26 @@
 pub enum DesktopLayout {
     #[default]
     Floating,
+    /// The taskbar, windows side by side.
     Compact,
+    /// The taskbar, windows free to lie on each other.
+    CompactFree,
 }
 
 impl DesktopLayout {
-    pub const ALL: [Self; 2] = [Self::Floating, Self::Compact];
+    pub const ALL: [Self; 3] = [Self::Floating, Self::Compact, Self::CompactFree];
+
+    /// The taskbar at the bottom.
+    pub fn is_compact(self) -> bool {
+        self != Self::Floating
+    }
 
     /// The word in `config.toml`.
     pub fn key(self) -> &'static str {
         match self {
             Self::Floating => "floating",
             Self::Compact => "compact",
+            Self::CompactFree => "compact-free",
         }
     }
 

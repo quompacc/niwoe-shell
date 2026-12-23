@@ -28,6 +28,8 @@ pub struct Taskbar {
     pub hint_max_width: i32,
     /// The pointer moves this far before a press becomes a drag.
     pub drag_threshold: i32,
+    /// Between free windows that would open exactly on each other.
+    pub cascade: i32,
 }
 
 impl Taskbar {
@@ -46,6 +48,7 @@ impl Taskbar {
         hint_padding: 12,
         hint_max_width: 320,
         drag_threshold: 8,
+        cascade: 32,
     };
 
     /// The start menu on a `width` x `height` monitor: in the corner, right

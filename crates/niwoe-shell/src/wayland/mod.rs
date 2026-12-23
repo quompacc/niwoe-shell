@@ -1,11 +1,13 @@
 mod calendar;
 pub(crate) mod clipboard;
+pub(crate) mod free_windows;
 mod glass;
 mod handlers;
 mod hub;
 mod init;
 mod layer_slot;
 mod layers;
+pub(crate) mod minimize;
 mod minute_timer;
 pub(crate) mod niri;
 mod panel_preview;

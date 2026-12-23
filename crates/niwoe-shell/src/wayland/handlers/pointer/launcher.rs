@@ -19,6 +19,9 @@ macro_rules! handle_launcher_pointer {
                     {
                         $shell.draw_launcher($qh, RepaintReason::Pointer);
                     }
+                    if let PointerEventKind::Press { button: 0x111, .. } = $event.kind {
+                        $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
+                    }
                     if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
                         $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
                         // A bar button under the Hub acts on the same press.

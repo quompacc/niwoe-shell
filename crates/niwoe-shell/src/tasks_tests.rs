@@ -89,7 +89,10 @@ fn clicks_go_round_the_windows_of_a_program() {
     assert_eq!(click(&windows, Some("1")), to("2"));
     assert_eq!(click(&windows, Some("2")), to("3"));
     assert_eq!(click(&windows[2..], None), to("3"));
-    assert_eq!(click(&windows[..1], Some("1")), TaskClick::Nothing);
+    assert_eq!(
+        click(&windows[..1], Some("1")),
+        TaskClick::Minimize("1".into())
+    );
 }
 
 #[test]

@@ -223,6 +223,11 @@ pub(crate) fn sync_appearance(theme: &niwoe_config::ThemeConfig) {
     write("appearance", appearance_kdl(theme));
 }
 
+/// Every window opens free, and programs may draw their title bar: there it
+/// is dragged. They choose their size themselves.
+const FREE_WINDOWS: &str = "\nprefer-no-csd false\n\nwindow-rule {\n    open-floating true\n    \
+     default-column-width {}\n    default-window-height {}\n}\n";
+
 /// Windows of the compact layout: edge to edge and square, without shadow.
 /// A line inside each window takes the place of the ring around it, which
 /// would lie on its neighbours; its colour tells the active one.
@@ -236,7 +241,12 @@ fn compact_layout(theme: &niwoe_config::ThemeConfig) -> String {
          border {{\n        on\n        width {width}\n        active-color \"{accent}\"\n        \
          inactive-color \"{quiet}\"\n        urgent-color \"{urgent}\"\n    }}\n    \
          shadow {{\n        off\n    }}\n}}\n\n\
-         window-rule {{\n    geometry-corner-radius 0\n}}\n"
+         window-rule {{\n    geometry-corner-radius 0\n}}\n{}",
+        if crate::bar_place::free_windows() {
+            FREE_WINDOWS
+        } else {
+            ""
+        }
     )
 }
 
@@ -290,6 +300,19 @@ mod tests {
         assert_eq!(kdl.matches('{').count(), kdl.matches('}').count(), "{kdl}");
         if let Ok(path) = std::env::var("NIWOE_COMPACT_KDL") {
             std::fs::write(path, kdl).unwrap();
+        }
+    }
+
+    #[test]
+    fn only_the_free_layout_opens_every_window_free() {
+        use niwoe_config::DesktopLayout;
+        let theme = niwoe_config::ThemeConfig::default();
+        for layout in DesktopLayout::ALL {
+            let kdl = crate::bar_place::with_layout(layout, || appearance_kdl(&theme));
+            let free = layout == DesktopLayout::CompactFree;
+            assert_eq!(kdl.contains("open-floating true"), free, "{layout:?}");
+            assert_eq!(kdl.matches('{').count(), kdl.matches('}').count());
+            assert!(!kdl.contains("{{") && !kdl.contains("}}"));
         }
     }
 

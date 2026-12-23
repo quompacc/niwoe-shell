@@ -6,6 +6,12 @@ pub(crate) struct CompositorView {
     pub(crate) focused_window_id: Option<String>,
     /// niri's workspaces and windows from its event stream.
     pub(crate) model: niwoe_niri::Model,
+    /// Where the minimised windows came from.
+    pub(crate) homes: crate::wayland::minimize::Homes,
+    /// Where free windows go back to from filling the monitor.
+    pub(crate) free: crate::wayland::free_windows::FreeWindows,
+    /// The last thing done for the minimised ones, and where they lay.
+    pub(crate) chore_sent: Option<(crate::wayland::minimize::Chore, u8)>,
     pub(crate) focused_title: Option<String>,
     pub(crate) windows: Vec<WindowInfo>,
     /// The workspaces of every monitor, for its bar.

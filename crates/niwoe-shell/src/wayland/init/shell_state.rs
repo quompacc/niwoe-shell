@@ -202,6 +202,9 @@ NiwoeShell {
         compositor: super::shell::CompositorView {
             focused_window_id: None,
             model: Default::default(),
+            homes: Default::default(),
+            free: Default::default(),
+            chore_sent: None,
             focused_title: None,
             windows: Vec::new(),
             views: Vec::new(),

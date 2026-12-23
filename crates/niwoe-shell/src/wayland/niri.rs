@@ -8,6 +8,7 @@
 use smithay_client_toolkit::reexports::calloop::{channel, EventLoop};
 use wayland_client::QueueHandle;
 
+use super::minimize::{self, Homes};
 use super::types::{OutputView, WindowInfo, WorkspaceEntry};
 use super::{CommitReason, NiwoeShell};
 
@@ -21,7 +22,8 @@ pub(crate) struct NiriSnapshot {
     pub(crate) focused_window_id: Option<String>,
 }
 
-pub(crate) fn snapshot(model: &niwoe_niri::Model) -> NiriSnapshot {
+pub(crate) fn snapshot(model: &niwoe_niri::Model, homes: &Homes) -> NiriSnapshot {
+    let hidden = minimize::hidden(model);
     let workspaces = model.workspaces();
     let mut views: Vec<OutputView> = Vec::new();
     for workspace in &workspaces {
@@ -34,17 +36,19 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model) -> NiriSnapshot {
             });
             views.len() - 1
         });
+        // The minimised windows' workspace is shown nowhere.
+        if hidden.is_some_and(|hidden| hidden.id == workspace.id) {
+            continue;
+        }
+        let shown = minimize::shown_index(workspace, hidden);
         let view = &mut views[at];
         if workspace.is_active {
-            view.active = workspace.idx.min(niwoe_config::MAX_WORKSPACES as u8);
+            view.active = shown.min(niwoe_config::MAX_WORKSPACES as u8);
         }
         if view.entries.len() < niwoe_config::MAX_WORKSPACES {
             view.entries.push(WorkspaceEntry {
-                workspace: workspace.idx,
-                name: workspace
-                    .name
-                    .clone()
-                    .unwrap_or_else(|| workspace.idx.to_string()),
+                workspace: shown,
+                name: workspace.name.clone().unwrap_or_else(|| shown.to_string()),
                 icon: None,
             });
         }
@@ -53,12 +57,15 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model) -> NiriSnapshot {
         .windows()
         .into_iter()
         .map(|window| {
-            let home = workspaces
-                .iter()
-                .find(|workspace| Some(workspace.id) == window.workspace_id);
+            let minimized = minimize::home_of(model, homes, window);
+            let home = minimized.or_else(|| {
+                let on =
+                    |workspace: &&&niwoe_niri::Workspace| Some(workspace.id) == window.workspace_id;
+                workspaces.iter().find(on).copied()
+            });
             let output = home.and_then(|workspace| workspace.output.clone());
             let workspace = home
-                .map_or(1, |workspace| workspace.idx)
+                .map_or(1, |workspace| minimize::shown_index(workspace, hidden))
                 .clamp(1, niwoe_config::MAX_WORKSPACES as u8);
             if let Some(view) = views
                 .iter_mut()
@@ -73,7 +80,7 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model) -> NiriSnapshot {
                 workspace,
                 output,
                 workspace_name: home.and_then(|workspace| workspace.name.clone()),
-                minimized: false,
+                minimized: minimized.is_some(),
                 app_id: window.app_id.clone(),
             }
         })
@@ -133,7 +140,7 @@ pub(crate) fn insert_niri_source(
 impl NiwoeShell {
     /// Send one action to niri. The answer arrives as events, so callers
     /// do not mirror the result locally.
-    fn niri_action(&self, action: niwoe_niri::Action) -> bool {
+    pub(super) fn niri_action(&self, action: niwoe_niri::Action) -> bool {
         let result =
             niwoe_niri::socket_path().and_then(|path| niwoe_niri::run_action(&path, action));
         if let Err(error) = &result {
@@ -152,14 +159,33 @@ impl NiwoeShell {
 
     pub(crate) fn niri_focus_workspace(&self, workspace: u8) -> bool {
         self.niri_action(niwoe_niri::Action::FocusWorkspace {
-            reference: niwoe_niri::WorkspaceReferenceArg::Index(workspace),
+            reference: self.shown_workspace(workspace),
         })
+    }
+
+    /// niri's workspace behind a shown number of the focused monitor.
+    fn shown_workspace(&self, number: u8) -> niwoe_niri::WorkspaceReferenceArg {
+        use niwoe_niri::WorkspaceReferenceArg::{Id, Index};
+        let model = &self.compositor.model;
+        let hidden = minimize::hidden(model);
+        let output = self.compositor.focused_output.as_deref();
+        let workspaces = model.workspaces();
+        let found = workspaces.iter().find(|workspace| {
+            workspace.output.as_deref() == output
+                && hidden.is_none_or(|hidden| hidden.id != workspace.id)
+                && minimize::shown_index(workspace, hidden) == number
+        });
+        found.map_or(Index(number), |workspace| Id(workspace.id))
     }
 
     /// Focus a window; niri switches to its workspace on the way.
     pub(crate) fn niri_focus_window(&self, id: &str) -> bool {
-        id.parse()
-            .is_ok_and(|id| self.niri_action(niwoe_niri::Action::FocusWindow { id }))
+        id.parse().is_ok_and(|id| {
+            if self.is_minimized(id) {
+                return self.restore_window(id, true);
+            }
+            self.niri_action(niwoe_niri::Action::FocusWindow { id })
+        })
     }
 
     /// Ask a window to close, as its own close button does.
@@ -172,7 +198,7 @@ impl NiwoeShell {
         id.parse().is_ok_and(|id| {
             self.niri_action(niwoe_niri::Action::MoveWindowToWorkspace {
                 window_id: Some(id),
-                reference: niwoe_niri::WorkspaceReferenceArg::Index(workspace),
+                reference: self.shown_workspace(workspace),
                 focus: false,
             })
         })
@@ -205,12 +231,28 @@ impl NiwoeShell {
         if matches!(event, niwoe_niri::Event::ConfigLoaded { failed: false }) {
             self.niri_config_reloaded();
         }
+        let opened = match &event {
+            niwoe_niri::Event::WindowOpenedOrChanged { window } => {
+                self.note_free_window(window);
+                let known = self.compositor.model.windows();
+                (!known.iter().any(|w| w.id == window.id)).then_some(window.id)
+            }
+            _ => None,
+        };
+        let sized = matches!(event, niwoe_niri::Event::WindowLayoutsChanged { .. });
         let change = self.compositor.model.apply(event);
+        if change.windows || sized {
+            self.tend_free_windows();
+        }
         if !change.workspaces && !change.windows {
             return false;
         }
         let hub_target = self.hub_selection_target();
-        let next = snapshot(&self.compositor.model);
+        self.tend_minimized();
+        if let Some(opened) = opened {
+            self.cascade_window(opened);
+        }
+        let next = snapshot(&self.compositor.model, &self.compositor.homes);
         let focused_before = self.compositor.focused_output.clone();
         let focus_before = std::mem::replace(
             &mut self.compositor.focused_window_id,

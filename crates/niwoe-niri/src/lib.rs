@@ -19,7 +19,10 @@ pub use events::{spawn_event_stream, EventStream};
 
 pub use niri_ipc::state::EventStreamStatePart;
 use niri_ipc::{state::EventStreamState, Reply, Request, Response};
-pub use niri_ipc::{Action, Event, Window, WindowLayout, Workspace, WorkspaceReferenceArg};
+pub use niri_ipc::{
+    Action, Event, PositionChange, SizeChange, Window, WindowLayout, Workspace,
+    WorkspaceReferenceArg,
+};
 pub use niri_ipc::{
     ConfiguredMode, ConfiguredPosition, LogicalOutput, Mode, ModeToSet, Output, OutputAction,
     OutputConfigChanged, PositionToSet, ScaleToSet, Transform,

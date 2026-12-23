@@ -61,6 +61,7 @@ impl NiwoeShell {
             TaskClick::Focus(id) => {
                 self.niri_focus_window(&id);
             }
+            TaskClick::Minimize(id) => self.minimize_window(&id),
             TaskClick::Start => self.start_task(qh, task.launch.as_ref()),
             TaskClick::Nothing => {}
         }
@@ -130,6 +131,15 @@ impl NiwoeShell {
                 self.niri_focus_window(&id);
             }
             Some(TaskChoice::Start(app)) => self.start_task(qh, Some(&app)),
+            Some(TaskChoice::Minimize(ids)) => {
+                for id in ids {
+                    self.minimize_window(&id);
+                }
+            }
+            Some(TaskChoice::Maximize(id)) => {
+                self.niri_focus_window(&id);
+                self.maximize_window(&id);
+            }
             Some(TaskChoice::Pin(app)) => {
                 self.bar.pinned_apps.push(app);
                 self.pins_changed(qh);
@@ -163,6 +173,7 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         layout: niwoe_config::DesktopLayout,
     ) {
+        let before = crate::bar_place::layout();
         if !crate::bar_place::set(layout) {
             return;
         }
@@ -181,6 +192,13 @@ impl NiwoeShell {
         }
         crate::wayland::render::configure_notification_layer(&self.surfaces.notification.layer);
         crate::niri_settings::sync_appearance(&self.theme);
+        if !crate::bar_place::compact() {
+            self.restore_all_windows();
+        }
+        let free = crate::bar_place::free_windows();
+        if free || before == niwoe_config::DesktopLayout::CompactFree {
+            self.place_windows(free);
+        }
         self.warm_task_icons();
         self.open_start_menu();
         // The bar's glass is measured where the bar is.
@@ -222,6 +240,16 @@ fn menu_of(task: &Task) -> (Vec<DbusMenuEntry>, Vec<TaskChoice>) {
         (Some(index), _) => row(t!("Unpin from taskbar"), TaskChoice::Unpin(index)),
         (None, Some(app)) => row(t!("Pin to taskbar"), TaskChoice::Pin(app.clone())),
         (None, None) => {}
+    }
+    let here: Vec<String> = task.here.iter().map(|window| window.id.clone()).collect();
+    if let [only] = &here[..] {
+        row(
+            t!("Maximize or restore"),
+            TaskChoice::Maximize(only.clone()),
+        );
+    }
+    if !here.is_empty() {
+        row(t!("Minimize"), TaskChoice::Minimize(here));
     }
     let ids: Vec<String> = task.windows().map(|window| window.id.clone()).collect();
     match ids.len() {

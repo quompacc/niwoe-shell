@@ -300,6 +300,7 @@ pub(crate) fn group(bind: &Bind) -> Group {
         let program = program(bind);
         return match (program, bind.args.get(1).map(String::as_str)) {
             ("niwoe-ctl", Some("launch")) => Group::Programs,
+            ("niwoe-ctl", Some("window")) => Group::Windows,
             (
                 "niwoe-ctl",
                 Some("hub" | "clipboard" | "quick-settings" | "settings" | "notifications"),
@@ -371,6 +372,7 @@ fn describe_spawn(bind: &Bind) -> String {
             ["hub", ..] => Some(t!("Open or close the Hub")),
             ["quick-settings", ..] => Some(t!("Open or close the status menu")),
             ["settings", ..] => Some(t!("Open settings")),
+            ["window", ..] => Some(t!("Minimize window (compact layout)")),
             ["notifications", ..] => Some(t!("Open or close notifications")),
             ["lock", ..] => Some(t!("Lock screen")),
             ["launch", "terminal", ..] => Some(t!("Open terminal")),

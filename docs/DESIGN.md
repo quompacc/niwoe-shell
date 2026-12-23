@@ -271,6 +271,13 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
   Sitzung. Abmelden, Bereitschaft, Neustart und Ausschalten fragen mit einem
   zweiten Klick nach. Suchen zeigt die Trefferliste des Hubs. Maße:
   `niwoe-tokens::StartMenu`.
+- Minimieren: Klick auf das einzige, aktive Fenster eines Programms, der
+  Eintrag im Rechtsklickmenü oder Super + M. Ein Klick auf das Symbol (Punkt
+  darunter) holt es zurück, frei liegende an dieselbe Stelle.
+- Fenster „Nebeneinander“ (Standard) oder „Frei“. Frei: Programme wählen ihre
+  Größe selbst, neue rücken 32 px weiter, wenn sie genau auf einem anderen
+  lägen. NIWOE zeichnet keine Titelleiste; Programme dürfen ihre zeigen.
+  Maximiert heißt: so groß wie der Platz über der Leiste, weiter frei.
 
 ## Benachrichtigungen
 

@@ -25,6 +25,8 @@ pub(crate) enum TaskChoice {
     /// The place among the pinned programs.
     Unpin(usize),
     Close(Vec<String>),
+    Minimize(Vec<String>),
+    Maximize(String),
 }
 
 /// The menu of a tray item or of a program in the taskbar, as shown on the

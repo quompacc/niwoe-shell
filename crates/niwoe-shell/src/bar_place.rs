@@ -3,7 +3,7 @@
 //! lies flat at the bottom (`DesktopLayout`); everything that depends on
 //! that asks here.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU8, Ordering};
 
 use niwoe_config::DesktopLayout;
 use niwoe_tokens::{ControlCenter, Launcher, Panel, Taskbar};
@@ -11,7 +11,8 @@ use smithay_client_toolkit::shell::wlr_layer::Anchor;
 
 use crate::wayland::zoomed_layer::ZoomedLayer;
 
-static COMPACT: AtomicBool = AtomicBool::new(false);
+/// Place of the layout in `DesktopLayout::ALL`.
+static LAYOUT: AtomicU8 = AtomicU8::new(0);
 
 #[cfg(test)]
 thread_local! {
@@ -24,21 +25,24 @@ pub(crate) fn layout() -> DesktopLayout {
     if let Some(layout) = OVERRIDE.get() {
         return layout;
     }
-    if COMPACT.load(Ordering::Relaxed) {
-        DesktopLayout::Compact
-    } else {
-        DesktopLayout::Floating
-    }
+    let index = usize::from(LAYOUT.load(Ordering::Relaxed));
+    DesktopLayout::ALL.get(index).copied().unwrap_or_default()
 }
 
 pub(crate) fn compact() -> bool {
-    layout() == DesktopLayout::Compact
+    layout().is_compact()
+}
+
+/// Windows lie free instead of side by side.
+pub(crate) fn free_windows() -> bool {
+    layout() == DesktopLayout::CompactFree
 }
 
 /// Use `layout` from now on; true when it is another one.
 pub(crate) fn set(layout: DesktopLayout) -> bool {
-    let compact = layout == DesktopLayout::Compact;
-    COMPACT.swap(compact, Ordering::Relaxed) != compact
+    let index = DesktopLayout::ALL.iter().position(|one| *one == layout);
+    let index = index.unwrap_or(0) as u8;
+    LAYOUT.swap(index, Ordering::Relaxed) != index
 }
 
 /// Run `body` in `layout` on this thread only (tests run side by side).

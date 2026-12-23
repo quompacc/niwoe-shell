@@ -62,6 +62,7 @@ fn the_layout_is_read_and_floating_without_one() {
     let path = unique_test_path("layout.toml");
     for (text, layout) in [
         ("[general]\nlayout = \"compact\"\n", crate::DesktopLayout::Compact),
+        ("[general]\nlayout = \"compact-free\"\n", crate::DesktopLayout::CompactFree),
         ("[general]\n", crate::DesktopLayout::Floating),
     ] {
         write(&path, text);

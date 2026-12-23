@@ -166,6 +166,7 @@ Clear search	Suche leeren
 Click	Klick
 Click or Enter: this screen	Klicken oder Enter: dieser Bildschirm
 Click or Enter: this window	Klicken oder Enter: dieses Fenster
+Click the active program in the taskbar to minimize it; right click shows more.	Klick auf das aktive Programm in der Leiste minimiert es, Rechtsklick zeigt mehr.
 Clipboard	Zwischenablage
 Clipboard history	Verlauf der Zwischenablage
 Close	Schließen
@@ -309,6 +310,7 @@ Forgets everything listed above	Vergisst alles, was oben steht
 Forward mouse button	Maustaste vor
 Found in the network · Default	Im Netz gefunden · Standard
 Found in the network · Use as default	Im Netz gefunden · Als Standard verwenden
+Free	Frei
 Free space	Freier Platz
 French	Französisch
 Fri	Fr
@@ -429,6 +431,7 @@ Make window taller	Fenster höher
 Make window wider	Fenster breiter
 Mar	März
 March	März
+Maximize or restore	Maximieren oder zurück
 Maximize window	Fenster maximieren
 Maximum	Maximal
 May	Mai
@@ -439,6 +442,8 @@ Memory##RAM	Arbeitsspeicher
 Microphone	Mikrofon
 Microphone off or on	Mikrofon aus oder an
 Middle mouse button	Mittlere Maustaste
+Minimize	Minimieren
+Minimize window (compact layout)	Fenster minimieren (Aufbau Kompakt)
 Missing	Fehlt
 Mon	Mo
 Monday	Montag
@@ -722,7 +727,6 @@ Restoring the snapshot	Snapshot wird wiederhergestellt
 Restoring …	Wird wiederhergestellt …
 Results	Treffer
 Right	Rechts
-Right click on a program in the taskbar: pin, unpin, close.	Rechtsklick auf ein Programm in der Leiste: anheften, lösen, schließen.
 Right click on a program pins it here.	Rechtsklick auf ein Programm heftet es hier an.
 Right mouse button	Rechte Maustaste
 Rotation	Drehung
@@ -817,6 +821,7 @@ Show log ›	Protokoll anzeigen ›
 Show niri's shortcuts	Tastenkürzel von niri zeigen
 Show on the login screen too	Auch auf dem Anmeldebildschirm zeigen
 Shut down	Ausschalten
+Side by side	Nebeneinander
 Sign in	Anmelden
 Sign in as {name}	Anmelden als {name}
 Signal	Signal
@@ -887,7 +892,7 @@ Take suggestion	Vorschlag nehmen
 Take window out of the column	Fenster aus der Spalte lösen
 Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
-Taskbar at the bottom, windows edge to edge without gaps.	Leiste unten, Fenster Kante an Kante ohne Lücken.
+Taskbar at the bottom with your apps as symbols.	Leiste unten mit deinen Programmen als Symbole.
 Terminal	Terminal
 Test page handed to the printer	Testseite an den Drucker übergeben
 Text	Text
@@ -1045,6 +1050,8 @@ Window height {size}	Fensterhöhe {size}
 Window to the screen edges	Fenster bis an die Ränder
 Window width {size}	Fensterbreite {size}
 Windows	Fenster
+Windows edge to edge without gaps, a new one opens beside the others.	Fenster Kante an Kante ohne Lücken, ein neues öffnet sich neben den anderen.
+Windows lie on each other; drag them by the title bar or with Super and the mouse.	Fenster liegen übereinander; ziehen an der Titelleiste oder mit Super und der Maus.
 With none selected, the open folder is used (“{name}”).	Ohne Markierung gilt der offene Ordner („{name}“).
 Without confirmation it is undone in {seconds} s.	Ohne Bestätigung wird sie in {seconds} s zurückgenommen.
 Workspace	Arbeitsbereich

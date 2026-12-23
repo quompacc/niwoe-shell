@@ -47,7 +47,7 @@ fn each_monitor_has_its_own_workspaces() {
     model.apply(Event::WindowsChanged {
         windows: vec![window(1, 1, false), window(2, 3, false), window(3, 4, true)],
     });
-    let snap = snapshot(&model);
+    let snap = snapshot(&model, &Homes::default());
     let view = |name: &str| snap.views.iter().find(|v| v.output == name).unwrap();
     assert_eq!(snap.focused_output.as_deref(), Some("DP-3"));
     assert_eq!((view("DP-2").active, view("DP-3").active), (1, 2));
@@ -73,7 +73,7 @@ fn snapshot_maps_niri_ids_to_workspace_numbers() {
             window(3, 20, true),
         ],
     });
-    let snap = snapshot(&model);
+    let snap = snapshot(&model, &Homes::default());
     let view = &snap.views[0];
     assert_eq!(view.active, 2);
     assert_eq!(
@@ -96,7 +96,7 @@ fn snapshot_maps_niri_ids_to_workspace_numbers() {
 
 #[test]
 fn an_empty_model_has_no_monitors() {
-    let snap = snapshot(&Model::default());
+    let snap = snapshot(&Model::default(), &Homes::default());
     assert!(snap.views.is_empty() && snap.focused_output.is_none());
     assert!(snap.windows.is_empty() && snap.focused_window_id.is_none());
 }

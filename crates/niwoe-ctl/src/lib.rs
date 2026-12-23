@@ -32,6 +32,7 @@ Aufruf: niwoe-ctl BEFEHL
   notifications toggle     Benachrichtigungen öffnen oder schließen
   volume +N | -N | mute    Lautstärke in Prozentpunkten ändern, Ton aus/an
   lock                     Bildschirm sperren
+  window minimize          Aktives Fenster minimieren (Aufbau „Kompakt“)
   launch terminal | browser | files
                            Standardprogramm starten
   store search WÖRTER       Store im Hub öffnen und nach WÖRTER suchen
@@ -50,6 +51,7 @@ Usage: niwoe-ctl COMMAND
   notifications toggle     open or close the notifications
   volume +N | -N | mute    change the volume by percent, sound off/on
   lock                     lock the screen
+  window minimize          minimize the active window (compact layout)
   launch terminal | browser | files
                            start the default app
   store search WORDS       open the store in the Hub and search for WORDS
@@ -67,6 +69,7 @@ pub enum Command {
     NotificationsToggle,
     Volume(VolumeChange),
     Lock,
+    WindowMinimize,
     Launch(LaunchTarget),
     Screenshot(screenshot::Start),
     /// The store in the Hub with a search (the file dialog's "Im Store
@@ -102,6 +105,7 @@ impl Command {
             ["volume", "mute"] => Self::Volume(VolumeChange::Mute),
             ["volume", step] => Self::Volume(parse_step(step)?),
             ["lock"] => Self::Lock,
+            ["window", "minimize"] => Self::WindowMinimize,
             ["launch", "terminal"] => Self::Launch(LaunchTarget::Terminal),
             ["launch", "browser"] => Self::Launch(LaunchTarget::Browser),
             ["launch", "files"] => Self::Launch(LaunchTarget::Files),
@@ -137,6 +141,7 @@ impl Command {
             Self::Volume(VolumeChange::Down(n)) => format!("volume -{n}"),
             Self::Volume(VolumeChange::Mute) => "volume mute".into(),
             Self::Lock => "lock".into(),
+            Self::WindowMinimize => "window minimize".into(),
             Self::Launch(LaunchTarget::Terminal) => "launch terminal".into(),
             Self::Launch(LaunchTarget::Browser) => "launch browser".into(),
             Self::Launch(LaunchTarget::Files) => "launch files".into(),

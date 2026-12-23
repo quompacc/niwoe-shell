@@ -222,6 +222,7 @@ binds {
     Mod+F          hotkey-overlay-title="Fenster maximieren" { maximize-column; }
     Mod+Shift+F    hotkey-overlay-title="Vollbild" { fullscreen-window; }
     Mod+C          hotkey-overlay-title="Fenster zentrieren" { center-column; }
+    Mod+M          hotkey-overlay-title="Fenster minimieren (Aufbau Kompakt)" { spawn "niwoe-ctl" "window" "minimize"; }
     Mod+V          hotkey-overlay-title="Fenster frei schweben lassen" { toggle-window-floating; }
     Mod+Shift+V    hotkey-overlay-title="Zwischen freien und angeordneten Fenstern wechseln" { switch-focus-between-floating-and-tiling; }
 

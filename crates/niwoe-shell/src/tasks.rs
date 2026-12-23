@@ -24,7 +24,8 @@ pub(crate) struct Task {
     pub(crate) launch: Option<PinnedApp>,
     /// Its windows on the workspace shown.
     pub(crate) here: Vec<TaskWindow>,
-    /// Its windows on other workspaces; only a pinned program lists them.
+    /// Its windows out of sight: the minimised ones of this workspace, and
+    /// for a pinned program those on other workspaces.
     pub(crate) elsewhere: Vec<TaskWindow>,
     /// The window of `here` that has the focus.
     pub(crate) active: Option<usize>,
@@ -35,6 +36,7 @@ pub(crate) struct Task {
 pub(crate) enum TaskClick {
     Start,
     Focus(String),
+    Minimize(String),
     Nothing,
 }
 
@@ -57,10 +59,14 @@ impl Task {
     }
 
     /// Bring its window to the front, or the next one when one of several
-    /// has the focus already; start it when there is none.
+    /// has the focus already; put the only one away; start it when there is
+    /// none.
     pub(crate) fn click(&self) -> TaskClick {
         let next = match self.active {
-            Some(_) if self.windows().count() == 1 => return TaskClick::Nothing,
+            Some(active) if self.windows().count() == 1 => {
+                let window = self.here.get(active);
+                return window.map_or(TaskClick::Nothing, |w| TaskClick::Minimize(w.id.clone()));
+            }
             Some(active) => self.windows().cycle().nth(active + 1),
             None => self.windows().next(),
         };
@@ -125,12 +131,12 @@ pub(crate) fn list(
             id: window.id.clone(),
             title: window.title.clone(),
         };
-        if here {
+        if here && !window.minimized {
             if shown.focused == Some(window.id.as_str()) {
                 task.active = Some(task.here.len());
             }
             task.here.push(entry);
-        } else if task.pin.is_some() {
+        } else if here || task.pin.is_some() {
             task.elsewhere.push(entry);
         }
     }

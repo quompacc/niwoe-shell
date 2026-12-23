@@ -29,12 +29,30 @@ den Hub in Ruhe; suchen, „Alle Fenster“ und Einstellungen bleiben der Hub.
 Code: `start_menu.rs` (Inhalt, Tastaturwege), `start_view.rs` (Bild und
 Treffer), `wayland/start_menu.rs`. Der Leser von `recently-used.xbel` liegt
 jetzt in `niwoe-mime`. In der VM gesehen: dunkel, hell mit 150 %, Tastatur,
-Suche, Rechtsklick mit Anheften, Nachfrage bei „Neu starten“. Nicht
-geprüft: Mausrad, eine Datei öffnen, hoher Kontrast, kleiner Bildschirm,
+Suche, Rechtsklick mit Anheften, Nachfrage bei „Neu starten“, Mausrad, eine
+Datei öffnen, hoher Kontrast mit 150 %. Nicht geprüft: kleiner Bildschirm,
 echte Hardware.
 
-**Fehlt noch:** freie Fenster mit Minimieren (niri 26.04 kennt es nicht;
-Versuch über einen verborgenen Arbeitsbereich).
+**Schritt 4, Minimieren und freie Fenster (nicht veröffentlicht):** niri 26.04
+kann nicht minimieren. Die Shell legt Fenster auf einen eigenen Arbeitsbereich
+`niwoe-minimized`, den sie nirgends zeigt und nicht mitzählt; mit dem letzten
+Fenster verschwindet er (`wayland/minimize.rs`). „Frei“ ist
+`layout = "compact-free"` (`wayland/free_windows.rs`). niri zeichnet ein
+maximiertes Fenster unter die freien; deshalb bleibt es hier frei und bekommt
+die Größe, auch über den Knopf in der Titelleiste. In der VM gesehen:
+ablegen und zurückholen per Klick und Befehl, Menü, Maximieren auf beiden
+Wegen (100 % und 150 %), Vollbild und zurück, Dialog, versetztes Öffnen, Wechsel
+zurück auf „Schwebend“ mit abgelegtem Fenster.
+
+Grenzen: Der Minimieren-Knopf in der Titelleiste mancher Programme tut nichts,
+niri meldet ihn nicht weiter. Die Übersicht von niri zeigt den verborgenen
+Arbeitsbereich. Wer mit der Tastatur auf ihn wechselt, holt ein Fenster zurück.
+Nebeneinander kommt ein Fenster rechts neben dem aktiven zurück, nicht an der
+alten Stelle. Nach einem Neustart der Shell ist die Herkunft vergessen, es
+kommt dann auf den sichtbaren Arbeitsbereich. Titelleisten erscheinen erst
+nach einem Neustart des Programms; kitty zeigt keine.
+
+Super + M ebenfalls gesehen. **Nicht geprüft:** mehrere Monitore, echte Hardware.
 
 **Mauszeiger (nicht veröffentlicht):** Der Breeze-Zeiger fehlte auf jeder
 Neuinstallation, zu sehen war Adwaita. Neues Paket `niwoe-cursors`, Teil von
