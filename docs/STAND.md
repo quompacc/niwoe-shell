@@ -9,7 +9,7 @@ Entwurf: https://claude.ai/artifact/G9jaAbbD2yLdzBpo1Aeyug. Wunsch des
 Nutzers dazu: Leiste flach, nur Symbole, Programme anheften. Regeln:
 `DESIGN.md`, Abschnitt „Aufbau ‚Kompakt‘“. Standard bleibt „Schwebend“.
 
-**Gebaut:** Leiste mit Programmen, Rechtsklickmenü, Fenster ohne Lücken,
+**Veröffentlicht als 0.9.0.** Gebaut: Leiste mit Programmen, Rechtsklickmenü, Fenster ohne Lücken,
 Seite „Aufbau“ mit Umschalten im laufenden Betrieb.
 
 **In der VM gesehen** (1920×1080, hell und dunkel): Umschalten in beide
