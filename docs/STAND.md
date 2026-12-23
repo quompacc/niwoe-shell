@@ -3,7 +3,7 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Aufbau „Kompakt“, Schritt 1 (23.12.2026, wartet auf den Nutzer)
+## Aufbau „Kompakt“, Schritt 1 (23.12.2026, Version 0.9.0)
 
 Entwurf: https://claude.ai/artifact/G9jaAbbD2yLdzBpo1Aeyug. Wunsch des
 Nutzers dazu: Leiste flach, nur Symbole, Programme anheften. Regeln:
