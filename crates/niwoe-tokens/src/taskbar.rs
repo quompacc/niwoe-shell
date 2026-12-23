@@ -1,7 +1,7 @@
 //! The flat taskbar of the compact layout (DESIGN.md, "Kompakt"): edge to
 //! edge at the bottom, square, programs as symbols only.
 
-use crate::{ControlCenter, StartMenu};
+use crate::{glass_alpha_from, Backdrop, ControlCenter, Palette, StartMenu};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Taskbar {
@@ -30,6 +30,10 @@ pub struct Taskbar {
     pub drag_threshold: i32,
     /// Between free windows that would open exactly on each other.
     pub cascade: i32,
+    /// Design cover of the bar's glass. Thinner than the cards': the bar
+    /// carries little text, and only its own strip lies behind it.
+    pub glass_dark: u8,
+    pub glass_light: u8,
 }
 
 impl Taskbar {
@@ -49,7 +53,20 @@ impl Taskbar {
         hint_max_width: 320,
         drag_threshold: 8,
         cascade: 32,
+        glass_dark: 112,
+        glass_light: 84,
     };
+
+    /// The cover of the bar's glass over `backdrop`; more than designed
+    /// where text would be hard to read.
+    pub fn glass_alpha(self, palette: Palette, backdrop: Backdrop) -> u8 {
+        let floor = if palette.is_light() {
+            self.glass_light
+        } else {
+            self.glass_dark
+        };
+        glass_alpha_from(palette, backdrop, floor)
+    }
 
     /// The start menu on a `width` x `height` monitor: in the corner, right
     /// on its button. x, y, w, h.
@@ -91,6 +108,23 @@ impl Default for Taskbar {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_bar_is_thinner_glass_than_the_cards_but_never_unreadable() {
+        let t = Taskbar::DEFAULT;
+        for (palette, kind, unkind) in [(Palette::DARK, 20, 250), (Palette::LIGHT, 200, 10)] {
+            let palette = palette.on_glass();
+            let over = |grey| Backdrop::Blurred {
+                darkest: grey,
+                brightest: grey,
+            };
+            let bar = t.glass_alpha(palette, over(kind));
+            assert!(bar < crate::glass_alpha(palette, over(kind)));
+            assert!(bar < t.glass_alpha(palette, over(unkind)));
+        }
+        let closed = Palette::LIGHT_CONTRAST;
+        assert_eq!(t.glass_alpha(closed, Backdrop::Unblurred), u8::MAX);
+    }
 
     #[test]
     fn cards_stay_on_the_monitor_and_above_the_bar() {

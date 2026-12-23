@@ -173,6 +173,7 @@ NiwoeShell {
             reorder_sent: None,
             open: None,
             rename: None,
+            deleting: false,
         },
         theme,
         font: RefCell::new(font),

@@ -91,20 +91,24 @@ impl NiwoeShell {
         let palette = crate::ui::tokens::palette_from_config(&self.theme);
         let most = |of: fn(
             &(niwoe_tokens::Backdrop, niwoe_tokens::Backdrop),
-        ) -> niwoe_tokens::Backdrop| {
+        ) -> niwoe_tokens::Backdrop,
+                    cover: Cover| {
             let backdrops = self.desktop.backdrops.iter().map(of);
             backdrops
                 .map(|backdrop| self.behind_glass(backdrop))
-                .max_by_key(|backdrop| niwoe_tokens::glass_alpha(palette, *backdrop))
+                .max_by_key(|backdrop| cover(palette, *backdrop))
                 .unwrap_or(niwoe_tokens::Backdrop::Unblurred)
         };
-        (most(|b| b.0), most(|b| b.1))
+        (
+            most(|b| b.0, niwoe_tokens::glass_alpha),
+            most(|b| b.1, bar_cover),
+        )
     }
 
     /// The glass cover over `backdrop` for the current mode and blur.
-    fn glass_cover(&self, backdrop: niwoe_tokens::Backdrop) -> f32 {
+    fn glass_cover(&self, backdrop: niwoe_tokens::Backdrop, cover: Cover) -> f32 {
         let palette = crate::ui::tokens::palette_from_config(&self.theme);
-        f32::from(niwoe_tokens::glass_alpha(palette, backdrop)) / 255.0
+        f32::from(cover(palette, backdrop)) / 255.0
     }
 
     /// Put the covers into the theme: one for the bar, measured behind the
@@ -112,8 +116,8 @@ impl NiwoeShell {
     /// whether either changed.
     pub(crate) fn set_glass_covers(&mut self) -> bool {
         let (behind_cards, behind_bar) = self.backdrops();
-        let cards = self.glass_cover(behind_cards);
-        let bar = Some(self.glass_cover(behind_bar));
+        let cards = self.glass_cover(behind_cards, niwoe_tokens::glass_alpha);
+        let bar = Some(self.glass_cover(behind_bar, bar_cover));
         let decorations = &mut self.theme.decorations;
         if (decorations.glass_alpha - cards).abs() < f32::EPSILON
             && decorations.bar_glass_alpha == bar
@@ -148,6 +152,18 @@ impl NiwoeShell {
         if self.launcher.state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
         }
+    }
+}
+
+/// How much of its tint a glass surface needs.
+type Cover = fn(niwoe_tokens::Palette, niwoe_tokens::Backdrop) -> u8;
+
+/// The bar's: thinner glass for the flat one of the compact layout.
+fn bar_cover(palette: niwoe_tokens::Palette, backdrop: niwoe_tokens::Backdrop) -> u8 {
+    if crate::bar_place::compact() {
+        niwoe_tokens::Taskbar::DEFAULT.glass_alpha(palette, backdrop)
+    } else {
+        niwoe_tokens::glass_alpha(palette, backdrop)
     }
 }
 

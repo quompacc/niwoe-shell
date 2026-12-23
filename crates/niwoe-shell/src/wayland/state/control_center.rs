@@ -178,6 +178,7 @@ impl NiwoeShell {
                 list: &self.workspace_settings.config,
                 open: self.workspace_settings.open,
                 rename: self.workspace_settings.rename.as_deref(),
+                deleting: self.workspace_settings.deleting,
             },
             shortcuts: &self.settings.shortcuts,
             updates: &self.settings.updates,

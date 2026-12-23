@@ -91,7 +91,7 @@ fn libadwaita_gets_both_palettes() {
     let (light, dark) = css
         .split_once("@media (prefers-color-scheme: dark)")
         .unwrap();
-    assert!(light.contains(":root {\n  --window-bg-color: #f4f6fa;"));
+    assert!(light.contains(":root {\n  --window-bg-color: #e6eaf0;"));
     assert!(dark.contains("    --window-bg-color: #0b0f17;"));
     assert!(dark.contains("    --accent-bg-color: #6ea8ff;"));
     assert!(!css.contains("@@"));
@@ -239,7 +239,7 @@ fn the_users_gtk4_css_stays_untouched() {
     fs::remove_file(&user_css).unwrap();
     gtk::write(&config, &data, &modes());
     let css = fs::read_to_string(&user_css).unwrap();
-    assert!(css.contains("--window-bg-color: #f4f6fa;"));
+    assert!(css.contains("--window-bg-color: #e6eaf0;"));
     fs::remove_dir_all(dir).unwrap();
 }
 

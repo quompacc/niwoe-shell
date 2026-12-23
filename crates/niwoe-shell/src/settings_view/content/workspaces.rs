@@ -123,6 +123,23 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Vec<Form
         None => (workspace.name.clone(), t!("Name in the panel and for niri")),
     };
     let rename = workspace_button("workspace-rename", t!("Rename"), view.rename.is_none());
+    let delete = if view.deleting {
+        FormRow::new(
+            t!("Really delete?"),
+            t!("The name and its apps are gone, windows stay open."),
+            Some(two_buttons([
+                // Not where the first click was: a double click asks too.
+                ("workspace-delete-now", t!("Delete"), false),
+                ("workspace-keep", t!("Cancel"), true),
+            ])),
+        )
+    } else {
+        FormRow::new(
+            t!("Delete this workspace"),
+            t!("Its windows stay open."),
+            Some(workspace_button("workspace-delete", t!("Delete"), true)),
+        )
+    };
     let mut cards = vec![
         form_card(
             ctx,
@@ -148,11 +165,7 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Vec<Form
                         index > 0,
                     )),
                 ),
-                FormRow::new(
-                    t!("Delete this workspace"),
-                    t!("Its windows stay open."),
-                    Some(workspace_button("workspace-delete", t!("Delete"), true)),
-                ),
+                delete,
             ],
         ),
     ];

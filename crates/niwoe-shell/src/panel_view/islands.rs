@@ -8,8 +8,8 @@
 /// The one look of every button in the bar (DESIGN.md, "Leiste"), always a
 /// pill: nothing at rest, a veil of the text colour under the pointer
 /// (visible on dark and light glass), a stronger one while pressed, and the
-/// accent while the button's window is open. In the taskbar a square with
-/// the accent as a line along its foot.
+/// accent while the button's window is open. In the taskbar a square, and
+/// an open one is a neutral veil too: colour is left to the programs.
 fn paint_button_state(
     area: Rect,
     canvas: &mut PixmapMut<'_>,
@@ -21,12 +21,15 @@ fn paint_button_state(
     let interaction = Interaction::DEFAULT;
     let accent = theme.palette.accent;
     let c = theme.palette.text;
+    let veil = |alpha| Color::rgba(c.r, c.g, c.b, alpha);
     let color = match (open, state) {
+        (true, WidgetState::Idle) if flat() => veil(tokens.hover_alpha),
+        (true, _) if flat() => veil(tokens.pressed_alpha),
         (true, WidgetState::Idle) => interaction.accent_idle(accent),
         (true, _) => interaction.accent_hover(accent),
         (false, WidgetState::Idle) => return,
-        (false, WidgetState::Hovered) => Color::rgba(c.r, c.g, c.b, tokens.hover_alpha),
-        (false, WidgetState::Pressed) => Color::rgba(c.r, c.g, c.b, tokens.pressed_alpha),
+        (false, WidgetState::Hovered) => veil(tokens.hover_alpha),
+        (false, WidgetState::Pressed) => veil(tokens.pressed_alpha),
     };
     let radius = if flat() {
         0
@@ -35,9 +38,6 @@ fn paint_button_state(
     };
     if let Some(path) = rounded_rect_path(area, radius) {
         paint_fill(canvas, &path, color);
-    }
-    if flat() && open {
-        paint_mark(canvas, area, area.width, accent);
     }
 }
 
@@ -137,8 +137,8 @@ impl Widget for HubButton {
 }
 
 /// A workspace as a tab (DESIGN.md, "Leiste"): its number and the symbol
-/// of the first program given to it; on the accent when active, fainter
-/// when empty.
+/// of the first program given to it; on the accent when active (in the
+/// taskbar on a neutral veil), fainter when empty.
 struct WorkspaceTab {
     workspace: u8,
     windows: u8,
@@ -188,6 +188,7 @@ impl Widget for WorkspaceTab {
         let x = area.x + (area.width - content) / 2;
         let dim = theme.palette.text_dim;
         let color = match (self.active, self.windows) {
+            (true, _) if flat() => theme.palette.text,
             (true, _) => theme.palette.accent,
             // An empty one steps back, except where that costs legibility.
             (false, 0) if !theme.palette.is_high_contrast() => Color::rgba(dim.r, dim.g, dim.b, tokens.tab_empty_alpha),

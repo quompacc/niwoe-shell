@@ -3,6 +3,16 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Ruhigerer heller Modus, Leiste als Glas (23.12.2026)
+
+Der Nutzer fand den hellen Modus „extrem grell“, den blauen Arbeitsbereich
+deplatziert und die Leiste zu deckend. **Gebaut, noch nicht veröffentlicht**
+(Zweig `ruhiges-hell`): hellgraue Palette, helles Hintergrundbild bis 91 %
+Helligkeit, Leiste „Kompakt“ mit dünnerem Glas, Auswahl dort neutral, Store
+im Startmenü neutral. Dazu eine Rückfrage beim Löschen eines Arbeitsbereichs.
+In der VM hell und dunkel gesehen. Der Installer (niwoe-os) hat noch die alten
+hellen Farben.
+
 ## Einstellungen neu geordnet (23.12.2026)
 
 Wunsch des Nutzers: einheitliche Bedienelemente, passende Themen. Entwurf:
@@ -15,8 +25,9 @@ Vorschau der Leiste und alles Blättern entfernt.
 **In der VM gesehen** (zwei Bildschirme, 150 %, dunkel): Monitore ziehen und
 Rücknahme nach 15 s, Lautstärke ziehen, Bausteine der Leiste ziehen, schalten
 und per Tastatur ordnen, Liste und Mausrad bei „Standard-Apps“,
-Arbeitsbereich öffnen und löschen. **Nur als Testbild gesehen:** hell,
-Englisch, Snapshots, Drucker, Bluetooth. **Nicht geprüft:** echte Hardware.
+Arbeitsbereich öffnen und löschen. **Nur als Testbild gesehen:** Englisch,
+Snapshots, Drucker, Bluetooth. **Vom Nutzer auf echter Hardware bestätigt
+(0.10.2):** Drucken, Monitore verschieben, Bereitschaft und HDMI-Ton.
 
 ## Absturz beim Verschieben der Bildschirme (23.12.2026)
 

@@ -359,7 +359,7 @@ mod tests {
         // The cards' tint and cover (the Hub's glass).
         assert!(dark.contains("background              #182032"), "{dark}");
         assert!(dark.contains("background_opacity      0.80"), "{dark}");
-        assert!(light.contains("background_opacity      0.59"), "{light}");
+        assert!(light.contains("background_opacity      0.63"), "{light}");
         assert!(dark.contains("color15 "));
         assert_eq!(dark.lines().filter(|l| l.starts_with("color")).count(), 16);
     }

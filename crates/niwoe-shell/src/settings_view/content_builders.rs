@@ -87,6 +87,8 @@ pub(crate) struct WorkspacesView<'a> {
     pub(crate) open: Option<usize>,
     /// The new name while it is typed.
     pub(crate) rename: Option<&'a str>,
+    /// Asks whether the open workspace is to go.
+    pub(crate) deleting: bool,
 }
 
 /// What a page builder gets: the shell's state plus the page's geometry.

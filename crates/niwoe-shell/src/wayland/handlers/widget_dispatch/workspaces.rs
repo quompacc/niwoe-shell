@@ -6,6 +6,8 @@ impl NiwoeShell {
     ) {
         use crate::workspace_settings::{self as ws, PageAction};
         let open = self.workspace_settings.open;
+        // Anything else done takes the question back.
+        self.workspace_settings.deleting = action == PageAction::Delete;
         let changed = match (action, open) {
             (PageAction::Add, _) => {
                 let added = ws::add(&mut self.workspace_settings.config);
@@ -38,7 +40,7 @@ impl NiwoeShell {
                 }
                 moved
             }
-            (PageAction::Delete, Some(index)) => {
+            (PageAction::DeleteNow, Some(index)) => {
                 let removed = ws::remove(&mut self.workspace_settings.config, index);
                 self.close_workspace_details();
                 removed
@@ -63,6 +65,7 @@ impl NiwoeShell {
     pub(crate) fn close_workspace_details(&mut self) {
         self.workspace_settings.open = None;
         self.workspace_settings.rename = None;
+        self.workspace_settings.deleting = false;
     }
 
     /// Take the typed name: niri renames the workspace first, so its

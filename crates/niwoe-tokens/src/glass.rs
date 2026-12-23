@@ -3,7 +3,7 @@
 //! niri blurs what lies behind the shell's surfaces (`ext-background-effect`,
 //! with its default xray the backdrop is always the wallpaper). The shell
 //! only paints a translucent tint over it. `docs/DESIGN.md` asks for about
-//! 74 % in the dark and 55 % in the light mode, and for more cover where the
+//! 74 % in the dark and 59 % in the light mode, and for more cover where the
 //! wallpaper would pull muted text under 4.5:1. [`glass_alpha`] returns the
 //! least cover that keeps muted text readable over the backdrop's brightest
 //! and darkest spot, never less than the design value.
@@ -25,8 +25,8 @@ pub enum Backdrop {
 
 /// Design cover of the dark glass, about 74 %.
 pub const DARK_MIN_ALPHA: u8 = 189;
-/// Design cover of the light glass, about 55 %.
-pub const LIGHT_MIN_ALPHA: u8 = 140;
+/// Design cover of the light glass, about 59 %.
+pub const LIGHT_MIN_ALPHA: u8 = 150;
 /// Extra cover on top of the computed minimum: the measured regions are
 /// averages, and the blur kernel is the compositor's.
 pub const SAFETY_ALPHA: u8 = 10;
@@ -53,17 +53,22 @@ impl Palette {
 /// The tint cover (0..=255) for glass over `backdrop`, with text drawn in
 /// `palette` (on the shell's glass: [`Palette::on_glass`]).
 pub fn glass_alpha(palette: Palette, backdrop: Backdrop) -> u8 {
+    let floor = if palette.is_light() {
+        LIGHT_MIN_ALPHA
+    } else {
+        DARK_MIN_ALPHA
+    };
+    glass_alpha_from(palette, backdrop, floor)
+}
+
+/// [`glass_alpha`] with another design cover than the cards'.
+pub fn glass_alpha_from(palette: Palette, backdrop: Backdrop, floor: u8) -> u8 {
     // High contrast: nothing shines through.
     if palette.is_high_contrast() {
         return u8::MAX;
     }
     let Backdrop::Blurred { darkest, brightest } = backdrop else {
         return crate::chrome::SURFACE_ALPHA;
-    };
-    let floor = if palette.is_light() {
-        LIGHT_MIN_ALPHA
-    } else {
-        DARK_MIN_ALPHA
     };
     let readable = (floor..=u8::MAX)
         .find(|&alpha| readable_at(palette, alpha, darkest, brightest))

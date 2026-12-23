@@ -251,7 +251,7 @@ pub(crate) fn draw(pm: &mut PixmapMut<'_>, size: (u32, u32), input: &Input<'_>, 
         symbol_row(pm, row, file_symbol(&file.name), &file.name, at, ink);
     }
 
-    fill(pm, l.store, ink.accent_soft, 0);
+    fill(pm, l.store, ink.fill, 0);
     let store = t!("Store: find new apps");
     symbol_row(
         pm,

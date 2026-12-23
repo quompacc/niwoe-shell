@@ -36,7 +36,10 @@ pub(crate) enum PageAction {
     Back,
     Rename,
     MoveUp,
+    /// Ask first; [`Self::DeleteNow`] does it, [`Self::Keep`] does not.
     Delete,
+    DeleteNow,
+    Keep,
     /// Take the open workspace's n-th program off it.
     Unassign(usize),
     /// Give the open workspace the n-th of `candidates`.
@@ -52,6 +55,8 @@ impl PageAction {
             "workspace-rename" => Self::Rename,
             "workspace-up" => Self::MoveUp,
             "workspace-delete" => Self::Delete,
+            "workspace-delete-now" => Self::DeleteNow,
+            "workspace-keep" => Self::Keep,
             _ => {
                 if let Some(n) = indexed(OPEN_PREFIX) {
                     Self::Open(n)

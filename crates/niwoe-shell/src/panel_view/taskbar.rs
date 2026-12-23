@@ -105,8 +105,8 @@ impl Widget for TaskButton {
         }
         let quiet = theme.palette.text_dim;
         match self.state {
-            // `paint_button_state` drew the active one's line.
-            TaskState::Active | TaskState::Idle => {}
+            TaskState::Idle => {}
+            TaskState::Active => paint_mark(canvas, area, area.width, theme.palette.accent),
             TaskState::Elsewhere => paint_mark(canvas, area, T.mark_dot, quiet),
             TaskState::Running => paint_mark(canvas, area, T.mark_width, quiet),
             TaskState::Several => {

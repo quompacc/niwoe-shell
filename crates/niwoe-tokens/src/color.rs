@@ -159,17 +159,17 @@ impl Palette {
     /// The **light** mode, the counterpart of [`Palette::DARK`]; see
     /// `themes/light/theme.toml`.
     pub const LIGHT: Palette = Palette {
-        background: Color::rgb(0xf4, 0xf6, 0xfa),
-        surface: Color::rgb(0xf8, 0xfa, 0xfd),
-        surface_alt: Color::rgb(0xe6, 0xeb, 0xf3),
-        accent: Color::rgb(0x1f, 0x5f, 0xd1),
-        accent_alt: Color::rgb(0x1a, 0x50, 0xb3),
+        background: Color::rgb(0xe6, 0xea, 0xf0),
+        surface: Color::rgb(0xee, 0xf1, 0xf5),
+        surface_alt: Color::rgb(0xd9, 0xdf, 0xe8),
+        accent: Color::rgb(0x1d, 0x57, 0xc2),
+        accent_alt: Color::rgb(0x18, 0x4a, 0xa6),
         text: Color::rgb(0x0f, 0x15, 0x24),
-        text_dim: Color::rgb(0x3d, 0x47, 0x5e),
-        border: Color::rgb(0xc5, 0xce, 0xdc),
-        error: Color::rgb(0x8f, 0x1c, 0x17),
-        warning: Color::rgb(0x6e, 0x3f, 0x00),
-        success: Color::rgb(0x08, 0x57, 0x3b),
+        text_dim: Color::rgb(0x36, 0x40, 0x57),
+        border: Color::rgb(0xb4, 0xbe, 0xcd),
+        error: Color::rgb(0x86, 0x18, 0x14),
+        warning: Color::rgb(0x66, 0x39, 0x00),
+        success: Color::rgb(0x06, 0x4f, 0x35),
     };
 
     /// The dark mode with **high contrast**, for eyes that need it: white on
@@ -424,9 +424,9 @@ mod tests {
     #[test]
     fn light_palette_anchors_match_design() {
         let p = Palette::LIGHT;
-        assert_eq!(p.background, Color::rgb(0xf4, 0xf6, 0xfa));
-        assert_eq!(p.surface, Color::rgb(0xf8, 0xfa, 0xfd));
-        assert_eq!(p.accent, Color::rgb(0x1f, 0x5f, 0xd1));
+        assert_eq!(p.background, Color::rgb(0xe6, 0xea, 0xf0));
+        assert_eq!(p.surface, Color::rgb(0xee, 0xf1, 0xf5));
+        assert_eq!(p.accent, Color::rgb(0x1d, 0x57, 0xc2));
         assert_eq!(p.text, Color::rgb(0x0f, 0x15, 0x24));
     }
 

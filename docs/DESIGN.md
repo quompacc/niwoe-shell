@@ -48,13 +48,16 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
 
 | Rolle | Dunkel | Hell |
 |---|---|---|
-| Grund | `#0b0f17` | `#f4f6fa` |
-| Glas-Tönung (RGB) | `16, 22, 36` | `248, 250, 253` |
+| Grund | `#0b0f17` | `#e6eaf0` |
+| Glas-Tönung (RGB) | `16, 22, 36` | `217, 223, 232` |
 | Text | `#e8ecf3` (16,2:1) | `#0f1524` (16,8:1) |
-| Text, gedämpft | `#9aa5b8` (7,7:1) | `#46516a` |
-| Akzent | `#6ea8ff` (8,0:1) | `#1f5fd1` (5,4:1) |
+| Text, gedämpft | `#9aa5b8` (7,7:1) | `#364057` |
+| Akzent | `#6ea8ff` (8,0:1) | `#1d57c2` |
 | Schrift auf Akzent | `#0b0f17` | `#ffffff` |
-| Status „verbunden“ | `#5fd4a0` | `#0f7a52` |
+| Status „verbunden“ | `#5fd4a0` | `#064f35` |
+
+Der helle Modus ist ein ruhiges Hellgrau, kein Weiß (Nutzer, 23.12.2026: „extrem
+grell“); auch das helle Hintergrundbild endet bei 91 % Helligkeit.
 
 ## Ruhe und Auswahl
 
@@ -140,7 +143,7 @@ Einstellungen → Barrierefreiheit. Alles gilt sofort und bleibt erhalten
 - Die Unschärfe kommt vom Compositor (niri-Regel für die Ebenen `niwoe-*`).
   Die Shell zeichnet nur die halbtransparente Tönung, deren Deckung aus den
   Tokens kommt.
-- Deckung je Modus: dunkel etwa 74 %, hell etwa 55 % mit mehr Sättigung und
+- Deckung je Modus: dunkel etwa 74 %, hell etwa 59 % mit mehr Sättigung und
   einer hellen Lichtkante oben. Die Deckung muss zusätzlich von der Helligkeit
   des Hintergrundbilds abhängen: Helles Glas über einem dunklen Bild braucht
   mehr Deckung, sonst fällt gedämpfter Text unter 4,5:1.
@@ -250,6 +253,11 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
 - Leiste unten, 44 px, von Rand zu Rand, ohne Rundung und Schatten, oben eine
   feine Kante. Maße: `niwoe-tokens::Taskbar`. Jeder Knopf füllt die ganze
   Höhe, damit auch die Ecken des Bildschirms treffen.
+- Dünneres Glas als die Karten (`Taskbar::glass_alpha`: dunkel etwa 44 %,
+  hell etwa 33 %, mehr nur wenn das Bild es verlangt), damit man die
+  Unschärfe sieht. Farbe haben nur Programmsymbole und der Strich des aktiven
+  Programms; Auswahl und offene Knöpfe sind neutral getönt, auch der
+  Arbeitsbereich (Nutzer, 23.12.2026: Blau wirkt dort deplatziert).
 - Links Hub und Programme, rechts Arbeitsbereiche, Status und die Uhr in
   zwei Zeilen. Programme nur als Symbol: erst die angehefteten, dann die
   übrigen offenen, ein Knopf je Programm.

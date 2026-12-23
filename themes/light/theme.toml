@@ -2,17 +2,17 @@
 # Edit the Rust palette first. Geometry is shared.
 
 [colors]
-background = "#f4f6fa"
-surface = "#f8fafd"
-surface_alt = "#e6ebf3"
-accent = "#1f5fd1"
-accent_alt = "#1a50b3"
+background = "#e6eaf0"
+surface = "#eef1f5"
+surface_alt = "#d9dfe8"
+accent = "#1d57c2"
+accent_alt = "#184aa6"
 text = "#0f1524"
-text_dim = "#3d475e"
-border = "#c5cedc"
-error = "#8f1c17"
-warning = "#6e3f00"
-success = "#08573b"
+text_dim = "#364057"
+border = "#b4becd"
+error = "#861814"
+warning = "#663900"
+success = "#064f35"
 
 [icons]
 theme = "Papirus"

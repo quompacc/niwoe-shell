@@ -112,3 +112,11 @@ fn named_workspaces_are_moved_into_the_pages_order() {
     let partial = [entry(1, "Demo"), entry(2, "2")];
     assert_eq!(misplaced(&list, &partial), None);
 }
+
+#[test]
+fn a_workspace_goes_only_after_the_question() {
+    let of = PageAction::parse;
+    assert_eq!(of("workspace-delete"), Some(PageAction::Delete));
+    assert_eq!(of("workspace-delete-now"), Some(PageAction::DeleteNow));
+    assert_eq!(of("workspace-keep"), Some(PageAction::Keep));
+}

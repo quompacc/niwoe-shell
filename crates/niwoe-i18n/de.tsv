@@ -634,6 +634,7 @@ Reading shortcuts	Tastenkürzel werden gelesen
 Reading snapshots	Snapshots werden gelesen
 Reading the package list …	Die Paketliste wird gelesen …
 Reading …	Wird gelesen …
+Really delete?	Wirklich löschen?
 Really restart	Wirklich neu starten
 Recently used	Zuletzt verwendet
 Recommended	Empfohlen
@@ -863,6 +864,7 @@ The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopier
 The includes in {file} have an error.	Die Einbindungen in {file} sind fehlerhaft.
 The list of printers could not be read.	Die Liste der Drucker konnte nicht gelesen werden.
 The local accounts could not be read.	Die lokalen Konten konnten nicht gelesen werden.
+The name and its apps are gone, windows stay open.	Name und zugeordnete Apps entfallen, Fenster bleiben offen.
 The name is too long. Suggestion: shortened.	Der Name ist zu lang. Vorschlag: gekürzt.
 The new kernel is not ready to start yet. Please do not restart now. Details are in the log.	Der neue Kernel ist noch nicht startbereit. Bitte jetzt nicht neu starten. Details im Protokoll.
 The niri configuration contains no shortcuts.	In der niri-Konfiguration sind keine Tastenkürzel eingetragen.

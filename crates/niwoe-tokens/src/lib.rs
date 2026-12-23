@@ -50,7 +50,7 @@ pub use control_center::ControlCenter;
 pub use elevation::Elevation;
 pub use file_dialog::FileDialog;
 pub use form::Form;
-pub use glass::{glass_alpha, Backdrop};
+pub use glass::{glass_alpha, glass_alpha_from, Backdrop};
 pub use hub::Hub;
 pub use interaction::Interaction;
 pub use keycap::Keycap;
