@@ -35,7 +35,9 @@ erlaubt; in der VM seit 20.12.2026 installiert, siehe
 | `system/grub/09_niwoe_linux` | `/etc/grub.d/09_niwoe_linux` | Standard-Eintrag „NIWOE“ ohne GRUB-Texte |
 | `system/runit/niwoe-greetd/run` | `/etc/sv/niwoe-greetd/run` | greetd-Dienst mit Übergabe von Plymouth |
 | `system/runit/shutdown.d/05-niwoe-splash.sh` | `/etc/runit/shutdown.d/` | Splash beim Ausschalten und Neustart |
-| `system/runit/rc.conf.niwoe` | an `/etc/rc.conf` anhängen | Splash vor einer Notfall-Shell beenden |
+| `system/grub/01_niwoe_lock` | `/etc/grub.d/01_niwoe_lock` | Einträge ändern und GRUB-Konsole gesperrt |
+| `system/runit/core-services/00-niwoe-emergency.sh`, `system/runit/niwoe-emergency` | `/etc/runit/core-services/`, `/usr/libexec/` | Menü nach fehlgeschlagenem Start statt root-Shell |
+| `system/dracut/90niwoe-boot/` | `/usr/lib/dracut/modules.d/` | keine Shell im Initramfs |
 
 Keine Datei überschreibt eine Datei eines fremden Pakets. Ausnahmen, die
 `niwoe-os` als Konfiguration setzen muss: `/etc/default/grub`,
@@ -52,7 +54,7 @@ von `grub`, `runit-void` und `plymouth` (xbps behält Änderungen daran).
    `/etc/default/grub`, dann `update-grub` und `grub-script-check
    /boot/grub/grub.cfg`. `grub-editenv /boot/grub/grubenv set
    boot_success=1`, sonst kommt beim ersten Start das Menü.
-5. `rc.conf.niwoe` anhängen, `shutdown.d`-Datei, greetd-Dienst.
+5. `shutdown.d`-Datei, greetd-Dienst.
 
 ## Sitzung starten: `niwoe-session`
 
@@ -450,14 +452,32 @@ runit:
   `noexec`, `access(2)` sagt dort immer nein, und bis zum 21.12.2026
   zeigte deshalb jeder Neustart „Wird ausgeschaltet“). Die Meldungen von
   `10-sv-stop.sh` und den folgenden Skripten liegen hinter dem Splash.
-- Notfall-Shell: Schlägt in Stufe 1 ein core-service fehl (z. B. fsck),
-  öffnet runit-void eine Shell auf der Konsole, die hinter dem Splash
-  unsichtbar wäre. `rc.conf.niwoe` ersetzt `emergency_shell` (rc.conf wird
-  nach `/etc/runit/functions` gelesen) durch dieselbe Shell mit vorherigem
-  `plymouth quit`. In der VM nur nachgestellt (Splash an, Funktion
-  aufgerufen, Splash weg), kein echter fsck-Fehler.
-  In der Initramfs beendet dracut den Splash vor seiner Notfall-Shell
-  selbst (`50-plymouth-emergency.sh`).
+- Fehlgeschlagener Start: siehe „Kein root ohne Passwort beim Start“.
+
+## Kein root ohne Passwort beim Start
+
+Drei Stellen gaben jedem an der Tastatur eine root-Shell. Alle drei schließt
+das Paket `niwoe-boot`, auch auf schon installierten Systemen (sein
+INSTALL-Skript erneuert einmal Initramfs und `grub.cfg`):
+
+- **Stufe 1 von runit:** Scheitert ein core-service (fsck, mount), öffnet
+  runit-void `/bin/sh`. `core-services/00-niwoe-emergency.sh` ersetzt die
+  Funktion durch `/usr/libexec/niwoe-emergency`: anmelden (`login`, danach
+  `sudo`), neu starten, ausschalten, weiter starten. Sie gilt auch vor einem
+  alten Eintrag in `/etc/rc.conf`. `sulogin` hilft nicht, root ist gesperrt.
+- **Initramfs:** Lässt sich die Systemplatte nicht öffnen, startet dracut eine
+  Shell. Das dracut-Modul `90niwoe-boot` setzt `rd.shell=0` und zeigt eine
+  Meldung mit „neu starten“ und „ausschalten“. Repariert wird dann vom Stick.
+- **GRUB:** Mit `e` oder `c` kam man über `init=/bin/sh` zu root, ganz ohne
+  Fehler. `01_niwoe_lock` sperrt beides; alle Einträge starten weiter ohne
+  Passwort. Eigene Einträge (`40_custom`) brauchen `--unrestricted`.
+
+Grenze: Wer von einem anderen Datenträger startet oder die Platte ausbaut,
+liest eine unverschlüsselte Platte trotzdem. Dagegen hilft nur die
+Verschlüsselung (im Installer wählbar). Ein wiederhergestellter
+Snapshot von vor 0.5.9 bringt Stufe 1 im alten Zustand zurück.
+
+Tests: `packaging/test-emergency.sh` (Menü mit Ersatzprogrammen).
 
 ## Bildfolgen (VM, 20.12.2026)
 

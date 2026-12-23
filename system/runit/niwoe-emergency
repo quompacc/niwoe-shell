@@ -1,0 +1,61 @@
+#!/bin/sh
+# NIWOE: the menu for a failed start (core-services/00-niwoe-emergency.sh).
+#
+# Runs as root on the console in stage 1. Never opens a shell itself: "sign
+# in" is login(1) with the user's own password, and from there sudo. Every
+# read and write opens the console anew, because login hangs it up.
+# Ends (and the start goes on) only when chosen, or when nobody can answer.
+set -u
+trap '' INT QUIT TSTP HUP
+
+if [ -n "${NIWOE_EMERGENCY_TTY:-}" ]; then # for the tests
+    tty=$NIWOE_EMERGENCY_TTY
+else
+    tty=console
+    read -r tty </sys/class/tty/console/active || :
+    tty=/dev/${tty##* }
+fi
+
+language=$(sed -n 's/^LANG=["'\'']*\([a-z]*\).*/\1/p' "${NIWOE_LOCALE_CONF:-/etc/locale.conf}" 2>/dev/null)
+if [ "$language" = de ]; then
+    text="
+NIWOE konnte nicht richtig starten. Die Meldungen darüber nennen den Grund.
+
+  1  Anmelden und reparieren (mit deinem Passwort, danach sudo)
+  2  Neu starten
+  3  Ausschalten
+  4  Trotzdem weiter starten
+
+Auswahl: "
+else
+    text="
+NIWOE could not start properly. The messages above name the reason.
+
+  1  Sign in and repair (with your password, then sudo)
+  2  Restart
+  3  Switch off
+  4  Go on starting anyway
+
+Choice: "
+fi
+
+# leave ACTION: nothing is running yet; write what there is, then go.
+leave() {
+    sync
+    mount -o remount,ro / 2>/dev/null
+    "$1" -f
+}
+
+# The splash would cover all of it.
+command -v plymouth >/dev/null && plymouth --ping 2>/dev/null && plymouth quit
+
+while :; do
+    printf '%s' "$text" >"$tty" || exit 0
+    read -r answer <"$tty" || exit 0
+    case $answer in
+    1) setsid -c -w login <"$tty" >"$tty" 2>&1 ;;
+    2) leave reboot ;;
+    3) leave poweroff ;;
+    4) exit 0 ;;
+    esac
+done

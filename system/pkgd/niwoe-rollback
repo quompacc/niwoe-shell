@@ -117,7 +117,7 @@ menu() {
         count=0
         for dir in $(ls -r "$snapshots"); do
             is_ours "$dir" && [ -d "$snapshots/$dir/usr/lib/modules" ] || continue
-            [ $count = 0 ] && echo "submenu 'Einen Snapshot wiederherstellen' {"
+            [ $count = 0 ] && echo "submenu 'Einen Snapshot wiederherstellen' \$menuentry_id_option 'niwoe-snapshots' {"
             count=$((count + 1))
             # Its own kernel when that is still there, else the first entry.
             entry=

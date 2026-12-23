@@ -1,0 +1,27 @@
+
+# No root without a password at the start: the menu of GRUB and the
+# initramfs of installed kernels learn it with this package, not only with
+# the next kernel. Each only once, and not while an image is built (there is
+# neither yet).
+case "${ACTION}" in
+post)
+	for _image in boot/initramfs-*.img; do
+		[ -s "$_image" ] && [ -x usr/bin/dracut ] || continue
+		_kernel=${_image#boot/initramfs-}
+		_kernel=${_kernel%.img}
+		[ -d "usr/lib/modules/$_kernel" ] || continue
+		usr/bin/lsinitrd -m "$_image" 2>/dev/null | grep -qx niwoe-boot && continue
+		echo "Renewing $_image ..."
+		if usr/bin/dracut --force "$_image.new" "$_kernel" >/dev/null 2>&1; then
+			mv "$_image.new" "$_image"
+		else
+			rm -f "$_image.new"
+			echo "WARNING: $_image could not be renewed; the old one stays."
+		fi
+	done
+	if [ -s boot/grub/grub.cfg ] && ! grep -q "NIWOE: no editing" boot/grub/grub.cfg; then
+		usr/bin/grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 ||
+			echo "WARNING: the start menu could not be renewed (update-grub)."
+	fi
+	;;
+esac

@@ -4,7 +4,8 @@
 #   niwoe-shell    the session: shell, lock, polkit agent, screenshot tool,
 #                  niwoe-ctl, session start, themes, templates
 #   niwoe-greeter  the login under greetd (runs as _greeter, own service)
-#   niwoe-boot     Plymouth theme, GRUB scripts, runit shutdown splash
+#   niwoe-boot     Plymouth theme, GRUB scripts, runit shutdown splash, menu
+#                  for a failed start
 # The meta package niwoe-desktop (own template) pulls the whole desktop.
 #
 # Built two ways from this file: by xbps-src in a void-packages tree, or by
@@ -12,7 +13,7 @@
 # pkg_install functions below with the same helpers). Keep `version` equal
 # to the workspace version in Cargo.toml; build.sh and a test check that.
 pkgname=niwoe-shell
-version=0.5.8
+version=0.5.9
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-shell -p niwoe-ctl -p niwoe-lock -p niwoe-polkit
@@ -91,14 +92,19 @@ do_install() {
 	# Boot.
 	vmkdir usr/share/plymouth/themes/niwoe
 	vcopy "system/plymouth/niwoe/*" usr/share/plymouth/themes/niwoe
+	vinstall system/grub/01_niwoe_lock 755 etc/grub.d
 	vinstall system/grub/05_niwoe 755 etc/grub.d
 	vinstall system/grub/09_niwoe_linux 755 etc/grub.d
 	vinstall system/runit/shutdown.d/05-niwoe-splash.sh 644 etc/runit/shutdown.d
+	# A failed start asks for a password (docs/login-und-boot.md).
+	vinstall system/runit/core-services/00-niwoe-emergency.sh 644 etc/runit/core-services
+	vinstall system/runit/niwoe-emergency 755 usr/libexec
+	vinstall system/dracut/90niwoe-boot/module-setup.sh 755 usr/lib/dracut/modules.d/90niwoe-boot
+	vinstall system/dracut/90niwoe-boot/niwoe-emergency.sh 755 usr/lib/dracut/modules.d/90niwoe-boot
 	# Settings in files of other packages (plymouth, grub, runit-void): only
 	# shipped as examples; niwoe-os or the admin sets them (docs/pakete.md).
 	vinstall system/plymouth/plymouthd.conf 644 usr/share/examples/niwoe-boot
 	vinstall system/grub/niwoe.cfg 644 usr/share/examples/niwoe-boot grub-default.cfg
-	vinstall system/runit/rc.conf.niwoe 644 usr/share/examples/niwoe-boot
 }
 
 niwoe-greeter_package() {
@@ -134,6 +140,7 @@ niwoe-boot_package() {
 	# which the niwoe-greetd service records.
 	depends="niwoe-greeter-${version}_${revision} plymouth"
 	conf_files="
+	 /etc/grub.d/01_niwoe_lock
 	 /etc/grub.d/05_niwoe
 	 /etc/grub.d/09_niwoe_linux
 	 /etc/runit/shutdown.d/05-niwoe-splash.sh"
@@ -141,6 +148,8 @@ niwoe-boot_package() {
 		vmove usr/share/plymouth
 		vmove etc/grub.d
 		vmove etc/runit
+		vmove usr/libexec/niwoe-emergency
+		vmove usr/lib/dracut
 		vmove usr/share/examples/niwoe-boot
 	}
 }

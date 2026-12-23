@@ -84,7 +84,11 @@ check "niri accepts config.kdl" niri validate -c /etc/niwoe/niri/config.kdl
 check "niri accepts greeter.kdl" niri validate -c /etc/niwoe/niri/greeter.kdl
 check "shell scripts parse" sh -n /usr/bin/niwoe-session /usr/bin/niwoe-greeter-session \
     /etc/sv/niwoe-greetd/run /etc/grub.d/05_niwoe /etc/grub.d/09_niwoe_linux \
-    /etc/runit/shutdown.d/05-niwoe-splash.sh
+    /etc/runit/shutdown.d/05-niwoe-splash.sh /etc/grub.d/01_niwoe_lock /usr/libexec/niwoe-emergency \
+    /etc/runit/core-services/00-niwoe-emergency.sh /usr/lib/dracut/modules.d/90niwoe-boot/niwoe-emergency.sh
+check "a failed start opens our menu, no shell" sh -c '. /etc/runit/functions; detect_container
+    . /etc/runit/core-services/00-niwoe-emergency.sh; type emergency_shell | grep -q libexec/niwoe-emergency &&
+    ! type emergency_shell | grep -q "sh -l"; test -x /usr/libexec/niwoe-emergency'
 check "greetd accepts --config" sh -c 'greetd --help | grep -q -- --config'
 check "INSTALL message of niwoe-greeter shown" grep -q "ln -s /etc/sv/niwoe-greetd /var/service/" /tmp/install.out
 check "service not enabled by the package" test ! -e /var/service/niwoe-greetd

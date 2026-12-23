@@ -1,0 +1,25 @@
+#!/bin/sh
+# NIWOE: starting stays free, changing the start does not.
+#
+# Whoever may edit an entry (key e) or use GRUB's command line (key c)
+# becomes root with init=/bin/sh, without a password. With a superuser that
+# has no password nobody can do either. An entry is then only for the
+# superuser unless it says --unrestricted; the scripts after this one all
+# write $menuentry_id_option, so the word goes in there, for the system, its
+# snapshots and other systems alike. An entry of your own (40_custom) needs
+# --unrestricted written out.
+#
+# Exported, or the lock would end inside a submenu. To take the lock off:
+# empty this file and run update-grub.
+set -e
+
+cat <<'GRUB'
+### NIWOE: no editing of entries, no command line ###
+if [ "${menuentry_id_option}" = "--id" ]; then
+  menuentry_id_option="--unrestricted --id"
+  export menuentry_id_option
+  superusers="niwoe"
+  export superusers
+fi
+### end NIWOE ###
+GRUB
