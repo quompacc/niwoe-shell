@@ -117,6 +117,10 @@ menu() {
         count=0
         for dir in $(ls -r "$snapshots"); do
             is_ours "$dir" && [ -d "$snapshots/$dir/usr/lib/modules" ] || continue
+            # A system from before GRUB was locked (0.5.9) would bring back a
+            # boot menu that gives root to whoever sits there. Such a one is
+            # restored from the running system, by its administrator.
+            [ -e "$snapshots/$dir/etc/grub.d/01_niwoe_lock" ] || continue
             [ $count = 0 ] && echo "submenu 'Einen Snapshot wiederherstellen' \$menuentry_id_option 'niwoe-snapshots' {"
             count=$((count + 1))
             # Its own kernel when that is still there, else the first entry.

@@ -288,6 +288,9 @@ Drei Wege, ein Skript (`system/pkgd/niwoe-rollback`, Paket `niwoe-pkgd`):
   gescheiterten Start von selbst, sonst mit Esc beim Einschalten. Ohne
   Passwort, außer dem der Verschlüsselung (wer am Startmenü sitzt, kann auch
   sonst alles ändern).
+  Snapshots von vor 0.5.9 stehen nicht im Bootmenü: Sie brächten ein GRUB
+  ohne Sperre zurück, und damit root ohne Passwort. Zurück geht es zu ihnen
+  aus dem laufenden System (Einstellungen oder `sudo niwoe-rollback NAME`).
 - **Terminal:**
 
 ```sh
