@@ -7,8 +7,8 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 Wunsch des Nutzers: einheitliche Bedienelemente, passende Themen. Entwurf:
 https://claude.ai/artifact/XPurhVYDmQDmYL8nd1Ykoe; Zusatz des Nutzers: das Bild der
-Monitore bleibt unter „Anzeige“. Regeln: `DESIGN.md`. **Gebaut, noch nicht
-veröffentlicht:** alle 18 Seiten aus Zeilen (`niwoe-ui`: `form*.rs`;
+Monitore bleibt unter „Anzeige“. Regeln: `DESIGN.md`. **Gebaut in
+0.10.2:** alle 18 Seiten aus Zeilen (`niwoe-ui`: `form*.rs`;
 `settings_view/form_page.rs`), Seite „Leiste“ in „Schreibtisch“ aufgegangen,
 Vorschau der Leiste und alles Blättern entfernt.
 
@@ -24,7 +24,7 @@ Der Nutzer zog unter „Anzeige“ einen Bildschirm im Bild, die Shell stürzte 
 Ursache: Jede Mausmeldung zeichnete die ganze Fläche in einen neuen Puffer; mit
 1000 Meldungen je Sekunde wuchs die Shell in der VM auf 1,6 GB, danach hing die
 VM. Dasselbe, langsamer, beim schnellen Überfahren von Hub und Einstellungen.
-**Behoben, noch nicht veröffentlicht:** `wayland/frame_pace.rs`, was der Maus
+**Behoben in 0.10.2:** `wayland/frame_pace.rs`, was der Maus
 folgt, wird höchstens einmal je Bild gezeichnet. In der VM mit 1000 Hz: beim
 Ziehen gleichbleibend 72 MB bei 100 %, feste Obergrenze bei 150 %. Ein
 Absturzbericht vom Rechner des Nutzers fehlt (das Protokoll beginnt bei jeder
