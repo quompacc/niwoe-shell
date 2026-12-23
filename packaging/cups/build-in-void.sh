@@ -20,12 +20,17 @@ set -euo pipefail
 src=$1 repo=$2 gitrev=$3 niwoe=$4
 here=$src/packaging/cups
 upstream=2.4.20
+# The revision of Void's package that was compared with ours. A newer one can
+# carry a security fix that ours would hide, since ours counts as newer: read
+# what it changes, take it over, then raise this.
+reviewed=2
 work=/work/cups
 die() { echo "cups: $*" >&2; exit 1; }
 
 void=$(xbps-query -R -p pkgver cups)
 case $void in
-cups-"$upstream"_*) ;;
+cups-"$upstream"_"$reviewed") ;;
+cups-"$upstream"_*) die "Void has $void, only revision $reviewed was reviewed (see above)" ;;
 *)
 	echo "==> cups skipped: Void has $void; remove packaging/cups"
 	exit 0
