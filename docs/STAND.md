@@ -1,6 +1,6 @@
 # Aktueller Stand
 
-Stand: 22.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Umzug des Nutzers auf NIWOE (22.12.2026)
@@ -44,7 +44,9 @@ dem Test gesehen, gedruckt wurde nichts. **Fehlt:** Drucker ohne IPP Everywhere
 
 **Veröffentlicht:** 0.5.7 am 22.12.2026 (Druckerseite, `wl-clipboard`).
 0.5.8 am 22.12.2026 (Deutsch und Englisch, Seite „Leiste“ auf skalierten
-Bildschirmen, Ersatz-Login); die letzte ISO enthält 0.5.7.
+Bildschirmen, Ersatz-Login). 0.5.9 am 23.12.2026 (kein root ohne Passwort
+beim Start). Die letzte ISO enthält 0.5.7. Gitea war am 23.12. nicht
+erreichbar, der Push dorthin steht noch aus.
 
 **Reihenfolge, vom Nutzer bestätigt (22.12.2026):** Sicherung, sicherer Start,
 Mehrsprachigkeit (Deutsch und Englisch), Flatpak im Store, Verlauf der
@@ -56,7 +58,7 @@ Zwischenablage (ohne Passwörter), Barrierefreiheit.
   (`packaging/test-greeter-session.sh`); mit ungültiger Datei auch in der VM mit
   greetd gesehen. Der Dienst legt `/var/cache/niwoe-greeter` an, wenn es fehlt
   (im Live-System der Fall).
-- **Kein root ohne Passwort beim Start (0.5.9, noch nicht veröffentlicht):**
+- **Kein root ohne Passwort beim Start (0.5.9):**
   Stufe 1 zeigt nach einem Fehler ein Menü statt einer root-Shell, das
   Initramfs eine Meldung, GRUB lässt Einträge nicht mehr ändern
   (`docs/login-und-boot.md`). In der VM (ext4) gesehen: die Lücke mit 0.5.8,
@@ -65,8 +67,15 @@ Zwischenablage (ohne Passwörter), Barrierefreiheit.
   Einträge wie von `niwoe-rollback` und os-prober starten frei. Nicht
   geprüft: echter Snapshot-Eintrag (Btrfs), falsches LUKS-Passwort, echte
   Hardware.
-- **Flatpak, Vorgabe des Nutzers:** ergänzt, was Void nicht hat. Void bleibt
-  erste Wahl; Flathub nur nach Zustimmung im Store und gekennzeichnet.
+- **Flathub im Store (0.6.0, noch nicht veröffentlicht):** ergänzt, was Void
+  nicht hat; erst nach Einschalten im Store, gekennzeichnet, mit Rechten vor
+  dem Installieren, je Benutzer (`docs/flatpak.md`). In der VM gesehen:
+  einschalten, suchen, installieren, abbrechen, öffnen, zusammen mit Void
+  aktualisieren, entfernen (samt Grundlage), stattdessen aus Void
+  installieren, ohne Netz, ausschalten. Suche über 3493 Programme unter 1 ms.
+  Nicht geprüft: echte Hardware, NVIDIA-Treiber für Flatpak, Portale
+  (Dateiauswahl, Bildschirmfreigabe) aus einem Flatpak. Flathubs Schlüssel
+  in unserem Paket läuft am 14.06.2027 ab.
 
 - **Seite „Leiste“ abgeschnitten (vom Nutzer gemeldet, behoben
   in 0.5.8):** Auf skalierten Bildschirmen (125 % und mehr) lagen

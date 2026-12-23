@@ -104,6 +104,9 @@ pub(crate) fn count(n: usize) -> String {
 pub(crate) fn versions(current: &str, new: &str, download: u64) -> String {
     let mut out = if current.is_empty() {
         t!("new: {version}", version = new)
+    } else if current == new {
+        // A new build of the same version, usual on Flathub.
+        new.to_string()
     } else {
         format!("{current} → {new}")
     };
@@ -220,6 +223,7 @@ mod tests {
             "1.18.4_1 → 1.18.6_1 · 680 kB"
         );
         assert_eq!(versions("", "2_1", 0), "neu: 2_1");
+        assert_eq!(versions("0.8.0", "0.8.0", 0), "0.8.0");
         assert_eq!(effect_label("restart"), Some("Neustart nötig"));
         assert_eq!(effect_label(""), None);
         assert_eq!(finished_title(true, "", 3), "3 Pakete aktualisiert");
