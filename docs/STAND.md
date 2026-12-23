@@ -3,6 +3,21 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Einstellungen neu geordnet (23.12.2026)
+
+Wunsch des Nutzers: einheitliche Bedienelemente, passende Themen. Entwurf:
+https://claude.ai/artifact/XPurhVYDmQDmYL8nd1Ykoe; Zusatz des Nutzers: das Bild der
+Monitore bleibt unter „Anzeige“. Regeln: `DESIGN.md`. **Gebaut, noch nicht
+veröffentlicht:** alle 18 Seiten aus Zeilen (`niwoe-ui`: `form*.rs`;
+`settings_view/form_page.rs`), Seite „Leiste“ in „Schreibtisch“ aufgegangen,
+Vorschau der Leiste und alles Blättern entfernt.
+
+**In der VM gesehen** (zwei Bildschirme, 150 %, dunkel): Monitore ziehen und
+Rücknahme nach 15 s, Lautstärke ziehen, Bausteine der Leiste ziehen, schalten
+und per Tastatur ordnen, Liste und Mausrad bei „Standard-Apps“,
+Arbeitsbereich öffnen und löschen. **Nur als Testbild gesehen:** hell,
+Englisch, Snapshots, Drucker, Bluetooth. **Nicht geprüft:** echte Hardware.
+
 ## Absturz beim Verschieben der Bildschirme (23.12.2026)
 
 Der Nutzer zog unter „Anzeige“ einen Bildschirm im Bild, die Shell stürzte ab.
@@ -24,7 +39,7 @@ Adresse (`Bad device URI "://"`), OpenPrinting/cups Nr. 1751, dort behoben mit
 67dcee9f6 und e11ff1a9e (Zweig 2.4.x). Im Container mit demselben Paket
 nachgestellt. Eine feste Warteschlange (`lpadmin … -m everywhere`) lässt sich
 anlegen; gedruckt wurde damit noch nicht. 2.4.21 hat andere gemeldete
-Druckfehler. **Behoben ab 0.10.1:** eigenes
+Druckfehler. **Behoben ab 0.10.1 (veröffentlicht am 23.12.2026):** eigenes
 Paket `cups-2.4.20.<NIWOE-Version>` (`packaging/cups/`): Voids Paket, nur
 `cupsd` mit den zwei Korrekturen neu gebaut. `niwoe-desktop` verlangt
 `cups>=2.4.20.0.1`; ab 2.4.21 übernimmt Voids Paket von selbst. Mit dem Drucker

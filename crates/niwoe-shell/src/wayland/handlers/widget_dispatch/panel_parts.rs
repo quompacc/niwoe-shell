@@ -92,6 +92,8 @@ impl NiwoeShell {
         let next = crate::control_center::panel_modules::moved(&parts.modules, module, to);
         if next != parts.modules {
             parts.modules = next;
+            // Another row is under the pointer now.
+            self.settings.preview_widget_state = None;
             self.show_panel_parts(qh);
         }
     }

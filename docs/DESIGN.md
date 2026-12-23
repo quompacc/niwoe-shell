@@ -496,11 +496,19 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
   Die Karte wird breiter (höchstens 1200 × 820), links die Bereiche in
   Gruppen, rechts die Seite. Kopf: „‹ Hub“, Suchpille, Ortszeile, Titel.
   Esc führt zurück zur Startseite. Bedienelemente nutzen das Glas des Hubs;
-  Hover und Auswahl machen sie deckender. Das gilt auch für die Leiste-Seite.
-- Die getönte Inhaltskarte einer Einstellungsseite ist auf jeder Seite
-  gleich groß (Nutzer, 20.12.2026): Sie füllt die Fläche unter dem Kopf,
-  unten mit demselben Abstand wie seitlich. Mehr Inhalt wird geblättert,
-  weniger Inhalt lässt die Karte unten leer.
+  Hover und Auswahl machen sie deckender.
+- Einstellungsseiten bestehen aus Karten mit Zeilen (Entwurf abgenommen am
+  23.12.2026, ersetzt die immer gleich große Karte mit Blättern): links
+  Titel und kurzer Hinweis, rechts genau ein Bedienelement, immer an der
+  rechten Kante und in fester Größe (`crates/niwoe-tokens/src/form.rs`).
+  Schalter für An/Aus, Segmente für zwei bis vier Möglichkeiten, eine
+  aufklappende Liste für mehr, ein Regler für Werte, ein Knopf für
+  Handlungen. Lange Seiten rollen, geblättert wird nirgends. Eine Änderung
+  gilt sofort; nur bei Monitoren folgt „Behalten“.
+- Die Leiste hat keine eigene Seite. Ihre Bausteine stehen unter
+  „Schreibtisch“: Schalter zeigt oder versteckt, der Griff ordnet durch
+  Ziehen oder mit Links/Rechts. „Sprache“ ist eine eigene Seite, das
+  Hintergrundbild gehört zu „Aussehen“.
 - Seite „Tastenkürzel“ (abgenommen am 20.12.2026), unter „Eingabe“: zeigt
   die Kürzel nur an, nichts wird bearbeitet. Quelle ist die geltende
   niri-Konfiguration mit ihren Einbindungen, gelesen beim Öffnen und nach
