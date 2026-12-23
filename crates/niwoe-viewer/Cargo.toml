@@ -1,0 +1,28 @@
+[package]
+name = "niwoe-viewer"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# The image viewer: a floating window that is the picture itself. No crate
+# here that the workspace does not already use. Formats beyond PNG, JPEG,
+# WebP and SVG are read by ffmpeg and heif-dec as processes of their own.
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+libc = "0.2"
+niwoe-config = { path = "../niwoe-config" }
+niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-icons = { path = "../niwoe-icons" }
+niwoe-niri = { path = "../niwoe-niri" }
+niwoe-scene = { path = "../niwoe-scene" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
+niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-ui = { path = "../niwoe-ui" }
+resvg = { version = "0.45", default-features = false }
+smithay-client-toolkit = "0.19"
+tiny-skia = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+xkbcommon = "0.8"

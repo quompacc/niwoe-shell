@@ -1,0 +1,33 @@
+# Template file for 'niwoe-viewer'
+#
+# The image viewer (crates/niwoe-viewer): a floating window that is the
+# picture itself. Same source and version as niwoe-shell; built by
+# packaging/build.sh like the other templates.
+pkgname=niwoe-viewer
+version=0.12.2
+revision=1
+build_style=cargo
+make_build_args="-p niwoe-viewer"
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
+# PNG, JPEG, WebP and SVG are built in; ffmpeg reads GIF, BMP, TIFF and
+# JPEG XL, heif-dec HEIC and AVIF (docs/bildvorschau.md).
+depends="desktop-file-utils ffmpeg6 libheif-tools"
+short_desc="NIWOE image viewer: the picture as a floating window"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}.tar.gz"
+# Set with xgensum once the release tag exists; build.sh builds from the
+# git tree and does not use distfiles.
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+
+do_install() {
+	local _licenses
+	_licenses=$(mktemp)
+	sh packaging/licenses.sh "$_licenses" niwoe-viewer
+	vlicense "$_licenses" THIRD-PARTY.txt
+	vlicense LICENSE
+	vbin target/${RUST_TARGET}/release/niwoe-viewer
+	vinstall system/viewer/org.niwoe.Viewer.desktop 644 usr/share/applications
+}

@@ -147,6 +147,32 @@ impl SurfaceScale {
         self.apply(width, height);
     }
 
+    /// Like [`Self::apply`], but show only `source` (x, y, width, height in
+    /// buffer pixels, inside the buffer), stretched over the surface. For
+    /// surfaces of [`Self::free_size`]; `None` is the whole buffer.
+    pub fn apply_view(&self, size: (u32, u32), source: Option<(f64, f64, f64, f64)>) {
+        if let Some((_, viewport)) = &self.objects {
+            // Fixed-point numbers of 1/256: rounded towards the inside.
+            let start = |v: f64| (v * 256.0).ceil() / 256.0;
+            let end = |v: f64| (v * 256.0).floor() / 256.0;
+            let (x, y, w, h) = match source {
+                Some((x, y, w, h)) => {
+                    let (left, top) = (start(x), start(y));
+                    let least = 1.0 / 256.0;
+                    (
+                        left,
+                        top,
+                        (end(x + w) - left).max(least),
+                        (end(y + h) - top).max(least),
+                    )
+                }
+                None => (-1.0, -1.0, -1.0, -1.0),
+            };
+            viewport.set_source(x, y, w, h);
+        }
+        self.apply(size.0, size.1);
+    }
+
     /// Show the next buffer at `width`×`height` logical pixels. Part of the
     /// surface's pending state: call it with every attach.
     pub fn apply(&self, width: u32, height: u32) {

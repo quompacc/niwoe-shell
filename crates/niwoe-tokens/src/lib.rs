@@ -37,6 +37,7 @@ pub mod taskbar;
 pub mod terminal;
 pub mod toolkit;
 pub mod typography;
+pub mod viewer;
 pub mod window_picker;
 
 pub use artwork::Artwork;
@@ -68,3 +69,4 @@ pub use taskbar::Taskbar;
 pub use terminal::TerminalGlass;
 pub use toolkit::Toolkit;
 pub use typography::Typography;
+pub use viewer::Viewer;

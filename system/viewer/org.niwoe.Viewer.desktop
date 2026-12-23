@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Image Viewer
+Name[de]=Bildvorschau
+GenericName=Image Viewer
+GenericName[de]=Bildbetrachter
+Comment=Look at pictures
+Comment[de]=Bilder ansehen
+Exec=niwoe-viewer %F
+Icon=image-viewer
+Terminal=false
+StartupNotify=false
+Categories=Graphics;Viewer;
+MimeType=image/jpeg;image/png;image/apng;image/webp;image/svg+xml;image/gif;image/bmp;image/x-bmp;image/x-ms-bmp;image/tiff;image/heif;image/heic;image/avif;image/jxl;

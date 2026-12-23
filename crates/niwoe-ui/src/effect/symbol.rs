@@ -87,6 +87,11 @@ pub enum Symbol {
     Mail,
     TextLines,
     Archive,
+    /// The image viewer: zoom, a quarter turn, the whole screen.
+    Plus,
+    Minus,
+    Turn,
+    Fullscreen,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -100,6 +105,9 @@ use store::store_artwork;
 #[path = "symbol_files.rs"]
 mod files;
 use files::files_artwork;
+#[path = "symbol_media.rs"]
+mod media;
+use media::media_artwork;
 
 /// A closed rectangle on the 24-unit grid.
 pub(super) fn rect(path: &mut PathBuilder, x0: f32, y0: f32, x1: f32, y1: f32) {
@@ -473,6 +481,9 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Mail
             | Symbol::TextLines
             | Symbol::Archive => files_artwork(symbol, &mut path),
+            Symbol::Plus | Symbol::Minus | Symbol::Turn | Symbol::Fullscreen => {
+                media_artwork(symbol, &mut path)
+            }
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);

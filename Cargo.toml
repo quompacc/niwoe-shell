@@ -23,6 +23,7 @@ members = [
     "crates/niwoe-mime",
     "crates/niwoe-icons",
     "crates/niwoe-portal",
+    "crates/niwoe-viewer",
     "crates/niwoe-i18n",
     "crates/niwoe-backup",
 ]

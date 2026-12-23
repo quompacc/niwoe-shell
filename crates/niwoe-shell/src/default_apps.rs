@@ -145,6 +145,8 @@ impl DefaultAppCategory {
                 "image/tiff",
                 "image/heif",
                 "image/heic",
+                "image/avif",
+                "image/jxl",
             ],
             Self::VideoPlayer => &[
                 "video/mp4",
@@ -221,6 +223,7 @@ impl DefaultAppCategory {
                 "xed.desktop",
             ],
             Self::ImageViewer => &[
+                "org.niwoe.Viewer.desktop",
                 "org.gnome.Loupe.desktop",
                 "org.gnome.eog.desktop",
                 "org.kde.gwenview.desktop",

@@ -200,9 +200,17 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
          // The inactive tiled terminal shows more of the blurred wallpaper;\n\
          // a floating one lies over other windows and keeps its cover.\n\
          window-rule {{\n    match app-id=\"^kitty$\" is-active=false is-floating=false\n    \
-         opacity {inactive:.2}\n}}\n",
+         opacity {inactive:.2}\n}}\n{PICTURE_WINDOWS}",
     )
 }
+
+/// The image viewer: the picture is the window. It opens free at the size
+/// it asks for, in the middle, with nothing drawn around it but its shadow.
+/// Here and not in config.kdl, because the rules above would win over it.
+const PICTURE_WINDOWS: &str = "\n// The image viewer: the picture is the window.\n\
+     window-rule {\n    match app-id=r#\"^org\\.niwoe\\.Viewer$\"#\n    open-floating true\n    \
+     default-column-width {}\n    default-window-height {}\n    \
+     focus-ring {\n        off\n    }\n    border {\n        off\n    }\n}\n";
 
 /// niri's `shadow` block for one elevation; inactive windows cast
 /// `Elevation::WINDOW_INACTIVE` of the opacity. Only outside the window.
@@ -254,6 +262,18 @@ fn compact_layout(theme: &niwoe_config::ThemeConfig) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// niri takes the last rule that matches: the viewer's must come after
+    /// the one that gives floating windows an edge.
+    #[test]
+    fn the_picture_window_has_no_edge() {
+        let kdl = appearance_kdl(&niwoe_config::ThemeConfig::default());
+        let rule = kdl.find("niwoe\\.Viewer").unwrap();
+        assert!(kdl.rfind("is-floating=true").unwrap() < rule);
+        let rule = &kdl[rule..];
+        assert!(rule.contains("focus-ring {\n        off"));
+        assert!(rule.contains("border {\n        off"));
+    }
 
     #[test]
     fn the_focus_ring_takes_the_accent_of_the_mode() {
@@ -311,7 +331,9 @@ mod tests {
         for layout in DesktopLayout::ALL {
             let kdl = crate::bar_place::with_layout(layout, || appearance_kdl(&theme));
             let free = layout == DesktopLayout::CompactFree;
-            assert_eq!(kdl.contains("open-floating true"), free, "{layout:?}");
+            // The image viewer always does.
+            let all = kdl.replace(PICTURE_WINDOWS, "");
+            assert_eq!(all.contains("open-floating true"), free, "{layout:?}");
             assert_eq!(kdl.matches('{').count(), kdl.matches('}').count());
             assert!(!kdl.contains("{{") && !kdl.contains("}}"));
         }

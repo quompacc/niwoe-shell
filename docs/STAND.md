@@ -3,6 +3,15 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Bildvorschau (23.12.2026)
+
+Neues Programm und Paket `niwoe-viewer`, Vorgabe für alle Bilder
+([bildvorschau.md](bildvorschau.md)). In der Test-VM gesehen: öffnen, blättern,
+Ecke ziehen, zoomen, verschieben, ganzer Bildschirm, HEIC, bewegtes GIF, kaputte
+Datei, leerer Ordner, Super + Q, beide Aufbauten. Auf echter Hardware noch nicht
+geprüft. **Noch nicht veröffentlicht.** Danach: mpv im selben Stil, dann die
+Musiksammlung (vom Nutzer freigegeben).
+
 ## Sitzungsmenü getrennt (23.12.2026)
 
 Der Nutzer fand: Der Ein/Aus-Knopf der Leiste öffnete dieselbe Karte wie Netz

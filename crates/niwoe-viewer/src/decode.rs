@@ -1,0 +1,227 @@
+//! A file as a picture. PNG, JPEG, WebP and SVG are read here; what else
+//! there is goes through `convert`. The content decides, not the name.
+
+use std::fs::File;
+use std::io::Read;
+use std::path::Path;
+use std::sync::Arc;
+
+use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
+
+use crate::convert::{self, Tool};
+use crate::raster::Raster;
+
+/// Larger files and pictures are refused: nobody's memory should burst.
+const MAX_BYTES: u64 = 1 << 30;
+pub const MAX_PIXELS: u64 = 200_000_000;
+const MAX_SVG_BYTES: u64 = 16 << 20;
+/// The longer side a drawing is made with.
+const SVG_SIDE: f32 = 2560.0;
+
+#[derive(Clone)]
+pub struct Frame {
+    pub raster: Arc<Raster>,
+    /// How long it stays, in milliseconds.
+    pub ms: u32,
+}
+
+#[derive(Clone)]
+pub struct Picture {
+    /// One, or more when it moves.
+    pub frames: Vec<Frame>,
+    /// The size in the file, turned as shown.
+    pub size: (u32, u32),
+    /// Drawn at any size: `size` is only a proposal.
+    pub vector: bool,
+}
+
+impl Picture {
+    pub fn still(raster: Raster, size: (u32, u32)) -> Picture {
+        Picture {
+            frames: vec![Frame {
+                raster: Arc::new(raster),
+                ms: 0,
+            }],
+            size,
+            vector: false,
+        }
+    }
+
+    pub fn turned(&self) -> Picture {
+        let turn = |f: &Frame| Frame {
+            raster: Arc::new(f.raster.turned()),
+            ms: f.ms,
+        };
+        Picture {
+            frames: self.frames.iter().map(turn).collect(),
+            size: (self.size.1, self.size.0),
+            vector: self.vector,
+        }
+    }
+
+    /// The size in logical pixels it opens with.
+    pub fn natural(&self, scale: f64) -> (f64, f64) {
+        let (w, h) = (f64::from(self.size.0), f64::from(self.size.1));
+        if self.vector {
+            let k = f64::from(niwoe_tokens::Viewer::DEFAULT.vector_side) / w.max(h);
+            (w * k, h * k)
+        } else {
+            (w / scale, h / scale)
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Image(ImageFormat),
+    Svg,
+    Other(Tool),
+}
+
+/// What the first bytes say.
+fn kind(head: &[u8]) -> Option<Kind> {
+    let brand = |names: &[&[u8]]| {
+        head.get(4..8) == Some(b"ftyp") && head.get(8..12).is_some_and(|b| names.contains(&b))
+    };
+    let starts = |with: &[u8]| head.starts_with(with);
+    Some(if starts(b"\x89PNG") {
+        Kind::Image(ImageFormat::Png)
+    } else if starts(&[0xff, 0xd8, 0xff]) {
+        Kind::Image(ImageFormat::Jpeg)
+    } else if starts(b"RIFF") && head.get(8..12) == Some(b"WEBP") {
+        Kind::Image(ImageFormat::WebP)
+    } else if starts(b"GIF8") {
+        Kind::Other(Tool::Gif)
+    } else if starts(b"BM") {
+        Kind::Other(Tool::Bmp)
+    } else if starts(b"II*\0") || starts(b"MM\0*") {
+        Kind::Other(Tool::Tiff)
+    } else if starts(&[0xff, 0x0a]) || starts(b"\0\0\0\x0cJXL ") {
+        Kind::Other(Tool::Jxl)
+    } else if brand(&[
+        b"heic", b"heix", b"heim", b"heis", b"hevc", b"mif1", b"msf1", b"avif", b"avis",
+    ]) {
+        Kind::Other(Tool::Heif)
+    } else if head.windows(4).any(|w| w == b"<svg") || starts(b"\x1f\x8b") {
+        Kind::Svg
+    } else {
+        return None;
+    })
+}
+
+pub fn load(path: &Path) -> Option<Picture> {
+    // A pipe or device named like a picture would hold up this thread.
+    let about = std::fs::metadata(path).ok()?;
+    if !about.is_file() || about.len() > MAX_BYTES {
+        return None;
+    }
+    let mut head = Vec::with_capacity(4096);
+    File::open(path)
+        .ok()?
+        .take(4096)
+        .read_to_end(&mut head)
+        .ok()?;
+    match kind(&head)? {
+        Kind::Image(format) => raster(path, format),
+        Kind::Svg => svg(path, about.len()),
+        Kind::Other(tool) => convert::load(path, tool),
+    }
+}
+
+/// A PNG, JPEG or WebP, turned as its camera noted.
+pub fn raster(path: &Path, format: ImageFormat) -> Option<Picture> {
+    let mut reader = ImageReader::open(path).ok()?;
+    reader.set_format(format);
+    let mut decoder = reader.into_decoder().ok()?;
+    let (w, h) = decoder.dimensions();
+    if u64::from(w) * u64::from(h) > MAX_PIXELS {
+        return None;
+    }
+    let mut limits = image::Limits::default();
+    limits.max_alloc = Some(MAX_PIXELS * 8);
+    decoder.set_limits(limits).ok()?;
+    let orientation = decoder
+        .orientation()
+        .unwrap_or(image::metadata::Orientation::NoTransforms);
+    let mut image = DynamicImage::from_decoder(decoder).ok()?;
+    image.apply_orientation(orientation);
+    let rgba = image.into_rgba8();
+    let size = rgba.dimensions();
+    Some(Picture::still(
+        Raster::from_rgba(size.0, size.1, rgba.into_raw())?,
+        size,
+    ))
+}
+
+fn svg(path: &Path, bytes: u64) -> Option<Picture> {
+    if bytes > MAX_SVG_BYTES {
+        return None;
+    }
+    let tree = niwoe_icons::svg_guard::parse(&std::fs::read(path).ok()?)?;
+    let (w, h) = (tree.size().width(), tree.size().height());
+    let k = SVG_SIDE / w.max(h);
+    let len = |v: f32| ((v * k).round() as u32).max(1);
+    let mut pixmap = tiny_skia::Pixmap::new(len(w), len(h))?;
+    let at = resvg::tiny_skia::Transform::from_scale(k, k);
+    resvg::render(&tree, at, &mut pixmap.as_mut());
+    let size = (w.ceil() as u32, h.ceil() as u32);
+    Some(Picture {
+        vector: true,
+        ..Picture::still(Raster::from_pixmap(pixmap), size)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("niwoe-viewer-{}-{name}", std::process::id()))
+    }
+
+    #[test]
+    fn the_content_decides_not_the_name() {
+        let path = file("falsch.jpg");
+        image::RgbaImage::from_pixel(3, 2, image::Rgba([1, 2, 3, 255]))
+            .save_with_format(&path, ImageFormat::Png)
+            .unwrap();
+        let p = load(&path).unwrap();
+        assert_eq!((p.size, p.frames.len()), ((3, 2), 1));
+        std::fs::write(&path, "kein Bild").unwrap();
+        assert!(load(&path).is_none());
+        std::fs::remove_file(path).unwrap();
+        assert_eq!(kind(b"\0\0\0\x18ftypheic"), Some(Kind::Other(Tool::Heif)));
+        assert_eq!(kind(b"\0\0\0\x18ftypisom"), None);
+    }
+
+    #[test]
+    fn a_camera_held_upright_gives_an_upright_picture() {
+        // A 4x2 JPEG with an EXIF block that says: turn by a quarter.
+        let mut jpeg = Vec::new();
+        image::RgbImage::from_pixel(4, 2, image::Rgb([200, 0, 0]))
+            .write_to(&mut std::io::Cursor::new(&mut jpeg), ImageFormat::Jpeg)
+            .unwrap();
+        let mut exif = b"\xff\xe1\x00\x22Exif\0\0II*\0\x08\0\0\0\x01\0".to_vec();
+        exif.extend(b"\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0");
+        jpeg.splice(2..2, exif);
+        let path = file("hochkant.jpg");
+        std::fs::write(&path, jpeg).unwrap();
+        assert_eq!(load(&path).unwrap().size, (2, 4));
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn a_drawing_opens_large_whatever_its_size() {
+        let path = file("z.svg");
+        std::fs::write(
+            &path,
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><path d="M0 0h16v8H0z"/></svg>"#,
+        )
+        .unwrap();
+        let p = load(&path).unwrap();
+        assert_eq!(p.natural(1.5), (640.0, 320.0));
+        assert_eq!(p.frames[0].raster.w, 2560);
+        assert_eq!(p.turned().size, (8, 16));
+        std::fs::remove_file(path).unwrap();
+    }
+}

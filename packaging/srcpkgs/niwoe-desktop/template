@@ -19,6 +19,7 @@ depends="
  niwoe-boot-${version}_${revision}
  niwoe-pkgd-${version}_${revision}
  niwoe-portal-${version}_${revision}
+ niwoe-viewer-${version}_${revision}
  niwoe-catalog-${version}_${revision}
  niwoe-cursors-${version}_${revision}
  niwoe-repo-${version}_${revision}

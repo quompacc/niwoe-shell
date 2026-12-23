@@ -963,6 +963,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-viewer"
+version = "0.12.2"
+dependencies = [
+ "image",
+ "libc",
+ "niwoe-config",
+ "niwoe-i18n",
+ "niwoe-icons",
+ "niwoe-niri",
+ "niwoe-scene",
+ "niwoe-sys",
+ "niwoe-tokens",
+ "niwoe-ui",
+ "resvg",
+ "smithay-client-toolkit",
+ "tiny-skia",
+ "tracing",
+ "tracing-subscriber",
+ "wayland-client",
+ "wayland-protocols",
+ "xkbcommon 0.8.0",
+]
+
+[[package]]
 name = "niwoe-wallpaper"
 version = "0.12.2"
 dependencies = [
