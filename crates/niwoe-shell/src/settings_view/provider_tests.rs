@@ -1,11 +1,11 @@
 use super::*;
 
-fn tree(width: u32, height: u32, category: SettingsCategory, page: usize) -> Box<dyn Widget> {
+fn tree(width: u32, height: u32, category: SettingsCategory, form: FormView) -> Box<dyn Widget> {
     tree_with(
         width,
         height,
         category,
-        page,
+        form,
         &super::layout_tests::SHIPPED_SHORTCUTS,
         &ThemeConfig::default(),
     )
@@ -16,7 +16,7 @@ pub(super) fn tree_with(
     width: u32,
     height: u32,
     category: SettingsCategory,
-    page: usize,
+    form: FormView,
     shortcuts: &crate::shortcuts::ShortcutList,
     config: &ThemeConfig,
 ) -> Box<dyn Widget> {
@@ -72,7 +72,8 @@ pub(super) fn tree_with(
         &SettingsState {
             selected: category,
             search: "",
-            form: Default::default(),
+            form,
+            volume: None,
             glass_border: crate::ui::tokens::glass_border_from_config(config),
             place: "",
             available_themes: &[],
@@ -97,7 +98,6 @@ pub(super) fn tree_with(
             pinned_apps: &[],
             output_workspaces: &[],
             display_pages: DisplayPages::default(),
-            provider_page: page,
             printer_snapshot: &super::printers_tests::snapshot(8),
             audio_snapshot: &audio,
             system_info: &SystemInfo::default(),
@@ -127,106 +127,62 @@ pub(super) fn tree_with(
 }
 
 #[test]
-fn full_provider_lists_keep_every_original_action_visible_and_reachable_on_every_page() {
-    for (width, height) in [(1200, 820), (1040, 700)] {
-        for (category, groups) in [
-            (
-                SettingsCategory::Network,
-                vec![NETWORK_PROFILE_IDS, WIFI_NETWORK_IDS],
-            ),
-            (
-                SettingsCategory::Sound,
-                vec![AUDIO_OUTPUT_IDS, AUDIO_INPUT_IDS],
-            ),
-            (SettingsCategory::Bluetooth, vec![BT_DEVICE_IDS]),
-        ] {
-            let viewport = niwoe_ui::PixelSize { width, height };
-            let body = page_body_height(height);
-            let slots = provider_page_size(category, body);
-            let count = groups.iter().map(|ids| ids.len()).max().unwrap();
-            let pages = count.div_ceil(slots);
-            let mut reached = std::collections::BTreeSet::new();
-            for page in 0..pages {
-                let root = tree(width, height, category, page);
-                let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-                super::card_tests::assert_card_holds_content(
-                    root.as_ref(),
-                    &layout,
-                    "provider_tests.rs",
-                );
-                let targets =
-                    crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
-                for ids in &groups {
-                    for index in provider_page_range(page, slots, count).filter(|i| *i < ids.len())
-                    {
-                        // Existing connected/default entries deliberately have no action.
-                        if index == 0 {
-                            assert!(!targets.iter().any(|(id, _)| *id == ids[0]));
-                            continue;
-                        }
-                        let id = ids[index];
-                        let (_, area) = targets
-                            .iter()
-                            .find(|(target, _)| *target == id)
-                            .unwrap_or_else(|| {
-                                panic!("{id} clipped at {width}x{height} page {page}")
-                            });
-                        assert!(area.x >= 0 && area.y >= 0);
-                        assert!(
-                            area.x + area.width <= width as i32
-                                && area.y + area.height <= height as i32
-                        );
-                        let path = niwoe_ui::hit_test(
-                            &layout,
-                            niwoe_ui::PointerPosition {
-                                x: area.x + area.width / 2,
-                                y: area.y + area.height / 2,
-                            },
-                        )
-                        .unwrap();
-                        assert_eq!(
-                            crate::widget_traversal::find_widget_at_path(root.as_ref(), &path)
-                                .and_then(|w| w.id()),
-                            Some(id)
-                        );
-                        assert!(crate::widget_action::action_for_id(id).is_some());
-                        reached.insert(id);
-                    }
-                }
-                assert_eq!(
-                    targets
-                        .iter()
-                        .any(|(id, _)| *id == "provider-page-previous"),
-                    page > 0
-                );
-                assert_eq!(
-                    targets.iter().any(|(id, _)| *id == "provider-page-next"),
-                    page + 1 < pages
-                );
-            }
-            assert_eq!(
-                reached.len(),
-                groups.iter().map(|ids| ids.len() - 1).sum::<usize>()
-            );
+fn every_device_can_be_reached_and_the_one_in_use_does_nothing() {
+    let viewport = niwoe_ui::PixelSize {
+        width: 1040,
+        height: 700,
+    };
+    for (category, open, ids) in [
+        (SettingsCategory::Network, None, NETWORK_PROFILE_IDS),
+        (SettingsCategory::Network, None, WIFI_NETWORK_IDS),
+        (SettingsCategory::Bluetooth, None, BT_DEVICE_IDS),
+        (
+            SettingsCategory::Sound,
+            Some(LIST_SOUND_OUTPUT),
+            AUDIO_OUTPUT_IDS,
+        ),
+        (
+            SettingsCategory::Sound,
+            Some(LIST_SOUND_INPUT),
+            AUDIO_INPUT_IDS,
+        ),
+    ] {
+        let root = tree(1040, 700, category, FormView { scroll: 0, open });
+        let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+        let targets = crate::widget_traversal::reachable_targets(root.as_ref(), &layout, viewport);
+        for (index, id) in ids.iter().enumerate() {
+            let there = targets.iter().any(|(other, _)| other == id);
+            // A list shows also what is chosen.
+            assert_eq!(there, index > 0 || open.is_some(), "{id}");
+            assert!(crate::widget_action::action_for_id(id).is_some(), "{id}");
         }
     }
 }
 
 #[test]
-fn paging_clamps_after_provider_refresh_and_counts_disclose_existing_caps() {
-    assert_eq!(printer_job_count_label(Some(0)), "0 Druckaufträge");
-    assert_eq!(printer_job_count_label(Some(1)), "1 Druckauftrag");
-    assert_eq!(
-        printer_job_count_label(None),
-        "Druckaufträge nicht verfügbar"
-    );
+fn bluetooth_is_searched_only_when_on_and_not_searching_already() {
+    for (powered, scanning) in [(false, false), (true, false), (true, true)] {
+        let row = bluetooth_search_row(&BluetoothSnapshot {
+            adapter_present: true,
+            powered,
+            scanning,
+            device_status_available: true,
+            devices: Vec::new(),
+        });
+        let id = row.children()[0].id();
+        assert_eq!(id.is_some(), powered && !scanning);
+    }
+}
+
+#[test]
+fn print_jobs_are_counted_in_words() {
+    assert_eq!(printer_job_count_label(1), "1 Druckauftrag");
+    assert_eq!(printer_job_count_label(3), "3 Druckaufträge");
+}
+
+#[test]
+fn a_page_past_the_end_shows_the_last_one() {
     assert_eq!(provider_page_range(999, 4, 8), 4..8);
     assert_eq!(provider_page_range(999, 4, 3), 0..3);
     assert_eq!(provider_page_range(999, 4, 0), 0..0);
-    assert_eq!(provider_count_label(8, 12, "Geräte"), "8 von 12 Geräte");
-    assert_eq!(provider_count_label(8, 8, "Geräte"), "8 Geräte");
-    assert!(matches!(
-        crate::widget_action::action_for_id("provider-page-next"),
-        Some(crate::widget_action::WidgetAction::PageProviders { forward: true })
-    ));
 }

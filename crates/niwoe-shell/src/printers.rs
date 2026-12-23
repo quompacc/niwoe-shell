@@ -24,13 +24,14 @@ pub(crate) struct PrinterSnapshot {
 }
 
 /// What the last button press on the page came to.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) enum PrinterNotice {
     #[default]
     None,
     TestSending,
     TestSent,
-    TestFailed,
+    /// With what the printing system said, if it said something.
+    TestFailed(String),
     DefaultFailed,
 }
 
@@ -233,6 +234,14 @@ fn with_default(old: &str, name: &str) -> String {
     format!("{chosen}\n{others}")
 }
 
+/// lp's message without the program's name before it.
+fn failure_reason(said: &str) -> String {
+    let line = said.lines().map(str::trim).find(|line| !line.is_empty());
+    let line = line.unwrap_or_default();
+    let line = line.strip_prefix("lp:").unwrap_or(line).trim();
+    line.strip_prefix("Error -").unwrap_or(line).trim().into()
+}
+
 /// Send CUPS's test page to `name`.
 pub(crate) fn print_test_page(name: &str) -> PrinterNotice {
     let mut command = Command::new("lp");
@@ -240,10 +249,11 @@ pub(crate) fn print_test_page(name: &str) -> PrinterNotice {
     match crate::process::output_with_timeout(&mut command, PRINT_TIMEOUT) {
         Some(output) if output.status.success() => PrinterNotice::TestSent,
         Some(output) => {
-            tracing::warn!("lp: {}", String::from_utf8_lossy(&output.stderr).trim());
-            PrinterNotice::TestFailed
+            let said = String::from_utf8_lossy(&output.stderr);
+            tracing::warn!("lp: {}", said.trim());
+            PrinterNotice::TestFailed(failure_reason(&said))
         }
-        None => PrinterNotice::TestFailed,
+        None => PrinterNotice::TestFailed(t!("the printer does not answer").into()),
     }
 }
 

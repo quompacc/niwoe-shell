@@ -73,6 +73,16 @@ impl NiwoeShell {
         if key == Keysym::Escape {
             return !self.store.open && self.dismiss_settings_selection(qh);
         }
+        if matches!(key, Keysym::Page_Up | Keysym::Page_Down) {
+            self.scroll_settings_page(qh, key == Keysym::Page_Down);
+            return true;
+        }
+        let on_slider = self.settings.control_center_nav.widget_focus
+            == Some(crate::settings_view::VOLUME_SLIDER);
+        if on_slider && matches!(key, Keysym::Left | Keysym::Right) {
+            self.step_volume(qh, key == Keysym::Right);
+            return true;
+        }
         if !matches!(
             key,
             Keysym::Tab
@@ -161,11 +171,9 @@ impl NiwoeShell {
             self.settings.control_center_nav.widget_focus = None;
             return;
         }
-        let current = self
-            .settings
-            .control_center_nav
-            .widget_focus
-            .and_then(|id| targets.iter().position(|(candidate, _)| *candidate == id));
+        let focus = self.settings.control_center_nav.widget_focus;
+        let current =
+            focus.and_then(|id| targets.iter().position(|(candidate, _)| *candidate == id));
         if matches!(key, Keysym::Return | Keysym::KP_Enter | Keysym::space) {
             if let Some(action) =
                 current.and_then(|index| crate::widget_action::action_for_id(targets[index].0))

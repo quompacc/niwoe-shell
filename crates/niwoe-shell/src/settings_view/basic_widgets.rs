@@ -99,36 +99,6 @@ impl Widget for HubBackButton {
     }
 }
 
-/// Small dim all-caps group label inside the sidebar (e.g. "DARSTELLUNG").
-struct SidebarSectionLabel {
-    text: &'static str,
-    width: i32,
-    pad_top: i32,
-}
-
-impl Widget for SidebarSectionLabel {
-    fn style(&self) -> WidgetStyle {
-        WidgetStyle {
-            size: UiSize {
-                width: ui_length(self.width as f32),
-                height: ui_length((self.pad_top + SETTINGS_CHROME.sidebar_section_height) as f32),
-            },
-            ..Default::default()
-        }
-    }
-
-    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _state: WidgetState) {
-        paint_text(
-            canvas,
-            self.text,
-            area.x + 16,
-            area.y + area.height - 5,
-            Typography::DEFAULT.caption_size as f32,
-            theme.palette.text_dim,
-        );
-    }
-}
-
 fn settings_category_matches(
     cat: SettingsCategory,
     query: &str,

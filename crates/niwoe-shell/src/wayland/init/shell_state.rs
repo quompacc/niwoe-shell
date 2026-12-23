@@ -119,8 +119,8 @@ NiwoeShell {
             input_config: niwoe_config.input.clone(),
             display_trial: None,
             display_pages: crate::settings_view::DisplayPages::default(),
-            provider_page: 0,
             form: Default::default(),
+            volume_drag: None,
             preview_widget_state: None,
             hovered: false,
             panel_settings: {

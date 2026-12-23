@@ -98,11 +98,6 @@ impl NiwoeShell {
         match action {
             // System state, not NIWOE config: wpctl runs in the background
             // and the page redraws when the new state is read back.
-            WidgetAction::SetDefaultSinkVolume(percent) => {
-                crate::audio::change_in_background(move || {
-                    crate::audio::set_default_sink_volume(percent)
-                });
-            }
             WidgetAction::ToggleDefaultSinkMute => {
                 crate::audio::change_in_background(crate::audio::toggle_default_sink_mute);
             }
@@ -255,7 +250,6 @@ impl NiwoeShell {
             }
             WidgetAction::KeepOutputChange => self.keep_output_change(qh),
             WidgetAction::RevertOutputChange => self.revert_output_change(qh),
-            WidgetAction::PageProviders { forward } => self.page_providers(qh, forward),
             WidgetAction::SetOutputMode {
                 output_index,
                 mode_index,

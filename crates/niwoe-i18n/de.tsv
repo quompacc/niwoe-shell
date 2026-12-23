@@ -1,7 +1,6 @@
 # English<TAB>German, sorted. See src/lib.rs for the rules.
  Hidden files are not included.	 Versteckte Dateien sind nicht dabei.
  · Minimized	 · Minimiert
- · Muted	 · Stumm
  · minimized	 · minimiert
 %H:%M  {weekday} %-d {month}	%H:%M  {weekday}. %-d. {month}
 + Add app	+ Anwendung hinzufügen
@@ -34,14 +33,11 @@ ACTIVE	AKTIV
 APPS	PROGRAMME
 About this device	Über dieses Gerät
 Above	Oben
-Accepts jobs	Nimmt Aufträge an
 Accessibility	Barrierefreiheit
 Accessories	Zubehör
 Account list unavailable	Kontoliste nicht verfügbar
 Accounts	Konten
 Active	Aktiv
-Active shortcuts	Geltende Tastenkürzel
-Adapter status, search and paired devices.	Adapterstatus, Suche und gekoppelte Geräte.
 Add bookmark	Lesezeichen hinzufügen
 Add workspace	Arbeitsbereich hinzufügen
 After the check for updates	Erst nach der Prüfung auf Updates
@@ -91,9 +87,7 @@ Asking the repositories …	Paketquellen werden abgefragt …
 Asking the repositories.	Die Paketquellen werden abgefragt.
 At the bottom with your apps as symbols.	Unten, mit deinen Programmen als Symbole.
 At the top in three parts, room between the windows.	Oben in drei Teilen, Abstand zwischen den Fenstern.
-Audio devices	Audio-Geräte
 Audio player	Audioplayer
-Audio service running	Audio-Dienst aktiv
 Audio status unavailable	Audio-Status nicht verfügbar
 Aug	Aug.
 August	August
@@ -106,7 +100,6 @@ Background	Hintergrund
 Backspace	Rücktaste
 Backspace##short	Rück
 Base of the apps from Flathub	Grundlage der Programme aus Flathub
-Basic facts about this NIWOE installation.	Grundlegende Daten dieser NIWOE-Installation.
 Before an update	Vor einem Update
 Before installing an app	Vor der Installation eines Programms
 Before removing an app	Vor dem Entfernen eines Programms
@@ -114,11 +107,7 @@ Before the update, NIWOE takes a read-only snapshot of the system.	Vor dem Updat
 Below	Unten
 Black and white with clear outlines, without see-through glass.	Schwarz und Weiß mit klaren Kanten, ohne durchscheinendes Glas.
 Bluetooth	Bluetooth
-Bluetooth devices	Bluetooth-Geräte
-Bluetooth is off	Bluetooth ist ausgeschaltet
 Bluetooth unavailable	Bluetooth nicht verfügbar
-Bluetooth: off	Bluetooth: aus
-Bluetooth: on	Bluetooth: an
 Brighter	Heller
 Bring window into the column	Fenster in die Spalte holen
 Brings along	Bringt mit
@@ -148,6 +137,7 @@ Checking installed apps and saved associations.	Installierte Programme und gespe
 Checking …	Wird geprüft …
 Choose	Auswählen
 Choose a folder	Ordner wählen
+Choose a printer first.	Wähle zuerst einen Drucker.
 Choose “{name}”	„{name}“ wählen
 Choose …	Auswählen …
 Chosen automatically	Automatisch gewählt
@@ -185,16 +175,13 @@ Copy	Kopieren
 Count	Anzahl
 Creating a folder is not allowed here.	Hier darf kein Ordner angelegt werden.
 Ctrl	Strg
-Current network status, saved profiles and available Wi-Fi networks.	Aktiver Netzwerkstatus, gespeicherte Profile und verfügbare WLANs.
 DEVICES	GERÄTE
 Dark	Dunkel
 Dec	Dez.
 December	Dezember
+Default	Standard
 Default apps	Standard-Apps
-Default device	Standardgerät
 Default for {kind}	Standard für {kind}
-Default output	Standard-Ausgabe
-Default printer	Standard-Drucker
 Default printer unavailable	Standard-Drucker nicht verfügbar
 Del	Entf
 Del forget	Entf vergessen
@@ -205,7 +192,7 @@ Desktop folder	Ordner Schreibtisch
 Desktop##page	Schreibtisch
 Developer	Entwickler
 Development	Entwicklung
-Device information	Geräteinformationen
+Device	Gerät
 Device status unavailable	Gerätestatus nicht verfügbar
 Devices	Geräte
 Dimensions	Abmessungen
@@ -291,15 +278,13 @@ For NIWOE and programs.	Für NIWOE und Programme.
 For programs. NIWOE stays at {percent} %, for lack of room.	Für Programme. NIWOE bleibt aus Platzgründen bei {percent} %.
 Forgets everything listed above	Vergisst alles, was oben steht
 Forward mouse button	Maustaste vor
-Found in the network · Default	Im Netz gefunden · Standard
-Found in the network · Use as default	Im Netz gefunden · Als Standard verwenden
+Found in the network	Im Netzwerk gefunden
 Free	Frei
 Free space	Freier Platz
 French	Französisch
 Fri	Fr
 Friday	Freitag
 From Flathub	Aus Flathub
-From this session's niri configuration, view only.	Aus der niri-Konfiguration dieser Sitzung, nur zur Ansicht.
 Full performance	Volle Leistung
 Fullscreen	Vollbild
 Fullscreen inside the window	Vollbild im Fenster
@@ -326,7 +311,6 @@ How large everything is on this display.	Wie groß alles auf diesem Bildschirm i
 Hub	Hub
 Hub and panel	Hub und Leiste
 IN USE	BELEGT
-INPUT	EINGABE
 Icons and menus of open apps	Symbole und Menüs geöffneter Apps
 Idle	Warteschlange im Leerlauf
 If the system ever fails to start, choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu.	Startet das System einmal nicht, hilft im Startmenü „Einen Snapshot wiederherstellen“.
@@ -356,7 +340,6 @@ It takes effect at the next start. Until then nothing can be installed.	Er gilt 
 It was removed while the folder was open. Plug it in again or choose another place.	Er wurde entfernt, während der Ordner offen war. Steck ihn wieder ein oder wähle einen anderen Ort.
 Jan	Jan.
 January	Januar
-Job acceptance unknown	Auftragsannahme unbekannt
 Jul	Juli
 July	Juli
 Jun	Juni
@@ -388,7 +371,6 @@ Loading preview …	Vorschau wird geladen …
 Loading …	Lädt …
 Loading …##preview	Wird geladen …
 Local account	Lokales Konto
-Local accounts	Lokale Konten
 Local draft · Cancel discards the changes.	Lokaler Entwurf · Abbrechen verwirft die Änderungen.
 Location	Ort
 Lock	Sperren
@@ -398,6 +380,7 @@ Locked since {time}	Gesperrt seit {time}
 Log out	Abmelden
 Log out needed	Abmelden nötig
 Long	Lang
+Look for printers	Drucker suchen
 MORE IN THE STORE	MEHR IM STORE
 Magnifier	Lupe
 Mains power	Netzbetrieb
@@ -463,8 +446,6 @@ Music	Musik
 Music folder	Ordner Musik
 Mute	Stumm
 Mute microphone	Mikrofon stumm
-Mute: off	Stumm: aus
-Mute: on	Stumm: an
 NIWOE default	Vorgabe von NIWOE
 NIWOE repository	NIWOE-Paketquelle
 NIWOE takes one before every change to the apps and keeps the last five.	NIWOE legt vor jeder Änderung an den Programmen einen an und behält die letzten fünf.
@@ -477,7 +458,7 @@ Network	Netzwerk
 Network and sound	Netzwerk und Ton
 Network bridge	Netzwerkbrücke
 Network printers appear by themselves once they are switched on.	Netzwerkdrucker erscheinen von selbst, sobald sie eingeschaltet sind.
-Network printers are ready without setup. Select one to make it the default.	Drucker im Netz sind ohne Einrichtung bereit. Zum Festlegen des Standards auswählen.
+Network printers are ready without setup.	Netzwerkdrucker sind ohne Einrichtung bereit.
 Network settings	Netzwerkeinstellungen
 Network, volume and battery if present	Netzwerk, Lautstärke und vorhandener Akku
 Never	Nie
@@ -487,8 +468,8 @@ Next	Weiter
 Next track	Nächster Titel
 Next ›	Weiter ›
 No Wayland: {error}	Kein Wayland: {error}
+No Wi-Fi network in reach	Kein WLAN in Reichweite
 No Wi-Fi networks found	Keine WLAN-Netzwerke gefunden
-No Wi-Fi networks reported	Keine WLAN-Netzwerke gemeldet
 No access to “{name}”	Kein Zugriff auf „{name}“
 No adapter found, or the Bluetooth status could not be read.	Kein Adapter erkannt oder Bluetooth-Status nicht lesbar.
 No answer from the shell: {error}	Keine Antwort der Shell: {error}
@@ -502,10 +483,7 @@ No audio output	Kein Audioausgang
 No connection to the login service.	Keine Verbindung zum Anmeldedienst.
 No connection to the repositories. Please check the network connection.	Keine Verbindung zu den Paketquellen. Bitte die Netzwerkverbindung prüfen.
 No connection to the tool	Keine Verbindung zum Werkzeug
-No default output	Keine Standard-Ausgabe
-No device is known for this section.	Für diesen Bereich ist kein Gerät bekannt.
 No devices available	Keine Geräte verfügbar
-No devices reported	Keine Geräte gemeldet
 No displays available	Keine Bildschirme verfügbar
 No modes available	Keine Modi verfügbar
 No mouse pointer themes installed.	Keine Mauszeiger-Themen installiert.
@@ -519,7 +497,6 @@ No place to save	Kein Ablageort
 No preview	Keine Vorschau
 No printer found	Kein Drucker gefunden
 No saved connections	Keine Verbindungen gespeichert
-No saved connections were reported.	Es wurden keine gespeicherten Verbindungen gemeldet.
 No shared memory: {error}	Kein gemeinsamer Speicher: {error}
 No shortcuts	Keine Tastenkürzel
 No snapshot possible: / is on {fs}, not on Btrfs.	Kein Snapshot möglich: / liegt auf {fs}, nicht auf Btrfs.
@@ -529,7 +506,7 @@ No snapshot yet	Noch kein Snapshot
 No terminal	Kein Terminal
 No wallpapers found.	Keine Hintergrundbilder gefunden.
 None	Keine
-None chosen yet	Noch keiner gewählt
+None found	Keins gefunden
 None##microphone	Kein
 Normal	Normal
 Normal · 24 px	Normal · 24 px
@@ -538,7 +515,8 @@ Not confirmed. Nothing was changed.	Nicht bestätigt. Es wurde nichts verändert
 Not connected	Nicht verbunden
 Not enough free space for the update.	Nicht genug freier Speicher für die Aktualisierung.
 Not installed.	Nicht installiert.
-Not paired · Select to pair	Nicht gekoppelt · Zum Koppeln auswählen
+Not paired	Nicht gekoppelt
+Not printed: {reason}	Nicht gedruckt: {reason}
 Not saved: {error}	Nicht gespeichert: {error}
 Not set	Nicht festgelegt
 Nothing found	Nichts gefunden
@@ -549,12 +527,9 @@ Nothing used yet	Noch nichts verwendet
 Notifications	Benachrichtigungen
 Nov	Nov.
 November	November
-Number of Wi-Fi networks unknown	WLAN-Anzahl unbekannt
-Number of profiles unknown	Profilanzahl unbekannt
 O##key	T
 OPEN ANYWAY WITH	TROTZDEM ÖFFNEN MIT
 OTHER APPS	WEITERE PROGRAMME
-OUTPUT	AUSGABE
 Oct	Okt.
 October	Oktober
 Off	Aus
@@ -600,8 +575,6 @@ Other apps and the login use the system's language.	Andere Programme und die Anm
 Other repository	Weitere Paketquelle
 Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
-Output devices: {outputs} · Input devices: {inputs}	{outputs} Ausgabegeräte · {inputs} Eingabegeräte
-Output, input and volume for this session.	Ausgabe, Eingabe und Lautstärke für diese Sitzung.
 P##key	Z
 PANEL PREVIEW · ACTUAL SIZE	LEISTENVORSCHAU · ORIGINALGRÖSSE
 PANEL PREVIEW · ACTUAL SIZE · SECTION	LEISTENVORSCHAU · ORIGINALGRÖSSE · AUSSCHNITT
@@ -619,7 +592,8 @@ Page {page} of {pages} · {count} apps	Seite {page} von {pages} · {count} Progr
 Page {page} of {pages} · {label}	Seite {page} von {pages} · {label}
 Page ↑	Bild ↑
 Page ↓	Bild ↓
-Paired · Select to connect	Gekoppelt · Zum Verbinden auswählen
+Pair	Koppeln
+Paired	Gekoppelt
 Panel	Leiste
 Panel saved	Leiste dauerhaft gespeichert
 Password	Passwort
@@ -656,11 +630,6 @@ Previous track	Voriger Titel
 Previously used workspace	Vorher benutzter Arbeitsbereich
 Primary display	Primäranzeige
 Print	Druck
-Print jobs unavailable	Druckaufträge nicht verfügbar
-Print service running	Druckdienst aktiv
-Print service stopped	Druckdienst nicht aktiv
-Print status unavailable	Druckstatus nicht verfügbar
-Print test page	Testseite drucken
 Printer list unavailable	Druckerliste nicht verfügbar
 Printers	Drucker
 Printing	Druckt
@@ -674,8 +643,6 @@ Reading apps	Programme werden gelesen
 Reading apps and associations …	Programme und Zuordnungen werden gelesen …
 Reading shortcuts	Tastenkürzel werden gelesen
 Reading snapshots	Snapshots werden gelesen
-Reading the list of local accounts.	Die lokale Kontoliste wird gelesen.
-Reading the niri configuration.	Die niri-Konfiguration wird gelesen.
 Reading the package list …	Die Paketliste wird gelesen …
 Reading …	Wird gelesen …
 Really restart	Wirklich neu starten
@@ -719,7 +686,6 @@ Run command	Befehl ausführen
 Run programs outside its sandbox	Programme außerhalb der Abschottung starten
 S##key	S
 SAVE IN	SPEICHERN IN
-SAVED CONNECTIONS	GESPEICHERTE VERBINDUNGEN
 SYSTEM	SYSTEM
 Sat	Sa
 Saturday	Samstag
@@ -729,6 +695,7 @@ Save applies the changes. Hub and clock always stay available.	Speichern überni
 Save changes	Änderungen speichern
 Save files	Dateien speichern
 Saved as MP4 in ~/Videos/Bildschirmvideos	Gespeichert als MP4 in ~/Videos/Bildschirmvideos
+Saved connections	Gespeicherte Verbindungen
 Saving and checking the association …	Zuordnung wird gespeichert und geprüft …
 Saving in “{place}” is not allowed (read-only).	In „{place}“ darf nicht gespeichert werden (schreibgeschützt).
 Saving was not confirmed: {error}	Dauerhafte Speicherung nicht bestätigt: {error}
@@ -775,7 +742,6 @@ Secured	Gesichert
 Select	Wählen
 Select again to confirm	Erneut wählen zum Bestätigen
 Select several	Mehrere wählen
-Select to connect	Zum Verbinden auswählen
 Selected	Ausgewählt
 Sending the test page …	Testseite wird gesendet …
 Sep	Sep.
@@ -874,6 +840,7 @@ Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
 Tap to click	Tippen zum Klicken
 Terminal	Terminal
+Test page	Testseite
 Test page handed to the printer	Testseite an den Drucker übergeben
 Text	Text
 Text editor	Texteditor
@@ -895,6 +862,7 @@ The compositor cannot enlarge pictures (wp_viewporter)	Der Compositor kann keine
 The compositor lacks wl_compositor, wl_shm or the layer shell	Dem Compositor fehlt wl_compositor, wl_shm oder die Layer-Shell
 The configuration directory is missing	Konfigurationsverzeichnis fehlt
 The default could not be saved	Standard konnte nicht gespeichert werden
+The device has to be ready for pairing.	Das Gerät muss zum Koppeln bereit sein.
 The device list or pairing status could not be read.	Geräteliste oder Kopplungsstatus konnten nicht gelesen werden.
 The display information has not arrived yet.	Die Anzeigeinformationen wurden noch nicht empfangen.
 The file opens by itself after the installation.	Nach der Installation öffnet die Datei von selbst.
@@ -904,7 +872,6 @@ The folder could not be created ({error}).	Der Ordner ließ sich nicht anlegen (
 The folder was deleted or moved.	Der Ordner wurde gelöscht oder verschoben.
 The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopiertes wird aufbewahrt.
 The includes in {file} have an error.	Die Einbindungen in {file} sind fehlerhaft.
-The last query reported no visible Wi-Fi networks.	Die letzte Abfrage hat keine sichtbaren WLANs gemeldet.
 The list of printers could not be read.	Die Liste der Drucker konnte nicht gelesen werden.
 The local accounts could not be read.	Die lokalen Konten konnten nicht gelesen werden.
 The name is too long. Suggestion: shortened.	Der Name ist zu lang. Vorschlag: gekürzt.
@@ -926,7 +893,6 @@ The print status could not be read.	Der Druckstatus konnte nicht gelesen werden.
 The repositories respond too slowly. The task was cancelled.	Die Paketquellen antworten zu langsam. Der Vorgang wurde abgebrochen.
 The saved connections could not be read.	Die gespeicherten Verbindungen konnten nicht gelesen werden.
 The shortcuts could not be read	Die Tastenkürzel konnten nicht gelesen werden
-The signed-in account and other local users.	Angemeldetes Konto und weitere lokale Benutzer.
 The snapshot could not be restored.	Der Snapshot ließ sich nicht wiederherstellen.
 The snapshot could not be taken. There is no update without a snapshot; nothing was changed.	Der Snapshot konnte nicht angelegt werden. Ohne Snapshot wird nicht aktualisiert; es wurde nichts verändert.
 The snapshot is restored	Der Snapshot ist wiederhergestellt
@@ -939,7 +905,6 @@ The tool gave no answer	Das Werkzeug hat keine Antwort gegeben
 The update failed. Details are in the log.	Die Aktualisierung ist fehlgeschlagen. Details im Protokoll.
 The window was closed	Fenster wurde geschlossen
 There are no folders here. “New folder” creates one, or you choose this one.	Hier gibt es keine Ordner. Mit „Neuer Ordner“ legst du einen an, oder du wählst diesen.
-There is no known target for volume and mute.	Es ist kein Ziel für Lautstärke und Stummschaltung bekannt.
 There is nothing here yet.	Hier liegt noch nichts.
 There is nothing here yet. “New folder” or saving puts something in.	Hier liegt noch nichts. Mit „Neuer Ordner“ oder beim Speichern kommt etwas hinein.
 There is nothing in this category right now.	In dieser Kategorie ist gerade nichts zu haben.
@@ -973,7 +938,6 @@ Turn history off	Verlauf ausschalten
 Turn history on	Verlauf einschalten
 Turn off	Ausschalten
 Turn off the screen after	Bildschirm ausschalten nach
-Turn on Bluetooth to search and connect.	Zum Suchen und Verbinden zuerst Bluetooth einschalten.
 Turn on Flathub	Flathub einschalten
 Turned off	Ausgeschaltet
 Turned on · {count} apps in the categories and the search	Eingeschaltet · {count} Programme in den Kategorien und der Suche
@@ -997,7 +961,6 @@ Updating	Wird aktualisiert
 Updating the package manager first …	Paketverwaltung wird zuerst aktualisiert …
 Uptime	Laufzeit
 Use as default	Als Standard verwenden
-Use “Search for devices” to find devices nearby.	Mit „Geräte suchen“ nach Geräten in der Nähe suchen.
 Used	Verwendet
 Users	Benutzer
 Version	Version
@@ -1014,11 +977,8 @@ Void stays the first choice: what the store has from Void is not offered twice.	
 Volume	Lautstärke
 Volume down	Leiser
 Volume takes +N, -N or mute, not “{word}”	Lautstärke erwartet +N, -N oder mute, nicht „{word}“
-Volume unknown	Lautstärke unbekannt
 Volume up	Lauter
-Volume {percent}%	Lautstärke {percent} %
 W##key	F
-WI-FI NETWORKS	WLAN-NETZWERKE
 Waiting	Warten
 Waiting for confirmation …	Warte auf Bestätigung …
 Wallpaper	Hintergrundbild
@@ -1029,7 +989,6 @@ What you copied last	Was du zuletzt kopiert hast
 Which app opens what	Welches Programm öffnet was
 Wi-Fi	WLAN
 Wi-Fi list unavailable	WLAN-Liste nicht verfügbar
-Wi-Fi network	WLAN
 Wi-Fi networks	WLANs
 Window	Fenster
 Window height {size}	Fensterhöhe {size}
@@ -1068,7 +1027,6 @@ file manager##search	Dateimanager
 image viewer##search	Bildbetrachter
 in the home folder	im persönlichen Ordner
 in “{name}” and its subfolders	in „{name}“ und seinen Unterordnern
-inputs	Eingaben
 installed	installiert
 is waiting for a choice	wartet auf Auswahl
 its base, once	einmalig die Grundlage
@@ -1085,14 +1043,9 @@ not installed	nicht installiert
 not removed	nicht entfernt
 now	jetzt
 on {date}	am {date}
-outputs	Ausgaben
-printer##count	Drucker
-printers##count	Drucker
-profile	Profil
-profiles	Profile
 removed	entfernt
-shortcuts##count	Tastenkürzel
 text editor##search	Texteditor
+the printer does not answer	der Drucker antwortet nicht
 unknown	unbekannt
 unknown argument: {word}	unbekanntes Argument: {word}
 unknown: {word}	unbekannt: {word}
@@ -1114,7 +1067,6 @@ yes	ja
 {count} more packages	{count} weitere Pakete
 {count} of them already exist there; you will be asked.	{count} davon gibt es dort schon; du wirst gefragt.
 {count} of {total} already exist in “{place}”.	{count} von {total} gibt es in „{place}“ schon.
-{count} of {total} {label}	{count} von {total} {label}
 {count} packages updated	{count} Pakete aktualisiert
 {count} print jobs	{count} Druckaufträge
 {count} results	{count} Treffer
@@ -1135,7 +1087,7 @@ yes	ja
 {percent}% · charging	{percent} % · lädt
 {percent}% · full	{percent} % · voll
 {phase} {percent}%	{phase} {percent} %
-{security} · Signal {signal}% · {status}	{security} · Signal {signal} % · {status}
+{security} · Signal {signal}%	{security} · Signal {signal} %
 {size} download	{size} Download
 {source}, not signed	{source}, nicht signiert
 {source}, signed	{source}, signiert

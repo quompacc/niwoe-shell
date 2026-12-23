@@ -127,7 +127,7 @@ fn every_page_keeps_its_content_inside_the_card() {
 fn the_empty_part_of_the_card_takes_no_action() {
     for (width, height) in SIZES {
         let viewport = niwoe_ui::PixelSize { width, height };
-        let root = super::layout_tests::test_tree(width, height, SettingsCategory::Users, &[], 0);
+        let root = super::layout_tests::test_tree(width, height, SettingsCategory::Restore, &[], 0);
         let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
         let (rect, _) = card(&layout);
         let point = niwoe_ui::PointerPosition {

@@ -25,6 +25,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) selected: SettingsCategory,
     pub(crate) search: &'a str,
     pub(crate) form: FormView,
+    /// The volume being set, before the sound server confirms it.
+    pub(crate) volume: Option<u8>,
     /// The glass rim colour of the card (from the theme's decorations).
     pub(crate) glass_border: Color,
     /// The page's place line above its title ("Einstellungen · Geräte").
@@ -55,7 +57,6 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) pinned_apps: &'a [PinnedApp],
     pub(crate) output_workspaces: &'a [OutputWorkspaceState],
     pub(crate) display_pages: DisplayPages,
-    pub(crate) provider_page: usize,
     pub(crate) printer_snapshot: &'a PrinterSnapshot,
     pub(crate) audio_snapshot: &'a AudioSnapshot,
     pub(crate) system_info: &'a SystemInfo,

@@ -9,12 +9,14 @@ pub struct Form {
     pub row_pad: i32,
     pub heading_height: i32,
     pub section_gap: i32,
-    /// Two to four choices side by side: every bar has this width.
+    /// Two to four choices side by side, lists and sliders: all as wide.
     pub segments_width: i32,
     pub segments_height: i32,
     pub segments_inset: i32,
-    /// Lists, buttons and sliders.
+    /// Buttons.
     pub control_width: i32,
+    /// The number beside a slider, and the gap to it.
+    pub slider_value_width: i32,
     /// Between the edge of a list and its text or symbol.
     pub list_pad: i32,
     pub option_height: i32,
@@ -37,6 +39,7 @@ impl Form {
         segments_height: 38,
         segments_inset: 3,
         control_width: 200,
+        slider_value_width: 60,
         list_pad: 12,
         option_height: 36,
         switch_width: 48,

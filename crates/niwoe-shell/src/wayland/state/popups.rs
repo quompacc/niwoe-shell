@@ -158,7 +158,6 @@ impl NiwoeShell {
         self.launcher.settings_open = true;
         self.store.open = false;
         self.settings.category = category;
-        self.settings.provider_page = 0;
         self.settings.form = Default::default();
         if category == crate::settings_view::SettingsCategory::Network {
             self.wifi_modal.prompt = None;

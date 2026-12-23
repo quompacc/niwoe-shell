@@ -17,7 +17,7 @@ fn draw(width: u32, height: u32, config: &ThemeConfig) -> tiny_skia::Pixmap {
         width,
         height,
         SettingsCategory::SystemOverview,
-        0,
+        FormView::default(),
         &super::layout_tests::SHIPPED_SHORTCUTS,
         config,
     );

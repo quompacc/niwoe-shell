@@ -195,7 +195,14 @@ fn app_categories_are_visible_and_pointer_reachable() {
 }
 
 /// The pages made of rows.
-pub(super) const FORM_PAGES: [SettingsCategory; 8] = [
+pub(super) const FORM_PAGES: [SettingsCategory; 15] = [
+    SettingsCategory::Sound,
+    SettingsCategory::Network,
+    SettingsCategory::Bluetooth,
+    SettingsCategory::Printers,
+    SettingsCategory::Users,
+    SettingsCategory::SystemOverview,
+    SettingsCategory::Shortcuts,
     SettingsCategory::Display,
     SettingsCategory::Theme,
     SettingsCategory::Language,
@@ -320,6 +327,7 @@ fn test_tree_with_config(
             selected: category,
             search: "",
             form: FORM.get(),
+            volume: None,
             glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
             place: "",
             available_themes: &[],
@@ -344,7 +352,6 @@ fn test_tree_with_config(
             pinned_apps: &[],
             output_workspaces: outputs,
             display_pages,
-            provider_page: 0,
             printer_snapshot: &printer,
             audio_snapshot: &audio,
             system_info: &system,

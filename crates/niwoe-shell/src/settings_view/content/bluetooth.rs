@@ -1,86 +1,64 @@
 fn build_bluetooth_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
-    let c = SETTINGS_CHROME;
-    let row_w = settings_group_inner_width(ctx.content_w);
     let snapshot = ctx.bluetooth_snapshot;
-    let slots = provider_page_size(SettingsCategory::Bluetooth, ctx.content_h);
-    let count = snapshot.devices.len().min(BT_DEVICE_IDS.len());
-    let range = provider_page_range(ctx.provider_page, slots, count);
-    let mut rows: Vec<Box<dyn Widget>> = Vec::new();
     if !snapshot.adapter_present {
-        rows.push(settings_text_row(
+        let none = FormRow::new(
             t!("Bluetooth unavailable"),
             t!("No adapter found, or the Bluetooth status could not be read."),
-            row_w,
             None,
-            false,
-            Some(niwoe_ui::effect::Symbol::Bluetooth),
-            None,
-            ctx.pal,
-        ));
-    } else {
-        rows.push(bluetooth_adapter_controls(snapshot));
-        rows.push(Box::new(SidebarSectionLabel {
-            text: t!("DEVICES"),
-            width: row_w,
-            pad_top: c.group_gap,
-        }));
-        if !snapshot.powered {
-            rows.push(settings_text_row(
-                t!("Bluetooth is off"),
-                t!("Turn on Bluetooth to search and connect."),
-                row_w,
-                None,
-                false,
-                None,
-                None,
-                ctx.pal,
-            ));
-        } else if snapshot.devices.is_empty() {
-            rows.push(settings_text_row(
-                if snapshot.device_status_available {
-                    t!("No devices available")
-                } else {
-                    t!("Device status unavailable")
-                },
-                if snapshot.device_status_available {
-                    t!("Use “Search for devices” to find devices nearby.")
-                } else {
-                    t!("The device list or pairing status could not be read.")
-                },
-                row_w,
-                None,
-                false,
-                None,
-                None,
-                ctx.pal,
-            ));
-        } else {
-            for (index, device) in snapshot
-                .devices
-                .iter()
-                .take(BT_DEVICE_IDS.len())
-                .enumerate()
-                .skip(range.start)
-                .take(range.len())
-            {
-                rows.push(bluetooth_device_row(index, device, row_w, ctx.pal));
-            }
-            if let Some(footer) = provider_navigation(
-                row_w,
-                ctx.provider_page,
-                slots,
-                count,
-                provider_count_label(count, snapshot.devices.len(), t!("Devices")),
-            ) {
-                rows.push(footer);
-            }
-        }
+        );
+        return build_form_page(ctx, vec![form_card(ctx, "", [none])]);
     }
-    build_settings_group_page(
-        ctx.content_w,
-        ctx.content_h,
-        t!("Bluetooth devices"),
-        t!("Adapter status, search and paired devices."),
-        Box::new(Container::column(c.option_gap, rows)),
+    // One action for both ways.
+    let power = Switch {
+        on: snapshot.powered,
+        ids: ["bt-power-toggle"; 2],
+    };
+    let mut cards = vec![form_card(
+        ctx,
+        "",
+        [
+            FormRow::new(t!("Bluetooth"), "", Some(Box::new(power))),
+            bluetooth_search_row(snapshot),
+        ],
+    )];
+    if snapshot.powered {
+        let mut devices: Vec<_> = snapshot
+            .devices
+            .iter()
+            .take(BT_DEVICE_IDS.len())
+            .enumerate()
+            .map(|(index, device)| bluetooth_device_row(index, device))
+            .collect();
+        if devices.is_empty() {
+            devices.push(if snapshot.device_status_available {
+                FormRow::new(t!("No devices available"), "", None)
+            } else {
+                FormRow::new(
+                    t!("Device status unavailable"),
+                    t!("The device list or pairing status could not be read."),
+                    None,
+                )
+            });
+        }
+        cards.push(form_card(ctx, t!("Devices"), devices));
+    }
+    build_form_page(ctx, cards)
+}
+
+fn bluetooth_search_row(snapshot: &BluetoothSnapshot) -> FormRow {
+    let button = FormButton {
+        id: (snapshot.powered && !snapshot.scanning).then_some("bt-scan-toggle"),
+        label: if snapshot.scanning {
+            t!("Searching")
+        } else {
+            t!("Search")
+        }
+        .into(),
+        primary: false,
+    };
+    FormRow::new(
+        t!("Search for devices"),
+        t!("The device has to be ready for pairing."),
+        Some(Box::new(button)),
     )
 }

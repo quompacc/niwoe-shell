@@ -54,14 +54,14 @@ fn check_page(language: &str) {
                 width,
                 height,
                 SettingsCategory::Printers,
-                0,
+                FormView::default(),
                 &super::layout_tests::SHIPPED_SHORTCUTS,
                 &config,
             );
             let viewport = niwoe_ui::PixelSize { width, height };
             let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-            super::card_tests::assert_card_holds_content(root.as_ref(), &layout, "printers");
-            let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
+            let targets =
+                crate::widget_traversal::reachable_targets(root.as_ref(), &layout, viewport);
             let has = |id: &str| targets.iter().any(|(target, _)| *target == id);
             assert!(!has(PRINTER_DEFAULT_IDS[0]), "the default is inert");
             for (index, id) in PRINTER_DEFAULT_IDS.iter().enumerate().skip(1) {

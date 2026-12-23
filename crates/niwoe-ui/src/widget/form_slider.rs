@@ -1,0 +1,112 @@
+//! A value between nothing and all of it, set by dragging.
+
+use niwoe_tokens::{Controls, Form, QuickSettings};
+use tiny_skia::PixmapMut;
+
+use super::form::{fill, line, sized, under_pointer};
+use super::Widget;
+use crate::{Rect, Theme, WidgetState, WidgetStyle};
+
+const F: Form = Form::DEFAULT;
+
+pub struct Slider {
+    pub id: &'static str,
+    /// In percent; `None` when it is not known.
+    pub percent: Option<u8>,
+    /// Without effect at the moment, like the volume while muted.
+    pub quiet: bool,
+}
+
+/// Where the bar is in the slider's area: right of its number.
+fn track(area: Rect) -> Rect {
+    let knob = Controls::THUMB_SIZE;
+    Rect {
+        x: area.x + F.slider_value_width + knob / 2,
+        width: (area.width - F.slider_value_width - knob).max(1),
+        ..area
+    }
+}
+
+impl Slider {
+    /// The percentage at `x`, for a slider drawn in `area`.
+    pub fn percent_at(area: Rect, x: i32) -> u8 {
+        let track = track(area);
+        let along = (x - track.x).clamp(0, track.width);
+        ((along * 100 + track.width / 2) / track.width) as u8
+    }
+}
+
+impl Widget for Slider {
+    fn id(&self) -> Option<&'static str> {
+        Some(self.id)
+    }
+
+    fn style(&self) -> WidgetStyle {
+        sized(F.segments_width, F.segments_height)
+    }
+
+    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
+        let p = theme.palette;
+        let percent = self.percent.map_or("–".into(), |percent| {
+            niwoe_i18n::t!("{percent}%", percent = percent)
+        });
+        let number = Rect {
+            width: F.slider_value_width - F.list_pad,
+            ..area
+        };
+        line(canvas, &percent, number, 1.0, p.text_dim);
+        let height = QuickSettings::DEFAULT.slider_height;
+        let bar = Rect {
+            y: area.y + (area.height - height) / 2,
+            height,
+            ..track(area)
+        };
+        fill(canvas, bar, p.border_control(), height / 2);
+        let share = bar.width * i32::from(self.percent.unwrap_or(0).min(100)) / 100;
+        let (done, knob) = if self.quiet {
+            (p.text_dim, p.text_dim)
+        } else {
+            (p.accent, p.text)
+        };
+        if share > 0 {
+            fill(
+                canvas,
+                Rect {
+                    width: share,
+                    ..bar
+                },
+                done,
+                height / 2,
+            );
+        }
+        let side = Controls::THUMB_SIZE;
+        let at = Rect {
+            x: bar.x + share - side / 2,
+            y: area.y + (area.height - side) / 2,
+            width: side,
+            height: side,
+        };
+        fill(canvas, at, under_pointer(knob, state), side / 2);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_ends_of_the_bar_are_nothing_and_all_and_beyond_them_too() {
+        let area = Rect {
+            x: 100,
+            y: 0,
+            width: F.segments_width,
+            height: F.segments_height,
+        };
+        let bar = track(area);
+        assert_eq!(Slider::percent_at(area, bar.x), 0);
+        assert_eq!(Slider::percent_at(area, bar.x + bar.width / 2), 50);
+        assert_eq!(Slider::percent_at(area, bar.x + bar.width), 100);
+        assert_eq!(Slider::percent_at(area, 0), 0);
+        assert_eq!(Slider::percent_at(area, i32::MAX / 200), 100);
+    }
+}

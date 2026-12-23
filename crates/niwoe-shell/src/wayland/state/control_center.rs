@@ -11,7 +11,6 @@ impl NiwoeShell {
     pub(crate) fn edit_settings_search(&mut self, edit: impl FnOnce(&mut String)) {
         let previous = self.effective_settings_category();
         edit(&mut self.settings.search);
-        self.settings.provider_page = 0;
         self.settings.control_center_nav.widget_focus = None;
         let current = self.effective_settings_category();
         if current != previous {
@@ -126,6 +125,26 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         (notches, pixels): (i32, f64),
     ) {
+        self.scroll_settings_by(qh, |_| match notches {
+            0 => pixels.round() as i32,
+            notches => notches * niwoe_tokens::Form::DEFAULT.scroll_step,
+        });
+    }
+
+    /// The page keys: as much as is shown, less a row to keep the place.
+    pub(crate) fn scroll_settings_page(&mut self, qh: &QueueHandle<Self>, down: bool) {
+        self.scroll_settings_by(qh, |height| {
+            let by = height - niwoe_tokens::Form::DEFAULT.row_height;
+            if down {
+                by
+            } else {
+                -by
+            }
+        });
+    }
+
+    /// Scroll by what `by` says for the height of the page's view.
+    fn scroll_settings_by(&mut self, qh: &QueueHandle<Self>, by: impl FnOnce(i32) -> i32) {
         let (width, height) = self.launcher_content_size();
         let tree = self.settings_widget_tree(width, height);
         let size = niwoe_ui::PixelSize { width, height };
@@ -135,10 +154,7 @@ impl NiwoeShell {
         else {
             return;
         };
-        let by = match notches {
-            0 => pixels.round() as i32,
-            notches => notches * niwoe_tokens::Form::DEFAULT.scroll_step,
-        };
+        let by = by(view.area.height);
         let scroll = (self.settings.form.scroll + by).clamp(0, view.limit);
         if scroll != self.settings.form.scroll {
             self.settings.form.scroll = scroll;
@@ -153,6 +169,11 @@ impl NiwoeShell {
             selected: self.settings.category,
             search: &self.settings.search,
             form: self.settings.form,
+            volume: self
+                .settings
+                .volume_drag
+                .map(|(_, percent)| percent)
+                .or(self.deck_mutation.requested_volume),
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
             place: crate::control_center::place_line(self.control_center_page()),
             available_themes: &self.appearance.themes,
@@ -181,7 +202,6 @@ impl NiwoeShell {
             pinned_apps: &self.bar.pinned_apps,
             output_workspaces: &self.compositor.output_workspaces,
             display_pages: self.settings.display_pages,
-            provider_page: self.settings.provider_page,
             printer_snapshot: &self.settings.printers,
             audio_snapshot: &self.audio.snapshot,
             system_info: &self.settings.system_info,

@@ -15,7 +15,8 @@ macro_rules! handle_launcher_pointer {
                 let (lw, lh) = (fitted_width as f64, fitted_height as f64);
                 if px < vx || px >= vx + lw || py < vy || py >= vy + lh {
                     if matches!($event.kind, PointerEventKind::Release { .. })
-                        && $shell.settings.display_pages.drag.take().is_some()
+                        && ($shell.settings.volume_drag.take().is_some()
+                            || $shell.settings.display_pages.drag.take().is_some())
                     {
                         $shell.draw_launcher($qh, RepaintReason::Pointer);
                     }
@@ -199,7 +200,10 @@ macro_rules! handle_launcher_pointer {
                 if let Some(ev) = translate_pointer_event(&$event.kind, local_pos) {
                     // What is below does not matter while a monitor moves.
                     let moves = matches!(ev, niwoe_ui::Event::PointerMove { .. });
-                    if moves && $shell.drag_output($qh, &ev, None) {
+                    if moves
+                        && ($shell.drag_output($qh, &ev, None)
+                            || $shell.drag_volume($qh, &ev, None))
+                    {
                         continue;
                     }
                     let tree = { $shell.settings_widget_tree(content_width, content_height) };
@@ -222,6 +226,14 @@ macro_rules! handle_launcher_pointer {
                                 })
                                 .and_then(|widget| widget.id());
                             if $shell.drag_output($qh, &ev, over) {
+                                continue;
+                            }
+                            let slider = over.and_then(|id| {
+                                crate::widget_traversal::focus_targets(&*tree, &layout, pixel_size)
+                                    .into_iter()
+                                    .find(|(other, _)| *other == id)
+                            });
+                            if $shell.drag_volume($qh, &ev, slider) {
                                 continue;
                             }
                             let clicked_path = super::pointer_state::detect_click(

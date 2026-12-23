@@ -39,3 +39,33 @@ impl NiwoeShell {
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 }
+
+/// The button that keeps the keyboard focus after paging: the one pressed,
+/// unless it just became disabled at the first or last page (Enter on
+/// "Weiter" goes on paging forward). `ids` are (previous, next).
+fn focus_after_paging(
+    forward: bool,
+    page: usize,
+    last: usize,
+    (previous, next): (&'static str, &'static str),
+) -> &'static str {
+    match (forward, page == last, page == 0) {
+        (true, false, _) | (false, _, true) => next,
+        (true, true, _) | (false, _, false) => previous,
+    }
+}
+
+#[cfg(test)]
+mod paging_focus_tests {
+    use super::focus_after_paging;
+
+    #[test]
+    fn the_pressed_button_keeps_the_focus_until_it_is_disabled() {
+        let ids = ("previous", "next");
+        assert_eq!(focus_after_paging(true, 1, 3, ids), "next");
+        assert_eq!(focus_after_paging(true, 2, 3, ids), "next");
+        assert_eq!(focus_after_paging(true, 3, 3, ids), "previous");
+        assert_eq!(focus_after_paging(false, 2, 3, ids), "previous");
+        assert_eq!(focus_after_paging(false, 0, 3, ids), "next");
+    }
+}

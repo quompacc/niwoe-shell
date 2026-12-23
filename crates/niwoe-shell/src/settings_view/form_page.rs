@@ -7,7 +7,7 @@ pub(crate) struct FormView {
 }
 
 /// The lists of the pages, by the id of what opens them.
-const LISTS: [&str; 7] = [
+const LISTS: [&str; 9] = [
     LIST_LANGUAGE,
     LIST_IDLE,
     LIST_KEYBOARD,
@@ -15,7 +15,15 @@ const LISTS: [&str; 7] = [
     LIST_DISPLAY,
     LIST_DISPLAY_MODE,
     LIST_DISPLAY_SCALE,
+    LIST_SOUND_OUTPUT,
+    LIST_SOUND_INPUT,
 ];
+const LIST_SOUND_OUTPUT: &str = "list-sound-output";
+const LIST_SOUND_INPUT: &str = "list-sound-input";
+
+/// Dragged by the pointer; the arrow keys change it too.
+pub(crate) const VOLUME_SLIDER: &str = "volume-slider";
+
 const LIST_DISPLAY: &str = "list-display";
 const LIST_DISPLAY_MODE: &str = "list-display-mode";
 const LIST_DISPLAY_SCALE: &str = "list-display-scale";

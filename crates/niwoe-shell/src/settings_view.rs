@@ -9,6 +9,7 @@ use niwoe_ui::{
     widget::form::{FormButton, FormCard, FormRow, FormValue, Segments, Switch},
     widget::form_list::{DropDown, ListOption},
     widget::form_scroll::ScrollArea,
+    widget::form_slider::Slider,
     widget::{Button, Container, Widget},
     FlexDirection, Rect, TaffyRect, Theme, UiSize, WidgetState, WidgetStyle,
 };
@@ -149,7 +150,6 @@ const PINNED_BTN_W: i32 = 30;
 const PINNED_MAX: usize = 16;
 const DISPLAY_MODE_OPTION_MAX: usize = 256;
 const DISPLAY_OUTPUT_MAX: usize = 16;
-const SOUND_MAX: usize = 8;
 
 /// Selectable idle screen-blank timeouts for the Power page, each paired with
 /// its static widget id and chip label. `None` = off; the numeric ids carry
@@ -221,18 +221,6 @@ pub(crate) const SESSION_ACTIONS: [(&str, &str, niwoe_ui::effect::Symbol); 5] = 
         mark!("Shut down"),
         niwoe_ui::effect::Symbol::Power,
     ),
-];
-
-/// Volume preset chips for the default output on the Sound page, paired with
-/// their static widget id and label. The ids are matched by
-/// `widget_action::action_for_id` (the `vol-set-` prefix), so they must stay
-/// in sync with that parser.
-pub(crate) const VOLUME_PRESET_OPTIONS: &[(u8, &str, &str)] = &[
-    (0, "vol-set-0", "0%"),
-    (25, "vol-set-25", "25%"),
-    (50, "vol-set-50", "50%"),
-    (75, "vol-set-75", "75%"),
-    (100, "vol-set-100", "100%"),
 ];
 
 /// Static widget ids for the output (sink) device rows, indexed by position in
@@ -409,9 +397,8 @@ include!("settings_view/appearance_widgets.rs");
 include!("settings_view/option_widgets.rs");
 include!("settings_view/form_page.rs");
 include!("settings_view/wallpaper_widgets.rs");
-include!("settings_view/audio_system_widgets.rs");
 include!("settings_view/default_apps_widgets.rs");
-include!("settings_view/network_device_widgets.rs");
+include!("settings_view/fact_rows.rs");
 include!("settings_view/display_widgets.rs");
 include!("settings_view/display_controls.rs");
 include!("settings_view/display_paging.rs");
@@ -432,10 +419,6 @@ mod about_tests;
 #[cfg(test)]
 #[path = "settings_view/card_tests.rs"]
 mod card_tests;
-
-#[cfg(test)]
-#[path = "settings_view/network_tests.rs"]
-mod network_tests;
 
 #[cfg(test)]
 #[path = "settings_view/provider_tests.rs"]

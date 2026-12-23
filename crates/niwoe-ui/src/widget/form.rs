@@ -242,7 +242,14 @@ impl Widget for FormButton {
 }
 
 /// A plain value, for facts that cannot be changed here.
-pub struct FormValue(pub Box<str>);
+pub struct FormValue(Box<str>);
+
+impl FormValue {
+    pub fn new(value: &str) -> Self {
+        let size = Typography::DEFAULT.body_size as f32;
+        Self(truncate_to_fit(value, F.segments_width, size).into())
+    }
+}
 
 impl Widget for FormValue {
     fn style(&self) -> WidgetStyle {
@@ -347,7 +354,9 @@ impl Widget for FormRow {
             ..area
         };
         if self.note.is_empty() {
-            line(canvas, &self.title, text, 0.0, p.text);
+            let size = Typography::DEFAULT.body_size as f32;
+            let title = truncate_to_fit(&self.title, text.width, size);
+            line(canvas, &title, text, 0.0, p.text);
         } else {
             paint_text_pair(canvas, text, &self.title, &self.note, p.text, p.text_dim);
         }

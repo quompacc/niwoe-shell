@@ -1,21 +1,16 @@
 fn build_users_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
-    let row_w = settings_group_inner_width(ctx.content_w);
-    let values = match ctx.user_accounts {
-        crate::users::UserState::Loading => vec![(
-            t!("Loading accounts").into(),
-            t!("Reading the list of local accounts.").into(),
+    let rows = match ctx.user_accounts {
+        crate::users::UserState::Loading => vec![FormRow::new(t!("Loading accounts"), "", None)],
+        crate::users::UserState::Unavailable => vec![FormRow::new(
+            t!("Account list unavailable"),
+            t!("The local accounts could not be read."),
+            None,
         )],
-        crate::users::UserState::Unavailable => vec![(
-            t!("Account list unavailable").into(),
-            t!("The local accounts could not be read.").into(),
-        )],
-        crate::users::UserState::Ready(accounts) => accounts.rows(),
+        crate::users::UserState::Ready(accounts) => accounts
+            .rows()
+            .into_iter()
+            .map(|(label, value)| fact_row(label, &value))
+            .collect(),
     };
-    build_settings_group_page(
-        ctx.content_w,
-        ctx.content_h,
-        t!("Local accounts"),
-        t!("The signed-in account and other local users."),
-        readonly_settings_rows(values, row_w, Some(niwoe_ui::effect::Symbol::User), ctx.pal),
-    )
+    build_form_page(ctx, vec![form_card(ctx, "", rows)])
 }

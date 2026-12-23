@@ -52,7 +52,6 @@ impl NiwoeShell {
             | WidgetAction::SetInput(_)
             | WidgetAction::KeepOutputChange
             | WidgetAction::RevertOutputChange
-            | WidgetAction::SetDefaultSinkVolume(_)
             | WidgetAction::ToggleDefaultSinkMute
             | WidgetAction::SetDefaultAudioOutput(_)
             | WidgetAction::SetDefaultAudioInput(_)
@@ -70,7 +69,6 @@ impl NiwoeShell {
             | WidgetAction::SelectOutput(_)
             | WidgetAction::ArrangeOutput(_)
             | WidgetAction::SetOutputTransform(_)
-            | WidgetAction::PageProviders { .. }
             | WidgetAction::SetOutputMode { .. }
             | WidgetAction::DefaultAppsToggleGroup(_)
             | WidgetAction::DefaultAppsToggleType(_)
@@ -188,8 +186,7 @@ impl NiwoeShell {
             | WidgetAction::Access(_)
             | WidgetAction::SetLayout(_)
             | WidgetAction::SetLockOnIdle(_) => self.dispatch_system_action(qh, action),
-            WidgetAction::SetDefaultSinkVolume(_)
-            | WidgetAction::ToggleDefaultSinkMute
+            WidgetAction::ToggleDefaultSinkMute
             | WidgetAction::SetDefaultAudioOutput(_)
             | WidgetAction::SetDefaultAudioInput(_) => self.dispatch_audio_action(action),
             WidgetAction::ActivateConnection(_)
@@ -207,7 +204,6 @@ impl NiwoeShell {
             | WidgetAction::SetOutputTransform(_)
             | WidgetAction::KeepOutputChange
             | WidgetAction::RevertOutputChange
-            | WidgetAction::PageProviders { .. }
             | WidgetAction::SetOutputMode { .. } => self.dispatch_display_action(qh, action),
             WidgetAction::DefaultAppsToggleGroup(_)
             | WidgetAction::DefaultAppsToggleType(_)

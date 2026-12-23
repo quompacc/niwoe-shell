@@ -3,7 +3,6 @@ const SETTINGS_WALLPAPER_PREFIX: &str = "settings-wallpaper-";
 const CURSOR_SIZE_PREFIX: &str = "cursor-size-";
 const CURSOR_THEME_PREFIX: &str = "cursor-theme-";
 const IDLE_TIMEOUT_PREFIX: &str = "idle-timeout-";
-const VOLUME_SET_PREFIX: &str = "vol-set-";
 const AUDIO_DEFAULT_OUT_PREFIX: &str = "audio-default-out-";
 const AUDIO_DEFAULT_IN_PREFIX: &str = "audio-default-in-";
 const NET_CONNECT_PREFIX: &str = "net-connect-";
@@ -61,7 +60,6 @@ pub(crate) enum WidgetAction {
     SetInput(crate::input_settings::InputChange),
     KeepOutputChange,
     RevertOutputChange,
-    SetDefaultSinkVolume(u8),
     ToggleDefaultSinkMute,
     SetDefaultAudioOutput(usize),
     SetDefaultAudioInput(usize),
@@ -90,9 +88,6 @@ pub(crate) enum WidgetAction {
     SetOutputScale(u32),
     /// Turn the chosen output.
     SetOutputTransform(&'static str),
-    PageProviders {
-        forward: bool,
-    },
     SetOutputMode {
         output_index: usize,
         mode_index: usize,
@@ -172,11 +167,6 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
         .or_else(|| {
             parse_indexed_action(id, IDLE_TIMEOUT_PREFIX, |n| {
                 WidgetAction::SetIdleTimeout(Some(n as u64))
-            })
-        })
-        .or_else(|| {
-            parse_indexed_action(id, VOLUME_SET_PREFIX, |n| {
-                WidgetAction::SetDefaultSinkVolume(n.min(100) as u8)
             })
         })
         .or_else(|| {
@@ -282,8 +272,6 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
             choices: true,
             forward: true,
         }),
-        "provider-page-previous" => Some(WidgetAction::PageProviders { forward: false }),
-        "provider-page-next" => Some(WidgetAction::PageProviders { forward: true }),
         "wallpaper-mode-fill" => Some(WidgetAction::SetWallpaperMode(
             niwoe_config::WallpaperMode::Fill,
         )),
@@ -475,22 +463,13 @@ mod tests {
     }
 
     #[test]
-    fn action_for_id_volume_and_mute() {
-        assert_eq!(
-            action_for_id("vol-set-50"),
-            Some(WidgetAction::SetDefaultSinkVolume(50))
-        );
-        // Clamped so an oversized id can never amplify past unity.
-        assert_eq!(
-            action_for_id("vol-set-250"),
-            Some(WidgetAction::SetDefaultSinkVolume(100))
-        );
+    fn mute_has_an_action_and_the_slider_none() {
         assert_eq!(
             action_for_id("mute-toggle"),
             Some(WidgetAction::ToggleDefaultSinkMute)
         );
-        assert_eq!(action_for_id("vol-set-"), None);
-        assert_eq!(action_for_id("vol-set-x"), None);
+        // Set by dragging, not by a click.
+        assert_eq!(action_for_id(crate::settings_view::VOLUME_SLIDER), None);
     }
 
     #[test]

@@ -155,7 +155,7 @@ fn display_settings_card(
     // It only matters with more than one.
     if outputs > 1 {
         let control: Box<dyn Widget> = if output.primary {
-            Box::new(FormValue(t!("This display").into()))
+            Box::new(FormValue::new(t!("This display")))
         } else {
             Box::new(FormButton {
                 id: Some(DISPLAY_PRIMARY_IDS[chosen]),
