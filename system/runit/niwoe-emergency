@@ -19,7 +19,7 @@ fi
 language=$(sed -n 's/^LANG=["'\'']*\([a-z]*\).*/\1/p' "${NIWOE_LOCALE_CONF:-/etc/locale.conf}" 2>/dev/null)
 if [ "$language" = de ]; then
     text="
-NIWOE konnte nicht richtig starten. Die Meldungen darüber nennen den Grund.
+NIWOE konnte nicht richtig starten.
 
   1  Anmelden und reparieren (mit deinem Passwort, danach sudo)
   2  Neu starten
@@ -29,7 +29,7 @@ NIWOE konnte nicht richtig starten. Die Meldungen darüber nennen den Grund.
 Auswahl: "
 else
     text="
-NIWOE could not start properly. The messages above name the reason.
+NIWOE could not start properly.
 
   1  Sign in and repair (with your password, then sudo)
   2  Restart
@@ -49,8 +49,16 @@ leave() {
 # The splash would cover all of it.
 command -v plymouth >/dev/null && plymouth --ping 2>/dev/null && plymouth quit
 
+# The messages before went with the splash. The usual reason, a disk of
+# /etc/fstab that is not there, can be read again.
+missing() {
+    findmnt --verify 2>/dev/null | awk '
+        /^[^ \t]/ { place = $0 }
+        /\[E\]/ { sub(/^[ \t]*\[E\][ \t]*/, ""); print "  /etc/fstab, " place ": " $0 }'
+}
+
 while :; do
-    printf '%s' "$text" >"$tty" || exit 0
+    { echo; missing; printf '%s' "$text"; } >"$tty" || exit 0
     read -r answer <"$tty" || exit 0
     case $answer in
     1) setsid -c -w login <"$tty" >"$tty" 2>&1 ;;
