@@ -8,8 +8,12 @@ t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/etc" "$t/bin" "$t/home/.config/niri"
 cp "$root/system/niri/config.kdl" "$t/etc/config.kdl"
-printf '#!/bin/sh\nexit 0\n' >"$t/bin/dbus-run-session"
-chmod +x "$t/bin/dbus-run-session"
+printf '#!/bin/sh\nexec "$@"\n' >"$t/bin/dbus-run-session"
+printf '#!/bin/sh\necho "$*" >"%s/niri-ran"\n' "$t" >"$t/bin/niri"
+# A keyring that hangs for a while: the desktop must not wait for it.
+printf '#!/bin/sh\necho "$*" >"%s/keyring-ran"\nexec sleep 3\n' "$t" \
+    >"$t/bin/gnome-keyring-daemon"
+chmod +x "$t/bin/"*
 sed -e "s#/etc/niwoe/niri/config.kdl#$t/etc/config.kdl#g" \
     -e "s#/usr/share/niwoe/niri-config.sums#$t/sums#g" \
     "$root/system/session/niwoe-session" >"$t/session"
@@ -25,7 +29,16 @@ check() {
 cp "$root/system/niri/config.sums" "$t/sums"
 check "the shipped file is listed (run after every change: sha256sum)" \
     grep -qxF "$(sha256sum <"$t/etc/config.kdl" | cut -d' ' -f1)" "$t/sums"
+before=$(date +%s)
 run
+check "niri starts without waiting for the keyring" \
+    [ "$(cat "$t/niri-ran")" = --session -a $(($(date +%s) - before)) -lt 3 ]
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ -e "$t/keyring-ran" ] && break
+    sleep 0.1
+done
+check "the session claims the keyring the login opened" \
+    grep -qx -- "--start --components=secrets" "$t/keyring-ran"
 check "a new user gets the template" cmp -s "$user" "$t/etc/config.kdl"
 echo "// old" >"$user"
 { sha256sum <"$user" | cut -d' ' -f1; cat "$t/sums"; } >"$t/sums.new"

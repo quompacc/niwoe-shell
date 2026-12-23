@@ -10,9 +10,15 @@ Konto, verschlüsselt, Aufbewahrung einstellbar (`docs/datensicherung.md`).
 In der VM gesehen: USB-Platte einrichten, sichern, durchsuchen, alles
 zurückholen, Platte abziehen (Meldung) und wieder anstecken (läuft binnen
 einer Minute weiter), SMB-Freigabe als Ziel, fremde restic-Sicherung
-übernehmen. Noch nicht: eine Freigabe nach dem Neustart mit dem Passwort aus
-dem Schlüsselbund öffnen, Drucken des Schlüssels auf Papier, echte Hardware,
-große Datenmengen. Neue Abhängigkeiten von `niwoe-desktop`: restic, fuse.
+übernehmen, Ordner ausnehmen (der persönliche Ordner selbst wird abgelehnt,
+bisher ohne Meldung). Noch nicht: Drucken des Schlüssels auf Papier, echte
+Hardware, große Datenmengen. Neue Abhängigkeiten von `niwoe-desktop`: restic, fuse.
+
+**Dabei gefunden, Fehler bis 0.10.4:** Der Schlüsselbund ging nach zwei
+Minuten wieder zu. Die Anmeldung öffnet ihn (PAM), sein Dienst beendet sich
+aber, wenn ihn die Sitzung nicht abholt. `niwoe-session` tut das jetzt
+(`packaging/test-session.sh` prüft es). Vorher kam beim ersten Programm, das
+später ein gespeichertes Passwort brauchte, die Frage nach dem Passwort.
 
 ## Ruhigerer heller Modus, Leiste als Glas (23.12.2026)
 

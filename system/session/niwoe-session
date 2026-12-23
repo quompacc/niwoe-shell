@@ -61,4 +61,12 @@ export XDG_DATA_DIRS
 mkdir -p "$state_dir"
 # The logs name programs, files and windows: for this user only.
 chmod 700 "$state_dir"
-exec dbus-run-session niri --session >"$state_dir/niri.log" 2>&1
+# The login opened the keyring (pam_gnome_keyring), but its daemon gives up
+# after two minutes unless the session claims it. Then the password would be
+# asked for again, and a network share not come back by itself. In the
+# background: a keyring that hangs must not hold up the desktop.
+exec dbus-run-session sh -c '
+if command -v gnome-keyring-daemon >/dev/null; then
+    (gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 &)
+fi
+exec niri --session' >"$state_dir/niri.log" 2>&1

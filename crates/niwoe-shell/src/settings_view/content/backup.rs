@@ -272,7 +272,7 @@ impl BackupPage<'_> {
         [
             FormRow::new(key, "", None),
             FormRow::new(
-                t!("In the password manager or on paper"),
+                t!("Password manager or paper"),
                 "",
                 Some(two_buttons([
                     ("backup-key-copy", t!("Copy"), false),
