@@ -6,7 +6,7 @@ pub(crate) fn text(s: &str) -> Clip {
 
 pub(crate) fn png(w: u32, h: u32) -> Clip {
     let mut pixmap = Pixmap::new(w, h).unwrap();
-    pixmap.fill(tiny_skia::Color::from_rgba8(40, 160, 90, 255));
+    pixmap.fill(tiny_skia::Color::BLACK);
     Clip::new(vec![(PNG, pixmap.encode_png().unwrap())]).unwrap()
 }
 
