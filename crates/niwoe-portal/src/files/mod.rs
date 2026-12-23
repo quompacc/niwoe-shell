@@ -15,6 +15,7 @@ pub mod preview;
 pub mod previewer;
 pub mod recent;
 pub mod search;
+pub mod shares;
 pub mod thumb;
 pub use niwoe_mime::uri;
 pub mod worker;

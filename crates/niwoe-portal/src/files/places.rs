@@ -19,6 +19,8 @@ pub enum Kind {
     Videos,
     Bookmark,
     Device,
+    /// In the network (`shares.rs`).
+    Share,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -212,7 +214,7 @@ pub fn devices(mountinfo: &str, user: &str) -> Vec<Place> {
 }
 
 /// mountinfo writes space, tab, newline and backslash as `\ooo`.
-fn unescape(field: &str) -> Option<String> {
+pub(super) fn unescape(field: &str) -> Option<String> {
     let bytes = field.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;

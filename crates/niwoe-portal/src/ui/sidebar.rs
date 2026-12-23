@@ -1,5 +1,5 @@
 //! The sidebar (draft boards 01/02): the app that asks, then the places
-//! in groups (Orte, Lesezeichen, Geräte). Rows are laid out when the
+//! in groups (Orte, Lesezeichen, Geräte, Netz). Rows are laid out when the
 //! places arrive or the size changes; drawing only reads them.
 
 use niwoe_i18n::{mark, t, tr};
@@ -37,12 +37,13 @@ pub fn rows(inner: Rect, app: bool, recent: bool, places: &[Place]) -> Vec<Row> 
         y += h + D.nav_gap as f32 * 3.0;
     }
     type Member = fn(Kind) -> bool;
-    let groups: [(&'static str, Member); 3] = [
+    let groups: [(&'static str, Member); 4] = [
         (t!("PLACES"), |k| {
-            !matches!(k, Kind::Bookmark | Kind::Device)
+            !matches!(k, Kind::Bookmark | Kind::Device | Kind::Share)
         }),
         (t!("BOOKMARKS"), |k| k == Kind::Bookmark),
         (t!("DEVICES"), |k| k == Kind::Device),
+        (t!("NETWORK"), |k| k == Kind::Share),
     ];
     let caps_h = line_height(D.caps_size);
     let row_h = D.nav_height as f32;
@@ -87,6 +88,7 @@ fn symbol_of(kind: Kind) -> Symbol {
         Kind::Videos => Symbol::Video,
         Kind::Bookmark => Symbol::Bookmark,
         Kind::Device => Symbol::Disk,
+        Kind::Share => Symbol::NetworkWired,
     }
 }
 
@@ -239,6 +241,7 @@ mod tests {
             place(Kind::Home),
             place(Kind::Documents),
             place(Kind::Device),
+            place(Kind::Share),
         ];
         let rows = rows(inner, true, true, &places);
         let caps: Vec<&str> = rows
@@ -248,7 +251,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(caps, ["ORTE", "GERÄTE"]);
+        assert_eq!(caps, ["ORTE", "GERÄTE", "NETZ"]);
         assert!(matches!(rows[0], Row::App(_)));
         let Row::Place(_, first) = rows[2] else {
             panic!()

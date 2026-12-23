@@ -528,7 +528,10 @@ impl State {
             .or_else(|_| std::env::var("LOGNAME"))
             .unwrap_or_default();
         let mountinfo = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
-        places::read(&home, &config, &user, &mountinfo)
+        let mut places = places::read(&home, &config, &user, &mountinfo);
+        let gvfs = std::env::var_os("XDG_RUNTIME_DIR").map(|dir| PathBuf::from(dir).join("gvfs"));
+        places.extend(super::shares::read(&mountinfo, gvfs.as_deref()));
+        places
     }
 
     fn app(&mut self, app_id: &str, theme: &Arc<str>, size: u32) -> Option<App> {

@@ -20,6 +20,13 @@ aber, wenn ihn die Sitzung nicht abholt. `niwoe-session` tut das jetzt
 (`packaging/test-session.sh` prüft es). Vorher kam beim ersten Programm, das
 später ein gespeichertes Passwort brauchte, die Frage nach dem Passwort.
 
+**Auf dem Rechner des Nutzers aufgefallen, behoben, noch nicht
+veröffentlicht:** Der eigene Dateidialog zeigte keine Netzwerkfreigaben (jetzt
+Gruppe „Netz“, `files/shares.rs`, Handys unter „Geräte“), und „Es gibt schon
+eine Sicherung“ fand in einer Freigabe nichts, was tiefer als eine Ebene lag.
+Die Suche fand die Sicherung auf dem NAS des Nutzers in 0,3 s; der Dialog ist
+noch nicht in der VM gesehen. Offen: Einfügen (Strg+V) im Pfadfeld des Dialogs.
+
 ## Ruhigerer heller Modus, Leiste als Glas (23.12.2026)
 
 Der Nutzer fand den hellen Modus „extrem grell“, den blauen Arbeitsbereich

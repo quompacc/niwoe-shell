@@ -347,7 +347,6 @@ Image {w} × {h}	Bild {w} × {h}
 In the folder “{name}”, beside your files	Im Ordner „{name}“, neben deinen Dateien
 In the network	Im Netz
 In the panel, from left to right	In der Leiste, von links nach rechts
-Password manager or paper	Passwortmanager oder Papier
 In the store	Im Store
 Ins	Einfg
 Install	Installieren
@@ -491,6 +490,7 @@ Music	Musik
 Music folder	Ordner Musik
 Mute	Stumm
 Mute microphone	Mikrofon stumm
+NETWORK	NETZ
 NIWOE catches up on missed backups.	Verpasste Sicherungen holt NIWOE nach.
 NIWOE default	Vorgabe von NIWOE
 NIWOE repository	NIWOE-Paketquelle
@@ -651,6 +651,7 @@ Pair	Koppeln
 Paired	Gekoppelt
 Panel	Leiste
 Password	Passwort
+Password manager or paper	Passwortmanager oder Papier
 Password required	Passwort erforderlich
 Passwords saved by programs	Von Programmen gespeicherte Passwörter
 Paste	Einfügen

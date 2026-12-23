@@ -384,6 +384,20 @@ pub fn repositories(folder: &Path) -> Vec<PathBuf> {
     if found.is_empty() {
         found = inside(folder.to_path_buf());
     }
+    if found.is_empty() {
+        // `Backups/computer` in a share that was chosen as a whole. Folders
+        // only, and not without end: each one is a question to the server.
+        found = std::fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|entry| !entry.file_name().as_bytes().starts_with(b"."))
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .take(200)
+            .flat_map(|entry| inside(entry.path()))
+            .collect();
+        found.sort();
+    }
     found
 }
 
@@ -472,5 +486,22 @@ mod tests {
             "Archiv"
         );
         assert_eq!(link_name("Mein Grün_1"), r"Mein\x20Grün_1");
+    }
+
+    #[test]
+    fn a_backup_deeper_in_a_share_is_found() {
+        let share = std::env::temp_dir().join(format!("niwoe-deeper-{}", std::process::id()));
+        let repo = share.join("Backups/computer");
+        std::fs::create_dir_all(repo.join("keys")).unwrap();
+        std::fs::create_dir_all(share.join("Bilder/2026/keys")).unwrap();
+        std::fs::write(repo.join("config"), b"x").unwrap();
+        assert_eq!(repositories(&share), std::slice::from_ref(&repo));
+        assert_eq!(
+            repositories(&share.join("Backups")),
+            std::slice::from_ref(&repo)
+        );
+        assert_eq!(repositories(&repo), std::slice::from_ref(&repo));
+        assert!(repositories(&share.join("Bilder")).is_empty());
+        std::fs::remove_dir_all(&share).unwrap();
     }
 }
