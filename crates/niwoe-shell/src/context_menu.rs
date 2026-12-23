@@ -47,15 +47,18 @@ fn theme_accent_hover(theme_config: &ThemeConfig) -> niwoe_ui::style::Color {
     ui_color(niwoe_tokens::Interaction::DEFAULT.accent_hover(theme_config.colors.accent))
 }
 
+/// The menu's own background, for one that does not lie on glass: what is
+/// below must not show through.
 fn paint_menu_background(
     canvas: &mut tiny_skia::PixmapMut<'_>,
     path: &tiny_skia::Path,
-    theme_config: &ThemeConfig,
     pal: niwoe_ui::style::Palette,
 ) {
-    if !is_glass_menu(theme_config) {
-        paint_fill(canvas, path, pal.surface_alt);
-    }
+    let solid = niwoe_ui::style::Color {
+        a: u8::MAX,
+        ..pal.surface_alt
+    };
+    paint_fill(canvas, path, solid);
     paint_border(canvas, path, pal.border, 1.0);
 }
 

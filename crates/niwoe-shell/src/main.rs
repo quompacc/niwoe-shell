@@ -60,6 +60,8 @@ mod settings_refresh;
 mod settings_view;
 mod shortcuts;
 mod spawn;
+mod start_menu;
+mod start_view;
 mod status_notifier;
 mod status_notifier_icon;
 mod status_notifier_popup;

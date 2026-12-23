@@ -79,6 +79,7 @@ NiwoeShell {
             search_query: String::new(),
             hub_search_active: false,
             hub_hardware: None,
+            start: Default::default(),
             window_picker: None,
         },
         tray: super::shell::Tray {

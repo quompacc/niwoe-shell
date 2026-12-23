@@ -48,6 +48,8 @@ pub(crate) struct HubInput<'a> {
     pub store_note: &'a str,
     /// The list is the clipboard history.
     pub clipboard: Option<&'a crate::clipboard::History>,
+    /// The compact layout: at rest the start menu.
+    pub start: Option<crate::start_view::Input<'a>>,
 }
 
 /// Where everything sits on the card at rest.
@@ -259,6 +261,7 @@ pub(crate) fn draw_hub(
     };
     let radius =
         crate::ui::tokens::surface_radius_from_config(config, niwoe_config::ThemeSurface::Launcher);
+    let radius = crate::bar_place::hub_radius(radius);
     crate::glass_card::paint_glass(
         &mut pm,
         area,
@@ -270,6 +273,8 @@ pub(crate) fn draw_hub(
     draw_search_field(&mut pm, l.search, input, &ink);
     if input.searching {
         search::draw_results(&mut pm, width, height, input, &ink);
+    } else if let Some(start) = &input.start {
+        crate::start_view::draw(&mut pm, (width, height), start, &ink);
     } else {
         draw_rest(&mut pm, &l, input, &ink);
     }
@@ -298,7 +303,14 @@ fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, i
     } else {
         t!("Search apps, windows and settings")
     };
-    crate::glass_kit::search_pill(pm, rect, ink, input.query, placeholder, hint);
+    crate::glass_kit::search_pill(
+        pm,
+        (rect, crate::bar_place::compact()),
+        ink,
+        input.query,
+        placeholder,
+        hint,
+    );
 }
 
 /// One program tile: icon above, name below.
@@ -576,6 +588,7 @@ mod device;
 #[path = "hub_view/order.rs"]
 mod order;
 pub(crate) use order::RestOrder;
+pub(crate) use rows::draw_app_icon;
 #[path = "hub_view/rows.rs"]
 mod rows;
 use rows::*;

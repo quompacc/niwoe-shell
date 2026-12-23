@@ -22,7 +22,7 @@ impl NiwoeShell {
         self.change_output(qh, output_index, |setup| setup.mode = Some(wanted));
     }
 
-    fn dispatch_power_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
+    pub(crate) fn dispatch_power_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         let id = match action {
             WidgetAction::PowerOff => "power-off",
             WidgetAction::PowerRestart => "power-restart",

@@ -63,8 +63,12 @@ impl NiwoeShell {
                 .position(|r| r.target == target)
                 .or_else(|| (!rows.is_empty()).then_some(0))
         } else {
-            (0..self.hub_rest_order().len())
-                .find(|&i| self.rest_target(i).as_ref() == Some(&target))
+            let stops = if self.start_visible() {
+                self.start_stops()
+            } else {
+                self.hub_rest_order().len()
+            };
+            (0..stops).find(|&i| self.rest_target(i).as_ref() == Some(&target))
         };
         self.launcher.hub_hovered = None;
     }
@@ -156,6 +160,14 @@ impl NiwoeShell {
                 return;
             }
             Target::Clip(id) => self.choose_clip(qh, id),
+            Target::File(file) => self.open_recent_file(&file),
+            Target::Session(session) => {
+                // It closes the menu itself, or asks for a second click.
+                if let Some((action, _)) = session.action() {
+                    self.dispatch_power_action(qh, action);
+                }
+                return;
+            }
             Target::ClipClear => {
                 self.clear_clips();
                 self.draw_launcher(qh, RepaintReason::Pointer);
@@ -186,6 +198,9 @@ impl NiwoeShell {
         }
         if key == Keysym::F6 {
             return false;
+        }
+        if self.start_key(qh, key) {
+            return true;
         }
         let listing = self.hub_listing();
         match key {
@@ -269,6 +284,9 @@ impl NiwoeShell {
 
     /// The target of a stop at rest.
     fn rest_target(&self, index: usize) -> Option<Target> {
+        if self.start_visible() {
+            return self.start_target(index);
+        }
         self.hub_rest_order()
             .target(index, &self.compositor.windows)
     }
@@ -285,6 +303,10 @@ impl NiwoeShell {
             return false;
         }
         let (x, y) = (pos.0 as i32, pos.1 as i32);
+        if self.start_visible() {
+            self.start_pointer(qh, event, (x, y));
+            return true;
+        }
         let listing = self.hub_listing();
         let hit = |shell: &Self| -> Option<(Option<usize>, Target)> {
             if listing {

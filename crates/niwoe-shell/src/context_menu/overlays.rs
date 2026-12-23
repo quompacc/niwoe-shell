@@ -34,7 +34,7 @@ fn draw_overlay_with_background(
         return;
     };
     if draw_background {
-        paint_menu_background(&mut pm.as_mut(), &bg_path, theme_config, pal);
+        paint_menu_background(&mut pm.as_mut(), &bg_path, pal);
     }
 
     // Separator before last item
@@ -210,7 +210,7 @@ fn draw_submenu_overlay(
         return;
     };
     if draw_background {
-        paint_menu_background(&mut pm.as_mut(), &bg_path, theme_config, pal);
+        paint_menu_background(&mut pm.as_mut(), &bg_path, pal);
     }
 
     for (i, (label, _)) in items.iter().enumerate() {

@@ -140,7 +140,7 @@ pub(crate) fn page_head(
     } else {
         t!("Esc clears")
     };
-    search_pill(pm, pill, ink, query, placeholder, hint);
+    search_pill(pm, (pill, false), ink, query, placeholder, hint);
     let place_row = Rect {
         x: back.x,
         y: back.y + back.height + c.header_gap,
@@ -234,7 +234,7 @@ pub(crate) fn upper<'a>(text: &'a str, buf: &'a mut [u8]) -> &'a str {
 /// anywhere searches), a still caret after the query, a hint on the right.
 pub(crate) fn search_pill(
     pm: &mut PixmapMut<'_>,
-    rect: Rect,
+    (rect, square): (Rect, bool),
     ink: &Ink,
     query: &str,
     placeholder: &str,
@@ -245,7 +245,7 @@ pub(crate) fn search_pill(
     // The Hub's query size (approved round 4): a point above body text.
     let size = Typography::DEFAULT.body_size as f32 + 1.0;
     let gap = niwoe_tokens::Spacing::DEFAULT.md;
-    let radius = rect.height / 2;
+    let radius = if square { 0 } else { rect.height / 2 };
     fill(pm, rect, ink.fill, radius);
     outline(pm, rect, ink.border, radius, Controls::BORDER as f32);
     let ring = Controls::FOCUS_INSET + Controls::FOCUS_WIDTH;
@@ -259,7 +259,7 @@ pub(crate) fn search_pill(
         pm,
         focus,
         ink.accent,
-        radius + ring,
+        if square { 0 } else { radius + ring },
         Controls::FOCUS_WIDTH as f32,
     );
     let icon = Controls::SYMBOL_SIZE as i32;

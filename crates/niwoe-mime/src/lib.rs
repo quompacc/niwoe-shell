@@ -16,6 +16,8 @@ pub mod db;
 mod edit;
 mod glob;
 mod magic;
+pub mod uri;
+pub mod xbel;
 mod xdg;
 
 pub use apps::{App, DesktopIndex};

@@ -149,7 +149,7 @@ impl NiwoeShell {
         }
     }
 
-    fn pins_changed(&mut self, qh: &QueueHandle<Self>) {
+    pub(crate) fn pins_changed(&mut self, qh: &QueueHandle<Self>) {
         self.save_pinned_apps();
         let pinned = &self.bar.pinned_apps;
         crate::wayland::init::assets::warm_common(&mut self.icon_cache, pinned);
@@ -182,6 +182,7 @@ impl NiwoeShell {
         crate::wayland::render::configure_notification_layer(&self.surfaces.notification.layer);
         crate::niri_settings::sync_appearance(&self.theme);
         self.warm_task_icons();
+        self.open_start_menu();
         // The bar's glass is measured where the bar is.
         self.request_wallpaper();
         self.draw_panel(qh, RepaintReason::Pointer);

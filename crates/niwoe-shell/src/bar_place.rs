@@ -50,6 +50,16 @@ pub(crate) fn with_layout<T>(layout: DesktopLayout, body: impl FnOnce() -> T) ->
     result
 }
 
+/// The corners of the card on the bar's button: the start menu stands
+/// square on the taskbar, the Hub and every settings card are `round`.
+pub(crate) fn hub_radius(round: i32) -> i32 {
+    if compact() {
+        0
+    } else {
+        round
+    }
+}
+
 /// Height of the bar's surface, shadow included.
 pub(crate) fn surface_height() -> u32 {
     if compact() {

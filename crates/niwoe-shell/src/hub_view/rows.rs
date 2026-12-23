@@ -3,7 +3,7 @@
 use super::*;
 
 /// A themed program icon centered in `rect`, or `fallback` as a symbol.
-pub(super) fn draw_app_icon(
+pub(crate) fn draw_app_icon(
     pm: &mut PixmapMut<'_>,
     icons: &crate::icons::IconCache,
     name: Option<&str>,

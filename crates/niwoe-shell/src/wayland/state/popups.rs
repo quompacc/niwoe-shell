@@ -65,6 +65,7 @@ impl NiwoeShell {
             // without ever blocking the open (LAUNCH-2). The cached list renders
             // now; the fresh one swaps in within a tick.
             self.request_launcher_apps_refresh();
+            self.open_start_menu();
             // Fullscreen layer surface, transparent except for the launcher card.
             // This gives the software shadow space to render around the card
             // without moving the visible launcher away from the panel.

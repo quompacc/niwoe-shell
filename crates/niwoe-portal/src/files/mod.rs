@@ -16,7 +16,7 @@ pub mod previewer;
 pub mod recent;
 pub mod search;
 pub mod thumb;
-pub mod uri;
+pub use niwoe_mime::uri;
 pub mod worker;
 pub mod xbel;
 

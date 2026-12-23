@@ -7,6 +7,8 @@ impl NiwoeShell {
         let (width, height) = self.launcher_fitted_size();
         if self.control_center_visible() {
             niwoe_tokens::ControlCenter::DEFAULT.canvas_size(width, height)
+        } else if crate::bar_place::compact() {
+            niwoe_tokens::StartMenu::DEFAULT.canvas_size(width, height)
         } else {
             niwoe_tokens::Hub::DEFAULT.canvas_size(width, height)
         }
@@ -157,6 +159,11 @@ impl NiwoeShell {
             &self.theme,
             niwoe_config::ThemeSurface::Launcher,
         );
+        let launcher_radius = if control_center_visible {
+            launcher_radius
+        } else {
+            crate::bar_place::hub_radius(launcher_radius)
+        };
         round_buffer_corners(&mut content, lw, lh, launcher_radius);
         Some(LauncherCard {
             pixels: content,
@@ -249,6 +256,7 @@ impl NiwoeShell {
                 shortcuts: self.settings.shortcuts.shown(),
                 store_note: &store_note,
                 clipboard: self.hub.clipboard.then_some(&self.clipboard.history),
+                start: self.start_input(),
             };
             crate::hub_view::draw_hub(content, content_width, content_height, &input, &self.theme);
         }
@@ -291,6 +299,7 @@ impl NiwoeShell {
             );
         }
 
+        self.draw_program_menu(content, content_width, content_height);
         if let Some(picker) = &self.launcher.window_picker {
             crate::window_picker::draw(
                 content,

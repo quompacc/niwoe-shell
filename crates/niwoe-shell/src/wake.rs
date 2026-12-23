@@ -56,6 +56,7 @@ impl crate::wayland::NiwoeShell {
     fn collect_worker_results(&mut self, qh: &wayland_client::QueueHandle<Self>) {
         self.poll_launcher_apps_refresh(qh);
         self.poll_launcher_icons_warm(qh);
+        self.poll_recent_files(qh);
         self.poll_settings_refresh(qh);
         self.poll_deck_mutations(qh);
         self.poll_network_read(qh);

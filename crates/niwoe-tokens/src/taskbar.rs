@@ -1,7 +1,7 @@
 //! The flat taskbar of the compact layout (DESIGN.md, "Kompakt"): edge to
 //! edge at the bottom, square, programs as symbols only.
 
-use crate::{ControlCenter, Launcher};
+use crate::{ControlCenter, StartMenu};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Taskbar {
@@ -48,19 +48,16 @@ impl Taskbar {
         drag_threshold: 8,
     };
 
-    /// The Hub on a `width` x `height` monitor: in the corner above its
-    /// button. x, y, w, h.
+    /// The start menu on a `width` x `height` monitor: in the corner, right
+    /// on its button. x, y, w, h.
     pub fn hub_rect(self, width: u32, height: u32) -> (i32, i32, u32, u32) {
-        let (room_w, room_h) = self.room(width, height);
-        let w = Launcher::HUB.width.min(room_w);
-        let h = Launcher::HUB.height.min(room_h);
-        let y = (height as i32 - self.height - self.card_gap - h).max(0);
-        (
-            self.card_gap.min(width as i32 - 1).max(0),
-            y,
-            w as u32,
-            h as u32,
-        )
+        let w = StartMenu::DEFAULT.width.min(width as i32).max(1);
+        let h = StartMenu::DEFAULT
+            .height
+            .min(height as i32 - self.height)
+            .max(1);
+        let y = (height as i32 - self.height - h).max(0);
+        (0, y, w as u32, h as u32)
     }
 
     /// The settings and the store: in the middle of the room above the bar.
@@ -96,11 +93,14 @@ mod tests {
     fn cards_stay_on_the_monitor_and_above_the_bar() {
         let t = Taskbar::DEFAULT;
         for (w, h) in [(1280, 720), (1280, 800), (1920, 1080), (3840, 2160)] {
-            for (x, y, cw, ch) in [t.hub_rect(w, h), t.settings_rect(w, h)] {
-                assert!(x >= t.card_gap && y >= t.card_gap, "{w}x{h}");
-                assert!(x + cw as i32 + t.card_gap <= w as i32);
-                assert!(y + ch as i32 + t.card_gap <= h as i32 - t.height);
-            }
+            let (x, y, cw, ch) = t.settings_rect(w, h);
+            assert!(x >= t.card_gap && y >= t.card_gap, "{w}x{h}");
+            assert!(x + cw as i32 + t.card_gap <= w as i32);
+            assert!(y + ch as i32 + t.card_gap <= h as i32 - t.height);
+            // The start menu stands on the bar, in the corner.
+            let (x, y, cw, ch) = t.hub_rect(w, h);
+            assert!(x == 0 && y >= 0 && cw <= w, "{w}x{h}");
+            assert_eq!(y + ch as i32, h as i32 - t.height);
         }
         let (x, y, w, h) = t.hub_rect(0, 0);
         assert!(x >= 0 && y >= 0 && w >= 1 && h >= 1);

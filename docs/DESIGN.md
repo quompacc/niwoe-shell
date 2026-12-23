@@ -93,10 +93,12 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
 klassische dunkle Satz `breeze_cursors`, in beiden Modi, Größe 24. Gilt
 überall gleich: niri (`generated/cursor.kdl`, daraus `XCURSOR_THEME` für
 alle Programme), Shell-Ebenen und Sperre (niri zeichnet den Zeiger), Login
-(`greeter.kdl`), GTK (gsettings-Keyfile), Qt und kitty (`XCURSOR_*`). Ist
-das Thema nicht installiert, nimmt die Shell beim Schreiben Adwaita
-(`cursor::installed_or_fallback`); der Login zeigt dann niris eigenen
-Zeiger. Die helle Variante `Breeze_Light` ist wählbar, wechselt aber nicht
+(`greeter.kdl`), GTK (gsettings-Keyfile), Qt und kitty (`XCURSOR_*`). Die
+Dateien bringt das eigene Paket `niwoe-cursors` unter den Namen
+`NIWOE_Breeze` und `NIWOE_Breeze_Light`, damit KDEs `breeze-qt6` daneben
+Platz hat. Fehlt das gewählte Thema, nimmt die Shell beim Schreiben erst
+`NIWOE_Breeze`, dann Adwaita (`cursor::installed_or_fallback`). Die helle
+Variante ist wählbar, wechselt aber nicht
 von selbst mit dem Modus.
 - Sans-Größen 12 / 14 / 18 / 28.
 - Serif nur für große Überschriften. Das UI muss auch ohne Serif vollständig
@@ -259,8 +261,16 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
   Schließen.
 - Fenster ohne Abstand, Rundung und Schatten; ihre Kante liegt innen, 1 px,
   im Akzent beim aktiven. Freie Fenster behalten den Schatten.
-- Menüs, Hub und Meldungen sitzen 8 px über der Leiste an ihrem Knopf.
+- Beim Zeigen steht der Programmname über dem Symbol; angeheftete sortiert
+  man durch Ziehen.
+- Menüs und Meldungen sitzen 8 px über der Leiste an ihrem Knopf.
   Wo etwas hängt, entscheidet nur `bar_place.rs`.
+- Startmenü statt Hub: 720 × 684 px, eckig, ohne Abstand in der Ecke auf der
+  Leiste. Links alle Programme nach Buchstaben, rechts die angehefteten,
+  zuletzt verwendete Dateien und der Store, unten Name, Einstellungen und
+  Sitzung. Abmelden, Bereitschaft, Neustart und Ausschalten fragen mit einem
+  zweiten Klick nach. Suchen zeigt die Trefferliste des Hubs. Maße:
+  `niwoe-tokens::StartMenu`.
 
 ## Benachrichtigungen
 

@@ -21,9 +21,26 @@ Statusmenü, Benachrichtigungen, Hub, Suche, Einstellungen, hoher Kontrast,
 **Nicht geprüft:** echte Hardware, mehrere Monitore, gebrochene Skalierung,
 Menüs von Tray-Programmen, Flathub-Programme in der Leiste.
 
-**Fehlt noch:** Programmname beim Zeigen auf ein Symbol, Sortieren durch
-Ziehen. Danach nach Freigabe: Startmenü, dann freie Fenster mit Minimieren
-(niri 26.04 kennt es nicht; Versuch über einen verborgenen Arbeitsbereich).
+**Schritt 2 (nicht veröffentlicht):** Programmname beim Zeigen, Sortieren der
+angehefteten durch Ziehen.
+
+**Schritt 3, Startmenü (nicht veröffentlicht):** ersetzt im Aufbau „Kompakt“
+den Hub in Ruhe; suchen, „Alle Fenster“ und Einstellungen bleiben der Hub.
+Code: `start_menu.rs` (Inhalt, Tastaturwege), `start_view.rs` (Bild und
+Treffer), `wayland/start_menu.rs`. Der Leser von `recently-used.xbel` liegt
+jetzt in `niwoe-mime`. In der VM gesehen: dunkel, hell mit 150 %, Tastatur,
+Suche, Rechtsklick mit Anheften, Nachfrage bei „Neu starten“. Nicht
+geprüft: Mausrad, eine Datei öffnen, hoher Kontrast, kleiner Bildschirm,
+echte Hardware.
+
+**Fehlt noch:** freie Fenster mit Minimieren (niri 26.04 kennt es nicht;
+Versuch über einen verborgenen Arbeitsbereich).
+
+**Mauszeiger (nicht veröffentlicht):** Der Breeze-Zeiger fehlte auf jeder
+Neuinstallation, zu sehen war Adwaita. Neues Paket `niwoe-cursors`, Teil von
+`niwoe-desktop` und damit der nächsten ISO. Lizenz geklärt: GPL-2.0-or-later,
+der Lizenztext liegt in KDEs Quelle direkt bei den Zeigern. In der VM aus dem
+Paket gesehen; Login und fertige ISO noch nicht.
 
 Nebenbei behoben: Angeheftete Programme verloren beim Speichern ihre
 Argumente (Flathub-Programme starteten nach einem Neustart nicht), und wer
@@ -1948,6 +1965,9 @@ libutf8proc, libutempter). Das unbenutzte Skript
 `*.vor-kitty-standard`.
 
 ## Zeiger: Breeze (20.12.2026)
+
+**Seit 23.12.2026 erledigt:** Paket `niwoe-cursors`, siehe oben. Das hier
+beschreibt den Weg dahin.
 
 Entscheidung des Nutzers vom 20.12.2026: Breeze wird der Zeiger von NIWOE
 (DESIGN.md, „Zeiger“). Standard ist `breeze_cursors` (niwoe-config,

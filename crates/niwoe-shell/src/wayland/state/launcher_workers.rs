@@ -118,6 +118,7 @@ impl NiwoeShell {
             Ok(apps) => {
                 self.launcher.apps_rx = None;
                 self.launcher.state.apps = apps;
+                self.list_start_programs();
                 // The store knows which programs have a desktop entry.
                 self.store.stale = true;
                 self.store.rebuild(&self.launcher.state.apps);

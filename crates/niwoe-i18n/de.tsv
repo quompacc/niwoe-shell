@@ -723,6 +723,7 @@ Restoring …	Wird wiederhergestellt …
 Results	Treffer
 Right	Rechts
 Right click on a program in the taskbar: pin, unpin, close.	Rechtsklick auf ein Programm in der Leiste: anheften, lösen, schließen.
+Right click on a program pins it here.	Rechtsklick auf ein Programm heftet es hier an.
 Right mouse button	Rechte Maustaste
 Rotation	Drehung
 Run command	Befehl ausführen
@@ -854,6 +855,7 @@ Status unknown	Status unbekannt
 Stop	Stopp
 Stop playback	Wiedergabe stoppen
 Store	Store
+Store: find new apps	Store: neue Programme finden
 Sun	So
 Sunday	Sonntag
 Super + Alt + Plus enlarges a still picture. Wheel: size, Esc: end.	Super + Alt + Plus vergrößert ein angehaltenes Bild. Rad: Größe, Esc: Ende.

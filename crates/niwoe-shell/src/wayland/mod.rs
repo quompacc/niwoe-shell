@@ -14,6 +14,7 @@ mod render;
 mod screens;
 mod shared_popup;
 mod shell;
+mod start_menu;
 mod state;
 mod tick;
 mod time;

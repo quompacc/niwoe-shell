@@ -40,6 +40,10 @@ pub(crate) enum Target {
     Clip(u64),
     ClipClear,
     ClipSwitch,
+    /// A file used lately (start menu).
+    File(std::path::PathBuf),
+    /// Lock, log out, switch off … (start menu).
+    Session(crate::start_menu::Session),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

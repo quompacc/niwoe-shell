@@ -233,6 +233,7 @@ fn hub_draws_rest_and_search() {
             shortcuts: &[],
             store_note: "Neue Programme entdecken",
             clipboard: None,
+            start: None,
         };
         let mut canvas = vec![0; (W * HT * 4) as usize];
         draw_hub(&mut canvas, W, HT, &input, &config);
@@ -306,6 +307,7 @@ fn hub_draws_shortcut_results_and_links() {
                 shortcuts: &shortcuts,
                 store_note: "3 Aktualisierungen bereit",
                 clipboard: None,
+                start: None,
             };
             let mut canvas = vec![0; (W * HT * 4) as usize];
             draw_hub(&mut canvas, W, HT, &input, &config);
@@ -366,6 +368,7 @@ fn hub_draws_the_store_card_in_every_state() {
                         "Neue Programme entdecken"
                     },
                     clipboard: None,
+                    start: None,
                 };
                 let mut canvas = vec![0; (W * HT * 4) as usize];
                 draw_hub(&mut canvas, W, HT, &input, &config);
@@ -423,6 +426,7 @@ fn hub_draws_the_clipboard_history() {
             shortcuts: &[],
             store_note: "",
             clipboard: Some(&history),
+            start: None,
         };
         let mut canvas = vec![0; (W * HT * 4) as usize];
         draw_hub(&mut canvas, W, HT, &input, &config);

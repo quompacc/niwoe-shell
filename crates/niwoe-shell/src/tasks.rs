@@ -146,14 +146,19 @@ fn task_of(window: &WindowInfo, app: Option<&DesktopApp>) -> Task {
     Task::new(
         app.name.clone(),
         app.icon_name.clone().or_else(|| window.app_id.clone()),
-        Some(PinnedApp {
-            label: app.name.clone(),
-            program: app.program.clone(),
-            args: app.args.clone(),
-            terminal: app.terminal,
-            icon_name: app.icon_name.clone(),
-        }),
+        Some(pin_of(app)),
     )
+}
+
+/// The program as a pinned one.
+pub(crate) fn pin_of(app: &DesktopApp) -> PinnedApp {
+    PinnedApp {
+        label: app.name.clone(),
+        program: app.program.clone(),
+        args: app.args.clone(),
+        terminal: app.terminal,
+        icon_name: app.icon_name.clone(),
+    }
 }
 
 fn base(program: &str) -> &str {
@@ -164,7 +169,7 @@ fn base(program: &str) -> &str {
 }
 
 /// Programs from Flathub all start with `flatpak`: there the rest counts.
-fn same_program(pin: &PinnedApp, program: &str, args: &[String]) -> bool {
+pub(crate) fn same_program(pin: &PinnedApp, program: &str, args: &[String]) -> bool {
     base(&pin.program) == base(program) && (base(program) != "flatpak" || pin.args == args)
 }
 
