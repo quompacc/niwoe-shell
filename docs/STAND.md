@@ -23,7 +23,8 @@ Drei Prüfläufe über alles Neue seit `322b24c` (nur lesend) und ein Abgleich
 der Void-Pakete mit Debians Lückenliste. Kein Weg zu root und keine Umgehung
 der Sperre in unserem Code gefunden.
 
-Behoben (Zweig `sicherheit`, Tests grün, noch nicht in der VM gesehen):
+Behoben in 0.10.4 (Sperre mit 150 % auf 2048×1152 in der VM: vorher rot und ausgesperrt,
+jetzt in Ordnung; Verlauf leeren und Flathub-Seite dort gesehen):
 - Sperre: Bei 125/150 % Text konnte die Fläche einen Pixel zu groß werden
   (z. B. 3440 breit); niri beendet die Sperre dann, und niemand kann mehr
   entsperren. Sie hat jetzt genau die verlangte Größe.
