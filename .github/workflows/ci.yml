@@ -5,13 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 # Baut und testet auf der Zielplattform: Void Linux, glibc, x86_64.
 # Systempakete nur aus den offiziellen Void-Repos; rustup ist selbst ein
 # Void-Paket und holt die Toolchain laut rust-toolchain.toml.
 jobs:
   check:
     runs-on: ubuntu-latest
-    container: ghcr.io/void-linux/void-glibc-full:latest
+    container: ghcr.io/void-linux/void-glibc-full@sha256:da376065e7659b4c4a132ed0d256b531976e46827cb329ec575c199133b01272
     env:
       CARGO_TERM_COLOR: always
     steps:
@@ -25,7 +28,7 @@ jobs:
             wayland-devel libxkbcommon-devel xkeyboard-config \
             freetype-devel fontconfig-devel cargo-deny
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install Rust toolchain
         run: |
@@ -39,7 +42,7 @@ jobs:
           cargo --version
 
       - name: Cache cargo
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cargo/registry

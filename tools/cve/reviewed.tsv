@@ -1,0 +1,188 @@
+# Looked at once, see void_cve.py. open: we have it, Void has no fix yet.
+# unaffected: the affected part is not used in NIWOE, with the reason.
+# CVE	source	verdict	reason
+CVE-2026-136413	AppStream	open	waits for Void
+CVE-2026-136414	AppStream	open	waits for Void
+CVE-2025-11081	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-11082	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-11083	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-11412	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-11413	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-11414	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1147	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1148	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1149	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-11494	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-11495	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1150	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1151	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1152	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1153	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1176	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1178	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1180	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1181	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-1182	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-11839	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-11840	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-3198	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-5244	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-5245	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-69644	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-69645	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-69646	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-69647	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-69648	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-69649	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-69650	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-69651	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-69652	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-7545	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-7546	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2025-8225	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2026-15003	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2026-4647	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2026-6846	binutils	open	build tool, only for the graphics driver module; reads no foreign files
+CVE-2024-0684	coreutils	open	waits for Void
+CVE-2026-118978	cups	open	our package: local denial of service, fixed in 2.4.21
+CVE-2026-145798	djvulibre	open	waits for Void
+CVE-2026-145799	djvulibre	open	waits for Void
+CVE-2026-146832	djvulibre	open	waits for Void
+CVE-2026-149829	djvulibre	open	waits for Void
+CVE-2026-78322	file-roller	open	waits for Void
+CVE-2026-111123	fluidsynth	open	waits for Void
+CVE-2026-58264	fluidsynth	open	waits for Void
+CVE-2026-61714	fluidsynth	open	waits for Void
+CVE-2026-61720	fluidsynth	open	waits for Void
+CVE-2026-61721	fluidsynth	open	waits for Void
+CVE-2026-61722	fluidsynth	open	waits for Void
+CVE-2026-61723	fluidsynth	open	waits for Void
+CVE-2026-5201	gdk-pixbuf	open	IMPORTANT: crafted JPEG, also through thumbnails; no fix in Void yet
+CVE-2026-81893	gdk-pixbuf	open	IMPORTANT: crafted JPEG, also through thumbnails; no fix in Void yet
+CVE-2026-139844	glib	open	waits for Void
+CVE-2026-140124	glib	open	waits for Void
+CVE-2026-86469	glib	open	waits for Void
+CVE-2025-60018	glib-networking	open	waits for Void
+CVE-2025-60019	glib-networking	open	waits for Void
+CVE-2026-10028	glib-networking	open	waits for Void
+CVE-2026-2574	glib-networking	open	waits for Void
+CVE-2025-15281	glibc	open	waits for Void
+CVE-2026-0861	glibc	open	waits for Void
+CVE-2026-0915	glibc	open	waits for Void
+CVE-2026-100290	glibc	open	waits for Void
+CVE-2026-115819	glibc	open	waits for Void
+CVE-2026-121757	glibc	open	waits for Void
+CVE-2026-121758	glibc	open	waits for Void
+CVE-2026-124024	glibc	open	waits for Void
+CVE-2026-126765	glibc	open	waits for Void
+CVE-2026-136270	glibc	open	IMPORTANT: local rise to root through setuid programs; no fix in Void yet
+CVE-2026-145112	glibc	open	waits for Void
+CVE-2026-146838	glibc	open	waits for Void
+CVE-2026-148716	glibc	open	waits for Void
+CVE-2026-18374	glibc	open	waits for Void
+CVE-2026-19499	glibc	open	waits for Void
+CVE-2026-19542	glibc	open	waits for Void
+CVE-2026-4046	glibc	open	waits for Void
+CVE-2026-4437	glibc	open	waits for Void
+CVE-2026-4438	glibc	open	waits for Void
+CVE-2026-5435	glibc	open	waits for Void
+CVE-2026-5450	glibc	open	waits for Void
+CVE-2026-5928	glibc	open	waits for Void
+CVE-2026-6238	glibc	open	waits for Void
+CVE-2026-6368	glibc	open	waits for Void
+CVE-2026-6791	glibc	open	waits for Void
+CVE-2026-77117	glibc	open	waits for Void
+CVE-2026-80489	glibc	open	waits for Void
+CVE-2026-84243	glibc	open	waits for Void
+CVE-2026-8674	glibc	open	waits for Void
+CVE-2026-86805	glibc	unaffected	needs fs.protected_hardlinks off; Void has it on
+CVE-2026-89092	glibc	open	waits for Void
+CVE-2026-95818	glibc	open	waits for Void
+CVE-2026-97399	glibc	unaffected	Power8 only
+CVE-2025-4382	grub	open	waits for Void
+CVE-2025-54770	grub	open	waits for Void
+CVE-2025-54771	grub	open	waits for Void
+CVE-2025-61661	grub	open	waits for Void
+CVE-2025-61662	grub	open	waits for Void
+CVE-2025-61663	grub	open	waits for Void
+CVE-2025-61664	grub	open	waits for Void
+CVE-2026-97876	grub	open	waits for Void
+CVE-2026-72693	kbd	unaffected	openvt -u from init is not set up
+CVE-2026-116258	libimobiledevice	open	waits for Void
+CVE-2026-116259	libimobiledevice	open	waits for Void
+CVE-2026-116260	libimobiledevice	open	waits for Void
+CVE-2026-116261	libimobiledevice	open	waits for Void
+CVE-2026-96889	librsvg	open	waits for Void
+CVE-2026-94287	libXpm	open	waits for Void
+CVE-2022-44789	mujs	open	waits for Void
+CVE-2026-110715	mujs	open	waits for Void
+CVE-2026-88362	mujs	open	waits for Void
+CVE-2025-69720	ncurses	open	waits for Void
+CVE-2024-10041	pam	open	waits for Void
+CVE-2024-10963	pam	unaffected	access.conf has no rules, so no host names either
+CVE-2025-6020	pam	unaffected	pam_namespace is not used
+CVE-2026-85498	polkit	open	crash of the helper of one's own login
+CVE-2026-103995	python3	open	waits for Void
+CVE-2026-115559	python3	open	waits for Void
+CVE-2026-115791	python3	open	waits for Void
+CVE-2026-116566	python3	open	waits for Void
+CVE-2026-124249	python3	open	waits for Void
+CVE-2026-16052	python3	open	waits for Void
+CVE-2026-147285	qpdf	open	waits for Void
+CVE-2025-0620	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2025-10230	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2025-9640	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-109411	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-110538	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-120375	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-120378	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-120972	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-125627	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-125628	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-125632	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-125635	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-125636	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-126983	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-135111	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-135112	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-135113	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-135115	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-142144	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-142145	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-142146	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-142147	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-142149	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-151236	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-154252	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-154253	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-154254	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-15779	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-1933	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-2340	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-3012	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-3238	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-4408	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-4480	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-58216	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-58218	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-58221	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-58222	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-58224	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-6949	samba	open	only the client library is installed (gvfs-smb), no server
+CVE-2026-19567	udisks2	open	another local user can detach a loop device
+CVE-2026-13595	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-27456	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-3184	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-53612	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-53613	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-53614	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-53615	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-76642	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-78408	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-78409	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2026-78410	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
+CVE-2023-40889	zbar	open	waits for Void
+CVE-2023-40890	zbar	open	waits for Void
+CVE-2026-121942	zbar	open	waits for Void
+CVE-2026-88371	zbar	open	waits for Void
+CVE-2026-95516	zbar	open	waits for Void

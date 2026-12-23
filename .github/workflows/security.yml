@@ -1,0 +1,33 @@
+name: Security
+
+# Every day, also when nobody pushes: known holes in our Rust crates and in
+# the Void packages NIWOE installs. A red run means something new to look at
+# (tools/cve/reviewed.tsv), and GitHub mails it.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/cve/**", ".github/workflows/security.yml", "deny.toml"]
+
+permissions:
+  contents: read
+
+jobs:
+  crates:
+    runs-on: ubuntu-latest
+    container: ghcr.io/void-linux/void-glibc-full@sha256:da376065e7659b4c4a132ed0d256b531976e46827cb329ec575c199133b01272
+    steps:
+      - run: xbps-install -Syu xbps && xbps-install -y git cargo cargo-deny
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: cargo deny --locked check
+
+  void:
+    runs-on: ubuntu-latest
+    container: ghcr.io/void-linux/void-glibc-full@sha256:da376065e7659b4c4a132ed0d256b531976e46827cb329ec575c199133b01272
+    steps:
+      - run: xbps-install -Syu xbps && xbps-install -y git curl python3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: cd tools/cve && python3 -B test_void_cve.py
+      - run: tools/cve/check.sh
