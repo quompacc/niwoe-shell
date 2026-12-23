@@ -8,7 +8,7 @@ Installer später übernehmen muss.
 
 ## Zuschnitt
 
-Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), sieben Pakete.
+Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), neun Pakete.
 Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 
 | Paket | Inhalt | Abhängigkeiten (außer Bibliotheken) |
@@ -19,7 +19,9 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 | `niwoe-pkgd` | Paketdienst `/usr/libexec/niwoe-pkgd` (755 root, nicht im `PATH`); `/usr/bin/niwoe-rollback`, `/etc/grub.d/42_niwoe_snapshots`, `/etc/kernel.d/post-{install,remove}/60-niwoe-rollback`; `/usr/share/dbus-1/system-services/org.niwoe.Packages1.service`, `/usr/share/dbus-1/system.d/org.niwoe.Packages1.conf`, `/usr/share/polkit-1/actions/org.niwoe.packages.policy` (644) | `dbus polkit xbps` |
 | `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer); `/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.niwoe.service`, `/usr/share/xdg-desktop-portal/portals/niwoe.portal` | `dbus xdg-desktop-portal xdg-desktop-portal-gtk shared-mime-info` |
 | `niwoe-catalog` | Daten des Stores `/usr/share/niwoe/catalog/`: `details.tsv`, `icons/<paket>.svg\|png`, `QUELLEN.md` (erzeugt, siehe „Katalog“), `noarch` | keine |
-| `niwoe-desktop` | Metapaket, keine Dateien | die sechs Pakete in gleicher Version und alles unten unter „Metapaket“ |
+| `niwoe-cursors` | Mauszeiger KDE Breeze, dunkel und hell: `/usr/share/icons/NIWOE_Breeze{,_Light}`, unverändert aus KDEs Freigabe (`packaging/cursors/fetch.sh`, SHA-256 festgelegt), GPL-2.0-or-later, `noarch`, 1,7 MB | keine |
+| `niwoe-repo` | Adresse und öffentlicher Schlüssel des NIWOE-Repos | keine |
+| `niwoe-desktop` | Metapaket, keine Dateien | die acht Pakete in gleicher Version und alles unten unter „Metapaket“ |
 
 Warum so:
 

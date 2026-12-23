@@ -51,6 +51,10 @@ impl Default for GeneralConfig {
 /// 20.12.2026), in both modes.
 pub const DEFAULT_CURSOR_THEME: &str = "breeze_cursors";
 
+/// The same cursor from NIWOE's own package (niwoe-cursors), under a name
+/// that leaves KDE's own package room.
+pub const PACKAGED_CURSOR_THEME: &str = "NIWOE_Breeze";
+
 /// The cursor used when the chosen theme is not installed.
 pub const FALLBACK_CURSOR_THEME: &str = "Adwaita";
 

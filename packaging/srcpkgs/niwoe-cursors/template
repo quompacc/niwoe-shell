@@ -1,0 +1,24 @@
+# Template file for 'niwoe-cursors'
+#
+# The mouse pointer of NIWOE: KDE's Breeze, dark and light, unchanged from
+# KDE's release (packaging/cursors/fetch.sh, run by packaging/build.sh).
+# Void has them only in breeze-qt6, together with much of KDE. They get
+# folder names of their own, so that package can still be installed.
+pkgname=niwoe-cursors
+version=0.9.0
+revision=1
+archs=noarch
+short_desc="NIWOE mouse pointer: KDE Breeze, dark and light"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-2.0-or-later"
+homepage="https://invent.kde.org/plasma/breeze"
+
+do_install() {
+	vmkdir usr/share/icons
+	vcopy cursors/Breeze/Breeze usr/share/icons/NIWOE_Breeze
+	vcopy cursors/Breeze_Light/Breeze_Light usr/share/icons/NIWOE_Breeze_Light
+	vlicense cursors/Breeze/COPYING
+	vlicense cursors/Breeze/COPYING-ICONS
+	vdoc cursors/Breeze/AUTHORS
+	vdoc cursors/SOURCE
+}

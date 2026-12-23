@@ -22,7 +22,7 @@ serve() {
     sleep 0.5
     echo "repository=http://127.0.0.1:$2" >/etc/xbps.d/90-niwoe.conf
     rm -f /var/cache/xbps/niwoe-*
-    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-catalog niwoe-repo >/dev/null 2>&1
+    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-catalog niwoe-cursors niwoe-repo >/dev/null 2>&1
 }
 
 echo "== Setup (Void packages only, as on a fresh system)"
@@ -51,7 +51,7 @@ echo "     $(grep -c ' install ' /tmp/dry.out) packages would be installed"
 echo "== Install"
 xbps-install -y niwoe-desktop >/tmp/install.out 2>&1
 check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed successfully" /tmp/install.out
-for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog niwoe-repo; do
+for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog niwoe-cursors niwoe-repo; do
     check "$p installed" xbps-query "$p"
 done
 check "RSA signatures verified" grep -q "verifying RSA signature" /tmp/install.out
@@ -74,7 +74,7 @@ check "PipeWire starts WirePlumber (link resolves)" test -f /etc/pipewire/pipewi
 check "PipeWire starts the Pulse server (link resolves)" test -f /etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
 check "greetd config untouched" sh -c 'xbps-pkgdb greetd'
 check "every NIWOE file has exactly one owner" sh -c '
-    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog niwoe-repo; do
+    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog niwoe-cursors niwoe-repo; do
         xbps-query -f $p | sed "s/ -> .*//" | while read -r f; do
             n=$(xbps-query -o "$f" | wc -l)
             [ "$n" = 1 ] || { echo "$f: $n owners"; exit 1; }
@@ -111,6 +111,7 @@ check "boot menu entries for snapshots: grub.d file and kernel hooks, silent wit
         test -x /etc/kernel.d/$d/60-niwoe-rollback || exit 1
         [ -z "$(/etc/kernel.d/$d/60-niwoe-rollback 2>&1)" ] || exit 1
     done'
+check "Breeze mouse pointers" sh -c 'for t in NIWOE_Breeze NIWOE_Breeze_Light; do test -s /usr/share/icons/$t/cursors/default || exit 1; done'
 check "niwoe-repo owns the trusted key" sh -c "xbps-query -o '/var/db/xbps/keys/$fp.plist' | grep -q ^niwoe-repo- &&
     cmp /srv/niwoe-repo.plist '/var/db/xbps/keys/$fp.plist'"
 check "niwoe-repo adds one https repository" sh -c 'test "$(grep -c ^repository=https:// /usr/share/xbps.d/20-niwoe.conf)" = 1'
@@ -153,7 +154,7 @@ sed -i '/local change/d' /etc/niwoe/niri/config.kdl
 
 echo "== Removal"
 xbps-remove -Ry niwoe-desktop >/tmp/remove.out 2>&1
-check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot && ! xbps-query niwoe-pkgd && ! xbps-query niwoe-catalog && ! xbps-query niwoe-repo'
+check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot && ! xbps-query niwoe-pkgd && ! xbps-query niwoe-catalog && ! xbps-query niwoe-cursors && ! xbps-query niwoe-repo'
 find / -xdev \( -path /proc -o -path /sys -o -path /srv -o -path /var/cache/xbps -o -path /etc/xbps.d \
     -o -path /var/db/xbps \) -prune -o -name '*niwoe*' -print >/tmp/left.out
 check "nothing named niwoe left" test ! -s /tmp/left.out

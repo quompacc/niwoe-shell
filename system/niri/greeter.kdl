@@ -32,10 +32,10 @@ include optional=true "keyboard.kdl"
 // `video=`), or the hand-over from the splash jumps.
 include optional=true "outputs.kdl"
 
-// NIWOE's cursor, as in the session (DESIGN.md, "Zeiger"). Without the
-// Breeze cursor files niri draws its built-in cursor.
+// NIWOE's cursor, as in the session (DESIGN.md, "Zeiger"). From
+// the package niwoe-cursors; without it niri draws its built-in cursor.
 cursor {
-    xcursor-theme "breeze_cursors"
+    xcursor-theme "NIWOE_Breeze"
     xcursor-size 24
 }
 

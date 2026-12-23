@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use niwoe_config::{CursorConfig, NiwoeConfig, FALLBACK_CURSOR_THEME};
+use niwoe_config::{CursorConfig, NiwoeConfig, FALLBACK_CURSOR_THEME, PACKAGED_CURSOR_THEME};
 
 pub(crate) mod preview;
 
@@ -47,7 +47,8 @@ pub fn current_cursor_theme() -> String {
 }
 
 /// The theme to hand to niri and the toolkits: `chosen` when it is
-/// installed, else [`FALLBACK_CURSOR_THEME`] when that is. Looks at the
+/// installed, else Breeze from NIWOE's package, else
+/// [`FALLBACK_CURSOR_THEME`]. Looks at the
 /// disk, so it runs when settings are written, never while drawing.
 pub fn installed_or_fallback(chosen: &str) -> String {
     pick_installed(chosen, |name| {
@@ -64,11 +65,17 @@ fn pick_installed(chosen: &str, installed: impl Fn(&str) -> bool) -> String {
     } else {
         chosen.to_string()
     };
-    if !installed(&chosen) && installed(FALLBACK_CURSOR_THEME) {
-        tracing::warn!(theme = chosen, "cursor theme not installed, using Adwaita");
-        return FALLBACK_CURSOR_THEME.to_string();
+    if installed(&chosen) {
+        return chosen;
     }
-    chosen
+    // Breeze is the same pointer under both names: nothing to warn about.
+    if chosen != niwoe_config::DEFAULT_CURSOR_THEME {
+        tracing::warn!(theme = chosen, "cursor theme not installed");
+    }
+    [PACKAGED_CURSOR_THEME, FALLBACK_CURSOR_THEME]
+        .into_iter()
+        .find(|name| installed(name))
+        .map_or(chosen, str::to_string)
 }
 
 /// Standard XDG icon-theme search roots that may hold cursor themes.
@@ -122,6 +129,10 @@ mod tests {
     fn breeze_is_the_default_and_adwaita_stands_in_when_missing() {
         assert_eq!(pick_installed("", |_| true), "breeze_cursors");
         assert_eq!(pick_installed("  ", |name| name == "Adwaita"), "Adwaita");
+        assert_eq!(
+            pick_installed("breeze_cursors", |name| name != "breeze_cursors"),
+            "NIWOE_Breeze"
+        );
         assert_eq!(pick_installed("Breeze_Light", |_| true), "Breeze_Light");
         // Nothing to fall back to: keep the choice, niri draws its own.
         assert_eq!(

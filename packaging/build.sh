@@ -59,6 +59,9 @@ else
         sh "$out/src/packaging/catalog/generate.sh" \
         "$out/src/crates/niwoe-catalog/katalog.tsv" "$out/src"
 fi
+# The Breeze mouse pointers for the package niwoe-cursors.
+NIWOE_CURSORS_CACHE=${NIWOE_CURSORS_CACHE:-$root/target/cursors-cache} \
+    sh "$out/src/packaging/cursors/fetch.sh" "$out/src/cursors"
 # Keep compiled crates between runs (same toolchain, same container image).
 ln -s /cache/target "$out/src/target"
 
