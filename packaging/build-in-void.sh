@@ -267,6 +267,9 @@ for template in "$srcpkgs"/*/template; do
 	build_template "$template"
 done
 
+# Void's CUPS with one fix, as long as Void has the broken version.
+bash "$src/packaging/cups/build-in-void.sh" "$src" "$repo" "$gitrev" "$workspace_version"
+
 msg "repository index"
 xbps-rindex -f -a "$repo"/*.xbps
 xbps-rindex -r "$repo"

@@ -34,6 +34,7 @@ mkdir -p "$root/target/xbps/cache/xbps"
 "$engine" run --rm --security-opt label=disable \
     -v "$repo":/srv/niwoe:ro \
     -v "$trusted":/srv/niwoe-repo.plist:ro \
+    -v "$root/packaging/cups/local-printer.test":/srv/local-printer.test:ro \
     -v "$root/packaging/verify-in-void.sh":/srv/verify-in-void.sh:ro \
     -v "$root/target/xbps/cache/xbps":/var/cache/xbps \
     "$image" sh /srv/verify-in-void.sh "$fp"

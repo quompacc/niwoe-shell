@@ -5,8 +5,10 @@
 # they are the package choice of the installer (niwoe-os), see
 # docs/pakete.md. Every name below is checked against the official Void
 # repository (docs/pakete.md, "Abhängigkeiten").
+# cups: Void's 2.4.20 cannot print to network printers without a queue; the
+# number asks for ours or anything newer (packaging/cups/build-in-void.sh).
 pkgname=niwoe-desktop
-version=0.10.0
+version=0.10.1
 revision=1
 build_style=meta
 depends="
@@ -37,6 +39,7 @@ depends="
  qt5ct
  qt6ct
  xdg-utils
+ cups>=2.4.20.0
  wl-clipboard
  flatpak"
 short_desc="NIWOE desktop on niri (meta package)"

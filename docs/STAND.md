@@ -12,8 +12,12 @@ Adresse (`Bad device URI "://"`), OpenPrinting/cups Nr. 1751, dort behoben mit
 67dcee9f6 und e11ff1a9e (Zweig 2.4.x). Im Container mit demselben Paket
 nachgestellt. Eine feste Warteschlange (`lpadmin … -m everywhere`) lässt sich
 anlegen; gedruckt wurde damit noch nicht. 2.4.21 hat andere gemeldete
-Druckfehler. **Offen:** korrigiertes Paket (Entscheidung des Nutzers), den
-Grund auf der Druckerseite anzeigen.
+Druckfehler. **Behoben ab 0.10.1:** eigenes
+Paket `cups-2.4.20.<NIWOE-Version>` (`packaging/cups/`): Voids Paket, nur
+`cupsd` mit den zwei Korrekturen neu gebaut. `niwoe-desktop` verlangt
+`cups>=2.4.20.0`; ab 2.4.21 übernimmt Voids Paket von selbst. Mit dem Drucker
+des Nutzers geprüft: Warteschlange wird angelegt (im Container, ohne Druck).
+**Offen:** den Grund auf der Druckerseite anzeigen.
 
 ## Aufbau „Kompakt“, Schritt 1 (23.12.2026, Version 0.9.0)
 
