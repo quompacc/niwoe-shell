@@ -8,6 +8,8 @@
 //! runs no program itself; the shell does, on a worker.
 
 pub mod extra;
+pub mod flathub;
+pub mod flatpak;
 pub mod search;
 pub mod xbps;
 

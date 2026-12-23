@@ -28,6 +28,8 @@ pub(crate) enum Section {
     Discover,
     Installed,
     Updates,
+    /// Turning Flathub on and off, and what is installed from it.
+    Flathub,
     Category(Category),
 }
 
@@ -38,6 +40,7 @@ impl Section {
             Section::Discover => "store-nav-discover",
             Section::Installed => "store-nav-installed",
             Section::Updates => "store-nav-updates",
+            Section::Flathub => "store-nav-flathub",
             Section::Category(c) => match c {
                 Category::Internet => "store-nav-internet",
                 Category::Office => "store-nav-office",
@@ -57,6 +60,7 @@ impl Section {
             Section::Discover => Symbol::Compass,
             Section::Installed => Symbol::CheckCircle,
             Section::Updates => Symbol::Refresh,
+            Section::Flathub => Symbol::Store,
             Section::Category(c) => match c {
                 Category::Internet => Symbol::Globe,
                 Category::Office => Symbol::Document,
@@ -75,6 +79,7 @@ impl Section {
             Section::Discover => t!("Discover"),
             Section::Installed => t!("Installed"),
             Section::Updates => t!("Updates"),
+            Section::Flathub => "Flathub",
             Section::Category(c) => c.label(),
         }
     }
@@ -132,6 +137,13 @@ impl StoreUi {
         true
     }
 
+    /// Where Flathub stands (missing until the packages were read).
+    pub(crate) fn flathub(&self) -> crate::flathub::Source {
+        self.scan
+            .as_ref()
+            .map_or_else(Default::default, |s| s.flathub.source)
+    }
+
     /// Whether a repository is signed (`xbps-query -L`).
     pub(crate) fn signed(&self, repository: &str) -> bool {
         self.scan.as_ref().is_some_and(|s| {
@@ -172,6 +184,11 @@ pub(crate) fn listing(ui: &StoreUi) -> Listing<'_> {
         }
         Section::Installed => (programs::installed(programs), 0),
         Section::Category(c) => (programs::in_category(programs, c), 0),
+        Section::Flathub => {
+            let mut items = programs::installed(programs);
+            items.retain(|p| p.flathub);
+            (items, 0)
+        }
         Section::Updates => (Vec::new(), 0),
     };
     Listing {
@@ -185,7 +202,7 @@ pub(crate) fn listing(ui: &StoreUi) -> Listing<'_> {
 /// (once the package service was asked), else an invitation.
 pub(crate) fn hub_note(updates: &crate::updates::View) -> std::borrow::Cow<'static, str> {
     let ready = match updates.check {
-        crate::updates::CheckState::Ready => updates.entries.len(),
+        crate::updates::CheckState::Ready => updates.count(),
         _ => 0,
     };
     match ready {
@@ -196,7 +213,7 @@ pub(crate) fn hub_note(updates: &crate::updates::View) -> std::borrow::Cow<'stat
 }
 
 /// The sidebar's last line: where the programs come from.
-pub(crate) fn sources_line(repositories: &[(String, bool)]) -> &'static str {
+pub(crate) fn sources_line(repositories: &[(String, bool)], flathub: bool) -> &'static str {
     if repositories.is_empty() {
         return "";
     }
@@ -204,7 +221,8 @@ pub(crate) fn sources_line(repositories: &[(String, bool)]) -> &'static str {
     let only_void = repositories
         .iter()
         .all(|(url, _)| niwoe_catalog::is_void(url));
-    match (only_void, all_signed) {
+    match (only_void && !flathub, all_signed) {
+        (false, true) if flathub => t!("Sources: Void and Flathub, signed"),
         (true, true) => t!("Source: Void repositories, signed"),
         (false, true) => t!("Sources: Void and others, signed"),
         (_, false) => t!("Sources: not all signed"),
@@ -220,18 +238,22 @@ mod tests {
         let void = ("https://repo-de.voidlinux.org/current".to_string(), true);
         let own = ("https://example.org/niwoe/current".to_string(), true);
         let unsigned = ("/srv/repo".to_string(), false);
-        assert_eq!(sources_line(&[]), "");
+        assert_eq!(sources_line(&[], false), "");
         assert_eq!(
-            sources_line(std::slice::from_ref(&void)),
+            sources_line(std::slice::from_ref(&void), false),
             "Quelle: Void-Paketquellen, signiert"
         );
         assert_eq!(
-            sources_line(&[void.clone(), own]),
+            sources_line(&[void.clone(), own], false),
             "Quellen: Void und weitere, signiert"
         );
         assert_eq!(
-            sources_line(&[void, unsigned]),
+            sources_line(&[void.clone(), unsigned], true),
             "Quellen: nicht alle signiert"
+        );
+        assert_eq!(
+            sources_line(&[void], true),
+            "Quellen: Void und Flathub, signiert"
         );
     }
 }

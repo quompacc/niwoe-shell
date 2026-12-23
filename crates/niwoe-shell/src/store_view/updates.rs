@@ -145,9 +145,9 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
 
 fn head_actions(view: &View) -> Vec<ActionButton> {
     if let Some(running) = &view.running {
-        // Only the system update is cancelled here; a store job on its
-        // program's page.
-        if running.job != Job::Update {
+        // Only updates are cancelled here; a store job on its program's
+        // page.
+        if !is_update(&running.job) {
             return Vec::new();
         }
         if running.cancel_requested {
@@ -174,6 +174,11 @@ fn head_actions(view: &View) -> Vec<ActionButton> {
     actions
 }
 
+fn is_update(job: &Job) -> bool {
+    use crate::flathub::Task;
+    matches!(job, Job::Update | Job::Flathub(Task::Update { .. }))
+}
+
 fn head_text(view: &View) -> (String, String) {
     match &view.check {
         CheckState::Idle | CheckState::Checking => (
@@ -182,7 +187,7 @@ fn head_text(view: &View) -> (String, String) {
         ),
         CheckState::Failed(code) => (t!("Check failed").into(), text::error_message(code).into()),
         CheckState::Ready => (
-            text::count(view.entries.len()),
+            text::count(view.count()),
             view.checked_at
                 .as_deref()
                 .map(|t| t!("Last checked: today, {time}", time = t))
@@ -206,6 +211,9 @@ fn package_mark(name: &str, state: &StoreState<'_>) -> Mark {
 }
 
 fn package_name(name: &str, state: &StoreState<'_>) -> String {
+    if name == crate::flathub::BASES {
+        return t!("Base of the apps from Flathub").into();
+    }
     crate::store::programs::find(&state.ui.programs, name)
         .map_or_else(|| name.to_string(), |p| p.name.clone())
 }
@@ -262,12 +270,22 @@ fn lists(
             }
             Job::Install(p) => (t!("Installing"), p.clone(), String::new()),
             Job::Remove(p) => (t!("Removing"), p.clone(), String::new()),
+            Job::Flathub(task) => {
+                use crate::flathub::Task;
+                let (heading, name) = match task {
+                    Task::Install(id) => (t!("Installing"), id.clone()),
+                    Task::Remove(id) => (t!("Removing"), id.clone()),
+                    Task::Update { .. } => (t!("Updating"), t!("Apps from Flathub").into()),
+                    Task::TurnOn | Task::TurnOff => (t!("Setting up"), "Flathub".into()),
+                };
+                (heading, name, String::new())
+            }
             Job::Rollback(_) => (t!("Restore"), t!("Snapshot").into(), String::new()),
         };
         used += label(heading, w, out);
         let shown = package_name(&name, state);
         let summary = crate::store::programs::find(&state.ui.programs, &name)
-            .filter(|_| running.job != Job::Update)
+            .filter(|_| !is_update(&running.job))
             .map_or(line, |p| p.summary.clone());
         out.push(Box::new(ItemRow::new(
             None,
@@ -291,10 +309,11 @@ fn lists(
         out.push(spacer(S.section_gap));
     }
 
-    let waiting = view.running.as_ref().is_some_and(|r| r.job == Job::Update);
+    let waiting = view.running.as_ref().is_some_and(|r| is_update(&r.job));
     let entries: Vec<&Entry> = if view.check == CheckState::Ready {
         view.entries
             .iter()
+            .chain(&view.flathub)
             .filter(|e| Some(e.name.as_str()) != current)
             .collect()
     } else {
@@ -324,15 +343,25 @@ fn lists(
         }
         first = false;
         let download = if waiting { 0 } else { entry.download };
+        let flathub = view.flathub.iter().any(|e| std::ptr::eq(e, *entry));
+        let name = if flathub {
+            package_name(&entry.name, state)
+        } else {
+            entry.name.clone()
+        };
+        let mut line = if entry.new.is_empty() {
+            text::size(download)
+        } else {
+            text::versions(&entry.current, &entry.new, download)
+        };
+        if flathub {
+            line = format!("Flathub · {line}");
+        }
         out.push(Box::new(ItemRow::new(
             None,
             w,
             package_mark(&entry.name, state),
-            (
-                &entry.name,
-                None,
-                &text::versions(&entry.current, &entry.new, download),
-            ),
+            (&name, None, &line),
             effect_status(entry, theme, waiting),
         )));
         used += S.row_height;
@@ -356,10 +385,14 @@ fn result_text(
     view: &View,
     state: &StoreState<'_>,
 ) -> (String, String, bool) {
+    use crate::flathub::Task;
     match &done.job {
-        Job::Update => {
+        Job::Update | Job::Flathub(Task::Update { .. }) => {
             let mut detail = if done.success {
-                text::snapshot_line(&done.snapshot, view.snapshots.as_ref())
+                match done.job {
+                    Job::Update => text::snapshot_line(&done.snapshot, view.snapshots.as_ref()),
+                    _ => String::new(),
+                }
             } else {
                 text::error_message(&done.code).to_string()
             };
@@ -383,9 +416,18 @@ fn result_text(
             text::error_message(&done.code).to_string(),
             false,
         ),
-        Job::Install(p) | Job::Remove(p) => {
+        Job::Flathub(Task::TurnOn | Task::TurnOff) => (
+            "Flathub".into(),
+            if done.success {
+                t!("Done.").into()
+            } else {
+                text::error_message(&done.code).to_string()
+            },
+            done.success,
+        ),
+        Job::Install(p) | Job::Remove(p) | Job::Flathub(Task::Install(p) | Task::Remove(p)) => {
             let name = package_name(p, state);
-            let verb = if matches!(done.job, Job::Install(_)) {
+            let verb = if matches!(done.job, Job::Install(_) | Job::Flathub(Task::Install(_))) {
                 (t!("installed"), t!("not installed"))
             } else {
                 (t!("removed"), t!("not removed"))

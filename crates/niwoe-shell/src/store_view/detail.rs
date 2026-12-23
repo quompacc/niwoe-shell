@@ -61,8 +61,19 @@ pub(super) fn build(
         let remove = (!state.busy()).then_some(ids::REMOVE);
         actions.push(ActionButton::new(remove, t!("Remove"), false));
     } else if program.available.is_some() {
-        let install = (!state.busy()).then_some(ids::INSTALL);
-        if state.updates.check == crate::updates::CheckState::Checking {
+        // From Flathub only once the page can say what it may access.
+        let known = !program.flathub
+            || detail
+                .and_then(|d| d.flathub.as_ref())
+                .is_some_and(|f| f.permissions.is_some());
+        let install = (known && !state.busy()).then_some(ids::INSTALL);
+        if !known {
+            note = if loading {
+                t!("Asking Flathub …").into()
+            } else {
+                t!("Flathub cannot be reached").into()
+            };
+        } else if state.updates.check == crate::updates::CheckState::Checking {
             note = t!("After the check for updates").into();
         }
         let mut button = ActionButton::new(install, t!("Install"), true);
@@ -81,6 +92,16 @@ pub(super) fn build(
             (t!("{source}, not signed", source = label), false)
         }
     });
+    let source = match detail.and_then(|d| d.flathub.as_ref()) {
+        Some(facts) if facts.app.verified => {
+            Some((t!("Flathub, from its own developers").to_string(), true))
+        }
+        Some(_) => Some((
+            t!("Flathub, not confirmed by its developers").to_string(),
+            false,
+        )),
+        None => source,
+    };
     // The head's buttons are as tall as in the draft.
     for action in &mut actions {
         action.height = S.main_action_height;
@@ -146,12 +167,16 @@ pub(super) fn build(
         .filter(|f| f.job.package() == Some(program.package.as_str()))
     {
         let line = if done.success {
+            use crate::flathub::Task;
+            use crate::updates::Job;
             match (&done.job, program.is_installed()) {
-                (crate::updates::Job::Remove(_), false) => "Entfernt.".to_string(),
-                (crate::updates::Job::Install(_), true) => {
+                (Job::Remove(_) | Job::Flathub(Task::Remove(_)), false) => {
+                    t!("Removed.").to_string()
+                }
+                (Job::Install(_) | Job::Flathub(Task::Install(_)), true) => {
                     t!("Installed. You now find it in the Hub too, under “All apps”.").into()
                 }
-                _ => "Fertig.".into(),
+                _ => t!("Done.").into(),
             }
         } else {
             text::error_message(&done.code).to_string()

@@ -1,10 +1,11 @@
 //! The widget ids of the store and the actions they stand for. Items are
 //! numbered by their place in the shown list ([`crate::store::listing`]),
 //! so a click finds its program again without the tree.
-use std::sync::OnceLock;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 
-/// More items than any list shows (the catalogue has about 115).
-const ITEM_IDS: usize = 384;
+/// More items than any list shows (with Flathub a few thousand).
+const ITEM_IDS: usize = 8192;
 const OPEN_PREFIX: &str = "store-open-";
 const ACT_PREFIX: &str = "store-act-";
 const SIMILAR_PREFIX: &str = "store-similar-";
@@ -15,6 +16,8 @@ pub(crate) const LAUNCH: &str = "store-launch";
 pub(crate) const CANCEL: &str = "store-cancel";
 pub(crate) const HOMEPAGE: &str = "store-homepage";
 pub(crate) const BACK: &str = "store-back";
+pub(crate) const FLATHUB_ON: &str = "store-flathub-on";
+pub(crate) const FLATHUB_OFF: &str = "store-flathub-off";
 pub(crate) const PAGE_PREVIOUS: &str = "store-page-previous";
 pub(crate) const PAGE_NEXT: &str = "store-page-next";
 
@@ -32,6 +35,10 @@ pub(crate) enum StoreAction {
     Launch,
     Cancel,
     Homepage,
+    /// Turn Flathub on or off.
+    Flathub {
+        on: bool,
+    },
     /// From a program's page back to the list.
     Back,
     Page {
@@ -39,29 +46,34 @@ pub(crate) enum StoreAction {
     },
 }
 
-fn table(cell: &'static OnceLock<Vec<&'static str>>, prefix: &str) -> &'static [&'static str] {
-    // Built once; the few kilobytes stay for the life of the shell, like
-    // the other static ids.
-    cell.get_or_init(|| {
-        (0..ITEM_IDS)
-            .map(|i| &*Box::leak(format!("{prefix}{i}").into_boxed_str()))
-            .collect()
-    })
+type Ids = Mutex<HashMap<usize, &'static str>>;
+
+/// The id of the n-th item, made when it is first shown. The few bytes
+/// stay for the life of the shell, like the other static ids.
+fn item(ids: &'static OnceLock<Ids>, prefix: &str, index: usize) -> Option<&'static str> {
+    if index >= ITEM_IDS {
+        return None;
+    }
+    let mut ids = ids.get_or_init(Default::default).lock().ok()?;
+    let id = ids
+        .entry(index)
+        .or_insert_with(|| Box::leak(format!("{prefix}{index}").into_boxed_str()));
+    Some(*id)
 }
 
 pub(crate) fn open_id(index: usize) -> Option<&'static str> {
-    static IDS: OnceLock<Vec<&'static str>> = OnceLock::new();
-    table(&IDS, OPEN_PREFIX).get(index).copied()
+    static IDS: OnceLock<Ids> = OnceLock::new();
+    item(&IDS, OPEN_PREFIX, index)
 }
 
 pub(crate) fn act_id(index: usize) -> Option<&'static str> {
-    static IDS: OnceLock<Vec<&'static str>> = OnceLock::new();
-    table(&IDS, ACT_PREFIX).get(index).copied()
+    static IDS: OnceLock<Ids> = OnceLock::new();
+    item(&IDS, ACT_PREFIX, index)
 }
 
 pub(crate) fn similar_id(index: usize) -> Option<&'static str> {
-    static IDS: OnceLock<Vec<&'static str>> = OnceLock::new();
-    table(&IDS, SIMILAR_PREFIX).get(index).copied()
+    static IDS: OnceLock<Ids> = OnceLock::new();
+    item(&IDS, SIMILAR_PREFIX, index)
 }
 
 pub(crate) fn action_for_id(id: &str) -> Option<StoreAction> {
@@ -82,6 +94,8 @@ pub(crate) fn action_for_id(id: &str) -> Option<StoreAction> {
         CANCEL => StoreAction::Cancel,
         HOMEPAGE => StoreAction::Homepage,
         BACK => StoreAction::Back,
+        FLATHUB_ON => StoreAction::Flathub { on: true },
+        FLATHUB_OFF => StoreAction::Flathub { on: false },
         PAGE_PREVIOUS => StoreAction::Page { forward: false },
         PAGE_NEXT => StoreAction::Page { forward: true },
         _ => return None,
@@ -112,7 +126,7 @@ mod tests {
         );
         assert_eq!(action_for_id("store-open-x"), None);
         assert_eq!(action_for_id("settings-cat-theme"), None);
-        // The same table every time: no new leak per call.
+        // The same text every time: no new leak per call.
         assert!(std::ptr::eq(open_id(1).unwrap(), open_id(1).unwrap()));
     }
 }

@@ -36,6 +36,8 @@ pub(crate) struct Scan {
     pub(crate) extra: Arc<niwoe_catalog::extra::Data>,
     /// Its icon files, shared with `super::art`.
     pub(crate) icons: Arc<HashMap<String, std::path::PathBuf>>,
+    /// Flathub's programs, when the user turned it on.
+    pub(crate) flathub: Arc<crate::flathub::Scan>,
 }
 
 /// The facts of a program's page.
@@ -51,6 +53,8 @@ pub(crate) struct Detail {
     pub(crate) installed_size: u64,
     /// For a program not installed: what installing it fetches.
     pub(crate) plan: Option<xbps::Plan>,
+    /// For a program from Flathub.
+    pub(crate) flathub: Option<Box<crate::flathub::Facts>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -156,7 +160,7 @@ pub(crate) fn request(force: bool, max_age: Duration) {
 }
 
 /// Fetches a program's details once.
-pub(crate) fn request_detail(package: &str, installed: bool) {
+pub(crate) fn request_detail(package: &str, installed: bool, flathub: bool) {
     if !xbps::valid_package_name(package) {
         return;
     }
@@ -173,7 +177,11 @@ pub(crate) fn request_detail(package: &str, installed: bool) {
     if start {
         let package = package.to_string();
         spawn("niwoe-store-detail", move || {
-            let detail = read_detail(&package, installed);
+            let detail = if flathub {
+                crate::flathub::detail(&package, installed)
+            } else {
+                read_detail(&package, installed)
+            };
             change(|s| {
                 s.details.insert(
                     package,
@@ -227,7 +235,9 @@ pub(crate) fn catalogue_pattern(names: impl Iterator<Item = impl AsRef<str>>) ->
 fn run_scan() -> Option<Scan> {
     let mut scan = Scan::default();
     let mut extra = niwoe_catalog::extra::load(&niwoe_catalog::extra::dir());
-    scan.icons = Arc::new(std::mem::take(&mut extra.icons));
+    let mut icons = std::mem::take(&mut extra.icons);
+    scan.flathub = Arc::new(crate::flathub::scan(&mut icons));
+    scan.icons = Arc::new(icons);
     scan.extra = Arc::new(extra);
     let installed = query(&["-l"])?;
     for (name, version, summary) in xbps::parse_installed(&installed) {
@@ -277,6 +287,7 @@ fn read_detail(package: &str, installed: bool) -> Option<Detail> {
             .and_then(xbps::parse_size)
             .unwrap_or(0),
         plan: None,
+        flathub: None,
     };
     if !installed {
         let mut command = Command::new("xbps-install");

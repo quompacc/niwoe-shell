@@ -151,8 +151,20 @@ async fn read_snapshots(proxy: &PackagesProxy<'_>) {
 }
 
 fn end_install(finished: Finished) {
-    update(|v| v.apply_finished(finished));
+    let mut more = None;
+    update(|v| {
+        v.apply_finished(finished);
+        // "Update all" goes on with Flathub's programs.
+        more = v
+            .finished
+            .as_ref()
+            .filter(|f| f.job == Job::Update && f.success && !v.flathub.is_empty())
+            .map(|f| f.changed.clone());
+    });
     super::mark_ended();
+    if let Some(after) = more {
+        super::run_flathub(crate::flathub::Task::Update { after });
+    }
 }
 
 async fn check(conn: &Connection, proxy: &PackagesProxy<'_>) {
@@ -242,6 +254,8 @@ async fn run_job(conn: &Connection, proxy: &PackagesProxy<'_>, job: &Job) {
         Job::Install(name) => proxy.install(&[name.as_str()]).await,
         Job::Remove(name) => proxy.remove(&[name.as_str()]).await,
         Job::Rollback(name) => proxy.rollback(name).await,
+        // Never sent here: `crate::flathub` runs it.
+        Job::Flathub(_) => return,
     };
     if let Err(e) = called {
         tracing::info!("packages: {job:?}: {e}");

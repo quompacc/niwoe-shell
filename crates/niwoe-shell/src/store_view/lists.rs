@@ -142,7 +142,11 @@ fn list(
     if count == 0 {
         let text = match (searching, ui.section) {
             (true, _) => {
-                t!("Nothing found. The store knows the apps of its catalog and all installed ones; libraries and tools without a window are not included.")
+                if ui.flathub() == crate::flathub::Source::Off {
+                    t!("Nothing found. Flathub has many more apps; it can be turned on on the page “Flathub”.")
+                } else {
+                    t!("Nothing found. The store knows the apps of its catalog and all installed ones; libraries and tools without a window are not included.")
+                }
             }
             (false, Section::Installed) => t!("No apps installed yet."),
             _ => t!("There is nothing in this category right now."),

@@ -50,6 +50,7 @@ pub(crate) const STORE_GROUPS: [Group; 2] = [
             Page::Store(Section::Discover),
             Page::Store(Section::Installed),
             Page::Store(Section::Updates),
+            Page::Store(Section::Flathub),
         ],
     ),
     (

@@ -42,7 +42,7 @@ pub(crate) enum CheckState {
     Failed(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) struct Entry {
     pub(crate) name: String,
     pub(crate) current: String,
@@ -62,14 +62,18 @@ pub(crate) enum Job {
     Remove(String),
     /// The page "Wiederherstellung": back to the snapshot of this name.
     Rollback(String),
+    /// Programs from Flathub (`crate::flathub`), without the service.
+    Flathub(crate::flathub::Task),
 }
 
 impl Job {
     /// The package a store job is about.
     pub(crate) fn package(&self) -> Option<&str> {
+        use crate::flathub::Task;
         match self {
-            Job::Update | Job::Rollback(_) => None,
             Job::Install(name) | Job::Remove(name) => Some(name),
+            Job::Flathub(Task::Install(id) | Task::Remove(id)) => Some(id),
+            _ => None,
         }
     }
 }
@@ -103,6 +107,8 @@ pub(crate) struct View {
     pub(crate) snapshots: Option<(bool, String)>,
     pub(crate) check: CheckState,
     pub(crate) entries: Vec<Entry>,
+    /// Updates from Flathub, when the user turned it on.
+    pub(crate) flathub: Vec<Entry>,
     /// Local time of the last successful check, "14:02".
     pub(crate) checked_at: Option<String>,
     pub(crate) running: Option<Running>,
@@ -131,15 +137,21 @@ impl View {
             self.entries.clear();
         } else {
             self.entries.retain(|e| !finished.changed.contains(&e.name));
+            self.flathub.retain(|e| !finished.changed.contains(&e.name));
         }
         self.finished = Some(finished);
     }
 
     pub(crate) fn can_install(&self) -> bool {
-        self.service == Service::Available
-            && self.running.is_none()
+        self.running.is_none()
             && self.check == CheckState::Ready
-            && !self.entries.is_empty()
+            && ((self.service == Service::Available && !self.entries.is_empty())
+                || !self.flathub.is_empty())
+    }
+
+    /// Updates of Void and of Flathub.
+    pub(crate) fn count(&self) -> usize {
+        self.entries.len() + self.flathub.len()
     }
 
     /// Whether "Alle aktualisieren" is shown greyed out: only while a new
@@ -150,7 +162,7 @@ impl View {
         self.service == Service::Available
             && self.running.is_none()
             && self.check == CheckState::Checking
-            && !self.entries.is_empty()
+            && self.count() > 0
     }
 }
 
@@ -166,7 +178,7 @@ fn state() -> &'static Mutex<View> {
 /// Changes the view from a worker. Wakes the event loop only for the first
 /// change since the page last looked, so a burst of log lines costs one
 /// redraw.
-pub(super) fn update(f: impl FnOnce(&mut View)) {
+pub(crate) fn update(f: impl FnOnce(&mut View)) {
     if let Ok(mut view) = state().lock() {
         f(&mut view);
     }
@@ -179,6 +191,7 @@ pub(super) fn update(f: impl FnOnce(&mut View)) {
 pub(crate) fn open() {
     if !STARTED.swap(true, Ordering::SeqCst) {
         client::spawn(client::Task::Check);
+        crate::flathub::check();
     }
 }
 
@@ -211,13 +224,22 @@ pub(crate) fn check_now() {
         // A new check takes the last run's result off the page.
         update(|v| v.finished = None);
         client::spawn(client::Task::Check);
+        crate::flathub::check();
     }
 }
 
 pub(crate) fn install_all() {
-    let ready = state().lock().map(|v| v.can_install()).unwrap_or(false);
-    if ready {
+    let (ready, void) = state()
+        .lock()
+        .map(|v| {
+            let void = v.service == Service::Available && !v.entries.is_empty();
+            (v.can_install(), void)
+        })
+        .unwrap_or_default();
+    if ready && void {
         start(Job::Update);
+    } else if ready {
+        crate::flathub::start(crate::flathub::Task::Update { after: Vec::new() });
     }
 }
 
@@ -248,6 +270,21 @@ fn run_package(job: Job) -> bool {
     valid && idle
 }
 
+/// Starts a run of flatpak unless something runs.
+pub(crate) fn run_flathub(task: crate::flathub::Task) -> bool {
+    let idle = state().lock().is_ok_and(|v| v.running.is_none());
+    if idle {
+        crate::flathub::start(task);
+    }
+    idle
+}
+
+/// The end of a run of flatpak.
+pub(crate) fn end_flathub(finished: Finished) {
+    update(|v| v.apply_finished(finished));
+    mark_ended();
+}
+
 fn start(job: Job) {
     update(|v| {
         v.finished = None;
@@ -272,7 +309,14 @@ pub(crate) fn cancel() {
                 r.cancel_requested = true;
             }
         });
-        client::spawn(client::Task::Cancel);
+        let flathub = state()
+            .lock()
+            .is_ok_and(|v| matches!(v.running.as_ref().map(|r| &r.job), Some(Job::Flathub(_))));
+        if flathub {
+            crate::flathub::cancel();
+        } else {
+            client::spawn(client::Task::Cancel);
+        }
     }
 }
 

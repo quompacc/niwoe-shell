@@ -31,6 +31,8 @@ pub(crate) struct Program {
     pub(crate) about: Vec<niwoe_catalog::extra::Paragraph>,
     /// The project's page from the generated data, if xbps has none.
     pub(crate) homepage: String,
+    /// From Flathub, not from the repositories of the package service.
+    pub(crate) flathub: bool,
 }
 
 impl Program {
@@ -109,6 +111,7 @@ pub(crate) fn build(scan: &Scan, apps: &[DesktopApp]) -> Vec<Program> {
                     .collect(),
                 about,
                 homepage,
+                flathub: false,
             }
         })
         .collect();
@@ -134,12 +137,67 @@ pub(crate) fn build(scan: &Scan, apps: &[DesktopApp]) -> Vec<Program> {
                 keywords: app.keywords.clone(),
                 about,
                 homepage,
+                flathub: false,
             })
         })
         .collect();
     others.sort_by_key(|p| p.name.to_lowercase());
     out.extend(others);
+    let flathub = from_flathub(&scan.flathub, &out, apps);
+    out.extend(flathub);
     out
+}
+
+/// Flathub's programs, by name. One the store has from Void is left out
+/// unless it is installed from Flathub: Void comes first.
+fn from_flathub(
+    scan: &crate::flathub::Scan,
+    void: &[Program],
+    apps: &[DesktopApp],
+) -> Vec<Program> {
+    use std::collections::{HashMap, HashSet};
+    let taken: HashSet<String> = void
+        .iter()
+        .filter(|p| p.available.is_some() || p.is_installed())
+        .flat_map(|p| [p.package.to_lowercase(), p.name.to_lowercase()])
+        .collect();
+    let entries: HashMap<&str, &DesktopApp> =
+        apps.iter().map(|a| (a.desktop_id.as_str(), a)).collect();
+    let mut out: Vec<(String, Program)> = scan
+        .apps
+        .iter()
+        .filter_map(|app| {
+            let installed = scan.installed.get(&app.id).cloned();
+            let name = app.name.to_lowercase();
+            let from_void =
+                taken.contains(&name) || app.void_names().iter().any(|n| taken.contains(n));
+            if from_void && installed.is_none() {
+                return None;
+            }
+            let entry = entries
+                .get(app.desktop_id.as_str())
+                .filter(|_| installed.is_some());
+            let program = Program {
+                package: app.id.clone(),
+                name: app.name.clone(),
+                summary: format!("Flathub · {}", app.summary),
+                category: app.category(),
+                recommended: false,
+                popular: false,
+                available: Some(String::new()),
+                installed,
+                app: entry.map(|a| crate::hub_state::app_identity(a)),
+                icon: entry.and_then(|a| a.icon_name.clone()),
+                keywords: Vec::new(),
+                about: Vec::new(),
+                homepage: app.homepage.clone(),
+                flathub: true,
+            };
+            Some((name, program))
+        })
+        .collect();
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out.into_iter().map(|(_, p)| p).collect()
 }
 
 /// Programs one can install or that are installed; a catalogue entry the
@@ -158,8 +216,9 @@ pub(crate) fn popular(programs: &[Program]) -> Vec<&Program> {
     shown(programs).filter(|p| p.popular).collect()
 }
 
+/// Void's programs first, each part by name.
 fn by_name(mut list: Vec<&Program>) -> Vec<&Program> {
-    list.sort_by_key(|p| p.name.to_lowercase());
+    list.sort_by_cached_key(|p| (p.flathub, p.name.to_lowercase()));
     list
 }
 
@@ -180,7 +239,7 @@ pub(crate) fn search<'a>(
     let mut hits: Vec<_> = shown(programs)
         .filter_map(|p| search::rank(&p.fields(), &q).map(|hit| (p, hit)))
         .collect();
-    hits.sort_by_key(|(p, hit)| (hit.rank, p.name.to_lowercase()));
+    hits.sort_by_cached_key(|(p, hit)| (hit.rank, p.flathub, p.name.to_lowercase()));
     hits.into_iter().map(|(p, hit)| (p, hit.matched)).collect()
 }
 

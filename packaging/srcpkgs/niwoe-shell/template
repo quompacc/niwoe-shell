@@ -73,6 +73,9 @@ do_install() {
 	ln -s /usr/share/examples/pipewire/20-pipewire-pulse.conf \
 		${DESTDIR}/etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
 
+	# Flathub's address and key, for the store (docs/flatpak.md).
+	vinstall system/flatpak/flathub.flatpakrepo 644 usr/share/niwoe
+
 	# Themes with their wallpapers (also read by the login).
 	vmkdir usr/share/niwoe/themes
 	vcopy "themes/dark themes/light" usr/share/niwoe/themes

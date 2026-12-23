@@ -70,6 +70,8 @@ pub(crate) fn error_message(code: &str) -> &'static str {
         "no-service" => t!("The package service is not installed."),
         "service-lost" => t!("The package service ended unexpectedly. Please check again."),
         "no-bus" => t!("The system bus cannot be reached."),
+        "flathub-failed" => t!("Flathub could not do this. Details are in the log."),
+        "no-flatpak" => t!("The package flatpak is not installed."),
         _ => t!("Unexpected error in the package service."),
     }
 }
@@ -190,6 +192,8 @@ mod tests {
             "no-service",
             "service-lost",
             "no-bus",
+            "flathub-failed",
+            "no-flatpak",
         ] {
             assert_ne!(error_message(code), fallback, "{code}");
         }

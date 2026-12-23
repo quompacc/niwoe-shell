@@ -86,6 +86,8 @@ check "shell scripts parse" sh -n /usr/bin/niwoe-session /usr/bin/niwoe-greeter-
     /etc/sv/niwoe-greetd/run /etc/grub.d/05_niwoe /etc/grub.d/09_niwoe_linux \
     /etc/runit/shutdown.d/05-niwoe-splash.sh /etc/grub.d/01_niwoe_lock /usr/libexec/niwoe-emergency \
     /etc/runit/core-services/00-niwoe-emergency.sh /usr/lib/dracut/modules.d/90niwoe-boot/niwoe-emergency.sh
+check "Flathub is off, its key is ours" sh -c '! flatpak remotes --columns=name | grep -q flathub &&
+    grep -q ^GPGKey= /usr/share/niwoe/flathub.flatpakrepo'
 check "a failed start opens our menu, no shell" sh -c '. /etc/runit/functions; detect_container
     . /etc/runit/core-services/00-niwoe-emergency.sh; type emergency_shell | grep -q libexec/niwoe-emergency &&
     ! type emergency_shell | grep -q "sh -l"; test -x /usr/libexec/niwoe-emergency'

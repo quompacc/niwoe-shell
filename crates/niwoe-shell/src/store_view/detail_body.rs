@@ -45,7 +45,7 @@ pub(super) fn build(
             },
             ..Default::default()
         },
-        left(program, (left_w, height), state, theme),
+        left(program, detail, (left_w, height), state, theme),
     );
     Box::new(Container::new(
         WidgetStyle {
@@ -70,6 +70,7 @@ fn label(text: &str, width: i32, out: &mut Vec<Box<dyn Widget>>) -> i32 {
 /// The description, then as many similar programs as fit.
 fn left(
     program: &Program,
+    detail: Option<&Detail>,
     (width, height): (i32, i32),
     state: &StoreState<'_>,
     theme: &Theme,
@@ -79,9 +80,20 @@ fn left(
     // the whole column (a small card and the longest texts).
     let mut out = Vec::new();
     let mut used = 0;
-    if !program.about.is_empty() {
+    if let Some(list) = detail
+        .and_then(|d| d.flathub.as_ref())
+        .and_then(|f| f.permissions.as_deref())
+    {
+        used += label(t!("May access"), width, &mut out);
+        let block = TextBlock::new(access(list, width), width, height - used);
+        used += block.height() + S.section_gap;
+        out.push(Box::new(block));
+        out.push(spacer(S.section_gap));
+    }
+    let about = about(program, detail);
+    if !about.is_empty() && height - used > S.label_height + S.label_gap + S.row_height {
         used += label(t!("Description"), width, &mut out);
-        let block = TextBlock::new(wrapped(program, width), width, height - used);
+        let block = TextBlock::new(wrapped(program, about, width), width, height - used);
         used += block.height();
         out.push(Box::new(block));
     }
@@ -127,6 +139,32 @@ fn left(
     out
 }
 
+/// The description: the catalogue's, or Flathub's.
+fn about<'a>(
+    program: &'a Program,
+    detail: Option<&'a Detail>,
+) -> &'a [niwoe_catalog::extra::Paragraph] {
+    match detail.and_then(|d| d.flathub.as_ref()) {
+        Some(facts) => &facts.app.description,
+        None => &program.about,
+    }
+}
+
+/// What the program may do outside its sandbox, one per line; what leaves
+/// little of the sandbox says so.
+fn access(list: &[niwoe_catalog::flatpak::Permission], width: i32) -> Arc<[WrappedLine]> {
+    if list.is_empty() {
+        let only = t!("Only its own data and the files you open with it.");
+        return wrap_paragraphs(std::iter::once((false, only)), width).into();
+    }
+    let mut lines: Vec<(bool, &str)> = list.iter().map(|p| (true, p.label.as_str())).collect();
+    if list.iter().any(|p| p.far) {
+        let far = t!("This reaches far: it is hardly shut off from the rest of the system.");
+        lines.push((false, far));
+    }
+    wrap_paragraphs(lines, width).into()
+}
+
 /// The wrapped description: package, width, text length and the lines.
 type Wrapped = Option<(String, i32, usize, Arc<[WrappedLine]>)>;
 
@@ -136,9 +174,13 @@ thread_local! {
     static WRAPPED: RefCell<Wrapped> = const { RefCell::new(None) };
 }
 
-fn wrapped(program: &Program, width: i32) -> Arc<[WrappedLine]> {
+fn wrapped(
+    program: &Program,
+    about: &[niwoe_catalog::extra::Paragraph],
+    width: i32,
+) -> Arc<[WrappedLine]> {
     use niwoe_catalog::extra::Paragraph;
-    let size: usize = program.about.iter().map(|p| p.text().len()).sum();
+    let size: usize = about.iter().map(|p| p.text().len()).sum();
     WRAPPED.with(|cell| {
         let mut cell = cell.borrow_mut();
         if let Some((package, w, n, lines)) = cell.as_ref() {
@@ -146,8 +188,7 @@ fn wrapped(program: &Program, width: i32) -> Arc<[WrappedLine]> {
                 return lines.clone();
             }
         }
-        let paragraphs = program
-            .about
+        let paragraphs = about
             .iter()
             .map(|p| (matches!(p, Paragraph::Bullet(_)), p.text()));
         let lines: Arc<[WrappedLine]> = wrap_paragraphs(paragraphs, width).into();
@@ -164,6 +205,7 @@ fn facts(program: &Program, detail: Option<&Detail>, loading: bool) -> FactList 
         .as_deref()
         .or(detail.map(|d| d.version.as_str()).filter(|v| !v.is_empty()))
         .or(program.available.as_deref())
+        .filter(|v| !v.is_empty())
         .unwrap_or(waiting)
         .to_string();
     let size = detail
@@ -188,7 +230,17 @@ fn facts(program: &Program, detail: Option<&Detail>, loading: bool) -> FactList 
         (t!("Category"), program.category.label().to_string()),
         (t!("Package"), program.package.clone()),
     ];
-    if let Some(plan) = detail.and_then(|d| d.plan).filter(|p| p.extra > 0) {
+    if let Some(facts) = detail.and_then(|d| d.flathub.as_ref()) {
+        if !facts.app.developer.is_empty() {
+            rows.push((t!("Developer"), facts.app.developer.clone()));
+        }
+        if let Some(void) = &facts.void {
+            rows.push((t!("Also in Void"), void.clone()));
+        }
+        if facts.base_missing {
+            rows.push((t!("Brings along"), t!("its base, once").into()));
+        }
+    } else if let Some(plan) = detail.and_then(|d| d.plan).filter(|p| p.extra > 0) {
         rows.push((
             t!("Brings along"),
             match plan.extra {

@@ -19,6 +19,7 @@ mod display_settings;
 mod display_trial;
 mod draw;
 mod first_login;
+mod flathub;
 mod font_resolve;
 mod glass_card;
 mod glass_kit;

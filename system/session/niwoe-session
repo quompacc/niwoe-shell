@@ -26,5 +26,14 @@ install_template() {
 install_template /etc/niwoe/niri/config.kdl "$config_home/niri" config.kdl
 install_template /etc/niwoe/kitty/kitty.conf "$config_home/kitty" kitty.conf
 
+# Programs from Flathub (docs/flatpak.md) put their desktop entries and
+# icons here. Named before there are any, so the first one shows at once.
+flatpak_dirs=${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share:/var/lib/flatpak/exports/share
+case :${XDG_DATA_DIRS:=/usr/local/share:/usr/share}: in
+*:"$flatpak_dirs":*) ;;
+*) XDG_DATA_DIRS=$flatpak_dirs:$XDG_DATA_DIRS ;;
+esac
+export XDG_DATA_DIRS
+
 mkdir -p "$state_dir"
 exec dbus-run-session niri --session >"$state_dir/niri.log" 2>&1

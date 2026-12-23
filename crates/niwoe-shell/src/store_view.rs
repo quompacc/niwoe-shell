@@ -13,6 +13,8 @@ mod detail;
 mod detail_body;
 pub(crate) use detail_body::homepage;
 use niwoe_i18n::t;
+#[path = "store_view/flathub.rs"]
+mod flathub;
 #[path = "store_view/ids.rs"]
 pub(crate) mod ids;
 #[path = "store_view/lists.rs"]
@@ -71,7 +73,7 @@ impl StoreState<'_> {
 
     fn update_count(&self) -> usize {
         match self.updates.check {
-            crate::updates::CheckState::Ready => self.updates.entries.len(),
+            crate::updates::CheckState::Ready => self.updates.count(),
             _ => 0,
         }
     }
@@ -111,11 +113,10 @@ pub(crate) fn build_store_widget_tree(
         active,
         (count > 0).then_some((crate::control_center::Page::Store(Section::Updates), count)),
     );
-    let sources = state
-        .ui
-        .scan
-        .as_ref()
-        .map_or("", |s| crate::store::sources_line(&s.repositories));
+    let sources = state.ui.scan.as_ref().map_or("", |s| {
+        let flathub = s.flathub.source == crate::flathub::Source::On;
+        crate::store::sources_line(&s.repositories, flathub)
+    });
     let sidebar = Box::new(sidebar.with_footer(sources)) as Box<dyn Widget>;
     let (place, title) = page_titles(state);
     let hint_query = state.ui.query.as_str();
@@ -159,6 +160,9 @@ fn body(content_w: u32, content_h: u32, state: &StoreState<'_>, theme: &Theme) -
         Some(program) => detail::build(program, inner, state, theme),
         None if state.ui.section == Section::Updates && !searching => {
             updates::build(inner, state, theme)
+        }
+        None if state.ui.section == Section::Flathub && !searching => {
+            flathub::build(inner, state, theme)
         }
         None => lists::build(inner, state, theme),
     };
@@ -293,6 +297,10 @@ pub(crate) fn trailing(
             symbol: symbol(Symbol::CheckCircle, p.success),
             tone: Tone::Good,
         });
+    }
+    if program.flathub {
+        // Its page first: there it says what it may access.
+        return Trailing::Action(ActionButton::new(act, t!("View"), false));
     }
     // While another run goes on, the pill waits (no id).
     let id = act.filter(|_| !state.busy());

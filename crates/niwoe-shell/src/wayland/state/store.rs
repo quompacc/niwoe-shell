@@ -48,9 +48,7 @@ impl NiwoeShell {
         if !self.store.open {
             self.open_store(qh, crate::store::Section::Discover);
         }
-        let installed = crate::store::programs::find(&self.store.programs, package)
-            .is_some_and(crate::store::Program::is_installed);
-        crate::store::scan::request_detail(package, installed);
+        self.ask_store_detail(package);
         self.store.detail = Some(package.to_string());
         self.settings.control_center_nav = Default::default();
         self.settings.preview_widget_state = None;
@@ -88,9 +86,40 @@ impl NiwoeShell {
         {
             return;
         }
-        let installed = crate::store::programs::find(&self.store.programs, package)
-            .is_some_and(crate::store::Program::is_installed);
-        crate::store::scan::request_detail(package, installed);
+        self.ask_store_detail(package);
+    }
+
+    fn ask_store_detail(&self, package: &str) {
+        let program = crate::store::programs::find(&self.store.programs, package);
+        let installed = program.is_some_and(crate::store::Program::is_installed);
+        let flathub = program.is_some_and(|p| p.flathub);
+        crate::store::scan::request_detail(package, installed, flathub);
+    }
+
+    /// Installs or removes the program of the open page. One from Flathub
+    /// is only installed once its page says what it may access.
+    fn change_program(&self, package: &str, install: bool) {
+        use crate::flathub::Task;
+        let flathub = crate::store::programs::find(&self.store.programs, package)
+            .is_some_and(|p| p.flathub);
+        let said = matches!(self.store.details.get(package),
+            Some(crate::store::scan::DetailState::Ready(d))
+                if d.flathub.as_ref().is_some_and(|f| f.permissions.is_some()));
+        match (flathub, install) {
+            (true, true) if said => {
+                crate::updates::run_flathub(Task::Install(package.to_string()));
+            }
+            (true, true) => {}
+            (true, false) => {
+                crate::updates::run_flathub(Task::Remove(package.to_string()));
+            }
+            (false, true) => {
+                crate::updates::install_package(package);
+            }
+            (false, false) => {
+                crate::updates::remove_package(package);
+            }
+        }
     }
 
     /// The package service finished a run: what is installed changed.
@@ -146,18 +175,28 @@ impl NiwoeShell {
             }
             StoreAction::Act(index) => {
                 if let Some(package) = self.store_item(index) {
-                    crate::updates::install_package(&package);
+                    let flathub = crate::store::programs::find(&self.store.programs, &package)
+                        .is_some_and(|p| p.flathub);
+                    if flathub {
+                        self.open_store_program(qh, &package);
+                        return;
+                    }
+                    self.change_program(&package, true);
                 }
             }
             StoreAction::Install => {
                 if let Some(package) = detail {
-                    crate::updates::install_package(&package);
+                    self.change_program(&package, true);
                 }
             }
             StoreAction::Remove => {
                 if let Some(package) = detail {
-                    crate::updates::remove_package(&package);
+                    self.change_program(&package, false);
                 }
+            }
+            StoreAction::Flathub { on } => {
+                use crate::flathub::Task;
+                crate::updates::run_flathub(if on { Task::TurnOn } else { Task::TurnOff });
             }
             StoreAction::Cancel => crate::updates::cancel(),
             StoreAction::Launch => {

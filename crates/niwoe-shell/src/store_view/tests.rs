@@ -94,6 +94,7 @@ fn ui(section: crate::store::Section) -> crate::store::StoreUi {
                 download: 38 << 20,
                 installed_size: 142 << 20,
             }),
+            flathub: None,
         }),
     );
     ui
@@ -109,6 +110,100 @@ fn running(package: &str) -> View {
             item: String::new(),
             cancel_requested: false,
         }),
+        ..Default::default()
+    }
+}
+
+/// Flathub turned on: one program that far exceeds its sandbox, one
+/// installed, one the store has from Void.
+fn with_flathub(section: crate::store::Section, detail: Option<&str>) -> crate::store::StoreUi {
+    use niwoe_catalog::flathub::App;
+    let app = |id: &str, name: &str, summary: &str, category: &str| App {
+        id: id.into(),
+        name: name.into(),
+        summary: summary.into(),
+        categories: vec![category.into()],
+        desktop_id: format!("{id}.desktop"),
+        license: "MIT".into(),
+        homepage: "https://example.org/".into(),
+        developer: "Beispiel GmbH".into(),
+        ..Default::default()
+    };
+    let spotify = App {
+        description: niwoe_catalog::extra::paragraphs("Musik hören, Listen anlegen."),
+        ..app(
+            "com.spotify.Client",
+            "Spotify",
+            "Musik aus dem Netz",
+            "Audio",
+        )
+    };
+    let mut ui = ui(section);
+    let mut scan = (**ui.scan.as_ref().unwrap()).clone();
+    scan.flathub = std::sync::Arc::new(crate::flathub::Scan {
+        source: crate::flathub::Source::On,
+        apps: vec![
+            spotify.clone(),
+            app("org.gimp.GIMP", "GIMP", "Bilder", "Graphics"),
+            app("org.example.Zeichner", "Zeichner", "Zeichnen", "Graphics"),
+        ],
+        installed: HashMap::from([("org.example.Zeichner".into(), "2.1".into())]),
+    });
+    ui.scan = Some(std::sync::Arc::new(scan));
+    ui.stale = true;
+    ui.rebuild(&[]);
+    ui.detail = detail.map(str::to_string);
+    let metadata =
+        "[Context]\nshared=network;\nsockets=x11;pulseaudio;\nfilesystems=xdg-music:ro;home;\n";
+    ui.details.insert(
+        "com.spotify.Client".into(),
+        DetailState::Ready(Detail {
+            license: "Proprietär".into(),
+            homepage: "https://www.spotify.com".into(),
+            installed_size: 14 << 20,
+            plan: Some(niwoe_catalog::xbps::Plan {
+                extra: 1,
+                download: 445 << 20,
+                installed_size: 14 << 20,
+            }),
+            flathub: Some(Box::new(crate::flathub::Facts {
+                app: spotify,
+                permissions: Some(niwoe_catalog::flatpak::permissions(metadata)),
+                void: None,
+                base_missing: true,
+            })),
+            ..Default::default()
+        }),
+    );
+    ui
+}
+
+/// Flathub without a program of its own, as before or after turning it on.
+fn flathub_empty(source: crate::flathub::Source) -> crate::store::StoreUi {
+    let mut ui = ui(crate::store::Section::Flathub);
+    let mut scan = (**ui.scan.as_ref().unwrap()).clone();
+    scan.flathub = std::sync::Arc::new(crate::flathub::Scan {
+        source,
+        ..Default::default()
+    });
+    ui.scan = Some(std::sync::Arc::new(scan));
+    ui
+}
+
+fn flathub_updates() -> View {
+    let entry = |name: &str, current: &str, new: &str| crate::updates::Entry {
+        name: name.into(),
+        current: current.into(),
+        new: new.into(),
+        download: 9_800_000,
+        effect: String::new(),
+    };
+    View {
+        check: crate::updates::CheckState::Ready,
+        flathub: vec![
+            entry("org.example.Zeichner", "2.1", "2.2"),
+            entry(crate::flathub::BASES, "", ""),
+        ],
         ..Default::default()
     }
 }
@@ -158,6 +253,46 @@ fn pages() -> Vec<(&'static str, crate::store::StoreUi, View)> {
         ),
         ("aktualisierungen", ui(Section::Updates), View::default()),
         ("liest", loading, View::default()),
+        (
+            "flathub-aus",
+            flathub_empty(crate::flathub::Source::Off),
+            View::default(),
+        ),
+        (
+            "flathub-leer",
+            flathub_empty(crate::flathub::Source::On),
+            View::default(),
+        ),
+        (
+            "flathub-fehlt",
+            flathub_empty(crate::flathub::Source::Missing),
+            View::default(),
+        ),
+        (
+            "flathub",
+            with_flathub(Section::Flathub, None),
+            View::default(),
+        ),
+        (
+            "flathub-grafik",
+            with_flathub(Section::Category(niwoe_catalog::Category::Graphics), None),
+            View::default(),
+        ),
+        (
+            "flathub-detail",
+            with_flathub(Section::Discover, Some("com.spotify.Client")),
+            View::default(),
+        ),
+        (
+            "flathub-detail-fragt",
+            with_flathub(Section::Discover, Some("org.example.Zeichner")),
+            View::default(),
+        ),
+        (
+            "flathub-updates",
+            with_flathub(Section::Updates, None),
+            flathub_updates(),
+        ),
     ]
 }
 
@@ -267,6 +402,42 @@ fn pages_offer_what_one_can_do() {
     // Long lists page; the updates page is the former settings page.
     assert!(ids("installiert").contains(&"store-nav-installed"));
     assert!(ids("aktualisierungen").contains(&"updates-check"));
+}
+
+#[test]
+fn flathub_is_asked_for_marked_and_comes_after_void() {
+    let (width, height) = SIZES[0];
+    let ids = |ui: &crate::store::StoreUi| {
+        let root = tree(width, height, ui, &View::default(), &ThemeConfig::default());
+        targets(width, height, root.as_ref())
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect::<Vec<_>>()
+    };
+    use crate::flathub::Source;
+    let off = ids(&flathub_empty(Source::Off));
+    assert!(off.contains(&ids::FLATHUB_ON) && !off.contains(&ids::FLATHUB_OFF));
+    let on = ids(&flathub_empty(Source::On));
+    assert!(on.contains(&ids::FLATHUB_OFF) && !on.contains(&ids::FLATHUB_ON));
+    let missing = ids(&flathub_empty(Source::Missing));
+    assert!(!missing.contains(&ids::FLATHUB_ON) && !missing.contains(&ids::FLATHUB_OFF));
+    // With a program from it, it stays on.
+    let used = with_flathub(crate::store::Section::Flathub, None);
+    assert!(!ids(&used).contains(&ids::FLATHUB_OFF));
+
+    // GIMP is there once, from Void; Flathub's come last and say so.
+    let graphics =
+        crate::store::programs::in_category(&used.programs, niwoe_catalog::Category::Graphics);
+    assert_eq!(graphics.iter().filter(|p| p.name == "GIMP").count(), 1);
+    let last = graphics.last().unwrap();
+    assert!(last.flathub && last.summary.starts_with("Flathub · "));
+    assert_eq!(graphics.iter().filter(|p| p.flathub).count(), 1);
+
+    // Installing needs the page to know what the program may access.
+    let mut spotify = with_flathub(crate::store::Section::Discover, Some("com.spotify.Client"));
+    assert!(ids(&spotify).contains(&ids::INSTALL));
+    spotify.details.clear();
+    assert!(!ids(&spotify).contains(&ids::INSTALL));
 }
 
 #[test]

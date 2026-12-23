@@ -235,6 +235,7 @@ fn program(package: &str, name: &str, summary: &str, installed: bool) -> crate::
         keywords: Vec::new(),
         about: Vec::new(),
         homepage: String::new(),
+        flathub: false,
     }
 }
 
