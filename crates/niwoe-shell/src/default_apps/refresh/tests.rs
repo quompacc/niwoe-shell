@@ -120,11 +120,6 @@ fn presets_show_as_niwoes_and_a_missing_program_as_none() {
             "libreoffice-draw.desktop"
         ]
     );
-    assert_eq!(
-        pdf.detail_of(&pdf.programs[0]),
-        "Papers · Vorgabe von NIWOE"
-    );
-    assert_eq!(pdf.detail_of(&pdf.programs[1]), "Webbrowser");
     // The single types know their category and name.
     let png = snapshot
         .types

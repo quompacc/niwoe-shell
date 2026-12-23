@@ -23,144 +23,141 @@ fn build_restore_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let armed = ctx.armed_power.is_some_and(|(id, elapsed)| {
         id == "power-restart" && elapsed * 1000.0 < crate::POWER_ARM_TIMEOUT_MS as f32
     });
-    restore_page(ctx.content_w, ctx.content_h, ctx.updates, armed, ctx.pal)
+    let size = (ctx.content_w, ctx.content_h);
+    restore_page(size, ctx.form, ctx.updates, armed, ctx.pal)
 }
 
 fn restore_page(
-    content_w: u32,
-    content_h: u32,
+    size: (u32, u32),
+    form: FormView,
     view: &crate::updates::View,
     armed: bool,
     pal: &niwoe_ui::style::Palette,
 ) -> Box<dyn Widget> {
-    let w = settings_group_inner_width(content_w);
-    let rows = match (&view.running, &view.restore.chosen) {
-        (None, Some(chosen)) if !view.restore.aside => restore_question(chosen, w, pal),
-        _ => restore_list(content_h, view, armed, w, pal),
+    let width = settings_group_width(size.0);
+    let cards = match (&view.running, &view.restore.chosen) {
+        (None, Some(chosen)) if !view.restore.aside => vec![restore_question(chosen, width, pal)],
+        _ => restore_list(view, armed, width, pal),
     };
-    build_settings_group_page(
-        content_w,
-        content_h,
-        t!("System snapshots"),
-        t!("NIWOE takes one before every change to the apps and keeps the last five."),
-        Box::new(Container::column(SETTINGS_CHROME.option_gap, rows)),
-    )
+    form_page(size, form, cards)
 }
 
 fn restore_row(
     symbol: niwoe_ui::effect::Symbol,
     color: Color,
-    (title, line): (&str, &str),
-    trailing: niwoe_ui::widget::collection::Trailing,
-    width: i32,
-) -> Box<dyn Widget> {
-    use niwoe_ui::widget::collection::{ItemRow, Mark};
-    let side = niwoe_tokens::Spacing::DEFAULT.xl as u32;
-    let mark = niwoe_ui::effect::symbol_icon(symbol, color, side)
-        .map_or_else(|| Mark::letter(title), Mark::Image);
-    Box::new(ItemRow::new(
-        None,
-        width,
-        mark,
-        (title, None, line),
-        trailing,
-    ))
+    (title, note): (&str, &str),
+    control: Option<Box<dyn Widget>>,
+) -> FormRow {
+    let side = niwoe_tokens::Controls::SYMBOL_SIZE;
+    FormRow::new(title, note.to_string(), control)
+        .with_icon(niwoe_ui::effect::symbol_icon(symbol, color, side))
 }
 
 fn restore_question(
     chosen: &crate::updates::restore::Snapshot,
-    w: i32,
+    width: i32,
     pal: &niwoe_ui::style::Palette,
-) -> Vec<Box<dyn Widget>> {
-    use niwoe_ui::widget::collection::{wrap_paragraphs, ActionButton, TextBlock, Trailing};
-    let lines = wrap_paragraphs(RESTORE_QUESTION.map(|text| (true, niwoe_i18n::tr(text))), w);
-    vec![
-        restore_row(
-            niwoe_ui::effect::Symbol::History,
-            pal.accent,
-            (
-                &t!("Go back to the state of {time}?", time = chosen.time),
-                chosen.reason(),
-            ),
-            Trailing::None,
-            w,
+) -> FormCard {
+    use niwoe_ui::widget::collection::{wrap_paragraphs, TextBlock};
+    let row = restore_row(
+        niwoe_ui::effect::Symbol::History,
+        pal.accent,
+        (
+            &t!("Go back to the state of {time}?", time = chosen.time),
+            chosen.reason(),
         ),
-        Box::new(TextBlock::new(lines.into(), w, i32::MAX)),
-        Box::new(Container::row(
-            niwoe_tokens::Spacing::DEFAULT.sm,
-            vec![
-                Box::new(ActionButton::new(Some("restore-go"), t!("Go back"), true)),
-                Box::new(ActionButton::new(Some("restore-no"), t!("Cancel"), false)),
-            ],
-        )),
-    ]
+        Some(two_buttons([
+            ("restore-no", t!("Cancel"), false),
+            ("restore-go", t!("Go back"), true),
+        ])),
+    );
+    let pad = niwoe_tokens::Form::DEFAULT.row_pad;
+    let inner = width - pad * 2;
+    let lines = wrap_paragraphs(
+        RESTORE_QUESTION.map(|text| (true, niwoe_i18n::tr(text))),
+        inner,
+    );
+    let block = TextBlock::new(lines.into(), inner, i32::MAX);
+    let height = block.style().size.height.into_option().unwrap_or(0.0) as i32 + pad * 2;
+    let text = Container::new(
+        WidgetStyle {
+            size: UiSize {
+                width: ui_length(width as f32),
+                height: ui_length(height as f32),
+            },
+            padding: TaffyRect {
+                left: ui_length(pad as f32),
+                right: ui_length(pad as f32),
+                top: ui_length(pad as f32),
+                bottom: ui_length(pad as f32),
+            },
+            ..Default::default()
+        },
+        vec![Box::new(block)],
+    );
+    FormCard::new("", [row], width).below(Box::new(text), height)
 }
 
 fn restore_list(
-    content_h: u32,
     view: &crate::updates::View,
     armed: bool,
-    w: i32,
+    width: i32,
     pal: &niwoe_ui::style::Palette,
-) -> Vec<Box<dyn Widget>> {
+) -> Vec<FormCard> {
     use crate::updates::{text, Job};
     use niwoe_ui::effect::Symbol;
-    use niwoe_ui::widget::collection::{ActionButton, Trailing};
     let restore = &view.restore;
-    let mut rows = Vec::new();
-    if let Some(running) = &view.running {
-        let line = if matches!(running.job, Job::Rollback(_)) {
-            text::phase_label(&running.phase)
+    let button = |id, label: &'static str, primary| {
+        Some(Box::new(FormButton {
+            id: Some(id),
+            label: label.into(),
+            primary,
+        }) as Box<dyn Widget>)
+    };
+    let mut cards = Vec::new();
+    let news = if let Some(running) = &view.running {
+        let texts = if matches!(running.job, Job::Rollback(_)) {
+            (
+                t!("Restoring the snapshot"),
+                text::phase_label(&running.phase),
+            )
         } else {
-            t!("You can go back again once the task is finished.")
+            (
+                t!("The package manager is busy"),
+                t!("You can go back again once the task is finished."),
+            )
         };
-        let title = if matches!(running.job, Job::Rollback(_)) {
-            t!("Restoring the snapshot")
-        } else {
-            t!("The package manager is busy")
-        };
-        rows.push(restore_row(
-            Symbol::Refresh,
-            pal.accent,
-            (title, line),
-            Trailing::None,
-            w,
-        ));
+        Some(restore_row(Symbol::Refresh, pal.accent, texts, None))
     } else if restore.aside {
-        // Two choices, like every other restart of the shell.
+        // Two clicks, like every other restart of the shell.
         let label = if armed {
             t!("Really restart")
         } else {
             t!("Restart")
         };
-        rows.push(restore_row(
+        Some(restore_row(
             Symbol::CheckCircle,
             pal.success,
             (
                 t!("The snapshot is restored"),
                 t!("It takes effect at the next start. Until then nothing can be installed."),
             ),
-            Trailing::Action(ActionButton::new(Some("power-restart"), label, true)),
-            w,
-        ));
-    } else if let Some(done) = view
-        .finished
-        .as_ref()
-        .filter(|f| !f.success && matches!(f.job, Job::Rollback(_)))
-    {
-        let title = text::error_message(&done.code);
-        let line = done.detail.trim_start_matches("niwoe-rollback: ");
-        rows.push(restore_row(
-            Symbol::Warning,
-            pal.warning,
-            (title, line),
-            Trailing::None,
-            w,
-        ));
-    }
+            button("power-restart", label, true),
+        ))
+    } else {
+        view.finished
+            .as_ref()
+            .filter(|f| !f.success && matches!(f.job, Job::Rollback(_)))
+            .map(|done| {
+                let title = text::error_message(&done.code);
+                let line = done.detail.trim_start_matches("niwoe-rollback: ");
+                restore_row(Symbol::Warning, pal.warning, (title, line), None)
+            })
+    };
+    cards.extend(news.map(|row| FormCard::new("", [row], width)));
     let empty = match &restore.read {
         Err(code) => Some((t!("Snapshots cannot be read"), text::error_message(code))),
-        Ok(false) => Some((t!("Reading snapshots"), t!("Asking the package service."))),
+        Ok(false) => Some((t!("Reading snapshots"), "")),
         Ok(true) if restore.list.is_empty() => Some((
             t!("No snapshot yet"),
             t!("The first one is taken with the next update or the next app."),
@@ -168,44 +165,32 @@ fn restore_list(
         Ok(true) => None,
     };
     if let Some(texts) = empty {
-        rows.push(restore_row(
-            Symbol::History,
-            pal.text_dim,
-            texts,
-            Trailing::None,
-            w,
-        ));
-        return rows;
+        let row = restore_row(Symbol::History, pal.text_dim, texts, None);
+        cards.push(FormCard::new("", [row], width));
+        return cards;
     }
     let free = view.running.is_none() && !restore.aside;
-    let row_h = niwoe_tokens::Store::DEFAULT.row_height;
-    let gap = SETTINGS_CHROME.option_gap;
-    // The line about the boot menu gives way to news above the list: all
-    // five snapshots stay reachable on the minimum canvas.
-    let note = rows.is_empty();
-    let used = if note { row_h / 2 + gap } else { row_h + gap };
-    let fit = settings_group_rows(content_h, used, row_h);
-    for (snapshot, id) in restore.list.iter().zip(RESTORE_IDS).take(fit) {
-        let trailing = if free {
-            Trailing::Action(ActionButton::new(Some(id), t!("Go back"), false))
-        } else {
-            Trailing::None
-        };
-        rows.push(restore_row(
+    let rows = restore.list.iter().zip(RESTORE_IDS).map(|(snapshot, id)| {
+        restore_row(
             Symbol::History,
             pal.text_dim,
             (&snapshot.time, snapshot.reason()),
-            trailing,
-            w,
-        ));
-    }
-    if note {
-        rows.push(Box::new(niwoe_ui::widget::collection::TextLine::new(
-            t!("If the system ever fails to start, choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu."),
-            w,
-            true,
-            true,
-        )));
-    }
-    rows
+            button(*id, t!("Go back …"), false).filter(|_| free),
+        )
+    });
+    cards.push(FormCard::new(
+        t!("Taken before every change to the apps, the last five are kept"),
+        rows,
+        width,
+    ));
+    cards.push(FormCard::new(
+        "",
+        [FormRow::new(
+            t!("If the system does not start"),
+            t!("Choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu."),
+            None,
+        )],
+        width,
+    ));
+    cards
 }

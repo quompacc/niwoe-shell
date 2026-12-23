@@ -38,15 +38,14 @@ Accessories	Zubehör
 Account list unavailable	Kontoliste nicht verfügbar
 Accounts	Konten
 Active	Aktiv
+Add	Hinzufügen
 Add bookmark	Lesezeichen hinzufügen
-Add workspace	Arbeitsbereich hinzufügen
 After the check for updates	Erst nach der Prüfung auf Updates
 Again	Nochmal
 All apps	Alle Programme
 All apps ›	Alle Programme ›
 All devices, including the camera	Alle Geräte, auch die Kamera
 All file types	Alle Dateitypen einzeln
-All file types ›	Alle Dateitypen einzeln ›
 All files	Alle Dateien
 All files in your personal folder	Alle Dateien in deinem persönlichen Ordner
 All files, in your folder and in the system	Alle Dateien, in deinem Ordner und im System
@@ -56,7 +55,7 @@ All results in the store	Alle Treffer im Store
 All settings ›	Alle Einstellungen ›
 All windows · {count}	Alle Fenster · {count}
 Also in Void	Auch in Void
-Always opens here · Click to remove it	Öffnet immer hier · Klicken nimmt es heraus
+Always open here	Öffnen immer hier
 Always use for {files}	Immer für {files} verwenden
 Another package manager task is already running.	Es läuft bereits ein anderer Vorgang der Paketverwaltung.
 Another program is using the package manager right now. Please try again later.	Die Paketverwaltung wird gerade von einem anderen Programm benutzt. Bitte später erneut versuchen.
@@ -64,7 +63,6 @@ Anything installed or updated since then has to be installed again.	Was seitdem 
 App	Programm
 App missing	Programm fehlt
 Appearance	Aussehen
-Applies to double clicks, “Open with” and links from apps. Your choice overrides NIWOE's default.	Gilt für Doppelklicks, „Öffnen mit“ und Links aus Programmen. Eine eigene Wahl geht der Vorgabe von NIWOE vor.
 Apps	Programme
 Apps and system settings go back to how they were at that time.	Programme und Systemeinstellungen sind danach wieder wie zu diesem Zeitpunkt.
 Apps for {files}	Programme für {files}
@@ -82,9 +80,9 @@ Arrow keys move	Pfeiltasten verschieben
 Arrows	Pfeile
 Asking Flathub …	Flathub wird gefragt …
 Asking the package service …	Paketdienst wird gefragt …
-Asking the package service.	Der Paketdienst wird gefragt.
 Asking the repositories …	Paketquellen werden abgefragt …
 Asking the repositories.	Die Paketquellen werden abgefragt.
+At most {max} apps fit on a workspace.	Auf einen Arbeitsbereich passen höchstens {max} Apps.
 At the bottom with your apps as symbols.	Unten, mit deinen Programmen als Symbole.
 At the top in three parts, room between the windows.	Oben in drei Teilen, Abstand zwischen den Fenstern.
 Audio player	Audioplayer
@@ -95,7 +93,6 @@ Available	Verfügbar
 BOOKMARKS	LESEZEICHEN
 Back	Zurück
 Back mouse button	Maustaste zurück
-Back to the overview	Zurück zur Übersicht
 Background	Hintergrund
 Backspace	Rücktaste
 Backspace##short	Rück
@@ -115,7 +112,6 @@ Browser	Browser
 CATEGORIES	KATEGORIEN
 CHOSEN	GEWÄHLT
 CONNECTIONS	VERBINDUNGEN
-CPU, GPU and sensor displays are not available yet.	CPU-, GPU- und Sensoranzeigen sind noch nicht verfügbar.
 Cancel	Abbrechen
 Cancelled.	Abgebrochen.
 Cancelled. The packages were not updated.	Abgebrochen. Die Pakete wurden nicht aktualisiert.
@@ -133,11 +129,12 @@ Check failed	Prüfen fehlgeschlagen
 Check for updates	Nach Aktualisierungen suchen
 Check now	Jetzt prüfen
 Checking for updates needs authentication.	Zum Suchen nach Aktualisierungen ist eine Anmeldung nötig.
-Checking installed apps and saved associations.	Installierte Programme und gespeicherte Zuordnungen werden geprüft.
 Checking …	Wird geprüft …
 Choose	Auswählen
 Choose a folder	Ordner wählen
 Choose a printer first.	Wähle zuerst einen Drucker.
+Choose an app for a single file type.	Eine App für einen einzelnen Dateityp wählen.
+Choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu.	Im Startmenü „Einen Snapshot wiederherstellen“ wählen.
 Choose “{name}”	„{name}“ wählen
 Choose …	Auswählen …
 Chosen automatically	Automatisch gewählt
@@ -186,6 +183,7 @@ Default printer unavailable	Standard-Drucker nicht verfügbar
 Del	Entf
 Del forget	Entf vergessen
 Delete	Löschen
+Delete this workspace	Diesen Arbeitsbereich löschen
 Dependencies cannot be resolved right now. Checking again later usually helps.	Abhängigkeiten lassen sich gerade nicht auflösen. Meist hilft es, später erneut zu prüfen.
 Description	Beschreibung
 Desktop folder	Ordner Schreibtisch
@@ -213,9 +211,9 @@ Downloads	Downloads
 Downloads folder	Ordner Downloads
 Drag inside: move	Innen ziehen: verschieben
 Drag: new area	Ziehen: neuer Bereich
-Earlier	Früher
 Eco	Eco
 Edge to edge, a new one opens beside the others.	Kante an Kante, ein neues öffnet sich daneben.
+Edit	Bearbeiten
 Email	E-Mail
 End	Ende
 End session	Sitzung beenden
@@ -294,12 +292,12 @@ German	Deutsch
 Give shortcuts to the app or take them back	Tastenkürzel für das Programm freigeben oder zurückholen
 Go back	Zurückkehren
 Go back to the state of {time}?	Zum Stand vom {time} zurückkehren?
+Go back …	Zurückkehren …
 Go to workspace {number}	Zu Arbeitsbereich {number}
 Graphics	Grafik
 Grid	Raster
 Hidden files	Versteckte Dateien
 Hidden files##hint	Versteckte
-Hidden · {detail}	Ausgeblendet · {detail}
 Hide log ›	Protokoll ausblenden ›
 High contrast	Hoher Kontrast
 History	Verlauf
@@ -313,10 +311,11 @@ Hub and panel	Hub und Leiste
 IN USE	BELEGT
 Icons and menus of open apps	Symbole und Menüs geöffneter Apps
 Idle	Warteschlange im Leerlauf
-If the system ever fails to start, choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu.	Startet das System einmal nicht, hilft im Startmenü „Einen Snapshot wiederherstellen“.
+If the system does not start	Wenn das System nicht startet
 Image	Bild
 Image viewer	Bildbetrachter
 Image {w} × {h}	Bild {w} × {h}
+In the panel, from left to right	In der Leiste, von links nach rechts
 In the store	Im Store
 Ins	Einfg
 Install	Installieren
@@ -338,6 +337,7 @@ Internet and network	Internet und Netzwerk
 Invalid or unknown panel configuration	Ungültige oder unbekannte Leistenkonfiguration
 It takes effect at the next start. Until then nothing can be installed.	Er gilt ab dem nächsten Start. Bis dahin lässt sich nichts installieren.
 It was removed while the folder was open. Plug it in again or choose another place.	Er wurde entfernt, während der Ordner offen war. Steck ihn wieder ein oder wähle einen anderen Ort.
+Its windows stay open.	Seine Fenster bleiben offen.
 Jan	Jan.
 January	Januar
 Jul	Juli
@@ -357,7 +357,6 @@ Language of NIWOE	Sprache von NIWOE
 Large	Groß
 Large · 32 px	Groß · 32 px
 Last checked: today, {time}	Zuletzt geprüft: heute, {time}
-Later	Später
 Left	Links
 Left mouse button	Linke Maustaste
 Let window float	Fenster frei schweben lassen
@@ -366,12 +365,10 @@ License	Lizenz
 Light	Hell
 List	Liste
 Loading accounts	Konten werden geladen
-Loading panel settings …	Leisteneinstellungen werden geladen …
 Loading preview …	Vorschau wird geladen …
 Loading …	Lädt …
 Loading …##preview	Wird geladen …
 Local account	Lokales Konto
-Local draft · Cancel discards the changes.	Lokaler Entwurf · Abbrechen verwirft die Änderungen.
 Location	Ort
 Lock	Sperren
 Lock at the same time	Dabei sperren
@@ -407,6 +404,7 @@ Minimize window (compact layout)	Fenster minimieren (Aufbau Kompakt)
 Missing	Fehlt
 Mon	Mo
 Monday	Montag
+More apps	Weitere Apps
 More from {category}	Mehr aus {category}
 Mouse	Maus
 Mouse and touchpad	Maus und Touchpad
@@ -448,11 +446,10 @@ Mute	Stumm
 Mute microphone	Mikrofon stumm
 NIWOE default	Vorgabe von NIWOE
 NIWOE repository	NIWOE-Paketquelle
-NIWOE takes one before every change to the apps and keeps the last five.	NIWOE legt vor jeder Änderung an den Programmen einen an und behält die letzten fünf.
 NIWOE test page	NIWOE Testseite
 Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
-Named workspaces always stay, even when empty. Assigned apps always open on their workspace.	Benannte Arbeitsbereiche bleiben immer da, auch leer. Zugewiesene Programme öffnen immer auf ihrem Bereich.
+Named workspaces	Benannte Arbeitsbereiche
 Natural scrolling	Natürliches Scrollen
 Network	Netzwerk
 Network and sound	Netzwerk und Ton
@@ -473,7 +470,6 @@ No Wi-Fi networks found	Keine WLAN-Netzwerke gefunden
 No access to “{name}”	Kein Zugriff auf „{name}“
 No adapter found, or the Bluetooth status could not be read.	Kein Adapter erkannt oder Bluetooth-Status nicht lesbar.
 No answer from the shell: {error}	Keine Antwort der Shell: {error}
-No app	Kein Programm
 No app assigned	Kein Programm zugewiesen
 No app found to open it	Kein Programm zum Öffnen gefunden
 No app installed	Kein Programm installiert
@@ -487,7 +483,6 @@ No devices available	Keine Geräte verfügbar
 No displays available	Keine Bildschirme verfügbar
 No modes available	Keine Modi verfügbar
 No mouse pointer themes installed.	Keine Mauszeiger-Themen installiert.
-No named workspaces yet	Noch keine benannten Arbeitsbereiche
 No notifications	Keine Benachrichtigungen
 No open windows	Keine offenen Fenster
 No picture of any screen	Kein Bild eines Bildschirms
@@ -527,6 +522,7 @@ Nothing used yet	Noch nichts verwendet
 Notifications	Benachrichtigungen
 Nov	Nov.
 November	November
+Now on “{home}”	Jetzt auf „{home}“
 O##key	T
 OPEN ANYWAY WITH	TROTZDEM ÖFFNEN MIT
 OTHER APPS	WEITERE PROGRAMME
@@ -568,7 +564,6 @@ Open windows · {count}	Offene Fenster · {count}
 Open with	Öffnen mit
 Open {count}	{count} öffnen
 Opening …	Öffnet …
-Opens on “{home}” · Bring it here	Öffnet auf „{home}“ · Hierher holen
 Or drag it in the picture.	Oder im Bild mit der Maus ziehen.
 Other	Andere
 Other apps and the login use the system's language.	Andere Programme und die Anmeldung nehmen die Systemsprache.
@@ -576,8 +571,6 @@ Other repository	Weitere Paketquelle
 Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
 P##key	Z
-PANEL PREVIEW · ACTUAL SIZE	LEISTENVORSCHAU · ORIGINALGRÖSSE
-PANEL PREVIEW · ACTUAL SIZE · SECTION	LEISTENVORSCHAU · ORIGINALGRÖSSE · AUSSCHNITT
 PERSONAL	PERSÖNLICH
 PLACES	ORTE
 PNG not created: {error}	PNG nicht erzeugt: {error}
@@ -587,15 +580,11 @@ Package service not reachable	Paketdienst nicht erreichbar
 Packages	Pakete
 Packages conflict with each other.	Pakete stehen miteinander im Konflikt.
 Page {page} of {pages}	Seite {page} von {pages}
-Page {page} of {pages} · at most {max} apps	Seite {page} von {pages} · höchstens {max} Programme
-Page {page} of {pages} · {count} apps	Seite {page} von {pages} · {count} Programme
-Page {page} of {pages} · {label}	Seite {page} von {pages} · {label}
 Page ↑	Bild ↑
 Page ↓	Bild ↓
 Pair	Koppeln
 Paired	Gekoppelt
 Panel	Leiste
-Panel saved	Leiste dauerhaft gespeichert
 Password	Passwort
 Password required	Passwort erforderlich
 Pause	Pause
@@ -616,8 +605,8 @@ Pointer	Zeiger
 Pointer speed	Zeigertempo
 Pointer theme	Mauszeiger-Thema
 Popular	Beliebt
+Position	Position
 Position of display {number}	Bildschirm {number} steht
-Position {number} · {detail}	Position {number} · {detail}
 Power	Energie
 Power profile	Energieprofil
 Preparing …	Wird vorbereitet …
@@ -667,6 +656,7 @@ Replace	Ersetzen
 Replace file?	Datei ersetzen?
 Replace overwrites them; “Keep both” saves them with a number in the name.	Ersetzen überschreibt sie; „Beide behalten“ speichert sie mit einer Nummer im Namen.
 Replace {count} files?	{count} Dateien ersetzen?
+Reset	Zurücksetzen
 Reset to defaults	Auf Vorgaben zurücksetzen
 Reset window height	Fensterhöhe zurücksetzen
 Resolution	Auflösung
@@ -691,8 +681,6 @@ Sat	Sa
 Saturday	Samstag
 Save	Speichern
 Save a file	Datei speichern
-Save applies the changes. Hub and clock always stay available.	Speichern übernimmt die Änderungen. Hub und Uhr bleiben immer erreichbar.
-Save changes	Änderungen speichern
 Save files	Dateien speichern
 Saved as MP4 in ~/Videos/Bildschirmvideos	Gespeichert als MP4 in ~/Videos/Bildschirmvideos
 Saved connections	Gespeicherte Verbindungen
@@ -761,6 +749,7 @@ Short	Kurz
 Shortcuts	Tastenkürzel
 Shortcuts ›	Tastenkürzel ›
 Shortcuts › {group}	Tastenkürzel › {group}
+Show	Anzeigen
 Show all apps	Alle Programme zeigen
 Show all ›	Alle anzeigen ›
 Show column as tabs	Spalte als Reiter zeigen
@@ -827,7 +816,6 @@ Switch window height	Fensterhöhe wechseln
 Switch window width	Fensterbreite wechseln
 System	System
 System bus: {error}	Systembus: {error}
-System snapshots	Snapshots des Systems
 System status	Systemstatus
 System##language	System
 Tab: next window	Tab: nächstes Fenster
@@ -836,6 +824,7 @@ Take a screenshot or recording	Bildschirmfoto oder -video aufnehmen
 Take photo	Foto aufnehmen
 Take suggestion	Vorschlag nehmen
 Take window out of the column	Fenster aus der Spalte lösen
+Taken before every change to the apps, the last five are kept	Vor jeder Änderung an den Apps angelegt, die letzten fünf bleiben
 Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
 Tap to click	Tippen zum Klicken
@@ -886,7 +875,7 @@ The package service is not installed.	Der Paketdienst ist nicht installiert.
 The packages are installed, but not all of them could be configured. Details are in the log.	Die Pakete sind installiert, aber nicht alle ließen sich einrichten. Details im Protokoll.
 The page follows the fingers.	Die Seite folgt den Fingern.
 The panel configuration is not a small regular file	Leistenkonfiguration ist keine kleine reguläre Datei
-The panel was changed elsewhere. Your draft is kept; Cancel reloads it.	Leiste wurde geändert. Entwurf bleibt erhalten; Abbrechen lädt neu.
+The panel could not be saved	Die Leiste ließ sich nicht speichern
 The password is needed to go on.	Zum Weitermachen ist das Passwort nötig.
 The pinned app is not installed.	Das angeheftete Programm ist nicht installiert.
 The print status could not be read.	Der Druckstatus konnte nicht gelesen werden.
@@ -910,6 +899,7 @@ There is nothing here yet. “New folder” or saving puts something in.	Hier li
 There is nothing in this category right now.	In dieser Kategorie ist gerade nichts zu haben.
 They are installed for you alone, without a password, and are updated on the page “Updates”.	Sie werden nur für dich installiert, ohne Passwort, und auf der Seite „Aktualisierungen“ aktualisiert.
 They bring their own base. The first app can therefore take more than 1 GB; later ones share it.	Sie bringen ihre eigene Grundlage mit. Das erste Programm kann deshalb mehr als 1 GB belegen; spätere teilen sie sich.
+They stay even when empty; their apps always open on them.	Sie bleiben auch leer bestehen; ihre Apps öffnen immer dort.
 This change to the system needs an administrator's password.	Für diese Änderung am System ist das Passwort eines Administrators nötig.
 This device	Dieses Gerät
 This display	Dieser Bildschirm
@@ -986,7 +976,6 @@ Web browser	Web-Browser
 Wed	Mi
 Wednesday	Mittwoch
 What you copied last	Was du zuletzt kopiert hast
-Which app opens what	Welches Programm öffnet was
 Wi-Fi	WLAN
 Wi-Fi list unavailable	WLAN-Liste nicht verfügbar
 Wi-Fi networks	WLANs
@@ -1012,6 +1001,7 @@ Wrong password. Please try again.	Falsches Passwort. Bitte noch einmal.
 XDG_RUNTIME_DIR is not set	XDG_RUNTIME_DIR ist nicht gesetzt
 Yesterday	Gestern
 You can go back again once the task is finished.	Zurückkehren geht wieder, wenn der Vorgang fertig ist.
+Your choices are dropped, NIWOE's apply again.	Die eigene Auswahl entfällt, die Vorgaben von NIWOE gelten wieder.
 Your files and personal settings stay as they are now.	Deine Dateien und deine persönlichen Einstellungen bleiben, wie sie jetzt sind.
 Your own associations were removed. NIWOE's defaults apply.	Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.
 Your own picture	Eigenes Bild
@@ -1031,11 +1021,9 @@ installed	installiert
 is waiting for a choice	wartet auf Auswahl
 its base, once	einmalig die Grundlage
 kitty is not installed. Install it with: sudo xbps-install kitty	kitty ist nicht installiert. Nachinstallieren mit: sudo xbps-install kitty
-missing	fehlt
 mouse wheel	Mausrad
 music##search	Musik
 new: {version}	neu: {version}
-niri creates workspaces as needed and removes empty ones.	niri legt Arbeitsbereiche nach Bedarf an und räumt leere wieder ab.
 niwoe-lock could not be started	niwoe-lock konnte nicht gestartet werden
 no	nein
 no local users	keine lokalen Benutzer
@@ -1056,7 +1044,6 @@ yes	ja
 {count} apps	{count} Programme
 {count} bytes	{count} Bytes
 {count} d ago	vor {count} Tg.
-{count} file types	{count} Dateitypen
 {count} files	{count} Dateien
 {count} files are hidden by the filter “{filter}”.	{count} Dateien sind durch den Filter „{filter}“ ausgeblendet.
 {count} folders	{count} Ordner
@@ -1082,7 +1069,6 @@ yes	ja
 {kind} · from {app}	{kind} · aus {app}
 {model} · {threads} threads	{model} · {threads} Threads
 {name} · here	{name} · hier
-{page} of {pages}	{page} von {pages}
 {percent}%	{percent} %
 {percent}% · charging	{percent} % · lädt
 {percent}% · full	{percent} % · voll
@@ -1095,13 +1081,11 @@ yes	ja
 {used} / {total} used	{used} / {total} belegt
 {weekday}, {day} {month}	{weekday}, {day}. {month}
 {what} (read only)	{what} (nur lesen)
-“Open with … Always use” sets this choice too.	Auch „Öffnen mit … Immer verwenden“ setzt diese Wahl.
 “{name}” already exists in “{place}”.	„{name}“ gibt es in „{place}“ schon.
 “{name}” already exists.	„{name}“ gibt es schon.
 “{name}” is not a name for a file.	„{name}“ ist kein Name für eine Datei.
 “{name}” no longer exists	„{name}“ gibt es nicht mehr
 “{text}”	„{text}“
-‹ Back to the groups	‹ Zurück zu den Gruppen
 ‹ Previous	‹ Zurück
 ← Back	← Zurück
 ↑ ↓ select	↑ ↓ wählen

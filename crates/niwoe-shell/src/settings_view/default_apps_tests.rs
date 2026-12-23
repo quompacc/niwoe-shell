@@ -17,9 +17,8 @@ fn tree(width: u32, height: u32, page: &PageState, config: &ThemeConfig) -> Box<
 fn reachable(root: &dyn Widget, width: u32, height: u32, page: &str) -> Vec<&'static str> {
     let viewport = niwoe_ui::PixelSize { width, height };
     let layout = niwoe_ui::compute_layout(root, viewport).unwrap();
-    super::card_tests::assert_card_holds_content(root, &layout, page);
-    let targets = crate::widget_traversal::focus_targets(root, &layout, viewport);
-    for (id, area) in &targets {
+    let targets = crate::widget_traversal::reachable_targets(root, &layout, viewport);
+    for (id, area) in crate::widget_traversal::focus_targets(root, &layout, viewport) {
         let path = niwoe_ui::hit_test(
             &layout,
             niwoe_ui::PointerPosition {
@@ -30,7 +29,7 @@ fn reachable(root: &dyn Widget, width: u32, height: u32, page: &str) -> Vec<&'st
         .unwrap();
         assert_eq!(
             crate::widget_traversal::find_widget_at_path(root, &path).and_then(|w| w.id()),
-            Some(*id),
+            Some(id),
             "{page}: {id} at {width}x{height}"
         );
     }
@@ -78,36 +77,23 @@ fn the_overview_offers_every_category_the_links_and_the_store() {
 }
 
 #[test]
-fn twenty_four_programs_are_reachable_across_the_open_categorys_pages() {
+fn twenty_four_programs_and_the_store_are_in_the_open_categorys_list() {
     let text = index_of(DefaultAppCategory::TextEditor);
-    for (width, height) in SIZES {
-        let mut page = fixture::many_editors(24);
-        page.toggle(Subject::Group(DefaultAppCategory::TextEditor));
-        let body = page_body_height(height);
-        let slots = default_apps_choice_slots(body, false);
-        let pages = 24_usize.div_ceil(slots);
-        let mut seen = std::collections::BTreeSet::new();
-        for shown in 0..pages {
-            page.choice_page = shown;
-            let root = tree(width, height, &page, &ThemeConfig::default());
-            let ids = reachable(root.as_ref(), width, height, "open category");
-            for (i, id) in (0..24).filter_map(|i| Some((i, default_apps_choice_id(i)?))) {
-                if ids.contains(&id) {
-                    assert_eq!(action_for_id(id), Some(WidgetAction::DefaultAppsPick(i)));
-                    seen.insert(i);
-                }
-            }
-            // The open category's row closes it; every other one stays.
-            assert!(ids.contains(&default_apps_group_id(text).unwrap()));
-            assert_eq!(ids.contains(&"default-apps-choices-previous"), shown > 0);
-            assert_eq!(
-                ids.contains(&"default-apps-choices-next"),
-                shown + 1 < pages
-            );
-            assert!(ids.contains(&default_apps_store_id(text).unwrap()));
-        }
-        assert_eq!(seen, (0..24).collect(), "{width}x{height}");
+    let mut page = fixture::many_editors(24);
+    page.toggle(Subject::Group(DefaultAppCategory::TextEditor));
+    let root = tree(1040, 700, &page, &ThemeConfig::default());
+    let ids = reachable(root.as_ref(), 1040, 700, "open category");
+    for index in 0..24 {
+        let id = default_apps_choice_id(index).unwrap();
+        assert!(ids.contains(&id), "{id}");
+        assert_eq!(
+            action_for_id(id),
+            Some(WidgetAction::DefaultAppsPick(index))
+        );
     }
+    // Its own row closes the list.
+    assert!(ids.contains(&default_apps_group_id(text).unwrap()));
+    assert!(ids.contains(&default_apps_store_id(text).unwrap()));
 }
 
 #[test]
@@ -128,34 +114,19 @@ fn while_a_write_runs_nothing_else_is_written() {
 
 #[test]
 fn every_single_type_is_reachable_on_the_sub_page() {
-    for (width, height) in SIZES {
-        let mut page = fixture::board();
-        page.types = true;
-        let count = page.snapshot.as_ref().unwrap().types.len();
-        let slots = default_apps_type_slots(page_body_height(height));
-        let pages = count.div_ceil(slots);
-        let mut seen = std::collections::BTreeSet::new();
-        for shown in 0..pages {
-            page.page = shown;
-            let root = tree(width, height, &page, &ThemeConfig::default());
-            let ids = reachable(root.as_ref(), width, height, "types");
-            assert!(ids.contains(&"default-apps-back"));
-            for i in 0..count {
-                if ids.contains(&default_apps_type_id(i).unwrap()) {
-                    seen.insert(i);
-                }
-            }
-            assert_eq!(ids.contains(&"default-apps-previous"), shown > 0);
-            assert_eq!(ids.contains(&"default-apps-next"), shown + 1 < pages);
-        }
-        assert_eq!(seen, (0..count).collect(), "{width}x{height}");
-        // An open type stands alone with its programs.
-        page.toggle(Subject::Type(0));
-        let root = tree(width, height, &page, &ThemeConfig::default());
-        let ids = reachable(root.as_ref(), width, height, "open type");
-        assert!(ids.contains(&default_apps_type_id(0).unwrap()));
-        assert!(ids.contains(&default_apps_choice_id(0).unwrap()));
-        assert!(!ids.contains(&default_apps_type_id(1).unwrap()));
+    let mut page = fixture::board();
+    page.types = true;
+    page.toggle(Subject::Type(0));
+    let count = page.snapshot.as_ref().unwrap().types.len();
+    let root = tree(1040, 700, &page, &ThemeConfig::default());
+    let ids = reachable(root.as_ref(), 1040, 700, "types");
+    assert!(ids.contains(&"default-apps-back"));
+    assert!(ids.contains(&default_apps_choice_id(0).unwrap()));
+    let types = &page.snapshot.as_ref().unwrap().types;
+    for (index, entry) in types.iter().enumerate().take(count) {
+        // One without a program leads to the store instead.
+        let there = ids.contains(&default_apps_type_id(index).unwrap());
+        assert_eq!(there, entry.assignment.current().is_some(), "{index}");
     }
 }
 

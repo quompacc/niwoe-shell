@@ -10,7 +10,6 @@ impl NiwoeShell {
     pub(crate) fn hub_visible(&self) -> bool {
         self.launcher.state.open
             && !self.launcher.settings_open
-            && !self.settings.panel_settings.open
             && !self.store.open
             && self.launcher.window_picker.is_none()
     }

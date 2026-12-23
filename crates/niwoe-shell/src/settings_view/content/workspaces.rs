@@ -41,58 +41,36 @@ fn workspace_app_icon(ctx: &SettingsContentContext<'_>, icon: Option<&str>) -> O
         })
 }
 
-fn workspace_button(id: &'static str, label: &str, width: i32, disabled: bool) -> Box<dyn Widget> {
-    default_apps_button(id, label, width, disabled)
-}
-
-/// Programs on one page of the details: what is left below the buttons,
-/// the name and the programs already given.
-pub(crate) fn workspace_page_slots(content_height: u32, assigned: usize) -> usize {
-    let c = SETTINGS_CHROME;
-    let reserved = 3 * niwoe_tokens::Controls::MIN_HEIGHT + 5 * c.option_gap;
-    settings_group_rows(content_height, reserved, niwoe_tokens::Controls::TEXT_PAIR_HEIGHT)
-        .saturating_sub(assigned + 1)
-        .max(2)
+fn workspace_button(id: &'static str, label: &'static str, enabled: bool) -> Box<dyn Widget> {
+    Box::new(FormButton {
+        id: enabled.then_some(id),
+        label: label.into(),
+        primary: false,
+    })
 }
 
 fn build_workspaces_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let view = ctx.workspaces;
-    let body = match view.open.filter(|i| *i < view.list.len()) {
+    let cards = match view.open.filter(|i| *i < view.list.len()) {
         Some(index) => workspace_details(ctx, index),
         None => workspace_overview(ctx),
     };
-    build_settings_group_page(
-        ctx.content_w,
-        ctx.content_h,
-        t!("Workspaces"),
-        t!("Named workspaces always stay, even when empty. Assigned apps always open on their workspace."),
-        body,
-    )
+    build_form_page(ctx, cards)
 }
 
-fn workspace_overview(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
-    let c = SETTINGS_CHROME;
-    let row_w = settings_group_inner_width(ctx.content_w);
+fn workspace_overview(ctx: &SettingsContentContext<'_>) -> Vec<FormCard> {
     let list = ctx.workspaces.list;
-    let mut rows: Vec<Box<dyn Widget>> = vec![workspace_button(
-        "workspace-add",
-        t!("Add workspace"),
-        row_w,
-        list.len() >= crate::workspace_settings::MAX,
-    )];
-    if list.is_empty() {
-        rows.push(settings_text_row(
-            t!("No named workspaces yet"),
-            t!("niri creates workspaces as needed and removes empty ones."),
-            row_w,
-            None,
-            false,
-            Some(niwoe_ui::effect::Symbol::Workspace),
-            None,
-            ctx.pal,
-        ));
-    }
-    for (index, workspace) in list.iter().enumerate() {
+    let add = FormRow::new(
+        t!("Named workspaces"),
+        t!("They stay even when empty; their apps always open on them."),
+        Some(workspace_button(
+            "workspace-add",
+            t!("Add"),
+            list.len() < crate::workspace_settings::MAX,
+        )),
+    );
+    let mut cards = vec![form_card(ctx, "", [add])];
+    let rows = list.iter().enumerate().map(|(index, workspace)| {
         let names: Vec<&str> = workspace
             .apps
             .iter()
@@ -103,136 +81,117 @@ fn workspace_overview(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
                     .map_or(a.app_id.as_str(), |app| app.name.as_str())
             })
             .collect();
-        let subtitle = if names.is_empty() {
+        let note = if names.is_empty() {
             t!("No app assigned").to_string()
         } else {
             names.join(", ")
         };
-        let mut row = niwoe_ui::widget::TextRow::new(
-            format!("{} · {}", index + 1, workspace.name),
-            subtitle,
-            row_w,
-        );
-        row.id = workspace_open_id(index);
-        row.leading = match crate::workspace_settings::icon_of(list, ctx.all_apps, &workspace.name) {
+        let icon = match crate::workspace_settings::icon_of(list, ctx.all_apps, &workspace.name) {
             Some(icon) => workspace_app_icon(ctx, Some(&icon)),
-            None => niwoe_ui::effect::symbol_icon(
-                niwoe_ui::effect::Symbol::Workspace,
-                ctx.pal.text_dim,
-                niwoe_tokens::Controls::SYMBOL_SIZE,
-            ),
+            None => workspace_symbol(ctx),
         };
-        row.trailing = niwoe_ui::effect::symbol_icon(
-            niwoe_ui::effect::Symbol::ArrowRight,
-            ctx.pal.text_dim,
-            niwoe_tokens::Controls::SYMBOL_SIZE,
-        );
-        rows.push(Box::new(row));
+        let edit = FormButton {
+            id: workspace_open_id(index),
+            label: t!("Edit").into(),
+            primary: false,
+        };
+        let title = format!("{} · {}", index + 1, workspace.name);
+        FormRow::new(title, note, Some(Box::new(edit))).with_icon(icon)
+    });
+    if !list.is_empty() {
+        cards.push(form_card(ctx, "", rows));
     }
-    Box::new(Container::column(c.option_gap, rows))
+    cards
 }
 
-fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Box<dyn Widget> {
-    let c = SETTINGS_CHROME;
-    let row_w = settings_group_inner_width(ctx.content_w);
+fn workspace_symbol(ctx: &SettingsContentContext<'_>) -> Option<std::sync::Arc<Pixmap>> {
+    niwoe_ui::effect::symbol_icon(
+        niwoe_ui::effect::Symbol::Workspace,
+        ctx.pal.text_dim,
+        niwoe_tokens::Controls::SYMBOL_SIZE,
+    )
+}
+
+fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Vec<FormCard> {
     let view = ctx.workspaces;
     let workspace = &view.list[index];
-    let mut rows: Vec<Box<dyn Widget>> = vec![workspace_button(
-        "workspace-back",
-        t!("Back to the overview"),
-        row_w,
-        false,
-    )];
-
-    // Name, position, removal.
-    let third = (row_w - 2 * c.option_gap) / 3;
-    rows.push(Box::new(Container::row(
-        c.option_gap,
-        vec![
-            workspace_button("workspace-rename", t!("Rename"), third, view.rename.is_some()),
-            workspace_button("workspace-up", t!("Move forward"), third, index == 0),
-            workspace_button("workspace-delete", t!("Delete"), third, false),
-        ],
-    )));
-    let (title, subtitle) = match view.rename {
+    let (name, note) = match view.rename {
         Some(typed) => (
-            format!("{} · {typed}|", index + 1),
+            format!("{typed}|"),
             t!("Type a new name · Enter saves · Esc cancels"),
         ),
-        None => (
-            format!("{} · {}", index + 1, workspace.name),
-            t!("Name in the panel and for niri"),
-        ),
+        None => (workspace.name.clone(), t!("Name in the panel and for niri")),
     };
-    rows.push(settings_text_row(
-        title,
-        subtitle,
-        row_w,
-        None,
-        view.rename.is_some(),
-        Some(niwoe_ui::effect::Symbol::Workspace),
-        None,
-        ctx.pal,
-    ));
-
-    // The programs on it: a click takes one off.
-    for (n, assigned) in workspace.apps.iter().enumerate() {
-        let app = ctx.all_apps.iter().find(|a| a.desktop_id == assigned.desktop_id);
-        let mut row = niwoe_ui::widget::TextRow::new(
-            app.map_or(assigned.app_id.as_str(), |a| a.name.as_str()),
-            t!("Always opens here · Click to remove it"),
-            row_w,
-        );
-        row.id = workspace_unassign_id(n);
-        row.selected = true;
-        row.leading = workspace_app_icon(ctx, app.and_then(|a| a.icon_name.as_deref()));
-        row.trailing = niwoe_ui::effect::symbol_icon(
-            niwoe_ui::effect::Symbol::Check,
-            ctx.pal.text_dim,
-            niwoe_tokens::Controls::SYMBOL_SIZE,
-        );
-        rows.push(Box::new(row));
+    let rename = workspace_button("workspace-rename", t!("Rename"), view.rename.is_none());
+    let mut cards = vec![
+        form_card(
+            ctx,
+            "",
+            [FormRow::new(
+                t!("Workspace {number}", number = index + 1),
+                "",
+                Some(workspace_button("workspace-back", t!("Back"), true)),
+            )
+            .with_icon(workspace_symbol(ctx))],
+        ),
+        form_card(
+            ctx,
+            "",
+            [
+                FormRow::new(name, note, Some(rename)),
+                FormRow::new(
+                    t!("Position"),
+                    "",
+                    Some(workspace_button(
+                        "workspace-up",
+                        t!("Move forward"),
+                        index > 0,
+                    )),
+                ),
+                FormRow::new(
+                    t!("Delete this workspace"),
+                    t!("Its windows stay open."),
+                    Some(workspace_button("workspace-delete", t!("Delete"), true)),
+                ),
+            ],
+        ),
+    ];
+    let row = |title: &str, note: String, icon, id, label: &'static str| {
+        let button = FormButton {
+            id,
+            label: label.into(),
+            primary: false,
+        };
+        FormRow::new(title, note, Some(Box::new(button))).with_icon(workspace_app_icon(ctx, icon))
+    };
+    if !workspace.apps.is_empty() {
+        let rows = workspace.apps.iter().enumerate().map(|(n, assigned)| {
+            let app = ctx
+                .all_apps
+                .iter()
+                .find(|a| a.desktop_id == assigned.desktop_id);
+            let title = app.map_or(assigned.app_id.as_str(), |a| a.name.as_str());
+            let icon = app.and_then(|a| a.icon_name.as_deref());
+            row(title, String::new(), icon, workspace_unassign_id(n), t!("Remove"))
+        });
+        cards.push(form_card(ctx, t!("Always open here"), rows));
     }
-
-    // Programs to give it, a page at a time.
     let full = workspace.apps.len() >= crate::workspace_settings::MAX_APPS;
     let candidates = crate::workspace_settings::candidates(view.list, index, ctx.all_apps);
-    let slots = workspace_page_slots(ctx.content_h, workspace.apps.len());
-    if candidates.is_empty() {
-        return Box::new(Container::column(c.option_gap, rows));
+    if full {
+        let most = t!(
+            "At most {max} apps fit on a workspace.",
+            max = crate::workspace_settings::MAX_APPS
+        );
+        cards.push(form_card(ctx, "", [FormRow::new(most, "", None)]));
+    } else if !candidates.is_empty() {
+        let rows = candidates.iter().enumerate().map(|(n, app)| {
+            let home = crate::workspace_settings::home_of(view.list, &app.desktop_id);
+            let note = home.map_or(String::new(), |home| t!("Now on “{home}”", home = home));
+            let icon = app.icon_name.as_deref();
+            row(&app.name, note, icon, workspace_assign_id(n), t!("Open here"))
+        });
+        cards.push(form_card(ctx, t!("More apps"), rows));
     }
-    let pages = candidates.len().div_ceil(slots);
-    let page = view.page.min(pages - 1);
-    for (n, app) in candidates.iter().enumerate().skip(page * slots).take(slots) {
-        let subtitle = match crate::workspace_settings::home_of(view.list, &app.desktop_id) {
-            Some(home) => t!("Opens on “{home}” · Bring it here", home = home),
-            None => t!("Open here").to_string(),
-        };
-        let mut row = niwoe_ui::widget::TextRow::new(app.name.as_str(), subtitle, row_w);
-        row.id = (!full).then(|| workspace_assign_id(n)).flatten();
-        row.leading = workspace_app_icon(ctx, app.icon_name.as_deref());
-        rows.push(Box::new(row));
-    }
-    let count = candidates.len();
-    rows.push(Box::new(Container::row(
-        c.option_gap,
-        vec![
-            workspace_button("workspace-previous", t!("Previous"), c.wallpaper_control_width, page == 0),
-            workspace_button(
-                "workspace-next",
-                t!("Next"),
-                c.wallpaper_control_width,
-                page + 1 >= pages,
-            ),
-            Box::new(SettingsPageLabel {
-                label: if full {
-                    t!("Page {page} of {pages} · at most {max} apps", page = page + 1, pages = pages, max = crate::workspace_settings::MAX_APPS)
-                } else {
-                    t!("Page {page} of {pages} · {count} apps", page = page + 1, pages = pages, count = count)
-                },
-                width: (row_w - c.wallpaper_control_width * 2 - c.option_gap * 2).max(0),
-            }),
-        ],
-    )));
-    Box::new(Container::column(c.option_gap, rows))
+    cards
 }

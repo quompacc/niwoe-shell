@@ -107,11 +107,8 @@ pub(crate) enum WidgetAction {
     DefaultAppsReset,
     /// Close the open programs, else the sub page.
     DefaultAppsClosePicker,
-    /// Page the open programs (`choices`) or the sub page's list.
-    PageDefaultApps {
-        choices: bool,
-        forward: bool,
-    },
+    /// Show or hide a part of the panel.
+    PanelPart(niwoe_config::panel_preferences::PanelModule),
     /// The "Updates" page: check again, install all, cancel, log.
     Updates(UpdatesAction),
     /// The page "Wiederherstellung".
@@ -203,6 +200,9 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
         })
         .or_else(|| parse_indexed_action(id, DISPLAY_SELECT_PREFIX, WidgetAction::SelectOutput))
         .or_else(|| crate::settings_view::display_action_for_id(id))
+        .or_else(|| {
+            crate::control_center::panel_modules::switched_by(id).map(WidgetAction::PanelPart)
+        })
         .or_else(|| parse_display_mode_select_action(id))
         .or_else(|| {
             parse_indexed_action(
@@ -256,22 +256,6 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "updates-cancel" => Some(WidgetAction::Updates(UpdatesAction::Cancel)),
         "updates-log" => Some(WidgetAction::Updates(UpdatesAction::ToggleLog)),
         "default-apps-back" => Some(WidgetAction::DefaultAppsClosePicker),
-        "default-apps-previous" => Some(WidgetAction::PageDefaultApps {
-            choices: false,
-            forward: false,
-        }),
-        "default-apps-next" => Some(WidgetAction::PageDefaultApps {
-            choices: false,
-            forward: true,
-        }),
-        "default-apps-choices-previous" => Some(WidgetAction::PageDefaultApps {
-            choices: true,
-            forward: false,
-        }),
-        "default-apps-choices-next" => Some(WidgetAction::PageDefaultApps {
-            choices: true,
-            forward: true,
-        }),
         "wallpaper-mode-fill" => Some(WidgetAction::SetWallpaperMode(
             niwoe_config::WallpaperMode::Fill,
         )),

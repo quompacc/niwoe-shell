@@ -297,7 +297,7 @@ impl NiwoeShell {
             clock,
             icon_cache: &self.icon_cache,
             screenshot_icon,
-            modules: self.settings.panel_settings.effective(),
+            modules: &self.settings.panel_settings.modules,
             unread: self.notifications.center.unread(),
             dnd: self.notifications.center.dnd(),
             restart_pending: self.power.session.restart.is_some(),

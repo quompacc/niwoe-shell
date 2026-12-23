@@ -16,7 +16,7 @@ fn view(count: usize) -> View {
     view
 }
 
-/// The ids that can be reached, on both canvas sizes; content must fit.
+/// The ids that can be reached, on both canvas sizes; the page scrolls.
 fn ids(view: &View, armed: bool) -> Vec<&'static str> {
     let theme = crate::ui::tokens::theme_from_config(&niwoe_config::ThemeConfig::default());
     let mut found = Vec::new();
@@ -24,15 +24,10 @@ fn ids(view: &View, armed: bool) -> Vec<&'static str> {
         let width = width - niwoe_tokens::ControlCenter::DEFAULT.sidebar_width as u32;
         let height = page_body_height(height);
         let viewport = niwoe_ui::PixelSize { width, height };
-        let root = restore_page(width, height, view, armed, &theme.palette);
+        let form = FormView::default();
+        let root = restore_page((width, height), form, view, armed, &theme.palette);
         let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-        let card = &layout.root.children[0];
-        for row in &card.children[1].children {
-            let bottom = card.children[1].rect.y + row.rect.y + row.rect.height;
-            assert!(bottom <= card.rect.height, "{bottom} leaves the card");
-            assert!(row.rect.width <= card.rect.width);
-        }
-        found = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport)
+        found = crate::widget_traversal::reachable_targets(root.as_ref(), &layout, viewport)
             .into_iter()
             .map(|(id, _)| id)
             .collect();
@@ -46,7 +41,7 @@ fn every_snapshot_offers_the_return_and_asks_first() {
     assert_eq!(ids(&v, false), RESTORE_IDS[..5]);
     ids(&view(8), false);
     v.restore.chosen = Some(v.restore.list[1].clone());
-    assert_eq!(ids(&v, false), ["restore-go", "restore-no"]);
+    assert_eq!(ids(&v, false), ["restore-no", "restore-go"]);
     for id in RESTORE_IDS.iter().chain(&["restore-go", "restore-no"]) {
         assert!(crate::widget_action::action_for_id(id).is_some(), "{id}");
     }

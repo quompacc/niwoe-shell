@@ -22,7 +22,6 @@ impl NiwoeShell {
         self.settings.control_center_nav = Default::default();
         self.settings.preview_widget_state = None;
         self.launcher.settings_open = false;
-        self.settings.panel_settings.open = false;
         self.store.open = false;
         self.invalidate_bars();
         self.launcher.hub_hovered = None;
@@ -93,7 +92,6 @@ impl NiwoeShell {
         } else {
             self.launcher.is_fullscreen = false;
             self.launcher.settings_open = false;
-            self.settings.panel_settings.open = false;
             self.store.open = false;
             self.invalidate_bars();
             self.launcher.hub_search_active = false;

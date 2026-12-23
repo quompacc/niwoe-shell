@@ -36,36 +36,13 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
 
 /// A change waits for "Keep".
 fn display_trial_row(seconds: u64) -> FormRow {
-    let gap = SETTINGS_CHROME.option_gap;
-    let form = niwoe_tokens::Form::DEFAULT;
-    let button = |id, label: &'static str, primary| {
-        Box::new(FormButton {
-            id: Some(id),
-            label: label.into(),
-            primary,
-        }) as Box<dyn Widget>
-    };
-    let buttons = Container::new(
-        WidgetStyle {
-            size: UiSize {
-                width: ui_length((form.control_width * 2 + gap) as f32),
-                height: ui_length(form.segments_height as f32),
-            },
-            gap: UiSize {
-                width: ui_length(gap as f32),
-                height: ui_length(0.0_f32),
-            },
-            ..Default::default()
-        },
-        vec![
-            button("display-revert", t!("Undo"), false),
-            button("display-keep", t!("Keep"), true),
-        ],
-    );
     FormRow::new(
         t!("Keep the change?"),
         t!("Otherwise undone in {seconds} s.", seconds = seconds),
-        Some(Box::new(buttons)),
+        Some(two_buttons([
+            ("display-revert", t!("Undo"), false),
+            ("display-keep", t!("Keep"), true),
+        ])),
     )
 }
 

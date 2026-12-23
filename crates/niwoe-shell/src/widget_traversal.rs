@@ -109,10 +109,10 @@ fn collect_targets(
         && area.x + area.width == right
         && area.y + area.height == bottom
     {
-        if let Some(id) = widget
-            .id()
-            .filter(|id| crate::widget_action::action_for_id(id).is_some())
-        {
+        if let Some(id) = widget.id().filter(|id| {
+            crate::widget_action::action_for_id(id).is_some()
+                || crate::settings_view::is_dragged(id)
+        }) {
             targets.push((id, area));
         }
     }

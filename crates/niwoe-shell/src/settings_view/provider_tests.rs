@@ -74,6 +74,7 @@ pub(super) fn tree_with(
             search: "",
             form,
             volume: None,
+            panel: &Default::default(),
             glass_border: crate::ui::tokens::glass_border_from_config(config),
             place: "",
             available_themes: &[],
@@ -181,8 +182,20 @@ fn print_jobs_are_counted_in_words() {
 }
 
 #[test]
-fn a_page_past_the_end_shows_the_last_one() {
-    assert_eq!(provider_page_range(999, 4, 8), 4..8);
-    assert_eq!(provider_page_range(999, 4, 3), 0..3);
-    assert_eq!(provider_page_range(999, 4, 0), 0..0);
+fn what_is_dragged_can_be_reached_too() {
+    let viewport = niwoe_ui::PixelSize {
+        width: 1040,
+        height: 700,
+    };
+    let shown = crate::control_center::panel_modules::PanelUi::default().modules;
+    for (category, count) in [
+        (SettingsCategory::Sound, 1),
+        (SettingsCategory::Layout, shown.len()),
+    ] {
+        let root = tree(1040, 700, category, FormView::default());
+        let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+        let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
+        let dragged = targets.iter().filter(|(id, _)| is_dragged(id)).count();
+        assert_eq!(dragged, count, "{category:?}");
+    }
 }

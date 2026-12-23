@@ -9,7 +9,7 @@ use niwoe_ui::{
     widget::form::{FormButton, FormCard, FormRow, FormValue, Segments, Switch},
     widget::form_list::{DropDown, ListOption},
     widget::form_scroll::ScrollArea,
-    widget::form_slider::Slider,
+    widget::form_slider::{Grip, Slider},
     widget::{Button, Container, Widget},
     FlexDirection, Rect, TaffyRect, Theme, UiSize, WidgetState, WidgetStyle,
 };
@@ -397,13 +397,12 @@ include!("settings_view/appearance_widgets.rs");
 include!("settings_view/option_widgets.rs");
 include!("settings_view/form_page.rs");
 include!("settings_view/wallpaper_widgets.rs");
-include!("settings_view/default_apps_widgets.rs");
+include!("settings_view/default_apps_ids.rs");
 include!("settings_view/fact_rows.rs");
 include!("settings_view/display_widgets.rs");
 include!("settings_view/display_controls.rs");
 include!("settings_view/display_paging.rs");
 include!("settings_view/display_map.rs");
-include!("settings_view/provider_paging.rs");
 include!("settings_view/navigation.rs");
 include!("settings_view/content_builders.rs");
 include!("settings_view/draw.rs");

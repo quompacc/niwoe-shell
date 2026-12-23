@@ -64,7 +64,6 @@ impl NiwoeShell {
         self.launcher.state.close();
         self.launcher.window_picker = None;
         self.launcher.settings_open = false;
-        self.settings.panel_settings.open = false;
         self.store.open = false;
         self.invalidate_bars();
         self.settings.pinned_adding = false;

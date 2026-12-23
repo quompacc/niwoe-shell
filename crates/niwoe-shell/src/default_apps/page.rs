@@ -25,16 +25,6 @@ impl Subject {
                 .unwrap_or(&[]),
         }
     }
-
-    /// The category it belongs to (for the store link).
-    pub(crate) fn category(self) -> Option<DefaultAppCategory> {
-        match self {
-            Self::Group(category) => Some(category),
-            Self::Type(index) => super::snapshot::all_types()
-                .nth(index)
-                .map(|(category, _)| category),
-        }
-    }
 }
 
 #[derive(Default)]
@@ -44,10 +34,6 @@ pub(crate) struct PageState {
     pub(crate) open: Option<Subject>,
     /// The sub page "Alle Dateitypen einzeln".
     pub(crate) types: bool,
-    /// Page of the sub page's list.
-    pub(crate) page: usize,
-    /// Page of the open subject's programs.
-    pub(crate) choice_page: usize,
     pub(crate) status: UiState,
 }
 
@@ -63,19 +49,16 @@ impl PageState {
     /// Opens `subject`, or closes it when it is open.
     pub(crate) fn toggle(&mut self, subject: Subject) {
         self.open = (self.open != Some(subject)).then_some(subject);
-        self.choice_page = 0;
     }
 
     /// Esc and "Zurück": first the open subject, then the sub page. False
     /// when nothing was open.
     pub(crate) fn close_one(&mut self) -> bool {
-        self.choice_page = 0;
         if self.open.take().is_some() {
             return true;
         }
         if self.types {
             self.types = false;
-            self.page = 0;
             return true;
         }
         false
@@ -85,8 +68,6 @@ impl PageState {
     pub(crate) fn reset_view(&mut self) {
         self.open = None;
         self.types = false;
-        self.page = 0;
-        self.choice_page = 0;
     }
 
     /// Whether Esc has something to close on the page.

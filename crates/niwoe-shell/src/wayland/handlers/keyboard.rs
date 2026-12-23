@@ -174,10 +174,6 @@ impl NiwoeShell {
         if self.control_center_key(qh, keysym) {
             return;
         }
-        if self.panel_settings_visible() {
-            self.panel_form_key(qh, keysym);
-            return;
-        }
 
         if self.store.open {
             self.store_search_key(qh, keysym);

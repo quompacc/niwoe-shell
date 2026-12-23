@@ -90,6 +90,44 @@ impl Widget for Slider {
     }
 }
 
+/// Where a row is held to be dragged to another place in its list.
+pub struct Grip {
+    pub id: &'static str,
+}
+
+impl Widget for Grip {
+    fn id(&self) -> Option<&'static str> {
+        Some(self.id)
+    }
+
+    fn style(&self) -> WidgetStyle {
+        sized(F.segments_height, F.segments_height)
+    }
+
+    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
+        let p = theme.palette;
+        if state != WidgetState::Idle {
+            fill(
+                canvas,
+                area,
+                under_pointer(p.surface_raised(), state),
+                theme.radius.md,
+            );
+        }
+        let (width, height) = (Controls::SYMBOL_SIZE as i32, Controls::BORDER * 2);
+        let step = height * 3;
+        for i in -1..2 {
+            let bar = Rect {
+                x: area.x + (area.width - width) / 2,
+                y: area.y + (area.height - height) / 2 + i * step,
+                width,
+                height,
+            };
+            fill(canvas, bar, p.text_dim, height / 2);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

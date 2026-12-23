@@ -1,6 +1,6 @@
 //! Shared Control Center frame: sidebar navigation for settings and the Leiste page.
 //! Draw only on invalidation. Native symbols use the bounded shared artwork cache.
-use niwoe_i18n::{mark, t, tr};
+use niwoe_i18n::{mark, tr};
 use niwoe_tokens::{ControlCenter, Controls, Spacing, Typography};
 use niwoe_ui::{
     effect::{symbol_icon, truncate_to_fit, Symbol},
@@ -12,8 +12,6 @@ use tiny_skia::PixmapMut;
 pub(crate) mod frame;
 #[path = "control_center/panel_modules.rs"]
 pub(crate) mod panel_modules;
-#[path = "control_center/panel_page.rs"]
-pub(crate) mod panel_page;
 use crate::settings_view::SettingsCategory as Category;
 use crate::store::Section;
 use frame::fill;
@@ -27,7 +25,6 @@ const S: Spacing = Spacing::DEFAULT;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Page {
     Settings(Category),
-    Panel,
     Store(Section),
 }
 
@@ -77,7 +74,6 @@ pub(crate) const GROUPS: [Group; 4] = [
         &[
             Page::Settings(Category::Theme),
             Page::Settings(Category::Layout),
-            Page::Panel,
             Page::Settings(Category::Workspaces),
             Page::Settings(Category::DefaultApps),
             Page::Settings(Category::Language),
@@ -126,26 +122,23 @@ impl Page {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Settings(category) => category.label(),
-            Self::Panel => t!("Panel"),
             Self::Store(section) => section.label(),
         }
     }
     pub(crate) fn id(self) -> &'static str {
         match self {
             Self::Settings(category) => category.chip_id(),
-            Self::Panel => "cc-panel",
             Self::Store(section) => section.id(),
         }
     }
     pub(crate) fn area(self) -> Area {
         match self {
             Self::Store(_) => Area::Store,
-            Self::Settings(_) | Self::Panel => Area::Settings,
+            Self::Settings(_) => Area::Settings,
         }
     }
     pub(crate) fn icon(self) -> Symbol {
         match self {
-            Self::Panel => Symbol::Panel,
             Self::Store(section) => section.symbol(),
             Self::Settings(category) => match category {
                 Category::Theme => Symbol::Palette,
@@ -173,7 +166,7 @@ impl Page {
     fn available(self) -> bool {
         match self {
             Self::Settings(category) => crate::settings_view::category_available(category),
-            Self::Panel | Self::Store(_) => true,
+            Self::Store(_) => true,
         }
     }
     pub(crate) fn for_settings(category: Category) -> Self {
@@ -279,12 +272,6 @@ pub(crate) fn entry_rect(height: u32, area: Area, index: usize) -> Rect {
         },
         |(_, rect)| rect,
     )
-}
-
-pub(crate) fn hit(height: u32, area: Area, x: i32, y: i32) -> Option<Page> {
-    entries(height, area)
-        .find(|(_, r)| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
-        .map(|(page, _)| page)
 }
 
 struct Entry {
@@ -465,19 +452,6 @@ impl Widget for Sidebar {
     }
 }
 
-pub(crate) fn draw_sidebar(canvas: &mut PixmapMut<'_>, height: u32, active: Page, theme: &Theme) {
-    let sidebar = Sidebar::new(height, active);
-    if let Ok(layout) = niwoe_ui::compute_layout(
-        &sidebar,
-        niwoe_ui::PixelSize {
-            width: C.sidebar_width as u32,
-            height,
-        },
-    ) {
-        let _ = niwoe_ui::render(&sidebar, &layout, canvas, theme, &|_| WidgetState::Idle);
-    }
-}
-
 fn text(canvas: &mut PixmapMut<'_>, area: Rect, label: &str, color: niwoe_tokens::Color) {
     let size = Typography::DEFAULT.body_size as f32;
     frame::paint_text_left_centered(
@@ -498,8 +472,8 @@ mod tests {
     fn every_shown_page_has_a_row_and_is_hit_where_it_is_drawn() {
         // Full HD, and the card on a 1280 x 800 screen (the smallest canvas).
         for (height, area, active) in [
-            (820, Area::Settings, Page::Panel),
-            (700, Area::Settings, Page::Panel),
+            (820, Area::Settings, Page::Settings(Category::Restore)),
+            (700, Area::Settings, Page::Settings(Category::Restore)),
             (820, Area::Store, Page::Store(Section::Installed)),
             (700, Area::Store, Page::Store(Section::Installed)),
         ] {
@@ -517,10 +491,13 @@ mod tests {
             for (index, node) in layout.root.children.iter().enumerate() {
                 let r = node.rect;
                 assert_eq!(r, entry_rect(height, area, index));
-                assert_eq!(
-                    hit(height, area, r.x + r.width / 2, r.y + r.height / 2),
-                    Some(shown[index])
-                );
+                let middle = niwoe_ui::PointerPosition {
+                    x: r.x + r.width / 2,
+                    y: r.y + r.height / 2,
+                };
+                let path = niwoe_ui::hit_test(&layout, middle).unwrap();
+                assert_eq!(path.as_slice(), [index]);
+                assert_eq!(tree.children()[index].id(), Some(shown[index].id()));
                 assert!(
                     r.y + r.height <= height as i32,
                     "row {index} below the card"
@@ -540,7 +517,6 @@ mod tests {
             [
                 "Aussehen",
                 "Schreibtisch",
-                "Leiste",
                 "Arbeitsbereiche",
                 "Standard-Apps",
                 "Sprache",

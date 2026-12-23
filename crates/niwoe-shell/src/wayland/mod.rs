@@ -11,7 +11,6 @@ mod layers;
 pub(crate) mod minimize;
 mod minute_timer;
 pub(crate) mod niri;
-mod panel_preview;
 mod popup_placement;
 mod render;
 mod screens;

@@ -24,64 +24,18 @@ impl NiwoeShell {
     }
 
     pub(crate) fn control_center_visible(&self) -> bool {
-        self.launcher.settings_open || self.settings.panel_settings.open || self.store.open
-    }
-
-    /// The Leiste page is in front: open and not covered by a settings page.
-    pub(crate) fn panel_settings_visible(&self) -> bool {
-        self.settings.panel_settings.open && !self.launcher.settings_open && !self.store.open
+        self.launcher.settings_open || self.store.open
     }
 
     pub(crate) fn control_center_page(&self) -> crate::control_center::Page {
         use crate::control_center::Page;
         if self.store.open {
             Page::Store(self.store.section)
-        } else if self.launcher.settings_open {
-            Page::for_settings(self.effective_settings_category())
         } else {
-            Page::Panel
+            Page::for_settings(self.effective_settings_category())
         }
     }
 
-    pub(crate) fn control_center_click(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        x: i32,
-        y: i32,
-        width: u32,
-        height: u32,
-    ) {
-        if self.control_center_sidebar_click(qh, x, y, height) {
-            return;
-        }
-        if self.panel_settings_visible() {
-            if let Some(index) = crate::control_center::panel_page::hit(
-                &self.settings.panel_settings,
-                x,
-                y,
-                width,
-                height,
-            ) {
-                self.panel_form_action(qh, index);
-            }
-        }
-    }
-    pub(crate) fn control_center_sidebar_click(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        x: i32,
-        y: i32,
-        height: u32,
-    ) -> bool {
-        let c = niwoe_tokens::ControlCenter::DEFAULT;
-        if x < 0 || x >= c.sidebar_width {
-            return false;
-        }
-        if let Some(page) = crate::control_center::hit(height, self.control_center_page().area(), x, y) {
-            self.navigate_control_center_page(qh, page);
-        }
-        true
-    }
     pub(crate) fn navigate_control_center_page(
         &mut self,
         qh: &QueueHandle<Self>,
@@ -93,7 +47,6 @@ impl NiwoeShell {
         self.settings.search.clear();
         match page {
             Page::Settings(category) => self.open_settings_category(qh, category),
-            Page::Panel => self.open_panel_form(qh),
             Page::Store(section) => self.open_store(qh, section),
         }
     }
@@ -169,6 +122,7 @@ impl NiwoeShell {
             selected: self.settings.category,
             search: &self.settings.search,
             form: self.settings.form,
+            panel: &self.settings.panel_settings,
             volume: self
                 .settings
                 .volume_drag
@@ -223,7 +177,6 @@ impl NiwoeShell {
             workspaces: crate::settings_view::WorkspacesView {
                 list: &self.workspace_settings.config,
                 open: self.workspace_settings.open,
-                page: self.workspace_settings.page,
                 rename: self.workspace_settings.rename.as_deref(),
             },
             shortcuts: &self.settings.shortcuts,

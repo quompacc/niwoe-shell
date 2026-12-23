@@ -25,6 +25,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) selected: SettingsCategory,
     pub(crate) search: &'a str,
     pub(crate) form: FormView,
+    /// What the panel shows.
+    pub(crate) panel: &'a crate::control_center::panel_modules::PanelUi,
     /// The volume being set, before the sound server confirms it.
     pub(crate) volume: Option<u8>,
     /// The glass rim colour of the card (from the theme's decorations).
@@ -83,8 +85,6 @@ pub(crate) struct WorkspacesView<'a> {
     pub(crate) list: &'a [niwoe_config::WorkspaceConfig],
     /// The workspace whose details are open.
     pub(crate) open: Option<usize>,
-    /// Page of the program list.
-    pub(crate) page: usize,
     /// The new name while it is typed.
     pub(crate) rename: Option<&'a str>,
 }

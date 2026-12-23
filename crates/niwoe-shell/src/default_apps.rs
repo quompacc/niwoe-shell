@@ -343,7 +343,9 @@ use niwoe_i18n::t;
 pub(crate) use page::{PageState, Subject};
 pub(crate) mod refresh;
 mod snapshot;
-pub(crate) use snapshot::{Assignment, Origin, Snapshot, TypeEntry};
+pub(crate) use snapshot::{Assignment, Snapshot};
+#[cfg(test)]
+pub(crate) use snapshot::{Origin, TypeEntry};
 #[cfg(test)]
 pub(crate) mod fixture;
 #[cfg(test)]

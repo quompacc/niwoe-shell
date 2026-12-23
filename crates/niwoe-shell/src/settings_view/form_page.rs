@@ -24,6 +24,12 @@ const LIST_SOUND_INPUT: &str = "list-sound-input";
 /// Dragged by the pointer; the arrow keys change it too.
 pub(crate) const VOLUME_SLIDER: &str = "volume-slider";
 
+/// Controls that a click does nothing to: they are dragged, or changed by
+/// the arrow keys.
+pub(crate) fn is_dragged(id: &str) -> bool {
+    id == VOLUME_SLIDER || crate::control_center::panel_modules::gripped_by(id).is_some()
+}
+
 const LIST_DISPLAY: &str = "list-display";
 const LIST_DISPLAY_MODE: &str = "list-display-mode";
 const LIST_DISPLAY_SCALE: &str = "list-display-scale";
@@ -38,12 +44,20 @@ pub(crate) fn list_for_id(id: &str) -> Option<&'static str> {
 
 /// Cards of rows, as wide as the page allows, that scroll together.
 fn build_form_page(ctx: &SettingsContentContext<'_>, cards: Vec<FormCard>) -> Box<dyn Widget> {
-    let height = settings_group_height(ctx.content_h);
-    let size = (ctx.content_w as i32, height);
-    let area = ScrollArea::new(cards, ctx.form.scroll, SETTINGS_CHROME.content_pad, size);
+    form_page((ctx.content_w, ctx.content_h), ctx.form, cards)
+}
+
+fn form_page(
+    (content_w, content_h): (u32, u32),
+    form: FormView,
+    cards: Vec<FormCard>,
+) -> Box<dyn Widget> {
+    let height = settings_group_height(content_h);
+    let size = (content_w as i32, height);
+    let area = ScrollArea::new(cards, form.scroll, SETTINGS_CHROME.content_pad, size);
     Box::new(Container::top_viewport(
-        ctx.content_w,
-        ctx.content_h,
+        content_w,
+        content_h,
         0,
         0,
         0,
@@ -116,4 +130,38 @@ fn button_row(title: &'static str, note: &'static str, id: &'static str, label: 
         primary: false,
     };
     FormRow::new(title, note, Some(Box::new(button)))
+}
+
+/// Two buttons side by side at the right edge of a row.
+fn two_buttons(buttons: [(&'static str, &'static str, bool); 2]) -> Box<dyn Widget> {
+    let gap = SETTINGS_CHROME.option_gap;
+    let form = niwoe_tokens::Form::DEFAULT;
+    let buttons = buttons
+        .map(|(id, label, primary)| {
+            Box::new(FormButton {
+                id: Some(id),
+                label: label.into(),
+                primary,
+            }) as Box<dyn Widget>
+        })
+        .into();
+    side_by_side(form.control_width * 2 + gap, form.segments_height, buttons)
+}
+
+/// Controls of one row, together `width` wide, as a row has to know.
+fn side_by_side(width: i32, height: i32, controls: Vec<Box<dyn Widget>>) -> Box<dyn Widget> {
+    let style = WidgetStyle {
+        size: UiSize {
+            width: ui_length(width as f32),
+            height: ui_length(height as f32),
+        },
+        gap: UiSize {
+            width: ui_length(SETTINGS_CHROME.option_gap as f32),
+            height: ui_length(0.0_f32),
+        },
+        align_items: Some(niwoe_ui::AlignItems::Center),
+        justify_content: Some(niwoe_ui::JustifyContent::FlexEnd),
+        ..Default::default()
+    };
+    Box::new(Container::new(style, controls))
 }

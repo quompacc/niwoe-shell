@@ -174,7 +174,6 @@ impl NiwoeShell {
         if default_apps_change_closes_picker(value.outcome.as_ref()) {
             // A saved choice closes its list; the sub page stays.
             self.default_apps.open = None;
-            self.default_apps.choice_page = 0;
         }
         self.settings.control_center_nav.widget_focus = None;
         self.default_apps.status.finish(value.outcome.as_ref());

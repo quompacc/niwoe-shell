@@ -13,7 +13,7 @@ include!("widget_dispatch/settings_actions.rs");
 include!("widget_dispatch/settings_and_context.rs");
 include!("widget_dispatch/display_outputs.rs");
 include!("widget_dispatch/volume_slider.rs");
-include!("widget_dispatch/default_apps_paging.rs");
+include!("widget_dispatch/panel_parts.rs");
 include!("widget_dispatch/workspaces.rs");
 
 /// Map the three privileged actions to the platform session-service API.

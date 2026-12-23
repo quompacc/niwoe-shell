@@ -63,17 +63,6 @@ impl Assignment {
         self.origin.and(self.programs.first())
     }
 
-    /// The candidate's second line: its generic name, and whether it is
-    /// NIWOE's preset ("Papers · Vorgabe von NIWOE").
-    pub(crate) fn detail_of(&self, program: &Program) -> String {
-        let preset = self.preset.as_deref() == Some(program.id.as_str());
-        match (program.detail.is_empty(), preset) {
-            (_, false) => program.detail.clone(),
-            (true, true) => Origin::Preset.label().into(),
-            (false, true) => format!("{} · {}", program.detail, Origin::Preset.label()),
-        }
-    }
-
     fn read(mime: &str, db: &MimeDb, apps: &DesktopIndex, assoc: &Associations) -> Self {
         let current = assoc.default_for(mime, apps);
         let current_id = current.as_ref().map(|(id, _)| id.as_str());

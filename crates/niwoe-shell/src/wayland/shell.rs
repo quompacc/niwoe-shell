@@ -311,7 +311,6 @@ pub(crate) struct NiwoeShell {
     pub(crate) calendar: CalendarPopup,
     /// Which popup the shared `network_layer` shows, if any.
     pub(crate) shared_popup: super::shared_popup::SharedPopup,
-    pub(crate) panel_preview: super::panel_preview::PanelPreviewCache,
     pub(crate) stats: Diagnostics,
     pub(crate) tick_timer: super::tick::TickTimer,
     /// The screenshot tool and the screen recording.

@@ -8,7 +8,9 @@ use tiny_skia::PixmapMut;
 
 use super::form_list::ListOption;
 use super::Widget;
-use crate::effect::{measure_text, paint_border, paint_fill, paint_text, rounded_rect_path};
+use crate::effect::{
+    measure_text, paint_border, paint_fill, paint_icon, paint_text, rounded_rect_path,
+};
 use crate::effect::{paint_text_pair, truncate_to_fit, ui_line_metrics};
 use crate::{ui_length, FlexDirection, Position, Rect, TaffyRect, Theme, UiSize};
 use crate::{WidgetState, WidgetStyle};
@@ -268,6 +270,7 @@ pub struct FormRow {
     width: i32,
     height: i32,
     text_width: i32,
+    icon: Option<std::sync::Arc<tiny_skia::Pixmap>>,
     /// Below another row of its card: a line between them.
     follows: bool,
     children: Vec<Box<dyn Widget>>,
@@ -285,9 +288,22 @@ impl FormRow {
             width: 0,
             height: F.row_height,
             text_width: 0,
+            icon: None,
             follows: false,
             children: control.into_iter().collect(),
         }
+    }
+
+    /// With an icon before the text.
+    pub fn with_icon(mut self, icon: Option<std::sync::Arc<tiny_skia::Pixmap>>) -> Self {
+        self.icon = icon;
+        self
+    }
+
+    /// Room the icon takes from the text.
+    fn icon_room(&self) -> i32 {
+        let side = Controls::SYMBOL_SIZE as i32;
+        self.icon.as_ref().map_or(0, |_| side + F.list_pad)
     }
 
     /// The choices of an open list, below the row that opens it.
@@ -311,7 +327,7 @@ impl FormRow {
             width.into_option().map_or(0, |width| width as i32) + F.row_pad
         });
         self.width = width;
-        self.text_width = width - F.row_pad * 2 - control;
+        self.text_width = width - F.row_pad * 2 - control - self.icon_room();
         self.follows = follows && !self.title.is_empty();
         self
     }
@@ -348,8 +364,16 @@ impl Widget for FormRow {
             let height = Controls::BORDER;
             fill(canvas, Rect { height, ..area }, p.border_subtle(), 0);
         }
-        let text = Rect {
+        let start = Rect {
             x: area.x + F.row_pad,
+            width: Controls::SYMBOL_SIZE as i32,
+            ..area
+        };
+        if let Some(icon) = &self.icon {
+            paint_icon(canvas, icon, start, Controls::SYMBOL_SIZE);
+        }
+        let text = Rect {
+            x: start.x + self.icon_room(),
             width: self.text_width,
             ..area
         };

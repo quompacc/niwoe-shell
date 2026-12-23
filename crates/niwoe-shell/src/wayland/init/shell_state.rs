@@ -121,6 +121,7 @@ NiwoeShell {
             display_pages: crate::settings_view::DisplayPages::default(),
             form: Default::default(),
             volume_drag: None,
+            panel_drag: None,
             preview_widget_state: None,
             hovered: false,
             panel_settings: {
@@ -171,7 +172,6 @@ NiwoeShell {
             config: niwoe_config.workspaces.clone(),
             reorder_sent: None,
             open: None,
-            page: 0,
             rename: None,
         },
         theme,
@@ -234,7 +234,6 @@ NiwoeShell {
             display_policy: CalendarDisplayPolicy::default(),
         },
         shared_popup: Default::default(),
-        panel_preview: Default::default(),
         stats: super::shell::Diagnostics {
             repaint: Default::default(),
             repaint_enabled: flags::enabled("NIWOE_SHELL_REPAINT_STATS"),

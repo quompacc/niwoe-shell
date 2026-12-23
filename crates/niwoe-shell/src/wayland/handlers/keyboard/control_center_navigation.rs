@@ -48,7 +48,8 @@ impl NiwoeShell {
             return false;
         }
         if key == Keysym::F7 {
-            self.navigate_control_center_page(qh, Page::Panel);
+            let desktop = crate::settings_view::SettingsCategory::Layout;
+            self.navigate_control_center_page(qh, Page::Settings(desktop));
             return true;
         }
         if key == Keysym::F8 {
@@ -75,6 +76,15 @@ impl NiwoeShell {
         }
         if matches!(key, Keysym::Page_Up | Keysym::Page_Down) {
             self.scroll_settings_page(qh, key == Keysym::Page_Down);
+            return true;
+        }
+        let gripped = self
+            .settings
+            .control_center_nav
+            .widget_focus
+            .and_then(crate::control_center::panel_modules::gripped_by);
+        if let Some(module) = gripped.filter(|_| matches!(key, Keysym::Left | Keysym::Right)) {
+            self.step_panel_part(qh, module, key == Keysym::Right);
             return true;
         }
         let on_slider = self.settings.control_center_nav.widget_focus

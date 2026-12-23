@@ -11,14 +11,12 @@ impl NiwoeShell {
                 let added = ws::add(&mut self.workspace_settings.config);
                 if added {
                     self.workspace_settings.open = Some(self.workspace_settings.config.len() - 1);
-                    self.workspace_settings.page = 0;
                 }
                 added
             }
             (PageAction::Open(index), _) => {
                 if index < self.workspace_settings.config.len() {
                     self.workspace_settings.open = Some(index);
-                    self.workspace_settings.page = 0;
                 }
                 false
             }
@@ -54,10 +52,6 @@ impl NiwoeShell {
                     .map(|app| (*app).clone());
                 app.is_some_and(|app| ws::assign(&mut self.workspace_settings.config, index, &app))
             }
-            (PageAction::Page { forward }, Some(index)) => {
-                self.page_workspace_programs(index, forward);
-                false
-            }
             _ => false,
         };
         if changed {
@@ -68,27 +62,7 @@ impl NiwoeShell {
 
     pub(crate) fn close_workspace_details(&mut self) {
         self.workspace_settings.open = None;
-        self.workspace_settings.page = 0;
         self.workspace_settings.rename = None;
-    }
-
-    fn page_workspace_programs(&mut self, index: usize, forward: bool) {
-        let count = crate::workspace_settings::candidates(
-            &self.workspace_settings.config,
-            index,
-            &self.launcher.state.apps,
-        )
-        .len();
-        let assigned = self.workspace_settings.config.get(index).map_or(0, |w| w.apps.len());
-        let (_, height) = self.launcher_content_size();
-        let content_height = crate::settings_view::page_body_height(height);
-        let slots = crate::settings_view::workspace_page_slots(content_height, assigned);
-        let pages = count.div_ceil(slots).max(1);
-        self.workspace_settings.page = if forward {
-            self.workspace_settings.page.saturating_add(1).min(pages - 1)
-        } else {
-            self.workspace_settings.page.saturating_sub(1)
-        };
     }
 
     /// Take the typed name: niri renames the workspace first, so its

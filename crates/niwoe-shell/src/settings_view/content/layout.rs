@@ -31,5 +31,45 @@ fn build_layout_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             ],
         ));
     }
-    build_form_page(ctx, vec![form_card(ctx, "", rows)])
+    let mut cards = vec![form_card(ctx, "", rows)];
+    if !ctx.panel.error.is_empty() {
+        let error = FormRow::new(
+            t!("The panel could not be saved"),
+            ctx.panel.error.clone(),
+            None,
+        );
+        cards.push(form_card(ctx, "", [error]));
+    }
+    let heading = t!("In the panel, from left to right");
+    cards.push(form_card(ctx, heading, panel_part_rows(&ctx.panel.modules)));
+    build_form_page(ctx, cards)
+}
+
+/// What the panel shows in its order, to be dragged, then what it does not.
+fn panel_part_rows(
+    shown: &[niwoe_config::panel_preferences::PanelModule],
+) -> impl Iterator<Item = FormRow> + '_ {
+    use crate::control_center::panel_modules::{texts, GRIP_IDS, MODULES, SWITCH_IDS};
+    let form = niwoe_tokens::Form::DEFAULT;
+    let hidden = MODULES.iter().filter(|module| !shown.contains(module));
+    shown.iter().chain(hidden).map(move |module| {
+        let index = MODULES.iter().position(|other| other == module);
+        let index = index.unwrap_or_default();
+        let on = shown.contains(module);
+        let mut controls: Vec<Box<dyn Widget>> = Vec::new();
+        if on && shown.len() > 1 {
+            controls.push(Box::new(Grip {
+                id: GRIP_IDS[index],
+            }));
+        }
+        // One action for both ways.
+        controls.push(Box::new(Switch {
+            on,
+            ids: [SWITCH_IDS[index]; 2],
+        }));
+        let width = form.segments_height + SETTINGS_CHROME.option_gap + form.switch_width;
+        let (title, note) = texts(*module);
+        let controls = side_by_side(width, form.segments_height, controls);
+        FormRow::new(title, note, Some(controls))
+    })
 }

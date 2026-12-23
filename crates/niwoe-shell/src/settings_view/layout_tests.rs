@@ -44,7 +44,7 @@ fn a_list_shows_its_choices_only_while_it_is_open() {
 #[test]
 fn the_keyboard_scrolls_every_control_of_a_page_into_view() {
     for size in [(1200, 820), (1040, 700)] {
-        for category in FORM_PAGES {
+        for category in every_page() {
             let (targets, view) = form_targets(size, category, FormView::default());
             for (id, area) in targets
                 .iter()
@@ -152,7 +152,7 @@ fn empty_display_snapshot_and_oversized_page_positions_are_safe() {
 }
 
 #[test]
-fn app_categories_are_visible_and_pointer_reachable() {
+fn app_categories_are_reachable_and_hit_where_they_are_drawn() {
     for category in [SettingsCategory::DefaultApps] {
         for (width, height) in [(1200, 820), (1040, 700)] {
             let viewport = niwoe_ui::PixelSize { width, height };
@@ -171,11 +171,15 @@ fn app_categories_are_visible_and_pointer_reachable() {
                     }
                 })
                 .collect();
+            let reachable =
+                crate::widget_traversal::reachable_targets(root.as_ref(), &layout, viewport);
             for id in ids {
-                let (_, area) = targets
-                    .iter()
-                    .find(|(target, _)| *target == id)
-                    .unwrap_or_else(|| panic!("{id} is clipped at {width}x{height}"));
+                let there = reachable.iter().any(|(target, _)| *target == id);
+                assert!(there, "{id} is missing at {width}x{height}");
+                // One further down has to be scrolled to first.
+                let Some((_, area)) = targets.iter().find(|(target, _)| *target == id) else {
+                    continue;
+                };
                 let path = niwoe_ui::hit_test(
                     &layout,
                     niwoe_ui::PointerPosition {
@@ -194,24 +198,12 @@ fn app_categories_are_visible_and_pointer_reachable() {
     }
 }
 
-/// The pages made of rows.
-pub(super) const FORM_PAGES: [SettingsCategory; 15] = [
-    SettingsCategory::Sound,
-    SettingsCategory::Network,
-    SettingsCategory::Bluetooth,
-    SettingsCategory::Printers,
-    SettingsCategory::Users,
-    SettingsCategory::SystemOverview,
-    SettingsCategory::Shortcuts,
-    SettingsCategory::Display,
-    SettingsCategory::Theme,
-    SettingsCategory::Language,
-    SettingsCategory::Layout,
-    SettingsCategory::Input,
-    SettingsCategory::Cursor,
-    SettingsCategory::Accessibility,
-    SettingsCategory::Power,
-];
+/// Every page of the navigation.
+pub(super) fn every_page() -> impl Iterator<Item = SettingsCategory> {
+    SettingsCategory::ALL
+        .iter()
+        .flat_map(|group| group.iter().copied())
+}
 
 thread_local! {
     static FORM: std::cell::Cell<FormView> = const {
@@ -328,6 +320,7 @@ fn test_tree_with_config(
             search: "",
             form: FORM.get(),
             volume: None,
+            panel: &Default::default(),
             glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
             place: "",
             available_themes: &[],

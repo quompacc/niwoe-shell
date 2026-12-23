@@ -64,10 +64,6 @@ fn every_type_belongs_to_one_category_and_the_store_is_named() {
     let png = all.iter().position(|m| *m == "image/png").unwrap();
     assert_eq!(Subject::Type(png).mimes(), ["image/png"]);
     assert_eq!(
-        Subject::Type(png).category(),
-        Some(DefaultAppCategory::ImageViewer)
-    );
-    assert_eq!(
         Subject::Group(DefaultAppCategory::Pdf).mimes(),
         ["application/pdf"]
     );

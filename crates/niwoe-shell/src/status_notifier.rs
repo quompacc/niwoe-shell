@@ -142,11 +142,6 @@ impl DbusMenuItem {
 }
 
 impl StatusNotifierItem {
-    /// Bus name and path in one string, to tell items apart.
-    pub(crate) fn key(&self) -> String {
-        format!("{}{}", self.service, self.path)
-    }
-
     /// What to call the item: its `Title`, else its `Id`, else the last
     /// part of the path it registered (Ayatana: `nm_applet`), else the
     /// last part of a well-known bus name. Never a unique bus name such

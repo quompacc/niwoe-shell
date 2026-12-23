@@ -77,9 +77,7 @@ impl NiwoeShell {
             | WidgetAction::DefaultAppsTypes
             | WidgetAction::DefaultAppsReset
             | WidgetAction::DefaultAppsClosePicker => self.dispatch_settings_action(qh, action),
-            WidgetAction::PageDefaultApps { choices, forward } => {
-                self.page_default_apps(qh, choices, forward)
-            }
+            WidgetAction::PanelPart(module) => self.toggle_panel_part(qh, module),
             WidgetAction::PowerOff
             | WidgetAction::PowerRestart
             | WidgetAction::PowerSleep

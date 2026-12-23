@@ -56,9 +56,6 @@ impl NiwoeShell {
             self.surfaces.launcher.configured && self.launcher.state.open
         );
         if !self.surfaces.launcher.configured || !self.launcher.state.open {
-            if !self.launcher.state.open {
-                self.panel_preview.clear();
-            }
             // open=true configured=false means the layer configure never arrived.
             debug!(
                 "draw_launcher skipped: reason={:?} open={} configured={}",
@@ -134,14 +131,12 @@ impl NiwoeShell {
         } else {
             Vec::new()
         };
-        let panel_preview = self.launcher_panel_preview(content_width);
 
         // Draw and hit-test the same card fitted to the logical layer size.
         let mut content = crate::render_scratch::canvas(content_width, content_height);
         self.paint_launcher_page(
             &mut content,
             (content_width, content_height),
-            panel_preview.as_deref(),
             &hub_results,
         );
         self.paint_launcher_overlays(&mut content, content_width, content_height, sidebar_focus);
@@ -182,29 +177,11 @@ impl NiwoeShell {
         })
     }
 
-    /// The bar preview of the Leiste page, or none (and the cache dropped)
-    /// when that page is not shown.
-    fn launcher_panel_preview(
-        &mut self,
-        content_width: u32,
-    ) -> Option<std::sync::Arc<tiny_skia::Pixmap>> {
-        if self.panel_settings_visible() {
-            let c = niwoe_tokens::ControlCenter::DEFAULT;
-            let preview_width =
-                content_width.saturating_sub((c.outer_pad * 2 + c.sidebar_width) as u32);
-            self.panel_form_preview(preview_width)
-        } else {
-            self.panel_preview.clear();
-            None
-        }
-    }
-
-    /// The page under the overlays: the Leiste page, the settings or the Hub.
+    /// The page under the overlays: the settings or the Hub.
     fn paint_launcher_page(
         &self,
         content: &mut [u8],
         (content_width, content_height): (u32, u32),
-        panel_preview: Option<&tiny_skia::Pixmap>,
         hub_results: &[crate::hub_state::ResultRow],
     ) {
         // Draw first, then take the shm buffer: drawing only borrows the
@@ -216,16 +193,7 @@ impl NiwoeShell {
                 _ => niwoe_ui::WidgetState::Idle,
             }
         };
-        if self.panel_settings_visible() {
-            crate::control_center::panel_page::draw(
-                content,
-                content_width,
-                content_height,
-                &self.settings.panel_settings,
-                panel_preview,
-                &self.theme,
-            );
-        } else if self.store.open {
+        if self.store.open {
             crate::store_view::draw_store(
                 content,
                 (content_width, content_height),
@@ -392,7 +360,6 @@ impl NiwoeShell {
     }
 
     pub(crate) fn unmap_launcher(&mut self, reason: CommitReason) {
-        self.panel_preview.clear();
         self.launcher.pace.reset();
         debug!(
             "unmap_launcher: reason={:?} open={} configured={} surface=launcher attach_none=true commit=true",

@@ -69,29 +69,6 @@ impl Widget for WallpaperRow {
     }
 }
 
-struct SettingsPageLabel {
-    label: String,
-    width: i32,
-}
-impl Widget for SettingsPageLabel {
-    fn style(&self) -> WidgetStyle {
-        niwoe_ui::widget::Component::new(
-            niwoe_ui::widget::ComponentKind::Text,
-            &self.label,
-            self.width,
-        )
-        .style()
-    }
-    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        niwoe_ui::widget::Component::new(
-            niwoe_ui::widget::ComponentKind::Text,
-            &self.label,
-            self.width,
-        )
-        .paint(area, canvas, theme, state);
-    }
-}
-
 pub(crate) fn wallpaper_visible_indices(entries: &[WallpaperEntry], query: &str) -> Vec<usize> {
     let query = query.trim().to_lowercase();
     let hit = !query.is_empty()

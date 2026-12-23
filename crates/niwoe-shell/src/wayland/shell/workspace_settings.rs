@@ -7,6 +7,5 @@ pub(crate) struct WorkspaceSettings {
     pub(crate) reorder_sent: Option<(String, u8)>,
     /// "Arbeitsbereiche" page: open workspace, program page, typed name.
     pub(crate) open: Option<usize>,
-    pub(crate) page: usize,
     pub(crate) rename: Option<String>,
 }

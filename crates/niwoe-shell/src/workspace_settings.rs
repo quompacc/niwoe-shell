@@ -41,9 +41,6 @@ pub(crate) enum PageAction {
     Unassign(usize),
     /// Give the open workspace the n-th of `candidates`.
     Assign(usize),
-    Page {
-        forward: bool,
-    },
 }
 
 impl PageAction {
@@ -55,8 +52,6 @@ impl PageAction {
             "workspace-rename" => Self::Rename,
             "workspace-up" => Self::MoveUp,
             "workspace-delete" => Self::Delete,
-            "workspace-previous" => Self::Page { forward: false },
-            "workspace-next" => Self::Page { forward: true },
             _ => {
                 if let Some(n) = indexed(OPEN_PREFIX) {
                     Self::Open(n)

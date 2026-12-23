@@ -16,6 +16,7 @@ macro_rules! handle_launcher_pointer {
                 if px < vx || px >= vx + lw || py < vy || py >= vy + lh {
                     if matches!($event.kind, PointerEventKind::Release { .. })
                         && ($shell.settings.volume_drag.take().is_some()
+                            || $shell.drop_panel_part()
                             || $shell.settings.display_pages.drag.take().is_some())
                     {
                         $shell.draw_launcher($qh, RepaintReason::Pointer);
@@ -179,19 +180,6 @@ macro_rules! handle_launcher_pointer {
                 continue;
             }
 
-            // ── Step 4: Control Center panel page clicks.
-            if $shell.panel_settings_visible() {
-                if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
-                    $shell.control_center_click(
-                        $qh,
-                        local_pos.0 as i32,
-                        local_pos.1 as i32,
-                        content_width,
-                        content_height,
-                    );
-                    continue;
-                }
-            }
             if $shell.launcher.settings_open || $shell.store.open {
                 if let PointerEventKind::Axis { vertical, .. } = &$event.kind {
                     $shell.scroll_settings($qh, (vertical.discrete, vertical.absolute));
@@ -202,7 +190,8 @@ macro_rules! handle_launcher_pointer {
                     let moves = matches!(ev, niwoe_ui::Event::PointerMove { .. });
                     if moves
                         && ($shell.drag_output($qh, &ev, None)
-                            || $shell.drag_volume($qh, &ev, None))
+                            || $shell.drag_volume($qh, &ev, None)
+                            || $shell.drag_panel_part($qh, &ev, None))
                     {
                         continue;
                     }
@@ -228,12 +217,14 @@ macro_rules! handle_launcher_pointer {
                             if $shell.drag_output($qh, &ev, over) {
                                 continue;
                             }
-                            let slider = over.and_then(|id| {
+                            let held = over.and_then(|id| {
                                 crate::widget_traversal::focus_targets(&*tree, &layout, pixel_size)
                                     .into_iter()
                                     .find(|(other, _)| *other == id)
                             });
-                            if $shell.drag_volume($qh, &ev, slider) {
+                            if $shell.drag_volume($qh, &ev, held)
+                                || $shell.drag_panel_part($qh, &ev, held)
+                            {
                                 continue;
                             }
                             let clicked_path = super::pointer_state::detect_click(

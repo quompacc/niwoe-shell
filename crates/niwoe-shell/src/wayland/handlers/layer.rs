@@ -40,7 +40,6 @@ impl LayerShellHandler for NiwoeShell {
 
         if self.surfaces.launcher.layer == *layer {
             warn!("Launcher layer surface closed by compositor; recovering launcher state");
-            self.panel_preview.clear();
             self.launcher.state.open = false;
             self.surfaces.launcher.closed();
             self.launcher.dirty = false;
