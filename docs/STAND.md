@@ -17,6 +17,31 @@ Tests nehmen die Designs jetzt immer aus dem Projekt (`.cargo/config.toml`,
 installiertem NIWOE dessen Designs: Zwei Tests mit dem alten Blau liefen hier
 durch und fielen erst in der CI auf.
 
+## Sicherheitsprüfung (23.12.2026)
+
+Drei Prüfläufe über alles Neue seit `322b24c` (nur lesend) und ein Abgleich
+der Void-Pakete mit Debians Lückenliste. Kein Weg zu root und keine Umgehung
+der Sperre in unserem Code gefunden.
+
+Behoben (Zweig `sicherheit`, Tests grün, noch nicht in der VM gesehen):
+- Sperre: Bei 125/150 % Text konnte die Fläche einen Pixel zu groß werden
+  (z. B. 3440 breit); niri beendet die Sperre dann, und niemand kann mehr
+  entsperren. Sie hat jetzt genau die verlangte Größe.
+- Flathub-Seite: verschwieg Zugriff auf versteckte Ordner, SSH-Schlüssel,
+  gespeicherte Passwörter; Unbekanntes steht jetzt roh da.
+- Verlauf leeren, vergessen, ausschalten nimmt auch die Zwischenablage zurück,
+  wenn die Shell sie anbietet.
+- Protokollordner 0700. Eigenes CUPS baut nur gegen die geprüfte Revision.
+- CI: nur Leserechte, Aktionen und Abbild per Prüfsumme.
+- Neu: `tools/cve/` und `.github/workflows/security.yml` (täglich), `SECURITY.md`.
+
+Offen: Void hat keine Korrektur für gdk-pixbuf (CVE-2026-5201, JPEG) und glibc
+(CVE-2026-136270, setuid); Benutzer in der Gruppe `input` (niwoe-os); alte
+Snapshots im Bootmenü ohne GRUB-Sperre; `flatpak update` nimmt neue Rechte
+still an; Release-Bau nutzt den Zwischenspeicher früherer Läufe; Passwort-Hash
+im Protokoll des Installers, avahi meldet SSH an, keine Firewall, keine
+Mindestlänge der Festplatten-Passphrase (alle niwoe-os).
+
 ## Einstellungen neu geordnet (23.12.2026)
 
 Wunsch des Nutzers: einheitliche Bedienelemente, passende Themen. Entwurf:
