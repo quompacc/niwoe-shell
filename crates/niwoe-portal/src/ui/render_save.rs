@@ -66,16 +66,21 @@ pub(super) fn field_text(
     let h = line_height(size);
     let top = middle - h / 2.0;
     let width = |end: usize| niwoe_ui::measure_text(&f.text[..end], size).0 as f32;
+    let first = f.first(room, size);
+    let hidden = f.hidden.get();
+    let x0 = x;
+    let x = x - hidden;
     let (a, b) = f.selection();
-    if a != b && caret {
-        let (x0, x1) = (x + width(a), x + width(b));
-        let mark = Rect::new(x0 - 1.0, top, (x1 - x0 + 2.0).min(room), h);
+    let a = a.max(first);
+    if a < b && caret {
+        let (from, to) = (x + width(a), (x + width(b)).min(x0 + room));
+        let mark = Rect::new(from - 1.0, top, to - from + 2.0, h);
         round_fill(out, mark, D.row_gap as f32, paint_mark(p));
     }
-    text_fit(out, &f.text, size, x, top, room, p.text);
+    text_fit(out, &f.text[first..], size, x0, top, room, p.text);
     if caret {
         // Just left of the next letter, so a dot stays visible.
-        let cx = (x + width(f.caret) - 1.5).min(x + room);
+        let cx = (x + width(f.caret) - 1.5).min(x0 + room);
         round_fill(out, Rect::new(cx, top, 1.5, h), 0.0, p.text);
     }
 }

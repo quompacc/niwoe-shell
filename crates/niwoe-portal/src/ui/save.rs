@@ -278,7 +278,7 @@ impl Dialog {
     }
 
     /// After the name was edited.
-    fn name_edited(&mut self) {
+    pub(super) fn name_edited(&mut self) {
         self.own_extension = self.own_extension_now();
         self.relayout();
     }

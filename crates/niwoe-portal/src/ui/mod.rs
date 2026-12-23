@@ -7,6 +7,7 @@
 mod arrange;
 mod chooser;
 mod chooser_side;
+mod clip;
 mod confirm;
 mod content;
 mod crumbs;
@@ -37,12 +38,14 @@ mod wl;
 mod worker_side;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use smithay_client_toolkit::reexports::calloop::channel::{channel, Event};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use wayland_client::protocol::wl_buffer::WlBuffer;
 
+use crate::activity::Activity;
 use crate::files::previewer::{Previewer, Request};
 use crate::files::worker::{Done, Job, Worker};
 use crate::files::{recent, uri};
@@ -70,6 +73,7 @@ pub struct Ui {
     pointer: Pointer,
     keyboard_window: Option<u32>,
     keyboard: Keyboard,
+    clipboard: clip::Clipboard,
     font_loaded: bool,
     worker: Option<Worker>,
     previewer: Option<Previewer>,
@@ -80,7 +84,7 @@ pub struct Ui {
 }
 
 impl Ui {
-    pub fn new(handle: LoopHandle<'static, Ui>) -> Self {
+    pub fn new(handle: LoopHandle<'static, Ui>, activity: Arc<Activity>) -> Self {
         Self {
             running: true,
             handle,
@@ -90,6 +94,7 @@ impl Ui {
             pointer: Pointer::default(),
             keyboard_window: None,
             keyboard: Keyboard::default(),
+            clipboard: clip::Clipboard::new(activity),
             font_loaded: false,
             worker: None,
             previewer: None,
@@ -203,6 +208,7 @@ impl Ui {
         let (wl, mut queue) = Wl::connect()?;
         let conn = wl.conn.clone();
         self.wl = Some(wl);
+        self.listen_clipboard();
         // Seat capabilities and the blur capability arrive now.
         if let Err(e) = queue.roundtrip(self) {
             self.wl = None;
@@ -299,6 +305,11 @@ impl Ui {
                 }
                 self.with_window(Some(id), |w, _, _| w.dirty = true);
                 self.draw_dirty();
+            }
+            Action::Paste => self.ask_clipboard(id),
+            Action::Copy(copied, then) => {
+                self.copy(copied);
+                self.apply(id, *then, serial);
             }
             Action::Install(_) | Action::Store(_) => self.chooser_action(id, action),
             Action::Answer(answer) => {

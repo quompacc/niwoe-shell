@@ -8,6 +8,7 @@ pub mod heap;
 pub mod hidpi;
 pub mod panic_log;
 pub mod password;
+pub mod pipe;
 pub mod shm;
 pub mod single_instance;
 pub mod stdio;

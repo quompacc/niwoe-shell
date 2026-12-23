@@ -5,6 +5,7 @@ use wayland_client::globals::{registry_queue_init, GlobalListContents};
 use wayland_client::protocol::{
     wl_buffer::{self, WlBuffer},
     wl_compositor::WlCompositor,
+    wl_data_device_manager::WlDataDeviceManager,
     wl_keyboard::{self, WlKeyboard},
     wl_pointer::{self, WlPointer},
     wl_region::WlRegion,
@@ -65,6 +66,7 @@ pub struct Wl {
     cursor: Option<WpCursorShapeDeviceV1>,
     pub dialogs: Option<XdgWmDialogV1>,
     pub scales: ScaleManager,
+    pub data: Option<WlDataDeviceManager>,
 }
 
 impl Wl {
@@ -94,6 +96,7 @@ impl Wl {
             cursor: None,
             dialogs: globals.bind(&qh, 1..=1, ()).ok(),
             scales: ScaleManager::bind(&globals, &qh),
+            data: globals.bind(&qh, 1..=3, ()).ok(),
             conn,
             qh,
         };
@@ -253,10 +256,12 @@ impl Dispatch<WlKeyboard, ()> for Ui {
                 state.keyboard.repeat_info(rate, delay);
             }
             wl_keyboard::Event::Key {
+                serial,
                 key,
                 state: WEnum::Value(pressed),
                 ..
             } => {
+                state.clipboard.serial = serial;
                 if pressed == wl_keyboard::KeyState::Pressed {
                     state.key_pressed(key);
                 } else {
@@ -423,6 +428,7 @@ impl Dispatch<XdgDialogV1, ()> for Ui {
 }
 
 delegate_noop!(Ui: WlCompositor);
+delegate_noop!(Ui: ignore WlDataDeviceManager);
 delegate_noop!(Ui: WlRegion);
 delegate_noop!(Ui: WlShmPool);
 delegate_noop!(Ui: ZxdgImporterV2);

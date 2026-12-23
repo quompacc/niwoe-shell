@@ -2,12 +2,13 @@
 //! Page/Home/End move the focus (Shift extends, Ctrl moves alone), Enter
 //! opens, Backspace or Alt+Up go up, Alt+Left/Right go back and forward,
 //! Ctrl+L types a place, Ctrl+H shows hidden files, Ctrl+A chooses all,
-//! Ctrl+1/2 switch list and grid, Escape cancels.
+//! Ctrl+C/X/V copy, cut and paste (`clip.rs`), Ctrl+1/2 switch list and grid, Escape cancels.
 
 use std::path::PathBuf;
 
 use super::content::{Mode, Step};
 use super::dialog::{Action, Dialog};
+use super::field::{Edit, Field};
 use crate::portal::Answer;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +68,9 @@ impl Dialog {
         }
         if self.menu.is_some() {
             return self.menu_key(key);
+        }
+        if let Some(action) = self.clip_key(key, mods) {
+            return action;
         }
         if self.location.is_some() {
             return self.location_key(key, mods, text);
@@ -141,8 +145,9 @@ impl Dialog {
                 if !path.ends_with('/') {
                     path.push('/');
                 }
-                self.location = Some(path);
-                self.location_all = true;
+                let mut field = Field::new(&path);
+                field.select_all();
+                self.location = Some(field);
                 Action::Redraw
             }
             Key::Char('h') if mods.ctrl => self.activate(super::layout::Target::Hidden),
@@ -156,8 +161,7 @@ impl Dialog {
             Key::Char('2') if mods.ctrl => self.set_mode(Mode::Grid),
             // Typing a path starts the place field, as in GTK.
             Key::Char('/' | '~') if !mods.ctrl && !mods.alt => {
-                self.location = Some(text.to_owned());
-                self.location_all = false;
+                self.location = Some(Field::new(text));
                 Action::Redraw
             }
             // Typing a name searches for it, as in GTK.
@@ -203,25 +207,15 @@ impl Dialog {
     }
 
     fn location_key(&mut self, key: Key, mods: Mods, text: &str) -> Action {
-        let Some(typed) = self.location.as_mut() else {
+        let Some(field) = self.location.as_mut() else {
             return Action::None;
         };
-        let all = std::mem::take(&mut self.location_all);
+        if field.key(key, mods, text) != Edit::Pass {
+            return Action::Redraw;
+        }
         match key {
-            Key::Char('a') if mods.ctrl => {
-                self.location_all = true;
-                Action::Redraw
-            }
-            Key::BackSpace if all => {
-                typed.clear();
-                Action::Redraw
-            }
             Key::Escape => {
                 self.location = None;
-                Action::Redraw
-            }
-            Key::BackSpace => {
-                typed.pop();
                 Action::Redraw
             }
             Key::Enter => {
@@ -235,17 +229,6 @@ impl Dialog {
                     Action::None
                 }
             }
-            _ if !mods.ctrl
-                && !mods.alt
-                && !text.is_empty()
-                && !text.chars().any(char::is_control) =>
-            {
-                if all {
-                    typed.clear();
-                }
-                typed.push_str(text);
-                Action::Redraw
-            }
             _ => Action::None,
         }
     }
@@ -253,7 +236,7 @@ impl Dialog {
     /// The typed place as a path: `~` is home, a relative one starts in
     /// the open folder.
     pub fn typed_path(&self) -> PathBuf {
-        let typed = self.location.as_deref().unwrap_or("").trim();
+        let typed = self.location.as_ref().map_or("", |f| f.text.trim());
         if typed == "~" {
             return self.home().to_path_buf();
         }

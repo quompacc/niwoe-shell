@@ -17,7 +17,7 @@ use super::layout::{Rect, Target};
 use super::paint::{self, round_fill, state_fill, text_fit, text_in};
 use super::render_files::{self, Names};
 use super::render_preview;
-use super::render_save;
+use super::render_save::{self, field_text};
 use super::render_search;
 use super::sidebar::{self, Look};
 
@@ -248,24 +248,9 @@ fn toolbar(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     round_fill(out, bar, bar.h / 2.0, FileDialog::fill(p));
     if let Some(typed) = &dialog.location {
         paint::focus_ring(out, p, bar, bar.h / 2.0);
-        let pad = D.crumb_pad as f32 + D.row_pad as f32;
-        let room = bar.w - 2.0 * pad;
-        let mut shown = typed.as_str();
-        while !shown.is_empty() && niwoe_ui::measure_text(shown, D.body_size).0 as f32 > room {
-            let cut = shown.char_indices().nth(1).map_or(shown.len(), |(i, _)| i);
-            shown = &shown[cut..];
-        }
-        let shown_w = niwoe_ui::measure_text(shown, D.body_size).0 as f32;
-        let h = line_height(D.body_size);
-        if dialog.location_all && !shown.is_empty() {
-            let mark = Rect::new(bar.x + pad - 2.0, bar.middle() - h / 2.0, shown_w + 4.0, h);
-            round_fill(out, mark, D.row_gap as f32, FileDialog::selected(p));
-        }
-        text_in(out, shown, D.body_size, bar, pad, p.text);
-        let caret_x = bar.x + pad + shown_w + 1.0;
-        if let Some(caret) = rounded(caret_x, bar.middle() - h / 2.0, 1.5, h, 0.0) {
-            fill(out, &caret, p.text);
-        }
+        let x = dialog.location_text_x();
+        let room = bar.right() - (x - bar.x) - x;
+        field_text(out, p, typed, x, bar.middle(), room, true);
     } else {
         let last = dialog.crumbs.len().saturating_sub(1);
         for (i, c) in dialog.crumbs.iter().enumerate() {

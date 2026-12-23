@@ -141,6 +141,7 @@ NiwoeShell {
         seat: super::shell::SeatInput {
             keyboard: None,
             keyboard_focus: SurfaceKind::None,
+            ctrl: false,
             pointer: None,
             pointer_position: (0.0, 0.0),
             pointer_output: None,

@@ -41,6 +41,10 @@ pub enum Action {
     Answer(Answer),
     /// Move the window (the press was on the title).
     Move,
+    /// Ask for the clipboard's text; it comes to `Dialog::paste`.
+    Paste,
+    /// Put this into the clipboard, then do the other.
+    Copy(super::clip::Copied, Box<Action>),
     /// Add or take out the bookmark of this folder.
     Bookmark(PathBuf),
     /// "Öffnen mit": install this package from the store, or open the
@@ -89,9 +93,8 @@ pub struct Dialog {
     pub hover: Target,
     pub pressed: Target,
     pub menu: Option<Vec<Rect>>,
-    pub location: Option<String>,
-    /// The typed place is selected whole: typing replaces it (Ctrl+L).
-    pub location_all: bool,
+    /// The place being typed (Ctrl+L).
+    pub location: Option<Field>,
     pub crumbs: Vec<Crumb>,
     pub texts: Texts,
     pub(super) last_click: Option<(usize, u32)>,
@@ -184,7 +187,6 @@ impl Dialog {
             pressed: Target::None,
             menu: None,
             location: None,
-            location_all: false,
             crumbs: Vec::new(),
             texts: Texts::default(),
             last_click: None,
@@ -383,7 +385,14 @@ impl Dialog {
                 self.borrow_name(v);
                 self.after_choice()
             }
-            Target::None | Target::Location => Action::None,
+            Target::Location => {
+                let at = x as f32 - self.location_text_x();
+                if let Some(field) = self.location.as_mut() {
+                    field.click(at, D.body_size, shift);
+                }
+                Action::Redraw
+            }
+            Target::None => Action::None,
             other => {
                 self.pressed = other;
                 Action::Redraw

@@ -227,7 +227,7 @@ impl AppChooser {
 const QUIET_EXIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// Serve on the session bus until idle, then tell the window side to quit.
-pub fn run(ui: Sender<ToUi>) {
+pub fn run(ui: Sender<ToUi>, activity: Arc<Activity>) {
     let runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -239,14 +239,13 @@ pub fn run(ui: Sender<ToUi>) {
             return;
         }
     };
-    if let Err(e) = runtime.block_on(serve(ui.clone())) {
+    if let Err(e) = runtime.block_on(serve(ui.clone(), activity)) {
         tracing::error!("D-Bus: {e}");
     }
     let _ = ui.send(ToUi::Quit);
 }
 
-async fn serve(ui: Sender<ToUi>) -> zbus::Result<()> {
-    let activity = Arc::new(Activity::default());
+async fn serve(ui: Sender<ToUi>, activity: Arc<Activity>) -> zbus::Result<()> {
     let portal = Portal {
         activity: activity.clone(),
         ui,

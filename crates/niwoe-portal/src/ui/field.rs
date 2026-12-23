@@ -1,6 +1,8 @@
 //! A one-line text field: the file name when saving, the name of a new
 //! folder. Caret and selection are byte offsets on char boundaries.
 
+use std::cell::Cell;
+
 use super::dialog_keys::{Key, Mods};
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -9,6 +11,8 @@ pub struct Field {
     pub caret: usize,
     /// The other end of the selection; equal to `caret` when none.
     pub anchor: usize,
+    /// Pixels of the text left of the field's edge, as last drawn.
+    pub hidden: Cell<f32>,
 }
 
 /// What a key did to the field.
@@ -28,7 +32,24 @@ impl Field {
             text: text.to_owned(),
             caret: text.len(),
             anchor: text.len(),
+            hidden: Cell::default(),
         }
+    }
+
+    pub fn selected(&self) -> &str {
+        let (a, b) = self.selection();
+        &self.text[a..b]
+    }
+
+    /// The first byte to draw so that the caret is inside `room` pixels.
+    pub fn first(&self, room: f32, size: f32) -> usize {
+        let width = |s: &str| niwoe_ui::measure_text(s, size).0 as f32;
+        let mut from = 0;
+        while from < self.caret && width(&self.text[from..self.caret]) > room {
+            from = self.next(from);
+        }
+        self.hidden.set(width(&self.text[..from]));
+        from
     }
 
     /// The selected range, start first.
@@ -80,6 +101,7 @@ impl Field {
 
     /// Put the caret at `x` pixels from the text's start (`size`).
     pub fn click(&mut self, x: f32, size: f32, extend: bool) {
+        let x = x + self.hidden.get();
         let mut best = (0usize, x.abs());
         for (i, c) in self.text.char_indices() {
             let end = i + c.len_utf8();

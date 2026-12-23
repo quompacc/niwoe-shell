@@ -68,6 +68,7 @@ impl KeyboardHandler for NiwoeShell {
             );
         }
         self.seat.keyboard_focus = SurfaceKind::None;
+        self.seat.ctrl = false;
     }
 
     fn press_key(
@@ -78,58 +79,15 @@ impl KeyboardHandler for NiwoeShell {
         _: u32,
         event: KeyEvent,
     ) {
-        // Focus moves over the layout of the draw: the Hub's scale.
-        let _scale = self.surfaces.launcher.enter();
-        let is_escape = event.keysym == Keysym::Escape;
-
-        if self.notifications.history_open {
-            if is_escape {
-                self.close_notification_history(qh);
-            } else {
-                self.notification_history_key(qh, event.keysym);
-            }
-            return;
-        }
-
-        // ── Wi-Fi password modal: also grabs the keyboard.
-        if self.wifi_modal.open {
-            self.wifi_modal_key(qh, event.keysym);
-            return;
-        }
-
-        // ── Popup / context-menu dismissals ──────────────────────────────────
-        if is_escape && self.launcher.context_menu.is_some() {
-            self.launcher.context_menu = None;
-            self.draw_launcher(qh, RepaintReason::Keyboard);
-            return;
-        }
-
-        if self.desktop_menu.open {
-            self.desktop_menu_key(qh, event.keysym);
-            return;
-        }
-        if self.shared_popup_key(qh, event.keysym) {
-            return;
-        }
-        if self.workspace_popup.open {
-            self.workspace_navigation_key(qh, event.keysym);
-            return;
-        }
-        if self.calendar.open && is_escape {
-            self.close_calendar_popup(CommitReason::Input);
-            self.draw_panel(qh, RepaintReason::Keyboard);
-            if !self.launcher.state.open {
-                return;
+        if self.seat.ctrl {
+            // Ctrl with a letter types nothing.
+            match event.keysym {
+                Keysym::v | Keysym::V => return self.clipboard.paste(),
+                key if key.key_char().is_some_and(|c| !c.is_control()) => return,
+                _ => {}
             }
         }
-
-        if !self.launcher.state.open {
-            return;
-        }
-
-        // (Wi-Fi password entry is handled by the centered modal above, which
-        // grabs the keyboard; the Settings page no longer captures it inline.)
-        self.launcher_key(qh, event.keysym);
+        self.route_key(qh, event.keysym);
     }
 
     fn release_key(
@@ -150,13 +108,70 @@ impl KeyboardHandler for NiwoeShell {
         _: &QueueHandle<Self>,
         _: &wl_keyboard::WlKeyboard,
         _serial: u32,
-        _: Modifiers,
+        modifiers: Modifiers,
         _layout: u32,
     ) {
+        self.seat.ctrl = modifiers.ctrl && !modifiers.alt;
     }
 }
 
 impl NiwoeShell {
+    /// A key for what has the keyboard; pasted text comes this way too.
+    pub(crate) fn route_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
+        // Focus moves over the layout of the draw: the Hub's scale.
+        let _scale = self.surfaces.launcher.enter();
+        let is_escape = keysym == Keysym::Escape;
+
+        if self.notifications.history_open {
+            if is_escape {
+                self.close_notification_history(qh);
+            } else {
+                self.notification_history_key(qh, keysym);
+            }
+            return;
+        }
+
+        // ── Wi-Fi password modal: also grabs the keyboard.
+        if self.wifi_modal.open {
+            self.wifi_modal_key(qh, keysym);
+            return;
+        }
+
+        // ── Popup / context-menu dismissals ──────────────────────────────────
+        if is_escape && self.launcher.context_menu.is_some() {
+            self.launcher.context_menu = None;
+            self.draw_launcher(qh, RepaintReason::Keyboard);
+            return;
+        }
+
+        if self.desktop_menu.open {
+            self.desktop_menu_key(qh, keysym);
+            return;
+        }
+        if self.shared_popup_key(qh, keysym) {
+            return;
+        }
+        if self.workspace_popup.open {
+            self.workspace_navigation_key(qh, keysym);
+            return;
+        }
+        if self.calendar.open && is_escape {
+            self.close_calendar_popup(CommitReason::Input);
+            self.draw_panel(qh, RepaintReason::Keyboard);
+            if !self.launcher.state.open {
+                return;
+            }
+        }
+
+        if !self.launcher.state.open {
+            return;
+        }
+
+        // (Wi-Fi password entry is handled by the centered modal above, which
+        // grabs the keyboard; the Settings page no longer captures it inline.)
+        self.launcher_key(qh, keysym);
+    }
+
     /// Keys while the Hub is open: the workspace rename field, the Control
     /// Center, the Leiste form, the settings search, then the Hub itself and
     /// its window picker. Escape at the end closes the Hub.

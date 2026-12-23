@@ -3,6 +3,22 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Zwischenablage in den eigenen Eingabefeldern (23.12.2026)
+
+Der Nutzer fand: Im Dateidialog ging weder Strg+C noch Strg+V. **Gebaut, noch
+nicht veröffentlicht:** Dateidialog mit Kopieren, Ausschneiden, Einfügen
+(`niwoe-portal/src/ui/clip.rs`); außerhalb eines Felds kopiert Strg+C die
+gewählten Dateien (das Programm bleibt dann, bis anderes kopiert wird), ein
+eingefügter Pfad öffnet das Pfadfeld, das jetzt auch
+Einfügemarke und Auswahl hat. Shell: Strg+V in Hub, Einstellungen, Store,
+WLAN-Passwort, Sicherungsschlüssel; der Text läuft wie getippt durch
+`route_key`. Strg+Buchstabe tippt nichts mehr. Offen: Auswählen und Kopieren
+in den Suchfeldern der Shell; Rechtsklickmenü in Feldern. In der VM
+gesehen: Suche der Einstellungen, Pfadfeld, Ordner kopieren (nach zwei Minuten
+noch da). „Ändern“ beim Ziel der Sicherung legt neben einer vorhandenen
+stillschweigend eine neue an, und zwei Einträge für dieselbe Freigabe sind
+kaum zu unterscheiden: noch zu verbessern.
+
 ## Datensicherung (23.12.2026)
 
 **Veröffentlicht in 0.11.0:** Seite „Datensicherung“ mit restic, je
@@ -25,8 +41,7 @@ Gruppe „Netz“, `files/shares.rs`, Handys unter „Geräte“), und „Es gib
 eine Sicherung“ fand in einer Freigabe nichts, was tiefer als eine Ebene lag.
 Die Suche fand die Sicherung auf dem NAS des Nutzers in 0,3 s. In der VM
 gesehen: Freigabe im Dialog, Sicherung zwei Ebenen tief übernommen, alter
-Stand blieb, neuer kam dazu. Offen: Einfügen (Strg+V) im Pfadfeld des Dialogs;
-liegen mehrere Sicherungen in einer Freigabe, nimmt die Seite die erste und
+Stand blieb, neuer kam dazu. Offen: Liegen mehrere Sicherungen in einer Freigabe, nimmt die Seite die erste und
 sagt nicht, welche.
 
 ## Ruhigerer heller Modus, Leiste als Glas (23.12.2026)

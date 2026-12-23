@@ -183,20 +183,20 @@ fn keys_move_open_and_type_a_place() {
     };
     d.key(Key::Char('l'), ctrl, "");
     assert_eq!(
-        d.location.as_deref(),
+        d.location.as_ref().map(|f| f.text.as_str()),
         Some("/home/ed/Dokumente/Anleitungen/")
     );
     d.key(Key::Other, none, "");
     d.key(Key::Char('/'), none, "/");
     assert_eq!(
-        d.location.as_deref(),
+        d.location.as_ref().map(|f| f.text.as_str()),
         Some("/"),
         "typing replaces the place"
     );
     d.key(Key::Char('u'), none, "u");
     d.key(Key::BackSpace, none, "");
     d.key(Key::Char('x'), none, "x");
-    assert_eq!(d.location.as_deref(), Some("/x"));
+    assert_eq!(d.location.as_ref().map(|f| f.text.as_str()), Some("/x"));
     d.key(Key::Escape, none, "");
     assert_eq!(
         d.location, None,
@@ -314,4 +314,44 @@ fn preview() {
             d
         });
     }
+}
+
+#[test]
+fn a_place_is_pasted_copied_and_cut() {
+    let mut d = sample(false);
+    let ctrl = Mods {
+        ctrl: true,
+        ..Mods::default()
+    };
+    let place = |d: &Dialog| d.location.as_ref().map(|f| f.text.clone());
+    // Outside of a field a pasted place opens the place field.
+    assert_eq!(d.key(Key::Char('v'), ctrl, "\u{16}"), Action::Paste);
+    d.paste("\n file:///home/ed/Mein%20Ordner \r\n/zwei\n");
+    assert_eq!(place(&d), Some("/home/ed/Mein Ordner".into()));
+    // Selected text is replaced, and goes into the clipboard.
+    d.key(Key::Char('a'), ctrl, "");
+    let Action::Copy(copied, _) = d.key(Key::Char('x'), ctrl, "") else {
+        panic!("nothing cut");
+    };
+    assert_eq!(copied.text, "/home/ed/Mein Ordner");
+    assert_eq!(place(&d), Some(String::new()));
+    d.paste("/srv");
+    d.key(Key::Left, Mods::default(), "");
+    d.paste("xx");
+    assert_eq!(place(&d), Some("/srxxv".into()));
+    assert_eq!(d.key(Key::Char('c'), ctrl, ""), Action::None);
+    // Without a field the chosen file is copied, also as an address.
+    d.location = None;
+    d.key(Key::Down, Mods::default(), "");
+    d.key(Key::Down, Mods::default(), "");
+    d.key(Key::Down, Mods::default(), "");
+    let Action::Copy(copied, _) = d.key(Key::Char('c'), ctrl, "") else {
+        panic!("no file copied");
+    };
+    assert!(copied.text.ends_with("/Fahrrad – Wartungsplan.pdf"));
+    assert!(copied.uris.starts_with("file:///home/ed/") && copied.uris.ends_with("\r\n"));
+    // Any other text is searched for.
+    d.paste("Fahrrad");
+    let field = d.search.as_ref().map(|s| s.field.text.as_str());
+    assert_eq!(field, Some("Fahrrad"));
 }

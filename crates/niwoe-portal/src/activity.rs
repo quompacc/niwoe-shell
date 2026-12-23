@@ -3,8 +3,9 @@
 //! Every portal call counts while it runs (a dialog stays open as long as
 //! its call), so "idle" means no dialog and no call. Same pattern as
 //! niwoe-pkgd: a plain thread waits on a condition variable, nothing polls.
+//! What was copied in a dialog counts too: it would be gone with the portal.
 
-use std::sync::{Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 /// Idle time after which the portal gives up its name and ends.
@@ -43,7 +44,21 @@ impl Drop for Busy<'_> {
     }
 }
 
+/// The same without a borrow: for as long as the clipboard is ours.
+pub struct Held(Arc<Activity>);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.0.update(|s| s.calls = s.calls.saturating_sub(1));
+    }
+}
+
 impl Activity {
+    pub fn hold(self: &Arc<Self>) -> Held {
+        self.update(|s| s.calls += 1);
+        Held(Arc::clone(self))
+    }
+
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -85,7 +100,6 @@ impl Activity {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
 
     #[test]
     fn idle_waits_for_running_calls() {

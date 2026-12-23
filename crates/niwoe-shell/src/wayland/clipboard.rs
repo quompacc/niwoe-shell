@@ -7,9 +7,9 @@
 //! no entry and stays gone.
 use super::NiwoeShell;
 use crate::clipboard::{self, Clip, Format, History};
-use std::fs::File;
-use std::io::{Read, Write};
-use std::os::fd::{AsFd, AsRawFd, OwnedFd};
+use niwoe_sys::pipe::{receive, send};
+use smithay_client_toolkit::seat::keyboard::Keysym;
+use std::os::fd::{AsFd, OwnedFd};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -31,6 +31,25 @@ const TRANSFER: Duration = Duration::from_secs(10);
 const MAX_TRANSFERS: usize = 8;
 /// Types of one offer that are looked at.
 const MAX_TYPES: usize = 128;
+
+/// Kinds of text for a field, best first.
+const PASTE: [&str; 4] = [
+    "text/plain;charset=utf-8",
+    "UTF8_STRING",
+    "text/plain",
+    "STRING",
+];
+/// The longest text a field takes at once.
+const MAX_PASTE: usize = 128;
+
+/// What of a pasted text goes into a field: the start of its first line.
+fn field_text(text: &str) -> impl Iterator<Item = char> + '_ {
+    let line = text.lines().map(str::trim).find(|line| !line.is_empty());
+    line.unwrap_or_default()
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(MAX_PASTE)
+}
 
 static TRANSFERS: AtomicUsize = AtomicUsize::new(0);
 
@@ -58,6 +77,8 @@ pub(crate) struct Clipboard {
     /// The clipboard is empty: its program ended or cleared it.
     empty: bool,
     results: (Sender<Done>, Receiver<Done>),
+    /// Text on its way into a field (Ctrl+V).
+    pasted: (Sender<String>, Receiver<String>),
 }
 
 impl Clipboard {
@@ -76,6 +97,7 @@ impl Clipboard {
             current: None,
             empty: true,
             results: channel(),
+            pasted: channel(),
         }
     }
 
@@ -172,6 +194,32 @@ impl Clipboard {
         });
     }
 
+    /// Reads the clipboard's text for the field that has the keyboard; it
+    /// goes on in `poll_clipboard`. Also with the history off.
+    pub(crate) fn paste(&self) {
+        let types = self.offer_types();
+        let text = PASTE.into_iter().find(|t| types.iter().any(|o| o == t));
+        let (Some(offer), Some(mime), Ok((reader, writer))) =
+            (self.offer.as_ref(), text, std::io::pipe())
+        else {
+            return;
+        };
+        offer.receive(mime.to_string(), writer.as_fd());
+        let pasted = self.pasted.0.clone();
+        transfer("clipboard-paste", move || {
+            let read = receive(
+                reader.into(),
+                clipboard::MAX_TEXT,
+                Instant::now() + TRANSFER,
+            );
+            if let Some(text) = read.and_then(|bytes| String::from_utf8(bytes).ok()) {
+                if pasted.send(text).is_ok() {
+                    crate::wake::wake();
+                }
+            }
+        });
+    }
+
     /// Takes over what was read; true when the list changed.
     fn collect(&mut self, qh: &QueueHandle<NiwoeShell>) -> bool {
         let mut changed = false;
@@ -229,74 +277,6 @@ fn transfer(name: &str, work: impl FnOnce() + Send + 'static) {
     }
 }
 
-/// Waits until `fd` can be read or written; false when the time is up.
-fn ready(fd: &impl AsRawFd, events: libc::c_short, until: Instant) -> bool {
-    loop {
-        let left = until.saturating_duration_since(Instant::now());
-        if left.is_zero() {
-            return false;
-        }
-        let mut poll = libc::pollfd {
-            fd: fd.as_raw_fd(),
-            events,
-            revents: 0,
-        };
-        let wait = left.as_millis().clamp(1, 60_000) as libc::c_int;
-        // SAFETY: one valid pollfd that lives through the call.
-        match unsafe { libc::poll(&raw mut poll, 1, wait) } {
-            0 => return false,
-            n if n > 0 => return true,
-            _ if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted => {}
-            _ => return false,
-        }
-    }
-}
-
-/// Everything from a pipe; `None` when it is more than `limit` or too slow.
-fn receive(fd: OwnedFd, limit: usize, until: Instant) -> Option<Vec<u8>> {
-    let mut file = File::from(fd);
-    let mut out = Vec::new();
-    let mut chunk = [0u8; 16 * 1024];
-    loop {
-        if !ready(&file, libc::POLLIN, until) {
-            return None;
-        }
-        match file.read(&mut chunk) {
-            Ok(0) => return Some(out),
-            Ok(n) if out.len() + n > limit => return None,
-            Ok(n) => out.extend_from_slice(&chunk[..n]),
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(_) => return None,
-        }
-    }
-}
-
-/// Writes an entry to the program that pastes it.
-fn send(fd: OwnedFd, data: &[u8], until: Instant) {
-    // Without this one write of a large entry could block for good.
-    // SAFETY: plain flag calls on a descriptor we own.
-    unsafe {
-        let flags = libc::fcntl(fd.as_raw_fd(), libc::F_GETFL);
-        if flags >= 0 {
-            libc::fcntl(fd.as_raw_fd(), libc::F_SETFL, flags | libc::O_NONBLOCK);
-        }
-    }
-    let mut file = File::from(fd);
-    let mut left = data;
-    while !left.is_empty() && ready(&file, libc::POLLOUT, until) {
-        match file.write(left) {
-            Ok(0) => return,
-            Ok(n) => left = &left[n..],
-            Err(e)
-                if matches!(
-                    e.kind(),
-                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::Interrupted
-                ) => {}
-            Err(_) => return,
-        }
-    }
-}
-
 impl NiwoeShell {
     /// The Hub with the history, or closed again.
     pub(crate) fn toggle_clipboard(&mut self, qh: &QueueHandle<Self>) {
@@ -325,11 +305,34 @@ impl NiwoeShell {
     }
 
     pub(crate) fn poll_clipboard(&mut self, qh: &QueueHandle<Self>) {
+        while let Ok(text) = self.clipboard.pasted.1.try_recv() {
+            self.paste_text(qh, &text);
+        }
         let target = self.hub_selection_target();
         if self.clipboard.collect(qh) && self.hub_visible() && self.hub.clipboard {
             self.reconcile_hub_selection(target);
             self.launcher.dirty = true;
             self.draw_launcher(qh, super::RepaintReason::Ipc);
+        }
+    }
+
+    /// Types a pasted text. Only where typing means text: a space would
+    /// press what has the focus in a menu or on a page.
+    fn paste_text(&mut self, qh: &QueueHandle<Self>, text: &str) {
+        if !self.wifi_modal.open {
+            let menu = self.notifications.history_open
+                || self.desktop_menu.open
+                || self.workspace_popup.open
+                || self.shared_popup.is_network()
+                || self.shared_popup.is_status_notifier_menu();
+            if menu || !self.launcher.state.open {
+                return;
+            }
+            let nav = &mut self.settings.control_center_nav;
+            (nav.widget_focus, nav.sidebar_focus) = (None, None);
+        }
+        for c in field_text(text) {
+            self.route_key(qh, Keysym::from_char(c));
         }
     }
 
@@ -449,38 +452,16 @@ impl Dispatch<ExtDataControlSourceV1, Offered> for NiwoeShell {
 mod tests {
     use super::*;
 
-    fn pipe() -> (OwnedFd, OwnedFd) {
-        let (r, w) = std::io::pipe().unwrap();
-        (r.into(), w.into())
-    }
-
-    fn soon(ms: u64) -> Instant {
-        Instant::now() + Duration::from_millis(ms)
-    }
-
     #[test]
-    fn a_large_entry_goes_through_whole() {
-        let data: Vec<u8> = (0..500_000u32).map(|i| i as u8).collect();
-        let (r, w) = pipe();
-        let sent = data.clone();
-        let writer = std::thread::spawn(move || send(w, &sent, soon(5000)));
-        assert_eq!(receive(r, 1 << 20, soon(5000)), Some(data));
-        writer.join().unwrap();
-    }
-
-    #[test]
-    fn too_much_and_too_slow_are_given_up() {
-        let (r, w) = pipe();
-        let writer = std::thread::spawn(move || send(w, &[b'x'; 5000], soon(1000)));
-        assert_eq!(receive(r, 4000, soon(1000)), None);
-        writer.join().unwrap();
-        // Nobody writes, nobody closes.
-        let (r, _w) = pipe();
-        assert_eq!(receive(r, 4000, soon(50)), None);
-        // Nobody reads: the pipe fills up, the writer gives up in time.
-        let (_r, w) = pipe();
-        let start = Instant::now();
-        send(w, &vec![0; 1 << 20], soon(100));
-        assert!(start.elapsed() < Duration::from_secs(2));
+    fn a_field_takes_one_line_as_if_typed() {
+        let typed = |text| field_text(text).collect::<String>();
+        assert_eq!(typed("\n  Größe ändern\t\r\nzwei"), "Größe ändern");
+        assert_eq!(typed(" \n"), "");
+        let long = "x".repeat(1000);
+        assert_eq!(field_text(&long).count(), MAX_PASTE);
+        // Every letter comes back out of its key.
+        for c in typed("aZ9 -/ß„€→").chars() {
+            assert_eq!(Keysym::from_char(c).key_char(), Some(c));
+        }
     }
 }

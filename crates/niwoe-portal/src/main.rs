@@ -30,9 +30,11 @@ fn main() {
     init_logging();
     niwoe_sys::panic_log::install("xdg-desktop-portal-niwoe", "portal-panic.log");
     let (to_ui, from_dbus) = channel::<ToUi>();
+    let activity = std::sync::Arc::new(activity::Activity::default());
+    let calls = activity.clone();
     let dbus = std::thread::Builder::new()
         .name("portal-dbus".into())
-        .spawn(move || dbus::run(to_ui));
+        .spawn(move || dbus::run(to_ui, calls));
     if let Err(e) = dbus {
         tracing::error!("D-Bus thread: {e}");
         std::process::exit(1);
@@ -54,7 +56,7 @@ fn main() {
         tracing::error!("event loop: {e}");
         std::process::exit(1);
     }
-    let mut ui = ui::Ui::new(event_loop.handle());
+    let mut ui = ui::Ui::new(event_loop.handle(), activity);
     // Sleeps until a request or a Wayland event arrives; nothing polls.
     while ui.running {
         if let Err(e) = event_loop.dispatch(None, &mut ui) {
