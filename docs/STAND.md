@@ -9,7 +9,7 @@ Neues Programm und Paket `niwoe-viewer`, Vorgabe für alle Bilder
 ([bildvorschau.md](bildvorschau.md)). In der Test-VM gesehen: öffnen, blättern,
 Ecke ziehen, zoomen, verschieben, ganzer Bildschirm, HEIC, bewegtes GIF, kaputte
 Datei, leerer Ordner, Super + Q, beide Aufbauten. Auf echter Hardware noch nicht
-geprüft. **Noch nicht veröffentlicht.** Danach: mpv im selben Stil, dann die
+geprüft. **In 0.13.0.** Danach: mpv im selben Stil, dann die
 Musiksammlung (vom Nutzer freigegeben).
 
 ## Sitzungsmenü getrennt (23.12.2026)

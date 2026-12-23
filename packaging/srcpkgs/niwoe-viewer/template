@@ -4,7 +4,7 @@
 # picture itself. Same source and version as niwoe-shell; built by
 # packaging/build.sh like the other templates.
 pkgname=niwoe-viewer
-version=0.12.2
+version=0.13.0
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-viewer"
