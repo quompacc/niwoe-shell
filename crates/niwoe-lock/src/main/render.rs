@@ -16,6 +16,7 @@ fn create_lock_surface(
     let scale = state.scales.surface(&surface, qh);
     state.lock_surfaces.push(LockSurface {
         scale,
+        zoom: niwoe_ui::Zoom::NONE,
         configured: false,
         output_name,
         output,
@@ -109,7 +110,8 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
     }
 
     let buf = ls.buffer.as_ref().unwrap();
-    ls.scale.apply(ls.width, ls.height);
+    let shown = ls.zoom.shown(ls.output_scale(), ls.width, ls.height);
+    ls.scale.apply_part(shown.size, shown.part);
     ls.surface.attach(Some(buf), 0, 0);
     ls.surface.damage_buffer(0, 0, w as i32, h as i32);
     ls.surface.commit();

@@ -134,8 +134,8 @@ impl Ui {
         // Mode and language may have changed since the last dialog.
         let config = niwoe_config::NiwoeConfig::load();
         config.apply_language();
+        let mut manager = niwoe_config::ThemeManager::new().for_access(config.general.access);
         let name = config.general.theme;
-        let mut manager = niwoe_config::ThemeManager::new();
         let name = if name.trim().is_empty() {
             "dark"
         } else {
@@ -146,6 +146,7 @@ impl Ui {
         }
         let theme = &manager.current().config;
         let style = niwoe_scene::Style::from_theme(theme);
+        let text_percent = theme.fonts.text_percent;
         self.icons.set_theme(&theme.icons.theme);
         if !self.font_loaded {
             self.font_loaded = niwoe_scene::fonts::load(&theme.fonts.ui);
@@ -173,7 +174,16 @@ impl Ui {
         let start = recent::file()
             .filter(|_| !app.is_empty())
             .and_then(|f| recent::load(&f, &app));
-        let mut window = Window::open(ask, id, wl, style, &wl.qh, home, host.as_ref(), start);
+        let mut window = Window::open(
+            ask,
+            id,
+            wl,
+            (style, text_percent),
+            &wl.qh,
+            home,
+            host.as_ref(),
+            start,
+        );
         window.app_id = app;
         wl.flush();
         self.ask_setup(&window);
@@ -339,6 +349,10 @@ impl Ui {
     }
 
     fn pointer_moved(&mut self, x: f64, y: f64) {
+        // From the compositor's pixels to the dialog's own.
+        let mut at = (x, y);
+        self.with_window(self.pointer.window, |w, _, _| at = w.zoom.point(at));
+        let (x, y) = at;
         self.pointer.x = x;
         self.pointer.y = y;
         let mut redraw = false;

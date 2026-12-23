@@ -40,6 +40,7 @@ impl NiwoeShell {
             | WidgetAction::ApplyCursorThemeByIndex(_)
             | WidgetAction::SetIdleTimeout(_)
             | WidgetAction::SetLockOnIdle(_)
+            | WidgetAction::Access(_)
             | WidgetAction::SetLanguage(_)
             | WidgetAction::SetInput(_)
             | WidgetAction::KeepOutputChange
@@ -180,6 +181,7 @@ impl NiwoeShell {
             WidgetAction::SetInput(_)
             | WidgetAction::SetIdleTimeout(_)
             | WidgetAction::SetLanguage(_)
+            | WidgetAction::Access(_)
             | WidgetAction::SetLockOnIdle(_) => self.dispatch_system_action(qh, action),
             WidgetAction::SetDefaultSinkVolume(_)
             | WidgetAction::ToggleDefaultSinkMute

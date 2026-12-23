@@ -2,9 +2,9 @@ use super::*;
 
 impl NiwoeShell {
     /// The wallpaper layer of a screen: the whole output.
-    pub(super) fn configure_desktop(&mut self, index: usize, configure: LayerSurfaceConfigure) {
+    pub(super) fn configure_desktop(&mut self, index: usize, size: (u32, u32)) {
         let screen = &mut self.screens[index];
-        let (width, height) = configure.new_size;
+        let (width, height) = size;
         tracing::debug!(output = %screen.name, "desktop configure: size={width}x{height}");
         screen.desktop.configured = true;
         screen.desktop.width = width.max(1);
@@ -15,20 +15,16 @@ impl NiwoeShell {
         // would only ask niri for another configure, so the ack waits
         // for the wallpaper's own commit.
         if screen.wallpaper_shown {
-            smithay_client_toolkit::shell::WaylandSurface::commit(&screen.desktop.layer);
+            smithay_client_toolkit::shell::WaylandSurface::commit(&*screen.desktop.layer);
         }
         self.request_wallpaper();
     }
 
     /// The desktop menu's layer covers the output while open.
-    pub(super) fn configure_desktop_menu(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        configure: LayerSurfaceConfigure,
-    ) {
+    pub(super) fn configure_desktop_menu(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         // The menu's layer covers the output while open; the card is
         // drawn at its place inside it.
-        self.desktop_menu.full = configure.new_size;
+        self.desktop_menu.full = size;
         self.surfaces.desktop_menu.configured = true;
         if self.desktop_menu.open {
             self.draw_desktop_menu(qh, RepaintReason::LayerConfigure);
@@ -40,10 +36,10 @@ impl NiwoeShell {
         &mut self,
         qh: &QueueHandle<Self>,
         index: usize,
-        configure: LayerSurfaceConfigure,
+        size: (u32, u32),
     ) {
         let screen = &mut self.screens[index];
-        let (width, height) = configure.new_size;
+        let (width, height) = size;
         tracing::info!(output = %screen.name, "panel configure: size={width}x{height}");
         screen.panel.configured = true;
         screen.panel.width = width;
@@ -52,21 +48,9 @@ impl NiwoeShell {
     }
 
     /// The Hub: full-screen or the fixed floating card.
-    pub(super) fn configure_launcher(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        configure: LayerSurfaceConfigure,
-    ) {
-        let requested_w = if configure.new_size.0 > 0 {
-            configure.new_size.0
-        } else {
-            LAUNCHER_WIDTH
-        };
-        let requested_h = if configure.new_size.1 > 0 {
-            configure.new_size.1
-        } else {
-            LAUNCHER_HEIGHT
-        };
+    pub(super) fn configure_launcher(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
+        let requested_w = if size.0 > 0 { size.0 } else { LAUNCHER_WIDTH };
+        let requested_h = if size.1 > 0 { size.1 } else { LAUNCHER_HEIGHT };
         let clamped_w = requested_w.min(LAUNCHER_WIDTH);
         let clamped_h = requested_h.min(LAUNCHER_HEIGHT);
         // info! (temp) — diagnosing "launcher won't open": confirms the layer
@@ -90,8 +74,8 @@ impl NiwoeShell {
             self.surfaces.launcher.layer.set_margin(0, 0, 0, 0);
             self.surfaces.launcher.layer.set_exclusive_zone(-1);
             self.surfaces.launcher.layer.set_size(0, 0);
-            let w = configure.new_size.0.max(1);
-            let h = configure.new_size.1.max(1);
+            let w = size.0.max(1);
+            let h = size.1.max(1);
             self.surfaces.launcher.configured = true;
             self.surfaces.launcher.width = w;
             self.surfaces.launcher.height = h;
@@ -129,17 +113,13 @@ impl NiwoeShell {
     }
 
     /// The calendar popup below the clock.
-    pub(super) fn configure_calendar(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        configure: LayerSurfaceConfigure,
-    ) {
+    pub(super) fn configure_calendar(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         let surface_w = crate::popup_surface_w(CALENDAR_POPUP_WIDTH);
         let surface_h = crate::popup_surface_h(CALENDAR_POPUP_HEIGHT);
         tracing::debug!(
             "calendar popup configure: requested={}x{} surface={}x{}",
-            configure.new_size.0,
-            configure.new_size.1,
+            size.0,
+            size.1,
             surface_w,
             surface_h
         );
@@ -159,17 +139,13 @@ impl NiwoeShell {
     }
 
     /// The workspace popup below its button.
-    pub(super) fn configure_workspace_popup(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        configure: LayerSurfaceConfigure,
-    ) {
+    pub(super) fn configure_workspace_popup(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         let surface_w = crate::popup_surface_w(WORKSPACE_POPUP_WIDTH);
         let surface_h = crate::popup_surface_h(WORKSPACE_POPUP_HEIGHT);
         tracing::debug!(
             "workspace popup configure: requested={}x{} surface={}x{}",
-            configure.new_size.0,
-            configure.new_size.1,
+            size.0,
+            size.1,
             surface_w,
             surface_h
         );
@@ -194,17 +170,13 @@ impl NiwoeShell {
     }
 
     /// The notification toasts.
-    pub(super) fn configure_notification(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        configure: LayerSurfaceConfigure,
-    ) {
+    pub(super) fn configure_notification(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         let surface_w = crate::NOTIFICATION_WIDTH;
         let surface_h = crate::NOTIFICATION_HEIGHT;
         tracing::debug!(
             "notification configure: requested={}x{} surface={}x{}",
-            configure.new_size.0,
-            configure.new_size.1,
+            size.0,
+            size.1,
             surface_w,
             surface_h
         );
@@ -237,25 +209,21 @@ impl NiwoeShell {
 
     /// Configure of the shared popup layer: whatever it shows now decides
     /// its geometry and what is drawn.
-    pub(super) fn configure_shared_popup(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        configure: LayerSurfaceConfigure,
-    ) {
+    pub(super) fn configure_shared_popup(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         match &self.shared_popup {
-            SharedPopup::StatusNotifierMenu(_) => self.configure_tray_menu(qh, configure),
+            SharedPopup::StatusNotifierMenu(_) => self.configure_tray_menu(qh, size),
             SharedPopup::VolumeOsd | SharedPopup::PowerProfileOsd(_) => self.configure_osd(qh),
-            SharedPopup::Audio => self.configure_audio_popup(qh, configure),
-            SharedPopup::Network | SharedPopup::None => self.configure_network_popup(qh, configure),
+            SharedPopup::Audio => self.configure_audio_popup(qh, size),
+            SharedPopup::Network | SharedPopup::None => self.configure_network_popup(qh, size),
         }
     }
 
     /// A tray item's menu, right of the bar.
-    fn configure_tray_menu(&mut self, qh: &QueueHandle<Self>, configure: LayerSurfaceConfigure) {
+    fn configure_tray_menu(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         tracing::debug!(
             "status-notifier menu configure: requested={}x{} desired={}x{}",
-            configure.new_size.0,
-            configure.new_size.1,
+            size.0,
+            size.1,
             self.tray.menu_width,
             self.tray.menu_height
         );
@@ -298,11 +266,11 @@ impl NiwoeShell {
     }
 
     /// The audio popup of the status button.
-    fn configure_audio_popup(&mut self, qh: &QueueHandle<Self>, configure: LayerSurfaceConfigure) {
+    fn configure_audio_popup(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         tracing::debug!(
             "audio popup configure: requested={}x{} desired={}x{}",
-            configure.new_size.0,
-            configure.new_size.1,
+            size.0,
+            size.1,
             AUDIO_POPUP_WIDTH,
             AUDIO_POPUP_HEIGHT
         );
@@ -328,15 +296,11 @@ impl NiwoeShell {
     }
 
     /// The status menu; also the layer's shape when nothing is shown.
-    fn configure_network_popup(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        configure: LayerSurfaceConfigure,
-    ) {
+    fn configure_network_popup(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         tracing::debug!(
             "network popup configure: requested={}x{} desired={}x{}",
-            configure.new_size.0,
-            configure.new_size.1,
+            size.0,
+            size.1,
             NETWORK_POPUP_WIDTH,
             NETWORK_POPUP_HEIGHT
         );

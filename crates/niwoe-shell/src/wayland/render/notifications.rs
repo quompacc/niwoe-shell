@@ -151,7 +151,7 @@ impl NiwoeShell {
 
 /// Anchor, margins and size of the toast surface; sent before every map.
 pub(crate) fn configure_notification_layer(
-    layer: &smithay_client_toolkit::shell::wlr_layer::LayerSurface,
+    layer: &crate::wayland::zoomed_layer::ZoomedLayer,
 ) {
     use smithay_client_toolkit::shell::wlr_layer::Anchor;
     layer.set_anchor(Anchor::TOP | Anchor::RIGHT);

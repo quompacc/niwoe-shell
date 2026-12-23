@@ -5,6 +5,7 @@
 //! it shows and does lives in [`Dialog`].
 
 use niwoe_i18n::t;
+use niwoe_ui::Zoom;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -47,6 +48,9 @@ pub struct Window {
     reply: Option<tokio::sync::oneshot::Sender<Answer>>,
     pub surface: WlSurface,
     surface_scale: SurfaceScale,
+    /// The user's text size: the dialog counts in its own pixels, the
+    /// compositor in larger numbers (`niwoe_ui::zoom`).
+    pub zoom: Zoom,
     xdg_surface: XdgSurface,
     pub toplevel: XdgToplevel,
     imported: Option<ZxdgImportedV2>,
@@ -95,7 +99,7 @@ impl Window {
         ask: Ask,
         id: u32,
         wl: &Wl,
-        style: Style,
+        (style, text_percent): (Style, u32),
         qh: &QueueHandle<Ui>,
         home: PathBuf,
         host: Option<&Host>,
@@ -118,11 +122,16 @@ impl Window {
         toplevel.set_app_id(APP_ID.into());
         toplevel.set_title(title.clone());
         let d = FileDialog::DEFAULT;
-        if ask.kind == Kind::ChooseApp {
-            toplevel.set_min_size(d.chooser_width, d.chooser_min_height);
+        let surface_scale = wl.scales.surface(&surface, qh);
+        // Without a limit until niri tells how much room there is.
+        let zoom = if surface_scale.free_size() {
+            let sizes = &niwoe_config::Access::TEXT_SIZES;
+            Zoom::fitting(text_percent, sizes, (0, 0), std::iter::empty())
         } else {
-            toplevel.set_min_size(d.min_width, d.min_height);
-        }
+            Zoom::NONE
+        };
+        let (min_w, min_h) = min_size(ask.kind == Kind::ChooseApp);
+        toplevel.set_min_size(zoom.outward(min_w), zoom.outward(min_h));
         // niri centres a dialog over its parent when it maps; over a
         // narrow parent that would push it to the screen's edge. Then it
         // maps alone (niri centres it on the screen) and gets its parent
@@ -132,7 +141,7 @@ impl Window {
         } else {
             d.width
         };
-        let parent_now = host.is_none_or(|h| h.width >= want_w as f64);
+        let parent_now = host.is_none_or(|h| h.width >= f64::from(zoom.outward(want_w)));
         let imported = match (&ask.parent, wl.importer.as_ref()) {
             (Parent::Wayland(handle), Some(importer)) if handle.len() <= MAX_HANDLE => {
                 let imported = importer.import_toplevel(handle.clone(), qh, id);
@@ -155,10 +164,10 @@ impl Window {
             .effects
             .as_ref()
             .map(|manager| manager.get_background_effect(&surface, qh, ()));
-        let surface_scale = wl.scales.surface(&surface, qh);
         surface.commit();
         let cover = FileDialog::cover(style.palette, wl.blur);
         let mut dialog = Dialog::new(title, &ask.options, home);
+        dialog.scale = zoom.drawing(niwoe_ui::Scale::from_steps(surface_scale.steps()));
         if let Some(dir) = start.filter(|_| ask.options.current_folder.is_none()) {
             dialog.browser.dir = dir;
         }
@@ -189,6 +198,7 @@ impl Window {
             reply: Some(ask.reply),
             surface,
             surface_scale,
+            zoom,
             xdg_surface,
             toplevel,
             imported,
@@ -252,11 +262,15 @@ impl Window {
         }
     }
 
+    fn output_scale(&self) -> niwoe_ui::Scale {
+        niwoe_ui::Scale::from_steps(self.surface_scale.steps())
+    }
+
     /// The output's scale changed: everything is measured and drawn again.
     /// Returns whether icons and previews are too small now.
     pub fn rescale(&mut self) -> bool {
         let before = self.dialog.scale;
-        let scale = niwoe_ui::Scale::from_steps(self.surface_scale.steps());
+        let scale = self.zoom.drawing(self.output_scale());
         self.dialog.scale = scale;
         self.names = Names::default();
         if self.width > 0 {
@@ -266,22 +280,46 @@ impl Window {
         scale > before
     }
 
+    /// A smaller text size where niri's bounds have no room for the
+    /// smallest dialog at this one.
+    fn fit_zoom(&mut self) {
+        let bounds = (self.bounds.0.max(0) as u32, self.bounds.1.max(0) as u32);
+        if bounds.0 == 0 || bounds.1 == 0 {
+            return;
+        }
+        let (w, h) = min_size(self.dialog.chooser.is_some());
+        let zoom = Zoom::fitting(
+            self.zoom.percent(),
+            &niwoe_config::Access::TEXT_SIZES,
+            (w as u32, h as u32),
+            std::iter::once(bounds),
+        );
+        if zoom != self.zoom {
+            self.zoom = zoom;
+            self.toplevel.set_min_size(zoom.outward(w), zoom.outward(h));
+            self.rescale();
+        }
+    }
+
     /// After `xdg_surface.configure`: take the size and draw.
     pub fn configure(&mut self, serial: u32, wl: &Wl, icons: &Icons) {
         self.xdg_surface.ack_configure(serial);
         let d = FileDialog::DEFAULT;
+        self.fit_zoom();
+        let own = |v: i32| self.zoom.inward(v.max(0) as u32) as i32;
+        let bounds = (own(self.bounds.0), own(self.bounds.1));
         let (fit_w, fit_h) = if self.dialog.chooser.is_some() {
-            d.chooser_within(self.bounds.0, self.bounds.1)
+            d.chooser_within(bounds.0, bounds.1)
         } else {
-            d.size_within(self.bounds.0, self.bounds.1)
+            d.size_within(bounds.0, bounds.1)
         };
         let width = if self.pending.0 > 0 {
-            self.pending.0
+            own(self.pending.0)
         } else {
             fit_w
         };
         let height = if self.pending.1 > 0 {
-            self.pending.1
+            own(self.pending.1)
         } else {
             fit_h
         };
@@ -369,7 +407,8 @@ impl Window {
         buffer.busy = true;
         let wl_buffer = buffer.buffer.clone();
         self.set_blur(wl);
-        self.surface_scale.apply(width, height);
+        let shown = self.zoom.shown(self.output_scale(), width, height);
+        self.surface_scale.apply_part(shown.size, shown.part);
         self.surface.attach(Some(&wl_buffer), 0, 0);
         self.surface.damage_buffer(0, 0, w as i32, h as i32);
         self.surface.commit();
@@ -394,10 +433,21 @@ impl Window {
         let region = wl.compositor.create_region(&wl.qh, ());
         let r = FileDialog::DEFAULT.corner_radius;
         for (x, y, w, h) in super::shape_rects(self.width, self.height, r) {
+            let ((x, w), (y, h)) = (self.zoom.span(x, w), self.zoom.span(y, h));
             region.add(x, y, w, h);
         }
         effect.set_blur_region(Some(&region));
         region.destroy();
+    }
+}
+
+/// The smallest size of a dialog, in its own pixels.
+fn min_size(choose_app: bool) -> (i32, i32) {
+    let d = FileDialog::DEFAULT;
+    if choose_app {
+        (d.chooser_width, d.chooser_min_height)
+    } else {
+        (d.min_width, d.min_height)
     }
 }
 

@@ -60,7 +60,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Apply it explicitly, same dance as niwoe-shell/init.rs.
     let niwoe_config = NiwoeConfig::load();
     niwoe_config.apply_language();
-    let mut theme_manager = ThemeManager::new();
+    let mut theme_manager = ThemeManager::new().for_access(niwoe_config.general.access);
     if !niwoe_config.general.theme.is_empty()
         && niwoe_config.general.theme != theme_manager.current().name
     {

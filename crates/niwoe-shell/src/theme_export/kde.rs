@@ -39,10 +39,7 @@ pub(super) fn kdeglobals(theme: &ThemeConfig) -> String {
 
     s.push_str("[General]\n");
     s.push_str(&format!("ColorScheme={scheme}\n"));
-    s.push_str(&format!(
-        "font={}\n\n",
-        super::qt::qt5_font(&theme.fonts.ui)
-    ));
+    s.push_str(&format!("font={}\n\n", super::qt::qt5_font(theme)));
     s.push_str("[Icons]\n");
     s.push_str(&format!("Theme={}\n\n", app_icon_theme(theme)));
     s.push_str("[KDE]\n");

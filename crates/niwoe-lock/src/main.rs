@@ -34,10 +34,12 @@ use zeroize::Zeroizing;
 /// The lock screen's colours and radii from the user's theme (same source
 /// as the shell), or the built-in default when none can be read, and the
 /// theme's UI font.
-fn load_style() -> (scene::Style, String) {
+fn load_style() -> (scene::Style, String, u32) {
     let config = niwoe_config::NiwoeConfig::load();
     config.apply_language();
-    scene::Style::load_with_font(&config.general.theme)
+    let access = config.general.access;
+    let (style, font) = scene::Style::load_with_font(&config.general.theme, access);
+    (style, font, access.text_percent)
 }
 
 // ── Wayland state ─────────────────────────────────────────────────────────────
@@ -49,7 +51,9 @@ struct LockSurface {
     surface: wl_surface::WlSurface,
     lock_surface: ext_session_lock_surface_v1::ExtSessionLockSurfaceV1,
     scale: SurfaceScale,
-    /// Logical.
+    /// The user's text size, as far as this output has room for it.
+    zoom: niwoe_ui::Zoom,
+    /// Logical, divided by `zoom`.
     width: u32,
     height: u32,
     configured: bool,
@@ -82,6 +86,10 @@ impl LockSurface {
     }
 
     fn scale(&self) -> niwoe_ui::Scale {
+        self.zoom.drawing(self.output_scale())
+    }
+
+    fn output_scale(&self) -> niwoe_ui::Scale {
         niwoe_ui::Scale::from_steps(self.scale.steps())
     }
 
@@ -122,6 +130,8 @@ struct AppState {
     /// on it instead of polling the channel.
     auth_wake: Wake,
     style: scene::Style,
+    /// The user's text size.
+    text_percent: u32,
     source: backdrop::Source,
     clock: Option<clock::Now>,
     /// "Gesperrt seit 11:30".
@@ -478,6 +488,19 @@ impl Dispatch<ext_session_lock_surface_v1::ExtSessionLockSurfaceV1, ()> for AppS
                 .iter_mut()
                 .find(|ls| &ls.lock_surface == lock_surface_proxy)
             {
+                let zoom = if ls.scale.free_size() {
+                    let c = niwoe_tokens::LockScreen::DEFAULT;
+                    niwoe_ui::Zoom::fitting(
+                        state.text_percent,
+                        &niwoe_config::Access::TEXT_SIZES,
+                        (c.canvas_min_width, c.canvas_min_height),
+                        [(w, h)].into_iter(),
+                    )
+                } else {
+                    niwoe_ui::Zoom::NONE
+                };
+                ls.zoom = zoom;
+                let (w, h) = (zoom.inward(w), zoom.inward(h));
                 if ls.width != w || ls.height != h {
                     ls.drop_buffer();
                     ls.width = w;

@@ -30,10 +30,9 @@ pub(crate) fn largest() -> Scale {
     scales
         .iter()
         .copied()
-        .max_by_key(|s| s.steps())
-        .map_or(Scale::ONE, |s| {
-            Scale::from_steps(s.steps().max(Scale::ONE.steps()))
-        })
+        .max()
+        .unwrap_or(Scale::ONE)
+        .max(Scale::ONE)
 }
 
 /// The raster sizes for icons of these logical sizes, each once.

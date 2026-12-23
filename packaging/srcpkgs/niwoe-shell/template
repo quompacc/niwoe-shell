@@ -62,6 +62,7 @@ do_install() {
 	vinstall system/niri/config.kdl 644 etc/niwoe/niri
 	vinstall system/niri/config.sums 644 usr/share/niwoe niri-config.sums
 	vinstall system/kitty/kitty.conf 644 etc/niwoe/kitty
+	vinstall system/kitty/kitty.sums 644 usr/share/niwoe kitty-conf.sums
 	vinstall system/xdg-desktop-portal/niri-portals.conf 644 etc/xdg-desktop-portal
 	vinstall system/xdg/niwoe-mimeapps.list 644 etc/xdg
 	vinstall assets/pam.d/niwoe-lock 644 etc/pam.d

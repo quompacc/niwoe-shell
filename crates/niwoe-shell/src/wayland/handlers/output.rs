@@ -41,6 +41,7 @@ impl OutputHandler for NiwoeShell {
 impl NiwoeShell {
     /// A monitor came, went or changed: refresh the display page if shown.
     fn outputs_changed(&mut self, qh: &QueueHandle<Self>) {
+        self.fit_zoom(qh);
         if self.launcher.settings_open
             && self.settings.category == crate::settings_view::SettingsCategory::Display
         {

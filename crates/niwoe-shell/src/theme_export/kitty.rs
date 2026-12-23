@@ -41,7 +41,7 @@ impl Glass {
             tint: theme.glass_tint_color(),
             cover: theme.decorations.glass_alpha.clamp(0.0, 1.0),
             backdrop,
-            thin: TerminalGlass::of(theme.appearance_is_light()),
+            thin: TerminalGlass::of(&(&theme.colors).into()),
         }
     }
 
@@ -136,6 +136,12 @@ pub(super) fn theme_conf(theme: &ThemeConfig, backdrop: Backdrop) -> String {
          # after its globinclude line.\n\n"
     );
     s.push_str(&format!("{:<24}{:.2}\n", "background_opacity", glass.cover));
+    // At 100 % the size stays the one in kitty.conf.
+    let percent = theme.fonts.text_percent;
+    if percent != niwoe_config::Access::default().text_percent {
+        let size = Toolkit::DEFAULT.term_font_size * percent as f32 / 100.0;
+        s.push_str(&format!("{:<24}{size}\n", "font_size"));
+    }
     let mut set = |key: &str, color: Color| {
         s.push_str(&format!("{key:<24}{}\n", color.to_hex()));
     };

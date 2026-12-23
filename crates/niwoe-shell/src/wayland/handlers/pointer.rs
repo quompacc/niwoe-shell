@@ -30,6 +30,10 @@ impl PointerHandler for NiwoeShell {
         events: &[PointerEvent],
     ) {
         for event in events {
+            let event = &PointerEvent {
+                position: crate::ui_zoom::current().point(event.position),
+                ..event.clone()
+            };
             // Hit tests lay out as the draw did: at the surface's scale.
             let _scale = niwoe_ui::scale::enter(self.scale_of(&event.surface));
             handle_overlays_and_desktop_pointer!(self, qh, event);

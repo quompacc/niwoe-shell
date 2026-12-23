@@ -13,6 +13,7 @@ fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         Symbol::Battery,
         Symbol::Refresh,
         Symbol::Info,
+        Symbol::Eye,
         Symbol::ChevronLeft,
         Symbol::Power,
         Symbol::Sleep,

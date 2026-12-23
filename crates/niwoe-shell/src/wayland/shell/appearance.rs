@@ -4,6 +4,8 @@
 pub(crate) struct Appearance {
     pub(crate) themes: Vec<String>,
     pub(crate) theme_name: String,
+    /// High contrast and the size of text, for programs too.
+    pub(crate) access: niwoe_config::Access,
     pub(crate) wallpapers: Vec<niwoe_config::WallpaperEntry>,
     pub(crate) wallpaper_thumbnails: Vec<crate::settings_refresh::wallpaper::WallpaperPreview>,
     pub(crate) wallpaper_page: usize,

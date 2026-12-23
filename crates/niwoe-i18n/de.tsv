@@ -38,6 +38,7 @@ APPS	PROGRAMME
 About	Übersicht
 Above	Oben
 Accepts jobs	Nimmt Aufträge an
+Accessibility	Barrierefreiheit
 Accessories	Zubehör
 Account list unavailable	Kontoliste nicht verfügbar
 Accounts	Konten
@@ -116,6 +117,7 @@ Before installing an app	Vor der Installation eines Programms
 Before removing an app	Vor dem Entfernen eines Programms
 Before the update, NIWOE takes a read-only snapshot of the system.	Vor dem Update legt NIWOE einen schreibgeschützten Snapshot des Systems an.
 Below	Unten
+Black and white with clear outlines, without see-through glass.	Schwarz und Weiß mit klaren Kanten, ohne durchscheinendes Glas.
 Bluetooth	Bluetooth
 Bluetooth devices	Bluetooth-Geräte
 Bluetooth is off	Bluetooth ist ausgeschaltet
@@ -235,6 +237,7 @@ Drag inside: move	Innen ziehen: verschieben
 Drag the displays to match how they stand on your desk. Click one to select it.	Zieh die Bildschirme so, wie sie auf dem Tisch stehen. Ein Klick wählt einen aus.
 Drag: new area	Ziehen: neuer Bereich
 Earlier	Früher
+Easier to see	Besser sehen
 Eco	Eco
 Email	E-Mail
 End	Ende
@@ -296,6 +299,8 @@ Focus window below	Fenster darunter wählen
 Focus window on the left	Fenster links wählen
 Focus window on the right	Fenster rechts wählen
 Folder	Ordner
+For NIWOE and programs. Open programs follow at once or on their next start.	Für NIWOE und Programme. Offene Programme folgen sofort oder beim nächsten Start.
+For programs. NIWOE stays at {percent} %, the smallest monitor has no more room.	Für Programme. NIWOE bleibt bei {percent} %, der kleinste Monitor hat nicht mehr Platz.
 Forgets everything listed above	Vergisst alles, was oben steht
 Forward mouse button	Maustaste vor
 Found in the network · Default	Im Netz gefunden · Standard
@@ -318,6 +323,7 @@ Go back to the state of {time}?	Zum Stand vom {time} zurückkehren?
 Go to workspace {number}	Zu Arbeitsbereich {number}
 Graphics	Grafik
 Grid	Raster
+HIGH CONTRAST	HOHER KONTRAST
 Hidden files	Versteckte Dateien
 Hidden files##hint	Versteckte
 Hidden · {detail}	Ausgeblendet · {detail}
@@ -379,6 +385,7 @@ Keyboard and mouse	Tastatur und Maus
 Keyboard and windows of other X11 programs	Tastatur und Fenster anderer X11-Programme
 LANGUAGE	SPRACHE
 LOCK WHEN IDLE	SPERREN IM LEERLAUF
+Large	Groß
 Large · 32 px	Groß · 32 px
 Last checked: today, {time}	Zuletzt geprüft: heute, {time}
 Later	Später
@@ -405,6 +412,7 @@ Locks at once	Sperrt sofort
 Log out	Abmelden
 Log out needed	Abmelden nötig
 Long	Lang
+MAGNIFIER	LUPE
 MORE IN THE STORE	MEHR IM STORE
 MOUSE · POINTER SPEED	MAUS · ZEIGERGESCHWINDIGKEIT
 Mains power	Netzbetrieb
@@ -839,6 +847,7 @@ Stop playback	Wiedergabe stoppen
 Store	Store
 Sun	So
 Sunday	Sonntag
+Super + Alt + Plus enlarges a still picture. Wheel: size, Esc: end.	Super + Alt + Plus vergrößert ein angehaltenes Bild. Rad: Größe, Esc: Ende.
 Super + Space	Super + Leertaste
 Swiss	Schweiz
 Switch between floating and tiled windows	Zwischen freien und angeordneten Fenstern wechseln
@@ -854,6 +863,7 @@ System bus: {error}	Systembus: {error}
 System snapshots	Snapshots des Systems
 System status	Systemstatus
 System##language	System
+TEXT SIZE	TEXTGRÖSSE
 TOUCHPAD · NATURAL SCROLLING	TOUCHPAD · NATÜRLICHES SCROLLEN
 TOUCHPAD · POINTER SPEED	TOUCHPAD · ZEIGERGESCHWINDIGKEIT
 TOUCHPAD · TAP TO CLICK	TOUCHPAD · ANTIPPEN ZUM KLICKEN
@@ -883,6 +893,7 @@ The command is not UTF-8	Befehl ist kein UTF-8
 The command is not readable: {error}	Befehl nicht lesbar: {error}
 The command is too long or has no line end	Befehl zu lang oder ohne Zeilenende
 The compositor cannot copy the screen (wlr-screencopy)	Der Compositor kann keine Bildschirmkopie (wlr-screencopy)
+The compositor cannot enlarge pictures (wp_viewporter)	Der Compositor kann keine Bilder vergrößern (wp_viewporter)
 The compositor lacks wl_compositor, wl_shm or the layer shell	Dem Compositor fehlt wl_compositor, wl_shm oder die Layer-Shell
 The configuration directory is missing	Konfigurationsverzeichnis fehlt
 The default could not be saved	Standard konnte nicht gespeichert werden
@@ -950,6 +961,7 @@ Today	Heute
 Today's state is set aside and deleted with the next update after 14 days. Everything takes effect with a restart.	Der heutige Stand wird beiseitegelegt und nach 14 Tagen beim nächsten Update gelöscht. Wirksam wird alles mit einem Neustart.
 Too little free space for snapshot and update (at least 1 GB). Nothing was changed.	Zu wenig freier Speicher für Snapshot und Aktualisierung (mindestens 1 GB). Es wurde nichts verändert.
 Try again	Erneut versuchen
+Try it	Ausprobieren
 Tue	Di
 Tuesday	Dienstag
 Tunnel	Tunnel
@@ -985,6 +997,7 @@ Use “Search for devices” to find devices nearby.	Mit „Geräte suchen“ na
 Used	Verwendet
 Users	Benutzer
 Version	Version
+Very large	Sehr groß
 Very large · 48 px	Sehr groß · 48 px
 Video player	Videoplayer
 Videos	Videos

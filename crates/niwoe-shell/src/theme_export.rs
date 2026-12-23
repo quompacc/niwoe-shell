@@ -35,7 +35,7 @@ mod tests;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use niwoe_config::{ThemeConfig, ThemeManager};
+use niwoe_config::{Access, ThemeConfig, ThemeManager};
 
 /// The cursor the user chose; it lives outside the theme.
 #[derive(Clone, Copy)]
@@ -55,7 +55,12 @@ impl Modes {
     /// A mode that cannot be loaded falls back to `active`.
     fn around(active: &ThemeConfig) -> Self {
         let load = |name: &str| {
-            let mut themes = ThemeManager::new();
+            // The other mode gets the same contrast and text size.
+            let high_contrast = niwoe_tokens::Palette::from(&active.colors).is_high_contrast();
+            let mut themes = ThemeManager::new().for_access(Access {
+                high_contrast,
+                text_percent: active.fonts.text_percent,
+            });
             match themes.set_theme(name) {
                 Ok(()) => Some(themes.current().config.clone()),
                 Err(e) => {

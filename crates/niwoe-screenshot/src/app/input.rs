@@ -104,6 +104,9 @@ fn key_of(xkb_state: &xkb::State, code: u32) -> Option<Key> {
 
 impl App {
     fn key(&mut self, key: Key, qh: &QueueHandle<App>) {
+        if self.magnifier.is_some() {
+            return self.magnify_key(key);
+        }
         let Some(session) = self.session.as_mut() else {
             return;
         };
@@ -152,6 +155,9 @@ impl App {
     }
 
     fn press(&mut self, screen: usize, x: f64, y: f64, qh: &QueueHandle<App>) {
+        if self.magnifier.is_some() {
+            return self.cancel();
+        }
         if screen != self.active {
             self.activate(screen);
             return;
@@ -186,6 +192,10 @@ impl App {
     }
 
     fn motion(&mut self, screen: usize, x: f64, y: f64) {
+        if self.magnifier.is_some() {
+            self.set_shape(Shape::Crosshair);
+            return self.magnify_at(screen, x, y);
+        }
         if screen != self.active {
             self.set_shape(Shape::Default);
             return;
@@ -293,6 +303,11 @@ impl Dispatch<wl_pointer::WlPointer, ()> for App {
                     state.motion(i, surface_x, surface_y);
                 }
             }
+            wl_pointer::Event::Axis {
+                axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
+                value,
+                ..
+            } => state.magnify_scroll(value),
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(pressed),

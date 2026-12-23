@@ -53,6 +53,7 @@ pub enum Symbol {
     Battery,
     Refresh,
     Info,
+    Eye,
     /// "‹ Hub" on the Hub's wide pages.
     ChevronLeft,
     Power,
@@ -445,6 +446,7 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Battery
             | Symbol::Refresh
             | Symbol::Info
+            | Symbol::Eye
             | Symbol::ChevronLeft
             | Symbol::Power
             | Symbol::Sleep

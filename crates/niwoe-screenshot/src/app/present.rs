@@ -164,28 +164,45 @@ impl App {
         }
     }
 
+    /// Memory for the picture of screen `index`, unless it has some. False
+    /// (and the tool closes) when there is none.
+    pub fn make_buffer(&mut self, index: usize, qh: &QueueHandle<App>) -> bool {
+        let screen = &mut self.screens[index];
+        let (Some(shm), Some(frozen)) = (self.shm.as_ref(), screen.frozen.as_ref()) else {
+            return false;
+        };
+        let (w, h) = (frozen.width, frozen.height);
+        let size = w as usize * h as usize * 4;
+        if screen.shm.as_ref().map(niwoe_sys::shm::Mapping::len) == Some(size) {
+            return true;
+        }
+        match niwoe_sys::shm::create_buffer(shm, c"niwoe-screenshot", w, h, qh) {
+            Ok((mapping, buffer)) => {
+                screen.shm = Some(mapping);
+                screen.buffer = Some(buffer);
+                true
+            }
+            Err(error) => {
+                self.fatal = Some(niwoe_i18n::t!("No shared memory: {error}", error = error));
+                self.close_surfaces();
+                false
+            }
+        }
+    }
+
     fn render(&mut self, index: usize, qh: &QueueHandle<App>) {
+        if self.magnifier.is_some() {
+            return self.render_magnified(index, qh);
+        }
         let active = index == self.active;
-        let Some(shm) = self.shm.clone() else { return };
+        if !self.make_buffer(index, qh) {
+            return;
+        }
         let screen = &mut self.screens[index];
         let Some(frozen) = screen.frozen.as_ref() else {
             return;
         };
         let (w, h) = (frozen.width, frozen.height);
-        let size = w as usize * h as usize * 4;
-        if screen.shm.as_ref().map(niwoe_sys::shm::Mapping::len) != Some(size) {
-            match niwoe_sys::shm::create_buffer(&shm, c"niwoe-screenshot", w, h, qh) {
-                Ok((mapping, buffer)) => {
-                    screen.shm = Some(mapping);
-                    screen.buffer = Some(buffer);
-                }
-                Err(error) => {
-                    self.fatal = Some(niwoe_i18n::t!("No shared memory: {error}", error = error));
-                    self.close_surfaces();
-                    return;
-                }
-            }
-        }
         if screen.picture.as_ref().map(|p| (p.width(), p.height())) != Some((w, h)) {
             screen.picture = tiny_skia::Pixmap::new(w, h);
         }
@@ -213,15 +230,7 @@ impl App {
         ) else {
             return;
         };
-        // RGBA → BGRA (wl_shm ARGB8888 is BGRA in memory); opaque.
-        for (out, px) in dst
-            .as_chunks_mut::<4>()
-            .0
-            .iter_mut()
-            .zip(picture.data().as_chunks::<4>().0)
-        {
-            *out = [px[2], px[1], px[0], px[3]];
-        }
+        to_bgra(dst, picture);
         match &screen.viewport {
             Some(viewport) => viewport.set_destination(screen.logical.w, screen.logical.h),
             // Without viewporter only whole scales come out right.
@@ -233,5 +242,17 @@ impl App {
         surface.commit();
         screen.frame_pending = true;
         screen.needs_render = false;
+    }
+}
+
+/// RGBA → BGRA (wl_shm ARGB8888 is BGRA in memory); opaque.
+pub fn to_bgra(dst: &mut [u8], picture: &tiny_skia::Pixmap) {
+    for (out, px) in dst
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(picture.data().as_chunks::<4>().0)
+    {
+        *out = [px[2], px[1], px[0], px[3]];
     }
 }

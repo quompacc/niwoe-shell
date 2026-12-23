@@ -1,3 +1,5 @@
+mod access;
+pub use access::Access;
 pub use niwoe_sys::atomic_file;
 pub mod config;
 pub mod environment;

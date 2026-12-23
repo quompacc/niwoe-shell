@@ -57,6 +57,7 @@ pub(crate) enum WidgetAction {
     ApplyCursorThemeByIndex(usize),
     SetIdleTimeout(Option<u64>),
     SetLockOnIdle(bool),
+    Access(crate::access_settings::AccessAction),
     /// `None` follows the system.
     SetLanguage(Option<niwoe_i18n::Language>),
     SetInput(crate::input_settings::InputChange),
@@ -344,6 +345,9 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "language-en" => Some(WidgetAction::SetLanguage(Some(
             niwoe_i18n::Language::English,
         ))),
+        id if id.starts_with("access-") => {
+            crate::access_settings::action_for_id(id).map(WidgetAction::Access)
+        }
         "idle-lock-on" => Some(WidgetAction::SetLockOnIdle(true)),
         "idle-lock-off" => Some(WidgetAction::SetLockOnIdle(false)),
         "display-side-left" => Some(WidgetAction::ArrangeOutput(

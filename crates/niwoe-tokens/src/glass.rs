@@ -53,6 +53,10 @@ impl Palette {
 /// The tint cover (0..=255) for glass over `backdrop`, with text drawn in
 /// `palette` (on the shell's glass: [`Palette::on_glass`]).
 pub fn glass_alpha(palette: Palette, backdrop: Backdrop) -> u8 {
+    // High contrast: nothing shines through.
+    if palette.is_high_contrast() {
+        return u8::MAX;
+    }
     let Backdrop::Blurred { darkest, brightest } = backdrop else {
         return crate::chrome::SURFACE_ALPHA;
     };

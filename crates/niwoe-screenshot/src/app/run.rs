@@ -15,6 +15,8 @@ use niwoe_screenshot::session::Target;
 pub struct Options {
     pub start: Target,
     pub video_available: bool,
+    /// Magnify instead of taking a picture.
+    pub magnify: bool,
 }
 
 /// Run the tool; `report` gets the outcome as soon as it is known (before
@@ -25,7 +27,8 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
     let conn = Connection::connect_to_env().map_err(|e| t!("No Wayland: {error}", error = e))?;
     let mut queue: EventQueue<App> = conn.new_event_queue();
     let qh = queue.handle();
-    let (style, ui_font) = niwoe_scene::Style::load_with_font(&config.general.theme);
+    let (style, ui_font) =
+        niwoe_scene::Style::load_with_font(&config.general.theme, config.general.access);
     let pending_fonts = niwoe_scene::fonts::start(&ui_font);
     let mut app = App {
         compositor: None,
@@ -42,6 +45,7 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
         screens: Vec::new(),
         active: 0,
         session: None,
+        magnifier: options.magnify.then(Default::default),
         bar: None,
         hover: None,
         pointer: Pointer::default(),
@@ -70,6 +74,9 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
     if app.screencopy.is_none() {
         return Err(t!("The compositor cannot copy the screen (wlr-screencopy)").into());
     }
+    if options.magnify && app.viewporter.is_none() {
+        return Err(t!("The compositor cannot enlarge pictures (wp_viewporter)").into());
+    }
     app.niri = Niri::load();
     place_screens(&mut app);
 
@@ -90,7 +97,14 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
     let Some(first) = first else {
         return Err(t!("No picture of any screen").into());
     };
-    app.activate(first);
+    if options.magnify {
+        app.active = first;
+        for screen in &mut app.screens {
+            screen.needs_render = true;
+        }
+    } else {
+        app.activate(first);
+    }
     app.show_surfaces(&qh);
     niwoe_sys::heap::trim();
 

@@ -26,7 +26,12 @@ impl Default for ThemeColors {
     // 2026-06-04). The per-field hex assertions in the tests below guard that
     // this stays equal to the documented Tokyo-Night-Metro spec.
     fn default() -> Self {
-        let p = niwoe_tokens::Palette::DARK;
+        niwoe_tokens::Palette::DARK.into()
+    }
+}
+
+impl From<niwoe_tokens::Palette> for ThemeColors {
+    fn from(p: niwoe_tokens::Palette) -> Self {
         Self {
             background: p.background,
             surface: p.surface,
@@ -39,6 +44,24 @@ impl Default for ThemeColors {
             error: p.error,
             warning: p.warning,
             success: p.success,
+        }
+    }
+}
+
+impl From<&ThemeColors> for niwoe_tokens::Palette {
+    fn from(c: &ThemeColors) -> Self {
+        Self {
+            background: c.background,
+            surface: c.surface,
+            surface_alt: c.surface_alt,
+            accent: c.accent,
+            accent_alt: c.accent_alt,
+            text: c.text,
+            text_dim: c.text_dim,
+            border: c.border,
+            error: c.error,
+            warning: c.warning,
+            success: c.success,
         }
     }
 }
@@ -216,6 +239,14 @@ fn alpha_byte(value: f32) -> u8 {
 #[serde(default)]
 pub struct Fonts {
     pub ui: String,
+    /// The user's text size; set at run time ([`crate::Access`]), never
+    /// read from a theme file.
+    #[serde(skip, default = "full_size")]
+    pub text_percent: u32,
+}
+
+fn full_size() -> u32 {
+    crate::Access::default().text_percent
 }
 
 impl Default for Fonts {
@@ -224,6 +255,7 @@ impl Default for Fonts {
     fn default() -> Self {
         Self {
             ui: "Inter 11".to_string(),
+            text_percent: full_size(),
         }
     }
 }
@@ -526,7 +558,10 @@ mod tests {
 
     #[test]
     fn ui_family_strips_trailing_size() {
-        let mk = |ui: &str| Fonts { ui: ui.to_string() };
+        let mk = |ui: &str| Fonts {
+            ui: ui.to_string(),
+            ..Fonts::default()
+        };
         assert_eq!(mk("Adwaita Sans 11").ui_family(), "Adwaita Sans");
         assert_eq!(mk("Noto Sans 13.5").ui_family(), "Noto Sans");
         assert_eq!(mk("Inter").ui_family(), "Inter");

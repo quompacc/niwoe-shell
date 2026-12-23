@@ -52,6 +52,15 @@ pub(super) fn settings_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.line_to(19.5, 8.5);
             path.line_to(15.5, 8.5);
         }
+        Symbol::Eye => {
+            path.move_to(2.8, 12.);
+            path.cubic_to(5.2, 7.6, 8.4, 5.6, 12., 5.6);
+            path.cubic_to(15.6, 5.6, 18.8, 7.6, 21.2, 12.);
+            path.cubic_to(18.8, 16.4, 15.6, 18.4, 12., 18.4);
+            path.cubic_to(8.4, 18.4, 5.2, 16.4, 2.8, 12.);
+            path.close();
+            path.push_circle(12., 12., 2.9);
+        }
         Symbol::Info => {
             path.push_circle(12., 12., 8.5);
             path.move_to(12., 11.);

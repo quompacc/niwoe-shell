@@ -7,6 +7,7 @@ use std::{
 use tracing::{info, warn};
 
 use super::{ThemeConfig, ThemeError};
+use crate::Access;
 
 #[derive(Debug, Clone)]
 pub struct Theme {
@@ -75,6 +76,7 @@ pub struct ThemeManager {
     user_themes_dir: PathBuf,
     theme_dirs: Vec<PathBuf>,
     observers: Vec<ThemeChangedCallback>,
+    access: Access,
 }
 
 impl ThemeManager {
@@ -87,6 +89,7 @@ impl ThemeManager {
             user_themes_dir,
             theme_dirs,
             observers: Vec::new(),
+            access: Access::default(),
         }
     }
 
@@ -99,7 +102,15 @@ impl ThemeManager {
             user_themes_dir,
             theme_dirs,
             observers: Vec::new(),
+            access: Access::default(),
         }
+    }
+
+    /// Every theme from here on carries the user's contrast and text size.
+    pub fn for_access(mut self, access: Access) -> Self {
+        self.access = access;
+        access.apply_to(&mut self.current.config);
+        self
     }
 
     pub fn current(&self) -> &Theme {
@@ -120,7 +131,8 @@ impl ThemeManager {
 
     pub fn set_theme(&mut self, name: &str) -> Result<(), ThemeError> {
         let resolved_name = if name == "default" { "dark" } else { name };
-        let theme = load_named_theme(resolved_name, &self.theme_dirs)?;
+        let mut theme = load_named_theme(resolved_name, &self.theme_dirs)?;
+        self.access.apply_to(&mut theme.config);
         info!("Theme: {} -> {}", self.current.name, theme.name);
         self.current = theme;
         self.notify_observers();

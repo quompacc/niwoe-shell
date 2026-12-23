@@ -2,7 +2,7 @@
 //! niri configured it, its buffer and its size. A new surface for a slot
 //! (`LayerSlot::adopt`) starts over, so none can keep a stale flag or buffer.
 
-use smithay_client_toolkit::shell::{wlr_layer::LayerSurface, WaylandSurface};
+use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shm::slot::Buffer;
 
 use niwoe_sys::hidpi::SurfaceScale;
@@ -11,7 +11,9 @@ use niwoe_ui::scale::{self, Scale};
 use wayland_client::protocol::{wl_output::WlOutput, wl_surface::WlSurface};
 
 use super::layers::{Popup, ScaledLayer};
+use super::zoomed_layer::ZoomedLayer;
 use crate::surface_memory::{Reuse, SurfaceMemory};
+use crate::ui_zoom;
 
 /// What a surface draws into: a buffer from the shared pool, or memory of
 /// its own (`surface_memory.rs`).
@@ -32,11 +34,16 @@ impl SlotBuffer for SurfaceMemory {
     }
 }
 
+/// The scale to draw at on a surface with `scale`.
+pub(crate) fn drawing_scale(scale: &SurfaceScale) -> Scale {
+    ui_zoom::current().drawing(Scale::from_steps(scale.steps()))
+}
+
 /// One layer surface and its state.
 pub(crate) struct LayerSlot<B> {
     /// The scale of its output; gone before the surface it belongs to.
     pub(crate) scale: SurfaceScale,
-    pub(crate) layer: LayerSurface,
+    pub(crate) layer: ZoomedLayer,
     /// The monitor it was put on; `None` when niri picked one.
     pub(crate) output: Option<WlOutput>,
     /// niri has not closed it; a closed one is replaced before it opens.
@@ -65,15 +72,22 @@ impl<B: SlotBuffer> LayerSlot<B> {
 
     /// Draw at this surface's scale while the guard lives.
     pub(crate) fn enter(&self) -> scale::Entered {
-        scale::enter(Scale::from_steps(self.scale.steps()))
+        scale::enter(self.drawing_scale())
+    }
+
+    /// The monitor's scale, enlarged by the user's text size.
+    pub(crate) fn drawing_scale(&self) -> Scale {
+        drawing_scale(&self.scale)
     }
 
     /// Damage the attached buffer whole and show it at `width`×`height`
     /// logical pixels, from the next commit on. Needs the surface's scale
     /// entered.
     pub(crate) fn show(&self, width: u32, height: u32) {
-        debug_assert_eq!(scale::current().steps(), self.scale.steps());
-        self.scale.apply(width, height);
+        debug_assert_eq!(scale::current(), self.drawing_scale());
+        let output = Scale::from_steps(self.scale.steps());
+        let shown = ui_zoom::current().shown(output, width, height);
+        self.scale.apply_part(shown.size, shown.part);
         self.layer.wl_surface().damage_buffer(
             0,
             0,
@@ -183,7 +197,7 @@ impl Surfaces {
     }
 
     /// Every slot's surface, scale and monitor.
-    fn all(&self) -> [(&LayerSurface, &SurfaceScale, &Option<WlOutput>); 7] {
+    fn all(&self) -> [(&ZoomedLayer, &SurfaceScale, &Option<WlOutput>); 7] {
         [
             (
                 &self.launcher.layer,
@@ -221,6 +235,10 @@ impl Surfaces {
                 &self.wifi_modal.output,
             ),
         ]
+    }
+
+    pub(crate) fn layers(&self) -> impl Iterator<Item = &ZoomedLayer> {
+        self.all().into_iter().map(|(layer, ..)| layer)
     }
 
     pub(crate) fn scale_of(&self, surface: &WlSurface) -> Option<&SurfaceScale> {

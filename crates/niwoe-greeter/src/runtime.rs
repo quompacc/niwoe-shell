@@ -93,7 +93,7 @@ fn new_state(
         uid,
         std::path::Path::new(niwoe_wallpaper::login_look::STORE),
     );
-    let (style, ui_font) = Style::load_with_font(&theme);
+    let (style, ui_font) = Style::load_with_font(&theme, Default::default());
     // Inter like the shell and the lock, the clock in Inter Light; the
     // built-in face when they are missing or fontconfig is slow.
     niwoe_scene::fonts::load(&ui_font);

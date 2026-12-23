@@ -88,7 +88,9 @@ struct PopupSurface {
     surface: wl_surface::WlSurface,
     layer_surface: zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
     scale: SurfaceScale,
-    /// Logical.
+    /// The user's text size.
+    zoom: niwoe_ui::Zoom,
+    /// Logical, divided by `zoom`.
     width: u32,
     height: u32,
     configured: bool,

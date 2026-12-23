@@ -155,7 +155,7 @@ impl NiwoeShell {
 fn screen_size(
     desktop: &super::layer_slot::LayerSlot<crate::surface_memory::SurfaceMemory>,
 ) -> crate::wallpaper_render::Size {
-    let scale = Scale::from_steps(desktop.scale.steps());
+    let scale = desktop.drawing_scale();
     crate::wallpaper_render::Size {
         width: scale.len(desktop.width),
         height: scale.len(desktop.height),

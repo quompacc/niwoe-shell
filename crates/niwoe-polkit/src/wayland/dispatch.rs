@@ -149,10 +149,10 @@ impl Dispatch<zwlr_layer_surface_v1::ZwlrLayerSurfaceV1, ()> for AppState {
                 ls.ack_configure(serial);
                 if let Some(p) = state.popup.as_mut() {
                     if width > 0 {
-                        p.width = width;
+                        p.width = p.zoom.inward(width);
                     }
                     if height > 0 {
-                        p.height = height;
+                        p.height = p.zoom.inward(height);
                     }
                     p.configured = true;
                 }

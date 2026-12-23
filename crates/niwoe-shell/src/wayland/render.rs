@@ -1,7 +1,6 @@
 use niwoe_i18n::t;
 use std::hash::{Hash, Hasher};
 
-use niwoe_ui::scale::Scale;
 use smithay_client_toolkit::shell::WaylandSurface;
 use tracing::{debug, info, warn};
 use wayland_client::QueueHandle;

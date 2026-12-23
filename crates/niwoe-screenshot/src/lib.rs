@@ -9,6 +9,7 @@
 pub mod bar;
 pub mod frozen;
 pub mod geometry;
+pub mod magnifier;
 pub mod paint;
 pub mod picture;
 pub mod save;

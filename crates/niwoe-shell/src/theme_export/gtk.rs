@@ -73,9 +73,20 @@ pub(super) fn libadwaita_css(modes: &Modes) -> String {
          */\n\n\
          :root {{\n{light}}}\n\n\
          @media (prefers-color-scheme: dark) {{\n  :root {{\n{dark}  }}\n}}\n",
-        light = substitute(LIBADWAITA_TEMPLATE, &modes.light).replace("    --", "  --"),
-        dark = substitute(LIBADWAITA_TEMPLATE, &modes.dark),
+        light = variables(&modes.light).replace("    --", "  --"),
+        dark = variables(&modes.dark),
     )
+}
+
+/// One mode's variables. In high contrast also the opacities libadwaita
+/// itself takes then, for clearer lines and secondary text.
+fn variables(theme: &ThemeConfig) -> String {
+    let mut out = substitute(LIBADWAITA_TEMPLATE, theme);
+    if niwoe_tokens::Palette::from(&theme.colors).is_high_contrast() {
+        out.push_str("    --border-opacity: 50%;\n    --dim-opacity: 90%;\n");
+        out.push_str("    --disabled-opacity: 40%;\n");
+    }
+    out
 }
 
 /// Fill the `@@NAME@@` placeholders of a template with the palette.

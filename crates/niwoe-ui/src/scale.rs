@@ -17,12 +17,15 @@ use tiny_skia::Transform;
 
 use crate::paint::Rect;
 
-/// An output scale in 1/120 steps, as `wp_fractional_scale_v1` sends it.
+/// An output scale. `wp_fractional_scale_v1` sends 1/120 steps; four times
+/// finer ones also hold it enlarged to 125 % and 150 % ([`Scale::enlarged`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Scale(u32);
 
 /// Steps per whole scale.
-const STEPS: u32 = 120;
+const STEPS: u32 = 480;
+/// Of these in one step of the protocol.
+const PER_PROTOCOL_STEP: u32 = 4;
 /// Larger scales than this are a broken compositor, not a screen.
 const MAX_STEPS: u32 = 10 * STEPS;
 
@@ -37,16 +40,18 @@ impl Scale {
 
     /// From the protocol's value (120 = 100 %).
     pub fn from_steps(steps: u32) -> Self {
+        let steps = steps.saturating_mul(PER_PROTOCOL_STEP);
         Self(steps.clamp(STEPS / 2, MAX_STEPS))
+    }
+
+    /// The scale for a surface whose content is `percent` of its size.
+    pub fn enlarged(self, percent: u32) -> Self {
+        Self((self.0 * percent / 100).clamp(STEPS / 2, MAX_STEPS))
     }
 
     /// From a whole `wl_surface` buffer scale.
     pub fn whole(factor: i32) -> Self {
-        Self::from_steps(factor.clamp(1, 10) as u32 * STEPS)
-    }
-
-    pub fn steps(self) -> u32 {
-        self.0
+        Self(factor.clamp(1, 10) as u32 * STEPS)
     }
 
     pub fn factor(self) -> f32 {
@@ -188,6 +193,16 @@ mod tests {
         // 1.15 is not exact in binary; the steps are.
         assert_eq!(Scale::from_steps(138).len(10), 12);
         assert_eq!(Scale::from_steps(150).len(0), 0);
+    }
+
+    #[test]
+    fn enlarging_is_exact_for_the_offered_sizes() {
+        let scale = Scale::from_steps(150);
+        assert_eq!(scale.enlarged(100), scale);
+        assert_eq!(scale.enlarged(125).factor(), 1.5625);
+        assert_eq!(scale.enlarged(150).factor(), 1.875);
+        // 3840 pixels stay 3840: 3072 logical, 2048 of them at 150 %.
+        assert_eq!(scale.enlarged(150).len(2048), scale.len(3072));
     }
 
     #[test]

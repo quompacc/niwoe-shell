@@ -46,6 +46,8 @@ install_template /etc/niwoe/niri/config.kdl "$config_home/niri" config.kdl
 refresh_copy /etc/niwoe/niri/config.kdl "$config_home/niri/config.kdl" \
     /usr/share/niwoe/niri-config.sums
 install_template /etc/niwoe/kitty/kitty.conf "$config_home/kitty" kitty.conf
+refresh_copy /etc/niwoe/kitty/kitty.conf "$config_home/kitty/kitty.conf" \
+    /usr/share/niwoe/kitty-conf.sums
 
 # Programs from Flathub (docs/flatpak.md) put their desktop entries and
 # icons here. Named before there are any, so the first one shows at once.

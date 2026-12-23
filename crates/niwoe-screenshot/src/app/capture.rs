@@ -23,8 +23,10 @@ impl App {
         let Some(manager) = self.screencopy.clone() else {
             return;
         };
+        let copies = [(0, false), (1, true)];
+        let copies = &copies[..if self.magnifier.is_some() { 1 } else { 2 }];
         for screen in &mut self.screens {
-            for (slot, pointer) in [(0, false), (1, true)] {
+            for &(slot, pointer) in copies {
                 let frame = manager.capture_output(
                     i32::from(pointer),
                     &screen.output,
@@ -64,7 +66,11 @@ impl App {
                 .and_then(take_pixels)
                 .filter(|(pw, ph, _)| (*pw, *ph) == (w, h))
                 .map(|(_, _, px)| px);
-            screen.frozen = Frozen::from_bgra(&plain, pointer.as_deref(), w, h, light);
+            screen.frozen = if self.magnifier.is_some() {
+                Frozen::plain(&plain, w, h)
+            } else {
+                Frozen::from_bgra(&plain, pointer.as_deref(), w, h, light)
+            };
             if screen.logical.w <= 0 {
                 // niri did not tell: one logical pixel per physical one.
                 screen.logical = Rect::new(screen.logical.x, screen.logical.y, w as i32, h as i32);

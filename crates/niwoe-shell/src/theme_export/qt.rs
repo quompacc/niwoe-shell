@@ -45,7 +45,7 @@ pub(super) fn write(config_home: &Path, theme: &ThemeConfig) {
 }
 
 pub(super) fn settings(theme: &ThemeConfig, version: Version, scheme_path: &str) -> String {
-    let (family, size) = split_font(&theme.fonts.ui);
+    let (family, size) = ui_font(theme);
     let font = |family: &str| match version {
         Version::Qt5 => format!("{family},{size},-1,5,50,0,0,0,0,0"),
         Version::Qt6 => format!("{family},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"),
@@ -134,7 +134,15 @@ pub(super) fn split_font(spec: &str) -> (&str, u32) {
 }
 
 /// The Qt5 form of the UI font, also understood by KDE's `kdeglobals`.
-pub(super) fn qt5_font(spec: &str) -> String {
-    let (family, size) = split_font(spec);
+pub(super) fn qt5_font(theme: &ThemeConfig) -> String {
+    let (family, size) = ui_font(theme);
     format!("{family},{size},-1,5,50,0,0,0,0,0")
+}
+
+/// The UI font's family and its size at the user's text size. Qt takes
+/// points with a fraction.
+fn ui_font(theme: &ThemeConfig) -> (&str, f64) {
+    let (family, size) = split_font(&theme.fonts.ui);
+    let size = f64::from(size) * f64::from(theme.fonts.text_percent) / 100.0;
+    (family, size)
 }

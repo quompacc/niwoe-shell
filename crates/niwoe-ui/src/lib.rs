@@ -11,6 +11,7 @@ pub mod paint;
 pub mod scale;
 pub mod style;
 pub mod widget;
+pub mod zoom;
 pub use effect::{
     blend_text_sample, clear_ui_font, composite_card_onto_surface, draw_soft_shadow,
     font_supports_text, measure_text, paint_border, paint_fill, paint_metro_surface, paint_text,
@@ -22,6 +23,7 @@ pub use paint::{compute_layout, render, render_idle, PixelSize, Rect};
 pub use scale::Scale;
 pub use style::Theme;
 pub use widget::{Button, Tile, TileSize, Widget};
+pub use zoom::Zoom;
 
 pub use taffy::prelude::length as ui_length;
 pub use taffy::prelude::span as grid_span;

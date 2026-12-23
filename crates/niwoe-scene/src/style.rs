@@ -43,12 +43,12 @@ impl Style {
     /// The named theme's style, or the built-in default theme's when it
     /// cannot be read.
     pub fn load(theme_name: &str) -> Style {
-        Style::load_with_font(theme_name).0
+        Style::load_with_font(theme_name, niwoe_config::Access::default()).0
     }
 
     /// [`Style::load`] and the theme's UI font (`"Inter 11"`).
-    pub fn load_with_font(theme_name: &str) -> (Style, String) {
-        let mut manager = niwoe_config::ThemeManager::new();
+    pub fn load_with_font(theme_name: &str, access: niwoe_config::Access) -> (Style, String) {
+        let mut manager = niwoe_config::ThemeManager::new().for_access(access);
         let name = theme_name.trim();
         let name = if name.is_empty() { "dark" } else { name };
         if let Err(err) = manager.set_theme(name) {

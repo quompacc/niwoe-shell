@@ -9,6 +9,7 @@ use serde::Deserialize;
 use crate::{
     output::{OutputEntry, OutputToml},
     theme::{Wallpaper, WallpaperMode},
+    Access,
 };
 use tracing::{info, warn};
 
@@ -26,6 +27,8 @@ pub struct GeneralConfig {
     pub clipboard_history: bool,
     /// "de" or "en"; `None` follows the system's locale.
     pub language: Option<String>,
+    /// High contrast and larger text.
+    pub access: Access,
 }
 
 impl Default for GeneralConfig {
@@ -37,6 +40,7 @@ impl Default for GeneralConfig {
             wallpaper_on_login: false,
             clipboard_history: true,
             language: None,
+            access: Access::default(),
         }
     }
 }
@@ -154,6 +158,10 @@ impl NiwoeConfig {
                 wallpaper_on_login: toml.general.wallpaper_on_login,
                 clipboard_history: toml.general.clipboard_history,
                 language: toml.general.language.filter(|l| !l.trim().is_empty()),
+                access: Access {
+                    high_contrast: toml.general.high_contrast,
+                    text_percent: Access::known_text_size(toml.general.text_size),
+                },
             },
             cursor: toml.cursor.map(|cursor| CursorConfig {
                 theme: cursor.theme,
@@ -278,6 +286,8 @@ struct GeneralToml {
     wallpaper_on_login: bool,
     clipboard_history: bool,
     language: Option<String>,
+    high_contrast: bool,
+    text_size: u32,
 }
 
 impl Default for GeneralToml {
@@ -289,6 +299,8 @@ impl Default for GeneralToml {
             wallpaper_on_login: false,
             clipboard_history: true,
             language: None,
+            high_contrast: false,
+            text_size: Access::default().text_percent,
         }
     }
 }

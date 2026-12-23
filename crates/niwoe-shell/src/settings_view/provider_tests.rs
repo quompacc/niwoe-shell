@@ -82,6 +82,8 @@ pub(super) fn tree_with(
             current_wallpaper: None,
             wallpaper_mode: WallpaperMode::Fill,
             wallpaper_on_login: false,
+            access: Default::default(),
+            shell_percent: 100,
             cursor_size: 24,
             cursor_previews: &crate::cursor::preview::CursorPreviews::default(),
             available_cursor_themes: &[],

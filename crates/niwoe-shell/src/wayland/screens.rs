@@ -2,7 +2,7 @@
 //! with the outputs, also while the shell runs. Everything else exists once
 //! and is put on the monitor it is opened on ([`NiwoeShell::place_popup`]).
 
-use smithay_client_toolkit::shell::{wlr_layer::LayerSurface, WaylandSurface};
+use smithay_client_toolkit::shell::WaylandSurface;
 use tracing::{info, warn};
 use wayland_client::{
     protocol::{wl_output::WlOutput, wl_surface::WlSurface},
@@ -13,6 +13,7 @@ use super::glass::{GlassSurface, Input};
 use super::layer_slot::LayerSlot;
 use super::layers::{self, Popup};
 use super::shell::PanelRenderSignature;
+use super::zoomed_layer::ZoomedLayer;
 use super::{ClickZone, NiwoeShell, RepaintReason};
 use crate::surface_memory::{Reuse, SurfaceMemory};
 
@@ -99,7 +100,7 @@ impl NiwoeShell {
             .surface(panel.wl_surface(), &self.qh, Input::GlassOnly);
         panel.commit();
         desktop.commit();
-        let scaled = |layer: LayerSurface| layers::scaled(layer, &self.scales, &self.qh);
+        let scaled = |layer: ZoomedLayer| layers::scaled(layer, &self.scales, &self.qh);
         Screen {
             panel: LayerSlot::new(scaled(panel), None, (0, crate::PANEL_SURFACE_HEIGHT))
                 .on(&output),

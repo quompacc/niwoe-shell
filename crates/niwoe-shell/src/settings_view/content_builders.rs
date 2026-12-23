@@ -1,4 +1,5 @@
 include!("content/theme.rs");
+include!("content/accessibility.rs");
 include!("content/wallpaper.rs");
 include!("content/display.rs");
 include!("content/pinned_apps.rs");
@@ -27,6 +28,10 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) place: &'static str,
     pub(crate) available_themes: &'a [String],
     pub(crate) current_theme: &'a str,
+    pub(crate) access: niwoe_config::Access,
+    /// The size the shell shows itself at; less than the text size on a
+    /// small monitor.
+    pub(crate) shell_percent: u32,
     pub(crate) available_wallpapers: &'a [WallpaperEntry],
     pub(crate) wallpaper_thumbnails: &'a [crate::settings_refresh::wallpaper::WallpaperPreview],
     pub(crate) wallpaper_page: usize,
@@ -132,6 +137,7 @@ pub(crate) fn build_settings_widget_tree(
 
     let content: Box<dyn Widget> = match effective_selected {
         SettingsCategory::Theme => build_theme_content(&content_ctx),
+        SettingsCategory::Accessibility => build_accessibility_content(&content_ctx),
         SettingsCategory::Wallpaper => build_wallpaper_content(&content_ctx),
         SettingsCategory::Display => build_display_content(&content_ctx),
         SettingsCategory::PinnedApps => build_pinned_apps_content(&content_ctx),

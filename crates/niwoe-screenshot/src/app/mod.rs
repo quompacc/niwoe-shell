@@ -26,6 +26,7 @@ use niwoe_ctl::screenshot::Outcome;
 use niwoe_screenshot::bar::{Bar, Button};
 use niwoe_screenshot::frozen::Frozen;
 use niwoe_screenshot::geometry::Rect;
+use niwoe_screenshot::magnifier::Magnifier;
 use niwoe_screenshot::paint::Ink;
 use niwoe_screenshot::picture::Scratch;
 use niwoe_screenshot::session::{Session, Target};
@@ -33,6 +34,7 @@ use niwoe_screenshot::session::{Session, Target};
 mod capture;
 mod dispatch;
 mod input;
+mod magnify;
 mod present;
 mod run;
 mod shoot;
@@ -156,6 +158,8 @@ pub struct App {
     /// The screen with the bar.
     pub active: usize,
     pub session: Option<Session>,
+    /// The tool is the magnifier: no session, no bar.
+    pub magnifier: Option<Magnifier>,
     pub bar: Option<Bar>,
     pub hover: Option<Button>,
     pub pointer: Pointer,

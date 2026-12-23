@@ -152,7 +152,7 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
     let accent = theme.colors.accent;
     let hex = format!("#{:02x}{:02x}{:02x}", accent.r, accent.g, accent.b);
     let light = theme.appearance_is_light();
-    let inactive = niwoe_tokens::TerminalGlass::of(light).inactive;
+    let inactive = niwoe_tokens::TerminalGlass::of(&(&theme.colors).into()).inactive;
     let tiled = shadow_kdl(Elevation::WINDOW, light, "on\n        spread 0\n        ");
     let floating = shadow_kdl(Elevation::CARD, light, "");
     // The fine edge of floating windows: accent while active (it joins the

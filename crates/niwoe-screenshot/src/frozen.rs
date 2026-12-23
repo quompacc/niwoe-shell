@@ -93,6 +93,19 @@ impl Frozen {
         })
     }
 
+    /// Only the picture itself, for the magnifier: no veil, no blur.
+    pub fn plain(plain: &[u8], width: u32, height: u32) -> Option<Frozen> {
+        Some(Frozen {
+            width,
+            height,
+            plain: rgba_from_bgra(plain, width, height)?,
+            with_pointer: None,
+            veiled: Pixmap::new(1, 1)?,
+            veiled_pointer: None,
+            blurred: Pixmap::new(1, 1)?,
+        })
+    }
+
     pub fn has_pointer(&self) -> bool {
         self.with_pointer.is_some()
     }

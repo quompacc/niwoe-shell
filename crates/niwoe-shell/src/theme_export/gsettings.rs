@@ -17,6 +17,11 @@ use super::Cursor;
 
 pub(super) const GROUP: &str = "org/gnome/desktop/interface";
 
+// GNOME's own switch, `high-contrast` in org.gnome.desktop.a11y.interface,
+// stays untouched on purpose: with it GTK 3 leaves NIWOE's theme for its
+// built-in one, which is white in dark mode too. The contrast reaches
+// programs through the exported colours.
+
 pub(super) fn keyfile_path(config_home: &Path) -> PathBuf {
     config_home
         .join("glib-2.0")
@@ -27,7 +32,8 @@ pub(super) fn keyfile_path(config_home: &Path) -> PathBuf {
 pub(super) fn write(config_home: &Path, theme: &ThemeConfig, cursor: Cursor) {
     let path = keyfile_path(config_home);
     let existing = fs::read_to_string(&path).unwrap_or_default();
-    super::write_file(&path, &merge(&existing, GROUP, &entries(theme, cursor)));
+    let text = merge(&existing, GROUP, &entries(theme, cursor));
+    super::write_file(&path, &text);
 }
 
 /// NIWOE's keys in [`GROUP`], values already in GVariant text form.
@@ -44,8 +50,14 @@ pub(super) fn entries(theme: &ThemeConfig, cursor: Cursor) -> Vec<(&'static str,
         ("cursor-theme", quote(cursor.theme)),
         ("cursor-size", cursor.size.to_string()),
         ("color-scheme", quote(scheme)),
+        ("text-scaling-factor", text_factor(theme.fonts.text_percent)),
         ("accent-color", quote(accent_name(theme.colors.accent))),
     ]
+}
+
+/// A GVariant double: it needs its point ("1.0", "1.25").
+fn text_factor(percent: u32) -> String {
+    format!("{:?}", f64::from(percent) / 100.0)
 }
 
 /// A GVariant string literal.

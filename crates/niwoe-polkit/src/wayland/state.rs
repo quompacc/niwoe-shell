@@ -84,7 +84,7 @@ impl AppState {
     fn reload_theme(&mut self) {
         let config = NiwoeConfig::load();
         config.apply_language();
-        let mut manager = ThemeManager::new();
+        let mut manager = ThemeManager::new().for_access(config.general.access);
         if !config.general.theme.is_empty() && config.general.theme != manager.current().name {
             if let Err(err) = manager.set_theme(&config.general.theme) {
                 warn!(
@@ -176,15 +176,28 @@ impl AppState {
             qh,
             (),
         );
-        layer_surface.set_size(width, height);
+        let scale = self.scales.surface(&surface, qh);
+        // The dialog is small: every offered text size fits.
+        let zoom = if scale.free_size() {
+            niwoe_ui::Zoom::fitting(
+                self.theme.fonts.text_percent,
+                &niwoe_config::Access::TEXT_SIZES,
+                (0, 0),
+                std::iter::empty(),
+            )
+        } else {
+            niwoe_ui::Zoom::NONE
+        };
+        let out = |v: i32| zoom.outward(v);
+        layer_surface.set_size(out(width as i32) as u32, out(height as i32) as u32);
         // The shadow margin takes no clicks: they go to what lies below.
         let region = compositor.create_region(qh, ());
         let pad = ui::SHADOW_PAD;
         region.add(
-            pad,
-            pad,
-            width as i32 - 2 * pad,
-            height as i32 - 2 * pad,
+            out(pad),
+            out(pad),
+            out(width as i32 - 2 * pad),
+            out(height as i32 - 2 * pad),
         );
         surface.set_input_region(Some(&region));
         region.destroy();
@@ -192,9 +205,9 @@ impl AppState {
             .set_keyboard_interactivity(zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive);
         // No anchor → centered by the compositor.
         surface.commit();
-        let scale = self.scales.surface(&surface, qh);
         self.popup = Some(PopupSurface {
             scale,
+            zoom,
             surface,
             layer_surface,
             width,
@@ -221,7 +234,9 @@ impl AppState {
     pub fn draw(&mut self, qh: &QueueHandle<Self>) {
         let (width, height, scale) = match self.popup.as_ref() {
             Some(p) if p.configured => {
-                let scale = niwoe_ui::Scale::from_steps(p.scale.steps());
+                let scale = p
+                    .zoom
+                    .drawing(niwoe_ui::Scale::from_steps(p.scale.steps()));
                 (p.width, p.height, scale)
             }
             _ => return,
@@ -278,7 +293,9 @@ impl AppState {
         ui::render(pixels, width, height, &self.theme, &view);
 
         if let Some(buf) = &popup.buffer {
-            popup.scale.apply(width, height);
+            let output = niwoe_ui::Scale::from_steps(popup.scale.steps());
+            let shown = popup.zoom.shown(output, width, height);
+            popup.scale.apply_part(shown.size, shown.part);
             popup.surface.attach(Some(buf), 0, 0);
             popup.surface.damage_buffer(0, 0, w as i32, h as i32);
             popup.surface.commit();

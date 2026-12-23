@@ -126,6 +126,27 @@ impl SurfaceScale {
         self.steps.swap(steps, Ordering::Relaxed) != steps
     }
 
+    /// Whether a surface can show a buffer at any size.
+    pub fn free_size(&self) -> bool {
+        self.objects.is_some()
+    }
+
+    /// Like [`Self::apply`], but show only the buffer's first `part` pixels
+    /// (width, height): a buffer drawn for enlarged content may be a pixel
+    /// larger than the surface, and must not be squeezed for it. `None` is
+    /// the whole buffer.
+    pub fn apply_part(&self, (width, height): (u32, u32), part: Option<(u32, u32)>) {
+        if let Some((_, viewport)) = &self.objects {
+            // -1 everywhere unsets the source.
+            let (x, y, w, h) = match part {
+                Some((w, h)) => (0.0, 0.0, f64::from(w.max(1)), f64::from(h.max(1))),
+                None => (-1.0, -1.0, -1.0, -1.0),
+            };
+            viewport.set_source(x, y, w, h);
+        }
+        self.apply(width, height);
+    }
+
     /// Show the next buffer at `width`×`height` logical pixels. Part of the
     /// surface's pending state: call it with every attach.
     pub fn apply(&self, width: u32, height: u32) {

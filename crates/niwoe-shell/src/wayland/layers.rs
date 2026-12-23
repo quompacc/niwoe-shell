@@ -5,7 +5,7 @@ use niwoe_sys::hidpi::{ScaleManager, SurfaceScale};
 use smithay_client_toolkit::{
     compositor::CompositorState,
     shell::{
-        wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface},
+        wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerShell},
         WaylandSurface,
     },
 };
@@ -17,17 +17,17 @@ use crate::{
     WORKSPACE_POPUP_LEFT_MARGIN, WORKSPACE_POPUP_WIDTH,
 };
 
-use super::{glass::Input, NiwoeShell};
+use super::{glass::Input, zoomed_layer::ZoomedLayer, NiwoeShell};
 
 /// A layer surface and the scale of its output.
 pub(crate) struct ScaledLayer {
     pub(crate) scale: SurfaceScale,
-    pub(crate) layer: LayerSurface,
+    pub(crate) layer: ZoomedLayer,
 }
 
 /// Follow the scale of `layer`'s output.
 pub(crate) fn scaled(
-    layer: LayerSurface,
+    layer: ZoomedLayer,
     scales: &ScaleManager,
     qh: &QueueHandle<NiwoeShell>,
 ) -> ScaledLayer {
@@ -73,7 +73,7 @@ pub(crate) fn create(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: Option<&WlOutput>,
-) -> LayerSurface {
+) -> ZoomedLayer {
     let create = match popup {
         Popup::Launcher => create_launcher,
         Popup::Calendar => create_calendar,
@@ -91,15 +91,15 @@ pub(crate) fn create_desktop(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: &WlOutput,
-) -> LayerSurface {
+) -> ZoomedLayer {
     let desktop_surface = compositor.create_surface(qh);
-    let desktop_layer = layer_shell.create_layer_surface(
+    let desktop_layer = ZoomedLayer::new(layer_shell.create_layer_surface(
         qh,
         desktop_surface,
         Layer::Background,
         Some("niwoe-desktop"),
         Some(output),
-    );
+    ));
     desktop_layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
     desktop_layer.set_size(0, 0);
     // -1: reach under the panel too, which is glass over the wallpaper.
@@ -113,15 +113,15 @@ fn create_desktop_menu(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: Option<&WlOutput>,
-) -> LayerSurface {
+) -> ZoomedLayer {
     let desktop_menu_surface = compositor.create_surface(qh);
-    let desktop_menu_layer = layer_shell.create_layer_surface(
+    let desktop_menu_layer = ZoomedLayer::new(layer_shell.create_layer_surface(
         qh,
         desktop_menu_surface,
         Layer::Overlay,
         Some("niwoe-desktop-menu"),
         output,
-    );
+    ));
     // While open the menu's layer covers the output (a click beside the
     // card closes it); the card is drawn at the click.
     desktop_menu_layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
@@ -138,17 +138,17 @@ fn create_wifi_modal(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: Option<&WlOutput>,
-) -> LayerSurface {
+) -> ZoomedLayer {
     // Wi-Fi password modal: centered overlay, mapped only while the user is
     // entering a password.
     let wifi_modal_surface = compositor.create_surface(qh);
-    let wifi_modal_layer = layer_shell.create_layer_surface(
+    let wifi_modal_layer = ZoomedLayer::new(layer_shell.create_layer_surface(
         qh,
         wifi_modal_surface,
         Layer::Overlay,
         Some("niwoe-wifi-password"),
         output,
-    );
+    ));
     wifi_modal_layer.set_size(
         crate::wifi_password_modal::MODAL_WIDTH as u32,
         crate::wifi_password_modal::MODAL_HEIGHT as u32,
@@ -163,21 +163,26 @@ pub(crate) fn create_panel(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: &WlOutput,
-) -> LayerSurface {
+) -> ZoomedLayer {
     let panel_surface = compositor.create_surface(qh);
-    let panel = layer_shell.create_layer_surface(
+    let panel = ZoomedLayer::new(layer_shell.create_layer_surface(
         qh,
         panel_surface,
         Layer::Top,
         Some("niwoe-panel"),
         Some(output),
-    );
+    ));
     panel.set_anchor(Anchor::TOP | Anchor::LEFT | Anchor::RIGHT);
+    size_panel(&panel);
+    panel.set_keyboard_interactivity(KeyboardInteractivity::None);
+    panel
+}
+
+/// The bar's height and the strip it keeps free of windows.
+pub(crate) fn size_panel(panel: &ZoomedLayer) {
     panel.set_size(0, crate::PANEL_SURFACE_HEIGHT);
     // Windows start below the islands; the shadow strip under them stays free.
     panel.set_exclusive_zone(niwoe_tokens::Panel::DEFAULT.window_reservation() as i32);
-    panel.set_keyboard_interactivity(KeyboardInteractivity::None);
-    panel
 }
 
 fn create_launcher(
@@ -185,15 +190,15 @@ fn create_launcher(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: Option<&WlOutput>,
-) -> LayerSurface {
+) -> ZoomedLayer {
     let launcher_surface = compositor.create_surface(qh);
-    let launcher_layer = layer_shell.create_layer_surface(
+    let launcher_layer = ZoomedLayer::new(layer_shell.create_layer_surface(
         qh,
         launcher_surface,
         Layer::Top,
         Some("niwoe-launcher"),
         output,
-    );
+    ));
     launcher_layer.set_anchor(Anchor::BOTTOM);
     launcher_layer.set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, 0);
     launcher_layer.set_size(LAUNCHER_WIDTH, LAUNCHER_HEIGHT);
@@ -207,16 +212,16 @@ fn create_calendar(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: Option<&WlOutput>,
-) -> LayerSurface {
+) -> ZoomedLayer {
     let calendar_surface = compositor.create_surface(qh);
     // Dedicated overlay namespace keeps compositor glass classification exact.
-    let calendar_layer = layer_shell.create_layer_surface(
+    let calendar_layer = ZoomedLayer::new(layer_shell.create_layer_surface(
         qh,
         calendar_surface,
         Layer::Overlay,
         Some("niwoe-calendar-popup"),
         output,
-    );
+    ));
     calendar_layer.set_anchor(Anchor::TOP);
     let calendar_right = 0;
     calendar_layer.set_margin(crate::PANEL_POPUP_TOP_MARGIN, calendar_right, 0, 0);
@@ -234,15 +239,15 @@ fn create_workspace(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: Option<&WlOutput>,
-) -> LayerSurface {
+) -> ZoomedLayer {
     let workspace_surface = compositor.create_surface(qh);
-    let workspace_layer = layer_shell.create_layer_surface(
+    let workspace_layer = ZoomedLayer::new(layer_shell.create_layer_surface(
         qh,
         workspace_surface,
         Layer::Overlay,
         Some("niwoe-workspace-popup"),
         output,
-    );
+    ));
     workspace_layer.set_anchor(Anchor::TOP | Anchor::LEFT);
     let workspace_left = WORKSPACE_POPUP_LEFT_MARGIN;
     workspace_layer.set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, workspace_left);
@@ -260,15 +265,15 @@ fn create_network(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: Option<&WlOutput>,
-) -> LayerSurface {
+) -> ZoomedLayer {
     let network_surface = compositor.create_surface(qh);
-    let network_layer = layer_shell.create_layer_surface(
+    let network_layer = ZoomedLayer::new(layer_shell.create_layer_surface(
         qh,
         network_surface,
         Layer::Overlay,
         Some("niwoe-network-popup"),
         output,
-    );
+    ));
     network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
     network_layer.set_margin(
         crate::PANEL_POPUP_TOP_MARGIN,
@@ -290,18 +295,18 @@ fn create_notification(
     layer_shell: &LayerShell,
     qh: &QueueHandle<NiwoeShell>,
     output: Option<&WlOutput>,
-) -> LayerSurface {
+) -> ZoomedLayer {
     // Phase A1.3: notification popup, anchored top-right, no keyboard
     // input (purely informational). Stays unmapped (1x1 commit) when
     // the notification queue is empty.
     let notification_surface = compositor.create_surface(qh);
-    let notification_layer = layer_shell.create_layer_surface(
+    let notification_layer = ZoomedLayer::new(layer_shell.create_layer_surface(
         qh,
         notification_surface,
         Layer::Overlay,
         Some("niwoe-notification"),
         output,
-    );
+    ));
     super::render::configure_notification_layer(&notification_layer);
     notification_layer.set_keyboard_interactivity(KeyboardInteractivity::None);
     notification_layer

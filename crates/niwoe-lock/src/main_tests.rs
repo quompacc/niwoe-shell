@@ -33,6 +33,7 @@ fn test_state() -> AppState {
         auth_rx: None,
         auth_wake: Wake::new().unwrap(),
         style: scene::Style::from_theme(&niwoe_config::ThemeConfig::default()),
+        text_percent: 100,
         source: backdrop::Source::default(),
         clock: None,
         locked_since: String::new(),

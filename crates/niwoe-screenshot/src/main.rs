@@ -2,7 +2,8 @@
 //! screenshot tool. The shell starts it (Print, the camera in the bar) and
 //! reads one result line from its standard output (see
 //! `niwoe_ctl::screenshot::Outcome`); logs go to standard error. With
-//! `--standalone` (no shell) it only takes photos.
+//! `--standalone` (no shell) it only takes photos. `--magnify` enlarges the
+//! frozen screen around the pointer instead (`app/magnify.rs`).
 
 mod app;
 
@@ -31,12 +32,14 @@ impl Write for QuietStderr {
 struct Args {
     start: Target,
     standalone: bool,
+    magnify: bool,
 }
 
 fn parse_args(args: &[String]) -> Result<Args, String> {
     let mut out = Args {
         start: Target::Area,
         standalone: false,
+        magnify: false,
     };
     let mut it = args.iter();
     while let Some(arg) = it.next() {
@@ -52,6 +55,7 @@ fn parse_args(args: &[String]) -> Result<Args, String> {
                 };
             }
             "--standalone" => out.standalone = true,
+            "--magnify" => out.magnify = true,
             other => return Err(t!("unknown argument: {word}", word = other)),
         }
     }
@@ -137,6 +141,7 @@ fn main() -> ExitCode {
         start: args.start,
         video_available: !args.standalone
             && app::recorder_installed(std::env::var_os("PATH").as_deref()),
+        magnify: args.magnify,
     };
     let mut reported = false;
     let result = app::run(options, &mut |outcome| {
@@ -164,7 +169,8 @@ mod tests {
     fn arguments() {
         let a = parse_args(&["--start".into(), "window".into(), "--standalone".into()]).unwrap();
         assert_eq!(a.start, Target::Window);
-        assert!(a.standalone);
+        assert!(a.standalone && !a.magnify);
+        assert!(parse_args(&["--magnify".into()]).unwrap().magnify);
         assert!(parse_args(&["--start".into()]).is_err());
         assert!(parse_args(&["--start".into(), "x".into()]).is_err());
         assert!(parse_args(&["-v".into()]).is_err());

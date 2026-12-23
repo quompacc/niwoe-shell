@@ -131,6 +131,8 @@ impl NiwoeShell {
             place: crate::control_center::place_line(self.control_center_page()),
             available_themes: &self.appearance.themes,
             current_theme: &self.appearance.theme_name,
+            access: self.appearance.access,
+            shell_percent: crate::ui_zoom::current().percent(),
             available_wallpapers: &self.appearance.wallpapers,
             wallpaper_thumbnails: &self.appearance.wallpaper_thumbnails,
             wallpaper_page: self.appearance.wallpaper_page,

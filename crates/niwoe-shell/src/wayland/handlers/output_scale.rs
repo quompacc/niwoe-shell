@@ -34,7 +34,7 @@ impl NiwoeShell {
     /// The scale of one of the shell's surfaces.
     pub(crate) fn scale_of(&self, surface: &WlSurface) -> Scale {
         self.surface_scale(surface)
-            .map_or(Scale::ONE, |scale| Scale::from_steps(scale.steps()))
+            .map_or(Scale::ONE, crate::wayland::layer_slot::drawing_scale)
     }
 
     fn surface_scale(&self, surface: &WlSurface) -> Option<&SurfaceScale> {
@@ -52,7 +52,7 @@ impl NiwoeShell {
 
     /// A scale seen for the first time needs the icons in its size: the
     /// bar's now, the Hub's from its worker.
-    fn load_icons_for_scale(&mut self, surface: &WlSurface) {
+    pub(crate) fn load_icons_for_scale(&mut self, surface: &WlSurface) {
         let scale = self.scale_of(surface);
         if !crate::output_scale::note(scale) {
             return;

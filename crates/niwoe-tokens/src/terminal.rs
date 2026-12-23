@@ -14,7 +14,7 @@
 //!
 //! guard:allow-file: canonical terminal glass values in niwoe-tokens.
 
-use crate::{contrast_ratio, Backdrop, Color};
+use crate::{contrast_ratio, Backdrop, Color, Palette};
 
 /// How an inactive terminal window thins in one mode.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -33,8 +33,13 @@ impl TerminalGlass {
     /// Light mode: 66 %; dark text fades faster over a bright picture.
     pub const LIGHT: TerminalGlass = TerminalGlass { inactive: 0.66 };
 
-    pub const fn of(light: bool) -> TerminalGlass {
-        if light {
+    /// High contrast: an inactive window stays as it is.
+    pub const CLOSED: TerminalGlass = TerminalGlass { inactive: 1.0 };
+
+    pub fn of(palette: &Palette) -> TerminalGlass {
+        if palette.is_high_contrast() {
+            Self::CLOSED
+        } else if palette.is_light() {
             Self::LIGHT
         } else {
             Self::DARK
@@ -73,7 +78,10 @@ mod tests {
         for glass in [TerminalGlass::DARK, TerminalGlass::LIGHT] {
             assert!(glass.inactive > 0.5 && glass.inactive < 0.8);
         }
-        assert_eq!(TerminalGlass::of(true), TerminalGlass::LIGHT);
+        assert_eq!(TerminalGlass::of(&Palette::LIGHT), TerminalGlass::LIGHT);
+        for p in [Palette::DARK_CONTRAST, Palette::LIGHT_CONTRAST] {
+            assert_eq!(TerminalGlass::of(&p), TerminalGlass::CLOSED);
+        }
     }
 
     #[test]
@@ -87,12 +95,8 @@ mod tests {
                 crate::glass::DARK_MIN_ALPHA
             };
             let cover = f32::from(floor) / 255.0;
-            let (active, _) = TerminalGlass::of(p.is_light()).contrast(
-                p.text,
-                p.surface_alt,
-                cover,
-                Backdrop::Unblurred,
-            );
+            let (active, _) =
+                TerminalGlass::of(&p).contrast(p.text, p.surface_alt, cover, Backdrop::Unblurred);
             assert!(active >= 4.5, "{active}");
         }
     }
@@ -101,7 +105,7 @@ mod tests {
     fn text_on_the_cards_glass_reads_active_and_stays_legible_inactive() {
         let levels: Vec<u8> = (0..=255).step_by(15).collect();
         for p in [Palette::DARK, Palette::LIGHT] {
-            let glass = TerminalGlass::of(p.is_light());
+            let glass = TerminalGlass::of(&p);
             for &darkest in &levels {
                 for &brightest in levels.iter().filter(|&&b| b >= darkest) {
                     let backdrop = Backdrop::Blurred { darkest, brightest };

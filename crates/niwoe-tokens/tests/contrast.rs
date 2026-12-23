@@ -165,3 +165,42 @@ fn key_caps_stay_readable_on_glass_rows_and_settings_cards() {
         }
     }
 }
+
+#[test]
+fn high_contrast_reaches_seven_to_one_and_closes_the_glass() {
+    for (name, normal, p) in [
+        ("dark", Palette::DARK, Palette::DARK_CONTRAST),
+        ("light", Palette::LIGHT, Palette::LIGHT_CONTRAST),
+    ] {
+        assert_eq!(normal.high_contrast(), p);
+        assert_eq!(p.is_light(), normal.is_light());
+        assert!(p.is_high_contrast() && p.on_glass().is_high_contrast());
+        assert!(!normal.is_high_contrast() && !normal.on_glass().is_high_contrast());
+        let bright = niwoe_tokens::Backdrop::Blurred {
+            darkest: 0,
+            brightest: 255,
+        };
+        assert_eq!(niwoe_tokens::glass_alpha(p, bright), u8::MAX);
+        for surface in [p.background, p.surface, p.surface_alt] {
+            for bg in [
+                surface,
+                Interaction::DEFAULT.hover(surface),
+                Interaction::DEFAULT.pressed(surface),
+            ] {
+                for (role, fg, target) in [
+                    ("text", p.text, 7.0),
+                    ("muted", p.text_dim, 7.0),
+                    ("accent", p.accent, 7.0),
+                    ("error", p.error, 7.0),
+                    ("warning", p.warning, 7.0),
+                    ("success", p.success, 7.0),
+                    ("outline", p.border, 4.5),
+                ] {
+                    let got = ratio(fg, bg);
+                    assert!(got >= target, "{name} {role}: {got:.2} on {}", bg.to_hex());
+                }
+            }
+        }
+        assert!(ratio(p.on_accent(), p.accent) >= 7.0, "{name} on accent");
+    }
+}

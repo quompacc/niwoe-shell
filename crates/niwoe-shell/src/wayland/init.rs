@@ -43,7 +43,7 @@ pub(crate) fn initialize(
 
     let niwoe_config = NiwoeConfig::load();
     niwoe_config.apply_language();
-    let mut theme_manager = ThemeManager::new();
+    let mut theme_manager = ThemeManager::new().for_access(niwoe_config.general.access);
     // The saved mode; an old or unknown name falls back to dark.
     let mode = crate::settings_view::THEME_MODES
         [crate::settings_view::theme_mode_index(&niwoe_config.general.theme)]

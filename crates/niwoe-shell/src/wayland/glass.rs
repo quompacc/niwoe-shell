@@ -64,6 +64,21 @@ impl GlassSurfaces {
             Popup::WifiModal => &mut self.wifi_modal,
         }
     }
+
+    /// See [`GlassSurface::forget`].
+    pub(crate) fn forget(&mut self) {
+        for surface in [
+            &mut self.launcher,
+            &mut self.calendar,
+            &mut self.workspace,
+            &mut self.network,
+            &mut self.notification,
+            &mut self.desktop_menu,
+            &mut self.wifi_modal,
+        ] {
+            surface.forget();
+        }
+    }
 }
 
 /// One surface's blur state.
@@ -152,8 +167,8 @@ impl Glass {
             // go to what lies below (the bar, a window).
             if let Ok(region) = Region::new(&self.compositor) {
                 for shape in &target.shapes {
-                    for (x, y, w, h) in shape_rects(shape) {
-                        region.add(x, y, w, h);
+                    for rect in shape_rects(shape) {
+                        add_zoomed(&region, rect);
                     }
                 }
                 surface.set_input_region(Some(region.wl_region()));
@@ -170,11 +185,18 @@ impl Glass {
             return;
         };
         for shape in &target.shapes {
-            for (x, y, w, h) in shape_rects(shape) {
-                region.add(x, y, w, h);
+            for rect in shape_rects(shape) {
+                add_zoomed(&region, rect);
             }
         }
         effect.set_blur_region(Some(region.wl_region()));
+    }
+}
+
+impl GlassSurface {
+    /// Send the regions again with the next [`Glass::set`].
+    pub(crate) fn forget(&mut self) {
+        self.shapes.clear();
     }
 }
 
@@ -190,10 +212,17 @@ impl Glass {
             return;
         };
         for r in rects {
-            region.add(r.x, r.y, r.w, r.h);
+            add_zoomed(&region, (r.x, r.y, r.w, r.h));
         }
         surface.set_input_region(Some(region.wl_region()));
     }
+}
+
+/// Add a rectangle in the shell's pixels to a region in the compositor's.
+fn add_zoomed(region: &Region, (x, y, w, h): (i32, i32, i32, i32)) {
+    let zoom = crate::ui_zoom::current();
+    let ((x, w), (y, h)) = (zoom.span(x, w), zoom.span(y, h));
+    region.add(x, y, w, h);
 }
 
 /// The glass of the panels of a popup card drawn by

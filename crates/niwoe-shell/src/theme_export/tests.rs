@@ -302,3 +302,32 @@ fn backup_is_one_time_and_skips_generated_files() {
     assert!(!dir.join("kdeglobals.niwoe-tmp").exists());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn programs_get_larger_text_and_high_contrast() {
+    let mut theme = ThemeConfig::default();
+    let has = |theme: &ThemeConfig, key: &str, value: &str| {
+        gsettings::entries(theme, cursor())
+            .iter()
+            .any(|e| e.0 == key && e.1 == value)
+    };
+    assert!(has(&theme, "text-scaling-factor", "1.0"));
+    let css = |theme: &ThemeConfig| {
+        gtk::libadwaita_css(&Modes {
+            dark: theme.clone(),
+            light: theme.clone(),
+        })
+    };
+    assert!(!css(&theme).contains("--dim-opacity"));
+    assert!(qt::qt5_font(&theme).contains(",11,"));
+    niwoe_config::Access {
+        high_contrast: true,
+        text_percent: 125,
+    }
+    .apply_to(&mut theme);
+    assert!(has(&theme, "text-scaling-factor", "1.25"));
+    assert_eq!(css(&theme).matches("--dim-opacity: 90%;").count(), 2);
+    assert!(qt::qt5_font(&theme).contains(",13.75,"));
+    let terminal = kitty::theme_conf(&theme, niwoe_tokens::Backdrop::Unblurred);
+    assert!(terminal.contains("13.75"));
+}

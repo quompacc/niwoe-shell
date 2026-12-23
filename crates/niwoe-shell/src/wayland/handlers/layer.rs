@@ -112,22 +112,39 @@ impl LayerShellHandler for NiwoeShell {
         configure: LayerSurfaceConfigure,
         _serial: u32,
     ) {
+        self.configure_layer(qh, layer, configure.new_size);
+    }
+}
+
+impl NiwoeShell {
+    /// niri gave `layer` the size `output_size`, in its own pixels.
+    pub(crate) fn configure_layer(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        layer: &LayerSurface,
+        output_size: (u32, u32),
+    ) {
+        if let Some(known) = self.zoomed_layers().find(|known| **known == *layer) {
+            known.note_configured(output_size);
+        }
+        let zoom = crate::ui_zoom::current();
+        let size = (zoom.inward(output_size.0), zoom.inward(output_size.1));
         if let Some(index) = self.screens.iter().position(|s| s.desktop.layer == *layer) {
-            self.configure_desktop(index, configure);
+            self.configure_desktop(index, size);
         } else if let Some(index) = self.screens.iter().position(|s| s.panel.layer == *layer) {
-            self.configure_panel(qh, index, configure);
+            self.configure_panel(qh, index, size);
         } else if self.surfaces.desktop_menu.layer == *layer {
-            self.configure_desktop_menu(qh, configure);
+            self.configure_desktop_menu(qh, size);
         } else if self.surfaces.launcher.layer == *layer {
-            self.configure_launcher(qh, configure);
+            self.configure_launcher(qh, size);
         } else if self.surfaces.calendar.layer == *layer {
-            self.configure_calendar(qh, configure);
+            self.configure_calendar(qh, size);
         } else if self.surfaces.workspace.layer == *layer {
-            self.configure_workspace_popup(qh, configure);
+            self.configure_workspace_popup(qh, size);
         } else if self.surfaces.network.layer == *layer {
-            self.configure_shared_popup(qh, configure);
+            self.configure_shared_popup(qh, size);
         } else if self.surfaces.notification.layer == *layer {
-            self.configure_notification(qh, configure);
+            self.configure_notification(qh, size);
         } else if self.surfaces.wifi_modal.layer == *layer {
             self.configure_wifi_modal(qh);
         }

@@ -271,6 +271,9 @@ binds {
     Print      hotkey-overlay-title="Bildschirmfoto oder -video aufnehmen" { spawn "niwoe-ctl" "screenshot" "area"; }
     Ctrl+Print hotkey-overlay-title="Bildschirmfoto des Bildschirms" { spawn "niwoe-ctl" "screenshot" "screen"; }
     Alt+Print  hotkey-overlay-title="Bildschirmfoto eines Fensters" { spawn "niwoe-ctl" "screenshot" "window"; }
+    // Lupe: hält das Bild an und vergrößert es um den Zeiger. Rad, Plus und
+    // Minus ändern die Größe, Esc oder ein Klick beendet sie.
+    Mod+Alt+Plus hotkey-overlay-title="Bildschirmlupe" { spawn "niwoe-screenshot" "--magnify"; }
     Mod+Print  hotkey-overlay-title="Bildschirmfoto mit niri (Notlösung)" { screenshot; }
 
     // Ton, Helligkeit und Medien (gehen auch bei gesperrtem Bildschirm)

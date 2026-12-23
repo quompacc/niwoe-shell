@@ -232,7 +232,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn apply_theme(&mut self, qh: &QueueHandle<Self>, name: String) {
-        let mut theme_manager = niwoe_config::ThemeManager::new();
+        let mut theme_manager = niwoe_config::ThemeManager::new().for_access(self.appearance.access);
         // The old mode's own picture follows the mode; a picture the user
         // chose stays.
         let old_picture = theme_manager

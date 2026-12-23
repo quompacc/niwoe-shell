@@ -172,6 +172,54 @@ impl Palette {
         success: Color::rgb(0x08, 0x57, 0x3b),
     };
 
+    /// The dark mode with **high contrast**, for eyes that need it: white on
+    /// black, muted text nearly white, outlines as strong as controls. Text
+    /// and status reach 7:1 (WCAG AAA), and the glass closes
+    /// ([`crate::glass_alpha`]).
+    pub const DARK_CONTRAST: Palette = Palette {
+        background: Color::rgb(0x00, 0x00, 0x00),
+        surface: Color::rgb(0x08, 0x08, 0x08),
+        surface_alt: Color::rgb(0x1e, 0x1e, 0x1e),
+        accent: Color::rgb(0xa8, 0xce, 0xff),
+        accent_alt: Color::rgb(0x82, 0xb4, 0xf8),
+        text: Color::rgb(0xff, 0xff, 0xff),
+        text_dim: Color::rgb(0xdc, 0xdc, 0xdc),
+        border: Color::rgb(0xa8, 0xa8, 0xa8),
+        error: Color::rgb(0xff, 0xb4, 0xb4),
+        warning: Color::rgb(0xff, 0xd2, 0x80),
+        success: Color::rgb(0x86, 0xf0, 0xbe),
+    };
+
+    /// The light mode with high contrast; see [`Palette::DARK_CONTRAST`].
+    pub const LIGHT_CONTRAST: Palette = Palette {
+        background: Color::rgb(0xff, 0xff, 0xff),
+        surface: Color::rgb(0xff, 0xff, 0xff),
+        surface_alt: Color::rgb(0xec, 0xec, 0xec),
+        accent: Color::rgb(0x08, 0x32, 0x80),
+        accent_alt: Color::rgb(0x06, 0x28, 0x66),
+        text: Color::rgb(0x00, 0x00, 0x00),
+        text_dim: Color::rgb(0x2c, 0x2c, 0x2c),
+        border: Color::rgb(0x54, 0x54, 0x54),
+        error: Color::rgb(0x7a, 0x0c, 0x0c),
+        warning: Color::rgb(0x56, 0x30, 0x00),
+        success: Color::rgb(0x00, 0x42, 0x28),
+    };
+
+    /// The high-contrast counterpart of this palette's mode.
+    pub fn high_contrast(&self) -> Palette {
+        if self.is_light() {
+            Self::LIGHT_CONTRAST
+        } else {
+            Self::DARK_CONTRAST
+        }
+    }
+
+    /// Whether this palette is one of the high-contrast ones: only they
+    /// put plain white and black against each other.
+    pub fn is_high_contrast(&self) -> bool {
+        contrast_ratio(self.text, self.background) > HIGH_CONTRAST_TEXT
+    }
+
     /// The historical Tokyo-Night-Metro palette. No longer a shipped theme;
     /// retained only as a fixture for `niwoe-ui` render tests. Production
     /// defaults come from [`Palette::DARK`].
@@ -244,6 +292,10 @@ pub fn contrast_text(bg: Color) -> Color {
         Palette::TEXT_ON_DARK
     }
 }
+
+/// Text against background above this ratio means high contrast; the normal
+/// modes stay well below, white on black has 21.
+const HIGH_CONTRAST_TEXT: f32 = 20.5;
 
 /// WCAG 2 contrast ratio (1..=21) of two opaque colours.
 pub fn contrast_ratio(a: Color, b: Color) -> f32 {

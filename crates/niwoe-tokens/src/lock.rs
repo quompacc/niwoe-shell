@@ -61,6 +61,9 @@ pub struct LockScreen {
     pub fill_alpha: u8,
     /// The avatar's accent cushion (Hub: `accent_alpha`).
     pub accent_alpha: u8,
+    /// The smallest screen the picture fits on: larger text stops there.
+    pub canvas_min_width: u32,
+    pub canvas_min_height: u32,
 }
 
 impl LockScreen {
@@ -106,6 +109,8 @@ impl LockScreen {
         pill_padding: 14,
         fill_alpha: 15,
         accent_alpha: 51,
+        canvas_min_width: 1024,
+        canvas_min_height: 600,
     };
 
     /// Height of the card's content: user row, field, one line below.

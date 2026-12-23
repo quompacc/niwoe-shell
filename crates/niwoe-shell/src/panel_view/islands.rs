@@ -175,7 +175,8 @@ impl Widget for WorkspaceTab {
         let dim = theme.palette.text_dim;
         let color = match (self.active, self.windows) {
             (true, _) => theme.palette.accent,
-            (false, 0) => Color::rgba(dim.r, dim.g, dim.b, tokens.tab_empty_alpha),
+            // An empty one steps back, except where that costs legibility.
+            (false, 0) if !theme.palette.is_high_contrast() => Color::rgba(dim.r, dim.g, dim.b, tokens.tab_empty_alpha),
             (false, _) => dim,
         };
         paint_text(

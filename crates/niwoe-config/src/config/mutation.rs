@@ -148,6 +148,21 @@ impl NiwoeConfig {
         });
     }
 
+    /// Write (or update) the `high_contrast` key in the [general] section.
+    pub fn save_high_contrast(on: bool) {
+        Self::rewrite_config("high_contrast", |raw| {
+            set_general_key_in_toml(raw, "high_contrast", if on { "true" } else { "false" })
+        });
+    }
+
+    /// Write (or update) the `text_size` key (percent) in the [general]
+    /// section.
+    pub fn save_text_size(percent: u32) {
+        Self::rewrite_config("text_size", |raw| {
+            set_general_key_in_toml(raw, "text_size", &percent.to_string())
+        });
+    }
+
     /// Write (or update) the `language` key in the [general] section; `""`
     /// follows the system's locale.
     pub fn save_language(code: Option<&'static str>) {
