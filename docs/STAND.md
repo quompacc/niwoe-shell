@@ -56,9 +56,15 @@ Zwischenablage (ohne Passwörter), Barrierefreiheit.
   (`packaging/test-greeter-session.sh`); mit ungültiger Datei auch in der VM mit
   greetd gesehen. Der Dienst legt `/var/cache/niwoe-greeter` an, wenn es fehlt
   (im Live-System der Fall).
-- **Sicherer Start, offen:** Voids Notfall-Shell (`emergency_shell`) fragt kein
-  Passwort. root ist gesperrt, `sulogin` hilft also nicht. Der Eingriff trifft
-  jeden Start und muss vorher in der VM geprüft werden.
+- **Kein root ohne Passwort beim Start (0.5.9, noch nicht veröffentlicht):**
+  Stufe 1 zeigt nach einem Fehler ein Menü statt einer root-Shell, das
+  Initramfs eine Meldung, GRUB lässt Einträge nicht mehr ändern
+  (`docs/login-und-boot.md`). In der VM (ext4) gesehen: die Lücke mit 0.5.8,
+  das Update auf 0.5.9 (erneuert Initramfs und Menü selbst), fehlende Platte
+  in der fstab, falsche Root-UUID, `e` und `c` in GRUB auch im Untermenü,
+  Einträge wie von `niwoe-rollback` und os-prober starten frei. Nicht
+  geprüft: echter Snapshot-Eintrag (Btrfs), falsches LUKS-Passwort, echte
+  Hardware.
 - **Flatpak, Vorgabe des Nutzers:** ergänzt, was Void nicht hat. Void bleibt
   erste Wahl; Flathub nur nach Zustimmung im Store und gekennzeichnet.
 
