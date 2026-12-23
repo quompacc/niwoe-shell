@@ -228,7 +228,7 @@ pub(crate) fn sync_appearance(theme: &niwoe_config::ThemeConfig) {
 const FREE_WINDOWS: &str = "\nprefer-no-csd false\n\nwindow-rule {\n    open-floating true\n    \
      default-column-width {}\n    default-window-height {}\n}\n";
 
-/// Windows of the compact layout: edge to edge and square, without shadow.
+/// Windows of the compact layout: square, a few pixels apart, no shadow.
 /// A line inside each window takes the place of the ring around it, which
 /// would lie on its neighbours; its colour tells the active one.
 fn compact_layout(theme: &niwoe_config::ThemeConfig) -> String {
@@ -236,8 +236,9 @@ fn compact_layout(theme: &niwoe_config::ThemeConfig) -> String {
     let quiet = theme.colors.border.to_hex();
     let urgent = theme.colors.warning.to_hex();
     let width = niwoe_tokens::Elevation::EDGE_WIDTH;
+    let gap = niwoe_tokens::Taskbar::DEFAULT.window_gap;
     format!(
-        "layout {{\n    gaps 0\n    focus-ring {{\n        off\n    }}\n    \
+        "layout {{\n    gaps {gap}\n    focus-ring {{\n        off\n    }}\n    \
          border {{\n        on\n        width {width}\n        active-color \"{accent}\"\n        \
          inactive-color \"{quiet}\"\n        urgent-color \"{urgent}\"\n    }}\n    \
          shadow {{\n        off\n    }}\n}}\n\n\
@@ -281,7 +282,7 @@ mod tests {
     }
 
     #[test]
-    fn the_compact_layout_leaves_no_room_between_windows() {
+    fn the_compact_layout_leaves_a_breath_between_windows() {
         let mut manager = niwoe_config::ThemeManager::new();
         manager.set_theme("light").unwrap();
         let kdl = crate::bar_place::with_layout(niwoe_config::DesktopLayout::Compact, || {
@@ -290,7 +291,7 @@ mod tests {
         // niri refuses a file with two.
         assert_eq!(kdl.matches("\nlayout {").count(), 1);
         for part in [
-            "gaps 0",
+            "gaps 4",
             "geometry-corner-radius 0",
             "active-color \"#1d57c2\"",
         ] {

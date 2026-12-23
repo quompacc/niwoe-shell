@@ -72,7 +72,10 @@ grell“); auch das helle Hintergrundbild endet bei 91 % Helligkeit.
 ## Maße
 
 - Abstandsleiter: 4 / 8 / 12 / 16 / 24 / 32 logische Pixel.
-- Leiste 48, Controls mindestens 40, Formularfelder 44.
+- Leiste 44, Knöpfe und Felder 28 bis 32, Suchfeld 40, Zeilen 52, Schalter
+  36 × 20 (Nutzer, 23.12.2026: „wirkt nicht filigran“).
+- Runde Ecken sind echte Kreisbögen, Kanten liegen als ganzer Pixel innen
+  (`paint_edge`), sonst wirken sie weich.
 - Radien 8 / 12 / 14 / 20 / 24 und voll gerundet (Pille) für Inseln, Suchfeld
   und Schnellschalter. Entwurf, wird in Phase 4 festgelegt.
 - Alle Maße sind zentrale Tokens.
@@ -103,15 +106,26 @@ Platz hat. Fehlt das gewählte Thema, nimmt die Shell beim Schreiben erst
 `NIWOE_Breeze`, dann Adwaita (`cursor::installed_or_fallback`). Die helle
 Variante ist wählbar, wechselt aber nicht
 von selbst mit dem Modus.
-- Sans-Größen 12 / 14 / 18 / 28.
+- Sans-Größen 11 / 13 / 16 / 21. Seitentitel und die Ziffern der
+  Arbeitsbereiche in Inter SemiBold (`paint_strong`).
 - Serif nur für große Überschriften. Das UI muss auch ohne Serif vollständig
   lesbar sein.
+
+## Knöpfe
+
+Was man drücken kann, sieht überall gleich aus (`Palette::control`,
+`paint_button_ground`): heller als die Fläche darunter, mit feiner Kante,
+Radius 8. Flächen haben keine solche Kante. Die eine Hauptaktion liegt auf dem
+Akzent, was gerade nicht geht, verliert die Kante. Segmente liegen in einer
+Rille, das gewählte ist daraus gehoben.
 
 ## Kontrast und Fokus
 
 - Text mindestens 4,5:1, große Schrift und wesentliche Grenzen mindestens 3:1,
   gemessen auf der zusammengesetzten Fläche.
 - Dekorative Konturen und notwendige Controlgrenzen sind getrennte Rollen.
+- Das Suchfeld hat immer den Fokus und trägt dafür nur eine feine
+  Akzentlinie.
 - Fokus: zusätzlicher Rahmen von 2 Pixeln mit 4 Pixeln Innenabstand. Auf
   gefülltem Akzent in der kontrastierenden Vordergrundfarbe.
 
@@ -258,6 +272,8 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
   Unschärfe sieht. Farbe haben nur Programmsymbole und der Strich des aktiven
   Programms; Auswahl und offene Knöpfe sind neutral getönt, auch der
   Arbeitsbereich (Nutzer, 23.12.2026: Blau wirkt dort deplatziert).
+- Zwei Arbeitsbereiche sind von Anfang an zu sehen: niri hält immer einen
+  leeren bereit, sonst käme der zweite erst mit dem ersten Fenster.
 - Links Hub und Programme, rechts Arbeitsbereiche, Status und die Uhr in
   zwei Zeilen. Programme nur als Symbol: erst die angehefteten, dann die
   übrigen offenen, ein Knopf je Programm.
@@ -267,7 +283,8 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
 - Linksklick startet oder holt nach vorn und geht durch die Fenster,
   Mittelklick öffnet ein neues, Rechtsklick zeigt Fenster, Anheften und
   Schließen.
-- Fenster ohne Abstand, Rundung und Schatten; ihre Kante liegt innen, 1 px,
+- Fenster 4 px auseinander (`Taskbar::window_gap`), ohne Rundung und
+  Schatten; ihre Kante liegt innen, 1 px,
   im Akzent beim aktiven. Freie Fenster behalten den Schatten.
 - Beim Zeigen steht der Programmname über dem Symbol; angeheftete sortiert
   man durch Ziehen.

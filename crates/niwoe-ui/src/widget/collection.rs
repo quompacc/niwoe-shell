@@ -227,8 +227,8 @@ fn paint_pair(
     );
 }
 
-/// A rounded pill with a label: the page's one main action in the accent,
-/// others in the quiet fill. Disabled pills have no id and no hover.
+/// A button with a label: the page's one main action in the accent, others
+/// in the look of a control. Disabled ones have no id, no rim, no hover.
 pub struct ActionButton {
     pub id: Option<&'static str>,
     pub label: &'static str,
@@ -264,7 +264,7 @@ impl ActionButton {
             .symbol
             .as_ref()
             .map_or(0, |_| Controls::SYMBOL_SIZE as i32 + Spacing::DEFAULT.sm);
-        measure_text(self.label, BODY - 1.0).0 + symbol + S.action_pad * 2
+        measure_text(self.label, BODY).0 + symbol + S.action_pad * 2
     }
 }
 
@@ -285,6 +285,7 @@ impl Widget for ActionButton {
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         let p = theme.palette;
         let i = Interaction::DEFAULT;
+        let skin = p.control();
         let enabled = self.id.is_some();
         let (base, ink) = if self.primary {
             (p.accent, p.on_accent())
@@ -302,19 +303,29 @@ impl Widget for ActionButton {
             )
         } else {
             (
-                Color {
-                    a: H.selected_alpha,
-                    ..p.text
+                match state {
+                    WidgetState::Hovered => skin.hover,
+                    WidgetState::Pressed => skin.pressed,
+                    WidgetState::Idle => skin.rest,
                 },
                 p.text,
             )
         };
-        let color = match (enabled, state) {
-            (true, WidgetState::Hovered) => i.hover(base),
-            (true, WidgetState::Pressed) => i.pressed(base),
-            _ => base,
-        };
-        fill(canvas, area, color, area.height / 2);
+        let radius = theme.radius.md;
+        if !enabled {
+            // Nothing to press: no rim either.
+            fill(canvas, area, skin.groove, radius);
+        } else if self.link {
+            fill(canvas, area, base, radius);
+        } else {
+            let (ground, rim) = match (self.primary, state) {
+                (true, WidgetState::Hovered) => (i.hover(base), skin.main_rim),
+                (true, WidgetState::Pressed) => (i.pressed(base), skin.main_rim),
+                (true, WidgetState::Idle) => (base, skin.main_rim),
+                (false, _) => (base, skin.rim),
+            };
+            crate::effect::paint_button_ground(canvas, area, radius, ground, rim);
+        }
         let ink = if enabled { ink } else { p.text_dim };
         let mut x = area.x + S.action_pad;
         if let Some(symbol) = &self.symbol {
@@ -331,7 +342,7 @@ impl Widget for ActionButton {
             );
             x += side + Spacing::DEFAULT.sm;
         }
-        text_in(canvas, self.label, x, area, BODY - 1.0, ink);
+        text_in(canvas, self.label, x, area, BODY, ink);
     }
 }
 

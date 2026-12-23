@@ -126,6 +126,51 @@ fn freetype_font() -> &'static Mutex<Option<FreeTypeFont>> {
     FREETYPE_FONT.get_or_init(|| Mutex::new(FreeTypeFont::from_static_bytes(UI_FONT_DATA)))
 }
 
+/// The heavier cut of the UI face, for titles and small figures. Without
+/// one they are drawn in the UI face.
+static STRONG_FONT: Mutex<Option<FreeTypeFont>> = Mutex::new(None);
+
+/// Set the heavier cut; `None` or bytes that do not parse remove it.
+pub fn set_strong_font(bytes: Option<Vec<u8>>) {
+    if let Ok(mut strong) = STRONG_FONT.lock() {
+        *strong = bytes.and_then(FreeTypeFont::from_bytes);
+    }
+}
+
+/// [`measure_text`] for text drawn by [`paint_strong`].
+pub fn measure_strong(text: &str, size_px: f32) -> (i32, i32) {
+    let scale = crate::scale::current();
+    let measured = STRONG_FONT
+        .lock()
+        .ok()
+        .and_then(|mut face| face.as_mut()?.measure_text(text, size_px * scale.factor()));
+    match measured {
+        Some((width, height)) => (scale.logical_ceil(width), scale.logical_round(height)),
+        None => measure_text(text, size_px),
+    }
+}
+
+/// [`paint_text`] in the heavier cut.
+pub fn paint_strong(
+    canvas: &mut PixmapMut<'_>,
+    text: &str,
+    x: i32,
+    baseline: i32,
+    size_px: f32,
+    color: Color,
+) {
+    let scale = crate::scale::current();
+    let drawn = STRONG_FONT.lock().is_ok_and(|mut face| {
+        face.as_mut().is_some_and(|font| {
+            let at = (scale.px(x), scale.px(baseline));
+            paint_with_face(canvas, font, text, at, size_px * scale.factor(), color)
+        })
+    });
+    if !drawn {
+        paint_text(canvas, text, x, baseline, size_px, color);
+    }
+}
+
 /// Run `f` with the active UI face (FreeType). `None` if there is none.
 pub fn with_ui_face<R>(f: impl FnOnce(&mut FreeTypeFont) -> R) -> Option<R> {
     let mut guard = freetype_font().lock().ok()?;
@@ -296,7 +341,18 @@ fn paint_text_freetype(
     let Some(font) = guard.as_mut() else {
         return false;
     };
+    paint_with_face(canvas, font, text, (x, baseline), size_px, color)
+}
 
+/// Draw with `font` in physical pixels; false when it cannot.
+fn paint_with_face(
+    canvas: &mut PixmapMut<'_>,
+    font: &mut FreeTypeFont,
+    text: &str,
+    (x, baseline): (i32, i32),
+    size_px: f32,
+    color: Color,
+) -> bool {
     let canvas_w = canvas.width() as i32;
     let canvas_h = canvas.height() as i32;
     let stride = canvas_w as usize * 4;

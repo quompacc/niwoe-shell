@@ -3,7 +3,10 @@ use niwoe_i18n::t;
 use niwoe_tokens::{Brand, BrandColors, Interaction, Panel as PanelTokens, Typography};
 use niwoe_ui::{
     compute_layout,
-    effect::{measure_text, paint_fill, paint_icon, paint_text, rounded_rect_path},
+    effect::{
+        measure_strong, measure_text, paint_fill, paint_icon, paint_strong, paint_text,
+        rounded_rect_path,
+    },
     paint::{LayoutNode, Rect},
     render,
     style::Color,
@@ -59,6 +62,11 @@ const ISLAND_TOP: i32 = PANEL_TOP_SHADOW as i32;
 const DIVIDER_W: i32 = niwoe_ui::style::Spacing::DEFAULT.md + 1;
 
 const FONT_SIZE: f32 = Typography::DEFAULT.caption_size as f32;
+/// The figure of a workspace, in the heavier cut.
+const TAB_SIZE: f32 = Typography::DEFAULT.body_size as f32;
+/// Tabs shown from the start: niri always keeps one empty workspace after
+/// the used ones, so the second would else appear with the first window.
+const MIN_TABS: usize = 2;
 const ACCENT_LINE_H: i32 = niwoe_tokens::Controls::FOCUS_WIDTH;
 
 #[path = "panel_view/status_symbols.rs"]

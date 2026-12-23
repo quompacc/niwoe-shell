@@ -156,7 +156,7 @@ impl WorkspaceTab {
     }
 
     fn slot_width(workspace: u8, icon: bool) -> i32 {
-        let (number, _) = measure_text(Self::number(workspace), FONT_SIZE);
+        let (number, _) = measure_strong(Self::number(workspace), TAB_SIZE);
         PanelTokens::DEFAULT.tab_width(number, icon)
     }
 }
@@ -183,8 +183,11 @@ impl Widget for WorkspaceTab {
         paint_button_state(area, canvas, theme, state, self.active);
         let tokens = PanelTokens::DEFAULT;
         let number = Self::number(self.workspace);
-        let (number_w, number_h) = measure_text(number, FONT_SIZE);
-        let content = tokens.tab_width(number_w, self.icon.is_some()) - 2 * tokens.tab_padding;
+        let (number_w, number_h) = measure_strong(number, TAB_SIZE);
+        // What is drawn, not the tab's least width: else a single figure
+        // sits left of the middle.
+        let icon_w = self.icon.as_ref().map_or(0, |_| tokens.tab_gap + tokens.tab_icon_size);
+        let content = number_w + icon_w;
         let x = area.x + (area.width - content) / 2;
         let dim = theme.palette.text_dim;
         let color = match (self.active, self.windows) {
@@ -192,14 +195,14 @@ impl Widget for WorkspaceTab {
             (true, _) => theme.palette.accent,
             // An empty one steps back, except where that costs legibility.
             (false, 0) if !theme.palette.is_high_contrast() => Color::rgba(dim.r, dim.g, dim.b, tokens.tab_empty_alpha),
-            (false, _) => dim,
+            (false, _) => theme.palette.text,
         };
-        paint_text(
+        paint_strong(
             canvas,
             number,
             x,
             area.y + (area.height + number_h) / 2,
-            FONT_SIZE,
+            TAB_SIZE,
             color,
         );
         if let Some(icon) = &self.icon {

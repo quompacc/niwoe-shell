@@ -7,13 +7,10 @@
 //! The picture arrives decoded and scaled (`notifications::preview`);
 //! painting only copies it.
 
-use niwoe_tokens::{Notifications as Tokens, Typography};
+use niwoe_tokens::{Notifications as Tokens, Radius, Typography};
 use niwoe_ui::{
-    effect::{
-        measure_text, paint_fill, paint_focus, paint_text, rounded_rect_path, truncate_to_fit,
-    },
+    effect::{measure_text, paint_focus, paint_text, rounded_rect_path, truncate_to_fit},
     paint::Rect,
-    style::Color,
     Theme,
 };
 use tiny_skia::{FillRule, FilterQuality, Paint, Pattern, PixmapMut, SpreadMode, Transform};
@@ -124,15 +121,14 @@ pub(crate) fn paint_actions(
             width: natural.min(share).max(T.action_height),
             height: T.action_height,
         };
-        let (fill, text) = if index == 0 {
-            (p.accent, niwoe_tokens::contrast_text(p.accent))
+        let skin = p.control();
+        let (ground, rim, text) = if index == 0 {
+            (p.accent, skin.main_rim, p.on_accent())
         } else {
-            let t = p.text;
-            (Color::rgba(t.r, t.g, t.b, T.entry_fill_alpha * 2), p.text)
+            (skin.rest, skin.rim, p.text)
         };
-        if let Some(path) = rounded_rect_path(button, button.height / 2) {
-            paint_fill(canvas, &path, fill);
-        }
+        let radius = Radius::DEFAULT.md;
+        niwoe_ui::paint_button_ground(canvas, button, radius, ground, rim);
         let label = truncate_to_fit(&action.label, button.width - 2 * T.action_padding, LABEL);
         let (label_w, label_h) = measure_text(&label, LABEL);
         paint_text(
@@ -144,7 +140,7 @@ pub(crate) fn paint_actions(
             text,
         );
         if focus == Some(index) {
-            paint_focus(canvas, button, p.border_focus(), button.height / 2);
+            paint_focus(canvas, button, p.border_focus(), radius);
         }
         hits.push((
             crate::Rect {

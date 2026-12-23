@@ -3,7 +3,7 @@
 //! folder below, the hints while searching, and the context menu of a
 //! folder (its bookmark).
 
-use niwoe_i18n::{mark, t, tr};
+use niwoe_i18n::{t, tr};
 use niwoe_scene::draw::{line_height, rounded, stroke, symbol, text};
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, FileDialog, Palette};
@@ -16,23 +16,9 @@ use super::layout::{Rect, Target};
 use super::paint::{self, round_fill, state_fill, text_fit};
 use super::render_save::field_text;
 use super::search::{here_label, HOME_SCOPE};
-use crate::files::browser::View;
 use crate::files::Entry;
 
 const D: FileDialog = FileDialog::DEFAULT;
-
-type Hint = (&'static [&'static str], &'static str);
-const SEARCH_HINTS: [Hint; 4] = [
-    (&["↓"], mark!("To the first result")),
-    (&["Enter"], mark!("Open")),
-    (&["Alt", "Enter"], mark!("Show folder")),
-    (&["Esc"], mark!("Clear search")),
-];
-const RECENT_HINTS: [Hint; 3] = [
-    (&["Enter"], mark!("Open")),
-    (&["Alt", "Enter"], mark!("Show folder")),
-    (&["Esc"], mark!("Cancel")),
-];
 
 /// The field in the toolbar ("In „X“ suchen").
 pub fn field(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
@@ -132,17 +118,6 @@ pub fn scope(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
         top,
         p.text_dim,
     );
-}
-
-/// The search's or the recent files' hints; false when neither shows.
-pub fn hints(out: &mut PixmapMut, p: Palette, dialog: &Dialog) -> bool {
-    let r = dialog.layout.hints;
-    match dialog.browser.view {
-        View::Search { .. } => paint::hints(out, p, r, &SEARCH_HINTS),
-        View::Recent => paint::hints(out, p, r, &RECENT_HINTS),
-        View::Folder => return false,
-    }
-    true
 }
 
 /// A row's name and, for hits and recent files, its folder below. `cut`

@@ -10,7 +10,7 @@ use niwoe_ui::{
 };
 use tiny_skia::PixmapMut;
 
-use crate::glass_kit::{draw_symbol, fill, section_label, text_at, Ink};
+use crate::glass_kit::{draw_symbol, fill, outline, section_label, text_at, Ink};
 use crate::hub_view::draw_app_icon;
 use crate::launcher::DesktopApp;
 use crate::panel::PinnedApp;
@@ -251,7 +251,14 @@ pub(crate) fn draw(pm: &mut PixmapMut<'_>, size: (u32, u32), input: &Input<'_>, 
         symbol_row(pm, row, file_symbol(&file.name), &file.name, at, ink);
     }
 
-    fill(pm, l.store, ink.fill, 0);
+    fill(pm, l.store, ink.control, 0);
+    outline(
+        pm,
+        l.store,
+        ink.rim,
+        0,
+        niwoe_tokens::Controls::BORDER as f32,
+    );
     let store = t!("Store: find new apps");
     symbol_row(
         pm,

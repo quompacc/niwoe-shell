@@ -17,7 +17,6 @@ use super::paint::{self, round_fill, state_fill, text_fit};
 use super::render::{round_button, Frame};
 
 const D: FileDialog = FileDialog::DEFAULT;
-const HINTS: [(&[&str], &str); 2] = [(&["↑", "↓"], mark!("Select")), (&["Enter"], OPEN)];
 const AFTER_INSTALL: &str = mark!("The file opens by itself after the installation.");
 
 /// Two lines (name, note) beside a mark, centred in `r` from `x`.
@@ -305,10 +304,7 @@ pub fn draw(
         0.0,
         FileDialog::selected(p),
     );
-    let hints = Rect::new(pad, line.y, c.cancel.x - pad * 2.0, line.h);
-    if any {
-        paint::hints(out, p, hints, &HINTS);
-    } else {
+    if !any {
         let top = line.middle() - line_height(D.small_size) / 2.0;
         text_fit(
             out,
@@ -316,7 +312,7 @@ pub fn draw(
             D.small_size,
             pad,
             top,
-            hints.w,
+            c.cancel.x - pad * 2.0,
             p.text_dim,
         );
     }

@@ -26,12 +26,13 @@ pub use dominant_color::dominant_color;
 pub use fill::paint_fill;
 pub use image_cover::{image_cover_transform, paint_image_cover};
 pub use metro_surface::paint_metro_surface;
-pub use radius::rounded_rect_path;
+pub use radius::{paint_button_ground, paint_edge, rounded_rect_path};
 pub use shadow::{composite_card_onto_surface, draw_soft_shadow, draw_soft_shadow_px};
 pub use symbol::{symbol_icon, Symbol};
 pub use text::{
-    blend_text_sample, clear_ui_font, font_supports_text, measure_text, paint_text, set_ui_font,
-    truncate_to_fit, ui_font, ui_line_metrics, with_ui_face, TextInk,
+    blend_text_sample, clear_ui_font, font_supports_text, measure_strong, measure_text,
+    paint_strong, paint_text, set_strong_font, set_ui_font, truncate_to_fit, ui_font,
+    ui_line_metrics, with_ui_face, TextInk,
 };
 pub use text_roles::{
     paint_focus, paint_text_pair, paint_title_pair, text_pair_layout, TextPairLayout,

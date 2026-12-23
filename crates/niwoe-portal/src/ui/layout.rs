@@ -1,7 +1,7 @@
 //! Where the parts of the dialog are (draft "NIWOE Dateidialog", boards
 //! 01 and 02): the sidebar on the left; on the right the title with the
 //! close button, the toolbar (back, forward, path bar, list/grid), the
-//! card with the files and the facts beside it, the key hints and the
+//! card with the files and the facts beside it and the
 //! footer (filter, hidden files, Abbrechen, Öffnen). Pure geometry.
 
 use niwoe_tokens::FileDialog;
@@ -121,7 +121,6 @@ pub struct Layout {
     pub card: Rect,
     /// The facts beside the card (empty when the window is narrow).
     pub facts: Rect,
-    pub hints: Rect,
     pub footer: Rect,
 }
 
@@ -202,10 +201,8 @@ impl Layout {
         };
         let footer_h = D.footer_height as f32;
         let footer = Rect::new(side, h - footer_h, w - side, footer_h);
-        let hints_h = D.hints_height as f32;
-        let hints = Rect::new(x0, footer.y - hints_h, x1 - x0, hints_h);
         let top = tool_y + tool + D.content_gap as f32;
-        let card_h = hints.y - top;
+        let card_h = footer.y - D.content_gap as f32 - top;
         let facts_w = D.facts_width as f32;
         let roomy = x1 - x0 > facts_w * 3.0;
         let (card, facts) = if roomy {
@@ -234,7 +231,6 @@ impl Layout {
             grid,
             card,
             facts,
-            hints,
             footer,
         }
     }
@@ -304,7 +300,7 @@ mod tests {
         assert!(l.card.y > l.path.bottom());
         assert_eq!(l.facts.w, D.facts_width as f32);
         assert!(l.card.right() < l.facts.x);
-        assert!(l.hints.bottom() <= l.footer.y);
+        assert!(l.card.bottom() < l.footer.y);
         assert_eq!(l.footer.bottom(), 820.0);
         let f = l.footer(160.0, 120.0, 100.0);
         assert!(f.filter.right() < f.toggle.x);

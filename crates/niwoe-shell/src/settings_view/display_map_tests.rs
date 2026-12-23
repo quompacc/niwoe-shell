@@ -77,7 +77,7 @@ fn the_picture_and_every_control_fit_also_during_a_preview() {
                 for id in ids {
                     let area =
                         area(&found, id).unwrap_or_else(|| panic!("{id} {size:?} {trial:?}"));
-                    assert!(area.width > 40 && area.height >= 32, "{id}: {area:?}");
+                    assert!(area.width > 40 && area.height >= 26, "{id}: {area:?}");
                     assert!(crate::widget_action::action_for_id(id).is_some(), "{id}");
                 }
             }

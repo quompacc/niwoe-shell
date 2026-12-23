@@ -3,6 +3,17 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Feinschliff (23.12.2026)
+
+Vom Nutzer gewünscht, selbstständig umgesetzt, **noch nicht veröffentlicht**
+(Regeln in `docs/DESIGN.md`, „Knöpfe“ und „Maße“): kleinere Schrift, feinere
+Schalter, ein gemeinsames Aussehen für alle Knöpfe, echte Kreisbögen. Im
+Dateidialog sind die Reihe der Tasten und die erklärenden Sätze weg; unter der
+Liste steht nur noch etwas, wenn es etwas zu sagen gibt. Kompakt: 4 px
+zwischen den Fenstern, von Anfang an zwei Arbeitsbereiche, Ziffern kräftiger
+und in der Mitte. Offen: Programme anderer Hersteller schreiben weiter in
+Inter 11 pt.
+
 ## Zwischenablage in den eigenen Eingabefeldern (23.12.2026)
 
 Der Nutzer fand: Im Dateidialog ging weder Strg+C noch Strg+V. **Behoben in

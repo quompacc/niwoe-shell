@@ -62,11 +62,11 @@ pub struct Hub {
 impl Hub {
     pub const DEFAULT: Hub = Hub {
         width: 880,
-        height: 568,
+        height: 556,
         top_gap: 16,
         padding: 28,
         section_gap: 24,
-        search_height: 48,
+        search_height: 40,
         label_height: 16,
         label_gap: 12,
         column_gap: 28,
@@ -88,11 +88,11 @@ impl Hub {
         store_card_height: 72,
         store_cushion_size: 44,
         chip_columns: 6,
-        chip_height: 44,
+        chip_height: 40,
         device_columns: 5,
         device_height: 88,
         device_padding: 16,
-        result_height: 52,
+        result_height: 48,
         group_gap: 18,
         group_label_gap: 6,
         hint_height: 16,
@@ -189,12 +189,12 @@ mod tests {
     #[test]
     fn small_cards_draw_at_design_size() {
         let hub = Hub::DEFAULT;
-        assert_eq!(hub.canvas_size(880, 568), (880, 568));
-        assert_eq!(hub.canvas_size(440, 284), (880, 568));
-        let (w, h) = hub.canvas_size(700, 568);
+        assert_eq!(hub.canvas_size(880, 556), (880, 556));
+        assert_eq!(hub.canvas_size(440, 278), (880, 556));
+        let (w, h) = hub.canvas_size(700, 556);
         assert_eq!(w, 880);
-        assert!(h >= 568);
-        for (w, h) in [(1, 568), (880, 1), (1, 1)] {
+        assert!(h >= 556);
+        for (w, h) in [(1, 556), (880, 1), (1, 1)] {
             let (cw, ch) = hub.canvas_size(w, h);
             assert!(cw <= hub.width as u32 * 2 && ch <= hub.height as u32 * 2);
         }

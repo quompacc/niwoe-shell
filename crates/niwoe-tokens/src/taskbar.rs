@@ -28,6 +28,9 @@ pub struct Taskbar {
     pub hint_max_width: i32,
     /// The pointer moves this far before a press becomes a drag.
     pub drag_threshold: i32,
+    /// Between windows side by side and around them: a breath, so each is
+    /// told from the next.
+    pub window_gap: i32,
     /// Between free windows that would open exactly on each other.
     pub cascade: i32,
     /// Design cover of the bar's glass. Thinner than the cards': the bar
@@ -52,6 +55,7 @@ impl Taskbar {
         hint_padding: 12,
         hint_max_width: 320,
         drag_threshold: 8,
+        window_gap: 4,
         cascade: 32,
         glass_dark: 112,
         glass_light: 84,

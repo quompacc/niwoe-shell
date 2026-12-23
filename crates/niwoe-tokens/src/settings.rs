@@ -66,11 +66,11 @@ impl Settings {
     pub const DEFAULT: Settings = Settings {
         // Round 6 draft: "‹ Hub" and the search pill (the Hub's), then the
         // place and the title.
-        header_height: 156,
-        heading_height: 32,
+        header_height: 136,
+        heading_height: 28,
         header_pad: 28,
-        header_gap: 16,
-        back_width: 84,
+        header_gap: 14,
+        back_width: 78,
         search_width: 336,
         search_height: crate::Hub::DEFAULT.search_height,
         sidebar_width: 224,
@@ -78,7 +78,7 @@ impl Settings {
         sidebar_content_pad: 16,
         sidebar_back_height: 32,
         sidebar_brand_height: 48,
-        content_pad: 32,
+        content_pad: 28,
         group_pad: 24,
         group_gap: 16,
         group_heading_height: 40,

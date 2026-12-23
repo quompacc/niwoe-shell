@@ -36,7 +36,7 @@ impl Controls {
     pub const FOCUS_WIDTH: i32 = 2;
     pub const FOCUS_INSET: i32 = 4;
     pub const TRACK_HEIGHT: i32 = 4;
-    pub const THUMB_SIZE: i32 = 16;
+    pub const THUMB_SIZE: i32 = 14;
     pub const CARD_HEIGHT: i32 = 72;
     /// Existing icon footer geometry; retained while the panel/launcher layout
     /// is migrated in later phases.

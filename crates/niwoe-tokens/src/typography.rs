@@ -16,10 +16,10 @@ pub struct Typography {
 
 impl Typography {
     pub const DEFAULT: Typography = Typography {
-        caption_size: 12,
-        body_size: 14,
-        title_size: 18,
-        display_size: 28,
+        caption_size: 11,
+        body_size: 13,
+        title_size: 16,
+        display_size: 21,
         regular_weight: 400,
         medium_weight: 500,
         strong_weight: 600,

@@ -117,7 +117,7 @@ impl Panel {
         tab_min_width: 32,
         session_dot_size: 8,
         tab_icon_size: 16,
-        tab_empty_alpha: 140,
+        tab_empty_alpha: 170,
         title_max_width: 320,
         island_highlight_alpha: 20,
     };
@@ -410,7 +410,7 @@ impl QuickSettings {
             label_height: 16,
             label_gap: 12,
             slider_row_height: 44,
-            slider_height: 6,
+            slider_height: 4,
             slider_thumb_size: crate::Controls::THUMB_SIZE,
             tile_height: 64,
             tile_gap: 8,
@@ -539,7 +539,7 @@ mod tests {
         assert_eq!(Settings::DEFAULT.sidebar_content_pad, 16);
         assert_eq!(Settings::DEFAULT.sidebar_back_height, 32);
         assert_eq!(Settings::DEFAULT.sidebar_brand_height, 48);
-        assert_eq!(Settings::DEFAULT.heading_height, 32);
+        assert_eq!(Settings::DEFAULT.heading_height, 28);
         assert_eq!(Settings::DEFAULT.sidebar_row_inset, 8);
         assert_eq!(Settings::DEFAULT.display_identity_height, 112);
         assert_eq!(Settings::DEFAULT.display_control_height, 64);
@@ -552,7 +552,7 @@ mod tests {
         assert_eq!(Mask::DEFAULT.dim_alpha, 160);
         assert_eq!(QuickSettings::DEFAULT.width, 380);
         assert_eq!(QuickSettings::DEFAULT.height, 580);
-        assert_eq!(QuickSettings::DEFAULT.slider_thumb_size, 16);
+        assert_eq!(QuickSettings::DEFAULT.slider_thumb_size, 14);
     }
 
     #[test]

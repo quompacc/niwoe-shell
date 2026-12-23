@@ -3,13 +3,14 @@
 
 use std::borrow::Cow;
 
-use niwoe_tokens::{Color, Controls, Form, Interaction, Typography};
+use niwoe_tokens::{Color, Control, Controls, Form, Interaction, Typography};
 use tiny_skia::PixmapMut;
 
 use super::form_list::ListOption;
 use super::Widget;
 use crate::effect::{
-    measure_text, paint_border, paint_fill, paint_icon, paint_text, rounded_rect_path,
+    measure_text, paint_button_ground, paint_edge, paint_fill, paint_icon, paint_text,
+    rounded_rect_path,
 };
 use crate::effect::{paint_text_pair, truncate_to_fit, ui_line_metrics};
 use crate::{ui_length, FlexDirection, Position, Rect, TaffyRect, Theme, UiSize};
@@ -54,6 +55,15 @@ pub(super) fn under_pointer(base: Color, state: WidgetState) -> Color {
     }
 }
 
+/// The fill of a control in `state`.
+pub(super) fn control_fill(skin: Control, state: WidgetState) -> Color {
+    match state {
+        WidgetState::Idle => skin.rest,
+        WidgetState::Hovered => skin.hover,
+        WidgetState::Pressed => skin.pressed,
+    }
+}
+
 /// One line, centred between top and bottom; `align` 0.0 starts at the
 /// left edge, 0.5 centres, 1.0 ends at the right one.
 pub(super) fn line(canvas: &mut PixmapMut<'_>, text: &str, area: Rect, align: f32, color: Color) {
@@ -91,12 +101,12 @@ impl Widget for Switch {
         let (track, knob) = if self.on {
             (p.accent, p.on_accent())
         } else {
-            (p.surface_raised(), p.text_dim)
+            (p.control().groove, p.text_dim)
         };
         let round = area.height / 2;
         fill(canvas, area, under_pointer(track, state), round);
-        if let Some(path) = rounded_rect_path(area, round).filter(|_| !self.on) {
-            paint_border(canvas, &path, p.border_control(), Controls::BORDER as f32);
+        if !self.on {
+            paint_edge(canvas, area, round, p.text_dim, Controls::BORDER as f32);
         }
         let side = area.height - F.switch_inset * 2;
         let knob_area = Rect {
@@ -167,7 +177,7 @@ impl Widget for Segments {
         fill(
             canvas,
             area,
-            theme.palette.surface_raised(),
+            theme.palette.control().groove,
             theme.radius.md,
         );
     }
@@ -190,12 +200,9 @@ impl Widget for Segment {
         let p = theme.palette;
         let radius = theme.radius.md - F.segments_inset;
         if self.selected {
-            let base = Interaction::DEFAULT.selected_tint(p.surface_raised());
-            fill(canvas, area, under_pointer(base, state), radius);
-            // Not by the tint alone.
-            if let Some(path) = rounded_rect_path(area, radius) {
-                paint_border(canvas, &path, p.accent, Controls::BORDER as f32);
-            }
+            // Raised out of the groove, so not told by the tint alone.
+            let skin = p.control();
+            paint_button_ground(canvas, area, radius, control_fill(skin, state), skin.rim);
         } else if state != WidgetState::Idle {
             fill(
                 canvas,
@@ -228,17 +235,14 @@ impl Widget for FormButton {
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         let p = theme.palette;
-        let (base, ink) = match (self.id, self.primary) {
-            (None, _) => (p.surface_raised(), p.text_disabled()),
-            (_, true) => (p.accent, p.on_accent()),
-            (_, false) => (p.surface_raised(), p.text),
+        let skin = p.control();
+        let (ground, rim, ink) = match (self.id, self.primary) {
+            // Nothing to press: no rim either.
+            (None, _) => (skin.groove, skin.groove, p.text_disabled()),
+            (_, true) => (under_pointer(p.accent, state), skin.main_rim, p.on_accent()),
+            (_, false) => (control_fill(skin, state), skin.rim, p.text),
         };
-        let state = if self.id.is_some() {
-            state
-        } else {
-            WidgetState::Idle
-        };
-        fill(canvas, area, under_pointer(base, state), theme.radius.md);
+        paint_button_ground(canvas, area, theme.radius.md, ground, rim);
         line(canvas, &self.label, area, 0.5, ink);
     }
 }
@@ -534,8 +538,14 @@ impl Widget for FormCard {
         };
         if let Some(path) = rounded_rect_path(card, theme.radius.lg) {
             paint_fill(canvas, &path, p.surface_alt);
-            paint_border(canvas, &path, p.border, Controls::BORDER as f32);
         }
+        paint_edge(
+            canvas,
+            card,
+            theme.radius.lg,
+            p.border,
+            Controls::BORDER as f32,
+        );
     }
 
     fn children(&self) -> &[Box<dyn Widget>] {

@@ -3,9 +3,9 @@
 use niwoe_tokens::{Controls, Form, Interaction};
 use tiny_skia::PixmapMut;
 
-use super::form::{fill, line, sized, under_pointer};
+use super::form::{control_fill, fill, line, sized, under_pointer};
 use super::Widget;
-use crate::effect::{paint_icon, symbol_icon, truncate_to_fit, Symbol};
+use crate::effect::{paint_button_ground, paint_icon, symbol_icon, truncate_to_fit, Symbol};
 use crate::{Rect, Theme, WidgetState, WidgetStyle};
 
 const F: Form = Form::DEFAULT;
@@ -55,8 +55,9 @@ impl Widget for DropDown {
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         let p = theme.palette;
-        let ground = under_pointer(p.surface_raised(), state);
-        fill(canvas, area, ground, theme.radius.md);
+        let skin = p.control();
+        let ground = control_fill(skin, state);
+        paint_button_ground(canvas, area, theme.radius.md, ground, skin.rim);
         let text = Rect {
             x: area.x + F.list_pad,
             ..area

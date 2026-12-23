@@ -107,6 +107,6 @@ impl Widget for Scrollbar {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _: WidgetState) {
-        fill(canvas, area, theme.palette.border_control(), area.width / 2);
+        fill(canvas, area, theme.palette.control().rim, area.width / 2);
     }
 }

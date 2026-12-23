@@ -14,6 +14,7 @@ pub mod auth_dialog;
 pub mod brand;
 pub mod chrome;
 pub mod color;
+pub mod control;
 pub mod control_center;
 pub mod elevation;
 pub mod file_dialog;
@@ -46,6 +47,7 @@ pub use chrome::{
     WorkspaceSwitcher,
 };
 pub use color::{contrast_ratio, contrast_text, relative_luminance, Color, Palette};
+pub use control::Control;
 pub use control_center::ControlCenter;
 pub use elevation::Elevation;
 pub use file_dialog::FileDialog;

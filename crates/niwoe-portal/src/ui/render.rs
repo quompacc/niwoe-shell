@@ -1,9 +1,9 @@
 //! Drawing one dialog window into its shared-memory buffer (draft "NIWOE
 //! Dateidialog", boards 01 and 02): the glass, the sidebar, the title
 //! with the close button, the toolbar, the card with the files (see
-//! `render_files.rs`), the key hints and the footer. Pure, no Wayland.
+//! `render_files.rs`) and the footer. Pure, no Wayland.
 
-use niwoe_i18n::{mark, tr};
+use niwoe_i18n::tr;
 use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, with_alpha};
 use niwoe_scene::Style;
 use niwoe_tokens::{Controls, FileDialog};
@@ -22,22 +22,6 @@ use super::render_search;
 use super::sidebar::{self, Look};
 
 const D: FileDialog = FileDialog::DEFAULT;
-
-/// Hints under the list and under the grid (draft boards 01 and 02).
-const LIST_HINTS: [(&[&str], &str); 4] = [
-    (&[mark!("Space")], mark!("Preview")),
-    (&[mark!("Ctrl"), "L"], mark!("Type a location")),
-    (&[mark!("Ctrl"), "H"], mark!("Hidden files##hint")),
-    (&["Esc"], mark!("Cancel")),
-];
-const MANY_HINT: (&[&str], &str) = (&[mark!("Ctrl"), mark!("Click")], mark!("Select several"));
-const GRID_HINTS: [(&[&str], &str); 5] = [
-    (&[mark!("Space")], mark!("Preview")),
-    (&[mark!("Arrows")], mark!("Move")),
-    (&["Enter"], mark!("Open")),
-    (&[mark!("Ctrl"), "1"], mark!("List")),
-    (&[mark!("Ctrl"), "2"], mark!("Grid")),
-];
 
 /// What a frame needs besides the dialog.
 pub struct Frame<'a> {
@@ -140,24 +124,6 @@ pub fn render(
         render_files::scrollbar(out, dialog, style);
     }
 
-    // Key hints.
-    match dialog.mode {
-        _ if render_save::hints(out, p, dialog) => {}
-        _ if render_search::hints(out, p, dialog) => {}
-        Mode::List if dialog.browser.multiple => {
-            let hints = [
-                LIST_HINTS[0],
-                MANY_HINT,
-                LIST_HINTS[1],
-                LIST_HINTS[2],
-                LIST_HINTS[3],
-            ];
-            paint::hints(out, p, l.hints, &hints);
-        }
-        Mode::List => paint::hints(out, p, l.hints, &LIST_HINTS),
-        Mode::Grid => paint::hints(out, p, l.hints, &GRID_HINTS),
-    }
-
     footer(out, dialog, style);
     if dialog.menu.is_some() {
         menu(out, dialog, style);
@@ -197,9 +163,12 @@ pub(super) fn round_button(
     };
     let hover = enabled && dialog.hover == target;
     let pressed = enabled && dialog.pressed == target;
-    let back = state_fill(p, false, hover, pressed).or((!quiet).then(|| FileDialog::fill(p)));
-    if let Some(color) = back {
-        round_fill(out, r, r.w / 2.0, color);
+    if quiet || !enabled {
+        if let Some(color) = state_fill(p, false, hover, pressed) {
+            round_fill(out, r, r.w / 2.0, color);
+        }
+    } else {
+        paint::button_ground(out, p, r, r.w / 2.0, (hover, pressed));
     }
     let ink = if !enabled {
         with_alpha(p.text_dim, p.text_dim.a / 2)
@@ -329,14 +298,9 @@ fn footer(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     }
     if f.filter.w > 0.0 {
         let r = f.filter;
-        let back = state_fill(
-            p,
-            dialog.menu.is_some(),
-            dialog.hover == Target::Filter,
-            dialog.pressed == Target::Filter,
-        )
-        .unwrap_or(FileDialog::fill(p));
-        round_fill(out, r, r.h / 2.0, back);
+        let hover = dialog.menu.is_some() || dialog.hover == Target::Filter;
+        let state = (hover, dialog.pressed == Target::Filter);
+        paint::button_ground(out, p, r, D.nav_radius as f32, state);
         let pad = D.button_pad as f32;
         let icon = D.crumb_icon;
         symbol(

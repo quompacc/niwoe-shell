@@ -170,7 +170,9 @@ fn workspace_tabs(
     // Fixed pages in niri order; the active pill always shows, the rest are
     // reachable through the overflow control.
     let widest = WorkspaceTab::slot_width(niwoe_config::MAX_WORKSPACES as u8, true);
-    let total = workspaces.len().clamp(1, niwoe_config::MAX_WORKSPACES);
+    let total = workspaces
+        .len()
+        .clamp(MIN_TABS, niwoe_config::MAX_WORKSPACES);
     let room = room.max(0);
     let capacity = if total as i32 * widest <= room {
         total

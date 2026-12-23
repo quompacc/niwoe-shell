@@ -5,7 +5,8 @@ use niwoe_i18n::t;
 use niwoe_tokens::{Hub, Typography};
 use niwoe_ui::{
     effect::{
-        paint_border, paint_fill, paint_icon, paint_text, rounded_rect_path, symbol_icon, Symbol,
+        paint_edge, paint_fill, paint_icon, paint_strong, paint_text, rounded_rect_path,
+        symbol_icon, Symbol,
     },
     paint::Rect,
     style::Color,
@@ -24,6 +25,9 @@ pub(crate) struct Ink {
     pub(crate) selected: Color,
     pub(crate) accent_soft: Color,
     pub(crate) border: Color,
+    /// What can be pressed: its fill at rest and its rim.
+    pub(crate) control: Color,
+    pub(crate) rim: Color,
     pub(crate) error: Color,
 }
 
@@ -43,6 +47,8 @@ impl Ink {
             selected: with_alpha(p.text, H.selected_alpha),
             accent_soft: with_alpha(p.accent, H.accent_alpha),
             border,
+            control: p.control().rest,
+            rim: p.control().rim,
             error: p.error,
         }
     }
@@ -58,6 +64,8 @@ impl Ink {
             selected: swap(self.selected),
             accent_soft: swap(self.accent_soft),
             border: swap(self.border),
+            control: swap(self.control),
+            rim: swap(self.rim),
             error: swap(self.error),
         }
     }
@@ -74,9 +82,7 @@ pub(crate) fn fill(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: i32
 }
 
 pub(crate) fn outline(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: i32, width: f32) {
-    if let Some(path) = rounded_rect_path(rect, radius) {
-        paint_border(pm, &path, color, width);
-    }
+    paint_edge(pm, rect, radius, color, width);
 }
 
 /// Text vertically centered in `rect`, starting at `x`.
@@ -154,7 +160,10 @@ pub(crate) fn page_head(
         ..place_row
     };
     let size = Typography::DEFAULT.display_size as f32;
-    text_at(pm, title, title_row.x, title_row, size, ink.text);
+    let (ascent, descent) = niwoe_ui::effect::ui_line_metrics(size);
+    let baseline = title_row.y as f32 + (title_row.height as f32 + ascent + descent) / 2.0;
+    let baseline = baseline.round() as i32;
+    paint_strong(pm, title, title_row.x, baseline, size, ink.text);
 }
 
 /// Where "‹ Hub" sits in a page column `area`.
@@ -174,13 +183,13 @@ pub(crate) fn back_button(pm: &mut PixmapMut<'_>, rect: Rect, ink: &Ink, marked:
     fill(
         pm,
         rect,
-        if marked { ink.selected } else { ink.fill },
+        if marked { ink.selected } else { ink.control },
         radius,
     );
     outline(
         pm,
         rect,
-        ink.border,
+        ink.rim,
         radius,
         niwoe_tokens::Controls::BORDER as f32,
     );
@@ -242,26 +251,13 @@ pub(crate) fn search_pill(
 ) {
     use niwoe_tokens::Controls;
     use niwoe_ui::effect::{measure_text, truncate_to_fit};
-    // The Hub's query size (approved round 4): a point above body text.
-    let size = Typography::DEFAULT.body_size as f32 + 1.0;
+    let size = Typography::DEFAULT.body_size as f32;
     let gap = niwoe_tokens::Spacing::DEFAULT.md;
     let radius = if square { 0 } else { rect.height / 2 };
     fill(pm, rect, ink.fill, radius);
-    outline(pm, rect, ink.border, radius, Controls::BORDER as f32);
-    let ring = Controls::FOCUS_INSET + Controls::FOCUS_WIDTH;
-    let focus = Rect {
-        x: rect.x - ring,
-        y: rect.y - ring,
-        width: rect.width + 2 * ring,
-        height: rect.height + 2 * ring,
-    };
-    outline(
-        pm,
-        focus,
-        ink.accent,
-        if square { 0 } else { radius + ring },
-        Controls::FOCUS_WIDTH as f32,
-    );
+    // It always has the focus, so a thin line says so; the heavy ring is
+    // for what the keyboard walks through.
+    outline(pm, rect, ink.accent, radius, Controls::BORDER as f32);
     let icon = Controls::SYMBOL_SIZE as i32;
     let pad = niwoe_tokens::Spacing::DEFAULT.lg;
     draw_symbol(

@@ -4,7 +4,7 @@
 //! in the note, a state instead of the files, the question before
 //! overwriting.
 
-use niwoe_i18n::{mark, t, tr};
+use niwoe_i18n::{t, tr};
 use niwoe_scene::draw::{line_height, symbol, text, text_centered};
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, Elevation, FileDialog, Palette};
@@ -12,43 +12,13 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
 use super::confirm::{CANCEL, KEEP, LABELS, REPLACE};
-use super::dialog::{Dialog, Purpose};
+use super::dialog::Dialog;
 use super::field::Field;
 use super::layout::{Rect, Target};
-use super::paint::{self, round_fill, state_fill, text_fit, text_in};
+use super::paint::{self, round_fill, text_fit, text_in};
 use super::save::NEW_FOLDER;
 
 const D: FileDialog = FileDialog::DEFAULT;
-
-type Hint = (&'static [&'static str], &'static str);
-const SAVE_HINTS: [Hint; 4] = [
-    (&["Enter"], mark!("Save")),
-    (&["Tab"], mark!("To the list")),
-    (&[mark!("Ctrl"), mark!("Shift"), "N"], mark!("New folder")),
-    (&["Esc"], mark!("Cancel")),
-];
-const FOLDER_HINTS: [Hint; 4] = [
-    (&["Enter"], mark!("Open folder")),
-    (&[mark!("Ctrl"), "Enter"], mark!("Select")),
-    (&[mark!("Backspace##short")], mark!("One level up")),
-    (&["Esc"], mark!("Cancel")),
-];
-
-/// The hints of saving and choosing a folder; false for opening.
-pub fn hints(out: &mut PixmapMut, p: Palette, dialog: &Dialog) -> bool {
-    let r = dialog.layout.hints;
-    match dialog.purpose {
-        Purpose::Open => return false,
-        // Without mark!("New folder") (read only), without its hint.
-        Purpose::Save if dialog.layout.new_folder.w <= 0.0 => {
-            let hints = [SAVE_HINTS[0], SAVE_HINTS[1], SAVE_HINTS[3]];
-            paint::hints(out, p, r, &hints)
-        }
-        Purpose::Save => paint::hints(out, p, r, &SAVE_HINTS),
-        Purpose::Folder | Purpose::SaveMany(_) => paint::hints(out, p, r, &FOLDER_HINTS),
-    }
-    true
-}
 
 /// A text field's text from `x` with selection and, when `caret`, the
 /// caret; centred on `middle`.
@@ -132,14 +102,11 @@ pub fn name_row(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let k = dialog.kind_rect;
     if k.w > 0.0 {
         let open = dialog.menu.is_some();
-        let back = state_fill(
-            p,
-            open,
-            dialog.hover == Target::Kind,
+        let state = (
+            open || dialog.hover == Target::Kind,
             dialog.pressed == Target::Kind,
-        )
-        .unwrap_or(FileDialog::fill(p));
-        round_fill(out, k, k.h / 2.0, back);
+        );
+        paint::button_ground(out, p, k, D.nav_radius as f32, state);
         let pad = D.button_pad as f32;
         let icon = D.crumb_icon;
         symbol(
@@ -175,9 +142,8 @@ pub fn new_folder_button(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     }
     let p = style.palette;
     let t = Target::NewFolder;
-    let back =
-        state_fill(p, false, dialog.hover == t, dialog.pressed == t).unwrap_or(FileDialog::fill(p));
-    round_fill(out, r, r.h / 2.0, back);
+    let state = (dialog.hover == t, dialog.pressed == t);
+    paint::button_ground(out, p, r, D.nav_radius as f32, state);
     let x = r.x + D.button_pad as f32;
     symbol(out, Symbol::FolderPlus, p.text, D.crumb_icon, x, r.middle());
     let dx = D.button_pad as f32 + D.crumb_icon as f32 + D.card_pad as f32;
@@ -433,8 +399,7 @@ pub fn confirm(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
         let (hover, pressed) = (dialog.hover == t, dialog.pressed == t);
         if i == REPLACE {
             // "Ersetzen" speaks in the error colour.
-            let back = state_fill(p, false, hover, pressed).unwrap_or(FileDialog::fill(p));
-            round_fill(out, r, r.h / 2.0, back);
+            paint::button_ground(out, p, r, D.nav_radius as f32, (hover, pressed));
             let top = r.y + (r.h - line_height(D.body_size)) / 2.0;
             text_centered(
                 out,
@@ -448,7 +413,7 @@ pub fn confirm(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
             paint::pill(out, p, r, tr(LABELS[i]), i == KEEP, true, hover, pressed);
         }
         if c.focus == i {
-            paint::focus_ring(out, p, r, r.h / 2.0);
+            paint::focus_ring(out, p, r, D.nav_radius as f32);
         }
     }
 }

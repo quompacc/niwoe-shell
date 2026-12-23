@@ -61,7 +61,7 @@ impl Widget for Slider {
             height,
             ..track(area)
         };
-        fill(canvas, bar, p.border_control(), height / 2);
+        fill(canvas, bar, p.control().rim, height / 2);
         let share = bar.width * i32::from(self.percent.unwrap_or(0).min(100)) / 100;
         let (done, knob) = if self.quiet {
             (p.text_dim, p.text_dim)
@@ -117,7 +117,7 @@ impl Widget for Meter {
             height,
             ..area
         };
-        fill(canvas, bar, p.border_control(), height / 2);
+        fill(canvas, bar, p.control().rim, height / 2);
         let share = bar.width * i32::from(self.percent.min(100)) / 100;
         if share > 0 {
             let done = Rect {
@@ -153,8 +153,8 @@ impl Widget for Grip {
                 theme.radius.md,
             );
         }
-        let (width, height) = (Controls::SYMBOL_SIZE as i32, Controls::BORDER * 2);
-        let step = height * 3;
+        let (width, height) = (Controls::THUMB_SIZE, Controls::BORDER);
+        let step = Controls::FOCUS_INSET;
         for i in -1..2 {
             let bar = Rect {
                 x: area.x + (area.width - width) / 2,

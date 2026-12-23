@@ -106,16 +106,7 @@ impl Dialog {
                 )
             }
         } else {
-            match self.purpose {
-                Purpose::Open => String::new(),
-                Purpose::Save => {
-                    t!("Existing files are paler: a click takes over the name.").into()
-                }
-                Purpose::Folder => t!("Only folders are shown here. A double click opens a folder, “Choose” takes the selected one.")
-                    .into(),
-                Purpose::SaveMany(_) => t!("Only folders are shown here. A double click opens a folder; with none selected, the open one is used.")
-                    .into(),
-            }
+            String::new()
         };
         let files = b
             .visible
@@ -240,11 +231,6 @@ impl Dialog {
             Purpose::Folder => {
                 let yes = if writable { t!("yes") } else { t!("no") };
                 f.rows.push((t!("Writable"), yes.into(), Some(writable)));
-                let open = place_name(&b.dir, &self.home);
-                f.foot = t!(
-                    "With none selected, the open folder is used (“{name}”).",
-                    name = open
-                );
             }
             Purpose::SaveMany(names) => {
                 f.files = names

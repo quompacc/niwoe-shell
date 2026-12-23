@@ -81,7 +81,6 @@ April	April
 Archives	Archive
 Area	Bereich
 Arrow keys move	Pfeiltasten verschieben
-Arrows	Pfeile
 Asking Flathub …	Flathub wird gefragt …
 Asking the package service …	Paketdienst wird gefragt …
 Asking the repositories …	Paketquellen werden abgefragt …
@@ -104,7 +103,6 @@ Back up to where?	Wohin sichern?
 Backed up; the next one only by hand	Gesichert; die nächste nur von Hand
 Background	Hintergrund
 Backspace	Rücktaste
-Backspace##short	Rück
 Backup	Datensicherung
 Backups: {count}, the oldest: {time}	Stände: {count}, der älteste: {time}
 Base of the apps from Flathub	Grundlage der Programme aus Flathub
@@ -157,7 +155,6 @@ Chosen by you	Von dir gewählt
 Clear all	Alle löschen
 Clear history	Verlauf leeren
 Clear search	Suche leeren
-Click	Klick
 Click or Enter: this screen	Klicken oder Enter: dieser Bildschirm
 Click or Enter: this window	Klicken oder Enter: dieses Fenster
 Clipboard	Zwischenablage
@@ -251,7 +248,6 @@ Every week	Wöchentlich
 Everything	Alles
 Everything is backed up	Alles gesichert
 Everything is up to date	Alles ist aktuell
-Existing files are paler: a click takes over the name.	Vorhandene Dateien sind blasser: Ein Klick übernimmt den Namen.
 Existing: {size}, changed {date}. 	Vorhanden: {size}, geändert {date}. 
 Expand window to the free width	Fenster auf freie Breite ziehen
 FILES · {count}	DATEIEN · {count}
@@ -321,9 +317,7 @@ Go back to the state of {time}?	Zum Stand vom {time} zurückkehren?
 Go back …	Zurückkehren …
 Go to workspace {number}	Zu Arbeitsbereich {number}
 Graphics	Grafik
-Grid	Raster
 Hidden files	Versteckte Dateien
-Hidden files##hint	Versteckte
 Hide	Verbergen
 Hide log ›	Protokoll ausblenden ›
 High contrast	Hoher Kontrast
@@ -403,7 +397,6 @@ Let window float	Fenster frei schweben lassen
 Level 5	Ebene 5
 License	Lizenz
 Light	Hell
-List	Liste
 Loading accounts	Konten werden geladen
 Loading preview …	Vorschau wird geladen …
 Loading …	Lädt …
@@ -459,7 +452,6 @@ Mouse wheel ←	Mausrad ←
 Mouse wheel ↑	Mausrad ↑
 Mouse wheel →	Mausrad →
 Mouse wheel ↓	Mausrad ↓
-Move	Bewegen
 Move forward	Nach vorn
 Move requested	Verschieben angefordert
 Move window down	Fenster nach unten schieben
@@ -594,12 +586,9 @@ On##tile	Ein
 One backup per day	Ein Stand je Tag
 One backup per month	Ein Stand je Monat
 One backup per week	Ein Stand je Woche
-One level up	Eine Ebene hoch
 Only an app that knows the type can open {kind} ({short}).	{kind} ({short}) öffnet nur ein Programm, das den Typ kennt.
 Only by hand	Nur von Hand
 Only caches and the trash	Nur Zwischenspeicher und Papierkorb
-Only folders are shown here. A double click opens a folder, “Choose” takes the selected one.	Hier werden nur Ordner gezeigt. Doppelklick öffnet einen Ordner, „Wählen“ nimmt den markierten.
-Only folders are shown here. A double click opens a folder; with none selected, the open one is used.	Hier werden nur Ordner gezeigt. Doppelklick öffnet einen Ordner; ohne Markierung gilt der offene.
 Only in “{name}”	Nur in „{name}“
 Only installed apps are updated.	Aktualisiert werden nur Programme, die installiert sind.
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
@@ -612,7 +601,6 @@ Open a file	Datei öffnen
 Open browser	Browser öffnen
 Open file manager	Dateimanager öffnen
 Open files	Dateien öffnen
-Open folder	Ordner öffnen
 Open here	Hier öffnen
 Open it there as smb://nas/folder and have the password kept. Then it is listed here.	Dort als smb://nas/ordner öffnen und das Passwort nie vergessen lassen. Dann steht es hier.
 Open network	Offenes WLAN
@@ -683,7 +671,6 @@ Power	Energie
 Power profile	Energieprofil
 Preparing the backup	Die Sicherung wird vorbereitet
 Preparing …	Wird vorbereitet …
-Preview	Vorschau
 Preview unavailable	Vorschau nicht verfügbar
 Preview – no sign-in	Vorschau – keine Anmeldung
 Preview: nobody is signed in here.	Vorschau: Hier wird niemand angemeldet.
@@ -804,9 +791,7 @@ Searching	Suche läuft
 Searching for Wi-Fi networks …	WLAN-Netzwerke werden gesucht …
 Searching …	Sucht …
 Secured	Gesichert
-Select	Wählen
 Select again to confirm	Erneut wählen zum Bestätigen
-Select several	Mehrere wählen
 Selected	Ausgewählt
 Sending the test page …	Testseite wird gesendet …
 Sep	Sep.
@@ -1021,8 +1006,6 @@ This would remove part of the base system. Nothing was changed.	Das würde einen
 Thu	Do
 Thursday	Donnerstag
 Tile	Kacheln
-To the first result	Zum ersten Treffer
-To the list	Zur Liste
 Today	Heute
 Today at {time}	Heute um {time}
 Today's state is set aside and deleted with the next update after 14 days. Everything takes effect with a restart.	Der heutige Stand wird beiseitegelegt und nach 14 Tagen beim nächsten Update gelöscht. Wirksam wird alles mit einem Neustart.
@@ -1045,7 +1028,6 @@ Turn on Flathub	Flathub einschalten
 Turned off	Ausgeschaltet
 Turned on · {count} apps in the categories and the search	Eingeschaltet · {count} Programme in den Kategorien und der Suche
 Type	Typ
-Type a location	Ort eintippen
 Type a new name · Enter saves · Esc cancels	Neuen Namen tippen · Enter übernimmt · Esc bricht ab
 Type it or paste it · Enter goes on · Esc cancels	Eintippen oder einfügen · Enter macht weiter · Esc bricht ab
 USB devices	USB-Geräte
@@ -1101,7 +1083,6 @@ Window height {size}	Fensterhöhe {size}
 Window to the screen edges	Fenster bis an die Ränder
 Window width {size}	Fensterbreite {size}
 Windows	Fenster
-With none selected, the open folder is used (“{name}”).	Ohne Markierung gilt der offene Ordner („{name}“).
 With the refresh rate.	Mit der Bildwiederholrate.
 Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.

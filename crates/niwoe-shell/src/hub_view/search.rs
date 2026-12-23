@@ -94,7 +94,7 @@ const INSTALL: &str = mark!("Install");
 
 pub(crate) fn install_pill(row: Rect) -> Rect {
     let s = niwoe_tokens::Store::DEFAULT;
-    let width = measure_text(niwoe_i18n::tr(INSTALL), BODY - 1.0).0 + s.action_pad * 2;
+    let width = measure_text(niwoe_i18n::tr(INSTALL), BODY).0 + s.action_pad * 2;
     Rect {
         x: row.x + row.width - GAP - width,
         y: row.y + (row.height - s.action_height) / 2,
@@ -207,14 +207,21 @@ pub(super) fn draw_results(
             crate::keycaps::draw(pm, keys, caps_end, rect, ink);
             if offer {
                 let pill = install_pill(rect);
-                fill(pm, pill, ink.fill, pill.height / 2);
-                let w = measure_text(niwoe_i18n::tr(INSTALL), BODY - 1.0).0;
+                fill(pm, pill, ink.control, niwoe_tokens::Radius::DEFAULT.md);
+                outline(
+                    pm,
+                    pill,
+                    ink.rim,
+                    niwoe_tokens::Radius::DEFAULT.md,
+                    Controls::BORDER as f32,
+                );
+                let w = measure_text(niwoe_i18n::tr(INSTALL), BODY).0;
                 text_at(
                     pm,
                     niwoe_i18n::tr(INSTALL),
                     pill.x + (pill.width - w) / 2,
                     pill,
-                    BODY - 1.0,
+                    BODY,
                     ink.text,
                 );
             } else if is_selected {

@@ -264,15 +264,16 @@ fn heading(
     y + q.label_height + q.label_gap
 }
 
-/// A tile on the glass: soft fill, hairline frame; marked tiles are lit.
+/// A tile on the glass, a button: control fill and rim; marked tiles are
+/// lit.
 fn tile(pm: &mut PixmapMut<'_>, ink: &Ink, r: UiRect, marked: bool) {
     fill(
         pm,
         r,
-        if marked { ink.accent_soft } else { ink.fill },
+        if marked { ink.accent_soft } else { ink.control },
         TILE_RADIUS,
     );
-    outline(pm, r, ink.border, TILE_RADIUS, BORDER);
+    outline(pm, r, ink.rim, TILE_RADIUS, BORDER);
 }
 
 /// The square behind a tile's symbol, at the tile's left; lit when on.

@@ -44,11 +44,20 @@ pub(crate) fn apply_theme_ui_font(theme: &ThemeConfig) {
     }
     match read_theme_font_bytes(family) {
         Some(bytes) if niwoe_ui::set_ui_font(&bytes) => {
+            niwoe_ui::set_strong_font(strong_cut(family));
             info!("UI font set from family {:?}", family);
         }
         _ => {
             info!("UI font {:?}: using embedded Sans fallback", family);
             niwoe_ui::clear_ui_font();
+            niwoe_ui::set_strong_font(None);
         }
     }
+}
+
+/// The family's semibold cut, for titles and the figures in the bar.
+fn strong_cut(family: &str) -> Option<Vec<u8>> {
+    let family = family_from_pattern(family);
+    let bytes = niwoe_freetype::fontconfig::load(&format!("{family}:weight=semibold"))?;
+    niwoe_ui::font_supports_text(&bytes, niwoe_tokens::font::REQUIRED_UI_GLYPHS).then_some(bytes)
 }

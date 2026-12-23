@@ -1,6 +1,6 @@
 //! Small drawing pieces the dialog's parts share: fills for rest, hover,
 //! pressed and chosen, text cut to its room, an item's mark, pills, the
-//! focus ring, the check circle, the switch and key caps.
+//! focus ring, the check circle and the switch.
 
 use std::sync::Arc;
 
@@ -8,7 +8,7 @@ use niwoe_scene::draw::{
     fill, line_height, rounded, stroke, symbol, text, text_centered, with_alpha,
 };
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, Controls, FileDialog, Hub, Interaction, Keycap, Palette};
+use niwoe_tokens::{Color, Controls, FileDialog, Hub, Interaction, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
@@ -229,7 +229,32 @@ pub fn check(out: &mut PixmapMut, p: Palette, x: f32, middle: f32, chosen: bool)
     }
 }
 
-/// A pill button: the main one in the accent, others in the quiet fill.
+/// A line along the inside of `r`.
+fn rim(out: &mut PixmapMut, r: Rect, radius: f32, color: Color) {
+    let width = Controls::BORDER as f32;
+    niwoe_ui::paint_edge(out, whole(r), radius.round() as i32, color, width);
+}
+
+/// The ground of a button at rest, under the pointer or pressed, with the
+/// rim that tells it from a plain surface.
+pub fn button_ground(
+    out: &mut PixmapMut,
+    p: Palette,
+    r: Rect,
+    radius: f32,
+    (hover, pressed): (bool, bool),
+) {
+    let skin = p.control();
+    let fill = match (hover, pressed) {
+        (_, true) => skin.pressed,
+        (true, false) => skin.hover,
+        _ => skin.rest,
+    };
+    round_fill(out, r, radius, fill);
+    rim(out, r, radius, skin.rim);
+}
+
+/// A button: the main one in the accent, others in the look of a control.
 #[allow(clippy::too_many_arguments)]
 pub fn pill(
     out: &mut PixmapMut,
@@ -242,18 +267,22 @@ pub fn pill(
     pressed: bool,
 ) {
     let i = Interaction::DEFAULT;
-    let (base, ink) = if main {
-        (p.accent, p.on_accent())
+    let radius = D.nav_radius as f32;
+    if main {
+        let color = match (enabled, pressed, hover) {
+            (true, true, _) => i.pressed(p.accent),
+            (true, false, true) => i.hover(p.accent),
+            (false, _, _) => with_alpha(p.accent, p.accent.a / 2),
+            _ => p.accent,
+        };
+        round_fill(out, r, radius, color);
+        rim(out, r, radius, p.control().main_rim);
+    } else if enabled {
+        button_ground(out, p, r, radius, (hover, pressed));
     } else {
-        (FileDialog::fill(p), p.text)
-    };
-    let color = match (enabled, pressed, hover) {
-        (true, true, _) => i.pressed(base),
-        (true, false, true) => i.hover(base),
-        (false, _, _) => with_alpha(base, base.a / 2),
-        _ => base,
-    };
-    round_fill(out, r, r.h / 2.0, color);
+        round_fill(out, r, radius, p.control().groove);
+    }
+    let ink = if main { p.on_accent() } else { p.text };
     let ink = if enabled {
         ink
     } else {
@@ -288,55 +317,14 @@ pub fn switch(out: &mut PixmapMut, p: Palette, x: f32, middle: f32, on: bool) {
             p.on_accent(),
         );
     } else {
-        round_fill(out, track, h / 2.0, FileDialog::selected(p));
+        round_fill(out, track, h / 2.0, p.control().groove);
+        rim(out, track, h / 2.0, p.text_dim);
         round_fill(
             out,
             Rect::new(x + inset, middle - k / 2.0, k, k),
             k / 2.0,
             p.text_dim,
         );
-    }
-}
-
-/// Key caps and their meaning in a row ("Strg L Ort eintippen").
-pub fn hints(out: &mut PixmapMut, p: Palette, r: Rect, hints: &[(&[&'static str], &'static str)]) {
-    let k = Keycap::DEFAULT;
-    let size = k.text_size as f32;
-    let cap_h = k.height as f32;
-    let mut x = r.x;
-    for (keys, meaning) in hints {
-        for key in *keys {
-            let key = niwoe_i18n::tr(key);
-            let w = (niwoe_ui::measure_text(key, size).0 + 2 * k.pad_x).max(k.min_width) as f32;
-            if x + w > r.right() {
-                return;
-            }
-            let cap = Rect::new(x, r.middle() - cap_h / 2.0, w, cap_h);
-            round_fill(out, cap, k.radius as f32, FileDialog::fill(p));
-            text_centered(
-                out,
-                key,
-                size,
-                cap.x + w / 2.0,
-                cap.y + (cap_h - line_height(size)) / 2.0,
-                p.text,
-            );
-            x += w + k.gap as f32;
-        }
-        let meaning = niwoe_i18n::tr(meaning);
-        let mw = niwoe_ui::measure_text(meaning, size).0 as f32;
-        if x + mw > r.right() {
-            return;
-        }
-        text_in(
-            out,
-            meaning,
-            size,
-            Rect::new(x, r.y, mw, r.h),
-            D.nav_gap as f32,
-            p.text_dim,
-        );
-        x += mw + (D.footer_pad + D.row_gap) as f32;
     }
 }
 
