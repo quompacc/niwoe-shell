@@ -28,8 +28,10 @@ serve() {
 echo "== Setup (Void packages only, as on a fresh system)"
 xbps-install -Syu xbps >/dev/null 2>&1
 xbps-install -yu >/dev/null 2>&1
-xbps-install -y darkhttpd openssl >/dev/null 2>&1 || { echo "setup failed"; exit 2; }
-rm -f /var/cache/xbps/niwoe-*
+# With Void's CUPS, as every NIWOE before 0.10.1 has it.
+xbps-install -y darkhttpd openssl cups >/dev/null 2>&1 || { echo "setup failed"; exit 2; }
+rm -f /var/cache/xbps/niwoe-* /var/cache/xbps/cups-*.0.*
+void_cups=$(xbps-query -p pkgver cups)
 
 # The installer puts the public key in place; no question on first sync.
 # Masks the address niwoe-repo brings: only the repository here counts.
@@ -42,11 +44,6 @@ if grep -q "import this public key" /tmp/sync.out; then
 else
     pass "trusted key: sync without a question"
 fi
-
-# A system that has Void's CUPS already, as every NIWOE before 0.10.1.
-rm -f /var/cache/xbps/cups-*.0.*
-xbps-install -y cups >/dev/null 2>&1
-void_cups=$(xbps-query -p pkgver cups)
 
 echo "== Dry run"
 xbps-install -n niwoe-desktop >/tmp/dry.out 2>&1
@@ -72,7 +69,7 @@ check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed succe
 for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-catalog niwoe-cursors niwoe-repo; do
     check "$p installed" xbps-query "$p"
 done
-check "CUPS: $void_cups replaced by a repaired one" sh -c 'xbps-uhelper pkgmatch "$(xbps-query -p pkgver cups)" "cups>=2.4.20.0"; [ $? = 1 ]'
+check "CUPS: $void_cups replaced by a repaired one" [ "$(xbps-query -p pkgver cups)" != "$void_cups" ]
 new_printer >/tmp/printer.out
 check "CUPS keeps the address of a network printer" sh -c 'cat /tmp/printer.out; grep -q status-code /tmp/printer.out && ! grep -q "Bad device URI" /tmp/printer.out'
 cups_now=$(xbps-query -p pkgver cups)

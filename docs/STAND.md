@@ -15,7 +15,7 @@ anlegen; gedruckt wurde damit noch nicht. 2.4.21 hat andere gemeldete
 Druckfehler. **Behoben ab 0.10.1:** eigenes
 Paket `cups-2.4.20.<NIWOE-Version>` (`packaging/cups/`): Voids Paket, nur
 `cupsd` mit den zwei Korrekturen neu gebaut. `niwoe-desktop` verlangt
-`cups>=2.4.20.0`; ab 2.4.21 übernimmt Voids Paket von selbst. Mit dem Drucker
+`cups>=2.4.20.0.1`; ab 2.4.21 übernimmt Voids Paket von selbst. Mit dem Drucker
 des Nutzers geprüft: Warteschlange wird angelegt (im Container, ohne Druck).
 **Offen:** den Grund auf der Druckerseite anzeigen.
 
