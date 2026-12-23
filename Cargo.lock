@@ -646,21 +646,21 @@ dependencies = [
 
 [[package]]
 name = "niwoe-app-catalog"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "tracing",
 ]
 
 [[package]]
 name = "niwoe-catalog"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "niwoe-i18n",
 ]
 
 [[package]]
 name = "niwoe-config"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "niwoe-i18n",
  "niwoe-sys",
@@ -672,7 +672,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-ctl"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "niwoe-i18n",
@@ -680,14 +680,14 @@ dependencies = [
 
 [[package]]
 name = "niwoe-freetype"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "niwoe-tokens",
 ]
 
 [[package]]
 name = "niwoe-greeter"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "niwoe-config",
@@ -713,7 +713,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-guard"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "tracing",
@@ -721,11 +721,11 @@ dependencies = [
 
 [[package]]
 name = "niwoe-i18n"
-version = "0.5.8"
+version = "0.5.9"
 
 [[package]]
 name = "niwoe-icons"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "png 0.18.1",
@@ -737,7 +737,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-lock"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "niwoe-config",
@@ -759,7 +759,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-mime"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "niwoe-app-catalog",
  "niwoe-sys",
@@ -768,7 +768,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-niri"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "niri-ipc",
  "niwoe-sys",
@@ -778,7 +778,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-pkgd"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "tokio",
@@ -789,7 +789,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-polkit"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "niwoe-catalog",
@@ -815,7 +815,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-portal"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "image",
  "libc",
@@ -846,7 +846,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-scene"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "niwoe-config",
@@ -863,7 +863,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-screenshot"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "niwoe-config",
@@ -887,7 +887,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-shell"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "image",
  "libc",
@@ -920,7 +920,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-sys"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "libc",
  "wayland-client",
@@ -930,18 +930,18 @@ dependencies = [
 
 [[package]]
 name = "niwoe-sysfs"
-version = "0.5.8"
+version = "0.5.9"
 
 [[package]]
 name = "niwoe-tokens"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "niwoe-ui"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "fontdue",
  "niwoe-freetype",
@@ -953,7 +953,7 @@ dependencies = [
 
 [[package]]
 name = "niwoe-wallpaper"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "image",
  "libc",
