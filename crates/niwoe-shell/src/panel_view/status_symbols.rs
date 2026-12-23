@@ -103,21 +103,30 @@ pub(crate) fn icon(symbol: Symbol, color: Color) -> Option<Pixmap> {
                 path.line_to(13., 10.);
                 path.close();
             }
+            // The same drawing as the network page: a screen would look like
+            // the display's symbol beside it.
             Symbol::Wired(connected) => {
-                path.move_to(3., 4.);
-                path.line_to(21., 4.);
-                path.line_to(21., 16.);
-                path.line_to(3., 16.);
+                path.move_to(8., 3.);
+                path.line_to(16., 3.);
+                path.line_to(16., 9.);
+                path.line_to(8., 9.);
                 path.close();
-                path.move_to(12., 16.);
-                path.line_to(12., 20.);
-                path.move_to(8., 20.);
-                path.line_to(16., 20.);
+                path.move_to(12., 9.);
+                path.line_to(12., 13.);
+                path.move_to(6., 17.);
+                path.line_to(6., 13.);
+                path.line_to(18., 13.);
+                path.line_to(18., 17.);
+                for x in [3., 15.] {
+                    path.move_to(x, 17.);
+                    path.line_to(x + 6., 17.);
+                    path.line_to(x + 6., 21.);
+                    path.line_to(x, 21.);
+                    path.close();
+                }
                 if !connected {
-                    path.move_to(8., 8.);
-                    path.line_to(16., 12.);
-                    path.move_to(16., 8.);
-                    path.line_to(8., 12.);
+                    path.move_to(3., 3.);
+                    path.line_to(21., 21.);
                 }
             }
             Symbol::Wifi(connected) => {

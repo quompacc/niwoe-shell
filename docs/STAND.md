@@ -12,7 +12,8 @@ Dateidialog sind die Reihe der Tasten und die erklärenden Sätze weg; unter der
 Liste steht nur noch etwas, wenn es etwas zu sagen gibt. Kompakt: 4 px
 zwischen den Fenstern, von Anfang an zwei Arbeitsbereiche, Ziffern kräftiger
 und in der Mitte. Offen: Programme anderer Hersteller schreiben weiter in
-Inter 11 pt.
+Inter 11 pt. In der Test-VM gesehen (dunkel, kompakt), auf echter Hardware
+noch nicht. 0.11.2 ist am 23.12.2026 veröffentlicht, ohne den Feinschliff.
 
 ## Zwischenablage in den eigenen Eingabefeldern (23.12.2026)
 

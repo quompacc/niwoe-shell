@@ -64,7 +64,8 @@ pub(crate) fn layout(width: u32, height: u32, menu: &StartMenu, pinned: usize) -
     let right = Rect {
         x,
         y: top,
-        width: width - x - S.gap,
+        // Ends where the search field ends.
+        width: width - x - H.padding,
         height: list.height,
     };
     let store = Rect {
@@ -118,8 +119,10 @@ impl Layout {
     fn session(&self, index: usize) -> Rect {
         let from_right = Session::ALL.len() - index;
         let size = S.button_size;
+        // The last drawing, not its square, ends with the search field.
+        let edge = H.padding - (size - niwoe_tokens::Controls::SYMBOL_SIZE as i32) / 2;
         Rect {
-            x: self.footer.x + self.footer.width - S.gap / 2 - from_right as i32 * size,
+            x: self.footer.x + self.footer.width - edge - from_right as i32 * size,
             y: self.footer.y + (self.footer.height - size) / 2,
             width: size,
             height: size,

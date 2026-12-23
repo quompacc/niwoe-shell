@@ -54,7 +54,9 @@ pub(super) fn draw(
             w: button_width,
             h: LAYOUT.navigation_height,
         };
-        painter.roundish_rect_with_radius(rect, theme.colors.surface_alt, Radius::DEFAULT.sm);
+        if enabled {
+            painter.button_ground(rect, crate::ui::tokens::palette_from_config(theme));
+        }
         painter.text_centered(
             font,
             label,

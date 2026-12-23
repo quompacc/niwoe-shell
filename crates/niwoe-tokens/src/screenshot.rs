@@ -108,7 +108,7 @@ impl Screenshot {
         shutter_gap: 10,
         switch_width: Notifications::DEFAULT.switch_width,
         switch_height: Notifications::DEFAULT.switch_height,
-        switch_knob_inset: 2,
+        switch_knob_inset: 3,
         cancel_pad_left: S.md,
         pill_height: S.xxl,
         pill_padding: 14,

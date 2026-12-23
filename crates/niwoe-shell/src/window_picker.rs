@@ -85,6 +85,25 @@ fn fill(pm: &mut tiny_skia::PixmapMut<'_>, rect: Rect, color: niwoe_tokens::Colo
     }
 }
 
+/// A button in the middle of `area`, with the gap of a card around it.
+fn button(pm: &mut tiny_skia::PixmapMut<'_>, area: Rect, label: &str, p: niwoe_tokens::Palette) {
+    let height = niwoe_tokens::Form::DEFAULT.option_height;
+    let gap = Spacing::DEFAULT.md;
+    let rect = Rect {
+        x: area.x + gap,
+        y: area.y + (area.height - height) / 2,
+        width: area.width - gap * 2,
+        height,
+    };
+    let c = p.control();
+    niwoe_ui::effect::paint_button_ground(pm, rect, Radius::DEFAULT.md, c.rest, c.rim);
+    let size = Typography::DEFAULT.body_size as f32;
+    let label = truncate_to_fit(label, rect.width, size);
+    let (width, _) = niwoe_ui::effect::measure_text(&label, size);
+    let x = rect.x + (rect.width - width) / 2;
+    crate::glass_kit::text_at(pm, &label, x, rect, size, p.text);
+}
+
 pub(crate) fn draw(
     canvas: &mut [u8],
     width: u32,
@@ -181,14 +200,12 @@ pub(crate) fn draw(
             p.text_dim,
         );
         if picker.target_window.is_none() {
-            paint_text(
-                &mut pm,
-                t!("Move …"),
-                rect.x + rect.width - L::ACTION_WIDTH + pad,
-                y + L::ROW_HEIGHT / 2,
-                caption,
-                p.text,
-            );
+            let area = Rect {
+                x: r.x + r.width - L::ACTION_WIDTH,
+                width: L::ACTION_WIDTH,
+                ..r
+            };
+            button(&mut pm, area, t!("Move …"), p);
         }
     }
     if count == 0 {
@@ -201,24 +218,20 @@ pub(crate) fn draw(
             p.text_dim,
         );
     }
-    let y = rect.y + rect.height - L::FOOTER / 2;
-    paint_text(&mut pm, t!("‹ Previous"), rect.x + pad, y, caption, p.text);
-    paint_text(
-        &mut pm,
-        t!("Close"),
-        rect.x + rect.width / 3 + pad,
-        y,
-        caption,
-        p.text,
-    );
-    paint_text(
-        &mut pm,
-        t!("Next ›"),
-        rect.x + rect.width * 2 / 3 + pad,
-        y,
-        caption,
-        p.text,
-    );
+    // Three buttons, one in each third (`hit`).
+    let third = rect.width / 3;
+    for (index, label) in [t!("‹ Previous"), t!("Close"), t!("Next ›")]
+        .into_iter()
+        .enumerate()
+    {
+        let area = Rect {
+            x: rect.x + index as i32 * third,
+            y: rect.y + rect.height - L::FOOTER,
+            width: third,
+            height: L::FOOTER,
+        };
+        button(&mut pm, area, label, p);
+    }
     if !picker.message.is_empty() {
         paint_text(
             &mut pm,

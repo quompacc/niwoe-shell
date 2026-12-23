@@ -23,7 +23,7 @@ fn build_layout_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             if free {
                 t!("On top of each other; drag them by the title bar.")
             } else {
-                t!("Edge to edge, a new one opens beside the others.")
+                t!("With a narrow gap, a new one opens beside the others.")
             },
             [
                 ("layout-tiled", t!("Side by side"), !free),

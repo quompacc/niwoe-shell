@@ -118,6 +118,25 @@ impl<'a> Painter<'a> {
         }
     }
 
+    /// The raised ground every button has.
+    pub fn button_ground(&mut self, rect: Rect, palette: niwoe_tokens::Palette) {
+        let c = palette.control();
+        if let Some(mut target) = self.pixmap() {
+            niwoe_ui::effect::paint_button_ground(
+                &mut target,
+                niwoe_ui::Rect {
+                    x: rect.x,
+                    y: rect.y,
+                    width: rect.w,
+                    height: rect.h,
+                },
+                niwoe_tokens::Radius::DEFAULT.md,
+                crate::ui::tokens::bgra_color(c.rest),
+                crate::ui::tokens::bgra_color(c.rim),
+            );
+        }
+    }
+
     pub fn roundish_rect_with_radius(&mut self, rect: Rect, color: Color, radius: i32) {
         self.fill_rounded_rect(rect, color, radius);
     }

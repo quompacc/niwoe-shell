@@ -428,42 +428,20 @@ fn close_button(canvas: &mut PixmapMut<'_>, x: i32, y: i32, theme: &Theme) -> cr
 
 /// The "Nicht stören" switch at the end of `row`.
 fn switch(canvas: &mut PixmapMut<'_>, row: Rect, on: bool, theme: &Theme) {
-    let p = theme.palette;
     let track = Rect {
         x: row.x + row.width - S.md - T.switch_width,
         y: row.y + (row.height - T.switch_height) / 2,
         width: T.switch_width,
         height: T.switch_height,
     };
-    let text = p.text;
-    let (track_color, knob_color) = if on {
-        (p.accent, niwoe_tokens::contrast_text(p.accent))
-    } else {
-        (
-            Color::rgba(
-                text.r,
-                text.g,
-                text.b,
-                niwoe_tokens::Panel::DEFAULT.divider_alpha,
-            ),
-            text,
-        )
-    };
-    fill(canvas, track, track_color);
-    // The knob sits a few pixels inside the track (20 in 26).
-    let inset = (T.switch_height - S.xl + S.xs) / 2;
-    let knob_size = T.switch_height - 2 * inset;
-    let knob = Rect {
-        x: if on {
-            track.x + track.width - inset - knob_size
-        } else {
-            track.x + inset
-        },
-        y: track.y + inset,
-        width: knob_size,
-        height: knob_size,
-    };
-    fill(canvas, knob, knob_color);
+    // The same switch as in the settings.
+    niwoe_ui::Widget::paint(
+        &niwoe_ui::widget::form::Switch { on, ids: [""; 2] },
+        track,
+        canvas,
+        theme,
+        niwoe_ui::WidgetState::Idle,
+    );
 }
 
 /// The click target under a surface-local point; the topmost wins.
