@@ -27,6 +27,8 @@ use niwoe_config::DesktopLayout;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum WidgetAction {
+    /// Open or close a list of choices on a settings page.
+    ToggleList(&'static str),
     /// A button or item of the store "Programme".
     Store(crate::store_view::ids::StoreAction),
     LaunchApp {
@@ -48,9 +50,6 @@ pub(crate) enum WidgetAction {
     OpenControlCenter(crate::control_center::Page),
     ApplyThemeByIndex(usize),
     ApplyWallpaperByIndex(usize),
-    PageWallpaper {
-        forward: bool,
-    },
     SetWallpaperMode(niwoe_config::WallpaperMode),
     /// Show the own wallpaper (blurred) on the login screen too.
     SetWallpaperOnLogin(bool),
@@ -145,6 +144,7 @@ pub(crate) const DEFAULT_APPS_STORE_PREFIX: &str = "default-apps-store-";
 
 pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
     exact_action_for_id(id)
+        .or_else(|| crate::settings_view::list_for_id(id).map(WidgetAction::ToggleList))
         .or_else(|| crate::store_view::ids::action_for_id(id).map(WidgetAction::Store))
         .or_else(|| crate::input_settings::change_for_id(id).map(WidgetAction::SetInput))
         .or_else(|| crate::workspace_settings::PageAction::parse(id).map(WidgetAction::Workspace))
@@ -320,8 +320,6 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
             modes: true,
             forward: true,
         }),
-        "wallpaper-page-previous" => Some(WidgetAction::PageWallpaper { forward: false }),
-        "wallpaper-page-next" => Some(WidgetAction::PageWallpaper { forward: true }),
         "wallpaper-mode-fill" => Some(WidgetAction::SetWallpaperMode(
             niwoe_config::WallpaperMode::Fill,
         )),
@@ -423,10 +421,10 @@ mod tests {
             ))
         );
         assert_eq!(
-            action_for_id("settings-cat-wallpaper"),
+            action_for_id("settings-cat-theme"),
             Some(WidgetAction::OpenControlCenter(
                 crate::control_center::Page::Settings(
-                    crate::settings_view::SettingsCategory::Wallpaper
+                    crate::settings_view::SettingsCategory::Theme
                 )
             ))
         );

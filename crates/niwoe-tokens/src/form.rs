@@ -15,6 +15,9 @@ pub struct Form {
     pub segments_inset: i32,
     /// Lists, buttons and sliders.
     pub control_width: i32,
+    /// Between the edge of a list and its text or symbol.
+    pub list_pad: i32,
+    pub option_height: i32,
     pub switch_width: i32,
     pub switch_height: i32,
     pub switch_inset: i32,
@@ -34,6 +37,8 @@ impl Form {
         segments_height: 38,
         segments_inset: 3,
         control_width: 200,
+        list_pad: 12,
+        option_height: 36,
         switch_width: 48,
         switch_height: 28,
         switch_inset: 4,

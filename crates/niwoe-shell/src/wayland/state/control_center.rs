@@ -11,7 +11,6 @@ impl NiwoeShell {
     pub(crate) fn edit_settings_search(&mut self, edit: impl FnOnce(&mut String)) {
         let previous = self.effective_settings_category();
         edit(&mut self.settings.search);
-        self.appearance.wallpaper_page = 0;
         self.settings.provider_page = 0;
         self.settings.control_center_nav.widget_focus = None;
         let current = self.effective_settings_category();
@@ -122,11 +121,39 @@ impl NiwoeShell {
         )
     }
 
+    /// The wheel (in notches) or two fingers (in pixels) on a page.
+    pub(crate) fn scroll_settings(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        (notches, pixels): (i32, f64),
+    ) {
+        let (width, height) = self.launcher_content_size();
+        let tree = self.settings_widget_tree(width, height);
+        let size = niwoe_ui::PixelSize { width, height };
+        let Some(view) = niwoe_ui::compute_layout(tree.as_ref(), size)
+            .ok()
+            .and_then(|layout| crate::widget_traversal::scroll_view(tree.as_ref(), &layout))
+        else {
+            return;
+        };
+        let by = match notches {
+            0 => pixels.round() as i32,
+            notches => notches * niwoe_tokens::Form::DEFAULT.scroll_step,
+        };
+        let scroll = (self.settings.form.scroll + by).clamp(0, view.limit);
+        if scroll != self.settings.form.scroll {
+            self.settings.form.scroll = scroll;
+            self.settings.preview_widget_state = None;
+            self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
+        }
+    }
+
     /// Borrow what the settings pages show; one place for every caller.
     pub(crate) fn settings_state(&self) -> crate::settings_view::SettingsState<'_> {
         crate::settings_view::SettingsState {
             selected: self.settings.category,
             search: &self.settings.search,
+            form: self.settings.form,
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
             place: crate::control_center::place_line(self.control_center_page()),
             available_themes: &self.appearance.themes,
@@ -135,7 +162,6 @@ impl NiwoeShell {
             shell_percent: crate::ui_zoom::current().percent(),
             available_wallpapers: &self.appearance.wallpapers,
             wallpaper_thumbnails: &self.appearance.wallpaper_thumbnails,
-            wallpaper_page: self.appearance.wallpaper_page,
             current_wallpaper: self.appearance.wallpaper_path.as_deref(),
             wallpaper_mode: self.appearance.wallpaper_mode,
             wallpaper_on_login: self.appearance.wallpaper_on_login,
@@ -175,8 +201,6 @@ impl NiwoeShell {
                 .armed
                 .as_ref()
                 .map(|(id, at)| (id.as_str(), at.elapsed().as_secs_f32())),
-            can_suspend: self.power.session.can_suspend,
-            restart_pending: self.power.session.restart.is_some(),
             default_apps: &self.default_apps,
             workspaces: crate::settings_view::WorkspacesView {
                 list: &self.workspace_settings.config,

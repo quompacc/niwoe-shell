@@ -156,7 +156,7 @@ impl NiwoeShell {
         let Ok(layout) = niwoe_ui::compute_layout(tree.as_ref(), viewport) else {
             return;
         };
-        let targets = crate::widget_traversal::focus_targets(tree.as_ref(), &layout, viewport);
+        let targets = crate::widget_traversal::reachable_targets(tree.as_ref(), &layout, viewport);
         if targets.is_empty() {
             self.settings.control_center_nav.widget_focus = None;
             return;
@@ -176,6 +176,10 @@ impl NiwoeShell {
             let backwards = matches!(key, Keysym::ISO_Left_Tab | Keysym::Up);
             let next = next_focus(current, targets.len(), backwards);
             self.settings.control_center_nav.widget_focus = Some(targets[next].0);
+            if let Some(view) = crate::widget_traversal::scroll_view(tree.as_ref(), &layout) {
+                let scroll = &mut self.settings.form.scroll;
+                *scroll = view.showing(*scroll, targets[next].1);
+            }
         }
         self.draw_launcher(qh, RepaintReason::Keyboard);
     }

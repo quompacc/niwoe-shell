@@ -1,4 +1,5 @@
 include!("content/theme.rs");
+include!("content/language.rs");
 include!("content/accessibility.rs");
 include!("content/layout.rs");
 include!("content/wallpaper.rs");
@@ -23,6 +24,7 @@ include!("content/shortcuts.rs");
 pub(crate) struct SettingsState<'a> {
     pub(crate) selected: SettingsCategory,
     pub(crate) search: &'a str,
+    pub(crate) form: FormView,
     /// The glass rim colour of the card (from the theme's decorations).
     pub(crate) glass_border: Color,
     /// The page's place line above its title ("Einstellungen · Geräte").
@@ -35,7 +37,6 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) shell_percent: u32,
     pub(crate) available_wallpapers: &'a [WallpaperEntry],
     pub(crate) wallpaper_thumbnails: &'a [crate::settings_refresh::wallpaper::WallpaperPreview],
-    pub(crate) wallpaper_page: usize,
     pub(crate) current_wallpaper: Option<&'a str>,
     pub(crate) wallpaper_mode: WallpaperMode,
     pub(crate) wallpaper_on_login: bool,
@@ -61,10 +62,6 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) system_info: &'a SystemInfo,
     pub(crate) user_accounts: &'a crate::users::UserState,
     pub(crate) armed_power: Option<(&'a str, f32)>,
-    /// logind offers suspend; otherwise "Bereitschaft" is left out.
-    pub(crate) can_suspend: bool,
-    /// A restart finishes an update: "Neu starten" says so.
-    pub(crate) restart_pending: bool,
     pub(crate) network_state: &'a NetworkState,
     pub(crate) network_profiles: &'a [ConnectionProfile],
     pub(crate) network_list_status: crate::network::ListStatus,
@@ -138,9 +135,9 @@ pub(crate) fn build_settings_widget_tree(
 
     let content: Box<dyn Widget> = match effective_selected {
         SettingsCategory::Theme => build_theme_content(&content_ctx),
+        SettingsCategory::Language => build_language_content(&content_ctx),
         SettingsCategory::Layout => build_layout_content(&content_ctx),
         SettingsCategory::Accessibility => build_accessibility_content(&content_ctx),
-        SettingsCategory::Wallpaper => build_wallpaper_content(&content_ctx),
         SettingsCategory::Display => build_display_content(&content_ctx),
         SettingsCategory::PinnedApps => build_pinned_apps_content(&content_ctx),
         SettingsCategory::DefaultApps => build_default_apps_content(&content_ctx),

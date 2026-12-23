@@ -16,6 +16,7 @@ pub(crate) struct SettingsUi {
     pub(crate) display_mode_dropdown_open: Option<usize>,
     pub(crate) display_pages: crate::settings_view::DisplayPages,
     pub(crate) provider_page: usize,
+    pub(crate) form: crate::settings_view::FormView,
     pub(crate) preview_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
     pub(crate) hovered: bool,
     /// Leiste page of the Control Center (module order and draft).

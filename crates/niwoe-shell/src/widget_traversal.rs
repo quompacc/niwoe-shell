@@ -1,5 +1,55 @@
 use niwoe_ui::{Widget, WidgetPath};
 
+/// The part of a page that scrolls.
+pub(crate) struct ScrollView {
+    pub(crate) area: niwoe_ui::Rect,
+    pub(crate) limit: i32,
+}
+
+pub(crate) fn scroll_view(
+    root: &dyn Widget,
+    layout: &niwoe_ui::paint::LayoutTree,
+) -> Option<ScrollView> {
+    fn find(
+        widget: &dyn Widget,
+        node: &niwoe_ui::paint::LayoutNode,
+        parent: (i32, i32),
+    ) -> Option<ScrollView> {
+        let area = niwoe_ui::Rect {
+            x: parent.0 + node.rect.x,
+            y: parent.1 + node.rect.y,
+            ..node.rect
+        };
+        if let Some(limit) = widget.scroll_limit() {
+            return Some(ScrollView { area, limit });
+        }
+        widget
+            .children()
+            .iter()
+            .zip(&node.children)
+            .find_map(|(child, node)| find(child.as_ref(), node, (area.x, area.y)))
+    }
+    find(root, &layout.root, (0, 0))
+}
+
+impl ScrollView {
+    /// The scroll position, from `now`, that shows `target` whole.
+    pub(crate) fn showing(&self, now: i32, target: niwoe_ui::Rect) -> i32 {
+        let above = self.area.y - target.y;
+        let below = target.y + target.height - (self.area.y + self.area.height);
+        (now - above.max(0) + below.max(0)).clamp(0, self.limit)
+    }
+}
+
+/// Like [`focus_targets`], with what can be scrolled into view.
+pub(crate) fn reachable_targets(
+    root: &dyn Widget,
+    layout: &niwoe_ui::paint::LayoutTree,
+    viewport: niwoe_ui::PixelSize,
+) -> Vec<(&'static str, niwoe_ui::Rect)> {
+    targets_in(root, layout, viewport, true)
+}
+
 /// Derive keyboard targets from the same layout and IDs as pointer dispatch.
 /// Only fully visible actionable widgets can take focus; clipped/offscreen rows
 /// and disabled controls without an action ID cannot activate by keyboard.
@@ -7,6 +57,15 @@ pub(crate) fn focus_targets(
     root: &dyn Widget,
     layout: &niwoe_ui::paint::LayoutTree,
     viewport: niwoe_ui::PixelSize,
+) -> Vec<(&'static str, niwoe_ui::Rect)> {
+    targets_in(root, layout, viewport, false)
+}
+
+fn targets_in(
+    root: &dyn Widget,
+    layout: &niwoe_ui::paint::LayoutTree,
+    viewport: niwoe_ui::PixelSize,
+    scrolled_away: bool,
 ) -> Vec<(&'static str, niwoe_ui::Rect)> {
     let mut targets = Vec::new();
     collect_targets(
@@ -19,6 +78,7 @@ pub(crate) fn focus_targets(
             width: viewport.width as i32,
             height: viewport.height as i32,
         },
+        scrolled_away,
         &mut targets,
     );
     targets
@@ -29,6 +89,7 @@ fn collect_targets(
     node: &niwoe_ui::paint::LayoutNode,
     parent: (i32, i32),
     clip: niwoe_ui::Rect,
+    scrolled_away: bool,
     targets: &mut Vec<(&'static str, niwoe_ui::Rect)>,
 ) {
     let area = niwoe_ui::Rect {
@@ -55,14 +116,25 @@ fn collect_targets(
             targets.push((id, area));
         }
     }
-    let clip = niwoe_ui::Rect {
+    let mut clip = niwoe_ui::Rect {
         x: left,
         y: top,
         width: right - left,
         height: bottom - top,
     };
+    if let Some(limit) = widget.scroll_limit().filter(|_| scrolled_away) {
+        clip.y -= limit;
+        clip.height += limit * 2;
+    }
     for (child, layout) in widget.children().iter().zip(&node.children) {
-        collect_targets(child.as_ref(), layout, (area.x, area.y), clip, targets);
+        collect_targets(
+            child.as_ref(),
+            layout,
+            (area.x, area.y),
+            clip,
+            scrolled_away,
+            targets,
+        );
     }
 }
 

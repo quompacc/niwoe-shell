@@ -191,7 +191,7 @@ pub(crate) const LINKS: [Target; 2] = [
 /// The settings row: the most used pages (Round 6 draft).
 pub(crate) const SETTINGS_CHIPS: [SettingsCategory; H.chip_columns as usize] = [
     SettingsCategory::Theme,
-    SettingsCategory::Wallpaper,
+    SettingsCategory::Layout,
     SettingsCategory::Display,
     SettingsCategory::Network,
     SettingsCategory::Sound,

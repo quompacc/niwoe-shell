@@ -4,6 +4,12 @@ impl SettingsCategory {
     pub fn search_keywords(&self) -> &'static [&'static str] {
         match self {
             SettingsCategory::Theme => &[
+                "wallpaper",
+                "hintergrund",
+                "bild",
+                "tapete",
+                "desktop",
+                "foto",
                 "theme",
                 "erscheinungsbild",
                 "farbe",
@@ -15,16 +21,16 @@ impl SettingsCategory {
                 "akzent",
                 "palette",
                 "stil",
-                "sprache",
-                "deutsch",
-                "englisch",
-                "language",
-                "english",
-                "german",
                 "appearance",
                 "color",
             ],
-            SettingsCategory::Cursor => &["cursor", "zeiger", "maus", "pointer", "größe"],
+            SettingsCategory::Language => &[
+                "sprache", "deutsch", "englisch", "language", "english", "german",
+            ],
+            SettingsCategory::Cursor => &[
+                "cursor", "zeiger", "maus", "mauszeiger", "pointer", "größe", "mouse", "touchpad",
+                "zeigergeschwindigkeit", "scrollen",
+            ],
             SettingsCategory::Layout => &[
                 "aufbau",
                 "layout",
@@ -56,14 +62,6 @@ impl SettingsCategory {
                 "magnifier",
                 "zoom",
                 "sehen",
-            ],
-            SettingsCategory::Wallpaper => &[
-                "wallpaper",
-                "hintergrund",
-                "bild",
-                "tapete",
-                "desktop",
-                "foto",
             ],
             SettingsCategory::PinnedApps => &[
                 "pinned",
@@ -162,11 +160,6 @@ impl SettingsCategory {
                 "keyboard",
                 "layout",
                 "tastenwiederholung",
-                "maus",
-                "mouse",
-                "touchpad",
-                "zeigergeschwindigkeit",
-                "scrollen",
             ],
             SettingsCategory::Shortcuts => &[
                 "tastenkürzel",

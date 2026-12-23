@@ -121,6 +121,7 @@ NiwoeShell {
             display_mode_dropdown_open: None,
             display_pages: crate::settings_view::DisplayPages::default(),
             provider_page: 0,
+            form: Default::default(),
             preview_widget_state: None,
             hovered: false,
             panel_settings: {
@@ -149,7 +150,6 @@ NiwoeShell {
             theme_name: theme_manager.current().name.clone(),
             wallpapers: available_wallpapers,
             wallpaper_thumbnails: Vec::new(),
-            wallpaper_page: 0,
             wallpaper_picker_rx: None,
             wallpaper_path: niwoe_config.wallpaper.as_ref().map(|w| w.path.clone()),
             wallpaper_mode: niwoe_config

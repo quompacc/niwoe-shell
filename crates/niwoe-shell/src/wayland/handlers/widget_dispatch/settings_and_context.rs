@@ -184,7 +184,7 @@ impl NiwoeShell {
         use crate::context_menu::SettingsSubAction;
         let cat = match action {
             SettingsSubAction::Display => crate::settings_view::SettingsCategory::Display,
-            SettingsSubAction::Wallpaper => crate::settings_view::SettingsCategory::Wallpaper,
+            SettingsSubAction::Wallpaper => crate::settings_view::SettingsCategory::Theme,
             SettingsSubAction::Theme => crate::settings_view::SettingsCategory::Cursor,
             SettingsSubAction::Sound => crate::settings_view::SettingsCategory::Sound,
             SettingsSubAction::Network => crate::settings_view::SettingsCategory::Network,

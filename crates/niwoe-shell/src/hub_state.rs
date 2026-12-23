@@ -167,9 +167,9 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
     // Settings pages by name, or by a keyword that starts with the query
     // ("wlan" finds Netzwerk; a short query inside a keyword does not).
     let areas = [
-        t!("Appearance##area"),
-        t!("Apps"),
+        t!("Personal"),
         t!("Devices"),
+        t!("Connections"),
         t!("System"),
     ];
     for (area, pages) in areas.into_iter().zip(SettingsCategory::ALL) {

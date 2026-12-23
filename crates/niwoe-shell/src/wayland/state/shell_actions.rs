@@ -85,7 +85,7 @@ impl NiwoeShell {
     ) {
         niwoe_config::NiwoeConfig::save_wallpaper(&path, mode);
         self.appearance.wallpaper_path = Some(path);
-        self.request_settings_refresh(crate::settings_view::SettingsCategory::Wallpaper);
+        self.request_settings_refresh(crate::settings_view::SettingsCategory::Theme);
         self.appearance.wallpaper_mode = mode;
         self.request_wallpaper();
         tracing::info!(

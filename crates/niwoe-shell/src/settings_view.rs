@@ -6,6 +6,9 @@ use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
     style::Color,
     ui_length,
+    widget::form::{FormButton, FormCard, FormRow, Segments, Switch},
+    widget::form_list::{DropDown, ListOption},
+    widget::form_scroll::ScrollArea,
     widget::{Button, Container, Widget},
     FlexDirection, Rect, TaffyRect, Theme, UiSize, WidgetState, WidgetStyle,
 };
@@ -35,7 +38,6 @@ pub enum SettingsCategory {
     #[default]
     Cursor,
     Display,
-    Wallpaper,
     PinnedApps,
     DefaultApps,
     Workspaces,
@@ -49,31 +51,32 @@ pub enum SettingsCategory {
     Power,
     Users,
     Restore,
+    Language,
 }
 
 impl SettingsCategory {
-    pub const APPEARANCE: &'static [SettingsCategory] = &[
+    pub const PERSONAL: &'static [SettingsCategory] = &[
         SettingsCategory::Theme,
-        SettingsCategory::Wallpaper,
-        SettingsCategory::Cursor,
         SettingsCategory::Layout,
-        SettingsCategory::Accessibility,
+        SettingsCategory::Workspaces,
+        SettingsCategory::DefaultApps,
+        SettingsCategory::Language,
     ];
-
-    pub const DESKTOP_APPS: &'static [SettingsCategory] =
-        &[SettingsCategory::DefaultApps, SettingsCategory::Workspaces];
 
     pub const DEVICES: &'static [SettingsCategory] = &[
         SettingsCategory::Display,
-        SettingsCategory::Network,
-        SettingsCategory::Bluetooth,
         SettingsCategory::Sound,
         SettingsCategory::Input,
         SettingsCategory::Shortcuts,
+        SettingsCategory::Cursor,
         SettingsCategory::Printers,
     ];
 
+    pub const CONNECTIONS: &'static [SettingsCategory] =
+        &[SettingsCategory::Network, SettingsCategory::Bluetooth];
+
     pub const SYSTEM: &'static [SettingsCategory] = &[
+        SettingsCategory::Accessibility,
         SettingsCategory::Power,
         SettingsCategory::Users,
         SettingsCategory::Restore,
@@ -81,33 +84,33 @@ impl SettingsCategory {
     ];
 
     pub const ALL: &'static [&'static [SettingsCategory]] = &[
-        Self::APPEARANCE,
-        Self::DESKTOP_APPS,
+        Self::PERSONAL,
         Self::DEVICES,
+        Self::CONNECTIONS,
         Self::SYSTEM,
     ];
 
     pub fn label(&self) -> &'static str {
         match self {
             SettingsCategory::Theme => t!("Appearance"),
-            SettingsCategory::Cursor => t!("Mouse pointer"),
-            SettingsCategory::Layout => t!("Layout"),
+            SettingsCategory::Cursor => t!("Mouse and touchpad"),
+            SettingsCategory::Layout => t!("Desktop##page"),
             SettingsCategory::Accessibility => t!("Accessibility"),
             SettingsCategory::Display => t!("Displays"),
-            SettingsCategory::Wallpaper => t!("Background"),
             SettingsCategory::PinnedApps => t!("Pinned"),
             SettingsCategory::DefaultApps => t!("Default apps"),
             SettingsCategory::Workspaces => t!("Workspaces"),
-            SettingsCategory::SystemOverview => t!("About"),
+            SettingsCategory::SystemOverview => t!("About this device"),
             SettingsCategory::Network => t!("Network"),
             SettingsCategory::Bluetooth => t!("Bluetooth"),
             SettingsCategory::Sound => t!("Sound"),
-            SettingsCategory::Input => t!("Input"),
+            SettingsCategory::Input => t!("Keyboard"),
             SettingsCategory::Shortcuts => t!("Shortcuts"),
             SettingsCategory::Printers => t!("Printers"),
             SettingsCategory::Power => t!("Power"),
             SettingsCategory::Users => t!("Users"),
-            SettingsCategory::Restore => t!("Restore"),
+            SettingsCategory::Restore => t!("Snapshots"),
+            SettingsCategory::Language => t!("Language"),
         }
     }
 
@@ -118,7 +121,6 @@ impl SettingsCategory {
             SettingsCategory::Layout => "settings-cat-layout",
             SettingsCategory::Accessibility => "settings-cat-accessibility",
             SettingsCategory::Display => "settings-cat-display",
-            SettingsCategory::Wallpaper => "settings-cat-wallpaper",
             SettingsCategory::PinnedApps => "settings-cat-pinned",
             SettingsCategory::DefaultApps => "settings-cat-default-apps",
             SettingsCategory::Workspaces => "settings-cat-workspaces",
@@ -132,6 +134,7 @@ impl SettingsCategory {
             SettingsCategory::Power => "settings-cat-power",
             SettingsCategory::Users => "settings-cat-users",
             SettingsCategory::Restore => "settings-cat-restore",
+            SettingsCategory::Language => "settings-cat-language",
         }
     }
 }
@@ -154,7 +157,7 @@ const SOUND_MAX: usize = 8;
 /// `widget_action::action_for_id` (`idle-timeout-off` and the `idle-timeout-`
 /// prefix), so they must stay in sync with that parser.
 pub(crate) const IDLE_TIMEOUT_OPTIONS: &[(Option<u64>, &str, &str)] = &[
-    (None, "idle-timeout-off", mark!("Off")),
+    (None, "idle-timeout-off", mark!("Never")),
     (Some(60), "idle-timeout-60", "1 min"),
     (Some(300), "idle-timeout-300", "5 min"),
     (Some(600), "idle-timeout-600", "10 min"),
@@ -404,6 +407,7 @@ include!("settings_view/basic_widgets.rs");
 include!("settings_view/group_widgets.rs");
 include!("settings_view/appearance_widgets.rs");
 include!("settings_view/option_widgets.rs");
+include!("settings_view/form_page.rs");
 include!("settings_view/wallpaper_widgets.rs");
 include!("settings_view/audio_system_widgets.rs");
 include!("settings_view/default_apps_widgets.rs");
@@ -469,7 +473,6 @@ mod tests {
         assert!(categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));
-        assert!(categories.contains(&SettingsCategory::Wallpaper));
         assert_eq!(unique.len(), categories.len());
     }
 }

@@ -20,7 +20,14 @@ impl NiwoeShell {
             self.draw_launcher(qh, RepaintReason::Pointer);
         }
 
+        // Whatever is chosen closes an open list.
+        let open_list = self.settings.form.open.take();
+
         match action {
+            WidgetAction::ToggleList(list) => {
+                self.settings.form.open = (open_list != Some(list)).then_some(list);
+                self.draw_launcher(qh, RepaintReason::Pointer);
+            }
             WidgetAction::OpenControlCenter(page) => self.navigate_control_center_page(qh, page),
             WidgetAction::LaunchApp { .. } | WidgetAction::LaunchExec(_) => {
                 self.dispatch_launch_action(qh, action);
@@ -33,7 +40,6 @@ impl NiwoeShell {
             | WidgetAction::ReturnToHub
             | WidgetAction::ApplyThemeByIndex(_)
             | WidgetAction::ApplyWallpaperByIndex(_)
-            | WidgetAction::PageWallpaper { .. }
             | WidgetAction::SetWallpaperMode(_)
             | WidgetAction::SetWallpaperOnLogin(_)
             | WidgetAction::SetCursorSize(_)
@@ -172,7 +178,6 @@ impl NiwoeShell {
                 }
             }
             WidgetAction::ApplyThemeByIndex(_)
-            | WidgetAction::PageWallpaper { .. }
             | WidgetAction::ApplyWallpaperByIndex(_)
             | WidgetAction::SetWallpaperMode(_)
             | WidgetAction::SetWallpaperOnLogin(_)

@@ -1,83 +1,98 @@
+/// Mouse, touchpad and what the pointer looks like.
 fn build_cursor_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
-    let c = SETTINGS_CHROME;
-    let row_w = settings_group_inner_width(ctx.content_w);
-    let mut rows: Vec<Box<dyn Widget>> = Vec::new();
+    use crate::input_settings as input;
+    let cfg = ctx.input;
+    let speed = |table, now| chosen(table, move |v| input::same_speed(now, v));
+    let mut cards = vec![form_card(
+        ctx,
+        t!("Mouse"),
+        [segment_row(
+            t!("Pointer speed"),
+            "",
+            speed(input::MOUSE_SPEEDS, cfg.mouse_speed),
+        )],
+    )];
+    // Only machines with a touchpad get its settings.
+    if ctx.touchpad_present {
+        let rows = [
+            segment_row(
+                t!("Pointer speed"),
+                "",
+                speed(input::TOUCHPAD_SPEEDS, cfg.touchpad_speed),
+            ),
+            switch_row(
+                t!("Tap to click"),
+                "",
+                &input::TAP,
+                cfg.touchpad_tap.unwrap_or(false),
+            ),
+            switch_row(
+                t!("Natural scrolling"),
+                t!("The page follows the fingers."),
+                &input::NATURAL_SCROLL,
+                cfg.touchpad_natural_scroll.unwrap_or(false),
+            ),
+        ];
+        cards.push(form_card(ctx, t!("Touchpad"), rows));
+    }
     let labels = [
         t!("Small · 16 px"),
         t!("Normal · 24 px"),
         t!("Large · 32 px"),
         t!("Very large · 48 px"),
     ];
-    let size_chips = crate::cursor::CURSOR_SIZE_OPTIONS
+    let sizes = crate::cursor::CURSOR_SIZE_OPTIONS
         .iter()
         .zip(labels)
-        .map(|((px, id, _), label)| {
-            Box::new(SettingsControl {
-                id: Some(id),
-                kind: niwoe_ui::widget::ComponentKind::Chip,
-                disabled: false,
-                label: label.into(),
-                selected: *px == ctx.cursor_size,
-                width: c.cursor_size_width,
+        .map(|((px, id, _), label)| (*id, label, *px == ctx.cursor_size));
+    let size = list_rows(ctx, LIST_CURSOR_SIZE, (t!("Size"), ""), sizes);
+    cards.push(form_card(ctx, t!("Mouse pointer"), size));
+    cards.push(cursor_theme_card(ctx));
+    build_form_page(ctx, cards)
+}
+
+/// The pointer themes as pictures.
+fn cursor_theme_card(ctx: &SettingsContentContext<'_>) -> FormCard {
+    let c = SETTINGS_CHROME;
+    let width = settings_group_width(ctx.content_w);
+    if ctx.available_cursor_themes.is_empty() {
+        let none = FormRow::new(t!("No mouse pointer themes installed."), "", None);
+        return form_card(ctx, "", [none]);
+    }
+    let card_w = (width - c.option_gap * (c.cursor_grid_columns + 1) as i32)
+        / c.cursor_grid_columns as i32;
+    let current = ctx
+        .cursor_previews
+        .matches(ctx.available_cursor_themes, ctx.cursor_size);
+    let cards = ctx
+        .available_cursor_themes
+        .iter()
+        .take(crate::cursor::CURSOR_THEME_WIDGET_IDS.len())
+        .enumerate()
+        .map(|(index, name)| {
+            let entry = current
+                .then(|| ctx.cursor_previews.entries.get(index))
+                .flatten();
+            let selected = name == ctx.current_cursor_theme;
+            Box::new(CursorThemeRow {
+                index,
+                name: entry.map(|e| e.label.as_str()).unwrap_or(name).into(),
+                image: entry.and_then(|e| e.image.clone()),
+                status: if entry.is_none() {
+                    t!("Loading preview …")
+                } else if entry.is_some_and(|e| e.image.is_none()) {
+                    t!("Preview unavailable")
+                } else if selected {
+                    t!("Selected")
+                } else {
+                    t!("Pointer theme")
+                },
+                is_selected: selected,
+                row_width: card_w,
             }) as Box<dyn Widget>
         })
         .collect();
-    rows.push(Box::new(Container::row(c.option_gap, size_chips)));
-    if ctx.available_cursor_themes.is_empty() {
-        rows.push(Box::new(SettingsPlaceholder {
-            width: row_w,
-            text: t!("No mouse pointer themes installed."),
-        }));
-    } else {
-        let width = (row_w - c.option_gap * (c.cursor_grid_columns - 1) as i32)
-            / c.cursor_grid_columns as i32;
-        let current = ctx
-            .cursor_previews
-            .matches(ctx.available_cursor_themes, ctx.cursor_size);
-        let cards: Vec<Box<dyn Widget>> = ctx
-            .available_cursor_themes
-            .iter()
-            .take(crate::cursor::CURSOR_THEME_WIDGET_IDS.len())
-            .enumerate()
-            .map(|(index, name)| {
-                let entry = current
-                    .then(|| ctx.cursor_previews.entries.get(index))
-                    .flatten();
-                let selected = name == ctx.current_cursor_theme;
-                Box::new(CursorThemeRow {
-                    index,
-                    name: entry.map(|e| e.label.as_str()).unwrap_or(name).into(),
-                    image: entry.and_then(|e| e.image.clone()),
-                    status: if entry.is_none() {
-                        t!("Loading preview …")
-                    } else if entry.is_some_and(|e| e.image.is_none()) {
-                        t!("Preview unavailable")
-                    } else if selected {
-                        t!("Selected")
-                    } else {
-                        t!("Pointer theme")
-                    },
-                    is_selected: selected,
-                    row_width: width,
-                }) as Box<dyn Widget>
-            })
-            .collect();
-        let mut pending = cards.into_iter();
-        loop {
-            let group: Vec<_> = pending.by_ref().take(c.cursor_grid_columns).collect();
-            if group.is_empty() {
-                break;
-            }
-            rows.push(Box::new(Container::row(c.option_gap, group)));
-        }
-    }
-    build_settings_group_page(
-        ctx.content_w,
-        ctx.content_h,
-        t!("Mouse pointer"),
-        t!("Choose size and look. The preview shows the real pointer image."),
-        Box::new(Container::column(c.option_gap, rows)),
-    )
+    FormCard::grid("", cards, (c.cursor_grid_columns, c.cursor_row_height), c.option_gap, width)
 }
 
 struct CursorThemeRow {

@@ -1,11 +1,12 @@
 //! Settings as rows: name and explanation on the left, one control at the
-//! right edge. Cards of rows stand in a [`ScrollArea`].
+//! right edge. Cards of rows stand in a `ScrollArea` (`form_scroll.rs`).
 
 use std::borrow::Cow;
 
 use niwoe_tokens::{Color, Controls, Form, Interaction, Typography};
 use tiny_skia::PixmapMut;
 
+use super::form_list::ListOption;
 use super::Widget;
 use crate::effect::{measure_text, paint_border, paint_fill, paint_text, rounded_rect_path};
 use crate::effect::{paint_text_pair, truncate_to_fit, ui_line_metrics};
@@ -14,7 +15,7 @@ use crate::{WidgetState, WidgetStyle};
 
 const F: Form = Form::DEFAULT;
 
-fn sized(width: i32, height: i32) -> WidgetStyle {
+pub(super) fn sized(width: i32, height: i32) -> WidgetStyle {
     WidgetStyle {
         flex_shrink: 0.0,
         size: UiSize {
@@ -25,7 +26,7 @@ fn sized(width: i32, height: i32) -> WidgetStyle {
     }
 }
 
-fn placed(x: i32, y: i32, width: i32, height: i32) -> WidgetStyle {
+pub(super) fn placed(x: i32, y: i32, width: i32, height: i32) -> WidgetStyle {
     WidgetStyle {
         position: Position::Absolute,
         inset: TaffyRect {
@@ -37,13 +38,13 @@ fn placed(x: i32, y: i32, width: i32, height: i32) -> WidgetStyle {
     }
 }
 
-fn fill(canvas: &mut PixmapMut<'_>, area: Rect, color: Color, radius: i32) {
+pub(super) fn fill(canvas: &mut PixmapMut<'_>, area: Rect, color: Color, radius: i32) {
     if let Some(path) = rounded_rect_path(area, radius) {
         paint_fill(canvas, &path, color);
     }
 }
 
-fn under_pointer(base: Color, state: WidgetState) -> Color {
+pub(super) fn under_pointer(base: Color, state: WidgetState) -> Color {
     match state {
         WidgetState::Idle => base,
         WidgetState::Hovered => Interaction::DEFAULT.hover(base),
@@ -53,7 +54,7 @@ fn under_pointer(base: Color, state: WidgetState) -> Color {
 
 /// One line, centred between top and bottom; `align` 0.0 starts at the
 /// left edge, 0.5 centres, 1.0 ends at the right one.
-fn line(canvas: &mut PixmapMut<'_>, text: &str, area: Rect, align: f32, color: Color) {
+pub(super) fn line(canvas: &mut PixmapMut<'_>, text: &str, area: Rect, align: f32, color: Color) {
     let size = Typography::DEFAULT.body_size as f32;
     let (ascent, descent) = ui_line_metrics(size);
     let free = (area.width - measure_text(text, size).0).max(0);
@@ -258,6 +259,7 @@ pub struct FormRow {
     title: Box<str>,
     note: Cow<'static, str>,
     width: i32,
+    height: i32,
     text_width: i32,
     /// Below another row of its card: a line between them.
     follows: bool,
@@ -274,9 +276,24 @@ impl FormRow {
             title: title.into(),
             note: note.into(),
             width: 0,
+            height: F.row_height,
             text_width: 0,
             follows: false,
             children: control.into_iter().collect(),
+        }
+    }
+
+    /// The choices of an open list, below the row that opens it.
+    pub fn list(options: impl IntoIterator<Item = ListOption>) -> Self {
+        let options: Vec<_> = options
+            .into_iter()
+            .map(|option| Box::new(option) as Box<dyn Widget>)
+            .collect();
+        let height = options.len() as i32 * F.option_height + F.list_pad;
+        let column = super::Container::column(0, options);
+        Self {
+            height,
+            ..Self::new("", "", Some(Box::new(column)))
         }
     }
 
@@ -288,7 +305,7 @@ impl FormRow {
         });
         self.width = width;
         self.text_width = width - F.row_pad * 2 - control;
-        self.follows = follows;
+        self.follows = follows && !self.title.is_empty();
         self
     }
 
@@ -302,7 +319,11 @@ impl FormRow {
 impl Widget for FormRow {
     fn style(&self) -> WidgetStyle {
         WidgetStyle {
-            align_items: Some(crate::AlignItems::Center),
+            align_items: Some(if self.height == F.row_height {
+                crate::AlignItems::Center
+            } else {
+                crate::AlignItems::FlexStart
+            }),
             justify_content: Some(crate::JustifyContent::FlexEnd),
             padding: TaffyRect {
                 left: ui_length(F.row_pad as f32),
@@ -310,7 +331,7 @@ impl Widget for FormRow {
                 top: ui_length(0.0_f32),
                 bottom: ui_length(0.0_f32),
             },
-            ..sized(self.width, F.row_height)
+            ..sized(self.width, self.height)
         }
     }
 
@@ -352,13 +373,16 @@ impl FormCard {
         rows: impl IntoIterator<Item = FormRow>,
         width: i32,
     ) -> Self {
-        let children: Vec<Box<dyn Widget>> = rows
+        let mut height = 0;
+        let children = rows
             .into_iter()
             .enumerate()
-            .map(|(i, row)| Box::new(row.fitted(width, i > 0)) as Box<dyn Widget>)
+            .map(|(i, row)| {
+                height += row.height;
+                Box::new(row.fitted(width, i > 0)) as Box<dyn Widget>
+            })
             .collect();
-        let rows = children.len() as i32 * F.row_height;
-        Self::holding(heading, children, rows, width)
+        Self::holding(heading, children, height, width)
     }
 
     /// A card with something else than rows, `height` tall.
@@ -380,6 +404,42 @@ impl FormCard {
             width,
             children,
         }
+    }
+
+    /// A card of `items` in `columns`, each `item_height` tall.
+    pub fn grid(
+        heading: impl Into<Cow<'static, str>>,
+        items: Vec<Box<dyn Widget>>,
+        (columns, item_height): (usize, i32),
+        gap: i32,
+        width: i32,
+    ) -> Self {
+        let lines = items.len().div_ceil(columns) as i32;
+        let mut rows: Vec<Box<dyn Widget>> = Vec::new();
+        let mut items = items.into_iter().peekable();
+        while items.peek().is_some() {
+            let line = items.by_ref().take(columns).collect();
+            rows.push(Box::new(super::Container::row(gap, line)));
+        }
+        let height = lines * item_height + (lines + 1) * gap;
+        let inner = super::Container::new(
+            WidgetStyle {
+                flex_direction: FlexDirection::Column,
+                gap: UiSize {
+                    width: ui_length(0.0_f32),
+                    height: ui_length(gap as f32),
+                },
+                padding: TaffyRect {
+                    left: ui_length(gap as f32),
+                    right: ui_length(gap as f32),
+                    top: ui_length(gap as f32),
+                    bottom: ui_length(gap as f32),
+                },
+                ..sized(width, height)
+            },
+            rows,
+        );
+        Self::holding(heading, vec![Box::new(inner)], height, width)
     }
 
     pub fn height(&self) -> i32 {
@@ -433,106 +493,6 @@ impl Widget for FormCard {
 
     fn children(&self) -> &[Box<dyn Widget>] {
         &self.children
-    }
-}
-
-/// Cards below each other, of which `height` is seen at a time.
-pub struct ScrollArea {
-    limit: i32,
-    width: i32,
-    height: i32,
-    children: Vec<Box<dyn Widget>>,
-}
-
-struct Scrolled {
-    offset: i32,
-    width: i32,
-    height: i32,
-    children: Vec<Box<dyn Widget>>,
-}
-
-struct Scrollbar(Rect);
-
-impl ScrollArea {
-    /// `width` holds the cards and, right of them, room for the bar.
-    pub fn new(cards: Vec<FormCard>, offset: i32, (width, height): (i32, i32)) -> Self {
-        let content = Self::content_height(&cards);
-        let limit = (content - height).max(0);
-        let offset = offset.clamp(0, limit);
-        let mut children: Vec<Box<dyn Widget>> = vec![Box::new(Scrolled {
-            offset,
-            width,
-            height: content,
-            children: cards
-                .into_iter()
-                .map(|card| Box::new(card) as Box<dyn Widget>)
-                .collect(),
-        })];
-        if limit > 0 {
-            let bar = (height * height / content).max(F.scrollbar_min);
-            children.push(Box::new(Scrollbar(Rect {
-                x: width - F.scrollbar_width,
-                y: (height - bar) * offset / limit,
-                width: F.scrollbar_width,
-                height: bar,
-            })));
-        }
-        Self {
-            limit,
-            width,
-            height,
-            children,
-        }
-    }
-
-    pub fn content_height(cards: &[FormCard]) -> i32 {
-        let gaps = (cards.len() as i32 - 1).max(0) * F.section_gap;
-        cards.iter().map(FormCard::height).sum::<i32>() + gaps
-    }
-}
-
-impl Widget for ScrollArea {
-    fn style(&self) -> WidgetStyle {
-        sized(self.width, self.height)
-    }
-
-    fn paint(&self, _: Rect, _: &mut PixmapMut<'_>, _: &Theme, _: WidgetState) {}
-
-    fn children(&self) -> &[Box<dyn Widget>] {
-        &self.children
-    }
-
-    fn scroll_limit(&self) -> Option<i32> {
-        Some(self.limit)
-    }
-}
-
-impl Widget for Scrolled {
-    fn style(&self) -> WidgetStyle {
-        WidgetStyle {
-            flex_direction: FlexDirection::Column,
-            gap: UiSize {
-                width: ui_length(0.0_f32),
-                height: ui_length(F.section_gap as f32),
-            },
-            ..placed(0, -self.offset, self.width, self.height)
-        }
-    }
-
-    fn paint(&self, _: Rect, _: &mut PixmapMut<'_>, _: &Theme, _: WidgetState) {}
-
-    fn children(&self) -> &[Box<dyn Widget>] {
-        &self.children
-    }
-}
-
-impl Widget for Scrollbar {
-    fn style(&self) -> WidgetStyle {
-        placed(self.0.x, self.0.y, self.0.width, self.0.height)
-    }
-
-    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _: WidgetState) {
-        fill(canvas, area, theme.palette.border_control(), area.width / 2);
     }
 }
 

@@ -142,12 +142,14 @@ fn settings_category_matches(
         return true;
     }
     match cat {
-        SettingsCategory::Theme => available_themes
-            .iter()
-            .any(|theme| theme.to_lowercase().contains(query)),
-        SettingsCategory::Wallpaper => available_wallpapers
-            .iter()
-            .any(|wallpaper| wallpaper.display_name.to_lowercase().contains(query)),
+        SettingsCategory::Theme => {
+            available_themes
+                .iter()
+                .any(|theme| theme.to_lowercase().contains(query))
+                || available_wallpapers
+                    .iter()
+                    .any(|wallpaper| wallpaper.display_name.to_lowercase().contains(query))
+        }
         _ => false,
     }
 }

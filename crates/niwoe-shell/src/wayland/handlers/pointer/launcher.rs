@@ -192,6 +192,10 @@ macro_rules! handle_launcher_pointer {
                 }
             }
             if $shell.launcher.settings_open || $shell.store.open {
+                if let PointerEventKind::Axis { vertical, .. } = &$event.kind {
+                    $shell.scroll_settings($qh, (vertical.discrete, vertical.absolute));
+                    continue;
+                }
                 if let Some(ev) = translate_pointer_event(&$event.kind, local_pos) {
                     // What is below does not matter while a monitor moves.
                     let moves = matches!(ev, niwoe_ui::Event::PointerMove { .. });

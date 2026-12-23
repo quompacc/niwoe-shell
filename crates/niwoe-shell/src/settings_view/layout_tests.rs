@@ -1,82 +1,68 @@
 use super::*;
 
+/// The ids of a page and its scroll view, `form` as it is while open.
+fn form_targets(
+    (width, height): (u32, u32),
+    category: SettingsCategory,
+    form: FormView,
+) -> (
+    Vec<(&'static str, Rect)>,
+    crate::widget_traversal::ScrollView,
+) {
+    let viewport = niwoe_ui::PixelSize { width, height };
+    let root = test_form(width, height, category, form);
+    let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+    (
+        crate::widget_traversal::reachable_targets(root.as_ref(), &layout, viewport),
+        crate::widget_traversal::scroll_view(root.as_ref(), &layout).unwrap(),
+    )
+}
+
 #[test]
-fn all_power_and_idle_actions_fit_and_are_reachable_on_the_minimum_canvas() {
-    for (width, height) in [(1200, 820), (1040, 700)] {
-        let viewport = niwoe_ui::PixelSize { width, height };
-        let root = test_tree(width, height, SettingsCategory::Power, &[], 0);
-        let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-        let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
-        let lock_ids = LOCK_ON_IDLE_OPTIONS.iter().map(|(id, _, _)| *id);
-        for id in IDLE_TIMEOUT_OPTIONS
-            .iter()
-            .map(|(_, id, _)| *id)
-            .chain(lock_ids)
-            .chain([
-                "power-sleep",
-                "power-lock",
-                "power-logout",
-                "power-restart",
-                "power-off",
-            ])
-        {
-            let (_, area) = targets
+fn a_list_shows_its_choices_only_while_it_is_open() {
+    let ids = |open| {
+        let form = FormView { scroll: 0, open };
+        let (targets, _) = form_targets((1040, 700), SettingsCategory::Power, form);
+        targets.into_iter().map(|(id, _)| id).collect::<Vec<_>>()
+    };
+    let closed = ids(None);
+    let open = ids(Some(LIST_IDLE));
+    for (_, id, _) in IDLE_TIMEOUT_OPTIONS {
+        assert!(!closed.contains(id), "{id}");
+        assert!(open.contains(id), "{id}");
+    }
+    // On: the switch turns it off.
+    assert!(closed.contains(&"idle-lock-off") && !closed.contains(&"idle-lock-on"));
+    for list in LISTS {
+        assert_eq!(
+            crate::widget_action::action_for_id(list),
+            Some(crate::widget_action::WidgetAction::ToggleList(list))
+        );
+    }
+}
+
+#[test]
+fn the_keyboard_scrolls_every_control_of_a_page_into_view() {
+    for size in [(1200, 820), (1040, 700)] {
+        for category in FORM_PAGES {
+            let (targets, view) = form_targets(size, category, FormView::default());
+            for (id, area) in targets
                 .iter()
-                .find(|(target, _)| *target == id)
-                .unwrap_or_else(|| panic!("{id} is clipped at {width}x{height}"));
-            let path = niwoe_ui::hit_test(
-                &layout,
-                niwoe_ui::PointerPosition {
-                    x: area.x + area.width / 2,
-                    y: area.y + area.height / 2,
-                },
-            )
-            .unwrap();
-            assert_eq!(
-                crate::widget_traversal::find_widget_at_path(root.as_ref(), &path)
-                    .and_then(|widget| widget.id()),
-                Some(id)
-            );
+                .filter(|(id, a)| a.x > view.area.x && *id != "show-tile-view")
+            {
+                let form = FormView {
+                    scroll: view.showing(0, *area),
+                    open: None,
+                };
+                let (now, _) = form_targets(size, category, form);
+                let (_, area) = now.iter().find(|(other, _)| other == id).unwrap();
+                assert!(
+                    area.y >= view.area.y && area.y + area.height <= view.area.y + view.area.height,
+                    "{id} of {category:?} at {size:?}"
+                );
+            }
         }
     }
-}
-
-#[test]
-fn power_action_subtitles_fit_their_column_on_the_minimum_canvas() {
-    let cc = niwoe_tokens::ControlCenter::DEFAULT;
-    let content_w = cc.canvas_min_width - cc.sidebar_width as u32;
-    let cell_w = (settings_group_inner_width(content_w) - SETTINGS_CHROME.option_gap) / 2;
-    let s = niwoe_tokens::Spacing::DEFAULT;
-    // Both icons: the leading symbol and, while armed, the trailing check.
-    let text_w = cell_w - 2 * s.lg - 2 * (s.xl + s.md);
-    let size = niwoe_tokens::Typography::DEFAULT.body_size as f32;
-    for subtitle in [
-        "Zweimal wählen zum Ausführen",
-        "Erneut wählen zum Bestätigen",
-    ] {
-        let (measured, _) = niwoe_ui::effect::measure_text(subtitle, size);
-        assert!(measured <= text_w, "{subtitle}: {measured} > {text_w}");
-    }
-}
-
-#[test]
-fn lock_runs_at_once_the_other_actions_ask_twice() {
-    assert_eq!(power_subtitle("power-lock", false, false), "Sperrt sofort");
-    assert_eq!(power_subtitle("power-lock", true, true), "Sperrt sofort");
-    for id in ["power-sleep", "power-logout", "power-off"] {
-        assert_eq!(
-            power_subtitle(id, false, false),
-            "Zweimal wählen zum Ausführen"
-        );
-        assert_eq!(
-            power_subtitle(id, true, false),
-            "Erneut wählen zum Bestätigen"
-        );
-    }
-    assert_eq!(
-        power_subtitle("power-restart", false, true),
-        "Ein Neustart steht aus"
-    );
 }
 
 #[test]
@@ -210,29 +196,25 @@ fn empty_display_snapshot_and_oversized_page_positions_are_safe() {
 }
 
 #[test]
-fn app_categories_and_twelve_cursor_themes_are_visible_and_pointer_reachable() {
-    for category in [SettingsCategory::DefaultApps, SettingsCategory::Cursor] {
+fn app_categories_are_visible_and_pointer_reachable() {
+    for category in [SettingsCategory::DefaultApps] {
         for (width, height) in [(1200, 820), (1040, 700)] {
             let viewport = niwoe_ui::PixelSize { width, height };
             let root = test_tree(width, height, category, &[], 0);
             let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
             let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
-            let ids: Vec<_> = if category == SettingsCategory::Cursor {
-                crate::cursor::CURSOR_THEME_WIDGET_IDS.to_vec()
-            } else {
-                // Archives have no program: their store pill is the target.
-                (0..crate::default_apps::DefaultAppCategory::ALL.len())
-                    .map(|i| {
-                        if crate::default_apps::DefaultAppCategory::ALL[i]
-                            == crate::default_apps::DefaultAppCategory::Archive
-                        {
-                            default_apps_store_id(i).unwrap()
-                        } else {
-                            default_apps_group_id(i).unwrap()
-                        }
-                    })
-                    .collect()
-            };
+            // Archives have no program: their store pill is the target.
+            let ids: Vec<_> = (0..crate::default_apps::DefaultAppCategory::ALL.len())
+                .map(|i| {
+                    if crate::default_apps::DefaultAppCategory::ALL[i]
+                        == crate::default_apps::DefaultAppCategory::Archive
+                    {
+                        default_apps_store_id(i).unwrap()
+                    } else {
+                        default_apps_group_id(i).unwrap()
+                    }
+                })
+                .collect();
             for id in ids {
                 let (_, area) = targets
                     .iter()
@@ -254,6 +236,35 @@ fn app_categories_and_twelve_cursor_themes_are_visible_and_pointer_reachable() {
             }
         }
     }
+}
+
+/// The pages made of rows.
+pub(super) const FORM_PAGES: [SettingsCategory; 7] = [
+    SettingsCategory::Theme,
+    SettingsCategory::Language,
+    SettingsCategory::Layout,
+    SettingsCategory::Input,
+    SettingsCategory::Cursor,
+    SettingsCategory::Accessibility,
+    SettingsCategory::Power,
+];
+
+thread_local! {
+    static FORM: std::cell::Cell<FormView> = const {
+        std::cell::Cell::new(FormView { scroll: 0, open: None })
+    };
+}
+
+fn test_form(
+    width: u32,
+    height: u32,
+    category: SettingsCategory,
+    form: FormView,
+) -> Box<dyn Widget> {
+    let before = FORM.replace(form);
+    let tree = test_tree(width, height, category, &[], 0);
+    FORM.set(before);
+    tree
 }
 
 pub(super) fn test_tree(
@@ -288,7 +299,7 @@ pub(super) fn test_tree_with_display(
     height: u32,
     category: SettingsCategory,
     wallpapers: &[WallpaperEntry],
-    page: usize,
+    _page: usize,
     outputs: &[OutputWorkspaceState],
     dropdown: Option<usize>,
     display_pages: DisplayPages,
@@ -297,7 +308,7 @@ pub(super) fn test_tree_with_display(
     test_tree_with_config(
         (width, height),
         category,
-        (wallpapers, page),
+        wallpapers,
         (outputs, dropdown, display_pages),
         apps,
         &ThemeConfig::default(),
@@ -314,7 +325,7 @@ pub(super) fn test_tree_with_apps(
     test_tree_with_config(
         (width, height),
         SettingsCategory::DefaultApps,
-        (&[], 0),
+        &[],
         (&[], None, DisplayPages::default()),
         Some(apps),
         config,
@@ -324,7 +335,7 @@ pub(super) fn test_tree_with_apps(
 fn test_tree_with_config(
     (width, height): (u32, u32),
     category: SettingsCategory,
-    (wallpapers, page): (&[WallpaperEntry], usize),
+    wallpapers: &[WallpaperEntry],
     (outputs, dropdown, display_pages): (&[OutputWorkspaceState], Option<usize>, DisplayPages),
     apps: Option<&crate::default_apps::PageState>,
     config: &ThemeConfig,
@@ -353,13 +364,13 @@ fn test_tree_with_config(
         &SettingsState {
             selected: category,
             search: "",
+            form: FORM.get(),
             glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
             place: "",
             available_themes: &[],
             current_theme: "",
             available_wallpapers: wallpapers,
             wallpaper_thumbnails: &[],
-            wallpaper_page: page,
             current_wallpaper: None,
             wallpaper_mode: WallpaperMode::Fill,
             wallpaper_on_login: false,
@@ -393,8 +404,6 @@ fn test_tree_with_config(
             all_apps: &[],
             icon_cache: &icons,
             armed_power: None,
-            can_suspend: true,
-            restart_pending: false,
             default_apps: apps,
             workspaces: Default::default(),
             shortcuts: &SHIPPED_SHORTCUTS,
@@ -405,7 +414,7 @@ fn test_tree_with_config(
 }
 
 #[test]
-fn all_forty_wallpapers_have_pointer_and_keyboard_targets_across_pages() {
+fn all_forty_wallpapers_can_be_scrolled_to_and_clicked() {
     let wallpapers: Vec<_> = (0..40)
         .map(|index| WallpaperEntry {
             display_name: format!("Bild {index:02} mit langem Katalognamen"),
@@ -413,84 +422,32 @@ fn all_forty_wallpapers_have_pointer_and_keyboard_targets_across_pages() {
             thumbnail_path: format!("/test/{index}.png"),
         })
         .collect();
-    for (width, height) in [(1200, 820), (1040, 700)] {
-        let viewport = niwoe_ui::PixelSize { width, height };
-        let body_height = page_body_height(height);
-        let slots = wallpaper_page_size(body_height);
-        let mut reached = std::collections::BTreeSet::new();
-        for page in 0..wallpapers.len().div_ceil(slots) {
-            let root = test_tree(
-                width,
-                height,
-                SettingsCategory::Wallpaper,
-                &wallpapers,
-                page,
-            );
-            let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-            super::card_tests::assert_card_holds_content(root.as_ref(), &layout, "layout_tests.rs");
-            let targets = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
-            for (index, &id) in WALLPAPER_WIDGET_IDS
-                .iter()
-                .enumerate()
-                .take(((page + 1) * slots).min(wallpapers.len()))
-                .skip(page * slots)
-            {
-                let (_, area) = targets
-                    .iter()
-                    .find(|(target, _)| *target == id)
-                    .unwrap_or_else(|| panic!("{id} is clipped at {width}x{height}, page {page}"));
-                let path = niwoe_ui::hit_test(
-                    &layout,
-                    niwoe_ui::PointerPosition {
-                        x: area.x + area.width / 2,
-                        y: area.y + area.height / 2,
-                    },
-                )
-                .unwrap();
-                assert_eq!(
-                    crate::widget_traversal::find_widget_at_path(root.as_ref(), &path)
-                        .and_then(|widget| widget.id()),
-                    Some(id)
-                );
-                reached.insert(index);
-            }
-            for (id, _, _) in WALLPAPER_ON_LOGIN_OPTIONS {
-                let (_, area) = targets
-                    .iter()
-                    .find(|(target, _)| *target == id)
-                    .unwrap_or_else(|| panic!("{id} is clipped at {width}x{height}"));
-                let path = niwoe_ui::hit_test(
-                    &layout,
-                    niwoe_ui::PointerPosition {
-                        x: area.x + area.width / 2,
-                        y: area.y + area.height / 2,
-                    },
-                )
-                .unwrap();
-                assert_eq!(
-                    crate::widget_traversal::find_widget_at_path(root.as_ref(), &path)
-                        .and_then(|widget| widget.id()),
-                    Some(id)
-                );
-                assert_eq!(
-                    crate::widget_action::action_for_id(id),
-                    Some(crate::widget_action::WidgetAction::SetWallpaperOnLogin(
-                        id == "wallpaper-login-on"
-                    ))
-                );
-            }
-            assert_eq!(
-                targets
-                    .iter()
-                    .any(|(id, _)| *id == "wallpaper-page-previous"),
-                page > 0
-            );
-            assert_eq!(
-                targets.iter().any(|(id, _)| *id == "wallpaper-page-next"),
-                (page + 1) * slots < wallpapers.len()
-            );
-        }
-        assert_eq!(reached.len(), wallpapers.len());
+    let viewport = niwoe_ui::PixelSize {
+        width: 1040,
+        height: 700,
+    };
+    let page = |scroll| {
+        let before = FORM.replace(FormView { scroll, open: None });
+        let root = test_tree(1040, 700, SettingsCategory::Theme, &wallpapers, 0);
+        FORM.set(before);
+        let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+        (root, layout)
+    };
+    let (root, layout) = page(0);
+    let view = crate::widget_traversal::scroll_view(root.as_ref(), &layout).unwrap();
+    let all = crate::widget_traversal::reachable_targets(root.as_ref(), &layout, viewport);
+    for id in WALLPAPER_WIDGET_IDS {
+        let (_, area) = all.iter().find(|(other, _)| other == id).unwrap();
+        let (root, layout) = page(view.showing(0, *area));
+        let shown = crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
+        let (_, area) = shown.iter().find(|(other, _)| other == id).unwrap();
+        let middle = niwoe_ui::PointerPosition {
+            x: area.x + area.width / 2,
+            y: area.y + area.height / 2,
+        };
+        let path = niwoe_ui::hit_test(&layout, middle).unwrap();
+        let hit = crate::widget_traversal::find_widget_at_path(root.as_ref(), &path);
+        assert_eq!(hit.and_then(|widget| widget.id()), Some(*id));
     }
 }
 

@@ -7,31 +7,6 @@ impl NiwoeShell {
                     self.apply_theme(qh, (*name).to_string());
                 }
             }
-            WidgetAction::PageWallpaper { forward } => {
-                let (_, height) = self.launcher_content_size();
-                let body = crate::settings_view::page_body_height(height);
-                let slots = crate::settings_view::wallpaper_page_size(body);
-                let count = crate::settings_view::wallpaper_visible_indices(
-                    &self.appearance.wallpapers,
-                    &self.settings.search,
-                )
-                .len();
-                let last = count.div_ceil(slots).saturating_sub(1);
-                let current = self.appearance.wallpaper_page.min(last);
-                self.appearance.wallpaper_page = if forward {
-                    current.saturating_add(1).min(last)
-                } else {
-                    current.saturating_sub(1)
-                };
-                self.settings.control_center_nav.widget_focus = Some(focus_after_paging(
-                    forward,
-                    self.appearance.wallpaper_page,
-                    last,
-                    ("wallpaper-page-previous", "wallpaper-page-next"),
-                ));
-                self.settings.preview_widget_state = None;
-                self.draw_launcher(qh, RepaintReason::Pointer);
-            }
             WidgetAction::ApplyWallpaperByIndex(idx) => {
                 if let Some(entry) = self.appearance.wallpapers.get(idx) {
                     let path = entry.apply_path.clone();

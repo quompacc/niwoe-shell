@@ -69,64 +69,6 @@ impl Widget for WallpaperRow {
     }
 }
 
-struct WallpaperBrowseRow {
-    row_width: i32,
-}
-impl Widget for WallpaperBrowseRow {
-    fn id(&self) -> Option<&'static str> {
-        Some("wallpaper-browse")
-    }
-    fn style(&self) -> WidgetStyle {
-        WidgetStyle {
-            size: UiSize {
-                width: ui_length(self.row_width as f32),
-                height: ui_length(SETTINGS_CHROME.wallpaper_browse_height as f32),
-            },
-            ..Default::default()
-        }
-    }
-    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        let c = SETTINGS_CHROME;
-        niwoe_ui::widget::Component::new(
-            niwoe_ui::widget::ComponentKind::Button,
-            "",
-            self.row_width,
-        )
-        .paint(area, canvas, theme, state);
-        let side = niwoe_tokens::Spacing::DEFAULT.xl;
-        if let Some(icon) = niwoe_ui::effect::symbol_icon(
-            niwoe_ui::effect::Symbol::Folder,
-            theme.palette.text,
-            side as u32,
-        ) {
-            niwoe_ui::effect::paint_image_contain(
-                canvas,
-                &icon,
-                Rect {
-                    x: area.x + c.group_pad,
-                    y: area.y + (area.height - side) / 2,
-                    width: side,
-                    height: side,
-                },
-            );
-        }
-        let x = area.x + c.group_pad + side + c.group_gap;
-        niwoe_ui::effect::paint_text_pair(
-            canvas,
-            Rect {
-                x,
-                y: area.y,
-                width: (area.x + area.width - c.group_pad - x).max(0),
-                height: area.height,
-            },
-            t!("Choose your own picture …"),
-            t!("Opens the file chooser"),
-            theme.palette.text,
-            theme.palette.text_dim,
-        );
-    }
-}
-
 struct SettingsPageLabel {
     label: String,
     width: i32,
@@ -148,14 +90,6 @@ impl Widget for SettingsPageLabel {
         )
         .paint(area, canvas, theme, state);
     }
-}
-
-pub(crate) fn wallpaper_page_size(content_height: u32) -> usize {
-    let c = SETTINGS_CHROME;
-    let reserved =
-        niwoe_tokens::Controls::MIN_HEIGHT * 3 + c.wallpaper_browse_height + c.option_gap * 4;
-    settings_group_rows(content_height, reserved, c.wallpaper_row_height)
-        * c.wallpaper_grid_columns
 }
 
 pub(crate) fn wallpaper_visible_indices(entries: &[WallpaperEntry], query: &str) -> Vec<usize> {

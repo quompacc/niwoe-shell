@@ -72,23 +72,15 @@ pub(crate) const STORE_GROUPS: [Group; 2] = [
 /// The settings' navigation groups, in the order of the drafts.
 pub(crate) const GROUPS: [Group; 4] = [
     (
-        mark!("APPEARANCE"),
-        mark!("Settings · Appearance"),
+        mark!("PERSONAL"),
+        mark!("Settings · Personal"),
         &[
             Page::Settings(Category::Theme),
-            Page::Settings(Category::Wallpaper),
-            Page::Settings(Category::Cursor),
             Page::Settings(Category::Layout),
             Page::Panel,
-            Page::Settings(Category::Accessibility),
-        ],
-    ),
-    (
-        mark!("APPS"),
-        mark!("Settings · Apps"),
-        &[
-            Page::Settings(Category::DefaultApps),
             Page::Settings(Category::Workspaces),
+            Page::Settings(Category::DefaultApps),
+            Page::Settings(Category::Language),
         ],
     ),
     (
@@ -96,18 +88,26 @@ pub(crate) const GROUPS: [Group; 4] = [
         mark!("Settings · Devices"),
         &[
             Page::Settings(Category::Display),
-            Page::Settings(Category::Network),
-            Page::Settings(Category::Bluetooth),
             Page::Settings(Category::Sound),
             Page::Settings(Category::Input),
             Page::Settings(Category::Shortcuts),
+            Page::Settings(Category::Cursor),
             Page::Settings(Category::Printers),
+        ],
+    ),
+    (
+        mark!("CONNECTIONS"),
+        mark!("Settings · Connections"),
+        &[
+            Page::Settings(Category::Network),
+            Page::Settings(Category::Bluetooth),
         ],
     ),
     (
         mark!("SYSTEM"),
         mark!("Settings · System"),
         &[
+            Page::Settings(Category::Accessibility),
             Page::Settings(Category::Power),
             Page::Settings(Category::Users),
             Page::Settings(Category::Restore),
@@ -149,7 +149,6 @@ impl Page {
             Self::Store(section) => section.symbol(),
             Self::Settings(category) => match category {
                 Category::Theme => Symbol::Palette,
-                Category::Wallpaper => Symbol::Image,
                 Category::Cursor => Symbol::Pointer,
                 Category::Layout => Symbol::Window,
                 Category::Accessibility => Symbol::Eye,
@@ -165,6 +164,7 @@ impl Page {
                 Category::Power => Symbol::Battery,
                 Category::Users => Symbol::User,
                 Category::Restore => Symbol::History,
+                Category::Language => Symbol::Globe,
                 Category::SystemOverview => Symbol::Info,
             },
         }
@@ -538,25 +538,25 @@ mod tests {
         assert_eq!(
             labels,
             [
-                "Design",
-                "Hintergrund",
-                "Mauszeiger",
-                "Aufbau",
+                "Aussehen",
+                "Schreibtisch",
                 "Leiste",
-                "Barrierefreiheit",
-                "Standard-Apps",
                 "Arbeitsbereiche",
+                "Standard-Apps",
+                "Sprache",
                 "Anzeige",
+                "Ton",
+                "Tastatur",
+                "Tastenkürzel",
+                "Maus und Touchpad",
+                "Drucker",
                 "Netzwerk",
                 "Bluetooth",
-                "Audio",
-                "Eingabe",
-                "Tastenkürzel",
-                "Drucker",
+                "Barrierefreiheit",
                 "Energie",
                 "Benutzer",
-                "Wiederherstellung",
-                "Übersicht",
+                "Snapshots",
+                "Über dieses Gerät",
             ]
         );
         assert_eq!(

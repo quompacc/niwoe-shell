@@ -30,12 +30,10 @@ A package has no valid signature. It was not installed.	Ein Paket hat keine gül
 A package was not found in the repositories.	Ein Paket wurde in den Paketquellen nicht gefunden.
 A repository uses a key that is not confirmed yet. An administrator has to confirm it once in the terminal.	Eine Paketquelle nutzt einen Schlüssel, der noch nicht bestätigt ist. Ein Administrator muss ihn einmal im Terminal bestätigen.
 A restart finishes an update.	Ein Neustart schließt ein Update ab.
-A restart is pending	Ein Neustart steht aus
 A##key	B
 ACTIVE	AKTIV
-APPEARANCE	DARSTELLUNG
 APPS	PROGRAMME
-About	Übersicht
+About this device	Über dieses Gerät
 Above	Oben
 Accepts jobs	Nimmt Aufträge an
 Accessibility	Barrierefreiheit
@@ -71,9 +69,7 @@ Another program is using the package manager right now. Please try again later.	
 Anything installed or updated since then has to be installed again.	Was seitdem installiert oder aktualisiert wurde, muss danach neu installiert werden.
 App	Programm
 App missing	Programm fehlt
-Appearance	Design
-Appearance##area	Darstellung
-Applies to NIWOE itself. Other apps and the login use the system's language.	Gilt für NIWOE selbst. Andere Programme und die Anmeldung nehmen die Sprache des Systems.
+Appearance	Aussehen
 Applies to double clicks, “Open with” and links from apps. Your choice overrides NIWOE's default.	Gilt für Doppelklicks, „Öffnen mit“ und Links aus Programmen. Eine eigene Wahl geht der Vorgabe von NIWOE vor.
 Apps	Programme
 Apps and system settings go back to how they were at that time.	Programme und Systemeinstellungen sind danach wieder wie zu diesem Zeitpunkt.
@@ -95,6 +91,8 @@ Asking the package service …	Paketdienst wird gefragt …
 Asking the package service.	Der Paketdienst wird gefragt.
 Asking the repositories …	Paketquellen werden abgefragt …
 Asking the repositories.	Die Paketquellen werden abgefragt.
+At the bottom with your apps as symbols.	Unten, mit deinen Programmen als Symbole.
+At the top in three parts, room between the windows.	Oben in drei Teilen, Abstand zwischen den Fenstern.
 Audio devices	Audio-Geräte
 Audio player	Audioplayer
 Audio service running	Audio-Dienst aktiv
@@ -110,7 +108,6 @@ Back to the overview	Zurück zur Übersicht
 Background	Hintergrund
 Backspace	Rücktaste
 Backspace##short	Rück
-Bar at the top in three parts, room between the windows.	Leiste oben in drei Teilen, Platz zwischen den Fenstern.
 Base of the apps from Flathub	Grundlage der Programme aus Flathub
 Basic facts about this NIWOE installation.	Grundlegende Daten dieser NIWOE-Installation.
 Before an update	Vor einem Update
@@ -131,6 +128,7 @@ Brings along	Bringt mit
 Browser	Browser
 CATEGORIES	KATEGORIEN
 CHOSEN	GEWÄHLT
+CONNECTIONS	VERBINDUNGEN
 CPU, GPU and sensor displays are not available yet.	CPU-, GPU- und Sensoranzeigen sind noch nicht verfügbar.
 Cancel	Abbrechen
 Cancelled.	Abgebrochen.
@@ -142,7 +140,6 @@ Center	Zentrieren
 Center visible windows	Sichtbare Fenster zentrieren
 Center window	Fenster zentrieren
 Changed	Geändert
-Changes take effect at once and are kept after a restart.	Änderungen gelten sofort und bleiben nach einem Neustart erhalten.
 Changes the default app “{kind}” in the settings	Ändert die Standard-App „{kind}“ in den Einstellungen
 Changing …	Ändert …
 Changing …##volume	Wird geändert …
@@ -154,10 +151,8 @@ Checking installed apps and saved associations.	Installierte Programme und gespe
 Checking …	Wird geprüft …
 Choose	Auswählen
 Choose a folder	Ordner wählen
-Choose picture and layout. The preview shows the selected picture.	Bild und Darstellung wählen. Die Vorschau zeigt das ausgewählte Motiv.
-Choose size and look. The preview shows the real pointer image.	Größe und Darstellung wählen. Die Vorschau zeigt das echte Zeigerbild.
-Choose your own picture …	Eigenes Bild auswählen …
 Choose “{name}”	„{name}“ wählen
+Choose …	Auswählen …
 Chosen automatically	Automatisch gewählt
 Chosen by you	Von dir gewählt
 Clear all	Alle löschen
@@ -166,13 +161,13 @@ Clear search	Suche leeren
 Click	Klick
 Click or Enter: this screen	Klicken oder Enter: dieser Bildschirm
 Click or Enter: this window	Klicken oder Enter: dieses Fenster
-Click the active program in the taskbar to minimize it; right click shows more.	Klick auf das aktive Programm in der Leiste minimiert es, Rechtsklick zeigt mehr.
 Clipboard	Zwischenablage
 Clipboard history	Verlauf der Zwischenablage
 Close	Schließen
 Close all windows	Alle Fenster schließen
 Close the overview	Übersicht schließen
 Close window	Fenster schließen
+Colors	Farben
 Compact	Kompakt
 Completing the configuration …	Einrichtung wird nachgeholt …
 Configuring …	Wird eingerichtet …
@@ -200,7 +195,6 @@ Current network status, saved profiles and available Wi-Fi networks.	Aktiver Net
 Current · Preferred mode	Aktuell · Bevorzugter Modus
 DEVICES	GERÄTE
 Dark	Dunkel
-Dark or light, with the same proportions and the same glass.	Dunkel oder hell, mit denselben Proportionen und demselben Glas.
 Dec	Dez.
 December	Dezember
 Default apps	Standard-Apps
@@ -215,6 +209,7 @@ Delete	Löschen
 Dependencies cannot be resolved right now. Checking again later usually helps.	Abhängigkeiten lassen sich gerade nicht auflösen. Meist hilft es, später erneut zu prüfen.
 Description	Beschreibung
 Desktop folder	Ordner Schreibtisch
+Desktop##page	Schreibtisch
 Developer	Entwickler
 Development	Entwicklung
 Device information	Geräteinformationen
@@ -241,8 +236,8 @@ Drag inside: move	Innen ziehen: verschieben
 Drag the displays to match how they stand on your desk. Click one to select it.	Zieh die Bildschirme so, wie sie auf dem Tisch stehen. Ein Klick wählt einen aus.
 Drag: new area	Ziehen: neuer Bereich
 Earlier	Früher
-Easier to see	Besser sehen
 Eco	Eco
+Edge to edge, a new one opens beside the others.	Kante an Kante, ein neues öffnet sich daneben.
 Email	E-Mail
 End	Ende
 End session	Sitzung beenden
@@ -304,8 +299,8 @@ Focus window below	Fenster darunter wählen
 Focus window on the left	Fenster links wählen
 Focus window on the right	Fenster rechts wählen
 Folder	Ordner
-For NIWOE and programs. Open programs follow at once or on their next start.	Für NIWOE und Programme. Offene Programme folgen sofort oder beim nächsten Start.
-For programs. NIWOE stays at {percent} %, the smallest monitor has no more room.	Für Programme. NIWOE bleibt bei {percent} %, der kleinste Monitor hat nicht mehr Platz.
+For NIWOE and programs.	Für NIWOE und Programme.
+For programs. NIWOE stays at {percent} %, for lack of room.	Für Programme. NIWOE bleibt aus Platzgründen bei {percent} %.
 Forgets everything listed above	Vergisst alles, was oben steht
 Forward mouse button	Maustaste vor
 Found in the network · Default	Im Netz gefunden · Standard
@@ -329,29 +324,27 @@ Go back to the state of {time}?	Zum Stand vom {time} zurückkehren?
 Go to workspace {number}	Zu Arbeitsbereich {number}
 Graphics	Grafik
 Grid	Raster
-HIGH CONTRAST	HOHER KONTRAST
 Hidden files	Versteckte Dateien
 Hidden files##hint	Versteckte
 Hidden · {detail}	Ausgeblendet · {detail}
 Hide log ›	Protokoll ausblenden ›
+High contrast	Hoher Kontrast
 History	Verlauf
+Holding a key down	Taste gedrückt halten
 Home	Pos1
 Home folder	Persönlicher Ordner
 Hostname	Hostname
-How the desktop is laid out	Wie der Schreibtisch aufgebaut ist
 Hub	Hub
 Hub and panel	Hub und Leiste
 IN USE	BELEGT
 INPUT	EINGABE
 Icons and menus of open apps	Symbole und Menüs geöffneter Apps
 Idle	Warteschlange im Leerlauf
-Idle and session	Leerlauf und Sitzung
 If the system ever fails to start, choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu.	Startet das System einmal nicht, hilft im Startmenü „Einen Snapshot wiederherstellen“.
 Image	Bild
 Image viewer	Bildbetrachter
 Image {w} × {h}	Bild {w} × {h}
 In the store	Im Store
-Input	Eingabe
 Ins	Einfg
 Install	Installieren
 Install apps	Programme installieren
@@ -367,7 +360,6 @@ Installing needs an administrator's password.	Zum Installieren ist das Passwort 
 Installing updates needs an administrator's password.	Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.
 Installing …	Wird installiert …
 Installing … {percent}%	Wird installiert … {percent} %
-Interface	Oberfläche
 Internet	Internet
 Internet and network	Internet und Netzwerk
 Invalid or unknown panel configuration	Ungültige oder unbekannte Leistenkonfiguration
@@ -380,23 +372,20 @@ Jul	Juli
 July	Juli
 Jun	Juni
 June	Juni
-KEY REPEAT · DELAY	TASTENWIEDERHOLUNG · VERZÖGERUNG
-KEY REPEAT · SPEED	TASTENWIEDERHOLUNG · GESCHWINDIGKEIT
-KEYBOARD LAYOUT	TASTATURLAYOUT
 Keep	Behalten
 Keep both	Beide behalten
 Keep the change?	Änderung behalten?
 Kept in memory only, until you log out. Passwords from password managers are left out.	Nur im Arbeitsspeicher, bis zum Abmelden. Passwörter aus Passwortmanagern bleiben draußen.
 Kernel	Kernel
-Keyboard and mouse	Tastatur und Maus
+Keyboard	Tastatur
 Keyboard and windows of other X11 programs	Tastatur und Fenster anderer X11-Programme
-LANGUAGE	SPRACHE
-LOCK WHEN IDLE	SPERREN IM LEERLAUF
+Keyboard layout	Tastaturbelegung
+Language	Sprache
+Language of NIWOE	Sprache von NIWOE
 Large	Groß
 Large · 32 px	Groß · 32 px
 Last checked: today, {time}	Zuletzt geprüft: heute, {time}
 Later	Später
-Layout	Aufbau
 Left	Links
 Left mouse button	Linke Maustaste
 Let window float	Fenster frei schweben lassen
@@ -414,15 +403,14 @@ Local accounts	Lokale Konten
 Local draft · Cancel discards the changes.	Lokaler Entwurf · Abbrechen verwirft die Änderungen.
 Location	Ort
 Lock	Sperren
+Lock at the same time	Dabei sperren
 Lock screen	Bildschirm sperren
 Locked since {time}	Gesperrt seit {time}
-Locks at once	Sperrt sofort
 Log out	Abmelden
 Log out needed	Abmelden nötig
 Long	Lang
-MAGNIFIER	LUPE
 MORE IN THE STORE	MEHR IM STORE
-MOUSE · POINTER SPEED	MAUS · ZEIGERGESCHWINDIGKEIT
+Magnifier	Lupe
 Mains power	Netzbetrieb
 Make primary	Als primär setzen
 Make window narrower	Fenster schmaler
@@ -448,6 +436,8 @@ Missing	Fehlt
 Mon	Mo
 Monday	Montag
 More from {category}	Mehr aus {category}
+Mouse	Maus
+Mouse and touchpad	Maus und Touchpad
 Mouse pointer	Mauszeiger
 Mouse wheel ←	Mausrad ←
 Mouse wheel ↑	Mausrad ↑
@@ -493,6 +483,7 @@ NIWOE test page	NIWOE Testseite
 Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
 Named workspaces always stay, even when empty. Assigned apps always open on their workspace.	Benannte Arbeitsbereiche bleiben immer da, auch leer. Zugewiesene Programme öffnen immer auf ihrem Bereich.
+Natural scrolling	Natürliches Scrollen
 Network	Netzwerk
 Network and sound	Netzwerk und Ton
 Network bridge	Netzwerkbrücke
@@ -500,6 +491,7 @@ Network printers appear by themselves once they are switched on.	Netzwerkdrucker
 Network printers are ready without setup. Select one to make it the default.	Drucker im Netz sind ohne Einrichtung bereit. Zum Festlegen des Standards auswählen.
 Network settings	Netzwerkeinstellungen
 Network, volume and battery if present	Netzwerk, Lautstärke und vorhandener Akku
+Never	Nie
 New folder	Neuer Ordner
 New window	Neues Fenster
 Next	Weiter
@@ -559,6 +551,7 @@ Not enough free space for the update.	Nicht genug freier Speicher für die Aktua
 Not installed.	Nicht installiert.
 Not paired · Select to pair	Nicht gekoppelt · Zum Koppeln auswählen
 Not saved: {error}	Nicht gespeichert: {error}
+Not set	Nicht festgelegt
 Nothing found	Nichts gefunden
 Nothing found for “{text}”	Nichts gefunden für „{text}“
 Nothing found. Flathub has many more apps; it can be turned on on the page “Flathub”.	Nichts gefunden. Flathub hat viele weitere Programme; einschalten lässt es sich auf der Seite „Flathub“.
@@ -579,6 +572,7 @@ Off	Aus
 Office	Büro
 Old quick-launch assignments from earlier configurations.	Historische Schnellstartzuordnungen aus früheren Konfigurationen.
 On	An
+On top of each other; drag them by the title bar.	Übereinander, an der Titelleiste verschiebbar.
 On##tile	Ein
 One level up	Eine Ebene hoch
 Only an app that knows the type can open {kind} ({short}).	{kind} ({short}) öffnet nur ein Programm, das den Typ kennt.
@@ -611,9 +605,9 @@ Open with	Öffnen mit
 Open {count}	{count} öffnen
 Opening …	Öffnet …
 Opens on “{home}” · Bring it here	Öffnet auf „{home}“ · Hierher holen
-Opens the file chooser	Öffnet die Dateiauswahl
 Orientation unknown	Ausrichtung unbekannt
 Other	Andere
+Other apps and the login use the system's language.	Andere Programme und die Anmeldung nehmen die Systemsprache.
 Other repository	Weitere Paketquelle
 Output	Ausgabe
 Output devices: {outputs} · Input devices: {inputs}	{outputs} Ausgabegeräte · {inputs} Eingabegeräte
@@ -621,6 +615,7 @@ Output, input and volume for this session.	Ausgabe, Eingabe und Lautstärke für
 P##key	Z
 PANEL PREVIEW · ACTUAL SIZE	LEISTENVORSCHAU · ORIGINALGRÖSSE
 PANEL PREVIEW · ACTUAL SIZE · SECTION	LEISTENVORSCHAU · ORIGINALGRÖSSE · AUSSCHNITT
+PERSONAL	PERSÖNLICH
 PLACES	ORTE
 PNG not created: {error}	PNG nicht erzeugt: {error}
 Package	Paket
@@ -631,7 +626,6 @@ Packages conflict with each other.	Pakete stehen miteinander im Konflikt.
 Page {page} of {pages}	Seite {page} von {pages}
 Page {page} of {pages} · at most {max} apps	Seite {page} von {pages} · höchstens {max} Programme
 Page {page} of {pages} · {count} apps	Seite {page} von {pages} · {count} Programme
-Page {page} of {pages} · {count} pictures	Seite {page} von {pages} · {count} Bilder
 Page {page} of {pages} · {count} {label}	Seite {page} von {pages} · {count} {label}
 Page {page} of {pages} · {label}	Seite {page} von {pages} · {label}
 Page ↑	Bild ↑
@@ -643,6 +637,7 @@ Password	Passwort
 Password required	Passwort erforderlich
 Pause	Pause
 Performance	Leistung
+Personal	Persönlich
 Photo	Foto
 Pictures	Bilder
 Pictures folder	Ordner Bilder
@@ -650,10 +645,12 @@ Pin to panel	An Panel anheften
 Pin to taskbar	An die Leiste anheften
 Pinned	Angeheftet
 Pinned apps	Angeheftete Anwendungen
+Placement	Anordnung
 Planning the update …	Aktualisierung wird geplant …
 Play	Wiedergabe
 Play or pause	Wiedergabe oder Pause
 Pointer	Zeiger
+Pointer speed	Zeigertempo
 Pointer theme	Mauszeiger-Thema
 Popular	Beliebt
 Position of display {number}	Bildschirm {number} steht
@@ -735,7 +732,6 @@ Run programs outside its sandbox	Programme außerhalb der Abschottung starten
 S##key	S
 SAVE IN	SPEICHERN IN
 SAVED CONNECTIONS	GESPEICHERTE VERBINDUNGEN
-SESSION	SITZUNG
 SYSTEM	SYSTEM
 Sat	Sa
 Saturday	Samstag
@@ -792,18 +788,16 @@ Select	Wählen
 Select again to confirm	Erneut wählen zum Bestätigen
 Select several	Mehrere wählen
 Select to connect	Zum Verbinden auswählen
-Select twice to run	Zweimal wählen zum Ausführen
 Selected	Ausgewählt
 Sending the test page …	Testseite wird gesendet …
 Sep	Sep.
 September	September
 Session	Sitzung
-Session actions ask for confirmation. Selecting something else cancels it.	Sitzungsaktionen mit erneuter Bestätigung. Eine andere Auswahl bricht die Bestätigung ab.
 Setting up	Wird eingerichtet
 Settings	Einstellungen
-Settings · Appearance	Einstellungen · Darstellung
-Settings · Apps	Einstellungen · Programme
+Settings · Connections	Einstellungen · Verbindungen
 Settings · Devices	Einstellungen · Geräte
+Settings · Personal	Einstellungen · Persönlich
 Settings · System	Einstellungen · System
 Settings › {area}	Einstellungen › {area}
 Shell not reachable	Shell nicht erreichbar
@@ -835,8 +829,9 @@ Small · 16 px	Klein · 16 px
 Snapshot	Snapshot
 Snapshot not restored	Snapshot nicht wiederhergestellt
 Snapshot restored	Snapshot wiederhergestellt
+Snapshots	Snapshots
 Snapshots cannot be read	Snapshots nicht lesbar
-Sound	Audio
+Sound	Ton
 Sound and microphone	Ton und Mikrofon
 Sound off or on	Ton aus oder an
 Sound settings	Soundeinstellungen
@@ -848,12 +843,14 @@ Sources: Void and others, signed	Quellen: Void und weitere, signiert
 Sources: not all signed	Quellen: nicht alle signiert
 Space	Leertaste
 Space or Esc closes	Leertaste oder Esc schließt
+Speed of repeating	Tempo der Wiederholung
 Standard	Standard
 Start	Starten
 Start in terminal	Im Terminal starten
 Start recording	Aufnahme starten
 Start {name}	{name} starten
 Starting the session …	Sitzung wird gestartet …
+Starts repeating after	Wiederholung beginnt nach
 Status	Status
 Status icons	Statussymbole
 Status unknown	Status unbekannt
@@ -863,7 +860,7 @@ Store	Store
 Store: find new apps	Store: neue Programme finden
 Sun	So
 Sunday	Sonntag
-Super + Alt + Plus enlarges a still picture. Wheel: size, Esc: end.	Super + Alt + Plus vergrößert ein angehaltenes Bild. Rad: Größe, Esc: Ende.
+Super + Alt + Plus enlarges a still picture, Esc ends.	Super + Alt + Plus vergrößert ein Standbild, Esc beendet.
 Super + Space	Super + Leertaste
 Swiss	Schweiz
 Switch between floating and tiled windows	Zwischen freien und angeordneten Fenstern wechseln
@@ -879,11 +876,6 @@ System bus: {error}	Systembus: {error}
 System snapshots	Snapshots des Systems
 System status	Systemstatus
 System##language	System
-TEXT SIZE	TEXTGRÖSSE
-TOUCHPAD · NATURAL SCROLLING	TOUCHPAD · NATÜRLICHES SCROLLEN
-TOUCHPAD · POINTER SPEED	TOUCHPAD · ZEIGERGESCHWINDIGKEIT
-TOUCHPAD · TAP TO CLICK	TOUCHPAD · ANTIPPEN ZUM KLICKEN
-TURN OFF SCREEN WHEN IDLE	BILDSCHIRM-LEERLAUF
 Tab: next window	Tab: nächstes Fenster
 Take a screenshot	Bildschirmfoto aufnehmen
 Take a screenshot or recording	Bildschirmfoto oder -video aufnehmen
@@ -892,11 +884,12 @@ Take suggestion	Vorschlag nehmen
 Take window out of the column	Fenster aus der Spalte lösen
 Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
-Taskbar at the bottom with your apps as symbols.	Leiste unten mit deinen Programmen als Symbole.
+Tap to click	Tippen zum Klicken
 Terminal	Terminal
 Test page handed to the printer	Testseite an den Drucker übergeben
 Text	Text
 Text editor	Texteditor
+Text size	Textgröße
 Text · {count} lines	Text · {count} Zeilen
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
 The USB stick is gone	Der USB-Stick ist nicht mehr da
@@ -936,8 +929,10 @@ The package manager is busy	Die Paketverwaltung arbeitet gerade
 The package service ended unexpectedly. Please check again.	Der Paketdienst hat sich unerwartet beendet. Bitte erneut prüfen.
 The package service is not installed.	Der Paketdienst ist nicht installiert.
 The packages are installed, but not all of them could be configured. Details are in the log.	Die Pakete sind installiert, aber nicht alle ließen sich einrichten. Details im Protokoll.
+The page follows the fingers.	Die Seite folgt den Fingern.
 The panel configuration is not a small regular file	Leistenkonfiguration ist keine kleine reguläre Datei
 The panel was changed elsewhere. Your draft is kept; Cancel reloads it.	Leiste wurde geändert. Entwurf bleibt erhalten; Abbrechen lädt neu.
+The password is needed to go on.	Zum Weitermachen ist das Passwort nötig.
 The pinned app is not installed.	Das angeheftete Programm ist nicht installiert.
 The print status could not be read.	Der Druckstatus konnte nicht gelesen werden.
 The repositories respond too slowly. The task was cancelled.	Die Paketquellen antworten zu langsam. Der Vorgang wurde abgebrochen.
@@ -977,6 +972,7 @@ To the list	Zur Liste
 Today	Heute
 Today's state is set aside and deleted with the next update after 14 days. Everything takes effect with a restart.	Der heutige Stand wird beiseitegelegt und nach 14 Tagen beim nächsten Update gelöscht. Wirksam wird alles mit einem Neustart.
 Too little free space for snapshot and update (at least 1 GB). Nothing was changed.	Zu wenig freier Speicher für Snapshot und Aktualisierung (mindestens 1 GB). Es wurde nichts verändert.
+Touchpad	Touchpad
 Try again	Erneut versuchen
 Try it	Ausprobieren
 Tue	Di
@@ -987,6 +983,7 @@ Turn displays on	Bildschirme einschalten
 Turn history off	Verlauf ausschalten
 Turn history on	Verlauf einschalten
 Turn off	Ausschalten
+Turn off the screen after	Bildschirm ausschalten nach
 Turn on Bluetooth to search and connect.	Zum Suchen und Verbinden zuerst Bluetooth einschalten.
 Turn on Flathub	Flathub einschalten
 Turned off	Ausgeschaltet
@@ -1050,10 +1047,9 @@ Window height {size}	Fensterhöhe {size}
 Window to the screen edges	Fenster bis an die Ränder
 Window width {size}	Fensterbreite {size}
 Windows	Fenster
-Windows edge to edge without gaps, a new one opens beside the others.	Fenster Kante an Kante ohne Lücken, ein neues öffnet sich neben den anderen.
-Windows lie on each other; drag them by the title bar or with Super and the mouse.	Fenster liegen übereinander; ziehen an der Titelleiste oder mit Super und der Maus.
 With none selected, the open folder is used (“{name}”).	Ohne Markierung gilt der offene Ordner („{name}“).
 Without confirmation it is undone in {seconds} s.	Ohne Bestätigung wird sie in {seconds} s zurückgenommen.
+Without input	Ohne Eingabe
 Workspace	Arbeitsbereich
 Workspace above	Arbeitsbereich darüber
 Workspace below	Arbeitsbereich darunter
@@ -1069,6 +1065,7 @@ Yesterday	Gestern
 You can go back again once the task is finished.	Zurückkehren geht wieder, wenn der Vorgang fertig ist.
 Your files and personal settings stay as they are now.	Deine Dateien und deine persönlichen Einstellungen bleiben, wie sie jetzt sind.
 Your own associations were removed. NIWOE's defaults apply.	Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.
+Your own picture	Eigenes Bild
 and {count} more	und {count} weitere
 archive##search	Archiv
 at	bei

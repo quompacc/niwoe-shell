@@ -8,7 +8,6 @@ pub(crate) struct Appearance {
     pub(crate) access: niwoe_config::Access,
     pub(crate) wallpapers: Vec<niwoe_config::WallpaperEntry>,
     pub(crate) wallpaper_thumbnails: Vec<crate::settings_refresh::wallpaper::WallpaperPreview>,
-    pub(crate) wallpaper_page: usize,
     pub(crate) wallpaper_picker_rx: Option<std::sync::mpsc::Receiver<String>>,
     pub(crate) wallpaper_path: Option<String>,
     pub(crate) wallpaper_mode: niwoe_config::WallpaperMode,

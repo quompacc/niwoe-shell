@@ -193,7 +193,6 @@ impl NiwoeShell {
             return false;
         }
         if wallpaper_catalog_changed(&self.appearance.wallpapers, &value.catalog) {
-            self.appearance.wallpaper_page = 0;
             self.settings.control_center_nav.widget_focus = None;
             self.settings.preview_widget_state = None;
         }

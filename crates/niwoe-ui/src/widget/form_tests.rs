@@ -1,3 +1,4 @@
+use super::super::form_scroll::ScrollArea;
 use super::*;
 use crate::event::PointerPosition;
 use crate::{compute_layout, hit_test, render_idle, PixelSize};
@@ -81,7 +82,7 @@ fn long_page(offset: i32) -> ScrollArea {
     let cards = (0..4)
         .map(|_| FormCard::new("Group", [row(false), row(true)], WIDTH - 20))
         .collect();
-    ScrollArea::new(cards, offset, (WIDTH, 200))
+    ScrollArea::new(cards, offset, 10, (WIDTH, 200))
 }
 
 #[test]
@@ -131,4 +132,26 @@ fn a_page_scrolls_to_its_end_and_no_further() {
     assert_eq!(content.y + content.height, 200);
     let bar = layout.root.children[1].rect;
     assert_eq!(bar.y + bar.height, 200);
+}
+
+#[test]
+fn an_open_list_lies_below_its_row_at_the_same_edge() {
+    use super::super::form_list::DropDown;
+    let drop = DropDown::new("open", "One", true);
+    let list = FormRow::list([
+        ListOption::new("one", "One", true),
+        ListOption::new("two", "Two", false),
+    ]);
+    let rows = [FormRow::new("List", "", Some(Box::new(drop))), list];
+    let card = FormCard::new("", rows, WIDTH);
+    let size = PixelSize {
+        width: WIDTH as u32,
+        height: card.height() as u32,
+    };
+    let x = WIDTH - F.row_pad - F.control_width / 2;
+    assert_eq!(id_at(&card, size, x, F.row_height / 2), Some("open"));
+    let first = F.row_height + F.option_height / 2;
+    assert_eq!(id_at(&card, size, x, first), Some("one"));
+    assert_eq!(id_at(&card, size, x, first + F.option_height), Some("two"));
+    assert_eq!(id_at(&card, size, F.row_pad, first), None);
 }

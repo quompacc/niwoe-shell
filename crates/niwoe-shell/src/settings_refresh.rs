@@ -67,7 +67,7 @@ pub(crate) fn supports(category: SettingsCategory) -> bool {
             | SettingsCategory::Network
             | SettingsCategory::Bluetooth
             | SettingsCategory::DefaultApps
-            | SettingsCategory::Wallpaper
+            | SettingsCategory::Theme
             | SettingsCategory::Cursor
             | SettingsCategory::Shortcuts
     )
@@ -107,7 +107,7 @@ pub(crate) fn spawn(
             SettingsCategory::DefaultApps => SettingsData::DefaultApps(
                 crate::default_apps::refresh::RefreshData::load(&icon_config, default_apps_change),
             ),
-            SettingsCategory::Wallpaper => {
+            SettingsCategory::Theme => {
                 SettingsData::Wallpaper(wallpaper::WallpaperData::load(wallpaper))
             }
             SettingsCategory::Cursor => {
@@ -154,8 +154,7 @@ mod tests {
         assert!(supports(SettingsCategory::Network));
         assert!(supports(SettingsCategory::Bluetooth));
         assert!(supports(SettingsCategory::DefaultApps));
-        assert!(supports(SettingsCategory::Wallpaper));
-        assert!(!supports(SettingsCategory::Theme));
+        assert!(supports(SettingsCategory::Theme));
         assert!(supports(SettingsCategory::Cursor));
         assert!(supports(SettingsCategory::Shortcuts));
         assert!(!supports(SettingsCategory::Display));
