@@ -5,13 +5,13 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Datensicherung (23.12.2026)
 
-**Gebaut, noch nicht veröffentlicht:** Seite „Datensicherung“ mit restic, je
+**Veröffentlicht in 0.11.0:** Seite „Datensicherung“ mit restic, je
 Konto, verschlüsselt, Aufbewahrung einstellbar (`docs/datensicherung.md`).
 In der VM gesehen: USB-Platte einrichten, sichern, durchsuchen, alles
 zurückholen, Platte abziehen (Meldung) und wieder anstecken (läuft binnen
 einer Minute weiter), SMB-Freigabe als Ziel, fremde restic-Sicherung
 übernehmen, Ordner ausnehmen (der persönliche Ordner selbst wird abgelehnt,
-bisher ohne Meldung). Noch nicht: Drucken des Schlüssels auf Papier, echte
+bisher ohne Meldung), Freigabe nach dem Neustart von selbst geöffnet. Noch nicht: Drucken des Schlüssels auf Papier, echte
 Hardware, große Datenmengen. Neue Abhängigkeiten von `niwoe-desktop`: restic, fuse.
 
 **Dabei gefunden, Fehler bis 0.10.4:** Der Schlüsselbund ging nach zwei
@@ -53,7 +53,7 @@ jetzt in Ordnung; Verlauf leeren und Flathub-Seite dort gesehen):
 - CI: nur Leserechte, Aktionen und Abbild per Prüfsumme.
 - Neu: `tools/cve/` und `.github/workflows/security.yml` (täglich), `SECURITY.md`.
 
-Danach, noch nicht veröffentlicht: Snapshots ohne GRUB-Sperre stehen nicht mehr
+In 0.11.0: Snapshots ohne GRUB-Sperre stehen nicht mehr
 im Bootmenü. In niwoe-os: Firewall (nftables, nur Angefragtes kommt herein),
 Benutzer nicht mehr in `input`, avahi meldet kein SSH, kein Passwort-Hash im
 Protokoll, Festplatten-Passwort ab 8 Zeichen, die ISO nennt den Stand aus dem
