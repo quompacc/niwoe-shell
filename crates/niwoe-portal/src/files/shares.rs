@@ -32,6 +32,15 @@ pub fn read(mountinfo: &str, gvfs: Option<&Path>) -> Vec<Place> {
     out
 }
 
+/// The open share `path` lies in, by the name people know, and its folder:
+/// gvfs calls that `smb-share:server=nas,share=ablage`.
+pub fn root(path: &Path) -> Option<(String, &Path)> {
+    let root = path
+        .ancestors()
+        .find(|dir| dir.parent().is_some_and(|above| above.ends_with("gvfs")))?;
+    Some((opened(root.to_path_buf())?.label, root))
+}
+
 fn mounted(line: &str) -> Option<Place> {
     let (mount, system) = line.split_once(" - ")?;
     let kind = system.split(' ').next()?;
@@ -103,5 +112,10 @@ mod tests {
             Some((Kind::Device, "Fairphone 5".into()))
         );
         assert_eq!(of("something"), None);
+        let share = Path::new("/run/user/1000/gvfs/smb-share:server=nas,share=ablage");
+        let named = Some(("ablage (nas)".to_owned(), share));
+        assert_eq!(root(share), named);
+        assert_eq!(root(&share.join("Backups/pc")), named);
+        assert_eq!(root(Path::new("/home/ed/gvfs/x")), None);
     }
 }

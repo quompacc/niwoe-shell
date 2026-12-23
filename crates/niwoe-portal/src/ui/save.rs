@@ -460,6 +460,9 @@ pub fn answer(paths: &[PathBuf]) -> Action {
 /// "Downloads › Linux-Abbilder": the last two steps of `dir`.
 pub fn short_path(dir: &Path, home: &Path) -> String {
     let name = place_name(dir, home);
+    if crate::files::shares::root(dir).is_some_and(|(_, root)| root == dir) {
+        return name;
+    }
     match dir.parent() {
         Some(parent) if dir != home => format!("{} › {name}", place_name(parent, home)),
         // The home folder shows where it lives.

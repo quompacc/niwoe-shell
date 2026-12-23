@@ -38,14 +38,19 @@ pub fn place(dir: &Path, home: &Path) -> String {
     if dir == home {
         return t!("Home folder").into();
     }
-    match dir.strip_prefix(home) {
-        Ok(rest) => rest
-            .components()
-            .map(|c| c.as_os_str().to_string_lossy())
-            .collect::<Vec<_>>()
-            .join(" › "),
-        Err(_) => dir.to_string_lossy().into_owned(),
-    }
+    let (first, rest) = match (dir.strip_prefix(home), super::shares::root(dir)) {
+        (Ok(rest), _) => (None, rest),
+        (_, Some((name, root))) => (Some(name), dir.strip_prefix(root).unwrap_or(root)),
+        _ => return dir.to_string_lossy().into_owned(),
+    };
+    first
+        .into_iter()
+        .chain(
+            rest.components()
+                .map(|c| c.as_os_str().to_string_lossy().into_owned()),
+        )
+        .collect::<Vec<_>>()
+        .join(" › ")
 }
 
 #[cfg(test)]
@@ -70,5 +75,11 @@ mod tests {
             "Dokumente › Haushalt"
         );
         assert_eq!(place(Path::new("/usr/share"), home), "/usr/share");
+        let share = Path::new("/run/user/1000/gvfs/smb-share:server=nas,share=ablage");
+        assert_eq!(place(share, home), "ablage (nas)");
+        assert_eq!(
+            place(&share.join("Backups/pc"), home),
+            "ablage (nas) › Backups › pc"
+        );
     }
 }

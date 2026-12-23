@@ -20,12 +20,14 @@ aber, wenn ihn die Sitzung nicht abholt. `niwoe-session` tut das jetzt
 (`packaging/test-session.sh` prüft es). Vorher kam beim ersten Programm, das
 später ein gespeichertes Passwort brauchte, die Frage nach dem Passwort.
 
-**Auf dem Rechner des Nutzers aufgefallen, behoben, noch nicht
-veröffentlicht:** Der eigene Dateidialog zeigte keine Netzwerkfreigaben (jetzt
+**Auf dem Rechner des Nutzers aufgefallen, behoben in 0.11.1:** Der eigene Dateidialog zeigte keine Netzwerkfreigaben (jetzt
 Gruppe „Netz“, `files/shares.rs`, Handys unter „Geräte“), und „Es gibt schon
 eine Sicherung“ fand in einer Freigabe nichts, was tiefer als eine Ebene lag.
-Die Suche fand die Sicherung auf dem NAS des Nutzers in 0,3 s; der Dialog ist
-noch nicht in der VM gesehen. Offen: Einfügen (Strg+V) im Pfadfeld des Dialogs.
+Die Suche fand die Sicherung auf dem NAS des Nutzers in 0,3 s. In der VM
+gesehen: Freigabe im Dialog, Sicherung zwei Ebenen tief übernommen, alter
+Stand blieb, neuer kam dazu. Offen: Einfügen (Strg+V) im Pfadfeld des Dialogs;
+liegen mehrere Sicherungen in einer Freigabe, nimmt die Seite die erste und
+sagt nicht, welche.
 
 ## Ruhigerer heller Modus, Leiste als Glas (23.12.2026)
 
@@ -114,7 +116,7 @@ Paket `cups-2.4.20.<NIWOE-Version>` (`packaging/cups/`): Voids Paket, nur
 `cupsd` mit den zwei Korrekturen neu gebaut. `niwoe-desktop` verlangt
 `cups>=2.4.20.0.1`; ab 2.4.21 übernimmt Voids Paket von selbst. Mit dem Drucker
 des Nutzers geprüft: Warteschlange wird angelegt (im Container, ohne Druck).
-**Noch nicht veröffentlicht:** `niwoe-desktop` verlangt jetzt
+**Ab 0.11.1:** `niwoe-desktop` verlangt jetzt
 `cups>=2.4.20.<eigene Version>`. Mit der festen Zahl blieb das erste eigene
 CUPS für immer liegen, weil xbps die erste Quelle nimmt, die ein Paket führt
 (Void). Auf dem Rechner des Nutzers aufgefallen, mit echtem xbps nachgestellt;

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use niwoe_tokens::FileDialog;
 
 use super::layout::Rect;
+use crate::files::shares;
 
 const D: FileDialog = FileDialog::DEFAULT;
 
@@ -22,19 +23,25 @@ pub fn place_name(dir: &Path, home: &Path) -> String {
     if dir == home {
         return t!("Home folder").into();
     }
+    if let Some((name, _)) = shares::root(dir).filter(|(_, root)| *root == dir) {
+        return name;
+    }
     dir.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "/".into())
 }
 
 /// The path bar's steps for `dir` inside `bar`: from home when below it,
-/// else from the root; leading steps give way to "…" when they do not
+/// from an open share, else from the root; leading steps give way to "…" when they do not
 /// fit.
 pub fn crumbs(dir: &Path, home: &Path, bar: Rect) -> Vec<Crumb> {
     let mut steps: Vec<(Box<str>, PathBuf)> = Vec::new();
     let rest = if !home.as_os_str().is_empty() && dir.starts_with(home) {
         steps.push((t!("Home folder").into(), home.to_path_buf()));
         dir.strip_prefix(home).unwrap_or(Path::new(""))
+    } else if let Some((name, root)) = shares::root(dir) {
+        steps.push((name.into(), root.to_path_buf()));
+        dir.strip_prefix(root).unwrap_or(Path::new(""))
     } else {
         steps.push(("/".into(), PathBuf::from("/")));
         dir.strip_prefix("/").unwrap_or(dir)
