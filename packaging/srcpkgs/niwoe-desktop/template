@@ -6,7 +6,7 @@
 # docs/pakete.md. Every name below is checked against the official Void
 # repository (docs/pakete.md, "Abhängigkeiten").
 pkgname=niwoe-desktop
-version=0.9.0
+version=0.10.0
 revision=1
 build_style=meta
 depends="

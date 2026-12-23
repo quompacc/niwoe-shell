@@ -14,7 +14,7 @@
 # an unfree licence get no icon. In void-packages the generated catalog/
 # directory would be a distfile of its own (docs/pakete.md, "Katalog").
 pkgname=niwoe-catalog
-version=0.9.0
+version=0.10.0
 revision=1
 archs=noarch
 short_desc="NIWOE store catalogue: descriptions and icons of programs"
