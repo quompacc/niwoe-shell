@@ -6,8 +6,7 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 ## Ruhigerer heller Modus, Leiste als Glas (23.12.2026)
 
 Der Nutzer fand den hellen Modus „extrem grell“, den blauen Arbeitsbereich
-deplatziert und die Leiste zu deckend. **Gebaut, noch nicht veröffentlicht**
-(Zweig `ruhiges-hell`): hellgraue Palette, helles Hintergrundbild bis 91 %
+deplatziert und die Leiste zu deckend. **Gebaut in 0.10.3:** hellgraue Palette, helles Hintergrundbild bis 91 %
 Helligkeit, Leiste „Kompakt“ mit dünnerem Glas, Auswahl dort neutral, Store
 im Startmenü neutral. Dazu eine Rückfrage beim Löschen eines Arbeitsbereichs.
 In der VM hell und dunkel gesehen. Der Installer (niwoe-os) hat noch die alten
