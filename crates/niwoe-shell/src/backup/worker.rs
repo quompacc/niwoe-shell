@@ -1,0 +1,487 @@
+//! The threads behind the page. One job at a time holds the backup; lists
+//! are read beside it.
+
+use super::{key_file, now, save_record, update, view, Kind, Note, Settings, Step, Work, OPEN};
+use niwoe_backup::places::Place;
+use niwoe_backup::restic::{Progress, Running};
+use niwoe_backup::{places, Failure, Repo, Snapshot};
+use std::io::Write;
+use std::os::fd::AsRawFd;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static JOB: AtomicBool = AtomicBool::new(false);
+static RUNNING: Running = Running::new();
+static LISTING: AtomicBool = AtomicBool::new(false);
+static LIST_RUN: Running = Running::new();
+/// The backups shown as folders.
+static SHOWING: AtomicBool = AtomicBool::new(false);
+static SHOW_RUN: Running = Running::new();
+
+fn thread(name: &str, body: impl FnOnce() + Send + 'static) -> bool {
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(body)
+        .is_ok()
+}
+
+/// Runs `body` as the one job; nothing happens while another runs.
+fn job(kind: Kind, body: impl FnOnce() + Send + 'static) {
+    if JOB.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    RUNNING.reset();
+    begin(kind);
+    let started = thread("backup", move || {
+        body();
+        update(|v| v.work = None);
+        JOB.store(false, Ordering::Release);
+    });
+    if !started {
+        update(|v| v.work = None);
+        JOB.store(false, Ordering::Release);
+    }
+}
+
+fn begin(kind: Kind) {
+    update(|v| {
+        let stopping = v.work.as_ref().is_some_and(|w| w.stopping);
+        v.work = Some(Work {
+            kind,
+            progress: Progress::default(),
+            stopping,
+        });
+    });
+}
+
+fn show_progress(progress: Progress) {
+    update(|v| {
+        if let Some(work) = v.work.as_mut() {
+            work.progress = progress;
+        }
+    });
+}
+
+pub(super) fn stop() {
+    update(|v| {
+        if let Some(work) = v.work.as_mut() {
+            work.stopping = true;
+        }
+    });
+    RUNNING.cancel();
+}
+
+fn repo(target: PathBuf, running: &Running) -> Repo<'_> {
+    Repo::new(target, key_file(), running)
+}
+
+pub(super) fn list_places() {
+    thread("backup-places", || {
+        let list = places::list();
+        update(|v| v.places = Some(list));
+    });
+}
+
+pub(super) fn list_snapshots() {
+    if LISTING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let started = thread("backup-list", || {
+        if let Some(settings) = view().settings {
+            places::reopen(&settings.target);
+            let list = repo(settings.target, &LIST_RUN).snapshots();
+            update(|v| v.snapshots = Some(list));
+        }
+        LISTING.store(false, Ordering::Release);
+    });
+    if !started {
+        LISTING.store(false, Ordering::Release);
+    }
+}
+
+/// A place was picked: a new backup gets its key, one that is there asks
+/// for its own.
+pub(super) fn choose(place: Place, existing: bool) {
+    job(Kind::Checking, move || {
+        let Some(place) = places::open(&place) else {
+            return update(|v| v.note = Some(Note::NotOpened));
+        };
+        let user = std::env::var("USER").unwrap_or_else(|_| "user".into());
+        let host = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
+        let new = places::new_target(&place, &user.replace('/', "_"), host.trim());
+        let found = places::repositories(&place);
+        let target = if existing {
+            // Ours first, else the only one or the first by name.
+            match found.iter().find(|r| **r == new).or(found.first()) {
+                Some(target) => target.clone(),
+                None => return update(|v| v.note = Some(Note::NoBackupThere)),
+            }
+        } else if places::is_repository(&place) {
+            place
+        } else {
+            new
+        };
+        if places::is_repository(&target) {
+            // With the key of this account it needs no question.
+            if repo(target.clone(), &RUNNING).check_key().is_ok() {
+                return adopt(target);
+            }
+            return update(|v| {
+                v.step = Step::Unlock {
+                    target,
+                    typed: String::new(),
+                    failed: None,
+                };
+            });
+        }
+        // Another place for a backup that is set up keeps its key.
+        if view().settings.is_some() && key_file().exists() {
+            match repo(target.clone(), &RUNNING).create() {
+                Ok(()) => adopt(target),
+                Err(failure) => update(|v| v.note = Some(Note::Failed(failure))),
+            }
+            return;
+        }
+        match niwoe_backup::key::generate() {
+            Ok(key) => update(|v| v.step = Step::Key { target, key }),
+            Err(error) => {
+                tracing::warn!("backup key: {error}");
+                update(|v| v.note = Some(Note::Failed(Failure::Other)));
+            }
+        }
+    });
+}
+
+/// The new key is kept: make the backup and begin with it.
+pub(super) fn set_up(target: PathBuf, key: String) {
+    job(Kind::Checking, move || {
+        let made = Repo::with_key(target.clone(), key.clone(), &RUNNING).create();
+        match made {
+            Ok(()) => keep_key(&key, target),
+            Err(failure) => update(|v| v.note = Some(Note::Failed(failure))),
+        }
+    });
+}
+
+/// The key of a backup that is there was typed.
+pub(super) fn take_over(target: PathBuf, key: String) {
+    job(Kind::Checking, move || {
+        let checked = Repo::with_key(target.clone(), key.clone(), &RUNNING).check_key();
+        match checked {
+            Ok(()) => keep_key(&key, target),
+            Err(failure) => update(|v| {
+                if let Step::Unlock { failed, .. } = &mut v.step {
+                    *failed = Some(failure);
+                }
+            }),
+        }
+    });
+}
+
+/// Writes the key, then the settings. The key of an earlier backup stays
+/// beside it: without it that backup would be lost.
+fn keep_key(key: &str, target: PathBuf) {
+    let file = key_file();
+    let old = niwoe_backup::key::read(&file).ok().filter(|old| old != key);
+    let aside = old.map_or(Ok(()), |_| {
+        std::fs::rename(&file, file.with_file_name(format!("backup-key-{}", now())))
+    });
+    let kept = aside.and_then(|()| niwoe_backup::key::write(&file, key));
+    match kept {
+        Ok(()) => adopt(target),
+        Err(error) => {
+            tracing::warn!("backup key: {error}");
+            update(|v| v.note = Some(Note::NotSaved));
+        }
+    }
+}
+
+/// `target` is the backup from now on, with the choices made before; the
+/// first run follows.
+fn adopt(target: PathBuf) {
+    let settings = match view().settings {
+        Some(old) => Settings {
+            on: true,
+            target,
+            ..old
+        },
+        None => Settings::new(target),
+    };
+    if let Err(error) = niwoe_backup::settings::save(&super::settings_file(), &settings) {
+        tracing::warn!("backup settings: {error}");
+        return update(|v| v.note = Some(Note::NotSaved));
+    }
+    stop_browsing();
+    update(|v| {
+        v.settings = Some(settings);
+        v.step = Step::Home;
+        v.snapshots = None;
+        v.record = niwoe_backup::Record {
+            since: now(),
+            ..Default::default()
+        };
+    });
+    save_record();
+    watch_drives();
+    run_backup();
+}
+
+pub(super) fn back_up() {
+    if view().settings.is_some() {
+        job(Kind::BackingUp, run_backup);
+    }
+}
+
+fn run_backup() {
+    let (Some(settings), Some(home)) = (view().settings, super::home()) else {
+        return;
+    };
+    begin(Kind::BackingUp);
+    places::reopen(&settings.target);
+    let repo = repo(settings.target.clone(), &RUNNING);
+    let result = repo
+        .unlock()
+        .and_then(|()| repo.backup(&home, &settings.exclude, show_progress));
+    let day = niwoe_backup::schedule::day;
+    let at = now();
+    // Freeing space reads a lot: once a day, and not under open folders.
+    let clean = result.is_ok()
+        && day(view().record.last_cleanup) != day(at)
+        && !SHOWING.load(Ordering::Acquire);
+    update(|v| {
+        v.record.last_try = at;
+        match result {
+            Ok(unread) => {
+                v.record.last_success = at;
+                v.record.failure.clear();
+                v.record.unread = unread;
+            }
+            Err(failure) => {
+                v.record.failure = failure.code().into();
+                if failure == Failure::Missing {
+                    v.snapshots = Some(Err(failure));
+                }
+            }
+        }
+    });
+    save_record();
+    match result {
+        Ok(unread) => tracing::info!(unread, "backup done"),
+        Err(failure) => tracing::warn!("backup failed: {}", failure.code()),
+    }
+    if clean {
+        begin(Kind::CleaningUp);
+        match repo.clean_up(settings.keep, settings.every) {
+            Ok(()) => {
+                update(|v| v.record.last_cleanup = at);
+                save_record();
+            }
+            // The backup itself is good; the next one tries again.
+            Err(failure) => tracing::warn!("backup clean-up: {}", failure.code()),
+        }
+    }
+    if result.is_ok() {
+        list_snapshots();
+    }
+}
+
+/// Puts all files of a backup into a new folder.
+pub(super) fn restore(snapshot: Snapshot) {
+    job(Kind::Restoring, move || {
+        let (Some(settings), Some(home)) = (view().settings, super::home()) else {
+            return;
+        };
+        let into = new_folder(&home, &super::text::folder_name(&snapshot.time));
+        places::reopen(&settings.target);
+        let done = repo(settings.target, &RUNNING).restore(&snapshot, &into, show_progress);
+        update(|v| {
+            v.note = Some(match done {
+                Ok(()) => Note::Restored(into),
+                Err(failure) => Note::Failed(failure),
+            });
+        });
+    });
+}
+
+/// A folder that is not there yet: nothing is ever written over.
+fn new_folder(home: &Path, name: &str) -> PathBuf {
+    let base = home.join(niwoe_i18n::t!("Restored files"));
+    let mut folder = base.join(name);
+    let mut count = 2;
+    while folder.symlink_metadata().is_ok() {
+        folder = base.join(format!("{name} ({count})"));
+        count += 1;
+    }
+    folder
+}
+
+fn show(path: PathBuf) {
+    if let Ok(mut open) = OPEN.lock() {
+        *open = Some(path);
+    }
+    crate::wake::wake();
+}
+
+/// Opens a backup in the file manager, read-only.
+pub(super) fn browse(snapshot: Snapshot) {
+    let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") else {
+        return;
+    };
+    let folder = Path::new(&runtime).join("niwoe-backup");
+    let path = niwoe_backup::restic::shown_at(&folder, &snapshot);
+    if SHOWING.load(Ordering::Acquire) && view().showing {
+        return show(path);
+    }
+    if SHOWING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    SHOW_RUN.reset();
+    let started = thread("backup-show", move || {
+        let result = show_folders(&folder, path);
+        SHOWING.store(false, Ordering::Release);
+        update(|v| {
+            v.showing = false;
+            if let Err(failure) = result {
+                if failure != Failure::Cancelled {
+                    v.note = Some(Note::Failed(failure));
+                }
+            }
+        });
+    });
+    if !started {
+        SHOWING.store(false, Ordering::Release);
+    }
+}
+
+fn show_folders(folder: &Path, path: PathBuf) -> Result<(), Failure> {
+    let settings = view().settings.ok_or(Failure::Other)?;
+    // Left over from a session that ended hard.
+    unmount(folder);
+    if std::fs::create_dir_all(folder).is_err() {
+        return Err(Failure::Other);
+    }
+    places::reopen(&settings.target);
+    repo(settings.target, &SHOW_RUN).show(folder, || {
+        update(|v| v.showing = true);
+        show(path);
+    })
+}
+
+fn unmount(folder: &Path) {
+    for program in ["fusermount3", "fusermount"] {
+        let done = Command::new(program)
+            .args(["-u", "-z", "-q"])
+            .arg(folder)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        if done.is_ok() {
+            return;
+        }
+    }
+}
+
+pub(super) fn stop_browsing() {
+    if SHOWING.load(Ordering::Acquire) {
+        SHOW_RUN.cancel();
+    }
+}
+
+/// Gives the key to the clipboard, marked as a secret so that no history
+/// keeps it, or to the printer.
+pub(super) fn hand_out(key: String, print: bool) {
+    thread("backup-key", move || {
+        let (mut command, text) = if print {
+            let mut command = Command::new("lp");
+            command.args(["-t", "NIWOE"]);
+            (command, super::text::key_page(&key))
+        } else {
+            let mut command = Command::new("wl-copy");
+            command.arg("--sensitive");
+            (command, key)
+        };
+        let done = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .and_then(|mut child| {
+                if let Some(mut input) = child.stdin.take() {
+                    input.write_all(text.as_bytes())?;
+                }
+                child.wait()
+            })
+            .is_ok_and(|status| status.success());
+        let note = match (done, print) {
+            (true, false) => Note::KeyCopied,
+            (true, true) => Note::KeyPrinted,
+            (false, true) => Note::NotPrinted,
+            (false, false) => Note::Failed(Failure::Other),
+        };
+        update(|v| v.note = Some(note));
+    });
+}
+
+pub(super) fn paste_key() {
+    thread("backup-key", || {
+        let mut command = Command::new("wl-paste");
+        command.args(["--no-newline", "--type", "text"]);
+        let timeout = std::time::Duration::from_secs(5);
+        let text = crate::process::output_with_timeout(&mut command, timeout)
+            .filter(|out| out.status.success())
+            .and_then(|out| String::from_utf8(out.stdout).ok())
+            .filter(|text| !text.trim().is_empty());
+        match text {
+            Some(text) => super::action::type_text(text.trim()),
+            None => update(|v| v.note = Some(Note::NothingToPaste)),
+        }
+    });
+}
+
+/// Sleeps until something is mounted; then a backup that waits for its
+/// drive goes on. Started once, and only with a backup set up.
+pub(super) fn watch_drives() {
+    static WATCHING: AtomicBool = AtomicBool::new(false);
+    if view().settings.is_none() || WATCHING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    thread("backup-drives", || {
+        let Ok(table) = std::fs::File::open("/proc/self/mountinfo") else {
+            return;
+        };
+        loop {
+            let mut wait = libc::pollfd {
+                fd: table.as_raw_fd(),
+                events: libc::POLLPRI,
+                revents: 0,
+            };
+            // SAFETY: one valid pollfd for the duration of the call.
+            if unsafe { libc::poll(&mut wait, 1, -1) } < 0 {
+                let error = std::io::Error::last_os_error();
+                if error.kind() == std::io::ErrorKind::Interrupted {
+                    continue;
+                }
+                return;
+            }
+            let v = view();
+            if matches!(v.step, Step::Places { .. }) {
+                list_places();
+            }
+            if v.record.failure != Failure::Missing.code() {
+                continue;
+            }
+            let Some(settings) = v.settings.filter(|s| places::is_repository(&s.target)) else {
+                continue;
+            };
+            // As if it had not been tried yet: the pause is over.
+            let record = niwoe_backup::Record {
+                last_try: 0,
+                ..v.record
+            };
+            if niwoe_backup::schedule::due(&settings, &record, now()) {
+                back_up();
+            }
+        }
+    });
+}

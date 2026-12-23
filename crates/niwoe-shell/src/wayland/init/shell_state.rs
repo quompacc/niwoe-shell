@@ -135,6 +135,7 @@ NiwoeShell {
             shortcuts_stale: true,
             language: niwoe_config.general.language.as_deref().map(niwoe_i18n::Language::from_locale),
             updates: Default::default(),
+            backup: Default::default(),
         },
         deck_mutation: Default::default(),
         seat: super::shell::SeatInput {

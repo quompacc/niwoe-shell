@@ -90,6 +90,7 @@ impl NiwoeShell {
             | WidgetAction::PinnedCloseAdd
             | WidgetAction::PinnedAddApp(_) => self.dispatch_pinned_action(qh, action),
             WidgetAction::Workspace(action) => self.dispatch_workspace_action(qh, action),
+            WidgetAction::Backup(action) => self.backup_action(qh, action),
             WidgetAction::Restore(action) => {
                 crate::updates::restore::act(action);
                 self.settings.updates = crate::updates::view();

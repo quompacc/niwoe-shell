@@ -122,6 +122,7 @@ pub(super) fn tree_with(
             workspaces: Default::default(),
             shortcuts,
             updates: &crate::updates::View::default(),
+            backup: &crate::backup::View::default(),
         },
         &crate::ui::tokens::theme_from_config(config),
     )

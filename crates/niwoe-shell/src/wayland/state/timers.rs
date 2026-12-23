@@ -23,6 +23,7 @@ impl NiwoeShell {
         let clock = time::formatted_time();
         if clock != self.bar.last_clock {
             self.bar.last_clock = clock;
+            self.tick_backup(qh);
             self.draw_panel(qh, RepaintReason::Clock);
             if self.calendar.open {
                 self.draw_calendar_popup(qh, RepaintReason::Clock);

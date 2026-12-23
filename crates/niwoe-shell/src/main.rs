@@ -5,6 +5,7 @@ use tracing_subscriber::EnvFilter;
 mod audio;
 mod audio_popup;
 mod autostart;
+mod backup;
 mod bar_place;
 mod bluetooth;
 mod buffer;

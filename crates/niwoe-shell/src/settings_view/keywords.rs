@@ -180,6 +180,16 @@ impl SettingsCategory {
                 "helligkeit",
                 "sparmodus",
             ],
+            SettingsCategory::Backup => &[
+                "datensicherung",
+                "sicherung",
+                "sichern",
+                "backup",
+                "restic",
+                "nas",
+                "kopie",
+                "zurückholen",
+            ],
             SettingsCategory::Restore => &[
                 "wiederherstellung",
                 "wiederherstellen",

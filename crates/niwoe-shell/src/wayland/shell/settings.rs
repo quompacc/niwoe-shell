@@ -33,4 +33,6 @@ pub(crate) struct SettingsUi {
     pub(crate) shortcuts_stale: bool,
     /// What the page "Updates" shows, copied from `crate::updates`.
     pub(crate) updates: crate::updates::View,
+    /// What the page "Datensicherung" shows, copied from `crate::backup`.
+    pub(crate) backup: crate::backup::View,
 }

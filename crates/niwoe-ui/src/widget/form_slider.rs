@@ -90,6 +90,45 @@ impl Widget for Slider {
     }
 }
 
+/// How far something is: a bar as wide as its card's text.
+#[derive(Clone, Copy)]
+pub struct Meter {
+    pub percent: u8,
+    pub width: i32,
+}
+
+impl Meter {
+    pub fn height(&self) -> i32 {
+        QuickSettings::DEFAULT.slider_height + F.row_pad
+    }
+}
+
+impl Widget for Meter {
+    fn style(&self) -> WidgetStyle {
+        sized(self.width, self.height())
+    }
+
+    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _: WidgetState) {
+        let p = theme.palette;
+        let height = QuickSettings::DEFAULT.slider_height;
+        let bar = Rect {
+            x: area.x + F.row_pad,
+            width: area.width - F.row_pad * 2,
+            height,
+            ..area
+        };
+        fill(canvas, bar, p.border_control(), height / 2);
+        let share = bar.width * i32::from(self.percent.min(100)) / 100;
+        if share > 0 {
+            let done = Rect {
+                width: share.max(height),
+                ..bar
+            };
+            fill(canvas, done, p.accent, height / 2);
+        }
+    }
+}
+
 /// Where a row is held to be dragged to another place in its list.
 pub struct Grip {
     pub id: &'static str,

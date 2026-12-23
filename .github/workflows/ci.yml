@@ -26,7 +26,7 @@ jobs:
             base-devel bash git curl ca-certificates rustup pkg-config \
             pam-devel \
             wayland-devel libxkbcommon-devel xkeyboard-config \
-            freetype-devel fontconfig-devel cargo-deny
+            freetype-devel fontconfig-devel cargo-deny restic
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 

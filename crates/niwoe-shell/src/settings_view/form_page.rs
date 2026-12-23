@@ -7,7 +7,7 @@ pub(crate) struct FormView {
 }
 
 /// The lists of the pages, by the id of what opens them.
-const LISTS: [&str; 9] = [
+const LISTS: [&str; 13] = [
     LIST_LANGUAGE,
     LIST_IDLE,
     LIST_KEYBOARD,
@@ -17,6 +17,10 @@ const LISTS: [&str; 9] = [
     LIST_DISPLAY_SCALE,
     LIST_SOUND_OUTPUT,
     LIST_SOUND_INPUT,
+    LIST_BACKUP_EVERY,
+    LIST_BACKUP_DAYS,
+    LIST_BACKUP_WEEKS,
+    LIST_BACKUP_MONTHS,
 ];
 const LIST_SOUND_OUTPUT: &str = "list-sound-output";
 const LIST_SOUND_INPUT: &str = "list-sound-input";
@@ -107,12 +111,24 @@ fn list_rows<'a>(
     otherwise: &str,
     choices: impl IntoIterator<Item = (&'static str, &'a str, bool)>,
 ) -> Vec<FormRow> {
+    open_list_rows(ctx.form.open, id, (title, note), otherwise, choices)
+}
+
+/// [`list_rows`] for a page that is not built from the context; `open` is
+/// the page's open list.
+fn open_list_rows<'a>(
+    open: Option<&'static str>,
+    id: &'static str,
+    (title, note): (&'static str, &'static str),
+    otherwise: &str,
+    choices: impl IntoIterator<Item = (&'static str, &'a str, bool)>,
+) -> Vec<FormRow> {
     let choices: Vec<_> = choices.into_iter().collect();
     let chosen = choices
         .iter()
         .find(|(_, _, chosen)| *chosen)
         .map_or(otherwise, |(_, label, _)| label);
-    let open = ctx.form.open == Some(id);
+    let open = open == Some(id);
     let control = Box::new(DropDown::new(id, chosen, open));
     let mut rows = vec![FormRow::new(title, note, Some(control))];
     if open {

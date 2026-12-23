@@ -182,6 +182,7 @@ impl NiwoeShell {
             },
             shortcuts: &self.settings.shortcuts,
             updates: &self.settings.updates,
+            backup: &self.settings.backup,
         }
     }
 }

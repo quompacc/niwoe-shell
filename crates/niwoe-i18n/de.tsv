@@ -23,6 +23,7 @@
 1 update	1 Aktualisierung
 1 update ready	1 Aktualisierung bereit
 A choice here applies to this one file type only.	Eine Wahl hier gilt nur für diesen einen Dateityp.
+A copy on a USB drive or in the network, every day and encrypted	Eine Kopie auf einer USB-Platte oder im Netz, täglich und verschlüsselt
 A name must not contain “/”. Suggestion: “{name}”.	Ein Name darf kein „/“ enthalten. Vorschlag: „{name}“.
 A package has no valid signature. It was not installed.	Ein Paket hat keine gültige Signatur. Es wurde nicht installiert.
 A package was not found in the repositories.	Ein Paket wurde in den Paketquellen nicht gefunden.
@@ -40,6 +41,7 @@ Accounts	Konten
 Active	Aktiv
 Add	Hinzufügen
 Add bookmark	Lesezeichen hinzufügen
+Add …	Hinzufügen …
 After the check for updates	Erst nach der Prüfung auf Updates
 Again	Nochmal
 All apps	Alle Programme
@@ -57,7 +59,9 @@ All windows · {count}	Alle Fenster · {count}
 Also in Void	Auch in Void
 Always open here	Öffnen immer hier
 Always use for {files}	Immer für {files} verwenden
+Another folder	Anderer Ordner
 Another package manager task is already running.	Es läuft bereits ein anderer Vorgang der Paketverwaltung.
+Another program is using the backup right now.	Ein anderes Programm benutzt die Sicherung gerade.
 Another program is using the package manager right now. Please try again later.	Die Paketverwaltung wird gerade von einem anderen Programm benutzt. Bitte später erneut versuchen.
 Anything installed or updated since then has to be installed again.	Was seitdem installiert oder aktualisiert wurde, muss danach neu installiert werden.
 App	Programm
@@ -93,9 +97,16 @@ Available	Verfügbar
 BOOKMARKS	LESEZEICHEN
 Back	Zurück
 Back mouse button	Maustaste zurück
+Back up again	Wieder sichern
+Back up automatically	Automatisch sichern
+Back up now	Jetzt sichern
+Back up to where?	Wohin sichern?
+Backed up; the next one only by hand	Gesichert; die nächste nur von Hand
 Background	Hintergrund
 Backspace	Rücktaste
 Backspace##short	Rück
+Backup	Datensicherung
+Backups: {count}, the oldest: {time}	Stände: {count}, der älteste: {time}
 Base of the apps from Flathub	Grundlage der Programme aus Flathub
 Before an update	Vor einem Update
 Before installing an app	Vor der Installation eines Programms
@@ -112,6 +123,7 @@ Browser	Browser
 CATEGORIES	KATEGORIEN
 CHOSEN	GEWÄHLT
 CONNECTIONS	VERBINDUNGEN
+Caches and the trash never are in the backup.	Zwischenspeicher und Papierkorb sind nie dabei.
 Cancel	Abbrechen
 Cancelled.	Abgebrochen.
 Cancelled. The packages were not updated.	Abgebrochen. Die Pakete wurden nicht aktualisiert.
@@ -121,6 +133,7 @@ Category	Kategorie
 Center	Zentrieren
 Center visible windows	Sichtbare Fenster zentrieren
 Center window	Fenster zentrieren
+Change	Ändern
 Changed	Geändert
 Changes the default app “{kind}” in the settings	Ändert die Standard-App „{kind}“ in den Einstellungen
 Changing …	Ändert …
@@ -131,9 +144,11 @@ Check now	Jetzt prüfen
 Checking for updates needs authentication.	Zum Suchen nach Aktualisierungen ist eine Anmeldung nötig.
 Checking …	Wird geprüft …
 Choose	Auswählen
+Choose a backup	Stand wählen
 Choose a folder	Ordner wählen
 Choose a printer first.	Wähle zuerst einen Drucker.
 Choose an app for a single file type.	Eine App für einen einzelnen Dateityp wählen.
+Choose the folder the backup is in.	Wähle den Ordner, in dem die Sicherung liegt.
 Choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu.	Im Startmenü „Einen Snapshot wiederherstellen“ wählen.
 Choose “{name}”	„{name}“ wählen
 Choose …	Auswählen …
@@ -169,6 +184,7 @@ Continue in the store	Im Store weitersuchen
 Control other programs and services	Andere Programme und Dienste steuern
 Copied to the clipboard	In die Zwischenablage kopiert
 Copy	Kopieren
+Copy what you need from there.	Kopiere von dort heraus, was du brauchst.
 Count	Anzahl
 Creating a folder is not allowed here.	Hier darf kein Ordner angelegt werden.
 Ctrl	Strg
@@ -229,6 +245,11 @@ Error	Fehler
 Esc back	Esc zurück
 Esc back to the Hub	Esc zurück zum Hub
 Esc clears	Esc leert
+Every day	Täglich
+Every hour	Jede Stunde
+Every week	Wöchentlich
+Everything	Alles
+Everything is backed up	Alles gesichert
 Everything is up to date	Alles ist aktuell
 Existing files are paler: a click takes over the name.	Vorhandene Dateien sind blasser: Ein Klick übernimmt den Namen.
 Existing: {size}, changed {date}. 	Vorhanden: {size}, geändert {date}. 
@@ -246,6 +267,7 @@ Files	Dateien
 Files in {path}	Dateien in {path}
 Files of the system	Dateien des Systems
 Files that still exist	Dateien, die es noch gibt
+Files you have now are never overwritten.	Vorhandene Dateien werden nie überschrieben.
 Files you opened or saved recently appear here.	Hier stehen Dateien, die du zuletzt geöffnet oder gespeichert hast.
 Fill	Füllen
 Finish: Print or Stop in the panel	Beenden: Druck oder Stopp in der Leiste
@@ -272,6 +294,8 @@ Focus window below	Fenster darunter wählen
 Focus window on the left	Fenster links wählen
 Focus window on the right	Fenster rechts wählen
 Folder	Ordner
+Folder for the backup	Ordner für die Sicherung
+Folders that are left out	Ausgenommene Ordner
 For NIWOE and programs.	Für NIWOE und Programme.
 For programs. NIWOE stays at {percent} %, for lack of room.	Für Programme. NIWOE bleibt aus Platzgründen bei {percent} %.
 Forgets everything listed above	Vergisst alles, was oben steht
@@ -283,12 +307,14 @@ French	Französisch
 Fri	Fr
 Friday	Freitag
 From Flathub	Aus Flathub
+From an earlier computer or made with restic	Von einem früheren Rechner oder mit restic angelegt
 Full performance	Volle Leistung
 Fullscreen	Vollbild
 Fullscreen inside the window	Vollbild im Fenster
 Game controllers and input devices	Gamecontroller und Eingabegeräte
 Games	Spiele
 German	Deutsch
+Get files back	Dateien zurückholen
 Give shortcuts to the app or take them back	Tastenkürzel für das Programm freigeben oder zurückholen
 Go back	Zurückkehren
 Go back to the state of {time}?	Zum Stand vom {time} zurückkehren?
@@ -298,6 +324,7 @@ Graphics	Grafik
 Grid	Raster
 Hidden files	Versteckte Dateien
 Hidden files##hint	Versteckte
+Hide	Verbergen
 Hide log ›	Protokoll ausblenden ›
 High contrast	Hoher Kontrast
 History	Verlauf
@@ -306,6 +333,8 @@ Home	Pos1
 Home folder	Persönlicher Ordner
 Hostname	Hostname
 How large everything is on this display.	Wie groß alles auf diesem Bildschirm ist.
+How long backups stay	Aufbewahrung
+How often	Wie oft
 Hub	Hub
 Hub and panel	Hub und Leiste
 IN USE	BELEGT
@@ -315,7 +344,10 @@ If the system does not start	Wenn das System nicht startet
 Image	Bild
 Image viewer	Bildbetrachter
 Image {w} × {h}	Bild {w} × {h}
+In the folder “{name}”, beside your files	Im Ordner „{name}“, neben deinen Dateien
+In the network	Im Netz
 In the panel, from left to right	In der Leiste, von links nach rechts
+In the password manager or on paper	In den Passwortmanager oder auf Papier
 In the store	Im Store
 Ins	Einfg
 Install	Installieren
@@ -335,6 +367,9 @@ Installing … {percent}%	Wird installiert … {percent} %
 Internet	Internet
 Internet and network	Internet und Netzwerk
 Invalid or unknown panel configuration	Ungültige oder unbekannte Leistenkonfiguration
+Is a printer set up?	Ist ein Drucker eingerichtet?
+Is opened when you choose it	Wird beim Auswählen geöffnet
+Is there space left on this computer?	Ist auf diesem Rechner noch Platz?
 It takes effect at the next start. Until then nothing can be installed.	Er gilt ab dem nächsten Start. Bis dahin lässt sich nichts installieren.
 It was removed while the folder was open. Plug it in again or choose another place.	Er wurde entfernt, während der Ordner offen war. Steck ihn wieder ein oder wähle einen anderen Ort.
 Its windows stay open.	Seine Fenster bleiben offen.
@@ -347,8 +382,11 @@ June	Juni
 Keep	Behalten
 Keep both	Beide behalten
 Keep the change?	Änderung behalten?
+Keep this key	Diesen Schlüssel aufbewahren
 Kept in memory only, until you log out. Passwords from password managers are left out.	Nur im Arbeitsspeicher, bis zum Abmelden. Passwörter aus Passwortmanagern bleiben draußen.
 Kernel	Kernel
+Key	Schlüssel
+Key: {typed}|	Schlüssel: {typed}|
 Keyboard	Tastatur
 Keyboard and windows of other X11 programs	Tastatur und Fenster anderer X11-Programme
 Keyboard layout	Tastaturbelegung
@@ -357,8 +395,11 @@ Language of NIWOE	Sprache von NIWOE
 Large	Groß
 Large · 32 px	Groß · 32 px
 Last checked: today, {time}	Zuletzt geprüft: heute, {time}
+Last: {time}	Zuletzt: {time}
+Leave out a folder	Ordner ausnehmen
 Left	Links
 Left mouse button	Linke Maustaste
+Left out	Ausgenommen
 Let window float	Fenster frei schweben lassen
 Level 5	Ebene 5
 License	Lizenz
@@ -377,7 +418,12 @@ Locked since {time}	Gesperrt seit {time}
 Log out	Abmelden
 Log out needed	Abmelden nötig
 Long	Lang
+Look again	Neu suchen
 Look for printers	Drucker suchen
+Look inside	Durchsuchen
+Looking at the place	Der Ort wird geprüft
+Looking for drives	Platten werden gesucht
+Looking through the files	Die Dateien werden durchgesehen
 MORE IN THE STORE	MEHR IM STORE
 Magnifier	Lupe
 Mains power	Netzbetrieb
@@ -386,6 +432,7 @@ Make window narrower	Fenster schmaler
 Make window shorter	Fenster niedriger
 Make window taller	Fenster höher
 Make window wider	Fenster breiter
+Making room	Platz wird frei gemacht
 Mar	März
 March	März
 Maximize or restore	Maximieren oder zurück
@@ -444,26 +491,32 @@ Music	Musik
 Music folder	Ordner Musik
 Mute	Stumm
 Mute microphone	Mikrofon stumm
+NIWOE catches up on missed backups.	Verpasste Sicherungen holt NIWOE nach.
 NIWOE default	Vorgabe von NIWOE
 NIWOE repository	NIWOE-Paketquelle
 NIWOE test page	NIWOE Testseite
+NIWOE: key of the backup	NIWOE: Schlüssel der Datensicherung
 Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
 Named workspaces	Benannte Arbeitsbereiche
 Natural scrolling	Natürliches Scrollen
+Needed to get at the files on another computer	Nötig, um auf einem anderen Rechner an die Dateien zu kommen
 Network	Netzwerk
 Network and sound	Netzwerk und Ton
 Network bridge	Netzwerkbrücke
+Network folder (NAS)	Netzlaufwerk (NAS)
 Network printers appear by themselves once they are switched on.	Netzwerkdrucker erscheinen von selbst, sobald sie eingeschaltet sind.
 Network printers are ready without setup.	Netzwerkdrucker sind ohne Einrichtung bereit.
 Network settings	Netzwerkeinstellungen
 Network, volume and battery if present	Netzwerk, Lautstärke und vorhandener Akku
 Never	Nie
 New folder	Neuer Ordner
+New ones are added; only those are cleaned up later.	Neue kommen dazu; nur die werden später aufgeräumt.
 New window	Neues Fenster
 Next	Weiter
 Next track	Nächster Titel
 Next ›	Weiter ›
+No USB drive found	Keine USB-Platte gefunden
 No Wayland: {error}	Kein Wayland: {error}
 No Wi-Fi network in reach	Kein WLAN in Reichweite
 No Wi-Fi networks found	Keine WLAN-Netzwerke gefunden
@@ -476,6 +529,7 @@ No app installed	Kein Programm installiert
 No app installed for this file type.	Kein Programm für diesen Dateityp installiert.
 No apps installed yet.	Noch keine Programme installiert.
 No audio output	Kein Audioausgang
+No backup for {days} days	Seit {days} Tagen nicht gesichert
 No connection to the login service.	Keine Verbindung zum Anmeldedienst.
 No connection to the repositories. Please check the network connection.	Keine Verbindung zu den Paketquellen. Bitte die Netzwerkverbindung prüfen.
 No connection to the tool	Keine Verbindung zum Werkzeug
@@ -518,6 +572,7 @@ Nothing found	Nichts gefunden
 Nothing found for “{text}”	Nichts gefunden für „{text}“
 Nothing found. Flathub has many more apps; it can be turned on on the page “Flathub”.	Nichts gefunden. Flathub hat viele weitere Programme; einschalten lässt es sich auf der Seite „Flathub“.
 Nothing found. The store knows the apps of its catalog and all installed ones; libraries and tools without a window are not included.	Nichts gefunden. Der Store kennt die Programme seines Katalogs und alle installierten; Bibliotheken und Werkzeuge ohne Fenster sind nicht dabei.
+Nothing is backed up yet	Noch ist nichts gesichert
 Nothing used yet	Noch nichts verwendet
 Notifications	Benachrichtigungen
 Nov	Nov.
@@ -531,17 +586,25 @@ October	Oktober
 Off	Aus
 Office	Büro
 Old quick-launch assignments from earlier configurations.	Historische Schnellstartzuordnungen aus früheren Konfigurationen.
+Older backups stay as they are	Ältere Stände bleiben, wie sie sind
 On	An
+On a second drive, for example	Zum Beispiel auf einer zweiten Festplatte
 On top of each other; drag them by the title bar.	Übereinander, an der Titelleiste verschiebbar.
 On##tile	Ein
+One backup per day	Ein Stand je Tag
+One backup per month	Ein Stand je Monat
+One backup per week	Ein Stand je Woche
 One level up	Eine Ebene hoch
 Only an app that knows the type can open {kind} ({short}).	{kind} ({short}) öffnet nur ein Programm, das den Typ kennt.
+Only by hand	Nur von Hand
+Only caches and the trash	Nur Zwischenspeicher und Papierkorb
 Only folders are shown here. A double click opens a folder, “Choose” takes the selected one.	Hier werden nur Ordner gezeigt. Doppelklick öffnet einen Ordner, „Wählen“ nimmt den markierten.
 Only folders are shown here. A double click opens a folder; with none selected, the open one is used.	Hier werden nur Ordner gezeigt. Doppelklick öffnet einen Ordner; ohne Markierung gilt der offene.
 Only in “{name}”	Nur in „{name}“
 Only installed apps are updated.	Aktualisiert werden nur Programme, die installiert sind.
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
 Only visible windows of this workspace	Nur sichtbare Fenster dieses Arbeitsbereichs
+Only while the place of the backup can be reached	Geht nur, solange das Ziel der Sicherung erreichbar ist
 Open	Öffnen
 Open Hub	Hub öffnen
 Open Hub and search	Hub und Suche öffnen
@@ -551,6 +614,7 @@ Open file manager	Dateimanager öffnen
 Open files	Dateien öffnen
 Open folder	Ordner öffnen
 Open here	Hier öffnen
+Open it there as smb://nas/folder and have the password kept. Then it is listed here.	Dort als smb://nas/ordner öffnen und das Passwort nie vergessen lassen. Dann steht es hier.
 Open network	Offenes WLAN
 Open or close notifications	Benachrichtigungen öffnen oder schließen
 Open or close the Hub	Hub öffnen oder schließen
@@ -589,6 +653,8 @@ Panel	Leiste
 Password	Passwort
 Password required	Passwort erforderlich
 Passwords saved by programs	Von Programmen gespeicherte Passwörter
+Paste	Einfügen
+Paste it into your password manager.	Füge ihn in deinen Passwortmanager ein.
 Pause	Pause
 Performance	Leistung
 Personal	Persönlich
@@ -599,10 +665,13 @@ Pin to panel	An Panel anheften
 Pin to taskbar	An die Leiste anheften
 Pinned	Angeheftet
 Pinned apps	Angeheftete Anwendungen
+Place	Ziel
 Placement	Anordnung
 Planning the update …	Aktualisierung wird geplant …
 Play	Wiedergabe
 Play or pause	Wiedergabe oder Pause
+Plug it in and look again.	Anstecken und noch einmal suchen.
+Plugged in	Angeschlossen
 Pointer	Zeiger
 Pointer speed	Zeigertempo
 Pointer theme	Mauszeiger-Thema
@@ -611,6 +680,7 @@ Position	Position
 Position of display {number}	Bildschirm {number} steht
 Power	Energie
 Power profile	Energieprofil
+Preparing the backup	Die Sicherung wird vorbereitet
 Preparing …	Wird vorbereitet …
 Preview	Vorschau
 Preview unavailable	Vorschau nicht verfügbar
@@ -621,6 +691,7 @@ Previous track	Voriger Titel
 Previously used workspace	Vorher benutzter Arbeitsbereich
 Primary display	Primäranzeige
 Print	Druck
+Print it	Drucken
 Printer list unavailable	Druckerliste nicht verfügbar
 Printers	Drucker
 Printing	Druckt
@@ -634,6 +705,7 @@ Reading apps	Programme werden gelesen
 Reading apps and associations …	Programme und Zuordnungen werden gelesen …
 Reading shortcuts	Tastenkürzel werden gelesen
 Reading snapshots	Snapshots werden gelesen
+Reading the backups	Die Stände werden gelesen
 Reading the package list …	Die Paketliste wird gelesen …
 Reading …	Wird gelesen …
 Really delete?	Wirklich löschen?
@@ -668,6 +740,7 @@ Restart needed	Neustart nötig
 Restart##login	Neustart
 Restore	Wiederherstellung
 Restore snapshot	Snapshot wiederherstellen
+Restored files	Wiederhergestellt
 Restoring the snapshot	Snapshot wird wiederhergestellt
 Restoring …	Wird wiederhergestellt …
 Results	Treffer
@@ -738,6 +811,7 @@ Sending the test page …	Testseite wird gesendet …
 Sep	Sep.
 September	September
 Session	Sitzung
+Set up	Einrichten
 Setting up	Wird eingerichtet
 Settings	Einstellungen
 Settings · Connections	Einstellungen · Verbindungen
@@ -778,6 +852,7 @@ Snapshot not restored	Snapshot nicht wiederhergestellt
 Snapshot restored	Snapshot wiederhergestellt
 Snapshots	Snapshots
 Snapshots cannot be read	Snapshots nicht lesbar
+Something went wrong. It is tried again later.	Etwas ist schiefgegangen. NIWOE versucht es später noch einmal.
 Sound	Ton
 Sound and microphone	Ton und Mikrofon
 Sound off or on	Ton aus oder an
@@ -801,8 +876,12 @@ Starts repeating after	Wiederholung beginnt nach
 Status	Status
 Status icons	Statussymbole
 Status unknown	Status unbekannt
+Step 1 of 2	Schritt 1 von 2
+Step 2 of 2	Schritt 2 von 2
 Stop	Stopp
 Stop playback	Wiedergabe stoppen
+Stopped. What was done by then is used next time.	Angehalten. Was schon fertig war, wird beim nächsten Mal genutzt.
+Stopping …	Hält an …
 Store	Store
 Store: find new apps	Store: neue Programme finden
 Sun	So
@@ -839,13 +918,18 @@ Text	Text
 Text editor	Texteditor
 Text size	Textgröße
 Text · {count} lines	Text · {count} Zeilen
+That did not work	Das hat nicht geklappt
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
 The USB stick is gone	Der USB-Stick ist nicht mehr da
 The app does not open this type.	Das Programm öffnet diesen Typ nicht.
 The association was not fully applied. What was read is shown.	Zuordnung nicht vollständig übernommen. Angezeigt wird der gelesene Stand.
 The associations could not be read. Open the page again.	Zuordnungen konnten nicht gelesen werden. Seite erneut öffnen.
 The available Wi-Fi networks could not be read.	Die verfügbaren WLANs konnten nicht gelesen werden.
+The backup is running	Die Sicherung läuft
+The backup was stopped	Die Sicherung wurde angehalten
+The backups are open in the file manager	Die Stände sind im Dateimanager geöffnet
 The boot partition /boot has too little space for the new kernel. Nothing was changed.	Auf der Startpartition /boot ist zu wenig Platz für den neuen Kernel. Es wurde nichts verändert.
+The change could not be saved	Die Änderung konnte nicht gespeichert werden
 The command did not arrive in time	Befehl kam nicht rechtzeitig
 The command is not UTF-8	Befehl ist kein UTF-8
 The command is not readable: {error}	Befehl nicht lesbar: {error}
@@ -858,13 +942,25 @@ The default could not be saved	Standard konnte nicht gespeichert werden
 The device has to be ready for pairing.	Das Gerät muss zum Koppeln bereit sein.
 The device list or pairing status could not be read.	Geräteliste oder Kopplungsstatus konnten nicht gelesen werden.
 The display information has not arrived yet.	Die Anzeigeinformationen wurden noch nicht empfangen.
+The drive could not be opened	Die Platte ließ sich nicht öffnen
+The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
 The file opens by itself after the installation.	Nach der Installation öffnet die Datei von selbst.
+The files are back	Die Dateien sind wieder da
+The files are coming back	Die Dateien werden zurückgeholt
+The first backup is running	Die erste Sicherung läuft
 The first one is taken with the next update or the next app.	Der erste entsteht mit dem nächsten Update oder dem nächsten Programm.
 The folder cannot be read ({error}).	Der Ordner lässt sich nicht lesen ({error}).
 The folder could not be created ({error}).	Der Ordner ließ sich nicht anlegen ({error}).
 The folder was deleted or moved.	Der Ordner wurde gelöscht oder verschoben.
 The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopiertes wird aufbewahrt.
 The includes in {file} have an error.	Die Einbindungen in {file} sind fehlerhaft.
+The key could not be printed	Der Schlüssel konnte nicht gedruckt werden
+The key does not fit this backup.	Der Schlüssel passt nicht zu dieser Sicherung.
+The key is being printed	Der Schlüssel wird gedruckt
+The key is copied	Der Schlüssel ist kopiert
+The key is in a safe place	Der Schlüssel ist sicher aufbewahrt
+The key of this backup	Der Schlüssel dieser Sicherung
+The last backup failed	Die letzte Sicherung ist fehlgeschlagen
 The list of printers could not be read.	Die Liste der Drucker konnte nicht gelesen werden.
 The local accounts could not be read.	Die lokalen Konten konnten nicht gelesen werden.
 The name and its apps are gone, windows stay open.	Name und zugeordnete Apps entfallen, Fenster bleiben offen.
@@ -883,7 +979,9 @@ The panel configuration is not a small regular file	Leistenkonfiguration ist kei
 The panel could not be saved	Die Leiste ließ sich nicht speichern
 The password is needed to go on.	Zum Weitermachen ist das Passwort nötig.
 The pinned app is not installed.	Das angeheftete Programm ist nicht installiert.
+The place cannot be written to or has no space left.	Dort kann nicht geschrieben werden, oder der Platz reicht nicht.
 The print status could not be read.	Der Druckstatus konnte nicht gelesen werden.
+The program restic is missing.	Das Programm restic fehlt.
 The repositories respond too slowly. The task was cancelled.	Die Paketquellen antworten zu langsam. Der Vorgang wurde abgebrochen.
 The saved connections could not be read.	Die gespeicherten Verbindungen konnten nicht gelesen werden.
 The shortcuts could not be read	Die Tastenkürzel konnten nicht gelesen werden
@@ -898,7 +996,13 @@ The time could not be read.	Die Uhrzeit ist nicht lesbar.
 The tool gave no answer	Das Werkzeug hat keine Antwort gegeben
 The update failed. Details are in the log.	Die Aktualisierung ist fehlgeschlagen. Details im Protokoll.
 The window was closed	Fenster wurde geschlossen
+Then the first backup begins.	Danach beginnt die erste Sicherung.
 There are no folders here. “New folder” creates one, or you choose this one.	Hier gibt es keine Ordner. Mit „Neuer Ordner“ legst du einen an, oder du wählst diesen.
+There is a backup already	Es gibt schon eine Sicherung
+There is no backup in this place	Hier ist keine Sicherung
+There is no backup yet	Es gibt noch keinen Stand
+There is no space left on “{place}”.	Auf „{place}“ ist kein Platz mehr.
+There is no text to paste	Es gibt keinen Text zum Einfügen
 There is nothing here yet.	Hier liegt noch nichts.
 There is nothing here yet. “New folder” or saving puts something in.	Hier liegt noch nichts. Mit „Neuer Ordner“ oder beim Speichern kommt etwas hinein.
 There is nothing in this category right now.	In dieser Kategorie ist gerade nichts zu haben.
@@ -919,11 +1023,14 @@ Tile	Kacheln
 To the first result	Zum ersten Treffer
 To the list	Zur Liste
 Today	Heute
+Today at {time}	Heute um {time}
 Today's state is set aside and deleted with the next update after 14 days. Everything takes effect with a restart.	Der heutige Stand wird beiseitegelegt und nach 14 Tagen beim nächsten Update gelöscht. Wirksam wird alles mit einem Neustart.
 Too little free space for snapshot and update (at least 1 GB). Nothing was changed.	Zu wenig freier Speicher für Snapshot und Aktualisierung (mindestens 1 GB). Es wurde nichts verändert.
 Touchpad	Touchpad
 Try again	Erneut versuchen
 Try it	Ausprobieren
+Try it in the file manager, then come back.	Öffne sie im Dateimanager und komm dann zurück.
+Trying the key	Der Schlüssel wird geprüft
 Tue	Di
 Tuesday	Dienstag
 Tunnel	Tunnel
@@ -939,6 +1046,7 @@ Turned on · {count} apps in the categories and the search	Eingeschaltet · {cou
 Type	Typ
 Type a location	Ort eintippen
 Type a new name · Enter saves · Esc cancels	Neuen Namen tippen · Enter übernimmt · Esc bricht ab
+Type it or paste it · Enter goes on · Esc cancels	Eintippen oder einfügen · Enter macht weiter · Esc bricht ab
 USB devices	USB-Geräte
 Unavailable	Nicht verfügbar
 Undo	Zurücknehmen
@@ -956,6 +1064,7 @@ Updating	Wird aktualisiert
 Updating the package manager first …	Paketverwaltung wird zuerst aktualisiert …
 Uptime	Laufzeit
 Use as default	Als Standard verwenden
+Use it	Verwenden
 Used	Verwendet
 Users	Benutzer
 Version	Version
@@ -981,6 +1090,8 @@ Web browser	Web-Browser
 Wed	Mi
 Wednesday	Mittwoch
 What you copied last	Was du zuletzt kopiert hast
+Where is the backup?	Wo ist die Sicherung?
+Whoever has this key and the drive can read all files. Keep it safe.	Wer diesen Schlüssel und die Platte hat, kann alle Dateien lesen. Sicher aufbewahren.
 Wi-Fi	WLAN
 Wi-Fi list unavailable	WLAN-Liste nicht verfügbar
 Wi-Fi networks	WLANs
@@ -992,6 +1103,7 @@ Windows	Fenster
 With none selected, the open folder is used (“{name}”).	Ohne Markierung gilt der offene Ordner („{name}“).
 With the refresh rate.	Mit der Bildwiederholrate.
 Without input	Ohne Eingabe
+Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
 Work starts here after logging in.	Hier geht es nach der Anmeldung los.
 Workspace	Arbeitsbereich
 Workspace above	Arbeitsbereich darüber
@@ -1005,10 +1117,13 @@ Wrong password	Falsches Passwort
 Wrong password. Please try again.	Falsches Passwort. Bitte noch einmal.
 XDG_RUNTIME_DIR is not set	XDG_RUNTIME_DIR ist nicht gesetzt
 Yesterday	Gestern
+Yesterday at {time}	Gestern um {time}
 You can go back again once the task is finished.	Zurückkehren geht wieder, wenn der Vorgang fertig ist.
 Your GPG keys	Deine GPG-Schlüssel
 Your choices are dropped, NIWOE's apply again.	Die eigene Auswahl entfällt, die Vorgaben von NIWOE gelten wieder.
 Your files and personal settings stay as they are now.	Deine Dateien und deine persönlichen Einstellungen bleiben, wie sie jetzt sind.
+Your files are backed up; old backups are let go.	Deine Dateien sind gesichert; alte Stände werden aufgeräumt.
+Your files are not backed up	Deine Dateien sind nicht gesichert
 Your own associations were removed. NIWOE's defaults apply.	Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.
 Your own picture	Eigenes Bild
 and {count} more	und {count} weitere
@@ -1050,6 +1165,7 @@ yes	ja
 {count} apps	{count} Programme
 {count} bytes	{count} Bytes
 {count} d ago	vor {count} Tg.
+{count} days	{count} Tage
 {count} files	{count} Dateien
 {count} files are hidden by the filter “{filter}”.	{count} Dateien sind durch den Filter „{filter}“ ausgeblendet.
 {count} folders	{count} Ordner
@@ -1057,6 +1173,7 @@ yes	ja
 {count} items	{count} Objekte
 {count} lines	{count} Zeilen
 {count} min ago	vor {count} Min.
+{count} months	{count} Monate
 {count} more packages	{count} weitere Pakete
 {count} of them already exist there; you will be asked.	{count} davon gibt es dort schon; du wirst gefragt.
 {count} of {total} already exist in “{place}”.	{count} von {total} gibt es in „{place}“ schon.
@@ -1067,6 +1184,8 @@ yes	ja
 {count} selected · {size} in total	{count} ausgewählt · zusammen {size}
 {count} updates	{count} Aktualisierungen
 {count} updates ready	{count} Aktualisierungen bereit
+{count} weeks	{count} Wochen
+{done} of {total}. You can go on working.	{done} von {total}. Du kannst normal weiterarbeiten.
 {file} has an error (line {line}).	{file} ist fehlerhaft (Zeile {line}).
 {file} is missing.	{file} fehlt.
 {file} is not readable.	{file} ist nicht lesbar.
@@ -1081,16 +1200,22 @@ yes	ja
 {phase} {percent}%	{phase} {percent} %
 {security} · Signal {signal}%	{security} · Signal {signal} %
 {size} download	{size} Download
+{size} free	{size} frei
 {source}, not signed	{source}, nicht signiert
 {source}, signed	{source}, signiert
+{time}. Files that could not be read: {count}	{time}. Nicht lesbare Dateien: {count}
 {tool} did not start: {error}	{tool} nicht gestartet: {error}
 {used} / {total} used	{used} / {total} belegt
 {weekday}, {day} {month}	{weekday}, {day}. {month}
 {what} (read only)	{what} (nur lesen)
+“Everything” makes a copy of all files	„Alles“ legt eine Kopie aller Dateien an
+“Look inside” opens the backup in the file manager	„Durchsuchen“ öffnet den Stand im Dateimanager
 “{name}” already exists in “{place}”.	„{name}“ gibt es in „{place}“ schon.
 “{name}” already exists.	„{name}“ gibt es schon.
 “{name}” is not a name for a file.	„{name}“ ist kein Name für eine Datei.
 “{name}” no longer exists	„{name}“ gibt es nicht mehr
+“{place}” cannot be reached. It goes on by itself once it is there again.	„{place}“ ist nicht erreichbar. Sobald es da ist, geht es von selbst weiter.
+“{place}” cannot be written to.	Auf „{place}“ kann nicht geschrieben werden.
 “{text}”	„{text}“
 ‹ Previous	‹ Zurück
 ← Back	← Zurück

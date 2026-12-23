@@ -46,6 +46,10 @@ impl NiwoeShell {
             crate::updates::restore::open();
             self.settings.updates = crate::updates::view();
         }
+        if category == crate::settings_view::SettingsCategory::Backup {
+            crate::backup::open();
+            self.settings.backup = crate::backup::view();
+        }
         if !crate::settings_refresh::supports(category) {
             return;
         }

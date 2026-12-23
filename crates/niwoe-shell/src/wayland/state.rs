@@ -140,6 +140,7 @@ include!("state/notifications.rs");
 include!("state/settings_refresh.rs");
 include!("state/focused_title.rs");
 mod access;
+mod backup;
 pub(crate) mod task_pointer;
 mod tasks;
 include!("state/launcher_workers.rs");

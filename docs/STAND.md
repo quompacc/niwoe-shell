@@ -3,6 +3,17 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Datensicherung (23.12.2026)
+
+**Gebaut, noch nicht veröffentlicht:** Seite „Datensicherung“ mit restic, je
+Konto, verschlüsselt, Aufbewahrung einstellbar (`docs/datensicherung.md`).
+In der VM gesehen: USB-Platte einrichten, sichern, durchsuchen, alles
+zurückholen, Platte abziehen (Meldung) und wieder anstecken (läuft binnen
+einer Minute weiter), SMB-Freigabe als Ziel, fremde restic-Sicherung
+übernehmen. Noch nicht: eine Freigabe nach dem Neustart mit dem Passwort aus
+dem Schlüsselbund öffnen, Drucken des Schlüssels auf Papier, echte Hardware,
+große Datenmengen. Neue Abhängigkeiten von `niwoe-desktop`: restic, fuse.
+
 ## Ruhigerer heller Modus, Leiste als Glas (23.12.2026)
 
 Der Nutzer fand den hellen Modus „extrem grell“, den blauen Arbeitsbereich

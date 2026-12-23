@@ -51,6 +51,7 @@ pub enum SettingsCategory {
     Printers,
     Power,
     Users,
+    Backup,
     Restore,
     Language,
 }
@@ -80,6 +81,7 @@ impl SettingsCategory {
         SettingsCategory::Accessibility,
         SettingsCategory::Power,
         SettingsCategory::Users,
+        SettingsCategory::Backup,
         SettingsCategory::Restore,
         SettingsCategory::SystemOverview,
     ];
@@ -110,6 +112,7 @@ impl SettingsCategory {
             SettingsCategory::Printers => t!("Printers"),
             SettingsCategory::Power => t!("Power"),
             SettingsCategory::Users => t!("Users"),
+            SettingsCategory::Backup => t!("Backup"),
             SettingsCategory::Restore => t!("Snapshots"),
             SettingsCategory::Language => t!("Language"),
         }
@@ -134,6 +137,7 @@ impl SettingsCategory {
             SettingsCategory::Printers => "settings-cat-printers",
             SettingsCategory::Power => "settings-cat-power",
             SettingsCategory::Users => "settings-cat-users",
+            SettingsCategory::Backup => "settings-cat-backup",
             SettingsCategory::Restore => "settings-cat-restore",
             SettingsCategory::Language => "settings-cat-language",
         }
@@ -424,6 +428,9 @@ mod card_tests;
 mod provider_tests;
 
 #[cfg(test)]
+#[path = "settings_view/backup_tests.rs"]
+mod backup_tests;
+#[cfg(test)]
 #[path = "settings_view/default_apps_tests.rs"]
 mod default_apps_tests;
 #[cfg(test)]
@@ -451,7 +458,7 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = categories.iter().copied().collect();
 
-        assert_eq!(categories.len(), 18);
+        assert_eq!(categories.len(), 19);
         assert!(categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));

@@ -12,6 +12,8 @@ include!("content/network.rs");
 include!("content/power.rs");
 include!("content/users.rs");
 include!("content/restore.rs");
+include!("content/backup.rs");
+include!("content/backup_home.rs");
 include!("content/bluetooth.rs");
 include!("content/sound.rs");
 include!("content/printers.rs");
@@ -77,6 +79,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) shortcuts: &'a crate::shortcuts::ShortcutList,
     /// The package service: its snapshots and a running return.
     pub(crate) updates: &'a crate::updates::View,
+    /// The backups of this account.
+    pub(crate) backup: &'a crate::backup::View,
 }
 
 /// What the "Arbeitsbereiche" page shows.
@@ -148,6 +152,7 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Network => build_network_content(&content_ctx),
         SettingsCategory::Power => build_power_content(&content_ctx),
         SettingsCategory::Users => build_users_content(&content_ctx),
+        SettingsCategory::Backup => build_backup_content(&content_ctx),
         SettingsCategory::Restore => build_restore_content(&content_ctx),
         SettingsCategory::Bluetooth => build_bluetooth_content(&content_ctx),
         SettingsCategory::Sound => build_sound_content(&content_ctx),

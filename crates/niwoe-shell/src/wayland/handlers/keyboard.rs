@@ -170,6 +170,15 @@ impl NiwoeShell {
             return;
         }
 
+        // ── "Datensicherung": the key of a backup is being typed ─────────────
+        if self.launcher.settings_open
+            && self.settings.category == crate::settings_view::SettingsCategory::Backup
+            && crate::backup::action::typing()
+        {
+            crate::backup::action::press(keysym);
+            return;
+        }
+
         // ── Settings view: type-to-search; Escape clears then exits ───────────
         if self.control_center_key(qh, keysym) {
             return;

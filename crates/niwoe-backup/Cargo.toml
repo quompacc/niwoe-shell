@@ -1,0 +1,12 @@
+[package]
+name = "niwoe-backup"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+description = "Backups of a home folder with restic: settings, schedule, places and runs"
+
+[dependencies]
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8.23"

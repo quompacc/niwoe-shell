@@ -652,6 +652,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-backup"
+version = "0.10.4"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "niwoe-catalog"
 version = "0.10.4"
 dependencies = [
@@ -892,6 +902,7 @@ dependencies = [
  "image",
  "libc",
  "niwoe-app-catalog",
+ "niwoe-backup",
  "niwoe-catalog",
  "niwoe-config",
  "niwoe-ctl",

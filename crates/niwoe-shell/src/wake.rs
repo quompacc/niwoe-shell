@@ -96,6 +96,7 @@ impl crate::wayland::NiwoeShell {
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
             }
         }
+        self.poll_backup(qh);
         self.poll_store(qh);
         self.poll_clipboard(qh);
     }
