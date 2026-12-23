@@ -3,6 +3,14 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Verlorene Kopien (23.12.2026)
+
+Der Nutzer musste oft zweimal kopieren. In der VM nachgestellt: aus kitty ging
+jede zweite Kopie verloren (6 von 12), weil die Shell beim Leeren sofort den
+alten Eintrag wieder anbot. Jetzt wartet sie 500 ms (`EMPTY_FOR` in
+`wayland/clipboard.rs`): 39 von 39 richtig. Betrifft 0.7.0 bis 0.12.0,
+**Korrektur noch nicht veröffentlicht**.
+
 ## Feinschliff (23.12.2026)
 
 Vom Nutzer gewünscht, selbstständig umgesetzt, **in 0.12.0**

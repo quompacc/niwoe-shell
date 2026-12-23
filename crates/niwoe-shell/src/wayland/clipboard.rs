@@ -27,6 +27,10 @@ use wayland_protocols::ext::data_control::v1::client::{
 
 /// The longest a program may take to hand over or take an entry.
 const TRANSFER: Duration = Duration::from_secs(10);
+/// How long the clipboard has to stay empty before the shell offers the last
+/// entry itself. Programs such as kitty clear their old copy right before the
+/// new one: offering at once would replace what was just copied.
+const EMPTY_FOR: Duration = Duration::from_millis(500);
 /// Transfers at once; more are refused.
 const MAX_TRANSFERS: usize = 8;
 /// Types of one offer that are looked at.
@@ -76,6 +80,8 @@ pub(crate) struct Clipboard {
     current: Option<u64>,
     /// The clipboard is empty: its program ended or cleared it.
     empty: bool,
+    /// When the shell offers `current` itself, if it is still empty then.
+    refill_at: Option<Instant>,
     results: (Sender<Done>, Receiver<Done>),
     /// Text on its way into a field (Ctrl+V).
     pasted: (Sender<String>, Receiver<String>),
@@ -87,6 +93,10 @@ impl Clipboard {
         if manager.is_none() {
             tracing::warn!("no ext-data-control: no clipboard history");
         }
+        Self::new(manager, on)
+    }
+
+    fn new(manager: Option<ExtDataControlManagerV1>, on: bool) -> Self {
         Self {
             manager,
             device: None,
@@ -96,6 +106,7 @@ impl Clipboard {
             serial: 0,
             current: None,
             empty: true,
+            refill_at: None,
             results: channel(),
             pasted: channel(),
         }
@@ -120,6 +131,7 @@ impl Clipboard {
             self.read();
         } else {
             self.serial += 1;
+            self.refill_at = None;
             self.history.clear();
             self.withdraw();
         }
@@ -136,24 +148,39 @@ impl Clipboard {
     }
 
     /// Another selection, or none.
-    fn selected(&mut self, next: Option<ExtDataControlOfferV1>, qh: &QueueHandle<NiwoeShell>) {
+    fn selected(&mut self, next: Option<ExtDataControlOfferV1>) {
         if let Some(old) = std::mem::replace(&mut self.offer, next) {
             old.destroy();
         }
         self.empty = self.offer.is_none();
         if self.empty {
             // A read still running decides when it is done (`collect`).
-            if let Some(id) = self.current {
-                self.offer_again(id, qh);
-            }
+            self.refill_later(Instant::now());
             return;
         }
+        self.refill_at = None;
         self.serial += 1;
         let own = self.offer_types().iter().any(|t| t == clipboard::OWN);
         if !own {
             self.current = None;
             self.read();
         }
+    }
+
+    /// The clipboard is empty: the last entry comes back if it stays so.
+    fn refill_later(&mut self, now: Instant) {
+        self.refill_at = self.current.map(|_| now + EMPTY_FOR);
+    }
+
+    /// When the clipboard needs the shell's timer.
+    pub(crate) fn refill_at(&self) -> Option<Instant> {
+        self.refill_at
+    }
+
+    /// The entry to offer now.
+    fn refill_due(&mut self, now: Instant) -> Option<u64> {
+        self.refill_at.take_if(|at| *at <= now)?;
+        self.current.filter(|_| self.empty)
     }
 
     fn offer_types(&self) -> Vec<String> {
@@ -221,7 +248,7 @@ impl Clipboard {
     }
 
     /// Takes over what was read; true when the list changed.
-    fn collect(&mut self, qh: &QueueHandle<NiwoeShell>) -> bool {
+    fn collect(&mut self) -> bool {
         let mut changed = false;
         while let Ok((serial, clip)) = self.results.1.try_recv() {
             // Read before the history was turned off.
@@ -233,7 +260,7 @@ impl Clipboard {
             if serial == self.serial {
                 self.current = Some(id);
                 if self.empty {
-                    self.offer_again(id, qh);
+                    self.refill_later(Instant::now());
                 }
             }
         }
@@ -255,6 +282,7 @@ impl Clipboard {
         device.set_selection(Some(&source));
         self.current = Some(id);
         self.empty = false;
+        self.refill_at = None;
         // A read still running is older than this.
         self.serial += 1;
     }
@@ -309,10 +337,21 @@ impl NiwoeShell {
             self.paste_text(qh, &text);
         }
         let target = self.hub_selection_target();
-        if self.clipboard.collect(qh) && self.hub_visible() && self.hub.clipboard {
+        let changed = self.clipboard.collect();
+        if self.clipboard.refill_at.is_some() {
+            self.reschedule_tick();
+        }
+        if changed && self.hub_visible() && self.hub.clipboard {
             self.reconcile_hub_selection(target);
             self.launcher.dirty = true;
             self.draw_launcher(qh, super::RepaintReason::Ipc);
+        }
+    }
+
+    /// Offers the last entry when the clipboard stayed empty.
+    pub(crate) fn tick_clipboard(&mut self, qh: &QueueHandle<Self>, now: Instant) {
+        if let Some(id) = self.clipboard.refill_due(now) {
+            self.clipboard.offer_again(id, qh);
         }
     }
 
@@ -347,6 +386,7 @@ impl NiwoeShell {
         self.clipboard.history.remove(id);
         if self.clipboard.current == Some(id) {
             self.clipboard.current = None;
+            self.clipboard.refill_at = None;
             self.clipboard.withdraw();
         }
     }
@@ -354,6 +394,7 @@ impl NiwoeShell {
     pub(crate) fn clear_clips(&mut self) {
         self.clipboard.history.clear();
         self.clipboard.current = None;
+        self.clipboard.refill_at = None;
         self.clipboard.withdraw();
         self.hub.selected = Some(0);
     }
@@ -385,10 +426,15 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for NiwoeShell {
         event: device::Event,
         _: &(),
         _: &Connection,
-        qh: &QueueHandle<Self>,
+        _: &QueueHandle<Self>,
     ) {
         match event {
-            device::Event::Selection { id } => state.clipboard.selected(id, qh),
+            device::Event::Selection { id } => {
+                state.clipboard.selected(id);
+                if state.clipboard.refill_at.is_some() {
+                    state.reschedule_tick();
+                }
+            }
             // Marked text (middle click) is no copy: not kept.
             device::Event::PrimarySelection { id: Some(offer) } => offer.destroy(),
             device::Event::Finished => {
@@ -451,6 +497,29 @@ impl Dispatch<ExtDataControlSourceV1, Offered> for NiwoeShell {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// kitty clears its old copy right before the new one: the old entry
+    /// must not come in between.
+    #[test]
+    fn the_last_entry_comes_back_only_when_it_stays_empty() {
+        let mut clipboard = Clipboard {
+            current: Some(7),
+            ..Clipboard::new(None, true)
+        };
+        let now = Instant::now();
+        clipboard.refill_later(now);
+        assert_eq!(clipboard.refill_due(now), None);
+        assert_eq!(clipboard.refill_due(now + EMPTY_FOR), Some(7));
+        assert_eq!(clipboard.refill_due(now + EMPTY_FOR), None, "once");
+        // The new copy arrived in between.
+        clipboard.refill_later(now);
+        clipboard.empty = false;
+        assert_eq!(clipboard.refill_due(now + EMPTY_FOR), None);
+        // A secret is no entry and stays gone.
+        (clipboard.empty, clipboard.current) = (true, None);
+        clipboard.refill_later(now);
+        assert_eq!(clipboard.refill_at(), None);
+    }
 
     #[test]
     fn a_field_takes_one_line_as_if_typed() {

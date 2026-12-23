@@ -13,7 +13,10 @@ KeePassXC.
 - Text (samt HTML), Bilder (PNG) und Dateien. Höchstens 50 Einträge und
   32 MB; ein Text bis 1 MB, ein Bild bis 12 MB.
 - **Bleibt nach Programmende:** Unter Wayland verschwindet Kopiertes mit seinem
-  Programm. Ist der Verlauf an, bietet die Shell den letzten Eintrag weiter an.
+  Programm. Ist der Verlauf an, bietet die Shell den letzten Eintrag weiter an, aber
+  erst, wenn die Zwischenablage 500 ms leer bleibt: kitty leert sie direkt vor
+  jeder neuen Kopie, und sofortiges Anbieten verdrängte diese (behoben nach
+  0.12.0).
 
 ## Datenschutz
 
