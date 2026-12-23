@@ -79,7 +79,7 @@ strip --strip-unneeded "$new"
 	die "cupsd uses other paths than Void's"
 }
 install -m "$(stat -c %a "$old")" "$new" "$old"
-doc=$work/pkg/usr/share/doc/cups-niwoe
+doc=$work/pkg/usr/share/doc/cups-patches
 install -d "$doc"
 install -m644 "$here"/*.patch "$doc/"
 echo "Void's package $void; NIWOE built usr/bin/cupsd anew with the patches here." >"$doc/CHANGES"
