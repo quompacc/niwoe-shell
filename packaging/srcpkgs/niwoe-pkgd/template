@@ -8,7 +8,7 @@
 # Same source and version as niwoe-shell; built by packaging/build.sh like
 # the other templates.
 pkgname=niwoe-pkgd
-version=0.11.2
+version=0.12.0
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-pkgd"

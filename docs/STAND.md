@@ -5,7 +5,7 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Feinschliff (23.12.2026)
 
-Vom Nutzer gewünscht, selbstständig umgesetzt, **noch nicht veröffentlicht**
+Vom Nutzer gewünscht, selbstständig umgesetzt, **in 0.12.0**
 (Regeln in `docs/DESIGN.md`, „Knöpfe“ und „Maße“): kleinere Schrift, feinere
 Schalter, ein gemeinsames Aussehen für alle Knöpfe, echte Kreisbögen. Im
 Dateidialog sind die Reihe der Tasten und die erklärenden Sätze weg; unter der
@@ -13,7 +13,7 @@ Liste steht nur noch etwas, wenn es etwas zu sagen gibt. Kompakt: 4 px
 zwischen den Fenstern, von Anfang an zwei Arbeitsbereiche, Ziffern kräftiger
 und in der Mitte. Offen: Programme anderer Hersteller schreiben weiter in
 Inter 11 pt. In der Test-VM gesehen (dunkel, kompakt), auf echter Hardware
-noch nicht. 0.11.2 ist am 23.12.2026 veröffentlicht, ohne den Feinschliff.
+noch nicht.
 
 ## Zwischenablage in den eigenen Eingabefeldern (23.12.2026)
 
