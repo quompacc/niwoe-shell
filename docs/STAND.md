@@ -45,7 +45,8 @@ dem Test gesehen, gedruckt wurde nichts. **Fehlt:** Drucker ohne IPP Everywhere
 **Veröffentlicht:** 0.5.7 am 22.12.2026 (Druckerseite, `wl-clipboard`).
 0.5.8 am 22.12.2026 (Deutsch und Englisch, Seite „Leiste“ auf skalierten
 Bildschirmen, Ersatz-Login). 0.5.9 am 23.12.2026 (kein root ohne Passwort
-beim Start), 0.6.0 am 23.12.2026 (Flathub im Store). Die letzte ISO enthält 0.5.7. Gitea war am 23.12. nicht
+beim Start), 0.6.0 am 23.12.2026 (Flathub im Store),
+0.7.0 am 23.12.2026 (Verlauf der Zwischenablage). Die letzte ISO enthält 0.5.7. Gitea war am 23.12. nicht
 erreichbar, der Push dorthin steht noch aus.
 
 **Reihenfolge, vom Nutzer bestätigt (22.12.2026):** Sicherung, sicherer Start,
@@ -67,6 +68,13 @@ Zwischenablage (ohne Passwörter), Barrierefreiheit.
   Einträge wie von `niwoe-rollback` und os-prober starten frei. Nicht
   geprüft: echter Snapshot-Eintrag (Btrfs), falsches LUKS-Passwort, echte
   Hardware.
+- **Verlauf der Zwischenablage (0.7.0):** Super+Strg+V, nur im
+  Arbeitsspeicher, ohne gekennzeichnete Passwörter (`docs/zwischenablage.md`).
+  In der VM gesehen: Text, Bild, Datei, Suche, Einfügen in ein Qt-Programm,
+  Vergessen, Aus und An, Rest nach Programmende, KeePassXC (Passwort nie im
+  Verlauf, nach dem Leeren weg), neue Tastendatei für bestehende Nutzer. Nicht
+  geprüft: echte Hardware, Dateien in einem Dateimanager einfügen,
+  XWayland-Programme.
 - **Flathub im Store (0.6.0):** ergänzt, was Void
   nicht hat; erst nach Einschalten im Store, gekennzeichnet, mit Rechten vor
   dem Installieren, je Benutzer (`docs/flatpak.md`). In der VM gesehen:
