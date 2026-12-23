@@ -257,7 +257,7 @@ mod tests {
     #[test]
     fn the_focus_ring_takes_the_accent_of_the_mode() {
         let mut manager = niwoe_config::ThemeManager::new();
-        for (mode, accent) in [("dark", "#6ea8ff"), ("light", "#1f5fd1")] {
+        for (mode, accent) in [("dark", "#6ea8ff"), ("light", "#1d57c2")] {
             manager.set_theme(mode).unwrap();
             let kdl = appearance_kdl(&manager.current().config);
             assert!(
@@ -292,7 +292,7 @@ mod tests {
         for part in [
             "gaps 0",
             "geometry-corner-radius 0",
-            "active-color \"#1f5fd1\"",
+            "active-color \"#1d57c2\"",
         ] {
             assert!(kdl.contains(part), "{part}: {kdl}");
         }

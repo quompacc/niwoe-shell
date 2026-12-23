@@ -1,0 +1,5 @@
+# `cargo test` and `cargo run` take the themes of this checkout, not those of
+# an installed NIWOE: otherwise a test passes here with last release's colours
+# and fails in the CI. Built programs do not carry this.
+[env]
+NIWOE_THEME_DIR = { value = "themes", relative = true }

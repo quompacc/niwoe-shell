@@ -12,6 +12,11 @@ im Startmenü neutral. Dazu eine Rückfrage beim Löschen eines Arbeitsbereichs.
 In der VM hell und dunkel gesehen. Der Installer (niwoe-os) hat noch die alten
 hellen Farben.
 
+Tests nehmen die Designs jetzt immer aus dem Projekt (`.cargo/config.toml`,
+`NIWOE_THEME_DIR`). Vorher las `cargo test` auf einem Rechner mit
+installiertem NIWOE dessen Designs: Zwei Tests mit dem alten Blau liefen hier
+durch und fielen erst in der CI auf.
+
 ## Einstellungen neu geordnet (23.12.2026)
 
 Wunsch des Nutzers: einheitliche Bedienelemente, passende Themen. Entwurf:
