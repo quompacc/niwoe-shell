@@ -5,8 +5,8 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Zwischenablage in den eigenen Eingabefeldern (23.12.2026)
 
-Der Nutzer fand: Im Dateidialog ging weder Strg+C noch Strg+V. **Gebaut, noch
-nicht veröffentlicht:** Dateidialog mit Kopieren, Ausschneiden, Einfügen
+Der Nutzer fand: Im Dateidialog ging weder Strg+C noch Strg+V. **Behoben in
+0.11.2:** Dateidialog mit Kopieren, Ausschneiden, Einfügen
 (`niwoe-portal/src/ui/clip.rs`); außerhalb eines Felds kopiert Strg+C die
 gewählten Dateien (das Programm bleibt dann, bis anderes kopiert wird), ein
 eingefügter Pfad öffnet das Pfadfeld, das jetzt auch
