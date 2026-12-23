@@ -110,6 +110,29 @@ von selbst mit dem Modus.
 - Fokus: zusätzlicher Rahmen von 2 Pixeln mit 4 Pixeln Innenabstand. Auf
   gefülltem Akzent in der kontrastierenden Vordergrundfarbe.
 
+## Barrierefreiheit
+
+Einstellungen → Barrierefreiheit. Alles gilt sofort und bleibt erhalten
+(`general.high_contrast`, `general.text_size` in der Konfiguration).
+
+- **Hoher Kontrast** ist je Modus eine eigene Palette
+  (`Palette::DARK_CONTRAST`, `LIGHT_CONTRAST`): Schwarz und Weiß, Text und
+  Akzent mindestens 7:1 (`niwoe-tokens/tests/contrast.rs`), sichtbare
+  Kanten, kein durchscheinendes Glas, auch nicht beim inaktiven Terminal
+  (`TerminalGlass::CLOSED`). Keine Ansicht hat dafür eigene Farben.
+- **Größerer Text** (125 %, 150 %) vergrößert Text, Symbole und
+  Klickflächen gemeinsam (`niwoe_ui::Zoom`). Gerechnet wird weiter in
+  eigenen Pixeln, umgerechnet nur am Rand zum Compositor; gezeichnet wird
+  in der echten Auflösung, also scharf. Reicht der kleinste Monitor nicht,
+  bleibt die Shell bei der nächstkleineren Stufe; die Seite sagt das.
+- **Programme** bekommen beides über ihre Wege: GTK `text-scaling-factor`,
+  Qt/KDE und kitty die Schriftgröße, alle die Kontrastfarben. GNOMEs Schalter
+  `high-contrast` bleibt aus: GTK 3 nähme dann sein eigenes Design, das auch
+  im dunklen Modus weiß ist.
+- **Lupe** (Super + Alt + Plus): vergrößert ein angehaltenes Bild. Der
+  Compositor zieht es auf (`wp_viewport`), gezeichnet wird nur einmal. Eine
+  mitlaufende Lupe geht erst, wenn niri selbst vergrößern kann.
+
 ## Material
 
 - Die Unschärfe kommt vom Compositor (niri-Regel für die Ebenen `niwoe-*`).

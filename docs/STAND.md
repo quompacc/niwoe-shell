@@ -3,6 +3,30 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Barrierefreiheit (23.12.2026, gebaut, noch nicht veröffentlicht)
+
+Punkt 7 des Fahrplans. Regeln: `DESIGN.md`, Abschnitt „Barrierefreiheit“.
+
+**In der VM gesehen** (1920×1080, hell und dunkel): Seite, 150 % und hoher
+Kontrast in Leiste, Hub, Einstellungen, Statusmenü, Kalender,
+Benachrichtigung, Lautstärke, Verlauf, Sperre, Passwortdialog und
+Dateidialog (aus Firefox), Klicks treffen; Neustart behält beides;
+Ausschalten stellt alles zurück. Lupe über Taste und Knopf mit +, Pfeil,
+Esc und Klick. Thunar, Firefox und kitty folgen.
+
+**Nicht geprüft:** echte Hardware, mehrere Monitore und gebrochene
+Skalierung mit größerem Text, WLAN-Kennwort, Tray- und Desktop-Menü,
+Mausrad der Lupe, Qt- und libadwaita-Programme, „Öffnen mit“.
+
+**Grenzen:** Der Login zeigt weder Größe noch Kontrast, denn er kennt vor
+der Anmeldung keinen Nutzer. Das Bildschirmfoto-Werkzeug bekommt den
+Kontrast, nicht die Größe. Browser erfahren über das Portal nichts vom
+Kontrast. Offene GTK-Fenster behalten ihre Farben bis zum nächsten Start.
+Kein Vorleser, keine Lupe mit laufendem Bild.
+
+Nebenbei behoben: Die Lautstärkeanzeige blieb über dem offenen Hub bis zur
+nächsten Minute stehen (Timer gestellt, bevor sie als offen galt).
+
 ## Umzug des Nutzers auf NIWOE (22.12.2026)
 
 Der Nutzer wechselt zum Arbeiten auf die USB-SSD (dort 0.5.1 mit NVIDIA-
@@ -46,8 +70,8 @@ dem Test gesehen, gedruckt wurde nichts. **Fehlt:** Drucker ohne IPP Everywhere
 0.5.8 am 22.12.2026 (Deutsch und Englisch, Seite „Leiste“ auf skalierten
 Bildschirmen, Ersatz-Login). 0.5.9 am 23.12.2026 (kein root ohne Passwort
 beim Start), 0.6.0 am 23.12.2026 (Flathub im Store),
-0.7.0 am 23.12.2026 (Verlauf der Zwischenablage). Die letzte ISO enthält 0.5.7. Gitea war am 23.12. nicht
-erreichbar, der Push dorthin steht noch aus.
+0.7.0 am 23.12.2026 (Verlauf der Zwischenablage). Die letzte ISO (23.12.2026)
+enthält 0.7.0 und ist in der VM ganz installiert und gestartet.
 
 **Reihenfolge, vom Nutzer bestätigt (22.12.2026):** Sicherung, sicherer Start,
 Mehrsprachigkeit (Deutsch und Englisch), Flatpak im Store, Verlauf der
