@@ -207,9 +207,11 @@ pub(crate) fn detail(id: &str, installed: bool) -> Option<crate::store::scan::De
     facts.permissions = metadata.as_deref().map(permissions);
     facts.void = app.void_names().into_iter().find(|name| {
         let mut command = Command::new("xbps-query");
-        command.args(["-R", "-p", "pkgver", name]);
-        crate::process::output_with_timeout(&mut command, LOCAL_TIMEOUT)
-            .is_some_and(|o| o.status.success() && !o.stdout.is_empty())
+        command.args(["-R", "-p", "homepage", name]);
+        crate::process::output_with_timeout(&mut command, LOCAL_TIMEOUT).is_some_and(|out| {
+            let homepage = String::from_utf8_lossy(&out.stdout);
+            out.status.success() && niwoe_catalog::flathub::same_project(&homepage, &app.urls)
+        })
     });
     facts.app = app;
     detail.flathub = Some(Box::new(facts));

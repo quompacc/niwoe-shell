@@ -36,7 +36,13 @@ pub(super) fn build(
         state.ui.details.get(&program.package),
         None | Some(DetailState::Loading)
     );
-    let running = state.running_for(&program.package);
+    // Void's package of the same program; a job on it shows here too.
+    let void = detail
+        .and_then(|d| d.flathub.as_ref())
+        .and_then(|f| f.void.as_deref());
+    let running = state
+        .running_for(&program.package)
+        .or_else(|| state.running_for(void?));
 
     // The head: mark, name, summary, source; the action on the right.
     let mut actions: Vec<ActionButton> = Vec::new();
@@ -76,7 +82,19 @@ pub(super) fn build(
         } else if state.updates.check == crate::updates::CheckState::Checking {
             note = t!("After the check for updates").into();
         }
-        let mut button = ActionButton::new(install, t!("Install"), true);
+        if void.is_some() {
+            // Void comes first; Flathub's stays possible.
+            actions.push(ActionButton::new(install, t!("From Flathub"), false));
+            note = t!("Void has it too").into();
+        }
+        let (id, label) = match void {
+            Some(_) => (
+                (!state.busy()).then_some(ids::INSTALL_VOID),
+                t!("Install from Void"),
+            ),
+            None => (install, t!("Install")),
+        };
+        let mut button = ActionButton::new(id, label, true);
         button.symbol = symbol(Symbol::Download, p.on_accent());
         actions.push(button);
         if let Some(plan) = detail.and_then(|d| d.plan).filter(|_| note.is_empty()) {
@@ -160,12 +178,10 @@ pub(super) fn build(
             width: inner.width,
         }));
         used += S.item_gap + Controls::TRACK_HEIGHT;
-    } else if let Some(done) = state
-        .updates
-        .finished
-        .as_ref()
-        .filter(|f| f.job.package() == Some(program.package.as_str()))
-    {
+    } else if let Some(done) = state.updates.finished.as_ref().filter(|f| {
+        let of = f.job.package();
+        of.is_some() && (of == Some(program.package.as_str()) || of == void)
+    }) {
         let line = if done.success {
             use crate::flathub::Task;
             use crate::updates::Job;
@@ -179,7 +195,10 @@ pub(super) fn build(
                 _ => t!("Done.").into(),
             }
         } else {
-            text::error_message(&done.code).to_string()
+            match done.code.as_str() {
+                "cancelled" => t!("Cancelled.").to_string(),
+                code => text::error_message(code).to_string(),
+            }
         };
         out.push(spacer(S.item_gap));
         out.push(Box::new(TextLine::new(&line, inner.width, false, false)));

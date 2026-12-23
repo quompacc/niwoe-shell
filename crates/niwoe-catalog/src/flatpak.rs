@@ -135,8 +135,10 @@ pub fn permissions(metadata: &str) -> Vec<Permission> {
                 ("sockets", "pulseaudio") => add(false, t!("Sound and microphone").into()),
                 ("sockets", "cups") => add(false, t!("Printers").into()),
                 ("sockets", "x11") => {
+                    // Named, but not "far": most programs ask for it, and
+                    // the desktop's own windows are Wayland's.
                     add(
-                        true,
+                        false,
                         t!("Keyboard and windows of other X11 programs").into(),
                     );
                 }

@@ -436,6 +436,12 @@ fn flathub_is_asked_for_marked_and_comes_after_void() {
     // Installing needs the page to know what the program may access.
     let mut spotify = with_flathub(crate::store::Section::Discover, Some("com.spotify.Client"));
     assert!(ids(&spotify).contains(&ids::INSTALL));
+    // Void's own package comes first once it is known to be the same.
+    if let Some(DetailState::Ready(d)) = spotify.details.get_mut("com.spotify.Client") {
+        d.flathub.as_mut().unwrap().void = Some("spotify".into());
+    }
+    let both = ids(&spotify);
+    assert!(both.contains(&ids::INSTALL_VOID) && both.contains(&ids::INSTALL));
     spotify.details.clear();
     assert!(!ids(&spotify).contains(&ids::INSTALL));
 }

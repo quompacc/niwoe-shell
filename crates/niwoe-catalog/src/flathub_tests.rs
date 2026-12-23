@@ -118,3 +118,23 @@ fn flathubs_own_file_when_given() {
     println!("{:#?} in {:?}", one[0], start.elapsed());
     assert!(!one[0].description.is_empty());
 }
+
+#[test]
+fn a_package_is_the_same_program_by_its_web_page() {
+    let urls = [
+        "https://apps.gnome.org/Blanket".to_string(),
+        "https://github.com/rafaelmardojai/blanket/issues".into(),
+    ];
+    // As Void writes it.
+    assert!(same_project("https://apps.gnome.org//Blanket/", &urls));
+    assert!(same_project(
+        "http://github.com/rafaelmardojai/blanket",
+        &urls
+    ));
+    assert!(!same_project(
+        "https://github.com/rafaelmardojai/blank",
+        &urls
+    ));
+    assert!(!same_project("https://example.org", &urls));
+    assert!(!same_project("", &urls));
+}

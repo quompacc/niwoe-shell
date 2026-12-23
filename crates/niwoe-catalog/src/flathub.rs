@@ -30,6 +30,8 @@ pub struct App {
     pub desktop_id: String,
     pub license: String,
     pub homepage: String,
+    /// All its web addresses; only filled for the program asked for.
+    pub urls: Vec<String>,
     pub developer: String,
     /// Flathub checked that it comes from its own developers.
     pub verified: bool,
@@ -122,6 +124,25 @@ struct Reader {
     name: Local,
     summary: Local,
     description: [String; 2],
+}
+
+/// Whether a package with this homepage is the same program: one of the
+/// program's own addresses is that page or lies below it.
+pub fn same_project(homepage: &str, urls: &[String]) -> bool {
+    let plain = |url: &str| {
+        let url = url.trim().to_lowercase();
+        let url = url.split_once("://").map_or("", |(_, rest)| rest);
+        let parts: Vec<&str> = url.split('/').filter(|p| !p.is_empty()).collect();
+        let url = parts.join("/");
+        let url = url.strip_prefix("www.").unwrap_or(&url);
+        url.strip_suffix(".git").unwrap_or(url).to_string()
+    };
+    let page = plain(homepage);
+    !page.is_empty()
+        && urls.iter().map(|u| plain(u)).any(|u| {
+            u.strip_prefix(&page)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
 }
 
 /// Reads every program; `language` is "de" or "en". With `only`, just that
@@ -288,7 +309,14 @@ impl Reader {
             ["project_license", ""] => app.license = text(),
             ["developer", "name"] if lang.is_none() => app.developer = text(),
             ["categories", "category"] => app.categories.push(text()),
-            ["url", ""] if first.note == "homepage" => app.homepage = text(),
+            ["url", ""] => {
+                if first.note == "homepage" {
+                    app.homepage = text();
+                }
+                if only.is_some() && app.urls.len() < 16 {
+                    app.urls.push(text());
+                }
+            }
             ["launchable", ""] if app.desktop_id.is_empty() => app.desktop_id = text(),
             ["custom", "value"] if last.note == "flathub::verification::verified" => {
                 app.verified = text() == "true";

@@ -99,6 +99,9 @@ pub(crate) struct StoreUi {
     pub(crate) programs: Vec<Program>,
     pub(crate) scan: Option<std::sync::Arc<scan::Scan>>,
     pub(crate) scan_state: scan::ScanState,
+    /// The program of Flathub whose page was open and Void's package of it;
+    /// kept because a new read of the packages forgets the details.
+    pub(crate) void_twin: Option<(String, String)>,
     pub(crate) details: std::collections::HashMap<String, scan::DetailState>,
     /// The programs must be joined again (new scan or new desktop entries).
     pub(crate) stale: bool,

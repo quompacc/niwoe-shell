@@ -130,6 +130,7 @@ CATEGORIES	KATEGORIEN
 CHOSEN	GEWÄHLT
 CPU, GPU and sensor displays are not available yet.	CPU-, GPU- und Sensoranzeigen sind noch nicht verfügbar.
 Cancel	Abbrechen
+Cancelled.	Abgebrochen.
 Cancelled. The packages were not updated.	Abgebrochen. Die Pakete wurden nicht aktualisiert.
 Cancelling …	Wird abgebrochen …
 Caps Lock is on	Feststelltaste ist an
@@ -295,6 +296,7 @@ Free space	Freier Platz
 French	Französisch
 Fri	Fr
 Friday	Freitag
+From Flathub	Aus Flathub
 From this session's niri configuration, view only.	Aus der niri-Konfiguration dieser Sitzung, nur zur Ansicht.
 Full performance	Volle Leistung
 Fullscreen	Vollbild
@@ -329,6 +331,7 @@ Input	Eingabe
 Ins	Einfg
 Install	Installieren
 Install apps	Programme installieren
+Install from Void	Aus Void installieren
 Install updates	Aktualisierungen installieren
 Install {count} apps	{count} Programme installieren
 Install {name}	{name} installieren
@@ -970,6 +973,7 @@ Videos	Videos
 Videos folder	Ordner Videos
 View	Ansehen
 View only: the package service is not installed, so nothing can be installed here.	Nur Anzeige: Der Paketdienst ist nicht installiert, hier wird nichts installiert.
+Void has it too	Void hat es auch
 Void repositories	Void-Paketquellen
 Void stays the first choice: what the store has from Void is not offered twice.	Void bleibt die erste Wahl: Was der Store von Void hat, wird nicht doppelt angeboten.
 Volume	Lautstärke

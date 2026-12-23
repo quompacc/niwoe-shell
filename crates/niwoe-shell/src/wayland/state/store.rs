@@ -60,14 +60,14 @@ impl NiwoeShell {
     /// again when needed.
     fn refresh_store(&mut self) {
         self.store.take_news();
-        self.store.rebuild(&self.launcher.state.apps);
+        self.follow_to_void();
     }
 
     /// The worker news for the store: a new read of the packages, a
     /// program's details, the end of a job. Redraws when the store shows.
     pub(crate) fn poll_store(&mut self, qh: &QueueHandle<Self>) {
         if self.store.take_news() {
-            self.store.rebuild(&self.launcher.state.apps);
+            self.follow_to_void();
             self.request_store_detail();
             if self.store.open || (self.hub_visible() && self.hub_listing()) {
                 self.launcher.dirty = true;
@@ -94,6 +94,36 @@ impl NiwoeShell {
         let installed = program.is_some_and(crate::store::Program::is_installed);
         let flathub = program.is_some_and(|p| p.flathub);
         crate::store::scan::request_detail(package, installed, flathub);
+    }
+
+    /// Void's package of the same program as Flathub's `id`.
+    fn void_of(&self, id: &str) -> Option<String> {
+        match self.store.details.get(id)? {
+            crate::store::scan::DetailState::Ready(d) => d.flathub.as_ref()?.void.clone(),
+            _ => None,
+        }
+    }
+
+    /// Joins the programs again. Once Void's package is installed from the
+    /// page of Flathub's, that one is gone: its page becomes Void's.
+    fn follow_to_void(&mut self) {
+        self.store.rebuild(&self.launcher.state.apps);
+        let Some(id) = self.store.detail.clone() else {
+            return;
+        };
+        let found = |p: &str| crate::store::programs::find(&self.store.programs, p).is_some();
+        if found(&id) {
+            if let Some(void) = self.void_of(&id) {
+                self.store.void_twin = Some((id, void));
+            }
+        } else if let Some((_, void)) = self
+            .store
+            .void_twin
+            .as_ref()
+            .filter(|(flathub, void)| *flathub == id && found(void))
+        {
+            self.store.detail = Some(void.clone());
+        }
     }
 
     /// Installs or removes the program of the open page. One from Flathub
@@ -187,6 +217,11 @@ impl NiwoeShell {
             StoreAction::Install => {
                 if let Some(package) = detail {
                     self.change_program(&package, true);
+                }
+            }
+            StoreAction::InstallVoid => {
+                if let Some(void) = detail.and_then(|id| self.void_of(&id)) {
+                    crate::updates::install_package(&void);
                 }
             }
             StoreAction::Remove => {
