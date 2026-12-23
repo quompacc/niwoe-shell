@@ -152,9 +152,10 @@ impl NiwoeShell {
             std::time::Instant::now()
                 + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),
         );
-        self.reschedule_tick();
         let mapped = self.shared_popup.is_osd();
         self.shared_popup = osd;
+        // Only now does the timer know that an OSD waits to be hidden.
+        self.reschedule_tick();
         let moved = self.place_popup(Popup::Shared);
         if mapped && !moved {
             // Already mapped there: just refresh the content and the timer.
