@@ -8,7 +8,8 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 Der Nutzer musste oft zweimal kopieren. In der VM nachgestellt: aus kitty ging
 jede zweite Kopie verloren (6 von 12), weil die Shell beim Leeren sofort den
 alten Eintrag wieder anbot. Jetzt wartet sie 500 ms (`EMPTY_FOR` in
-`wayland/clipboard.rs`): 39 von 39 richtig. Betrifft 0.7.0 bis 0.12.0,
+`wayland/clipboard.rs`): 39 von 39 richtig. In Chromium dasselbe: vorher 5 von
+10, jetzt 10 von 10. Betrifft 0.7.0 bis 0.12.0,
 **Korrektur noch nicht veröffentlicht**.
 
 ## Feinschliff (23.12.2026)
