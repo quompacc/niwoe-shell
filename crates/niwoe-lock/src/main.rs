@@ -53,6 +53,8 @@ struct LockSurface {
     scale: SurfaceScale,
     /// The user's text size, as far as this output has room for it.
     zoom: niwoe_ui::Zoom,
+    /// The size the compositor asked for; the surface must have exactly it.
+    given: (u32, u32),
     /// Logical, divided by `zoom`.
     width: u32,
     height: u32,
@@ -500,6 +502,7 @@ impl Dispatch<ext_session_lock_surface_v1::ExtSessionLockSurfaceV1, ()> for AppS
                     niwoe_ui::Zoom::NONE
                 };
                 ls.zoom = zoom;
+                ls.given = (w, h);
                 let (w, h) = (zoom.inward(w), zoom.inward(h));
                 if ls.width != w || ls.height != h {
                     ls.drop_buffer();

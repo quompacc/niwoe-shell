@@ -86,7 +86,13 @@ impl Zoom {
     /// shown on an output with `scale`.
     pub fn shown(self, scale: Scale, width: u32, height: u32) -> Shown {
         let out = |v: u32| self.outward(v as i32) as u32;
-        let size = (out(width), out(height));
+        self.shown_in(scale, (out(width), out(height)), width, height)
+    }
+
+    /// Like [`Self::shown`], on a surface that must have exactly `size`:
+    /// a session lock is ended by the compositor for one pixel more, and
+    /// the way in and back out can add one.
+    pub fn shown_in(self, scale: Scale, size: (u32, u32), width: u32, height: u32) -> Shown {
         let drawing = self.drawing(scale);
         let part = (self != Self::NONE).then(|| {
             (
@@ -116,6 +122,29 @@ mod tests {
             }
         }
         assert_eq!(Zoom::NONE.outward(-7), -7);
+    }
+
+    #[test]
+    fn a_lock_has_exactly_the_size_it_was_given() {
+        // 3440 comes back as 3441 at 150 %: that locked people out.
+        assert_eq!(Zoom(150).outward(Zoom(150).inward(3440) as i32), 3441);
+        for steps in [120, 150, 180, 240] {
+            let scale = Scale::from_steps(steps);
+            for zoom in OFFERED.map(Zoom) {
+                for given in 600..4000 {
+                    let inner = zoom.inward(given);
+                    let shown = zoom.shown_in(scale, (given, given), inner, inner);
+                    assert_eq!(shown.size, (given, given));
+                    // The part lies inside the buffer and fills the surface.
+                    let part = shown.part.map_or(scale.len(given), |part| part.0);
+                    assert!(part <= zoom.drawing(scale).len(inner));
+                    assert!(
+                        part.abs_diff(scale.len(given)) <= 1,
+                        "{steps} {zoom:?} {given}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

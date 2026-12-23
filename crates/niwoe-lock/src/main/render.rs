@@ -22,6 +22,7 @@ fn create_lock_surface(
         output,
         surface,
         lock_surface,
+        given: (0, 0),
         width: 1,
         height: 1,
         needs_render: false,
@@ -110,7 +111,7 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
     }
 
     let buf = ls.buffer.as_ref().unwrap();
-    let shown = ls.zoom.shown(ls.output_scale(), ls.width, ls.height);
+    let shown = ls.zoom.shown_in(ls.output_scale(), ls.given, ls.width, ls.height);
     ls.scale.apply_part(shown.size, shown.part);
     ls.surface.attach(Some(buf), 0, 0);
     ls.surface.damage_buffer(0, 0, w as i32, h as i32);
