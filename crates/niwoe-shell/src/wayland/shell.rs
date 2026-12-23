@@ -306,6 +306,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) workspace_popup: WorkspacePopup,
     pub(crate) compositor: CompositorView,
     pub(crate) hub: crate::hub_state::HubState,
+    pub(crate) clipboard: super::clipboard::Clipboard,
     pub(crate) calendar: CalendarPopup,
     /// Which popup the shared `network_layer` shows, if any.
     pub(crate) shared_popup: super::shared_popup::SharedPopup,

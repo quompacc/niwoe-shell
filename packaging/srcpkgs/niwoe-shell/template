@@ -60,6 +60,7 @@ do_install() {
 	# Session: templates the session copies to a new user, portals, the
 	# session's default programs, PAM.
 	vinstall system/niri/config.kdl 644 etc/niwoe/niri
+	vinstall system/niri/config.sums 644 usr/share/niwoe niri-config.sums
 	vinstall system/kitty/kitty.conf 644 etc/niwoe/kitty
 	vinstall system/xdg-desktop-portal/niri-portals.conf 644 etc/xdg-desktop-portal
 	vinstall system/xdg/niwoe-mimeapps.list 644 etc/xdg

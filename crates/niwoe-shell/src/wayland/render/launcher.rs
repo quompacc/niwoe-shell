@@ -244,6 +244,7 @@ impl NiwoeShell {
                 results: hub_results,
                 shortcuts: self.settings.shortcuts.shown(),
                 store_note: &store_note,
+                clipboard: self.hub.clipboard.then_some(&self.clipboard.history),
             };
             crate::hub_view::draw_hub(content, content_width, content_height, &input, &self.theme);
         }

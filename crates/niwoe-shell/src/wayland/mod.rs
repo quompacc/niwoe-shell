@@ -1,4 +1,5 @@
 mod calendar;
+pub(crate) mod clipboard;
 mod glass;
 mod handlers;
 mod hub;

@@ -216,6 +216,11 @@ NiwoeShell {
             occupied_unavailable_logged: false,
         },
         hub: Default::default(),
+        clipboard: super::clipboard::Clipboard::bind(
+            &globals,
+            &qh,
+            niwoe_config.general.clipboard_history,
+        ),
         store: Default::default(),
         calendar: super::shell::CalendarPopup {
             dirty: true,

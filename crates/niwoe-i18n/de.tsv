@@ -158,10 +158,13 @@ Choose “{name}”	„{name}“ wählen
 Chosen automatically	Automatisch gewählt
 Chosen by you	Von dir gewählt
 Clear all	Alle löschen
+Clear history	Verlauf leeren
 Clear search	Suche leeren
 Click	Klick
 Click or Enter: this screen	Klicken oder Enter: dieser Bildschirm
 Click or Enter: this window	Klicken oder Enter: dieses Fenster
+Clipboard	Zwischenablage
+Clipboard history	Verlauf der Zwischenablage
 Close	Schließen
 Close the overview	Übersicht schließen
 Close window	Fenster schließen
@@ -181,6 +184,7 @@ Content	Inhalt
 Continue in the store	Im Store weitersuchen
 Control other programs and services	Andere Programme und Dienste steuern
 Copied to the clipboard	In die Zwischenablage kopiert
+Copy	Kopieren
 Count	Anzahl
 Creating a folder is not allowed here.	Hier darf kein Ordner angelegt werden.
 Ctrl	Strg
@@ -200,6 +204,7 @@ Default output	Standard-Ausgabe
 Default printer	Standard-Drucker
 Default printer unavailable	Standard-Drucker nicht verfügbar
 Del	Entf
+Del forget	Entf vergessen
 Delete	Löschen
 Dependencies cannot be resolved right now. Checking again later usually helps.	Abhängigkeiten lassen sich gerade nicht auflösen. Meist hilft es, später erneut zu prüfen.
 Description	Beschreibung
@@ -237,6 +242,7 @@ End session	Sitzung beenden
 English (US)	Englisch (US)
 Enter a name.	Gib einen Namen ein.
 Enter confirms · Esc cancels	Enter bestätigt · Esc bricht ab
+Enter copy, then paste with Ctrl+V	Enter kopieren, dann mit Strg+V einfügen
 Enter creates, Esc cancels	Enter legt an, Esc bricht ab
 Enter open	Enter öffnen
 Enter signs in	Enter meldet an
@@ -256,6 +262,7 @@ FROM THE STORE · SIGNED	AUS DEM STORE · SIGNIERT
 Fast	Schnell
 Feb	Feb.
 February	Februar
+File	Datei
 File manager	Dateimanager
 Files	Dateien
 Files in {path}	Dateien in {path}
@@ -289,6 +296,7 @@ Focus window below	Fenster darunter wählen
 Focus window on the left	Fenster links wählen
 Focus window on the right	Fenster rechts wählen
 Folder	Ordner
+Forgets everything listed above	Vergisst alles, was oben steht
 Forward mouse button	Maustaste vor
 Found in the network · Default	Im Netz gefunden · Standard
 Found in the network · Use as default	Im Netz gefunden · Als Standard verwenden
@@ -314,6 +322,7 @@ Hidden files	Versteckte Dateien
 Hidden files##hint	Versteckte
 Hidden · {detail}	Ausgeblendet · {detail}
 Hide log ›	Protokoll ausblenden ›
+History	Verlauf
 Home	Pos1
 Home folder	Persönlicher Ordner
 Hostname	Hostname
@@ -325,7 +334,9 @@ Icons and menus of open apps	Symbole und Menüs geöffneter Apps
 Idle	Warteschlange im Leerlauf
 Idle and session	Leerlauf und Sitzung
 If the system ever fails to start, choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu.	Startet das System einmal nicht, hilft im Startmenü „Einen Snapshot wiederherstellen“.
+Image	Bild
 Image viewer	Bildbetrachter
+Image {w} × {h}	Bild {w} × {h}
 In the store	Im Store
 Input	Eingabe
 Ins	Einfg
@@ -362,6 +373,7 @@ KEYBOARD LAYOUT	TASTATURLAYOUT
 Keep	Behalten
 Keep both	Beide behalten
 Keep the change?	Änderung behalten?
+Kept in memory only, until you log out. Passwords from password managers are left out.	Nur im Arbeitsspeicher, bis zum Abmelden. Passwörter aus Passwortmanagern bleiben draußen.
 Kernel	Kernel
 Keyboard and mouse	Tastatur und Maus
 Keyboard and windows of other X11 programs	Tastatur und Fenster anderer X11-Programme
@@ -747,6 +759,7 @@ Search the store for image viewers ›	Im Store nach Bildbetrachtern suchen ›
 Search the store for music apps ›	Im Store nach Musikprogrammen suchen ›
 Search the store for text editors ›	Im Store nach Texteditoren suchen ›
 Search the store for video apps ›	Im Store nach Videoprogrammen suchen ›
+Search what you copied	Kopiertes durchsuchen
 Searched in	Gesucht in
 Searched names {place}.{hidden}	Gesucht in Namen {place}.{hidden}
 Searching	Suche läuft
@@ -855,7 +868,9 @@ Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
 Terminal	Terminal
 Test page handed to the printer	Testseite an den Drucker übergeben
+Text	Text
 Text editor	Texteditor
+Text · {count} lines	Text · {count} Zeilen
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
 The USB stick is gone	Der USB-Stick ist nicht mehr da
 The app does not open this type.	Das Programm öffnet diesen Typ nicht.
@@ -878,6 +893,7 @@ The first one is taken with the next update or the next app.	Der erste entsteht 
 The folder cannot be read ({error}).	Der Ordner lässt sich nicht lesen ({error}).
 The folder could not be created ({error}).	Der Ordner ließ sich nicht anlegen ({error}).
 The folder was deleted or moved.	Der Ordner wurde gelöscht oder verschoben.
+The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopiertes wird aufbewahrt.
 The includes in {file} have an error.	Die Einbindungen in {file} sind fehlerhaft.
 The last query reported no visible Wi-Fi networks.	Die letzte Abfrage hat keine sichtbaren WLANs gemeldet.
 The list of printers could not be read.	Die Liste der Drucker konnte nicht gelesen werden.
@@ -939,6 +955,8 @@ Tuesday	Dienstag
 Tunnel	Tunnel
 Turn displays off	Bildschirme ausschalten
 Turn displays on	Bildschirme einschalten
+Turn history off	Verlauf ausschalten
+Turn history on	Verlauf einschalten
 Turn off	Ausschalten
 Turn on Bluetooth to search and connect.	Zum Suchen und Verbinden zuerst Bluetooth einschalten.
 Turn on Flathub	Flathub einschalten
@@ -990,6 +1008,7 @@ Wallpaper	Hintergrundbild
 Web browser	Web-Browser
 Wed	Mi
 Wednesday	Mittwoch
+What you copied last	Was du zuletzt kopiert hast
 Which app opens what	Welches Programm öffnet was
 Wi-Fi	WLAN
 Wi-Fi list unavailable	WLAN-Liste nicht verfügbar

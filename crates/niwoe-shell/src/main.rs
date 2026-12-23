@@ -8,6 +8,7 @@ mod autostart;
 mod bluetooth;
 mod buffer;
 mod capture;
+mod clipboard;
 mod context_menu;
 mod control;
 mod control_center;

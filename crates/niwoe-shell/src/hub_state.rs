@@ -11,6 +11,8 @@ pub(crate) struct HubState {
     pub selected: Option<usize>,
     /// "Alle Programme": the result list shows every program.
     pub all_apps: bool,
+    /// The result list shows the clipboard history.
+    pub clipboard: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,6 +34,12 @@ pub(crate) enum Target {
     StoreProgram(String),
     /// The store's search with the Hub's query.
     StoreSearch(String),
+    /// The clipboard history as a list.
+    Clipboard,
+    /// An entry of it, and what can be done with it.
+    Clip(u64),
+    ClipClear,
+    ClipSwitch,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,6 +49,8 @@ pub(crate) enum Group {
     Store,
     Settings,
     Shortcuts,
+    Clipboard,
+    ClipboardOptions,
 }
 
 impl Group {
@@ -51,6 +61,8 @@ impl Group {
             Group::Store => t!("In the store"),
             Group::Settings => t!("Settings"),
             Group::Shortcuts => t!("Shortcuts"),
+            Group::Clipboard => t!("Clipboard"),
+            Group::ClipboardOptions => t!("History"),
         }
     }
 }
@@ -135,6 +147,19 @@ pub(crate) fn search(sources: &Sources<'_>, query: &str) -> Vec<ResultRow> {
             title: name,
         })
     }));
+    if CLIPBOARD_WORDS
+        .iter()
+        .any(|w| w.starts_with(&q) && q.len() >= 3)
+    {
+        let title = t!("Clipboard history");
+        rows.push(ResultRow {
+            target: Target::Clipboard,
+            group: Group::Settings,
+            title: title.into(),
+            detail: t!("What you copied last").into(),
+            matched: find(title, &q),
+        });
+    }
     // Settings pages by name, or by a keyword that starts with the query
     // ("wlan" finds Netzwerk; a short query inside a keyword does not).
     let areas = [
@@ -183,6 +208,16 @@ const UPDATE_WORDS: [&str; 6] = [
     "wartung",
 ];
 
+/// Words that lead to the clipboard history.
+const CLIPBOARD_WORDS: [&str; 6] = [
+    "zwischenablage",
+    "verlauf",
+    "clipboard",
+    "history",
+    "kopieren",
+    "copy",
+];
+
 /// Programs shown t!("In the store") per query; the rest is a click away.
 const STORE_HITS: usize = 3;
 
@@ -227,7 +262,7 @@ fn app_row(app: &crate::launcher::DesktopApp, matched: Option<(usize, usize)>) -
 }
 
 /// Where `query` (lower case) sits in `text`, as a byte range of `text`.
-fn find(text: &str, query: &str) -> Option<(usize, usize)> {
+pub(crate) fn find(text: &str, query: &str) -> Option<(usize, usize)> {
     let lower = text.to_lowercase();
     let start = lower.find(query)?;
     // Lowercasing can change byte lengths; then it is a match without a

@@ -17,10 +17,16 @@ impl NiwoeShell {
 
     /// The result list is shown: a query, or "Alle Programme".
     pub(crate) fn hub_listing(&self) -> bool {
-        self.launcher.hub_search_active || self.hub.all_apps
+        self.launcher.hub_search_active || self.hub.all_apps || self.hub.clipboard
     }
 
     pub(crate) fn hub_results(&self) -> Vec<hub_state::ResultRow> {
+        if self.hub.clipboard {
+            let clipboard = &self.clipboard;
+            return clipboard
+                .history
+                .rows(&self.launcher.search_query, clipboard.on());
+        }
         hub_state::search(
             &hub_state::Sources {
                 windows: &self.compositor.windows,
@@ -144,6 +150,22 @@ impl NiwoeShell {
                 self.open_store_search(qh, query);
                 return;
             }
+            Target::Clipboard => {
+                self.show_clipboard();
+                self.draw_launcher(qh, RepaintReason::Pointer);
+                return;
+            }
+            Target::Clip(id) => self.choose_clip(qh, id),
+            Target::ClipClear => {
+                self.clear_clips();
+                self.draw_launcher(qh, RepaintReason::Pointer);
+                return;
+            }
+            Target::ClipSwitch => {
+                self.switch_clipboard_history();
+                self.draw_launcher(qh, RepaintReason::Pointer);
+                return;
+            }
         }
         self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
     }
@@ -152,6 +174,7 @@ impl NiwoeShell {
     fn leave_hub_listing(&mut self) {
         self.launcher.hub_search_active = false;
         self.hub.all_apps = false;
+        self.hub.clipboard = false;
         self.launcher.search_query.clear();
         self.hub.selected = None;
         self.launcher.hub_hovered = None;
@@ -173,10 +196,20 @@ impl NiwoeShell {
             }
             Keysym::BackSpace => {
                 self.launcher.search_query.pop();
-                if self.launcher.search_query.is_empty() && !self.hub.all_apps {
+                if self.launcher.search_query.is_empty()
+                    && !self.hub.all_apps
+                    && !self.hub.clipboard
+                {
                     self.leave_hub_listing();
                 } else {
                     self.hub.selected = Some(0);
+                }
+            }
+            Keysym::Delete if self.hub.clipboard => {
+                if let Some(Target::Clip(id)) = self.hub_selection_target() {
+                    self.forget_clip(id);
+                    let last = self.hub_results().len().saturating_sub(1);
+                    self.hub.selected = self.hub.selected.map(|i| i.min(last));
                 }
             }
             Keysym::Return | Keysym::KP_Enter => {
@@ -218,7 +251,7 @@ impl NiwoeShell {
                 let Some(c) = key.key_char().filter(|c| !c.is_control()) else {
                     return true;
                 };
-                if self.launcher.search_query.is_empty() {
+                if self.launcher.search_query.is_empty() && !self.hub.clipboard {
                     // The hits "Im Store" need the packages; read them
                     // unless a recent read is fresh.
                     crate::store::scan::request(false, crate::store::SCAN_MAX_AGE);

@@ -22,6 +22,8 @@ pub struct GeneralConfig {
     /// Show the user's own wallpaper (blurred) on the login screen too.
     /// Off by default: the copy is readable by every local user.
     pub wallpaper_on_login: bool,
+    /// Keep what was copied, in memory, for the clipboard history.
+    pub clipboard_history: bool,
     /// "de" or "en"; `None` follows the system's locale.
     pub language: Option<String>,
 }
@@ -33,6 +35,7 @@ impl Default for GeneralConfig {
             idle_timeout_secs: Some(300),
             lock_on_idle: true,
             wallpaper_on_login: false,
+            clipboard_history: true,
             language: None,
         }
     }
@@ -149,6 +152,7 @@ impl NiwoeConfig {
                 idle_timeout_secs: toml.general.idle_timeout_secs.filter(|&secs| secs > 0),
                 lock_on_idle: toml.general.lock_on_idle,
                 wallpaper_on_login: toml.general.wallpaper_on_login,
+                clipboard_history: toml.general.clipboard_history,
                 language: toml.general.language.filter(|l| !l.trim().is_empty()),
             },
             cursor: toml.cursor.map(|cursor| CursorConfig {
@@ -272,6 +276,7 @@ struct GeneralToml {
     idle_timeout_secs: Option<u64>,
     lock_on_idle: bool,
     wallpaper_on_login: bool,
+    clipboard_history: bool,
     language: Option<String>,
 }
 
@@ -282,6 +287,7 @@ impl Default for GeneralToml {
             idle_timeout_secs: Some(300),
             lock_on_idle: true,
             wallpaper_on_login: false,
+            clipboard_history: true,
             language: None,
         }
     }

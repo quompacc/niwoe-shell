@@ -172,10 +172,11 @@ pub(super) fn draw_results(
                 fill(pm, rect, ink.selected, H.row_radius);
             }
             let offer = matches!(r.target, Target::StoreProgram(_));
-            let hint = if is_selected && !offer {
-                t!("Open")
-            } else {
-                ""
+            let hint = match r.target {
+                _ if !is_selected || offer => "",
+                Target::Clip(_) => t!("Copy"),
+                Target::ClipClear | Target::ClipSwitch => "",
+                _ => t!("Open"),
             };
             let keys = match &r.target {
                 Target::Shortcut(id) => input
@@ -236,7 +237,17 @@ pub(super) fn draw_results(
         height: H.hint_height,
     };
     let mut x = hints.x;
-    for hint in [t!("↑ ↓ select"), t!("Enter open"), t!("Esc back")] {
+    let hints_for: &[&str] = if input.clipboard.is_some() {
+        &[
+            t!("↑ ↓ select"),
+            t!("Enter copy, then paste with Ctrl+V"),
+            t!("Del forget"),
+            t!("Esc back"),
+        ]
+    } else {
+        &[t!("↑ ↓ select"), t!("Enter open"), t!("Esc back")]
+    };
+    for hint in hints_for {
         text_at(pm, hint, x, hints, CAPTION, ink.dim);
         x += measure_text(hint, CAPTION).0 + niwoe_tokens::Spacing::DEFAULT.xl;
     }
@@ -297,6 +308,22 @@ fn result_icon(pm: &mut PixmapMut<'_>, rect: Rect, r: &ResultRow, input: &HubInp
         Target::Store(section) => {
             icon_box(pm, rect, input.icons, None, section.symbol(), false, ink);
         }
+        Target::Clip(id) => {
+            let Some(history) = input.clipboard else {
+                return;
+            };
+            match history.thumb(*id) {
+                Some(thumb) => {
+                    fill(pm, rect, ink.fill, H.icon_box_radius);
+                    niwoe_ui::effect::paint_image_contain(pm, thumb, rect);
+                }
+                None => icon_box(pm, rect, input.icons, None, history.symbol(*id), false, ink),
+            }
+        }
+        Target::Clipboard | Target::ClipSwitch => {
+            icon_box(pm, rect, input.icons, None, Symbol::History, false, ink);
+        }
+        Target::ClipClear => icon_box(pm, rect, input.icons, None, Symbol::Close, false, ink),
         // A settings page shows the symbol of its sidebar entry.
         Target::Settings(category) => {
             let symbol = crate::control_center::Page::for_settings(*category).icon();

@@ -300,9 +300,10 @@ pub(crate) fn group(bind: &Bind) -> Group {
         let program = program(bind);
         return match (program, bind.args.get(1).map(String::as_str)) {
             ("niwoe-ctl", Some("launch")) => Group::Programs,
-            ("niwoe-ctl", Some("hub" | "quick-settings" | "settings" | "notifications")) => {
-                Group::HubAndBar
-            }
+            (
+                "niwoe-ctl",
+                Some("hub" | "clipboard" | "quick-settings" | "settings" | "notifications"),
+            ) => Group::HubAndBar,
             (p, _) if p.starts_with("niwoe-") || SYSTEM_TOOLS.contains(&p) => Group::System,
             _ => Group::Programs,
         };

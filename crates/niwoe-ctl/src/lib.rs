@@ -26,6 +26,7 @@ const USAGE_DE: &str = "\
 Aufruf: niwoe-ctl BEFEHL
 
   hub toggle               Hub öffnen oder schließen
+  clipboard toggle         Verlauf der Zwischenablage öffnen oder schließen
   quick-settings toggle    Schnelleinstellungen öffnen oder schließen
   settings open            Einstellungen öffnen
   notifications toggle     Benachrichtigungen öffnen oder schließen
@@ -43,6 +44,7 @@ const USAGE_EN: &str = "\
 Usage: niwoe-ctl COMMAND
 
   hub toggle               open or close the Hub
+  clipboard toggle         open or close the clipboard history
   quick-settings toggle    open or close the quick settings
   settings open            open the settings
   notifications toggle     open or close the notifications
@@ -59,6 +61,7 @@ Usage: niwoe-ctl COMMAND
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     HubToggle,
+    ClipboardToggle,
     QuickSettingsToggle,
     SettingsOpen,
     NotificationsToggle,
@@ -92,6 +95,7 @@ impl Command {
         let words: Vec<&str> = words.into_iter().collect();
         let command = match words.as_slice() {
             ["hub", "toggle"] => Self::HubToggle,
+            ["clipboard", "toggle"] => Self::ClipboardToggle,
             ["quick-settings", "toggle"] => Self::QuickSettingsToggle,
             ["settings", "open"] => Self::SettingsOpen,
             ["notifications", "toggle"] => Self::NotificationsToggle,
@@ -125,6 +129,7 @@ impl Command {
     pub fn line(&self) -> String {
         match self {
             Self::HubToggle => "hub toggle".into(),
+            Self::ClipboardToggle => "clipboard toggle".into(),
             Self::QuickSettingsToggle => "quick-settings toggle".into(),
             Self::SettingsOpen => "settings open".into(),
             Self::NotificationsToggle => "notifications toggle".into(),
@@ -241,6 +246,7 @@ mod tests {
     fn every_command_survives_its_own_line() {
         let all = [
             Command::HubToggle,
+            Command::ClipboardToggle,
             Command::QuickSettingsToggle,
             Command::SettingsOpen,
             Command::NotificationsToggle,

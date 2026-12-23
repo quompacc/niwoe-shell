@@ -17,6 +17,7 @@ impl SeatHandler for NiwoeShell {
         seat: wl_seat::WlSeat,
         capability: Capability,
     ) {
+        self.clipboard.follow(&seat, qh);
         if capability == Capability::Keyboard && self.seat.keyboard.is_none() {
             self.seat.keyboard = self.seat_state.get_keyboard(qh, &seat, None).ok();
         }

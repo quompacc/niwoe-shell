@@ -232,6 +232,7 @@ fn hub_draws_rest_and_search() {
             results: &results,
             shortcuts: &[],
             store_note: "Neue Programme entdecken",
+            clipboard: None,
         };
         let mut canvas = vec![0; (W * HT * 4) as usize];
         draw_hub(&mut canvas, W, HT, &input, &config);
@@ -304,6 +305,7 @@ fn hub_draws_shortcut_results_and_links() {
                 results: &results,
                 shortcuts: &shortcuts,
                 store_note: "3 Aktualisierungen bereit",
+                clipboard: None,
             };
             let mut canvas = vec![0; (W * HT * 4) as usize];
             draw_hub(&mut canvas, W, HT, &input, &config);
@@ -363,6 +365,7 @@ fn hub_draws_the_store_card_in_every_state() {
                     } else {
                         "Neue Programme entdecken"
                     },
+                    clipboard: None,
                 };
                 let mut canvas = vec![0; (W * HT * 4) as usize];
                 draw_hub(&mut canvas, W, HT, &input, &config);
@@ -383,5 +386,57 @@ fn hub_draws_the_store_card_in_every_state() {
                 }
             }
         }
+    }
+}
+
+/// The clipboard history; `NIWOE_HUB_PREVIEW=dir` saves it.
+#[test]
+fn hub_draws_the_clipboard_history() {
+    use crate::clipboard::tests::{png, text};
+    let mut history = crate::clipboard::History::default();
+    history.add(text("https://voidlinux.org/packages/"));
+    history.add(png(1920, 1080));
+    history.add(text(
+        "Sehr geehrte Damen und Herren,\n\nanbei die Rechnung.\n",
+    ));
+    history.add(text("sudo xbps-install -Su"));
+    let icons = crate::icons::IconCache::new();
+    let config = niwoe_config::ThemeConfig::default();
+    let mut empty = Vec::new();
+    for (name, query, on) in [
+        ("clipboard", "", true),
+        ("clipboard-search", "rechnung", true),
+    ] {
+        let results = history.rows(query, on);
+        let input = HubInput {
+            pinned: &[],
+            windows: &[],
+            focused_window: None,
+            hardware: &[],
+            apps: &[],
+            icons: &icons,
+            selected: Some(0),
+            hovered: None,
+            searching: true,
+            query,
+            results: &results,
+            shortcuts: &[],
+            store_note: "",
+            clipboard: Some(&history),
+        };
+        let mut canvas = vec![0; (W * HT * 4) as usize];
+        draw_hub(&mut canvas, W, HT, &input, &config);
+        assert_ne!(canvas, empty, "{name}");
+        if let Ok(dir) = std::env::var("NIWOE_HUB_PREVIEW") {
+            let mut shot = canvas.clone();
+            for p in shot.as_chunks_mut::<4>().0 {
+                p.swap(0, 2);
+            }
+            tiny_skia::Pixmap::from_vec(shot, tiny_skia::IntSize::from_wh(W, HT).unwrap())
+                .unwrap()
+                .save_png(format!("{dir}/hub-{name}.png"))
+                .unwrap();
+        }
+        empty = canvas;
     }
 }

@@ -46,6 +46,8 @@ pub(crate) struct HubInput<'a> {
     pub shortcuts: &'a [crate::shortcuts::Shortcut],
     /// The store card's second line: updates ready, or an invitation.
     pub store_note: &'a str,
+    /// The list is the clipboard history.
+    pub clipboard: Option<&'a crate::clipboard::History>,
 }
 
 /// Where everything sits on the card at rest.
@@ -289,7 +291,9 @@ fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, i
     } else {
         t!("Super + Space")
     };
-    let placeholder = if input.searching {
+    let placeholder = if input.clipboard.is_some() {
+        t!("Search what you copied")
+    } else if input.searching {
         t!("All apps")
     } else {
         t!("Search apps, windows and settings")

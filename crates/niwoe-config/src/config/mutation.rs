@@ -140,6 +140,14 @@ impl NiwoeConfig {
         Self::rewrite_config("lock_on_idle", |raw| set_lock_on_idle_in_toml(raw, lock));
     }
 
+    /// Write (or update) the `clipboard_history` key in the [general]
+    /// section.
+    pub fn save_clipboard_history(on: bool) {
+        Self::rewrite_config("clipboard_history", |raw| {
+            set_general_key_in_toml(raw, "clipboard_history", if on { "true" } else { "false" })
+        });
+    }
+
     /// Write (or update) the `language` key in the [general] section; `""`
     /// follows the system's locale.
     pub fn save_language(code: Option<&'static str>) {

@@ -96,5 +96,6 @@ impl crate::wayland::NiwoeShell {
             }
         }
         self.poll_store(qh);
+        self.poll_clipboard(qh);
     }
 }

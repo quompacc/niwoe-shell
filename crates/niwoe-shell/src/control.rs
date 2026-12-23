@@ -162,6 +162,7 @@ impl NiwoeShell {
     ) -> Result<(), String> {
         match command {
             Command::HubToggle => self.toggle_launcher(),
+            Command::ClipboardToggle => self.toggle_clipboard(qh),
             Command::QuickSettingsToggle => self.toggle_network_popup(CommitReason::Input),
             Command::SettingsOpen => self.open_system_settings_from_ipc(),
             Command::NotificationsToggle => self.toggle_notification_history(qh),

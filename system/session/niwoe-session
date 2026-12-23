@@ -5,7 +5,9 @@
 # the first start: /etc/niwoe/niri/config.kdl becomes
 # ~/.config/niri/config.kdl and /etc/niwoe/kitty/kitty.conf becomes
 # ~/.config/kitty/kitty.conf, each only if no file (or link) is there yet.
-# An existing user configuration is never touched.
+# A copy of niri's that is still exactly one NIWOE once shipped follows the
+# template, so new shortcuts arrive; a file the user changed is never
+# touched.
 # niri gets its own session bus (dbus-run-session); its log goes to
 # $XDG_STATE_HOME/niwoe/niri.log (default ~/.local/state/niwoe/niri.log).
 
@@ -23,7 +25,20 @@ install_template() {
     fi
 }
 
+# refresh_copy TEMPLATE FILE SUMS: replace FILE by TEMPLATE if it is an
+# unchanged copy of an older one (its SHA-256 is listed in SUMS).
+refresh_copy() {
+    [ -r "$1" ] && [ -f "$2" ] && [ ! -L "$2" ] && [ -r "$3" ] || return 0
+    cmp -s "$1" "$2" && return 0
+    sum=$(sha256sum <"$2") || return 0
+    grep -qxF "${sum%% *}" "$3" || return 0
+    cp "$1" "$2.niwoe-new" && mv "$2.niwoe-new" "$2"
+    rm -f "$2.niwoe-new"
+}
+
 install_template /etc/niwoe/niri/config.kdl "$config_home/niri" config.kdl
+refresh_copy /etc/niwoe/niri/config.kdl "$config_home/niri/config.kdl" \
+    /usr/share/niwoe/niri-config.sums
 install_template /etc/niwoe/kitty/kitty.conf "$config_home/kitty" kitty.conf
 
 # Programs from Flathub (docs/flatpak.md) put their desktop entries and
