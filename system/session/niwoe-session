@@ -25,13 +25,19 @@ install_template() {
     fi
 }
 
-# refresh_copy TEMPLATE FILE SUMS: replace FILE by TEMPLATE if it is an
-# unchanged copy of an older one (its SHA-256 is listed in SUMS).
+# known FILE SUMS: the place of FILE in the list of shipped versions, oldest
+# first; nothing if it is none of them.
+known() {
+    sum=$(sha256sum <"$1") && grep -nxF "${sum%% *}" "$2" | cut -d: -f1
+}
+
+# refresh_copy TEMPLATE FILE SUMS: replace FILE by TEMPLATE if both are as
+# shipped (their SHA-256 is in SUMS) and TEMPLATE is the newer one.
 refresh_copy() {
     [ -r "$1" ] && [ -f "$2" ] && [ ! -L "$2" ] && [ -r "$3" ] || return 0
-    cmp -s "$1" "$2" && return 0
-    sum=$(sha256sum <"$2") || return 0
-    grep -qxF "${sum%% *}" "$3" || return 0
+    new=$(known "$1" "$3")
+    old=$(known "$2" "$3")
+    [ -n "$new" ] && [ -n "$old" ] && [ "$new" -gt "$old" ] || return 0
     cp "$1" "$2.niwoe-new" && mv "$2.niwoe-new" "$2"
     rm -f "$2.niwoe-new"
 }

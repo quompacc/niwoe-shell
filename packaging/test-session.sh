@@ -28,9 +28,18 @@ check "the shipped file is listed (run after every change: sha256sum)" \
 run
 check "a new user gets the template" cmp -s "$user" "$t/etc/config.kdl"
 echo "// old" >"$user"
-sha256sum <"$user" | cut -d' ' -f1 >>"$t/sums"
+{ sha256sum <"$user" | cut -d' ' -f1; cat "$t/sums"; } >"$t/sums.new"
+mv "$t/sums.new" "$t/sums"
 run
 check "an unchanged older copy is renewed" cmp -s "$user" "$t/etc/config.kdl"
+cp "$t/etc/config.kdl" "$t/newest"
+echo "// old" >"$t/etc/config.kdl"
+run
+check "an older template never replaces a newer copy" cmp -s "$user" "$t/newest"
+echo "// edited" >"$t/etc/config.kdl"
+run
+check "an edited template replaces nothing" cmp -s "$user" "$t/newest"
+cp "$t/newest" "$t/etc/config.kdl"
 echo "// mine" >"$user"
 run
 check "a changed file stays" grep -qx "// mine" "$user"
