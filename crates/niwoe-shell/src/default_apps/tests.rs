@@ -84,7 +84,9 @@ fn the_session_presets_cover_every_category_but_archives() {
         DefaultAppCategory::FileManager => Some("thunar.desktop"),
         DefaultAppCategory::TextEditor => Some("featherpad.desktop"),
         DefaultAppCategory::ImageViewer => Some("org.niwoe.Viewer.desktop"),
-        DefaultAppCategory::VideoPlayer | DefaultAppCategory::AudioPlayer => Some("mpv.desktop"),
+        DefaultAppCategory::VideoPlayer | DefaultAppCategory::AudioPlayer => {
+            Some("org.niwoe.Player.desktop")
+        }
         DefaultAppCategory::Pdf => Some("org.gnome.Papers.desktop"),
         DefaultAppCategory::Archive => None,
     };

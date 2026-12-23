@@ -1,0 +1,13 @@
+[package]
+name = "niwoe-player"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# Starts mpv with NIWOE's controls (system/player/niwoe.lua) in the user's
+# colours, layout and language. mpv does the playing.
+[dependencies]
+niwoe-config = { path = "../niwoe-config" }
+niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-scene = { path = "../niwoe-scene" }
+niwoe-tokens = { path = "../niwoe-tokens" }

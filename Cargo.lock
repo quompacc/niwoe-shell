@@ -798,6 +798,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-player"
+version = "0.13.0"
+dependencies = [
+ "niwoe-config",
+ "niwoe-i18n",
+ "niwoe-scene",
+ "niwoe-tokens",
+]
+
+[[package]]
 name = "niwoe-polkit"
 version = "0.13.0"
 dependencies = [

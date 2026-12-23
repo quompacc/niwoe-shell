@@ -156,6 +156,12 @@ impl DefaultAppCategory {
                 "video/x-msvideo",
                 "video/mpeg",
                 "video/ogg",
+                "video/vnd.avi",
+                "video/x-ms-wmv",
+                "video/x-flv",
+                "video/mp2t",
+                "video/3gpp",
+                "video/x-theora+ogg",
             ],
             Self::AudioPlayer => &[
                 "audio/mpeg",
@@ -167,6 +173,13 @@ impl DefaultAppCategory {
                 "audio/mp4",
                 "audio/x-vorbis+ogg",
                 "audio/opus",
+                "audio/vnd.wave",
+                "audio/x-ms-wma",
+                "audio/x-aiff",
+                "audio/x-ape",
+                "audio/x-wavpack",
+                "audio/x-matroska",
+                "audio/ac3",
             ],
             Self::Pdf => &["application/pdf"],
             Self::Archive => &[
@@ -231,6 +244,7 @@ impl DefaultAppCategory {
                 "qimgv.desktop",
             ],
             Self::VideoPlayer => &[
+                "org.niwoe.Player.desktop",
                 "mpv.desktop",
                 "io.mpv.Mpv.desktop",
                 "org.videolan.VLC.desktop",
@@ -247,6 +261,7 @@ impl DefaultAppCategory {
                 "audacious.desktop",
                 "org.videolan.VLC.desktop",
                 "vlc.desktop",
+                "org.niwoe.Player.desktop",
                 "mpv.desktop",
             ],
             Self::Pdf => &[

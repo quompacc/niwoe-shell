@@ -204,11 +204,11 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
     )
 }
 
-/// The image viewer: the picture is the window. It opens free at the size
-/// it asks for, in the middle, with nothing drawn around it but its shadow.
+/// The image viewer and the player: the picture is the window. It opens free
+/// at the size it asks for, in the middle, with nothing drawn around it but its shadow.
 /// Here and not in config.kdl, because the rules above would win over it.
-const PICTURE_WINDOWS: &str = "\n// The image viewer: the picture is the window.\n\
-     window-rule {\n    match app-id=r#\"^org\\.niwoe\\.Viewer$\"#\n    open-floating true\n    \
+const PICTURE_WINDOWS: &str = "\n// The image viewer and the player: the picture is the window.\n\
+     window-rule {\n    match app-id=r#\"^org\\.niwoe\\.(Viewer|Player)$\"#\n    open-floating true\n    \
      default-column-width {}\n    default-window-height {}\n    \
      focus-ring {\n        off\n    }\n    border {\n        off\n    }\n}\n";
 
@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn the_picture_window_has_no_edge() {
         let kdl = appearance_kdl(&niwoe_config::ThemeConfig::default());
-        let rule = kdl.find("niwoe\\.Viewer").unwrap();
+        let rule = kdl.find("(Viewer|Player)").unwrap();
         assert!(kdl.rfind("is-floating=true").unwrap() < rule);
         let rule = &kdl[rule..];
         assert!(rule.contains("focus-ring {\n        off"));
@@ -331,7 +331,7 @@ mod tests {
         for layout in DesktopLayout::ALL {
             let kdl = crate::bar_place::with_layout(layout, || appearance_kdl(&theme));
             let free = layout == DesktopLayout::CompactFree;
-            // The image viewer always does.
+            // The image viewer and the player always do.
             let all = kdl.replace(PICTURE_WINDOWS, "");
             assert_eq!(all.contains("open-floating true"), free, "{layout:?}");
             assert_eq!(kdl.matches('{').count(), kdl.matches('}').count());

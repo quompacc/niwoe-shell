@@ -1,0 +1,45 @@
+# Medienspieler (`niwoe-player`)
+
+Wunsch des Nutzers (23.12.2026): Filme und Musik im Stil der Bildvorschau, mit
+einer Verträglichkeit wie VLC und so wenig Reibung wie möglich. Abgespielt wird
+mit **mpv**; VLC-Oberflächen hängen an X11.
+
+## Aufbau
+
+- `niwoe-player` liest Thema, Aufbau, Schrift, Barrierefreiheit und Sprache und
+  wird dann selbst zu `mpv` (`exec`). mpv allein bleibt, wie es ist, ebenso die
+  Einstellungen des Nutzers in `~/.config/mpv`.
+- Die Oberfläche ist `system/player/niwoe.lua`: Farben und Maße kommen als
+  Optionen aus den Tokens (`Viewer`), nichts davon steht fest im Skript. Ein
+  Test hält die Optionen von Starter und Skript gleich.
+- Argumente sind immer Dateien oder Adressen (`--`), nie mpv-Optionen.
+- Fensterregel wie die Bildvorschau (`PICTURE_WINDOWS`), Kennung
+  `org.niwoe.Player`.
+- Gezeichnet wird nur, wenn sich etwas ändert; bei ausgeblendeter Leiste löst
+  die laufende Zeit nichts aus.
+
+## Verhalten
+
+- Das Fenster ist das Bild. Ziehen verschiebt, Ecken ändern die Größe,
+  Doppelklick und `F` schalten den ganzen Bildschirm, `Q` und Super + Q
+  schließen, das Mausrad regelt die Lautstärke. Sonst gelten mpvs Tasten.
+- Leiste: Zurück/Weiter (bei mehreren Dateien), Wiedergabe, Zeit mit Kapiteln,
+  Lautstärke, Tonspur/Untertitel/Tempo, ganzer Bildschirm. Untertitel rücken
+  über die Leiste.
+- Dateien daneben bilden die Liste. Ein Film bleibt am Ende stehen, Musik
+  spielt weiter. Filme gehen beim nächsten Öffnen dort weiter, wo sie aufhörten.
+- Medientasten und Shell sehen den Spieler über `mpv-mpris`.
+
+## Virtuelle Maschinen
+
+Mit virtio-Grafik lässt mpvs neue Ausgabe `gpu-next` je Bild eine Datei offen
+(`sync_file`) und hängt nach rund 40 Sekunden an der Grenze von 1024. Gemessen
+mit mpv 0.42 und Mesa 26.2.8, auch mit `mpv --no-config`. Der Starter nimmt dort
+`--vo=gpu`: konstant. Auf NVIDIA tritt es nicht auf (109 offene Dateien,
+konstant); AMD und Intel sind nicht gemessen.
+
+## Formate
+
+mpv bringt über ffmpeg alle üblichen mit (H.264, HEVC, AV1, VP9, MPEG-2, WMV,
+ProRes, AAC, MP3, FLAC, Opus, AC3, DTS, TrueHD, …) und liest DVDs. Es fehlen
+H.266 und Schlüssel für Blu-ray.

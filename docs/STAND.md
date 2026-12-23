@@ -3,6 +3,12 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Medienspieler (23.12.2026)
+
+Neues Programm und Paket `niwoe-player`: mpv mit eigener Oberfläche, Vorgabe für
+Filme und Musik ([medienspieler.md](medienspieler.md)). **Noch nicht
+veröffentlicht.** Danach: Musiksammlung.
+
 ## Bildvorschau (23.12.2026)
 
 Neues Programm und Paket `niwoe-viewer`, Vorgabe für alle Bilder

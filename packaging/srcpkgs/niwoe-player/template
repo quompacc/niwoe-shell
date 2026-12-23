@@ -1,0 +1,32 @@
+# Template file for 'niwoe-player'
+#
+# The player for films and music (crates/niwoe-player): mpv with NIWOE's
+# controls. Same source and version as niwoe-shell; built by
+# packaging/build.sh like the other templates.
+pkgname=niwoe-player
+version=0.13.0
+revision=1
+build_style=cargo
+make_build_args="-p niwoe-player"
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
+depends="desktop-file-utils mpv mpv-mpris"
+short_desc="NIWOE media player: mpv with the controls of the desktop"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}.tar.gz"
+# Set with xgensum once the release tag exists; build.sh builds from the
+# git tree and does not use distfiles.
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+
+do_install() {
+	local _licenses
+	_licenses=$(mktemp)
+	sh packaging/licenses.sh "$_licenses" niwoe-player
+	vlicense "$_licenses" THIRD-PARTY.txt
+	vlicense LICENSE
+	vbin target/${RUST_TARGET}/release/niwoe-player
+	vinstall system/player/org.niwoe.Player.desktop 644 usr/share/applications
+	vinstall system/player/niwoe.lua 644 usr/share/niwoe/player
+}

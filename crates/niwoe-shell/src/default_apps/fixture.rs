@@ -25,7 +25,7 @@ fn preset(programs: Vec<Program>) -> Assignment {
 /// The programs of `category` as on the board.
 fn board_group(category: DefaultAppCategory) -> Assignment {
     let firefox = || program("firefox.desktop", "Firefox", "Webbrowser");
-    let mpv = || program("mpv.desktop", "mpv", "Medienspieler");
+    let player = || program("org.niwoe.Player.desktop", "Medienspieler", "mpv");
     match category {
         DefaultAppCategory::WebBrowser | DefaultAppCategory::Email => preset(vec![firefox()]),
         DefaultAppCategory::FileManager => {
@@ -41,7 +41,7 @@ fn board_group(category: DefaultAppCategory) -> Assignment {
             "Bildvorschau",
             "Bildbetrachter",
         )]),
-        DefaultAppCategory::VideoPlayer | DefaultAppCategory::AudioPlayer => preset(vec![mpv()]),
+        DefaultAppCategory::VideoPlayer | DefaultAppCategory::AudioPlayer => preset(vec![player()]),
         DefaultAppCategory::Pdf => Assignment {
             programs: vec![
                 program("org.gnome.Papers.desktop", "Dokumentbetrachter", "Papers"),

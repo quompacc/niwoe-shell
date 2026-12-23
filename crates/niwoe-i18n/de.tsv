@@ -1205,3 +1205,10 @@ yes	ja
 After the update, “Restart” stays marked until you restart.	Nach dem Update bleibt „Neu starten“ markiert, bis neu gestartet wurde.
 “{name}” cannot be shown	„{name}“ lässt sich nicht anzeigen
 No pictures in “{name}”	Keine Bilder in „{name}“
+AUDIO	TON
+SUBTITLES	UNTERTITEL
+SPEED	TEMPO
+Off##subtitles	Aus
+Track	Spur
+Drop a film or a song here	Film oder Musik hierher ziehen
+This file cannot be played	Diese Datei lässt sich nicht abspielen

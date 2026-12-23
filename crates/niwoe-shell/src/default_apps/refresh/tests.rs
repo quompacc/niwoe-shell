@@ -59,6 +59,12 @@ impl Tree {
             "application/pdf;",
         );
         app("mpv.desktop", "mpv", "", "video/mp4;audio/mpeg;");
+        app(
+            "org.niwoe.Player.desktop",
+            "Medienspieler",
+            "",
+            "video/mp4;audio/mpeg;audio/flac;",
+        );
         let dirs = XdgDirs {
             config_home: root.join("config"),
             config_dirs: vec![root.join("etc")],
@@ -128,7 +134,10 @@ fn presets_show_as_niwoes_and_a_missing_program_as_none() {
         .unwrap();
     assert_eq!(png.category, DefaultAppCategory::VideoPlayer);
     assert_eq!(png.label, "video/mp4", "no shared-mime-info in the tree");
-    assert_eq!(png.assignment.current().unwrap().id, "mpv.desktop");
+    assert_eq!(
+        png.assignment.current().unwrap().id,
+        "org.niwoe.Player.desktop"
+    );
 }
 
 #[test]
