@@ -65,6 +65,10 @@ impl NiwoeShell {
             // now; the fresh one swaps in within a tick.
             self.request_launcher_apps_refresh();
             self.open_start_menu();
+            // The taskbar's start menu has the session: is a restart due?
+            if crate::bar_place::compact() {
+                self.deck_mutation.read_session();
+            }
             // Fullscreen layer surface, transparent except for the launcher card.
             // This gives the software shadow space to render around the card
             // without moving the visible launcher away from the panel.

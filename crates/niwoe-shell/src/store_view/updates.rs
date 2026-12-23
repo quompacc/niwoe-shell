@@ -107,7 +107,7 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
 
     if foot_h > 0 {
         let note = if restart {
-            t!("After the update, “Restart” in the session menu stays marked until you restart.")
+            t!("After the update, “Restart” stays marked until you restart.")
         } else {
             ""
         };

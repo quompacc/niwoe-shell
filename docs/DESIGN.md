@@ -462,8 +462,11 @@ so hoch wie ihr Inhalt.
 
 ## Sitzungsmenü
 
-Eigene Karte am Ein/Aus-Knopf (Nutzer, 23.12.2026: vorher öffneten beide
-Knöpfe dieselbe). Sie teilt sich die Fläche mit dem Statusmenü; ein Klick auf
+Nur im Aufbau „Schwebend“: eigene Karte am Ein/Aus-Knopf (Nutzer, 23.12.2026:
+vorher öffneten beide Knöpfe dieselbe). „Kompakt“ hat keinen Ein/Aus-Knopf in
+der Leiste, weil das Startmenü die Sitzung hat; wartet ein Neustart, sitzt der
+Punkt am Startknopf, und im Startmenü steht der Grund neben dem gefärbten
+Symbol. Sie teilt sich die Fläche mit dem Statusmenü; ein Klick auf
 den anderen Knopf wechselt. Super + S öffnet das Statusmenü.
 
 - SITZUNG zeigt alle fünf Aktionen (Nutzer, 20.12.2026), als gleichwertige

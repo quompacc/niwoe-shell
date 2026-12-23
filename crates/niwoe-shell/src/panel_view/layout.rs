@@ -113,7 +113,7 @@ fn left_island(
 ) -> Container {
     let tokens = PanelTokens::DEFAULT;
     let chrome = tokens.island_padding_start + HUB_BUTTON + ISLAND_ITEM_GAP + tokens.island_padding;
-    let mut children: Vec<Box<dyn Widget>> = vec![Box::new(HubButton { open: hub_open })];
+    let mut children: Vec<Box<dyn Widget>> = vec![Box::new(HubButton { open: hub_open, dot: false })];
     let tabs = workspace_tabs(
         side_width - chrome,
         active_workspace,
@@ -291,8 +291,10 @@ fn right_island(
         });
     }
     let mut status = Some(PanelStatusGroup::new(open.status, status));
-    let status_width =
-        status.as_ref().map_or(0, PanelStatusGroup::width) + 2 * (HUB_BUTTON + ISLAND_ITEM_GAP);
+    // The bell and, in the floating bar, the session.
+    let round = if flat() { 1 } else { 2 };
+    let status_width = status.as_ref().map_or(0, PanelStatusGroup::width)
+        + round * (HUB_BUTTON + ISLAND_ITEM_GAP);
 
     let mut children: Vec<Box<dyn Widget>> = Vec::new();
     let room = side_width
@@ -368,13 +370,16 @@ fn right_island(
                         badge: (bell.unread > 0 && !bell.open).then(|| badge_text(bell.unread)),
                         dot: false,
                     }));
-                    children.push(Box::new(RoundButton {
-                        id: "panel-session",
-                        icon: icon(Symbol::Power, text),
-                        active: open.session,
-                        badge: None,
-                        dot: restart_pending && !open.session,
-                    }));
+                    // The taskbar's start menu has the session.
+                    if !flat() {
+                        children.push(Box::new(RoundButton {
+                            id: "panel-session",
+                            icon: icon(Symbol::Power, text),
+                            active: open.session,
+                            badge: None,
+                            dot: restart_pending && !open.session,
+                        }));
+                    }
                 }
             }
         }

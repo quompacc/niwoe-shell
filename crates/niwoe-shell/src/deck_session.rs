@@ -4,6 +4,13 @@ use niwoe_i18n::{mark, t};
 /// The restart note when the marker gave no reason of its own.
 pub(crate) const RESTART_NOTE: &str = mark!("A restart finishes an update.");
 
+/// What the marker says about the restart, or the usual note.
+pub(crate) fn restart_note(need: &crate::restart_required::RestartNeed) -> &str {
+    need.reason
+        .as_deref()
+        .unwrap_or_else(|| niwoe_i18n::tr(RESTART_NOTE))
+}
+
 /// The menu's hit and slot for a session action of `SESSION_ACTIONS`.
 pub(super) fn target(
     id: &str,
@@ -123,11 +130,7 @@ pub(super) fn draw(
         }
     }
     if let Some(need) = state.restart {
-        let note = need
-            .reason
-            .as_deref()
-            .unwrap_or_else(|| niwoe_i18n::tr(RESTART_NOTE));
-        let note = truncate_to_fit(note, w, CAPTION);
+        let note = truncate_to_fit(restart_note(need), w, CAPTION);
         let line = rect(x, top + q.session_block() + q.label_gap, w, q.label_height);
         text_at(pm, &note, x, line, CAPTION, ink.text);
     }

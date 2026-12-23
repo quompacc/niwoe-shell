@@ -243,6 +243,9 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
     let mut start: Vec<Box<dyn Widget>> = Vec::with_capacity(shown.len() + 2);
     start.push(Box::new(HubButton {
         open: input.open.hub,
+        // Its menu has the session: the dot of the floating bar's power
+        // button sits here.
+        dot: input.restart_pending && !input.open.hub,
     }));
     for index in shown {
         let task = &input.tasks[index];

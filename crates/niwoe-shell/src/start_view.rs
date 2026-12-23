@@ -33,6 +33,8 @@ pub(crate) struct Input<'a> {
     pub(crate) user: &'a str,
     /// The session button that waits for the second click.
     pub(crate) armed: Option<&'a str>,
+    /// Why a restart is due (it finishes an update).
+    pub(crate) restart: Option<&'a str>,
 }
 
 pub(crate) struct Layout {
@@ -399,7 +401,13 @@ fn draw_footer(
         if marked || armed {
             fill(pm, button, ink.selected, 0);
         }
-        let color = if armed { ink.error } else { ink.text };
+        let color = if armed {
+            ink.error
+        } else if session == Session::Restart && input.restart.is_some() {
+            ink.accent
+        } else {
+            ink.text
+        };
         let (x, y) = (
             button.x + (button.width - icon) / 2,
             button.y + (button.height - icon) / 2,
@@ -412,6 +420,7 @@ fn draw_footer(
             note = Some((session.label().to_string(), false));
         }
     }
+    let note = note.or_else(|| input.restart.map(|why| (why.to_string(), false)));
     let note_w = note.as_ref().map_or(0, |(note, armed)| {
         let color = if *armed { ink.error } else { ink.dim };
         let width = measure_text(note, SMALL).0;

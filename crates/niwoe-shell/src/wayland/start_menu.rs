@@ -335,6 +335,12 @@ impl NiwoeShell {
             hovered: self.launcher.hub_hovered,
             user: user(),
             armed: self.armed_power(),
+            restart: self
+                .power
+                .session
+                .restart
+                .as_ref()
+                .map(crate::quick_settings_popup::restart_note),
         })
     }
 

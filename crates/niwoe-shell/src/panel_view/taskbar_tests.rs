@@ -42,6 +42,15 @@ fn draw(
     tasks: &[Task],
     theme: &niwoe_config::ThemeConfig,
 ) -> (Vec<u8>, Vec<ClickZone>, PanelIslands) {
+    draw_with(width, tasks, theme, false)
+}
+
+fn draw_with(
+    width: u32,
+    tasks: &[Task],
+    theme: &niwoe_config::ThemeConfig,
+    restart_pending: bool,
+) -> (Vec<u8>, Vec<ClickZone>, PanelIslands) {
     crate::bar_place::with_layout(DesktopLayout::Compact, || {
         let height = crate::bar_place::surface_height();
         let mut icons = IconCache::new();
@@ -78,7 +87,7 @@ fn draw(
                 modules: &DEFAULT_MODULES,
                 unread: 3,
                 dnd: false,
-                restart_pending: false,
+                restart_pending,
                 open: OpenButtons::default(),
                 tasks,
             },
@@ -125,6 +134,23 @@ fn the_bar_goes_from_edge_to_edge_and_every_button_fills_its_height() {
     }
 }
 
+/// The start menu has the session, so the bar has no button for it and the
+/// restart's dot sits on the start button.
+#[test]
+fn the_session_is_in_the_start_menu_only() {
+    let theme = niwoe_config::ThemeConfig::default();
+    let (plain, clicks, _) = draw(1280, &programs(), &theme);
+    let (dotted, ..) = draw_with(1280, &programs(), &theme, true);
+    assert!(!clicks
+        .iter()
+        .any(|zone| matches!(zone.action, ClickAction::ToggleSessionMenu)));
+    let changed: Vec<i32> = (0..plain.len() / 4)
+        .filter(|i| plain[i * 4..][..4] != dotted[i * 4..][..4])
+        .map(|i| (i % 1280) as i32)
+        .collect();
+    assert!(!changed.is_empty() && changed.iter().all(|x| *x < T.start_width));
+}
+
 #[test]
 fn too_many_programs_leave_the_idle_ones_out_first() {
     let theme = niwoe_config::ThemeConfig::default();
@@ -158,7 +184,8 @@ fn the_mark_tells_the_state_of_a_program() {
             .rect;
         let row = (T.height - 1) as usize * 1280;
         let pixel = |x: i32| canvas[(row + x as usize) * 4..][..4].to_vec();
-        let ground = pixel(1000);
+        // Between the programs and the bar's right end.
+        let ground = pixel(700);
         (zone.x..zone.x + zone.w)
             .filter(|x| pixel(*x) != ground)
             .count() as i32

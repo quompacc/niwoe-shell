@@ -437,6 +437,7 @@ pub(crate) use deck_controls::card_height;
 
 #[path = "deck_session.rs"]
 mod deck_session;
+pub(crate) use deck_session::restart_note;
 
 #[cfg(test)]
 #[path = "deck_session_tests.rs"]

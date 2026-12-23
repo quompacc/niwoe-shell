@@ -106,6 +106,7 @@ fn the_menu_draws_its_selection_and_an_armed_button() {
             ("wahl", Some(2), None),
             ("knopf", Some(order.session(4)), None),
             ("frage", Some(order.session(4)), Some("power-restart")),
+            ("neustart", None, None),
         ] {
             let input = crate::hub_view::HubInput {
                 pinned: &[],
@@ -131,6 +132,8 @@ fn the_menu_draws_its_selection_and_an_armed_button() {
                     hovered: None,
                     user: "user",
                     armed,
+                    restart: (state == "neustart")
+                        .then_some("Ein Neustart schließt ein Update ab."),
                 }),
             };
             let mut canvas = vec![0; (720 * height * 4) as usize];

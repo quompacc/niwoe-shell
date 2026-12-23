@@ -94,6 +94,8 @@ fn island_track(width: f32, justify: JustifyContent, island: Container) -> Conta
 /// Round button at the start of the left island that opens the hub.
 struct HubButton {
     open: bool,
+    /// A restart finishes an update (taskbar only).
+    dot: bool,
 }
 
 impl Widget for HubButton {
@@ -133,6 +135,9 @@ impl Widget for HubButton {
         let y = area.y + (area.height - size) / 2;
         let transform = niwoe_ui::brand::box_transform(&mark, x as f32, y as f32, size as f32);
         niwoe_ui::brand::paint_mark(canvas, &mark, colors, transform);
+        if self.dot {
+            paint_dot(canvas, round_part(area), theme);
+        }
     }
 }
 
@@ -336,6 +341,30 @@ fn badge_text(unread: usize) -> Box<str> {
     }
 }
 
+/// The round button's square in the middle of a taller taskbar button.
+fn round_part(area: Rect) -> Rect {
+    Rect {
+        x: area.x + (area.width - HUB_BUTTON) / 2,
+        y: area.y + (area.height - HUB_BUTTON) / 2,
+        width: HUB_BUTTON,
+        height: HUB_BUTTON,
+    }
+}
+
+/// The accent dot at the upper right corner: a restart finishes an update.
+fn paint_dot(canvas: &mut PixmapMut<'_>, area: Rect, theme: &Theme) {
+    let size = niwoe_tokens::Panel::DEFAULT.session_dot_size;
+    let dot = Rect {
+        x: area.x + area.width - size,
+        y: area.y,
+        width: size,
+        height: size,
+    };
+    if let Some(path) = rounded_rect_path(dot, size / 2) {
+        paint_fill(canvas, &path, theme.palette.accent);
+    }
+}
+
 /// A round button in the right island: the bell (with its unread badge)
 /// and the session (with a dot while a restart finishes an update).
 struct RoundButton {
@@ -370,23 +399,9 @@ impl Widget for RoundButton {
         }
         // Dot and badge sit at the corner of the round button, also where
         // the button is a taller square.
-        let area = Rect {
-            x: area.x + (area.width - HUB_BUTTON) / 2,
-            y: area.y + (area.height - HUB_BUTTON) / 2,
-            width: HUB_BUTTON,
-            height: HUB_BUTTON,
-        };
+        let area = round_part(area);
         if self.dot {
-            let size = niwoe_tokens::Panel::DEFAULT.session_dot_size;
-            let dot = Rect {
-                x: area.x + area.width - size,
-                y: area.y,
-                width: size,
-                height: size,
-            };
-            if let Some(path) = rounded_rect_path(dot, size / 2) {
-                paint_fill(canvas, &path, theme.palette.accent);
-            }
+            paint_dot(canvas, area, theme);
         }
         let Some(badge) = &self.badge else {
             return;
