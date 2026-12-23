@@ -20,6 +20,7 @@ impl NiwoeShell {
             .unwrap_or_else(|| t!("Workspace {number}", number = active_workspace));
 
         let popup_state = network_popup::NetworkPopupState {
+            session: self.bar.session_menu,
             network: self.network.controller.state(),
             audio: &self.audio.snapshot,
             volume_preview: self.audio.quick_settings_volume_pending,

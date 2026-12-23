@@ -192,7 +192,7 @@ NiwoeShell {
         },
         bar: super::shell::BarUi {
             pinned_apps,
-            status_menu_from_session: false,
+            session_menu: false,
             last_clock: String::new(),
             pointer: Default::default(),
         },

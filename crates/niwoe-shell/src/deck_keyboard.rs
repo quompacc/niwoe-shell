@@ -7,6 +7,7 @@ fn focus_targets() -> Vec<(Rect, QuickSettingsHit)> {
     [
         (AUDIO_MUTE.with(Cell::get), QuickSettingsHit::AudioMute),
         (VOLUME.with(Cell::get), QuickSettingsHit::Volume(0)),
+        (SETTINGS.with(Cell::get), QuickSettingsHit::Settings),
         (NETWORK.with(Cell::get), QuickSettingsHit::Network),
         (BLUETOOTH.with(Cell::get), QuickSettingsHit::Bluetooth),
         (DISPLAY.with(Cell::get), QuickSettingsHit::Display),
@@ -15,7 +16,6 @@ fn focus_targets() -> Vec<(Rect, QuickSettingsHit)> {
             QuickSettingsHit::PowerProfile,
         ),
         (WORKSPACE.with(Cell::get), QuickSettingsHit::Workspace),
-        (SETTINGS.with(Cell::get), QuickSettingsHit::Settings),
         (LOCK.with(Cell::get), QuickSettingsHit::Lock),
         (SLEEP.with(Cell::get), QuickSettingsHit::Sleep),
         (LOGOUT.with(Cell::get), QuickSettingsHit::Logout),

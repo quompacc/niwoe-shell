@@ -1,4 +1,4 @@
-//! The session section of the status menu: five actions, their labels,
+//! The session menu: five actions, their labels,
 //! the confirmation, the restart note and the card's height.
 use super::*;
 use crate::restart_required::RestartNeed;
@@ -23,9 +23,20 @@ fn theme(p: niwoe_tokens::Palette) -> ThemeConfig {
     }
 }
 
-/// Draws the menu at its own height, as the shell does; returns the canvas.
+/// Draws the session menu at its own height, as the shell does; returns the
+/// canvas.
 fn draw_menu(
     theme: &ThemeConfig,
+    armed: Option<&str>,
+    can_suspend: bool,
+    restart: Option<&RestartNeed>,
+) -> Vec<u8> {
+    draw_card(theme, true, armed, can_suspend, restart)
+}
+
+fn draw_card(
+    theme: &ThemeConfig,
+    session: bool,
     armed: Option<&str>,
     can_suspend: bool,
     restart: Option<&RestartNeed>,
@@ -45,6 +56,7 @@ fn draw_menu(
         connection_name: "Zuhause".into(),
     };
     let state = || QuickSettingsState {
+        session,
         network: &network,
         audio: &audio,
         bluetooth: &bluetooth,
@@ -150,13 +162,9 @@ fn five_actions_fit_their_tiles_and_the_card_fits_its_content_in_both_modes() {
                 bottom = bottom.max(cell.y + cell.h);
                 top = top.min(cell.y);
             }
-            // As high as its content: the workspace row, the heading, the
-            // tiles, the note when shown, the padding.
-            let workspace = WORKSPACE.with(Cell::get);
-            assert_eq!(
-                workspace.y + workspace.h + q.section_gap + q.label_height + q.label_gap,
-                top
-            );
+            // As high as its content: the heading, the tiles, the note when
+            // shown, the padding.
+            assert_eq!(top, q.padding + q.label_height + q.label_gap);
             let note = if restart.is_some() {
                 q.note_height()
             } else {
@@ -182,7 +190,7 @@ fn five_actions_fit_their_tiles_and_the_card_fits_its_content_in_both_modes() {
 }
 
 #[test]
-fn session_actions_are_the_last_keyboard_targets_in_reading_order() {
+fn the_session_menu_has_only_its_actions_in_reading_order() {
     let theme = ThemeConfig::default();
     for can_suspend in [true, false] {
         reset_keyboard_focus();
@@ -193,13 +201,10 @@ fn session_actions_are_the_last_keyboard_targets_in_reading_order() {
             .filter(|(id, _, _)| can_suspend || *id != "power-sleep")
             .map(|(id, _, _)| deck_session::target(id).unwrap().0)
             .collect();
-        let tail: Vec<_> = targets[targets.len() - expected.len()..]
-            .iter()
-            .map(|(_, hit)| *hit)
-            .collect();
-        assert_eq!(tail, expected);
+        let found: Vec<_> = targets.iter().map(|(_, hit)| *hit).collect();
+        assert_eq!(found, expected);
         let q = QuickSettings::DEFAULT;
-        for (rect, action) in &targets[targets.len() - expected.len()..] {
+        for (rect, action) in &targets {
             assert_eq!(
                 hit_test(
                     q.width as u32,
@@ -255,8 +260,22 @@ fn a_pending_restart_marks_its_tile_and_adds_the_note() {
     reset_keyboard_focus();
 }
 
-/// `NIWOE_STATUSMENU_PREVIEW=<dir>` writes the menu in both modes: normal,
-/// restart pending, restart chosen once, without sleep.
+/// The network and sound button and the power button each show their own.
+#[test]
+fn the_two_menus_share_nothing() {
+    let theme = ThemeConfig::default();
+    reset_keyboard_focus();
+    draw_card(&theme, false, None, true, None);
+    let status: Vec<_> = focus_targets().into_iter().map(|(_, hit)| hit).collect();
+    draw_card(&theme, true, None, true, None);
+    let session: Vec<_> = focus_targets().into_iter().map(|(_, hit)| hit).collect();
+    assert!(status.contains(&QuickSettingsHit::Network));
+    assert_eq!(session.len(), SESSION_ACTIONS.len());
+    assert!(!status.iter().any(|hit| session.contains(hit)));
+}
+
+/// `NIWOE_STATUSMENU_PREVIEW=<dir>` writes the session menu (and once the
+/// status menu) in both modes: normal, restart pending, restart chosen once, without sleep.
 #[test]
 fn status_menu_previews() {
     let Ok(dir) = std::env::var("NIWOE_STATUSMENU_PREVIEW") else {
@@ -278,6 +297,8 @@ fn status_menu_previews() {
             let canvas = draw_menu(&theme, armed, can_suspend, restart);
             super::tests::save_preview(canvas, &theme, &format!("{dir}/{name}-{mode}.png"));
         }
+        let canvas = draw_card(&theme, false, None, true, None);
+        super::tests::save_preview(canvas, &theme, &format!("{dir}/status-{mode}.png"));
     }
     reset_keyboard_focus();
 }

@@ -107,8 +107,7 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
 
     if foot_h > 0 {
         let note = if restart {
-            "Nach dem Update: Die Kachel „Neu starten“ im Statusmenü ist markiert, bis neu \
-             gestartet wurde."
+            t!("After the update, “Restart” in the session menu stays marked until you restart.")
         } else {
             ""
         };

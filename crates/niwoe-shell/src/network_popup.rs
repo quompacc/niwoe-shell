@@ -33,6 +33,8 @@ pub enum NetworkPopupHit {
 }
 
 pub struct NetworkPopupState<'a> {
+    /// The session menu instead of the status menu.
+    pub session: bool,
     pub network: &'a NetworkState,
     pub audio: &'a AudioSnapshot,
     pub bluetooth: &'a crate::bluetooth::BluetoothSnapshot,
@@ -70,6 +72,7 @@ thread_local! {
 impl<'a> NetworkPopupState<'a> {
     fn quick_settings(&self) -> crate::quick_settings_popup::QuickSettingsState<'a> {
         crate::quick_settings_popup::QuickSettingsState {
+            session: self.session,
             network: self.network,
             audio: self.audio,
             bluetooth: self.bluetooth,
@@ -369,6 +372,7 @@ mod tests {
                 power_profile: None,
                 workspace_name: "Arbeitsbereich 1",
                 armed: None,
+                session: false,
                 can_suspend: true,
                 restart: None,
                 active_tab,

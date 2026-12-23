@@ -25,6 +25,7 @@ mod tests {
             &font,
             theme,
             QuickSettingsState {
+                session: false,
                 network: &NetworkState::Connected {
                     kind: ConnectionKind::Wifi { signal: Some(80) },
                     connection_name: "Ein sehr langer drahtloser Netzwerkname".into(),
@@ -75,8 +76,8 @@ mod tests {
             };
             let canvas = draw_populated(&theme);
             let targets = focus_targets();
-            assert_eq!(targets.len(), 13);
-            assert_eq!(targets.last().unwrap().1, QuickSettingsHit::PowerOff);
+            assert_eq!(targets.len(), 8);
+            assert_eq!(targets.last().unwrap().1, QuickSettingsHit::Workspace);
             for (i, (rect, _)) in targets.iter().enumerate() {
                 assert!(rect.x >= 0 && rect.y >= 0);
                 assert!(rect.x + rect.w <= q.width && rect.y + rect.h <= q.height);
@@ -115,39 +116,27 @@ mod tests {
         assert_eq!(focused_action(), Some(Q::AudioMute));
         reset_keyboard_focus();
         focus_towards(Up);
-        assert_eq!(focused_action(), Some(Q::PowerOff));
-        // (from, key, to): sound on top, the connections as a 2×2 grid,
-        // the workspace row, the settings link and the session tiles in a
-        // row of three over a row of two. At an edge the focus stays.
+        assert_eq!(focused_action(), Some(Q::Workspace));
+        // (from, key, to): sound on top, the settings link, the connections
+        // as a 2×2 grid, the workspace row. At an edge the focus stays.
         for (from, key, to) in [
             (Q::AudioMute, Right, Q::Volume(0)),
             (Q::AudioMute, Down, Q::Network),
-            (Q::Volume(0), Down, Q::Network),
+            (Q::Volume(0), Down, Q::Settings),
+            (Q::Settings, Up, Q::Volume(0)),
+            (Q::Settings, Down, Q::Bluetooth),
             (Q::Network, Right, Q::Bluetooth),
             (Q::Network, Down, Q::Display),
             (Q::Network, Up, Q::AudioMute),
             (Q::Network, Left, Q::Network),
-            (Q::Bluetooth, Up, Q::Volume(0)),
+            (Q::Bluetooth, Up, Q::Settings),
             (Q::Bluetooth, Right, Q::Bluetooth),
             (Q::Bluetooth, Down, Q::PowerProfile),
             (Q::PowerProfile, Left, Q::Display),
             (Q::PowerProfile, Up, Q::Bluetooth),
             (Q::Display, Down, Q::Workspace),
             (Q::Workspace, Up, Q::Display),
-            (Q::Workspace, Down, Q::Settings),
-            (Q::Settings, Down, Q::Logout),
-            (Q::Settings, Up, Q::Workspace),
-            (Q::Lock, Up, Q::Workspace),
-            (Q::Lock, Right, Q::Sleep),
-            (Q::Lock, Down, Q::Restart),
-            (Q::Logout, Up, Q::Settings),
-            (Q::Logout, Down, Q::PowerOff),
-            (Q::Logout, Left, Q::Sleep),
-            (Q::Restart, Up, Q::Lock),
-            (Q::Restart, Right, Q::PowerOff),
-            (Q::PowerOff, Up, Q::Logout),
-            (Q::PowerOff, Left, Q::Restart),
-            (Q::PowerOff, Down, Q::PowerOff),
+            (Q::Workspace, Down, Q::Workspace),
         ] {
             KEYBOARD_FOCUS.with(|s| s.set(Some(from)));
             focus_towards(key);
@@ -169,6 +158,7 @@ mod tests {
             &font,
             &theme,
             QuickSettingsState {
+                session: false,
                 network: &NetworkState::Offline,
                 audio: &AudioSnapshot::unavailable(),
                 bluetooth: &crate::bluetooth::BluetoothSnapshot::default(),
@@ -272,6 +262,7 @@ mod tests {
                 &font,
                 &theme,
                 QuickSettingsState {
+                    session: false,
                     network: &NetworkState::Offline,
                     audio: &AudioSnapshot::unavailable(),
                     bluetooth: &crate::bluetooth::BluetoothSnapshot {
@@ -339,6 +330,7 @@ mod tests {
                 &font,
                 &ThemeConfig::default(),
                 QuickSettingsState {
+                    session: false,
                     network: &NetworkState::Offline,
                     audio: &audio,
                     bluetooth: &Default::default(),

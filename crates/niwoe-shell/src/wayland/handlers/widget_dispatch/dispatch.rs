@@ -144,11 +144,7 @@ impl NiwoeShell {
                 }
             }
             WidgetAction::ToggleNetworkPopup => {
-                self.toggle_network_popup(CommitReason::Input);
-                self.draw_panel(qh, RepaintReason::Pointer);
-                if self.shared_popup.is_network() {
-                    self.draw_network_popup(qh, RepaintReason::Pointer);
-                }
+                self.toggle_status_menu(qh, false);
             }
             WidgetAction::ToggleWorkspacePopup => {
                 self.toggle_workspace_popup(CommitReason::Input);

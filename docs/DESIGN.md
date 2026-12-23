@@ -255,8 +255,8 @@ die Glas-Regel gilt aber nur für kitty.
 - Alle Knöpfe der Leiste verhalten sich gleich, immer als Pille: in Ruhe
   nichts, unter dem Zeiger ein Schleier in der Textfarbe, gedrückt ein
   stärkerer, und im Akzent, solange ihr Fenster offen ist (Hub, Kalender,
-  Statusmenü, Benachrichtigungen, Suche). Der Sitzungs-Knopf öffnet das
-  Statusmenü und leuchtet dann selbst. Jedes offene Fenster der Leiste
+  Statusmenü, Benachrichtigungen, Suche). Der Sitzungs-Knopf öffnet
+  das Sitzungsmenü. Jedes offene Fenster der Leiste
   schließt mit Esc.
 
 ## Aufbau „Kompakt“
@@ -456,9 +456,15 @@ Sperre und Desktop wirken wie aus einem Guss; noch nicht gebaut.
 
 Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Glaskarte oben rechts
 im Stil des Hubs: Abschnitte TON (Lautstärke als Pille, Gerät rechts in der
-Überschrift), VERBINDUNGEN (Kacheln, zwei pro Reihe, Symbolfeld leuchtet,
-wenn an), Arbeitsbereich als Zeile, SITZUNG (daneben „Alle Einstellungen
-›“). Die Karte ist so hoch wie ihr Inhalt.
+Überschrift), VERBINDUNGEN (daneben „Alle Einstellungen ›“; Kacheln, zwei pro
+Reihe, Symbolfeld leuchtet, wenn an), Arbeitsbereich als Zeile. Die Karte ist
+so hoch wie ihr Inhalt.
+
+## Sitzungsmenü
+
+Eigene Karte am Ein/Aus-Knopf (Nutzer, 23.12.2026: vorher öffneten beide
+Knöpfe dieselbe). Sie teilt sich die Fläche mit dem Statusmenü; ein Klick auf
+den anderen Knopf wechselt. Super + S öffnet das Statusmenü.
 
 - SITZUNG zeigt alle fünf Aktionen (Nutzer, 20.12.2026), als gleichwertige
   Kacheln mit Symbol über kurzem Text in zwei Reihen: Sperren, Bereitschaft,
@@ -481,7 +487,7 @@ wenn an), Arbeitsbereich als Zeile, SITZUNG (daneben „Alle Einstellungen
   `/boot/vmlinuz-<version>`) und die Markierung
   `/run/niwoe/restart-required` des späteren Updaters. Gelesen beim Start
   und beim Öffnen, nie im Takt.
-- Solange der Neustart wartet und das Statusmenü zu ist, trägt der
+- Solange der Neustart wartet und das Sitzungsmenü zu ist, trägt der
   Sitzungs-Knopf der Leiste oben rechts einen kleinen Punkt im Akzent (wie
   die Zahl an der Glocke); die Erklärung in Worten steht im Menü. Zur
   Beurteilung durch den Nutzer, eigener Commit.

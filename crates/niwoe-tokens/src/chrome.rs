@@ -423,15 +423,11 @@ impl QuickSettings {
             session_height: 64,
             session_rows: 2,
         };
-        q.height = q.content_height();
+        // The surface fits the taller of both menus.
+        q.height = q.height_for(q.tile_rows);
+        assert!(q.height >= q.session_card_height(true));
         q
     };
-
-    /// Padding, sound, connections, workspace, session, padding; the
-    /// surface fits the most tile rows and the restart note.
-    pub const fn content_height(self) -> i32 {
-        self.height_for(self.tile_rows, true)
-    }
 
     /// The session tiles, both rows.
     pub const fn session_block(self) -> i32 {
@@ -443,9 +439,9 @@ impl QuickSettings {
         self.label_gap + self.label_height
     }
 
-    /// The card's height with `rows` rows of connection tiles, with or
-    /// without the restart note.
-    pub const fn height_for(self, rows: i32, note: bool) -> i32 {
+    /// The status menu with `rows` rows of connection tiles: sound,
+    /// connections, workspace.
+    pub const fn height_for(self, rows: i32) -> i32 {
         let label = self.label_height + self.label_gap;
         let tiles = rows * self.tile_height + (rows - 1) * self.tile_gap;
         2 * self.padding
@@ -454,10 +450,14 @@ impl QuickSettings {
             + label
             + tiles
             + self.row_height
-            + label
-            + self.session_block()
-            + if note { self.note_height() } else { 0 }
-            + 3 * self.section_gap
+            + 2 * self.section_gap
+    }
+
+    /// The session menu, with or without the restart note.
+    pub const fn session_card_height(self, note: bool) -> i32 {
+        let label = self.label_height + self.label_gap;
+        let note = if note { self.note_height() } else { 0 };
+        2 * self.padding + label + self.session_block() + note
     }
 }
 
@@ -551,7 +551,7 @@ mod tests {
         );
         assert_eq!(Mask::DEFAULT.dim_alpha, 160);
         assert_eq!(QuickSettings::DEFAULT.width, 380);
-        assert_eq!(QuickSettings::DEFAULT.height, 580);
+        assert_eq!(QuickSettings::DEFAULT.height, 368);
         assert_eq!(QuickSettings::DEFAULT.slider_thumb_size, 14);
     }
 

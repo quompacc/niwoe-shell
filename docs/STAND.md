@@ -3,6 +3,13 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Sitzungsmenü getrennt (23.12.2026)
+
+Der Nutzer fand: Der Ein/Aus-Knopf der Leiste öffnete dieselbe Karte wie Netz
+und Ton. Jetzt zwei Karten (`docs/DESIGN.md`, „Sitzungsmenü“); in der Test-VM
+gesehen (dunkel, kompakt): öffnen, wechseln, Super + S, schließen. **Noch nicht
+veröffentlicht.**
+
 ## Verlorene Kopien (23.12.2026)
 
 Der Nutzer musste oft zweimal kopieren. In der VM nachgestellt: aus kitty ging

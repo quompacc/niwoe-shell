@@ -18,7 +18,7 @@ use smithay_client_toolkit::reexports::calloop::{
 };
 
 use crate::default_apps::DefaultAppCategory;
-use crate::wayland::{CommitReason, NiwoeShell};
+use crate::wayland::NiwoeShell;
 
 /// Bind the socket and serve it from the event loop. Without a runtime dir,
 /// or while another shell holds the socket, the shell runs without it.
@@ -163,7 +163,7 @@ impl NiwoeShell {
         match command {
             Command::HubToggle => self.toggle_launcher(),
             Command::ClipboardToggle => self.toggle_clipboard(qh),
-            Command::QuickSettingsToggle => self.toggle_network_popup(CommitReason::Input),
+            Command::QuickSettingsToggle => self.toggle_status_menu(qh, false),
             Command::SettingsOpen => self.open_system_settings_from_ipc(),
             Command::NotificationsToggle => self.toggle_notification_history(qh),
             Command::Volume(change) => self.change_volume(change)?,

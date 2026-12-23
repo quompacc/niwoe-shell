@@ -1,15 +1,18 @@
 impl NiwoeShell {
-    /// The status and the session button open the same menu. A click on
-    /// the other button while it is open only moves the highlight there.
-    fn toggle_status_menu(&mut self, qh: &QueueHandle<Self>, from_session: bool) {
-        let switch_only =
-            self.shared_popup.is_network() && self.bar.status_menu_from_session != from_session;
-        self.bar.status_menu_from_session = from_session;
-        if !switch_only {
+    /// The status menu or, with `session`, the session menu. They share one
+    /// surface: a click on the other button while one is open shows the other.
+    pub(crate) fn toggle_status_menu(&mut self, qh: &QueueHandle<Self>, session: bool) {
+        let other = self.shared_popup.is_network() && self.bar.session_menu != session;
+        self.bar.session_menu = session;
+        if other {
+            self.power.armed = None;
+            self.network.popup_tab = crate::network_popup::NetworkTab::Status;
+            crate::quick_settings_popup::reset_keyboard_focus();
+        } else {
             self.toggle_network_popup(CommitReason::Input);
-            if self.shared_popup.is_network() {
-                self.draw_network_popup(qh, RepaintReason::Pointer);
-            }
+        }
+        if self.shared_popup.is_network() {
+            self.draw_network_popup(qh, RepaintReason::Pointer);
         }
         self.draw_panel(qh, RepaintReason::Pointer);
     }
@@ -33,10 +36,10 @@ impl NiwoeShell {
             hub,
             search: hub && self.launcher.hub_search_active,
             clock: self.calendar.open && here(&s.calendar.output),
-            status: (menu && !self.bar.status_menu_from_session)
+            status: (menu && !self.bar.session_menu)
                 || (shared && self.shared_popup.is_audio()),
             bell: self.notifications.history_open && here(&s.notification.output),
-            session: menu && self.bar.status_menu_from_session,
+            session: menu && self.bar.session_menu,
             recording: self.capture.recording_seconds(),
         }
     }

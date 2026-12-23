@@ -62,6 +62,8 @@ thread_local! {
 }
 
 pub struct QuickSettingsState<'a> {
+    /// The session menu of the bar's power button instead of the status menu.
+    pub session: bool,
     pub network: &'a NetworkState,
     pub audio: &'a AudioSnapshot,
     pub bluetooth: &'a crate::bluetooth::BluetoothSnapshot,
@@ -79,8 +81,31 @@ pub struct QuickSettingsState<'a> {
     pub restart: Option<&'a crate::restart_required::RestartNeed>,
 }
 
-/// The status menu (approved draft, round 5): sound, connections, the
-/// workspace and the session, as tiles on the glass card like the Hub's.
+/// Forgets where the last menu's controls were: the other one has none of
+/// them.
+fn clear_slots() {
+    for slot in [
+        &SETTINGS,
+        &NETWORK,
+        &BLUETOOTH,
+        &DISPLAY,
+        &AUDIO_MUTE,
+        &VOLUME,
+        &WORKSPACE,
+        &POWER_PROFILE,
+        &LOCK,
+        &SLEEP,
+        &LOGOUT,
+        &RESTART,
+        &POWER_OFF,
+    ] {
+        slot.with(|slot| slot.set(ZERO_RECT));
+    }
+}
+
+/// The status menu (approved draft, round 5): sound, connections and the
+/// workspace, as tiles on the glass card like the Hub's. The session has its
+/// own card, opened by the bar's power button.
 pub fn draw(
     painter: &mut Painter<'_>,
     _font: &RefCell<Option<TextRenderer>>,
@@ -90,7 +115,6 @@ pub fn draw(
     let q = QuickSettings::DEFAULT;
     draw_card_body(painter, theme);
     let ink = Ink::new(&crate::ui::tokens::glass_theme_from_config(theme), theme).bgra();
-    let height = painter.height;
     let Some(mut pm) = painter.pixmap() else {
         return;
     };
@@ -98,6 +122,13 @@ pub fn draw(
     let x = q.padding;
     let w = q.width - 2 * q.padding;
     let mut y = q.padding;
+    clear_slots();
+    if state.session {
+        y = heading(pm, &ink, x, y, w, t!("Session"), None);
+        deck_session::draw(pm, &ink, x, y, w, &state);
+        draw_keyboard_focus(painter, theme);
+        return;
+    }
 
     // Sound: heading with the device (or what is happening), then the pill.
     let device = state.audio.default_output.as_ref();
@@ -155,8 +186,20 @@ pub fn draw(
     text_at(pm, &value, value_x, pill, CAPTION, ink.text);
     y += q.slider_row_height + q.section_gap;
 
-    // Connections: two tiles per row.
-    y = heading(pm, &ink, x, y, w, t!("Connections"), None);
+    // Connections with the settings link beside them: two tiles per row.
+    let link = t!("All settings ›");
+    let link_w = measure_text(link, CAPTION).0;
+    let link_rect = rect(x + w - link_w, y, link_w, q.label_height);
+    SETTINGS.with(|slot| slot.set(hit(link_rect)));
+    y = heading(
+        pm,
+        &ink,
+        x,
+        y,
+        w,
+        t!("Connections"),
+        Some((link, ink.accent)),
+    );
     y = deck_controls::draw(pm, &ink, rect(x, y, w, 0), &state) + q.section_gap;
 
     // The workspace.
@@ -190,29 +233,6 @@ pub fn draw(
         ink.dim,
     );
     WORKSPACE.with(|slot| slot.set(hit(row)));
-
-    // The session, at the bottom: heading with the settings link, the
-    // tiles in two rows and, when a restart finishes an update, a note.
-    let note = if state.restart.is_some() {
-        q.note_height()
-    } else {
-        0
-    };
-    let session_y = height - q.padding - note - q.session_block();
-    let label = rect(
-        x,
-        session_y - q.label_gap - q.label_height,
-        w,
-        q.label_height,
-    );
-    section_label(pm, label, t!("Session"), &ink);
-    let link = t!("All settings ›");
-    let link_w = measure_text(link, CAPTION).0;
-    let link_rect = rect(x + w - link_w, label.y, link_w, label.height);
-    text_at(pm, link, link_rect.x, link_rect, CAPTION, ink.accent);
-    SETTINGS.with(|slot| slot.set(hit(link_rect)));
-    deck_session::draw(pm, &ink, x, session_y, w, &state);
-    let _ = y;
     draw_keyboard_focus(painter, theme);
 }
 
