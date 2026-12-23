@@ -201,13 +201,15 @@ fn hidden(path: &str, read_only: bool) -> Option<(bool, String)> {
         "~/.config/fontconfig",
         "~/.icons",
     ];
-    // Whoever writes there runs in the next session, outside the sandbox.
-    const STARTS: [&str; 5] = [
+    // Whoever writes there runs in the next session, outside the sandbox, or
+    // gives itself more access.
+    const STARTS: [&str; 6] = [
         "~/.config/autostart",
         "~/.config/environment.d",
         "~/.config/niri",
         "~/.config/niwoe",
         "~/.local/share/applications",
+        "~/.local/share/flatpak",
     ];
     let below = |folder: &str| {
         path.strip_prefix(folder)
@@ -371,6 +373,10 @@ mod tests {
                 (true, "[Context]\nfilesystems = xdg-data:create ;\n"),
                 (true, "[Context]\nfilesystems=xdg-config/niri\n"),
                 (true, "[Context]\nfilesystems=~/.config/autostart/x\n"),
+                (
+                    true,
+                    "[Context]\nfilesystems=xdg-data/flatpak/overrides:create\n",
+                ),
                 (true, "[Context]\nfilesystems=~/.ssh:ro\n"),
                 (true, "[Context]\nfilesystems=~/.bashrc\n"),
                 (true, "[Context]\nfilesystems=/\n"),
