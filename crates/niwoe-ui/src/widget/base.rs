@@ -51,6 +51,12 @@ pub trait Widget {
     fn children(&self) -> &[Box<dyn Widget>] {
         &[]
     }
+
+    /// For a widget that scrolls: how far. Its children are not painted
+    /// above or below it.
+    fn scroll_limit(&self) -> Option<i32> {
+        None
+    }
 }
 
 /// Minimal container widget used for bootstrapping and tests.

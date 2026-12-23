@@ -1,6 +1,6 @@
 use tiny_skia::PixmapMut;
 
-use crate::{event::WidgetState, paint::Rect, style::Theme, widget::Widget};
+use crate::{event::WidgetState, paint::Rect, scale, style::Theme, widget::Widget};
 
 use super::{LayoutNode, LayoutTree};
 
@@ -49,19 +49,44 @@ fn render_node(
     let state = state_fn(path.as_slice());
     widget.paint(absolute, canvas, theme, state);
 
+    if widget.scroll_limit().is_none() {
+        return render_children(widget, layout, absolute, canvas, theme, state_fn, path);
+    }
+    // The rows of pixels the widget covers are a canvas of their own.
+    let (width, stride) = (canvas.width(), canvas.width() as usize * 4);
+    let bottom = scale::px(absolute.y + absolute.height).clamp(0, canvas.height() as i32);
+    let top = scale::px(absolute.y).clamp(0, bottom);
+    let pixels = &mut canvas.data_mut()[top as usize * stride..bottom as usize * stride];
+    let Some(mut rows) = PixmapMut::from_bytes(pixels, width, (bottom - top) as u32) else {
+        return Ok(());
+    };
+    let within = Rect {
+        y: absolute.y.min(0),
+        ..absolute
+    };
+    render_children(widget, layout, within, &mut rows, theme, state_fn, path)
+}
+
+fn render_children(
+    widget: &dyn Widget,
+    layout: &LayoutNode,
+    at: Rect,
+    canvas: &mut PixmapMut<'_>,
+    theme: &Theme,
+    state_fn: &dyn Fn(&[usize]) -> WidgetState,
+    path: &mut Vec<usize>,
+) -> Result<(), RenderError> {
     let children = widget.children();
     if children.len() != layout.children.len() {
         return Err(RenderError::LayoutTreeShapeMismatch);
     }
-
-    for (i, (child_widget, child_layout)) in children.iter().zip(layout.children.iter()).enumerate()
-    {
+    for (i, (child, layout)) in children.iter().zip(&layout.children).enumerate() {
         path.push(i);
         render_node(
-            child_widget.as_ref(),
-            child_layout,
-            absolute.x,
-            absolute.y,
+            child.as_ref(),
+            layout,
+            at.x,
+            at.y,
             canvas,
             theme,
             state_fn,

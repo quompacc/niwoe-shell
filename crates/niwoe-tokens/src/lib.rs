@@ -18,6 +18,7 @@ pub mod control_center;
 pub mod elevation;
 pub mod file_dialog;
 pub mod font;
+pub mod form;
 pub mod glass;
 pub mod hub;
 pub mod interaction;
@@ -48,6 +49,7 @@ pub use color::{contrast_ratio, contrast_text, relative_luminance, Color, Palett
 pub use control_center::ControlCenter;
 pub use elevation::Elevation;
 pub use file_dialog::FileDialog;
+pub use form::Form;
 pub use glass::{glass_alpha, Backdrop};
 pub use hub::Hub;
 pub use interaction::Interaction;
