@@ -11,7 +11,7 @@ impl NiwoeShell {
     /// What the panel shows, for a draw or a hit test.
     pub(crate) fn panel_inputs<'a>(
         &'a self,
-        screen: &crate::wayland::screens::Screen,
+        screen: &'a crate::wayland::screens::Screen,
         window_entries: &'a [crate::panel::PanelWindowEntry],
         screenshot_icon: Option<tiny_skia::Pixmap>,
     ) -> crate::panel_view::PanelInputs<'a> {
@@ -34,6 +34,7 @@ impl NiwoeShell {
             dnd: self.notifications.center.dnd(),
             restart_pending: false,
             open: self.open_buttons(screen),
+            tasks: &screen.tasks,
         }
     }
     pub(crate) fn panel_form_preview(
@@ -42,7 +43,7 @@ impl NiwoeShell {
     ) -> Option<std::sync::Arc<tiny_skia::Pixmap>> {
         use crate::wayland::panel_preview::{PanelPreviewCache, PreviewKey};
         let width = PanelPreviewCache::fitted_width(width);
-        let height = crate::PANEL_SURFACE_HEIGHT;
+        let height = crate::bar_place::surface_height();
         let key = PreviewKey {
             width,
             scale: niwoe_ui::scale::current(),
@@ -69,6 +70,11 @@ impl NiwoeShell {
             battery: self.power.battery.clone(),
             modules: self.settings.panel_settings.effective().to_vec(),
             theme: self.theme_render_signature(),
+            layout: crate::bar_place::layout(),
+            tasks: self
+                .popup_screen()
+                .map(|screen| screen.tasks.clone())
+                .unwrap_or_default(),
             icon_loader: self.icon_cache.loader_config(),
             icon_generation: self.icon_cache.generation(),
         };

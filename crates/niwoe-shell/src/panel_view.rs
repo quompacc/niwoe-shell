@@ -78,7 +78,7 @@ fn action_for_id_as_click(id: &str) -> Option<ClickAction> {
         return Some(ClickAction::ActivateStatusNotifierItem(idx));
     }
     match id {
-        "panel-launcher" => Some(ClickAction::ToggleLauncher),
+        "panel-launcher" | "panel-more" => Some(ClickAction::ToggleLauncher),
         "panel-search" => Some(ClickAction::OpenHubSearch),
         "panel-status" => Some(ClickAction::ToggleNetworkPopup),
         "panel-session" => Some(ClickAction::ToggleSessionMenu),
@@ -148,6 +148,8 @@ pub(crate) struct PanelInputs<'a> {
     /// A restart finishes an update: a dot on the session button.
     pub restart_pending: bool,
     pub open: OpenButtons,
+    /// The programs of the taskbar; the floating bar has none.
+    pub tasks: &'a [crate::tasks::Task],
 }
 
 /// Which bar buttons have their window open right now; those show the
@@ -182,6 +184,7 @@ const SNI_PANEL_IDS: [&str; 8] = [
 // Thin vertical hairline that separates logical groups (segments) within a
 // cluster. Purely decorative — no id, so it is never a click target.
 
+include!("panel_view/taskbar.rs");
 include!("panel_view/chips.rs");
 include!("panel_view/recording.rs");
 include!("panel_view/workspace_tabs.rs");
@@ -196,6 +199,10 @@ mod tests;
 #[cfg(test)]
 #[path = "panel_view/session_dot_tests.rs"]
 mod session_dot_tests;
+
+#[cfg(test)]
+#[path = "panel_view/taskbar_tests.rs"]
+mod taskbar_tests;
 
 #[cfg(test)]
 #[path = "panel_view/hub_mark_tests.rs"]

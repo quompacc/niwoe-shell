@@ -241,11 +241,7 @@ impl NiwoeShell {
 
         self.place_popup(Popup::Calendar);
         self.calendar.open = true;
-        self.surfaces.calendar.layer.set_anchor(Anchor::TOP);
-        self.surfaces
-            .calendar
-            .layer
-            .set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, 0);
+        crate::bar_place::popup(&self.surfaces.calendar.layer, crate::bar_place::at_clock());
         self.surfaces.calendar.layer.set_exclusive_zone(0);
         self.surfaces.calendar.layer.set_size(
             crate::popup_surface_w(crate::CALENDAR_POPUP_WIDTH),
@@ -322,16 +318,7 @@ impl NiwoeShell {
         self.place_popup(Popup::Workspace);
         self.workspace_popup.open = true;
         self.workspace_popup.hover_idx = None;
-        self.surfaces
-            .workspace
-            .layer
-            .set_anchor(Anchor::TOP | Anchor::LEFT);
-        self.surfaces.workspace.layer.set_margin(
-            crate::PANEL_POPUP_TOP_MARGIN,
-            0,
-            0,
-            self.workspace_popup_left_margin(),
-        );
+        crate::bar_place::popup(&self.surfaces.workspace.layer, crate::bar_place::Along::Left(self.workspace_popup_left_margin()));
         self.surfaces.workspace.layer.set_exclusive_zone(0);
         self.surfaces.workspace.layer.set_size(
             crate::popup_surface_w(crate::WORKSPACE_POPUP_WIDTH),
@@ -415,16 +402,7 @@ impl NiwoeShell {
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Bluetooth);
         self.deck_mutation.read_session();
-        self.surfaces
-            .network
-            .layer
-            .set_anchor(Anchor::TOP | Anchor::RIGHT);
-        self.surfaces.network.layer.set_margin(
-            crate::PANEL_POPUP_TOP_MARGIN,
-            crate::NETWORK_POPUP_RIGHT_MARGIN,
-            0,
-            0,
-        );
+        crate::bar_place::popup(&self.surfaces.network.layer, crate::bar_place::Along::Right(crate::NETWORK_POPUP_RIGHT_MARGIN));
         self.surfaces.network.layer.set_exclusive_zone(0);
         self.surfaces.network.layer.set_size(
             crate::popup_surface_w(crate::NETWORK_POPUP_WIDTH),

@@ -43,6 +43,7 @@ pub(crate) fn initialize(
 
     let niwoe_config = NiwoeConfig::load();
     niwoe_config.apply_language();
+    crate::bar_place::set(niwoe_config.general.layout);
     let mut theme_manager = ThemeManager::new().for_access(niwoe_config.general.access);
     // The saved mode; an old or unknown name falls back to dark.
     let mode = crate::settings_view::THEME_MODES
@@ -67,21 +68,18 @@ pub(crate) fn initialize(
     let pool = SlotPool::new(1024 * 1024 * 4, &shm)?;
     let launcher_apps = launcher::DesktopApp::load_system();
 
-    let pinned_apps: Vec<panel::PinnedApp> = if niwoe_config.panel.pinned.is_empty() {
-        default_pinned_apps(&launcher_apps)
-    } else {
-        niwoe_config
-            .panel
-            .pinned
+    let pinned_apps: Vec<panel::PinnedApp> = match &niwoe_config.panel.pinned {
+        None => default_pinned_apps(&launcher_apps),
+        Some(pinned) => pinned
             .iter()
             .map(|app| panel::PinnedApp {
                 label: app.label.clone(),
                 program: app.program.clone(),
-                args: vec![],
+                args: app.args.clone(),
                 terminal: false,
                 icon_name: app.icon.clone(),
             })
-            .collect()
+            .collect(),
     };
     let icon_cache = assets::build_icon_cache(&theme, &pinned_apps);
     // No child process runs before the first frame: the bar starts with

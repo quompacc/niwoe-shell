@@ -34,6 +34,8 @@ pub(crate) struct Screen {
     /// Whether the background surface carries a wallpaper buffer.
     pub(crate) wallpaper_shown: bool,
     pub(crate) clicks: Vec<ClickZone>,
+    /// The programs the bar last showed.
+    pub(crate) tasks: Vec<crate::tasks::Task>,
     pub(crate) hover: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
     /// What the bar last showed as open, to redraw it when that changes.
     pub(crate) drawn_open: crate::panel_view::OpenButtons,
@@ -102,7 +104,7 @@ impl NiwoeShell {
         desktop.commit();
         let scaled = |layer: ZoomedLayer| layers::scaled(layer, &self.scales, &self.qh);
         Screen {
-            panel: LayerSlot::new(scaled(panel), None, (0, crate::PANEL_SURFACE_HEIGHT))
+            panel: LayerSlot::new(scaled(panel), None, (0, crate::bar_place::surface_height()))
                 .on(&output),
             desktop: LayerSlot::new(
                 scaled(desktop),
@@ -115,6 +117,7 @@ impl NiwoeShell {
             glass,
             wallpaper_shown: false,
             clicks: Vec::new(),
+            tasks: Vec::new(),
             hover: None,
             drawn_open: Default::default(),
             last_signature: None,

@@ -28,6 +28,7 @@ pub use zoom::Zoom;
 pub use taffy::prelude::length as ui_length;
 pub use taffy::prelude::span as grid_span;
 pub use taffy::prelude::AlignItems;
+pub use taffy::prelude::Dimension as UiDimension;
 pub use taffy::prelude::FlexDirection;
 pub use taffy::prelude::JustifyContent;
 pub use taffy::prelude::Rect as TaffyRect;

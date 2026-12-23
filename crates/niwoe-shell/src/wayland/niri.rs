@@ -162,6 +162,12 @@ impl NiwoeShell {
             .is_ok_and(|id| self.niri_action(niwoe_niri::Action::FocusWindow { id }))
     }
 
+    /// Ask a window to close, as its own close button does.
+    pub(crate) fn niri_close_window(&self, id: &str) -> bool {
+        id.parse()
+            .is_ok_and(|id| self.niri_action(niwoe_niri::Action::CloseWindow { id: Some(id) }))
+    }
+
     pub(crate) fn niri_move_window_to_workspace(&self, id: &str, workspace: u8) -> bool {
         id.parse().is_ok_and(|id| {
             self.niri_action(niwoe_niri::Action::MoveWindowToWorkspace {
@@ -246,6 +252,7 @@ impl NiwoeShell {
         self.compositor.workspace_state_received = true;
         self.compositor.occupied_state_available = true;
         self.update_focused_title();
+        self.warm_task_icons();
         self.invalidate_bars();
         if self.launcher.state.open {
             self.launcher.dirty = true;

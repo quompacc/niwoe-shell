@@ -39,7 +39,8 @@ pub(crate) struct WindowInfo {
 pub enum ClickAction {
     WorkspacePage(i8),
     SwitchWorkspace(u8),
-    FocusWindow(String),
+    /// A program in the taskbar, by its place in what was drawn.
+    Task(usize),
     LaunchPinnedApp(usize),
     ToggleLauncher,
     OpenHubSearch,

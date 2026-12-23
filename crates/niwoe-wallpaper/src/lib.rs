@@ -48,8 +48,8 @@ pub fn source(path: Option<&str>, theme_name: &str) -> Option<PathBuf> {
         .or_else(|| theme.asset_path("wallpaper.png"))
 }
 /// Grey levels (by luminance) of the darkest and brightest region of the
-/// frame's top `rows`, each region averaged as a blur would.
-pub fn backdrop_of(frame: &Frame, rows: u32) -> niwoe_tokens::Backdrop {
+/// frame's `rows`, each region averaged as a blur would.
+pub fn backdrop_of(frame: &Frame, rows: std::ops::Range<u32>) -> niwoe_tokens::Backdrop {
     let linear = |v: u8| {
         let s = v as f32 / 255.0;
         if s <= 0.04045 {
@@ -58,9 +58,9 @@ pub fn backdrop_of(frame: &Frame, rows: u32) -> niwoe_tokens::Backdrop {
             ((s + 0.055) / 1.055).powf(2.4)
         }
     };
-    let (w, h) = (frame.width as usize, rows.min(frame.height) as usize);
+    let (w, h) = (frame.width as usize, rows.end.min(frame.height) as usize);
     let (mut darkest, mut brightest) = (f32::MAX, f32::MIN);
-    for by in (0..h).step_by(BACKDROP_REGION) {
+    for by in (rows.start as usize..h).step_by(BACKDROP_REGION) {
         for bx in (0..w).step_by(BACKDROP_REGION) {
             let (mut sum, mut count) = (0.0, 0.0);
             for y in by..(by + BACKDROP_REGION).min(h) {
@@ -280,7 +280,7 @@ mod tests {
             Color::rgb(9, 9, 9),
         );
         assert_eq!(
-            backdrop_of(&frame, 32),
+            backdrop_of(&frame, 0..32),
             niwoe_tokens::Backdrop::Blurred {
                 darkest: 0,
                 brightest: 255

@@ -43,6 +43,12 @@ impl NiwoeShell {
                 .contains(&crate::settings_view::SettingsCategory::Network),
         };
         let card_h = popup_state.card_height();
+        // The surface fits the tallest menu; this one may be shorter.
+        crate::bar_place::popup_with_rest(
+            &self.surfaces.network.layer,
+            crate::bar_place::Along::Right(crate::NETWORK_POPUP_RIGHT_MARGIN),
+            crate::NETWORK_POPUP_HEIGHT as i32 - card_h as i32,
+        );
         let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);

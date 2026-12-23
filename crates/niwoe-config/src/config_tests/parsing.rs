@@ -12,16 +12,17 @@ pinned = [
 "#,
     );
     let config = NiwoeConfig::load_from(&path).expect("valid config");
-    assert_eq!(config.panel.pinned.len(), 2);
-    assert_eq!(config.panel.pinned[0].label, "Term");
-    assert_eq!(config.panel.pinned[0].program, "kitty");
+    let pinned = config.panel.pinned.expect("chosen");
+    assert_eq!(pinned.len(), 2);
+    assert_eq!(pinned[0].label, "Term");
+    assert_eq!(pinned[0].program, "kitty");
     assert_eq!(
-        config.panel.pinned[0].icon.as_deref(),
+        pinned[0].icon.as_deref(),
         Some("utilities-terminal")
     );
-    assert_eq!(config.panel.pinned[1].label, "Web");
-    assert_eq!(config.panel.pinned[1].program, "firefox");
-    assert!(config.panel.pinned[1].icon.is_none());
+    assert_eq!(pinned[1].label, "Web");
+    assert_eq!(pinned[1].program, "firefox");
+    assert!(pinned[1].icon.is_none());
 }
 
 #[test]
@@ -29,7 +30,43 @@ fn panel_section_missing_gives_empty_pinned() {
     let path = unique_test_path("panel-missing.toml");
     write(&path, "[general]\ntheme = \"default\"\n");
     let config = NiwoeConfig::load_from(&path).expect("valid config");
-    assert!(config.panel.pinned.is_empty());
+    assert!(config.panel.pinned.is_none());
+}
+
+#[test]
+fn pinned_programs_come_back_with_their_arguments_and_none_stays_none() {
+    let path = unique_test_path("panel-round.toml");
+    let app = |program: &str, args: &[&str]| crate::PinnedAppConfig {
+        label: program.into(),
+        program: program.into(),
+        args: args.iter().map(|arg| arg.to_string()).collect(),
+        icon: None,
+    };
+    let apps = [
+        app("kitty", &[]),
+        app("flatpak", &["run", "org.example.App"]),
+    ];
+    for apps in [&apps[..], &[]] {
+        write(&path, &super::pinned_section(apps));
+        let pinned = NiwoeConfig::load_from(&path).unwrap().panel.pinned.unwrap();
+        assert_eq!(pinned.len(), apps.len());
+        for (read, written) in pinned.iter().zip(apps) {
+            assert_eq!(read.program, written.program);
+            assert_eq!(read.args, written.args);
+        }
+    }
+}
+
+#[test]
+fn the_layout_is_read_and_floating_without_one() {
+    let path = unique_test_path("layout.toml");
+    for (text, layout) in [
+        ("[general]\nlayout = \"compact\"\n", crate::DesktopLayout::Compact),
+        ("[general]\n", crate::DesktopLayout::Floating),
+    ] {
+        write(&path, text);
+        assert_eq!(NiwoeConfig::load_from(&path).unwrap().general.layout, layout);
+    }
 }
 
 #[test]

@@ -110,6 +110,7 @@ Back to the overview	Zurück zur Übersicht
 Background	Hintergrund
 Backspace	Rücktaste
 Backspace##short	Rück
+Bar at the top in three parts, room between the windows.	Leiste oben in drei Teilen, Platz zwischen den Fenstern.
 Base of the apps from Flathub	Grundlage der Programme aus Flathub
 Basic facts about this NIWOE installation.	Grundlegende Daten dieser NIWOE-Installation.
 Before an update	Vor einem Update
@@ -168,8 +169,10 @@ Click or Enter: this window	Klicken oder Enter: dieses Fenster
 Clipboard	Zwischenablage
 Clipboard history	Verlauf der Zwischenablage
 Close	Schließen
+Close all windows	Alle Fenster schließen
 Close the overview	Übersicht schließen
 Close window	Fenster schließen
+Compact	Kompakt
 Completing the configuration …	Einrichtung wird nachgeholt …
 Configuring …	Wird eingerichtet …
 Confirm	Bestätigen
@@ -284,6 +287,7 @@ Flipped	Gespiegelt
 Flipped · 180°	Gespiegelt · 180°
 Flipped · 270°	Gespiegelt · 270°
 Flipped · 90°	Gespiegelt · 90°
+Floating	Schwebend
 Focus	Fokussieren
 Focus display above	Bildschirm darüber wählen
 Focus display below	Bildschirm darunter wählen
@@ -332,6 +336,7 @@ History	Verlauf
 Home	Pos1
 Home folder	Persönlicher Ordner
 Hostname	Hostname
+How the desktop is laid out	Wie der Schreibtisch aufgebaut ist
 Hub	Hub
 Hub and panel	Hub und Leiste
 IN USE	BELEGT
@@ -389,6 +394,7 @@ Large	Groß
 Large · 32 px	Groß · 32 px
 Last checked: today, {time}	Zuletzt geprüft: heute, {time}
 Later	Später
+Layout	Aufbau
 Left	Links
 Left mouse button	Linke Maustaste
 Let window float	Fenster frei schweben lassen
@@ -635,6 +641,7 @@ Photo	Foto
 Pictures	Bilder
 Pictures folder	Ordner Bilder
 Pin to panel	An Panel anheften
+Pin to taskbar	An die Leiste anheften
 Pinned	Angeheftet
 Pinned apps	Angeheftete Anwendungen
 Planning the update …	Aktualisierung wird geplant …
@@ -714,6 +721,7 @@ Restoring the snapshot	Snapshot wird wiederhergestellt
 Restoring …	Wird wiederhergestellt …
 Results	Treffer
 Right	Rechts
+Right click on a program in the taskbar: pin, unpin, close.	Rechtsklick auf ein Programm in der Leiste: anheften, lösen, schließen.
 Right mouse button	Rechte Maustaste
 Rotation	Drehung
 Run command	Befehl ausführen
@@ -876,6 +884,7 @@ Take suggestion	Vorschlag nehmen
 Take window out of the column	Fenster aus der Spalte lösen
 Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
+Taskbar at the bottom, windows edge to edge without gaps.	Leiste unten, Fenster Kante an Kante ohne Lücken.
 Terminal	Terminal
 Test page handed to the printer	Testseite an den Drucker übergeben
 Text	Text
@@ -984,6 +993,7 @@ Unexpected answer from the shell	Unerwartete Antwort der Shell
 Unexpected error in the package service.	Unerwarteter Fehler im Paketdienst.
 Unknown command: {command}	Unbekannter Befehl: {command}
 Unpin from panel	Vom Panel lösen
+Unpin from taskbar	Von der Leiste lösen
 Untitled	Unbenannt
 Untitled window	Fenster ohne Titel
 Update all	Alle aktualisieren

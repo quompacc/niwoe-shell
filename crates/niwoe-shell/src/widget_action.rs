@@ -23,6 +23,7 @@ const DISPLAY_MODE_TOGGLE_PREFIX: &str = "display-mode-toggle-";
 const DISPLAY_MODE_SELECT_PREFIX: &str = "display-mode-select-";
 
 use crate::updates::restore::Action as RestoreAction;
+use niwoe_config::DesktopLayout;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum WidgetAction {
@@ -58,6 +59,7 @@ pub(crate) enum WidgetAction {
     SetIdleTimeout(Option<u64>),
     SetLockOnIdle(bool),
     Access(crate::access_settings::AccessAction),
+    SetLayout(DesktopLayout),
     /// `None` follows the system.
     SetLanguage(Option<niwoe_i18n::Language>),
     SetInput(crate::input_settings::InputChange),
@@ -345,6 +347,8 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "language-en" => Some(WidgetAction::SetLanguage(Some(
             niwoe_i18n::Language::English,
         ))),
+        "layout-floating" => Some(WidgetAction::SetLayout(DesktopLayout::Floating)),
+        "layout-compact" => Some(WidgetAction::SetLayout(DesktopLayout::Compact)),
         id if id.starts_with("access-") => {
             crate::access_settings::action_for_id(id).map(WidgetAction::Access)
         }

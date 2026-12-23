@@ -69,6 +69,7 @@ fn bar(
                 hub: open,
                 ..OpenButtons::default()
             },
+            tasks: &[],
         },
         theme,
         &|_| state,

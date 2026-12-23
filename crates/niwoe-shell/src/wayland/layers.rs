@@ -12,7 +12,7 @@ use smithay_client_toolkit::{
 use wayland_client::{protocol::wl_output::WlOutput, QueueHandle};
 
 use crate::{
-    CALENDAR_POPUP_HEIGHT, CALENDAR_POPUP_WIDTH, LAUNCHER_HEIGHT, LAUNCHER_WIDTH,
+    bar_place, CALENDAR_POPUP_HEIGHT, CALENDAR_POPUP_WIDTH, LAUNCHER_HEIGHT, LAUNCHER_WIDTH,
     NETWORK_POPUP_HEIGHT, NETWORK_POPUP_RIGHT_MARGIN, NETWORK_POPUP_WIDTH, WORKSPACE_POPUP_HEIGHT,
     WORKSPACE_POPUP_LEFT_MARGIN, WORKSPACE_POPUP_WIDTH,
 };
@@ -172,17 +172,17 @@ pub(crate) fn create_panel(
         Some("niwoe-panel"),
         Some(output),
     ));
-    panel.set_anchor(Anchor::TOP | Anchor::LEFT | Anchor::RIGHT);
-    size_panel(&panel);
+    place_panel(&panel);
     panel.set_keyboard_interactivity(KeyboardInteractivity::None);
     panel
 }
 
-/// The bar's height and the strip it keeps free of windows.
-pub(crate) fn size_panel(panel: &ZoomedLayer) {
-    panel.set_size(0, crate::PANEL_SURFACE_HEIGHT);
-    // Windows start below the islands; the shadow strip under them stays free.
-    panel.set_exclusive_zone(niwoe_tokens::Panel::DEFAULT.window_reservation() as i32);
+/// The bar's edge, its height and the strip it keeps free of windows.
+pub(crate) fn place_panel(panel: &ZoomedLayer) {
+    panel.set_anchor(bar_place::anchor());
+    panel.set_size(0, bar_place::surface_height());
+    // Windows start at the bar; the floating one's shadow strip stays free.
+    panel.set_exclusive_zone(bar_place::reservation() as i32);
 }
 
 fn create_launcher(
@@ -222,9 +222,7 @@ fn create_calendar(
         Some("niwoe-calendar-popup"),
         output,
     ));
-    calendar_layer.set_anchor(Anchor::TOP);
-    let calendar_right = 0;
-    calendar_layer.set_margin(crate::PANEL_POPUP_TOP_MARGIN, calendar_right, 0, 0);
+    bar_place::popup(&calendar_layer, bar_place::at_clock());
     calendar_layer.set_size(
         crate::popup_surface_w(CALENDAR_POPUP_WIDTH),
         crate::popup_surface_h(CALENDAR_POPUP_HEIGHT),
@@ -248,9 +246,10 @@ fn create_workspace(
         Some("niwoe-workspace-popup"),
         output,
     ));
-    workspace_layer.set_anchor(Anchor::TOP | Anchor::LEFT);
-    let workspace_left = WORKSPACE_POPUP_LEFT_MARGIN;
-    workspace_layer.set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, workspace_left);
+    bar_place::popup(
+        &workspace_layer,
+        bar_place::Along::Left(WORKSPACE_POPUP_LEFT_MARGIN),
+    );
     workspace_layer.set_size(
         crate::popup_surface_w(WORKSPACE_POPUP_WIDTH),
         crate::popup_surface_h(WORKSPACE_POPUP_HEIGHT),
@@ -274,12 +273,9 @@ fn create_network(
         Some("niwoe-network-popup"),
         output,
     ));
-    network_layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
-    network_layer.set_margin(
-        crate::PANEL_POPUP_TOP_MARGIN,
-        NETWORK_POPUP_RIGHT_MARGIN,
-        0,
-        0,
+    bar_place::popup(
+        &network_layer,
+        bar_place::Along::Right(NETWORK_POPUP_RIGHT_MARGIN),
     );
     network_layer.set_size(
         crate::popup_surface_w(NETWORK_POPUP_WIDTH),

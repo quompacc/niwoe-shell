@@ -61,6 +61,7 @@ impl NiwoeShell {
         crate::wayland::init::assets::warm_common(&mut self.icon_cache, &self.bar.pinned_apps);
         crate::panel_view::warm_status_notifier_icons(&mut self.icon_cache, &self.tray.items);
         self.warm_workspace_icons();
+        self.warm_task_icons();
         self.reload_launcher_icons();
     }
 

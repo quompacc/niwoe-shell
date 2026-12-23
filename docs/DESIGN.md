@@ -240,6 +240,28 @@ die Glas-Regel gilt aber nur für kitty.
   Statusmenü und leuchtet dann selbst. Jedes offene Fenster der Leiste
   schließt mit Esc.
 
+## Aufbau „Kompakt“
+
+Wahl auf der Seite „Aufbau“ neben dem Standard „Schwebend“. Der Platz gehört
+den Fenstern, nichts schwebt außer Karten und freien Fenstern.
+
+- Leiste unten, 44 px, von Rand zu Rand, ohne Rundung und Schatten, oben eine
+  feine Kante. Maße: `niwoe-tokens::Taskbar`. Jeder Knopf füllt die ganze
+  Höhe, damit auch die Ecken des Bildschirms treffen.
+- Links Hub und Programme, rechts Arbeitsbereiche, Status und die Uhr in
+  zwei Zeilen. Programme nur als Symbol: erst die angehefteten, dann die
+  übrigen offenen, ein Knopf je Programm.
+- Strich unter dem Symbol: keiner = zu, Punkt = auf einem anderen
+  Arbeitsbereich, kurz = offen, zwei = mehrere Fenster, volle Breite im
+  Akzent = aktiv. Fehlt Platz, gehen zuerst geschlossene Programme in „+N“.
+- Linksklick startet oder holt nach vorn und geht durch die Fenster,
+  Mittelklick öffnet ein neues, Rechtsklick zeigt Fenster, Anheften und
+  Schließen.
+- Fenster ohne Abstand, Rundung und Schatten; ihre Kante liegt innen, 1 px,
+  im Akzent beim aktiven. Freie Fenster behalten den Schatten.
+- Menüs, Hub und Meldungen sitzen 8 px über der Leiste an ihrem Knopf.
+  Wo etwas hängt, entscheidet nur `bar_place.rs`.
+
 ## Benachrichtigungen
 
 Abgenommen am 18.12.2026 (Vergleichsseite, Runde 3).

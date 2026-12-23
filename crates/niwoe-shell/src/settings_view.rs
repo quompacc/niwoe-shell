@@ -30,6 +30,7 @@ use niwoe_config::{ThemeConfig, WallpaperEntry, WallpaperMode};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum SettingsCategory {
     Theme,
+    Layout,
     Accessibility,
     #[default]
     Cursor,
@@ -55,6 +56,7 @@ impl SettingsCategory {
         SettingsCategory::Theme,
         SettingsCategory::Wallpaper,
         SettingsCategory::Cursor,
+        SettingsCategory::Layout,
         SettingsCategory::Accessibility,
     ];
 
@@ -89,6 +91,7 @@ impl SettingsCategory {
         match self {
             SettingsCategory::Theme => t!("Appearance"),
             SettingsCategory::Cursor => t!("Mouse pointer"),
+            SettingsCategory::Layout => t!("Layout"),
             SettingsCategory::Accessibility => t!("Accessibility"),
             SettingsCategory::Display => t!("Displays"),
             SettingsCategory::Wallpaper => t!("Background"),
@@ -112,6 +115,7 @@ impl SettingsCategory {
         match self {
             SettingsCategory::Theme => "settings-cat-theme",
             SettingsCategory::Cursor => "settings-cat-cursor",
+            SettingsCategory::Layout => "settings-cat-layout",
             SettingsCategory::Accessibility => "settings-cat-accessibility",
             SettingsCategory::Display => "settings-cat-display",
             SettingsCategory::Wallpaper => "settings-cat-wallpaper",
@@ -461,7 +465,7 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = categories.iter().copied().collect();
 
-        assert_eq!(categories.len(), 17);
+        assert_eq!(categories.len(), 18);
         assert!(categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));

@@ -4,13 +4,59 @@
 //! the same layer surface. One value says which of them is up, so opening
 //! one replaces the other and a reset is a single assignment.
 
-use crate::status_notifier::{DbusMenuEntry, StatusNotifierMenuState};
+use crate::bar_place::Along;
+use crate::panel::PinnedApp;
+use crate::status_notifier::DbusMenuEntry;
 
-/// A tray item's menu as shown on the shared layer.
+/// Whose menu it is and what its entries do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum MenuOf {
+    /// A tray item's: the entry goes to its program.
+    Tray { service: String, menu_path: String },
+    /// A program's in the taskbar, by the entry's id.
+    Task(Vec<TaskChoice>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TaskChoice {
+    Focus(String),
+    Start(PinnedApp),
+    Pin(PinnedApp),
+    /// The place among the pinned programs.
+    Unpin(usize),
+    Close(Vec<String>),
+}
+
+/// The menu of a tray item or of a program in the taskbar, as shown on the
+/// shared layer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TrayMenu {
-    pub(crate) state: StatusNotifierMenuState,
+    pub(crate) of: MenuOf,
+    pub(crate) title: String,
     pub(crate) entries: Vec<DbusMenuEntry>,
+    pub(crate) along: Along,
+    /// The entry under the pointer.
+    pub(crate) hovered: Option<i32>,
+}
+
+impl TrayMenu {
+    /// Move the highlight to the next or previous entry that can be chosen.
+    pub(crate) fn step(&mut self, down: bool) {
+        let ids: Vec<i32> = self
+            .entries
+            .iter()
+            .filter(|entry| entry.enabled && !entry.separator)
+            .map(|entry| entry.id)
+            .collect();
+        let now = ids.iter().position(|id| Some(*id) == self.hovered);
+        let next = match (now, down) {
+            (None, true) => 0,
+            (None, false) => ids.len().saturating_sub(1),
+            (Some(at), true) => (at + 1) % ids.len(),
+            (Some(at), false) => (at + ids.len() - 1) % ids.len(),
+        };
+        self.hovered = ids.get(next).copied();
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -21,7 +67,7 @@ pub(crate) enum SharedPopup {
     Network,
     /// The display-only audio popup of the status button.
     Audio,
-    /// A tray item's D-Bus menu.
+    /// A tray item's D-Bus menu, or a program's in the taskbar.
     StatusNotifierMenu(Box<TrayMenu>),
     /// The volume OSD above the bottom edge.
     VolumeOsd,

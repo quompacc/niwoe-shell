@@ -143,6 +143,7 @@ fn layout_panel(
             dnd: false,
             restart_pending: false,
             open: OpenButtons::default(),
+            tasks: &[],
         },
         theme,
     );
@@ -223,6 +224,7 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
             dnd: false,
             restart_pending: false,
             open: OpenButtons::default(),
+            tasks: &[],
         },
         &theme,
         &|_| WidgetState::Idle,
@@ -522,6 +524,7 @@ pub(super) fn render_bar(
             dnd: false,
             restart_pending,
             open,
+            tasks: &[],
         },
         &niwoe_config::ThemeConfig::default(),
         &|_| state,

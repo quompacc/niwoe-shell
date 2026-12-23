@@ -1,0 +1,183 @@
+//! The programs in the taskbar of the compact layout: the pinned ones in
+//! their order, then every other program with a window on the workspace
+//! shown. One symbol per program, however many windows it has.
+
+use std::path::Path;
+
+use crate::launcher::DesktopApp;
+use crate::panel::PinnedApp;
+use crate::wayland::WindowInfo;
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct TaskWindow {
+    pub(crate) id: String,
+    pub(crate) title: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct Task {
+    pub(crate) name: String,
+    pub(crate) icon: Option<String>,
+    /// Its place among the pinned programs.
+    pub(crate) pin: Option<usize>,
+    /// How to start it; `None` for a window whose program is unknown.
+    pub(crate) launch: Option<PinnedApp>,
+    /// Its windows on the workspace shown.
+    pub(crate) here: Vec<TaskWindow>,
+    /// Its windows on other workspaces; only a pinned program lists them.
+    pub(crate) elsewhere: Vec<TaskWindow>,
+    /// The window of `here` that has the focus.
+    pub(crate) active: Option<usize>,
+}
+
+/// What a click on a task does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TaskClick {
+    Start,
+    Focus(String),
+    Nothing,
+}
+
+impl Task {
+    fn new(name: String, icon: Option<String>, launch: Option<PinnedApp>) -> Self {
+        Self {
+            name,
+            icon,
+            pin: None,
+            launch,
+            here: Vec::new(),
+            elsewhere: Vec::new(),
+            active: None,
+        }
+    }
+
+    /// Every window, those on the workspace shown first.
+    pub(crate) fn windows(&self) -> impl Iterator<Item = &TaskWindow> + Clone {
+        self.here.iter().chain(&self.elsewhere)
+    }
+
+    /// Bring its window to the front, or the next one when one of several
+    /// has the focus already; start it when there is none.
+    pub(crate) fn click(&self) -> TaskClick {
+        let next = match self.active {
+            Some(_) if self.windows().count() == 1 => return TaskClick::Nothing,
+            Some(active) => self.windows().cycle().nth(active + 1),
+            None => self.windows().next(),
+        };
+        next.map_or(TaskClick::Start, |window| {
+            TaskClick::Focus(window.id.clone())
+        })
+    }
+}
+
+/// The view of one monitor the tasks are listed for.
+#[derive(Clone, Copy)]
+pub(crate) struct Shown<'a> {
+    pub(crate) output: &'a str,
+    pub(crate) workspace: u8,
+    pub(crate) focused: Option<&'a str>,
+}
+
+impl Shown<'_> {
+    fn has(self, window: &WindowInfo) -> bool {
+        window.workspace == self.workspace
+            && window.output.as_deref().unwrap_or_default() == self.output
+    }
+}
+
+pub(crate) fn list(
+    pinned: &[PinnedApp],
+    windows: &[WindowInfo],
+    apps: &[DesktopApp],
+    shown: Shown<'_>,
+) -> Vec<Task> {
+    let mut tasks: Vec<Task> = pinned
+        .iter()
+        .enumerate()
+        .map(|(index, pin)| Task {
+            pin: Some(index),
+            ..Task::new(pin.label.clone(), pin.icon_name.clone(), Some(pin.clone()))
+        })
+        .collect();
+    for window in windows {
+        let app = window
+            .app_id
+            .as_deref()
+            .and_then(|id| crate::hub_state::window_app(id, apps));
+        let here = shown.has(window);
+        let found = tasks.iter().position(|task| match &task.launch {
+            Some(launch) => match app {
+                Some(app) => same_program(launch, &app.program, &app.args),
+                None => names_window(launch, window.app_id.as_deref()),
+            },
+            None => window.app_id.is_some() && task.icon == window.app_id,
+        });
+        let index = match found {
+            Some(index) => index,
+            None if here => {
+                tasks.push(task_of(window, app));
+                tasks.len() - 1
+            }
+            None => continue,
+        };
+        let task = &mut tasks[index];
+        let entry = TaskWindow {
+            id: window.id.clone(),
+            title: window.title.clone(),
+        };
+        if here {
+            if shown.focused == Some(window.id.as_str()) {
+                task.active = Some(task.here.len());
+            }
+            task.here.push(entry);
+        } else if task.pin.is_some() {
+            task.elsewhere.push(entry);
+        }
+    }
+    tasks
+}
+
+/// A program that is not pinned, from its first window.
+fn task_of(window: &WindowInfo, app: Option<&DesktopApp>) -> Task {
+    let Some(app) = app else {
+        let name = crate::hub_state::window_name(window, &[]);
+        return Task::new(name, window.app_id.clone(), None);
+    };
+    Task::new(
+        app.name.clone(),
+        app.icon_name.clone().or_else(|| window.app_id.clone()),
+        Some(PinnedApp {
+            label: app.name.clone(),
+            program: app.program.clone(),
+            args: app.args.clone(),
+            terminal: app.terminal,
+            icon_name: app.icon_name.clone(),
+        }),
+    )
+}
+
+fn base(program: &str) -> &str {
+    Path::new(program)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or(program)
+}
+
+/// Programs from Flathub all start with `flatpak`: there the rest counts.
+fn same_program(pin: &PinnedApp, program: &str, args: &[String]) -> bool {
+    base(&pin.program) == base(program) && (base(program) != "flatpak" || pin.args == args)
+}
+
+/// A window without a desktop entry belongs to a pinned program of its name.
+fn names_window(pin: &PinnedApp, app_id: Option<&str>) -> bool {
+    let program = base(&pin.program);
+    app_id.is_some_and(|id| {
+        let last = id.rsplit('.').next().unwrap_or(id);
+        !program.is_empty()
+            && (id.eq_ignore_ascii_case(program) || last.eq_ignore_ascii_case(program))
+    })
+}
+
+#[cfg(test)]
+#[path = "tasks_tests.rs"]
+mod tests;

@@ -27,10 +27,20 @@ macro_rules! handle_panel_and_popups_pointer {
                     .iter()
                     .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
                     .map(|zone| zone.action.clone());
-                if let Some(crate::wayland::ClickAction::ActivateStatusNotifierItem(idx)) = action {
-                    $shell.handle_status_notifier_context_menu(idx);
+                match action {
+                    Some(crate::wayland::ClickAction::ActivateStatusNotifierItem(idx)) => {
+                        $shell.handle_status_notifier_context_menu(idx);
+                    }
+                    Some(crate::wayland::ClickAction::Task(idx)) => {
+                        $shell.open_task_menu($qh, idx);
+                    }
+                    _ => {}
                 }
             }
+        }
+
+        if $shell.seat.pointer_surface == SurfaceKind::NetworkPopup {
+            $shell.hover_bar_menu($qh, $event);
         }
 
         // Volume OSD: its slider is draggable. Press jumps to the position and
@@ -119,8 +129,14 @@ macro_rules! handle_panel_and_popups_pointer {
                     .iter()
                     .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
                     .map(|zone| zone.action.clone());
-                if let Some(crate::wayland::ClickAction::ActivateStatusNotifierItem(idx)) = action {
-                    $shell.handle_status_notifier_secondary_activate(idx);
+                match action {
+                    Some(crate::wayland::ClickAction::ActivateStatusNotifierItem(idx)) => {
+                        $shell.handle_status_notifier_secondary_activate(idx);
+                    }
+                    Some(crate::wayland::ClickAction::Task(idx)) => {
+                        $shell.start_another($qh, idx);
+                    }
+                    _ => {}
                 }
             }
         }
@@ -177,11 +193,7 @@ macro_rules! handle_panel_and_popups_pointer {
                         let card_h = $shell.tray.menu_height.saturating_sub(pad2);
                         let hit = status_notifier_popup::hit_item(&menu.entries, card_h, px, py);
                         if let Some(item_id) = hit {
-                            crate::status_notifier::activate_menu_item(
-                                menu.state.service.clone(),
-                                menu.state.menu_path.clone(),
-                                item_id,
-                            );
+                            $shell.choose_menu_entry($qh, item_id);
                             Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)
                         } else {
                             let card_w = $shell.tray.menu_width.saturating_sub(pad2);

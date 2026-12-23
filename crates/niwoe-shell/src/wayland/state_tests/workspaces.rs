@@ -1,13 +1,15 @@
 #[test]
-fn panel_global_activation_point_uses_top_panel_y() {
+fn panel_global_activation_point_follows_the_bar() {
     assert_eq!(
-        panel_global_activation_point((938.2, 20.7), Some(800)),
+        panel_global_activation_point((938.2, 20.7), 800),
         crate::status_notifier::ActivationPoint { x: 938, y: 21 }
     );
-    assert_eq!(
-        panel_global_activation_point((938.2, 20.7), None),
-        crate::status_notifier::ActivationPoint { x: 938, y: 21 }
-    );
+    crate::bar_place::with_layout(niwoe_config::DesktopLayout::Compact, || {
+        assert_eq!(
+            panel_global_activation_point((938.2, 20.7), 800),
+            crate::status_notifier::ActivationPoint { x: 938, y: 777 }
+        );
+    });
 }
 
 

@@ -80,8 +80,8 @@ fn the_default_wallpapers_keep_everything_readable() {
                 p.background,
             );
             let rows = Panel::DEFAULT.window_reservation();
-            let bar = niwoe_wallpaper::backdrop_of(&frame, rows);
-            let cards = niwoe_wallpaper::backdrop_of(&frame, h);
+            let bar = niwoe_wallpaper::backdrop_of(&frame, 0..rows);
+            let cards = niwoe_wallpaper::backdrop_of(&frame, 0..h);
             for (what, backdrop) in [("bar", bar), ("cards", cards)] {
                 let alpha = glass_alpha(p, backdrop);
                 let (d, b) = levels(backdrop);

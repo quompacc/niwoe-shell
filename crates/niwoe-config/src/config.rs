@@ -9,7 +9,7 @@ use serde::Deserialize;
 use crate::{
     output::{OutputEntry, OutputToml},
     theme::{Wallpaper, WallpaperMode},
-    Access,
+    Access, DesktopLayout,
 };
 use tracing::{info, warn};
 
@@ -29,6 +29,7 @@ pub struct GeneralConfig {
     pub language: Option<String>,
     /// High contrast and larger text.
     pub access: Access,
+    pub layout: DesktopLayout,
 }
 
 impl Default for GeneralConfig {
@@ -41,6 +42,7 @@ impl Default for GeneralConfig {
             clipboard_history: true,
             language: None,
             access: Access::default(),
+            layout: DesktopLayout::default(),
         }
     }
 }
@@ -86,12 +88,15 @@ impl Default for WallpaperConfig {
 pub struct PinnedAppConfig {
     pub label: String,
     pub program: String,
+    /// What follows the program, as for one from Flathub.
+    pub args: Vec<String>,
     pub icon: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct PanelConfig {
-    pub pinned: Vec<PinnedAppConfig>,
+    /// `None` until the user pins or unpins something: NIWOE's own.
+    pub pinned: Option<Vec<PinnedAppConfig>>,
 }
 
 /// A wallpaper entry returned by scan_wallpaper_dirs.
@@ -162,6 +167,7 @@ impl NiwoeConfig {
                     high_contrast: toml.general.high_contrast,
                     text_percent: Access::known_text_size(toml.general.text_size),
                 },
+                layout: DesktopLayout::from_key(&toml.general.layout),
             },
             cursor: toml.cursor.map(|cursor| CursorConfig {
                 theme: cursor.theme,
@@ -179,16 +185,16 @@ impl NiwoeConfig {
                 .map(|(name, raw)| raw.into_entry(name))
                 .collect::<Result<Vec<_>, String>>()?,
             panel: PanelConfig {
-                pinned: toml
-                    .panel
-                    .pinned
-                    .into_iter()
-                    .map(|app| PinnedAppConfig {
-                        label: app.label,
-                        program: app.program,
-                        icon: app.icon,
-                    })
-                    .collect(),
+                pinned: toml.panel.pinned.map(|apps| {
+                    apps.into_iter()
+                        .map(|app| PinnedAppConfig {
+                            label: app.label,
+                            program: app.program,
+                            args: app.args,
+                            icon: app.icon,
+                        })
+                        .collect()
+                }),
             },
         })
     }
@@ -255,13 +261,15 @@ struct PinnedAppToml {
     label: String,
     program: String,
     #[serde(default)]
+    args: Vec<String>,
+    #[serde(default)]
     icon: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct PanelToml {
-    pinned: Vec<PinnedAppToml>,
+    pinned: Option<Vec<PinnedAppToml>>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -288,6 +296,7 @@ struct GeneralToml {
     language: Option<String>,
     high_contrast: bool,
     text_size: u32,
+    layout: String,
 }
 
 impl Default for GeneralToml {
@@ -301,6 +310,7 @@ impl Default for GeneralToml {
             language: None,
             high_contrast: false,
             text_size: Access::default().text_percent,
+            layout: DesktopLayout::default().key().to_string(),
         }
     }
 }

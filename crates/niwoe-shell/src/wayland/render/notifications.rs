@@ -20,13 +20,14 @@ impl NiwoeShell {
         let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
         {
             let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
-            let title = menu.state.title.as_str();
+            let title = menu.title.as_str();
             status_notifier_popup::draw_status_notifier_menu(
                 &mut painter,
                 &self.font,
                 &self.theme,
                 title,
                 &menu.entries,
+                menu.hovered,
                 card_h,
             );
         }
@@ -119,6 +120,11 @@ impl NiwoeShell {
                 warn!("notification buffer attach failed: {}", err);
                 return;
             }
+            let end = cards.iter().map(|r| r.y + r.h).max().unwrap_or(height as i32);
+            crate::bar_place::notifications(
+                &self.surfaces.notification.layer,
+                height as i32 - end,
+            );
             self.surfaces.notification.show(width, height);
             self.surfaces.notification.layer.commit();
             self.notifications.mapped = true;
@@ -153,14 +159,7 @@ impl NiwoeShell {
 pub(crate) fn configure_notification_layer(
     layer: &crate::wayland::zoomed_layer::ZoomedLayer,
 ) {
-    use smithay_client_toolkit::shell::wlr_layer::Anchor;
-    layer.set_anchor(Anchor::TOP | Anchor::RIGHT);
-    layer.set_margin(
-        crate::NOTIFICATION_TOP_MARGIN,
-        crate::NOTIFICATION_RIGHT_MARGIN,
-        0,
-        0,
-    );
+    crate::bar_place::notifications(layer, 0);
     layer.set_size(crate::NOTIFICATION_WIDTH, crate::NOTIFICATION_HEIGHT);
     layer.set_exclusive_zone(0);
 }

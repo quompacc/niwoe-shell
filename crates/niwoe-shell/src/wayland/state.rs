@@ -14,11 +14,11 @@ use super::{time, types::WindowInfo, ClickAction, CommitReason, NiwoeShell, Popu
 
 fn panel_global_activation_point(
     pointer_position: (f64, f64),
-    _output_height: Option<i32>,
+    output_height: i32,
 ) -> status_notifier::ActivationPoint {
     status_notifier::ActivationPoint {
         x: pointer_position.0.round() as i32,
-        y: pointer_position.1.round() as i32,
+        y: pointer_position.1.round() as i32 + crate::bar_place::surface_top(output_height),
     }
 }
 
@@ -140,6 +140,7 @@ include!("state/notifications.rs");
 include!("state/settings_refresh.rs");
 include!("state/focused_title.rs");
 mod access;
+mod tasks;
 include!("state/launcher_workers.rs");
 include!("state/popups.rs");
 include!("state/audio_and_network_popups.rs");

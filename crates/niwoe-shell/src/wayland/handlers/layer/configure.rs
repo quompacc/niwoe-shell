@@ -123,11 +123,7 @@ impl NiwoeShell {
             surface_w,
             surface_h
         );
-        self.surfaces.calendar.layer.set_anchor(Anchor::TOP);
-        self.surfaces
-            .calendar
-            .layer
-            .set_margin(crate::PANEL_POPUP_TOP_MARGIN, 0, 0, 0);
+        crate::bar_place::popup(&self.surfaces.calendar.layer, crate::bar_place::at_clock());
         self.surfaces.calendar.layer.set_exclusive_zone(0);
         self.surfaces.calendar.layer.set_size(surface_w, surface_h);
         self.surfaces.calendar.configured = true;
@@ -149,15 +145,9 @@ impl NiwoeShell {
             surface_w,
             surface_h
         );
-        self.surfaces
-            .workspace
-            .layer
-            .set_anchor(Anchor::TOP | Anchor::LEFT);
-        self.surfaces.workspace.layer.set_margin(
-            crate::PANEL_POPUP_TOP_MARGIN,
-            0,
-            0,
-            self.workspace_popup_left_margin(),
+        crate::bar_place::popup(
+            &self.surfaces.workspace.layer,
+            crate::bar_place::Along::Left(self.workspace_popup_left_margin()),
         );
         self.surfaces.workspace.layer.set_exclusive_zone(0);
         self.surfaces.workspace.layer.set_size(surface_w, surface_h);
@@ -227,16 +217,9 @@ impl NiwoeShell {
             self.tray.menu_width,
             self.tray.menu_height
         );
-        self.surfaces
-            .network
-            .layer
-            .set_anchor(Anchor::TOP | Anchor::RIGHT);
-        self.surfaces.network.layer.set_margin(
-            crate::PANEL_POPUP_TOP_MARGIN,
-            SNI_MENU_RIGHT_MARGIN,
-            0,
-            0,
-        );
+        if let Some(menu) = self.shared_popup.status_notifier_menu() {
+            crate::bar_place::popup(&self.surfaces.network.layer, menu.along);
+        }
         self.surfaces.network.layer.set_exclusive_zone(0);
         // Both already include the shadow pad (open path).
         self.surfaces
@@ -274,15 +257,9 @@ impl NiwoeShell {
             AUDIO_POPUP_WIDTH,
             AUDIO_POPUP_HEIGHT
         );
-        self.surfaces
-            .network
-            .layer
-            .set_anchor(Anchor::TOP | Anchor::RIGHT);
-        self.surfaces.network.layer.set_margin(
-            crate::PANEL_POPUP_TOP_MARGIN,
-            AUDIO_POPUP_RIGHT_MARGIN,
-            0,
-            0,
+        crate::bar_place::popup(
+            &self.surfaces.network.layer,
+            crate::bar_place::Along::Right(AUDIO_POPUP_RIGHT_MARGIN),
         );
         self.surfaces.network.layer.set_exclusive_zone(0);
         self.surfaces.network.layer.set_size(
@@ -304,15 +281,9 @@ impl NiwoeShell {
             NETWORK_POPUP_WIDTH,
             NETWORK_POPUP_HEIGHT
         );
-        self.surfaces
-            .network
-            .layer
-            .set_anchor(Anchor::TOP | Anchor::RIGHT);
-        self.surfaces.network.layer.set_margin(
-            crate::PANEL_POPUP_TOP_MARGIN,
-            NETWORK_POPUP_RIGHT_MARGIN,
-            0,
-            0,
+        crate::bar_place::popup(
+            &self.surfaces.network.layer,
+            crate::bar_place::Along::Right(NETWORK_POPUP_RIGHT_MARGIN),
         );
         self.surfaces.network.layer.set_exclusive_zone(0);
         self.surfaces.network.layer.set_size(

@@ -74,16 +74,7 @@ impl NiwoeShell {
         self.audio.snapshot = crate::audio::AudioSnapshot::poll();
         self.place_popup(Popup::Shared);
         self.shared_popup = SharedPopup::Audio;
-        self.surfaces
-            .network
-            .layer
-            .set_anchor(Anchor::TOP | Anchor::RIGHT);
-        self.surfaces.network.layer.set_margin(
-            crate::PANEL_POPUP_TOP_MARGIN,
-            crate::AUDIO_POPUP_RIGHT_MARGIN,
-            0,
-            0,
-        );
+        crate::bar_place::popup(&self.surfaces.network.layer, crate::bar_place::Along::Right(crate::AUDIO_POPUP_RIGHT_MARGIN));
         self.surfaces.network.layer.set_exclusive_zone(0);
         self.surfaces.network.layer.set_size(
             crate::popup_surface_w(crate::AUDIO_POPUP_WIDTH),
@@ -220,6 +211,24 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         menu_state: status_notifier::StatusNotifierMenuState,
     ) {
+        let entries = menu_state.menu.display_entries();
+        self.open_bar_menu(
+            qh,
+            TrayMenu {
+                of: super::shared_popup::MenuOf::Tray {
+                    service: menu_state.service,
+                    menu_path: menu_state.menu_path,
+                },
+                title: menu_state.title,
+                entries,
+                along: crate::bar_place::Along::Right(crate::SNI_MENU_RIGHT_MARGIN),
+                hovered: None,
+            },
+        );
+    }
+
+    /// Show a menu of the bar on the shared layer.
+    fn open_bar_menu(&mut self, qh: &QueueHandle<Self>, menu: TrayMenu) {
         if self.launcher.state.open {
             self.launcher.state.close();
             self.surfaces
@@ -241,24 +250,11 @@ impl NiwoeShell {
         }
 
         self.place_popup(Popup::Shared);
-        let entries = menu_state.menu.display_entries();
-        let height = status_notifier_popup::menu_height(entries.len());
+        let height = status_notifier_popup::menu_height(menu.entries.len());
         self.tray.menu_width = crate::popup_surface_w(status_notifier_popup::SNI_MENU_WIDTH);
         self.tray.menu_height = crate::popup_surface_h(height);
-        self.shared_popup = SharedPopup::StatusNotifierMenu(Box::new(TrayMenu {
-            state: menu_state,
-            entries,
-        }));
-        self.surfaces
-            .network
-            .layer
-            .set_anchor(Anchor::TOP | Anchor::RIGHT);
-        self.surfaces.network.layer.set_margin(
-            crate::PANEL_POPUP_TOP_MARGIN,
-            crate::SNI_MENU_RIGHT_MARGIN,
-            0,
-            0,
-        );
+        crate::bar_place::popup(&self.surfaces.network.layer, menu.along);
+        self.shared_popup = SharedPopup::StatusNotifierMenu(Box::new(menu));
         self.surfaces.network.layer.set_exclusive_zone(0);
         self.surfaces
             .network

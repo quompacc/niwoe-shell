@@ -1,5 +1,7 @@
 mod access;
+mod desktop_layout;
 pub use access::Access;
+pub use desktop_layout::DesktopLayout;
 pub use niwoe_sys::atomic_file;
 pub mod config;
 pub mod environment;

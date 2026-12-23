@@ -156,10 +156,16 @@ fn screen_size(
     desktop: &super::layer_slot::LayerSlot<crate::surface_memory::SurfaceMemory>,
 ) -> crate::wallpaper_render::Size {
     let scale = desktop.drawing_scale();
+    let height = scale.len(desktop.height);
+    let bar = scale.len(crate::bar_place::reservation());
     crate::wallpaper_render::Size {
         width: scale.len(desktop.width),
-        height: scale.len(desktop.height),
-        bar_height: scale.len(niwoe_tokens::Panel::DEFAULT.window_reservation()),
+        height,
+        bar: if crate::bar_place::compact() {
+            (height.saturating_sub(bar), height)
+        } else {
+            (0, bar)
+        },
         scale,
     }
 }

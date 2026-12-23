@@ -14,10 +14,12 @@ impl NiwoeShell {
     /// act on an application that is gone.
     pub(crate) fn close_orphaned_status_notifier_menu(&mut self) {
         let orphaned = self.shared_popup.status_notifier_menu().is_some_and(|menu| {
-            !self
-                .tray.items
-                .iter()
-                .any(|item| item.service == menu.state.service)
+            match &menu.of {
+                super::shared_popup::MenuOf::Tray { service, .. } => {
+                    !self.tray.items.iter().any(|item| item.service == *service)
+                }
+                super::shared_popup::MenuOf::Task(_) => false,
+            }
         });
         if orphaned {
             self.close_status_notifier_menu(CommitReason::UnknownOther);
@@ -103,6 +105,7 @@ impl NiwoeShell {
             .map(|a| niwoe_config::PinnedAppConfig {
                 label: a.label.clone(),
                 program: a.program.clone(),
+                args: a.args.clone(),
                 icon: a.icon_name.clone(),
             })
             .collect();
@@ -265,6 +268,7 @@ impl NiwoeShell {
             &self.tray.items,
         );
         self.warm_workspace_icons();
+        self.warm_task_icons();
         self.launcher.icons_warmed = false;
         niwoe_config::NiwoeConfig::save_theme(&name);
         crate::theme_export::export_theme(&self.theme, self.cursor());

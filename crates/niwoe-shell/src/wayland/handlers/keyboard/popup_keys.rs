@@ -1,4 +1,5 @@
 use super::*;
+use crate::wayland::shared_popup::SharedPopup;
 
 impl NiwoeShell {
     /// Keys for the Wi-Fi password modal, which grabs the keyboard: Enter
@@ -49,7 +50,35 @@ impl NiwoeShell {
             self.draw_panel(qh, RepaintReason::Keyboard);
             return true;
         }
+        if self.shared_popup.is_status_notifier_menu() {
+            self.bar_menu_key(qh, keysym);
+            return true;
+        }
         false
+    }
+
+    /// The menu of a tray item or a program: arrows, Enter, Escape.
+    fn bar_menu_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
+        let SharedPopup::StatusNotifierMenu(menu) = &mut self.shared_popup else {
+            return;
+        };
+        let chosen = menu.hovered;
+        match keysym {
+            Keysym::Up | Keysym::Down => {
+                menu.step(keysym == Keysym::Down);
+                self.draw_status_notifier_menu(qh, RepaintReason::Keyboard);
+            }
+            Keysym::Return | Keysym::KP_Enter => {
+                if let Some(entry) = chosen {
+                    self.choose_menu_entry(qh, entry);
+                    self.close_status_notifier_menu(CommitReason::Input);
+                }
+            }
+            Keysym::Escape => {
+                self.close_status_notifier_menu(CommitReason::Input);
+            }
+            _ => {}
+        }
     }
 
     /// Tab walks the deck in reading order, the arrows move the focus to

@@ -163,6 +163,13 @@ impl NiwoeConfig {
         });
     }
 
+    /// Write (or update) the `layout` key in the [general] section.
+    pub fn save_layout(layout: crate::DesktopLayout) {
+        Self::rewrite_config("layout", |raw| {
+            set_general_key_in_toml(raw, "layout", &format!("{:?}", layout.key()))
+        });
+    }
+
     /// Write (or update) the `language` key in the [general] section; `""`
     /// follows the system's locale.
     pub fn save_language(code: Option<&'static str>) {
@@ -218,18 +225,7 @@ impl NiwoeConfig {
         if !out.ends_with('\n') && !out.is_empty() {
             out.push('\n');
         }
-        out.push_str("\n[panel]\npinned = [\n");
-        for app in apps {
-            let icon_part = app
-                .icon
-                .as_deref()
-                .map_or(String::new(), |i| format!(", icon = {:?}", i));
-            out.push_str(&format!(
-                "  {{ label = {:?}, program = {:?}{} }},\n",
-                app.label, app.program, icon_part
-            ));
-        }
-        out.push_str("]\n");
+        out.push_str(&pinned_section(apps));
 
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
@@ -395,6 +391,29 @@ impl NiwoeConfig {
 }
 
 /// Display name of a theme's own wallpaper.
+/// The section `[panel]` with the pinned programs.
+pub(super) fn pinned_section(apps: &[PinnedAppConfig]) -> String {
+    let mut out = String::from("\n[panel]\npinned = [\n");
+    for app in apps {
+        let icon_part = app
+            .icon
+            .as_deref()
+            .map_or(String::new(), |i| format!(", icon = {:?}", i));
+        // Only where there are any: older versions do not know the key.
+        let args_part = if app.args.is_empty() {
+            String::new()
+        } else {
+            format!(", args = {:?}", app.args)
+        };
+        out.push_str(&format!(
+            "  {{ label = {:?}, program = {:?}{args_part}{icon_part} }},\n",
+            app.label, app.program
+        ));
+    }
+    out.push_str("]\n");
+    out
+}
+
 fn theme_wallpaper_name(theme: &str) -> String {
     match theme {
         "dark" => "NIWOE dunkel".to_string(),

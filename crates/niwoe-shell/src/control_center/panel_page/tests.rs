@@ -148,6 +148,7 @@ fn bar_for_preview(width: u32, theme: &niwoe_config::ThemeConfig) -> tiny_skia::
             dnd: false,
             restart_pending: false,
             open: crate::panel_view::OpenButtons::default(),
+            tasks: &[],
         },
         theme,
         &|_| niwoe_ui::WidgetState::Idle,

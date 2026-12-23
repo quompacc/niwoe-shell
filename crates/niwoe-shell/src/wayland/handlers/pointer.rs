@@ -46,6 +46,26 @@ impl PointerHandler for NiwoeShell {
 }
 
 impl NiwoeShell {
+    /// The entry of an open tray or program menu under the pointer.
+    fn hover_bar_menu(&mut self, qh: &QueueHandle<Self>, event: &PointerEvent) {
+        let pad = crate::POPUP_SHADOW_PAD;
+        let height = self.tray.menu_height.saturating_sub(2 * pad as u32);
+        let crate::wayland::shared_popup::SharedPopup::StatusNotifierMenu(menu) =
+            &mut self.shared_popup
+        else {
+            return;
+        };
+        let (x, y) = (
+            event.position.0 - f64::from(pad),
+            event.position.1 - f64::from(pad),
+        );
+        let hovered = status_notifier_popup::hit_item(&menu.entries, height, x, y);
+        if menu.hovered != hovered {
+            menu.hovered = hovered;
+            self.draw_status_notifier_menu(qh, RepaintReason::Pointer);
+        }
+    }
+
     /// The bar's control under the pointer takes its hovered or pressed look.
     fn hover_bar(&mut self, qh: &QueueHandle<Self>, event: &PointerEvent) {
         let Some(input) = translate_pointer_event(&event.kind, event.position) else {
@@ -63,7 +83,7 @@ impl NiwoeShell {
         );
         let size = niwoe_ui::PixelSize {
             width: screen.panel.width,
-            height: crate::PANEL_SURFACE_HEIGHT,
+            height: crate::bar_place::surface_height(),
         };
         let Ok(layout) = niwoe_ui::compute_layout(&*tree, size) else {
             return;

@@ -67,12 +67,13 @@ impl NiwoeShell {
         &self,
         screen: &super::screens::Screen,
         clock: &str,
+        tasks: Vec<crate::tasks::Task>,
     ) -> PanelRenderSignature {
         let view = self.compositor.view(&screen.name);
         let window_entries = self.panel_window_entries(view);
         PanelRenderSignature {
             width: screen.panel.width,
-            height: crate::PANEL_SURFACE_HEIGHT,
+            height: crate::bar_place::surface_height(),
             active_workspace: view.active,
             occupied_state_available: self.compositor.occupied_state_available,
             workspace_window_counts: view.counts,
@@ -117,6 +118,7 @@ impl NiwoeShell {
                 .iter()
                 .map(|p| p.program.clone())
                 .collect(),
+            tasks,
         }
     }
 
@@ -200,11 +202,13 @@ impl NiwoeShell {
             return;
         }
         let _scale = screen.panel.enter();
-        let signature = self.panel_render_signature(screen, clock);
+        let signature = self.panel_render_signature(screen, clock, self.tasks_on(screen));
         self.stats.repaint.record_panel(reason);
         if self.panel_unchanged(index, reason, &signature) {
             return;
         }
+        // Clicks and hover look up what is drawn now.
+        self.screens[index].tasks.clone_from(&signature.tasks);
         let Some(islands) = self.paint_panel(index, reason, clock) else {
             return;
         };
@@ -258,7 +262,7 @@ impl NiwoeShell {
         reason: RepaintReason,
         clock: &str,
     ) -> Option<crate::panel_view::PanelIslands> {
-        let height = crate::PANEL_SURFACE_HEIGHT;
+        let height = crate::bar_place::surface_height();
         let screen = &self.screens[index];
         let width = screen.panel.width;
         let window_entries = self.panel_window_entries(self.compositor.view(&screen.name));
@@ -298,6 +302,7 @@ impl NiwoeShell {
             dnd: self.notifications.center.dnd(),
             restart_pending: self.power.session.restart.is_some(),
             open,
+            tasks: &screen.tasks,
         };
         screen.drawn_open = open;
         Some(crate::panel_view::draw_panel_ui(
@@ -312,7 +317,11 @@ impl NiwoeShell {
 
     /// Blur behind each drawn island of the bar.
     fn set_panel_glass(&mut self, index: usize, islands: &crate::panel_view::PanelIslands) {
-        let radius = niwoe_tokens::Panel::DEFAULT.edge_radius;
+        let radius = if crate::bar_place::compact() {
+            0
+        } else {
+            niwoe_tokens::Panel::DEFAULT.edge_radius
+        };
         self.glass.set(
             &mut self.screens[index].glass,
             islands
@@ -333,7 +342,7 @@ impl NiwoeShell {
     fn present_panel(&mut self, index: usize, reason: RepaintReason) -> bool {
         let panel = &self.screens[index].panel;
         let width = panel.width;
-        let height = crate::PANEL_SURFACE_HEIGHT;
+        let height = crate::bar_place::surface_height();
         let attached = match panel.buffer.as_ref() {
             Some(buf) => buf.attach_to(panel.layer.wl_surface()),
             None => return false,

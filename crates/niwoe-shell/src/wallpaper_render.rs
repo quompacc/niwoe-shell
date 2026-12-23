@@ -16,8 +16,8 @@ use niwoe_wallpaper::{backdrop_of, compose, load, source};
 pub(crate) struct Size {
     pub(crate) width: u32,
     pub(crate) height: u32,
-    /// The strip at the top behind the bar.
-    pub(crate) bar_height: u32,
+    /// The rows behind the bar.
+    pub(crate) bar: (u32, u32),
     pub(crate) scale: niwoe_ui::Scale,
 }
 
@@ -98,8 +98,8 @@ fn render(request: &Request) -> Vec<Frame> {
             size.height,
             request.background,
         );
-        frame.backdrop = backdrop_of(&frame, frame.height);
-        frame.bar_backdrop = backdrop_of(&frame, size.bar_height);
+        frame.backdrop = backdrop_of(&frame, 0..frame.height);
+        frame.bar_backdrop = backdrop_of(&frame, size.bar.0..size.bar.1);
         if request.login && index == 0 {
             crate::login_look::publish(request, &frame);
         }
@@ -151,7 +151,7 @@ mod tests {
                 sizes: vec![Size {
                     width: 1920,
                     height: 1080,
-                    bar_height: niwoe_tokens::Panel::DEFAULT.window_reservation(),
+                    bar: (0, niwoe_tokens::Panel::DEFAULT.window_reservation()),
                     scale: niwoe_ui::Scale::ONE,
                 }],
                 background: Color::rgb(0, 0, 0),

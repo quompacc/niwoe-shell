@@ -11,12 +11,7 @@ fn collect_click_zones(
     let action = widget
         .id()
         .and_then(action_for_id_as_click)
-        .or_else(|| widget.pinned_app_idx().map(ClickAction::LaunchPinnedApp))
-        .or_else(|| {
-            widget
-                .focus_window_id()
-                .map(|id| ClickAction::FocusWindow(id.to_string()))
-        });
+        .or_else(|| widget.task_idx().map(ClickAction::Task));
 
     if let Some(action) = action {
         out.push(ClickZone {
@@ -80,7 +75,8 @@ fn island_rects(layout: &LayoutNode) -> PanelIslands {
     out
 }
 
-/// Draw the panel into `canvas` (ARGB) and return where its islands are.
+/// Draw the panel into `canvas` (ARGB) and return where its islands are;
+/// the taskbar is one, from edge to edge.
 pub(crate) fn draw_panel_ui(
     canvas: &mut [u8],
     height: u32,
@@ -109,7 +105,14 @@ pub(crate) fn draw_panel_ui(
     let Some(mut pixmap) = crate::render_scratch::pixmap(width, height) else {
         return none;
     };
-    let islands = island_rects(&layout.root);
+    let islands = if flat() {
+        let mut whole = NO_ISLANDS;
+        whole[0].w = width as i32;
+        whole[0].h = height as i32;
+        whole
+    } else {
+        island_rects(&layout.root)
+    };
     {
         let mut pc = pixmap.as_mut();
         for island in islands.iter().filter(|island| island.w > 0) {
@@ -119,6 +122,10 @@ pub(crate) fn draw_panel_ui(
                 width: island.w,
                 height: island.h,
             };
+            if flat() {
+                paint_taskbar_ground(&mut pc, area, theme_config);
+                continue;
+            }
             crate::glass_card::paint_glass(
                 &mut pc,
                 area,
@@ -134,7 +141,8 @@ pub(crate) fn draw_panel_ui(
     // below them (`Panel::bottom_gap`), never under the glass itself.
     let shadow = niwoe_tokens::Elevation::ISLAND;
     let light = crate::ui::tokens::palette_from_config(theme_config).is_light();
-    for island in islands.iter().filter(|island| island.w > 0) {
+    let floating = islands.iter().filter(|island| island.w > 0 && !flat());
+    for island in floating {
         niwoe_ui::draw_soft_shadow(
             canvas,
             width as i32,

@@ -8,7 +8,8 @@
 /// The one look of every button in the bar (DESIGN.md, "Leiste"), always a
 /// pill: nothing at rest, a veil of the text colour under the pointer
 /// (visible on dark and light glass), a stronger one while pressed, and the
-/// accent while the button's window is open.
+/// accent while the button's window is open. In the taskbar a square with
+/// the accent as a line along its foot.
 fn paint_button_state(
     area: Rect,
     canvas: &mut PixmapMut<'_>,
@@ -27,13 +28,26 @@ fn paint_button_state(
         (false, WidgetState::Hovered) => Color::rgba(c.r, c.g, c.b, tokens.hover_alpha),
         (false, WidgetState::Pressed) => Color::rgba(c.r, c.g, c.b, tokens.pressed_alpha),
     };
-    if let Some(path) = rounded_rect_path(area, area.height.min(area.width) / 2) {
+    let radius = if flat() {
+        0
+    } else {
+        area.height.min(area.width) / 2
+    };
+    if let Some(path) = rounded_rect_path(area, radius) {
         paint_fill(canvas, &path, color);
+    }
+    if flat() && open {
+        paint_mark(canvas, area, area.width, accent);
     }
 }
 
 /// One island: a row with the island's padding, `PANEL_H` tall.
 fn island(padding_start: i32, padding_end: i32, gap: i32, children: Vec<Box<dyn Widget>>) -> Container {
+    let (padding_start, padding_end, gap) = if flat() {
+        (0, 0, 0)
+    } else {
+        (padding_start, padding_end, gap)
+    };
     Container::new(
         WidgetStyle {
             flex_direction: FlexDirection::Row,
@@ -88,11 +102,11 @@ impl Widget for HubButton {
     }
 
     fn style(&self) -> WidgetStyle {
-        let size = ui_length(HUB_BUTTON as f32);
+        let (width, height) = round_button_size(T.start_width);
         WidgetStyle {
             size: UiSize {
-                width: size,
-                height: size,
+                width: ui_length(width as f32),
+                height: ui_length(height as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -158,7 +172,7 @@ impl Widget for WorkspaceTab {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(Self::slot_width(self.workspace, self.icon.is_some()) as f32),
-                height: ui_length(CHIP_H as f32),
+                height: ui_length(button_height() as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -210,7 +224,7 @@ impl Widget for PanelTitle {
         WidgetStyle {
             size: UiSize {
                 width: ui_length(self.width as f32),
-                height: ui_length(CHIP_H as f32),
+                height: ui_length(button_height() as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -247,6 +261,10 @@ impl PanelClockChip {
         let (time, date) = self.parts();
         let (time_w, _) = measure_text(time, CLOCK_TIME_SIZE);
         let (date_w, _) = measure_text(date, TITLE_SIZE);
+        if flat() {
+            // The date lies under the time.
+            return time_w.max(date_w) + 2 * T.clock_padding;
+        }
         let gap = if date.is_empty() { 0 } else { CLOCK_GAP };
         time_w + gap + date_w + 2 * PanelTokens::DEFAULT.clock_padding
     }
@@ -272,7 +290,17 @@ impl Widget for PanelClockChip {
         paint_button_state(area, canvas, theme, state, self.open);
         let (time, date) = self.parts();
         let (time_w, time_h) = measure_text(time, CLOCK_TIME_SIZE);
-        let (_, date_h) = measure_text(date, TITLE_SIZE);
+        let (date_w, date_h) = measure_text(date, TITLE_SIZE);
+        if flat() {
+            let right = area.x + area.width - T.clock_padding;
+            let middle = area.y + area.height / 2;
+            let gap = niwoe_tokens::Spacing::DEFAULT.xs / 2;
+            let (text, dim) = (theme.palette.text, theme.palette.text_dim);
+            paint_text(canvas, time, right - time_w, middle - gap, CLOCK_TIME_SIZE, text);
+            let below = middle + gap + date_h;
+            paint_text(canvas, date, right - date_w, below, TITLE_SIZE, dim);
+            return;
+        }
         let x = area.x + PanelTokens::DEFAULT.clock_padding;
         let baseline = area.y + (area.height + time_h.max(date_h)) / 2;
         paint_text(canvas, time, x, baseline, CLOCK_TIME_SIZE, theme.palette.text);
@@ -320,11 +348,11 @@ impl Widget for RoundButton {
     }
 
     fn style(&self) -> WidgetStyle {
-        let size = ui_length(HUB_BUTTON as f32);
+        let (width, height) = round_button_size(T.control_width);
         WidgetStyle {
             size: UiSize {
-                width: size,
-                height: size,
+                width: ui_length(width as f32),
+                height: ui_length(height as f32),
             },
             flex_shrink: 0.0,
             ..Default::default()
@@ -336,6 +364,14 @@ impl Widget for RoundButton {
         if let Some(icon) = &self.icon {
             paint_icon(canvas, icon, area, STATUS_ICON_SIZE);
         }
+        // Dot and badge sit at the corner of the round button, also where
+        // the button is a taller square.
+        let area = Rect {
+            x: area.x + (area.width - HUB_BUTTON) / 2,
+            y: area.y + (area.height - HUB_BUTTON) / 2,
+            width: HUB_BUTTON,
+            height: HUB_BUTTON,
+        };
         if self.dot {
             let size = niwoe_tokens::Panel::DEFAULT.session_dot_size;
             let dot = Rect {

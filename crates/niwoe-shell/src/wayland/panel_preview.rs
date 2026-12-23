@@ -21,6 +21,8 @@ pub(crate) struct PreviewKey {
     pub battery: niwoe_sysfs::BatterySnapshot,
     pub modules: Vec<niwoe_config::panel_preferences::PanelModule>,
     pub theme: ThemeRenderSignature,
+    pub layout: niwoe_config::DesktopLayout,
+    pub tasks: Vec<crate::tasks::Task>,
     pub icon_loader: (String, String),
     pub icon_generation: u64,
 }
@@ -79,6 +81,8 @@ mod tests {
             notifier_items: Vec::new(),
             battery: Default::default(),
             modules: crate::control_center::panel_modules::MODULES.to_vec(),
+            layout: Default::default(),
+            tasks: Vec::new(),
             theme: ThemeRenderSignature {
                 font_ui: "Sans".into(),
                 colors: [0; 44],

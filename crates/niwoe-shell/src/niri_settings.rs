@@ -153,8 +153,10 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
     let hex = format!("#{:02x}{:02x}{:02x}", accent.r, accent.g, accent.b);
     let light = theme.appearance_is_light();
     let inactive = niwoe_tokens::TerminalGlass::of(&(&theme.colors).into()).inactive;
-    let tiled = shadow_kdl(Elevation::WINDOW, light, "on\n        spread 0\n        ");
-    let floating = shadow_kdl(Elevation::CARD, light, "");
+    let compact = crate::bar_place::compact();
+    // Compact switches the shadow off for all windows but the floating.
+    let floating = if compact { "on\n        " } else { "" };
+    let floating = shadow_kdl(Elevation::CARD, light, floating);
     // The fine edge of floating windows: accent while active (it joins the
     // thinner focus ring), a neutral rim while inactive.
     let edge = if light {
@@ -174,12 +176,20 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
     let urgent = theme.colors.warning.to_hex();
     let ring = Elevation::WINDOW_RING_WIDTH - Elevation::EDGE_WIDTH;
     let width = Elevation::EDGE_WIDTH;
+    let layout = if compact {
+        compact_layout(theme)
+    } else {
+        let tiled = shadow_kdl(Elevation::WINDOW, light, "on\n        spread 0\n        ");
+        format!(
+            "layout {{\n    focus-ring {{\n        active-color \"{hex}\"\n        \
+             inactive-color \"{hex}00\"\n        urgent-color \"{urgent}\"\n    }}\n\n    \
+             // Windows float like the shell's glass, below the cards.\n    \
+             {tiled}}}\n"
+        )
+    };
     format!(
         "// Written by NIWOE settings. Changes here are overwritten.\n\
-         layout {{\n    focus-ring {{\n        active-color \"{hex}\"\n        \
-         inactive-color \"{hex}00\"\n        urgent-color \"{urgent}\"\n    }}\n\n    \
-         // Windows float like the shell's glass, below the cards.\n    \
-         {tiled}}}\n\n\
+         {layout}\n\
          // The ground behind the workspaces in the overview.\n\
          overview {{\n    backdrop-color \"{ground}\"\n}}\n\n\
          // Floating windows lie above the tiled ones: the cards' shadow.\n\
@@ -213,6 +223,23 @@ pub(crate) fn sync_appearance(theme: &niwoe_config::ThemeConfig) {
     write("appearance", appearance_kdl(theme));
 }
 
+/// Windows of the compact layout: edge to edge and square, without shadow.
+/// A line inside each window takes the place of the ring around it, which
+/// would lie on its neighbours; its colour tells the active one.
+fn compact_layout(theme: &niwoe_config::ThemeConfig) -> String {
+    let accent = theme.colors.accent.to_hex();
+    let quiet = theme.colors.border.to_hex();
+    let urgent = theme.colors.warning.to_hex();
+    let width = niwoe_tokens::Elevation::EDGE_WIDTH;
+    format!(
+        "layout {{\n    gaps 0\n    focus-ring {{\n        off\n    }}\n    \
+         border {{\n        on\n        width {width}\n        active-color \"{accent}\"\n        \
+         inactive-color \"{quiet}\"\n        urgent-color \"{urgent}\"\n    }}\n    \
+         shadow {{\n        off\n    }}\n}}\n\n\
+         window-rule {{\n    geometry-corner-radius 0\n}}\n"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -240,6 +267,29 @@ mod tests {
             // floating windows' rule narrows it.
             let layout = &kdl[..kdl.find("window-rule").unwrap()];
             assert!(!layout.contains("width"));
+        }
+    }
+
+    #[test]
+    fn the_compact_layout_leaves_no_room_between_windows() {
+        let mut manager = niwoe_config::ThemeManager::new();
+        manager.set_theme("light").unwrap();
+        let kdl = crate::bar_place::with_layout(niwoe_config::DesktopLayout::Compact, || {
+            appearance_kdl(&manager.current().config)
+        });
+        // niri refuses a file with two.
+        assert_eq!(kdl.matches("\nlayout {").count(), 1);
+        for part in [
+            "gaps 0",
+            "geometry-corner-radius 0",
+            "active-color \"#1f5fd1\"",
+        ] {
+            assert!(kdl.contains(part), "{part}: {kdl}");
+        }
+        assert!(kdl.contains("focus-ring {\n        off"));
+        assert_eq!(kdl.matches('{').count(), kdl.matches('}').count(), "{kdl}");
+        if let Ok(path) = std::env::var("NIWOE_COMPACT_KDL") {
+            std::fs::write(path, kdl).unwrap();
         }
     }
 

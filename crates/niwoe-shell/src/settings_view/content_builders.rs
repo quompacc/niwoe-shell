@@ -1,5 +1,6 @@
 include!("content/theme.rs");
 include!("content/accessibility.rs");
+include!("content/layout.rs");
 include!("content/wallpaper.rs");
 include!("content/display.rs");
 include!("content/pinned_apps.rs");
@@ -137,6 +138,7 @@ pub(crate) fn build_settings_widget_tree(
 
     let content: Box<dyn Widget> = match effective_selected {
         SettingsCategory::Theme => build_theme_content(&content_ctx),
+        SettingsCategory::Layout => build_layout_content(&content_ctx),
         SettingsCategory::Accessibility => build_accessibility_content(&content_ctx),
         SettingsCategory::Wallpaper => build_wallpaper_content(&content_ctx),
         SettingsCategory::Display => build_display_content(&content_ctx),

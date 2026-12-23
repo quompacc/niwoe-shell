@@ -12,6 +12,9 @@ fn tint_pixmap_premul(pm: &mut Pixmap, color: Color) {
 }
 
 pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
+    if flat() {
+        return taskbar_tree(input, theme);
+    }
     let PanelInputs {
         width,
         window_entries,
@@ -30,6 +33,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         dnd,
         restart_pending,
         open,
+        tasks: _,
     } = input;
 
     // Equal side tracks pin the clock island to the output's midpoint.
@@ -49,7 +53,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         icon_cache,
         open.hub,
     );
-    let right = right_island(
+    let (right, _) = right_island(
         side_width,
         network_state,
         audio_snapshot,
@@ -109,66 +113,16 @@ fn left_island(
 ) -> Container {
     let tokens = PanelTokens::DEFAULT;
     let chrome = tokens.island_padding_start + HUB_BUTTON + ISLAND_ITEM_GAP + tokens.island_padding;
-    let windows = |workspace: u8| {
-        window_counts
-            .get(workspace.saturating_sub(1) as usize)
-            .map_or(0, |count| (*count).min(u16::from(u8::MAX)) as u8)
-    };
-
-    // Fixed pages in niri order; the active pill always shows, the rest are
-    // reachable through the overflow control.
-    let widest = WorkspaceTab::slot_width(niwoe_config::MAX_WORKSPACES as u8, true);
-    let total = workspaces.len().clamp(1, niwoe_config::MAX_WORKSPACES);
-    let room = (side_width - chrome).max(0);
-    let capacity = if total as i32 * widest <= room {
-        total
-    } else {
-        ((room - WS_W - ISLAND_ITEM_GAP).max(0) / widest).max(1) as usize
-    };
-    let active_position = workspaces
-        .iter()
-        .position(|entry| entry.workspace == active_workspace)
-        .map_or(active_workspace, |position| position as u8 + 1);
-    let pages = visible_workspaces(total as u8, capacity, active_position);
-    let shown = pages.clone().count();
-
     let mut children: Vec<Box<dyn Widget>> = vec![Box::new(HubButton { open: hub_open })];
-    let mut pills: Vec<Box<dyn Widget>> = Vec::with_capacity(shown);
-    let mut used = chrome;
-    for position in pages {
-        let entry = workspaces.get(position as usize - 1);
-        let workspace = entry.map_or(position, |entry| entry.workspace);
-        let icon = entry
-            .and_then(|entry| entry.icon.as_deref())
-            .and_then(|name| {
-                let size = PanelTokens::DEFAULT.tab_icon_size as u32;
-                crate::output_scale::icon(icon_cache, name, size)
-            });
-        used += WorkspaceTab::slot_width(workspace, icon.is_some());
-        pills.push(Box::new(WorkspaceTab {
-            workspace,
-            windows: windows(workspace),
-            active: workspace == active_workspace,
-            icon,
-        }));
-    }
-    children.push(Box::new(Container::new(
-        WidgetStyle {
-            flex_direction: FlexDirection::Row,
-            align_items: Some(AlignItems::Center),
-            flex_shrink: 0.0,
-            ..Default::default()
-        },
-        pills,
-    )));
-    let hidden_count = total.saturating_sub(shown) as u8;
-    if hidden_count > 0 {
-        used += WS_W + ISLAND_ITEM_GAP;
-        children.push(Box::new(PanelWorkspaceChip {
-            hidden_count,
-            active_hidden: false,
-        }));
-    }
+    let tabs = workspace_tabs(
+        side_width - chrome,
+        active_workspace,
+        workspaces,
+        window_counts,
+        icon_cache,
+    );
+    let used = chrome + tabs.width;
+    children.extend(tabs.children);
 
     // The title takes what is left, up to its maximum; hidden when too narrow.
     let title = window_entries
@@ -194,9 +148,84 @@ fn left_island(
     )
 }
 
+/// The workspaces' tabs and, when not all fit, the button for the rest.
+struct WorkspaceTabs {
+    children: Vec<Box<dyn Widget>>,
+    width: i32,
+}
+
+fn workspace_tabs(
+    room: i32,
+    active_workspace: u8,
+    workspaces: &[crate::wayland::WorkspaceEntry],
+    window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
+    icon_cache: &IconCache,
+) -> WorkspaceTabs {
+    let windows = |workspace: u8| {
+        window_counts
+            .get(workspace.saturating_sub(1) as usize)
+            .map_or(0, |count| (*count).min(u16::from(u8::MAX)) as u8)
+    };
+
+    // Fixed pages in niri order; the active pill always shows, the rest are
+    // reachable through the overflow control.
+    let widest = WorkspaceTab::slot_width(niwoe_config::MAX_WORKSPACES as u8, true);
+    let total = workspaces.len().clamp(1, niwoe_config::MAX_WORKSPACES);
+    let room = room.max(0);
+    let capacity = if total as i32 * widest <= room {
+        total
+    } else {
+        ((room - WS_W - ISLAND_ITEM_GAP).max(0) / widest).max(1) as usize
+    };
+    let active_position = workspaces
+        .iter()
+        .position(|entry| entry.workspace == active_workspace)
+        .map_or(active_workspace, |position| position as u8 + 1);
+    let pages = visible_workspaces(total as u8, capacity, active_position);
+    let shown = pages.clone().count();
+
+    let mut pills: Vec<Box<dyn Widget>> = Vec::with_capacity(shown);
+    let mut width = 0;
+    for position in pages {
+        let entry = workspaces.get(position as usize - 1);
+        let workspace = entry.map_or(position, |entry| entry.workspace);
+        let icon = entry
+            .and_then(|entry| entry.icon.as_deref())
+            .and_then(|name| {
+                let size = PanelTokens::DEFAULT.tab_icon_size as u32;
+                crate::output_scale::icon(icon_cache, name, size)
+            });
+        width += WorkspaceTab::slot_width(workspace, icon.is_some());
+        pills.push(Box::new(WorkspaceTab {
+            workspace,
+            windows: windows(workspace),
+            active: workspace == active_workspace,
+            icon,
+        }));
+    }
+    let mut children: Vec<Box<dyn Widget>> = vec![Box::new(Container::new(
+        WidgetStyle {
+            flex_direction: FlexDirection::Row,
+            align_items: Some(AlignItems::Center),
+            flex_shrink: 0.0,
+            ..Default::default()
+        },
+        pills,
+    ))];
+    let hidden_count = total.saturating_sub(shown) as u8;
+    if hidden_count > 0 {
+        width += WS_W + ISLAND_ITEM_GAP;
+        children.push(Box::new(PanelWorkspaceChip {
+            hidden_count,
+            active_hidden: false,
+        }));
+    }
+    WorkspaceTabs { children, width }
+}
+
 /// The modules in their chosen order: status-notifier items, screenshot,
 /// search and the status button with network, sound, battery and the
-/// session symbol.
+/// session symbol. With it the width of its buttons, without padding.
 #[allow(clippy::too_many_arguments)]
 fn right_island(
     side_width: i32,
@@ -211,7 +240,7 @@ fn right_island(
     bell: Bell,
     restart_pending: bool,
     theme: &Theme,
-) -> Container {
+) -> (Container, i32) {
     use niwoe_config::panel_preferences::PanelModule;
     use status_symbols::{icon, Symbol};
     let tokens = PanelTokens::DEFAULT;
@@ -348,12 +377,14 @@ fn right_island(
             }
         }
     }
-    island(
+    let width = row_width(&children);
+    let island = island(
         tokens.island_padding_start,
         tokens.island_padding_start,
         ISLAND_ITEM_GAP,
         children,
-    )
+    );
+    (island, width)
 }
 
 // ── collect_click_zones ─────────────────────────────────────────────────────

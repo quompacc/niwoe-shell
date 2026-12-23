@@ -47,6 +47,7 @@ pub fn draw_status_notifier_menu(
     theme: &ThemeConfig,
     title: &str,
     entries: &[DbusMenuEntry],
+    hovered: Option<i32>,
     height: u32,
 ) {
     let colors = &theme.colors;
@@ -117,6 +118,19 @@ pub fn draw_status_notifier_menu(
             );
             y += ROW_H;
             continue;
+        }
+        if entry.enabled && hovered == Some(entry.id) {
+            let row = Rect {
+                x: 0,
+                y,
+                w: width,
+                h: ROW_H,
+            };
+            let veil = niwoe_config::Color {
+                a: niwoe_tokens::Panel::DEFAULT.hover_alpha,
+                ..colors.text
+            };
+            painter.rect(row, veil);
         }
         let indent = (entry.depth as i32).min(3) * 14;
         let label = if entry.label.trim().is_empty() {

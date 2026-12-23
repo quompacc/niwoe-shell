@@ -3,6 +3,32 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Aufbau „Kompakt“, Schritt 1 (23.12.2026, wartet auf den Nutzer)
+
+Entwurf: https://claude.ai/artifact/G9jaAbbD2yLdzBpo1Aeyug. Wunsch des
+Nutzers dazu: Leiste flach, nur Symbole, Programme anheften. Regeln:
+`DESIGN.md`, Abschnitt „Aufbau ‚Kompakt‘“. Standard bleibt „Schwebend“.
+
+**Gebaut:** Leiste mit Programmen, Rechtsklickmenü, Fenster ohne Lücken,
+Seite „Aufbau“ mit Umschalten im laufenden Betrieb.
+
+**In der VM gesehen** (1920×1080, hell und dunkel): Umschalten in beide
+Richtungen, Neustart, zwei bis drei Fenster, neues Fenster per Mittelklick,
+Lösen, Anheften, alle schließen, zweiter Arbeitsbereich, Kalender,
+Statusmenü, Benachrichtigungen, Hub, Suche, Einstellungen, hoher Kontrast,
+150 % Text.
+
+**Nicht geprüft:** echte Hardware, mehrere Monitore, gebrochene Skalierung,
+Menüs von Tray-Programmen, Flathub-Programme in der Leiste.
+
+**Fehlt noch:** Programmname beim Zeigen auf ein Symbol, Sortieren durch
+Ziehen. Danach nach Freigabe: Startmenü, dann freie Fenster mit Minimieren
+(niri 26.04 kennt es nicht; Versuch über einen verborgenen Arbeitsbereich).
+
+Nebenbei behoben: Angeheftete Programme verloren beim Speichern ihre
+Argumente (Flathub-Programme starteten nach einem Neustart nicht), und wer
+alles löste, bekam die Vorgaben zurück.
+
 ## Barrierefreiheit (23.12.2026, Version 0.8.0)
 
 Punkt 7 des Fahrplans. Regeln: `DESIGN.md`, Abschnitt „Barrierefreiheit“.
@@ -26,14 +52,6 @@ Kein Vorleser, keine Lupe mit laufendem Bild.
 
 Nebenbei behoben: Die Lautstärkeanzeige blieb über dem offenen Hub bis zur
 nächsten Minute stehen (Timer gestellt, bevor sie als offen galt).
-
-## Aufbau „Kompakt“: Entwurf 1 (23.12.2026, wartet auf den Nutzer)
-
-Wunsch des Nutzers: eine Art Windows-Aufbau als Schalter neben dem heutigen.
-Entwurf: https://claude.ai/artifact/G9jaAbbD2yLdzBpo1Aeyug (Taskleiste,
-Startmenü, Fenster ohne Lücken oder frei, Seite „Aufbau“). Gebaut ist nichts.
-Vor dem Bau klären: niri 26.04 kennt kein Minimieren und zeichnet keine
-Titelleisten. Freie Fenster und Maximieren bis an den Rand kann es.
 
 ## Umzug des Nutzers auf NIWOE (22.12.2026)
 

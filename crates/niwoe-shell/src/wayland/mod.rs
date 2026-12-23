@@ -19,7 +19,7 @@ mod tick;
 mod time;
 mod types;
 mod window_picker;
-mod zoomed_layer;
+pub(crate) mod zoomed_layer;
 
 pub use types::{ClickAction, ClickZone, Rect};
 

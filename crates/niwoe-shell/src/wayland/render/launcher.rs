@@ -16,11 +16,15 @@ impl NiwoeShell {
     /// settings both float as a card; settings in the work area's centre.
     pub(crate) fn launcher_card_rect(&self) -> (i32, i32, u32, u32) {
         if self.control_center_visible() {
-            niwoe_tokens::ControlCenter::DEFAULT
-                .card_rect(self.surfaces.launcher.width, self.surfaces.launcher.height)
+            crate::bar_place::settings_rect(
+                self.surfaces.launcher.width,
+                self.surfaces.launcher.height,
+            )
         } else {
-            self.launcher_geometry()
-                .fitted_rect(self.surfaces.launcher.width, self.surfaces.launcher.height)
+            crate::bar_place::hub_rect(
+                self.surfaces.launcher.width,
+                self.surfaces.launcher.height,
+            )
         }
     }
 

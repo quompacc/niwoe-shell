@@ -61,9 +61,7 @@ impl NiwoeShell {
                 self.set_active_workspace(workspace, "panel click");
                 self.draw_panel(qh, RepaintReason::Pointer);
             }
-            ClickAction::FocusWindow(id) => {
-                self.niri_focus_window(&id);
-            }
+            ClickAction::Task(index) => self.click_task(qh, index),
             ClickAction::LaunchPinnedApp(idx) => self.launch_or_focus_pinned_app(qh, idx),
             ClickAction::ToggleLauncher => self.toggle_launcher_from_panel(qh),
             ClickAction::OpenHubSearch => {
@@ -120,8 +118,9 @@ impl NiwoeShell {
     /// while the Hub is open reaches the Hub, outside its card. That press
     /// closes the Hub and then does what the button does, unless the button
     /// itself opens the Hub (then closing is all). `(x, y)` in output
-    /// coordinates, which are the bar's: it spans the top of the output.
+    /// coordinates.
     pub(crate) fn bar_action_below_hub(&self, x: f64, y: f64) -> Option<ClickAction> {
+        let y = y - f64::from(crate::bar_place::surface_top(self.surfaces.launcher.height as i32));
         self.screen_on(self.surfaces.launcher.output.as_ref())
             .or_else(|| self.screens.first())?
             .clicks
@@ -172,6 +171,11 @@ impl NiwoeShell {
             self.niri_focus_window(&id);
             return;
         }
+        self.start_pinned(qh, &app);
+    }
+
+    /// Start a pinned program, or say that it is missing.
+    pub(crate) fn start_pinned(&mut self, qh: &QueueHandle<Self>, app: &crate::panel::PinnedApp) {
         if !crate::spawn::is_executable_available(&app.program) {
             let notice = if app.program == crate::launcher::TERMINAL {
                 crate::launcher::terminal_missing()
@@ -237,10 +241,7 @@ impl NiwoeShell {
         let Some(item) = self.tray.items.get(idx) else {
             return;
         };
-        let point = panel_global_activation_point(
-            self.seat.pointer_position,
-            self.panel_output_height_fallback(),
-        );
+        let point = self.tray_activation_point();
         tracing::info!(
             idx,
             service = %item.service,
@@ -269,10 +270,7 @@ impl NiwoeShell {
 
     pub(crate) fn handle_status_notifier_secondary_activate(&mut self, idx: usize) {
         if let Some(item) = self.tray.items.get(idx) {
-            let point = panel_global_activation_point(
-                self.seat.pointer_position,
-                self.panel_output_height_fallback(),
-            );
+            let point = self.tray_activation_point();
             tracing::info!(
                 idx,
                 service = %item.service,
@@ -286,10 +284,7 @@ impl NiwoeShell {
 
     pub(crate) fn handle_status_notifier_context_menu(&mut self, idx: usize) {
         if let Some(item) = self.tray.items.get(idx) {
-            let point = panel_global_activation_point(
-                self.seat.pointer_position,
-                self.panel_output_height_fallback(),
-            );
+            let point = self.tray_activation_point();
             tracing::info!(
                 idx,
                 service = %item.service,
@@ -301,29 +296,18 @@ impl NiwoeShell {
         }
     }
 
-    fn panel_output_height_fallback(&self) -> Option<i32> {
-        self.output_state
-            .outputs()
-            .filter_map(|output| self.output_state.info(&output))
-            .filter_map(|info| {
-                info.logical_size
-                    .map(|(_, h)| h)
-                    .or_else(|| {
-                        info.modes
-                            .iter()
-                            .find(|mode| mode.current)
-                            .map(|mode| mode.dimensions.1)
-                    })
-                    .filter(|height| *height > 0)
-            })
-            .max()
+    /// Where the pointer is on its monitor, for a program that places its
+    /// own menu.
+    fn tray_activation_point(&self) -> status_notifier::ActivationPoint {
+        let height = self.popup_screen().map_or(0, |s| s.desktop.height as i32);
+        panel_global_activation_point(self.seat.pointer_position, height)
     }
 
     pub(crate) fn handle_launcher_click(&mut self, qh: &QueueHandle<Self>, action: ClickAction) {
         match action {
             ClickAction::WorkspacePage(_) => {}
             ClickAction::LaunchPinnedApp(_) => {}
-            ClickAction::FocusWindow(_) => {}
+            ClickAction::Task(_) => {}
             ClickAction::SwitchWorkspace(_) => {}
             ClickAction::ToggleLauncher => {}
             ClickAction::OpenHubSearch => {}

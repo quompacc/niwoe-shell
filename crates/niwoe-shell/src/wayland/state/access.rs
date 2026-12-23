@@ -70,7 +70,7 @@ impl NiwoeShell {
         }
         tracing::info!("the shell shows itself at {} %", zoom.percent());
         for screen in &mut self.screens {
-            super::super::layers::size_panel(&screen.panel.layer);
+            super::super::layers::place_panel(&screen.panel.layer);
             screen.glass.forget();
             screen.last_signature = None;
             screen.hover = None;

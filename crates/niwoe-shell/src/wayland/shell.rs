@@ -233,6 +233,7 @@ pub(crate) struct PanelRenderSignature {
     pub(crate) open: crate::panel_view::OpenButtons,
     pub(crate) theme: ThemeRenderSignature,
     pub(crate) pinned_apps: Vec<String>,
+    pub(crate) tasks: Vec<crate::tasks::Task>,
 }
 
 #[derive(Default)]
