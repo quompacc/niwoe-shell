@@ -99,6 +99,17 @@ impl Clipboard {
         } else {
             self.serial += 1;
             self.history.clear();
+            self.withdraw();
+        }
+    }
+
+    /// Takes back what the shell itself offers (an entry chosen from the
+    /// history, or one whose program has ended). What another program
+    /// offers is that program's.
+    fn withdraw(&self) {
+        let own = self.offer_types().iter().any(|t| t == clipboard::OWN);
+        if let (true, Some(device)) = (own, &self.device) {
+            device.set_selection(None);
         }
     }
 
@@ -328,17 +339,19 @@ impl NiwoeShell {
         self.clipboard.offer_again(id, qh);
     }
 
-    /// Forgets one entry; the clipboard itself stays as it is.
+    /// Forgets one entry, also as the clipboard when the shell offers it.
     pub(crate) fn forget_clip(&mut self, id: u64) {
         self.clipboard.history.remove(id);
         if self.clipboard.current == Some(id) {
             self.clipboard.current = None;
+            self.clipboard.withdraw();
         }
     }
 
     pub(crate) fn clear_clips(&mut self) {
         self.clipboard.history.clear();
         self.clipboard.current = None;
+        self.clipboard.withdraw();
         self.hub.selected = Some(0);
     }
 
