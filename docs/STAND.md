@@ -3,7 +3,7 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Barrierefreiheit (23.12.2026, gebaut, noch nicht veröffentlicht)
+## Barrierefreiheit (23.12.2026, Version 0.8.0)
 
 Punkt 7 des Fahrplans. Regeln: `DESIGN.md`, Abschnitt „Barrierefreiheit“.
 
