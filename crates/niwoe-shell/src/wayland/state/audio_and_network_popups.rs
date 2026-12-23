@@ -5,6 +5,10 @@ impl NiwoeShell {
         match self.shared_popup {
             SharedPopup::None => false,
             SharedPopup::Network => self.close_network_popup(reason),
+            SharedPopup::Hint(_) => {
+                self.close_hint();
+                true
+            }
             SharedPopup::Audio => self.close_audio_popup(reason),
             SharedPopup::StatusNotifierMenu(_) => self.close_status_notifier_menu(reason),
             SharedPopup::VolumeOsd | SharedPopup::PowerProfileOsd(_) => {

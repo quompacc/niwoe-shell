@@ -190,6 +190,7 @@ NiwoeShell {
             pinned_apps,
             status_menu_from_session: false,
             last_clock: String::new(),
+            pointer: Default::default(),
         },
         workspace_popup: super::shell::WorkspacePopup {
             state: crate::workspaces::WorkspacePopupState::new(),

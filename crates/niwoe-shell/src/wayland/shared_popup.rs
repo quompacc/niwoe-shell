@@ -59,6 +59,14 @@ impl TrayMenu {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Hint {
+    pub(crate) label: String,
+    /// The card's width.
+    pub(crate) width: u32,
+    pub(crate) along: Along,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) enum SharedPopup {
     #[default]
@@ -69,6 +77,8 @@ pub(crate) enum SharedPopup {
     Audio,
     /// A tray item's D-Bus menu, or a program's in the taskbar.
     StatusNotifierMenu(Box<TrayMenu>),
+    /// The name of the button under the pointer.
+    Hint(Hint),
     /// The volume OSD above the bottom edge.
     VolumeOsd,
     /// The same OSD showing a power profile's name.
@@ -82,6 +92,10 @@ impl SharedPopup {
 
     pub(crate) fn is_audio(&self) -> bool {
         matches!(self, Self::Audio)
+    }
+
+    pub(crate) fn is_hint(&self) -> bool {
+        matches!(self, Self::Hint(_))
     }
 
     pub(crate) fn is_osd(&self) -> bool {
@@ -107,7 +121,7 @@ impl SharedPopup {
         }
     }
 
-    /// Popups that repaint on frame callbacks; the OSD draws on demand.
+    /// Popups that repaint on frame callbacks; the OSD and a hint draw on demand.
     pub(crate) fn wants_frame_callbacks(&self) -> bool {
         matches!(
             self,

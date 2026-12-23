@@ -298,7 +298,7 @@ fn draw_tab(
     w
 }
 
-fn measure(font: &RefCell<Option<TextRenderer>>, text: &str, fallback: i32) -> i32 {
+pub(crate) fn measure(font: &RefCell<Option<TextRenderer>>, text: &str, fallback: i32) -> i32 {
     font.borrow_mut()
         .as_mut()
         .map(|r| r.measure_text(text))

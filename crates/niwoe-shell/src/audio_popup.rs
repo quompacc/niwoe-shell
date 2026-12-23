@@ -129,6 +129,21 @@ pub fn draw_text_osd(
     draw_kv_row(painter, font, theme, key, value, row_y);
 }
 
+/// The name of a taskbar button, in the middle of its little card.
+pub fn draw_hint(
+    painter: &mut Painter<'_>,
+    font: &RefCell<Option<TextRenderer>>,
+    theme: &ThemeConfig,
+    label: &str,
+    (width, height): (u32, u32),
+) {
+    draw_card_body(painter, theme);
+    let pad = niwoe_tokens::Taskbar::DEFAULT.hint_padding;
+    let baseline = height as i32 / 2 + 5;
+    let room = width as i32 - 2 * pad;
+    painter.text_clipped(font, label, pad, baseline, room, theme.colors.text);
+}
+
 fn fit_text(text: &str, max_chars: usize) -> String {
     if text.chars().count() <= max_chars {
         return text.to_string();

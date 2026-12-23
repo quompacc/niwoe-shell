@@ -2,6 +2,7 @@ macro_rules! handle_panel_and_popups_pointer {
     ($shell:ident, $qh:ident, $event:ident) => {{
         if $shell.seat.pointer_surface == SurfaceKind::Panel {
             $shell.hover_bar($qh, $event);
+            $shell.taskbar_pointer($qh, $event);
             // No continue — Press events must fall through to the ClickZone handler below.
         }
 
@@ -317,6 +318,9 @@ macro_rules! handle_panel_and_popups_pointer {
             {
                 $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
             }
+            // A program in the taskbar acts on release (`taskbar_pointer`).
+            let action = action
+                .filter(|action| !matches!(action, crate::wayland::ClickAction::Task(_)));
             if let Some(action) = action {
                 match $shell.seat.pointer_surface {
                     SurfaceKind::Panel => $shell.handle_panel_click($qh, action),

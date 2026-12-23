@@ -203,6 +203,11 @@ impl NiwoeShell {
         match &self.shared_popup {
             SharedPopup::StatusNotifierMenu(_) => self.configure_tray_menu(qh, size),
             SharedPopup::VolumeOsd | SharedPopup::PowerProfileOsd(_) => self.configure_osd(qh),
+            SharedPopup::Hint(_) => {
+                self.place_hint();
+                self.surfaces.network.configured = true;
+                self.draw_hint(RepaintReason::LayerConfigure);
+            }
             SharedPopup::Audio => self.configure_audio_popup(qh, size),
             SharedPopup::Network | SharedPopup::None => self.configure_network_popup(qh, size),
         }

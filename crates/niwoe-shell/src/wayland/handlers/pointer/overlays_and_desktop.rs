@@ -74,6 +74,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
             $shell.seat.pointer_position = (-1.0, -1.0);
             match $shell.seat.pointer_surface {
                 SurfaceKind::Panel => {
+                    $shell.taskbar_pointer($qh, $event);
                     let mut left = false;
                     for screen in &mut $shell.screens {
                         left |= screen.hover.take().is_some();

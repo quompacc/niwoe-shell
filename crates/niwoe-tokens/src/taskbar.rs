@@ -22,6 +22,12 @@ pub struct Taskbar {
     pub clock_padding: i32,
     /// Between the bar or a screen edge and a card.
     pub card_gap: i32,
+    /// The name of a button, above it.
+    pub hint_height: i32,
+    pub hint_padding: i32,
+    pub hint_max_width: i32,
+    /// The pointer moves this far before a press becomes a drag.
+    pub drag_threshold: i32,
 }
 
 impl Taskbar {
@@ -36,6 +42,10 @@ impl Taskbar {
         control_width: 40,
         clock_padding: 12,
         card_gap: 8,
+        hint_height: 32,
+        hint_padding: 12,
+        hint_max_width: 320,
+        drag_threshold: 8,
     };
 
     /// The Hub on a `width` x `height` monitor: in the corner above its

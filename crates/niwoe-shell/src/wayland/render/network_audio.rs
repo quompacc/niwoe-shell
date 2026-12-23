@@ -167,6 +167,23 @@ impl NiwoeShell {
         );
     }
 
+    /// The name of the taskbar button under the pointer.
+    pub(crate) fn draw_hint(&mut self, reason: RepaintReason) {
+        let crate::wayland::shared_popup::SharedPopup::Hint(hint) = &self.shared_popup else {
+            return;
+        };
+        let _scale = self.surfaces.network.enter();
+        let size = (hint.width, niwoe_tokens::Taskbar::DEFAULT.hint_height as u32);
+        let mut card = crate::render_scratch::canvas(size.0, size.1);
+        let mut painter = Painter::new(&mut card, size.0 as i32, size.1 as i32);
+        audio_popup::draw_hint(&mut painter, &self.font, &self.theme, &hint.label, size);
+        let surface = (
+            crate::popup_surface_w(size.0),
+            crate::popup_surface_h(size.1),
+        );
+        self.present_popup_card(CardSurface::Shared, "hint", reason, &mut card, size, surface);
+    }
+
     pub(crate) fn unmap_audio_popup(&mut self, reason: CommitReason) {
         debug!(
             "unmap_audio_popup: reason={:?} open={} configured={} surface=network attach_none=true commit=true",

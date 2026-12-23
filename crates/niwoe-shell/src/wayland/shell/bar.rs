@@ -9,4 +9,5 @@ pub(crate) struct BarUi {
     /// shows it as open instead of the status button.
     pub(crate) status_menu_from_session: bool,
     pub(crate) last_clock: String,
+    pub(crate) pointer: crate::wayland::state::task_pointer::TaskPointer,
 }

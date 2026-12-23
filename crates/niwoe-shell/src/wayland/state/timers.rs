@@ -18,6 +18,7 @@ impl NiwoeShell {
                 }
             }
         }
+        self.tick_hint(now);
         self.tick_notifications(qh, now);
         let clock = time::formatted_time();
         if clock != self.bar.last_clock {
