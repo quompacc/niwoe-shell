@@ -3,6 +3,18 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Drucken: Fehler in CUPS 2.4.20 (23.12.2026)
+
+Netzwerkdrucker ohne feste Warteschlange drucken nicht („Testseite konnte nicht
+gedruckt werden“, im Protokoll `lp: Datei oder Verzeichnis nicht gefunden`).
+Ursache ist CUPS 2.4.20 aus Void: `CUPS-Create-Local-Printer` verliert die
+Adresse (`Bad device URI "://"`), OpenPrinting/cups Nr. 1751, dort behoben mit
+67dcee9f6 und e11ff1a9e (Zweig 2.4.x). Im Container mit demselben Paket
+nachgestellt. Eine feste Warteschlange (`lpadmin … -m everywhere`) lässt sich
+anlegen; gedruckt wurde damit noch nicht. 2.4.21 hat andere gemeldete
+Druckfehler. **Offen:** korrigiertes Paket (Entscheidung des Nutzers), den
+Grund auf der Druckerseite anzeigen.
+
 ## Aufbau „Kompakt“, Schritt 1 (23.12.2026, Version 0.9.0)
 
 Entwurf: https://claude.ai/artifact/G9jaAbbD2yLdzBpo1Aeyug. Wunsch des
@@ -21,10 +33,10 @@ Statusmenü, Benachrichtigungen, Hub, Suche, Einstellungen, hoher Kontrast,
 **Nicht geprüft:** echte Hardware, mehrere Monitore, gebrochene Skalierung,
 Menüs von Tray-Programmen, Flathub-Programme in der Leiste.
 
-**Schritt 2 (nicht veröffentlicht):** Programmname beim Zeigen, Sortieren der
+**Schritt 2 (0.10.0):** Programmname beim Zeigen, Sortieren der
 angehefteten durch Ziehen.
 
-**Schritt 3, Startmenü (nicht veröffentlicht):** ersetzt im Aufbau „Kompakt“
+**Schritt 3, Startmenü (0.10.0):** ersetzt im Aufbau „Kompakt“
 den Hub in Ruhe; suchen, „Alle Fenster“ und Einstellungen bleiben der Hub.
 Code: `start_menu.rs` (Inhalt, Tastaturwege), `start_view.rs` (Bild und
 Treffer), `wayland/start_menu.rs`. Der Leser von `recently-used.xbel` liegt
@@ -33,7 +45,7 @@ Suche, Rechtsklick mit Anheften, Nachfrage bei „Neu starten“, Mausrad, eine
 Datei öffnen, hoher Kontrast mit 150 %. Nicht geprüft: kleiner Bildschirm,
 echte Hardware.
 
-**Schritt 4, Minimieren und freie Fenster (nicht veröffentlicht):** niri 26.04
+**Schritt 4, Minimieren und freie Fenster (0.10.0):** niri 26.04
 kann nicht minimieren. Die Shell legt Fenster auf einen eigenen Arbeitsbereich
 `niwoe-minimized`, den sie nirgends zeigt und nicht mitzählt; mit dem letzten
 Fenster verschwindet er (`wayland/minimize.rs`). „Frei“ ist
@@ -54,7 +66,7 @@ nach einem Neustart des Programms; kitty zeigt keine.
 
 Super + M ebenfalls gesehen. **Nicht geprüft:** mehrere Monitore, echte Hardware.
 
-**Mauszeiger (nicht veröffentlicht):** Der Breeze-Zeiger fehlte auf jeder
+**Mauszeiger (0.10.0):** Der Breeze-Zeiger fehlte auf jeder
 Neuinstallation, zu sehen war Adwaita. Neues Paket `niwoe-cursors`, Teil von
 `niwoe-desktop` und damit der nächsten ISO. Lizenz geklärt: GPL-2.0-or-later,
 der Lizenztext liegt in KDEs Quelle direkt bei den Zeigern. In der VM aus dem
