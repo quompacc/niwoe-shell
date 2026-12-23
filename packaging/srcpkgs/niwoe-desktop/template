@@ -8,7 +8,7 @@
 # cups: Void's 2.4.20 cannot print to network printers without a queue; the
 # number asks for ours or anything newer; to xbps 2.4.20.0 is 2.4.20 (packaging/cups/build-in-void.sh).
 pkgname=niwoe-desktop
-version=0.10.4
+version=0.11.0
 revision=1
 build_style=meta
 depends="
