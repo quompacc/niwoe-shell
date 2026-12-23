@@ -107,6 +107,11 @@ Paket `cups-2.4.20.<NIWOE-Version>` (`packaging/cups/`): Voids Paket, nur
 `cupsd` mit den zwei Korrekturen neu gebaut. `niwoe-desktop` verlangt
 `cups>=2.4.20.0.1`; ab 2.4.21 übernimmt Voids Paket von selbst. Mit dem Drucker
 des Nutzers geprüft: Warteschlange wird angelegt (im Container, ohne Druck).
+**Noch nicht veröffentlicht:** `niwoe-desktop` verlangt jetzt
+`cups>=2.4.20.<eigene Version>`. Mit der festen Zahl blieb das erste eigene
+CUPS für immer liegen, weil xbps die erste Quelle nimmt, die ein Paket führt
+(Void). Auf dem Rechner des Nutzers aufgefallen, mit echtem xbps nachgestellt;
+`verify.sh` prüft es.
 **Offen:** den Grund auf der Druckerseite anzeigen.
 
 ## Aufbau „Kompakt“, Schritt 1 (23.12.2026, Version 0.9.0)

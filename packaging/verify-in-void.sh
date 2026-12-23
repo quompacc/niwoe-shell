@@ -73,6 +73,11 @@ check "CUPS: $void_cups replaced by a repaired one" [ "$(xbps-query -p pkgver cu
 new_printer >/tmp/printer.out
 check "CUPS keeps the address of a network printer" sh -c 'cat /tmp/printer.out; grep -q status-code /tmp/printer.out && ! grep -q "Bad device URI" /tmp/printer.out'
 cups_now=$(xbps-query -p pkgver cups)
+cups_ours=$(xbps-query -i --repository=http://127.0.0.1:8080 -p pkgver cups)
+check "CUPS is the one of this release (${cups_ours:-none})" [ "${cups_ours:-$cups_now}" = "$cups_now" ]
+check "niwoe-desktop asks for it, so updates bring it" sh -c '
+    want=$(xbps-query -p run_depends niwoe-desktop | grep "^cups>=")
+    [ "$want" = "cups>=2.4.20.$(xbps-query -p pkgver niwoe-desktop | sed "s/niwoe-desktop-//; s/_.*//")" ]'
 xbps-install -yu >/dev/null 2>&1
 check "an update does not go back to Void's CUPS" [ "$(xbps-query -p pkgver cups)" = "$cups_now" ]
 check "RSA signatures verified" grep -q "verifying RSA signature" /tmp/install.out
