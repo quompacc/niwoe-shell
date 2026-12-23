@@ -31,15 +31,14 @@ impl CompositorHandler for NiwoeShell {
     fn frame(
         &mut self,
         _conn: &Connection,
-        _qh: &QueueHandle<Self>,
+        qh: &QueueHandle<Self>,
         surface: &wl_surface::WlSurface,
         _time: u32,
     ) {
         if self.launcher.state.open && self.surfaces.launcher.layer.wl_surface() == surface {
-            self.launcher.dirty = true;
-            tracing::trace!(
-                "launcher frame callback received: dirty-flag set only (no immediate draw/commit)"
-            );
+            if self.launcher.pace.shown() {
+                self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
+            }
         } else if self.calendar.open && self.surfaces.calendar.layer.wl_surface() == surface {
             self.calendar.dirty = true;
             tracing::trace!(

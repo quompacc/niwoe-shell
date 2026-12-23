@@ -77,6 +77,7 @@ impl NiwoeShell {
             let w = size.0.max(1);
             let h = size.1.max(1);
             self.surfaces.launcher.configured = true;
+            self.launcher.pace.reset();
             self.surfaces.launcher.width = w;
             self.surfaces.launcher.height = h;
             let (x, y, _, _) = self.launcher_card_rect();
@@ -104,6 +105,7 @@ impl NiwoeShell {
                 .layer
                 .set_size(LAUNCHER_WIDTH, LAUNCHER_HEIGHT);
             self.surfaces.launcher.configured = true;
+            self.launcher.pace.reset();
             self.surfaces.launcher.width = LAUNCHER_WIDTH;
             self.surfaces.launcher.height = LAUNCHER_HEIGHT;
         }

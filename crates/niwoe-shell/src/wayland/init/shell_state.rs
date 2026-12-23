@@ -62,6 +62,7 @@ NiwoeShell {
         scales,
         pool,
         launcher: super::shell::LauncherUi {
+            pace: Default::default(),
             is_fullscreen: false,
             visual_x: 8,
             visual_y: 0,

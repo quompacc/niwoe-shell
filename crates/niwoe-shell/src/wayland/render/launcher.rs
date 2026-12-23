@@ -40,7 +40,7 @@ impl NiwoeShell {
         }
     }
 
-    pub(crate) fn draw_launcher(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
+    pub(crate) fn draw_launcher(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
         let control_center_visible = self.control_center_visible();
         if self.launcher.is_fullscreen {
             let (x, y, _, _) = self.launcher_card_rect();
@@ -65,6 +65,15 @@ impl NiwoeShell {
                 reason, self.launcher.state.open, self.surfaces.launcher.configured
             );
             return;
+        }
+        if reason == RepaintReason::Pointer {
+            // The pointer reports far more often than the monitor shows.
+            if !self.launcher.pace.wants_drawing() {
+                return;
+            }
+            // Part of the commit that the drawing ends with.
+            let surface = self.surfaces.launcher.layer.wl_surface();
+            surface.frame(qh, surface.clone());
         }
         let _scale = self.surfaces.launcher.enter();
         self.prepare_hub();
@@ -384,6 +393,7 @@ impl NiwoeShell {
 
     pub(crate) fn unmap_launcher(&mut self, reason: CommitReason) {
         self.panel_preview.clear();
+        self.launcher.pace.reset();
         debug!(
             "unmap_launcher: reason={:?} open={} configured={} surface=launcher attach_none=true commit=true",
             reason,

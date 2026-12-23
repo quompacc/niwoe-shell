@@ -64,7 +64,7 @@ pub(crate) use settings::SettingsUi;
 mod bar;
 pub(crate) use bar::BarUi;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RepaintReason {
     Ipc,
     Clock,

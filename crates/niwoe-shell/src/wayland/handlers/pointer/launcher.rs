@@ -193,6 +193,11 @@ macro_rules! handle_launcher_pointer {
             }
             if $shell.launcher.settings_open || $shell.store.open {
                 if let Some(ev) = translate_pointer_event(&$event.kind, local_pos) {
+                    // What is below does not matter while a monitor moves.
+                    let moves = matches!(ev, niwoe_ui::Event::PointerMove { .. });
+                    if moves && $shell.drag_output($qh, &ev, None) {
+                        continue;
+                    }
                     let tree = { $shell.settings_widget_tree(content_width, content_height) };
                     let pixel_size = niwoe_ui::PixelSize {
                         width: content_width,

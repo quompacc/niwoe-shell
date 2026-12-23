@@ -21,6 +21,8 @@ pub(crate) struct LauncherUi {
     pub(crate) icons_rx:
         Option<std::sync::mpsc::Receiver<Vec<(String, u32, Option<crate::icons::IconImage>)>>>,
     pub(crate) dirty: bool,
+    /// For redraws that follow the pointer.
+    pub(crate) pace: crate::wayland::frame_pace::FramePace,
     pub(crate) hub_hovered: Option<usize>,
     pub(crate) hovered_power_btn: Option<usize>,
     pub(crate) settings_open: bool,

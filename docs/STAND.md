@@ -3,6 +3,18 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Absturz beim Verschieben der Bildschirme (23.12.2026)
+
+Der Nutzer zog unter „Anzeige“ einen Bildschirm im Bild, die Shell stürzte ab.
+Ursache: Jede Mausmeldung zeichnete die ganze Fläche in einen neuen Puffer; mit
+1000 Meldungen je Sekunde wuchs die Shell in der VM auf 1,6 GB, danach hing die
+VM. Dasselbe, langsamer, beim schnellen Überfahren von Hub und Einstellungen.
+**Behoben, noch nicht veröffentlicht:** `wayland/frame_pace.rs`, was der Maus
+folgt, wird höchstens einmal je Bild gezeichnet. In der VM mit 1000 Hz: beim
+Ziehen gleichbleibend 72 MB bei 100 %, feste Obergrenze bei 150 %. Ein
+Absturzbericht vom Rechner des Nutzers fehlt (das Protokoll beginnt bei jeder
+Anmeldung neu); auf echter Hardware noch nicht geprüft.
+
 ## Drucken: Fehler in CUPS 2.4.20 (23.12.2026)
 
 Netzwerkdrucker ohne feste Warteschlange drucken nicht („Testseite konnte nicht
