@@ -36,12 +36,17 @@ jetzt in Ordnung; Verlauf leeren und Flathub-Seite dort gesehen):
 - CI: nur Leserechte, Aktionen und Abbild per Prüfsumme.
 - Neu: `tools/cve/` und `.github/workflows/security.yml` (täglich), `SECURITY.md`.
 
+Danach, noch nicht veröffentlicht: Snapshots ohne GRUB-Sperre stehen nicht mehr
+im Bootmenü. In niwoe-os: Firewall (nftables, nur Angefragtes kommt herein),
+Benutzer nicht mehr in `input`, avahi meldet kein SSH, kein Passwort-Hash im
+Protokoll, Festplatten-Passwort ab 8 Zeichen, die ISO nennt den Stand aus dem
+Paket. Alles in einer verschlüsselten Installation in der VM gesehen; ohne
+`input` auf echter Hardware (Touchpad) noch nicht.
+
 Offen: Void hat keine Korrektur für gdk-pixbuf (CVE-2026-5201, JPEG) und glibc
-(CVE-2026-136270, setuid); Benutzer in der Gruppe `input` (niwoe-os); alte
-Snapshots im Bootmenü ohne GRUB-Sperre; `flatpak update` nimmt neue Rechte
-still an; Release-Bau nutzt den Zwischenspeicher früherer Läufe; Passwort-Hash
-im Protokoll des Installers, avahi meldet SSH an, keine Firewall, keine
-Mindestlänge der Festplatten-Passphrase (alle niwoe-os).
+(CVE-2026-136270, setuid); `flatpak update` nimmt neue Rechte still an; Releases
+baut man mit leerem `target/xbps/cache/{cargo,target}` (0.10.4 von Hand so
+gebaut, noch nicht im Skript).
 
 ## Einstellungen neu geordnet (23.12.2026)
 
