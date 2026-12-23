@@ -27,6 +27,14 @@ Kein Vorleser, keine Lupe mit laufendem Bild.
 Nebenbei behoben: Die Lautstärkeanzeige blieb über dem offenen Hub bis zur
 nächsten Minute stehen (Timer gestellt, bevor sie als offen galt).
 
+## Aufbau „Kompakt“: Entwurf 1 (23.12.2026, wartet auf den Nutzer)
+
+Wunsch des Nutzers: eine Art Windows-Aufbau als Schalter neben dem heutigen.
+Entwurf: https://claude.ai/artifact/G9jaAbbD2yLdzBpo1Aeyug (Taskleiste,
+Startmenü, Fenster ohne Lücken oder frei, Seite „Aufbau“). Gebaut ist nichts.
+Vor dem Bau klären: niri 26.04 kennt kein Minimieren und zeichnet keine
+Titelleisten. Freie Fenster und Maximieren bis an den Rand kann es.
+
 ## Umzug des Nutzers auf NIWOE (22.12.2026)
 
 Der Nutzer wechselt zum Arbeiten auf die USB-SSD (dort 0.5.1 mit NVIDIA-
@@ -70,7 +78,8 @@ dem Test gesehen, gedruckt wurde nichts. **Fehlt:** Drucker ohne IPP Everywhere
 0.5.8 am 22.12.2026 (Deutsch und Englisch, Seite „Leiste“ auf skalierten
 Bildschirmen, Ersatz-Login). 0.5.9 am 23.12.2026 (kein root ohne Passwort
 beim Start), 0.6.0 am 23.12.2026 (Flathub im Store),
-0.7.0 am 23.12.2026 (Verlauf der Zwischenablage). Die letzte ISO (23.12.2026)
+0.7.0 am 23.12.2026 (Verlauf der Zwischenablage), 0.8.0 am 23.12.2026
+(Barrierefreiheit). Die letzte ISO (23.12.2026)
 enthält 0.7.0 und ist in der VM ganz installiert und gestartet.
 
 **Reihenfolge, vom Nutzer bestätigt (22.12.2026):** Sicherung, sicherer Start,
