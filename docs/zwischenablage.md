@@ -15,8 +15,8 @@ KeePassXC.
 - **Bleibt nach Programmende:** Unter Wayland verschwindet Kopiertes mit seinem
   Programm. Ist der Verlauf an, bietet die Shell den letzten Eintrag weiter an, aber
   erst, wenn die Zwischenablage 500 ms leer bleibt: kitty leert sie direkt vor
-  jeder neuen Kopie, und sofortiges Anbieten verdrängte diese (behoben nach
-  0.12.0).
+  jeder neuen Kopie, und sofortiges Anbieten verdrängte diese (behoben in
+  0.12.1).
 
 ## Datenschutz
 

@@ -10,7 +10,7 @@ jede zweite Kopie verloren (6 von 12), weil die Shell beim Leeren sofort den
 alten Eintrag wieder anbot. Jetzt wartet sie 500 ms (`EMPTY_FOR` in
 `wayland/clipboard.rs`): 39 von 39 richtig. In Chromium dasselbe: vorher 5 von
 10, jetzt 10 von 10. Betrifft 0.7.0 bis 0.12.0,
-**Korrektur noch nicht veröffentlicht**.
+**behoben in 0.12.1**.
 
 ## Feinschliff (23.12.2026)
 
