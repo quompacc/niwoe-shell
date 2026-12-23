@@ -117,9 +117,19 @@ pub fn permissions(metadata: &str) -> Vec<Permission> {
         let Some((key, value)) = line.split_once('=') else {
             continue;
         };
+        let (key, value) = (key.trim(), value.trim());
         if group == "Session Bus Policy" || group == "System Bus Policy" {
-            if key == "org.freedesktop.Flatpak" && matches!(value, "talk" | "own") {
-                add(true, t!("Run programs outside its sandbox").into());
+            if matches!(value, "talk" | "own") {
+                // Each of the two starts any program for whoever asks.
+                if ["org.freedesktop.Flatpak", "org.freedesktop.systemd1"]
+                    .iter()
+                    .any(|name| bus_name(key, name))
+                {
+                    add(true, t!("Run programs outside its sandbox").into());
+                }
+                if bus_name(key, "org.freedesktop.secrets") {
+                    add(false, t!("Passwords saved by programs").into());
+                }
             }
             continue;
         }
@@ -145,6 +155,10 @@ pub fn permissions(metadata: &str) -> Vec<Permission> {
                 ("sockets", "session-bus" | "system-bus") => {
                     add(true, t!("Control other programs and services").into());
                 }
+                ("sockets", "ssh-auth") => {
+                    add(true, t!("Sign in elsewhere with your SSH keys").into())
+                }
+                ("sockets", "gpg-agent") => add(true, t!("Your GPG keys").into()),
                 ("devices", "all") => add(true, t!("All devices, including the camera").into()),
                 ("devices", "input") => add(false, t!("Game controllers and input devices").into()),
                 ("devices", "usb") => add(false, t!("USB devices").into()),
@@ -152,6 +166,13 @@ pub fn permissions(metadata: &str) -> Vec<Permission> {
                     if let Some((far, label)) = files(path) {
                         add(far, label);
                     }
+                }
+                ("shared", "ipc")
+                | ("sockets", "wayland" | "fallback-x11" | "inherit-wayland-socket")
+                | ("devices", "dri" | "shm") => {}
+                // Not known here: better said raw than kept quiet.
+                ("shared" | "sockets" | "devices", _) => {
+                    add(false, t!("Other access: {name}", name = clean(item, 40)));
                 }
                 _ => {}
             }
@@ -161,28 +182,96 @@ pub fn permissions(metadata: &str) -> Vec<Permission> {
     out
 }
 
+/// Whether a bus rule (`org.x.Y`, `org.x.*`, `*`) covers `name`.
+fn bus_name(rule: &str, name: &str) -> bool {
+    match rule.strip_suffix('*') {
+        Some("") => true,
+        Some(prefix) => format!("{name}.").starts_with(prefix),
+        None => rule == name,
+    }
+}
+
+/// A path in the personal folder that starts with a dot: settings, data and
+/// keys of other programs. None for what a program only reads to look right.
+fn hidden(path: &str, read_only: bool) -> Option<(bool, String)> {
+    const LOOK: [&str; 5] = [
+        "~/.config/kdeglobals",
+        "~/.config/gtk-3.0",
+        "~/.config/gtk-4.0",
+        "~/.config/fontconfig",
+        "~/.icons",
+    ];
+    // Whoever writes there runs in the next session, outside the sandbox.
+    const STARTS: [&str; 5] = [
+        "~/.config/autostart",
+        "~/.config/environment.d",
+        "~/.config/niri",
+        "~/.config/niwoe",
+        "~/.local/share/applications",
+    ];
+    let below = |folder: &str| {
+        path.strip_prefix(folder)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    };
+    if read_only && LOOK.into_iter().any(below) {
+        return None;
+    }
+    let own_corner = ["~/.config/", "~/.local/share/", "~/.cache", "~/.var/app/"]
+        .iter()
+        .any(|folder| path.strip_prefix(folder).is_some_and(|rest| rest != "/"));
+    let keys = below("~/.ssh") || below("~/.gnupg");
+    let far = keys || (!read_only && (!own_corner || STARTS.into_iter().any(below)));
+    Some((far, t!("Files in {path}", path = clean(path, 60))))
+}
+
 fn files(item: &str) -> Option<(bool, String)> {
     let (path, mode) = match item.rsplit_once(':') {
         Some((path, mode @ ("ro" | "rw" | "create"))) => (path, mode),
         _ => (item, "rw"),
     };
     let read_only = mode == "ro";
+    let path = path.trim_end_matches('/');
+    let mark = |what: String| {
+        if read_only {
+            t!("{what} (read only)", what = what)
+        } else {
+            what
+        }
+    };
+    for (short, folder) in [
+        ("xdg-config", "~/.config"),
+        ("xdg-data", "~/.local/share"),
+        ("xdg-cache", "~/.cache"),
+        ("~/.", "~/."),
+    ] {
+        if let Some(rest) = path.strip_prefix(short) {
+            let found = hidden(&format!("{folder}{rest}"), read_only);
+            return found.map(|(far, what)| (far, mark(what)));
+        }
+    }
     let (far, what) = match path {
         "host" => (
             true,
             t!("All files, in your folder and in the system").to_string(),
         ),
         "home" | "~" => (true, t!("All files in your personal folder").to_string()),
-        "host-os" | "host-etc" | "host-root" => (false, t!("Files of the system").to_string()),
-        // Its own places and sockets say nothing to a person.
-        _ if path.starts_with("xdg-run")
-            || path.starts_with("xdg-config")
-            || path.starts_with("xdg-data")
-            || path.starts_with("xdg-cache")
-            || path.starts_with("~/.") =>
+        "" | "host-root" => (true, t!("Files of the system").to_string()),
+        "host-os" | "host-etc" => (false, t!("Files of the system").to_string()),
+        // Sound, mounted places and a chat program's status: every second
+        // program names them, and they say nothing to a person.
+        _ if [
+            "pipewire-0",
+            "gvfs",
+            "gvfsd",
+            "speech-dispatcher",
+            "discord-ipc-0",
+        ]
+        .iter()
+        .any(|socket| path.strip_prefix("xdg-run/") == Some(socket)) =>
         {
             return None;
         }
+        "xdg-run" => (true, t!("Control other programs and services").to_string()),
         _ => {
             let (base, sub) = path.split_once('/').unwrap_or((path, ""));
             let base = match base {
@@ -192,7 +281,6 @@ fn files(item: &str) -> Option<(bool, String)> {
                 "xdg-music" => t!("Music folder"),
                 "xdg-pictures" => t!("Pictures folder"),
                 "xdg-videos" => t!("Videos folder"),
-                "xdg-public-share" | "xdg-templates" => return None,
                 _ => return Some((false, t!("Files in {path}", path = clean(path, 60)))),
             };
             let sub = clean(sub, 40);
@@ -200,14 +288,7 @@ fn files(item: &str) -> Option<(bool, String)> {
             (false, format!("{base}{slash}{sub}"))
         }
     };
-    Some((
-        far && !read_only,
-        if read_only {
-            t!("{what} (read only)", what = what)
-        } else {
-            what
-        },
-    ))
+    Some((far && !read_only, mark(what)))
 }
 
 #[cfg(test)]
@@ -280,6 +361,39 @@ mod tests {
                 ])
             );
             assert!(list("[Context]\nsockets=wayland;\n").is_empty());
+            assert!(
+                list("[Context]\nfilesystems=xdg-config/kdeglobals:ro;xdg-run/gvfs\n").is_empty()
+            );
+            // Nothing of this may pass as "only its own data".
+            for (far, access) in [
+                (true, "[Context]\nfilesystems=xdg-config\n"),
+                (true, "[Context]\nfilesystems=xdg-config/\n"),
+                (true, "[Context]\nfilesystems = xdg-data:create ;\n"),
+                (true, "[Context]\nfilesystems=xdg-config/niri\n"),
+                (true, "[Context]\nfilesystems=~/.config/autostart/x\n"),
+                (true, "[Context]\nfilesystems=~/.ssh:ro\n"),
+                (true, "[Context]\nfilesystems=~/.bashrc\n"),
+                (true, "[Context]\nfilesystems=/\n"),
+                (true, "[Context]\nfilesystems=host-root\n"),
+                (false, "[Context]\nfilesystems=xdg-config/kdeglobals\n"),
+                (false, "[Context]\nfilesystems=~/.mozilla:ro\n"),
+                (false, "[Context]\nfilesystems=xdg-run/podman\n"),
+                (true, "[Context]\nsockets=ssh-auth\n"),
+                (false, "[Context]\ndevices=kvm\n"),
+                (true, "[Session Bus Policy]\norg.freedesktop.*=talk\n"),
+                (
+                    true,
+                    "[Session Bus Policy]\norg.freedesktop.Flatpak.*=talk\n",
+                ),
+                (
+                    false,
+                    "[Session Bus Policy]\norg.freedesktop.secrets=talk\n",
+                ),
+            ] {
+                let found = list(access);
+                assert!(!found.is_empty(), "{access}");
+                assert_eq!(found[0].1, far, "{access}: {found:?}");
+            }
         });
     }
 }

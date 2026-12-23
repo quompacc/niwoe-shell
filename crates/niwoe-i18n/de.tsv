@@ -566,6 +566,7 @@ Open {count}	{count} öffnen
 Opening …	Öffnet …
 Or drag it in the picture.	Oder im Bild mit der Maus ziehen.
 Other	Andere
+Other access: {name}	Weiterer Zugriff: {name}
 Other apps and the login use the system's language.	Andere Programme und die Anmeldung nehmen die Systemsprache.
 Other repository	Weitere Paketquelle
 Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
@@ -587,6 +588,7 @@ Paired	Gekoppelt
 Panel	Leiste
 Password	Passwort
 Password required	Passwort erforderlich
+Passwords saved by programs	Von Programmen gespeicherte Passwörter
 Pause	Pause
 Performance	Leistung
 Personal	Persönlich
@@ -762,6 +764,7 @@ Shut down	Ausschalten
 Side by side	Nebeneinander
 Sign in	Anmelden
 Sign in as {name}	Anmelden als {name}
+Sign in elsewhere with your SSH keys	Sich mit deinen SSH-Schlüsseln anderswo anmelden
 Signal	Signal
 Signed in as	Angemeldet als
 Signed-in account	Angemeldetes Konto
@@ -1003,6 +1006,7 @@ Wrong password. Please try again.	Falsches Passwort. Bitte noch einmal.
 XDG_RUNTIME_DIR is not set	XDG_RUNTIME_DIR ist nicht gesetzt
 Yesterday	Gestern
 You can go back again once the task is finished.	Zurückkehren geht wieder, wenn der Vorgang fertig ist.
+Your GPG keys	Deine GPG-Schlüssel
 Your choices are dropped, NIWOE's apply again.	Die eigene Auswahl entfällt, die Vorgaben von NIWOE gelten wieder.
 Your files and personal settings stay as they are now.	Deine Dateien und deine persönlichen Einstellungen bleiben, wie sie jetzt sind.
 Your own associations were removed. NIWOE's defaults apply.	Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.
