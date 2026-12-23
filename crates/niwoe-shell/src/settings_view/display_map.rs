@@ -35,25 +35,19 @@ pub(crate) fn placed_outputs(
         .collect()
 }
 
-fn display_map_height(content_height: u32) -> i32 {
+/// The picture's own size, inside its card.
+fn display_map_size(content_width: u32) -> (i32, i32) {
     let c = SETTINGS_CHROME;
-    // While a change waits for "Behalten": its text and buttons, then the
-    // mode and the three settings.
-    let rows = niwoe_tokens::Controls::TEXT_PAIR_HEIGHT * 3
-        + niwoe_tokens::Controls::MIN_HEIGHT
-        + c.option_gap * 4;
-    (settings_group_body_height(content_height) as i32 - rows)
-        .min(c.display_map_max_height)
-        .max(0)
+    let width = settings_group_width(content_width) - c.option_gap * 2;
+    (width, c.display_map_max_height)
 }
 
 pub(crate) fn display_map_frame(
     placed: &[(usize, crate::output_layout::Place)],
     content_width: u32,
-    content_height: u32,
 ) -> MapFrame {
-    let width = settings_group_inner_width(content_width) as f32;
-    let height = display_map_height(content_height) as f32;
+    let (width, height) = display_map_size(content_width);
+    let (width, height) = (width as f32, height as f32);
     let pad = SETTINGS_CHROME.option_gap as f32;
     let edge = |f: fn(&crate::output_layout::Place) -> i32, start: i32, max: bool| {
         placed.iter().map(|(_, p)| f(p)).fold(start, |a, b| {
@@ -82,11 +76,11 @@ pub(crate) fn display_map_frame(
     }
 }
 
-fn build_display_map(ctx: &SettingsContentContext<'_>, chosen: usize) -> Box<dyn Widget> {
+/// The picture and the height it takes in its card.
+fn build_display_map(ctx: &SettingsContentContext<'_>, chosen: usize) -> (Box<dyn Widget>, i32) {
     let placed = placed_outputs(ctx.output_workspaces);
-    let frame = display_map_frame(&placed, ctx.content_w, ctx.content_h);
-    let width = settings_group_inner_width(ctx.content_w);
-    let height = display_map_height(ctx.content_h);
+    let frame = display_map_frame(&placed, ctx.content_w);
+    let (width, height) = display_map_size(ctx.content_w);
     let gap = niwoe_tokens::Spacing::DEFAULT.xs;
     let mut tiles: Vec<Box<dyn Widget>> = Vec::new();
     let mut dragged = None;
@@ -126,45 +120,29 @@ fn build_display_map(ctx: &SettingsContentContext<'_>, chosen: usize) -> Box<dyn
     }
     // Above the others while it moves over them.
     tiles.extend(dragged.map(|tile| tile as Box<dyn Widget>));
-    Box::new(DisplayMap {
+    let map = DisplayMap {
         width,
         height,
         tiles,
-    })
-}
-
-/// "Bildschirm 1 steht" and the four sides; where it stands is chosen.
-fn display_sides(ctx: &SettingsContentContext<'_>, chosen: usize) -> Box<dyn Widget> {
-    use crate::output_layout::{side_of, Side};
-    let c = SETTINGS_CHROME;
-    let row_w = settings_group_inner_width(ctx.content_w);
-    let placed = placed_outputs(ctx.output_workspaces);
-    let places: Vec<_> = placed.iter().map(|(_, place)| *place).collect();
-    let side = placed
-        .iter()
-        .position(|(index, _)| *index == chosen)
-        .and_then(|own| side_of(&places, own));
-    let buttons = c.display_side_width * 4 + c.option_gap * 4;
-    let mut row: Vec<Box<dyn Widget>> = vec![Box::new(SettingsPageLabel {
-        label: t!("Position of display {number}", number = chosen + 1),
-        width: (row_w - buttons).max(0),
-    })];
-    for (id, label, own) in [
-        ("display-side-left", t!("Left"), Side::Left),
-        ("display-side-right", t!("Right"), Side::Right),
-        ("display-side-above", t!("Above"), Side::Above),
-        ("display-side-below", t!("Below"), Side::Below),
-    ] {
-        row.push(Box::new(SettingsControl {
-            id: Some(id),
-            kind: niwoe_ui::widget::ComponentKind::Chip,
-            disabled: false,
-            label: label.into(),
-            selected: side == Some(own),
-            width: c.display_side_width,
-        }));
-    }
-    Box::new(Container::row(c.option_gap, row))
+    };
+    let gap = SETTINGS_CHROME.option_gap;
+    let around = Container::new(
+        WidgetStyle {
+            size: UiSize {
+                width: ui_length((width + gap * 2) as f32),
+                height: ui_length((height + gap) as f32),
+            },
+            padding: TaffyRect {
+                left: ui_length(gap as f32),
+                right: ui_length(gap as f32),
+                top: ui_length(gap as f32),
+                bottom: ui_length(0.0_f32),
+            },
+            ..Default::default()
+        },
+        vec![Box::new(map)],
+    );
+    (Box::new(around), height + gap)
 }
 
 impl Widget for DisplayMap {

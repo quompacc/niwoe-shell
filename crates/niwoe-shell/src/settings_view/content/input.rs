@@ -6,7 +6,7 @@ fn build_input_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         let chosen = cfg.keyboard_layout.as_deref() == Some(*code);
         (*id, niwoe_i18n::tr(label), chosen)
     });
-    let layout = list_rows(ctx, LIST_KEYBOARD, (t!("Keyboard layout"), ""), layouts);
+    let layout = list_rows(ctx, LIST_KEYBOARD, (t!("Keyboard layout"), ""), t!("Not set"), layouts);
     let delay = cfg.repeat_delay.unwrap_or(input::DEFAULT_REPEAT_DELAY);
     let rate = cfg.repeat_rate.unwrap_or(input::DEFAULT_REPEAT_RATE);
     let repeat = [

@@ -41,7 +41,7 @@ impl DropDown {
 
 fn fitted(label: &str) -> Box<str> {
     let size = niwoe_tokens::Typography::DEFAULT.body_size as f32;
-    truncate_to_fit(label, F.control_width - F.list_pad * 3 - SIDE, size).into()
+    truncate_to_fit(label, F.segments_width - F.list_pad * 3 - SIDE, size).into()
 }
 
 impl Widget for DropDown {
@@ -50,7 +50,7 @@ impl Widget for DropDown {
     }
 
     fn style(&self) -> WidgetStyle {
-        sized(F.control_width, F.segments_height)
+        sized(F.segments_width, F.segments_height)
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
@@ -94,7 +94,7 @@ impl Widget for ListOption {
     }
 
     fn style(&self) -> WidgetStyle {
-        sized(F.control_width, F.option_height)
+        sized(F.segments_width, F.option_height)
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {

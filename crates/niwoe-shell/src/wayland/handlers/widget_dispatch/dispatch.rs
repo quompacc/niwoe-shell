@@ -66,12 +66,10 @@ impl NiwoeShell {
             | WidgetAction::SearchPrinters
             | WidgetAction::BrowseWallpaper
             | WidgetAction::SetPrimaryOutput(_)
-            | WidgetAction::CycleOutputScale(_)
+            | WidgetAction::SetOutputScale(_)
             | WidgetAction::SelectOutput(_)
             | WidgetAction::ArrangeOutput(_)
-            | WidgetAction::CycleOutputTransform(_)
-            | WidgetAction::ToggleOutputModeDropdown(_)
-            | WidgetAction::PageDisplay { .. }
+            | WidgetAction::SetOutputTransform(_)
             | WidgetAction::PageProviders { .. }
             | WidgetAction::SetOutputMode { .. }
             | WidgetAction::DefaultAppsToggleGroup(_)
@@ -203,15 +201,13 @@ impl NiwoeShell {
             | WidgetAction::PrintTestPage
             | WidgetAction::SearchPrinters => self.dispatch_printer_action(qh, action),
             WidgetAction::SetPrimaryOutput(_)
-            | WidgetAction::CycleOutputScale(_)
+            | WidgetAction::SetOutputScale(_)
             | WidgetAction::SelectOutput(_)
             | WidgetAction::ArrangeOutput(_)
-            | WidgetAction::CycleOutputTransform(_)
+            | WidgetAction::SetOutputTransform(_)
             | WidgetAction::KeepOutputChange
             | WidgetAction::RevertOutputChange
             | WidgetAction::PageProviders { .. }
-            | WidgetAction::PageDisplay { .. }
-            | WidgetAction::ToggleOutputModeDropdown(_)
             | WidgetAction::SetOutputMode { .. } => self.dispatch_display_action(qh, action),
             WidgetAction::DefaultAppsToggleGroup(_)
             | WidgetAction::DefaultAppsToggleType(_)

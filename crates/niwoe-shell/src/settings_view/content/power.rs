@@ -4,7 +4,8 @@ fn build_power_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let times = IDLE_TIMEOUT_OPTIONS
         .iter()
         .map(|(secs, id, label)| (*id, niwoe_i18n::tr(label), *secs == ctx.idle_timeout_secs));
-    let mut rows = list_rows(ctx, LIST_IDLE, (t!("Turn off the screen after"), ""), times);
+    let mut rows = list_rows(ctx, LIST_IDLE, (t!("Turn off the screen after"), ""),
+        "", times);
     rows.push(switch_row(
         t!("Lock at the same time"),
         t!("The password is needed to go on."),

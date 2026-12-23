@@ -7,7 +7,18 @@ pub(crate) struct FormView {
 }
 
 /// The lists of the pages, by the id of what opens them.
-const LISTS: [&str; 4] = [LIST_LANGUAGE, LIST_IDLE, LIST_KEYBOARD, LIST_CURSOR_SIZE];
+const LISTS: [&str; 7] = [
+    LIST_LANGUAGE,
+    LIST_IDLE,
+    LIST_KEYBOARD,
+    LIST_CURSOR_SIZE,
+    LIST_DISPLAY,
+    LIST_DISPLAY_MODE,
+    LIST_DISPLAY_SCALE,
+];
+const LIST_DISPLAY: &str = "list-display";
+const LIST_DISPLAY_MODE: &str = "list-display-mode";
+const LIST_DISPLAY_SCALE: &str = "list-display-scale";
 const LIST_LANGUAGE: &str = "list-language";
 const LIST_IDLE: &str = "list-idle";
 const LIST_KEYBOARD: &str = "list-keyboard-layout";
@@ -34,7 +45,7 @@ fn build_form_page(ctx: &SettingsContentContext<'_>, cards: Vec<FormCard>) -> Bo
 
 fn form_card(
     ctx: &SettingsContentContext<'_>,
-    heading: &'static str,
+    heading: impl Into<std::borrow::Cow<'static, str>>,
     rows: impl IntoIterator<Item = FormRow>,
 ) -> FormCard {
     FormCard::new(heading, rows, settings_group_width(ctx.content_w))
@@ -42,7 +53,7 @@ fn form_card(
 
 /// A row with two to four choices side by side.
 fn segment_row<'a>(
-    title: &'static str,
+    title: impl Into<Box<str>>,
     note: impl Into<std::borrow::Cow<'static, str>>,
     choices: impl IntoIterator<Item = (&'static str, &'a str, bool)>,
 ) -> FormRow {
@@ -66,17 +77,19 @@ fn switch_row(
 }
 
 /// A row whose choices are in a list, and the list when it is open.
+/// `otherwise` names what is set when it is none of them.
 fn list_rows<'a>(
     ctx: &SettingsContentContext<'_>,
     id: &'static str,
     (title, note): (&'static str, &'static str),
+    otherwise: &str,
     choices: impl IntoIterator<Item = (&'static str, &'a str, bool)>,
 ) -> Vec<FormRow> {
     let choices: Vec<_> = choices.into_iter().collect();
     let chosen = choices
         .iter()
         .find(|(_, _, chosen)| *chosen)
-        .map_or(t!("Not set"), |(_, label, _)| label);
+        .map_or(otherwise, |(_, label, _)| label);
     let open = ctx.form.open == Some(id);
     let control = Box::new(DropDown::new(id, chosen, open));
     let mut rows = vec![FormRow::new(title, note, Some(control))];

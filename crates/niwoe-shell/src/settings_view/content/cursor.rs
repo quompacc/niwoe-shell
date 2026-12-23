@@ -45,7 +45,7 @@ fn build_cursor_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         .iter()
         .zip(labels)
         .map(|((px, id, _), label)| (*id, label, *px == ctx.cursor_size));
-    let size = list_rows(ctx, LIST_CURSOR_SIZE, (t!("Size"), ""), sizes);
+    let size = list_rows(ctx, LIST_CURSOR_SIZE, (t!("Size"), ""), t!("Not set"), sizes);
     cards.push(form_card(ctx, t!("Mouse pointer"), size));
     cards.push(cursor_theme_card(ctx));
     build_form_page(ctx, cards)

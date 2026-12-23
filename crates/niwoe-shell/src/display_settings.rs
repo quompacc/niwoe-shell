@@ -201,7 +201,7 @@ pub(crate) fn states(
         .collect()
 }
 
-/// How the page names a rotation (see `next_output_transform`).
+/// How the page names a rotation.
 fn transform_label(transform: Transform) -> &'static str {
     match transform {
         Transform::Normal => "Normal",
@@ -215,7 +215,7 @@ fn transform_label(transform: Transform) -> &'static str {
     }
 }
 
-/// The rotation for a label from `next_output_transform`.
+/// The rotation for the page's label.
 pub(crate) fn transform_from(label: Option<&str>) -> Transform {
     match label {
         Some("90") => Transform::_90,

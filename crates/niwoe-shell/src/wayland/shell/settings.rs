@@ -13,7 +13,6 @@ pub(crate) struct SettingsUi {
     pub(crate) printers: crate::printers::PrinterSnapshot,
     pub(crate) input_config: niwoe_config::InputConfig,
     pub(crate) display_trial: Option<crate::display_settings::Trial>,
-    pub(crate) display_mode_dropdown_open: Option<usize>,
     pub(crate) display_pages: crate::settings_view::DisplayPages,
     pub(crate) provider_page: usize,
     pub(crate) form: crate::settings_view::FormView,

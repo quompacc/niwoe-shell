@@ -2,7 +2,6 @@
  Hidden files are not included.	 Versteckte Dateien sind nicht dabei.
  · Minimized	 · Minimiert
  · Muted	 · Stumm
- · Primary display	 · Primäranzeige
  · minimized	 · minimiert
 %H:%M  {weekday} %-d {month}	%H:%M  {weekday}. %-d. {month}
 + Add app	+ Anwendung hinzufügen
@@ -45,7 +44,6 @@ Active shortcuts	Geltende Tastenkürzel
 Adapter status, search and paired devices.	Adapterstatus, Suche und gekoppelte Geräte.
 Add bookmark	Lesezeichen hinzufügen
 Add workspace	Arbeitsbereich hinzufügen
-Adjust resolution, scale or orientation.	Auflösung, Skalierung oder Ausrichtung anpassen.
 After the check for updates	Erst nach der Prüfung auf Updates
 Again	Nochmal
 All apps	Alle Programme
@@ -100,7 +98,6 @@ Audio status unavailable	Audio-Status nicht verfügbar
 Aug	Aug.
 August	August
 Available	Verfügbar
-Available mode	Verfügbarer Modus
 BOOKMARKS	LESEZEICHEN
 Back	Zurück
 Back mouse button	Maustaste zurück
@@ -177,7 +174,6 @@ Conflict: the panel was changed in the meantime. Check your draft and save again
 Connect	Verbinden
 Connect to Wi-Fi	Mit WLAN verbinden
 Connected	Verbunden
-Connected displays	Bildschirme
 Connection	Verbindung
 Connection lost	Verbindung unterbrochen
 Connections	Verbindungen
@@ -189,10 +185,7 @@ Copy	Kopieren
 Count	Anzahl
 Creating a folder is not allowed here.	Hier darf kein Ordner angelegt werden.
 Ctrl	Strg
-Current	Aktuell
-Current mode unavailable	Aktueller Modus nicht verfügbar
 Current network status, saved profiles and available Wi-Fi networks.	Aktiver Netzwerkstatus, gespeicherte Profile und verfügbare WLANs.
-Current · Preferred mode	Aktuell · Bevorzugter Modus
 DEVICES	GERÄTE
 Dark	Dunkel
 Dec	Dez.
@@ -221,9 +214,8 @@ Disconnected	Getrennt
 Discover	Entdecken
 Discover new apps	Neue Programme entdecken
 Disk	Datenträger
+Display	Bildschirm
 Display {number}	Bildschirm {number}
-Display {number}{note}	Bildschirm {number}{note}
-Display {page} of {pages}	Bildschirm {page} von {pages}
 Displays	Anzeige
 Do not disturb	Nicht stören
 Documents	Dokumente
@@ -233,7 +225,6 @@ Downloading …	Wird geladen …
 Downloads	Downloads
 Downloads folder	Ordner Downloads
 Drag inside: move	Innen ziehen: verschieben
-Drag the displays to match how they stand on your desk. Click one to select it.	Zieh die Bildschirme so, wie sie auf dem Tisch stehen. Ein Klick wählt einen aus.
 Drag: new area	Ziehen: neuer Bereich
 Earlier	Früher
 Eco	Eco
@@ -280,9 +271,6 @@ Flathub is a collection of apps by many developers. Void does not check them; ev
 Flathub, from its own developers	Flathub, von den Entwicklern selbst
 Flathub, not confirmed by its developers	Flathub, nicht von den Entwicklern bestätigt
 Flipped	Gespiegelt
-Flipped · 180°	Gespiegelt · 180°
-Flipped · 270°	Gespiegelt · 270°
-Flipped · 90°	Gespiegelt · 90°
 Floating	Schwebend
 Focus	Fokussieren
 Focus display above	Bildschirm darüber wählen
@@ -334,6 +322,7 @@ Holding a key down	Taste gedrückt halten
 Home	Pos1
 Home folder	Persönlicher Ordner
 Hostname	Hostname
+How large everything is on this display.	Wie groß alles auf diesem Bildschirm ist.
 Hub	Hub
 Hub and panel	Hub und Leiste
 IN USE	BELEGT
@@ -412,7 +401,7 @@ Long	Lang
 MORE IN THE STORE	MEHR IM STORE
 Magnifier	Lupe
 Mains power	Netzbetrieb
-Make primary	Als primär setzen
+Make primary	Zum Hauptbildschirm machen
 Make window narrower	Fenster schmaler
 Make window shorter	Fenster niedriger
 Make window taller	Fenster höher
@@ -605,10 +594,11 @@ Open with	Öffnen mit
 Open {count}	{count} öffnen
 Opening …	Öffnet …
 Opens on “{home}” · Bring it here	Öffnet auf „{home}“ · Hierher holen
-Orientation unknown	Ausrichtung unbekannt
+Or drag it in the picture.	Oder im Bild mit der Maus ziehen.
 Other	Andere
 Other apps and the login use the system's language.	Andere Programme und die Anmeldung nehmen die Systemsprache.
 Other repository	Weitere Paketquelle
+Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
 Output devices: {outputs} · Input devices: {inputs}	{outputs} Ausgabegeräte · {inputs} Eingabegeräte
 Output, input and volume for this session.	Ausgabe, Eingabe und Lautstärke für diese Sitzung.
@@ -626,7 +616,6 @@ Packages conflict with each other.	Pakete stehen miteinander im Konflikt.
 Page {page} of {pages}	Seite {page} von {pages}
 Page {page} of {pages} · at most {max} apps	Seite {page} von {pages} · höchstens {max} Programme
 Page {page} of {pages} · {count} apps	Seite {page} von {pages} · {count} Programme
-Page {page} of {pages} · {count} {label}	Seite {page} von {pages} · {count} {label}
 Page {page} of {pages} · {label}	Seite {page} von {pages} · {label}
 Page ↑	Bild ↑
 Page ↓	Bild ↓
@@ -657,7 +646,6 @@ Position of display {number}	Bildschirm {number} steht
 Position {number} · {detail}	Position {number} · {detail}
 Power	Energie
 Power profile	Energieprofil
-Preferred mode	Bevorzugter Modus
 Preparing …	Wird vorbereitet …
 Preview	Vorschau
 Preview unavailable	Vorschau nicht verfügbar
@@ -714,7 +702,7 @@ Replace overwrites them; “Keep both” saves them with a number in the name.	E
 Replace {count} files?	{count} Dateien ersetzen?
 Reset to defaults	Auf Vorgaben zurücksetzen
 Reset window height	Fensterhöhe zurücksetzen
-Resolution and refresh rate	Auflösung und Bildwiederholrate
+Resolution	Auflösung
 Restart	Neu starten
 Restart needed	Neustart nötig
 Restart##login	Neustart
@@ -959,6 +947,7 @@ They are installed for you alone, without a password, and are updated on the pag
 They bring their own base. The first app can therefore take more than 1 GB; later ones share it.	Sie bringen ihre eigene Grundlage mit. Das erste Programm kann deshalb mehr als 1 GB belegen; spätere teilen sie sich.
 This change to the system needs an administrator's password.	Für diese Änderung am System ist das Passwort eines Administrators nötig.
 This device	Dieses Gerät
+This display	Dieser Bildschirm
 This folder belongs to another user. NIWOE does not ask for a password here: an app only gets what you give it.	Dieser Ordner gehört einem anderen Benutzer. NIWOE fragt hier nicht nach einem Passwort: Ein Programm bekommt nur, was du ihm gibst.
 This folder is empty	Dieser Ordner ist leer
 This reaches far: it is hardly shut off from the rest of the system.	Das reicht weit: Vom übrigen System ist es kaum abgeschottet.
@@ -1048,8 +1037,9 @@ Window to the screen edges	Fenster bis an die Ränder
 Window width {size}	Fensterbreite {size}
 Windows	Fenster
 With none selected, the open folder is used (“{name}”).	Ohne Markierung gilt der offene Ordner („{name}“).
-Without confirmation it is undone in {seconds} s.	Ohne Bestätigung wird sie in {seconds} s zurückgenommen.
+With the refresh rate.	Mit der Bildwiederholrate.
 Without input	Ohne Eingabe
+Work starts here after logging in.	Hier geht es nach der Anmeldung los.
 Workspace	Arbeitsbereich
 Workspace above	Arbeitsbereich darüber
 Workspace below	Arbeitsbereich darunter
@@ -1084,8 +1074,6 @@ is waiting for a choice	wartet auf Auswahl
 its base, once	einmalig die Grundlage
 kitty is not installed. Install it with: sudo xbps-install kitty	kitty ist nicht installiert. Nachinstallieren mit: sudo xbps-install kitty
 missing	fehlt
-mode	Modus
-modes	Modi
 mouse wheel	Mausrad
 music##search	Musik
 new: {version}	neu: {version}
@@ -1096,7 +1084,6 @@ no local users	keine lokalen Benutzer
 not installed	nicht installiert
 not removed	nicht entfernt
 now	jetzt
-of {total} mode entries	von {total} Moduseinträgen
 on {date}	am {date}
 outputs	Ausgaben
 printer##count	Drucker

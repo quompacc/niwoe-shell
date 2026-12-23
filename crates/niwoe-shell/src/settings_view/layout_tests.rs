@@ -66,7 +66,7 @@ fn the_keyboard_scrolls_every_control_of_a_page_into_view() {
 }
 
 #[test]
-fn display_modes_keep_original_indices_and_all_targets_fit_every_page() {
+fn every_mode_of_every_display_is_in_the_open_list() {
     let outputs: Vec<_> = (0..16)
         .map(|output| OutputWorkspaceState {
             output_id: output + 1,
@@ -84,84 +84,42 @@ fn display_modes_keep_original_indices_and_all_targets_fit_every_page() {
             ..Default::default()
         })
         .collect();
-    for (width, height) in [(1200, 820), (1040, 700)] {
-        let viewport = niwoe_ui::PixelSize { width, height };
-        let content_height = page_body_height(height);
-        let slots = display_mode_page_size(content_height);
-        for output in 0..outputs.len() {
-            let indices = display_mode_indices(&outputs[output]);
-            assert!(!indices.contains(&3));
-            let pages = indices.len().div_ceil(slots);
-            let mut reached = std::collections::BTreeSet::new();
-            for page in 0..pages {
-                let root = test_tree_with_display(
-                    width,
-                    height,
-                    SettingsCategory::Display,
-                    &[],
-                    0,
-                    &outputs,
-                    Some(output),
-                    DisplayPages {
-                        output,
-                        modes: page,
-                        ..Default::default()
-                    },
-                    None,
-                );
-                let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-                super::card_tests::assert_card_holds_content(
-                    root.as_ref(),
-                    &layout,
-                    "layout_tests.rs",
-                );
-                let targets =
-                    crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport);
-                for &mode in indices.iter().skip(page * slots).take(slots) {
-                    let id = display_mode_option_id(output, mode).unwrap();
-                    let (_, area) = targets
-                        .iter()
-                        .find(|(target, _)| *target == id)
-                        .unwrap_or_else(|| {
-                            panic!("{id} is clipped at {width}x{height}, page {page}")
-                        });
-                    let path = niwoe_ui::hit_test(
-                        &layout,
-                        niwoe_ui::PointerPosition {
-                            x: area.x + area.width / 2,
-                            y: area.y + area.height / 2,
-                        },
-                    )
-                    .unwrap();
-                    assert_eq!(
-                        crate::widget_traversal::find_widget_at_path(root.as_ref(), &path)
-                            .and_then(|widget| widget.id()),
-                        Some(id)
-                    );
-                    assert_eq!(
-                        crate::widget_action::action_for_id(id),
-                        Some(crate::widget_action::WidgetAction::SetOutputMode {
-                            output_index: output,
-                            mode_index: mode
-                        })
-                    );
-                    reached.insert(mode);
-                }
-                for (id, enabled) in [
-                    ("display-modes-previous", page > 0),
-                    ("display-modes-next", page + 1 < pages),
-                    ("display-outputs-previous", output > 0),
-                    ("display-outputs-next", output + 1 < outputs.len()),
-                ] {
-                    assert_eq!(
-                        targets.iter().any(|(target, _)| *target == id),
-                        enabled,
-                        "{id} output={output}, page={page}, {width}x{height}"
-                    );
-                }
-            }
-            assert_eq!(reached.into_iter().collect::<Vec<_>>(), indices);
+    let viewport = niwoe_ui::PixelSize {
+        width: 1040,
+        height: 700,
+    };
+    for output in 0..outputs.len() {
+        let page = |open| {
+            let pages = DisplayPages {
+                output,
+                ..Default::default()
+            };
+            let before = FORM.replace(FormView { scroll: 0, open });
+            let category = SettingsCategory::Display;
+            let root = test_tree_with_display(1040, 700, category, &[], 0, &outputs, pages, None);
+            FORM.set(before);
+            let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
+            crate::widget_traversal::reachable_targets(root.as_ref(), &layout, viewport)
+                .into_iter()
+                .map(|(id, _)| id)
+                .collect::<Vec<_>>()
+        };
+        let (list, displays) = (page(Some(LIST_DISPLAY_MODE)), page(Some(LIST_DISPLAY)));
+        for mode in 0..64 {
+            let id = display_mode_option_id(output, mode).unwrap();
+            // Mode 3 has no size.
+            assert_eq!(list.contains(&id), mode != 3, "{id}");
+            assert!(!displays.contains(&id), "{id}");
+            assert_eq!(
+                crate::widget_action::action_for_id(id),
+                Some(crate::widget_action::WidgetAction::SetOutputMode {
+                    output_index: output,
+                    mode_index: mode
+                })
+            );
         }
+        // None of them has a place: they are chosen by name.
+        assert!(DISPLAY_SELECT_IDS.iter().all(|id| displays.contains(id)));
     }
 }
 
@@ -175,10 +133,8 @@ fn empty_display_snapshot_and_oversized_page_positions_are_safe() {
             &[],
             0,
             &outputs,
-            Some(usize::MAX),
             DisplayPages {
                 output: usize::MAX,
-                modes: usize::MAX,
                 ..Default::default()
             },
             None,
@@ -239,7 +195,8 @@ fn app_categories_are_visible_and_pointer_reachable() {
 }
 
 /// The pages made of rows.
-pub(super) const FORM_PAGES: [SettingsCategory; 7] = [
+pub(super) const FORM_PAGES: [SettingsCategory; 8] = [
+    SettingsCategory::Display,
     SettingsCategory::Theme,
     SettingsCategory::Language,
     SettingsCategory::Layout,
@@ -281,7 +238,6 @@ pub(super) fn test_tree(
         wallpapers,
         page,
         &[],
-        None,
         DisplayPages::default(),
         None,
     )
@@ -301,7 +257,6 @@ pub(super) fn test_tree_with_display(
     wallpapers: &[WallpaperEntry],
     _page: usize,
     outputs: &[OutputWorkspaceState],
-    dropdown: Option<usize>,
     display_pages: DisplayPages,
     apps: Option<&crate::default_apps::PageState>,
 ) -> Box<dyn Widget> {
@@ -309,7 +264,7 @@ pub(super) fn test_tree_with_display(
         (width, height),
         category,
         wallpapers,
-        (outputs, dropdown, display_pages),
+        (outputs, display_pages),
         apps,
         &ThemeConfig::default(),
     )
@@ -326,7 +281,7 @@ pub(super) fn test_tree_with_apps(
         (width, height),
         SettingsCategory::DefaultApps,
         &[],
-        (&[], None, DisplayPages::default()),
+        (&[], DisplayPages::default()),
         Some(apps),
         config,
     )
@@ -336,7 +291,7 @@ fn test_tree_with_config(
     (width, height): (u32, u32),
     category: SettingsCategory,
     wallpapers: &[WallpaperEntry],
-    (outputs, dropdown, display_pages): (&[OutputWorkspaceState], Option<usize>, DisplayPages),
+    (outputs, display_pages): (&[OutputWorkspaceState], DisplayPages),
     apps: Option<&crate::default_apps::PageState>,
     config: &ThemeConfig,
 ) -> Box<dyn Widget> {
@@ -388,7 +343,6 @@ fn test_tree_with_config(
             display_trial_seconds: display_pages.trial_in_tests,
             pinned_apps: &[],
             output_workspaces: outputs,
-            display_mode_dropdown_open: dropdown,
             display_pages,
             provider_page: 0,
             printer_snapshot: &printer,

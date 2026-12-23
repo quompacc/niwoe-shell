@@ -385,6 +385,13 @@ impl FormCard {
         Self::holding(heading, children, height, width)
     }
 
+    /// The card with a `picture`, `height` tall, above its rows.
+    pub fn below(mut self, picture: Box<dyn Widget>, height: i32) -> Self {
+        self.children.insert(0, picture);
+        self.height += height;
+        self
+    }
+
     /// A card with something else than rows, `height` tall.
     pub fn holding(
         heading: impl Into<Cow<'static, str>>,

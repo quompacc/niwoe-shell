@@ -13,7 +13,7 @@ fn next_page(current: usize, backwards: bool, count: usize) -> usize {
 #[derive(Debug, PartialEq, Eq)]
 enum Dismiss {
     AppPicker,
-    DisplayModes,
+    OpenList,
     /// The details of a workspace: back to the list of workspaces.
     WorkspaceDetails,
     Page,
@@ -23,7 +23,7 @@ fn escape_target(app_picker: bool, display_modes: bool, workspace_details: bool)
     if app_picker {
         Dismiss::AppPicker
     } else if display_modes {
-        Dismiss::DisplayModes
+        Dismiss::OpenList
     } else if workspace_details {
         Dismiss::WorkspaceDetails
     } else {
@@ -125,7 +125,7 @@ impl NiwoeShell {
     fn dismiss_settings_selection(&mut self, qh: &QueueHandle<Self>) -> bool {
         match escape_target(
             self.default_apps.has_open(),
-            self.settings.display_mode_dropdown_open.is_some(),
+            self.settings.form.open.is_some(),
             self.settings.category == crate::settings_view::SettingsCategory::Workspaces
                 && self.workspace_settings.open.is_some(),
         ) {
@@ -133,8 +133,8 @@ impl NiwoeShell {
                 qh,
                 crate::widget_action::WidgetAction::DefaultAppsClosePicker,
             ),
-            Dismiss::DisplayModes => {
-                self.settings.display_mode_dropdown_open = None;
+            Dismiss::OpenList => {
+                self.settings.form.open = None;
                 self.draw_launcher(qh, RepaintReason::Keyboard);
             }
             Dismiss::WorkspaceDetails => {
@@ -191,7 +191,7 @@ mod tests {
     #[test]
     fn escape_dismisses_transient_selection_before_the_settings_page() {
         assert_eq!(escape_target(true, false, false), Dismiss::AppPicker);
-        assert_eq!(escape_target(false, true, false), Dismiss::DisplayModes);
+        assert_eq!(escape_target(false, true, false), Dismiss::OpenList);
         assert_eq!(escape_target(true, true, true), Dismiss::AppPicker);
         assert_eq!(escape_target(false, false, true), Dismiss::WorkspaceDetails);
         assert_eq!(escape_target(false, false, false), Dismiss::Page);

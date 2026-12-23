@@ -88,7 +88,8 @@ impl NiwoeShell {
             deadline: std::time::Instant::now() + crate::display_settings::CONFIRM_TIMEOUT,
         });
         self.reschedule_tick();
-        self.settings.display_mode_dropdown_open = None;
+        // The question whether to keep it is at the top.
+        self.settings.form = Default::default();
         self.refresh_outputs();
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
@@ -169,13 +170,12 @@ impl NiwoeShell {
                 }
                 self.settings.preview_widget_state = None;
                 let placed = crate::settings_view::placed_outputs(&self.compositor.output_workspaces);
-                let (width, height) = self.launcher_content_size();
+                let (width, _) = self.launcher_content_size();
                 let content_width =
                     width.saturating_sub(niwoe_tokens::ControlCenter::DEFAULT.sidebar_width as u32);
                 let factor = crate::settings_view::display_map_frame(
                     &placed,
                     content_width,
-                    crate::settings_view::page_body_height(height),
                 )
                 .factor;
                 self.arrange_output(qh, drag.output, |places, index| {

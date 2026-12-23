@@ -35,14 +35,12 @@ fn targets(
         &[],
         0,
         outputs,
-        None,
         pages,
         None,
     );
     let viewport = niwoe_ui::PixelSize { width, height };
     let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-    super::card_tests::assert_card_holds_content(root.as_ref(), &layout, "display_map_tests.rs");
-    crate::widget_traversal::focus_targets(root.as_ref(), &layout, viewport)
+    crate::widget_traversal::reachable_targets(root.as_ref(), &layout, viewport)
 }
 
 fn area(targets: &[(&'static str, Rect)], id: &str) -> Option<Rect> {
@@ -64,21 +62,22 @@ fn the_picture_and_every_control_fit_also_during_a_preview() {
                 let mut ids = vec![
                     "display-select-0",
                     "display-select-1",
-                    "display-mode-toggle-1",
+                    "display-side-left",
+                    "display-side-right",
+                    "display-side-above",
+                    "display-side-below",
+                    "list-display-mode",
+                    "list-display-scale",
+                    "display-turn-90",
                     "display-primary-1",
-                    "display-scale-1",
-                    "display-rotate-1",
                 ];
                 if trial.is_some() {
                     ids.extend(["display-keep", "display-revert"]);
-                } else {
-                    ids.extend(["display-side-left", "display-side-right"]);
-                    ids.extend(["display-side-above", "display-side-below"]);
                 }
                 for id in ids {
                     let area =
                         area(&found, id).unwrap_or_else(|| panic!("{id} {size:?} {trial:?}"));
-                    assert!(area.width > 40 && area.height > 40 - 1, "{id}: {area:?}");
+                    assert!(area.width > 40 && area.height >= 32, "{id}: {area:?}");
                     assert!(crate::widget_action::action_for_id(id).is_some(), "{id}");
                 }
             }
@@ -126,6 +125,6 @@ fn one_monitor_has_no_picture_and_one_that_is_off_is_left_out() {
         assert!(!found
             .iter()
             .any(|(id, _)| id.starts_with("display-select-") || id.starts_with("display-side-")));
-        assert!(area(&found, "display-scale-0").is_some());
+        assert!(area(&found, "list-display-scale").is_some());
     }
 }

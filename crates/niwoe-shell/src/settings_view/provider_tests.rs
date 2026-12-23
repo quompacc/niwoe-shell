@@ -96,7 +96,6 @@ pub(super) fn tree_with(
             display_trial_seconds: None,
             pinned_apps: &[],
             output_workspaces: &[],
-            display_mode_dropdown_open: None,
             display_pages: DisplayPages::default(),
             provider_page: page,
             printer_snapshot: &super::printers_tests::snapshot(8),

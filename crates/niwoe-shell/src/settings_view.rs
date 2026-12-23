@@ -6,7 +6,7 @@ use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
     style::Color,
     ui_length,
-    widget::form::{FormButton, FormCard, FormRow, Segments, Switch},
+    widget::form::{FormButton, FormCard, FormRow, FormValue, Segments, Switch},
     widget::form_list::{DropDown, ListOption},
     widget::form_scroll::ScrollArea,
     widget::{Button, Container, Widget},

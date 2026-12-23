@@ -107,64 +107,32 @@ const DISPLAY_PRIMARY_IDS: [&str; 16] = [
     "display-primary-14",
     "display-primary-15",
 ];
-const DISPLAY_MODE_TOGGLE_IDS: [&str; 16] = [
-    "display-mode-toggle-0",
-    "display-mode-toggle-1",
-    "display-mode-toggle-2",
-    "display-mode-toggle-3",
-    "display-mode-toggle-4",
-    "display-mode-toggle-5",
-    "display-mode-toggle-6",
-    "display-mode-toggle-7",
-    "display-mode-toggle-8",
-    "display-mode-toggle-9",
-    "display-mode-toggle-10",
-    "display-mode-toggle-11",
-    "display-mode-toggle-12",
-    "display-mode-toggle-13",
-    "display-mode-toggle-14",
-    "display-mode-toggle-15",
-];
-const DISPLAY_SCALE_IDS: [&str; 16] = [
-    "display-scale-0",
-    "display-scale-1",
-    "display-scale-2",
-    "display-scale-3",
-    "display-scale-4",
-    "display-scale-5",
-    "display-scale-6",
-    "display-scale-7",
-    "display-scale-8",
-    "display-scale-9",
-    "display-scale-10",
-    "display-scale-11",
-    "display-scale-12",
-    "display-scale-13",
-    "display-scale-14",
-    "display-scale-15",
-];
-const DISPLAY_ROTATE_IDS: [&str; 16] = [
-    "display-rotate-0",
-    "display-rotate-1",
-    "display-rotate-2",
-    "display-rotate-3",
-    "display-rotate-4",
-    "display-rotate-5",
-    "display-rotate-6",
-    "display-rotate-7",
-    "display-rotate-8",
-    "display-rotate-9",
-    "display-rotate-10",
-    "display-rotate-11",
-    "display-rotate-12",
-    "display-rotate-13",
-    "display-rotate-14",
-    "display-rotate-15",
+/// The scales of a monitor, in thousandths.
+const DISPLAY_SCALES: [(&str, u32); 5] = [
+    ("display-zoom-100", 1000),
+    ("display-zoom-125", 1250),
+    ("display-zoom-150", 1500),
+    ("display-zoom-175", 1750),
+    ("display-zoom-200", 2000),
 ];
 
-/// Selectable display scales, cycled by the scale button. Kept in sync with the
-/// dispatch handler that computes the next value.
-pub(crate) const DISPLAY_SCALE_CYCLE: &[f64] = &[1.0, 1.25, 1.5, 2.0];
+/// How a monitor can be turned, with niri's word for it.
+const DISPLAY_TURNS: [(&str, &str, &str); 4] = [
+    ("display-turn-0", "Normal", "0°"),
+    ("display-turn-90", "90", "90°"),
+    ("display-turn-180", "180", "180°"),
+    ("display-turn-270", "270", "270°"),
+];
+
+/// Scale or rotation of the chosen monitor.
+pub(crate) fn display_action_for_id(id: &str) -> Option<crate::widget_action::WidgetAction> {
+    use crate::widget_action::WidgetAction;
+    let scale = DISPLAY_SCALES.iter().find(|(other, _)| *other == id);
+    let turn = DISPLAY_TURNS.iter().find(|(other, ..)| *other == id);
+    scale
+        .map(|(_, millis)| WidgetAction::SetOutputScale(*millis))
+        .or(turn.map(|(_, turn, _)| WidgetAction::SetOutputTransform(turn)))
+}
 
 // At most 16 outputs × 256 modes; initialized once, stable keyboard/pointer IDs.
 fn display_mode_option_id(output: usize, mode: usize) -> Option<&'static str> {

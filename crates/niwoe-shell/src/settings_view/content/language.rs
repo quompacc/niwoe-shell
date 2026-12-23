@@ -9,6 +9,7 @@ fn build_language_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             t!("Language of NIWOE"),
             t!("Other apps and the login use the system's language."),
         ),
+        "",
         choices,
     );
     build_form_page(ctx, vec![form_card(ctx, "", rows)])

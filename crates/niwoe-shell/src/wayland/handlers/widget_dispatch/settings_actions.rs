@@ -237,7 +237,6 @@ impl NiwoeShell {
                     output: idx,
                     ..Default::default()
                 };
-                self.settings.display_mode_dropdown_open = None;
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             WidgetAction::ArrangeOutput(side) => {
@@ -245,40 +244,18 @@ impl NiwoeShell {
                     crate::output_layout::beside(places, index, side)
                 });
             }
-            WidgetAction::CycleOutputScale(idx) => {
-                if let Some(output) = self.compositor.output_workspaces.get(idx) {
-                    // Advance to the next scale in the cycle (wrap around).
-                    let cur = output.scale_millis as f64 / 1000.0;
-                    let cycle = crate::settings_view::DISPLAY_SCALE_CYCLE;
-                    let pos = cycle
-                        .iter()
-                        .position(|s| (s - cur).abs() < 0.001)
-                        .unwrap_or(usize::MAX);
-                    let next = cycle[pos.wrapping_add(1) % cycle.len()];
-                    self.change_output(qh, idx, |setup| setup.scale = next);
-                }
+            WidgetAction::SetOutputScale(millis) => {
+                let output = self.settings.display_pages.output;
+                self.change_output(qh, output, |setup| setup.scale = f64::from(millis) / 1000.0);
             }
-            WidgetAction::CycleOutputTransform(idx) => {
-                if let Some(output) = self.compositor.output_workspaces.get(idx) {
-                    let next = next_output_transform(output.transform.as_deref());
-                    let transform = crate::display_settings::transform_from(next);
-                    self.change_output(qh, idx, |setup| setup.transform = transform);
-                }
+            WidgetAction::SetOutputTransform(turn) => {
+                let output = self.settings.display_pages.output;
+                let transform = crate::display_settings::transform_from(Some(turn));
+                self.change_output(qh, output, |setup| setup.transform = transform);
             }
             WidgetAction::KeepOutputChange => self.keep_output_change(qh),
             WidgetAction::RevertOutputChange => self.revert_output_change(qh),
             WidgetAction::PageProviders { forward } => self.page_providers(qh, forward),
-            WidgetAction::PageDisplay { modes, forward } => self.page_display(qh, modes, forward),
-            WidgetAction::ToggleOutputModeDropdown(idx) => {
-                self.settings.display_pages.modes = 0;
-                self.settings.display_mode_dropdown_open =
-                    if self.settings.display_mode_dropdown_open == Some(idx) {
-                        None
-                    } else {
-                        Some(idx)
-                    };
-                self.draw_launcher(qh, RepaintReason::Pointer);
-            }
             WidgetAction::SetOutputMode {
                 output_index,
                 mode_index,

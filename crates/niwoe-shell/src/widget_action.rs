@@ -17,9 +17,6 @@ const PINNED_REMOVE_PREFIX: &str = "pinned-remove-";
 const PINNED_ADD_APP_PREFIX: &str = "pinned-add-app-";
 const DISPLAY_PRIMARY_PREFIX: &str = "display-primary-";
 const DISPLAY_SELECT_PREFIX: &str = "display-select-";
-const DISPLAY_SCALE_PREFIX: &str = "display-scale-";
-const DISPLAY_ROTATE_PREFIX: &str = "display-rotate-";
-const DISPLAY_MODE_TOGGLE_PREFIX: &str = "display-mode-toggle-";
 const DISPLAY_MODE_SELECT_PREFIX: &str = "display-mode-select-";
 
 use crate::updates::restore::Action as RestoreAction;
@@ -89,14 +86,11 @@ pub(crate) enum WidgetAction {
     SelectOutput(usize),
     /// Put the chosen output on this side of the others.
     ArrangeOutput(crate::output_layout::Side),
-    CycleOutputScale(usize),
-    CycleOutputTransform(usize),
-    ToggleOutputModeDropdown(usize),
+    /// Scale the chosen output, in thousandths.
+    SetOutputScale(u32),
+    /// Turn the chosen output.
+    SetOutputTransform(&'static str),
     PageProviders {
-        forward: bool,
-    },
-    PageDisplay {
-        modes: bool,
         forward: bool,
     },
     SetOutputMode {
@@ -218,21 +212,7 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
             parse_indexed_action(id, DISPLAY_PRIMARY_PREFIX, WidgetAction::SetPrimaryOutput)
         })
         .or_else(|| parse_indexed_action(id, DISPLAY_SELECT_PREFIX, WidgetAction::SelectOutput))
-        .or_else(|| parse_indexed_action(id, DISPLAY_SCALE_PREFIX, WidgetAction::CycleOutputScale))
-        .or_else(|| {
-            parse_indexed_action(
-                id,
-                DISPLAY_ROTATE_PREFIX,
-                WidgetAction::CycleOutputTransform,
-            )
-        })
-        .or_else(|| {
-            parse_indexed_action(
-                id,
-                DISPLAY_MODE_TOGGLE_PREFIX,
-                WidgetAction::ToggleOutputModeDropdown,
-            )
-        })
+        .or_else(|| crate::settings_view::display_action_for_id(id))
         .or_else(|| parse_display_mode_select_action(id))
         .or_else(|| {
             parse_indexed_action(
@@ -304,22 +284,6 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         }),
         "provider-page-previous" => Some(WidgetAction::PageProviders { forward: false }),
         "provider-page-next" => Some(WidgetAction::PageProviders { forward: true }),
-        "display-outputs-previous" => Some(WidgetAction::PageDisplay {
-            modes: false,
-            forward: false,
-        }),
-        "display-outputs-next" => Some(WidgetAction::PageDisplay {
-            modes: false,
-            forward: true,
-        }),
-        "display-modes-previous" => Some(WidgetAction::PageDisplay {
-            modes: true,
-            forward: false,
-        }),
-        "display-modes-next" => Some(WidgetAction::PageDisplay {
-            modes: true,
-            forward: true,
-        }),
         "wallpaper-mode-fill" => Some(WidgetAction::SetWallpaperMode(
             niwoe_config::WallpaperMode::Fill,
         )),
@@ -448,12 +412,12 @@ mod tests {
             })
         );
         assert_eq!(
-            action_for_id("display-scale-2"),
-            Some(WidgetAction::CycleOutputScale(2))
+            action_for_id("display-zoom-150"),
+            Some(WidgetAction::SetOutputScale(1500))
         );
         assert_eq!(
-            action_for_id("display-rotate-0"),
-            Some(WidgetAction::CycleOutputTransform(0))
+            action_for_id("display-turn-90"),
+            Some(WidgetAction::SetOutputTransform("90"))
         );
     }
 

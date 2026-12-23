@@ -16,7 +16,6 @@ impl NiwoeShell {
         let current = self.effective_settings_category();
         if current != previous {
             self.default_apps.reset_view();
-            self.settings.display_mode_dropdown_open = None;
             self.settings.display_pages = Default::default();
             self.settings.preview_widget_state = None;
             // Only category transitions request I/O; typing within the same
@@ -181,7 +180,6 @@ impl NiwoeShell {
                 .map(|t| t.seconds_left(std::time::Instant::now())),
             pinned_apps: &self.bar.pinned_apps,
             output_workspaces: &self.compositor.output_workspaces,
-            display_mode_dropdown_open: self.settings.display_mode_dropdown_open,
             display_pages: self.settings.display_pages,
             provider_page: self.settings.provider_page,
             printer_snapshot: &self.settings.printers,

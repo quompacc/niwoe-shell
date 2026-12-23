@@ -140,7 +140,6 @@ impl NiwoeShell {
             self.toggle_launcher();
         }
         self.prepare_settings_category(category);
-        self.settings.display_mode_dropdown_open = None;
         self.settings.display_pages = Default::default();
         self.request_settings_refresh(category);
         self.launcher.dirty = true;
@@ -155,7 +154,6 @@ impl NiwoeShell {
         self.settings.preview_widget_state = None;
         self.settings.search.clear();
         self.default_apps.reset_view();
-        self.settings.display_mode_dropdown_open = None;
         self.settings.display_pages = Default::default();
         self.launcher.settings_open = true;
         self.store.open = false;
