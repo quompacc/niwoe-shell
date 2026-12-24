@@ -361,9 +361,7 @@ fn paint_dot(canvas: &mut PixmapMut<'_>, area: Rect, theme: &Theme) {
         width: size,
         height: size,
     };
-    if let Some(path) = rounded_rect_path(dot, size / 2) {
-        paint_fill(canvas, &path, theme.palette.accent);
-    }
+    niwoe_ui::paint_capsule(canvas, dot, theme.palette.accent);
 }
 
 /// The unread count at the upper right corner of the bell's square.
@@ -378,9 +376,7 @@ fn paint_badge(canvas: &mut PixmapMut<'_>, area: Rect, badge: &str, theme: &Them
         height: size,
     };
     let accent = theme.palette.accent;
-    if let Some(path) = rounded_rect_path(pill, size / 2) {
-        paint_fill(canvas, &path, accent);
-    }
+    niwoe_ui::paint_capsule(canvas, pill, accent);
     paint_text(
         canvas,
         badge,

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use niwoe_scene::draw::{line_height, rounded, stroke, symbol, text_centered, with_alpha};
+use niwoe_scene::draw::{capsule, line_height, stroke, symbol, text_centered, with_alpha};
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, Controls, FileDialog, Hub, Interaction, Palette};
 use niwoe_ui::effect::Symbol;
@@ -12,10 +12,10 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::layout::Rect;
 
-use niwoe_scene::kit::rim;
 pub use niwoe_scene::kit::{
     button_ground, clipped, focus_ring, image, round_fill, shadow, state_fill, text_fit, text_in,
 };
+use niwoe_scene::kit::{capsule_fill, rim};
 
 const D: FileDialog = FileDialog::DEFAULT;
 
@@ -97,7 +97,7 @@ pub fn check(out: &mut PixmapMut, p: Palette, x: f32, middle: f32, chosen: bool)
     let side = D.check_size as f32;
     let r = Rect::new(x, middle - side / 2.0, side, side);
     if chosen {
-        round_fill(out, r, side / 2.0, p.accent);
+        capsule_fill(out, r, p.accent);
         let s = Controls::SYMBOL_SIZE.min(D.check_size as u32 - 4);
         symbol(
             out,
@@ -107,7 +107,7 @@ pub fn check(out: &mut PixmapMut, p: Palette, x: f32, middle: f32, chosen: bool)
             x + (side - s as f32) / 2.0,
             middle,
         );
-    } else if let Some(path) = rounded(r.x + 0.75, r.y + 0.75, side - 1.5, side - 1.5, side / 2.0) {
+    } else if let Some(path) = capsule(r.x + 0.75, r.y + 0.75, side - 1.5, side - 1.5) {
         stroke(out, &path, FileDialog::selected(p), 1.5);
     }
 }
@@ -167,20 +167,23 @@ pub fn switch(out: &mut PixmapMut, p: Palette, x: f32, middle: f32, on: bool) {
     let track = Rect::new(x, middle - h / 2.0, w, h);
     let inset = (h - k) / 2.0;
     if on {
-        round_fill(out, track, h / 2.0, p.accent);
-        round_fill(
+        capsule_fill(out, track, p.accent);
+        capsule_fill(
             out,
             Rect::new(track.right() - inset - k, middle - k / 2.0, k, k),
-            k / 2.0,
             p.on_accent(),
         );
     } else {
-        round_fill(out, track, h / 2.0, p.control().groove);
-        rim(out, track, h / 2.0, p.text_dim);
-        round_fill(
+        capsule_fill(out, track, p.control().groove);
+        niwoe_ui::paint_capsule_edge(
+            out,
+            niwoe_scene::kit::whole(track),
+            p.text_dim,
+            Controls::BORDER as f32,
+        );
+        capsule_fill(
             out,
             Rect::new(x + inset, middle - k / 2.0, k, k),
-            k / 2.0,
             p.text_dim,
         );
     }

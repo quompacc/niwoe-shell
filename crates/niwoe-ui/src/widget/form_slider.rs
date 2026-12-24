@@ -5,7 +5,7 @@ use tiny_skia::PixmapMut;
 
 use super::form::{fill, line, sized, under_pointer};
 use super::Widget;
-use crate::{Rect, Theme, WidgetState, WidgetStyle};
+use crate::{paint_capsule, Rect, Theme, WidgetState, WidgetStyle};
 
 const F: Form = Form::DEFAULT;
 
@@ -61,7 +61,7 @@ impl Widget for Slider {
             height,
             ..track(area)
         };
-        fill(canvas, bar, p.control().rim, height / 2);
+        paint_capsule(canvas, bar, p.control().rim);
         let share = bar.width * i32::from(self.percent.unwrap_or(0).min(100)) / 100;
         let (done, knob) = if self.quiet {
             (p.text_dim, p.text_dim)
@@ -69,14 +69,13 @@ impl Widget for Slider {
             (p.accent, p.text)
         };
         if share > 0 {
-            fill(
+            paint_capsule(
                 canvas,
                 Rect {
                     width: share,
                     ..bar
                 },
                 done,
-                height / 2,
             );
         }
         let side = Controls::THUMB_SIZE;
@@ -86,7 +85,7 @@ impl Widget for Slider {
             width: side,
             height: side,
         };
-        fill(canvas, at, under_pointer(knob, state), side / 2);
+        paint_capsule(canvas, at, under_pointer(knob, state));
     }
 }
 

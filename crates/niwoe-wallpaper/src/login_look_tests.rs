@@ -51,6 +51,12 @@ fn what_the_shell_writes_the_login_reads() {
     writer.mode(Mode::Dark).unwrap();
     assert_eq!(read_mode(&store.0, uid()), Some(Mode::Dark));
 
+    assert_eq!(read_square(&store.0, uid()), None);
+    for square in [true, false] {
+        writer.square(square).unwrap();
+        assert_eq!(read_square(&store.0, uid()), Some(square));
+    }
+
     assert!(!writer.has_picture());
     writer.picture(&small()).unwrap();
     assert!(writer.has_picture());
@@ -101,6 +107,10 @@ fn links_fifos_large_files_and_nonsense_are_ignored() {
     for text in ["light light", "Light", "dark\n\n", " dark", "", "light-ish"] {
         fs::write(dir.join(MODE_FILE), text).unwrap();
         assert_eq!(read_mode(&store.0, uid()), None, "{text:?}");
+    }
+    for text in ["square\n\n", "Square", "", "no"] {
+        fs::write(dir.join(CORNERS_FILE), text).unwrap();
+        assert_eq!(read_square(&store.0, uid()), None, "{text:?}");
     }
     fs::write(dir.join(MODE_FILE), "dark").unwrap();
     assert_eq!(read_mode(&store.0, uid()), Some(Mode::Dark));

@@ -9,8 +9,8 @@ use tiny_skia::PixmapMut;
 use super::form_list::ListOption;
 use super::Widget;
 use crate::effect::{
-    measure_text, paint_button_ground, paint_edge, paint_fill, paint_icon, paint_text,
-    rounded_rect_path,
+    measure_text, paint_button_ground, paint_capsule, paint_capsule_edge, paint_edge, paint_fill,
+    paint_icon, paint_text, rounded_rect_path,
 };
 use crate::effect::{paint_text_pair, truncate_to_fit, ui_line_metrics};
 use crate::{ui_length, FlexDirection, Position, Rect, TaffyRect, Theme, UiSize};
@@ -103,10 +103,9 @@ impl Widget for Switch {
         } else {
             (p.control().groove, p.text_dim)
         };
-        let round = area.height / 2;
-        fill(canvas, area, under_pointer(track, state), round);
+        paint_capsule(canvas, area, under_pointer(track, state));
         if !self.on {
-            paint_edge(canvas, area, round, p.text_dim, Controls::BORDER as f32);
+            paint_capsule_edge(canvas, area, p.text_dim, Controls::BORDER as f32);
         }
         let side = area.height - F.switch_inset * 2;
         let knob_area = Rect {
@@ -119,7 +118,7 @@ impl Widget for Switch {
             width: side,
             height: side,
         };
-        fill(canvas, knob_area, knob, side / 2);
+        paint_capsule(canvas, knob_area, knob);
     }
 }
 

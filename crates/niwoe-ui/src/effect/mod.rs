@@ -26,7 +26,10 @@ pub use dominant_color::dominant_color;
 pub use fill::paint_fill;
 pub use image_cover::{image_cover_transform, paint_image_cover};
 pub use metro_surface::paint_metro_surface;
-pub use radius::{paint_button_ground, paint_edge, rounded_rect_path};
+pub use radius::{
+    capsule_path, paint_button_ground, paint_capsule, paint_capsule_edge, paint_edge,
+    rounded_rect_path,
+};
 pub use shadow::{composite_card_onto_surface, draw_soft_shadow, draw_soft_shadow_px};
 pub use symbol::{symbol_icon, Symbol};
 pub use text::{

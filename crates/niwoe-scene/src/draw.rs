@@ -139,8 +139,18 @@ pub fn with_alpha(color: Color, alpha: u8) -> Color {
 
 /// A rectangle with corners of radius `r` (clamped to half the shorter
 /// side), its edges on whole pixels of a scaled canvas; `None` for an
-/// empty one.
+/// empty one. The compact layout makes it square.
 pub fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
+    shape(x, y, w, h, niwoe_tokens::corners::radius_f(r))
+}
+
+/// A shape with fully round ends (a circle, if it is as wide as high) in
+/// every layout: switches, knobs, choice marks, dots, avatars.
+pub fn capsule(x: f32, y: f32, w: f32, h: f32) -> Option<Path> {
+    shape(x, y, w, h, w.min(h))
+}
+
+fn shape(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
     let (x, w) = on_pixels(x, w);
     let (y, h) = on_pixels(y, h);
     let r = r.min(w / 2.0).min(h / 2.0).max(0.0);

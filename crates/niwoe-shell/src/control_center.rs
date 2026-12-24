@@ -338,7 +338,7 @@ impl Widget for Entry {
                 width: w,
                 height: store.badge_size,
             };
-            fill(canvas, pill, p.accent, store.badge_size / 2);
+            niwoe_ui::paint_capsule(canvas, pill, p.accent);
             frame::paint_text_centered(canvas, badge, pill, caption, p.on_accent());
             right = pill.x - S.sm;
         }

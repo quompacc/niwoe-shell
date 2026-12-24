@@ -76,6 +76,16 @@ grell“); auch das helle Hintergrundbild endet bei 91 % Helligkeit.
   36 × 20 (Nutzer, 23.12.2026: „wirkt nicht filigran“).
 - Runde Ecken sind echte Kreisbögen, Kanten liegen als ganzer Pixel innen
   (`paint_edge`), sonst wirken sie weich.
+- Der Aufbau bestimmt die Form (Nutzer, 24.12.2026): „Schwebend“ ist rund mit
+  den Radien unten, „Kompakt“ überall eckig: Fenster, Karten, Menüs, Knöpfe,
+  Felder, Zeilen, Kacheln, in der Shell wie in Dateidialog, Musik, Player,
+  Bildvorschau, Bildschirmfoto, Passwortfenster, Sperre und Anmeldung. In
+  beiden rund bleibt, was selbst eine runde Form ist: Schalter, Griff und
+  Schiene der Regler, Auswahlpunkte, Statuspunkte, Zähler, Benutzerbild. Der
+  Startbildschirm mit dem Passwort der Platte bleibt vorerst immer rund.
+  Entschieden wird das nur in `niwoe_tokens::corners`; die gemeinsamen Formen
+  fragen dort nach, `capsule` und `paint_capsule` sind die immer runden. Ein
+  Test verbietet eigene Rundungen daneben.
 - Radien 8 / 12 / 14 / 20 / 24 und voll gerundet (Pille) für Inseln, Suchfeld
   und Schnellschalter. Entwurf, wird in Phase 4 festgelegt.
 - Alle Maße sind zentrale Tokens.
@@ -293,7 +303,8 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
   man durch Ziehen.
 - Menüs und Meldungen sitzen 8 px über der Leiste an ihrem Knopf.
   Wo etwas hängt, entscheidet nur `bar_place.rs`.
-- Startmenü statt Hub: 720 × 684 px, eckig, ohne Abstand in der Ecke auf der
+- Alles eckig, in jedem Programm (siehe „Der Aufbau bestimmt die Form“).
+- Startmenü statt Hub: 720 × 684 px, ohne Abstand in der Ecke auf der
   Leiste. Links alle Programme nach Buchstaben, rechts die angehefteten,
   zuletzt verwendete Dateien und der Store, unten Name, Einstellungen und
   Sitzung. Abmelden, Bereitschaft, Neustart und Ausschalten fragen mit einem

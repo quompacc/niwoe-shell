@@ -25,6 +25,7 @@ impl NiwoeShell {
                 sizes,
                 background: self.theme.colors.background,
                 login: true,
+                square: niwoe_tokens::corners::square(),
                 login_picture: self.appearance.wallpaper_on_login,
             });
     }

@@ -19,18 +19,16 @@ const MPRIS: &str = "/usr/lib/mpv-mpris/mpris.so";
 
 fn main() {
     let config = niwoe_config::NiwoeConfig::load();
-    config.apply_language();
+    config.apply();
     let general = &config.general;
     let (style, font) = Style::load_with_font(&general.theme, general.access);
-    let square = general.layout == niwoe_config::DesktopLayout::Compact
-        || general.layout == niwoe_config::DesktopLayout::CompactFree;
     let controls = std::env::var("NIWOE_PLAYER_LUA").unwrap_or_else(|_| CONTROLS.into());
     // mpv loads what lies in its own folders by itself; twice would be two
     // players on the bus.
     let mpris = Path::new(MPRIS).exists() && !loads_mpris();
     let files: Vec<OsString> = std::env::args_os().skip(1).filter(|a| a != "--").collect();
     let error = Command::new("mpv")
-        .args(arguments(&style, family(&font), square, &controls))
+        .args(arguments(&style, family(&font), &controls))
         .args(virtual_graphics(Path::new("/sys/class/drm")).then_some("--vo=gpu"))
         .args(mpris.then(|| format!("--script={MPRIS}")))
         .arg("--")
@@ -76,7 +74,7 @@ fn family(font: &str) -> &str {
     }
 }
 
-fn arguments(style: &Style, font: &str, square: bool, controls: &str) -> Vec<String> {
+fn arguments(style: &Style, font: &str, controls: &str) -> Vec<String> {
     let v = Viewer::DEFAULT;
     let share = (v.screen_share * 100.0).round();
     let mut all: Vec<String> = [
@@ -140,8 +138,11 @@ fn arguments(style: &Style, font: &str, square: bool, controls: &str) -> Vec<Str
         ("bar_pad", v.bar_pad),
         ("button", v.button),
         ("icon", v.icon as i32),
-        ("radius", if square { 0 } else { v.radius }),
-        ("button_radius", if square { 0 } else { v.button_radius }),
+        ("radius", niwoe_tokens::corners::radius(v.radius)),
+        (
+            "button_radius",
+            niwoe_tokens::corners::radius(v.button_radius),
+        ),
         ("label_size", v.label_size as i32),
         ("note_size", v.note_size as i32),
         ("hide_after", v.hide_after as i32),
@@ -199,7 +200,9 @@ mod tests {
             .skip(1)
             .filter_map(|l| l.trim().split_once(" = ").map(|(name, _)| name))
             .collect();
-        let all = arguments(&Style::load("dark"), "Inter", true, "x.lua");
+        let all = niwoe_tokens::corners::with_square(true, || {
+            arguments(&Style::load("dark"), "Inter", "x.lua")
+        });
         let mut given: Vec<&str> = all
             .iter()
             .filter_map(|a| a.strip_prefix("--script-opts-append=niwoe-"))

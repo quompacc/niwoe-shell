@@ -74,7 +74,7 @@ impl<'a> Painter<'a> {
     }
 
     pub fn roundish_rect(&mut self, rect: Rect, color: Color) {
-        self.fill_rounded_rect(rect, color, DEFAULT_ROUNDISH_RADIUS);
+        self.roundish_rect_with_radius(rect, color, DEFAULT_ROUNDISH_RADIUS);
     }
 
     pub fn focus(&mut self, rect: Rect, color: Color, radius: i32) {
@@ -138,7 +138,12 @@ impl<'a> Painter<'a> {
     }
 
     pub fn roundish_rect_with_radius(&mut self, rect: Rect, color: Color, radius: i32) {
-        self.fill_rounded_rect(rect, color, radius);
+        self.fill_rounded_rect(rect, color, niwoe_tokens::corners::radius(radius));
+    }
+
+    /// Round ends in every layout: dots and slider bars.
+    pub fn capsule(&mut self, rect: Rect, color: Color) {
+        self.fill_rounded_rect(rect, color, rect.w.min(rect.h));
     }
 
     pub fn rect(&mut self, rect: Rect, color: Color) {

@@ -1,6 +1,6 @@
 //! Leaves the user's look for the login (`niwoe_wallpaper::login_look`):
-//! the mode, and a small blurred copy of the user's own wallpaper. The
-//! login runs as another user and cannot read the home directory.
+//! the mode, the layout's corners, and a small blurred copy of the user's
+//! own wallpaper. The login runs as another user and cannot read the home directory.
 //!
 //! Runs on the wallpaper worker right after a wallpaper was composed for
 //! the desktop (at start, on a mode switch, on a new picture or fill
@@ -30,6 +30,9 @@ pub(crate) fn publish(request: &Request, frame: &Frame) {
         if let Err(error) = writer.mode(mode) {
             tracing::warn!(%error, "login look: mode not written");
         }
+    }
+    if let Err(error) = writer.square(request.square) {
+        tracing::warn!(%error, "login look: corners not written");
     }
     let own = own_picture(request).filter(|_| request.login_picture);
     let Some(stamp) = own.and_then(|path| stamp(&path, request, frame)) else {

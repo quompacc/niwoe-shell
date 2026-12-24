@@ -5,7 +5,7 @@
 use niwoe_tokens::{Color, Controls, FileDialog, Interaction, Palette};
 use tiny_skia::{Pixmap, PixmapMut};
 
-use crate::draw::{fill, line_height, rounded, stroke, text};
+use crate::draw::{capsule, fill, line_height, rounded, stroke, text};
 
 /// A rectangle in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -65,6 +65,13 @@ pub fn state_fill(p: Palette, chosen: bool, hover: bool, pressed: bool) -> Optio
 /// A rounded fill, if the rectangle is not empty.
 pub fn round_fill(out: &mut PixmapMut, r: Rect, radius: f32, color: Color) {
     if let Some(path) = rounded(r.x, r.y, r.w, r.h, radius) {
+        fill(out, &path, color);
+    }
+}
+
+/// A fill with round ends in every layout ([`capsule`]).
+pub fn capsule_fill(out: &mut PixmapMut, r: Rect, color: Color) {
+    if let Some(path) = capsule(r.x, r.y, r.w, r.h) {
         fill(out, &path, color);
     }
 }

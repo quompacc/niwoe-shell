@@ -188,6 +188,29 @@ fn for_each_call(src: &str, pat: &str, mut f: impl FnMut(usize)) {
     }
 }
 
+/// The layout decides about corners in one place (`niwoe_tokens::corners`),
+/// asked by the shared shapes. Code that bends corners by itself would stay
+/// round in the compact layout.
+#[test]
+fn only_the_shared_shapes_bend_corners() {
+    const SHAPES: [&str; 5] = [
+        "niwoe-ui/src/effect/radius.rs",
+        "niwoe-scene/src/draw.rs",
+        // Asks `corners` for the window's two left corners.
+        "niwoe-portal/src/ui/sidebar.rs",
+        // Drawings, not surfaces: the wordmark and the capture symbols.
+        "niwoe-ui/src/brand.rs",
+        "niwoe-screenshot/src/symbols.rs",
+    ];
+    let bent: Vec<String> = collect_rs_files(&workspace_root())
+        .into_iter()
+        .filter(|path| fs::read_to_string(path).is_ok_and(|src| src.contains("0.552")))
+        .map(|path| path.display().to_string())
+        .filter(|path| !SHAPES.iter().any(|shape| path.ends_with(shape)))
+        .collect();
+    assert!(bent.is_empty(), "own rounded corners: {bent:?}");
+}
+
 #[test]
 fn no_hardcoded_design_values_outside_central_source() {
     let root = workspace_root();

@@ -261,7 +261,6 @@ pub(crate) fn draw_hub(
     };
     let radius =
         crate::ui::tokens::surface_radius_from_config(config, niwoe_config::ThemeSurface::Launcher);
-    let radius = crate::bar_place::hub_radius(radius);
     crate::glass_card::paint_glass(
         &mut pm,
         area,
@@ -305,14 +304,7 @@ fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, i
     } else {
         t!("Search apps, windows and settings")
     };
-    crate::glass_kit::search_pill(
-        pm,
-        (rect, crate::bar_place::compact()),
-        ink,
-        input.query,
-        placeholder,
-        hint,
-    );
+    crate::glass_kit::search_pill(pm, rect, ink, input.query, placeholder, hint);
 }
 
 /// One program tile: icon above, name below.

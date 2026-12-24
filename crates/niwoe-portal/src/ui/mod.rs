@@ -138,7 +138,7 @@ impl Ui {
         }
         // Mode and language may have changed since the last dialog.
         let config = niwoe_config::NiwoeConfig::load();
-        config.apply_language();
+        config.apply();
         let mut manager = niwoe_config::ThemeManager::new().for_access(config.general.access);
         let name = config.general.theme;
         let name = if name.trim().is_empty() {

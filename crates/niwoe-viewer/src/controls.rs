@@ -161,26 +161,16 @@ impl Layout {
 /// The pen for one of the surfaces: `at` is its place in the window.
 pub struct Pen<'a> {
     pub style: &'a Style,
-    /// Square corners (compact layout).
-    pub square: bool,
     pub at: Rect,
 }
 
 impl Pen<'_> {
-    fn radius(&self, radius: i32) -> f32 {
-        if self.square {
-            0.0
-        } else {
-            radius as f32
-        }
-    }
-
     fn ground(&self, out: &mut PixmapMut, r: Rect) {
         let p = self.style.palette;
         let cover = FileDialog::cover(p, false);
         let (x, y) = ((r.x - self.at.x) as f32, (r.y - self.at.y) as f32);
         let (w, h) = (r.w as f32, r.h as f32);
-        let radius = self.radius(V.radius);
+        let radius = V.radius as f32;
         if let Some(path) = rounded(x, y, w, h, radius) {
             let ground = niwoe_scene::draw::with_alpha(p.surface, cover);
             fill(out, &path, ground);
@@ -215,7 +205,7 @@ impl Pen<'_> {
             FileDialog::fill(p)
         };
         let (x, y) = ((r.x - self.at.x) as f32, (r.y - self.at.y) as f32);
-        let radius = self.radius(V.button_radius);
+        let radius = V.button_radius as f32;
         if let Some(path) = rounded(x, y, r.w as f32, r.h as f32, radius) {
             fill(out, &path, color);
         }
@@ -372,16 +362,14 @@ mod tests {
             for (at, bar) in [(layout.title, false), (layout.bar, true)] {
                 let size = |v: i32| (v * 2) as u32;
                 let mut part = tiny_skia::Pixmap::new(size(at.w), size(at.h)).unwrap();
-                let pen = Pen {
-                    style: &style,
-                    square: mode == "light",
-                    at,
-                };
-                if bar {
-                    pen.bar(&mut part.as_mut(), &layout, &said);
-                } else {
-                    pen.title(&mut part.as_mut(), &layout, &said);
-                }
+                let pen = Pen { style: &style, at };
+                niwoe_tokens::corners::with_square(mode == "light", || {
+                    if bar {
+                        pen.bar(&mut part.as_mut(), &layout, &said);
+                    } else {
+                        pen.title(&mut part.as_mut(), &layout, &said);
+                    }
+                });
                 all.draw_pixmap(
                     at.x * 2,
                     at.y * 2,

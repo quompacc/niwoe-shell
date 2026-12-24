@@ -146,7 +146,7 @@ pub(crate) fn page_head(
     } else {
         t!("Esc clears")
     };
-    search_pill(pm, (pill, false), ink, query, placeholder, hint);
+    search_pill(pm, pill, ink, query, placeholder, hint);
     let place_row = Rect {
         x: back.x,
         y: back.y + back.height + c.header_gap,
@@ -243,7 +243,7 @@ pub(crate) fn upper<'a>(text: &'a str, buf: &'a mut [u8]) -> &'a str {
 /// anywhere searches), a still caret after the query, a hint on the right.
 pub(crate) fn search_pill(
     pm: &mut PixmapMut<'_>,
-    (rect, square): (Rect, bool),
+    rect: Rect,
     ink: &Ink,
     query: &str,
     placeholder: &str,
@@ -253,7 +253,7 @@ pub(crate) fn search_pill(
     use niwoe_ui::effect::{measure_text, truncate_to_fit};
     let size = Typography::DEFAULT.body_size as f32;
     let gap = niwoe_tokens::Spacing::DEFAULT.md;
-    let radius = if square { 0 } else { rect.height / 2 };
+    let radius = rect.height / 2;
     fill(pm, rect, ink.fill, radius);
     // It always has the focus, so a thin line says so; the heavy ring is
     // for what the keyboard walks through.

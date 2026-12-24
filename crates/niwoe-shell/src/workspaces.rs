@@ -179,7 +179,7 @@ pub fn draw_workspace_popup(
         );
         if is_occupied && !is_active {
             let dot_size = LAYOUT.occupied_dot_size;
-            painter.roundish_rect_with_radius(
+            painter.capsule(
                 Rect {
                     x: rect.x + rect.w - LAYOUT.tile_pad - dot_size,
                     y: rect.y + rect.h - LAYOUT.tile_pad - dot_size,
@@ -187,7 +187,6 @@ pub fn draw_workspace_popup(
                     h: dot_size,
                 },
                 crate::ui::tokens::glass_dim_from_config(theme),
-                dot_size,
             );
         }
         state.clicks.push(ClickZone {

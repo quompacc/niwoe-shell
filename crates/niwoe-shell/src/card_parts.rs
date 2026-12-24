@@ -117,12 +117,12 @@ pub(crate) fn slider(pm: &mut PixmapMut<'_>, ink: &Ink, area: UiRect, volume: u8
         area.width,
         Q.slider_height,
     );
-    fill(pm, track, ink.border, Q.slider_height / 2);
+    niwoe_ui::paint_capsule(pm, track, ink.border);
     let share = i32::from(volume.min(100));
     let done = rect(track.x, track.y, track.width * share / 100, track.height);
     if done.width > 0 {
         let color = if muted { ink.dim } else { ink.accent };
-        fill(pm, done, color, Q.slider_height / 2);
+        niwoe_ui::paint_capsule(pm, done, color);
     }
     let thumb = Q.slider_thumb_size;
     let centre = track.x + track.width * share / 100;
@@ -132,7 +132,7 @@ pub(crate) fn slider(pm: &mut PixmapMut<'_>, ink: &Ink, area: UiRect, volume: u8
         thumb,
         thumb,
     );
-    fill(pm, knob, if muted { ink.dim } else { ink.text }, thumb / 2);
+    niwoe_ui::paint_capsule(pm, knob, if muted { ink.dim } else { ink.text });
 }
 
 /// The slider's value under a pointer at `x`; beside the slider it stays

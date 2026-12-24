@@ -83,6 +83,25 @@ impl Canvas<'_> {
         }
     }
 
+    /// A fill with round ends in every layout: switches and handles.
+    pub fn capsule(&mut self, r: Rect, color: Color) {
+        self.capsule_out(r, 0, color);
+    }
+
+    /// [`Canvas::capsule`] reaching `out` pixels beyond `r`.
+    pub fn capsule_out(&mut self, r: Rect, out: i32, color: Color) {
+        let s = self.scale;
+        let at = |v: i32| v as f32 * s;
+        if let Some(path) = draw::capsule(
+            at(r.x - out),
+            at(r.y - out),
+            at(r.w + 2 * out),
+            at(r.h + 2 * out),
+        ) {
+            draw::fill(&mut self.pm, &path, color);
+        }
+    }
+
     /// A frame of `width` lying `outset` outside `r` (negative: inside).
     pub fn frame(&mut self, r: Rect, radius: f32, width: f32, outset: f32, color: Color) {
         let s = self.scale;
@@ -229,8 +248,7 @@ impl Canvas<'_> {
             T.switch_width,
             T.switch_height,
         );
-        let half = T.switch_height as f32 / 2.0;
-        self.fill(track, half, if on { ink.accent } else { ink.selected });
+        self.capsule(track, if on { ink.accent } else { ink.selected });
         let knob = T.switch_height - 2 * T.switch_knob_inset;
         let kx = if on {
             track.right() - T.switch_knob_inset - knob
@@ -238,10 +256,6 @@ impl Canvas<'_> {
             track.x + T.switch_knob_inset
         };
         let knob_rect = Rect::new(kx, track.y + T.switch_knob_inset, knob, knob);
-        self.fill(
-            knob_rect,
-            knob as f32 / 2.0,
-            if on { ink.on_accent } else { ink.handle },
-        );
+        self.capsule(knob_rect, if on { ink.on_accent } else { ink.handle });
     }
 }

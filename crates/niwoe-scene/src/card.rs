@@ -7,7 +7,9 @@ use niwoe_tokens::{contrast_text, Color, Elevation, Interaction, LockScreen};
 use niwoe_ui::{effect::Symbol, scale};
 use tiny_skia::{PathBuilder, Pixmap, PixmapMut, Rect};
 
-use crate::draw::{fill, line_height, rounded, stroke, symbol, text, text_centered, with_alpha};
+use crate::draw::{
+    capsule, fill, line_height, rounded, stroke, symbol, text, text_centered, with_alpha,
+};
 use crate::Style;
 
 /// Where the parts sit on a `width`×`height` screen, all logical.
@@ -164,7 +166,7 @@ pub fn paint_card(out: &mut PixmapMut, style: &Style, layout: &Layout, card: &Ca
 
     // The user: avatar with the initial, name, subline.
     let (ax, ay, avatar) = layout.avatar();
-    if let Some(circle) = rounded(ax, ay, avatar, avatar, avatar / 2.0) {
+    if let Some(circle) = capsule(ax, ay, avatar, avatar) {
         fill(out, &circle, with_alpha(p.accent, t.accent_alpha));
     }
     let initial: String = card
@@ -267,7 +269,7 @@ pub fn paint_pill(
             for i in 0..len.min(t.dot_max) {
                 let x = content_x + i as f32 * step;
                 let y = fy + (field_h - t.dot_size) / 2.0;
-                if let Some(dot) = rounded(x, y, t.dot_size, t.dot_size, t.dot_size / 2.0) {
+                if let Some(dot) = capsule(x, y, t.dot_size, t.dot_size) {
                     fill(out, &dot, p.text);
                 }
             }
@@ -276,8 +278,8 @@ pub fn paint_pill(
     let button = t.button_size as f32;
     let bx = fx + fw - t.button_inset as f32 - button;
     let by = fy + (field_h - button) / 2.0;
-    if let Some(circle) = rounded(bx, by, button, button, button / 2.0) {
-        fill(out, &circle, p.accent);
+    if let Some(ground) = rounded(bx, by, button, button, button / 2.0) {
+        fill(out, &ground, p.accent);
     }
     symbol(
         out,

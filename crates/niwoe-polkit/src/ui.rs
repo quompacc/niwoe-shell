@@ -17,7 +17,7 @@
 
 use niwoe_config::ThemeConfig;
 use niwoe_i18n::t;
-use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, text, with_alpha};
+use niwoe_scene::draw::{capsule, fill, line_height, rounded, stroke, symbol, text, with_alpha};
 use niwoe_scene::{paint_line, paint_pill, FieldText, Style, Tone};
 use niwoe_tokens::{AuthDialog, Elevation, LockScreen};
 use niwoe_ui::{effect::Symbol, scale};
@@ -153,7 +153,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     // Header: the lock in an accent cushion, the title, who confirms.
     let pad = t.card_padding as f32;
     let (ax, ay, avatar) = (cx + pad, cy + pad, t.avatar_size as f32);
-    if let Some(circle) = rounded(ax, ay, avatar, avatar, avatar / 2.0) {
+    if let Some(circle) = capsule(ax, ay, avatar, avatar) {
         fill(out, &circle, with_alpha(p.accent, t.accent_alpha));
     }
     let icon = d.header_icon_size;

@@ -13,7 +13,7 @@ use niwoe_tokens::{Boot, Color, LockScreen, Typography};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
-use crate::draw::{fill, line_height, rounded, stroke, symbol, text, with_alpha};
+use crate::draw::{capsule, fill, line_height, stroke, symbol, text, with_alpha};
 
 /// The scales drawn: 1 and 2 (`@2x`).
 pub const SCALES: [u32; 2] = [1, 2];
@@ -80,7 +80,7 @@ pub fn texts(scale: u32) -> Vec<(&'static str, Pixmap)> {
 /// A bar with fully rounded ends.
 fn pill(w: f32, h: f32, color: Color) -> Option<Pixmap> {
     let mut out = Pixmap::new(w.ceil() as u32, h.ceil() as u32)?;
-    fill(&mut out.as_mut(), &rounded(0.0, 0.0, w, h, h / 2.0)?, color);
+    fill(&mut out.as_mut(), &capsule(0.0, 0.0, w, h)?, color);
     Some(out)
 }
 
@@ -100,18 +100,13 @@ fn password(s: f32) -> Option<Pixmap> {
     let mut pm = out.as_mut();
     fill(
         &mut pm,
-        &rounded(ring, ring, w, h, h / 2.0)?,
+        &capsule(ring, ring, w, h)?,
         with_alpha(p.text, t.fill_alpha),
     );
     // The ring's middle line, as the lock screen strokes it.
     let c = (t.ring_offset + t.ring_width / 2.0) * s;
     let (o, rw, rh) = (ring - c, w + 2.0 * c, h + 2.0 * c);
-    stroke(
-        &mut pm,
-        &rounded(o, o, rw, rh, rh / 2.0)?,
-        p.accent,
-        t.ring_width * s,
-    );
+    stroke(&mut pm, &capsule(o, o, rw, rh)?, p.accent, t.ring_width * s);
     symbol(
         &mut pm,
         Symbol::Lock,

@@ -45,13 +45,12 @@ fn main() {
 
 fn run(files: Vec<PathBuf>) -> Result<(), String> {
     let config = niwoe_config::NiwoeConfig::load();
-    config.apply_language();
+    config.apply();
     let look = {
         let general = &config.general;
         let (style, font) = niwoe_scene::Style::load_with_font(&general.theme, general.access);
         niwoe_scene::fonts::load(&font);
-        let square = general.layout == niwoe_config::DesktopLayout::Compact;
-        (style, square)
+        style
     };
     let mut event_loop: EventLoop<'static, app::App> =
         EventLoop::try_new().map_err(|e| format!("event loop: {e}"))?;

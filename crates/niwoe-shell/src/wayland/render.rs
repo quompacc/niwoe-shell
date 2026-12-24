@@ -72,7 +72,7 @@ fn month_name(month: u8) -> &'static str {
 fn round_buffer_corners(buf: &mut [u8], w: usize, h: usize, radius: i32) {
     let w = niwoe_ui::scale::len(w as u32) as usize;
     let h = niwoe_ui::scale::len(h as u32) as usize;
-    let radius = niwoe_ui::scale::px(radius);
+    let radius = niwoe_ui::scale::px(niwoe_tokens::corners::radius(radius));
     if radius <= 0 || w == 0 || h == 0 {
         return;
     }

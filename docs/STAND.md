@@ -3,6 +3,18 @@
 Stand: 24.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Eckig in „Kompakt“ (24.12.2026, noch nicht veröffentlicht)
+
+Wunsch des Nutzers: Der neue Hub war eckig, Einstellungen, Dateidialog und
+andere noch rund. Jetzt bestimmt der Aufbau die Form in allen Programmen,
+Regeln in DESIGN.md. Die Shell hinterlegt die Form für die Anmeldung neben dem
+Modus (`/var/lib/niwoe/appearance/<uid>/corners`). In der Test-VM gesehen:
+Kompakt dunkel mit Startmenü, Seitenleiste, Einstellungen, Store, Kalender,
+Rechtsklickmenü, Meldung, Dateidialog, Musik, Vorschau, Player, Bildschirmfoto,
+Passwortfenster, Sperre und Anmeldung; Schwebend mit Einstellungen, Hub, Musik
+(auch hell) und Anmeldung; Umschalten bei offener Musik in beide Richtungen.
+**Nicht geprüft:** echte Hardware.
+
 ## Musiksammlung (24.12.2026, in 0.16.0)
 
 Neues Programm und Paket `niwoe-music` ([musik.md](musik.md)): Alben, Künstler,

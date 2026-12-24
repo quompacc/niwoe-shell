@@ -35,6 +35,8 @@ pub(crate) struct Request {
     pub(crate) background: Color,
     /// Leave the look for the login as well (`crate::login_look`).
     pub(crate) login: bool,
+    /// The layout's corners are square; the login follows.
+    pub(crate) square: bool,
     /// With the own wallpaper (blurred), not only the mode.
     pub(crate) login_picture: bool,
 }
@@ -156,6 +158,7 @@ mod tests {
                 }],
                 background: Color::rgb(0, 0, 0),
                 login: false,
+                square: false,
                 login_picture: false,
             });
             let frame = loop {

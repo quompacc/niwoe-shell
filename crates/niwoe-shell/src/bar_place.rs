@@ -42,6 +42,7 @@ pub(crate) fn free_windows() -> bool {
 pub(crate) fn set(layout: DesktopLayout) -> bool {
     let index = DesktopLayout::ALL.iter().position(|one| *one == layout);
     let index = index.unwrap_or(0) as u8;
+    niwoe_tokens::corners::set_square(layout.is_compact());
     LAYOUT.swap(index, Ordering::Relaxed) != index
 }
 
@@ -49,19 +50,9 @@ pub(crate) fn set(layout: DesktopLayout) -> bool {
 #[cfg(test)]
 pub(crate) fn with_layout<T>(layout: DesktopLayout, body: impl FnOnce() -> T) -> T {
     let before = OVERRIDE.replace(Some(layout));
-    let result = body();
+    let result = niwoe_tokens::corners::with_square(layout.is_compact(), body);
     OVERRIDE.set(before);
     result
-}
-
-/// The corners of the card on the bar's button: the start menu stands
-/// square on the taskbar, the Hub and every settings card are `round`.
-pub(crate) fn hub_radius(round: i32) -> i32 {
-    if compact() {
-        0
-    } else {
-        round
-    }
 }
 
 /// Height of the bar's surface, shadow included.
@@ -178,7 +169,7 @@ pub(crate) fn side_panel(layer: &ZoomedLayer) {
 }
 
 pub(crate) fn side_panel_radius() -> i32 {
-    hub_radius(niwoe_tokens::Notifications::DEFAULT.card_radius)
+    niwoe_tokens::corners::radius(niwoe_tokens::Notifications::DEFAULT.card_radius)
 }
 
 /// The Hub's card on a monitor: x, y, w, h.

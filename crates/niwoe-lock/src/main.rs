@@ -36,7 +36,7 @@ use zeroize::Zeroizing;
 /// theme's UI font.
 fn load_style() -> (scene::Style, String, u32) {
     let config = niwoe_config::NiwoeConfig::load();
-    config.apply_language();
+    config.apply();
     let access = config.general.access;
     let (style, font) = scene::Style::load_with_font(&config.general.theme, access);
     (style, font, access.text_percent)

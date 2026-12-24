@@ -23,7 +23,7 @@ pub struct Options {
 /// the clipboard wait).
 pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), String> {
     let config = niwoe_config::NiwoeConfig::load();
-    config.apply_language();
+    config.apply();
     let conn = Connection::connect_to_env().map_err(|e| t!("No Wayland: {error}", error = e))?;
     let mut queue: EventQueue<App> = conn.new_event_queue();
     let qh = queue.handle();

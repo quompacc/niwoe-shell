@@ -54,17 +54,17 @@ impl Widget for SelectionRow<'_> {
             width: s.lg,
             height: s.lg,
         };
-        let radius = if self.kind == SelectionKind::Radio {
-            mark.width / 2
-        } else {
-            theme.radius.sm
-        };
         let mark_color = if self.state.disabled {
             p.text_disabled()
         } else {
             p.accent
         };
-        if let Some(path) = effect::rounded_rect_path(mark, radius) {
+        let shape = if self.kind == SelectionKind::Radio {
+            effect::capsule_path(mark)
+        } else {
+            effect::rounded_rect_path(mark, theme.radius.sm)
+        };
+        if let Some(path) = shape {
             effect::paint_fill(
                 canvas,
                 &path,

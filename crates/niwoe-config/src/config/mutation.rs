@@ -186,9 +186,10 @@ impl NiwoeConfig {
         Self::rewrite_config("language", |raw| set_language_in_toml(raw, code));
     }
 
-    /// Speak the configured language and write times as chosen in this
-    /// process from now on.
-    pub fn apply_language(&self) {
+    /// Speak the configured language, write times as chosen and give
+    /// surfaces the corners of the layout, in this process from now on.
+    pub fn apply(&self) {
+        niwoe_tokens::corners::set_square(self.general.layout.is_compact());
         niwoe_i18n::init(self.general.language.as_deref());
         niwoe_sys::local_time::set_twelve_hours(self.general.clock.twelve_hours);
     }

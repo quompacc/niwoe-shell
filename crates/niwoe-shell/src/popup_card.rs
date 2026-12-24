@@ -19,10 +19,7 @@ pub const PAD_X: i32 = 16;
 pub const PAD_TOP: i32 = 14;
 pub const PAD_BOTTOM: i32 = 14;
 fn card_radius(theme: &ThemeConfig) -> i32 {
-    theme
-        .decorations
-        .surface_radius(ThemeSurface::Popup)
-        .round() as i32
+    crate::ui::tokens::surface_radius_from_config(theme, ThemeSurface::Popup)
 }
 
 pub const TITLE_BASELINE: i32 = PAD_TOP + 14;
@@ -421,7 +418,7 @@ pub fn draw_status_row(
     );
     let dot_x = status_x - STATUS_DOT_SIZE - 8;
     let dot_y = row_y + (ROW_HEIGHT - STATUS_DOT_SIZE) / 2;
-    painter.roundish_rect_with_radius(
+    painter.capsule(
         Rect {
             x: dot_x,
             y: dot_y,
@@ -429,7 +426,6 @@ pub fn draw_status_row(
             h: STATUS_DOT_SIZE,
         },
         dot_color,
-        STATUS_DOT_SIZE,
     );
 }
 
@@ -481,7 +477,7 @@ pub fn draw_volume_row(
     let bar_w = (bar_right - bar_left).max(0);
     if bar_w >= 20 {
         let bar_y = row_y + (ROW_HEIGHT - VOLUME_BAR_HEIGHT) / 2;
-        painter.roundish_rect_with_radius(
+        painter.capsule(
             Rect {
                 x: bar_left,
                 y: bar_y,
@@ -489,7 +485,6 @@ pub fn draw_volume_row(
                 h: VOLUME_BAR_HEIGHT,
             },
             glass_border_from_config(theme),
-            VOLUME_BAR_HEIGHT,
         );
         if let Some(pct) = percent {
             let fill_w = (bar_w * pct.min(100) as i32) / 100;
@@ -499,7 +494,7 @@ pub fn draw_volume_row(
                 } else {
                     theme.colors.accent
                 };
-                painter.roundish_rect_with_radius(
+                painter.capsule(
                     Rect {
                         x: bar_left,
                         y: bar_y,
@@ -507,7 +502,6 @@ pub fn draw_volume_row(
                         h: VOLUME_BAR_HEIGHT,
                     },
                     fill_color,
-                    VOLUME_BAR_HEIGHT,
                 );
             }
         }

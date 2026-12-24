@@ -8,7 +8,9 @@ use tiny_skia::PixmapMut;
 
 use super::Widget;
 use crate::{
-    effect::{paint_border, paint_fill, paint_text, rounded_rect_path, truncate_to_fit},
+    effect::{
+        capsule_path, paint_border, paint_fill, paint_text, rounded_rect_path, truncate_to_fit,
+    },
     event::WidgetState,
     paint::Rect,
     style::Theme,
@@ -151,7 +153,7 @@ impl Widget for Component<'_> {
                 width: (area.width - theme.spacing.lg * 2).max(0),
                 height: Controls::TRACK_HEIGHT,
             };
-            if let Some(path) = rounded_rect_path(track, theme.radius.sm) {
+            if let Some(path) = capsule_path(track) {
                 paint_fill(canvas, &path, pal.border_control());
             }
             let thumb = Rect {
@@ -162,7 +164,7 @@ impl Widget for Component<'_> {
                 width: Controls::THUMB_SIZE,
                 height: Controls::THUMB_SIZE,
             };
-            if let Some(path) = rounded_rect_path(thumb, theme.radius.md) {
+            if let Some(path) = capsule_path(thumb) {
                 paint_fill(
                     canvas,
                     &path,

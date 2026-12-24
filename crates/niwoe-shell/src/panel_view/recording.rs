@@ -66,7 +66,7 @@ impl Widget for RecordingMark {
             width: REC.record_dot,
             height: REC.record_dot,
         };
-        if let Some(path) = rounded_rect_path(dot, REC.record_dot / 2) {
+        if let Some(path) = niwoe_ui::effect::capsule_path(dot) {
             paint_fill(canvas, &path, red);
         }
         x += REC.record_dot + REC.record_gap;

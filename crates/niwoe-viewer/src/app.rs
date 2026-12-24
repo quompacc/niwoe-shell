@@ -72,7 +72,6 @@ pub struct App {
     pub bounds: (i32, i32),
     pub(crate) pointer: Pointer,
     pub(crate) style: Style,
-    pub(crate) square: bool,
     pub(crate) worker: Worker,
     pub(crate) files: Vec<PathBuf>,
     pub(crate) at: usize,
@@ -106,7 +105,7 @@ impl App {
         handle: LoopHandle<'static, App>,
         wl: Wl,
         worker: Worker,
-        (style, square): (Style, bool),
+        style: Style,
         files: Vec<PathBuf>,
     ) -> App {
         let surface = wl.compositor.create_surface(&wl.qh, ());
@@ -130,7 +129,6 @@ impl App {
             bounds: (0, 0),
             pointer: Pointer::default(),
             style,
-            square,
             worker,
             files,
             at: 0,

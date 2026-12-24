@@ -54,7 +54,7 @@ pub(crate) fn accent_foreground_from_config(config: &ThemeConfig) -> Color {
 }
 
 pub(crate) fn surface_radius_from_config(config: &ThemeConfig, surface: ThemeSurface) -> i32 {
-    config.decorations.surface_radius(surface).round() as i32
+    niwoe_tokens::corners::radius(config.decorations.surface_radius(surface).round() as i32)
 }
 
 fn radius_scale_from_config(config: &ThemeConfig) -> UiRadius {

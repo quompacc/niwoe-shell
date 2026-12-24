@@ -1,13 +1,24 @@
-use niwoe_tokens::{Color, Controls};
+use niwoe_tokens::{corners, Color, Controls};
 use tiny_skia::{Path, PathBuilder, PixmapMut};
 
 use crate::paint::Rect;
 
-/// Build a closed rounded-rectangle path for the given pixel rect.
+/// Build a closed rounded-rectangle path for the given pixel rect. The
+/// compact layout makes it square ([`corners`]).
 ///
 /// Returns `None` for degenerate rectangles (`width <= 0` or `height <= 0`)
 /// or if path finalization fails.
 pub fn rounded_rect_path(rect: Rect, radius: i32) -> Option<Path> {
+    path_of(rect, corners::radius(radius))
+}
+
+/// A shape with fully round ends (a circle, if `rect` is a square) in every
+/// layout: switches, slider knobs, radio marks, dots, avatars.
+pub fn capsule_path(rect: Rect) -> Option<Path> {
+    path_of(rect, rect.width.min(rect.height))
+}
+
+fn path_of(rect: Rect, radius: i32) -> Option<Path> {
     if rect.width <= 0 || rect.height <= 0 {
         return None;
     }
@@ -59,6 +70,22 @@ fn rounded(x: f32, y: f32, w: f32, h: f32, radius: f32) -> Option<Path> {
 /// A line `width` wide along the inside of `rect`. It lies on whole pixels,
 /// where a stroke along the edge itself would blur over two.
 pub fn paint_edge(canvas: &mut PixmapMut<'_>, rect: Rect, radius: i32, color: Color, width: f32) {
+    edge(canvas, rect, corners::radius(radius), color, width);
+}
+
+/// [`paint_edge`] of a [`capsule_path`].
+pub fn paint_capsule_edge(canvas: &mut PixmapMut<'_>, rect: Rect, color: Color, width: f32) {
+    edge(canvas, rect, rect.width.min(rect.height), color, width);
+}
+
+/// The fill of a [`capsule_path`].
+pub fn paint_capsule(canvas: &mut PixmapMut<'_>, rect: Rect, color: Color) {
+    if let Some(path) = capsule_path(rect) {
+        super::paint_fill(canvas, &path, color);
+    }
+}
+
+fn edge(canvas: &mut PixmapMut<'_>, rect: Rect, radius: i32, color: Color, width: f32) {
     let factor = crate::scale::current().factor();
     let on_canvas = crate::scale::rect(rect);
     let width = (width * factor).round().max(1.0) / factor;
@@ -150,6 +177,27 @@ mod tests {
             .sum();
         let circle = std::f32::consts::PI * 20.0 * 20.0;
         assert!((covered - circle).abs() < circle * 0.01, "{covered}");
+    }
+
+    #[test]
+    fn the_compact_layout_squares_a_rectangle_but_no_capsule() {
+        let rect = Rect {
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 20,
+        };
+        let corner = |path: tiny_skia::Path| {
+            let mut picture = tiny_skia::Pixmap::new(20, 20).unwrap();
+            let white = niwoe_tokens::Color::rgb(255, 255, 255);
+            crate::effect::paint_fill(&mut picture.as_mut(), &path, white);
+            picture.pixel(0, 0).unwrap().alpha()
+        };
+        assert_eq!(corner(rounded_rect_path(rect, 8).unwrap()), 0);
+        niwoe_tokens::corners::with_square(true, || {
+            assert_eq!(corner(rounded_rect_path(rect, 8).unwrap()), 255);
+            assert_eq!(corner(super::capsule_path(rect).unwrap()), 0);
+        });
     }
 
     #[test]

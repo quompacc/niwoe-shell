@@ -7,7 +7,8 @@ use niwoe_i18n::t;
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text, text_centered, with_alpha};
 use niwoe_scene::field::Field;
 use niwoe_scene::kit::{
-    button_ground, clipped, focus_ring, rim, round_fill, state_fill, text_fit, text_in, Rect,
+    button_ground, capsule_fill, clipped, focus_ring, rim, round_fill, state_fill, text_fit,
+    text_in, Rect,
 };
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, FileDialog, Hub, Interaction, Music, Palette};
@@ -543,18 +544,18 @@ fn slider(
 ) {
     let h = M.track as f32;
     let track = Rect::new(r.x, (r.middle() - h / 2.0).round(), r.w, h);
-    round_fill(out, track, h / 2.0, p.control().groove);
+    capsule_fill(out, track, p.control().groove);
     if !on {
         return;
     }
     let end = r.w * share.clamp(0.0, 1.0);
     if end >= 1.0 {
-        round_fill(out, Rect::new(track.x, track.y, end, h), h / 2.0, p.accent);
+        capsule_fill(out, Rect::new(track.x, track.y, end, h), p.accent);
     }
     let k = M.knob as f32 + if app.pressed == target { 2.0 } else { 0.0 };
     let x = (r.x + end).clamp(r.x + k / 2.0, r.right() - k / 2.0) - k / 2.0;
     let knob = Rect::new(x, track.middle() - k / 2.0, k, k);
-    round_fill(out, knob, k / 2.0, p.accent);
+    capsule_fill(out, knob, p.accent);
 }
 
 /// Text into `buf` without an allocation.

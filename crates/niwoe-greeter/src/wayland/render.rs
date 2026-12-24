@@ -67,6 +67,7 @@ fn request_look(state: &mut AppState) {
 /// screen's background, all at once.
 pub fn apply_look(state: &mut AppState, ready: Ready) {
     tracing::info!(theme = ready.theme, "login look shown");
+    niwoe_tokens::corners::set_square(ready.square);
     state.style = ready.style;
     state.shown_generation = ready.generation;
     let moving = state.transition.enabled() && state.transition.wants_frame(Instant::now());

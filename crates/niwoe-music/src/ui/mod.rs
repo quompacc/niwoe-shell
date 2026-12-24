@@ -63,7 +63,7 @@ pub struct Ui {
 /// The look from NIWOE's settings, and the user's text size.
 fn look() -> (Style, u32) {
     let config = niwoe_config::NiwoeConfig::load();
-    config.apply_language();
+    config.apply();
     let access = config.general.access;
     let mut themes = niwoe_config::ThemeManager::new().for_access(access);
     let name = match config.general.theme.trim() {

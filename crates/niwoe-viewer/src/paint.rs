@@ -78,7 +78,6 @@ impl App {
         let mut buffer = Buffer::new(&self.wl, scale.len(w), scale.len(h))?;
         let pen = Pen {
             style: &self.style,
-            square: self.square,
             at,
         };
         let mut canvas = niwoe_ui::scale::canvas(buffer.bytes(), w, h)?;

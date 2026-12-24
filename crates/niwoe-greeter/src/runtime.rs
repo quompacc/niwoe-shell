@@ -91,11 +91,9 @@ fn new_state(
     // wordmark's colour during the move); the background follows from
     // the worker.
     let uid = uids.get(view.user).copied();
-    let theme = crate::look::theme_for(
-        &look,
-        uid,
-        std::path::Path::new(niwoe_wallpaper::login_look::STORE),
-    );
+    let store = std::path::Path::new(niwoe_wallpaper::login_look::STORE);
+    let theme = crate::look::theme_for(&look, uid, store);
+    niwoe_tokens::corners::set_square(crate::look::square_for(&look, uid, store));
     let (style, ui_font) = Style::load_with_font(&theme, Default::default());
     // Inter like the shell and the lock, the clock in Inter Light; the
     // built-in face when they are missing or fontconfig is slow.

@@ -23,7 +23,7 @@ erlaubt; in der VM seit 20.12.2026 installiert, siehe
 | `system/niri/greeter.kdl` | `/etc/niwoe/niri/greeter.kdl` | niri für den Login |
 | – (vom Installer) | `/etc/niwoe/niri/keyboard.kdl` | Tastaturbelegung des Systems für den Login |
 | – (optional) | `/etc/niwoe/niri/outputs.kdl` | Bildschirmmodus des Logins, nur wo der bevorzugte nicht passt (Test-VM) |
-| – (Paket) | `/var/lib/niwoe/appearance/` 1777 root:root | Modus und unscharfes Bild je Benutzer für den Login |
+| – (Paket) | `/var/lib/niwoe/appearance/` 1777 root:root | Modus, Form der Ecken und unscharfes Bild je Benutzer für den Login |
 | – (Paket) | `/var/cache/niwoe-greeter/` 0700 `_greeter` | letzter Benutzer, Kennung des letzten Starts, `look.kdl` (Grundfarbe des Login-niri) |
 | `system/session/niwoe-session` | `/usr/bin/niwoe-session` | Sitzungsstart, kopiert beim ersten Start die Vorlage |
 | `system/session/niwoe-greeter-session` | `/usr/bin/niwoe-greeter-session` | startet niri für den Login nur mit gültiger Konfiguration; sonst, und nach drei Starts in einer Minute, die Textanmeldung (tuigreet) |
@@ -192,7 +192,8 @@ Hintergrundbild nur, wenn der Benutzer es erlaubt (Seite „Hintergrund“,
 Vorgabe aus). Sonst zeigt der Login das Standardbild des Modus.
 
 - Die Shell schreibt nach `/var/lib/niwoe/appearance/<uid>/` (Verzeichnis
-  vom Benutzer angelegt, 0755): `mode` (`dark` oder `light`) und, mit dem
+  vom Benutzer angelegt, 0755): `mode` (`dark` oder `light`), `corners`
+  (`round` oder `square`, nach dem Aufbau) und, mit dem
   Schalter, `wallpaper.png`. Das Bild ist nur die weichgezeichnete Fassung
   in einem Viertel der Bildschirmgröße (480×270 bei 1920×1080), so wie der
   Login sie ohnehin zeigt; eine scharfe Kopie gibt es nicht. Entscheidung
@@ -200,7 +201,7 @@ Vorgabe aus). Sonst zeigt der Login das Standardbild des Modus.
   Benutzer lesbar, aber nur unscharf.
 - Geschrieben vom Hintergrund-Arbeitsfaden der Shell, direkt aus dem für
   den Desktop schon zusammengesetzten Bild (kein zweites Dekodieren). Beim
-  Start, bei einem Wechsel von Modus, Bild, Füllmodus oder Schalter. Ein
+  Start, bei einem Wechsel von Modus, Aufbau, Bild, Füllmodus oder Schalter. Ein
   Stempel in `~/.local/state/niwoe/login-wallpaper.stamp` (0600: Pfad,
   Größe, Änderungszeit, Füllmodus, Bildschirmgröße, Modus) verhindert
   das Neuschreiben bei jedem Start. Mit dem Bild eines Themes oder

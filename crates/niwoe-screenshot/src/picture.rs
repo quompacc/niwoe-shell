@@ -78,8 +78,8 @@ fn area_marks(c: &mut Canvas, scene: &Scene, bar: &Bar, frozen: &Frozen, scratch
     for handle in Handle::ALL {
         let (x, y) = handle.point(sel);
         let r = Rect::new(x - size / 2, y - size / 2, size, size);
-        c.fill(r, size as f32 / 2.0, ink.handle);
-        c.frame(r, size as f32 / 2.0, T.handle_ring as f32, 0.0, ink.accent);
+        c.capsule_out(r, T.handle_ring, ink.accent);
+        c.capsule(r, ink.handle);
     }
     // "800 × 450  bei 520, 214" below the selection's right end; above it
     // when there is no room before the bar, inside it as a last resort.

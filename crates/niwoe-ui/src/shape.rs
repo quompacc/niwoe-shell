@@ -2,9 +2,9 @@
 //! compositor blurs behind the glass, or where it takes clicks.
 
 /// The rectangles `(x, y, w, h)` of a `w`×`h` shape with corners of radius
-/// `r`: the straight middle plus a one-pixel row per corner line.
+/// `r` (none in the compact layout): the straight middle plus a one-pixel row per corner line.
 pub fn rounded_rects(w: i32, h: i32, r: i32) -> impl Iterator<Item = (i32, i32, i32, i32)> {
-    let r = r.clamp(0, w.min(h) / 2);
+    let r = niwoe_tokens::corners::radius(r).clamp(0, w.min(h) / 2);
     let middle = std::iter::once((0, r, w, h - 2 * r));
     let corners = (0..r).flat_map(move |i| {
         let dy = r as f32 - i as f32 - 0.5;

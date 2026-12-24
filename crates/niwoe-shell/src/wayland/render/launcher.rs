@@ -171,11 +171,6 @@ impl NiwoeShell {
             &self.theme,
             niwoe_config::ThemeSurface::Launcher,
         );
-        let launcher_radius = if control_center_visible {
-            launcher_radius
-        } else {
-            crate::bar_place::hub_radius(launcher_radius)
-        };
         round_buffer_corners(&mut content, lw, lh, launcher_radius);
         Some(LauncherCard {
             pixels: content,
