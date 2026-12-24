@@ -9,6 +9,7 @@ pub mod effect;
 pub mod event;
 pub mod paint;
 pub mod scale;
+mod shape;
 pub mod style;
 pub mod widget;
 pub mod zoom;
@@ -21,6 +22,7 @@ pub use effect::{
 pub use event::{hit_test, Event, PointerButton, PointerPosition, WidgetPath, WidgetState};
 pub use paint::{compute_layout, render, render_idle, PixelSize, Rect};
 pub use scale::Scale;
+pub use shape::rounded_rects;
 pub use style::Theme;
 pub use widget::{Button, Tile, TileSize, Widget};
 pub use zoom::Zoom;

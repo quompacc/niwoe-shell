@@ -3,7 +3,7 @@
 //! lock, the title and who confirms, polkit's message, the password pill
 //! with its focus ring and button, one line below. Sizes in logical pixels; everything else comes from `LockScreen`.
 
-use crate::Spacing;
+use crate::{FileDialog, Palette, Spacing};
 
 const S: Spacing = Spacing::DEFAULT;
 
@@ -41,6 +41,19 @@ impl AuthDialog {
     };
 }
 
+impl AuthDialog {
+    /// The cover of the glass: like the file dialog's over the compositor's
+    /// blur, everything without it. `on_glass` is the palette the text is
+    /// drawn in ([`Palette::on_glass`]).
+    pub fn cover(&self, on_glass: Palette, blurred: bool) -> u8 {
+        if blurred {
+            FileDialog::cover(on_glass, true)
+        } else {
+            self.cover_alpha
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,6 +76,19 @@ mod tests {
             let over_black = composite(p.surface, Color::rgb(0, 0, 0), cover);
             let over_white = composite(p.surface, Color::rgb(255, 255, 255), cover);
             assert_eq!(contrast_ratio(over_black, over_white), 1.0);
+        }
+    }
+
+    #[test]
+    fn over_blur_the_glass_shows_and_its_text_reads_on_any_wallpaper() {
+        for p in [Palette::DARK.on_glass(), Palette::LIGHT.on_glass()] {
+            let cover = AuthDialog::DEFAULT.cover(p, true);
+            assert!(cover < u8::MAX);
+            assert_eq!(AuthDialog::DEFAULT.cover(p, false), u8::MAX);
+            for grey in [0, 128, 255] {
+                let card = composite(p.surface, Color::rgb(grey, grey, grey), cover);
+                assert!(contrast_ratio(p.text_dim, card) >= 4.5, "{grey}");
+            }
         }
     }
 

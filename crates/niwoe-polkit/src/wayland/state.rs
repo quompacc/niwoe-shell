@@ -8,6 +8,8 @@ impl AppState {
             seat: None,
             layer_shell: None,
             scales: ScaleManager::default(),
+            effects: None,
+            blur: false,
             xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
             xkb_state: None,
             active: None,
@@ -201,12 +203,27 @@ impl AppState {
         );
         surface.set_input_region(Some(&region));
         region.destroy();
+        // The blur lies under the card, which never changes its size.
+        let effect = self.effects.as_ref().map(|effects| {
+            let effect = effects.get_background_effect(&surface, qh, ());
+            let radius = niwoe_scene::Style::from_theme(&self.theme).card_radius;
+            let region = compositor.create_region(qh, ());
+            let card = (width as i32 - 2 * pad, height as i32 - 2 * pad);
+            for (x, y, w, h) in niwoe_ui::rounded_rects(card.0, card.1, radius.round() as i32) {
+                let ((x, w), (y, h)) = (zoom.span(x + pad, w), zoom.span(y + pad, h));
+                region.add(x, y, w, h);
+            }
+            effect.set_blur_region(Some(&region));
+            region.destroy();
+            effect
+        });
         layer_surface
             .set_keyboard_interactivity(zwlr_layer_surface_v1::KeyboardInteractivity::Exclusive);
         // No anchor → centered by the compositor.
         surface.commit();
         self.popup = Some(PopupSurface {
             scale,
+            effect,
             zoom,
             surface,
             layer_surface,
@@ -225,6 +242,9 @@ impl AppState {
             }
             p.shm = None;
             drop(p.scale);
+            if let Some(effect) = p.effect {
+                effect.destroy();
+            }
             p.layer_surface.destroy();
             p.surface.destroy();
         }
@@ -288,6 +308,7 @@ impl AppState {
             message: &active.message,
             password_len: active.password.chars().count(),
             status: active.status,
+            blurred: self.blur && popup.effect.is_some(),
             hint: niwoe_i18n::t!("Enter confirms · Esc cancels"),
         };
         ui::render(pixels, width, height, &self.theme, &view);

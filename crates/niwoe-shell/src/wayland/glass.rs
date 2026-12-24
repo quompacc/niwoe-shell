@@ -259,21 +259,10 @@ pub(crate) fn popup_card_shape(
     })
 }
 
-/// The rectangles that make up a rounded shape: the straight middle plus a
-/// one-pixel row per corner line.
+/// The rectangles that make up a rounded shape.
 fn shape_rects(shape: &GlassShape) -> impl Iterator<Item = (i32, i32, i32, i32)> + '_ {
-    let GlassShape { x, y, w, h, r } = *shape;
-    let r = r.clamp(0, w.min(h) / 2);
-    let middle = std::iter::once((x, y + r, w, h - 2 * r));
-    let corners = (0..r).flat_map(move |i| {
-        let dy = r as f32 - i as f32 - 0.5;
-        let inset = r - ((r * r) as f32 - dy * dy).max(0.0).sqrt().round() as i32;
-        [
-            (x + inset, y + i, w - 2 * inset, 1),
-            (x + inset, y + h - 1 - i, w - 2 * inset, 1),
-        ]
-    });
-    middle.chain(corners).filter(|&(_, _, w, h)| w > 0 && h > 0)
+    niwoe_ui::rounded_rects(shape.w, shape.h, shape.r)
+        .map(|(x, y, w, h)| (shape.x + x, shape.y + y, w, h))
 }
 
 impl Dispatch<ExtBackgroundEffectManagerV1, ()> for NiwoeShell {

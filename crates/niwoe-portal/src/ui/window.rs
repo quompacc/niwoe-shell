@@ -432,7 +432,7 @@ impl Window {
         self.blur_size = (self.width, self.height);
         let region = wl.compositor.create_region(&wl.qh, ());
         let r = FileDialog::DEFAULT.corner_radius;
-        for (x, y, w, h) in super::shape_rects(self.width, self.height, r) {
+        for (x, y, w, h) in niwoe_ui::rounded_rects(self.width, self.height, r) {
             let ((x, w), (y, h)) = (self.zoom.span(x, w), self.zoom.span(y, h));
             region.add(x, y, w, h);
         }

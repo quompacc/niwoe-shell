@@ -23,6 +23,10 @@ use wayland_client::{
     },
     Connection, Dispatch, EventQueue, QueueHandle, WEnum,
 };
+use wayland_protocols::ext::background_effect::v1::client::{
+    ext_background_effect_manager_v1::{self, Capability, ExtBackgroundEffectManagerV1},
+    ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
+};
 use wayland_protocols_wlr::layer_shell::v1::client::{zwlr_layer_shell_v1, zwlr_layer_surface_v1};
 use xkbcommon::xkb;
 use zeroize::Zeroizing;
@@ -69,6 +73,9 @@ pub struct AppState {
     seat: Option<wl_seat::WlSeat>,
     layer_shell: Option<zwlr_layer_shell_v1::ZwlrLayerShellV1>,
     scales: ScaleManager,
+    /// Blur behind the glass, and whether the compositor does it.
+    effects: Option<ExtBackgroundEffectManagerV1>,
+    blur: bool,
 
     // Keyboard
     xkb_ctx: xkb::Context,
@@ -88,6 +95,7 @@ struct PopupSurface {
     surface: wl_surface::WlSurface,
     layer_surface: zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
     scale: SurfaceScale,
+    effect: Option<ExtBackgroundEffectSurfaceV1>,
     /// The user's text size.
     zoom: niwoe_ui::Zoom,
     /// Logical, divided by `zoom`.
