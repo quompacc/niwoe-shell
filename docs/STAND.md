@@ -43,7 +43,21 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
   gewünscht): Gibt es Updates, erscheint im Tray-Bereich ein Symbol; ohne
   Updates ist dort nichts. Kommt **nach der Musiksammlung**.
 
-Reihenfolge: Rückmeldung des Nutzers zu 0.15.0, Musiksammlung, Update-Symbol.
+- [ ] **Lautstärkeanzeige** (Nutzer, 24.12.2026: vermisst, gerne unten in der
+  Mitte). Es gibt sie dort, aber nur für die Lautstärketasten und mit
+  `niwoe-ctl volume`; stellt man am Kopfhörer, kommt nichts. Sie soll bei jeder
+  Änderung erscheinen, außer die Seitenleiste ist offen.
+- [ ] **Programme als Arbeitsflächen** (Idee des Nutzers, 24.12.2026, für
+  später): Die Symbole unten sehen zu sehr nach Windows aus. Jedes Programm der
+  Leiste bekommt seine eigene Arbeitsfläche; feste für Terminal, Chromium,
+  Dateien, Coding (VS Code o. ä.), Design (CAD, 3D-Druck, Bambu Studio) und
+  Medien. Vor dem Bau Entwurf; betrifft „keine Räume“ in CLAUDE.md, die
+  Abgrenzung muss der Nutzer entscheiden.
+
+Uhr und Seitenleiste in 0.15.0 vom Nutzer auf echter Hardware für gut befunden.
+
+Reihenfolge: Musiksammlung, Update-Symbol; Lautstärkeanzeige und
+Arbeitsflächen sind nicht eingeordnet.
 Offen: Testdruck mit CUPS 2.4.21.
 
 ## Medienspieler (23.12.2026)
