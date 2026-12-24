@@ -4,7 +4,7 @@
 # controls. Same source and version as niwoe-shell; built by
 # packaging/build.sh like the other templates.
 pkgname=niwoe-player
-version=0.16.0
+version=0.17.0
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-player"
