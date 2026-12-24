@@ -88,6 +88,7 @@ fn action_for_id_as_click(id: &str) -> Option<ClickAction> {
         "panel-status" => Some(ClickAction::ToggleNetworkPopup),
         "panel-session" => Some(ClickAction::ToggleSessionMenu),
         "panel-workspace" => Some(ClickAction::ToggleWorkspacePopup),
+        "panel-updates" => Some(ClickAction::OpenUpdates),
         "panel-screenshot" => Some(ClickAction::TakeScreenshot),
         "panel-clock" => Some(ClickAction::Clock),
         _ => None,
@@ -150,6 +151,8 @@ pub(crate) struct PanelInputs<'a> {
     pub dnd: bool,
     /// A restart finishes an update: a dot on the session button.
     pub restart_pending: bool,
+    /// Updates wait: a symbol of its own, else nothing.
+    pub updates: bool,
     pub open: OpenButtons,
     /// The programs of the taskbar; the floating bar has none.
     pub tasks: &'a [crate::tasks::Task],

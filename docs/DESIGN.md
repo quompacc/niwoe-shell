@@ -258,6 +258,9 @@ die Glas-Regel gilt aber nur für kitty.
   Seitenleiste). Der Sitzungs-Knopf öffnet
   das Sitzungsmenü. Jedes offene Fenster der Leiste
   schließt mit Esc.
+- Gibt es Updates, steht vor dem Status ein Zeichen (dasselbe wie auf der Seite
+  „Aktualisierungen“), sonst nichts; keine Zahl. Ein Klick öffnet die Seite, ein
+  zweiter schließt sie.
 
 ## Aufbau „Kompakt“
 

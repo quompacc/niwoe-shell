@@ -87,6 +87,7 @@ fn draw_with(
                 unread: 3,
                 dnd: false,
                 restart_pending,
+                updates: false,
                 open: OpenButtons::default(),
                 tasks,
             },

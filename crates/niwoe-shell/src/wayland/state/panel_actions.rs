@@ -91,6 +91,14 @@ impl NiwoeShell {
                 let open = self.calendar.open;
                 self.draw_panel_and_popup(qh, open, Self::draw_calendar_popup);
             }
+            ClickAction::OpenUpdates => {
+                // The taskbar stays clickable beside the open window.
+                if self.launcher.state.open && self.on_updates_page() {
+                    self.close_launcher_after_launch(qh, RepaintReason::Pointer);
+                } else {
+                    self.open_store(qh, crate::store::Section::Updates);
+                }
+            }
             ClickAction::TakeScreenshot => {
                 // Opens the tool, or ends a running recording.
                 if let Err(error) = self.screenshot(niwoe_ctl::screenshot::Start::Area) {
@@ -101,6 +109,10 @@ impl NiwoeShell {
                 self.open_settings_category(qh, self.settings.category);
             }
         }
+    }
+
+    fn on_updates_page(&self) -> bool {
+        self.store.open && self.store.section == crate::store::Section::Updates
     }
 
     /// The full-screen Hub lies above the bar, so a press on a bar button
@@ -117,6 +129,10 @@ impl NiwoeShell {
             .find(|zone| zone.rect.contains(x, y))
             .map(|zone| zone.action.clone())
             .filter(|action| !opens_the_hub(action))
+            // On the updates' page its symbol only closes, like the others.
+            .filter(|action| {
+                !matches!(action, ClickAction::OpenUpdates) || !self.on_updates_page()
+            })
     }
 
     /// A click on the bar closes every bar popup except the one it toggles.
@@ -308,6 +324,7 @@ impl NiwoeShell {
             ClickAction::CloseStatusNotifierMenu => {}
             ClickAction::Clock => {}
             ClickAction::TakeScreenshot => {}
+            ClickAction::OpenUpdates => {}
             ClickAction::CyclePowerProfile => {}
             ClickAction::ToggleSettings => {
                 self.open_settings_category(qh, self.settings.category);

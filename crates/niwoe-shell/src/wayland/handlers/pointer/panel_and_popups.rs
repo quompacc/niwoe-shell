@@ -246,9 +246,14 @@ macro_rules! handle_panel_and_popups_pointer {
             }
             // Close launcher on any click outside the launcher surface,
             // but only when the click itself is not a launcher-toggle action
-            // (ToggleLauncher lets toggle_launcher() handle the close cleanly).
-            let is_launcher_toggle =
-                matches!(action, Some(crate::wayland::ClickAction::ToggleLauncher));
+            // (these two handle the close themselves).
+            let is_launcher_toggle = matches!(
+                action,
+                Some(
+                    crate::wayland::ClickAction::ToggleLauncher
+                        | crate::wayland::ClickAction::OpenUpdates
+                )
+            );
             if launcher_was_open
                 && $shell.launcher.state.open
                 && $shell.seat.pointer_surface != SurfaceKind::Launcher

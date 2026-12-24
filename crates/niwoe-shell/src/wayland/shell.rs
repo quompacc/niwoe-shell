@@ -219,6 +219,8 @@ pub(crate) struct PanelRenderSignature {
     pub(crate) bell: (usize, bool),
     /// The dot on the session button.
     pub(crate) restart_pending: bool,
+    /// The symbol for waiting updates.
+    pub(crate) updates: bool,
     pub(crate) focused_title: Option<String>,
     pub(crate) window_entries: Vec<PanelWindowEntry>,
     pub(crate) clock: String,

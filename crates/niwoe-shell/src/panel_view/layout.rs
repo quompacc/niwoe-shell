@@ -31,6 +31,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         unread,
         dnd,
         restart_pending,
+        updates,
         open,
         tasks: _,
     } = input;
@@ -63,6 +64,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         modules,
         Bell { unread, dnd },
         restart_pending,
+        updates,
         theme,
     );
 
@@ -219,6 +221,12 @@ fn workspace_tabs(
     WorkspaceTabs { children, width }
 }
 
+/// The sign of the store's page "Updates".
+fn updates_icon(color: Color) -> Option<Pixmap> {
+    use niwoe_ui::effect::{symbol_icon, Symbol};
+    symbol_icon(Symbol::Refresh, color, STATUS_ICON_SIZE).map(|icon| (*icon).clone())
+}
+
 /// The modules in their chosen order: status-notifier items and the status
 /// button with network, sound, battery and the
 /// session symbol. With it the width of its buttons, without padding.
@@ -234,6 +242,7 @@ fn right_island(
     modules: &[niwoe_config::panel_preferences::PanelModule],
     bell: Bell,
     restart_pending: bool,
+    updates: bool,
     theme: &Theme,
 ) -> (Container, i32) {
     use niwoe_config::panel_preferences::PanelModule;
@@ -294,9 +303,10 @@ fn right_island(
     });
     let mut status = Some(PanelStatusGroup::new(open.status, status));
     // In the floating bar the session follows.
-    let round = i32::from(!flat());
+    let round = i32::from(!flat()) + i32::from(updates);
+    let button = round_button_size(T.control_width).0;
     let status_width = status.as_ref().map_or(0, PanelStatusGroup::width)
-        + round * (HUB_BUTTON + ISLAND_ITEM_GAP);
+        + round * (button + ISLAND_ITEM_GAP);
 
     let mut children: Vec<Box<dyn Widget>> = Vec::new();
     let room = side_width
@@ -341,6 +351,15 @@ fn right_island(
                 // One button for the side panel, then the session
                 // (DESIGN.md, "Seitenleiste").
                 if let Some(status) = status.take() {
+                    // Only while updates wait, beside the tray's symbols.
+                    if updates {
+                        children.push(Box::new(RoundButton {
+                            id: "panel-updates",
+                            icon: updates_icon(text),
+                            active: false,
+                            dot: false,
+                        }));
+                    }
                     children.push(Box::new(status));
                     // The taskbar's start menu has the session.
                     if !flat() {

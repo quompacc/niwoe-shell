@@ -64,6 +64,7 @@ fn bar(
             unread: 0,
             dnd: false,
             restart_pending: false,
+            updates: false,
             open: OpenButtons {
                 hub: open,
                 ..OpenButtons::default()

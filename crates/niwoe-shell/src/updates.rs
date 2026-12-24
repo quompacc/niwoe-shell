@@ -7,6 +7,8 @@
 //! page reads a copy when it is built. Without the service (not installed)
 //! the page falls back to the old read-only list from `xbps-install -Mun`.
 
+#[path = "updates/background.rs"]
+mod background;
 #[path = "updates/client.rs"]
 mod client;
 #[path = "updates/restore.rs"]
@@ -187,11 +189,28 @@ pub(crate) fn update(f: impl FnOnce(&mut View)) {
     }
 }
 
-/// The page opens: the first time, ask the service.
+/// The page opens: the first time, or after a failure, ask the service.
 pub(crate) fn open() {
-    if !STARTED.swap(true, Ordering::SeqCst) {
-        client::spawn(client::Task::Check);
-        crate::flathub::check();
+    let failed = state()
+        .lock()
+        .is_ok_and(|v| v.running.is_none() && matches!(v.check, CheckState::Failed(_)));
+    if !STARTED.swap(true, Ordering::SeqCst) || failed {
+        ask();
+    }
+}
+
+fn ask() {
+    background::asked();
+    client::spawn(client::Task::Check);
+    crate::flathub::check();
+}
+
+/// Once a minute, with a network: looks for updates when it is time, so
+/// the bar can show them. A result on the page stays.
+pub(crate) fn look() {
+    if state().lock().is_ok_and(|v| background::due(&v)) {
+        STARTED.store(true, Ordering::SeqCst);
+        ask();
     }
 }
 
@@ -223,8 +242,7 @@ pub(crate) fn check_now() {
         STARTED.store(true, Ordering::SeqCst);
         // A new check takes the last run's result off the page.
         update(|v| v.finished = None);
-        client::spawn(client::Task::Check);
-        crate::flathub::check();
+        ask();
     }
 }
 

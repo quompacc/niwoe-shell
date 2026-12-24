@@ -22,6 +22,7 @@ impl NiwoeShell {
             unread: self.notifications.center.unread(),
             dnd: self.notifications.center.dnd(),
             restart_pending: false,
+            updates: self.settings.updates.count() > 0,
             open: self.open_buttons(screen),
             tasks: &screen.tasks,
         }

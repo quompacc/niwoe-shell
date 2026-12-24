@@ -82,6 +82,7 @@ impl NiwoeShell {
                 self.notifications.center.dnd(),
             ),
             restart_pending: self.power.session.restart.is_some(),
+            updates: self.settings.updates.count() > 0,
             focused_title: self.compositor.focused_title.clone(),
             window_entries,
             clock: clock.to_string(),
@@ -298,6 +299,7 @@ impl NiwoeShell {
             unread: self.notifications.center.unread(),
             dnd: self.notifications.center.dnd(),
             restart_pending: self.power.session.restart.is_some(),
+            updates: self.settings.updates.count() > 0,
             open,
             tasks: &screen.tasks,
         };

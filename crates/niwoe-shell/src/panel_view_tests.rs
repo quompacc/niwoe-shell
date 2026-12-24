@@ -139,6 +139,7 @@ fn layout_panel(
             unread: 0,
             dnd: false,
             restart_pending: false,
+            updates: false,
             open: OpenButtons::default(),
             tasks: &[],
         },
@@ -219,6 +220,7 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
             unread: 3,
             dnd: false,
             restart_pending: false,
+            updates: false,
             open: OpenButtons::default(),
             tasks: &[],
         },
@@ -456,6 +458,16 @@ pub(super) fn render_bar(
     state: WidgetState,
     restart_pending: bool,
 ) -> (Vec<u8>, Vec<ClickZone>, u32) {
+    render_marks(open, state, restart_pending, false)
+}
+
+/// The same with or without waiting updates.
+fn render_marks(
+    open: OpenButtons,
+    state: WidgetState,
+    restart_pending: bool,
+    updates: bool,
+) -> (Vec<u8>, Vec<ClickZone>, u32) {
     let width = 1280u32;
     let height = PANEL_SURFACE_HEIGHT;
     let mut canvas = vec![0u8; (width * height * 4) as usize];
@@ -482,6 +494,7 @@ pub(super) fn render_bar(
             unread: 0,
             dnd: false,
             restart_pending,
+            updates,
             open,
             tasks: &[],
         },
@@ -490,6 +503,23 @@ pub(super) fn render_bar(
         &mut clicks,
     );
     (canvas, clicks, width)
+}
+
+#[test]
+fn waiting_updates_get_a_symbol_beside_the_tray_and_none_otherwise() {
+    use niwoe_config::DesktopLayout::{Compact, Floating};
+    for layout in [Floating, Compact] {
+        crate::bar_place::with_layout(layout, || {
+            let bar =
+                |updates| render_marks(OpenButtons::default(), WidgetState::Idle, false, updates).1;
+            let is_it = |z: &ClickZone| z.id.as_deref() == Some("panel-updates");
+            assert!(!bar(false).iter().any(is_it));
+            let zones = bar(true);
+            let (symbol, status) = (zone(&zones, "panel-updates"), zone(&zones, "panel-status"));
+            assert!(matches!(symbol.action, ClickAction::OpenUpdates));
+            assert!(symbol.rect.x + symbol.rect.w <= status.rect.x);
+        });
+    }
 }
 
 #[test]

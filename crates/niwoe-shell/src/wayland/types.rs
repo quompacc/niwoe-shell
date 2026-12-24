@@ -54,6 +54,8 @@ pub enum ClickAction {
     CloseStatusNotifierMenu,
     Clock,
     TakeScreenshot,
+    /// The symbol for waiting updates: the store's page.
+    OpenUpdates,
     ToggleSettings,
     CyclePowerProfile,
 }

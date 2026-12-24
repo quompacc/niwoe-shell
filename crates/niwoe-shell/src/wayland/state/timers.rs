@@ -25,6 +25,12 @@ impl NiwoeShell {
         if clock != self.bar.last_clock {
             self.bar.last_clock = clock;
             self.tick_backup(qh);
+            if matches!(
+                self.network.controller.state(),
+                crate::network::NetworkState::Connected { .. }
+            ) {
+                crate::updates::look();
+            }
             self.draw_panel(qh, RepaintReason::Clock);
             if self.calendar.open {
                 self.draw_calendar_popup(qh, RepaintReason::Clock);

@@ -226,6 +226,7 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
         input.modules,
         bell,
         input.restart_pending,
+        input.updates,
         theme,
     );
     let end_w = tabs.width + DIVIDER_W + status_w + clock_w;

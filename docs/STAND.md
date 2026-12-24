@@ -57,9 +57,20 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
 - [x] **Uhr in der Leiste (Kompakt):** Datum und Uhrzeit stehen nebeneinander,
   die Uhrzeit mit 17 px. In der Test-VM gesehen, in 0.14.1.
 
-- [ ] **Update-Symbol in der Leiste** (Nutzer, 24.12.2026, schon öfter
-  gewünscht): Gibt es Updates, erscheint im Tray-Bereich ein Symbol; ohne
-  Updates ist dort nichts. Kommt **nach der Musiksammlung**.
+- [x] **Update-Symbol in der Leiste** (nicht veröffentlicht): Zeichen vor dem
+  Status, nur wenn es Updates gibt (Void und Flathub); Klick öffnet die Seite.
+  Die Shell sieht dafür von selbst nach: kurz nach dem Anmelden, dann alle 6
+  Stunden, nach einem Fehler nach 30 Minuten, nur mit Netz. Kein eigener Wecker,
+  es hängt an der Uhr der Leiste (`updates/background.rs`). Wer im Terminal
+  aktualisiert, bei dem verschwindet es spätestens nach einer Minute. In der
+  Test-VM gesehen: Kompakt und Schwebend, erscheint, Klick öffnet, zweiter Klick
+  schließt, verschwindet nach `xbps-install -Suy`. Nur im Test: die 6 Stunden und
+  30 Minuten, Flathub.
+  Dabei behoben: Nach einem Neustart der Shell trugen offene, nicht angeheftete
+  Programme das allgemeine Fenstersymbol.
+- [ ] **Leiste einen Stand hinterher (nur in der Test-VM gesehen):** Fünf Sekunden
+  nach dem Minutenwechsel zeigt die Uhr noch die alte Minute, mit der Shell vor
+  dieser Änderung genauso. Auf echter Hardware prüfen: Springt die Uhr pünktlich um?
 
 - [ ] **Lautstärkeanzeige** (Nutzer, 24.12.2026: vermisst, gerne unten in der
   Mitte). Es gibt sie dort, aber nur für die Lautstärketasten und mit
@@ -72,10 +83,23 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
   Medien. Vor dem Bau Entwurf; betrifft „keine Räume“ in CLAUDE.md, die
   Abgrenzung muss der Nutzer entscheiden.
 
+- [ ] **Datum und Uhrzeit einstellen** (Nutzer, 24.12.2026): Es gibt keine Seite
+  dafür. Vorschlag: Zeitzone, Zeit aus dem Netz (chronyd läuft schon) oder von
+  Hand, 24/12 Stunden, was die Uhr in der Leiste zeigt. Zeitzone und Zeit
+  brauchen Rechte, also über polkit und einen eng begrenzten Helfer.
+- [ ] **Benutzer mit vollem Namen** (Nutzer, 24.12.2026): Einstellungen, Anmeldung
+  und Sperre zeigen nur den Anmeldenamen (`users.rs` in Shell und Greeter lesen
+  das Namensfeld der `/etc/passwd` nicht aus). Gewünscht: überall der volle Name,
+  ohne ihn der Anmeldename; auf der Benutzerseite alle Angaben, dazu E-Mail und
+  Telefon, falls hinterlegt. E-Mail und Telefon nur für das Konto
+  selbst lesbar speichern (`/etc/passwd` kann jedes Konto lesen) und nie auf
+  Anmeldung oder Sperre zeigen, dort nur der volle Name (Nutzer: ja). Geprüft und angemeldet wird weiter mit dem
+  Anmeldenamen.
+
 Uhr und Seitenleiste in 0.15.0 vom Nutzer auf echter Hardware für gut befunden.
 
-Reihenfolge: Musiksammlung, Update-Symbol; Lautstärkeanzeige und
-Arbeitsflächen sind nicht eingeordnet.
+Reihenfolge (Nutzer, 24.12.2026): Musiksammlung, Update-Symbol, Benutzer, Datum und
+Uhrzeit; Lautstärkeanzeige und Arbeitsflächen sind nicht eingeordnet.
 Offen: Testdruck mit CUPS 2.4.21.
 
 ## Medienspieler (23.12.2026)

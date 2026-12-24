@@ -99,6 +99,8 @@ impl crate::wayland::NiwoeShell {
         }
         if crate::updates::take_changed() {
             self.settings.updates = crate::updates::view();
+            // Its symbol comes and goes; an unchanged bar is not drawn.
+            self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
             // The store's pages, and the Hub's store card with its count.
             // or the snapshots in the settings.
             let restore = self.launcher.settings_open
