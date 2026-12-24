@@ -33,8 +33,8 @@ Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
   Kopfhörer gestellte. Akkustand von Bluetooth-Geräten in der Seitenleiste.
   In der VM gesehen: Lautstärke und Wechsel der Ausgabe; Akku nur im Test.
 
-Alles mit [x] ohne „0.14.1“ liegt im Zweig `leiste`, **nicht veröffentlicht und
-nicht auf echter Hardware geprüft**.
+Alles mit [x] ohne „0.14.1“ ist **in 0.15.0**, auf echter Hardware noch nicht
+geprüft; der Nutzer sieht es sich auf seinem Rechner an.
 
 - [x] **Uhr in der Leiste (Kompakt):** Datum und Uhrzeit stehen nebeneinander,
   die Uhrzeit mit 17 px. In der Test-VM gesehen, in 0.14.1.
