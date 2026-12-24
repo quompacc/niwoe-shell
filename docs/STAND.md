@@ -3,7 +3,7 @@
 Stand: 24.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Musiksammlung (24.12.2026, nicht veröffentlicht)
+## Musiksammlung (24.12.2026, Version 0.16.0, nicht veröffentlicht)
 
 Neues Programm und Paket `niwoe-music` ([musik.md](musik.md)): Alben, Künstler,
 Titel, Wiedergabelisten, eigene Ordner auch vom NAS, YouTube nur mit Ton.

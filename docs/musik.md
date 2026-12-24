@@ -49,7 +49,8 @@ eine JavaScript-Maschine; `quickjs-ng` ist die kleinste, die Void hat.
 
 - Nur Ton, kein Video, kein Herunterladen, kein Konto.
 - Suchwörter und die Adresse des Rechners gehen an YouTube, aber erst nach Enter
-  auf der Seite YouTube. Ohne diese Seite geht nichts ins Netz.
+  auf der Seite YouTube oder beim Spielen eines YouTube-Titels aus einer Liste.
+  Sonst geht nichts ins Netz.
 - Es ist kein offizieller Weg: YouTube erlaubt ihn in seinen Bedingungen nicht,
   und nach Änderungen dort kann er ausfallen, bis Void ein neues `yt-dlp` hat.
 - Bis der Ton beginnt, vergehen einige Sekunden („Lädt …“).
