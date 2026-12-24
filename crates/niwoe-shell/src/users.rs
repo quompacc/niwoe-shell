@@ -251,25 +251,13 @@ impl Change {
 }
 
 fn set_name(name: &str) -> Notice {
-    if !std::path::Path::new(NAME_HELPER).exists() {
-        tracing::warn!("{NAME_HELPER} is missing");
-        return Notice::NameNotChanged;
-    }
     let mut command = Command::new("pkexec");
     command.arg(NAME_HELPER).arg(name);
-    let done = crate::process::output_with_timeout(&mut command, NAME_TIMEOUT);
-    let code = done.and_then(|output| output.status.code());
-    if name_settled(code) {
-        return Notice::None;
+    if crate::process::privileged(NAME_HELPER, &mut command, NAME_TIMEOUT) {
+        Notice::None
+    } else {
+        Notice::NameNotChanged
     }
-    tracing::warn!(?code, "the full name was not changed");
-    Notice::NameNotChanged
-}
-
-/// Done, or the person let it be: pkexec ends with 126 or 127 when the
-/// password dialog was closed or refused, which that dialog told already.
-fn name_settled(code: Option<i32>) -> bool {
-    matches!(code, Some(0 | 126 | 127))
 }
 
 #[cfg(test)]
@@ -333,14 +321,6 @@ pub(crate) mod tests {
         let mut name = Edit::new(Field::Name, &sample());
         name.push(':');
         assert_eq!(name.change(), None);
-    }
-
-    #[test]
-    fn a_closed_password_dialog_is_no_error() {
-        assert!([Some(0), Some(126), Some(127)]
-            .into_iter()
-            .all(name_settled));
-        assert!(!name_settled(Some(1)) && !name_settled(None));
     }
 
     #[test]

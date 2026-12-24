@@ -162,6 +162,7 @@ impl NiwoeShell {
         self.settings.category = category;
         self.settings.form = Default::default();
         self.settings.user_edit = None;
+        self.settings.clock_edit = None;
         if category == crate::settings_view::SettingsCategory::Network {
             self.wifi_modal.prompt = None;
             self.wifi_modal.input.clear();

@@ -186,6 +186,10 @@ impl NiwoeShell {
             return;
         }
 
+        if self.typing_clock() {
+            self.clock_edit_key(qh, keysym);
+            return;
+        }
         if self.typing_user_detail() {
             self.user_edit_key(qh, keysym);
             return;

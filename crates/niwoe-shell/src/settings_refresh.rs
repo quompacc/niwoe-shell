@@ -17,6 +17,7 @@ pub(crate) enum SettingsData {
     Wallpaper(wallpaper::WallpaperData),
     Cursor(crate::cursor::preview::CursorPreviews),
     Shortcuts(crate::shortcuts::ShortcutList),
+    Clock(crate::clock_settings::ClockState),
     /// The worker ended without data (it panicked); the page keeps what it
     /// showed and may ask again.
     Failed,
@@ -70,6 +71,7 @@ pub(crate) fn supports(category: SettingsCategory) -> bool {
             | SettingsCategory::Theme
             | SettingsCategory::Cursor
             | SettingsCategory::Shortcuts
+            | SettingsCategory::Clock
     )
 }
 
@@ -118,6 +120,7 @@ pub(crate) fn spawn(
                 ))
             }
             SettingsCategory::Shortcuts => SettingsData::Shortcuts(crate::shortcuts::load()),
+            SettingsCategory::Clock => SettingsData::Clock(read_clock(false)),
             _ => return,
         };
         sender.send(data);
@@ -138,6 +141,27 @@ pub(crate) fn spawn_printer_change(
         let mut snapshot = crate::printers::PrinterSnapshot::poll();
         snapshot.notice = notice;
         sender.send(SettingsData::Printers(snapshot));
+    });
+}
+
+fn read_clock(failed: bool) -> crate::clock_settings::ClockState {
+    let mut clock = crate::clock_settings::SystemClock::gather();
+    clock.failed = failed;
+    crate::clock_settings::ClockState::Ready(Box::new(clock))
+}
+
+/// A change on the page "Date and time", then the page anew.
+pub(crate) fn spawn_clock_change(
+    change: crate::clock_settings::Change,
+    tx: Sender<SettingsRefreshResult>,
+) {
+    std::thread::spawn(move || {
+        let sender = ResultSender {
+            category: SettingsCategory::Clock,
+            tx: Some(tx),
+        };
+        let done = change.make();
+        sender.send(SettingsData::Clock(read_clock(!done)));
     });
 }
 
@@ -173,6 +197,7 @@ mod tests {
         assert!(supports(SettingsCategory::Theme));
         assert!(supports(SettingsCategory::Cursor));
         assert!(supports(SettingsCategory::Shortcuts));
+        assert!(supports(SettingsCategory::Clock));
         assert!(!supports(SettingsCategory::Display));
     }
 

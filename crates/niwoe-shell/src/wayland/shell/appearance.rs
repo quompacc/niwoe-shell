@@ -6,6 +6,7 @@ pub(crate) struct Appearance {
     pub(crate) theme_name: String,
     /// High contrast and the size of text, for programs too.
     pub(crate) access: niwoe_config::Access,
+    pub(crate) clock: niwoe_config::ClockStyle,
     pub(crate) wallpapers: Vec<niwoe_config::WallpaperEntry>,
     pub(crate) wallpaper_thumbnails: Vec<crate::settings_refresh::wallpaper::WallpaperPreview>,
     pub(crate) wallpaper_picker_rx: Option<std::sync::mpsc::Receiver<String>>,

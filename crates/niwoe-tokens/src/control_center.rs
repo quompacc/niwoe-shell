@@ -55,7 +55,7 @@ impl ControlCenter {
         nav_heading_height: 24,
         nav_group_gap: 12,
         nav_item_height: 32,
-        nav_item_min_height: 26,
+        nav_item_min_height: 24,
         nav_item_gap: 2,
         nav_item_pad: 12,
         nav_item_radius: 10,

@@ -342,7 +342,7 @@ pub(crate) fn toggle_log() {
     update(|v| v.log_open = !v.log_open);
 }
 
-/// Local "HH:MM" now.
+/// The local time now.
 fn local_clock() -> Option<String> {
     // SAFETY: localtime_r writes into a zeroed tm we own.
     unsafe {
@@ -351,7 +351,10 @@ fn local_clock() -> Option<String> {
         if libc::localtime_r(&now, &mut tm).is_null() {
             return None;
         }
-        Some(format!("{:02}:{:02}", tm.tm_hour, tm.tm_min))
+        Some(niwoe_sys::local_time::clock(
+            tm.tm_hour as u32,
+            tm.tm_min as u32,
+        ))
     }
 }
 

@@ -34,7 +34,7 @@ fn parse(time: &str) -> Option<Time> {
 }
 
 fn say((y, m, d, h, min): Time, now: i64) -> String {
-    let clock = format!("{h:02}:{min:02}");
+    let clock = niwoe_sys::local_time::clock(h, min);
     let day = |secs| {
         let (y, m, d, ..) = local(secs);
         (y, m, d)

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Install to /usr/share/polkit-1/actions/. Time zone, time and network
+     time, changed by /usr/libexec/niwoe-set-clock (root through pkexec,
+     crates/niwoe-clock). They hold for everybody on the computer, so an
+     administrator confirms; "keep": one password for a few minutes, as
+     turning the network time off and setting the time are two steps. -->
+<policyconfig>
+  <vendor>NIWOE</vendor>
+
+  <action id="org.niwoe.clock.set">
+    <description>Datum, Uhrzeit und Zeitzone einstellen</description>
+    <description xml:lang="en">Set the date, the time and the time zone</description>
+    <message>Zum Einstellen von Datum, Uhrzeit oder Zeitzone ist das Passwort eines Administrators nötig.</message>
+    <message xml:lang="en">Authentication is required to set the date, the time or the time zone.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/niwoe-set-clock</annotate>
+  </action>
+</policyconfig>

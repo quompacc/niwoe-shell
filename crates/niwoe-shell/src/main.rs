@@ -13,6 +13,7 @@ mod buffer;
 mod capture;
 mod card_parts;
 mod clipboard;
+mod clock_settings;
 mod context_menu;
 mod control;
 mod control_center;

@@ -21,7 +21,9 @@ impl NiwoeShell {
         self.tick_hint(now);
         self.tick_clipboard(qh, now);
         self.tick_notifications(qh, now);
-        let clock = time::formatted_time();
+        // The system's zone may have been changed, also from outside.
+        niwoe_sys::local_time::refresh_zone();
+        let clock = time::formatted_time(self.appearance.clock);
         if clock != self.bar.last_clock {
             self.bar.last_clock = clock;
             self.tick_backup(qh);
@@ -32,6 +34,7 @@ impl NiwoeShell {
                 crate::updates::look();
             }
             self.draw_panel(qh, RepaintReason::Clock);
+            self.tick_clock_page(qh);
             if self.calendar.open {
                 self.draw_calendar_popup(qh, RepaintReason::Clock);
             }

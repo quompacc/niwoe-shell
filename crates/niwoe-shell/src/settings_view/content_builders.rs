@@ -11,6 +11,7 @@ include!("content/system_overview.rs");
 include!("content/network.rs");
 include!("content/power.rs");
 include!("content/users.rs");
+include!("content/clock.rs");
 include!("content/restore.rs");
 include!("content/backup.rs");
 include!("content/backup_home.rs");
@@ -66,6 +67,9 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) system_info: &'a SystemInfo,
     pub(crate) user_accounts: &'a crate::users::UserState,
     pub(crate) user_edit: Option<&'a crate::users::Edit>,
+    pub(crate) clock_state: &'a crate::clock_settings::ClockState,
+    pub(crate) clock_edit: Option<&'a crate::clock_settings::Edit>,
+    pub(crate) clock_style: niwoe_config::ClockStyle,
     pub(crate) armed_power: Option<(&'a str, f32)>,
     pub(crate) network_state: &'a NetworkState,
     pub(crate) network_profiles: &'a [ConnectionProfile],
@@ -143,6 +147,7 @@ pub(crate) fn build_settings_widget_tree(
     let content: Box<dyn Widget> = match effective_selected {
         SettingsCategory::Theme => build_theme_content(&content_ctx),
         SettingsCategory::Language => build_language_content(&content_ctx),
+        SettingsCategory::Clock => build_clock_content(&content_ctx),
         SettingsCategory::Layout => build_layout_content(&content_ctx),
         SettingsCategory::Accessibility => build_accessibility_content(&content_ctx),
         SettingsCategory::Display => build_display_content(&content_ctx),

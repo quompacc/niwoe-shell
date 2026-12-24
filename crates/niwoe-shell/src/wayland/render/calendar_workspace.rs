@@ -186,7 +186,7 @@ impl NiwoeShell {
     /// Without a date: the time, centered.
     fn paint_calendar_clock(&self, painter: &mut Painter<'_>, card: Rect) {
         let time_text = if self.bar.last_clock.is_empty() {
-            time::formatted_time()
+            time::formatted_time(self.appearance.clock)
         } else {
             self.bar.last_clock.clone()
         };

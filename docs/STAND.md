@@ -83,11 +83,19 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
   Medien. Vor dem Bau Entwurf; betrifft „keine Räume“ in CLAUDE.md, die
   Abgrenzung muss der Nutzer entscheiden.
 
-- [ ] **Datum und Uhrzeit einstellen** (Nutzer, 24.12.2026): Es gibt keine Seite
-  dafür. Vorschlag: Zeitzone, Zeit aus dem Netz (chronyd läuft schon) oder von
-  Hand, 24/12 Stunden, was die Uhr in der Leiste zeigt. Zeitzone und Zeit
-  brauchen Rechte, also über polkit und einen eng begrenzten Helfer.
-- [x] **Benutzer mit vollem Namen** (Nutzer, 24.12.2026; nicht veröffentlicht):
+- [x] **Datum und Uhrzeit einstellen** (Nutzer, 24.12.2026; in 0.17.0): Seite
+  unter „Persönlich“ (`clock_settings.rs`): Uhrzeit aus dem Netz (Dienst
+  chronyd an und aus, dazu ob die Uhr abgeglichen ist), Zeit von Hand, Zeitzone
+  über die Suche nach Stadt oder Land, 24 oder 12 Stunden, Datum in der Leiste
+  aus, ohne oder mit Wochentag. Zone, Zeit und Dienst ändert
+  `/usr/libexec/niwoe-set-clock` über pkexec mit dem Passwort eines
+  Administrators, das einige Minuten gilt (`crates/niwoe-clock`). Setzt
+  `/etc/rc.conf` die Zone, bietet die Seite sie nicht an. In der Test-VM
+  gesehen: alle Änderungen, Abbruch, unmögliche Zeit, Jahreswechsel,
+  Hardware-Uhr, Sperre mit 12 Stunden. Grenzen: Der Login zeigt immer 24
+  Stunden, andere laufende Programme nehmen eine neue Zone erst nach ihrem
+  Neustart.
+- [x] **Benutzer mit vollem Namen** (Nutzer, 24.12.2026; in 0.17.0):
   Anmeldung, Sperre und Passwortdialog zeigen den vollen Namen, ohne ihn den
   Anmeldenamen; heißen zwei gleich, steht am Login der Anmeldename dahinter. PAM
   und greetd bekommen weiter nur den Anmeldenamen (`niwoe-sys/account.rs`).

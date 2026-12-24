@@ -54,6 +54,7 @@ pub enum SettingsCategory {
     Backup,
     Restore,
     Language,
+    Clock,
 }
 
 impl SettingsCategory {
@@ -63,6 +64,7 @@ impl SettingsCategory {
         SettingsCategory::Workspaces,
         SettingsCategory::DefaultApps,
         SettingsCategory::Language,
+        SettingsCategory::Clock,
     ];
 
     pub const DEVICES: &'static [SettingsCategory] = &[
@@ -115,6 +117,7 @@ impl SettingsCategory {
             SettingsCategory::Backup => t!("Backup"),
             SettingsCategory::Restore => t!("Snapshots"),
             SettingsCategory::Language => t!("Language"),
+            SettingsCategory::Clock => t!("Date and time"),
         }
     }
 
@@ -140,6 +143,7 @@ impl SettingsCategory {
             SettingsCategory::Backup => "settings-cat-backup",
             SettingsCategory::Restore => "settings-cat-restore",
             SettingsCategory::Language => "settings-cat-language",
+            SettingsCategory::Clock => "settings-cat-clock",
         }
     }
 }
@@ -431,6 +435,9 @@ mod provider_tests;
 #[path = "settings_view/backup_tests.rs"]
 mod backup_tests;
 #[cfg(test)]
+#[path = "settings_view/clock_tests.rs"]
+mod clock_tests;
+#[cfg(test)]
 #[path = "settings_view/default_apps_tests.rs"]
 mod default_apps_tests;
 #[cfg(test)]
@@ -461,7 +468,7 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = categories.iter().copied().collect();
 
-        assert_eq!(categories.len(), 19);
+        assert_eq!(categories.len(), 20);
         assert!(categories.contains(&SettingsCategory::Theme));
         assert!(!categories.contains(&SettingsCategory::PinnedApps));
         assert!(categories.contains(&SettingsCategory::Cursor));

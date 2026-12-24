@@ -1,0 +1,16 @@
+[package]
+name = "niwoe-clock"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# Sets the time zone, the time, or whether the network sets it, as root
+# through pkexec, and nothing else. A program of its own, so that what runs
+# as root stays small enough to read.
+[[bin]]
+name = "niwoe-set-clock"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+niwoe-sys = { path = "../niwoe-sys" }

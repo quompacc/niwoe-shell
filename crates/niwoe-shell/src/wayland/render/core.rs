@@ -182,7 +182,7 @@ impl NiwoeShell {
     /// Draw the bars that changed since they were last drawn.
     pub(crate) fn draw_panel(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
         let clock = if self.bar.last_clock.is_empty() {
-            time::formatted_time()
+            time::formatted_time(self.appearance.clock)
         } else {
             self.bar.last_clock.clone()
         };

@@ -22,6 +22,7 @@ pub enum Symbol {
     Panel,
     Download,
     History,
+    Clock,
     List,
     Grid,
     Search,
@@ -387,6 +388,12 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                 path.move_to(12., 6.);
                 path.line_to(12., 12.);
                 path.line_to(16., 15.);
+            }
+            Symbol::Clock => {
+                path.push_circle(12., 12., 9.);
+                path.move_to(12., 7.);
+                path.line_to(12., 12.);
+                path.line_to(15.5, 14.);
             }
             Symbol::List => {
                 for y in [6., 12., 18.] {

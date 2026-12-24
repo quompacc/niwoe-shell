@@ -14,13 +14,14 @@ fn ids(name: &str, accounts: UserAccounts, edit: Option<&Edit>) -> Vec<&'static 
                 ("light", super::shortcut_tests::light()),
             ] {
                 for (width, height) in [(1200, 820), (1040, 700)] {
-                    let root = super::provider_tests::tree_with_users(
+                    let root = super::provider_tests::tree_with_state(
                         (width, height),
                         SettingsCategory::Users,
                         FormView::default(),
                         &super::layout_tests::SHIPPED_SHORTCUTS,
                         &config,
                         (&state, edit),
+                        (&Default::default(), None),
                     );
                     let viewport = niwoe_ui::PixelSize { width, height };
                     let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();

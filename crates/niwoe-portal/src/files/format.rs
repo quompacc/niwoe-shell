@@ -3,6 +3,7 @@
 //! "8 Objekte".
 
 use niwoe_i18n::t;
+use niwoe_sys::local_time::clock;
 
 /// A size in bytes, in decimal units with one decimal under ten.
 pub fn size(bytes: u64) -> String {
@@ -78,8 +79,8 @@ pub fn date(when: Option<Local>, now: Option<Local>) -> String {
     };
     let days_ago = now.map(|now| now.days - when.days);
     match days_ago {
-        Some(0) => format!("{}, {:02}:{:02}", t!("Today"), when.hour, when.minute),
-        Some(1) => format!("{}, {:02}:{:02}", t!("Yesterday"), when.hour, when.minute),
+        Some(0) => format!("{}, {}", t!("Today"), clock(when.hour, when.minute)),
+        Some(1) => format!("{}, {}", t!("Yesterday"), clock(when.hour, when.minute)),
         _ => niwoe_i18n::date(when.year, when.month, when.day),
     }
 }

@@ -709,6 +709,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-clock"
+version = "0.16.0"
+dependencies = [
+ "libc",
+ "niwoe-sys",
+]
+
+[[package]]
 name = "niwoe-config"
 version = "0.16.0"
 dependencies = [

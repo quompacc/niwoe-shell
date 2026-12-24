@@ -22,16 +22,24 @@ pub(super) fn tree_with(
 ) -> Box<dyn Widget> {
     let size = (width, height);
     let users = (&crate::users::UserState::default(), None);
-    tree_with_users(size, category, form, shortcuts, config, users)
+    let clock = (&crate::clock_settings::ClockState::default(), None);
+    tree_with_state(size, category, form, shortcuts, config, users, clock)
 }
 
-pub(super) fn tree_with_users(
+pub(super) type UsersOf<'a> = (&'a crate::users::UserState, Option<&'a crate::users::Edit>);
+pub(super) type ClockOf<'a> = (
+    &'a crate::clock_settings::ClockState,
+    Option<&'a crate::clock_settings::Edit>,
+);
+
+pub(super) fn tree_with_state(
     (width, height): (u32, u32),
     category: SettingsCategory,
     form: FormView,
     shortcuts: &crate::shortcuts::ShortcutList,
     config: &ThemeConfig,
-    (user_accounts, user_edit): (&crate::users::UserState, Option<&crate::users::Edit>),
+    (user_accounts, user_edit): UsersOf<'_>,
+    (clock_state, clock_edit): ClockOf<'_>,
 ) -> Box<dyn Widget> {
     let devices: Vec<_> = (0..8)
         .map(|i| AudioDevice {
@@ -118,6 +126,9 @@ pub(super) fn tree_with_users(
             system_info: &SystemInfo::default(),
             user_accounts,
             user_edit,
+            clock_state,
+            clock_edit,
+            clock_style: Default::default(),
             network_state: &NetworkState::Connected {
                 kind: crate::network::ConnectionKind::Wifi { signal: Some(99) },
                 connection_name: "Langer aktiver Verbindungsname ".repeat(20),

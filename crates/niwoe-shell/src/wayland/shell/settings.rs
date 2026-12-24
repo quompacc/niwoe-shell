@@ -8,6 +8,9 @@ pub(crate) struct SettingsUi {
     pub(crate) user_accounts: crate::users::UserState,
     /// The detail being typed on the page "Benutzer".
     pub(crate) user_edit: Option<crate::users::Edit>,
+    pub(crate) clock_state: crate::clock_settings::ClockState,
+    /// The line being typed on the page "Date and time".
+    pub(crate) clock_edit: Option<crate::clock_settings::Edit>,
     pub(crate) refresh_tx: std::sync::mpsc::Sender<crate::settings_refresh::SettingsRefreshResult>,
     pub(crate) refresh_rx:
         std::sync::mpsc::Receiver<crate::settings_refresh::SettingsRefreshResult>,

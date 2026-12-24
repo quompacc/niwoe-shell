@@ -114,6 +114,20 @@ check "it renames only the caller, keeps the rest and refuses what breaks passwd
     [ "$(diff /tmp/passwd.0 /etc/passwd | grep -c "^>")" = 1 ]; ok=$?
     userdel -r namecheck >/dev/null 2>&1; exit $ok'
 
+echo "== Clock: helper and policy"
+check "/usr/libexec/niwoe-set-clock 755 root, not in PATH" sh -c '[ "$(stat -c "%a %U:%G" /usr/libexec/niwoe-set-clock)" = "755 root:root" ] &&
+    ! command -v niwoe-set-clock'
+check "its policy 644 root" mode_owner /usr/share/polkit-1/actions/org.niwoe.clock.policy "644 root:root"
+check "it sets a real zone only, and nothing without root" sh -c '
+    f=/usr/libexec/niwoe-set-clock; old=$(readlink /etc/localtime)
+    $f zone Asia/Tokyo && [ "$(date -d @0 +%H)" = 09 ] &&
+    [ "$(readlink /etc/localtime)" = /usr/share/zoneinfo/Asia/Tokyo ] &&
+    ! $f zone ../../../etc/passwd 2>/dev/null && ! $f zone Europe 2>/dev/null &&
+    ! $f time 0 2>/dev/null && ! $f network 2>/dev/null &&
+    ! setpriv --reuid 65534 --clear-groups $f zone UTC 2>/dev/null &&
+    [ "$(readlink /etc/localtime)" = /usr/share/zoneinfo/Asia/Tokyo ]; ok=$?
+    if [ -n "$old" ]; then ln -sfn "$old" /etc/localtime; else rm -f /etc/localtime; fi; exit $ok'
+
 echo "== Package service: files, D-Bus activation, polkit"
 check "/usr/libexec/niwoe-pkgd 755 root" mode_owner /usr/libexec/niwoe-pkgd "755 root:root"
 for f in /usr/share/dbus-1/system-services/org.niwoe.Packages1.service \

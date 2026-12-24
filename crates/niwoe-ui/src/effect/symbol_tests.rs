@@ -33,6 +33,7 @@ fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         Symbol::Panel,
         Symbol::Download,
         Symbol::History,
+        Symbol::Clock,
         Symbol::List,
         Symbol::Settings,
         Symbol::Network,

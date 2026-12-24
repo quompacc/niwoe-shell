@@ -92,6 +92,7 @@ impl NiwoeShell {
             WidgetAction::Workspace(action) => self.dispatch_workspace_action(qh, action),
             WidgetAction::Backup(action) => self.backup_action(qh, action),
             WidgetAction::User(action) => self.user_action(qh, action),
+            WidgetAction::Clock(action) => self.clock_action(qh, action),
             WidgetAction::Restore(action) => {
                 crate::updates::restore::act(action);
                 self.settings.updates = crate::updates::view();

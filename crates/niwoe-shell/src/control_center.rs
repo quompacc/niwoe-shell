@@ -77,6 +77,7 @@ pub(crate) const GROUPS: [Group; 4] = [
             Page::Settings(Category::Workspaces),
             Page::Settings(Category::DefaultApps),
             Page::Settings(Category::Language),
+            Page::Settings(Category::Clock),
         ],
     ),
     (
@@ -160,6 +161,7 @@ impl Page {
                 Category::Backup => Symbol::Disk,
                 Category::Restore => Symbol::History,
                 Category::Language => Symbol::Globe,
+                Category::Clock => Symbol::Clock,
                 Category::SystemOverview => Symbol::Info,
             },
         }
@@ -522,6 +524,7 @@ mod tests {
                 "Arbeitsbereiche",
                 "Standard-Apps",
                 "Sprache",
+                "Datum und Uhrzeit",
                 "Anzeige",
                 "Ton",
                 "Tastatur",

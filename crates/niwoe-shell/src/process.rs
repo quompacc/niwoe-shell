@@ -61,6 +61,29 @@ pub(crate) fn output_with_timeout(cmd: &mut Command, timeout: Duration) -> Optio
     })
 }
 
+/// Run `helper` through `command` (pkexec), which asks for a password.
+/// False when the change failed; closing the dialog is no failure.
+pub(crate) fn privileged(helper: &str, command: &mut Command, timeout: Duration) -> bool {
+    if !std::path::Path::new(helper).exists() {
+        tracing::warn!("{helper} is missing");
+        return false;
+    }
+    let output = output_with_timeout(command, timeout);
+    let code = output.as_ref().and_then(|output| output.status.code());
+    if settled(code) {
+        return true;
+    }
+    let error = output.map(|output| String::from_utf8_lossy(&output.stderr).trim().to_owned());
+    tracing::warn!(?code, ?error, "{helper} changed nothing");
+    false
+}
+
+/// Done, or the person let it be: pkexec ends with 126 or 127 when the
+/// password dialog was closed or refused, which that dialog told already.
+fn settled(code: Option<i32>) -> bool {
+    matches!(code, Some(0 | 126 | 127))
+}
+
 /// Block until the child exits or the deadline passes, without reaping
 /// it, so a timed-out child can still be killed by its own handle.
 fn exits_before(child: &Child, deadline: Instant) -> bool {
@@ -147,8 +170,14 @@ fn drain_pipe<R: Read + Send + 'static>(mut pipe: R) -> thread::JoinHandle<Vec<u
 #[cfg(test)]
 #[cfg(unix)]
 mod tests {
-    use super::output_with_timeout;
+    use super::{output_with_timeout, settled};
     use std::{process::Command, time::Duration};
+
+    #[test]
+    fn a_closed_password_dialog_is_no_failure() {
+        assert!([Some(0), Some(126), Some(127)].into_iter().all(settled));
+        assert!(!settled(Some(1)) && !settled(None));
+    }
 
     #[test]
     fn fast_command_returns_stdout() {

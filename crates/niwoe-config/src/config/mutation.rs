@@ -170,15 +170,27 @@ impl NiwoeConfig {
         });
     }
 
+    /// Write (or update) both keys of the clock in the [general] section.
+    pub fn save_clock(clock: crate::ClockStyle) {
+        Self::rewrite_config("clock", |raw| {
+            let twelve = if clock.twelve_hours { "true" } else { "false" };
+            let raw = set_general_key_in_toml(raw, "twelve_hours", twelve);
+            let date = format!("{:?}", clock.panel_date.key());
+            set_general_key_in_toml(&raw, "panel_date", &date)
+        });
+    }
+
     /// Write (or update) the `language` key in the [general] section; `""`
     /// follows the system's locale.
     pub fn save_language(code: Option<&'static str>) {
         Self::rewrite_config("language", |raw| set_language_in_toml(raw, code));
     }
 
-    /// Speak the configured language in this process from now on.
+    /// Speak the configured language and write times as chosen in this
+    /// process from now on.
     pub fn apply_language(&self) {
         niwoe_i18n::init(self.general.language.as_deref());
+        niwoe_sys::local_time::set_twelve_hours(self.general.clock.twelve_hours);
     }
 
     /// Write (or update) the `wallpaper_on_login` key in the [general]

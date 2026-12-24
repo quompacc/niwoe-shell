@@ -37,9 +37,9 @@ impl Now {
         }
     }
 
-    /// "11:42".
+    /// "11:42", or "11:42 AM" when chosen.
     pub fn time(&self) -> String {
-        format!("{:02}:{:02}", self.hour, self.minute)
+        niwoe_sys::local_time::clock(self.hour.into(), self.minute.into())
     }
 
     /// "Samstag, 19. Dezember".

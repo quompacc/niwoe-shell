@@ -102,6 +102,7 @@ impl NiwoeShell {
         use crate::settings_refresh::SettingsData;
         match data {
             SettingsData::SystemInfo(value) => self.settings.system_info = value,
+            SettingsData::Clock(value) => self.take_clock_state(qh, value),
             SettingsData::Users(value) => self.settings.user_accounts = value,
             SettingsData::Printers(value) => self.settings.printers = value,
             SettingsData::Audio(value) => self.apply_audio_snapshot(qh, value),

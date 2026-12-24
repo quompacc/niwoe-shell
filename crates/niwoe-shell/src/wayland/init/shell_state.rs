@@ -112,6 +112,8 @@ NiwoeShell {
             system_info,
             user_accounts: Default::default(),
             user_edit: None,
+            clock_state: Default::default(),
+            clock_edit: None,
             refresh_tx: settings_refresh_tx,
             refresh_rx: settings_refresh_rx,
             refresh_inflight: std::collections::HashSet::new(),
@@ -161,6 +163,7 @@ NiwoeShell {
                 .unwrap_or_default(),
             wallpaper_on_login: niwoe_config.general.wallpaper_on_login,
             access: niwoe_config.general.access,
+            clock: niwoe_config.general.clock,
             cursor_size: niwoe_config
                 .cursor
                 .as_ref()

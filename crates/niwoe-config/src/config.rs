@@ -9,7 +9,7 @@ use serde::Deserialize;
 use crate::{
     output::{OutputEntry, OutputToml},
     theme::{Wallpaper, WallpaperMode},
-    Access, DesktopLayout,
+    Access, ClockStyle, DesktopLayout, PanelDate,
 };
 use tracing::{info, warn};
 
@@ -30,6 +30,7 @@ pub struct GeneralConfig {
     /// High contrast and larger text.
     pub access: Access,
     pub layout: DesktopLayout,
+    pub clock: ClockStyle,
 }
 
 impl Default for GeneralConfig {
@@ -43,6 +44,7 @@ impl Default for GeneralConfig {
             language: None,
             access: Access::default(),
             layout: DesktopLayout::default(),
+            clock: ClockStyle::default(),
         }
     }
 }
@@ -172,6 +174,10 @@ impl NiwoeConfig {
                     text_percent: Access::known_text_size(toml.general.text_size),
                 },
                 layout: DesktopLayout::from_key(&toml.general.layout),
+                clock: ClockStyle {
+                    twelve_hours: toml.general.twelve_hours,
+                    panel_date: PanelDate::from_key(&toml.general.panel_date),
+                },
             },
             cursor: toml.cursor.map(|cursor| CursorConfig {
                 theme: cursor.theme,
@@ -301,6 +307,8 @@ struct GeneralToml {
     high_contrast: bool,
     text_size: u32,
     layout: String,
+    twelve_hours: bool,
+    panel_date: String,
 }
 
 impl Default for GeneralToml {
@@ -315,6 +323,8 @@ impl Default for GeneralToml {
             high_contrast: false,
             text_size: Access::default().text_percent,
             layout: DesktopLayout::default().key().to_string(),
+            twelve_hours: false,
+            panel_date: PanelDate::default().key().to_string(),
         }
     }
 }
