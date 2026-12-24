@@ -1,4 +1,4 @@
-//! Artwork of the image viewer's controls, on the same 24-unit grid as the
+//! Artwork of the image viewer and the music collection, on the same 24-unit grid as the
 //! rest.
 use super::Symbol;
 use tiny_skia::PathBuilder;
@@ -38,6 +38,55 @@ pub(super) fn media_artwork(symbol: Symbol, path: &mut PathBuilder) {
                 path.line_to(x, inward(y));
             }
         }
+        Symbol::Disc => {
+            path.push_circle(12., 12., 9.);
+            path.push_circle(12., 12., 2.5);
+        }
+        Symbol::Start => triangle(path, 8., 19., 7.),
+        Symbol::Pause => {
+            path.move_to(8.5, 6.);
+            path.line_to(8.5, 18.);
+            path.move_to(15.5, 6.);
+            path.line_to(15.5, 18.);
+        }
+        Symbol::Previous => {
+            triangle(path, 18., 9., 6.);
+            path.move_to(6., 6.);
+            path.line_to(6., 18.);
+        }
+        Symbol::Next => {
+            triangle(path, 6., 15., 6.);
+            path.move_to(18., 6.);
+            path.line_to(18., 18.);
+        }
+        Symbol::Shuffle => {
+            line(path, &[(3., 7.), (7., 7.), (17., 17.), (21., 17.)]);
+            line(path, &[(3., 17.), (7., 17.), (10., 14.)]);
+            line(path, &[(14., 10.), (17., 7.), (21., 7.)]);
+            line(path, &[(18., 4.), (21., 7.), (18., 10.)]);
+            line(path, &[(18., 14.), (21., 17.), (18., 20.)]);
+        }
+        Symbol::Queue => {
+            for (y, end) in [(5., 20.), (10., 20.), (15., 13.), (20., 13.)] {
+                line(path, &[(4., y), (end, y)]);
+            }
+        }
         _ => {}
     }
+}
+
+fn line(path: &mut PathBuilder, points: &[(f32, f32)]) {
+    for (i, &(x, y)) in points.iter().enumerate() {
+        if i == 0 {
+            path.move_to(x, y);
+        } else {
+            path.line_to(x, y);
+        }
+    }
+}
+
+/// From a base at `x` to a tip at `tip`, `half` high on either side.
+fn triangle(path: &mut PathBuilder, x: f32, tip: f32, half: f32) {
+    line(path, &[(x, 12. - half), (tip, 12.), (x, 12. + half)]);
+    path.close();
 }

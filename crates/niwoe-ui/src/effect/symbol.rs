@@ -92,6 +92,14 @@ pub enum Symbol {
     Minus,
     Turn,
     Fullscreen,
+    /// The music collection: an album, and the player's keys.
+    Disc,
+    Start,
+    Pause,
+    Previous,
+    Next,
+    Shuffle,
+    Queue,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -482,9 +490,17 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Mail
             | Symbol::TextLines
             | Symbol::Archive => files_artwork(symbol, &mut path),
-            Symbol::Plus | Symbol::Minus | Symbol::Turn | Symbol::Fullscreen => {
-                media_artwork(symbol, &mut path)
-            }
+            Symbol::Plus
+            | Symbol::Minus
+            | Symbol::Turn
+            | Symbol::Fullscreen
+            | Symbol::Disc
+            | Symbol::Start
+            | Symbol::Pause
+            | Symbol::Previous
+            | Symbol::Next
+            | Symbol::Shuffle
+            | Symbol::Queue => media_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);
