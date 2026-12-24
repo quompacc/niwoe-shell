@@ -3,6 +3,26 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Notiert, noch nicht begonnen (24.12.2026)
+
+Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
+
+- [ ] **Fehler:** Bluetooth verbindet ein bekanntes, schon gekoppeltes Gerät
+  nicht von selbst, wenn es in der Nähe ist.
+- [ ] **Fehler:** Die Karte in der Leiste zeigt das verbundene Bluetooth-Gerät
+  nicht an.
+- [ ] **Seitenleiste:** Die Karte (Netz, Ton, Bluetooth) wird zu einer kleinen
+  Ausgabe des Hubs, über die ganze Höhe des Bildschirms. Die Mitteilungen
+  kommen mit hinein, damit die Leiste aufgeräumter wird. Dazu Schnellzugriffe
+  wie helles/dunkles Design.
+- [ ] **Uhr in der Leiste:** wirkt gequetscht. Darf breiter werden, Schrift der
+  Uhrzeit etwas größer.
+
+Offen: Rückmeldung des Nutzers zum Medienspieler 0.14.0, danach die
+Musiksammlung; die Reihenfolge mit den Punkten hier ist nicht festgelegt.
+Testdruck mit CUPS 2.4.21. Gitea war nicht erreichbar, dort fehlt alles ab
+0.14.0.
+
 ## Medienspieler (23.12.2026)
 
 Neues Programm und Paket `niwoe-player`: mpv mit eigener Oberfläche, Vorgabe für
