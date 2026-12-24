@@ -20,6 +20,7 @@ depends="
  niwoe-portal-${version}_${revision}
  niwoe-viewer-${version}_${revision}
  niwoe-player-${version}_${revision}
+ niwoe-music-${version}_${revision}
  niwoe-catalog-${version}_${revision}
  niwoe-cursors-${version}_${revision}
  niwoe-repo-${version}_${revision}

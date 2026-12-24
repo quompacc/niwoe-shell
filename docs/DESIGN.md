@@ -619,6 +619,15 @@ Entwurf „NIWOE Store im Hub“ (21.12.2026), gebaut am 21.12.2026.
 - Ein laufender Auftrag sperrt alle anderen „Installieren“/„Entfernen“
   (ohne Kennung, gedämpft); auf der Detailseite stehen Phase und Balken.
 
+## Musiksammlung
+
+Maße in `niwoe-tokens/src/music.rs`, Glas wie der Dateidialog; niri malt dem
+Fenster keinen Grund unter (`draw-border-with-background false`), sonst färbt
+der Fokusring das Glas. Linke Spalte und Spielerleiste liegen eine Stufe über
+der Mitte. Der laufende Titel steht in Akzentfarbe mit Abspielzeichen, sonst
+trägt nur der große Abspielknopf den Akzent. Alben ohne Bild zeigen die Note auf
+Kartengrund. Bis ein Strom beginnt, steht „Lädt …“ statt des Künstlers.
+
 ## GTK- und Qt-Programme
 
 Fremde Programme bekommen dieselben Farben, Papirus und Inter. Alles wird aus

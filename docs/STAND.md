@@ -1,7 +1,25 @@
 # Aktueller Stand
 
-Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 24.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
+
+## Musiksammlung (24.12.2026, nicht veröffentlicht)
+
+Neues Programm und Paket `niwoe-music` ([musik.md](musik.md)): Alben, Künstler,
+Titel, Wiedergabelisten, eigene Ordner auch vom NAS, YouTube nur mit Ton.
+In der Test-VM gesehen: Schwebend hell, Kompakt dunkel, Wechsel auf Hell bei
+offenem Fenster, Albumseite, Abspielen, Weiter, Warteschlange, Suche,
+Rechtsklick, neue Liste füllen, Ordnerdialog, YouTube suchen und hören,
+Pause und Weiter über MPRIS, zweiter Start. Beim Spielen in 10 s: Programm 0,04 s,
+mpv 0,07 s Rechenzeit; Speicher 26 MB und 79 MB. **Nicht geprüft:** echte
+Hardware (hörbarer Ton, Kopfhörertasten), NAS, eine große Sammlung.
+
+Offen, beim Testen gefunden: Ist `/etc/resolv.conf` **leer**, schreibt openresolv
+sie nie wieder („signature mismatch“, im Container nachgestellt) und kein Name
+wird aufgelöst, bis jemand `resolvconf -u` ruft. So stand es in der Test-VM seit
+dem ersten Start. Vermutliche Ursache: Rechner hart ausgeschaltet, kurz nachdem
+die Datei geschrieben wurde. Installation ohne Netz löst es nicht aus (geprüft).
+Vorschlag: `resolvconf -u` beim Start, vor NetworkManager.
 
 ## Wünsche vom 24.12.2026
 

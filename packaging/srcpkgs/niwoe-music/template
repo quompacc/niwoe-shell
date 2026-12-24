@@ -1,0 +1,33 @@
+# Template file for 'niwoe-music'
+#
+# The music collection (crates/niwoe-music): albums, artists and playlists
+# of the user's folders, music from YouTube; mpv plays. Same source and
+# version as niwoe-shell; built by packaging/build.sh like the other templates.
+pkgname=niwoe-music
+version=0.15.0
+revision=1
+build_style=cargo
+make_build_args="-p niwoe-music"
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
+# yt-dlp finds YouTube's sound streams and needs a JavaScript engine for it;
+# curl fetches their pictures.
+depends="desktop-file-utils mpv mpv-mpris yt-dlp quickjs-ng curl"
+short_desc="NIWOE music collection: albums, artists, playlists and YouTube"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}.tar.gz"
+# Set with xgensum once the release tag exists; build.sh builds from the
+# git tree and does not use distfiles.
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+
+do_install() {
+	local _licenses
+	_licenses=$(mktemp)
+	sh packaging/licenses.sh "$_licenses" niwoe-music
+	vlicense "$_licenses" THIRD-PARTY.txt
+	vlicense LICENSE
+	vbin target/${RUST_TARGET}/release/niwoe-music
+	vinstall system/music/org.niwoe.Music.desktop 644 usr/share/applications
+}
