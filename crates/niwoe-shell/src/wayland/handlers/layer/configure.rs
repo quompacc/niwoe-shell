@@ -44,6 +44,8 @@ impl NiwoeShell {
         screen.panel.configured = true;
         screen.panel.width = width;
         screen.working();
+        // niri told the windows before this screen was there.
+        self.warm_task_icons();
         self.draw_panel(qh, RepaintReason::LayerConfigure);
     }
 
