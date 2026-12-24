@@ -3,7 +3,7 @@
 Stand: 24.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Arbeitsflächen in der Leiste (24.12.2026, noch nicht veröffentlicht)
+## Arbeitsflächen in der Leiste (24.12.2026, mit 0.19.0)
 
 Wunsch des Nutzers, nach freigegebenem Entwurf: In „Kompakt“ zeigt die Leiste
 Arbeitsflächen mit Liniensymbol statt einzelner Programme (Terminal, Internet,
@@ -25,7 +25,7 @@ offenem Fenster, Umschalten auf „Programme“ und zurück, „Holen“ auf zwe
 4K-Ausgängen. **Nicht gesehen:** „Hinspringen“, „Nur wechseln“, „Genau hier“,
 helles Design, das Gerät des Nutzers, Bambu Studio (Flatpak).
 
-## Mikrofon (24.12.2026, noch nicht veröffentlicht)
+## Mikrofon (24.12.2026, mit 0.19.0)
 
 Vom Nutzer gemeldet: keine Toneingabe. Das Mikrofon seines Bluetooth-Kopfhörers
 war da und gewählt, aber `wpctl status` nennt es unter „Filters“ (WirePlumber
