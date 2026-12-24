@@ -271,8 +271,10 @@ impl PanelClockChip {
         let (time_w, _) = measure_text(time, CLOCK_TIME_SIZE);
         let (date_w, _) = measure_text(date, TITLE_SIZE);
         if flat() {
-            // The date lies under the time.
-            return time_w.max(date_w) + 2 * T.clock_padding;
+            // The date before the time, which is larger.
+            let (time_w, _) = measure_text(time, T.clock_size as f32);
+            let gap = if date.is_empty() { 0 } else { T.clock_gap };
+            return date_w + gap + time_w + 2 * T.clock_padding;
         }
         let gap = if date.is_empty() { 0 } else { CLOCK_GAP };
         time_w + gap + date_w + 2 * PanelTokens::DEFAULT.clock_padding
@@ -302,12 +304,12 @@ impl Widget for PanelClockChip {
         let (date_w, date_h) = measure_text(date, TITLE_SIZE);
         if flat() {
             let right = area.x + area.width - T.clock_padding;
-            let middle = area.y + area.height / 2;
-            let gap = niwoe_tokens::Spacing::DEFAULT.xs / 2;
+            let (time_w, time_h) = measure_text(time, T.clock_size as f32);
+            let baseline = area.y + (area.height + time_h) / 2;
             let (text, dim) = (theme.palette.text, theme.palette.text_dim);
-            paint_text(canvas, time, right - time_w, middle - gap, CLOCK_TIME_SIZE, text);
-            let below = middle + gap + date_h;
-            paint_text(canvas, date, right - date_w, below, TITLE_SIZE, dim);
+            let x = right - time_w;
+            paint_text(canvas, time, x, baseline, T.clock_size as f32, text);
+            paint_text(canvas, date, x - T.clock_gap - date_w, baseline, TITLE_SIZE, dim);
             return;
         }
         let x = area.x + PanelTokens::DEFAULT.clock_padding;

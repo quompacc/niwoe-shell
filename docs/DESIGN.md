@@ -274,8 +274,8 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
   Arbeitsbereich (Nutzer, 23.12.2026: Blau wirkt dort deplatziert).
 - Zwei Arbeitsbereiche sind von Anfang an zu sehen: niri hält immer einen
   leeren bereit, sonst käme der zweite erst mit dem ersten Fenster.
-- Links Hub und Programme, rechts Arbeitsbereiche, Status und die Uhr in
-  zwei Zeilen. Programme nur als Symbol: erst die angehefteten, dann die
+- Links Hub und Programme, rechts Arbeitsbereiche, Status und die Uhr:
+  Datum, dann die Uhrzeit größer, in einer Zeile. Programme nur als Symbol: erst die angehefteten, dann die
   übrigen offenen, ein Knopf je Programm.
 - Strich unter dem Symbol: keiner = zu, Punkt = auf einem anderen
   Arbeitsbereich, kurz = offen, zwei = mehrere Fenster, volle Breite im

@@ -20,6 +20,9 @@ pub struct Taskbar {
     /// Bell and session.
     pub control_width: i32,
     pub clock_padding: i32,
+    /// The time; the date stands before it, `clock_gap` away.
+    pub clock_size: i32,
+    pub clock_gap: i32,
     /// Between the bar or a screen edge and a card.
     pub card_gap: i32,
     /// The name of a button, above it.
@@ -49,7 +52,9 @@ impl Taskbar {
         mark_width: 16,
         mark_dot: 5,
         control_width: 40,
-        clock_padding: 12,
+        clock_padding: 16,
+        clock_size: 17,
+        clock_gap: 10,
         card_gap: 8,
         hint_height: 32,
         hint_padding: 12,

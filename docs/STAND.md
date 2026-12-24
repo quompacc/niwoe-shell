@@ -22,8 +22,8 @@ Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
   Ausgabe des Hubs, über die ganze Höhe des Bildschirms. Die Mitteilungen
   kommen mit hinein, damit die Leiste aufgeräumter wird. Dazu Schnellzugriffe
   wie helles/dunkles Design.
-- [ ] **Uhr in der Leiste:** wirkt gequetscht. Darf breiter werden, Schrift der
-  Uhrzeit etwas größer.
+- [x] **Uhr in der Leiste (Kompakt):** Datum und Uhrzeit stehen nebeneinander,
+  die Uhrzeit mit 17 px. Nur als Bild gesehen.
 
 Offen: Rückmeldung des Nutzers zum Medienspieler 0.14.0, danach die
 Musiksammlung; die Reihenfolge mit den Punkten hier ist nicht festgelegt.
