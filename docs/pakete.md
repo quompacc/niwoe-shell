@@ -13,7 +13,7 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 
 | Paket | Inhalt | Abhängigkeiten (außer Bibliotheken) |
 |---|---|---|
-| `niwoe-shell` | `niwoe-shell`, `niwoe-ctl`, `niwoe-lock`, `niwoe-polkit-agent`, `niwoe-screenshot`, `niwoe-session`; Themes `/usr/share/niwoe/themes/{dark,light}` mit je einem Hintergrundbild; Vorlagen `/etc/niwoe/niri/config.kdl`, `/etc/niwoe/kitty/kitty.conf`; `/etc/xdg-desktop-portal/niri-portals.conf`; Standardprogramme der Sitzung `/etc/xdg/niwoe-mimeapps.list`; `/etc/pam.d/niwoe-lock`; `/etc/pipewire/pipewire.conf.d/{10-wireplumber,20-pipewire-pulse}.conf` (Links auf Voids Beispiele) | `niri dbus elogind polkit pipewire wireplumber` |
+| `niwoe-shell` | `niwoe-shell`, `niwoe-ctl`, `niwoe-lock`, `niwoe-polkit-agent`, `niwoe-screenshot`, `niwoe-session`; Themes `/usr/share/niwoe/themes/{dark,light}` mit je einem Hintergrundbild; Vorlagen `/etc/niwoe/niri/config.kdl`, `/etc/niwoe/kitty/kitty.conf`; `/etc/xdg-desktop-portal/niri-portals.conf`; Standardprogramme der Sitzung `/etc/xdg/niwoe-mimeapps.list`; `/etc/pam.d/niwoe-lock`; `/etc/pipewire/pipewire.conf.d/{10-wireplumber,20-pipewire-pulse}.conf` (Links auf Voids Beispiele); `/usr/libexec/niwoe-set-full-name` (755 root, nicht im `PATH`) mit `/usr/share/polkit-1/actions/org.niwoe.account.policy` | `niri dbus elogind polkit pipewire wireplumber shadow` |
 | `niwoe-greeter` | `niwoe-greeter`, `niwoe-greeter-session`, `/etc/niwoe/niri/greeter.kdl`, `/etc/niwoe/greetd/config.toml`, Dienst `/etc/sv/niwoe-greetd` (mit Log-Dienst über `vlogger`); legt `/var/cache/niwoe-greeter` (0700 `_greeter`) und `/var/lib/niwoe/appearance` (1777 root) an | `niwoe-shell` (gleiche Version), `greetd niri font-inter` |
 | `niwoe-boot` | Plymouth-Thema `/usr/share/plymouth/themes/niwoe/`, `/etc/grub.d/01_niwoe_lock`, `/etc/grub.d/05_niwoe`, `/etc/grub.d/09_niwoe_linux`, `/etc/runit/shutdown.d/05-niwoe-splash.sh`; als Beispiele in `/usr/share/examples/niwoe-boot/`: `plymouthd.conf`, `grub-default.cfg` | `niwoe-greeter` (gleiche Version), `plymouth` |
 | `niwoe-pkgd` | Paketdienst `/usr/libexec/niwoe-pkgd` (755 root, nicht im `PATH`); `/usr/bin/niwoe-rollback`, `/etc/grub.d/42_niwoe_snapshots`, `/etc/kernel.d/post-{install,remove}/60-niwoe-rollback`; `/usr/share/dbus-1/system-services/org.niwoe.Packages1.service`, `/usr/share/dbus-1/system.d/org.niwoe.Packages1.conf`, `/usr/share/polkit-1/actions/org.niwoe.packages.policy` (644) | `dbus polkit xbps` |
@@ -41,7 +41,7 @@ Warum so:
   runit-Stufe 3) und zieht Plymouth mit `gtk+3` nach. Hängt an
   `niwoe-greeter`, weil `05_niwoe` das GRUB-Menü nur versteckt, wenn der
   Dienst `niwoe-greetd` den Start als gelungen meldet.
-- **Paketdienst getrennt:** das einzige Teil, das als root hinter polkit
+- **Paketdienst getrennt:** der einzige Dienst, der als root hinter polkit
   läuft (`docs/update-dienst.md`). Eigenes Paket heißt eigenes Prüfen und
   eigenes Aktualisieren. Eigene Vorlage (`build_style=cargo`,
   `-p niwoe-pkgd`), gleiche Quelle und Version; der Bus startet ihn, kein

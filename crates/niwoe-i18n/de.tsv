@@ -33,15 +33,18 @@ A##key	B
 ACTIVE	AKTIV
 APPS	PROGRAMME
 About this device	Über dieses Gerät
+About you	Über dich
 Above	Oben
 Accessibility	Barrierefreiheit
 Accessories	Zubehör
+Account	Konto
 Account list unavailable	Kontoliste nicht verfügbar
-Accounts	Konten
+Account type	Kontotyp
 Active	Aktiv
 Add	Hinzufügen
 Add bookmark	Lesezeichen hinzufügen
 Add …	Hinzufügen …
+Administrator	Administrator
 After the check for updates	Erst nach der Prüfung auf Updates
 Again	Nochmal
 All apps	Alle Programme
@@ -139,6 +142,7 @@ Changing …##volume	Wird geändert …
 Check failed	Prüfen fehlgeschlagen
 Check for updates	Nach Aktualisierungen suchen
 Check now	Jetzt prüfen
+Check the file profile.toml in ~/.config/niwoe.	Prüfe die Datei profile.toml in ~/.config/niwoe.
 Checking for updates needs authentication.	Zum Suchen nach Aktualisierungen ist eine Anmeldung nötig.
 Checking …	Wird geprüft …
 Choose	Auswählen
@@ -164,6 +168,7 @@ Close all windows	Alle Fenster schließen
 Close the overview	Übersicht schließen
 Close window	Fenster schließen
 Colors	Farben
+Command line	Kommandozeile
 Compact	Kompakt
 Completing the configuration …	Einrichtung wird nachgeholt …
 Configuring …	Wird eingerichtet …
@@ -224,9 +229,23 @@ Downloads	Downloads
 Downloads folder	Ordner Downloads
 Drag inside: move	Innen ziehen: verschieben
 Drag: new area	Ziehen: neuer Bereich
+E-mail	E-Mail
+E-mail and phone cannot be read	E-Mail und Telefon lassen sich nicht lesen
 Eco	Eco
 Esc closes	Esc schließt
+Full name	Voller Name
+Login name	Anmeldename
+Not given	Nicht angegeben
 Open or close the search	Suche öffnen oder schließen
+Other people on this computer	Andere Personen an diesem Computer
+Phone	Telefon
+Sign-in and lock show only the name. E-mail and phone stay in your account.	Anmeldung und Sperre zeigen nur den Namen. E-Mail und Telefon bleiben in deinem Konto.
+That could not be saved	Das konnte nicht gespeichert werden
+The file with your details cannot be written.	Die Datei mit deinen Angaben lässt sich nicht schreiben.
+The name was not changed	Der Name wurde nicht geändert
+The system did not take the change.	Das System hat die Änderung nicht angenommen.
+This cannot be saved. Please check it.	So lässt sich das nicht speichern. Bitte prüfe es.
+Who sees this	Wer das sieht
 With a narrow gap, a new one opens beside the others.	Mit schmalem Abstand, ein neues öffnet sich daneben.
 Edit	Bearbeiten
 Email	E-Mail
@@ -403,7 +422,6 @@ Loading accounts	Konten werden geladen
 Loading preview …	Vorschau wird geladen …
 Loading …	Lädt …
 Loading …##preview	Wird geladen …
-Local account	Lokales Konto
 Location	Ort
 Lock	Sperren
 Lock at the same time	Dabei sperren
@@ -823,8 +841,6 @@ Sign in	Anmelden
 Sign in as {name}	Anmelden als {name}
 Sign in elsewhere with your SSH keys	Sich mit deinen SSH-Schlüsseln anderswo anmelden
 Signal	Signal
-Signed in as	Angemeldet als
-Signed-in account	Angemeldetes Konto
 Signing in is not possible right now.	Anmelden ist gerade nicht möglich.
 Size	Größe
 Sleep	Bereitschaft
@@ -1125,7 +1141,6 @@ music##search	Musik
 new: {version}	neu: {version}
 niwoe-lock could not be started	niwoe-lock konnte nicht gestartet werden
 no	nein
-no local users	keine lokalen Benutzer
 not installed	nicht installiert
 not removed	nicht entfernt
 now	jetzt
@@ -1164,6 +1179,7 @@ yes	ja
 {count} updates ready	{count} Aktualisierungen bereit
 {count} weeks	{count} Wochen
 {done} of {total}. You can go on working.	{done} von {total}. Du kannst normal weiterarbeiten.
+{field} · Enter saves · Esc cancels	{field} · Enter speichert · Esc bricht ab
 {file} has an error (line {line}).	{file} ist fehlerhaft (Zeile {line}).
 {file} is missing.	{file} fehlt.
 {file} is not readable.	{file} ist nicht lesbar.

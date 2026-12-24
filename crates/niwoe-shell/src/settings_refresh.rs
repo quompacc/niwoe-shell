@@ -141,6 +141,22 @@ pub(crate) fn spawn_printer_change(
     });
 }
 
+/// A change on the page "Benutzer", then the page anew with what came of it.
+pub(crate) fn spawn_user_change(change: crate::users::Change, tx: Sender<SettingsRefreshResult>) {
+    std::thread::spawn(move || {
+        let sender = ResultSender {
+            category: SettingsCategory::Users,
+            tx: Some(tx),
+        };
+        let notice = change.make();
+        let mut state = crate::users::UserAccounts::gather();
+        if let crate::users::UserState::Ready(accounts) = &mut state {
+            accounts.notice = notice;
+        }
+        sender.send(SettingsData::Users(state));
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

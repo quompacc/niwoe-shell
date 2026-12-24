@@ -160,6 +160,7 @@ impl NiwoeShell {
             audio_snapshot: &self.audio.snapshot,
             system_info: &self.settings.system_info,
             user_accounts: &self.settings.user_accounts,
+            user_edit: self.settings.user_edit.as_ref(),
             network_state: self.network.controller.state(),
             network_profiles: &self.network.profiles,
             network_list_status: self.network.list_status,

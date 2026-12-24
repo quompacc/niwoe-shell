@@ -1,0 +1,16 @@
+[package]
+name = "niwoe-account"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# Sets the full name of the account that asks, as root through pkexec, and
+# nothing else. A program of its own, so that what runs as root stays small
+# enough to read.
+[[bin]]
+name = "niwoe-set-full-name"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+niwoe-sys = { path = "../niwoe-sys" }

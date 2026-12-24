@@ -35,7 +35,10 @@ const POLKIT_BUS_NAME: &str = "org.freedesktop.PolicyKit1";
 #[derive(Clone, Debug)]
 pub struct Identity {
     pub uid: u32,
+    /// The login name, for PAM.
     pub username: String,
+    /// The full name, for the dialog.
+    pub shown: String,
 }
 
 /// A pending auth request, forwarded from the dbus thread to the UI loop.
@@ -259,12 +262,15 @@ fn parse_identities(raw: &[(String, HashMap<String, OwnedValue>)]) -> Vec<Identi
                 return None;
             }
             let uid = details.get("uid").and_then(|v| u32::try_from(v).ok())?;
-            let username = nix::unistd::User::from_uid(nix::unistd::Uid::from_raw(uid))
-                .ok()
-                .flatten()
-                .map(|u| u.name)
-                .unwrap_or_else(|| format!("uid={uid}"));
-            Some(Identity { uid, username })
+            let account = niwoe_sys::account::Account::of(uid);
+            let shown = account.as_ref().map(|account| account.shown());
+            let username = account.map_or_else(|| format!("uid={uid}"), |account| account.name);
+            let shown = shown.unwrap_or_else(|| username.clone());
+            Some(Identity {
+                uid,
+                username,
+                shown,
+            })
         })
         .collect()
 }

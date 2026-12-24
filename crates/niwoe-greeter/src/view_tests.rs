@@ -1,14 +1,21 @@
 use super::*;
 
 fn view(users: &[&str]) -> View {
-    View::new(users.iter().map(|u| u.to_string()).collect(), None)
+    named(users, None)
+}
+
+fn named(users: &[&str], last: Option<&str>) -> View {
+    let users: Vec<String> = users.iter().map(|u| u.to_string()).collect();
+    let shown = users.iter().map(|u| u.to_uppercase()).collect();
+    View::new(users, shown, last)
 }
 
 #[test]
 fn the_remembered_user_comes_first() {
-    let v = View::new(vec!["eduard".into(), "gast".into()], Some("gast"));
-    assert_eq!(v.user(), "gast");
-    let v = View::new(vec!["eduard".into()], Some("weg"));
+    let v = named(&["eduard", "gast"], Some("gast"));
+    // greetd gets the login name, the card the other one.
+    assert_eq!((v.user(), v.shown()), ("gast", "GAST"));
+    let v = named(&["eduard"], Some("weg"));
     assert_eq!(v.user(), "eduard");
 }
 

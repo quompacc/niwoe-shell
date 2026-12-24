@@ -349,6 +349,7 @@ fn test_tree_with_config(
             audio_snapshot: &audio,
             system_info: &system,
             user_accounts: &crate::users::UserState::default(),
+            user_edit: None,
             network_state: &network,
             network_profiles: &[],
             network_list_status: crate::network::ListStatus::default(),

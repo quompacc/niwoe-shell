@@ -169,7 +169,8 @@ impl NiwoeShell {
     pub(super) fn launcher_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
         // ── "Arbeitsbereiche": a new name is being typed ─────────────────────
         if self.launcher.settings_open
-            && self.settings.category == crate::settings_view::SettingsCategory::Workspaces
+            && self.effective_settings_category()
+                == crate::settings_view::SettingsCategory::Workspaces
             && self.workspace_settings.rename.is_some()
         {
             self.workspace_rename_key(qh, keysym);
@@ -178,10 +179,15 @@ impl NiwoeShell {
 
         // ── "Datensicherung": the key of a backup is being typed ─────────────
         if self.launcher.settings_open
-            && self.settings.category == crate::settings_view::SettingsCategory::Backup
+            && self.effective_settings_category() == crate::settings_view::SettingsCategory::Backup
             && crate::backup::action::typing()
         {
             crate::backup::action::press(keysym);
+            return;
+        }
+
+        if self.typing_user_detail() {
+            self.user_edit_key(qh, keysym);
             return;
         }
 

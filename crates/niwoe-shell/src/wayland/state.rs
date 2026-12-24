@@ -144,6 +144,7 @@ mod backup;
 mod side_panel;
 pub(crate) mod task_pointer;
 mod tasks;
+mod users;
 include!("state/launcher_workers.rs");
 include!("state/popups.rs");
 include!("state/audio_and_network_popups.rs");

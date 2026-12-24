@@ -100,6 +100,20 @@ check "greetd accepts --config" sh -c 'greetd --help | grep -q -- --config'
 check "INSTALL message of niwoe-greeter shown" grep -q "ln -s /etc/sv/niwoe-greetd /var/service/" /tmp/install.out
 check "service not enabled by the package" test ! -e /var/service/niwoe-greetd
 
+echo "== Full name: helper and policy"
+check "/usr/libexec/niwoe-set-full-name 755 root, not in PATH" sh -c '[ "$(stat -c "%a %U:%G" /usr/libexec/niwoe-set-full-name)" = "755 root:root" ] &&
+    ! command -v niwoe-set-full-name'
+check "its policy 644 root" mode_owner /usr/share/polkit-1/actions/org.niwoe.account.policy "644 root:root"
+check "it renames only the caller, keeps the rest and refuses what breaks passwd" sh -c '
+    f=/usr/libexec/niwoe-set-full-name
+    useradd -m -c "Alt,Raum 3" namecheck && uid=$(id -u namecheck) && cp /etc/passwd /tmp/passwd.0 &&
+    ! $f Neu 2>/dev/null && ! PKEXEC_UID=0 $f Neu 2>/dev/null &&
+    ! PKEXEC_UID=$uid $f "x:0:0" 2>/dev/null && ! PKEXEC_UID=$uid $f a b 2>/dev/null &&
+    cmp -s /etc/passwd /tmp/passwd.0 && PKEXEC_UID=$uid $f "Ida Falk" &&
+    [ "$(getent passwd namecheck | cut -d: -f5)" = "Ida Falk,Raum 3" ] &&
+    [ "$(diff /tmp/passwd.0 /etc/passwd | grep -c "^>")" = 1 ]; ok=$?
+    userdel -r namecheck >/dev/null 2>&1; exit $ok'
+
 echo "== Package service: files, D-Bus activation, polkit"
 check "/usr/libexec/niwoe-pkgd 755 root" mode_owner /usr/libexec/niwoe-pkgd "755 root:root"
 for f in /usr/share/dbus-1/system-services/org.niwoe.Packages1.service \

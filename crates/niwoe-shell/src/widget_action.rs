@@ -115,6 +115,7 @@ pub(crate) enum WidgetAction {
     Restore(crate::updates::restore::Action),
     /// The page "Datensicherung".
     Backup(crate::backup::Action),
+    User(crate::users::Action),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -190,6 +191,7 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
             })
         })
         .or_else(|| crate::backup::Action::parse(id).map(WidgetAction::Backup))
+        .or_else(|| crate::users::Action::parse(id).map(WidgetAction::User))
         .or_else(|| parse_indexed_action(id, BT_DEVICE_PREFIX, WidgetAction::BluetoothDevice))
         .or_else(|| {
             parse_indexed_action(id, PRINTER_DEFAULT_PREFIX, WidgetAction::SetDefaultPrinter)

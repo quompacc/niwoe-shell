@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Install to /usr/share/polkit-1/actions/. The full name of the account
+     that asks, changed by /usr/libexec/niwoe-set-full-name (root through
+     pkexec, crates/niwoe-account). Everybody sees that name on the login
+     screen, so the person at the machine confirms with the own password. -->
+<policyconfig>
+  <vendor>NIWOE</vendor>
+
+  <action id="org.niwoe.account.set-full-name">
+    <description>Eigenen vollen Namen ändern</description>
+    <description xml:lang="en">Change your own full name</description>
+    <message>Zum Ändern deines vollen Namens ist dein Passwort nötig.</message>
+    <message xml:lang="en">Your password is required to change your full name.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/niwoe-set-full-name</annotate>
+  </action>
+</policyconfig>

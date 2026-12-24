@@ -17,15 +17,16 @@ version=0.16.0
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-shell -p niwoe-ctl -p niwoe-lock -p niwoe-polkit
- -p niwoe-screenshot -p niwoe-greeter"
+ -p niwoe-screenshot -p niwoe-greeter -p niwoe-account"
 hostmakedepends="pkg-config"
 makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel
  pam-devel"
 # Shared libraries come in on their own (shlib dependencies). Listed here is
 # what the session needs at run time beyond them: niri as the compositor,
 # dbus-run-session, elogind for the seat, polkit for the agent and pkexec,
-# PipeWire with WirePlumber, which pipewire.conf.d below starts.
-depends="niri dbus elogind polkit pipewire wireplumber"
+# PipeWire with WirePlumber, which pipewire.conf.d below starts, usermod
+# (shadow) for the full name.
+depends="niri dbus elogind polkit pipewire wireplumber shadow"
 short_desc="NIWOE desktop shell for niri: bar, hub, settings and lock screen"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"
@@ -51,11 +52,16 @@ do_install() {
 	local _licenses
 	_licenses=$(mktemp)
 	sh packaging/licenses.sh "$_licenses" niwoe-shell niwoe-ctl niwoe-lock \
-		niwoe-polkit niwoe-screenshot niwoe-greeter
+		niwoe-polkit niwoe-screenshot niwoe-greeter niwoe-account
 	vlicense "$_licenses" THIRD-PARTY.txt
 	vlicense LICENSE
 	vbin system/session/niwoe-session
 	vbin system/session/niwoe-greeter-session
+
+	# The own full name (page "Benutzer"): root through pkexec, so not in
+	# PATH; polkit asks for the caller's password.
+	vinstall ${_rel}/niwoe-set-full-name 755 usr/libexec
+	vinstall system/account/org.niwoe.account.policy 644 usr/share/polkit-1/actions
 
 	# Session: templates the session copies to a new user, portals, the
 	# session's default programs, PAM.

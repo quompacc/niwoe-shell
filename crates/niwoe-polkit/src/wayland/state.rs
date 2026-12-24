@@ -55,6 +55,7 @@ impl AppState {
         let identity = req.identities.first().cloned().unwrap_or(Identity {
             uid: 0,
             username: "root".to_string(),
+            shown: "root".to_string(),
         });
         info!(
             action_id = %req.action_id,
@@ -69,7 +70,7 @@ impl AppState {
         self.active = Some(ActiveAuth {
             title: ui::title_line(&wording.title),
             message: ui::message_lines(&wording.paragraphs),
-            subline: niwoe_i18n::t!("Sign in as {name}", name = identity.username),
+            subline: niwoe_i18n::t!("Sign in as {name}", name = identity.shown),
             action_id: req.action_id,
             cookie: req.cookie,
             identity,

@@ -3,7 +3,7 @@
 Stand: 24.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Musiksammlung (24.12.2026, Version 0.16.0, nicht veröffentlicht)
+## Musiksammlung (24.12.2026, in 0.16.0)
 
 Neues Programm und Paket `niwoe-music` ([musik.md](musik.md)): Alben, Künstler,
 Titel, Wiedergabelisten, eigene Ordner auch vom NAS, YouTube nur mit Ton.
@@ -57,7 +57,7 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
 - [x] **Uhr in der Leiste (Kompakt):** Datum und Uhrzeit stehen nebeneinander,
   die Uhrzeit mit 17 px. In der Test-VM gesehen, in 0.14.1.
 
-- [x] **Update-Symbol in der Leiste** (nicht veröffentlicht): Zeichen vor dem
+- [x] **Update-Symbol in der Leiste** (in 0.16.0): Zeichen vor dem
   Status, nur wenn es Updates gibt (Void und Flathub); Klick öffnet die Seite.
   Die Shell sieht dafür von selbst nach: kurz nach dem Anmelden, dann alle 6
   Stunden, nach einem Fehler nach 30 Minuten, nur mit Netz. Kein eigener Wecker,
@@ -87,14 +87,18 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
   dafür. Vorschlag: Zeitzone, Zeit aus dem Netz (chronyd läuft schon) oder von
   Hand, 24/12 Stunden, was die Uhr in der Leiste zeigt. Zeitzone und Zeit
   brauchen Rechte, also über polkit und einen eng begrenzten Helfer.
-- [ ] **Benutzer mit vollem Namen** (Nutzer, 24.12.2026): Einstellungen, Anmeldung
-  und Sperre zeigen nur den Anmeldenamen (`users.rs` in Shell und Greeter lesen
-  das Namensfeld der `/etc/passwd` nicht aus). Gewünscht: überall der volle Name,
-  ohne ihn der Anmeldename; auf der Benutzerseite alle Angaben, dazu E-Mail und
-  Telefon, falls hinterlegt. E-Mail und Telefon nur für das Konto
-  selbst lesbar speichern (`/etc/passwd` kann jedes Konto lesen) und nie auf
-  Anmeldung oder Sperre zeigen, dort nur der volle Name (Nutzer: ja). Geprüft und angemeldet wird weiter mit dem
-  Anmeldenamen.
+- [x] **Benutzer mit vollem Namen** (Nutzer, 24.12.2026; nicht veröffentlicht):
+  Anmeldung, Sperre und Passwortdialog zeigen den vollen Namen, ohne ihn den
+  Anmeldenamen; heißen zwei gleich, steht am Login der Anmeldename dahinter. PAM
+  und greetd bekommen weiter nur den Anmeldenamen (`niwoe-sys/account.rs`).
+  Seite „Benutzer“: Name, E-Mail und Telefon ändern, dazu Anmeldename, Kontotyp,
+  Ordner, Kommandozeile, andere Personen. E-Mail und Telefon liegen in
+  `~/.config/niwoe/profile.toml` (0600), nirgends sonst. Den Namen ändert
+  `/usr/libexec/niwoe-set-full-name` über pkexec mit dem eigenen Passwort, immer
+  nur den des Aufrufers (`crates/niwoe-account`). In der Test-VM gesehen: alles
+  ändern, falsche Adresse, Abbruch, Sperre, Login mit zwei gleichen Namen.
+  Dabei behoben: Kam man über die Suche auf die Seite, landete Getipptes im
+  Suchfeld (auch Datensicherung und Arbeitsbereiche; diese zwei nur im Code).
 
 Uhr und Seitenleiste in 0.15.0 vom Nutzer auf echter Hardware für gut befunden.
 

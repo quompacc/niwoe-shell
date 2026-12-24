@@ -29,6 +29,7 @@ fn test_state() -> AppState {
         xkb_state: Some(us_keymap_state()),
         password: password::new(),
         username: "tester".to_string(),
+        shown_name: "Tester Muster".to_string(),
         status: LockStatus::Idle,
         auth_rx: None,
         auth_wake: Wake::new().unwrap(),
@@ -45,10 +46,9 @@ fn test_state() -> AppState {
 }
 
 #[test]
-fn the_user_comes_from_the_user_id_not_from_the_environment() {
-    assert_eq!(user_name(0).as_deref(), Some("root"));
-    let mine = user_name(unsafe { libc::getuid() });
-    assert!(mine.is_some_and(|name| !name.is_empty()));
+fn pam_gets_the_login_name_of_the_user_id() {
+    let own = niwoe_sys::account::Account::own().unwrap();
+    assert_eq!(names(), (own.name.clone(), own.shown()));
 }
 
 // evdev-Keycodes; handle_key addiert intern +8 auf den X/xkb-Keycode.

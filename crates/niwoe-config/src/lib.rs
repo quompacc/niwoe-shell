@@ -8,6 +8,7 @@ pub mod environment;
 pub mod migration;
 pub mod output;
 pub mod panel_preferences;
+pub mod profile;
 pub mod theme;
 
 pub use config::{

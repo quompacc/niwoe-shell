@@ -57,6 +57,7 @@ fn run_lock() -> u8 {
     let mut event_queue = conn.new_event_queue();
     let qh = event_queue.handle();
 
+    let (username, shown_name) = names();
     let mut state = AppState {
         running: true,
         compositor: None,
@@ -74,7 +75,8 @@ fn run_lock() -> u8 {
         xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
         xkb_state: None,
         password: password::new(),
-        username: get_username(),
+        username,
+        shown_name,
         status: LockStatus::Idle,
         auth_rx: None,
         auth_wake: Wake::new().expect("wake pipe"),

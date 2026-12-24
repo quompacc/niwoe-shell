@@ -62,7 +62,10 @@ pub enum Status {
 }
 
 pub struct View {
+    /// The login names.
     pub users: Vec<String>,
+    /// The names on the card, in the same order.
+    shown: Vec<String>,
     pub user: usize,
     pub field: Zeroizing<String>,
     pub status: Status,
@@ -74,12 +77,13 @@ pub struct View {
 }
 
 impl View {
-    pub fn new(users: Vec<String>, last: Option<&str>) -> View {
+    pub fn new(users: Vec<String>, shown: Vec<String>, last: Option<&str>) -> View {
         let user = last
             .and_then(|name| users.iter().position(|u| u == name))
             .unwrap_or(0);
         View {
             users,
+            shown,
             user,
             field: password::new(),
             status: Status::Ready,
@@ -89,8 +93,16 @@ impl View {
         }
     }
 
+    /// The login name of the user on the card, for greetd.
     pub fn user(&self) -> &str {
         self.users.get(self.user).map_or("", String::as_str)
+    }
+
+    /// The name on the card.
+    pub fn shown(&self) -> &str {
+        self.shown
+            .get(self.user)
+            .map_or(self.user(), String::as_str)
     }
 
     pub fn can_switch(&self) -> bool {

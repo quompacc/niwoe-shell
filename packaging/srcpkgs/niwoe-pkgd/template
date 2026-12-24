@@ -2,7 +2,7 @@
 #
 # The package service (crates/niwoe-pkgd): checks for updates, installs
 # them after a Btrfs snapshot, and later installs and removes programs for
-# the store. It is the one part of NIWOE that runs as root (started by
+# the store. It is the one service of NIWOE that runs as root (started by
 # D-Bus activation, polkit decides who may do what; docs/update-dienst.md),
 # so it is a package of its own: installed, updated and audited on its own.
 # Same source and version as niwoe-shell; built by packaging/build.sh like

@@ -54,12 +54,12 @@ pub fn write(system: &Look, memory: &Memory, store: &Path) -> io::Result<()> {
         return Ok(());
     };
     let accounts = crate::users::read();
-    let names: Vec<String> = accounts.iter().map(|(name, _)| name.clone()).collect();
+    let names: Vec<String> = accounts.iter().map(|user| user.name.clone()).collect();
     let uid = memory
         .recall(&names)
-        .and_then(|last| accounts.iter().find(|(name, _)| *name == last))
+        .and_then(|last| accounts.iter().find(|user| user.name == last))
         .or(accounts.first())
-        .map(|(_, uid)| *uid);
+        .map(|user| user.uid);
     let theme = crate::look::theme_for(system, uid, store);
     let mode = Mode::from_theme(&theme).unwrap_or(Mode::Dark);
     let color = background(!memory.boot_known(), mode);

@@ -65,6 +65,7 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) audio_snapshot: &'a AudioSnapshot,
     pub(crate) system_info: &'a SystemInfo,
     pub(crate) user_accounts: &'a crate::users::UserState,
+    pub(crate) user_edit: Option<&'a crate::users::Edit>,
     pub(crate) armed_power: Option<(&'a str, f32)>,
     pub(crate) network_state: &'a NetworkState,
     pub(crate) network_profiles: &'a [ConnectionProfile],

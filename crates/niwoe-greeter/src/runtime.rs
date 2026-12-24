@@ -73,7 +73,9 @@ fn new_state(
     greetd_socket: Option<std::path::PathBuf>,
 ) -> Result<AppState, ()> {
     let look = Look::load(&settings.config);
-    let (users, uids): (Vec<String>, Vec<u32>) = users::read().into_iter().unzip();
+    let accounts = users::read();
+    let users: Vec<String> = accounts.iter().map(|user| user.name.clone()).collect();
+    let uids: Vec<u32> = accounts.iter().map(|user| user.uid).collect();
     let memory = if settings.preview {
         Memory::at(None)
     } else {
@@ -83,7 +85,8 @@ fn new_state(
     if users.is_empty() {
         tracing::error!("no user to log in found in /etc/passwd");
     }
-    let view = View::new(users, last.as_deref());
+    let shown = accounts.into_iter().map(|user| user.shown).collect();
+    let view = View::new(users, shown, last.as_deref());
     // The mode of the user on the card from the first picture on (the
     // wordmark's colour during the move); the background follows from
     // the worker.

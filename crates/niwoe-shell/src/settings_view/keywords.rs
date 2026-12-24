@@ -210,6 +210,11 @@ impl SettingsCategory {
                 "yubikey",
                 "authentifizierung",
                 "account",
+                "name",
+                "e-mail",
+                "email",
+                "telefon",
+                "phone",
             ],
         }
     }

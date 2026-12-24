@@ -28,6 +28,7 @@ members = [
     "crates/niwoe-music",
     "crates/niwoe-i18n",
     "crates/niwoe-backup",
+    "crates/niwoe-account",
 ]
 
 [workspace.package]

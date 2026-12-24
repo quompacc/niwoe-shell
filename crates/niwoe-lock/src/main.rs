@@ -125,7 +125,10 @@ struct AppState {
     xkb_ctx: xkb::Context,
     xkb_state: Option<xkb::State>,
     password: Zeroizing<String>,
+    /// The login name, for PAM.
     username: String,
+    /// The full name on the card.
+    shown_name: String,
     status: LockStatus,
     auth_rx: Option<mpsc::Receiver<bool>>,
     /// Written by the PAM thread when it is done, so the main loop can sleep

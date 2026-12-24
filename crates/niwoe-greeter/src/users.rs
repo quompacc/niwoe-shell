@@ -13,6 +13,8 @@ use std::io::{self, Read};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
+use niwoe_sys::account::full_name;
+
 /// Most users the login offers; more is not a desktop.
 pub const MAX_USERS: usize = 64;
 /// Largest `/etc/passwd`, `/etc/login.defs` or `/etc/shells` read.
@@ -76,16 +78,26 @@ pub fn valid_name(name: &str) -> bool {
 pub fn parse(passwd: &str, range: UidRange, shells: Option<&[&str]>) -> Vec<String> {
     accounts(passwd, range, shells)
         .into_iter()
-        .map(|(name, _)| name)
+        .map(|account| account.name)
         .collect()
 }
 
-/// The login names in `passwd` with their uids, in file order.
-pub fn accounts(passwd: &str, range: UidRange, shells: Option<&[&str]>) -> Vec<(String, u32)> {
-    let mut users: Vec<(String, u32)> = Vec::new();
+/// Someone who can log in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct User {
+    /// The login name, for greetd and the memory.
+    pub name: String,
+    pub uid: u32,
+    /// What the card shows: the full name, else the login name.
+    pub shown: String,
+}
+
+/// The people in `passwd`, in file order.
+pub fn accounts(passwd: &str, range: UidRange, shells: Option<&[&str]>) -> Vec<User> {
+    let mut users: Vec<User> = Vec::new();
     for line in passwd.lines() {
         let fields: Vec<&str> = line.split(':').collect();
-        let [name, _, uid, _, _, _, shell] = fields[..] else {
+        let [name, _, uid, _, gecos, _, shell] = fields[..] else {
             continue;
         };
         let Ok(uid) = uid.parse::<u32>() else {
@@ -98,14 +110,40 @@ pub fn accounts(passwd: &str, range: UidRange, shells: Option<&[&str]>) -> Vec<(
         if uid < range.min || uid > range.max || refused || !valid_name(name) {
             continue;
         }
-        if !users.iter().any(|(u, _)| u == name) {
-            users.push((name.to_string(), uid));
+        if !users.iter().any(|u| u.name == name) {
+            users.push(User {
+                name: name.to_string(),
+                uid,
+                shown: full_name(gecos).unwrap_or_else(|| name.to_string()),
+            });
         }
         if users.len() == MAX_USERS {
             break;
         }
     }
+    tell_apart(&mut users);
     users
+}
+
+/// Two people with one name, or a full name that is another's login name:
+/// those get their login name behind it, so nobody types a password into
+/// the wrong account.
+fn tell_apart(users: &mut [User]) {
+    let same = |a: &str, b: &str| a.to_lowercase() == b.to_lowercase();
+    let unclear: Vec<bool> = users
+        .iter()
+        .map(|user| {
+            users.iter().any(|other| {
+                other.name != user.name
+                    && (same(&other.shown, &user.shown) || same(&other.name, &user.shown))
+            })
+        })
+        .collect();
+    for (user, unclear) in users.iter_mut().zip(unclear) {
+        if unclear {
+            user.shown = format!("{} ({})", user.shown, user.name);
+        }
+    }
 }
 
 /// Read `path` as text, at most [`MAX_FILE`] bytes.
@@ -115,8 +153,8 @@ fn read_limited(path: &Path) -> io::Result<String> {
     Ok(text)
 }
 
-/// The users of this system with their uids.
-pub fn read() -> Vec<(String, u32)> {
+/// The users of this system.
+pub fn read() -> Vec<User> {
     let passwd = match read_limited(Path::new("/etc/passwd")) {
         Ok(text) => text,
         Err(error) => {
@@ -317,12 +355,34 @@ eduard:x:1000:1000:Eduard:/home/eduard:/bin/bash
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    fn shown(passwd: &str) -> Vec<(String, u32, String)> {
+        accounts(passwd, UidRange::default(), None)
+            .into_iter()
+            .map(|user| (user.name, user.uid, user.shown))
+            .collect()
+    }
+
     #[test]
-    fn accounts_carry_their_uid() {
-        let list = accounts(PASSWD, UidRange::default(), None);
+    fn the_card_shows_the_full_name_else_the_login_name() {
         assert_eq!(
-            list,
-            [("eduard".to_string(), 1000), ("gast".to_string(), 1001)]
+            shown(PASSWD),
+            [
+                ("eduard".into(), 1000, "Eduard".into()),
+                ("gast".into(), 1001, "gast".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn people_with_one_name_are_told_apart() {
+        let users = shown(
+            "a:x:1000:1::/:/bin/sh\nida:x:1001:1:Ida Falk,Raum 3:/:/bin/sh\n\
+             if2:x:1002:1:ida falk:/:/bin/sh\nb:x:1003:1:A:/:/bin/sh\n",
+        );
+        let names: Vec<&str> = users.iter().map(|(_, _, shown)| shown.as_str()).collect();
+        assert_eq!(
+            names,
+            ["a (a)", "Ida Falk (ida)", "ida falk (if2)", "A (b)"]
         );
     }
 }

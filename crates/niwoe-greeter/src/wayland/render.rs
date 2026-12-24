@@ -124,7 +124,7 @@ fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandl
         time: &time,
         date: &date,
         card: Card {
-            user: state.view.user(),
+            user: state.view.shown(),
             subline: if matches!(state.backend, super::Backend::Preview) {
                 t!("Preview – no sign-in")
             } else {

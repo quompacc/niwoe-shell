@@ -20,6 +20,19 @@ pub(super) fn tree_with(
     shortcuts: &crate::shortcuts::ShortcutList,
     config: &ThemeConfig,
 ) -> Box<dyn Widget> {
+    let size = (width, height);
+    let users = (&crate::users::UserState::default(), None);
+    tree_with_users(size, category, form, shortcuts, config, users)
+}
+
+pub(super) fn tree_with_users(
+    (width, height): (u32, u32),
+    category: SettingsCategory,
+    form: FormView,
+    shortcuts: &crate::shortcuts::ShortcutList,
+    config: &ThemeConfig,
+    (user_accounts, user_edit): (&crate::users::UserState, Option<&crate::users::Edit>),
+) -> Box<dyn Widget> {
     let devices: Vec<_> = (0..8)
         .map(|i| AudioDevice {
             id: 5000 + i,
@@ -103,7 +116,8 @@ pub(super) fn tree_with(
             printer_snapshot: &super::printers_tests::snapshot(8),
             audio_snapshot: &audio,
             system_info: &SystemInfo::default(),
-            user_accounts: &crate::users::UserState::default(),
+            user_accounts,
+            user_edit,
             network_state: &NetworkState::Connected {
                 kind: crate::network::ConnectionKind::Wifi { signal: Some(99) },
                 connection_name: "Langer aktiver Verbindungsname ".repeat(20),

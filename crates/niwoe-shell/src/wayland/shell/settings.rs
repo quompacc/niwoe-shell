@@ -6,6 +6,8 @@ pub(crate) struct SettingsUi {
     pub(crate) pinned_adding: bool,
     pub(crate) system_info: crate::sysinfo::SystemInfo,
     pub(crate) user_accounts: crate::users::UserState,
+    /// The detail being typed on the page "Benutzer".
+    pub(crate) user_edit: Option<crate::users::Edit>,
     pub(crate) refresh_tx: std::sync::mpsc::Sender<crate::settings_refresh::SettingsRefreshResult>,
     pub(crate) refresh_rx:
         std::sync::mpsc::Receiver<crate::settings_refresh::SettingsRefreshResult>,

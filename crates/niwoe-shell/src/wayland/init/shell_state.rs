@@ -111,6 +111,7 @@ NiwoeShell {
             pinned_adding: false,
             system_info,
             user_accounts: Default::default(),
+            user_edit: None,
             refresh_tx: settings_refresh_tx,
             refresh_rx: settings_refresh_rx,
             refresh_inflight: std::collections::HashSet::new(),

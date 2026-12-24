@@ -86,7 +86,7 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
     let scene = scene::Scene {
         time: &time,
         date: &date,
-        user: &state.username,
+        user: &state.shown_name,
         since: &state.locked_since,
         password_len: state.password.chars().count(),
         status: state.status,
@@ -121,35 +121,15 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
-/// The name PAM checks the password for: always the account of this
-/// process's real user id, never `$USER`, which anyone starting the lock can
-/// set. Empty when the account cannot be found (no unlock is possible then,
-/// as with any wrong name).
-fn get_username() -> String {
-    let name = user_name(unsafe { libc::getuid() });
-    if name.is_none() {
+/// Whose session this is: always the account of this process's real user
+/// id, never `$USER`, which anyone starting the lock can set. First the name
+/// PAM checks the password for, then the one to show. Empty when the account
+/// cannot be found (no unlock is possible then, as with any wrong name).
+fn names() -> (String, String) {
+    let Some(account) = niwoe_sys::account::Account::own() else {
         tracing::error!("no account for this user id; the lock cannot be unlocked");
-    }
-    name.unwrap_or_default()
-}
-
-fn user_name(uid: libc::uid_t) -> Option<String> {
-    let mut size = 1024;
-    loop {
-        let mut buf = vec![0 as libc::c_char; size];
-        let mut pwd: libc::passwd = unsafe { std::mem::zeroed() };
-        let mut found: *mut libc::passwd = std::ptr::null_mut();
-        // Safety: every pointer refers to a live local of the given size.
-        let rc = unsafe { libc::getpwuid_r(uid, &mut pwd, buf.as_mut_ptr(), size, &mut found) };
-        if rc == libc::ERANGE && size < 1 << 20 {
-            size *= 4;
-            continue;
-        }
-        if rc != 0 || found.is_null() || pwd.pw_name.is_null() {
-            return None;
-        }
-        // Safety: getpwuid_r succeeded, pw_name points into `buf`.
-        let name = unsafe { std::ffi::CStr::from_ptr(pwd.pw_name) };
-        return name.to_str().ok().filter(|n| !n.is_empty()).map(str::to_owned);
-    }
+        return Default::default();
+    };
+    let shown = account.shown();
+    (account.name, shown)
 }
