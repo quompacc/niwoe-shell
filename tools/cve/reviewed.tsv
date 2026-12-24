@@ -44,7 +44,6 @@ CVE-2026-15003	binutils	open	build tool, only for the graphics driver module; re
 CVE-2026-4647	binutils	open	build tool, only for the graphics driver module; reads no foreign files
 CVE-2026-6846	binutils	open	build tool, only for the graphics driver module; reads no foreign files
 CVE-2024-0684	coreutils	open	waits for Void
-CVE-2026-118978	cups	open	our package: local denial of service, fixed in 2.4.21
 CVE-2026-145798	djvulibre	open	waits for Void
 CVE-2026-145799	djvulibre	open	waits for Void
 CVE-2026-146832	djvulibre	open	waits for Void

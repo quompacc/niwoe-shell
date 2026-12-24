@@ -62,9 +62,6 @@ fi
 # The Breeze mouse pointers for the package niwoe-cursors.
 NIWOE_CURSORS_CACHE=${NIWOE_CURSORS_CACHE:-$root/target/cursors-cache} \
     sh "$out/src/packaging/cursors/fetch.sh" "$out/src/cursors"
-# The source of CUPS (packaging/cups/build-in-void.sh).
-NIWOE_CUPS_CACHE=${NIWOE_CUPS_CACHE:-$root/target/cups-cache} \
-    sh "$out/src/packaging/cups/fetch.sh" "$out/src/cups-source"
 # Keep compiled crates between runs (same toolchain, same container image).
 ln -s /cache/target "$out/src/target"
 

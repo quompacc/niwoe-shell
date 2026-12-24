@@ -162,6 +162,11 @@ Anmeldung neu); auf echter Hardware noch nicht geprüft.
 
 ## Drucken: Fehler in CUPS 2.4.20 (23.12.2026)
 
+**Erledigt in 0.14.0 (24.12.2026):** Void hat CUPS 2.4.21 mit beiden Korrekturen
+und vielen Sicherheitskorrekturen. Das eigene Paket und `packaging/cups/` sind
+weg, `niwoe-desktop` verlangt `cups>=2.4.21`. Im Container geprüft: die Adresse
+bleibt erhalten. Der Rest dieses Abschnitts ist Geschichte.
+
 Netzwerkdrucker ohne feste Warteschlange drucken nicht („Testseite konnte nicht
 gedruckt werden“, im Protokoll `lp: Datei oder Verzeichnis nicht gefunden`).
 Ursache ist CUPS 2.4.20 aus Void: `CUPS-Create-Local-Printer` verliert die

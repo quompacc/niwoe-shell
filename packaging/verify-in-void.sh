@@ -28,10 +28,8 @@ serve() {
 echo "== Setup (Void packages only, as on a fresh system)"
 xbps-install -Syu xbps >/dev/null 2>&1
 xbps-install -yu >/dev/null 2>&1
-# With Void's CUPS, as every NIWOE before 0.10.1 has it.
-xbps-install -y darkhttpd openssl cups >/dev/null 2>&1 || { echo "setup failed"; exit 2; }
-rm -f /var/cache/xbps/niwoe-* /var/cache/xbps/cups-*.0.*
-void_cups=$(xbps-query -p pkgver cups)
+xbps-install -y darkhttpd openssl >/dev/null 2>&1 || { echo "setup failed"; exit 2; }
+rm -f /var/cache/xbps/niwoe-*
 
 # The installer puts the public key in place; no question on first sync.
 # Masks the address niwoe-repo brings: only the repository here counts.
@@ -50,36 +48,16 @@ xbps-install -n niwoe-desktop >/tmp/dry.out 2>&1
 check "dry run resolves niwoe-desktop" grep -q '^niwoe-desktop-' /tmp/dry.out
 echo "     $(grep -c ' install ' /tmp/dry.out) packages would be installed"
 
-# What CUPS answers to a new printer without a queue. There is no printer
-# here: a sound CUPS fails only at reaching it.
-new_printer() {
-    mkdir -p /run/cups
-    cupsd
-    sleep 1
-    ipptool -tv -d device=ipp://127.0.0.1:9/ipp/print ipp://%2Frun%2Fcups%2Fcups.sock/ \
-        /srv/local-printer.test 2>&1 | grep status-code
-    kill "$(cat /run/cups/cupsd.pid)"
-    sleep 1
-}
-
 echo "== Install"
-echo "     before: $void_cups: $(new_printer)"
 xbps-install -y niwoe-desktop >/tmp/install.out 2>&1
 check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed successfully" /tmp/install.out
 for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-viewer niwoe-player niwoe-catalog niwoe-cursors niwoe-repo; do
     check "$p installed" xbps-query "$p"
 done
-check "CUPS: $void_cups replaced by a repaired one" [ "$(xbps-query -p pkgver cups)" != "$void_cups" ]
-new_printer >/tmp/printer.out
-check "CUPS keeps the address of a network printer" sh -c 'cat /tmp/printer.out; grep -q status-code /tmp/printer.out && ! grep -q "Bad device URI" /tmp/printer.out'
-cups_now=$(xbps-query -p pkgver cups)
-cups_ours=$(xbps-query -i --repository=http://127.0.0.1:8080 -p pkgver cups)
-check "CUPS is the one of this release (${cups_ours:-none})" [ "${cups_ours:-$cups_now}" = "$cups_now" ]
-check "niwoe-desktop asks for it, so updates bring it" sh -c '
-    want=$(xbps-query -p run_depends niwoe-desktop | grep "^cups>=")
-    [ "$want" = "cups>=2.4.20.$(xbps-query -p pkgver niwoe-desktop | sed "s/niwoe-desktop-//; s/_.*//")" ]'
-xbps-install -yu >/dev/null 2>&1
-check "an update does not go back to Void's CUPS" [ "$(xbps-query -p pkgver cups)" = "$cups_now" ]
+# 2.4.20 loses the address of network printers and has known holes.
+check "CUPS is Void's own, 2.4.21 or newer" sh -c 'v=$(xbps-query -p pkgver cups) &&
+    [ "$(printf "%s\n" 2.4.21 "${v#cups-}" | sort -V | head -1)" = 2.4.21 ] &&
+    xbps-query -p repository cups | grep -q voidlinux'
 check "RSA signatures verified" grep -q "verifying RSA signature" /tmp/install.out
 grep -E "^(niwoe|WARNING|ERROR)" /tmp/install.out | grep -v "installed successfully" | sed 's/^/     /'
 check "xbps-pkgdb -a" xbps-pkgdb -a

@@ -5,10 +5,9 @@
 # they are the package choice of the installer (niwoe-os), see
 # docs/pakete.md. Every name below is checked against the official Void
 # repository (docs/pakete.md, "Abhängigkeiten").
-# cups: Void's 2.4.20 cannot print to network printers without a queue; this
-# asks for ours or anything newer (packaging/cups/build-in-void.sh). It has to
-# name this version: xbps takes a package from the first repository that has
-# it, which is Void's, so nothing else brings an update of ours.
+# cups: 2.4.20 cannot print to network printers without a queue and has known
+# holes; until 0.13.0 NIWOE carried its own. The version brings every computer
+# to Void's repaired one.
 pkgname=niwoe-desktop
 version=0.14.0
 revision=1
@@ -43,7 +42,7 @@ depends="
  qt5ct
  qt6ct
  xdg-utils
- cups>=2.4.20.${version}
+ cups>=2.4.21
  wl-clipboard
  restic
  fuse
