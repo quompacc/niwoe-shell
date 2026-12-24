@@ -10,6 +10,7 @@ unsound = "all"
 # Verwundbare und unsolide Crates schlagen fehl. Die folgenden Eintraege sind
 # "unmaintained" ohne verfuegbaren Fix; sie werden von Eltern-Crates erzwungen.
 ignore = [
+    { id = "RUSTSEC-2024-0436", reason = "paste unmaintained, no fix; build-time macro pulled in by lofty (checked 2026-12-24)" },
     { id = "RUSTSEC-2026-0186", reason = "memmap2 0.8.0 unsound (offset/len); held back by xkbcommon 0.7 via smithay-client-toolkit 0.19, only maps keymap fds (checked 2026-12-19)" },
     { id = "RUSTSEC-2026-0192", reason = "ttf-parser unmaintained, no fix; pulled in by fontdue (checked 2026-12-19)" },
     { id = "RUSTSEC-2026-0370", reason = "zvariant unmaintained, no fix; required by zbus 5 (checked 2026-12-19)" },

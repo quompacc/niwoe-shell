@@ -143,6 +143,18 @@ window-rule {
     }
 }
 
+// The music collection is glass as well and asks for the blur itself.
+window-rule {
+    match app-id=r#"^org\.niwoe\.Music$"#
+    draw-border-with-background false
+}
+window-rule {
+    match app-id=r#"^org\.niwoe\.Music$"# is-floating=true
+    background-effect {
+        xray false
+    }
+}
+
 // Firefox picture-in-picture opens floating.
 window-rule {
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"

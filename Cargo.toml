@@ -25,6 +25,7 @@ members = [
     "crates/niwoe-portal",
     "crates/niwoe-viewer",
     "crates/niwoe-player",
+    "crates/niwoe-music",
     "crates/niwoe-i18n",
     "crates/niwoe-backup",
 ]

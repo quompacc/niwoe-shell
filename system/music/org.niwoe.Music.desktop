@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Music
+Name[de]=Musik
+GenericName=Music Collection
+GenericName[de]=Musiksammlung
+Comment=Your music by albums, artists and playlists, and music from YouTube
+Comment[de]=Deine Musik nach Alben, Künstlern und Wiedergabelisten, dazu Musik von YouTube
+Exec=niwoe-music
+Icon=multimedia-audio-player
+Terminal=false
+StartupNotify=false
+Categories=AudioVideo;Audio;Player;
+Keywords=Album;Artist;Playlist;Song;YouTube;Radio;
+Keywords[de]=Album;Künstler;Wiedergabeliste;Lied;Titel;YouTube;
+StartupWMClass=org.niwoe.Music
