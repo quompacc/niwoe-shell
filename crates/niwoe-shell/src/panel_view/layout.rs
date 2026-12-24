@@ -27,7 +27,6 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         window_counts,
         clock,
         icon_cache,
-        screenshot_icon,
         modules,
         unread,
         dnd,
@@ -61,7 +60,6 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         open,
         battery,
         icon_cache,
-        screenshot_icon,
         modules,
         Bell {
             unread,
@@ -225,8 +223,8 @@ fn workspace_tabs(
     WorkspaceTabs { children, width }
 }
 
-/// The modules in their chosen order: status-notifier items, screenshot,
-/// search and the status button with network, sound, battery and the
+/// The modules in their chosen order: status-notifier items and the status
+/// button with network, sound, battery and the
 /// session symbol. With it the width of its buttons, without padding.
 #[allow(clippy::too_many_arguments)]
 fn right_island(
@@ -237,7 +235,6 @@ fn right_island(
     open: OpenButtons,
     battery: &niwoe_sysfs::BatterySnapshot,
     icon_cache: &IconCache,
-    screenshot_icon: Option<Pixmap>,
     modules: &[niwoe_config::panel_preferences::PanelModule],
     bell: Bell,
     restart_pending: bool,
@@ -300,10 +297,9 @@ fn right_island(
     let room = side_width
         - status_width
         - tokens.island_padding_start
-        - tokens.island_padding_start
-        - 2 * (SCREENSHOT_W + ISLAND_ITEM_GAP);
+        - tokens.island_padding_start;
     let tray_capacity = (room.max(0) / (SNI_W + ISLAND_ITEM_GAP)) as usize;
-    // A running recording is always shown, with or without the camera.
+    // A running recording is always shown.
     if let Some(seconds) = open.recording {
         children.push(Box::new(RecordingMark::new(seconds)));
     }
@@ -336,28 +332,6 @@ fn right_island(
                     )));
                 }
             }
-            PanelModule::Screenshot if open.recording.is_none() => {
-                children.push(Box::new(PanelChip::new(
-                    "panel-screenshot",
-                    t!("Photo").into(),
-                    screenshot_icon.clone().map(|mut icon| {
-                        tint_pixmap_premul(&mut icon, text);
-                        icon
-                    }),
-                    SCREENSHOT_W,
-                    false,
-                )));
-            }
-            PanelModule::Search => {
-                children.push(Box::new(PanelChip::new(
-                    "panel-search",
-                    t!("Search").into(),
-                    icon(Symbol::Search, text),
-                    SCREENSHOT_W,
-                    open.search,
-                )));
-            }
-            PanelModule::Screenshot => {}
             PanelModule::Status => {
                 // Network and sound, then the bell, then the session
                 // (DESIGN.md, "Benachrichtigungen").

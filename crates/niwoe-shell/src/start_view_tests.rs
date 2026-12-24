@@ -118,6 +118,7 @@ fn the_menu_draws_its_selection_and_an_armed_button() {
                 selected: None,
                 hovered: None,
                 searching: false,
+                central: false,
                 query: "",
                 results: &[],
                 shortcuts: &[],

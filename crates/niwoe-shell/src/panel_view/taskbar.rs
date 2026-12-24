@@ -224,7 +224,6 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
         input.open,
         input.battery,
         input.icon_cache,
-        input.screenshot_icon,
         input.modules,
         bell,
         input.restart_pending,

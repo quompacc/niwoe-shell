@@ -267,7 +267,6 @@ impl NiwoeShell {
         let width = screen.panel.width;
         let window_entries = self.panel_window_entries(self.compositor.view(&screen.name));
         let open = self.open_buttons(screen);
-        let screenshot_icon = Self::panel_screenshot_icon(&self.icon_cache);
         let screen = &mut self.screens[index];
         let view = self.compositor.view(&screen.name);
         let canvas = panel_canvas(
@@ -296,7 +295,6 @@ impl NiwoeShell {
             window_counts: &view.counts,
             clock,
             icon_cache: &self.icon_cache,
-            screenshot_icon,
             modules: &self.settings.panel_settings.modules,
             unread: self.notifications.center.unread(),
             dnd: self.notifications.center.dnd(),

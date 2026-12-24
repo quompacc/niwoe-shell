@@ -13,6 +13,9 @@ pub(crate) struct HubState {
     pub all_apps: bool,
     /// The result list shows the clipboard history.
     pub clipboard: bool,
+    /// The search alone, in the middle of the screen (`niwoe-ctl search
+    /// toggle`): a field, and the results once something is typed.
+    pub central: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -225,6 +225,8 @@ Downloads folder	Ordner Downloads
 Drag inside: move	Innen ziehen: verschieben
 Drag: new area	Ziehen: neuer Bereich
 Eco	Eco
+Esc closes	Esc schließt
+Open or close the search	Suche öffnen oder schließen
 With a narrow gap, a new one opens beside the others.	Mit schmalem Abstand, ein neues öffnet sich daneben.
 Edit	Bearbeiten
 Email	E-Mail
@@ -596,7 +598,6 @@ Only visible windows of this workspace	Nur sichtbare Fenster dieses Arbeitsberei
 Only while the place of the backup can be reached	Geht nur, solange das Ziel der Sicherung erreichbar ist
 Open	Öffnen
 Open Hub	Hub öffnen
-Open Hub and search	Hub und Suche öffnen
 Open a file	Datei öffnen
 Open browser	Browser öffnen
 Open file manager	Dateimanager öffnen
@@ -647,7 +648,6 @@ Paste it into your password manager.	Füge ihn in deinen Passwortmanager ein.
 Pause	Pause
 Performance	Leistung
 Personal	Persönlich
-Photo	Foto
 Pictures	Bilder
 Pictures folder	Ordner Bilder
 Pin to panel	An Panel anheften
@@ -755,7 +755,6 @@ Scale	Skalierung
 Screen	Bildschirm
 Screen recording saved	Bildschirmvideo gespeichert
 Screen recordings need the package wf-recorder.	Bildschirmvideos brauchen das Paket wf-recorder.
-Screenshot	Bildschirmfoto
 Screenshot failed	Bildschirmfoto fehlgeschlagen
 Screenshot not possible	Bildschirmfoto nicht möglich
 Screenshot of a window	Bildschirmfoto eines Fensters

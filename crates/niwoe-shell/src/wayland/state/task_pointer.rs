@@ -247,7 +247,6 @@ impl NiwoeShell {
                 return (!title.is_empty()).then(|| title.to_string());
             }
             ClickAction::ToggleLauncher => t!("Hub"),
-            ClickAction::OpenHubSearch => t!("Search"),
             ClickAction::ToggleNetworkPopup => t!("Network and sound"),
             ClickAction::ToggleSessionMenu => t!("Session"),
             ClickAction::ToggleNotificationHistory => t!("Notifications"),

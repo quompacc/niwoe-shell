@@ -78,7 +78,7 @@ impl NiwoeShell {
         let window_entries = self.panel_window_entries(self.compositor.view(&screen.name));
         // The screenshot icon does not change the layout.
         let tree = crate::panel_view::build_panel_widget_tree(
-            self.panel_inputs(screen, &window_entries, None),
+            self.panel_inputs(screen, &window_entries),
             &crate::ui::tokens::theme_from_config(&self.theme),
         );
         let size = niwoe_ui::PixelSize {

@@ -14,12 +14,42 @@ impl NiwoeShell {
             && self.launcher.window_picker.is_none()
     }
 
+    /// Open the search in the middle of the screen, or close it.
+    pub(crate) fn toggle_search(&mut self, qh: &QueueHandle<Self>) {
+        if self.hub_visible() && self.hub.central {
+            self.toggle_launcher();
+            return;
+        }
+        if !self.launcher.state.open {
+            self.toggle_launcher();
+        } else if !self.hub_visible() {
+            self.launcher.window_picker = None;
+            self.return_to_hub(qh);
+        }
+        self.launcher.search_query.clear();
+        self.launcher.hub_hovered = None;
+        self.launcher.hub_search_active = true;
+        self.launcher.start.menu = None;
+        self.hub = hub_state::HubState {
+            central: true,
+            ..Default::default()
+        };
+        self.launcher.dirty = true;
+        self.invalidate_bars();
+    }
+
     /// The result list is shown: a query, or "Alle Programme".
     pub(crate) fn hub_listing(&self) -> bool {
-        self.launcher.hub_search_active || self.hub.all_apps || self.hub.clipboard
+        self.launcher.hub_search_active
+            || self.hub.all_apps
+            || self.hub.clipboard
+            || self.hub.central
     }
 
     pub(crate) fn hub_results(&self) -> Vec<hub_state::ResultRow> {
+        if self.hub.central && self.launcher.search_query.is_empty() {
+            return Vec::new();
+        }
         if self.hub.clipboard {
             let clipboard = &self.clipboard;
             return clipboard
@@ -131,6 +161,7 @@ impl NiwoeShell {
                 self.launcher.search_query.clear();
                 self.launcher.hub_search_active = false;
                 self.hub.all_apps = true;
+                self.hub.central = false;
                 self.hub.selected = Some(0);
                 self.draw_launcher(qh, RepaintReason::Pointer);
                 return;
@@ -154,6 +185,7 @@ impl NiwoeShell {
                 return;
             }
             Target::Clipboard => {
+                self.hub.central = false;
                 self.show_clipboard();
                 self.draw_launcher(qh, RepaintReason::Pointer);
                 return;
@@ -203,7 +235,7 @@ impl NiwoeShell {
         }
         let listing = self.hub_listing();
         match key {
-            Keysym::Escape if listing => self.leave_hub_listing(),
+            Keysym::Escape if listing && !self.hub.central => self.leave_hub_listing(),
             Keysym::Escape => {
                 self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
                 return true;
@@ -213,6 +245,7 @@ impl NiwoeShell {
                 if self.launcher.search_query.is_empty()
                     && !self.hub.all_apps
                     && !self.hub.clipboard
+                    && !self.hub.central
                 {
                     self.leave_hub_listing();
                 } else {

@@ -37,7 +37,6 @@ pub(in crate::wayland) fn warm_common(
             "network-wireless-disconnected-symbolic",
             "network-vpn-symbolic",
             "network-offline-symbolic",
-            "camera-photo-symbolic",
             "audio-volume-high-symbolic",
             "audio-volume-medium-symbolic",
             "audio-volume-low-symbolic",

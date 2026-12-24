@@ -60,7 +60,6 @@ fn bar(
             window_counts: &counts,
             clock: "18:33  Mo. 21. Dez.",
             icon_cache: &icon_cache,
-            screenshot_icon: None,
             modules: &DEFAULT_MODULES,
             unread: 0,
             dnd: false,

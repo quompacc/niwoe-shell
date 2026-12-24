@@ -4,18 +4,13 @@ use niwoe_config::panel_preferences::{PanelModule, PanelPreferences};
 use niwoe_i18n::t;
 use std::path::Path;
 
-pub(crate) const MODULES: [PanelModule; 4] = [
-    PanelModule::Tray,
-    PanelModule::Screenshot,
-    PanelModule::Search,
-    PanelModule::Status,
-];
+pub(crate) const MODULES: [PanelModule; 2] = [PanelModule::Tray, PanelModule::Status];
 
 /// The switch and the grip of each module on the page "Desktop".
-pub(crate) const SWITCH_IDS: [&str; 4] = ["bar-part-0", "bar-part-1", "bar-part-2", "bar-part-3"];
-pub(crate) const GRIP_IDS: [&str; 4] = ["bar-grip-0", "bar-grip-1", "bar-grip-2", "bar-grip-3"];
+pub(crate) const SWITCH_IDS: [&str; 2] = ["bar-part-0", "bar-part-1"];
+pub(crate) const GRIP_IDS: [&str; 2] = ["bar-grip-0", "bar-grip-1"];
 
-fn module_of(ids: &[&str; 4], id: &str) -> Option<PanelModule> {
+fn module_of(ids: &[&str; 2], id: &str) -> Option<PanelModule> {
     let index = ids.iter().position(|other| *other == id)?;
     Some(MODULES[index])
 }
@@ -32,8 +27,6 @@ pub(crate) fn gripped_by(id: &str) -> Option<PanelModule> {
 pub(crate) fn texts(module: PanelModule) -> (&'static str, &'static str) {
     match module {
         PanelModule::Tray => (t!("Status icons"), t!("Icons and menus of open apps")),
-        PanelModule::Screenshot => (t!("Screenshot"), t!("Take a screenshot")),
-        PanelModule::Search => (t!("Search"), t!("Open Hub and search")),
         PanelModule::Status => (
             t!("System status"),
             t!("Network, volume and battery if present"),
@@ -136,7 +129,7 @@ mod tests {
         let path = dir.join("panel.toml");
         let mut ui = PanelUi::default();
         for expected in 1..3 {
-            ui.modules = toggled(&ui.modules, PanelModule::Search);
+            ui.modules = toggled(&ui.modules, PanelModule::Tray);
             ui.save_to(&path);
             assert_eq!(ui.error, "");
             let saved = PanelPreferences::load(&path).unwrap();
@@ -163,12 +156,12 @@ mod tests {
 
     #[test]
     fn modules_move_to_every_place_and_past_the_end_to_the_last() {
-        use PanelModule::{Search, Status, Tray};
-        let modules = [Tray, Search, Status];
-        assert_eq!(moved(&modules, Tray, 1), [Search, Tray, Status]);
-        assert_eq!(moved(&modules, Status, 0), [Status, Tray, Search]);
-        assert_eq!(moved(&modules, Tray, 9), [Search, Status, Tray]);
+        use PanelModule::{Status, Tray};
+        let modules = [Tray, Status];
+        assert_eq!(moved(&modules, Tray, 1), [Status, Tray]);
+        assert_eq!(moved(&modules, Status, 0), [Status, Tray]);
+        assert_eq!(moved(&modules, Tray, 9), [Status, Tray]);
         // One that is hidden has no place.
-        assert_eq!(moved(&modules, PanelModule::Screenshot, 0), modules);
+        assert_eq!(moved(&[Tray], Status, 0), [Tray]);
     }
 }

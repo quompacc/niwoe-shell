@@ -49,6 +49,11 @@ pub struct Hub {
     pub result_height: i32,
     pub group_gap: i32,
     pub group_label_gap: i32,
+    /// The search in the middle of the screen: its width, its height once
+    /// there is a query, and its top edge in thousandths of the screen.
+    pub central_width: i32,
+    pub central_height: i32,
+    pub central_top: i32,
     /// The key hints below the results.
     pub hint_height: i32,
     /// Tiles and the device card: the text color at this opacity.
@@ -63,6 +68,9 @@ impl Hub {
     pub const DEFAULT: Hub = Hub {
         width: 880,
         height: 556,
+        central_width: 680,
+        central_height: 520,
+        central_top: 200,
         top_gap: 16,
         padding: 28,
         section_gap: 24,
@@ -142,6 +150,18 @@ impl Hub {
             ((width as f64 / scale).round() as u32).min(self.width as u32 * 2),
             ((height as f64 / scale).round() as u32).min(self.height as u32 * 2),
         )
+    }
+
+    /// The search in the middle of a `width` x `height` screen: only its
+    /// field, or with the results below it. x, y, w, h.
+    pub fn central_rect(self, width: u32, height: u32, results: bool) -> (i32, i32, u32, u32) {
+        let (width, height) = (width as i32, height as i32);
+        let w = self.central_width.min(width - 2 * self.top_gap).max(1);
+        let field = self.search_height + 2 * self.padding;
+        let y = height * self.central_top / 1000;
+        let h = if results { self.central_height } else { field };
+        let h = h.min(height - y - self.top_gap).max(1);
+        ((width - w) / 2, y, w as u32, h as u32)
     }
 }
 

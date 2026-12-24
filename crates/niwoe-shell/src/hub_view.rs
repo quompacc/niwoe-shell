@@ -1,8 +1,7 @@
 //! The Hub: a glass card below the bar with search, programs, open windows,
 //! entries to the settings and this device (approved drafts, rounds 4 and
-//! 6). The settings themselves open in the same card, made wider. While searching, the result
-//! list replaces everything below the search field.
-//!
+//! 6). The settings open in the same card, made wider. While searching, the
+//! result list replaces everything below the search field.
 //! Drawing and hit-testing share one layout, computed from the tokens at
 //! the card's design size; smaller screens get the same picture scaled.
 use crate::glass_kit::{draw_symbol, fill, outline, section_label, text_at, Ink};
@@ -23,7 +22,6 @@ use tiny_skia::PixmapMut;
 const H: Hub = Hub::DEFAULT;
 const CAPTION: f32 = Typography::DEFAULT.caption_size as f32;
 const BODY: f32 = Typography::DEFAULT.body_size as f32;
-/// The query and placeholder: a step above body text, as in the draft.
 /// Room between an icon and its text, and around small parts.
 const GAP: i32 = niwoe_tokens::Spacing::DEFAULT.md;
 const SMALL_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.xs;
@@ -40,6 +38,8 @@ pub(crate) struct HubInput<'a> {
     pub hovered: Option<usize>,
     /// Searching or t!("All apps"): the result list is shown.
     pub searching: bool,
+    /// The search alone in the middle of the screen.
+    pub central: bool,
     pub query: &'a str,
     pub results: &'a [ResultRow],
     /// The shortcuts the results point at, for their caps.
@@ -291,14 +291,16 @@ pub(crate) fn draw_hub(
 
 fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, ink: &Ink) {
     // Esc leaves a listing for the Hub at rest, with or without a query.
-    let hint = if input.searching {
+    let hint = if input.central {
+        t!("Esc closes")
+    } else if input.searching {
         t!("Esc back")
     } else {
         t!("Super + Space")
     };
     let placeholder = if input.clipboard.is_some() {
         t!("Search what you copied")
-    } else if input.searching {
+    } else if input.searching && !input.central {
         t!("All apps")
     } else {
         t!("Search apps, windows and settings")

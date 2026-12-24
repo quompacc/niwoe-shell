@@ -303,7 +303,10 @@ pub(crate) fn group(bind: &Bind) -> Group {
             ("niwoe-ctl", Some("window")) => Group::Windows,
             (
                 "niwoe-ctl",
-                Some("hub" | "clipboard" | "quick-settings" | "settings" | "notifications"),
+                Some(
+                    "hub" | "search" | "clipboard" | "quick-settings" | "settings"
+                    | "notifications",
+                ),
             ) => Group::HubAndBar,
             (p, _) if p.starts_with("niwoe-") || SYSTEM_TOOLS.contains(&p) => Group::System,
             _ => Group::Programs,
@@ -370,6 +373,7 @@ fn describe_spawn(bind: &Bind) -> String {
     if program(bind) == "niwoe-ctl" && bind.action == "spawn" {
         let title = match args.get(1..).unwrap_or_default() {
             ["hub", ..] => Some(t!("Open or close the Hub")),
+            ["search", ..] => Some(t!("Open or close the search")),
             ["quick-settings", ..] => Some(t!("Open or close the status menu")),
             ["settings", ..] => Some(t!("Open settings")),
             ["window", ..] => Some(t!("Minimize window (compact layout)")),

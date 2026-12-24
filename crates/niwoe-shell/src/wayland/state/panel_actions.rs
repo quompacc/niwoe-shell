@@ -29,12 +29,11 @@ impl NiwoeShell {
                 .as_ref()
                 .is_none_or(|output| *output == screen.output)
         };
-        let hub = self.hub_visible() && here(&s.launcher.output);
+        let hub = self.hub_visible() && !self.hub.central && here(&s.launcher.output);
         let shared = here(&s.network.output);
         let menu = shared && self.shared_popup.is_network();
         crate::panel_view::OpenButtons {
             hub,
-            search: hub && self.launcher.hub_search_active,
             clock: self.calendar.open && here(&s.calendar.output),
             status: (menu && !self.bar.session_menu)
                 || (shared && self.shared_popup.is_audio()),
@@ -67,13 +66,6 @@ impl NiwoeShell {
             ClickAction::Task(index) => self.click_task(qh, index),
             ClickAction::LaunchPinnedApp(idx) => self.launch_or_focus_pinned_app(qh, idx),
             ClickAction::ToggleLauncher => self.toggle_launcher_from_panel(qh),
-            ClickAction::OpenHubSearch => {
-                if !self.launcher.state.open {
-                    self.toggle_launcher();
-                }
-                self.launcher.hub_search_active = true;
-                self.draw_panel_and_launcher(qh);
-            }
             ClickAction::ToggleWorkspacePopup => {
                 self.toggle_workspace_popup(CommitReason::Input);
                 let open = self.workspace_popup.open;
@@ -313,7 +305,6 @@ impl NiwoeShell {
             ClickAction::Task(_) => {}
             ClickAction::SwitchWorkspace(_) => {}
             ClickAction::ToggleLauncher => {}
-            ClickAction::OpenHubSearch => {}
             ClickAction::ToggleWorkspacePopup => {}
             ClickAction::ToggleNetworkPopup => {}
             ClickAction::ToggleSessionMenu => {}
@@ -462,7 +453,7 @@ fn click_keeps(action: &ClickAction, popup: BarPopup) -> bool {
 fn opens_the_hub(action: &ClickAction) -> bool {
     matches!(
         action,
-        ClickAction::ToggleLauncher | ClickAction::OpenHubSearch | ClickAction::ToggleSettings
+        ClickAction::ToggleLauncher | ClickAction::ToggleSettings
     )
 }
 

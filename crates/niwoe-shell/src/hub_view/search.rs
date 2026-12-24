@@ -154,6 +154,9 @@ pub(super) fn draw_results(
     input: &HubInput<'_>,
     ink: &Ink,
 ) {
+    if input.central && input.query.is_empty() {
+        return; // Only its field, until something is typed.
+    }
     let selected = input.selected.unwrap_or(0);
     let area = list_area(width, height);
     if input.results.is_empty() {

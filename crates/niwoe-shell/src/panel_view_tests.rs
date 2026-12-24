@@ -14,8 +14,6 @@ fn panel_chip_style_returns_correct_size() {
 #[test]
 fn tray_chip_widths_match() {
     assert_eq!(SNI_W, TRAY_W);
-    assert_eq!(SCREENSHOT_W, PanelTokens::DEFAULT.control_width as i32);
-    const { assert!(TRAY_W < SCREENSHOT_W) };
 }
 
 #[test]
@@ -137,7 +135,6 @@ fn layout_panel(
             window_counts: counts,
             clock: "19:18  Mi. 23. Sep.",
             icon_cache: &icons,
-            screenshot_icon: None,
             modules,
             unread: 0,
             dnd: false,
@@ -218,7 +215,6 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
             window_counts: &counts,
             clock: "18:33  Fr. 18. Dez.",
             icon_cache: &icon_cache,
-            screenshot_icon: None,
             modules: &DEFAULT_MODULES,
             unread: 3,
             dnd: false,
@@ -382,43 +378,13 @@ fn the_title_of_the_active_window_fits_its_island() {
 }
 
 #[test]
-fn modules_keep_their_order() {
+fn the_status_button_goes_with_its_module_and_the_clock_stays_centred() {
     for width in [1366, 1920] {
-        for modules in [
-            vec![],
-            vec![PanelModule::Status, PanelModule::Search],
-            vec![PanelModule::Search, PanelModule::Status],
-            vec![PanelModule::Search, PanelModule::Screenshot],
-            vec![PanelModule::Screenshot, PanelModule::Search],
-        ] {
-            let (zones, _) = layout_panel(
-                width,
-                1,
-                9,
-                &NO_WINDOWS,
-                &[],
-                &modules,
-                &Theme::TOKYO_NIGHT_METRO,
-            );
-            let id = |module: &PanelModule| match module {
-                PanelModule::Search => "panel-search",
-                PanelModule::Screenshot => "panel-screenshot",
-                PanelModule::Status => "panel-status",
-                PanelModule::Tray => unreachable!(),
-            };
-            let xs: Vec<i32> = modules.iter().map(|m| zone(&zones, id(m)).rect.x).collect();
-            assert!(xs.windows(2).all(|pair| pair[0] < pair[1]), "{modules:?}");
-            assert_eq!(
-                zones
-                    .iter()
-                    .any(|z| z.id.as_deref() == Some("panel-status")),
-                modules.contains(&PanelModule::Status)
-            );
-            if modules.len() == 2 && !modules.contains(&PanelModule::Status) {
-                let first = zone(&zones, "panel-search").rect.x;
-                let second = zone(&zones, "panel-screenshot").rect.x;
-                assert_eq!(first < second, modules[0] == PanelModule::Search);
-            }
+        for modules in [vec![], vec![PanelModule::Status]] {
+            let theme = &Theme::TOKYO_NIGHT_METRO;
+            let (zones, _) = layout_panel(width, 1, 9, &NO_WINDOWS, &[], &modules, theme);
+            let status = |z: &ClickZone| z.id.as_deref() == Some("panel-status");
+            assert_eq!(zones.iter().any(status), !modules.is_empty());
             let clock = zone(&zones, "panel-clock");
             assert!((clock.rect.x * 2 + clock.rect.w - width as i32).abs() <= 1);
         }
@@ -518,7 +484,6 @@ pub(super) fn render_bar(
             window_counts: &NO_WINDOWS,
             clock: "18:33  Fr. 18. Dez.",
             icon_cache: &icon_cache,
-            screenshot_icon: None,
             modules: &DEFAULT_MODULES,
             unread: 0,
             dnd: false,
@@ -540,7 +505,6 @@ fn every_bar_button_shows_hover_press_and_open_alike() {
     let (press, ..) = render_buttons(OpenButtons::default(), WidgetState::Pressed);
     let all_open = OpenButtons {
         hub: true,
-        search: true,
         clock: true,
         status: true,
         bell: true,

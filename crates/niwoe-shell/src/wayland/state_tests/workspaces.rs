@@ -44,7 +44,6 @@ fn bar_buttons_that_open_the_hub_only_close_it() {
     use crate::ClickAction;
     for action in [
         ClickAction::ToggleLauncher,
-        ClickAction::OpenHubSearch,
         ClickAction::ToggleSettings,
     ] {
         assert!(opens_the_hub(&action), "{action:?}");

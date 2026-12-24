@@ -26,6 +26,7 @@ const USAGE_DE: &str = "\
 Aufruf: niwoe-ctl BEFEHL
 
   hub toggle               Hub öffnen oder schließen
+  search toggle            Suche in der Bildschirmmitte öffnen oder schließen
   clipboard toggle         Verlauf der Zwischenablage öffnen oder schließen
   quick-settings toggle    Schnelleinstellungen öffnen oder schließen
   settings open            Einstellungen öffnen
@@ -45,6 +46,7 @@ const USAGE_EN: &str = "\
 Usage: niwoe-ctl COMMAND
 
   hub toggle               open or close the Hub
+  search toggle            open or close the search in the middle of the screen
   clipboard toggle         open or close the clipboard history
   quick-settings toggle    open or close the quick settings
   settings open            open the settings
@@ -63,6 +65,8 @@ Usage: niwoe-ctl COMMAND
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     HubToggle,
+    /// The search in the middle of the screen.
+    SearchToggle,
     ClipboardToggle,
     QuickSettingsToggle,
     SettingsOpen,
@@ -98,6 +102,7 @@ impl Command {
         let words: Vec<&str> = words.into_iter().collect();
         let command = match words.as_slice() {
             ["hub", "toggle"] => Self::HubToggle,
+            ["search", "toggle"] => Self::SearchToggle,
             ["clipboard", "toggle"] => Self::ClipboardToggle,
             ["quick-settings", "toggle"] => Self::QuickSettingsToggle,
             ["settings", "open"] => Self::SettingsOpen,
@@ -133,6 +138,7 @@ impl Command {
     pub fn line(&self) -> String {
         match self {
             Self::HubToggle => "hub toggle".into(),
+            Self::SearchToggle => "search toggle".into(),
             Self::ClipboardToggle => "clipboard toggle".into(),
             Self::QuickSettingsToggle => "quick-settings toggle".into(),
             Self::SettingsOpen => "settings open".into(),

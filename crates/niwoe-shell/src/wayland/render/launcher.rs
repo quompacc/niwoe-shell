@@ -7,6 +7,8 @@ impl NiwoeShell {
         let (width, height) = self.launcher_fitted_size();
         if self.control_center_visible() {
             niwoe_tokens::ControlCenter::DEFAULT.canvas_size(width, height)
+        } else if self.hub.central {
+            (width, height)
         } else if crate::bar_place::compact() {
             niwoe_tokens::StartMenu::DEFAULT.canvas_size(width, height)
         } else {
@@ -21,6 +23,12 @@ impl NiwoeShell {
             crate::bar_place::settings_rect(
                 self.surfaces.launcher.width,
                 self.surfaces.launcher.height,
+            )
+        } else if self.hub.central {
+            niwoe_tokens::Hub::DEFAULT.central_rect(
+                self.surfaces.launcher.width,
+                self.surfaces.launcher.height,
+                !self.launcher.search_query.is_empty(),
             )
         } else {
             crate::bar_place::hub_rect(
@@ -228,6 +236,7 @@ impl NiwoeShell {
                 selected: self.hub.selected,
                 hovered: self.launcher.hub_hovered,
                 searching: self.hub_listing(),
+                central: self.hub.central,
                 query: &self.launcher.search_query,
                 results: hub_results,
                 shortcuts: self.settings.shortcuts.shown(),

@@ -43,7 +43,6 @@ pub enum ClickAction {
     Task(usize),
     LaunchPinnedApp(usize),
     ToggleLauncher,
-    OpenHubSearch,
     ToggleWorkspacePopup,
     ToggleNetworkPopup,
     /// The session button: the same menu as the status button, lit on the

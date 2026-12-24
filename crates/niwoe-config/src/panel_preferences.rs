@@ -11,8 +11,6 @@ use std::{
 #[serde(rename_all = "kebab-case")]
 pub enum PanelModule {
     Tray,
-    Screenshot,
-    Search,
     Status,
 }
 
@@ -21,7 +19,21 @@ pub enum PanelModule {
 pub struct PanelPreferences {
     pub schema_version: u32,
     pub revision: u64,
+    #[serde(deserialize_with = "modules")]
     pub modules: Vec<PanelModule>,
+}
+
+/// Parts the bar had until 0.14: the search has its own window, and the
+/// screenshot is in the side panel. A saved bar that names them stays valid.
+const FORMER_MODULES: [&str; 2] = ["screenshot", "search"];
+
+fn modules<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Vec<PanelModule>, D::Error> {
+    use serde::de::IntoDeserializer;
+    Vec::<String>::deserialize(from)?
+        .iter()
+        .filter(|name| !FORMER_MODULES.contains(&name.as_str()))
+        .map(|name| PanelModule::deserialize(name.as_str().into_deserializer()))
+        .collect()
 }
 
 impl Default for PanelPreferences {
@@ -29,8 +41,7 @@ impl Default for PanelPreferences {
         Self {
             schema_version: 1,
             revision: 0,
-            // The approved bar: status-notifier items and the status
-            // button; screenshot and search can be added.
+            // Status-notifier items and the status button.
             modules: vec![PanelModule::Tray, PanelModule::Status],
         }
     }
@@ -123,6 +134,20 @@ impl PanelPreferences {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_saved_bar_with_the_former_search_and_camera_stays_valid() {
+        let read = |modules: &str| {
+            toml::from_str::<PanelPreferences>(&format!(
+                "schema_version = 1\nrevision = 4\nmodules = {modules}"
+            ))
+        };
+        let saved = read(r#"["screenshot", "search", "tray", "status"]"#).unwrap();
+        assert_eq!(saved.modules, [PanelModule::Tray, PanelModule::Status]);
+        saved.validate().unwrap();
+        assert!(read(r#"["something"]"#).is_err());
+    }
+
     #[test]
     fn panel_save_conflict_and_invalid_data_preserve_previous_document() {
         let directory = std::env::temp_dir().join(format!(
@@ -137,7 +162,7 @@ mod tests {
         let path = directory.join("panel.toml");
         let next = PanelPreferences {
             revision: 1,
-            modules: vec![PanelModule::Status, PanelModule::Search],
+            modules: vec![PanelModule::Status, PanelModule::Tray],
             ..Default::default()
         };
         next.save(&path, 0).unwrap();
@@ -146,7 +171,7 @@ mod tests {
         assert!(next.save(&path, 0).is_err());
         let mut bad = next.clone();
         bad.revision = 2;
-        bad.modules.push(PanelModule::Search);
+        bad.modules.push(PanelModule::Tray);
         assert!(bad.save(&path, 1).is_err());
         assert_eq!(fs::read(&path).unwrap(), bytes);
         fs::write(&path, "unknown=true").unwrap();

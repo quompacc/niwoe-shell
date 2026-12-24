@@ -1,5 +1,4 @@
 use niwoe_config::ThemeSurface;
-use niwoe_i18n::t;
 use niwoe_tokens::{Brand, BrandColors, Interaction, Panel as PanelTokens, Typography};
 use niwoe_ui::{
     compute_layout,
@@ -27,7 +26,6 @@ use crate::{
 const CHIP_H: i32 = PanelTokens::DEFAULT.control_height as i32;
 const TRAY_W: i32 = PanelTokens::DEFAULT.control_width as i32 * 4 / 5;
 const SNI_W: i32 = TRAY_W;
-const SCREENSHOT_W: i32 = PanelTokens::DEFAULT.control_width as i32;
 const WS_W: i32 = PanelTokens::DEFAULT.workspace_overflow_width as i32;
 const STATUS_ICON_SIZE: u32 = PanelTokens::DEFAULT.status_icon_size as u32;
 const PANEL_H: i32 = PANEL_HEIGHT as i32;
@@ -87,7 +85,6 @@ fn action_for_id_as_click(id: &str) -> Option<ClickAction> {
     }
     match id {
         "panel-launcher" | "panel-more" => Some(ClickAction::ToggleLauncher),
-        "panel-search" => Some(ClickAction::OpenHubSearch),
         "panel-status" => Some(ClickAction::ToggleNetworkPopup),
         "panel-session" => Some(ClickAction::ToggleSessionMenu),
         "panel-bell" => Some(ClickAction::ToggleNotificationHistory),
@@ -148,7 +145,6 @@ pub(crate) struct PanelInputs<'a> {
     pub window_counts: &'a [u16; niwoe_config::MAX_WORKSPACES],
     pub clock: &'a str,
     pub icon_cache: &'a IconCache,
-    pub screenshot_icon: Option<Pixmap>,
     pub modules: &'a [niwoe_config::panel_preferences::PanelModule],
     /// The bell: unread entries and "Nicht stören".
     pub unread: usize,
@@ -165,8 +161,6 @@ pub(crate) struct PanelInputs<'a> {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct OpenButtons {
     pub hub: bool,
-    /// The Hub is searching: the search button, when the bar shows one.
-    pub search: bool,
     pub clock: bool,
     pub status: bool,
     pub bell: bool,

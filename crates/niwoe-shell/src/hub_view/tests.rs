@@ -228,6 +228,7 @@ fn hub_draws_rest_and_search() {
             selected: searching.then_some(0),
             hovered: None,
             searching,
+            central: false,
             query: if searching { "te" } else { "" },
             results: &results,
             shortcuts: &[],
@@ -302,6 +303,7 @@ fn hub_draws_shortcut_results_and_links() {
                 selected,
                 hovered: None,
                 searching,
+                central: false,
                 query: if searching { "fenster" } else { "" },
                 results: &results,
                 shortcuts: &shortcuts,
@@ -359,6 +361,7 @@ fn hub_draws_the_store_card_in_every_state() {
                     selected,
                     hovered,
                     searching: false,
+                    central: false,
                     query: "",
                     results: &[],
                     shortcuts: &[],
@@ -412,6 +415,7 @@ fn hub_draws_the_clipboard_history() {
     ] {
         let results = history.rows(query, on);
         let input = HubInput {
+            central: false,
             pinned: &[],
             windows: &[],
             focused_window: None,

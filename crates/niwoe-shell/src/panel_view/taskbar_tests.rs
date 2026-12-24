@@ -83,7 +83,6 @@ fn draw_with(
                 window_counts: &counts,
                 clock: "18:33  Mi. 23. Dez.",
                 icon_cache: &icons,
-                screenshot_icon: None,
                 modules: &DEFAULT_MODULES,
                 unread: 3,
                 dnd: false,
