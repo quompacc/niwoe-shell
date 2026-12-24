@@ -429,6 +429,13 @@ GRUB (`system/grub/`):
   der Eintrag aus dem Menü gewählt wird.
 - Kein Moduswechsel: `GRUB_TERMINAL_OUTPUT=console` (GRUB setzt keinen
   eigenen Grafikmodus), `GRUB_GFXPAYLOAD_LINUX=keep`.
+  Der Modus der Firmware kann grob sein (24.12.2026, Rechner des Nutzers mit
+  NVIDIA: Startbild und Passwortfrage grob, weil der Treiber erst danach
+  lädt). `gfxpayload` ändert daran unter UEFI mit GRUB 2.12 nichts (in der VM
+  geprüft: 640×480 blieb). Es hilft `video=efifb:BREITExHÖHE`: der Kernel
+  stellt den Modus selbst ein, bevor das erste Bild kommt; unbekannte Modi
+  lassen alles, wie es ist. niwoe-os trägt die Auflösung bei der Installation
+  und beim Klonen ein. Auf der echten Hardware gesehen: 3840×2160.
 - Kernel-Befehlszeile mit Begründung je Option in `niwoe.cfg`: `quiet
   loglevel=3 splash rd.udev.log_level=3 udev.log_level=3
   vt.global_cursor_default=0` und `vt.default_red/grn/blu`, das die
