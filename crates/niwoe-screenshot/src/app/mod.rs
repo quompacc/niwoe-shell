@@ -168,6 +168,8 @@ pub struct App {
     /// The keyboard was given to the tool; losing it again (a lock took
     /// it) closes the tool.
     pub had_keyboard: bool,
+    /// It left a surface of the tool and has not come to another one yet.
+    pub keyboard_lost: bool,
     pub ink: Ink,
     pub light: bool,
     pub style: niwoe_scene::Style,

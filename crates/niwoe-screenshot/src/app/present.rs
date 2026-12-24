@@ -93,8 +93,11 @@ impl App {
         self.screen_label.clear();
         let _ = write!(
             self.screen_label,
-            "Bildschirm {} · {} × {}",
-            screen.connector, screen.logical.w, screen.logical.h
+            "{} {} · {} × {}",
+            niwoe_i18n::t!("Screen"),
+            screen.connector,
+            screen.logical.w,
+            screen.logical.h
         );
         let previous = self.active;
         self.active = index;
@@ -105,6 +108,21 @@ impl App {
                 s.needs_render = true;
             }
         }
+    }
+
+    /// Whether a window is open on the workspace that screen `index` shows.
+    pub fn has_windows(&self, index: usize) -> bool {
+        self.screens.get(index).is_some_and(|screen| {
+            self.niri.workspaces.iter().any(|ws| {
+                ws.is_active
+                    && ws.output.as_deref() == Some(screen.connector.as_str())
+                    && self
+                        .niri
+                        .windows
+                        .iter()
+                        .any(|w| w.workspace_id == Some(ws.id))
+            })
+        })
     }
 
     /// niri's windows, the tiled ones of screen `index` placed with the

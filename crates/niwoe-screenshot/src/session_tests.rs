@@ -97,3 +97,14 @@ fn arrows_work_on_the_area_only() {
     assert_eq!(s.chosen_rect(), Some(Rect::new(0, 0, 1920, 1080)));
     assert_eq!(s.key(Key::Enter), Action::Shoot);
 }
+
+#[test]
+fn the_switches_work_without_their_letters() {
+    let mut s = session();
+    assert_eq!(s.toggle_pointer(), Action::Redraw);
+    assert!(s.pointer);
+    assert_eq!(s.toggle_audio(), Action::None);
+    s.set_kind(Kind::Video);
+    assert_eq!(s.toggle_audio(), Action::Redraw);
+    assert!(s.audio);
+}

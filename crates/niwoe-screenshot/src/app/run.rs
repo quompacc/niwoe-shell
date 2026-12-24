@@ -52,6 +52,7 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
         xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
         xkb_state: None,
         had_keyboard: false,
+        keyboard_lost: false,
         ink: Ink::new(&style),
         light: style.light,
         style,
@@ -131,6 +132,16 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
         queue
             .blocking_dispatch(&mut app)
             .map_err(|e| e.to_string())?;
+        if app.keyboard_lost {
+            // Between two screens the tool gets it back at once. If not, a
+            // lock (or another exclusive overlay) took it: the frozen
+            // picture must not wait behind a lock.
+            queue.roundtrip(&mut app).map_err(|e| e.to_string())?;
+            if std::mem::take(&mut app.keyboard_lost) && !app.finished {
+                tracing::info!("keyboard taken away; the tool closes");
+                app.cancel();
+            }
+        }
     }
 }
 

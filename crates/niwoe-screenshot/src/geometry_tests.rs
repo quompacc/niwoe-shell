@@ -84,3 +84,18 @@ fn rectangles_scale_to_physical_pixels() {
         .intersect(Rect::new(6, 6, 2, 2))
         .is_empty());
 }
+
+#[test]
+fn a_press_on_another_screen_starts_a_new_area_even_in_the_middle() {
+    let mut a = Area::new(1000, 800);
+    let first = a.selection;
+    a.begin(500.0, 400.0);
+    assert!(a.motion(700.0, 500.0));
+    a.release();
+    assert_eq!(a.selection, Rect::new(500, 400, 200, 100));
+    // A mere click gives the screen its usual first selection.
+    let mut b = Area::new(1000, 800);
+    b.begin(500.0, 400.0);
+    b.release();
+    assert_eq!(b.selection, first);
+}

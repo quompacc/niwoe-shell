@@ -213,10 +213,16 @@ impl Area {
                 from: p,
                 start: self.selection,
             },
-            Grip::New => {
-                self.before = self.selection;
-                Drag::New { anchor: p }
-            }
+            Grip::New => return self.begin(x, y),
+        });
+    }
+
+    /// Start a new selection at `(x, y)`, whatever lies there: a press on a
+    /// screen that shows no selection yet.
+    pub fn begin(&mut self, x: f64, y: f64) {
+        self.before = self.selection;
+        self.drag = Some(Drag::New {
+            anchor: point(x, y),
         });
     }
 

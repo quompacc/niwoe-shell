@@ -33,15 +33,14 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for App {
                     state.xkb_state = Some(xkb::State::new(&keymap));
                 }
             }
-            wl_keyboard::Event::Enter { .. } => state.had_keyboard = true,
+            wl_keyboard::Event::Enter { .. } => {
+                state.had_keyboard = true;
+                state.keyboard_lost = false;
+            }
             wl_keyboard::Event::Leave { .. } => {
-                // The tool holds the keyboard exclusively; only a lock (or
-                // another exclusive overlay) takes it away. The frozen
-                // picture must not wait behind a lock.
-                if state.had_keyboard && !state.finished {
-                    tracing::info!("keyboard taken away; the tool closes");
-                    state.cancel();
-                }
+                // It goes to the tool's surface on another screen, or a lock
+                // took it: `run` waits for the answer.
+                state.keyboard_lost = state.had_keyboard && !state.finished;
             }
             wl_keyboard::Event::Modifiers {
                 mods_depressed,
@@ -146,8 +145,8 @@ impl App {
         let action = match b {
             Button::Target(t) => session.set_target(t),
             Button::Kind(k) => session.set_kind(k),
-            Button::Pointer => session.key(Key::Char('z')),
-            Button::Sound => session.key(Key::Char('t')),
+            Button::Pointer => session.toggle_pointer(),
+            Button::Sound => session.toggle_audio(),
             Button::Shutter => session.key(Key::Enter),
             Button::Cancel => Action::Cancel,
         };
@@ -159,7 +158,15 @@ impl App {
             return self.cancel();
         }
         if screen != self.active {
+            // The screen shows its bar and choice now. An area starts right
+            // here; a screen or window is seen first, then taken.
             self.activate(screen);
+            if let Some(session) = self.session.as_mut() {
+                if self.active == screen && session.target == Target::Area {
+                    session.area.begin(x, y);
+                    self.pointer.dragging = true;
+                }
+            }
             return;
         }
         if let Some(b) = self.bar.as_ref().and_then(|bar| bar.hit(x, y)) {
@@ -196,9 +203,18 @@ impl App {
             self.set_shape(Shape::Crosshair);
             return self.magnify_at(screen, x, y);
         }
+        if screen != self.active && !self.pointer.dragging {
+            match self.session.as_ref().map(|s| s.target) {
+                // The choice follows the pointer to the other screen.
+                Some(Target::Screen) => self.activate(screen),
+                Some(Target::Window) if self.has_windows(screen) => self.activate(screen),
+                // A press starts an area there.
+                Some(Target::Area) => return self.set_shape(Shape::Crosshair),
+                _ => {}
+            }
+        }
         if screen != self.active {
-            self.set_shape(Shape::Default);
-            return;
+            return self.set_shape(Shape::Default);
         }
         let hover = self.bar.as_ref().and_then(|bar| bar.hit(x, y));
         if hover != self.hover {
@@ -288,8 +304,14 @@ impl Dispatch<wl_pointer::WlPointer, ()> for App {
                     .iter()
                     .position(|s| s.surface.as_ref() == Some(&surface));
                 state.pointer.at = screen.map(|i| (i, surface_x, surface_y));
+                // The tool opens on the screen with the focus; only a moved
+                // pointer takes it elsewhere.
                 if let Some(i) = screen {
-                    state.motion(i, surface_x, surface_y);
+                    if i == state.active {
+                        state.motion(i, surface_x, surface_y);
+                    } else {
+                        state.set_shape(Shape::Crosshair);
+                    }
                 }
             }
             wl_pointer::Event::Leave { .. } => state.pointer.at = None,

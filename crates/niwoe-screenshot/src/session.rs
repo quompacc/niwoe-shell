@@ -168,6 +168,20 @@ impl Session {
         Action::Redraw
     }
 
+    pub fn toggle_pointer(&mut self) -> Action {
+        self.pointer = !self.pointer;
+        Action::Redraw
+    }
+
+    /// The sound belongs to a video only.
+    pub fn toggle_audio(&mut self) -> Action {
+        if self.kind != Kind::Video {
+            return Action::None;
+        }
+        self.audio = !self.audio;
+        Action::Redraw
+    }
+
     /// What will be in the picture, in logical pixels of the screen.
     pub fn chosen_rect(&self) -> Option<Rect> {
         let rect = match self.target {
@@ -195,14 +209,8 @@ impl Session {
                 Kind::Photo => Kind::Video,
                 Kind::Video => Kind::Photo,
             }),
-            Key::Char(_) if is(t!("P##key")) => {
-                self.pointer = !self.pointer;
-                Action::Redraw
-            }
-            Key::Char(_) if is(t!("O##key")) && self.kind == Kind::Video => {
-                self.audio = !self.audio;
-                Action::Redraw
-            }
+            Key::Char(_) if is(t!("P##key")) => self.toggle_pointer(),
+            Key::Char(_) if is(t!("O##key")) => self.toggle_audio(),
             Key::Tab { back } if self.target == Target::Window => {
                 self.windows.step(!back);
                 Action::Redraw
