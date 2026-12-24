@@ -72,7 +72,7 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
   nach dem Minutenwechsel zeigt die Uhr noch die alte Minute, mit der Shell vor
   dieser Änderung genauso. Auf echter Hardware prüfen: Springt die Uhr pünktlich um?
 
-- [x] **Lautstärkeanzeige** (Nutzer, 24.12.2026; nicht veröffentlicht): Kommt
+- [x] **Lautstärkeanzeige** (Nutzer, 24.12.2026; in 0.17.1): Kommt
   unten in der Mitte bei jeder Änderung, auch vom Kopfhörer oder aus einem
   Programm: Symbol, Ausgabe, Regler (ziehbar), Prozent oder „Stumm“
   (`volume_osd.rs`, Maße in `niwoe-tokens/osd.rs`). Sie bleibt weg, wo die
@@ -81,8 +81,8 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
   Lautstärketasten schlossen die offene Seitenleiste. In der Test-VM gesehen:
   Tasten, Änderung aus dem Terminal, Stumm, Ziehen, beide Aufbauten. **Nicht
   geprüft:** ein echter Kopfhörer.
-- [x] **Startmenü** zeigt den vollen Namen statt des Anmeldenamens (nicht
-  veröffentlicht; war bei der Seite „Benutzer“ übersehen).
+- [x] **Startmenü** zeigt den vollen Namen statt des Anmeldenamens (in
+  0.17.1; war bei der Seite „Benutzer“ übersehen).
 - [ ] **Programme als Arbeitsflächen** (Idee des Nutzers, 24.12.2026, für
   später): Die Symbole unten sehen zu sehr nach Windows aus. Jedes Programm der
   Leiste bekommt seine eigene Arbeitsfläche; feste für Terminal, Chromium,
