@@ -10,7 +10,7 @@
 # name this version: xbps takes a package from the first repository that has
 # it, which is Void's, so nothing else brings an update of ours.
 pkgname=niwoe-desktop
-version=0.13.0
+version=0.14.0
 revision=1
 build_style=meta
 depends="

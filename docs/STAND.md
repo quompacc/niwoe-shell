@@ -6,8 +6,8 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 ## Medienspieler (23.12.2026)
 
 Neues Programm und Paket `niwoe-player`: mpv mit eigener Oberfläche, Vorgabe für
-Filme und Musik ([medienspieler.md](medienspieler.md)). **Noch nicht
-veröffentlicht.** Danach: Musiksammlung.
+Filme und Musik ([medienspieler.md](medienspieler.md)). **In 0.14.0.** Auf echter
+Hardware noch nicht geprüft; der Nutzer sieht ihn sich an, danach: Musiksammlung.
 
 ## Bildvorschau (23.12.2026)
 
