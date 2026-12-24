@@ -18,11 +18,18 @@ Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
 - [x] **Karte zeigt das Gerät:** Die Kachel nennt das verbundene Gerät und folgt
   BlueZ-Ereignissen (`bluetooth_watch.rs`). Das Zuhören ist am echten Bus
   geprüft, der Name nur im Test.
-- [ ] **Seitenleiste** (Entwurf, wartet auf den Nutzer:
-  https://claude.ai/artifact/AkuE5eR6LP8bsqeg4d7ZXv): Die Karte (Netz, Ton, Bluetooth) wird zu einer kleinen
-  Ausgabe des Hubs, über die ganze Höhe des Bildschirms. Die Mitteilungen
-  kommen mit hinein, damit die Leiste aufgeräumter wird. Dazu Schnellzugriffe
-  wie helles/dunkles Design.
+- [ ] **Seitenleiste** (Entwurf vom Nutzer angenommen, 24.12.2026:
+  https://claude.ai/artifact/AkuE5eR6LP8bsqeg4d7ZXv): kleine Ausgabe des Hubs
+  über die ganze Höhe, mit Mitteilungen, Bildschirmfoto und Schnellzugriffen
+  wie hell/dunkel; Netz, Ton und Glocke werden ein Knopf. Bedingungen des
+  Nutzers: **gleiches Glas und gleiche Unschärfe wie der Rest**, beim Ton eine
+  **Auswahlliste für die Tonausgabe**.
+- [ ] **Suche raus aus der Leiste** (Tray-Bereich). Stattdessen im Hub oder wie
+  bei Apple in der Mitte des Bildschirms, per Tastenkürzel.
+- [ ] **Passwortfenster (polkit)** folgt dem Stil nicht: kein Glas, keine
+  Unschärfe.
+- [ ] **Bildschirmfoto über zwei Bildschirme:** Der Bereich lässt sich nur auf
+  dem Bildschirm wählen, auf dem man startet; der zweite ist nicht erreichbar.
 - [x] **Uhr in der Leiste (Kompakt):** Datum und Uhrzeit stehen nebeneinander,
   die Uhrzeit mit 17 px. Nur als Bild gesehen.
 
