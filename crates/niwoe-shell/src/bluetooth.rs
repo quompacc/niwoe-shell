@@ -11,6 +11,8 @@
 use std::process::Command;
 use std::time::Duration;
 
+use niwoe_i18n::t;
+
 /// bluetoothctl reads answer at once unless bluetoothd is wedged.
 const READ_TIMEOUT: Duration = Duration::from_secs(3);
 /// Pairing waits for the remote device; give it the usual pairing window.
@@ -39,6 +41,20 @@ pub struct BluetoothSnapshot {
 }
 
 impl BluetoothSnapshot {
+    /// What the status tile says: the connected device, or how many.
+    pub(crate) fn tile_detail(&self) -> String {
+        if !self.powered {
+            return t!("Off").to_string();
+        }
+        let connected: Vec<_> = self.devices.iter().filter(|d| d.connected).collect();
+        match connected[..] {
+            [] => t!("On##tile").to_string(),
+            [device] if device.name.is_empty() => device.address.clone(),
+            [device] => device.name.clone(),
+            _ => t!("{count} devices", count = connected.len()),
+        }
+    }
+
     /// Poll the current state. Best-effort and read-only; returns an
     /// adapter-absent snapshot if bluetoothctl is missing or errors.
     pub fn poll() -> Self {
@@ -163,6 +179,12 @@ pub(crate) fn power_args(on: bool) -> Vec<String> {
     ]
 }
 
+/// `bluetoothctl pairable on|off` argv.
+fn pairable_args(on: bool) -> Vec<String> {
+    let word = if on { "on" } else { "off" };
+    vec!["pairable".to_string(), word.to_string()]
+}
+
 /// `bluetoothctl --timeout <secs> scan on` argv. A plain one-shot `scan on`
 /// does NOT persist discovery — bluetoothctl ties the scan to its D-Bus
 /// connection, which ends when the process exits. `--timeout` keeps the
@@ -207,6 +229,10 @@ pub fn start_scan() {
 /// Pair (then trust + connect) a device by address. Pairing is a remote
 /// handshake that can block for seconds, so this runs off-thread and chains the
 /// steps; failures are logged no-ops.
+///
+/// The adapter has to be `pairable` meanwhile: else the kernel turns every
+/// pairing into one without bonding, also our own, and its key is lost with
+/// the connection. Afterwards it is as it was, so nobody pairs from outside.
 pub fn pair_device(addr: &str) {
     if !is_valid_address(addr) {
         tracing::warn!("bluetooth: ignoring pair request for a malformed address");
@@ -214,11 +240,53 @@ pub fn pair_device(addr: &str) {
     }
     let addr = addr.to_string();
     std::thread::spawn(move || {
-        for verb in ["pair", "trust", "connect"] {
+        let closed = run_bluetoothctl(&["show"])
+            .is_some_and(|show| read_show_flag(&show, "Pairable:") == Some(false));
+        if closed {
+            run_bluetoothctl_blocking(&pairable_args(true));
+        }
+        run_bluetoothctl_blocking(&device_args("pair", &addr));
+        if closed {
+            run_bluetoothctl_blocking(&pairable_args(false));
+        }
+        for verb in ["trust", "connect"] {
             run_bluetoothctl_blocking(&device_args(verb, &addr));
         }
         action_done();
     });
+}
+
+/// Try once to reach the headphones or speakers paired before, unless some
+/// are connected. They call the computer themselves only when they are
+/// switched on after it. Blocking: for a worker.
+pub(crate) fn reconnect_audio() {
+    let list = |filter: &str| {
+        run_bluetoothctl(&["devices", filter])
+            .map(|list| parse_device_addresses(&list))
+            .unwrap_or_default()
+    };
+    let audio = |addr: &String| {
+        is_valid_address(addr)
+            && run_bluetoothctl(&["info", addr]).is_some_and(|info| wants_reconnect(&info))
+    };
+    if list("Connected").iter().any(audio) {
+        return;
+    }
+    for addr in list("Bonded").iter().filter(|addr| audio(addr)) {
+        run_bluetoothctl_blocking(&device_args("connect", addr));
+        if list("Connected").contains(addr) {
+            return;
+        }
+    }
+}
+
+/// A trusted audio device in `bluetoothctl info`.
+fn wants_reconnect(info: &str) -> bool {
+    let icon = info
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Icon:"));
+    read_show_flag(info, "Trusted:") == Some(true)
+        && icon.is_some_and(|icon| icon.trim().starts_with("audio-"))
 }
 
 /// Connect an already-paired device by address. Off-thread.
@@ -240,9 +308,14 @@ fn run_bluetoothctl(args: &[&str]) -> Option<String> {
     String::from_utf8(output.stdout).ok()
 }
 
-/// Set when a background bluetoothctl action finished, so the page can
-/// read the real state instead of its optimistic guess.
+/// Set when a background bluetoothctl action finished or BlueZ reported a
+/// change, so what is on screen reads the real state.
 static ACTION_DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// BlueZ reported a change (`bluetooth_watch`).
+pub(crate) fn changed() {
+    action_done();
+}
 
 fn action_done() {
     ACTION_DONE.store(true, std::sync::atomic::Ordering::Release);
@@ -363,7 +436,38 @@ mod tests {
     }
 
     #[test]
+    fn the_tile_names_the_connected_device() {
+        let device = |name: &str, connected| BluetoothDevice {
+            address: "AA:BB:CC:DD:EE:FF".into(),
+            name: name.into(),
+            paired: true,
+            connected,
+        };
+        let mut state = BluetoothSnapshot {
+            adapter_present: true,
+            powered: true,
+            devices: vec![device("Keyboard", false), device("Headphones", true)],
+            ..Default::default()
+        };
+        assert_eq!(state.tile_detail(), "Headphones");
+        state.devices[0].connected = true;
+        assert!(state.tile_detail().contains('2'));
+        state.powered = false;
+        assert_eq!(state.tile_detail(), t!("Off"));
+    }
+
+    #[test]
+    fn only_trusted_audio_devices_are_called() {
+        let info = "Device AA\n\tIcon: audio-headset\n\tTrusted: yes\n";
+        assert!(wants_reconnect(info));
+        assert!(!wants_reconnect(&info.replace("yes", "no")));
+        assert!(!wants_reconnect(&info.replace("audio-headset", "phone")));
+    }
+
+    #[test]
     fn argv_builders() {
+        assert_eq!(pairable_args(true), vec!["pairable", "on"]);
+        assert_eq!(pairable_args(false), vec!["pairable", "off"]);
         assert_eq!(power_args(true), vec!["power", "on"]);
         assert_eq!(power_args(false), vec!["power", "off"]);
         assert_eq!(scan_args(10), vec!["--timeout", "10", "scan", "on"]);

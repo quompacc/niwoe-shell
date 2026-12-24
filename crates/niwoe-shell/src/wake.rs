@@ -64,8 +64,16 @@ impl crate::wayland::NiwoeShell {
         if crate::network::take_action_done() {
             self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Network);
         }
-        if crate::bluetooth::take_action_done() {
-            self.refresh_settings_page_if_open(crate::settings_view::SettingsCategory::Bluetooth);
+        // News during a read waits for its end, which wakes again.
+        let bluetooth = crate::settings_view::SettingsCategory::Bluetooth;
+        if !self.settings.refresh_inflight.contains(&bluetooth)
+            && crate::bluetooth::take_action_done()
+        {
+            if self.shared_popup.is_network() {
+                self.request_settings_refresh(bluetooth);
+            } else {
+                self.refresh_settings_page_if_open(bluetooth);
+            }
         }
         if let Some(snapshot) = crate::audio::take_changed() {
             self.audio.snapshot = snapshot;

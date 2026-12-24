@@ -52,13 +52,11 @@ pub(super) fn draw(
     };
     let bluetooth_ready = state.bluetooth.adapter_present && !state.bluetooth_pending;
     let bluetooth_detail = if state.bluetooth_pending {
-        t!("Loading …")
+        t!("Loading …").to_string()
     } else if !state.bluetooth.adapter_present {
-        t!("Missing")
-    } else if state.bluetooth.powered {
-        t!("On##tile")
+        t!("Missing").to_string()
     } else {
-        t!("Off")
+        state.bluetooth.tile_detail()
     };
     let profile_detail = match (state.power_status, state.power_profile) {
         (crate::deck_mutation::Status::Pending, _) => t!("Changing …"),
@@ -82,7 +80,7 @@ pub(super) fn draw(
         ),
         (
             t!("Bluetooth"),
-            bluetooth_detail,
+            &bluetooth_detail,
             StatusSymbol::Bluetooth,
             bluetooth_ready,
             bluetooth_ready && state.bluetooth.powered,

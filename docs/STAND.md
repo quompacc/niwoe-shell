@@ -7,10 +7,17 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
 
-- [ ] **Fehler:** Bluetooth verbindet ein bekanntes, schon gekoppeltes Gerät
-  nicht von selbst, wenn es in der Nähe ist.
-- [ ] **Fehler:** Die Karte in der Leiste zeigt das verbundene Bluetooth-Gerät
-  nicht an.
+- [x] **Bluetooth verbindet nicht von selbst:** Die Shell koppelte, ohne den
+  Adapter auf `pairable` zu stellen. Der Kernel macht dann aus jeder Kopplung
+  eine ohne Speichern (`hci_io_capa_request_evt`), der Schlüssel war mit der
+  Verbindung weg (gemessen: `Paired: yes, Bonded: no`, nach dem Trennen
+  `Paired: no`). Jetzt nur während des Koppelns `pairable`. Dazu ruft die Shell
+  bekannte Kopfhörer und Lautsprecher beim Anmelden und beim Einschalten des
+  Adapters einmal. **Mit einem echten Gerät noch nicht geprüft;** es muss einmal
+  neu gekoppelt werden.
+- [x] **Karte zeigt das Gerät:** Die Kachel nennt das verbundene Gerät und folgt
+  BlueZ-Ereignissen (`bluetooth_watch.rs`). Das Zuhören ist am echten Bus
+  geprüft, der Name nur im Test.
 - [ ] **Seitenleiste:** Die Karte (Netz, Ton, Bluetooth) wird zu einer kleinen
   Ausgabe des Hubs, über die ganze Höhe des Bildschirms. Die Mitteilungen
   kommen mit hinein, damit die Leiste aufgeräumter wird. Dazu Schnellzugriffe

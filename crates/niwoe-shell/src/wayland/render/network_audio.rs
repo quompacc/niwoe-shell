@@ -27,7 +27,8 @@ impl NiwoeShell {
             audio_status: self.deck_mutation.audio.status,
             power_status: self.deck_mutation.power.status,
             bluetooth: &self.network.bluetooth,
-            bluetooth_pending: self
+            bluetooth_pending: !self.network.bluetooth.adapter_present
+                && self
                 .settings
                 .refresh_inflight
                 .contains(&crate::settings_view::SettingsCategory::Bluetooth),

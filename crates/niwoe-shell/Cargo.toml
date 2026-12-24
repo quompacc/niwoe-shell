@@ -40,7 +40,7 @@ wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 # binding for; we only use it on the dbus thread, the shell's main
 # event loop stays calloop-based.
 zbus = { version = "5", default-features = false, features = ["tokio"] }
-tokio = { version = "1", features = ["rt", "sync", "macros"] }
+tokio = { version = "1", features = ["rt", "sync", "macros", "time"] }
 
 [dev-dependencies]
 # tests/brand_svg.rs renders the brand SVGs.

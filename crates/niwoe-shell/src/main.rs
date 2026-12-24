@@ -8,6 +8,7 @@ mod autostart;
 mod backup;
 mod bar_place;
 mod bluetooth;
+mod bluetooth_watch;
 mod buffer;
 mod capture;
 mod clipboard;
@@ -298,6 +299,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     shell.notifications.link = insert_notifications_source(&mut event_loop, qh.clone())?;
     shell.tray.tx = insert_status_notifier_source(&mut event_loop, qh.clone())?;
     wake::insert_source(&mut event_loop, qh.clone())?;
+    bluetooth_watch::start();
     shell.request_startup_snapshots();
 
     while !shell.exit {
