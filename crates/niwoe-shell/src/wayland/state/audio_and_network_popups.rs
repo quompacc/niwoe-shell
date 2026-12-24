@@ -124,11 +124,38 @@ impl NiwoeShell {
         true
     }
 
-    /// Show (or refresh) the compact volume OSD: centred above the panel,
-    /// auto-hiding after VOLUME_OSD_VISIBLE_MS. Never grabs keyboard focus.
+    /// Show (or refresh) the volume over the lower edge for a moment; what
+    /// shows it already is only drawn anew. Never grabs keyboard focus.
     pub(crate) fn show_volume_osd(&mut self, qh: &QueueHandle<Self>) {
-        self.audio.snapshot = crate::audio::AudioSnapshot::poll();
-        self.show_osd(qh, SharedPopup::VolumeOsd);
+        if self.side_panel_open() {
+            self.draw_network_popup(qh, RepaintReason::Ipc);
+        } else if self.shared_popup.is_audio() {
+            self.draw_audio_popup(qh, RepaintReason::Ipc);
+        } else if !self.sound_page_open() {
+            self.show_osd(qh, SharedPopup::VolumeOsd);
+        }
+    }
+
+    fn sound_page_open(&self) -> bool {
+        self.launcher.state.open
+            && self.launcher.settings_open
+            && self.effective_settings_category() == crate::settings_view::SettingsCategory::Sound
+    }
+
+    /// The volume was changed elsewhere: on the headphones, in a program.
+    /// An open menu stays; the person is choosing something.
+    pub(crate) fn volume_changed_elsewhere(&mut self, qh: &QueueHandle<Self>) {
+        if !self.shared_popup.is_status_notifier_menu() && !self.shared_popup.is_network() {
+            self.show_volume_osd(qh);
+        }
+    }
+
+    /// The volume under the pointer while the display shows one.
+    pub(crate) fn osd_volume_at(&self, x: f64) -> Option<u8> {
+        match self.shared_popup {
+            SharedPopup::VolumeOsd => crate::volume_osd::volume_at(x),
+            _ => None,
+        }
     }
 
     /// Show the OSD with a power-profile name (Eco/Standard/Full). Reuses the

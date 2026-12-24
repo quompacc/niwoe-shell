@@ -91,30 +91,6 @@ pub fn draw_audio_popup(
     SETTINGS_LINK_RECT.with(|r| r.set(link_rect));
 }
 
-/// Compact volume OSD: a single centred volume row (label + draggable bar + %).
-/// Shown on volume-key activity. Stores the bar rect for drag hit-testing.
-pub fn draw_volume_osd(
-    painter: &mut Painter<'_>,
-    font: &RefCell<Option<TextRenderer>>,
-    theme: &ThemeConfig,
-    snapshot: &AudioSnapshot,
-) {
-    draw_card_body(painter, theme);
-    let percent = snapshot
-        .default_output
-        .as_ref()
-        .and_then(|device| device.volume_percent)
-        .map(u32::from);
-    let muted = snapshot
-        .default_output
-        .as_ref()
-        .map(|device| device.muted)
-        .unwrap_or(false);
-    let row_y = (crate::VOLUME_OSD_HEIGHT as i32 - ROW_HEIGHT) / 2;
-    let bar = draw_volume_row(painter, font, theme, t!("Volume"), percent, muted, row_y);
-    VOLUME_BAR_RECT.with(|r| r.set(bar));
-}
-
 /// Compact text OSD: a single centred key/value row. Reuses the volume OSD
 /// surface to flash e.g. the active power profile ("Energieprofil → Standard").
 pub fn draw_text_osd(
@@ -172,17 +148,6 @@ pub fn popup_hit_test(width: u32, height: u32, x: f64, y: f64) -> Option<AudioPo
         return Some(AudioPopupHit::Volume(volume_from_bar_x(bar, x)));
     }
     Some(AudioPopupHit::Card)
-}
-
-/// During a drag, map a card-relative x to a volume percent using the last
-/// drawn bar, ignoring y (so the level keeps tracking even if the pointer
-/// strays vertically). Returns None when no bar is currently shown.
-pub fn volume_from_x(x: f64) -> Option<u8> {
-    let bar = VOLUME_BAR_RECT.with(|r| r.get());
-    if bar.w <= 0 {
-        return None;
-    }
-    Some(volume_from_bar_x(bar, x))
 }
 
 /// Map a click x position over the volume bar `bar` to a 0..=100 percent.

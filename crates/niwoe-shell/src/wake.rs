@@ -75,9 +75,15 @@ impl crate::wayland::NiwoeShell {
                 self.refresh_settings_page_if_open(bluetooth);
             }
         }
-        if let Some(snapshot) = crate::audio::take_changed() {
+        // While its slider is dragged the display is ahead of these news.
+        let audio = crate::audio::take_changed().filter(|_| !self.audio.volume_dragging);
+        if let Some(snapshot) = audio {
             let reason = crate::wayland::RepaintReason::Ipc;
+            let turned = snapshot.volume_differs(&self.audio.snapshot);
             self.audio.snapshot = snapshot;
+            if turned {
+                self.volume_changed_elsewhere(qh);
+            }
             self.audio.dirty = self.shared_popup.is_audio();
             self.draw_panel(qh, reason);
             if self.shared_popup.is_network() {

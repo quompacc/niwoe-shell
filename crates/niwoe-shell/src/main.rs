@@ -80,6 +80,7 @@ mod ui;
 mod ui_zoom;
 mod updates;
 mod users;
+mod volume_osd;
 mod wake;
 mod wallpaper_render;
 mod wayland;
@@ -120,13 +121,11 @@ pub const AUDIO_POPUP_WIDTH: u32 = 280;
 pub const SHELL_FONT_PX: u32 = 13;
 pub const AUDIO_POPUP_HEIGHT: u32 = 200;
 pub const AUDIO_POPUP_RIGHT_MARGIN: i32 = 126;
-/// Compact volume OSD shown (centred, bottom) when the volume keys are pressed
-/// or while dragging the volume slider.
-pub const VOLUME_OSD_WIDTH: u32 = 280;
-pub const VOLUME_OSD_HEIGHT: u32 = 64;
-/// How far above the panel the OSD floats, and how long it stays before fading.
-pub const VOLUME_OSD_BOTTOM_MARGIN: i32 = 96;
-pub const VOLUME_OSD_VISIBLE_MS: u64 = 1800;
+/// The display of the volume or a power profile, over the lower edge.
+pub const VOLUME_OSD_WIDTH: u32 = niwoe_tokens::Osd::DEFAULT.width as u32;
+pub const VOLUME_OSD_HEIGHT: u32 = niwoe_tokens::Osd::DEFAULT.height as u32;
+pub const VOLUME_OSD_BOTTOM_MARGIN: i32 = niwoe_tokens::Osd::DEFAULT.bottom_gap - POPUP_SHADOW_PAD;
+pub const VOLUME_OSD_VISIBLE_MS: u64 = niwoe_tokens::Osd::DEFAULT.visible_ms;
 pub const SNI_MENU_RIGHT_MARGIN: i32 = 8;
 pub const SHELL_POPUP_BOTTOM_MARGIN: i32 = niwoe_tokens::Launcher::DEFAULT.panel_gap;
 /// Padding around every tray popup that leaves space for the soft drop

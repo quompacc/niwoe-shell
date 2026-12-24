@@ -109,12 +109,7 @@ impl NiwoeShell {
                     label,
                 );
             } else {
-                audio_popup::draw_volume_osd(
-                    &mut painter,
-                    &self.font,
-                    &self.theme,
-                    &self.audio.snapshot,
-                );
+                crate::volume_osd::draw(&mut painter, &self.theme, &self.audio.snapshot);
             }
         }
         self.present_popup_card(

@@ -451,7 +451,7 @@ mod printers_tests;
 mod restore_tests;
 #[cfg(test)]
 #[path = "settings_view/shortcut_tests.rs"]
-mod shortcut_tests;
+pub(crate) mod shortcut_tests;
 #[cfg(test)]
 #[path = "settings_view/users_tests.rs"]
 mod users_tests;

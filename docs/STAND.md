@@ -72,10 +72,17 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
   nach dem Minutenwechsel zeigt die Uhr noch die alte Minute, mit der Shell vor
   dieser Änderung genauso. Auf echter Hardware prüfen: Springt die Uhr pünktlich um?
 
-- [ ] **Lautstärkeanzeige** (Nutzer, 24.12.2026: vermisst, gerne unten in der
-  Mitte). Es gibt sie dort, aber nur für die Lautstärketasten und mit
-  `niwoe-ctl volume`; stellt man am Kopfhörer, kommt nichts. Sie soll bei jeder
-  Änderung erscheinen, außer die Seitenleiste ist offen.
+- [x] **Lautstärkeanzeige** (Nutzer, 24.12.2026; nicht veröffentlicht): Kommt
+  unten in der Mitte bei jeder Änderung, auch vom Kopfhörer oder aus einem
+  Programm: Symbol, Ausgabe, Regler (ziehbar), Prozent oder „Stumm“
+  (`volume_osd.rs`, Maße in `niwoe-tokens/osd.rs`). Sie bleibt weg, wo die
+  Lautstärke schon zu sehen ist (Seitenleiste, Seite „Ton“), und schließt kein
+  offenes Menü. Eine andere Ausgabe allein löst sie nicht aus. Dabei behoben: Die
+  Lautstärketasten schlossen die offene Seitenleiste. In der Test-VM gesehen:
+  Tasten, Änderung aus dem Terminal, Stumm, Ziehen, beide Aufbauten. **Nicht
+  geprüft:** ein echter Kopfhörer.
+- [x] **Startmenü** zeigt den vollen Namen statt des Anmeldenamens (nicht
+  veröffentlicht; war bei der Seite „Benutzer“ übersehen).
 - [ ] **Programme als Arbeitsflächen** (Idee des Nutzers, 24.12.2026, für
   später): Die Symbole unten sehen zu sehr nach Windows aus. Jedes Programm der
   Leiste bekommt seine eigene Arbeitsfläche; feste für Terminal, Chromium,
@@ -113,7 +120,7 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
 Uhr und Seitenleiste in 0.15.0 vom Nutzer auf echter Hardware für gut befunden.
 
 Reihenfolge (Nutzer, 24.12.2026): Musiksammlung, Update-Symbol, Benutzer, Datum und
-Uhrzeit; Lautstärkeanzeige und Arbeitsflächen sind nicht eingeordnet.
+Uhrzeit, Lautstärkeanzeige; die Arbeitsflächen sind nicht eingeordnet.
 Offen: Testdruck mit CUPS 2.4.21.
 
 ## Medienspieler (23.12.2026)

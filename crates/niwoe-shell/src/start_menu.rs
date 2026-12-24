@@ -27,6 +27,8 @@ pub(crate) struct StartMenu {
     /// The first line of the program list shown.
     pub(crate) scroll: usize,
     pub(crate) menu: Option<Menu>,
+    /// The person's name, read when the menu opens.
+    pub(crate) user: String,
 }
 
 /// The right mouse button's menu on a program.

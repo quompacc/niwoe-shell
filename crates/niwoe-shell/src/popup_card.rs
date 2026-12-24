@@ -8,6 +8,7 @@
 use std::cell::RefCell;
 
 use niwoe_config::{Color, ThemeConfig, ThemeSurface};
+use niwoe_i18n::t;
 
 use crate::{
     ui::tokens::{glass_border_from_config, glass_dim_from_config, glass_foreground_from_config},
@@ -448,7 +449,7 @@ pub fn draw_volume_row(
 ) -> Rect {
     let width = painter.width;
     let value_text = match (percent, muted) {
-        (Some(v), true) => format!("{v}% stumm"),
+        (Some(v), true) => format!("{v} % · {}", t!("Muted")),
         (Some(v), false) => format!("{v}%"),
         (None, _) => "\u{2014}".to_string(),
     };

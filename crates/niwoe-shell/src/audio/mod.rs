@@ -52,6 +52,19 @@ impl AudioSnapshot {
         self.service == AudioServiceState::Running && self.default_output.is_some()
     }
 
+    /// Whether the same output became louder, quieter, muted or audible
+    /// since `before`. Another output is no change of the volume.
+    pub(crate) fn volume_differs(&self, before: &AudioSnapshot) -> bool {
+        match (&self.default_output, &before.default_output) {
+            (Some(now), Some(old)) => {
+                now.id == old.id
+                    && old.volume_percent.is_some()
+                    && (now.volume_percent, now.muted) != (old.volume_percent, old.muted)
+            }
+            _ => false,
+        }
+    }
+
     pub(crate) fn panel_label(&self) -> String {
         let Some(output) = self.default_output.as_ref() else {
             return "AUD".to_string();
@@ -140,6 +153,27 @@ mod tests {
         assert_eq!(snapshot.service, AudioServiceState::Unavailable);
         assert_eq!(snapshot.panel_label(), "AUD");
         assert_eq!(snapshot.icon_name(), "audio-volume-muted-symbolic");
+    }
+
+    #[test]
+    fn only_the_same_output_changes_its_volume() {
+        let state = |id, volume_percent, muted| AudioSnapshot {
+            default_output: Some(super::AudioDevice {
+                id,
+                name: "x".into(),
+                volume_percent,
+                muted,
+                is_default: true,
+            }),
+            ..AudioSnapshot::unavailable()
+        };
+        let before = state(1, Some(40), false);
+        assert!(state(1, Some(45), false).volume_differs(&before));
+        assert!(state(1, Some(40), true).volume_differs(&before));
+        assert!(!state(1, Some(40), false).volume_differs(&before));
+        assert!(!state(2, Some(80), false).volume_differs(&before));
+        assert!(!before.volume_differs(&AudioSnapshot::unavailable()));
+        assert!(!AudioSnapshot::unavailable().volume_differs(&before));
     }
 
     #[test]

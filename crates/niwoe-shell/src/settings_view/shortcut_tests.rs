@@ -5,7 +5,7 @@ use crate::shortcuts::ShortcutList;
 
 const SIZES: [(u32, u32); 2] = [(1200, 820), (1040, 700)];
 
-pub(super) fn light() -> ThemeConfig {
+pub(crate) fn light() -> ThemeConfig {
     let p = niwoe_tokens::Palette::LIGHT;
     let mut t = ThemeConfig::default();
     let c = &mut t.colors;

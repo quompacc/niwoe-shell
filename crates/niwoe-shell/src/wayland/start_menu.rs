@@ -41,6 +41,7 @@ impl NiwoeShell {
 
     /// The menu opens: at its top, and the files used last are read.
     pub(crate) fn open_start_menu(&mut self) {
+        self.launcher.start.user = user();
         self.launcher.start.scroll = 0;
         self.launcher.start.menu = None;
         self.list_start_programs();
@@ -333,7 +334,7 @@ impl NiwoeShell {
             icons: &self.icon_cache,
             selected: self.hub.selected,
             hovered: self.launcher.hub_hovered,
-            user: user(),
+            user: &self.launcher.start.user,
             armed: self.armed_power(),
             restart: self
                 .power
@@ -374,11 +375,8 @@ fn menu_items(pin: Option<usize>) -> [(&'static str, ContextMenuAction); 2] {
     [(t!("Start"), ContextMenuAction::Launch), pin]
 }
 
-/// The name logged in with; greetd sets it for the session.
-fn user() -> &'static str {
-    static USER: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    USER.get_or_init(|| {
-        let name = |key| std::env::var(key).ok().filter(|name| !name.is_empty());
-        name("USER").or_else(|| name("LOGNAME")).unwrap_or_default()
-    })
+/// The full name, else the login name.
+fn user() -> String {
+    let own = niwoe_sys::account::Account::own();
+    own.map_or_else(String::new, |own| own.shown())
 }
