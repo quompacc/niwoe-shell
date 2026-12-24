@@ -63,7 +63,9 @@ impl NiwoeShell {
         }
         if backup::take_changed() {
             self.take_backup_view();
-            if self.launcher.settings_open && self.settings.category == SettingsCategory::Backup {
+            if self.launcher.settings_open
+                && self.effective_settings_category() == SettingsCategory::Backup
+            {
                 self.launcher.dirty = true;
                 self.draw_launcher(qh, RepaintReason::Ipc);
             }
