@@ -65,12 +65,12 @@ pub(super) fn network(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui: 
 
     let mut y = row.y + row.height + P.section_gap;
     if view.wifi.is_empty() {
-        let text = if view.wifi_pending {
-            t!("Searching for Wi-Fi networks …")
-        } else {
-            t!("No Wi-Fi networks found")
-        };
-        note(pen, area, y, text);
+        // On a cable without Wi-Fi around there is nothing to miss.
+        if view.wifi_pending {
+            note(pen, area, y, t!("Searching for Wi-Fi networks …"));
+        } else if !on {
+            note(pen, area, y, t!("No Wi-Fi networks found"));
+        }
         return;
     }
     let size = Q.icon_size;

@@ -114,13 +114,13 @@ impl PanelUi {
     /// As it opens: the first page, nothing chosen.
     pub(crate) fn reset(&mut self) {
         self.show(Page::Home);
-        self.outputs_open = false;
         self.first_note = 0;
         self.busy = None;
     }
 
     pub(crate) fn show(&mut self, page: Page) {
         self.page = page;
+        self.outputs_open = false;
         self.focus = None;
         self.hover = None;
     }

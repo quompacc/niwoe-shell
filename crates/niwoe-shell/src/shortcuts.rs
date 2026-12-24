@@ -374,7 +374,7 @@ fn describe_spawn(bind: &Bind) -> String {
         let title = match args.get(1..).unwrap_or_default() {
             ["hub", ..] => Some(t!("Open or close the Hub")),
             ["search", ..] => Some(t!("Open or close the search")),
-            ["quick-settings", ..] => Some(t!("Open or close the status menu")),
+            ["quick-settings", ..] => Some(t!("Open or close the side panel")),
             ["settings", ..] => Some(t!("Open settings")),
             ["window", ..] => Some(t!("Minimize window (compact layout)")),
             ["notifications", ..] => Some(t!("Open or close notifications")),

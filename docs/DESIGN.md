@@ -255,7 +255,7 @@ die Glas-Regel gilt aber nur für kitty.
 - Alle Knöpfe der Leiste verhalten sich gleich, immer als Pille: in Ruhe
   nichts, unter dem Zeiger ein Schleier in der Textfarbe, gedrückt ein
   stärkerer, und im Akzent, solange ihr Fenster offen ist (Hub, Kalender,
-  Statusmenü, Benachrichtigungen, Suche). Der Sitzungs-Knopf öffnet
+  Seitenleiste). Der Sitzungs-Knopf öffnet
   das Sitzungsmenü. Jedes offene Fenster der Leiste
   schließt mit Esc.
 
@@ -308,15 +308,14 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
 
 Abgenommen am 18.12.2026 (Vergleichsseite, Runde 3).
 
-- Glocke in der rechten Insel zwischen Netz/Ton und Sitzung. Ungelesene
-  Meldungen als kleine Zahl im Akzent. Neu gezeichnet wird nur, wenn eine
+- Die Glocke sitzt mit Netz und Ton in einem Knopf, der die Seitenleiste
+  öffnet. Ungelesene Meldungen als kleine Zahl im Akzent. Neu gezeichnet wird nur, wenn eine
   Meldung kommt oder gelesen wird.
 - Toast: Glaskarte rechts unter der Leiste, im Stil des Hubs. Verschwindet nach
   einigen Sekunden, ein dünner Balken zeigt die Restzeit; wichtige Meldungen
   bleiben stehen. Ältere Toasts rutschen darunter und werden kleiner.
-- Verlauf: Klick auf die Glocke öffnet eine Liste mit „Nicht stören“ und „Alle
-  löschen“. Ungelesene Einträge sind hinterlegt, jeder lässt sich einzeln
-  entfernen.
+- Verlauf: unten in der Seitenleiste, mit „Alle löschen“; jeder Eintrag lässt
+  sich einzeln entfernen. „Nicht stören“ ist dort eine Kachel.
 - Nicht stören: Glocke durchgestrichen, keine Toasts, Meldungen landen
   trotzdem im Verlauf.
 - Bild und Knöpfe (Entwurf „NIWOE Bildschirmfoto“, Bild „Danach“): Ein
@@ -325,7 +324,7 @@ Abgenommen am 18.12.2026 (Vergleichsseite, Runde 3).
   (`actions`, höchstens drei) als Pillen 36 px hoch unter dem Text, der
   erste im Akzent. Ein `default`-Knopf macht den Toast selbst klickbar.
   Ein Toast mit Knöpfen bleibt nach seiner Zeit im Verlauf offen, dort
-  mit Knöpfen; Super+N öffnet den Verlauf, Tab und die Pfeile wandern
+  mit Knöpfen; Super+N öffnet die Seitenleiste, Tab und die Pfeile wandern
   über die Knöpfe, Enter drückt. Werte in `niwoe_tokens::Notifications`.
 
 ## Bildschirmfoto
@@ -452,13 +451,30 @@ Sperre und Desktop wirken wie aus einem Guss; noch nicht gebaut.
   fehlgeschlagenen Start), weil die Rückkehr zu einem Snapshot darüber
   läuft.
 
-## Statusmenü
+## Seitenleiste
 
-Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Glaskarte oben rechts
-im Stil des Hubs: Abschnitte TON (Lautstärke als Pille, Gerät rechts in der
-Überschrift), VERBINDUNGEN (daneben „Alle Einstellungen ›“; Kacheln, zwei pro
-Reihe, Symbolfeld leuchtet, wenn an), Arbeitsbereich als Zeile. Die Karte ist
-so hoch wie ihr Inhalt.
+Entwurf angenommen am 24.12.2026
+(https://claude.ai/artifact/AkuE5eR6LP8bsqeg4d7ZXv). Ersetzt Statusmenü,
+WLAN-Karte und Verlauf der Glocke. Maße: `niwoe-tokens::SidePanel`.
+
+- 380 px breit am rechten Rand, über die ganze Höhe neben der Leiste.
+  „Kompakt“ ohne Abstand und Rundung, nur links eine Linie; „Schwebend“ mit
+  10 px Abstand und Radius 20. Glas und Unschärfe wie alle Karten.
+- Ein Knopf in der Leiste (Netz, Ton, Glocke), Super + S oder Super + N.
+- Oben Datum und Zahnrad, dann Kacheln, zwei pro Reihe: Netzwerk, Bluetooth,
+  Dunkles Design, Nicht stören, Bildschirmfoto, Leistung. Was der Rechner nicht
+  hat, fehlt.
+- TON: Regler, darunter die Ausgabe als Auswahlliste mit Akkustand. Die Liste
+  schiebt die Meldungen nach unten und verdeckt nichts.
+- Netzwerk und der Pfeil bei Bluetooth öffnen eine Seite in derselben Fläche.
+  Esc geht erst zurück, dann zu.
+- Darunter die Benachrichtigungen; das Mausrad blättert, unten steht, wie viele
+  noch folgen.
+
+## Suche in der Mitte
+
+Nicht mehr in der Leiste (Nutzer, 24.12.2026). Alt + Leertaste öffnet sie in
+der Mitte des Bildschirms.
 
 ## Sitzungsmenü
 
@@ -466,8 +482,8 @@ Nur im Aufbau „Schwebend“: eigene Karte am Ein/Aus-Knopf (Nutzer, 23.12.2026
 vorher öffneten beide Knöpfe dieselbe). „Kompakt“ hat keinen Ein/Aus-Knopf in
 der Leiste, weil das Startmenü die Sitzung hat; wartet ein Neustart, sitzt der
 Punkt am Startknopf, und im Startmenü steht der Grund neben dem gefärbten
-Symbol. Sie teilt sich die Fläche mit dem Statusmenü; ein Klick auf
-den anderen Knopf wechselt. Super + S öffnet das Statusmenü.
+Symbol. Sie teilt sich die Fläche mit der Seitenleiste; ein Klick auf
+den anderen Knopf wechselt.
 
 - SITZUNG zeigt alle fünf Aktionen (Nutzer, 20.12.2026), als gleichwertige
   Kacheln mit Symbol über kurzem Text in zwei Reihen: Sperren, Bereitschaft,

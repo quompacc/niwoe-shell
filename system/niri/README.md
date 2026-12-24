@@ -66,7 +66,7 @@ schiebt das Fenster, `Super+Umschalt` arbeitet mit Bildschirmen.
 
 | Gruppe | Kürzel |
 |---|---|
-| Hub und Leiste | Super+Leertaste Hub, Super+S Statusmenü, Super+I Einstellungen |
+| Hub und Leiste | Super+Leertaste Hub, Alt+Leertaste Suche, Super+S oder Super+N Seitenleiste, Super+I Einstellungen |
 | Programme | Super+Eingabe Terminal, Super+B Browser, Super+E Dateien (über `niwoe-ctl launch`, also die Standardprogramme) |
 | Fenster | Super+Q schließen, Super+Pfeile wählen, Super+Strg+Pfeile schieben, Super+Pos1/Ende, Super+Komma/Punkt (Spalte), Super+W Reiter, Super+R Breite, Super+Minus/Plus, Super+F maximieren, Super+Umschalt+F Vollbild, Super+C zentrieren, Super+V schwebend, Alt+Tab und Alt+Umschalt+Tab Fensterwechsel |
 | Arbeitsbereiche | Super+O Übersicht, Super+1…9, Super+Strg+1…9, Super+Bild auf/ab, Super+Mausrad |
@@ -80,7 +80,7 @@ Gegenüber der Konfiguration, die in der VM gewachsen war (niri-Vorlage):
   NIWOE nicht hat (fuzzel, swaylock, orca), und Super+Umschalt+/ (niris
   Kürzel-Übersicht).
 - Super+Umschalt+E (Abmelden mit niris englischer Rückfrage) ist weg;
-  Abmelden geht über das Statusmenü. Strg+Alt+Entf bleibt als Notausgang,
+  Abmelden geht über das Startmenü oder das Sitzungsmenü. Strg+Alt+Entf bleibt als Notausgang,
   falls die Shell nicht mehr antwortet; dann fragt niri auf Englisch.
 - Helligkeit braucht `brightnessctl`, Medientasten `playerctl`
   (Laufzeitabhängigkeiten, beide aus den Void-Repos; `niwoe-os` muss sie

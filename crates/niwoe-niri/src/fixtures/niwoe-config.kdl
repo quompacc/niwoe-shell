@@ -176,7 +176,7 @@ recent-windows {
 binds {
     // Hub und Leiste
     Mod+Space hotkey-overlay-title="Hub öffnen oder schließen" { spawn "niwoe-ctl" "hub" "toggle"; }
-    Mod+S     hotkey-overlay-title="Statusmenü öffnen oder schließen" { spawn "niwoe-ctl" "quick-settings" "toggle"; }
+    Mod+S     hotkey-overlay-title="Seitenleiste öffnen oder schließen" { spawn "niwoe-ctl" "quick-settings" "toggle"; }
     Mod+I     hotkey-overlay-title="Einstellungen öffnen" { spawn "niwoe-ctl" "settings" "open"; }
 
     // Programme

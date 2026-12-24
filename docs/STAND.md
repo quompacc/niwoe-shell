@@ -3,7 +3,7 @@
 Stand: 23.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Notiert, noch nicht begonnen (24.12.2026)
+## Wünsche vom 24.12.2026
 
 Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
 
@@ -18,18 +18,24 @@ Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
 - [x] **Karte zeigt das Gerät:** Die Kachel nennt das verbundene Gerät und folgt
   BlueZ-Ereignissen (`bluetooth_watch.rs`). Das Zuhören ist am echten Bus
   geprüft, der Name nur im Test.
-- [ ] **Seitenleiste** (Entwurf vom Nutzer angenommen, 24.12.2026:
-  https://claude.ai/artifact/AkuE5eR6LP8bsqeg4d7ZXv): kleine Ausgabe des Hubs
-  über die ganze Höhe, mit Mitteilungen, Bildschirmfoto und Schnellzugriffen
-  wie hell/dunkel; Netz, Ton und Glocke werden ein Knopf. Bedingungen des
-  Nutzers: **gleiches Glas und gleiche Unschärfe wie der Rest**, beim Ton eine
-  **Auswahlliste für die Tonausgabe**.
-- [ ] **Suche raus aus der Leiste** (Tray-Bereich). Stattdessen im Hub oder wie
-  bei Apple in der Mitte des Bildschirms, per Tastenkürzel.
-- [ ] **Passwortfenster (polkit)** folgt dem Stil nicht: kein Glas, keine
-  Unschärfe.
-- [ ] **Bildschirmfoto über zwei Bildschirme:** Der Bereich lässt sich nur auf
-  dem Bildschirm wählen, auf dem man startet; der zweite ist nicht erreichbar.
+- [x] **Seitenleiste** (Entwurf vom Nutzer angenommen, 24.12.2026:
+  https://claude.ai/artifact/AkuE5eR6LP8bsqeg4d7ZXv), Beschreibung in
+  DESIGN.md. In der Test-VM gesehen: Kompakt hell und dunkel, Schwebend dunkel,
+  beide Bildschirme, Ausgabe wechseln, Regler, Hell/Dunkel, Nicht stören,
+  Bildschirmfoto, Netzwerkseite, Meldung mit Knopf. Nur im Test:
+  Bluetooth-Seite, WLAN-Liste, Mausrad (die VM hat keine Adapter).
+- [x] **Suche raus aus der Leiste:** Alt + Leertaste, Mitte des Bildschirms.
+- [x] **Passwortfenster (polkit)** mit Glas und Unschärfe.
+- [x] **Bildschirmfoto über zwei Bildschirme:** Der Bereich lässt sich auf jedem
+  Bildschirm wählen, aber nicht über beide hinweg.
+- [x] **Ton folgt der Ausgabe:** Die Shell hört auf PipeWire
+  (`pw-dump --monitor`) und zeigt Wechsel und Lautstärke sofort, auch die am
+  Kopfhörer gestellte. Akkustand von Bluetooth-Geräten in der Seitenleiste.
+  In der VM gesehen: Lautstärke und Wechsel der Ausgabe; Akku nur im Test.
+
+Alles mit [x] ohne „0.14.1“ liegt im Zweig `leiste`, **nicht veröffentlicht und
+nicht auf echter Hardware geprüft**.
+
 - [x] **Uhr in der Leiste (Kompakt):** Datum und Uhrzeit stehen nebeneinander,
   die Uhrzeit mit 17 px. In der Test-VM gesehen, in 0.14.1.
 
