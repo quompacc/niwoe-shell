@@ -78,10 +78,9 @@ impl LayerShellHandler for NiwoeShell {
         }
 
         if self.surfaces.notification.layer == *layer {
-            // Only what was on screen goes; the history behind the bell stays.
+            // Only what was on screen goes; the side panel still lists them.
             warn!("Notification layer surface closed by compositor; hiding toasts");
             self.notifications.center.hide_toasts();
-            self.notifications.history_open = false;
             self.notifications.mapped = false;
             self.surfaces.notification.closed();
             self.notifications.dirty = false;

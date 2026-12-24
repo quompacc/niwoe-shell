@@ -40,6 +40,11 @@ macro_rules! handle_panel_and_popups_pointer {
             }
         }
 
+        if $shell.side_panel_open() && $shell.seat.pointer_surface == SurfaceKind::NetworkPopup {
+            $shell.side_panel_pointer($qh, $event);
+            continue;
+        }
+
         if $shell.seat.pointer_surface == SurfaceKind::NetworkPopup {
             $shell.hover_bar_menu($qh, $event);
         }
@@ -75,48 +80,6 @@ macro_rules! handle_panel_and_popups_pointer {
                 }
                 PointerEventKind::Release { button: 0x110, .. } => {
                     $shell.audio.volume_dragging = false;
-                    continue;
-                }
-                _ => {}
-            }
-        }
-
-        // Quick Settings volume: preview every motion locally and invoke the
-        // mixer (wpctl) only once on release instead of spawning a process
-        // for every pointer event.
-        if $shell.shared_popup.is_network() && $shell.seat.pointer_surface == SurfaceKind::NetworkPopup {
-            let pad = crate::POPUP_SHADOW_PAD as f64;
-            let pad2 = 2 * crate::POPUP_SHADOW_PAD as u32;
-            let px = $event.position.0 - pad;
-            let py = $event.position.1 - pad;
-            match $event.kind {
-                PointerEventKind::Press { button: 0x110, .. }
-                    if !$shell.shared_popup.is_status_notifier_menu() && !$shell.shared_popup.is_audio() =>
-                {
-                    let card_w = $shell.surfaces.network.width.saturating_sub(pad2);
-                    let card_h = $shell.surfaces.network.height.saturating_sub(pad2);
-                    if let Some(crate::network_popup::NetworkPopupHit::Quick(
-                        crate::quick_settings_popup::QuickSettingsHit::Volume(percent),
-                    )) = crate::network_popup::popup_hit_test(card_w, card_h, px, py)
-                    {
-                        $shell.preview_quick_settings_volume($qh, percent);
-                        continue;
-                    }
-                }
-                PointerEventKind::Motion { .. }
-                    if $shell.audio.quick_settings_volume_pending.is_some() =>
-                {
-                    if let Some(percent) = crate::quick_settings_popup::volume_from_x(px) {
-                        if $shell.audio.quick_settings_volume_pending != Some(percent) {
-                            $shell.preview_quick_settings_volume($qh, percent);
-                        }
-                    }
-                    continue;
-                }
-                PointerEventKind::Release { button: 0x110, .. }
-                    if $shell.audio.quick_settings_volume_pending.is_some() =>
-                {
-                    $shell.commit_quick_settings_volume($qh);
                     continue;
                 }
                 _ => {}
@@ -198,7 +161,10 @@ macro_rules! handle_panel_and_popups_pointer {
                             Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)
                         } else {
                             let card_w = $shell.tray.menu_width.saturating_sub(pad2);
-                            let inside = popup_hit_test(card_w, card_h, px, py).is_some();
+                            let inside = px >= 0.0
+                                && py >= 0.0
+                                && px < f64::from(card_w)
+                                && py < f64::from(card_h);
                             if inside {
                                 None
                             } else {
@@ -219,31 +185,10 @@ macro_rules! handle_panel_and_popups_pointer {
                             None => Some(crate::wayland::ClickAction::ToggleAudioPopup),
                         }
                     } else {
-                        let card_w = $shell.surfaces.network.width.saturating_sub(pad2);
-                        let card_h = $shell.surfaces.network.height.saturating_sub(pad2);
-                        match crate::network_popup::popup_hit_test(card_w, card_h, px, py) {
-                            Some(crate::network_popup::NetworkPopupHit::Quick(hit)) => {
-                                $shell.dispatch_deck_action($qh, hit);
-                                None
-                            }
-                            Some(crate::network_popup::NetworkPopupHit::SettingsLink) => {
-                                Some(crate::wayland::ClickAction::OpenNetworkSettings)
-                            }
-                            // Tab switch / Wi-Fi row act in place and keep the
-                            // popup open, so they run here and yield no
-                            // ClickAction (which would route through the
-                            // panel-click close logic).
-                            Some(crate::network_popup::NetworkPopupHit::Tab(tab)) => {
-                                $shell.switch_network_tab($qh, tab);
-                                None
-                            }
-                            Some(crate::network_popup::NetworkPopupHit::WifiNetwork(idx)) => {
-                                $shell.connect_wifi_from_popup($qh, idx);
-                                None
-                            }
-                            Some(crate::network_popup::NetworkPopupHit::Card) => None,
-                            None => Some(crate::wayland::ClickAction::ToggleNetworkPopup),
+                        if let Some(hit) = crate::session_menu::hit_test(px, py) {
+                            $shell.session_action($qh, hit);
                         }
+                        None
                     }
                 }
                 SurfaceKind::Calendar => None,
@@ -265,13 +210,6 @@ macro_rules! handle_panel_and_popups_pointer {
                         | crate::wayland::ClickAction::ToggleSessionMenu
                 )
             );
-            let keep_notification_history_open = matches!(
-                action,
-                Some(crate::wayland::ClickAction::ToggleNotificationHistory)
-            );
-            if $shell.notifications.history_open && !keep_notification_history_open {
-                $shell.close_notification_history($qh);
-            }
             let keep_audio_popup_open =
                 matches!(action, Some(crate::wayland::ClickAction::ToggleAudioPopup));
             let keep_status_notifier_menu_open = matches!(

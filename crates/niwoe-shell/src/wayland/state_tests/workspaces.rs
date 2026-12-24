@@ -51,7 +51,6 @@ fn bar_buttons_that_open_the_hub_only_close_it() {
     for action in [
         ClickAction::ToggleSessionMenu,
         ClickAction::ToggleNetworkPopup,
-        ClickAction::ToggleNotificationHistory,
         ClickAction::Clock,
         ClickAction::SwitchWorkspace(2),
     ] {

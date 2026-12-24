@@ -1,12 +1,12 @@
-// Notifications in the shell: toasts and history on the notification
-// surface, the bell in the bar. The surface is mapped while it shows
+// Notifications in the shell: toasts on the notification surface, the bell
+// in the bar; the side panel lists them. The surface is mapped while it shows
 // something and redrawn only on an event or the next step of a toast's
 // remaining-time bar.
 
 impl NiwoeShell {
     /// Whether the notification surface has anything to show.
     pub(crate) fn notification_surface_wanted(&self) -> bool {
-        self.notifications.history_open || self.notifications.center.has_toasts()
+        self.notifications.center.has_toasts()
     }
 
     /// Draw the notification surface, or unmap it when it shows nothing.
@@ -55,9 +55,10 @@ impl NiwoeShell {
         notification: crate::notifications::Notification,
     ) {
         self.notifications.center.push(notification);
-        if self.notifications.history_open {
+        if self.side_panel_open() {
             // The open list reads the newcomer right away.
             self.notifications.center.open_history();
+            self.draw_network_popup(qh, RepaintReason::Ipc);
         }
         self.refresh_notifications(qh, RepaintReason::Ipc);
         self.draw_panel(qh, RepaintReason::Ipc);
@@ -134,7 +135,6 @@ impl NiwoeShell {
         let Some(notification) = self.notifications.center.invoke(id, &key) else {
             return;
         };
-        self.notifications.focus = None;
         if id != crate::notifications::state::SHELL_NOTICE_ID {
             return;
         }
@@ -185,94 +185,42 @@ impl NiwoeShell {
 
     pub(crate) fn notification_closed(&mut self, qh: &QueueHandle<Self>, id: u32) {
         self.notifications.center.close(id);
+        if self.side_panel_open() {
+            self.draw_network_popup(qh, RepaintReason::Ipc);
+        }
         self.refresh_notifications(qh, RepaintReason::Ipc);
         self.draw_panel(qh, RepaintReason::Ipc);
     }
 
-    pub(crate) fn toggle_notification_history(&mut self, qh: &QueueHandle<Self>) {
-        self.notifications.history_open = !self.notifications.history_open;
-        // Toasts may be up on another monitor: the history opens here.
-        if self.notifications.history_open {
-            self.place_notifications();
+    /// A click on a toast.
+    pub(crate) fn handle_notification_click(&mut self, qh: &QueueHandle<Self>, x: f64, y: f64) {
+        if let Some(hit) = crate::notification_view::hit(&self.notifications.hits, x, y) {
+            self.notification_action(qh, hit);
         }
-        // Like the other windows of the bar, the open history takes the
-        // keyboard, so Esc closes it. Toasts never take it.
-        self.surfaces.notification.layer.set_keyboard_interactivity(
-            if self.notifications.history_open {
-                KeyboardInteractivity::Exclusive
-            } else {
-                KeyboardInteractivity::None
-            },
-        );
-        if self.notifications.history_open {
-            self.notifications.center.open_history();
-        }
-        self.notifications.focus = None;
-        self.refresh_notifications(qh, RepaintReason::Pointer);
-        self.draw_panel(qh, RepaintReason::Pointer);
     }
 
-    /// A key in the open history: Tab and the arrows walk the buttons,
-    /// Enter and Space press the one the keyboard is on.
-    pub(crate) fn notification_history_key(
+    /// What a press on a toast or on an entry in the side panel does.
+    pub(crate) fn notification_action(
         &mut self,
         qh: &QueueHandle<Self>,
-        key: smithay_client_toolkit::seat::keyboard::Keysym,
+        hit: crate::notification_view::NoteHit,
     ) {
-        use smithay_client_toolkit::seat::keyboard::Keysym as K;
-        let forward = match key {
-            K::Tab | K::Right | K::Down => true,
-            K::ISO_Left_Tab | K::Left | K::Up => false,
-            K::Return | K::KP_Enter | K::space => {
-                if let Some((id, index)) = self.notifications.focus {
-                    self.invoke_notification_action(qh, id, Some(index));
-                    self.toggle_notification_history(qh);
-                }
-                return;
-            }
-            _ => return,
-        };
-        self.notifications.focus = crate::notification_parts::next_focus(
-            &self.notifications.hits,
-            self.notifications.focus,
-            forward,
-        );
-        self.refresh_notifications(qh, RepaintReason::Keyboard);
-    }
-
-    pub(crate) fn close_notification_history(&mut self, qh: &QueueHandle<Self>) {
-        if self.notifications.history_open {
-            self.toggle_notification_history(qh);
-        }
-    }
-
-    /// A click on the notification surface.
-    pub(crate) fn handle_notification_click(&mut self, qh: &QueueHandle<Self>, x: f64, y: f64) {
         use crate::notification_view::NoteHit;
-        let Some(hit) = crate::notification_view::hit(&self.notifications.hits, x, y) else {
-            return;
-        };
         match hit {
             NoteHit::Open => {
-                if !self.notifications.history_open {
-                    self.toggle_notification_history(qh);
+                if !self.side_panel_open() {
+                    self.toggle_status_menu(qh, false);
                 }
                 return;
             }
             NoteHit::Dismiss(id) => self.notifications.center.dismiss(id),
             NoteHit::Remove(id) => self.notifications.center.remove(id),
-            NoteHit::ClearAll => self.notifications.center.clear(),
-            NoteHit::ToggleDnd => {
-                let on = !self.notifications.center.dnd();
-                self.notifications.center.set_dnd(on);
-            }
-            NoteHit::Card => return,
             NoteHit::Action(id, index) => {
-                self.invoke_notification_action(qh, id, Some(usize::from(index)));
-                if self.notifications.history_open {
-                    self.toggle_notification_history(qh);
-                    return;
+                // The panel gives way to what the button opens.
+                if self.side_panel_open() {
+                    self.close_network_popup(CommitReason::Input);
                 }
+                self.invoke_notification_action(qh, id, Some(usize::from(index)));
             }
             NoteHit::Default(id) => self.invoke_notification_action(qh, id, None),
         }
@@ -285,7 +233,7 @@ impl NiwoeShell {
         let expired = self.notifications.center.expire(now);
         self.send_notification_signals();
         // Inside the tick the timer re-arms itself from `next_deadline`.
-        if expired || (self.notifications.center.has_toasts() && !self.notifications.history_open) {
+        if expired || self.notifications.center.has_toasts() {
             self.show_notifications(qh, RepaintReason::Clock);
         }
     }

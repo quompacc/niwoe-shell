@@ -80,7 +80,6 @@ impl NiwoeShell {
             bell: (
                 self.notifications.center.unread(),
                 self.notifications.center.dnd(),
-                self.notifications.history_open,
             ),
             restart_pending: self.power.session.restart.is_some(),
             focused_title: self.compositor.focused_title.clone(),

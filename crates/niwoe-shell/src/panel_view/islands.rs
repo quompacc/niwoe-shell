@@ -331,7 +331,6 @@ impl Widget for PanelClockChip {
 struct Bell {
     unread: usize,
     dnd: bool,
-    open: bool,
 }
 
 /// The unread count as the badge shows it.
@@ -367,13 +366,37 @@ fn paint_dot(canvas: &mut PixmapMut<'_>, area: Rect, theme: &Theme) {
     }
 }
 
-/// A round button in the right island: the bell (with its unread badge)
-/// and the session (with a dot while a restart finishes an update).
+/// The unread count at the upper right corner of the bell's square.
+fn paint_badge(canvas: &mut PixmapMut<'_>, area: Rect, badge: &str, theme: &Theme) {
+    let size = niwoe_tokens::Notifications::DEFAULT.badge_size;
+    let (text_w, text_h) = measure_text(badge, BADGE_TEXT);
+    let width = (text_w + size / 2).max(size);
+    let pill = Rect {
+        x: area.x + area.width - width,
+        y: area.y,
+        width,
+        height: size,
+    };
+    let accent = theme.palette.accent;
+    if let Some(path) = rounded_rect_path(pill, size / 2) {
+        paint_fill(canvas, &path, accent);
+    }
+    paint_text(
+        canvas,
+        badge,
+        pill.x + (pill.width - text_w) / 2,
+        pill.y + (pill.height + text_h) / 2,
+        BADGE_TEXT,
+        niwoe_tokens::contrast_text(accent),
+    );
+}
+
+/// The floating bar's button for the session, with a dot while a restart
+/// finishes an update.
 struct RoundButton {
     id: &'static str,
     icon: Option<Pixmap>,
     active: bool,
-    badge: Option<Box<str>>,
     dot: bool,
 }
 
@@ -399,35 +422,9 @@ impl Widget for RoundButton {
         if let Some(icon) = &self.icon {
             paint_icon(canvas, icon, area, STATUS_ICON_SIZE);
         }
-        // Dot and badge sit at the corner of the round button, also where
-        // the button is a taller square.
         let area = round_part(area);
         if self.dot {
             paint_dot(canvas, area, theme);
         }
-        let Some(badge) = &self.badge else {
-            return;
-        };
-        let size = niwoe_tokens::Notifications::DEFAULT.badge_size;
-        let (text_w, text_h) = measure_text(badge, BADGE_TEXT);
-        let width = (text_w + size / 2).max(size);
-        let pill = Rect {
-            x: area.x + area.width - width,
-            y: area.y,
-            width,
-            height: size,
-        };
-        let accent = theme.palette.accent;
-        if let Some(path) = rounded_rect_path(pill, size / 2) {
-            paint_fill(canvas, &path, accent);
-        }
-        paint_text(
-            canvas,
-            badge,
-            pill.x + (pill.width - text_w) / 2,
-            pill.y + (pill.height + text_h) / 2,
-            BADGE_TEXT,
-            niwoe_tokens::contrast_text(accent),
-        );
     }
 }

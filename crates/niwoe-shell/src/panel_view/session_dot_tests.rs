@@ -15,12 +15,7 @@ fn a_pending_restart_puts_a_dot_on_the_closed_session_button_only() {
         })
     };
     assert!(differs(&plain, &dotted, "panel-session"));
-    for id in [
-        "panel-bell",
-        "panel-status",
-        "panel-clock",
-        "panel-launcher",
-    ] {
+    for id in ["panel-status", "panel-clock", "panel-launcher"] {
         assert!(!differs(&plain, &dotted, id), "{id}");
     }
     // While the menu is open it explains itself: no dot.

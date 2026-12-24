@@ -61,11 +61,7 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         battery,
         icon_cache,
         modules,
-        Bell {
-            unread,
-            dnd,
-            open: open.bell,
-        },
+        Bell { unread, dnd },
         restart_pending,
         theme,
     );
@@ -270,11 +266,13 @@ fn right_island(
             show_label: false,
             label: "NET".into(),
             icon: network_icon,
+            badge: None,
         },
         PanelStatusIcon {
             show_label: !muted,
             label: audio_snapshot.panel_label().into_boxed_str(),
             icon: icon(Symbol::Audio(muted), text),
+            badge: None,
         },
     ];
     if battery.present {
@@ -285,11 +283,18 @@ fn right_island(
                 Symbol::Battery(battery.capacity.min(100) / 25, battery.on_ac),
                 text,
             ),
+            badge: None,
         });
     }
+    status.push(PanelStatusIcon {
+        show_label: false,
+        label: "MSG".into(),
+        icon: icon(Symbol::Bell(bell.dnd), text),
+        badge: (bell.unread > 0 && !open.status).then(|| badge_text(bell.unread)),
+    });
     let mut status = Some(PanelStatusGroup::new(open.status, status));
-    // The bell and, in the floating bar, the session.
-    let round = if flat() { 1 } else { 2 };
+    // In the floating bar the session follows.
+    let round = i32::from(!flat());
     let status_width = status.as_ref().map_or(0, PanelStatusGroup::width)
         + round * (HUB_BUTTON + ISLAND_ITEM_GAP);
 
@@ -333,24 +338,16 @@ fn right_island(
                 }
             }
             PanelModule::Status => {
-                // Network and sound, then the bell, then the session
-                // (DESIGN.md, "Benachrichtigungen").
+                // One button for the side panel, then the session
+                // (DESIGN.md, "Seitenleiste").
                 if let Some(status) = status.take() {
                     children.push(Box::new(status));
-                    children.push(Box::new(RoundButton {
-                        id: "panel-bell",
-                        icon: icon(Symbol::Bell(bell.dnd), text),
-                        active: bell.open,
-                        badge: (bell.unread > 0 && !bell.open).then(|| badge_text(bell.unread)),
-                        dot: false,
-                    }));
                     // The taskbar's start menu has the session.
                     if !flat() {
                         children.push(Box::new(RoundButton {
                             id: "panel-session",
                             icon: icon(Symbol::Power, text),
                             active: open.session,
-                            badge: None,
                             dot: restart_pending && !open.session,
                         }));
                     }

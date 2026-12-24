@@ -122,10 +122,8 @@ impl NiwoeShell {
         if let Some(at) = self.bar.pointer.hint_at() {
             consider(at);
         }
-        if !self.notifications.history_open {
-            if let Some(at) = self.notifications.center.next_deadline(now) {
-                consider(at);
-            }
+        if let Some(at) = self.notifications.center.next_deadline(now) {
+            consider(at);
         }
         if self.power.armed.is_some() {
             consider(now + COUNTDOWN_FRAME);

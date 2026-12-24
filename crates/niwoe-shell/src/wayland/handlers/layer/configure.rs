@@ -279,7 +279,7 @@ impl NiwoeShell {
         self.draw_audio_popup(qh, RepaintReason::LayerConfigure);
     }
 
-    /// The status menu; also the layer's shape when nothing is shown.
+    /// The side panel, the session menu; also the layer's shape when nothing is shown.
     fn configure_network_popup(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         tracing::debug!(
             "network popup configure: requested={}x{} desired={}x{}",
@@ -288,6 +288,12 @@ impl NiwoeShell {
             NETWORK_POPUP_WIDTH,
             NETWORK_POPUP_HEIGHT
         );
+        if self.side_panel_open() {
+            self.surfaces.network.configured = size.0 > 0 && size.1 > 0;
+            (self.surfaces.network.width, self.surfaces.network.height) = size;
+            self.draw_network_popup(qh, RepaintReason::LayerConfigure);
+            return;
+        }
         crate::bar_place::popup(
             &self.surfaces.network.layer,
             crate::bar_place::Along::Right(NETWORK_POPUP_RIGHT_MARGIN),

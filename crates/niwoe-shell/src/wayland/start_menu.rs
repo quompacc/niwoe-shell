@@ -340,7 +340,7 @@ impl NiwoeShell {
                 .session
                 .restart
                 .as_ref()
-                .map(crate::quick_settings_popup::restart_note),
+                .map(crate::session_menu::restart_note),
         })
     }
 

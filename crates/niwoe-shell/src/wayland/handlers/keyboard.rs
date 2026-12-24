@@ -122,15 +122,6 @@ impl NiwoeShell {
         let _scale = self.surfaces.launcher.enter();
         let is_escape = keysym == Keysym::Escape;
 
-        if self.notifications.history_open {
-            if is_escape {
-                self.close_notification_history(qh);
-            } else {
-                self.notification_history_key(qh, keysym);
-            }
-            return;
-        }
-
         // ── Wi-Fi password modal: also grabs the keyboard.
         if self.wifi_modal.open {
             self.wifi_modal_key(qh, keysym);

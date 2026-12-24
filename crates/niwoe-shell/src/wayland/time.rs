@@ -31,6 +31,50 @@ pub(super) fn local_date() -> Option<LocalDate> {
     }
 }
 
+/// Today in words, as the side panel's header shows it.
+pub(super) fn long_date() -> String {
+    // SAFETY: libc time APIs are called with valid pointers; the fields are
+    // only used as checked indices and numbers.
+    let tm = unsafe {
+        let now = libc::time(ptr::null_mut());
+        let mut tm = std::mem::zeroed::<libc::tm>();
+        if libc::localtime_r(&now, &mut tm).is_null() {
+            return String::new();
+        }
+        tm
+    };
+    let weekday = [
+        t!("Sunday"),
+        t!("Monday"),
+        t!("Tuesday"),
+        t!("Wednesday"),
+        t!("Thursday"),
+        t!("Friday"),
+        t!("Saturday"),
+    ];
+    let month = [
+        t!("January"),
+        t!("February"),
+        t!("March"),
+        t!("April"),
+        t!("May"),
+        t!("June"),
+        t!("July"),
+        t!("August"),
+        t!("September"),
+        t!("October"),
+        t!("November"),
+        t!("December"),
+    ];
+    let name = |names: &[&'static str], at: i32| names.get(at as usize).copied().unwrap_or("");
+    t!(
+        "{weekday}, {day} {month}",
+        weekday = name(&weekday, tm.tm_wday),
+        day = tm.tm_mday,
+        month = name(&month, tm.tm_mon)
+    )
+}
+
 pub(super) fn formatted_time() -> String {
     // SAFETY: libc time/strftime calls use valid buffers and checked return values.
     unsafe {

@@ -214,12 +214,11 @@ impl NiwoeShell {
         };
         let elsewhere = |slot: Option<&WlOutput>| slot.is_some_and(|o| *o != output);
         let s = &self.surfaces;
-        let (hub, calendar, workspace, shared, history) = (
+        let (hub, calendar, workspace, shared) = (
             elsewhere(s.launcher.output.as_ref()),
             elsewhere(s.calendar.output.as_ref()),
             elsewhere(s.workspace.output.as_ref()),
             elsewhere(s.network.output.as_ref()),
-            elsewhere(s.notification.output.as_ref()),
         );
         let reason = super::CommitReason::Input;
         if calendar {
@@ -230,9 +229,6 @@ impl NiwoeShell {
         }
         if shared && !self.shared_popup.is_osd() {
             self.close_shared_popup(reason);
-        }
-        if history {
-            self.close_notification_history(qh);
         }
         if hub {
             self.close_launcher_after_launch(qh, RepaintReason::Pointer);

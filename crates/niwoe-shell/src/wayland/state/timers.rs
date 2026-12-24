@@ -167,26 +167,6 @@ impl NiwoeShell {
     /// Switch the network tray popup between the Status and WLAN tabs. Entering
     /// the WLAN tab shows the last snapshot immediately, then refreshes the
     /// scan and saved profiles off the Wayland event loop.
-    pub(crate) fn switch_network_tab(
-        &mut self,
-        qh: &QueueHandle<Self>,
-        tab: crate::network_popup::NetworkTab,
-    ) {
-        if self.network.popup_tab == tab {
-            return;
-        }
-        self.network.popup_tab = tab;
-        if tab == crate::network_popup::NetworkTab::Wifi {
-            self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
-        } else {
-            // Back to the Status tab: re-read so it reflects the current
-            // primary connection; the result repaints when it differs.
-            self.request_network_read();
-        }
-        self.network.dirty = true;
-        self.draw_network_popup(qh, crate::wayland::RepaintReason::Pointer);
-    }
-
     /// Act on a click of Wi-Fi list row `idx` in the tray popup: connect to an
     /// open/known network straight away, or open the password modal for a
     /// secured one. Mirrors the Settings page `WifiConnect` dispatch.

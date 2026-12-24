@@ -214,7 +214,6 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
     let bell = Bell {
         unread: input.unread,
         dnd: input.dnd,
-        open: input.open.bell,
     };
     let (status, status_w) = right_island(
         width / 2 - tabs.width - clock_w,

@@ -28,21 +28,22 @@ impl NiwoeShell {
         }
     }
 
-    /// Keys for the shared popup layer: the Quick Settings deck takes
-    /// everything but Escape; Escape closes the network or audio popup.
-    /// Returns whether the key was used.
+    /// Keys for the shared popup layer: the side panel and the session menu
+    /// take them all, Escape closes the audio popup. Returns whether the key
+    /// was used.
     pub(super) fn shared_popup_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) -> bool {
         let is_escape = keysym == Keysym::Escape;
-        if self.shared_popup.is_network()
-            && self.network.popup_tab == crate::network_popup::NetworkTab::Status
-            && !is_escape
-        {
-            self.quick_settings_key(qh, keysym);
+        if self.side_panel_open() {
+            self.side_panel_key(qh, keysym);
             return true;
         }
-        if self.shared_popup.is_network() && is_escape {
-            self.close_network_popup(CommitReason::Input);
-            self.draw_panel(qh, RepaintReason::Keyboard);
+        if self.shared_popup.is_network() {
+            if is_escape {
+                self.close_network_popup(CommitReason::Input);
+                self.draw_panel(qh, RepaintReason::Keyboard);
+            } else {
+                self.session_menu_key(qh, keysym);
+            }
             return true;
         }
         if self.shared_popup.is_audio() && is_escape {
@@ -81,45 +82,21 @@ impl NiwoeShell {
         }
     }
 
-    /// Tab walks the deck in reading order, the arrows move the focus to
-    /// the control drawn next to it; on the volume, Left and Right change
-    /// it. Enter and Space run the focused control.
-    fn quick_settings_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
-        use crate::quick_settings_popup::{self as deck, Direction, QuickSettingsHit};
-        let on_volume = matches!(deck::focused_action(), Some(QuickSettingsHit::Volume(_)));
+    /// Tab walks the session menu, the arrows go to the tile drawn next to
+    /// the focused one, Enter and Space press it.
+    fn session_menu_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
+        use crate::session_menu::{self as menu, Direction};
         match keysym {
-            Keysym::Tab => deck::focus_next(false),
-            Keysym::ISO_Left_Tab => deck::focus_next(true),
-            Keysym::Up => deck::focus_towards(Direction::Up),
-            Keysym::Down => deck::focus_towards(Direction::Down),
-            Keysym::Left if !on_volume => deck::focus_towards(Direction::Left),
-            Keysym::Right if !on_volume => deck::focus_towards(Direction::Right),
-            Keysym::Left | Keysym::Right => {
-                if let Some(volume) = self
-                    .audio
-                    .snapshot
-                    .default_output
-                    .as_ref()
-                    .and_then(|d| d.volume_percent)
-                    .map(|v| self.deck_mutation.requested_volume.unwrap_or(v))
-                {
-                    let next = if keysym == Keysym::Left {
-                        volume.saturating_sub(5)
-                    } else {
-                        volume.saturating_add(5).min(100)
-                    };
-                    self.dispatch_deck_action(qh, QuickSettingsHit::Volume(next));
-                }
-            }
-            Keysym::Return | Keysym::KP_Enter | Keysym::space => {
-                if let Some(action) = deck::focused_action() {
-                    if !matches!(action, QuickSettingsHit::Volume(_)) {
-                        self.dispatch_deck_action(qh, action);
-                    }
-                } else {
-                    deck::focus_next(false);
-                }
-            }
+            Keysym::Tab => menu::focus_next(false),
+            Keysym::ISO_Left_Tab => menu::focus_next(true),
+            Keysym::Up => menu::focus_towards(Direction::Up),
+            Keysym::Down => menu::focus_towards(Direction::Down),
+            Keysym::Left => menu::focus_towards(Direction::Left),
+            Keysym::Right => menu::focus_towards(Direction::Right),
+            Keysym::Return | Keysym::KP_Enter | Keysym::space => match menu::focused_action() {
+                Some(action) => self.session_action(qh, action),
+                None => menu::focus_next(false),
+            },
             _ => {}
         }
         self.draw_network_popup(qh, RepaintReason::Keyboard);

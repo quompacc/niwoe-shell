@@ -61,87 +61,34 @@ impl NiwoeShell {
         }
     }
 
-    pub(crate) fn dispatch_deck_action(
+    /// A tile of the session menu.
+    pub(crate) fn session_action(
         &mut self,
         qh: &QueueHandle<Self>,
-        hit: crate::quick_settings_popup::QuickSettingsHit,
+        hit: crate::session_menu::SessionHit,
     ) {
-        use crate::quick_settings_popup::QuickSettingsHit;
+        use crate::session_menu::SessionHit;
+        use crate::widget_action::WidgetAction;
         match hit {
-            QuickSettingsHit::Bluetooth => {
-                self.open_settings_category(qh, crate::settings_view::SettingsCategory::Bluetooth)
-            }
-            QuickSettingsHit::Display => {
-                self.open_settings_category(qh, crate::settings_view::SettingsCategory::Display)
-            }
-            QuickSettingsHit::Settings => self
-                .open_settings_category(qh, crate::settings_view::SettingsCategory::SystemOverview),
-            QuickSettingsHit::Workspace => {
-                self.handle_panel_click(qh, crate::wayland::ClickAction::ToggleLauncher)
-            }
-            QuickSettingsHit::Network => {
-                self.switch_network_tab(qh, crate::network_popup::NetworkTab::Wifi);
-            }
-            QuickSettingsHit::AudioMute => {
-                self.start_deck_audio(crate::deck_mutation::AudioChange::Mute(
-                    !self
-                        .audio
-                        .snapshot
-                        .default_output
-                        .as_ref()
-                        .is_some_and(|d| d.muted),
-                ));
-                self.draw_network_popup(qh, RepaintReason::Pointer);
-            }
-            QuickSettingsHit::Volume(volume) => {
-                self.start_deck_audio(crate::deck_mutation::AudioChange::Volume(volume.min(100)));
-                self.draw_network_popup(qh, RepaintReason::Pointer);
-            }
-            QuickSettingsHit::PowerProfile => {
-                use crate::power_profile::PowerProfile;
-                if let Some(current) = self.power.profile {
-                    let idx = PowerProfile::ALL
-                        .iter()
-                        .position(|p| *p == current)
-                        .unwrap_or(0);
-                    self.deck_mutation
-                        .power(PowerProfile::ALL[(idx + 1) % PowerProfile::ALL.len()]);
-                    self.draw_network_popup(qh, RepaintReason::Pointer);
-                }
-            }
-            QuickSettingsHit::Lock => {
+            SessionHit::Lock => {
                 self.close_network_popup(crate::wayland::CommitReason::Input);
                 self.lock_session();
+                return;
             }
-            QuickSettingsHit::Sleep => {
-                self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerSleep);
+            SessionHit::Sleep => {
+                self.dispatch_widget_action(qh, WidgetAction::PowerSleep);
                 if self.power.armed.is_none() {
                     // Confirmed: the menu is not open when the machine wakes.
                     self.close_network_popup(crate::wayland::CommitReason::Input);
                     self.draw_panel(qh, RepaintReason::Pointer);
-                } else if self.shared_popup.is_network() {
-                    self.draw_network_popup(qh, RepaintReason::Pointer);
                 }
             }
-            QuickSettingsHit::Restart => {
-                self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerRestart);
-                if self.shared_popup.is_network() {
-                    self.draw_network_popup(qh, RepaintReason::Pointer);
-                }
-            }
-            QuickSettingsHit::Logout => {
-                self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerLogout);
-                if self.shared_popup.is_network() {
-                    self.draw_network_popup(qh, RepaintReason::Pointer);
-                }
-            }
-            QuickSettingsHit::PowerOff => {
-                self.dispatch_widget_action(qh, crate::widget_action::WidgetAction::PowerOff);
-                if self.shared_popup.is_network() {
-                    self.draw_network_popup(qh, RepaintReason::Pointer);
-                }
-            }
-            QuickSettingsHit::Card => {}
+            SessionHit::Restart => self.dispatch_widget_action(qh, WidgetAction::PowerRestart),
+            SessionHit::Logout => self.dispatch_widget_action(qh, WidgetAction::PowerLogout),
+            SessionHit::PowerOff => self.dispatch_widget_action(qh, WidgetAction::PowerOff),
+        }
+        if self.shared_popup.is_network() {
+            self.draw_network_popup(qh, RepaintReason::Pointer);
         }
     }
 }

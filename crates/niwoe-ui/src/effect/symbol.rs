@@ -388,24 +388,25 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                     path.line_to(21., y);
                 }
             }
+            // A cog: eight teeth around a hole. Not a ring with rays, that
+            // is the sun beside it.
             Symbol::Settings => {
-                path.move_to(16., 12.);
-                path.cubic_to(16., 6.5, 8., 6.5, 8., 12.);
-                path.cubic_to(8., 17.5, 16., 17.5, 16., 12.);
-                path.close();
-                for (x, y, ex, ey) in [
-                    (12., 2., 12., 5.),
-                    (12., 19., 12., 22.),
-                    (2., 12., 5., 12.),
-                    (19., 12., 22., 12.),
-                    (5., 5., 7., 7.),
-                    (17., 17., 19., 19.),
-                    (5., 19., 7., 17.),
-                    (17., 7., 19., 5.),
-                ] {
-                    path.move_to(x, y);
-                    path.line_to(ex, ey);
+                const TEETH: usize = 8;
+                let step = std::f32::consts::TAU / TEETH as f32;
+                for tooth in 0..TEETH {
+                    let middle = tooth as f32 * step;
+                    for (radius, turn) in [(7., -0.32), (9.8, -0.2), (9.8, 0.2), (7., 0.32)] {
+                        let (sin, cos) = (middle + turn * step).sin_cos();
+                        let (x, y) = (12. + radius * cos, 12. + radius * sin);
+                        if tooth == 0 && turn < -0.3 {
+                            path.move_to(x, y);
+                        } else {
+                            path.line_to(x, y);
+                        }
+                    }
                 }
+                path.close();
+                path.push_circle(12., 12., 3.);
             }
             Symbol::ChevronDown | Symbol::ChevronUp => {
                 let (edge, middle) = if symbol == Symbol::ChevronDown {

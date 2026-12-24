@@ -18,7 +18,6 @@ fn note(id: u32, body: &str, now: Instant) -> Notification {
 
 fn render(
     center: &NotificationCenter,
-    history: bool,
     now: Instant,
 ) -> (tiny_skia::Pixmap, Cards, Vec<(crate::Rect, NoteHit)>) {
     let mut pixmap = tiny_skia::Pixmap::new(T.width as u32, T.surface_height() as u32).unwrap();
@@ -26,15 +25,12 @@ fn render(
     let cards = draw(
         &mut pixmap.as_mut(),
         center,
-        history,
-        None,
         now,
         &ThemeConfig::default(),
         &mut hits,
     );
     if let Ok(dir) = std::env::var("NIWOE_NOTE_PREVIEW") {
-        let name = if history { "history" } else { "toasts" };
-        pixmap.save_png(format!("{dir}/{name}.png")).unwrap();
+        pixmap.save_png(format!("{dir}/toasts.png")).unwrap();
     }
     (pixmap, cards, hits)
 }
@@ -46,7 +42,7 @@ fn the_newest_toast_is_full_older_ones_compact_below() {
     for id in 1..=4 {
         center.push(note(id, "mesa, niri und ein weiteres Paket.", now));
     }
-    let (pixmap, cards, hits) = render(&center, false, now);
+    let (pixmap, cards, hits) = render(&center, now);
     assert_eq!(
         cards.len,
         1 + T.max_compact,
@@ -80,63 +76,13 @@ fn a_critical_toast_has_no_remaining_time_bar() {
     let now = Instant::now();
     let mut center = NotificationCenter::default();
     center.push(note(1, "", now));
-    let timed = render(&center, false, now).1.rects[0].h;
+    let timed = render(&center, now).1.rects[0].h;
     center.push(Notification {
         urgency: Urgency::Critical,
         ..note(2, "", now)
     });
-    let (_, cards, _) = render(&center, false, now);
+    let (_, cards, _) = render(&center, now);
     assert_eq!(timed - cards.rects[0].h, T.row_gap + T.progress_height);
-}
-
-#[test]
-fn the_history_lists_entries_with_dnd_and_clear_all() {
-    let now = Instant::now();
-    let mut center = NotificationCenter::default();
-    for id in 1..=3 {
-        center.push(note(
-            id,
-            "Kurz.",
-            now - Duration::from_secs(u64::from(id) * 120),
-        ));
-    }
-    let (_, cards, hits) = render(&center, true, now);
-    assert_eq!(cards.len, 1);
-    for wanted in [
-        NoteHit::ToggleDnd,
-        NoteHit::ClearAll,
-        NoteHit::Remove(1),
-        NoteHit::Remove(3),
-    ] {
-        assert!(hits.iter().any(|(_, h)| *h == wanted), "{wanted:?}");
-    }
-    assert!(cards.rects[0].h <= T.history_max_height);
-    // Newest first.
-    let y_of = |id| {
-        hits.iter()
-            .find(|(_, h)| *h == NoteHit::Remove(id))
-            .unwrap()
-            .0
-            .y
-    };
-    assert!(y_of(3) < y_of(1));
-}
-
-#[test]
-fn a_long_history_is_cut_to_the_card_and_an_empty_one_says_so() {
-    let now = Instant::now();
-    let mut center = NotificationCenter::default();
-    let (_, cards, hits) = render(&center, true, now);
-    assert!(hits.iter().all(|(_, h)| *h != NoteHit::ClearAll));
-    assert!(cards.rects[0].h > 0);
-    for id in 1..=30 {
-        center.push(note(id, "", now));
-    }
-    let (_, cards, hits) = render(&center, true, now);
-    assert!(cards.rects[0].h <= T.history_max_height);
-    assert!(hits
-        .iter()
-        .all(|(r, _)| r.y + r.h <= cards.rects[0].y + cards.rects[0].h));
 }
 
 #[test]
@@ -196,10 +142,10 @@ fn a_toast_shows_its_picture_and_buttons() {
     let mut center = NotificationCenter::default();
     let mut single = NotificationCenter::default();
     single.push(note(3, "a\nb", now));
-    let plain = render(&single, false, now).1;
+    let plain = render(&single, now).1;
     center.push(note(1, "Älter.", now));
     center.push(with_parts(2, now));
-    let (_, cards, hits) = render(&center, false, now);
+    let (_, cards, hits) = render(&center, now);
     let (picture_w, picture_h) = crate::notifications::preview::box_size();
     assert_eq!(picture_w as i32, T.width - 2 * T.card_padding);
     assert_eq!(
@@ -226,46 +172,6 @@ fn a_toast_shows_its_picture_and_buttons() {
 }
 
 #[test]
-fn the_history_offers_live_buttons_to_the_keyboard() {
-    let now = Instant::now();
-    let mut center = NotificationCenter::default();
-    center.push(note(1, "Ohne Knöpfe.", now));
-    center.push(with_parts(2, now));
-    center.push(with_parts(3, now));
-    center.dismiss(3);
-    let mut pixmap = tiny_skia::Pixmap::new(T.width as u32, T.surface_height() as u32).unwrap();
-    let mut hits = Vec::new();
-    let cards = draw(
-        &mut pixmap.as_mut(),
-        &center,
-        true,
-        Some((2, 1)),
-        now,
-        &ThemeConfig::default(),
-        &mut hits,
-    );
-    if let Ok(dir) = std::env::var("NIWOE_NOTE_PREVIEW") {
-        pixmap
-            .save_png(format!("{dir}/history-actions.png"))
-            .unwrap();
-    }
-    // Only the open notification keeps its buttons.
-    let buttons: Vec<_> = hits
-        .iter()
-        .filter_map(|(_, h)| match h {
-            NoteHit::Action(id, i) => Some((*id, *i)),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(buttons, [(2, 0), (2, 1)]);
-    assert!(cards.rects[0].h <= T.history_max_height);
-    assert_eq!(
-        crate::notification_parts::next_focus(&hits, Some((2, 1)), true),
-        Some((2, 0))
-    );
-}
-
-#[test]
 fn a_default_action_makes_the_toast_body_act() {
     let now = Instant::now();
     let mut center = NotificationCenter::default();
@@ -273,6 +179,6 @@ fn a_default_action_makes_the_toast_body_act() {
         default_action: true,
         ..note(5, "", now)
     });
-    let (_, _, hits) = render(&center, false, now);
+    let (_, _, hits) = render(&center, now);
     assert_eq!(hit(&hits, 20.0, 20.0), Some(NoteHit::Default(5)));
 }

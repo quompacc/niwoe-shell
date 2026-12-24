@@ -216,7 +216,7 @@ pub(crate) struct PanelRenderSignature {
     pub(crate) occupied_state_available: bool,
     pub(crate) workspace_window_counts: [u16; niwoe_config::MAX_WORKSPACES],
     /// Unread count, "Nicht stören", history open.
-    pub(crate) bell: (usize, bool, bool),
+    pub(crate) bell: (usize, bool),
     /// The dot on the session button.
     pub(crate) restart_pending: bool,
     pub(crate) focused_title: Option<String>,
@@ -293,6 +293,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) tray: Tray,
     pub(crate) power: PowerState,
     pub(crate) notifications: NotificationUi,
+    pub(crate) side: crate::side_panel::PanelUi,
     pub(crate) settings: SettingsUi,
     /// The store "Programme" in the wide Hub card.
     pub(crate) store: crate::store::StoreUi,

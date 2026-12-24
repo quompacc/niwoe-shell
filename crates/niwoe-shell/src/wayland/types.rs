@@ -48,10 +48,8 @@ pub enum ClickAction {
     /// The session button: the same menu as the status button, lit on the
     /// session button.
     ToggleSessionMenu,
-    ToggleNotificationHistory,
     ToggleAudioPopup,
     OpenSoundSettings,
-    OpenNetworkSettings,
     ActivateStatusNotifierItem(usize),
     CloseStatusNotifierMenu,
     Clock,

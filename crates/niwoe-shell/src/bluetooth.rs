@@ -330,6 +330,15 @@ pub fn connect_device(addr: &str) {
     run_bluetoothctl_background(device_args("connect", addr));
 }
 
+/// End the connection to a device; it stays paired. Off-thread.
+pub(crate) fn disconnect_device(addr: &str) {
+    if !is_valid_address(addr) {
+        tracing::warn!("bluetooth: ignoring disconnect request for a malformed address");
+        return;
+    }
+    run_bluetoothctl_background(device_args("disconnect", addr));
+}
+
 fn run_bluetoothctl(args: &[&str]) -> Option<String> {
     let mut command = Command::new("bluetoothctl");
     command.env("LC_ALL", "C").args(args);

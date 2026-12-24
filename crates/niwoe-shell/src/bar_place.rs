@@ -165,6 +165,22 @@ pub(crate) fn notifications(layer: &ZoomedLayer, unused: i32) {
     place(layer, beside(along, crate::NOTIFICATION_TOP_MARGIN, unused));
 }
 
+/// The side panel: at the right edge over the whole height beside the bar.
+/// It lies flush in the compact layout and floats like the bar else.
+pub(crate) fn side_panel(layer: &ZoomedLayer) {
+    let gap = if compact() {
+        0
+    } else {
+        crate::NOTIFICATION_RIGHT_MARGIN
+    };
+    let anchor = Anchor::TOP | Anchor::BOTTOM | Anchor::RIGHT;
+    place(layer, (anchor, [gap, gap, gap, 0]));
+}
+
+pub(crate) fn side_panel_radius() -> i32 {
+    hub_radius(niwoe_tokens::Notifications::DEFAULT.card_radius)
+}
+
 /// The Hub's card on a monitor: x, y, w, h.
 pub(crate) fn hub_rect(width: u32, height: u32) -> (i32, i32, u32, u32) {
     if compact() {

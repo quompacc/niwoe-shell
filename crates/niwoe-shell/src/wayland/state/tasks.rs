@@ -183,7 +183,6 @@ impl NiwoeShell {
         self.close_shared_popup(CommitReason::Input);
         self.close_calendar_popup(CommitReason::Input);
         self.close_workspace_popup(CommitReason::Input);
-        self.close_notification_history(qh);
         for screen in &mut self.screens {
             crate::wayland::layers::place_panel(&screen.panel.layer);
             screen.glass.forget();

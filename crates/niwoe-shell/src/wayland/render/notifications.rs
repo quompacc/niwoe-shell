@@ -57,7 +57,7 @@ impl NiwoeShell {
         self.surfaces.network.configured = false;
     }
 
-    /// Paint the toasts or the history onto the notification surface.
+    /// Paint the toasts onto the notification surface.
     /// Only the cards are painted, blurred and take input.
     pub(crate) fn draw_notification_popup(
         &mut self,
@@ -76,8 +76,6 @@ impl NiwoeShell {
         let cards = crate::notification_view::draw(
             &mut pixmap.as_mut(),
             &self.notifications.center,
-            self.notifications.history_open,
-            self.notifications.focus,
             std::time::Instant::now(),
             &self.theme,
             &mut self.notifications.hits,

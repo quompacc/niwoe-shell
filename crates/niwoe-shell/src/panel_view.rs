@@ -87,7 +87,6 @@ fn action_for_id_as_click(id: &str) -> Option<ClickAction> {
         "panel-launcher" | "panel-more" => Some(ClickAction::ToggleLauncher),
         "panel-status" => Some(ClickAction::ToggleNetworkPopup),
         "panel-session" => Some(ClickAction::ToggleSessionMenu),
-        "panel-bell" => Some(ClickAction::ToggleNotificationHistory),
         "panel-workspace" => Some(ClickAction::ToggleWorkspacePopup),
         "panel-screenshot" => Some(ClickAction::TakeScreenshot),
         "panel-clock" => Some(ClickAction::Clock),
@@ -146,7 +145,7 @@ pub(crate) struct PanelInputs<'a> {
     pub clock: &'a str,
     pub icon_cache: &'a IconCache,
     pub modules: &'a [niwoe_config::panel_preferences::PanelModule],
-    /// The bell: unread entries and "Nicht stören".
+    /// The bell in the status button: unread entries and "Nicht stören".
     pub unread: usize,
     pub dnd: bool,
     /// A restart finishes an update: a dot on the session button.
@@ -163,7 +162,6 @@ pub(crate) struct OpenButtons {
     pub hub: bool,
     pub clock: bool,
     pub status: bool,
-    pub bell: bool,
     pub session: bool,
     /// A screen recording runs since this many seconds: the camera
     /// becomes the recording mark, which ends it.

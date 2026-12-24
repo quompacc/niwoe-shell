@@ -1,82 +1,40 @@
 impl NiwoeShell {
+    /// The side panel or, from the power button, the session menu.
     pub(crate) fn draw_network_popup(&mut self, _qh: &QueueHandle<Self>, reason: RepaintReason) {
         if !self.shared_popup.is_network() || !self.surfaces.network.configured {
             return;
         }
-        let draw_started = std::time::Instant::now();
+        if !self.bar.session_menu {
+            self.draw_side_panel(reason);
+            return;
+        }
         let _scale = self.surfaces.network.enter();
-        let surface_w = self.surfaces.network.width;
-        let surface_h = self.surfaces.network.height;
-        let card_w = NETWORK_POPUP_WIDTH;
-
-        let active_workspace = self.panel_active_workspace();
-        let workspace_name = self
-            .workspace_popup
-            .state
-            .entries
-            .iter()
-            .find(|entry| entry.workspace == active_workspace)
-            .map(crate::hub_state::workspace_title)
-            .unwrap_or_else(|| t!("Workspace {number}", number = active_workspace));
-
-        let popup_state = network_popup::NetworkPopupState {
-            session: self.bar.session_menu,
-            network: self.network.controller.state(),
-            audio: &self.audio.snapshot,
-            volume_preview: self.audio.quick_settings_volume_pending,
-            audio_status: self.deck_mutation.audio.status,
-            power_status: self.deck_mutation.power.status,
-            bluetooth: &self.network.bluetooth,
-            bluetooth_pending: !self.network.bluetooth.adapter_present
-                && self
-                .settings
-                .refresh_inflight
-                .contains(&crate::settings_view::SettingsCategory::Bluetooth),
-            power_profile: self.power.profile,
-            workspace_name: &workspace_name,
+        let surface = (self.surfaces.network.width, self.surfaces.network.height);
+        let state = crate::session_menu::SessionState {
             armed: self.power.armed.as_ref().map(|(id, _)| id.as_str()),
             can_suspend: self.power.session.can_suspend,
             restart: self.power.session.restart.as_ref(),
-            active_tab: self.network.popup_tab,
-            wifi_networks: &self.network.wifi_networks,
-            wifi_refresh_pending: self
-                .settings
-                .refresh_inflight
-                .contains(&crate::settings_view::SettingsCategory::Network),
         };
-        let card_h = popup_state.card_height();
-        // The surface fits the tallest menu; this one may be shorter.
+        let card = (NETWORK_POPUP_WIDTH, crate::session_menu::card_height(&state));
+        // The surface fits the taller menu, with the restart note.
         crate::bar_place::popup_with_rest(
             &self.surfaces.network.layer,
             crate::bar_place::Along::Right(crate::NETWORK_POPUP_RIGHT_MARGIN),
-            crate::NETWORK_POPUP_HEIGHT as i32 - card_h as i32,
+            crate::NETWORK_POPUP_HEIGHT as i32 - card.1 as i32,
         );
-        let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
-        {
-            let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
-            network_popup::draw_network_popup(&mut painter, &self.font, &self.theme, &popup_state);
-        }
-        let card_elapsed = draw_started.elapsed();
-        if !self.present_popup_card(
+        let mut card_buf = crate::render_scratch::canvas(card.0, card.1);
+        let mut painter = Painter::new(&mut card_buf, card.0 as i32, card.1 as i32);
+        crate::session_menu::draw(&mut painter, &self.theme, &state);
+        if self.present_popup_card(
             CardSurface::Shared,
-            "network popup",
+            "session menu",
             reason,
             &mut card_buf,
-            (card_w, card_h),
-            (surface_w, surface_h),
+            card,
+            surface,
         ) {
-            return;
+            self.network.dirty = false;
         }
-        let total_elapsed = draw_started.elapsed();
-        if total_elapsed >= std::time::Duration::from_millis(50) {
-            tracing::warn!(
-                ?reason,
-                card_ms = card_elapsed.as_millis(),
-                total_ms = total_elapsed.as_millis(),
-                "slow system deck draw"
-            );
-        }
-        self.network.dirty = false;
     }
 
     pub(crate) fn unmap_network_popup(&mut self, reason: CommitReason) {

@@ -196,27 +196,6 @@ impl NiwoeShell {
         self.launcher.dirty = true;
     }
 
-    fn open_network_settings_from_tray(&mut self, reason: CommitReason) {
-        if self.calendar.open {
-            self.close_calendar_popup(reason);
-        }
-        if self.workspace_popup.open {
-            self.close_workspace_popup(reason);
-        }
-        if self.shared_popup.is_network() {
-            self.close_network_popup(reason);
-        }
-        if self.shared_popup.is_audio() {
-            self.close_audio_popup(reason);
-        }
-        if !self.launcher.state.open {
-            self.toggle_launcher();
-        }
-        self.prepare_settings_category(crate::settings_view::SettingsCategory::Network);
-        self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
-        self.launcher.dirty = true;
-    }
-
     pub(super) fn toggle_calendar_popup(&mut self, reason: CommitReason) {
         if self.calendar.open {
             self.close_calendar_popup(reason);
@@ -392,8 +371,7 @@ impl NiwoeShell {
         self.place_popup(Popup::Shared);
         self.shared_popup = SharedPopup::Network;
         self.reschedule_tick();
-        self.network.popup_tab = crate::network_popup::NetworkTab::Status;
-        crate::quick_settings_popup::reset_keyboard_focus();
+        crate::session_menu::reset_focus();
         // Read the live state on open, off the event loop: the menu shows
         // the last state at once and repaints if the read differs. The
         // Wi-Fi list is read too; nmcli rescans when its results are old.
@@ -402,6 +380,14 @@ impl NiwoeShell {
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Network);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::Bluetooth);
         self.deck_mutation.read_session();
+        if !self.bar.session_menu {
+            self.place_side_panel();
+            self.network.dirty = true;
+            // Drawn with the configure that answers this.
+            self.surfaces.network.configured = false;
+            self.surfaces.network.layer.commit();
+            return;
+        }
         crate::bar_place::popup(&self.surfaces.network.layer, crate::bar_place::Along::Right(crate::NETWORK_POPUP_RIGHT_MARGIN));
         self.surfaces.network.layer.set_exclusive_zone(0);
         self.surfaces.network.layer.set_size(

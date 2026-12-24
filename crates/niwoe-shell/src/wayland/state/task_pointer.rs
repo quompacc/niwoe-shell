@@ -182,7 +182,6 @@ impl NiwoeShell {
         let busy = self.launcher.state.open
             || self.calendar.open
             || self.workspace_popup.open
-            || self.notifications.history_open
             || self.desktop_menu.open
             || !matches!(self.shared_popup, SharedPopup::None | SharedPopup::Hint(_));
         let found = self.bar.pointer.over.and_then(|(left, width)| {
@@ -195,7 +194,7 @@ impl NiwoeShell {
             self.drop_hint();
             return;
         };
-        let text = crate::network_popup::measure(&self.font, &label, T.hint_max_width);
+        let text = crate::popup_card::measure(&self.font, &label, T.hint_max_width);
         let width = (text + 2 * T.hint_padding).min(T.hint_max_width);
         let left = hint_left(middle, width, bar);
         self.place_popup(Popup::Shared);
@@ -247,9 +246,8 @@ impl NiwoeShell {
                 return (!title.is_empty()).then(|| title.to_string());
             }
             ClickAction::ToggleLauncher => t!("Hub"),
-            ClickAction::ToggleNetworkPopup => t!("Network and sound"),
+            ClickAction::ToggleNetworkPopup => t!("Quick settings and notifications"),
             ClickAction::ToggleSessionMenu => t!("Session"),
-            ClickAction::ToggleNotificationHistory => t!("Notifications"),
             ClickAction::TakeScreenshot => t!("Take a screenshot"),
             _ => return None,
         };

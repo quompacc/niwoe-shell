@@ -1,5 +1,5 @@
-//! The session menu: five actions, their labels,
-//! the confirmation, the restart note and the card's height.
+//! The session menu: five actions, their labels, the confirmation, the
+//! restart note and the card's height.
 use super::*;
 use crate::restart_required::RestartNeed;
 use crate::settings_view::SESSION_ACTIONS;
@@ -31,65 +31,46 @@ fn draw_menu(
     can_suspend: bool,
     restart: Option<&RestartNeed>,
 ) -> Vec<u8> {
-    draw_card(theme, true, armed, can_suspend, restart)
-}
-
-fn draw_card(
-    theme: &ThemeConfig,
-    session: bool,
-    armed: Option<&str>,
-    can_suspend: bool,
-    restart: Option<&RestartNeed>,
-) -> Vec<u8> {
-    let q = QuickSettings::DEFAULT;
-    let font = RefCell::new(TextRenderer::new(
-        niwoe_tokens::Typography::DEFAULT.body_size.into(),
-    ));
-    let audio = AudioSnapshot::unavailable();
-    let bluetooth = crate::bluetooth::BluetoothSnapshot {
-        adapter_present: true,
-        powered: true,
-        ..Default::default()
-    };
-    let network = NetworkState::Connected {
-        kind: ConnectionKind::Wifi { signal: Some(80) },
-        connection_name: "Zuhause".into(),
-    };
-    let state = || QuickSettingsState {
-        session,
-        network: &network,
-        audio: &audio,
-        bluetooth: &bluetooth,
-        bluetooth_pending: false,
-        volume_preview: None,
-        audio_status: crate::deck_mutation::Status::Idle,
-        power_status: crate::deck_mutation::Status::Idle,
-        power_profile: Some(PowerProfile::Standard),
-        workspace_name: "Arbeitsbereich 1",
+    let state = SessionState {
         armed,
         can_suspend,
         restart,
     };
-    let height = card_height(&state()) as i32;
-    let mut canvas = vec![0; (q.width * height * 4) as usize];
+    let height = card_height(&state) as i32;
+    let mut canvas = vec![0; (Q.width * height * 4) as usize];
     draw(
-        &mut Painter::new(&mut canvas, q.width, height),
-        &font,
+        &mut Painter::new(&mut canvas, Q.width, height),
         theme,
-        state(),
+        &state,
     );
     canvas
 }
 
+/// Where the action's tile was drawn; empty when it was left out.
 fn slot(id: &str) -> Rect {
-    deck_session::target(id).unwrap().1.with(Cell::get)
+    let hit = target(id).unwrap();
+    TILES
+        .with(|tiles| {
+            let tiles = tiles.borrow();
+            tiles.iter().find(|(_, h)| *h == hit).map(|(r, _)| *r)
+        })
+        .unwrap_or(Rect {
+            x: 0,
+            y: 0,
+            w: 0,
+            h: 0,
+        })
+}
+
+fn drawn() -> Vec<(Rect, SessionHit)> {
+    TILES.with(|tiles| tiles.borrow().clone())
 }
 
 #[test]
 fn each_action_has_its_own_hit_and_a_power_widget_action() {
     let mut hits = Vec::new();
     for (id, _, _) in SESSION_ACTIONS {
-        let (hit, _) = deck_session::target(id).unwrap();
+        let hit = target(id).unwrap();
         assert!(!hits.contains(&hit));
         hits.push(hit);
         assert!(matches!(
@@ -109,12 +90,9 @@ fn each_action_has_its_own_hit_and_a_power_widget_action() {
 fn the_action_chosen_once_asks_for_confirmation_except_lock() {
     for (id, label, _) in SESSION_ACTIONS {
         let label = niwoe_i18n::tr(label);
-        assert_eq!(deck_session::tile_label(id, label, None), label);
-        assert_eq!(
-            deck_session::tile_label(id, label, Some("power-other")),
-            label
-        );
-        let armed = deck_session::tile_label(id, label, Some(id));
+        assert_eq!(tile_label(id, label, None), label);
+        assert_eq!(tile_label(id, label, Some("power-other")), label);
+        let armed = tile_label(id, label, Some(id));
         if id == "power-lock" {
             assert_eq!(armed, label);
         } else {
@@ -125,7 +103,7 @@ fn the_action_chosen_once_asks_for_confirmation_except_lock() {
 
 #[test]
 fn five_actions_fit_their_tiles_and_the_card_fits_its_content_in_both_modes() {
-    let q = QuickSettings::DEFAULT;
+    let q = Q;
     let need = RestartNeed { reason: None };
     for p in [niwoe_tokens::Palette::DARK, niwoe_tokens::Palette::LIGHT] {
         let theme = theme(p);
@@ -136,7 +114,7 @@ fn five_actions_fit_their_tiles_and_the_card_fits_its_content_in_both_modes() {
             (Some("power-restart"), true, Some(&need)),
             (Some("power-sleep"), true, None),
         ] {
-            reset_keyboard_focus();
+            reset_focus();
             let canvas = draw_menu(&theme, armed, can_suspend, restart);
             let height = canvas.len() as i32 / 4 / q.width;
             let mut bottom = 0;
@@ -186,29 +164,26 @@ fn five_actions_fit_their_tiles_and_the_card_fits_its_content_in_both_modes() {
             );
         }
     }
-    reset_keyboard_focus();
+    reset_focus();
 }
 
 #[test]
 fn the_session_menu_has_only_its_actions_in_reading_order() {
     let theme = ThemeConfig::default();
     for can_suspend in [true, false] {
-        reset_keyboard_focus();
+        reset_focus();
         draw_menu(&theme, None, can_suspend, None);
-        let targets = focus_targets();
+        let targets = drawn();
         let expected: Vec<_> = SESSION_ACTIONS
             .iter()
             .filter(|(id, _, _)| can_suspend || *id != "power-sleep")
-            .map(|(id, _, _)| deck_session::target(id).unwrap().0)
+            .map(|(id, _, _)| target(id).unwrap())
             .collect();
         let found: Vec<_> = targets.iter().map(|(_, hit)| *hit).collect();
         assert_eq!(found, expected);
-        let q = QuickSettings::DEFAULT;
         for (rect, action) in &targets {
             assert_eq!(
                 hit_test(
-                    q.width as u32,
-                    q.height as u32,
                     f64::from(rect.x + rect.w / 2),
                     f64::from(rect.y + rect.h / 2)
                 ),
@@ -216,18 +191,16 @@ fn the_session_menu_has_only_its_actions_in_reading_order() {
             );
         }
         assert_eq!(
-            targets
-                .iter()
-                .any(|(_, hit)| *hit == QuickSettingsHit::Sleep),
+            targets.iter().any(|(_, hit)| *hit == SessionHit::Sleep),
             can_suspend
         );
     }
-    reset_keyboard_focus();
+    reset_focus();
 }
 
 #[test]
 fn a_pending_restart_marks_its_tile_and_adds_the_note() {
-    let q = QuickSettings::DEFAULT;
+    let q = Q;
     let theme = ThemeConfig::default();
     let plain = draw_menu(&theme, None, true, None);
     let need = RestartNeed { reason: None };
@@ -257,27 +230,54 @@ fn a_pending_restart_marks_its_tile_and_adds_the_note() {
     };
     assert!(tile_differs(slot("power-restart")));
     assert!(!tile_differs(slot("power-off")));
-    reset_keyboard_focus();
+    reset_focus();
 }
 
-/// The network and sound button and the power button each show their own.
 #[test]
-fn the_two_menus_share_nothing() {
-    let theme = ThemeConfig::default();
-    reset_keyboard_focus();
-    draw_card(&theme, false, None, true, None);
-    let status: Vec<_> = focus_targets().into_iter().map(|(_, hit)| hit).collect();
-    draw_card(&theme, true, None, true, None);
-    let session: Vec<_> = focus_targets().into_iter().map(|(_, hit)| hit).collect();
-    assert!(status.contains(&QuickSettingsHit::Network));
-    assert_eq!(session.len(), SESSION_ACTIONS.len());
-    assert!(!status.iter().any(|hit| session.contains(hit)));
+fn arrows_follow_the_drawn_tiles_and_tab_wraps() {
+    use Direction::{Down, Left, Right, Up};
+    draw_menu(&ThemeConfig::default(), None, true, None);
+    reset_focus();
+    focus_towards(Down);
+    assert_eq!(focused_action(), Some(SessionHit::Lock));
+    for (key, to) in [
+        (Right, SessionHit::Sleep),
+        (Right, SessionHit::Logout),
+        (Right, SessionHit::Logout),
+        (Down, SessionHit::PowerOff),
+        (Left, SessionHit::Restart),
+        (Up, SessionHit::Lock),
+    ] {
+        focus_towards(key);
+        assert_eq!(focused_action(), Some(to), "{key:?}");
+    }
+    focus_next(true);
+    assert_eq!(focused_action(), Some(SessionHit::PowerOff));
+    reset_focus();
 }
 
-/// `NIWOE_STATUSMENU_PREVIEW=<dir>` writes the session menu (and once the
-/// status menu) in both modes: normal, restart pending, restart chosen once, without sleep.
+fn save_preview(mut canvas: Vec<u8>, theme: &ThemeConfig, path: &str) {
+    // The compositor supplies the glass below this transparent layer: show
+    // the foreground on its tint.
+    let ground = theme.glass_tint_color();
+    for pixel in canvas.as_chunks_mut::<4>().0 {
+        let inverse = 255 - u16::from(pixel[3]);
+        for (channel, base) in pixel[..3].iter_mut().zip([ground.b, ground.g, ground.r]) {
+            *channel = (u16::from(*channel) + u16::from(base) * inverse / 255) as u8;
+        }
+        pixel[3] = 255;
+        pixel.swap(0, 2);
+    }
+    let height = canvas.len() as u32 / 4 / Q.width as u32;
+    let size = tiny_skia::IntSize::from_wh(Q.width as u32, height).unwrap();
+    let pixmap = tiny_skia::Pixmap::from_vec(canvas, size).unwrap();
+    pixmap.save_png(path).unwrap();
+}
+
+/// `NIWOE_STATUSMENU_PREVIEW=<dir>` writes the session menu in both
+/// modes: normal, restart pending, restart chosen once, without sleep.
 #[test]
-fn status_menu_previews() {
+fn session_menu_previews() {
     let Ok(dir) = std::env::var("NIWOE_STATUSMENU_PREVIEW") else {
         return;
     };
@@ -293,14 +293,12 @@ fn status_menu_previews() {
             ("bestaetigen", Some("power-restart"), true, Some(&need)),
             ("ohne-bereitschaft", None, false, None),
         ] {
-            reset_keyboard_focus();
+            reset_focus();
             let canvas = draw_menu(&theme, armed, can_suspend, restart);
-            super::tests::save_preview(canvas, &theme, &format!("{dir}/{name}-{mode}.png"));
+            save_preview(canvas, &theme, &format!("{dir}/{name}-{mode}.png"));
         }
-        let canvas = draw_card(&theme, false, None, true, None);
-        super::tests::save_preview(canvas, &theme, &format!("{dir}/status-{mode}.png"));
     }
-    reset_keyboard_focus();
+    reset_focus();
 }
 
 #[test]
@@ -313,16 +311,10 @@ fn power_off_warns_in_the_error_colour_readable_in_both_modes() {
             &config,
         );
         let p = p.on_glass();
-        assert_eq!(
-            deck_session::symbol_color("power-off", false, &ink),
-            ink.error
-        );
-        assert_eq!(
-            deck_session::symbol_color("power-restart", true, &ink),
-            ink.accent
-        );
+        assert_eq!(symbol_color("power-off", false, &ink), ink.error);
+        assert_eq!(symbol_color("power-restart", true, &ink), ink.accent);
         for id in ["power-lock", "power-sleep", "power-logout", "power-restart"] {
-            assert_eq!(deck_session::symbol_color(id, false, &ink), ink.text);
+            assert_eq!(symbol_color(id, false, &ink), ink.text);
         }
         // The symbol on its tile over the darkest and the brightest
         // wallpaper: at least 3:1 like any meaningful graphic.

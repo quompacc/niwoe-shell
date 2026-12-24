@@ -10,7 +10,6 @@ pub(crate) enum Symbol {
     Audio(bool),
     Battery(u8, bool),
     Bluetooth,
-    Display,
     Performance,
     Power,
     /// The bell; crossed out for "Nicht stören".
@@ -76,17 +75,6 @@ pub(crate) fn icon(symbol: Symbol, color: Color) -> Option<Pixmap> {
                 path.line_to(6., 7.);
                 path.move_to(12., 2.);
                 path.line_to(12., 22.);
-            }
-            Symbol::Display => {
-                path.move_to(3., 4.);
-                path.line_to(21., 4.);
-                path.line_to(21., 16.);
-                path.line_to(3., 16.);
-                path.close();
-                path.move_to(12., 16.);
-                path.line_to(12., 20.);
-                path.move_to(8., 20.);
-                path.line_to(16., 20.);
             }
             Symbol::Performance => {
                 path.move_to(14., 2.);

@@ -109,11 +109,12 @@ impl NiwoeShell {
                 self.network.profiles = lists.profiles;
                 self.network.wifi_networks = lists.wifi;
                 self.network.list_status = lists.status;
-                self.redraw_network_tab(qh, crate::network_popup::NetworkTab::Wifi);
+                self.redraw_open_side_panel(qh);
             }
             SettingsData::Bluetooth(value) => {
                 self.network.bluetooth = value;
-                self.redraw_network_tab(qh, crate::network_popup::NetworkTab::Status);
+                self.side.busy = None;
+                self.redraw_open_side_panel(qh);
             }
             SettingsData::DefaultApps(value) => self.apply_default_apps(value),
             SettingsData::Wallpaper(value) => return self.apply_wallpaper_catalog(category, value),
@@ -167,9 +168,8 @@ impl NiwoeShell {
         }
     }
 
-    /// Redraw the network menu if it shows `tab`.
-    fn redraw_network_tab(&mut self, qh: &QueueHandle<Self>, tab: crate::network_popup::NetworkTab) {
-        if self.shared_popup.is_network() && self.network.popup_tab == tab {
+    fn redraw_open_side_panel(&mut self, qh: &QueueHandle<Self>) {
+        if self.side_panel_open() {
             self.draw_network_popup(qh, RepaintReason::Ipc);
         }
     }

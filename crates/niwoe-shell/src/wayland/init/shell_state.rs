@@ -100,13 +100,12 @@ NiwoeShell {
         },
         notifications: super::shell::NotificationUi {
             center: Default::default(),
-            history_open: false,
             mapped: false,
             hits: Vec::new(),
             dirty: false,
             link: None,
-            focus: None,
         },
+        side: Default::default(),
         settings: super::shell::SettingsUi {
             category: crate::settings_view::SettingsCategory::default(),
             pinned_adding: false,
@@ -185,7 +184,6 @@ NiwoeShell {
             profiles: network_profiles,
             list_status: crate::network::ListStatus::default(),
             wifi_networks: Vec::new(),
-            popup_tab: crate::network_popup::NetworkTab::Status,
             bluetooth: crate::bluetooth::BluetoothSnapshot::default(),
             dirty: true,
             reads: Default::default(),

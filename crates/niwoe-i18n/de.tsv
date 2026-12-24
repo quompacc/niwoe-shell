@@ -496,12 +496,10 @@ Named workspaces	Benannte Arbeitsbereiche
 Natural scrolling	Natürliches Scrollen
 Needed to get at the files on another computer	Nötig, um auf einem anderen Rechner an die Dateien zu kommen
 Network	Netzwerk
-Network and sound	Netzwerk und Ton
 Network bridge	Netzwerkbrücke
 Network folder (NAS)	Netzlaufwerk (NAS)
 Network printers appear by themselves once they are switched on.	Netzwerkdrucker erscheinen von selbst, sobald sie eingeschaltet sind.
 Network printers are ready without setup.	Netzwerkdrucker sind ohne Einrichtung bereit.
-Network settings	Netzwerkeinstellungen
 Network, volume and battery if present	Netzwerk, Lautstärke und vorhandener Akku
 Never	Nie
 New folder	Neuer Ordner
@@ -1086,7 +1084,6 @@ With the refresh rate.	Mit der Bildwiederholrate.
 Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
 Work starts here after logging in.	Hier geht es nach der Anmeldung los.
-Workspace	Arbeitsbereich
 Workspace above	Arbeitsbereich darüber
 Workspace below	Arbeitsbereich darunter
 Workspace {number}	Arbeitsbereich {number}
@@ -1212,3 +1209,13 @@ Track	Spur
 Drop a film or a song here	Film oder Musik hierher ziehen
 This file cannot be played	Diese Datei lässt sich nicht abspielen
 {count} devices	{count} Geräte
+Bluetooth is off	Bluetooth ist aus
+Choose an area	Bereich wählen
+Connected · battery {percent} %	Verbunden · Akku {percent} %
+Dark mode	Dunkles Design
+Disconnect	Trennen
+End the recording	Aufnahme beenden
+New device	Neues Gerät
+Quick settings and notifications	Schnelleinstellungen und Benachrichtigungen
+Screenshot	Bildschirmfoto
+{count} more	{count} weitere

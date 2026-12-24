@@ -6,7 +6,7 @@ use tracing::{debug, info, warn};
 use wayland_client::QueueHandle;
 
 use crate::{
-    audio_popup, buffer, network_popup, panel, status_notifier_popup, workspaces, Painter, Rect,
+    audio_popup, buffer, panel, status_notifier_popup, workspaces, Painter, Rect,
     AUDIO_POPUP_HEIGHT, AUDIO_POPUP_WIDTH, CALENDAR_POPUP_HEIGHT, CALENDAR_POPUP_WIDTH,
     LAUNCHER_HEIGHT, LAUNCHER_WIDTH, NETWORK_POPUP_WIDTH, WORKSPACE_POPUP_HEIGHT,
     WORKSPACE_POPUP_WIDTH,
@@ -41,6 +41,7 @@ include!("render/desktop_overlays.rs");
 include!("render/launcher.rs");
 include!("render/calendar_workspace.rs");
 include!("render/network_audio.rs");
+include!("render/side_panel.rs");
 include!("render/notifications.rs");
 include!("render/popup_card.rs");
 include!("render/wallpaper.rs");

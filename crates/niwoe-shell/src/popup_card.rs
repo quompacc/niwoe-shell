@@ -572,3 +572,10 @@ pub fn draw_footer_link(
         h: FOOTER_LINK_HEIGHT,
     }
 }
+/// The width of `text`, or `fallback` without a font.
+pub(crate) fn measure(font: &RefCell<Option<TextRenderer>>, text: &str, fallback: i32) -> i32 {
+    font.borrow_mut()
+        .as_mut()
+        .map(|r| r.measure_text(text))
+        .unwrap_or(fallback)
+}

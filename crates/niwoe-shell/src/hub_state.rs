@@ -1,7 +1,7 @@
 //! Hub selection and search, derived from the niri snapshots, the program
 //! catalogue and the settings pages. Never a second index.
 use crate::settings_view::SettingsCategory;
-use crate::wayland::{WindowInfo, WorkspaceEntry};
+use crate::wayland::WindowInfo;
 use niwoe_i18n::t;
 
 #[derive(Default)]
@@ -348,15 +348,6 @@ pub(crate) fn workspace_label(w: &WindowInfo) -> String {
     w.workspace_name
         .clone()
         .unwrap_or_else(|| t!("Workspace {number}##short", number = w.workspace))
-}
-
-/// "Arbeitsbereich 2" for an unnamed workspace, else its niri name.
-pub(crate) fn workspace_title(entry: &WorkspaceEntry) -> String {
-    if entry.name == entry.workspace.to_string() {
-        t!("Workspace {number}", number = entry.workspace)
-    } else {
-        entry.name.clone()
-    }
 }
 
 pub(crate) fn app_identity(app: &crate::launcher::DesktopApp) -> String {

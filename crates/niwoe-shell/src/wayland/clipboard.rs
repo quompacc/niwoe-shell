@@ -360,8 +360,7 @@ impl NiwoeShell {
     /// press what has the focus in a menu or on a page.
     fn paste_text(&mut self, qh: &QueueHandle<Self>, text: &str) {
         if !self.wifi_modal.open {
-            let menu = self.notifications.history_open
-                || self.desktop_menu.open
+            let menu = self.desktop_menu.open
                 || self.workspace_popup.open
                 || self.shared_popup.is_network()
                 || self.shared_popup.is_status_notifier_menu();

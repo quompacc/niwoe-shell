@@ -39,6 +39,8 @@ struct PanelStatusIcon {
     show_label: bool,
     label: Box<str>,
     icon: Option<Pixmap>,
+    /// The bell's unread count.
+    badge: Option<Box<str>>,
 }
 
 impl PanelStatusIcon {
@@ -91,6 +93,9 @@ impl Widget for PanelStatusIcon {
                 FONT_SIZE,
                 theme.palette.text,
             );
+        }
+        if let Some(badge) = &self.badge {
+            paint_badge(canvas, round_part(area), badge, theme);
         }
     }
 }

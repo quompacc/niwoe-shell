@@ -1,15 +1,15 @@
 impl NiwoeShell {
-    /// The status menu or, with `session`, the session menu. They share one
-    /// surface: a click on the other button while one is open shows the other.
+    /// The side panel or, with `session`, the session menu. They share one
+    /// surface: with one open, the other's button shows the other.
     pub(crate) fn toggle_status_menu(&mut self, qh: &QueueHandle<Self>, session: bool) {
-        let other = self.shared_popup.is_network() && self.bar.session_menu != session;
-        self.bar.session_menu = session;
-        if other {
+        if self.bar.session_menu != session {
+            self.close_network_popup(CommitReason::Input);
             self.power.armed = None;
-            self.network.popup_tab = crate::network_popup::NetworkTab::Status;
-            crate::quick_settings_popup::reset_keyboard_focus();
-        } else {
-            self.toggle_network_popup(CommitReason::Input);
+            self.bar.session_menu = session;
+        }
+        self.toggle_network_popup(CommitReason::Input);
+        if self.side_panel_open() {
+            self.side_panel_opened(qh);
         }
         if self.shared_popup.is_network() {
             self.draw_network_popup(qh, RepaintReason::Pointer);
@@ -37,7 +37,6 @@ impl NiwoeShell {
             clock: self.calendar.open && here(&s.calendar.output),
             status: (menu && !self.bar.session_menu)
                 || (shared && self.shared_popup.is_audio()),
-            bell: self.notifications.history_open && here(&s.notification.output),
             session: menu && self.bar.session_menu,
             recording: self.capture.recording_seconds(),
         }
@@ -71,7 +70,6 @@ impl NiwoeShell {
                 let open = self.workspace_popup.open;
                 self.draw_panel_and_popup(qh, open, Self::draw_workspace_popup);
             }
-            ClickAction::ToggleNotificationHistory => self.toggle_notification_history(qh),
             ClickAction::ToggleNetworkPopup => self.toggle_status_menu(qh, false),
             ClickAction::ToggleSessionMenu => self.toggle_status_menu(qh, true),
             ClickAction::ToggleAudioPopup => {
@@ -82,10 +80,6 @@ impl NiwoeShell {
             ClickAction::CyclePowerProfile => self.cycle_power_profile(qh),
             ClickAction::OpenSoundSettings => {
                 self.open_sound_settings_from_tray(CommitReason::Input);
-                self.draw_panel_and_launcher(qh);
-            }
-            ClickAction::OpenNetworkSettings => {
-                self.open_network_settings_from_tray(CommitReason::Input);
                 self.draw_panel_and_launcher(qh);
             }
             ClickAction::CloseStatusNotifierMenu => {
@@ -308,10 +302,8 @@ impl NiwoeShell {
             ClickAction::ToggleWorkspacePopup => {}
             ClickAction::ToggleNetworkPopup => {}
             ClickAction::ToggleSessionMenu => {}
-            ClickAction::ToggleNotificationHistory => {}
             ClickAction::ToggleAudioPopup => {}
             ClickAction::OpenSoundSettings => {}
-            ClickAction::OpenNetworkSettings => {}
             ClickAction::ActivateStatusNotifierItem(_) => {}
             ClickAction::CloseStatusNotifierMenu => {}
             ClickAction::Clock => {}
@@ -430,7 +422,7 @@ impl NiwoeShell {
 enum BarPopup {
     Calendar,
     Workspaces,
-    /// Network and session share one menu.
+    /// Side panel and session menu share one surface.
     StatusMenu,
     Audio,
 }

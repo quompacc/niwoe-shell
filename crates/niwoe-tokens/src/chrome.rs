@@ -367,8 +367,8 @@ pub use crate::settings::Settings;
 /// Geometry for the compact system-controls popover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QuickSettings {
-    /// The card (approved draft, round 5); the height follows from the
-    /// sections below.
+    /// The session menu's card (approved draft, round 5) and what the side
+    /// panel's rows share with it.
     pub width: i32,
     pub height: i32,
     pub panel_gap: i32,
@@ -381,17 +381,12 @@ pub struct QuickSettings {
     pub slider_row_height: i32,
     pub slider_height: i32,
     pub slider_thumb_size: i32,
-    /// Connection tiles, two per row, at most two rows.
-    pub tile_height: i32,
     pub tile_gap: i32,
-    pub tile_rows: i32,
     pub tile_padding: i32,
     /// The square behind a tile's or row's symbol.
     pub icon_box_size: i32,
     pub icon_box_radius: i32,
     pub icon_size: i32,
-    /// The workspace row.
-    pub row_height: i32,
     /// One session tile (symbol over label). The five session actions sit
     /// in two rows: lock, sleep, log out; restart, power off. Five in one
     /// row would leave about 62 px a tile, too narrow for "Bereitschaft".
@@ -412,20 +407,16 @@ impl QuickSettings {
             slider_row_height: 44,
             slider_height: 4,
             slider_thumb_size: crate::Controls::THUMB_SIZE,
-            tile_height: 64,
             tile_gap: 8,
-            tile_rows: 2,
             tile_padding: 12,
             icon_box_size: 36,
             icon_box_radius: 10,
             icon_size: 20,
-            row_height: 52,
             session_height: 64,
             session_rows: 2,
         };
-        // The surface fits the taller of both menus.
-        q.height = q.height_for(q.tile_rows);
-        assert!(q.height >= q.session_card_height(true));
+        // The surface fits the session menu with its note.
+        q.height = q.session_card_height(true);
         q
     };
 
@@ -437,20 +428,6 @@ impl QuickSettings {
     /// The line under the session tiles when a restart finishes an update.
     pub const fn note_height(self) -> i32 {
         self.label_gap + self.label_height
-    }
-
-    /// The status menu with `rows` rows of connection tiles: sound,
-    /// connections, workspace.
-    pub const fn height_for(self, rows: i32) -> i32 {
-        let label = self.label_height + self.label_gap;
-        let tiles = rows * self.tile_height + (rows - 1) * self.tile_gap;
-        2 * self.padding
-            + label
-            + self.slider_row_height
-            + label
-            + tiles
-            + self.row_height
-            + 2 * self.section_gap
     }
 
     /// The session menu, with or without the restart note.
@@ -551,7 +528,7 @@ mod tests {
         );
         assert_eq!(Mask::DEFAULT.dim_alpha, 160);
         assert_eq!(QuickSettings::DEFAULT.width, 380);
-        assert_eq!(QuickSettings::DEFAULT.height, 368);
+        assert_eq!(QuickSettings::DEFAULT.height, 232);
         assert_eq!(QuickSettings::DEFAULT.slider_thumb_size, 14);
     }
 

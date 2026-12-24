@@ -1,8 +1,6 @@
-//! Toasts and the notification history, painted onto the notification
-//! surface below the bar's right island (approved draft, round 3).
-//!
-//! The surface is as wide as a card and tall enough for the history; only
-//! the cards are painted, blurred and take input.
+//! Toasts, painted onto the notification surface next to the bar (approved
+//! draft, round 3). Only the cards are painted, blurred and take input. The
+//! side panel lists what came in with [`entry`].
 
 use niwoe_i18n::t;
 use std::time::Instant;
@@ -20,7 +18,7 @@ use tiny_skia::PixmapMut;
 use crate::notification_parts as parts;
 use crate::notifications::{center, Notification, NotificationCenter};
 
-mod history;
+pub(crate) mod entry;
 use crate::panel_view::status_symbols::{icon, Symbol};
 
 const T: Tokens = Tokens::DEFAULT;
@@ -33,14 +31,10 @@ const HEADER: i32 = T.close_size;
 /// Where a click on the notification surface lands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NoteHit {
-    /// The body of a toast: open the history.
+    /// The body of a toast: open the side panel.
     Open,
     Dismiss(u32),
     Remove(u32),
-    ToggleDnd,
-    ClearAll,
-    /// Inside a card, on nothing that acts.
-    Card,
     /// Button `index` of notification `id`.
     Action(u32, u8),
     /// The body of a toast whose sender offered a `default` action.
@@ -91,14 +85,10 @@ fn shell_rect(r: Rect) -> crate::Rect {
     }
 }
 
-/// Paint the toasts (or, with `history`, the history card) and collect the
-/// click targets into `hits`. `focus` is the action button the keyboard is
-/// on in the history.
+/// Paint the toasts and collect the click targets into `hits`.
 pub(crate) fn draw(
     canvas: &mut PixmapMut<'_>,
     center: &NotificationCenter,
-    history: bool,
-    focus: Option<(u32, usize)>,
     now: Instant,
     config: &ThemeConfig,
     hits: &mut Vec<(crate::Rect, NoteHit)>,
@@ -106,10 +96,6 @@ pub(crate) fn draw(
     hits.clear();
     let theme = crate::ui::tokens::glass_theme_from_config(config);
     let mut cards = Cards::default();
-    if history {
-        history::draw(canvas, center, focus, now, config, &theme, hits, &mut cards);
-        return cards;
-    }
     let mut y = 0;
     for (index, notification) in center.toasts().take(1 + T.max_compact).enumerate() {
         let height = if index == 0 {
@@ -426,15 +412,14 @@ fn close_button(canvas: &mut PixmapMut<'_>, x: i32, y: i32, theme: &Theme) -> cr
     }
 }
 
-/// The "Nicht stören" switch at the end of `row`.
-fn switch(canvas: &mut PixmapMut<'_>, row: Rect, on: bool, theme: &Theme) {
+/// A switch at the end of `row`, the same as in the settings.
+pub(crate) fn switch(canvas: &mut PixmapMut<'_>, row: Rect, on: bool, theme: &Theme) {
     let track = Rect {
         x: row.x + row.width - S.md - T.switch_width,
         y: row.y + (row.height - T.switch_height) / 2,
         width: T.switch_width,
         height: T.switch_height,
     };
-    // The same switch as in the settings.
     niwoe_ui::Widget::paint(
         &niwoe_ui::widget::form::Switch { on, ids: [""; 2] },
         track,

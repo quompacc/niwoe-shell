@@ -141,6 +141,7 @@ include!("state/settings_refresh.rs");
 include!("state/focused_title.rs");
 mod access;
 mod backup;
+mod side_panel;
 pub(crate) mod task_pointer;
 mod tasks;
 include!("state/launcher_workers.rs");

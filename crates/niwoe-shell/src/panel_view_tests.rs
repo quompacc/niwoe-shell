@@ -262,15 +262,9 @@ fn draw_panel_ui_paints_glass_islands_and_fills_clicks() {
     assert!(clock.rect.x + clock.rect.w <= status.rect.x);
     assert!(matches!(first.action, ClickAction::SwitchWorkspace(1)));
     assert!(matches!(status.action, ClickAction::ToggleNetworkPopup));
-    // Network and sound, then the bell, then the session.
-    let bell = zone(&clicks, "panel-bell");
+    // Network, sound and the bell in one button, then the session.
     let session = zone(&clicks, "panel-session");
-    assert!(status.rect.x + status.rect.w <= bell.rect.x);
-    assert!(bell.rect.x + bell.rect.w <= session.rect.x);
-    assert!(matches!(
-        bell.action,
-        ClickAction::ToggleNotificationHistory
-    ));
+    assert!(status.rect.x + status.rect.w <= session.rect.x);
     assert!(matches!(session.action, ClickAction::ToggleSessionMenu));
     assert_eq!(islands[2].x + islands[2].w, width as i32 - SIDE_MARGIN);
     for id in ["panel-search", "panel-screenshot", "panel-workspace"] {
@@ -507,7 +501,6 @@ fn every_bar_button_shows_hover_press_and_open_alike() {
         hub: true,
         clock: true,
         status: true,
-        bell: true,
         session: true,
         recording: None,
     };
@@ -523,7 +516,6 @@ fn every_bar_button_shows_hover_press_and_open_alike() {
         "panel-launcher",
         "panel-clock",
         "panel-status",
-        "panel-bell",
         "panel-session",
     ] {
         let rest = pixel(&rest, id);
