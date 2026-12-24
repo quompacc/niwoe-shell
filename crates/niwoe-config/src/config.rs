@@ -126,6 +126,8 @@ pub struct NiwoeConfig {
     pub input: InputConfig,
     /// Named workspaces, in order (empty: niri's own dynamic ones only).
     pub workspaces: Vec<WorkspaceConfig>,
+    /// How the taskbar treats them.
+    pub workspace_bar: WorkspaceBar,
 }
 
 impl NiwoeConfig {
@@ -188,6 +190,7 @@ impl NiwoeConfig {
                 mode: wallpaper.mode,
             }),
             input: toml.input,
+            workspace_bar: toml.workspaces.bar(),
             workspaces: toml.workspaces.list,
             outputs: toml
                 .outputs

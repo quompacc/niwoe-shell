@@ -3,6 +3,28 @@
 Stand: 24.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Arbeitsflächen in der Leiste (24.12.2026, noch nicht veröffentlicht)
+
+Wunsch des Nutzers, nach freigegebenem Entwurf: In „Kompakt“ zeigt die Leiste
+Arbeitsflächen mit Liniensymbol statt einzelner Programme (Terminal, Internet,
+Dateien, Coding, Design, Medien), dahinter die freien und „+“. Beim ersten Start
+in „Kompakt“ einmalig eingerichtet (`workspace_bar::first_setup`): installierte
+Programme nach Kennung und Kategorie, Standardbrowser zuerst; eigene benannte
+Flächen bleiben, ein unberührter „Bereich N“ ohne Apps entfällt; offene Fenster
+werden einsortiert. `[workspaces]` in `config.toml` hat dafür `bar`,
+`start_empty`, `others_free`, `fetch` und je Fläche `symbol`. Die bisherige
+Leiste bleibt wählbar (Einstellungen › Arbeitsflächen › „Leiste zeigt“).
+
+Entscheidung: „Apps ohne Fläche“ kommen nur dann auf eine freie Fläche, wenn die
+Shell sie startet. Eine Regel in niri würde auch Dateidialoge und aus dem
+Terminal gestartete Programme wegschicken.
+
+In der Test-VM gesehen: Einrichtung mit offenen Fenstern, Karte, leere Fläche,
+Super+Enter von einer anderen Fläche, freie Fläche, Ziehen, Symbol, Zuordnen mit
+offenem Fenster, Umschalten auf „Programme“ und zurück, „Holen“ auf zwei
+4K-Ausgängen. **Nicht gesehen:** „Hinspringen“, „Nur wechseln“, „Genau hier“,
+helles Design, das Gerät des Nutzers, Bambu Studio (Flatpak).
+
 ## Mikrofon (24.12.2026, noch nicht veröffentlicht)
 
 Vom Nutzer gemeldet: keine Toneingabe. Das Mikrofon seines Bluetooth-Kopfhörers

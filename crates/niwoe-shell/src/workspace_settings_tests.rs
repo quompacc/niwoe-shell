@@ -32,11 +32,11 @@ fn kdl_names_workspaces_and_sends_programs_there() {
         &app("org.mozilla.firefox.desktop", None)
     ));
     let kdl = kdl(&list);
-    assert!(kdl.contains("workspace \"Bereich 1\"\n"));
+    assert!(kdl.contains("workspace \"Fläche 1\"\n"));
     assert!(kdl.contains("workspace \"Web \\\"privat\\\"\"\n"));
     assert!(kdl.contains("match app-id=\"(?i)^org\\\\.mozilla\\\\.firefox$\""));
     assert!(kdl.contains("open-on-workspace \"Web \\\"privat\\\"\""));
-    assert!(!kdl.contains("Bereich 1\"\n}"));
+    assert!(!kdl.contains("Fläche 1\"\n}"));
 }
 
 #[test]
@@ -44,8 +44,8 @@ fn names_are_unique_trimmed_and_short() {
     let mut list = Vec::new();
     add(&mut list);
     add(&mut list);
-    assert_eq!(list[1].name, "Bereich 2");
-    assert!(!rename(&mut list, 1, "bereich 1"));
+    assert_eq!(list[1].name, "Fläche 2");
+    assert!(!rename(&mut list, 1, "fläche 1"));
     assert!(!rename(&mut list, 1, "   "));
     assert!(!rename(&mut list, 1, "3"));
     assert!(rename(&mut list, 1, "3D"));
@@ -56,7 +56,7 @@ fn names_are_unique_trimmed_and_short() {
     // A free number is found after a removal.
     remove(&mut list, 0);
     add(&mut list);
-    assert_eq!(list[1].name, "Bereich 2");
+    assert_eq!(list[1].name, "Fläche 2");
 }
 
 #[test]
@@ -80,9 +80,16 @@ fn limits_and_order() {
         assert!(add(&mut list));
     }
     assert!(!add(&mut list));
-    assert!(!move_up(&mut list, 0));
-    assert!(move_up(&mut list, 2));
-    assert_eq!(list[1].name, "Bereich 3");
+    let third = list[2].name.clone();
+    assert!(!move_to(&mut list, 0, 0));
+    assert!(!move_to(&mut list, MAX, 0));
+    assert!(move_to(&mut list, 2, 1));
+    assert_eq!(list[1].name, third);
+    // Past the end is the last place.
+    assert!(move_to(&mut list, 1, 99));
+    assert_eq!(list[MAX - 1].name, third);
+    assert!(list.iter().all(|w| is_unnamed(&w.name)));
+    assert!(is_unnamed("Bereich 4") && !is_unnamed("Bereich A"));
     for i in 0..MAX_APPS {
         assert!(assign(&mut list, 0, &app(&format!("a{i}.desktop"), None)));
     }

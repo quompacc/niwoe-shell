@@ -163,12 +163,48 @@ impl NiwoeShell {
         })
     }
 
+    /// The workspace shown as `number` on a certain monitor.
+    pub(crate) fn niri_focus_workspace_on(&self, output: &str, number: u8) -> bool {
+        self.niri_action(niwoe_niri::Action::FocusWorkspace {
+            reference: self.workspace_on(Some(output), number),
+        })
+    }
+
+    pub(crate) fn niri_focus_named_workspace(&self, name: &str) -> bool {
+        self.niri_action(niwoe_niri::Action::FocusWorkspace {
+            reference: niwoe_niri::WorkspaceReferenceArg::Name(name.into()),
+        })
+    }
+
+    pub(crate) fn niri_move_workspace_to_monitor(&self, name: &str, output: &str) -> bool {
+        self.niri_action(niwoe_niri::Action::MoveWorkspaceToMonitor {
+            output: output.into(),
+            reference: Some(niwoe_niri::WorkspaceReferenceArg::Name(name.into())),
+        })
+    }
+
+    /// Put a window on a named workspace; the view follows when it had the
+    /// focus.
+    pub(crate) fn niri_move_window_to_named(&self, id: &str, workspace: &str) -> bool {
+        let focused = self.compositor.focused_window_id.as_deref() == Some(id);
+        id.parse().is_ok_and(|id| {
+            self.niri_action(niwoe_niri::Action::MoveWindowToWorkspace {
+                window_id: Some(id),
+                reference: niwoe_niri::WorkspaceReferenceArg::Name(workspace.into()),
+                focus: focused,
+            })
+        })
+    }
+
     /// niri's workspace behind a shown number of the focused monitor.
     fn shown_workspace(&self, number: u8) -> niwoe_niri::WorkspaceReferenceArg {
+        self.workspace_on(self.compositor.focused_output.as_deref(), number)
+    }
+
+    fn workspace_on(&self, output: Option<&str>, number: u8) -> niwoe_niri::WorkspaceReferenceArg {
         use niwoe_niri::WorkspaceReferenceArg::{Id, Index};
         let model = &self.compositor.model;
         let hidden = minimize::hidden(model);
-        let output = self.compositor.focused_output.as_deref();
         let workspaces = model.workspaces();
         let found = workspaces.iter().find(|workspace| {
             workspace.output.as_deref() == output
@@ -266,8 +302,10 @@ impl NiwoeShell {
             self.compositor.focused_output = next.focused_output;
         }
         self.show_focused_view();
+        self.set_up_workspace_bar();
         self.refresh_workspace_icons();
         self.order_named_workspaces();
+        self.gather_windows(opened);
         // A window taking the focus (a new one opening, a click on one) or
         // a switch to another workspace moves on from the desktop menu and
         // the calendar and workspace popups. A popup taking the keyboard

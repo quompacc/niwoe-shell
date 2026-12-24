@@ -88,6 +88,21 @@ impl NiwoeShell {
             return true;
         }
         let focus = self.settings.control_center_nav.widget_focus;
+        let row = focus.and_then(crate::workspace_settings::gripped_by);
+        if let Some(from) = row.filter(|_| matches!(key, Keysym::Left | Keysym::Right)) {
+            let to = if key == Keysym::Right {
+                from + 1
+            } else {
+                from.saturating_sub(1)
+            };
+            if self.move_workspace_row(qh, from, to, true) {
+                // The focus stays on the row that moved.
+                self.settings.control_center_nav.widget_focus =
+                    crate::workspace_settings::GRIP_IDS.get(to).copied();
+                self.draw_launcher(qh, RepaintReason::Keyboard);
+            }
+            return true;
+        }
         let slider = focus.and_then(crate::settings_view::flow_of_slider);
         if let Some(flow) = slider.filter(|_| matches!(key, Keysym::Left | Keysym::Right)) {
             self.step_volume(qh, flow, key == Keysym::Right);

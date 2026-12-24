@@ -521,7 +521,7 @@ mod tests {
             [
                 "Aussehen",
                 "Schreibtisch",
-                "Arbeitsbereiche",
+                "Arbeitsflächen",
                 "Standard-Apps",
                 "Sprache",
                 "Datum und Uhrzeit",

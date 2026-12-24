@@ -23,6 +23,7 @@ fn task(name: &str, icon: &str, here: usize, elsewhere: usize, active: Option<us
         here: windows(here, 0),
         elsewhere: windows(elsewhere, here),
         active,
+        area: None,
     }
 }
 

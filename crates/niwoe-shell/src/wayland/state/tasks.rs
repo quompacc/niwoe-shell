@@ -21,6 +21,9 @@ impl NiwoeShell {
         if !crate::bar_place::compact() {
             return Vec::new();
         }
+        if self.bar_shows_workspaces() {
+            return self.workspace_tasks(&screen.name);
+        }
         let view = self.compositor.view(&screen.name);
         tasks::list(
             &self.bar.pinned_apps,
@@ -57,6 +60,10 @@ impl NiwoeShell {
         let Some(task) = self.task_at(index) else {
             return;
         };
+        if let Some(area) = task.area.clone() {
+            self.click_workspace(qh, index, &task, &area);
+            return;
+        }
         match task.click() {
             TaskClick::Focus(id) => {
                 self.niri_focus_window(&id);
@@ -131,6 +138,13 @@ impl NiwoeShell {
                 self.niri_focus_window(&id);
             }
             Some(TaskChoice::Start(app)) => self.start_task(qh, Some(&app)),
+            Some(TaskChoice::Arrange(name)) => {
+                self.open_settings_category(qh, crate::settings_view::SettingsCategory::Workspaces);
+                let config = &self.workspace_settings.config;
+                self.workspace_settings.open = config.iter().position(|w| w.name == name);
+                self.launcher.dirty = true;
+                self.draw_launcher(qh, RepaintReason::Pointer);
+            }
             Some(TaskChoice::Minimize(ids)) => {
                 for id in ids {
                     self.minimize_window(&id);
@@ -198,6 +212,7 @@ impl NiwoeShell {
         if free || before == niwoe_config::DesktopLayout::CompactFree {
             self.place_windows(free);
         }
+        self.set_up_workspace_bar();
         self.warm_task_icons();
         self.open_start_menu();
         // The bar's glass is measured where the bar is.
@@ -221,6 +236,17 @@ fn menu_of(task: &Task) -> (Vec<DbusMenuEntry>, Vec<TaskChoice>) {
         });
         choices.push(choice);
     };
+    if let Some(area) = &task.area {
+        let (rows, listed) = super::workspace_bar::rows_of(task, area);
+        let more = rows.len() > listed;
+        for (label, choice) in rows {
+            row(&label, choice);
+        }
+        if listed > 0 && more {
+            entries.insert(listed, line());
+        }
+        return (entries, choices);
+    }
     for window in task.windows().take(LISTED_WINDOWS) {
         let title = Some(window.title.trim()).filter(|title| !title.is_empty());
         let label = title.unwrap_or(t!("Window"));
@@ -257,16 +283,20 @@ fn menu_of(task: &Task) -> (Vec<DbusMenuEntry>, Vec<TaskChoice>) {
         _ => row(t!("Close all windows"), TaskChoice::Close(ids)),
     }
     if listed > 0 {
-        let line = DbusMenuEntry {
-            id: -1,
-            label: String::new(),
-            enabled: false,
-            separator: true,
-            depth: 0,
-        };
-        entries.insert(listed, line);
+        entries.insert(listed, line());
     }
     (entries, choices)
+}
+
+/// A line between rows of a menu.
+fn line() -> DbusMenuEntry {
+    DbusMenuEntry {
+        id: -1,
+        label: String::new(),
+        enabled: false,
+        separator: true,
+        depth: 0,
+    }
 }
 
 #[cfg(test)]
@@ -294,6 +324,7 @@ mod tests {
                 .collect(),
             elsewhere: Vec::new(),
             active: None,
+            area: None,
         }
     }
 

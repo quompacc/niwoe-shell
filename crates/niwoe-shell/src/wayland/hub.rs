@@ -143,6 +143,7 @@ impl NiwoeShell {
                 else {
                     return;
                 };
+                self.make_way_for(&app.program, &app.args, app.terminal);
                 crate::launcher::LauncherState::launch_desktop_app(app);
             }
             Target::Settings(category) => {

@@ -193,6 +193,7 @@ impl NiwoeShell {
             self.shell_notice(qh, notice);
             return;
         }
+        self.make_way_for(&app.program, &app.args, app.terminal);
         if let Some(cmd) = crate::launcher::app_command(&app.program, &app.args, app.terminal) {
             crate::spawn::detached_logged(cmd, &app.program);
         }

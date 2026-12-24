@@ -58,6 +58,7 @@ impl NiwoeShell {
             }
         };
         if let Some(app) = app {
+            self.make_way_for(&app.program, &app.args, app.terminal);
             crate::launcher::LauncherState::launch_desktop_app(app);
         } else if category.is_none() {
             self.shell_notice(qh, crate::launcher::terminal_missing());

@@ -259,7 +259,7 @@ die Glas-Regel gilt aber nur für kitty.
   Rand: links Hub-Schaltfläche, Arbeitsbereiche und Titel des aktiven
   Fensters; in der Mitte Uhrzeit und Datum; rechts Netz, Ton und Sitzung.
 - Arbeitsbereiche als Reiter (Runde 7): die Nummer und das Symbol des
-  ersten Programms, das dem Bereich auf der Seite „Arbeitsbereiche“
+  ersten Programms, das dem Bereich auf der Seite „Arbeitsflächen“
   zugewiesen ist; kein Name, der steht in den Einstellungen. Aktiv = auf
   dem Akzent, mit Fenstern = gedimmte Textfarbe, leer = noch blasser.
 - Alle Knöpfe der Leiste verhalten sich gleich, immer als Pille: in Ruhe
@@ -317,6 +317,20 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
   Größe selbst, neue rücken 32 px weiter, wenn sie genau auf einem anderen
   lägen. NIWOE zeichnet keine Titelleiste; Programme dürfen ihre zeigen.
   Maximiert heißt: so groß wie der Platz über der Leiste, weiter frei.
+
+### Arbeitsflächen in der Leiste
+
+- Links nach dem Startknopf je Arbeitsfläche ein Liniensymbol, gleich breit wie
+  ein Programm; Terminal, Internet, Dateien, Coding, Design und Medien am
+  Anfang. Keine Nummern rechts: Dasselbe steht nicht zweimal in der Leiste.
+- Strich wie bei Programmen: keiner = leer (Symbol gedämpft), kurz = ein
+  Fenster, zwei = mehrere, volle Breite im Akzent = im Blick.
+- Klick wechselt; eine leere startet ihre erste App. Klick auf die im Blick
+  zeigt ihre Karte: Fenster, nicht laufende Apps, „App hierher legen …“.
+- Hinter der Trennlinie die freien Flächen mit dem Symbol ihres Programms und
+  „+“ für eine leere.
+- Zweiter Bildschirm: Jede Leiste zeigt alle benannten Flächen; ein Klick holt
+  die Fläche dorthin, wo geklickt wurde (einstellbar).
 
 ## Benachrichtigungen
 

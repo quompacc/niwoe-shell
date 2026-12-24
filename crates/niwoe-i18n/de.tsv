@@ -24,6 +24,8 @@
 12 hours	12 Stunden
 24 hours	24 Stunden
 A choice here applies to this one file type only.	Eine Wahl hier gilt nur für diesen einen Dateityp.
+A click brings it to the display you clicked on.	Ein Klick holt sie auf den Bildschirm der Leiste.
+A click takes you to the display it is on.	Ein Klick springt zu ihrem Bildschirm.
 A copy on a USB drive or in the network, every day and encrypted	Eine Kopie auf einer USB-Platte oder im Netz, täglich und verschlüsselt
 A name must not contain “/”. Suggestion: “{name}”.	Ein Name darf kein „/“ enthalten. Vorschlag: „{name}“.
 A package has no valid signature. It was not installed.	Ein Paket hat keine gültige Signatur. Es wurde nicht installiert.
@@ -81,6 +83,7 @@ Apps for {files}, such as {examples}	Programme für {files}, z. B. {examples}
 Apps from Flathub	Programme aus Flathub
 Apps from Flathub are marked as such, and before installing their page says what they may access.	Programme aus Flathub sind gekennzeichnet, und vor dem Installieren zeigt ihre Seite, worauf sie zugreifen dürfen.
 Apps that Void does not have	Programme, die Void nicht hat
+Apps without a workspace	Apps ohne Fläche
 Apps · {category}	Programme · {category}
 Apps › Updates	Programme › Aktualisierungen
 Apr	Apr.
@@ -94,7 +97,7 @@ Asking Flathub …	Flathub wird gefragt …
 Asking the package service …	Paketdienst wird gefragt …
 Asking the repositories …	Paketquellen werden abgefragt …
 Asking the repositories.	Die Paketquellen werden abgefragt.
-At most {max} apps fit on a workspace.	Auf einen Arbeitsbereich passen höchstens {max} Apps.
+At most {max} apps fit on a workspace.	Auf eine Arbeitsfläche passen höchstens {max} Apps.
 At the bottom with your apps as symbols.	Unten, mit deinen Programmen als Symbole.
 At the top in three parts, room between the windows.	Oben in drei Teilen, Abstand zwischen den Fenstern.
 Athens	Athen
@@ -105,6 +108,7 @@ Aug	Aug.
 August	August
 Australia	Australien
 Available	Verfügbar
+Behaviour	Verhalten
 BOOKMARKS	LESEZEICHEN
 Back	Zurück
 Back mouse button	Maustaste zurück
@@ -129,6 +133,7 @@ Black and white with clear outlines, without see-through glass.	Schwarz und Wei�
 Bluetooth	Bluetooth
 Bluetooth unavailable	Bluetooth nicht verfügbar
 Brighter	Heller
+Bring here	Holen
 Bring window into the column	Fenster in die Spalte holen
 Brings along	Bringt mit
 Browser	Browser
@@ -136,6 +141,8 @@ Brussels	Brüssel
 Bucharest	Bukarest
 CATEGORIES	KATEGORIEN
 CHOSEN	GEWÄHLT
+Click on an empty workspace	Klick auf eine leere Fläche
+Coding	Coding
 CONNECTIONS	VERBINDUNGEN
 Caches and the trash never are in the backup.	Zwischenspeicher und Papierkorb sind nie dabei.
 Cairo	Kairo
@@ -205,6 +212,7 @@ Copy what you need from there.	Kopiere von dort heraus, was du brauchst.
 Count	Anzahl
 Creating a folder is not allowed here.	Hier darf kein Ordner angelegt werden.
 Ctrl	Strg
+Design	Design
 DEVICES	GERÄTE
 Dark	Dunkel
 Date	Datum
@@ -220,7 +228,7 @@ Default printer unavailable	Standard-Drucker nicht verfügbar
 Del	Entf
 Del forget	Entf vergessen
 Delete	Löschen
-Delete this workspace	Diesen Arbeitsbereich löschen
+Delete this workspace	Diese Arbeitsfläche löschen
 Dependencies cannot be resolved right now. Checking again later usually helps.	Abhängigkeiten lassen sich gerade nicht auflösen. Meist hilft es, später erneut zu prüfen.
 Description	Beschreibung
 Desktop folder	Ordner Schreibtisch
@@ -250,21 +258,36 @@ Drag inside: move	Innen ziehen: verschieben
 Drag: new area	Ziehen: neuer Bereich
 E-mail	E-Mail
 E-mail and phone cannot be read	E-Mail und Telefon lassen sich nicht lesen
+Each workspace has its symbol and its apps.	Jede Arbeitsfläche hat ihr Symbol und ihre Apps.
 Eco	Eco
 Enter takes the first · Esc cancels	Enter nimmt den ersten Treffer · Esc bricht ab
 Esc closes	Esc schließt
 Europe	Europa
+Free workspace	Freie Fläche
 Full name	Voller Name
+Go there	Hinspringen
+Goes there and starts nothing.	Wechselt nur dorthin.
 Login name	Anmeldename
+Media	Medien
 Not given	Nicht angegeben
 Nothing was heard. Is the microphone muted?	Nichts gehört. Ist das Mikrofon stumm?
+Only switch	Nur wechseln
 Open or close the search	Suche öffnen oder schließen
 Other people on this computer	Andere Personen an diesem Computer
+Panel shows	Leiste zeigt
 Phone	Telefon
+Pinned and open apps, one symbol each.	Angeheftete und offene Apps, je ein Symbol.
 Playing it back …	Wird abgespielt …
+Put an app here …	App hierher legen …
 Records four seconds and plays them back.	Nimmt vier Sekunden auf und spielt sie ab.
+Right here	Genau hier
 Sign-in and lock show only the name. E-mail and phone stay in your account.	Anmeldung und Sperre zeigen nur den Namen. E-Mail und Telefon bleiben in deinem Konto.
 Speak now …	Jetzt sprechen …
+Start app	App starten
+Start on a free workspace, which goes when it is empty.	Starten auf einer freien Fläche; leer verschwindet sie.
+Start on the workspace you are on.	Starten dort, wo du gerade bist.
+Starts the first app of the workspace.	Startet die erste App der Fläche.
+Symbol	Symbol
 Test microphone	Mikrofon testen
 Test##microphone	Testen
 That could not be saved	Das konnte nicht gespeichert werden
@@ -365,7 +388,7 @@ Give shortcuts to the app or take them back	Tastenkürzel für das Programm frei
 Go back	Zurückkehren
 Go back to the state of {time}?	Zum Stand vom {time} zurückkehren?
 Go back …	Zurückkehren …
-Go to workspace {number}	Zu Arbeitsbereich {number}
+Go to workspace {number}	Zu Arbeitsfläche {number}
 Graphics	Grafik
 Hidden files	Versteckte Dateien
 Hide	Verbergen
@@ -418,7 +441,7 @@ Is opened when you choose it	Wird beim Auswählen geöffnet
 Is there space left on this computer?	Ist auf diesem Rechner noch Platz?
 It takes effect at the next start. Until then nothing can be installed.	Er gilt ab dem nächsten Start. Bis dahin lässt sich nichts installieren.
 It was removed while the folder was open. Plug it in again or choose another place.	Er wurde entfernt, während der Ordner offen war. Steck ihn wieder ein oder wähle einen anderen Ort.
-Its windows stay open.	Seine Fenster bleiben offen.
+Its windows stay open.	Ihre Fenster bleiben offen.
 Jan	Jan.
 January	Januar
 Jerusalem	Jerusalem
@@ -509,13 +532,12 @@ Mouse wheel ←	Mausrad ←
 Mouse wheel ↑	Mausrad ↑
 Mouse wheel →	Mausrad →
 Mouse wheel ↓	Mausrad ↓
-Move forward	Nach vorn
 Move requested	Verschieben angefordert
 Move window down	Fenster nach unten schieben
 Move window left	Fenster nach links schieben
 Move window left into a column	Fenster nach links in eine Spalte
-Move window one workspace down	Fenster einen Arbeitsbereich nach unten
-Move window one workspace up	Fenster einen Arbeitsbereich nach oben
+Move window one workspace down	Fenster eine Arbeitsfläche nach unten
+Move window one workspace up	Fenster eine Arbeitsfläche nach oben
 Move window right	Fenster nach rechts schieben
 Move window right into a column	Fenster nach rechts in eine Spalte
 Move window to the display above	Fenster auf den Bildschirm darüber
@@ -524,14 +546,14 @@ Move window to the display on the left	Fenster auf den Bildschirm links
 Move window to the display on the right	Fenster auf den Bildschirm rechts
 Move window to the end	Fenster ans Ende schieben
 Move window to the start	Fenster an den Anfang schieben
-Move window to workspace {number}	Fenster auf Arbeitsbereich {number}
+Move window to workspace {number}	Fenster auf Arbeitsfläche {number}
 Move window up	Fenster nach oben schieben
-Move workspace down	Arbeitsbereich nach unten schieben
-Move workspace to the display above	Arbeitsbereich auf den Bildschirm darüber
-Move workspace to the display below	Arbeitsbereich auf den Bildschirm darunter
-Move workspace to the display on the left	Arbeitsbereich auf den Bildschirm links
-Move workspace to the display on the right	Arbeitsbereich auf den Bildschirm rechts
-Move workspace up	Arbeitsbereich nach oben schieben
+Move workspace down	Arbeitsfläche nach unten schieben
+Move workspace to the display above	Arbeitsfläche auf den Bildschirm darüber
+Move workspace to the display below	Arbeitsfläche auf den Bildschirm darunter
+Move workspace to the display on the left	Arbeitsfläche auf den Bildschirm links
+Move workspace to the display on the right	Arbeitsfläche auf den Bildschirm rechts
+Move workspace up	Arbeitsfläche nach oben schieben
 Move …	Verschieben …
 Move: {window}	Verschieben: {window}
 Multimedia	Multimedia
@@ -548,7 +570,7 @@ NIWOE test page	NIWOE Testseite
 NIWOE: key of the backup	NIWOE: Schlüssel der Datensicherung
 Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
-Named workspaces	Benannte Arbeitsbereiche
+New workspace	Neue Arbeitsfläche
 Natural scrolling	Natürliches Scrollen
 Needed to get at the files on another computer	Nötig, um auf einem anderen Rechner an die Dateien zu kommen
 Network	Netzwerk
@@ -650,7 +672,7 @@ Only caches and the trash	Nur Zwischenspeicher und Papierkorb
 Only in “{name}”	Nur in „{name}“
 Only installed apps are updated.	Aktualisiert werden nur Programme, die installiert sind.
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
-Only visible windows of this workspace	Nur sichtbare Fenster dieses Arbeitsbereichs
+Only visible windows of this workspace	Nur sichtbare Fenster dieser Arbeitsfläche
 Only while the place of the backup can be reached	Geht nur, solange das Ziel der Sicherung erreichbar ist
 Open	Öffnen
 Open Hub	Hub öffnen
@@ -722,7 +744,6 @@ Pointer	Zeiger
 Pointer speed	Zeigertempo
 Pointer theme	Mauszeiger-Thema
 Popular	Beliebt
-Position	Position
 Position of display {number}	Bildschirm {number} steht
 Power	Energie
 Power profile	Energieprofil
@@ -734,7 +755,7 @@ Preview – no sign-in	Vorschau – keine Anmeldung
 Preview: nobody is signed in here.	Vorschau: Hier wird niemand angemeldet.
 Previous	Zurück
 Previous track	Voriger Titel
-Previously used workspace	Vorher benutzter Arbeitsbereich
+Previously used workspace	Vorher benutzte Arbeitsfläche
 Primary display	Primäranzeige
 Print	Druck
 Print it	Drucken
@@ -1057,7 +1078,7 @@ There is nothing here yet. “New folder” or saving puts something in.	Hier li
 There is nothing in this category right now.	In dieser Kategorie ist gerade nichts zu haben.
 They are installed for you alone, without a password, and are updated on the page “Updates”.	Sie werden nur für dich installiert, ohne Passwort, und auf der Seite „Aktualisierungen“ aktualisiert.
 They bring their own base. The first app can therefore take more than 1 GB; later ones share it.	Sie bringen ihre eigene Grundlage mit. Das erste Programm kann deshalb mehr als 1 GB belegen; spätere teilen sie sich.
-They stay even when empty; their apps always open on them.	Sie bleiben auch leer bestehen; ihre Apps öffnen immer dort.
+It stays even when empty; its apps always open on it.	Sie bleibt auch leer bestehen; ihre Apps öffnen immer dort.
 This change to the system needs an administrator's password.	Für diese Änderung am System ist das Passwort eines Administrators nötig.
 This computer	Dieser Computer
 This device	Dieses Gerät
@@ -1162,12 +1183,14 @@ Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
 Without it the clock drifts over time.	Ohne Abgleich geht die Uhr mit der Zeit falsch.
 Work starts here after logging in.	Hier geht es nach der Anmeldung los.
-Workspace above	Arbeitsbereich darüber
-Workspace below	Arbeitsbereich darunter
-Workspace {number}	Arbeitsbereich {number}
-Workspace {number}##short	Bereich {number}
-Workspaces	Arbeitsbereiche
-Workspaces · Arrows select, Enter opens	Arbeitsbereiche · Pfeile wählen, Enter öffnet
+Workspace above	Arbeitsfläche darüber
+Workspace below	Arbeitsfläche darunter
+Workspace on the other display	Fläche auf dem anderen Bildschirm
+Workspace {number}	Arbeitsfläche {number}
+Workspace {number}##name	Fläche {number}
+Workspace {number}##short	Fläche {number}
+Workspaces	Arbeitsflächen
+Workspaces · Arrows select, Enter opens	Arbeitsflächen · Pfeile wählen, Enter öffnet
 Writable	Schreibrecht
 Wrong password	Falsches Passwort
 Wrong password. Please try again.	Falsches Passwort. Bitte noch einmal.

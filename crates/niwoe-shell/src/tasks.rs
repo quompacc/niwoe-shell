@@ -29,6 +29,8 @@ pub(crate) struct Task {
     pub(crate) elsewhere: Vec<TaskWindow>,
     /// The window of `here` that has the focus.
     pub(crate) active: Option<usize>,
+    /// This is a workspace and not a program.
+    pub(crate) area: Option<crate::workspace_bar::Area>,
 }
 
 /// What a click on a task does.
@@ -50,6 +52,7 @@ impl Task {
             here: Vec::new(),
             elsewhere: Vec::new(),
             active: None,
+            area: None,
         }
     }
 

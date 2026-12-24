@@ -88,10 +88,11 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) backup: &'a crate::backup::View,
 }
 
-/// What the "Arbeitsbereiche" page shows.
+/// What the "Arbeitsflächen" page shows.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct WorkspacesView<'a> {
     pub(crate) list: &'a [niwoe_config::WorkspaceConfig],
+    pub(crate) bar: niwoe_config::WorkspaceBar,
     /// The workspace whose details are open.
     pub(crate) open: Option<usize>,
     /// The new name while it is typed.

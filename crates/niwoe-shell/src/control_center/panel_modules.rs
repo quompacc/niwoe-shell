@@ -56,11 +56,19 @@ pub(crate) fn moved(modules: &[PanelModule], module: PanelModule, to: usize) -> 
     next
 }
 
-/// A module being dragged on the page "Desktop": which one, and where the
-/// first row of the list is.
+/// What a grip of the settings moves.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Dragged {
+    Module(PanelModule),
+    /// A named workspace, by its place now.
+    Workspace(usize),
+}
+
+/// A row being dragged by its grip: which one, and where the first row of
+/// the list is.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PanelDrag {
-    pub(crate) module: PanelModule,
+    pub(crate) row: Dragged,
     pub(crate) top: i32,
 }
 

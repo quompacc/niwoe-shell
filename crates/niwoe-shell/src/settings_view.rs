@@ -9,7 +9,7 @@ use niwoe_ui::{
     widget::form::{FormButton, FormCard, FormRow, FormValue, Segments, Switch},
     widget::form_list::{DropDown, ListOption},
     widget::form_scroll::ScrollArea,
-    widget::form_slider::{Grip, Slider},
+    widget::form_slider::{Grip, Slider, SymbolButton},
     widget::{Button, Container, Widget},
     FlexDirection, Rect, TaffyRect, Theme, UiSize, WidgetState, WidgetStyle,
 };

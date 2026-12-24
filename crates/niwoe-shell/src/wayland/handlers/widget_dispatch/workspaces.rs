@@ -33,13 +33,6 @@ impl NiwoeShell {
                     .map(|workspace| workspace.name.clone());
                 false
             }
-            (PageAction::MoveUp, Some(index)) => {
-                let moved = ws::move_up(&mut self.workspace_settings.config, index);
-                if moved {
-                    self.workspace_settings.open = Some(index - 1);
-                }
-                moved
-            }
             (PageAction::DeleteNow, Some(index)) => {
                 let removed = ws::remove(&mut self.workspace_settings.config, index);
                 self.close_workspace_details();
@@ -48,11 +41,38 @@ impl NiwoeShell {
             (PageAction::Unassign(app), Some(index)) => {
                 ws::unassign(&mut self.workspace_settings.config, index, app)
             }
+            (PageAction::Symbol(n), Some(index)) => {
+                let symbol = crate::workspace_bar::SYMBOLS.get(n);
+                match (symbol, self.workspace_settings.config.get_mut(index)) {
+                    (Some((name, _)), Some(workspace)) if workspace.symbol != *name => {
+                        workspace.symbol = (*name).to_string();
+                        true
+                    }
+                    _ => false,
+                }
+            }
+            (PageAction::Bar(choice), _) => {
+                self.change_workspace_bar(qh, |bar| match choice {
+                    ws::BarChoice::Shows(shows) => bar.shows = Some(shows),
+                    ws::BarChoice::StartEmpty(on) => bar.start_empty = on,
+                    ws::BarChoice::OthersFree(on) => bar.others_free = on,
+                    ws::BarChoice::Fetch(on) => bar.fetch = on,
+                });
+                false
+            }
             (PageAction::Assign(n), Some(index)) => {
                 let app = ws::candidates(&self.workspace_settings.config, index, &self.launcher.state.apps)
                     .get(n)
                     .map(|app| (*app).clone());
-                app.is_some_and(|app| ws::assign(&mut self.workspace_settings.config, index, &app))
+                let given = app.is_some_and(|app| {
+                    ws::assign(&mut self.workspace_settings.config, index, &app)
+                });
+                if given {
+                    // Its open windows come along.
+                    let new = self.workspace_settings.config[index].apps.last().cloned();
+                    self.workspace_settings.gather.extend(new);
+                }
+                given
             }
             _ => false,
         };
@@ -120,14 +140,39 @@ impl NiwoeShell {
         self.draw_launcher(qh, RepaintReason::Keyboard);
     }
 
+    /// Move a row of the list; `done` saves the new order.
+    pub(crate) fn move_workspace_row(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        from: usize,
+        to: usize,
+        done: bool,
+    ) -> bool {
+        let moved =
+            crate::workspace_settings::move_to(&mut self.workspace_settings.config, from, to);
+        if moved {
+            // Another row is under the pointer now.
+            self.settings.preview_widget_state = None;
+            self.invalidate_bars();
+            self.draw_panel(qh, RepaintReason::Pointer);
+        }
+        if done {
+            self.save_workspaces(qh);
+        }
+        self.draw_launcher(qh, RepaintReason::Pointer);
+        moved
+    }
+
     fn save_workspaces(&mut self, qh: &QueueHandle<Self>) {
-        crate::workspace_settings::save(&self.workspace_settings.config);
+        self.save_workspace_settings();
         // Workspaces niri has already are moved now; new ones once niri
         // reports them after reloading its config.
         self.workspace_settings.reorder_sent = None;
         self.order_named_workspaces();
-        if self.refresh_workspace_icons() {
-            self.draw_panel(qh, RepaintReason::Pointer);
-        }
+        self.gather_windows(None);
+        self.refresh_workspace_icons();
+        self.warm_task_icons();
+        self.invalidate_bars();
+        self.draw_panel(qh, RepaintReason::Pointer);
     }
 }

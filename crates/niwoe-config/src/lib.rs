@@ -15,8 +15,8 @@ pub mod theme;
 
 pub use config::{
     config_directory, CursorConfig, GeneralConfig, InputConfig, NiwoeConfig, PanelConfig,
-    PinnedAppConfig, WallpaperConfig, WallpaperEntry, WorkspaceApp, WorkspaceConfig,
-    DEFAULT_CURSOR_THEME, FALLBACK_CURSOR_THEME, PACKAGED_CURSOR_THEME,
+    PinnedAppConfig, TaskbarShows, WallpaperConfig, WallpaperEntry, WorkspaceApp, WorkspaceBar,
+    WorkspaceConfig, DEFAULT_CURSOR_THEME, FALLBACK_CURSOR_THEME, PACKAGED_CURSOR_THEME,
 };
 pub use output::{OutputEntry, OutputModeConfig, OutputPositionConfig};
 /// Upper bound of workspaces the shell tracks per session. niri creates

@@ -239,34 +239,34 @@ binds {
     Mod+V          hotkey-overlay-title="Fenster frei schweben lassen" { toggle-window-floating; }
     Mod+Shift+V    hotkey-overlay-title="Zwischen freien und angeordneten Fenstern wechseln" { switch-focus-between-floating-and-tiling; }
 
-    // Arbeitsbereiche
+    // Arbeitsflächen
     Mod+O repeat=false hotkey-overlay-title="Übersicht öffnen oder schließen" { toggle-overview; }
-    Mod+Page_Up        hotkey-overlay-title="Arbeitsbereich darüber" { focus-workspace-up; }
-    Mod+Page_Down      hotkey-overlay-title="Arbeitsbereich darunter" { focus-workspace-down; }
-    Mod+Ctrl+Page_Up   hotkey-overlay-title="Fenster einen Arbeitsbereich nach oben" { move-column-to-workspace-up; }
-    Mod+Ctrl+Page_Down hotkey-overlay-title="Fenster einen Arbeitsbereich nach unten" { move-column-to-workspace-down; }
-    Mod+WheelScrollUp        cooldown-ms=150 hotkey-overlay-title="Arbeitsbereich darüber (Mausrad)" { focus-workspace-up; }
-    Mod+WheelScrollDown      cooldown-ms=150 hotkey-overlay-title="Arbeitsbereich darunter (Mausrad)" { focus-workspace-down; }
-    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 hotkey-overlay-title="Fenster einen Arbeitsbereich nach oben (Mausrad)" { move-column-to-workspace-up; }
-    Mod+Ctrl+WheelScrollDown cooldown-ms=150 hotkey-overlay-title="Fenster einen Arbeitsbereich nach unten (Mausrad)" { move-column-to-workspace-down; }
-    Mod+1 hotkey-overlay-title="Zu Arbeitsbereich 1" { focus-workspace 1; }
-    Mod+2 hotkey-overlay-title="Zu Arbeitsbereich 2" { focus-workspace 2; }
-    Mod+3 hotkey-overlay-title="Zu Arbeitsbereich 3" { focus-workspace 3; }
-    Mod+4 hotkey-overlay-title="Zu Arbeitsbereich 4" { focus-workspace 4; }
-    Mod+5 hotkey-overlay-title="Zu Arbeitsbereich 5" { focus-workspace 5; }
-    Mod+6 hotkey-overlay-title="Zu Arbeitsbereich 6" { focus-workspace 6; }
-    Mod+7 hotkey-overlay-title="Zu Arbeitsbereich 7" { focus-workspace 7; }
-    Mod+8 hotkey-overlay-title="Zu Arbeitsbereich 8" { focus-workspace 8; }
-    Mod+9 hotkey-overlay-title="Zu Arbeitsbereich 9" { focus-workspace 9; }
-    Mod+Ctrl+1 hotkey-overlay-title="Fenster auf Arbeitsbereich 1" { move-column-to-workspace 1; }
-    Mod+Ctrl+2 hotkey-overlay-title="Fenster auf Arbeitsbereich 2" { move-column-to-workspace 2; }
-    Mod+Ctrl+3 hotkey-overlay-title="Fenster auf Arbeitsbereich 3" { move-column-to-workspace 3; }
-    Mod+Ctrl+4 hotkey-overlay-title="Fenster auf Arbeitsbereich 4" { move-column-to-workspace 4; }
-    Mod+Ctrl+5 hotkey-overlay-title="Fenster auf Arbeitsbereich 5" { move-column-to-workspace 5; }
-    Mod+Ctrl+6 hotkey-overlay-title="Fenster auf Arbeitsbereich 6" { move-column-to-workspace 6; }
-    Mod+Ctrl+7 hotkey-overlay-title="Fenster auf Arbeitsbereich 7" { move-column-to-workspace 7; }
-    Mod+Ctrl+8 hotkey-overlay-title="Fenster auf Arbeitsbereich 8" { move-column-to-workspace 8; }
-    Mod+Ctrl+9 hotkey-overlay-title="Fenster auf Arbeitsbereich 9" { move-column-to-workspace 9; }
+    Mod+Page_Up        hotkey-overlay-title="Arbeitsfläche darüber" { focus-workspace-up; }
+    Mod+Page_Down      hotkey-overlay-title="Arbeitsfläche darunter" { focus-workspace-down; }
+    Mod+Ctrl+Page_Up   hotkey-overlay-title="Fenster eine Arbeitsfläche nach oben" { move-column-to-workspace-up; }
+    Mod+Ctrl+Page_Down hotkey-overlay-title="Fenster eine Arbeitsfläche nach unten" { move-column-to-workspace-down; }
+    Mod+WheelScrollUp        cooldown-ms=150 hotkey-overlay-title="Arbeitsfläche darüber (Mausrad)" { focus-workspace-up; }
+    Mod+WheelScrollDown      cooldown-ms=150 hotkey-overlay-title="Arbeitsfläche darunter (Mausrad)" { focus-workspace-down; }
+    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 hotkey-overlay-title="Fenster eine Arbeitsfläche nach oben (Mausrad)" { move-column-to-workspace-up; }
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 hotkey-overlay-title="Fenster eine Arbeitsfläche nach unten (Mausrad)" { move-column-to-workspace-down; }
+    Mod+1 hotkey-overlay-title="Zu Arbeitsfläche 1" { focus-workspace 1; }
+    Mod+2 hotkey-overlay-title="Zu Arbeitsfläche 2" { focus-workspace 2; }
+    Mod+3 hotkey-overlay-title="Zu Arbeitsfläche 3" { focus-workspace 3; }
+    Mod+4 hotkey-overlay-title="Zu Arbeitsfläche 4" { focus-workspace 4; }
+    Mod+5 hotkey-overlay-title="Zu Arbeitsfläche 5" { focus-workspace 5; }
+    Mod+6 hotkey-overlay-title="Zu Arbeitsfläche 6" { focus-workspace 6; }
+    Mod+7 hotkey-overlay-title="Zu Arbeitsfläche 7" { focus-workspace 7; }
+    Mod+8 hotkey-overlay-title="Zu Arbeitsfläche 8" { focus-workspace 8; }
+    Mod+9 hotkey-overlay-title="Zu Arbeitsfläche 9" { focus-workspace 9; }
+    Mod+Ctrl+1 hotkey-overlay-title="Fenster auf Arbeitsfläche 1" { move-column-to-workspace 1; }
+    Mod+Ctrl+2 hotkey-overlay-title="Fenster auf Arbeitsfläche 2" { move-column-to-workspace 2; }
+    Mod+Ctrl+3 hotkey-overlay-title="Fenster auf Arbeitsfläche 3" { move-column-to-workspace 3; }
+    Mod+Ctrl+4 hotkey-overlay-title="Fenster auf Arbeitsfläche 4" { move-column-to-workspace 4; }
+    Mod+Ctrl+5 hotkey-overlay-title="Fenster auf Arbeitsfläche 5" { move-column-to-workspace 5; }
+    Mod+Ctrl+6 hotkey-overlay-title="Fenster auf Arbeitsfläche 6" { move-column-to-workspace 6; }
+    Mod+Ctrl+7 hotkey-overlay-title="Fenster auf Arbeitsfläche 7" { move-column-to-workspace 7; }
+    Mod+Ctrl+8 hotkey-overlay-title="Fenster auf Arbeitsfläche 8" { move-column-to-workspace 8; }
+    Mod+Ctrl+9 hotkey-overlay-title="Fenster auf Arbeitsfläche 9" { move-column-to-workspace 9; }
 
     // Bildschirme
     Mod+Shift+Left       hotkey-overlay-title="Bildschirm links wählen" { focus-monitor-left; }

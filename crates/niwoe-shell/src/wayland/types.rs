@@ -18,7 +18,7 @@ pub(crate) struct WorkspaceEntry {
     /// niri's workspace name, or the number when it has none.
     pub(crate) name: String,
     /// Icon name of the first program given to the workspace on the
-    /// "Arbeitsbereiche" page; the bar shows it next to the number.
+    /// "Arbeitsflächen" page; the bar shows it next to the number.
     pub(crate) icon: Option<String>,
 }
 

@@ -4,7 +4,7 @@ use niwoe_tokens::{Color, Controls};
 use std::{cell::RefCell, sync::Arc};
 use tiny_skia::{LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Symbol {
     ChevronUp,
     ChevronDown,
@@ -62,6 +62,7 @@ pub enum Symbol {
     Sleep,
     /// The settings page "Tastenkürzel": two keys side by side.
     Shortcut,
+    Terminal,
     /// The store: its navigation, categories and a signed source.
     Compass,
     CheckCircle,
@@ -474,7 +475,8 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::ChevronLeft
             | Symbol::Power
             | Symbol::Sleep
-            | Symbol::Shortcut => settings_artwork(symbol, &mut path),
+            | Symbol::Shortcut
+            | Symbol::Terminal => settings_artwork(symbol, &mut path),
             Symbol::Compass
             | Symbol::CheckCircle
             | Symbol::Globe

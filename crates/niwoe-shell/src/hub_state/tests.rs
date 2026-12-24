@@ -55,7 +55,7 @@ fn results_come_grouped_programs_windows_settings() {
     assert!(rows.iter().any(|r| r.target == Target::Window("1".into())));
     assert!(rows
         .iter()
-        .all(|r| r.group != Group::Windows || r.detail.contains("Bereich")));
+        .all(|r| r.group != Group::Windows || r.detail.contains("Fläche")));
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn an_empty_query_lists_every_visible_program() {
 #[test]
 fn workspace_labels_prefer_niri_names() {
     let w = window("1", 2, "");
-    assert_eq!(window_detail(&w, "kitty"), "Bereich 2");
+    assert_eq!(window_detail(&w, "kitty"), "Fläche 2");
     let w = WindowInfo {
         workspace_name: Some("Notizen".into()),
         ..window("1", 3, "Bildbetrachter")

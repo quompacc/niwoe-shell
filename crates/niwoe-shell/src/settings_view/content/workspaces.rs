@@ -61,15 +61,21 @@ fn build_workspaces_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget>
 fn workspace_overview(ctx: &SettingsContentContext<'_>) -> Vec<FormCard> {
     let list = ctx.workspaces.list;
     let add = FormRow::new(
-        t!("Named workspaces"),
-        t!("They stay even when empty; their apps always open on them."),
+        t!("New workspace"),
+        t!("It stays even when empty; its apps always open on it."),
         Some(workspace_button(
             "workspace-add",
             t!("Add"),
             list.len() < crate::workspace_settings::MAX,
         )),
     );
-    let mut cards = vec![form_card(ctx, "", [add])];
+    let mut cards = Vec::new();
+    let bar = ctx.workspaces.bar;
+    let compact = crate::bar_place::compact();
+    let shows = bar.shows == Some(niwoe_config::TaskbarShows::Workspaces);
+    if compact {
+        cards.push(form_card(ctx, "", [workspace_bar_row(shows)]));
+    }
     let rows = list.iter().enumerate().map(|(index, workspace)| {
         let names: Vec<&str> = workspace
             .apps
@@ -90,18 +96,122 @@ fn workspace_overview(ctx: &SettingsContentContext<'_>) -> Vec<FormCard> {
             Some(icon) => workspace_app_icon(ctx, Some(&icon)),
             None => workspace_symbol(ctx),
         };
-        let edit = FormButton {
+        let icon = if compact && shows {
+            niwoe_ui::effect::symbol_icon(
+                crate::workspace_bar::symbol_of(workspace),
+                ctx.pal.text,
+                niwoe_tokens::Controls::SYMBOL_SIZE,
+            )
+        } else {
+            icon
+        };
+        let mut controls: Vec<Box<dyn Widget>> = Vec::new();
+        if list.len() > 1 {
+            if let Some(id) = crate::workspace_settings::GRIP_IDS.get(index) {
+                controls.push(Box::new(Grip { id }));
+            }
+        }
+        controls.push(Box::new(FormButton {
             id: workspace_open_id(index),
             label: t!("Edit").into(),
             primary: false,
-        };
+        }));
+        let form = niwoe_tokens::Form::DEFAULT;
+        let width = form.segments_height + SETTINGS_CHROME.option_gap + form.control_width;
+        let controls = side_by_side(width, form.segments_height, controls);
         let title = format!("{} · {}", index + 1, workspace.name);
-        FormRow::new(title, note, Some(Box::new(edit))).with_icon(icon)
+        FormRow::new(title, note, Some(controls)).with_icon(icon)
     });
     if !list.is_empty() {
-        cards.push(form_card(ctx, "", rows));
+        let heading = if compact && shows {
+            t!("In the panel, from left to right")
+        } else {
+            ""
+        };
+        cards.push(form_card(ctx, heading, rows));
+    }
+    cards.push(form_card(ctx, "", [add]));
+    if compact && shows {
+        cards.push(form_card(ctx, t!("Behaviour"), workspace_behaviour(bar)));
     }
     cards
+}
+
+fn workspace_bar_row(shows: bool) -> FormRow {
+    segment_row(
+        t!("Panel shows"),
+        if shows {
+            t!("Each workspace has its symbol and its apps.")
+        } else {
+            t!("Pinned and open apps, one symbol each.")
+        },
+        [
+            ("workspace-bar-workspaces", t!("Workspaces"), shows),
+            ("workspace-bar-programs", t!("Apps"), !shows),
+        ],
+    )
+}
+
+fn workspace_behaviour(bar: niwoe_config::WorkspaceBar) -> [FormRow; 3] {
+    [
+        segment_row(
+            t!("Click on an empty workspace"),
+            if bar.start_empty {
+                t!("Starts the first app of the workspace.")
+            } else {
+                t!("Goes there and starts nothing.")
+            },
+            [
+                ("workspace-empty-start", t!("Start app"), bar.start_empty),
+                ("workspace-empty-go", t!("Only switch"), !bar.start_empty),
+            ],
+        ),
+        segment_row(
+            t!("Apps without a workspace"),
+            if bar.others_free {
+                t!("Start on a free workspace, which goes when it is empty.")
+            } else {
+                t!("Start on the workspace you are on.")
+            },
+            [
+                ("workspace-others-free", t!("Free workspace"), bar.others_free),
+                ("workspace-others-here", t!("Right here"), !bar.others_free),
+            ],
+        ),
+        segment_row(
+            t!("Workspace on the other display"),
+            if bar.fetch {
+                t!("A click brings it to the display you clicked on.")
+            } else {
+                t!("A click takes you to the display it is on.")
+            },
+            [
+                ("workspace-away-fetch", t!("Bring here"), bar.fetch),
+                ("workspace-away-go", t!("Go there"), !bar.fetch),
+            ],
+        ),
+    ]
+}
+
+/// The symbols to choose from, the chosen one marked.
+fn workspace_symbols(workspace: &niwoe_config::WorkspaceConfig) -> FormRow {
+    let form = niwoe_tokens::Form::DEFAULT;
+    let now = crate::workspace_bar::symbol_of(workspace);
+    let ids = crate::workspace_settings::SYMBOL_IDS;
+    let choices = crate::workspace_bar::SYMBOLS.iter().zip(ids);
+    let buttons: Vec<Box<dyn Widget>> = choices
+        .map(|((_, symbol), id)| {
+            Box::new(SymbolButton {
+                id,
+                symbol: *symbol,
+                chosen: *symbol == now,
+            }) as Box<dyn Widget>
+        })
+        .collect();
+    let count = buttons.len() as i32;
+    let width = count * form.segments_height + (count - 1) * SETTINGS_CHROME.option_gap;
+    let row = side_by_side(width, form.segments_height, buttons);
+    FormRow::new(t!("Symbol"), "", Some(row))
 }
 
 fn workspace_symbol(ctx: &SettingsContentContext<'_>) -> Option<std::sync::Arc<Pixmap>> {
@@ -156,15 +266,7 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Vec<Form
             "",
             [
                 FormRow::new(name, note, Some(rename)),
-                FormRow::new(
-                    t!("Position"),
-                    "",
-                    Some(workspace_button(
-                        "workspace-up",
-                        t!("Move forward"),
-                        index > 0,
-                    )),
-                ),
+                workspace_symbols(workspace),
                 delete,
             ],
         ),

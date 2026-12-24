@@ -53,7 +53,7 @@ fn actions_are_described_and_grouped() {
             "Mod+3",
             "focus-workspace",
             &["3"],
-            "Zu Arbeitsbereich 3",
+            "Zu Arbeitsfläche 3",
             Group::Workspaces,
         ),
         (
@@ -186,7 +186,7 @@ fn the_shipped_shortcuts_are_grouped_in_page_order() {
     assert_eq!(hub.keys, ["Super", "Leertaste"]);
     assert_eq!(find("Terminal öffnen").group, Group::Programs);
     assert_eq!(find("Fenster schließen").group, Group::Windows);
-    assert_eq!(find("Zu Arbeitsbereich 3").group, Group::Workspaces);
+    assert_eq!(find("Zu Arbeitsfläche 3").group, Group::Workspaces);
     assert_eq!(find("Bildschirm sperren").group, Group::System);
     assert_eq!(find("Lauter").keys, ["Lauter"]);
     let shot = find("Bildschirmfoto oder -video aufnehmen");
@@ -229,9 +229,9 @@ fn shipped_titles_are_shown_in_english_too() {
     }
     niwoe_i18n::with_language(niwoe_i18n::Language::English, || {
         let title = |text: &str| localized(text.to_string());
-        assert_eq!(title("Zu Arbeitsbereich 3"), "Go to workspace 3");
+        assert_eq!(title("Zu Arbeitsfläche 3"), "Go to workspace 3");
         assert_eq!(
-            title("Arbeitsbereich darunter (Mausrad)"),
+            title("Arbeitsfläche darunter (Mausrad)"),
             "Workspace below (mouse wheel)"
         );
         assert_eq!(title("Mein Skript 7"), "Mein Skript 7");

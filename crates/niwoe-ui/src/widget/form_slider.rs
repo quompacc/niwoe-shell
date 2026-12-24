@@ -3,9 +3,10 @@
 use niwoe_tokens::{Controls, Form, QuickSettings};
 use tiny_skia::PixmapMut;
 
-use super::form::{fill, line, sized, under_pointer};
+use super::form::{control_fill, fill, line, sized, under_pointer};
 use super::Widget;
-use crate::{paint_capsule, Rect, Theme, WidgetState, WidgetStyle};
+use crate::effect::{symbol_icon, Symbol};
+use crate::{paint_button_ground, paint_capsule, Rect, Theme, WidgetState, WidgetStyle};
 
 const F: Form = Form::DEFAULT;
 
@@ -124,6 +125,38 @@ impl Widget for Meter {
                 ..bar
             };
             fill(canvas, done, p.accent, height / 2);
+        }
+    }
+}
+
+/// One symbol to choose among others side by side.
+pub struct SymbolButton {
+    pub id: &'static str,
+    pub symbol: Symbol,
+    pub chosen: bool,
+}
+
+impl Widget for SymbolButton {
+    fn id(&self) -> Option<&'static str> {
+        Some(self.id)
+    }
+
+    fn style(&self) -> WidgetStyle {
+        sized(F.segments_height, F.segments_height)
+    }
+
+    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
+        let p = theme.palette;
+        let skin = p.control();
+        let (ground, rim, ink) = if self.chosen {
+            (under_pointer(p.accent, state), skin.main_rim, p.on_accent())
+        } else {
+            (control_fill(skin, state), skin.rim, p.text)
+        };
+        paint_button_ground(canvas, area, theme.radius.md, ground, rim);
+        let size = Controls::SYMBOL_SIZE;
+        if let Some(icon) = symbol_icon(self.symbol, ink, size) {
+            crate::effect::paint_icon(canvas, &icon, area, size);
         }
     }
 }

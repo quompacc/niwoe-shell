@@ -99,6 +99,15 @@ pub(super) fn settings_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.move_to(16., 10.5);
             path.line_to(18.5, 10.5);
         }
+        Symbol::Terminal => {
+            // A window with a prompt and the place to type.
+            rect(path, 3., 4., 21., 20.);
+            path.move_to(7., 9.);
+            path.line_to(10., 12.);
+            path.line_to(7., 15.);
+            path.move_to(13., 15.);
+            path.line_to(17., 15.);
+        }
         _ => {}
     }
 }

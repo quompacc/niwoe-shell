@@ -120,11 +120,13 @@ impl NiwoeShell {
     fn dispatch_launch_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {
             WidgetAction::LaunchApp { program, args } => {
+                self.make_way_for(&program, &args, false);
                 if let Some(cmd) = crate::launcher::app_command(&program, &args, false) {
                     crate::spawn::detached_logged(cmd, &program);
                 }
             }
             WidgetAction::LaunchExec(exec) => {
+                self.make_way_for(&exec, &[], false);
                 if let Some(cmd) = crate::launcher::app_command(&exec, &[], false) {
                     crate::spawn::detached_logged(cmd, &exec);
                 }

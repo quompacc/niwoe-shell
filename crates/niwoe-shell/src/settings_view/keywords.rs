@@ -95,6 +95,9 @@ impl SettingsCategory {
                 "explorer",
             ],
             SettingsCategory::Workspaces => &[
+                "arbeitsfläche",
+                "arbeitsflächen",
+                "fläche",
                 "arbeitsbereich",
                 "arbeitsbereiche",
                 "workspace",

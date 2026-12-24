@@ -167,7 +167,7 @@ impl NiwoeShell {
     /// Center, the Leiste form, the settings search, then the Hub itself and
     /// its window picker. Escape at the end closes the Hub.
     pub(super) fn launcher_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
-        // ── "Arbeitsbereiche": a new name is being typed ─────────────────────
+        // ── "Arbeitsflächen": a new name is being typed ─────────────────────
         if self.launcher.settings_open
             && self.effective_settings_category()
                 == crate::settings_view::SettingsCategory::Workspaces

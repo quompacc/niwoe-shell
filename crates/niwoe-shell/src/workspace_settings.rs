@@ -1,4 +1,4 @@
-//! The "Arbeitsbereiche" page: named workspaces and the programs that
+//! The "Arbeitsflächen" page: named workspaces and the programs that
 //! always open on them.
 //!
 //! niri keeps named workspaces (`workspace "…"`) even when they are empty,
@@ -11,6 +11,7 @@ use std::fmt::Write as _;
 
 use niwoe_app_catalog::DesktopApp;
 use niwoe_config::{WorkspaceApp, WorkspaceConfig};
+use niwoe_i18n::t;
 use niwoe_niri::config::kdl_string;
 
 /// The most workspaces the page manages (niri itself has no limit).
@@ -27,7 +28,7 @@ pub(crate) const OPEN_PREFIX: &str = "workspace-open-";
 pub(crate) const UNASSIGN_PREFIX: &str = "workspace-unassign-";
 pub(crate) const ASSIGN_PREFIX: &str = "workspace-assign-";
 
-/// A click on the "Arbeitsbereiche" page.
+/// A click on the "Arbeitsflächen" page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PageAction {
     Add,
@@ -35,7 +36,6 @@ pub(crate) enum PageAction {
     Open(usize),
     Back,
     Rename,
-    MoveUp,
     /// Ask first; [`Self::DeleteNow`] does it, [`Self::Keep`] does not.
     Delete,
     DeleteNow,
@@ -44,6 +44,79 @@ pub(crate) enum PageAction {
     Unassign(usize),
     /// Give the open workspace the n-th of `candidates`.
     Assign(usize),
+    /// Show the open workspace with the n-th symbol.
+    Symbol(usize),
+    /// What the taskbar shows, and how it treats workspaces.
+    Bar(BarChoice),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BarChoice {
+    Shows(niwoe_config::TaskbarShows),
+    StartEmpty(bool),
+    OthersFree(bool),
+    Fetch(bool),
+}
+
+/// The choices of the page and their widget ids.
+const BAR_CHOICES: [(&str, BarChoice); 8] = [
+    (
+        "workspace-bar-workspaces",
+        BarChoice::Shows(niwoe_config::TaskbarShows::Workspaces),
+    ),
+    (
+        "workspace-bar-programs",
+        BarChoice::Shows(niwoe_config::TaskbarShows::Programs),
+    ),
+    ("workspace-empty-start", BarChoice::StartEmpty(true)),
+    ("workspace-empty-go", BarChoice::StartEmpty(false)),
+    ("workspace-others-free", BarChoice::OthersFree(true)),
+    ("workspace-others-here", BarChoice::OthersFree(false)),
+    ("workspace-away-fetch", BarChoice::Fetch(true)),
+    ("workspace-away-go", BarChoice::Fetch(false)),
+];
+
+pub(crate) const SYMBOL_IDS: [&str; 12] = [
+    "workspace-symbol-0",
+    "workspace-symbol-1",
+    "workspace-symbol-2",
+    "workspace-symbol-3",
+    "workspace-symbol-4",
+    "workspace-symbol-5",
+    "workspace-symbol-6",
+    "workspace-symbol-7",
+    "workspace-symbol-8",
+    "workspace-symbol-9",
+    "workspace-symbol-10",
+    "workspace-symbol-11",
+];
+
+/// The grips of the list; dragging one or its arrow keys move the row.
+pub(crate) const GRIP_IDS: [&str; MAX] = [
+    "workspace-grip-0",
+    "workspace-grip-1",
+    "workspace-grip-2",
+    "workspace-grip-3",
+    "workspace-grip-4",
+    "workspace-grip-5",
+    "workspace-grip-6",
+    "workspace-grip-7",
+    "workspace-grip-8",
+];
+
+pub(crate) fn gripped_by(id: &str) -> Option<usize> {
+    GRIP_IDS.iter().position(|other| *other == id)
+}
+
+/// Workspace `from` at place `to`; the others close up.
+pub(crate) fn move_to(list: &mut Vec<WorkspaceConfig>, from: usize, to: usize) -> bool {
+    let to = to.min(list.len().saturating_sub(1));
+    if from >= list.len() || from == to {
+        return false;
+    }
+    let workspace = list.remove(from);
+    list.insert(to, workspace);
+    true
 }
 
 impl PageAction {
@@ -53,12 +126,15 @@ impl PageAction {
             "workspace-add" => Self::Add,
             "workspace-back" => Self::Back,
             "workspace-rename" => Self::Rename,
-            "workspace-up" => Self::MoveUp,
             "workspace-delete" => Self::Delete,
             "workspace-delete-now" => Self::DeleteNow,
             "workspace-keep" => Self::Keep,
             _ => {
-                if let Some(n) = indexed(OPEN_PREFIX) {
+                if let Some((_, choice)) = BAR_CHOICES.iter().find(|(known, _)| *known == id) {
+                    Self::Bar(*choice)
+                } else if let Some(n) = SYMBOL_IDS.iter().position(|known| *known == id) {
+                    Self::Symbol(n)
+                } else if let Some(n) = indexed(OPEN_PREFIX) {
                     Self::Open(n)
                 } else if let Some(n) = indexed(UNASSIGN_PREFIX) {
                     Self::Unassign(n)
@@ -241,22 +317,32 @@ pub(crate) fn misplaced(
 }
 
 /// Save `list` to config.toml and niri.
-pub(crate) fn save(list: &[WorkspaceConfig]) {
-    niwoe_config::NiwoeConfig::save_workspaces(list);
+pub(crate) fn save(list: &[WorkspaceConfig], bar: niwoe_config::WorkspaceBar) {
+    niwoe_config::NiwoeConfig::save_workspaces(list, bar);
     crate::niri_settings::write("workspaces", kdl(list));
 }
 
-/// Append a workspace with the first free name "Bereich N".
+/// A name [`add`] gave that nobody changed; older versions wrote "Bereich".
+pub(crate) fn is_unnamed(name: &str) -> bool {
+    let number = name.rsplit(' ').next().unwrap_or_default();
+    !number.is_empty()
+        && number.chars().all(|c| c.is_ascii_digit())
+        && (name == format!("Bereich {number}")
+            || name == t!("Workspace {number}##name", number = number))
+}
+
+/// Append a workspace with the first free name "Workspace N".
 pub(crate) fn add(list: &mut Vec<WorkspaceConfig>) -> bool {
     if list.len() >= MAX {
         return false;
     }
     let name = (list.len() + 1..)
-        .map(|n| format!("Bereich {n}"))
+        .map(|n| t!("Workspace {number}##name", number = n))
         .find(|name| !list.iter().any(|w| &w.name == name))
         .unwrap_or_default();
     list.push(WorkspaceConfig {
         name,
+        symbol: String::new(),
         apps: Vec::new(),
     });
     true
@@ -267,15 +353,6 @@ pub(crate) fn remove(list: &mut Vec<WorkspaceConfig>, index: usize) -> bool {
         return false;
     }
     list.remove(index);
-    true
-}
-
-/// Swap workspace `index` with the one before it.
-pub(crate) fn move_up(list: &mut [WorkspaceConfig], index: usize) -> bool {
-    if index == 0 || index >= list.len() {
-        return false;
-    }
-    list.swap(index - 1, index);
     true
 }
 

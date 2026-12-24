@@ -41,7 +41,9 @@ pub(crate) fn flow_of_slider(id: &str) -> Option<Flow> {
 /// Controls that a click does nothing to: they are dragged, or changed by
 /// the arrow keys.
 pub(crate) fn is_dragged(id: &str) -> bool {
-    flow_of_slider(id).is_some() || crate::control_center::panel_modules::gripped_by(id).is_some()
+    flow_of_slider(id).is_some()
+        || crate::control_center::panel_modules::gripped_by(id).is_some()
+        || crate::workspace_settings::gripped_by(id).is_some()
 }
 
 const LIST_DISPLAY: &str = "list-display";

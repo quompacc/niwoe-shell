@@ -18,6 +18,7 @@ fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         Symbol::Power,
         Symbol::Sleep,
         Symbol::Shortcut,
+        Symbol::Terminal,
         Symbol::ChevronUp,
         Symbol::ChevronDown,
         Symbol::Lock,

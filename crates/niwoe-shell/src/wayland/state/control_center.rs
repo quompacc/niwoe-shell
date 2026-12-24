@@ -180,6 +180,7 @@ impl NiwoeShell {
             default_apps: &self.default_apps,
             workspaces: crate::settings_view::WorkspacesView {
                 list: &self.workspace_settings.config,
+                bar: self.workspace_settings.bar,
                 open: self.workspace_settings.open,
                 rename: self.workspace_settings.rename.as_deref(),
                 deleting: self.workspace_settings.deleting,

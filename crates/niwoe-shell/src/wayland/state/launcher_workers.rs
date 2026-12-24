@@ -40,7 +40,7 @@ impl NiwoeShell {
                 &theme_name,
                 &symbolic_color,
                 &names,
-                // 16: the rows of the "Arbeitsbereiche" page.
+                // 16: the rows of the "Arbeitsflächen" page.
                 &crate::output_scale::icon_sizes(&[
                     niwoe_tokens::Controls::SYMBOL_SIZE,
                     22,
@@ -122,6 +122,7 @@ impl NiwoeShell {
                 // The store knows which programs have a desktop entry.
                 self.store.stale = true;
                 self.store.rebuild(&self.launcher.state.apps);
+                self.set_up_workspace_bar();
                 self.warm_task_icons();
                 // Windows may have found their program.
                 if self.refresh_workspace_icons() || crate::bar_place::compact() {

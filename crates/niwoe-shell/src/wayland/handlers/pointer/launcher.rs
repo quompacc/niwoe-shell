@@ -16,7 +16,7 @@ macro_rules! handle_launcher_pointer {
                 if px < vx || px >= vx + lw || py < vy || py >= vy + lh {
                     if matches!($event.kind, PointerEventKind::Release { .. })
                         && ($shell.settings.volume_drag.take().is_some()
-                            || $shell.drop_panel_part()
+                            || $shell.drop_panel_part($qh)
                             || $shell.settings.display_pages.drag.take().is_some())
                     {
                         $shell.draw_launcher($qh, RepaintReason::Pointer);

@@ -21,6 +21,8 @@ pub(crate) enum MenuOf {
 pub(crate) enum TaskChoice {
     Focus(String),
     Start(PinnedApp),
+    /// Show the workspace of this name on the settings page.
+    Arrange(String),
     Pin(PinnedApp),
     /// The place among the pinned programs.
     Unpin(usize),
