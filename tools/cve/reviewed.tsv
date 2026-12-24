@@ -116,6 +116,7 @@ CVE-2026-96889	librsvg	open	waits for Void
 CVE-2026-94287	libXpm	open	waits for Void
 CVE-2022-44789	mujs	open	waits for Void
 CVE-2026-110715	mujs	open	waits for Void
+CVE-2026-150743	mujs	open	waits for Void; only mpv uses it, for scripts the user installs, not for media
 CVE-2026-88362	mujs	open	waits for Void
 CVE-2025-69720	ncurses	open	waits for Void
 CVE-2024-10041	pam	open	waits for Void

@@ -108,6 +108,8 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
   Dabei behoben: Kam man über die Suche auf die Seite, landete Getipptes im
   Suchfeld (auch Datensicherung und Arbeitsbereiche; diese zwei nur im Code).
 
+0.17.0 ist seit dem 24.12.2026 veröffentlicht; der Nutzer testet.
+
 Uhr und Seitenleiste in 0.15.0 vom Nutzer auf echter Hardware für gut befunden.
 
 Reihenfolge (Nutzer, 24.12.2026): Musiksammlung, Update-Symbol, Benutzer, Datum und
