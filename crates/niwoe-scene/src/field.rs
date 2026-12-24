@@ -1,9 +1,8 @@
-//! A one-line text field: the file name when saving, the name of a new
-//! folder. Caret and selection are byte offsets on char boundaries.
+//! A one-line text field: a file's name, a search. Caret and selection are byte offsets on char boundaries.
 
 use std::cell::Cell;
 
-use super::dialog_keys::{Key, Mods};
+use crate::keys::{Key, Mods};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Field {

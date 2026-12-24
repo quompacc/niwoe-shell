@@ -10,34 +10,7 @@ use super::content::{Mode, Step};
 use super::dialog::{Action, Dialog};
 use super::field::{Edit, Field};
 use crate::portal::Answer;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Key {
-    Up,
-    Down,
-    Left,
-    Right,
-    PageUp,
-    PageDown,
-    Home,
-    End,
-    Enter,
-    Escape,
-    BackSpace,
-    Delete,
-    Tab,
-    Space,
-    /// A key that types this (lower case for letters).
-    Char(char),
-    Other,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Mods {
-    pub ctrl: bool,
-    pub shift: bool,
-    pub alt: bool,
-}
+pub use niwoe_scene::keys::{Key, Mods};
 
 impl Dialog {
     /// A key press; `text` is what it types (empty for none).

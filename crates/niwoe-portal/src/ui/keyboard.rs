@@ -7,10 +7,10 @@ use std::time::Duration;
 
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
-use xkbcommon::xkb::{self, keysyms};
+use xkbcommon::xkb;
 
-use super::dialog_keys::{Key, Mods};
 use super::Ui;
+use niwoe_scene::keys::{self, Key, Mods};
 
 pub struct Keyboard {
     ctx: xkb::Context,
@@ -52,56 +52,12 @@ impl Keyboard {
     }
 
     pub fn mods(&self) -> Mods {
-        let Some(s) = self.state.as_ref() else {
-            return Mods::default();
-        };
-        let on = |name| s.mod_name_is_active(name, xkb::STATE_MODS_EFFECTIVE);
-        Mods {
-            ctrl: on(xkb::MOD_NAME_CTRL),
-            shift: on(xkb::MOD_NAME_SHIFT),
-            alt: on(xkb::MOD_NAME_ALT),
-        }
+        keys::mods(self.state.as_ref())
     }
 
     /// What the evdev key `key` means and types.
     pub fn translate(&self, key: u32) -> (Key, String) {
-        let Some(s) = self.state.as_ref() else {
-            // No keymap yet: at least Escape works (evdev 1).
-            return (
-                if key == 1 { Key::Escape } else { Key::Other },
-                String::new(),
-            );
-        };
-        let code = xkb::Keycode::new(key + 8);
-        let sym = s.key_get_one_sym(code);
-        let k = match sym.raw() {
-            keysyms::KEY_Up | keysyms::KEY_KP_Up => Key::Up,
-            keysyms::KEY_Down | keysyms::KEY_KP_Down => Key::Down,
-            keysyms::KEY_Left | keysyms::KEY_KP_Left => Key::Left,
-            keysyms::KEY_Right | keysyms::KEY_KP_Right => Key::Right,
-            keysyms::KEY_Page_Up | keysyms::KEY_KP_Page_Up => Key::PageUp,
-            keysyms::KEY_Page_Down | keysyms::KEY_KP_Page_Down => Key::PageDown,
-            keysyms::KEY_Home | keysyms::KEY_KP_Home => Key::Home,
-            keysyms::KEY_End | keysyms::KEY_KP_End => Key::End,
-            keysyms::KEY_Return | keysyms::KEY_KP_Enter => Key::Enter,
-            keysyms::KEY_Escape => Key::Escape,
-            keysyms::KEY_BackSpace => Key::BackSpace,
-            keysyms::KEY_Delete | keysyms::KEY_KP_Delete => Key::Delete,
-            keysyms::KEY_Tab | keysyms::KEY_ISO_Left_Tab => Key::Tab,
-            keysyms::KEY_space => Key::Space,
-            _ => match char::from_u32(xkb::keysym_to_utf32(sym)) {
-                Some(c) if c != '\0' && !c.is_control() => {
-                    Key::Char(c.to_lowercase().next().unwrap_or(c))
-                }
-                _ => Key::Other,
-            },
-        };
-        (k, s.key_get_utf8(code))
-    }
-
-    /// Keys that repeat when held.
-    pub fn repeats(key: Key) -> bool {
-        !matches!(key, Key::Escape | Key::Enter | Key::Other)
+        keys::translate(self.state.as_ref(), key)
     }
 
     /// Start repeating `key` (evdev) until it is released.

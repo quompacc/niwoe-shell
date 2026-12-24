@@ -1,0 +1,217 @@
+//! Drawing pieces NIWOE's own windows share (file dialog, music): the
+//! rectangle, fills for rest, hover, pressed and chosen, text cut to its
+//! room, a clipped area, the focus ring, a button's ground.
+
+use niwoe_tokens::{Color, Controls, FileDialog, Interaction, Palette};
+use tiny_skia::{Pixmap, PixmapMut};
+
+use crate::draw::{fill, line_height, rounded, stroke, text};
+
+/// A rectangle in logical pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+impl Rect {
+    pub fn new(x: f32, y: f32, w: f32, h: f32) -> Rect {
+        Rect {
+            x,
+            y,
+            w: w.max(0.0),
+            h: h.max(0.0),
+        }
+    }
+
+    pub fn contains(&self, x: f64, y: f64) -> bool {
+        let (x, y) = (x as f32, y as f32);
+        x >= self.x && x < self.x + self.w && y >= self.y && y < self.y + self.h
+    }
+
+    pub fn right(&self) -> f32 {
+        self.x + self.w
+    }
+
+    pub fn bottom(&self) -> f32 {
+        self.y + self.h
+    }
+
+    pub fn middle(&self) -> f32 {
+        self.y + self.h / 2.0
+    }
+}
+
+/// The fill of a row, place or crumb: chosen, under the pointer, pressed.
+pub fn state_fill(p: Palette, chosen: bool, hover: bool, pressed: bool) -> Option<Color> {
+    let base = if chosen {
+        Some(FileDialog::selected(p))
+    } else if hover || pressed {
+        Some(FileDialog::fill(p))
+    } else {
+        None
+    };
+    match (base, pressed) {
+        (Some(color), true) => Some(Color {
+            a: color.a.saturating_add(Interaction::GLASS_PRESSED_ALPHA),
+            ..color
+        }),
+        _ => base,
+    }
+}
+
+/// A rounded fill, if the rectangle is not empty.
+pub fn round_fill(out: &mut PixmapMut, r: Rect, radius: f32, color: Color) {
+    if let Some(path) = rounded(r.x, r.y, r.w, r.h, radius) {
+        fill(out, &path, color);
+    }
+}
+
+/// `s` at `x`, its line box at `top`, cut with "…" to `room` pixels.
+pub fn text_fit(
+    out: &mut PixmapMut,
+    s: &str,
+    size: f32,
+    x: f32,
+    top: f32,
+    room: f32,
+    color: Color,
+) {
+    if room <= 0.0 {
+        return;
+    }
+    if niwoe_ui::measure_text(s, size).0 as f32 <= room {
+        text(out, s, size, x, top, color);
+    } else {
+        let cut = niwoe_ui::truncate_to_fit(s, room as i32, size);
+        text(out, &cut, size, x, top, color);
+    }
+}
+
+/// Text vertically centred in `r`, from its left edge plus `dx`.
+pub fn text_in(out: &mut PixmapMut, s: &str, size: f32, r: Rect, dx: f32, color: Color) {
+    text(
+        out,
+        s,
+        size,
+        r.x + dx,
+        r.y + (r.h - line_height(size)) / 2.0,
+        color,
+    );
+}
+
+/// Draw into `area` through a canvas of its own (`scratch`, kept for the
+/// next frame), so what runs over the edges is cut off.
+pub fn clipped(
+    out: &mut PixmapMut,
+    scratch: &mut Option<Pixmap>,
+    area: Rect,
+    draw: impl FnOnce(&mut PixmapMut),
+) {
+    let r = niwoe_ui::scale::rect(whole(area));
+    if r.width <= 0 || r.height <= 0 {
+        return;
+    }
+    let size = (r.width as u32, r.height as u32);
+    if scratch
+        .as_ref()
+        .is_none_or(|s| (s.width(), s.height()) != size)
+    {
+        *scratch = Pixmap::new(size.0, size.1);
+    }
+    if let Some(canvas) = scratch.as_mut() {
+        canvas.fill(tiny_skia::Color::TRANSPARENT);
+        draw(&mut canvas.as_mut());
+        out.draw_pixmap(
+            r.x,
+            r.y,
+            canvas.as_ref(),
+            &tiny_skia::PixmapPaint::default(),
+            tiny_skia::Transform::identity(),
+            None,
+        );
+    }
+}
+
+/// `r` on whole logical pixels.
+pub fn whole(r: Rect) -> niwoe_ui::Rect {
+    niwoe_ui::Rect {
+        x: r.x.round() as i32,
+        y: r.y.round() as i32,
+        width: r.w.round() as i32,
+        height: r.h.round() as i32,
+    }
+}
+
+/// An icon scaled into `r` (never up).
+pub fn image(out: &mut PixmapMut, icon: &Pixmap, r: Rect) {
+    niwoe_ui::effect::paint_image_contain(out, icon, whole(r));
+}
+
+/// The 2 px accent ring of the keyboard focus, just inside `r`.
+pub fn focus_ring(out: &mut PixmapMut, p: Palette, r: Rect, radius: f32) {
+    let w = Controls::FOCUS_WIDTH as f32;
+    if let Some(path) = rounded(
+        r.x + w / 2.0,
+        r.y + w / 2.0,
+        r.w - w,
+        r.h - w,
+        radius - w / 2.0,
+    ) {
+        stroke(out, &path, p.accent, w);
+    }
+}
+
+/// A line along the inside of `r`.
+pub fn rim(out: &mut PixmapMut, r: Rect, radius: f32, color: Color) {
+    let width = Controls::BORDER as f32;
+    niwoe_ui::paint_edge(out, whole(r), radius.round() as i32, color, width);
+}
+
+/// The ground of a button at rest, under the pointer or pressed, with the
+/// rim that tells it from a plain surface.
+pub fn button_ground(
+    out: &mut PixmapMut,
+    p: Palette,
+    r: Rect,
+    radius: f32,
+    (hover, pressed): (bool, bool),
+) {
+    let skin = p.control();
+    let fill = match (hover, pressed) {
+        (_, true) => skin.pressed,
+        (true, false) => skin.hover,
+        _ => skin.rest,
+    };
+    round_fill(out, r, radius, fill);
+    rim(out, r, radius, skin.rim);
+}
+
+/// The soft shadow of a raised card `r` (Elevation tokens), drawn under
+/// it before the card itself.
+pub fn shadow(out: &mut PixmapMut, r: Rect, radius: f32, e: niwoe_tokens::Elevation, light: bool) {
+    let (w, h) = niwoe_ui::scale::logical_size(out.width(), out.height());
+    niwoe_ui::draw_soft_shadow(
+        out.data_mut(),
+        w as i32,
+        h as i32,
+        r.x.round() as i32,
+        r.y.round() as i32,
+        r.w.round() as i32,
+        r.h.round() as i32,
+        radius,
+        e.blur,
+        e.alpha(light),
+        e.offset_y,
+        false,
+    );
+}
+
+/// tiny-skia draws RGBA; the buffer is BGRA.
+pub fn swap_channels(pixels: &mut [u8]) {
+    for px in pixels.as_chunks_mut::<4>().0.iter_mut() {
+        px.swap(0, 2);
+    }
+}

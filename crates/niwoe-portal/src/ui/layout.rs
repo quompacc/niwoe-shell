@@ -4,6 +4,7 @@
 //! card with the files and the facts beside it and the
 //! footer (filter, hidden files, Abbrechen, Öffnen). Pure geometry.
 
+pub use niwoe_scene::kit::Rect;
 use niwoe_tokens::FileDialog;
 
 use crate::files::browser::Sort;
@@ -56,43 +57,6 @@ pub enum Target {
     ShowAll,
     StoreLink,
     Always,
-}
-
-/// A rectangle in logical pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Rect {
-    pub x: f32,
-    pub y: f32,
-    pub w: f32,
-    pub h: f32,
-}
-
-impl Rect {
-    pub fn new(x: f32, y: f32, w: f32, h: f32) -> Rect {
-        Rect {
-            x,
-            y,
-            w: w.max(0.0),
-            h: h.max(0.0),
-        }
-    }
-
-    pub fn contains(&self, x: f64, y: f64) -> bool {
-        let (x, y) = (x as f32, y as f32);
-        x >= self.x && x < self.x + self.w && y >= self.y && y < self.y + self.h
-    }
-
-    pub fn right(&self) -> f32 {
-        self.x + self.w
-    }
-
-    pub fn bottom(&self) -> f32 {
-        self.y + self.h
-    }
-
-    pub fn middle(&self) -> f32 {
-        self.y + self.h / 2.0
-    }
 }
 
 /// The fixed parts of a `width`×`height` window. Buttons whose width

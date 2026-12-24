@@ -14,7 +14,6 @@ mod crumbs;
 mod dialog;
 mod dialog_chooser;
 mod dialog_keys;
-mod field;
 mod hold;
 mod host;
 mod icons;
@@ -53,6 +52,7 @@ use crate::portal::{Answer, Ask, ToUi};
 use dialog::Action;
 use icons::Icons;
 use keyboard::Keyboard;
+use niwoe_scene::field;
 use watch::Watch;
 use window::Window;
 use wl::Wl;
@@ -437,7 +437,7 @@ impl Ui {
             return;
         };
         let (k, text) = self.keyboard.translate(key);
-        if Keyboard::repeats(k) {
+        if niwoe_scene::keys::repeats(k) {
             self.keyboard.start_repeat(&self.handle, key);
         } else {
             self.keyboard.stop_repeat(&self.handle);

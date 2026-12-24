@@ -60,7 +60,7 @@ pub fn render(
     }
     if let Some(c) = dialog.chooser.as_deref() {
         super::render_chooser::draw(out, dialog, c, frame, scratch);
-        swap_channels(&mut pixels[..n]);
+        niwoe_scene::kit::swap_channels(&mut pixels[..n]);
         return;
     }
     let look = Look {
@@ -132,14 +132,7 @@ pub fn render(
     render_preview::quick(out, dialog, frame);
     render_save::confirm(out, dialog, style);
 
-    swap_channels(&mut pixels[..n]);
-}
-
-/// tiny-skia draws RGBA; the buffer is BGRA.
-fn swap_channels(pixels: &mut [u8]) {
-    for px in pixels.as_chunks_mut::<4>().0.iter_mut() {
-        px.swap(0, 2);
-    }
+    niwoe_scene::kit::swap_channels(&mut pixels[..n]);
 }
 
 /// A round button: hover and press fill it, `quiet` ones have no fill at
