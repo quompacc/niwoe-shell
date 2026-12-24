@@ -18,7 +18,8 @@ Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
 - [x] **Karte zeigt das Gerät:** Die Kachel nennt das verbundene Gerät und folgt
   BlueZ-Ereignissen (`bluetooth_watch.rs`). Das Zuhören ist am echten Bus
   geprüft, der Name nur im Test.
-- [ ] **Seitenleiste:** Die Karte (Netz, Ton, Bluetooth) wird zu einer kleinen
+- [ ] **Seitenleiste** (Entwurf, wartet auf den Nutzer:
+  https://claude.ai/artifact/AkuE5eR6LP8bsqeg4d7ZXv): Die Karte (Netz, Ton, Bluetooth) wird zu einer kleinen
   Ausgabe des Hubs, über die ganze Höhe des Bildschirms. Die Mitteilungen
   kommen mit hinein, damit die Leiste aufgeräumter wird. Dazu Schnellzugriffe
   wie helles/dunkles Design.
