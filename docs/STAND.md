@@ -39,10 +39,12 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
 - [x] **Uhr in der Leiste (Kompakt):** Datum und Uhrzeit stehen nebeneinander,
   die Uhrzeit mit 17 px. In der Test-VM gesehen, in 0.14.1.
 
-Offen: Rückmeldung des Nutzers zum Medienspieler 0.14.0, danach die
-Musiksammlung; die Reihenfolge mit den Punkten hier ist nicht festgelegt.
-Testdruck mit CUPS 2.4.21. Gitea war nicht erreichbar, dort fehlt alles ab
-0.14.0.
+- [ ] **Update-Symbol in der Leiste** (Nutzer, 24.12.2026, schon öfter
+  gewünscht): Gibt es Updates, erscheint im Tray-Bereich ein Symbol; ohne
+  Updates ist dort nichts. Kommt **nach der Musiksammlung**.
+
+Reihenfolge: Rückmeldung des Nutzers zu 0.15.0, Musiksammlung, Update-Symbol.
+Offen: Testdruck mit CUPS 2.4.21.
 
 ## Medienspieler (23.12.2026)
 
