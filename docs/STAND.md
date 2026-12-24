@@ -7,7 +7,7 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
 
-- [x] **Bluetooth verbindet nicht von selbst:** Die Shell koppelte, ohne den
+- [x] **Bluetooth verbindet nicht von selbst (in 0.14.1):** Die Shell koppelte, ohne den
   Adapter auf `pairable` zu stellen. Der Kernel macht dann aus jeder Kopplung
   eine ohne Speichern (`hci_io_capa_request_evt`), der Schlüssel war mit der
   Verbindung weg (gemessen: `Paired: yes, Bonded: no`, nach dem Trennen
@@ -31,7 +31,7 @@ Vom Nutzer auf echter Hardware (0.13.0) gesehen und gewünscht:
 - [ ] **Bildschirmfoto über zwei Bildschirme:** Der Bereich lässt sich nur auf
   dem Bildschirm wählen, auf dem man startet; der zweite ist nicht erreichbar.
 - [x] **Uhr in der Leiste (Kompakt):** Datum und Uhrzeit stehen nebeneinander,
-  die Uhrzeit mit 17 px. Nur als Bild gesehen.
+  die Uhrzeit mit 17 px. In der Test-VM gesehen, in 0.14.1.
 
 Offen: Rückmeldung des Nutzers zum Medienspieler 0.14.0, danach die
 Musiksammlung; die Reihenfolge mit den Punkten hier ist nicht festgelegt.
