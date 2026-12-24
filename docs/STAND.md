@@ -3,7 +3,7 @@
 Stand: 24.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Eckig in „Kompakt“ (24.12.2026, noch nicht veröffentlicht)
+## Eckig in „Kompakt“ (24.12.2026, in 0.18.0)
 
 Wunsch des Nutzers: Der neue Hub war eckig, Einstellungen, Dateidialog und
 andere noch rund. Jetzt bestimmt der Aufbau die Form in allen Programmen,
