@@ -16,13 +16,15 @@ const PAUSE: Duration = Duration::from_secs(30);
 
 /// Changes of these are shown. A search also reports signal strengths, many
 /// times a second.
-const SHOWN: [&str; 6] = [
+const SHOWN: [&str; 7] = [
     "Powered",
     "Discovering",
     "Connected",
     "Paired",
     "Bonded",
     "Alias",
+    // The battery's.
+    "Percentage",
 ];
 
 pub(crate) fn start() {

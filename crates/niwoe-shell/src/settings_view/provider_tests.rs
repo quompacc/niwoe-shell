@@ -63,6 +63,7 @@ pub(super) fn tree_with(
                 name: "Langer Bluetoothname ".repeat(20),
                 paired: true,
                 connected: i == 0,
+                battery: None,
             })
             .collect(),
     };

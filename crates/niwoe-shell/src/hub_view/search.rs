@@ -255,7 +255,12 @@ pub(super) fn draw_results(
             t!("Esc back"),
         ]
     } else {
-        &[t!("↑ ↓ select"), t!("Enter open"), t!("Esc back")]
+        let esc = if input.central {
+            t!("Esc closes")
+        } else {
+            t!("Esc back")
+        };
+        &[t!("↑ ↓ select"), t!("Enter open"), esc]
     };
     for hint in hints_for {
         text_at(pm, hint, x, hints, CAPTION, ink.dim);

@@ -2,6 +2,7 @@
 //!
 //! The backend drives PipeWire through `wpctl`.
 
+pub(crate) mod watch;
 mod wpctl;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,15 +93,20 @@ pub(crate) fn change_in_background(change: impl FnOnce() + Send + 'static) {
         .name("niwoe-audio-change".into())
         .spawn(move || {
             change();
-            let snapshot = AudioSnapshot::poll();
-            if let Ok(mut slot) = CHANGED.lock() {
-                *slot = Some(snapshot);
-            }
-            crate::wake::wake();
+            show_state();
         });
     if let Err(error) = spawned {
         tracing::warn!("audio change not started: {error}");
     }
+}
+
+/// Read the state on this worker thread and hand it to the event loop.
+fn show_state() {
+    let snapshot = AudioSnapshot::poll();
+    if let Ok(mut slot) = CHANGED.lock() {
+        *slot = Some(snapshot);
+    }
+    crate::wake::wake();
 }
 
 /// The audio state after the last background change, once.

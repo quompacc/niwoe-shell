@@ -300,6 +300,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     shell.tray.tx = insert_status_notifier_source(&mut event_loop, qh.clone())?;
     wake::insert_source(&mut event_loop, qh.clone())?;
     bluetooth_watch::start();
+    audio::watch::start();
     shell.request_startup_snapshots();
 
     while !shell.exit {

@@ -25,6 +25,23 @@ pub struct BluetoothDevice {
     pub name: String,
     pub paired: bool,
     pub connected: bool,
+    /// Percent, from a connected device that tells it.
+    pub battery: Option<u8>,
+}
+
+impl BluetoothDevice {
+    /// Its name, else its address, and the battery.
+    pub(crate) fn label(&self) -> String {
+        let name = if self.name.is_empty() {
+            &self.address
+        } else {
+            &self.name
+        };
+        match self.battery {
+            Some(percent) => format!("{name} · {percent} %"),
+            None => name.clone(),
+        }
+    }
 }
 
 /// Snapshot of the default adapter and its known devices.
@@ -49,8 +66,7 @@ impl BluetoothSnapshot {
         let connected: Vec<_> = self.devices.iter().filter(|d| d.connected).collect();
         match connected[..] {
             [] => t!("On##tile").to_string(),
-            [device] if device.name.is_empty() => device.address.clone(),
-            [device] => device.name.clone(),
+            [device] => device.label(),
             _ => t!("{count} devices", count = connected.len()),
         }
     }
@@ -73,12 +89,17 @@ impl BluetoothSnapshot {
         let connected = devices
             .as_ref()
             .and_then(|_| run_bluetoothctl(&["devices", "Connected"]));
-        snapshot_from_reads(
+        let mut snapshot = snapshot_from_reads(
             &show,
             devices.as_deref(),
             paired.as_deref(),
             connected.as_deref(),
-        )
+        );
+        for device in snapshot.devices.iter_mut().filter(|d| d.connected) {
+            device.battery =
+                run_bluetoothctl(&["info", &device.address]).and_then(|info| battery(&info));
+        }
+        snapshot
     }
 }
 
@@ -114,6 +135,16 @@ fn snapshot_from_reads(
         device_status_available: devices.is_some(),
         devices: devices.unwrap_or_default(),
     }
+}
+
+/// `Battery Percentage: 0x64 (100)` in `bluetoothctl info`.
+fn battery(info: &str) -> Option<u8> {
+    info.lines()
+        .find_map(|line| line.trim().strip_prefix("Battery Percentage:"))
+        .and_then(|value| value.split_once('('))
+        .and_then(|(_, percent)| percent.trim_end().strip_suffix(')'))
+        .and_then(|percent| percent.parse().ok())
+        .filter(|percent| *percent <= 100)
 }
 
 /// Parse a `Key: value` flag from `bluetoothctl show`, true iff value is "yes".
@@ -153,6 +184,7 @@ pub(crate) fn parse_devices(
                 connected: connected.iter().any(|a| a == &address),
                 address,
                 name: name.trim().to_string(),
+                battery: None,
             })
         })
         .collect()
@@ -442,6 +474,7 @@ mod tests {
             name: name.into(),
             paired: true,
             connected,
+            battery: None,
         };
         let mut state = BluetoothSnapshot {
             adapter_present: true,
@@ -450,6 +483,8 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(state.tile_detail(), "Headphones");
+        state.devices[1].battery = battery("\tBattery Percentage: 0x64 (100)\n");
+        assert_eq!(state.tile_detail(), "Headphones · 100 %");
         state.devices[0].connected = true;
         assert!(state.tile_detail().contains('2'));
         state.powered = false;

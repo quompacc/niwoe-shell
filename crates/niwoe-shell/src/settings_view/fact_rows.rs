@@ -57,11 +57,6 @@ fn wifi_row(index: usize, network: &WifiNetwork) -> FormRow {
 }
 
 fn bluetooth_device_row(index: usize, device: &crate::bluetooth::BluetoothDevice) -> FormRow {
-    let title = if device.name.is_empty() {
-        &device.address
-    } else {
-        &device.name
-    };
     let (note, action) = if device.paired {
         (t!("Paired"), t!("Connect"))
     } else {
@@ -69,7 +64,7 @@ fn bluetooth_device_row(index: usize, device: &crate::bluetooth::BluetoothDevice
     };
     let id = BT_DEVICE_IDS.get(index).copied();
     choice_row(
-        title,
+        &device.label(),
         note,
         id.filter(|_| !device.connected),
         (action, t!("Connected")),

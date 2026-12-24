@@ -76,9 +76,13 @@ impl crate::wayland::NiwoeShell {
             }
         }
         if let Some(snapshot) = crate::audio::take_changed() {
+            let reason = crate::wayland::RepaintReason::Ipc;
             self.audio.snapshot = snapshot;
             self.audio.dirty = self.shared_popup.is_audio();
-            self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
+            self.draw_panel(qh, reason);
+            if self.shared_popup.is_network() {
+                self.draw_network_popup(qh, reason);
+            }
             if self.launcher.settings_open {
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
             }
