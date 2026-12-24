@@ -23,7 +23,7 @@ pub(crate) struct SettingsUi {
     /// The volume slider being dragged: where it is, and its value.
     /// A part of the panel being dragged to another place.
     pub(crate) panel_drag: Option<crate::control_center::panel_modules::PanelDrag>,
-    pub(crate) volume_drag: Option<(niwoe_ui::Rect, u8)>,
+    pub(crate) volume_drag: Option<(crate::audio::Flow, niwoe_ui::Rect, u8)>,
     pub(crate) preview_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
     pub(crate) hovered: bool,
     /// Leiste page of the Control Center (module order and draft).

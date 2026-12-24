@@ -98,9 +98,10 @@ impl NiwoeShell {
         match action {
             // System state, not NIWOE config: wpctl runs in the background
             // and the page redraws when the new state is read back.
-            WidgetAction::ToggleDefaultSinkMute => {
-                crate::audio::change_in_background(crate::audio::toggle_default_sink_mute);
+            WidgetAction::ToggleMute(flow) => {
+                crate::audio::change_in_background(move || crate::audio::toggle_mute(flow));
             }
+            WidgetAction::TestMicrophone => crate::audio::mic_test::start(),
             WidgetAction::SetDefaultAudioOutput(idx) => {
                 if let Some(id) = self.audio.snapshot.outputs.get(idx).map(|d| d.id) {
                     crate::audio::change_in_background(move || {

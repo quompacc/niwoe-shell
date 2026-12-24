@@ -3,6 +3,17 @@
 Stand: 24.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Mikrofon (24.12.2026, noch nicht veröffentlicht)
+
+Vom Nutzer gemeldet: keine Toneingabe. Das Mikrofon seines Bluetooth-Kopfhörers
+war da und gewählt, aber `wpctl status` nennt es unter „Filters“ (WirePlumber
+hält einen Platzhalter und schaltet erst bei einer Aufnahme auf Headset um), und
+die Shell las nur „Sources“. Jetzt wird es erkannt. Neu: Pegel, Stumm und
+„Mikrofon testen“ auf der Seite Ton (vier Sekunden, nur im Speicher, keine
+Datei), Wahl und Stummschalten in der Seitenleiste. In der Test-VM mit einem
+nachgestellten Gerät unter „Filters“ gesehen: alles davon, auch der Hinweis bei
+Stille. **Nicht geprüft:** ein echtes Mikrofon, das Umschalten des Kopfhörers.
+
 ## Eckig in „Kompakt“ (24.12.2026, in 0.18.0)
 
 Wunsch des Nutzers: Der neue Hub war eckig, Einstellungen, Dateidialog und

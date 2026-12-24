@@ -96,9 +96,13 @@ impl State {
             audio: AudioSnapshot {
                 service: AudioServiceState::Running,
                 default_output: Some(headphones.clone()),
-                default_input: None,
+                mic_test: Default::default(),
+                default_input: Some(output(9, "Nothing Headphone (1)", true)),
                 outputs: vec![output(3, "LG ULTRAFINE", false), headphones],
-                inputs: Vec::new(),
+                inputs: vec![
+                    output(8, "Webcam", false),
+                    output(9, "Nothing Headphone (1)", true),
+                ],
             },
             bluetooth: BluetoothSnapshot {
                 adapter_present: true,
@@ -163,7 +167,7 @@ fn targets_lie_apart_inside_the_panel_on_every_page() {
     for page in [Page::Home, Page::Network, Page::Bluetooth] {
         let mut ui = PanelUi {
             page,
-            outputs_open: true,
+            list: Some(Flow::In),
             ..Default::default()
         };
         state.draw(&mut ui);
@@ -189,17 +193,17 @@ fn the_outputs_are_listed_only_when_opened() {
     let state = State::full();
     let mut ui = PanelUi::default();
     state.draw(&mut ui);
-    assert!(has(&ui, PanelHit::Outputs));
-    assert!(!has(&ui, PanelHit::Output(3)));
+    assert!(has(&ui, PanelHit::Devices(Flow::Out)));
+    assert!(!has(&ui, PanelHit::Use(3)));
     let below = middle(&ui, PanelHit::ClearNotes).1;
-    ui.outputs_open = true;
+    ui.list = Some(Flow::Out);
     state.draw(&mut ui);
-    assert!(has(&ui, PanelHit::Output(3)) && has(&ui, PanelHit::Output(7)));
+    assert!(has(&ui, PanelHit::Use(3)) && has(&ui, PanelHit::Use(7)));
     // The list pushes the notifications down instead of covering them.
     let moved = middle(&ui, PanelHit::ClearNotes).1 - below;
     assert_eq!(moved, f64::from(2 * P.output_height));
     assert!(ui.step_back());
-    assert!(!ui.outputs_open);
+    assert!(ui.list.is_none());
     assert!(!ui.step_back(), "then Escape closes the panel");
 }
 
@@ -216,9 +220,9 @@ fn missing_hardware_has_no_tile_and_no_target() {
         PanelHit::BluetoothPower,
         PanelHit::Open(Page::Bluetooth),
         PanelHit::PowerProfile,
-        PanelHit::Mute,
+        PanelHit::Mute(Flow::Out),
         PanelHit::Volume,
-        PanelHit::Outputs,
+        PanelHit::Devices(Flow::Out),
     ] {
         assert!(!has(&ui, hit), "{hit:?}");
     }
@@ -264,10 +268,13 @@ fn the_keyboard_walks_what_is_drawn() {
         (Down, PanelHit::DoNotDisturb),
         (Left, PanelHit::DarkMode),
         (Down, PanelHit::Screenshot),
-        (Down, PanelHit::Mute),
+        (Down, PanelHit::Mute(Flow::Out)),
         (Right, PanelHit::Volume),
-        (Down, PanelHit::Outputs),
+        (Down, PanelHit::Devices(Flow::Out)),
         (Up, PanelHit::Volume),
+        (Down, PanelHit::Devices(Flow::Out)),
+        (Down, PanelHit::Devices(Flow::In)),
+        (Left, PanelHit::Mute(Flow::In)),
     ] {
         assert!(ui.focus_towards(key), "{key:?}");
         assert_eq!(ui.focus, Some(to), "{key:?}");
@@ -319,7 +326,7 @@ fn side_panel_previews() {
         ] {
             let mut ui = PanelUi {
                 page,
-                outputs_open: open,
+                list: open.then_some(Flow::In),
                 ..Default::default()
             };
             let picture = state.draw_in(&mut ui, &theme, radius);

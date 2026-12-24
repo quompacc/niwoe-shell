@@ -52,7 +52,8 @@ impl NiwoeShell {
             | WidgetAction::SetInput(_)
             | WidgetAction::KeepOutputChange
             | WidgetAction::RevertOutputChange
-            | WidgetAction::ToggleDefaultSinkMute
+            | WidgetAction::ToggleMute(_)
+            | WidgetAction::TestMicrophone
             | WidgetAction::SetDefaultAudioOutput(_)
             | WidgetAction::SetDefaultAudioInput(_)
             | WidgetAction::ActivateConnection(_)
@@ -183,7 +184,8 @@ impl NiwoeShell {
             | WidgetAction::Access(_)
             | WidgetAction::SetLayout(_)
             | WidgetAction::SetLockOnIdle(_) => self.dispatch_system_action(qh, action),
-            WidgetAction::ToggleDefaultSinkMute
+            WidgetAction::ToggleMute(_)
+            | WidgetAction::TestMicrophone
             | WidgetAction::SetDefaultAudioOutput(_)
             | WidgetAction::SetDefaultAudioInput(_) => self.dispatch_audio_action(action),
             WidgetAction::ActivateConnection(_)

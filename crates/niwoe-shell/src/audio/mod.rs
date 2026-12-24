@@ -2,11 +2,13 @@
 //!
 //! The backend drives PipeWire through `wpctl`.
 
+pub(crate) mod mic_test;
 pub(crate) mod watch;
 mod wpctl;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct AudioSnapshot {
+    pub(crate) mic_test: mic_test::MicTest,
     pub(crate) service: AudioServiceState,
     pub(crate) default_output: Option<AudioDevice>,
     pub(crate) default_input: Option<AudioDevice>,
@@ -20,6 +22,13 @@ pub(crate) enum AudioServiceState {
     Unavailable,
 }
 
+/// Which way the sound goes: out of the machine or into it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Flow {
+    Out,
+    In,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct AudioDevice {
     pub(crate) id: u32,
@@ -31,11 +40,22 @@ pub(crate) struct AudioDevice {
 
 impl AudioSnapshot {
     pub(crate) fn poll() -> Self {
-        wpctl::snapshot()
+        Self {
+            mic_test: mic_test::state(),
+            ..wpctl::snapshot()
+        }
+    }
+
+    pub(crate) fn default_of(&self, flow: Flow) -> Option<&AudioDevice> {
+        match flow {
+            Flow::Out => self.default_output.as_ref(),
+            Flow::In => self.default_input.as_ref(),
+        }
     }
 
     pub(crate) fn unavailable() -> Self {
         Self {
+            mic_test: Default::default(),
             service: AudioServiceState::Unavailable,
             default_output: None,
             default_input: None,
@@ -127,15 +147,15 @@ pub(crate) fn take_changed() -> Option<AudioSnapshot> {
     CHANGED.lock().ok()?.take()
 }
 
-/// Set the default sink volume to `percent` (0..=100). Best-effort: a failing
-/// backend never breaks the caller.
-pub(crate) fn set_default_sink_volume(percent: u8) {
-    wpctl::set_volume(percent);
+/// Set the volume of the default output or microphone to `percent`
+/// (0..=100). Best-effort: a failing backend never breaks the caller.
+pub(crate) fn set_volume(flow: Flow, percent: u8) {
+    wpctl::set_volume(flow, percent);
 }
 
-/// Toggle mute on the default sink. Best-effort.
-pub(crate) fn toggle_default_sink_mute() {
-    wpctl::toggle_mute();
+/// Toggle mute on the default output or microphone. Best-effort.
+pub(crate) fn toggle_mute(flow: Flow) {
+    wpctl::toggle_mute(flow);
 }
 
 /// Make the device with the given id the default of its kind. Best-effort.
@@ -186,6 +206,7 @@ mod tests {
     fn running_with_default_output_is_settled() {
         use super::{AudioDevice, AudioServiceState};
         let snapshot = AudioSnapshot {
+            mic_test: Default::default(),
             service: AudioServiceState::Running,
             default_output: Some(AudioDevice {
                 id: 1,
@@ -205,6 +226,7 @@ mod tests {
     fn running_without_default_output_is_not_settled() {
         // PipeWire up but WirePlumber hasn't selected a sink yet -> not settled.
         let snapshot = AudioSnapshot {
+            mic_test: Default::default(),
             service: AudioServiceState::Running,
             default_output: None,
             default_input: None,

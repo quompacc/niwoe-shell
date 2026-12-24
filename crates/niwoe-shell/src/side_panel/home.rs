@@ -9,6 +9,7 @@ use niwoe_ui::{
 
 use super::{notes, Page, PanelHit, PanelUi, Pen, View, P};
 use crate::{
+    audio::Flow,
     card_parts::{
         heading, icon_box, rect, slider, status_icon, tile, two_lines, BODY, CAPTION, TILE_RADIUS,
     },
@@ -306,13 +307,13 @@ fn sound(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui: &mut PanelUi)
         crate::card_parts::BORDER,
     );
     let mute = rect(x, y, row.height, row.height);
-    if ui.hovered(PanelHit::Mute) {
+    if ui.hovered(PanelHit::Mute(Flow::Out)) {
         fill(pen.pm, mute, ink.fill, TILE_RADIUS);
     }
     let color = if ready { ink.text } else { ink.dim };
     status_icon(pen.pm, StatusSymbol::Audio(muted), mute, color);
     if ready {
-        ui.push(mute, PanelHit::Mute);
+        ui.push(mute, PanelHit::Mute(Flow::Out));
     }
     let volume = view
         .volume_preview
@@ -330,15 +331,31 @@ fn sound(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui: &mut PanelUi)
     let value = volume.map_or_else(|| "—".to_string(), |v| format!("{v} %"));
     let value_x = x + w - Q.tile_padding - measure_text(&value, CAPTION).0;
     text_at(pen.pm, &value, value_x, row, CAPTION, ink.text);
-    outputs(pen, rect(x, row.y + row.height + P.gap, w, 0), view, ui)
+    let y = row.y + row.height + P.gap;
+    let y = devices(pen, rect(x, y, w, 0), Flow::Out, view, ui);
+    if view.audio.inputs.is_empty() {
+        return y;
+    }
+    devices(pen, rect(x, y + P.gap, w, 0), Flow::In, view, ui)
 }
 
-/// The output in use; pressed, it lists the others to choose from.
-fn outputs(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui: &mut PanelUi) -> i32 {
+/// The output or microphone in use; pressed, it lists the others to choose
+/// from. The microphone's symbol mutes it: it has no slider here.
+fn devices(
+    pen: &mut Pen<'_, '_>,
+    area: UiRect,
+    flow: Flow,
+    view: &View<'_>,
+    ui: &mut PanelUi,
+) -> i32 {
     let ink = &pen.ink;
-    let outputs = &view.audio.outputs;
-    let shown = if ui.outputs_open {
-        outputs.len().min(P.max_outputs)
+    let devices = match flow {
+        Flow::Out => &view.audio.outputs,
+        Flow::In => &view.audio.inputs,
+    };
+    let open = ui.list == Some(flow);
+    let shown = if open {
+        devices.len().min(P.max_outputs)
     } else {
         0
     };
@@ -366,7 +383,8 @@ fn outputs(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui: &mut PanelU
             draw_symbol(pen.pm, end, x, y, P.more_size, ink.dim);
             room -= P.more_size + P.gap;
         }
-        if let Some(percent) = view.battery_of(name) {
+        let battery = view.battery_of(name).filter(|_| flow == Flow::Out);
+        if let Some(percent) = battery {
             let battery = format!("{percent} %");
             let width = measure_text(&battery, CAPTION).0;
             let x = text_x + room - width;
@@ -378,28 +396,58 @@ fn outputs(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui: &mut PanelU
         area
     };
 
-    let name = view.audio.default_output.as_ref().map(|d| d.name.as_str());
-    let choice = !outputs.is_empty();
-    let arrow = if ui.outputs_open {
+    let used = view.audio.default_of(flow);
+    let missing = match flow {
+        Flow::Out => t!("No audio output"),
+        Flow::In => t!("Not set"),
+    };
+    let choice = !devices.is_empty();
+    let arrow = if open {
         Symbol::ChevronUp
     } else {
         Symbol::ChevronDown
     };
     let head = line(
         0,
-        Some(Symbol::Speaker),
-        name.unwrap_or(t!("No audio output")),
+        (flow == Flow::Out).then_some(Symbol::Speaker),
+        used.map_or(missing, |d| d.name.as_str()),
         choice.then_some(arrow),
-        ui.hovered(PanelHit::Outputs),
+        ui.hovered(PanelHit::Devices(flow)),
     );
-    if choice {
-        ui.push(head, PanelHit::Outputs);
-    }
-    for (index, output) in outputs.iter().take(shown).enumerate() {
-        let target = PanelHit::Output(output.id);
+    let mut rows = Vec::with_capacity(shown);
+    for (index, output) in devices.iter().take(shown).enumerate() {
+        let target = PanelHit::Use(output.id);
         let check = output.is_default.then_some(Symbol::Check);
         let lit = ui.hovered(target);
         let area = line(1 + index as i32, check, &output.name, None, lit);
+        rows.push((area, target));
+    }
+    let mut choose = head;
+    if flow == Flow::In {
+        let target = PanelHit::Mute(flow);
+        let button = rect(card.x, card.y, text_x - P.gap / 2 - card.x, row);
+        if ui.hovered(target) {
+            fill(pen.pm, button, ink.fill, TILE_RADIUS);
+        }
+        let muted = used.is_none_or(|device| device.muted);
+        let color = if muted { ink.dim } else { ink.text };
+        let icon = rect(
+            card.x + Q.tile_padding,
+            card.y + (row - size) / 2,
+            size,
+            size,
+        );
+        status_icon(pen.pm, StatusSymbol::Microphone(muted), icon, color);
+        if used.is_some() {
+            ui.push(button, target);
+            choose.x += button.width;
+            choose.width -= button.width;
+        }
+    }
+    if choice {
+        ui.push(choose, PanelHit::Devices(flow));
+    }
+    for (area, target) in rows {
         ui.push(area, target);
     }
     card.y + card.height

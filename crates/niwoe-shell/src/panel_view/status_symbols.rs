@@ -8,6 +8,8 @@ pub(crate) enum Symbol {
     Wired(bool),
     Wifi(bool),
     Audio(bool),
+    /// Muted.
+    Microphone(bool),
     Battery(u8, bool),
     Bluetooth,
     Performance,
@@ -143,6 +145,24 @@ pub(crate) fn icon(symbol: Symbol, color: Color) -> Option<Pixmap> {
                     path.quad_to(20., 12., 16., 16.);
                     path.move_to(19., 5.);
                     path.quad_to(25., 12., 19., 19.);
+                }
+            }
+            Symbol::Microphone(muted) => {
+                path.move_to(9., 6.);
+                path.quad_to(9., 3., 12., 3.);
+                path.quad_to(15., 3., 15., 6.);
+                path.line_to(15., 11.);
+                path.quad_to(15., 14., 12., 14.);
+                path.quad_to(9., 14., 9., 11.);
+                path.close();
+                path.move_to(6., 11.);
+                path.quad_to(6., 17., 12., 17.);
+                path.quad_to(18., 17., 18., 11.);
+                path.move_to(12., 17.);
+                path.line_to(12., 21.);
+                if muted {
+                    path.move_to(3., 3.);
+                    path.line_to(21., 21.);
                 }
             }
             Symbol::Battery(level, charging) => {

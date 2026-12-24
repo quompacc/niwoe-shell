@@ -126,8 +126,8 @@ impl NiwoeShell {
             volume: self
                 .settings
                 .volume_drag
-                .map(|(_, percent)| percent)
-                .or(self.deck_mutation.requested_volume),
+                .map(|(flow, _, percent)| (flow, percent))
+                .or_else(|| self.deck_mutation.asked_volume()),
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
             place: crate::control_center::place_line(self.control_center_page()),
             available_themes: &self.appearance.themes,

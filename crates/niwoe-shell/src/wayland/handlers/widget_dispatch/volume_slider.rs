@@ -10,13 +10,15 @@ impl NiwoeShell {
     ) -> bool {
         use niwoe_ui::{Event, PointerButton};
         let left = PointerButton::Left;
-        let (area, x) = match event {
-            Event::PointerPress { position, button } if *button == left => match over {
-                Some((crate::settings_view::VOLUME_SLIDER, area)) => (area, position.x),
-                _ => return false,
+        let (flow, area, x) = match event {
+            Event::PointerPress { position, button } if *button == left => match over
+                .and_then(|(id, area)| Some((crate::settings_view::flow_of_slider(id)?, area)))
+            {
+                Some((flow, area)) => (flow, area, position.x),
+                None => return false,
             },
             Event::PointerMove { position } => match self.settings.volume_drag {
-                Some((area, _)) => (area, position.x),
+                Some((flow, area, _)) => (flow, area, position.x),
                 None => return false,
             },
             Event::PointerRelease { button, .. } if *button == left => {
@@ -25,20 +27,24 @@ impl NiwoeShell {
             _ => return false,
         };
         let percent = niwoe_ui::widget::form_slider::Slider::percent_at(area, x);
-        let before = self.settings.volume_drag.replace((area, percent));
-        if before.map(|(_, percent)| percent) != Some(percent) {
-            self.set_page_volume(qh, percent);
+        let before = self.settings.volume_drag.replace((flow, area, percent));
+        if before.map(|(_, _, percent)| percent) != Some(percent) {
+            self.set_page_volume(qh, flow, percent);
         }
         true
     }
 
     /// An arrow key on the focused slider.
-    pub(crate) fn step_volume(&mut self, qh: &QueueHandle<NiwoeShell>, louder: bool) {
+    pub(crate) fn step_volume(
+        &mut self,
+        qh: &QueueHandle<NiwoeShell>,
+        flow: crate::audio::Flow,
+        louder: bool) {
         const STEP: u8 = 5;
-        let known = self.audio.snapshot.default_output.as_ref();
+        let known = self.audio.snapshot.default_of(flow);
         let now = self
             .deck_mutation
-            .requested_volume
+            .requested_volume(flow)
             .or(known.and_then(|device| device.volume_percent));
         let Some(now) = now else {
             return;
@@ -48,11 +54,15 @@ impl NiwoeShell {
         } else {
             now.saturating_sub(STEP)
         };
-        self.set_page_volume(qh, percent);
+        self.set_page_volume(qh, flow, percent);
     }
 
-    fn set_page_volume(&mut self, qh: &QueueHandle<NiwoeShell>, percent: u8) {
-        self.start_deck_audio(crate::deck_mutation::AudioChange::Volume(percent));
+    fn set_page_volume(
+        &mut self,
+        qh: &QueueHandle<NiwoeShell>,
+        flow: crate::audio::Flow,
+        percent: u8) {
+        self.start_deck_audio(flow, crate::deck_mutation::AudioChange::Volume(percent));
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 }

@@ -31,7 +31,7 @@ pub(crate) struct SettingsState<'a> {
     /// What the panel shows.
     pub(crate) panel: &'a crate::control_center::panel_modules::PanelUi,
     /// The volume being set, before the sound server confirms it.
-    pub(crate) volume: Option<u8>,
+    pub(crate) volume: Option<(Flow, u8)>,
     /// The glass rim colour of the card (from the theme's decorations).
     pub(crate) glass_border: Color,
     /// The page's place line above its title ("Einstellungen · Geräte").

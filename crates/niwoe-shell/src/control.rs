@@ -207,13 +207,14 @@ impl NiwoeShell {
             .volume_percent
             .unwrap_or(50);
         match change {
-            VolumeChange::Up(step) => {
-                crate::audio::set_default_sink_volume(current.saturating_add(step).min(100))
-            }
+            VolumeChange::Up(step) => crate::audio::set_volume(
+                crate::audio::Flow::Out,
+                current.saturating_add(step).min(100),
+            ),
             VolumeChange::Down(step) => {
-                crate::audio::set_default_sink_volume(current.saturating_sub(step))
+                crate::audio::set_volume(crate::audio::Flow::Out, current.saturating_sub(step))
             }
-            VolumeChange::Mute => crate::audio::toggle_default_sink_mute(),
+            VolumeChange::Mute => crate::audio::toggle_mute(crate::audio::Flow::Out),
         }
         self.audio.snapshot = crate::audio::AudioSnapshot::poll();
         self.audio.osd_pending = true;

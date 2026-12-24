@@ -14,7 +14,7 @@ use niwoe_ui::{effect::paint_focus, Theme};
 use tiny_skia::PixmapMut;
 
 use crate::{
-    audio::AudioSnapshot,
+    audio::{AudioSnapshot, Flow},
     bluetooth::BluetoothSnapshot,
     card_parts::{hit, neighbour, rect, slider_value, Direction, TILE_RADIUS},
     deck_mutation::Status,
@@ -51,12 +51,12 @@ pub(crate) enum PanelHit {
     DoNotDisturb,
     Screenshot,
     PowerProfile,
-    Mute,
+    Mute(Flow),
     Volume,
-    /// Shows or hides the list of outputs.
-    Outputs,
-    /// Plays through the output with this id.
-    Output(u32),
+    /// Shows or hides the list of outputs or microphones.
+    Devices(Flow),
+    /// Uses the device with this id, one of the shown list.
+    Use(u32),
     /// Rows of the shown lists, by place.
     Wifi(usize),
     Device(usize),
@@ -71,7 +71,8 @@ pub(crate) enum PanelHit {
 #[derive(Default)]
 pub(crate) struct PanelUi {
     pub(crate) page: Page,
-    pub(crate) outputs_open: bool,
+    /// The list of devices that is open.
+    pub(crate) list: Option<Flow>,
     /// The Bluetooth device something was asked of.
     pub(crate) busy: Option<String>,
     /// The first notification shown; the wheel moves it.
@@ -120,7 +121,7 @@ impl PanelUi {
 
     pub(crate) fn show(&mut self, page: Page) {
         self.page = page;
-        self.outputs_open = false;
+        self.list = None;
         self.focus = None;
         self.hover = None;
     }
@@ -130,10 +131,8 @@ impl PanelUi {
     pub(crate) fn step_back(&mut self) -> bool {
         if self.page != Page::Home {
             self.show(Page::Home);
-        } else if self.outputs_open {
-            self.outputs_open = false;
         } else {
-            return false;
+            return self.list.take().is_some();
         }
         true
     }

@@ -51,6 +51,7 @@ pub(super) fn tree_with_state(
         })
         .collect();
     let audio = AudioSnapshot {
+        mic_test: Default::default(),
         service: AudioServiceState::Running,
         default_output: Some(devices[0].clone()),
         default_input: Some(devices[0].clone()),
@@ -216,7 +217,7 @@ fn what_is_dragged_can_be_reached_too() {
     };
     let shown = crate::control_center::panel_modules::PanelUi::default().modules;
     for (category, count) in [
-        (SettingsCategory::Sound, 1),
+        (SettingsCategory::Sound, 2),
         (SettingsCategory::Layout, shown.len()),
     ] {
         let root = tree(1040, 700, category, FormView::default());

@@ -17,6 +17,7 @@ fn audio(id: u32, volume: u8, muted: bool) -> AudioSnapshot {
 #[test]
 fn confirmation_requires_target_value_and_same_device() {
     let request = AudioRequest {
+        flow: Flow::Out,
         device: 7,
         change: AudioChange::Volume(42),
     };
@@ -25,6 +26,7 @@ fn confirmation_requires_target_value_and_same_device() {
     assert!(!request.confirmed(&audio(8, 42, false)));
     assert!(!request.confirmed(&AudioSnapshot::unavailable()));
     let request = AudioRequest {
+        flow: Flow::Out,
         device: 7,
         change: AudioChange::Mute(true),
     };
@@ -77,17 +79,20 @@ fn rapid_slider_requests_keep_only_latest_and_mute_does_not_replace_it() {
     mutations.audio.status = Status::Pending;
     for volume in 1..=100 {
         mutations.audio(AudioRequest {
+            flow: Flow::Out,
             device: 7,
             change: AudioChange::Volume(volume),
         });
     }
     mutations.audio(AudioRequest {
+        flow: Flow::Out,
         device: 7,
         change: AudioChange::Mute(true),
     });
     assert_eq!(
         mutations.queued_volume,
         Some(AudioRequest {
+            flow: Flow::Out,
             device: 7,
             change: AudioChange::Volume(100)
         })

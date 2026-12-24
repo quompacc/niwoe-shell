@@ -87,10 +87,10 @@ impl NiwoeShell {
             self.step_panel_part(qh, module, key == Keysym::Right);
             return true;
         }
-        let on_slider = self.settings.control_center_nav.widget_focus
-            == Some(crate::settings_view::VOLUME_SLIDER);
-        if on_slider && matches!(key, Keysym::Left | Keysym::Right) {
-            self.step_volume(qh, key == Keysym::Right);
+        let focus = self.settings.control_center_nav.widget_focus;
+        let slider = focus.and_then(crate::settings_view::flow_of_slider);
+        if let Some(flow) = slider.filter(|_| matches!(key, Keysym::Left | Keysym::Right)) {
+            self.step_volume(qh, flow, key == Keysym::Right);
             return true;
         }
         if !matches!(

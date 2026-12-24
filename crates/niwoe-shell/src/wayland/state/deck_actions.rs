@@ -1,8 +1,13 @@
 impl NiwoeShell {
-    pub(crate) fn start_deck_audio(&mut self, change: crate::deck_mutation::AudioChange) {
-        if let Some(device) = self.audio.snapshot.default_output.as_ref() {
+    pub(crate) fn start_deck_audio(
+        &mut self,
+        flow: crate::audio::Flow,
+        change: crate::deck_mutation::AudioChange,
+    ) {
+        if let Some(device) = self.audio.snapshot.default_of(flow) {
             self.deck_mutation
                 .audio(crate::deck_mutation::AudioRequest {
+                    flow,
                     device: device.id,
                     change,
                 });

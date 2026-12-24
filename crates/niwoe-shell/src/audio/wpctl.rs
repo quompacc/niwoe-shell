@@ -2,7 +2,7 @@
 
 use std::process::Command;
 
-use super::{AudioDevice, AudioServiceState, AudioSnapshot};
+use super::{AudioDevice, AudioServiceState, AudioSnapshot, Flow};
 
 /// Hard deadline for wpctl calls on the event loop. Healthy wpctl answers in
 /// well under 100 ms; a wedged PipeWire/WirePlumber must not be able to stall
@@ -13,22 +13,26 @@ pub(super) fn snapshot() -> AudioSnapshot {
     let Some(output) = run_wpctl_status() else {
         return AudioSnapshot::unavailable();
     };
-    parse_wpctl_status(&output)
+    parse_wpctl_status(&output, describe)
 }
 
-pub(super) fn set_volume(percent: u8) {
-    run_wpctl(&set_volume_args(percent));
+pub(super) fn set_volume(flow: Flow, percent: u8) {
+    run_wpctl(&set_volume_args(flow, percent));
 }
 
-pub(super) fn toggle_mute() {
-    run_wpctl(&set_mute_args());
+pub(super) fn toggle_mute(flow: Flow) {
+    run_wpctl(&set_mute_args(flow));
 }
 
 pub(super) fn set_default(id: u32) {
     run_wpctl(&set_default_args(id));
 }
 
-fn parse_wpctl_status(output: &str) -> AudioSnapshot {
+/// `describe` reads the devices `wpctl status` only names among its filters.
+fn parse_wpctl_status(
+    output: &str,
+    describe: impl Fn(AudioDevice) -> Option<AudioDevice>,
+) -> AudioSnapshot {
     // A successful process exit alone does not make its output a device list.
     // Empty but structurally valid sections remain a genuine empty snapshot.
     if !["Sinks:", "Sources:"]
@@ -37,12 +41,22 @@ fn parse_wpctl_status(output: &str) -> AudioSnapshot {
     {
         return AudioSnapshot::unavailable();
     }
-    let outputs = parse_section_devices(output, "Sinks:");
-    let inputs = parse_section_devices(output, "Sources:");
+    let mut outputs = parse_section_devices(output, "Sinks:", "");
+    let mut inputs = parse_section_devices(output, "Sources:", "");
+    // The microphone of Bluetooth headphones is one: WirePlumber keeps a
+    // stand-in for it and switches to the headset mode once it is used.
+    for (class, devices) in [
+        ("[Audio/Sink]", &mut outputs),
+        ("[Audio/Source]", &mut inputs),
+    ] {
+        let filters = parse_section_devices(output, "Filters:", class);
+        devices.extend(filters.into_iter().filter_map(&describe));
+    }
     let default_output = outputs.iter().find(|device| device.is_default).cloned();
     let default_input = inputs.iter().find(|device| device.is_default).cloned();
 
     AudioSnapshot {
+        mic_test: Default::default(),
         service: AudioServiceState::Running,
         default_output,
         default_input,
@@ -51,7 +65,8 @@ fn parse_wpctl_status(output: &str) -> AudioSnapshot {
     }
 }
 
-fn parse_section_devices(output: &str, section: &str) -> Vec<AudioDevice> {
+/// The devices of a section whose lines end with `end`.
+fn parse_section_devices(output: &str, section: &str, end: &str) -> Vec<AudioDevice> {
     let mut in_section = false;
     let mut devices = Vec::new();
     for raw_line in output.lines() {
@@ -65,6 +80,9 @@ fn parse_section_devices(output: &str, section: &str) -> Vec<AudioDevice> {
         }
         if line.ends_with(':') {
             break;
+        }
+        if !line.ends_with(end) {
+            continue;
         }
         if let Some(device) = parse_device_line(line) {
             devices.push(device);
@@ -113,9 +131,37 @@ fn parse_volume_percent(meta: &str) -> Option<u8> {
     Some((value * 100.0).round().clamp(0.0, 150.0) as u8)
 }
 
+/// Name, volume and mute of a device known only by its node.
+fn describe(device: AudioDevice) -> Option<AudioDevice> {
+    let id = device.id.to_string();
+    let name = parse_description(&read_wpctl(&["inspect", &id])?)?;
+    let volume = read_wpctl(&["get-volume", &id])?;
+    Some(AudioDevice {
+        name,
+        volume_percent: parse_volume_percent(
+            &volume.to_ascii_lowercase().replace("volume:", "vol:"),
+        ),
+        muted: volume.contains("MUTED"),
+        ..device
+    })
+}
+
+fn parse_description(inspected: &str) -> Option<String> {
+    let line = inspected.lines().find_map(|line| {
+        let line = line.trim_start_matches(['*', ' ']);
+        line.strip_prefix("node.description = ")
+    })?;
+    let name = line.trim().trim_matches('"');
+    (!name.is_empty()).then(|| name.to_string())
+}
+
 fn run_wpctl_status() -> Option<String> {
+    read_wpctl(&["status"])
+}
+
+fn read_wpctl(args: &[&str]) -> Option<String> {
     let mut command = Command::new("wpctl");
-    command.env("LC_ALL", "C").arg("status");
+    command.env("LC_ALL", "C").args(args);
     let output = crate::process::output_with_timeout(&mut command, WPCTL_TIMEOUT)?;
     if !output.status.success() {
         return None;
@@ -123,24 +169,30 @@ fn run_wpctl_status() -> Option<String> {
     String::from_utf8(output.stdout).ok()
 }
 
-/// The default-sink target understood by wpctl. Targeting the symbolic default
+/// The default target understood by wpctl. Targeting the symbolic default
 /// (rather than a numeric id baked into a widget id) keeps the write robust
 /// across device hotplug and re-poll.
-const DEFAULT_SINK: &str = "@DEFAULT_AUDIO_SINK@";
+fn default_target(flow: Flow) -> String {
+    match flow {
+        Flow::Out => "@DEFAULT_AUDIO_SINK@",
+        Flow::In => "@DEFAULT_AUDIO_SOURCE@",
+    }
+    .to_string()
+}
 
-fn set_volume_args(percent: u8) -> Vec<String> {
+fn set_volume_args(flow: Flow, percent: u8) -> Vec<String> {
     let level = (percent.min(100) as f32) / 100.0;
     vec![
         "set-volume".to_string(),
-        DEFAULT_SINK.to_string(),
+        default_target(flow),
         format!("{:.2}", level),
     ]
 }
 
-fn set_mute_args() -> Vec<String> {
+fn set_mute_args(flow: Flow) -> Vec<String> {
     vec![
         "set-mute".to_string(),
-        DEFAULT_SINK.to_string(),
+        default_target(flow),
         "toggle".to_string(),
     ]
 }
@@ -161,7 +213,37 @@ fn run_wpctl(args: &[String]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_wpctl_status, set_default_args, set_mute_args, set_volume_args};
+    use super::{parse_description, set_default_args, set_mute_args, set_volume_args, Flow};
+
+    fn parse_wpctl_status(output: &str) -> super::AudioSnapshot {
+        super::parse_wpctl_status(output, |device| {
+            assert_eq!(device.name, "bluez_input.AA:BB:CC:DD:EE:01");
+            Some(super::AudioDevice {
+                name: "Headphones".into(),
+                ..device
+            })
+        })
+    }
+
+    #[test]
+    fn the_microphone_of_headphones_stands_among_the_filters() {
+        let snapshot = parse_wpctl_status(
+            "Audio\n ├─ Sinks:\n │  *   84. Headphones   [vol: 0.31]\n │  \n ├─ Sources:\n │      48. Internes Audio  [vol: 1.00]\n │  \n ├─ Filters:\n │    - loopback-1876-18    \n │  *   69. bluez_input.AA:BB:CC:DD:EE:01      [Audio/Source]\n │      70. bluez_capture_internal.AA:BB:CC:DD:EE:01     [Stream/Input/Audio/Internal]\n │  \n └─ Streams:\n\nVideo\n └─ Filters:\n",
+        );
+        assert_eq!((snapshot.outputs.len(), snapshot.inputs.len()), (1, 2));
+        let input = snapshot.default_input.unwrap();
+        assert_eq!((input.id, input.name.as_str()), (69, "Headphones"));
+    }
+
+    #[test]
+    fn a_node_tells_its_name() {
+        let node = "id 69, type PipeWire:Interface:Node\n  * media.class = \"Audio/Source\"\n  * node.description = \"Nothing Headphone (1)\"\n";
+        assert_eq!(
+            parse_description(node).as_deref(),
+            Some("Nothing Headphone (1)")
+        );
+        assert_eq!(parse_description("id 69"), None);
+    }
 
     #[test]
     fn malformed_success_is_unavailable_but_valid_empty_sections_are_running() {
@@ -222,20 +304,21 @@ mod tests {
     #[test]
     fn set_volume_args_targets_default_sink_with_fractional_level() {
         assert_eq!(
-            set_volume_args(75),
+            set_volume_args(Flow::Out, 75),
             vec!["set-volume", "@DEFAULT_AUDIO_SINK@", "0.75"]
         );
-        assert_eq!(set_volume_args(0)[2], "0.00");
-        assert_eq!(set_volume_args(100)[2], "1.00");
-        assert_eq!(set_volume_args(250)[2], "1.00");
+        assert_eq!(set_volume_args(Flow::Out, 0)[2], "0.00");
+        assert_eq!(set_volume_args(Flow::Out, 100)[2], "1.00");
+        assert_eq!(set_volume_args(Flow::Out, 250)[2], "1.00");
     }
 
     #[test]
     fn set_mute_args_toggles_default_sink() {
         assert_eq!(
-            set_mute_args(),
+            set_mute_args(Flow::Out),
             vec!["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
         );
+        assert_eq!(set_mute_args(Flow::In)[1], "@DEFAULT_AUDIO_SOURCE@");
     }
 
     #[test]

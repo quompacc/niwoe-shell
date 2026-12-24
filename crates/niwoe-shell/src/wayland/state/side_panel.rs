@@ -9,6 +9,7 @@ use smithay_client_toolkit::seat::{
 use smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity;
 use wayland_client::QueueHandle;
 
+use crate::audio::Flow;
 use crate::card_parts::Direction;
 use crate::deck_mutation::AudioChange;
 use crate::settings_view::SettingsCategory;
@@ -147,13 +148,16 @@ impl NiwoeShell {
         let Some(shown) = device.and_then(|device| device.volume_percent) else {
             return;
         };
-        let volume = self.deck_mutation.requested_volume.unwrap_or(shown);
+        let volume = self
+            .deck_mutation
+            .requested_volume(Flow::Out)
+            .unwrap_or(shown);
         let next = if up {
             volume.saturating_add(VOLUME_STEP).min(100)
         } else {
             volume.saturating_sub(VOLUME_STEP)
         };
-        self.start_deck_audio(AudioChange::Volume(next));
+        self.start_deck_audio(Flow::Out, AudioChange::Volume(next));
     }
 
     fn side_panel_action(&mut self, qh: &QueueHandle<Self>, hit: PanelHit) {
@@ -213,15 +217,17 @@ impl NiwoeShell {
                     self.deck_mutation.power(current.next());
                 }
             }
-            PanelHit::Mute => {
-                let device = self.audio.snapshot.default_output.as_ref();
+            PanelHit::Mute(flow) => {
+                let device = self.audio.snapshot.default_of(flow);
                 let muted = device.is_some_and(|device| device.muted);
-                self.start_deck_audio(AudioChange::Mute(!muted));
+                self.start_deck_audio(flow, AudioChange::Mute(!muted));
             }
-            PanelHit::Outputs => self.side.outputs_open = !self.side.outputs_open,
-            PanelHit::Output(id) => {
-                self.side.outputs_open = false;
-                self.side.focus = self.side.focus.and(Some(PanelHit::Outputs));
+            PanelHit::Devices(flow) => {
+                self.side.list = (self.side.list != Some(flow)).then_some(flow);
+            }
+            PanelHit::Use(id) => {
+                let flow = self.side.list.take().unwrap_or(Flow::Out);
+                self.side.focus = self.side.focus.and(Some(PanelHit::Devices(flow)));
                 crate::audio::change_in_background(move || crate::audio::set_default_device(id));
             }
             PanelHit::ClearNotes => {

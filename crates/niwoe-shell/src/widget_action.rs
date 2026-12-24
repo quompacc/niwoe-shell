@@ -60,7 +60,8 @@ pub(crate) enum WidgetAction {
     SetInput(crate::input_settings::InputChange),
     KeepOutputChange,
     RevertOutputChange,
-    ToggleDefaultSinkMute,
+    ToggleMute(crate::audio::Flow),
+    TestMicrophone,
     SetDefaultAudioOutput(usize),
     SetDefaultAudioInput(usize),
     ActivateConnection(usize),
@@ -310,7 +311,9 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         )),
         "display-keep" => Some(WidgetAction::KeepOutputChange),
         "display-revert" => Some(WidgetAction::RevertOutputChange),
-        "mute-toggle" => Some(WidgetAction::ToggleDefaultSinkMute),
+        "mute-toggle" => Some(WidgetAction::ToggleMute(crate::audio::Flow::Out)),
+        "input-mute-toggle" => Some(WidgetAction::ToggleMute(crate::audio::Flow::In)),
+        "mic-test" => Some(WidgetAction::TestMicrophone),
         "bt-power-toggle" => Some(WidgetAction::ToggleBluetoothPower),
         "bt-scan-toggle" => Some(WidgetAction::ToggleBluetoothScan),
         "printer-test" => Some(WidgetAction::PrintTestPage),
@@ -457,7 +460,7 @@ mod tests {
     fn mute_has_an_action_and_the_slider_none() {
         assert_eq!(
             action_for_id("mute-toggle"),
-            Some(WidgetAction::ToggleDefaultSinkMute)
+            Some(WidgetAction::ToggleMute(crate::audio::Flow::Out))
         );
         // Set by dragging, not by a click.
         assert_eq!(action_for_id(crate::settings_view::VOLUME_SLIDER), None);

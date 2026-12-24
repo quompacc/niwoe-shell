@@ -27,11 +27,21 @@ const LIST_SOUND_INPUT: &str = "list-sound-input";
 
 /// Dragged by the pointer; the arrow keys change it too.
 pub(crate) const VOLUME_SLIDER: &str = "volume-slider";
+pub(crate) const INPUT_SLIDER: &str = "input-volume-slider";
+
+/// Whose volume a slider sets.
+pub(crate) fn flow_of_slider(id: &str) -> Option<Flow> {
+    match id {
+        VOLUME_SLIDER => Some(Flow::Out),
+        INPUT_SLIDER => Some(Flow::In),
+        _ => None,
+    }
+}
 
 /// Controls that a click does nothing to: they are dragged, or changed by
 /// the arrow keys.
 pub(crate) fn is_dragged(id: &str) -> bool {
-    id == VOLUME_SLIDER || crate::control_center::panel_modules::gripped_by(id).is_some()
+    flow_of_slider(id).is_some() || crate::control_center::panel_modules::gripped_by(id).is_some()
 }
 
 const LIST_DISPLAY: &str = "list-display";

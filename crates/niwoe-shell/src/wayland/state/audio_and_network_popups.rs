@@ -48,7 +48,7 @@ impl NiwoeShell {
 
     pub(crate) fn commit_quick_settings_volume(&mut self, qh: &QueueHandle<Self>) {
         if let Some(percent) = self.audio.quick_settings_volume_pending.take() {
-            self.start_deck_audio(crate::deck_mutation::AudioChange::Volume(percent));
+            self.start_deck_audio(crate::audio::Flow::Out, crate::deck_mutation::AudioChange::Volume(percent));
             self.draw_network_popup(qh, RepaintReason::Pointer);
         }
     }
@@ -224,7 +224,7 @@ impl NiwoeShell {
     /// Apply a volume picked by dragging the OSD slider: set the mixer, update
     /// the snapshot optimistically, reset the auto-hide timer, and redraw.
     pub(crate) fn apply_osd_volume(&mut self, qh: &QueueHandle<Self>, percent: u8) {
-        crate::audio::set_default_sink_volume(percent);
+        crate::audio::set_volume(crate::audio::Flow::Out, percent);
         if let Some(device) = self.audio.snapshot.default_output.as_mut() {
             device.volume_percent = Some(percent);
         }

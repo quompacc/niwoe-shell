@@ -1,7 +1,10 @@
 //! Bounded background mutations. No persistent worker or idle backend polling.
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
-use crate::{audio::AudioSnapshot, power_profile::PowerProfile};
+use crate::{
+    audio::{AudioSnapshot, Flow},
+    power_profile::PowerProfile,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Status {
@@ -19,13 +22,14 @@ pub(crate) enum AudioChange {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct AudioRequest {
+    pub flow: Flow,
     pub device: u32,
     pub change: AudioChange,
 }
 
 impl AudioRequest {
     fn confirmed(self, snapshot: &AudioSnapshot) -> bool {
-        snapshot.default_output.as_ref().is_some_and(|device| {
+        snapshot.default_of(self.flow).is_some_and(|device| {
             device.id == self.device
                 && match self.change {
                     AudioChange::Volume(value) => device.volume_percent == Some(value),
@@ -37,16 +41,15 @@ impl AudioRequest {
     fn run(self) -> (AudioSnapshot, bool) {
         let before = AudioSnapshot::poll();
         if !before
-            .default_output
-            .as_ref()
+            .default_of(self.flow)
             .is_some_and(|d| d.id == self.device)
         {
             return (before, false);
         }
         if !self.confirmed(&before) {
             match self.change {
-                AudioChange::Volume(value) => crate::audio::set_default_sink_volume(value),
-                AudioChange::Mute(_) => crate::audio::toggle_default_sink_mute(),
+                AudioChange::Volume(value) => crate::audio::set_volume(self.flow, value),
+                AudioChange::Mute(_) => crate::audio::toggle_mute(self.flow),
             }
         }
         let observed = AudioSnapshot::poll();
@@ -115,13 +118,23 @@ pub(crate) struct DeckMutation {
     pub power: Job<Option<PowerProfile>>,
     pub session: Job<crate::system_power::SessionAbilities>,
     queued_volume: Option<AudioRequest>,
-    pub requested_volume: Option<u8>,
+    requested_volume: Option<(Flow, u8)>,
 }
 
 impl DeckMutation {
+    pub fn asked_volume(&self) -> Option<(Flow, u8)> {
+        self.requested_volume
+    }
+
+    /// The volume asked for and not yet confirmed.
+    pub fn requested_volume(&self, flow: Flow) -> Option<u8> {
+        let asked = self.requested_volume.filter(|(of, _)| *of == flow);
+        asked.map(|(_, volume)| volume)
+    }
+
     pub fn audio(&mut self, request: AudioRequest) {
         if let AudioChange::Volume(value) = request.change {
-            self.requested_volume = Some(value);
+            self.requested_volume = Some((request.flow, value));
         }
         if self.audio.status == Status::Pending {
             if matches!(request.change, AudioChange::Volume(_)) {
