@@ -61,6 +61,7 @@ CVE-2026-81893	gdk-pixbuf	open	IMPORTANT: crafted JPEG, also through thumbnails;
 CVE-2026-139844	glib	open	waits for Void
 CVE-2026-140124	glib	open	waits for Void
 CVE-2026-86469	glib	open	waits for Void
+CVE-2026-140063	glib	open	waits for Void; memory use by a peer already signed in on D-Bus, NIWOE offers no bus to the network
 CVE-2025-60018	glib-networking	open	waits for Void
 CVE-2025-60019	glib-networking	open	waits for Void
 CVE-2026-10028	glib-networking	open	waits for Void
@@ -127,7 +128,6 @@ CVE-2026-115791	python3	open	waits for Void
 CVE-2026-116566	python3	open	waits for Void
 CVE-2026-124249	python3	open	waits for Void
 CVE-2026-16052	python3	open	waits for Void
-CVE-2026-147285	qpdf	open	waits for Void
 CVE-2025-0620	samba	open	only the client library is installed (gvfs-smb), no server
 CVE-2025-10230	samba	open	only the client library is installed (gvfs-smb), no server
 CVE-2025-9640	samba	open	only the client library is installed (gvfs-smb), no server
