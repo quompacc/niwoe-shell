@@ -1,3 +1,4 @@
+use super::super::tend_band::MAX_STEPS;
 use super::*;
 
 fn side(name: &str, width: f64) -> Side {
@@ -8,7 +9,7 @@ fn side(name: &str, width: f64) -> Side {
     }
 }
 
-fn band() -> Band {
+pub(super) fn band() -> Band {
     Band {
         sides: Some(Sides {
             main: side("A", 2560.0),
@@ -20,13 +21,13 @@ fn band() -> Band {
 }
 
 /// A small niri: enough of it to carry out the steps.
-struct Niri {
-    now: Now,
+pub(super) struct Niri {
+    pub(super) now: Now,
     next_id: u64,
 }
 
 impl Niri {
-    fn new(named: &[&str]) -> Self {
+    pub(super) fn new(named: &[&str]) -> Self {
         let mut niri = Self {
             now: Now {
                 workspaces: Vec::new(),
@@ -140,7 +141,7 @@ impl Niri {
         self.now.windows.iter().find(|w| w.is_focused).unwrap().id
     }
 
-    fn show(&mut self, id: u64) {
+    pub(super) fn show(&mut self, id: u64) {
         let all = &mut self.now.workspaces;
         let output = all.iter().find(|w| w.id == id).unwrap().output.clone();
         for w in all {
@@ -195,7 +196,7 @@ impl Niri {
         }
     }
 
-    fn run(&mut self, action: Action) {
+    pub(super) fn run(&mut self, action: Action) {
         let id_of = |reference: To| match reference {
             To::Id(id) => id,
             other => panic!("{other:?}"),
@@ -269,7 +270,7 @@ impl Niri {
         }
     }
 
-    fn settle(&mut self, band: &mut Band) {
+    pub(super) fn settle(&mut self, band: &mut Band) {
         self.tidy_up();
         for _ in 0..MAX_STEPS {
             let Some(step) = band.step(&self.now) else {

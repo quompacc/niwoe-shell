@@ -102,6 +102,17 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
   schaltet sie beide Bildschirme; das geht jetzt vorher über `ext-workspace-v1`,
   das die Maus stehen lässt (`wayland/quiet.rs`). In der VM mit zwei 4K-Bildschirmen
   vorher nachgestellt und danach behoben gesehen. **Nicht geprüft:** echte Hardware.
+- [x] **0.23.1 legte den Schreibtisch beim Anmelden lahm** (vom Nutzer am 25.12.2026
+  gemeldet, behoben mit 0.23.2). Bei offenem Hub holte die Shell den Fokus auf die
+  Arbeitsfläche von *vor* dem letzten Schritt zurück und machte ihn so rückgängig;
+  jeder Versuch löste neue Ereignisse aus, ohne Ende. Traf zu, wenn der
+  Hauptbildschirm nicht niris erster Anschluss ist. Jetzt wird der Stand frisch
+  geholt (`focus_monitor`), ein nicht vom Nutzer gewechselter zweiter Bildschirm
+  folgt dem Hauptbildschirm, und ein wirkungsloser Schritt wird nicht wiederholt
+  (`stuck`). In der VM mit dem veröffentlichten 0.23.1 nachgestellt; danach drei
+  frische Anmeldungen in Ordnung. **Nicht geprüft:** echte Hardware.
+  Lehre: Änderungen am Band immer auch mit frischer Anmeldung, beiden
+  Bildschirmen ab der Anmeldung und vertauschtem Hauptbildschirm prüfen.
 - [ ] **Vorschau** (`niwoe-preview`, [vorschau.md](vorschau.md)): eigenes Programm für
   Dokumente. Entwurf und `poppler`, `bubblewrap`, `pulldown-cmark` als neue
   Abhängigkeiten vom Nutzer angenommen (25.12.2026):

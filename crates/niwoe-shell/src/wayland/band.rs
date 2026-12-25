@@ -18,8 +18,6 @@ use super::minimize::HIDDEN;
 /// Name of a second part in niri, before the id of the workspace it
 /// continues.
 const PART: &str = "niwoe-next-";
-/// Steps after one event; more would mean two rules undo each other.
-const MAX_STEPS: usize = 120;
 
 /// What niri has right now. Asked for before every step: the event stream
 /// still tells of the steps before.
@@ -50,6 +48,9 @@ pub(crate) struct Band {
     pub(super) gave_up: Option<Vec<(u64, Option<u64>)>>,
     /// A window brought back to the main monitor by hand: it stays there.
     brought: Option<u64>,
+    /// A step niri did not do. Trying it at every event would itself bring
+    /// events, without end.
+    pub(super) stuck: Option<String>,
     /// Every window known so far, and one that is new.
     known: Option<Vec<u64>>,
     opened: Option<u64>,
@@ -76,8 +77,7 @@ struct Column {
 
 impl Now {
     pub(super) fn shown_on(&self, output: &str) -> Option<&Workspace> {
-        let on = |w: &&Workspace| w.is_active && w.output.as_deref() == Some(output);
-        self.workspaces.iter().find(on)
+        shown_on(&self.workspaces, output)
     }
 
     fn part_of(&self, id: u64) -> Option<&Workspace> {
@@ -89,7 +89,7 @@ impl Now {
         self.windows.iter().filter(on)
     }
 
-    fn places(&self) -> Vec<(u64, Option<u64>)> {
+    pub(super) fn places(&self) -> Vec<(u64, Option<u64>)> {
         let all = self.windows.iter();
         let mut places: Vec<_> = all.map(|w| (w.id, w.workspace_id)).collect();
         places.sort_unstable();
@@ -135,6 +135,11 @@ impl Now {
         let focused = self.workspaces.iter().find(|w| w.is_focused);
         focused.map(|w| show(w.id)).into_iter().collect()
     }
+}
+
+pub(super) fn shown_on<'a>(all: &'a [Workspace], output: &str) -> Option<&'a Workspace> {
+    let mut all = all.iter();
+    all.find(|w| w.is_active && w.output.as_deref() == Some(output))
 }
 
 fn show(id: u64) -> Action {
@@ -285,7 +290,9 @@ impl Band {
             return None;
         }
         // The next monitor was switched: with a key there, or to a window.
-        if self.main_shown == Some(main.id) && self.next_shown != Some(next.id) {
+        // Without the focus there it was no one's wish: niri or a new order.
+        let switched = self.main_shown == Some(main.id) && self.next_shown != Some(next.id);
+        if switched && next.is_focused {
             let known = |id: &u64| now.workspaces.iter().any(|w| w.id == *id);
             if let Some(id) = continues(next).filter(known) {
                 let mut step = vec![show(id)];
@@ -530,60 +537,10 @@ pub(super) fn come_together(now: &Now) -> Option<Vec<Action>> {
     Some(step)
 }
 
-impl super::NiwoeShell {
-    /// After every event: keep the strip in order.
-    pub(crate) fn tend_band(&mut self) {
-        let Ok(path) = niwoe_niri::socket_path() else {
-            return;
-        };
-        let mut last = None;
-        let menu = self.launcher.state.open;
-        let mut places = Vec::new();
-        for _ in 0..MAX_STEPS {
-            let now = niwoe_niri::workspaces(&path).and_then(|workspaces| {
-                let windows = niwoe_niri::windows(&path)?;
-                Ok(Now {
-                    workspaces,
-                    windows,
-                })
-            });
-            let now = match now {
-                Ok(now) => now,
-                Err(error) => {
-                    tracing::warn!(%error, "strip: niri did not tell its windows");
-                    return;
-                }
-            };
-            if self.compositor.band.gave_up.as_ref() == Some(&now.places()) {
-                return;
-            }
-            let Some(step) = self.compositor.band.step(&now) else {
-                self.compositor.band.gave_up = None;
-                return;
-            };
-            places = now.places();
-            tracing::debug!(?step, "strip");
-            // The same again: niri did not do it.
-            if last.as_ref() == Some(&format!("{step:?}")) {
-                tracing::warn!(?step, "strip: a step had no effect");
-                return;
-            }
-            last = Some(format!("{step:?}"));
-            if !step.into_iter().all(|action| self.niri_action(action)) {
-                return;
-            }
-            if menu {
-                // What is typed belongs to the open menu.
-                let sides = self.compositor.band.sides.as_ref();
-                let main = sides.and_then(|sides| now.shown_on(&sides.main.name));
-                main.map(|main| self.niri_action(show(main.id)));
-            }
-        }
-        tracing::warn!("strip: not in order after {MAX_STEPS} steps");
-        self.compositor.band.gave_up = Some(places);
-    }
-}
-
 #[cfg(test)]
 #[path = "band_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "band_focus_tests.rs"]
+mod focus_tests;

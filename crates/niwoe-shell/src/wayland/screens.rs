@@ -204,22 +204,26 @@ impl NiwoeShell {
             .or_else(|| self.screens.first())
     }
 
-    /// Bring the keys to the monitor with the bar: what opens there gets
-    /// them only while niri has the focus on it.
-    pub(crate) fn focus_bar_monitor(&self) {
-        let focused = self.compositor.model.focused_workspace();
-        let focused = focused.and_then(|w| w.output.as_deref());
-        let output = self.popup_screen().map(|s| s.name.clone());
-        let Some(output) = output.filter(|output| focused != Some(output)) else {
-            return;
-        };
-        // Not `FocusMonitor`: that takes the pointer along.
-        let shown = self.compositor.model.workspaces().into_iter();
-        let mut shown = shown.filter(|w| w.is_active && w.output.as_ref() == Some(&output));
-        if let Some(shown) = shown.next() {
+    /// Give a monitor the focus, with the workspace it shows. Not niri's
+    /// `FocusMonitor`: that takes the pointer along. niri is asked anew: the
+    /// model still lacks a switch from a moment ago, and would undo it.
+    pub(super) fn focus_monitor(&self, output: &str) {
+        let path = niwoe_niri::socket_path();
+        let all = path.and_then(|path| niwoe_niri::workspaces(&path));
+        let all = all.unwrap_or_default();
+        let shown = super::band::shown_on(&all, output);
+        if let Some(shown) = shown.filter(|shown| !shown.is_focused) {
             self.niri_action(niwoe_niri::Action::FocusWorkspace {
                 reference: niwoe_niri::WorkspaceReferenceArg::Id(shown.id),
             });
+        }
+    }
+
+    /// Bring the keys to the monitor with the bar: what opens there gets
+    /// them only while niri has the focus on it.
+    pub(crate) fn focus_bar_monitor(&self) {
+        if let Some(screen) = self.popup_screen() {
+            self.focus_monitor(&screen.name);
         }
     }
 
