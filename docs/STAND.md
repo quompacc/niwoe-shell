@@ -94,7 +94,7 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     Ende. Paket im Void-Container gebaut und geprüft (86 Prüfungen bestanden),
     Update von 0.11.2 in der VM gesehen. Auf dem Rechner des Nutzers nur die Netzsuche:
     NAS in 2,6 s gefunden.
-- [x] **Maus sprang in die Bildmitte** (zwei Bildschirme, vom Nutzer am 25.12.2026
+- [x] **Maus sprang in die Bildmitte** (0.23.1; zwei Bildschirme, vom Nutzer am 25.12.2026
   gemeldet). niri setzt die Maus in die Mitte, sobald ein Befehl den Bildschirm
   wechselt. Zwei Auslöser: Ein mit der Maus gehaltenes Fenster gehört zu keiner
   Arbeitsfläche, die Shell hielt den zweiten Bildschirm für leer und ging zurück;
