@@ -5,7 +5,7 @@ use niwoe_scene::keys::{Key, Mods};
 
 use crate::app::{Action, App, Kind, State, M};
 use crate::card::Answer;
-use crate::edit::Go;
+use crate::edit::{Go, Pos};
 use crate::file::Stamp;
 
 impl App {
@@ -56,6 +56,9 @@ impl App {
         Some(match c {
             'w' | 'q' => self.close(),
             _ if !self.ready() => return None,
+            'p' if self.sheets.is_some() => Action::Print,
+            's' if self.sheets.is_some() => Action::None,
+            '+' | '=' | '-' | '0' if self.sheets.is_some() => self.zoom_key(c),
             's' if mods.shift => Action::SaveAs,
             's' => self.save(),
             'f' => self.find(),
@@ -79,6 +82,13 @@ impl App {
                 copied(text)
             }
             'a' if self.shown && !field => {
+                if let Some(sheets) = &mut self.sheets {
+                    let line = sheets.plain.len().saturating_sub(1);
+                    let at = sheets.plain.last().map_or(0, String::len);
+                    sheets.picked = (Pos::default(), Pos { line, at });
+                    sheets.offered = false;
+                    return Some(Action::Redraw);
+                }
                 let end = self.page.as_ref().map_or(0, |p| p.plain.len());
                 self.picked = (0, end);
                 Action::Redraw
@@ -140,7 +150,45 @@ impl App {
         }
     }
 
+    fn zoom_key(&mut self, c: char) -> Action {
+        let by = match c {
+            '-' => Some(1.0 / M.zoom_step),
+            '0' => None,
+            _ => Some(M.zoom_step),
+        };
+        self.zoomed(by, self.height / 2.0)
+    }
+
+    /// What a key does on the pages of a PDF only.
+    fn sheet_key(&mut self, key: Key) -> Option<Action> {
+        let sheets = self.sheets.as_mut()?;
+        let side = |to: f32| to.clamp(0.0, sheets.reach());
+        let step = (M.code_line * M.wheel_rows) as f32;
+        Some(match key {
+            Key::Left if sheets.reach() > 0.0 => {
+                sheets.scroll.0 = side(sheets.scroll.0 - step);
+                Action::Redraw
+            }
+            Key::Right if sheets.reach() > 0.0 => {
+                sheets.scroll.0 = side(sheets.scroll.0 + step);
+                Action::Redraw
+            }
+            Key::Left => self.leaf(-1),
+            Key::Right => self.leaf(1),
+            Key::Char(c @ ('+' | '-' | '0')) => self.zoom_key(c),
+            Key::Escape if sheets.offered => {
+                sheets.offered = false;
+                sheets.picked = Default::default();
+                Action::Redraw
+            }
+            _ => return None,
+        })
+    }
+
     fn page_key(&mut self, key: Key, mods: Mods) -> Action {
+        if let Some(action) = self.sheet_key(key) {
+            return action;
+        }
         let line = self.line_height() * M.wheel_rows as f32;
         let sheet = self.sheet() as f32 * self.line_height();
         let down = self.down();

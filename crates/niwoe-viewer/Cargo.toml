@@ -9,7 +9,6 @@ edition = "2021"
 # WebP and SVG are read by ffmpeg and heif-dec as processes of their own.
 [dependencies]
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
-libc = "0.2"
 niwoe-config = { path = "../niwoe-config" }
 niwoe-i18n = { path = "../niwoe-i18n" }
 niwoe-icons = { path = "../niwoe-icons" }

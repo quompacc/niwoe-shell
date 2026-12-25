@@ -100,4 +100,4 @@ audio/x-ape=org.niwoe.Player.desktop;
 audio/x-wavpack=org.niwoe.Player.desktop;
 audio/x-matroska=org.niwoe.Player.desktop;
 audio/ac3=org.niwoe.Player.desktop;
-application/pdf=org.gnome.Papers.desktop;
+application/pdf=org.niwoe.Preview.desktop;org.gnome.Papers.desktop;

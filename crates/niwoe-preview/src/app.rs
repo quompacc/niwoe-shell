@@ -19,6 +19,7 @@ use crate::file::{Format, Stamp};
 use crate::mark;
 use crate::page::{self, Page};
 use crate::search::Search;
+use crate::sheets::Sheets;
 use crate::syntax::{Lang, States};
 use crate::wrap::Wrap;
 
@@ -45,6 +46,7 @@ pub enum Action {
     /// Open this address outside, or this file.
     Follow(String),
     File(PathBuf),
+    Print,
 }
 
 #[derive(Debug, PartialEq)]
@@ -60,6 +62,7 @@ pub enum Kind {
     Plain,
     Source(Lang),
     Markdown,
+    Pdf,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -68,6 +71,8 @@ pub enum Drag {
     /// Selecting: by characters, words or lines, from this place on.
     Text(u32, (Pos, Pos)),
     Page(usize),
+    /// On the pages of a PDF, from this place on.
+    Sheet(Pos),
     /// Where the thumb was taken.
     Thumb(f32),
     /// The bar was pressed: from here on the window moves.
@@ -110,6 +115,8 @@ pub struct App {
     /// Selected bytes of the page's text.
     pub picked: (usize, usize),
     pub pictures: HashMap<String, Picture>,
+    /// The pages of a PDF; then there is no text to edit.
+    pub sheets: Option<Sheets>,
 
     pub inside: bool,
     pub pointer: (f64, f64),
@@ -167,6 +174,7 @@ impl App {
             page_scroll: 0.0,
             picked: (0, 0),
             pictures: HashMap::new(),
+            sheets: None,
             inside: false,
             pointer: (0.0, 0.0),
             hover: None,
@@ -208,7 +216,7 @@ impl App {
 
     pub fn lang(&self) -> Option<Lang> {
         match self.kind {
-            Kind::Plain => None,
+            Kind::Plain | Kind::Pdf => None,
             Kind::Source(lang) => Some(lang),
             Kind::Markdown => Some(Lang::Markdown),
         }
@@ -248,6 +256,10 @@ impl App {
         niwoe_ui::scale::enter(self.scale)
     }
 
+    pub fn factor(&self) -> f32 {
+        self.scale.factor()
+    }
+
     pub fn line_height(&self) -> f32 {
         M.code_line as f32
     }
@@ -283,7 +295,11 @@ impl App {
     }
 
     fn content(&self) -> f32 {
-        match &self.page {
+        let room = (M.top + M.bottom) as f32;
+        if let Some(sheets) = &self.sheets {
+            return sheets.height;
+        }
+        room + match &self.page {
             Some(page) if self.shown => page.height,
             _ => self.wrap.rows() as f32 * self.line_height(),
         }
@@ -291,11 +307,13 @@ impl App {
 
     /// How far one can scroll down.
     pub fn depth(&self) -> f32 {
-        (self.content() + (M.top + M.bottom) as f32 - self.height).max(0.0)
+        (self.content() - self.height).max(0.0)
     }
 
     pub fn down(&self) -> f32 {
-        if self.shown {
+        if let Some(sheets) = &self.sheets {
+            sheets.scroll.1
+        } else if self.shown {
             self.page_scroll
         } else {
             self.scroll.1
@@ -304,7 +322,9 @@ impl App {
 
     pub fn scroll_to(&mut self, y: f32) -> bool {
         let to = y.clamp(0.0, self.depth()).round();
-        let now = if self.shown {
+        let now = if let Some(sheets) = &mut self.sheets {
+            &mut sheets.scroll.1
+        } else if self.shown {
             &mut self.page_scroll
         } else {
             &mut self.scroll.1
@@ -344,6 +364,11 @@ impl App {
             return;
         }
         let _scale = self.scaled();
+        if self.sheets.is_some() {
+            self.lay_sheets();
+            self.scroll_to(self.down());
+            return;
+        }
         if self.cell == 0.0 {
             self.cell = self.faces.width(Face::Fixed, "0", M.code).max(1.0);
         }

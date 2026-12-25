@@ -20,7 +20,15 @@ pub enum Item {
     Wrap,
     View,
     Edit,
+    /// The page of a PDF one is on.
+    Pages,
+    Smaller,
+    Larger,
+    Print,
     Close,
+    /// Offered for selected text.
+    Copy,
+    Find,
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -55,6 +63,8 @@ pub fn label(item: Item) -> &'static str {
         Item::Bold => t!("B##letter on the button for bold"),
         Item::Slanted => t!("I##letter on the button for italic"),
         Item::Head => t!("H##letter on the button for headings"),
+        Item::Copy => t!("Copy"),
+        Item::Find => t!("Search##button: look for the selected text"),
         _ => "",
     }
 }
@@ -113,8 +123,11 @@ fn placed(app: &App, level: u8) -> Bar {
         },
     };
     p.sign(Item::Close);
+    if app.ready() && app.sheets.is_some() {
+        sheet_tools(&mut p, app, level);
+    }
     let markdown = app.kind == Kind::Markdown;
-    if app.ready() {
+    if app.ready() && app.sheets.is_none() {
         p.divider();
         if markdown {
             switch(&mut p, level >= 1);
@@ -124,14 +137,7 @@ fn placed(app: &App, level: u8) -> Bar {
         if markdown || level < 4 {
             p.divider();
         }
-        if app.search.is_some() {
-            p.sign(Item::Next);
-            p.sign(Item::Before);
-            let field = if level >= 3 { M.field / 2 } else { M.field };
-            p.put(Item::Field, field as f32);
-        } else {
-            p.sign(Item::Search);
-        }
+        search(&mut p, app, level);
         // Saving goes on with the keyboard when there is no room.
         let tools = markdown && !app.shown && level < 2;
         if tools {
@@ -150,6 +156,81 @@ fn placed(app: &App, level: u8) -> Bar {
     let x = area.x + M.bar_start as f32;
     p.bar.name = Rect::new(x, area.y, p.x - M.field_pad as f32 - x, area.h);
     p.bar
+}
+
+fn search(p: &mut Placer, app: &App, level: u8) {
+    if app.search.is_none() {
+        return p.sign(Item::Search);
+    }
+    p.sign(Item::Next);
+    p.sign(Item::Before);
+    let field = if level >= 3 { M.field / 2 } else { M.field };
+    p.put(Item::Field, field as f32);
+}
+
+/// "3 of 12".
+pub fn pages(app: &App) -> String {
+    let (page, pages) = app.leaves().unwrap_or_default();
+    t!("{page} of {pages}", page = page, pages = pages)
+}
+
+fn sheet_tools(p: &mut Placer, app: &App, level: u8) {
+    p.divider();
+    if level < 4 {
+        p.sign(Item::Print);
+    }
+    search(p, app, level);
+    if level < 2 {
+        p.divider();
+        p.sign(Item::Larger);
+        p.sign(Item::Smaller);
+    }
+    if level < 3 {
+        p.divider();
+        let w = niwoe_ui::measure_text(&pages(app), M.label).0;
+        p.put(Item::Pages, (w + M.field_pad) as f32);
+    }
+}
+
+/// What is offered for the selected text of a PDF.
+pub struct Offer {
+    pub area: Rect,
+    pub items: [(Item, Rect); 2],
+}
+
+pub fn offer(app: &App) -> Option<Offer> {
+    let sheets = app.sheets.as_ref().filter(|s| s.offered)?;
+    let (from, to) = sheets.selection();
+    let pad = M.switch_pad as f32;
+    let wide = |item| {
+        let text = niwoe_ui::measure_text(label(item), M.label).0;
+        (2 * M.switch_side + M.small_icon as i32 + M.item_gap + text) as f32
+    };
+    let (copy, find) = (wide(Item::Copy), wide(Item::Find));
+    let h = M.switch as f32;
+    let (w, high) = (copy + find + 2.0 * pad, h + 2.0 * pad);
+    let marks = sheets.marks(to.line, from, to);
+    let (first, last) = (marks.first()?, marks.last()?);
+    let margin = M.bar_margin as f32;
+    let gap = M.item_gap as f32;
+    let mut y = last.bottom() + gap;
+    if y + high > app.height - margin {
+        y = first.y - gap - high;
+    }
+    let top = 2.0 * margin + M.bar as f32;
+    let y = y.clamp(top, (app.height - margin - high).max(top)).round();
+    let x = last.x + (last.w - w) / 2.0;
+    let x = x
+        .clamp(margin, (app.width - margin - w).max(margin))
+        .round();
+    let copied = Rect::new(x + pad, y + pad, copy, h);
+    Some(Offer {
+        area: Rect::new(x, y, w, high),
+        items: [
+            (Item::Copy, copied),
+            (Item::Find, Rect::new(copied.right(), y + pad, find, h)),
+        ],
+    })
 }
 
 fn switch(p: &mut Placer, signs: bool) {

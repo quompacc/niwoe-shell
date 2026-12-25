@@ -742,6 +742,7 @@ Not given	Nicht angegeben
 Not installed.	Nicht installiert.
 Not logged in	Nicht angemeldet
 Not paired	Nicht gekoppelt
+Not printed: {error}	Nicht gedruckt: {error}
 Not printed: {reason}	Nicht gedruckt: {reason}
 Not saved: {error}	Nicht gespeichert: {error}
 Not set	Nicht festgelegt
@@ -1022,6 +1023,7 @@ Search the store for music apps ›	Im Store nach Musikprogrammen suchen ›
 Search the store for text editors ›	Im Store nach Texteditoren suchen ›
 Search the store for video apps ›	Im Store nach Videoprogrammen suchen ›
 Search what you copied	Kopiertes durchsuchen
+Search##button: look for the selected text	Suchen
 Search##field	Suchen
 Searched in	Gesucht in
 Searched names {place}.{hidden}	Gesucht in Namen {place}.{hidden}
@@ -1249,8 +1251,10 @@ The place cannot be written to or has no space left.	Dort kann nicht geschrieben
 The print status could not be read.	Der Druckstatus konnte nicht gelesen werden.
 The program chrony is not installed.	Das Programm chrony ist nicht installiert.
 The program restic is missing.	Das Programm restic fehlt.
+The program that reads PDF files is missing.	Das Programm zum Lesen von PDF-Dateien fehlt.
 The program {name} is missing.	Das Programm {name} fehlt.
 The repositories respond too slowly. The task was cancelled.	Die Paketquellen antworten zu langsam. Der Vorgang wurde abgebrochen.
+The sandbox for PDF files could not be started.	Die Abschottung für PDF-Dateien ließ sich nicht starten.
 The saved connections could not be read.	Die gespeicherten Verbindungen konnten nicht gelesen werden.
 The shortcuts could not be read	Die Tastenkürzel konnten nicht gelesen werden
 The snapshot could not be restored.	Der Snapshot ließ sich nicht wiederherstellen.
@@ -1285,6 +1289,8 @@ There is nothing in this category right now.	In dieser Kategorie ist gerade nich
 There now	Vorhanden
 They are installed for you alone, without a password, and are updated on the page “Updates”.	Sie werden nur für dich installiert, ohne Passwort, und auf der Seite „Aktualisierungen“ aktualisiert.
 They bring their own base. The first app can therefore take more than 1 GB; later ones share it.	Sie bringen ihre eigene Grundlage mit. Das erste Programm kann deshalb mehr als 1 GB belegen; spätere teilen sie sich.
+This PDF is damaged and cannot be shown.	Dieses PDF ist beschädigt und lässt sich nicht anzeigen.
+This PDF is protected by a password.	Dieses PDF ist mit einem Passwort geschützt.
 This cannot be played	Das lässt sich nicht abspielen
 This cannot be saved. Please check it.	So lässt sich das nicht speichern. Bitte prüfe es.
 This cannot be undone.	Das lässt sich nicht rückgängig machen.
@@ -1522,6 +1528,7 @@ yes	ja
 {kind} · from {app}	{kind} · aus {app}
 {model} · {threads} threads	{model} · {threads} Threads
 {name} · here	{name} · hier
+{page} of {pages}	{page} von {pages}
 {percent}%	{percent} %
 {percent}% · charging	{percent} % · lädt
 {percent}% · full	{percent} % · voll

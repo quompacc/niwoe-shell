@@ -15,6 +15,7 @@ use crate::cells;
 use crate::edit::Pos;
 use crate::faces::Face;
 use crate::render_page::page;
+use crate::render_sheets::{offer, sheets};
 use crate::syntax::{Ink, Inks};
 
 /// Where the text of the search field begins.
@@ -33,9 +34,11 @@ pub fn render(bytes: &mut [u8], app: &mut App, style: &Style) {
     match &app.state {
         State::Loading => {}
         State::Failed(why) => failed(out, app, why, p),
+        State::Ready if app.sheets.is_some() => sheets(out, app, p),
         State::Ready if app.shown => page(out, app, p),
         State::Ready => text(out, app, p),
     }
+    offer(out, app, style);
     if app.bar_shown() {
         thumb(out, app, p);
         head(out, app, style);
@@ -253,7 +256,7 @@ fn thumb(out: &mut PixmapMut, app: &App, p: Palette) {
     }
 }
 
-fn raised(out: &mut PixmapMut, r: Rect, radius: f32, style: &Style) {
+pub fn raised(out: &mut PixmapMut, r: Rect, radius: f32, style: &Style) {
     let p = style.palette;
     shadow(out, r, radius, Elevation::ISLAND, style.light);
     round_fill(out, r, radius, p.surface_alt);
@@ -262,7 +265,7 @@ fn raised(out: &mut PixmapMut, r: Rect, radius: f32, style: &Style) {
     }
 }
 
-fn sign(item: Item) -> Option<Symbol> {
+pub fn sign(item: Item) -> Option<Symbol> {
     Some(match item {
         Item::List => Symbol::List,
         Item::Search => Symbol::Search,
@@ -272,6 +275,11 @@ fn sign(item: Item) -> Option<Symbol> {
         Item::Close => Symbol::Close,
         Item::View => Symbol::Eye,
         Item::Edit => Symbol::Pencil,
+        Item::Smaller => Symbol::Minus,
+        Item::Larger => Symbol::Plus,
+        Item::Print => Symbol::Printer,
+        Item::Copy => Symbol::Copy,
+        Item::Find => Symbol::Search,
         _ => return None,
     })
 }
@@ -301,6 +309,10 @@ fn head(out: &mut PixmapMut, app: &mut App, style: &Style) {
         };
         if *item == Item::Field {
             field(out, app, *r, p);
+            continue;
+        }
+        if *item == Item::Pages {
+            text_in(out, &bar::pages(app), M.label, *r, 0.0, p.text);
             continue;
         }
         if let Some(color) = state_fill(p, chosen, hover, pressed) {
@@ -402,7 +414,7 @@ fn field(out: &mut PixmapMut, app: &App, r: Rect, p: Palette) {
     );
     let field = &search.field;
     let mut end = r.right() - pad;
-    let count = search.count(app.shown);
+    let count = search.count(app.on_page());
     if !field.text.is_empty() {
         let at = if count == 0 { 0 } else { search.at + 1 };
         let more = if count >= crate::find::MOST { "+" } else { "" };

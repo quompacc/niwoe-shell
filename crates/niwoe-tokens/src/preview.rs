@@ -70,6 +70,17 @@ pub struct Preview {
     pub box_side: i32,
     pub cell_pad: i32,
     pub cell_side: i32,
+    /// Pages of a PDF: the window for one, the widest a page gets by
+    /// itself, the gap between two.
+    pub sheet_width: i32,
+    pub sheet_most: i32,
+    pub sheet_gap: i32,
+    /// Strength of a mark on paper.
+    pub paper_alpha: u8,
+    /// One step of enlarging, and its ends.
+    pub zoom_step: f32,
+    pub zoom_least: f32,
+    pub zoom_most: f32,
     /// The mark of where one is in the text.
     pub thumb: i32,
     pub thumb_least: i32,
@@ -138,6 +149,13 @@ impl Preview {
         box_side: S.lg,
         cell_pad: 7,
         cell_side: S.md,
+        sheet_width: 680,
+        sheet_most: 1100,
+        sheet_gap: 10,
+        paper_alpha: 88,
+        zoom_step: 1.2,
+        zoom_least: 0.3,
+        zoom_most: 6.0,
         thumb: 6,
         thumb_least: 32,
         card: 400,
@@ -149,9 +167,23 @@ impl Preview {
         double: 400,
     };
 
+    /// Paper, before its page is drawn: white in the dark, too.
+    // guard:allow: paper is white in every theme.
+    pub const PAPER: Color = Color::rgb(0xff, 0xff, 0xff);
+
     /// Behind selected text and found places.
     pub fn mark(p: Palette) -> Color {
         let alpha = Hub::DEFAULT.accent_alpha;
         Color::rgba(p.accent.r, p.accent.g, p.accent.b, alpha)
+    }
+
+    /// The same on paper, which is white in every theme.
+    pub fn paper_mark(p: Palette) -> Color {
+        Color::rgba(
+            p.accent.r,
+            p.accent.g,
+            p.accent.b,
+            Self::DEFAULT.paper_alpha,
+        )
     }
 }

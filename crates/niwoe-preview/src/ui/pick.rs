@@ -40,6 +40,35 @@ pub fn name(path: Option<PathBuf>, name: String, then: impl FnOnce(Picked) + Sen
 }
 
 async fn ask(dir: &Path, name: &str) -> zbus::Result<Option<PathBuf>> {
+    // A folder's name as the portal wants it: bytes, ended by a zero.
+    let mut dir = dir.as_os_str().as_encoded_bytes().to_vec();
+    dir.push(0);
+    let options = HashMap::from([
+        ("current_name", Value::from(name)),
+        ("current_folder", Value::from(dir)),
+    ]);
+    let body = ("", t!("Save as"), options);
+    let answer = portal("FileChooser", "SaveFile", &body).await?;
+    let Some((code, results)) = answer else {
+        return Ok(None);
+    };
+    let uris: Vec<String> = results
+        .get("uris")
+        .and_then(|v| v.try_clone().ok())
+        .and_then(|v| v.try_into().ok())
+        .unwrap_or_default();
+    let first = uris.first().filter(|_| code == 0);
+    Ok(first.and_then(|u| niwoe_folder::uri::to_path(u)))
+}
+
+/// What a dialog of the portal answers: 0 for done, 1 for cancelled.
+pub type Answer = Option<(u32, HashMap<String, OwnedValue>)>;
+
+/// Call `method` of the portal's `part` and wait for the user.
+pub async fn portal<B>(part: &str, method: &str, body: &B) -> zbus::Result<Answer>
+where
+    B: zbus::export::serde::Serialize + zbus::zvariant::DynamicType,
+{
     let bus = zbus::Connection::session().await?;
     let rule = MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
@@ -48,38 +77,17 @@ async fn ask(dir: &Path, name: &str) -> zbus::Result<Option<PathBuf>> {
         .member("Response")?
         .build();
     let mut answers = MessageStream::for_match_rule(rule, &bus, Some(16)).await?;
-    // A folder's name as the portal wants it: bytes, ended by a zero.
-    let mut dir = dir.as_os_str().as_encoded_bytes().to_vec();
-    dir.push(0);
-    let options = HashMap::from([
-        ("current_name", Value::from(name)),
-        ("current_folder", Value::from(dir)),
-    ]);
+    let part = format!("org.freedesktop.portal.{part}");
     let request: OwnedObjectPath = bus
-        .call_method(
-            Some(PORTAL),
-            PATH,
-            Some("org.freedesktop.portal.FileChooser"),
-            "SaveFile",
-            &("", t!("Save as"), options),
-        )
+        .call_method(Some(PORTAL), PATH, Some(part.as_str()), method, body)
         .await?
         .body()
         .deserialize()?;
     while let Some(answer) = next(&mut answers).await {
         let answer = answer?;
-        if answer.header().path().map(|p| p.as_str()) != Some(request.as_str()) {
-            continue;
+        if answer.header().path().map(|p| p.as_str()) == Some(request.as_str()) {
+            return Ok(Some(answer.body().deserialize()?));
         }
-        let body = answer.body();
-        let (code, results): (u32, HashMap<String, OwnedValue>) = body.deserialize()?;
-        let uris: Vec<String> = results
-            .get("uris")
-            .and_then(|v| v.try_clone().ok())
-            .and_then(|v| v.try_into().ok())
-            .unwrap_or_default();
-        let first = uris.first().filter(|_| code == 0);
-        return Ok(first.and_then(|u| niwoe_folder::uri::to_path(u)));
     }
     Ok(None)
 }

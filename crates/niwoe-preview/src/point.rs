@@ -23,7 +23,18 @@ impl App {
 
     fn on_bar(&self, x: f64, y: f64) -> bool {
         let area = bar::layout(self).area;
-        self.bar_shown() && area.contains(x, y)
+        let offered = bar::offer(self).is_some_and(|o| o.area.contains(x, y));
+        offered || (self.bar_shown() && area.contains(x, y))
+    }
+
+    /// The button there, of the bar or of what is offered.
+    fn button(&self, x: f64, y: f64) -> Option<Item> {
+        let layout = bar::layout(self);
+        if self.bar_shown() && layout.area.contains(x, y) {
+            return layout.at(x, y);
+        }
+        let items = bar::offer(self)?.items;
+        items.iter().find(|i| i.1.contains(x, y)).map(|i| i.0)
     }
 
     pub fn shape(&self) -> Shape {
@@ -33,7 +44,7 @@ impl App {
             return Shape::Arrow;
         }
         match self.drag {
-            Drag::Text(..) | Drag::Page(_) => return Shape::Text,
+            Drag::Text(..) | Drag::Page(_) | Drag::Sheet(_) => return Shape::Text,
             Drag::Thumb(_) | Drag::Bar(..) => return Shape::Arrow,
             Drag::None => {}
         }
@@ -48,6 +59,12 @@ impl App {
         }
         if self.link.is_some() {
             return Shape::Hand;
+        }
+        if let Some(sheets) = &self.sheets {
+            return match sheets.on_text(x as f32, y as f32) {
+                true => Shape::Text,
+                false => Shape::Arrow,
+            };
         }
         Shape::Text
     }
@@ -116,14 +133,14 @@ impl App {
                 self.scroll_to(share * self.depth());
                 return Action::Redraw;
             }
-            Drag::Text(..) | Drag::Page(_) => {
+            Drag::Text(..) | Drag::Page(_) | Drag::Sheet(_) => {
                 self.drag_on();
                 return Action::Redraw;
             }
             Drag::None => {}
         }
         let on_bar = self.on_bar(x, y);
-        self.hover = on_bar.then(|| bar::layout(self).at(x, y)).flatten();
+        self.hover = on_bar.then(|| self.button(x, y)).flatten();
         let free = !on_bar && !self.on_thumb(x, y);
         self.link = free.then(|| self.link_at(x, y)).flatten();
         match was == (true, self.hover, self.link.clone()) {
@@ -150,13 +167,18 @@ impl App {
                 }
             }
             Drag::Page(from) => self.picked = (from, self.page_at(x, y)),
+            Drag::Sheet(from) => {
+                if let Some(sheets) = &mut self.sheets {
+                    sheets.picked = (from, sheets.place(x as f32, y as f32));
+                }
+            }
             _ => {}
         }
     }
 
     /// Selecting past the upper or lower edge: the text goes on by itself.
     pub fn pulls(&self) -> bool {
-        let selecting = matches!(self.drag, Drag::Text(..) | Drag::Page(_));
+        let selecting = matches!(self.drag, Drag::Text(..) | Drag::Page(_) | Drag::Sheet(_));
         selecting && self.pull() != 0.0
     }
 
@@ -196,7 +218,7 @@ impl App {
         }
         self.told = None;
         if self.on_bar(x, y) {
-            self.pressed = bar::layout(self).at(x, y);
+            self.pressed = self.button(x, y);
             match self.pressed {
                 None => self.drag = Drag::Bar(x, y),
                 Some(Item::Field) => self.press_field(x),
@@ -224,6 +246,9 @@ impl App {
         let again = near && time.wrapping_sub(then) < M.double;
         let count = if again { count % 3 + 1 } else { 1 };
         self.clicks = (time, x, y, count);
+        if self.sheets.is_some() {
+            return self.press_sheet(x as f32, y as f32, count, mods);
+        }
         if self.shown {
             return self.press_page(x, y, count, mods);
         }
@@ -259,6 +284,23 @@ impl App {
         Action::Redraw
     }
 
+    fn press_sheet(&mut self, x: f32, y: f32, count: u32, mods: Mods) -> Action {
+        let Some(sheets) = &mut self.sheets else {
+            return Action::None;
+        };
+        sheets.offered = false;
+        let at = sheets.place(x, y);
+        if count > 1 {
+            sheets.picked = sheets.around(x, y, count > 2);
+            sheets.offered = sheets.picked.0 != sheets.picked.1;
+            return Action::Redraw;
+        }
+        let from = if mods.shift { sheets.picked.0 } else { at };
+        sheets.picked = (from, at);
+        self.drag = Drag::Sheet(from);
+        Action::Redraw
+    }
+
     fn press_field(&mut self, x: f64) {
         let Some(area) = bar::layout(self).of(Item::Field) else {
             return;
@@ -274,10 +316,14 @@ impl App {
         let _scale = self.scaled();
         let drag = std::mem::replace(&mut self.drag, Drag::None);
         if let Some(item) = self.pressed.take() {
-            let on = self.on_bar(x, y) && bar::layout(self).at(x, y) == Some(item);
+            let on = self.on_bar(x, y) && self.button(x, y) == Some(item);
             let action = if on { self.used(item) } else { Action::Redraw };
             self.sync();
             return action;
+        }
+        if let (Drag::Sheet(_), Some(sheets)) = (drag, &mut self.sheets) {
+            sheets.offered = sheets.picked.0 != sheets.picked.1;
+            return Action::Redraw;
         }
         // A link opens when it was clicked, not when text was selected.
         if let (Drag::Page(_), Some(link)) = (drag, self.link_at(x, y)) {
@@ -337,7 +383,17 @@ impl App {
                 self.scroll_to(row as f32 * self.line_height());
                 Action::Redraw
             }
-            Item::Field => Action::Redraw,
+            Item::Smaller => self.zoomed(Some(1.0 / M.zoom_step), self.height / 2.0),
+            Item::Larger => self.zoomed(Some(M.zoom_step), self.height / 2.0),
+            Item::Print => Action::Print,
+            Item::Copy => {
+                if let Some(sheets) = &mut self.sheets {
+                    sheets.offered = false;
+                }
+                Action::Copy(self.picked_text())
+            }
+            Item::Find => self.find(),
+            Item::Field | Item::Pages => Action::Redraw,
         }
     }
 
@@ -354,6 +410,10 @@ impl App {
                 self.moved(x, y);
             }
             return moved;
+        }
+        if let Some(sheets) = &mut self.sheets {
+            let to = (sheets.scroll.0 + by).clamp(0.0, sheets.reach());
+            return std::mem::replace(&mut sheets.scroll.0, to) != to;
         }
         if self.shown || self.wrapped {
             return false;

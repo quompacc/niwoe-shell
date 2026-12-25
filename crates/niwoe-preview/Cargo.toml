@@ -4,7 +4,8 @@ version.workspace = true
 license.workspace = true
 edition = "2021"
 
-# "Vorschau": shows and edits texts and Markdown. pulldown-cmark (approved
+# "Vorschau": shows PDF files (poppler's tools in a sandbox), shows and
+# edits texts and Markdown. pulldown-cmark (approved
 # 25.12.2026) reads Markdown; every other crate is one the workspace uses.
 [dependencies]
 libc = "0.2"

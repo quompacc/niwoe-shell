@@ -1128,7 +1128,6 @@ name = "niwoe-viewer"
 version = "0.22.1"
 dependencies = [
  "image",
- "libc",
  "niwoe-config",
  "niwoe-i18n",
  "niwoe-icons",

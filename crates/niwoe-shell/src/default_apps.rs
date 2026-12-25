@@ -312,6 +312,7 @@ impl DefaultAppCategory {
                 "mpv.desktop",
             ],
             Self::Pdf => &[
+                "org.niwoe.Preview.desktop",
                 "org.gnome.Papers.desktop",
                 "org.gnome.Evince.desktop",
                 "org.kde.okular.desktop",

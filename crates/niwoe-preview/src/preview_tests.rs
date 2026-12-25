@@ -79,6 +79,33 @@ fn pictures() {
     a.picked = (0, 60);
     a.told = Some("Eine andere Anwendung hat die Datei geändert.".into());
     draw("tabelle", &mut a);
+    let sample = crate::pdf::tests::on_disk("bild.pdf", &crate::pdf::tests::sample());
+    if crate::pdf::tests::can_read(&sample) {
+        let mut a = app("Anleitung.pdf", "");
+        a.resize(680.0, 962.0);
+        a.opened(crate::pdf::open(&sample));
+        crate::pdf::texts(&sample, |first, texts| {
+            a.told_texts(1, first, texts);
+            true
+        });
+        a.rescale(Scale::ONE.enlarged(150));
+        while let Some(wanted) = a.wanted_sheet() {
+            let image = crate::pdf::draw(&sample, wanted.page, wanted.dots);
+            assert!(image.is_some());
+            a.drawn(wanted, image);
+        }
+        a.moved(150.0, 178.0);
+        a.press(150.0, 178.0, 9000, Mods::default());
+        a.moved(330.0, 200.0);
+        a.release(330.0, 200.0);
+        draw("pdf", &mut a);
+        a.find();
+        a.search.as_mut().unwrap().field.set("en");
+        a.look_up();
+        a.scroll_to(600.0);
+        draw("pdf-suche", &mut a);
+    }
+    std::fs::remove_file(sample).unwrap();
     let mut a = app("Ein ziemlich langer Name.md", REGAL);
     a.resize(400.0, 280.0);
     a.show(false);

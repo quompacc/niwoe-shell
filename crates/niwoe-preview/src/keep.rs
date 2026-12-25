@@ -27,6 +27,11 @@ impl App {
                 return;
             }
         };
+        if self.sheets.take().is_some() {
+            // It was a PDF before.
+            self.kind = Kind::Plain;
+            self.shown = false;
+        }
         let (caret, anchor) = (self.editor.caret, self.editor.anchor);
         self.editor = Editor::new(&loaded.text);
         self.format = loaded.format;
@@ -49,7 +54,7 @@ impl App {
 
     /// What is to be written; `None` when nothing is, or it is being done.
     pub fn writes(&mut self) -> Option<(PathBuf, String, Format)> {
-        if self.saving.is_some() || !self.ready() {
+        if self.saving.is_some() || !self.ready() || self.sheets.is_some() {
             return None;
         }
         let path = self.path.clone()?;
@@ -81,7 +86,7 @@ impl App {
 
     /// Save, but never over what someone else has written meanwhile.
     pub fn save(&mut self) -> Action {
-        if !self.ready() {
+        if !self.ready() || self.sheets.is_some() {
             return Action::None;
         }
         let Some(path) = &self.path else {
@@ -142,8 +147,12 @@ impl App {
         }
         if now.is_none() {
             // Only this window has the text now.
-            self.stamp = None;
-            self.editor.unkept();
+            if self.stamp.take().is_none() {
+                return Action::None;
+            }
+            if self.sheets.is_none() {
+                self.editor.unkept();
+            }
             self.told = Some(t!("The file is no longer in its place.").into());
             return Action::Redraw;
         }

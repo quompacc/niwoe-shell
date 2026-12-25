@@ -10,6 +10,7 @@ pub mod copy;
 pub mod heap;
 #[cfg(feature = "wayland")]
 pub mod hidpi;
+pub mod limits;
 pub mod local_time;
 pub mod panic_log;
 pub mod password;

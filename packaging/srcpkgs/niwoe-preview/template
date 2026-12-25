@@ -1,6 +1,7 @@
 # Template file for 'niwoe-preview'
 #
-# "Vorschau" (crates/niwoe-preview): shows and edits texts and Markdown.
+# "Vorschau" (crates/niwoe-preview): shows PDF files, shows and
+# edits texts and Markdown.
 # Same source and version as niwoe-shell; built by packaging/build.sh like
 # the other templates.
 pkgname=niwoe-preview
@@ -10,9 +11,10 @@ build_style=cargo
 make_build_args="-p niwoe-preview"
 hostmakedepends="pkg-config"
 makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
-# The fixed-width face for source code; xdg-utils opens links.
-depends="dejavu-fonts-ttf desktop-file-utils xdg-utils"
-short_desc="NIWOE preview: texts and Markdown, shown and edited"
+# The fixed-width face for source code; xdg-utils opens links; poppler's
+# tools read PDF files, each in a sandbox of bubblewrap (docs/vorschau.md).
+depends="bubblewrap dejavu-fonts-ttf desktop-file-utils poppler-utils xdg-utils"
+short_desc="NIWOE preview: PDF files, texts and Markdown"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"
 homepage="https://github.com/quompacc/niwoe-shell"

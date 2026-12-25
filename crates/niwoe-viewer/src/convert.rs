@@ -4,7 +4,6 @@
 //! no network protocol, and limits on time and memory.
 
 use std::io::{BufRead, BufReader, Read};
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
@@ -44,24 +43,7 @@ pub fn load(path: &Path, tool: Tool) -> Option<Picture> {
 fn command(program: &str) -> Command {
     let mut command = Command::new(program);
     command.stdin(Stdio::null()).stderr(Stdio::null());
-    // SAFETY: setrlimit is async-signal-safe and touches no memory of the
-    // parent.
-    unsafe {
-        command.pre_exec(|| {
-            for (what, most) in [
-                (libc::RLIMIT_CPU, CPU_SECONDS),
-                (libc::RLIMIT_AS, MEMORY),
-                (libc::RLIMIT_CORE, 0),
-            ] {
-                let limit = libc::rlimit {
-                    rlim_cur: most,
-                    rlim_max: most,
-                };
-                libc::setrlimit(what, &limit);
-            }
-            Ok(())
-        });
-    }
+    niwoe_sys::limits::within(&mut command, CPU_SECONDS, MEMORY);
     command
 }
 

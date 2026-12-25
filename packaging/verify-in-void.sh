@@ -157,7 +157,8 @@ check "licences of the built-in software" sh -c 'grep -q "Open Font License" /us
 check "the image viewer is the default for pictures and has its readers" sh -c 'command -v ffmpeg heif-dec >/dev/null &&
     grep -q "^image/jpeg=org.niwoe.Viewer.desktop" /etc/xdg/niwoe-mimeapps.list &&
     desktop-file-validate /usr/share/applications/org.niwoe.Viewer.desktop'
-check "the preview is the default for texts" sh -c 'command -v xdg-open >/dev/null &&
+check "the preview is the default for texts and PDF" sh -c 'command -v xdg-open bwrap pdfinfo pdftoppm pdftotext >/dev/null &&
+    grep -q "^application/pdf=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
     grep -q "^text/plain=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
     grep -q "^text/markdown=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
     desktop-file-validate /usr/share/applications/org.niwoe.Preview.desktop'

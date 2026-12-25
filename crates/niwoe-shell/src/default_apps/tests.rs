@@ -87,7 +87,7 @@ fn the_session_presets_cover_every_category_but_archives() {
         DefaultAppCategory::VideoPlayer | DefaultAppCategory::AudioPlayer => {
             Some("org.niwoe.Player.desktop")
         }
-        DefaultAppCategory::Pdf => Some("org.gnome.Papers.desktop"),
+        DefaultAppCategory::Pdf => Some("org.niwoe.Preview.desktop"),
         DefaultAppCategory::Archive => None,
     };
     for &category in DefaultAppCategory::ALL {

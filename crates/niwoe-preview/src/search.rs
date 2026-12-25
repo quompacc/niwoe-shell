@@ -19,6 +19,7 @@ pub struct Search {
 }
 
 impl Search {
+    /// `page`: of a page of Markdown.
     pub fn count(&self, page: bool) -> usize {
         if page {
             self.shown.len()
@@ -29,11 +30,22 @@ impl Search {
 }
 
 impl App {
+    /// Markdown is shown as a page: places are bytes of its text.
+    pub fn on_page(&self) -> bool {
+        self.shown && self.sheets.is_none()
+    }
+
     pub fn find(&mut self) -> Action {
         if !self.ready() {
             return Action::None;
         }
-        let picked = self.picked_text();
+        let picked = match &mut self.sheets {
+            Some(sheets) => {
+                sheets.offered = false;
+                self.picked_text().replace('\n', " ")
+            }
+            None => self.picked_text(),
+        };
         let search = self.search.get_or_insert_with(Search::default);
         search.on = true;
         if !picked.is_empty() && !picked.contains('\n') && picked.len() < 200 {
@@ -47,6 +59,7 @@ impl App {
 
     /// Collect the places again.
     pub fn look_up(&mut self) {
+        let page = self.on_page();
         let Some(search) = &mut self.search else {
             return;
         };
@@ -57,17 +70,25 @@ impl App {
             }
             _ => Vec::new(),
         };
-        search.found = match self.shown {
-            true => Vec::new(),
-            false => find::all(&self.editor.lines, needle),
+        search.found = match &self.sheets {
+            Some(sheets) => find::all(&sheets.plain, needle),
+            None if page => Vec::new(),
+            None => find::all(&self.editor.lines, needle),
         };
-        let last = search.count(self.shown).saturating_sub(1);
+        let last = search.count(page).saturating_sub(1);
         search.at = search.at.min(last);
     }
 
     /// Go to the first place from the selection on.
     pub fn nearest(&mut self) {
-        let from = self.editor.selection().0;
+        let from = match &self.sheets {
+            Some(s) if s.picked.0 != s.picked.1 => s.selection().0,
+            Some(s) => Pos {
+                line: s.page_at(M.top as f32),
+                at: 0,
+            },
+            None => self.editor.selection().0,
+        };
         let Some(search) = &mut self.search else {
             return;
         };
@@ -84,7 +105,8 @@ impl App {
     }
 
     pub fn step(&mut self, on: bool) -> Action {
-        let count = self.search.as_ref().map_or(0, |s| s.count(self.shown));
+        let page = self.on_page();
+        let count = self.search.as_ref().map_or(0, |s| s.count(page));
         if let Some(search) = self.search.as_mut().filter(|_| count > 0) {
             let by = if on { 1 } else { count - 1 };
             search.at = (search.at + by) % count;
@@ -97,7 +119,11 @@ impl App {
         let Some(search) = &self.search else {
             return;
         };
-        if self.shown {
+        if self.sheets.is_some() {
+            if let Some((a, b)) = search.found.get(search.at).copied() {
+                self.show_place(a, b);
+            }
+        } else if self.shown {
             let place = search.shown.get(search.at).copied();
             let top = place.and_then(|p| self.page.as_ref()?.top_of(p.0));
             if let Some(top) = top {
@@ -114,6 +140,9 @@ impl App {
 
     /// What is selected, on the page or in the text.
     pub fn picked_text(&self) -> String {
+        if let Some(sheets) = &self.sheets {
+            return sheets.copied();
+        }
         match &self.page {
             Some(page) if self.shown => {
                 let (a, b) = self.picked;

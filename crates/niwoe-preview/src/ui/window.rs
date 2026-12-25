@@ -34,6 +34,8 @@ pub struct Window {
     pub toplevel: XdgToplevel,
     style: Style,
     size: (i32, i32),
+    /// The size it opens with.
+    want: (i32, i32),
     /// From the last configure (0 = ours to choose), and niri's bounds.
     pub pending: (i32, i32),
     pub bounds: (i32, i32),
@@ -62,6 +64,7 @@ impl Window {
             toplevel,
             style,
             size: (0, 0),
+            want: (M.width, M.height),
             pending: (0, 0),
             bounds: (0, 0),
             configured: false,
@@ -73,6 +76,12 @@ impl Window {
         window.fit_zoom();
         window.surface.commit();
         window
+    }
+
+    /// As high as the first page of a PDF is at its width.
+    pub fn want_sheet(&mut self, (w, h): (f32, f32)) {
+        let high = M.sheet_width as f32 * h / w;
+        self.want = (M.sheet_width, high.round().max(M.min_height as f32) as i32);
     }
 
     pub fn set_look(&mut self, (style, text_percent): (Style, u32)) {
@@ -116,8 +125,8 @@ impl Window {
             (size, _) => size,
         };
         let size = (
-            pick(self.pending.0, self.bounds.0, M.width, M.min_width),
-            pick(self.pending.1, self.bounds.1, M.height, M.min_height),
+            pick(self.pending.0, self.bounds.0, self.want.0, M.min_width),
+            pick(self.pending.1, self.bounds.1, self.want.1, M.min_height),
         );
         if size != self.size {
             self.size = size;

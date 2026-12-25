@@ -4,15 +4,18 @@
 mod clip;
 mod keyboard;
 mod pick;
+mod print;
 mod watch;
 mod window;
 mod wl;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use niwoe_folder::preview::{self, Preview};
+use niwoe_i18n::t;
 use niwoe_scene::{keys, Style};
 use niwoe_sys::activation::TOKEN;
 use smithay_client_toolkit::reexports::calloop::channel::{channel, Event, Sender};
@@ -24,7 +27,9 @@ use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::
 use crate::app::{Action, App, Picture, M};
 use crate::faces::Faces;
 use crate::file::{self, Loaded, Saved};
+use crate::pdf::{self, Opened, Text};
 use crate::point::Shape;
+use crate::sheets::Wanted;
 use clip::Clipboard;
 use keyboard::Keyboard;
 use watch::Watch;
@@ -36,10 +41,19 @@ pub const APP_ID: &str = "org.niwoe.Preview";
 const PULL: Duration = Duration::from_millis(40);
 /// The longer side pictures of a page are read at.
 const PICTURE_PX: u32 = 1536;
+/// The window waits this long for the size of a PDF's first page.
+const FIRST: Duration = Duration::from_millis(250);
 
 /// Answers of the threads.
 enum Got {
     Loaded(Result<Loaded, String>),
+    /// It is a PDF.
+    Opened(Result<Opened, String>),
+    /// Texts of its pages, from this one on.
+    Texts(u32, usize, Vec<Text>),
+    Drawn(Wanted, Option<tiny_skia::Pixmap>),
+    /// Printing was asked for; why it did not work.
+    Printed(Result<(), String>),
     Saved(Result<Saved, String>),
     Pasted(String),
     /// Where to save, if the user chose a place.
@@ -106,9 +120,7 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
         })
         .map_err(|e| failed(&e))?;
     // Read while the window opens.
-    if let Some(path) = path.clone() {
-        load(path, got.clone());
-    }
+    let sheet = path.clone().and_then(|path| load(path, got.clone()));
     let (style, percent, font) = look();
     let faces = Faces::load(&font).ok_or("no font")?;
     let (wl, mut queue) = Wl::connect()?;
@@ -129,6 +141,9 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
         asking: false,
         handle: handle.clone(),
     };
+    if let Some(size) = sheet.and_then(|s| s.recv_timeout(FIRST).ok()) {
+        ui.window.want_sheet(size);
+    }
     ui.renamed();
     queue.roundtrip(&mut ui).map_err(|e| failed(&e))?;
     WaylandSource::new(conn, queue)
@@ -142,10 +157,22 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
-fn load(path: PathBuf, got: Sender<Got>) {
+/// For a PDF the size of the first page comes ahead.
+fn load(path: PathBuf, got: Sender<Got>) -> Option<Receiver<(f32, f32)>> {
+    if !pdf::is(&path) {
+        in_thread("load", move || {
+            drop(got.send(Got::Loaded(file::load(&path))))
+        });
+        return None;
+    }
+    let (first, size) = std::sync::mpsc::channel();
     in_thread("load", move || {
-        drop(got.send(Got::Loaded(file::load(&path))))
+        if let Some(size) = pdf::first(&path) {
+            let _ = first.send(size);
+        }
+        drop(got.send(Got::Opened(pdf::open(&path))))
     });
+    Some(size)
 }
 
 /// A picture of the page, from this machine only.
@@ -176,6 +203,30 @@ impl Ui {
         let action = match got {
             Got::Loaded(loaded) => {
                 self.app.loaded(loaded);
+                Action::Redraw
+            }
+            Got::Opened(opened) => {
+                let there = opened.is_ok();
+                self.app.opened(opened);
+                if there {
+                    self.read_texts();
+                }
+                Action::Redraw
+            }
+            Got::Texts(turn, first, texts) => {
+                self.app.told_texts(turn, first, texts);
+                match self.app.search.is_some() {
+                    true => Action::Redraw,
+                    false => Action::None,
+                }
+            }
+            Got::Drawn(wanted, image) => {
+                self.app.drawn(wanted, image);
+                Action::Redraw
+            }
+            Got::Printed(Ok(())) => Action::None,
+            Got::Printed(Err(e)) => {
+                self.app.told = Some(t!("Not printed: {error}", error = e));
                 Action::Redraw
             }
             Got::Saved(saved) => self.app.saved(saved),
@@ -210,6 +261,16 @@ impl Ui {
         self.apply(action, None);
     }
 
+    fn read_texts(&self) {
+        let turn = self.app.sheets.as_ref().map_or(0, |s| s.turn);
+        let (path, got) = (self.app.path.clone(), self.got.clone());
+        in_thread("texts", move || {
+            pdf::texts(&path.unwrap_or_default(), |first, texts| {
+                got.send(Got::Texts(turn, first, texts)).is_ok()
+            });
+        });
+    }
+
     /// The window shows another file now.
     fn renamed(&mut self) {
         self.window.set_title(&self.app.title());
@@ -231,6 +292,13 @@ impl Ui {
             in_thread("picture", move || {
                 let picture = picture(path.as_deref());
                 let _ = got.send(Got::Pictured(address, picture));
+            });
+        }
+        if let Some(wanted) = self.app.wanted_sheet() {
+            let (path, got) = (self.app.path.clone(), self.got.clone());
+            in_thread("page", move || {
+                let image = pdf::draw(&path.unwrap_or_default(), wanted.page, wanted.dots);
+                let _ = got.send(Got::Drawn(wanted, image));
             });
         }
         self.wl.flush();
@@ -292,6 +360,14 @@ impl Ui {
             Action::Load => {
                 if let Some(path) = self.app.path.clone() {
                     load(path, self.got.clone());
+                }
+            }
+            Action::Print => {
+                if let Some(path) = self.app.path.clone() {
+                    let got = self.got.clone();
+                    print::file(path, self.app.name.clone(), move |done| {
+                        let _ = got.send(Got::Printed(done));
+                    });
                 }
             }
             Action::Follow(address) => {
@@ -413,7 +489,16 @@ impl Ui {
             Some(steps) => steps as f32 * M.wheel_rows as f32 * self.app.line_height(),
             None => value as f32,
         };
-        let sideways = sideways || self.keyboard.mods().shift;
+        let mods = self.keyboard.mods();
+        if mods.ctrl && !sideways && self.app.sheets.is_some() {
+            // One step of a wheel is one step larger or smaller.
+            let steps = steps.unwrap_or(value / 40.0) as f32;
+            let by = M.zoom_step.powf(-steps);
+            let y = self.app.pointer.1 as f32;
+            let action = self.app.zoomed(Some(by), y);
+            return self.apply(action, None);
+        }
+        let sideways = sideways || mods.shift;
         if self.app.scrolled(sideways, by) {
             self.cursor();
             self.redraw();
@@ -448,7 +533,7 @@ impl Ui {
 fn opener(path: &Path) -> Option<Command> {
     let meta = std::fs::metadata(path).ok()?;
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let text = meta.is_file() && file::load(path).is_ok();
+    let text = meta.is_file() && (pdf::is(path) || file::load(path).is_ok());
     if text && !name.ends_with(".desktop") {
         let own = std::env::current_exe().unwrap_or_else(|_| "niwoe-preview".into());
         let mut command = Command::new(own);
