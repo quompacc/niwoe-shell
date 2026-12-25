@@ -368,10 +368,9 @@ impl Band {
         let kept = |c: &Column| c.windows.iter().any(|id| self.kept.contains(id));
         let first = now.columns(part.id).into_iter().find(|c| !kept(c))?;
         let known = first.windows.iter().find_map(|id| self.widths.get(id));
-        let width = known.copied().unwrap_or_else(|| {
-            // Usually a share of the monitor it is on.
-            first.width * sides.main.width / sides.next.width
-        });
+        // Usually a share of the monitor it is on.
+        let share = first.width * sides.main.width / sides.next.width;
+        let width = known.copied().unwrap_or(share);
         let wide: f64 = now.columns(main.id).iter().map(|c| c.width).sum();
         if wide + width > sides.main.width {
             return None;
