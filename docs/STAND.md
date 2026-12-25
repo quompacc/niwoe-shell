@@ -109,8 +109,10 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
   Hauptbildschirm nicht niris erster Anschluss ist. Jetzt wird der Stand frisch
   geholt (`focus_monitor`), ein nicht vom Nutzer gewechselter zweiter Bildschirm
   folgt dem Hauptbildschirm, und ein wirkungsloser Schritt wird nicht wiederholt
-  (`stuck`). In der VM mit dem veröffentlichten 0.23.1 nachgestellt; danach drei
-  frische Anmeldungen in Ordnung. **Nicht geprüft:** echte Hardware.
+  (`stuck`). Belegt ist die Schleife durch das Protokoll des Nutzers; in der VM
+  zeigte 0.23.1 denselben Ausfall (schwarzer Bildschirm, keine Eingabe), dort ohne
+  Nachzählen im Protokoll. Mit der Korrektur drei frische Anmeldungen in Ordnung,
+  null Wiederholungen. **Nicht geprüft:** echte Hardware.
   Lehre: Änderungen am Band immer auch mit frischer Anmeldung, beiden
   Bildschirmen ab der Anmeldung und vertauschtem Hauptbildschirm prüfen.
 - [ ] **Vorschau** (`niwoe-preview`, [vorschau.md](vorschau.md)): eigenes Programm für
