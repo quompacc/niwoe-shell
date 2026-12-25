@@ -749,6 +749,15 @@ von `niwoe_ui::brand` (pixelgleich zu den SVG, Test `brand_svg`).
   (`output_layout.rs`); neue Skalierung, Auflösung oder Drehung rückt die
   Nachbarn nach. Auch die Anordnung gilt erst nach „Behalten“.
 
+## Ordner
+
+- Ordner sind im Dateimanager und im Dateidialog gefüllt, im Akzent, der
+  Rücken dunkler (`niwoe-folder/picture.rs`). Kein Kasten dahinter.
+- Die eigenen Ordner (Schreibtisch, Dokumente, Downloads, Musik, Bilder,
+  Videos, Vorlagen, Öffentlich, Projekte) tragen vorn ihr Zeichen, dasselbe
+  wie in der Seitenleiste. Erkannt am Ort laut `user-dirs.dirs`, nicht am
+  Namen (`niwoe-folder/theme.rs`). Alle anderen bleiben ohne Zeichen.
+
 ## Leistung
 
 - Statische Flächen zeichnen nur auf Ereignis neu.

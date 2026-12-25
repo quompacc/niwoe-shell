@@ -8,6 +8,12 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 Reihenfolge des Nutzers: Displays, Bildschirmfoto, Dateimanager, dann Videos. Displays,
 Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufgenommen.
 
+- [ ] **Ordnerbilder und Thunar (noch nicht veröffentlicht):** Ordner sind gefüllt
+  und zeigen ihr Thema (Musik, Dokumente …), im Dateimanager und im Dateidialog.
+  Arbeitsflächen, die noch mit Thunar gespeichert sind, bekommen beim Start unseren
+  Dateimanager, sofern er der Standard für Ordner ist (`hand_over_files`). Dateimanager
+  und Umstellung in der VM gesehen, der Dateidialog nur in Testbildern, auf echter
+  Hardware noch nichts davon geprüft.
 - [x] **Displays:** Ein Hauptbildschirm trägt die einzige Leiste und die
   Arbeitsflächen. Der andere erweitert (Vorgabe) oder spiegelt; Schalter auf der
   Seite „Anzeige“, `displays = "extend" | "mirror"` unter `[general]`.
