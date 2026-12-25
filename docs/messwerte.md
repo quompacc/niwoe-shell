@@ -581,3 +581,9 @@ Shell, beide Ausgänge mit gleichem Maßstab:
 
 - Leerlauf, 8 s, Ordner mit 7 Dateien offen: 0 CPU-Ticks. RSS 105 MB, mit sechs
   Fotos (je 6000×4000) als Kacheln 125 MB.
+
+## Dateimanager, Schritte 2 bis 6 (25.12.2026, Test-VM, 3840×2160 bei 200 %)
+
+- Leerlauf, 10 s, Ordner mit 13 Einträgen offen: 0 CPU-Ticks. RSS 89 MB, davon
+  eigener Speicher 29 MB, geteilte Bildpuffer 46 MB.
+- Netzsuche auf dem Rechner des Nutzers: NAS nach 2,6 s gefunden.

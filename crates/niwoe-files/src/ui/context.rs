@@ -71,8 +71,8 @@ pub enum Lies {
     Bookmark,
     /// A drive that can be ejected.
     Drive,
-    /// Open in the network: can be let go.
-    Share,
+    /// Open in the network: can be let go; `true`: can be kept at the left.
+    Share(bool),
     /// Known, not connected; the second: put there by the user.
     Known(bool),
     /// "Durchsuchen" and the ground of its lists.
@@ -221,7 +221,14 @@ pub fn for_place(lies: Lies) -> Vec<Item> {
         Lies::Fixed => vec![item(Do::Open), item(Do::Window), item(Do::Terminal)],
         Lies::Bookmark => vec![item(Do::Open), item(Do::Window), RULE, item(Do::Forget)],
         Lies::Drive => vec![item(Do::Open), item(Do::Window), RULE, item(Do::Eject)],
-        Lies::Share => vec![item(Do::Open), item(Do::Window), RULE, item(Do::Disconnect)],
+        Lies::Share(new) => {
+            let mut out = vec![item(Do::Open), item(Do::Window), RULE];
+            if new {
+                out.push(item(Do::Bookmark));
+            }
+            out.push(item(Do::Disconnect));
+            out
+        }
         Lies::Around => vec![item(Do::Open), item(Do::Server)],
         Lies::Found => vec![item(Do::Open), RULE, item(Do::Bookmark)],
         Lies::Known(own) => {

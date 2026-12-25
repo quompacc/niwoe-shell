@@ -20,6 +20,7 @@ use super::ask::Asking;
 use super::card::{Button, Card, Input};
 use super::context::{self, Lies};
 use super::errand::{in_thread, Got};
+use super::layout::Target;
 use super::pick::block_on;
 use super::work::Errand;
 use super::Ui;
@@ -80,11 +81,37 @@ impl App {
     /// is plugged in.
     pub fn join_places(&mut self) {
         let mut places = self.near.mounted.clone();
+        for place in places.iter_mut().filter(|p| p.kind == Kind::Share) {
+            if let Some(address) = net::of_open(&place.path) {
+                place.label = self.label(&address);
+            }
+        }
         known::join(&mut places, &self.near.known);
         devices::join(&mut places, &self.near.devices);
+        if self.places != places && matches!(self.hover, Target::Place(_)) {
+            // Another row lies under the pointer now.
+            self.hover = Target::None;
+        }
         self.places = places;
         self.rows = super::layout::rows(&self.places);
         self.arrange();
+    }
+
+    /// What `address` is called, with the name its server was found by.
+    pub fn label(&self, address: &Address) -> String {
+        let Address::Server(server) = address else {
+            return address.label();
+        };
+        let mut shown = server.clone();
+        let names = self.near.names.iter();
+        let found = names.into_iter().find(|(path, _)| {
+            let found = net::of_path(path);
+            matches!(found, Some(Address::Server(s)) if s.host == server.host)
+        });
+        if let Some((_, name)) = found {
+            shown.host.clone_from(name);
+        }
+        Address::Server(shown).label()
     }
 
     pub fn browse(&mut self) -> Action {
@@ -130,7 +157,12 @@ impl App {
             (_, Some(_)) => Lies::Known(false),
             (Kind::Bookmark, _) => Lies::Bookmark,
             (Kind::Device, _) => Lies::Drive,
-            (Kind::Share, _) => Lies::Share,
+            (Kind::Share, _) => {
+                let mut known = self.near.known.iter();
+                let open = net::of_open(&place.path);
+                let new = open.is_some() && !known.any(|k| k.is_at(&place.path));
+                Lies::Share(new)
+            }
             _ => Lies::Fixed,
         };
         self.work.about = vec![place.path.clone()];
@@ -250,7 +282,7 @@ pub fn entry(name: &str, kind: &str, mime: &str, address: &Address) -> Entry {
 fn called(app: &App, address: &Address) -> String {
     let path = address.path();
     let place = app.places.iter().find(|p| p.path == path);
-    place.map_or_else(|| address.label(), |p| p.label.clone())
+    place.map_or_else(|| app.label(address), |p| p.label.clone())
 }
 
 fn asker(got: &Sender<Got>, name: &str) -> Asker {
@@ -352,6 +384,7 @@ impl Ui {
             let names = entries.iter();
             let names = names.map(|e| (e.path_in(Path::new("")), e.name.to_string()));
             self.app.near.names = names.collect();
+            self.app.join_places();
         }
         self.done(Done::Listed {
             window: 0,
@@ -403,7 +436,7 @@ impl Ui {
 
     /// Put a server at the left, or take it away.
     pub(super) fn keep(&mut self, address: &Address, on: bool) {
-        if let Err(e) = known::keep(&config_home(), address, on) {
+        if let Err(e) = known::keep(&config_home(), address, &self.app.label(address), on) {
             let _ = self.got.send(Got::Failed(e.to_string()));
         }
         self.read_places();

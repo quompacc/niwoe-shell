@@ -70,17 +70,22 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
     der Nutzer möchte dazu erst einmal keinen Vorschlag an niri.
 - [ ] **Dateimanager** (`niwoe-files`, [dateimanager.md](dateimanager.md)): eigenes
   Programm statt Thunar. Entwurf, Reihenfolge und `usbmuxd` als neue Abhängigkeit
-  vom Nutzer angenommen (25.12.2026). Nach jedem Schritt den Stand zeigen:
+  vom Nutzer angenommen (25.12.2026):
   - [x] 1. Fenster, Seitenleiste, Ansichten und Menü. In der Test-VM gesehen: Ordner
     öffnen, Menü, Suche, Liste mit Details, Rahmen, hell und dunkel im Betrieb,
     neue Datei und neues Laufwerk erscheinen von selbst, Öffnen mit der
     Bildvorschau. Nicht geprüft: echte Hardware, das Paket im Void-Container.
-    Offen: HEIC (iPhone-Fotos) hat noch kein Vorschaubild; gehört zu Schritt 5.
-  - [ ] 2. Rechtsklick, Kopieren, Verschieben, Papierkorb, Rückgängig
-  - [ ] 3. Archive (hier entpacken, in eigenen Ordner, nach …)
-  - [ ] 4. Netz und NAS (Freigaben von selbst finden, ohne die Firewall zu öffnen)
-  - [ ] 5. iPhone (`usbmuxd`), USB-Sticks, Kameras
-  - [ ] 6. Thunar ablösen; bis dahin bleibt Thunar der Standard
+  - [x] 2. bis 6.: Menüs, Kopieren, Papierkorb, Rückgängig, Archive, Netz, Geräte,
+    Thunar abgelöst (Nutzer, 25.12.2026: alle Schritte ohne Zwischenfrage).
+    In der Test-VM gesehen: Rückgängig, Ziehen auf einen Ordner, zip mit Passwort
+    packen und entpacken, 7z und tar.gz entpacken, Ausschneiden und Einfügen, Papierkorb und Wiederherstellen,
+    „Kopieren nach …“ (nur der Dialog), Eigenschaften, Hintergrundbild, „Im Ordner
+    zeigen“, Samba-Freigabe finden, anmelden und gemerktes Passwort, 1,6 GB darauf
+    kopiert und verglichen, USB-Stick und LUKS-Stick, HEIC und Film als Vorschau.
+    **Nicht geprüft:** iPhone, Android und Kamera (nur gebaut), 7z und tar.gz
+    packen, Anzeige bei langem Kopieren,
+    das Paket im Void-Container. Auf dem Rechner des Nutzers nur die Netzsuche:
+    NAS in 2,6 s gefunden.
 - [ ] **Neue Videos:** Die alten zeigen den alten Stand. Neu dabei sein sollen
   Medienspieler, Musik, Bildvorschau und der Betrieb auf echter Hardware
   (Konzept: niwoe-os `VIDEOS.md`).

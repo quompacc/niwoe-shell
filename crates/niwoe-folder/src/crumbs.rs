@@ -32,8 +32,15 @@ pub fn place_name(dir: &Path, home: &Path) -> String {
         .unwrap_or_else(|| "/".into())
 }
 
+/// The drive `dir` lies on, where udisks2 mounts them
+/// (`/run/media/<user>/<name>`).
+fn drive(dir: &Path) -> Option<&Path> {
+    let depth = dir.strip_prefix("/run/media").ok()?.components().count();
+    dir.ancestors().nth(depth.checked_sub(2)?)
+}
+
 /// The path bar's steps for `dir` inside `bar`: from home when below it,
-/// from an open share, else from the root; leading steps give way to "…" when they do not
+/// from an open share or a drive, else from the root; leading steps give way to "…" when they do not
 /// fit.
 pub fn crumbs(dir: &Path, home: &Path, bar: Rect) -> Vec<Crumb> {
     let mut steps: Vec<(Box<str>, PathBuf)> = Vec::new();
@@ -42,6 +49,9 @@ pub fn crumbs(dir: &Path, home: &Path, bar: Rect) -> Vec<Crumb> {
         dir.strip_prefix(home).unwrap_or(Path::new(""))
     } else if let Some((name, root)) = shares::root(dir) {
         steps.push((name.into(), root.to_path_buf()));
+        dir.strip_prefix(root).unwrap_or(Path::new(""))
+    } else if let Some(root) = drive(dir) {
+        steps.push((place_name(root, home).into(), root.to_path_buf()));
         dir.strip_prefix(root).unwrap_or(Path::new(""))
     } else {
         steps.push(("/".into(), PathBuf::from("/")));
@@ -93,4 +103,24 @@ pub fn lay(steps: Vec<(Box<str>, PathBuf)>, bar: Rect) -> Vec<Crumb> {
         x += w + sep;
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stick_is_where_its_path_begins() {
+        let drive = |dir| drive(Path::new(dir)).map(|d| d.to_str().unwrap());
+        assert_eq!(
+            drive("/run/media/mara/STICK/a/b"),
+            Some("/run/media/mara/STICK")
+        );
+        assert_eq!(
+            drive("/run/media/mara/STICK"),
+            Some("/run/media/mara/STICK")
+        );
+        assert_eq!(drive("/run/media/mara"), None);
+        assert_eq!(drive("/srv"), None);
+    }
 }

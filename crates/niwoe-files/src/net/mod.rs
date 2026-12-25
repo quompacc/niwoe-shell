@@ -122,6 +122,32 @@ pub fn of_path(path: &Path) -> Option<Address> {
     path.to_str().filter(|p| p.contains("://")).and_then(parse)
 }
 
+/// The server gvfs has open at `path`
+/// (`…/gvfs/smb-share:server=nas,share=fotos,user=mara`).
+pub fn of_open(path: &Path) -> Option<Address> {
+    let name = path.file_name()?.to_str()?;
+    let (kind, values) = name.split_once(':')?;
+    let value = |key: &str| {
+        let mut values = values.split(',');
+        let value = values.find_map(|v| v.strip_prefix(key)?.strip_prefix('='));
+        value.and_then(decoded)
+    };
+    let ssh = match kind {
+        "smb-share" => false,
+        "sftp" => true,
+        _ => return None,
+    };
+    path.parent().filter(|p| p.ends_with("gvfs"))?;
+    Some(Address::Server(Server {
+        ssh,
+        user: value("user").unwrap_or_default(),
+        host: value(if ssh { "host" } else { "server" })?,
+        port: value("port").and_then(|p| p.parse().ok()),
+        share: value("share").unwrap_or_default(),
+        path: String::new(),
+    }))
+}
+
 impl Address {
     pub fn text(&self) -> String {
         match self {
@@ -257,6 +283,10 @@ mod tests {
             assert_eq!(parse(wrong), None, "{wrong}");
         }
         assert_eq!(of_path(Path::new("/mnt/nas")), None);
+        let open = "/run/user/1/gvfs/smb-share:server=nas,share=meine%20fotos,user=mara";
+        let open = of_open(Path::new(open)).unwrap();
+        assert_eq!(open.text(), "smb://mara@nas/meine%20fotos");
+        assert_eq!(of_open(Path::new("/mnt/nas/sftp:host=x")), None);
         assert_eq!(parse("nas/fotos").unwrap().label(), "fotos (nas)");
     }
 }

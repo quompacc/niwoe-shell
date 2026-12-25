@@ -338,7 +338,7 @@ pub async fn disconnect(folder: PathBuf) -> Result<(), String> {
 pub fn shares(server: &Server) -> Result<Vec<Address>, String> {
     let root = Address::Server(server.clone()).text() + "/";
     let out = std::process::Command::new("gio")
-        .args(["list", "-u", "-a", "standard::display-name", &root])
+        .args(["list", "-u", "-a", "standard::target-uri", &root])
         .stdin(std::process::Stdio::null())
         .output()
         .map_err(|e| e.to_string())?;
@@ -352,7 +352,9 @@ pub fn shares(server: &Server) -> Result<Vec<Address>, String> {
 
 fn listed(text: &str, server: &Server) -> Vec<Address> {
     let shares = text.lines().filter_map(|line| {
-        let uri = line.split('\t').next()?.trim();
+        // Its own name for a share is not the one people know.
+        let (_, uri) = line.split_once("standard::target-uri=")?;
+        let uri = uri.trim();
         let name = uri.trim_end_matches('/').rsplit('/').next()?;
         let name = super::decoded(name)?;
         (!name.is_empty() && !name.ends_with('$')).then(|| {
@@ -390,8 +392,9 @@ mod tests {
             host: "nas".into(),
             ..Server::default()
         };
-        let text = "smb://nas/Fotos\t0\t(shortcut)\nsmb://nas/Meine%20Musik\t0\n\
-                    smb://nas/IPC$\t0\n";
+        let text = "smb://nas/._Fotos\t0\t(mountable)\tstandard::target-uri=smb://nas/Fotos\n\
+                    smb://nas/._M\t0\t(mountable)\tstandard::target-uri=smb://nas/Meine%20Musik\n\
+                    smb://nas/._I\t0\t(mountable)\tstandard::target-uri=smb://nas/IPC$\n";
         let found = listed(text, &server);
         let texts: Vec<String> = found.iter().map(Address::text).collect();
         assert_eq!(texts, ["smb://nas/Fotos", "smb://nas/Meine%20Musik"]);

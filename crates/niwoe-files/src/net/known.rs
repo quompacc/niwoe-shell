@@ -18,6 +18,17 @@ pub struct Known {
     pub own: bool,
 }
 
+impl Known {
+    /// Whether it is what is open at `path`.
+    pub fn is_at(&self, path: &Path) -> bool {
+        match &self.address {
+            _ if self.folder.as_deref() == Some(path) => true,
+            Address::Server(server) => is_open(path, server),
+            _ => false,
+        }
+    }
+}
+
 /// Those of the fstab and the bookmarks.
 pub fn read(config: &Path) -> Vec<Known> {
     let fstab = std::fs::read_to_string("/etc/fstab").unwrap_or_default();
@@ -91,8 +102,8 @@ fn of_bookmarks(text: &str) -> Vec<Known> {
         .collect()
 }
 
-/// Keep `address` in the bookmarks, or take it out.
-pub fn keep(config: &Path, address: &Address, on: bool) -> std::io::Result<()> {
+/// Keep `address` in the bookmarks as `label`, or take it out.
+pub fn keep(config: &Path, address: &Address, label: &str, on: bool) -> std::io::Result<()> {
     let dir = config.join("gtk-3.0");
     let file = dir.join("bookmarks");
     let old = std::fs::read_to_string(&file).unwrap_or_default();
@@ -107,6 +118,10 @@ pub fn keep(config: &Path, address: &Address, on: bool) -> std::io::Result<()> {
     }
     if on {
         text.push_str(&address.text());
+        if label != address.label() {
+            text.push(' ');
+            text.push_str(label);
+        }
         text.push('\n');
     }
     std::fs::create_dir_all(&dir)?;
@@ -119,11 +134,7 @@ pub fn keep(config: &Path, address: &Address, on: bool) -> std::io::Result<()> {
 /// name, one that is not gets its address for a path.
 pub fn join(places: &mut Vec<Place>, known: &[Known]) {
     for share in known {
-        let open = places.iter_mut().find(|p| match &share.address {
-            _ if share.folder.as_ref() == Some(&p.path) => true,
-            Address::Server(server) => is_open(&p.path, server),
-            _ => false,
-        });
+        let open = places.iter_mut().find(|p| share.is_at(&p.path));
         match open {
             Some(place) => place.label.clone_from(&share.label),
             None => places.push(Place {
@@ -214,12 +225,12 @@ nas:/srv /mnt/srv nfs noauto 0 0
         std::fs::write(&file, "file:///srv Daten\n").unwrap();
         let address = parse("nas/fotos").unwrap();
         for _ in 0..2 {
-            keep(&dir, &address, true).unwrap();
+            keep(&dir, &address, "Meine Fotos", true).unwrap();
         }
         let text = std::fs::read_to_string(&file).unwrap();
-        assert_eq!(text, "file:///srv Daten\nsmb://nas/fotos\n");
-        assert_eq!(of_bookmarks(&text)[0].label, "fotos (nas)");
-        keep(&dir, &address, false).unwrap();
+        assert_eq!(text, "file:///srv Daten\nsmb://nas/fotos Meine Fotos\n");
+        assert_eq!(of_bookmarks(&text)[0].label, "Meine Fotos");
+        keep(&dir, &address, "", false).unwrap();
         assert_eq!(
             std::fs::read_to_string(&file).unwrap(),
             "file:///srv Daten\n"

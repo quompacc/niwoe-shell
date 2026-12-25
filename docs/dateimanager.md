@@ -25,6 +25,37 @@ Orte und Vorschau liegen in `crates/niwoe-folder`. Entwurf vom Nutzer angenommen
 | Strg+F, Strg+H, Strg+A, Strg+R | suchen, Verstecktes, alles auswählen, neu lesen |
 | Strg+1, Strg+2, Strg++, Strg+− | Kacheln, Liste, größer, kleiner |
 | Strg+N, Strg+W | neues Fenster, schließen |
+| Strg+C, Strg+X, Strg+V, Strg+Z | kopieren, ausschneiden, einfügen, rückgängig |
+| F2, Entf, Umschalt+Entf | umbenennen, in den Papierkorb, endgültig löschen |
+
+Rechtsklick zeigt nur, was zur Auswahl passt: bei Bildern „Als Hintergrundbild
+einstellen“, bei Archiven die drei Arten zu entpacken, im Papierkorb
+Wiederherstellen und Leeren.
+
+## Archive
+
+- Entpacken: hier, in eigenen Ordner, nach …; Packen als zip, 7z oder tar.gz.
+  Arbeit machen 7-Zip, tar und gzip.
+- Entpackt wird in einen versteckten Ordner daneben und erst am Ende verschoben;
+  gibt es den Namen schon, wird gefragt.
+- Passwörter gehen über die Standardeingabe an 7-Zip, nie über die Befehlszeile,
+  und erscheinen nicht im Protokoll. Für zip sind nur ASCII-Zeichen möglich.
+
+## Netz und Geräte
+
+- „Durchsuchen“ findet Rechner über avahi, über Port 445 im eigenen privaten
+  /24-Netz und über Namensabfragen. Es geht nur hinaus, die Firewall bleibt zu.
+- Freigaben öffnet gvfs; gemerkte Passwörter liegen im Schlüsselbund. Einträge aus
+  `/etc/fstab` und die Lesezeichen von GTK stehen in der Seitenleiste.
+- USB-Sticks und verschlüsselte Sticks über udisks2, iPhone, Android und Kameras
+  über gvfs. `usbmuxd` startet seine udev-Regel beim Anstecken.
+- Vorschau von HEIC und AVIF mit `heif-dec`, von Filmen mit `ffmpeg`, höchstens 8 s.
+
+## Andere Programme
+
+`niwoe-files --service` beantwortet `org.freedesktop.FileManager1` („Im Ordner
+zeigen“), `--select PFAD` wählt eine Datei aus. Thunar bringt denselben Dienst mit:
+Sind beide installiert, ist offen, wer antwortet. Thunar deshalb entfernen.
 
 ## Technik
 

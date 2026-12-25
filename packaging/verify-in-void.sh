@@ -162,7 +162,9 @@ check "the player is the default for films and music and mpv takes its options" 
     ! timeout 5 niwoe-player /nothing.mkv 2>&1 | grep -iE "parsing|option not found|lua error|niwoe-player:"'
 check "the music collection has what it plays and searches with" sh -c 'command -v mpv yt-dlp qjs curl >/dev/null &&
     desktop-file-validate /usr/share/applications/org.niwoe.Music.desktop'
-check "the file manager has what it opens files with" sh -c 'command -v xdg-open >/dev/null &&
+check "the file manager is the default and has its tools" sh -c 'command -v xdg-open 7z heif-dec usbmuxd >/dev/null &&
+    grep -q "^inode/directory=org.niwoe.Files.desktop" /etc/xdg/niwoe-mimeapps.list &&
+    grep -q "^Name=org.freedesktop.FileManager1" /usr/share/dbus-1/services/org.niwoe.Files.FileManager1.service &&
     desktop-file-validate /usr/share/applications/org.niwoe.Files.desktop'
 check "niwoe-pkgd is not in PATH" sh -c '! command -v niwoe-pkgd'
 # A system bus as on a booted system; the service and polkitd come by

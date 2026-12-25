@@ -334,7 +334,10 @@ impl App {
             (Do::Delete, _) => return self.ask_delete(about),
             (Do::Restore, _) => Errand::Run(Task::Restore(about)),
             (Do::Empty, _) => return self.ask_empty(),
-            (Do::Bookmark | Do::Forget, Some(path)) => Errand::Bookmark(path),
+            (Do::Bookmark | Do::Forget, Some(path)) => match net::of_open(&path) {
+                Some(address) => Errand::Keep(address, what == Do::Bookmark),
+                None => Errand::Bookmark(path),
+            },
             (Do::Eject | Do::Disconnect, Some(path)) => Errand::LetGo(path),
             (Do::Terminal, Some(path)) => Errand::Terminal(path),
             (Do::Folder, Some(dir)) => return self.ask_folder(dir),
