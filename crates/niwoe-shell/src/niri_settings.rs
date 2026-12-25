@@ -208,7 +208,10 @@ const PICTURE_WINDOWS: &str = "\n// The image viewer and the player: the picture
      default-column-width {}\n    default-window-height {}\n    \
      focus-ring {\n        off\n    }\n    border {\n        off\n    }\n}\n\
      window-rule {\n    match app-id=r#\"^org\\.niwoe\\.Preview$\"#\n    open-floating true\n    \
-     default-column-width {}\n    default-window-height {}\n}\n";
+     default-column-width {}\n    default-window-height {}\n}\n\
+     // Dialogs of the portals (printing) lie over the window that asked.\n\
+     window-rule {\n    match app-id=r#\"^xdg-desktop-portal-(gnome|gtk)$\"#\n    \
+     open-floating true\n}\n";
 
 /// niri's `shadow` block for one elevation; inactive windows cast
 /// `Elevation::WINDOW_INACTIVE` of the opacity. Only outside the window.
@@ -266,6 +269,7 @@ mod tests {
     #[test]
     fn the_picture_window_has_no_edge() {
         let kdl = appearance_kdl(&niwoe_config::ThemeConfig::default());
+        assert!(kdl.contains("portal-(gnome|gtk)$\"#\n    open-floating true\n}\n"));
         let rule = kdl.find("(Viewer|Player)").unwrap();
         assert!(kdl.rfind("is-floating=true").unwrap() < rule);
         let rule = &kdl[rule..];
