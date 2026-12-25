@@ -112,7 +112,8 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
   (`stuck`). Belegt ist die Schleife durch das Protokoll des Nutzers; in der VM
   zeigte 0.23.1 denselben Ausfall (schwarzer Bildschirm, keine Eingabe), dort ohne
   Nachzählen im Protokoll. Mit der Korrektur drei frische Anmeldungen in Ordnung,
-  null Wiederholungen. **Nicht geprüft:** echte Hardware.
+  null Wiederholungen. Auf echter Hardware vom
+  Nutzer bestätigt (25.12.2026), auch die Maus.
   Lehre: Änderungen am Band immer auch mit frischer Anmeldung, beiden
   Bildschirmen ab der Anmeldung und vertauschtem Hauptbildschirm prüfen.
 - [ ] **Vorschau** (`niwoe-preview`, [vorschau.md](vorschau.md)): eigenes Programm für
