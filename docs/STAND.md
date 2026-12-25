@@ -97,8 +97,8 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
 - [ ] **Vorschau** (`niwoe-preview`, [vorschau.md](vorschau.md)): eigenes Programm für
   Dokumente. Entwurf und `poppler`, `bubblewrap`, `pulldown-cmark` als neue
   Abhängigkeiten vom Nutzer angenommen (25.12.2026):
-  - [x] 1. Text, Quelltext, Markdown; löst FeatherPad als Vorgabe ab. Gebaut, nicht
-    veröffentlicht. In der Test-VM gesehen: Doppelklick im Dateimanager, tote Tasten
+  - [x] 1. Text, Quelltext, Markdown; löst FeatherPad als Vorgabe ab. Mit
+    0.23.0. In der Test-VM gesehen: Doppelklick im Dateimanager, tote Tasten
     und AltGr, Speichern in alter Kodierung (Windows-1252, CRLF), neuer Text mit
     „Speichern unter“, Rückfrage beim Schließen, Suche, Kopieren und Einfügen,
     Zurücknehmen, Änderung von außen, Verweis auf einen anderen Text, hell und
@@ -106,11 +106,11 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     bei eigenen und fremden Änderungen zugleich nur im Test.
   - Dabei gefunden: `xdg-open` öffnete Quelltext in Firefox, weil `file` andere
     Typnamen vergibt. Der Dateimanager startet das Programm jetzt selbst.
-  - [x] 2. PDF (25.12.2026): lesen, markieren, kopieren, suchen, vergrößern,
+  - [x] 2. PDF (mit 0.23.0): lesen, markieren, kopieren, suchen, vergrößern,
     drucken; Poppler läuft je Aufruf in einer Abschottung (`bwrap`).
-    In der Test-VM gesehen (hell): Doppelklick, 300 Seiten durchsuchen, Kopieren,
+    In der Test-VM gesehen, hell und dunkel: Doppelklick, 300 Seiten durchsuchen, Kopieren,
     Vergrößern, Druckdialog über dem Fenster, Datei neu geschrieben und gelöscht,
-    beschädigt, mit Passwort. Dunkel nur im Testbild. Nicht geprüft: echter
+    beschädigt, mit Passwort. **Nicht geprüft:** echter
     Drucker, echte Hardware.
   - [ ] 3. 3D, 4. Bildvorschau darin, Word und Excel als Ansicht; kleine
     Vorschau rechts im Dateimanager.
