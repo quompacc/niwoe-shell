@@ -268,7 +268,7 @@ impl NiwoeShell {
         );
         self.warm_workspace_icons();
         self.warm_task_icons();
-        self.launcher.icons_warmed = false;
+        self.reload_launcher_icons();
         niwoe_config::NiwoeConfig::save_theme(&name);
         crate::theme_export::export_theme(&self.theme, self.cursor());
         self.export_terminal();

@@ -57,7 +57,8 @@ impl NiwoeShell {
         self.launcher.icons_warmed = true;
     }
 
-    /// The icons are needed again (another output scale): now if the Hub is
+    /// The icons are needed again (another output scale or
+    /// theme): now if the Hub is
     /// open, else when it opens.
     pub(crate) fn reload_launcher_icons(&mut self) {
         self.launcher.icons_warmed = false;

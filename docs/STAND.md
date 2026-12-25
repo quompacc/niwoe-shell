@@ -83,8 +83,8 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
     „Kopieren nach …“ (nur der Dialog), Eigenschaften, Hintergrundbild, „Im Ordner
     zeigen“, Samba-Freigabe finden, anmelden und gemerktes Passwort, 1,6 GB darauf
     kopiert und verglichen, USB-Stick und LUKS-Stick, HEIC und Film als Vorschau.
-    **Nicht geprüft:** iPhone, Android und Kamera (nur gebaut), 7z und tar.gz
-    packen, Anzeige bei langem Kopieren, „Mit Server verbinden …“ von Anfang bis
+    7z (mit Passwort) und tar.gz packen, ausgepackt gleich.
+    **Nicht geprüft:** iPhone, Android und Kamera (nur gebaut), Anzeige bei langem Kopieren, „Mit Server verbinden …“ von Anfang bis
     Ende. Paket im Void-Container gebaut und geprüft (86 Prüfungen bestanden),
     Update von 0.11.2 in der VM gesehen. Auf dem Rechner des Nutzers nur die Netzsuche:
     NAS in 2,6 s gefunden.
@@ -96,6 +96,8 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
     zum Neustart der Shell nicht mehr (`LayerSlot::emptied`).
   - Nach dem Schließen über sein Symbol ging der nächste Klick ohne Mausbewegung
     verloren (`press_after_hub`).
+  - Nach einem Wechsel zwischen Hell und Dunkel zeigte der offene Hub Platzhalter
+    statt der Programmsymbole (`reload_launcher_icons`).
 - [ ] **Neue Videos:** Die alten zeigen den alten Stand. Neu dabei sein sollen
   Medienspieler, Musik, Bildvorschau und der Betrieb auf echter Hardware
   (Konzept: niwoe-os `VIDEOS.md`).
