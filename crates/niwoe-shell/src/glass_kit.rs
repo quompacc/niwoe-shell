@@ -85,6 +85,14 @@ pub(crate) fn outline(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: 
     paint_edge(pm, rect, radius, color, width);
 }
 
+/// A finished picture into the shell's shm order.
+pub(crate) fn copy_to_bgra(picture: &[u8], canvas: &mut [u8]) {
+    let from = picture.as_chunks::<4>().0.iter();
+    for (rgba, bgra) in from.zip(canvas.as_chunks_mut::<4>().0) {
+        bgra.copy_from_slice(&[rgba[2], rgba[1], rgba[0], rgba[3]]);
+    }
+}
+
 /// Text vertically centered in `rect`, starting at `x`.
 pub(crate) fn text_at(
     pm: &mut PixmapMut<'_>,

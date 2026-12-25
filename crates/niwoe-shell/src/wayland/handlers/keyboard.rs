@@ -209,7 +209,7 @@ impl NiwoeShell {
             return;
         }
 
-        if self.hub_key(qh, keysym) {
+        if self.welcome_key(qh, keysym) || self.hub_key(qh, keysym) {
             return;
         }
 

@@ -24,6 +24,7 @@ mod state;
 mod tick;
 mod time;
 mod types;
+mod welcome;
 mod window_picker;
 pub(crate) mod zoomed_layer;
 

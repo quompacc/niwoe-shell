@@ -7,6 +7,9 @@ impl NiwoeShell {
         let (width, height) = self.launcher_fitted_size();
         if self.control_center_visible() {
             niwoe_tokens::ControlCenter::DEFAULT.canvas_size(width, height)
+        } else if self.welcome_visible() {
+            let size = niwoe_tokens::Welcome::DEFAULT;
+            (size.width as u32, size.height as u32)
         } else if self.hub.central {
             (width, height)
         } else if crate::bar_place::compact() {
@@ -21,6 +24,11 @@ impl NiwoeShell {
     pub(crate) fn launcher_card_rect(&self) -> (i32, i32, u32, u32) {
         if self.control_center_visible() {
             crate::bar_place::settings_rect(
+                self.surfaces.launcher.width,
+                self.surfaces.launcher.height,
+            )
+        } else if self.welcome_visible() {
+            niwoe_tokens::Welcome::DEFAULT.rect(
                 self.surfaces.launcher.width,
                 self.surfaces.launcher.height,
             )
@@ -214,6 +222,13 @@ impl NiwoeShell {
                 self.settings.control_center_nav.widget_focus,
                 &self.theme,
                 &state_fn,
+            );
+        } else if let Some(welcome) = self.launcher.welcome {
+            crate::welcome_view::draw(
+                content,
+                (content_width, content_height),
+                welcome.hovered(),
+                &self.theme,
             );
         } else {
             let store_note = crate::store::hub_note(&self.settings.updates);

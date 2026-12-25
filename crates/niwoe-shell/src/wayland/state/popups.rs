@@ -5,6 +5,7 @@ impl NiwoeShell {
             self.launcher.due = false;
             if !self.launcher.state.open {
                 self.toggle_launcher();
+                self.ask_for_layout();
             }
         }
     }
@@ -51,6 +52,7 @@ impl NiwoeShell {
         self.settings.control_center_nav = Default::default();
         self.settings.preview_widget_state = None;
         self.launcher.settings_open = false;
+        self.launcher.welcome = None;
         self.store.open = false;
         self.invalidate_bars();
         self.launcher.hub_hovered = None;
@@ -71,6 +73,7 @@ impl NiwoeShell {
 
     pub(crate) fn toggle_launcher(&mut self) {
         self.launcher.window_picker = None;
+        self.launcher.welcome = None;
         let open_before = self.launcher.state.open;
         if !open_before && self.calendar.open {
             self.close_calendar_popup(CommitReason::Input);

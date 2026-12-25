@@ -6,6 +6,8 @@ use crate::launcher;
 pub(crate) struct LauncherUi {
     /// To open once the monitors are known, so it opens beside the bar.
     pub(crate) due: bool,
+    /// The very first login asks for the layout.
+    pub(crate) welcome: Option<crate::wayland::welcome::Welcome>,
     pub(crate) is_fullscreen: bool,
     pub(crate) visual_x: i32,
     pub(crate) visual_y: i32,

@@ -85,6 +85,7 @@ mod volume_osd;
 mod wake;
 mod wallpaper_render;
 mod wayland;
+mod welcome_view;
 mod widget_action;
 mod widget_traversal;
 mod wifi_password_modal;

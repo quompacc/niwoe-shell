@@ -1,3 +1,10 @@
+fn names_layout(raw: &str) -> bool {
+    toml::from_str::<toml::Table>(raw).map_or(true, |table| {
+        let general = table.get("general");
+        general.is_some_and(|general| general.get("layout").is_some())
+    })
+}
+
 impl NiwoeConfig {
     /// Write (or update) only the theme key in the config file without
     /// touching any other settings the user may have made.
@@ -161,6 +168,15 @@ impl NiwoeConfig {
         Self::rewrite_config("text_size", |raw| {
             set_general_key_in_toml(raw, "text_size", &percent.to_string())
         });
+    }
+
+    /// Whether a layout is in the user's config.toml at all. A file that
+    /// cannot be read counts as chosen: nothing is written over it.
+    pub fn layout_chosen() -> bool {
+        match fs::read_to_string(config_directory().join("config.toml")) {
+            Ok(raw) => names_layout(&raw),
+            Err(error) => error.kind() != std::io::ErrorKind::NotFound,
+        }
     }
 
     /// Write (or update) the `layout` key in the [general] section.
@@ -439,5 +455,19 @@ fn theme_wallpaper_name(theme: &str) -> String {
         "dark" => "NIWOE dunkel".to_string(),
         "light" => "NIWOE hell".to_string(),
         other => format!("NIWOE {other}"),
+    }
+}
+
+#[cfg(test)]
+mod layout_tests {
+    use super::names_layout;
+
+    #[test]
+    fn the_installer_file_has_no_layout_until_one_is_chosen() {
+        assert!(!names_layout("[general]\ntheme = \"dark\"\n"));
+        assert!(!names_layout("[input]\nkeyboard_layout = \"de\"\n"));
+        assert!(names_layout("[general]\nlayout = \"floating\"\n"));
+        // Broken: leave it alone.
+        assert!(names_layout("[general"));
     }
 }

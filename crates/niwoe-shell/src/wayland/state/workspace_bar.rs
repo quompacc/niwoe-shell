@@ -143,10 +143,13 @@ impl NiwoeShell {
         }
     }
 
-    /// Give the taskbar its workspaces the first time it could show them.
+    /// Give the taskbar its workspaces the first time it could show them,
+    /// but not while the layouts are only being tried out.
     pub(crate) fn set_up_workspace_bar(&mut self) {
+        let trying = self.launcher.state.open && self.launcher.welcome.is_some();
         let settings = &mut self.workspace_settings;
         if !crate::bar_place::compact()
+            || trying
             || settings.bar.shows.is_some()
             || self.launcher.state.apps.is_empty()
         {

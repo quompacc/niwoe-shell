@@ -86,7 +86,6 @@ All results in the store	Alle Treffer im Store
 All settings ›	Alle Einstellungen ›
 All windows · {count}	Alle Fenster · {count}
 Also in Void	Auch in Void
-Start here	Starten hier
 Always use for {files}	Immer für {files} verwenden
 America	Amerika
 And {count} more.	Und {count} weitere.
@@ -146,6 +145,7 @@ Background	Hintergrund
 Backspace	Rücktaste
 Backup	Datensicherung
 Backups: {count}, the oldest: {time}	Stände: {count}, der älteste: {time}
+Bar at the top, room around the windows	Leiste oben, Luft um die Fenster
 Base of the apps from Flathub	Grundlage der Programme aus Flathub
 Before an update	Vor einem Update
 Before installing an app	Vor der Installation eines Programms
@@ -159,6 +159,7 @@ Black and white with clear outlines, without see-through glass.	Schwarz und Wei�
 Bluetooth	Bluetooth
 Bluetooth is off	Bluetooth ist aus
 Bluetooth unavailable	Bluetooth nicht verfügbar
+Both can do the same. A click changes it at once.	Beide können dasselbe. Ein Klick stellt sofort um.
 Brighter	Heller
 Bring here	Holen
 Bring window into the column	Fenster in die Spalte holen
@@ -368,6 +369,8 @@ FILES · {count}	DATEIEN · {count}
 FOLDERS	ORDNER
 FREE	FREI
 FROM THE STORE · SIGNED	AUS DEM STORE · SIGNIERT
+Familiar from Windows	Vertraut von Windows
+Familiar from the Mac	Vertraut vom Mac
 Fast	Schnell
 Feb	Feb.
 February	Februar
@@ -453,6 +456,7 @@ How it is shown	Darstellung
 How large everything is on this display.	Wie groß alles auf diesem Bildschirm ist.
 How long backups stay	Aufbewahrung
 How often	Wie oft
+How should your desktop look?	Wie soll dein Desktop aussehen?
 Hub	Hub
 Hub and panel	Hub und Leiste
 IN USE	BELEGT
@@ -530,6 +534,7 @@ Left	Links
 Left mouse button	Linke Maustaste
 Left out	Ausgenommen
 Let window float	Fenster frei schweben lassen
+Let's go	Los geht's
 Level 5	Ebene 5
 License	Lizenz
 Light	Hell
@@ -1091,6 +1096,7 @@ Speed of repeating	Tempo der Wiederholung
 Standard	Standard
 Start	Starten
 Start app	App starten
+Start here	Starten hier
 Start in terminal	Im Terminal starten
 Start on a free workspace, which goes when it is empty.	Starten auf einer freien Fläche; leer verschwindet sie.
 Start on the workspace you are on.	Starten dort, wo du gerade bist.
@@ -1138,6 +1144,7 @@ Taken before every change to the apps, the last five are kept	Vor jeder Änderun
 Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
 Tap to click	Tippen zum Klicken
+Taskbar at the bottom, windows close together	Taskleiste unten, Fenster dicht an dicht
 Terminal	Terminal
 Test microphone	Mikrofon testen
 Test page	Testseite
@@ -1405,6 +1412,7 @@ Wrong password. Please try again.	Falsches Passwort. Bitte noch einmal.
 XDG_RUNTIME_DIR is not set	XDG_RUNTIME_DIR ist nicht gesetzt
 Yesterday	Gestern
 Yesterday at {time}	Gestern um {time}
+You can change this at any time: Settings, page “Desktop”.	Jederzeit änderbar: Einstellungen, Seite „Schreibtisch“.
 You can go back again once the task is finished.	Zurückkehren geht wieder, wenn der Vorgang fertig ist.
 You may	Du darfst
 YouTube does not answer	YouTube antwortet nicht

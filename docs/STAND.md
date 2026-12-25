@@ -98,6 +98,13 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     verloren (`press_after_hub`).
   - Nach einem Wechsel zwischen Hell und Dunkel zeigte der offene Hub Platzhalter
     statt der Programmsymbole (`reload_launcher_icons`).
+- **Frage nach dem Aufbau bei der allerersten Anmeldung** (Nutzer, 25.12.2026, für
+  Umsteiger von Windows und Mac): Karte „Wie soll dein Desktop aussehen?“ mit
+  „Schwebend“ und „Kompakt“, stellt sofort um (`welcome_view.rs`,
+  `wayland/welcome.rs`, DESIGN.md). Gebaut, 1712 Tests; in der Test-VM gesehen: hell,
+  dunkel, Maus, Tasten, zweite Anmeldung fragt nicht mehr. Auf echter Hardware nicht
+  geprüft, noch nicht veröffentlicht. Wer nie einen Aufbau gewählt hat, wird nach dem
+  Update einmal gefragt.
 - [x] **Geöffnete Dateien bleiben auf der Arbeitsfläche, auf der man ist** (vom Nutzer
   gemeldet, 25.12.2026; in der Test-VM nachgestellt und behoben gesehen, mit
   0.21.1): Ein Film aus dem Dateimanager ging unsichtbar auf „Medien“ auf, weil

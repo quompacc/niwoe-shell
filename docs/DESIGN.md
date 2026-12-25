@@ -272,6 +272,18 @@ die Glas-Regel gilt aber nur für kitty.
   „Aktualisierungen“), sonst nichts; keine Zahl. Ein Klick öffnet die Seite, ein
   zweiter schließt sie.
 
+## Frage nach dem Aufbau (allererste Anmeldung)
+
+- Statt des Hubs erscheint einmal eine Karte in der Bildschirmmitte: „Schwebend“
+  (vertraut vom Mac) oder „Kompakt“ (vertraut von Windows), je mit kleiner
+  Zeichnung. Maße: `niwoe-tokens::Welcome`. NIWOE richtet sich an Umsteiger
+  (Nutzer, 25.12.2026).
+- Ein Klick oder ←/→ stellt den Schreibtisch dahinter sofort um, die Karte bleibt
+  stehen. „Los geht's“, Enter oder Esc führen zum Hub.
+- Gefragt wird, solange in der `config.toml` des Benutzers kein `layout` steht.
+  Einmal gezeigt gilt als beantwortet. Die Arbeitsflächen von „Kompakt“ entstehen
+  erst danach, nicht beim Ausprobieren. In der Live-Sitzung erscheint sie nicht.
+
 ## Aufbau „Kompakt“
 
 Wahl auf der Seite „Aufbau“ neben dem Standard „Schwebend“. Der Platz gehört

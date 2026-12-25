@@ -66,6 +66,9 @@ macro_rules! handle_launcher_pointer {
             ) {
                 continue;
             }
+            if $shell.welcome_pointer($qh, &$event.kind, local_pos) {
+                continue;
+            }
             if $shell.hub_pointer($qh, &$event.kind, local_pos, content_width, content_height) {
                 continue;
             }

@@ -12,6 +12,7 @@ impl NiwoeShell {
             && !self.launcher.settings_open
             && !self.store.open
             && self.launcher.window_picker.is_none()
+            && self.launcher.welcome.is_none()
     }
 
     /// Open the search in the middle of the screen, or close it.

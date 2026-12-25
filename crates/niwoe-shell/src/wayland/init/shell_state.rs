@@ -65,6 +65,7 @@ NiwoeShell {
         launcher: super::shell::LauncherUi {
             pace: Default::default(),
             due: false,
+            welcome: None,
             is_fullscreen: false,
             visual_x: 8,
             visual_y: 0,

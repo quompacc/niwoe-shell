@@ -277,15 +277,7 @@ pub(crate) fn draw_hub(
     } else {
         draw_rest(&mut pm, &l, input, &ink);
     }
-    for (rgba, bgra) in image
-        .data()
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .zip(canvas.as_chunks_mut::<4>().0)
-    {
-        bgra.copy_from_slice(&[rgba[2], rgba[1], rgba[0], rgba[3]]);
-    }
+    crate::glass_kit::copy_to_bgra(image.data(), canvas);
 }
 
 fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, ink: &Ink) {
