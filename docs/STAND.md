@@ -11,8 +11,7 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
 - [x] **Displays:** Ein Hauptbildschirm trägt die einzige Leiste und die
   Arbeitsflächen. Der andere erweitert (Vorgabe) oder spiegelt; Schalter auf der
   Seite „Anzeige“, `displays = "extend" | "mirror"` unter `[general]`.
-  Gebaut auf dem Zweig `displays`, **noch nicht veröffentlicht und nicht auf
-  echter Hardware geprüft**.
+  Mit 0.20.0, **auf echter Hardware noch nicht geprüft**.
 
   *Erweitern* (`wayland/band.rs`): niri 26.04 hat je Bildschirm ein eigenes Band.
   Jede Arbeitsfläche hat deshalb auf dem nächsten Bildschirm immer ein Gegenstück
@@ -45,8 +44,7 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
   Test), Ziehen mit der Maus, Hochkant. Ein dritter Bildschirm spiegelt mit, beim
   Erweitern gehört er aber nicht zum Band und fehlt in der Leiste. `niri msg output …
   off` hält nicht, weil die Shell danach die Konfiguration neu schreibt.
-- [x] **Bildschirmfoto auf jedem Bildschirm** (Zweig `displays`, noch nicht
-  veröffentlicht): Beim Bereich blieb das Werkzeug auf dem Bildschirm, auf dem es
+- [x] **Bildschirmfoto auf jedem Bildschirm** (mit 0.20.0): Beim Bereich blieb das Werkzeug auf dem Bildschirm, auf dem es
   aufging; der andere war nur abgedunkelt und wurde erst nach einem Klick benutzbar,
   ohne dass etwas darauf hinwies (Protokoll des Nutzers: kein Wechsel zu DP-3).
   Jetzt gehen Leiste und Auswahl mit dem Zeiger mit. Ein selbst gezogener Bereich
