@@ -34,32 +34,60 @@ impl Start {
     }
 }
 
+/// Each file with the default program for its type, found as "Öffnen mit"
+/// finds it. `xdg-open` asks `file`, which has other names for source code
+/// and none for an empty text; it is left with what has no program here.
 fn files(paths: &[PathBuf], token: Option<&str>) {
+    let dirs = niwoe_mime::XdgDirs::from_env().with_desktop("niwoe");
+    let db = niwoe_mime::MimeDb::load(&dirs);
+    let index = niwoe_mime::DesktopIndex::load(&dirs);
+    let assoc = niwoe_mime::Associations::load(&dirs);
     for path in paths.iter().take(MOST) {
+        let mime = db.type_of_path(path);
+        let found = assoc.default_with_parents(&mime, &db, &index);
+        let one = std::slice::from_ref(path);
+        if found.is_some_and(|(id, _)| start(&index, &id, one, token)) {
+            continue;
+        }
         let mut command = Command::new("xdg-open");
         command.arg(path);
         detached(command, token);
     }
 }
 
-/// The entry's `Exec` with the files in the place it names. One that takes
-/// a single file is started once for each.
 fn with(id: &str, paths: &[PathBuf], token: Option<&str>) {
     let dirs = niwoe_mime::XdgDirs::from_env().with_desktop("niwoe");
     let index = niwoe_mime::DesktopIndex::load(&dirs);
     let id = format!("{}.desktop", id.strip_suffix(".desktop").unwrap_or(id));
-    let Some(app) = index.get(&id) else {
-        return tracing::warn!(id, "program not found");
+    start(&index, &id, paths, token);
+}
+
+/// The entry's `Exec` with the files in the place it names. One that takes
+/// a single file is started once for each. False: it cannot be started.
+fn start(
+    index: &niwoe_mime::DesktopIndex,
+    id: &str,
+    paths: &[PathBuf],
+    token: Option<&str>,
+) -> bool {
+    let Some(app) = index.get(id) else {
+        tracing::warn!(id, "program not found");
+        return false;
     };
     let raw = std::fs::read_to_string(&app.path).unwrap_or_default();
     let entry = DesktopEntry::parse(&raw);
     let args = match entry.exec(app.path.to_str()) {
         Ok(args) => args,
-        Err(e) => return tracing::warn!(id, "program not started: {e}"),
+        Err(e) => {
+            tracing::warn!(id, "program not started: {e}");
+            return false;
+        }
     };
     for argv in commands(&args, paths) {
         let mut argv = argv.into_iter();
-        let Some(program) = argv.next() else { return };
+        let Some(program) = argv.next() else {
+            return false;
+        };
         let mut command = match entry.is_true("Terminal") {
             true => {
                 let mut command = Command::new(terminal_program());
@@ -74,6 +102,7 @@ fn with(id: &str, paths: &[PathBuf], token: Option<&str>) {
         }
         detached(command, token);
     }
+    true
 }
 
 /// The argument vectors that open `paths`.
