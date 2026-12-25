@@ -79,6 +79,18 @@ fn pages_lie_beneath_each_other_and_narrow_ones_in_the_middle() {
 }
 
 #[test]
+fn one_wide_page_does_not_make_the_others_small() {
+    let mut app = pdf();
+    let mut sizes = vec![(600.0, 850.0); 3];
+    sizes.push((1200.0, 600.0));
+    app.opened(Ok(Opened { sizes, stamp: None }));
+    let sheets = app.sheets.as_ref().unwrap();
+    assert_eq!(sheets.area(0).w, 600.0);
+    assert_eq!((sheets.area(3).w, sheets.area(3).h), (600.0, 300.0));
+    assert_eq!(sheets.reach(), 0.0);
+}
+
+#[test]
 fn a_selection_is_copied_with_its_lines_and_offered() {
     let mut app = pdf();
     // From within "zwei" to the end of "60" in the next line.

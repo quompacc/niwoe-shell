@@ -29,8 +29,9 @@ pub struct Sheets {
     tops: Vec<f32>,
     pub height: f32,
     width: f32,
-    /// Logical pixels to a point: as it fits, and what the user made of it.
-    fit: f32,
+    /// Logical pixels to a point of each page.
+    scales: Vec<f32>,
+    /// What the user made of it.
     pub zoom: f32,
     pub scroll: (f32, f32),
     pub plain: Vec<String>,
@@ -54,21 +55,30 @@ pub struct Wanted {
 }
 
 impl Sheets {
-    pub fn scale(&self) -> f32 {
-        self.fit * self.zoom
+    /// The width most pages have: it decides how large all are.
+    fn usual(&self) -> f32 {
+        let mut counts: HashMap<i32, usize> = HashMap::new();
+        for (w, _) in &self.sizes {
+            *counts.entry(w.round() as i32).or_default() += 1;
+        }
+        // Of several the narrowest.
+        let most = counts.into_iter().max_by_key(|(w, n)| (*n, -w));
+        most.map_or(1.0, |(w, _)| w.max(1) as f32)
     }
 
     fn lay(&mut self, width: f32) {
-        let widest = self.sizes.iter().map(|s| s.0).fold(1.0, f32::max);
-        let before = self.scale();
+        let before = self.height;
         self.width = width;
-        self.fit = width.min(M.sheet_most as f32) / widest;
-        let scale = self.scale();
+        let (room, usual) = (width.min(M.sheet_most as f32), self.usual());
+        // A wider one is made to fit, a narrower one stays narrower.
+        let scale = |(w, _): &(f32, f32)| room / w.max(usual) * self.zoom;
+        self.scales = self.sizes.iter().map(scale).collect();
         let mut y = 0.0;
         self.tops = self
             .sizes
             .iter()
-            .map(|(_, h)| {
+            .zip(&self.scales)
+            .map(|((_, h), scale)| {
                 let top = y;
                 y = (y + h * scale).round() + M.sheet_gap as f32;
                 top
@@ -77,21 +87,22 @@ impl Sheets {
         self.height = y - M.sheet_gap as f32;
         // The same place stays at the top.
         if before > 0.0 {
-            self.scroll.1 = (self.scroll.1 * scale / before).round();
+            self.scroll.1 = (self.scroll.1 * self.height / before).round();
         }
         self.scroll.0 = self.scroll.0.clamp(0.0, self.reach());
     }
 
     /// How far one can scroll to the right.
     pub fn reach(&self) -> f32 {
-        let widest = self.sizes.iter().map(|s| s.0).fold(0.0, f32::max);
-        (widest * self.scale() - self.width).max(0.0).round()
+        let widths = self.sizes.iter().zip(&self.scales).map(|(s, by)| s.0 * by);
+        (widths.fold(0.0, f32::max) - self.width).max(0.0).round()
     }
 
     /// Where a page lies in the window.
     pub fn area(&self, page: usize) -> Rect {
         let (w, h) = self.sizes[page];
-        let (w, h) = ((w * self.scale()).round(), (h * self.scale()).round());
+        let scale = self.scales[page];
+        let (w, h) = ((w * scale).round(), (h * scale).round());
         let room = self.width + self.reach();
         let x = ((room - w) / 2.0).round() - self.scroll.0;
         Rect::new(x, self.tops[page] - self.scroll.1, w, h)
@@ -116,12 +127,12 @@ impl Sheets {
     fn dots(&self, page: usize, screen: f32) -> f32 {
         let (w, h) = self.sizes[page];
         let most = (MOST_PIXELS / (w * h).max(1.0)).sqrt();
-        (self.scale() * screen).min(most)
+        (self.scales[page] * screen).min(most)
     }
 
     /// Where a word stands in the window.
     fn on(&self, page: usize, w: &Word) -> Rect {
-        let (area, s) = (self.area(page), self.scale());
+        let (area, s) = (self.area(page), self.scales[page]);
         let (x, y) = (area.x + w.x * s, area.y + w.y * s);
         Rect::new(x, y, (w.right - w.x) * s, (w.low - w.y) * s)
     }
