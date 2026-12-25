@@ -19,6 +19,7 @@ use tiny_skia::Pixmap;
 
 use super::filter::{self, Filter};
 use super::places::{self, Place};
+use super::theme::Themes;
 use super::{format, Entry};
 
 #[path = "worker_apps.rs"]
@@ -177,6 +178,7 @@ struct State {
     icons: Option<(Arc<str>, IconCache)>,
     kinds: HashMap<String, Arc<str>>,
     mimes: HashMap<String, Arc<str>>,
+    themes: Themes,
 }
 
 impl State {
@@ -345,6 +347,7 @@ impl State {
             }
         };
         self.db();
+        self.read_themes();
         let sniff = names.len() <= SNIFF_LIMIT;
         let now = format::local(now_secs());
         let mut chunk = Vec::with_capacity(CHUNK.min(names.len()));
@@ -447,7 +450,9 @@ impl State {
         let mtime = std::os::unix::fs::MetadataExt::mtime(&meta);
         let kind = self.kind(&mime);
         let mime = self.interned(mime);
+        let theme = is_dir.then(|| self.themes.of(&path)).flatten();
         Some(Entry {
+            theme,
             hidden: text.starts_with('.'),
             date: format::date(format::local(mtime), now).into_boxed_str(),
             amount: if is_dir {
@@ -539,6 +544,13 @@ impl State {
         if let Err(e) = super::xbel::note(&file, &items, app) {
             tracing::warn!("recently used not noted: {e}");
         }
+    }
+
+    fn read_themes(&mut self) {
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let file = self.dirs().config_home.join("user-dirs.dirs");
+        let text = std::fs::read_to_string(file).unwrap_or_default();
+        self.themes = Themes::new(&home.unwrap_or_default(), &text);
     }
 
     fn places(&mut self) -> Vec<Place> {

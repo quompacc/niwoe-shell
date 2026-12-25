@@ -23,6 +23,7 @@ const CTRL: Mods = Mods { ctrl: true, ..NONE };
 pub fn entry(name: &str, mime: &str, size: u64, amount: &str, date: &str) -> Entry {
     let dir = mime == "inode/directory";
     Entry {
+        theme: None,
         name: name.into(),
         key: name.to_lowercase().into(),
         dir,

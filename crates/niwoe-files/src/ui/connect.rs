@@ -265,6 +265,7 @@ impl App {
 /// An entry of a list of the network.
 pub fn entry(name: &str, kind: &str, mime: &str, address: &Address) -> Entry {
     Entry {
+        theme: None,
         name: name.into(),
         key: name.to_lowercase().into(),
         dir: true,

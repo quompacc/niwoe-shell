@@ -170,7 +170,7 @@ impl Columns {
     pub fn new(width: f32) -> Columns {
         let pad = M.place_pad as f32;
         let gap = M.pad as f32 / 2.0;
-        let name = pad + M.icon as f32 + pad;
+        let name = pad + M.row_sign as f32 + pad;
         let size = width - pad;
         let sizes = size - M.size as f32;
         let date = sizes - gap - M.date as f32;

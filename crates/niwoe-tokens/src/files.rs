@@ -2,7 +2,7 @@
 //! Entwurf", 25.12.2026). Sizes in logical pixels; colours come from the
 //! palette and from [`crate::FileDialog`]'s fills on glass.
 
-use crate::{Radius, Spacing, Typography};
+use crate::{contrast_text, Color, Palette, Radius, Spacing, Typography};
 
 const S: Spacing = Spacing::DEFAULT;
 
@@ -41,6 +41,24 @@ pub struct Files {
     pub tile_gap: i32,
     pub tile_shape: f32,
     pub tile_symbol: u32,
+    /// A folder: its height on a tile (share of the picture's) and in the
+    /// list, width for a height of one, and in shares of its size the
+    /// corners, the tab, the step beside it, where the front begins, its
+    /// sign (more of it in a row). How much darker than the accent the
+    /// back is, and how much of the accent the sign takes on.
+    pub tile_folder: f32,
+    pub row_folder: i32,
+    /// What the list keeps for the signs before the names.
+    pub row_sign: i32,
+    pub folder_shape: f32,
+    pub folder_corner: f32,
+    pub folder_tab: f32,
+    pub folder_step: f32,
+    pub folder_front: f32,
+    pub folder_sign: f32,
+    pub folder_sign_row: f32,
+    pub folder_back: f32,
+    pub folder_ink: f32,
     /// The list: a row, the heads above, the columns at the right. The
     /// date goes when the name has less room than this.
     pub row: i32,
@@ -122,6 +140,18 @@ impl Files {
         tile_gap: S.sm,
         tile_shape: 2.0 / 3.0,
         tile_symbol: 44,
+        tile_folder: 0.84,
+        row_folder: 20,
+        row_sign: 26,
+        folder_shape: 1.26,
+        folder_corner: 0.09,
+        folder_tab: 0.36,
+        folder_step: 0.13,
+        folder_front: 0.25,
+        folder_sign: 0.62,
+        folder_sign_row: 0.9,
+        folder_back: 0.3,
+        folder_ink: 0.15,
         row: 36,
         list_head: 28,
         date: 130,
@@ -159,6 +189,19 @@ impl Files {
         double_click: 400,
         hold: 150,
     };
+}
+
+impl Files {
+    /// The back of a folder, behind its front in the accent.
+    pub fn folder_deep(p: Palette) -> Color {
+        let share = Self::DEFAULT.folder_back;
+        p.accent.lerp(Palette::TEXT_ON_LIGHT, share)
+    }
+
+    /// The sign on a folder's front: readable on every accent.
+    pub fn folder_ink(p: Palette) -> Color {
+        contrast_text(p.accent).lerp(p.accent, Self::DEFAULT.folder_ink)
+    }
 }
 
 #[cfg(test)]

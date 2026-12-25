@@ -66,7 +66,7 @@ impl Dialog {
         let pill = |name: &str| {
             measure(name, D.small_size)
                 + (2 * D.crumb_pad + 2 * D.row_gap) as f32
-                + D.crumb_icon as f32
+                + niwoe_folder::picture::width(niwoe_tokens::Files::DEFAULT.row_folder as f32)
                 + D.card_pad as f32
         };
         self.content = Content::build(self.mode, self.layout.card, &self.browser, note, pill);

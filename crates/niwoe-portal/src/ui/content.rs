@@ -315,6 +315,7 @@ mod tests {
         let mut b = Browser::new("/x".into(), filters, None);
         let g = b.start();
         let entry = |name: String, dir: bool| Entry {
+            theme: None,
             key: name.clone().into(),
             name: name.into(),
             dir,

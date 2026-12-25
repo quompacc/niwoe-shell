@@ -6,6 +6,7 @@ use crate::ui::dialog_keys::{Key, Mods};
 
 pub(crate) fn entry(name: &str, dir: bool, size: u64, filters: u64) -> Entry {
     Entry {
+        theme: None,
         name: name.into(),
         key: name.to_lowercase().into(),
         dir,

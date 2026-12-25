@@ -2,6 +2,7 @@ use super::*;
 
 fn entry(name: &str, dir: bool, size: u64, mtime: i64, filters: u64) -> Entry {
     Entry {
+        theme: None,
         name: name.into(),
         key: name.to_lowercase().into(),
         dir,

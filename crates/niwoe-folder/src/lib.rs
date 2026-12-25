@@ -15,12 +15,14 @@ pub mod install;
 pub mod md5;
 pub mod name;
 pub mod outside;
+pub mod picture;
 pub mod places;
 pub mod preview;
 pub mod previewer;
 pub mod recent;
 pub mod search;
 pub mod shares;
+pub mod theme;
 pub mod thumb;
 pub mod trash;
 pub use niwoe_mime::uri;
@@ -57,6 +59,8 @@ pub struct Entry {
     /// in German ("PDF-Dokument").
     pub mime: Arc<str>,
     pub kind: Arc<str>,
+    /// One of the user's own folders: what it is for.
+    pub theme: Option<theme::Theme>,
     /// Starts with a dot.
     pub hidden: bool,
     /// Bit `i`: the app's filter `i` lets it through.

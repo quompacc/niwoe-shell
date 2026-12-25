@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text};
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, FileDialog};
+use niwoe_tokens::{Color, FileDialog, Files};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
@@ -19,6 +19,7 @@ use super::render::Frame;
 use super::render_preview;
 use super::render_search;
 use crate::files::browser::Sort;
+use crate::files::picture::{self, folder};
 use crate::files::Entry;
 
 const D: FileDialog = FileDialog::DEFAULT;
@@ -197,8 +198,15 @@ fn row(
     }
     let slot = D.icon_slot as f32;
     let icon_r = Rect::new(r.x + cols.icon_x, r.middle() - slot / 2.0, slot, slot);
-    let icon = f.icons.get(&e.mime, D.list_icon);
-    paint::icon_or(out, icon, fallback(e), p.text_dim, icon_r, D.list_icon);
+    if e.dir {
+        let high = Files::DEFAULT.row_folder as f32;
+        let x = icon_r.x + (slot - picture::width(high)) / 2.0;
+        folder(out, p, e.theme, high, x, r.middle());
+    } else {
+        let icon = f.icons.get(&e.mime, D.list_icon);
+        let ink = p.text_dim;
+        paint::icon_or(out, icon, fallback(e), ink, icon_r, D.list_icon);
+    }
     // Saving: files are there to lend a name, so they step back.
     let lend = e.hidden || (d.purpose == Purpose::Save && !e.dir);
     let ink = if lend { p.text_dim } else { p.text };
@@ -237,15 +245,9 @@ fn pill(
         paint::focus_ring(out, p, r, r.h / 2.0);
     }
     let x = r.x + D.crumb_pad as f32 + D.row_gap as f32;
-    symbol(
-        out,
-        Symbol::Folder,
-        p.accent,
-        D.crumb_icon + 2,
-        x,
-        r.middle(),
-    );
-    let tx = x + (D.crumb_icon + 2) as f32 + D.card_pad as f32;
+    let high = Files::DEFAULT.row_folder as f32;
+    folder(out, p, e.theme, high, x, r.middle());
+    let tx = x + picture::width(high) + D.card_pad as f32;
     let room = r.right() - tx - D.crumb_pad as f32;
     let name = names.fit(d.browser.generation, &e.name, room, D.small_size);
     text(out, name, D.small_size, tx, top_in(r, D.small_size), p.text);
@@ -326,15 +328,22 @@ pub fn facts(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
                 D.thumb_height as f32 + D.grid_pad as f32 * 2.0,
             );
             round_fill(out, thumb, D.card_radius as f32 - 2.0, FileDialog::fill(p));
-            let icon = t
-                .facts_mime
-                .as_ref()
-                .and_then(|(mime, _)| frame.icons.get(mime, D.grid_icon));
-            let symbol_of = match &t.facts_mime {
-                Some((_, false)) => Symbol::Document,
-                _ => Symbol::Folder,
-            };
-            paint::icon_or(out, icon, symbol_of, p.text_dim, thumb, D.grid_icon);
+            let folder_there = dialog.browser.focused().filter(|e| e.dir);
+            if let (Some((_, true)), Some(e)) = (&t.facts_mime, folder_there) {
+                let high = D.grid_icon as f32;
+                let x = thumb.x + (thumb.w - picture::width(high)) / 2.0;
+                folder(out, p, e.theme, high, x, thumb.middle());
+            } else {
+                let icon = t
+                    .facts_mime
+                    .as_ref()
+                    .and_then(|(mime, _)| frame.icons.get(mime, D.grid_icon));
+                let symbol_of = match &t.facts_mime {
+                    Some((_, false)) => Symbol::Document,
+                    _ => Symbol::Folder,
+                };
+                paint::icon_or(out, icon, symbol_of, p.text_dim, thumb, D.grid_icon);
+            }
             thumb
         }
     };

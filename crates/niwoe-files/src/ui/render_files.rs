@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use niwoe_folder::browser::Sort;
 use niwoe_folder::held::key;
+use niwoe_folder::picture::{self, folder};
 use niwoe_folder::preview::Preview;
 use niwoe_folder::Entry;
 use niwoe_i18n::t;
@@ -179,15 +180,16 @@ fn ink_of(app: &App, e: &Entry, p: Palette) -> Color {
 
 fn row(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
     let c = Columns::new(app.layout.heads.w);
-    let (sign, color) = sign(e, p);
-    symbol(
-        out,
-        sign,
-        color,
-        M.icon,
-        r.x + M.place_pad as f32,
-        r.middle(),
-    );
+    let left = r.x + M.place_pad as f32;
+    if is_folder(e) {
+        let high = M.row_folder as f32;
+        let x = left + (M.row_sign as f32 - picture::width(high)) / 2.0;
+        folder(out, p, e.theme, high, x, r.middle());
+    } else {
+        let (sign, color) = sign(e, p);
+        let x = left + (M.row_sign - M.icon as i32) as f32 / 2.0;
+        symbol(out, sign, color, M.icon, x, r.middle());
+    }
     let (x, top) = (r.x + c.name, top_in(r, M.text));
     text_fit(out, &e.name, M.text, x, top, c.name_w, ink_of(app, e, p));
     if !e.place.is_empty() {
@@ -221,6 +223,7 @@ fn tile(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
     let picture = app.previews.image(key(&app.browser.dir, e), px);
     match picture {
         Some(image) => cover(out, p, image, frame),
+        None if is_folder(e) => large(out, p, e, frame),
         None => {
             round_fill(out, frame, M.radius as f32, FileDialog::fill(p));
             let (sign, color) = sign(e, p);
@@ -238,6 +241,18 @@ fn tile(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
     };
     let top = top + line_height(M.text);
     text_fit(out, below, M.small, frame.x, top, w, p.text_dim);
+}
+
+/// A folder of the disk, not a computer or share in the network.
+fn is_folder(e: &Entry) -> bool {
+    e.dir && !e.mime.starts_with("x-niwoe/")
+}
+
+/// A folder in place of a picture.
+fn large(out: &mut PixmapMut, p: Palette, e: &Entry, r: Rect) {
+    let high = (r.h * M.tile_folder).round();
+    let x = r.x + (r.w - picture::width(high)) / 2.0;
+    folder(out, p, e.theme, high, x, r.middle());
 }
 
 /// A picture filling `r`, its middle kept. Small ones and those of a very
@@ -297,6 +312,13 @@ pub fn details(out: &mut PixmapMut, app: &App, p: Palette) {
                 let y = frame.y + i as f32 * line;
                 text_fit(out, s, M.small, frame.x, y, frame.w, p.text_dim);
             }
+        }
+        _ if one.is_some_and(is_folder) => {
+            let high = frame.w * M.tile_shape * M.tile_folder;
+            let high = high.min(frame.h);
+            let x = frame.x + (frame.w - picture::width(high)) / 2.0;
+            let theme = one.and_then(|e| e.theme);
+            folder(out, p, theme, high, x, frame.middle());
         }
         _ => {
             let (sign, color) = one.map_or((Symbol::Folder, p.text_dim), |e| sign(e, p));

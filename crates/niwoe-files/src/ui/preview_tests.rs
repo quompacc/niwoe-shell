@@ -66,6 +66,38 @@ fn with_photos(app: &mut App) {
     app.describe();
 }
 
+/// The home folder with the user's own folders.
+fn folders(a: &mut App) {
+    use niwoe_folder::theme::Theme;
+    let all = [
+        ("Bilder", Some(Theme::Pictures)),
+        ("Dokumente", Some(Theme::Documents)),
+        ("Downloads", Some(Theme::Downloads)),
+        ("Garten", None),
+        ("Musik", Some(Theme::Music)),
+        ("Öffentlich", Some(Theme::Public)),
+        ("Projekte", Some(Theme::Projects)),
+        ("Schreibtisch", Some(Theme::Desktop)),
+        ("Videos", Some(Theme::Videos)),
+        ("Vorlagen", Some(Theme::Templates)),
+    ];
+    let entries = all.map(|(name, theme)| niwoe_folder::Entry {
+        theme,
+        ..super::app_tests::entry(name, "inode/directory", 0, "12 Objekte", "21.12.2026")
+    });
+    let mut entries = entries.to_vec();
+    let text = "text/plain";
+    entries.push(super::app_tests::entry(
+        "Notizen.txt",
+        text,
+        2,
+        "2 kB",
+        "01.09.2026",
+    ));
+    let g = a.browser.start();
+    a.browser.receive(g, entries, true, None);
+}
+
 #[test]
 fn preview_dark() {
     preview("dark", 0);
@@ -92,8 +124,16 @@ fn preview(theme: &str, first: usize) {
     let m = Files::DEFAULT;
     let mut scratch = Scratch::default();
     type Setup = fn(&mut App);
-    let pages: [(&str, Setup); 17] = [
+    let pages: [(&str, Setup); 19] = [
         ("ruhe", |_| {}),
+        ("ordner", folders),
+        ("ordnerliste", |a| {
+            folders(a);
+            a.settings.list = true;
+            a.settings.details = true;
+            a.arrange();
+            a.browser.click(5, false, false);
+        }),
         ("menue", |a| {
             a.moved(700.0, 700.0);
             a.menu = Some(Menu::new(&a.layout, &a.settings, true, true));

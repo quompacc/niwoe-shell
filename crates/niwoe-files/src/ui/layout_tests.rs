@@ -67,7 +67,8 @@ fn a_frame_touches_the_items_under_it() {
 #[test]
 fn a_narrow_list_gives_up_the_date_first() {
     assert!(Columns::new(900.0).date.is_some());
-    let narrow = Columns::new(300.0);
+    // What the smallest window leaves for it.
+    let narrow = Columns::new((M.min_width - M.side - 2 * M.pad) as f32);
     assert!(narrow.date.is_none() && narrow.name_w > 150.0);
 }
 
