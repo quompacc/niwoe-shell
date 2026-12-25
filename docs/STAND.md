@@ -5,8 +5,8 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Wünsche vom 25.12.2026: Displays, Dateimanager, Videos
 
-Reihenfolge des Nutzers: erst Displays, dann neue Videos. **Nichts davon ist
-gebaut; der Entwurf für die Displays ist noch nicht freigegeben.**
+Reihenfolge des Nutzers: Displays, Dateimanager, dann Videos. **Nichts davon ist
+gebaut; für die Displays ist ein Versuch in der Test-VM freigegeben.**
 
 - [ ] **Displays:** Ein Hauptbildschirm mit der einzigen Leiste, der andere
   spiegelt oder erweitert. Beim Erweitern soll sich das Fensterband vom linken
