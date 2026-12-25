@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Preview
+Name[de]=Vorschau
+GenericName=Text Editor
+GenericName[de]=Texteditor
+Comment=Look at and edit texts and Markdown
+Comment[de]=Texte und Markdown ansehen und bearbeiten
+Exec=niwoe-preview %F
+Icon=text-editor
+Terminal=false
+StartupNotify=false
+Categories=Utility;TextEditor;Viewer;
+MimeType=text/plain;text/markdown;text/x-readme;text/x-log;text/css;text/csv;text/javascript;text/rust;text/x-c++hdr;text/x-c++src;text/x-chdr;text/x-cmake;text/x-common-lisp;text/x-copying;text/x-credits;text/x-changelog;text/x-csharp;text/x-csrc;text/x-go;text/x-java;text/x-lua;text/x-makefile;text/x-patch;text/x-python;text/x-python3;text/x-scss;text/x-verilog;text/x.gcode;application/json;application/json5;application/sql;application/toml;application/xml;application/yaml;application/x-perl;application/x-php;application/x-ruby;application/x-shellscript;application/x-yaml;application/x-zerosize;inode/x-empty;application/javascript;text/x-c;text/x-c++;text/x-diff;text/x-perl;text/x-php;text/x-ruby;text/x-script.python;text/x-shellscript;text/xml;
+Keywords=Text;Editor;Markdown;Code;Notes;
+Keywords[de]=Text;Editor;Markdown;Quelltext;Notizen;
+StartupWMClass=org.niwoe.Preview

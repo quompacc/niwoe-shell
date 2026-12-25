@@ -201,10 +201,14 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
 /// The image viewer and the player: the picture is the window. It opens free
 /// at the size it asks for, in the middle, with nothing drawn around it but its shadow.
 /// Here and not in config.kdl, because the rules above would win over it.
+/// The preview opens the same way but keeps the edge of floating windows:
+/// a dark page over a dark window would have none.
 const PICTURE_WINDOWS: &str = "\n// The image viewer and the player: the picture is the window.\n\
      window-rule {\n    match app-id=r#\"^org\\.niwoe\\.(Viewer|Player)$\"#\n    open-floating true\n    \
      default-column-width {}\n    default-window-height {}\n    \
-     focus-ring {\n        off\n    }\n    border {\n        off\n    }\n}\n";
+     focus-ring {\n        off\n    }\n    border {\n        off\n    }\n}\n\
+     window-rule {\n    match app-id=r#\"^org\\.niwoe\\.Preview$\"#\n    open-floating true\n    \
+     default-column-width {}\n    default-window-height {}\n}\n";
 
 /// niri's `shadow` block for one elevation; inactive windows cast
 /// `Elevation::WINDOW_INACTIVE` of the opacity. Only outside the window.

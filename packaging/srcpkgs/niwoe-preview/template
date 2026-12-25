@@ -1,0 +1,32 @@
+# Template file for 'niwoe-preview'
+#
+# "Vorschau" (crates/niwoe-preview): shows and edits texts and Markdown.
+# Same source and version as niwoe-shell; built by packaging/build.sh like
+# the other templates.
+pkgname=niwoe-preview
+version=0.22.1
+revision=1
+build_style=cargo
+make_build_args="-p niwoe-preview"
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
+# The fixed-width face for source code; xdg-utils opens links.
+depends="dejavu-fonts-ttf desktop-file-utils xdg-utils"
+short_desc="NIWOE preview: texts and Markdown, shown and edited"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}.tar.gz"
+# Set with xgensum once the release tag exists; build.sh builds from the
+# git tree and does not use distfiles.
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+
+do_install() {
+	local _licenses
+	_licenses=$(mktemp)
+	sh packaging/licenses.sh "$_licenses" niwoe-preview
+	vlicense "$_licenses" THIRD-PARTY.txt
+	vlicense LICENSE
+	vbin target/${RUST_TARGET}/release/niwoe-preview
+	vinstall system/preview/org.niwoe.Preview.desktop 644 usr/share/applications
+}

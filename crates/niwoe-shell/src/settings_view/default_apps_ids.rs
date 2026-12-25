@@ -1,4 +1,4 @@
-const DEFAULT_APP_TYPE_MAX: usize = 64;
+const DEFAULT_APP_TYPE_MAX: usize = 128;
 
 /// Stable `'static` ids `prefix` + index, leaked once per table.
 fn default_apps_id(

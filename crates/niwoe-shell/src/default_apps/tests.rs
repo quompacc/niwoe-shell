@@ -82,7 +82,7 @@ fn the_session_presets_cover_every_category_but_archives() {
     let expected = |category| match category {
         DefaultAppCategory::WebBrowser | DefaultAppCategory::Email => Some("firefox.desktop"),
         DefaultAppCategory::FileManager => Some("org.niwoe.Files.desktop"),
-        DefaultAppCategory::TextEditor => Some("featherpad.desktop"),
+        DefaultAppCategory::TextEditor => Some("org.niwoe.Preview.desktop"),
         DefaultAppCategory::ImageViewer => Some("org.niwoe.Viewer.desktop"),
         DefaultAppCategory::VideoPlayer | DefaultAppCategory::AudioPlayer => {
             Some("org.niwoe.Player.desktop")

@@ -6,8 +6,8 @@
 # zurücksetzen" removes the user's entries for these types again.
 #
 # Placeholders until decided (docs/STAND.md, file dialog plan section 4):
-# Firefox for mailto (no mail program in the package selection),
-# FeatherPad for text. Archives stay empty: the page offers the store.
+# Firefox for mailto (no mail program in the package selection). Archives
+# stay empty: the page offers the store.
 [Default Applications]
 x-scheme-handler/http=firefox.desktop;
 x-scheme-handler/https=firefox.desktop;
@@ -17,10 +17,49 @@ text/html=firefox.desktop;
 application/xhtml+xml=firefox.desktop;
 x-scheme-handler/mailto=firefox.desktop;
 inode/directory=org.niwoe.Files.desktop;
-text/plain=featherpad.desktop;
-text/markdown=featherpad.desktop;
-text/x-readme=featherpad.desktop;
-text/x-log=featherpad.desktop;
+text/plain=org.niwoe.Preview.desktop;
+text/markdown=org.niwoe.Preview.desktop;
+text/x-readme=org.niwoe.Preview.desktop;
+text/x-log=org.niwoe.Preview.desktop;
+text/css=org.niwoe.Preview.desktop;
+text/csv=org.niwoe.Preview.desktop;
+text/javascript=org.niwoe.Preview.desktop;
+text/rust=org.niwoe.Preview.desktop;
+text/x-c++hdr=org.niwoe.Preview.desktop;
+text/x-c++src=org.niwoe.Preview.desktop;
+text/x-chdr=org.niwoe.Preview.desktop;
+text/x-cmake=org.niwoe.Preview.desktop;
+text/x-csharp=org.niwoe.Preview.desktop;
+text/x-csrc=org.niwoe.Preview.desktop;
+text/x-go=org.niwoe.Preview.desktop;
+text/x-java=org.niwoe.Preview.desktop;
+text/x-lua=org.niwoe.Preview.desktop;
+text/x-makefile=org.niwoe.Preview.desktop;
+text/x-patch=org.niwoe.Preview.desktop;
+text/x-python=org.niwoe.Preview.desktop;
+text/x-python3=org.niwoe.Preview.desktop;
+text/x.gcode=org.niwoe.Preview.desktop;
+application/json=org.niwoe.Preview.desktop;
+application/sql=org.niwoe.Preview.desktop;
+application/toml=org.niwoe.Preview.desktop;
+application/xml=org.niwoe.Preview.desktop;
+application/yaml=org.niwoe.Preview.desktop;
+application/x-perl=org.niwoe.Preview.desktop;
+application/x-php=org.niwoe.Preview.desktop;
+application/x-ruby=org.niwoe.Preview.desktop;
+application/x-shellscript=org.niwoe.Preview.desktop;
+application/x-zerosize=org.niwoe.Preview.desktop;
+inode/x-empty=org.niwoe.Preview.desktop;
+application/javascript=org.niwoe.Preview.desktop;
+text/x-c=org.niwoe.Preview.desktop;
+text/x-c++=org.niwoe.Preview.desktop;
+text/x-diff=org.niwoe.Preview.desktop;
+text/x-perl=org.niwoe.Preview.desktop;
+text/x-php=org.niwoe.Preview.desktop;
+text/x-ruby=org.niwoe.Preview.desktop;
+text/x-script.python=org.niwoe.Preview.desktop;
+text/x-shellscript=org.niwoe.Preview.desktop;
+text/xml=org.niwoe.Preview.desktop;
 image/jpeg=org.niwoe.Viewer.desktop;
 image/png=org.niwoe.Viewer.desktop;
 image/gif=org.niwoe.Viewer.desktop;

@@ -22,7 +22,7 @@ serve() {
     sleep 0.5
     echo "repository=http://127.0.0.1:$2" >/etc/xbps.d/90-niwoe.conf
     rm -f /var/cache/xbps/niwoe-*
-    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-viewer niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-repo >/dev/null 2>&1
+    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-viewer niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-repo >/dev/null 2>&1
 }
 
 echo "== Setup (Void packages only, as on a fresh system)"
@@ -51,7 +51,7 @@ echo "     $(grep -c ' install ' /tmp/dry.out) packages would be installed"
 echo "== Install"
 xbps-install -y niwoe-desktop >/tmp/install.out 2>&1
 check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed successfully" /tmp/install.out
-for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-viewer niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-repo; do
+for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-viewer niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-repo; do
     check "$p installed" xbps-query "$p"
 done
 # 2.4.20 loses the address of network printers and has known holes.
@@ -64,7 +64,7 @@ check "xbps-pkgdb -a" xbps-pkgdb -a
 check "shared libraries of all binaries found" sh -c '! ldd /usr/bin/niwoe-* /usr/libexec/niwoe-pkgd 2>/dev/null | grep -q "not found"'
 
 echo "== Owners and modes"
-for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter niwoe-viewer niwoe-player niwoe-music niwoe-files \
+for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter niwoe-viewer niwoe-preview niwoe-player niwoe-music niwoe-files \
     niwoe-session niwoe-greeter-session; do
     check "/usr/bin/$f 755 root" mode_owner "/usr/bin/$f" "755 root:root"
 done
@@ -78,7 +78,7 @@ check "PipeWire starts WirePlumber (link resolves)" test -f /etc/pipewire/pipewi
 check "PipeWire starts the Pulse server (link resolves)" test -f /etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
 check "greetd config untouched" sh -c 'xbps-pkgdb greetd'
 check "every NIWOE file has exactly one owner" sh -c '
-    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-viewer niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-repo; do
+    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-viewer niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-repo; do
         xbps-query -f $p | sed "s/ -> .*//" | while read -r f; do
             n=$(xbps-query -o "$f" | wc -l)
             [ "$n" = 1 ] || { echo "$f: $n owners"; exit 1; }
@@ -150,12 +150,17 @@ check "niwoe-repo adds one https repository" sh -c 'test "$(grep -c ^repository=
 check "licences of the built-in software" sh -c 'grep -q "Open Font License" /usr/share/licenses/niwoe-shell/THIRD-PARTY.txt &&
     test -s /usr/share/licenses/niwoe-pkgd/THIRD-PARTY.txt && test -s /usr/share/licenses/niwoe-portal/THIRD-PARTY.txt &&
     test -s /usr/share/licenses/niwoe-viewer/THIRD-PARTY.txt &&
+    test -s /usr/share/licenses/niwoe-preview/THIRD-PARTY.txt &&
     test -s /usr/share/licenses/niwoe-player/THIRD-PARTY.txt &&
     test -s /usr/share/licenses/niwoe-music/THIRD-PARTY.txt &&
     test -s /usr/share/licenses/niwoe-files/THIRD-PARTY.txt'
 check "the image viewer is the default for pictures and has its readers" sh -c 'command -v ffmpeg heif-dec >/dev/null &&
     grep -q "^image/jpeg=org.niwoe.Viewer.desktop" /etc/xdg/niwoe-mimeapps.list &&
     desktop-file-validate /usr/share/applications/org.niwoe.Viewer.desktop'
+check "the preview is the default for texts" sh -c 'command -v xdg-open >/dev/null &&
+    grep -q "^text/plain=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
+    grep -q "^text/markdown=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
+    desktop-file-validate /usr/share/applications/org.niwoe.Preview.desktop'
 check "the player is the default for films and music and mpv takes its options" sh -c 'grep -q "^video/mp4=org.niwoe.Player.desktop" /etc/xdg/niwoe-mimeapps.list &&
     grep -q "^audio/flac=org.niwoe.Player.desktop" /etc/xdg/niwoe-mimeapps.list && test -s /usr/share/niwoe/player/niwoe.lua &&
     desktop-file-validate /usr/share/applications/org.niwoe.Player.desktop &&
