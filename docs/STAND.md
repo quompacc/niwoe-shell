@@ -99,8 +99,8 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
   - Nach einem Wechsel zwischen Hell und Dunkel zeigte der offene Hub Platzhalter
     statt der Programmsymbole (`reload_launcher_icons`).
 - [x] **Geöffnete Dateien bleiben auf der Arbeitsfläche, auf der man ist** (vom Nutzer
-  gemeldet, 25.12.2026; in der Test-VM nachgestellt und behoben gesehen, noch nicht
-  veröffentlicht): Ein Film aus dem Dateimanager ging unsichtbar auf „Medien“ auf, weil
+  gemeldet, 25.12.2026; in der Test-VM nachgestellt und behoben gesehen, mit
+  0.21.1): Ein Film aus dem Dateimanager ging unsichtbar auf „Medien“ auf, weil
   niri per Regel jedes Fenster des Players dorthin schickte. Die Regel gibt es nicht
   mehr (`generated/workspaces.kdl` hat nur noch die Namen). Die Shell merkt sich, was
   sie selbst startet (Hub, Leiste, Tasten, Autostart, `workspace_bar::Started`), und
