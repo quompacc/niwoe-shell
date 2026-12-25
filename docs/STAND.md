@@ -3,6 +3,29 @@
 Stand: 25.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Wünsche vom 25.12.2026: Displays, Dateimanager, Videos
+
+Reihenfolge des Nutzers: erst Displays, dann neue Videos. **Nichts davon ist
+gebaut; der Entwurf für die Displays ist noch nicht freigegeben.**
+
+- [ ] **Displays:** Ein Hauptbildschirm mit der einzigen Leiste, der andere
+  spiegelt oder erweitert. Beim Erweitern soll sich das Fensterband vom linken
+  Hauptbildschirm auf den nächsten fortsetzen. Heute legt „Hauptbildschirm“ nur
+  fest, welchen Ausgang niri beim Start fokussiert.
+  Geprüft: niri (26.04) hat je Bildschirm ein eigenes Band und keine Spiegelung.
+  Ein gemeinsames Band ginge nur mit einem Fork (ausgeschlossen). Nachbilden
+  ließe es sich über die IPC: niri meldet Spalte und Breite je Fenster und kann
+  Fenster samt `--id` auf einen anderen Ausgang schieben. Ein Fenster halb auf
+  beiden und gleitendes Rollen über die Kante gehen so nicht. Spiegeln ginge
+  mit `wl-mirror` (Void, neue Abhängigkeit, Rückfrage nötig).
+- [ ] **Dateimanager:** Thunar ist dem Nutzer zu hässlich. Frage: umbauen oder
+  selbst schreiben. Vorschlag: selbst, auf der Grundlage des Dateidialogs
+  (`niwoe-portal/src/files`: Orte, Suche, Vorschau, Freigaben). Es fehlen dort
+  Kopieren, Verschieben, Löschen und Papierkorb.
+- [ ] **Neue Videos:** Die alten zeigen den alten Stand. Neu dabei sein sollen
+  Medienspieler, Musik, Bildvorschau und der Betrieb auf echter Hardware
+  (Konzept: niwoe-os `VIDEOS.md`).
+
 ## Schwarze Fläche in Chromium (25.12.2026): Ursache eingegrenzt, nicht behoben
 
 Vom Nutzer gemeldet: Beim Diktieren auf claude.ai ist statt der Tonspur ein
