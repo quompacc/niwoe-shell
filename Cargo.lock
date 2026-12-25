@@ -737,6 +737,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-folder"
+version = "0.20.1"
+dependencies = [
+ "image",
+ "libc",
+ "niwoe-app-catalog",
+ "niwoe-catalog",
+ "niwoe-ctl",
+ "niwoe-i18n",
+ "niwoe-icons",
+ "niwoe-mime",
+ "niwoe-sys",
+ "niwoe-tokens",
+ "png 0.18.1",
+ "resvg",
+ "smithay-client-toolkit",
+ "tiny-skia",
+ "tokio",
+ "tracing",
+ "zbus",
+]
+
+[[package]]
 name = "niwoe-freetype"
 version = "0.20.1"
 dependencies = [
@@ -913,22 +936,16 @@ dependencies = [
 name = "niwoe-portal"
 version = "0.20.1"
 dependencies = [
- "image",
  "libc",
- "niwoe-app-catalog",
- "niwoe-catalog",
  "niwoe-config",
  "niwoe-ctl",
+ "niwoe-folder",
  "niwoe-i18n",
- "niwoe-icons",
- "niwoe-mime",
  "niwoe-niri",
  "niwoe-scene",
  "niwoe-sys",
  "niwoe-tokens",
  "niwoe-ui",
- "png 0.18.1",
- "resvg",
  "smithay-client-toolkit",
  "tiny-skia",
  "tokio",

@@ -14,24 +14,15 @@ path = "src/main.rs"
 
 [dependencies]
 niwoe-i18n = { path = "../niwoe-i18n" }
-# Previews with the decoders the shell already uses (same versions and
-# features): image for PNG/JPEG/WebP, resvg for SVG, png for the text
-# chunks of cached thumbnails.
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 libc = "0.2"
-niwoe-app-catalog = { path = "../niwoe-app-catalog" }
-niwoe-catalog = { path = "../niwoe-catalog" }
 niwoe-ctl = { path = "../niwoe-ctl" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
-niwoe-icons = { path = "../niwoe-icons" }
 niwoe-niri = { path = "../niwoe-niri" }
-niwoe-mime = { path = "../niwoe-mime" }
+niwoe-folder = { path = "../niwoe-folder" }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }
-png = { version = "0.18", default-features = false }
-resvg = { version = "0.45", default-features = false }
 smithay-client-toolkit = "0.19"
 tiny-skia = { workspace = true }
 tokio = { version = "1", features = ["rt", "sync", "macros"] }

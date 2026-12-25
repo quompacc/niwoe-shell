@@ -61,38 +61,6 @@ fn the_facts_name_the_size_of_a_picture_and_the_lines_of_a_text() {
 }
 
 #[test]
-fn large_pictures_are_limited_by_their_size() {
-    let mut p = Previews::default();
-    for key in 0..40 {
-        p.arrived(
-            key,
-            2000,
-            Preview::Image {
-                image: picture(2000, 2000),
-                width: 1,
-                height: 1,
-            },
-        );
-    }
-    let sum: usize = p.held.values().map(|(p, _)| bytes(p.as_ref())).sum();
-    assert!(sum <= MAX_BYTES, "{sum}");
-    assert!(p.get(39, 2000).is_some() && p.get(38, 2000).is_some());
-    assert!(p.get(0, 2000).is_none());
-}
-
-#[test]
-fn a_new_listing_asks_again_for_what_never_came() {
-    let mut p = Previews::default();
-    p.listing(1);
-    assert!(p.want(7, 100));
-    assert!(!p.want(7, 100));
-    p.arrived(8, 100, Preview::None);
-    p.listing(2);
-    assert!(p.want(7, 100));
-    assert!(!p.want(8, 100));
-}
-
-#[test]
 fn space_opens_and_closes_the_large_view() {
     let mut d = with_previews(Mode::List, false);
     d.key(Key::Space, Mods::default(), " ");

@@ -35,7 +35,7 @@ impl Previewer {
     pub fn spawn(done: Sender<Done>) -> std::io::Result<Previewer> {
         let (jobs, rx) = mpsc::channel();
         std::thread::Builder::new()
-            .name("portal-preview".into())
+            .name("previews".into())
             .spawn(move || run(&rx, &done))?;
         Ok(Previewer { jobs })
     }

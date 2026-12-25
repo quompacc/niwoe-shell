@@ -151,7 +151,7 @@ impl Worker {
     pub fn spawn(done: Sender<Done>) -> std::io::Result<Worker> {
         let (jobs, rx) = mpsc::channel();
         std::thread::Builder::new()
-            .name("portal-files".into())
+            .name("files".into())
             .spawn(move || State::default().run(rx, done))?;
         Ok(Worker { jobs })
     }

@@ -59,6 +59,8 @@ pub struct Browser {
     pub filter: Option<usize>,
     pub multiple: bool,
     pub folders_only: bool,
+    /// "Alles auswählen" takes folders as well (the file manager).
+    pub folders_too: bool,
     pub loading: bool,
     pub error: Option<super::Failure>,
     /// Files the filter hides (hidden files not counted unless shown).
@@ -90,6 +92,7 @@ impl Browser {
             filter,
             multiple: false,
             folders_only: false,
+            folders_too: false,
             loading: false,
             error: None,
             filtered_out: 0,
@@ -421,7 +424,7 @@ impl Browser {
         }
         for &i in &self.visible {
             let e = &mut self.entries[i as usize];
-            e.chosen = !e.dir || self.folders_only;
+            e.chosen = !e.dir || self.folders_only || self.folders_too;
         }
     }
 
@@ -446,7 +449,7 @@ impl Browser {
         }
     }
 
-    fn chosen(&self) -> impl Iterator<Item = &Entry> {
+    pub fn chosen(&self) -> impl Iterator<Item = &Entry> {
         self.visible
             .iter()
             .map(|&i| &self.entries[i as usize])

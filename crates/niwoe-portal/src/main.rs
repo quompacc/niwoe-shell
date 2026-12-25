@@ -12,7 +12,7 @@
 
 mod activity;
 mod dbus;
-mod files;
+use niwoe_folder as files;
 mod portal;
 mod remember;
 mod ui;

@@ -1,0 +1,31 @@
+[package]
+name = "niwoe-folder"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# Folders and files without a window: listings on a worker thread, places,
+# search, previews. Shared by the file dialog (niwoe-portal) and the file
+# manager (niwoe-files). No crate here that the workspace does not already
+# use.
+[dependencies]
+# Previews with the decoders the shell already uses (same versions and
+# features): image for PNG/JPEG/WebP, resvg for SVG, png for the text
+# chunks of cached thumbnails.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+libc = "0.2"
+niwoe-app-catalog = { path = "../niwoe-app-catalog" }
+niwoe-catalog = { path = "../niwoe-catalog" }
+niwoe-ctl = { path = "../niwoe-ctl" }
+niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-icons = { path = "../niwoe-icons" }
+niwoe-mime = { path = "../niwoe-mime" }
+niwoe-sys = { path = "../niwoe-sys" }
+niwoe-tokens = { path = "../niwoe-tokens" }
+png = { version = "0.18", default-features = false }
+resvg = { version = "0.45", default-features = false }
+smithay-client-toolkit = "0.19"
+tiny-skia = { workspace = true }
+tokio = { version = "1", features = ["rt", "sync", "macros"] }
+tracing = { workspace = true }
+zbus = { version = "5", default-features = false, features = ["tokio"] }

@@ -1,12 +1,15 @@
-//! The files the dialog shows, without any window: reading folders (on a
-//! worker thread), the places of the sidebar, the app's filters, and the
-//! browsing state (folder, history, order, selection, focus).
+//! The files a window shows, without the window itself: reading folders (on
+//! a worker thread), the places of the sidebar, an app's filters, previews
+//! and the browsing state (folder, history, order, selection, focus).
+//! Used by the file dialog (`niwoe-portal`) and the file manager
+//! (`niwoe-files`).
 
 pub mod browser;
 pub mod choices;
 pub mod disk;
 pub mod filter;
 pub mod format;
+pub mod held;
 pub mod install;
 pub mod md5;
 pub mod name;
