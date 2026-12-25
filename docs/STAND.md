@@ -103,7 +103,7 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
   „Schwebend“ und „Kompakt“, stellt sofort um (`welcome_view.rs`,
   `wayland/welcome.rs`, DESIGN.md). Gebaut, 1712 Tests; in der Test-VM gesehen: hell,
   dunkel, Maus, Tasten, zweite Anmeldung fragt nicht mehr. Auf echter Hardware nicht
-  geprüft, noch nicht veröffentlicht. Wer nie einen Aufbau gewählt hat, wird nach dem
+  geprüft, mit 0.22.0. Wer nie einen Aufbau gewählt hat, wird nach dem
   Update einmal gefragt.
 - [x] **Geöffnete Dateien bleiben auf der Arbeitsfläche, auf der man ist** (vom Nutzer
   gemeldet, 25.12.2026; in der Test-VM nachgestellt und behoben gesehen, mit
