@@ -5,19 +5,36 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Wünsche vom 25.12.2026: Displays, Dateimanager, Videos
 
-Reihenfolge des Nutzers: Displays, Dateimanager, dann Videos. **Nichts davon ist
-gebaut; für die Displays ist ein Versuch in der Test-VM freigegeben.**
+Reihenfolge des Nutzers: Displays, Dateimanager, dann Videos. Für die
+Displays gibt es einen Versuch, die anderen beiden sind nicht begonnen.
 
 - [ ] **Displays:** Ein Hauptbildschirm mit der einzigen Leiste, der andere
-  spiegelt oder erweitert. Beim Erweitern soll sich das Fensterband vom linken
-  Hauptbildschirm auf den nächsten fortsetzen. Heute legt „Hauptbildschirm“ nur
-  fest, welchen Ausgang niri beim Start fokussiert.
-  Geprüft: niri (26.04) hat je Bildschirm ein eigenes Band und keine Spiegelung.
-  Ein gemeinsames Band ginge nur mit einem Fork (ausgeschlossen). Nachbilden
-  ließe es sich über die IPC: niri meldet Spalte und Breite je Fenster und kann
-  Fenster samt `--id` auf einen anderen Ausgang schieben. Ein Fenster halb auf
-  beiden und gleitendes Rollen über die Kante gehen so nicht. Spiegeln ginge
-  mit `wl-mirror` (Void, neue Abhängigkeit, Rückfrage nötig).
+  spiegelt oder erweitert. Beim Erweitern setzt sich das Fensterband vom linken
+  Hauptbildschirm auf den nächsten fort. **Versuch gebaut** (Zweig `displays`,
+  `crates/niwoe-shell/src/wayland/band.rs`), nicht veröffentlicht.
+
+  niri (26.04) hat je Bildschirm ein eigenes Band, ein gemeinsames ginge nur mit
+  einem Fork. Deshalb bekommt jede Arbeitsfläche eine Fortsetzung auf dem nächsten
+  Bildschirm (`niwoe-next-<id>`, in der Shell nirgends gezeigt). Passt eine Spalte
+  links nicht mehr, geht sie an deren Anfang; schließt links ein Fenster, rückt die
+  erste nach. Beide Bildschirme wechseln gemeinsam. Vor jedem Schritt wird
+  der volle Zustand von niri geholt, weil die Ereignisse hinterherhinken.
+
+  In der Test-VM auf zwei 4K-Ausgängen gesehen: füllen, nachrücken, wechseln,
+  Vollbild, Minimieren, Bildschirm aus und wieder an (per `niri msg output`),
+  Neustart der Shell, Startmenü bei Fokus rechts, Schreibtischmenü rechts.
+  Öffnet niri ein Fenster mit Fokus, ruckt das linke Band kurz (Aufnahme mit 60
+  Bildern/s). Mit `window-rule { open-focused false }` und dem Fokus durch die Shell
+  ruckt nichts. Diese Regel stand nur in der VM.
+
+  Offen: die Regel nur bei zwei Bildschirmen schreiben (ohne laufende Shell bekämen
+  neue Fenster sonst keinen Fokus); Tasten über die Kante (`Super + Rechts`);
+  Bild auf/ab bei Fokus rechts; Seite „Displays“ mit Erweitern und Spiegeln
+  (`wl-mirror`, neue Abhängigkeit, Rückfrage nötig); drei Bildschirme; Aufbau
+  „Schwebend“; Abstände bei der Breite. **Nicht geprüft:** echte Hardware,
+  verschieden große Bildschirme (nur im Test), Ziehen mit der Maus.
+  Dabei behoben: Nach einem Neustart der Shell waren minimierte Fenster nicht mehr
+  minimiert.
 - [ ] **Dateimanager:** Thunar ist dem Nutzer zu hässlich. Frage: umbauen oder
   selbst schreiben. Vorschlag: selbst, auf der Grundlage des Dateidialogs
   (`niwoe-portal/src/files`: Orte, Suche, Vorschau, Freigaben). Es fehlen dort

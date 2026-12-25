@@ -211,6 +211,7 @@ NiwoeShell {
             model: Default::default(),
             homes: Default::default(),
             free: Default::default(),
+            band: Default::default(),
             chore_sent: None,
             focused_title: None,
             windows: Vec::new(),

@@ -8,6 +8,7 @@
 use smithay_client_toolkit::reexports::calloop::{channel, EventLoop};
 use wayland_client::QueueHandle;
 
+use super::band;
 use super::minimize::{self, Homes};
 use super::types::{OutputView, WindowInfo, WorkspaceEntry};
 use super::{CommitReason, NiwoeShell};
@@ -36,6 +37,10 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model, homes: &Homes) -> NiriSnapshot
             });
             views.len() - 1
         });
+        // The second part of a workspace counts for the first.
+        if band::continues(workspace).is_some() {
+            continue;
+        }
         // The minimised windows' workspace is shown nowhere.
         if hidden.is_some_and(|hidden| hidden.id == workspace.id) {
             continue;
@@ -63,6 +68,7 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model, homes: &Homes) -> NiriSnapshot
                     |workspace: &&&niwoe_niri::Workspace| Some(workspace.id) == window.workspace_id;
                 workspaces.iter().find(on).copied()
             });
+            let home = home.map(|workspace| band::whole(&workspaces, workspace));
             let output = home.and_then(|workspace| workspace.output.clone());
             let workspace = home
                 .map_or(1, |workspace| minimize::shown_index(workspace, hidden))
@@ -89,7 +95,7 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model, homes: &Homes) -> NiriSnapshot
         views,
         focused_output: model
             .focused_workspace()
-            .and_then(|workspace| workspace.output.clone()),
+            .and_then(|focused| band::whole(&workspaces, focused).output.clone()),
         windows,
         focused_window_id: model.focused_window().map(|window| window.id.to_string()),
     }
@@ -279,6 +285,9 @@ impl NiwoeShell {
         let change = self.compositor.model.apply(event);
         if change.windows || sized {
             self.tend_free_windows();
+        }
+        if change.workspaces || change.windows || sized {
+            self.tend_band();
         }
         if !change.workspaces && !change.windows {
             return false;

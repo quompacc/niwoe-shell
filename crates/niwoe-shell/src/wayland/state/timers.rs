@@ -86,7 +86,7 @@ impl NiwoeShell {
         self.close_workspace_popup(CommitReason::Input);
         self.place_popup(Popup::DesktopMenu);
         let (width, height) = self
-            .popup_screen()
+            .pointed_screen()
             .map_or((0, 0), |s| (s.desktop.width, s.desktop.height));
         let desktop_w = width.max(crate::context_menu::MENU_WIDTH as u32) as i32;
         let desktop_h = height.max(1) as i32;

@@ -29,6 +29,8 @@ pub(crate) struct Screen {
     /// The bar; only its width is tracked.
     pub(crate) panel: LayerSlot<Option<smithay_client_toolkit::shm::slot::Buffer>>,
     pub(crate) glass: GlassSurface,
+    /// Whether it shows the bar: only the main monitor does.
+    pub(crate) with_bar: bool,
     /// The wallpaper. The size is the whole output.
     pub(crate) desktop: LayerSlot<SurfaceMemory>,
     /// Whether the background surface carries a wallpaper buffer.
@@ -100,7 +102,11 @@ impl NiwoeShell {
         let glass = self
             .glass
             .surface(panel.wl_surface(), &self.qh, Input::GlassOnly);
-        panel.commit();
+        // Without its first commit niri never shows it.
+        let with_bar = self.bar_belongs_on(&name);
+        if with_bar {
+            panel.commit();
+        }
         desktop.commit();
         let scaled = |layer: ZoomedLayer| layers::scaled(layer, &self.scales, &self.qh);
         Screen {
@@ -115,6 +121,7 @@ impl NiwoeShell {
             output,
             name,
             glass,
+            with_bar,
             wallpaper_shown: false,
             clicks: Vec::new(),
             tasks: Vec::new(),
@@ -141,6 +148,24 @@ impl NiwoeShell {
         }
     }
 
+    fn bar_belongs_on(&self, output: &str) -> bool {
+        let sides = self.compositor.band.sides.as_ref();
+        sides.is_none_or(|sides| sides.main.name == output)
+    }
+
+    /// Put the bar on the main monitor and take it off the others.
+    pub(crate) fn place_bars(&mut self) {
+        for index in 0..self.screens.len() {
+            let screen = &self.screens[index];
+            if screen.with_bar == self.bar_belongs_on(&screen.name) {
+                continue;
+            }
+            let (output, name) = (screen.output.clone(), screen.name.clone());
+            self.screens[index] = self.build_screen(output, name, 0);
+            self.desktop.wallpaper.forget();
+        }
+    }
+
     pub(crate) fn screen_on(&self, output: Option<&WlOutput>) -> Option<&Screen> {
         output.and_then(|output| self.screens.iter().find(|s| s.output == *output))
     }
@@ -160,9 +185,16 @@ impl NiwoeShell {
         }
     }
 
-    /// Where a window of the shell opens now: on the monitor the pointer
-    /// just clicked, else on the one niri has focused.
+    /// Where a window of the shell opens now: beside the bar.
     pub(crate) fn popup_screen(&self) -> Option<&Screen> {
+        let here = self.pointed_screen();
+        here.filter(|screen| screen.with_bar)
+            .or_else(|| self.screens.iter().find(|screen| screen.with_bar))
+            .or(here)
+    }
+
+    /// The monitor the pointer just clicked, else the one niri has focused.
+    pub(crate) fn pointed_screen(&self) -> Option<&Screen> {
         self.screen_on(self.seat.pointer_output.as_ref())
             .or_else(|| {
                 let focused = self.compositor.focused_output.as_deref()?;
@@ -175,7 +207,21 @@ impl NiwoeShell {
     /// output for life, so another monitor (or a surface niri closed) means
     /// a new one, not configured yet. True when it is new.
     pub(crate) fn place_popup(&mut self, popup: Popup) -> bool {
-        let target = self.popup_screen().map(|s| s.output.clone());
+        let screen = match popup {
+            Popup::DesktopMenu => self.pointed_screen(),
+            _ => self.popup_screen(),
+        };
+        let target = screen.map(|s| s.output.clone());
+        if popup == Popup::Launcher {
+            // Its keys arrive only on the monitor with the focus.
+            let focused = self.compositor.model.focused_workspace();
+            let focused = focused.and_then(|w| w.output.as_deref());
+            if let Some(name) = screen.map(|s| &s.name).filter(|s| focused != Some(s)) {
+                self.niri_action(niwoe_niri::Action::FocusMonitor {
+                    output: name.clone(),
+                });
+            }
+        }
         let (alive, output) = self.surfaces.place_of(popup);
         if alive && (target.is_none() || *output == target) {
             return false;

@@ -220,6 +220,7 @@ impl NiwoeShell {
         }
         niwoe_config::NiwoeConfig::save_primary_output(&name);
         write_outputs_kdl();
+        self.arrange_sides();
         self.refresh_outputs();
         self.draw_launcher(qh, RepaintReason::Pointer);
     }

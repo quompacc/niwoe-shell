@@ -223,6 +223,10 @@ impl NiwoeShell {
     /// After every event: forget what is over, keep the hidden workspace in
     /// its place. A chore that did not take is not sent twice in a row.
     pub(crate) fn tend_minimized(&mut self) {
+        // At the start niri tells its workspaces before their windows.
+        if self.compositor.model.windows().is_empty() {
+            return;
+        }
         settle(&mut self.compositor.homes, &self.compositor.model);
         let next = chore(&self.compositor.model, &self.compositor.homes);
         let next = next.map(|chore| (chore, self.hidden_index()));

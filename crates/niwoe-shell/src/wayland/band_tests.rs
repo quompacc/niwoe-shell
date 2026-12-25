@@ -1,0 +1,383 @@
+use super::*;
+
+fn side(name: &str, width: f64) -> Side {
+    Side {
+        name: name.into(),
+        width,
+        height: 1440.0,
+    }
+}
+
+fn band() -> Band {
+    Band {
+        sides: Some(Sides {
+            main: side("A", 2560.0),
+            next: side("B", 2560.0),
+        }),
+        ..Band::default()
+    }
+}
+
+/// A small niri: enough of it to carry out the steps.
+struct Niri {
+    now: Now,
+    next_id: u64,
+}
+
+impl Niri {
+    fn new(named: &[&str]) -> Self {
+        let mut niri = Self {
+            now: Now {
+                workspaces: Vec::new(),
+                windows: Vec::new(),
+            },
+            next_id: 1,
+        };
+        for name in named {
+            niri.workspace("A", Some(name));
+        }
+        niri.workspace("A", None);
+        niri.workspace("B", None);
+        niri.now.workspaces[0].is_active = true;
+        niri.now.workspaces[0].is_focused = true;
+        niri.workspace_mut(|w| w.output.as_deref() == Some("B"))
+            .is_active = true;
+        niri
+    }
+
+    fn workspace(&mut self, output: &str, name: Option<&str>) {
+        let id = self.next_id;
+        self.next_id += 1;
+        self.now.workspaces.push(Workspace {
+            id,
+            idx: 1,
+            name: name.map(Into::into),
+            output: Some(output.into()),
+            is_urgent: false,
+            is_active: false,
+            is_focused: false,
+            active_window_id: None,
+        });
+    }
+
+    fn workspace_mut(&mut self, which: impl Fn(&Workspace) -> bool) -> &mut Workspace {
+        self.now.workspaces.iter_mut().find(|w| which(w)).unwrap()
+    }
+
+    /// The windows from left to right.
+    fn row(&self, workspace: u64) -> Vec<u64> {
+        let columns = self.now.columns(workspace);
+        columns.into_iter().flat_map(|c| c.windows).collect()
+    }
+
+    fn arrange(&mut self, workspace: u64, row: &[u64]) {
+        for (at, id) in row.iter().enumerate() {
+            let window = self.now.windows.iter_mut().find(|w| w.id == *id).unwrap();
+            window.workspace_id = Some(workspace);
+            window.layout.pos_in_scrolling_layout = Some((at + 1, 1));
+        }
+    }
+
+    fn put(&mut self, id: u64, workspace: u64) {
+        let from = self.now.windows.iter().find(|w| w.id == id);
+        let from = from.and_then(|w| w.workspace_id).unwrap();
+        let mut left = self.row(from);
+        left.retain(|w| *w != id);
+        self.arrange(from, &left);
+        let mut row = self.row(workspace);
+        row.retain(|w| *w != id);
+        row.push(id);
+        self.arrange(workspace, &row);
+    }
+
+    fn focused(&self) -> u64 {
+        self.now.windows.iter().find(|w| w.is_focused).unwrap().id
+    }
+
+    fn show(&mut self, id: u64) {
+        let all = &mut self.now.workspaces;
+        let output = all.iter().find(|w| w.id == id).unwrap().output.clone();
+        for w in all {
+            if w.output == output {
+                w.is_active = w.id == id;
+            }
+            w.is_focused = w.id == id;
+        }
+        let first = self.row(id).first().copied();
+        for w in &mut self.now.windows {
+            w.is_focused = Some(w.id) == first;
+        }
+        // niri keeps one empty workspace on every monitor.
+        let free = |w: &Workspace| {
+            w.output == output && w.name.is_none() && self.now.is_empty(w.id) && w.id != id
+        };
+        if !self.now.workspaces.iter().any(free) {
+            self.workspace(&output.unwrap(), None);
+        }
+    }
+
+    fn focus(&mut self, id: u64) {
+        let window = self.now.windows.iter().find(|w| w.id == id).unwrap();
+        self.show(window.workspace_id.unwrap());
+        for w in &mut self.now.windows {
+            w.is_focused = w.id == id;
+        }
+    }
+
+    fn open(&mut self, id: u64, workspace: u64, width: f64, focus: bool) {
+        let place = self.row(workspace).len() + 1;
+        self.now.windows.push(
+            serde_json::from_value(serde_json::json!({
+                "id": id, "title": null, "app_id": null, "pid": null,
+                "workspace_id": workspace, "is_focused": false,
+                "is_floating": false, "is_urgent": false,
+                "layout": {"pos_in_scrolling_layout": [place, 1],
+                           "tile_size": [width, 1400.0], "window_size": [1, 1],
+                           "tile_pos_in_workspace_view": null,
+                           "window_offset_in_tile": [0.0, 0.0]},
+                "focus_timestamp": null
+            }))
+            .unwrap(),
+        );
+        if focus {
+            self.focus(id);
+        }
+    }
+
+    fn close(&mut self, id: u64) {
+        let gone = self.now.windows.iter().position(|w| w.id == id).unwrap();
+        let from = self.now.windows.remove(gone).workspace_id.unwrap();
+        let row = self.row(from);
+        self.arrange(from, &row);
+        if let Some(first) = row.first() {
+            self.focus(*first);
+        }
+    }
+
+    fn run(&mut self, action: Action) {
+        let id_of = |reference: To| match reference {
+            To::Id(id) => id,
+            other => panic!("{other:?}"),
+        };
+        match action {
+            Action::FocusWindow { id } => self.focus(id),
+            Action::FocusWorkspace { reference } => self.show(id_of(reference)),
+            Action::MoveWindowToWorkspace {
+                window_id,
+                reference,
+                ..
+            } => self.put(window_id.unwrap(), id_of(reference)),
+            Action::MoveColumnToWorkspace { reference, .. } => {
+                let id = self.focused();
+                self.put(id, id_of(reference));
+                self.focus(id);
+            }
+            Action::MoveColumnToFirst {} => {
+                let id = self.focused();
+                let on = self.now.windows.iter().find(|w| w.id == id);
+                let on = on.unwrap().workspace_id.unwrap();
+                let mut row = self.row(on);
+                row.retain(|w| *w != id);
+                row.insert(0, id);
+                self.arrange(on, &row);
+            }
+            Action::MoveColumnToLast {} => {
+                let id = self.focused();
+                let on = self.now.windows.iter().find(|w| w.id == id);
+                self.put(id, on.unwrap().workspace_id.unwrap());
+            }
+            Action::SetWorkspaceName { name, workspace } => {
+                let id = id_of(workspace.unwrap());
+                self.workspace_mut(|w| w.id == id).name = Some(name);
+            }
+            Action::UnsetWorkspaceName { reference } => {
+                let id = id_of(reference.unwrap());
+                self.workspace_mut(|w| w.id == id).name = None;
+            }
+            Action::MoveWorkspaceToMonitor { output, reference } => {
+                let id = id_of(reference.unwrap());
+                let w = self.workspace_mut(|w| w.id == id);
+                w.output = Some(output);
+                w.is_active = false;
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    fn settle(&mut self, band: &mut Band) {
+        for _ in 0..MAX_STEPS {
+            let Some(step) = band.step(&self.now) else {
+                return;
+            };
+            for action in step {
+                self.run(action);
+            }
+        }
+        panic!("the rules undo each other");
+    }
+
+    /// What the two monitors show, from left to right.
+    fn seen(&self) -> [Vec<u64>; 2] {
+        ["A", "B"].map(|output| self.row(self.now.shown_on(output).unwrap().id))
+    }
+}
+
+#[test]
+fn the_strip_goes_on_on_the_next_monitor_and_comes_back() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    for id in [11, 12] {
+        niri.open(id, 1, 1274.0, true);
+        niri.settle(&mut band);
+    }
+    assert_eq!(niri.seen(), [vec![11, 12], vec![]]);
+    niri.open(13, 1, 1274.0, true);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![11, 12], vec![13]]);
+    assert_eq!(niri.focused(), 13, "the new window keeps the focus");
+    niri.focus(12);
+    niri.open(14, 1, 1274.0, true);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![11, 12], vec![14, 13]]);
+    niri.close(11);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![12, 14], vec![13]]);
+    niri.close(12);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![14, 13], vec![]]);
+    assert!(niri.now.workspaces.iter().all(|w| continues(w).is_none()));
+}
+
+#[test]
+fn a_window_opened_without_the_focus_gets_it_in_its_place() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    niri.open(11, 1, 1274.0, true);
+    niri.settle(&mut band);
+    for id in [12, 13] {
+        niri.open(id, 1, 1274.0, false);
+        niri.settle(&mut band);
+        assert_eq!(niri.focused(), id);
+    }
+    assert_eq!(niri.seen(), [vec![11, 12], vec![13]]);
+}
+
+#[test]
+fn a_window_put_on_the_next_monitor_by_hand_stays() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    niri.open(11, 1, 1274.0, true);
+    niri.open(12, 1, 1274.0, true);
+    niri.settle(&mut band);
+    let free = niri.now.shown_on("B").unwrap().id;
+    niri.put(12, free);
+    niri.focus(12);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![11], vec![12]]);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![11], vec![12]]);
+}
+
+#[test]
+fn both_monitors_are_switched_together() {
+    let (mut niri, mut band) = (Niri::new(&["Web", "Code"]), band());
+    for id in [11, 12, 13] {
+        niri.open(id, 1, 1274.0, true);
+        niri.settle(&mut band);
+    }
+    niri.show(2);
+    niri.settle(&mut band);
+    assert!(niri.seen().iter().all(Vec::is_empty));
+    niri.show(1);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![11, 12], vec![13]]);
+    assert_eq!(niri.focused(), 11, "the focus stays on the main monitor");
+    niri.show(2);
+    niri.settle(&mut band);
+    // The taskbar picks a window that lies on the next monitor.
+    niri.focus(13);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![11, 12], vec![13]]);
+    assert_eq!(niri.focused(), 13);
+}
+
+#[test]
+fn a_program_started_over_there_opens_there() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    for id in [11, 12, 13] {
+        niri.open(id, 1, 1274.0, true);
+        niri.settle(&mut band);
+    }
+    // niri's rule for the program puts it on the named workspace.
+    niri.open(14, 1, 1274.0, false);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![11, 12], vec![13, 14]]);
+    assert_eq!(niri.focused(), 14);
+}
+
+#[test]
+fn monitors_of_another_size_do_not_send_a_window_to_and_fro() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    band.sides.as_mut().unwrap().next.width = 1280.0;
+    niri.open(11, 1, 1700.0, true);
+    niri.open(12, 1, 1274.0, true);
+    niri.settle(&mut band);
+    // Over there the half is half as wide.
+    let over = niri.now.windows.iter_mut().find(|w| w.id == 12).unwrap();
+    over.layout.tile_size.0 = 634.0;
+    band.room = true;
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![11], vec![12]]);
+}
+
+#[test]
+fn a_film_on_the_whole_monitor_moves_nothing() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    niri.open(11, 1, 1274.0, true);
+    niri.open(12, 1, 1274.0, true);
+    niri.settle(&mut band);
+    let film = niri.now.windows.iter_mut().find(|w| w.id == 11).unwrap();
+    film.layout.tile_size = (2560.0, 1440.0);
+    niri.settle(&mut band);
+    assert_eq!(niri.seen(), [vec![11, 12], vec![]]);
+}
+
+#[test]
+fn without_the_next_monitor_every_window_goes_home() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    for id in [11, 12, 13] {
+        niri.open(id, 1, 1274.0, true);
+        niri.settle(&mut band);
+    }
+    // The shell does not know yet that the monitor is gone.
+    for w in &mut niri.now.workspaces {
+        if w.output.as_deref() == Some("B") {
+            w.output = Some("A".into());
+            w.is_active = false;
+        }
+    }
+    niri.settle(&mut band);
+    assert_eq!(niri.row(1), [11, 12, 13]);
+}
+
+#[test]
+fn nothing_moves_until_the_shell_knows_the_monitors_too() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    for id in [11, 12, 13] {
+        niri.open(id, 1, 1274.0, true);
+        niri.settle(&mut band);
+    }
+    let mut started_anew = Band::default();
+    assert!(started_anew.step(&niri.now).is_none());
+    assert_eq!(niri.seen(), [vec![11, 12], vec![13]]);
+}
+
+#[test]
+fn the_leftmost_monitor_is_the_main_one_until_another_is_chosen() {
+    let all = || vec![((2560, 0), side("R", 2560.0)), ((0, 0), side("L", 2560.0))];
+    let names = |chosen| {
+        let sides = sides_of(all(), chosen).unwrap();
+        (sides.main.name, sides.next.name)
+    };
+    assert_eq!(names(None), ("L".into(), "R".into()));
+    assert_eq!(names(Some("R")), ("R".into(), "L".into()));
+    assert_eq!(names(Some("gone")), ("L".into(), "R".into()));
+    assert_eq!(sides_of(vec![((0, 0), side("L", 1.0))], None), None);
+}

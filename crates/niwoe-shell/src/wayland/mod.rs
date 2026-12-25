@@ -1,3 +1,4 @@
+mod band;
 mod calendar;
 pub(crate) mod clipboard;
 pub(crate) mod frame_pace;
