@@ -358,6 +358,37 @@ pub(crate) fn first_setup(
     out
 }
 
+/// Our file manager takes the place of Thunar, which NIWOE brought before
+/// it. Only where folders open in ours by default and it has no workspace
+/// yet, so who prefers Thunar keeps it. Whether something changed.
+pub(crate) fn hand_over_files(
+    list: &mut [WorkspaceConfig],
+    apps: &[DesktopApp],
+    default: impl FnOnce() -> Option<String>,
+) -> bool {
+    const OURS: &str = "org.niwoe.Files.desktop";
+    const BEFORE: &str = "thunar.desktop";
+    let has = |id: &str| {
+        list.iter()
+            .flat_map(|w| &w.apps)
+            .any(|a| a.desktop_id == id)
+    };
+    let Some(ours) = apps.iter().find(|app| app.desktop_id == OURS) else {
+        return false;
+    };
+    if !has(BEFORE) || has(OURS) || default().as_deref() != Some(OURS) {
+        return false;
+    }
+    let given = list.iter_mut().flat_map(|w| &mut w.apps);
+    for app in given.filter(|app| app.desktop_id == BEFORE) {
+        *app = WorkspaceApp {
+            desktop_id: OURS.into(),
+            app_id: app_id_of(ours),
+        };
+    }
+    true
+}
+
 #[cfg(test)]
 #[path = "workspace_bar_tests.rs"]
 mod tests;

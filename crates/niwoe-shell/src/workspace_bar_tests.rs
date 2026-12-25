@@ -153,3 +153,39 @@ fn only_what_the_shell_started_goes_to_its_workspace() {
     assert!(!take_started(&mut started, &music, &apps, at + STARTING));
     assert!(started.is_empty());
 }
+
+#[test]
+fn our_file_manager_takes_the_place_of_thunar_unless_thunar_is_wanted() {
+    let ours = "org.niwoe.Files.desktop";
+    let given = |id: &str| WorkspaceConfig {
+        name: "Dateien".into(),
+        apps: vec![WorkspaceApp {
+            desktop_id: id.into(),
+            app_id: "x".into(),
+        }],
+        ..Default::default()
+    };
+    let mut apps = installed();
+    let default = |id: &'static str| move || Some(id.to_string());
+    let mut list = vec![given("thunar.desktop")];
+    assert!(
+        !hand_over_files(&mut list, &apps, default(ours)),
+        "not installed"
+    );
+    apps.push(app("org.niwoe.Files", "niwoe-files", &["filemanager"]));
+    assert!(!hand_over_files(
+        &mut list,
+        &apps,
+        default("thunar.desktop")
+    ));
+    assert!(hand_over_files(&mut list, &apps, default(ours)));
+    assert_eq!(list[0].apps[0].desktop_id, ours);
+    assert_eq!(list[0].apps.len(), 1);
+    assert!(
+        !hand_over_files(&mut list, &apps, default(ours)),
+        "only once"
+    );
+    // Both on purpose: nothing changes.
+    let mut both = vec![given(ours), given("thunar.desktop")];
+    assert!(!hand_over_files(&mut both, &apps, default(ours)));
+}

@@ -143,6 +143,17 @@ impl NiwoeShell {
         }
     }
 
+    /// Once at the start: workspaces saved with Thunar get our file manager.
+    pub(in crate::wayland) fn hand_over_files(&mut self) {
+        let settings = &mut self.workspace_settings;
+        let apps = &self.launcher.state.apps;
+        let default = || crate::default_apps::query_default("inode/directory");
+        if workspace_bar::hand_over_files(&mut settings.config, apps, default) {
+            crate::workspace_settings::save(&settings.config, settings.bar);
+            tracing::info!("workspaces: our file manager takes Thunar's place");
+        }
+    }
+
     /// Give the taskbar its workspaces the first time it could show them,
     /// but not while the layouts are only being tried out.
     pub(crate) fn set_up_workspace_bar(&mut self) {
