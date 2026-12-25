@@ -1,7 +1,20 @@
 # Aktueller Stand
 
-Stand: 24.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 25.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
+
+## Offen: schwarze Fläche in Chromium (25.12.2026)
+
+Vom Nutzer gemeldet, mit Bildschirmfoto: Beim Diktieren auf claude.ai ist dort,
+wo die Seite die Tonspur zeichnet, nur ein schwarzer Balken; Text und Knöpfe
+daneben stimmen. Vermutung des Nutzers: Chromium läuft mit Startparametern, die
+nicht zu diesem System passen. **Ursache noch nicht untersucht.**
+
+Gelesen, nichts geändert: Chromium 159.0.8154.58, NVIDIA 620.85.02 (RTX 4070
+SUPER), Mesa 26.2.8. Die Shell gibt nichts mit; das Startskript von Void setzt
+`--enable-gpu-rasterization`. Der Grafikprozess läuft mit
+`--ozone-platform=wayland` auf `renderD128`. Keine eigenen Chromium-Schalter in
+`~/.config/chromium-flags.conf` oder `/etc/chromium`.
 
 ## Arbeitsflächen in der Leiste (24.12.2026, mit 0.19.0)
 
@@ -23,7 +36,8 @@ In der Test-VM gesehen: Einrichtung mit offenen Fenstern, Karte, leere Fläche,
 Super+Enter von einer anderen Fläche, freie Fläche, Ziehen, Symbol, Zuordnen mit
 offenem Fenster, Umschalten auf „Programme“ und zurück, „Holen“ auf zwei
 4K-Ausgängen. **Nicht gesehen:** „Hinspringen“, „Nur wechseln“, „Genau hier“,
-helles Design, das Gerät des Nutzers, Bambu Studio (Flatpak).
+helles Design, Bambu Studio (Flatpak). Der Nutzer hat 0.19.0 am 25.12. auf
+seinem Gerät: „Sieht gut aus.“
 
 ## Mikrofon (24.12.2026, mit 0.19.0)
 
@@ -34,7 +48,8 @@ die Shell las nur „Sources“. Jetzt wird es erkannt. Neu: Pegel, Stumm und
 „Mikrofon testen“ auf der Seite Ton (vier Sekunden, nur im Speicher, keine
 Datei), Wahl und Stummschalten in der Seitenleiste. In der Test-VM mit einem
 nachgestellten Gerät unter „Filters“ gesehen: alles davon, auch der Hinweis bei
-Stille. **Nicht geprüft:** ein echtes Mikrofon, das Umschalten des Kopfhörers.
+Stille. Vom Nutzer am 25.12. auf seinem Gerät bestätigt; auch das Diktieren in
+Chromium geht.
 
 ## Eckig in „Kompakt“ (24.12.2026, in 0.18.0)
 
