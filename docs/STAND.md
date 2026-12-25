@@ -94,6 +94,20 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     Ende. Paket im Void-Container gebaut und geprüft (86 Prüfungen bestanden),
     Update von 0.11.2 in der VM gesehen. Auf dem Rechner des Nutzers nur die Netzsuche:
     NAS in 2,6 s gefunden.
+- [ ] **Vorschau** (`niwoe-preview`, [vorschau.md](vorschau.md)): eigenes Programm für
+  Dokumente. Entwurf und `poppler`, `bubblewrap`, `pulldown-cmark` als neue
+  Abhängigkeiten vom Nutzer angenommen (25.12.2026):
+  - [x] 1. Text, Quelltext, Markdown; löst FeatherPad als Vorgabe ab. Gebaut, nicht
+    veröffentlicht. In der Test-VM gesehen: Doppelklick im Dateimanager, tote Tasten
+    und AltGr, Speichern in alter Kodierung (Windows-1252, CRLF), neuer Text mit
+    „Speichern unter“, Rückfrage beim Schließen, Suche, Kopieren und Einfügen,
+    Zurücknehmen, Änderung von außen, Verweis auf einen anderen Text, hell und
+    dunkel im Betrieb, Datei mit 40 MB. **Nicht geprüft:** echte Hardware; die Karte
+    bei eigenen und fremden Änderungen zugleich nur im Test.
+  - Dabei gefunden: `xdg-open` öffnete Quelltext in Firefox, weil `file` andere
+    Typnamen vergibt. Der Dateimanager startet das Programm jetzt selbst.
+  - [ ] 2. PDF, 3. 3D, 4. Bildvorschau darin, Word und Excel als Ansicht; kleine
+    Vorschau rechts im Dateimanager.
 - [x] **Beim Aufnehmen gefundene Fehler der Shell** (25.12.2026, in der Test-VM
   nachgestellt und behoben gesehen, mit 0.21.0):
   - Die Uhr der Leiste ging bis zu eine Minute nach: `libc::time()` liefert direkt

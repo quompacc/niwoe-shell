@@ -668,6 +668,14 @@ der Mitte. Der laufende Titel steht in Akzentfarbe mit Abspielzeichen, sonst
 trägt nur der große Abspielknopf den Akzent. Alben ohne Bild zeigen die Note auf
 Kartengrund. Bis ein Strom beginnt, steht „Lädt …“ statt des Künstlers.
 
+## Vorschau
+
+Maße in `niwoe-tokens/src/preview.rs`. Das Fenster ist das Blatt, deckend und ohne
+Titelleiste; es behält die Linie schwebender Fenster, sonst verschwindet dunkles
+Blatt auf dunklem Fenster. Die Leiste schwebt darüber, nur solange die Maus im
+Fenster ist. Quelltext hat vier Töne: Text, gedämpft (Kommentare), Akzent
+(Schlüsselwörter), Grün (Werte). Der Punkt hinter dem Namen heißt: nicht gespeichert.
+
 ## GTK- und Qt-Programme
 
 Fremde Programme bekommen dieselben Farben, Papirus und Inter. Alles wird aus

@@ -605,3 +605,14 @@ zweites Fenster des Dateimanagers, dort lief schon die Korrektur der Arbeitsflä
 - Kaltstart, Platte verschlüsselt, 8 Kerne: Passwortfeld der Platte nach 3,0 und
   3,2 s, danach bis zur Anmeldung 5,5 s; zusammen 8,7 s ohne das Tippen. Bilder etwa
   alle 0,2 s. Die 6,8 s vom 20.12.2026 galten ohne Verschlüsselung.
+
+## Vorschau, Text und Markdown (25.12.2026, Test-VM, 1280×800)
+
+| | Fenster da nach | PSS | CPU bis bereit | Leerlauf, 5 s |
+|---|---|---|---|---|
+| Markdown mit Bild, 444 Bytes | 22 ms | 13,9 MB | 1 Tick | 0 Ticks |
+| Rust, 531 Zeilen | 22 ms | 12,2 MB | 1 Tick | 0 Ticks |
+| Text, 600.000 Zeilen, 40 MB | 23 ms | 89,8 MB | 7 Ticks | 0 Ticks |
+
+Fenster da: vom Start, bis niri es nennt, in Schritten von 10 ms abgefragt; der
+Inhalt einer großen Datei kommt danach. Je eine Messung.

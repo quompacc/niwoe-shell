@@ -8,7 +8,7 @@ Installer später übernehmen muss.
 
 ## Zuschnitt
 
-Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), neun Pakete.
+Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), vierzehn Pakete.
 Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 
 | Paket | Inhalt | Abhängigkeiten (außer Bibliotheken) |
@@ -18,6 +18,7 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 | `niwoe-boot` | Plymouth-Thema `/usr/share/plymouth/themes/niwoe/`, `/etc/grub.d/01_niwoe_lock`, `/etc/grub.d/05_niwoe`, `/etc/grub.d/09_niwoe_linux`, `/etc/runit/shutdown.d/05-niwoe-splash.sh`; als Beispiele in `/usr/share/examples/niwoe-boot/`: `plymouthd.conf`, `grub-default.cfg` | `niwoe-greeter` (gleiche Version), `plymouth` |
 | `niwoe-pkgd` | Paketdienst `/usr/libexec/niwoe-pkgd` (755 root, nicht im `PATH`); `/usr/bin/niwoe-rollback`, `/etc/grub.d/42_niwoe_snapshots`, `/etc/kernel.d/post-{install,remove}/60-niwoe-rollback`; `/usr/share/dbus-1/system-services/org.niwoe.Packages1.service`, `/usr/share/dbus-1/system.d/org.niwoe.Packages1.conf`, `/usr/share/polkit-1/actions/org.niwoe.packages.policy` (644) | `dbus polkit xbps` |
 | `niwoe-viewer` | Bildvorschau `/usr/bin/niwoe-viewer`, `/usr/share/applications/org.niwoe.Viewer.desktop` ([bildvorschau.md](bildvorschau.md)) | `desktop-file-utils ffmpeg6 libheif-tools` |
+| `niwoe-preview` | Vorschau für Text und Markdown `/usr/bin/niwoe-preview`, `/usr/share/applications/org.niwoe.Preview.desktop` ([vorschau.md](vorschau.md)) | `dejavu-fonts-ttf desktop-file-utils xdg-utils` |
 | `niwoe-player` | Medienspieler `/usr/bin/niwoe-player`, `/usr/share/niwoe/player/niwoe.lua`, `/usr/share/applications/org.niwoe.Player.desktop` ([medienspieler.md](medienspieler.md)) | `desktop-file-utils mpv mpv-mpris` |
 | `niwoe-music` | Musiksammlung `/usr/bin/niwoe-music`, `/usr/share/applications/org.niwoe.Music.desktop` ([musik.md](musik.md)) | `desktop-file-utils mpv mpv-mpris yt-dlp quickjs-ng curl` |
 | `niwoe-files` | Dateimanager `/usr/bin/niwoe-files`, `/usr/share/applications/org.niwoe.Files.desktop`, `/usr/share/dbus-1/services/org.niwoe.Files.FileManager1.service` ([dateimanager.md](dateimanager.md)) | `desktop-file-utils shared-mime-info xdg-utils 7zip avahi gnome-keyring gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb libheif-tools udisks2 usbmuxd` |
