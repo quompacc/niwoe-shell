@@ -9,7 +9,7 @@ use xkbcommon::xkb;
 use super::App;
 use niwoe_screenshot::bar::Button;
 use niwoe_screenshot::geometry::{Grip, Handle};
-use niwoe_screenshot::session::{Action, Key, Target};
+use niwoe_screenshot::session::{Action, Key, Session, Target};
 
 /// Linux's code of the left mouse button.
 const BTN_LEFT: u32 = 0x110;
@@ -109,8 +109,18 @@ impl App {
         let Some(session) = self.session.as_mut() else {
             return;
         };
+        let before = session.target;
         let action = session.key(key);
+        self.keep_wanted(before);
         self.act(action, true, qh);
+    }
+
+    /// Remember a target the user just chose, for the other screens.
+    fn keep_wanted(&mut self, before: Target) {
+        let now = self.session.as_ref().map(|s| s.target);
+        if let Some(target) = now.filter(|target| *target != before) {
+            self.wanted = target;
+        }
     }
 
     pub fn act(&mut self, action: Action, relayout: bool, qh: &QueueHandle<App>) {
@@ -142,6 +152,7 @@ impl App {
         let Some(session) = self.session.as_mut() else {
             return;
         };
+        let before = session.target;
         let action = match b {
             Button::Target(t) => session.set_target(t),
             Button::Kind(k) => session.set_kind(k),
@@ -150,6 +161,7 @@ impl App {
             Button::Shutter => session.key(Key::Enter),
             Button::Cancel => Action::Cancel,
         };
+        self.keep_wanted(before);
         self.act(action, true, qh);
     }
 
@@ -204,13 +216,11 @@ impl App {
             return self.magnify_at(screen, x, y);
         }
         if screen != self.active && !self.pointer.dragging {
-            match self.session.as_ref().map(|s| s.target) {
-                // The choice follows the pointer to the other screen.
-                Some(Target::Screen) => self.activate(screen),
-                Some(Target::Window) if self.has_windows(screen) => self.activate(screen),
-                // A press starts an area there.
-                Some(Target::Area) => return self.set_shape(Shape::Crosshair),
-                _ => {}
+            if self.session.as_ref().is_some_and(Session::follows_pointer) {
+                self.activate(screen);
+            } else {
+                // A press starts a new area there.
+                return self.set_shape(Shape::Crosshair);
             }
         }
         if screen != self.active {

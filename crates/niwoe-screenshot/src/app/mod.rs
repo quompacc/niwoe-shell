@@ -175,7 +175,9 @@ pub struct App {
     pub style: niwoe_scene::Style,
     pub screen_label: String,
     pub scratch: Scratch,
-    pub start: Target,
+    /// The target the user wants, also while a screen without windows can
+    /// not offer it.
+    pub wanted: Target,
     pub video_available: bool,
     pub niri: Niri,
     pub outcome: Option<Outcome>,

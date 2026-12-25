@@ -58,7 +58,7 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
         style,
         screen_label: String::new(),
         scratch: Default::default(),
-        start: options.start,
+        wanted: options.start,
         video_available: options.video_available,
         niri: Niri::default(),
         outcome: None,

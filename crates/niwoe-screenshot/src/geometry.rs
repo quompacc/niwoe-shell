@@ -180,6 +180,11 @@ impl Area {
         self.drag.is_some()
     }
 
+    /// Whether the user chose it: no longer the first one in the middle.
+    pub fn is_chosen(&self) -> bool {
+        self.dragging() || self.selection != Area::new(self.bounds.w, self.bounds.h).selection
+    }
+
     /// Start from `rect` (e.g. the window that was chosen before).
     pub fn select(&mut self, rect: Rect) {
         let rect = rect.intersect(self.bounds);

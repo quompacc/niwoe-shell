@@ -135,6 +135,12 @@ impl Session {
         session
     }
 
+    /// Whether the tool goes along when the pointer moves to another
+    /// screen: always, but not away from an area the user drew.
+    pub fn follows_pointer(&self) -> bool {
+        self.target != Target::Area || !self.area.is_chosen()
+    }
+
     /// The targets the bar offers: no window without windows, and none
     /// for a video (the recorder takes a region; a window that moves
     /// would leave it, so the window is offered as an area instead).

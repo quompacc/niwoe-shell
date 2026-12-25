@@ -108,3 +108,26 @@ fn the_switches_work_without_their_letters() {
     assert_eq!(s.toggle_audio(), Action::Redraw);
     assert!(s.audio);
 }
+
+#[test]
+fn the_tool_follows_the_pointer_until_an_area_is_drawn() {
+    let mut s = session();
+    assert!(s.follows_pointer(), "the first area is nobody's choice");
+    s.area.press(20.0, 20.0);
+    s.area.motion(300.0, 200.0);
+    assert!(!s.follows_pointer());
+    s.area.release();
+    assert!(!s.follows_pointer(), "a drawn area stays");
+    s.set_target(Target::Screen);
+    assert!(s.follows_pointer());
+    s.set_target(Target::Window);
+    assert!(s.follows_pointer());
+}
+
+#[test]
+fn a_click_that_draws_nothing_does_not_hold_the_tool() {
+    let mut s = session();
+    s.area.begin(20.0, 20.0);
+    s.area.release();
+    assert!(s.follows_pointer());
+}

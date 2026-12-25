@@ -80,12 +80,10 @@ impl App {
         );
         let windows = Windows::new(list, focused);
         let old = self.session.take();
-        let start = old.as_ref().map_or(self.start, |s| s.target);
-        let mut session = Session::new(start, screen.logical.w, screen.logical.h, windows);
+        let mut session = Session::new(self.wanted, screen.logical.w, screen.logical.h, windows);
         session.video_available = self.video_available;
         if let Some(old) = old {
             session.set_kind(old.kind);
-            session.set_target(old.target);
             session.pointer = old.pointer;
             session.audio = old.audio;
         }
@@ -108,21 +106,6 @@ impl App {
                 s.needs_render = true;
             }
         }
-    }
-
-    /// Whether a window is open on the workspace that screen `index` shows.
-    pub fn has_windows(&self, index: usize) -> bool {
-        self.screens.get(index).is_some_and(|screen| {
-            self.niri.workspaces.iter().any(|ws| {
-                ws.is_active
-                    && ws.output.as_deref() == Some(screen.connector.as_str())
-                    && self
-                        .niri
-                        .windows
-                        .iter()
-                        .any(|w| w.workspace_id == Some(ws.id))
-            })
-        })
     }
 
     /// niri's windows, the tiled ones of screen `index` placed with the

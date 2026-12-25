@@ -6,7 +6,7 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 ## Wünsche vom 25.12.2026: Displays, Dateimanager, Videos
 
 Reihenfolge des Nutzers: Displays, Bildschirmfoto, Dateimanager, dann Videos. Die
-Displays sind gebaut, der Rest ist nicht begonnen.
+Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
 
 - [x] **Displays:** Ein Hauptbildschirm trägt die einzige Leiste und die
   Arbeitsflächen. Der andere erweitert (Vorgabe) oder spiegelt; Schalter auf der
@@ -45,9 +45,14 @@ Displays sind gebaut, der Rest ist nicht begonnen.
   Test), Ziehen mit der Maus, Hochkant. Ein dritter Bildschirm spiegelt mit, beim
   Erweitern gehört er aber nicht zum Band und fehlt in der Leiste. `niri msg output …
   off` hält nicht, weil die Shell danach die Konfiguration neu schreibt.
-- [ ] **Bildschirmfoto (dringend, direkt nach den Displays):** Das Werkzeug lässt
-  sich nur auf dem Bildschirm benutzen, auf dem es gestartet wurde (Nutzer,
-  25.12.2026, mit 0.19.0; galt seit 0.15.0 als erledigt).
+- [x] **Bildschirmfoto auf jedem Bildschirm** (Zweig `displays`, noch nicht
+  veröffentlicht): Beim Bereich blieb das Werkzeug auf dem Bildschirm, auf dem es
+  aufging; der andere war nur abgedunkelt und wurde erst nach einem Klick benutzbar,
+  ohne dass etwas darauf hinwies (Protokoll des Nutzers: kein Wechsel zu DP-3).
+  Jetzt gehen Leiste und Auswahl mit dem Zeiger mit. Ein selbst gezogener Bereich
+  bleibt, bis auf dem anderen Bildschirm neu gezogen wird. In der Test-VM mit zwei
+  Bildschirmen bei 150 % gesehen (Bereich, Fenster, Bildgröße); auf echter Hardware
+  nicht geprüft. Ein Bereich über beide Bildschirme hinweg geht weiterhin nicht.
 - [ ] **Dateimanager:** Thunar ist dem Nutzer zu hässlich. Frage: umbauen oder
   selbst schreiben. Vorschlag: selbst, auf der Grundlage des Dateidialogs
   (`niwoe-portal/src/files`: Orte, Suche, Vorschau, Freigaben). Es fehlen dort
