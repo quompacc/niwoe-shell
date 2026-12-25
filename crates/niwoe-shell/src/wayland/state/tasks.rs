@@ -103,6 +103,7 @@ impl NiwoeShell {
         let gap = niwoe_tokens::Taskbar::DEFAULT.card_gap;
         let left = x.clamp(gap, (width - card - gap).max(gap));
         let (entries, choices) = menu_of(&task);
+        self.bar.pointer.menu = Some(index);
         self.open_bar_menu(
             qh,
             TrayMenu {

@@ -34,6 +34,8 @@ pub(crate) struct Band {
     pub(crate) sides: Option<Sides>,
     main_shown: Option<u64>,
     next_shown: Option<u64>,
+    /// The next monitor showed windows.
+    next_filled: bool,
     /// The windows of the workspace shown on the main monitor.
     there: Vec<u64>,
     /// How wide a column was before it went over: its width on the main
@@ -217,13 +219,15 @@ impl Band {
             .or_else(|| self.keep_in_view(now, main, next))
             .or_else(|| self.push(now, &sides, main))
             .or_else(|| self.pull(now, &sides, main))
-            .or_else(|| self.greet(now, &sides, main, next));
+            .or_else(|| self.greet(now, &sides, main, next))
+            .or_else(|| self.go_back(now, main, next));
         if step.is_none() {
             self.room = false;
             self.opened = None;
             self.brought = None;
             self.main_shown = Some(main.id);
             self.next_shown = Some(next.id);
+            self.next_filled = !now.is_empty(next.id);
         }
         step
     }
@@ -340,6 +344,18 @@ impl Band {
         let id = self.new_in_front(now, main, next)?;
         // Once: an open menu keeps the keys, niri remembers the window.
         self.opened = None;
+        Some(vec![Action::FocusWindow { id }])
+    }
+
+    /// The last window over there closed: go on with the one in use on the
+    /// main monitor. Who goes to an empty monitor by hand stays there.
+    fn go_back(&mut self, now: &Now, main: &Workspace, next: &Workspace) -> Option<Vec<Action>> {
+        let same = self.main_shown == Some(main.id) && self.next_shown == Some(next.id);
+        let emptied = std::mem::take(&mut self.next_filled) && now.is_empty(next.id);
+        if !same || !emptied || !next.is_focused {
+            return None;
+        }
+        let id = main.active_window_id?;
         Some(vec![Action::FocusWindow { id }])
     }
 

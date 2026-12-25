@@ -27,7 +27,9 @@ macro_rules! handle_launcher_pointer {
                     if let PointerEventKind::Press { button: 0x110, .. } = $event.kind {
                         // A bar button under the Hub acts on the same press.
                         let below = $shell.bar_action_below_hub(px, py);
-                        $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
+                        if !below.as_ref().is_some_and(crate::wayland::state::keeps_the_hub) {
+                            $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
+                        }
                         if let Some(action) = below {
                             $shell.handle_panel_click($qh, action);
                         }

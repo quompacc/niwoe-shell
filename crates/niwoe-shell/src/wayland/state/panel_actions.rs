@@ -467,6 +467,14 @@ fn opens_the_hub(action: &ClickAction) -> bool {
     )
 }
 
+/// Bar buttons that work beside the open Hub.
+pub(crate) fn keeps_the_hub(action: &ClickAction) -> bool {
+    matches!(
+        action,
+        ClickAction::ToggleNetworkPopup | ClickAction::TakeScreenshot
+    )
+}
+
 pub(crate) fn load_hidden_apps() -> std::collections::HashSet<String> {
     let path = hidden_apps_path();
     match std::fs::read_to_string(&path) {

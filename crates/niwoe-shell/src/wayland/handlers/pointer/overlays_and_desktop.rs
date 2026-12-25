@@ -1,5 +1,11 @@
 macro_rules! handle_overlays_and_desktop_pointer {
     ($shell:ident, $qh:ident, $event:ident) => {{
+        if $shell.is_catcher(&$event.surface) {
+            if matches!($event.kind, PointerEventKind::Press { .. }) {
+                $shell.close_bar_menus($qh);
+            }
+            continue;
+        }
         $shell.seat.pointer_surface = if &$event.surface == $shell.surfaces.desktop_menu.layer.wl_surface() {
             SurfaceKind::DesktopMenu
         } else if $shell.screens.iter().any(|s| s.has_desktop(&$event.surface)) {

@@ -11,7 +11,7 @@ use wayland_client::{protocol::wl_output::WlOutput, QueueHandle};
 
 use crate::bar_place::Along;
 use crate::wayland::screens::Screen;
-use crate::wayland::shared_popup::{Hint, SharedPopup};
+use crate::wayland::shared_popup::{Hint, MenuOf, SharedPopup};
 use crate::wayland::{ClickAction, CommitReason, NiwoeShell, Popup, RepaintReason};
 
 const T: niwoe_tokens::Taskbar = niwoe_tokens::Taskbar::DEFAULT;
@@ -30,6 +30,8 @@ pub(crate) struct TaskPointer {
     /// When the name of that button appears.
     hint_at: Option<Instant>,
     drag: Option<Drag>,
+    /// The button whose menu was opened last.
+    pub(crate) menu: Option<usize>,
 }
 
 /// A program the left button went down on.
@@ -38,6 +40,8 @@ struct Drag {
     from_x: f64,
     /// Moved far enough: letting go is no click any more.
     moved: bool,
+    /// Its menu was open: the press closes it, letting go does nothing more.
+    closes: bool,
 }
 
 impl TaskPointer {
@@ -61,10 +65,14 @@ impl NiwoeShell {
             PointerEventKind::Press { button, .. } => {
                 self.drop_hint();
                 if button == LEFT_BUTTON {
+                    let menu = self.shared_popup.status_notifier_menu();
+                    let menu = menu.filter(|menu| matches!(menu.of, MenuOf::Task(_)));
+                    let open = menu.and(self.bar.pointer.menu);
                     self.bar.pointer.drag = self.task_under(index, event).map(|task| Drag {
                         task,
                         from_x: x,
                         moved: false,
+                        closes: open == Some(task),
                     });
                 }
             }
@@ -74,7 +82,7 @@ impl NiwoeShell {
                 };
                 if drag.moved {
                     self.save_pinned_apps();
-                } else if self.task_under(index, event) == Some(drag.task) {
+                } else if !drag.closes && self.task_under(index, event) == Some(drag.task) {
                     self.handle_panel_click(qh, ClickAction::Task(drag.task));
                 }
             }

@@ -157,7 +157,9 @@ impl Niri {
 
     fn focus(&mut self, id: u64) {
         let window = self.now.windows.iter().find(|w| w.id == id).unwrap();
-        self.show(window.workspace_id.unwrap());
+        let on = window.workspace_id.unwrap();
+        self.show(on);
+        self.workspace_mut(|w| w.id == on).active_window_id = Some(id);
         for w in &mut self.now.windows {
             w.is_focused = w.id == id;
         }
@@ -545,4 +547,34 @@ fn nothing_moves_until_the_shell_knows_the_monitors_too() {
     let mut started_anew = Band::default();
     assert!(started_anew.step(&niri.now).is_none());
     assert_eq!(niri.seen(), [vec![11, 12], vec![13]]);
+}
+
+#[test]
+fn closing_the_last_window_over_there_goes_back() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    for id in [11, 12, 13, 14] {
+        niri.open(id, 1, 1274.0, true);
+        niri.settle(&mut band);
+    }
+    assert_eq!(niri.seen()[1].len(), 2);
+    niri.focus(12);
+    niri.focus(13);
+    niri.settle(&mut band);
+    niri.close(13);
+    niri.settle(&mut band);
+    assert_eq!(niri.focused(), 14, "one is left over there");
+    niri.close(14);
+    niri.settle(&mut band);
+    assert_eq!(niri.focused(), 12, "the one in use on the main monitor");
+}
+
+#[test]
+fn an_empty_monitor_can_have_the_focus() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    niri.open(11, 1, 1274.0, true);
+    niri.settle(&mut band);
+    let part = niri.now.shown_on("B").unwrap().id;
+    niri.show(part);
+    niri.settle(&mut band);
+    assert!(niri.now.shown_on("B").unwrap().is_focused);
 }

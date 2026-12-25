@@ -1,8 +1,38 @@
 impl NiwoeShell {
-    pub(crate) fn open_hub_on_first_login(&mut self) {
-        if !self.launcher.state.open {
-            self.toggle_launcher();
+    /// After every dispatch: open the Hub of the first login.
+    pub(crate) fn open_due_hub(&mut self) {
+        if self.launcher.due && !self.screens.is_empty() {
+            self.launcher.due = false;
+            if !self.launcher.state.open {
+                self.toggle_launcher();
+            }
         }
+    }
+
+    /// The bar went to another monitor: an open Hub goes along.
+    pub(crate) fn keep_hub_beside_bar(&mut self) {
+        let here = self.screen_on(self.surfaces.launcher.output.as_ref());
+        let beside = here.is_some_and(|screen| screen.with_bar);
+        if self.launcher.state.open && !beside && self.popup_screen().is_some() {
+            self.map_launcher();
+            self.launcher.dirty = true;
+        }
+    }
+
+    /// Fullscreen layer surface, transparent except for the launcher card.
+    /// This gives the software shadow space to render around the card
+    /// without moving the visible launcher away from the panel.
+    fn map_launcher(&mut self) {
+        self.place_popup(Popup::Launcher);
+        let layer = &self.surfaces.launcher.layer;
+        layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
+        layer.set_margin(0, 0, 0, 0);
+        layer.set_exclusive_zone(-1);
+        layer.set_size(0, 0);
+        layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
+        self.launcher.is_fullscreen = true;
+        self.surfaces.launcher.configured = false;
+        self.commit_launcher(CommitReason::Input);
     }
 
     /// Open the Hub (if closed) for one of its wide pages. The Hub's layer
@@ -70,27 +100,7 @@ impl NiwoeShell {
             if crate::bar_place::compact() {
                 self.deck_mutation.read_session();
             }
-            // Fullscreen layer surface, transparent except for the launcher card.
-            // This gives the software shadow space to render around the card
-            // without moving the visible launcher away from the panel.
-            self.place_popup(Popup::Launcher);
-            self.surfaces
-                .launcher
-                .layer
-                .set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-            self.surfaces.launcher.layer.set_margin(0, 0, 0, 0);
-            self.surfaces.launcher.layer.set_exclusive_zone(-1);
-            self.surfaces.launcher.layer.set_size(0, 0);
-            self.surfaces
-                .launcher
-                .layer
-                .set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-            tracing::debug!(
-                "launcher focus request: keyboard_interactivity=Exclusive (fullscreen)"
-            );
-            self.launcher.is_fullscreen = true;
-            self.surfaces.launcher.configured = false;
-            self.commit_launcher(CommitReason::Input);
+            self.map_launcher();
             self.launcher.search_query.clear();
             self.launcher.hub_search_active = false;
             self.launcher.hub_hovered = None;
@@ -356,7 +366,9 @@ impl NiwoeShell {
         }
         self.close_shared_popup(reason);
 
-        if self.launcher.state.open {
+        // The side panel opens beside the Hub: its screenshot button is also
+        // for pictures of the settings and the store.
+        if self.launcher.state.open && self.bar.session_menu {
             self.launcher.state.close();
             self.surfaces
                 .launcher

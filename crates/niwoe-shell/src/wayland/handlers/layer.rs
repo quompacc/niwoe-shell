@@ -30,6 +30,10 @@ impl LayerShellHandler for NiwoeShell {
             }
         }
 
+        if self.catcher_closed(layer) {
+            return;
+        }
+
         if self.surfaces.desktop_menu.layer == *layer {
             warn!("Desktop menu layer surface closed by compositor; recovering menu state");
             self.surfaces.desktop_menu.closed();
@@ -121,6 +125,9 @@ impl NiwoeShell {
         layer: &LayerSurface,
         output_size: (u32, u32),
     ) {
+        if self.configure_catcher(layer, output_size) {
+            return;
+        }
         if let Some(known) = self.zoomed_layers().find(|known| **known == *layer) {
             known.note_configured(output_size);
         }

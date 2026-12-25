@@ -51,6 +51,22 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
   bleibt, bis auf dem anderen Bildschirm neu gezogen wird. In der Test-VM mit zwei
   Bildschirmen bei 150 % gesehen (Bereich, Fenster, Bildgröße); auf echter Hardware
   nicht geprüft. Ein Bereich über beide Bildschirme hinweg geht weiterhin nicht.
+- [x] **Rückmeldung zu 0.20.0 vom eigenen Rechner** (25.12.2026; gebaut und in der
+  Test-VM gesehen, noch nicht veröffentlicht):
+  - Startmenü bei der ersten Anmeldung auf dem falschen Bildschirm: Es ging auf,
+    bevor die Bildschirme bekannt waren. Jetzt wartet es und zieht mit der Leiste
+    um, auch wenn der Hauptbildschirm später aufwacht.
+  - Nach dem Schließen des letzten Fensters auf dem nächsten Bildschirm geht der
+    Fokus auf das aktive Fenster des Hauptbildschirms (`go_back`).
+  - Menüs der Leiste, Kalender und Seitenleiste schließen beim Klick daneben, auf
+    jedem Bildschirm (`wayland/catcher.rs`); dieser Klick tut sonst nichts. Ein
+    zweiter Klick auf das Symbol schließt sein Menü.
+  - Hub, Einstellungen und Store bleiben neben der Seitenleiste offen, damit man sie
+    fotografieren kann.
+  - **Offen, liegt an niri:** Ein gekacheltes Fenster lässt sich an der Titelleiste
+    nur hinüberziehen, wenn der Zug nach oben oder unten beginnt; seitwärts schiebt
+    niri das Band (`src/input/move_grab.rs`, fest eingebaut, auch in main). Mit
+    `Super` geht es immer. Lösung wäre ein Schalter in niri selbst.
 - [ ] **Dateimanager:** Thunar ist dem Nutzer zu hässlich. Frage: umbauen oder
   selbst schreiben. Vorschlag: selbst, auf der Grundlage des Dateidialogs
   (`niwoe-portal/src/files`: Orte, Suche, Vorschau, Freigaben). Es fehlen dort

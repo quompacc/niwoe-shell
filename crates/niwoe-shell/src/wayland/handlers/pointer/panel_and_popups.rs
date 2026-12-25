@@ -258,6 +258,7 @@ macro_rules! handle_panel_and_popups_pointer {
                 && $shell.launcher.state.open
                 && $shell.seat.pointer_surface != SurfaceKind::Launcher
                 && !is_launcher_toggle
+                && !action.as_ref().is_some_and(crate::wayland::state::keeps_the_hub)
             {
                 $shell.close_launcher_after_launch($qh, RepaintReason::Pointer);
             }

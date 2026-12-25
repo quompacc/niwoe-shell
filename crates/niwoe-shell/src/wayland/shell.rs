@@ -289,6 +289,8 @@ pub(crate) struct NiwoeShell {
     /// Fractional output scales, or the whole ones without the protocol.
     pub(crate) scales: niwoe_sys::hidpi::ScaleManager,
     pub(crate) pool: SlotPool,
+    /// Take the click beside an open menu of the bar.
+    pub(crate) catchers: Vec<super::catcher::Catcher>,
     pub(crate) workspace_settings: WorkspaceSettings,
     pub(crate) launcher: LauncherUi,
     pub(crate) audio: AudioUi,

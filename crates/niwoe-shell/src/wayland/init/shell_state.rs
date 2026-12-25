@@ -33,6 +33,7 @@ NiwoeShell {
             },
         ),
         screens: Vec::new(),
+        catchers: Vec::new(),
         desktop: Default::default(),
         qh: qh.clone(),
         wifi_modal: super::shell::WifiModal {
@@ -63,6 +64,7 @@ NiwoeShell {
         pool,
         launcher: super::shell::LauncherUi {
             pace: Default::default(),
+            due: false,
             is_fullscreen: false,
             visual_x: 8,
             visual_y: 0,

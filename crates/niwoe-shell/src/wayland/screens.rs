@@ -164,6 +164,7 @@ impl NiwoeShell {
             self.screens[index] = self.build_screen(output, name, 0);
             self.desktop.wallpaper.forget();
         }
+        self.keep_hub_beside_bar();
     }
 
     pub(crate) fn screen_on(&self, output: Option<&WlOutput>) -> Option<&Screen> {

@@ -100,8 +100,6 @@ pub(crate) fn initialize(
 
     // The bars and wallpapers follow with the first outputs (screens.rs).
     let mut shell = include!("init/shell_state.rs");
-    if crate::first_login::claim_first_login_hub() {
-        shell.open_hub_on_first_login();
-    }
+    shell.launcher.due = crate::first_login::claim_first_login_hub();
     Ok((shell, qh, conn))
 }

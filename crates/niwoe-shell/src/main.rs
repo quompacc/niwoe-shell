@@ -316,6 +316,8 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
             return Err(error.into());
         }
         shell.restore_screens();
+        shell.open_due_hub();
+        shell.sync_catchers();
     }
 
     Ok(())
