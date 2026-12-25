@@ -5,8 +5,8 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Wünsche vom 25.12.2026: Displays, Dateimanager, Videos
 
-Reihenfolge des Nutzers: Displays, Bildschirmfoto, Dateimanager, dann Videos. Die
-Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
+Reihenfolge des Nutzers: Displays, Bildschirmfoto, Dateimanager, dann Videos. Displays,
+Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufgenommen.
 
 - [x] **Displays:** Ein Hauptbildschirm trägt die einzige Leiste und die
   Arbeitsflächen. Der andere erweitert (Vorgabe) oder spiegelt; Schalter auf der
@@ -68,7 +68,7 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
     niri das Band (`src/input/move_grab.rs`, fest eingebaut, auch in main). Mit
     `Super` geht es immer. Lösung wäre ein Schalter in niri selbst;
     der Nutzer möchte dazu erst einmal keinen Vorschlag an niri.
-- [ ] **Dateimanager** (`niwoe-files`, [dateimanager.md](dateimanager.md)): eigenes
+- [ ] **Dateimanager** (mit 0.21.0, `niwoe-files`, [dateimanager.md](dateimanager.md)): eigenes
   Programm statt Thunar. Entwurf, Reihenfolge und `usbmuxd` als neue Abhängigkeit
   vom Nutzer angenommen (25.12.2026):
   - [x] 1. Fenster, Seitenleiste, Ansichten und Menü. In der Test-VM gesehen: Ordner
@@ -89,7 +89,7 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
     Update von 0.11.2 in der VM gesehen. Auf dem Rechner des Nutzers nur die Netzsuche:
     NAS in 2,6 s gefunden.
 - [x] **Beim Aufnehmen gefundene Fehler der Shell** (25.12.2026, in der Test-VM
-  nachgestellt und behoben gesehen, noch nicht veröffentlicht):
+  nachgestellt und behoben gesehen, mit 0.21.0):
   - Die Uhr der Leiste ging bis zu eine Minute nach: `libc::time()` liefert direkt
     nach dem Wecken noch die alte Sekunde. Jetzt `local_time::unix_now()`.
   - Wurde der Hub geschlossen, bevor niri geantwortet hatte, öffnete er sich bis
@@ -98,7 +98,8 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
     verloren (`press_after_hub`).
   - Nach einem Wechsel zwischen Hell und Dunkel zeigte der offene Hub Platzhalter
     statt der Programmsymbole (`reload_launcher_icons`).
-- [ ] **Neue Videos:** Die alten zeigen den alten Stand. Neu dabei sein sollen
+- [ ] **Neue Videos:** Eine neue Fassung liegt vor, ist laut Nutzer aber falsch
+  aufgenommen (25.12.2026, Einzelheiten folgen). Die alten zeigen den alten Stand. Neu dabei sein sollen
   Medienspieler, Musik, Bildvorschau und der Betrieb auf echter Hardware
   (Konzept: niwoe-os `VIDEOS.md`).
 
