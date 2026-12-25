@@ -149,8 +149,12 @@ impl NiwoeShell {
     /// Send one action to niri. The answer arrives as events, so callers
     /// do not mirror the result locally.
     pub(super) fn niri_action(&self, action: niwoe_niri::Action) -> bool {
-        let result =
-            niwoe_niri::socket_path().and_then(|path| niwoe_niri::run_action(&path, action));
+        let result = niwoe_niri::socket_path().and_then(|path| {
+            if let Err(error) = super::quiet::ahead_of(&path, &action) {
+                tracing::warn!(%error, "the pointer goes to the middle of the monitor");
+            }
+            niwoe_niri::run_action(&path, action)
+        });
         if let Err(error) = &result {
             tracing::warn!(%error, "niri action failed");
         }

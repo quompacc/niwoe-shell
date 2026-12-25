@@ -210,8 +210,16 @@ impl NiwoeShell {
         let focused = self.compositor.model.focused_workspace();
         let focused = focused.and_then(|w| w.output.as_deref());
         let output = self.popup_screen().map(|s| s.name.clone());
-        if let Some(output) = output.filter(|output| focused != Some(output)) {
-            self.niri_action(niwoe_niri::Action::FocusMonitor { output });
+        let Some(output) = output.filter(|output| focused != Some(output)) else {
+            return;
+        };
+        // Not `FocusMonitor`: that takes the pointer along.
+        let shown = self.compositor.model.workspaces().into_iter();
+        let mut shown = shown.filter(|w| w.is_active && w.output.as_ref() == Some(&output));
+        if let Some(shown) = shown.next() {
+            self.niri_action(niwoe_niri::Action::FocusWorkspace {
+                reference: niwoe_niri::WorkspaceReferenceArg::Id(shown.id),
+            });
         }
     }
 

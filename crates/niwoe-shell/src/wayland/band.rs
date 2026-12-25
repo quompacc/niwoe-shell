@@ -153,17 +153,19 @@ fn move_window(window: u64, workspace: u64) -> Action {
 
 /// Move a column; it has the focus then. Alone, a window goes without
 /// getting the focus where it is, which would scroll the strip there.
-fn move_column(column: &Column, workspace: u64) -> [Action; 2] {
+fn move_column(column: &Column, workspace: u64) -> Vec<Action> {
     let id = column.windows[0];
     if column.windows.len() == 1 {
-        return [move_window(id, workspace), Action::FocusWindow { id }];
+        return vec![move_window(id, workspace), Action::FocusWindow { id }];
     }
-    [
+    vec![
         Action::FocusWindow { id },
         Action::MoveColumnToWorkspace {
             reference: To::Id(workspace),
-            focus: true,
+            // niri would take the pointer along.
+            focus: false,
         },
+        Action::FocusWindow { id },
     ]
 }
 
@@ -181,6 +183,10 @@ impl Band {
 
     /// The next thing niri should do, nothing when all is in place.
     pub(crate) fn step(&mut self, now: &Now) -> Option<Vec<Action>> {
+        // Held by the mouse, a window is on no workspace: wait for its place.
+        if now.windows.iter().any(|w| w.workspace_id.is_none()) {
+            return None;
+        }
         // niri knows first when a monitor comes or goes. Until the shell
         // knows it too, nothing is moved.
         let there = |output: &str| {
@@ -372,7 +378,7 @@ impl Band {
             self.widths.insert(*id, last.width);
             self.there.retain(|there| there != id);
         }
-        let mut step = move_column(last, next.id).to_vec();
+        let mut step = move_column(last, next.id);
         step.push(Action::MoveColumnToFirst {});
         let new = self.new_in_front(now, main, next);
         step.extend(new.map_or_else(|| now.refocus(), |id| vec![Action::FocusWindow { id }]));
@@ -392,7 +398,7 @@ impl Band {
             return None;
         }
         self.there.extend(&first.windows);
-        let mut step = move_column(&first, main.id).to_vec();
+        let mut step = move_column(&first, main.id);
         step.push(Action::MoveColumnToLast {});
         step.extend(now.refocus());
         Some(step)
@@ -569,8 +575,8 @@ impl super::NiwoeShell {
             if menu {
                 // What is typed belongs to the open menu.
                 let sides = self.compositor.band.sides.as_ref();
-                let output = sides.map(|sides| sides.main.name.clone());
-                output.map(|output| self.niri_action(Action::FocusMonitor { output }));
+                let main = sides.and_then(|sides| now.shown_on(&sides.main.name));
+                main.map(|main| self.niri_action(show(main.id)));
             }
         }
         tracing::warn!("strip: not in order after {MAX_STEPS} steps");

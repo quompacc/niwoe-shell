@@ -211,7 +211,6 @@ impl Niri {
             Action::MoveColumnToWorkspace { reference, .. } => {
                 let id = self.focused();
                 self.put(id, id_of(reference));
-                self.focus(id);
             }
             Action::MoveColumnToFirst {} => {
                 let id = self.focused();
@@ -577,4 +576,24 @@ fn an_empty_monitor_can_have_the_focus() {
     niri.show(part);
     niri.settle(&mut band);
     assert!(niri.now.shown_on("B").unwrap().is_focused);
+}
+
+#[test]
+fn a_window_held_by_the_mouse_changes_nothing() {
+    let (mut niri, mut band) = (Niri::new(&["Web"]), band());
+    for id in [11, 12, 13] {
+        niri.open(id, 1, 1274.0, true);
+        niri.settle(&mut band);
+    }
+    let next = niri.now.shown_on("B").unwrap().id;
+    let held = niri.now.on(next).next().unwrap().id;
+    niri.focus(held);
+    niri.settle(&mut band);
+    let mut hold = |on| {
+        let window = niri.now.windows.iter_mut().find(|w| w.id == held);
+        window.unwrap().workspace_id = on;
+        band.step(&niri.now)
+    };
+    assert!(hold(None).is_none(), "the focus stays over there");
+    assert!(hold(Some(next)).is_none());
 }

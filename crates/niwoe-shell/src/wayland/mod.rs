@@ -15,6 +15,7 @@ pub(crate) mod minimize;
 mod minute_timer;
 pub(crate) mod niri;
 mod popup_placement;
+mod quiet;
 mod render;
 mod screens;
 mod shared_popup;
