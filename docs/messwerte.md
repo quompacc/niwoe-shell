@@ -587,3 +587,21 @@ Shell, beide Ausgänge mit gleichem Maßstab:
 - Leerlauf, 10 s, Ordner mit 13 Einträgen offen: 0 CPU-Ticks. RSS 89 MB, davon
   eigener Speicher 29 MB, geteilte Bildpuffer 46 MB.
 - Netzsuche auf dem Rechner des Nutzers: NAS nach 2,6 s gefunden.
+
+## Shell in 0.21.0 (25.12.2026, Test-VM, veröffentlichte Pakete)
+
+Aufbau „Kompakt“, sieben Fenster offen: Dateimanager, Bildvorschau, Musik,
+Medienspieler (angehalten), Firefox, zweimal kitty. In 4K statt des Players ein
+zweites Fenster des Dateimanagers, dort lief schon die Korrektur der Arbeitsflächen.
+
+| | 1920×1080 | 3840×2160 bei 200 % |
+|---|---|---|
+| CPU im Leerlauf, 60 s | 0 Ticks | 0 Ticks |
+| Kontextwechsel dabei | 132, ein einmaliger Schub; danach 0 in 7 s | 2 |
+| RSS | 35,4 MB | 67,7 MB |
+| davon eigener Speicher / Bildpuffer | 8,0 / 10,1 MB | 7,3 / 43,3 MB |
+
+- `kill -9` auf Shell und Wächter: 7 von 7 Fenstern bleiben.
+- Kaltstart, Platte verschlüsselt, 8 Kerne: Passwortfeld der Platte nach 3,0 und
+  3,2 s, danach bis zur Anmeldung 5,5 s; zusammen 8,7 s ohne das Tippen. Bilder etwa
+  alle 0,2 s. Die 6,8 s vom 20.12.2026 galten ohne Verschlüsselung.
