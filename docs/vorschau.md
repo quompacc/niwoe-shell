@@ -7,7 +7,7 @@ nur beim Darüberfahren erscheint. Entwurf vom Nutzer angenommen (25.12.2026).
 Reihenfolge:
 
 1. Text, Quelltext und Markdown (gebaut, siehe [STAND.md](STAND.md))
-2. PDF: lesen, suchen, kopieren, drucken
+2. PDF: lesen, suchen, kopieren, drucken (gebaut)
 3. 3D: STL, OBJ, 3MF, mit der Maus gedreht
 4. Die Bildvorschau geht darin auf; Word und Excel nur als einfache Ansicht mit
    „In LibreOffice öffnen“
@@ -30,6 +30,11 @@ Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick.
 - Verweise auf Texte öffnen in einem eigenen Fenster, Netzadressen im Browser,
   andere Dateien werden im Ordner gezeigt und nicht gestartet.
 
+- PDF: alle Seiten untereinander, so breit wie das Fenster (höchstens 1100). Die
+  häufigste Seitenbreite bestimmt die Größe; breitere Seiten werden eingepasst. Zu
+  markiertem Text erscheinen „Kopieren“ und „Suchen“. Wird die Datei neu
+  geschrieben, bleibt man an derselben Stelle. Gespeichert wird an einem PDF nichts.
+
 | Taste | Wirkung |
 | --- | --- |
 | Strg+S, Strg+Umschalt+S | speichern, speichern unter |
@@ -37,8 +42,11 @@ Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick.
 | Strg+F, Enter, Umschalt+Enter | suchen, nächste, vorige Stelle |
 | Strg+B, Strg+I | fett, kursiv (Markdown) |
 | Strg+E | Ansicht oder Bearbeiten (Markdown) |
+| Strg und +, -, 0 oder Mausrad | PDF größer, kleiner, wieder passend |
+| Pfeil links, rechts | PDF: vorige, nächste Seite; vergrößert seitwärts |
+| Strg+P | PDF drucken |
 | Strg+W, Strg+Q | schließen |
-| Esc | schließt nur die fertige Seite |
+| Esc | schließt Markdown-Ansicht und PDF, nicht das Bearbeiten |
 
 ## Sicherheit und Datentreue
 
@@ -52,6 +60,20 @@ Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick.
   geschrieben, schreibgeschützte nicht.
 - Dateien über 64 MiB und solche, die kein Text sind, werden abgelehnt.
 
+## PDF
+
+`pdfinfo` (Größen), `pdftoppm` (eine Seite als Bild) und `pdftotext` (Wörter mit
+ihrem Platz) aus `poppler-utils` lesen das PDF, nie das Programm selbst (`pdf.rs`).
+Jeder Aufruf läuft in einer eigenen Abschottung (`bwrap`): Er sieht `/usr`, die
+Schriftarten und nur diese eine Datei, keinen Benutzerordner, kein Netz, keine
+anderen Prozesse, und hat Grenzen für Zeit und Speicher. Ohne Abschottung wird
+nichts gelesen. JavaScript im PDF wird nicht ausgeführt.
+
+Gezeichnet wird, was zu sehen ist, und je eine Seite davor und danach. Die Texte
+aller Seiten kommen im Hintergrund, deshalb findet die Suche in langen Dateien
+erst nach einem Augenblick alles. Gedruckt wird über das Portal; dessen Dialog
+stammt von GNOME.
+
 ## Standardprogramm
 
 `niwoe-mimeapps.list` nennt die Vorschau für Text und Quelltext. `xdg-open` fragt
@@ -64,6 +86,9 @@ FeatherPad wird bei niemandem entfernt.
 
 ## Bekannte Grenzen
 
-- Kein Ersetzen, keine Rechtschreibprüfung, kein Drucken.
+- Text: kein Ersetzen, keine Rechtschreibprüfung, kein Drucken.
+- PDF: keine mit Passwort, keine Verweise und kein Inhaltsverzeichnis, keine
+  Formulare, keine Notizen. „Öffnen mit“ führt zu Papers, wo das nötig ist.
+- Eingescannte PDF haben keinen Text zum Suchen.
 - Schrift von rechts nach links wird nicht umgeordnet.
 - Kopiert wird reiner Text.

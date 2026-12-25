@@ -676,6 +676,9 @@ Blatt auf dunklem Fenster. Die Leiste schwebt darüber, nur solange die Maus im
 Fenster ist. Quelltext hat vier Töne: Text, gedämpft (Kommentare), Akzent
 (Schlüsselwörter), Grün (Werte). Der Punkt hinter dem Namen heißt: nicht gespeichert.
 
+PDF-Seiten sind weiß, auch im dunklen Design; Markierungen darauf sind kräftiger
+(`paper_mark`). Was man mit markiertem Text tun kann, steht als kleine Leiste darunter.
+
 ## GTK- und Qt-Programme
 
 Fremde Programme bekommen dieselben Farben, Papirus und Inter. Alles wird aus

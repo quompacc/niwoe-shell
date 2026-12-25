@@ -106,7 +106,13 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     bei eigenen und fremden Änderungen zugleich nur im Test.
   - Dabei gefunden: `xdg-open` öffnete Quelltext in Firefox, weil `file` andere
     Typnamen vergibt. Der Dateimanager startet das Programm jetzt selbst.
-  - [ ] 2. PDF, 3. 3D, 4. Bildvorschau darin, Word und Excel als Ansicht; kleine
+  - [x] 2. PDF (25.12.2026): lesen, markieren, kopieren, suchen, vergrößern,
+    drucken; Poppler läuft je Aufruf in einer Abschottung (`bwrap`).
+    In der Test-VM gesehen (hell): Doppelklick, 300 Seiten durchsuchen, Kopieren,
+    Vergrößern, Druckdialog über dem Fenster, Datei neu geschrieben und gelöscht,
+    beschädigt, mit Passwort. Dunkel nur im Testbild. Nicht geprüft: echter
+    Drucker, echte Hardware.
+  - [ ] 3. 3D, 4. Bildvorschau darin, Word und Excel als Ansicht; kleine
     Vorschau rechts im Dateimanager.
 - [x] **Beim Aufnehmen gefundene Fehler der Shell** (25.12.2026, in der Test-VM
   nachgestellt und behoben gesehen, mit 0.21.0):

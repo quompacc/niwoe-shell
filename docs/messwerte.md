@@ -616,3 +616,15 @@ zweites Fenster des Dateimanagers, dort lief schon die Korrektur der Arbeitsflä
 
 Fenster da: vom Start, bis niri es nennt, in Schritten von 10 ms abgefragt; der
 Inhalt einer großen Datei kommt danach. Je eine Messung.
+
+## Vorschau, PDF (25.12.2026, Test-VM, 1280×800)
+
+Je eine Messung; Fenster gefragt mit `niri msg windows`, Speicher als PSS nach 4 s.
+
+| Datei | Fenster nach | PSS | Takte bis bereit | Takte in 5 s Ruhe |
+|---|---|---|---|---|
+| 2 Seiten, 1,3 kB | 25 ms | 16,1 MB | 2 | 0 |
+| 300 Seiten, 1,4 MB | 24 ms | 27,8 MB | 11 | 0 |
+| 1 leere Seite | 26 ms | 14,9 MB | 1 | 0 |
+
+Takte ohne die Hilfsprogramme von Poppler; nach 4 s läuft keines mehr.
