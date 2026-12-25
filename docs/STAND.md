@@ -8,7 +8,7 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 Reihenfolge des Nutzers: Displays, Bildschirmfoto, Dateimanager, dann Videos. Displays,
 Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufgenommen.
 
-- [ ] **Ordnerbilder und Thunar (noch nicht veröffentlicht):** Ordner sind gefüllt
+- [ ] **Ordnerbilder und Thunar (0.22.1):** Ordner sind gefüllt
   und zeigen ihr Thema (Musik, Dokumente …), im Dateimanager und im Dateidialog.
   Arbeitsflächen, die noch mit Thunar gespeichert sind, bekommen beim Start unseren
   Dateimanager, sofern er der Standard für Ordner ist (`hand_over_files`). Dateimanager
