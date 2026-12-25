@@ -27,8 +27,10 @@ nicht an NIWOE oder niri, sondern an Chromium mit NVIDIA unter Wayland.
 
 Ohne Wirkung: Zero-Copy, GPU-Speicherpuffer, Graphite, andere ANGLE-Wege,
 `GBM_BACKEND`, Treiber-Umgehungen aus. Deshalb keine Vorgabe in NIWOE: Kein
-Schalter hilft unter Wayland, ohne die Beschleunigung zu verlieren. **Nicht
-geprüft:** Firefox, Schärfe und Bedienung mit X11 bei Maßstab 1,5. Nach Updates
+Schalter hilft unter Wayland, ohne die Beschleunigung zu verlieren. In
+Firefox stimmt die Tonspur (Nutzer, 25.12.); Standardbrowser ist dort jetzt Firefox,
+Chromium bleibt für WebUSB (Android flashen). **Nicht geprüft:** Schärfe und
+Bedienung mit X11 bei Maßstab 1,5. Nach Updates
 von Chromium oder NVIDIA neu messen.
 
 ## Arbeitsflächen in der Leiste (24.12.2026, mit 0.19.0)
