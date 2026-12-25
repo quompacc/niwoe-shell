@@ -1,0 +1,28 @@
+[package]
+name = "niwoe-files"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# The file manager. Every crate here is one the workspace already uses.
+[dependencies]
+libc = "0.2"
+niwoe-config = { path = "../niwoe-config" }
+niwoe-folder = { path = "../niwoe-folder" }
+niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-scene = { path = "../niwoe-scene" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
+niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-ui = { path = "../niwoe-ui" }
+serde = { version = "1", features = ["derive"] }
+smithay-client-toolkit = "0.19"
+tiny-skia = { workspace = true }
+toml = "0.8.23"
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+xkbcommon = "0.8"
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }

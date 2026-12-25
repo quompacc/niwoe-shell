@@ -10,7 +10,6 @@ mod chooser_side;
 mod clip;
 mod confirm;
 mod content;
-mod crumbs;
 mod dialog;
 mod dialog_chooser;
 mod dialog_keys;
@@ -45,6 +44,7 @@ use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use wayland_client::protocol::wl_buffer::WlBuffer;
 
 use crate::activity::Activity;
+use crate::files::crumbs;
 use crate::files::previewer::{Previewer, Request};
 use crate::files::worker::{Done, Job, Worker};
 use crate::files::{recent, uri};

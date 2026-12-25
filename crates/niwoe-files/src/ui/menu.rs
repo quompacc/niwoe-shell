@@ -1,0 +1,169 @@
+//! The menu behind the button with the three lines: everything about how
+//! files are shown, and a new window.
+
+use niwoe_i18n::t;
+use niwoe_scene::kit::Rect;
+use niwoe_tokens::Files;
+
+use super::layout::Layout;
+use crate::settings::{Order, Settings};
+
+const M: Files = Files::DEFAULT;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choice {
+    /// Rows (`true`) or tiles.
+    List(bool),
+    Tiles(usize),
+    Order(Order),
+    Hidden,
+    Details,
+    OneClick,
+    NewWindow,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Part {
+    Label(&'static str, Rect),
+    /// The groove segments lie in.
+    Groove(Rect),
+    Segment(Choice, &'static str, Rect),
+    Switch(Choice, &'static str, Rect),
+    Line(Rect),
+    Entry(Choice, &'static str, &'static str, Rect),
+}
+
+pub struct Menu {
+    pub rect: Rect,
+    pub parts: Vec<Part>,
+}
+
+impl Menu {
+    pub fn new(layout: &Layout, settings: &Settings) -> Menu {
+        let f = |v: i32| v as f32;
+        let button = layout.buttons[3];
+        let w = f(M.menu);
+        let x = (button.right() - w).max(f(M.side_pad));
+        let top = button.bottom() + f(M.menu_pad);
+        let pad = f(M.menu_pad);
+        let (left, inner) = (x + pad, w - 2.0 * pad);
+        let mut y = top + pad;
+        let mut parts = Vec::new();
+        let label = |parts: &mut Vec<Part>, y: &mut f32, text| {
+            let r = Rect::new(left, *y, inner, f(M.menu_label));
+            parts.push(Part::Label(text, r));
+            *y = r.bottom();
+        };
+        let segments = |parts: &mut Vec<Part>, y: &mut f32, of: &[(Choice, &'static str)]| {
+            let edge = f(M.place_pad);
+            let groove = Rect::new(left + edge, *y, inner - 2.0 * edge, f(M.segment));
+            parts.push(Part::Groove(groove));
+            let gap = f(M.segment_pad);
+            let one = (groove.w - 2.0 * gap) / of.len() as f32;
+            for (i, &(choice, text)) in of.iter().enumerate() {
+                let r = Rect::new(
+                    groove.x + gap + i as f32 * one,
+                    groove.y + gap,
+                    one,
+                    groove.h - 2.0 * gap,
+                );
+                parts.push(Part::Segment(choice, text, r));
+            }
+            *y = groove.bottom() + f(M.tile_gap);
+        };
+        label(&mut parts, &mut y, t!("View##files"));
+        let ways = [
+            (Choice::List(false), t!("Tiles")),
+            (Choice::List(true), t!("List")),
+        ];
+        segments(&mut parts, &mut y, &ways);
+        if !settings.list {
+            let sizes = [
+                (Choice::Tiles(0), t!("Small")),
+                (Choice::Tiles(1), t!("Medium")),
+                (Choice::Tiles(2), t!("Large")),
+            ];
+            segments(&mut parts, &mut y, &sizes);
+        }
+        label(&mut parts, &mut y, t!("Sort by"));
+        let orders = [
+            (Choice::Order(Order::Name), t!("Name")),
+            (Choice::Order(Order::Changed), t!("Date")),
+            (Choice::Order(Order::Size), t!("Size")),
+        ];
+        segments(&mut parts, &mut y, &orders);
+        let row = |y: &mut f32| {
+            let r = Rect::new(left, *y, inner, f(M.menu_row));
+            *y = r.bottom();
+            r
+        };
+        for (choice, text) in [
+            (Choice::Hidden, t!("Hidden files")),
+            (Choice::Details, t!("Details beside the files")),
+            (Choice::OneClick, t!("Open with one click")),
+        ] {
+            parts.push(Part::Switch(choice, text, row(&mut y)));
+        }
+        let gap = f(M.menu_pad);
+        let edge = f(M.tile_gap);
+        parts.push(Part::Line(Rect::new(
+            left + edge,
+            y + gap,
+            inner - 2.0 * edge,
+            1.0,
+        )));
+        y += 2.0 * gap + 1.0;
+        let entry = row(&mut y);
+        let key = t!("Ctrl N");
+        parts.push(Part::Entry(Choice::NewWindow, t!("New window"), key, entry));
+        Menu {
+            rect: Rect::new(x, top, w, y + pad - top),
+            parts,
+        }
+    }
+
+    pub fn at(&self, x: f64, y: f64) -> Option<Choice> {
+        self.parts.iter().find_map(|part| match *part {
+            Part::Segment(choice, _, r)
+            | Part::Switch(choice, _, r)
+            | Part::Entry(choice, _, _, r) => r.contains(x, y).then_some(choice),
+            _ => None,
+        })
+    }
+}
+
+/// Whether `choice` is what is set.
+pub fn chosen(settings: &Settings, choice: Choice) -> bool {
+    match choice {
+        Choice::List(list) => settings.list == list,
+        Choice::Tiles(size) => settings.tiles == size,
+        Choice::Order(order) => settings.order == order,
+        Choice::Hidden => settings.hidden,
+        Choice::Details => settings.details,
+        Choice::OneClick => settings.one_click,
+        Choice::NewWindow => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_menu_lies_in_the_smallest_window_and_every_entry_can_be_hit() {
+        let layout = Layout::new(M.min_width, M.min_height, false, false, false);
+        let menu = Menu::new(&layout, &Settings::default());
+        assert!(menu.rect.x >= 0.0 && menu.rect.right() <= layout.width);
+        assert!(menu.rect.bottom() <= layout.height, "{:?}", menu.rect);
+        let mut found = 0;
+        for part in &menu.parts {
+            if let Part::Segment(c, _, r) | Part::Switch(c, _, r) | Part::Entry(c, _, _, r) = *part
+            {
+                let (x, y) = (f64::from(r.x + r.w / 2.0), f64::from(r.middle()));
+                assert_eq!(menu.at(x, y), Some(c));
+                found += 1;
+            }
+        }
+        assert_eq!(found, 12);
+    }
+}

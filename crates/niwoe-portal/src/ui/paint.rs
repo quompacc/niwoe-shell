@@ -1,6 +1,6 @@
 //! Small drawing pieces the dialog's parts share: fills for rest, hover,
 //! pressed and chosen, text cut to its room, an item's mark, pills, the
-//! focus ring, the check circle and the switch.
+//! focus ring and the check circle.
 
 use std::sync::Arc;
 
@@ -13,7 +13,8 @@ use tiny_skia::{Pixmap, PixmapMut};
 use super::layout::Rect;
 
 pub use niwoe_scene::kit::{
-    button_ground, clipped, focus_ring, image, round_fill, shadow, state_fill, text_fit, text_in,
+    button_ground, clipped, focus_ring, image, round_fill, shadow, state_fill, switch, text_fit,
+    text_in,
 };
 use niwoe_scene::kit::{capsule_fill, rim};
 
@@ -154,37 +155,4 @@ pub fn pill(
         r.y + (r.h - line_height(D.body_size)) / 2.0,
         ink,
     );
-}
-
-/// The switch for hidden files (track and knob) at `x`, centred on
-/// `middle`.
-pub fn switch(out: &mut PixmapMut, p: Palette, x: f32, middle: f32, on: bool) {
-    let (w, h, k) = (
-        D.toggle_width as f32,
-        D.toggle_height as f32,
-        D.toggle_knob as f32,
-    );
-    let track = Rect::new(x, middle - h / 2.0, w, h);
-    let inset = (h - k) / 2.0;
-    if on {
-        capsule_fill(out, track, p.accent);
-        capsule_fill(
-            out,
-            Rect::new(track.right() - inset - k, middle - k / 2.0, k, k),
-            p.on_accent(),
-        );
-    } else {
-        capsule_fill(out, track, p.control().groove);
-        niwoe_ui::paint_capsule_edge(
-            out,
-            niwoe_scene::kit::whole(track),
-            p.text_dim,
-            Controls::BORDER as f32,
-        );
-        capsule_fill(
-            out,
-            Rect::new(x + inset, middle - k / 2.0, k, k),
-            p.text_dim,
-        );
-    }
 }

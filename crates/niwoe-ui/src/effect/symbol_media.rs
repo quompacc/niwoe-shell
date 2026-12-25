@@ -1,4 +1,4 @@
-//! Artwork of the image viewer and the music collection, on the same 24-unit grid as the
+//! Artwork of the image viewer, the music collection and the file manager, on the same 24-unit grid as the
 //! rest.
 use super::Symbol;
 use tiny_skia::PathBuilder;
@@ -10,6 +10,12 @@ pub(super) fn media_artwork(symbol: Symbol, path: &mut PathBuilder) {
             path.line_to(12., 19.);
             path.move_to(5., 12.);
             path.line_to(19., 12.);
+        }
+        Symbol::Menu => {
+            for y in [7., 12., 17.] {
+                path.move_to(4., y);
+                path.line_to(20., y);
+            }
         }
         Symbol::Minus => {
             path.move_to(5., 12.);

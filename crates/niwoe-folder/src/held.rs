@@ -53,9 +53,15 @@ pub struct Previews {
     tick: u64,
     /// The listing the open questions belong to.
     generation: u64,
+    /// How many are in sight at most; at least as many are kept.
+    pub in_sight: usize,
 }
 
 impl Previews {
+    fn most(&self) -> usize {
+        D.preview_keep.max(2 * self.in_sight)
+    }
+
     /// The preview thread drops the questions of an old listing without an
     /// answer; they are asked again.
     pub fn listing(&mut self, generation: u64) {
@@ -99,7 +105,7 @@ impl Previews {
         let tick = self.tick;
         self.held.insert((key, px), (Some(preview), tick));
         let sum: usize = self.held.values().map(|(p, _)| bytes(p.as_ref())).sum();
-        if self.held.len() > D.preview_keep || sum > MAX_BYTES {
+        if self.held.len() > self.most() || sum > MAX_BYTES {
             self.shrink();
         }
     }
@@ -117,7 +123,7 @@ impl Previews {
         let mut sum = 0;
         for (i, (tick, size)) in sizes.into_iter().enumerate() {
             sum += size;
-            if i > 0 && (i >= D.preview_keep * 3 / 4 || sum > MAX_BYTES * 3 / 4) {
+            if i > 0 && (i >= self.most() * 3 / 4 || sum > MAX_BYTES * 3 / 4) {
                 break;
             }
             cut = tick;

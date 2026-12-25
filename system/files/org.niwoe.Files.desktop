@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Name[de]=Dateien
+GenericName=File Manager
+GenericName[de]=Dateimanager
+Comment=Your folders, drives and network shares
+Comment[de]=Deine Ordner, Laufwerke und Freigaben im Netz
+Exec=niwoe-files %u
+Icon=system-file-manager
+Terminal=false
+StartupNotify=false
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+Keywords=Folder;File;Explorer;Finder;Drive;
+Keywords[de]=Ordner;Datei;Explorer;Finder;Laufwerk;
+StartupWMClass=org.niwoe.Files

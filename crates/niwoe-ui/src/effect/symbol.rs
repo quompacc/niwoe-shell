@@ -102,6 +102,7 @@ pub enum Symbol {
     Next,
     Shuffle,
     Queue,
+    Menu,
 }
 
 type Entry = (Symbol, Color, u32, Arc<Pixmap>);
@@ -132,10 +133,9 @@ thread_local! { static CACHE: RefCell<Vec<Entry>> = const { RefCell::new(Vec::ne
 /// `symbol` rasterized for a logical `size` at the current scale; draw it
 /// with `paint_icon`, or with `paint_image_contain` into a square of `size`.
 ///
-/// Key: artwork/color/physical size. Different theme/scale cannot reuse old
-/// pixels. FIFO eviction bounds total raster storage to 32 * 96 * 96 * 4 bytes
-/// at scale 1 (scale² times that above);
-/// the cache dies with its UI thread. Hits clone an Arc, never the pixel buffer.
+/// Key: artwork/color/physical size, so no theme or scale reuses old pixels.
+/// FIFO eviction bounds the storage to 32 * 96 * 96 * 4 bytes at scale 1; it
+/// dies with its UI thread. Hits clone an Arc, never the pixels.
 pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap>> {
     if size == 0 || size > Controls::SYMBOL_MAX_SIZE {
         return None;
@@ -509,7 +509,8 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Previous
             | Symbol::Next
             | Symbol::Shuffle
-            | Symbol::Queue => media_artwork(symbol, &mut path),
+            | Symbol::Queue
+            | Symbol::Menu => media_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);

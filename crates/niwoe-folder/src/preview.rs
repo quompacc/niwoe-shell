@@ -7,6 +7,8 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
+use image::metadata::Orientation;
+use image::ImageDecoder;
 use tiny_skia::Pixmap;
 
 use super::thumb;
@@ -54,15 +56,20 @@ pub fn make(path: &Path, mime: &str, mtime: i64, size: u64, px: u32) -> Preview 
             .and_then(|root| thumb::find(root, path, mtime, px))
     };
     if is_raster(mime) {
-        // A cached thumbnail is quicker for small boxes; the large view
-        // decodes the file itself.
-        if px <= 256 {
-            if let Some(image) = cached() {
-                return image_preview(fit(image, px), 0, 0);
-            }
+        // What was decoded once is kept, except for the large view.
+        let kept = root.as_deref().filter(|_| px <= thumb::KEPT);
+        if let Some(image) = kept.and_then(|root| thumb::sharp(root, path, mtime, px)) {
+            let (w, h) = raster_size(path).unwrap_or_default();
+            return image_preview(fit(image, px), w, h);
         }
-        if let Some((image, w, h)) = decode_raster(path, size, px) {
-            return image_preview(image, w, h);
+        let box_px = if kept.is_some() { thumb::KEPT } else { px };
+        if let Some((image, w, h)) = decode_raster(path, size, box_px) {
+            if let Some(root) = kept.filter(|_| w > thumb::KEPT || h > thumb::KEPT) {
+                if let Err(e) = thumb::keep(root, path, mtime, &image) {
+                    tracing::debug!("thumbnail: {e}");
+                }
+            }
+            return image_preview(fit(image, px), w, h);
         }
     } else if mime == "image/svg+xml" {
         if let Some((image, w, h)) = render_svg(path, size, px) {
@@ -106,19 +113,9 @@ pub fn is_text(mime: &str) -> bool {
         )
 }
 
-/// A PNG, JPEG or WebP scaled to fit `px`, with its own size.
-fn decode_raster(path: &Path, size: u64, px: u32) -> Option<(Pixmap, u32, u32)> {
-    if size > MAX_IMAGE_BYTES {
-        return None;
-    }
-    let reader = image::ImageReader::open(path)
-        .ok()?
-        .with_guessed_format()
-        .ok()?;
-    let (w, h) = reader.into_dimensions().ok()?;
-    if u64::from(w) * u64::from(h) > MAX_PIXELS {
-        return None;
-    }
+/// Decoder, orientation and size as it is seen: cameras store pictures
+/// lying and note how to turn them.
+fn raster(path: &Path) -> Option<(impl ImageDecoder, Orientation, u32, u32)> {
     let mut reader = image::ImageReader::open(path)
         .ok()?
         .with_guessed_format()
@@ -126,12 +123,40 @@ fn decode_raster(path: &Path, size: u64, px: u32) -> Option<(Pixmap, u32, u32)> 
     let mut limits = image::Limits::default();
     limits.max_alloc = Some(MAX_PIXELS * 4 + (16 << 20));
     reader.limits(limits);
-    let decoded = reader.decode().ok()?;
-    let small = if w > px || h > px {
+    let mut decoder = reader.into_decoder().ok()?;
+    let turn = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let (w, h) = decoder.dimensions();
+    let lying = matches!(
+        turn,
+        Orientation::Rotate90
+            | Orientation::Rotate270
+            | Orientation::Rotate90FlipH
+            | Orientation::Rotate270FlipH
+    );
+    let (w, h) = if lying { (h, w) } else { (w, h) };
+    Some((decoder, turn, w, h))
+}
+
+fn raster_size(path: &Path) -> Option<(u32, u32)> {
+    raster(path).map(|(_, _, w, h)| (w, h))
+}
+
+/// A PNG, JPEG or WebP scaled to fit `px`, with its own size.
+fn decode_raster(path: &Path, size: u64, px: u32) -> Option<(Pixmap, u32, u32)> {
+    if size > MAX_IMAGE_BYTES {
+        return None;
+    }
+    let (decoder, turn, w, h) = raster(path)?;
+    if u64::from(w) * u64::from(h) > MAX_PIXELS {
+        return None;
+    }
+    let decoded = image::DynamicImage::from_decoder(decoder).ok()?;
+    let mut small = if w > px || h > px {
         decoded.thumbnail(px, px)
     } else {
         decoded
     };
+    small.apply_orientation(turn);
     let rgba = small.to_rgba8();
     Some((pixmap_of(rgba.width(), rgba.height(), rgba.as_raw())?, w, h))
 }
@@ -294,6 +319,27 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+        let _ = std::fs::remove_file(file);
+    }
+
+    #[test]
+    fn a_photo_taken_upright_stands_upright() {
+        use image::codecs::jpeg::JpegEncoder;
+        use image::ImageEncoder;
+        // An EXIF block with one entry: orientation 6, a quarter to the right.
+        let exif = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0";
+        let mut bytes = Vec::new();
+        let mut encoder = JpegEncoder::new(&mut bytes);
+        encoder.set_exif_metadata(exif.to_vec()).unwrap();
+        let lying = vec![120u8; 40 * 20 * 3];
+        encoder
+            .write_image(&lying, 40, 20, image::ExtendedColorType::Rgb8)
+            .unwrap();
+        let file = std::env::temp_dir().join(format!("niwoe-exif-{}.jpg", std::process::id()));
+        std::fs::write(&file, &bytes).unwrap();
+        let (image, w, h) = decode_raster(&file, bytes.len() as u64, 10).unwrap();
+        assert_eq!((w, h), (20, 40));
+        assert_eq!((image.width(), image.height()), (5, 10));
         let _ = std::fs::remove_file(file);
     }
 }

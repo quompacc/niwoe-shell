@@ -177,6 +177,34 @@ pub fn rim(out: &mut PixmapMut, r: Rect, radius: f32, color: Color) {
     niwoe_ui::paint_edge(out, whole(r), radius.round() as i32, color, width);
 }
 
+/// The switch for hidden files (track and knob) at `x`, centred on
+/// `middle`.
+pub fn switch(out: &mut PixmapMut, p: Palette, x: f32, middle: f32, on: bool) {
+    let (w, h, k) = (
+        FileDialog::DEFAULT.toggle_width as f32,
+        FileDialog::DEFAULT.toggle_height as f32,
+        FileDialog::DEFAULT.toggle_knob as f32,
+    );
+    let track = Rect::new(x, middle - h / 2.0, w, h);
+    let inset = (h - k) / 2.0;
+    if on {
+        capsule_fill(out, track, p.accent);
+        capsule_fill(
+            out,
+            Rect::new(track.right() - inset - k, middle - k / 2.0, k, k),
+            p.on_accent(),
+        );
+    } else {
+        capsule_fill(out, track, p.control().groove);
+        niwoe_ui::paint_capsule_edge(out, whole(track), p.text_dim, Controls::BORDER as f32);
+        capsule_fill(
+            out,
+            Rect::new(x + inset, middle - k / 2.0, k, k),
+            p.text_dim,
+        );
+    }
+}
+
 /// The ground of a button at rest, under the pointer or pressed, with the
 /// rim that tells it from a plain surface.
 pub fn button_ground(

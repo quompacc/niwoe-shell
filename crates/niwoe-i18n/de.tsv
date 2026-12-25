@@ -1373,3 +1373,14 @@ Play##music	Abspielen
 Choose a music folder	Musikordner wählen
 {weekday} {day} {month}##panel	{weekday}. {day}. {month}
 {zone} · set in /etc/rc.conf at every start	{zone} · wird bei jedem Start in /etc/rc.conf gesetzt
+View##files	Ansicht
+Tiles	Kacheln
+List	Liste
+Small	Klein
+Sort by	Sortieren nach
+Details beside the files	Details daneben
+Open with one click	Mit einem Klick öffnen
+Ctrl N	Strg N
+{count} selected	{count} ausgewählt
+This folder belongs to another user.	Dieser Ordner gehört einem anderen Benutzer.
+No files used recently	Keine zuletzt verwendeten Dateien

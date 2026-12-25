@@ -20,6 +20,7 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 | `niwoe-viewer` | Bildvorschau `/usr/bin/niwoe-viewer`, `/usr/share/applications/org.niwoe.Viewer.desktop` ([bildvorschau.md](bildvorschau.md)) | `desktop-file-utils ffmpeg6 libheif-tools` |
 | `niwoe-player` | Medienspieler `/usr/bin/niwoe-player`, `/usr/share/niwoe/player/niwoe.lua`, `/usr/share/applications/org.niwoe.Player.desktop` ([medienspieler.md](medienspieler.md)) | `desktop-file-utils mpv mpv-mpris` |
 | `niwoe-music` | Musiksammlung `/usr/bin/niwoe-music`, `/usr/share/applications/org.niwoe.Music.desktop` ([musik.md](musik.md)) | `desktop-file-utils mpv mpv-mpris yt-dlp quickjs-ng curl` |
+| `niwoe-files` | Dateimanager `/usr/bin/niwoe-files`, `/usr/share/applications/org.niwoe.Files.desktop` ([dateimanager.md](dateimanager.md)) | `desktop-file-utils shared-mime-info xdg-utils` |
 | `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer); `/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.niwoe.service`, `/usr/share/xdg-desktop-portal/portals/niwoe.portal` | `dbus xdg-desktop-portal xdg-desktop-portal-gtk shared-mime-info` |
 | `niwoe-catalog` | Daten des Stores `/usr/share/niwoe/catalog/`: `details.tsv`, `icons/<paket>.svg\|png`, `QUELLEN.md` (erzeugt, siehe „Katalog“), `noarch` | keine |
 | `niwoe-cursors` | Mauszeiger KDE Breeze, dunkel und hell: `/usr/share/icons/NIWOE_Breeze{,_Light}`, unverändert aus KDEs Freigabe (`packaging/cursors/fetch.sh`, SHA-256 festgelegt), GPL-2.0-or-later, `noarch`, 1,7 MB | keine |

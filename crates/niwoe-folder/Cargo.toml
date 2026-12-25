@@ -20,8 +20,10 @@ niwoe-ctl = { path = "../niwoe-ctl" }
 niwoe-i18n = { path = "../niwoe-i18n" }
 niwoe-icons = { path = "../niwoe-icons" }
 niwoe-mime = { path = "../niwoe-mime" }
+niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys" }
 niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-ui = { path = "../niwoe-ui" }
 png = { version = "0.18", default-features = false }
 resvg = { version = "0.45", default-features = false }
 smithay-client-toolkit = "0.19"

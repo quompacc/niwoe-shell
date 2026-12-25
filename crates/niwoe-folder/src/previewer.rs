@@ -1,11 +1,11 @@
-//! The preview thread: decodes images, reads text starts and looks up
+//! The preview threads: decode images, read text starts and look up
 //! thumbnails, apart from the file worker so a large photo never holds up
 //! a listing or a search. Requests of an old listing are dropped unread;
 //! the newest requests go first.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 
@@ -27,38 +27,72 @@ pub struct Request {
     pub px: u32,
 }
 
+/// Photos are decoded on this many cores: a folder of them fills quickly,
+/// and the memory for it stays within bounds.
+const THREADS: usize = 3;
+
+#[derive(Default)]
+struct Queue {
+    waiting: Vec<Request>,
+    closed: bool,
+}
+
+type Shared = Arc<(Mutex<Queue>, Condvar)>;
+
 pub struct Previewer {
-    jobs: mpsc::Sender<Request>,
+    queue: Shared,
 }
 
 impl Previewer {
     pub fn spawn(done: Sender<Done>) -> std::io::Result<Previewer> {
-        let (jobs, rx) = mpsc::channel();
-        std::thread::Builder::new()
-            .name("previews".into())
-            .spawn(move || run(&rx, &done))?;
-        Ok(Previewer { jobs })
+        // Made first: should a thread fail to start, dropping it ends the
+        // others.
+        let previewer = Previewer {
+            queue: Shared::default(),
+        };
+        for _ in 0..THREADS {
+            let (queue, done) = (Arc::clone(&previewer.queue), done.clone());
+            std::thread::Builder::new()
+                .name("previews".into())
+                .spawn(move || run(&queue, &done))?;
+        }
+        Ok(previewer)
     }
 
     pub fn send(&self, request: Request) {
-        if self.jobs.send(request).is_err() {
-            tracing::warn!("preview thread is gone");
-        }
+        let (queue, wake) = &*self.queue;
+        let mut queue = queue.lock().unwrap_or_else(PoisonError::into_inner);
+        queue.waiting.push(request);
+        wake.notify_one();
     }
 }
 
-fn run(rx: &mpsc::Receiver<Request>, done: &Sender<Done>) {
-    let mut queue: Vec<Request> = Vec::new();
+impl Drop for Previewer {
+    fn drop(&mut self) {
+        let (queue, wake) = &*self.queue;
+        queue.lock().unwrap_or_else(PoisonError::into_inner).closed = true;
+        wake.notify_all();
+    }
+}
+
+/// The newest request, as soon as there is one: what the user looks at
+/// now. `None` when nobody asks any more.
+fn next(shared: &Shared) -> Option<Request> {
+    let (queue, wake) = &**shared;
+    let mut queue = queue.lock().unwrap_or_else(PoisonError::into_inner);
     loop {
-        if queue.is_empty() {
-            match rx.recv() {
-                Ok(r) => queue.push(r),
-                Err(_) => return,
-            }
+        if queue.closed {
+            return None;
         }
-        queue.extend(rx.try_iter());
-        // Newest first: what the user looks at now.
-        let Some(r) = queue.pop() else { continue };
+        if let Some(r) = queue.waiting.pop() {
+            return Some(r);
+        }
+        queue = wake.wait(queue).unwrap_or_else(PoisonError::into_inner);
+    }
+}
+
+fn run(queue: &Shared, done: &Sender<Done>) {
+    while let Some(r) = next(queue) {
         if r.latest.load(Ordering::Relaxed) != r.generation {
             continue;
         }

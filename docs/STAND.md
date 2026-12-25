@@ -68,10 +68,15 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
     niri das Band (`src/input/move_grab.rs`, fest eingebaut, auch in main). Mit
     `Super` geht es immer. Lösung wäre ein Schalter in niri selbst;
     der Nutzer möchte dazu erst einmal keinen Vorschlag an niri.
-- [ ] **Dateimanager:** Thunar ist dem Nutzer zu hässlich. Frage: umbauen oder
-  selbst schreiben. Vorschlag: selbst, auf der Grundlage des Dateidialogs
-  (`niwoe-portal/src/files`: Orte, Suche, Vorschau, Freigaben). Es fehlen dort
-  Kopieren, Verschieben, Löschen und Papierkorb.
+- [ ] **Dateimanager** (`niwoe-files`, [dateimanager.md](dateimanager.md)): eigenes
+  Programm statt Thunar. Entwurf, Reihenfolge und `usbmuxd` als neue Abhängigkeit
+  vom Nutzer angenommen (25.12.2026). Nach jedem Schritt den Stand zeigen:
+  - [x] 1. Fenster, Seitenleiste, Ansichten und Menü
+  - [ ] 2. Rechtsklick, Kopieren, Verschieben, Papierkorb, Rückgängig
+  - [ ] 3. Archive (hier entpacken, in eigenen Ordner, nach …)
+  - [ ] 4. Netz und NAS (Freigaben von selbst finden, ohne die Firewall zu öffnen)
+  - [ ] 5. iPhone (`usbmuxd`), USB-Sticks, Kameras
+  - [ ] 6. Thunar ablösen; bis dahin bleibt Thunar der Standard
 - [ ] **Neue Videos:** Die alten zeigen den alten Stand. Neu dabei sein sollen
   Medienspieler, Musik, Bildvorschau und der Betrieb auf echter Hardware
   (Konzept: niwoe-os `VIDEOS.md`).

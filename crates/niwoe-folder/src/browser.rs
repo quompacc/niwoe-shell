@@ -428,6 +428,16 @@ impl Browser {
         }
     }
 
+    /// Choose exactly the shown items `which` says yes to (a frame drawn
+    /// around them; nobody: a click beside them).
+    pub fn choose_where(&mut self, which: impl Fn(usize) -> bool) {
+        for (vis, &i) in self.visible.iter().enumerate() {
+            self.entries[i as usize].chosen = which(vis);
+        }
+        self.focus = self.focus.filter(|&vis| which(vis));
+        self.anchor = None;
+    }
+
     fn choose_only(&mut self, vis: usize) {
         for e in &mut self.entries {
             e.chosen = false;

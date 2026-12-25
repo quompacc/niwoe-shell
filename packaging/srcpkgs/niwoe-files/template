@@ -1,0 +1,32 @@
+# Template file for 'niwoe-files'
+#
+# The file manager (crates/niwoe-files), on the same ground as the file
+# dialog (crates/niwoe-folder). Same source and version as niwoe-shell; built
+# by packaging/build.sh like the other templates.
+pkgname=niwoe-files
+version=0.20.1
+revision=1
+build_style=cargo
+make_build_args="-p niwoe-files"
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
+# xdg-utils opens files with their programs, shared-mime-info tells types.
+depends="desktop-file-utils shared-mime-info xdg-utils"
+short_desc="NIWOE file manager"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}.tar.gz"
+# Set with xgensum once the release tag exists; build.sh builds from the
+# git tree and does not use distfiles.
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+
+do_install() {
+	local _licenses
+	_licenses=$(mktemp)
+	sh packaging/licenses.sh "$_licenses" niwoe-files
+	vlicense "$_licenses" THIRD-PARTY.txt
+	vlicense LICENSE
+	vbin target/${RUST_TARGET}/release/niwoe-files
+	vinstall system/files/org.niwoe.Files.desktop 644 usr/share/applications
+}

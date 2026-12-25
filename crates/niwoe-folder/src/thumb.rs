@@ -1,11 +1,13 @@
-//! Reading the freedesktop thumbnail cache (Thumbnail Managing Standard):
+//! The freedesktop thumbnail cache (Thumbnail Managing Standard):
 //! `~/.cache/thumbnails/{normal,large,x-large,xx-large}/<md5(uri)>.png`,
 //! written by file managers and thumbnailers. A thumbnail counts only
 //! when its `Thumb::URI` names the file and its `Thumb::MTime` is the
-//! file's; otherwise it is stale. Nothing is written here.
+//! file's; otherwise it is stale. Pictures decoded here are kept there as
+//! well, so a folder of photos is quick the second time.
 
-use std::io::Read;
+use std::io::{Read, Write};
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 use tiny_skia::Pixmap;
@@ -19,6 +21,10 @@ const SIZES: [(&str, u32); 4] = [
     ("x-large", 512),
     ("xx-large", 1024),
 ];
+
+/// The size kept: enough for the largest tiles.
+pub const KEPT: u32 = 512;
+const KEPT_IN: &str = "x-large";
 
 /// Thumbnails larger than this are not read.
 const MAX_BYTES: u64 = 8 << 20;
@@ -46,15 +52,81 @@ pub fn glib_uri(path: &Path) -> String {
     out
 }
 
-/// A valid thumbnail of `path` (modified at `mtime`) of at least `px`
-/// pixels if there is one, else the largest valid one.
+/// A valid thumbnail of `path` (modified at `mtime`) made for at least
+/// `px` pixels.
+pub fn sharp(root: &Path, path: &Path, mtime: i64, px: u32) -> Option<Pixmap> {
+    let (uri, name) = named(path);
+    SIZES
+        .iter()
+        .filter(|(_, size)| *size >= px)
+        .find_map(|(dir, _)| read(&root.join(dir).join(&name), &uri, mtime))
+}
+
+/// As `sharp`, or else the largest valid one.
 pub fn find(root: &Path, path: &Path, mtime: i64, px: u32) -> Option<Pixmap> {
+    sharp(root, path, mtime, px).or_else(|| {
+        let (uri, name) = named(path);
+        SIZES
+            .iter()
+            .rev()
+            .filter(|(_, size)| *size < px)
+            .find_map(|(dir, _)| read(&root.join(dir).join(&name), &uri, mtime))
+    })
+}
+
+/// The URI of `path` and the name its thumbnails have.
+fn named(path: &Path) -> (String, String) {
     let uri = glib_uri(path);
     let name = format!("{}.png", md5::hex(uri.as_bytes()));
-    let fits = SIZES.iter().filter(|(_, size)| *size >= px);
-    let smaller = SIZES.iter().rev().filter(|(_, size)| *size < px);
-    fits.chain(smaller)
-        .find_map(|(dir, _)| read(&root.join(dir).join(&name), &uri, mtime))
+    (uri, name)
+}
+
+/// Keep `image`, fitting `KEPT`, as the thumbnail of `path`. Only the user
+/// can read it, and it is complete or not there at all.
+pub fn keep(root: &Path, path: &Path, mtime: i64, image: &Pixmap) -> std::io::Result<()> {
+    if path.starts_with(root) {
+        return Ok(()); // No thumbnails of thumbnails.
+    }
+    let dir = root.join(KEPT_IN);
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&dir)?;
+    let (uri, name) = named(path);
+    let bytes = encode(image, &uri, mtime).map_err(std::io::Error::other)?;
+    let thread = std::thread::current().id();
+    let part = dir.join(format!(".{name}.{}-{thread:?}", std::process::id()));
+    let written = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&part)
+        .and_then(|mut file| file.write_all(&bytes))
+        .and_then(|()| std::fs::rename(&part, dir.join(&name)));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    written
+}
+
+fn encode(image: &Pixmap, uri: &str, mtime: i64) -> Result<Vec<u8>, png::EncodingError> {
+    let mut straight = Vec::with_capacity(image.data().len());
+    for px in image.pixels() {
+        let c = px.demultiply();
+        straight.extend_from_slice(&[c.red(), c.green(), c.blue(), c.alpha()]);
+    }
+    let mut out = Vec::new();
+    let mut encoder = png::Encoder::new(&mut out, image.width(), image.height());
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    encoder.add_text_chunk("Thumb::URI".into(), uri.into())?;
+    encoder.add_text_chunk("Thumb::MTime".into(), mtime.to_string())?;
+    encoder.add_text_chunk("Software".into(), "NIWOE".into())?;
+    let mut writer = encoder.write_header()?;
+    writer.write_image_data(&straight)?;
+    writer.finish()?;
+    Ok(out)
 }
 
 /// The thumbnail at `file` if it belongs to `uri` as of `mtime`.
@@ -172,6 +244,30 @@ mod tests {
         assert!(find(&root, file, 1701, 200).is_none(), "stale mtime");
         write_thumb(&png, "file:///else", 1700);
         assert!(find(&root, file, 1700, 200).is_none(), "other uri");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_kept_thumbnail_is_found_and_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("niwoe-kept-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let file = Path::new("/home/ed/Küste am Morgen.jpg");
+        let mut image = Pixmap::new(3, 2).unwrap();
+        image.fill(tiny_skia::Color::from_rgba8(200, 100, 50, 255));
+        keep(&root, file, 1700, &image).unwrap();
+        assert_eq!(sharp(&root, file, 1700, 400).unwrap().data(), image.data());
+        assert!(sharp(&root, file, 1700, 600).is_none(), "too small");
+        assert!(find(&root, file, 1700, 600).is_some(), "better than none");
+        assert!(sharp(&root, file, 1701, 400).is_none(), "stale");
+        let kept: Vec<_> = std::fs::read_dir(root.join(KEPT_IN)).unwrap().collect();
+        assert_eq!(kept.len(), 1, "nothing half written stays");
+        let mode = kept[0].as_ref().unwrap().metadata().unwrap().permissions();
+        assert_eq!(mode.mode() & 0o777, 0o600);
+        // The cache's own pictures get none.
+        let own = root.join(KEPT_IN).join("a.png");
+        keep(&root, &own, 1, &image).unwrap();
+        assert!(find(&root, &own, 1, 100).is_none());
         let _ = std::fs::remove_dir_all(root);
     }
 }

@@ -206,3 +206,18 @@ fn counts_fill_in_the_folders() {
     assert_eq!(&*b.entries[0].amount, "8 Objekte");
     assert!(!b.counted(g + 1, Vec::new()));
 }
+
+#[test]
+fn a_frame_chooses_what_it_holds_and_a_click_beside_nothing() {
+    let mut b = browser();
+    b.multiple = true;
+    b.click(0, false, false);
+    b.choose_where(|vis| vis == 1 || vis == 2);
+    assert_eq!(b.chosen_sum().0, 2);
+    assert!(b.focus.is_none());
+    b.choose_where(|_| false);
+    assert_eq!(b.chosen_sum().0, 0);
+    b.folders_too = true;
+    b.select_all();
+    assert_eq!(b.chosen_sum().0, b.visible.len());
+}

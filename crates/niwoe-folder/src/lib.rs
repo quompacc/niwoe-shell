@@ -6,6 +6,7 @@
 
 pub mod browser;
 pub mod choices;
+pub mod crumbs;
 pub mod disk;
 pub mod filter;
 pub mod format;

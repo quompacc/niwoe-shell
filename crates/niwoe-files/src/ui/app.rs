@@ -1,0 +1,438 @@
+//! What the window shows, without the window: the folder, the places, what
+//! is typed and chosen. Input is in `act.rs`, drawing in `render.rs`.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Instant;
+
+use niwoe_folder::browser::{Browser, View};
+use niwoe_folder::crumbs::{crumbs, place_name, Crumb};
+use niwoe_folder::held::{key, Previews, Want};
+use niwoe_folder::places::Place;
+use niwoe_folder::preview::Preview;
+use niwoe_folder::worker::Done;
+use niwoe_folder::{format, Entry, Failure};
+use niwoe_i18n::t;
+use niwoe_scene::field::Field;
+use niwoe_scene::kit::Rect;
+use niwoe_tokens::Files;
+use niwoe_ui::Scale;
+
+use super::layout::{rows, Grid, Layout, Row, Target};
+use super::menu::Menu;
+use crate::settings::{Order, Settings};
+
+const M: Files = Files::DEFAULT;
+
+/// What the window has to do after some input.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Action {
+    None,
+    Redraw,
+    /// The browser wants a new listing.
+    Read,
+    /// Move the window with the pointer.
+    Move,
+    Open(Vec<PathBuf>),
+    Window(PathBuf),
+    Copy(String),
+    Paste,
+    Close,
+}
+
+/// What the keyboard writes into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Typing {
+    Search,
+    /// A place typed over the path.
+    Location,
+}
+
+pub struct App {
+    pub home: PathBuf,
+    pub settings: Settings,
+    pub browser: Browser,
+    pub places: Vec<Place>,
+    pub rows: Vec<Row>,
+    pub side_scroll: f32,
+    pub layout: Layout,
+    pub crumbs: Vec<Crumb>,
+    pub grid: Grid,
+    pub scroll: f32,
+    pub menu: Option<Menu>,
+    pub search: Option<Field>,
+    pub location: Option<Field>,
+    pub typing: Option<Typing>,
+    pub hover: Target,
+    pub pressed: Target,
+    /// The pointer is in the window: the buttons show.
+    pub inside: bool,
+    /// The frame around items: where it began and where it is, in the
+    /// files' own coordinates.
+    pub band: Option<((f32, f32), (f32, f32))>,
+    /// Where on the scroll bar's handle it was taken.
+    pub grip: Option<f32>,
+    pub clicked: Option<(usize, Instant)>,
+    pub previews: Previews,
+    /// Name, type and facts of the focused item, for the details.
+    pub title: String,
+    pub kind: String,
+    pub facts: Vec<(&'static str, String)>,
+    /// What an empty or unreadable folder says.
+    pub note: Option<(String, String)>,
+    size: (i32, i32),
+}
+
+impl App {
+    pub fn new(settings: Settings, home: PathBuf, dir: PathBuf) -> App {
+        let mut browser = Browser::new(dir, Arc::from(Vec::new()), None);
+        browser.multiple = true;
+        browser.folders_too = true;
+        browser.show_hidden = settings.hidden;
+        browser.sort = settings.order.sort();
+        browser.descending = settings.descending;
+        App {
+            home,
+            settings,
+            browser,
+            places: Vec::new(),
+            rows: Vec::new(),
+            side_scroll: 0.0,
+            layout: Layout::default(),
+            crumbs: Vec::new(),
+            grid: Grid::default(),
+            scroll: 0.0,
+            menu: None,
+            search: None,
+            location: None,
+            typing: None,
+            hover: Target::None,
+            pressed: Target::None,
+            inside: false,
+            band: None,
+            grip: None,
+            clicked: None,
+            previews: Previews::default(),
+            title: String::new(),
+            kind: String::new(),
+            facts: Vec::new(),
+            note: None,
+            size: (0, 0),
+        }
+    }
+
+    pub fn resize(&mut self, width: i32, height: i32) {
+        self.size = (width, height);
+        self.arrange();
+    }
+
+    /// Lay everything out again and keep the scroll in its bounds.
+    pub fn arrange(&mut self) {
+        let s = &self.settings;
+        let searching = self.search.is_some();
+        let (w, h) = self.size;
+        self.layout = Layout::new(w, h, s.list, s.details, searching);
+        let count = self.browser.visible.len();
+        let area = self.layout.files;
+        self.grid = if s.list {
+            Grid::rows(area, count)
+        } else {
+            Grid::tiles(area, s.tiles, count)
+        };
+        self.scroll = self.scroll.clamp(0.0, self.grid.most());
+        self.side_scroll = self.side_scroll.clamp(0.0, self.side_most());
+        self.crumbs = match self.browser.view {
+            View::Recent => vec![Crumb {
+                label: t!("Recently used").into(),
+                path: self.browser.dir.clone(),
+                rect: self.layout.path,
+            }],
+            _ => crumbs(&self.browser.dir, &self.home, self.layout.path),
+        };
+        if self.menu.is_some() {
+            self.menu = Some(Menu::new(&self.layout, &self.settings));
+        }
+        self.describe();
+    }
+
+    pub fn side_most(&self) -> f32 {
+        let end = self.rows.last().map_or(0.0, |r| r.rect().bottom());
+        (end + M.side_top as f32 - self.layout.side.h).max(0.0)
+    }
+
+    pub fn set_places(&mut self, places: Vec<Place>) {
+        self.places = places;
+        self.rows = rows(&self.places);
+        self.arrange();
+    }
+
+    /// Which place is open: the folder itself, or the one it lies in.
+    pub fn place_shown(&self) -> Option<usize> {
+        if self.browser.view == View::Recent {
+            return None;
+        }
+        let dir = &self.browser.dir;
+        self.places.iter().position(|p| p.path == *dir)
+    }
+
+    pub fn window_title(&self) -> String {
+        match &self.browser.view {
+            View::Recent => t!("Recently used").into(),
+            _ => place_name(&self.browser.dir, &self.home),
+        }
+    }
+
+    /// Answers of the worker; whether something to see changed.
+    pub fn done(&mut self, done: Done) -> bool {
+        match done {
+            Done::Listed {
+                generation,
+                entries,
+                last,
+                error,
+                ..
+            } => {
+                if !self.browser.receive(generation, entries, last, error) {
+                    return false;
+                }
+                self.arrange();
+                if last {
+                    if let Some(vis) = self.browser.focus {
+                        self.scroll = self.grid.reveal(vis, self.scroll);
+                    }
+                }
+            }
+            Done::Counted {
+                generation, counts, ..
+            } => {
+                if !self.browser.counted(generation, counts) {
+                    return false;
+                }
+                self.describe();
+            }
+            Done::Setup { places, .. } | Done::Places { places } => self.set_places(places),
+            Done::Preview {
+                key, px, preview, ..
+            } => {
+                self.previews.arrived(key, px, preview);
+                self.describe();
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// The box a tile's picture has to fill, in the screen's pixels: one
+    /// for every width of the window, so a resize keeps what is there.
+    pub fn tile_px(&self, scale: Scale) -> u32 {
+        scale.len(M.tiles[self.settings.tiles.min(2)] as u32 * 3 / 2)
+    }
+
+    pub fn details_px(&self, scale: Scale) -> u32 {
+        scale.len(M.details as u32)
+    }
+
+    /// The previews the next picture lacks.
+    pub fn wanted(&mut self, scale: Scale) -> Vec<Want> {
+        self.previews.listing(self.browser.generation);
+        // Fewer kept than shown would be asked for over and over.
+        self.previews.in_sight = self.grid.visible(self.scroll).len() + 1;
+        let (tile_px, details_px) = (self.tile_px(scale), self.details_px(scale));
+        let dir = self.browser.dir.clone();
+        let mut out = Vec::new();
+        let mut ask = |previews: &mut Previews, e: &Entry, px: u32| {
+            let key = key(&dir, e);
+            if !e.dir && previews.want(key, px) {
+                out.push(Want {
+                    key,
+                    path: e.path_in(&dir),
+                    mime: Arc::clone(&e.mime),
+                    mtime: e.mtime,
+                    size: e.size,
+                    px,
+                });
+            }
+        };
+        if !self.settings.list {
+            // The newest question is answered first: ask from the end.
+            for vis in self.grid.visible(self.scroll).rev() {
+                if let Some(e) = self.browser.entry(vis) {
+                    ask(&mut self.previews, e, tile_px);
+                }
+            }
+        }
+        if self.layout.details.w > 0.0 {
+            if let Some(e) = self.browser.focused() {
+                ask(&mut self.previews, e, details_px);
+            }
+        }
+        out
+    }
+
+    /// The texts of the details and of an empty folder.
+    pub fn describe(&mut self) {
+        let b = &self.browser;
+        self.facts.clear();
+        let (count, size) = b.chosen_sum();
+        if count > 1 {
+            self.title = t!("{count} selected", count = count);
+            self.kind.clear();
+            if size > 0 {
+                self.facts.push((t!("Size"), format::size(size)));
+            }
+        } else if let Some(e) = b.focused() {
+            self.title = e.name.to_string();
+            self.kind = e.kind.to_string();
+            if !e.amount.is_empty() {
+                let label = if e.dir { t!("Content") } else { t!("Size") };
+                self.facts.push((label, e.amount.to_string()));
+            }
+            let k = key(&b.dir, e);
+            let px = self.details_px(niwoe_ui::scale::current());
+            if let Some(Preview::Image { width, height, .. }) = self.previews.get(k, px) {
+                if *width > 0 {
+                    let text = format!("{width} × {height}");
+                    self.facts.push((t!("Dimensions"), text));
+                }
+            }
+            self.facts.push((t!("Changed"), e.date.to_string()));
+            if !e.place.is_empty() {
+                self.facts.push((t!("Location"), e.place.to_string()));
+            }
+        } else {
+            self.title = self.window_title();
+            self.kind = format::count(b.visible.len() as u32);
+        }
+        self.note = self.empty_note();
+    }
+
+    fn empty_note(&self) -> Option<(String, String)> {
+        let b = &self.browser;
+        let name = place_name(&b.dir, &self.home);
+        let plain = |s: &str| (s.to_owned(), String::new());
+        match &b.error {
+            Some(Failure::Denied) => Some((
+                t!("No access to “{name}”", name = name),
+                t!("This folder belongs to another user.").into(),
+            )),
+            Some(Failure::Gone) => Some((
+                t!("“{name}” no longer exists", name = name),
+                t!("The folder was deleted or moved.").into(),
+            )),
+            Some(Failure::Other(text)) => Some(plain(text)),
+            None if !b.visible.is_empty() => None,
+            None if b.loading => Some(plain(t!("Reading …"))),
+            None => Some(match &b.view {
+                View::Folder => plain(t!("This folder is empty")),
+                View::Recent => plain(t!("No files used recently")),
+                View::Search { .. } => plain(t!("Nothing found")),
+            }),
+        }
+    }
+
+    /// Bring the settings of the browser in line and keep them.
+    pub fn keep_settings(&mut self) {
+        self.settings.order = Order::of(self.browser.sort);
+        self.settings.descending = self.browser.descending;
+        #[cfg(not(test))]
+        self.settings.save();
+    }
+
+    /// What is under the pointer.
+    pub fn hit(&self, x: f64, y: f64) -> Target {
+        if let Some(menu) = &self.menu {
+            if menu.rect.contains(x, y) {
+                return menu.at(x, y).map_or(Target::MenuGround, Target::Choice);
+            }
+        }
+        let l = &self.layout;
+        if l.side.contains(x, y) {
+            let y = y + f64::from(self.side_scroll);
+            let hit = self.rows.iter().find(|r| r.rect().contains(x, y));
+            return match hit {
+                Some(Row::Place(i, _)) => Target::Place(*i),
+                Some(Row::Recent(_)) => Target::Recent,
+                _ => Target::Ground,
+            };
+        }
+        for (target, r) in super::layout::BUTTONS.into_iter().zip(l.buttons) {
+            if r.contains(x, y) {
+                return target;
+            }
+        }
+        if self.field_rect().is_some_and(|(_, r)| r.contains(x, y)) || l.search.contains(x, y) {
+            return Target::Field;
+        }
+        if self.location.is_none() {
+            if let Some(i) = self.crumbs.iter().position(|c| c.rect.contains(x, y)) {
+                return Target::Crumb(i);
+            }
+        }
+        if let Some(vis) = self.grid.at(x, y, self.scroll) {
+            return Target::Item(vis);
+        }
+        if l.scrollbar().contains(x, y) && self.grid.most() > 0.0 {
+            return Target::Scrollbar;
+        }
+        if l.heads.contains(x, y) {
+            return self.head_at(x as f32 - l.heads.x);
+        }
+        if l.files.contains(x, y) {
+            return Target::Files;
+        }
+        Target::Ground
+    }
+
+    fn head_at(&self, x: f32) -> Target {
+        use niwoe_folder::browser::Sort;
+        let c = super::layout::Columns::new(self.layout.heads.w);
+        Target::Head(match c.date {
+            _ if x > c.size - M.size as f32 => Sort::Size,
+            Some(date) if x >= date => Sort::Modified,
+            _ => Sort::Name,
+        })
+    }
+
+    /// The field with the keyboard and where its text is.
+    pub fn field_rect(&self) -> Option<(Typing, Rect)> {
+        let typing = self.typing?;
+        let r = match typing {
+            Typing::Search => self.layout.search,
+            Typing::Location => self.layout.path,
+        };
+        Some((typing, r))
+    }
+
+    pub fn field_mut(&mut self) -> Option<&mut Field> {
+        match self.typing? {
+            Typing::Search => self.search.as_mut(),
+            Typing::Location => self.location.as_mut(),
+        }
+    }
+
+    /// The text's part of a field: past the magnifying glass.
+    pub fn field_text(r: Rect, search: bool) -> Rect {
+        let pad = M.place_pad as f32;
+        let lead = if search { pad + M.icon as f32 } else { 0.0 };
+        Rect::new(r.x + pad + lead, r.y, r.w - 2.0 * pad - lead, r.h)
+    }
+
+    /// Whether the buttons over the files show.
+    pub fn buttons_show(&self) -> bool {
+        self.inside || self.menu.is_some() || self.search.is_some() || self.location.is_some()
+    }
+
+    /// `text` typed as a place: `~` is home, else relative to the folder.
+    pub fn typed_place(&self, text: &str) -> PathBuf {
+        let text = text.trim();
+        if let Some(path) = niwoe_folder::uri::to_path(text) {
+            return path;
+        }
+        match text.strip_prefix('~') {
+            Some(rest) if rest.is_empty() || rest.starts_with('/') => {
+                self.home.join(rest.trim_start_matches('/'))
+            }
+            _ => self.browser.dir.join(Path::new(text)),
+        }
+    }
+}

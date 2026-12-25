@@ -5,8 +5,9 @@ use std::path::{Path, PathBuf};
 
 use niwoe_tokens::FileDialog;
 
-use super::layout::Rect;
-use crate::files::shares;
+use niwoe_scene::kit::Rect;
+
+use super::shares;
 
 const D: FileDialog = FileDialog::DEFAULT;
 

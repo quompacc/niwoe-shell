@@ -737,6 +737,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-files"
+version = "0.20.1"
+dependencies = [
+ "image",
+ "libc",
+ "niwoe-config",
+ "niwoe-folder",
+ "niwoe-i18n",
+ "niwoe-scene",
+ "niwoe-sys",
+ "niwoe-tokens",
+ "niwoe-ui",
+ "serde",
+ "smithay-client-toolkit",
+ "tiny-skia",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "wayland-client",
+ "wayland-protocols",
+ "xkbcommon 0.8.0",
+]
+
+[[package]]
 name = "niwoe-folder"
 version = "0.20.1"
 dependencies = [
@@ -748,8 +772,10 @@ dependencies = [
  "niwoe-i18n",
  "niwoe-icons",
  "niwoe-mime",
+ "niwoe-scene",
  "niwoe-sys",
  "niwoe-tokens",
+ "niwoe-ui",
  "png 0.18.1",
  "resvg",
  "smithay-client-toolkit",
