@@ -130,6 +130,7 @@ Freigaben des Nutzers in STAND.md):
 | `NetworkManager` | 1.58.1 | Netzwerk-Seite und -Menü (`nmcli`) |
 | `swayidle` | 1.9.1 | Leerlauf, Sperre im Leerlauf |
 | `brightnessctl`, `playerctl` | 0.5.1, 2.4.1 | Helligkeits- und Medientasten |
+| `wl-mirror` | 0.18.4 | Zweiter Bildschirm zeigt das Bild des Hauptbildschirms |
 | `wf-recorder`, `ffmpeg6` | 0.6.0, 6.1.6 | Bildschirmvideo im Werkzeug |
 | `kitty`, `dejavu-fonts-ttf`, `nerd-fonts-symbols-ttf` | 0.48.2, 2.37, 3.5.1 | Standard-Terminal mit Schrift und Symbolen |
 | `font-inter`, `papirus-icon-theme` | 4.1, 20260801 | Schrift und Symbole der Shell |

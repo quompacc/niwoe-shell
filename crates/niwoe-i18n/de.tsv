@@ -34,6 +34,7 @@ A repository uses a key that is not confirmed yet. An administrator has to confi
 A restart finishes an update.	Ein Neustart schließt ein Update ab.
 A##key	B
 ACTIVE	AKTIV
+All displays show the picture of the primary one.	Alle Bildschirme zeigen das Bild des Hauptbildschirms.
 APPS	PROGRAMME
 About this device	Über dieses Gerät
 About you	Über dich
@@ -263,12 +264,16 @@ Eco	Eco
 Enter takes the first · Esc cancels	Enter nimmt den ersten Treffer · Esc bricht ab
 Esc closes	Esc schließt
 Europe	Europa
+Extend	Erweitern
 Free workspace	Freie Fläche
 Full name	Voller Name
 Go there	Hinspringen
 Goes there and starts nothing.	Wechselt nur dorthin.
+It carries the bar, and the windows start here.	Er trägt die Leiste, und die Fenster beginnen hier.
 Login name	Anmeldename
 Media	Medien
+Mirror	Spiegeln
+Mirroring needs the package wl-mirror.	Spiegeln braucht das Paket wl-mirror.
 Not given	Nicht angegeben
 Nothing was heard. Is the microphone muted?	Nichts gehört. Ist das Mikrofon stumm?
 Only switch	Nur wechseln
@@ -295,7 +300,9 @@ The file with your details cannot be written.	Die Datei mit deinen Angaben läss
 The microphone could not be used.	Das Mikrofon ließ sich nicht verwenden.
 The name was not changed	Der Name wurde nicht geändert
 The system did not take the change.	Das System hat die Änderung nicht angenommen.
+The windows go on to the next display.	Die Fenster gehen auf dem nächsten Bildschirm weiter.
 This cannot be saved. Please check it.	So lässt sich das nicht speichern. Bitte prüfe es.
+Use of the displays	Nutzung der Bildschirme
 Who sees this	Wer das sieht
 With a narrow gap, a new one opens beside the others.	Mit schmalem Abstand, ein neues öffnet sich daneben.
 Edit	Bearbeiten
@@ -498,7 +505,7 @@ Luxembourg	Luxemburg
 MORE IN THE STORE	MEHR IM STORE
 Magnifier	Lupe
 Mains power	Netzbetrieb
-Make primary	Zum Hauptbildschirm machen
+Make primary	Festlegen
 Make window narrower	Fenster schmaler
 Make window shorter	Fenster niedriger
 Make window taller	Fenster höher
@@ -756,7 +763,7 @@ Preview: nobody is signed in here.	Vorschau: Hier wird niemand angemeldet.
 Previous	Zurück
 Previous track	Voriger Titel
 Previously used workspace	Vorher benutzte Arbeitsfläche
-Primary display	Primäranzeige
+Primary display	Hauptbildschirm
 Print	Druck
 Print it	Drucken
 Printer list unavailable	Druckerliste nicht verfügbar
@@ -1182,7 +1189,6 @@ With the refresh rate.	Mit der Bildwiederholrate.
 Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
 Without it the clock drifts over time.	Ohne Abgleich geht die Uhr mit der Zeit falsch.
-Work starts here after logging in.	Hier geht es nach der Anmeldung los.
 Workspace above	Arbeitsfläche darüber
 Workspace below	Arbeitsfläche darunter
 Workspace on the other display	Fläche auf dem anderen Bildschirm

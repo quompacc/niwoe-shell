@@ -15,7 +15,11 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     if let Some(seconds) = ctx.display_trial_seconds {
         cards.push(form_card(ctx, "", [display_trial_row(seconds)]));
     }
-    if placed_outputs(ctx.output_workspaces).len() > 1 {
+    if outputs > 1 {
+        cards.push(form_card(ctx, "", [display_use_row(ctx.mirrored)]));
+    }
+    let mirrored = ctx.mirrored == Some(true);
+    if !mirrored && placed_outputs(ctx.output_workspaces).len() > 1 {
         let card = form_card(ctx, "", [display_side_row(ctx, chosen)]);
         let (map, height) = build_display_map(ctx, chosen);
         cards.push(card.below(map, height));
@@ -44,6 +48,28 @@ fn display_trial_row(seconds: u64) -> FormRow {
             ("display-keep", t!("Keep"), true),
         ])),
     )
+}
+
+/// What the other monitors are for.
+fn display_use_row(mirrored: Option<bool>) -> FormRow {
+    let title = t!("Use of the displays");
+    let Some(mirrored) = mirrored else {
+        return FormRow::new(
+            title,
+            t!("Mirroring needs the package wl-mirror."),
+            Some(Box::new(FormValue::new(t!("Extend")))),
+        );
+    };
+    let note = if mirrored {
+        t!("All displays show the picture of the primary one.")
+    } else {
+        t!("The windows go on to the next display.")
+    };
+    let choices = [
+        ("display-extend", t!("Extend"), !mirrored),
+        ("display-mirror", t!("Mirror"), mirrored),
+    ];
+    segment_row(title, note, choices)
 }
 
 /// Where the chosen monitor stands, for those who do not drag it.
@@ -142,7 +168,7 @@ fn display_settings_card(
         };
         rows.push(FormRow::new(
             t!("Primary display"),
-            t!("Work starts here after logging in."),
+            t!("It carries the bar, and the windows start here."),
             Some(control),
         ));
     }

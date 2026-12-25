@@ -40,6 +40,7 @@ mod instance;
 mod keycaps;
 mod launcher;
 mod login_look;
+mod mirror;
 mod network;
 mod network_watch;
 mod niri_settings;
@@ -277,6 +278,8 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     niri_settings::sync_from_config(&niwoe_config::NiwoeConfig::load());
     niri_settings::sync_appearance(&shell.theme);
     niri_settings::write("environment", session_env::niri_kdl(session_env::vars()));
+    shell.mirrors.install(event_loop.handle());
+    shell.sync_outputs_kdl();
     shell.power.idle.install(event_loop.handle());
     shell.capture.install(event_loop.handle(), qh.clone());
     shell

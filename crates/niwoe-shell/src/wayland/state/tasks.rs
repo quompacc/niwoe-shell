@@ -205,6 +205,7 @@ impl NiwoeShell {
         }
         crate::wayland::render::configure_notification_layer(&self.surfaces.notification.layer);
         crate::niri_settings::sync_appearance(&self.theme);
+        self.sync_outputs_kdl();
         if !crate::bar_place::compact() {
             self.restore_all_windows();
         }

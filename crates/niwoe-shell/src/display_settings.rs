@@ -67,7 +67,9 @@ pub(crate) fn setups_of(outputs: &[Output]) -> Setups {
     on.iter()
         .map(|output| {
             let mut setup = setup_of(output);
-            if on.len() < 2 {
+            // A mirrored one stands out of the way, not where the user put it.
+            let away = |(x, _)| crate::wayland::displays::is_away(x);
+            if on.len() < 2 || setup.position.is_some_and(away) {
                 setup.position = None;
             }
             (output.name.clone(), setup)
@@ -80,7 +82,7 @@ fn places(setups: &Setups) -> Vec<Place> {
 }
 
 fn put(setups: &mut Setups, places: &[Place]) {
-    if setups.len() < 2 {
+    if setups.len() < 2 || setups.iter().any(|(_, s)| s.position.is_none()) {
         return;
     }
     for ((_, setup), place) in setups.iter_mut().zip(places) {

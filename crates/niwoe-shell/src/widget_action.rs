@@ -81,6 +81,7 @@ pub(crate) enum WidgetAction {
     PinnedAddApp(usize),
     Workspace(crate::workspace_settings::PageAction),
     SetPrimaryOutput(usize),
+    SetDisplayUse(niwoe_config::DisplayUse),
     /// Choose the output the display page changes.
     SelectOutput(usize),
     /// Put the chosen output on this side of the others.
@@ -308,6 +309,12 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         )),
         "display-side-below" => Some(WidgetAction::ArrangeOutput(
             crate::output_layout::Side::Below,
+        )),
+        "display-extend" => Some(WidgetAction::SetDisplayUse(
+            niwoe_config::DisplayUse::Extend,
+        )),
+        "display-mirror" => Some(WidgetAction::SetDisplayUse(
+            niwoe_config::DisplayUse::Mirror,
         )),
         "display-keep" => Some(WidgetAction::KeepOutputChange),
         "display-revert" => Some(WidgetAction::RevertOutputChange),

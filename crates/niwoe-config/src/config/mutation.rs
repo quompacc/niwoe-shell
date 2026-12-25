@@ -170,6 +170,13 @@ impl NiwoeConfig {
         });
     }
 
+    /// Write (or update) the `displays` key in the [general] section.
+    pub fn save_display_use(display_use: crate::DisplayUse) {
+        Self::rewrite_config("displays", |raw| {
+            set_general_key_in_toml(raw, "displays", &format!("{:?}", display_use.key()))
+        });
+    }
+
     /// Write (or update) both keys of the clock in the [general] section.
     pub fn save_clock(clock: crate::ClockStyle) {
         Self::rewrite_config("clock", |raw| {

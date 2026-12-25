@@ -1,6 +1,7 @@
 mod band;
 mod calendar;
 pub(crate) mod clipboard;
+pub(crate) mod displays;
 pub(crate) mod frame_pace;
 pub(crate) mod free_windows;
 mod glass;

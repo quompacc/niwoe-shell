@@ -6,8 +6,8 @@ impl NiwoeShell {
                 let here = self
                     .screen_on(self.surfaces.launcher.output.as_ref())
                     .map(|screen| screen.name.clone());
-                let config = niwoe_config::NiwoeConfig::load();
-                let primary = config.outputs.iter().find(|o| o.primary).map(|o| o.name.as_str());
+                let sides = self.compositor.band.sides.as_ref();
+                let primary = sides.map(|sides| sides.main.name.as_str());
                 self.compositor.output_workspaces = crate::display_settings::states(&outputs, primary, here.as_deref());
                 let count = self.compositor.output_workspaces.len().max(1);
                 self.settings.display_pages.output = self.settings.display_pages.output.min(count - 1);
@@ -102,7 +102,7 @@ impl NiwoeShell {
         for (output, setup) in &trial.wanted {
             save_output_setup(output, setup);
         }
-        write_outputs_kdl();
+        self.arrange_sides();
         crate::display_trial::forget();
         tracing::info!("outputs kept: {:?}", trial.wanted);
         self.refresh_outputs();
@@ -122,6 +122,7 @@ impl NiwoeShell {
             crate::display_trial::forget();
             tracing::info!("outputs reverted: {:?}", trial.previous);
         }
+        self.arrange_sides();
         self.refresh_outputs();
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
@@ -203,7 +204,19 @@ impl NiwoeShell {
         }
     }
 
-    /// Mark the output niri focuses at startup. Needs no preview.
+    /// Go on with the windows on the next display, or show the same picture.
+    pub(crate) fn set_display_use(&mut self, qh: &QueueHandle<NiwoeShell>, to: niwoe_config::DisplayUse) {
+        if self.settings.display_trial.is_some() {
+            return;
+        }
+        niwoe_config::NiwoeConfig::save_display_use(to);
+        self.arrange_sides();
+        self.tend_band();
+        self.refresh_outputs();
+        self.draw_launcher(qh, RepaintReason::Pointer);
+    }
+
+    /// Mark the main display. Needs no preview.
     fn set_primary_output(&mut self, qh: &QueueHandle<NiwoeShell>, idx: usize) {
         if self.settings.display_trial.is_some() {
             return;
@@ -219,7 +232,6 @@ impl NiwoeShell {
             }
         }
         niwoe_config::NiwoeConfig::save_primary_output(&name);
-        write_outputs_kdl();
         self.arrange_sides();
         self.refresh_outputs();
         self.draw_launcher(qh, RepaintReason::Pointer);
@@ -247,9 +259,4 @@ fn save_output_setup(name: &str, setup: &crate::display_settings::OutputSetup) {
     if let Some((x, y)) = setup.position {
         niwoe_config::NiwoeConfig::save_output_position(name, x, y);
     }
-}
-
-fn write_outputs_kdl() {
-    let entries = niwoe_config::NiwoeConfig::load().outputs;
-    crate::niri_settings::write("outputs", crate::display_settings::outputs_kdl(&entries));
 }

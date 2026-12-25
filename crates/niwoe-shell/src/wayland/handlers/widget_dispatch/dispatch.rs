@@ -66,6 +66,7 @@ impl NiwoeShell {
             | WidgetAction::SearchPrinters
             | WidgetAction::BrowseWallpaper
             | WidgetAction::SetPrimaryOutput(_)
+            | WidgetAction::SetDisplayUse(_)
             | WidgetAction::SetOutputScale(_)
             | WidgetAction::SelectOutput(_)
             | WidgetAction::ArrangeOutput(_)
@@ -199,6 +200,7 @@ impl NiwoeShell {
             | WidgetAction::PrintTestPage
             | WidgetAction::SearchPrinters => self.dispatch_printer_action(qh, action),
             WidgetAction::SetPrimaryOutput(_)
+            | WidgetAction::SetDisplayUse(_)
             | WidgetAction::SetOutputScale(_)
             | WidgetAction::SelectOutput(_)
             | WidgetAction::ArrangeOutput(_)

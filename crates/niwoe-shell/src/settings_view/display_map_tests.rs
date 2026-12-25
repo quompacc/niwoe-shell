@@ -128,3 +128,24 @@ fn one_monitor_has_no_picture_and_one_that_is_off_is_left_out() {
         assert!(area(&found, "list-display-scale").is_some());
     }
 }
+
+#[test]
+fn mirrored_displays_have_no_places_but_can_be_chosen_and_extended() {
+    let outputs = [output(0, 0, 0), output(1, 100_000, 0)];
+    let ids = |mirrored| {
+        let pages = DisplayPages {
+            mirrored_in_tests: mirrored,
+            ..Default::default()
+        };
+        let targets = targets((1200, 820), &outputs, pages);
+        targets.into_iter().map(|(id, _)| id).collect::<Vec<_>>()
+    };
+    let (extended, mirrored, missing) = (ids(Some(false)), ids(Some(true)), ids(None));
+    for id in ["display-extend", "display-mirror"] {
+        assert!(extended.contains(&id) && mirrored.contains(&id), "{id}");
+        assert!(!missing.contains(&id), "{id}");
+    }
+    assert!(extended.contains(&"display-side-left"));
+    assert!(!mirrored.contains(&"display-side-left"));
+    assert!(mirrored.contains(&LIST_DISPLAY));
+}

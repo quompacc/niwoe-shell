@@ -1,7 +1,8 @@
 //! One strip of windows over two monitors. niri gives every monitor a strip
 //! of its own, so the shell continues the one of the main monitor on the
-//! next: each workspace there gets a second part, a workspace of its own on
-//! the next monitor. Columns that no longer fit on the main monitor go to
+//! next: every workspace there has a second part, a workspace of its own on
+//! the next monitor, in the same order, so niri's keys for workspaces mean
+//! the same on both. Columns that no longer fit on the main monitor go to
 //! the start of that part, and come back when a window closes. Both parts
 //! are switched together.
 //!
@@ -11,28 +12,14 @@ use std::collections::HashMap;
 
 use niwoe_niri::{Action, Window, Workspace, WorkspaceReferenceArg as To};
 
+use super::displays::{keep_mirrored, Side, Sides};
 use super::minimize::HIDDEN;
 
 /// Name of a second part in niri, before the id of the workspace it
 /// continues.
 const PART: &str = "niwoe-next-";
 /// Steps after one event; more would mean two rules undo each other.
-const MAX_STEPS: usize = 12;
-
-/// A monitor of the strip, in logical pixels.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Side {
-    pub(crate) name: String,
-    pub(crate) width: f64,
-    pub(crate) height: f64,
-}
-
-/// The main monitor and the one the strip goes on to.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Sides {
-    pub(crate) main: Side,
-    pub(crate) next: Side,
-}
+const MAX_STEPS: usize = 120;
 
 /// What niri has right now. Asked for before every step: the event stream
 /// still tells of the steps before.
@@ -54,6 +41,13 @@ pub(crate) struct Band {
     widths: HashMap<u64, f64>,
     /// A window closed, so columns may come back.
     room: bool,
+    /// Windows put on the next monitor by hand: they stay there.
+    kept: Vec<u64>,
+    /// Where the windows lay when the rules came to no end: tried again
+    /// only when one moves.
+    pub(super) gave_up: Option<Vec<(u64, Option<u64>)>>,
+    /// A window brought back to the main monitor by hand: it stays there.
+    brought: Option<u64>,
     /// Every window known so far, and one that is new.
     known: Option<Vec<u64>>,
     opened: Option<u64>,
@@ -79,7 +73,7 @@ struct Column {
 }
 
 impl Now {
-    fn shown_on(&self, output: &str) -> Option<&Workspace> {
+    pub(super) fn shown_on(&self, output: &str) -> Option<&Workspace> {
         let on = |w: &&Workspace| w.is_active && w.output.as_deref() == Some(output);
         self.workspaces.iter().find(on)
     }
@@ -91,6 +85,13 @@ impl Now {
     fn on(&self, workspace: u64) -> impl Iterator<Item = &Window> {
         let on = move |w: &&Window| w.workspace_id == Some(workspace);
         self.windows.iter().filter(on)
+    }
+
+    fn places(&self) -> Vec<(u64, Option<u64>)> {
+        let all = self.windows.iter();
+        let mut places: Vec<_> = all.map(|w| (w.id, w.workspace_id)).collect();
+        places.sort_unstable();
+        places
     }
 
     fn is_empty(&self, workspace: u64) -> bool {
@@ -172,6 +173,10 @@ fn name(workspace: u64, continued: u64) -> Action {
 }
 
 impl Band {
+    pub(crate) fn is_mirrored(&self) -> bool {
+        self.sides.as_ref().is_some_and(|s| !s.mirrors.is_empty())
+    }
+
     /// The next thing niri should do, nothing when all is in place.
     pub(crate) fn step(&mut self, now: &Now) -> Option<Vec<Action>> {
         // niri knows first when a monitor comes or goes. Until the shell
@@ -186,13 +191,18 @@ impl Band {
             .iter()
             .all(|w| w.output.as_ref() == Some(first));
         if one {
+            self.main_shown = None;
             return come_together(now);
         }
         let sides = self.sides.clone()?;
+        if !sides.mirrors.is_empty() {
+            self.main_shown = None;
+            return keep_mirrored(now, &sides);
+        }
         if !there(&sides.main.name) || !there(&sides.next.name) {
             return None;
         }
-        if let Some(step) = tidy(now, &sides) {
+        if let Some(step) = tidy(now, &sides).or_else(|| pair(now, &sides)) {
             return Some(step);
         }
         let main = now.shown_on(&sides.main.name)?;
@@ -203,18 +213,19 @@ impl Band {
         self.notice_new(now);
         self.notice(now, main.id, &sides.next.name);
         let step = self
-            .follow(now, &sides, main, next)
+            .follow(now, main, next)
             .or_else(|| self.keep_in_view(now, main, next))
-            .or_else(|| self.push(now, &sides, main, next))
+            .or_else(|| self.push(now, &sides, main))
             .or_else(|| self.pull(now, &sides, main))
-            .or_else(|| self.greet(now, main, next));
+            .or_else(|| self.greet(now, &sides, main, next));
         if step.is_none() {
             self.room = false;
             self.opened = None;
+            self.brought = None;
             self.main_shown = Some(main.id);
             self.next_shown = Some(next.id);
         }
-        step.or_else(|| dissolve(now))
+        step
     }
 
     /// niri tells of a new window's focus before it tells of the window, so
@@ -228,71 +239,56 @@ impl Band {
         self.known = Some(all);
     }
 
-    /// See whether a window left the main monitor for good. One put on the
-    /// next monitor by hand stays there.
+    /// See what was closed or moved by hand since the last time.
     fn notice(&mut self, now: &Now, main: u64, next: &str) {
+        // On the next monitor, in view or not.
+        let over = |id: u64| {
+            let window = now.windows.iter().find(|w| w.id == id);
+            let on = window.and_then(|w| w.workspace_id);
+            let on = now.workspaces.iter().find(|w| Some(w.id) == on);
+            on.is_some_and(|w| {
+                w.output.as_deref() == Some(next) && w.name.as_deref() != Some(HIDDEN)
+            })
+        };
+        let here: Vec<u64> = now.on(main).map(|w| w.id).collect();
         if self.main_shown == Some(main) {
-            let left = |id: &&u64| {
-                let window = now.windows.iter().find(|w| w.id == **id);
-                let on = window.and_then(|w| w.workspace_id);
-                let on = now.workspaces.iter().find(|w| Some(w.id) == on);
-                on.is_none_or(|w| {
-                    let there = w.output.as_deref() == Some(next);
-                    w.id != main && (!there || w.name.as_deref() == Some(HIDDEN))
-                })
-            };
-            self.room |= self.there.iter().any(|id| left(&id));
+            let gone = self.there.iter().filter(|id| !here.contains(id));
+            for id in gone {
+                self.room = true;
+                if over(*id) {
+                    self.kept.push(*id);
+                }
+            }
+            let came = |id: &&u64| Some(**id) != self.opened && !self.there.contains(id);
+            self.brought = here.iter().find(came).copied().or(self.brought);
         }
-        self.there = now.on(main).map(|w| w.id).collect();
+        self.kept.retain(|id| over(*id));
+        self.there = here;
         self.widths
             .retain(|id, _| now.windows.iter().any(|w| w.id == *id));
     }
 
     /// Show the part that belongs to what the main monitor shows.
-    fn follow(
-        &self,
-        now: &Now,
-        sides: &Sides,
-        main: &Workspace,
-        next: &Workspace,
-    ) -> Option<Vec<Action>> {
-        // The next monitor was switched, for example to a window there.
+    fn follow(&self, now: &Now, main: &Workspace, next: &Workspace) -> Option<Vec<Action>> {
+        let part = now.part_of(main.id)?;
+        if part.id == next.id {
+            return None;
+        }
+        // The next monitor was switched: with a key there, or to a window.
         if self.main_shown == Some(main.id) && self.next_shown != Some(next.id) {
-            let other = continues(next).filter(|id| *id != main.id);
-            let known = other.filter(|id| now.workspaces.iter().any(|w| w.id == *id));
-            if let Some(id) = known {
+            let known = |id: &u64| now.workspaces.iter().any(|w| w.id == *id);
+            if let Some(id) = continues(next).filter(known) {
                 let mut step = vec![show(id)];
                 step.extend(now.refocus());
                 return Some(step);
             }
         }
-        let part = now.part_of(main.id);
-        if part.is_some_and(|part| part.id == next.id) {
-            return None;
-        }
         if next.name.is_none() && !now.is_empty(next.id) {
             // Windows no part knows, opened or dragged there.
-            return Some(match part {
-                None => vec![name(next.id, main.id)],
-                Some(part) => now
-                    .on(next.id)
-                    .map(|w| move_window(w.id, part.id))
-                    .collect(),
-            });
+            let windows = now.on(next.id);
+            return Some(windows.map(|w| move_window(w.id, part.id)).collect());
         }
-        let wanted = match part {
-            Some(part) => part.id,
-            None if next.name.is_none() => return None,
-            None => {
-                let free = |w: &&Workspace| {
-                    w.output.as_deref() == Some(&sides.next.name)
-                        && w.name.is_none()
-                        && now.is_empty(w.id)
-                };
-                now.workspaces.iter().find(free)?.id
-            }
-        };
-        let mut step = vec![show(wanted)];
+        let mut step = vec![show(part.id)];
         if main.is_focused {
             step.extend(now.refocus());
         }
@@ -301,17 +297,20 @@ impl Band {
 
     /// A program was started from the next monitor, but its window opened
     /// on the main one: put it beside the window it was started from.
-    fn keep_in_view(&self, now: &Now, main: &Workspace, next: &Workspace) -> Option<Vec<Action>> {
-        let opened = self.opened?;
-        let window = now.on(main.id).find(|w| w.id == opened)?;
+    fn keep_in_view(
+        &mut self,
+        now: &Now,
+        main: &Workspace,
+        next: &Workspace,
+    ) -> Option<Vec<Action>> {
+        let id = self.opened?;
+        let window = now.on(main.id).find(|w| w.id == id)?;
         let tiled = window.layout.pos_in_scrolling_layout.is_some();
-        let from_there = next.is_focused && !now.is_empty(next.id);
-        (tiled && from_there).then(|| {
-            vec![
-                move_window(opened, next.id),
-                Action::FocusWindow { id: opened },
-            ]
-        })
+        if !tiled || !next.is_focused || now.is_empty(next.id) {
+            return None;
+        }
+        self.there.retain(|there| *there != id);
+        Some(vec![move_window(id, next.id), Action::FocusWindow { id }])
     }
 
     /// The new window, when it opened where the focus is but without it:
@@ -325,28 +324,34 @@ impl Band {
         (on.is_focused && !window.is_focused).then_some(window.id)
     }
 
-    /// Give a new window the focus once it is in its place.
-    fn greet(&self, now: &Now, main: &Workspace, next: &Workspace) -> Option<Vec<Action>> {
-        let id = self.new_in_front(now, main, next)?;
-        Some(vec![Action::FocusWindow { id }])
-    }
-
-    fn push(
+    /// Give a new window the focus once it is in its place. Like niri, not
+    /// while another one fills the monitor.
+    fn greet(
         &mut self,
         now: &Now,
         sides: &Sides,
         main: &Workspace,
         next: &Workspace,
     ) -> Option<Vec<Action>> {
+        let film = |on: &Workspace, side| on.is_focused && fills(now, on.id, side);
+        if film(main, &sides.main) || film(next, &sides.next) {
+            return None;
+        }
+        let id = self.new_in_front(now, main, next)?;
+        // Once: an open menu keeps the keys, niri remembers the window.
+        self.opened = None;
+        Some(vec![Action::FocusWindow { id }])
+    }
+
+    fn push(&mut self, now: &Now, sides: &Sides, main: &Workspace) -> Option<Vec<Action>> {
         let columns = now.columns(main.id);
         let wide: f64 = columns.iter().map(|c| c.width).sum();
         if columns.len() < 2 || wide <= sides.main.width || fills(now, main.id, &sides.main) {
             return None;
         }
-        if continues(next) != Some(main.id) {
-            return (next.name.is_none()).then(|| vec![name(next.id, main.id)]);
-        }
-        let last = columns.last()?;
+        let next = now.part_of(main.id)?;
+        let stays = |c: &&Column| self.brought.is_some_and(|id| c.windows.contains(&id));
+        let last = columns.iter().rfind(|c| !stays(c))?;
         for id in &last.windows {
             self.widths.insert(*id, last.width);
             self.there.retain(|there| there != id);
@@ -360,7 +365,8 @@ impl Band {
 
     fn pull(&mut self, now: &Now, sides: &Sides, main: &Workspace) -> Option<Vec<Action>> {
         let part = self.room.then(|| now.part_of(main.id))??;
-        let first = now.columns(part.id).into_iter().next()?;
+        let kept = |c: &Column| c.windows.iter().any(|id| self.kept.contains(id));
+        let first = now.columns(part.id).into_iter().find(|c| !kept(c))?;
         let known = first.windows.iter().find_map(|id| self.widths.get(id));
         let width = known.copied().unwrap_or_else(|| {
             // Usually a share of the monitor it is on.
@@ -370,6 +376,7 @@ impl Band {
         if wide + width > sides.main.width {
             return None;
         }
+        self.there.extend(&first.windows);
         let mut step = move_column(&first, main.id).to_vec();
         step.push(Action::MoveColumnToLast {});
         step.extend(now.refocus());
@@ -388,7 +395,10 @@ fn fills(now: &Now, workspace: u64, side: &Side) -> bool {
 
 /// Workspaces live on the main monitor: bring over those that do not.
 fn tidy(now: &Now, sides: &Sides) -> Option<Vec<Action>> {
-    let known = |id| now.workspaces.iter().any(|w| w.id == id);
+    let known = |id| {
+        let is_it = |w: &Workspace| w.id == id && w.name.as_deref() != Some(HIDDEN);
+        now.workspaces.iter().any(is_it)
+    };
     now.workspaces.iter().find_map(|w| {
         let here = w.output.as_deref()?;
         let to = |output: &str| {
@@ -400,7 +410,6 @@ fn tidy(now: &Now, sides: &Sides) -> Option<Vec<Action>> {
             Some(step)
         };
         match (w.name.as_deref(), continues(w)) {
-            (Some(HIDDEN), _) => None,
             (_, Some(id)) if !known(id) => Some(vec![unname(w.id)]),
             (_, Some(_)) if here == sides.main.name => to(&sides.next.name),
             (_, Some(_)) => None,
@@ -413,23 +422,70 @@ fn tidy(now: &Now, sides: &Sides) -> Option<Vec<Action>> {
     })
 }
 
+/// Give every workspace of the main monitor its second part, and keep the
+/// parts in the order of the workspaces.
+fn pair(now: &Now, sides: &Sides) -> Option<Vec<Action>> {
+    let row = |output: &str| {
+        let on = |w: &&Workspace| w.output.as_deref() == Some(output);
+        let mut row: Vec<&Workspace> = now.workspaces.iter().filter(on).collect();
+        row.sort_by_key(|w| w.idx);
+        row
+    };
+    let (main, next) = (row(&sides.main.name), row(&sides.next.name));
+    let mut parts = Vec::new();
+    for workspace in main.iter().filter(|w| w.name.as_deref() != Some(HIDDEN)) {
+        let Some(part) = now.part_of(workspace.id) else {
+            let free = |w: &&&Workspace| w.name.is_none() && now.is_empty(w.id);
+            if let Some(free) = next.iter().rfind(free) {
+                return Some(vec![name(free.id, workspace.id)]);
+            }
+            // niri does not add an empty one when the last gets a name, but
+            // when the last goes to another place.
+            if let Some(last) = next.last().filter(|_| next.len() > 1) {
+                return Some(vec![move_to(last.id, 1)]);
+            }
+            // The empty one of the main monitor; without a name niri would
+            // drop it on the way.
+            let spare = |w: &&&Workspace| free(w) && !w.is_active && w.id != workspace.id;
+            let spare = main.iter().rfind(spare)?;
+            return Some(vec![
+                name(spare.id, workspace.id),
+                Action::MoveWorkspaceToMonitor {
+                    output: sides.next.name.clone(),
+                    reference: Some(To::Id(spare.id)),
+                },
+            ]);
+        };
+        parts.push(part);
+    }
+    let mut places = parts.iter().zip(&next).enumerate();
+    let (place, (part, _)) = places.find(|(_, (part, there))| part.id != there.id)?;
+    Some(vec![move_to(part.id, place + 1)])
+}
+
+fn move_to(workspace: u64, index: usize) -> Action {
+    Action::MoveWorkspaceToIndex {
+        index,
+        reference: Some(To::Id(workspace)),
+    }
+}
+
 fn unname(workspace: u64) -> Action {
     Action::UnsetWorkspaceName {
         reference: Some(To::Id(workspace)),
     }
 }
 
-/// A second part without windows is an ordinary workspace again.
+/// Second parts without windows are ordinary workspaces again.
 fn dissolve(now: &Now) -> Option<Vec<Action>> {
     let empty = |w: &&Workspace| continues(w).is_some() && now.is_empty(w.id);
-    now.workspaces
-        .iter()
-        .find(empty)
-        .map(|w| vec![unname(w.id)])
+    let empty = now.workspaces.iter().filter(empty);
+    let step: Vec<_> = empty.map(|w| unname(w.id)).collect();
+    (!step.is_empty()).then_some(step)
 }
 
-/// One monitor is left: every window back to the workspace it belongs to.
-fn come_together(now: &Now) -> Option<Vec<Action>> {
+/// No strip any more: every window back to the workspace it belongs to.
+pub(super) fn come_together(now: &Now) -> Option<Vec<Action>> {
     let known = |id| now.workspaces.iter().any(|w| w.id == id);
     let part = |w: &Workspace| continues(w).filter(|id| known(*id) && !now.is_empty(w.id));
     let found = now.workspaces.iter().find_map(|w| Some((w, part(w)?)));
@@ -460,6 +516,8 @@ impl super::NiwoeShell {
             return;
         };
         let mut last = None;
+        let menu = self.launcher.state.open;
+        let mut places = Vec::new();
         for _ in 0..MAX_STEPS {
             let now = niwoe_niri::workspaces(&path).and_then(|workspaces| {
                 let windows = niwoe_niri::windows(&path)?;
@@ -475,9 +533,14 @@ impl super::NiwoeShell {
                     return;
                 }
             };
+            if self.compositor.band.gave_up.as_ref() == Some(&now.places()) {
+                return;
+            }
             let Some(step) = self.compositor.band.step(&now) else {
+                self.compositor.band.gave_up = None;
                 return;
             };
+            places = now.places();
             tracing::debug!(?step, "strip");
             // The same again: niri did not do it.
             if last.as_ref() == Some(&format!("{step:?}")) {
@@ -488,50 +551,16 @@ impl super::NiwoeShell {
             if !step.into_iter().all(|action| self.niri_action(action)) {
                 return;
             }
+            if menu {
+                // What is typed belongs to the open menu.
+                let sides = self.compositor.band.sides.as_ref();
+                let output = sides.map(|sides| sides.main.name.clone());
+                output.map(|output| self.niri_action(Action::FocusMonitor { output }));
+            }
         }
         tracing::warn!("strip: not in order after {MAX_STEPS} steps");
+        self.compositor.band.gave_up = Some(places);
     }
-
-    /// The monitors changed: which one is the main one, and which is next.
-    pub(crate) fn arrange_sides(&mut self) {
-        let config = niwoe_config::NiwoeConfig::load();
-        let chosen = config.outputs.iter().find(|o| o.primary).map(|o| &o.name);
-        let known = self.output_state.outputs().filter_map(|output| {
-            let info = self.output_state.info(&output)?;
-            let (width, height) = info.logical_size?;
-            let side = Side {
-                name: info.name?,
-                width: width.into(),
-                height: height.into(),
-            };
-            Some((info.logical_position?, side))
-        });
-        let sides = sides_of(known.collect(), chosen.map(String::as_str));
-        if sides != self.compositor.band.sides {
-            tracing::info!(?sides, "strip of windows");
-            self.compositor.band.sides = sides;
-        }
-        self.place_bars();
-    }
-}
-
-/// The main monitor: the chosen one, else the leftmost. The strip goes on
-/// to its right, or to its left when nothing is there.
-fn sides_of(mut all: Vec<((i32, i32), Side)>, chosen: Option<&str>) -> Option<Sides> {
-    all.sort_by_key(|(place, _)| *place);
-    let main = all
-        .iter()
-        .position(|(_, side)| Some(side.name.as_str()) == chosen)
-        .unwrap_or(0);
-    let next = if main + 1 < all.len() {
-        main + 1
-    } else {
-        main.checked_sub(1)?
-    };
-    Some(Sides {
-        main: all[main].1.clone(),
-        next: all[next].1.clone(),
-    })
 }
 
 #[cfg(test)]

@@ -59,6 +59,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) touchpad_present: bool,
     /// Seconds until an unconfirmed monitor change is undone.
     pub(crate) display_trial_seconds: Option<u64>,
+    /// `None` while the program for mirroring is missing.
+    pub(crate) mirrored: Option<bool>,
     pub(crate) pinned_apps: &'a [PinnedApp],
     pub(crate) output_workspaces: &'a [OutputWorkspaceState],
     pub(crate) display_pages: DisplayPages,

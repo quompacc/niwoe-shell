@@ -5,36 +5,49 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Wünsche vom 25.12.2026: Displays, Dateimanager, Videos
 
-Reihenfolge des Nutzers: Displays, Dateimanager, dann Videos. Für die
-Displays gibt es einen Versuch, die anderen beiden sind nicht begonnen.
+Reihenfolge des Nutzers: Displays, Bildschirmfoto, Dateimanager, dann Videos. Die
+Displays sind gebaut, der Rest ist nicht begonnen.
 
-- [ ] **Displays:** Ein Hauptbildschirm mit der einzigen Leiste, der andere
-  spiegelt oder erweitert. Beim Erweitern setzt sich das Fensterband vom linken
-  Hauptbildschirm auf den nächsten fort. **Versuch gebaut** (Zweig `displays`,
-  `crates/niwoe-shell/src/wayland/band.rs`), nicht veröffentlicht.
+- [x] **Displays:** Ein Hauptbildschirm trägt die einzige Leiste und die
+  Arbeitsflächen. Der andere erweitert (Vorgabe) oder spiegelt; Schalter auf der
+  Seite „Anzeige“, `displays = "extend" | "mirror"` unter `[general]`.
+  Gebaut auf dem Zweig `displays`, **noch nicht veröffentlicht und nicht auf
+  echter Hardware geprüft**.
 
-  niri (26.04) hat je Bildschirm ein eigenes Band, ein gemeinsames ginge nur mit
-  einem Fork. Deshalb bekommt jede Arbeitsfläche eine Fortsetzung auf dem nächsten
-  Bildschirm (`niwoe-next-<id>`, in der Shell nirgends gezeigt). Passt eine Spalte
-  links nicht mehr, geht sie an deren Anfang; schließt links ein Fenster, rückt die
-  erste nach. Beide Bildschirme wechseln gemeinsam. Vor jedem Schritt wird
-  der volle Zustand von niri geholt, weil die Ereignisse hinterherhinken.
+  *Erweitern* (`wayland/band.rs`): niri 26.04 hat je Bildschirm ein eigenes Band.
+  Jede Arbeitsfläche hat deshalb auf dem nächsten Bildschirm immer ein Gegenstück
+  in gleicher Reihenfolge (`niwoe-next-<id>`, in der Shell nirgends gezeigt). So
+  bedeuten `Super + 1–9` und Bild auf/ab auf beiden dasselbe. Links wird zuerst
+  gefüllt, der Rest geht an den Anfang des Gegenstücks. Wird links Platz, rückt das
+  erste nach, außer von Hand nach rechts gelegte Fenster (Entscheidung des Nutzers,
+  25.12.2026). `Super + Links/Rechts` und mit `Strg` gehen über die Kante. Vor jedem
+  Schritt wird der volle Zustand von niri geholt, die Ereignisse hinken hinterher.
 
-  In der Test-VM auf zwei 4K-Ausgängen gesehen: füllen, nachrücken, wechseln,
-  Vollbild, Minimieren, Bildschirm aus und wieder an (per `niri msg output`),
-  Neustart der Shell, Startmenü bei Fokus rechts, Schreibtischmenü rechts.
-  Öffnet niri ein Fenster mit Fokus, ruckt das linke Band kurz (Aufnahme mit 60
-  Bildern/s). Mit `window-rule { open-focused false }` und dem Fokus durch die Shell
-  ruckt nichts. Diese Regel stand nur in der VM.
+  *Spiegeln* (`mirror.rs`, `wayland/displays.rs`): `wl-mirror` aus Void, neue
+  Abhängigkeit von `niwoe-desktop`, vom Nutzer freigegeben. Die Shell startet und
+  überwacht es. niri beachtet dessen Zielangabe nicht, deshalb Fensterregel. Der
+  gespiegelte Bildschirm steht bei x = 100000, damit der Zeiger nicht hinläuft.
+  Void baut es ohne GBM: Die Bilder gehen über den Prozessor (Test-VM, 4K, ruhiges
+  Bild: rund 8 % eines Kerns). Auf echter Hardware messen.
 
-  Offen: die Regel nur bei zwei Bildschirmen schreiben (ohne laufende Shell bekämen
-  neue Fenster sonst keinen Fokus); Tasten über die Kante (`Super + Rechts`);
-  Bild auf/ab bei Fokus rechts; Seite „Displays“ mit Erweitern und Spiegeln
-  (`wl-mirror`, neue Abhängigkeit, Rückfrage nötig); drei Bildschirme; Aufbau
-  „Schwebend“; Abstände bei der Breite. **Nicht geprüft:** echte Hardware,
-  verschieden große Bildschirme (nur im Test), Ziehen mit der Maus.
-  Dabei behoben: Nach einem Neustart der Shell waren minimierte Fenster nicht mehr
-  minimiert.
+  Regeln für niri stehen in `generated/outputs.kdl` und nur, solange sie gelten:
+  Beim Erweitern `open-focused false`, sonst ruckt das linke Band bei jedem neuen
+  Fenster; den Fokus gibt die Shell. Während einer Vorschau wird nicht geschrieben.
+
+  Fallen: niri legt nach dem Benennen der letzten leeren Arbeitsfläche keine neue
+  an, erst beim Umordnen, und löscht eine leere namenlose beim Umzug. Daraus wurde
+  im Test eine Endlosschleife; jetzt gibt es dafür eine Notbremse (`gave_up`).
+
+  In der Test-VM (zwei 4K-Ausgänge) gesehen: beides samt Umschalten per Seite,
+  Tasten über die Kante, Schließen, Minimieren, Vollbild, Bildschirm weg und wieder
+  da, `wl-mirror` beendet, Sperre beim Spiegeln, Aufbau „Kompakt“ mit freien
+  Fenstern. **Nicht geprüft:** echte Hardware, verschieden große Bildschirme (nur im
+  Test), Ziehen mit der Maus, Hochkant. Ein dritter Bildschirm spiegelt mit, beim
+  Erweitern gehört er aber nicht zum Band und fehlt in der Leiste. `niri msg output …
+  off` hält nicht, weil die Shell danach die Konfiguration neu schreibt.
+- [ ] **Bildschirmfoto (dringend, direkt nach den Displays):** Das Werkzeug lässt
+  sich nur auf dem Bildschirm benutzen, auf dem es gestartet wurde (Nutzer,
+  25.12.2026, mit 0.19.0; galt seit 0.15.0 als erledigt).
 - [ ] **Dateimanager:** Thunar ist dem Nutzer zu hässlich. Frage: umbauen oder
   selbst schreiben. Vorschlag: selbst, auf der Grundlage des Dateidialogs
   (`niwoe-portal/src/files`: Orte, Suche, Vorschau, Freigaben). Es fehlen dort

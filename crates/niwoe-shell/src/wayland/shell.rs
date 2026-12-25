@@ -294,6 +294,8 @@ pub(crate) struct NiwoeShell {
     pub(crate) audio: AudioUi,
     pub(crate) tray: Tray,
     pub(crate) power: PowerState,
+    /// The main monitor's picture on the others.
+    pub(crate) mirrors: crate::mirror::Mirrors,
     pub(crate) notifications: NotificationUi,
     pub(crate) side: crate::side_panel::PanelUi,
     pub(crate) settings: SettingsUi,

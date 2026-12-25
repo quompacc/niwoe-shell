@@ -227,6 +227,7 @@ impl NiwoeShell {
     /// Displays: outputs, modes and the pages of the display list.
     fn dispatch_display_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {
+            WidgetAction::SetDisplayUse(to) => self.set_display_use(qh, to),
             WidgetAction::SetPrimaryOutput(idx) => self.set_primary_output(qh, idx),
             WidgetAction::SelectOutput(idx) => {
                 self.settings.display_pages = crate::settings_view::DisplayPages {

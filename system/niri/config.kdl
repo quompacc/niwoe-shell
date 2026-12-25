@@ -214,14 +214,14 @@ binds {
 
     // Fenster
     Mod+Q repeat=false hotkey-overlay-title="Fenster schließen" { close-window; }
-    Mod+Left       hotkey-overlay-title="Fenster links wählen" { focus-column-left; }
-    Mod+Right      hotkey-overlay-title="Fenster rechts wählen" { focus-column-right; }
+    Mod+Left       hotkey-overlay-title="Fenster links wählen" { focus-column-or-monitor-left; }
+    Mod+Right      hotkey-overlay-title="Fenster rechts wählen" { focus-column-or-monitor-right; }
     Mod+Up         hotkey-overlay-title="Fenster darüber wählen" { focus-window-up; }
     Mod+Down       hotkey-overlay-title="Fenster darunter wählen" { focus-window-down; }
     Mod+Home       hotkey-overlay-title="Erstes Fenster wählen" { focus-column-first; }
     Mod+End        hotkey-overlay-title="Letztes Fenster wählen" { focus-column-last; }
-    Mod+Ctrl+Left  hotkey-overlay-title="Fenster nach links schieben" { move-column-left; }
-    Mod+Ctrl+Right hotkey-overlay-title="Fenster nach rechts schieben" { move-column-right; }
+    Mod+Ctrl+Left  hotkey-overlay-title="Fenster nach links schieben" { move-column-left-or-to-monitor-left; }
+    Mod+Ctrl+Right hotkey-overlay-title="Fenster nach rechts schieben" { move-column-right-or-to-monitor-right; }
     Mod+Ctrl+Up    hotkey-overlay-title="Fenster nach oben schieben" { move-window-up; }
     Mod+Ctrl+Down  hotkey-overlay-title="Fenster nach unten schieben" { move-window-down; }
     Mod+Ctrl+Home  hotkey-overlay-title="Fenster an den Anfang schieben" { move-column-to-first; }

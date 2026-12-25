@@ -61,6 +61,8 @@ pub(crate) fn snapshot(model: &niwoe_niri::Model, homes: &Homes) -> NiriSnapshot
     let windows = model
         .windows()
         .into_iter()
+        // The picture of a mirrored monitor is not the user's window.
+        .filter(|window| crate::mirror::shows_on(window).is_none())
         .map(|window| {
             let minimized = minimize::home_of(model, homes, window);
             let home = minimized.or_else(|| {

@@ -148,6 +148,7 @@ impl NiwoeShell {
             language: self.settings.language,
             input: &self.settings.input_config,
             touchpad_present: crate::input_settings::touchpad_present(),
+            mirrored: crate::mirror::possible().then(|| self.compositor.band.is_mirrored()),
             display_trial_seconds: self
                 .settings
                 .display_trial

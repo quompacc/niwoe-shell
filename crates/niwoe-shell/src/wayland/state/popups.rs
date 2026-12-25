@@ -34,6 +34,7 @@ impl NiwoeShell {
         if !self.launcher.state.open {
             self.toggle_launcher();
         }
+        self.focus_bar_monitor();
         self.prepare_settings_category(crate::settings_view::SettingsCategory::SystemOverview);
         self.request_settings_refresh(crate::settings_view::SettingsCategory::SystemOverview);
         self.launcher.dirty = true;

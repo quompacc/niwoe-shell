@@ -342,6 +342,7 @@ fn test_tree_with_config(
             input: &niwoe_config::InputConfig::default(),
             touchpad_present: false,
             display_trial_seconds: display_pages.trial_in_tests,
+            mirrored: display_pages.mirrored_in_tests,
             pinned_apps: &[],
             output_workspaces: outputs,
             display_pages,

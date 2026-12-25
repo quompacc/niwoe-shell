@@ -6,6 +6,9 @@ pub(crate) struct DisplayPages {
     /// Lets a test show the countdown.
     #[cfg(test)]
     pub trial_in_tests: Option<u64>,
+    /// Lets a test mirror the displays.
+    #[cfg(test)]
+    pub mirrored_in_tests: Option<bool>,
 }
 
 /// A monitor being moved in the picture, by that many pixels.

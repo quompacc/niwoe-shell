@@ -119,6 +119,7 @@ pub(super) fn tree_with_state(
             input: &niwoe_config::InputConfig::default(),
             touchpad_present: false,
             display_trial_seconds: None,
+            mirrored: Some(false),
             pinned_apps: &[],
             output_workspaces: &[],
             display_pages: DisplayPages::default(),

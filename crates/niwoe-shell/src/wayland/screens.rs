@@ -203,6 +203,17 @@ impl NiwoeShell {
             .or_else(|| self.screens.first())
     }
 
+    /// Bring the keys to the monitor with the bar: what opens there gets
+    /// them only while niri has the focus on it.
+    pub(crate) fn focus_bar_monitor(&self) {
+        let focused = self.compositor.model.focused_workspace();
+        let focused = focused.and_then(|w| w.output.as_deref());
+        let output = self.popup_screen().map(|s| s.name.clone());
+        if let Some(output) = output.filter(|output| focused != Some(output)) {
+            self.niri_action(niwoe_niri::Action::FocusMonitor { output });
+        }
+    }
+
     /// Put `popup` on the monitor it opens on. A layer surface stays on its
     /// output for life, so another monitor (or a surface niri closed) means
     /// a new one, not configured yet. True when it is new.
@@ -213,14 +224,7 @@ impl NiwoeShell {
         };
         let target = screen.map(|s| s.output.clone());
         if popup == Popup::Launcher {
-            // Its keys arrive only on the monitor with the focus.
-            let focused = self.compositor.model.focused_workspace();
-            let focused = focused.and_then(|w| w.output.as_deref());
-            if let Some(name) = screen.map(|s| &s.name).filter(|s| focused != Some(s)) {
-                self.niri_action(niwoe_niri::Action::FocusMonitor {
-                    output: name.clone(),
-                });
-            }
+            self.focus_bar_monitor();
         }
         let (alive, output) = self.surfaces.place_of(popup);
         if alive && (target.is_none() || *output == target) {

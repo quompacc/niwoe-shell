@@ -1,9 +1,11 @@
 mod access;
 mod clock;
 mod desktop_layout;
+mod display_use;
 pub use access::Access;
 pub use clock::{ClockStyle, PanelDate};
 pub use desktop_layout::DesktopLayout;
+pub use display_use::DisplayUse;
 pub use niwoe_sys::atomic_file;
 pub mod config;
 pub mod environment;

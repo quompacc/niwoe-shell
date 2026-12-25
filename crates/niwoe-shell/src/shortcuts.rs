@@ -430,6 +430,14 @@ const ACTIONS: &[(&str, &str)] = &[
     ("center-visible-columns", mark!("Center visible windows")),
     ("focus-column-left", mark!("Focus window on the left")),
     ("focus-column-right", mark!("Focus window on the right")),
+    (
+        "focus-column-or-monitor-left",
+        mark!("Focus window on the left"),
+    ),
+    (
+        "focus-column-or-monitor-right",
+        mark!("Focus window on the right"),
+    ),
     ("focus-window-up", mark!("Focus window above")),
     ("focus-window-down", mark!("Focus window below")),
     ("focus-column-first", mark!("Focus first window")),
@@ -440,6 +448,14 @@ const ACTIONS: &[(&str, &str)] = &[
     ),
     ("move-column-left", mark!("Move window left")),
     ("move-column-right", mark!("Move window right")),
+    (
+        "move-column-left-or-to-monitor-left",
+        mark!("Move window left"),
+    ),
+    (
+        "move-column-right-or-to-monitor-right",
+        mark!("Move window right"),
+    ),
     ("move-window-up", mark!("Move window up")),
     ("move-window-down", mark!("Move window down")),
     ("move-column-to-first", mark!("Move window to the start")),

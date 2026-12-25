@@ -12,6 +12,10 @@ pub(crate) struct CompositorView {
     pub(crate) free: crate::wayland::free_windows::FreeWindows,
     /// The strip of windows over two monitors.
     pub(crate) band: crate::wayland::band::Band,
+    /// What niri was last told about the monitors.
+    pub(crate) outputs_kdl: Option<String>,
+    /// The mirrored monitors stand far off.
+    pub(crate) mirrors_away: bool,
     /// The last thing done for the minimised ones, and where they lay.
     pub(crate) chore_sent: Option<(crate::wayland::minimize::Chore, u8)>,
     pub(crate) focused_title: Option<String>,

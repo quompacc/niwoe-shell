@@ -89,6 +89,7 @@ NiwoeShell {
             items: Vec::new(),
             tx: None,
         },
+        mirrors: Default::default(),
         power: super::shell::PowerState {
             armed: None,
             battery: niwoe_sysfs::BatterySnapshot::poll(),
@@ -212,6 +213,8 @@ NiwoeShell {
             homes: Default::default(),
             free: Default::default(),
             band: Default::default(),
+            outputs_kdl: None,
+            mirrors_away: false,
             chore_sent: None,
             focused_title: None,
             windows: Vec::new(),

@@ -53,12 +53,6 @@ pub(crate) fn sync_from_config(config: &niwoe_config::NiwoeConfig) {
     let theme = crate::cursor::installed_or_fallback(&cursor.theme);
     crate::session_env::set_cursor(&theme, cursor.size);
     write("cursor", cursor_kdl(&theme, cursor.size));
-    if !config.outputs.is_empty() {
-        write(
-            "outputs",
-            crate::display_settings::outputs_kdl(&config.outputs),
-        );
-    }
     if !config.input.is_empty() {
         write("input", input_kdl(&config.input));
     }
