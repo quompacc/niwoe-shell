@@ -3,18 +3,33 @@
 Stand: 25.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Offen: schwarze Fläche in Chromium (25.12.2026)
+## Schwarze Fläche in Chromium (25.12.2026): Ursache eingegrenzt, nicht behoben
 
-Vom Nutzer gemeldet, mit Bildschirmfoto: Beim Diktieren auf claude.ai ist dort,
-wo die Seite die Tonspur zeichnet, nur ein schwarzer Balken; Text und Knöpfe
-daneben stimmen. Vermutung des Nutzers: Chromium läuft mit Startparametern, die
-nicht zu diesem System passen. **Ursache noch nicht untersucht.**
+Vom Nutzer gemeldet: Beim Diktieren auf claude.ai ist statt der Tonspur ein
+schwarzer Balken. Auf dem Gerät des Nutzers mit einer eigenen Testseite
+nachgestellt (Chromium 159.0.8154.58, NVIDIA 620.85.02, RTX 4070 SUPER, niri):
+Schwarz wird eine 2D-Zeichenfläche, die mit `transferControlToOffscreen()`
+abgegeben und mit `willReadFrequently: true` gezeichnet wird. Die Fläche auf
+claude.ai ist abgegeben (dort abgefragt); dass sie `willReadFrequently` nutzt,
+steht in der Meldung zur Desktop-App:
+https://github.com/anthropics/claude-code/issues/119473. Dort auch unter
+Hyprland mit NVIDIA, auf einer AMD-Karte im selben Rechner nicht. Es liegt also
+nicht an NIWOE oder niri, sondern an Chromium mit NVIDIA unter Wayland.
 
-Gelesen, nichts geändert: Chromium 159.0.8154.58, NVIDIA 620.85.02 (RTX 4070
-SUPER), Mesa 26.2.8. Die Shell gibt nichts mit; das Startskript von Void setzt
-`--enable-gpu-rasterization`. Der Grafikprozess läuft mit
-`--ozone-platform=wayland` auf `renderD128`. Keine eigenen Chromium-Schalter in
-`~/.config/chromium-flags.conf` oder `/etc/chromium`.
+| Start | Balken | Beschleunigung |
+|---|---|---|
+| wie von Void, auch ohne `--enable-gpu-rasterization` | schwarz | an |
+| `--ozone-platform=x11` | richtig | an |
+| `--disable-gpu` | richtig | aus |
+| `--use-angle=vulkan` | richtig | aus (Vulkan startet nicht) |
+| `--enable-features=Vulkan` | ganze Testseite leer | an |
+| `--disable-accelerated-2d-canvas` | jede 2D-Offscreen-Fläche schwarz | 2D aus |
+
+Ohne Wirkung: Zero-Copy, GPU-Speicherpuffer, Graphite, andere ANGLE-Wege,
+`GBM_BACKEND`, Treiber-Umgehungen aus. Deshalb keine Vorgabe in NIWOE: Kein
+Schalter hilft unter Wayland, ohne die Beschleunigung zu verlieren. **Nicht
+geprüft:** Firefox, Schärfe und Bedienung mit X11 bei Maßstab 1,5. Nach Updates
+von Chromium oder NVIDIA neu messen.
 
 ## Arbeitsflächen in der Leiste (24.12.2026, mit 0.19.0)
 
