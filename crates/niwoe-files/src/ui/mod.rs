@@ -17,6 +17,7 @@ mod watch;
 mod window;
 mod wl;
 
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -31,7 +32,7 @@ use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 
-use crate::open;
+use crate::open::Start;
 use crate::settings::Settings;
 use app::{Action, App};
 use clip::Clipboard;
@@ -55,6 +56,9 @@ pub struct Ui {
     clipboard: Clipboard,
     watch: Option<Watch>,
     pointer: (f64, f64),
+    /// The last press of a button or key.
+    serial: u32,
+    starting: VecDeque<Start>,
     /// While a folder is read its predecessor stays in sight, for a moment
     /// at most: no flicker between two folders.
     held: Option<RegistrationToken>,
@@ -126,6 +130,8 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
         clipboard: Clipboard::new(texts),
         watch: Watch::new(&handle),
         pointer: (0.0, 0.0),
+        serial: 0,
+        starting: VecDeque::new(),
         held: None,
         handle: handle.clone(),
     };
@@ -271,12 +277,28 @@ impl Ui {
                     self.window.toplevel._move(seat, serial);
                 }
             }
-            Action::Open(files) => open::files(&files),
-            Action::Window(dir) => open::window(&dir),
+            Action::Open(files) => self.launch(Start::Files(files)),
+            Action::Window(dir) => self.launch(Start::Window(dir)),
             Action::Copy(text) => self.copy(text),
             Action::Paste => self.ask_clipboard(),
         }
         self.redraw();
+    }
+
+    /// Start a program once the compositor lets it come to the front.
+    fn launch(&mut self, start: Start) {
+        self.starting.push_back(start);
+        let (seat, serial) = (self.wl.seat.as_ref(), self.serial);
+        let surface = &self.window.surface;
+        if !self.wl.activation.ask(&self.wl.qh, seat, serial, surface) {
+            self.start(None);
+        }
+    }
+
+    fn start(&mut self, token: Option<&str>) {
+        if let Some(start) = self.starting.pop_front() {
+            start.run(token);
+        }
     }
 
     fn pointer_moved(&mut self, x: f64, y: f64) {

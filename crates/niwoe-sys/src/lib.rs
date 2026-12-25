@@ -3,6 +3,8 @@
 //! feature.
 
 pub mod account;
+#[cfg(feature = "wayland")]
+pub mod activation;
 pub mod atomic_file;
 pub mod heap;
 #[cfg(feature = "wayland")]

@@ -576,3 +576,8 @@ Shell, beide Ausgänge mit gleichem Maßstab:
   Kontextwechsel. Ohne `wpctl` in der VM waren es vorher wie nachher 2 bis 4
   Ticks und 50 Kontextwechsel in 25 s; vorher mit `wpctl` nicht gemessen.
 - 125/200 %, ein Monitor aus: 86 MB, wieder an: 114 MB.
+
+## Dateimanager, Schritt 1 (25.12.2026, Test-VM, 3840×2160 bei 200 %)
+
+- Leerlauf, 8 s, Ordner mit 7 Dateien offen: 0 CPU-Ticks. RSS 105 MB, mit sechs
+  Fotos (je 6000×4000) als Kacheln 125 MB.

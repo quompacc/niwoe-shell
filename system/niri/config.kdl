@@ -143,13 +143,14 @@ window-rule {
     }
 }
 
-// The music collection is glass as well and asks for the blur itself.
+// The music collection and the file manager are glass as well and ask for
+// the blur themselves.
 window-rule {
-    match app-id=r#"^org\.niwoe\.Music$"#
+    match app-id=r#"^org\.niwoe\.(Music|Files)$"#
     draw-border-with-background false
 }
 window-rule {
-    match app-id=r#"^org\.niwoe\.Music$"# is-floating=true
+    match app-id=r#"^org\.niwoe\.(Music|Files)$"# is-floating=true
     background-effect {
         xray false
     }

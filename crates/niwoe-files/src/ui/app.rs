@@ -81,6 +81,8 @@ pub struct App {
     /// What an empty or unreadable folder says.
     pub note: Option<(String, String)>,
     size: (i32, i32),
+    /// The screen's, for which previews are asked.
+    scale: Scale,
 }
 
 impl App {
@@ -118,6 +120,7 @@ impl App {
             facts: Vec::new(),
             note: None,
             size: (0, 0),
+            scale: Scale::ONE,
         }
     }
 
@@ -234,6 +237,9 @@ impl App {
 
     /// The previews the next picture lacks.
     pub fn wanted(&mut self, scale: Scale) -> Vec<Want> {
+        if std::mem::replace(&mut self.scale, scale) != scale {
+            self.describe();
+        }
         self.previews.listing(self.browser.generation);
         // Fewer kept than shown would be asked for over and over.
         self.previews.in_sight = self.grid.visible(self.scroll).len() + 1;
@@ -288,7 +294,7 @@ impl App {
                 self.facts.push((label, e.amount.to_string()));
             }
             let k = key(&b.dir, e);
-            let px = self.details_px(niwoe_ui::scale::current());
+            let px = self.details_px(self.scale);
             if let Some(Preview::Image { width, height, .. }) = self.previews.get(k, px) {
                 if *width > 0 {
                     let text = format!("{width} × {height}");

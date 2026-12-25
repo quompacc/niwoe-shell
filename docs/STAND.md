@@ -71,7 +71,11 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
 - [ ] **Dateimanager** (`niwoe-files`, [dateimanager.md](dateimanager.md)): eigenes
   Programm statt Thunar. Entwurf, Reihenfolge und `usbmuxd` als neue Abhängigkeit
   vom Nutzer angenommen (25.12.2026). Nach jedem Schritt den Stand zeigen:
-  - [x] 1. Fenster, Seitenleiste, Ansichten und Menü
+  - [x] 1. Fenster, Seitenleiste, Ansichten und Menü. In der Test-VM gesehen: Ordner
+    öffnen, Menü, Suche, Liste mit Details, Rahmen, hell und dunkel im Betrieb,
+    neue Datei und neues Laufwerk erscheinen von selbst, Öffnen mit der
+    Bildvorschau. Nicht geprüft: echte Hardware, das Paket im Void-Container.
+    Offen: HEIC (iPhone-Fotos) hat noch kein Vorschaubild; gehört zu Schritt 5.
   - [ ] 2. Rechtsklick, Kopieren, Verschieben, Papierkorb, Rückgängig
   - [ ] 3. Archive (hier entpacken, in eigenen Ordner, nach …)
   - [ ] 4. Netz und NAS (Freigaben von selbst finden, ohne die Firewall zu öffnen)

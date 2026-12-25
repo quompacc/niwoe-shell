@@ -24,6 +24,10 @@ use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
 };
+use wayland_protocols::xdg::activation::v1::client::{
+    xdg_activation_token_v1::{self, XdgActivationTokenV1},
+    xdg_activation_v1::XdgActivationV1,
+};
 use wayland_protocols::xdg::shell::client::{
     xdg_surface::{self, XdgSurface},
     xdg_toplevel::{self, XdgToplevel},
@@ -31,6 +35,7 @@ use wayland_protocols::xdg::shell::client::{
 };
 
 use super::Ui;
+use niwoe_sys::activation::Activation;
 use niwoe_sys::hidpi::{ScaleHandler, ScaleManager};
 
 /// evdev code of the main button.
@@ -66,6 +71,7 @@ pub struct Wl {
     /// The serial of the pointer's entry.
     entered: u32,
     pub scales: ScaleManager,
+    pub activation: Activation,
     pub data: Option<WlDataDeviceManager>,
 }
 
@@ -94,6 +100,7 @@ impl Wl {
             cursor: None,
             entered: 0,
             scales: ScaleManager::bind(&globals, &qh),
+            activation: Activation::bind(&globals, &qh),
             data: globals.bind(&qh, 1..=3, ()).ok(),
             conn,
             qh,
@@ -122,6 +129,22 @@ impl ScaleHandler for Ui {
 }
 
 niwoe_sys::delegate_hidpi!(Ui);
+
+impl Dispatch<XdgActivationTokenV1, ()> for Ui {
+    fn event(
+        state: &mut Self,
+        object: &XdgActivationTokenV1,
+        event: xdg_activation_token_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let xdg_activation_token_v1::Event::Done { token } = event {
+            object.destroy();
+            state.start(Some(&token));
+        }
+    }
+}
 
 impl Dispatch<WlRegistry, GlobalListContents> for Ui {
     fn event(
@@ -200,17 +223,24 @@ impl Dispatch<WlPointer, ()> for Ui {
                 button: BTN_LEFT,
                 state: WEnum::Value(pressed),
                 ..
-            } => state.button(serial, pressed == wl_pointer::ButtonState::Pressed),
+            } => {
+                state.serial = serial;
+                state.button(serial, pressed == wl_pointer::ButtonState::Pressed);
+            }
             wl_pointer::Event::Button {
+                serial,
                 button,
                 state: WEnum::Value(wl_pointer::ButtonState::Pressed),
                 ..
-            } => match button {
-                BTN_MIDDLE => state.other_button(Other::Middle),
-                BTN_SIDE => state.other_button(Other::Back),
-                BTN_EXTRA => state.other_button(Other::Forward),
-                _ => {}
-            },
+            } => {
+                state.serial = serial;
+                match button {
+                    BTN_MIDDLE => state.other_button(Other::Middle),
+                    BTN_SIDE => state.other_button(Other::Back),
+                    BTN_EXTRA => state.other_button(Other::Forward),
+                    _ => {}
+                }
+            }
             wl_pointer::Event::Axis {
                 axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
                 value,
@@ -257,6 +287,7 @@ impl Dispatch<WlKeyboard, ()> for Ui {
                 ..
             } => {
                 state.clipboard.serial = serial;
+                state.serial = serial;
                 if pressed == wl_keyboard::KeyState::Pressed {
                     state.key_pressed(key);
                 } else {
@@ -414,3 +445,4 @@ delegate_noop!(Ui: WlRegion);
 delegate_noop!(Ui: WlShmPool);
 delegate_noop!(Ui: WpCursorShapeManagerV1);
 delegate_noop!(Ui: WpCursorShapeDeviceV1);
+delegate_noop!(Ui: XdgActivationV1);

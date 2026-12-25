@@ -26,7 +26,7 @@ struct Buffer {
 }
 
 pub struct Window {
-    surface: WlSurface,
+    pub surface: WlSurface,
     surface_scale: SurfaceScale,
     /// The user's text size (`niwoe_ui::zoom`).
     pub zoom: Zoom,
