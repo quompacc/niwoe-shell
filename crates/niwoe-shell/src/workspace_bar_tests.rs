@@ -134,3 +134,22 @@ fn only_windows_away_from_their_workspace_are_strays() {
     assert_eq!(found, [("w2".to_string(), terminal.to_string())]);
     assert!(strays(&config, &windows, &apps, |_, _| false).is_empty());
 }
+
+#[test]
+fn only_what_the_shell_started_goes_to_its_workspace() {
+    let apps = installed();
+    let at = Instant::now();
+    let music = window("w1", "org.niwoe.Music", 2, None);
+    // Opened from the file manager: nothing was started by the shell.
+    assert!(!take_started(&mut Vec::new(), &music, &apps, at));
+    let mut started = vec![Started::new("/usr/bin/niwoe-music", &[], at)];
+    let other = window("w2", "gimp", 2, None);
+    assert!(!take_started(&mut started, &other, &apps, at));
+    // Its first window only.
+    assert!(take_started(&mut started, &music, &apps, at));
+    assert!(!take_started(&mut started, &music, &apps, at));
+    // One that never showed a window is forgotten.
+    let mut started = vec![Started::new("niwoe-music", &[], at)];
+    assert!(!take_started(&mut started, &music, &apps, at + STARTING));
+    assert!(started.is_empty());
+}

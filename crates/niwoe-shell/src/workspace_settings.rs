@@ -1,11 +1,12 @@
 //! The "Arbeitsflächen" page: named workspaces and the programs that
-//! always open on them.
+//! start on them.
 //!
 //! niri keeps named workspaces (`workspace "…"`) even when they are empty,
-//! in the order written, before its own dynamic ones. A window rule with
-//! `open-on-workspace` sends a program's windows to its workspace. Both
-//! land in `generated/workspaces.kdl`; the list itself is kept in
-//! `config.toml` (`[workspaces]`).
+//! in the order written, before its own dynamic ones. They land in
+//! `generated/workspaces.kdl`; the list itself is kept in `config.toml`
+//! (`[workspaces]`). The shell takes the programs it starts to their
+//! workspace itself (`workspace_bar::Started`): a rule in niri would also
+//! send away a film opened from the file manager.
 
 use std::fmt::Write as _;
 
@@ -167,28 +168,6 @@ pub(crate) fn kdl(list: &[WorkspaceConfig]) -> String {
     let mut out = String::from("// Written by NIWOE settings. Changes here are overwritten.\n");
     for workspace in list {
         let _ = writeln!(out, "workspace {}", kdl_string(&workspace.name));
-    }
-    for workspace in list {
-        for app in &workspace.apps {
-            let pattern = format!("(?i)^{}$", regex_escape(&app.app_id));
-            let _ = write!(
-                out,
-                "window-rule {{\n    match app-id={}\n    open-on-workspace {}\n}}\n",
-                kdl_string(&pattern),
-                kdl_string(&workspace.name)
-            );
-        }
-    }
-    out
-}
-
-fn regex_escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        if "\\.+*?()|[]{}^$#&-~".contains(c) {
-            out.push('\\');
-        }
-        out.push(c);
     }
     out
 }

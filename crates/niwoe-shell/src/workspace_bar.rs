@@ -1,6 +1,8 @@
 //! The named workspaces in the taskbar of the compact layout, each with its
 //! line symbol and its programs; behind them the free ones for all the rest.
 
+use std::time::{Duration, Instant};
+
 use niwoe_app_catalog::DesktopApp;
 use niwoe_config::{WorkspaceApp, WorkspaceConfig};
 use niwoe_i18n::{mark, t, tr};
@@ -185,9 +187,60 @@ pub(crate) fn home_of_command<'a>(
     crate::workspace_settings::home_of(config, &app.desktop_id)
 }
 
-/// Windows that opened before their workspace was there or that niri's rule
-/// did not know, with the workspace they belong on. `only` limits it to some
-/// programs.
+/// How long a program may take to show its first window.
+const STARTING: Duration = Duration::from_secs(60);
+
+/// A program the shell started: from the Hub, the taskbar or at login. Its
+/// window belongs on the program's workspace, also when the user went on
+/// meanwhile. A window another program opened, such as a film from the file
+/// manager, stays where the user is.
+#[derive(Debug, Clone)]
+pub(crate) struct Started {
+    program: String,
+    args: Vec<String>,
+    at: Instant,
+}
+
+impl Started {
+    pub(crate) fn new(program: &str, args: &[String], at: Instant) -> Self {
+        Self {
+            program: program.into(),
+            args: args.to_vec(),
+            at,
+        }
+    }
+
+    pub(crate) fn is_due(&self, now: Instant) -> bool {
+        now.saturating_duration_since(self.at) < STARTING
+    }
+
+    /// The window is one of this program.
+    fn opened(&self, window: &WindowInfo, apps: &[DesktopApp]) -> bool {
+        let started = apps
+            .iter()
+            .filter(|app| !app.terminal)
+            .find(|app| same_program(&pin_of(app), &self.program, &self.args));
+        let Some((app, id)) = started.zip(window.app_id.as_deref()) else {
+            return false;
+        };
+        belongs_to(window, app, apps) || app_id_of(app).eq_ignore_ascii_case(id)
+    }
+}
+
+/// Take the program that `window` is the first window of out of `started`.
+pub(crate) fn take_started(
+    started: &mut Vec<Started>,
+    window: &WindowInfo,
+    apps: &[DesktopApp],
+    now: Instant,
+) -> bool {
+    started.retain(|one| one.is_due(now));
+    let found = started.iter().position(|one| one.opened(window, apps));
+    found.map(|at| started.remove(at)).is_some()
+}
+
+/// Windows away from the workspace their program is given to, with that
+/// workspace. `only` limits it to some programs.
 pub(crate) fn strays(
     config: &[WorkspaceConfig],
     windows: &[WindowInfo],

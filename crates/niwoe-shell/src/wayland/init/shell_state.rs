@@ -180,6 +180,7 @@ NiwoeShell {
             config: niwoe_config.workspaces.clone(),
             bar: niwoe_config.workspace_bar,
             gather: Vec::new(),
+            started: Vec::new(),
             reorder_sent: None,
             open: None,
             rename: None,

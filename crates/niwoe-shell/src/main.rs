@@ -291,7 +291,9 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     if niwoe_guard::restarted() {
         tracing::warn!("shell restarted after a crash; autostart is not run again");
     } else {
-        autostart::launch_autostart_apps();
+        for argv in autostart::launch_autostart_apps() {
+            shell.note_started(&argv[0], &argv[1..]);
+        }
     }
 
     control::insert_source(&mut event_loop, qh.clone());

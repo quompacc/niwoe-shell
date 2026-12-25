@@ -21,7 +21,7 @@ fn app_id_is_the_class_else_the_file_name() {
 }
 
 #[test]
-fn kdl_names_workspaces_and_sends_programs_there() {
+fn kdl_names_workspaces_and_sends_no_window_away() {
     let mut list = Vec::new();
     add(&mut list);
     add(&mut list);
@@ -34,9 +34,8 @@ fn kdl_names_workspaces_and_sends_programs_there() {
     let kdl = kdl(&list);
     assert!(kdl.contains("workspace \"Fläche 1\"\n"));
     assert!(kdl.contains("workspace \"Web \\\"privat\\\"\"\n"));
-    assert!(kdl.contains("match app-id=\"(?i)^org\\\\.mozilla\\\\.firefox$\""));
-    assert!(kdl.contains("open-on-workspace \"Web \\\"privat\\\"\""));
-    assert!(!kdl.contains("Fläche 1\"\n}"));
+    // A film opened from the file manager opens where the user is.
+    assert!(!kdl.contains("window-rule"));
 }
 
 #[test]

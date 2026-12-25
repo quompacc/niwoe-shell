@@ -1,6 +1,8 @@
 //! The workspaces of the taskbar in the running session: a click on one,
 //! where programs start, and the first setup.
 
+use std::time::Instant;
+
 use niwoe_config::TaskbarShows;
 use niwoe_i18n::t;
 use wayland_client::QueueHandle;
@@ -8,7 +10,7 @@ use wayland_client::QueueHandle;
 use crate::tasks::{Shown, Task};
 use crate::wayland::shared_popup::TaskChoice;
 use crate::wayland::{NiwoeShell, RepaintReason};
-use crate::workspace_bar::{self, Area, Place};
+use crate::workspace_bar::{self, Area, Place, Started};
 
 /// Rows of the card besides the programs that are not open: windows, a
 /// line, giving it a program, closing.
@@ -83,7 +85,7 @@ impl NiwoeShell {
                 };
                 let there = self.compositor.views.iter().find(on);
                 let away = there.is_some_and(|view| view.output != screen);
-                if away && self.workspace_settings.bar.fetch {
+                if away && self.bar_shows_workspaces() && self.workspace_settings.bar.fetch {
                     self.niri_move_workspace_to_monitor(name, screen);
                 }
                 self.niri_focus_named_workspace(name);
@@ -91,21 +93,28 @@ impl NiwoeShell {
         }
     }
 
+    /// The shell starts this program: its first window belongs on its
+    /// workspace.
+    pub(crate) fn note_started(&mut self, program: &str, args: &[String]) {
+        let now = Instant::now();
+        let started = &mut self.workspace_settings.started;
+        started.retain(|one| one.is_due(now));
+        started.push(Started::new(program, args, now));
+    }
+
     /// Before a program starts: go to its workspace, or to a free one when
     /// it has none, so its window opens in view.
-    pub(crate) fn make_way_for(&self, program: &str, args: &[String], in_terminal: bool) {
-        if !self.bar_shows_workspaces() {
-            return;
-        }
-        let Some(screen) = self.popup_screen() else {
-            return;
-        };
+    pub(crate) fn make_way_for(&mut self, program: &str, args: &[String], in_terminal: bool) {
         let terminal = in_terminal
             .then(crate::launcher::terminal_program)
             .flatten();
         let (program, args) = match &terminal {
             Some(terminal) => (terminal.as_str(), &[][..]),
             None => (program, args),
+        };
+        self.note_started(program, args);
+        let Some(screen) = self.popup_screen() else {
+            return;
         };
         let config = &self.workspace_settings.config;
         let apps = &self.launcher.state.apps;
@@ -120,7 +129,7 @@ impl NiwoeShell {
             }
             return;
         }
-        if !self.workspace_settings.bar.others_free {
+        if !self.bar_shows_workspaces() || !self.workspace_settings.bar.others_free {
             return;
         }
         let tasks = self.workspace_tasks(&screen.name);
@@ -162,9 +171,10 @@ impl NiwoeShell {
     }
 
     /// Put the windows of programs just given to a workspace on it, once
-    /// niri has all of them; also a new one niri's rule did not know.
+    /// niri has all of them; also the first one of a program the shell
+    /// started, when the user went on before it opened.
     pub(in crate::wayland) fn gather_windows(&mut self, opened: Option<u64>) {
-        let settings = &self.workspace_settings;
+        let settings = &mut self.workspace_settings;
         let config = &settings.config;
         let apps = &self.launcher.state.apps;
         let windows = &self.compositor.windows;
@@ -181,20 +191,23 @@ impl NiwoeShell {
                 settings.gather.contains(given)
             });
         }
-        if let Some(opened) = opened.filter(|_| ready).map(|id| id.to_string()) {
-            moves.extend(workspace_bar::strays(
-                config,
-                windows,
-                apps,
-                |window, given| {
-                    let ruled = window.app_id.as_deref();
-                    window.id == opened
-                        && !ruled.is_some_and(|id| given.app_id.eq_ignore_ascii_case(id))
-                },
-            ));
+        let mut late = Vec::new();
+        let opened = opened.filter(|_| ready).map(|id| id.to_string());
+        let window = windows.iter().find(|w| Some(&w.id) == opened.as_ref());
+        if let Some(window) = window {
+            let started = &mut settings.started;
+            if workspace_bar::take_started(started, window, apps, Instant::now()) {
+                let one = std::slice::from_ref(window);
+                late = workspace_bar::strays(config, one, apps, |_, _| true);
+            }
         }
         for (window, workspace) in &moves {
-            self.niri_move_window_to_named(window, workspace);
+            let follow = self.compositor.focused_window_id.as_ref() == Some(window);
+            self.niri_move_window_to_named(window, workspace, follow);
+        }
+        // Who went on meanwhile stays there.
+        for (window, workspace) in &late {
+            self.niri_move_window_to_named(window, workspace, false);
         }
         if ready {
             self.workspace_settings.gather.clear();

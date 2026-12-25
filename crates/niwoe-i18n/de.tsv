@@ -86,7 +86,7 @@ All results in the store	Alle Treffer im Store
 All settings ›	Alle Einstellungen ›
 All windows · {count}	Alle Fenster · {count}
 Also in Void	Auch in Void
-Always open here	Öffnen immer hier
+Start here	Starten hier
 Always use for {files}	Immer für {files} verwenden
 America	Amerika
 And {count} more.	Und {count} weitere.
@@ -495,7 +495,7 @@ It is in use.	Es wird gerade benutzt.
 It is the same file.	Es ist dieselbe Datei.
 It no longer exists.	Es ist nicht mehr da.
 It opens with its password.	Es öffnet sich mit seinem Passwort.
-It stays even when empty; its apps always open on it.	Sie bleibt auch leer bestehen; ihre Apps öffnen immer dort.
+It stays even when empty. Apps from the Hub and the bar open there; files open where you are.	Sie bleibt auch leer bestehen. Apps aus Hub und Leiste öffnen dort, Dateien da, wo du bist.
 It takes effect at the next start. Until then nothing can be installed.	Er gilt ab dem nächsten Start. Bis dahin lässt sich nichts installieren.
 It was removed while the folder was open. Plug it in again or choose another place.	Er wurde entfernt, während der Ordner offen war. Steck ihn wieder ein oder wähle einen anderen Ort.
 Its windows stay open.	Ihre Fenster bleiben offen.

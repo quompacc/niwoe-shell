@@ -62,7 +62,7 @@ fn workspace_overview(ctx: &SettingsContentContext<'_>) -> Vec<FormCard> {
     let list = ctx.workspaces.list;
     let add = FormRow::new(
         t!("New workspace"),
-        t!("It stays even when empty; its apps always open on it."),
+        t!("It stays even when empty. Apps from the Hub and the bar open there; files open where you are."),
         Some(workspace_button(
             "workspace-add",
             t!("Add"),
@@ -289,7 +289,7 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Vec<Form
             let icon = app.and_then(|a| a.icon_name.as_deref());
             row(title, String::new(), icon, workspace_unassign_id(n), t!("Remove"))
         });
-        cards.push(form_card(ctx, t!("Always open here"), rows));
+        cards.push(form_card(ctx, t!("Start here"), rows));
     }
     let full = workspace.apps.len() >= crate::workspace_settings::MAX_APPS;
     let candidates = crate::workspace_settings::candidates(view.list, index, ctx.all_apps);

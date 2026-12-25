@@ -193,13 +193,17 @@ impl NiwoeShell {
 
     /// Put a window on a named workspace; the view follows when it had the
     /// focus.
-    pub(crate) fn niri_move_window_to_named(&self, id: &str, workspace: &str) -> bool {
-        let focused = self.compositor.focused_window_id.as_deref() == Some(id);
+    pub(crate) fn niri_move_window_to_named(
+        &self,
+        id: &str,
+        workspace: &str,
+        follow: bool,
+    ) -> bool {
         id.parse().is_ok_and(|id| {
             self.niri_action(niwoe_niri::Action::MoveWindowToWorkspace {
                 window_id: Some(id),
                 reference: niwoe_niri::WorkspaceReferenceArg::Name(workspace.into()),
-                focus: focused,
+                focus: follow,
             })
         })
     }

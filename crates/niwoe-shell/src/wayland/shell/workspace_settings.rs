@@ -8,6 +8,8 @@ pub(crate) struct WorkspaceSettings {
     /// Programs just given to a workspace; their windows follow once niri
     /// has it.
     pub(crate) gather: Vec<niwoe_config::WorkspaceApp>,
+    /// Programs the shell started whose first window is still to come.
+    pub(crate) started: Vec<crate::workspace_bar::Started>,
     /// The last move sent to put the named workspaces in order.
     pub(crate) reorder_sent: Option<(String, u8)>,
     /// "Arbeitsflächen" page: open workspace, typed name, and whether the

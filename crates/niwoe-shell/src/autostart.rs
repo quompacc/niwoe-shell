@@ -2,7 +2,9 @@ use std::path::PathBuf;
 
 use niwoe_app_catalog::{is_executable_available, launch_argv, DesktopEntry};
 
-pub fn launch_autostart_apps() {
+/// Start the programs of the autostart folders; returns their commands.
+pub fn launch_autostart_apps() -> Vec<Vec<String>> {
+    let mut started = Vec::new();
     let dirs = autostart_dirs();
     let mut entries: Vec<(String, PathBuf)> = Vec::new();
 
@@ -38,8 +40,9 @@ pub fn launch_autostart_apps() {
                 cmd.args(&spec.exec_argv[1..])
                     .env("WAYLAND_DISPLAY", &wayland_display)
                     .env("XDG_RUNTIME_DIR", &xdg_runtime);
-                if let Err(e) = crate::spawn::detached(cmd) {
-                    tracing::warn!("autostart: failed to launch {}: {}", name, e);
+                match crate::spawn::detached(cmd) {
+                    Ok(_) => started.push(spec.exec_argv),
+                    Err(e) => tracing::warn!("autostart: failed to launch {}: {}", name, e),
                 }
             }
             Some(_) => {
@@ -53,6 +56,7 @@ pub fn launch_autostart_apps() {
             }
         }
     }
+    started
 }
 
 struct DesktopSpec {
