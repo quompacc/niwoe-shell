@@ -20,6 +20,9 @@ use super::render::{right, top_in, touched, Frame, M};
 
 /// The sign and colour of a file without a picture.
 fn sign(e: &Entry, p: Palette) -> (Symbol, Color) {
+    if e.mime.starts_with("x-niwoe/") {
+        return (Symbol::NetworkWired, p.accent);
+    }
     if e.dir {
         return (Symbol::Folder, p.accent);
     }
@@ -35,7 +38,7 @@ fn sign(e: &Entry, p: Palette) -> (Symbol, Color) {
     (sign, p.text_dim)
 }
 
-fn is_archive(mime: &str) -> bool {
+pub fn is_archive(mime: &str) -> bool {
     [
         "zip",
         "tar",
@@ -46,12 +49,15 @@ fn is_archive(mime: &str) -> bool {
         "bzip",
         "zstd",
         "compressed",
+        "iso9660",
+        "cd-image",
         "archive",
     ]
     .iter()
     .any(|part| mime.contains(part))
         && !mime.contains("opendocument")
         && !mime.contains("openxmlformats")
+        && !mime.contains("epub")
 }
 
 pub fn files(out: &mut PixmapMut, app: &App, f: &mut Frame) {
@@ -163,8 +169,8 @@ fn heads(out: &mut PixmapMut, app: &App, p: Palette) {
     head(t!("Size"), Sort::Size, c.size, true);
 }
 
-fn ink_of(e: &Entry, p: Palette) -> Color {
-    if e.hidden {
+fn ink_of(app: &App, e: &Entry, p: Palette) -> Color {
+    if e.hidden || app.is_cut(e) {
         p.text_dim
     } else {
         p.text
@@ -183,7 +189,7 @@ fn row(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
         r.middle(),
     );
     let (x, top) = (r.x + c.name, top_in(r, M.text));
-    text_fit(out, &e.name, M.text, x, top, c.name_w, ink_of(e, p));
+    text_fit(out, &e.name, M.text, x, top, c.name_w, ink_of(app, e, p));
     if !e.place.is_empty() {
         // A hit of the search: where it lies, after its name.
         let used = niwoe_ui::measure_text(&e.name, M.text).0 as f32 + M.pad as f32;
@@ -224,7 +230,7 @@ fn tile(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
         }
     }
     let top = frame.bottom() + pad;
-    text_fit(out, &e.name, M.text, frame.x, top, w, ink_of(e, p));
+    text_fit(out, &e.name, M.text, frame.x, top, w, ink_of(app, e, p));
     let below = if e.place.is_empty() {
         &e.amount
     } else {

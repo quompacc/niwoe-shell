@@ -30,6 +30,7 @@ pub(crate) fn entry(name: &str, dir: bool, size: u64, filters: u64) -> Entry {
         place: Box::from(""),
         hit: None,
         used: 0,
+        stored: None,
     }
 }
 

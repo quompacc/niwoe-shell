@@ -14,6 +14,7 @@ pub mod held;
 pub mod install;
 pub mod md5;
 pub mod name;
+pub mod outside;
 pub mod places;
 pub mod preview;
 pub mod previewer;
@@ -21,6 +22,7 @@ pub mod recent;
 pub mod search;
 pub mod shares;
 pub mod thumb;
+pub mod trash;
 pub use niwoe_mime::uri;
 pub mod worker;
 pub mod xbel;
@@ -74,11 +76,15 @@ pub struct Entry {
     pub hit: Option<(u32, u32)>,
     /// "Zuletzt verwendet": when it was used (seconds; 0 elsewhere).
     pub used: i64,
+    /// Its name on the disk where `name` is another: in the trash two
+    /// things of one name get different ones.
+    pub stored: Option<Box<str>>,
 }
 
 impl Entry {
     /// Where the entry is, with the open folder `dir` for plain listings.
     pub fn path_in(&self, dir: &Path) -> PathBuf {
-        self.from.as_deref().unwrap_or(dir).join(&*self.name)
+        let name = self.stored.as_deref().unwrap_or(&self.name);
+        self.from.as_deref().unwrap_or(dir).join(name)
     }
 }

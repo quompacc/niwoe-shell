@@ -186,6 +186,13 @@ impl NiwoeShell {
                 },
             ),
             Command::Screenshot(what) => self.screenshot(what)?,
+            // The file manager's "Als Hintergrundbild einstellen".
+            Command::WallpaperReload => {
+                let config = niwoe_config::NiwoeConfig::load();
+                if let Some(w) = config.wallpaper_override() {
+                    self.apply_wallpaper(qh, w.path, w.mode);
+                }
+            }
             // From the file dialog's "Öffnen mit" (another process).
             Command::StoreSearch(query) => {
                 self.open_store(qh, crate::store::Section::Discover);

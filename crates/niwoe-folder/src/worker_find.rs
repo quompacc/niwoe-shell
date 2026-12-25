@@ -9,7 +9,7 @@ use niwoe_tokens::FileDialog;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 
 use super::super::filter::Filter;
-use super::super::{format, search, uri, xbel, Entry};
+use super::super::{format, search, trash, uri, xbel, Entry};
 use super::{now_secs, Done, State};
 
 /// Hits per chunk.
@@ -141,6 +141,42 @@ impl State {
                 // The day of use, not of the last change.
                 e.date = format::date(format::local(used), now).into_boxed_str();
             }
+            entries.push(e);
+        }
+        out.send(entries, true)
+    }
+
+    /// What was thrown away, by the names it had.
+    pub(super) fn trash(&mut self, out: &Out<'_>, home: &Path) -> bool {
+        self.db();
+        let now = format::local(now_secs());
+        let mut entries = Vec::new();
+        for thrown in trash::list() {
+            if out.stale() {
+                return true;
+            }
+            let (Some(dir), Some(stored)) = (thrown.stored.parent(), thrown.stored.file_name())
+            else {
+                continue;
+            };
+            let Some(mut e) = self.entry(dir, stored, false, now, &[]) else {
+                continue;
+            };
+            if let Some(name) = thrown.original.file_name() {
+                let name = name.to_string_lossy();
+                e.stored = Some(std::mem::replace(&mut e.name, name.as_ref().into()));
+                e.key = name.to_lowercase().into_boxed_str();
+            }
+            e.from = Some(Arc::from(dir));
+            if let Some(was) = thrown.original.parent().filter(|p| p.is_absolute()) {
+                e.place = search::place(was, home).into_boxed_str();
+            }
+            e.used = thrown.at;
+            if thrown.at > 0 {
+                e.date = format::date(format::local(thrown.at), now).into_boxed_str();
+            }
+            // Here nothing is hidden from who looks for it.
+            e.hidden = false;
             entries.push(e);
         }
         out.send(entries, true)

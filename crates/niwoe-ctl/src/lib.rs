@@ -36,6 +36,7 @@ Aufruf: niwoe-ctl BEFEHL
   window minimize          Aktives Fenster minimieren (Aufbau „Kompakt“)
   launch terminal | browser | files
                            Standardprogramm starten
+  wallpaper reload         Hintergrundbild neu aus den Einstellungen lesen
   store search WÖRTER       Store im Hub öffnen und nach WÖRTER suchen
   store program PAKET      Store im Hub mit dem Programm PAKET öffnen
   screenshot [area | screen | window]
@@ -56,6 +57,7 @@ Usage: niwoe-ctl COMMAND
   window minimize          minimize the active window (compact layout)
   launch terminal | browser | files
                            start the default app
+  wallpaper reload         read the wallpaper from the settings again
   store search WORDS       open the store in the Hub and search for WORDS
   store program PACKAGE    open the store in the Hub with the app PACKAGE
   screenshot [area | screen | window]
@@ -76,6 +78,8 @@ pub enum Command {
     WindowMinimize,
     Launch(LaunchTarget),
     Screenshot(screenshot::Start),
+    /// Another program set a wallpaper in config.toml.
+    WallpaperReload,
     /// The store in the Hub with a search (the file dialog's "Im Store
     /// weitersuchen") or with one program.
     StoreSearch(String),
@@ -114,6 +118,7 @@ impl Command {
             ["launch", "terminal"] => Self::Launch(LaunchTarget::Terminal),
             ["launch", "browser"] => Self::Launch(LaunchTarget::Browser),
             ["launch", "files"] => Self::Launch(LaunchTarget::Files),
+            ["wallpaper", "reload"] => Self::WallpaperReload,
             ["store", "program", package] if valid_package(package) => {
                 Self::StoreProgram((*package).to_owned())
             }
@@ -152,6 +157,7 @@ impl Command {
             Self::Launch(LaunchTarget::Browser) => "launch browser".into(),
             Self::Launch(LaunchTarget::Files) => "launch files".into(),
             Self::Screenshot(what) => format!("screenshot {}", what.word()),
+            Self::WallpaperReload => "wallpaper reload".into(),
             Self::StoreSearch(query) => format!("store search {query}"),
             Self::StoreProgram(package) => format!("store program {package}"),
         }
@@ -265,6 +271,7 @@ mod tests {
             Command::Volume(VolumeChange::Down(100)),
             Command::Volume(VolumeChange::Mute),
             Command::Lock,
+            Command::WallpaperReload,
             Command::Launch(LaunchTarget::Terminal),
             Command::Launch(LaunchTarget::Browser),
             Command::Launch(LaunchTarget::Files),

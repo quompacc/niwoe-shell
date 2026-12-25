@@ -6,6 +6,7 @@ pub mod account;
 #[cfg(feature = "wayland")]
 pub mod activation;
 pub mod atomic_file;
+pub mod copy;
 pub mod heap;
 #[cfg(feature = "wayland")]
 pub mod hidpi;
@@ -13,6 +14,7 @@ pub mod local_time;
 pub mod panic_log;
 pub mod password;
 pub mod pipe;
+pub mod rename;
 pub mod shm;
 pub mod single_instance;
 pub mod stdio;

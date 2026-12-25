@@ -40,6 +40,7 @@ use niwoe_sys::hidpi::{ScaleHandler, ScaleManager};
 
 /// evdev code of the main button.
 const BTN_LEFT: u32 = 0x110;
+const BTN_RIGHT: u32 = 0x111;
 /// evdev codes of the wheel's button and the side buttons.
 const BTN_MIDDLE: u32 = 0x112;
 const BTN_SIDE: u32 = 0x113;
@@ -49,6 +50,7 @@ const WHEEL_REPORT: f64 = 15.0;
 
 /// The buttons beside the main one.
 pub enum Other {
+    Right,
     Middle,
     Back,
     Forward,
@@ -235,6 +237,7 @@ impl Dispatch<WlPointer, ()> for Ui {
             } => {
                 state.serial = serial;
                 match button {
+                    BTN_RIGHT => state.other_button(Other::Right),
                     BTN_MIDDLE => state.other_button(Other::Middle),
                     BTN_SIDE => state.other_button(Other::Back),
                     BTN_EXTRA => state.other_button(Other::Forward),
@@ -347,7 +350,7 @@ impl Dispatch<XdgToplevel, ()> for Ui {
             xdg_toplevel::Event::ConfigureBounds { width, height } => {
                 state.window.bounds = (width, height);
             }
-            xdg_toplevel::Event::Close => state.running = false,
+            xdg_toplevel::Event::Close => state.apply(super::app::Action::Close, None),
             _ => {}
         }
     }

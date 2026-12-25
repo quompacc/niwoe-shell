@@ -742,9 +742,12 @@ version = "0.20.1"
 dependencies = [
  "image",
  "libc",
+ "niwoe-app-catalog",
  "niwoe-config",
+ "niwoe-ctl",
  "niwoe-folder",
  "niwoe-i18n",
+ "niwoe-mime",
  "niwoe-scene",
  "niwoe-sys",
  "niwoe-tokens",
@@ -752,12 +755,14 @@ dependencies = [
  "serde",
  "smithay-client-toolkit",
  "tiny-skia",
+ "tokio",
  "toml",
  "tracing",
  "tracing-subscriber",
  "wayland-client",
  "wayland-protocols",
  "xkbcommon 0.8.0",
+ "zbus",
 ]
 
 [[package]]

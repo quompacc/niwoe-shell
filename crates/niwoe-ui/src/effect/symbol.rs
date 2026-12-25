@@ -89,6 +89,14 @@ pub enum Symbol {
     Mail,
     TextLines,
     Archive,
+    Trash,
+    Copy,
+    Cut,
+    Paste,
+    Undo,
+    Phone,
+    Usb,
+    Key,
     /// The image viewer: zoom, a quarter turn, the whole screen.
     Plus,
     Minus,
@@ -499,18 +507,6 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Mail
             | Symbol::TextLines
             | Symbol::Archive => files_artwork(symbol, &mut path),
-            Symbol::Plus
-            | Symbol::Minus
-            | Symbol::Turn
-            | Symbol::Fullscreen
-            | Symbol::Disc
-            | Symbol::Start
-            | Symbol::Pause
-            | Symbol::Previous
-            | Symbol::Next
-            | Symbol::Shuffle
-            | Symbol::Queue
-            | Symbol::Menu => media_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);
                 path.line_to(21.5, 20.);
@@ -568,6 +564,7 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                 path.move_to(12., 12.);
                 path.line_to(12., 22.);
             }
+            _ => media_artwork(symbol, &mut path),
         }
         let mut paint = Paint {
             anti_alias: true,

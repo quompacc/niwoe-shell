@@ -18,6 +18,10 @@ pub enum Key {
     Delete,
     Tab,
     Space,
+    F2,
+    F5,
+    /// The key that opens the context menu.
+    Menu,
     /// A key that types this (lower case for letters).
     Char(char),
     Other,
@@ -69,6 +73,9 @@ pub fn translate(state: Option<&xkb::State>, key: u32) -> (Key, String) {
         keysyms::KEY_Delete | keysyms::KEY_KP_Delete => Key::Delete,
         keysyms::KEY_Tab | keysyms::KEY_ISO_Left_Tab => Key::Tab,
         keysyms::KEY_space => Key::Space,
+        keysyms::KEY_F2 => Key::F2,
+        keysyms::KEY_F5 => Key::F5,
+        keysyms::KEY_Menu => Key::Menu,
         _ => match char::from_u32(xkb::keysym_to_utf32(sym)) {
             Some(c) if c != '\0' && !c.is_control() => {
                 Key::Char(c.to_lowercase().next().unwrap_or(c))
@@ -81,5 +88,8 @@ pub fn translate(state: Option<&xkb::State>, key: u32) -> (Key, String) {
 
 /// Keys that repeat when held.
 pub fn repeats(key: Key) -> bool {
-    !matches!(key, Key::Escape | Key::Enter | Key::Other)
+    !matches!(
+        key,
+        Key::Escape | Key::Enter | Key::F2 | Key::F5 | Key::Menu | Key::Other
+    )
 }

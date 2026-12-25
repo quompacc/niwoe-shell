@@ -7,6 +7,8 @@ use niwoe_i18n::t;
 use niwoe_scene::kit::Rect;
 use niwoe_tokens::Files;
 
+use super::card::Button;
+use super::context::Do;
 use super::menu::Choice;
 
 const M: Files = Files::DEFAULT;
@@ -28,6 +30,9 @@ pub enum Target {
     Crumb(usize),
     Place(usize),
     Recent,
+    Trash,
+    /// "Durchsuchen" in the network.
+    Browse,
     Head(Sort),
     Item(usize),
     /// Beside the items: a frame around some starts here.
@@ -36,6 +41,20 @@ pub enum Target {
     Choice(Choice),
     /// In the menu, beside its entries.
     MenuGround,
+    /// An entry of the right button's menu.
+    Entry(Do),
+    EntryGround,
+    /// Parts of the open card, and all around them.
+    Button(Button),
+    Input(usize),
+    Pick(usize),
+    Switch(usize),
+    Card,
+    /// The cross of a task under way, "Rückgängig" beside what was done,
+    /// and the rest of that card.
+    Stop(usize),
+    TakeBack,
+    Task,
 }
 
 /// The buttons over the files, from the left.
@@ -172,12 +191,17 @@ pub enum Row {
     Place(usize, Rect),
     /// "Zuletzt verwendet", below the home folder.
     Recent(Rect),
+    /// The trash, below the other places.
+    Trash(Rect),
+    /// "Durchsuchen", below the shares.
+    Browse(Rect),
 }
 
 impl Row {
     pub fn rect(&self) -> Rect {
         match *self {
-            Row::Caption(_, r) | Row::Place(_, r) | Row::Recent(r) => r,
+            Row::Caption(_, r) | Row::Place(_, r) | Row::Recent(r) | Row::Trash(r) => r,
+            Row::Browse(r) => r,
         }
     }
 }
@@ -199,20 +223,31 @@ pub fn rows(places: &[Place]) -> Vec<Row> {
     let mut out = Vec::new();
     for (label, member) in groups {
         let mut inside = places.iter().enumerate().filter(|(_, p)| member(p.kind));
-        let Some(first) = inside.next() else { continue };
+        let network = label == t!("NETWORK");
+        let first = inside.next();
+        if first.is_none() && !network {
+            continue;
+        }
         if !out.is_empty() {
             y += f(M.group_gap);
         }
         let label_x = x + f(M.place_pad);
         out.push(Row::Caption(label, Rect::new(label_x, y, w, caption)));
         y += caption + f(M.group_below);
-        for (i, place) in std::iter::once(first).chain(inside) {
+        for (i, place) in first.into_iter().chain(inside) {
             out.push(Row::Place(i, Rect::new(x, y, w, f(M.place))));
             y += f(M.place + M.place_gap);
             if place.kind == Kind::Home {
                 out.push(Row::Recent(Rect::new(x, y, w, f(M.place))));
                 y += f(M.place + M.place_gap);
             }
+        }
+        if label == t!("PLACES") {
+            out.push(Row::Trash(Rect::new(x, y, w, f(M.place))));
+            y += f(M.place + M.place_gap);
+        }
+        if network {
+            out.push(Row::Browse(Rect::new(x, y, w, f(M.place))));
         }
     }
     out

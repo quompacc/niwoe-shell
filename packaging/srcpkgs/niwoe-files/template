@@ -10,8 +10,13 @@ build_style=cargo
 make_build_args="-p niwoe-files"
 hostmakedepends="pkg-config"
 makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
-# xdg-utils opens files with their programs, shared-mime-info tells types.
-depends="desktop-file-utils shared-mime-info xdg-utils"
+# xdg-utils opens files with their programs, shared-mime-info tells types;
+# 7zip packs and unpacks (tar and gzip are in every Void). gvfs opens shares
+# and phones, avahi and udisks2 say what is there. usbmuxd is what an iPhone
+# talks to: its udev rule starts it with the plug and ends it after the last.
+# libheif-tools makes previews of an iPhone's photos.
+depends="desktop-file-utils shared-mime-info xdg-utils 7zip avahi gnome-keyring
+ gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb libheif-tools udisks2 usbmuxd"
 short_desc="NIWOE file manager"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"
@@ -29,4 +34,5 @@ do_install() {
 	vlicense LICENSE
 	vbin target/${RUST_TARGET}/release/niwoe-files
 	vinstall system/files/org.niwoe.Files.desktop 644 usr/share/applications
+	vinstall system/files/org.niwoe.Files.FileManager1.service 644 usr/share/dbus-1/services
 }

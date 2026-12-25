@@ -77,6 +77,55 @@ pub(super) fn media_artwork(symbol: Symbol, path: &mut PathBuilder) {
                 line(path, &[(4., y), (end, y)]);
             }
         }
+        Symbol::Trash => {
+            line(path, &[(4., 7.), (20., 7.)]);
+            line(path, &[(9., 7.), (9., 4.), (15., 4.), (15., 7.)]);
+            line(path, &[(6., 7.), (7., 20.), (17., 20.), (18., 7.)]);
+            line(path, &[(10., 11.), (10., 16.)]);
+            line(path, &[(14., 11.), (14., 16.)]);
+        }
+        Symbol::Copy => {
+            line(path, &[(9., 9.), (20., 9.), (20., 20.), (9., 20.)]);
+            path.close();
+            line(
+                path,
+                &[(15., 9.), (15., 4.), (4., 4.), (4., 15.), (9., 15.)],
+            );
+        }
+        Symbol::Cut => {
+            path.push_circle(6., 18., 3.);
+            path.push_circle(18., 18., 3.);
+            line(path, &[(7.8, 15.6), (17., 3.)]);
+            line(path, &[(16.2, 15.6), (7., 3.)]);
+        }
+        Symbol::Paste => {
+            line(path, &[(9., 5.), (5., 5.), (5., 21.), (19., 21.)]);
+            line(path, &[(19., 21.), (19., 5.), (15., 5.)]);
+            line(path, &[(9., 3.), (15., 3.), (15., 7.), (9., 7.)]);
+            path.close();
+        }
+        Symbol::Undo => {
+            line(path, &[(9., 5.), (4., 10.), (9., 15.)]);
+            path.move_to(4., 10.);
+            path.line_to(14., 10.);
+            path.cubic_to(21.5, 10., 21.5, 20., 14., 20.);
+            path.line_to(11., 20.);
+        }
+        Symbol::Phone => {
+            line(path, &[(7., 2.), (17., 2.), (17., 22.), (7., 22.)]);
+            path.close();
+            line(path, &[(10.5, 18.5), (13.5, 18.5)]);
+        }
+        Symbol::Usb => {
+            line(path, &[(7., 9.), (17., 9.), (17., 22.), (7., 22.)]);
+            path.close();
+            line(path, &[(9., 9.), (9., 3.), (15., 3.), (15., 9.)]);
+        }
+        Symbol::Key => {
+            path.push_circle(8., 16., 4.);
+            line(path, &[(11., 13.), (20., 4.)]);
+            line(path, &[(16., 8.), (19., 11.)]);
+        }
         _ => {}
     }
 }

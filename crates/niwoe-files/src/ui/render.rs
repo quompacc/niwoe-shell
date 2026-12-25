@@ -12,11 +12,12 @@ use niwoe_tokens::{Color, Elevation, FileDialog, Files, Hub, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
-use niwoe_folder::places::Kind;
+use niwoe_folder::browser::View;
+use niwoe_folder::places::{Kind, Place};
 
 use super::app::{App, Typing};
 use super::layout::{Row, Target, BUTTONS};
-use super::menu::{chosen, Menu, Part};
+use super::menu::{chosen, Choice, Menu, Part};
 
 pub const M: Files = Files::DEFAULT;
 
@@ -53,6 +54,7 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, f: &mut Fram
     if let Some(open) = &app.menu {
         menu(out, app, open, f.style);
     }
+    super::over::over(out, app, f.style);
     niwoe_scene::kit::swap_channels(bytes);
 }
 
@@ -68,8 +70,13 @@ pub fn top_in(r: Rect, size: f32) -> f32 {
 
 // ---- the places ----
 
-fn symbol_of(kind: Kind) -> Symbol {
-    match kind {
+fn symbol_of(place: &Place) -> Symbol {
+    let text = place.path.to_string_lossy();
+    let phone = ["afc:", "mtp:"].iter().any(|k| text.contains(k));
+    match place.kind {
+        Kind::Device if phone => Symbol::Phone,
+        Kind::Device if text.contains("gphoto2:") => Symbol::Image,
+        Kind::Device if text.starts_with("/run/media") => Symbol::Usb,
         Kind::Home => Symbol::Home,
         Kind::Documents => Symbol::Document,
         Kind::Pictures => Symbol::Image,
@@ -88,7 +95,8 @@ fn side(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>
     let edge = Rect::new(area.right() - 1.0, 0.0, 1.0, area.h);
     round_fill(out, edge, 0.0, FileDialog::selected(p));
     let shown = app.place_shown();
-    let recent = app.browser.view == niwoe_folder::browser::View::Recent;
+    let recent = app.browser.view == View::Recent;
+    let trash = app.browser.view == View::Trash;
     clipped(out, scratch, area, |out| {
         for row in &app.rows {
             let mut r = row.rect();
@@ -103,12 +111,29 @@ fn side(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>
                     let label = t!("Recently used");
                     place(out, p, r, Symbol::History, label, "", recent, touch);
                 }
+                Row::Trash(_) => {
+                    let touch = touched(app, Target::Trash);
+                    place(out, p, r, Symbol::Trash, t!("Trash"), "", trash, touch);
+                }
+                Row::Browse(_) => {
+                    let touch = touched(app, Target::Browse);
+                    let here = app.in_net();
+                    place(out, p, r, Symbol::Search, t!("Browse"), "", here, touch);
+                }
                 Row::Place(i, _) => {
                     let Some(at) = app.places.get(i) else {
                         continue;
                     };
                     let touch = touched(app, Target::Place(i));
-                    let sign = symbol_of(at.kind);
+                    let sign = symbol_of(at);
+                    // Not connected yet.
+                    let p = match crate::net::of_path(&at.path) {
+                        Some(_) => Palette {
+                            text: p.text_dim,
+                            ..p
+                        },
+                        None => p,
+                    };
                     let here = shown == Some(i);
                     place(out, p, r, sign, &at.label, &at.note, here, touch);
                 }
@@ -235,7 +260,7 @@ fn strong(out: &mut PixmapMut, s: &str, x: f32, top: f32, room: f32, ink: Color)
 }
 
 /// A field with its text, caret and selection while it has the keyboard.
-fn field(
+pub fn field(
     out: &mut PixmapMut,
     p: Palette,
     field: &Field,
@@ -276,15 +301,21 @@ fn field(
 
 // ---- the menu ----
 
-fn menu(out: &mut PixmapMut, app: &App, menu: &Menu, style: &Style) {
+/// The ground of a menu or card over the files.
+pub fn raised(out: &mut PixmapMut, r: Rect, style: &Style) {
     let p = style.palette;
-    let r = menu.rect;
     let radius = M.radius as f32;
     shadow(out, r, radius, Elevation::ISLAND, style.light);
     round_fill(out, r, radius, p.surface_alt);
     if let Some(edge) = rounded(r.x + 0.5, r.y + 0.5, r.w - 1.0, r.h - 1.0, radius) {
         stroke(out, &edge, FileDialog::selected(p), 1.0);
     }
+}
+
+fn menu(out: &mut PixmapMut, app: &App, menu: &Menu, style: &Style) {
+    let p = style.palette;
+    let radius = M.radius as f32;
+    raised(out, menu.rect, style);
     let pad = M.place_pad as f32;
     let row = |out: &mut PixmapMut, r: Rect, (hover, pressed): (bool, bool)| {
         if let Some(color) = state_fill(p, false, hover, pressed) {
@@ -321,7 +352,13 @@ fn menu(out: &mut PixmapMut, app: &App, menu: &Menu, style: &Style) {
             Part::Line(r) => round_fill(out, r, 0.0, FileDialog::selected(p)),
             Part::Entry(choice, label, key, r) => {
                 row(out, r, touched(app, Target::Choice(choice)));
-                symbol(out, Symbol::Window, p.text, M.icon, r.x + pad, r.middle());
+                let sign = match choice {
+                    Choice::NewFolder => Symbol::FolderPlus,
+                    Choice::Undo => Symbol::Undo,
+                    Choice::Connect => Symbol::NetworkWired,
+                    _ => Symbol::Window,
+                };
+                symbol(out, sign, p.text, M.icon, r.x + pad, r.middle());
                 let x = r.x + 2.0 * pad + M.icon as f32;
                 text(out, label, M.text, x, top_in(r, M.text), p.text);
                 right(out, key, r.right() - pad, r, p.text_dim);

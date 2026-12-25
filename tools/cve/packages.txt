@@ -7,8 +7,8 @@ mesa-vulkan-intel mesa-vulkan-nouveau intel-media-driver alsa-pipewire
 libspa-bluetooth rtkit bluez cups cups-filters avahi nss-mdns sane
 sane-airscan sof-firmware power-profiles-daemon ipp-usb gutenprint hplip
 foomatic-db brother-brlaser splix epson-inkjet-printer-escpr
-system-config-printer cups-pk-helper firefox firefox-i18n-de Thunar
-thunar-volman thunar-archive-plugin file-roller wl-clipboard 7zip unzip gvfs
+system-config-printer cups-pk-helper firefox firefox-i18n-de usbmuxd
+file-roller wl-clipboard 7zip unzip gvfs
 gvfs-smb gvfs-mtp gvfs-gphoto2 gvfs-afc udisks2 tumbler ffmpegthumbnailer
 loupe papers simple-scan mpv mpv-mpris FeatherPad gnome-keyring pinentry-gtk
 xdg-user-dirs gst-plugins-base1 gst-plugins-good1 gst-plugins-bad1 gst-libav

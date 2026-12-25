@@ -50,6 +50,11 @@ pub struct Local {
 }
 
 /// `secs` since the epoch in the local time zone (`localtime_r`).
+pub fn now() -> Option<Local> {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    local(since.map_or(0, |d| d.as_secs() as i64))
+}
+
 pub fn local(secs: i64) -> Option<Local> {
     let t: libc::time_t = secs;
     // SAFETY: `tm` is plain data; localtime_r only writes into it and

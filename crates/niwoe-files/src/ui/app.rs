@@ -18,11 +18,15 @@ use niwoe_scene::kit::Rect;
 use niwoe_tokens::Files;
 use niwoe_ui::Scale;
 
-use super::layout::{rows, Grid, Layout, Row, Target};
+use super::connect::Near;
+use super::layout::{Grid, Layout, Row, Target};
 use super::menu::Menu;
+use super::work::{Errand, Work};
 use crate::settings::{Order, Settings};
 
 const M: Files = Files::DEFAULT;
+/// Programs offered by name in "Öffnen mit"; the rest is one step away.
+const PROGRAMS: usize = 7;
 
 /// What the window has to do after some input.
 #[derive(Debug, Clone, PartialEq)]
@@ -37,6 +41,8 @@ pub enum Action {
     Window(PathBuf),
     Copy(String),
     Paste,
+    /// Something outside of the window.
+    Do(Errand),
     Close,
 }
 
@@ -80,6 +86,8 @@ pub struct App {
     pub facts: Vec<(&'static str, String)>,
     /// What an empty or unreadable folder says.
     pub note: Option<(String, String)>,
+    pub work: Work,
+    pub near: Near,
     size: (i32, i32),
     /// The screen's, for which previews are asked.
     scale: Scale,
@@ -119,6 +127,8 @@ impl App {
             kind: String::new(),
             facts: Vec::new(),
             note: None,
+            work: Work::default(),
+            near: Near::default(),
             size: (0, 0),
             scale: Scale::ONE,
         }
@@ -126,6 +136,7 @@ impl App {
 
     pub fn resize(&mut self, width: i32, height: i32) {
         self.size = (width, height);
+        self.work.context = None;
         self.arrange();
     }
 
@@ -145,17 +156,34 @@ impl App {
         self.scroll = self.scroll.clamp(0.0, self.grid.most());
         self.side_scroll = self.side_scroll.clamp(0.0, self.side_most());
         self.crumbs = match self.browser.view {
+            View::Trash => vec![Crumb {
+                label: t!("Trash").into(),
+                path: self.browser.dir.clone(),
+                rect: self.layout.path,
+            }],
             View::Recent => vec![Crumb {
                 label: t!("Recently used").into(),
                 path: self.browser.dir.clone(),
                 rect: self.layout.path,
             }],
+            _ if self.in_net() => self.net_crumbs(),
             _ => crumbs(&self.browser.dir, &self.home, self.layout.path),
         };
         if self.menu.is_some() {
-            self.menu = Some(Menu::new(&self.layout, &self.settings));
+            self.menu = Some(self.new_menu());
         }
+        self.arrange_card();
         self.describe();
+    }
+
+    pub fn new_menu(&self) -> Menu {
+        let folder = self.takes_files();
+        Menu::new(
+            &self.layout,
+            &self.settings,
+            folder,
+            !self.work.undo.is_empty(),
+        )
     }
 
     pub fn side_most(&self) -> f32 {
@@ -164,14 +192,13 @@ impl App {
     }
 
     pub fn set_places(&mut self, places: Vec<Place>) {
-        self.places = places;
-        self.rows = rows(&self.places);
-        self.arrange();
+        self.near.mounted = places;
+        self.join_places();
     }
 
     /// Which place is open: the folder itself, or the one it lies in.
     pub fn place_shown(&self) -> Option<usize> {
-        if self.browser.view == View::Recent {
+        if matches!(self.browser.view, View::Recent | View::Trash) {
             return None;
         }
         let dir = &self.browser.dir;
@@ -181,7 +208,10 @@ impl App {
     pub fn window_title(&self) -> String {
         match &self.browser.view {
             View::Recent => t!("Recently used").into(),
-            _ => place_name(&self.browser.dir, &self.home),
+            View::Trash => t!("Trash").into(),
+            _ => self
+                .net_name(&self.browser.dir)
+                .unwrap_or_else(|| place_name(&self.browser.dir, &self.home)),
         }
     }
 
@@ -219,6 +249,11 @@ impl App {
             } => {
                 self.previews.arrived(key, px, preview);
                 self.describe();
+            }
+            Done::Apps { choices, .. } => {
+                let found = choices.recommended.iter().chain(&choices.others);
+                let found = found.take(PROGRAMS).map(|p| (p.id.clone(), p.name.clone()));
+                self.programs_known(found.collect());
             }
             _ => return false,
         }
@@ -301,7 +336,9 @@ impl App {
                     self.facts.push((t!("Dimensions"), text));
                 }
             }
-            self.facts.push((t!("Changed"), e.date.to_string()));
+            if !e.date.is_empty() {
+                self.facts.push((t!("Changed"), e.date.to_string()));
+            }
             if !e.place.is_empty() {
                 self.facts.push((t!("Location"), e.place.to_string()));
             }
@@ -314,6 +351,7 @@ impl App {
 
     fn empty_note(&self) -> Option<(String, String)> {
         let b = &self.browser;
+        let net = self.in_net() && b.view == View::Folder;
         let name = place_name(&b.dir, &self.home);
         let plain = |s: &str| (s.to_owned(), String::new());
         match &b.error {
@@ -327,10 +365,16 @@ impl App {
             )),
             Some(Failure::Other(text)) => Some(plain(text)),
             None if !b.visible.is_empty() => None,
+            None if b.loading && net => Some(plain(t!("Looking around in the network …"))),
             None if b.loading => Some(plain(t!("Reading …"))),
+            None if net => Some((
+                t!("Nothing found in the network").into(),
+                t!("A server can also be reached by its address.").into(),
+            )),
             None => Some(match &b.view {
                 View::Folder => plain(t!("This folder is empty")),
                 View::Recent => plain(t!("No files used recently")),
+                View::Trash => plain(t!("The trash is empty")),
                 View::Search { .. } => plain(t!("Nothing found")),
             }),
         }
@@ -346,6 +390,15 @@ impl App {
 
     /// What is under the pointer.
     pub fn hit(&self, x: f64, y: f64) -> Target {
+        if let Some((card, _)) = self.work.cards.front() {
+            return super::over::card_at(card, x, y);
+        }
+        if let Some(hit) = self.work.context.as_ref().and_then(|c| c.at(x, y)) {
+            return hit.map_or(Target::EntryGround, Target::Entry);
+        }
+        if let Some(target) = self.task_at(x, y) {
+            return target;
+        }
         if let Some(menu) = &self.menu {
             if menu.rect.contains(x, y) {
                 return menu.at(x, y).map_or(Target::MenuGround, Target::Choice);
@@ -358,6 +411,8 @@ impl App {
             return match hit {
                 Some(Row::Place(i, _)) => Target::Place(*i),
                 Some(Row::Recent(_)) => Target::Recent,
+                Some(Row::Trash(_)) => Target::Trash,
+                Some(Row::Browse(_)) => Target::Browse,
                 _ => Target::Ground,
             };
         }

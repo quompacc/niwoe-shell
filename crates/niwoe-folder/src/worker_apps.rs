@@ -25,7 +25,9 @@ impl State {
             return Choices::default();
         };
         let mut found = choices::build(mime, sent, db, &apps, &assoc);
-        let lists = [&mut found.recommended, &mut found.others, &mut found.rest];
+        if size == 0 {
+            return found;
+        }
         // The store's offers with the catalogue's own icons, as the store
         // shows them.
         let icons = niwoe_catalog::extra::dir().join("icons");
@@ -37,6 +39,7 @@ impl State {
                     .map(Arc::new)
             });
         }
+        let lists = [&mut found.recommended, &mut found.others, &mut found.rest];
         for list in lists {
             for p in list.iter_mut() {
                 let names = std::mem::take(&mut p.icon_names);

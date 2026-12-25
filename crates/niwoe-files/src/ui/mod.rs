@@ -5,10 +5,21 @@ mod act;
 mod app;
 #[cfg(test)]
 mod app_tests;
+mod ask;
+mod card;
 mod clip;
+mod connect;
+#[cfg(test)]
+mod connect_tests;
+mod context;
+mod drag;
+mod errand;
 mod keyboard;
 mod layout;
 mod menu;
+mod over;
+mod pick;
+mod point;
 #[cfg(test)]
 mod preview_tests;
 mod render;
@@ -16,6 +27,9 @@ mod render_files;
 mod watch;
 mod window;
 mod wl;
+mod work;
+#[cfg(test)]
+mod work_tests;
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -36,7 +50,9 @@ use crate::open::Start;
 use crate::settings::Settings;
 use app::{Action, App};
 use clip::Clipboard;
+use errand::Got;
 use keyboard::Keyboard;
+pub use pick::next;
 use watch::Watch;
 use window::Window;
 use wl::Wl;
@@ -54,6 +70,13 @@ pub struct Ui {
     previewer: Previewer,
     keyboard: Keyboard,
     clipboard: Clipboard,
+    drag: drag::Drag,
+    /// Answers of threads: what was read, chosen, added up.
+    got: Sender<Got>,
+    events: Sender<crate::ops::Event>,
+    tasks: u32,
+    /// Takes away the word that something can be undone.
+    telling: Option<RegistrationToken>,
     watch: Option<Watch>,
     pointer: (f64, f64),
     /// The last press of a button or key.
@@ -106,9 +129,11 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
     let done = wire(&handle, Ui::done)?;
     let worker = Worker::spawn(done.clone()).map_err(|e| failed(&e))?;
     let previewer = Previewer::spawn(done).map_err(|e| failed(&e))?;
-    let texts = wire(&handle, |ui, text: String| {
-        let action = ui.app.paste(&text);
+    let got = wire(&handle, Ui::got)?;
+    let events = wire(&handle, |ui, event| {
+        let action = ui.app.event(event);
         ui.apply(action, None);
+        ui.tell();
     })?;
     watch::mounts(wire(&handle, |ui, ()| ui.read_places())?);
 
@@ -127,7 +152,12 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
         worker,
         previewer,
         keyboard: Keyboard::default(),
-        clipboard: Clipboard::new(texts),
+        clipboard: Clipboard::default(),
+        drag: drag::Drag::default(),
+        got,
+        events,
+        tasks: 0,
+        telling: None,
         watch: Watch::new(&handle),
         pointer: (0.0, 0.0),
         serial: 0,
@@ -136,6 +166,7 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
         handle: handle.clone(),
     };
     ui.read_places();
+    ui.follow_devices();
     ui.read();
     // Whether the compositor blurs is known before the first picture.
     queue.roundtrip(&mut ui).map_err(|e| failed(&e))?;
@@ -187,6 +218,10 @@ impl Ui {
         let latest = Arc::clone(&b.latest);
         let filters = Arc::clone(&b.filters);
         let home = self.app.home.clone();
+        if self.app.in_net() && b.view == View::Folder {
+            self.read_net(generation);
+            return self.reading();
+        }
         self.worker.send(match &b.view {
             View::Folder => Job::List {
                 window,
@@ -205,6 +240,12 @@ impl Ui {
                 filters,
                 home,
             },
+            View::Trash => Job::Trash {
+                window,
+                generation,
+                latest,
+                home,
+            },
             View::Recent => Job::Recent {
                 window,
                 generation,
@@ -214,8 +255,16 @@ impl Ui {
             },
         });
         if let Some(watch) = self.watch.as_mut() {
-            watch.follow(&b.dir);
+            match (&b.view, niwoe_folder::trash::home()) {
+                (View::Trash, Some(trash)) => watch.follow(&trash.join("files")),
+                _ => watch.follow(&b.dir),
+            }
         }
+        self.reading();
+    }
+
+    /// The new folder is on its way.
+    fn reading(&mut self) {
         self.window.set_title(&self.app.window_title());
         self.app.arrange();
         if self.held.is_none() {
@@ -232,13 +281,14 @@ impl Ui {
 
     /// The open folder changed on the disk.
     fn read_again(&mut self) {
-        if self.app.browser.view == View::Folder {
+        if matches!(self.app.browser.view, View::Folder | View::Trash) {
             self.app.browser.reload();
             self.read();
         }
     }
 
     fn read_places(&mut self) {
+        self.read_known();
         self.worker.send(Job::Setup {
             window: 0,
             app_id: String::new(),
@@ -271,7 +321,11 @@ impl Ui {
             Action::None => return,
             Action::Redraw => {}
             Action::Read => self.read(),
-            Action::Close => self.running = false,
+            Action::Close => {
+                if self.app.may_close() {
+                    self.running = false;
+                }
+            }
             Action::Move => {
                 if let (Some(seat), Some(serial)) = (&self.wl.seat, serial) {
                     self.window.toplevel._move(seat, serial);
@@ -281,6 +335,7 @@ impl Ui {
             Action::Window(dir) => self.launch(Start::Window(dir)),
             Action::Copy(text) => self.copy(text),
             Action::Paste => self.ask_clipboard(),
+            Action::Do(errand) => self.errand(errand),
         }
         self.redraw();
     }
@@ -304,6 +359,10 @@ impl Ui {
     fn pointer_moved(&mut self, x: f64, y: f64) {
         self.window.point(&self.wl, x, y);
         self.pointer = self.window.zoom.point((x, y));
+        if let Some(paths) = self.app.carries(self.pointer.0, self.pointer.1) {
+            self.carry(paths);
+            return self.redraw();
+        }
         if self.app.moved(self.pointer.0, self.pointer.1) {
             self.redraw();
         }
@@ -333,6 +392,7 @@ impl Ui {
     fn other_button(&mut self, which: wl::Other) {
         let (x, y) = self.pointer;
         let action = match which {
+            wl::Other::Right => self.app.right(x, y),
             wl::Other::Middle => self.app.middle(x, y),
             wl::Other::Back => self.app.back(),
             wl::Other::Forward => self.app.forward(),

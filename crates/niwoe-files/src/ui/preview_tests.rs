@@ -10,10 +10,21 @@ use niwoe_tokens::{FileDialog, Files};
 
 use super::app::App;
 use super::app_tests::app;
+use super::context::{for_items, About, Context, Do};
 use super::layout::Target;
 use super::menu::Menu;
 use super::render::{render, Frame, Scratch};
+use crate::ops::{Clash, Progress, Question, Task};
 use crate::settings::Settings;
+
+fn picture() -> About {
+    About {
+        count: 1,
+        picture: true,
+        writable: true,
+        ..About::default()
+    }
+}
 
 fn photo(i: u8) -> Preview {
     let mut image = tiny_skia::Pixmap::new(360, if i == 1 { 480 } else { 240 }).unwrap();
@@ -56,16 +67,36 @@ fn with_photos(app: &mut App) {
 }
 
 #[test]
-fn preview() {
+fn preview_dark() {
+    preview("dark", 0);
+}
+
+#[test]
+fn preview_dark_over() {
+    preview("dark", 1);
+}
+
+#[test]
+fn preview_light() {
+    preview("light", 0);
+}
+
+#[test]
+fn preview_light_over() {
+    preview("light", 1);
+}
+
+/// Every second page, from the first: the tests run beside each other.
+fn preview(theme: &str, first: usize) {
     let dir = std::env::var_os("NIWOE_FILES_PREVIEW").map(std::path::PathBuf::from);
     let m = Files::DEFAULT;
     let mut scratch = Scratch::default();
     type Setup = fn(&mut App);
-    let pages: [(&str, Setup); 7] = [
+    let pages: [(&str, Setup); 17] = [
         ("ruhe", |_| {}),
         ("menue", |a| {
             a.moved(700.0, 700.0);
-            a.menu = Some(Menu::new(&a.layout, &a.settings));
+            a.menu = Some(Menu::new(&a.layout, &a.settings, true, true));
             a.hover = Target::Menu;
         }),
         ("liste", |a| {
@@ -97,10 +128,93 @@ fn preview() {
             a.press(1100.0, 600.0, Mods::default());
             a.moved(500.0, 120.0);
         }),
+        ("rechtsklick", |a| {
+            let r = a.grid.rect(2, 0.0);
+            a.browser.click(2, false, false);
+            a.right(f64::from(r.x + 60.0), f64::from(r.y + 60.0));
+            a.work.context = Some(Context::new(
+                for_items(picture()),
+                (r.x + 60.0, r.y + 30.0),
+                (a.layout.width, a.layout.height),
+            ));
+            a.programs_known(vec![
+                ("a".into(), "Bildbetrachter".into()),
+                ("b".into(), "GIMP".into()),
+            ]);
+            a.act(Do::With);
+            a.hover = Target::Entry(Do::Program(0));
+        }),
+        ("name", |a| {
+            a.ask_name("/home/mara/Bilder/Bergsee am Morgen.jpg".into());
+        }),
+        ("frage", |a| {
+            let (reply, _) = std::sync::mpsc::channel();
+            a.ask_clash(
+                1,
+                Question {
+                    clash: Clash::File,
+                    name: "Bergsee am Morgen.jpg".into(),
+                    place: "/home/mara/Bilder/Urlaub 2026".into(),
+                    old: (4_800_000, 1_765_000_000),
+                    new: (5_100_000, 1_766_000_000),
+                    reply,
+                },
+            );
+        }),
+        ("eigenschaften", |a| {
+            a.show_properties(vec!["/etc/hostname".into()]);
+        }),
+        ("aufgaben", |a| {
+            let task = Task::Copy {
+                items: Vec::new(),
+                to: "/".into(),
+            };
+            for (id, name, done) in [(1, "Film vom Sommer.mkv", 9), (2, "Musik.zip", 0)] {
+                a.started(id, &task, Default::default());
+                let job = a.work.jobs.last_mut().unwrap();
+                job.shown = true;
+                job.progress = Progress {
+                    done: done * 400_000_000,
+                    total: if done > 0 { 6_000_000_000 } else { 0 },
+                    name: name.into(),
+                    speed: 80_000_000,
+                    percent: false,
+                };
+            }
+        }),
+        ("packen", |a| {
+            a.ask_pack(vec!["/home/mara/Bilder/Urlaub 2026".into()]);
+        }),
+        ("passwort", |a| {
+            let (reply, _) = std::sync::mpsc::channel();
+            a.ask_password("Urlaub.zip".into(), true, reply);
+            a.card().unwrap().inputs[0].field.insert("geheim");
+        }),
+        ("netz", |a| {
+            super::connect_tests::plugged(a);
+            a.browse();
+            let g = a.browser.generation;
+            a.browser
+                .receive(g, super::connect_tests::found(), true, None);
+        }),
+        ("anmelden", |a| {
+            let (reply, _) = tokio::sync::oneshot::channel();
+            let ask = crate::net::gvfs::Ask::Login {
+                user: "mara".into(),
+                wrong: false,
+                can_keep: true,
+                guest: true,
+                reply,
+            };
+            a.ask_near("Heimserver", ask);
+        }),
+        ("gesagt", |a| {
+            a.work.told = Some(niwoe_i18n::t!("Moved to trash"))
+        }),
     ];
-    for theme in ["dark", "light"] {
+    {
         let style = niwoe_scene::Style::load(theme);
-        for (name, setup) in &pages {
+        for (name, setup) in pages.iter().skip(first).step_by(2) {
             for (w, h) in [(m.min_width, m.min_height), (m.width, m.height)] {
                 if dir.is_none() && w == m.width {
                     continue; // Nobody looks: the small one is enough.

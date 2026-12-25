@@ -52,6 +52,11 @@ pub fn crumbs(dir: &Path, home: &Path, bar: Rect) -> Vec<Crumb> {
         path.push(part);
         steps.push((part.as_os_str().to_string_lossy().into(), path.clone()));
     }
+    lay(steps, bar)
+}
+
+/// Lay `steps` out inside `bar`, the last always in sight.
+pub fn lay(steps: Vec<(Box<str>, PathBuf)>, bar: Rect) -> Vec<Crumb> {
     let pad = D.crumb_pad as f32;
     let sep = D.crumb_icon as f32 + 2.0 * D.nav_gap as f32;
     let width = |label: &str| niwoe_ui::measure_text(label, D.body_size).0 as f32 + 2.0 * pad;

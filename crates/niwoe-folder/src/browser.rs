@@ -34,8 +34,13 @@ pub enum Outcome {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum View {
     Folder,
-    Search { text: String, root: PathBuf },
+    Search {
+        text: String,
+        root: PathBuf,
+    },
     Recent,
+    /// What was thrown away, on every drive.
+    Trash,
 }
 
 pub struct Browser {
@@ -133,12 +138,22 @@ impl Browser {
 
     /// The recently used files, newest first.
     pub fn recent(&mut self) -> u64 {
-        if self.view != View::Recent {
+        self.newest_first(View::Recent)
+    }
+
+    /// What was thrown away, the last first.
+    pub fn trash(&mut self) -> u64 {
+        self.newest_first(View::Trash)
+    }
+
+    fn newest_first(&mut self, view: View) -> u64 {
+        if self.view != view {
+            self.leave_recent();
             self.sort_before = Some((self.sort, self.descending));
             self.sort = Sort::Modified;
             self.descending = true;
         }
-        self.view = View::Recent;
+        self.view = view;
         self.keep.clear();
         self.keep_focus = None;
         self.begin()
@@ -225,6 +240,13 @@ impl Browser {
 
     /// Read the folder again (it changed), keeping choice and focus.
     pub fn reload(&mut self) -> u64 {
+        // Still being read: what was to be chosen then still is.
+        if self.loading {
+            let (keep, focus) = (self.keep.clone(), self.keep_focus.clone());
+            let generation = self.begin();
+            (self.keep, self.keep_focus) = (keep, focus);
+            return generation;
+        }
         self.keep = self
             .entries
             .iter()
@@ -232,6 +254,13 @@ impl Browser {
             .map(|e| e.name.clone())
             .collect();
         self.keep_focus = self.focused().map(|e| e.name.clone());
+        self.begin()
+    }
+
+    /// Read again and choose `names`, which are new.
+    pub fn reload_to(&mut self, names: Vec<Box<str>>) -> u64 {
+        self.keep_focus = names.first().cloned();
+        self.keep = names;
         self.begin()
     }
 
@@ -311,7 +340,7 @@ impl Browser {
     /// Sort the entries and work out what shows.
     fn order(&mut self) {
         let (sort, descending) = (self.sort, self.descending);
-        let recent = self.view == View::Recent;
+        let recent = matches!(self.view, View::Recent | View::Trash);
         self.entries.sort_by(|a, b| {
             let by = match sort {
                 Sort::Name => Ordering::Equal,

@@ -2,7 +2,10 @@
 //! process per window, as the user, without any privilege.
 //! Docs: `docs/dateimanager.md`.
 
+mod net;
 mod open;
+mod ops;
+mod service;
 mod settings;
 mod ui;
 
@@ -15,8 +18,27 @@ fn main() {
     niwoe_sys::panic_log::install("niwoe-files", "files-panic.log");
     let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from);
     let here = std::env::current_dir().unwrap_or_else(|_| home.clone());
-    let (dir, name) = start(std::env::args_os().nth(1).as_deref(), &here, &home);
-    if let Err(e) = ui::run(home, dir, name) {
+    let mut args = std::env::args_os().skip(1);
+    let first = args.next();
+    let run = match first.as_ref().and_then(|a| a.to_str()) {
+        Some("--service") => service::run(),
+        // Show this in its folder, also when it is a folder itself.
+        Some("--select") => {
+            let item = args.next().map(PathBuf::from).unwrap_or_default();
+            let (dir, name) = match (item.parent(), item.file_name()) {
+                (Some(dir), Some(name)) if dir.is_dir() => {
+                    (dir.to_owned(), Some(name.to_string_lossy().into()))
+                }
+                _ => (home.clone(), None),
+            };
+            ui::run(home, dir, name)
+        }
+        _ => {
+            let (dir, name) = start(first.as_deref(), &here, &home);
+            ui::run(home, dir, name)
+        }
+    };
+    if let Err(e) = run {
         tracing::error!("{e}");
         eprintln!("niwoe-files: {e}");
         std::process::exit(1);
@@ -30,6 +52,10 @@ fn start(given: Option<&std::ffi::OsStr>, here: &Path, home: &Path) -> (PathBuf,
         return (home.to_owned(), None);
     };
     let from_uri = given.to_str().and_then(niwoe_folder::uri::to_path);
+    let address = given.to_str().filter(|g| net::is_list(Path::new(g)));
+    if let Some(address) = address {
+        return (address.into(), None);
+    }
     let path = from_uri.unwrap_or_else(|| here.join(given));
     if path.is_file() {
         if let (Some(dir), Some(name)) = (path.parent(), path.file_name()) {

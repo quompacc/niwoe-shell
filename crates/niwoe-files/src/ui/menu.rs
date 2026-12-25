@@ -19,7 +19,10 @@ pub enum Choice {
     Hidden,
     Details,
     OneClick,
+    NewFolder,
+    Undo,
     NewWindow,
+    Connect,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -39,7 +42,9 @@ pub struct Menu {
 }
 
 impl Menu {
-    pub fn new(layout: &Layout, settings: &Settings) -> Menu {
+    /// `folder`: a new one can be made here; `undo`: something can be taken
+    /// back.
+    pub fn new(layout: &Layout, settings: &Settings, folder: bool, undo: bool) -> Menu {
         let f = |v: i32| v as f32;
         let button = layout.buttons[3];
         let w = f(M.menu);
@@ -113,9 +118,21 @@ impl Menu {
             1.0,
         )));
         y += 2.0 * gap + 1.0;
-        let entry = row(&mut y);
-        let key = t!("Ctrl N");
-        parts.push(Part::Entry(Choice::NewWindow, t!("New window"), key, entry));
+        for (on, choice, text, key) in [
+            (
+                folder,
+                Choice::NewFolder,
+                t!("New folder"),
+                t!("Shift Ctrl N"),
+            ),
+            (true, Choice::NewWindow, t!("New window"), t!("Ctrl N")),
+            (true, Choice::Connect, t!("Connect to server …"), ""),
+            (undo, Choice::Undo, t!("Undo##files"), t!("Ctrl Z")),
+        ] {
+            if on {
+                parts.push(Part::Entry(choice, text, key, row(&mut y)));
+            }
+        }
         Menu {
             rect: Rect::new(x, top, w, y + pad - top),
             parts,
@@ -141,7 +158,7 @@ pub fn chosen(settings: &Settings, choice: Choice) -> bool {
         Choice::Hidden => settings.hidden,
         Choice::Details => settings.details,
         Choice::OneClick => settings.one_click,
-        Choice::NewWindow => false,
+        Choice::NewFolder | Choice::Undo | Choice::NewWindow | Choice::Connect => false,
     }
 }
 
@@ -152,7 +169,7 @@ mod tests {
     #[test]
     fn the_menu_lies_in_the_smallest_window_and_every_entry_can_be_hit() {
         let layout = Layout::new(M.min_width, M.min_height, false, false, false);
-        let menu = Menu::new(&layout, &Settings::default());
+        let menu = Menu::new(&layout, &Settings::default(), true, true);
         assert!(menu.rect.x >= 0.0 && menu.rect.right() <= layout.width);
         assert!(menu.rect.bottom() <= layout.height, "{:?}", menu.rect);
         let mut found = 0;
@@ -164,6 +181,6 @@ mod tests {
                 found += 1;
             }
         }
-        assert_eq!(found, 12);
+        assert_eq!(found, 15);
     }
 }

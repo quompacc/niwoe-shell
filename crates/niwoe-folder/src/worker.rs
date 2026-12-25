@@ -83,6 +83,13 @@ pub enum Job {
     /// Add or take out the bookmark of a folder; all windows get the new
     /// places.
     Bookmark { path: PathBuf },
+    /// What was thrown away.
+    Trash {
+        window: u32,
+        generation: u64,
+        latest: Arc<AtomicU64>,
+        home: PathBuf,
+    },
     /// "Zuletzt verwendet".
     Recent {
         window: u32,
@@ -200,6 +207,20 @@ impl State {
                         done: &done,
                     };
                     self.search(&out, &root, &text, hidden, &filters, &home)
+                }
+                Job::Trash {
+                    window,
+                    generation,
+                    latest,
+                    home,
+                } => {
+                    let out = find::Out {
+                        window,
+                        generation,
+                        latest: &latest,
+                        done: &done,
+                    };
+                    self.trash(&out, &home)
                 }
                 Job::Recent {
                     window,
@@ -441,6 +462,7 @@ impl State {
             place: Box::from(""),
             hit: None,
             used: 0,
+            stored: None,
             dir: is_dir,
             size: if is_dir { 0 } else { meta.len() },
             mtime,

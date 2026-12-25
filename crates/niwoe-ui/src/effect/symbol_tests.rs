@@ -78,6 +78,14 @@ fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         Symbol::Mail,
         Symbol::TextLines,
         Symbol::Archive,
+        Symbol::Trash,
+        Symbol::Copy,
+        Symbol::Cut,
+        Symbol::Paste,
+        Symbol::Undo,
+        Symbol::Phone,
+        Symbol::Usb,
+        Symbol::Key,
     ] {
         for size in [Controls::SYMBOL_SIZE, 24, 32] {
             let icon = symbol_icon(symbol, niwoe_tokens::Palette::DARK.text, size).unwrap();

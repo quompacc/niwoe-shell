@@ -84,12 +84,17 @@ fn the_places_come_in_groups_with_the_recent_files_below_home() {
     let what: Vec<String> = rows
         .iter()
         .map(|r| match r {
+            Row::Trash(_) => "trash".into(),
+            Row::Browse(_) => "browse".into(),
             Row::Caption(label, _) => (*label).to_owned(),
             Row::Place(i, _) => i.to_string(),
             Row::Recent(_) => "recent".into(),
         })
         .collect();
-    assert_eq!(what, ["ORTE", "0", "recent", "GERÄTE", "2", "NETZ", "1"]);
+    assert_eq!(
+        what,
+        ["ORTE", "0", "recent", "trash", "GERÄTE", "2", "NETZ", "1", "browse"]
+    );
     assert!(rows
         .windows(2)
         .all(|w| w[0].rect().bottom() <= w[1].rect().y));

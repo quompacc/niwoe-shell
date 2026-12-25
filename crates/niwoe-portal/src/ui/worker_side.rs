@@ -33,6 +33,12 @@ impl Ui {
                 filters,
                 home,
             },
+            View::Trash => Job::Trash {
+                window: window.id,
+                generation,
+                latest,
+                home,
+            },
             View::Recent => Job::Recent {
                 window: window.id,
                 generation,

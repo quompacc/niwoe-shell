@@ -55,16 +55,30 @@ pub fn make(path: &Path, mime: &str, mtime: i64, size: u64, px: u32) -> Preview 
         root.as_deref()
             .and_then(|root| thumb::find(root, path, mtime, px))
     };
-    if is_raster(mime) {
+    let foreign = super::outside::makes(mime);
+    if is_raster(mime) || foreign {
         // What was decoded once is kept, except for the large view.
         let kept = root.as_deref().filter(|_| px <= thumb::KEPT);
         if let Some(image) = kept.and_then(|root| thumb::sharp(root, path, mtime, px)) {
-            let (w, h) = raster_size(path).unwrap_or_default();
+            let size = if foreign { None } else { raster_size(path) };
+            let (w, h) = size.unwrap_or_default();
             return image_preview(fit(image, px), w, h);
         }
         let box_px = if kept.is_some() { thumb::KEPT } else { px };
-        if let Some((image, w, h)) = decode_raster(path, size, box_px) {
-            if let Some(root) = kept.filter(|_| w > thumb::KEPT || h > thumb::KEPT) {
+        let decoded = match foreign {
+            true => {
+                super::outside::picture(path, mime, box_px, |png| decode_raster(png, 0, box_px))
+            }
+            false => decode_raster(path, size, box_px),
+        };
+        if let Some((image, w, h)) = decoded {
+            let large = foreign || w > thumb::KEPT || h > thumb::KEPT;
+            // A film's picture says nothing of the film's own size.
+            let (w, h) = match mime.starts_with("video/") {
+                true => (0, 0),
+                false => (w, h),
+            };
+            if let Some(root) = kept.filter(|_| large) {
                 if let Err(e) = thumb::keep(root, path, mtime, &image) {
                     tracing::debug!("thumbnail: {e}");
                 }

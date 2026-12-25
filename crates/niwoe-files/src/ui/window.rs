@@ -140,6 +140,10 @@ impl Window {
         self.configured = true;
     }
 
+    pub fn palette(&self) -> niwoe_tokens::Palette {
+        self.style.palette
+    }
+
     pub fn rescaled(&mut self) {
         self.dirty = true;
     }

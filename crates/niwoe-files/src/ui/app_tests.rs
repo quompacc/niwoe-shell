@@ -39,6 +39,7 @@ pub fn entry(name: &str, mime: &str, size: u64, amount: &str, date: &str) -> Ent
         place: "".into(),
         hit: None,
         used: 0,
+        stored: None,
     }
 }
 

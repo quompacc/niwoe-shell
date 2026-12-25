@@ -81,7 +81,7 @@ fn the_session_presets_cover_every_category_but_archives() {
     let assoc = niwoe_mime::Associations::from_texts(&[(path, text)], user);
     let expected = |category| match category {
         DefaultAppCategory::WebBrowser | DefaultAppCategory::Email => Some("firefox.desktop"),
-        DefaultAppCategory::FileManager => Some("thunar.desktop"),
+        DefaultAppCategory::FileManager => Some("org.niwoe.Files.desktop"),
         DefaultAppCategory::TextEditor => Some("featherpad.desktop"),
         DefaultAppCategory::ImageViewer => Some("org.niwoe.Viewer.desktop"),
         DefaultAppCategory::VideoPlayer | DefaultAppCategory::AudioPlayer => {
