@@ -31,7 +31,6 @@ impl NiwoeShell {
         layer.set_size(0, 0);
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         self.launcher.is_fullscreen = true;
-        self.surfaces.launcher.configured = false;
         self.commit_launcher(CommitReason::Input);
     }
 

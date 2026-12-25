@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use niwoe_folder::crumbs::Crumb;
+use niwoe_folder::crumbs::{crumbs_called, Crumb};
 use niwoe_folder::places::{Kind, Place};
 use niwoe_folder::worker::Done;
 use niwoe_folder::{Entry, Failure};
@@ -112,6 +112,14 @@ impl App {
             shown.host.clone_from(name);
         }
         Address::Server(shown).label()
+    }
+
+    /// The path of a folder; an open share is called as at the left.
+    pub fn path_crumbs(&self) -> Vec<Crumb> {
+        let dir = &self.browser.dir;
+        let share = dir.ancestors().find_map(net::of_open);
+        let share = share.map(|address| self.label(&address));
+        crumbs_called(dir, &self.home, self.layout.path, share)
     }
 
     pub fn browse(&mut self) -> Action {

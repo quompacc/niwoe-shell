@@ -38,8 +38,7 @@ impl MinuteTimer {
 
     /// Next minute boundary, then every 60 s.
     fn arm(&self) -> std::io::Result<()> {
-        // SAFETY: `time` accepts a null pointer.
-        let now = unsafe { libc::time(std::ptr::null_mut()) };
+        let now = niwoe_sys::local_time::unix_now();
         let spec = libc::itimerspec {
             it_interval: libc::timespec {
                 tv_sec: 60,

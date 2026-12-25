@@ -346,7 +346,7 @@ pub(crate) fn toggle_log() {
 fn local_clock() -> Option<String> {
     // SAFETY: localtime_r writes into a zeroed tm we own.
     unsafe {
-        let now = libc::time(std::ptr::null_mut());
+        let now = niwoe_sys::local_time::unix_now();
         let mut tm = std::mem::zeroed::<libc::tm>();
         if libc::localtime_r(&now, &mut tm).is_null() {
             return None;

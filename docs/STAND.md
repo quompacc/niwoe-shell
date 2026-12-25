@@ -74,18 +74,28 @@ Displays und das Bildschirmfoto sind gebaut, der Rest ist nicht begonnen.
   - [x] 1. Fenster, Seitenleiste, Ansichten und Menü. In der Test-VM gesehen: Ordner
     öffnen, Menü, Suche, Liste mit Details, Rahmen, hell und dunkel im Betrieb,
     neue Datei und neues Laufwerk erscheinen von selbst, Öffnen mit der
-    Bildvorschau. Nicht geprüft: echte Hardware, das Paket im Void-Container.
+    Bildvorschau. Nicht geprüft: echte Hardware.
   - [x] 2. bis 6.: Menüs, Kopieren, Papierkorb, Rückgängig, Archive, Netz, Geräte,
     Thunar abgelöst (Nutzer, 25.12.2026: alle Schritte ohne Zwischenfrage).
     In der Test-VM gesehen: Rückgängig, Ziehen auf einen Ordner, zip mit Passwort
-    packen und entpacken, 7z und tar.gz entpacken, Ausschneiden und Einfügen, Papierkorb und Wiederherstellen,
+    packen und entpacken, 7z und tar.gz entpacken, Ausschneiden und Einfügen,
+    Papierkorb und Wiederherstellen,
     „Kopieren nach …“ (nur der Dialog), Eigenschaften, Hintergrundbild, „Im Ordner
     zeigen“, Samba-Freigabe finden, anmelden und gemerktes Passwort, 1,6 GB darauf
     kopiert und verglichen, USB-Stick und LUKS-Stick, HEIC und Film als Vorschau.
     **Nicht geprüft:** iPhone, Android und Kamera (nur gebaut), 7z und tar.gz
-    packen, Anzeige bei langem Kopieren,
-    das Paket im Void-Container. Auf dem Rechner des Nutzers nur die Netzsuche:
+    packen, Anzeige bei langem Kopieren, „Mit Server verbinden …“ von Anfang bis
+    Ende. Paket im Void-Container gebaut und geprüft (86 Prüfungen bestanden),
+    Update von 0.11.2 in der VM gesehen. Auf dem Rechner des Nutzers nur die Netzsuche:
     NAS in 2,6 s gefunden.
+- [x] **Beim Aufnehmen gefundene Fehler der Shell** (25.12.2026, in der Test-VM
+  nachgestellt und behoben gesehen, noch nicht veröffentlicht):
+  - Die Uhr der Leiste ging bis zu eine Minute nach: `libc::time()` liefert direkt
+    nach dem Wecken noch die alte Sekunde. Jetzt `local_time::unix_now()`.
+  - Wurde der Hub geschlossen, bevor niri geantwortet hatte, öffnete er sich bis
+    zum Neustart der Shell nicht mehr (`LayerSlot::emptied`).
+  - Nach dem Schließen über sein Symbol ging der nächste Klick ohne Mausbewegung
+    verloren (`press_after_hub`).
 - [ ] **Neue Videos:** Die alten zeigen den alten Stand. Neu dabei sein sollen
   Medienspieler, Musik, Bildvorschau und der Betrieb auf echter Hardware
   (Konzept: niwoe-os `VIDEOS.md`).

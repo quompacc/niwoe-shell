@@ -49,13 +49,23 @@ pub fn refresh_zone() {
     unsafe { tzset() }
 }
 
+/// Seconds since the epoch. Not `libc::time`: that reads the kernel's coarse
+/// clock, which moves only with its tick. Right after a timer woke us at the
+/// full minute it still names the second before, and a clock drawn then
+/// would be a minute behind until the next one.
+pub fn unix_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs() as i64)
+}
+
 /// Year, month, day, hour, minute.
 pub type Time = (i32, u32, u32, u32, u32);
 
 pub fn now() -> Option<Time> {
     // SAFETY: valid pointers to locals; the result is checked.
     let tm = unsafe {
-        let now = libc::time(std::ptr::null_mut());
+        let now = unix_now();
         let mut tm = std::mem::zeroed::<libc::tm>();
         if libc::localtime_r(&now, &mut tm).is_null() {
             return None;
@@ -123,6 +133,22 @@ pub fn zone_of(link: &Path) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The coarse clock fails this almost every time.
+    #[test]
+    fn the_new_second_is_there_as_soon_as_it_begins() {
+        for _ in 0..3 {
+            let next = unix_now() + 1;
+            let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(next as u64);
+            while let Ok(left) = at.duration_since(std::time::SystemTime::now()) {
+                if left.is_zero() {
+                    break;
+                }
+                std::thread::sleep(left);
+            }
+            assert!(unix_now() >= next);
+        }
+    }
 
     #[test]
     fn hours_are_written_both_ways() {

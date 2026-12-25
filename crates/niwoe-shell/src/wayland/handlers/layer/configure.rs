@@ -93,23 +93,12 @@ impl NiwoeShell {
                 self.launcher.visual_y
             );
         } else {
-            self.surfaces
-                .launcher
-                .layer
-                .set_anchor(Anchor::BOTTOM | Anchor::LEFT);
-            self.surfaces
-                .launcher
-                .layer
-                .set_margin(0, 0, crate::SHELL_POPUP_BOTTOM_MARGIN, 8);
-            self.surfaces.launcher.layer.set_exclusive_zone(0);
-            self.surfaces
-                .launcher
-                .layer
-                .set_size(LAUNCHER_WIDTH, LAUNCHER_HEIGHT);
+            // Closed before niri answered. The size counts for the next
+            // opening, which asks for the whole monitor again.
             self.surfaces.launcher.configured = true;
             self.launcher.pace.reset();
-            self.surfaces.launcher.width = LAUNCHER_WIDTH;
-            self.surfaces.launcher.height = LAUNCHER_HEIGHT;
+            self.surfaces.launcher.width = size.0.max(1);
+            self.surfaces.launcher.height = size.1.max(1);
         }
         if self.launcher.state.open {
             self.draw_launcher(qh, RepaintReason::LayerConfigure);

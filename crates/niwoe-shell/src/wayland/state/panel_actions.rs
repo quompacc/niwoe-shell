@@ -115,12 +115,8 @@ impl NiwoeShell {
         self.store.open && self.store.section == crate::store::Section::Updates
     }
 
-    /// The full-screen Hub lies above the bar, so a press on a bar button
-    /// while the Hub is open reaches the Hub, outside its card. That press
-    /// closes the Hub and then does what the button does, unless the button
-    /// itself opens the Hub (then closing is all). `(x, y)` in output
-    /// coordinates.
-    pub(crate) fn bar_action_below_hub(&self, x: f64, y: f64) -> Option<ClickAction> {
+    /// The bar's button at `(x, y)`, in output coordinates.
+    fn bar_action_at(&self, x: f64, y: f64) -> Option<ClickAction> {
         let y = y - f64::from(crate::bar_place::surface_top(self.surfaces.launcher.height as i32));
         self.screen_on(self.surfaces.launcher.output.as_ref())
             .or_else(|| self.screens.first())?
@@ -128,11 +124,28 @@ impl NiwoeShell {
             .iter()
             .find(|zone| zone.rect.contains(x, y))
             .map(|zone| zone.action.clone())
+    }
+
+    /// The full-screen Hub lies above the bar, so a press on a bar button
+    /// while the Hub is open reaches the Hub, outside its card. That press
+    /// closes the Hub and then does what the button does, unless the button
+    /// itself opens the Hub (then closing is all). `(x, y)` in output
+    /// coordinates.
+    pub(crate) fn bar_action_below_hub(&self, x: f64, y: f64) -> Option<ClickAction> {
+        self.bar_action_at(x, y)
             .filter(|action| !opens_the_hub(action))
             // On the updates' page its symbol only closes, like the others.
             .filter(|action| {
                 !matches!(action, ClickAction::OpenUpdates) || !self.on_updates_page()
             })
+    }
+
+    /// A press that still goes to the closed Hub: niri tells the bar that
+    /// the pointer is on it only when the pointer moves again.
+    pub(crate) fn press_after_hub(&mut self, qh: &QueueHandle<Self>, (x, y): (f64, f64)) {
+        if let Some(action) = self.bar_action_at(x, y) {
+            self.handle_panel_click(qh, action);
+        }
     }
 
     /// A click on the bar closes every bar popup except the one it toggles.

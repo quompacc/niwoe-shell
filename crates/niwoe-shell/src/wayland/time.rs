@@ -1,6 +1,5 @@
 use niwoe_config::{ClockStyle, PanelDate};
 use niwoe_i18n::t;
-use std::ptr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct LocalDate {
@@ -12,7 +11,7 @@ pub(super) struct LocalDate {
 pub(super) fn local_date() -> Option<LocalDate> {
     // SAFETY: libc time APIs are called with valid pointers and outputs are validated before use.
     unsafe {
-        let now = libc::time(ptr::null_mut());
+        let now = niwoe_sys::local_time::unix_now();
         let mut tm = std::mem::zeroed::<libc::tm>();
         if libc::localtime_r(&now, &mut tm).is_null() {
             return None;
@@ -34,7 +33,7 @@ pub(super) fn long_date() -> String {
     // SAFETY: libc time APIs are called with valid pointers; the fields are
     // only used as checked indices and numbers.
     let tm = unsafe {
-        let now = libc::time(ptr::null_mut());
+        let now = niwoe_sys::local_time::unix_now();
         let mut tm = std::mem::zeroed::<libc::tm>();
         if libc::localtime_r(&now, &mut tm).is_null() {
             return String::new();
@@ -78,7 +77,7 @@ pub(super) fn formatted_time(style: ClockStyle) -> String {
     // SAFETY: libc time APIs are called with valid pointers; the fields are
     // only used as checked indices and numbers.
     let tm = unsafe {
-        let now = libc::time(ptr::null_mut());
+        let now = niwoe_sys::local_time::unix_now();
         let mut tm = std::mem::zeroed::<libc::tm>();
         if libc::localtime_r(&now, &mut tm).is_null() {
             return String::new();

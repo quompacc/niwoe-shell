@@ -141,8 +141,7 @@ pub(crate) fn available() -> bool {
 }
 
 fn now() -> i64 {
-    // SAFETY: `time` accepts a null pointer.
-    unsafe { libc::time(std::ptr::null_mut()) }
+    niwoe_sys::local_time::unix_now()
 }
 
 fn home() -> Option<PathBuf> {

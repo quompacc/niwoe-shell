@@ -39,6 +39,11 @@ pub(crate) fn drawing_scale(scale: &SurfaceScale) -> Scale {
     ui_zoom::current().drawing(Scale::from_steps(scale.steps()))
 }
 
+/// Whether a surface counts as configured once it was emptied.
+fn after_emptying(configured: bool, drawn: bool) -> bool {
+    configured && !drawn
+}
+
 /// One layer surface and its state.
 pub(crate) struct LayerSlot<B> {
     /// The scale of its output; gone before the surface it belongs to.
@@ -50,6 +55,9 @@ pub(crate) struct LayerSlot<B> {
     pub(crate) alive: bool,
     /// niri sent the first configure for this layer.
     pub(crate) configured: bool,
+    /// Something was drawn on it since it last opened. Only then does
+    /// closing it start over, with a new first configure to wait for.
+    pub(crate) drawn: bool,
     pub(crate) buffer: B,
     /// The size last configured or chosen for drawing.
     pub(crate) width: u32,
@@ -64,6 +72,7 @@ impl<B: SlotBuffer> LayerSlot<B> {
             output: None,
             alive: true,
             configured: false,
+            drawn: false,
             buffer,
             width,
             height,
@@ -109,6 +118,15 @@ impl<B: SlotBuffer> LayerSlot<B> {
         self.output = output;
         self.alive = true;
         self.configured = false;
+        self.drawn = false;
+        self.buffer.release();
+    }
+
+    /// An empty surface was committed to close it. One closed before it
+    /// was drawn keeps its configure: niri sends no second one, and waiting
+    /// for it would keep the Hub away for good.
+    pub(crate) fn emptied(&mut self) {
+        self.configured = after_emptying(self.configured, std::mem::take(&mut self.drawn));
         self.buffer.release();
     }
 
@@ -116,6 +134,7 @@ impl<B: SlotBuffer> LayerSlot<B> {
     pub(crate) fn closed(&mut self) {
         self.alive = false;
         self.configured = false;
+        self.drawn = false;
         self.output = None;
     }
 }
@@ -251,5 +270,18 @@ impl Surfaces {
         let mut all = self.all().into_iter();
         all.find(|(layer, ..)| layer.wl_surface() == surface)
             .and_then(|(.., output)| output.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::after_emptying;
+
+    #[test]
+    fn only_a_drawn_surface_waits_for_a_new_configure() {
+        assert!(!after_emptying(true, true));
+        // Opened and closed before the first draw: no second configure.
+        assert!(after_emptying(true, false));
+        assert!(!after_emptying(false, false));
     }
 }

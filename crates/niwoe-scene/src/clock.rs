@@ -22,7 +22,7 @@ impl Now {
         // SAFETY: time and localtime_r get valid pointers; the result is
         // checked for null before it is read.
         unsafe {
-            let now = libc::time(std::ptr::null_mut());
+            let now = niwoe_sys::local_time::unix_now();
             let mut tm = std::mem::zeroed::<libc::tm>();
             if libc::localtime_r(&now, &mut tm).is_null() {
                 return None;
@@ -105,7 +105,7 @@ impl MinuteTimer {
     fn arm(&self) -> std::io::Result<()> {
         // SAFETY: valid pointers to stack values.
         unsafe {
-            let now = libc::time(std::ptr::null_mut());
+            let now = niwoe_sys::local_time::unix_now();
             let next = (now / 60 + 1) * 60;
             let spec = libc::itimerspec {
                 it_interval: libc::timespec {

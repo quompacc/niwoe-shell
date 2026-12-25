@@ -356,6 +356,7 @@ impl NiwoeShell {
         }
         self.surfaces.launcher.show(width, height);
         self.commit_launcher(Self::commit_reason_from_repaint(reason, false));
+        self.surfaces.launcher.drawn = true;
         debug!(
             "draw_launcher committed: reason={:?} width={} height={}",
             reason, width, height
@@ -374,7 +375,7 @@ impl NiwoeShell {
         self.surfaces.launcher.layer.wl_surface().attach(None, 0, 0);
         self.commit_launcher(reason);
         // The null buffer is committed: give the full-screen memory back.
-        self.surfaces.launcher.buffer.release();
+        self.surfaces.launcher.emptied();
         crate::render_scratch::release_large();
         // See unmap_layer_surface: the reset surface would come back on the
         // Background layer, behind every window.

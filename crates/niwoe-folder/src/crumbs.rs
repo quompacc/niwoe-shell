@@ -40,15 +40,20 @@ fn drive(dir: &Path) -> Option<&Path> {
 }
 
 /// The path bar's steps for `dir` inside `bar`: from home when below it,
-/// from an open share or a drive, else from the root; leading steps give way to "…" when they do not
-/// fit.
+/// from an open share or a drive, else from the root; leading steps give way
+/// to "…" when they do not fit.
 pub fn crumbs(dir: &Path, home: &Path, bar: Rect) -> Vec<Crumb> {
+    crumbs_called(dir, home, bar, None)
+}
+
+/// [`crumbs`], with the open share called `share` instead of by its address.
+pub fn crumbs_called(dir: &Path, home: &Path, bar: Rect, share: Option<String>) -> Vec<Crumb> {
     let mut steps: Vec<(Box<str>, PathBuf)> = Vec::new();
     let rest = if !home.as_os_str().is_empty() && dir.starts_with(home) {
         steps.push((t!("Home folder").into(), home.to_path_buf()));
         dir.strip_prefix(home).unwrap_or(Path::new(""))
     } else if let Some((name, root)) = shares::root(dir) {
-        steps.push((name.into(), root.to_path_buf()));
+        steps.push((share.unwrap_or(name).into(), root.to_path_buf()));
         dir.strip_prefix(root).unwrap_or(Path::new(""))
     } else if let Some(root) = drive(dir) {
         steps.push((place_name(root, home).into(), root.to_path_buf()));

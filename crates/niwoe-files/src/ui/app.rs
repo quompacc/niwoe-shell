@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use niwoe_folder::browser::{Browser, View};
-use niwoe_folder::crumbs::{crumbs, place_name, Crumb};
+use niwoe_folder::crumbs::{place_name, Crumb};
 use niwoe_folder::held::{key, Previews, Want};
 use niwoe_folder::places::Place;
 use niwoe_folder::preview::Preview;
@@ -167,7 +167,7 @@ impl App {
                 rect: self.layout.path,
             }],
             _ if self.in_net() => self.net_crumbs(),
-            _ => crumbs(&self.browser.dir, &self.home, self.layout.path),
+            _ => self.path_crumbs(),
         };
         if self.menu.is_some() {
             self.menu = Some(self.new_menu());
