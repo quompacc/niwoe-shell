@@ -1,0 +1,87 @@
+//! Pictures of the window, for looking at: `NIWOE_PREVIEW_PICTURES=<folder>
+//! cargo test -p niwoe-preview pictures`. Without it they are only drawn.
+
+use niwoe_scene::keys::{Key, Mods};
+use niwoe_scene::Style;
+use niwoe_ui::Scale;
+
+use crate::app::tests::{app, REGAL};
+use crate::app::App;
+use crate::render::render;
+
+const TOML: &str = "# Drucker-Profil für PETG\n[druck]\nschicht      = 0.2\nwände        = 5\n\
+füllung      = 40\nstütze       = false\n\n[temperatur]\ndüse         = 240\nbett         = 80\n\
+lüfter       = 35\n\n[halter]\ndatei        = \"Halter.stl\"\nanzahl       = 8\n\
+drehen       = 90\nwände        = 6      # Rippe trägt alles\n";
+
+const RUST: &str = "//! Ein Halter.\n\nuse std::fmt;\n\n/// Was er trägt, in kg.\n\
+pub fn trägt(wände: u32, breite: f32) -> f32 {\n    let je_wand = 4.5; // gemessen\n\
+    /* und\n       geschätzt */\n    match wände {\n        0 => 0.0,\n\
+        n => n as f32 * je_wand * breite,\n    }\n}\n\nimpl fmt::Display for Halter<'_> {\n\
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n\
+        write!(f, \"Halter {:?} → {}\", self.name, '日')\n    }\n}\n";
+
+const TABLE: &str = "## Teile\n\n| Teil | Anzahl | Bemerkung |\n|---|--:|---|\n\
+| Boden | 4 | Multiplex, 18 mm, die Kanten gebrochen und dreimal geölt |\n| Halter | 8 | PETG |\n\n\
+1. Halter drucken\n2. Wand **prüfen**\n   - Strom\n   - Wasser\n10. ~~Fertig~~ von vorn\n\n\
+```sh\ncargo build --release # dauert\n./drucke Halter.stl\n```\n\n> Zitat mit `code`\n\n---\n\n\
+Mehr steht im [Handbuch](handbuch.md).\n";
+
+fn draw(name: &str, a: &mut App) {
+    let folder = std::env::var_os("NIWOE_PREVIEW_PICTURES");
+    for mode in ["dark", "light"] {
+        for percent in [100, 150] {
+            let scale = Scale::ONE.enlarged(percent);
+            let _scale = niwoe_ui::scale::enter(scale);
+            a.rescale(scale);
+            let (w, h) = (scale.len(a.width as u32), scale.len(a.height as u32));
+            let mut bytes = vec![0; (w * h * 4) as usize];
+            render(&mut bytes, a, &Style::load(mode));
+            assert!(bytes.iter().any(|b| *b > 0));
+            let Some(folder) = &folder else { continue };
+            niwoe_scene::kit::swap_channels(&mut bytes);
+            let path = std::path::Path::new(folder).join(format!("{name}-{mode}-{percent}.png"));
+            let kind = image::ExtendedColorType::Rgba8;
+            image::save_buffer(path, &bytes, w, h, kind).unwrap();
+        }
+    }
+}
+
+#[test]
+fn pictures() {
+    niwoe_i18n::set(niwoe_i18n::Language::German);
+    let ctrl = Mods {
+        ctrl: true,
+        ..Mods::default()
+    };
+    let mut a = app("Regal.md", REGAL);
+    a.moved(300.0, 200.0);
+    draw("ansicht", &mut a);
+    a.show(false);
+    a.key(Key::End, Mods::default(), "");
+    a.key(Key::Char('!'), Mods::default(), "!");
+    draw("bearbeiten", &mut a);
+    a.close();
+    draw("frage", &mut a);
+    let mut a = app("Drucker.toml", TOML);
+    a.find();
+    for c in "wände".chars() {
+        a.key(Key::Char(c), Mods::default(), &c.to_string());
+    }
+    draw("toml", &mut a);
+    let mut a = app("halter.rs", RUST);
+    a.moved(300.0, 200.0);
+    a.key(Key::Down, Mods::default(), "");
+    a.key(Key::Char('a'), ctrl, "");
+    draw("rust", &mut a);
+    let mut a = app("Teile.md", TABLE);
+    a.moved(300.0, 200.0);
+    a.picked = (0, 60);
+    a.told = Some("Eine andere Anwendung hat die Datei geändert.".into());
+    draw("tabelle", &mut a);
+    let mut a = app("Ein ziemlich langer Name.md", REGAL);
+    a.resize(400.0, 280.0);
+    a.show(false);
+    a.moved(300.0, 200.0);
+    draw("klein", &mut a);
+}

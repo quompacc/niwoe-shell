@@ -58,6 +58,7 @@ fn native_symbols_render_without_font_glyphs_and_reuse_matching_rasters() {
         Symbol::Gamepad,
         Symbol::Sun,
         Symbol::Package,
+        Symbol::LineWrap,
         Symbol::Shield,
         Symbol::Store,
         Symbol::Disc,

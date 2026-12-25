@@ -89,6 +89,7 @@ pub enum Symbol {
     Mail,
     TextLines,
     Archive,
+    LineWrap,
     Trash,
     Copy,
     Cut,
@@ -506,6 +507,7 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
             | Symbol::Eject
             | Symbol::Mail
             | Symbol::TextLines
+            | Symbol::LineWrap
             | Symbol::Archive => files_artwork(symbol, &mut path),
             Symbol::Warning => {
                 path.move_to(12., 3.5);

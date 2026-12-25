@@ -91,6 +91,8 @@ America	Amerika
 And {count} more.	Und {count} weitere.
 Another folder	Anderer Ordner
 Another package manager task is already running.	Es läuft bereits ein anderer Vorgang der Paketverwaltung.
+Another program has changed the file.	Eine andere Anwendung hat die Datei geändert.
+Another program has written to this file since you opened it.	Eine andere Anwendung hat in diese Datei geschrieben, seit du sie geöffnet hast.
 Another program is using the backup right now.	Ein anderes Programm benutzt die Sicherung gerade.
 Another program is using the package manager right now. Please try again later.	Die Paketverwaltung wird gerade von einem anderen Programm benutzt. Bitte später erneut versuchen.
 Another program …	Anderes Programm …
@@ -133,6 +135,7 @@ Aug	Aug.
 August	August
 Australia	Australien
 Available	Verfügbar
+B##letter on the button for bold	F
 BOOKMARKS	LESEZEICHEN
 Back	Zurück
 Back mouse button	Maustaste zurück
@@ -313,6 +316,7 @@ Displays	Anzeige
 Do not disturb	Nicht stören
 Documents	Dokumente
 Documents folder	Ordner Dokumente
+Don't save	Nicht speichern
 Done.	Fertig.
 Downloading …	Wird geladen …
 Downloads	Downloads
@@ -443,6 +447,7 @@ Go there	Hinspringen
 Go to workspace {number}	Zu Arbeitsfläche {number}
 Goes there and starts nothing.	Wechselt nur dorthin.
 Graphics	Grafik
+H##letter on the button for headings	Ü
 Hidden files	Versteckte Dateien
 Hide	Verbergen
 Hide log ›	Protokoll ausblenden ›
@@ -459,6 +464,7 @@ How often	Wie oft
 How should your desktop look?	Wie soll dein Desktop aussehen?
 Hub	Hub
 Hub and panel	Hub und Leiste
+I##letter on the button for italic	K
 IN USE	BELEGT
 Icons and menus of open apps	Symbole und Menüs geöffneter Apps
 Idle	Warteschlange im Leerlauf
@@ -540,6 +546,7 @@ License	Lizenz
 Light	Hell
 Lisbon	Lissabon
 List	Liste
+Load again	Neu laden
 Loading accounts	Konten werden geladen
 Loading preview …	Vorschau wird geladen …
 Loading …	Lädt …
@@ -667,6 +674,7 @@ New device	Neues Gerät
 New folder	Neuer Ordner
 New list	Neue Liste
 New ones are added; only those are cleaned up later.	Neue kommen dazu; nur die werden später aufgeräumt.
+New text	Neuer Text
 New text file	Neue Textdatei
 New text file.txt	Neue Textdatei.txt
 New window	Neues Fenster
@@ -969,8 +977,11 @@ Sat	Sa
 Saturday	Samstag
 Save	Speichern
 Save a file	Datei speichern
+Save as	Speichern unter
 Save files	Dateien speichern
+Save the changes to “{name}”?	Änderungen an „{name}“ speichern?
 Saved as MP4 in ~/Videos/Bildschirmvideos	Gespeichert als MP4 in ~/Videos/Bildschirmvideos
+Saved as UTF-8, for the new characters.	Als UTF-8 gespeichert, wegen der neuen Zeichen.
 Saved connections	Gespeicherte Verbindungen
 Saving and checking the association …	Zuordnung wird gespeichert und geprüft …
 Saving in “{place}” is not allowed (read-only).	In „{place}“ darf nicht gespeichert werden (schreibgeschützt).
@@ -1190,6 +1201,7 @@ The drive is no longer there.	Das Laufwerk ist nicht mehr da.
 The drive is read-only.	Das Laufwerk ist schreibgeschützt.
 The drive no longer answers.	Das Laufwerk antwortet nicht mehr.
 The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
+The file is no longer in its place.	Die Datei ist nicht mehr an ihrem Platz.
 The file is too large for this drive.	Die Datei ist zu groß für dieses Laufwerk.
 The file opens by itself after the installation.	Nach der Installation öffnet die Datei von selbst.
 The file with your details cannot be written.	Die Datei mit deinen Angaben lässt sich nicht schreiben.
@@ -1199,6 +1211,7 @@ The first backup is running	Die erste Sicherung läuft
 The first one is taken with the next update or the next app.	Der erste entsteht mit dem nächsten Update oder dem nächsten Programm.
 The folder cannot be read ({error}).	Der Ordner lässt sich nicht lesen ({error}).
 The folder could not be created ({error}).	Der Ordner ließ sich nicht anlegen ({error}).
+The folder of this file is gone.	Den Ordner dieser Datei gibt es nicht mehr.
 The folder was deleted or moved.	Der Ordner wurde gelöscht oder verschoben.
 The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopiertes wird aufbewahrt.
 The includes in {file} have an error.	Die Einbindungen in {file} sind fehlerhaft.
@@ -1260,6 +1273,7 @@ There are no folders here. “New folder” creates one, or you choose this one.
 There is a backup already	Es gibt schon eine Sicherung
 There is no backup in this place	Hier ist keine Sicherung
 There is no backup yet	Es gibt noch keinen Stand
+There is no room left on the drive.	Auf dem Laufwerk ist kein Platz mehr.
 There is no room left.	Es ist kein Platz mehr frei.
 There is no space left on “{place}”.	Auf „{place}“ ist kein Platz mehr.
 There is no text to paste	Es gibt keinen Text zum Einfügen
@@ -1279,12 +1293,16 @@ This computer	Dieser Computer
 This device	Dieses Gerät
 This display	Dieser Bildschirm
 This file cannot be played	Diese Datei lässt sich nicht abspielen
+This file is not a text.	Diese Datei ist kein Text.
+This file is too large for the view.	Diese Datei ist zu groß für die Ansicht.
+This file is too large to show.	Diese Datei ist zu groß zum Anzeigen.
 This folder belongs to another user.	Dieser Ordner gehört einem anderen Benutzer.
 This folder belongs to another user. NIWOE does not ask for a password here: an app only gets what you give it.	Dieser Ordner gehört einem anderen Benutzer. NIWOE fragt hier nicht nach einem Passwort: Ein Programm bekommt nur, was du ihm gibst.
 This folder is empty	Dieser Ordner ist leer
 This is no address of a server.	Das ist keine Adresse eines Servers.
 This is no date and time that can be set.	Das ist kein Datum mit Uhrzeit, das sich einstellen lässt.
 This is no file that can be copied.	Das ist keine Datei, die sich kopieren lässt.
+This is not a file.	Das ist keine Datei.
 This is not an archive, or it is damaged.	Das ist kein Archiv, oder es ist beschädigt.
 This kind of archive cannot be opened.	Diese Art von Archiv lässt sich nicht öffnen.
 This list is still empty	Diese Liste ist noch leer
@@ -1364,6 +1382,7 @@ Vienna	Wien
 View	Ansehen
 View only: the package service is not installed, so nothing can be installed here.	Nur Anzeige: Der Paketdienst ist nicht installiert, hier wird nichts installiert.
 View##files	Ansicht
+View##the page, not its text	Ansicht
 Void has it too	Void hat es auch
 Void repositories	Void-Paketquellen
 Void stays the first choice: what the store has from Void is not offered twice.	Void bleibt die erste Wahl: Was der Store von Void hat, wird nicht doppelt angeboten.
@@ -1398,6 +1417,7 @@ With the refresh rate.	Mit der Bildwiederholrate.
 Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
 Without it the clock drifts over time.	Ohne Abgleich geht die Uhr mit der Zeit falsch.
+Without saving they are lost.	Ohne Speichern gehen sie verloren.
 Workspace above	Arbeitsfläche darüber
 Workspace below	Arbeitsfläche darunter
 Workspace on the other display	Fläche auf dem anderen Bildschirm
@@ -1412,6 +1432,8 @@ Wrong password. Please try again.	Falsches Passwort. Bitte noch einmal.
 XDG_RUNTIME_DIR is not set	XDG_RUNTIME_DIR ist nicht gesetzt
 Yesterday	Gestern
 Yesterday at {time}	Gestern um {time}
+You are not allowed to change this file.	Du darfst diese Datei nicht ändern.
+You are not allowed to open this file.	Du darfst diese Datei nicht öffnen.
 You can change this at any time: Settings, page “Desktop”.	Jederzeit änderbar: Einstellungen, Seite „Schreibtisch“.
 You can go back again once the task is finished.	Zurückkehren geht wieder, wenn der Vorgang fertig ist.
 You may	Du darfst
@@ -1525,6 +1547,7 @@ yes	ja
 “{name}” already exists in “{place}”.	„{name}“ gibt es in „{place}“ schon.
 “{name}” already exists.	„{name}“ gibt es schon.
 “{name}” cannot be shown	„{name}“ lässt sich nicht anzeigen
+“{name}” has changed	„{name}“ hat sich geändert
 “{name}” is locked	„{name}“ ist geschützt
 “{name}” is not a name for a file.	„{name}“ ist kein Name für eine Datei.
 “{name}” no longer exists	„{name}“ gibt es nicht mehr

@@ -7,6 +7,20 @@ use tiny_skia::PathBuilder;
 
 pub(super) fn files_artwork(symbol: Symbol, path: &mut PathBuilder) {
     match symbol {
+        // "Vorschau": long lines go on in the next row.
+        Symbol::LineWrap => {
+            path.move_to(4., 6.);
+            path.line_to(20., 6.);
+            path.move_to(4., 12.);
+            path.line_to(17., 12.);
+            path.cubic_to(21., 12., 21., 18., 17., 18.);
+            path.line_to(11., 18.);
+            path.move_to(14., 15.);
+            path.line_to(11., 18.);
+            path.line_to(14., 21.);
+            path.move_to(4., 18.);
+            path.line_to(7., 18.);
+        }
         Symbol::ChevronRight => {
             path.move_to(9., 6.);
             path.line_to(15., 12.);

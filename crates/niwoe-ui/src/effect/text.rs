@@ -345,7 +345,7 @@ fn paint_text_freetype(
 }
 
 /// Draw with `font` in physical pixels; false when it cannot.
-fn paint_with_face(
+pub fn paint_with_face(
     canvas: &mut PixmapMut<'_>,
     font: &mut FreeTypeFont,
     text: &str,

@@ -1,0 +1,32 @@
+[package]
+name = "niwoe-preview"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# "Vorschau": shows and edits texts and Markdown. pulldown-cmark (approved
+# 25.12.2026) reads Markdown; every other crate is one the workspace uses.
+[dependencies]
+libc = "0.2"
+niwoe-config = { path = "../niwoe-config" }
+niwoe-folder = { path = "../niwoe-folder" }
+niwoe-freetype = { path = "../niwoe-freetype" }
+niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-mime = { path = "../niwoe-mime" }
+niwoe-scene = { path = "../niwoe-scene" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
+niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-ui = { path = "../niwoe-ui" }
+pulldown-cmark = { version = "0.13", default-features = false }
+smithay-client-toolkit = "0.19"
+tiny-skia = { workspace = true }
+tokio = { version = "1", features = ["rt"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+xkbcommon = "0.8"
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }

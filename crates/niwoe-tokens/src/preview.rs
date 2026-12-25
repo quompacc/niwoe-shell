@@ -1,0 +1,157 @@
+//! "Vorschau" (`niwoe-preview`, approved draft "Vorschau – Entwurf",
+//! 25.12.2026): the page is the window, a bar lies over it while the
+//! pointer is there. Sizes in logical pixels; colours come from the
+//! palette and from [`crate::FileDialog`]'s fills.
+
+use crate::{Color, Hub, Palette, Radius, Spacing, Typography};
+
+const S: Spacing = Spacing::DEFAULT;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Preview {
+    pub width: i32,
+    pub height: i32,
+    pub min_width: i32,
+    pub min_height: i32,
+    /// The bar: distance from the edges, height, corners, room before the
+    /// name and after the last button.
+    pub bar_margin: i32,
+    pub bar: i32,
+    pub bar_radius: i32,
+    pub bar_start: i32,
+    pub bar_end: i32,
+    pub button: i32,
+    pub button_gap: i32,
+    pub button_radius: i32,
+    pub icon: u32,
+    pub small_icon: u32,
+    /// The line between two groups: its height, and the room it takes.
+    pub divider: i32,
+    pub divider_room: i32,
+    /// The least room of the name before the bar leaves something out.
+    pub name_room: i32,
+    pub label: f32,
+    pub small: f32,
+    /// The switch between view and text.
+    pub switch: i32,
+    pub switch_pad: i32,
+    pub switch_side: i32,
+    /// The search field.
+    pub field: i32,
+    pub field_height: i32,
+    pub field_pad: i32,
+    /// Room over and under the text, beside a page, beside a text.
+    pub top: i32,
+    pub bottom: i32,
+    pub page_side: i32,
+    pub text_side: i32,
+    /// A page gets no wider than reads well.
+    pub page_width: i32,
+    /// The column of the line numbers, and what lies behind them.
+    pub numbers: i32,
+    pub numbers_gap: i32,
+    pub number: f32,
+    pub code: f32,
+    pub code_line: i32,
+    /// The page: its text, headings by level, the height of a line for a
+    /// size of one, gaps between blocks and before a heading.
+    pub body: f32,
+    pub heads: [f32; 4],
+    pub leading: f32,
+    pub head_leading: f32,
+    pub gap: i32,
+    pub item_gap: i32,
+    pub head_gap: i32,
+    pub indent: i32,
+    pub dot: i32,
+    pub check: i32,
+    /// Boxes behind quotes and code, cells of a table.
+    pub box_pad: i32,
+    pub box_side: i32,
+    pub cell_pad: i32,
+    pub cell_side: i32,
+    /// The mark of where one is in the text.
+    pub thumb: i32,
+    pub thumb_least: i32,
+    /// The question before closing.
+    pub card: i32,
+    pub card_pad: i32,
+    pub card_button: i32,
+    /// How long a word at the lower edge stays, in milliseconds.
+    pub told: u64,
+    /// Rows that one step of the wheel goes.
+    pub wheel_rows: i32,
+    /// The pointer moves this far before a press becomes a drag; presses
+    /// this near in time (milliseconds) are a double click.
+    pub drag: f64,
+    pub double: u32,
+}
+
+impl Preview {
+    pub const DEFAULT: Preview = Preview {
+        width: 720,
+        height: 660,
+        min_width: 400,
+        min_height: 280,
+        bar_margin: 10,
+        bar: 44,
+        bar_radius: Radius::DEFAULT.lg,
+        bar_start: 14,
+        bar_end: 5,
+        button: 34,
+        button_gap: 2,
+        button_radius: Radius::DEFAULT.md,
+        icon: 18,
+        small_icon: 15,
+        divider: 18,
+        divider_room: 13,
+        name_room: 90,
+        label: 13.0,
+        small: 12.0,
+        switch: 28,
+        switch_pad: 3,
+        switch_side: S.md,
+        field: 210,
+        field_height: 32,
+        field_pad: 10,
+        top: 76,
+        bottom: 40,
+        page_side: 64,
+        text_side: 48,
+        page_width: 760,
+        numbers: 60,
+        numbers_gap: 18,
+        number: 11.0,
+        code: 13.0,
+        code_line: 23,
+        body: Typography::DEFAULT.body_size as f32 + 2.0,
+        heads: [30.0, 19.0, 17.0, 15.0],
+        leading: 1.55,
+        head_leading: 1.25,
+        gap: S.md,
+        item_gap: 6,
+        head_gap: 24,
+        indent: 22,
+        dot: 5,
+        check: 16,
+        box_pad: S.md,
+        box_side: S.lg,
+        cell_pad: 7,
+        cell_side: S.md,
+        thumb: 6,
+        thumb_least: 32,
+        card: 400,
+        card_pad: S.lg + S.xs,
+        card_button: 36,
+        told: 5000,
+        wheel_rows: 3,
+        drag: 4.0,
+        double: 400,
+    };
+
+    /// Behind selected text and found places.
+    pub fn mark(p: Palette) -> Color {
+        let alpha = Hub::DEFAULT.accent_alpha;
+        Color::rgba(p.accent.r, p.accent.g, p.accent.b, alpha)
+    }
+}
