@@ -29,6 +29,13 @@ gefundenen Fehler sind behoben, fast jeder mit einem Test:
   und in der Musik. Weiter doppelt sind `window.rs` und `wl.rs` der Programme:
   Wayland verlangt sie je Programm, gemeinsam wären sie nicht einfacher.
 
+Gebaut für 0.26.1. In der Test-VM gesehen: ein Server, der nicht mehr antwortet
+(Lesezeichen, Klick darauf, weggehen, schließen), präparierte SVG- und
+Tabellendateien, Umbenennen und Speichern mit Akzent, langer Name im
+Passwortdialog, frische Anmeldung mit zwei Bildschirmen. Nur durch Tests
+geprüft: Datensicherung, Verschieben zwischen Laufwerken, volle Platte. Offen:
+echtes NAS, USB-Stick mit FAT oder NTFS, Monitor an- und abstecken.
+
 ## Wünsche vom 25.12.2026: Displays, Dateimanager, Videos
 
 Reihenfolge des Nutzers: Displays, Bildschirmfoto, Dateimanager, dann Videos. Displays,
