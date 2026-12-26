@@ -134,7 +134,7 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     Vergrößern, Druckdialog über dem Fenster, Datei neu geschrieben und gelöscht,
     beschädigt, mit Passwort. **Nicht geprüft:** echter
     Drucker, echte Hardware.
-  - [x] 3. 3D (26.12.2026, noch nicht veröffentlicht): STL, OBJ und 3MF, gedreht mit
+  - [x] 3. 3D (26.12.2026, mit 0.24.0): STL, OBJ und 3MF, gedreht mit
     der Maus, eigener Zeichner ohne neue Bibliothek; `7zip` entpackt 3MF in der
     Abschottung. In der Test-VM gesehen: Doppelklick auf 3MF, STL mit einer Million
     Dreiecken und OBJ, Drehen, Mausrad, Verschieben mit der rechten Taste. Hell
