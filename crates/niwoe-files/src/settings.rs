@@ -43,6 +43,9 @@ pub struct Settings {
     pub order: Order,
     pub descending: bool,
     pub hidden: bool,
+    /// The small preview beside the files. Until 0.24.0 this was `details`
+    /// and off.
+    #[serde(rename = "preview")]
     pub details: bool,
     pub one_click: bool,
 }
@@ -55,7 +58,7 @@ impl Default for Settings {
             order: Order::Name,
             descending: false,
             hidden: false,
-            details: false,
+            details: true,
             one_click: false,
         }
     }
@@ -103,6 +106,9 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(Settings::read(&toml::to_string(&s).unwrap()), s);
+        // The old switch is no choice against the new preview.
+        assert!(Settings::read("details = false").details);
+        assert!(!Settings::read("preview = false").details);
         assert_eq!(Settings::read("tiles = 9").tiles, 2);
         assert_eq!(Settings::read("list = ["), Settings::default());
     }

@@ -107,11 +107,56 @@ fn pictures() {
     }
     std::fs::remove_file(sample).unwrap();
     solids();
+    offices();
     let mut a = app("Ein ziemlich langer Name.md", REGAL);
     a.resize(400.0, 280.0);
     a.show(false);
     a.moved(300.0, 200.0);
     draw("klein", &mut a);
+}
+
+/// A table and a text, and with `NIWOE_PREVIEW_OFFICE=<folder>` the files
+/// in there.
+fn offices() {
+    let mut a = crate::book::tests::app();
+    a.moved(300.0, 200.0);
+    a.key(Key::Down, Mods::default(), "");
+    draw("buch", &mut a);
+    a.open_sheet(1);
+    a.scrolled(false, 1000.0);
+    a.scrolled(true, 333.0);
+    a.press(300.0, 200.0, 0, Mods::default());
+    a.moved(500.0, 300.0);
+    draw("buch-lang", &mut a);
+    let mut all = Vec::new();
+    all.extend(crate::office::tests::word_on_disk());
+    if let Some(folder) = std::env::var_os("NIWOE_PREVIEW_OFFICE") {
+        all.extend(
+            std::fs::read_dir(folder)
+                .unwrap()
+                .flatten()
+                .map(|e| e.path()),
+        );
+    }
+    for path in all {
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let mut a = App::new(
+            Some(path.clone()),
+            crate::faces::Faces::load("Inter 11").unwrap(),
+        );
+        a.resize(820.0, 1000.0);
+        a.opened_office(crate::office::open(&path));
+        a.office = true;
+        for (address, _) in a.wanted() {
+            let own = a.wanted_picture(&address).unwrap();
+            a.pictured(address, crate::ui::own_picture(&own));
+        }
+        a.moved(300.0, 200.0);
+        draw(&format!("buero-{name}"), &mut a);
+        if let Some(small) = crate::still::drawn(&mut a, 512) {
+            assert!(small.width().max(small.height()) <= 514);
+        }
+    }
 }
 
 /// A ring, and with `NIWOE_PREVIEW_SOLIDS=<folder>` the files in there.

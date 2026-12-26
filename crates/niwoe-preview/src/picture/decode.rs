@@ -145,6 +145,31 @@ pub fn load(path: &Path) -> Option<Picture> {
     }
 }
 
+/// As [`load`], but only the first picture of one that moves, and only
+/// what a converter reads.
+pub fn still(path: &Path) -> Option<Picture> {
+    let mut head = Vec::with_capacity(64);
+    File::open(path)
+        .ok()?
+        .take(64)
+        .read_to_end(&mut head)
+        .ok()?;
+    match kind(&head)? {
+        Kind::Other(tool) => convert::still(path, tool),
+        _ => None,
+    }
+}
+
+/// The same of a picture in memory, no larger than `px`.
+pub fn small(bytes: &[u8], px: u32) -> Option<tiny_skia::Pixmap> {
+    let Kind::Image(format) = kind(bytes)? else {
+        return None;
+    };
+    let picture = raster(std::io::Cursor::new(bytes), format)?;
+    let own = &picture.frames.first()?.raster;
+    own.fitting(px)
+}
+
 /// A PNG, JPEG or WebP, turned as its camera noted.
 pub fn raster(file: impl BufRead + Seek, format: ImageFormat) -> Option<Picture> {
     let mut reader = ImageReader::new(file);

@@ -222,10 +222,19 @@ impl Setter<'_> {
 
     fn list(&mut self, first: Option<u64>, items: &[Item], x: f32, room: f32, dim: bool) {
         let mut indent = M.indent as f32;
-        let number = |i: usize| first.map(|f| format!("{}.", f.saturating_add(i as u64)));
-        if let Some(last) = number(items.len().saturating_sub(1)) {
-            let width = self.faces.width(Face::Body, &last, M.body);
-            indent = indent.max(width + M.item_gap as f32);
+        let number = |i: usize| match &items[i].label {
+            Some(label) => Some(label.clone()),
+            None => first.map(|f| format!("{}.", f.saturating_add(i as u64))),
+        };
+        let labelled = items.iter().any(|i| i.label.is_some());
+        // Counted ones only get wider; labels are of any width.
+        let from = match labelled {
+            true => 0,
+            false => items.len().saturating_sub(1),
+        };
+        for label in (from..items.len()).filter_map(number) {
+            let width = self.faces.width(Face::Body, &label, M.body);
+            indent = indent.max((width + M.item_gap as f32).min(room / 3.0));
         }
         for (i, item) in items.iter().enumerate() {
             if i > 0 {
@@ -240,7 +249,7 @@ impl Setter<'_> {
                 let area = Rect::new(x, middle(side).round(), side as f32, side as f32);
                 self.page.shapes.push(Shape::Check(area, done));
                 left = left.max(side as f32 + 10.0);
-            } else if first.is_none() {
+            } else if first.is_none() && item.label.is_none() {
                 let side = M.dot;
                 let area = Rect::new(x + 4.0, middle(side).round(), side as f32, side as f32);
                 self.page.shapes.push(Shape::Dot(area));

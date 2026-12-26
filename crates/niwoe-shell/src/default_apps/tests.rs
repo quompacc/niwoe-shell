@@ -110,13 +110,17 @@ fn the_session_presets_cover_every_category_but_archives() {
     }
     // Nothing but the page's types: a reset clears what the file sets.
     let known: Vec<&str> = snapshot::all_types().map(|(_, m)| m).collect();
-    // But for 3D bodies, too few to have a page: the file manager's "Open
-    // with" chooses their program.
+    // But for 3D bodies, Word and Excel, which have none: the file manager's
+    // "Open with" chooses their program.
+    let own = ["model/", "application/vnd."];
     for line in text
         .lines()
-        .filter(|l| l.contains('=') && !l.starts_with('#') && !l.starts_with("model/"))
+        .filter(|l| l.contains('=') && !l.starts_with('#'))
     {
         let mime = line.split('=').next().unwrap();
+        if own.iter().any(|o| mime.starts_with(o)) {
+            continue;
+        }
         assert!(known.contains(&mime), "{mime} is on no page");
     }
 }

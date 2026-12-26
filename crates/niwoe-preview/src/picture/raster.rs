@@ -45,6 +45,17 @@ impl Raster {
         Raster { w, h, data, opaque }
     }
 
+    /// For tiny-skia, its longer side at most `px`.
+    pub fn fitting(&self, px: u32) -> Option<tiny_skia::Pixmap> {
+        let small = self.clone().within(px.max(1));
+        let size = tiny_skia::IntSize::from_wh(small.w, small.h)?;
+        let mut data = small.data;
+        for px in data.as_chunks_mut::<4>().0 {
+            px.swap(0, 2);
+        }
+        tiny_skia::Pixmap::from_vec(data, size)
+    }
+
     fn within(self, side: u32) -> Raster {
         let long = self.w.max(self.h);
         if long <= side {

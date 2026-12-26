@@ -10,8 +10,12 @@ Orte und Vorschau liegen in `crates/niwoe-folder`. Entwurf vom Nutzer angenommen
 - Keine Titelleiste, keine Menüleiste. In Ruhe sind nur Seitenleiste, Pfad und
   Dateien zu sehen. Zurück, Vor, Suche, Menü und Schließen erscheinen, sobald der
   Zeiger im Fenster ist. Am freien Platz oben und links lässt es sich ziehen.
-- Menü: Kacheln oder Liste, Kachelgröße, Sortierung, versteckte Dateien, Details
+- Menü: Kacheln oder Liste, Kachelgröße, Sortierung, versteckte Dateien, Vorschau
   daneben, Öffnen mit einem Klick, neues Fenster.
+- Rechts steht eine kleine Vorschau: Ein Klick zeigt die Datei dort (Bild, erste
+  Seite, 3D-Modell, Filmbild oder Textanfang), darunter Art, Größe und Datum. Ein
+  Doppelklick öffnet sie. In einem schmalen Fenster entfällt die Spalte. Was kein
+  einfaches Bild ist, zeichnet `niwoe-preview --picture` ([vorschau.md](vorschau.md)).
 - Lostippen sucht im offenen Ordner und darunter, `Esc` beendet die Suche.
 - Ziehen auf freiem Grund wählt mit einem Rahmen aus, mittlere Taste öffnet einen
   Ordner in einem neuen Fenster.

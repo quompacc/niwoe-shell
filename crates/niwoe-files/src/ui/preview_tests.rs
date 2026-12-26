@@ -48,7 +48,41 @@ fn photo(i: u8) -> Preview {
     }
 }
 
+/// A white page with lines on it.
+fn paper() -> Preview {
+    let mut image = tiny_skia::Pixmap::new(484, 684).unwrap();
+    for (n, px) in image
+        .data_mut()
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .enumerate()
+    {
+        let (x, y) = (n % 484, n / 484);
+        let line = (60..420).contains(&x) && (60..620).contains(&y) && y % 22 < 5;
+        let v = if line { 90 } else { 255 };
+        px.copy_from_slice(&[v, v, v, 255]);
+    }
+    Preview::Image {
+        image: Arc::new(image),
+        width: 0,
+        height: 0,
+    }
+}
+
 fn with_photos(app: &mut App) {
+    let sheets = app.browser.entries.iter();
+    let sheets: Vec<_> = sheets
+        .filter(|e| e.name.ends_with(".pdf"))
+        .cloned()
+        .collect();
+    for e in sheets {
+        let scale = niwoe_ui::scale::current();
+        let own = key(&app.browser.dir, &e);
+        for px in [app.tile_px(scale), app.details_px(scale)] {
+            app.previews.arrived(own, px, paper());
+        }
+    }
     let scale = niwoe_ui::scale::current();
     let dir = app.browser.dir.clone();
     for (i, name) in ["Abendlicht.jpg", "Bergsee am Morgen.jpg", "Küste.png"]
@@ -124,7 +158,7 @@ fn preview(theme: &str, first: usize) {
     let m = Files::DEFAULT;
     let mut scratch = Scratch::default();
     type Setup = fn(&mut App);
-    let pages: [(&str, Setup); 19] = [
+    let pages: [(&str, Setup); 20] = [
         ("ruhe", |_| {}),
         ("ordner", folders),
         ("ordnerliste", |a| {
@@ -150,6 +184,15 @@ fn preview(theme: &str, first: usize) {
             a.settings.details = true;
             a.arrange();
             a.browser.click(2, false, false);
+        }),
+        ("seite", |a| {
+            a.settings.details = true;
+            a.arrange();
+            let vis = (0..a.browser.visible.len()).find(|v| {
+                let e = a.browser.entry(*v);
+                e.is_some_and(|e| e.name.ends_with(".pdf"))
+            });
+            a.browser.click(vis.unwrap(), false, false);
         }),
         ("suche", |a| {
             a.start_search("kü");

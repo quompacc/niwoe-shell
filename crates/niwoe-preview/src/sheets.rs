@@ -284,6 +284,8 @@ impl App {
             ..Sheets::default()
         });
         self.model = None;
+        self.paper = None;
+        self.book = None;
         self.stamp = opened.stamp;
         self.kind = Kind::Pdf;
         self.shown = true;

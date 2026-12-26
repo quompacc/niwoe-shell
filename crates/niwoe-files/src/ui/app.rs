@@ -267,7 +267,7 @@ impl App {
     }
 
     pub fn details_px(&self, scale: Scale) -> u32 {
-        scale.len(M.details as u32)
+        scale.len(M.details_picture.max(M.details) as u32)
     }
 
     /// The previews the next picture lacks.

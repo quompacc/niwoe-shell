@@ -49,7 +49,7 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, f: &mut Fram
     head(out, app, p);
     super::render_files::files(out, app, f);
     if app.layout.details.w > 0.0 {
-        super::render_files::details(out, app, p);
+        super::render_details::details(out, app, p);
     }
     if let Some(open) = &app.menu {
         menu(out, app, open, f.style);

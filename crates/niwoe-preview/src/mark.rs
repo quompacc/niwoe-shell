@@ -18,6 +18,14 @@ pub struct Run {
     pub link: Option<usize>,
 }
 
+impl Run {
+    /// Whether both look the same, whatever they say.
+    pub fn same(&self, other: &Run) -> bool {
+        let look = |r: &Run| (r.strong, r.slanted, r.struck, r.code, r.link);
+        look(self) == look(other)
+    }
+}
+
 pub type Runs = Vec<Run>;
 
 #[derive(Debug, PartialEq)]
@@ -39,6 +47,8 @@ pub enum Block {
 pub struct Item {
     /// A box to tick: done or not.
     pub done: Option<bool>,
+    /// Its number as an office document writes it: "2.1", "b)".
+    pub label: Option<String>,
     pub blocks: Vec<Block>,
 }
 
@@ -118,12 +128,7 @@ impl Builder {
             link: self.look.link,
         };
         match self.runs.last_mut() {
-            Some(last)
-                if Run {
-                    text: String::new(),
-                    ..last.clone()
-                } == look =>
-            {
+            Some(last) if last.same(&look) => {
                 last.text.push_str(text);
             }
             _ => self.runs.push(Run {
@@ -162,7 +167,11 @@ impl Builder {
             Open::Quote => self.put(Block::Quote(blocks)),
             Open::List(first, items) => self.put(Block::List(first, items)),
             Open::Item(done) => {
-                let item = Item { done, blocks };
+                let item = Item {
+                    done,
+                    blocks,
+                    ..Item::default()
+                };
                 match self.open.last_mut() {
                     Some((Open::List(_, items), _)) => items.push(item),
                     _ => item.blocks.into_iter().for_each(|b| self.put(b)),

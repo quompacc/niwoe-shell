@@ -104,7 +104,7 @@ impl Menu {
         };
         for (choice, text) in [
             (Choice::Hidden, t!("Hidden files")),
-            (Choice::Details, t!("Details beside the files")),
+            (Choice::Details, t!("Preview beside the files")),
             (Choice::OneClick, t!("Open with one click")),
         ] {
             parts.push(Part::Switch(choice, text, row(&mut y)));

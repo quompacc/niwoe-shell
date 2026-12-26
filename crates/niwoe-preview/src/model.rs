@@ -22,7 +22,7 @@ const MOST_DOTS: u32 = 20_000_000;
 const QUICK: Duration = Duration::from_millis(22);
 const COARSEST: u32 = 3;
 
-const START: View = View {
+pub const START: View = View {
     turn: M.solid_turn,
     tilt: M.solid_tilt,
     zoom: 1.0,
@@ -126,6 +126,8 @@ impl App {
             (seen.size, seen.shown) = ((0, 0), true);
         }
         self.sheets = None;
+        self.paper = None;
+        self.book = None;
         self.stamp = opened.stamp;
         self.kind = Kind::Solid;
         self.shown = false;
@@ -136,7 +138,15 @@ impl App {
 
     /// It is a text, and not something one only looks at.
     pub fn writable(&self) -> bool {
-        self.sheets.is_none() && self.model.is_none()
+        self.sheets.is_none() && self.model.is_none() && self.paper.is_none() && self.book.is_none()
+    }
+
+    /// Nothing of what was shown is there any more.
+    pub fn forget(&mut self) {
+        self.sheets = None;
+        self.model = None;
+        self.paper = None;
+        self.book = None;
     }
 
     /// Radius of the body in the window, in logical pixels.

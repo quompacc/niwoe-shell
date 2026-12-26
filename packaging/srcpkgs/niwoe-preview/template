@@ -1,7 +1,8 @@
 # Template file for 'niwoe-preview'
 #
-# "Vorschau" (crates/niwoe-preview): shows PDF files, shows and
-# edits texts and Markdown.
+# "Vorschau" (crates/niwoe-preview): shows pictures, PDF, Word
+# and Excel files and 3D models, shows and edits
+# texts and Markdown.
 # Same source and version as niwoe-shell; built by packaging/build.sh like
 # the other templates.
 pkgname=niwoe-preview
@@ -12,14 +13,14 @@ make_build_args="-p niwoe-preview"
 hostmakedepends="pkg-config"
 makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
 # The fixed-width face for source code; xdg-utils opens links; poppler's
-# tools read PDF files, 7zip unpacks 3MF, each in a sandbox of bubblewrap
+# tools read PDF files, 7zip unpacks 3MF, Word and Excel, each in a sandbox of bubblewrap
 # (docs/vorschau.md). So do ffmpeg with GIF, BMP, TIFF and JPEG XL and
 # heif-dec with HEIC and AVIF (docs/bildvorschau.md).
 depends="7zip bubblewrap dejavu-fonts-ttf desktop-file-utils ffmpeg6
  libheif-tools poppler-utils xdg-utils"
 # The image viewer was a package of its own until 0.24.0.
 replaces="niwoe-viewer>=0"
-short_desc="NIWOE preview: pictures, PDF files, 3D models, texts and Markdown"
+short_desc="NIWOE preview: pictures, PDF, Word, Excel, 3D, texts and Markdown"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"
 homepage="https://github.com/quompacc/niwoe-shell"

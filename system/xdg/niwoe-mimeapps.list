@@ -8,6 +8,7 @@
 # Placeholders until decided (docs/STAND.md, file dialog plan section 4):
 # Firefox for mailto (no mail program in the package selection). Archives
 # stay empty: the page offers the store.
+# Word and Excel: LibreOffice where it is installed, else the preview.
 [Default Applications]
 x-scheme-handler/http=firefox.desktop;
 x-scheme-handler/https=firefox.desktop;
@@ -104,3 +105,13 @@ application/pdf=org.niwoe.Preview.desktop;org.gnome.Papers.desktop;
 model/stl=org.niwoe.Preview.desktop;
 model/obj=org.niwoe.Preview.desktop;
 model/3mf=org.niwoe.Preview.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=libreoffice-writer.desktop;org.niwoe.Preview.desktop;
+application/vnd.ms-word.document.macroEnabled.12=libreoffice-writer.desktop;org.niwoe.Preview.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.template=libreoffice-writer.desktop;org.niwoe.Preview.desktop;
+application/vnd.oasis.opendocument.text=libreoffice-writer.desktop;org.niwoe.Preview.desktop;
+application/vnd.oasis.opendocument.text-template=libreoffice-writer.desktop;org.niwoe.Preview.desktop;
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=libreoffice-calc.desktop;org.niwoe.Preview.desktop;
+application/vnd.ms-excel.sheet.macroEnabled.12=libreoffice-calc.desktop;org.niwoe.Preview.desktop;
+application/vnd.openxmlformats-officedocument.spreadsheetml.template=libreoffice-calc.desktop;org.niwoe.Preview.desktop;
+application/vnd.oasis.opendocument.spreadsheet=libreoffice-calc.desktop;org.niwoe.Preview.desktop;
+application/vnd.oasis.opendocument.spreadsheet-template=libreoffice-calc.desktop;org.niwoe.Preview.desktop;

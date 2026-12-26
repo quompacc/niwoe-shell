@@ -3,6 +3,7 @@
 
 mod clip;
 mod keyboard;
+mod open;
 mod pick;
 mod print;
 mod watch;
@@ -11,10 +12,8 @@ mod wl;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
-use niwoe_folder::preview::{self, Preview};
 use niwoe_i18n::t;
 use niwoe_scene::{keys, Style};
 use niwoe_sys::activation::TOKEN;
@@ -27,13 +26,17 @@ use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::
 use crate::app::{Action, App, Picture, M};
 use crate::faces::Faces;
 use crate::file::{self, Loaded, Saved};
+use crate::libre;
 use crate::model::Shown;
+use crate::office;
 use crate::pdf::{self, Opened, Text};
 use crate::point::Shape;
 use crate::sheets::Wanted;
 use crate::solid;
 use clip::Clipboard;
 use keyboard::Keyboard;
+use open::{load, opener};
+pub use open::{own_picture, picture, PICTURE_PX};
 use watch::Watch;
 use window::Window;
 use wl::Wl;
@@ -41,8 +44,6 @@ use wl::Wl;
 pub const APP_ID: &str = "org.niwoe.Preview";
 /// How often the text moves on while it is selected past the edge.
 const PULL: Duration = Duration::from_millis(40);
-/// The longer side pictures of a page are read at.
-const PICTURE_PX: u32 = 1536;
 /// The window waits this long for the size of a PDF's first page.
 const FIRST: Duration = Duration::from_millis(250);
 
@@ -57,6 +58,8 @@ enum Got {
     /// It is a 3D body.
     Solid(Result<solid::Opened, String>),
     Viewed(Shown),
+    /// It is a text or a table of an office program.
+    Office(Result<office::Opened, String>),
     /// Printing was asked for; why it did not work.
     Printed(Result<(), String>),
     Saved(Result<Saved, String>),
@@ -130,11 +133,14 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
     let faces = Faces::load(&font).ok_or("no font")?;
     let (wl, mut queue) = Wl::connect()?;
     let conn = wl.conn.clone();
+    let office = path.as_deref().is_some_and(office::is);
+    let mut app = App::new(path, faces);
+    app.office = office && libre::is_there();
     let mut ui = Ui {
         running: true,
         window: Window::open(&wl, (style, percent)),
         wl,
-        app: App::new(path, faces),
+        app,
         keyboard: Keyboard::default(),
         clipboard: Clipboard::default(),
         got,
@@ -160,53 +166,6 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
             .map_err(|e| format!("event loop: {e}"))?;
     }
     Ok(())
-}
-
-/// For a PDF the size of the first page comes ahead.
-fn load(path: PathBuf, got: Sender<Got>) -> Option<Receiver<(f32, f32)>> {
-    if solid::is(&path) {
-        in_thread("load", move || {
-            drop(got.send(Got::Solid(solid::open(&path))))
-        });
-        return None;
-    }
-    if !pdf::is(&path) {
-        in_thread("load", move || {
-            drop(got.send(Got::Loaded(file::load(&path))))
-        });
-        return None;
-    }
-    let (first, size) = std::sync::mpsc::channel();
-    in_thread("load", move || {
-        if let Some(size) = pdf::first(&path) {
-            let _ = first.send(size);
-        }
-        drop(got.send(Got::Opened(pdf::open(&path))))
-    });
-    Some(size)
-}
-
-/// A picture of the page, from this machine only.
-fn picture(path: Option<&Path>) -> Picture {
-    let Some((path, meta)) = path.and_then(|p| Some((p, std::fs::metadata(p).ok()?))) else {
-        return Picture::Missing;
-    };
-    let name = path.to_string_lossy().to_ascii_lowercase();
-    let mime = match name.rsplit('.').next() {
-        Some("png") => "image/png",
-        Some("jpg" | "jpeg") => "image/jpeg",
-        Some("webp") => "image/webp",
-        Some("svg") => "image/svg+xml",
-        _ => return Picture::Missing,
-    };
-    match preview::make(path, mime, 0, meta.len(), PICTURE_PX) {
-        Preview::Image {
-            image,
-            width,
-            height,
-        } if width > 0 && height > 0 => Picture::There(image, width as f32, height as f32),
-        _ => Picture::Missing,
-    }
 }
 
 impl Ui {
@@ -237,6 +196,10 @@ impl Ui {
             }
             Got::Solid(opened) => {
                 self.app.opened_solid(opened);
+                Action::Redraw
+            }
+            Got::Office(opened) => {
+                self.app.opened_office(opened);
                 Action::Redraw
             }
             Got::Viewed(shown) => match self.app.viewed(shown) {
@@ -308,8 +271,12 @@ impl Ui {
         self.window.draw(&self.wl, &mut self.app);
         for (address, path) in self.app.wanted() {
             let got = self.got.clone();
+            let own = self.app.wanted_picture(&address);
             in_thread("picture", move || {
-                let picture = picture(path.as_deref());
+                let picture = match own {
+                    Some(own) => own_picture(&own),
+                    None => picture(path.as_deref()),
+                };
                 let _ = got.send(Got::Pictured(address, picture));
             });
         }
@@ -402,6 +369,13 @@ impl Ui {
                     print::file(path, self.app.name.clone(), move |done| {
                         let _ = got.send(Got::Printed(done));
                     });
+                }
+            }
+            Action::Office => {
+                let path = self.app.path.clone().unwrap_or_default();
+                match libre::command(&path) {
+                    Some(command) => self.launch(command),
+                    None => in_thread("store", libre::store),
                 }
             }
             Action::Follow(address) => {
@@ -576,24 +550,4 @@ impl Ui {
         let action = self.app.key(key, self.keyboard.mods(), text);
         self.apply(action, None);
     }
-}
-
-/// How a file that a page links to is opened: texts here, everything else
-/// is shown in its folder. Nothing is started by a click in a text.
-fn opener(path: &Path) -> Option<Command> {
-    let meta = std::fs::metadata(path).ok()?;
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let text = meta.is_file() && (pdf::is(path) || solid::is(path) || file::load(path).is_ok());
-    if text && !name.ends_with(".desktop") {
-        let own = std::env::current_exe().unwrap_or_else(|_| "niwoe-preview".into());
-        let mut command = Command::new(own);
-        command.arg("--").arg(path);
-        return Some(command);
-    }
-    let mut command = Command::new("niwoe-files");
-    if !meta.is_dir() {
-        command.arg("--select");
-    }
-    command.arg(path);
-    Some(command)
 }

@@ -6,6 +6,7 @@
 
 mod app;
 mod bar;
+mod book;
 mod card;
 mod cells;
 mod edit;
@@ -14,10 +15,13 @@ mod file;
 mod find;
 mod keep;
 mod keys;
+mod libre;
 mod mark;
 mod marks;
 mod model;
+mod office;
 mod page;
+mod paper;
 mod pdf;
 mod picture;
 mod point;
@@ -25,6 +29,7 @@ mod point;
 mod preview_tests;
 mod raster;
 mod render;
+mod render_book;
 mod render_page;
 mod render_sheets;
 mod sandbox;
@@ -33,6 +38,7 @@ mod sheets;
 mod solid;
 mod solid_text;
 mod solid_zip;
+mod still;
 mod syntax;
 mod table;
 mod ui;
@@ -48,6 +54,9 @@ fn main() {
     niwoe_sys::panic_log::install("niwoe-preview", "preview-panic.log");
     let here = std::env::current_dir().unwrap_or_else(|_| "/".into());
     let mut args = std::env::args_os().skip(1).peekable();
+    if args.next_if(|a| a == "--picture").is_some() {
+        std::process::exit(i32::from(!still::run(args)));
+    }
     let newest = args.next_if(|a| a == "--pictures").is_some();
     args.next_if(|a| a == "--");
     let all: Vec<PathBuf> = args.map(|a| start(&a, &here)).collect();

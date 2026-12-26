@@ -15,8 +15,9 @@ hostmakedepends="pkg-config"
 makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
 # xdg-desktop-portal is the frontend that calls it; shared-mime-info gives
 # the file types; the GTK backend is the fallback named in the session's
-# portals.conf.
-depends="dbus xdg-desktop-portal xdg-desktop-portal-gtk shared-mime-info"
+# portals.conf. niwoe-preview draws the small previews.
+depends="dbus xdg-desktop-portal xdg-desktop-portal-gtk niwoe-preview
+ shared-mime-info"
 short_desc="NIWOE portal backend: file dialogs and open-with for xdg-desktop-portal"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"

@@ -69,6 +69,10 @@ pub struct Files {
     /// The facts of a file beside the files, and what the files keep.
     pub details: i32,
     pub details_picture: i32,
+    /// The least height of its picture, and the room kept for what stands
+    /// below.
+    pub details_least: i32,
+    pub details_facts: i32,
     pub files_min: i32,
     /// The menu: its width, rows, the segments of a choice.
     pub menu: i32,
@@ -114,7 +118,7 @@ pub struct Files {
 
 impl Files {
     pub const DEFAULT: Files = Files {
-        width: 1200,
+        width: 1320,
         height: 760,
         min_width: 580,
         min_height: 462,
@@ -157,8 +161,10 @@ impl Files {
         date: 130,
         size: 90,
         name_min: 180,
-        details: 240,
-        details_picture: 160,
+        details: 280,
+        details_picture: 380,
+        details_least: 160,
+        details_facts: 190,
         files_min: 320,
         menu: 280,
         menu_pad: S.xs,
@@ -209,10 +215,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn five_tiles_fit_the_draft_and_the_smallest_window_holds_its_files() {
+    fn four_tiles_fit_beside_the_preview_and_the_smallest_window_holds_its_files() {
         let f = Files::DEFAULT;
         let room = f.width - f.side - 2 * f.pad;
-        assert_eq!((room + f.tile_gap) / (f.tiles[1] + f.tile_gap), 5);
+        let tiles = |room: i32| (room + f.tile_gap) / (f.tiles[1] + f.tile_gap);
+        assert_eq!(tiles(room), 6);
+        assert_eq!(tiles(room - f.pad - f.details), 4);
         let least = f.min_width - f.side - 2 * f.pad;
         assert!(least >= f.tiles[2] && least >= f.name_min + f.size);
         assert!(f.menu + f.pad < f.min_width);

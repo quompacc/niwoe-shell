@@ -297,7 +297,6 @@ Description	Beschreibung
 Design	Design
 Desktop folder	Ordner Schreibtisch
 Desktop##page	Schreibtisch
-Details beside the files	Details daneben
 Developer	Entwickler
 Development	Entwicklung
 Device	Gerät
@@ -369,6 +368,7 @@ Extract to	Entpacken nach
 Extract to …	Entpacken nach …
 Extracting	Wird entpackt
 F2	F2
+FALSE	FALSCH
 FILES · {count}	DATEIEN · {count}
 FOLDERS	ORDNER
 FREE	FREI
@@ -437,6 +437,7 @@ Fullscreen inside the window	Vollbild im Fenster
 Game controllers and input devices	Gamecontroller und Eingabegeräte
 Games	Spiele
 German	Deutsch
+Get LibreOffice	LibreOffice holen
 Get files back	Dateien zurückholen
 Give shortcuts to the app or take them back	Tastenkürzel für das Programm freigeben oder zurückholen
 Go back	Zurückkehren
@@ -787,6 +788,7 @@ Only in “{name}”	Nur in „{name}“
 Only installed apps are updated.	Aktualisiert werden nur Programme, die installiert sind.
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
 Only switch	Nur wechseln
+Only the beginning is shown.	Nur der Anfang wird gezeigt.
 Only visible windows of this workspace	Nur sichtbare Fenster dieser Arbeitsfläche
 Only while the place of the backup can be reached	Geht nur, solange das Ziel der Sicherung erreichbar ist
 Open	Öffnen
@@ -796,6 +798,7 @@ Open browser	Browser öffnen
 Open file manager	Dateimanager öffnen
 Open files	Dateien öffnen
 Open here	Hier öffnen
+Open in LibreOffice	In LibreOffice öffnen
 Open in new window	In neuem Fenster öffnen
 Open in terminal	Im Terminal öffnen
 Open it there as smb://nas/folder and have the password kept. Then it is listed here.	Dort als smb://nas/ordner öffnen und das Passwort nie vergessen lassen. Dann steht es hier.
@@ -852,6 +855,7 @@ Pause	Pause
 Performance	Leistung
 Personal	Persönlich
 Phone	Telefon
+Picture	Bild
 Pictures	Bilder
 Pictures folder	Ordner Bilder
 Pin to panel	An Panel anheften
@@ -880,6 +884,7 @@ Power profile	Energieprofil
 Prague	Prag
 Preparing the backup	Die Sicherung wird vorbereitet
 Preparing …	Wird vorbereitet …
+Preview beside the files	Vorschau daneben
 Preview unavailable	Vorschau nicht verfügbar
 Preview – no sign-in	Vorschau – keine Anmeldung
 Preview: nobody is signed in here.	Vorschau: Hier wird niemand angemeldet.
@@ -1147,6 +1152,7 @@ System	System
 System bus: {error}	Systembus: {error}
 System status	Systemstatus
 System##language	System
+TRUE	WAHR
 Tab: next window	Tab: nächstes Fenster
 Take a screenshot	Bildschirmfoto aufnehmen
 Take a screenshot or recording	Bildschirmfoto oder -video aufnehmen
@@ -1301,6 +1307,7 @@ This device	Dieses Gerät
 This display	Dieser Bildschirm
 This file cannot be played	Diese Datei lässt sich nicht abspielen
 This file could not be unpacked.	Diese Datei ließ sich nicht entpacken.
+This file is damaged or protected with a password.	Diese Datei ist beschädigt oder mit einem Passwort geschützt.
 This file is not a text.	Diese Datei ist kein Text.
 This file is too large for the view.	Diese Datei ist zu groß für die Ansicht.
 This file is too large to show.	Diese Datei ist zu groß zum Anzeigen.

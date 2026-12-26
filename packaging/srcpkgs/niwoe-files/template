@@ -14,9 +14,9 @@ makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
 # 7zip packs and unpacks (tar and gzip are in every Void). gvfs opens shares
 # and phones, avahi and udisks2 say what is there. usbmuxd is what an iPhone
 # talks to: its udev rule starts it with the plug and ends it after the last.
-# libheif-tools makes previews of an iPhone's photos.
+# niwoe-preview draws the small previews of what is no plain picture.
 depends="desktop-file-utils shared-mime-info xdg-utils 7zip avahi gnome-keyring
- gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb libheif-tools udisks2 usbmuxd"
+ gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb niwoe-preview udisks2 usbmuxd"
 short_desc="NIWOE file manager"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"

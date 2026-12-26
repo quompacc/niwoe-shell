@@ -12,12 +12,14 @@ use niwoe_ui::Scale;
 use tiny_skia::Pixmap;
 
 use crate::bar;
+use crate::book::Book;
 use crate::card::Card;
 use crate::edit::{Editor, Pos};
 use crate::faces::{Face, Faces};
 use crate::file::{Format, Stamp};
 use crate::mark;
 use crate::model::Model;
+use crate::office::Paper;
 use crate::page::{self, Page};
 use crate::search::Search;
 use crate::sheets::Sheets;
@@ -50,6 +52,8 @@ pub enum Action {
     Follow(String),
     File(PathBuf),
     Print,
+    /// Open the file with LibreOffice, or get it from the store.
+    Office,
 }
 
 #[derive(Debug, PartialEq)]
@@ -67,6 +71,7 @@ pub enum Kind {
     Markdown,
     Pdf,
     Solid,
+    Office,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -80,6 +85,8 @@ pub enum Drag {
     /// Turning and moving a body, from the last place on.
     Turn(f64, f64),
     Shift(f64, f64),
+    /// Choosing cells of a table.
+    Cells,
     /// Where the thumb was taken.
     Thumb(f32),
     /// The bar was pressed: from here on the window moves.
@@ -126,6 +133,11 @@ pub struct App {
     pub sheets: Option<Sheets>,
     /// A body, turned with the pointer; no text either.
     pub model: Option<Model>,
+    /// A text or a table of an office program, only to look at.
+    pub paper: Option<Paper>,
+    pub book: Option<Book>,
+    /// LibreOffice is there to change it.
+    pub office: bool,
 
     pub inside: bool,
     pub pointer: (f64, f64),
@@ -185,6 +197,9 @@ impl App {
             pictures: HashMap::new(),
             sheets: None,
             model: None,
+            paper: None,
+            book: None,
+            office: false,
             inside: false,
             pointer: (0.0, 0.0),
             hover: None,
@@ -226,7 +241,7 @@ impl App {
 
     pub fn lang(&self) -> Option<Lang> {
         match self.kind {
-            Kind::Plain | Kind::Pdf | Kind::Solid => None,
+            Kind::Plain | Kind::Pdf | Kind::Solid | Kind::Office => None,
             Kind::Source(lang) => Some(lang),
             Kind::Markdown => Some(Lang::Markdown),
         }
@@ -308,6 +323,9 @@ impl App {
         if self.model.is_some() {
             return 0.0;
         }
+        if self.book.is_some() {
+            return self.height + self.book_reach().1;
+        }
         let room = (M.top + M.bottom) as f32;
         if let Some(sheets) = &self.sheets {
             return sheets.height;
@@ -324,7 +342,9 @@ impl App {
     }
 
     pub fn down(&self) -> f32 {
-        if let Some(sheets) = &self.sheets {
+        if let Some(sheet) = self.book.as_ref().and_then(Book::sheet) {
+            sheet.scroll.1
+        } else if let Some(sheets) = &self.sheets {
             sheets.scroll.1
         } else if self.shown {
             self.page_scroll
@@ -335,7 +355,9 @@ impl App {
 
     pub fn scroll_to(&mut self, y: f32) -> bool {
         let to = y.clamp(0.0, self.depth()).round();
-        let now = if let Some(sheets) = &mut self.sheets {
+        let now = if let Some(sheet) = self.book.as_mut().and_then(Book::sheet_mut) {
+            &mut sheet.scroll.1
+        } else if let Some(sheets) = &mut self.sheets {
             &mut sheets.scroll.1
         } else if self.shown {
             &mut self.page_scroll
@@ -380,6 +402,9 @@ impl App {
             return;
         }
         let _scale = self.scaled();
+        if self.book.is_some() {
+            return self.lay_book();
+        }
         if self.sheets.is_some() {
             self.lay_sheets();
             self.scroll_to(self.down());
@@ -417,17 +442,28 @@ impl App {
     }
 
     fn set_page(&mut self) {
-        let doc = mark::read(&self.editor.text());
         let room = self.page_room();
         let App {
-            faces, pictures, ..
+            faces,
+            pictures,
+            paper,
+            editor,
+            ..
         } = self;
+        let read;
+        let doc = match paper {
+            Some(paper) => &paper.text,
+            None => {
+                read = mark::read(&editor.text());
+                &read
+            }
+        };
         let size = |address: &str| match pictures.get(address) {
             Some(Picture::There(_, w, h)) => Some((*w, *h)),
             Some(Picture::Missing) => Some((0.0, 0.0)),
             _ => None,
         };
-        let page = page::set(&doc, room, faces, &size);
+        let page = page::set(doc, room, faces, &size);
         for address in &page.pictures {
             if pictures.len() < PICTURES && !pictures.contains_key(address) {
                 pictures.insert(address.clone(), Picture::Wanted);

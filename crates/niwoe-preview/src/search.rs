@@ -4,6 +4,7 @@
 use niwoe_scene::field::Field;
 
 use crate::app::{Action, App, M};
+use crate::book::Book;
 use crate::edit::Pos;
 use crate::find;
 
@@ -43,6 +44,8 @@ impl App {
             return Action::None;
         }
         let picked = match &mut self.sheets {
+            // Cells side by side are no word to look for.
+            None if self.book.is_some() => String::new(),
             Some(sheets) => {
                 sheets.offered = false;
                 self.picked_text().replace('\n', " ")
@@ -63,6 +66,13 @@ impl App {
     /// Collect the places again.
     pub fn look_up(&mut self) {
         let page = self.on_page();
+        let Some(search) = &self.search else {
+            return;
+        };
+        let cells = match self.book.is_some() {
+            true => self.book_places(&search.field.text),
+            false => Vec::new(),
+        };
         let Some(search) = &mut self.search else {
             return;
         };
@@ -75,6 +85,7 @@ impl App {
         };
         search.found = match &self.sheets {
             Some(sheets) => find::all(&sheets.plain, needle),
+            None if self.book.is_some() => cells,
             None if page => Vec::new(),
             None => find::all(&self.editor.lines, needle),
         };
@@ -90,7 +101,13 @@ impl App {
                 line: s.page_at(M.top as f32),
                 at: 0,
             },
-            None => self.editor.selection().0,
+            None => match self.book.as_ref().and_then(Book::sheet) {
+                Some(sheet) => Pos {
+                    line: sheet.first_row(),
+                    at: 0,
+                },
+                None => self.editor.selection().0,
+            },
         };
         let Some(search) = &mut self.search else {
             return;
@@ -122,7 +139,11 @@ impl App {
         let Some(search) = &self.search else {
             return;
         };
-        if self.sheets.is_some() {
+        if self.book.is_some() {
+            if let Some((a, _)) = search.found.get(search.at).copied() {
+                self.show_found_cell(a);
+            }
+        } else if self.sheets.is_some() {
             if let Some((a, b)) = search.found.get(search.at).copied() {
                 self.show_place(a, b);
             }
@@ -145,6 +166,9 @@ impl App {
     pub fn picked_text(&self) -> String {
         if let Some(sheets) = &self.sheets {
             return sheets.copied();
+        }
+        if self.book.is_some() {
+            return self.copied_cells();
         }
         match &self.page {
             Some(page) if self.shown => {

@@ -11,6 +11,7 @@ edition = "2021"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 libc = "0.2"
 niwoe-config = { path = "../niwoe-config" }
+niwoe-ctl = { path = "../niwoe-ctl" }
 niwoe-folder = { path = "../niwoe-folder" }
 niwoe-freetype = { path = "../niwoe-freetype" }
 niwoe-i18n = { path = "../niwoe-i18n" }

@@ -219,7 +219,12 @@ fn a_place_can_be_typed() {
 
 #[test]
 fn a_frame_chooses_and_shift_takes_a_range() {
-    let mut a = app(Settings::default());
+    let mut a = app(Settings {
+        details: false,
+        ..Settings::default()
+    });
+    // Five tiles in a row.
+    a.resize(1200, 760);
     let last = a.grid.rect(4, 0.0);
     let below = f64::from(a.grid.rect(7, 0.0).bottom()) + 30.0;
     assert_eq!(a.hit(f64::from(last.right()) - 2.0, below), Target::Files);

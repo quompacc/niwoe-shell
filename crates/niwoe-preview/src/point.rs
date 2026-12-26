@@ -24,7 +24,8 @@ impl App {
     fn on_bar(&self, x: f64, y: f64) -> bool {
         let area = bar::layout(self).area;
         let offered = bar::offer(self).is_some_and(|o| o.area.contains(x, y));
-        offered || (self.bar_shown() && area.contains(x, y))
+        let tabs = self.tabs().is_some_and(|t| t.area.contains(x, y));
+        offered || tabs || (self.bar_shown() && area.contains(x, y))
     }
 
     /// The button there, of the bar or of what is offered.
@@ -32,6 +33,9 @@ impl App {
         let layout = bar::layout(self);
         if self.bar_shown() && layout.area.contains(x, y) {
             return layout.at(x, y);
+        }
+        if let Some(tab) = self.tab_at(x, y) {
+            return Some(Item::Tab(tab));
         }
         let items = bar::offer(self)?.items;
         items.iter().find(|i| i.1.contains(x, y)).map(|i| i.0)
@@ -45,7 +49,7 @@ impl App {
         }
         match self.drag {
             Drag::Text(..) | Drag::Page(_) | Drag::Sheet(_) => return Shape::Text,
-            Drag::Turn(..) | Drag::Shift(..) | Drag::Thumb(_) | Drag::Bar(..) => {
+            Drag::Turn(..) | Drag::Shift(..) | Drag::Thumb(_) | Drag::Bar(..) | Drag::Cells => {
                 return Shape::Arrow
             }
             Drag::None => {}
@@ -56,7 +60,7 @@ impl App {
                 _ => Shape::Arrow,
             };
         }
-        if self.model.is_some() || self.on_thumb(x, y) {
+        if self.model.is_some() || self.book.is_some() || self.on_thumb(x, y) {
             return Shape::Arrow;
         }
         if self.link.is_some() {
@@ -135,7 +139,7 @@ impl App {
                 self.scroll_to(share * self.depth());
                 return Action::Redraw;
             }
-            Drag::Text(..) | Drag::Page(_) | Drag::Sheet(_) => {
+            Drag::Text(..) | Drag::Page(_) | Drag::Sheet(_) | Drag::Cells => {
                 self.drag_on();
                 return Action::Redraw;
             }
@@ -169,6 +173,7 @@ impl App {
                     self.editor.select(a, end.max(b));
                 }
             }
+            Drag::Cells => self.drag_cells(),
             Drag::Page(from) => self.picked = (from, self.page_at(x, y)),
             Drag::Sheet(from) => {
                 if let Some(sheets) = &mut self.sheets {
@@ -181,7 +186,10 @@ impl App {
 
     /// Selecting past the upper or lower edge: the text goes on by itself.
     pub fn pulls(&self) -> bool {
-        let selecting = matches!(self.drag, Drag::Text(..) | Drag::Page(_) | Drag::Sheet(_));
+        let selecting = matches!(
+            self.drag,
+            Drag::Text(..) | Drag::Page(_) | Drag::Sheet(_) | Drag::Cells
+        );
         selecting && self.pull() != 0.0
     }
 
@@ -254,6 +262,9 @@ impl App {
         }
         if self.sheets.is_some() {
             return self.press_sheet(x as f32, y as f32, count, mods);
+        }
+        if self.book.is_some() {
+            return self.press_book(x, y, mods.shift);
         }
         if self.shown {
             return self.press_page(x, y, count, mods);
@@ -401,6 +412,8 @@ impl App {
             Item::Smaller => self.zoomed(Some(1.0 / M.zoom_step), self.height / 2.0),
             Item::Larger => self.zoomed(Some(M.zoom_step), self.height / 2.0),
             Item::Print => Action::Print,
+            Item::Office => Action::Office,
+            Item::Tab(i) => self.open_sheet(i),
             Item::Copy => {
                 if let Some(sheets) = &mut self.sheets {
                     sheets.offered = false;
@@ -425,6 +438,9 @@ impl App {
                 self.moved(x, y);
             }
             return moved;
+        }
+        if self.book.is_some() {
+            return self.book_scrolled(true, by);
         }
         if let Some(sheets) = &mut self.sheets {
             let to = (sheets.scroll.0 + by).clamp(0.0, sheets.reach());

@@ -55,35 +55,49 @@ pub fn make(path: &Path, mime: &str, mtime: i64, size: u64, px: u32) -> Preview 
         root.as_deref()
             .and_then(|root| thumb::find(root, path, mtime, px))
     };
-    let foreign = super::outside::makes(mime);
-    if is_raster(mime) || foreign {
-        // What was decoded once is kept, except for the large view.
-        let kept = root.as_deref().filter(|_| px <= thumb::KEPT);
-        if let Some(image) = kept.and_then(|root| thumb::sharp(root, path, mtime, px)) {
-            let size = if foreign { None } else { raster_size(path) };
-            let (w, h) = size.unwrap_or_default();
-            return image_preview(fit(image, px), w, h);
+    if super::outside::makes(mime) {
+        // The preview program made it once and it is kept: that takes long.
+        let kept = root.as_deref().filter(|_| px <= thumb::KEPT_LARGE);
+        if let Some(found) = kept.and_then(|root| thumb::sharp(root, path, mtime, px)) {
+            return image_preview(fit(found.image, px), found.size.0, found.size.1);
         }
-        let box_px = if kept.is_some() { thumb::KEPT } else { px };
-        let decoded = match foreign {
-            true => {
-                super::outside::picture(path, mime, box_px, |png| decode_raster(png, 0, box_px))
-            }
-            false => decode_raster(path, size, box_px),
+        let box_px = match kept {
+            Some(_) if px <= thumb::KEPT => thumb::KEPT,
+            Some(_) => thumb::KEPT_LARGE,
+            None => px,
         };
-        if let Some((image, w, h)) = decoded {
-            let large = foreign || w > thumb::KEPT || h > thumb::KEPT;
-            // A film's picture says nothing of the film's own size.
-            let (w, h) = match mime.starts_with("video/") {
-                true => (0, 0),
-                false => (w, h),
-            };
-            if let Some(root) = kept.filter(|_| large) {
-                if let Err(e) = thumb::keep(root, path, mtime, &image) {
+        if let Some(made) = super::outside::picture(path, box_px) {
+            if let Some(root) = kept {
+                if let Err(e) = thumb::keep(root, path, mtime, &made) {
                     tracing::debug!("thumbnail: {e}");
                 }
             }
-            return image_preview(fit(image, px), w, h);
+            return image_preview(fit(made.image, px), made.size.0, made.size.1);
+        }
+        // Markdown is a text all the same.
+        if let Some(text) = is_text(mime).then(|| read_text(path, size)).flatten() {
+            return text;
+        }
+    } else if is_raster(mime) {
+        // What was decoded once is kept, except for the large view.
+        let kept = root.as_deref().filter(|_| px <= thumb::KEPT);
+        if let Some(found) = kept.and_then(|root| thumb::sharp(root, path, mtime, px)) {
+            let (w, h) = raster_size(path).unwrap_or_default();
+            return image_preview(fit(found.image, px), w, h);
+        }
+        let box_px = if kept.is_some() { thumb::KEPT } else { px };
+        if let Some((image, w, h)) = decode_raster(path, size, box_px) {
+            let large = w > thumb::KEPT || h > thumb::KEPT;
+            let made = thumb::Thumb {
+                image,
+                size: (w, h),
+            };
+            if let Some(root) = kept.filter(|_| large) {
+                if let Err(e) = thumb::keep(root, path, mtime, &made) {
+                    tracing::debug!("thumbnail: {e}");
+                }
+            }
+            return image_preview(fit(made.image, px), w, h);
         }
     } else if mime == "image/svg+xml" {
         if let Some((image, w, h)) = render_svg(path, size, px) {
@@ -95,7 +109,7 @@ pub fn make(path: &Path, mime: &str, mtime: i64, size: u64, px: u32) -> Preview 
         }
     }
     match cached() {
-        Some(image) => image_preview(fit(image, px), 0, 0),
+        Some(found) => image_preview(fit(found.image, px), found.size.0, found.size.1),
         None => Preview::None,
     }
 }

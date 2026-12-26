@@ -22,6 +22,14 @@ impl Setter<'_> {
         }
         let widths = shares(&wants, room);
         for (i, row) in rows.iter().enumerate() {
+            if i == 0 && row.iter().all(Vec::is_empty) {
+                // A table without a head: a line above it closes it.
+                let wide = widths.iter().sum();
+                let line = Rect::new(x, self.y, wide, 1.0);
+                self.page.shapes.push(Shape::Line(line));
+                self.y += 1.0;
+                continue;
+            }
             let top = self.y;
             let slot = self.page.shapes.len();
             if i == 0 {

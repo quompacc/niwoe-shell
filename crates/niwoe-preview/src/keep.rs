@@ -27,8 +27,9 @@ impl App {
                 return;
             }
         };
-        if self.sheets.take().is_some() | self.model.take().is_some() {
-            // It was a PDF or a body before.
+        if !self.writable() {
+            // It was a PDF, a body or the like before.
+            self.forget();
             self.kind = Kind::Plain;
             self.shown = false;
         }

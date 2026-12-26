@@ -11,9 +11,9 @@ Reihenfolge:
 3. 3D: STL, OBJ, 3MF, mit der Maus gedreht (gebaut)
 4. Bilder: die frühere Bildvorschau geht darin auf (gebaut, eigenes Fenster,
    siehe [bildvorschau.md](bildvorschau.md))
-5. Word und Excel nur als einfache Ansicht mit „In LibreOffice öffnen“
+5. Word und Excel nur als einfache Ansicht mit „In LibreOffice öffnen“ (gebaut)
 
-Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick.
+Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick (gebaut).
 
 ## Verhalten
 
@@ -41,6 +41,12 @@ Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick.
   zeigt ihn wieder wie am Anfang. In der Leiste stehen Breite, Tiefe und Höhe. Wird
   die Datei neu geschrieben, bleibt der Blickwinkel.
 
+- Word (docx, odt): Text, Überschriften, Listen mit ihren Nummern, Tabellen, Bilder,
+  Verweise und Fußnoten auf einer durchgehenden Seite. Excel (xlsx, ods): die Werte so,
+  wie Excel sie zeigt, mit Blättern unten; Zellen lassen sich auswählen und kopieren.
+  Geändert wird nichts. „In LibreOffice öffnen“ steht in der Leiste; ist es nicht
+  installiert, führt „LibreOffice holen“ in den Store.
+
 | Taste | Wirkung |
 | --- | --- |
 | Strg+S, Strg+Umschalt+S | speichern, speichern unter |
@@ -52,6 +58,7 @@ Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick.
 | Pfeil links, rechts | PDF: vorige, nächste Seite; vergrößert seitwärts |
 | Pfeile, mit Umschalt | 3D: drehen, verschieben |
 | +, -, 0 | 3D: größer, kleiner, wie am Anfang |
+| Pfeile, mit Umschalt; Strg+Bild auf/ab | Tabelle: Zelle wählen, erweitern; Blatt wechseln |
 | Strg+P | PDF drucken |
 | Strg+W, Strg+Q | schließen |
 | Esc | schließt Markdown-Ansicht, PDF und 3D, nicht das Bearbeiten |
@@ -95,7 +102,23 @@ nur die sichtbaren Punkte ihr Licht. In Bewegung entsteht ein schnelles Bild, in
 folgt ein geglättetes; ohne Bewegung wird nicht gerechnet. Flache Übergänge erscheinen
 rund, Kanten ab etwa 30 Grad bleiben scharf (`solid.rs`).
 
+## Word und Excel
+
+Die Dateien sind ZIP-Archive mit XML. `7z` entpackt sie in derselben Abschottung, gelesen
+wird das XML vom Programm selbst (`office/`), mit festen Grenzen (384 MiB, 40 000 Absätze,
+1,5 Millionen Zellen; darüber wird nur der Anfang gezeigt). Makros und Verweise nach außen
+werden nie ausgeführt oder geladen.
+
+## Ein Bild ohne Fenster
+
+`niwoe-preview --picture <Punkte> <Ziel.png> <Datei>` zeichnet ein einzelnes kleines Bild.
+Dateimanager und Dateidialog rufen das auf (`niwoe_folder::outside`), so gibt es nur einen
+Ort, der fremde Formate liest.
+
 ## Standardprogramm
+
+Word und Excel öffnen in LibreOffice, wenn es installiert ist, sonst in der Vorschau.
+
 
 `niwoe-mimeapps.list` nennt die Vorschau für Text und Quelltext. `xdg-open` fragt
 `file`, das eigene Typnamen vergibt (`text/x-c`, `text/x-script.python`, leere
@@ -114,6 +137,9 @@ FeatherPad wird bei niemandem entfernt.
   STL hat auch keine, dort sind Millimeter angenommen. Eingedellte Vielecke in OBJ
   können falsch gefüllt sein. `xdg-open` hält STL für unbekannt und 3MF für ein
   Archiv, weil `file` sie nicht kennt; der Dateimanager erkennt beide.
+- Word und Excel: kein Seitenumbruch, keine Kopf- und Fußzeilen, keine Farben, Formen
+  und Diagramme; WMF- und EMF-Bilder erscheinen als „Bild“. Die alten Formate doc und xls
+  und Dateien mit Passwort werden nicht gelesen. Formeln zeigen ihren gespeicherten Wert.
 - Eingescannte PDF haben keinen Text zum Suchen.
 - Schrift von rechts nach links wird nicht umgeordnet.
 - Kopiert wird reiner Text.

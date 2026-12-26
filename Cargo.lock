@@ -742,7 +742,6 @@ version = "0.24.0"
 dependencies = [
  "image",
  "libc",
- "niwoe-app-catalog",
  "niwoe-config",
  "niwoe-ctl",
  "niwoe-folder",
@@ -995,6 +994,7 @@ dependencies = [
  "image",
  "libc",
  "niwoe-config",
+ "niwoe-ctl",
  "niwoe-folder",
  "niwoe-freetype",
  "niwoe-i18n",

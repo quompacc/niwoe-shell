@@ -1,73 +1,81 @@
-//! Previews other programs make: photos of phones (HEIC, AVIF) with
-//! heif-dec and a picture out of a film with ffmpeg. They read files of
-//! strangers, so they run as processes of their own, for a while at most.
+//! Previews that "Vorschau" (`niwoe-preview`) makes: pages of documents, 3D
+//! bodies, pictures this crate has no decoder for, a picture out of a film.
+//! It reads them in sandboxes of its own and ends after a while.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
-/// After this a program is stopped.
-const PATIENCE: Duration = Duration::from_secs(8);
+use crate::thumb::{self, Thumb};
+
+/// After this the program is stopped.
+const PATIENCE: Duration = Duration::from_secs(12);
 const LOOK: Duration = Duration::from_millis(15);
-/// Where in a film the picture is from (seconds); a short one gives its
-/// first.
-const INTO: [&str; 2] = ["3", "0"];
 
+const OFFICE: &str = "application/vnd.openxmlformats-officedocument.";
+const OPEN: &str = "application/vnd.oasis.opendocument.";
+
+/// Whether the type is one of those.
 pub fn makes(mime: &str) -> bool {
-    is_photo(mime) || mime.starts_with("video/")
+    mime.starts_with("video/") || is_page(mime) || is_picture(mime)
 }
 
-fn is_photo(mime: &str) -> bool {
-    matches!(mime, "image/heic" | "image/heif" | "image/avif")
+/// Types that are shown as a page of paper, white in the dark, too.
+pub fn is_page(mime: &str) -> bool {
+    let office = |mime: &str| {
+        let own = mime.strip_prefix(OFFICE);
+        let own = own
+            .is_some_and(|m| m.starts_with("wordprocessingml.") || m.starts_with("spreadsheetml."));
+        let open = mime.strip_prefix(OPEN);
+        own || open.is_some_and(|m| {
+            matches!(
+                m,
+                "text" | "text-template" | "spreadsheet" | "spreadsheet-template"
+            )
+        })
+    };
+    matches!(
+        mime,
+        "application/pdf"
+            | "text/markdown"
+            | "application/vnd.ms-word.document.macroenabled.12"
+            | "application/vnd.ms-excel.sheet.macroenabled.12"
+            | "application/vnd.ms-word.document.macroEnabled.12"
+            | "application/vnd.ms-excel.sheet.macroEnabled.12"
+    ) || office(mime)
 }
 
-/// A PNG of `path` fitting `px`, for `read`; gone afterwards.
-pub fn picture<T>(
-    path: &Path,
-    mime: &str,
-    px: u32,
-    read: impl Fn(&Path) -> Option<T>,
-) -> Option<T> {
+fn is_picture(mime: &str) -> bool {
+    matches!(
+        mime,
+        "image/heic"
+            | "image/heif"
+            | "image/avif"
+            | "image/gif"
+            | "image/bmp"
+            | "image/tiff"
+            | "image/jxl"
+            | "model/stl"
+            | "model/obj"
+            | "model/3mf"
+    )
+}
+
+/// A picture of `path` fitting `px`.
+pub fn picture(path: &Path, px: u32) -> Option<Thumb> {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from)?;
     let dir = Some(dir).filter(|d| d.is_absolute())?;
     let path = std::path::absolute(path).ok()?;
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let target = dir.join(format!("niwoe-preview-{}-{n}.png", std::process::id()));
-    let mut made = None;
-    if is_photo(mime) {
-        let mut command = Command::new("heif-dec");
-        command.args(["--quiet", "--"]).arg(&path).arg(&target);
-        if done(command) {
-            made = read(&target);
-        }
-    } else {
-        for at in INTO {
-            // Only this file: a film may name others, also on the net.
-            let mut source = std::ffi::OsString::from("file:");
-            source.push(&path);
-            let mut command = Command::new("ffmpeg");
-            command
-                .args(["-v", "error", "-nostdin", "-protocol_whitelist", "file"])
-                .args(["-threads", "2", "-ss", at, "-i"])
-                .arg(source)
-                .args(["-frames:v", "1", "-an", "-sn", "-vf"])
-                .arg(format!(
-                    "scale={px}:{px}:force_original_aspect_ratio=decrease"
-                ))
-                .arg("-y")
-                .arg(&target);
-            if done(command) {
-                made = read(&target);
-            }
-            if made.is_some() {
-                break;
-            }
-        }
-    }
+    let mut command = Command::new("niwoe-preview");
+    command.arg("--picture").arg(px.to_string());
+    command.args([&target, &path]);
+    let made = done(command).then(|| thumb::open(&target)).flatten();
     let _ = std::fs::remove_file(&target);
-    made
+    made.map(|m| m.0)
 }
 
 /// Run it to its end, if that comes in time.
@@ -103,6 +111,27 @@ mod tests {
         slow.args(["-c", "exit 3"]);
         assert!(!done(slow));
         assert!(!done(Command::new("gibt-es-nicht")));
-        assert!(makes("image/heic") && makes("video/mp4") && !makes("image/png"));
+    }
+
+    #[test]
+    fn the_types_of_the_preview_are_known() {
+        for mime in [
+            "image/heic",
+            "video/mp4",
+            "application/pdf",
+            "model/3mf",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.oasis.opendocument.spreadsheet",
+        ] {
+            assert!(makes(mime), "{mime}");
+        }
+        for mime in [
+            "image/png",
+            "text/plain",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "application/zip",
+        ] {
+            assert!(!makes(mime), "{mime}");
+        }
     }
 }

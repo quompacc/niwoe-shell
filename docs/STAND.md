@@ -146,8 +146,15 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     heif-dec laufen jetzt in der Sandbox. In der Test-VM gesehen: Doppelklick, neun
     Formate, Blättern, Drehen, Vollbild, Ziehen an der Leiste, Bilder und Text
     zusammen geöffnet, Anmeldung mit zwei Bildschirmen. Nicht gesehen: JPEG XL,
-    Größe ziehen, echte Hardware. Unveröffentlicht.
-  - [ ] 5. Word und Excel als Ansicht; kleine Vorschau rechts im Dateimanager.
+    Größe ziehen, echte Hardware. Mit 0.25.0.
+  - [x] 5. Word und Excel als Ansicht, kleine Vorschau rechts im Dateimanager
+    (26.12.2026, mit 0.25.0): docx, xlsx, odt und ods, ohne neue Bibliothek und
+    ohne LibreOffice gelesen. Ein Klick zeigt die Datei rechts, ein Doppelklick
+    öffnet sie; Word und Excel gehen in LibreOffice auf, wenn es installiert ist.
+    An 19 fremden Dateien aus den Prüfsammlungen von POI, pandas und LibreOffice
+    angesehen. In der Test-VM gesehen: beide Wege nach LibreOffice (mit einem
+    Platzhalter), „LibreOffice holen“, alle Vorschaubilder. **Nicht geprüft:**
+    das echte LibreOffice, Vorschaubilder im Dateidialog, echte Hardware.
 - [x] **Beim Aufnehmen gefundene Fehler der Shell** (25.12.2026, in der Test-VM
   nachgestellt und behoben gesehen, mit 0.21.0):
   - Die Uhr der Leiste ging bis zu eine Minute nach: `libc::time()` liefert direkt

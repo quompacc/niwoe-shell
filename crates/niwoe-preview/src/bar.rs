@@ -27,6 +27,10 @@ pub enum Item {
     Smaller,
     Larger,
     Print,
+    /// Open it in LibreOffice.
+    Office,
+    /// A sheet of a table, at the lower edge.
+    Tab(usize),
     Close,
     /// Offered for selected text.
     Copy,
@@ -44,6 +48,8 @@ pub struct Bar {
     pub switch: Option<Rect>,
     /// The switch has no words.
     pub signs: bool,
+    /// How much had to be left out.
+    pub level: u8,
 }
 
 impl Bar {
@@ -132,6 +138,9 @@ fn placed(app: &App, level: u8) -> Bar {
     if app.ready() && app.model.is_some() {
         solid_tools(&mut p, app, level);
     }
+    if app.ready() && app.kind == Kind::Office {
+        office_tools(&mut p, app, level);
+    }
     if app.ready() && app.writable() {
         p.divider();
         if markdown {
@@ -198,6 +207,26 @@ fn sheet_tools(p: &mut Placer, app: &App, level: u8) {
         let w = niwoe_ui::measure_text(&pages(app), M.label).0;
         p.put(Item::Pages, (w + M.field_pad) as f32);
     }
+}
+
+/// What the button says that leads on to changing the file.
+pub fn office_label(app: &App, level: u8) -> &'static str {
+    match (app.office, level) {
+        (true, 0..=1) => t!("Open in LibreOffice"),
+        (false, 0..=1) => t!("Get LibreOffice"),
+        _ => "LibreOffice",
+    }
+}
+
+fn office_tools(p: &mut Placer, app: &App, level: u8) {
+    p.divider();
+    if level < 4 {
+        let w = niwoe_ui::measure_text(office_label(app, level), M.label).0;
+        p.put(Item::Office, (w + 2 * M.field_pad) as f32);
+        p.bar.level = level;
+        p.divider();
+    }
+    search(p, app, level);
 }
 
 fn solid_tools(p: &mut Placer, app: &App, level: u8) {

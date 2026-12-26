@@ -46,6 +46,9 @@ impl App {
             self.search = None;
             return Action::Redraw;
         }
+        if self.book.is_some() {
+            return self.book_key(key, mods);
+        }
         if self.shown {
             return self.page_key(key, mods);
         }
@@ -61,7 +64,7 @@ impl App {
             _ if !self.ready() => return None,
             _ if self.model.is_some() => return None,
             'p' if self.sheets.is_some() => Action::Print,
-            's' if self.sheets.is_some() => Action::None,
+            's' if !self.writable() => Action::None,
             '+' | '=' | '-' | '0' if self.sheets.is_some() => self.zoom_key(c),
             's' if mods.shift => Action::SaveAs,
             's' => self.save(),
@@ -79,11 +82,15 @@ impl App {
                     return Some(copied(text));
                 }
                 let text = self.picked_text();
-                if cut && !self.shown && !text.is_empty() {
+                if cut && !self.shown && self.writable() && !text.is_empty() {
                     self.editor.insert("");
                     self.reveal();
                 }
                 copied(text)
+            }
+            'a' if self.book.is_some() && !field => {
+                self.pick_all_cells();
+                Action::Redraw
             }
             'a' if self.shown && !field => {
                 if let Some(sheets) = &mut self.sheets {
@@ -97,7 +104,7 @@ impl App {
                 self.picked = (0, end);
                 Action::Redraw
             }
-            _ if self.shown || field => return None,
+            _ if self.shown || self.book.is_some() || field => return None,
             'a' => {
                 self.editor.select_all();
                 Action::Redraw

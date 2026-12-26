@@ -36,6 +36,7 @@ pub fn render(bytes: &mut [u8], app: &mut App, style: &Style) {
         State::Failed(why) => failed(out, app, why, p),
         State::Ready if app.model.is_some() => crate::model::solid(out, app),
         State::Ready if app.sheets.is_some() => sheets(out, app, p),
+        State::Ready if app.book.is_some() => crate::render_book::book(out, app, p),
         State::Ready if app.shown => page(out, app, p),
         State::Ready => text(out, app, p),
     }
@@ -311,6 +312,14 @@ fn head(out: &mut PixmapMut, app: &mut App, style: &Style) {
         };
         if *item == Item::Field {
             field(out, app, *r, p);
+            continue;
+        }
+        if *item == Item::Office {
+            if let Some(color) = state_fill(p, false, hover, pressed) {
+                round_fill(out, *r, M.button_radius as f32, color);
+            }
+            let text = bar::office_label(app, bar.level);
+            text_in(out, text, M.label, *r, M.field_pad as f32, p.accent);
             continue;
         }
         if *item == Item::Pages {

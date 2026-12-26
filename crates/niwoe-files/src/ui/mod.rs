@@ -23,6 +23,7 @@ mod point;
 #[cfg(test)]
 mod preview_tests;
 mod render;
+mod render_details;
 mod render_files;
 mod watch;
 mod window;

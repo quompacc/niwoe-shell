@@ -32,6 +32,25 @@ pub fn is(path: &Path) -> bool {
     path.is_dir() || folder::is_picture(path) || decode::is(path)
 }
 
+/// A PNG, JPEG or WebP out of a document, no larger than `px`.
+pub fn small(bytes: &[u8], px: u32) -> Option<tiny_skia::Pixmap> {
+    decode::small(bytes, px)
+}
+
+/// The first picture of a file this program needs another one for, no
+/// larger than `px`, and the size it has there.
+pub fn still(path: &Path, px: u32) -> Option<(tiny_skia::Pixmap, (u32, u32))> {
+    let picture = decode::still(path)?;
+    let own = &picture.frames.first()?.raster;
+    Some((own.fitting(px)?, picture.size))
+}
+
+/// A picture out of a film.
+pub fn out_of_film(path: &Path, px: u32) -> Option<tiny_skia::Pixmap> {
+    let picture = convert::film(path, px)?;
+    picture.frames.first()?.raster.fitting(px)
+}
+
 /// Where the user's newest picture lies.
 pub fn newest() -> PathBuf {
     folder::pictures()

@@ -39,6 +39,34 @@ pub fn load(path: &Path, tool: Tool) -> Option<Picture> {
     }
 }
 
+/// Only its first picture.
+pub fn still(path: &Path, tool: Tool) -> Option<Picture> {
+    match tool {
+        Tool::Gif => ffmpeg(path, "gif", false),
+        _ => load(path, tool),
+    }
+}
+
+/// Seconds into a film its picture is from; a short one gives its first.
+const INTO: [&str; 2] = ["3", "0"];
+
+pub fn film(path: &Path, px: u32) -> Option<Picture> {
+    INTO.iter().find_map(|into| {
+        let mut command = boxed(path, "ffmpeg", CPU_SECONDS, MEMORY)?;
+        command
+            .args(["-nostdin", "-v", "error", "-threads", "2"])
+            .args(["-protocol_whitelist", "file,pipe", "-ss", into, "-i"])
+            .arg(format!("file:{FILE}"))
+            .args(["-an", "-sn", "-dn", "-frames:v", "1", "-vf"])
+            .arg(format!(
+                "scale=w='min({px},iw)':h='min({px},ih)':force_original_aspect_ratio=decrease"
+            ))
+            .args(["-pix_fmt", "rgba", "-c:v", "pam", "-f", "image2pipe", "-"]);
+        let (_running, mut out) = run(command)?;
+        frames(&mut out)
+    })
+}
+
 fn ffmpeg(path: &Path, format: &str, moving: bool) -> Option<Picture> {
     let mut command = boxed(path, "ffmpeg", CPU_SECONDS, MEMORY)?;
     command

@@ -12,6 +12,7 @@ pub mod filter;
 pub mod format;
 pub mod held;
 pub mod install;
+pub mod launch;
 pub mod md5;
 pub mod name;
 pub mod outside;

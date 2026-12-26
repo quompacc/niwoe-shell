@@ -1,12 +1,12 @@
 //! Drawing the files: tiles or rows, the note of an empty folder, the
-//! scroll bar, and the facts of the file with the focus.
+//! scroll bar. The preview beside them is in `render_details.rs`.
 
 use std::sync::Arc;
 
 use niwoe_folder::browser::Sort;
 use niwoe_folder::held::key;
+use niwoe_folder::outside::is_page;
 use niwoe_folder::picture::{self, folder};
-use niwoe_folder::preview::Preview;
 use niwoe_folder::Entry;
 use niwoe_i18n::t;
 use niwoe_scene::draw::{line_height, rounded, stroke, symbol, text, text_centered, with_alpha};
@@ -20,7 +20,7 @@ use super::layout::{Columns, Target};
 use super::render::{right, top_in, touched, Frame, M};
 
 /// The sign and colour of a file without a picture.
-fn sign(e: &Entry, p: Palette) -> (Symbol, Color) {
+pub fn sign(e: &Entry, p: Palette) -> (Symbol, Color) {
     if e.mime.starts_with("x-niwoe/") {
         return (Symbol::NetworkWired, p.accent);
     }
@@ -222,7 +222,11 @@ fn tile(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
     let px = app.tile_px(niwoe_ui::scale::current());
     let picture = app.previews.image(key(&app.browser.dir, e), px);
     match picture {
-        Some(image) => cover(out, p, image, frame),
+        Some(image) => {
+            // Of a page its beginning is seen, of a picture its middle.
+            let page = is_page(&e.mime);
+            cover(out, p, image, frame, if page { 0.0 } else { 0.5 });
+        }
         None if is_folder(e) => large(out, p, e, frame),
         None => {
             round_fill(out, frame, M.radius as f32, FileDialog::fill(p));
@@ -244,7 +248,7 @@ fn tile(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
 }
 
 /// A folder of the disk, not a computer or share in the network.
-fn is_folder(e: &Entry) -> bool {
+pub fn is_folder(e: &Entry) -> bool {
     e.dir && !e.mime.starts_with("x-niwoe/")
 }
 
@@ -255,9 +259,9 @@ fn large(out: &mut PixmapMut, p: Palette, e: &Entry, r: Rect) {
     folder(out, p, e.theme, high, x, r.middle());
 }
 
-/// A picture filling `r`, its middle kept. Small ones and those of a very
+/// A picture filling `r`, the part at `from` of it kept. Small ones and those of a very
 /// different shape are shown whole.
-fn cover(out: &mut PixmapMut, p: Palette, image: &Arc<Pixmap>, r: Rect) {
+fn cover(out: &mut PixmapMut, p: Palette, image: &Arc<Pixmap>, r: Rect, from: f32) {
     let Some(path) = rounded(r.x, r.y, r.w, r.h, M.radius as f32) else {
         return;
     };
@@ -269,7 +273,7 @@ fn cover(out: &mut PixmapMut, p: Palette, image: &Arc<Pixmap>, r: Rect) {
         niwoe_scene::kit::image(out, image, r);
         return;
     }
-    let Some(at) = niwoe_ui::effect::image_cover_transform(image, whole(r), 0.5) else {
+    let Some(at) = niwoe_ui::effect::image_cover_transform(image, whole(r), from) else {
         return;
     };
     pattern(out, &path, image, at);
@@ -289,65 +293,4 @@ fn pattern(out: &mut PixmapMut, path: &Path, image: &Pixmap, at: tiny_skia::Tran
     };
     let scale = niwoe_ui::scale::transform();
     out.fill_path(path, &paint, FillRule::Winding, scale, None);
-}
-
-pub fn details(out: &mut PixmapMut, app: &App, p: Palette) {
-    let area = app.layout.details;
-    round_fill(out, area, M.radius as f32, FileDialog::fill(p));
-    let pad = M.tile_pad as f32 * 2.0;
-    let (x, w) = (area.x + pad, area.w - 2.0 * pad);
-    let frame = Rect::new(x, area.y + pad, w, M.details_picture as f32);
-    let one = app
-        .browser
-        .focused()
-        .filter(|_| app.browser.chosen_sum().0 <= 1);
-    let px = app.details_px(niwoe_ui::scale::current());
-    let preview = one.and_then(|e| app.previews.get(key(&app.browser.dir, e), px));
-    match preview {
-        Some(Preview::Image { image, .. }) => niwoe_scene::kit::image(out, image, frame),
-        Some(Preview::Text { head, .. }) => {
-            let line = line_height(M.small);
-            let room = (frame.h / line) as usize;
-            for (i, s) in head.iter().take(room).enumerate() {
-                let y = frame.y + i as f32 * line;
-                text_fit(out, s, M.small, frame.x, y, frame.w, p.text_dim);
-            }
-        }
-        _ if one.is_some_and(is_folder) => {
-            let high = frame.w * M.tile_shape * M.tile_folder;
-            let high = high.min(frame.h);
-            let x = frame.x + (frame.w - picture::width(high)) / 2.0;
-            let theme = one.and_then(|e| e.theme);
-            folder(out, p, theme, high, x, frame.middle());
-        }
-        _ => {
-            let (sign, color) = one.map_or((Symbol::Folder, p.text_dim), |e| sign(e, p));
-            let size = M.tile_symbol;
-            let x = frame.x + (frame.w - size as f32) / 2.0;
-            symbol(out, sign, color, size, x, frame.middle());
-        }
-    }
-    let mut y = frame.bottom() + pad;
-    text_fit(out, &app.title, M.text, x, y, w, p.text);
-    y += line_height(M.text);
-    text_fit(out, &app.kind, M.small, x, y, w, p.text_dim);
-    y += line_height(M.small) + pad;
-    for (label, value) in &app.facts {
-        let r = Rect::new(x, y, w, M.list_head as f32);
-        round_fill(out, Rect::new(x, y, w, 1.0), 0.0, FileDialog::selected(p));
-        text(out, label, M.small, x, top_in(r, M.small), p.text_dim);
-        let used = niwoe_ui::measure_text(label, M.small).0 as f32 + pad;
-        let wide = niwoe_ui::measure_text(value, M.small).0 as f32;
-        let start = x + (w - wide).max(used);
-        text_fit(
-            out,
-            value,
-            M.small,
-            start,
-            top_in(r, M.small),
-            x + w - start,
-            p.text,
-        );
-        y += r.h;
-    }
 }
