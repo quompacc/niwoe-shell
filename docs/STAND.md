@@ -22,6 +22,10 @@ Vom Nutzer bestellt, gebaut für 0.27.0:
   manchmal endlos und antwortet dann niemandem. NIWOE bringt es mit der Korrektur des
   Herstellers mit (`packaging/usbmuxd`). Sofort hilft `sudo pkill -9 usbmuxd` und neu
   anstecken.
+- **iPhone, zweiter Teil (0.27.1):** Es erschien, der Ordner blieb aber leer: Geöffnet
+  wurde die Kamera von gvfs statt der Fotos. Die Seitenleiste bildet beide Adressen
+  jetzt aus der Kennung. Am iPhone des Nutzers geprüft (iOS 27.3): Erkennung und
+  Öffnen beider Orte durch den Code des Dateimanagers, noch nicht im Fenster.
 - **Startbild:** Das Passwortfeld ist in „Kompakt“ eckig, ab dem nächsten Bau des
   Startabbilds (`packaging/test-square-field.sh`).
 

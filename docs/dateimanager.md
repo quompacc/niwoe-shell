@@ -72,6 +72,10 @@ gelten für beide.
   über gvfs. `usbmuxd` startet seine udev-Regel beim Anstecken. Voids
   Version 1.1.1 hängt manchmal nach dem Abstecken, dann erscheint kein iPhone mehr
   (auf dem Rechner des Nutzers gemessen); NIWOE liefert sie repariert mit.
+- Ein iPhone steht als „iPhone“ (Fotos, `afc://<Kennung>`) und „Dateien der Apps“
+  (`:3`) in der Seitenleiste. gvfs 1.62 meldet nur die Apps, und gar nichts, wenn
+  „Vertrauen“ erst nach dem Anstecken kam; die Kamera, die es immer meldet, bleibt
+  leer. Beide Meldungen nennen die Kennung, daraus bildet `net/devices.rs` die Adressen.
 - Vorschau von HEIC und AVIF mit `heif-dec`, von Filmen mit `ffmpeg`, höchstens 8 s.
 
 ## Andere Programme

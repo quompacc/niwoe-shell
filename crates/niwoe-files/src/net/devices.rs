@@ -120,19 +120,52 @@ fn volumes(all: &Structure) -> Vec<Device> {
         .collect()
 }
 
-/// An iPhone is a phone and, for gvfs, a camera and a second place for its
-/// apps: shown once, and the apps under a name that says so.
+/// An iPhone is shown as its photos and the files of its apps. What gvfs
+/// tells is not enough for that: its phone monitor names only the apps, and
+/// nothing at all when "Trust" came after plugging in. Its camera monitor
+/// always knows the phone, but stays empty. Both name the phone's number, and
+/// with that gvfs opens either place.
 fn tidy(all: &mut Vec<Device>) {
-    let scheme = |d: &Device, s: &str| matches!(&d.address, Address::Device(u) if u.starts_with(s));
-    let phone = all.iter().any(|d| scheme(d, "afc://"));
-    all.retain(|d| {
-        let apple = ["iPhone", "iPad", "iPod", "Apple"];
-        !(phone && scheme(d, "gphoto2://") && apple.iter().any(|a| d.name.contains(a)))
-    });
-    for device in all {
-        if device.address.port() == Some(APPS) {
-            device.name = t!("Files of the apps").into();
+    let mut phones: Vec<(String, String)> = Vec::new();
+    all.retain(|device| {
+        let Some(number) = apple(device) else {
+            return true;
+        };
+        if !phones.iter().any(|(known, _)| *known == number) {
+            let kinds = ["iPad", "iPod"];
+            let kind = kinds.into_iter().find(|kind| device.name.contains(kind));
+            phones.push((number, kind.unwrap_or("iPhone").to_owned()));
         }
+        false
+    });
+    let places = phones.into_iter().flat_map(|(number, name)| {
+        let photos = Address::Device(format!("afc://{number}"));
+        let apps = Address::Device(format!("afc://{number}:{APPS}"));
+        let named = |name, address| Device { name, address };
+        [
+            named(name, photos),
+            named(t!("Files of the apps").into(), apps),
+        ]
+    });
+    let places: Vec<Device> = places.collect();
+    all.splice(0..0, places);
+}
+
+/// The number by which gvfs opens an Apple device: the host of its address,
+/// or the end of the camera's (`Apple_Inc._iPhone_<serial>`). Newer ones have
+/// a line after the eighth digit that USB leaves out.
+fn apple(device: &Device) -> Option<String> {
+    let (scheme, host) = device.address.device_parts();
+    if scheme == "afc" {
+        return Some(host);
+    }
+    let serial = host.strip_prefix("Apple").filter(|_| scheme == "gphoto2")?;
+    let (_, serial) = serial.rsplit_once('_')?;
+    let hex = serial.bytes().all(|b| b.is_ascii_hexdigit());
+    match serial.len() {
+        24 if hex => Some(format!("{}-{}", &serial[..8], &serial[8..])),
+        40 if hex => Some(serial.to_owned()),
+        _ => None,
     }
 }
 
@@ -193,17 +226,60 @@ mod tests {
         }
     }
 
-    #[test]
-    fn an_iphone_is_shown_once_with_its_apps() {
-        let mut all = vec![
-            plugged("iPhone von Mara", "afc://0000-1F/"),
-            plugged("Dokumente auf iPhone von Mara", "afc://0000-1F:3/"),
-            plugged("Apple iPhone", "gphoto2://Apple_iPhone_1/"),
-            plugged("Canon EOS", "gphoto2://Canon_EOS/"),
-        ];
+    fn seen(told: &[(&str, &str)]) -> Vec<(String, String)> {
+        let mut all: Vec<Device> = told.iter().map(|(n, root)| plugged(n, root)).collect();
         tidy(&mut all);
-        let names: Vec<&str> = all.iter().map(|d| d.name.as_str()).collect();
-        assert_eq!(names, ["iPhone von Mara", "Dateien der Apps", "Canon EOS"]);
+        let all = all.into_iter().map(|d| (d.name, d.address.text()));
+        all.collect()
+    }
+
+    #[test]
+    fn an_iphone_is_its_photos_and_its_apps_whatever_gvfs_tells() {
+        let camera = (
+            "iPhone",
+            "gphoto2://Apple_Inc._iPhone_0000814000112233445566AA/",
+        );
+        let id = "00008140-00112233445566AA";
+        let (apps, photos) = (format!("afc://{id}:3/"), format!("afc://{id}/"));
+        let apps = ("Dokumente auf iPhone von Mara", apps.as_str());
+        let photos = ("iPhone von Mara", photos.as_str());
+        let wanted = [
+            ("iPhone".to_owned(), format!("afc://{id}")),
+            ("Dateien der Apps".to_owned(), format!("afc://{id}:3")),
+        ];
+        // "Trust" came late, gvfs of today, gvfs of before, no camera.
+        for told in [
+            &[camera][..],
+            &[apps, camera],
+            &[photos, apps, camera],
+            &[apps],
+        ] {
+            assert_eq!(seen(told), wanted, "{told:?}");
+        }
+    }
+
+    #[test]
+    fn two_apple_devices_and_a_camera_stay_apart() {
+        let old = "0123456789abcdef0123456789abcdef01234567";
+        let ipad = format!("gphoto2://Apple_Inc._iPad_{old}/");
+        let all = seen(&[
+            ("Canon EOS", "gphoto2://Canon_EOS_0000814000112233445566AA/"),
+            ("iPad", &ipad),
+            ("Dokumente auf Mara", "afc://0000-1F:3/"),
+            ("Apple", "gphoto2://Apple_QuickTake/"),
+        ]);
+        let all: Vec<(&str, &str)> = all.iter().map(|(n, a)| (&**n, &**a)).collect();
+        assert_eq!(
+            all,
+            [
+                ("iPad", &*format!("afc://{old}")),
+                ("Dateien der Apps", &format!("afc://{old}:3")),
+                ("iPhone", "afc://0000-1F"),
+                ("Dateien der Apps", "afc://0000-1F:3"),
+                ("Canon EOS", "gphoto2://Canon_EOS_0000814000112233445566AA"),
+                ("Apple", "gphoto2://Apple_QuickTake"),
+            ]
+        );
     }
 
     #[test]
