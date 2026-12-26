@@ -82,13 +82,18 @@ check "store catalogue has icons" sh -c 'ls /usr/share/niwoe/catalog/icons/*.svg
 check "PipeWire starts WirePlumber (link resolves)" test -f /etc/pipewire/pipewire.conf.d/10-wireplumber.conf
 check "PipeWire starts the Pulse server (link resolves)" test -f /etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
 check "greetd config untouched" sh -c 'xbps-pkgdb greetd'
-check "every NIWOE file has exactly one owner" sh -c '
-    for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-repo; do
-        xbps-query -f $p | sed "s/ -> .*//" | while read -r f; do
-            n=$(xbps-query -o "$f" | wc -l)
-            [ "$n" = 1 ] || { echo "$f: $n owners"; exit 1; }
-        done || exit 1
-    done'
+# One list of all files with their packages: asking for the owner of each file
+# took minutes.
+xbps-query -l | cut -d" " -f2 | while read -r pkg; do
+    xbps-query -f "$pkg" | sed "s/ -> .*//; s#^#$(xbps-uhelper getpkgname "$pkg") #"
+done >/tmp/files.txt
+check "every NIWOE file has exactly one owner" awk '
+    { owners[$2] = owners[$2] " " $1; n[$2]++ }
+    $1 ~ /^niwoe-/ { ours[$2]; count++ }
+    END {
+        for (f in ours) if (n[f] != 1) { print f ":" owners[f]; bad = 1 }
+        exit bad || count < 100
+    }' /tmp/files.txt
 check "niri accepts config.kdl" niri validate -c /etc/niwoe/niri/config.kdl
 check "niri accepts greeter.kdl" niri validate -c /etc/niwoe/niri/greeter.kdl
 check "shell scripts parse" sh -n /usr/bin/niwoe-session /usr/bin/niwoe-greeter-session \
