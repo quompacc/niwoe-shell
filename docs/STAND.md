@@ -25,6 +25,15 @@ Vom Nutzer bestellt, gebaut für 0.27.0:
 - **Startbild:** Das Passwortfeld ist in „Kompakt“ eckig, ab dem nächsten Bau des
   Startabbilds (`packaging/test-square-field.sh`).
 
+In der VM gesehen: Sicherung an einen neuen Ort und zurück zur alten, leere
+`resolv.conf` nach dem Verbinden wieder gefüllt, „Kein Papier“ mit einem
+nachgestellten Drucker, Suchfeld im Hub, Mikrofon mit virtueller Quelle samt
+Stummschalten, eckiges Passwortfeld beim Start. Am iPhone des Nutzers: Das alte
+`usbmuxd` hängt nach einem künstlich abgebrochenen Empfang (949 Aufwacher je
+Sekunde, wie auf dem Rechner), das reparierte beendet sich. Noch nicht: iPhone im
+Dateimanager, ein echtes Mikrofon, die Stummtaste einer Tastatur, Druckergründe
+echter Geräte.
+
 ## Dateimanager: geteilte Ansicht, neues Fenster nach einem Update (26.12.2026)
 
 - Fund des Nutzers: Strg+N tat nichts. Das offene Fenster stammte von vor dem Update
