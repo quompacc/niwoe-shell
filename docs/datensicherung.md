@@ -9,7 +9,7 @@ richtet seine eigene Sicherung ein, ohne root. Vorher passiert nichts.
   Ohne Fenster; die Tests laufen gegen das echte restic (in der CI Pflicht).
 - `crates/niwoe-shell/src/backup.rs`, `backup/`: Zustand der Seite, Knöpfe,
   Arbeiter, Ordnerdialog über das Portal.
-- `settings_view/content/backup.rs`, `backup_home.rs`: die Seite.
+- `settings_view/content/backup.rs`, `backup_home.rs`, `backup_which.rs`: die Seite.
 
 ## Dateien des Benutzers
 
@@ -24,6 +24,8 @@ richtet seine eigene Sicherung ein, ohne root. Vorher passiert nichts.
 - Gesichert wird der persönliche Ordner mit den Einstellungen der Programme,
   ohne Zwischenspeicher, Papierkorb, Container, andere Dateisysteme und Ordner
   mit `CACHEDIR.TAG`. Das System selbst: `docs/update-dienst.md` (Snapshots).
+- Liegen am gewählten Ort schon Sicherungen, oder gibt es schon eine an einem
+  anderen Ort, wird gefragt. Eine neue neben „mara-pc“ heißt „mara-pc 2“.
 - Ein fehlendes Ziel wird nie neu angelegt; `init` läuft nur beim Einrichten.
 - Der Schlüssel steht nie in einer Befehlszeile. Kopiert wird er als Geheimnis
   gekennzeichnet, der Verlauf der Zwischenablage behält ihn nicht.

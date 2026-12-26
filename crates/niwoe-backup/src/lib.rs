@@ -5,6 +5,7 @@
 //! when a backup is due, where it can go and how restic is called. It has
 //! no window and no state of its own; the shell's page is built on it.
 
+pub mod found;
 pub mod key;
 mod parts;
 pub mod places;

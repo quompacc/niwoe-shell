@@ -9,6 +9,7 @@ mod worker;
 
 pub(crate) use action::Action;
 
+use niwoe_backup::found::Found;
 use niwoe_backup::places::Place;
 use niwoe_backup::restic::Progress;
 use niwoe_backup::{Failure, Record, Settings, Snapshot};
@@ -23,6 +24,11 @@ pub(crate) enum Step {
     Home,
     /// Where to; `existing`: a backup that is there already is wanted.
     Places { existing: bool },
+    /// What is in the place already, and a new one beside it: which?
+    Which {
+        found: Vec<Found>,
+        new: Option<PathBuf>,
+    },
     /// The new key, to be kept before the first backup.
     Key { target: PathBuf, key: String },
     /// The key of a backup that is there is typed.

@@ -42,10 +42,12 @@ fn backup_id(prefix: &'static str, n: usize) -> Option<&'static str> {
     use std::sync::OnceLock;
     static PLACES: OnceLock<Vec<&'static str>> = OnceLock::new();
     static FOLDERS: OnceLock<Vec<&'static str>> = OnceLock::new();
+    static TAKE: OnceLock<Vec<&'static str>> = OnceLock::new();
     static BROWSE: OnceLock<Vec<&'static str>> = OnceLock::new();
     static ALL: OnceLock<Vec<&'static str>> = OnceLock::new();
     let (cell, count) = match prefix {
         "backup-place-" => (&PLACES, backup_action::MAX_PLACES),
+        "backup-take-" => (&TAKE, backup_action::MAX_FOUND),
         "backup-folder-drop-" => (&FOLDERS, backup_action::MAX_FOLDERS),
         "backup-browse-" => (&BROWSE, backup_action::MAX_SNAPSHOTS),
         _ => (&ALL, backup_action::MAX_SNAPSHOTS),
@@ -61,6 +63,7 @@ impl BackupPage<'_> {
         match (&v.settings, &v.step) {
             _ if !v.loaded => {}
             (_, Step::Places { existing }) => self.places(&mut cards, *existing),
+            (_, Step::Which { found, new }) => self.which(&mut cards, found, new.as_deref()),
             (_, Step::Key { key, .. }) => self.new_key(&mut cards, key),
             (_, Step::Unlock { typed, failed, .. }) => {
                 cards.push(self.unlock(typed, *failed));
@@ -211,13 +214,19 @@ impl BackupPage<'_> {
                 .filter(|(_, place)| place.kind == kind)
                 .filter_map(|(index, place)| {
                     let id = backup_id("backup-place-", index)?;
-                    let note = if place.closed {
+                    let current = self.view.settings.as_ref();
+                    let current = current.is_some_and(|s| s.target.starts_with(&place.path));
+                    let state = if place.closed {
                         t!("Is opened when you choose it").to_string()
                     } else {
                         place.free.map_or_else(String::new, |free| {
-                        t!("{size} free", size = backup_text::size(free))
-                    })
+                            t!("{size} free", size = backup_text::size(free))
+                        })
                     };
+                    let here = if current { t!("Your backup is here") } else { "" };
+                    let parts = [here, &place.detail, &state];
+                    let parts: Vec<&str> = parts.into_iter().filter(|p| !p.is_empty()).collect();
+                    let note = parts.join(" · ");
                     let symbol = match kind {
                         PlaceKind::Share => Symbol::NetworkWired,
                         _ => Symbol::Disk,

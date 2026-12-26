@@ -26,6 +26,8 @@ pub struct Place {
     pub free: Option<u64>,
     /// Plugged in but not mounted: `path` is the device, for [`open`].
     pub closed: bool,
+    /// Tells it from another of the same name; empty when there is none.
+    pub detail: String,
 }
 
 /// Free bytes for this user at `path`; servers that do not know say 0 of 0.
@@ -108,7 +110,10 @@ pub fn list() -> Vec<Place> {
                 .map(|path| (Kind::Share, path)),
         );
     }
-    found
+    // Something mounted over itself is listed twice.
+    let mut seen = std::collections::HashSet::new();
+    found.retain(|(_, path)| seen.insert(path.clone()));
+    let mut places: Vec<Place> = found
         .into_iter()
         .map(|(kind, path)| Place {
             kind,
@@ -116,9 +121,23 @@ pub fn list() -> Vec<Place> {
             free: free(&path),
             path,
             closed: false,
+            detail: String::new(),
         })
         .chain(closed_drives())
-        .collect()
+        .collect();
+    tell_apart(&mut places);
+    places
+}
+
+/// The same share can be open twice, for two accounts or from fstab.
+fn tell_apart(places: &mut [Place]) {
+    let names: Vec<String> = places.iter().map(|p| p.name.clone()).collect();
+    for place in places {
+        if names.iter().filter(|name| **name == place.name).count() > 1 {
+            place.detail = share(&place.path)
+                .map_or_else(|| place.path.display().to_string(), |(s, _)| s.address());
+        }
+    }
 }
 
 /// USB drives with a file system that nothing has mounted.
@@ -180,6 +199,7 @@ fn read_closed(json: &[u8], on_usb: impl Fn(&Path) -> bool) -> Option<Vec<Place>
                 path: device.path,
                 free: None,
                 closed: true,
+                detail: String::new(),
             })
             .collect(),
     )
@@ -443,6 +463,26 @@ mod tests {
         assert_eq!(share(sftp).unwrap().0.address(), "sftp://mara@nas/");
         assert!(share(Path::new("/run/user/1000/gvfs/mtp:host=x")).is_none());
         assert!(share(Path::new("/mnt/nas/ablage")).is_none());
+    }
+
+    #[test]
+    fn places_of_the_same_name_say_how_they_differ() {
+        let place = |path: &str| Place {
+            kind: Kind::Share,
+            path: path.into(),
+            name: name(Path::new(path)),
+            free: None,
+            closed: false,
+            detail: String::new(),
+        };
+        let mut places = [
+            place("/run/user/1/gvfs/smb-share:server=nas,share=ablage"),
+            place("/run/user/1/gvfs/smb-share:server=nas,share=ablage,user=mara"),
+            place("/mnt/ablage"),
+        ];
+        tell_apart(&mut places);
+        let details = places.map(|p| p.detail);
+        assert_eq!(details, ["smb://nas/ablage", "smb://mara@nas/ablage", ""]);
     }
 
     #[test]

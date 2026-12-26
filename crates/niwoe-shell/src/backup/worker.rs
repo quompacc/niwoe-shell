@@ -4,7 +4,7 @@
 use super::{key_file, now, save_record, update, view, Kind, Note, Settings, Step, Work, OPEN};
 use niwoe_backup::places::Place;
 use niwoe_backup::restic::{Progress, Running};
-use niwoe_backup::{places, Failure, Repo, Snapshot};
+use niwoe_backup::{found, places, Failure, Repo, Snapshot};
 use std::io::Write;
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
@@ -132,8 +132,8 @@ pub(super) fn list_snapshots() {
     });
 }
 
-/// A place was picked: a new backup gets its key, one that is there asks
-/// for its own.
+/// A place was picked. Where there is a choice, or a backup that would no
+/// longer go on, the page asks before anything happens.
 pub(super) fn choose(place: Place, existing: bool) {
     job(Kind::Checking, move || {
         let Some(place) = places::open(&place) else {
@@ -141,48 +141,58 @@ pub(super) fn choose(place: Place, existing: bool) {
         };
         let user = std::env::var("USER").unwrap_or_else(|_| "user".into());
         let host = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
-        let new = places::new_target(&place, &user.replace('/', "_"), host.trim());
-        let found = places::repositories(&place);
-        let target = if existing {
-            // Ours first, else the only one or the first by name.
-            match found.iter().find(|r| **r == new).or(found.first()) {
-                Some(target) => target.clone(),
-                None => return update(|v| v.note = Some(Note::NoBackupThere)),
-            }
-        } else if places::is_repository(&place) {
-            place
-        } else {
-            new
-        };
-        if places::is_repository(&target) {
-            // With the key of this account it needs no question.
-            if repo(target.clone(), &RUNNING).check_key().is_ok() {
-                return adopt(target);
-            }
-            return update(|v| {
-                v.step = Step::Unlock {
-                    target,
-                    typed: String::new(),
-                    failed: None,
-                };
-            });
-        }
-        // Another place for a backup that is set up keeps its key.
-        if view().settings.is_some() && key_file().exists() {
-            match repo(target.clone(), &RUNNING).create() {
-                Ok(()) => adopt(target),
-                Err(failure) => update(|v| v.note = Some(Note::Failed(failure))),
-            }
-            return;
-        }
-        match niwoe_backup::key::generate() {
-            Ok(key) => update(|v| v.step = Step::Key { target, key }),
-            Err(error) => {
-                tracing::warn!("backup key: {error}");
-                update(|v| v.note = Some(Note::Failed(Failure::Other)));
-            }
+        let found = found::list(&place);
+        let new = (!existing && !places::is_repository(&place))
+            .then(|| found::free_target(&place, &user.replace('/', "_"), host.trim()));
+        match (found.as_slice(), new) {
+            ([], None) => update(|v| v.note = Some(Note::NoBackupThere)),
+            ([one], None) if view().settings.is_none() => use_existing(one.path.clone()),
+            ([], Some(new)) if view().settings.is_none() => use_new(new),
+            (_, new) => update(|v| v.step = Step::Which { found, new }),
         }
     });
+}
+
+pub(super) fn take(target: PathBuf) {
+    job(Kind::Checking, move || use_existing(target));
+}
+
+pub(super) fn make(target: PathBuf) {
+    job(Kind::Checking, move || use_new(target));
+}
+
+/// Goes on with a backup that is there; it asks for its key, unless the key
+/// of this account fits.
+fn use_existing(target: PathBuf) {
+    if repo(target.clone(), &RUNNING).check_key().is_ok() {
+        return adopt(target);
+    }
+    update(|v| {
+        v.step = Step::Unlock {
+            target,
+            typed: String::new(),
+            failed: None,
+        };
+    });
+}
+
+/// A new backup gets its key; another place for one that is set up keeps
+/// the key it has.
+fn use_new(target: PathBuf) {
+    if view().settings.is_some() && key_file().exists() {
+        match repo(target.clone(), &RUNNING).create() {
+            Ok(()) => adopt(target),
+            Err(failure) => update(|v| v.note = Some(Note::Failed(failure))),
+        }
+        return;
+    }
+    match niwoe_backup::key::generate() {
+        Ok(key) => update(|v| v.step = Step::Key { target, key }),
+        Err(error) => {
+            tracing::warn!("backup key: {error}");
+            update(|v| v.note = Some(Note::Failed(Failure::Other)));
+        }
+    }
 }
 
 /// The new key is kept: make the backup and begin with it.

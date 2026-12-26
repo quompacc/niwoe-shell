@@ -44,6 +44,7 @@ fn place(kind: PlaceKind, name: &str, free: Option<u64>) -> Place {
         name: name.into(),
         free,
         closed: false,
+        detail: String::new(),
     }
 }
 
@@ -130,6 +131,39 @@ fn every_place_can_be_chosen() {
     assert!(ids("ziel-leer", &view, None).contains(&"backup-search"));
     view.work = Some(work(Kind::Checking, 0, 0));
     assert!(ids("ziel-prueft", &view, None).is_empty());
+}
+
+#[test]
+fn a_change_says_what_happens_to_the_backup_so_far() {
+    use niwoe_backup::found::Found;
+    let found = |name: &str, last| Found {
+        path: format!("/run/media/mara/Archiv/NIWOE-Sicherung/{name}").into(),
+        name: name.into(),
+        last,
+    };
+    let two = Step::Which {
+        found: vec![
+            found("mara-laptop", Some(1_790_000_000)),
+            found("mara-pc", Some(1_797_942_509)),
+        ],
+        new: Some("/run/media/mara/Archiv/NIWOE-Sicherung/mara-pc 2".into()),
+    };
+    // The one in use has nothing to click.
+    assert_eq!(
+        ids("welche", &at(two.clone()), None),
+        ["backup-home", "backup-take-0", "backup-new"]
+    );
+    let mut busy = at(two);
+    busy.work = Some(work(Kind::Checking, 0, 0));
+    assert!(ids("welche-prueft", &busy, None).is_empty());
+    let new = Step::Which {
+        found: Vec::new(),
+        new: Some("/run/media/mara/STICK/NIWOE-Sicherung/mara-pc".into()),
+    };
+    assert_eq!(
+        ids("wechseln", &at(new), None),
+        ["backup-home", "backup-new"]
+    );
 }
 
 fn work(kind: Kind, done: u64, total: u64) -> Work {

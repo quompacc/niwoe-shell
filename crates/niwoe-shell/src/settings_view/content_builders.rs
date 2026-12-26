@@ -15,6 +15,7 @@ include!("content/clock.rs");
 include!("content/restore.rs");
 include!("content/backup.rs");
 include!("content/backup_home.rs");
+include!("content/backup_which.rs");
 include!("content/bluetooth.rs");
 include!("content/sound.rs");
 include!("content/printers.rs");

@@ -8,6 +8,8 @@ use std::path::Path;
 pub(crate) const MAX_PLACES: usize = 12;
 pub(crate) const MAX_FOLDERS: usize = 30;
 pub(crate) const MAX_SNAPSHOTS: usize = 80;
+/// Backups in one place.
+pub(crate) const MAX_FOUND: usize = 20;
 const MAX_KEY: usize = 256;
 
 pub(crate) const DAYS: [(&str, u32); 4] = [
@@ -42,6 +44,10 @@ pub(crate) enum Action {
     /// Back to the start of the page.
     Home,
     Place(usize),
+    /// Go on with a backup that is in the place.
+    Take(usize),
+    /// Make one there.
+    New,
     /// Look for drives again.
     Search,
     Network,
@@ -70,10 +76,11 @@ pub(crate) enum Action {
     OpenRestored,
 }
 
-const PLAIN: [(&str, Action); 25] = [
+const PLAIN: [(&str, Action); 26] = [
     ("backup-set-up", Action::SetUp),
     ("backup-existing", Action::UseExisting),
     ("backup-home", Action::Home),
+    ("backup-new", Action::New),
     ("backup-search", Action::Search),
     ("backup-network", Action::Network),
     ("backup-other", Action::OtherFolder),
@@ -111,6 +118,7 @@ impl Action {
         let number: usize = number.parse().ok()?;
         match kind {
             "place" => Some(Self::Place(number)),
+            "take" => Some(Self::Take(number)),
             "folder-drop" => Some(Self::DropFolder(number)),
             "browse" => Some(Self::Browse(number)),
             "all" => Some(Self::All(number)),
@@ -133,6 +141,18 @@ impl Action {
                 let place = v.places.as_ref().and_then(|list| list.get(index));
                 if let (Some(place), Step::Places { existing }) = (place, &v.step) {
                     worker::choose(place.clone(), *existing);
+                }
+            }
+            Self::Take(index) => {
+                if let Step::Which { found, .. } = &v.step {
+                    if let Some(found) = found.get(index) {
+                        worker::take(found.path.clone());
+                    }
+                }
+            }
+            Self::New => {
+                if let Step::Which { new: Some(new), .. } = v.step {
+                    worker::make(new);
                 }
             }
             Self::Search => {
@@ -229,6 +249,7 @@ pub(super) fn chosen(folder: &Path, existing: bool) {
         name: String::new(),
         free: None,
         closed: false,
+        detail: String::new(),
     };
     worker::choose(place, existing);
 }
@@ -329,6 +350,7 @@ mod tests {
             assert_eq!(Action::parse(id), Some(Action::Months(n)));
         }
         assert_eq!(Action::parse("backup-browse-3"), Some(Action::Browse(3)));
+        assert_eq!(Action::parse("backup-take-2"), Some(Action::Take(2)));
         assert_eq!(Action::parse("backup-all-0"), Some(Action::All(0)));
         for id in ["backup-", "backup-x-1", "backup-all-x", "restore-go"] {
             assert_eq!(Action::parse(id), None, "{id}");

@@ -130,7 +130,10 @@ impl BackupPage<'_> {
     fn settings(&self, settings: &BackupSettings) -> FormCard {
         use niwoe_backup::Every;
         let free = self.view.work.is_none();
-        let place = niwoe_backup::places::target_name(&settings.target);
+        let mut place = niwoe_backup::places::target_name(&settings.target);
+        if niwoe_backup::found::is_ours(&settings.target) {
+            place = format!("{place} · {}", niwoe_backup::found::name(&settings.target));
+        }
         let mut rows = vec![FormRow::new(
             t!("Place"),
             place,

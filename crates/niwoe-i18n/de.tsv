@@ -33,6 +33,7 @@ A change to the system	Eine Änderung am System
 A click brings it to the display you clicked on.	Ein Klick holt sie auf den Bildschirm der Leiste.
 A click takes you to the display it is on.	Ein Klick springt zu ihrem Bildschirm.
 A copy on a USB drive or in the network, every day and encrypted	Eine Kopie auf einer USB-Platte oder im Netz, täglich und verschlüsselt
+A cover is open	Eine Klappe ist offen
 A drive is mounted in it.	Darin ist ein Laufwerk eingebunden.
 A folder cannot be put into itself.	Ein Ordner passt nicht in sich selbst.
 A name must not contain “/”. Suggestion: “{name}”.	Ein Name darf kein „/“ enthalten. Vorschlag: „{name}“.
@@ -145,6 +146,7 @@ Backed up; the next one only by hand	Gesichert; die nächste nur von Hand
 Background	Hintergrund
 Backspace	Rücktaste
 Backup	Datensicherung
+Backups in this place	Sicherungen an diesem Ort
 Backups: {count}, the oldest: {time}	Stände: {count}, der älteste: {time}
 Bar at the top, room around the windows	Leiste oben, Luft um die Fenster
 Base of the apps from Flathub	Grundlage der Programme aus Flathub
@@ -183,6 +185,7 @@ Center	Zentrieren
 Center visible windows	Sichtbare Fenster zentrieren
 Center window	Fenster zentrieren
 Change	Ändern
+Change the place of the backup?	Ort der Sicherung wechseln?
 Change your name	Deinen Namen ändern
 Changed	Geändert
 Changing …	Ändert …
@@ -421,6 +424,7 @@ Go back	Zurückkehren
 Go back to the state of {time}?	Zum Stand vom {time} zurückkehren?
 Go back …	Zurückkehren …
 Go on	Weitermachen
+Go on with it	Fortsetzen
 Go there	Hinspringen
 Go to workspace {number}	Zu Arbeitsfläche {number}
 Goes there and starts nothing.	Wechselt nur dorthin.
@@ -446,6 +450,7 @@ IN USE	BELEGT
 Icons and menus of open apps	Symbole und Menüs geöffneter Apps
 Idle	Warteschlange im Leerlauf
 If the system does not start	Wenn das System nicht startet
+If you change, it stays there as it is and nothing is added.	Nach dem Wechsel bleibt sie dort liegen, es kommt nichts Neues dazu.
 Image	Bild
 Image viewer	Bildbetrachter
 Image {w} × {h}	Bild {w} × {h}
@@ -456,6 +461,8 @@ In the store	Im Store
 In use	In Benutzung
 In “{place}” a file and a folder would have the same name.	In „{place}“ hätten eine Datei und ein Ordner denselben Namen.
 Indian Ocean	Indischer Ozean
+Ink or toner is empty	Tinte oder Toner ist leer
+Ink or toner is running low	Tinte oder Toner geht zur Neige
 Ins	Einfg
 Install	Installieren
 Install apps	Programme installieren
@@ -517,6 +524,7 @@ License	Lizenz
 Light	Hell
 Lisbon	Lissabon
 List	Liste
+Little paper left	Papier geht zur Neige
 Load again	Neu laden
 Loading accounts	Konten werden geladen
 Loading preview …	Vorschau wird geladen …
@@ -562,7 +570,9 @@ Memory##RAM	Arbeitsspeicher
 Merge	Zusammenführen
 Merge folder “{name}”?	Ordner „{name}“ zusammenführen?
 Microphone	Mikrofon
+Microphone off	Mikrofon aus
 Microphone off or on	Mikrofon aus oder an
+Microphone on	Mikrofon an
 Middle mouse button	Mittlere Maustaste
 Minimize	Minimieren
 Minimize window (compact layout)	Fenster minimieren (Aufbau Kompakt)
@@ -638,6 +648,7 @@ Network folder (NAS)	Netzlaufwerk (NAS)
 Network printers appear by themselves once they are switched on.	Netzwerkdrucker erscheinen von selbst, sobald sie eingeschaltet sind.
 Network, volume and battery if present	Netzwerk, Lautstärke und vorhandener Akku
 Never	Nie
+New backup	Neue Sicherung
 New device	Neues Gerät
 New folder	Neuer Ordner
 New list	Neue Liste
@@ -678,6 +689,7 @@ No mouse pointer themes installed.	Keine Mauszeiger-Themen installiert.
 No music here yet	Hier ist noch keine Musik
 No notifications	Keine Benachrichtigungen
 No open windows	Keine offenen Fenster
+No paper	Kein Papier
 No picture of any screen	Kein Bild eines Bildschirms
 No picture of the screen	Kein Bild des Bildschirms
 No pictures in “{name}”	Keine Bilder in „{name}“
@@ -811,6 +823,7 @@ Pair	Koppeln
 Paired	Gekoppelt
 Panel	Leiste
 Panel shows	Leiste zeigt
+Paper jam	Papierstau
 Password	Passwort
 Password (optional)	Passwort (freiwillig)
 Password manager or paper	Passwortmanager oder Papier
@@ -819,6 +832,7 @@ Passwords saved by programs	Von Programmen gespeicherte Passwörter
 Paste	Einfügen
 Paste it into your password manager.	Füge ihn in deinen Passwortmanager ein.
 Pause	Pause
+Paused	Angehalten
 Performance	Leistung
 Personal	Persönlich
 Phone	Telefon
@@ -1146,6 +1160,7 @@ The association was not fully applied. What was read is shown.	Zuordnung nicht v
 The associations could not be read. Open the page again.	Zuordnungen konnten nicht gelesen werden. Seite erneut öffnen.
 The available Wi-Fi networks could not be read.	Die verfügbaren WLANs konnten nicht gelesen werden.
 The backup is running	Die Sicherung läuft
+The backup on “{place}” does not go on	Die Sicherung auf „{place}“ wird nicht fortgesetzt
 The backup was stopped	Die Sicherung wurde angehalten
 The backups are open in the file manager	Die Stände sind im Dateimanager geöffnet
 The change could not be saved	Die Änderung konnte nicht gespeichert werden
@@ -1202,6 +1217,7 @@ The name is too long. Suggestion: shortened.	Der Name ist zu lang. Vorschlag: ge
 The name was not changed	Der Name wurde nicht geändert
 The new kernel is not ready to start yet. Please do not restart now. Details are in the log.	Der neue Kernel ist noch nicht startbereit. Bitte jetzt nicht neu starten. Details im Protokoll.
 The niri configuration contains no shortcuts.	In der niri-Konfiguration sind keine Tastenkürzel eingetragen.
+The output tray is full	Das Ausgabefach ist voll
 The package flatpak is not installed.	Das Paket flatpak ist nicht installiert.
 The package list could not be read.	Die Paketliste konnte nicht gelesen werden.
 The package manager has to be updated first.	Die Paketverwaltung muss zuerst selbst aktualisiert werden.
@@ -1217,6 +1233,8 @@ The password is needed to go on.	Zum Weitermachen ist das Passwort nötig.
 The pinned app is not installed.	Das angeheftete Programm ist nicht installiert.
 The place cannot be written to or has no space left.	Dort kann nicht geschrieben werden, oder der Platz reicht nicht.
 The print status could not be read.	Der Druckstatus konnte nicht gelesen werden.
+The printer does not answer	Der Drucker antwortet nicht
+The printer driver is missing	Der Druckertreiber fehlt
 The program chrony is not installed.	Das Programm chrony ist nicht installiert.
 The program restic is missing.	Das Programm restic fehlt.
 The program that reads PDF files is missing.	Das Programm zum Lesen von PDF-Dateien fehlt.
@@ -1237,9 +1255,11 @@ The time could not be read.	Die Uhrzeit ist nicht lesbar.
 The tool gave no answer	Das Werkzeug hat keine Antwort gegeben
 The trash is empty	Der Papierkorb ist leer
 The update failed. Details are in the log.	Die Aktualisierung ist fehlgeschlagen. Details im Protokoll.
+The waste container is full	Der Resttintenbehälter ist voll
 The window is still at work	Das Fenster arbeitet noch
 The window was closed	Fenster wurde geschlossen
 Then the first backup begins.	Danach beginnt die erste Sicherung.
+There are backups here already	Hier gibt es schon Sicherungen
 There is a backup already	Es gibt schon eine Sicherung
 There is no 3D shape in this file.	In dieser Datei ist kein 3D-Körper.
 There is no backup in this place	Hier ist keine Sicherung
@@ -1402,6 +1422,7 @@ You can go back again once the task is finished.	Zurückkehren geht wieder, wenn
 You may	Du darfst
 YouTube does not answer	YouTube antwortet nicht
 Your GPG keys	Deine GPG-Schlüssel
+Your backup is here	Hier liegt deine Sicherung
 Your choices are dropped, NIWOE's apply again.	Die eigene Auswahl entfällt, die Vorgaben von NIWOE gelten wieder.
 Your files and personal settings stay as they are now.	Deine Dateien und deine persönlichen Einstellungen bleiben, wie sie jetzt sind.
 Your files are backed up; old backups are let go.	Deine Dateien sind gesichert; alte Stände werden aufgeräumt.
@@ -1489,6 +1510,7 @@ yes	ja
 {percent}% · charging	{percent} % · lädt
 {percent}% · full	{percent} % · voll
 {phase} {percent}%	{phase} {percent} %
+{program} is listening	{program} hört mit
 {security} · Signal {signal}%	{security} · Signal {signal} %
 {size} download	{size} Download
 {size} free	{size} frei
