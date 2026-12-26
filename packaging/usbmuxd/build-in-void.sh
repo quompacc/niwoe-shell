@@ -62,7 +62,8 @@ xbps-rindex -a "$work/void"/*.xbps >/dev/null
 tar -xf "$work/void/$void.x86_64.xbps" -C "$work/pkg"
 rm "$work/pkg/props.plist" "$work/pkg/files.plist"
 
-needed() { readelf -d "$1" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort; }
+# libpthread is part of glibc since 2.34; Void's build is older than that.
+needed() { readelf -d "$1" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | grep -v '^libpthread' | sort; }
 paths() { strings "$1" | grep -E '^/(etc|usr|var|run)/[a-zA-Z/._-]+$' | sort -u; }
 old=$work/pkg/usr/bin/usbmuxd new=$work/source/src/usbmuxd
 strip --strip-unneeded "$new"
