@@ -1,0 +1,16 @@
+#!/bin/sh
+# An empty /etc/resolv.conf (the computer was switched off hard while it was
+# written) has no signature, so openresolv never writes it again and no name
+# is found. NetworkManager runs this as root after each change; it already
+# told openresolv its name servers. A file with anything in it is left alone:
+# somebody wrote it.
+file=${NIWOE_RESOLV_CONF:-/etc/resolv.conf}
+case $2 in
+up | dhcp4-change | dhcp6-change | dns-change | vpn-up) ;;
+*) exit 0 ;;
+esac
+[ -f "$file" ] && [ ! -L "$file" ] || exit 0
+# A lost write can also leave a file of zero bytes only.
+[ -z "$(tr -d '\0[:space:]' <"$file" | head -c 1)" ] || exit 0
+command -v resolvconf >/dev/null || exit 0
+exec resolvconf -u

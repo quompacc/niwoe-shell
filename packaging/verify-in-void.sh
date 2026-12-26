@@ -96,6 +96,10 @@ check "Flathub is off, its key is ours" sh -c '! flatpak remotes --columns=name 
 check "a failed start opens our menu, no shell" sh -c '. /etc/runit/functions; detect_container
     . /etc/runit/core-services/00-niwoe-emergency.sh; type emergency_shell | grep -q libexec/niwoe-emergency &&
     ! type emergency_shell | grep -q "sh -l"; test -x /usr/libexec/niwoe-emergency'
+check "an empty resolv.conf is written anew, square field pictures are there" sh -c '
+    test -x /usr/lib/NetworkManager/dispatcher.d/50-niwoe-resolv &&
+    sh -n /usr/lib/NetworkManager/dispatcher.d/50-niwoe-resolv &&
+    test -f /usr/share/plymouth/themes/niwoe/square/password@2x.png'
 check "greetd accepts --config" sh -c 'greetd --help | grep -q -- --config'
 check "INSTALL message of niwoe-greeter shown" grep -q "ln -s /etc/sv/niwoe-greetd /var/service/" /tmp/install.out
 check "service not enabled by the package" test ! -e /var/service/niwoe-greetd

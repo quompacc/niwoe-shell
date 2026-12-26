@@ -3,6 +3,24 @@
 Stand: 26.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Sechs offene Punkte und das Mikrofon (26.12.2026)
+
+Vom Nutzer bestellt, gebaut für 0.27.0:
+
+- **Datensicherung:** „Ändern“ fragt, wenn es schon eine Sicherung gibt: welche
+  fortsetzen, oder eine neue daneben. Gleich benannte Orte zeigen ihre Adresse.
+- **Leere `resolv.conf`:** `system/NetworkManager/50-niwoe-resolv` lässt openresolv
+  sie neu schreiben, sobald NetworkManager verbunden ist. Von Hand
+  geschriebene Dateien bleiben. Im Container mit echtem openresolv geprüft.
+- **Drucker:** Die Seite nennt den Grund (Papier, Toner, Klappe, keine Antwort),
+  bei unbekannten Gründen die Meldung von CUPS.
+- **Suchfelder** in Hub, Einstellungen und Store: Strg+A, C und X.
+- **Mikrofon:** Zeichen in der Leiste, solange ein Programm mithört; die
+  Schnelleinstellungen nennen das Programm. Die Stummtaste zeigt ihren Zustand.
+- **Schrift fremder Programme** ist Inter 10 statt 11.
+- **Startbild:** Das Passwortfeld ist in „Kompakt“ eckig, ab dem nächsten Bau des
+  Startabbilds (`packaging/test-square-field.sh`).
+
 ## Dateimanager: geteilte Ansicht, neues Fenster nach einem Update (26.12.2026)
 
 - Fund des Nutzers: Strg+N tat nichts. Das offene Fenster stammte von vor dem Update
@@ -324,12 +342,11 @@ Pause und Weiter über MPRIS, zweiter Start. Beim Spielen in 10 s: Programm 0,04
 mpv 0,07 s Rechenzeit; Speicher 26 MB und 79 MB. **Nicht geprüft:** echte
 Hardware (hörbarer Ton, Kopfhörertasten), NAS, eine große Sammlung.
 
-Offen, beim Testen gefunden: Ist `/etc/resolv.conf` **leer**, schreibt openresolv
+Beim Testen gefunden, behoben für 0.27.0: Ist `/etc/resolv.conf` **leer**, schreibt openresolv
 sie nie wieder („signature mismatch“, im Container nachgestellt) und kein Name
 wird aufgelöst, bis jemand `resolvconf -u` ruft. So stand es in der Test-VM seit
 dem ersten Start. Vermutliche Ursache: Rechner hart ausgeschaltet, kurz nachdem
 die Datei geschrieben wurde. Installation ohne Netz löst es nicht aus (geprüft).
-Vorschlag: `resolvconf -u` beim Start, vor NetworkManager.
 
 ## Wünsche vom 24.12.2026
 
@@ -472,8 +489,7 @@ Schalter, ein gemeinsames Aussehen für alle Knöpfe, echte Kreisbögen. Im
 Dateidialog sind die Reihe der Tasten und die erklärenden Sätze weg; unter der
 Liste steht nur noch etwas, wenn es etwas zu sagen gibt. Kompakt: 4 px
 zwischen den Fenstern, von Anfang an zwei Arbeitsbereiche, Ziffern kräftiger
-und in der Mitte. Offen: Programme anderer Hersteller schreiben weiter in
-Inter 11 pt. In der Test-VM gesehen (dunkel, kompakt), auf echter Hardware
+und in der Mitte. Programme anderer Hersteller: seit 0.27.0 Inter 10 pt. In der Test-VM gesehen (dunkel, kompakt), auf echter Hardware
 noch nicht.
 
 ## Zwischenablage in den eigenen Eingabefeldern (23.12.2026)
@@ -485,12 +501,10 @@ gewählten Dateien (das Programm bleibt dann, bis anderes kopiert wird), ein
 eingefügter Pfad öffnet das Pfadfeld, das jetzt auch
 Einfügemarke und Auswahl hat. Shell: Strg+V in Hub, Einstellungen, Store,
 WLAN-Passwort, Sicherungsschlüssel; der Text läuft wie getippt durch
-`route_key`. Strg+Buchstabe tippt nichts mehr. Offen: Auswählen und Kopieren
-in den Suchfeldern der Shell; Rechtsklickmenü in Feldern. In der VM
+`route_key`. Strg+Buchstabe tippt nichts mehr. Offen: Rechtsklickmenü in
+Feldern. In der VM
 gesehen: Suche der Einstellungen, Pfadfeld, Ordner kopieren (nach zwei Minuten
-noch da). „Ändern“ beim Ziel der Sicherung legt neben einer vorhandenen
-stillschweigend eine neue an, und zwei Einträge für dieselbe Freigabe sind
-kaum zu unterscheiden: noch zu verbessern.
+noch da).
 
 ## Datensicherung (23.12.2026)
 
@@ -514,8 +528,7 @@ Gruppe „Netz“, `files/shares.rs`, Handys unter „Geräte“), und „Es gib
 eine Sicherung“ fand in einer Freigabe nichts, was tiefer als eine Ebene lag.
 Die Suche fand die Sicherung auf dem NAS des Nutzers in 0,3 s. In der VM
 gesehen: Freigabe im Dialog, Sicherung zwei Ebenen tief übernommen, alter
-Stand blieb, neuer kam dazu. Offen: Liegen mehrere Sicherungen in einer Freigabe, nimmt die Seite die erste und
-sagt nicht, welche.
+Stand blieb, neuer kam dazu.
 
 ## Ruhigerer heller Modus, Leiste als Glas (23.12.2026)
 
@@ -614,7 +627,7 @@ des Nutzers geprüft: Warteschlange wird angelegt (im Container, ohne Druck).
 CUPS für immer liegen, weil xbps die erste Quelle nimmt, die ein Paket führt
 (Void). Auf dem Rechner des Nutzers aufgefallen, mit echtem xbps nachgestellt;
 `verify.sh` prüft es.
-**Offen:** den Grund auf der Druckerseite anzeigen.
+Den Grund zeigt die Druckerseite seit 0.27.0.
 
 ## Aufbau „Kompakt“, Schritt 1 (23.12.2026, Version 0.9.0)
 
@@ -721,7 +734,7 @@ anderes dasteht.
 
 | Bereich | Befund | Offen |
 |---|---|---|
-| Zwischenablage | niri und kitty bieten Text an; `wl-clipboard` fehlte, Terminalprogramme (Claude Code) brauchen es. Jetzt Abhängigkeit von `niwoe-desktop`, kommt also auch per Update | Verlauf fehlt ganz |
+| Zwischenablage | niri und kitty bieten Text an; `wl-clipboard` fehlte, Terminalprogramme (Claude Code) brauchen es. Jetzt Abhängigkeit von `niwoe-desktop`, kommt also auch per Update | Verlauf seit 0.7.0 (Super+Strg+V) |
 | Drucker | CUPS und avahi laufen, Brother DCP-L3550CDW im Netz gefunden (`lpstat -e`), kein Testdruck | Neue Seite „Drucker“ (unten) in der Sitzung ansehen, Testdruck |
 | Scanner | `scanimage -L` findet ihn (eSCL) | Es gab kein Scanprogramm; `simple-scan` in der ISO ergänzt, nicht ausprobiert |
 | Monitore | zwei 4K, je 60 Hz, 1,5-fach | Anordnen von Hand und nach Neustart prüfen |

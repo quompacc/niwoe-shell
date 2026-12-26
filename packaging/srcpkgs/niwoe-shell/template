@@ -86,6 +86,9 @@ do_install() {
 	ln -s /usr/share/examples/pipewire/20-pipewire-pulse.conf \
 		${DESTDIR}/etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
 
+	# Name servers after a hard switch-off (openresolv, NetworkManager).
+	vinstall system/NetworkManager/50-niwoe-resolv 755 usr/lib/NetworkManager/dispatcher.d
+
 	# Flathub's address and key, for the store (docs/flatpak.md).
 	vinstall system/flatpak/flathub.flatpakrepo 644 usr/share/niwoe
 
