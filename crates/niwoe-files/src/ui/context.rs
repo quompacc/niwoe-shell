@@ -27,6 +27,9 @@ pub enum Do {
     Paste,
     CopyTo,
     MoveTo,
+    /// To the folder of the other half.
+    CopyOver,
+    MoveOver,
     Pack,
     Rename,
     Trash,
@@ -62,6 +65,8 @@ pub struct About {
     /// Found by a search or in "Zuletzt verwendet": not all in one folder.
     pub scattered: bool,
     pub undo: bool,
+    /// Another folder is open beside this one and takes files.
+    pub across: bool,
 }
 
 /// What a place at the left can do beside being opened.
@@ -122,6 +127,8 @@ fn item(what: Do) -> Item {
         Do::Paste => (Symbol::Paste, t!("Paste"), t!("Ctrl V")),
         Do::CopyTo => (Symbol::Copy, t!("Copy to …"), ""),
         Do::MoveTo => (Symbol::Enter, t!("Move to …"), ""),
+        Do::CopyOver => (Symbol::Copy, t!("Copy to the other side"), ""),
+        Do::MoveOver => (Symbol::Enter, t!("Move to the other side"), ""),
         Do::Pack => (Symbol::Archive, t!("Compress …"), ""),
         Do::Rename => (Symbol::Pencil, t!("Rename"), t!("F2")),
         Do::Trash => (Symbol::Trash, t!("Move to trash"), t!("Del")),
@@ -172,9 +179,13 @@ pub fn for_items(a: About) -> Vec<Item> {
     if one && a.folder && a.paste {
         out.push(item(Do::Paste));
     }
-    out.push(item(Do::CopyTo));
+    let (copy, carry) = match a.across {
+        true => (Do::CopyOver, Do::MoveOver),
+        false => (Do::CopyTo, Do::MoveTo),
+    };
+    out.push(item(copy));
     if a.writable {
-        out.push(item(Do::MoveTo));
+        out.push(item(carry));
     }
     out.push(RULE);
     if one && a.folder && !a.marked {

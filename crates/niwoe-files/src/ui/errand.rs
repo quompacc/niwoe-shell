@@ -10,8 +10,9 @@ use niwoe_folder::Entry;
 use niwoe_i18n::t;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 
+use super::carry::{moves, Onto};
 use super::clip::Files;
-use super::work::{moves, Errand, Onto, Picking};
+use super::work::{Errand, Picking};
 use super::Ui;
 use crate::net::devices::Device;
 use crate::net::gvfs::Ask;
@@ -36,8 +37,8 @@ pub enum Got {
     Devices(Vec<Device>),
     /// The place of this name asks something before it opens.
     Near(String, Ask),
-    /// A list of the network.
-    Listed(u64, Result<Vec<Entry>, String>),
+    /// A list of the network, for a half and its generation.
+    Listed(u32, u64, Result<Vec<Entry>, String>),
     /// A connection: its task, its name, what to keep at the left, and
     /// where it is.
     Connected(u32, String, Option<Address>, Result<PathBuf, String>),
@@ -144,7 +145,7 @@ impl Ui {
                 self.app.join_places();
             }
             Got::Near(name, ask) => self.app.ask_near(&name, ask),
-            Got::Listed(generation, list) => self.net_listed(generation, list),
+            Got::Listed(half, generation, list) => self.net_listed(half, generation, list),
             Got::Connected(id, name, keep, folder) => self.connected(id, &name, keep, folder),
             Got::LetGo(told) => {
                 self.app.work.told = Some(told);

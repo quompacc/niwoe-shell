@@ -6,9 +6,10 @@ use super::app::{Action, App};
 use super::app_tests::app;
 use super::ask::Asking;
 use super::card::Button;
+use super::carry::{moves, Onto};
 use super::context::Do;
 use super::layout::Target;
-use super::work::{moves, Errand, Onto};
+use super::work::Errand;
 use crate::ops::{Answer, Clash, Event, Outcome, Question, Task, Undo};
 use crate::settings::Settings;
 
@@ -159,7 +160,7 @@ fn a_question_reaches_its_task_and_undo_takes_the_last_step() {
         undo: Some(undo.clone()),
         ..Outcome::default()
     };
-    assert_eq!(app.event(Event::Done(7, out)), Action::Read);
+    assert_eq!(app.event(Event::Done(7, out)), Action::ReadBoth);
     assert!(app.work.told.is_some());
     let back = app.key(Key::Char('z'), CTRL, "");
     assert_eq!(back, Action::Do(Errand::Run(Task::Undo(undo))));

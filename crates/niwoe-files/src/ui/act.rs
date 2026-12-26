@@ -298,6 +298,8 @@ impl App {
                 [one] if self.browser.view != View::Trash => self.ask_name(one.clone()),
                 _ => Action::None,
             },
+            Key::F3 => self.split(),
+            Key::Tab => self.cross_by_key(),
             Key::F5 => self.shortcut('r'),
             Key::Menu => self.context_key(),
             Key::Left if mods.alt => self.back(),
@@ -415,6 +417,7 @@ impl App {
                 self.menu = None;
                 return Action::Window(self.browser.dir.clone());
             }
+            Choice::Split => return self.split(),
             Choice::List(list) => self.settings.list = list,
             Choice::Tiles(size) => self.settings.tiles = size,
             Choice::Order(order) => self.browser.set_sort(order.sort()),

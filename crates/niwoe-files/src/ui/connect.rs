@@ -382,6 +382,7 @@ impl Ui {
         let dir = self.app.browser.dir.clone();
         let name = self.app.net_name(&dir).unwrap_or_default();
         let (got, ask) = (self.got.clone(), asker(&self.got, &name));
+        let half = self.app.id;
         in_thread("network", move || {
             let work = async {
                 Ok(match net::server_of(&dir) {
@@ -390,24 +391,34 @@ impl Ui {
                 })
             };
             let list = block_on(work).unwrap_or_else(|e| Err(e.to_string()));
-            let _ = got.send(Got::Listed(generation, list));
+            let _ = got.send(Got::Listed(half, generation, list));
         });
     }
 
-    pub(super) fn net_listed(&mut self, generation: u64, list: Result<Vec<Entry>, String>) {
+    pub(super) fn net_listed(
+        &mut self,
+        half: u32,
+        generation: u64,
+        list: Result<Vec<Entry>, String>,
+    ) {
         let (entries, error) = match list {
             Ok(entries) => (entries, None),
             Err(why) if why.is_empty() => (Vec::new(), Some(t!("Not logged in").to_owned())),
             Err(why) => (Vec::new(), Some(why)),
         };
-        if self.app.browser.dir.to_str() == Some(net::AROUND) {
+        let dir = match &self.app.other {
+            Some(other) if other.id == half => &other.browser.dir,
+            _ if self.app.id == half => &self.app.browser.dir,
+            _ => return,
+        };
+        if dir.to_str() == Some(net::AROUND) {
             let names = entries.iter();
             let names = names.map(|e| (e.path_in(Path::new("")), e.name.to_string()));
             self.app.near.names = names.collect();
             self.app.join_places();
         }
         self.done(Done::Listed {
-            window: 0,
+            window: half,
             generation,
             entries,
             last: true,
@@ -472,10 +483,18 @@ impl Ui {
     /// Let go of the share, phone or drive open at `folder`.
     pub(super) fn let_go(&mut self, folder: PathBuf) {
         // Whoever stands in it goes home first.
-        if self.app.browser.dir.starts_with(&folder) {
-            let action = self.app.go(self.app.home.clone());
-            self.apply(action, None);
+        for id in [Some(self.app.id), self.app.other.as_ref().map(|o| o.id)] {
+            let leave = |ui: &mut Ui| {
+                if ui.app.browser.dir.starts_with(&folder) {
+                    ui.app.go(ui.app.home.clone());
+                    ui.read();
+                }
+            };
+            if let Some(id) = id {
+                self.in_half(id, leave);
+            }
         }
+        self.redraw();
         let got = self.got.clone();
         in_thread("let-go", move || {
             let done = if folder.parent().is_some_and(|p| p.ends_with("gvfs")) {

@@ -57,6 +57,14 @@ pub enum Target {
     Task,
 }
 
+/// Whose files are laid out: the only ones, or those of one half.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    Whole,
+    Left,
+    Right,
+}
+
 /// The buttons over the files, from the left.
 pub const BUTTONS: [Target; 5] = [
     Target::Back,
@@ -71,6 +79,8 @@ pub struct Layout {
     pub width: f32,
     pub height: f32,
     pub side: Rect,
+    /// Path and files, from edge to edge.
+    pub half: Rect,
     pub path: Rect,
     pub search: Rect,
     pub buttons: [Rect; 5],
@@ -81,10 +91,37 @@ pub struct Layout {
 }
 
 impl Layout {
-    pub fn new(width: i32, height: i32, list: bool, details: bool, searching: bool) -> Layout {
+    pub fn new(
+        width: i32,
+        height: i32,
+        list: bool,
+        details: bool,
+        searching: bool,
+        part: Part,
+    ) -> Layout {
         let f = |v: i32| v as f32;
         let (w, h) = (f(width), f(height));
-        let side = Rect::new(0.0, 0.0, f(M.side), h);
+        // Where two folders have no room beside the places, those give way.
+        let two = part != Part::Whole;
+        let side = match two && width - M.side < 2 * M.files_min {
+            true => 0,
+            false => M.side,
+        };
+        // Without room beside the files the facts step back. Two folders
+        // side by side are to stay wide enough for some columns.
+        let files_min = if two { 4 * M.files_min } else { M.files_min };
+        let beside = details && width - side - 3 * M.pad - M.details >= files_min;
+        let side = Rect::new(0.0, 0.0, f(side), h);
+        let facts_w = if beside { f(M.details) } else { 0.0 };
+        let facts_x = w - f(M.pad) - facts_w;
+        let end = if beside { facts_x } else { w };
+        let middle = ((side.right() + end) / 2.0).round();
+        let (from, to) = match part {
+            Part::Whole => (side.right(), end),
+            Part::Left => (side.right(), middle),
+            Part::Right => (middle, end),
+        };
+        let half = Rect::new(from, 0.0, to - from, h);
         let button = f(M.button);
         let top = (f(M.head) - button) / 2.0;
         let mut buttons = [Rect::default(); 5];
@@ -92,8 +129,12 @@ impl Layout {
         for (i, r) in buttons.iter_mut().enumerate() {
             *r = Rect::new(end - button * (5 - i) as f32, top, button, button);
         }
-        let x = side.right() + f(M.pad);
-        let room = buttons[0].x - f(M.tile_gap) - x;
+        let x = from + f(M.pad);
+        let room = match part {
+            Part::Left => (to - f(M.pad)).min(buttons[0].x),
+            _ => buttons[0].x - f(M.tile_gap),
+        };
+        let room = room - x;
         let search_w = if searching {
             f(M.search).min(room * 0.55)
         } else {
@@ -104,19 +145,11 @@ impl Layout {
         let path = Rect::new(x, top, room - search_w - gap, button);
 
         let below = f(M.head);
-        // Without room beside the files the facts step back.
-        let beside = details && width - M.side - 3 * M.pad - M.details >= M.files_min;
-        let facts_w = if beside { f(M.details) } else { 0.0 };
-        let facts = Rect::new(
-            w - f(M.pad) - facts_w,
-            below,
-            facts_w,
-            (h - below - f(M.pad)).max(0.0),
-        );
+        let facts = Rect::new(facts_x, below, facts_w, (h - below - f(M.pad)).max(0.0));
         // Tiles bring their own pad, so pictures and path share one edge.
         let inset = if list { 0.0 } else { f(M.tile_pad) };
         let left = x - inset;
-        let right = if beside { facts.x } else { w } - f(M.pad) + inset;
+        let right = to - f(M.pad) + inset;
         let heads_h = if list { f(M.list_head) } else { 0.0 };
         let heads = Rect::new(left, below, right - left, heads_h);
         let files = Rect::new(left, heads.bottom(), heads.w, h - heads.bottom());
@@ -124,6 +157,7 @@ impl Layout {
             width: w,
             height: h,
             side,
+            half,
             path,
             search,
             buttons,
@@ -135,10 +169,8 @@ impl Layout {
 
     /// The strip at the right edge of the files that scrolls.
     pub fn scrollbar(&self) -> Rect {
-        let beside = self.details.w > 0.0;
-        let end = if beside { self.details.x } else { self.width };
         let x = self.files.right();
-        Rect::new(x, self.files.y, end - x, self.files.h)
+        Rect::new(x, self.files.y, self.half.right() - x, self.files.h)
     }
 
     /// The handle in it for files scrolled to `scroll` of `most`.

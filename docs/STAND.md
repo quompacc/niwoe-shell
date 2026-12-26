@@ -3,6 +3,16 @@
 Stand: 26.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Dateimanager: geteilte Ansicht, neues Fenster nach einem Update (26.12.2026)
+
+- Fund des Nutzers: Strg+N tat nichts. Das offene Fenster stammte von vor dem Update
+  und suchte sein Programm unter dem Namen der gelöschten Datei. Behoben mit
+  `niwoe_sys::own::program`, auch in der Vorschau; in der VM nachgestellt.
+- Zwei Ordner nebeneinander mit F3, siehe [dateimanager.md](dateimanager.md).
+- In der VM gesehen: F3 auf und zu, Klick und Tab wechseln, Datei hinüberziehen, über das
+  Rechtsklickmenü kopieren, Änderungen von außen in beiden Ordnern, Strg+N. Nur mit
+  automatischen Tests geprüft: schmale Fenster, Netzordner auf einer der Seiten.
+
 ## Eigene Prüfung der neuen Programme (26.12.2026)
 
 Vier getrennte Durchgänge über Dateimanager, Vorschau, Musik, Datensicherung,

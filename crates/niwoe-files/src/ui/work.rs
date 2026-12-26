@@ -3,7 +3,7 @@
 //! right button are carried out here.
 
 use std::collections::VecDeque;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -235,6 +235,7 @@ impl App {
                 .all(disk::writable),
             scattered: self.browser.view != View::Folder,
             undo: false,
+            across: self.across().is_some(),
         };
         self.work.about = paths;
         self.work.programs.clear();
@@ -323,6 +324,11 @@ impl App {
             (Do::Paste, Some(dir)) => Errand::PasteInto(dir),
             (Do::CopyTo, _) => Errand::Pick(Picking::Copy, about),
             (Do::MoveTo, _) => Errand::Pick(Picking::Move, about),
+            (Do::CopyOver | Do::MoveOver, _) => match (self.across(), what) {
+                (Some(to), Do::CopyOver) => Errand::Run(Task::Copy { items: about, to }),
+                (Some(to), _) => Errand::Run(Task::Move { items: about, to }),
+                (None, _) => return Action::Redraw,
+            },
             (Do::Rename, Some(path)) => return self.ask_name(path),
             (Do::ExtractHere | Do::ExtractOwn, Some(path)) => Errand::Run(Task::Extract {
                 to: path.parent().unwrap_or(&path).to_owned(),
@@ -494,20 +500,11 @@ impl App {
         if !out.no_trash.is_empty() {
             self.ask_no_trash(out.no_trash);
         }
-        // What is new here is chosen.
-        let here = |p: &&PathBuf| p.parent() == Some(&self.browser.dir);
-        let made: Vec<Box<str>> = out
-            .made
-            .iter()
-            .filter(here)
-            .filter_map(|p| p.file_name())
-            .map(|n| n.to_string_lossy().into())
-            .collect();
-        match made.is_empty() {
-            true => self.browser.reload(),
-            false => self.browser.reload_to(made),
-        };
-        Action::Read
+        self.browser.show_made(&out.made);
+        if let Some(other) = self.other.as_deref_mut() {
+            other.browser.show_made(&out.made);
+        }
+        Action::ReadBoth
     }
 
     /// Stop the task shown at place `i`.
@@ -526,73 +523,4 @@ impl App {
         self.ask_leave();
         false
     }
-
-    // ---- carrying ----
-
-    /// The pointer moved with the button down on an item: what it carries
-    /// from now on.
-    pub fn carries(&mut self, x: f64, y: f64) -> Option<Vec<PathBuf>> {
-        let (px, py) = self.work.press?;
-        if (x - px).hypot(y - py) < M.carry {
-            return None;
-        }
-        self.work.press = None;
-        self.work.alone = None;
-        self.clicked = None;
-        self.pressed = Target::None;
-        if self.browser.view == View::Trash {
-            return None;
-        }
-        Some(self.picked_paths()).filter(|p| !p.is_empty())
-    }
-
-    /// Where something let go at (x, y) would go. Marks the place.
-    pub fn onto(&mut self, x: f64, y: f64, carried: &[PathBuf]) -> Option<Onto> {
-        let target = self.hit(x, y);
-        let b = &self.browser;
-        let dir = match target {
-            Target::Item(vis) => match b.entry(vis).filter(|e| e.dir) {
-                Some(e) if b.view != View::Trash => Some(e.path_in(&b.dir)),
-                _ => None,
-            },
-            Target::Place(i) => self.places.get(i).map(|p| p.path.clone()),
-            Target::Crumb(i) => self.crumbs.get(i).map(|c| c.path.clone()),
-            Target::Trash => {
-                self.hover = target;
-                return Some(Onto::Trash);
-            }
-            _ => None,
-        };
-        // Not into itself.
-        let dir = dir.filter(|d| net::of_path(d).is_none());
-        let dir = dir.filter(|d| !carried.iter().any(|c| d.starts_with(c)));
-        self.hover = if dir.is_some() { target } else { Target::None };
-        let ground = matches!(target, Target::Files | Target::Item(_) | Target::Head(_));
-        dir.or_else(|| (ground && self.takes_files()).then(|| self.browser.dir.clone()))
-            .map(Onto::Folder)
-    }
-
-    /// Whether the clipboard's things in this entry wait to be moved.
-    pub fn is_cut(&self, e: &Entry) -> bool {
-        !self.work.cut.is_empty() && self.work.cut.contains(&e.path_in(&self.browser.dir))
-    }
-}
-
-/// Where something carried is let go.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Onto {
-    Folder(PathBuf),
-    Trash,
-}
-
-/// Whether to move what is carried: within a drive, else copy. Ctrl always
-/// copies, Shift always moves.
-pub fn moves(items: &[PathBuf], to: &Path, ctrl: bool, shift: bool) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    if ctrl || shift {
-        return shift && !ctrl;
-    }
-    let device = |p: &Path| std::fs::symlink_metadata(p).ok().map(|m| m.dev());
-    let there = std::fs::metadata(to).ok().map(|m| m.dev());
-    there.is_some() && items.iter().all(|i| device(i) == there)
 }

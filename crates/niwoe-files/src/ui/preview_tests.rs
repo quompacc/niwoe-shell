@@ -12,7 +12,6 @@ use super::app::App;
 use super::app_tests::app;
 use super::context::{for_items, About, Context, Do};
 use super::layout::Target;
-use super::menu::Menu;
 use super::render::{render, Frame, Scratch};
 use crate::ops::{Clash, Progress, Question, Task};
 use crate::settings::Settings;
@@ -158,7 +157,7 @@ fn preview(theme: &str, first: usize) {
     let m = Files::DEFAULT;
     let mut scratch = Scratch::default();
     type Setup = fn(&mut App);
-    let pages: [(&str, Setup); 20] = [
+    let pages: [(&str, Setup); 22] = [
         ("ruhe", |_| {}),
         ("ordner", folders),
         ("ordnerliste", |a| {
@@ -170,7 +169,7 @@ fn preview(theme: &str, first: usize) {
         }),
         ("menue", |a| {
             a.moved(700.0, 700.0);
-            a.menu = Some(Menu::new(&a.layout, &a.settings, true, true));
+            a.menu = Some(a.new_menu());
             a.hover = Target::Menu;
         }),
         ("liste", |a| {
@@ -294,6 +293,19 @@ fn preview(theme: &str, first: usize) {
         ("gesagt", |a| {
             a.work.told = Some(niwoe_i18n::t!("Moved to trash"))
         }),
+        ("geteilt", |a| {
+            a.split();
+            folders(a);
+            a.cross();
+            a.browser.click(2, false, false);
+            a.moved(700.0, 400.0);
+        }),
+        ("geteiltliste", |a| {
+            a.settings.list = true;
+            a.split();
+            folders(a);
+            a.browser.click(3, false, false);
+        }),
     ];
     {
         let style = niwoe_scene::Style::load(theme);
@@ -316,7 +328,7 @@ fn preview(theme: &str, first: usize) {
                     cover: FileDialog::cover(style.palette, true),
                     scratch: &mut scratch,
                 };
-                render(&mut bytes, w, h, &app, &mut frame);
+                render(&mut bytes, w, h, &mut app, &mut frame);
                 assert!(bytes.iter().any(|&b| b > 0));
                 let Some(dir) = &dir else { continue };
                 // Wayland's byte order is blue first.

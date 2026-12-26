@@ -19,6 +19,7 @@ pub enum Key {
     Tab,
     Space,
     F2,
+    F3,
     F5,
     /// The key that opens the context menu.
     Menu,
@@ -74,6 +75,7 @@ pub fn translate(state: Option<&xkb::State>, key: u32) -> (Key, String) {
         keysyms::KEY_Tab | keysyms::KEY_ISO_Left_Tab => Key::Tab,
         keysyms::KEY_space => Key::Space,
         keysyms::KEY_F2 => Key::F2,
+        keysyms::KEY_F3 => Key::F3,
         keysyms::KEY_F5 => Key::F5,
         keysyms::KEY_Menu => Key::Menu,
         _ => match char::from_u32(xkb::keysym_to_utf32(sym)) {
@@ -90,6 +92,6 @@ pub fn translate(state: Option<&xkb::State>, key: u32) -> (Key, String) {
 pub fn repeats(key: Key) -> bool {
     !matches!(
         key,
-        Key::Escape | Key::Enter | Key::F2 | Key::F5 | Key::Menu | Key::Other
+        Key::Escape | Key::Enter | Key::F2 | Key::F3 | Key::F5 | Key::Menu | Key::Other
     )
 }

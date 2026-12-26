@@ -172,7 +172,7 @@ impl Window {
 
     /// Draw when something changed, the compositor wants a picture and a
     /// buffer is free.
-    pub fn draw(&mut self, wl: &Wl, app: &App) {
+    pub fn draw(&mut self, wl: &Wl, app: &mut App) {
         if !self.configured || !self.dirty || self.waiting {
             return;
         }

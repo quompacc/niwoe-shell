@@ -61,7 +61,8 @@ pub fn is_archive(mime: &str) -> bool {
         && !mime.contains("epub")
 }
 
-pub fn files(out: &mut PixmapMut, app: &App, f: &mut Frame) {
+/// `open`: this half has the keyboard.
+pub fn files(out: &mut PixmapMut, app: &App, f: &mut Frame, open: bool) {
     let p = f.style.palette;
     if let Some((title, below)) = &app.note {
         return note(out, app, p, title, below);
@@ -83,7 +84,7 @@ pub fn files(out: &mut PixmapMut, app: &App, f: &mut Frame) {
                 round_fill(out, r, M.radius as f32, color);
             }
             // The ring tells the focus apart where the choice does not.
-            if app.browser.focus == Some(vis) && !e.chosen {
+            if open && app.browser.focus == Some(vis) && !e.chosen {
                 focus_ring(out, p, r, M.radius as f32);
             }
             if app.settings.list {
@@ -92,7 +93,7 @@ pub fn files(out: &mut PixmapMut, app: &App, f: &mut Frame) {
                 tile(out, app, p, e, r);
             }
         }
-        if let Some((a, b)) = app.band.filter(|(a, b)| a != b) {
+        if let Some((a, b)) = app.band.filter(|(a, b)| open && a != b) {
             let r = Rect::new(
                 a.0.min(b.0) - area.x,
                 a.1.min(b.1) - area.y - app.scroll,
@@ -106,7 +107,7 @@ pub fn files(out: &mut PixmapMut, app: &App, f: &mut Frame) {
         }
     });
     if let Some(handle) = app.layout.handle(app.scroll, app.grid.most()) {
-        let on = app.hover == Target::Scrollbar || app.grip.is_some();
+        let on = app.hover == Target::Scrollbar || (open && app.grip.is_some());
         let color = if on {
             p.text_dim
         } else {

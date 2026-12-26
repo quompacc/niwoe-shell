@@ -74,6 +74,8 @@ pub struct Files {
     pub details_least: i32,
     pub details_facts: i32,
     pub files_min: i32,
+    /// The line over the open one of two folders.
+    pub half_mark: i32,
     /// The menu: its width, rows, the segments of a choice.
     pub menu: i32,
     pub menu_pad: i32,
@@ -121,7 +123,7 @@ impl Files {
         width: 1320,
         height: 760,
         min_width: 580,
-        min_height: 462,
+        min_height: 494,
         side: 216,
         side_pad: S.sm,
         side_top: S.md + 2,
@@ -166,6 +168,7 @@ impl Files {
         details_least: 160,
         details_facts: 190,
         files_min: 320,
+        half_mark: 2,
         menu: 280,
         menu_pad: S.xs,
         menu_row: 32,

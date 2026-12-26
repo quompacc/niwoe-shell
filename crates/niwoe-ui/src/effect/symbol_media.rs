@@ -17,6 +17,16 @@ pub(super) fn media_artwork(symbol: Symbol, path: &mut PathBuilder) {
                 path.line_to(20., y);
             }
         }
+        // A window with two folders beside each other.
+        Symbol::Halves => {
+            path.move_to(3., 5.);
+            path.line_to(21., 5.);
+            path.line_to(21., 19.);
+            path.line_to(3., 19.);
+            path.close();
+            path.move_to(12., 5.);
+            path.line_to(12., 19.);
+        }
         Symbol::Minus => {
             path.move_to(5., 12.);
             path.line_to(19., 12.);

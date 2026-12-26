@@ -13,6 +13,9 @@ use std::sync::Arc;
 use super::filter::Filter;
 use super::Entry;
 
+#[path = "browser_beside.rs"]
+mod beside;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sort {
     Name,

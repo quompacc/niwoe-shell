@@ -32,9 +32,9 @@ impl App {
             self.describe();
             return true;
         }
-        let hover = self.hit(x, y);
-        let changed = hover != self.hover;
-        self.hover = hover;
+        let before = self.hovers();
+        self.at_half(x, y, |app| app.hover = app.hit(x, y));
+        let changed = self.hovers() != before;
         if changed {
             self.follow_programs();
         }
@@ -55,7 +55,7 @@ impl App {
     }
 
     pub fn left(&mut self) -> bool {
-        self.hover = Target::None;
+        self.unhover();
         self.inside = false;
         true
     }
@@ -72,6 +72,7 @@ impl App {
     }
 
     pub fn press(&mut self, x: f64, y: f64, mods: Mods) -> Action {
+        self.enter(x, y);
         let target = self.hit(x, y);
         self.pressed = target;
         self.work.press = None;
@@ -263,13 +264,13 @@ impl App {
             self.side_scroll = to;
             return changed;
         }
-        let to = (self.scroll + by).clamp(0.0, self.grid.most());
-        let changed = to != self.scroll;
-        self.scroll = to;
-        if changed {
-            self.hover = self.hit(x, y);
-        }
-        changed
+        self.at_half(x, y, |app| {
+            let to = (app.scroll + by).clamp(0.0, app.grid.most());
+            let changed = to != app.scroll;
+            app.scroll = to;
+            app.hover = app.hit(x, y);
+            changed
+        })
     }
 
     /// The middle button: the folder under it in a window of its own.

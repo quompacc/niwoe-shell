@@ -7,6 +7,7 @@ mod app;
 mod app_tests;
 mod ask;
 mod card;
+mod carry;
 mod clip;
 mod connect;
 #[cfg(test)]
@@ -14,6 +15,7 @@ mod connect_tests;
 mod context;
 mod drag;
 mod errand;
+mod halves;
 mod layout;
 mod menu;
 mod over;
@@ -36,7 +38,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use niwoe_folder::browser::View;
+use niwoe_folder::browser::{Browser, View};
 use niwoe_folder::previewer::{Previewer, Request};
 use niwoe_folder::worker::{self, Done, Job, Worker};
 use niwoe_scene::keys::{self, Key};
@@ -79,7 +81,11 @@ pub struct Ui {
     tasks: u32,
     /// Takes away the word that something can be undone.
     telling: Option<RegistrationToken>,
-    watch: Option<Watch>,
+    /// Of each half.
+    watches: Vec<(u32, Watch)>,
+    /// The other half is at work: not to be drawn, no title of the window.
+    aside: bool,
+    titled: String,
     pointer: (f64, f64),
     /// The last press of a button or key.
     serial: u32,
@@ -162,7 +168,9 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
         events,
         tasks: 0,
         telling: None,
-        watch: watch::new(&handle),
+        watches: Vec::new(),
+        aside: false,
+        titled: String::new(),
         pointer: (0.0, 0.0),
         serial: 0,
         starting: VecDeque::new(),
@@ -212,10 +220,21 @@ impl Ui {
             return;
         }
         let scale = self.window.scale();
-        let generation = self.app.browser.generation;
+        self.ask_previews(scale);
+        self.app.swap();
+        if self.app.other.is_some() {
+            self.ask_previews(scale);
+        }
+        self.app.swap();
+        self.window.draw(&self.wl, &mut self.app);
+        self.wl.flush();
+    }
+
+    fn ask_previews(&mut self, scale: niwoe_ui::Scale) {
+        let (window, generation) = (self.app.id, self.app.browser.generation);
         for want in self.app.wanted(scale) {
             self.previewer.send(Request {
-                window: 0,
+                window,
                 generation,
                 latest: Arc::clone(&self.app.browser.latest),
                 key: want.key,
@@ -226,14 +245,30 @@ impl Ui {
                 px: want.px,
             });
         }
-        self.window.draw(&self.wl, &self.app);
-        self.wl.flush();
+    }
+
+    /// Do `f` with the half `id` as the open one. One that is gone needs
+    /// nothing any more.
+    fn in_half(&mut self, id: u32, f: impl FnOnce(&mut Ui)) {
+        if self.app.id == id {
+            return f(self);
+        }
+        if self.app.other.as_ref().is_none_or(|o| o.id != id) {
+            return;
+        }
+        self.app.swap();
+        self.aside = true;
+        f(self);
+        self.aside = false;
+        self.app.swap();
+        self.app.arrange();
     }
 
     /// Ask for what the browser wants to show.
     fn read(&mut self) {
+        self.keep_watches();
         let b = &self.app.browser;
-        let (window, generation) = (0, b.generation);
+        let (window, generation) = (self.app.id, b.generation);
         let latest = Arc::clone(&b.latest);
         let filters = Arc::clone(&b.filters);
         let home = self.app.home.clone();
@@ -273,16 +308,27 @@ impl Ui {
                 home,
             },
         });
-        if let Some(watch) = self.watch.as_mut() {
-            // The new one is followed once it answered.
+        // The new one is followed once it answered.
+        let watch = self.watches.iter_mut().find(|w| w.0 == window);
+        if let Some((_, watch)) = watch {
             watch.followed.only(&b.dir);
         }
         self.reading();
     }
 
+    fn title(&mut self) {
+        let title = self.app.window_title();
+        if self.titled != title {
+            self.window.set_title(&title);
+            self.titled = title;
+        }
+    }
+
     /// The new folder is on its way.
     fn reading(&mut self) {
-        self.window.set_title(&self.app.window_title());
+        if !self.aside {
+            self.title();
+        }
         self.app.arrange();
         if self.held.is_none() {
             self.held = self
@@ -315,6 +361,20 @@ impl Ui {
     }
 
     fn done(&mut self, done: Done) {
+        let half = match &done {
+            Done::Listed { window, .. }
+            | Done::Counted { window, .. }
+            | Done::Preview { window, .. } => *window,
+            _ => self.app.id,
+        };
+        let mut changed = false;
+        self.in_half(half, |ui| changed = ui.done_here(done));
+        if changed {
+            self.redraw();
+        }
+    }
+
+    fn done_here(&mut self, done: Done) -> bool {
         let listed = matches!(done, Done::Listed { .. });
         let read = match &done {
             Done::Listed {
@@ -326,23 +386,27 @@ impl Ui {
             _ => None,
         };
         if !self.app.done(done) {
-            return;
+            return false;
         }
         if let Some(seen) = read {
             self.follow(seen);
         }
-        if listed && (!self.app.browser.loading || !self.app.browser.visible.is_empty()) {
+        // Both halves have something to show, or nothing more to come.
+        let shows = |b: &Browser| !b.loading || !b.visible.is_empty();
+        let other = self.app.other.as_ref();
+        if listed && shows(&self.app.browser) && other.is_none_or(|o| shows(&o.browser)) {
             if let Some(token) = self.held.take() {
                 self.handle.remove(token);
             }
         }
-        self.redraw();
+        true
     }
 
     /// Follow the folder that was just read; `seen` is when it had changed
     /// last before that.
     fn follow(&mut self, seen: Option<(i64, i64)>) {
-        let Some(watch) = self.watch.as_mut() else {
+        let id = self.app.id;
+        let Some((_, watch)) = self.watches.iter_mut().find(|w| w.0 == id) else {
             return;
         };
         let b = &self.app.browser;
@@ -353,7 +417,7 @@ impl Ui {
         };
         // Something came while it was read, before it was followed.
         if new && seen.is_some() && worker::stamp(&b.dir) != seen {
-            self.read_soon();
+            self.read_soon(id);
         }
     }
 
@@ -367,8 +431,18 @@ impl Ui {
         self.leave_soon();
         match action {
             Action::None => return,
-            Action::Redraw => {}
+            // Perhaps the other half is the open one now.
+            Action::Redraw => {
+                self.keep_watches();
+                self.title();
+            }
             Action::Read => self.read(),
+            Action::ReadBoth => {
+                self.read();
+                if let Some(id) = self.app.other.as_ref().map(|o| o.id) {
+                    self.in_half(id, Ui::read);
+                }
+            }
             Action::Close => {
                 if self.app.may_close() {
                     self.running = false;
@@ -439,6 +513,7 @@ impl Ui {
     /// The middle button and the mouse's own for back and forward.
     fn other_button(&mut self, which: wl::Other) {
         let (x, y) = self.pointer;
+        self.app.enter(x, y);
         let action = match which {
             wl::Other::Right => self.app.right(x, y),
             wl::Other::Middle => self.app.middle(x, y),

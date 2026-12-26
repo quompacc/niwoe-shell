@@ -11,7 +11,7 @@ Orte und Vorschau liegen in `crates/niwoe-folder`. Entwurf vom Nutzer angenommen
   Dateien zu sehen. Zurück, Vor, Suche, Menü und Schließen erscheinen, sobald der
   Zeiger im Fenster ist. Am freien Platz oben und links lässt es sich ziehen.
 - Menü: Kacheln oder Liste, Kachelgröße, Sortierung, versteckte Dateien, Vorschau
-  daneben, Öffnen mit einem Klick, neues Fenster.
+  daneben, Öffnen mit einem Klick, neues Fenster, zwei Ordner nebeneinander.
 - Rechts steht eine kleine Vorschau: Ein Klick zeigt die Datei dort (Bild, erste
   Seite, 3D-Modell, Filmbild oder Textanfang), darunter Art, Größe und Datum. Ein
   Doppelklick öffnet sie. In einem schmalen Fenster entfällt die Spalte. Was kein
@@ -28,6 +28,7 @@ Orte und Vorschau liegen in `crates/niwoe-folder`. Entwurf vom Nutzer angenommen
 | Strg+L | Pfad eintippen |
 | Strg+F, Strg+H, Strg+A, Strg+R | suchen, Verstecktes, alles auswählen, neu lesen |
 | Strg+1, Strg+2, Strg++, Strg+− | Kacheln, Liste, größer, kleiner |
+| F3, Tab | zweiter Ordner auf oder zu, Seite wechseln |
 | Strg+N, Strg+W | neues Fenster, schließen |
 | Strg+C, Strg+X, Strg+V, Strg+Z | kopieren, ausschneiden, einfügen, rückgängig |
 | F2, Entf, Umschalt+Entf | umbenennen, in den Papierkorb, endgültig löschen |
@@ -35,6 +36,22 @@ Orte und Vorschau liegen in `crates/niwoe-folder`. Entwurf vom Nutzer angenommen
 Rechtsklick zeigt nur, was zur Auswahl passt: bei Bildern „Als Hintergrundbild
 einstellen“, bei Archiven die drei Arten zu entpacken, im Papierkorb
 Wiederherstellen und Leeren.
+
+## Zwei Ordner nebeneinander
+
+F3 oder das Menü öffnet neben dem Ordner einen zweiten, F3 schließt die Seite, die
+gerade nicht dran ist. Dran ist die mit der Linie in der Akzentfarbe; ein Klick oder
+Tab wechselt. Seitenleiste, Knöpfe, Tasten und Vorschau gelten für sie. Jede Seite hat
+eigenen Ordner, Verlauf, Suche und Auswahl; Ansicht, Sortierung und versteckte Dateien
+gelten für beide.
+
+- Dateien hinüberziehen, oder Rechtsklick → „Auf die andere Seite kopieren“ und
+  „… verschieben“. Die beiden stehen dann statt „Kopieren nach …“.
+- Unter 856 px Breite macht die Seitenleiste Platz, die Vorschau unter 1836 px.
+- Neue Fenster beginnen mit einem Ordner.
+- Technik (`ui/halves.rs`): Die Seite, die dran ist, liegt in den Feldern von `App`, die
+  andere in `Half`; ein Wechsel tauscht sie. Antworten der Fäden nennen die Nummer der
+  Seite, für die sie sind. Jede Seite hat ihre eigene inotify-Instanz.
 
 ## Archive
 

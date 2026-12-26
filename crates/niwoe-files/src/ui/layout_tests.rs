@@ -12,7 +12,7 @@ fn the_parts_stay_in_the_window_and_apart() {
             (true, true, true),
             (false, true, false),
         ] {
-            let l = Layout::new(w, h, list, details, searching);
+            let l = Layout::new(w, h, list, details, searching, Part::Whole);
             assert!(l.path.w > 60.0 && l.path.x > l.side.right(), "{w}");
             assert!(l.path.right() <= l.search.x);
             assert!(l.search.right() < l.buttons[0].x);

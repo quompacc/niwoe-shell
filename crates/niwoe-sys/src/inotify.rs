@@ -106,10 +106,10 @@ pub enum Change {
 }
 
 impl Followed {
-    pub fn new(settings: &Path) -> io::Result<Followed> {
+    pub fn new(settings: Option<&Path>) -> io::Result<Followed> {
         let inotify = Inotify::new()?;
         Ok(Followed {
-            settings: inotify.add(settings, WRITTEN),
+            settings: settings.and_then(|dir| inotify.add(dir, WRITTEN)),
             inotify,
             folder: None,
         })
@@ -135,6 +135,15 @@ impl Followed {
         if self.folder.as_ref().is_some_and(|(d, _)| d != dir) {
             self.leave();
         }
+    }
+
+    pub fn has_settings(&self) -> bool {
+        self.settings.is_some()
+    }
+
+    /// Follow no folder any more.
+    pub fn none(&mut self) {
+        self.leave();
     }
 
     fn leave(&mut self) {
@@ -173,7 +182,7 @@ mod tests {
         let (dir, conf) = (base.join("ordner"), base.join("conf"));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::create_dir_all(&conf).unwrap();
-        let mut followed = Followed::new(&conf).unwrap();
+        let mut followed = Followed::new(Some(&conf)).unwrap();
         let fd = followed.events().unwrap();
         let changes = |followed: &mut Followed| {
             let mut out = Vec::new();

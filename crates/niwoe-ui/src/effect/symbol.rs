@@ -20,6 +20,7 @@ pub enum Symbol {
     User,
     System,
     Panel,
+    Halves,
     Download,
     History,
     Clock,

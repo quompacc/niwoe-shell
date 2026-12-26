@@ -251,6 +251,7 @@ Copied to the clipboard	In die Zwischenablage kopiert
 Copy	Kopieren
 Copy here	Hierher kopieren
 Copy to	Kopieren nach
+Copy to the other side	Auf die andere Seite kopieren
 Copy to …	Kopieren nach …
 Copy what you need from there.	Kopiere von dort heraus, was du brauchst.
 Copying	Wird kopiert
@@ -583,6 +584,7 @@ Mouse wheel ↓	Mausrad ↓
 Move here	Hierher verschieben
 Move requested	Verschieben angefordert
 Move to	Verschieben nach
+Move to the other side	Auf die andere Seite verschieben
 Move to trash	In den Papierkorb
 Move to …	Verschieben nach …
 Move window down	Fenster nach unten schieben
@@ -754,6 +756,7 @@ Only installed apps are updated.	Aktualisiert werden nur Programme, die installi
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
 Only switch	Nur wechseln
 Only the beginning is shown.	Nur der Anfang wird gezeigt.
+Only this folder	Nur dieser Ordner
 Only visible windows of this workspace	Nur sichtbare Fenster dieser Arbeitsfläche
 Only while the place of the backup can be reached	Geht nur, solange das Ziel der Sicherung erreichbar ist
 Open	Öffnen
@@ -1306,6 +1309,7 @@ Turn off the screen after	Bildschirm ausschalten nach
 Turn on Flathub	Flathub einschalten
 Turned off	Ausgeschaltet
 Turned on · {count} apps in the categories and the search	Eingeschaltet · {count} Programme in den Kategorien und der Suche
+Two folders side by side	Zwei Ordner nebeneinander
 Type	Typ
 UP NEXT	ALS NÄCHSTES
 USB devices	USB-Geräte

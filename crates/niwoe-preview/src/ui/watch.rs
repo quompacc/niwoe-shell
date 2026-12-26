@@ -22,7 +22,7 @@ pub struct Watch {
 /// `None` when the user has none left: the window then does not follow.
 pub fn new(handle: &LoopHandle<'static, Ui>) -> Option<Watch> {
     let made = || -> Result<Watch, String> {
-        let followed = Followed::new(&niwoe_config::config_directory());
+        let followed = Followed::new(Some(&niwoe_config::config_directory()));
         let followed = followed.map_err(|e| e.to_string())?;
         let fd = followed.events().map_err(|e| e.to_string())?;
         let source = Generic::new(fd, Interest::READ, Mode::Level);

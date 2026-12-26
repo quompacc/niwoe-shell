@@ -36,7 +36,7 @@ pub struct Frame<'a> {
     pub scratch: &'a mut Scratch,
 }
 
-pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, f: &mut Frame) {
+pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut Frame) {
     bytes.fill(0);
     let Some(mut out) = niwoe_ui::scale::canvas(bytes, width, height) else {
         return;
@@ -45,9 +45,28 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, f: &mut Fram
     let p = f.style.palette;
     let all = Rect::new(0.0, 0.0, width as f32, height as f32);
     round_fill(out, all, 0.0, with_alpha(p.surface, f.cover));
-    side(out, app, p, &mut f.scratch.side);
-    head(out, app, p);
-    super::render_files::files(out, app, f);
+    if app.layout.side.w > 0.0 {
+        side(out, app, p, &mut f.scratch.side);
+    }
+    head(out, app, p, true);
+    super::render_files::files(out, app, f, true);
+    if app.other.is_some() {
+        app.swap();
+        head(out, app, p, false);
+        super::render_files::files(out, app, f, false);
+        app.swap();
+        let x = if app.on_right {
+            app.layout.half.x
+        } else {
+            app.layout.half.right()
+        };
+        let edge = Rect::new(x, 0.0, 1.0, all.h);
+        round_fill(out, edge, 0.0, FileDialog::selected(p));
+        let half = app.layout.half;
+        let mark = Rect::new(half.x, 0.0, half.w, M.half_mark as f32);
+        round_fill(out, mark, 0.0, p.accent);
+    }
+    buttons(out, app, p);
     if app.layout.details.w > 0.0 {
         super::render_details::details(out, app, p);
     }
@@ -169,16 +188,21 @@ fn place(
 
 // ---- the path and its buttons ----
 
-fn head(out: &mut PixmapMut, app: &App, p: Palette) {
+/// `open`: this half has the keyboard.
+fn head(out: &mut PixmapMut, app: &App, p: Palette, open: bool) {
     let l = &app.layout;
     match &app.location {
         Some(typed) => field(out, p, typed, "", l.path, true, false),
-        None => path(out, app, p),
+        None => path(out, app, p, open),
     }
     if let Some(search) = &app.search {
-        let on = app.typing == Some(Typing::Search);
+        let on = open && app.typing == Some(Typing::Search);
         field(out, p, search, t!("Search##field"), l.search, on, true);
     }
+}
+
+fn buttons(out: &mut PixmapMut, app: &App, p: Palette) {
+    let l = &app.layout;
     if !app.buttons_show() {
         return;
     }
@@ -214,11 +238,11 @@ fn head(out: &mut PixmapMut, app: &App, p: Palette) {
 }
 
 /// The steps to the folder; the last, where one is, stands out.
-fn path(out: &mut PixmapMut, app: &App, p: Palette) {
+fn path(out: &mut PixmapMut, app: &App, p: Palette, open: bool) {
     let last = app.crumbs.len().saturating_sub(1);
     for (i, crumb) in app.crumbs.iter().enumerate() {
         let (hover, _) = touched(app, Target::Crumb(i));
-        let ink = if i == last || hover {
+        let ink = if (i == last && open) || hover {
             p.text
         } else {
             p.text_dim
@@ -354,6 +378,7 @@ fn menu(out: &mut PixmapMut, app: &App, menu: &Menu, style: &Style) {
                 let sign = match choice {
                     Choice::NewFolder => Symbol::FolderPlus,
                     Choice::Undo => Symbol::Undo,
+                    Choice::Split => Symbol::Halves,
                     Choice::Connect => Symbol::NetworkWired,
                     _ => Symbol::Window,
                 };

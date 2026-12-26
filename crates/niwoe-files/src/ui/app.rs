@@ -19,6 +19,7 @@ use niwoe_tokens::Files;
 use niwoe_ui::Scale;
 
 use super::connect::Near;
+use super::halves::{self, Half};
 use super::layout::{Grid, Layout, Row, Target};
 use super::menu::Menu;
 use super::work::{Errand, Work};
@@ -35,6 +36,8 @@ pub enum Action {
     Redraw,
     /// The browser wants a new listing.
     Read,
+    /// Those of both halves do.
+    ReadBoth,
     /// Move the window with the pointer.
     Move,
     Open(Vec<PathBuf>),
@@ -58,6 +61,12 @@ pub struct App {
     pub home: PathBuf,
     pub settings: Settings,
     pub browser: Browser,
+    /// The open half; answers of the threads name it.
+    pub id: u32,
+    pub other: Option<Box<Half>>,
+    pub on_right: bool,
+    /// How many there were.
+    pub halves: u32,
     pub places: Vec<Place>,
     pub rows: Vec<Row>,
     pub side_scroll: f32,
@@ -95,16 +104,14 @@ pub struct App {
 
 impl App {
     pub fn new(settings: Settings, home: PathBuf, dir: PathBuf) -> App {
-        let mut browser = Browser::new(dir, Arc::from(Vec::new()), None);
-        browser.multiple = true;
-        browser.folders_too = true;
-        browser.show_hidden = settings.hidden;
-        browser.sort = settings.order.sort();
-        browser.descending = settings.descending;
         App {
             home,
+            browser: halves::browser(&settings, dir),
             settings,
-            browser,
+            id: 0,
+            other: None,
+            on_right: false,
+            halves: 0,
             places: Vec::new(),
             rows: Vec::new(),
             side_scroll: 0.0,
@@ -142,10 +149,29 @@ impl App {
 
     /// Lay everything out again and keep the scroll in its bounds.
     pub fn arrange(&mut self) {
+        if self.other.is_some() {
+            self.swap();
+            self.lay(false);
+            self.swap();
+        }
+        self.lay(true);
+        self.side_scroll = self.side_scroll.clamp(0.0, self.side_most());
+        if self.menu.is_some() {
+            self.menu = Some(self.new_menu());
+        }
+        self.arrange_card();
+        self.describe();
+    }
+
+    /// Lay out one half; `open`: the one whose file the facts show.
+    fn lay(&mut self, open: bool) {
         let s = &self.settings;
         let searching = self.search.is_some();
         let (w, h) = self.size;
-        self.layout = Layout::new(w, h, s.list, s.details, searching);
+        self.layout = Layout::new(w, h, s.list, s.details, searching, self.part());
+        if !open {
+            self.layout.details = Rect::default();
+        }
         let count = self.browser.visible.len();
         let area = self.layout.files;
         self.grid = if s.list {
@@ -154,7 +180,6 @@ impl App {
             Grid::tiles(area, s.tiles, count)
         };
         self.scroll = self.scroll.clamp(0.0, self.grid.most());
-        self.side_scroll = self.side_scroll.clamp(0.0, self.side_most());
         self.crumbs = match self.browser.view {
             View::Trash => vec![Crumb {
                 label: t!("Trash").into(),
@@ -169,11 +194,7 @@ impl App {
             _ if self.in_net() => self.net_crumbs(),
             _ => self.path_crumbs(),
         };
-        if self.menu.is_some() {
-            self.menu = Some(self.new_menu());
-        }
-        self.arrange_card();
-        self.describe();
+        self.note = self.empty_note();
     }
 
     pub fn new_menu(&self) -> Menu {
@@ -183,6 +204,7 @@ impl App {
             &self.settings,
             folder,
             !self.work.undo.is_empty(),
+            self.other.is_some(),
         )
     }
 
@@ -387,6 +409,7 @@ impl App {
     pub fn keep_settings(&mut self) {
         self.settings.order = Order::of(self.browser.sort);
         self.settings.descending = self.browser.descending;
+        self.alike();
         #[cfg(not(test))]
         self.settings.save();
     }
@@ -423,6 +446,10 @@ impl App {
             if r.contains(x, y) {
                 return target;
             }
+        }
+        let beside = self.other.as_ref();
+        if beside.is_some_and(|o| o.layout.half.contains(x, y)) {
+            return Target::None;
         }
         if self.field_rect().is_some_and(|(_, r)| r.contains(x, y)) || l.search.contains(x, y) {
             return Target::Field;

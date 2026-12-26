@@ -17,7 +17,6 @@ use wayland_client::{Proxy, WEnum};
 
 use super::clip::{files_of, has, receive, wares, URIS};
 use super::errand::Got;
-use super::layout::Target;
 use super::render::{top_in, M};
 use super::Ui;
 
@@ -143,7 +142,7 @@ impl Ui {
             return;
         };
         let (x, y) = self.pointer;
-        let before = self.app.hover;
+        let before = self.app.hovers();
         let onto = self.app.onto(x, y, &self.drag.paths);
         offer.accept(*serial, onto.as_ref().map(|_| URIS.to_owned()));
         if offer.version() >= ACTIONS {
@@ -154,7 +153,7 @@ impl Ui {
             };
             offer.set_actions(all, best);
         }
-        if before != self.app.hover {
+        if before != self.app.hovers() {
             self.redraw();
         }
         self.wl.flush();
@@ -163,7 +162,7 @@ impl Ui {
     pub(super) fn drag_left(&mut self) {
         if let Some((offer, _)) = self.drag.offer.take() {
             offer.destroy();
-            self.app.hover = Target::None;
+            self.app.unhover();
             self.redraw();
         }
     }
@@ -174,7 +173,7 @@ impl Ui {
         };
         let (x, y) = self.pointer;
         let onto = self.app.onto(x, y, &self.drag.paths);
-        self.app.hover = Target::None;
+        self.app.unhover();
         let Some(onto) = onto else {
             return offer.destroy();
         };
