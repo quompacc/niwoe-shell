@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use niwoe_freetype::fontconfig;
-use niwoe_scene::boot_images::{file_name, shapes, texts, SCALES};
+use niwoe_scene::boot_images::{file_name, shapes, square_shapes, texts, SCALES, SQUARE};
 
 /// The bytes of `pattern`'s face, only when fontconfig found a file of
 /// Inter in `style` (not a substitute, not another weight).
@@ -43,12 +43,14 @@ fn run(out: &Path, with_texts: bool) -> Result<(), String> {
             return Err("Inter Regular does not open".into());
         }
     }
-    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let square = out.join(SQUARE);
+    std::fs::create_dir_all(&square).map_err(|e| format!("{}: {e}", square.display()))?;
     for scale in SCALES {
         let texts = if with_texts { texts(scale) } else { Vec::new() };
-        let pictures = shapes(scale).into_iter().chain(texts);
-        for (stem, picture) in pictures {
-            let path = out.join(file_name(stem, scale));
+        let round = shapes(scale).into_iter().chain(texts).map(|p| (out, p));
+        let pictures = round.chain(square_shapes(scale).into_iter().map(|p| (&*square, p)));
+        for (dir, (stem, picture)) in pictures {
+            let path = dir.join(file_name(stem, scale));
             let png = picture.encode_png().map_err(|e| format!("{stem}: {e}"))?;
             std::fs::write(&path, png).map_err(|e| format!("{}: {e}", path.display()))?;
             println!(

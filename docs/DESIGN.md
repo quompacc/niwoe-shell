@@ -82,7 +82,8 @@ grell“); auch das helle Hintergrundbild endet bei 91 % Helligkeit.
   Bildvorschau, Bildschirmfoto, Passwortfenster, Sperre und Anmeldung. In
   beiden rund bleibt, was selbst eine runde Form ist: Schalter, Griff und
   Schiene der Regler, Auswahlpunkte, Statuspunkte, Zähler, Benutzerbild. Der
-  Startbildschirm mit dem Passwort der Platte bleibt vorerst immer rund.
+  Startbildschirm mit dem Passwort der Platte folgt dem letzten Benutzer, sobald
+  das Startabbild neu gebaut wird (jedes Kernel-Update).
   Entschieden wird das nur in `niwoe_tokens::corners`; die gemeinsamen Formen
   fragen dort nach, `capsule` und `paint_capsule` sind die immer runden. Ein
   Test verbietet eigene Rundungen daneben.
@@ -94,7 +95,7 @@ grell“); auch das helle Hintergrundbild endet bei 91 % Helligkeit.
 
 - UI-Schrift ist **Inter** (Entscheidung vom 18.12.2026, wie in den
   Entwürfen). Sie kommt aus dem offiziellen Void-Paket `font-inter` und wird
-  nicht in die Shell eingebaut. Der Standardwert `"Inter 11"` in
+  nicht in die Shell eingebaut. Der Standardwert `"Inter 10"` in
   `niwoe-config` passt schon dazu.
 - Ersatzschrift ist das eingebaute Adwaita Sans aus `niwoe-tokens`, falls
   Inter fehlt.

@@ -13,7 +13,7 @@ use niwoe_tokens::{Boot, Color, LockScreen, Typography};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
-use crate::draw::{capsule, fill, line_height, stroke, symbol, text, with_alpha};
+use crate::draw::{capsule, fill, line_height, rounded, stroke, symbol, text, with_alpha};
 
 /// The scales drawn: 1 and 2 (`@2x`).
 pub const SCALES: [u32; 2] = [1, 2];
@@ -60,6 +60,17 @@ pub fn shapes(scale: u32) -> Vec<(&'static str, Pixmap)> {
     .collect()
 }
 
+/// The folder of the pictures for a layout with square corners, in the theme.
+/// The start image takes them in place of the round ones
+/// (`system/dracut/90niwoe-boot/module-setup.sh`).
+pub const SQUARE: &str = "square";
+
+/// Those that differ there; bar and dots are round in every layout.
+pub fn square_shapes(scale: u32) -> Vec<(&'static str, Pixmap)> {
+    let picture = niwoe_tokens::corners::with_square(true, || password(scale as f32));
+    picture.map(|p| ("password", p)).into_iter().collect()
+}
+
 /// The pictures with text: the lines in the active UI face (Inter, see
 /// `niwoe_ui::set_ui_font`).
 pub fn texts(scale: u32) -> Vec<(&'static str, Pixmap)> {
@@ -100,13 +111,18 @@ fn password(s: f32) -> Option<Pixmap> {
     let mut pm = out.as_mut();
     fill(
         &mut pm,
-        &capsule(ring, ring, w, h)?,
+        &rounded(ring, ring, w, h, h / 2.0)?,
         with_alpha(p.text, t.fill_alpha),
     );
     // The ring's middle line, as the lock screen strokes it.
     let c = (t.ring_offset + t.ring_width / 2.0) * s;
     let (o, rw, rh) = (ring - c, w + 2.0 * c, h + 2.0 * c);
-    stroke(&mut pm, &capsule(o, o, rw, rh)?, p.accent, t.ring_width * s);
+    stroke(
+        &mut pm,
+        &rounded(o, o, rw, rh, rh / 2.0)?,
+        p.accent,
+        t.ring_width * s,
+    );
     symbol(
         &mut pm,
         Symbol::Lock,

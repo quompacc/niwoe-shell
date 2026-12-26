@@ -36,6 +36,22 @@ fn the_shapes_are_the_shipped_ones_byte_for_byte() {
     }
 }
 
+#[test]
+fn the_square_field_fits_the_place_of_the_round_one() {
+    for scale in SCALES {
+        for (stem, picture) in square_shapes(scale) {
+            let path = shipped_dir().join(SQUARE).join(file_name(stem, scale));
+            assert!(picture.encode_png().unwrap() == std::fs::read(&path).unwrap());
+            let round = shipped(stem, scale);
+            let size = |p: &Pixmap| (p.width(), p.height());
+            assert_eq!(size(&picture), size(&round));
+            // Its corner is drawn, the round one's is empty.
+            assert!(picture.pixel(0, 0).unwrap().alpha() > 0);
+            assert_eq!(round.pixel(0, 0).unwrap().alpha(), 0);
+        }
+    }
+}
+
 /// Every well covered pixel has `color`, and the first and last column and
 /// row carry ink.
 fn assert_ink(stem: &str, picture: &Pixmap, color: Color) {
