@@ -29,7 +29,7 @@
 1 update ready	1 Aktualisierung bereit
 12 hours	12 Stunden
 24 hours	24 Stunden
-A choice here applies to this one file type only.	Eine Wahl hier gilt nur für diesen einen Dateityp.
+A change to the system	Eine Änderung am System
 A click brings it to the display you clicked on.	Ein Klick holt sie auf den Bildschirm der Leiste.
 A click takes you to the display it is on.	Ein Klick springt zu ihrem Bildschirm.
 A copy on a USB drive or in the network, every day and encrypted	Eine Kopie auf einer USB-Platte oder im Netz, täglich und verschlüsselt
@@ -69,13 +69,11 @@ Address	Adresse
 Administrator	Administrator
 Africa	Afrika
 After the check for updates	Erst nach der Prüfung auf Updates
-After the update, “Restart” stays marked until you restart.	Nach dem Update bleibt „Neu starten“ markiert, bis neu gestartet wurde.
 Again	Nochmal
 Albums	Alben
 All apps	Alle Programme
 All apps ›	Alle Programme ›
 All devices, including the camera	Alle Geräte, auch die Kamera
-All displays show the picture of the primary one.	Alle Bildschirme zeigen das Bild des Hauptbildschirms.
 All file types	Alle Dateitypen einzeln
 All files	Alle Dateien
 All files in your personal folder	Alle Dateien in deinem persönlichen Ordner
@@ -92,9 +90,8 @@ And {count} more.	Und {count} weitere.
 Another folder	Anderer Ordner
 Another package manager task is already running.	Es läuft bereits ein anderer Vorgang der Paketverwaltung.
 Another program has changed the file.	Eine andere Anwendung hat die Datei geändert.
-Another program has written to this file since you opened it.	Eine andere Anwendung hat in diese Datei geschrieben, seit du sie geöffnet hast.
 Another program is using the backup right now.	Ein anderes Programm benutzt die Sicherung gerade.
-Another program is using the package manager right now. Please try again later.	Die Paketverwaltung wird gerade von einem anderen Programm benutzt. Bitte später erneut versuchen.
+Another program is using the package manager right now.	Ein anderes Programm benutzt gerade die Paketverwaltung.
 Another program …	Anderes Programm …
 Antarctica	Antarktis
 Anything installed or updated since then has to be installed again.	Was seitdem installiert oder aktualisiert wurde, muss danach neu installiert werden.
@@ -103,10 +100,10 @@ App missing	Programm fehlt
 Appearance	Aussehen
 Apps	Programme
 Apps and system settings go back to how they were at that time.	Programme und Systemeinstellungen sind danach wieder wie zu diesem Zeitpunkt.
+Apps by many developers. Void does not check them.	Programme vieler Entwickler. Void prüft sie nicht.
 Apps for {files}	Programme für {files}
 Apps for {files}, such as {examples}	Programme für {files}, z. B. {examples}
 Apps from Flathub	Programme aus Flathub
-Apps from Flathub are marked as such, and before installing their page says what they may access.	Programme aus Flathub sind gekennzeichnet, und vor dem Installieren zeigt ihre Seite, worauf sie zugreifen dürfen.
 Apps that Void does not have	Programme, die Void nicht hat
 Apps without a workspace	Apps ohne Fläche
 Apps · {category}	Programme · {category}
@@ -153,16 +150,13 @@ Base of the apps from Flathub	Grundlage der Programme aus Flathub
 Before an update	Vor einem Update
 Before installing an app	Vor der Installation eines Programms
 Before removing an app	Vor dem Entfernen eines Programms
-Before the update, NIWOE takes a read-only snapshot of the system.	Vor dem Update legt NIWOE einen schreibgeschützten Snapshot des Systems an.
 Behaviour	Verhalten
 Belgrade	Belgrad
 Below	Unten
-Beside the time; the weekday comes with the date.	Neben der Uhrzeit; der Wochentag steht vor dem Datum.
-Black and white with clear outlines, without see-through glass.	Schwarz und Weiß mit klaren Kanten, ohne durchscheinendes Glas.
+Black and white with clear outlines	Schwarz und Weiß mit klaren Kanten
 Bluetooth	Bluetooth
 Bluetooth is off	Bluetooth ist aus
 Bluetooth unavailable	Bluetooth nicht verfügbar
-Both can do the same. A click changes it at once.	Beide können dasselbe. Ein Klick stellt sofort um.
 Brighter	Heller
 Bring here	Holen
 Bring window into the column	Fenster in die Spalte holen
@@ -181,7 +175,6 @@ Can be unplugged now	Kann jetzt abgezogen werden
 Cancel	Abbrechen
 Cancel and close	Abbrechen und schließen
 Cancelled.	Abgebrochen.
-Cancelled. The packages were not updated.	Abgebrochen. Die Pakete wurden nicht aktualisiert.
 Cancelling …	Wird abgebrochen …
 Caps Lock is on	Feststelltaste ist an
 Category	Kategorie
@@ -189,15 +182,14 @@ Center	Zentrieren
 Center visible windows	Sichtbare Fenster zentrieren
 Center window	Fenster zentrieren
 Change	Ändern
+Change your name	Deinen Namen ändern
 Changed	Geändert
-Changes the default app “{kind}” in the settings	Ändert die Standard-App „{kind}“ in den Einstellungen
 Changing …	Ändert …
 Changing …##volume	Wird geändert …
 Check failed	Prüfen fehlgeschlagen
 Check for updates	Nach Aktualisierungen suchen
 Check now	Jetzt prüfen
 Check the file profile.toml in ~/.config/niwoe.	Prüfe die Datei profile.toml in ~/.config/niwoe.
-Checking for updates needs authentication.	Zum Suchen nach Aktualisierungen ist eine Anmeldung nötig.
 Checking …	Wird geprüft …
 Choose	Auswählen
 Choose a backup	Stand wählen
@@ -212,6 +204,7 @@ Choose “{name}”	„{name}“ wählen
 Choose …	Auswählen …
 Chosen automatically	Automatisch gewählt
 Chosen by you	Von dir gewählt
+City or country	Stadt oder Land
 Clear all	Alle löschen
 Clear history	Verlauf leeren
 Clear search	Suche leeren
@@ -222,7 +215,6 @@ Clipboard	Zwischenablage
 Clipboard history	Verlauf der Zwischenablage
 Close	Schließen
 Close all windows	Alle Fenster schließen
-Close it now, and what is not finished is cancelled.	Wenn du es jetzt schließt, wird abgebrochen, was noch nicht fertig ist.
 Close the overview	Übersicht schließen
 Close window	Fenster schließen
 Coding	Coding
@@ -276,7 +268,6 @@ Dark	Dunkel
 Dark mode	Dunkles Design
 Date	Datum
 Date and time	Datum und Uhrzeit
-Date and time · Enter saves · Esc cancels	Datum und Uhrzeit · Enter speichert · Esc bricht ab
 Date in the panel	Datum in der Leiste
 Dec	Dez.
 December	Dezember
@@ -285,14 +276,14 @@ Default apps	Standard-Apps
 Default for {kind}	Standard für {kind}
 Default printer unavailable	Standard-Drucker nicht verfügbar
 Del	Entf
-Del forget	Entf vergessen
+Del forgets	Entf vergisst
 Delete	Löschen
 Delete list	Liste löschen
 Delete permanently	Endgültig löschen
 Delete this workspace	Diese Arbeitsfläche löschen
 Delete {what} permanently?	{what} endgültig löschen?
 Deleting	Wird gelöscht
-Dependencies cannot be resolved right now. Checking again later usually helps.	Abhängigkeiten lassen sich gerade nicht auflösen. Meist hilft es, später erneut zu prüfen.
+Dependencies cannot be resolved right now.	Abhängigkeiten lassen sich gerade nicht auflösen.
 Description	Beschreibung
 Design	Design
 Desktop folder	Ordner Schreibtisch
@@ -330,35 +321,22 @@ Eco	Eco
 Edit	Bearbeiten
 Eject	Auswerfen
 Email	E-Mail
-Empty the trash?	Papierkorb leeren?
+Empty the trash for good?	Papierkorb endgültig leeren?
 Empty trash	Papierkorb leeren
 End	Ende
 End session	Sitzung beenden
 End the recording	Aufnahme beenden
 English (US)	Englisch (US)
 Enter a name.	Gib einen Namen ein.
-Enter confirms · Esc cancels	Enter bestätigt · Esc bricht ab
-Enter copy, then paste with Ctrl+V	Enter kopieren, dann mit Strg+V einfügen
-Enter creates, Esc cancels	Enter legt an, Esc bricht ab
-Enter open	Enter öffnen
-Enter signs in	Enter meldet an
-Enter takes the first · Esc cancels	Enter nimmt den ersten Treffer · Esc bricht ab
-Enter unlocks · Esc clears the field	Enter entsperrt · Esc leert das Feld
 Enter##key	Enter
 Error	Fehler
-Esc back	Esc zurück
-Esc back to the Hub	Esc zurück zum Hub
-Esc clears	Esc leert
-Esc closes	Esc schließt
 Europe	Europa
 Every day	Täglich
 Every hour	Jede Stunde
 Every week	Wöchentlich
 Everything	Alles
-Everything in it is deleted. This cannot be undone.	Alles darin wird gelöscht. Das lässt sich nicht rückgängig machen.
 Everything is backed up	Alles gesichert
 Everything is up to date	Alles ist aktuell
-Existing: {size}, changed {date}. 	Vorhanden: {size}, geändert {date}. 
 Expand window to the free width	Fenster auf freie Breite ziehen
 Extend	Erweitern
 Extract	Entpacken
@@ -386,13 +364,11 @@ Files of the apps	Dateien der Apps
 Files of the system	Dateien des Systems
 Files that still exist	Dateien, die es noch gibt
 Files you have now are never overwritten.	Vorhandene Dateien werden nie überschrieben.
-Files you opened or saved recently appear here.	Hier stehen Dateien, die du zuletzt geöffnet oder gespeichert hast.
 Fill	Füllen
 Finish: Print or Stop in the panel	Beenden: Druck oder Stopp in der Leiste
 Fit	Einpassen
 Flathub cannot be reached	Flathub ist nicht erreichbar
 Flathub could not do this. Details are in the log.	Das hat mit Flathub nicht geklappt. Näheres steht im Protokoll.
-Flathub is a collection of apps by many developers. Void does not check them; every package is signed by Flathub.	Flathub ist eine Sammlung von Programmen vieler Entwickler. Void prüft sie nicht; jedes Paket ist von Flathub signiert.
 Flathub, from its own developers	Flathub, von den Entwicklern selbst
 Flathub, not confirmed by its developers	Flathub, nicht von den Entwicklern bestätigt
 Flipped	Gespiegelt
@@ -417,7 +393,6 @@ Folders that are left out	Ausgenommene Ordner
 For NIWOE and programs.	Für NIWOE und Programme.
 For NIWOE and the lock screen.	Für NIWOE und den Sperrbildschirm.
 For all that follow	Für alle weiteren
-For example smb://nas/photos or sftp://name@server.	Zum Beispiel smb://nas/fotos oder sftp://name@server.
 For programs. NIWOE stays at {percent} %, for lack of room.	Für Programme. NIWOE bleibt aus Platzgründen bei {percent} %.
 Forgets everything listed above	Vergisst alles, was oben steht
 Forward mouse button	Maustaste vor
@@ -459,7 +434,6 @@ Home	Pos1
 Home folder	Persönlicher Ordner
 Hostname	Hostname
 How it is shown	Darstellung
-How large everything is on this display.	Wie groß alles auf diesem Bildschirm ist.
 How long backups stay	Aufbewahrung
 How often	Wie oft
 How should your desktop look?	Wie soll dein Desktop aussehen?
@@ -489,10 +463,7 @@ Install {count} apps	{count} Programme installieren
 Install {name}	{name} installieren
 Installed	Installiert
 Installed from Flathub	Aus Flathub installiert
-Installed. You now find it in the Hub too, under “All apps”.	Installiert. Es steht jetzt auch im Hub unter „Alle Programme“.
 Installing	Wird installiert
-Installing needs an administrator's password.	Zum Installieren ist das Passwort eines Administrators nötig.
-Installing updates needs an administrator's password.	Zum Installieren von Aktualisierungen ist das Passwort eines Administrators nötig.
 Installing …	Wird installiert …
 Installing … {percent}%	Wird installiert … {percent} %
 Internet	Internet
@@ -501,14 +472,11 @@ Invalid or unknown panel configuration	Ungültige oder unbekannte Leistenkonfigu
 Is a printer set up?	Ist ein Drucker eingerichtet?
 Is opened when you choose it	Wird beim Auswählen geöffnet
 Is there space left on this computer?	Ist auf diesem Rechner noch Platz?
-It carries the bar, and the windows start here.	Er trägt die Leiste, und die Fenster beginnen hier.
 It is in use.	Es wird gerade benutzt.
 It is the same file.	Es ist dieselbe Datei.
 It no longer exists.	Es ist nicht mehr da.
-It opens with its password.	Es öffnet sich mit seinem Passwort.
-It stays even when empty. Apps from the Hub and the bar open there; files open where you are.	Sie bleibt auch leer bestehen. Apps aus Hub und Leiste öffnen dort, Dateien da, wo du bist.
+It stays even when empty.	Sie bleibt auch leer bestehen.
 It takes effect at the next start. Until then nothing can be installed.	Er gilt ab dem nächsten Start. Bis dahin lässt sich nichts installieren.
-It was removed while the folder was open. Plug it in again or choose another place.	Er wurde entfernt, während der Ordner offen war. Steck ihn wieder ein oder wähle einen anderen Ort.
 Its windows stay open.	Ihre Fenster bleiben offen.
 Jan	Jan.
 January	Januar
@@ -556,7 +524,6 @@ Location	Ort
 Lock	Sperren
 Lock at the same time	Dabei sperren
 Lock screen	Bildschirm sperren
-Locked since {time}	Gesperrt seit {time}
 Log in to “{name}”	Bei „{name}“ anmelden
 Log out	Abmelden
 Log out needed	Abmelden nötig
@@ -572,7 +539,6 @@ Looking through the files	Die Dateien werden durchgesehen
 Luxembourg	Luxemburg
 MORE IN THE STORE	MEHR IM STORE
 Magnifier	Lupe
-Mains power	Netzbetrieb
 Make primary	Festlegen
 Make window narrower	Fenster schmaler
 Make window shorter	Fenster niedriger
@@ -661,14 +627,12 @@ NIWOE: key of the backup	NIWOE: Schlüssel der Datensicherung
 Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
 Name of the list	Name der Liste
-Name or password is not right.	Name oder Passwort stimmt nicht.
 Natural scrolling	Natürliches Scrollen
 Needed to get at the files on another computer	Nötig, um auf einem anderen Rechner an die Dateien zu kommen
 Network	Netzwerk
 Network bridge	Netzwerkbrücke
 Network folder (NAS)	Netzlaufwerk (NAS)
 Network printers appear by themselves once they are switched on.	Netzwerkdrucker erscheinen von selbst, sobald sie eingeschaltet sind.
-Network printers are ready without setup.	Netzwerkdrucker sind ohne Einrichtung bereit.
 Network, volume and battery if present	Netzwerk, Lautstärke und vorhandener Akku
 Never	Nie
 New device	Neues Gerät
@@ -700,7 +664,7 @@ No apps installed yet.	Noch keine Programme installiert.
 No audio output	Kein Audioausgang
 No backup for {days} days	Seit {days} Tagen nicht gesichert
 No connection to the login service.	Keine Verbindung zum Anmeldedienst.
-No connection to the repositories. Please check the network connection.	Keine Verbindung zu den Paketquellen. Bitte die Netzwerkverbindung prüfen.
+No connection to the repositories.	Keine Verbindung zu den Paketquellen.
 No connection to the tool	Keine Verbindung zum Werkzeug
 No connection to “{name}”	Keine Verbindung zu „{name}“
 No devices available	Keine Geräte verfügbar
@@ -750,8 +714,7 @@ Not set	Nicht festgelegt
 Nothing found	Nichts gefunden
 Nothing found for “{text}”	Nichts gefunden für „{text}“
 Nothing found in the network	Nichts im Netzwerk gefunden
-Nothing found. Flathub has many more apps; it can be turned on on the page “Flathub”.	Nichts gefunden. Flathub hat viele weitere Programme; einschalten lässt es sich auf der Seite „Flathub“.
-Nothing found. The store knows the apps of its catalog and all installed ones; libraries and tools without a window are not included.	Nichts gefunden. Der Store kennt die Programme seines Katalogs und alle installierten; Bibliotheken und Werkzeuge ohne Fenster sind nicht dabei.
+Nothing found. There are more apps on the page “Flathub”.	Nichts gefunden. Mehr Programme gibt es auf der Seite „Flathub“.
 Nothing is backed up yet	Noch ist nichts gesichert
 Nothing more	Nichts weiter
 Nothing used yet	Noch nichts verwendet
@@ -835,7 +798,6 @@ Pacific	Pazifik
 Package	Paket
 Package service ended	Paketdienst beendet
 Package service not reachable	Paketdienst nicht erreichbar
-Packages	Pakete
 Packages conflict with each other.	Pakete stehen miteinander im Konflikt.
 Page {page} of {pages}	Seite {page} von {pages}
 Page ↑	Bild ↑
@@ -886,7 +848,6 @@ Preparing the backup	Die Sicherung wird vorbereitet
 Preparing …	Wird vorbereitet …
 Preview beside the files	Vorschau daneben
 Preview unavailable	Vorschau nicht verfügbar
-Preview – no sign-in	Vorschau – keine Anmeldung
 Preview: nobody is signed in here.	Vorschau: Hier wird niemand angemeldet.
 Previous	Zurück
 Previous track	Voriger Titel
@@ -941,14 +902,11 @@ Remove {count} apps	{count} Programme entfernen
 Remove {name}	{name} entfernen
 Removed.	Entfernt.
 Removing	Wird entfernt
-Removing it along with anything needed only for it needs an administrator's password.	Zum Entfernen samt allem, was nur dafür gebraucht wurde, ist das Passwort eines Administrators nötig.
 Removing …	Wird entfernt …
 Rename	Umbenennen
 Renaming	Wird umbenannt
 Replace	Ersetzen
 Replace file?	Datei ersetzen?
-Replace overwrites them; “Keep both” saves them with a number in the name.	Ersetzen überschreibt sie; „Beide behalten“ speichert sie mit einer Nummer im Namen.
-Replace the file in “{place}”?	Die Datei in „{place}“ ersetzen?
 Replace {count} files?	{count} Dateien ersetzen?
 Reset	Zurücksetzen
 Reset to defaults	Auf Vorgaben zurücksetzen
@@ -1044,6 +1002,7 @@ September	September
 Server	Server
 Session	Sitzung
 Set as wallpaper	Als Hintergrundbild einstellen
+Set date and time	Datum und Uhrzeit ändern
 Set the time from the network	Uhrzeit aus dem Netz stellen
 Set up	Einrichten
 Setting up	Wird eingerichtet
@@ -1075,10 +1034,7 @@ Show niri's shortcuts	Tastenkürzel von niri zeigen
 Show on the login screen too	Auch auf dem Anmeldebildschirm zeigen
 Shut down	Ausschalten
 Side by side	Nebeneinander
-Sign in	Anmelden
-Sign in as {name}	Anmelden als {name}
 Sign in elsewhere with your SSH keys	Sich mit deinen SSH-Schlüsseln anderswo anmelden
-Sign-in and lock show only the name. E-mail and phone stay in your account.	Anmeldung und Sperre zeigen nur den Namen. E-Mail und Telefon bleiben in deinem Konto.
 Signal	Signal
 Signing in is not possible right now.	Anmelden ist gerade nicht möglich.
 Singapore	Singapur
@@ -1108,7 +1064,6 @@ Sources: Void and Flathub, signed	Quellen: Void und Flathub, signiert
 Sources: Void and others, signed	Quellen: Void und weitere, signiert
 Sources: not all signed	Quellen: nicht alle signiert
 Space	Leertaste
-Space or Esc closes	Leertaste oder Esc schließt
 Speak now …	Jetzt sprechen …
 Speed of repeating	Tempo der Wiederholung
 Standard	Standard
@@ -1136,7 +1091,7 @@ Store	Store
 Store: find new apps	Store: neue Programme finden
 Sun	So
 Sunday	Sonntag
-Super + Alt + Plus enlarges a still picture, Esc ends.	Super + Alt + Plus vergrößert ein Standbild, Esc beendet.
+Super + Alt + Plus	Super + Alt + Plus
 Super + Space	Super + Leertaste
 Swiss	Schweiz
 Switch between floating and tiled windows	Zwischen freien und angeordneten Fenstern wechseln
@@ -1176,7 +1131,6 @@ Text · {count} lines	Text · {count} Zeilen
 That could not be saved	Das konnte nicht gespeichert werden
 That did not work	Das hat nicht geklappt
 That did not work for {count} items	Bei {count} Objekten hat das nicht geklappt
-That was not the right password.	Das war nicht das richtige Passwort.
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
 The USB stick is gone	Der USB-Stick ist nicht mehr da
 The app does not open this type.	Das Programm öffnet diesen Typ nicht.
@@ -1187,7 +1141,6 @@ The available Wi-Fi networks could not be read.	Die verfügbaren WLANs konnten n
 The backup is running	Die Sicherung läuft
 The backup was stopped	Die Sicherung wurde angehalten
 The backups are open in the file manager	Die Stände sind im Dateimanager geöffnet
-The boot partition /boot has too little space for the new kernel. Nothing was changed.	Auf der Startpartition /boot ist zu wenig Platz für den neuen Kernel. Es wurde nichts verändert.
 The change could not be saved	Die Änderung konnte nicht gespeichert werden
 The clock is exact.	Die Uhr geht genau.
 The clock was not changed	Die Uhr wurde nicht geändert
@@ -1215,6 +1168,7 @@ The file opens by itself after the installation.	Nach der Installation öffnet d
 The file with your details cannot be written.	Die Datei mit deinen Angaben lässt sich nicht schreiben.
 The files are back	Die Dateien sind wieder da
 The files are coming back	Die Dateien werden zurückgeholt
+The first app can take more than 1 GB.	Das erste Programm kann mehr als 1 GB belegen.
 The first backup is running	Die erste Sicherung läuft
 The first one is taken with the next update or the next app.	Der erste entsteht mit dem nächsten Update oder dem nächsten Programm.
 The folder cannot be read ({error}).	Der Ordner lässt sich nicht lesen ({error}).
@@ -1244,7 +1198,7 @@ The package flatpak is not installed.	Das Paket flatpak ist nicht installiert.
 The package list could not be read.	Die Paketliste konnte nicht gelesen werden.
 The package manager has to be updated first.	Die Paketverwaltung muss zuerst selbst aktualisiert werden.
 The package manager is busy	Die Paketverwaltung arbeitet gerade
-The package service ended unexpectedly. Please check again.	Der Paketdienst hat sich unerwartet beendet. Bitte erneut prüfen.
+The package service ended unexpectedly.	Der Paketdienst hat sich unerwartet beendet.
 The package service is not installed.	Der Paketdienst ist nicht installiert.
 The package yt-dlp is missing	Das Paket yt-dlp fehlt
 The packages are installed, but not all of them could be configured. Details are in the log.	Die Pakete sind installiert, aber nicht alle ließen sich einrichten. Details im Protokoll.
@@ -1259,12 +1213,12 @@ The program chrony is not installed.	Das Programm chrony ist nicht installiert.
 The program restic is missing.	Das Programm restic fehlt.
 The program that reads PDF files is missing.	Das Programm zum Lesen von PDF-Dateien fehlt.
 The program {name} is missing.	Das Programm {name} fehlt.
-The repositories respond too slowly. The task was cancelled.	Die Paketquellen antworten zu langsam. Der Vorgang wurde abgebrochen.
+The repositories respond too slowly.	Die Paketquellen antworten zu langsam.
 The sandbox for PDF files could not be started.	Die Abschottung für PDF-Dateien ließ sich nicht starten.
 The saved connections could not be read.	Die gespeicherten Verbindungen konnten nicht gelesen werden.
 The shortcuts could not be read	Die Tastenkürzel konnten nicht gelesen werden
 The snapshot could not be restored.	Der Snapshot ließ sich nicht wiederherstellen.
-The snapshot could not be taken. There is no update without a snapshot; nothing was changed.	Der Snapshot konnte nicht angelegt werden. Ohne Snapshot wird nicht aktualisiert; es wurde nichts verändert.
+The snapshot could not be taken. Nothing was changed.	Der Snapshot konnte nicht angelegt werden. Es wurde nichts verändert.
 The snapshot is restored	Der Snapshot ist wiederhergestellt
 The status of the audio devices could not be read.	Der Status der Audio-Geräte konnte nicht gelesen werden.
 The system bus cannot be reached.	Der Systembus ist nicht erreichbar.
@@ -1277,9 +1231,7 @@ The trash is empty	Der Papierkorb ist leer
 The update failed. Details are in the log.	Die Aktualisierung ist fehlgeschlagen. Details im Protokoll.
 The window is still at work	Das Fenster arbeitet noch
 The window was closed	Fenster wurde geschlossen
-The windows go on to the next display.	Die Fenster gehen auf dem nächsten Bildschirm weiter.
 Then the first backup begins.	Danach beginnt die erste Sicherung.
-There are no folders here. “New folder” creates one, or you choose this one.	Hier gibt es keine Ordner. Mit „Neuer Ordner“ legst du einen an, oder du wählst diesen.
 There is a backup already	Es gibt schon eine Sicherung
 There is no 3D shape in this file.	In dieser Datei ist kein 3D-Körper.
 There is no backup in this place	Hier ist keine Sicherung
@@ -1289,19 +1241,13 @@ There is no room left.	Es ist kein Platz mehr frei.
 There is no space left on “{place}”.	Auf „{place}“ ist kein Platz mehr.
 There is no text to paste	Es gibt keinen Text zum Einfügen
 There is no trash on this drive.	Auf diesem Laufwerk gibt es keinen Papierkorb.
-There is no trash on this drive. This cannot be undone.	Auf diesem Laufwerk gibt es keinen Papierkorb. Das lässt sich nicht rückgängig machen.
-There is nothing here yet.	Hier liegt noch nichts.
-There is nothing here yet. “New folder” or saving puts something in.	Hier liegt noch nichts. Mit „Neuer Ordner“ oder beim Speichern kommt etwas hinein.
 There is nothing in this category right now.	In dieser Kategorie ist gerade nichts zu haben.
 There now	Vorhanden
-They are installed for you alone, without a password, and are updated on the page “Updates”.	Sie werden nur für dich installiert, ohne Passwort, und auf der Seite „Aktualisierungen“ aktualisiert.
-They bring their own base. The first app can therefore take more than 1 GB; later ones share it.	Sie bringen ihre eigene Grundlage mit. Das erste Programm kann deshalb mehr als 1 GB belegen; spätere teilen sie sich.
+They are installed for you alone, without a password.	Sie werden nur für dich installiert, ohne Passwort.
 This PDF is damaged and cannot be shown.	Dieses PDF ist beschädigt und lässt sich nicht anzeigen.
 This PDF is protected by a password.	Dieses PDF ist mit einem Passwort geschützt.
 This cannot be played	Das lässt sich nicht abspielen
 This cannot be saved. Please check it.	So lässt sich das nicht speichern. Bitte prüfe es.
-This cannot be undone.	Das lässt sich nicht rückgängig machen.
-This change to the system needs an administrator's password.	Für diese Änderung am System ist das Passwort eines Administrators nötig.
 This computer	Dieser Computer
 This device	Dieses Gerät
 This display	Dieser Bildschirm
@@ -1312,7 +1258,6 @@ This file is not a text.	Diese Datei ist kein Text.
 This file is too large for the view.	Diese Datei ist zu groß für die Ansicht.
 This file is too large to show.	Diese Datei ist zu groß zum Anzeigen.
 This folder belongs to another user.	Dieser Ordner gehört einem anderen Benutzer.
-This folder belongs to another user. NIWOE does not ask for a password here: an app only gets what you give it.	Dieser Ordner gehört einem anderen Benutzer. NIWOE fragt hier nicht nach einem Passwort: Ein Programm bekommt nur, was du ihm gibst.
 This folder is empty	Dieser Ordner ist leer
 This is no address of a server.	Das ist keine Adresse eines Servers.
 This is no date and time that can be set.	Das ist kein Datum mit Uhrzeit, das sich einstellen lässt.
@@ -1322,8 +1267,8 @@ This is not an archive, or it is damaged.	Das ist kein Archiv, oder es ist besch
 This kind of archive cannot be opened.	Diese Art von Archiv lässt sich nicht öffnen.
 This list is still empty	Diese Liste ist noch leer
 This reaches far: it is hardly shut off from the rest of the system.	Das reicht weit: Vom übrigen System ist es kaum abgeschottet.
-This snapshot no longer exists. Nothing was changed.	Diesen Snapshot gibt es nicht mehr. Es wurde nichts verändert.
-This would remove part of the base system. Nothing was changed.	Das würde einen Teil des Grundsystems entfernen. Es wurde nichts verändert.
+This snapshot no longer exists.	Diesen Snapshot gibt es nicht mehr.
+This would remove part of the base system.	Das würde einen Teil des Grundsystems entfernen.
 Thu	Do
 Thursday	Donnerstag
 Tile	Kacheln
@@ -1335,7 +1280,8 @@ Today	Heute
 Today at {time}	Heute um {time}
 Today's state is set aside and deleted with the next update after 14 days. Everything takes effect with a restart.	Der heutige Stand wird beiseitegelegt und nach 14 Tagen beim nächsten Update gelöscht. Wirksam wird alles mit einem Neustart.
 Tokyo	Tokio
-Too little free space for snapshot and update (at least 1 GB). Nothing was changed.	Zu wenig freier Speicher für Snapshot und Aktualisierung (mindestens 1 GB). Es wurde nichts verändert.
+Too little free space, at least 1 GB is needed.	Zu wenig freier Speicher, mindestens 1 GB ist nötig.
+Too little space on /boot for the new kernel.	Auf /boot ist zu wenig Platz für den neuen Kernel.
 Touchpad	Touchpad
 Track	Spur
 Trash	Papierkorb
@@ -1356,9 +1302,6 @@ Turn on Flathub	Flathub einschalten
 Turned off	Ausgeschaltet
 Turned on · {count} apps in the categories and the search	Eingeschaltet · {count} Programme in den Kategorien und der Suche
 Type	Typ
-Type a city or a country · Esc cancels	Stadt oder Land eintippen · Esc bricht ab
-Type a new name · Enter saves · Esc cancels	Neuen Namen tippen · Enter übernimmt · Esc bricht ab
-Type it or paste it · Enter goes on · Esc cancels	Eintippen oder einfügen · Enter macht weiter · Esc bricht ab
 UP NEXT	ALS NÄCHSTES
 USB devices	USB-Geräte
 Unavailable	Nicht verfügbar
@@ -1400,7 +1343,6 @@ View##files	Ansicht
 View##the page, not its text	Ansicht
 Void has it too	Void hat es auch
 Void repositories	Void-Paketquellen
-Void stays the first choice: what the store has from Void is not offered twice.	Void bleibt die erste Wahl: Was der Store von Void hat, wird nicht doppelt angeboten.
 Volume	Lautstärke
 Volume down	Leiser
 Volume takes +N, -N or mute, not “{word}”	Lautstärke erwartet +N, -N oder mute, nicht „{word}“
@@ -1417,7 +1359,6 @@ Weekday	Wochentag
 What you copied last	Was du zuletzt kopiert hast
 Where is the backup?	Wo ist die Sicherung?
 Where it was is not known.	Es ist nicht bekannt, wo es war.
-Who sees this	Wer das sieht
 Whoever has this key and the drive can read all files. Keep it safe.	Wer diesen Schlüssel und die Platte hat, kann alle Dateien lesen. Sicher aufbewahren.
 Wi-Fi	WLAN
 Wi-Fi list unavailable	WLAN-Liste nicht verfügbar
@@ -1428,11 +1369,10 @@ Window to the screen edges	Fenster bis an die Ränder
 Window width {size}	Fensterbreite {size}
 Windows	Fenster
 With a narrow gap, a new one opens beside the others.	Mit schmalem Abstand, ein neues öffnet sich daneben.
+With the bar	Mit der Leiste
 With the refresh rate.	Mit der Bildwiederholrate.
 Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
-Without it the clock drifts over time.	Ohne Abgleich geht die Uhr mit der Zeit falsch.
-Without saving they are lost.	Ohne Speichern gehen sie verloren.
 Workspace above	Arbeitsfläche darüber
 Workspace below	Arbeitsfläche darunter
 Workspace on the other display	Fläche auf dem anderen Bildschirm
@@ -1440,16 +1380,15 @@ Workspace {number}	Arbeitsfläche {number}
 Workspace {number}##name	Fläche {number}
 Workspace {number}##short	Fläche {number}
 Workspaces	Arbeitsflächen
-Workspaces · Arrows select, Enter opens	Arbeitsflächen · Pfeile wählen, Enter öffnet
 Writable	Schreibrecht
+Wrong name or password	Falscher Name oder falsches Passwort
 Wrong password	Falsches Passwort
-Wrong password. Please try again.	Falsches Passwort. Bitte noch einmal.
 XDG_RUNTIME_DIR is not set	XDG_RUNTIME_DIR ist nicht gesetzt
 Yesterday	Gestern
 Yesterday at {time}	Gestern um {time}
 You are not allowed to change this file.	Du darfst diese Datei nicht ändern.
 You are not allowed to open this file.	Du darfst diese Datei nicht öffnen.
-You can change this at any time: Settings, page “Desktop”.	Jederzeit änderbar: Einstellungen, Seite „Schreibtisch“.
+You can change this at any time in the settings.	Jederzeit in den Einstellungen änderbar.
 You can go back again once the task is finished.	Zurückkehren geht wieder, wenn der Vorgang fertig ist.
 You may	Du darfst
 YouTube does not answer	YouTube antwortet nicht
@@ -1488,6 +1427,7 @@ not removed	nicht entfernt
 now	jetzt
 on {date}	am {date}
 removed	entfernt
+smb://nas/photos or sftp://name@server	smb://nas/fotos oder sftp://name@server
 text editor##search	Texteditor
 the printer does not answer	der Drucker antwortet nicht
 unknown	unbekannt
@@ -1528,11 +1468,9 @@ yes	ja
 {day} {month}##panel	{day}. {month}
 {done} of {total}	{done} von {total}
 {done} of {total}. You can go on working.	{done} von {total}. Du kannst normal weiterarbeiten.
-{field} · Enter saves · Esc cancels	{field} · Enter speichert · Esc bricht ab
 {file} has an error (line {line}).	{file} ist fehlerhaft (Zeile {line}).
 {file} is missing.	{file} fehlt.
 {file} is not readable.	{file} ist nicht lesbar.
-{had}Replace overwrites it; “Keep both” saves as “{name}”.	{had}Ersetzen überschreibt sie; „Beide behalten“ speichert als „{name}“.
 {kind} files	{kind}-Dateien
 {kind} · from {app}	{kind} · aus {app}
 {model} · {threads} threads	{model} · {threads} Threads
@@ -1545,6 +1483,7 @@ yes	ja
 {security} · Signal {signal}%	{security} · Signal {signal} %
 {size} download	{size} Download
 {size} free	{size} frei
+{size}, changed {date}	{size}, geändert {date}
 {size}, {count} files	{size}, {count} Dateien
 {size}, {date}	{size}, {date}
 {source}, not signed	{source}, nicht signiert
@@ -1569,10 +1508,8 @@ yes	ja
 “{name}” is not a name for a file.	„{name}“ ist kein Name für eine Datei.
 “{name}” no longer exists	„{name}“ gibt es nicht mehr
 “{name}”: {why}	„{name}“: {why}
-“{place}” already has a folder of this name. What is in both is asked about.	In „{place}“ gibt es schon einen Ordner mit diesem Namen. Bei doppelten Dateien wird gefragt.
 “{place}” cannot be reached. It goes on by itself once it is there again.	„{place}“ ist nicht erreichbar. Sobald es da ist, geht es von selbst weiter.
 “{place}” cannot be written to.	Auf „{place}“ kann nicht geschrieben werden.
 “{text}”	„{text}“
 ‹ Previous	‹ Zurück
 ← Back	← Zurück
-↑ ↓ select	↑ ↓ wählen

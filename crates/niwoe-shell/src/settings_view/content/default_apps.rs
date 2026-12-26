@@ -19,7 +19,7 @@ fn build_default_apps_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widge
             "",
             [button_row(
                 t!("All file types"),
-                t!("A choice here applies to this one file type only."),
+                "",
                 "default-apps-back",
                 t!("Back"),
             )],

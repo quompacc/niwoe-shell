@@ -3,7 +3,7 @@
 //! Only looks previews up; asking for them happens before the frame.
 
 use niwoe_i18n::t;
-use niwoe_scene::draw::{line_height, text, text_centered};
+use niwoe_scene::draw::{line_height, text_centered};
 use niwoe_tokens::{FileDialog, Palette};
 use tiny_skia::PixmapMut;
 
@@ -102,18 +102,8 @@ pub fn quick(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
     let pad = D.quick_pad as f32;
     let title_h = line_height(D.title_size);
     let top = r.y + pad;
-    let hint = t!("Space or Esc closes");
-    let hint_w = niwoe_ui::measure_text(hint, D.caption_size).0 as f32;
-    let room = r.w - 2.0 * pad - hint_w - D.content_gap as f32;
+    let room = r.w - 2.0 * pad;
     text_fit(out, &e.name, D.title_size, r.x + pad, top, room, p.text);
-    text(
-        out,
-        hint,
-        D.caption_size,
-        r.right() - pad - hint_w,
-        top + (title_h - line_height(D.caption_size)) / 2.0,
-        p.text_dim,
-    );
     let body = Rect::new(
         r.x + pad,
         top + title_h + D.content_gap as f32,

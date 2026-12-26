@@ -103,11 +103,15 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
     }
 
     let about: &[(bool, &str)] = &[
-        (false, t!("Flathub is a collection of apps by many developers. Void does not check them; every package is signed by Flathub.")),
-        (true, t!("Void stays the first choice: what the store has from Void is not offered twice.")),
-        (true, t!("Apps from Flathub are marked as such, and before installing their page says what they may access.")),
-        (true, t!("They are installed for you alone, without a password, and are updated on the page “Updates”.")),
-        (true, t!("They bring their own base. The first app can therefore take more than 1 GB; later ones share it.")),
+        (
+            false,
+            t!("Apps by many developers. Void does not check them."),
+        ),
+        (
+            true,
+            t!("They are installed for you alone, without a password."),
+        ),
+        (true, t!("The first app can take more than 1 GB.")),
     ];
     let lines = wrap_paragraphs(about.iter().copied(), w).into();
     let block = TextBlock::new(lines, w, inner.height - used);

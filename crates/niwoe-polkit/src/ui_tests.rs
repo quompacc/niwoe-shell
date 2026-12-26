@@ -10,12 +10,11 @@ fn theme(name: &str) -> ThemeConfig {
 fn view(message: &[String], len: usize, status: Status) -> View<'_> {
     View {
         title: "Aktualisierungen installieren",
-        subline: "Anmelden als eduard",
+        subline: "eduard",
         message,
         password_len: len,
         status,
         blurred: false,
-        hint: "Enter bestätigt · Esc bricht ab",
     }
 }
 
@@ -159,5 +158,18 @@ fn preview_png() {
             pic.save_png(format!("{out}/polkit-{name}-{state}.png"))
                 .unwrap();
         }
+    }
+}
+
+#[test]
+fn the_field_ends_above_the_cards_padding_for_every_message() {
+    for lines in 0..4 {
+        let (_, top, _, h) = field(lines);
+        let bottom = card_size(lines).1 as f32 + SHADOW_PAD as f32;
+        assert_eq!(top + h, bottom - LockScreen::DEFAULT.card_padding as f32);
+        let (bx, by, size) = niwoe_scene::pill_button(field(lines));
+        let middle = (f64::from(bx + size / 2.0), f64::from(by + size / 2.0));
+        let on = |dx: f64| niwoe_scene::on_button((bx, by, size), middle.0 + dx, middle.1);
+        assert!(on(0.0) && on(17.0) && !on(-19.0));
     }
 }

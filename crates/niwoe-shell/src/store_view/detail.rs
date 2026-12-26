@@ -189,9 +189,7 @@ pub(super) fn build(
                 (Job::Remove(_) | Job::Flathub(Task::Remove(_)), false) => {
                     t!("Removed.").to_string()
                 }
-                (Job::Install(_) | Job::Flathub(Task::Install(_)), true) => {
-                    t!("Installed. You now find it in the Hub too, under “All apps”.").into()
-                }
+                (Job::Install(_) | Job::Flathub(Task::Install(_)), true) => t!("Installed").into(),
                 _ => t!("Done.").into(),
             }
         } else {

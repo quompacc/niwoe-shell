@@ -119,28 +119,27 @@ impl App {
 
     pub fn ask_delete(&mut self, paths: Vec<PathBuf>) -> Action {
         let title = t!("Delete {what} permanently?", what = called(&paths));
-        let text = t!("This cannot be undone.").to_owned();
-        let card = Card::new(title, text, t!("Delete"));
+        let card = Card::new(title, String::new(), t!("Delete"));
         self.show_card(card, Asking::Delete(paths))
     }
 
     pub fn ask_no_trash(&mut self, paths: Vec<PathBuf>) {
         let title = t!("Delete {what} permanently?", what = called(&paths));
-        let text = t!("There is no trash on this drive. This cannot be undone.").to_owned();
+        let text = t!("There is no trash on this drive.").to_owned();
         let card = Card::new(title, text, t!("Delete"));
         self.show_card(card, Asking::Delete(paths));
     }
 
     pub fn ask_empty(&mut self) -> Action {
-        let text = t!("Everything in it is deleted. This cannot be undone.").to_owned();
-        let card = Card::new(t!("Empty the trash?").into(), text, t!("Empty trash"));
+        let title = t!("Empty the trash for good?").to_owned();
+        let card = Card::new(title, String::new(), t!("Empty trash"));
         self.show_card(card, Asking::Empty)
     }
 
     pub fn ask_leave(&mut self) {
         let mut card = Card::new(
             t!("The window is still at work").into(),
-            t!("Close it now, and what is not finished is cancelled.").into(),
+            String::new(),
             t!("Cancel and close"),
         );
         card.buttons[0].1 = t!("Go on");
@@ -163,11 +162,7 @@ impl App {
             false => t!("“{name}” already exists", name = q.name),
         };
         let text = match q.clash {
-            Clash::File => t!("Replace the file in “{place}”?", place = place),
-            Clash::Folder => t!(
-                "“{place}” already has a folder of this name. What is in both is asked about.",
-                place = place
-            ),
+            Clash::File | Clash::Folder => String::new(),
             Clash::Mixed => t!(
                 "In “{place}” a file and a folder would have the same name.",
                 place = place
@@ -209,11 +204,10 @@ impl App {
 
     pub fn ask_password(&mut self, name: String, wrong: bool, reply: mpsc::Sender<Option<Secret>>) {
         let title = t!("“{name}” is locked", name = name);
-        let text = t!("It opens with its password.").to_owned();
-        let mut card = Card::new(title, text, t!("Extract"));
+        let mut card = Card::new(title, String::new(), t!("Extract"));
         card.inputs = vec![Input::secret(t!("Password"))];
         if wrong {
-            card.problem = t!("That was not the right password.").into();
+            card.problem = t!("Wrong password").into();
         }
         self.show_card(card, Asking::Password(reply));
     }

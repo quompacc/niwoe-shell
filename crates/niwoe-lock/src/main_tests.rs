@@ -18,6 +18,7 @@ fn test_state() -> AppState {
         scales: Default::default(),
         seat: None,
         keyboard: None,
+        mouse: Mouse::default(),
         lock_manager: None,
         lock: None,
         session_locked: false,
@@ -37,7 +38,6 @@ fn test_state() -> AppState {
         text_percent: 100,
         source: backdrop::Source::default(),
         clock: None,
-        locked_since: String::new(),
         caps_lock: false,
         layout: String::new(),
         link: None,
@@ -213,13 +213,12 @@ fn preview_png() {
             time: "11:42",
             date: "Samstag, 19. Dezember",
             user: "eduard",
-            since: "Gesperrt seit 11:30",
             password_len: len,
             status,
             caps_lock,
             layout: "Deutsch",
             link: Some(niwoe_sysfs::Link::Wired),
-            power: "Netzbetrieb",
+            power: "",
         };
         scene::paint(&mut picture.as_mut(), &bg, &style, &scene, cover);
         picture.save_png(format!("{out}.{i}.png")).unwrap();

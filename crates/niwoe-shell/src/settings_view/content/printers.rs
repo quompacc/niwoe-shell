@@ -3,7 +3,7 @@ fn build_printers_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     let running = snapshot.service == PrinterServiceState::Running;
     let status = match snapshot.service {
         PrinterServiceState::Running => {
-            t!("Network printers are ready without setup.")
+            ""
         }
         other => printer_service_message(other),
     };

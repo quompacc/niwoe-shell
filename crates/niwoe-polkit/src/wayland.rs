@@ -18,14 +18,17 @@ use tracing::{debug, info, warn};
 use wayland_client::{
     delegate_noop,
     protocol::{
-        wl_buffer, wl_compositor, wl_keyboard, wl_output, wl_region, wl_registry, wl_seat, wl_shm,
-        wl_shm_pool, wl_surface,
+        wl_buffer, wl_compositor, wl_keyboard, wl_output, wl_pointer, wl_region, wl_registry,
+        wl_seat, wl_shm, wl_shm_pool, wl_surface,
     },
-    Connection, Dispatch, EventQueue, QueueHandle, WEnum,
+    Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum,
 };
 use wayland_protocols::ext::background_effect::v1::client::{
     ext_background_effect_manager_v1::{self, Capability, ExtBackgroundEffectManagerV1},
     ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1,
+};
+use wayland_protocols::wp::cursor_shape::v1::client::{
+    wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1,
 };
 use wayland_protocols_wlr::layer_shell::v1::client::{zwlr_layer_shell_v1, zwlr_layer_surface_v1};
 use xkbcommon::xkb;
@@ -50,7 +53,7 @@ pub struct ActiveAuth {
     pub title: String,
     /// The sentence below the title, wrapped to the dialog once.
     pub message: Vec<String>,
-    /// "Anmelden als …".
+    /// Whose password it is.
     pub subline: String,
     pub cookie: String,
     pub identity: Identity,
@@ -76,6 +79,8 @@ pub struct AppState {
     /// Blur behind the glass, and whether the compositor does it.
     effects: Option<ExtBackgroundEffectManagerV1>,
     blur: bool,
+
+    mouse: Mouse,
 
     // Keyboard
     xkb_ctx: xkb::Context,
@@ -113,6 +118,7 @@ const KEY_GRACE: Duration = Duration::from_millis(400);
 
 include!("wayland/state.rs");
 include!("wayland/dispatch.rs");
+include!("wayland/pointer.rs");
 
 #[cfg(test)]
 mod tests {

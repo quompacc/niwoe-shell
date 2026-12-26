@@ -155,6 +155,14 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     angesehen. In der Test-VM gesehen: beide Wege nach LibreOffice (mit einem
     Platzhalter), „LibreOffice holen“, alle Vorschaubilder. **Nicht geprüft:**
     das echte LibreOffice, Vorschaubilder im Dateidialog, echte Hardware.
+  - [x] CSV als Tabelle in der Vorschau, nur Ansicht (26.12.2026). In der Test-VM
+    gesehen: Vorschaubild, ein Klick, Doppelklick.
+- [x] Texte in Dialogen gekürzt (Wunsch des Nutzers, 26.12.2026): Passwortdialog,
+  Sperre, Login, Dateimanager, Dateidialog, Hub, Einstellungen, Store. Regel in
+  `docs/DESIGN.md`, „Texte in Dialogen“. Der Pfeil im Passwortfeld nimmt auf der
+  Sperre und im Passwortdialog jetzt Klicks an. In der Test-VM gesehen: Login,
+  Sperre und Passwortdialog mit falschem und richtigem Passwort. Die übrigen
+  Dialoge nur als gezeichnete Bilder. Auf echter Hardware nicht geprüft.
 - [x] **Beim Aufnehmen gefundene Fehler der Shell** (25.12.2026, in der Test-VM
   nachgestellt und behoben gesehen, mit 0.21.0):
   - Die Uhr der Leiste ging bis zu eine Minute nach: `libc::time()` liefert direkt

@@ -20,13 +20,16 @@ use tiny_skia::Pixmap;
 use wayland_client::{
     delegate_noop,
     protocol::{
-        wl_buffer, wl_compositor, wl_keyboard, wl_output, wl_registry, wl_seat, wl_shm,
+        wl_buffer, wl_compositor, wl_keyboard, wl_output, wl_pointer, wl_registry, wl_seat, wl_shm,
         wl_shm_pool, wl_surface,
     },
     Connection, Dispatch, Proxy, QueueHandle, WEnum,
 };
 use wayland_protocols::ext::session_lock::v1::client::{
     ext_session_lock_manager_v1, ext_session_lock_surface_v1, ext_session_lock_v1,
+};
+use wayland_protocols::wp::cursor_shape::v1::client::{
+    wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1,
 };
 use xkbcommon::xkb;
 use zeroize::Zeroizing;
@@ -113,6 +116,7 @@ struct AppState {
     seat: Option<wl_seat::WlSeat>,
     /// One only: with two, every key would arrive twice and no password fit.
     keyboard: Option<wl_keyboard::WlKeyboard>,
+    mouse: Mouse,
     lock_manager: Option<ext_session_lock_manager_v1::ExtSessionLockManagerV1>,
     lock: Option<ext_session_lock_v1::ExtSessionLockV1>,
     session_locked: bool,
@@ -139,8 +143,6 @@ struct AppState {
     text_percent: u32,
     source: backdrop::Source,
     clock: Option<clock::Now>,
-    /// "Gesperrt seit 11:30".
-    locked_since: String,
     caps_lock: bool,
     /// The keyboard layout's name.
     layout: String,
@@ -242,6 +244,9 @@ impl Dispatch<wl_registry::WlRegistry, ()> for AppState {
                             ),
                     );
                 }
+                "wp_cursor_shape_manager_v1" => {
+                    state.mouse.shapes = Some(registry.bind(name, 1, qh, ()));
+                }
                 other => state.scales.global(registry, name, other, qh),
             }
         }
@@ -289,6 +294,8 @@ impl Dispatch<wl_seat::WlSeat, ()> for AppState {
             capabilities: WEnum::Value(caps),
         } = event
         {
+            let mouse = caps.contains(wl_seat::Capability::Pointer);
+            state.mouse.capability(seat, mouse, qh);
             // Comes again whenever any device is added or removed.
             if !caps.contains(wl_seat::Capability::Keyboard) {
                 if let Some(keyboard) = state.keyboard.take() {
@@ -355,6 +362,29 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
     }
 }
 
+/// Checks the password, by Enter or the arrow.
+fn submit(state: &mut AppState) {
+    if state.auth_rx.is_some() {
+        return;
+    }
+    // unlock_and_destroy before `locked` is a protocol error.
+    if state.password.is_empty() || !state.session_locked {
+        return;
+    }
+    let username = state.username.clone();
+    let password = state.password.clone();
+    let (tx, rx) = mpsc::channel();
+    let wake = state.auth_wake.sender();
+    std::thread::spawn(move || {
+        let ok = auth::authenticate(&username, &password);
+        let _ = tx.send(ok);
+        wake.notify();
+    });
+    state.auth_rx = Some(rx);
+    state.status = LockStatus::Pending;
+    state.mark_all_dirty();
+}
+
 fn handle_key(state: &mut AppState, linux_key: u32) {
     // Don't accept input while auth is in progress
     if state.auth_rx.is_some() {
@@ -376,22 +406,7 @@ fn handle_key(state: &mut AppState, linux_key: u32) {
 
     match sym.raw() {
         xkbcommon::xkb::keysyms::KEY_Return | xkbcommon::xkb::keysyms::KEY_KP_Enter => {
-            // unlock_and_destroy before `locked` is a protocol error.
-            if state.password.is_empty() || !state.session_locked {
-                return;
-            }
-            let username = state.username.clone();
-            let password = state.password.clone();
-            let (tx, rx) = mpsc::channel();
-            let wake = state.auth_wake.sender();
-            std::thread::spawn(move || {
-                let ok = auth::authenticate(&username, &password);
-                let _ = tx.send(ok);
-                wake.notify();
-            });
-            state.auth_rx = Some(rx);
-            state.status = LockStatus::Pending;
-            state.mark_all_dirty();
+            submit(state);
         }
         xkbcommon::xkb::keysyms::KEY_BackSpace => {
             password::backspace(&mut state.password);
@@ -529,6 +544,7 @@ delegate_noop!(AppState: ignore wl_buffer::WlBuffer);
 
 // ── SHM buffer helpers ────────────────────────────────────────────────────────
 
+include!("main/pointer.rs");
 include!("main/render.rs");
 include!("main/runtime.rs");
 

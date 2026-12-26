@@ -26,7 +26,6 @@ pub struct LockScreen {
     pub card_padding: i32,
     /// Between the user row, the field and the line below it.
     pub card_row_gap: i32,
-    pub field_line_gap: i32,
     pub avatar_size: i32,
     pub avatar_gap: i32,
     pub initial_size: f32,
@@ -81,7 +80,6 @@ impl LockScreen {
         card_width: 420,
         card_padding: 28,
         card_row_gap: 18,
-        field_line_gap: 10,
         avatar_size: 48,
         avatar_gap: 14,
         initial_size: 20.0,
@@ -113,14 +111,9 @@ impl LockScreen {
         canvas_min_height: 600,
     };
 
-    /// Height of the card's content: user row, field, one line below.
+    /// Height of the card's content: user row and field.
     pub const fn card_height(self) -> i32 {
-        2 * self.card_padding
-            + self.avatar_size
-            + self.card_row_gap
-            + self.field_height
-            + self.field_line_gap
-            + self.line_size as i32
+        2 * self.card_padding + self.avatar_size + self.card_row_gap + self.field_height
     }
 }
 

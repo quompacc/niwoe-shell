@@ -272,6 +272,19 @@ die Glas-Regel gilt aber nur für kitty.
   „Aktualisierungen“), sonst nichts; keine Zahl. Ein Klick öffnet die Seite, ein
   zweiter schließt sie.
 
+## Texte in Dialogen
+
+Wunsch des Nutzers (26.12.2026): weniger Hinweise auf Selbstverständliches.
+
+- Der Titel sagt, was geschieht, die Knöpfe sagen, was man tun kann. Ein Satz
+  darunter steht nur, wenn etwas schiefging, ein Grund fehlt oder die
+  Entscheidung ihn braucht.
+- Nicht erklärt werden Enter, Esc und Pfeiltasten, dass ein Passwort nötig ist,
+  und was nach dem Klick ohnehin zu sehen ist.
+- Zustände werden genannt, wenn sie nicht sind, wie sie sein sollen: „Nicht
+  verbunden“ ja, „Verbunden“ nein.
+- Fehler: ein kurzer Satz, ohne „Bitte“ und ohne Wiederholung.
+
 ## Frage nach dem Aufbau (allererste Anmeldung)
 
 - Statt des Hubs erscheint einmal eine Karte in der Bildschirmmitte: „Schwebend“
@@ -402,8 +415,10 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Maße in
   selbst, niri zeichnet hinter ihr nichts weich), mit 45 % Schleier in der
   Hintergrundfarbe des Modus.
 - Große Uhr und Datum, darunter eine Glaskarte wie im Hub: Profil
-  (Initiale), „Gesperrt seit …“, Passwort als Pille mit Entsperr-Knopf.
-- Eine Zeile unter dem Feld: Fehler vor Feststelltaste vor Hinweis.
+  (Initiale, Name), Passwort als Pille mit Entsperr-Knopf.
+- Meldungen stehen unter dem Namen, sonst nichts: Fehler vor Feststelltaste.
+  Eine zu lange von PAM steht unter der Karte.
+- Unten rechts nur „Nicht verbunden“ und der Akku, falls es einen gibt.
 - Unten links der Name der Tastaturbelegung.
 - Die Uhr weckt die Sperre einmal pro Minute; sonst schläft sie.
 - Kürzel mit Strg, Alt oder Super tippen nichts ins Feld; AltGr schon.
@@ -411,7 +426,7 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 5). Maße in
   (`niwoe-scene`). In der VM am 20.12.2026 verglichen: außerhalb von Karte,
   Uhr, Wortmarke und Fußzeile höchstens 2 von 255 Abweichung, Kartenfarbe,
   Lage und Größe von Uhr, Datum und Karte gleich. Absichtlich verschieden:
-  Wortmarke oben, „Anmelden“ statt „Gesperrt seit …“, Benutzerwahl,
+  Wortmarke oben, Benutzerwahl,
   Neustart/Ausschalten statt Netz und Akku unten rechts.
 
 ## Passwortdialog (polkit)
@@ -422,7 +437,7 @@ Seit 20.12.2026 in der Sprache der Sperrkarte (`niwoe-scene`), Maße in
 - Glaskarte mit feiner Kante, Radius und Schatten der Karten
   (`Elevation::CARD`); der Schattenrand nimmt keine Klicks an.
 - Kopf wie die Benutzerzeile der Sperre: Schloss im Akzentkissen, Titel,
-  darunter „Anmelden als …“. Der Titel nennt die Aktion in wenigen Worten
+  darunter der Name, an dessen Stelle „Falsches Passwort“ tritt. Der Titel nennt die Aktion in wenigen Worten
   (21.12.2026, statt „Authentifizierung erforderlich“): „Minen
   installieren“, „Minen entfernen“ (ein Paket, mit dem deutschen Namen aus
   dem Store-Katalog, sonst dem Paketnamen), „3 Programme installieren“,
@@ -445,8 +460,8 @@ Seit 20.12.2026 in der Sprache der Sperrkarte (`niwoe-scene`), Maße in
   kommen.“). Meldung und Paketnamen werden weiter von Steuer- und
   Richtungszeichen befreit sichtbar gemacht (`details::sanitize`).
 - Passwort als dieselbe Pille wie auf der Sperre (Schloss, Punkte,
-  Fokusring, runder Akzentknopf), eine Zeile darunter: Hinweis, „Wird
-  geprüft …“ oder Fehler mit Warnzeichen.
+  Fokusring, runder Akzentknopf). „Wird geprüft …“ und Fehler stehen an der
+  Stelle des Namens.
 - **Deckendes Glas, keine Unschärfe:** Die Karte deckt ganz
   (`AuthDialog::cover_alpha`, seit 21.12.2026), der Dialog bittet den
   Compositor um keinen Weichzeichner. Bei einer Passwortabfrage soll nichts
@@ -454,7 +469,8 @@ Seit 20.12.2026 in der Sprache der Sperrkarte (`niwoe-scene`), Maße in
   könnte. Mit der gemeinsamen Deckung ohne Unschärfe (235 von 255) schien
   Text dahinter mit etwa 1,2:1 durch, im hellen Modus lesbar. Das Glas
   bleibt in Kante, Radius und Schatten.
-- Bedienung nur mit der Tastatur (Enter, Esc), wie auf der Sperre.
+- Enter oder ein Klick auf den Pfeil bestätigt, Esc bricht ab. Auch der Klick
+  zählt erst 0,4 s nach dem Erscheinen.
 
 ## Boot und Login
 

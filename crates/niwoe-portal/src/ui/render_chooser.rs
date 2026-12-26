@@ -293,7 +293,7 @@ pub fn draw(
         paint::switch(out, p, t.x, t.middle(), c.always);
         let x = t.x + D.toggle_width as f32 + D.card_pad as f32 * 1.5;
         let l = &c.lines;
-        two_lines(out, style, x, t, &l.always, &l.always_note);
+        two_lines(out, style, x, t, &l.always, "");
     }
 
     // The footer.

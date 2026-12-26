@@ -240,31 +240,15 @@ pub(super) fn draw_results(
             }
         }
     });
-    let hints = Rect {
-        x: area.x + GAP,
-        y: height as i32 - H.padding - H.hint_height,
-        width: area.width,
-        height: H.hint_height,
-    };
-    let mut x = hints.x;
-    let hints_for: &[&str] = if input.clipboard.is_some() {
-        &[
-            t!("↑ ↓ select"),
-            t!("Enter copy, then paste with Ctrl+V"),
-            t!("Del forget"),
-            t!("Esc back"),
-        ]
-    } else {
-        let esc = if input.central {
-            t!("Esc closes")
-        } else {
-            t!("Esc back")
+    // What a click does not say by itself.
+    if input.clipboard.is_some() {
+        let hints = Rect {
+            x: area.x + GAP,
+            y: height as i32 - H.padding - H.hint_height,
+            width: area.width,
+            height: H.hint_height,
         };
-        &[t!("↑ ↓ select"), t!("Enter open"), esc]
-    };
-    for hint in hints_for {
-        text_at(pm, hint, x, hints, CAPTION, ink.dim);
-        x += measure_text(hint, CAPTION).0 + niwoe_tokens::Spacing::DEFAULT.xl;
+        text_at(pm, t!("Del forgets"), hints.x, hints, CAPTION, ink.dim);
     }
 }
 

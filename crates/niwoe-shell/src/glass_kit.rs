@@ -149,12 +149,7 @@ pub(crate) fn page_head(
         width: area.x + area.width - c.header_pad - pill_x,
         ..back
     };
-    let hint = if query.is_empty() {
-        t!("Esc back to the Hub")
-    } else {
-        t!("Esc clears")
-    };
-    search_pill(pm, pill, ink, query, placeholder, hint);
+    search_pill(pm, pill, ink, query, placeholder, "");
     let place_row = Rect {
         x: back.x,
         y: back.y + back.height + c.header_gap,

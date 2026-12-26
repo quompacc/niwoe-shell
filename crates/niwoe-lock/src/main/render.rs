@@ -87,7 +87,6 @@ fn render_surface(state: &mut AppState, idx: usize, qh: &QueueHandle<AppState>) 
         time: &time,
         date: &date,
         user: &state.shown_name,
-        since: &state.locked_since,
         password_len: state.password.chars().count(),
         status: state.status,
         caps_lock: state.caps_lock,

@@ -12,7 +12,7 @@ use crate::{
 
 const LAYOUT: WorkspaceSwitcher = WorkspaceSwitcher::DEFAULT;
 const CELL_COUNT: usize = (LAYOUT.columns * LAYOUT.rows) as usize;
-const TITLE: &str = mark!("Workspaces · Arrows select, Enter opens");
+const TITLE: &str = mark!("Workspaces");
 #[path = "workspaces/details.rs"]
 mod details;
 

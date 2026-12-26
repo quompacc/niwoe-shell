@@ -35,7 +35,7 @@ fn build_clock_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
         t!("How it is shown"),
         [
             segment_row(t!("Time"), t!("For NIWOE and the lock screen."), hours),
-            segment_row(t!("Date in the panel"), t!("Beside the time; the weekday comes with the date."), dates),
+            segment_row(t!("Date in the panel"), "", dates),
         ],
     ));
     build_form_page(ctx, cards)
@@ -56,7 +56,7 @@ fn system_clock_rows(ctx: &SettingsContentContext<'_>, system: &SystemClock) -> 
     let title = t!("Set the time from the network");
     rows.push(match system.network {
         Network::Missing => FormRow::new(title, t!("The program chrony is not installed."), None),
-        Network::Off => switch_row(title, t!("Without it the clock drifts over time."), &switch, false),
+        Network::Off => switch_row(title, "", &switch, false),
         Network::On { agreed: true } => switch_row(title, t!("The clock is exact."), &switch, true),
         Network::On { agreed: false } => {
             let note = t!("Not compared yet; this needs a connection.");
@@ -69,7 +69,7 @@ fn system_clock_rows(ctx: &SettingsContentContext<'_>, system: &SystemClock) -> 
             let note = if *refused {
                 t!("This is no date and time that can be set.")
             } else {
-                t!("Date and time · Enter saves · Esc cancels")
+                t!("Date and time")
             };
             let buttons = two_buttons([
                 ("clock-cancel", t!("Cancel"), false),
@@ -107,9 +107,9 @@ fn system_clock_rows(ctx: &SettingsContentContext<'_>, system: &SystemClock) -> 
 /// The search for a zone and what it found.
 fn zone_rows(system: &SystemClock, typed: &str, found: &[usize]) -> Vec<FormRow> {
     let note = match (typed.trim(), found) {
-        ("", _) => t!("Type a city or a country · Esc cancels"),
+        ("", _) => t!("City or country"),
         (_, []) => t!("Nothing found"),
-        _ => t!("Enter takes the first · Esc cancels"),
+        _ => "",
     };
     let title = t!("Time zone: {typed}|", typed = typed);
     let mut rows = vec![FormRow::new(title, note, clock_button("clock-cancel", t!("Cancel")))];

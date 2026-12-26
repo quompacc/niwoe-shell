@@ -2,7 +2,6 @@
 //! frames of the move on the compositor's frame callbacks, then the still
 //! login picture, drawn again only when something on it changes.
 
-use niwoe_i18n::t;
 use std::time::Instant;
 
 use tiny_skia::Pixmap;
@@ -126,11 +125,6 @@ fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandl
         date: &date,
         card: Card {
             user: state.view.shown(),
-            subline: if matches!(state.backend, super::Backend::Preview) {
-                t!("Preview – no sign-in")
-            } else {
-                t!("Sign in")
-            },
             field: state.view.field_text(question),
             failed: matches!(state.view.status, crate::view::Status::Failed(_)),
             line,

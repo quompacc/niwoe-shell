@@ -77,7 +77,6 @@ pub struct Lines {
     pub store: String,
     pub info: String,
     pub always: String,
-    pub always_note: String,
 }
 
 #[derive(Debug, Default)]
@@ -187,10 +186,6 @@ impl Chooser {
                 short = d.short
             ),
             always: t!("Always use for {files}", files = files),
-            always_note: t!(
-                "Changes the default app “{kind}” in the settings",
-                kind = d.short
-            ),
         };
     }
 

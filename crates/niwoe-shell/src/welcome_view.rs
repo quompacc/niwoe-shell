@@ -99,7 +99,7 @@ pub(crate) fn draw(
         height: S.line_height,
         ..title
     };
-    let text = t!("Both can do the same. A click changes it at once.");
+    let text = t!("You can change this at any time in the settings.");
     text_at(&mut pm, text, note.x, note, SMALL, ink.dim);
 
     let now = crate::bar_place::compact();
@@ -120,9 +120,6 @@ pub(crate) fn draw(
     let label = t!("Let's go");
     let x = button.x + (button.width - measure_text(label, SMALL).0) / 2;
     text_at(&mut pm, label, x, button, SMALL, theme.palette.on_accent());
-    let hint = t!("You can change this at any time: Settings, page “Desktop”.");
-    let hint = truncate_to_fit(hint, button.x - S.gap - S.padding, SMALL);
-    text_at(&mut pm, &hint, S.padding, button, SMALL, ink.dim);
     crate::glass_kit::copy_to_bgra(image.data(), canvas);
 }
 

@@ -22,8 +22,6 @@ pub struct Scene<'a> {
     pub time: &'a str,
     pub date: &'a str,
     pub user: &'a str,
-    /// "Gesperrt seit 11:30".
-    pub since: &'a str,
     pub password_len: usize,
     pub status: Status,
     pub caps_lock: bool,
@@ -31,7 +29,7 @@ pub struct Scene<'a> {
     pub layout: &'a str,
     /// The network link that is up, if any.
     pub link: Option<niwoe_sysfs::Link>,
-    /// t!("Mains power"), or the battery's charge such as "72 % · lädt".
+    /// The battery's charge such as "72 % · lädt", empty without one.
     pub power: &'a str,
 }
 
@@ -39,7 +37,7 @@ pub struct Scene<'a> {
 pub fn power_label(battery: &niwoe_sysfs::BatterySnapshot) -> String {
     use niwoe_sysfs::ChargeState;
     if !battery.present {
-        return t!("Mains power").to_string();
+        return String::new();
     }
     match battery.state {
         ChargeState::Charging => t!("{percent}% · charging", percent = battery.capacity),
@@ -58,16 +56,15 @@ pub fn paint(out: &mut PixmapMut, bg: &Pixmap, style: &Style, scene: &Scene, cov
     let layout = Layout::new(width, height);
     niwoe_scene::paint_clock(out, style, &layout, scene.time, scene.date);
 
-    // One line below the pill: error, then Caps Lock, then the hint.
+    // Below the name: error, then Caps Lock, else nothing.
     let (line, tone) = match (scene.status, scene.caps_lock) {
-        (Status::Failed, _) => (t!("Wrong password. Please try again."), Tone::Error),
+        (Status::Failed, _) => (t!("Wrong password"), Tone::Error),
         (Status::Pending, _) => (t!("Checking …"), Tone::Dim),
         (Status::Idle, true) => (t!("Caps Lock is on"), Tone::Warning),
-        (Status::Idle, false) => (t!("Enter unlocks · Esc clears the field"), Tone::Dim),
+        (Status::Idle, false) => ("", Tone::Dim),
     };
     let card = Card {
         user: scene.user,
-        subline: scene.since,
         field: if scene.password_len == 0 {
             FieldText::Placeholder(t!("Password"))
         } else {
@@ -83,18 +80,16 @@ pub fn paint(out: &mut PixmapMut, bg: &Pixmap, style: &Style, scene: &Scene, cov
         let parts = [(Symbol::Keyboard, scene.layout)];
         footer(out, style, Side::Left, &parts, cover);
     }
-    let link = match scene.link {
-        Some(niwoe_sysfs::Link::Wired) => (Symbol::NetworkWired, t!("Connected")),
-        Some(niwoe_sysfs::Link::Wireless) => (Symbol::Network, t!("Connected")),
-        None => (Symbol::Network, t!("Not connected")),
+    // What is as it should be is not said.
+    let offline = (Symbol::Network, t!("Not connected"));
+    let power = (Symbol::Battery, scene.power);
+    let parts: &[(Symbol, &str)] = match (scene.link, scene.power.is_empty()) {
+        (None, false) => &[offline, power],
+        (None, true) => &[offline],
+        (Some(_), false) => &[power],
+        (Some(_), true) => return,
     };
-    footer(
-        out,
-        style,
-        Side::Right,
-        &[link, (Symbol::Battery, scene.power)],
-        cover,
-    );
+    footer(out, style, Side::Right, parts, cover);
 }
 
 /// A glass pill in a bottom corner.
@@ -127,13 +122,12 @@ mod tests {
             time: "11:42",
             date: "Samstag, 19. Dezember",
             user: "eduard",
-            since: "Gesperrt seit 11:30",
             password_len: len,
             status,
             caps_lock,
             layout: "Deutsch",
             link: Some(niwoe_sysfs::Link::Wired),
-            power: "Netzbetrieb",
+            power: "72 %",
         }
     }
 
@@ -197,7 +191,7 @@ mod tests {
     #[test]
     fn the_power_label_names_the_source() {
         use niwoe_sysfs::{BatterySnapshot, ChargeState};
-        assert_eq!(power_label(&BatterySnapshot::default()), "Netzbetrieb");
+        assert_eq!(power_label(&BatterySnapshot::default()), "");
         let battery = |state| BatterySnapshot {
             present: true,
             capacity: 72,

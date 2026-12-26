@@ -29,7 +29,6 @@ fn wallpaper() -> backdrop::Source {
 fn card<'a>(field: FieldText<'a>, line: &'a str, tone: Tone) -> Card<'a> {
     Card {
         user: "eduard",
-        subline: "Anmelden",
         field,
         failed: tone == Tone::Error,
         line,
@@ -106,11 +105,7 @@ fn the_boot_picture_is_the_dark_base_with_the_wordmark_in_the_middle() {
 fn the_move_starts_at_the_boot_picture_and_ends_at_the_login() {
     let s = scene(640, 400, false);
     let c = content(
-        card(
-            FieldText::Placeholder("Passwort"),
-            "Enter meldet an",
-            Tone::Dim,
-        ),
+        card(FieldText::Placeholder("Passwort"), "", Tone::Dim),
         false,
     );
     let mut layer = Pixmap::new(640, 400).unwrap();
@@ -175,29 +170,17 @@ fn targets_without_switch() -> [Option<(Target, Area)>; 4] {
 fn switch_button_and_armed_pill_show() {
     let s = scene(1280, 720, false);
     let plain = content(
-        card(
-            FieldText::Placeholder("Passwort"),
-            "Enter meldet an",
-            Tone::Dim,
-        ),
+        card(FieldText::Placeholder("Passwort"), "", Tone::Dim),
         false,
     );
     let switch = content(
-        card(
-            FieldText::Placeholder("Passwort"),
-            "Enter meldet an",
-            Tone::Dim,
-        ),
+        card(FieldText::Placeholder("Passwort"), "", Tone::Dim),
         true,
     );
     let armed = Content {
         armed: Some(Power::Reboot),
         ..content(
-            card(
-                FieldText::Placeholder("Passwort"),
-                "Enter meldet an",
-                Tone::Dim,
-            ),
+            card(FieldText::Placeholder("Passwort"), "", Tone::Dim),
             false,
         )
     };
@@ -229,11 +212,7 @@ fn png_states() {
             paint_boot(&mut boot.as_mut(), &s.marks);
             save("0-boot", &boot);
             let ready = content(
-                card(
-                    FieldText::Placeholder("Passwort"),
-                    "Enter meldet an",
-                    Tone::Dim,
-                ),
+                card(FieldText::Placeholder("Passwort"), "", Tone::Dim),
                 true,
             );
             let mut layer = Pixmap::new(w, h).unwrap();
@@ -263,7 +242,7 @@ fn png_states() {
                 ..content(
                     card(
                         FieldText::Placeholder("Passwort"),
-                        "Falsches Passwort. Bitte noch einmal.",
+                        "Falsches Passwort",
                         Tone::Error,
                     ),
                     false,

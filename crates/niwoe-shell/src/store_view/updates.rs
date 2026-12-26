@@ -59,7 +59,7 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
     )));
     used += S.main_action_height;
 
-    // The snapshot before the update, or why nothing can be installed.
+    // Why nothing can be installed, or what an update goes without.
     let notice = match view.service {
         Service::Missing => {
             t!("View only: the package service is not installed, so nothing can be installed here.")
@@ -67,18 +67,14 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
         }
         _ => text::snapshot_notice(view.snapshots.as_ref()),
     };
-    let notice = Notice::new(
-        symbol(Symbol::Shield, theme.palette.text_dim),
-        &notice,
-        "",
-        w,
-    );
-    out.push(spacer(S.item_gap));
-    used += S.item_gap + niwoe_tokens::Controls::FORM_HEIGHT;
-    out.push(Box::new(notice));
+    if !notice.is_empty() {
+        let shield = symbol(Symbol::Shield, theme.palette.text_dim);
+        out.push(spacer(S.item_gap));
+        used += S.item_gap + niwoe_tokens::Controls::FORM_HEIGHT;
+        out.push(Box::new(Notice::new(shield, &notice, "", w)));
+    }
 
-    // The foot: the restart note and the log's link, at the bottom.
-    let restart = view.entries.iter().any(|e| e.effect == "restart");
+    // The foot: the log's link, at the bottom.
     let log_link = (!view.log.is_empty()).then(|| {
         let label = if view.log_open {
             t!("Hide log ›")
@@ -87,7 +83,7 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
         };
         ActionButton::link(Some("updates-log"), label)
     });
-    let foot_h = if restart || log_link.is_some() {
+    let foot_h = if log_link.is_some() {
         S.action_height
     } else {
         0
@@ -106,14 +102,9 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
     used += S.section_gap + body_used;
 
     if foot_h > 0 {
-        let note = if restart {
-            t!("After the update, “Restart” stays marked until you restart.")
-        } else {
-            ""
-        };
         let link_w = log_link.as_ref().map_or(0, ActionButton::width);
         let mut foot: Vec<Box<dyn Widget>> = vec![Box::new(TextLine::new(
-            note,
+            "",
             w - link_w - S.item_gap,
             true,
             true,

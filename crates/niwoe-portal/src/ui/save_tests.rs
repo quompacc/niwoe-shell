@@ -116,7 +116,6 @@ fn a_new_name_answers_and_an_old_one_asks_first() {
     assert_eq!(d.key(Key::Enter, none(), ""), Action::Redraw);
     let c = d.confirm.as_ref().expect("asks");
     assert_eq!(c.focus, KEEP);
-    assert!(c.text.contains("„Anleitung (2).pdf“"));
     assert!(c.text.contains("2,1 MB"));
     assert_eq!(d.hit(1.0, 1.0), Target::None, "only the question answers");
     assert_eq!(d.key(Key::Escape, none(), ""), Action::Redraw);

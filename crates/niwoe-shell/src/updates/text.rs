@@ -23,52 +23,52 @@ pub(crate) fn phase_label(phase: &str) -> &'static str {
 /// One sentence for a failure code from the service or the client.
 pub(crate) fn error_message(code: &str) -> &'static str {
     match code {
-        "network" => t!("No connection to the repositories. Please check the network connection."),
-        "timeout" => t!("The repositories respond too slowly. The task was cancelled."),
+        "network" => t!("No connection to the repositories."),
+        "timeout" => t!("The repositories respond too slowly."),
         "signature" => t!("A package has no valid signature. It was not installed."),
         "untrusted-key" => {
             t!("A repository uses a key that is not confirmed yet. An administrator has to confirm it once in the terminal.")
         }
         "locked" => {
-            t!("Another program is using the package manager right now. Please try again later.")
+            t!("Another program is using the package manager right now.")
         }
         "busy" => t!("Another package manager task is already running."),
         "disk-full" => t!("Not enough free space for the update."),
         "low-space" => {
-            t!("Too little free space for snapshot and update (at least 1 GB). Nothing was changed.")
+            t!("Too little free space, at least 1 GB is needed.")
         }
         "boot-full" => {
-            t!("The boot partition /boot has too little space for the new kernel. Nothing was changed.")
+            t!("Too little space on /boot for the new kernel.")
         }
         "kernel-not-ready" => {
             t!("The new kernel is not ready to start yet. Please do not restart now. Details are in the log.")
         }
         "not-installed" => t!("Only installed apps are updated."),
         "snapshot-failed" => {
-            t!("The snapshot could not be taken. There is no update without a snapshot; nothing was changed.")
+            t!("The snapshot could not be taken. Nothing was changed.")
         }
         "configure-failed" => {
             t!("The packages are installed, but not all of them could be configured. Details are in the log.")
         }
         "not-found" => t!("A package was not found in the repositories."),
         "unresolved" => {
-            t!("Dependencies cannot be resolved right now. Checking again later usually helps.")
+            t!("Dependencies cannot be resolved right now.")
         }
         "conflict" => t!("Packages conflict with each other."),
         "protected" => {
-            t!("This would remove part of the base system. Nothing was changed.")
+            t!("This would remove part of the base system.")
         }
         "restart-first" => {
             t!("The system was reset to a snapshot. Please restart first.")
         }
-        "no-snapshot" => t!("This snapshot no longer exists. Nothing was changed."),
+        "no-snapshot" => t!("This snapshot no longer exists."),
         "rollback-failed" => t!("The snapshot could not be restored."),
         "xbps-outdated" => t!("The package manager has to be updated first."),
         "transaction-failed" => t!("The update failed. Details are in the log."),
-        "cancelled" => t!("Cancelled. The packages were not updated."),
+        "cancelled" => t!("Cancelled."),
         "not-authorized" => t!("Not confirmed. Nothing was changed."),
         "no-service" => t!("The package service is not installed."),
-        "service-lost" => t!("The package service ended unexpectedly. Please check again."),
+        "service-lost" => t!("The package service ended unexpectedly."),
         "no-bus" => t!("The system bus cannot be reached."),
         "flathub-failed" => t!("Flathub could not do this. Details are in the log."),
         "no-flatpak" => t!("The package flatpak is not installed."),
@@ -150,9 +150,7 @@ pub(crate) fn snapshot_line(snapshot: &str, support: Option<&(bool, String)>) ->
 /// The notice above the list, before an update.
 pub(crate) fn snapshot_notice(support: Option<&(bool, String)>) -> String {
     match support {
-        Some((true, _)) => {
-            t!("Before the update, NIWOE takes a read-only snapshot of the system.").into()
-        }
+        Some((true, _)) => String::new(),
         Some((false, fs)) => t!(
             "No snapshot possible: / is on {fs}, not on Btrfs. The update works anyway.",
             fs = fs

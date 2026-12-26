@@ -73,11 +73,7 @@ impl Confirm {
         keep: &str,
     ) -> Confirm {
         let had = match facts {
-            Some((size, date)) => t!(
-                "Existing: {size}, changed {date}. ",
-                size = size,
-                date = on_date(&date)
-            ),
+            Some((size, date)) => t!("{size}, changed {date}", size = size, date = on_date(&date)),
             None => String::new(),
         };
         let mut c = Confirm::new(
@@ -87,11 +83,7 @@ impl Confirm {
                 name = typed,
                 place = place
             ),
-            t!(
-                "{had}Replace overwrites it; “Keep both” saves as “{name}”.",
-                had = had,
-                name = keep
-            ),
+            had,
             vec![dir.join(typed)],
         );
         c.keep = vec![dir.join(keep)];
@@ -134,7 +126,7 @@ impl Confirm {
                     place = place
                 ),
             },
-            t!("Replace overwrites them; “Keep both” saves them with a number in the name.").into(),
+            String::new(),
             replace,
         );
         c.keep = keep;

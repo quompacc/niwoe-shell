@@ -1,10 +1,10 @@
-//! What the dialog says: a short title naming the action, and the sentence
-//! below it. For NIWOE's package actions both are built here: "Minen
-//! installieren", then "Zum Installieren ist das Passwort eines
-//! Administrators nötig." and "Paket: gnome-mines". The package names stay
-//! visible below the title, so the user sees what is confirmed (audit
-//! finding M4). Any other action gets a general title and polkit's own
-//! message. Done once per request, never in the render loop.
+//! What the dialog says: a short title naming the action, and below it only
+//! what the title leaves open. For NIWOE's own actions both are built here:
+//! "Minen installieren", then the package "gnome-mines". The package names
+//! stay visible, so the user sees what is confirmed (audit finding M4). That
+//! a password is needed the field says itself. Any other action gets a
+//! general title and polkit's own message. Done once per request, never in
+//! the render loop.
 //!
 //! polkitd hands the agent only its own details (`polkit.caller-pid`, …),
 //! not the ones `niwoe-pkgd` gave (`packages`, `count`; seen in the VM,
@@ -21,6 +21,8 @@ const REMOVE: &str = "org.niwoe.packages.remove";
 const UPDATE: &str = "org.niwoe.packages.update";
 const ROLLBACK: &str = "org.niwoe.packages.rollback";
 const REFRESH: &str = "org.niwoe.packages.refresh";
+const CLOCK: &str = "org.niwoe.clock.set";
+const FULL_NAME: &str = "org.niwoe.account.set-full-name";
 
 /// The install messages of `org.niwoe.packages.policy` around
 /// `$(packages)`: German, English.
@@ -43,11 +45,22 @@ const REMOVE_MESSAGES: [(&str, &str); 2] = [
     ),
 ];
 
+/// The rollback messages around `$(time)`.
+const ROLLBACK_MESSAGES: [(&str, &str); 2] = [
+    (
+        "Zum Zurückkehren auf den Stand vom ",
+        " ist das Passwort eines Administrators nötig. Programme und Systemeinstellungen sind danach wie damals.",
+    ),
+    (
+        "Authentication is required to return the system to its state of ",
+        ". Programs and system settings will be as they were then.",
+    ),
+];
+
 /// Title of an action this agent knows nothing about.
 pub const GENERAL_TITLE: &str = mark!("Password required");
 /// Shown when polkit brings no message.
-pub const GENERAL_MESSAGE: &str =
-    mark!("This change to the system needs an administrator's password.");
+pub const GENERAL_MESSAGE: &str = mark!("A change to the system");
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Wording {
@@ -64,50 +77,36 @@ pub fn describe(
     name_of: impl Fn(&str) -> Option<String>,
 ) -> Wording {
     let install = action_id == INSTALL;
-    let (templates, sentence) = match action_id {
-        INSTALL => (
-            &INSTALL_MESSAGES,
-            t!("Installing needs an administrator's password."),
-        ),
-        REMOVE => (
-            &REMOVE_MESSAGES,
-            t!("Removing it along with anything needed only for it needs an administrator's password."),
-        ),
-        UPDATE => {
-            return own(
-                t!("Install updates"),
-                t!("Installing updates needs an administrator's password."),
-            )
-        }
+    let templates = match action_id {
+        INSTALL => &INSTALL_MESSAGES,
+        REMOVE => &REMOVE_MESSAGES,
+        UPDATE => return own(t!("Install updates")),
+        REFRESH => return own(t!("Check for updates")),
+        CLOCK => return own(t!("Set date and time")),
+        FULL_NAME => return own(t!("Change your name")),
         // polkit's message names the time of the snapshot.
         ROLLBACK => {
+            let time = between(message, &ROLLBACK_MESSAGES);
             return Wording {
                 title: t!("Restore snapshot").into(),
-                paragraphs: vec![shown_message(message)],
-            }
-        }
-        REFRESH => {
-            return own(
-                t!("Check for updates"),
-                t!("Checking for updates needs authentication."),
-            )
+                paragraphs: vec![time.map_or_else(|| shown_message(message), shown_message)],
+            };
         }
         _ => return foreign(message),
     };
-    let Some(names) = templates
-        .iter()
-        .find_map(|(start, end)| message.strip_prefix(start)?.strip_suffix(end))
-        .filter(|names| !names.trim().is_empty())
-    else {
+    let Some(names) = between(message, templates) else {
         return Wording {
             title: apps_title(install).into(),
             paragraphs: vec![shown_message(message)],
         };
     };
     let (total, single) = count(names);
+    let mut said = false;
     let title = match single {
         Some(name) => {
-            let name = name_of(name).unwrap_or_else(|| name.into());
+            let shown = name_of(name).unwrap_or_else(|| name.into());
+            said = shown == name;
+            let name = shown;
             if install {
                 t!("Install {name}", name = name)
             } else {
@@ -118,18 +117,20 @@ pub fn describe(
         None if total > 1 => t!("Remove {count} apps", count = total),
         None => apps_title(install).into(),
     };
-    let label = if single.is_some() {
-        t!("Package")
-    } else {
-        t!("Packages")
+    // Nothing twice: only what the title does not name already.
+    let paragraphs = match said {
+        true => Vec::new(),
+        false => vec![crate::details::sanitize(names)],
     };
-    Wording {
-        title,
-        paragraphs: vec![
-            sentence.into(),
-            format!("{label}: {}", crate::details::sanitize(names)),
-        ],
-    }
+    Wording { title, paragraphs }
+}
+
+/// What a message has in the place its template leaves open.
+fn between<'a>(message: &'a str, templates: &[(&str, &str)]) -> Option<&'a str> {
+    let found = templates
+        .iter()
+        .find_map(|(start, end)| message.strip_prefix(start)?.strip_suffix(end));
+    found.filter(|found| !found.trim().is_empty())
 }
 
 fn apps_title(install: bool) -> &'static str {
@@ -161,11 +162,11 @@ fn count(names: &str) -> (usize, Option<&str>) {
     (total, (total == 1).then(|| parts[0]))
 }
 
-/// NIWOE's update actions name no packages: a fixed title and sentence.
-fn own(title: &str, sentence: &str) -> Wording {
+/// The title says it all.
+fn own(title: &str) -> Wording {
     Wording {
         title: title.into(),
-        paragraphs: vec![sentence.into()],
+        paragraphs: Vec::new(),
     }
 }
 

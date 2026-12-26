@@ -45,19 +45,13 @@ fn user_cards(
         .filter(|field| *field == Field::Name || accounts.profile.is_some())
         .map(|field| user_detail_row(ctx, accounts, field))
         .collect();
-    details.push(if accounts.profile.is_some() {
-        FormRow::new(
-            t!("Who sees this"),
-            t!("Sign-in and lock show only the name. E-mail and phone stay in your account."),
-            None,
-        )
-    } else {
-        FormRow::new(
+    if accounts.profile.is_none() {
+        details.push(FormRow::new(
             t!("E-mail and phone cannot be read"),
             t!("Check the file profile.toml in ~/.config/niwoe."),
             None,
-        )
-    });
+        ));
+    }
     cards.push(form_card(ctx, t!("About you"), details));
 
     let kind = if accounts.admin {
@@ -96,7 +90,7 @@ fn user_detail_row(
         let note: String = if edit.refused {
             t!("This cannot be saved. Please check it.").into()
         } else {
-            t!("{field} · Enter saves · Esc cancels", field = field.label())
+            field.label().into()
         };
         let buttons = two_buttons([
             ("user-cancel", t!("Cancel"), false),

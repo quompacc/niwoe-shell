@@ -106,7 +106,7 @@ fn escape_cancels_a_question() {
 #[test]
 fn the_line_speaks_in_order() {
     let mut v = view(&["eduard"]);
-    assert_eq!(v.line(Phase::Idle, None), ("Enter meldet an", Tone::Dim));
+    assert_eq!(v.line(Phase::Idle, None), ("", Tone::Dim));
     assert_eq!(
         v.line(Phase::Idle, Some(("Willkommen", false))),
         ("Willkommen", Tone::Dim)

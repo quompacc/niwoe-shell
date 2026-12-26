@@ -281,11 +281,8 @@ pub(crate) fn draw_hub(
 }
 
 fn draw_search_field(pm: &mut PixmapMut<'_>, rect: Rect, input: &HubInput<'_>, ink: &Ink) {
-    // Esc leaves a listing for the Hub at rest, with or without a query.
-    let hint = if input.central {
-        t!("Esc closes")
-    } else if input.searching {
-        t!("Esc back")
+    let hint = if input.central || input.searching {
+        ""
     } else {
         t!("Super + Space")
     };

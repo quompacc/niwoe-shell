@@ -46,7 +46,7 @@ impl Card {
     pub fn unsaved(name: &str) -> Card {
         Card::new(
             t!("Save the changes to “{name}”?", name = name),
-            t!("Without saving they are lost."),
+            "",
             [
                 (Answer::Discard, t!("Don't save")),
                 (Answer::Cancel, t!("Cancel")),
@@ -58,7 +58,7 @@ impl Card {
     pub fn changed(name: &str) -> Card {
         let mut card = Card::new(
             t!("“{name}” has changed", name = name),
-            t!("Another program has written to this file since you opened it."),
+            t!("Another program has changed the file."),
             [
                 (Answer::Reload, t!("Load again")),
                 (Answer::Over, t!("Replace")),

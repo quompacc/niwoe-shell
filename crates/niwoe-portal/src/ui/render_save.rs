@@ -166,10 +166,7 @@ pub fn new_folder_row(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let x = r.x + cols.name_x;
     let room = cols.name_w.max(r.w / 3.0);
     field_text(out, p, f, x, r.middle(), room, true);
-    let note = dialog
-        .new_folder_error
-        .as_deref()
-        .unwrap_or(t!("Enter creates, Esc cancels"));
+    let note = dialog.new_folder_error.as_deref().unwrap_or_default();
     let ink = if dialog.new_folder_error.is_some() {
         p.error
     } else {

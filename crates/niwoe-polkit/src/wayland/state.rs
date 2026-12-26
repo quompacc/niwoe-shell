@@ -10,6 +10,7 @@ impl AppState {
             scales: ScaleManager::default(),
             effects: None,
             blur: false,
+            mouse: Mouse::default(),
             xkb_ctx: xkb::Context::new(xkb::CONTEXT_NO_FLAGS),
             xkb_state: None,
             active: None,
@@ -70,7 +71,7 @@ impl AppState {
         self.active = Some(ActiveAuth {
             title: ui::title_line(&wording.title),
             message: ui::message_lines(&wording.paragraphs),
-            subline: niwoe_i18n::t!("Sign in as {name}", name = identity.shown),
+            subline: identity.shown.clone(),
             action_id: req.action_id,
             cookie: req.cookie,
             identity,
@@ -310,7 +311,6 @@ impl AppState {
             password_len: active.password.chars().count(),
             status: active.status,
             blurred: self.blur && popup.effect.is_some(),
-            hint: niwoe_i18n::t!("Enter confirms · Esc cancels"),
         };
         ui::render(pixels, width, height, &self.theme, &view);
 
@@ -325,6 +325,39 @@ impl AppState {
                 active.shown_at.get_or_insert_with(Instant::now);
             }
         }
+    }
+
+    /// Hands the password on, by Enter or the arrow. Whether it did.
+    fn submit(&mut self) -> bool {
+        let Some(active) = self.active.as_mut() else {
+            return false;
+        };
+        // A click meant for what was here a moment ago does not count either.
+        if !accepts_keys(active.shown_at, Instant::now()) {
+            return false;
+        }
+        // One helper per attempt: another while checking is ignored.
+        if active.password.is_empty() || active.status == ui::Status::Checking {
+            return false;
+        }
+        active.status = ui::Status::Checking;
+        let username = active.identity.username.clone();
+        let cookie = active.cookie.clone();
+        let password = std::mem::replace(&mut active.password, password::new());
+        // Stash for redraw: show "Checking" but keep password
+        // count at 0. We took it out so the user can keep
+        // typing while PAM is running; on failure we wipe.
+        let cookie_for_helper = cookie.clone();
+        let tx = self.pam_tx.clone();
+        std::thread::spawn(move || {
+            let ok = crate::auth::authenticate_via_helper(
+                &username,
+                &cookie_for_helper,
+                &password,
+            );
+            let _ = tx.send(PamResult { cookie, ok });
+        });
+        true
     }
 
     fn handle_key(&mut self, linux_key: u32, qh: &QueueHandle<Self>) -> bool {
@@ -343,30 +376,7 @@ impl AppState {
         };
         let keysym = xkb_state.key_get_one_sym(keycode.into());
         match keysym {
-            xkb::Keysym::Return | xkb::Keysym::KP_Enter => {
-                // One helper per attempt: Enter while checking is ignored.
-                if active.password.is_empty() || active.status == ui::Status::Checking {
-                    return false;
-                }
-                active.status = ui::Status::Checking;
-                let username = active.identity.username.clone();
-                let cookie = active.cookie.clone();
-                let password = std::mem::replace(&mut active.password, password::new());
-                // Stash for redraw: show "Checking" but keep password
-                // count at 0. We took it out so the user can keep
-                // typing while PAM is running; on failure we wipe.
-                let cookie_for_helper = cookie.clone();
-                let tx = self.pam_tx.clone();
-                std::thread::spawn(move || {
-                    let ok = crate::auth::authenticate_via_helper(
-                        &username,
-                        &cookie_for_helper,
-                        &password,
-                    );
-                    let _ = tx.send(PamResult { cookie, ok });
-                });
-                true
-            }
+            xkb::Keysym::Return | xkb::Keysym::KP_Enter => self.submit(),
             xkb::Keysym::Escape => {
                 self.finish(Outcome::Cancelled, qh);
                 true

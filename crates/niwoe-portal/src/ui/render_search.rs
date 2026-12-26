@@ -46,21 +46,7 @@ pub fn field(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     );
     let x = dialog.search_text_x();
     let typed = search.map_or("", |s| s.field.text.as_str());
-    let mut room = r.right() - x - D.row_pad as f32;
-    if !typed.is_empty() {
-        let hint = t!("Esc clears");
-        let w = niwoe_ui::measure_text(hint, D.caption_size).0 as f32;
-        let top = r.y + (r.h - line_height(D.caption_size)) / 2.0;
-        text(
-            out,
-            hint,
-            D.caption_size,
-            r.right() - D.row_pad as f32 - w,
-            top,
-            p.text_dim,
-        );
-        room -= w + D.card_pad as f32;
-    }
+    let room = r.right() - x - D.row_pad as f32;
     match search {
         Some(s) if !typed.is_empty() || focus => {
             field_text(out, p, &s.field, x, r.middle(), room, focus);

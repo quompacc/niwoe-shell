@@ -208,8 +208,8 @@ impl View {
         }
     }
 
-    /// The line below the pill: failure before PAM's error before Caps
-    /// Lock before PAM's information before the hint.
+    /// The message below the name: failure before PAM's error before Caps
+    /// Lock before PAM's information. Mostly empty.
     pub fn line<'a>(&self, phase: Phase, notice: Option<(&'a str, bool)>) -> (&'a str, Tone) {
         match (self.status, phase) {
             (_, Phase::Waiting(Pending::Start) | Phase::Started) => {
@@ -228,14 +228,14 @@ impl View {
             Some((text, true)) if !text.is_empty() => (text, Tone::Error),
             _ if self.caps_lock => (t!("Caps Lock is on"), Tone::Warning),
             Some((text, false)) if !text.is_empty() => (text, Tone::Dim),
-            _ => (t!("Enter signs in"), Tone::Dim),
+            _ => ("", Tone::Dim),
         }
     }
 }
 
 fn failure_text(failure: Failure) -> &'static str {
     match failure {
-        Failure::Denied => t!("Wrong password. Please try again."),
+        Failure::Denied => t!("Wrong password"),
         Failure::Refused => t!("Signing in is not possible right now."),
         Failure::Lost => t!("No connection to the login service."),
     }

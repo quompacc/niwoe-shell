@@ -190,7 +190,7 @@ impl App {
     // ---- the cards ----
 
     pub fn ask_server(&mut self) -> Action {
-        let text = t!("For example smb://nas/photos or sftp://name@server.").to_owned();
+        let text = t!("smb://nas/photos or sftp://name@server").to_owned();
         let mut card = Card::new(t!("Connect to server").into(), text, t!("Connect"));
         card.inputs = vec![Input::new(t!("Address"), "")];
         card.switches = vec![(t!("Keep in the sidebar"), true, Rect::default())];
@@ -239,7 +239,7 @@ impl App {
                     card.switches.push((label, false, Rect::default()));
                 }
                 if wrong {
-                    card.problem = t!("Name or password is not right.").into();
+                    card.problem = t!("Wrong name or password").into();
                 }
                 (card, Answer::Login(reply))
             }
@@ -249,11 +249,10 @@ impl App {
             }
             Ask::Unlock { wrong, reply } => {
                 let title = t!("“{name}” is locked", name = name);
-                let text = t!("It opens with its password.").to_owned();
-                let mut card = Card::new(title, text, t!("Open"));
+                let mut card = Card::new(title, String::new(), t!("Open"));
                 card.inputs = vec![Input::secret(t!("Password"))];
                 if wrong {
-                    card.problem = t!("That was not the right password.").into();
+                    card.problem = t!("Wrong password").into();
                 }
                 (card, Answer::Unlock(reply))
             }

@@ -3,9 +3,8 @@
 //
 // It speaks the lock card's language (`niwoe-scene`, approved draft "NIWOE
 // Boot und Login"): a glass card with frame and the cards' soft shadow, a
-// round accent cushion, the password pill with focus ring and button, one
-// line of help or error below. A short title and a sentence say what is
-// asked for (`wording.rs`); command and action are not shown (decision of
+// round accent cushion, the password pill with focus ring and button. A
+// short title says what is asked for (`wording.rs`); command and action are not shown (decision of
 // the user, 21.12.2026: "only the password prompt"). Sizes in
 // `niwoe_tokens::AuthDialog` and `LockScreen`, colours and radii from the
 // active theme.
@@ -31,7 +30,7 @@ pub enum Status {
 
 pub struct View<'a> {
     pub title: &'a str,
-    /// "Anmelden als eduard".
+    /// Whose password it is; a message takes its place.
     pub subline: &'a str,
     /// The sentence below the title, wrapped once per request
     /// ([`message_lines`]).
@@ -40,7 +39,6 @@ pub struct View<'a> {
     pub status: Status,
     /// The compositor blurs what lies behind the glass.
     pub blurred: bool,
-    pub hint: &'a str,
 }
 
 /// Room around the card for its shadow; the surface is this much larger
@@ -96,10 +94,18 @@ pub fn card_size(message: usize) -> (u32, u32) {
         + t.avatar_size as f32
         + d.block_gap as f32
         + message_height(message)
-        + t.field_height as f32
-        + t.field_line_gap as f32
-        + line_height(t.line_size);
+        + t.field_height as f32;
     (d.card_width as u32, h.ceil() as u32)
+}
+
+/// The password pill on the surface: left, top, width, height.
+pub fn field(message: usize) -> (f32, f32, f32, f32) {
+    let t = LockScreen::DEFAULT;
+    let (_, card_h) = card_size(message);
+    let pad = SHADOW_PAD as f32 + t.card_padding as f32;
+    let h = t.field_height as f32;
+    let top = SHADOW_PAD as f32 + card_h as f32 - t.card_padding as f32 - h;
+    (pad, top, content_width(), h)
 }
 
 /// Width and height of the surface: the card and its shadow margin.
@@ -169,54 +175,30 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     let lines = line_height(d.title_size) + t.name_line_gap as f32 + line_height(t.line_size);
     let name_top = ay + (avatar - lines) / 2.0;
     text(out, view.title, d.title_size, name_x, name_top, p.text);
-    text(
-        out,
-        view.subline,
-        t.line_size,
-        name_x,
-        name_top + line_height(d.title_size) + t.name_line_gap as f32,
-        p.text_dim,
-    );
+    let (line, tone) = match view.status {
+        Status::Idle => (view.subline, Tone::Dim),
+        Status::Checking => (t!("Checking …"), Tone::Dim),
+        Status::Failed => (t!("Wrong password"), Tone::Error),
+    };
+    let line_top = name_top + line_height(d.title_size) + t.name_line_gap as f32;
+    paint_line(out, &style, name_x, line_top, line, tone);
 
-    // Polkit's message.
+    // What the title leaves open.
     let left = cx + pad;
     let mut y = ay + avatar + d.block_gap as f32;
     for line in view.message {
         text(out, line, d.message_size, left, y, p.text);
         y += line_height(d.message_size) + d.message_line_gap as f32;
     }
-    if !view.message.is_empty() {
-        y += d.block_gap as f32 - d.message_line_gap as f32;
-    }
 
-    // The password pill and the line below it.
-    let field_h = t.field_height as f32;
+    // The password pill.
     let field = if view.password_len == 0 && view.status != Status::Checking {
         FieldText::Placeholder(t!("Password"))
     } else {
         FieldText::Dots(view.password_len)
     };
     let failed = view.status == Status::Failed;
-    paint_pill(
-        out,
-        &style,
-        (left, y, content_width(), field_h),
-        field,
-        failed,
-    );
-    let (line, tone) = match view.status {
-        Status::Idle => (view.hint, Tone::Dim),
-        Status::Checking => (t!("Checking …"), Tone::Dim),
-        Status::Failed => (t!("Wrong password"), Tone::Error),
-    };
-    paint_line(
-        out,
-        &style,
-        left,
-        y + field_h + t.field_line_gap as f32,
-        line,
-        tone,
-    );
+    paint_pill(out, &style, self::field(view.message.len()), field, failed);
 
     // tiny-skia draws RGBA; the buffer is BGRA.
     for px in buf_chunks(pixels, n) {

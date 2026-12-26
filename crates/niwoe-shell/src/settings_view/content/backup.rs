@@ -316,7 +316,7 @@ impl BackupPage<'_> {
         let hidden = "•".repeat(typed.chars().count().min(40));
         let note = match failed {
             Some(failure) => backup_text::failure(failure, ""),
-            None => t!("Type it or paste it · Enter goes on · Esc cancels").into(),
+            None => String::new(),
         };
         let title = if checking {
             t!("Trying the key").to_string()

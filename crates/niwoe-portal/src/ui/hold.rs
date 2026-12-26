@@ -44,8 +44,7 @@ pub struct Hold {
 
 impl Hold {
     /// The state `browser` is in, if the files have to give way.
-    /// `saving`: the dialog can create things here.
-    pub fn of(browser: &Browser, home: &Path, saving: bool) -> Option<Hold> {
+    pub fn of(browser: &Browser, home: &Path) -> Option<Hold> {
         let name = place_name(&browser.dir, home);
         let back = if browser.can_go_back() {
             (t!("Back"), Fix::Back)
@@ -57,16 +56,14 @@ impl Hold {
                 Symbol::Lock,
                 false,
                 t!("No access to “{name}”", name = name),
-                t!("This folder belongs to another user. NIWOE does not ask for a password here: an app only gets what you give it.")
-                    .to_owned(),
+                t!("This folder belongs to another user.").to_owned(),
                 vec![back],
             ),
             Some(Failure::Gone) if removable(&browser.dir) => (
                 Symbol::Warning,
                 true,
                 t!("The USB stick is gone").to_owned(),
-                t!("It was removed while the folder was open. Plug it in again or choose another place.")
-                    .to_owned(),
+                String::new(),
                 vec![
                     (t!("Try again"), Fix::Retry),
                     (t!("Home folder"), Fix::Home),
@@ -76,7 +73,7 @@ impl Hold {
                 Symbol::Warning,
                 true,
                 t!("“{name}” no longer exists", name = name),
-                t!("The folder was deleted or moved.").to_owned(),
+                String::new(),
                 vec![
                     (t!("Try again"), Fix::Retry),
                     (t!("Home folder"), Fix::Home),
@@ -92,7 +89,10 @@ impl Hold {
                 let place = if wide {
                     t!("in the home folder").to_owned()
                 } else {
-                    t!("in “{name}” and its subfolders", name = place_name(root, home))
+                    t!(
+                        "in “{name}” and its subfolders",
+                        name = place_name(root, home)
+                    )
                 };
                 let hidden = if browser.show_hidden {
                     ""
@@ -108,7 +108,11 @@ impl Hold {
                     Symbol::Search,
                     false,
                     t!("Nothing found for “{text}”", text = text),
-                    t!("Searched names {place}.{hidden}", place = place, hidden = hidden),
+                    t!(
+                        "Searched names {place}.{hidden}",
+                        place = place,
+                        hidden = hidden
+                    ),
                     buttons,
                 )
             }
@@ -116,20 +120,11 @@ impl Hold {
                 Symbol::History,
                 false,
                 t!("Nothing used yet").to_owned(),
-                t!("Files you opened or saved recently appear here.").to_owned(),
+                String::new(),
                 vec![(t!("Home folder"), Fix::Home)],
             ),
             None if browser.filtered_out > 0 => return None,
             None => {
-                let text = match (saving, browser.folders_only) {
-                    (_, true) => {
-                        t!("There are no folders here. “New folder” creates one, or you choose this one.")
-                    }
-                    (true, false) => {
-                        t!("There is nothing here yet. “New folder” or saving puts something in.")
-                    }
-                    (false, false) => t!("There is nothing here yet."),
-                };
                 let buttons = if browser.can_go_back() {
                     vec![(t!("Back"), Fix::Back)]
                 } else {
@@ -139,7 +134,7 @@ impl Hold {
                     Symbol::Folder,
                     false,
                     t!("This folder is empty").to_owned(),
-                    text.to_owned(),
+                    String::new(),
                     buttons,
                 )
             }
@@ -239,25 +234,25 @@ mod tests {
         let mut b = Browser::new("/root".into(), Arc::from(Vec::new()), None);
         let g = b.start();
         b.receive(g, Vec::new(), true, Some(Failure::Denied));
-        let mut hold = Hold::of(&b, Path::new("/home/ed"), false).expect("no access");
+        let mut hold = Hold::of(&b, Path::new("/home/ed")).expect("no access");
         assert_eq!(hold.title, "Kein Zugriff auf „root“");
         assert_eq!(hold.buttons, [("Persönlicher Ordner", Fix::Home)]);
         hold.place(Rect::new(0.0, 0.0, 600.0, 500.0));
-        assert!(hold.lines.len() >= 2);
+        assert!(!hold.lines.is_empty());
         assert_eq!(hold.rects.len(), 1);
         assert!(hold.rects[0].bottom() < 500.0);
 
         let mut b = Browser::new("/run/media/ed/STICK".into(), Arc::from(Vec::new()), None);
         let g = b.start();
         b.receive(g, Vec::new(), true, Some(Failure::Gone));
-        let hold = Hold::of(&b, Path::new("/home/ed"), false).unwrap();
+        let hold = Hold::of(&b, Path::new("/home/ed")).unwrap();
         assert_eq!(hold.title, "Der USB-Stick ist nicht mehr da");
         assert_eq!(hold.buttons.len(), 2);
 
         let mut b = Browser::new("/tmp".into(), Arc::from(Vec::new()), None);
         let g = b.start();
         b.receive(g, Vec::new(), true, None);
-        let hold = Hold::of(&b, Path::new("/home/ed"), true).unwrap();
+        let hold = Hold::of(&b, Path::new("/home/ed")).unwrap();
         assert_eq!(hold.title, "Dieser Ordner ist leer");
     }
 

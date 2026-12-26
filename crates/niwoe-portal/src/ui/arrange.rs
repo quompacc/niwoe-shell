@@ -58,7 +58,7 @@ impl Dialog {
         self.hold = if self.new_folder.is_some() {
             None
         } else {
-            Hold::of(&self.browser, &self.home, self.purpose.makes_folders())
+            Hold::of(&self.browser, &self.home)
         };
         self.trouble = self.find_trouble();
         self.refresh_texts();

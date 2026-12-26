@@ -1,6 +1,6 @@
 //! The lock screen's and the login's picture (approved draft, round 5):
 //! a large clock with the date, a glass card with the user, the password
-//! pill and one line of help, warning or error below it, and glass pills
+//! pill, and glass pills
 //! along the bottom edge. Maße in `niwoe_tokens::LockScreen`.
 
 use niwoe_tokens::{contrast_text, Color, Elevation, Interaction, LockScreen};
@@ -62,15 +62,26 @@ impl Layout {
 
     /// The round accent button inside the pill: left, top, diameter.
     pub fn button(&self) -> (f32, f32, f32) {
-        let t = LockScreen::DEFAULT;
-        let (fx, fy, fw, fh) = self.field();
-        let button = t.button_size as f32;
-        (
-            fx + fw - t.button_inset as f32 - button,
-            fy + (fh - button) / 2.0,
-            button,
-        )
+        pill_button(self.field())
     }
+}
+
+/// The arrow in a password pill at `(x, y, w, h)`: left, top, diameter.
+pub fn pill_button((fx, fy, fw, fh): (f32, f32, f32, f32)) -> (f32, f32, f32) {
+    let t = LockScreen::DEFAULT;
+    let button = t.button_size as f32;
+    (
+        fx + fw - t.button_inset as f32 - button,
+        fy + (fh - button) / 2.0,
+        button,
+    )
+}
+
+/// Whether the point is on the round button.
+pub fn on_button((bx, by, size): (f32, f32, f32), x: f64, y: f64) -> bool {
+    let half = f64::from(size) / 2.0;
+    let (dx, dy) = (x - f64::from(bx) - half, y - f64::from(by) - half);
+    dx * dx + dy * dy <= half * half
 }
 
 /// Paint the background's card shadow once; the background stays as it is
@@ -130,7 +141,7 @@ pub enum FieldText<'a> {
     Visible(&'a str),
 }
 
-/// How the line below the pill speaks.
+/// How a message speaks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
     Dim,
@@ -142,17 +153,17 @@ pub enum Tone {
 #[derive(Debug, Clone, Copy)]
 pub struct Card<'a> {
     pub user: &'a str,
-    /// "Gesperrt seit 11:30" or "Anmelden".
-    pub subline: &'a str,
     pub field: FieldText<'a>,
     /// The pill's frame turns into the error colour, its focus ring goes.
     pub failed: bool,
+    /// A message below the name; mostly empty.
     pub line: &'a str,
     pub tone: Tone,
 }
 
-/// The glass card at `layout.card`: avatar with the initial, name, the
-/// subline, the password pill and one line below. `cover` is the card's
+/// The glass card at `layout.card`: avatar with the initial, name and the
+/// password pill. A message stands below the name; one that is too long for
+/// it (PAM may say anything) below the card. `cover` is the card's
 /// tint cover for this background.
 pub fn paint_card(out: &mut PixmapMut, style: &Style, layout: &Layout, card: &Card, cover: u8) {
     let t = LockScreen::DEFAULT;
@@ -184,30 +195,24 @@ pub fn paint_card(out: &mut PixmapMut, style: &Style, layout: &Layout, card: &Ca
         p.accent,
     );
     let name_x = ax + avatar + t.avatar_gap as f32;
-    let lines = line_height(t.name_size) + t.name_line_gap as f32 + line_height(t.line_size);
+    // The login's button to change the user stands at the end of the row.
+    let room = cx + cw - (t.card_padding + t.button_size) as f32 - name_x;
+    let below = !card.line.is_empty() && line_width(card.line, card.tone) > room;
+    let line = if below { "" } else { card.line };
+    let mut lines = line_height(t.name_size);
+    if !line.is_empty() {
+        lines += t.name_line_gap as f32 + line_height(t.line_size);
+    }
     let name_top = ay + (avatar - lines) / 2.0;
     text(out, card.user, t.name_size, name_x, name_top, p.text);
-    text(
-        out,
-        card.subline,
-        t.line_size,
-        name_x,
-        name_top + line_height(t.name_size) + t.name_line_gap as f32,
-        p.text_dim,
-    );
+    let line_top = name_top + line_height(t.name_size) + t.name_line_gap as f32;
+    paint_line(out, style, name_x, line_top, line, card.tone);
+    if below {
+        let top = cy + ch + t.card_row_gap as f32;
+        text_centered(out, card.line, t.line_size, cx + cw / 2.0, top, p.text);
+    }
 
-    // The password pill and the line below it.
-    let field = layout.field();
-    paint_pill(out, style, field, card.field, card.failed);
-    let (fx, fy, _, field_h) = field;
-    paint_line(
-        out,
-        style,
-        fx,
-        fy + field_h + t.field_line_gap as f32,
-        card.line,
-        card.tone,
-    );
+    paint_pill(out, style, layout.field(), card.field, card.failed);
 }
 
 /// The password pill at `(x, y, w, h)`: frame (the error colour when
@@ -275,9 +280,7 @@ pub fn paint_pill(
             }
         }
     }
-    let button = t.button_size as f32;
-    let bx = fx + fw - t.button_inset as f32 - button;
-    let by = fy + (field_h - button) / 2.0;
+    let (bx, by, button) = pill_button((fx, fy, fw, field_h));
     if let Some(ground) = rounded(bx, by, button, button, button / 2.0) {
         fill(out, &ground, p.accent);
     }
@@ -291,9 +294,21 @@ pub fn paint_pill(
     );
 }
 
-/// One line of help, warning or error starting at `(x, top)`; warning and
-/// error get the warning sign in front.
+fn line_width(line: &str, tone: Tone) -> f32 {
+    let t = LockScreen::DEFAULT;
+    let sign = match tone {
+        Tone::Dim => 0,
+        _ => t.line_icon_size as i32 + t.line_icon_gap,
+    };
+    (sign + niwoe_ui::measure_text(line, t.line_size).0) as f32
+}
+
+/// A message starting at `(x, top)`; warning and error get the warning sign
+/// in front. Nothing for an empty one.
 pub fn paint_line(out: &mut PixmapMut, style: &Style, x: f32, top: f32, line: &str, tone: Tone) {
+    if line.is_empty() {
+        return;
+    }
     let t = LockScreen::DEFAULT;
     let p = &style.palette;
     let color = match tone {

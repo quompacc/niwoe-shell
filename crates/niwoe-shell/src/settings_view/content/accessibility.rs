@@ -22,13 +22,13 @@ fn build_accessibility_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widg
         segment_row(t!("Text size"), size_note, sizes),
         switch_row(
             t!("High contrast"),
-            t!("Black and white with clear outlines, without see-through glass."),
+            t!("Black and white with clear outlines"),
             &contrast,
             ctx.access.high_contrast,
         ),
         button_row(
             t!("Magnifier"),
-            t!("Super + Alt + Plus enlarges a still picture, Esc ends."),
+            t!("Super + Alt + Plus"),
             magnify,
             niwoe_i18n::tr(try_it),
         ),

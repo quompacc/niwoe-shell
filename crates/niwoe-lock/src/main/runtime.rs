@@ -65,6 +65,7 @@ fn run_lock() -> u8 {
         scales: Default::default(),
         seat: None,
         keyboard: None,
+        mouse: Mouse::default(),
         lock_manager: None,
         lock: None,
         session_locked: false,
@@ -84,16 +85,11 @@ fn run_lock() -> u8 {
         text_percent,
         source: backdrop::Source::load(),
         clock: clock::Now::local(),
-        locked_since: String::new(),
         caps_lock: false,
         layout: String::new(),
         link: niwoe_sysfs::Link::read(),
         power: scene::power_label(&niwoe_sysfs::BatterySnapshot::poll()),
     };
-    state.locked_since = state
-        .clock
-        .map(|now| niwoe_i18n::t!("Locked since {time}", time = now.time()))
-        .unwrap_or_default();
     let timer = clock::MinuteTimer::new()
         .inspect_err(|error| tracing::warn!("no clock timer: {error}"))
         .ok();

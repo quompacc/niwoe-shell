@@ -29,6 +29,9 @@ impl Dispatch<wl_registry::WlRegistry, ()> for AppState {
                 "ext_background_effect_manager_v1" => {
                     state.effects = Some(registry.bind(name, 1, qh, ()));
                 }
+                "wp_cursor_shape_manager_v1" => {
+                    state.mouse.shapes = Some(registry.bind(name, 1, qh, ()));
+                }
                 other => state.scales.global(registry, name, other, qh),
             }
         }
@@ -47,7 +50,7 @@ niwoe_sys::delegate_hidpi!(AppState);
 
 impl Dispatch<wl_seat::WlSeat, ()> for AppState {
     fn event(
-        _state: &mut Self,
+        state: &mut Self,
         seat: &wl_seat::WlSeat,
         event: wl_seat::Event,
         _: &(),
@@ -58,6 +61,8 @@ impl Dispatch<wl_seat::WlSeat, ()> for AppState {
             capabilities: WEnum::Value(caps),
         } = event
         {
+            let mouse = caps.contains(wl_seat::Capability::Pointer);
+            state.mouse.capability(seat, mouse, qh);
             if caps.contains(wl_seat::Capability::Keyboard) {
                 seat.get_keyboard(qh, ());
             }

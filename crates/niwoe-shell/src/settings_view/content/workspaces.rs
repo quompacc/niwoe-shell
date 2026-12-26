@@ -62,7 +62,7 @@ fn workspace_overview(ctx: &SettingsContentContext<'_>) -> Vec<FormCard> {
     let list = ctx.workspaces.list;
     let add = FormRow::new(
         t!("New workspace"),
-        t!("It stays even when empty. Apps from the Hub and the bar open there; files open where you are."),
+        t!("It stays even when empty."),
         Some(workspace_button(
             "workspace-add",
             t!("Add"),
@@ -228,7 +228,7 @@ fn workspace_details(ctx: &SettingsContentContext<'_>, index: usize) -> Vec<Form
     let (name, note) = match view.rename {
         Some(typed) => (
             format!("{typed}|"),
-            t!("Type a new name · Enter saves · Esc cancels"),
+            t!("Name in the panel and for niri"),
         ),
         None => (workspace.name.clone(), t!("Name in the panel and for niri")),
     };

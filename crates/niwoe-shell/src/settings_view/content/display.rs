@@ -60,16 +60,11 @@ fn display_use_row(mirrored: Option<bool>) -> FormRow {
             Some(Box::new(FormValue::new(t!("Extend")))),
         );
     };
-    let note = if mirrored {
-        t!("All displays show the picture of the primary one.")
-    } else {
-        t!("The windows go on to the next display.")
-    };
     let choices = [
         ("display-extend", t!("Extend"), !mirrored),
         ("display-mirror", t!("Mirror"), mirrored),
     ];
-    segment_row(title, note, choices)
+    segment_row(title, "", choices)
 }
 
 /// Where the chosen monitor stands, for those who do not drag it.
@@ -135,7 +130,7 @@ fn display_settings_card(
     rows.extend(list_rows(
         ctx,
         LIST_DISPLAY_SCALE,
-        (t!("Scale"), t!("How large everything is on this display.")),
+        (t!("Scale"), ""),
         &percent(output.scale_millis),
         scales
             .iter()
@@ -168,7 +163,7 @@ fn display_settings_card(
         };
         rows.push(FormRow::new(
             t!("Primary display"),
-            t!("It carries the bar, and the windows start here."),
+            t!("With the bar"),
             Some(control),
         ));
     }
