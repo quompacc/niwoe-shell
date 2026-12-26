@@ -39,7 +39,7 @@ impl Manager {
     fn open(&self, places: Vec<(PathBuf, bool)>, startup_id: &str) {
         self.asked.notify_one();
         for (place, item) in places {
-            let own = std::env::current_exe().unwrap_or_else(|_| "niwoe-files".into());
+            let own = niwoe_sys::own::program("niwoe-files");
             let mut command = Command::new(own);
             if item {
                 command.arg("--select");

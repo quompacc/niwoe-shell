@@ -82,7 +82,7 @@ fn terminal(dir: &Path, token: Option<&str>) {
 }
 
 fn window(dir: &Path, token: Option<&str>) {
-    let program = std::env::current_exe().unwrap_or_else(|_| "niwoe-files".into());
+    let program = niwoe_sys::own::program("niwoe-files");
     let mut command = Command::new(program);
     command.arg(dir);
     detached(command, token);

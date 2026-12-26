@@ -70,7 +70,7 @@ fn main() {
     let mut files = files.into_iter();
     let first = pictures.is_empty().then(|| files.next()).flatten();
     for path in files.take(11) {
-        let own = std::env::current_exe().unwrap_or_else(|_| "niwoe-preview".into());
+        let own = niwoe_sys::own::program("niwoe-preview");
         if let Err(e) = std::process::Command::new(own).arg("--").arg(path).spawn() {
             tracing::warn!("another window: {e}");
         }

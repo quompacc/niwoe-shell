@@ -86,7 +86,7 @@ pub fn opener(path: &Path) -> Option<Command> {
     let text = meta.is_file()
         && (pdf::is(path) || solid::is(path) || office::is(path) || file::load(path).is_ok());
     if text && !name.ends_with(".desktop") {
-        let own = std::env::current_exe().unwrap_or_else(|_| "niwoe-preview".into());
+        let own = niwoe_sys::own::program("niwoe-preview");
         let mut command = Command::new(own);
         command.arg("--").arg(path);
         return Some(command);
