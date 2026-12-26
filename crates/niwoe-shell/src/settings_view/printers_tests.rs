@@ -13,6 +13,7 @@ pub(super) fn snapshot(count: usize) -> PrinterSnapshot {
             status: "is idle".into(),
             is_default: i == 0,
             job_count: Some(0),
+            trouble: Default::default(),
             discovered: i % 2 == 0,
         })
         .collect();

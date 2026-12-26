@@ -88,10 +88,13 @@ fn printer_row(id: &'static str, printer: &PrinterInfo) -> FormRow {
     } else {
         &printer.status
     };
-    let note = match printer.job_count {
-        Some(jobs) if jobs > 0 => format!("{status} · {}", printer_job_count_label(jobs)),
-        _ => status.to_string(),
-    };
+    let jobs = printer.job_count.filter(|jobs| *jobs > 0);
+    let parts = [
+        Some(status.to_string()),
+        printer.trouble.text(),
+        jobs.map(printer_job_count_label),
+    ];
+    let note = parts.into_iter().flatten().collect::<Vec<_>>().join(" · ");
     choice_row(
         &printer.label(),
         note,

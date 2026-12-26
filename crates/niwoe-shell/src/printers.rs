@@ -3,12 +3,18 @@ use std::collections::{HashMap, HashSet};
 use std::process::Command;
 use std::time::Duration;
 
+mod trouble;
+pub(crate) use trouble::Trouble;
+
 /// lpstat answers at once unless cupsd or a remote server hangs.
 const LPSTAT_TIMEOUT: Duration = Duration::from_secs(3);
 /// `lpstat -e` listens about a second for printers in the network.
 const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(6);
 /// The first job for a network printer also asks it what it can do.
 const PRINT_TIMEOUT: Duration = Duration::from_secs(30);
+/// How often and how long to look whether a test page went out.
+const TEST_LOOKS: u32 = 8;
+const TEST_LOOK: Duration = Duration::from_secs(1);
 /// CUPS's own test page.
 const TEST_PAGE: &str = "/usr/share/cups/data/testprint";
 
@@ -50,6 +56,8 @@ pub(crate) struct PrinterInfo {
     pub(crate) status: String,
     pub(crate) is_default: bool,
     pub(crate) job_count: Option<usize>,
+    /// Why it does not print, or soon will not.
+    pub(crate) trouble: Trouble,
     /// Found in the network, no queue of its own: CUPS prints to it
     /// without any setup.
     pub(crate) discovered: bool,
@@ -109,7 +117,7 @@ impl PrinterSnapshot {
             };
         }
 
-        let printer_output = run_lpstat(&["-p"])
+        let printer_output = run_lpstat(&["-l", "-p"])
             .filter(|out| out.success || out.no_queues)
             .map(|out| out.stdout);
         let default_output = run_lpstat(&["-d"])
@@ -154,6 +162,7 @@ impl PrinterSnapshot {
                 status: String::new(),
                 is_default: self.default_printer.as_deref() == Some(name),
                 job_count: None,
+                trouble: Trouble::default(),
                 discovered: true,
             });
         }
@@ -247,13 +256,28 @@ pub(crate) fn print_test_page(name: &str) -> PrinterNotice {
     let mut command = Command::new("lp");
     command.args(["-d", name, "-t", t!("NIWOE test page"), TEST_PAGE]);
     match crate::process::output_with_timeout(&mut command, PRINT_TIMEOUT) {
-        Some(output) if output.status.success() => PrinterNotice::TestSent,
+        Some(output) if output.status.success() => {
+            wait_for_job(name);
+            PrinterNotice::TestSent
+        }
         Some(output) => {
             let said = String::from_utf8_lossy(&output.stderr);
             tracing::warn!("lp: {}", said.trim());
             PrinterNotice::TestFailed(failure_reason(&said))
         }
         None => PrinterNotice::TestFailed(t!("the printer does not answer").into()),
+    }
+}
+
+/// A moment for the job to reach the printer: only then it says that paper
+/// is missing. The list read next has the reason.
+fn wait_for_job(name: &str) {
+    for _ in 0..TEST_LOOKS {
+        std::thread::sleep(TEST_LOOK);
+        let jobs = run_lpstat(&["-o", name]);
+        if jobs.is_none_or(|out| out.stdout.trim().is_empty()) {
+            return;
+        }
     }
 }
 
@@ -292,11 +316,15 @@ pub(crate) fn parse_snapshot(
     let default_name = parse_default_printer(default_printer);
     let accepting_by_name = parse_accepting(accepting);
     let jobs_by_name = parse_jobs(jobs);
+    let mut troubles = trouble::parse(printers);
 
     let rows: Vec<PrinterInfo> = printers
         .lines()
         .filter_map(|line| {
-            parse_printer_line(line, &default_name, &accepting_by_name, &jobs_by_name)
+            let mut printer =
+                parse_printer_line(line, &default_name, &accepting_by_name, &jobs_by_name)?;
+            printer.trouble = troubles.remove(&printer.name).unwrap_or_default();
+            Some(printer)
         })
         .collect();
 
@@ -320,7 +348,7 @@ fn parse_printer_line(
     accepting_by_name: &HashMap<String, bool>,
     jobs_by_name: &HashMap<String, usize>,
 ) -> Option<PrinterInfo> {
-    let line = line.trim();
+    // The details of the long list are indented.
     let rest = line.strip_prefix("printer ")?;
     let mut parts = rest.splitn(2, ' ');
     let name = parts.next()?.trim();
@@ -344,6 +372,7 @@ fn parse_printer_line(
         status,
         is_default: default_name.as_deref() == Some(name),
         job_count: Some(jobs),
+        trouble: Trouble::default(),
         discovered: false,
     })
 }
