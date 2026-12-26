@@ -283,6 +283,7 @@ impl App {
             turn: old.turn + 1,
             ..Sheets::default()
         });
+        self.model = None;
         self.stamp = opened.stamp;
         self.kind = Kind::Pdf;
         self.shown = true;

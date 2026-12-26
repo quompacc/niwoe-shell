@@ -134,7 +134,12 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     Vergrößern, Druckdialog über dem Fenster, Datei neu geschrieben und gelöscht,
     beschädigt, mit Passwort. **Nicht geprüft:** echter
     Drucker, echte Hardware.
-  - [ ] 3. 3D, 4. Bildvorschau darin, Word und Excel als Ansicht; kleine
+  - [x] 3. 3D (26.12.2026, noch nicht veröffentlicht): STL, OBJ und 3MF, gedreht mit
+    der Maus, eigener Zeichner ohne neue Bibliothek; `7zip` entpackt 3MF in der
+    Abschottung. In der Test-VM gesehen: Doppelklick auf 3MF, STL mit einer Million
+    Dreiecken und OBJ, Drehen, Mausrad, Verschieben mit der rechten Taste. Hell
+    nur als Testbild. **Nicht geprüft:** echte Hardware, Touchpad.
+  - [ ] 4. Bildvorschau darin, Word und Excel als Ansicht; kleine
     Vorschau rechts im Dateimanager.
 - [x] **Beim Aufnehmen gefundene Fehler der Shell** (25.12.2026, in der Test-VM
   nachgestellt und behoben gesehen, mit 0.21.0):

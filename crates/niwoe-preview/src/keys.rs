@@ -36,6 +36,9 @@ impl App {
             let leave = matches!(key, Key::Escape) && self.state != State::Loading;
             return if leave { Action::Close } else { Action::None };
         }
+        if self.model.is_some() {
+            return self.solid_key(key, mods);
+        }
         if self.search.as_ref().is_some_and(|s| s.on) {
             return self.search_key(key, mods, typed);
         }
@@ -56,6 +59,7 @@ impl App {
         Some(match c {
             'w' | 'q' => self.close(),
             _ if !self.ready() => return None,
+            _ if self.model.is_some() => return None,
             'p' if self.sheets.is_some() => Action::Print,
             's' if self.sheets.is_some() => Action::None,
             '+' | '=' | '-' | '0' if self.sheets.is_some() => self.zoom_key(c),

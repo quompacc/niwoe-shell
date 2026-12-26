@@ -84,6 +84,11 @@ impl Window {
         self.want = (M.sheet_width, high.round().max(M.min_height as f32) as i32);
     }
 
+    /// The colour of a body.
+    pub fn body_ink(&self) -> niwoe_tokens::Color {
+        niwoe_tokens::Preview::body_ink(self.style.palette)
+    }
+
     pub fn set_look(&mut self, (style, text_percent): (Style, u32)) {
         self.style = style;
         self.text_percent = text_percent;

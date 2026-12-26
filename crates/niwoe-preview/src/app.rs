@@ -17,6 +17,7 @@ use crate::edit::{Editor, Pos};
 use crate::faces::{Face, Faces};
 use crate::file::{Format, Stamp};
 use crate::mark;
+use crate::model::Model;
 use crate::page::{self, Page};
 use crate::search::Search;
 use crate::sheets::Sheets;
@@ -34,6 +35,8 @@ const PICTURES: usize = 64;
 pub enum Action {
     None,
     Redraw,
+    /// The body is seen from elsewhere: its next picture is to be drawn.
+    View,
     Close,
     Move,
     Copy(String),
@@ -63,6 +66,7 @@ pub enum Kind {
     Source(Lang),
     Markdown,
     Pdf,
+    Solid,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -73,6 +77,9 @@ pub enum Drag {
     Page(usize),
     /// On the pages of a PDF, from this place on.
     Sheet(Pos),
+    /// Turning and moving a body, from the last place on.
+    Turn(f64, f64),
+    Shift(f64, f64),
     /// Where the thumb was taken.
     Thumb(f32),
     /// The bar was pressed: from here on the window moves.
@@ -117,6 +124,8 @@ pub struct App {
     pub pictures: HashMap<String, Picture>,
     /// The pages of a PDF; then there is no text to edit.
     pub sheets: Option<Sheets>,
+    /// A body, turned with the pointer; no text either.
+    pub model: Option<Model>,
 
     pub inside: bool,
     pub pointer: (f64, f64),
@@ -175,6 +184,7 @@ impl App {
             picked: (0, 0),
             pictures: HashMap::new(),
             sheets: None,
+            model: None,
             inside: false,
             pointer: (0.0, 0.0),
             hover: None,
@@ -216,7 +226,7 @@ impl App {
 
     pub fn lang(&self) -> Option<Lang> {
         match self.kind {
-            Kind::Plain | Kind::Pdf => None,
+            Kind::Plain | Kind::Pdf | Kind::Solid => None,
             Kind::Source(lang) => Some(lang),
             Kind::Markdown => Some(Lang::Markdown),
         }
@@ -295,6 +305,9 @@ impl App {
     }
 
     fn content(&self) -> f32 {
+        if self.model.is_some() {
+            return 0.0;
+        }
         let room = (M.top + M.bottom) as f32;
         if let Some(sheets) = &self.sheets {
             return sheets.height;
@@ -361,6 +374,9 @@ impl App {
     /// the text.
     pub fn sync(&mut self) {
         if self.width <= 0.0 {
+            return;
+        }
+        if self.model.is_some() {
             return;
         }
         let _scale = self.scaled();
@@ -509,7 +525,7 @@ impl App {
             search.field.insert(line);
             self.look_up();
             self.nearest();
-        } else if !self.shown && self.ready() && self.card.is_none() {
+        } else if !self.shown && self.writable() && self.ready() && self.card.is_none() {
             self.editor.insert(&text);
             self.reveal();
         }

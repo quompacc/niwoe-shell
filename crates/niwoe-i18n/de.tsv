@@ -1275,6 +1275,7 @@ The windows go on to the next display.	Die Fenster gehen auf dem nächsten Bilds
 Then the first backup begins.	Danach beginnt die erste Sicherung.
 There are no folders here. “New folder” creates one, or you choose this one.	Hier gibt es keine Ordner. Mit „Neuer Ordner“ legst du einen an, oder du wählst diesen.
 There is a backup already	Es gibt schon eine Sicherung
+There is no 3D shape in this file.	In dieser Datei ist kein 3D-Körper.
 There is no backup in this place	Hier ist keine Sicherung
 There is no backup yet	Es gibt noch keinen Stand
 There is no room left on the drive.	Auf dem Laufwerk ist kein Platz mehr.
@@ -1299,6 +1300,7 @@ This computer	Dieser Computer
 This device	Dieses Gerät
 This display	Dieser Bildschirm
 This file cannot be played	Diese Datei lässt sich nicht abspielen
+This file could not be unpacked.	Diese Datei ließ sich nicht entpacken.
 This file is not a text.	Diese Datei ist kein Text.
 This file is too large for the view.	Diese Datei ist zu groß für die Ansicht.
 This file is too large to show.	Diese Datei ist zu groß zum Anzeigen.
@@ -1546,6 +1548,7 @@ yes	ja
 {weekday} {day} {month}##panel	{weekday}. {day}. {month}
 {weekday}, {day} {month}	{weekday}, {day}. {month}
 {what} (read only)	{what} (nur lesen)
+{w} × {d} × {h} mm	{w} × {d} × {h} mm
 {zone} · set in /etc/rc.conf at every start	{zone} · wird bei jedem Start in /etc/rc.conf gesetzt
 “Everything” makes a copy of all files	„Alles“ legt eine Kopie aller Dateien an
 “Look inside” opens the backup in the file manager	„Durchsuchen“ öffnet den Stand im Dateimanager

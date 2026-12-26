@@ -159,6 +159,7 @@ check "the image viewer is the default for pictures and has its readers" sh -c '
     desktop-file-validate /usr/share/applications/org.niwoe.Viewer.desktop'
 check "the preview is the default for texts and PDF" sh -c 'command -v xdg-open bwrap pdfinfo pdftoppm pdftotext >/dev/null &&
     grep -q "^application/pdf=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
+    grep -q "^model/stl=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
     grep -q "^text/plain=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
     grep -q "^text/markdown=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
     desktop-file-validate /usr/share/applications/org.niwoe.Preview.desktop'

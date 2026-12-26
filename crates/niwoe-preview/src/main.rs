@@ -1,5 +1,5 @@
-//! niwoe-preview – "Vorschau": shows PDF files, shows and edits texts,
-//! source code and Markdown: `niwoe-preview [file]`. One process per window, as the user,
+//! niwoe-preview – "Vorschau": shows PDF files and 3D bodies, shows and
+//! edits texts, source code and Markdown: `niwoe-preview [file]`. One process per window, as the user,
 //! without any privilege. Docs: `docs/vorschau.md`.
 
 mod app;
@@ -14,16 +14,22 @@ mod keep;
 mod keys;
 mod mark;
 mod marks;
+mod model;
 mod page;
 mod pdf;
 mod point;
 #[cfg(test)]
 mod preview_tests;
+mod raster;
 mod render;
 mod render_page;
 mod render_sheets;
+mod sandbox;
 mod search;
 mod sheets;
+mod solid;
+mod solid_text;
+mod solid_zip;
 mod syntax;
 mod table;
 mod ui;

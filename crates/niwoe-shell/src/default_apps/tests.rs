@@ -110,9 +110,11 @@ fn the_session_presets_cover_every_category_but_archives() {
     }
     // Nothing but the page's types: a reset clears what the file sets.
     let known: Vec<&str> = snapshot::all_types().map(|(_, m)| m).collect();
+    // But for 3D bodies, too few to have a page: the file manager's "Open
+    // with" chooses their program.
     for line in text
         .lines()
-        .filter(|l| l.contains('=') && !l.starts_with('#'))
+        .filter(|l| l.contains('=') && !l.starts_with('#') && !l.starts_with("model/"))
     {
         let mime = line.split('=').next().unwrap();
         assert!(known.contains(&mime), "{mime} is on no page");

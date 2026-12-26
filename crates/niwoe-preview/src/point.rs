@@ -45,7 +45,9 @@ impl App {
         }
         match self.drag {
             Drag::Text(..) | Drag::Page(_) | Drag::Sheet(_) => return Shape::Text,
-            Drag::Thumb(_) | Drag::Bar(..) => return Shape::Arrow,
+            Drag::Turn(..) | Drag::Shift(..) | Drag::Thumb(_) | Drag::Bar(..) => {
+                return Shape::Arrow
+            }
             Drag::None => {}
         }
         if self.on_bar(x, y) {
@@ -54,7 +56,7 @@ impl App {
                 _ => Shape::Arrow,
             };
         }
-        if self.on_thumb(x, y) {
+        if self.model.is_some() || self.on_thumb(x, y) {
             return Shape::Arrow;
         }
         if self.link.is_some() {
@@ -137,6 +139,7 @@ impl App {
                 self.drag_on();
                 return Action::Redraw;
             }
+            Drag::Turn(..) | Drag::Shift(..) => return self.drag_solid(x, y),
             Drag::None => {}
         }
         let on_bar = self.on_bar(x, y);
@@ -246,6 +249,9 @@ impl App {
         let again = near && time.wrapping_sub(then) < M.double;
         let count = if again { count % 3 + 1 } else { 1 };
         self.clicks = (time, x, y, count);
+        if self.model.is_some() {
+            return self.press_solid(x, y, count, mods.shift);
+        }
         if self.sheets.is_some() {
             return self.press_sheet(x as f32, y as f32, count, mods);
         }
@@ -383,6 +389,15 @@ impl App {
                 self.scroll_to(row as f32 * self.line_height());
                 Action::Redraw
             }
+            Item::Smaller | Item::Larger if self.model.is_some() => {
+                let step = if item == Item::Larger {
+                    M.zoom_step
+                } else {
+                    1.0 / M.zoom_step
+                };
+                self.zoom_solid(step, (self.width / 2.0, self.height / 2.0))
+            }
+            Item::Again => self.view_again(),
             Item::Smaller => self.zoomed(Some(1.0 / M.zoom_step), self.height / 2.0),
             Item::Larger => self.zoomed(Some(M.zoom_step), self.height / 2.0),
             Item::Print => Action::Print,

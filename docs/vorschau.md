@@ -8,7 +8,7 @@ Reihenfolge:
 
 1. Text, Quelltext und Markdown (gebaut, siehe [STAND.md](STAND.md))
 2. PDF: lesen, suchen, kopieren, drucken (gebaut)
-3. 3D: STL, OBJ, 3MF, mit der Maus gedreht
+3. 3D: STL, OBJ, 3MF, mit der Maus gedreht (gebaut)
 4. Die Bildvorschau geht darin auf; Word und Excel nur als einfache Ansicht mit
    „In LibreOffice öffnen“
 
@@ -35,6 +35,11 @@ Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick.
   markiertem Text erscheinen „Kopieren“ und „Suchen“. Wird die Datei neu
   geschrieben, bleibt man an derselben Stelle. Gespeichert wird an einem PDF nichts.
 
+- 3D: Ziehen dreht den Körper, die rechte oder mittlere Taste (oder Umschalt)
+  verschiebt ihn, das Mausrad vergrößert dort, wo die Maus steht, ein Doppelklick
+  zeigt ihn wieder wie am Anfang. In der Leiste stehen Breite, Tiefe und Höhe. Wird
+  die Datei neu geschrieben, bleibt der Blickwinkel.
+
 | Taste | Wirkung |
 | --- | --- |
 | Strg+S, Strg+Umschalt+S | speichern, speichern unter |
@@ -44,9 +49,11 @@ Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick.
 | Strg+E | Ansicht oder Bearbeiten (Markdown) |
 | Strg und +, -, 0 oder Mausrad | PDF größer, kleiner, wieder passend |
 | Pfeil links, rechts | PDF: vorige, nächste Seite; vergrößert seitwärts |
+| Pfeile, mit Umschalt | 3D: drehen, verschieben |
+| +, -, 0 | 3D: größer, kleiner, wie am Anfang |
 | Strg+P | PDF drucken |
 | Strg+W, Strg+Q | schließen |
-| Esc | schließt Markdown-Ansicht und PDF, nicht das Bearbeiten |
+| Esc | schließt Markdown-Ansicht, PDF und 3D, nicht das Bearbeiten |
 
 ## Sicherheit und Datentreue
 
@@ -74,6 +81,19 @@ aller Seiten kommen im Hintergrund, deshalb findet die Suche in langen Dateien
 erst nach einem Augenblick alles. Gedruckt wird über das Portal; dessen Dialog
 stammt von GNOME.
 
+## 3D
+
+STL (binär und als Text) und OBJ liest das Programm selbst, in sicherem Rust und mit
+festen Grenzen (12 Millionen Dreiecke). 3MF ist ein ZIP: `7z` entpackt es in
+derselben Abschottung wie PDF (`sandbox.rs`), gelesen werden nur die Körper und wo
+sie stehen (`solid_zip.rs`).
+
+Gezeichnet wird auf dem Prozessor (`raster.rs`), ohne Grafikbibliothek: erst
+hinterlässt jedes Dreieck seine Nummer in den Punkten, die es verdeckt, dann bekommen
+nur die sichtbaren Punkte ihr Licht. In Bewegung entsteht ein schnelles Bild, in Ruhe
+folgt ein geglättetes; ohne Bewegung wird nicht gerechnet. Flache Übergänge erscheinen
+rund, Kanten ab etwa 30 Grad bleiben scharf (`solid.rs`).
+
 ## Standardprogramm
 
 `niwoe-mimeapps.list` nennt die Vorschau für Text und Quelltext. `xdg-open` fragt
@@ -89,6 +109,10 @@ FeatherPad wird bei niemandem entfernt.
 - Text: kein Ersetzen, keine Rechtschreibprüfung, kein Drucken.
 - PDF: keine mit Passwort, keine Verweise und kein Inhaltsverzeichnis, keine
   Formulare, keine Notizen. „Öffnen mit“ führt zu Papers, wo das nötig ist.
+- 3D: keine Farben und Texturen, bei OBJ keine Einheit (die Maße stehen ohne „mm“).
+  STL hat auch keine, dort sind Millimeter angenommen. Eingedellte Vielecke in OBJ
+  können falsch gefüllt sein. `xdg-open` hält STL für unbekannt und 3MF für ein
+  Archiv, weil `file` sie nicht kennt; der Dateimanager erkennt beide.
 - Eingescannte PDF haben keinen Text zum Suchen.
 - Schrift von rechts nach links wird nicht umgeordnet.
 - Kopiert wird reiner Text.

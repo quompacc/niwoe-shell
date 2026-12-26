@@ -27,9 +27,11 @@ use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::
 use crate::app::{Action, App, Picture, M};
 use crate::faces::Faces;
 use crate::file::{self, Loaded, Saved};
+use crate::model::Shown;
 use crate::pdf::{self, Opened, Text};
 use crate::point::Shape;
 use crate::sheets::Wanted;
+use crate::solid;
 use clip::Clipboard;
 use keyboard::Keyboard;
 use watch::Watch;
@@ -52,6 +54,9 @@ enum Got {
     /// Texts of its pages, from this one on.
     Texts(u32, usize, Vec<Text>),
     Drawn(Wanted, Option<tiny_skia::Pixmap>),
+    /// It is a 3D body.
+    Solid(Result<solid::Opened, String>),
+    Viewed(Shown),
     /// Printing was asked for; why it did not work.
     Printed(Result<(), String>),
     Saved(Result<Saved, String>),
@@ -159,6 +164,12 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
 
 /// For a PDF the size of the first page comes ahead.
 fn load(path: PathBuf, got: Sender<Got>) -> Option<Receiver<(f32, f32)>> {
+    if solid::is(&path) {
+        in_thread("load", move || {
+            drop(got.send(Got::Solid(solid::open(&path))))
+        });
+        return None;
+    }
     if !pdf::is(&path) {
         in_thread("load", move || {
             drop(got.send(Got::Loaded(file::load(&path))))
@@ -224,6 +235,14 @@ impl Ui {
                 self.app.drawn(wanted, image);
                 Action::Redraw
             }
+            Got::Solid(opened) => {
+                self.app.opened_solid(opened);
+                Action::Redraw
+            }
+            Got::Viewed(shown) => match self.app.viewed(shown) {
+                true => Action::Redraw,
+                false => Action::View,
+            },
             Got::Printed(Ok(())) => Action::None,
             Got::Printed(Err(e)) => {
                 self.app.told = Some(t!("Not printed: {error}", error = e));
@@ -301,7 +320,18 @@ impl Ui {
                 let _ = got.send(Got::Drawn(wanted, image));
             });
         }
+        self.draw_view();
         self.wl.flush();
+    }
+
+    /// The next picture of a body.
+    fn draw_view(&mut self) {
+        if let Some(wanted) = self.app.wanted_view() {
+            let (ink, got) = (self.window.body_ink(), self.got.clone());
+            in_thread("view", move || {
+                let _ = got.send(Got::Viewed(wanted.draw(ink)));
+            });
+        }
     }
 
     /// The word at the lower edge goes after a while.
@@ -330,6 +360,10 @@ impl Ui {
         match action {
             Action::None => return self.tell(),
             Action::Redraw => {}
+            Action::View => {
+                self.tell();
+                return self.draw_view();
+            }
             Action::Close => self.running = false,
             Action::Move => {
                 if let (Some(seat), Some(serial)) = (&self.wl.seat, serial) {
@@ -420,6 +454,7 @@ impl Ui {
             self.app.cell = 0.0;
         }
         self.window.set_look((style, percent));
+        self.app.recoloured();
         self.redraw();
     }
 
@@ -483,6 +518,11 @@ impl Ui {
         self.cursor();
     }
 
+    fn side_button(&mut self, pressed: bool) {
+        let action = self.app.side_button(pressed);
+        self.apply(action, None);
+    }
+
     /// By steps of a wheel, or by pixels of a touchpad.
     fn scrolled(&mut self, sideways: bool, value: f64, steps: Option<f64>) {
         let by = match steps {
@@ -490,6 +530,16 @@ impl Ui {
             None => value as f32,
         };
         let mods = self.keyboard.mods();
+        if self.app.model.is_some() {
+            if !sideways && self.app.card.is_none() {
+                let steps = steps.unwrap_or(value / 40.0) as f32;
+                let (x, y) = self.app.pointer;
+                let by = M.zoom_step.powf(-steps);
+                let action = self.app.zoom_solid(by, (x as f32, y as f32));
+                self.apply(action, None);
+            }
+            return;
+        }
         if mods.ctrl && !sideways && self.app.sheets.is_some() {
             // One step of a wheel is one step larger or smaller.
             let steps = steps.unwrap_or(value / 40.0) as f32;
@@ -533,7 +583,7 @@ impl Ui {
 fn opener(path: &Path) -> Option<Command> {
     let meta = std::fs::metadata(path).ok()?;
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let text = meta.is_file() && (pdf::is(path) || file::load(path).is_ok());
+    let text = meta.is_file() && (pdf::is(path) || solid::is(path) || file::load(path).is_ok());
     if text && !name.ends_with(".desktop") {
         let own = std::env::current_exe().unwrap_or_else(|_| "niwoe-preview".into());
         let mut command = Command::new(own);

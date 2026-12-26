@@ -1,21 +1,15 @@
 //! Reading PDF files. Poppler's tools do it, each in a sandbox of its own
-//! (`bwrap`): it sees the programs, the fonts and this one file, no home,
-//! no network, no other process, and has limits on time and memory. Without
-//! the sandbox nothing is read.
+//! (`sandbox.rs`). Without the sandbox nothing is read.
 
-use std::ffi::OsStr;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, Read};
 use std::path::Path;
-use std::process::{Child, ChildStdout, Command, Stdio};
 
 use niwoe_i18n::t;
 use tiny_skia::{IntSize, Pixmap};
 
 use crate::file::Stamp;
+use crate::sandbox::{boxed, run, FILE};
 
-/// The file's name in the sandbox.
-const FILE: &str = "/in.pdf";
-const MEMORY: u64 = 4 << 30;
 const SECONDS: u64 = 30;
 /// All texts of a long document take longer than one page.
 const TEXT_SECONDS: u64 = 300;
@@ -62,29 +56,6 @@ pub fn is(path: &Path) -> bool {
             .and_then(|f| f.take(1024).read_to_end(&mut head))
             .is_ok()
         && head.windows(5).any(|w| w == b"%PDF-")
-}
-
-/// `tool` with `path` as [`FILE`] in a sandbox.
-fn boxed(path: &Path, tool: &str, seconds: u64) -> Option<Command> {
-    let path = std::path::absolute(path).ok()?;
-    let mut command = Command::new("bwrap");
-    command
-        .args(["--unshare-all", "--die-with-parent", "--new-session"])
-        .args(["--cap-drop", "ALL", "--clearenv"])
-        .args(["--setenv", "PATH", "/usr/bin"])
-        .args(["--setenv", "LANG", "C.UTF-8"])
-        .args(["--ro-bind", "/usr", "/usr"])
-        .args(["--symlink", "usr/bin", "/bin"])
-        .args(["--symlink", "usr/lib", "/lib"])
-        .args(["--symlink", "usr/lib", "/lib64"])
-        .args(["--ro-bind-try", "/etc/fonts", "/etc/fonts"])
-        .args(["--ro-bind-try", "/var/cache/fontconfig"])
-        .args(["/var/cache/fontconfig", "--dev", "/dev", "--tmpfs", "/tmp"])
-        .args([OsStr::new("--ro-bind"), path.as_os_str(), OsStr::new(FILE)])
-        .args(["--", tool])
-        .stdin(Stdio::null());
-    niwoe_sys::limits::within(&mut command, seconds, MEMORY);
-    Some(command)
 }
 
 /// Sizes of the pages `first..=last`, counted from one.
@@ -154,27 +125,6 @@ pub fn open(path: &Path) -> Result<Opened, String> {
     let stamp = Stamp::of(path);
     let sizes = sizes(path, 1, MOST_PAGES)?;
     Ok(Opened { sizes, stamp })
-}
-
-/// The program's output; it is stopped when this goes.
-struct Running(Child);
-
-impl Drop for Running {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
-
-fn run(mut command: Command) -> Option<(Running, BufReader<ChildStdout>)> {
-    let child = command
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .inspect_err(|e| tracing::warn!("bwrap: {e}"));
-    let mut child = child.ok()?;
-    let out = child.stdout.take()?;
-    Some((Running(child), BufReader::with_capacity(1 << 18, out)))
 }
 
 /// A page, counted from nought, with `dots` to a point.

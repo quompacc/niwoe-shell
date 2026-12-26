@@ -20,8 +20,10 @@ pub enum Item {
     Wrap,
     View,
     Edit,
-    /// The page of a PDF one is on.
+    /// The page of a PDF one is on; how large a body is.
     Pages,
+    /// Look at the body as at the beginning.
+    Again,
     Smaller,
     Larger,
     Print,
@@ -127,7 +129,10 @@ fn placed(app: &App, level: u8) -> Bar {
         sheet_tools(&mut p, app, level);
     }
     let markdown = app.kind == Kind::Markdown;
-    if app.ready() && app.sheets.is_none() {
+    if app.ready() && app.model.is_some() {
+        solid_tools(&mut p, app, level);
+    }
+    if app.ready() && app.writable() {
         p.divider();
         if markdown {
             switch(&mut p, level >= 1);
@@ -168,8 +173,11 @@ fn search(p: &mut Placer, app: &App, level: u8) {
     p.put(Item::Field, field as f32);
 }
 
-/// "3 of 12".
+/// "3 of 12", or "80 × 40 × 22 mm".
 pub fn pages(app: &App) -> String {
+    if let Some(measures) = app.measures() {
+        return measures;
+    }
     let (page, pages) = app.leaves().unwrap_or_default();
     t!("{page} of {pages}", page = page, pages = pages)
 }
@@ -182,6 +190,20 @@ fn sheet_tools(p: &mut Placer, app: &App, level: u8) {
     search(p, app, level);
     if level < 2 {
         p.divider();
+        p.sign(Item::Larger);
+        p.sign(Item::Smaller);
+    }
+    if level < 3 {
+        p.divider();
+        let w = niwoe_ui::measure_text(&pages(app), M.label).0;
+        p.put(Item::Pages, (w + M.field_pad) as f32);
+    }
+}
+
+fn solid_tools(p: &mut Placer, app: &App, level: u8) {
+    p.divider();
+    p.sign(Item::Again);
+    if level < 2 {
         p.sign(Item::Larger);
         p.sign(Item::Smaller);
     }

@@ -106,9 +106,48 @@ fn pictures() {
         draw("pdf-suche", &mut a);
     }
     std::fs::remove_file(sample).unwrap();
+    solids();
     let mut a = app("Ein ziemlich langer Name.md", REGAL);
     a.resize(400.0, 280.0);
     a.show(false);
     a.moved(300.0, 200.0);
     draw("klein", &mut a);
+}
+
+/// A ring, and with `NIWOE_PREVIEW_SOLIDS=<folder>` the files in there.
+fn solids() {
+    let mut a = crate::model::tests::body();
+    a.moved(300.0, 200.0);
+    solid("koerper", &mut a);
+    let Some(folder) = std::env::var_os("NIWOE_PREVIEW_SOLIDS") else {
+        return;
+    };
+    for entry in std::fs::read_dir(folder).unwrap().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let mut a = app(&name, "");
+        a.opened_solid(crate::solid::open(&entry.path()));
+        a.moved(300.0, 200.0);
+        solid(&name, &mut a);
+    }
+}
+
+/// The body has its colour from the mode.
+fn solid(name: &str, a: &mut App) {
+    let folder = std::env::var_os("NIWOE_PREVIEW_PICTURES");
+    for mode in ["dark", "light"] {
+        let style = Style::load(mode);
+        let ink = niwoe_tokens::Preview::body_ink(style.palette);
+        let scale = Scale::ONE.enlarged(150);
+        let _scale = niwoe_ui::scale::enter(scale);
+        a.rescale(scale);
+        a.recoloured();
+        crate::model::tests::drawn_with(a, ink);
+        let (w, h) = (scale.len(a.width as u32), scale.len(a.height as u32));
+        let mut bytes = vec![0; (w * h * 4) as usize];
+        render(&mut bytes, a, &style);
+        let Some(folder) = &folder else { continue };
+        niwoe_scene::kit::swap_channels(&mut bytes);
+        let path = std::path::Path::new(folder).join(format!("{name}-{mode}.png"));
+        image::save_buffer(path, &bytes, w, h, image::ExtendedColorType::Rgba8).unwrap();
+    }
 }

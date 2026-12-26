@@ -33,8 +33,10 @@ use super::Ui;
 use niwoe_sys::activation::Activation;
 use niwoe_sys::hidpi::{ScaleHandler, ScaleManager};
 
-/// evdev code of the main button.
+/// evdev codes of the main button and of those beside it.
 const BTN_LEFT: u32 = 0x110;
+const BTN_RIGHT: u32 = 0x111;
+const BTN_MIDDLE: u32 = 0x112;
 /// What one step of a wheel reports (niri: 15).
 const WHEEL_REPORT: f64 = 15.0;
 
@@ -215,6 +217,11 @@ impl Dispatch<WlPointer, ()> for Ui {
                 state.serial = serial;
                 state.button(serial, time, pressed == wl_pointer::ButtonState::Pressed);
             }
+            wl_pointer::Event::Button {
+                button: BTN_RIGHT | BTN_MIDDLE,
+                state: WEnum::Value(pressed),
+                ..
+            } => state.side_button(pressed == wl_pointer::ButtonState::Pressed),
             wl_pointer::Event::AxisSource {
                 axis_source: WEnum::Value(source),
             } => state.wl.by_wheel = source == wl_pointer::AxisSource::Wheel,

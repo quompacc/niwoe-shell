@@ -81,6 +81,18 @@ pub struct Preview {
     pub zoom_step: f32,
     pub zoom_least: f32,
     pub zoom_most: f32,
+    /// A body: how much of the window it fills, how it stands at first
+    /// (radians), how far it turns for a pixel and for a key, how far a key
+    /// moves it, and the largest it gets.
+    pub solid_share: f32,
+    /// Its least reach, of one, that is counted for that.
+    pub solid_least: f32,
+    pub solid_turn: f32,
+    pub solid_tilt: f32,
+    pub solid_speed: f32,
+    pub solid_step: f32,
+    pub solid_shift: f32,
+    pub solid_zoom: f32,
     /// The mark of where one is in the text.
     pub thumb: i32,
     pub thumb_least: i32,
@@ -156,6 +168,14 @@ impl Preview {
         zoom_step: 1.2,
         zoom_least: 0.3,
         zoom_most: 6.0,
+        solid_share: 0.86,
+        solid_least: 0.8,
+        solid_turn: 0.6,
+        solid_tilt: 0.45,
+        solid_speed: 0.008,
+        solid_step: 0.2618,
+        solid_shift: 40.0,
+        solid_zoom: 40.0,
         thumb: 6,
         thumb_least: 32,
         card: 400,
@@ -175,6 +195,18 @@ impl Preview {
     pub fn mark(p: Palette) -> Color {
         let alpha = Hub::DEFAULT.accent_alpha;
         Color::rgba(p.accent.r, p.accent.g, p.accent.b, alpha)
+    }
+
+    /// What a body without colours is made of.
+    pub fn body_ink(p: Palette) -> Color {
+        // Light enough in both modes to show its shades.
+        let ground = if p.is_light() { p.border } else { p.text };
+        let mix = |a: u8, b: u8| ((u16::from(a) + u16::from(b)) / 2) as u8;
+        Color::rgb(
+            mix(p.accent.r, ground.r),
+            mix(p.accent.g, ground.g),
+            mix(p.accent.b, ground.b),
+        )
     }
 
     /// The same on paper, which is white in every theme.

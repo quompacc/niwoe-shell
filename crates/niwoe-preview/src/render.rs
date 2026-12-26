@@ -34,6 +34,7 @@ pub fn render(bytes: &mut [u8], app: &mut App, style: &Style) {
     match &app.state {
         State::Loading => {}
         State::Failed(why) => failed(out, app, why, p),
+        State::Ready if app.model.is_some() => crate::model::solid(out, app),
         State::Ready if app.sheets.is_some() => sheets(out, app, p),
         State::Ready if app.shown => page(out, app, p),
         State::Ready => text(out, app, p),
@@ -275,6 +276,7 @@ pub fn sign(item: Item) -> Option<Symbol> {
         Item::Close => Symbol::Close,
         Item::View => Symbol::Eye,
         Item::Edit => Symbol::Pencil,
+        Item::Again => Symbol::Home,
         Item::Smaller => Symbol::Minus,
         Item::Larger => Symbol::Plus,
         Item::Print => Symbol::Printer,

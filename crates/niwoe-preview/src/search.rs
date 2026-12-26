@@ -36,6 +36,9 @@ impl App {
     }
 
     pub fn find(&mut self) -> Action {
+        if self.model.is_some() {
+            return Action::None;
+        }
         if !self.ready() {
             return Action::None;
         }

@@ -628,3 +628,17 @@ Je eine Messung; Fenster gefragt mit `niri msg windows`, Speicher als PSS nach 4
 | 1 leere Seite | 26 ms | 14,9 MB | 1 | 0 |
 
 Takte ohne die Hilfsprogramme von Poppler; nach 4 s läuft keines mehr.
+
+## Vorschau, 3D (26.12.2026, Rechner des Nutzers, 16 von 32 Threads)
+
+Nur das Zeichnen des Körpers, ohne Fenster: `NIWOE_PREVIEW_SPEED=1 cargo test --release
+-p niwoe-preview speed -- --nocapture`. Mittlerer Wert aus neun Bildern.
+
+| Dreiecke | aufbereitet in | 1440×1320, bewegt | 1440×1320, geglättet | 3840×2160, bewegt |
+|---|---|---|---|---|
+| 40.000 | 9 ms | 5 ms | 31 ms | 15 ms |
+| 1.000.000 | 144 ms | 15 ms | 44 ms | 33 ms |
+| 1.960.000 | 290 ms | 19 ms | 50 ms | 32 ms |
+| 4.840.000 | 770 ms | 30 ms | 74 ms | 54 ms |
+
+Dauert ein bewegtes Bild länger als 22 ms, wird es mit weniger Punkten gezeichnet.

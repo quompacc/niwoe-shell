@@ -12,9 +12,10 @@ make_build_args="-p niwoe-preview"
 hostmakedepends="pkg-config"
 makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
 # The fixed-width face for source code; xdg-utils opens links; poppler's
-# tools read PDF files, each in a sandbox of bubblewrap (docs/vorschau.md).
-depends="bubblewrap dejavu-fonts-ttf desktop-file-utils poppler-utils xdg-utils"
-short_desc="NIWOE preview: PDF files, texts and Markdown"
+# tools read PDF files, 7zip unpacks 3MF, each in a sandbox of bubblewrap
+# (docs/vorschau.md).
+depends="7zip bubblewrap dejavu-fonts-ttf desktop-file-utils poppler-utils xdg-utils"
+short_desc="NIWOE preview: PDF files, 3D models, texts and Markdown"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"
 homepage="https://github.com/quompacc/niwoe-shell"

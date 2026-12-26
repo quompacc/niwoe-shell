@@ -101,3 +101,6 @@ audio/x-wavpack=org.niwoe.Player.desktop;
 audio/x-matroska=org.niwoe.Player.desktop;
 audio/ac3=org.niwoe.Player.desktop;
 application/pdf=org.niwoe.Preview.desktop;org.gnome.Papers.desktop;
+model/stl=org.niwoe.Preview.desktop;
+model/obj=org.niwoe.Preview.desktop;
+model/3mf=org.niwoe.Preview.desktop;
