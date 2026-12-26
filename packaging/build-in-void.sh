@@ -13,7 +13,7 @@
 # (mkdirs trigger of xbps-triggers), and calls xbps-create. Supported is
 # what the NIWOE templates use: build_style cargo and meta, no build_style
 # (only do_install, as for data), archs=noarch, depends, conf_files,
-# make_dirs, a package's own INSTALL (not together with make_dirs),
+# make_dirs, replaces, a package's own INSTALL (not together with make_dirs),
 # <pkg>.INSTALL.msg, `broken` (skipped).
 
 # version, revision, short_desc, license, ... come from the templates.
@@ -188,6 +188,7 @@ make_xbps() {
 			--source-revisions "$sourcepkg:$gitrev" \
 			--built-with "niwoe build-in-void.sh" \
 			${deps:+--dependencies "$(echo $deps)"} \
+			${replaces:+--replaces "$(echo $replaces)"} \
 			${conf:+--config-files "$(echo $conf)"} \
 			${shreq:+--shlib-requires "$(echo $shreq)"} \
 			"$dest"

@@ -1,13 +1,16 @@
 [Desktop Entry]
+# Not in menus: "Vorschau" (org.niwoe.Preview) shows pictures. Settings that
+# name the former image viewer go on working, and its windows bear this name.
 Type=Application
-Name=Image Viewer
-Name[de]=Bildvorschau
+Name=Preview
+Name[de]=Vorschau
 GenericName=Image Viewer
 GenericName[de]=Bildbetrachter
 Comment=Look at pictures
 Comment[de]=Bilder ansehen
-Exec=niwoe-viewer %F
+Exec=niwoe-preview --pictures %F
 Icon=image-viewer
+NoDisplay=true
 Terminal=false
 StartupNotify=false
 Categories=Graphics;Viewer;

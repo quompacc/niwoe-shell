@@ -998,12 +998,15 @@ dependencies = [
  "niwoe-folder",
  "niwoe-freetype",
  "niwoe-i18n",
+ "niwoe-icons",
  "niwoe-mime",
+ "niwoe-niri",
  "niwoe-scene",
  "niwoe-sys",
  "niwoe-tokens",
  "niwoe-ui",
  "pulldown-cmark",
+ "resvg",
  "smithay-client-toolkit",
  "tiny-skia",
  "tokio",
@@ -1121,29 +1124,6 @@ dependencies = [
  "niwoe-tokens",
  "taffy",
  "tiny-skia",
-]
-
-[[package]]
-name = "niwoe-viewer"
-version = "0.24.0"
-dependencies = [
- "image",
- "niwoe-config",
- "niwoe-i18n",
- "niwoe-icons",
- "niwoe-niri",
- "niwoe-scene",
- "niwoe-sys",
- "niwoe-tokens",
- "niwoe-ui",
- "resvg",
- "smithay-client-toolkit",
- "tiny-skia",
- "tracing",
- "tracing-subscriber",
- "wayland-client",
- "wayland-protocols",
- "xkbcommon 0.8.0",
 ]
 
 [[package]]

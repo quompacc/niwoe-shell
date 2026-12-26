@@ -13,7 +13,7 @@ use crate::app::{App, State, M};
 use crate::bar::{self, label, Bar, Item};
 use crate::cells;
 use crate::edit::Pos;
-use crate::faces::Face;
+use crate::faces::{Face, Faces};
 use crate::render_page::page;
 use crate::render_sheets::{offer, sheets};
 use crate::syntax::{Ink, Inks};
@@ -362,30 +362,31 @@ fn baseline(app: &App, middle: f32, size: f32) -> f32 {
     (middle + (ascent - descent) / 2.0).round()
 }
 
+/// `name` as far as it fits in `room`. Its end stays: it says what kind of
+/// file this is.
+pub fn shortened(faces: &mut Faces, name: &str, room: f32) -> Option<String> {
+    if room <= 0.0 {
+        return None;
+    }
+    if faces.width(Face::Strong, name, M.label) <= room {
+        return Some(name.to_owned());
+    }
+    let chars: Vec<char> = name.chars().collect();
+    let end = chars.len().saturating_sub(5);
+    let tail: String = chars[end..].iter().collect();
+    (0..end).rev().find_map(|keep| {
+        let s = chars[..keep].iter().collect::<String>() + "…" + &tail;
+        (faces.width(Face::Strong, &s, M.label) <= room).then_some(s)
+    })
+}
+
 fn name(out: &mut PixmapMut, app: &mut App, bar: &Bar, p: Palette) {
     let dot = if app.dirty() { M.dot as f32 + 1.0 } else { 0.0 };
     let gap = if dot > 0.0 { M.item_gap as f32 } else { 0.0 };
     let room = bar.name.w - dot - gap;
-    if room <= 0.0 {
+    let Some(s) = shortened(&mut app.faces, &app.name, room) else {
         return;
-    }
-    let mut s = app.name.clone();
-    if app.faces.width(Face::Strong, &s, M.label) > room {
-        // The end of the name stays: it says what kind of file this is.
-        let chars: Vec<char> = app.name.chars().collect();
-        let tail: String = chars[chars.len().saturating_sub(5)..].iter().collect();
-        let mut keep = chars.len().saturating_sub(5);
-        while keep > 0 {
-            keep -= 1;
-            s = chars[..keep].iter().collect::<String>() + "…" + &tail;
-            if app.faces.width(Face::Strong, &s, M.label) <= room {
-                break;
-            }
-        }
-        if app.faces.width(Face::Strong, &s, M.label) > room {
-            return;
-        }
-    }
+    };
     let y = baseline(app, bar.name.middle(), M.label);
     let end = app
         .faces

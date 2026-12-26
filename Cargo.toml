@@ -26,7 +26,6 @@ members = [
     "crates/niwoe-folder",
     "crates/niwoe-files",
     "crates/niwoe-preview",
-    "crates/niwoe-viewer",
     "crates/niwoe-player",
     "crates/niwoe-music",
     "crates/niwoe-i18n",

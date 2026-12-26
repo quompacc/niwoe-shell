@@ -8,7 +8,7 @@ use niwoe_i18n::t;
 use tiny_skia::{IntSize, Pixmap};
 
 use crate::file::Stamp;
-use crate::sandbox::{boxed, run, FILE};
+use crate::sandbox::{boxed, run, FILE, MEMORY};
 
 const SECONDS: u64 = 30;
 /// All texts of a long document take longer than one page.
@@ -61,7 +61,7 @@ pub fn is(path: &Path) -> bool {
 /// Sizes of the pages `first..=last`, counted from one.
 fn sizes(path: &Path, first: usize, last: usize) -> Result<Vec<(f32, f32)>, String> {
     let broken = || t!("This PDF is damaged and cannot be shown.").to_owned();
-    let mut command = boxed(path, "pdfinfo", SECONDS).ok_or_else(broken)?;
+    let mut command = boxed(path, "pdfinfo", SECONDS, MEMORY).ok_or_else(broken)?;
     command.args(["-f", &first.to_string(), "-l", &last.to_string(), FILE]);
     let out = command.output().map_err(|e| {
         tracing::warn!("bwrap: {e}");
@@ -129,7 +129,7 @@ pub fn open(path: &Path) -> Result<Opened, String> {
 
 /// A page, counted from nought, with `dots` to a point.
 pub fn draw(path: &Path, page: usize, dots: f32) -> Option<Pixmap> {
-    let mut command = boxed(path, "pdftoppm", SECONDS)?;
+    let mut command = boxed(path, "pdftoppm", SECONDS, MEMORY)?;
     let page = (page + 1).to_string();
     command.args(["-cropbox", "-f", &page, "-l", &page]).args([
         "-r",
@@ -184,7 +184,7 @@ fn picture(out: &mut impl BufRead) -> Option<Pixmap> {
 /// The texts of all pages, some at a time: the first page's number and
 /// the texts. Stops when `then` wants no more.
 pub fn texts(path: &Path, then: impl FnMut(usize, Vec<Text>) -> bool) {
-    let Some(mut command) = boxed(path, "pdftotext", TEXT_SECONDS) else {
+    let Some(mut command) = boxed(path, "pdftotext", TEXT_SECONDS, MEMORY) else {
         return;
     };
     command.args(["-bbox-layout", "-cropbox", "-enc", "UTF-8", FILE, "-"]);

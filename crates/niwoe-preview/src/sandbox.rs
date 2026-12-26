@@ -9,10 +9,12 @@ use std::process::{Child, ChildStdout, Command, Stdio};
 
 /// The file's name in the sandbox.
 pub const FILE: &str = "/in.file";
-const MEMORY: u64 = 4 << 30;
+/// The memory that is enough for documents.
+pub const MEMORY: u64 = 4 << 30;
 
-/// `tool` with `path` as [`FILE`]; it may compute for `seconds`.
-pub fn boxed(path: &Path, tool: &str, seconds: u64) -> Option<Command> {
+/// `tool` with `path` as [`FILE`]; it may compute for `seconds` and take
+/// `memory` bytes.
+pub fn boxed(path: &Path, tool: &str, seconds: u64, memory: u64) -> Option<Command> {
     let path = std::path::absolute(path).ok()?;
     let mut command = Command::new("bwrap");
     command
@@ -30,7 +32,7 @@ pub fn boxed(path: &Path, tool: &str, seconds: u64) -> Option<Command> {
         .args([OsStr::new("--ro-bind"), path.as_os_str(), OsStr::new(FILE)])
         .args(["--", tool])
         .stdin(Stdio::null());
-    niwoe_sys::limits::within(&mut command, seconds, MEMORY);
+    niwoe_sys::limits::within(&mut command, seconds, memory);
     Some(command)
 }
 

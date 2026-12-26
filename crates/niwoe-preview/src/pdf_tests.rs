@@ -44,8 +44,11 @@ pub fn on_disk(name: &str, bytes: &[u8]) -> std::path::PathBuf {
 /// The package depends on both; a machine that only builds may lack them,
 /// or forbid sandboxes.
 pub fn can_read(path: &Path) -> bool {
-    let sandbox = boxed(path, "true", 5).unwrap().status();
-    let tool = boxed(path, "pdfinfo", 5).unwrap().arg("-v").output();
+    let sandbox = boxed(path, "true", 5, MEMORY).unwrap().status();
+    let tool = boxed(path, "pdfinfo", 5, MEMORY)
+        .unwrap()
+        .arg("-v")
+        .output();
     sandbox.is_ok_and(|s| s.success()) && tool.is_ok_and(|o| o.status.success())
 }
 
@@ -99,7 +102,7 @@ fn a_document_is_read_in_its_sandbox() {
             .contains("höchstens 60 cm Abstand lassen, bei schweren"));
         assert!(pages[1].plain.starts_with("Seite zwei"));
         // Nothing of the user is in there.
-        let mut look = boxed(&path, "ls", 5).unwrap();
+        let mut look = boxed(&path, "ls", 5, MEMORY).unwrap();
         let there = look.arg("/").output().unwrap().stdout;
         let there = String::from_utf8(there).unwrap();
         for hidden in ["home", "root", "run", "proc"] {

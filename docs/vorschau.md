@@ -9,8 +9,9 @@ Reihenfolge:
 1. Text, Quelltext und Markdown (gebaut, siehe [STAND.md](STAND.md))
 2. PDF: lesen, suchen, kopieren, drucken (gebaut)
 3. 3D: STL, OBJ, 3MF, mit der Maus gedreht (gebaut)
-4. Die Bildvorschau geht darin auf; Word und Excel nur als einfache Ansicht mit
-   „In LibreOffice öffnen“
+4. Bilder: die frühere Bildvorschau geht darin auf (gebaut, eigenes Fenster,
+   siehe [bildvorschau.md](bildvorschau.md))
+5. Word und Excel nur als einfache Ansicht mit „In LibreOffice öffnen“
 
 Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick.
 

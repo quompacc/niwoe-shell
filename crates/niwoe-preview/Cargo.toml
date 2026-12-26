@@ -4,21 +4,25 @@ version.workspace = true
 license.workspace = true
 edition = "2021"
 
-# "Vorschau": shows PDF files (poppler's tools in a sandbox), shows and
-# edits texts and Markdown. pulldown-cmark (approved
+# "Vorschau": shows pictures, PDF files and 3D bodies, shows and edits texts
+# and Markdown; other programs that read files run in a sandbox. pulldown-cmark (approved
 # 25.12.2026) reads Markdown; every other crate is one the workspace uses.
 [dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 libc = "0.2"
 niwoe-config = { path = "../niwoe-config" }
 niwoe-folder = { path = "../niwoe-folder" }
 niwoe-freetype = { path = "../niwoe-freetype" }
 niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-icons = { path = "../niwoe-icons" }
 niwoe-mime = { path = "../niwoe-mime" }
+niwoe-niri = { path = "../niwoe-niri" }
 niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }
 pulldown-cmark = { version = "0.13", default-features = false }
+resvg = { version = "0.45", default-features = false }
 smithay-client-toolkit = "0.19"
 tiny-skia = { workspace = true }
 tokio = { version = "1", features = ["rt"] }
@@ -28,6 +32,3 @@ wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 xkbcommon = "0.8"
 zbus = { version = "5", default-features = false, features = ["tokio"] }
-
-[dev-dependencies]
-image = { version = "0.25", default-features = false, features = ["png"] }

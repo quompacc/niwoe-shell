@@ -7,10 +7,10 @@ use std::sync::{mpsc, Arc};
 
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 
-use crate::decode::{self, Picture};
-use crate::folder;
-use crate::raster::Raster;
-use crate::view::{Room, View};
+use crate::picture::decode::{self, Picture};
+use crate::picture::folder;
+use crate::picture::raster::Raster;
+use crate::picture::view::{Room, View};
 
 pub enum Job {
     /// List the pictures beside a file or in a folder.
@@ -59,7 +59,7 @@ impl Worker {
         let wanted = Arc::new(AtomicU64::new(0));
         let latest = Arc::clone(&wanted);
         std::thread::Builder::new()
-            .name("viewer-files".into())
+            .name("picture-files".into())
             .spawn(move || {
                 for job in todo {
                     if let Some(result) = run(job, &latest) {

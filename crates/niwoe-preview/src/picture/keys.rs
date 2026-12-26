@@ -7,7 +7,7 @@ use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use xkbcommon::xkb::{self, keysyms};
 
-use crate::app::App;
+use crate::picture::app::App;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {

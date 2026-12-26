@@ -1,6 +1,6 @@
 # Aktueller Stand
 
-Stand: 25.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 26.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Wünsche vom 25.12.2026: Displays, Dateimanager, Videos
@@ -140,8 +140,14 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     Dreiecken und OBJ, Drehen, Mausrad, Verschieben mit der rechten Taste. Hell
     nur als Testbild. Vom Nutzer angesehen und so angenommen (26.12.2026).
     **Nicht geprüft:** Touchpad.
-  - [ ] 4. Bildvorschau darin, Word und Excel als Ansicht; kleine
-    Vorschau rechts im Dateimanager.
+  - [x] 4. Bilder: `niwoe-viewer` ist Modul `picture` der Vorschau, das Paket
+    entfällt (`replaces`, Ablösung im Container mit Musterpaketen geprüft). Eine
+    Leiste oben wie bei PDF statt Name, Schließen und Fußleiste. ffmpeg und
+    heif-dec laufen jetzt in der Sandbox. In der Test-VM gesehen: Doppelklick, neun
+    Formate, Blättern, Drehen, Vollbild, Ziehen an der Leiste, Bilder und Text
+    zusammen geöffnet, Anmeldung mit zwei Bildschirmen. Nicht gesehen: JPEG XL,
+    Größe ziehen, echte Hardware. Unveröffentlicht.
+  - [ ] 5. Word und Excel als Ansicht; kleine Vorschau rechts im Dateimanager.
 - [x] **Beim Aufnehmen gefundene Fehler der Shell** (25.12.2026, in der Test-VM
   nachgestellt und behoben gesehen, mit 0.21.0):
   - Die Uhr der Leiste ging bis zu eine Minute nach: `libc::time()` liefert direkt

@@ -161,6 +161,10 @@ fn windows_carry_their_programs_name() {
             "chromium",
             "Name=Chromium\nExec=chromium\nStartupWMClass=Chromium-browser\n",
         ),
+        entry(
+            "org.niwoe.Preview",
+            "Name=Vorschau\nExec=niwoe-preview %F\n",
+        ),
     ];
     let name = |app_id: &str| {
         let mut w = window("1", 1, "Titel");
@@ -173,6 +177,8 @@ fn windows_carry_their_programs_name() {
     assert_eq!(name("qBittorrent"), "qBittorrent");
     assert_eq!(name("chromium-browser"), "Chromium");
     assert_eq!(name("unbekannt"), "unbekannt");
+    // Its windows for pictures have a name of their own.
+    assert_eq!(name("org.niwoe.Viewer"), "Vorschau");
     // The search finds a window by its program's name.
     let mut w = window("7", 1, "Foto.png");
     w.app_id = Some("org.gnome.Loupe".into());

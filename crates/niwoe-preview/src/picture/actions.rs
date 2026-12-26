@@ -2,11 +2,11 @@
 
 use niwoe_tokens::Viewer;
 
-use crate::app::{App, Shows};
-use crate::controls::Item;
-use crate::keys::Act;
-use crate::view::Grip;
-use crate::worker::Job;
+use crate::picture::app::{App, Shows};
+use crate::picture::controls::Item;
+use crate::picture::keys::Act;
+use crate::picture::view::Grip;
+use crate::picture::worker::Job;
 
 const V: Viewer = Viewer::DEFAULT;
 

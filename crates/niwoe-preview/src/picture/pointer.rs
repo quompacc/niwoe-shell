@@ -6,10 +6,10 @@ use std::time::{Duration, Instant};
 use niwoe_tokens::Viewer;
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape;
 
-use crate::app::App;
-use crate::controls::{Item, Layout};
-use crate::keys::Act;
-use crate::view::Grip;
+use crate::picture::app::App;
+use crate::picture::controls::{Item, Layout};
+use crate::picture::keys::Act;
+use crate::picture::view::Grip;
 
 const V: Viewer = Viewer::DEFAULT;
 /// Two clicks within this many milliseconds are one double click.
@@ -157,6 +157,10 @@ impl App {
             .as_ref()
             .is_some_and(|l| self.pointer.awake && l.covers(x, y));
         if on_controls {
+            // As with every bar: it moves the window.
+            if self.free() {
+                self.move_window(serial);
+            }
             return;
         }
         if let Some(grip) = self.grip_at(x, y) {

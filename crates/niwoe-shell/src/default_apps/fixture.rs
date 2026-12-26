@@ -1,5 +1,5 @@
 //! Pages for tests and previews: the programs of board 08 (Firefox,
-//! Thunar, FeatherPad, Bildvorschau, mpv, Papers; no archive program; PDF chosen
+//! Thunar, FeatherPad, Vorschau, mpv, Papers; no archive program; PDF chosen
 //! by the user).
 use super::snapshot::{all_types, Origin};
 use super::{Assignment, DefaultAppCategory, PageState, Program, Snapshot, TypeEntry};
@@ -37,9 +37,9 @@ fn board_group(category: DefaultAppCategory) -> Assignment {
             "Texteditor",
         )]),
         DefaultAppCategory::ImageViewer => preset(vec![program(
-            "org.niwoe.Viewer.desktop",
-            "Bildvorschau",
-            "Bildbetrachter",
+            "org.niwoe.Preview.desktop",
+            "Vorschau",
+            "Bilder und Dokumente",
         )]),
         DefaultAppCategory::VideoPlayer | DefaultAppCategory::AudioPlayer => preset(vec![player()]),
         DefaultAppCategory::Pdf => Assignment {

@@ -12,9 +12,9 @@ use wayland_client::protocol::{
     wl_buffer::WlBuffer, wl_subsurface::WlSubsurface, wl_surface::WlSurface,
 };
 
-use crate::app::App;
-use crate::raster::Raster;
-use crate::wl::Wl;
+use crate::picture::app::App;
+use crate::picture::raster::Raster;
+use crate::picture::wl::Wl;
 
 /// A buffer; destroyed when it is let go of and the compositor has read it.
 pub struct Buffer {
@@ -27,7 +27,7 @@ pub struct Buffer {
 
 impl Buffer {
     pub fn new(wl: &Wl, w: u32, h: u32) -> Option<Buffer> {
-        let made = niwoe_sys::shm::create_buffer::<App>(&wl.shm, c"niwoe-viewer", w, h, &wl.qh);
+        let made = niwoe_sys::shm::create_buffer::<App>(&wl.shm, c"niwoe-preview", w, h, &wl.qh);
         let (mapping, buffer) = made
             .inspect_err(|e| tracing::warn!("shared-memory buffer: {e}"))
             .ok()?;

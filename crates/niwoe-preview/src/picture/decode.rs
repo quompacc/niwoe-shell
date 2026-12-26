@@ -2,17 +2,17 @@
 //! there is goes through `convert`. The content decides, not the name.
 
 use std::fs::File;
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read, Seek};
 use std::path::Path;
 use std::sync::Arc;
 
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 
-use crate::convert::{self, Tool};
-use crate::raster::Raster;
+use crate::picture::convert::{self, Tool};
+use crate::picture::raster::Raster;
 
 /// Larger files and pictures are refused: nobody's memory should burst.
-const MAX_BYTES: u64 = 1 << 30;
+pub const MAX_BYTES: u64 = 1 << 30;
 pub const MAX_PIXELS: u64 = 200_000_000;
 const MAX_SVG_BYTES: u64 = 16 << 20;
 /// The longer side a drawing is made with.
@@ -78,6 +78,23 @@ enum Kind {
     Other(Tool),
 }
 
+/// `path` holds a picture, whatever it is called. A drawing is text, so
+/// that its name must say it: a page of text may well contain one.
+pub fn is(path: &Path) -> bool {
+    if !std::fs::metadata(path).is_ok_and(|m| m.is_file()) {
+        return false;
+    }
+    let mut head = Vec::with_capacity(64);
+    let Ok(file) = File::open(path) else {
+        return false;
+    };
+    let read = file.take(64).read_to_end(&mut head);
+    // Two letters at the beginning of a text are no BMP.
+    read.is_ok()
+        && head.contains(&0)
+        && matches!(kind(&head), Some(Kind::Image(_) | Kind::Other(_)))
+}
+
 /// What the first bytes say.
 fn kind(head: &[u8]) -> Option<Kind> {
     let brand = |names: &[&[u8]]| {
@@ -122,15 +139,15 @@ pub fn load(path: &Path) -> Option<Picture> {
         .read_to_end(&mut head)
         .ok()?;
     match kind(&head)? {
-        Kind::Image(format) => raster(path, format),
+        Kind::Image(format) => raster(BufReader::new(File::open(path).ok()?), format),
         Kind::Svg => svg(path, about.len()),
         Kind::Other(tool) => convert::load(path, tool),
     }
 }
 
 /// A PNG, JPEG or WebP, turned as its camera noted.
-pub fn raster(path: &Path, format: ImageFormat) -> Option<Picture> {
-    let mut reader = ImageReader::open(path).ok()?;
+pub fn raster(file: impl BufRead + Seek, format: ImageFormat) -> Option<Picture> {
+    let mut reader = ImageReader::new(file);
     reader.set_format(format);
     let mut decoder = reader.into_decoder().ok()?;
     let (w, h) = decoder.dimensions();
@@ -176,7 +193,7 @@ mod tests {
     use super::*;
 
     fn file(name: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("niwoe-viewer-{}-{name}", std::process::id()))
+        std::env::temp_dir().join(format!("niwoe-picture-{}-{name}", std::process::id()))
     }
 
     #[test]
@@ -192,6 +209,21 @@ mod tests {
         std::fs::remove_file(path).unwrap();
         assert_eq!(kind(b"\0\0\0\x18ftypheic"), Some(Kind::Other(Tool::Heif)));
         assert_eq!(kind(b"\0\0\0\x18ftypisom"), None);
+    }
+
+    #[test]
+    fn a_text_is_no_picture_because_of_how_it_begins() {
+        let path = file("seite");
+        for text in ["BMW\n", "<p><svg></svg></p>", "GIF89a", "", "II*"] {
+            std::fs::write(&path, text).unwrap();
+            assert!(!is(&path), "{text}");
+        }
+        image::RgbaImage::new(3, 2)
+            .save_with_format(&path, ImageFormat::Png)
+            .unwrap();
+        assert!(is(&path));
+        std::fs::remove_file(path).unwrap();
+        assert!(!is(Path::new("/dev/zero")) && !is(Path::new("/nichts")));
     }
 
     #[test]

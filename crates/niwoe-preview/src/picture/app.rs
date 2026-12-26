@@ -1,4 +1,4 @@
-//! The viewer: one window, the picture in it, what input does to them.
+//! One window, the picture in it, what input does to them.
 //!
 //! Event-driven: the loop sleeps until input, a finished job or a timer
 //! (hiding the controls, a moving picture's next frame, the end of a
@@ -17,17 +17,21 @@ use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_surface::WlSurface};
 use wayland_protocols::xdg::shell::client::{xdg_surface::XdgSurface, xdg_toplevel::XdgToplevel};
 
-use crate::controls::{Rect, Said};
-use crate::decode::Picture;
-use crate::folder;
-use crate::keys::Keys;
-use crate::pointer::Pointer;
-use crate::raster::Raster;
-use crate::surface::{Buffer, Layer, Retired};
-use crate::view::{follow, Grip, Room, View};
-use crate::wl::Wl;
-use crate::worker::{fitting, Done, Job, Worker};
+use crate::faces::Faces;
+use crate::picture::controls::{note, Said};
+use crate::picture::decode::Picture;
+use crate::picture::folder;
+use crate::picture::keys::Keys;
+use crate::picture::paint::drawn;
+use crate::picture::pointer::Pointer;
+use crate::picture::raster::Raster;
+use crate::picture::surface::{Buffer, Layer, Retired};
+use crate::picture::view::{follow, Grip, Room, View};
+use crate::picture::wl::Wl;
+use crate::picture::worker::{fitting, Done, Job, Worker};
 
+/// Not the preview's own: the window rule of pictures (no edge, for the
+/// picture is the window) goes by it. The shell takes both for one program.
 pub const APP_ID: &str = "org.niwoe.Viewer";
 const V: Viewer = Viewer::DEFAULT;
 /// A resize is over when no new size came for this long.
@@ -72,6 +76,7 @@ pub struct App {
     pub bounds: (i32, i32),
     pub(crate) pointer: Pointer,
     pub(crate) style: Style,
+    pub(crate) faces: Faces,
     pub(crate) worker: Worker,
     pub(crate) files: Vec<PathBuf>,
     pub(crate) at: usize,
@@ -82,7 +87,6 @@ pub struct App {
     pub(crate) toplevel: XdgToplevel,
     ground: Option<(Color, Buffer)>,
     image: Layer,
-    pub(crate) title: Layer,
     pub(crate) bar: Layer,
     pub(crate) retired: Retired,
     pub(crate) shows: Shows,
@@ -105,7 +109,7 @@ impl App {
         handle: LoopHandle<'static, App>,
         wl: Wl,
         worker: Worker,
-        style: Style,
+        (style, faces): (Style, Faces),
         files: Vec<PathBuf>,
     ) -> App {
         let surface = wl.compositor.create_surface(&wl.qh, ());
@@ -115,7 +119,6 @@ impl App {
         toplevel.set_app_id(APP_ID.into());
         toplevel.set_min_size(V.min_width, V.min_height);
         let image = Layer::new(&wl, &surface);
-        let title = Layer::new(&wl, &surface);
         let bar = Layer::new(&wl, &surface);
         surface.commit();
         if let [one] = files.as_slice() {
@@ -129,6 +132,7 @@ impl App {
             bounds: (0, 0),
             pointer: Pointer::default(),
             style,
+            faces,
             worker,
             files,
             at: 0,
@@ -139,7 +143,6 @@ impl App {
             toplevel,
             ground: None,
             image,
-            title,
             bar,
             retired: Retired::default(),
             shows: Shows::Nothing,
@@ -262,7 +265,7 @@ impl App {
             Shows::Picture(s) => [s.own.as_ref(), s.fitted.as_ref()],
             _ => [None, None],
         };
-        let layers = [&self.image, &self.title, &self.bar].map(|l| l.shown.as_ref());
+        let layers = [&self.image, &self.bar].map(|l| l.shown.as_ref());
         for b in shown.into_iter().chain(layers).flatten() {
             if &b.buffer == buffer {
                 b.busy.store(false, Ordering::Relaxed);
@@ -429,12 +432,7 @@ impl App {
         match &mut self.shows {
             Shows::Nothing => {}
             Shows::Note => {
-                let area = Rect {
-                    x: 0,
-                    y: 0,
-                    w: self.size.0,
-                    h: self.size.1,
-                };
+                let (size, style) = (self.size, &self.style);
                 let name = self.files.get(self.at).map(|f| folder::name(f));
                 let name = name.unwrap_or_default();
                 let said = if self.folder() {
@@ -442,9 +440,11 @@ impl App {
                 } else {
                     t!("“{name}” cannot be shown", name = name)
                 };
-                let drawn = self.draw(area, |pen, out| pen.note(out, &said));
+                let drawn = drawn(&self.wl, self.scale.steps(), size, |out| {
+                    note(out, size, &said, style)
+                });
                 if let Some(b) = &drawn {
-                    self.image.place(Some(b), (0, 0, area.w, area.h), None);
+                    self.image.place(Some(b), (0, 0, size.0, size.1), None);
                 }
                 self.retired
                     .put(std::mem::replace(&mut self.image.shown, drawn));

@@ -26,7 +26,7 @@ use wayland_protocols::xdg::shell::client::{
     xdg_wm_base::{self, XdgWmBase},
 };
 
-use crate::app::{App, Configure};
+use crate::picture::app::{App, Configure};
 use niwoe_sys::hidpi::{ScaleHandler, ScaleManager};
 
 /// evdev code of the main button.

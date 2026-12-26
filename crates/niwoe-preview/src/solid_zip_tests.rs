@@ -77,7 +77,7 @@ fn a_real_package_is_unpacked_in_the_sandbox() {
         .current_dir(&dir)
         .output();
     let there = packed.is_ok_and(|o| o.status.success());
-    let mut probe = boxed(&path, "true", 5).unwrap();
+    let mut probe = boxed(&path, "true", 5, MEMORY).unwrap();
     if there && probe.status().is_ok_and(|s| s.success()) {
         let solid = read(&path).unwrap().done().unwrap();
         assert_eq!(solid.size, [600.0, 200.0, 200.0]);

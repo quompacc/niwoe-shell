@@ -13,9 +13,13 @@ hostmakedepends="pkg-config"
 makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
 # The fixed-width face for source code; xdg-utils opens links; poppler's
 # tools read PDF files, 7zip unpacks 3MF, each in a sandbox of bubblewrap
-# (docs/vorschau.md).
-depends="7zip bubblewrap dejavu-fonts-ttf desktop-file-utils poppler-utils xdg-utils"
-short_desc="NIWOE preview: PDF files, 3D models, texts and Markdown"
+# (docs/vorschau.md). So do ffmpeg with GIF, BMP, TIFF and JPEG XL and
+# heif-dec with HEIC and AVIF (docs/bildvorschau.md).
+depends="7zip bubblewrap dejavu-fonts-ttf desktop-file-utils ffmpeg6
+ libheif-tools poppler-utils xdg-utils"
+# The image viewer was a package of its own until 0.24.0.
+replaces="niwoe-viewer>=0"
+short_desc="NIWOE preview: pictures, PDF files, 3D models, texts and Markdown"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"
 homepage="https://github.com/quompacc/niwoe-shell"
@@ -32,4 +36,5 @@ do_install() {
 	vlicense LICENSE
 	vbin target/${RUST_TARGET}/release/niwoe-preview
 	vinstall system/preview/org.niwoe.Preview.desktop 644 usr/share/applications
+	vinstall system/preview/org.niwoe.Viewer.desktop 644 usr/share/applications
 }

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::io::{BufRead, Read};
 use std::path::Path;
 
-use crate::sandbox::{boxed, run, FILE};
+use crate::sandbox::{boxed, run, FILE, MEMORY};
 use crate::solid::{Point, Shell, Trouble, MOST_FACES};
 
 const SECONDS: u64 = 60;
@@ -64,7 +64,7 @@ pub struct Package {
 
 pub fn read(path: &Path) -> Result<Shell, Trouble> {
     let models = list(path)?;
-    let mut command = boxed(path, "7z", SECONDS).ok_or(Trouble::Tool)?;
+    let mut command = boxed(path, "7z", SECONDS, MEMORY).ok_or(Trouble::Tool)?;
     command.args(["x", "-tzip", "-so", "-bd", "-p", "-r", "-i!*.model", FILE]);
     let (_running, mut out) = run(command).ok_or(Trouble::Tool)?;
     let mut package = Package::default();
@@ -76,7 +76,7 @@ pub fn read(path: &Path) -> Result<Shell, Trouble> {
 
 /// Names and sizes of the models, in the order they are unpacked.
 fn list(path: &Path) -> Result<Vec<(String, u64)>, Trouble> {
-    let mut command = boxed(path, "7z", SECONDS).ok_or(Trouble::Tool)?;
+    let mut command = boxed(path, "7z", SECONDS, MEMORY).ok_or(Trouble::Tool)?;
     command.args(["l", "-tzip", "-slt", "-ba", "-p", "-r", "-i!*.model", FILE]);
     let (_running, out) = run(command).ok_or(Trouble::Tool)?;
     let mut said = String::new();

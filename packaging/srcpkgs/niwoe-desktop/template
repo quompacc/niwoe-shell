@@ -18,7 +18,6 @@ depends="
  niwoe-boot-${version}_${revision}
  niwoe-pkgd-${version}_${revision}
  niwoe-portal-${version}_${revision}
- niwoe-viewer-${version}_${revision}
  niwoe-preview-${version}_${revision}
  niwoe-player-${version}_${revision}
  niwoe-music-${version}_${revision}

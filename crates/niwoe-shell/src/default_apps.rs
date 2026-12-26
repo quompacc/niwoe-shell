@@ -283,7 +283,7 @@ impl DefaultAppCategory {
                 "xed.desktop",
             ],
             Self::ImageViewer => &[
-                "org.niwoe.Viewer.desktop",
+                "org.niwoe.Preview.desktop",
                 "org.gnome.Loupe.desktop",
                 "org.gnome.eog.desktop",
                 "org.kde.gwenview.desktop",

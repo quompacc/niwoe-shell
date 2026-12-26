@@ -1,15 +1,15 @@
-//! Formats the viewer has no decoder for: ffmpeg (GIF, BMP, TIFF, JPEG XL)
-//! and heif-dec (HEIC of phones, AVIF) read them as processes of their own.
-//! A broken file can bring down only that process; it gets a fixed format,
-//! no network protocol, and limits on time and memory.
+//! Formats the preview has no decoder for: ffmpeg (GIF, BMP, TIFF, JPEG XL)
+//! and heif-dec (HEIC of phones, AVIF) read them, each in a sandbox
+//! (`sandbox.rs`) that holds nothing but this file, with a fixed format and
+//! limits on time and memory.
 
-use std::io::{BufRead, BufReader, Read};
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::io::{BufRead, Read};
+use std::path::Path;
 use std::sync::Arc;
 
-use crate::decode::{raster, Frame, Picture, MAX_PIXELS};
-use crate::raster::Raster;
+use crate::picture::decode::{raster, Frame, Picture, MAX_BYTES, MAX_PIXELS};
+use crate::picture::raster::Raster;
+use crate::sandbox::{boxed, run, FILE};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
@@ -39,40 +39,21 @@ pub fn load(path: &Path, tool: Tool) -> Option<Picture> {
     }
 }
 
-/// `program` with nothing of ours open and within its limits.
-fn command(program: &str) -> Command {
-    let mut command = Command::new(program);
-    command.stdin(Stdio::null()).stderr(Stdio::null());
-    niwoe_sys::limits::within(&mut command, CPU_SECONDS, MEMORY);
-    command
-}
-
 fn ffmpeg(path: &Path, format: &str, moving: bool) -> Option<Picture> {
-    let mut input = std::ffi::OsString::from("file:");
-    input.push(std::path::absolute(path).ok()?);
-    let mut command = command("ffmpeg");
+    let mut command = boxed(path, "ffmpeg", CPU_SECONDS, MEMORY)?;
     command
         .args(["-nostdin", "-v", "error", "-threads", "2"])
         .args(["-protocol_whitelist", "file,pipe", "-f", format, "-i"])
-        .arg(input);
+        .arg(format!("file:{FILE}"));
     if moving {
         command.args(["-vf", &format!("fps={RATE}"), "-t", MAX_SECONDS]);
     } else {
         command.args(["-frames:v", "1"]);
     }
-    command
-        .args(["-pix_fmt", "rgba", "-c:v", "pam", "-f", "image2pipe", "-"])
-        .stdout(Stdio::piped());
-    let mut child = command
-        .spawn()
-        .inspect_err(|e| tracing::warn!("ffmpeg: {e}"))
-        .ok()?;
-    let mut out = BufReader::with_capacity(1 << 20, child.stdout.take()?);
-    let picture = frames(&mut out);
-    // Stops one that has more to say than is wanted.
-    let _ = child.kill();
-    let _ = child.wait();
-    picture
+    command.args(["-pix_fmt", "rgba", "-c:v", "pam", "-f", "image2pipe", "-"]);
+    // Stops with `running` when it has more to say than is wanted.
+    let (_running, mut out) = run(command)?;
+    frames(&mut out)
 }
 
 /// PAM pictures one after the other. Equal neighbours become one that
@@ -135,27 +116,18 @@ fn pam(out: &mut impl BufRead) -> Option<((u32, u32), Raster)> {
     Some(((w, h), Raster::from_rgba(w, h, data)?))
 }
 
-/// heif-dec writes only to a file named by its format: a private one in
-/// the session's memory-backed folder, gone when read.
+/// heif-dec writes only to a file named by its format: one in the
+/// sandbox's own memory, handed out from there.
 fn heif(path: &Path) -> Option<Picture> {
-    let dir = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .filter(|dir| dir.is_absolute())?;
-    let target = dir.join(format!("niwoe-viewer-{}.png", std::process::id()));
-    let status = command("heif-dec")
-        .arg("--quiet")
-        .arg("--")
-        .arg(std::path::absolute(path).ok()?)
-        .arg(&target)
-        .stdout(Stdio::null())
-        .status()
-        .inspect_err(|e| tracing::warn!("heif-dec: {e}"));
-    let picture = status
-        .is_ok_and(|s| s.success())
-        .then(|| raster(&target, image::ImageFormat::Png))
-        .flatten();
-    let _ = std::fs::remove_file(target);
-    picture
+    let mut command = boxed(path, "sh", CPU_SECONDS, MEMORY)?;
+    command
+        .arg("-c")
+        .arg(r#"heif-dec --quiet -- "$0" /tmp/out.png >/dev/null && exec cat /tmp/out.png"#)
+        .arg(FILE);
+    let (_running, out) = run(command)?;
+    let mut png = Vec::new();
+    out.take(MAX_BYTES).read_to_end(&mut png).ok()?;
+    raster(std::io::Cursor::new(png), image::ImageFormat::Png)
 }
 
 #[cfg(test)]
@@ -183,14 +155,19 @@ mod tests {
     /// Only where ffmpeg is installed (the package depends on it).
     #[test]
     fn ffmpeg_reads_what_it_should_and_nothing_else() {
-        let name = format!("niwoe-viewer-{}.bmp", std::process::id());
+        let name = format!("niwoe-picture-{}.bmp", std::process::id());
         let path = std::env::temp_dir().join(name);
-        let made = Command::new("ffmpeg")
+        let made = std::process::Command::new("ffmpeg")
             .args(["-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i"])
             .args(["color=red:s=6x4", "-frames:v", "1"])
             .arg(&path)
             .status();
         if !made.is_ok_and(|s| s.success()) {
+            return;
+        }
+        // A machine that only builds may forbid sandboxes.
+        let sandbox = boxed(&path, "true", 5, MEMORY).unwrap().status();
+        if !sandbox.is_ok_and(|s| s.success()) {
             return;
         }
         let p = load(&path, Tool::Bmp).unwrap();

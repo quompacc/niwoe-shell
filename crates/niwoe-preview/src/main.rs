@@ -1,6 +1,8 @@
-//! niwoe-preview – "Vorschau": shows PDF files and 3D bodies, shows and
-//! edits texts, source code and Markdown: `niwoe-preview [file]`. One process per window, as the user,
-//! without any privilege. Docs: `docs/vorschau.md`.
+//! niwoe-preview – "Vorschau": shows pictures, PDF files and 3D bodies, shows
+//! and edits texts, source code and Markdown: `niwoe-preview [file]`. With
+//! `--pictures` and no file it shows the newest of the user's pictures. One
+//! process per window, as the user, without any privilege. Docs:
+//! `docs/vorschau.md`, for pictures `docs/bildvorschau.md`.
 
 mod app;
 mod bar;
@@ -17,6 +19,7 @@ mod marks;
 mod model;
 mod page;
 mod pdf;
+mod picture;
 mod point;
 #[cfg(test)]
 mod preview_tests;
@@ -45,17 +48,27 @@ fn main() {
     niwoe_sys::panic_log::install("niwoe-preview", "preview-panic.log");
     let here = std::env::current_dir().unwrap_or_else(|_| "/".into());
     let mut args = std::env::args_os().skip(1).peekable();
+    let newest = args.next_if(|a| a == "--pictures").is_some();
     args.next_if(|a| a == "--");
-    let mut files = args.map(|a| start(&a, &here));
-    let first = files.next();
-    // One window for each file.
+    let all: Vec<PathBuf> = args.map(|a| start(&a, &here)).collect();
+    let (mut pictures, files): (Vec<_>, Vec<_>) = all.into_iter().partition(|p| picture::is(p));
+    if newest && pictures.is_empty() && files.is_empty() {
+        pictures.push(picture::newest());
+    }
+    // One window for all pictures, one for each other file.
+    let mut files = files.into_iter();
+    let first = pictures.is_empty().then(|| files.next()).flatten();
     for path in files.take(11) {
         let own = std::env::current_exe().unwrap_or_else(|_| "niwoe-preview".into());
         if let Err(e) = std::process::Command::new(own).arg("--").arg(path).spawn() {
             tracing::warn!("another window: {e}");
         }
     }
-    if let Err(e) = ui::run(first) {
+    let ran = match pictures.is_empty() {
+        true => ui::run(first),
+        false => picture::run(pictures),
+    };
+    if let Err(e) = ran {
         tracing::error!("{e}");
         eprintln!("niwoe-preview: {e}");
         std::process::exit(1);

@@ -302,10 +302,12 @@ pub(crate) fn window_app<'a>(
     app_id: &str,
     apps: &'a [crate::launcher::DesktopApp],
 ) -> Option<&'a crate::launcher::DesktopApp> {
-    let id = app_id.trim();
-    if id.is_empty() {
-        return None;
-    }
+    let id = match app_id.trim() {
+        "" => return None,
+        // Its windows for pictures go by a name of their own, for a rule.
+        "org.niwoe.Viewer" => "org.niwoe.Preview",
+        id => id,
+    };
     let stem = |a: &'a crate::launcher::DesktopApp| a.desktop_id.trim_end_matches(".desktop");
     let class = |a: &crate::launcher::DesktopApp| {
         a.startup_wm_class

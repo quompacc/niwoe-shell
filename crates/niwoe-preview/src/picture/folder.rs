@@ -2,45 +2,20 @@
 //! on the command line when they are more than one.
 
 use std::cmp::Ordering;
-use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 
-/// Formats the viewer opens, by the ending of the name.
+/// Formats the preview shows, by the ending of the name.
 const ENDINGS: [&str; 15] = [
     "png", "apng", "jpg", "jpeg", "jpe", "jfif", "webp", "svg", "gif", "bmp", "tif", "tiff",
     "heic", "heif", "avif",
 ];
 const ENDING_JXL: &str = "jxl";
 
-fn is_picture(path: &Path) -> bool {
+pub fn is_picture(path: &Path) -> bool {
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
         let e = e.to_ascii_lowercase();
         e == ENDING_JXL || ENDINGS.contains(&e.as_str())
     })
-}
-
-/// A path or `file://` address from the command line.
-pub fn argument(arg: std::ffi::OsString) -> PathBuf {
-    let bytes = arg.into_vec();
-    let Some(rest) = bytes.strip_prefix(b"file://") else {
-        return PathBuf::from(std::ffi::OsString::from_vec(bytes));
-    };
-    let mut out = Vec::with_capacity(rest.len());
-    let mut i = 0;
-    while i < rest.len() {
-        let hex = |b: Option<&u8>| b.and_then(|b| char::from(*b).to_digit(16));
-        match (rest[i], hex(rest.get(i + 1)), hex(rest.get(i + 2))) {
-            (b'%', Some(a), Some(b)) => {
-                out.push((a * 16 + b) as u8);
-                i += 3;
-            }
-            (byte, ..) => {
-                out.push(byte);
-                i += 1;
-            }
-        }
-    }
-    PathBuf::from(std::ffi::OsString::from_vec(out))
 }
 
 /// The pictures to step through from `path`, and which one is first: the
@@ -197,17 +172,8 @@ mod tests {
     }
 
     #[test]
-    fn addresses_and_paths_name_the_same_file() {
-        assert_eq!(
-            argument("file:///home/a/Gr%C3%BCn%20100%.png".into()),
-            PathBuf::from("/home/a/Grün 100%.png")
-        );
-        assert_eq!(argument("a b%20.png".into()), PathBuf::from("a b%20.png"));
-    }
-
-    #[test]
     fn the_folder_lists_pictures_and_the_named_file() {
-        let dir = std::env::temp_dir().join(format!("niwoe-viewer-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("niwoe-picture-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("ordner.png")).unwrap();
         for file in ["b.JPG", "a.png", ".c.png", "text.txt", "ohne"] {
             std::fs::write(dir.join(file), "").unwrap();
