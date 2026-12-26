@@ -6,8 +6,9 @@
 
 use niwoe_i18n::t;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
-use super::uri;
+use super::{patient, uri};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -76,17 +77,19 @@ pub fn read(home: &Path, config: &Path, user: &str, mountinfo: &str) -> Vec<Plac
     ] {
         let path = user_dir(&dirs, key, home).unwrap_or_else(|| {
             let [german, english] = fallback.map(|name| home.join(name));
-            if german.is_dir() {
+            if there(&german) {
                 german
             } else {
                 english
             }
         });
         // A user dir set to home itself means "none" (xdg-user-dirs).
-        if path == home || !path.is_dir() {
+        if path == home || !there(&path) {
             continue;
         }
-        if matches!(kind, Kind::Music | Kind::Videos) && !has_content(&path) {
+        if matches!(kind, Kind::Music | Kind::Videos)
+            && patient::ask(&path, has_content) == Some(false)
+        {
             continue;
         }
         out.push(Place {
@@ -100,10 +103,15 @@ pub fn read(home: &Path, config: &Path, user: &str, mountinfo: &str) -> Vec<Plac
     out.extend(
         bookmarks_of(&bookmarks)
             .into_iter()
-            .filter(|p| p.path.is_dir()),
+            .filter(|p| there(&p.path)),
     );
     out.extend(devices(mountinfo, user));
     out
+}
+
+/// A folder on a server that does not answer now is still a place.
+fn there(path: &Path) -> bool {
+    patient::is_dir(path) != Some(false)
 }
 
 /// `XDG_<NAME>_DIR="$HOME/Dokumente"` from the text of `user-dirs.dirs`.
@@ -184,14 +192,31 @@ pub fn toggle_bookmark(text: &str, path: &Path) -> (String, bool) {
 /// Add or take out the bookmark for `path` in `config`/gtk-3.0/bookmarks,
 /// written to a new file and renamed over the old one.
 pub fn store_bookmark(config: &Path, path: &Path) -> std::io::Result<bool> {
-    let file = config.join("gtk-3.0/bookmarks");
-    let text = std::fs::read_to_string(&file).unwrap_or_default();
-    let (text, added) = toggle_bookmark(&text, path);
-    std::fs::create_dir_all(config.join("gtk-3.0"))?;
-    let tmp = config.join("gtk-3.0/bookmarks.niwoe-neu");
+    change_bookmarks(config, |text| toggle_bookmark(text, path))
+}
+
+/// Write the bookmarks as `change` makes them of the old ones; one after
+/// the other, so none is lost.
+pub fn change_bookmarks<T>(
+    config: &Path,
+    change: impl FnOnce(&str) -> (String, T),
+) -> std::io::Result<T> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+    let dir = config.join("gtk-3.0");
+    let file = dir.join("bookmarks");
+    let old = match std::fs::read_to_string(&file) {
+        Ok(old) => old,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        // Not to be written over.
+        Err(e) => return Err(e),
+    };
+    let (text, said) = change(&old);
+    std::fs::create_dir_all(&dir)?;
+    let tmp = dir.join("bookmarks.niwoe-neu");
     std::fs::write(&tmp, text)?;
     std::fs::rename(&tmp, &file)?;
-    Ok(added)
+    Ok(said)
 }
 
 /// Mounted drives under `/run/media/<user>/` from `/proc/self/mountinfo`.
@@ -199,36 +224,24 @@ pub fn devices(mountinfo: &str, user: &str) -> Vec<Place> {
     let base = format!("/run/media/{user}/");
     mountinfo
         .lines()
-        .filter_map(|line| unescape(line.split(' ').nth(4)?))
+        .filter_map(|line| {
+            let point = niwoe_sys::mounts::unescape(line.split(' ').nth(4)?);
+            point.into_os_string().into_string().ok()
+        })
         .filter(|point| point.starts_with(&base) && point.len() > base.len())
         .map(|point| {
             let path = PathBuf::from(&point);
             Place {
                 kind: Kind::Device,
                 label: point[base.len()..].to_owned(),
-                note: capacity(&path).map(super::format::size).unwrap_or_default(),
+                note: patient::ask(&path, capacity)
+                    .flatten()
+                    .map(super::format::size)
+                    .unwrap_or_default(),
                 path,
             }
         })
         .collect()
-}
-
-/// mountinfo writes space, tab, newline and backslash as `\ooo`.
-pub(super) fn unescape(field: &str) -> Option<String> {
-    let bytes = field.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'\\' && i + 4 <= bytes.len() {
-            let code = std::str::from_utf8(bytes.get(i + 1..i + 4)?).ok()?;
-            out.push(u8::from_str_radix(code, 8).ok()?);
-            i += 4;
-        } else {
-            out.push(bytes[i]);
-            i += 1;
-        }
-    }
-    String::from_utf8(out).ok()
 }
 
 /// A file system's size in bytes.

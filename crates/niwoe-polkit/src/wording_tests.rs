@@ -115,6 +115,7 @@ fn the_messages_are_the_policy_files() {
     for (start, end) in ROLLBACK_MESSAGES {
         assert!(policy.contains(&format!("{start}$(time){end}</message>")));
     }
+    assert!(policy.contains(&format!("<action id=\"{CANCEL}\">")));
     let clock = include_str!("../../../system/clock/org.niwoe.clock.policy");
     assert!(clock.contains(CLOCK));
     let account = include_str!("../../../system/account/org.niwoe.account.policy");

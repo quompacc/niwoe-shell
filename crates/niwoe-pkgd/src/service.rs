@@ -28,6 +28,8 @@ pub const PATH: &str = "/org/niwoe/Packages1";
 
 pub const ACTION_REFRESH: &str = "org.niwoe.packages.refresh";
 pub const ACTION_UPDATE: &str = "org.niwoe.packages.update";
+/// Stopping what another program started.
+pub const ACTION_CANCEL: &str = "org.niwoe.packages.cancel";
 pub const ACTION_INSTALL: &str = "org.niwoe.packages.install";
 pub const ACTION_REMOVE: &str = "org.niwoe.packages.remove";
 pub const ACTION_ROLLBACK: &str = "org.niwoe.packages.rollback";
@@ -442,6 +444,13 @@ impl Service {
             return Ok(false);
         };
         if owner != sender {
+            // The dialog has to say what is confirmed: stopping, not that
+            // which runs. Looking for updates needs no password, nor does
+            // stopping that.
+            let action = match action {
+                ACTION_REFRESH => ACTION_REFRESH,
+                _ => ACTION_CANCEL,
+            };
             authorize(conn, &header, action, &HashMap::new()).await?;
         }
         // Only the operation that was asked about (and authorized for); a

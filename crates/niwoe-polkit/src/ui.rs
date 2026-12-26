@@ -76,6 +76,15 @@ pub fn title_line(title: &str) -> String {
     niwoe_ui::truncate_to_fit(title, room as i32, d.title_size)
 }
 
+/// The title and the lines below it. A title that does not fit stands
+/// there in full once more.
+pub fn heading(title: &str, paragraphs: &[String]) -> (String, Vec<String>) {
+    let line = title_line(title);
+    let whole = (line != title).then(|| title.to_owned());
+    let all: Vec<&String> = whole.iter().chain(paragraphs).collect();
+    (line, message_lines(&all))
+}
+
 fn message_height(lines: usize) -> f32 {
     let d = AuthDialog::DEFAULT;
     if lines == 0 {
@@ -224,32 +233,48 @@ pub fn measure_text(size: f32, text: &str) -> TextMetrics {
 }
 
 fn wrap_text(size: f32, text: &str, max_w: f32, max_lines: usize) -> Vec<String> {
+    let fits = |line: &str| measure_text(size, line).total_advance <= max_w;
     let mut lines: Vec<String> = Vec::new();
     let mut current = String::new();
     for word in text.split_whitespace() {
-        let candidate = if current.is_empty() {
-            word.to_string()
-        } else {
-            format!("{} {}", current, word)
+        let longer = match current.is_empty() {
+            true => word.to_owned(),
+            false => format!("{current} {word}"),
         };
-        if measure_text(size, &candidate).total_advance > max_w && !current.is_empty() {
-            lines.push(current.clone());
-            if lines.len() == max_lines {
-                let mut last = lines.pop().unwrap();
-                last.push_str(" …");
-                lines.push(last);
-                return lines;
+        if fits(&longer) {
+            current = longer;
+            continue;
+        }
+        if !current.is_empty() {
+            lines.push(std::mem::take(&mut current));
+        }
+        // A word wider than the card is broken: nothing of what is
+        // confirmed may lie outside of it.
+        for c in word.chars() {
+            current.push(c);
+            if current.chars().nth(1).is_some() && !fits(&current) {
+                current.pop();
+                lines.push(std::mem::replace(&mut current, c.into()));
             }
-            current = word.to_string();
-        } else {
-            current = candidate;
+            if lines.len() > max_lines {
+                break;
+            }
+        }
+        if lines.len() > max_lines {
+            break;
         }
     }
-    if !current.is_empty() {
-        lines.push(current);
-    }
-    if lines.is_empty() {
-        lines.push(String::new());
+    lines.push(current);
+    if lines.len() > max_lines {
+        lines.truncate(max_lines);
+        if let Some(last) = lines.last_mut() {
+            last.push_str(" …");
+            while !fits(last) && last.chars().nth(2).is_some() {
+                last.truncate(last.len() - " …".len());
+                last.pop();
+                last.push_str(" …");
+            }
+        }
     }
     lines
 }

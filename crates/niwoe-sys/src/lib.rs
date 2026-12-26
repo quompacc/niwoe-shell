@@ -10,11 +10,14 @@ pub mod copy;
 pub mod heap;
 #[cfg(feature = "wayland")]
 pub mod hidpi;
+pub mod inotify;
 pub mod limits;
 pub mod local_time;
+pub mod mounts;
 pub mod panic_log;
 pub mod password;
 pub mod pipe;
+pub mod regular;
 pub mod rename;
 pub mod shm;
 pub mod single_instance;

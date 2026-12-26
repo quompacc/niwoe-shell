@@ -38,6 +38,7 @@ impl Out<'_> {
                 entries,
                 last,
                 error: None,
+                seen: None,
             })
             .is_ok()
     }

@@ -85,10 +85,16 @@ impl BackupPage<'_> {
             let quiet = !settings.on || settings.every == Every::Never;
             let title = if quiet {
                 t!("Backed up; the next one only by hand")
+            } else if record.unread > 0 {
+                t!("Backed up, except for some files")
             } else {
                 t!("Everything is backed up")
             };
-            (Symbol::CheckCircle, self.pal.success, title, note)
+            if record.unread > 0 {
+                (Symbol::Warning, self.pal.warning, title, note)
+            } else {
+                (Symbol::CheckCircle, self.pal.success, title, note)
+            }
         };
         let button = backup_button("backup-now", t!("Back up now"), failure.is_some());
         self.card("", [self.row(symbol, color, (title, &note), button)])

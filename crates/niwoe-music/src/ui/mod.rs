@@ -161,6 +161,7 @@ impl Ui {
     }
 
     fn draw(&mut self) {
+        self.covers.begin();
         self.window.draw(&self.wl, &self.app, &mut self.covers);
         self.wl.flush();
         self.count_seconds();

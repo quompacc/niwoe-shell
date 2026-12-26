@@ -2,13 +2,6 @@
 //! (tray `IconName` / `IconThemePath`): no path escapes, no devices or FIFOs,
 //! bounded file size and bounded decoded dimensions.
 
-use std::{
-    fs::{File, OpenOptions},
-    io::Read,
-    os::unix::fs::OpenOptionsExt,
-    path::Path,
-};
-
 /// Largest icon file (PNG or SVG) we read from disk.
 pub(crate) const MAX_ICON_FILE_BYTES: u64 = 2 * 1024 * 1024;
 /// Largest decoded PNG edge in pixels.
@@ -20,36 +13,12 @@ pub(crate) fn is_safe_icon_name(name: &str) -> bool {
     !name.is_empty() && !name.contains('\0') && !name.split('/').any(|component| component == "..")
 }
 
-/// Reads a regular file of at most `max_bytes`. The file is opened
-/// non-blocking (so a FIFO cannot stall the event loop), the type is checked
-/// on the opened handle (so there is no check/use race), and the read itself
-/// is bounded. Returns `None` for anything else.
-pub(crate) fn read_regular_file_bounded(path: &Path, max_bytes: u64) -> Option<Vec<u8>> {
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC)
-        .open(path)
-        .ok()?;
-    read_bounded(file, max_bytes)
-}
-
-fn read_bounded(file: File, max_bytes: u64) -> Option<Vec<u8>> {
-    let meta = file.metadata().ok()?;
-    if !meta.file_type().is_file() || meta.len() > max_bytes {
-        return None;
-    }
-    let mut data = Vec::with_capacity(meta.len() as usize);
-    file.take(max_bytes + 1).read_to_end(&mut data).ok()?;
-    if data.len() as u64 > max_bytes {
-        return None;
-    }
-    Some(data)
-}
+pub(crate) use niwoe_sys::regular::read as read_regular_file_bounded;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, os::unix::fs::symlink};
+    use std::{fs, os::unix::fs::symlink, path::Path};
 
     fn temp_dir(tag: &str) -> std::path::PathBuf {
         let dir =

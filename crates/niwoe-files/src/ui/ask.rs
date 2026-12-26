@@ -4,6 +4,7 @@ use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
+use std::time::Instant;
 
 use niwoe_folder::{disk, format, name, search};
 use niwoe_i18n::t;
@@ -73,6 +74,7 @@ impl App {
         let (w, h) = (self.layout.width, self.layout.height);
         if let Some((card, _)) = self.work.cards.front_mut() {
             card.arrange(w, h);
+            card.since.get_or_insert_with(Instant::now);
         }
     }
 
@@ -126,7 +128,9 @@ impl App {
     pub fn ask_no_trash(&mut self, paths: Vec<PathBuf>) {
         let title = t!("Delete {what} permanently?", what = called(&paths));
         let text = t!("There is no trash on this drive.").to_owned();
-        let card = Card::new(title, text, t!("Delete"));
+        let mut card = Card::new(title, text, t!("Delete"));
+        card.sudden = true;
+        card.enter = Button::Cancel;
         self.show_card(card, Asking::Delete(paths));
     }
 
@@ -182,6 +186,11 @@ impl App {
         if q.clash == Clash::Mixed {
             card.buttons.pop();
         }
+        card.sudden = true;
+        if !folder {
+            // Nothing is lost by it.
+            card.enter = Button::KeepBoth;
+        }
         self.show_card(card, Asking::Clash(q));
     }
 
@@ -206,6 +215,7 @@ impl App {
         let title = t!("“{name}” is locked", name = name);
         let mut card = Card::new(title, String::new(), t!("Extract"));
         card.inputs = vec![Input::secret(t!("Password"))];
+        card.sudden = true;
         if wrong {
             card.problem = t!("Wrong password").into();
         }
@@ -226,7 +236,9 @@ impl App {
             1 => t!("That did not work").to_owned(),
             n => t!("That did not work for {count} items", count = n),
         };
-        self.show_card(Card::told(title, text.join("\n")), Asking::Told);
+        let mut card = Card::told(title, text.join("\n"));
+        card.sudden = true;
+        self.show_card(card, Asking::Told);
     }
 
     pub fn show_properties(&mut self, paths: Vec<PathBuf>) -> Action {
@@ -265,8 +277,9 @@ impl App {
                 }
             }
         }
+        let seen = card.seen();
         self.show_card(card, Asking::Properties(paths.clone()));
-        Action::Do(Errand::Measure(paths))
+        Action::Do(Errand::Measure(paths, seen))
     }
 
     /// The sizes asked for by the properties are added up.
@@ -438,6 +451,9 @@ impl App {
         let Some(card) = self.card() else {
             return Action::None;
         };
+        if !card.ready() {
+            return Action::None;
+        }
         let count = card.inputs.len();
         match key {
             Key::Escape => {
@@ -446,8 +462,8 @@ impl App {
                 return self.answer(cancel);
             }
             Key::Enter => {
-                let last = card.buttons.last().map_or(Button::Go, |b| b.0);
-                return self.answer(last);
+                let enter = card.enter;
+                return self.answer(enter);
             }
             Key::Tab if count > 0 => {
                 let step = if mods.shift { count - 1 } else { 1 };

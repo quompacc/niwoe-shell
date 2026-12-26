@@ -215,7 +215,7 @@ impl App {
 
     pub fn ask_near(&mut self, name: &str, ask: Ask) {
         let title = t!("Log in to “{name}”", name = name);
-        let (card, answer) = match ask {
+        let (mut card, answer) = match ask {
             Ask::Login {
                 user,
                 wrong,
@@ -257,6 +257,7 @@ impl App {
                 (card, Answer::Unlock(reply))
             }
         };
+        card.sudden = true;
         self.show_card(card, Asking::Near(answer));
     }
 }
@@ -314,9 +315,21 @@ async fn unless<T>(
     }
 }
 
+/// `work` that waits for a server and cannot be stopped: nobody has to
+/// wait for it with it.
+async fn aside<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
+    let (say, said) = oneshot::channel();
+    in_thread("aside", move || drop(say.send(work())));
+    said.await.map_err(|e| e.to_string())
+}
+
 async fn open(address: &Address, ask: Asker) -> Result<PathBuf, String> {
     match address {
-        Address::Fstab(folder) => gvfs::fstab("mount", folder).map(|()| folder.clone()),
+        Address::Fstab(folder) => {
+            let own = folder.clone();
+            aside(move || gvfs::fstab("mount", &own)).await??;
+            Ok(folder.clone())
+        }
         Address::Disk(node) => match disks::open(node, &ask).await {
             Ok(folder) => folder.ok_or_else(String::new),
             Err(e) => Err(gvfs::said(&e)),
@@ -330,8 +343,7 @@ async fn open(address: &Address, ask: Asker) -> Result<PathBuf, String> {
 
 async fn shares_of(server: Server, ask: Asker) -> Result<Vec<Entry>, String> {
     gvfs::connect(&Address::Server(server.clone()), ask).await?;
-    let list = tokio::task::spawn_blocking(move || gvfs::shares(&server)).await;
-    let shares = list.map_err(|e| e.to_string())??;
+    let shares = aside(move || gvfs::shares(&server)).await??;
     let entries = shares.iter().map(|address| {
         let name = match address {
             Address::Server(s) => s.share.as_str(),
@@ -400,6 +412,7 @@ impl Ui {
             entries,
             last: true,
             error: error.map(Failure::Other),
+            seen: None,
         });
     }
 
@@ -437,7 +450,9 @@ impl Ui {
             Err(why) if why.is_empty() => {}
             Err(why) => {
                 let title = t!("No connection to “{name}”", name = name);
-                self.app.show_card(Card::told(title, why), Asking::Told);
+                let mut card = Card::told(title, why);
+                card.sudden = true;
+                self.app.show_card(card, Asking::Told);
             }
         }
     }

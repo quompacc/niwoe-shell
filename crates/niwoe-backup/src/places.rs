@@ -1,8 +1,9 @@
 //! Where a backup can go: drives and shares the user has open, or any
 //! folder. And how one that is away is opened again.
 
+use niwoe_sys::mounts;
 use std::ffi::CString;
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -38,32 +39,6 @@ pub fn free(path: &Path) -> Option<u64> {
     }
 }
 
-/// `text` as /proc/self/mounts writes it, with its octal escapes undone.
-fn unescape(text: &str) -> PathBuf {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let code = text
-            .get(i + 1..i + 4)
-            .filter(|_| bytes[i] == b'\\')
-            .and_then(|digits| u8::from_str_radix(digits, 8).ok());
-        out.push(code.unwrap_or(bytes[i]));
-        i += if code.is_some() { 4 } else { 1 };
-    }
-    PathBuf::from(std::ffi::OsString::from_vec(out))
-}
-
-const NETWORK: [&str; 7] = [
-    "cifs",
-    "smb3",
-    "nfs",
-    "nfs4",
-    "sshfs",
-    "fuse.sshfs",
-    "davfs",
-];
-
 /// Removable drives and network folders from the mount table.
 fn mounted(table: &str) -> Vec<(Kind, PathBuf)> {
     table
@@ -72,9 +47,9 @@ fn mounted(table: &str) -> Vec<(Kind, PathBuf)> {
             let mut words = line.split(' ');
             let (path, kind) = (words.nth(1)?, words.next()?);
             let options = words.next()?;
-            let path = unescape(path);
+            let path = mounts::unescape(path);
             let writable = options.split(',').any(|o| o == "rw");
-            let kind = if NETWORK.contains(&kind) {
+            let kind = if mounts::is_network(kind) {
                 Kind::Share
             } else if path.starts_with("/run/media") || path.starts_with("/media") {
                 Kind::Drive
@@ -234,7 +209,7 @@ fn mount_of(table: &str, device: &Path) -> Option<PathBuf> {
     table.lines().find_map(|line| {
         let (from, rest) = line.split_once(' ')?;
         let to = rest.split(' ').next()?;
-        (unescape(from) == device).then(|| unescape(to))
+        (mounts::unescape(from) == device).then(|| mounts::unescape(to))
     })
 }
 

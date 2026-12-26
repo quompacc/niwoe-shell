@@ -2,6 +2,7 @@
 //! the patterns it gives them. Nothing is computed here.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use super::xml::{nodes, Node, Tag};
 use super::{format, relations, Parts, MOST_CELLS};
@@ -57,7 +58,7 @@ pub fn read(parts: &Parts) -> Option<Book> {
 }
 
 /// The texts cells name by number.
-fn shared(xml: &str) -> Vec<Box<str>> {
+fn shared(xml: &str) -> Vec<Arc<str>> {
     let mut out = Vec::new();
     let mut text = String::new();
     let mut all = nodes(xml);
@@ -133,7 +134,7 @@ fn place(name: &str) -> Option<(u32, u32)> {
     there.then(|| (column - 1, row - 1))
 }
 
-fn sheet(xml: &str, texts: &[Box<str>], looks: &[Look], late: bool, left: &mut usize) -> Sheet {
+fn sheet(xml: &str, texts: &[Arc<str>], looks: &[Look], late: bool, left: &mut usize) -> Sheet {
     let mut out = Sheet::default();
     let mut row = Row::default();
     // Rows and cells may leave out where they are: then they follow on.
@@ -182,7 +183,7 @@ fn sheet(xml: &str, texts: &[Box<str>], looks: &[Look], late: bool, left: &mut u
                 let made = shown(&kind, &value, look, texts, late);
                 let (text, right) = match made {
                     // Never computed by the program that wrote it.
-                    None if !formula.is_empty() => (format!("={formula}"), false),
+                    None if !formula.is_empty() => (format!("={formula}").into(), false),
                     None => continue,
                     Some(made) => made,
                 };
@@ -192,7 +193,7 @@ fn sheet(xml: &str, texts: &[Box<str>], looks: &[Look], late: bool, left: &mut u
                 *left -= 1;
                 row.cells.push(Cell {
                     column,
-                    text: text.into(),
+                    text,
                     right,
                     strong: look.is_some_and(|l| l.strong),
                 });
@@ -234,26 +235,26 @@ fn shown(
     kind: &str,
     value: &str,
     look: Option<&Look>,
-    texts: &[Box<str>],
+    texts: &[Arc<str>],
     late: bool,
-) -> Option<(String, bool)> {
+) -> Option<(Arc<str>, bool)> {
     if value.is_empty() {
         return None;
     }
     Some(match kind {
         "s" => {
             let text = texts.get(value.trim().parse::<usize>().ok()?)?;
-            (text.to_string(), false)
+            (Arc::clone(text), false)
         }
-        "str" | "inlineStr" | "e" => (value.to_owned(), false),
+        "str" | "inlineStr" | "e" => (value.into(), false),
         "b" => (super::truth(value.trim() == "1").into(), false),
-        "d" => (value.replace('T', " "), true),
+        "d" => (value.replace('T', " ").into(), true),
         _ => match value.trim().parse::<f64>() {
             Ok(number) => {
                 let code = look.map_or("", |l| l.code.as_str());
-                (format::shown(number, code, late), true)
+                (format::shown(number, code, late).into(), true)
             }
-            Err(_) => (value.to_owned(), false),
+            Err(_) => (value.into(), false),
         },
     })
 }

@@ -5,7 +5,7 @@
 use std::ffi::CString;
 use std::fs::File;
 use std::io::{self, Read, Write};
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsRawFd, IntoRawFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
@@ -98,6 +98,18 @@ pub fn times(to: &Path, meta: &std::fs::Metadata) {
 
 /// Copy the user's own attributes (tags, where a download came from).
 pub fn attributes(from: &File, to: &File) {
+    these(from, to, |name| name.starts_with(b"user."));
+}
+
+/// Also who else may use it: for a file that takes the place of `from`.
+pub fn attributes_and_access(from: &File, to: &File) {
+    const ACCESS: &[u8] = b"system.posix_acl_access";
+    these(from, to, |name| {
+        name.starts_with(b"user.") || name == ACCESS
+    });
+}
+
+fn these(from: &File, to: &File, wanted: impl Fn(&[u8]) -> bool) {
     let mut names = vec![0u8; 64 * 1024];
     // SAFETY: the buffer is as long as it is said to be.
     let n = unsafe { libc::flistxattr(from.as_raw_fd(), names.as_mut_ptr().cast(), names.len()) };
@@ -105,7 +117,7 @@ pub fn attributes(from: &File, to: &File) {
         return;
     };
     for name in names[..n].split(|b| *b == 0) {
-        if !name.starts_with(b"user.") {
+        if !wanted(name) {
             continue;
         }
         let Ok(name) = CString::new(name) else {
@@ -134,6 +146,35 @@ pub fn attributes(from: &File, to: &File) {
             }
         }
     }
+}
+
+/// Close a file that was written, and hear whether all of it arrived: a
+/// drive in the network may keep an error until then. For one reached
+/// through a program (FUSE: gvfs) [`settle`] does nothing, so its server is
+/// waited for here.
+pub fn close(file: File) -> io::Result<()> {
+    const FUSE: i64 = 0x6573_5546;
+    // SAFETY: plain numbers, filled by the call.
+    let mut about: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: an open descriptor and a valid place for the answer.
+    let known = unsafe { libc::fstatfs(file.as_raw_fd(), &mut about) } == 0;
+    #[allow(clippy::unnecessary_cast)]
+    if known && about.f_type as i64 == FUSE {
+        match file.sync_all() {
+            // It cannot be asked for.
+            Err(e)
+                if matches!(
+                    e.raw_os_error(),
+                    Some(libc::EINVAL | libc::ENOSYS | libc::ENOTSUP)
+                ) => {}
+            done => done?,
+        }
+    }
+    // SAFETY: the descriptor is given up here and closed once.
+    if unsafe { libc::close(file.into_raw_fd()) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 /// Wait until everything written to the drive of `path` really is on it.

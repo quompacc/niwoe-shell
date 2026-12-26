@@ -47,6 +47,13 @@ pub fn write_atomic_in_place(target: &Path, bytes: &[u8], default_mode: u32) -> 
         // The creation mode is filtered by the umask; set it exactly.
         file.set_permissions(Permissions::from_mode(mode))?;
         file.write_all(bytes)?;
+        if let Ok(old) = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(target)
+        {
+            crate::copy::attributes_and_access(&old, &file);
+        }
         file.sync_all()?;
         fs::rename(&temp, target)
     })();
@@ -117,6 +124,35 @@ mod tests {
             0o600
         );
         assert_eq!(leftovers(&d.join("sub")), 0);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn keeps_the_tags_of_a_file() {
+        let d = dir("tags");
+        let path = d.join("a.txt");
+        fs::write(&path, "alt").unwrap();
+        let name = std::ffi::CString::new(path.to_str().unwrap()).unwrap();
+        let key = c"user.xdg.tags";
+        // SAFETY: C strings and a buffer of the length given.
+        let set = unsafe {
+            libc::setxattr(
+                name.as_ptr(),
+                key.as_ptr(),
+                b"wichtig".as_ptr().cast(),
+                7,
+                0,
+            )
+        };
+        // Not every file system has them.
+        if set == 0 {
+            write_atomic(&path, b"neu", MODE_SHARED).unwrap();
+            let mut got = [0u8; 16];
+            // SAFETY: as above.
+            let n =
+                unsafe { libc::getxattr(name.as_ptr(), key.as_ptr(), got.as_mut_ptr().cast(), 16) };
+            assert_eq!(&got[..n.max(0) as usize], b"wichtig");
+        }
         let _ = fs::remove_dir_all(&d);
     }
 

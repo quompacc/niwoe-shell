@@ -5,7 +5,7 @@ use super::watch;
 use super::window::Window;
 use super::Ui;
 use crate::files::browser::View;
-use crate::files::worker::{Done, Job};
+use crate::files::worker::{self, Done, Job};
 
 impl Ui {
     pub(super) fn list(&self, window: &Window, generation: u64) {
@@ -57,6 +57,7 @@ impl Ui {
                 entries,
                 last,
                 error,
+                seen,
             } => {
                 let (Some(w), Some(worker)) = (
                     self.windows.iter_mut().find(|w| w.id == window),
@@ -78,7 +79,13 @@ impl Ui {
                 w.dialog.reveal_focus();
                 if last {
                     if let Some(watch) = self.watch.as_mut() {
-                        watch.set(window, &w.dialog.browser.dir);
+                        let dir = &w.dialog.browser.dir;
+                        let new = seen.is_some() && watch.set(window, dir);
+                        // Something came while it was read.
+                        if new && worker::stamp(dir) != seen {
+                            self.changed.push(window);
+                            watch.settling |= watch::settle_later(&self.handle);
+                        }
                     }
                 }
                 w.dirty = true;

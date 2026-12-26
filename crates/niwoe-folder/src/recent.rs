@@ -22,7 +22,7 @@ pub fn load(file: &Path, app: &str) -> Option<PathBuf> {
     let dir = lines(&text)
         .find(|(id, _)| *id == app)
         .map(|(_, path)| PathBuf::from(path))?;
-    (dir.is_absolute() && dir.is_dir()).then_some(dir)
+    (dir.is_absolute() && super::patient::is_dir(&dir) == Some(true)).then_some(dir)
 }
 
 /// Remember `dir` for `app`.

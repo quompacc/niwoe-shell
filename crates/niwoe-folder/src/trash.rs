@@ -7,8 +7,8 @@ use std::io::{self, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Component, Path, PathBuf};
 
-use super::places::unescape;
 use super::{format, uri};
+use niwoe_sys::mounts::unescape;
 
 /// A thing in a trash.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,7 +42,7 @@ fn parse_mounts(text: &str) -> Vec<Mount> {
         .filter_map(|line| {
             let (left, right) = line.split_once(" - ")?;
             Some(Mount {
-                point: unescape(left.split(' ').nth(4)?)?.into(),
+                point: unescape(left.split(' ').nth(4)?),
                 kind: right.split(' ').next()?.to_owned(),
             })
         })
@@ -56,6 +56,13 @@ fn remote(kind: &str) -> bool {
 /// The first mount point at or below `path`: such a folder is not moved or
 /// deleted, the drive's files would go with it.
 pub fn mount_in(path: &Path) -> Option<PathBuf> {
+    // The mounts are told by their real places, the way here may lead over
+    // a link. The thing itself stays unfollowed: only the link would go.
+    let real = match (path.parent().map(Path::canonicalize), path.file_name()) {
+        (Some(Ok(parent)), Some(name)) => parent.join(name),
+        _ => path.to_owned(),
+    };
+    let path = &real;
     let mut points = mounts().into_iter().map(|m| m.point);
     points.find(|p| p.starts_with(path))
 }
@@ -311,6 +318,18 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         root
+    }
+
+    #[test]
+    fn a_drive_is_found_over_a_link_too() {
+        let root = root("mount");
+        let link = root.join("link");
+        std::os::unix::fs::symlink("/", &link).unwrap();
+        assert!(mount_in(Path::new("/proc")).is_some());
+        assert!(mount_in(&link.join("proc")).is_some());
+        // Only the link goes, nothing behind it.
+        assert_eq!(mount_in(&link), None);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

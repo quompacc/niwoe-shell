@@ -104,30 +104,26 @@ fn of_bookmarks(text: &str) -> Vec<Known> {
 
 /// Keep `address` in the bookmarks as `label`, or take it out.
 pub fn keep(config: &Path, address: &Address, label: &str, on: bool) -> std::io::Result<()> {
-    let dir = config.join("gtk-3.0");
-    let file = dir.join("bookmarks");
-    let old = std::fs::read_to_string(&file).unwrap_or_default();
-    let is_it = |line: &str| {
-        let target = line.trim().split(' ').next().unwrap_or_default();
-        !target.starts_with("file:") && parse(target).as_ref() == Some(address)
-    };
-    let mut text = String::with_capacity(old.len() + 64);
-    for line in old.lines().filter(|l| !is_it(l)) {
-        text.push_str(line);
-        text.push('\n');
-    }
-    if on {
-        text.push_str(&address.text());
-        if label != address.label() {
-            text.push(' ');
-            text.push_str(label);
+    niwoe_folder::places::change_bookmarks(config, |old| {
+        let is_it = |line: &str| {
+            let target = line.trim().split(' ').next().unwrap_or_default();
+            !target.starts_with("file:") && parse(target).as_ref() == Some(address)
+        };
+        let mut text = String::with_capacity(old.len() + 64);
+        for line in old.lines().filter(|l| !is_it(l)) {
+            text.push_str(line);
+            text.push('\n');
         }
-        text.push('\n');
-    }
-    std::fs::create_dir_all(&dir)?;
-    let tmp = dir.join("bookmarks.niwoe-neu");
-    std::fs::write(&tmp, text)?;
-    std::fs::rename(&tmp, &file)
+        if on {
+            text.push_str(&address.text());
+            if label != address.label() {
+                text.push(' ');
+                text.push_str(label);
+            }
+            text.push('\n');
+        }
+        (text, ())
+    })
 }
 
 /// Add the known shares to the places: one that is open keeps its own

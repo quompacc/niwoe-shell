@@ -35,6 +35,8 @@ const PARTS: usize = 8192;
 /// Blocks of a text and cells of a table: enough to look at.
 const MOST_BLOCKS: usize = 40_000;
 const MOST_CELLS: usize = 1_500_000;
+/// Cells of all tables in a text.
+const MOST_BOXES: usize = 200_000;
 
 /// The parts of a file by their names.
 type Parts = HashMap<String, String>;

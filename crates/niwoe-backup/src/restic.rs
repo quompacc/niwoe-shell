@@ -84,6 +84,15 @@ pub struct Snapshot {
     pub paths: Vec<PathBuf>,
 }
 
+impl Snapshot {
+    /// The folder that was backed up; the other paths are parts of it.
+    fn whole(&self) -> Option<&Path> {
+        let mut paths = self.paths.iter();
+        let whole = paths.find(|p| self.paths.iter().all(|other| other.starts_with(p)));
+        whole.map(PathBuf::as_path)
+    }
+}
+
 /// The run going on, so that another thread can stop it.
 #[derive(Default)]
 pub struct Running(Mutex<(Option<i32>, bool)>);
@@ -293,6 +302,8 @@ impl<'a> Repo<'a> {
             command.arg(arg);
         }
         command.arg("--").arg(home);
+        // restic stays on the file system of what it is given.
+        command.args(crate::parts::of(home, exclude));
         let (code, errors) = self.run(command, |line| {
             if let Some(news) = parse_progress(line) {
                 progress(news);
@@ -310,8 +321,9 @@ impl<'a> Repo<'a> {
         }
     }
 
-    /// Lets go of old backups made by NIWOE and frees their space.
-    pub fn clean_up(&self, keep: Keep, every: Every) -> Result<(), Failure> {
+    /// Lets go of old backups of `home` made by NIWOE and frees their space.
+    /// Those of other accounts in the same place are not touched.
+    pub fn clean_up(&self, home: &Path, keep: Keep, every: Every) -> Result<(), Failure> {
         let numbers = [
             ("--keep-daily", keep.days),
             ("--keep-weekly", keep.weeks),
@@ -330,7 +342,9 @@ impl<'a> Repo<'a> {
         for (name, number) in &numbers {
             args.extend([*name, number.as_str()]);
         }
-        self.call(self.command(&args), |_| {})
+        let mut command = self.command(&args);
+        command.arg("--path").arg(home);
+        self.call(command, |_| {})
     }
 
     /// All backups in the repository, newest first.
@@ -352,7 +366,7 @@ impl<'a> Repo<'a> {
     ) -> Result<(), Failure> {
         let mut from = OsString::from(&snapshot.id);
         // One folder was backed up: its content, without the way to it.
-        if let [folder] = snapshot.paths.as_slice() {
+        if let Some(folder) = snapshot.whole() {
             from.push(":");
             from.push(folder);
         }
@@ -384,9 +398,9 @@ impl<'a> Repo<'a> {
 /// Where a backup is below the folder of [`Repo::show`].
 pub fn shown_at(folder: &Path, snapshot: &Snapshot) -> PathBuf {
     let base = folder.join("ids").join(&snapshot.id);
-    match snapshot.paths.as_slice() {
-        [path] => base.join(path.strip_prefix("/").unwrap_or(path)),
-        _ => base,
+    match snapshot.whole() {
+        Some(path) => base.join(path.strip_prefix("/").unwrap_or(path)),
+        None => base,
     }
 }
 

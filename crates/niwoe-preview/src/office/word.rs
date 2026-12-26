@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use super::word_list::{self, Label, Numbering, LEVELS};
 use super::xml::{nodes, Node, Nodes, Tag};
-use super::{is_link, relations, say, Flow, Paper, Parts, Point, MOST_BLOCKS};
+use super::{is_link, relations, say, Flow, Paper, Parts, Point, MOST_BLOCKS, MOST_BOXES};
 use crate::mark::{Block, Run, Runs};
 
 /// Tables within each other and styles based on each other, at most.
@@ -60,6 +60,8 @@ struct Reader<'a> {
     notes: Vec<String>,
     all_notes: HashMap<String, Vec<Block>>,
     flows: Vec<Flow>,
+    /// Cells of all tables so far.
+    boxes: usize,
     tables: Vec<Table>,
     paragraphs: Vec<Paragraph>,
     look: Run,
@@ -79,6 +81,7 @@ pub fn read(parts: &Parts) -> Option<Paper> {
         notes: Vec::new(),
         all_notes: HashMap::new(),
         flows: vec![Flow::default()],
+        boxes: 0,
         tables: Vec::new(),
         paragraphs: Vec::new(),
         look: Run::default(),
@@ -195,7 +198,8 @@ impl Reader<'_> {
                 Node::Close(name) => self.close(name),
                 Node::Text(_) => {}
             }
-            if self.flows.iter().map(Flow::len).sum::<usize>() > MOST_BLOCKS {
+            let blocks = self.flows.iter().map(Flow::len).sum::<usize>();
+            if blocks > MOST_BLOCKS || self.boxes > MOST_BOXES {
                 break;
             }
         }
@@ -283,12 +287,16 @@ impl Reader<'_> {
                     table.rows.push(Vec::new());
                 }
             }
-            "tc" if !self.tables.is_empty() => self.flows.push(Flow::default()),
+            "tc" if !self.tables.is_empty() => {
+                self.boxes += 1;
+                self.flows.push(Flow::default());
+            }
             "gridSpan" => {
                 let more = tag.number("val").unwrap_or(1usize).clamp(1, 64) - 1;
                 let row = self.tables.last_mut().and_then(|t| t.rows.last_mut());
                 // Goes before the cell it belongs to and is put behind it.
                 if let Some(row) = row {
+                    self.boxes += more;
                     row.extend(std::iter::repeat_with(Vec::new).take(more));
                     let at = row.len() - more;
                     self.spans(at);

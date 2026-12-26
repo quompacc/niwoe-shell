@@ -28,23 +28,7 @@ pub fn decode_svg_with_symbolic_color(
     }
 
     let substituted = substitute_color_scheme(data, symbolic_color);
-    let tree = crate::svg_guard::parse(&substituted)?;
-    let native_size = tree.size();
-    let native_w = native_size.width();
-    let native_h = native_size.height();
-    if native_w <= 0.0 || native_h <= 0.0 {
-        return None;
-    }
-
-    let mut pixmap = tiny_skia::Pixmap::new(size, size)?;
-    let target = size as f32;
-    let scale = (target / native_w).min(target / native_h);
-    let tx = (target - native_w * scale) * 0.5;
-    let ty = (target - native_h * scale) * 0.5;
-    let transform = tiny_skia::Transform::from_row(scale, 0.0, 0.0, scale, tx, ty);
-    let mut pixmap_mut = pixmap.as_mut();
-    resvg::render(&tree, transform, &mut pixmap_mut);
-
+    let pixmap = crate::svg_guard::with(&substituted, |tree| drawn(tree, size))?;
     let mut bgra = premultiplied_rgba_to_bgra_nonpremul(pixmap.data());
     if symbolic {
         if let Some([r, g, b]) = parse_hex_rgb(symbolic_color) {
@@ -61,6 +45,26 @@ pub fn decode_svg_with_symbolic_color(
         height: size,
         bgra,
     })
+}
+
+/// The drawing in the middle of a square of `size`.
+fn drawn(tree: &resvg::usvg::Tree, size: u32) -> Option<tiny_skia::Pixmap> {
+    let native_size = tree.size();
+    let native_w = native_size.width();
+    let native_h = native_size.height();
+    if native_w <= 0.0 || native_h <= 0.0 {
+        return None;
+    }
+
+    let mut pixmap = tiny_skia::Pixmap::new(size, size)?;
+    let target = size as f32;
+    let scale = (target / native_w).min(target / native_h);
+    let tx = (target - native_w * scale) * 0.5;
+    let ty = (target - native_h * scale) * 0.5;
+    let transform = tiny_skia::Transform::from_row(scale, 0.0, 0.0, scale, tx, ty);
+    let mut pixmap_mut = pixmap.as_mut();
+    resvg::render(tree, transform, &mut pixmap_mut);
+    Some(pixmap)
 }
 
 /// Parse `#rrggbb` into `[r, g, b]`.

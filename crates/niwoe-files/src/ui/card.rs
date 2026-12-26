@@ -1,6 +1,9 @@
 //! A card in the middle of the window: it asks for a name, a password, a
 //! yes, or shows the facts of a file. While it is there, nothing else is.
 
+use std::sync::{Arc, Weak};
+use std::time::{Duration, Instant};
+
 use niwoe_i18n::t;
 use niwoe_scene::draw::line_height;
 use niwoe_scene::field::Field;
@@ -9,12 +12,13 @@ use niwoe_tokens::Files;
 
 const M: Files = Files::DEFAULT;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Button {
     Cancel,
     Skip,
     KeepBoth,
     /// What the card is for.
+    #[default]
     Go,
 }
 
@@ -57,6 +61,25 @@ impl Input {
     }
 }
 
+/// So long a card that comes on its own takes no answer.
+pub const GRACE: Duration = Duration::from_millis(400);
+
+/// Whether a card is still there, for who works for it.
+#[derive(Debug, Clone)]
+pub struct Seen(Weak<()>);
+
+impl Seen {
+    pub fn gone(&self) -> bool {
+        self.0.strong_count() == 0
+    }
+}
+
+impl PartialEq for Seen {
+    fn eq(&self, other: &Seen) -> bool {
+        self.0.ptr_eq(&other.0)
+    }
+}
+
 #[derive(Default)]
 pub struct Card {
     pub title: String,
@@ -76,6 +99,15 @@ pub struct Card {
     /// At work: it cannot be confirmed again.
     pub busy: bool,
     pub buttons: Vec<(Button, &'static str, Rect)>,
+    /// The one Enter takes.
+    pub enter: Button,
+    /// It comes on its own, in the middle of other work: what was meant for
+    /// the files must not answer it.
+    pub sudden: bool,
+    /// Since when it is the one in front.
+    pub since: Option<Instant>,
+    /// Who works for it looks whether it is still there.
+    alive: Arc<()>,
     pub rect: Rect,
     /// Tops of the text, the facts and the problem.
     pub tops: [f32; 3],
@@ -94,11 +126,27 @@ impl Card {
         }
     }
 
+    pub fn seen(&self) -> Seen {
+        Seen(Arc::downgrade(&self.alive))
+    }
+
     /// A card that only tells something.
     pub fn told(title: String, text: String) -> Card {
         let mut card = Card::new(title, text, "");
         card.buttons = vec![(Button::Go, t!("Close"), Rect::default())];
         card
+    }
+
+    /// Whether it was there long enough to be read. A key held down keeps
+    /// it waiting.
+    pub fn ready(&mut self) -> bool {
+        let now = Instant::now();
+        let since = *self.since.get_or_insert(now);
+        let ready = !self.sudden || now.duration_since(since) >= GRACE;
+        if !ready {
+            self.since = Some(now);
+        }
+        ready
     }
 
     /// Lay it out in a window of this size.

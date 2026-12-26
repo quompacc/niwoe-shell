@@ -20,6 +20,7 @@ const INSTALL: &str = "org.niwoe.packages.install";
 const REMOVE: &str = "org.niwoe.packages.remove";
 const UPDATE: &str = "org.niwoe.packages.update";
 const ROLLBACK: &str = "org.niwoe.packages.rollback";
+const CANCEL: &str = "org.niwoe.packages.cancel";
 const REFRESH: &str = "org.niwoe.packages.refresh";
 const CLOCK: &str = "org.niwoe.clock.set";
 const FULL_NAME: &str = "org.niwoe.account.set-full-name";
@@ -81,6 +82,7 @@ pub fn describe(
         INSTALL => &INSTALL_MESSAGES,
         REMOVE => &REMOVE_MESSAGES,
         UPDATE => return own(t!("Install updates")),
+        CANCEL => return own(t!("Stop what is running")),
         REFRESH => return own(t!("Check for updates")),
         CLOCK => return own(t!("Set date and time")),
         FULL_NAME => return own(t!("Change your name")),

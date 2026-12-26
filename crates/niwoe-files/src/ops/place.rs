@@ -17,6 +17,27 @@ use super::{exists, free, Answer, Clash, Run, Undo};
 /// the progress shows what is on the stick, not what waits in memory.
 const FLUSH: u64 = 64 * 1024 * 1024;
 
+/// Something copied that goes from its old place once the copy is safe.
+pub(super) struct Copied {
+    from: PathBuf,
+    target: PathBuf,
+    /// As it was when it was read.
+    was: Metadata,
+}
+
+impl Copied {
+    /// Whether it still is what was copied, and the copy is all of it.
+    fn safe(&self) -> bool {
+        let same = |a: &Metadata, b: &Metadata| {
+            let id = |m: &Metadata| (m.dev(), m.ino(), m.len(), m.mtime(), m.mtime_nsec());
+            id(a) == id(b)
+        };
+        let whole = |copy: Metadata| !self.was.is_file() || copy.len() == self.was.len();
+        std::fs::symlink_metadata(&self.from).is_ok_and(|now| same(&now, &self.was))
+            && std::fs::symlink_metadata(&self.target).is_ok_and(whole)
+    }
+}
+
 /// What came of one thing.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Placed {
@@ -147,6 +168,11 @@ impl Run<'_> {
                 Answer::Replace if clash == Clash::Folder => {
                     return self.merge(from, &target, moving, made);
                 }
+                // A link in the place of what it leads to would lead to itself.
+                Answer::Replace if clash == Clash::File && leads_to(from, &meta, &old) => {
+                    self.fail_with(from, t!("It is the same file."));
+                    return Placed::Part;
+                }
                 Answer::Replace if clash == Clash::File => over = true,
                 _ => {
                     self.skip(from);
@@ -171,10 +197,15 @@ impl Run<'_> {
                 }
             }
         }
+        self.copied.clear();
+        self.begun = None;
         let mut placed = self.duplicate(from, &target, &meta, over);
-        if self.stopped() && !over && meta.is_dir() && placed == Placed::Part {
-            // Half a folder helps nobody; nothing of it was there before.
-            let _ = std::fs::remove_dir_all(&target);
+        if self.stopped() && meta.is_dir() && placed == Placed::Part {
+            // Half a folder helps nobody. Only one made here: somebody else
+            // may have been quicker with the name.
+            if self.begun.take().is_some_and(|begun| begun == target) {
+                let _ = std::fs::remove_dir_all(&target);
+            }
             return Placed::Part;
         }
         if moving && placed == Placed::Whole {
@@ -195,23 +226,46 @@ impl Run<'_> {
         self.progress.done = self.progress.done.min(before);
     }
 
-    /// The copy is whole: once it is written, the original goes.
-    fn leave(&mut self, from: &Path, target: &Path) -> Placed {
-        let written = copy::settle(target.parent().unwrap_or(target));
-        let gone = written.and_then(|()| match std::fs::symlink_metadata(from)?.is_dir() {
-            true => std::fs::remove_dir_all(from),
-            false => std::fs::remove_file(from),
-        });
-        match gone {
-            Ok(()) => {
-                self.moved.push((target.to_owned(), from.to_owned()));
-                Placed::Whole
+    /// The copy is whole: once it is written, the original goes. Only what
+    /// was copied and has not changed since; what came into a folder or was
+    /// saved meanwhile stays where it is.
+    pub(super) fn leave(&mut self, from: &Path, target: &Path) -> Placed {
+        let copied = std::mem::take(&mut self.copied);
+        let mut failed = copy::settle(target.parent().unwrap_or(target)).err();
+        let mut stays = false;
+        for one in &copied {
+            if failed.is_some() {
+                break;
             }
-            Err(e) => {
-                self.fail(from, &e);
-                Placed::Part
+            let gone = match one.was.is_dir() {
+                // Its content went before it.
+                true => match std::fs::remove_dir(&one.from) {
+                    Err(e) if e.raw_os_error() == Some(libc::ENOTEMPTY) => {
+                        stays = true;
+                        Ok(())
+                    }
+                    done => done,
+                },
+                false if one.safe() => std::fs::remove_file(&one.from),
+                false => {
+                    stays |= exists(&one.from);
+                    Ok(())
+                }
+            };
+            failed = gone.err().filter(|e| e.kind() != io::ErrorKind::NotFound);
+        }
+        match failed {
+            Some(e) => self.fail(from, &e),
+            None if stays => {
+                let text = t!("Something in it changed meanwhile. That is still at the old place.");
+                self.fail_with(from, text);
+            }
+            None => {
+                self.moved.push((target.to_owned(), from.to_owned()));
+                return Placed::Whole;
             }
         }
+        Placed::Part
     }
 
     /// The content of one folder into another that is there.
@@ -262,7 +316,10 @@ impl Run<'_> {
             return Placed::Part;
         };
         match done {
-            Ok(true) => Placed::Whole,
+            Ok(true) => {
+                self.keep_in_mind(from, target, meta);
+                Placed::Whole
+            }
             Ok(false) => Placed::Part,
             Err(e) => {
                 self.fail(from, &e);
@@ -271,9 +328,20 @@ impl Run<'_> {
         }
     }
 
+    fn keep_in_mind(&mut self, from: &Path, target: &Path, meta: &Metadata) {
+        self.copied.push(Copied {
+            from: from.to_owned(),
+            target: target.to_owned(),
+            was: meta.clone(),
+        });
+    }
+
     fn duplicate_folder(&mut self, from: &Path, target: &Path, meta: &Metadata) -> Placed {
         // Closed to others until its own rights are set at the end.
         let made = std::fs::DirBuilder::new().mode(0o700).create(target);
+        if made.is_ok() && self.begun.is_none() {
+            self.begun = Some(target.to_owned());
+        }
         let names = match made.and_then(|()| read(from)) {
             Ok(names) => names,
             Err(e) => {
@@ -301,6 +369,7 @@ impl Run<'_> {
         }
         rights(target, meta);
         copy::times(target, meta);
+        self.keep_in_mind(from, target, meta);
         placed
     }
 
@@ -330,11 +399,13 @@ impl Run<'_> {
             .create_new(true)
             .mode(0o600)
             .open(&part)?;
-        let done = self.fill(&source, &copy, meta).and_then(|whole| {
+        let done = self.fill(&source, &copy, meta);
+        let done = done.and_then(|whole| {
             if whole {
                 copy::attributes(&source, &copy);
                 rights(&part, meta);
-                drop(copy);
+                // A drive in the network may only say now that it failed.
+                copy::close(copy)?;
                 copy::times(&part, meta);
                 finish(&part, target, over)?;
             }
@@ -424,6 +495,12 @@ fn same_folder(item: &Path, to: &Path) -> bool {
     let id = |p: &Path| std::fs::metadata(p).ok().map(|m| (m.dev(), m.ino()));
     item.parent()
         .is_some_and(|p| id(p).is_some() && id(p) == id(to))
+}
+
+/// Whether `from` is a link to the file `old` is.
+fn leads_to(from: &Path, meta: &Metadata, old: &Metadata) -> bool {
+    let id = |m: &Metadata| (m.dev(), m.ino());
+    meta.is_symlink() && std::fs::metadata(from).is_ok_and(|end| id(&end) == id(old))
 }
 
 /// Whether `target` would lie in `folder`.

@@ -180,7 +180,7 @@ fn card(out: &mut PixmapMut, app: &App, card: &Card, style: &Style) {
             p.text
         };
         // Enter takes this one.
-        if *button == Button::Go && card.buttons.len() > 1 {
+        if *button == card.enter && card.buttons.len() > 1 {
             focus_ring(out, p, *r, radius);
         }
         let top = top_in(*r, M.text);

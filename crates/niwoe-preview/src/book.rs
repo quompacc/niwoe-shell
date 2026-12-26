@@ -1,6 +1,8 @@
 //! A table in the window: its sheets, where cells lie, what is chosen.
 //! Drawn in `render_book.rs`. A place is a column and a row, from nought.
 
+use std::sync::Arc;
+
 use niwoe_scene::keys::{Key, Mods};
 use niwoe_scene::kit::Rect;
 
@@ -11,7 +13,8 @@ use crate::find;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cell {
     pub column: u32,
-    pub text: Box<str>,
+    /// Shared: a file can say the same a million times.
+    pub text: Arc<str>,
     /// A number: it stands at the right.
     pub right: bool,
     pub strong: bool,
@@ -49,6 +52,17 @@ pub struct Book {
     pub at: usize,
     /// Not all of it is there: it was too much.
     pub cut: bool,
+}
+
+/// More of a text than any column shows.
+const SHOWN: usize = 1000;
+
+impl Cell {
+    /// What is drawn of its text: some hold whole books.
+    pub fn shown(&self) -> &str {
+        let end = self.text.char_indices().nth(SHOWN).map(|c| c.0);
+        &self.text[..end.unwrap_or(self.text.len())]
+    }
 }
 
 impl Row {
@@ -304,7 +318,7 @@ impl App {
                     true => crate::faces::Face::Strong,
                     false => crate::faces::Face::Body,
                 };
-                faces.width(face, &cell.text, M.grid_text)
+                faces.width(face, cell.shown(), M.grid_text)
             });
         }
         let reach = self.book_reach();

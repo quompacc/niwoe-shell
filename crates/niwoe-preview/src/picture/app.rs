@@ -102,6 +102,11 @@ pub struct App {
     settle: Option<RegistrationToken>,
     hide: Option<RegistrationToken>,
     play: Option<RegistrationToken>,
+    /// The time of the picture on show is over.
+    due: bool,
+    /// The compositor has shown it. Where nobody sees the window it does
+    /// not, and the film stands still.
+    pub(crate) seen: bool,
 }
 
 impl App {
@@ -156,6 +161,8 @@ impl App {
             settle: None,
             hide: None,
             play: None,
+            due: false,
+            seen: true,
             wl,
         }
     }
@@ -401,7 +408,24 @@ impl App {
         );
     }
 
+    /// Once it is time and the last one was seen.
+    pub(crate) fn next_frame(&mut self) {
+        let Shows::Picture(s) = &mut self.shows else {
+            return;
+        };
+        if !self.seen || !std::mem::take(&mut self.due) || s.picture.frames.len() < 2 {
+            return;
+        }
+        self.seen = false;
+        s.frame = (s.frame + 1) % s.picture.frames.len();
+        self.retired.put(s.own.take());
+        self.attach();
+        self.show();
+        self.next_frame_later();
+    }
+
     fn next_frame_later(&mut self) {
+        self.due = false;
         let Shows::Picture(s) = &self.shows else {
             return;
         };
@@ -414,13 +438,8 @@ impl App {
             wait,
             |app| &mut app.play,
             |app| {
-                if let Shows::Picture(s) = &mut app.shows {
-                    s.frame = (s.frame + 1) % s.picture.frames.len();
-                    app.retired.put(s.own.take());
-                    app.attach();
-                    app.show();
-                    app.next_frame_later();
-                }
+                app.due = true;
+                app.next_frame();
             },
         );
     }
@@ -503,6 +522,9 @@ impl App {
             }
         }
         self.scale.apply(self.size.0 as u32, self.size.1 as u32);
+        if !self.seen {
+            self.surface.frame(&self.wl.qh, ());
+        }
         self.surface.commit();
     }
 

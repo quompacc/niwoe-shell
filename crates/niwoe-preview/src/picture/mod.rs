@@ -40,7 +40,7 @@ pub fn small(bytes: &[u8], px: u32) -> Option<tiny_skia::Pixmap> {
 /// The first picture of a file this program needs another one for, no
 /// larger than `px`, and the size it has there.
 pub fn still(path: &Path, px: u32) -> Option<(tiny_skia::Pixmap, (u32, u32))> {
-    let picture = decode::still(path)?;
+    let picture = decode::still(path, px)?;
     let own = &picture.frames.first()?.raster;
     Some((own.fitting(px)?, picture.size))
 }

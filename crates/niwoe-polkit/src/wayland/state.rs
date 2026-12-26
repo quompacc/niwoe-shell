@@ -68,9 +68,10 @@ impl AppState {
             &req.message,
             crate::wording::catalog_name,
         );
+        let (title, message) = ui::heading(&wording.title, &wording.paragraphs);
         self.active = Some(ActiveAuth {
-            title: ui::title_line(&wording.title),
-            message: ui::message_lines(&wording.paragraphs),
+            title,
+            message,
             subline: identity.shown.clone(),
             action_id: req.action_id,
             cookie: req.cookie,

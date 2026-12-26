@@ -66,7 +66,7 @@ impl Ui {
                 let start = self.app.browser.dir.clone();
                 super::pick::folder(what, items, start, self.got.clone());
             }
-            Errand::Measure(paths) => self.measure(paths),
+            Errand::Measure(paths, card) => self.measure(paths, card),
             Errand::Connect(address, keep) => self.connect(address, keep),
             Errand::Keep(address, on) => self.keep(&address, on),
             Errand::KeepOpen(address) => {
@@ -193,12 +193,15 @@ impl Ui {
         });
     }
 
-    fn measure(&self, paths: Vec<PathBuf>) {
+    fn measure(&self, paths: Vec<PathBuf>, card: super::card::Seen) {
         let got = self.got.clone();
         in_thread("measure", move || {
             let (mut bytes, mut files) = (0, 0);
             let mut open = paths.clone();
             while let Some(path) = open.pop() {
+                if card.gone() {
+                    return;
+                }
                 let Ok(meta) = std::fs::symlink_metadata(&path) else {
                     continue;
                 };

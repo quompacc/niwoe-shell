@@ -16,7 +16,7 @@ pub const MAX_BYTES: u64 = 1 << 30;
 pub const MAX_PIXELS: u64 = 200_000_000;
 const MAX_SVG_BYTES: u64 = 16 << 20;
 /// The longer side a drawing is made with.
-const SVG_SIDE: f32 = 2560.0;
+const SVG_SIDE: u32 = 2560;
 
 #[derive(Clone)]
 pub struct Frame {
@@ -140,14 +140,21 @@ pub fn load(path: &Path) -> Option<Picture> {
         .ok()?;
     match kind(&head)? {
         Kind::Image(format) => raster(BufReader::new(File::open(path).ok()?), format),
-        Kind::Svg => svg(path, about.len()),
+        Kind::Svg => apart(path),
         Kind::Other(tool) => convert::load(path, tool),
     }
 }
 
 /// As [`load`], but only the first picture of one that moves, and only
-/// what a converter reads.
-pub fn still(path: &Path) -> Option<Picture> {
+/// what a converter reads or a drawing, that one `px` large.
+pub fn still(path: &Path, px: u32) -> Option<Picture> {
+    // A page of text may well contain one: only its name says it.
+    if path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("svg"))
+    {
+        return svg(path, px as f32);
+    }
     let mut head = Vec::with_capacity(64);
     File::open(path)
         .ok()?
@@ -195,17 +202,32 @@ pub fn raster(file: impl BufRead + Seek, format: ImageFormat) -> Option<Picture>
     ))
 }
 
-fn svg(path: &Path, bytes: u64) -> Option<Picture> {
-    if bytes > MAX_SVG_BYTES {
-        return None;
+/// A drawing can ask for more work than ever ends. Another process draws
+/// it, with limits.
+fn apart(path: &Path) -> Option<Picture> {
+    if cfg!(test) {
+        return svg(path, SVG_SIDE as f32);
     }
-    let tree = niwoe_icons::svg_guard::parse(&std::fs::read(path).ok()?)?;
+    let made = niwoe_folder::outside::picture(path, SVG_SIDE)?;
+    Some(Picture {
+        vector: true,
+        ..Picture::still(Raster::from_pixmap(made.image), made.size)
+    })
+}
+
+/// The drawing `path`, its longer side `side` pixels.
+fn svg(path: &Path, side: f32) -> Option<Picture> {
+    let bytes = niwoe_sys::regular::read(path, MAX_SVG_BYTES)?;
+    niwoe_icons::svg_guard::with(&bytes, |tree| drawn(tree, side))
+}
+
+fn drawn(tree: &resvg::usvg::Tree, side: f32) -> Option<Picture> {
     let (w, h) = (tree.size().width(), tree.size().height());
-    let k = SVG_SIDE / w.max(h);
+    let k = side / w.max(h);
     let len = |v: f32| ((v * k).round() as u32).max(1);
     let mut pixmap = tiny_skia::Pixmap::new(len(w), len(h))?;
     let at = resvg::tiny_skia::Transform::from_scale(k, k);
-    resvg::render(&tree, at, &mut pixmap.as_mut());
+    resvg::render(tree, at, &mut pixmap.as_mut());
     let size = (w.ceil() as u32, h.ceil() as u32);
     Some(Picture {
         vector: true,
@@ -234,6 +256,18 @@ mod tests {
         std::fs::remove_file(path).unwrap();
         assert_eq!(kind(b"\0\0\0\x18ftypheic"), Some(Kind::Other(Tool::Heif)));
         assert_eq!(kind(b"\0\0\0\x18ftypisom"), None);
+    }
+
+    #[test]
+    fn a_drawing_gets_a_small_picture_too() {
+        let path = file("bild.svg");
+        let text = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><rect width='40' height='20'/></svg>";
+        std::fs::write(&path, text).unwrap();
+        let p = still(&path, 256).unwrap();
+        assert_eq!(p.size, (40, 20));
+        let own = p.frames[0].raster.fitting(256).unwrap();
+        assert_eq!((own.width(), own.height()), (256, 128));
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

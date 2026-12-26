@@ -99,10 +99,6 @@ pub fn make(path: &Path, mime: &str, mtime: i64, size: u64, px: u32) -> Preview 
             }
             return image_preview(fit(made.image, px), w, h);
         }
-    } else if mime == "image/svg+xml" {
-        if let Some((image, w, h)) = render_svg(path, size, px) {
-            return image_preview(image, w, h);
-        }
     } else if is_text(mime) {
         if let Some(text) = read_text(path, size) {
             return text;
@@ -205,26 +201,6 @@ fn pixmap_of(w: u32, h: u32, rgba: &[u8]) -> Option<Pixmap> {
         out.copy_from_slice(&[pre(px[0]), pre(px[1]), pre(px[2]), px[3]]);
     }
     Some(pixmap)
-}
-
-/// An SVG drawn to fit `px`, with its own size.
-fn render_svg(path: &Path, size: u64, px: u32) -> Option<(Pixmap, u32, u32)> {
-    if size > 8 << 20 {
-        return None;
-    }
-    let data = std::fs::read(path).ok()?;
-    let tree = niwoe_icons::svg_guard::parse(&data)?;
-    let s = tree.size();
-    let (w, h) = (s.width(), s.height());
-    if w <= 0.0 || h <= 0.0 {
-        return None;
-    }
-    let scale = (px as f32 / w).min(px as f32 / h);
-    let (tw, th) = ((w * scale).round().max(1.0), (h * scale).round().max(1.0));
-    let mut pixmap = Pixmap::new(tw as u32, th as u32)?;
-    let at = resvg::tiny_skia::Transform::from_scale(scale, scale);
-    resvg::render(&tree, at, &mut pixmap.as_mut());
-    Some((pixmap, w.round() as u32, h.round() as u32))
 }
 
 /// A thumbnail too large for the box, scaled down.

@@ -143,7 +143,17 @@ fn saving_and_closing_follow_the_file() {
     );
     std::fs::write(&path, "noch einmal").unwrap();
     assert_eq!(a.looked(), Action::Load, "nothing of ours is lost");
+    // Typed while the file is read: that stays, and is still unsaved.
+    typed(&mut a, "x");
     a.loaded(file::load(&path));
+    assert!(a.editor.text().contains('x') && a.dirty());
+    assert_eq!(ctrl(&mut a, 's'), Action::Redraw);
+    assert_eq!(a.answer(Answer::Reload), Action::Load);
+    a.loaded(file::load(&path));
+    assert_eq!(
+        (a.editor.text().as_str(), a.dirty()),
+        ("noch einmal", false)
+    );
 
     std::fs::remove_file(&path).unwrap();
     a.looked();

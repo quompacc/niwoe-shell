@@ -233,9 +233,9 @@ impl Ui {
                 }
             })
             .map_err(|e| format!("worker channel: {e}"))?;
-        let previewer = Previewer::spawn(tx.clone()).map_err(|e| format!("previews: {e}"))?;
+        let previewer = Previewer::spawn(tx.clone());
         self.previewer = Some(previewer);
-        self.worker = Some(Worker::spawn(tx).map_err(|e| format!("worker: {e}"))?);
+        self.worker = Some(Worker::spawn(tx));
         Ok(())
     }
 

@@ -3,6 +3,7 @@
 
 use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
@@ -264,6 +265,17 @@ fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 fn over(file: &mut File, bytes: &[u8]) -> io::Result<()> {
+    // Room first: half a file would be worse than none written.
+    let len = libc::off_t::try_from(bytes.len()).map_err(io::Error::other)?;
+    // SAFETY: an open file of ours; its content and length stay.
+    let room = unsafe { libc::fallocate(file.as_raw_fd(), libc::FALLOC_FL_KEEP_SIZE, 0, len) };
+    if room != 0 {
+        let e = io::Error::last_os_error();
+        let full = [io::ErrorKind::StorageFull, io::ErrorKind::QuotaExceeded];
+        if full.contains(&e.kind()) {
+            return Err(e);
+        }
+    }
     file.write_all(bytes)?;
     file.set_len(bytes.len() as u64)?;
     file.sync_all()

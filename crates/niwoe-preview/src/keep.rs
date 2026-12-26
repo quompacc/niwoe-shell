@@ -27,6 +27,13 @@ impl App {
                 return;
             }
         };
+        // The answer of the card was to give up what was typed.
+        let give_up = std::mem::take(&mut self.give_up);
+        if again && self.writable() && self.dirty() && !give_up {
+            // Typed while it was read: that stays, and saving asks.
+            self.told = Some(t!("Another program has changed the file.").into());
+            return;
+        }
         if !self.writable() {
             // It was a PDF, a body or the like before.
             self.forget();

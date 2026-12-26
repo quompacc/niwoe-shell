@@ -26,6 +26,24 @@ pub fn within(command: &mut Command, seconds: u64, memory: u64) {
     }
 }
 
+/// This program itself may take `memory` bytes and leaves no memory image.
+/// Programs it starts can still be given more.
+pub fn own(memory: u64) {
+    for (what, most) in [(libc::RLIMIT_AS, memory), (libc::RLIMIT_CORE, 0)] {
+        let mut limit = libc::rlimit {
+            rlim_cur: 0,
+            rlim_max: 0,
+        };
+        // SAFETY: a valid place for the answer, then a valid value.
+        unsafe {
+            if libc::getrlimit(what, &mut limit) == 0 {
+                limit.rlim_cur = most.min(limit.rlim_max);
+                libc::setrlimit(what, &limit);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -696,6 +696,7 @@ name = "niwoe-backup"
 version = "0.26.0"
 dependencies = [
  "libc",
+ "niwoe-sys",
  "serde",
  "serde_json",
  "toml",
@@ -838,7 +839,7 @@ version = "0.26.0"
 name = "niwoe-icons"
 version = "0.26.0"
 dependencies = [
- "libc",
+ "niwoe-sys",
  "png 0.18.1",
  "resvg",
  "ruzstd",

@@ -5,10 +5,12 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::Arc;
+use std::time::Duration;
 
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 
+use super::crew::{Crew, Rule};
 use super::preview;
 use super::worker::Done;
 
@@ -28,83 +30,50 @@ pub struct Request {
 }
 
 /// Photos are decoded on this many cores: a folder of them fills quickly,
-/// and the memory for it stays within bounds.
+/// and the memory for it stays within bounds. More only when all of them
+/// wait for a server that is gone.
 const THREADS: usize = 3;
+const MOST: usize = 12;
+const PATIENCE: Duration = Duration::from_secs(15);
 
-#[derive(Default)]
-struct Queue {
-    waiting: Vec<Request>,
-    closed: bool,
-}
-
-type Shared = Arc<(Mutex<Queue>, Condvar)>;
-
-pub struct Previewer {
-    queue: Shared,
-}
+pub struct Previewer(Crew<Request>);
 
 impl Previewer {
-    pub fn spawn(done: Sender<Done>) -> std::io::Result<Previewer> {
-        // Made first: should a thread fail to start, dropping it ends the
-        // others.
-        let previewer = Previewer {
-            queue: Shared::default(),
+    pub fn spawn(done: Sender<Done>) -> Previewer {
+        let rule = Rule {
+            name: "previews",
+            usual: THREADS,
+            patience: PATIENCE,
+            most: MOST,
+            newest_first: true,
         };
-        for _ in 0..THREADS {
-            let (queue, done) = (Arc::clone(&previewer.queue), done.clone());
-            std::thread::Builder::new()
-                .name("previews".into())
-                .spawn(move || run(&queue, &done))?;
-        }
-        Ok(previewer)
+        // A sender cannot be shared by threads, only given to them.
+        let done = std::sync::Mutex::new(done);
+        Previewer(Crew::new(rule, move || {
+            let done = done
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone();
+            Box::new(move |request| make(request, &done))
+        }))
     }
 
     pub fn send(&self, request: Request) {
-        let (queue, wake) = &*self.queue;
-        let mut queue = queue.lock().unwrap_or_else(PoisonError::into_inner);
-        queue.waiting.push(request);
-        wake.notify_one();
+        self.0.send(request);
     }
 }
 
-impl Drop for Previewer {
-    fn drop(&mut self) {
-        let (queue, wake) = &*self.queue;
-        queue.lock().unwrap_or_else(PoisonError::into_inner).closed = true;
-        wake.notify_all();
+fn make(r: Request, done: &Sender<Done>) {
+    if r.latest.load(Ordering::Relaxed) != r.generation {
+        return;
     }
-}
-
-/// The newest request, as soon as there is one: what the user looks at
-/// now. `None` when nobody asks any more.
-fn next(shared: &Shared) -> Option<Request> {
-    let (queue, wake) = &**shared;
-    let mut queue = queue.lock().unwrap_or_else(PoisonError::into_inner);
-    loop {
-        if queue.closed {
-            return None;
-        }
-        if let Some(r) = queue.waiting.pop() {
-            return Some(r);
-        }
-        queue = wake.wait(queue).unwrap_or_else(PoisonError::into_inner);
-    }
-}
-
-fn run(queue: &Shared, done: &Sender<Done>) {
-    while let Some(r) = next(queue) {
-        if r.latest.load(Ordering::Relaxed) != r.generation {
-            continue;
-        }
-        let made = preview::make(&r.path, &r.mime, r.mtime, r.size, r.px);
-        let sent = done.send(Done::Preview {
-            window: r.window,
-            key: r.key,
-            px: r.px,
-            preview: made,
-        });
-        if sent.is_err() {
-            return;
-        }
-    }
+    let made = || preview::make(&r.path, &r.mime, r.mtime, r.size, r.px);
+    // A file that breaks a decoder has no preview; it is not asked again.
+    let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(made));
+    let _ = done.send(Done::Preview {
+        window: r.window,
+        key: r.key,
+        px: r.px,
+        preview: made.unwrap_or(preview::Preview::None),
+    });
 }

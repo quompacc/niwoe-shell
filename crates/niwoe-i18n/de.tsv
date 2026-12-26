@@ -140,6 +140,7 @@ Back up again	Wieder sichern
 Back up automatically	Automatisch sichern
 Back up now	Jetzt sichern
 Back up to where?	Wohin sichern?
+Backed up, except for some files	Gesichert, bis auf einige Dateien
 Backed up; the next one only by hand	Gesichert; die nächste nur von Hand
 Background	Hintergrund
 Backspace	Rücktaste
@@ -703,6 +704,7 @@ Not confirmed. Nothing was changed.	Nicht bestätigt. Es wurde nichts verändert
 Not connected	Nicht verbunden
 Not enough free space for the update.	Nicht genug freier Speicher für die Aktualisierung.
 Not enough room: {need} needed, {room} free.	Nicht genug Platz: {need} nötig, {room} frei.
+Not everything could be read, so no archive was made.	Nicht alles ließ sich lesen, darum gibt es kein Archiv.
 Not given	Nicht angegeben
 Not installed.	Nicht installiert.
 Not logged in	Nicht angemeldet
@@ -1049,6 +1051,7 @@ Snapshot not restored	Snapshot nicht wiederhergestellt
 Snapshot restored	Snapshot wiederhergestellt
 Snapshots	Snapshots
 Snapshots cannot be read	Snapshots nicht lesbar
+Something in it changed meanwhile. That is still at the old place.	Darin hat sich inzwischen etwas geändert. Das liegt noch am alten Ort.
 Something went wrong. It is tried again later.	Etwas ist schiefgegangen. NIWOE versucht es später noch einmal.
 Songs	Titel
 Sort by	Sortieren nach
@@ -1085,6 +1088,7 @@ Step 1 of 2	Schritt 1 von 2
 Step 2 of 2	Schritt 2 von 2
 Stop	Stopp
 Stop playback	Wiedergabe stoppen
+Stop what is running	Laufenden Vorgang abbrechen
 Stopped. What was done by then is used next time.	Angehalten. Was schon fertig war, wird beim nächsten Mal genutzt.
 Stopping …	Hält an …
 Store	Store
@@ -1172,6 +1176,7 @@ The first app can take more than 1 GB.	Das erste Programm kann mehr als 1 GB bel
 The first backup is running	Die erste Sicherung läuft
 The first one is taken with the next update or the next app.	Der erste entsteht mit dem nächsten Update oder dem nächsten Programm.
 The folder cannot be read ({error}).	Der Ordner lässt sich nicht lesen ({error}).
+The folder cannot be read.	Der Ordner lässt sich nicht lesen.
 The folder could not be created ({error}).	Der Ordner ließ sich nicht anlegen ({error}).
 The folder of this file is gone.	Den Ordner dieser Datei gibt es nicht mehr.
 The folder was deleted or moved.	Der Ordner wurde gelöscht oder verschoben.

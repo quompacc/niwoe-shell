@@ -10,6 +10,8 @@ use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::RecvTimeoutError;
+use std::time::Duration;
 
 static JOB: AtomicBool = AtomicBool::new(false);
 static RUNNING: Running = Running::new();
@@ -18,6 +20,18 @@ static LIST_RUN: Running = Running::new();
 /// The backups shown as folders.
 static SHOWING: AtomicBool = AtomicBool::new(false);
 static SHOW_RUN: Running = Running::new();
+
+/// Longer than any drive needs to say which backups it has.
+const PATIENCE: Duration = Duration::from_secs(90);
+
+/// Lets others go on when this goes, also after a panic.
+struct Release(&'static AtomicBool);
+
+impl Drop for Release {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
 
 fn thread(name: &str, body: impl FnOnce() + Send + 'static) -> bool {
     std::thread::Builder::new()
@@ -33,15 +47,19 @@ fn job(kind: Kind, body: impl FnOnce() + Send + 'static) {
     }
     RUNNING.reset();
     begin(kind);
-    let started = thread("backup", move || {
-        body();
-        update(|v| v.work = None);
-        JOB.store(false, Ordering::Release);
-    });
-    if !started {
-        update(|v| v.work = None);
-        JOB.store(false, Ordering::Release);
+    /// The work is no longer shown, then the next may begin.
+    struct Done(#[allow(dead_code)] Release);
+    impl Drop for Done {
+        fn drop(&mut self) {
+            update(|v| v.work = None);
+        }
     }
+    // Dropped as well when the thread does not start.
+    let done = Done(Release(&JOB));
+    thread("backup", move || {
+        let _done = done;
+        body();
+    });
 }
 
 fn begin(kind: Kind) {
@@ -87,17 +105,31 @@ pub(super) fn list_snapshots() {
     if LISTING.swap(true, Ordering::AcqRel) {
         return;
     }
-    let started = thread("backup-list", || {
+    let release = Release(&LISTING);
+    LIST_RUN.reset();
+    let (end, ended) = std::sync::mpsc::channel::<()>();
+    thread("backup-list", move || {
+        let _release = release;
+        // Tells the other thread when it is dropped.
+        let _end = end;
         if let Some(settings) = view().settings {
             places::reopen(&settings.target);
             let list = repo(settings.target, &LIST_RUN).snapshots();
+            let list = list.map_err(|failure| match failure {
+                // Nobody else stops it: it took too long.
+                Failure::Cancelled => Failure::Missing,
+                failure => failure,
+            });
             update(|v| v.snapshots = Some(list));
         }
-        LISTING.store(false, Ordering::Release);
     });
-    if !started {
-        LISTING.store(false, Ordering::Release);
-    }
+    // A share whose server is gone never answers.
+    thread("backup-wait", move || {
+        if ended.recv_timeout(PATIENCE) == Err(RecvTimeoutError::Timeout) {
+            LIST_RUN.cancel();
+            update(|v| v.snapshots = Some(Err(Failure::Missing)));
+        }
+    });
 }
 
 /// A place was picked: a new backup gets its key, one that is there asks
@@ -272,7 +304,7 @@ fn run_backup() {
     }
     if clean {
         begin(Kind::CleaningUp);
-        match repo.clean_up(settings.keep, settings.every) {
+        match repo.clean_up(&home, settings.keep, settings.every) {
             Ok(()) => {
                 update(|v| v.record.last_cleanup = at);
                 save_record();

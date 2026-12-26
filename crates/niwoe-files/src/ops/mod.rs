@@ -190,6 +190,10 @@ struct Run<'a> {
     settled: HashMap<Clash, Answer>,
     /// What was moved: now, before.
     moved: Vec<(PathBuf, PathBuf)>,
+    /// What was copied for the thing being moved, the inner before the outer.
+    copied: Vec<place::Copied>,
+    /// The folder the copy under way made first.
+    begun: Option<PathBuf>,
 }
 
 impl<'a> Run<'a> {
@@ -204,6 +208,8 @@ impl<'a> Run<'a> {
             paced: (Instant::now(), 0),
             settled: HashMap::new(),
             moved: Vec::new(),
+            copied: Vec::new(),
+            begun: None,
         }
     }
 

@@ -39,7 +39,7 @@ use std::time::Duration;
 
 use niwoe_folder::browser::View;
 use niwoe_folder::previewer::{Previewer, Request};
-use niwoe_folder::worker::{Done, Job, Worker};
+use niwoe_folder::worker::{self, Done, Job, Worker};
 use niwoe_scene::keys;
 use niwoe_scene::Style;
 use smithay_client_toolkit::reexports::calloop::channel::{channel, Event, Sender};
@@ -59,6 +59,8 @@ use window::Window;
 use wl::Wl;
 
 pub const APP_ID: &str = "org.niwoe.Files";
+/// Work that is told to stop usually has within this time.
+const LEAVE: Duration = Duration::from_secs(2);
 const HOLD: Duration = Duration::from_millis(niwoe_tokens::Files::DEFAULT.hold);
 
 pub struct Ui {
@@ -86,6 +88,8 @@ pub struct Ui {
     /// While a folder is read its predecessor stays in sight, for a moment
     /// at most: no flicker between two folders.
     held: Option<RegistrationToken>,
+    /// Its work is told to stop, then it goes.
+    leaving: bool,
 }
 
 /// The look from NIWOE's settings, and the user's text size.
@@ -128,8 +132,8 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
         Ok(send)
     }
     let done = wire(&handle, Ui::done)?;
-    let worker = Worker::spawn(done.clone()).map_err(|e| failed(&e))?;
-    let previewer = Previewer::spawn(done).map_err(|e| failed(&e))?;
+    let worker = Worker::spawn(done.clone());
+    let previewer = Previewer::spawn(done);
     let got = wire(&handle, Ui::got)?;
     let events = wire(&handle, |ui, event| {
         let action = ui.app.event(event);
@@ -159,11 +163,12 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
         events,
         tasks: 0,
         telling: None,
-        watch: Watch::new(&handle),
+        watch: watch::new(&handle),
         pointer: (0.0, 0.0),
         serial: 0,
         starting: VecDeque::new(),
         held: None,
+        leaving: false,
         handle: handle.clone(),
     };
     ui.read_places();
@@ -183,6 +188,20 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
 }
 
 impl Ui {
+    /// The window was closed and its work told to stop. A server that is
+    /// gone can hold that up for good: then at least the window goes.
+    fn leave_soon(&mut self) {
+        if !self.app.work.leaving || std::mem::replace(&mut self.leaving, true) {
+            return;
+        }
+        let timer = Timer::from_duration(LEAVE);
+        let _ = self.handle.insert_source(timer, |_, _, ui| {
+            ui.window.hide();
+            ui.wl.flush();
+            TimeoutAction::Drop
+        });
+    }
+
     /// Something changed: draw as soon as the compositor wants a picture.
     fn redraw(&mut self) {
         self.window.dirty = true;
@@ -190,7 +209,7 @@ impl Ui {
     }
 
     fn draw(&mut self) {
-        if self.held.is_some() {
+        if self.held.is_some() || self.window.hidden {
             return;
         }
         let scale = self.window.scale();
@@ -256,10 +275,8 @@ impl Ui {
             },
         });
         if let Some(watch) = self.watch.as_mut() {
-            match (&b.view, niwoe_folder::trash::home()) {
-                (View::Trash, Some(trash)) => watch.follow(&trash.join("files")),
-                _ => watch.follow(&b.dir),
-            }
+            // The new one is followed once it answered.
+            watch.followed.only(&b.dir);
         }
         self.reading();
     }
@@ -300,8 +317,20 @@ impl Ui {
 
     fn done(&mut self, done: Done) {
         let listed = matches!(done, Done::Listed { .. });
+        let read = match &done {
+            Done::Listed {
+                last: true,
+                error: None,
+                seen,
+                ..
+            } => Some(*seen),
+            _ => None,
+        };
         if !self.app.done(done) {
             return;
+        }
+        if let Some(seen) = read {
+            self.follow(seen);
         }
         if listed && (!self.app.browser.loading || !self.app.browser.visible.is_empty()) {
             if let Some(token) = self.held.take() {
@@ -311,6 +340,24 @@ impl Ui {
         self.redraw();
     }
 
+    /// Follow the folder that was just read; `seen` is when it had changed
+    /// last before that.
+    fn follow(&mut self, seen: Option<(i64, i64)>) {
+        let Some(watch) = self.watch.as_mut() else {
+            return;
+        };
+        let b = &self.app.browser;
+        let new = match (&b.view, niwoe_folder::trash::home()) {
+            (View::Trash, Some(trash)) => watch.followed.follow(&trash.join("files")),
+            (View::Folder, _) if !self.app.in_net() => watch.followed.follow(&b.dir),
+            _ => false,
+        };
+        // Something came while it was read, before it was followed.
+        if new && seen.is_some() && worker::stamp(&b.dir) != seen {
+            self.read_soon();
+        }
+    }
+
     fn restyle(&mut self) {
         self.window.set_look(look());
         self.app.arrange();
@@ -318,6 +365,7 @@ impl Ui {
     }
 
     fn apply(&mut self, action: Action, serial: Option<u32>) {
+        self.leave_soon();
         match action {
             Action::None => return,
             Action::Redraw => {}

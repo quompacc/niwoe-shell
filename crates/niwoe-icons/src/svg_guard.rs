@@ -9,13 +9,38 @@ use resvg::usvg;
 /// Elements inside each other. Real drawings stay far below.
 const MAX_DEPTH: usize = 200;
 
-/// The parsed drawing, or `None` when it is broken or not harmless.
+/// So much stack is enough for each element that is worked on inside
+/// another one.
+const FRAME: usize = 16 << 10;
+/// What every thread has.
+const USUAL: usize = 2 << 20;
+/// More than this is no drawing any more.
+const MOST: usize = 256 << 20;
+
+/// Work with the parsed drawing. `None` when it is broken or not harmless.
 /// Pictures inside it are left out, compressed files (`svgz`) refused.
-pub fn parse(data: &[u8]) -> Option<usvg::Tree> {
+///
+/// Masks, patterns and the like can use one another in a long chain, and
+/// each is worked on inside the one before. A drawing with room for such a
+/// chain gets a thread with a stack that is large enough for it.
+pub fn with<T: Send>(data: &[u8], work: impl FnOnce(&usvg::Tree) -> Option<T> + Send) -> Option<T> {
     let text = std::str::from_utf8(data).ok()?;
-    if !harmless(text) {
+    let stack = deepest(text)?.saturating_mul(FRAME);
+    // The tree is taken down where it was put up: that goes as deep.
+    let all = || parse(text).and_then(|tree| work(&tree));
+    if stack <= USUAL / 2 {
+        return all();
+    }
+    if stack > MOST {
         return None;
     }
+    std::thread::scope(|scope| {
+        let thread = std::thread::Builder::new().stack_size(stack + USUAL);
+        thread.spawn_scoped(scope, all).ok()?.join().ok()?
+    })
+}
+
+fn parse(text: &str) -> Option<usvg::Tree> {
     let options = usvg::Options {
         image_href_resolver: usvg::ImageHrefResolver {
             resolve_data: Box::new(|_, _, _| None),
@@ -26,9 +51,16 @@ pub fn parse(data: &[u8]) -> Option<usvg::Tree> {
     usvg::Tree::from_str(text, &options).ok()
 }
 
-/// Not nested too deep, and no entities that could bring in more elements.
-fn harmless(text: &str) -> bool {
+/// How many elements can be worked on inside each other at most, also by
+/// using one another. `None`: nested too deep, or with entities that could
+/// bring in more elements.
+fn deepest(text: &str) -> Option<usize> {
     let mut depth = 0usize;
+    let mut most = 0usize;
+    // Where the outermost of those that are used by others began, and how
+    // deep it goes; the sum of all of them; and how many use any element.
+    let mut within: Option<(usize, usize)> = None;
+    let (mut chain, mut uses) = (0usize, 0usize);
     let mut rest = text;
     while let Some(at) = rest.find('<') {
         rest = &rest[at..];
@@ -37,34 +69,50 @@ fn harmless(text: &str) -> bool {
             .find(|(start, _)| rest.starts_with(start));
         if let Some((start, end)) = skipped {
             let body = &rest[start.len()..];
-            let Some(len) = body.find(end) else {
-                return false;
-            };
+            let len = body.find(end)?;
             rest = &body[len + end.len()..];
         } else if let Some(body) = rest.strip_prefix("<!ENTITY") {
             if !plain_entity(body) {
-                return false;
+                return None;
             }
             rest = body;
         } else if let Some(body) = rest.strip_prefix("<!") {
             rest = body;
         } else if let Some(body) = rest.strip_prefix("</") {
             depth = depth.saturating_sub(1);
+            if let Some((_, deep)) = within.take_if(|(from, _)| *from >= depth) {
+                chain += deep;
+            }
             rest = body;
         } else {
-            let Some(end) = tag_end(rest) else {
-                return false;
-            };
-            if !rest[..end].ends_with('/') {
+            let end = tag_end(rest)?;
+            let tag = &rest[1..end];
+            let name = tag.split(|c: char| c.is_whitespace() || c == '/').next();
+            let name = name.unwrap_or_default();
+            let name = name.rsplit(':').next().unwrap_or_default();
+            uses += usize::from(matches!(name, "use" | "feImage"));
+            let used = matches!(name, "mask" | "clipPath" | "pattern" | "filter" | "marker");
+            if used && within.is_none() {
+                within = Some((depth, 1));
+            }
+            if !tag.ends_with('/') {
                 depth += 1;
                 if depth > MAX_DEPTH {
-                    return false;
+                    return None;
+                }
+                most = most.max(depth);
+            }
+            if let Some((from, deep)) = &mut within {
+                *deep = (*deep).max(depth.saturating_sub(*from));
+                if tag.ends_with('/') && *from == depth {
+                    chain += *deep;
+                    within = None;
                 }
             }
             rest = &rest[end..];
         }
     }
-    true
+    Some(most + chain + uses.saturating_mul(most))
 }
 
 /// Where the `>` of the tag at the start of `text` is, outside quotes.
@@ -99,6 +147,48 @@ fn plain_entity(body: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// Whether it can be drawn.
+    fn draws(data: &str) -> bool {
+        let work = |tree: &usvg::Tree| {
+            let mut to = resvg::tiny_skia::Pixmap::new(10, 10)?;
+            resvg::render(tree, Default::default(), &mut to.as_mut());
+            Some(())
+        };
+        with(data.as_bytes(), work).is_some()
+    }
+
+    fn harmless(text: &str) -> bool {
+        deepest(text).is_some()
+    }
+
+    #[test]
+    fn a_long_chain_of_masks_does_not_break_the_program() {
+        for (tag, by) in [
+            ("mask", "mask"),
+            ("clipPath", "clip-path"),
+            ("pattern width='1' height='1'", "fill"),
+        ] {
+            let name = tag.split(' ').next().unwrap();
+            let chain = |n: usize| {
+                let one = |i| {
+                    let next = i + 1;
+                    format!("<{tag} id='m{i}'><g><rect width='9' height='9' {by}='url(#m{next})'/></g></{name}>")
+                };
+                let all: String = (0..n).map(one).collect();
+                svg(&format!(
+                    "{all}<rect width='9' height='9' {by}='url(#m0)'/>"
+                ))
+            };
+            // On the small stack of a thread, as in the programs.
+            let few = std::thread::spawn({
+                let few = chain(1500);
+                move || draws(&few)
+            });
+            few.join().unwrap();
+            assert!(!draws(&chain(100_000)), "{name}");
+        }
+    }
+
     fn svg(inside: &str) -> String {
         format!("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='10' height='10'>{inside}</svg>")
     }
@@ -112,12 +202,12 @@ mod tests {
                 "</g>".repeat(n)
             ))
         };
-        assert!(parse(nested(150).as_bytes()).is_some());
-        assert!(parse(nested(5000).as_bytes()).is_none());
-        assert!(parse(nested(100_000).as_bytes()).is_none());
+        assert!(draws(&nested(150)));
+        assert!(!draws(&nested(5000)));
+        assert!(!draws(&nested(100_000)));
         // Many side by side are no depth.
         let wide = svg(&"<g><rect width='1' height='1'/></g>".repeat(3000));
-        assert!(parse(wide.as_bytes()).is_some());
+        assert!(draws(&wide));
     }
 
     #[test]
@@ -143,11 +233,11 @@ mod tests {
         let text = svg(
             "<image width='10' height='10' xlink:href='/dev/zero'/><rect width='1' height='1'/>",
         );
-        assert!(parse(text.as_bytes()).is_some());
+        assert!(draws(&text));
     }
 
     #[test]
     fn compressed_files_are_refused() {
-        assert!(parse(&[0x1f, 0x8b, 8, 0, 0, 0]).is_none());
+        assert!(with(&[0x1f, 0x8b, 8, 0, 0, 0], |_| Some(())).is_none());
     }
 }

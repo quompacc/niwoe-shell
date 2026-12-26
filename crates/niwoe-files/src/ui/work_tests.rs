@@ -208,3 +208,34 @@ fn a_window_at_work_asks_before_it_closes() {
     assert!(app.may_close());
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[test]
+fn a_key_meant_for_the_files_does_not_answer_a_sudden_question() {
+    let (mut app, root) = real("sudden");
+    let (reply, answer) = std::sync::mpsc::channel();
+    let question = Question {
+        clash: Clash::File,
+        name: "a.txt".into(),
+        place: root.clone(),
+        old: (1, 1),
+        new: (2, 2),
+        reply,
+    };
+    app.event(Event::Ask(1, question));
+    // Whoever holds the key down has not read it either.
+    let nearly = super::card::GRACE * 3 / 4;
+    for _ in 0..2 {
+        assert_eq!(app.key(Key::Enter, NONE, "\r"), Action::None);
+        std::thread::sleep(nearly);
+    }
+    assert!(answer.try_recv().is_err());
+    let long_ago = std::time::Instant::now() - super::card::GRACE * 2;
+    app.card().unwrap().since = Some(long_ago);
+    app.key(Key::Enter, NONE, "\r");
+    assert_eq!(answer.recv(), Ok((Answer::KeepBoth, false)));
+    // Enter alone never deletes what was only to be thrown away.
+    app.ask_no_trash(vec![root.join("a.txt")]);
+    app.card().unwrap().since = Some(long_ago);
+    assert_eq!(app.key(Key::Enter, NONE, "\r"), Action::Redraw);
+    let _ = std::fs::remove_dir_all(root);
+}

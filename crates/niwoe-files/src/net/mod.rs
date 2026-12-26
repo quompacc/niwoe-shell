@@ -89,6 +89,9 @@ pub fn parse(text: &str) -> Option<Address> {
     };
     let (place, path) = rest.split_once('/').unwrap_or((rest, ""));
     let (user, host) = place.rsplit_once('@').unwrap_or(("", place));
+    // A password in the address is not taken over: it would stay in the
+    // bookmarks and in sight. The server asks for it.
+    let user = user.split(':').next().unwrap_or_default();
     let (host, port) = match host.rsplit_once(':') {
         Some((h, p)) if !h.contains(':') || h.ends_with(']') => (h, Some(p.parse().ok()?)),
         _ => (host, None),
@@ -287,6 +290,9 @@ mod tests {
         let open = of_open(Path::new(open)).unwrap();
         assert_eq!(open.text(), "smb://mara@nas/meine%20fotos");
         assert_eq!(of_open(Path::new("/mnt/nas/sftp:host=x")), None);
+        // A password is not kept.
+        let address = parse("smb://mara:geheim@nas/fotos").unwrap();
+        assert_eq!(address.text(), "smb://mara@nas/fotos");
         assert_eq!(parse("nas/fotos").unwrap().label(), "fotos (nas)");
     }
 }

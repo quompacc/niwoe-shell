@@ -21,7 +21,7 @@ impl State {
         self.db();
         let apps = DesktopIndex::load(self.dirs());
         let assoc = Associations::load(self.dirs());
-        let Some(db) = self.db.as_ref() else {
+        let Some(db) = self.db.get() else {
             return Choices::default();
         };
         let mut found = choices::build(mime, sent, db, &apps, &assoc);

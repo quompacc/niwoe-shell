@@ -5,6 +5,7 @@
 //! asks for them with the generation this returns.
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::sync::Arc;
@@ -299,8 +300,9 @@ impl Browser {
         if generation != self.generation {
             return false;
         }
-        for (name, amount) in counts {
-            if let Some(e) = self.entries.iter_mut().find(|e| e.name == name) {
+        let mut counts: HashMap<Box<str>, Box<str>> = counts.into_iter().collect();
+        for e in self.entries.iter_mut().filter(|e| e.dir) {
+            if let Some(amount) = counts.remove(&e.name) {
                 e.amount = amount;
             }
         }

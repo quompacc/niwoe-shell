@@ -112,7 +112,7 @@ fn cleaning_up_leaves_backups_that_are_not_ours() {
         repo.backup(&home, &[], |_| {}).unwrap();
     }
     assert_eq!(repo.snapshots().unwrap().len(), 5);
-    repo.clean_up(Keep::default(), Every::Day).unwrap();
+    repo.clean_up(&home, Keep::default(), Every::Day).unwrap();
     let list = repo.snapshots().unwrap();
     // restic also keeps the oldest one while the numbers are not reached.
     assert_eq!(
@@ -145,4 +145,24 @@ fn unreadable_files_are_counted_and_a_wish_to_stop_counts() {
     assert_eq!(repo.backup(&home, &[], |_| {}), Err(Failure::Cancelled));
     running.reset();
     repo.check_key().unwrap();
+}
+
+#[test]
+fn cleaning_up_leaves_the_backups_of_another_account_alone() {
+    let Some(place) = Place::new("two") else {
+        return;
+    };
+    place.write("home2/bilder/foto.jpg", "von B");
+    let running = Running::new();
+    let repo = place.repo(&running);
+    repo.create().unwrap();
+    let (ours, theirs) = (place.at("home"), place.at("home2"));
+    for home in [&ours, &theirs, &ours, &theirs, &theirs, &ours] {
+        assert_eq!(repo.backup(home, &[], |_| {}), Ok(0));
+    }
+    repo.clean_up(&ours, Keep::default(), Every::Day).unwrap();
+    let left = repo.snapshots().unwrap();
+    let of = |home: &PathBuf| left.iter().filter(|s| s.paths.contains(home)).count();
+    // Our newest and oldest.
+    assert_eq!((of(&ours), of(&theirs)), (2, 3));
 }

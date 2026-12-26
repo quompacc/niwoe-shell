@@ -6,6 +6,7 @@
 
 pub mod browser;
 pub mod choices;
+pub mod crew;
 pub mod crumbs;
 pub mod disk;
 pub mod filter;
@@ -16,6 +17,7 @@ pub mod launch;
 pub mod md5;
 pub mod name;
 pub mod outside;
+pub mod patient;
 pub mod picture;
 pub mod places;
 pub mod preview;

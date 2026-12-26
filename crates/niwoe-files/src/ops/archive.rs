@@ -185,11 +185,17 @@ impl Run<'_> {
         let mut command = tool("7z", part);
         command.args(["x", "-y", "-bsp1", "-bso0", "-bse1", "--"]);
         command.arg(archive);
-        self.seven(command, password)
+        self.seven(command, password, false)
     }
 
-    /// Run 7-Zip and follow its percentages.
-    fn seven(&mut self, mut command: Command, password: Option<Secret>) -> io::Result<End> {
+    /// Run 7-Zip and follow its percentages. When `packing`, a warning
+    /// means that something is not in the archive.
+    fn seven(
+        &mut self,
+        mut command: Command,
+        password: Option<Secret>,
+        packing: bool,
+    ) -> io::Result<End> {
         command.stdout(Stdio::piped());
         if password.is_some() {
             command.stdin(Stdio::piped());
@@ -207,7 +213,7 @@ impl Run<'_> {
             Some(mut out) => self.follow(&mut out, &mut said),
             None => Ok(true),
         };
-        let end = self.ended(child, whole, &said);
+        let end = self.ended(child, whole, &said, !packing);
         self.progress = super::Progress::default();
         end
     }
@@ -250,7 +256,13 @@ impl Run<'_> {
         }
     }
 
-    fn ended(&self, mut child: Child, whole: io::Result<bool>, said: &str) -> io::Result<End> {
+    fn ended(
+        &self,
+        mut child: Child,
+        whole: io::Result<bool>,
+        said: &str,
+        lenient: bool,
+    ) -> io::Result<End> {
         if !matches!(whole, Ok(true)) {
             let _ = child.kill();
             child.wait()?;
@@ -258,7 +270,8 @@ impl Run<'_> {
         }
         let status = child.wait()?;
         // 7-Zip's 1 is a warning.
-        if status.success() || status.code() == Some(1) && !said.contains("ERROR") {
+        let warned = status.code() == Some(1) && !said.contains("ERROR");
+        if status.success() || lenient && warned {
             return Ok(End::Done);
         }
         tracing::warn!("archive: {status}: {}", said.trim());
@@ -267,7 +280,11 @@ impl Run<'_> {
         if low.contains("password") || low.contains("break signaled") {
             return Ok(End::Password);
         }
-        Ok(End::Failed(why(&low).into()))
+        let left_out = warned && !lenient && !low.contains("no space left");
+        Ok(End::Failed(match left_out {
+            true => t!("Not everything could be read, so no archive was made.").into(),
+            false => why(&low).into(),
+        }))
     }
 
     /// Feed the archive to tar: how much it took is how far it is.
@@ -288,7 +305,7 @@ impl Run<'_> {
             None => Ok(true),
         };
         let said = words.join().unwrap_or_default();
-        self.ended(child, whole, &said)
+        self.ended(child, whole, &said, false)
     }
 
     /// All of `from` into `to`; `false` when stopped. A program that ends
@@ -345,11 +362,12 @@ impl Run<'_> {
                     .arg("--")
                     .arg(&part)
                     .args(items.iter().map(|i| here(i)));
-                self.seven(command, password)
+                self.seven(command, password, true)
             }
         };
+        let mut made = false;
         let done = match end {
-            Ok(End::Done) => niwoe_sys::rename::new(&part, to),
+            Ok(End::Done) => niwoe_sys::rename::new(&part, to).map(|()| made = true),
             Ok(End::Failed(why)) => {
                 self.fail_with(to, why);
                 Ok(())
@@ -362,7 +380,8 @@ impl Run<'_> {
             self.fail(to, &e);
         }
         let _ = std::fs::remove_file(&part);
-        if exists(to) {
+        // Not something that got the name meanwhile.
+        if made {
             self.out.made.push(to.to_owned());
             self.out.undo = Some(Undo::Throw(vec![to.to_owned()]));
         }
@@ -406,7 +425,7 @@ impl Run<'_> {
             let _ = tar.kill();
         }
         let said = words.join().unwrap_or_default();
-        self.ended(tar, whole, &said)
+        self.ended(tar, whole, &said, false)
     }
 }
 

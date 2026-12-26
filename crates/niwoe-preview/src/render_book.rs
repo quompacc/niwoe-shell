@@ -223,7 +223,7 @@ fn cells(
                     let face = if c.strong { Face::Strong } else { Face::Body };
                     after != Some(column + 1)
                         && !c.right
-                        && left + start + side + faces.width(face, &c.text, M.grid_text) > x
+                        && left + start + side + faces.width(face, c.shown(), M.grid_text) > x
                 })
             });
             if !through && x >= grid.x {
@@ -259,12 +259,13 @@ fn text(out: &mut PixmapMut, faces: &mut Faces, cell: &Cell, r: Rect, side: f32,
         Face::Body
     };
     let one;
-    let said = match cell.text.contains('\n') {
+    let text = cell.shown();
+    let said = match text.contains('\n') {
         true => {
-            one = cell.text.replace('\n', " ");
+            one = text.replace('\n', " ");
             &one
         }
-        false => &*cell.text,
+        false => text,
     };
     let said = cut(faces, face, said, M.grid_text, r.w - 2.0 * side + 0.5);
     let w = faces.width(face, &said, M.grid_text);

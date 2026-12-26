@@ -6,6 +6,7 @@ use niwoe_scene::keys::Mods;
 use niwoe_tokens::Files;
 
 use super::app::{Action, App, Typing};
+use super::card::Card;
 use super::context::Do;
 use super::layout::Target;
 
@@ -227,7 +228,10 @@ impl App {
             Target::Browse => self.browse(),
             Target::Trash => self.trash(),
             Target::Entry(what) => self.act(what),
-            Target::Button(button) => self.answer(button),
+            Target::Button(button) => match self.card().is_some_and(Card::ready) {
+                true => self.answer(button),
+                false => Action::None,
+            },
             Target::Switch(i) => self.turn(i),
             Target::Pick(i) => {
                 if let Some(card) = self.card() {

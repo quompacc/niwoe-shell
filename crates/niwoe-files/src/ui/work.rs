@@ -44,7 +44,8 @@ pub enum Errand {
     /// Ask for a folder in the file dialog.
     Pick(Picking, Vec<PathBuf>),
     /// Add up what lies in these.
-    Measure(Vec<PathBuf>),
+    /// Until the card is gone.
+    Measure(Vec<PathBuf>, super::card::Seen),
     /// Connect, and keep it at the left.
     Connect(Address, bool),
     Keep(Address, bool),

@@ -42,6 +42,21 @@
     </defaults>
   </action>
 
+  <!-- Another program than the one that started it wants to stop what is
+       running. Its own action and never kept: the password for it must not
+       open anything else. -->
+  <action id="org.niwoe.packages.cancel">
+    <description>Laufenden Vorgang abbrechen</description>
+    <description xml:lang="en">Stop what is running</description>
+    <message>Zum Abbrechen des laufenden Vorgangs ist das Passwort eines Administrators nötig.</message>
+    <message xml:lang="en">Authentication is required to stop what is running.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
   <action id="org.niwoe.packages.install">
     <description>Programme installieren</description>
     <description xml:lang="en">Install programs</description>

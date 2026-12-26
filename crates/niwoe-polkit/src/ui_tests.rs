@@ -130,8 +130,7 @@ fn preview_png() {
         let theme = theme(name);
         for (state, action, message) in cases {
             let wording = crate::wording::describe(action, message, crate::wording::catalog_name);
-            let title = title_line(&wording.title);
-            let message = message_lines(&wording.paragraphs);
+            let (title, message) = heading(&wording.title, &wording.paragraphs);
             let (len, status) = if state == "entfernen" {
                 (0, Status::Failed)
             } else {
@@ -171,5 +170,24 @@ fn the_field_ends_above_the_cards_padding_for_every_message() {
         let middle = (f64::from(bx + size / 2.0), f64::from(by + size / 2.0));
         let on = |dx: f64| niwoe_scene::on_button((bx, by, size), middle.0 + dx, middle.1);
         assert!(on(0.0) && on(17.0) && !on(-19.0));
+    }
+}
+
+#[test]
+fn nothing_that_is_confirmed_lies_outside_the_card() {
+    let long = format!("Install {}", "sehrlangername".repeat(5));
+    let (title, lines) = heading(&long, &[]);
+    assert_ne!(title, long);
+    assert_eq!(lines.concat().replace("Install", "Install "), long);
+    let (title, lines) = heading("Install updates", &[]);
+    assert_eq!((title.as_str(), lines.len()), ("Install updates", 0));
+    let size = AuthDialog::DEFAULT.message_size;
+    for text in ["w".repeat(4000), "wort ".repeat(900), "a ä".repeat(700)] {
+        let lines = message_lines(&[text]);
+        assert_eq!(lines.len(), AuthDialog::DEFAULT.message_max_lines);
+        assert!(lines.last().unwrap().ends_with(" …"));
+        for line in lines {
+            assert!(measure_text(size, &line).total_advance <= content_width());
+        }
     }
 }

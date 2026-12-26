@@ -6,6 +6,7 @@
 //! no window and no state of its own; the shell's page is built on it.
 
 pub mod key;
+mod parts;
 pub mod places;
 pub mod restic;
 pub mod schedule;

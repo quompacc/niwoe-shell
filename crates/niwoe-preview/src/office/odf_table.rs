@@ -1,6 +1,8 @@
 //! The tables of LibreOffice (ODS): every value stands there as it is
 //! shown, too.
 
+use std::sync::Arc;
+
 use super::odf_style::Styles;
 use super::xml::{nodes, Node, Nodes};
 use super::{format, Parts, MOST_CELLS};
@@ -80,6 +82,7 @@ fn sheet(all: &mut Nodes, styles: &Styles, left: &mut usize) -> Sheet {
                             _ => said,
                         };
                         if !text.is_empty() {
+                            let text: Arc<str> = text.into();
                             for i in 0..times.min(AGAIN) {
                                 if *left == 0 || column + i >= COLUMNS {
                                     break;
@@ -87,7 +90,7 @@ fn sheet(all: &mut Nodes, styles: &Styles, left: &mut usize) -> Sheet {
                                 *left -= 1;
                                 cells.push(Cell {
                                     column: column + i,
-                                    text: text.as_str().into(),
+                                    text: Arc::clone(&text),
                                     right: !matches!(&*kind, "" | "string" | "boolean"),
                                     strong: strong.unwrap_or(false),
                                 });

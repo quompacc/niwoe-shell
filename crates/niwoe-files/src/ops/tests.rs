@@ -483,3 +483,76 @@ fn the_name_of_an_archive_loses_its_whole_ending() {
         assert_eq!(stem(Path::new(name)), expected);
     }
 }
+
+#[test]
+fn a_file_is_not_replaced_by_a_link_to_itself() {
+    for moving in [false, true] {
+        let here = root("itself", false);
+        write(&here.join("echt/brief.txt"), "wichtig");
+        std::fs::create_dir_all(here.join("tisch")).unwrap();
+        let link = here.join("tisch/brief.txt");
+        symlink(here.join("echt/brief.txt"), &link).unwrap();
+        let task = match moving {
+            true => mv(&[&link], &here.join("echt")),
+            false => copy(&[&link], &here.join("echt")),
+        };
+        let out = run(task, &[(Answer::Replace, false)]);
+        assert_eq!(out.failed.len(), 1);
+        assert_eq!(text(here.join("echt/brief.txt")), "wichtig");
+        assert!(exists(&link));
+        let _ = std::fs::remove_dir_all(here);
+    }
+}
+
+#[test]
+fn what_came_or_changed_during_a_move_to_another_drive_stays() {
+    let (here, there) = (root("late-a", false), root("late-b", true));
+    for name in ["F/gleich", "F/anders", "F/innen/x"] {
+        write(&here.join(name), "alt");
+    }
+    let mut run = Run::new(1, Arc::default(), &|_| {});
+    let (from, to) = (here.join("F"), there.join("F"));
+    let whole = run.place(&from, &to, false, &mut Vec::new());
+    assert!(whole == super::place::Placed::Whole);
+    write(&here.join("F/neu"), "neu");
+    write(&here.join("F/anders"), "neuer Stand");
+    // A copy that is not all of it does not count either.
+    write(&there.join("F/innen/x"), "");
+    assert!(run.leave(&from, &to) == super::place::Placed::Part);
+    let out = run.outcome();
+    assert_eq!((out.failed.len(), out.undo), (1, None));
+    assert!(!exists(&here.join("F/gleich")));
+    assert_eq!(text(here.join("F/anders")), "neuer Stand");
+    assert_eq!(text(here.join("F/neu")), "neu");
+    assert_eq!(text(here.join("F/innen/x")), "alt");
+    assert_eq!(text(there.join("F/gleich")), "alt");
+    for dir in [here, there] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+#[test]
+fn an_archive_without_everything_in_it_is_none() {
+    for end in ["zip", "7z", "tar.gz"] {
+        let here = root("part", false);
+        write(&here.join("F/gut"), "gut");
+        write(&here.join("F/zu"), "geheim");
+        let shut = std::fs::Permissions::from_mode(0o000);
+        std::fs::set_permissions(here.join("F/zu"), shut).unwrap();
+        if std::fs::read(here.join("F/zu")).is_ok() {
+            // Root reads everything.
+            return;
+        }
+        let to = here.join(format!("F.{end}"));
+        let items = vec![here.join("F")];
+        let pack = Task::Pack {
+            items,
+            to: to.clone(),
+            password: None,
+        };
+        let out = run(pack, &[]);
+        assert_eq!((out.failed.len(), exists(&to)), (1, false), "{end}");
+        assert_eq!(out.undo, None);
+        let _ = std::fs::remove_dir_all(here);
+    }
+}

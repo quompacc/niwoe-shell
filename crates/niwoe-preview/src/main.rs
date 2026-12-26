@@ -55,6 +55,8 @@ fn main() {
     let here = std::env::current_dir().unwrap_or_else(|_| "/".into());
     let mut args = std::env::args_os().skip(1).peekable();
     if args.next_if(|a| a == "--picture").is_some() {
+        // Files of strangers, looked at without having been asked for.
+        niwoe_sys::limits::own(still::MEMORY);
         std::process::exit(i32::from(!still::run(args)));
     }
     let newest = args.next_if(|a| a == "--pictures").is_some();

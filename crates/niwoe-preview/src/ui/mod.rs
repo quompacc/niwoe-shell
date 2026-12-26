@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
+use niwoe_folder::crew::{Crew, Rule};
 use niwoe_i18n::t;
 use niwoe_scene::{keys, Style};
 use niwoe_sys::activation::TOKEN;
@@ -47,6 +48,15 @@ const PULL: Duration = Duration::from_millis(40);
 /// The window waits this long for the size of a PDF's first page.
 const FIRST: Duration = Duration::from_millis(250);
 
+/// Pictures of a text: a page can name hundreds, and large ones.
+const PICTURES: Rule = Rule {
+    name: "pictures",
+    usual: 2,
+    patience: Duration::from_secs(15),
+    most: 4,
+    newest_first: false,
+};
+
 /// Answers of the threads.
 enum Got {
     Loaded(Result<Loaded, String>),
@@ -79,6 +89,8 @@ pub struct Ui {
     clipboard: Clipboard,
     got: Sender<Got>,
     watch: Option<Watch>,
+    /// Reads the pictures of a text, a few at a time.
+    pictures: Crew<Box<dyn FnOnce() + Send>>,
     /// The last press of a button or key.
     serial: u32,
     /// Waits for the compositor's leave to come to the front.
@@ -144,7 +156,10 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
         keyboard: Keyboard::default(),
         clipboard: Clipboard::default(),
         got,
-        watch: Watch::new(&handle),
+        watch: watch::new(&handle),
+        pictures: Crew::new(PICTURES, || {
+            Box::new(|work: Box<dyn FnOnce() + Send>| work())
+        }),
         serial: 0,
         starting: Vec::new(),
         pulling: false,
@@ -256,9 +271,13 @@ impl Ui {
     /// The window shows another file now.
     fn renamed(&mut self) {
         self.window.set_title(&self.app.title());
+        self.follow();
+    }
+
+    fn follow(&mut self) {
         let dir = self.app.path.as_deref().and_then(Path::parent);
         if let (Some(watch), Some(dir)) = (self.watch.as_mut(), dir) {
-            watch.follow(dir);
+            watch.followed.follow(dir);
         }
     }
 
@@ -272,13 +291,13 @@ impl Ui {
         for (address, path) in self.app.wanted() {
             let got = self.got.clone();
             let own = self.app.wanted_picture(&address);
-            in_thread("picture", move || {
+            self.pictures.send(Box::new(move || {
                 let picture = match own {
                     Some(own) => own_picture(&own),
                     None => picture(path.as_deref()),
                 };
                 let _ = got.send(Got::Pictured(address, picture));
-            });
+            }));
         }
         if let Some(wanted) = self.app.wanted_sheet() {
             let (path, got) = (self.app.path.clone(), self.got.clone());

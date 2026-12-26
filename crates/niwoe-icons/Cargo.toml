@@ -9,7 +9,7 @@ edition = "2021"
 # portal's file dialog draws the same icons.
 
 [dependencies]
-libc = "0.2"
+niwoe-sys = { path = "../niwoe-sys" }
 png = { version = "0.18", default-features = false }
 resvg = { version = "0.45", default-features = false }
 ruzstd = "0.9"

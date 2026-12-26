@@ -5,17 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use super::places::{unescape, Kind, Place};
+use niwoe_sys::mounts;
 
-const NETWORK: [&str; 7] = [
-    "cifs",
-    "smb3",
-    "nfs",
-    "nfs4",
-    "sshfs",
-    "fuse.sshfs",
-    "davfs",
-];
+use super::places::{Kind, Place};
 
 /// The mounted network folders of `mountinfo`, then what gvfs has open.
 pub fn read(mountinfo: &str, gvfs: Option<&Path>) -> Vec<Place> {
@@ -44,10 +36,10 @@ pub fn root(path: &Path) -> Option<(String, &Path)> {
 fn mounted(line: &str) -> Option<Place> {
     let (mount, system) = line.split_once(" - ")?;
     let kind = system.split(' ').next()?;
-    if !NETWORK.contains(&kind) {
+    if !mounts::is_network(kind) {
         return None;
     }
-    let path = PathBuf::from(unescape(mount.split(' ').nth(4)?)?);
+    let path = mounts::unescape(mount.split(' ').nth(4)?);
     let label = path.file_name()?.to_string_lossy().into_owned();
     Some(place(Kind::Share, label, path))
 }

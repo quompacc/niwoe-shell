@@ -17,6 +17,8 @@ use crate::faces::Faces;
 use crate::raster::{self, Room, Shot};
 use crate::{file, model, office, pdf, picture, solid};
 
+/// The memory that is enough for one picture.
+pub const MEMORY: u64 = 3 << 30;
 /// The largest picture that is made.
 const MOST: u32 = 4096;
 /// Width and height of a page that has no paper of its own.

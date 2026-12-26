@@ -110,7 +110,14 @@ impl Iterator for Lines<'_> {
                     break;
                 }
                 '\r' if !quoted => {}
-                c if c == self.sign && !quoted => values.push(std::mem::take(&mut value)),
+                c if c == self.sign && !quoted => {
+                    values.push(std::mem::take(&mut value));
+                    if values.len() > MOST_CELLS {
+                        // More than is shown of all lines together.
+                        end = self.text.len();
+                        break;
+                    }
+                }
                 c => value.push(c),
             }
         }

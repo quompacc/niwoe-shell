@@ -19,7 +19,7 @@ use crate::{store, tags};
 
 /// The side of a cover kept on disk.
 const KEPT: u32 = 512;
-/// Covers held in memory; a window shows some thirty.
+/// Covers held in memory, and at least those the window shows.
 const MOST: usize = 120;
 /// Larger files are not covers.
 const MAX_BYTES: u64 = 32 << 20;
@@ -39,7 +39,7 @@ pub struct Ready {
     image: Option<Arc<Pixmap>>,
 }
 
-/// A cover, or that there is none, and when it was last wanted.
+/// A cover, or that there is none, and the last picture with it.
 type Held = (Option<Arc<Pixmap>>, u64);
 
 pub struct Covers {
@@ -63,10 +63,14 @@ impl Covers {
         })
     }
 
+    /// A new picture is drawn.
+    pub fn begin(&mut self) {
+        self.clock += 1;
+    }
+
     /// The cover of `song` with `side` pixels. `None` while it is read, or
     /// when there is none.
     pub fn get(&mut self, song: &Arc<Song>, side: u32) -> Option<Arc<Pixmap>> {
-        self.clock += 1;
         let key = (song.path.clone(), side);
         if let Some((image, used)) = self.ready.get_mut(&key) {
             *used = self.clock;
@@ -86,10 +90,12 @@ impl Covers {
         let key = (ready.key, ready.side);
         self.asked.remove(&key);
         let new = ready.image.is_some();
-        self.clock += 1;
         self.ready.insert(key, (ready.image, self.clock));
         if self.ready.len() > MOST {
-            let oldest = self.ready.iter().min_by_key(|(_, (_, used))| *used);
+            // Those of the last picture stay, however many: they would only
+            // be read again.
+            let old = self.ready.iter().filter(|(_, held)| held.1 < self.clock);
+            let oldest = old.min_by_key(|(_, held)| held.1);
             if let Some(key) = oldest.map(|(key, _)| key.clone()) {
                 self.ready.remove(&key);
             }
@@ -164,8 +170,7 @@ fn beside(song: &Path) -> Option<Vec<u8>> {
         }
     }
     let (_, path) = best?;
-    let small = std::fs::metadata(&path).ok()?.len() <= MAX_BYTES;
-    small.then(|| std::fs::read(path).ok()).flatten()
+    niwoe_sys::regular::read(&path, MAX_BYTES)
 }
 
 /// A stream's picture; only with curl, only over TLS, only up to a size.

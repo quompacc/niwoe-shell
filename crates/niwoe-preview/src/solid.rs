@@ -103,6 +103,8 @@ pub struct Shell {
     /// free. The length is a power of two.
     table: Vec<u32>,
     metric: bool,
+    /// Also those that were left out: they cost time as well.
+    tried: usize,
 }
 
 fn hash(p: Point) -> usize {
@@ -162,7 +164,8 @@ impl Shell {
         if !corners.iter().flatten().all(sane) {
             return Ok(());
         }
-        if self.faces.len() >= MOST_FACES {
+        self.tried += 1;
+        if self.faces.len() >= MOST_FACES || self.tried > 2 * MOST_FACES {
             return Err(Trouble::TooLarge);
         }
         let [a, b, c] = corners;

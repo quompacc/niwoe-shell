@@ -156,6 +156,8 @@ pub struct App {
     pub saving: Option<usize>,
     /// Close once it is written.
     pub closing: bool,
+    /// What was typed goes when the file is read again.
+    pub give_up: bool,
 }
 
 /// What a page shows of a file that may be one.
@@ -212,6 +214,7 @@ impl App {
             told: None,
             saving: None,
             closing: false,
+            give_up: false,
         };
         app.named(path);
         app

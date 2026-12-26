@@ -45,6 +45,7 @@ pub struct Window {
     scratch: Scratch,
     pub dirty: bool,
     /// The compositor has not asked for the next picture yet.
+    pub hidden: bool,
     waiting: bool,
     /// The edge under the pointer.
     edge: Option<ResizeEdge>,
@@ -78,6 +79,7 @@ impl Window {
             buffers: Vec::new(),
             scratch: Scratch::default(),
             dirty: true,
+            hidden: false,
             waiting: false,
             edge: None,
         };
@@ -206,6 +208,13 @@ impl Window {
         self.surface.commit();
         self.dirty = false;
         self.waiting = true;
+    }
+
+    /// Gone for the user, while the last of its work comes to an end.
+    pub fn hide(&mut self) {
+        self.hidden = true;
+        self.surface.attach(None, 0, 0);
+        self.surface.commit();
     }
 
     /// A free buffer of `size`; two at most.

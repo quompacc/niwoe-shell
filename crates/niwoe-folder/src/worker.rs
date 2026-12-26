@@ -4,36 +4,34 @@
 //!
 //! A listing comes in chunks, so a large folder shows its first files at
 //! once. A newer listing for the same window makes the older one stop
-//! (`latest`).
+//! (`latest`). A folder on a server that is gone holds up its own thread
+//! only (`crew.rs`).
 
 use niwoe_i18n::t;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc};
+use std::path::PathBuf;
+use std::sync::atomic::AtomicU64;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::time::Duration;
 
 use niwoe_icons::IconCache;
 use niwoe_mime::{DesktopIndex, MimeDb, XdgDirs};
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use tiny_skia::Pixmap;
 
-use super::filter::{self, Filter};
+use super::crew::{Crew, Rule};
+use super::filter::Filter;
 use super::places::{self, Place};
 use super::theme::Themes;
-use super::{format, Entry};
+use super::Entry;
 
 #[path = "worker_apps.rs"]
 mod apps;
 #[path = "worker_find.rs"]
 mod find;
-
-/// Entries per chunk of a listing.
-const CHUNK: usize = 256;
-/// Folders with more entries than this are typed by name only, without
-/// reading the start of every file.
-const SNIFF_LIMIT: usize = 2000;
-/// Counting what a subfolder holds stops here.
-const COUNT_LIMIT: usize = 10_000;
+#[path = "worker_list.rs"]
+mod list;
+pub use list::stamp;
 
 pub enum Job {
     List {
@@ -114,6 +112,8 @@ pub enum Done {
         entries: Vec<Entry>,
         last: bool,
         error: Option<super::Failure>,
+        /// The last of a folder: its [`stamp`] before it was read.
+        seen: Option<(i64, i64)>,
     },
     Counted {
         window: u32,
@@ -151,30 +151,109 @@ pub enum Done {
     },
 }
 
+/// Folders are read apart from the rest: each can be one that never answers.
+const READING: Rule = Rule {
+    name: "folders",
+    usual: 1,
+    patience: Duration::ZERO,
+    most: 16,
+    newest_first: false,
+};
+/// One after the other: icons, places, programs.
+const REST: Rule = Rule {
+    name: "files",
+    usual: 1,
+    patience: Duration::MAX,
+    most: 1,
+    newest_first: false,
+};
+
 pub struct Worker {
-    jobs: mpsc::Sender<Job>,
+    reading: Crew<Job>,
+    rest: Crew<Job>,
 }
 
 impl Worker {
-    pub fn spawn(done: Sender<Done>) -> std::io::Result<Worker> {
-        let (jobs, rx) = mpsc::channel();
-        std::thread::Builder::new()
-            .name("files".into())
-            .spawn(move || State::default().run(rx, done))?;
-        Ok(Worker { jobs })
+    pub fn spawn(done: Sender<Done>) -> Worker {
+        let db: Arc<OnceLock<MimeDb>> = Arc::default();
+        let crew = |rule| {
+            let db = Arc::clone(&db);
+            // A sender cannot be shared by threads, only given to them.
+            let done = Mutex::new(done.clone());
+            Crew::new(rule, move || {
+                let done = done.lock().unwrap_or_else(PoisonError::into_inner).clone();
+                let mut state = State {
+                    db: Arc::clone(&db),
+                    ..State::default()
+                };
+                Box::new(move |job: Job| {
+                    let listing = job.listing();
+                    let work = std::panic::AssertUnwindSafe(|| state.work(job, &done));
+                    if let Err(panic) = std::panic::catch_unwind(work) {
+                        // Who waits for a folder must not wait for ever.
+                        if let Some((window, generation)) = listing {
+                            let _ = done.send(broken(window, generation));
+                        }
+                        std::panic::resume_unwind(panic);
+                    }
+                })
+            })
+        };
+        Worker {
+            reading: crew(READING),
+            rest: crew(REST),
+        }
     }
 
     pub fn send(&self, job: Job) {
-        if self.jobs.send(job).is_err() {
-            tracing::warn!("file worker is gone");
+        // Noting used files looks into them.
+        if job.listing().is_some() || matches!(job, Job::Used { .. }) {
+            self.reading.send(job);
+        } else {
+            self.rest.send(job);
         }
+    }
+}
+
+impl Job {
+    /// The window and listing it reads for.
+    fn listing(&self) -> Option<(u32, u64)> {
+        match self {
+            Job::List {
+                window, generation, ..
+            }
+            | Job::Search {
+                window, generation, ..
+            }
+            | Job::Trash {
+                window, generation, ..
+            }
+            | Job::Recent {
+                window, generation, ..
+            } => Some((*window, *generation)),
+            _ => None,
+        }
+    }
+}
+
+fn broken(window: u32, generation: u64) -> Done {
+    Done::Listed {
+        window,
+        generation,
+        entries: Vec::new(),
+        last: true,
+        error: Some(super::Failure::Other(
+            t!("The folder cannot be read.").into(),
+        )),
+        seen: None,
     }
 }
 
 #[derive(Default)]
 struct State {
     dirs: Option<XdgDirs>,
-    db: Option<MimeDb>,
+    /// The same for all threads.
+    db: Arc<OnceLock<MimeDb>>,
     icons: Option<(Arc<str>, IconCache)>,
     kinds: HashMap<String, Arc<str>>,
     mimes: HashMap<String, Arc<str>>,
@@ -182,120 +261,116 @@ struct State {
 }
 
 impl State {
-    fn run(mut self, rx: mpsc::Receiver<Job>, done: Sender<Done>) {
-        while let Ok(job) = rx.recv() {
-            let ok = match job {
-                Job::List {
+    /// Whether anyone still listens.
+    fn work(&mut self, job: Job, done: &Sender<Done>) -> bool {
+        match job {
+            Job::List {
+                window,
+                generation,
+                latest,
+                dir,
+                filters,
+            } => self.list(window, generation, &latest, &dir, &filters, done),
+            Job::Search {
+                window,
+                generation,
+                latest,
+                root,
+                text,
+                hidden,
+                filters,
+                home,
+            } => {
+                let out = find::Out {
                     window,
                     generation,
-                    latest,
-                    dir,
-                    filters,
-                } => self.list(window, generation, &latest, &dir, &filters, &done),
-                Job::Search {
+                    latest: &latest,
+                    done,
+                };
+                self.search(&out, &root, &text, hidden, &filters, &home)
+            }
+            Job::Trash {
+                window,
+                generation,
+                latest,
+                home,
+            } => {
+                let out = find::Out {
                     window,
                     generation,
-                    latest,
-                    root,
-                    text,
-                    hidden,
-                    filters,
-                    home,
-                } => {
-                    let out = find::Out {
-                        window,
-                        generation,
-                        latest: &latest,
-                        done: &done,
-                    };
-                    self.search(&out, &root, &text, hidden, &filters, &home)
-                }
-                Job::Trash {
+                    latest: &latest,
+                    done,
+                };
+                self.trash(&out, &home)
+            }
+            Job::Recent {
+                window,
+                generation,
+                latest,
+                filters,
+                home,
+            } => {
+                let out = find::Out {
                     window,
                     generation,
-                    latest,
-                    home,
-                } => {
-                    let out = find::Out {
-                        window,
-                        generation,
-                        latest: &latest,
-                        done: &done,
-                    };
-                    self.trash(&out, &home)
+                    latest: &latest,
+                    done,
+                };
+                self.recent(&out, &filters, &home)
+            }
+            Job::Apps {
+                window,
+                mime,
+                sent,
+                theme,
+                size,
+            } => {
+                let choices = Box::new(self.choices(&mime, &sent, &theme, size));
+                done.send(Done::Apps { window, choices }).is_ok()
+            }
+            Job::Always { mime, id } => {
+                self.always(&mime, &id);
+                true
+            }
+            Job::Store(command) => {
+                apps::to_store(&command);
+                true
+            }
+            Job::Install { window, package } => {
+                super::install::start(window, package, done.clone());
+                true
+            }
+            Job::Used { paths, app } => {
+                self.used(&paths, &app);
+                true
+            }
+            Job::Bookmark { path } => {
+                let config = self.dirs().config_home.clone();
+                match places::store_bookmark(&config, &path) {
+                    Ok(added) => tracing::info!(?path, added, "bookmark"),
+                    Err(e) => tracing::warn!("bookmark not stored: {e}"),
                 }
-                Job::Recent {
+                let places = self.places();
+                done.send(Done::Places { places }).is_ok()
+            }
+            Job::Icon { theme, mime, size } => {
+                let image = self.icon(&theme, &mime, size);
+                done.send(Done::Icon { mime, size, image }).is_ok()
+            }
+            Job::Setup {
+                window,
+                app_id,
+                theme,
+                size,
+            } => {
+                let places = self.places();
+                let app = self.app(&app_id, &theme, size);
+                done.send(Done::Setup {
                     window,
-                    generation,
-                    latest,
-                    filters,
-                    home,
-                } => {
-                    let out = find::Out {
-                        window,
-                        generation,
-                        latest: &latest,
-                        done: &done,
-                    };
-                    self.recent(&out, &filters, &home)
-                }
-                Job::Apps {
-                    window,
-                    mime,
-                    sent,
-                    theme,
-                    size,
-                } => {
-                    let choices = Box::new(self.choices(&mime, &sent, &theme, size));
-                    done.send(Done::Apps { window, choices }).is_ok()
-                }
-                Job::Always { mime, id } => {
-                    self.always(&mime, &id);
-                    true
-                }
-                Job::Store(command) => {
-                    apps::to_store(&command);
-                    true
-                }
-                Job::Install { window, package } => {
-                    super::install::start(window, package, done.clone());
-                    true
-                }
-                Job::Used { paths, app } => {
-                    self.used(&paths, &app);
-                    true
-                }
-                Job::Bookmark { path } => {
-                    let config = self.dirs().config_home.clone();
-                    match places::store_bookmark(&config, &path) {
-                        Ok(added) => tracing::info!(?path, added, "bookmark"),
-                        Err(e) => tracing::warn!("bookmark not stored: {e}"),
-                    }
-                    let places = self.places();
-                    done.send(Done::Places { places }).is_ok()
-                }
-                Job::Icon { theme, mime, size } => {
-                    let image = self.icon(&theme, &mime, size);
-                    done.send(Done::Icon { mime, size, image }).is_ok()
-                }
-                Job::Setup {
-                    window,
-                    app_id,
-                    theme,
-                    size,
-                } => {
-                    let places = self.places();
-                    let app = self.app(&app_id, &theme, size);
-                    done.send(Done::Setup {
-                        window,
-                        places,
-                        app,
-                    })
-                    .is_ok()
-                }
-            };
-            if !ok {
-                break;
+                    places,
+                    app,
+                })
+                .is_ok()
             }
         }
     }
@@ -315,166 +390,11 @@ impl State {
     }
 
     fn db(&mut self) -> &MimeDb {
-        if self.db.is_none() {
+        if self.db.get().is_none() {
             let db = MimeDb::load(self.dirs());
-            self.db = Some(db);
+            let _ = self.db.set(db);
         }
-        self.db.get_or_insert_with(MimeDb::default)
-    }
-
-    fn list(
-        &mut self,
-        window: u32,
-        generation: u64,
-        latest: &AtomicU64,
-        dir: &Path,
-        filters: &[Filter],
-        done: &Sender<Done>,
-    ) -> bool {
-        let stale = || latest.load(Ordering::Relaxed) != generation;
-        let names: Vec<std::ffi::OsString> = match std::fs::read_dir(dir) {
-            Ok(entries) => entries.flatten().map(|e| e.file_name()).collect(),
-            Err(e) => {
-                return done
-                    .send(Done::Listed {
-                        window,
-                        generation,
-                        entries: Vec::new(),
-                        last: true,
-                        error: Some(failure(&e)),
-                    })
-                    .is_ok();
-            }
-        };
-        self.db();
-        self.read_themes();
-        let sniff = names.len() <= SNIFF_LIMIT;
-        let now = format::local(now_secs());
-        let mut chunk = Vec::with_capacity(CHUNK.min(names.len()));
-        let mut subdirs = Vec::new();
-        for (i, name) in names.iter().enumerate() {
-            if stale() {
-                return true;
-            }
-            let Some(entry) = self.entry(dir, name, sniff, now, filters) else {
-                continue;
-            };
-            if entry.dir {
-                subdirs.push(name.clone());
-            }
-            chunk.push(entry);
-            if chunk.len() == CHUNK && i + 1 < names.len() {
-                let entries = std::mem::replace(&mut chunk, Vec::with_capacity(CHUNK));
-                let sent = done.send(Done::Listed {
-                    window,
-                    generation,
-                    entries,
-                    last: false,
-                    error: None,
-                });
-                if sent.is_err() {
-                    return false;
-                }
-            }
-        }
-        let sent = done.send(Done::Listed {
-            window,
-            generation,
-            entries: chunk,
-            last: true,
-            error: None,
-        });
-        if sent.is_err() {
-            return false;
-        }
-        let mut counts = Vec::with_capacity(subdirs.len());
-        for name in subdirs {
-            if stale() {
-                return true;
-            }
-            let n = std::fs::read_dir(dir.join(&name))
-                .map(|entries| {
-                    // Hidden ones do not count, as in the list.
-                    entries
-                        .flatten()
-                        .filter(|e| !e.file_name().as_encoded_bytes().starts_with(b"."))
-                        .take(COUNT_LIMIT)
-                        .count() as u32
-                })
-                .ok();
-            if let Some(n) = n {
-                counts.push((
-                    name.to_string_lossy().into_owned().into_boxed_str(),
-                    format::count(n).into_boxed_str(),
-                ));
-            }
-        }
-        done.send(Done::Counted {
-            window,
-            generation,
-            counts,
-        })
-        .is_ok()
-    }
-
-    fn entry(
-        &mut self,
-        dir: &Path,
-        name: &std::ffi::OsStr,
-        sniff: bool,
-        now: Option<format::Local>,
-        filters: &[Filter],
-    ) -> Option<Entry> {
-        let path = dir.join(name);
-        // Follow links; a broken link is shown as a file of size 0.
-        let meta = std::fs::metadata(&path)
-            .or_else(|_| std::fs::symlink_metadata(&path))
-            .ok()?;
-        let text = name.to_string_lossy();
-        let is_dir = meta.is_dir();
-        let db = self.db.as_ref()?;
-        let mime = if is_dir {
-            niwoe_mime::db::DIRECTORY.to_owned()
-        } else if let Some(m) = db.type_of_name(&text) {
-            m.to_owned()
-        } else if sniff {
-            db.type_of_path(&path)
-        } else {
-            db.type_of(&text, &[]).to_owned()
-        };
-        let filters = if is_dir {
-            u64::MAX
-        } else {
-            filter::mask(filters, &text, &mime, db)
-        };
-        let mtime = std::os::unix::fs::MetadataExt::mtime(&meta);
-        let kind = self.kind(&mime);
-        let mime = self.interned(mime);
-        let theme = is_dir.then(|| self.themes.of(&path)).flatten();
-        Some(Entry {
-            theme,
-            hidden: text.starts_with('.'),
-            date: format::date(format::local(mtime), now).into_boxed_str(),
-            amount: if is_dir {
-                Box::from("")
-            } else {
-                format::size(meta.len()).into_boxed_str()
-            },
-            key: text.to_lowercase().into_boxed_str(),
-            name: text.into_owned().into_boxed_str(),
-            chosen: false,
-            from: None,
-            place: Box::from(""),
-            hit: None,
-            used: 0,
-            stored: None,
-            dir: is_dir,
-            size: if is_dir { 0 } else { meta.len() },
-            mtime,
-            mime,
-            kind,
-            filters,
-        })
+        self.db.get_or_init(MimeDb::default)
     }
 
     fn interned(&mut self, mime: String) -> Arc<str> {
@@ -495,7 +415,7 @@ impl State {
             t!("Folder").to_owned()
         } else {
             self.db
-                .as_ref()
+                .get()
                 .and_then(|db| db.comment(mime))
                 .unwrap_or_else(|| mime.to_owned())
         };
@@ -585,16 +505,4 @@ fn now_secs() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64)
-}
-
-/// A reading error, sorted for the dialog.
-fn failure(e: &std::io::Error) -> super::Failure {
-    match e.kind() {
-        std::io::ErrorKind::PermissionDenied => super::Failure::Denied,
-        std::io::ErrorKind::NotFound => super::Failure::Gone,
-        _ => super::Failure::Other(niwoe_i18n::t!(
-            "The folder cannot be read ({error}).",
-            error = e
-        )),
-    }
 }

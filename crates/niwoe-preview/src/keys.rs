@@ -309,7 +309,10 @@ impl App {
                 self.stamp = self.path.as_deref().and_then(Stamp::of);
                 Action::Save
             }
-            Answer::Reload => Action::Load,
+            Answer::Reload => {
+                self.give_up = true;
+                Action::Load
+            }
         }
     }
 }
