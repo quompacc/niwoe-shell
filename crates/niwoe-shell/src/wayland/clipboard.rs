@@ -267,24 +267,44 @@ impl Clipboard {
         changed
     }
 
-    /// Puts an entry into the clipboard, offered by the shell.
-    fn offer_again(&mut self, id: u64, qh: &QueueHandle<NiwoeShell>) {
-        let (Some(manager), Some(device), Some(clip)) =
-            (&self.manager, &self.device, self.history.get(id))
-        else {
+    /// Copies text out of a field of the shell.
+    pub(crate) fn copy_text(&mut self, text: &str, qh: &QueueHandle<NiwoeShell>) {
+        let Some(clip) = Clip::new(vec![(PASTE[0], text.as_bytes().to_vec())]) else {
             return;
         };
-        let source = manager.create_data_source(qh, Offered(Arc::clone(&clip.formats)));
-        for name in clip.formats.iter().flat_map(|f| &f.names) {
+        if self.on {
+            let id = self.history.add(clip);
+            self.offer_again(id, qh);
+        } else {
+            self.offer(&clip.formats, qh);
+        }
+    }
+
+    /// Puts an entry into the clipboard, offered by the shell.
+    fn offer_again(&mut self, id: u64, qh: &QueueHandle<NiwoeShell>) {
+        let Some(formats) = self.history.get(id).map(|clip| Arc::clone(&clip.formats)) else {
+            return;
+        };
+        if self.offer(&formats, qh) {
+            self.current = Some(id);
+        }
+    }
+
+    fn offer(&mut self, formats: &Arc<[Format]>, qh: &QueueHandle<NiwoeShell>) -> bool {
+        let (Some(manager), Some(device)) = (&self.manager, &self.device) else {
+            return false;
+        };
+        let source = manager.create_data_source(qh, Offered(Arc::clone(formats)));
+        for name in formats.iter().flat_map(|f| &f.names) {
             source.offer((*name).to_string());
         }
         source.offer(clipboard::OWN.to_string());
         device.set_selection(Some(&source));
-        self.current = Some(id);
         self.empty = false;
         self.refill_at = None;
         // A read still running is older than this.
         self.serial += 1;
+        true
     }
 }
 

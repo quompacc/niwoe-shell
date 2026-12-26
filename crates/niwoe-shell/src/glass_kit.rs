@@ -242,6 +242,12 @@ pub(crate) fn upper<'a>(text: &'a str, buf: &'a mut [u8]) -> &'a str {
     std::str::from_utf8(&buf[..len]).unwrap_or(text)
 }
 
+thread_local! {
+    /// Ctrl+A was pressed: the whole query is marked. All search fields are
+    /// drawn by the loop's thread, and one of them has the keyboard.
+    pub(crate) static QUERY_MARKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// The search pill of the Hub and the settings: always focused (typing
 /// anywhere searches), a still caret after the query, a hint on the right.
 pub(crate) fn search_pill(
@@ -281,9 +287,19 @@ pub(crate) fn search_pill(
         text_at(pm, &shown, text_x, rect, size, ink.dim);
     } else {
         let shown = truncate_to_fit(query, room, size);
-        text_at(pm, &shown, text_x, rect, size, ink.text);
-        let caret_x = text_x + measure_text(&shown, size).0 + 1;
+        let width = measure_text(&shown, size).0;
         let small = niwoe_tokens::Spacing::DEFAULT.xs;
+        if QUERY_MARKED.get() {
+            let marked = Rect {
+                x: text_x - small / 2,
+                y: rect.y + (rect.height - size as i32) / 2 - small,
+                width: width + small,
+                height: size as i32 + 2 * small,
+            };
+            fill(pm, marked, ink.selected, small);
+        }
+        text_at(pm, &shown, text_x, rect, size, ink.text);
+        let caret_x = text_x + width + 1;
         fill(
             pm,
             Rect {

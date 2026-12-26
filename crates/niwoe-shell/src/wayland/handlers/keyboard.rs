@@ -15,6 +15,7 @@ use super::NiwoeShell;
 mod control_center_navigation;
 mod desktop_menu_navigation;
 mod popup_keys;
+mod search_marks;
 mod workspace_navigation;
 
 impl KeyboardHandler for NiwoeShell {
@@ -83,6 +84,7 @@ impl KeyboardHandler for NiwoeShell {
             // Ctrl with a letter types nothing.
             match event.keysym {
                 Keysym::v | Keysym::V => return self.clipboard.paste(),
+                key if self.search_shortcut(qh, key) => return,
                 key if key.key_char().is_some_and(|c| !c.is_control()) => return,
                 _ => {}
             }
@@ -118,6 +120,7 @@ impl KeyboardHandler for NiwoeShell {
 impl NiwoeShell {
     /// A key for what has the keyboard; pasted text comes this way too.
     pub(crate) fn route_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
+        self.replace_marked(keysym);
         // Focus moves over the layout of the draw: the Hub's scale.
         let _scale = self.surfaces.launcher.enter();
         let is_escape = keysym == Keysym::Escape;
