@@ -155,9 +155,9 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
     angesehen. In der Test-VM gesehen: beide Wege nach LibreOffice (mit einem
     Platzhalter), „LibreOffice holen“, alle Vorschaubilder. **Nicht geprüft:**
     das echte LibreOffice, Vorschaubilder im Dateidialog, echte Hardware.
-  - [x] CSV als Tabelle in der Vorschau, nur Ansicht (26.12.2026). In der Test-VM
+  - [x] CSV als Tabelle in der Vorschau, nur Ansicht (26.12.2026, mit 0.26.0). In der Test-VM
     gesehen: Vorschaubild, ein Klick, Doppelklick.
-- [x] Texte in Dialogen gekürzt (Wunsch des Nutzers, 26.12.2026): Passwortdialog,
+- [x] Texte in Dialogen gekürzt (Wunsch des Nutzers, 26.12.2026, mit 0.26.0): Passwortdialog,
   Sperre, Login, Dateimanager, Dateidialog, Hub, Einstellungen, Store. Regel in
   `docs/DESIGN.md`, „Texte in Dialogen“. Der Pfeil im Passwortfeld nimmt auf der
   Sperre und im Passwortdialog jetzt Klicks an. In der Test-VM gesehen: Login,

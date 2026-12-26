@@ -10,7 +10,7 @@ fn theme(name: &str) -> ThemeConfig {
 fn view(message: &[String], len: usize, status: Status) -> View<'_> {
     View {
         title: "Aktualisierungen installieren",
-        subline: "eduard",
+        subline: "mara",
         message,
         password_len: len,
         status,
