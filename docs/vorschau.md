@@ -44,6 +44,7 @@ Dazu im Dateimanager rechts eine kleine Vorschau beim einfachen Klick (gebaut).
 - Word (docx, odt): Text, Überschriften, Listen mit ihren Nummern, Tabellen, Bilder,
   Verweise und Fußnoten auf einer durchgehenden Seite. Excel (xlsx, ods): die Werte so,
   wie Excel sie zeigt, mit Blättern unten; Zellen lassen sich auswählen und kopieren.
+  CSV wird genauso gezeigt; das Trennzeichen findet das Programm selbst.
   Geändert wird nichts. „In LibreOffice öffnen“ steht in der Leiste; ist es nicht
   installiert, führt „LibreOffice holen“ in den Store.
 

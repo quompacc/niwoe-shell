@@ -1,6 +1,7 @@
 //! Word and Excel files and those of LibreOffice, to look at: what they
 //! say, not how each printer would set it. They are ZIPs with XML in them;
 //! 7-Zip unpacks them in a sandbox (`sandbox.rs`), the XML is read here.
+//! CSV is a text and needs none of that (`plain.rs`).
 //! Macros, links to other files and formulas are never followed or run.
 
 mod excel;
@@ -8,6 +9,7 @@ mod format;
 mod odf;
 mod odf_style;
 mod odf_table;
+mod plain;
 mod word;
 mod word_list;
 mod xml;
@@ -44,6 +46,8 @@ enum Kind {
     /// A text or a table of LibreOffice.
     Text,
     Table,
+    /// CSV, no ZIP.
+    Plain,
 }
 
 /// A text with pictures: how large each is shown, by its name.
@@ -78,13 +82,14 @@ fn kind(path: &Path) -> Option<Kind> {
         "xlsx" | "xlsm" | "xltx" | "xltm" => Kind::Excel,
         "odt" | "ott" => Kind::Text,
         "ods" | "ots" => Kind::Table,
+        "csv" | "tsv" => Kind::Plain,
         _ => return None,
     })
 }
 
 /// It is a table, not a text.
 pub fn is_table(path: &Path) -> bool {
-    matches!(kind(path), Some(Kind::Excel | Kind::Table))
+    matches!(kind(path), Some(Kind::Excel | Kind::Table | Kind::Plain))
 }
 
 /// Whether `path` is to be shown as a document of an office program.
@@ -93,6 +98,13 @@ pub fn is(path: &Path) -> bool {
 }
 
 pub fn open(path: &Path) -> Result<Opened, String> {
+    if kind(path) == Some(Kind::Plain) {
+        let loaded = crate::file::load(path)?;
+        return Ok(Opened {
+            what: What::Book(plain::read(&loaded.text)),
+            stamp: loaded.stamp,
+        });
+    }
     let stamp = Stamp::of(path);
     match kind(path).ok_or(Trouble::Empty).and_then(|k| read(path, k)) {
         Ok(what) => Ok(Opened { what, stamp }),
@@ -107,6 +119,7 @@ fn read(path: &Path, kind: Kind) -> Result<What, Trouble> {
         Kind::Word => &["_rels/.rels", "word/*.xml", "word/_rels/*.rels"],
         Kind::Excel => &["xl/*.xml", "xl/_rels/*.rels", "xl/worksheets/*.xml"],
         Kind::Text | Kind::Table => &["content.xml", "styles.xml"],
+        Kind::Plain => return Err(Trouble::Empty),
     };
     let parts = unpack(path, wanted)?;
     let what = match kind {
@@ -114,6 +127,7 @@ fn read(path: &Path, kind: Kind) -> Result<What, Trouble> {
         Kind::Excel => excel::read(&parts).map(What::Book),
         Kind::Text => odf::text(&parts).map(What::Paper),
         Kind::Table => odf_table::read(&parts).map(What::Book),
+        Kind::Plain => None,
     };
     what.ok_or(Trouble::Empty)
 }

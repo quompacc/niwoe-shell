@@ -39,6 +39,8 @@ pub fn is_page(mime: &str) -> bool {
         mime,
         "application/pdf"
             | "text/markdown"
+            | "text/csv"
+            | "text/tab-separated-values"
             | "application/vnd.ms-word.document.macroenabled.12"
             | "application/vnd.ms-excel.sheet.macroenabled.12"
             | "application/vnd.ms-word.document.macroEnabled.12"
