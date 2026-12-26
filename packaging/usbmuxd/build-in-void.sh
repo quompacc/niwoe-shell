@@ -68,7 +68,13 @@ paths() { strings "$1" | grep -E '^/(etc|usr|var|run)/[a-zA-Z/._-]+$' | sort -u;
 old=$work/pkg/usr/bin/usbmuxd new=$work/source/src/usbmuxd
 strip --strip-unneeded "$new"
 diff <(needed "$old") <(needed "$new") >&2 || die "usbmuxd needs other libraries than Void's"
-diff <(paths "$old") <(paths "$new") >&2 || die "usbmuxd uses other paths than Void's"
+# The compiler may put the next text right behind a path, so a path of ours
+# counts when it begins with one of Void's.
+strange=$(paths "$new" | grep -vf <(paths "$old" | sed 's/[.]/[.]/g; s/^/^/') || :)
+[ -z "$strange" ] || die "usbmuxd uses other paths than Void's: $strange"
+for path in $(paths "$old"); do
+	grep -qaF -- "$path" "$new" || die "usbmuxd misses the path $path"
+done
 install -m "$(stat -c %a "$old")" "$new" "$old"
 doc=$work/pkg/usr/share/doc/usbmuxd-patches
 install -d "$doc"
