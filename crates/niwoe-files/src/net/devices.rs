@@ -156,6 +156,10 @@ fn tidy(all: &mut Vec<Device>) {
 /// a line after the eighth digit that USB leaves out.
 fn apple(device: &Device) -> Option<String> {
     let (scheme, host) = device.address.device_parts();
+    number(scheme, host)
+}
+
+fn number(scheme: &str, host: String) -> Option<String> {
     if scheme == "afc" {
         return Some(host);
     }
@@ -173,8 +177,15 @@ fn apple(device: &Device) -> Option<String> {
 pub const APPS: u16 = 3;
 
 /// Add what is plugged in to the places: what is open gets the name people
-/// know, the rest its address for a path.
+/// know, the rest its address for a path. The empty camera of an iPhone goes,
+/// also when it is open.
 pub fn join(places: &mut Vec<Place>, devices: &[Device]) {
+    let phones: Vec<String> = devices.iter().filter_map(apple).collect();
+    places.retain(|place| {
+        let camera = opened(&place.path).filter(|(scheme, ..)| *scheme == "gphoto2");
+        let phone = camera.and_then(|(scheme, host, _)| number(scheme, host));
+        !phone.is_some_and(|phone| phones.contains(&phone))
+    });
     for device in devices {
         let open = places
             .iter_mut()
@@ -191,28 +202,23 @@ pub fn join(places: &mut Vec<Place>, devices: &[Device]) {
     }
 }
 
-/// Whether gvfs has `address` open at `path` (`…/gvfs/afc:host=…,port=3`).
-fn is_open(path: &Path, address: &Address) -> bool {
-    let (Address::Device(_), Some(name)) = (address, path.file_name().and_then(|n| n.to_str()))
-    else {
-        return false;
-    };
-    let Some((kind, values)) = name.split_once(':') else {
-        return false;
-    };
+/// Scheme, host and port of what gvfs has open at `path`
+/// (`…/gvfs/afc:host=…,port=3`).
+fn opened(path: &Path) -> Option<(&str, String, Option<u16>)> {
+    let (scheme, values) = path.file_name()?.to_str()?.split_once(':')?;
     let value = |key: &str| {
         let mut values = values.split(',');
         values.find_map(|v| v.strip_prefix(key)?.strip_prefix('='))
     };
-    let host = value("host").and_then(super::decoded);
-    let port = value("port")
-        .and_then(|p| p.parse().ok())
-        .filter(|p| *p > 1);
-    let (scheme, wanted) = address.device_parts();
-    path.parent().is_some_and(|p| p.ends_with("gvfs"))
-        && kind == scheme
-        && host.as_deref() == Some(&wanted)
-        && port == address.port()
+    let host = value("host").and_then(super::decoded)?;
+    let port = value("port").and_then(|p| p.parse().ok());
+    let below = path.parent().is_some_and(|p| p.ends_with("gvfs"));
+    below.then_some((scheme, host, port.filter(|p| *p > 1)))
+}
+
+fn is_open(path: &Path, address: &Address) -> bool {
+    let (scheme, host) = address.device_parts();
+    matches!(address, Address::Device(_)) && opened(path) == Some((scheme, host, address.port()))
 }
 
 #[cfg(test)]
@@ -302,6 +308,34 @@ mod tests {
             .map(|p| (p.label.as_str(), super::super::of_path(&p.path).is_some()))
             .collect();
         assert_eq!(seen, [("iPhone", false), ("Apps", false), ("Pixel", true)]);
+    }
+
+    #[test]
+    fn the_open_camera_of_an_iphone_is_no_second_iphone() {
+        let open = |name: &str| Place {
+            kind: Kind::Device,
+            label: name.into(),
+            path: Path::new("/run/user/1000/gvfs").join(name),
+            note: String::new(),
+        };
+        let id = "00008140-00112233445566AA";
+        let mut places = vec![
+            open(&format!("afc:host={id}")),
+            open(&format!("afc:host={id},port=3")),
+            open("gphoto2:host=Apple_Inc._iPhone_0000814000112233445566AA"),
+            open("gphoto2:host=Canon_EOS"),
+        ];
+        let mut devices = vec![plugged(
+            "iPhone",
+            "gphoto2://Apple_Inc._iPhone_0000814000112233445566AA/",
+        )];
+        tidy(&mut devices);
+        join(&mut places, &devices);
+        let labels: Vec<&str> = places.iter().map(|p| p.label.as_str()).collect();
+        assert_eq!(
+            labels,
+            ["iPhone", "Dateien der Apps", "gphoto2:host=Canon_EOS"]
+        );
     }
 
     #[test]
