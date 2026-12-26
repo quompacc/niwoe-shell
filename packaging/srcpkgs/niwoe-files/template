@@ -4,7 +4,7 @@
 # dialog (crates/niwoe-folder). Same source and version as niwoe-shell; built
 # by packaging/build.sh like the other templates.
 pkgname=niwoe-files
-version=0.26.1
+version=0.26.2
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-files"
