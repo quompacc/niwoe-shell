@@ -128,14 +128,14 @@ fn keyfile_merge_keeps_what_others_stored() {
                     sort-directories-first=true\n";
     let entries = [
         ("gtk-theme", "'NIWOE'".to_string()),
-        ("font-name", "'Inter 11'".to_string()),
+        ("font-name", "'Inter 10'".to_string()),
     ];
     let merged = gsettings::merge(existing, gsettings::GROUP, &entries);
     assert_eq!(
         merged,
         "[org/gnome/desktop/interface]\n\
          gtk-theme='NIWOE'\n\
-         font-name='Inter 11'\n\
+         font-name='Inter 10'\n\
          clock-format='24h'\n\
          \n\
          [org/gtk/settings/file-chooser]\n\
@@ -149,7 +149,7 @@ fn keyfile_merge_keeps_what_others_stored() {
     // Without the group it is added at the end.
     let fresh = gsettings::merge("[a/b]\nx=1\n", gsettings::GROUP, &entries);
     assert!(fresh
-        .ends_with("\n\n[org/gnome/desktop/interface]\ngtk-theme='NIWOE'\nfont-name='Inter 11'\n"));
+        .ends_with("\n\n[org/gnome/desktop/interface]\ngtk-theme='NIWOE'\nfont-name='Inter 10'\n"));
 }
 
 #[test]
@@ -184,7 +184,7 @@ fn qt_settings_name_scheme_icons_and_font() {
     assert!(s.contains("color_scheme_path=/c/qt6ct/colors/NIWOE.conf\n"));
     assert!(s.contains("custom_palette=true\n"));
     assert!(s.contains("standard_dialogs=xdgdesktopportal\n"));
-    assert!(s.contains("general=\"Inter,11,-1,5,400,"));
+    assert!(s.contains("general=\"Inter,10,-1,5,400,"));
     assert!(is_niwoe_generated(&s));
     assert_eq!(qt::split_font("Inter 11"), ("Inter", 11));
     assert_eq!(qt::split_font("Noto Sans 10"), ("Noto Sans", 10));
@@ -319,7 +319,7 @@ fn programs_get_larger_text_and_high_contrast() {
         })
     };
     assert!(!css(&theme).contains("--dim-opacity"));
-    assert!(qt::qt5_font(&theme).contains(",11,"));
+    assert!(qt::qt5_font(&theme).contains(",10,"));
     niwoe_config::Access {
         high_contrast: true,
         text_percent: 125,
@@ -327,7 +327,7 @@ fn programs_get_larger_text_and_high_contrast() {
     .apply_to(&mut theme);
     assert!(has(&theme, "text-scaling-factor", "1.25"));
     assert_eq!(css(&theme).matches("--dim-opacity: 90%;").count(), 2);
-    assert!(qt::qt5_font(&theme).contains(",13.75,"));
+    assert!(qt::qt5_font(&theme).contains(",12.5,"));
     let terminal = kitty::theme_conf(&theme, niwoe_tokens::Backdrop::Unblurred);
     assert!(terminal.contains("13.75"));
 }

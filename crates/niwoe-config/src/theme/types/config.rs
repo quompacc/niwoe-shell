@@ -250,11 +250,11 @@ fn full_size() -> u32 {
 }
 
 impl Default for Fonts {
-    // Central UI-font default. Both shipped themes used "Inter 11"; with the
-    // 2-theme model the font is a shared non-colour default, not per-theme.
+    // Shared by both themes. The shell draws at its own sizes (13 px); the
+    // points are for the programs of others, where 10 is the same height.
     fn default() -> Self {
         Self {
-            ui: "Inter 11".to_string(),
+            ui: "Inter 10".to_string(),
             text_percent: full_size(),
         }
     }
@@ -553,7 +553,7 @@ mod tests {
     #[test]
     fn test_fonts_default_uses_inter() {
         let fonts = Fonts::default();
-        assert_eq!(fonts.ui, "Inter 11");
+        assert_eq!(fonts.ui, "Inter 10");
     }
 
     #[test]
