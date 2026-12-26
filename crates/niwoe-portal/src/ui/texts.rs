@@ -172,7 +172,9 @@ impl Dialog {
                 t.facts_title = place;
                 t.facts_kind = t!("Folder").into();
                 let shown = b.entries.iter().filter(|e| !e.hidden).count();
-                t.facts.push((t!("Content"), format::count(shown as u32)));
+                if !b.unknown() {
+                    t.facts.push((t!("Content"), format::count(shown as u32)));
+                }
                 t.facts_mime = None;
             }
         }
@@ -195,7 +197,7 @@ impl Dialog {
             path: short_path(&dir, &self.home),
             ..TargetFacts::default()
         };
-        let content = if b.error.is_some() {
+        let content = if b.error.is_some() || (dir == b.dir && b.unknown()) {
             t!("unknown").to_owned()
         } else if dir == b.dir {
             let shown = b.entries.iter().filter(|e| !e.hidden);

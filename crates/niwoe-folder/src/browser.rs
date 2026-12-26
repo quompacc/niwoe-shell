@@ -239,6 +239,12 @@ impl Browser {
         Some(generation)
     }
 
+    /// Nothing can be said about what is in here: it is still being read,
+    /// or cannot be.
+    pub fn unknown(&self) -> bool {
+        self.entries.is_empty() && (self.loading || self.error.is_some())
+    }
+
     /// Read the folder again (it changed), keeping choice and focus.
     pub fn reload(&mut self) -> u64 {
         // Still being read: what was to be chosen then still is.

@@ -267,3 +267,16 @@ fn places_crumbs_and_the_middle_button_lead_on() {
     assert_eq!(a.browser.dir, std::path::Path::new("/home/mara"));
     assert_eq!(a.press(100.0, 740.0, NONE), Action::Move);
 }
+
+#[test]
+fn a_folder_that_is_still_read_is_not_called_empty() {
+    let mut a = app(Settings::default());
+    let r = place_rect(&a, 3);
+    click(&mut a, f64::from(r.x + 9.0), f64::from(r.middle()), NONE);
+    a.arrange();
+    assert!(a.browser.loading && a.kind.is_empty(), "{}", a.kind);
+    let generation = a.browser.generation;
+    a.browser.receive(generation, Vec::new(), true, None);
+    a.arrange();
+    assert_eq!(a.kind, niwoe_folder::format::count(0));
+}

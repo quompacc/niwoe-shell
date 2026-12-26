@@ -344,7 +344,10 @@ impl App {
             }
         } else {
             self.title = self.window_title();
-            self.kind = format::count(b.visible.len() as u32);
+            self.kind = match b.unknown() {
+                true => String::new(),
+                false => format::count(b.visible.len() as u32),
+            };
         }
         self.note = self.empty_note();
     }
