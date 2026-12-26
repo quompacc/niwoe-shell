@@ -120,11 +120,16 @@ impl Sheet {
         // Numbers are never cut; texts only get more where the file is
         // silent.
         let most = M.grid_most as f32;
+        // Many cells say the same.
+        let mut last: Option<(&Arc<str>, bool, f32)> = None;
         for row in self.rows.iter().take(M.grid_measured) {
             for cell in &row.cells {
                 let i = cell.column as usize;
                 if widths[i] > 0.0 && (cell.right || !given[i]) {
-                    let wants = measure(cell) + 2.0 * M.grid_side as f32;
+                    let known = last.filter(|l| Arc::ptr_eq(l.0, &cell.text) && l.1 == cell.strong);
+                    let own = known.map_or_else(|| measure(cell), |l| l.2);
+                    last = Some((&cell.text, cell.strong, own));
+                    let wants = own + 2.0 * M.grid_side as f32;
                     widths[i] = widths[i].max(wants.min(most));
                 }
             }

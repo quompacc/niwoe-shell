@@ -17,6 +17,7 @@ mod edit;
 mod glob;
 mod magic;
 pub mod uri;
+pub mod user_dirs;
 pub mod xbel;
 mod xdg;
 

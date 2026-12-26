@@ -9,6 +9,7 @@ name = "niwoe-shell"
 path = "src/main.rs"
 
 [dependencies]
+niwoe-client = { path = "../niwoe-client" }
 libc = "0.2"
 niwoe-app-catalog = { path = "../niwoe-app-catalog" }
 niwoe-catalog = { path = "../niwoe-catalog" }

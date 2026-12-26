@@ -327,7 +327,12 @@ pub fn packed(name: &str, parts: &Parts) -> Option<std::path::PathBuf> {
         .output();
     let ran = |s: std::io::Result<std::process::ExitStatus>| s.is_ok_and(|s| s.success());
     let sandbox = boxed(&file, "true", 5, MEMORY)?.status();
-    (made.is_ok_and(|m| m.status.success()) && ran(sandbox)).then_some(file)
+    if made.is_ok_and(|m| m.status.success()) && ran(sandbox) {
+        return Some(file);
+    }
+    eprintln!("left out: 7z or bwrap is missing here");
+    let _ = std::fs::remove_dir_all(&dir);
+    None
 }
 
 pub fn word_on_disk() -> Option<std::path::PathBuf> {

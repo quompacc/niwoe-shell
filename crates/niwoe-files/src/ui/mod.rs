@@ -14,7 +14,6 @@ mod connect_tests;
 mod context;
 mod drag;
 mod errand;
-mod keyboard;
 mod layout;
 mod menu;
 mod over;
@@ -40,7 +39,7 @@ use std::time::Duration;
 use niwoe_folder::browser::View;
 use niwoe_folder::previewer::{Previewer, Request};
 use niwoe_folder::worker::{self, Done, Job, Worker};
-use niwoe_scene::keys;
+use niwoe_scene::keys::{self, Key};
 use niwoe_scene::Style;
 use smithay_client_toolkit::reexports::calloop::channel::{channel, Event, Sender};
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
@@ -52,8 +51,8 @@ use crate::settings::Settings;
 use app::{Action, App};
 use clip::Clipboard;
 use errand::Got;
-use keyboard::Keyboard;
-pub use pick::next;
+pub use niwoe_client::dialog::next;
+use niwoe_client::keyboard::Keyboard;
 use watch::Watch;
 use window::Window;
 use wl::Wl;
@@ -457,18 +456,24 @@ impl Ui {
     }
 
     fn key_pressed(&mut self, key: u32) {
-        let (k, _) = self.keyboard.translate(key);
+        let Some((k, text)) = self.keyboard.press(key) else {
+            return;
+        };
         if keys::repeats(k) {
-            self.keyboard.start_repeat(&self.handle, key);
+            self.keyboard.start_repeat(&self.handle, key, Ui::key_again);
         } else {
             self.keyboard.stop_repeat(&self.handle, None);
         }
-        self.key(key);
+        self.typed(k, &text);
     }
 
-    fn key(&mut self, key: u32) {
+    fn key_again(&mut self, key: u32) {
         let (k, text) = self.keyboard.translate(key);
-        let action = self.app.key(k, self.keyboard.mods(), &text);
+        self.typed(k, &text);
+    }
+
+    fn typed(&mut self, key: Key, text: &str) {
+        let action = self.app.key(key, self.keyboard.mods(), text);
         self.apply(action, None);
     }
 }

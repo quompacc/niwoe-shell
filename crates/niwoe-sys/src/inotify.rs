@@ -169,8 +169,7 @@ mod tests {
 
     #[test]
     fn a_folder_that_was_replaced_is_followed_again() {
-        let base = std::env::temp_dir().join(format!("niwoe-inotify-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&base);
+        let base = crate::scrap::Scrap::new("inotify");
         let (dir, conf) = (base.join("ordner"), base.join("conf"));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::create_dir_all(&conf).unwrap();
@@ -198,7 +197,13 @@ mod tests {
             }
             std::fs::create_dir(&dir).unwrap();
             assert_eq!(changes(&mut followed), [Change::Folder]);
-            assert!(followed.follow(&dir), "the new one is another folder");
+            // The end of the old one can be told a little later.
+            let since = std::time::Instant::now();
+            while !followed.follow(&dir) {
+                assert!(since.elapsed().as_secs() < 10, "it is another folder");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                changes(&mut followed);
+            }
             changes(&mut followed);
             std::fs::write(dir.join("b"), "b").unwrap();
             assert_eq!(changes(&mut followed), [Change::Folder]);
@@ -207,6 +212,5 @@ mod tests {
         changes(&mut followed);
         std::fs::write(dir.join("c"), "c").unwrap();
         assert_eq!(changes(&mut followed), []);
-        std::fs::remove_dir_all(&base).unwrap();
     }
 }

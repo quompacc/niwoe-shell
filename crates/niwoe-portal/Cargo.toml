@@ -13,6 +13,7 @@ name = "xdg-desktop-portal-niwoe"
 path = "src/main.rs"
 
 [dependencies]
+niwoe-client = { path = "../niwoe-client" }
 niwoe-i18n = { path = "../niwoe-i18n" }
 libc = "0.2"
 niwoe-ctl = { path = "../niwoe-ctl" }
@@ -30,5 +31,4 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
-xkbcommon = "0.8"
 zbus = { version = "5", default-features = false, features = ["tokio"] }

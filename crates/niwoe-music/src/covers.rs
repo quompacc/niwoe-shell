@@ -259,4 +259,37 @@ mod tests {
         assert_eq!(beside(&dir.join("1.mp3")).unwrap(), b"c");
         std::fs::remove_dir_all(&dir).unwrap();
     }
+    #[test]
+    fn a_pipe_named_like_a_cover_holds_nothing_up() {
+        let dir = niwoe_sys::scrap::Scrap::new("cover-pipe");
+        std::fs::create_dir_all(&dir).unwrap();
+        let made = Command::new("mkfifo").arg(dir.join("cover.jpg")).status();
+        assert!(made.unwrap().success());
+        assert_eq!(beside(&dir.join("1.mp3")), None);
+    }
+
+    #[test]
+    fn what_is_in_sight_is_kept_however_much_it_is() {
+        let (out, _in) = channel::channel();
+        let mut covers = Covers::spawn(out).unwrap();
+        let ready = |n: usize| Ready {
+            key: PathBuf::from(format!("/m/{n}")),
+            side: 8,
+            image: None,
+        };
+        covers.begin();
+        for n in 0..MOST + 40 {
+            covers.take(ready(n));
+        }
+        assert_eq!(covers.ready.len(), MOST + 40);
+        // Another picture: those of the last one may go, one for each new.
+        covers.begin();
+        for n in 1000..1010 {
+            covers.take(ready(n));
+        }
+        assert_eq!(covers.ready.len(), MOST + 40);
+        assert!((0..10).all(|n| covers
+            .ready
+            .contains_key(&(format!("/m/{}", 1000 + n).into(), 8))));
+    }
 }

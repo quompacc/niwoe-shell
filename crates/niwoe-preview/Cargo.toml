@@ -8,6 +8,7 @@ edition = "2021"
 # and Markdown; other programs that read files run in a sandbox. pulldown-cmark (approved
 # 25.12.2026) reads Markdown; every other crate is one the workspace uses.
 [dependencies]
+niwoe-client = { path = "../niwoe-client" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 libc = "0.2"
 niwoe-config = { path = "../niwoe-config" }
@@ -26,7 +27,6 @@ pulldown-cmark = { version = "0.13", default-features = false }
 resvg = { version = "0.45", default-features = false }
 smithay-client-toolkit = "0.19"
 tiny-skia = { workspace = true }
-tokio = { version = "1", features = ["rt"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 wayland-client = "0.31"

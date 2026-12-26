@@ -191,11 +191,13 @@ mod tests {
             .arg(&path)
             .status();
         if !made.is_ok_and(|s| s.success()) {
+            eprintln!("left out: ffmpeg is missing here");
             return;
         }
         // A machine that only builds may forbid sandboxes.
         let sandbox = boxed(&path, "true", 5, MEMORY).unwrap().status();
         if !sandbox.is_ok_and(|s| s.success()) {
+            eprintln!("left out: bwrap may not run here");
             return;
         }
         let p = load(&path, Tool::Bmp).unwrap();

@@ -241,7 +241,7 @@ impl Dispatch<WlKeyboard, ()> for Ui {
             }
             wl_keyboard::Event::Leave { .. } => {
                 state.keyboard_window = None;
-                state.keyboard.stop_repeat(&state.handle);
+                state.keyboard.stop_repeat(&state.handle, None);
             }
             wl_keyboard::Event::Modifiers {
                 mods_depressed,
@@ -253,7 +253,8 @@ impl Dispatch<WlKeyboard, ()> for Ui {
                 .keyboard
                 .modifiers(mods_depressed, mods_latched, mods_locked, group),
             wl_keyboard::Event::RepeatInfo { rate, delay } => {
-                state.keyboard.repeat_info(rate, delay);
+                state.keyboard.rate = rate;
+                state.keyboard.delay = delay;
             }
             wl_keyboard::Event::Key {
                 serial,

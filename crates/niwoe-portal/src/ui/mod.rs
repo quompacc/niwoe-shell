@@ -16,7 +16,6 @@ mod dialog_keys;
 mod hold;
 mod host;
 mod icons;
-mod keyboard;
 mod layout;
 mod paint;
 mod previews;
@@ -51,7 +50,7 @@ use crate::files::{recent, uri};
 use crate::portal::{Answer, Ask, ToUi};
 use dialog::Action;
 use icons::Icons;
-use keyboard::Keyboard;
+use niwoe_client::keyboard::Keyboard;
 use niwoe_scene::field;
 use watch::Watch;
 use window::Window;
@@ -352,7 +351,7 @@ impl Ui {
         }
         if self.keyboard_window == Some(id) {
             self.keyboard_window = None;
-            self.keyboard.stop_repeat(&self.handle);
+            self.keyboard.stop_repeat(&self.handle, None);
         }
         if let Some(wl) = self.wl.as_ref() {
             wl.flush();
@@ -436,22 +435,25 @@ impl Ui {
         let Some(id) = self.keyboard_window else {
             return;
         };
-        let (k, text) = self.keyboard.translate(key);
+        let Some((k, text)) = self.keyboard.press(key) else {
+            return;
+        };
         if niwoe_scene::keys::repeats(k) {
-            self.keyboard.start_repeat(&self.handle, key);
+            self.keyboard
+                .start_repeat(&self.handle, key, Ui::repeat_key);
         } else {
-            self.keyboard.stop_repeat(&self.handle);
+            self.keyboard.stop_repeat(&self.handle, None);
         }
         self.dispatch_key(id, k, &text);
     }
 
     fn key_released(&mut self, key: u32) {
-        self.keyboard.stop_repeat_of(&self.handle, Some(key));
+        self.keyboard.stop_repeat(&self.handle, Some(key));
     }
 
     fn repeat_key(&mut self, key: u32) {
         let Some(id) = self.keyboard_window else {
-            self.keyboard.stop_repeat(&self.handle);
+            self.keyboard.stop_repeat(&self.handle, None);
             return;
         };
         let (k, text) = self.keyboard.translate(key);

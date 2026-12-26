@@ -129,7 +129,8 @@ fn offices() {
     a.moved(500.0, 300.0);
     draw("buch-lang", &mut a);
     let mut all = Vec::new();
-    all.extend(crate::office::tests::word_on_disk());
+    let own = crate::office::tests::word_on_disk();
+    all.extend(own.clone());
     if let Some(folder) = std::env::var_os("NIWOE_PREVIEW_OFFICE") {
         all.extend(
             std::fs::read_dir(folder)
@@ -156,6 +157,9 @@ fn offices() {
         if let Some(small) = crate::still::drawn(&mut a, 512) {
             assert!(small.width().max(small.height()) <= 514);
         }
+    }
+    if let Some(dir) = own.as_deref().and_then(std::path::Path::parent) {
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
 

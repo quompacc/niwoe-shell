@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use niwoe_client::dialog::block_on;
 use niwoe_folder::crumbs::{crumbs_called, Crumb};
 use niwoe_folder::places::{Kind, Place};
 use niwoe_folder::worker::Done;
@@ -21,7 +22,6 @@ use super::card::{Button, Card, Input};
 use super::context::{self, Lies};
 use super::errand::{in_thread, Got};
 use super::layout::Target;
-use super::pick::block_on;
 use super::work::Errand;
 use super::Ui;
 use crate::net::devices::{self, Device};

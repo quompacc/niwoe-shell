@@ -227,8 +227,10 @@ fn a_read_only_folder_offers_home() {
     assert_eq!(d.layout.new_folder.w, 0.0);
     let mut d = d;
     assert_eq!(d.start_new_folder(), Action::None);
-    let free = saving(&folder("frei"), &o, false);
+    let dir = folder("frei");
+    let free = saving(&dir, &o, false);
     assert!(free.layout.new_folder.w > 0.0);
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]

@@ -235,17 +235,10 @@ fn output_by_name<'a>(config: &'a NiwoeConfig, name: &str) -> &'a crate::OutputE
         .unwrap_or_else(|| panic!("missing output entry: {}", name))
 }
 
-fn unique_test_path(name: &str) -> std::path::PathBuf {
-    let nanos = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    std::env::temp_dir().join(format!(
-        "niwoe-config-test-{}-{}-{}",
-        std::process::id(),
-        nanos,
-        name
-    ))
+fn unique_test_path(name: &str) -> niwoe_sys::scrap::Scrap {
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    niwoe_sys::scrap::Scrap::new(&format!("config-test-{n}-{name}"))
 }
 
 fn write(path: &std::path::Path, content: &str) {

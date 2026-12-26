@@ -9,12 +9,14 @@ edition = "2021"
 # the user, 24.12.2026) reads tags and covers; every other crate is one the
 # workspace already uses.
 [dependencies]
+niwoe-client = { path = "../niwoe-client" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 libc = "0.2"
 lofty = "0.26"
 niwoe-backup = { path = "../niwoe-backup" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-mime = { path = "../niwoe-mime" }
 niwoe-niri = { path = "../niwoe-niri" }
 niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
@@ -24,11 +26,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 smithay-client-toolkit = "0.19"
 tiny-skia = { workspace = true }
-tokio = { version = "1", features = ["rt"] }
 toml = "0.8.23"
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
-xkbcommon = "0.8"
-zbus = { version = "5", default-features = false, features = ["tokio"] }

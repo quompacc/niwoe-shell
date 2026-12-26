@@ -1,4 +1,4 @@
-use std::{fs, time::SystemTime};
+use std::fs;
 
 use super::{set_output_mode_in_toml, set_primary_output_in_toml, NiwoeConfig, WallpaperMode};
 use crate::{OutputModeConfig, OutputPositionConfig};

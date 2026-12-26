@@ -1,0 +1,16 @@
+[package]
+name = "niwoe-client"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+# What NIWOE's windows share beside their drawing: the keyboard and the
+# questions asked over the desktop's portal.
+[dependencies]
+niwoe-mime = { path = "../niwoe-mime" }
+niwoe-scene = { path = "../niwoe-scene" }
+smithay-client-toolkit = "0.19"
+tokio = { version = "1", features = ["rt"] }
+tracing = { workspace = true }
+xkbcommon = "0.8"
+zbus = { version = "5", default-features = false, features = ["tokio"] }

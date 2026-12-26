@@ -5,29 +5,17 @@ use std::collections::HashMap;
 use std::os::fd::AsFd;
 use std::path::{Path, PathBuf};
 
-use niwoe_folder::uri;
+use niwoe_client::dialog::{self, block_on, PATH, PORTAL};
 use niwoe_i18n::t;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
-use zbus::zvariant::{Fd, OwnedObjectPath, OwnedValue, Value};
-use zbus::{MatchRule, MessageStream};
+use zbus::zvariant::{Fd, Value};
 
 use super::errand::{in_thread, Got};
 use super::work::Picking;
 
-const PORTAL: &str = "org.freedesktop.portal.Desktop";
-const PATH: &str = "/org/freedesktop/portal/desktop";
-
-pub fn block_on<T>(work: impl std::future::Future<Output = zbus::Result<T>>) -> zbus::Result<T> {
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| zbus::Error::Failure(e.to_string()))?;
-    runtime.block_on(work)
-}
-
 /// Ask for a folder to put `items` in.
 pub fn folder(what: Picking, items: Vec<PathBuf>, start: PathBuf, got: Sender<Got>) {
-    in_thread("folder", move || match block_on(ask_folder(what, &start)) {
+    in_thread("folder", move || match ask_folder(what, &start) {
         Ok(Some(to)) => drop(got.send(Got::Picked(what, items, to))),
         Ok(None) => {}
         Err(e) => {
@@ -37,61 +25,13 @@ pub fn folder(what: Picking, items: Vec<PathBuf>, start: PathBuf, got: Sender<Go
     });
 }
 
-async fn ask_folder(what: Picking, start: &Path) -> zbus::Result<Option<PathBuf>> {
-    let bus = zbus::Connection::session().await?;
-    let rule = MatchRule::builder()
-        .msg_type(zbus::message::Type::Signal)
-        .sender(PORTAL)?
-        .interface("org.freedesktop.portal.Request")?
-        .member("Response")?
-        .build();
-    let mut answers = MessageStream::for_match_rule(rule, &bus, Some(16)).await?;
+fn ask_folder(what: Picking, start: &Path) -> zbus::Result<Option<PathBuf>> {
     let (title, accept) = match what {
         Picking::Copy => (t!("Copy to"), t!("Copy here")),
         Picking::Move => (t!("Move to"), t!("Move here")),
         Picking::Extract => (t!("Extract to"), t!("Extract here")),
     };
-    // A folder's name as the portal wants it: bytes, ended by a zero.
-    let mut dir = start.as_os_str().as_encoded_bytes().to_vec();
-    dir.push(0);
-    let options = HashMap::from([
-        ("directory", Value::from(true)),
-        ("modal", Value::from(false)),
-        ("accept_label", Value::from(accept)),
-        ("current_folder", Value::from(dir)),
-    ]);
-    let request: OwnedObjectPath = bus
-        .call_method(
-            Some(PORTAL),
-            PATH,
-            Some("org.freedesktop.portal.FileChooser"),
-            "OpenFile",
-            &("", title, options),
-        )
-        .await?
-        .body()
-        .deserialize()?;
-    while let Some(answer) = next(&mut answers).await {
-        let answer = answer?;
-        if answer.header().path().map(|p| p.as_str()) != Some(request.as_str()) {
-            continue;
-        }
-        let body = answer.body();
-        let (code, results): (u32, HashMap<String, OwnedValue>) = body.deserialize()?;
-        let uris: Vec<String> = results
-            .get("uris")
-            .and_then(|v| v.try_clone().ok())
-            .and_then(|v| v.try_into().ok())
-            .unwrap_or_default();
-        let first = uris.first().filter(|_| code == 0);
-        return Ok(first.and_then(|u| uri::to_path(u)));
-    }
-    Ok(None)
-}
-
-pub async fn next(stream: &mut MessageStream) -> Option<zbus::Result<zbus::Message>> {
-    use zbus::export::futures_core::Stream;
-    std::future::poll_fn(|cx| std::pin::Pin::new(&mut *stream).poll_next(cx)).await
+    dialog::folder(title, Some(accept), Some(start))
 }
 
 /// Let the user choose the program for `file`: NIWOE's "Öffnen mit".

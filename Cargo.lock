@@ -710,6 +710,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-client"
+version = "0.26.0"
+dependencies = [
+ "niwoe-mime",
+ "niwoe-scene",
+ "smithay-client-toolkit",
+ "tokio",
+ "tracing",
+ "xkbcommon 0.8.0",
+ "zbus",
+]
+
+[[package]]
 name = "niwoe-clock"
 version = "0.26.0"
 dependencies = [
@@ -743,6 +756,7 @@ version = "0.26.0"
 dependencies = [
  "image",
  "libc",
+ "niwoe-client",
  "niwoe-config",
  "niwoe-ctl",
  "niwoe-folder",
@@ -761,7 +775,6 @@ dependencies = [
  "tracing-subscriber",
  "wayland-client",
  "wayland-protocols",
- "xkbcommon 0.8.0",
  "zbus",
 ]
 
@@ -886,8 +899,10 @@ dependencies = [
  "libc",
  "lofty",
  "niwoe-backup",
+ "niwoe-client",
  "niwoe-config",
  "niwoe-i18n",
+ "niwoe-mime",
  "niwoe-niri",
  "niwoe-scene",
  "niwoe-sys",
@@ -897,14 +912,11 @@ dependencies = [
  "serde_json",
  "smithay-client-toolkit",
  "tiny-skia",
- "tokio",
  "toml",
  "tracing",
  "tracing-subscriber",
  "wayland-client",
  "wayland-protocols",
- "xkbcommon 0.8.0",
- "zbus",
 ]
 
 [[package]]
@@ -922,6 +934,7 @@ name = "niwoe-pkgd"
 version = "0.26.0"
 dependencies = [
  "libc",
+ "niwoe-sys",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -968,6 +981,7 @@ name = "niwoe-portal"
 version = "0.26.0"
 dependencies = [
  "libc",
+ "niwoe-client",
  "niwoe-config",
  "niwoe-ctl",
  "niwoe-folder",
@@ -984,7 +998,6 @@ dependencies = [
  "tracing-subscriber",
  "wayland-client",
  "wayland-protocols",
- "xkbcommon 0.8.0",
  "zbus",
 ]
 
@@ -994,6 +1007,7 @@ version = "0.26.0"
 dependencies = [
  "image",
  "libc",
+ "niwoe-client",
  "niwoe-config",
  "niwoe-ctl",
  "niwoe-folder",
@@ -1010,7 +1024,6 @@ dependencies = [
  "resvg",
  "smithay-client-toolkit",
  "tiny-skia",
- "tokio",
  "tracing",
  "tracing-subscriber",
  "wayland-client",
@@ -1069,6 +1082,7 @@ dependencies = [
  "niwoe-app-catalog",
  "niwoe-backup",
  "niwoe-catalog",
+ "niwoe-client",
  "niwoe-config",
  "niwoe-ctl",
  "niwoe-freetype",

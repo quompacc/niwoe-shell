@@ -3,6 +3,32 @@
 Stand: 26.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Eigene Prüfung der neuen Programme (26.12.2026)
+
+Vier getrennte Durchgänge über Dateimanager, Vorschau, Musik, Datensicherung,
+Passwortdialog und Paketdienst. Kein Weg am Passwort vorbei, keiner, auf dem
+eine Datei etwas ausführt, ins Netz kommt oder andere Dateien liest. Alle
+gefundenen Fehler sind behoben, fast jeder mit einem Test:
+
+- **Nichts geht verloren.** Fragen, die von selbst erscheinen, nehmen erst
+  nach 400 ms eine Antwort an, und Enter wählt bei ihnen das Ungefährliche.
+  Beim Verschieben auf ein anderes Laufwerk geht am alten Ort nur, was
+  unverändert angekommen ist. Unvollständige Archive gibt es nicht mehr.
+- **Datensicherung:** Aufräumen betrifft nur das eigene Konto. Unterlaufwerke
+  (btrfs) im Home-Ordner kommen mit; eingehängte Laufwerke weiterhin nicht.
+- **Netzlaufwerke:** Ordner liest `niwoe-folder/src/crew.rs` in Fäden, von
+  denen jeder hängen bleiben darf. `patient.rs` fragt höchstens 250 ms, ob es
+  einen Ordner gibt. Ein Fenster, dessen Arbeit nicht aufhört, verschwindet
+  nach zwei Sekunden, der Rest endet im Hintergrund.
+- **Fremde Dateien:** SVG zeichnet immer der eigene Prozess `niwoe-preview
+  --picture` (3 GB, 12 s). Was dort scheitert, wird bis zur nächsten Änderung
+  nicht noch einmal versucht.
+- **Zusammengelegt:** Ordner beobachten (`niwoe-sys/inotify.rs`), Tastatur und
+  Fragen an das Portal (`niwoe-client`), Mount-Tabelle (`niwoe-sys/mounts.rs`).
+  Akzente aus zwei Tasten gehen dadurch auch im Dateimanager, im Dateidialog
+  und in der Musik. Weiter doppelt sind `window.rs` und `wl.rs` der Programme:
+  Wayland verlangt sie je Programm, gemeinsam wären sie nicht einfacher.
+
 ## Wünsche vom 25.12.2026: Displays, Dateimanager, Videos
 
 Reihenfolge des Nutzers: Displays, Bildschirmfoto, Dateimanager, dann Videos. Displays,

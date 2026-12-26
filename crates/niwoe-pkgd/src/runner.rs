@@ -340,10 +340,8 @@ mod tests {
     }
 
     /// A private output directory per test (tests run in parallel).
-    pub(crate) fn out_dir(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("niwoe-runner-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        dir
+    pub(crate) fn out_dir(tag: &str) -> niwoe_sys::scrap::Scrap {
+        niwoe_sys::scrap::Scrap::new(&format!("runner-{tag}"))
     }
 
     fn collect(

@@ -45,17 +45,8 @@ fn xdg(variable: &str, fallback: &str) -> PathBuf {
 pub fn music_folder() -> PathBuf {
     let dirs = xdg("XDG_CONFIG_HOME", ".config").join("user-dirs.dirs");
     let text = std::fs::read_to_string(dirs).unwrap_or_default();
-    let value = text.lines().find_map(|l| {
-        let value = l.trim().strip_prefix("XDG_MUSIC_DIR=")?;
-        Some(value.trim_matches('"').to_owned())
-    });
-    match value {
-        Some(v) => match v.strip_prefix("$HOME/") {
-            Some(rest) => home().join(rest),
-            None => PathBuf::from(v),
-        },
-        None => home().join("Music"),
-    }
+    let named = niwoe_mime::user_dirs::user_dir(&text, "XDG_MUSIC_DIR", &home());
+    named.unwrap_or_else(|| home().join("Music"))
 }
 
 fn settings_file() -> PathBuf {

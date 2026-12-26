@@ -6,7 +6,6 @@ mod act;
 mod app;
 mod clip;
 mod folder;
-mod keyboard;
 mod layout;
 mod menu;
 #[cfg(test)]
@@ -34,8 +33,8 @@ use crate::store::{self, Settings};
 use crate::youtube;
 use app::{Action, App};
 use clip::Clipboard;
-use keyboard::Keyboard;
 use layout::Target;
+use niwoe_client::keyboard::Keyboard;
 use watch::Watch;
 use window::Window;
 use wl::Wl;
@@ -309,18 +308,24 @@ impl Ui {
     }
 
     fn key_pressed(&mut self, key: u32) {
-        let (k, _) = self.keyboard.translate(key);
+        let Some((k, text)) = self.keyboard.press(key) else {
+            return;
+        };
         if keys::repeats(k) && k != Key::Space {
-            self.keyboard.start_repeat(&self.handle, key);
+            self.keyboard.start_repeat(&self.handle, key, Ui::key_again);
         } else {
             self.keyboard.stop_repeat(&self.handle, None);
         }
-        self.key(key);
+        self.typed(k, &text);
     }
 
-    fn key(&mut self, key: u32) {
+    fn key_again(&mut self, key: u32) {
         let (k, text) = self.keyboard.translate(key);
-        let action = self.app.key(k, self.keyboard.mods(), &text);
+        self.typed(k, &text);
+    }
+
+    fn typed(&mut self, key: Key, text: &str) {
+        let action = self.app.key(key, self.keyboard.mods(), text);
         self.apply(action, None);
     }
 }

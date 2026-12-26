@@ -9,8 +9,6 @@ use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use xkbcommon::xkb::{self, compose};
 
-use super::Ui;
-
 pub struct Keyboard {
     ctx: xkb::Context,
     state: Option<xkb::State>,
@@ -95,7 +93,12 @@ impl Keyboard {
         }
     }
 
-    pub fn start_repeat(&mut self, handle: &LoopHandle<'static, Ui>, key: u32) {
+    pub fn start_repeat<D: 'static>(
+        &mut self,
+        handle: &LoopHandle<'static, D>,
+        key: u32,
+        again: fn(&mut D, u32),
+    ) {
         self.stop_repeat(handle, None);
         if self.rate <= 0 {
             return;
@@ -103,14 +106,14 @@ impl Keyboard {
         let every = Duration::from_millis(1000 / self.rate.max(1) as u64);
         let timer = Timer::from_duration(Duration::from_millis(self.delay.max(0) as u64));
         let token = handle.insert_source(timer, move |_, _, ui| {
-            ui.key_again(key);
+            again(ui, key);
             TimeoutAction::ToDuration(every)
         });
         self.repeat = token.ok().map(|token| (key, token));
     }
 
     /// Stop repeating (`key` released, or any key when `None`).
-    pub fn stop_repeat(&mut self, handle: &LoopHandle<'static, Ui>, key: Option<u32>) {
+    pub fn stop_repeat<D: 'static>(&mut self, handle: &LoopHandle<'static, D>, key: Option<u32>) {
         if let Some((_, token)) = self
             .repeat
             .take_if(|(held, _)| key.is_none_or(|k| k == *held))

@@ -12,13 +12,12 @@ use super::places::{Kind, Place};
 /// The mounted network folders of `mountinfo`, then what gvfs has open.
 pub fn read(mountinfo: &str, gvfs: Option<&Path>) -> Vec<Place> {
     let mut out: Vec<Place> = mountinfo.lines().filter_map(mounted).collect();
-    let mut open: Vec<Place> = gvfs
-        .and_then(|dir| std::fs::read_dir(dir).ok())
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| opened(entry.path()))
-        .collect();
+    let names = |dir: &Path| -> Vec<PathBuf> {
+        let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+        entries.map(|entry| entry.path()).collect()
+    };
+    let names = gvfs.and_then(|dir| super::patient::ask(dir, names));
+    let mut open: Vec<Place> = names.into_iter().flatten().filter_map(opened).collect();
     open.sort_by(|a, b| a.label.cmp(&b.label));
     out.extend(open);
     out

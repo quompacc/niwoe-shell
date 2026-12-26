@@ -2,7 +2,6 @@
 //! happens: input, an answer of a thread, a change on the disk.
 
 mod clip;
-mod keyboard;
 mod open;
 mod pick;
 mod print;
@@ -35,7 +34,7 @@ use crate::point::Shape;
 use crate::sheets::Wanted;
 use crate::solid;
 use clip::Clipboard;
-use keyboard::Keyboard;
+use niwoe_client::keyboard::Keyboard;
 use open::{load, opener};
 pub use open::{own_picture, picture, PICTURE_PX};
 use watch::Watch;
@@ -553,7 +552,7 @@ impl Ui {
             return;
         };
         if keys::repeats(k) || k == keys::Key::Enter {
-            self.keyboard.start_repeat(&self.handle, key);
+            self.keyboard.start_repeat(&self.handle, key, Ui::key_again);
         } else {
             self.keyboard.stop_repeat(&self.handle, None);
         }
