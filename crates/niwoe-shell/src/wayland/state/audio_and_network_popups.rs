@@ -11,7 +11,9 @@ impl NiwoeShell {
             }
             SharedPopup::Audio => self.close_audio_popup(reason),
             SharedPopup::StatusNotifierMenu(_) => self.close_status_notifier_menu(reason),
-            SharedPopup::VolumeOsd | SharedPopup::PowerProfileOsd(_) => {
+            SharedPopup::VolumeOsd
+            | SharedPopup::MicrophoneOsd
+            | SharedPopup::PowerProfileOsd(_) => {
                 self.close_volume_osd(reason);
                 true
             }
@@ -147,6 +149,16 @@ impl NiwoeShell {
     pub(crate) fn volume_changed_elsewhere(&mut self, qh: &QueueHandle<Self>) {
         if !self.shared_popup.is_status_notifier_menu() && !self.shared_popup.is_network() {
             self.show_volume_osd(qh);
+        }
+    }
+
+    /// The microphone went off or on, by its key or in a program. Where its
+    /// state is in view already, or a menu is open, nothing comes on top.
+    pub(crate) fn microphone_switched(&mut self, qh: &QueueHandle<Self>) {
+        let seen = self.side_panel_open() || self.shared_popup.is_audio() || self.sound_page_open();
+        if !seen && !self.shared_popup.is_status_notifier_menu() && !self.shared_popup.is_network()
+        {
+            self.show_osd(qh, SharedPopup::MicrophoneOsd);
         }
     }
 

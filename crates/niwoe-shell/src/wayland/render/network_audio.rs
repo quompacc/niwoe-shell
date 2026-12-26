@@ -108,6 +108,15 @@ impl NiwoeShell {
                     t!("Power profile"),
                     label,
                 );
+            } else if matches!(
+                self.shared_popup,
+                crate::wayland::shared_popup::SharedPopup::MicrophoneOsd
+            ) {
+                crate::volume_osd::draw_microphone(
+                    &mut painter,
+                    &self.theme,
+                    &self.audio.snapshot,
+                );
             } else {
                 crate::volume_osd::draw(&mut painter, &self.theme, &self.audio.snapshot);
             }

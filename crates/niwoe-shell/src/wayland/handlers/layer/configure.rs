@@ -195,7 +195,9 @@ impl NiwoeShell {
     pub(super) fn configure_shared_popup(&mut self, qh: &QueueHandle<Self>, size: (u32, u32)) {
         match &self.shared_popup {
             SharedPopup::StatusNotifierMenu(_) => self.configure_tray_menu(qh, size),
-            SharedPopup::VolumeOsd | SharedPopup::PowerProfileOsd(_) => self.configure_osd(qh),
+            SharedPopup::VolumeOsd
+            | SharedPopup::MicrophoneOsd
+            | SharedPopup::PowerProfileOsd(_) => self.configure_osd(qh),
             SharedPopup::Hint(_) => {
                 self.place_hint();
                 self.surfaces.network.configured = true;

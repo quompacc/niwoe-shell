@@ -14,6 +14,8 @@ pub(crate) struct AudioSnapshot {
     pub(crate) default_input: Option<AudioDevice>,
     pub(crate) outputs: Vec<AudioDevice>,
     pub(crate) inputs: Vec<AudioDevice>,
+    /// Programs that record from a microphone right now.
+    pub(crate) listening: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +63,7 @@ impl AudioSnapshot {
             default_input: None,
             outputs: Vec::new(),
             inputs: Vec::new(),
+            listening: Vec::new(),
         }
     }
 
@@ -81,6 +84,14 @@ impl AudioSnapshot {
                     && old.volume_percent.is_some()
                     && (now.volume_percent, now.muted) != (old.volume_percent, old.muted)
             }
+            _ => false,
+        }
+    }
+
+    /// Whether the same microphone was switched off or on since `before`.
+    pub(crate) fn microphone_switched(&self, before: &AudioSnapshot) -> bool {
+        match (&self.default_input, &before.default_input) {
+            (Some(now), Some(old)) => now.id == old.id && now.muted != old.muted,
             _ => false,
         }
     }
@@ -197,6 +208,24 @@ mod tests {
     }
 
     #[test]
+    fn only_the_same_microphone_is_switched() {
+        let state = |id, muted| AudioSnapshot {
+            default_input: Some(super::AudioDevice {
+                id,
+                name: "x".into(),
+                volume_percent: Some(50),
+                muted,
+                is_default: true,
+            }),
+            ..AudioSnapshot::unavailable()
+        };
+        assert!(state(1, true).microphone_switched(&state(1, false)));
+        assert!(!state(1, true).microphone_switched(&state(1, true)));
+        assert!(!state(2, true).microphone_switched(&state(1, false)));
+        assert!(!state(1, true).microphone_switched(&AudioSnapshot::unavailable()));
+    }
+
+    #[test]
     fn unavailable_snapshot_is_not_settled() {
         // The startup-race state: stack down / no default sink -> keep re-polling.
         assert!(!AudioSnapshot::unavailable().is_settled());
@@ -218,6 +247,7 @@ mod tests {
             default_input: None,
             outputs: Vec::new(),
             inputs: Vec::new(),
+            listening: Vec::new(),
         };
         assert!(snapshot.is_settled());
     }
@@ -232,6 +262,7 @@ mod tests {
             default_input: None,
             outputs: Vec::new(),
             inputs: Vec::new(),
+            listening: Vec::new(),
         };
         assert!(!snapshot.is_settled());
     }

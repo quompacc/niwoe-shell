@@ -69,6 +69,39 @@ pub(crate) fn draw(painter: &mut Painter<'_>, theme: &ThemeConfig, audio: &Audio
     }
 }
 
+/// The microphone, after it was switched off or on.
+pub(crate) fn draw_microphone(
+    painter: &mut Painter<'_>,
+    theme: &ThemeConfig,
+    audio: &AudioSnapshot,
+) {
+    draw_card_body(painter, theme);
+    SLIDER.set(None);
+    let ink = Ink::new(&crate::ui::tokens::glass_theme_from_config(theme), theme).bgra();
+    let Some(mut pm) = painter.pixmap() else {
+        return;
+    };
+    let device = audio.default_input.as_ref();
+    let muted = device.is_none_or(|device| device.muted);
+    let color = if muted { ink.dim } else { ink.text };
+    let icon = rect(O.padding, O.padding, O.icon_width, O.height - 2 * O.padding);
+    status_icon(&mut pm, Symbol::Microphone(muted), icon, color);
+
+    let x = icon.x + icon.width;
+    let room = O.width - O.padding - x;
+    let name = device.map_or("", |device| device.name.as_str());
+    let line = rect(x, O.padding, room, O.name_height);
+    let shown = truncate_to_fit(name, room, CAPTION);
+    text_at(&mut pm, &shown, x, line, CAPTION, ink.dim);
+    let state = if muted {
+        t!("Microphone off")
+    } else {
+        t!("Microphone on")
+    };
+    let row = rect(x, line.y + line.height, room, O.slider_height);
+    text_at(&mut pm, state, x, row, BODY, ink.text);
+}
+
 /// The volume under a pointer at `x` of the card.
 pub(crate) fn volume_at(x: f64) -> Option<u8> {
     SLIDER.get().map(|slider| slider_value(slider, x))
@@ -114,6 +147,36 @@ mod tests {
         assert_eq!(volume_at(f64::from(middle)), Some(50));
         paint(&theme, &AudioSnapshot::unavailable());
         assert_eq!(volume_at(100.0), None);
+    }
+
+    #[test]
+    fn the_microphone_says_whether_it_is_on() {
+        let theme = ThemeConfig::default();
+        let paint = |muted| {
+            let state = AudioSnapshot {
+                default_input: audio("Webcam", Some(60), muted).default_output,
+                ..AudioSnapshot::unavailable()
+            };
+            let mut card = vec![0; (O.width * O.height * 4) as usize];
+            let mut painter = Painter::new(&mut card, O.width, O.height);
+            draw_microphone(&mut painter, &theme, &state);
+            card
+        };
+        assert_ne!(paint(true), paint(false));
+        // No slider is left for a drag from the volume before.
+        assert_eq!(volume_at(100.0), None);
+        if let Ok(dir) = std::env::var("NIWOE_OSD_PREVIEW") {
+            for muted in [true, false] {
+                let mut out = paint(muted);
+                let pixels = out.as_chunks_mut::<4>().0;
+                pixels.iter_mut().for_each(|pixel| pixel.swap(0, 2));
+                let size = tiny_skia::IntSize::from_wh(O.width as u32, O.height as u32);
+                let image = tiny_skia::Pixmap::from_vec(out, size.unwrap()).unwrap();
+                image
+                    .save_png(format!("{dir}/osd-mic-{muted}.png"))
+                    .unwrap();
+            }
+        }
     }
 
     /// `NIWOE_OSD_PREVIEW=<dir>` writes them on the bare glass colour.

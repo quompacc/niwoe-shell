@@ -103,6 +103,7 @@ impl State {
                     output(8, "Webcam", false),
                     output(9, "Nothing Headphone (1)", true),
                 ],
+                listening: Vec::new(),
             },
             bluetooth: BluetoothSnapshot {
                 adapter_present: true,

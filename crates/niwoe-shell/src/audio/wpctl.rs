@@ -62,7 +62,35 @@ fn parse_wpctl_status(
         default_input,
         outputs,
         inputs,
+        listening: parse_listening(output),
     }
+}
+
+/// The programs with a running link from a microphone. One that records
+/// what the computer plays is linked to the monitor of an output.
+fn parse_listening(output: &str) -> Vec<String> {
+    let sound = output.split("\nVideo").next().unwrap_or_default();
+    let streams = sound.split_once("Streams:").map_or("", |(_, rest)| rest);
+    let mut program = None;
+    let mut found: Vec<String> = Vec::new();
+    for line in streams.lines() {
+        let Some((_, port)) = line.split_once(" < ") else {
+            if !line.contains(" > ") {
+                program = parse_device_line(line).map(|device| device.name);
+            }
+            continue;
+        };
+        let own = port.rsplit_once(':').map_or(port, |(_, name)| name);
+        if own.starts_with("monitor_") || !port.contains("[active]") {
+            continue;
+        }
+        if let Some(name) = program.take() {
+            if !found.contains(&name) {
+                found.push(name);
+            }
+        }
+    }
+    found
 }
 
 /// The devices of a section whose lines end with `end`.
@@ -233,6 +261,16 @@ mod tests {
         assert_eq!((snapshot.outputs.len(), snapshot.inputs.len()), (1, 2));
         let input = snapshot.default_input.unwrap();
         assert_eq!((input.id, input.name.as_str()), (69, "Headphones"));
+    }
+
+    #[test]
+    fn a_program_listens_only_with_a_running_link_from_a_microphone() {
+        let head = "Audio\n ├─ Sinks:\n ├─ Sources:\n └─ Streams:\n";
+        let streams = "        81. Firefox                                                     \n             82. output_FL       > Speaker:playback_FL\t[active]\n        90. Signal\n             91. input_FL        < Mic (USB: 2):capture_FL\t[active]\n             92. input_FR        < Mic (USB: 2):capture_FR\t[active]\n        95. OBS\n             96. input_FL        < Speaker:monitor_FL\t[active]\n        97. Zoom\n             98. input_MONO      < Mic (USB: 2):capture_MONO\t[paused]\n";
+        let video = "\nVideo\n └─ Streams:\n        70. Kamera\n             71. input_0 < Cam:out_0\t[active]\n";
+        let snapshot = parse_wpctl_status(&format!("{head}{streams}{video}"));
+        assert_eq!(snapshot.listening, ["Signal"]);
+        assert!(parse_wpctl_status(head).listening.is_empty());
     }
 
     #[test]

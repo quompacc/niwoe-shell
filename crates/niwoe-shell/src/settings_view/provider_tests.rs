@@ -57,6 +57,7 @@ pub(super) fn tree_with_state(
         default_input: Some(devices[0].clone()),
         outputs: devices.clone(),
         inputs: devices,
+        listening: vec!["Firefox".into()],
     };
     let profiles: Vec<_> = (0..8)
         .map(|i| ConnectionProfile {

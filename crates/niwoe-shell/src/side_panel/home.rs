@@ -401,6 +401,10 @@ fn devices(
         Flow::Out => t!("No audio output"),
         Flow::In => t!("Not set"),
     };
+    // Who listens matters more than what with; the list has the names.
+    let listener = view.audio.listening.first().filter(|_| flow == Flow::In);
+    let listener = listener.map(|program| t!("{program} is listening", program = program));
+    let shown_name = listener.as_deref().or(used.map(|d| d.name.as_str()));
     let choice = !devices.is_empty();
     let arrow = if open {
         Symbol::ChevronUp
@@ -410,7 +414,7 @@ fn devices(
     let head = line(
         0,
         (flow == Flow::Out).then_some(Symbol::Speaker),
-        used.map_or(missing, |d| d.name.as_str()),
+        shown_name.unwrap_or(missing),
         choice.then_some(arrow),
         ui.hovered(PanelHit::Devices(flow)),
     );

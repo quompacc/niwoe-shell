@@ -85,6 +85,8 @@ pub(crate) enum SharedPopup {
     Hint(Hint),
     /// The volume OSD above the bottom edge.
     VolumeOsd,
+    /// The same OSD after the microphone was switched off or on.
+    MicrophoneOsd,
     /// The same OSD showing a power profile's name.
     PowerProfileOsd(String),
 }
@@ -103,7 +105,10 @@ impl SharedPopup {
     }
 
     pub(crate) fn is_osd(&self) -> bool {
-        matches!(self, Self::VolumeOsd | Self::PowerProfileOsd(_))
+        matches!(
+            self,
+            Self::VolumeOsd | Self::MicrophoneOsd | Self::PowerProfileOsd(_)
+        )
     }
 
     pub(crate) fn status_notifier_menu(&self) -> Option<&TrayMenu> {
@@ -149,6 +154,7 @@ mod tests {
     fn both_osd_kinds_are_the_osd() {
         assert!(SharedPopup::VolumeOsd.is_osd());
         assert_eq!(SharedPopup::VolumeOsd.osd_label(), None);
+        assert!(SharedPopup::MicrophoneOsd.is_osd());
         let profile = SharedPopup::PowerProfileOsd("Eco".into());
         assert!(profile.is_osd());
         assert_eq!(profile.osd_label(), Some("Eco"));

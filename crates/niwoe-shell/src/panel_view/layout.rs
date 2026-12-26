@@ -284,6 +284,20 @@ fn right_island(
             badge: None,
         },
     ];
+    // Always in view, so nobody is listened to without knowing.
+    if !audio_snapshot.listening.is_empty() {
+        let off = audio_snapshot.default_input.as_ref().is_some_and(|d| d.muted);
+        let color = if off { text } else { theme.palette.warning };
+        status.insert(
+            0,
+            PanelStatusIcon {
+                show_label: false,
+                label: "MIC".into(),
+                icon: icon(Symbol::Microphone(off), color),
+                badge: None,
+            },
+        );
+    }
     if battery.present {
         status.push(PanelStatusIcon {
             show_label: true,

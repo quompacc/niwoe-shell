@@ -80,9 +80,12 @@ impl crate::wayland::NiwoeShell {
         if let Some(snapshot) = audio {
             let reason = crate::wayland::RepaintReason::Ipc;
             let turned = snapshot.volume_differs(&self.audio.snapshot);
+            let switched = snapshot.microphone_switched(&self.audio.snapshot);
             self.audio.snapshot = snapshot;
             if turned {
                 self.volume_changed_elsewhere(qh);
+            } else if switched {
+                self.microphone_switched(qh);
             }
             self.audio.dirty = self.shared_popup.is_audio();
             self.draw_panel(qh, reason);
