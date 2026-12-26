@@ -79,7 +79,10 @@ fn printer_row(id: &'static str, printer: &PrinterInfo) -> FormRow {
         t!("Rejects jobs")
     } else if printer.status == "is idle" {
         t!("Idle")
-    } else if printer.status.starts_with("is printing") {
+    } else if ["now printing", "is printing"]
+        .iter()
+        .any(|state| printer.status.starts_with(state))
+    {
         t!("Printing")
     } else if !printer.enabled {
         t!("Queue disabled")

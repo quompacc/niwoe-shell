@@ -269,6 +269,9 @@ for template in "$srcpkgs"/*/template; do
 done
 
 
+# Void's usbmuxd with one fix, as long as Void has the broken version.
+bash "$src/packaging/usbmuxd/build-in-void.sh" "$src" "$repo" "$gitrev" "$workspace_version"
+
 msg "repository index"
 xbps-rindex -f -a "$repo"/*.xbps
 xbps-rindex -r "$repo"

@@ -62,6 +62,9 @@ fi
 # The Breeze mouse pointers for the package niwoe-cursors.
 NIWOE_CURSORS_CACHE=${NIWOE_CURSORS_CACHE:-$root/target/cursors-cache} \
     sh "$out/src/packaging/cursors/fetch.sh" "$out/src/cursors"
+# The source of usbmuxd (packaging/usbmuxd/build-in-void.sh).
+NIWOE_USBMUXD_CACHE=${NIWOE_USBMUXD_CACHE:-$root/target/usbmuxd-cache} \
+    sh "$out/src/packaging/usbmuxd/fetch.sh" "$out/src/usbmuxd-source"
 # Keep compiled crates between runs (same toolchain, same container image).
 ln -s /cache/target "$out/src/target"
 

@@ -24,6 +24,7 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 | `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer); `/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.niwoe.service`, `/usr/share/xdg-desktop-portal/portals/niwoe.portal` | `dbus xdg-desktop-portal xdg-desktop-portal-gtk shared-mime-info` |
 | `niwoe-catalog` | Daten des Stores `/usr/share/niwoe/catalog/`: `details.tsv`, `icons/<paket>.svg\|png`, `QUELLEN.md` (erzeugt, siehe „Katalog“), `noarch` | keine |
 | `niwoe-cursors` | Mauszeiger KDE Breeze, dunkel und hell: `/usr/share/icons/NIWOE_Breeze{,_Light}`, unverändert aus KDEs Freigabe (`packaging/cursors/fetch.sh`, SHA-256 festgelegt), GPL-2.0-or-later, `noarch`, 1,7 MB | keine |
+| `usbmuxd` | Voids usbmuxd 1.1.1, nur das Programm neu gebaut mit einer Korrektur aus dem Quelltext nach 1.1.1 (hing nach dem Abstecken eines iPhones), `packaging/usbmuxd/`. Fällt weg, sobald Void eine neuere Version hat | keine |
 | `niwoe-repo` | Adresse und öffentlicher Schlüssel des NIWOE-Repos | keine |
 | `niwoe-desktop` | Metapaket, keine Dateien | die acht Pakete in gleicher Version und alles unten unter „Metapaket“ |
 

@@ -18,6 +18,10 @@ Vom Nutzer bestellt, gebaut für 0.27.0:
 - **Mikrofon:** Zeichen in der Leiste, solange ein Programm mithört; die
   Schnelleinstellungen nennen das Programm. Die Stummtaste zeigt ihren Zustand.
 - **Schrift fremder Programme** ist Inter 10 statt 11.
+- **iPhone:** erschien nicht. Voids `usbmuxd` 1.1.1 wartet nach dem Abstecken
+  manchmal endlos und antwortet dann niemandem. NIWOE bringt es mit der Korrektur des
+  Herstellers mit (`packaging/usbmuxd`). Sofort hilft `sudo pkill -9 usbmuxd` und neu
+  anstecken.
 - **Startbild:** Das Passwortfeld ist in „Kompakt“ eckig, ab dem nächsten Bau des
   Startabbilds (`packaging/test-square-field.sh`).
 

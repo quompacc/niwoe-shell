@@ -58,6 +58,11 @@ done
 check "CUPS is Void's own, 2.4.21 or newer" sh -c 'v=$(xbps-query -p pkgver cups) &&
     [ "$(printf "%s\n" 2.4.21 "${v#cups-}" | sort -V | head -1)" = 2.4.21 ] &&
     xbps-query -p repository cups | grep -q voidlinux'
+# Void's 1.1.1 can hang after an iPhone is unplugged (packaging/usbmuxd).
+usbmuxd_now=$(xbps-query -p pkgver usbmuxd)
+usbmuxd_ours=$(xbps-query -i --repository=http://127.0.0.1:8080 -p pkgver usbmuxd)
+check "usbmuxd is the one of this release (${usbmuxd_ours:-none})" [ "${usbmuxd_ours:-$usbmuxd_now}" = "$usbmuxd_now" ]
+check "usbmuxd keeps its udev rule and account" sh -c 'grep -q "/usr/bin/usbmuxd --user usbmux --udev" /usr/lib/udev/rules.d/39-usbmuxd.rules && getent passwd usbmux'
 check "RSA signatures verified" grep -q "verifying RSA signature" /tmp/install.out
 grep -E "^(niwoe|WARNING|ERROR)" /tmp/install.out | grep -v "installed successfully" | sed 's/^/     /'
 check "xbps-pkgdb -a" xbps-pkgdb -a

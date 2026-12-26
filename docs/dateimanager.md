@@ -69,7 +69,9 @@ gelten für beide.
 - Freigaben öffnet gvfs; gemerkte Passwörter liegen im Schlüsselbund. Einträge aus
   `/etc/fstab` und die Lesezeichen von GTK stehen in der Seitenleiste.
 - USB-Sticks und verschlüsselte Sticks über udisks2, iPhone, Android und Kameras
-  über gvfs. `usbmuxd` startet seine udev-Regel beim Anstecken.
+  über gvfs. `usbmuxd` startet seine udev-Regel beim Anstecken. Voids
+  Version 1.1.1 hängt manchmal nach dem Abstecken, dann erscheint kein iPhone mehr
+  (auf dem Rechner des Nutzers gemessen); NIWOE liefert sie repariert mit.
 - Vorschau von HEIC und AVIF mit `heif-dec`, von Filmen mit `ffmpeg`, höchstens 8 s.
 
 ## Andere Programme
