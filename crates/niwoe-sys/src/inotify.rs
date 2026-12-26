@@ -196,7 +196,13 @@ mod tests {
         assert_eq!(changes(&mut followed), [Change::Folder]);
         std::fs::write(conf.join("config.toml"), "a").unwrap();
         std::fs::write(conf.join("anderes"), "a").unwrap();
-        assert_eq!(changes(&mut followed), [Change::Settings]);
+        // Told when nobody has the file open any more. A program that another
+        // test starts at this moment holds it until its exec.
+        let since = std::time::Instant::now();
+        while !changes(&mut followed).contains(&Change::Settings) {
+            assert!(since.elapsed().as_secs() < 10, "the settings changed");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
 
         for moved in [false, true] {
             if moved {
