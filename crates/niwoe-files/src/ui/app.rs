@@ -544,7 +544,7 @@ impl App {
         Rect::new(r.x + pad + lead, r.y, r.w - 2.0 * pad - lead, r.h)
     }
 
-    /// Whether the buttons over the files show.
+    /// Whether the buttons over the files show. Those of the window always do.
     pub fn buttons_show(&self) -> bool {
         self.inside || self.menu.is_some() || self.search.is_some() || self.location.is_some()
     }

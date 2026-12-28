@@ -631,6 +631,7 @@ stehen in `niwoe_ui::window`, die Maße in `WindowBar`; der eigene Kompositor nu
 
 - Ein Knopf erscheint nur, wenn der Kompositor ihn anbietet (`wm_capabilities`). niri kann nicht minimieren, dort fehlt er.
 - Doppelklick auf den freien Kopf vergrößert und verkleinert. Im Medienspieler gilt er dem ganzen Bildschirm.
+- Sie sind immer zu sehen, auch wenn der Zeiger nicht im Fenster ist.
 - Dialoge haben nur Schließen.
 
 ## Fenster der Einstellungen und des Stores

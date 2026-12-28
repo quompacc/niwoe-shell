@@ -204,6 +204,11 @@ fn head(out: &mut PixmapMut, app: &App, p: Palette, open: bool) {
 
 fn buttons(out: &mut PixmapMut, app: &App, p: Palette) {
     let l = &app.layout;
+    // Those of the window stay, as in every program of ours
+    for (button, r) in window::places(l.frame, l.width) {
+        let touch = touched(app, Target::Frame(button));
+        window::paint(out, p, (button, r), l.frame.filled, touch);
+    }
     if !app.buttons_show() {
         return;
     }
@@ -234,10 +239,6 @@ fn buttons(out: &mut PixmapMut, app: &App, p: Palette) {
             x,
             r.middle(),
         );
-    }
-    for (button, r) in window::places(l.frame, l.width) {
-        let touch = touched(app, Target::Frame(button));
-        window::paint(out, p, (button, r), l.frame.filled, touch);
     }
 }
 
