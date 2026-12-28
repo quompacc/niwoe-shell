@@ -176,7 +176,6 @@ pub struct App {
     pub ink: Ink,
     pub light: bool,
     pub style: niwoe_scene::Style,
-    pub screen_label: String,
     pub scratch: Scratch,
     /// The target the user wants, also while a screen without windows can
     /// not offer it.

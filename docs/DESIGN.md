@@ -369,7 +369,7 @@ Abgenommen am 18.12.2026 (Vergleichsseite, Runde 3).
 - Bild und Knöpfe (Entwurf „NIWOE Bildschirmfoto“, Bild „Danach“): Ein
   Bild aus `image-data`/`image-path` steht unter dem Titel, so breit wie
   der Karteninhalt und höchstens 198 px hoch, Radius 12. Knöpfe
-  (`actions`, höchstens drei) als Pillen 36 px hoch unter dem Text, der
+  (`actions`, höchstens drei) so hoch wie in Dialogen (32 px) unter dem Text, der
   erste im Akzent. Ein `default`-Knopf macht den Toast selbst klickbar.
   Ein Toast mit Knöpfen bleibt nach seiner Zeit im Verlauf offen, dort
   mit Knöpfen; Super+N öffnet die Seitenleiste, Tab und die Pfeile wandern
@@ -383,18 +383,21 @@ Abgenommen am 20.12.2026 (Entwurf „NIWOE Bildschirmfoto“), eigener Prozess
 - Eingefrorenes Bild unter einem Schleier in der Grundfarbe des dunklen
   Modus (Deckkraft dunkel 160, hell 128); die Auswahl zeigt das Bild ohne
   Schleier.
-- Glas-Pille 64 px hoch, 32 px über dem unteren Rand, mittig: Segmente
+- Glas-Pille 60 px hoch, 32 px über dem unteren Rand, mittig: Segmente
   Bereich/Bildschirm/Fenster, Foto/Video, Schalter Zeiger (und Ton bei
   Video), Kopieren (nur Foto), Auslöser im Akzent (bei Video Fehlerrot),
-  Abbrechen. Jede Wahl mit ihrer Taste als Tastenkappe (B, S, F, V, Z, T, K,
-  Enter, Esc). Darüber eine Pille mit der Tastenhilfe. Unter 1600 px Breite
-  fallen die Beschriftungen der Segmente und Schalter weg; passt die Leiste
-  auch dann nicht, alle außer der des Auslösers und dazu die Tastenkappen.
+  Abbrechen. Alle Knöpfe sind 44 px hoch, gleich gebaut und liegen auf
+  demselben ruhigen Grund (28.12.2026). Reicht der Platz nicht, fallen erst
+  die Beschriftungen der Segmente und Schalter weg, dann alle außer der des
+  Auslösers.
+- Name und Taste (B, S, F, V, Z, T, K, Enter, Esc) stehen über dem Knopf,
+  auf den der Zeiger zeigt. Sonst steht dort nur, was niemand sehen kann:
+  wie ein Video endet, und dass ein Programm um Freigabe bittet.
 - Kopieren (Knopf, K, Strg+C oder Rechtsklick ins Bild): nur in die
   Zwischenablage, keine Datei. Beim Fenster nimmt der Rechtsklick das unter
   dem Zeiger. Der Auslöser speichert und kopiert wie bisher.
 - Auswahl mit 2-px-Akzentrahmen und acht Griffen (14 px, weiß mit
-  Akzentring), daneben Größe und Lage. Fensterrahmen 4 px um das Fenster,
+  Akzentring), daneben die Größe. Fensterrahmen 4 px um das Fenster,
   Radius 12, mit Name und Größe. Video kennt nur Bereich und Bildschirm.
 - Aufnahme-Marke in der Leiste statt der Kamera: Fehlerrot weich mit
   Punkt, Zeit und Stopp-Quadrat; Druck oder Klick beendet.
@@ -406,7 +409,7 @@ Abgenommen am 20.12.2026 (Entwurf „NIWOE Bildschirmfoto“), eigener Prozess
 - Videos: mit NVIDIA-Treiber 60 Bilder/s über den Encoder der Karte, sonst
   30 über den Prozessor. Startet der Encoder nicht, beginnt die Aufnahme
   von selbst neu auf dem Prozessor.
-- Danach ein Toast mit Bild, „In die Zwischenablage kopiert“, Pfad und
+- Danach ein Toast mit Bild, „In die Zwischenablage kopiert“ und
   den Knöpfen „Öffnen“ und „Ordner zeigen“ (Video ohne Bild). Nach dem
   Kopieren nur „In die Zwischenablage kopiert“ und die Größe.
 - Alle Werte in `niwoe_tokens::Screenshot`.

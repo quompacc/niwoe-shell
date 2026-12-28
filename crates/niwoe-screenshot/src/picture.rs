@@ -2,13 +2,13 @@
 //! lying free with its frame, the pills and the control bar. Allocates
 //! nothing: the texts that change are written into the caller's buffers.
 
-use niwoe_i18n::{t, tr};
+use niwoe_i18n::t;
 use std::fmt::Write as _;
 
 use niwoe_tokens::{Elevation, Screenshot};
 use tiny_skia::Pixmap;
 
-use crate::bar::{self, Bar, Button, Part, Room, CAPTION, LABEL};
+use crate::bar::{self, Bar, Button, Part, CAPTION, LABEL};
 use crate::frozen::{copy_rect, Frozen};
 use crate::geometry::{Handle, Rect};
 use crate::paint::{Canvas, Ink};
@@ -27,8 +27,6 @@ pub struct Scene<'a> {
     pub ink: &'a Ink,
     /// The glass tint's cover over this picture.
     pub cover: u8,
-    /// "DP-1 · 1920 × 1080".
-    pub screen_label: &'a str,
     /// The button under the pointer.
     pub hover: Option<Button>,
 }
@@ -81,13 +79,11 @@ fn area_marks(c: &mut Canvas, scene: &Scene, bar: &Bar, frozen: &Frozen, scratch
         c.capsule_out(r, T.handle_ring, ink.accent);
         c.capsule(r, ink.handle);
     }
-    // "800 × 450  bei 520, 214" below the selection's right end; above it
+    // "800 × 450" below the selection's right end; above it
     // when there is no room before the bar, inside it as a last resort.
     scratch.a.clear();
-    scratch.b.clear();
     let _ = write!(scratch.a, "{} × {}", sel.w, sel.h);
-    let _ = write!(scratch.b, "{} {}, {}", t!("at"), sel.x, sel.y);
-    let w = pill_width(c, &scratch.a, &scratch.b);
+    let w = pill_width(c, &scratch.a, "");
     let h = T.pill_height;
     let bounds = scene.session.area.bounds;
     let mut y = sel.bottom() + T.measure_gap;
@@ -100,7 +96,7 @@ fn area_marks(c: &mut Canvas, scene: &Scene, bar: &Bar, frozen: &Frozen, scratch
     }
     let x = (sel.right() - w).clamp(bounds.x, (bounds.right() - w).max(bounds.x));
     let pill = Rect::new(x, y, w, h);
-    pill_texts(c, scene, frozen, pill, &scratch.a, &scratch.b, None);
+    pill_texts(c, scene, frozen, pill, &scratch.a, "", None);
 }
 
 fn window_marks(c: &mut Canvas, scene: &Scene, frozen: &Frozen, scratch: &mut Scratch) {
@@ -124,22 +120,6 @@ fn window_marks(c: &mut Canvas, scene: &Scene, frozen: &Frozen, scratch: &mut Sc
         window.app_id.as_str()
     };
     let _ = write!(scratch.a, "{name}");
-    // The title, cut at its end to the window's width, then the size.
-    let room = (r.w - 2 * T.pill_padding - T.symbol_size as i32 - 2 * T.pill_gap) as f32
-        - c.measure(&scratch.a, LABEL);
-    if !window.title.is_empty() && window.title != window.app_id {
-        let _ = write!(scratch.b, "{}", window.title);
-        let size_w = c.measure(" · 0000 × 0000", CAPTION);
-        let mut cut = false;
-        while !scratch.b.is_empty() && c.measure(&scratch.b, CAPTION) + size_w > room {
-            scratch.b.pop();
-            cut = true;
-        }
-        if cut {
-            scratch.b.push('…');
-        }
-        scratch.b.push_str(" · ");
-    }
     let _ = write!(scratch.b, "{} × {}", r.w, r.h);
     let w = pill_width(c, &scratch.a, &scratch.b) + T.symbol_size as i32 + T.pill_gap;
     let pill = Rect::new(
@@ -160,9 +140,11 @@ fn window_marks(c: &mut Canvas, scene: &Scene, frozen: &Frozen, scratch: &mut Sc
 }
 
 fn pill_width(c: &Canvas, strong: &str, quiet: &str) -> i32 {
-    (c.measure(strong, LABEL) + c.measure(quiet, CAPTION)).ceil() as i32
-        + T.pill_gap
-        + 2 * T.pill_padding
+    let mut w = c.measure(strong, LABEL);
+    if !quiet.is_empty() {
+        w += T.pill_gap as f32 + c.measure(quiet, CAPTION);
+    }
+    w.ceil() as i32 + 2 * T.pill_padding
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -194,12 +176,23 @@ fn pill_texts(
     c.text(quiet, x, pill, CAPTION, ink.dim);
 }
 
+/// The pill above the bar: the name and key of the button under the
+/// pointer, else what there is to know.
 fn hint(c: &mut Canvas, scene: &Scene, bar: &Bar, frozen: &Frozen) {
     let ink = scene.ink;
-    let (items, lead) = bar::hints(scene.session);
-    let lead = lead.then_some(scene.screen_label);
+    let kind = scene.session.kind;
     let measure = |t: &str, size: f32| c.measure(t, size).round() as i32;
-    let rect = bar::hint_rect(bar, items, lead, &measure);
+    let tip = scene.hover.and_then(|b| {
+        let rect = bar.tip_rect(b, kind, &measure)?;
+        Some((b.tip(kind), Some(b.texts(kind).1), rect))
+    });
+    let known = || {
+        let text = bar::hint(scene.session)?;
+        Some((text, None, bar.hint_rect(text, &measure)))
+    };
+    let Some((text, key, rect)) = tip.or_else(known) else {
+        return;
+    };
     c.glass(
         rect,
         rect.h as f32 / 2.0,
@@ -208,15 +201,11 @@ fn hint(c: &mut Canvas, scene: &Scene, bar: &Bar, frozen: &Frozen) {
         scene.cover,
         &frozen.blurred,
     );
-    let mut x = (rect.x + T.pill_padding) as f32;
-    if let Some(lead) = lead {
-        c.text(lead, x, rect, CAPTION, ink.text);
-        x += c.measure(lead, CAPTION) + T.hint_item_gap as f32;
-    }
-    for item in items {
-        let item = tr(item);
-        c.text(item, x, rect, CAPTION, ink.dim);
-        x += c.measure(item, CAPTION) + T.hint_item_gap as f32;
+    let x = (rect.x + T.pill_padding) as f32;
+    c.text(text, x, rect, CAPTION, ink.text);
+    if let Some(key) = key {
+        let x = x + c.measure(text, CAPTION) + T.pill_gap as f32;
+        c.cap(key, x, rect, ink);
     }
 }
 
@@ -234,10 +223,6 @@ fn draw_bar(c: &mut Canvas, scene: &Scene, bar: &Bar, frozen: &Frozen) {
         let r = placed.rect;
         match placed.part {
             Part::Group => c.fill(r, r.h as f32 / 2.0, ink.fill),
-            Part::Divider => c.fill(r, 0.0, ink.line),
-            Part::Cap(label) => {
-                c.cap(label, r.x as f32, r, None, ink);
-            }
             Part::Button(b) => button(c, scene, bar, b, r),
         }
     }
@@ -247,107 +232,50 @@ fn button(c: &mut Canvas, scene: &Scene, bar: &Bar, b: Button, r: Rect) {
     let ink = scene.ink;
     let session = scene.session;
     let kind = session.kind;
-    let (label, cap) = b.texts(kind);
-    let size = T.symbol_size as f32;
     let radius = r.h as f32 / 2.0;
     let chosen = match b {
         Button::Target(t) => session.target == t,
         Button::Kind(k) => kind == k,
         _ => false,
     };
-    if chosen {
-        c.fill(r, radius, ink.selected);
-    } else if scene.hover == Some(b) && !matches!(b, Button::Shutter) {
-        c.fill(r, radius, ink.fill);
+    let (ground, color) = match b {
+        Button::Shutter if kind == Kind::Video => (Some(ink.error), ink.on_error),
+        Button::Shutter => (Some(ink.accent), ink.on_accent),
+        _ if chosen => (Some(ink.selected), ink.text),
+        _ if scene.hover == Some(b) => (Some(ink.fill), ink.text),
+        _ => (None, ink.text),
+    };
+    if let Some(ground) = ground {
+        c.fill(r, radius, ground);
     }
-    let labelled = b.labelled(bar.room);
-    let capped = bar.room != Room::Tight;
+    let glyph = match b {
+        Button::Target(Target::Area) => Glyph::Area,
+        Button::Target(Target::Screen) => Glyph::Screen,
+        Button::Target(Target::Window) => Glyph::Window,
+        Button::Kind(Kind::Video) => Glyph::Video,
+        Button::Kind(_) => Glyph::Photo,
+        Button::Pointer => Glyph::Pointer,
+        Button::Sound => Glyph::Sound,
+        Button::Copy => Glyph::Copy,
+        Button::Cancel => Glyph::Close,
+        Button::Shutter => match kind {
+            Kind::Photo => Glyph::Photo,
+            Kind::Video => Glyph::Dot,
+            Kind::Share => Glyph::Screen,
+        },
+    };
+    let size = T.symbol_size as f32;
+    let mut x = (r.x + T.button_pad) as f32;
+    c.glyph(glyph, x, r, size, color);
+    x += size + T.item_gap as f32;
+    if b.labelled(bar.room) {
+        let label = b.texts(kind).0;
+        c.text(label, x, r, LABEL, color);
+        x += c.measure(label, LABEL) + T.item_gap as f32;
+    }
     match b {
-        Button::Kind(k) => {
-            let glyph = if k == Kind::Photo {
-                Glyph::Photo
-            } else {
-                Glyph::Video
-            };
-            c.glyph(
-                glyph,
-                r.x as f32 + (r.w as f32 - size) / 2.0,
-                r,
-                size,
-                ink.text,
-            );
-        }
-        Button::Target(t) => {
-            let glyph = match t {
-                Target::Area => Glyph::Area,
-                Target::Screen => Glyph::Screen,
-                Target::Window => Glyph::Window,
-            };
-            let mut x = (r.x + T.segment_pad_left) as f32;
-            c.glyph(glyph, x, r, size, ink.text);
-            x += size + T.item_gap as f32;
-            if labelled {
-                c.text(label, x, r, LABEL, ink.text);
-                x += c.measure(label, LABEL) + T.item_gap as f32;
-            }
-            if capped {
-                c.cap(cap, x, r, None, ink);
-            }
-        }
-        Button::Copy => {
-            let mut x = (r.x + T.segment_pad_left) as f32;
-            c.glyph(Glyph::Copy, x, r, size, ink.text);
-            x += size + T.item_gap as f32;
-            if labelled {
-                c.text(label, x, r, LABEL, ink.text);
-                x += c.measure(label, LABEL) + T.item_gap as f32;
-            }
-            if capped {
-                c.cap(cap, x, r, None, ink);
-            }
-        }
-        Button::Pointer | Button::Sound => {
-            let (glyph, on) = if b == Button::Pointer {
-                (Glyph::Pointer, session.pointer)
-            } else {
-                (Glyph::Sound, session.audio)
-            };
-            let mut x = (r.x + T.segment_pad_left) as f32;
-            c.glyph(glyph, x, r, size, ink.text);
-            x += size + T.item_gap as f32;
-            if labelled {
-                c.text(label, x, r, LABEL, ink.text);
-                x += c.measure(label, LABEL) + T.item_gap as f32;
-            }
-            c.switch(on, x, r, ink);
-            x += (T.switch_width + T.item_gap) as f32;
-            if capped {
-                c.cap(cap, x, r, None, ink);
-            }
-        }
-        Button::Shutter => {
-            let (bg, fg, glyph) = match kind {
-                Kind::Photo => (ink.accent, ink.on_accent, Glyph::Photo),
-                Kind::Video => (ink.error, ink.on_error, Glyph::Dot),
-                Kind::Share => (ink.accent, ink.on_accent, Glyph::Screen),
-            };
-            c.fill(r, radius, bg);
-            let mut x = (r.x + T.shutter_pad_left) as f32;
-            c.glyph(glyph, x, r, size, fg);
-            x += size + T.shutter_gap as f32;
-            c.text(label, x, r, LABEL, fg);
-            x += c.measure(label, LABEL) + T.shutter_gap as f32;
-            if capped {
-                c.cap(cap, x, r, Some(fg), ink);
-            }
-        }
-        Button::Cancel => {
-            let mut x = (r.x + T.cancel_pad_left) as f32;
-            c.glyph(Glyph::Close, x, r, size, ink.dim);
-            x += size + T.item_gap as f32;
-            if capped {
-                c.cap(cap, x, r, None, ink);
-            }
-        }
+        Button::Pointer => c.switch(session.pointer, x, r, ink),
+        Button::Sound => c.switch(session.audio, x, r, ink),
+        _ => {}
     }
 }

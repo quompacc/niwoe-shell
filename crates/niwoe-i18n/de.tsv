@@ -112,7 +112,6 @@ April	April
 Archives	Archive
 Arctic	Arktis
 Area	Bereich
-Arrow keys move	Pfeiltasten verschieben
 Artists	Künstler
 As a guest, without a password	Als Gast, ohne Passwort
 Asia	Asien
@@ -208,8 +207,6 @@ City or country	Stadt oder Land
 Clear all	Alle löschen
 Clear history	Verlauf leeren
 Clear search	Suche leeren
-Click or Enter: this screen	Klicken oder Enter: dieser Bildschirm
-Click or Enter: this window	Klicken oder Enter: dieses Fenster
 Clipboard	Zwischenablage
 Clipboard history	Verlauf der Zwischenablage
 Close	Schließen
@@ -251,6 +248,7 @@ Copy to	Kopieren nach
 Copy to the other side	Auf die andere Seite kopieren
 Copy to …	Kopieren nach …
 Copy what you need from there.	Kopiere von dort heraus, was du brauchst.
+Copy, also with a right click	Kopieren, auch mit Rechtsklick
 Copying	Wird kopiert
 Count	Anzahl
 Create	Anlegen
@@ -309,8 +307,6 @@ Done.	Fertig.
 Downloading …	Wird geladen …
 Downloads	Downloads
 Downloads folder	Ordner Downloads
-Drag inside: move	Innen ziehen: verschieben
-Drag: new area	Ziehen: neuer Bereich
 Drop a film or a song here	Film oder Musik hierher ziehen
 E-mail	E-Mail
 E-mail and phone cannot be read	E-Mail und Telefon lassen sich nicht lesen
@@ -789,6 +785,7 @@ Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
 P##key	Z
 PERSONAL	PERSÖNLICH
+Photo	Foto
 PLACES	ORTE
 PLAYLISTS	WIEDERGABELISTEN
 PNG not created: {error}	PNG nicht erzeugt: {error}
@@ -835,7 +832,6 @@ Plug it in and look again.	Anstecken und noch einmal suchen.
 Plugged in	Angeschlossen
 Pointer	Zeiger
 Pointer speed	Zeigertempo
-Pointer theme	Mauszeiger-Thema
 Popular	Beliebt
 Position of display {number}	Bildschirm {number} steht
 Power	Energie
@@ -920,7 +916,6 @@ Restoring …	Wird wiederhergestellt …
 Restoring##trash	Wird wiederhergestellt
 Results	Treffer
 Right	Rechts
-Right click: only copy	Rechtsklick: nur kopieren
 Right click on a program pins it here.	Rechtsklick auf ein Programm heftet es hier an.
 Right mouse button	Rechte Maustaste
 Rome	Rom
@@ -940,7 +935,6 @@ Save a file	Datei speichern
 Save as	Speichern unter
 Save files	Dateien speichern
 Save the changes to “{name}”?	Änderungen an „{name}“ speichern?
-Saved as MP4 in ~/Videos/Bildschirmvideos	Gespeichert als MP4 in ~/Videos/Bildschirmvideos
 Saved as UTF-8, for the new characters.	Als UTF-8 gespeichert, wegen der neuen Zeichen.
 Saved connections	Gespeicherte Verbindungen
 Saving and checking the association …	Zuordnung wird gespeichert und geprüft …
@@ -1015,7 +1009,6 @@ Share##screen	Freigeben
 Shared##screen	Freigegeben
 Shell not reachable	Shell nicht erreichbar
 Shift	Umschalt
-Shift + arrow changes the size	Umschalt + Pfeil ändert die Größe
 Shift Ctrl N	Umschalt Strg N
 Shift Del	Umschalt Entf
 Short	Kurz
@@ -1067,7 +1060,6 @@ Speak now …	Jetzt sprechen …
 Speed of repeating	Tempo der Wiederholung
 Standard	Standard
 Start	Starten
-Start recording	Aufnahme starten
 Start {name}	{name} starten
 Starting the session …	Sitzung wird gestartet …
 Starts repeating after	Wiederholung beginnt nach
@@ -1101,11 +1093,10 @@ System	System
 System bus: {error}	Systembus: {error}
 System status	Systemstatus
 System##language	System
+Take##picture	Aufnehmen
 TRUE	WAHR
-Tab: next window	Tab: nächstes Fenster
 Take a screenshot	Bildschirmfoto aufnehmen
 Take a screenshot or recording	Bildschirmfoto oder -video aufnehmen
-Take photo	Foto aufnehmen
 Take suggestion	Vorschlag nehmen
 Take window out of the column	Fenster aus der Spalte lösen
 Taken before every change to the apps, the last five are kept	Vor jeder Änderung an den Apps angelegt, die letzten fünf bleiben
@@ -1334,6 +1325,7 @@ Various artists	Verschiedene Künstler
 Version	Version
 Very large	Sehr groß
 Very large · 48 px	Sehr groß · 48 px
+Video	Video
 Video player	Videoplayer
 Videos	Videos
 Videos folder	Ordner Videos
@@ -1403,7 +1395,6 @@ Your own picture	Eigenes Bild
 Zurich	Zürich
 and {count} more	und {count} weitere
 archive##search	Archiv
-at	bei
 browser##search	Browser
 email##search	E-Mail
 emergency exit	Notausgang

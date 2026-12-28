@@ -9,6 +9,7 @@ use fontdue::{Font, FontSettings};
 use niwoe_freetype::Font as FreeTypeFont;
 use tiny_skia::PixmapMut;
 
+use crate::paint::Rect;
 use crate::style::Color;
 
 const UI_FONT_DATA: &[u8] = niwoe_tokens::font::ADWAITA_SANS_REGULAR;
@@ -264,6 +265,14 @@ pub fn ui_line_metrics(size_px: f32) -> (f32, f32) {
     with_ui_face(|font| font.line_metrics(size_px))
         .flatten()
         .unwrap_or((size_px * 0.8, -size_px * 0.2))
+}
+
+/// The baseline of a line of text in the middle of `area`. It follows from
+/// the font alone, so texts beside each other stand on one line, whatever
+/// letters they have.
+pub fn centered_baseline(area: Rect, size_px: f32) -> i32 {
+    let (ascent, descent) = ui_line_metrics(size_px);
+    (area.y as f32 + (area.height as f32 + ascent + descent) / 2.0).round() as i32
 }
 
 /// Paint `text` from the logical position `x` on `baseline`. The glyphs are

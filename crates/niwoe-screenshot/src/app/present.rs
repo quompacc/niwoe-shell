@@ -2,8 +2,6 @@
 //! drawn in physical pixels (viewporter scales them to the logical size),
 //! drawn again only after a change and never faster than the screen.
 
-use std::fmt::Write as _;
-
 use wayland_client::QueueHandle;
 use wayland_protocols_wlr::layer_shell::v1::client::{zwlr_layer_shell_v1, zwlr_layer_surface_v1};
 
@@ -91,15 +89,6 @@ impl App {
             session.share();
         }
         session.pointer &= screen.frozen.as_ref().is_some_and(|f| f.has_pointer());
-        self.screen_label.clear();
-        let _ = write!(
-            self.screen_label,
-            "{} {} · {} × {}",
-            niwoe_i18n::t!("Screen"),
-            screen.connector,
-            screen.logical.w,
-            screen.logical.h
-        );
         let previous = self.active;
         self.active = index;
         self.session = Some(session);
@@ -220,7 +209,6 @@ impl App {
             scale: screen.scale as f32,
             ink: &self.ink,
             cover: screen.cover,
-            screen_label: &self.screen_label,
             hover: self.hover,
         };
         picture::render(picture, frozen, &scene, &mut self.scratch);

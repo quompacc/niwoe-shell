@@ -2,7 +2,7 @@
 //! Leiste). Pure geometry and paint calls, no state.
 use niwoe_tokens::{Color, FileDialog};
 use niwoe_ui::{
-    effect::{measure_text, paint_fill, paint_text, rounded_rect_path, ui_line_metrics},
+    effect::{centered_baseline, measure_text, paint_fill, paint_text, rounded_rect_path},
     paint::Rect,
 };
 use tiny_skia::PixmapMut;
@@ -11,11 +11,6 @@ pub(crate) fn fill(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: i32
     if let Some(path) = rounded_rect_path(rect, radius) {
         paint_fill(pm, &path, color);
     }
-}
-
-pub(crate) fn centered_baseline(rect: Rect, size: f32) -> i32 {
-    let (ascent, descent) = ui_line_metrics(size);
-    (rect.y as f32 + (rect.height as f32 + ascent + descent) / 2.0).round() as i32
 }
 
 pub(crate) fn paint_text_left_centered(

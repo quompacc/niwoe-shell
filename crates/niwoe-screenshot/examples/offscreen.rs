@@ -90,7 +90,6 @@ fn shot(
         scale: scale as f32,
         ink: &ink,
         cover,
-        screen_label: "Bildschirm DP-1 · 1920 × 1080",
         hover: None,
     };
     let mut pm = Pixmap::new(w * scale, h * scale).expect("pixmap");

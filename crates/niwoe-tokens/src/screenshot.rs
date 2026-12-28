@@ -15,38 +15,23 @@ pub struct Screenshot {
     /// Room inside the bar at its ends and between its parts.
     pub bar_padding: i32,
     pub bar_gap: i32,
-    /// The quiet group behind the segments: inset and gap of its buttons.
-    pub group_inset: i32,
-    pub group_gap: i32,
-    /// A segment (Bereich, Bildschirm, Fenster) and the cancel button.
-    pub segment_height: i32,
-    pub segment_pad_left: i32,
-    pub segment_pad_right: i32,
-    /// Between symbol, label and key cap inside a button.
+    /// Every button of the bar, whatever it does.
+    pub button_height: i32,
+    pub button_pad: i32,
+    /// Between symbol, label and switch inside a button.
     pub item_gap: i32,
     pub symbol_size: u32,
-    /// The thin line between the bar's parts.
-    pub divider_height: i32,
-    /// The shutter button ("Foto aufnehmen"), in the accent.
-    pub shutter_height: i32,
-    pub shutter_pad_left: i32,
-    pub shutter_pad_right: i32,
-    pub shutter_gap: i32,
     /// The pointer and sound switches, like the one in the notification
     /// history.
     pub switch_width: i32,
     pub switch_height: i32,
     pub switch_knob_inset: i32,
-    /// The cancel button's padding left of its symbol.
-    pub cancel_pad_left: i32,
     /// Hint pill above the bar and the label pills (measure, window name).
     pub pill_height: i32,
     pub pill_padding: i32,
     pub pill_gap: i32,
     /// Between the bar and the hint pill above it.
     pub hint_gap: i32,
-    /// Between the hint pill's items.
-    pub hint_item_gap: i32,
     /// The measure pill's distance below the selection.
     pub measure_gap: i32,
     /// The selection's frame and its round handles.
@@ -68,8 +53,6 @@ pub struct Screenshot {
     pub key_step_large: i32,
     /// The first selection, centred, as a share of the screen (per mille).
     pub initial_share: i32,
-    /// Below this screen width the segments show only symbols and caps.
-    pub compact_below: i32,
     /// The veil over everything that is not chosen: the dark mode's
     /// background at this cover, in either mode.
     pub veil_alpha_dark: u8,
@@ -78,8 +61,6 @@ pub struct Screenshot {
     /// The video shutter and the recording mark: the error colour at this
     /// opacity behind the mark's text.
     pub record_soft_alpha: u8,
-    /// The key caps on a filled button: its text colour at this opacity.
-    pub cap_on_fill_alpha: u8,
     /// The recording mark in the bar: red dot, the stop square, the room
     /// at its ends and between dot, time and square.
     pub record_dot: i32,
@@ -90,31 +71,21 @@ pub struct Screenshot {
 
 impl Screenshot {
     pub const DEFAULT: Screenshot = Screenshot {
-        bar_height: 64,
+        bar_height: 44 + 2 * S.sm,
         bar_bottom: S.xxl,
         bar_padding: S.sm,
         bar_gap: S.sm,
-        group_inset: 2,
-        group_gap: 2,
-        segment_height: 44,
-        segment_pad_left: 14,
-        segment_pad_right: S.sm,
+        button_height: 44,
+        button_pad: 14,
         item_gap: S.sm,
         symbol_size: 18,
-        divider_height: 28,
-        shutter_height: 48,
-        shutter_pad_left: 18,
-        shutter_pad_right: S.sm,
-        shutter_gap: 10,
         switch_width: Notifications::DEFAULT.switch_width,
         switch_height: Notifications::DEFAULT.switch_height,
         switch_knob_inset: 3,
-        cancel_pad_left: S.md,
         pill_height: S.xxl,
         pill_padding: 14,
         pill_gap: 10,
         hint_gap: S.lg,
-        hint_item_gap: S.lg,
         measure_gap: 14,
         frame_width: 2,
         handle_size: 14,
@@ -127,11 +98,9 @@ impl Screenshot {
         key_step: 1,
         key_step_large: 10,
         initial_share: 400,
-        compact_below: 1600,
         veil_alpha_dark: Mask::DEFAULT.dim_alpha,
         veil_alpha_light: 128,
         record_soft_alpha: 41,
-        cap_on_fill_alpha: 56,
         record_dot: 8,
         record_stop: 10,
         record_pad: 12,
@@ -161,10 +130,8 @@ mod tests {
     #[test]
     fn parts_fit_the_bar() {
         let t = Screenshot::DEFAULT;
-        assert!(t.segment_height + 2 * t.group_inset <= t.bar_height);
-        assert!(t.shutter_height < t.bar_height);
-        assert!(t.switch_height < t.segment_height);
-        assert!(t.divider_height < t.segment_height);
+        assert!(t.button_height + 2 * t.bar_padding <= t.bar_height);
+        assert!(t.switch_height < t.button_height);
         assert!(t.handle_grab >= t.handle_size / 2);
         assert!(t.veil_alpha_light < t.veil_alpha_dark);
         assert!(t.key_step < t.key_step_large);

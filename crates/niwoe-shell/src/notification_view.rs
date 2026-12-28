@@ -8,7 +8,9 @@ use std::time::Instant;
 use niwoe_config::{ThemeConfig, ThemeSurface};
 use niwoe_tokens::{Notifications as Tokens, Spacing, Typography};
 use niwoe_ui::{
-    effect::{measure_text, paint_fill, paint_text, rounded_rect_path, truncate_to_fit},
+    effect::{
+        centered_baseline, measure_text, paint_fill, paint_text, rounded_rect_path, truncate_to_fit,
+    },
     paint::Rect,
     style::Color,
     Theme,
@@ -134,11 +136,8 @@ pub(crate) fn draw(
 /// up to two lines of body, the buttons, the remaining-time bar for toasts
 /// that expire.
 fn toast_height(n: &Notification) -> i32 {
-    let body = if n.body.trim().is_empty() {
-        0
-    } else {
-        2 * LINE
-    };
+    let (first, second) = wrap_two(n.body.trim(), T.width - 2 * T.card_padding, META);
+    let body = (i32::from(!first.is_empty()) + i32::from(!second.is_empty())) * LINE;
     let bar = if n.expires_in.is_some() {
         T.row_gap + T.progress_height
     } else {
@@ -191,9 +190,10 @@ fn paint_toast(
     }
     if !n.body.trim().is_empty() {
         let (first, second) = wrap_two(n.body.trim(), width, META);
-        text_row(canvas, &first, x, y, LINE, width, META, p.text_dim);
-        text_row(canvas, &second, x, y + LINE, LINE, width, META, p.text_dim);
-        y += 2 * LINE;
+        for line in [&first, &second].into_iter().filter(|l| !l.is_empty()) {
+            text_row(canvas, line, x, y, LINE, width, META, p.text_dim);
+            y += LINE;
+        }
     }
     if !n.actions.is_empty() {
         parts::paint_actions(canvas, x, y, width, n.id, &n.actions, None, theme, hits);
@@ -316,8 +316,13 @@ fn text_row(
         text
     };
     let text = truncate_to_fit(text, width, size);
-    let (_, text_h) = measure_text(&text, size);
-    paint_text(canvas, &text, x, y + (height + text_h) / 2, size, color);
+    let row = Rect {
+        x,
+        y,
+        width,
+        height,
+    };
+    paint_text(canvas, &text, x, centered_baseline(row, size), size, color);
 }
 
 /// Longest text the two-line wrap will look at.

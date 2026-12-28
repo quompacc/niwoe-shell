@@ -319,9 +319,10 @@ impl NiwoeShell {
                 clipboard,
                 path,
             } => {
-                let body = photo_body(clipboard, &path);
+                let copied = t!("Copied to the clipboard");
+                let body = if clipboard { copied } else { "" };
                 let app = format!("{} · {width} × {height}", what.label());
-                let text = (app.as_str(), t!("Screenshot taken"), body.as_str());
+                let text = (app.as_str(), t!("Screenshot taken"), body);
                 self.file_notice(&qh, text, path, true);
             }
             Outcome::Video {
@@ -457,8 +458,7 @@ impl NiwoeShell {
             let end = recording.stopped.unwrap_or_else(Instant::now);
             let seconds = end.saturating_duration_since(recording.started).as_secs();
             let app = format!("Video · {}:{:02}", seconds / 60, seconds % 60);
-            let body = home_relative(&recording.path);
-            let text = (app.as_str(), t!("Screen recording saved"), body.as_str());
+            let text = (app.as_str(), t!("Screen recording saved"), "");
             self.file_notice(&qh, text, recording.path.clone(), false);
         } else if recording.job.encoder == Encoder::Nvidia
             && !recording.stopping
@@ -478,28 +478,6 @@ impl NiwoeShell {
             tracing::warn!(?status, written, "screen recording failed");
             self.no_video(&qh, t!("Recording failed"));
         }
-    }
-}
-
-/// The notice text of a saved photo: the clipboard, then where it is.
-fn photo_body(clipboard: bool, path: &std::path::Path) -> String {
-    let place = home_relative(path);
-    if clipboard {
-        format!("{}\n{place}", t!("Copied to the clipboard"))
-    } else {
-        place
-    }
-}
-
-/// `path` with the home folder as `~`.
-fn home_relative(path: &std::path::Path) -> String {
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    match home
-        .as_deref()
-        .and_then(|home| path.strip_prefix(home).ok())
-    {
-        Some(rest) if !rest.as_os_str().is_empty() => format!("~/{}", rest.display()),
-        _ => path.display().to_string(),
     }
 }
 
@@ -545,20 +523,6 @@ fn watch_exit(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_photo_notice_says_where_it_went() {
-        let path = std::path::Path::new("/nirgends/Bilder/x.png");
-        assert_eq!(
-            photo_body(true, path),
-            "In die Zwischenablage kopiert\n/nirgends/Bilder/x.png"
-        );
-        assert_eq!(photo_body(false, path), "/nirgends/Bilder/x.png");
-        if let Some(home) = std::env::var_os("HOME").filter(|h| h.len() > 1) {
-            let inside = PathBuf::from(home).join("Bilder/x.png");
-            assert_eq!(home_relative(&inside), "~/Bilder/x.png");
-        }
-    }
 
     #[test]
     fn the_tool_line_is_read_from_a_nonblocking_pipe() {

@@ -9,7 +9,10 @@
 
 use niwoe_tokens::{Notifications as Tokens, Radius, Typography};
 use niwoe_ui::{
-    effect::{measure_text, paint_focus, paint_text, rounded_rect_path, truncate_to_fit},
+    effect::{
+        centered_baseline, measure_text, paint_focus, paint_text, rounded_rect_path,
+        truncate_to_fit,
+    },
     paint::Rect,
     Theme,
 };
@@ -19,7 +22,7 @@ use crate::notification_view::NoteHit;
 use crate::notifications::state::{Action, Preview};
 
 const T: Tokens = Tokens::DEFAULT;
-const LABEL: f32 = Typography::DEFAULT.caption_size as f32;
+const LABEL: f32 = Typography::DEFAULT.body_size as f32;
 
 /// Room the picture takes in a toast, with the gap below it.
 pub(crate) fn preview_height(preview: Option<&Preview>) -> i32 {
@@ -130,12 +133,12 @@ pub(crate) fn paint_actions(
         let radius = Radius::DEFAULT.md;
         niwoe_ui::paint_button_ground(canvas, button, radius, ground, rim);
         let label = truncate_to_fit(&action.label, button.width - 2 * T.action_padding, LABEL);
-        let (label_w, label_h) = measure_text(&label, LABEL);
+        let label_w = measure_text(&label, LABEL).0;
         paint_text(
             canvas,
             &label,
             button.x + (button.width - label_w) / 2,
-            button.y + (button.height + label_h) / 2,
+            centered_baseline(button, LABEL),
             LABEL,
             text,
         );

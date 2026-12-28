@@ -136,7 +136,7 @@ fn paint_place(
         crate::glass_kit::draw_symbol(canvas, Symbol::ChevronRight, x, y, sign, ink.dim);
         x += sign + pad;
     }
-    let baseline = crate::control_center::frame::centered_baseline(row, size);
+    let baseline = niwoe_ui::effect::centered_baseline(row, size);
     let title = truncate_to_fit(title, (row.x + row.width - x).max(0), size);
     paint_strong(canvas, &title, x, baseline, size, ink.text);
 }

@@ -57,7 +57,9 @@ pub(crate) fn paint(
         }
     }
     let close_x = item.x + item.width - S.xs - T.close_size;
-    let close = close_button(canvas, close_x, item.y + S.xs, theme);
+    // On one line with the sender
+    let close_y = item.y + T.entry_padding + (LINE - T.close_size) / 2;
+    let close = close_button(canvas, close_x, close_y, theme);
     hits.push((close, NoteHit::Remove(n.id)));
     let actions = entry.live_actions();
     if !actions.is_empty() {

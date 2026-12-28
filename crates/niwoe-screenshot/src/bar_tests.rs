@@ -66,13 +66,13 @@ fn video_parts_only_when_the_recorder_is_there() {
 fn narrow_screens_drop_the_segment_labels() {
     let s = session(true);
     let wide = layout(&s, 1920, 1080, &measure);
-    let narrow = layout(&s, 1366, 768, &measure);
+    let narrow = layout(&s, 800, 600, &measure);
     assert_eq!((wide.room, narrow.room), (Room::Wide, Room::Compact));
-    let upright = layout(&s, 720, 1280, &measure);
+    let upright = layout(&s, 640, 1280, &measure);
     assert_eq!(upright.room, Room::Tight);
-    assert!(upright.rect.w <= 720, "{}", upright.rect.w);
+    assert!(upright.rect.w <= 640, "{}", upright.rect.w);
     assert!(narrow.rect.w < wide.rect.w);
-    assert!(narrow.rect.w <= 1366);
+    assert!(narrow.rect.w <= 800);
 }
 
 #[test]
@@ -88,13 +88,29 @@ fn clicks_find_their_button() {
 }
 
 #[test]
-fn the_hint_sits_above_the_bar() {
-    let s = session(false);
+fn all_buttons_are_equally_high_and_lie_on_a_ground() {
+    for room in [1920, 800, 640] {
+        let bar = layout(&session(true), room, 1080, &measure);
+        for p in &bar.parts {
+            assert_eq!(
+                (p.rect.y, p.rect.h),
+                (bar.rect.y + T.bar_padding, T.button_height)
+            );
+        }
+    }
+}
+
+#[test]
+fn a_button_says_its_key_above_the_bar() {
+    let s = session(true);
     let bar = layout(&s, 1920, 1080, &measure);
-    let (items, _) = hints(&s);
-    let hint = hint_rect(&bar, items, None, &measure);
-    assert_eq!(hint.bottom(), bar.rect.y - T.hint_gap);
-    assert!(hint.w > 0 && hint.x > 0);
+    for b in buttons(&bar) {
+        let tip = bar.tip_rect(b, s.kind, &measure).unwrap();
+        assert_eq!(tip.bottom(), bar.rect.y - T.hint_gap);
+        assert!(tip.x >= bar.rect.x && tip.right() <= bar.rect.right());
+    }
+    // Nothing else is explained for a photo
+    assert_eq!(hint(&s), None);
 }
 
 #[test]

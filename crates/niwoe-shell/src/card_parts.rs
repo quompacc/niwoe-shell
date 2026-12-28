@@ -119,13 +119,14 @@ pub(crate) fn slider(pm: &mut PixmapMut<'_>, ink: &Ink, area: UiRect, volume: u8
     );
     niwoe_ui::paint_capsule(pm, track, ink.border);
     let share = i32::from(volume.min(100));
-    let done = rect(track.x, track.y, track.width * share / 100, track.height);
-    if done.width > 0 {
+    let thumb = Q.slider_thumb_size;
+    // The knob never reaches over an end of the track
+    let centre = track.x + thumb / 2 + (track.width - thumb) * share / 100;
+    let done = rect(track.x, track.y, centre - track.x, track.height);
+    if share > 0 {
         let color = if muted { ink.dim } else { ink.accent };
         niwoe_ui::paint_capsule(pm, done, color);
     }
-    let thumb = Q.slider_thumb_size;
-    let centre = track.x + track.width * share / 100;
     let knob = rect(
         centre - thumb / 2,
         area.y + (area.height - thumb) / 2,
@@ -138,7 +139,9 @@ pub(crate) fn slider(pm: &mut PixmapMut<'_>, ink: &Ink, area: UiRect, volume: u8
 /// The slider's value under a pointer at `x`; beside the slider it stays
 /// at its end.
 pub(crate) fn slider_value(slider: Rect, x: f64) -> u8 {
-    let fraction = ((x - f64::from(slider.x)) / f64::from(slider.w.max(1))).clamp(0.0, 1.0);
+    let thumb = Q.slider_thumb_size;
+    let way = f64::from((slider.w - thumb).max(1));
+    let fraction = ((x - f64::from(slider.x + thumb / 2)) / way).clamp(0.0, 1.0);
     (fraction * 100.0).round() as u8
 }
 

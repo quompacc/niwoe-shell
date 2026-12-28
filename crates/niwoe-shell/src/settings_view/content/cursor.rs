@@ -82,10 +82,8 @@ fn cursor_theme_card(ctx: &SettingsContentContext<'_>) -> FormCard {
                     t!("Loading preview …")
                 } else if entry.is_some_and(|e| e.image.is_none()) {
                     t!("Preview unavailable")
-                } else if selected {
-                    t!("Selected")
                 } else {
-                    t!("Pointer theme")
+                    ""
                 },
                 is_selected: selected,
                 row_width: card_w,
@@ -94,6 +92,10 @@ fn cursor_theme_card(ctx: &SettingsContentContext<'_>) -> FormCard {
         .collect();
     FormCard::grid("", cards, (c.cursor_grid_columns, c.cursor_row_height), c.option_gap, width)
 }
+
+/// The mark of the theme in use.
+const CHECK: u32 = niwoe_tokens::Panel::DEFAULT.status_icon_size as u32;
+const BODY: f32 = niwoe_tokens::Typography::DEFAULT.body_size as f32;
 
 struct CursorThemeRow {
     index: usize,
@@ -154,18 +156,32 @@ impl Widget for CursorThemeRow {
             );
         }
         let text_x = x + side + c.group_gap;
-        niwoe_ui::effect::paint_text_pair(
-            canvas,
-            Rect {
-                x: text_x,
-                y: area.y,
-                width: (area.x + area.width - c.option_gap - text_x).max(0),
-                height: area.height,
-            },
-            &self.name,
-            self.status,
-            theme.palette.text,
-            theme.palette.text_dim,
-        );
+        let mark = c.option_gap + CHECK as i32;
+        let line = Rect {
+            x: text_x,
+            y: area.y,
+            width: (area.x + area.width - mark - text_x).max(0),
+            height: area.height,
+        };
+        let p = theme.palette;
+        if self.status.is_empty() {
+            let name = niwoe_ui::effect::truncate_to_fit(&self.name, line.width, BODY);
+            let baseline = niwoe_ui::effect::centered_baseline(line, BODY);
+            niwoe_ui::effect::paint_text(canvas, &name, line.x, baseline, BODY, p.text);
+        } else {
+            let (name, status) = (&self.name, self.status);
+            niwoe_ui::effect::paint_text_pair(canvas, line, name, status, p.text, p.text_dim);
+        }
+        if self.is_selected {
+            let check = niwoe_ui::effect::Symbol::Check;
+            if let Some(check) = niwoe_ui::effect::symbol_icon(check, p.text, CHECK) {
+                let end = Rect {
+                    x: line.x + line.width,
+                    width: CHECK as i32,
+                    ..line
+                };
+                niwoe_ui::effect::paint_icon(canvas, &check, end, CHECK);
+            }
+        }
     }
 }

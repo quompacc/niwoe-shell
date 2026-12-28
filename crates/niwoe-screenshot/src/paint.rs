@@ -196,11 +196,10 @@ impl Canvas<'_> {
         symbols::draw(&mut self.pm, glyph, x, y, size, color);
     }
 
-    /// A key cap with its left at `x`, centred on `r`; `on` is the colour
-    /// of the filled button it sits on, if any.
-    pub fn cap(&mut self, label: &str, x: f32, r: Rect, on: Option<Color>, ink: &Ink) -> f32 {
-        let w = (self.measure(label, K.text_size as f32) + 2.0 * K.pad_x as f32)
-            .max(K.min_width as f32);
+    /// A key cap with its left at `x`, centred on `r`.
+    pub fn cap(&mut self, label: &str, x: f32, r: Rect, ink: &Ink) {
+        let tw = self.measure(label, K.text_size as f32);
+        let w = (tw + 2.0 * K.pad_x as f32).max(K.min_width as f32);
         let cap = Rect::new(
             x.round() as i32,
             r.y + (r.h - K.height) / 2,
@@ -208,36 +207,11 @@ impl Canvas<'_> {
             K.height,
         );
         let radius = K.radius as f32;
-        let fg = match on {
-            Some(color) => {
-                self.fill(
-                    cap,
-                    radius,
-                    Color::rgba(color.r, color.g, color.b, T.cap_on_fill_alpha),
-                );
-                color
-            }
-            None => {
-                self.fill(cap, radius, ink.fill);
-                self.frame(
-                    cap,
-                    radius,
-                    Controls::BORDER as f32,
-                    -(Controls::BORDER as f32),
-                    ink.line,
-                );
-                ink.dim
-            }
-        };
-        let tw = self.measure(label, K.text_size as f32);
-        self.text(
-            label,
-            cap.x as f32 + (w - tw) / 2.0,
-            cap,
-            K.text_size as f32,
-            fg,
-        );
-        w
+        let line = Controls::BORDER as f32;
+        self.fill(cap, radius, ink.fill);
+        self.frame(cap, radius, line, -line, ink.line);
+        let x = cap.x as f32 + (w - tw) / 2.0;
+        self.text(label, x, cap, K.text_size as f32, ink.dim);
     }
 
     /// A switch with its left at `x`, centred on `r`.

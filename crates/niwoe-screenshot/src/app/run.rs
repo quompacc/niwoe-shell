@@ -58,7 +58,6 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
         ink: Ink::new(&style),
         light: style.light,
         style,
-        screen_label: String::new(),
         scratch: Default::default(),
         wanted: options.start,
         video_available: options.video_available,

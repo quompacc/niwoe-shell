@@ -75,7 +75,8 @@ impl CursorPreviews {
                     old.and_then(|entry| entry.image.clone())
                 } else {
                     identity.as_ref().and_then(|key| {
-                        Shape::load(&key.path, size).map(|shape| Arc::new(shape.image))
+                        let shape = Shape::load(&key.path, size)?;
+                        Some(Arc::new(visible(&shape.image).unwrap_or(shape.image)))
                     })
                 };
                 CursorPreview {
@@ -91,6 +92,21 @@ impl CursorPreviews {
             entries,
         }
     }
+}
+
+/// The part of a picture that shows something: pointers lie in a corner of
+/// theirs and would not stand in the middle of the tile.
+fn visible(image: &Pixmap) -> Option<Pixmap> {
+    let (mut x0, mut y0, mut x1, mut y1) = (u32::MAX, u32::MAX, 0, 0);
+    for (i, pixel) in (0..).zip(image.pixels()) {
+        if pixel.alpha() > 0 {
+            let (x, y) = (i % image.width(), i / image.width());
+            (x0, y0) = (x0.min(x), y0.min(y));
+            (x1, y1) = (x1.max(x + 1), y1.max(y + 1));
+        }
+    }
+    let (w, h) = (x1.checked_sub(x0)?, y1.checked_sub(y0)?);
+    image.clone_rect(tiny_skia::IntRect::from_xywh(x0 as i32, y0 as i32, w, h)?)
 }
 
 fn theme_label(roots: &[PathBuf], theme: &str) -> String {
