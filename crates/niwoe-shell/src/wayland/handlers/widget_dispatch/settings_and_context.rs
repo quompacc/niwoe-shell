@@ -143,7 +143,6 @@ impl NiwoeShell {
             DesktopContextMenuAction::Terminal => {
                 match crate::launcher::terminal_program() {
                     Some(terminal) => {
-                        self.make_way_for(&terminal, &[], false);
                         crate::spawn::detached_logged(
                             std::process::Command::new(&terminal),
                             &terminal,
@@ -164,7 +163,6 @@ impl NiwoeShell {
                     program,
                     args
                 );
-                self.make_way_for(&program, &args, false);
                 if let Some(cmd) = crate::launcher::app_command(&program, &args, false) {
                     crate::spawn::detached_logged(cmd, &program);
                 }
@@ -206,20 +204,17 @@ impl NiwoeShell {
                 if let Some(ref wid) = cm.running_window_id {
                     self.niri_focus_window(wid);
                 } else {
-                    self.make_way_for(&cm.exec, &[], false);
                     if let Some(cmd) = crate::launcher::app_command(&cm.exec, &[], false) {
                         crate::spawn::detached_logged(cmd, &cm.exec);
                     }
                 }
             }
             ContextMenuAction::NewWindow => {
-                self.make_way_for(&cm.exec, &[], false);
                 if let Some(cmd) = crate::launcher::app_command(&cm.exec, &[], false) {
                     crate::spawn::detached_logged(cmd, &cm.exec);
                 }
             }
             ContextMenuAction::LaunchInTerminal => {
-                self.make_way_for(&cm.exec, &[], true);
                 if let Some(cmd) = crate::launcher::app_command(&cm.exec, &[], true) {
                     crate::spawn::detached_logged(cmd, &cm.exec);
                 }

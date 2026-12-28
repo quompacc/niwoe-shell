@@ -71,14 +71,11 @@ pub struct Panel {
     /// The brand's mark "OE" on the hub button: the side of its view box
     /// (`Brand::symbol_for`), the ink about 22 by 14 pixels.
     pub hub_symbol_size: i32,
-    /// Workspace tabs (`control_height` tall): the number and the symbol
-    /// of the first program given to the workspace, `tab_gap` apart, with
+    /// Workspace tabs (`control_height` tall): the number with
     /// `tab_padding` on each side; at least `tab_min_width` wide. The
     /// active one lies on the accent; an empty one is fainter.
     pub tab_padding: i32,
-    pub tab_gap: i32,
     pub tab_min_width: i32,
-    pub tab_icon_size: i32,
     pub tab_empty_alpha: u8,
     /// Longest title of the active window before it is cut.
     pub title_max_width: i32,
@@ -113,10 +110,8 @@ impl Panel {
         hub_button_size: 36,
         hub_symbol_size: 24,
         tab_padding: 9,
-        tab_gap: 5,
         tab_min_width: 32,
         session_dot_size: 8,
-        tab_icon_size: 16,
         tab_empty_alpha: 170,
         title_max_width: 320,
         island_highlight_alpha: 20,
@@ -133,13 +128,8 @@ impl Panel {
     }
 
     /// Width of a workspace tab whose number is `number_width` wide.
-    pub fn tab_width(self, number_width: i32, icon: bool) -> i32 {
-        let icon = if icon {
-            self.tab_gap + self.tab_icon_size
-        } else {
-            0
-        };
-        (2 * self.tab_padding + number_width + icon).max(self.tab_min_width)
+    pub fn tab_width(self, number_width: i32) -> i32 {
+        (2 * self.tab_padding + number_width).max(self.tab_min_width)
     }
 }
 
@@ -480,9 +470,8 @@ mod tests {
         assert_eq!(Panel::DEFAULT.surface_height(), 86);
         assert_eq!(Panel::DEFAULT.window_reservation(), 54);
         // The approved draft (Round 7): a bare number keeps the round
-        // minimum, a number with a symbol grows by the symbol.
-        assert_eq!(Panel::DEFAULT.tab_width(8, false), 32);
-        assert_eq!(Panel::DEFAULT.tab_width(8, true), 47);
+        // minimum.
+        assert_eq!(Panel::DEFAULT.tab_width(8), 32);
         assert_eq!(Panel::DEFAULT.control_height, 32);
         assert_eq!(Panel::DEFAULT.app_icon_size, 22);
         assert_eq!(Panel::DEFAULT.status_icon_size, 22);

@@ -94,7 +94,6 @@ fn entries(total: u8) -> Vec<crate::wayland::WorkspaceEntry> {
         .map(|workspace| crate::wayland::WorkspaceEntry {
             workspace,
             name: workspace.to_string(),
-            icon: None,
         })
         .collect()
 }

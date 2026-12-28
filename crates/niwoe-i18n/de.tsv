@@ -30,8 +30,6 @@
 12 hours	12 Stunden
 24 hours	24 Stunden
 A change to the system	Eine Änderung am System
-A click brings it to the display you clicked on.	Ein Klick holt sie auf den Bildschirm der Leiste.
-A click takes you to the display it is on.	Ein Klick springt zu ihrem Bildschirm.
 A copy on a USB drive or in the network, every day and encrypted	Eine Kopie auf einer USB-Platte oder im Netz, täglich und verschlüsselt
 A cover is open	Eine Klappe ist offen
 A drive is mounted in it.	Darin ist ein Laufwerk eingebunden.
@@ -106,7 +104,6 @@ Apps for {files}	Programme für {files}
 Apps for {files}, such as {examples}	Programme für {files}, z. B. {examples}
 Apps from Flathub	Programme aus Flathub
 Apps that Void does not have	Programme, die Void nicht hat
-Apps without a workspace	Apps ohne Fläche
 Apps · {category}	Programme · {category}
 Apps › Updates	Programme › Aktualisierungen
 Apr	Apr.
@@ -122,7 +119,6 @@ Asking Flathub …	Flathub wird gefragt …
 Asking the package service …	Paketdienst wird gefragt …
 Asking the repositories …	Paketquellen werden abgefragt …
 Asking the repositories.	Die Paketquellen werden abgefragt.
-At most {max} apps fit on a workspace.	Auf eine Arbeitsfläche passen höchstens {max} Apps.
 At the bottom with your apps as symbols.	Unten, mit deinen Programmen als Symbole.
 At the top in three parts, room between the windows.	Oben in drei Teilen, Abstand zwischen den Fenstern.
 Athens	Athen
@@ -153,7 +149,6 @@ Base of the apps from Flathub	Grundlage der Programme aus Flathub
 Before an update	Vor einem Update
 Before installing an app	Vor der Installation eines Programms
 Before removing an app	Vor dem Entfernen eines Programms
-Behaviour	Verhalten
 Belgrade	Belgrad
 Below	Unten
 Black and white with clear outlines	Schwarz und Weiß mit klaren Kanten
@@ -161,7 +156,6 @@ Bluetooth	Bluetooth
 Bluetooth is off	Bluetooth ist aus
 Bluetooth unavailable	Bluetooth nicht verfügbar
 Brighter	Heller
-Bring here	Holen
 Bring window into the column	Fenster in die Spalte holen
 Brings along	Bringt mit
 Browse	Durchsuchen
@@ -212,7 +206,6 @@ City or country	Stadt oder Land
 Clear all	Alle löschen
 Clear history	Verlauf leeren
 Clear search	Suche leeren
-Click on an empty workspace	Klick auf eine leere Fläche
 Click or Enter: this screen	Klicken oder Enter: dieser Bildschirm
 Click or Enter: this window	Klicken oder Enter: dieses Fenster
 Clipboard	Zwischenablage
@@ -221,7 +214,6 @@ Close	Schließen
 Close all windows	Alle Fenster schließen
 Close the overview	Übersicht schließen
 Close window	Fenster schließen
-Coding	Coding
 Colors	Farben
 Command line	Kommandozeile
 Compact	Kompakt
@@ -290,7 +282,6 @@ Delete {what} permanently?	{what} endgültig löschen?
 Deleting	Wird gelöscht
 Dependencies cannot be resolved right now.	Abhängigkeiten lassen sich gerade nicht auflösen.
 Description	Beschreibung
-Design	Design
 Desktop folder	Ordner Schreibtisch
 Desktop##page	Schreibtisch
 Developer	Entwickler
@@ -321,7 +312,6 @@ Drag: new area	Ziehen: neuer Bereich
 Drop a film or a song here	Film oder Musik hierher ziehen
 E-mail	E-Mail
 E-mail and phone cannot be read	E-Mail und Telefon lassen sich nicht lesen
-Each workspace has its symbol and its apps.	Jede Arbeitsfläche hat ihr Symbol und ihre Apps.
 Eco	Eco
 Edit	Bearbeiten
 Eject	Auswerfen
@@ -404,7 +394,6 @@ Forward mouse button	Maustaste vor
 Found in the network	Im Netzwerk gefunden
 Free	Frei
 Free space	Freier Platz
-Free workspace	Freie Fläche
 French	Französisch
 Fri	Fr
 Friday	Freitag
@@ -425,9 +414,7 @@ Go back to the state of {time}?	Zum Stand vom {time} zurückkehren?
 Go back …	Zurückkehren …
 Go on	Weitermachen
 Go on with it	Fortsetzen
-Go there	Hinspringen
 Go to workspace {number}	Zu Arbeitsfläche {number}
-Goes there and starts nothing.	Wechselt nur dorthin.
 Graphics	Grafik
 H##letter on the button for headings	Ü
 Hidden files	Versteckte Dateien
@@ -563,7 +550,6 @@ Maximum	Maximal
 May	Mai
 May access	Darf zugreifen auf
 May run as a program	Darf als Programm laufen
-Media	Medien
 Medium	Mittel
 Memory	Speicher
 Memory##RAM	Arbeitsspeicher
@@ -581,7 +567,6 @@ Mirroring needs the package wl-mirror.	Spiegeln braucht das Paket wl-mirror.
 Missing	Fehlt
 Mon	Mo
 Monday	Montag
-More apps	Weitere Apps
 More from {category}	Mehr aus {category}
 Moscow	Moskau
 Mouse	Maus
@@ -670,7 +655,6 @@ No Wi-Fi networks found	Keine WLAN-Netzwerke gefunden
 No access to “{name}”	Kein Zugriff auf „{name}“
 No adapter found, or the Bluetooth status could not be read.	Kein Adapter erkannt oder Bluetooth-Status nicht lesbar.
 No answer from the shell: {error}	Keine Antwort der Shell: {error}
-No app assigned	Kein Programm zugewiesen
 No app found to open it	Kein Programm zum Öffnen gefunden
 No app installed	Kein Programm installiert
 No app installed for this file type.	Kein Programm für diesen Dateityp installiert.
@@ -739,7 +723,6 @@ Nothing##access	Nichts
 Notifications	Benachrichtigungen
 Nov	Nov.
 November	November
-Now on “{home}”	Jetzt auf „{home}“
 O##key	T
 OPEN ANYWAY WITH	TROTZDEM ÖFFNEN MIT
 OTHER APPS	WEITERE PROGRAMME
@@ -766,7 +749,6 @@ Only caches and the trash	Nur Zwischenspeicher und Papierkorb
 Only in “{name}”	Nur in „{name}“
 Only installed apps are updated.	Aktualisiert werden nur Programme, die installiert sind.
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
-Only switch	Nur wechseln
 Only the beginning is shown.	Nur der Anfang wird gezeigt.
 Only this folder	Nur dieser Ordner
 Only visible windows of this workspace	Nur sichtbare Fenster dieser Arbeitsfläche
@@ -777,7 +759,6 @@ Open a file	Datei öffnen
 Open browser	Browser öffnen
 Open file manager	Dateimanager öffnen
 Open files	Dateien öffnen
-Open here	Hier öffnen
 Open in LibreOffice	In LibreOffice öffnen
 Open in new window	In neuem Fenster öffnen
 Open in terminal	Im Terminal öffnen
@@ -822,7 +803,6 @@ Page ↓	Bild ↓
 Pair	Koppeln
 Paired	Gekoppelt
 Panel	Leiste
-Panel shows	Leiste zeigt
 Paper jam	Papierstau
 Password	Passwort
 Password (optional)	Passwort (freiwillig)
@@ -842,7 +822,6 @@ Pictures folder	Ordner Bilder
 Pin to panel	An Panel anheften
 Pin to taskbar	An die Leiste anheften
 Pinned	Angeheftet
-Pinned and open apps, one symbol each.	Angeheftete und offene Apps, je ein Symbol.
 Pinned apps	Angeheftete Anwendungen
 Place	Ziel
 Placement	Anordnung
@@ -882,7 +861,6 @@ Profile list unavailable	Profilliste nicht verfügbar
 Project website ›	Webseite des Projekts ›
 Properties	Eigenschaften
 Proprietary	Proprietär
-Put an app here …	App hierher legen …
 Put music into your music folder, or choose another one at the bottom left	Lege Musik in deinen Musikordner oder wähle unten links einen anderen
 Question from “{name}”	Rückfrage von „{name}“
 Queue disabled	Warteschlange deaktiviert
@@ -944,7 +922,6 @@ Restoring##trash	Wird wiederhergestellt
 Results	Treffer
 Right	Rechts
 Right click on a program pins it here.	Rechtsklick auf ein Programm heftet es hier an.
-Right here	Genau hier
 Right mouse button	Rechte Maustaste
 Rome	Rom
 Rotation	Drehung
@@ -1088,16 +1065,11 @@ Speak now …	Jetzt sprechen …
 Speed of repeating	Tempo der Wiederholung
 Standard	Standard
 Start	Starten
-Start app	App starten
-Start here	Starten hier
 Start in terminal	Im Terminal starten
-Start on a free workspace, which goes when it is empty.	Starten auf einer freien Fläche; leer verschwindet sie.
-Start on the workspace you are on.	Starten dort, wo du gerade bist.
 Start recording	Aufnahme starten
 Start {name}	{name} starten
 Starting the session …	Sitzung wird gestartet …
 Starts repeating after	Wiederholung beginnt nach
-Starts the first app of the workspace.	Startet die erste App der Fläche.
 Status	Status
 Status icons	Statussymbole
 Status unknown	Status unbekannt
@@ -1123,7 +1095,6 @@ Switch to the next window	Zum nächsten Fenster wechseln
 Switch to the previous window	Zum vorigen Fenster wechseln
 Switch window height	Fensterhöhe wechseln
 Switch window width	Fensterbreite wechseln
-Symbol	Symbol
 System	System
 System bus: {error}	Systembus: {error}
 System status	Systemstatus
@@ -1210,7 +1181,6 @@ The last backup failed	Die letzte Sicherung ist fehlgeschlagen
 The list of printers could not be read.	Die Liste der Drucker konnte nicht gelesen werden.
 The local accounts could not be read.	Die lokalen Konten konnten nicht gelesen werden.
 The microphone could not be used.	Das Mikrofon ließ sich nicht verwenden.
-The name and its apps are gone, windows stay open.	Name und zugeordnete Apps entfallen, Fenster bleiben offen.
 The name is already taken.	Den Namen gibt es hier schon.
 The name is too long.	Der Name ist zu lang.
 The name is too long. Suggestion: shortened.	Der Name ist zu lang. Vorschlag: gekürzt.
@@ -1404,7 +1374,6 @@ Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
 Workspace above	Arbeitsfläche darüber
 Workspace below	Arbeitsfläche darunter
-Workspace on the other display	Fläche auf dem anderen Bildschirm
 Workspace {number}	Arbeitsfläche {number}
 Workspace {number}##name	Fläche {number}
 Workspace {number}##short	Fläche {number}

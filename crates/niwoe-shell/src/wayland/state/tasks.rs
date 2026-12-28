@@ -21,10 +21,9 @@ impl NiwoeShell {
         if !crate::bar_place::compact() {
             return Vec::new();
         }
-        if self.bar_shows_workspaces() {
-            return self.workspace_tasks(&screen.name);
-        }
         let view = self.compositor.view(&screen.name);
+        let views = self.compositor.views.iter();
+        let in_view: Vec<(&str, u8)> = views.map(|v| (v.output.as_str(), v.active)).collect();
         tasks::list(
             &self.bar.pinned_apps,
             &self.compositor.windows,
@@ -33,6 +32,7 @@ impl NiwoeShell {
                 output: &view.output,
                 workspace: view.active,
                 focused: self.compositor.focused_window_id.as_deref(),
+                in_view: &in_view,
             },
         )
     }
@@ -60,10 +60,6 @@ impl NiwoeShell {
         let Some(task) = self.task_at(index) else {
             return;
         };
-        if let Some(area) = task.area.clone() {
-            self.click_workspace(qh, index, &task, &area);
-            return;
-        }
         match task.click() {
             TaskClick::Focus(id) => {
                 self.niri_focus_window(&id);
@@ -139,13 +135,6 @@ impl NiwoeShell {
                 self.niri_focus_window(&id);
             }
             Some(TaskChoice::Start(app)) => self.start_task(qh, Some(&app)),
-            Some(TaskChoice::Arrange(name)) => {
-                self.open_settings_category(qh, crate::settings_view::SettingsCategory::Workspaces);
-                let config = &self.workspace_settings.config;
-                self.workspace_settings.open = config.iter().position(|w| w.name == name);
-                self.launcher.dirty = true;
-                self.draw_launcher(qh, RepaintReason::Pointer);
-            }
             Some(TaskChoice::Minimize(ids)) => {
                 for id in ids {
                     self.minimize_window(&id);
@@ -172,6 +161,26 @@ impl NiwoeShell {
             }
             None => {}
         }
+    }
+
+    /// Once, when coming from a taskbar that showed workspaces: what a click
+    /// on one of them started gets pinned, and its workspaces are gone.
+    pub(crate) fn pin_bound_programs(&mut self) {
+        let apps = &self.launcher.state.apps;
+        if apps.is_empty() {
+            return;
+        }
+        let Some(bound) = self.workspace_settings.bound.take() else {
+            return;
+        };
+        let new = tasks::unpinned(&bound.desktop_ids, &self.bar.pinned_apps, apps);
+        tracing::info!("taskbar: {} programs of the workspaces pinned", new.len());
+        if !new.is_empty() {
+            self.bar.pinned_apps.extend(new);
+            self.save_pinned_apps();
+        }
+        // Last: until this is written, the next start does it again.
+        crate::workspace_settings::save(&self.workspace_settings.config);
     }
 
     pub(crate) fn pins_changed(&mut self, qh: &QueueHandle<Self>) {
@@ -214,7 +223,6 @@ impl NiwoeShell {
         if free || before == niwoe_config::DesktopLayout::CompactFree {
             self.place_windows(free);
         }
-        self.set_up_workspace_bar();
         self.warm_task_icons();
         self.open_start_menu();
         // The bar's glass is measured where the bar is.
@@ -238,17 +246,6 @@ fn menu_of(task: &Task) -> (Vec<DbusMenuEntry>, Vec<TaskChoice>) {
         });
         choices.push(choice);
     };
-    if let Some(area) = &task.area {
-        let (rows, listed) = super::workspace_bar::rows_of(task, area);
-        let more = rows.len() > listed;
-        for (label, choice) in rows {
-            row(&label, choice);
-        }
-        if listed > 0 && more {
-            entries.insert(listed, line());
-        }
-        return (entries, choices);
-    }
     for window in task.windows().take(LISTED_WINDOWS) {
         let title = Some(window.title.trim()).filter(|title| !title.is_empty());
         let label = title.unwrap_or(t!("Window"));
@@ -325,8 +322,8 @@ mod tests {
                 })
                 .collect(),
             elsewhere: Vec::new(),
+            away: Vec::new(),
             active: None,
-            area: None,
         }
     }
 

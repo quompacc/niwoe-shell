@@ -266,7 +266,6 @@ impl NiwoeShell {
             &mut self.icon_cache,
             &self.tray.items,
         );
-        self.warm_workspace_icons();
         self.warm_task_icons();
         self.reload_launcher_icons();
         niwoe_config::NiwoeConfig::save_theme(&name);

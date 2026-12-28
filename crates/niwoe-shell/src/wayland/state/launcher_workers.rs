@@ -123,10 +123,10 @@ impl NiwoeShell {
                 // The store knows which programs have a desktop entry.
                 self.store.stale = true;
                 self.store.rebuild(&self.launcher.state.apps);
-                self.set_up_workspace_bar();
+                self.pin_bound_programs();
                 self.warm_task_icons();
                 // Windows may have found their program.
-                if self.refresh_workspace_icons() || crate::bar_place::compact() {
+                if crate::bar_place::compact() {
                     self.draw_panel(qh, RepaintReason::Ipc);
                 }
                 // New app list → the old warm is stale. Cancel any in-flight

@@ -24,13 +24,14 @@ pub(crate) struct Task {
     pub(crate) launch: Option<PinnedApp>,
     /// Its windows on the workspace shown.
     pub(crate) here: Vec<TaskWindow>,
-    /// Its windows out of sight: the minimised ones of this workspace, and
-    /// for a pinned program those on other workspaces.
+    /// Its minimised windows of this workspace, and for a pinned program
+    /// those in view on another monitor.
     pub(crate) elsewhere: Vec<TaskWindow>,
+    /// The windows of a pinned program on workspaces out of sight. The menu
+    /// lists them; a click opens a new one here and leads nobody away.
+    pub(crate) away: Vec<TaskWindow>,
     /// The window of `here` that has the focus.
     pub(crate) active: Option<usize>,
-    /// This is a workspace and not a program.
-    pub(crate) area: Option<crate::workspace_bar::Area>,
 }
 
 /// What a click on a task does.
@@ -51,27 +52,32 @@ impl Task {
             launch,
             here: Vec::new(),
             elsewhere: Vec::new(),
+            away: Vec::new(),
             active: None,
-            area: None,
         }
     }
 
     /// Every window, those on the workspace shown first.
     pub(crate) fn windows(&self) -> impl Iterator<Item = &TaskWindow> + Clone {
+        self.near().chain(&self.away)
+    }
+
+    /// The windows a click goes through.
+    fn near(&self) -> impl Iterator<Item = &TaskWindow> + Clone {
         self.here.iter().chain(&self.elsewhere)
     }
 
     /// Bring its window to the front, or the next one when one of several
     /// has the focus already; put the only one away; start it when there is
-    /// none.
+    /// none on this workspace.
     pub(crate) fn click(&self) -> TaskClick {
         let next = match self.active {
-            Some(active) if self.windows().count() == 1 => {
+            Some(active) if self.near().count() == 1 => {
                 let window = self.here.get(active);
                 return window.map_or(TaskClick::Nothing, |w| TaskClick::Minimize(w.id.clone()));
             }
-            Some(active) => self.windows().cycle().nth(active + 1),
-            None => self.windows().next(),
+            Some(active) => self.near().cycle().nth(active + 1),
+            None => self.near().next(),
         };
         next.map_or(TaskClick::Start, |window| {
             TaskClick::Focus(window.id.clone())
@@ -85,12 +91,19 @@ pub(crate) struct Shown<'a> {
     pub(crate) output: &'a str,
     pub(crate) workspace: u8,
     pub(crate) focused: Option<&'a str>,
+    /// The workspace in view on every monitor.
+    pub(crate) in_view: &'a [(&'a str, u8)],
 }
 
 impl Shown<'_> {
     fn has(self, window: &WindowInfo) -> bool {
         window.workspace == self.workspace
             && window.output.as_deref().unwrap_or_default() == self.output
+    }
+
+    fn sees(self, window: &WindowInfo) -> bool {
+        let output = window.output.as_deref().unwrap_or_default();
+        !window.minimized && self.in_view.contains(&(output, window.workspace))
     }
 }
 
@@ -139,8 +152,10 @@ pub(crate) fn list(
                 task.active = Some(task.here.len());
             }
             task.here.push(entry);
-        } else if here || task.pin.is_some() {
+        } else if here || (task.pin.is_some() && shown.sees(window)) {
             task.elsewhere.push(entry);
+        } else if task.pin.is_some() {
+            task.away.push(entry);
         }
     }
     tasks
@@ -168,6 +183,24 @@ pub(crate) fn pin_of(app: &DesktopApp) -> PinnedApp {
         terminal: app.terminal,
         icon_name: app.icon_name.clone(),
     }
+}
+
+/// Those of `desktop_ids` that are installed and not among `pinned`.
+pub(crate) fn unpinned(
+    desktop_ids: &[String],
+    pinned: &[PinnedApp],
+    apps: &[DesktopApp],
+) -> Vec<PinnedApp> {
+    desktop_ids
+        .iter()
+        .filter_map(|id| apps.iter().find(|app| app.desktop_id == *id))
+        .filter(|app| {
+            !pinned
+                .iter()
+                .any(|pin| same_program(pin, &app.program, &app.args))
+        })
+        .map(pin_of)
+        .collect()
 }
 
 fn base(program: &str) -> &str {

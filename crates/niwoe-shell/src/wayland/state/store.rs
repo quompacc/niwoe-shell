@@ -246,7 +246,6 @@ impl NiwoeShell {
                             .cloned()
                     });
                 if let Some(app) = app {
-                    self.make_way_for(&app.program, &app.args, app.terminal);
                     crate::launcher::LauncherState::launch_desktop_app(app);
                     self.close_launcher_after_launch(qh, RepaintReason::Pointer);
                 }

@@ -22,8 +22,8 @@ fn task(name: &str, icon: &str, here: usize, elsewhere: usize, active: Option<us
         launch: None,
         here: windows(here, 0),
         elsewhere: windows(elsewhere, here),
+        away: Vec::new(),
         active,
-        area: None,
     }
 }
 
@@ -62,7 +62,6 @@ fn draw_with(
             .map(|workspace| crate::wayland::WorkspaceEntry {
                 workspace,
                 name: workspace.to_string(),
-                icon: None,
             })
             .collect();
         let mut counts = [0; niwoe_config::MAX_WORKSPACES];

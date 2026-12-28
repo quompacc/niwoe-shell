@@ -35,6 +35,7 @@ fn shown(focused: Option<&str>) -> Shown<'_> {
         output: "DP-1",
         workspace: 1,
         focused,
+        in_view: &[("DP-1", 1), ("DP-2", 4)],
     }
 }
 
@@ -65,7 +66,7 @@ fn pinned_programs_come_first_and_take_their_windows() {
     assert_eq!(names, ["Terminal", "Browser", "Editor"]);
     assert_eq!(tasks[0].click(), TaskClick::Start);
     assert_eq!(ids(&tasks[1].here), ["2", "5"]);
-    assert_eq!(ids(&tasks[1].elsewhere), ["3"]);
+    assert_eq!(ids(&tasks[1].away), ["3"]);
     assert_eq!(tasks[1].active, Some(1));
     // An unpinned program shows only what is on this workspace.
     assert_eq!(ids(&tasks[2].here), ["1"]);
@@ -80,15 +81,22 @@ fn clicks_go_round_the_windows_of_a_program() {
     let windows = [
         window("1", "firefox", 1),
         window("2", "firefox", 1),
-        window("3", "firefox", 2),
+        WindowInfo {
+            output: Some("DP-2".into()),
+            ..window("3", "firefox", 4)
+        },
+        window("4", "firefox", 2),
     ];
     let click =
         |windows: &[WindowInfo], focused| list(&pins, windows, &apps, shown(focused))[0].click();
     let to = |id: &str| TaskClick::Focus(id.into());
     assert_eq!(click(&windows, None), to("1"));
     assert_eq!(click(&windows, Some("1")), to("2"));
+    // The one in view on the other monitor, then from the start again.
     assert_eq!(click(&windows, Some("2")), to("3"));
     assert_eq!(click(&windows[2..], None), to("3"));
+    // One on a workspace out of sight leads nobody away: a new one here.
+    assert_eq!(click(&windows[3..], None), TaskClick::Start);
     assert_eq!(
         click(&windows[..1], Some("1")),
         TaskClick::Minimize("1".into())
@@ -142,4 +150,30 @@ fn another_monitor_has_its_own_windows() {
     let mut other = window("1", "firefox", 1);
     other.output = Some("HDMI-A-1".into());
     assert!(list(&[], &[other], &apps, shown(None)).is_empty());
+}
+
+#[test]
+fn programs_of_the_old_workspaces_are_pinned_once() {
+    let apps = [
+        app("Firefox", &["firefox"], "firefox"),
+        app("Kitty", &["/usr/bin/kitty"], "kitty"),
+        app("Music", &["niwoe-music"], "music"),
+    ];
+    let id = |name: &str| {
+        apps.iter()
+            .find(|a| a.name == name)
+            .unwrap()
+            .desktop_id
+            .clone()
+    };
+    let bound = [
+        id("Kitty"),
+        id("Firefox"),
+        "gone.desktop".into(),
+        id("Music"),
+    ];
+    let pins = [pin("Browser", "/usr/lib/firefox/firefox", &[])];
+    let new = unpinned(&bound, &pins, &apps);
+    let names: Vec<&str> = new.iter().map(|pin| pin.label.as_str()).collect();
+    assert_eq!(names, ["Kitty", "Music"]);
 }

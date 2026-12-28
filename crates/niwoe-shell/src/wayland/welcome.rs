@@ -45,7 +45,6 @@ impl NiwoeShell {
             // On to the Hub, which every login opens with.
             Spot::Done => {
                 self.return_to_hub(qh);
-                self.set_up_workspace_bar();
             }
         }
     }

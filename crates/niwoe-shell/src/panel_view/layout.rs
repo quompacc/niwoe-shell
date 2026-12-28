@@ -50,7 +50,6 @@ pub(crate) fn build_panel_widget_tree(input: PanelInputs<'_>, theme: &Theme) -> 
         active_workspace,
         workspaces,
         window_counts,
-        icon_cache,
         open.hub,
     );
     let (right, _) = right_island(
@@ -104,7 +103,6 @@ fn left_island(
     active_workspace: u8,
     workspaces: &[crate::wayland::WorkspaceEntry],
     window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
-    icon_cache: &IconCache,
     hub_open: bool,
 ) -> Container {
     let tokens = PanelTokens::DEFAULT;
@@ -115,7 +113,6 @@ fn left_island(
         active_workspace,
         workspaces,
         window_counts,
-        icon_cache,
     );
     let used = chrome + tabs.width;
     children.extend(tabs.children);
@@ -155,7 +152,6 @@ fn workspace_tabs(
     active_workspace: u8,
     workspaces: &[crate::wayland::WorkspaceEntry],
     window_counts: &[u16; niwoe_config::MAX_WORKSPACES],
-    icon_cache: &IconCache,
 ) -> WorkspaceTabs {
     let windows = |workspace: u8| {
         window_counts
@@ -165,7 +161,7 @@ fn workspace_tabs(
 
     // Fixed pages in niri order; the active pill always shows, the rest are
     // reachable through the overflow control.
-    let widest = WorkspaceTab::slot_width(niwoe_config::MAX_WORKSPACES as u8, true);
+    let widest = WorkspaceTab::slot_width(niwoe_config::MAX_WORKSPACES as u8);
     let total = workspaces
         .len()
         .clamp(MIN_TABS, niwoe_config::MAX_WORKSPACES);
@@ -187,18 +183,11 @@ fn workspace_tabs(
     for position in pages {
         let entry = workspaces.get(position as usize - 1);
         let workspace = entry.map_or(position, |entry| entry.workspace);
-        let icon = entry
-            .and_then(|entry| entry.icon.as_deref())
-            .and_then(|name| {
-                let size = PanelTokens::DEFAULT.tab_icon_size as u32;
-                crate::output_scale::icon(icon_cache, name, size)
-            });
-        width += WorkspaceTab::slot_width(workspace, icon.is_some());
+        width += WorkspaceTab::slot_width(workspace);
         pills.push(Box::new(WorkspaceTab {
             workspace,
             windows: windows(workspace),
             active: workspace == active_workspace,
-            icon,
         }));
     }
     let mut children: Vec<Box<dyn Widget>> = vec![Box::new(Container::new(

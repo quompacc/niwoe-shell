@@ -39,7 +39,6 @@ fn bar(
         .map(|workspace| crate::wayland::WorkspaceEntry {
             workspace,
             name: workspace.to_string(),
-            icon: None,
         })
         .collect();
     let mut counts = [0; niwoe_config::MAX_WORKSPACES];

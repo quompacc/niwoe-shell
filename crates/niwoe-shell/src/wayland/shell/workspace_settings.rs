@@ -3,13 +3,8 @@
 pub(crate) struct WorkspaceSettings {
     /// The named workspaces of the "Arbeitsflächen" page.
     pub(crate) config: Vec<niwoe_config::WorkspaceConfig>,
-    /// How the taskbar shows and treats them.
-    pub(crate) bar: niwoe_config::WorkspaceBar,
-    /// Programs just given to a workspace; their windows follow once niri
-    /// has it.
-    pub(crate) gather: Vec<niwoe_config::WorkspaceApp>,
-    /// Programs the shell started whose first window is still to come.
-    pub(crate) started: Vec<crate::workspace_bar::Started>,
+    /// Still to be pinned: the programs of the taskbar up to 0.27.
+    pub(crate) bound: Option<niwoe_config::BoundPrograms>,
     /// The last move sent to put the named workspaces in order.
     pub(crate) reorder_sent: Option<(String, u8)>,
     /// "Arbeitsflächen" page: open workspace, typed name, and whether the

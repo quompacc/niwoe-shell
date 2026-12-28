@@ -1,36 +1,11 @@
 use super::*;
 
-fn app(desktop_id: &str, class: Option<&str>) -> DesktopApp {
-    let mut app = DesktopApp::new(desktop_id.into(), vec!["true".into()], false);
-    app.desktop_id = desktop_id.into();
-    app.startup_wm_class = class.map(Into::into);
-    app
-}
-
-#[test]
-fn app_id_is_the_class_else_the_file_name() {
-    assert_eq!(
-        app_id_of(&app("firefox.desktop", Some("firefox"))),
-        "firefox"
-    );
-    assert_eq!(app_id_of(&app("thunar.desktop", None)), "thunar");
-    assert_eq!(
-        app_id_of(&app("org.gnome.Nautilus.desktop", Some(" "))),
-        "org.gnome.Nautilus"
-    );
-}
-
 #[test]
 fn kdl_names_workspaces_and_sends_no_window_away() {
     let mut list = Vec::new();
     add(&mut list);
     add(&mut list);
     assert!(rename(&mut list, 1, "Web \"privat\""));
-    assert!(assign(
-        &mut list,
-        1,
-        &app("org.mozilla.firefox.desktop", None)
-    ));
     let kdl = kdl(&list);
     assert!(kdl.contains("workspace \"Fläche 1\"\n"));
     assert!(kdl.contains("workspace \"Web \\\"privat\\\"\"\n"));
@@ -59,20 +34,6 @@ fn names_are_unique_trimmed_and_short() {
 }
 
 #[test]
-fn a_program_belongs_to_one_workspace() {
-    let mut list = Vec::new();
-    add(&mut list);
-    add(&mut list);
-    let firefox = app("firefox.desktop", Some("firefox"));
-    assert!(assign(&mut list, 0, &firefox));
-    assert!(assign(&mut list, 1, &firefox));
-    assert!(list[0].apps.is_empty());
-    assert_eq!(list[1].apps.len(), 1);
-    assert!(unassign(&mut list, 1, 0));
-    assert!(!unassign(&mut list, 1, 0));
-}
-
-#[test]
 fn limits_and_order() {
     let mut list = Vec::new();
     for _ in 0..MAX {
@@ -87,19 +48,12 @@ fn limits_and_order() {
     // Past the end is the last place.
     assert!(move_to(&mut list, 1, 99));
     assert_eq!(list[MAX - 1].name, third);
-    assert!(list.iter().all(|w| is_unnamed(&w.name)));
-    assert!(is_unnamed("Bereich 4") && !is_unnamed("Bereich A"));
-    for i in 0..MAX_APPS {
-        assert!(assign(&mut list, 0, &app(&format!("a{i}.desktop"), None)));
-    }
-    assert!(!assign(&mut list, 0, &app("more.desktop", None)));
 }
 
 fn entry(workspace: u8, name: &str) -> crate::wayland::WorkspaceEntry {
     crate::wayland::WorkspaceEntry {
         workspace,
         name: name.into(),
-        icon: None,
     }
 }
 

@@ -262,7 +262,6 @@ mod tests {
         let entry = WorkspaceEntry {
             workspace: 1,
             name: "ÄÖÜ Bereich".into(),
-            icon: None,
         };
         draw(
             &mut canvas,
@@ -340,7 +339,6 @@ mod tests {
             .map(|i| WorkspaceEntry {
                 workspace: i as u8,
                 name: format!("Bereich {i}"),
-                icon: None,
             })
             .collect();
         let target = std::env::var_os("NIWOE_PICKER_WORKSPACES").is_some();

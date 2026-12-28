@@ -259,9 +259,8 @@ die Glas-Regel gilt aber nur für kitty.
 - Keine durchgehende Leiste, sondern drei schwebende Inseln mit Abstand zum
   Rand: links Hub-Schaltfläche, Arbeitsbereiche und Titel des aktiven
   Fensters; in der Mitte Uhrzeit und Datum; rechts Netz, Ton und Sitzung.
-- Arbeitsbereiche als Reiter (Runde 7): die Nummer und das Symbol des
-  ersten Programms, das dem Bereich auf der Seite „Arbeitsflächen“
-  zugewiesen ist; kein Name, der steht in den Einstellungen. Aktiv = auf
+- Arbeitsbereiche als Reiter (Runde 7): nur die Nummer; der Name
+  steht in den Einstellungen. Aktiv = auf
   dem Akzent, mit Fenstern = gedimmte Textfarbe, leer = noch blasser.
 - Alle Knöpfe der Leiste verhalten sich gleich, immer als Pille: in Ruhe
   nichts, unter dem Zeiger ein Schleier in der Textfarbe, gedrückt ein
@@ -295,8 +294,7 @@ Wunsch des Nutzers (26.12.2026): weniger Hinweise auf Selbstverständliches.
 - Ein Klick oder ←/→ stellt den Schreibtisch dahinter sofort um, die Karte bleibt
   stehen. „Los geht's“, Enter oder Esc führen zum Hub.
 - Gefragt wird, solange in der `config.toml` des Benutzers kein `layout` steht.
-  Einmal gezeigt gilt als beantwortet. Die Arbeitsflächen von „Kompakt“ entstehen
-  erst danach, nicht beim Ausprobieren. In der Live-Sitzung erscheint sie nicht.
+  Einmal gezeigt gilt als beantwortet. In der Live-Sitzung erscheint sie nicht.
 
 ## Aufbau „Kompakt“
 
@@ -316,8 +314,8 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
 - Links Hub und Programme, rechts Arbeitsbereiche, Status und die Uhr:
   Datum, dann die Uhrzeit größer, in einer Zeile. Programme nur als Symbol: erst die angehefteten, dann die
   übrigen offenen, ein Knopf je Programm.
-- Strich unter dem Symbol: keiner = zu, Punkt = auf einem anderen
-  Arbeitsbereich, kurz = offen, zwei = mehrere Fenster, volle Breite im
+- Strich unter dem Symbol: keiner = zu, Punkt = minimiert oder auf einer anderen
+  Arbeitsfläche, kurz = offen, zwei = mehrere Fenster, volle Breite im
   Akzent = aktiv. Fehlt Platz, gehen zuerst geschlossene Programme in „+N“.
 - Linksklick startet oder holt nach vorn und geht durch die Fenster,
   Mittelklick öffnet ein neues, Rechtsklick zeigt Fenster, Anheften und
@@ -344,19 +342,17 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
   lägen. NIWOE zeichnet keine Titelleiste; Programme dürfen ihre zeigen.
   Maximiert heißt: so groß wie der Platz über der Leiste, weiter frei.
 
-### Arbeitsflächen in der Leiste
+### Programme und Arbeitsflächen
 
-- Links nach dem Startknopf je Arbeitsfläche ein Liniensymbol, gleich breit wie
-  ein Programm; Terminal, Internet, Dateien, Coding, Design und Medien am
-  Anfang. Keine Nummern rechts: Dasselbe steht nicht zweimal in der Leiste.
-- Strich wie bei Programmen: keiner = leer (Symbol gedämpft), kurz = ein
-  Fenster, zwei = mehrere, volle Breite im Akzent = im Blick.
-- Klick wechselt; eine leere startet ihre erste App. Klick auf die im Blick
-  zeigt ihre Karte: Fenster, nicht laufende Apps, „App hierher legen …“.
-- Hinter der Trennlinie die freien Flächen mit dem Symbol ihres Programms und
-  „+“ für eine leere.
-- Zweiter Bildschirm: Jede Leiste zeigt alle benannten Flächen; ein Klick holt
-  die Fläche dorthin, wo geklickt wurde (einstellbar).
+Vom Nutzer bestellt am 28.12.2026: „ein normaler Starter“ wie in KDE.
+
+- Die Leiste startet Programme und zeigt offene. Kein Programm gehört zu einer
+  Arbeitsfläche; es öffnet dort, wo man ist.
+- Ein Klick führt nie auf eine andere Arbeitsfläche. Liegt das Fenster eines
+  angehefteten Programms dort, öffnet er hier ein neues; das andere steht im
+  Rechtsklickmenü. Fenster, die auf dem zweiten Bildschirm zu sehen sind, holt er.
+- Arbeitsflächen stehen rechts mit ihrer Nummer. Unter Einstellungen ›
+  Arbeitsflächen lassen sich welche benennen und ordnen, die auch leer bleiben.
 
 ## Benachrichtigungen
 

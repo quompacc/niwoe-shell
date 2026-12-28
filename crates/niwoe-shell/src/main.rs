@@ -90,7 +90,6 @@ mod widget_action;
 mod widget_traversal;
 mod wifi_password_modal;
 mod window_picker;
-mod workspace_bar;
 mod workspace_settings;
 mod workspaces;
 
@@ -292,9 +291,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     if niwoe_guard::restarted() {
         tracing::warn!("shell restarted after a crash; autostart is not run again");
     } else {
-        for argv in autostart::launch_autostart_apps() {
-            shell.note_started(&argv[0], &argv[1..]);
-        }
+        autostart::launch_autostart_apps();
     }
 
     control::insert_source(&mut event_loop, qh.clone());

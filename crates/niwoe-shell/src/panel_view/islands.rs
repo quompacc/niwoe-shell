@@ -141,14 +141,12 @@ impl Widget for HubButton {
     }
 }
 
-/// A workspace as a tab (DESIGN.md, "Leiste"): its number and the symbol
-/// of the first program given to it; on the accent when active (in the
-/// taskbar on a neutral veil), fainter when empty.
+/// A workspace as a tab (DESIGN.md, "Leiste"): its number; on the accent
+/// when active (in the taskbar on a neutral veil), fainter when empty.
 struct WorkspaceTab {
     workspace: u8,
     windows: u8,
     active: bool,
-    icon: Option<Pixmap>,
 }
 
 impl WorkspaceTab {
@@ -160,9 +158,9 @@ impl WorkspaceTab {
             .unwrap_or("")
     }
 
-    fn slot_width(workspace: u8, icon: bool) -> i32 {
+    fn slot_width(workspace: u8) -> i32 {
         let (number, _) = measure_strong(Self::number(workspace), TAB_SIZE);
-        PanelTokens::DEFAULT.tab_width(number, icon)
+        PanelTokens::DEFAULT.tab_width(number)
     }
 }
 
@@ -176,7 +174,7 @@ impl Widget for WorkspaceTab {
     fn style(&self) -> WidgetStyle {
         WidgetStyle {
             size: UiSize {
-                width: ui_length(Self::slot_width(self.workspace, self.icon.is_some()) as f32),
+                width: ui_length(Self::slot_width(self.workspace) as f32),
                 height: ui_length(button_height() as f32),
             },
             flex_shrink: 0.0,
@@ -189,11 +187,7 @@ impl Widget for WorkspaceTab {
         let tokens = PanelTokens::DEFAULT;
         let number = Self::number(self.workspace);
         let (number_w, number_h) = measure_strong(number, TAB_SIZE);
-        // What is drawn, not the tab's least width: else a single figure
-        // sits left of the middle.
-        let icon_w = self.icon.as_ref().map_or(0, |_| tokens.tab_gap + tokens.tab_icon_size);
-        let content = number_w + icon_w;
-        let x = area.x + (area.width - content) / 2;
+        let x = area.x + (area.width - number_w) / 2;
         let dim = theme.palette.text_dim;
         let color = match (self.active, self.windows) {
             (true, _) if flat() => theme.palette.text,
@@ -210,15 +204,6 @@ impl Widget for WorkspaceTab {
             TAB_SIZE,
             color,
         );
-        if let Some(icon) = &self.icon {
-            let size = tokens.tab_icon_size;
-            let at = Rect {
-                x: x + number_w + tokens.tab_gap,
-                width: size,
-                ..area
-            };
-            paint_icon(canvas, icon, at, size as u32);
-        }
     }
 }
 

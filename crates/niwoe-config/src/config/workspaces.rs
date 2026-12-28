@@ -1,139 +1,88 @@
-/// A program that always opens on its workspace.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct WorkspaceApp {
-    /// The `.desktop` file, e.g. "firefox.desktop".
-    #[serde(rename = "desktop")]
-    pub desktop_id: String,
-    /// What the program's windows report to niri as app-id.
-    pub app_id: String,
-}
-
 /// A named workspace from the "Arbeitsflächen" page. niri keeps named
 /// workspaces even when they are empty, in this order, before its own.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct WorkspaceConfig {
     pub name: String,
-    /// The line symbol the taskbar shows for it, by its name there.
-    #[serde(default)]
-    pub symbol: String,
-    #[serde(default)]
-    pub apps: Vec<WorkspaceApp>,
+}
+
+/// Up to 0.27 the taskbar showed workspaces with programs bound to them.
+/// What is left of that in a config: the programs a click on one started.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BoundPrograms {
+    /// `.desktop` files, in the order of the taskbar.
+    pub desktop_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(default)]
 struct WorkspacesToml {
-    bar: Option<TaskbarShows>,
-    start_empty: Option<bool>,
-    others_free: Option<bool>,
-    fetch: Option<bool>,
-    list: Vec<WorkspaceConfig>,
+    list: Vec<WorkspaceToml>,
+    /// Only in configs up to 0.27; gone with the next save.
+    bar: Option<String>,
 }
 
-/// What the taskbar shows beside the start button.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum TaskbarShows {
-    /// The named workspaces, each with its programs.
-    Workspaces,
-    /// Pinned and open programs, one symbol each.
-    Programs,
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+struct WorkspaceToml {
+    name: String,
+    symbol: String,
+    apps: Vec<BoundToml>,
 }
 
-/// How the taskbar treats workspaces.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WorkspaceBar {
-    /// `None` until the workspaces were set up once.
-    pub shows: Option<TaskbarShows>,
-    /// A click on an empty workspace starts its first program.
-    pub start_empty: bool,
-    /// Programs given to no workspace start on a free one.
-    pub others_free: bool,
-    /// A click brings a workspace of another monitor over here.
-    pub fetch: bool,
+#[derive(Debug, Clone, Deserialize)]
+struct BoundToml {
+    desktop: String,
 }
 
-impl Default for WorkspaceBar {
-    fn default() -> Self {
-        Self {
-            shows: None,
-            start_empty: true,
-            others_free: true,
-            fetch: true,
-        }
-    }
-}
+/// The workspaces the shell made by itself for that taskbar.
+const MADE_FOR_THE_BAR: [&str; 8] = [
+    "Terminal", "Internet", "Dateien", "Files", "Coding", "Design", "Medien", "Media",
+];
 
 impl WorkspacesToml {
-    fn bar(&self) -> WorkspaceBar {
-        let usual = WorkspaceBar::default();
-        WorkspaceBar {
-            shows: self.bar,
-            start_empty: self.start_empty.unwrap_or(usual.start_empty),
-            others_free: self.others_free.unwrap_or(usual.others_free),
-            fetch: self.fetch.unwrap_or(usual.fetch),
-        }
+    /// The workspaces, and what the old taskbar leaves to be taken over.
+    /// Its own workspaces go with it, those of the user stay.
+    fn read(self) -> (Vec<WorkspaceConfig>, Option<BoundPrograms>) {
+        let old = self.bar.as_deref() == Some("workspaces");
+        let first = |w: &WorkspaceToml| w.apps.first().map(|app| app.desktop.clone());
+        let bound = old.then(|| BoundPrograms {
+            desktop_ids: self.list.iter().filter_map(first).collect(),
+        });
+        let made = |w: &WorkspaceToml| {
+            old && !w.symbol.is_empty() && MADE_FOR_THE_BAR.contains(&w.name.as_str())
+        };
+        let kept = self.list.into_iter().filter(|w| !made(w));
+        let list = kept.map(|w| WorkspaceConfig { name: w.name }).collect();
+        (list, bound)
     }
 }
 
-/// The `[workspaces]` section, without a leading blank line.
-fn workspaces_to_toml(workspaces: &[WorkspaceConfig], bar: WorkspaceBar) -> String {
-    let mut out = String::from("[workspaces]\n");
-    if let Some(shows) = bar.shows {
-        let shows = match shows {
-            TaskbarShows::Workspaces => "workspaces",
-            TaskbarShows::Programs => "programs",
-        };
-        out.push_str(&format!(
-            "bar = {shows:?}\nstart_empty = {}\nothers_free = {}\nfetch = {}\n",
-            bar.start_empty, bar.others_free, bar.fetch
-        ));
+/// `raw` with this `[workspaces]` section, or without one when empty.
+fn set_workspaces_in_toml(raw: &str, workspaces: &[WorkspaceConfig]) -> String {
+    let mut out = strip_toml_section(raw, "workspaces");
+    if workspaces.is_empty() {
+        return out;
     }
-    out.push_str("list = [\n");
+    if !out.ends_with('\n') && !out.is_empty() {
+        out.push('\n');
+    }
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    out.push_str("[workspaces]\nlist = [\n");
     for workspace in workspaces {
-        out.push_str(&format!("  {{ name = {:?}, ", workspace.name));
-        if !workspace.symbol.is_empty() {
-            out.push_str(&format!("symbol = {:?}, ", workspace.symbol));
-        }
-        out.push_str("apps = [");
-        for (i, app) in workspace.apps.iter().enumerate() {
-            if i > 0 {
-                out.push_str(", ");
-            }
-            out.push_str(&format!(
-                "{{ desktop = {:?}, app_id = {:?} }}",
-                app.desktop_id, app.app_id
-            ));
-        }
-        out.push_str("] },\n");
+        out.push_str(&format!("  {{ name = {:?} }},\n", workspace.name));
     }
     out.push_str("]\n");
     out
 }
 
-/// Replace (or drop) the `[workspaces]` section of `raw`.
-fn set_workspaces_in_toml(raw: &str, workspaces: &[WorkspaceConfig], bar: WorkspaceBar) -> String {
-    let mut out = strip_toml_section(raw, "workspaces");
-    if !workspaces.is_empty() || bar.shows.is_some() {
-        if !out.ends_with('\n') && !out.is_empty() {
-            out.push('\n');
-        }
-        if !out.is_empty() {
-            out.push('\n');
-        }
-        out.push_str(&workspaces_to_toml(workspaces, bar));
-    }
-    out
-}
-
 impl NiwoeConfig {
     /// Replace the `[workspaces]` section of config.toml.
-    pub fn save_workspaces(workspaces: &[WorkspaceConfig], bar: WorkspaceBar) {
+    pub fn save_workspaces(workspaces: &[WorkspaceConfig]) {
         let config_path = config_directory().join("config.toml");
         let raw = fs::read_to_string(&config_path).unwrap_or_default();
-        let out = set_workspaces_in_toml(&raw, workspaces, bar);
+        let out = set_workspaces_in_toml(&raw, workspaces);
         if let Some(parent) = config_path.parent() {
             let _ = fs::create_dir_all(parent);
         }
@@ -149,62 +98,58 @@ impl NiwoeConfig {
 mod workspaces_tests {
     use super::*;
 
-    fn sample() -> Vec<WorkspaceConfig> {
-        vec![
-            WorkspaceConfig {
-                name: "Allgemein".into(),
-                symbol: "folder".into(),
-                apps: vec![],
-            },
-            WorkspaceConfig {
-                name: "Kommunikation \"privat\"".into(),
-                symbol: String::new(),
-                apps: vec![
-                    WorkspaceApp {
-                        desktop_id: "org.mozilla.Thunderbird.desktop".into(),
-                        app_id: "thunderbird".into(),
-                    },
-                    WorkspaceApp {
-                        desktop_id: "spotify.desktop".into(),
-                        app_id: "spotify".into(),
-                    },
-                ],
-            },
-        ]
+    fn named(names: &[&str]) -> Vec<WorkspaceConfig> {
+        let name = |name: &&str| WorkspaceConfig {
+            name: (*name).into(),
+        };
+        names.iter().map(name).collect()
     }
 
     #[test]
     fn workspaces_round_trip_through_toml() {
-        let raw = set_workspaces_in_toml("[general]\ntheme = \"light\"\n", &sample(), WorkspaceBar::default());
+        let list = named(&["Allgemein", "Kommunikation \"privat\""]);
+        let raw = set_workspaces_in_toml("[general]\ntheme = \"light\"\n", &list);
         let config = NiwoeConfig::parse(&raw).unwrap();
-        assert_eq!(config.workspaces, sample());
+        assert_eq!(config.workspaces, list);
         assert_eq!(config.general.theme, "light");
+        assert_eq!(config.bound_programs, None);
     }
 
     #[test]
     fn saving_again_replaces_and_empty_removes_the_section() {
-        let once = set_workspaces_in_toml("[general]\ntheme = \"dark\"\n", &sample(), WorkspaceBar::default());
-        let twice = set_workspaces_in_toml(&once, &sample()[..1], WorkspaceBar::default());
+        let once = set_workspaces_in_toml("[general]\ntheme = \"dark\"\n", &named(&["A", "B"]));
+        let twice = set_workspaces_in_toml(&once, &named(&["A"]));
         assert_eq!(twice.matches("[workspaces]").count(), 1);
         assert_eq!(NiwoeConfig::parse(&twice).unwrap().workspaces.len(), 1);
-        let none = set_workspaces_in_toml(&twice, &[], WorkspaceBar::default());
+        let none = set_workspaces_in_toml(&twice, &[]);
         assert!(!none.contains("workspaces"));
         assert!(NiwoeConfig::parse(&none).unwrap().workspaces.is_empty());
     }
 
     #[test]
-    fn how_the_bar_treats_them_stays_even_without_workspaces() {
-        let bar = WorkspaceBar {
-            shows: Some(TaskbarShows::Workspaces),
-            start_empty: false,
-            others_free: true,
-            fetch: false,
-        };
-        let raw = set_workspaces_in_toml("", &[], bar);
-        let config = NiwoeConfig::parse(&raw).unwrap();
-        assert_eq!((config.workspace_bar, config.workspaces.len()), (bar, 0));
-        // Never set up: the defaults, and no choice yet.
-        let config = NiwoeConfig::parse("[workspaces]\nlist = []\n").unwrap();
-        assert_eq!(config.workspace_bar, WorkspaceBar::default());
+    fn the_old_taskbar_leaves_its_programs_and_the_users_workspaces() {
+        let old = r#"
+[workspaces]
+bar = "workspaces"
+start_empty = true
+others_free = true
+fetch = true
+list = [
+  { name = "Terminal", symbol = "terminal", apps = [{ desktop = "kitty.desktop", app_id = "kitty" }] },
+  { name = "Coding", symbol = "code", apps = [] },
+  { name = "Kunde", apps = [{ desktop = "a.desktop", app_id = "a" }, { desktop = "b.desktop", app_id = "b" }] },
+]
+"#;
+        let config = NiwoeConfig::parse(old).unwrap();
+        assert_eq!(config.workspaces, named(&["Kunde"]));
+        let bound = config.bound_programs.unwrap();
+        assert_eq!(bound.desktop_ids, ["kitty.desktop", "a.desktop"]);
+        // Whoever had single programs already keeps every workspace.
+        let config = NiwoeConfig::parse(&old.replace("\"workspaces\"", "\"programs\"")).unwrap();
+        assert_eq!(config.workspaces, named(&["Terminal", "Coding", "Kunde"]));
+        assert_eq!(config.bound_programs, None);
+        // Taken over once: the next start finds nothing to do.
+        let after = set_workspaces_in_toml(old, &named(&["Kunde"]));
+        assert_eq!(NiwoeConfig::parse(&after).unwrap().bound_programs, None);
     }
 }

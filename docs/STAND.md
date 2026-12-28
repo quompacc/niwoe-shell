@@ -1,7 +1,24 @@
 # Aktueller Stand
 
-Stand: 26.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 28.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
+
+## Leiste als Starter (28.12.2026, noch nicht veröffentlicht)
+
+Vom Nutzer bestellt: keine Bindung an Arbeitsflächen mehr, „ein normaler Starter“ wie
+in KDE. Damit gibt es auch kein Springen mehr.
+
+- Der Modus „Arbeitsflächen“ der Leiste, die Zuordnung von Programmen und ihre
+  Einstellungen sind entfernt. Regeln: [DESIGN.md](DESIGN.md), „Programme und
+  Arbeitsflächen“.
+- Umstellung einmalig beim ersten Start (`pin_bound_programs`): Das erste Programm jeder
+  Fläche wird angeheftet, die von NIWOE angelegten Flächen (Terminal, Internet …)
+  entfallen, selbst benannte bleiben. Offene Fenster behält niri.
+- Nebenbei gefunden: Beim Farbwechsel beendete die Shell ein kitty, das gerade erst
+  startete (`SIGUSR1`). Sie fragt jetzt vorher, ob es das Signal annimmt.
+
+Gesehen im eigenen Kompositor mit einer Kopie der echten Einstellungen: Umstellung,
+Leiste, Terminal. Unter niri und auf zwei Bildschirmen noch nicht.
 
 ## Sechs offene Punkte und das Mikrofon (26.12.2026)
 
@@ -88,9 +105,7 @@ Bildschirmfoto und Dateimanager sind veröffentlicht, die Videos werden neu aufg
 
 - [ ] **Ordnerbilder und Thunar (0.22.1):** Ordner sind gefüllt
   und zeigen ihr Thema (Musik, Dokumente …), im Dateimanager und im Dateidialog.
-  Arbeitsflächen, die noch mit Thunar gespeichert sind, bekommen beim Start unseren
-  Dateimanager, sofern er der Standard für Ordner ist (`hand_over_files`). Dateimanager
-  und Umstellung in der VM gesehen, der Dateidialog nur in Testbildern, auf echter
+  Dateimanager in der VM gesehen, der Dateidialog nur in Testbildern, auf echter
   Hardware noch nichts davon geprüft.
 - [x] **Displays:** Ein Hauptbildschirm trägt die einzige Leiste und die
   Arbeitsflächen. Der andere erweitert (Vorgabe) oder spiegelt; Schalter auf der
@@ -303,26 +318,7 @@ von Chromium oder NVIDIA neu messen.
 
 ## Arbeitsflächen in der Leiste (24.12.2026, mit 0.19.0)
 
-Wunsch des Nutzers, nach freigegebenem Entwurf: In „Kompakt“ zeigt die Leiste
-Arbeitsflächen mit Liniensymbol statt einzelner Programme (Terminal, Internet,
-Dateien, Coding, Design, Medien), dahinter die freien und „+“. Beim ersten Start
-in „Kompakt“ einmalig eingerichtet (`workspace_bar::first_setup`): installierte
-Programme nach Kennung und Kategorie, Standardbrowser zuerst; eigene benannte
-Flächen bleiben, ein unberührter „Bereich N“ ohne Apps entfällt; offene Fenster
-werden einsortiert. `[workspaces]` in `config.toml` hat dafür `bar`,
-`start_empty`, `others_free`, `fetch` und je Fläche `symbol`. Die bisherige
-Leiste bleibt wählbar (Einstellungen › Arbeitsflächen › „Leiste zeigt“).
-
-Entscheidung: „Apps ohne Fläche“ kommen nur dann auf eine freie Fläche, wenn die
-Shell sie startet. Eine Regel in niri würde auch Dateidialoge und aus dem
-Terminal gestartete Programme wegschicken.
-
-In der Test-VM gesehen: Einrichtung mit offenen Fenstern, Karte, leere Fläche,
-Super+Enter von einer anderen Fläche, freie Fläche, Ziehen, Symbol, Zuordnen mit
-offenem Fenster, Umschalten auf „Programme“ und zurück, „Holen“ auf zwei
-4K-Ausgängen. **Nicht gesehen:** „Hinspringen“, „Nur wechseln“, „Genau hier“,
-helles Design, Bambu Studio (Flatpak). Der Nutzer hat 0.19.0 am 25.12. auf
-seinem Gerät: „Sieht gut aus.“
+Am 28.12.2026 auf Wunsch des Nutzers wieder entfernt, siehe oben „Leiste als Starter“.
 
 ## Mikrofon (24.12.2026, mit 0.19.0)
 
@@ -427,13 +423,6 @@ geprüft; der Nutzer sieht es sich auf seinem Rechner an.
   geprüft:** ein echter Kopfhörer.
 - [x] **Startmenü** zeigt den vollen Namen statt des Anmeldenamens (in
   0.17.1; war bei der Seite „Benutzer“ übersehen).
-- [ ] **Programme als Arbeitsflächen** (Idee des Nutzers, 24.12.2026, für
-  später): Die Symbole unten sehen zu sehr nach Windows aus. Jedes Programm der
-  Leiste bekommt seine eigene Arbeitsfläche; feste für Terminal, Chromium,
-  Dateien, Coding (VS Code o. ä.), Design (CAD, 3D-Druck, Bambu Studio) und
-  Medien. Vor dem Bau Entwurf; betrifft „keine Räume“ in CLAUDE.md, die
-  Abgrenzung muss der Nutzer entscheiden.
-
 - [x] **Datum und Uhrzeit einstellen** (Nutzer, 24.12.2026; in 0.17.0): Seite
   unter „Persönlich“ (`clock_settings.rs`): Uhrzeit aus dem Netz (Dienst
   chronyd an und aus, dazu ob die Uhr abgeglichen ist), Zeit von Hand, Zeitzone

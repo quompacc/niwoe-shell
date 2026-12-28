@@ -56,15 +56,8 @@ enum TaskState {
 
 impl TaskState {
     fn of(task: &crate::tasks::Task) -> Self {
-        if let Some(area) = &task.area {
-            return match (area.shown, task.windows().count()) {
-                (true, _) => Self::Active,
-                (false, 0) => Self::Idle,
-                (false, 1) => Self::Running,
-                (false, _) => Self::Several,
-            };
-        }
-        match (task.active, task.here.len(), task.elsewhere.len()) {
+        let hidden = task.elsewhere.len() + task.away.len();
+        match (task.active, task.here.len(), hidden) {
             (Some(_), ..) => Self::Active,
             (None, 0, 0) => Self::Idle,
             (None, 0, _) => Self::Elsewhere,
@@ -77,8 +70,6 @@ impl TaskState {
 struct TaskButton {
     index: usize,
     icon: Option<Pixmap>,
-    /// The line symbol of a workspace.
-    symbol: Option<niwoe_ui::effect::Symbol>,
     state: TaskState,
 }
 
@@ -106,15 +97,11 @@ impl Widget for TaskButton {
             Some(icon) => paint_icon(canvas, icon, area, size as u32),
             None => crate::glass_kit::draw_symbol(
                 canvas,
-                self.symbol.unwrap_or(niwoe_ui::effect::Symbol::App),
+                niwoe_ui::effect::Symbol::App,
                 area.x + (area.width - size) / 2,
                 area.y + (area.height - size) / 2,
                 size,
-                if self.symbol.is_some() && self.state == TaskState::Idle {
-                    theme.palette.text_dim
-                } else {
-                    theme.palette.text
-                },
+                theme.palette.text,
             ),
         }
         let quiet = theme.palette.text_dim;
@@ -209,15 +196,6 @@ fn row_width(buttons: &[Box<dyn Widget>]) -> i32 {
     buttons.iter().map(|button| width(button.as_ref())).sum()
 }
 
-/// Room for the line between named and free workspaces.
-fn line_width(workspaces: bool) -> i32 {
-    if workspaces {
-        DIVIDER_W
-    } else {
-        0
-    }
-}
-
 /// Start button and programs on the left; workspaces, status and clock on
 /// the right.
 fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
@@ -227,7 +205,6 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
         input.active_workspace,
         input.workspaces,
         input.window_counts,
-        input.icon_cache,
     );
     let clock = PanelClockChip {
         value: input.clock.into(),
@@ -252,19 +229,13 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
         input.updates,
         theme,
     );
-    // Workspaces on the left need no numbers on the right.
-    let workspaces = input.tasks.iter().any(|task| task.area.is_some());
-    let tabs_w = if workspaces { 0 } else { tabs.width + DIVIDER_W };
-    let end_w = tabs_w + status_w + clock_w;
-    let mut end = Vec::new();
-    if !workspaces {
-        end = tabs.children;
-        end.push(Box::new(PanelDivider));
-    }
+    let end_w = tabs.width + DIVIDER_W + status_w + clock_w;
+    let mut end = tabs.children;
+    end.push(Box::new(PanelDivider));
     end.push(Box::new(status));
     end.push(Box::new(clock));
 
-    let room = width - T.start_width - end_w - T.card_gap - line_width(workspaces);
+    let room = width - T.start_width - end_w - T.card_gap;
     let slots = (room / T.task_width).max(0) as usize;
     let shown = fitting_tasks(input.tasks, slots);
     let hidden = input.tasks.len() - shown.len();
@@ -275,17 +246,8 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
         // button sits here.
         dot: input.restart_pending && !input.open.hub,
     }));
-    let mut named_before = false;
     for index in shown {
         let task = &input.tasks[index];
-        let named = task
-            .area
-            .as_ref()
-            .is_some_and(|area| matches!(area.place, crate::workspace_bar::Place::Named(_)));
-        if named_before && !named {
-            start.push(Box::new(PanelDivider));
-        }
-        named_before = named;
         let size = T.task_icon_size as u32;
         start.push(Box::new(TaskButton {
             index,
@@ -293,7 +255,6 @@ fn taskbar_tree(input: PanelInputs<'_>, theme: &Theme) -> Box<dyn Widget> {
                 .icon
                 .as_deref()
                 .and_then(|name| crate::output_scale::icon(input.icon_cache, name, size)),
-            symbol: task.area.as_ref().and_then(|area| area.symbol),
             state: TaskState::of(task),
         }));
     }

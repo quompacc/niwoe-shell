@@ -128,8 +128,8 @@ pub struct NiwoeConfig {
     pub input: InputConfig,
     /// Named workspaces, in order (empty: niri's own dynamic ones only).
     pub workspaces: Vec<WorkspaceConfig>,
-    /// How the taskbar treats them.
-    pub workspace_bar: WorkspaceBar,
+    /// To be pinned once: the programs of the taskbar up to 0.27.
+    pub bound_programs: Option<BoundPrograms>,
 }
 
 impl NiwoeConfig {
@@ -163,6 +163,7 @@ impl NiwoeConfig {
     pub(crate) fn parse(raw: &str) -> Result<Self, String> {
         let toml: NiwoeToml =
             toml::from_str(raw).map_err(|e| format!("TOML parse error: {}", e))?;
+        let (workspaces, bound_programs) = toml.workspaces.read();
 
         Ok(Self {
             general: GeneralConfig {
@@ -193,8 +194,8 @@ impl NiwoeConfig {
                 mode: wallpaper.mode,
             }),
             input: toml.input,
-            workspace_bar: toml.workspaces.bar(),
-            workspaces: toml.workspaces.list,
+            workspaces,
+            bound_programs,
             outputs: toml
                 .outputs
                 .into_iter()

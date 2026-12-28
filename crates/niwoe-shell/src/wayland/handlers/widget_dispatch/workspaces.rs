@@ -38,42 +38,6 @@ impl NiwoeShell {
                 self.close_workspace_details();
                 removed
             }
-            (PageAction::Unassign(app), Some(index)) => {
-                ws::unassign(&mut self.workspace_settings.config, index, app)
-            }
-            (PageAction::Symbol(n), Some(index)) => {
-                let symbol = crate::workspace_bar::SYMBOLS.get(n);
-                match (symbol, self.workspace_settings.config.get_mut(index)) {
-                    (Some((name, _)), Some(workspace)) if workspace.symbol != *name => {
-                        workspace.symbol = (*name).to_string();
-                        true
-                    }
-                    _ => false,
-                }
-            }
-            (PageAction::Bar(choice), _) => {
-                self.change_workspace_bar(qh, |bar| match choice {
-                    ws::BarChoice::Shows(shows) => bar.shows = Some(shows),
-                    ws::BarChoice::StartEmpty(on) => bar.start_empty = on,
-                    ws::BarChoice::OthersFree(on) => bar.others_free = on,
-                    ws::BarChoice::Fetch(on) => bar.fetch = on,
-                });
-                false
-            }
-            (PageAction::Assign(n), Some(index)) => {
-                let app = ws::candidates(&self.workspace_settings.config, index, &self.launcher.state.apps)
-                    .get(n)
-                    .map(|app| (*app).clone());
-                let given = app.is_some_and(|app| {
-                    ws::assign(&mut self.workspace_settings.config, index, &app)
-                });
-                if given {
-                    // Its open windows come along.
-                    let new = self.workspace_settings.config[index].apps.last().cloned();
-                    self.workspace_settings.gather.extend(new);
-                }
-                given
-            }
             _ => false,
         };
         if changed {
@@ -164,14 +128,11 @@ impl NiwoeShell {
     }
 
     fn save_workspaces(&mut self, qh: &QueueHandle<Self>) {
-        self.save_workspace_settings();
+        crate::workspace_settings::save(&self.workspace_settings.config);
         // Workspaces niri has already are moved now; new ones once niri
         // reports them after reloading its config.
         self.workspace_settings.reorder_sent = None;
         self.order_named_workspaces();
-        self.gather_windows(None);
-        self.refresh_workspace_icons();
-        self.warm_task_icons();
         self.invalidate_bars();
         self.draw_panel(qh, RepaintReason::Pointer);
     }
