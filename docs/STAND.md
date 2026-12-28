@@ -3,6 +3,16 @@
 Stand: 28.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Eigener Kompositor als Paket, Auswahl beim Anmelden (28.12.2026, 0.28.0, noch nicht veröffentlicht)
+
+Paket `niwoe-compositor` neben niri, eigenes Repo ([pakete.md](pakete.md)); der Login bietet beide Sitzungen an
+([login-und-boot.md](login-und-boot.md)), niri bleibt voreingestellt.
+
+- In der VM gesehen: Installation aus den Paketen, Neustart, Wahl mit Maus und Tasten, je Benutzer gemerkt, beide
+  Sitzungen, Abmelden über Startmenü und Taste, X11-Programm, Mausfang in Firefox, Bildschirm freigeben mit Marke in
+  der Leiste, Bildschirmfoto, Sperre, Schwebend im Hellen, Paket wieder entfernt (danach niri).
+- Offen: echte Hardware (NVIDIA), Ruhezustand, Touchpad, Spiele, Installer.
+
 ## Gleiche Fensterleiste überall (28.12.2026, noch nicht veröffentlicht)
 
 Die Oberkante jedes Fensters kommt aus `niwoe-tokens::WindowBar`: Höhe 52, Knöpfe 32 ohne Abstand, Symbole 18. Daraus
