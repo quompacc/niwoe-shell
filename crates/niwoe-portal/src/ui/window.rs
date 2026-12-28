@@ -23,11 +23,11 @@ use wayland_protocols::xdg::shell::client::{xdg_surface::XdgSurface, xdg_topleve
 use super::chooser::Chooser;
 use super::dialog::Dialog;
 use super::host::Host;
-use super::icons::Icons;
 use super::render::{self, Frame};
 use super::render_files::Names;
 use super::wl::Wl;
 use super::Ui;
+use crate::files::icons::Icons;
 use crate::portal::{Answer, Ask, Kind, Parent};
 
 pub const APP_ID: &str = "org.niwoe.Portal";

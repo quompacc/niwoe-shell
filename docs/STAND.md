@@ -17,8 +17,12 @@ in KDE. Damit gibt es auch kein Springen mehr.
 - Nebenbei gefunden: Beim Farbwechsel beendete die Shell ein kitty, das gerade erst
   startete (`SIGUSR1`). Sie fragt jetzt vorher, ob es das Signal annimmt.
 
+- Ordner und Dateitypen kommen im Dateimanager und im Dateidialog aus Papirus, unsere
+  gezeichneten Ordner sind entfernt.
+
 Gesehen im eigenen Kompositor mit einer Kopie der echten Einstellungen: Umstellung,
-Leiste, Terminal. Unter niri und auf zwei Bildschirmen noch nicht.
+Leiste, Terminal; Dateimanager mit Kacheln (dunkel) und Liste (hell). Der Dateidialog nur
+mit automatischen Tests. Unter niri und auf zwei Bildschirmen noch nicht.
 
 ## Sechs offene Punkte und das Mikrofon (26.12.2026)
 

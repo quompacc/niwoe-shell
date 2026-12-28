@@ -42,9 +42,9 @@ impl Ui {
                 self.ask_apps(w);
             } else if let Some(worker) = self.worker.as_ref() {
                 let d = niwoe_tokens::FileDialog::DEFAULT;
-                for size in [d.list_icon, d.grid_icon] {
-                    let mimes = w.dialog.browser.mimes();
-                    self.icons.want(worker, mimes, w.dialog.scale.len(size));
+                for size in [d.pill_icon, d.list_icon, d.grid_icon] {
+                    let all = w.dialog.browser.entries.iter().map(|e| e.icon());
+                    self.icons.want(worker, all, w.dialog.scale.len(size));
                 }
             }
         }
@@ -93,7 +93,7 @@ impl Ui {
                 .dialog
                 .scale
                 .len(niwoe_tokens::FileDialog::DEFAULT.list_icon);
-            self.icons.want(worker, std::iter::once(&mime), size);
+            self.icons.want(worker, std::iter::once(&*mime), size);
         }
         w.dialog.relayout();
         w.dirty = true;

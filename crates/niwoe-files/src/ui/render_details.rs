@@ -1,10 +1,10 @@
 //! The small preview beside the files: a click on a file shows it there.
 
 use niwoe_folder::held::key;
+use niwoe_folder::icons;
 use niwoe_folder::outside::is_page;
-use niwoe_folder::picture::{self, folder};
 use niwoe_folder::preview::Preview;
-use niwoe_scene::draw::{line_height, symbol, text};
+use niwoe_scene::draw::{line_height, text};
 use niwoe_scene::kit::{rim, round_fill, text_fit, Rect};
 use niwoe_tokens::{FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
@@ -12,7 +12,6 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::App;
 use super::render::{top_in, M};
-use super::render_files::{is_folder, sign};
 
 /// The picture is as high as it needs, but leaves room for the facts.
 fn high(preview: Option<&Preview>, w: f32, room: f32) -> f32 {
@@ -78,18 +77,10 @@ pub fn details(out: &mut PixmapMut, app: &App, p: Palette) {
                 text_fit(out, s, M.small, frame.x, y, frame.w, p.text_dim);
             }
         }
-        _ if one.is_some_and(is_folder) => {
-            let high = frame.w * M.tile_shape * M.tile_folder;
-            let high = high.min(frame.h);
-            let x = frame.x + (frame.w - picture::width(high)) / 2.0;
-            let theme = one.and_then(|e| e.theme);
-            folder(out, p, theme, high, x, frame.middle());
-        }
         _ => {
-            let (sign, color) = one.map_or((Symbol::Folder, p.text_dim), |e| sign(e, p));
-            let size = M.tile_symbol;
-            let x = frame.x + (frame.w - size as f32) / 2.0;
-            symbol(out, sign, color, size, x, frame.middle());
+            let (icon, symbol) = one.map_or(("folder", Symbol::Folder), |e| (e.icon(), e.symbol()));
+            let icon = app.icons.get(icon, M.details_icon);
+            icons::draw(out, icon, symbol, p.text_dim, frame, M.details_icon);
         }
     }
     let mut y = frame.bottom() + pad;

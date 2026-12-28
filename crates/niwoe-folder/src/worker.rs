@@ -43,7 +43,7 @@ pub enum Job {
     },
     Icon {
         theme: Arc<str>,
-        mime: Arc<str>,
+        of: Arc<str>,
         size: u32,
     },
     Setup {
@@ -121,7 +121,7 @@ pub enum Done {
         counts: Vec<(Box<str>, Box<str>)>,
     },
     Icon {
-        mime: Arc<str>,
+        of: Arc<str>,
         size: u32,
         image: Option<Arc<Pixmap>>,
     },
@@ -353,9 +353,9 @@ impl State {
                 let places = self.places();
                 done.send(Done::Places { places }).is_ok()
             }
-            Job::Icon { theme, mime, size } => {
-                let image = self.icon(&theme, &mime, size);
-                done.send(Done::Icon { mime, size, image }).is_ok()
+            Job::Icon { theme, of, size } => {
+                let image = self.icon(&theme, &of, size);
+                done.send(Done::Icon { of, size, image }).is_ok()
             }
             Job::Setup {
                 window,
@@ -432,11 +432,14 @@ impl State {
         &mut self.icons.as_mut().expect("just set").1
     }
 
-    fn icon(&mut self, theme: &Arc<str>, mime: &str, size: u32) -> Option<Arc<Pixmap>> {
-        let names = if mime == niwoe_mime::db::DIRECTORY {
+    fn icon(&mut self, theme: &Arc<str>, of: &str, size: u32) -> Option<Arc<Pixmap>> {
+        let names = if of == niwoe_mime::db::DIRECTORY {
             vec!["folder".to_owned()]
+        } else if of.contains('/') {
+            self.db().icon_names(of)
         } else {
-            self.db().icon_names(mime)
+            // Not every theme tells folders apart.
+            vec![of.to_owned(), "folder".to_owned()]
         };
         self.named_icon(theme, &names, size)
     }

@@ -31,8 +31,7 @@ use crate::net::{self, disks, find, Address, Server};
 use crate::ops::Secret;
 
 /// The types of what a list of the network holds.
-pub const SERVER: &str = "x-niwoe/server";
-pub const SHARE: &str = "x-niwoe/share";
+pub use niwoe_folder::icons::{SERVER, SHARE};
 /// So often a connection under way looks whether it is still wanted.
 const STEP: Duration = Duration::from_millis(200);
 

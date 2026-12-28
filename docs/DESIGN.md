@@ -773,14 +773,18 @@ von `niwoe_ui::brand` (pixelgleich zu den SVG, Test `brand_svg`).
   (`output_layout.rs`); neue Skalierung, Auflösung oder Drehung rückt die
   Nachbarn nach. Auch die Anordnung gilt erst nach „Behalten“.
 
-## Ordner
+## Fertige Symbole
 
-- Ordner sind im Dateimanager und im Dateidialog gefüllt, im Akzent, der
-  Rücken dunkler (`niwoe-folder/picture.rs`). Kein Kasten dahinter.
+Vom Nutzer bestellt am 28.12.2026: nichts selbst bauen, was es fertig gibt.
+
+- Programme, Ordner und Dateitypen kommen aus dem Icon-Theme (Papirus), in der
+  Leiste, im Dateimanager und im Dateidialog (`niwoe-folder/icons.rs`).
 - Die eigenen Ordner (Schreibtisch, Dokumente, Downloads, Musik, Bilder,
-  Videos, Vorlagen, Öffentlich, Projekte) tragen vorn ihr Zeichen, dasselbe
-  wie in der Seitenleiste. Erkannt am Ort laut `user-dirs.dirs`, nicht am
-  Namen (`niwoe-folder/theme.rs`). Alle anderen bleiben ohne Zeichen.
+  Videos, Vorlagen, Öffentlich, Projekte) haben ihr eigenes Bild. Erkannt am Ort
+  laut `user-dirs.dirs`, nicht am Namen (`niwoe-folder/theme.rs`).
+- Kein Kasten dahinter. Bis ein Symbol geladen ist, bleibt der Platz leer; ein
+  Liniensymbol steht nur dort, wo das Theme keines hat.
+- Die einfarbigen Liniensymbole der Bedienelemente (`effect::Symbol`) bleiben.
 
 ## Leistung
 

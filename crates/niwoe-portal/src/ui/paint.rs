@@ -2,8 +2,6 @@
 //! pressed and chosen, text cut to its room, an item's mark, pills, the
 //! focus ring and the check circle.
 
-use std::sync::Arc;
-
 use niwoe_scene::draw::{capsule, line_height, stroke, symbol, text_centered, with_alpha};
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, Controls, FileDialog, Hub, Interaction, Palette};
@@ -56,38 +54,6 @@ pub fn mark(out: &mut PixmapMut, style: &Style, icon: Option<&Pixmap>, name: &st
                 r.x + r.w / 2.0,
                 r.y + (r.h - line_height(size)) / 2.0,
                 p.accent,
-            );
-        }
-    }
-}
-
-/// An icon from the store, or a symbol while it is not there.
-pub fn icon_or(
-    out: &mut PixmapMut,
-    icon: Option<&Arc<Pixmap>>,
-    fallback: Symbol,
-    color: Color,
-    r: Rect,
-    size: u32,
-) {
-    let side = size as f32;
-    let inner = Rect::new(
-        r.x + (r.w - side) / 2.0,
-        r.y + (r.h - side) / 2.0,
-        side,
-        side,
-    );
-    match icon {
-        Some(icon) => image(out, icon, inner),
-        None => {
-            let s = (size * 2 / 3).max(Controls::SYMBOL_SIZE);
-            symbol(
-                out,
-                fallback,
-                color,
-                s,
-                r.x + (r.w - s as f32) / 2.0,
-                r.middle(),
             );
         }
     }

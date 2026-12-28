@@ -19,6 +19,23 @@ pub enum Theme {
     Projects,
 }
 
+impl Theme {
+    /// The folder's name in the icon theme.
+    pub fn icon(self) -> &'static str {
+        match self {
+            Theme::Desktop => "user-desktop",
+            Theme::Documents => "folder-documents",
+            Theme::Downloads => "folder-download",
+            Theme::Music => "folder-music",
+            Theme::Pictures => "folder-pictures",
+            Theme::Videos => "folder-videos",
+            Theme::Templates => "folder-templates",
+            Theme::Public => "folder-publicshare",
+            Theme::Projects => "folder-projects",
+        }
+    }
+}
+
 /// The key in `user-dirs.dirs` and the names used without that file.
 const ALL: [(Theme, &str, [&str; 2]); 9] = [
     (

@@ -12,7 +12,6 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::content::Mode;
 use super::dialog::{Dialog, CANCEL, HIDDEN};
-use super::icons::Icons;
 use super::layout::{Rect, Target};
 use super::paint::{self, round_fill, state_fill, text_fit, text_in};
 use super::render_files::{self, Names};
@@ -20,6 +19,7 @@ use super::render_preview;
 use super::render_save::{self, field_text};
 use super::render_search;
 use super::sidebar::{self, Look};
+use crate::files::icons::Icons;
 
 const D: FileDialog = FileDialog::DEFAULT;
 

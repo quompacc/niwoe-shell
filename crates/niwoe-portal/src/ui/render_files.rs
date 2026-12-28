@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text};
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, FileDialog, Files};
+use niwoe_tokens::{Color, FileDialog};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
@@ -19,7 +19,7 @@ use super::render::Frame;
 use super::render_preview;
 use super::render_search;
 use crate::files::browser::Sort;
-use crate::files::picture::{self, folder};
+use crate::files::icons;
 use crate::files::Entry;
 
 const D: FileDialog = FileDialog::DEFAULT;
@@ -53,14 +53,6 @@ impl Names {
 
 fn top_in(r: Rect, size: f32) -> f32 {
     r.y + (r.h - line_height(size)) / 2.0
-}
-
-fn fallback(e: &Entry) -> Symbol {
-    if e.dir {
-        Symbol::Folder
-    } else {
-        Symbol::Document
-    }
 }
 
 /// The column heads of the list and the note under the files.
@@ -198,15 +190,8 @@ fn row(
     }
     let slot = D.icon_slot as f32;
     let icon_r = Rect::new(r.x + cols.icon_x, r.middle() - slot / 2.0, slot, slot);
-    if e.dir {
-        let high = Files::DEFAULT.row_folder as f32;
-        let x = icon_r.x + (slot - picture::width(high)) / 2.0;
-        folder(out, p, e.theme, high, x, r.middle());
-    } else {
-        let icon = f.icons.get(&e.mime, D.list_icon);
-        let ink = p.text_dim;
-        paint::icon_or(out, icon, fallback(e), ink, icon_r, D.list_icon);
-    }
+    let icon = f.icons.get(e.icon(), D.list_icon);
+    icons::draw(out, icon, e.symbol(), p.text_dim, icon_r, D.list_icon);
     // Saving: files are there to lend a name, so they step back.
     let lend = e.hidden || (d.purpose == Purpose::Save && !e.dir);
     let ink = if lend { p.text_dim } else { p.text };
@@ -245,9 +230,11 @@ fn pill(
         paint::focus_ring(out, p, r, r.h / 2.0);
     }
     let x = r.x + D.crumb_pad as f32 + D.row_gap as f32;
-    let high = Files::DEFAULT.row_folder as f32;
-    folder(out, p, e.theme, high, x, r.middle());
-    let tx = x + picture::width(high) + D.card_pad as f32;
+    let side = D.pill_icon as f32;
+    let icon = f.icons.get(e.icon(), D.pill_icon);
+    let at = Rect::new(x, r.y, side, r.h);
+    icons::draw(out, icon, e.symbol(), p.text_dim, at, D.pill_icon);
+    let tx = x + side + D.card_pad as f32;
     let room = r.right() - tx - D.crumb_pad as f32;
     let name = names.fit(d.browser.generation, &e.name, room, D.small_size);
     text(out, name, D.small_size, tx, top_in(r, D.small_size), p.text);
@@ -276,8 +263,8 @@ fn tile(
     let thumb = Rect::new(r.x + pad, r.y + pad, r.w - 2.0 * pad, D.thumb_height as f32);
     round_fill(out, thumb, D.card_radius as f32 - 2.0, FileDialog::fill(p));
     if !render_preview::tile(out, d, e, thumb) {
-        let icon = f.icons.get(&e.mime, D.grid_icon);
-        paint::icon_or(out, icon, fallback(e), p.text_dim, thumb, D.grid_icon);
+        let icon = f.icons.get(e.icon(), D.grid_icon);
+        icons::draw(out, icon, e.symbol(), p.text_dim, thumb, D.grid_icon);
     }
     if e.chosen && d.browser.multiple {
         let side = D.check_size as f32;
@@ -328,22 +315,13 @@ pub fn facts(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
                 D.thumb_height as f32 + D.grid_pad as f32 * 2.0,
             );
             round_fill(out, thumb, D.card_radius as f32 - 2.0, FileDialog::fill(p));
-            let folder_there = dialog.browser.focused().filter(|e| e.dir);
-            if let (Some((_, true)), Some(e)) = (&t.facts_mime, folder_there) {
-                let high = D.grid_icon as f32;
-                let x = thumb.x + (thumb.w - picture::width(high)) / 2.0;
-                folder(out, p, e.theme, high, x, thumb.middle());
-            } else {
-                let icon = t
-                    .facts_mime
-                    .as_ref()
-                    .and_then(|(mime, _)| frame.icons.get(mime, D.grid_icon));
-                let symbol_of = match &t.facts_mime {
-                    Some((_, false)) => Symbol::Document,
-                    _ => Symbol::Folder,
-                };
-                paint::icon_or(out, icon, symbol_of, p.text_dim, thumb, D.grid_icon);
-            }
+            let (icon, symbol) = match (dialog.browser.focused(), &t.facts_mime) {
+                (Some(e), Some(_)) => (e.icon(), e.symbol()),
+                (_, Some((mime, false))) => (&**mime, Symbol::Document),
+                _ => ("folder", Symbol::Folder),
+            };
+            let icon = frame.icons.get(icon, D.grid_icon);
+            icons::draw(out, icon, symbol, p.text_dim, thumb, D.grid_icon);
             thumb
         }
     };

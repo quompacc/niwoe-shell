@@ -97,8 +97,8 @@ pub struct Ui {
     leaving: bool,
 }
 
-/// The look from NIWOE's settings, and the user's text size.
-fn look() -> (Style, u32) {
+/// The look from NIWOE's settings, the user's text size and the icon theme.
+fn look() -> ((Style, u32), String) {
     let config = niwoe_config::NiwoeConfig::load();
     config.apply();
     let access = config.general.access;
@@ -112,12 +112,13 @@ fn look() -> (Style, u32) {
     }
     let theme = &themes.current().config;
     niwoe_scene::fonts::load(&theme.fonts.ui);
-    (Style::from_theme(theme), theme.fonts.text_percent)
+    let look = (Style::from_theme(theme), theme.fonts.text_percent);
+    (look, theme.icons.theme.clone())
 }
 
 pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), String> {
     let failed = |e: &dyn std::fmt::Display| e.to_string();
-    let look = look();
+    let (look, icon_theme) = look();
     let mut event_loop: EventLoop<'static, Ui> = EventLoop::try_new().map_err(|e| failed(&e))?;
     let handle = event_loop.handle();
 
@@ -153,6 +154,7 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
         Some(name) => app.browser.reveal_in(dir, name),
         None => app.browser.start(),
     };
+    app.icons.set_theme(&icon_theme);
     let conn = wl.conn.clone();
     let mut ui = Ui {
         running: true,
@@ -231,6 +233,7 @@ impl Ui {
     }
 
     fn ask_previews(&mut self, scale: niwoe_ui::Scale) {
+        self.app.want_icons(&self.worker, scale);
         let (window, generation) = (self.app.id, self.app.browser.generation);
         for want in self.app.wanted(scale) {
             self.previewer.send(Request {
@@ -422,7 +425,9 @@ impl Ui {
     }
 
     fn restyle(&mut self) {
-        self.window.set_look(look());
+        let (look, icon_theme) = look();
+        self.window.set_look(look);
+        self.app.icons.set_theme(&icon_theme);
         self.app.arrange();
         self.redraw();
     }

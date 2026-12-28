@@ -264,7 +264,7 @@ pub fn draw(
         FileDialog::fill(p),
     );
     let icon = frame.icons.get(&c.mime, D.list_icon);
-    paint::icon_or(out, icon, Symbol::Document, p.text, m, D.list_icon);
+    crate::files::icons::draw(out, icon, Symbol::Document, p.text, m, D.list_icon);
     let kind = c.data.as_ref().map_or(c.mime.as_str(), |d| d.kind.as_str());
     let second = c.lines.file.as_str();
     let name = if c.file_name.is_empty() {

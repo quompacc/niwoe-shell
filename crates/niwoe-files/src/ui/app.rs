@@ -8,9 +8,10 @@ use std::time::Instant;
 use niwoe_folder::browser::{Browser, View};
 use niwoe_folder::crumbs::{place_name, Crumb};
 use niwoe_folder::held::{key, Previews, Want};
+use niwoe_folder::icons::Icons;
 use niwoe_folder::places::Place;
 use niwoe_folder::preview::Preview;
-use niwoe_folder::worker::Done;
+use niwoe_folder::worker::{Done, Worker};
 use niwoe_folder::{format, Entry, Failure};
 use niwoe_i18n::t;
 use niwoe_scene::field::Field;
@@ -89,6 +90,8 @@ pub struct App {
     pub grip: Option<f32>,
     pub clicked: Option<(usize, Instant)>,
     pub previews: Previews,
+    /// One store for both halves.
+    pub icons: Icons,
     /// Name, type and facts of the focused item, for the details.
     pub title: String,
     pub kind: String,
@@ -130,6 +133,7 @@ impl App {
             grip: None,
             clicked: None,
             previews: Previews::default(),
+            icons: Icons::default(),
             title: String::new(),
             kind: String::new(),
             facts: Vec::new(),
@@ -272,6 +276,7 @@ impl App {
                 self.previews.arrived(key, px, preview);
                 self.describe();
             }
+            Done::Icon { of, size, image } => self.icons.arrived(of, size, image),
             Done::Apps { choices, .. } => {
                 let found = choices.recommended.iter().chain(&choices.others);
                 let found = found.take(PROGRAMS).map(|p| (p.id.clone(), p.name.clone()));
@@ -290,6 +295,28 @@ impl App {
 
     pub fn details_px(&self, scale: Scale) -> u32 {
         scale.len(M.details_picture.max(M.details) as u32)
+    }
+
+    /// The size of the icons on tiles.
+    pub fn tile_icon(&self) -> u32 {
+        M.tile_icons[self.settings.tiles.min(2)]
+    }
+
+    /// Ask for the icons the next picture lacks.
+    pub fn want_icons(&mut self, worker: &Worker, scale: Scale) {
+        let size = match self.settings.list {
+            true => M.row_icon,
+            false => self.tile_icon(),
+        };
+        let shown = self.grid.visible(self.scroll);
+        let shown = shown.filter_map(|vis| self.browser.entry(vis));
+        self.icons
+            .want(worker, shown.map(Entry::icon), scale.len(size));
+        if self.layout.details.w > 0.0 {
+            let one = self.browser.focused().map_or("folder", Entry::icon);
+            let size = scale.len(M.details_icon);
+            self.icons.want(worker, std::iter::once(one), size);
+        }
     }
 
     /// The previews the next picture lacks.

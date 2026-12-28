@@ -128,9 +128,8 @@ pub fn quick(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
         }
     };
     if !shown {
-        let icon = frame.icons.get(&e.mime, D.grid_icon);
-        let sym = niwoe_ui::effect::Symbol::Document;
-        paint::icon_or(out, icon, sym, p.text_dim, body, D.grid_icon);
+        let icon = frame.icons.get(e.icon(), D.grid_icon);
+        crate::files::icons::draw(out, icon, e.symbol(), p.text_dim, body, D.grid_icon);
         let y = body.middle() + D.grid_icon as f32;
         let mid = body.x + body.w / 2.0;
         text_centered(out, t!("No preview"), D.small_size, mid, y, p.text_dim);

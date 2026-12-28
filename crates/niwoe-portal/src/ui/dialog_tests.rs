@@ -277,7 +277,7 @@ pub(crate) fn previews(name: &str, make: impl Fn() -> Dialog) {
         niwoe_scene::fonts::load(&theme.fonts.ui);
         let style = niwoe_scene::Style::from_theme(theme);
         let d = make();
-        let icons = super::super::icons::Icons::default();
+        let icons = crate::files::icons::Icons::default();
         let frame = super::super::render::Frame {
             style: &style,
             icons: &icons,

@@ -65,16 +65,14 @@ impl Ui {
                 ) else {
                     return;
                 };
-                let mimes: Vec<_> = entries.iter().map(|e| e.mime.clone()).collect();
+                let d = niwoe_tokens::FileDialog::DEFAULT;
+                for size in [d.pill_icon, d.list_icon, d.grid_icon] {
+                    let all = entries.iter().map(|e| e.icon());
+                    self.icons.want(worker, all, w.dialog.scale.len(size));
+                }
                 if !w.dialog.browser.receive(generation, entries, last, error) {
                     return;
                 }
-                let d = niwoe_tokens::FileDialog::DEFAULT;
-                let scale = w.dialog.scale;
-                self.icons
-                    .want(worker, mimes.iter(), scale.len(d.list_icon));
-                self.icons
-                    .want(worker, mimes.iter(), scale.len(d.grid_icon));
                 w.dialog.relayout();
                 w.dialog.reveal_focus();
                 if last {
@@ -103,9 +101,9 @@ impl Ui {
                     w.dirty = true;
                 }
             }
-            Done::Icon { mime, size, image } => {
+            Done::Icon { of, size, image } => {
                 let found = image.is_some();
-                self.icons.arrived(mime, size, image);
+                self.icons.arrived(of, size, image);
                 if found {
                     for w in &mut self.windows {
                         w.dirty = true;

@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use niwoe_folder::browser::Sort;
 use niwoe_folder::held::key;
+use niwoe_folder::icons;
 use niwoe_folder::outside::is_page;
-use niwoe_folder::picture::{self, folder};
 use niwoe_folder::Entry;
 use niwoe_i18n::t;
 use niwoe_scene::draw::{line_height, rounded, stroke, symbol, text, text_centered, with_alpha};
@@ -18,26 +18,6 @@ use tiny_skia::{FillRule, FilterQuality, Paint, Path, Pattern, Pixmap, PixmapMut
 use super::app::App;
 use super::layout::{Columns, Target};
 use super::render::{right, top_in, touched, Frame, M};
-
-/// The sign and colour of a file without a picture.
-pub fn sign(e: &Entry, p: Palette) -> (Symbol, Color) {
-    if e.mime.starts_with("x-niwoe/") {
-        return (Symbol::NetworkWired, p.accent);
-    }
-    if e.dir {
-        return (Symbol::Folder, p.accent);
-    }
-    let mime = &*e.mime;
-    let sign = match mime.split('/').next().unwrap_or_default() {
-        "image" => Symbol::Image,
-        "audio" => Symbol::Music,
-        "video" => Symbol::Video,
-        "text" => Symbol::TextLines,
-        _ if is_archive(mime) => Symbol::Archive,
-        _ => Symbol::Document,
-    };
-    (sign, p.text_dim)
-}
 
 pub fn is_archive(mime: &str) -> bool {
     [
@@ -182,15 +162,9 @@ fn ink_of(app: &App, e: &Entry, p: Palette) -> Color {
 fn row(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
     let c = Columns::new(app.layout.heads.w);
     let left = r.x + M.place_pad as f32;
-    if is_folder(e) {
-        let high = M.row_folder as f32;
-        let x = left + (M.row_sign as f32 - picture::width(high)) / 2.0;
-        folder(out, p, e.theme, high, x, r.middle());
-    } else {
-        let (sign, color) = sign(e, p);
-        let x = left + (M.row_sign - M.icon as i32) as f32 / 2.0;
-        symbol(out, sign, color, M.icon, x, r.middle());
-    }
+    let icon = app.icons.get(e.icon(), M.row_icon);
+    let at = Rect::new(left, r.y, M.row_sign as f32, r.h);
+    icons::draw(out, icon, e.symbol(), p.text_dim, at, M.row_icon);
     let (x, top) = (r.x + c.name, top_in(r, M.text));
     text_fit(out, &e.name, M.text, x, top, c.name_w, ink_of(app, e, p));
     if !e.place.is_empty() {
@@ -228,13 +202,10 @@ fn tile(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
             let page = is_page(&e.mime);
             cover(out, p, image, frame, if page { 0.0 } else { 0.5 });
         }
-        None if is_folder(e) => large(out, p, e, frame),
         None => {
-            round_fill(out, frame, M.radius as f32, FileDialog::fill(p));
-            let (sign, color) = sign(e, p);
-            let size = M.tile_symbol;
-            let x = frame.x + (frame.w - size as f32) / 2.0;
-            symbol(out, sign, color, size, x, frame.middle());
+            let size = app.tile_icon();
+            let icon = app.icons.get(e.icon(), size);
+            icons::draw(out, icon, e.symbol(), p.text_dim, frame, size);
         }
     }
     let top = frame.bottom() + pad;
@@ -246,18 +217,6 @@ fn tile(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
     };
     let top = top + line_height(M.text);
     text_fit(out, below, M.small, frame.x, top, w, p.text_dim);
-}
-
-/// A folder of the disk, not a computer or share in the network.
-pub fn is_folder(e: &Entry) -> bool {
-    e.dir && !e.mime.starts_with("x-niwoe/")
-}
-
-/// A folder in place of a picture.
-fn large(out: &mut PixmapMut, p: Palette, e: &Entry, r: Rect) {
-    let high = (r.h * M.tile_folder).round();
-    let x = r.x + (r.w - picture::width(high)) / 2.0;
-    folder(out, p, e.theme, high, x, r.middle());
 }
 
 /// A picture filling `r`, the part at `from` of it kept. Small ones and those of a very
