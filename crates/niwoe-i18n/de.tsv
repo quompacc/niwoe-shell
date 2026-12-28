@@ -163,6 +163,7 @@ Browse	Durchsuchen
 Browser	Browser
 Brussels	Brüssel
 Bucharest	Bukarest
+C##key	K
 CATEGORIES	KATEGORIEN
 CHOSEN	GEWÄHLT
 COLLECTION	SAMMLUNG
@@ -751,7 +752,6 @@ Only installed apps are updated.	Aktualisiert werden nur Programme, die installi
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
 Only the beginning is shown.	Nur der Anfang wird gezeigt.
 Only this folder	Nur dieser Ordner
-Only visible windows of this workspace	Nur sichtbare Fenster dieser Arbeitsfläche
 Only while the place of the backup can be reached	Geht nur, solange das Ziel der Sicherung erreichbar ist
 Open	Öffnen
 Open Hub	Hub öffnen
@@ -920,6 +920,7 @@ Restoring …	Wird wiederhergestellt …
 Restoring##trash	Wird wiederhergestellt
 Results	Treffer
 Right	Rechts
+Right click: only copy	Rechtsklick: nur kopieren
 Right click on a program pins it here.	Rechtsklick auf ein Programm heftet es hier an.
 Right mouse button	Rechte Maustaste
 Rome	Rom
@@ -1136,6 +1137,7 @@ The backup on “{place}” does not go on	Die Sicherung auf „{place}“ wird 
 The backup was stopped	Die Sicherung wurde angehalten
 The backups are open in the file manager	Die Stände sind im Dateimanager geöffnet
 The change could not be saved	Die Änderung konnte nicht gespeichert werden
+The clipboard is not available	Die Zwischenablage ist nicht erreichbar
 The clock is exact.	Die Uhr geht genau.
 The clock was not changed	Die Uhr wurde nicht geändert
 The command did not arrive in time	Befehl kam nicht rechtzeitig

@@ -304,6 +304,14 @@ impl NiwoeShell {
             Outcome::Failed(error) => {
                 self.shell_notice(&qh, (t!("Screenshot failed"), &error));
             }
+            Outcome::Copied {
+                what,
+                width,
+                height,
+            } => {
+                let size = format!("{} · {width} × {height}", what.label());
+                self.shell_notice(&qh, (t!("Copied to the clipboard"), &size));
+            }
             Outcome::Photo {
                 what,
                 width,
@@ -420,6 +428,11 @@ impl NiwoeShell {
         self.draw_panel(qh, RepaintReason::Ipc);
     }
 
+    fn no_video(&mut self, qh: &QueueHandle<NiwoeShell>, title: &str) {
+        let body = t!("wf-recorder ended without writing a video. Details are in the shell's log.");
+        self.shell_notice(qh, (title, body));
+    }
+
     fn draw_panel_for_recording(&mut self) {
         if let Some(qh) = self.capture.qh.clone() {
             self.draw_panel(&qh, RepaintReason::Clock);
@@ -463,13 +476,7 @@ impl NiwoeShell {
             );
         } else {
             tracing::warn!(?status, written, "screen recording failed");
-            self.shell_notice(
-                &qh,
-                (
-                    t!("Recording failed"),
-                    t!("wf-recorder ended without writing a video. Details are in the shell's log."),
-                ),
-            );
+            self.no_video(&qh, t!("Recording failed"));
         }
     }
 }

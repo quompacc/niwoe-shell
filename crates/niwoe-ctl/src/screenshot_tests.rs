@@ -48,6 +48,11 @@ fn outcomes_survive_their_line() {
             },
             audio: true,
         },
+        Outcome::Copied {
+            what: Start::Window,
+            width: 640,
+            height: 480,
+        },
         Outcome::Cancelled,
         Outcome::Failed("Kein Bild".into()),
     ];

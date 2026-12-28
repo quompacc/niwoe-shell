@@ -67,7 +67,10 @@ fn narrow_screens_drop_the_segment_labels() {
     let s = session(true);
     let wide = layout(&s, 1920, 1080, &measure);
     let narrow = layout(&s, 1366, 768, &measure);
-    assert!(!wide.compact && narrow.compact);
+    assert_eq!((wide.room, narrow.room), (Room::Wide, Room::Compact));
+    let upright = layout(&s, 720, 1280, &measure);
+    assert_eq!(upright.room, Room::Tight);
+    assert!(upright.rect.w <= 720, "{}", upright.rect.w);
     assert!(narrow.rect.w < wide.rect.w);
     assert!(narrow.rect.w <= 1366);
 }
@@ -92,4 +95,15 @@ fn the_hint_sits_above_the_bar() {
     let hint = hint_rect(&bar, items, None, &measure);
     assert_eq!(hint.bottom(), bar.rect.y - T.hint_gap);
     assert!(hint.w > 0 && hint.x > 0);
+}
+
+#[test]
+fn only_a_photo_can_be_copied() {
+    let mut s = session(true);
+    let copies = |s: &Session| buttons(&layout(s, 1920, 1080, &measure)).contains(&Button::Copy);
+    assert!(copies(&s));
+    s.key(crate::session::Key::Char('v'));
+    assert!(!copies(&s));
+    s.share();
+    assert!(!copies(&s));
 }

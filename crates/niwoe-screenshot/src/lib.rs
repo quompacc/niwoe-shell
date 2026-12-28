@@ -16,4 +16,5 @@ pub mod save;
 pub mod session;
 pub mod symbols;
 pub mod tiled;
+pub mod upright;
 pub mod windows;

@@ -86,6 +86,8 @@ pub enum Key {
     /// A letter, lower case.
     Char(char),
     Enter,
+    /// Ctrl+C.
+    Copy,
     Escape,
     Tab {
         back: bool,
@@ -105,6 +107,8 @@ pub enum Action {
     Redraw,
     /// Take the photo or start the video of what is chosen.
     Shoot,
+    /// Only put the photo in the clipboard, without a file.
+    Copy,
     Cancel,
 }
 
@@ -217,6 +221,14 @@ impl Session {
         (!rect.is_empty()).then_some(rect)
     }
 
+    /// Copy what is chosen. A video or a sharing is nothing to copy.
+    pub fn copy(&self) -> Action {
+        match self.chosen_rect() {
+            Some(_) if self.kind == Kind::Photo => Action::Copy,
+            _ => Action::None,
+        }
+    }
+
     pub fn key(&mut self, key: Key) -> Action {
         // The letters are the ones on the buttons, in the current language.
         let is = |cap: &str| matches!(key, Key::Char(c) if cap.chars().eq(c.to_uppercase()));
@@ -226,6 +238,8 @@ impl Session {
                 Some(_) => Action::Shoot,
                 None => Action::None,
             },
+            Key::Copy => self.copy(),
+            Key::Char(_) if is(t!("C##key")) => self.copy(),
             Key::Char(_) if is(t!("A##key")) => self.set_target(Target::Area),
             Key::Char(_) if is(t!("S##key")) => self.set_target(Target::Screen),
             Key::Char(_) if is(t!("W##key")) => self.set_target(Target::Window),

@@ -13,6 +13,8 @@ use niwoe_screenshot::session::{Action, Key, Session, Target};
 
 /// Linux's code of the left mouse button.
 const BTN_LEFT: u32 = 0x110;
+/// And of the right one.
+const BTN_RIGHT: u32 = 0x111;
 
 impl Dispatch<wl_keyboard::WlKeyboard, ()> for App {
     fn event(
@@ -85,6 +87,7 @@ fn key_of(xkb_state: &xkb::State, code: u32) -> Option<Key> {
     };
     match xkb_state.key_get_one_sym(code).raw() {
         keysyms::KEY_Return | keysyms::KEY_KP_Enter | keysyms::KEY_space => Some(Key::Enter),
+        keysyms::KEY_c | keysyms::KEY_C if ctrl => Some(Key::Copy),
         keysyms::KEY_Escape => Some(Key::Escape),
         keysyms::KEY_Tab => Some(Key::Tab { back: shift }),
         keysyms::KEY_ISO_Left_Tab => Some(Key::Tab { back: true }),
@@ -132,7 +135,8 @@ impl App {
                 }
                 self.redraw_active();
             }
-            Action::Shoot => self.shoot(qh),
+            Action::Shoot => self.shoot(true, qh),
+            Action::Copy => self.shoot(false, qh),
             Action::Cancel => self.cancel(),
         }
     }
@@ -158,6 +162,7 @@ impl App {
             Button::Kind(k) => session.set_kind(k),
             Button::Pointer => session.toggle_pointer(),
             Button::Sound => session.toggle_audio(),
+            Button::Copy => session.copy(),
             Button::Shutter => session.key(Key::Enter),
             Button::Cancel => Action::Cancel,
         };
@@ -208,6 +213,27 @@ impl App {
             }
             Target::Screen => self.act(Action::Shoot, false, qh),
         }
+    }
+
+    /// The right button copies what the left one would take, or the area
+    /// as it is.
+    fn press_right(&mut self, screen: usize, x: f64, y: f64, qh: &QueueHandle<App>) {
+        let over_bar = self.bar.as_ref().is_some_and(|bar| bar.contains(x, y));
+        if self.magnifier.is_some() || self.pointer.dragging || screen != self.active || over_bar {
+            return;
+        }
+        let Some(session) = self.session.as_mut() else {
+            return;
+        };
+        if session.target == Target::Window {
+            session.windows.hover(x, y);
+            let under = session.windows.chosen();
+            if !under.is_some_and(|c| c.rect.contains(x, y)) {
+                return;
+            }
+        }
+        let action = session.copy();
+        self.act(action, false, qh);
     }
 
     fn motion(&mut self, screen: usize, x: f64, y: f64) {
@@ -340,6 +366,15 @@ impl Dispatch<wl_pointer::WlPointer, ()> for App {
                 value,
                 ..
             } => state.magnify_scroll(value),
+            wl_pointer::Event::Button {
+                button: BTN_RIGHT,
+                state: WEnum::Value(wl_pointer::ButtonState::Pressed),
+                ..
+            } => {
+                if let Some((i, x, y)) = state.pointer.at {
+                    state.press_right(i, x, y, qh);
+                }
+            }
             wl_pointer::Event::Button {
                 button: BTN_LEFT,
                 state: WEnum::Value(pressed),

@@ -20,6 +20,7 @@ pub enum Button {
     Kind(Kind),
     Pointer,
     Sound,
+    Copy,
     Shutter,
     Cancel,
 }
@@ -40,13 +41,22 @@ pub struct Placed {
     pub rect: Rect,
 }
 
+/// How much of the labels fits on the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Room {
+    Wide,
+    /// The segments and switches show no label.
+    Compact,
+    /// Only what takes the picture shows one, and nothing shows its key.
+    Tight,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bar {
     pub rect: Rect,
     /// Drawn in this order (groups before their buttons).
     pub parts: Vec<Placed>,
-    /// Narrow screen: the segments and switches show no label.
-    pub compact: bool,
+    pub room: Room,
 }
 
 /// Width of a text at `size`.
@@ -57,7 +67,7 @@ pub fn cap_width(label: &str, measure: Measure) -> i32 {
 }
 
 impl Button {
-    /// Label (hidden when compact for segments and switches) and key cap.
+    /// Label (hidden where there is no room, see [`Room`]) and key cap.
     pub fn texts(self, kind: Kind) -> (&'static str, &'static str) {
         match self {
             Button::Target(Target::Area) => (t!("Area"), t!("A##key")),
@@ -66,6 +76,7 @@ impl Button {
             Button::Kind(_) => ("", ""),
             Button::Pointer => (t!("Pointer"), t!("P##key")),
             Button::Sound => (t!("Sound##recording"), t!("O##key")),
+            Button::Copy => (t!("Copy"), t!("C##key")),
             Button::Shutter => match kind {
                 Kind::Photo => (t!("Take photo"), "Enter"),
                 Kind::Video => (t!("Start recording"), "Enter"),
@@ -76,27 +87,37 @@ impl Button {
     }
 
     /// Whether the label shows.
-    pub fn labelled(self, compact: bool) -> bool {
+    pub fn labelled(self, room: Room) -> bool {
         match self {
             Button::Shutter => true,
+            Button::Copy => room != Room::Tight,
             Button::Kind(_) | Button::Cancel => false,
-            _ => !compact,
+            _ => room == Room::Wide,
         }
     }
 
-    fn width(self, kind: Kind, compact: bool, measure: Measure) -> i32 {
+    fn width(self, kind: Kind, room: Room, measure: Measure) -> i32 {
         let (label, cap) = self.texts(kind);
         let sym = T.symbol_size as i32;
-        let label_w = if self.labelled(compact) {
+        let label_w = if self.labelled(room) {
             measure(label, LABEL) + T.item_gap
         } else {
             0
         };
         let cap_w = cap_width(cap, measure);
+        // Without its key a button ends after the gap before it
+        let after = |gap: i32, left: i32, right: i32| match room {
+            Room::Tight => left.max(gap) - gap,
+            _ => cap_w + right,
+        };
         match self {
             Button::Kind(_) => T.segment_height,
-            Button::Target(_) => {
-                T.segment_pad_left + sym + T.item_gap + label_w + cap_w + T.segment_pad_right
+            Button::Target(_) | Button::Copy => {
+                T.segment_pad_left
+                    + sym
+                    + T.item_gap
+                    + label_w
+                    + after(T.item_gap, T.segment_pad_left, T.segment_pad_right)
             }
             Button::Pointer | Button::Sound => {
                 T.segment_pad_left
@@ -105,8 +126,7 @@ impl Button {
                     + label_w
                     + T.switch_width
                     + T.item_gap
-                    + cap_w
-                    + T.segment_pad_right
+                    + after(T.item_gap, T.segment_pad_left, T.segment_pad_right)
             }
             Button::Shutter => {
                 T.shutter_pad_left
@@ -114,10 +134,14 @@ impl Button {
                     + T.shutter_gap
                     + measure(label, LABEL)
                     + T.shutter_gap
-                    + cap_w
-                    + T.shutter_pad_right
+                    + after(T.shutter_gap, T.shutter_pad_left, T.shutter_pad_right)
             }
-            Button::Cancel => T.cancel_pad_left + sym + T.item_gap + cap_w + T.segment_pad_right,
+            Button::Cancel => {
+                T.cancel_pad_left
+                    + sym
+                    + T.item_gap
+                    + after(T.item_gap, T.cancel_pad_left, T.segment_pad_right)
+            }
         }
     }
 
@@ -131,13 +155,25 @@ impl Button {
 
 /// The bar for `session` on a screen `width` × `height`.
 pub fn layout(session: &Session, width: i32, height: i32, measure: Measure) -> Bar {
-    let compact = width < T.compact_below;
+    let room = if width < T.compact_below {
+        Room::Compact
+    } else {
+        Room::Wide
+    };
+    let bar = layout_in(room, session, (width, height), measure);
+    if bar.rect.w <= width - 2 * T.bar_padding {
+        return bar;
+    }
+    layout_in(Room::Tight, session, (width, height), measure)
+}
+
+fn layout_in(room: Room, session: &Session, (width, height): (i32, i32), measure: Measure) -> Bar {
     let kind = session.kind;
     let mut parts: Vec<Placed> = Vec::with_capacity(16);
     let mut x = T.bar_padding;
     let mid = T.bar_height / 2;
     let mut button = |parts: &mut Vec<Placed>, x: &mut i32, b: Button| {
-        let (w, h) = (b.width(kind, compact, measure), b.height());
+        let (w, h) = (b.width(kind, room, measure), b.height());
         parts.push(Placed {
             part: Part::Button(b),
             rect: Rect::new(*x, mid - h / 2, w, h),
@@ -189,13 +225,16 @@ pub fn layout(session: &Session, width: i32, height: i32, measure: Measure) -> B
             &[Button::Kind(Kind::Photo), Button::Kind(Kind::Video)],
             &mut button,
         );
-        x += T.item_gap;
-        let w = cap_width("V", measure);
-        parts.push(Placed {
-            part: Part::Cap("V"),
-            rect: Rect::new(x, mid - K.height / 2, w, K.height),
-        });
-        x += w + T.bar_gap;
+        if room != Room::Tight {
+            x += T.item_gap;
+            let w = cap_width("V", measure);
+            parts.push(Placed {
+                part: Part::Cap("V"),
+                rect: Rect::new(x, mid - K.height / 2, w, K.height),
+            });
+            x += w;
+        }
+        x += T.bar_gap;
     }
     if !share {
         button(&mut parts, &mut x, Button::Pointer);
@@ -206,6 +245,10 @@ pub fn layout(session: &Session, width: i32, height: i32, measure: Measure) -> B
     }
     if !share {
         divider(&mut parts, &mut x);
+    }
+    if kind == Kind::Photo {
+        button(&mut parts, &mut x, Button::Copy);
+        x += T.bar_gap;
     }
     button(&mut parts, &mut x, Button::Shutter);
     x += T.bar_gap;
@@ -226,7 +269,7 @@ pub fn layout(session: &Session, width: i32, height: i32, measure: Measure) -> B
     Bar {
         rect: bar,
         parts,
-        compact,
+        room,
     }
 }
 
@@ -253,6 +296,7 @@ pub fn hints(session: &Session) -> (&'static [&'static str], bool) {
                 mark!("Drag inside: move"),
                 mark!("Arrow keys move"),
                 mark!("Shift + arrow changes the size"),
+                mark!("Right click: only copy"),
             ],
             false,
         ),
@@ -284,11 +328,17 @@ pub fn hints(session: &Session) -> (&'static [&'static str], bool) {
             &[
                 mark!("Click or Enter: this window"),
                 mark!("Tab: next window"),
-                mark!("Only visible windows of this workspace"),
+                mark!("Right click: only copy"),
             ],
             false,
         ),
-        (Target::Screen, Kind::Photo) => (&[mark!("Click or Enter: this screen")], true),
+        (Target::Screen, Kind::Photo) => (
+            &[
+                mark!("Click or Enter: this screen"),
+                mark!("Right click: only copy"),
+            ],
+            true,
+        ),
         (Target::Screen, Kind::Video) => (
             &[
                 mark!("Finish: Print or Stop in the panel"),

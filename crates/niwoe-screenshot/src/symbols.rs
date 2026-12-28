@@ -16,6 +16,8 @@ pub enum Glyph {
     Video,
     Pointer,
     Sound,
+    /// A sheet over another one.
+    Copy,
     Close,
     /// A filled dot: the video shutter and the recording mark.
     Dot,
@@ -130,6 +132,14 @@ fn path(glyph: Glyph) -> Option<Path> {
             pb.cubic_to(17.5, 10.5, 17.5, 13.5, 15.5, 15.);
             pb.move_to(18., 6.5);
             pb.cubic_to(21.5, 9.5, 21.5, 14.5, 18., 17.5);
+        }
+        Glyph::Copy => {
+            rounded(&mut pb, 9., 9., 11., 11., 2.);
+            polyline(
+                &mut pb,
+                &[(5.5, 15.), (4., 15.), (4., 4.), (15., 4.), (15., 5.5)],
+                false,
+            );
         }
         Glyph::Close => {
             polyline(&mut pb, &[(6.5, 6.5), (17.5, 17.5)], false);

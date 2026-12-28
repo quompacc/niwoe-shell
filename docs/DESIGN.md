@@ -385,10 +385,14 @@ Abgenommen am 20.12.2026 (Entwurf „NIWOE Bildschirmfoto“), eigener Prozess
   Schleier.
 - Glas-Pille 64 px hoch, 32 px über dem unteren Rand, mittig: Segmente
   Bereich/Bildschirm/Fenster, Foto/Video, Schalter Zeiger (und Ton bei
-  Video), Auslöser im Akzent (bei Video Fehlerrot), Abbrechen. Jede Wahl
-  mit ihrer Taste als Tastenkappe (B, S, F, V, Z, T, Enter, Esc). Darüber
-  eine Pille mit der Tastenhilfe. Unter 1600 px Breite fallen die
-  Beschriftungen weg.
+  Video), Kopieren (nur Foto), Auslöser im Akzent (bei Video Fehlerrot),
+  Abbrechen. Jede Wahl mit ihrer Taste als Tastenkappe (B, S, F, V, Z, T, K,
+  Enter, Esc). Darüber eine Pille mit der Tastenhilfe. Unter 1600 px Breite
+  fallen die Beschriftungen der Segmente und Schalter weg; passt die Leiste
+  auch dann nicht, alle außer der des Auslösers und dazu die Tastenkappen.
+- Kopieren (Knopf, K, Strg+C oder Rechtsklick ins Bild): nur in die
+  Zwischenablage, keine Datei. Beim Fenster nimmt der Rechtsklick das unter
+  dem Zeiger. Der Auslöser speichert und kopiert wie bisher.
 - Auswahl mit 2-px-Akzentrahmen und acht Griffen (14 px, weiß mit
   Akzentring), daneben Größe und Lage. Fensterrahmen 4 px um das Fenster,
   Radius 12, mit Name und Größe. Video kennt nur Bereich und Bildschirm.
@@ -403,7 +407,8 @@ Abgenommen am 20.12.2026 (Entwurf „NIWOE Bildschirmfoto“), eigener Prozess
   30 über den Prozessor. Startet der Encoder nicht, beginnt die Aufnahme
   von selbst neu auf dem Prozessor.
 - Danach ein Toast mit Bild, „In die Zwischenablage kopiert“, Pfad und
-  den Knöpfen „Öffnen“ und „Ordner zeigen“ (Video ohne Bild).
+  den Knöpfen „Öffnen“ und „Ordner zeigen“ (Video ohne Bild). Nach dem
+  Kopieren nur „In die Zwischenablage kopiert“ und die Größe.
 - Alle Werte in `niwoe_tokens::Screenshot`.
 
 ## Sperrbildschirm

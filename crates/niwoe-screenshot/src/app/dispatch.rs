@@ -4,6 +4,7 @@
 use std::io::Write;
 use std::sync::Arc;
 
+use niwoe_screenshot::upright::Turn;
 use wayland_client::protocol::{
     wl_buffer, wl_callback, wl_compositor, wl_output, wl_registry, wl_seat, wl_shm, wl_shm_pool,
     wl_surface,
@@ -128,10 +129,15 @@ impl Dispatch<wl_output::WlOutput, u32> for App {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        if let wl_output::Event::Name { name: connector } = event {
-            if let Some(screen) = state.screens.iter_mut().find(|s| s.name == *name) {
-                screen.connector = connector;
+        let Some(screen) = state.screens.iter_mut().find(|s| s.name == *name) else {
+            return;
+        };
+        match event {
+            wl_output::Event::Name { name } => screen.connector = name,
+            wl_output::Event::Geometry { transform, .. } => {
+                screen.turn = Turn::from_output(transform.into());
             }
+            _ => {}
         }
     }
 }

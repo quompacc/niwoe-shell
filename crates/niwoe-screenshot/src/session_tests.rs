@@ -142,3 +142,15 @@ fn to_share_there_are_only_screens_and_windows() {
     assert_eq!(s.toggle_pointer(), Action::None);
     assert_eq!(s.key(Key::Enter), Action::Shoot);
 }
+
+#[test]
+fn a_photo_can_be_copied_without_a_file() {
+    let mut s = Session::new(Target::Area, 800, 600, Windows::default());
+    s.video_available = true;
+    assert_eq!(s.key(Key::Copy), Action::Copy);
+    s.set_kind(Kind::Video);
+    assert_eq!(s.key(Key::Copy), Action::None);
+    s.set_kind(Kind::Photo);
+    s.share();
+    assert_eq!(s.copy(), Action::None);
+}

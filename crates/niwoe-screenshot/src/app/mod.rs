@@ -30,6 +30,7 @@ use niwoe_screenshot::magnifier::Magnifier;
 use niwoe_screenshot::paint::Ink;
 use niwoe_screenshot::picture::Scratch;
 use niwoe_screenshot::session::{Session, Target};
+use niwoe_screenshot::upright::Turn;
 
 mod capture;
 mod dispatch;
@@ -64,6 +65,7 @@ pub struct Screen {
     pub logical: Rect,
     /// Physical per logical pixels.
     pub scale: f64,
+    pub turn: Turn,
     pub shots: [Option<Shot>; 2],
     pub frozen: Option<Frozen>,
     pub cover: u8,
@@ -86,6 +88,7 @@ impl Screen {
             connector: String::new(),
             logical: Rect::default(),
             scale: 1.0,
+            turn: Turn::default(),
             shots: [None, None],
             frozen: None,
             cover: 0,

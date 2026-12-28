@@ -32,7 +32,9 @@ fn shared_name(names: &[String], id: u64) -> Option<&String> {
 }
 
 impl App {
-    pub fn shoot(&mut self, qh: &QueueHandle<App>) {
+    /// Take what is chosen. A photo goes to the clipboard, and with `keep`
+    /// into a file too.
+    pub fn shoot(&mut self, keep: bool, qh: &QueueHandle<App>) {
         let Some(session) = self.session.as_ref() else {
             return;
         };
@@ -94,6 +96,18 @@ impl App {
                 return;
             }
         };
+        if !keep {
+            self.outcome = Some(if self.offer(png, qh) {
+                Outcome::Copied {
+                    what,
+                    width: rect.w,
+                    height: rect.h,
+                }
+            } else {
+                Outcome::Failed(t!("The clipboard is not available").into())
+            });
+            return;
+        }
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
             .unwrap_or_default();

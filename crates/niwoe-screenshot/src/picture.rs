@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 use niwoe_tokens::{Elevation, Screenshot};
 use tiny_skia::Pixmap;
 
-use crate::bar::{self, Bar, Button, Part, CAPTION, LABEL};
+use crate::bar::{self, Bar, Button, Part, Room, CAPTION, LABEL};
 use crate::frozen::{copy_rect, Frozen};
 use crate::geometry::{Handle, Rect};
 use crate::paint::{Canvas, Ink};
@@ -260,7 +260,8 @@ fn button(c: &mut Canvas, scene: &Scene, bar: &Bar, b: Button, r: Rect) {
     } else if scene.hover == Some(b) && !matches!(b, Button::Shutter) {
         c.fill(r, radius, ink.fill);
     }
-    let labelled = b.labelled(bar.compact);
+    let labelled = b.labelled(bar.room);
+    let capped = bar.room != Room::Tight;
     match b {
         Button::Kind(k) => {
             let glyph = if k == Kind::Photo {
@@ -289,7 +290,21 @@ fn button(c: &mut Canvas, scene: &Scene, bar: &Bar, b: Button, r: Rect) {
                 c.text(label, x, r, LABEL, ink.text);
                 x += c.measure(label, LABEL) + T.item_gap as f32;
             }
-            c.cap(cap, x, r, None, ink);
+            if capped {
+                c.cap(cap, x, r, None, ink);
+            }
+        }
+        Button::Copy => {
+            let mut x = (r.x + T.segment_pad_left) as f32;
+            c.glyph(Glyph::Copy, x, r, size, ink.text);
+            x += size + T.item_gap as f32;
+            if labelled {
+                c.text(label, x, r, LABEL, ink.text);
+                x += c.measure(label, LABEL) + T.item_gap as f32;
+            }
+            if capped {
+                c.cap(cap, x, r, None, ink);
+            }
         }
         Button::Pointer | Button::Sound => {
             let (glyph, on) = if b == Button::Pointer {
@@ -306,7 +321,9 @@ fn button(c: &mut Canvas, scene: &Scene, bar: &Bar, b: Button, r: Rect) {
             }
             c.switch(on, x, r, ink);
             x += (T.switch_width + T.item_gap) as f32;
-            c.cap(cap, x, r, None, ink);
+            if capped {
+                c.cap(cap, x, r, None, ink);
+            }
         }
         Button::Shutter => {
             let (bg, fg, glyph) = match kind {
@@ -320,13 +337,17 @@ fn button(c: &mut Canvas, scene: &Scene, bar: &Bar, b: Button, r: Rect) {
             x += size + T.shutter_gap as f32;
             c.text(label, x, r, LABEL, fg);
             x += c.measure(label, LABEL) + T.shutter_gap as f32;
-            c.cap(cap, x, r, Some(fg), ink);
+            if capped {
+                c.cap(cap, x, r, Some(fg), ink);
+            }
         }
         Button::Cancel => {
             let mut x = (r.x + T.cancel_pad_left) as f32;
             c.glyph(Glyph::Close, x, r, size, ink.dim);
             x += size + T.item_gap as f32;
-            c.cap(cap, x, r, None, ink);
+            if capped {
+                c.cap(cap, x, r, None, ink);
+            }
         }
     }
 }

@@ -12,6 +12,7 @@ use wayland_protocols_wlr::screencopy::v1::client::zwlr_screencopy_frame_v1::{
 use super::{App, Shot};
 use niwoe_screenshot::frozen::Frozen;
 use niwoe_screenshot::geometry::Rect;
+use niwoe_screenshot::upright::Turn;
 
 /// Frame user data: the screen's registry name and whether the pointer
 /// is drawn in.
@@ -58,12 +59,12 @@ impl App {
         let light = self.light;
         for screen in &mut self.screens {
             let [plain, pointer] = std::mem::take(&mut screen.shots);
-            let Some((w, h, plain)) = plain.and_then(take_pixels) else {
+            let Some((w, h, plain)) = plain.and_then(|shot| take_pixels(shot, screen.turn)) else {
                 tracing::warn!(output = %screen.connector, "no copy of the screen");
                 continue;
             };
             let pointer = pointer
-                .and_then(take_pixels)
+                .and_then(|shot| take_pixels(shot, screen.turn))
                 .filter(|(pw, ph, _)| (*pw, *ph) == (w, h))
                 .map(|(_, _, px)| px);
             screen.frozen = if self.magnifier.is_some() {
@@ -85,8 +86,9 @@ impl App {
     }
 }
 
-/// The copy's pixels as BGRA rows, upright, with the stride removed.
-fn take_pixels(mut shot: Shot) -> Option<(u32, u32, Vec<u8>)> {
+/// The copy's pixels as BGRA rows, as the user sees them, with the stride
+/// removed.
+fn take_pixels(mut shot: Shot, turn: Turn) -> Option<(u32, u32, Vec<u8>)> {
     if shot.done != Some(true) {
         return None;
     }
@@ -104,7 +106,7 @@ fn take_pixels(mut shot: Shot) -> Option<(u32, u32, Vec<u8>)> {
         buffer.destroy();
     }
     shot.frame.destroy();
-    Some((w, h, out))
+    Some(turn.upright((w, h), out))
 }
 
 /// Formats the copy can come in: 32 bits, blue first in memory.

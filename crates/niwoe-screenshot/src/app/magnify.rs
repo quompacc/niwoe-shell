@@ -19,7 +19,7 @@ impl App {
             Key::Char('+' | '=') => magnifier.resize(true),
             Key::Char('-') => magnifier.resize(false),
             Key::Arrow { dx, dy, .. } => magnifier.step(focused, dx, dy),
-            Key::Char(_) | Key::Tab { .. } => return,
+            Key::Char(_) | Key::Copy | Key::Tab { .. } => return,
         }
         self.redraw_magnified();
     }

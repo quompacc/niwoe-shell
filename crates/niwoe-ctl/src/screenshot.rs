@@ -81,6 +81,12 @@ pub enum Outcome {
         clipboard: bool,
         path: PathBuf,
     },
+    /// A photo is in the clipboard and nowhere else.
+    Copied {
+        what: Start,
+        width: i32,
+        height: i32,
+    },
     /// Record this: the shell starts the recorder.
     Video {
         what: Start,
@@ -112,6 +118,11 @@ impl Outcome {
                 u8::from(*clipboard),
                 path.display()
             ),
+            Outcome::Copied {
+                what,
+                width,
+                height,
+            } => format!("copied {} {width} {height}", what.word()),
             Outcome::Video {
                 what,
                 output,
@@ -138,6 +149,14 @@ impl Outcome {
         match head {
             "cancel" => Some(Outcome::Cancelled),
             "error" => Some(Outcome::Failed(rest.to_string())),
+            "copied" => {
+                let mut it = rest.split(' ');
+                Some(Outcome::Copied {
+                    what: Start::parse(it.next()?)?,
+                    width: it.next()?.parse().ok()?,
+                    height: it.next()?.parse().ok()?,
+                })
+            }
             "photo" => {
                 let mut it = rest.splitn(5, ' ');
                 let what = Start::parse(it.next()?)?;
