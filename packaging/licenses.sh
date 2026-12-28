@@ -11,6 +11,8 @@ set -eu
 out=$1
 shift
 registry=$(echo "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/)
+# Crates from a git repository: "name vX (https://…/name.git?rev=…#commit)"
+checkouts=${CARGO_HOME:-$HOME/.cargo}/git/checkouts
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -30,8 +32,17 @@ mkdir "$tmp/texts"
     echo
     while IFS='|' read -r crate licence; do
         name=${crate% v*}
-        version=${crate##* v}
+        version=${crate#* v}
         dir=
+        case $version in
+        *' ('*)
+            commit=${version##*#}
+            version=${version%% *}
+            commit=$(echo "$commit" | cut -c1-7)
+            for d in "$checkouts/$name"-*/"$commit"*; do [ -d "$d" ] && dir=$d; done
+            crate="$name v$version ($commit)"
+            ;;
+        esac
         for d in $registry; do [ -d "$d$name-$version" ] && dir=$d$name-$version; done
         [ -n "$dir" ] || { echo "licenses.sh: $name-$version not in $registry" >&2; exit 1; }
         refs=
@@ -46,7 +57,7 @@ mkdir "$tmp/texts"
     echo
     echo "Font Adwaita Sans: SIL Open Font License 1.1 [font]"
 } >"$tmp/out"
-cp crates/niwoe-tokens/assets/fonts/LICENSE "$tmp/texts/font"
+cp "$(dirname "$0")/../crates/niwoe-tokens/assets/fonts/LICENSE" "$tmp/texts/font"
 for text in "$tmp"/texts/*; do
     printf '\n======== [%s] ========\n\n' "${text##*/}"
     cat "$text"

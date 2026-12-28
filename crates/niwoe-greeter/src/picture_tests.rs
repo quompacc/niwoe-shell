@@ -43,6 +43,7 @@ fn content<'a>(card: Card<'a>, can_switch: bool) -> Content<'a> {
         card,
         can_switch,
         layout: "Deutsch",
+        session: None,
         armed: None,
         hover: None,
     }
@@ -140,7 +141,7 @@ fn the_move_starts_at_the_boot_picture_and_ends_at_the_login() {
 
 #[test]
 fn targets_sit_where_they_are_drawn() {
-    let targets = targets(1366, 768, true, None);
+    let targets = targets(1366, 768, true, None, "Deutsch", Some("NIWOE"));
     let layout = Layout::new(1366, 768);
     let (bx, by, b) = layout.button();
     assert_eq!(
@@ -149,8 +150,8 @@ fn targets_sit_where_they_are_drawn() {
     );
     let (_, _, _, _) = layout.card;
     assert_eq!(target_at(&targets, 5.0, 5.0), None);
-    let power = targets[2].unwrap().1;
-    let reboot = targets[3].unwrap().1;
+    let power = targets[3].unwrap().1;
+    let reboot = targets[4].unwrap().1;
     // "Neustart" left of "Ausschalten", both on the bottom edge.
     assert!(reboot.0 + reboot.2 < power.0);
     assert!(power.1 + power.3 < 768.0 && power.0 + power.2 < 1366.0);
@@ -158,12 +159,21 @@ fn targets_sit_where_they_are_drawn() {
         target_at(&targets, (power.0 + 4.0) as f64, (power.1 + 4.0) as f64),
         Some(Target::Power(Power::PowerOff))
     );
+    // The session beside the keyboard layout in the other corner.
+    let session = targets[2].unwrap().1;
+    assert!(session.0 > LockScreen::DEFAULT.footer_margin as f32 + 40.0);
+    assert!(session.0 + session.2 < reboot.0);
+    assert_eq!(
+        target_at(&targets, (session.0 + 4.0) as f64, (session.1 + 4.0) as f64),
+        Some(Target::Session)
+    );
+    assert!(targets_without_switch()[2].is_none());
     // One user: no switch button.
     assert!(targets_without_switch()[1].is_none());
 }
 
-fn targets_without_switch() -> [Option<(Target, Area)>; 4] {
-    targets(1280, 720, false, None)
+fn targets_without_switch() -> Targets {
+    targets(1280, 720, false, None, "Deutsch", None)
 }
 
 #[test]

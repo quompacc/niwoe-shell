@@ -58,6 +58,10 @@ von `grub`, `runit-void` und `plymouth` (xbps behält Änderungen daran).
 
 ## Sitzung starten: `niwoe-session`
 
+Ohne Argument startet es niri, mit `niwoe` den eigenen Kompositor (Paket `niwoe-compositor`). Ist das Paket da, zeigt
+der Login unten neben der Tastatur, was startet; Klick oder `←`/`→` wechselt. Voreingestellt ist niri, die Wahl jedes
+Benutzers steht in `/var/cache/niwoe-greeter/session-<name>`. Protokolle: `niri.log` und `compositor.log`.
+
 `system/session/niwoe-session`, in der VM als `/usr/local/bin/niwoe-session`.
 Kopiert `/etc/niwoe/niri/config.kdl` nach `~/.config/niri/config.kdl`, aber
 nur, wenn dort weder Datei noch Link liegt, und startet

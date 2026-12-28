@@ -6,6 +6,11 @@
 #                                 with uncommitted changes of tracked files
 #                                 (for trying things out, never to publish)
 #
+#   NIWOE_COMPOSITOR=../niwoe-compositor packaging/build.sh
+#                                 with the package niwoe-compositor from the
+#                                 commit of that repository, which has to lie
+#                                 beside this one; without it there is none
+#
 # Output (outside git, under target/): target/xbps/repo/ with the .xbps
 # files and the unsigned repository index; sign it with packaging/sign.sh.
 #
@@ -68,28 +73,47 @@ NIWOE_USBMUXD_CACHE=${NIWOE_USBMUXD_CACHE:-$root/target/usbmuxd-cache} \
 # Keep compiled crates between runs (same toolchain, same container image).
 ln -s /cache/target "$out/src/target"
 
+# The compositor's source. It names this repository's crates by a path beside
+# its own folder, which the container has as well.
+compositor=
+if [ -n "${NIWOE_COMPOSITOR:-}" ]; then
+    [ -z "$(git -C "$NIWOE_COMPOSITOR" status --porcelain --untracked-files=no)" ] ||
+        die "uncommitted changes in $NIWOE_COMPOSITOR"
+    rm -rf "$out/compositor"
+    mkdir -p "$out/compositor" "$out/cache/target-compositor"
+    git -C "$NIWOE_COMPOSITOR" archive --format=tar HEAD | tar -x -C "$out/compositor"
+    find "$out/compositor" -type f -exec touch {} +
+    ln -s /cache/target-compositor "$out/compositor/target"
+    compositor="-v $out/compositor:/niwoe-compositor:ro
+        -v $out/cache/target-compositor:/cache/target-compositor"
+fi
+
 # Build dependencies: the templates' hostmakedepends and makedepends, plus
 # Void's Rust with cargo-auditable (as xbps-src builds cargo packages).
 deps=$(
     for t in packaging/srcpkgs/*/template; do
         [ -L "$(dirname "$t")" ] && continue
+        [ -z "$compositor" ] && [ "$(dirname "$t")" = packaging/srcpkgs/niwoe-compositor ] && continue
         # bash: templates name functions like niwoe-greeter_package.
         bash -c '. "$1"; echo $hostmakedepends $makedepends' bash "$t"
     done | tr ' ' '\n' | sort -u | tr '\n' ' '
 )
 
+# shellcheck disable=SC2086 # several words, or none
 "$engine" run --rm --security-opt label=disable \
     -v "$out/src":/src:ro \
     -v "$out/repo":/repo \
     -v "$out/cache/xbps":/var/cache/xbps \
     -v "$out/cache/cargo":/cargo \
     -v "$out/cache/target":/cache/target \
+    $compositor \
     -e CARGO_HOME=/cargo \
     "$image" sh -c "
         set -e
         xbps-install -Syu xbps >/dev/null
         xbps-install -yu >/dev/null
         xbps-install -y bash binutils rust cargo cargo-auditable $deps >/dev/null
+        ln -s /src "/$(basename "$root")"
         exec bash /src/packaging/build-in-void.sh /src /repo $rev
     "
 

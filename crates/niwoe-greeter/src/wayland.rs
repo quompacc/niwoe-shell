@@ -144,6 +144,8 @@ pub struct AppState {
     pub layout: String,
     pub view: View,
     pub flow: Flow,
+    /// The command that starts the session, without the choice.
+    pub start: Vec<String>,
     pub backend: Backend,
     /// When greetd must have answered the request that is out.
     pub deadline: Option<Instant>,

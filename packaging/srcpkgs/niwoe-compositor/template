@@ -1,0 +1,37 @@
+# Template file for 'niwoe-compositor'
+#
+# NIWOE's own compositor, beside niri: the login offers both once this
+# package is there. Its source is a repository of its own, which uses the
+# crates of this one. packaging/build.sh builds the package only when
+# NIWOE_COMPOSITOR names that repository, so nothing is published by accident.
+pkgname=niwoe-compositor
+version=0.28.0
+revision=1
+build_style=cargo
+# Where build.sh puts its source; build-in-void.sh builds there.
+own_source=/niwoe-compositor
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel
+ libinput-devel libseat-devel eudev-libudev-devel libgbm-devel"
+depends="niwoe-shell-${version}_${revision} libglvnd xwayland-satellite
+ xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr"
+short_desc="NIWOE compositor: windows, screens and input of the desktop"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+conf_files="
+ /etc/xdg-desktop-portal/niwoe-portals.conf
+ /etc/xdg/xdg-desktop-portal-wlr/NIWOE"
+[ -d "$own_source" ] || broken="its source is not given (NIWOE_COMPOSITOR)"
+
+do_install() {
+	vbin target/${RUST_TARGET}/release/niwoe-compositor
+	vinstall system/start.sh 755 usr/libexec niwoe-compositor-start
+	vinstall system/niwoe-portals.conf 644 etc/xdg-desktop-portal
+	vinstall system/xdg-desktop-portal-wlr.conf 644 etc/xdg/xdg-desktop-portal-wlr NIWOE
+	local _licenses
+	_licenses=$(mktemp)
+	sh /src/packaging/licenses.sh "$_licenses" niwoe-compositor
+	vlicense "$_licenses" THIRD-PARTY.txt
+	vlicense LICENSE
+}

@@ -132,3 +132,24 @@ fn the_line_speaks_in_order() {
     v.status = Status::Preview;
     assert_eq!(v.line(Phase::Idle, None).1, Tone::Warning);
 }
+
+#[test]
+fn the_session_is_chosen_with_mouse_and_keyboard() {
+    let mut v = view(&["eduard", "gast"]);
+    // Nothing to choose: neither does anything.
+    assert_eq!(v.key(Key::Sideways, Phase::Idle), Command::None);
+    assert_eq!(v.click(Some(Target::Session), Phase::Idle), Command::None);
+    v.offer(vec![Session::Niri, Session::Own]);
+    v.key(Key::Char('x'), Phase::Idle);
+    assert_eq!(v.click(Some(Target::Session), Phase::Idle), Command::Redraw);
+    assert_eq!(v.session(), Some(Session::Own));
+    assert_eq!(v.key(Key::Sideways, Phase::Idle), Command::Redraw);
+    assert_eq!(v.session(), Some(Session::Niri));
+    // What is typed stays, and nothing changes while greetd works.
+    assert_eq!(&*v.field, "x");
+    let busy = Phase::Waiting(Pending::Create);
+    assert_eq!(v.click(Some(Target::Session), busy), Command::None);
+    // The other user's own choice comes with that user.
+    v.key(Key::Down, Phase::Idle);
+    assert_eq!(v.session(), Some(Session::Own));
+}

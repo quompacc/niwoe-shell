@@ -210,7 +210,7 @@ build_template() (
 		msg "$pkgname skipped (broken: $broken)"
 		return 0
 	fi
-	wrksrc=$src
+	wrksrc=${own_source:-$src}
 	DESTDIR=$work/destdir/$pkgname-$version
 	rm -rf "$DESTDIR"
 	mkdir -p "$DESTDIR"

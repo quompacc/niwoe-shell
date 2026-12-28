@@ -102,6 +102,11 @@ impl Flow {
         }
     }
 
+    /// Start this instead, from the next login on.
+    pub fn choose(&mut self, cmd: Vec<String>) {
+        self.cmd = cmd;
+    }
+
     pub fn phase(&self) -> Phase {
         self.phase
     }

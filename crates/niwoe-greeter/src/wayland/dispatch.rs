@@ -159,6 +159,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for AppState {
                     keysyms::KEY_Escape => Key::Escape,
                     keysyms::KEY_Up => Key::Up,
                     keysyms::KEY_Down => Key::Down,
+                    keysyms::KEY_Left | keysyms::KEY_Right => Key::Sideways,
                     _ => {
                         // One key may type more than one character
                         // (compose); each goes in on its own.

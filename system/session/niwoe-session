@@ -1,6 +1,10 @@
 #!/bin/sh
 # niwoe-session: start the NIWOE session for greetd (runit, no systemd).
 #
+#   niwoe-session          with niri
+#   niwoe-session niwoe    with NIWOE's own compositor (package
+#                          niwoe-compositor); the login asks which
+#
 # Installed as /usr/bin/niwoe-session. Gives the user NIWOE's templates on
 # the first start: /etc/niwoe/niri/config.kdl becomes
 # ~/.config/niri/config.kdl and /etc/niwoe/kitty/kitty.conf becomes
@@ -8,8 +12,9 @@
 # A copy of niri's that is still exactly one NIWOE once shipped follows the
 # template, so new shortcuts arrive; a file the user changed is never
 # touched.
-# niri gets its own session bus (dbus-run-session); its log goes to
-# $XDG_STATE_HOME/niwoe/niri.log (default ~/.local/state/niwoe/niri.log).
+# The compositor gets its own session bus (dbus-run-session); its log goes to
+# niri.log or compositor.log in $XDG_STATE_HOME/niwoe (default
+# ~/.local/state/niwoe).
 
 config_home=${XDG_CONFIG_HOME:-$HOME/.config}
 state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/niwoe
@@ -61,6 +66,18 @@ export XDG_DATA_DIRS
 mkdir -p "$state_dir"
 # The logs name programs, files and windows: for this user only.
 chmod 700 "$state_dir"
+
+start='niri --session'
+log=niri.log
+if [ "$1" = niwoe ] && [ -x /usr/bin/niwoe-compositor ]; then
+    start='niwoe-compositor --session /usr/libexec/niwoe-compositor-start'
+    log=compositor.log
+    # niri sets the first two itself.
+    export XDG_CURRENT_DESKTOP=NIWOE XDG_SESSION_TYPE=wayland
+    # A program that shares the screen is not asked twice while it runs.
+    export XDPW_PERSIST_MODE=transient
+fi
+
 # The login opened the keyring (pam_gnome_keyring), but its daemon gives up
 # after two minutes unless the session claims it. Then the password would be
 # asked for again, and a network share not come back by itself. In the
@@ -69,4 +86,4 @@ exec dbus-run-session sh -c '
 if command -v gnome-keyring-daemon >/dev/null; then
     (gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 &)
 fi
-exec niri --session' >"$state_dir/niri.log" 2>&1
+exec '"$start" >"$state_dir/$log" 2>&1

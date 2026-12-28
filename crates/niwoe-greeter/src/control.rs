@@ -9,6 +9,7 @@ use niwoe_sys::password;
 use crate::flow::{Failure, Outcome, Phase};
 use crate::greetd::{Client, IpcError};
 use crate::picture;
+use crate::sessions::{self, Session};
 use crate::view::{Command, Key, Status, Target};
 use crate::wayland::{AppState, Backend, Exit};
 
@@ -42,6 +43,8 @@ pub fn pointer_moved(state: &mut AppState, at: Option<(f64, f64)>) {
                 first.height,
                 state.view.can_switch(),
                 state.view.armed,
+                &state.layout,
+                state.view.session().map(Session::label),
             );
             picture::target_at(&targets, x, y)
         }
@@ -55,7 +58,10 @@ pub fn pointer_moved(state: &mut AppState, at: Option<(f64, f64)>) {
 
 /// Whether the pointer over `target` changes its look.
 fn shows_hover(target: Option<Target>) -> bool {
-    matches!(target, Some(Target::SwitchUser | Target::Power(_)))
+    matches!(
+        target,
+        Some(Target::SwitchUser | Target::Session | Target::Power(_))
+    )
 }
 
 fn run(state: &mut AppState, command: Command) {
@@ -93,6 +99,9 @@ fn run(state: &mut AppState, command: Command) {
 
 fn submit(state: &mut AppState) {
     let user = state.view.user().to_string();
+    if let Some(session) = state.view.session() {
+        state.flow.choose(session.command(&state.start));
+    }
     let client = match &mut state.backend {
         Backend::Preview => {
             // Never a real login: the field empties, the line says why.
@@ -162,6 +171,12 @@ fn on_outcome(state: &mut AppState, outcome: Outcome) {
             tracing::info!(user = state.view.user(), "session accepted by greetd");
             if let Err(error) = state.memory.remember(state.view.user()) {
                 tracing::warn!(%error, "last user not remembered");
+            }
+            if let Some(session) = state.view.session() {
+                let user = state.view.user();
+                if let Err(error) = sessions::remember(&state.memory, user, session) {
+                    tracing::warn!(%error, "session not remembered");
+                }
             }
             state.exit = Some(Exit::Session);
         }

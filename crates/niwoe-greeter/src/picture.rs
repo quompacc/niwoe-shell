@@ -67,6 +67,8 @@ pub struct Content<'a> {
     pub can_switch: bool,
     /// The keyboard layout's name, empty while unknown.
     pub layout: &'a str,
+    /// The session that starts, where there is a choice.
+    pub session: Option<&'a str>,
     pub armed: Option<Power>,
     pub hover: Option<Target>,
 }
@@ -94,15 +96,11 @@ pub fn paint_content(out: &mut PixmapMut, style: &Style, content: &Content, cove
             content.hover == Some(Target::SwitchUser),
         );
     }
-    if !content.layout.is_empty() {
-        let parts = [(Symbol::Keyboard, content.layout)];
-        let pill = FooterPill {
-            side: Side::Left,
-            inset: 0.0,
-            parts: &parts,
-            state: PillState::Rest,
-        };
-        niwoe_scene::paint_footer_pill(out, style, &pill, cover);
+    let layout = [(Symbol::Keyboard, content.layout)];
+    let session = [(Symbol::Monitor, content.session.unwrap_or_default())];
+    let pills = left_pills(&layout, &session, content.hover);
+    for pill in pills.iter().filter(|pill| !pill.parts[0].1.is_empty()) {
+        niwoe_scene::paint_footer_pill(out, style, pill, cover);
     }
     let parts = power_parts(content.armed);
     for pill in power_pills(&parts, content.armed, content.hover) {
@@ -210,6 +208,32 @@ fn paint_switch(out: &mut PixmapMut, style: &Style, layout: &Layout, hover: bool
     );
 }
 
+type Part<'a> = [(Symbol, &'a str); 1];
+
+/// The keyboard layout in the corner, the session beside it.
+fn left_pills<'a>(
+    layout: &'a Part<'a>,
+    session: &'a Part<'a>,
+    hover: Option<Target>,
+) -> [FooterPill<'a>; 2] {
+    let pill = |parts, inset, state| FooterPill {
+        side: Side::Left,
+        inset,
+        parts,
+        state,
+    };
+    let state = match hover {
+        Some(Target::Session) => PillState::Hover,
+        _ => PillState::Rest,
+    };
+    let first = pill(layout, 0.0, PillState::Rest);
+    let inset = match layout[0].1 {
+        "" => 0.0,
+        _ => first.width() + Login::DEFAULT.footer_gap as f32,
+    };
+    [first, pill(session, inset, state)]
+}
+
 type PowerParts = [[(Symbol, &'static str); 1]; 2];
 
 /// t!("Shut down") in the corner, t!("Restart##login") beside it.
@@ -262,28 +286,36 @@ fn power_pills<'a>(
 /// A clickable area: left, top, width, height.
 pub type Area = (f32, f32, f32, f32);
 
+pub type Targets = [Option<(Target, Area)>; 5];
+
 /// What takes a click on a `width`×`height` screen with the card.
 pub fn targets(
     width: u32,
     height: u32,
     can_switch: bool,
     armed: Option<Power>,
-) -> [Option<(Target, Area)>; 4] {
+    keyboard: &str,
+    session: Option<&str>,
+) -> Targets {
     let layout = Layout::new(width, height);
     let (bx, by, b) = layout.button();
     let (sx, sy, s) = switch_rect(&layout);
     let parts = power_parts(armed);
     let [off, reboot] = power_pills(&parts, armed, None);
+    let keyboard = [(Symbol::Keyboard, keyboard)];
+    let choice = [(Symbol::Monitor, session.unwrap_or_default())];
+    let [_, choice] = left_pills(&keyboard, &choice, None);
     [
         Some((Target::Submit, (bx, by, b, b))),
         can_switch.then_some((Target::SwitchUser, (sx, sy, s, s))),
+        session.map(|_| (Target::Session, choice.rect(width, height))),
         Some((Target::Power(Power::PowerOff), off.rect(width, height))),
         Some((Target::Power(Power::Reboot), reboot.rect(width, height))),
     ]
 }
 
 /// The target at `(x, y)`, if any.
-pub fn target_at(targets: &[Option<(Target, Area)>; 4], x: f64, y: f64) -> Option<Target> {
+pub fn target_at(targets: &Targets, x: f64, y: f64) -> Option<Target> {
     let (x, y) = (x as f32, y as f32);
     targets
         .iter()

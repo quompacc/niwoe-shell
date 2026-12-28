@@ -14,6 +14,7 @@ mod niri_look;
 mod picture;
 mod power;
 mod runtime;
+mod sessions;
 mod transition;
 mod users;
 mod view;

@@ -10,6 +10,7 @@ use wayland_client::{Connection, QueueHandle};
 use super::{AppState, Exit, Screen};
 use crate::look::{Ready, Size};
 use crate::picture::{self, Content, Marks};
+use crate::sessions::Session;
 use crate::transition::Moment;
 use niwoe_scene::Card;
 
@@ -132,6 +133,7 @@ fn render(state: &mut AppState, index: usize, conn: &Connection, qh: &QueueHandl
         },
         can_switch: state.view.can_switch(),
         layout: &state.layout,
+        session: state.view.session().map(Session::label),
         armed: state.view.armed,
         hover: state.view.hover,
     };

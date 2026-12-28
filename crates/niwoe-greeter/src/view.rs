@@ -9,6 +9,7 @@ use niwoe_sys::password;
 use zeroize::Zeroizing;
 
 use crate::flow::{Echo, Failure, Pending, Phase};
+use crate::sessions::Session;
 
 /// A key the login acts on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,6 +20,8 @@ pub enum Key {
     /// Arrow up and down: the previous or next user.
     Up,
     Down,
+    /// Arrow left or right: the other session.
+    Sideways,
     Char(char),
 }
 
@@ -27,6 +30,7 @@ pub enum Key {
 pub enum Target {
     Submit,
     SwitchUser,
+    Session,
     Power(Power),
 }
 
@@ -67,6 +71,8 @@ pub struct View {
     /// The names on the card, in the same order.
     shown: Vec<String>,
     pub user: usize,
+    /// What each user chose to start; empty when there is nothing to choose.
+    sessions: Vec<Session>,
     pub field: Zeroizing<String>,
     pub status: Status,
     pub caps_lock: bool,
@@ -85,6 +91,7 @@ impl View {
             users,
             shown,
             user,
+            sessions: Vec::new(),
             field: password::new(),
             status: Status::Ready,
             caps_lock: false,
@@ -107,6 +114,26 @@ impl View {
 
     pub fn can_switch(&self) -> bool {
         self.users.len() > 1
+    }
+
+    /// Offer the choice between the sessions, with each user's last one.
+    pub fn offer(&mut self, sessions: Vec<Session>) {
+        self.sessions = sessions;
+    }
+
+    /// What the user on the card starts, if there is a choice.
+    pub fn session(&self) -> Option<Session> {
+        self.sessions.get(self.user).copied()
+    }
+
+    fn other_session(&mut self) -> Command {
+        match self.sessions.get_mut(self.user) {
+            Some(session) => {
+                *session = session.other();
+                Command::Redraw
+            }
+            None => Command::None,
+        }
     }
 
     /// A key while the flow is in `phase`.
@@ -137,6 +164,7 @@ impl View {
             Key::Escape => Command::None,
             Key::Up => self.switch(-1),
             Key::Down => self.switch(1),
+            Key::Sideways => self.other_session(),
             Key::Char(ch) if !ch.is_control() && password::push(&mut self.field, ch) => {
                 self.status = Status::Ready;
                 Command::Redraw
@@ -164,6 +192,7 @@ impl View {
                 let command = match other {
                     Some(Target::Submit) if !busy => self.key(Key::Enter, phase),
                     Some(Target::SwitchUser) if !busy => self.switch(1),
+                    Some(Target::Session) if !busy => self.other_session(),
                     _ => Command::None,
                 };
                 match command {

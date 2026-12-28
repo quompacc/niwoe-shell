@@ -14,7 +14,7 @@ use crate::transition::Transition;
 use crate::users::{self, Memory};
 use crate::view::View;
 use crate::wayland::{self, AppState, Backend, Exit};
-use crate::{control, NO_COMPOSITOR};
+use crate::{control, sessions, NO_COMPOSITOR};
 use niwoe_scene::{clock, Style};
 
 /// Run the login until a session is started or the compositor is gone;
@@ -86,7 +86,11 @@ fn new_state(
         tracing::error!("no user to log in found in /etc/passwd");
     }
     let shown = accounts.into_iter().map(|user| user.shown).collect();
-    let view = View::new(users, shown, last.as_deref());
+    let mut view = View::new(users, shown, last.as_deref());
+    if sessions::offered(&settings.session) {
+        let last = view.users.iter().map(|u| sessions::recall(&memory, u));
+        view.offer(last.collect());
+    }
     // The mode of the user on the card from the first picture on (the
     // wordmark's colour during the move); the background follows from
     // the worker.
@@ -132,6 +136,7 @@ fn new_state(
         worker,
         shown_generation: u64::MAX,
         flow: Flow::new(settings.session.clone(), Vec::new()),
+        start: settings.session.clone(),
         backend: match greetd_socket {
             Some(socket) => Backend::Greetd {
                 socket,
