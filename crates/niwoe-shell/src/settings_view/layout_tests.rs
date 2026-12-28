@@ -48,7 +48,7 @@ fn the_keyboard_scrolls_every_control_of_a_page_into_view() {
             let (targets, view) = form_targets(size, category, FormView::default());
             for (id, area) in targets
                 .iter()
-                .filter(|(id, a)| a.x > view.area.x && *id != CLOSE_SETTINGS)
+                .filter(|(id, a)| a.x > view.area.x && head_button(id).is_none())
             {
                 let form = FormView {
                     scroll: view.showing(0, *area),
@@ -316,6 +316,7 @@ fn test_tree_with_config(
         width,
         height,
         &SettingsState {
+            window: Default::default(),
             selected: category,
             search: "",
             form: FORM.get(),

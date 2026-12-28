@@ -1,8 +1,9 @@
 //! What the pointer does: the bar, the text, the page, the thumb.
 
 use niwoe_scene::keys::Mods;
+use niwoe_scene::window::Button;
 
-use crate::app::{near, Action, App, Drag, M};
+use crate::app::{near, Action, App, M};
 use crate::bar::{self, Item};
 use crate::edit::Pos;
 
@@ -12,6 +13,25 @@ pub enum Shape {
     Arrow,
     Text,
     Hand,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Drag {
+    None,
+    /// Selecting: by characters, words or lines, from this place on.
+    Text(u32, (Pos, Pos)),
+    Page(usize),
+    /// On the pages of a PDF, from this place on.
+    Sheet(Pos),
+    /// Turning and moving a body, from the last place on.
+    Turn(f64, f64),
+    Shift(f64, f64),
+    /// Choosing cells of a table.
+    Cells,
+    /// Where the thumb was taken.
+    Thumb(f32),
+    /// The bar was pressed: from here on the window moves.
+    Bar(f64, f64),
 }
 
 impl App {
@@ -231,6 +251,10 @@ impl App {
         if self.on_bar(x, y) {
             self.pressed = self.button(x, y);
             match self.pressed {
+                // The second press on the bar fills the screen.
+                None if self.frame.fill && self.presses.twice() => {
+                    return Action::Frame(Button::Fill);
+                }
                 None => self.drag = Drag::Bar(x, y),
                 Some(Item::Field) => self.press_field(x),
                 _ => {}
@@ -379,7 +403,8 @@ impl App {
 
     fn used(&mut self, item: Item) -> Action {
         match item {
-            Item::Close => self.close(),
+            Item::Frame(Button::Close) => self.close(),
+            Item::Frame(button) => Action::Frame(button),
             Item::Save => self.save(),
             Item::Search => self.find(),
             Item::Before => self.step(false),

@@ -6,7 +6,7 @@
 
 use std::ops::{Index, IndexMut};
 
-use smithay_client_toolkit::reexports::csd_frame::WindowState;
+use smithay_client_toolkit::reexports::csd_frame::{WindowManagerCapabilities, WindowState};
 use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
 use smithay_client_toolkit::shell::xdg::window::{
     Window, WindowConfigure, WindowDecorations, WindowHandler,
@@ -21,10 +21,12 @@ use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::
 };
 use wayland_protocols::xdg::shell::client::xdg_toplevel::ResizeEdge;
 
+use niwoe_client::window::Presses;
 use niwoe_i18n::t;
 use niwoe_sys::hidpi::SurfaceScale;
 use niwoe_tokens::{ControlCenter, FileDialog, Viewer};
 use niwoe_ui::scale::Scale;
+use niwoe_ui::window::{Button, Buttons};
 
 use super::frame_pace::FramePace;
 use super::glass::{GlassShape, GlassSurface, Input};
@@ -58,6 +60,12 @@ pub(crate) struct PageState {
 impl PageState {
     pub(crate) fn is_open(&self) -> bool {
         self.window.is_some()
+    }
+
+    /// The buttons its window has.
+    pub(crate) fn buttons(&self) -> Buttons {
+        self.window()
+            .map_or_else(Buttons::default, |page| page.buttons)
     }
 
     pub(crate) fn window(&self) -> Option<&PageWindow> {
@@ -128,6 +136,9 @@ impl PageUi {
 }
 
 pub(crate) struct PageWindow {
+    pub(crate) buttons: Buttons,
+    /// Those on its head.
+    pub(crate) presses: Presses,
     /// These go before the surface they belong to.
     pub(crate) scale: SurfaceScale,
     glass: GlassSurface,
@@ -148,6 +159,14 @@ impl PageWindow {
     /// The scale to draw at: the monitor's and the user's text size.
     pub(crate) fn drawing_scale(&self) -> Scale {
         super::layer_slot::drawing_scale(&self.scale)
+    }
+
+    /// The edge at `at` that resizes, and the pointer's shape there.
+    pub(crate) fn edge_at(&self, at: (f64, f64)) -> (Option<ResizeEdge>, Shape) {
+        match self.buttons.free() {
+            true => edge_at(at, self.size),
+            false => (None, Shape::Default),
+        }
     }
 
     /// Take the size of a configure, or choose one.
@@ -172,6 +191,13 @@ impl PageWindow {
             (C.window_height, C.canvas_min_height),
         );
         self.size = (width, height);
+        let can = configure.capabilities;
+        self.buttons = Buttons {
+            minimize: can.contains(WindowManagerCapabilities::MINIMIZE),
+            fill: can.contains(WindowManagerCapabilities::MAXIMIZE),
+            filled: configure.is_maximized(),
+            whole: configure.is_fullscreen(),
+        };
         let held = WindowState::MAXIMIZED | WindowState::FULLSCREEN | WindowState::TILED;
         if !configure.state.intersects(held) {
             self.own = self.size;
@@ -245,6 +271,8 @@ impl NiwoeShell {
                 .glass
                 .surface(window.wl_surface(), qh, Input::Everywhere),
             window,
+            buttons: Buttons::default(),
+            presses: Presses::default(),
             memory: SurfaceMemory::new(Reuse::DoubleBuffer),
             size: (0, 0),
             own: (0, 0),
@@ -279,6 +307,18 @@ impl NiwoeShell {
         let windows = &self.compositor.windows;
         if let Some(window) = windows.iter().find(|w| w.app_id.as_deref() == id) {
             self.niri_focus_window(&window.id);
+        }
+    }
+
+    pub(crate) fn press_page_button(&mut self, area: Area, button: Button) {
+        let Some(page) = self.page[area].window() else {
+            return;
+        };
+        match button {
+            Button::Minimize => page.window.set_minimized(),
+            Button::Fill if page.buttons.filled => page.window.unset_maximized(),
+            Button::Fill => page.window.set_maximized(),
+            Button::Close => self.close_page(area),
         }
     }
 
@@ -399,7 +439,7 @@ impl NiwoeShell {
 }
 
 /// The edge at `(x, y)` of a window of `size`, and the pointer's shape.
-pub(crate) fn edge_at((x, y): (f64, f64), size: (u32, u32)) -> (Option<ResizeEdge>, Shape) {
+fn edge_at((x, y): (f64, f64), size: (u32, u32)) -> (Option<ResizeEdge>, Shape) {
     let near = f64::from(Viewer::DEFAULT.edge) / 2.0;
     let side = |v: f64, end: u32| match () {
         _ if v < near => -1,

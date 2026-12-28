@@ -94,6 +94,7 @@ pub(super) fn tree_with_state(
         width,
         height,
         &SettingsState {
+            window: Default::default(),
             selected: category,
             search: "",
             form,

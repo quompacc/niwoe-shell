@@ -174,6 +174,7 @@ fn tree(width: u32, height: u32, view: &View, config: &ThemeConfig) -> Box<dyn W
         width,
         height,
         &crate::store_view::StoreState {
+            window: Default::default(),
             ui: &ui,
             updates: view,
             icons: &icons,

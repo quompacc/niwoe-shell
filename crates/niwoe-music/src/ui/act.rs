@@ -1,5 +1,6 @@
 //! What the pointer and the keys do.
 
+use niwoe_scene::window::{self, Button};
 use std::sync::Arc;
 
 use niwoe_scene::field::{Edit, Field};
@@ -22,6 +23,9 @@ impl App {
             return row.map_or(Target::None, Target::Menu);
         }
         let l = &self.layout;
+        if let Some(button) = window::at(l.frame, l.width, x, y) {
+            return Target::Frame(button);
+        }
         if l.bar.contains(x, y) {
             if let Some(i) = l.buttons.iter().position(|r| r.contains(x, y)) {
                 return KEYS[i];
@@ -54,9 +58,6 @@ impl App {
                 }
             }
             return Target::Ground;
-        }
-        if l.queue_close.contains(x, y) {
-            return Target::CloseQueue;
         }
         if let Some(i) = self.queue_grid().at(x, y, self.queue_scroll) {
             return Target::Queued(i);
@@ -253,7 +254,9 @@ impl App {
             }
             Target::PlayAll => self.play_shown(0, false),
             Target::ShuffleAll => self.play_shown(0, true),
-            Target::CloseQueue | Target::Queue => {
+            Target::Frame(Button::Close) => return Action::Close,
+            Target::Frame(button) => return Action::Frame(button),
+            Target::Queue => {
                 self.queue_open = !self.queue_open;
                 self.arrange();
             }

@@ -148,6 +148,7 @@ impl NiwoeShell {
 
     pub(crate) fn store_state(&self) -> crate::store_view::StoreState<'_> {
         crate::store_view::StoreState {
+            window: self.page.store.buttons(),
             ui: &self.store,
             updates: &self.settings.updates,
             icons: &self.icon_cache,

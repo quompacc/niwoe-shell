@@ -11,8 +11,9 @@ use niwoe_scene::kit::Rect;
 use niwoe_tokens::Color;
 use tiny_skia::{FilterQuality, Pixmap, PixmapMut, PixmapPaint, Transform};
 
-use crate::app::{Action, App, Drag, Kind, State, M};
+use crate::app::{Action, App, Kind, State, M};
 use crate::bar;
+use crate::point::Drag;
 use crate::raster::{self, Room, Shot, View};
 use crate::solid::{Opened, Solid};
 

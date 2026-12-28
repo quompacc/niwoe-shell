@@ -1,6 +1,7 @@
 //! What the window shows and what it does: the view, the search, the lists
 //! and the player. Nothing here knows about Wayland.
 
+use niwoe_scene::window::{Button, Buttons};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -77,6 +78,8 @@ pub enum Action {
     None,
     Redraw,
     Move,
+    /// Minimise the window, or let it fill the screen.
+    Frame(Button),
     Close,
     Copy(String),
     Paste,
@@ -87,6 +90,8 @@ pub enum Action {
 }
 
 pub struct App {
+    /// The buttons of the window.
+    pub frame: Buttons,
     pub library: Library,
     pub lists: Vec<List>,
     pub settings: Settings,
@@ -124,6 +129,7 @@ pub struct App {
 impl App {
     pub fn new(settings: Settings, lists: Vec<List>, player: Player) -> App {
         App {
+            frame: Buttons::default(),
             library: Library::default(),
             lists,
             settings,
@@ -283,7 +289,7 @@ impl App {
 
     pub fn arrange(&mut self) {
         let (w, h) = self.size;
-        self.layout = Layout::new(w, h, self.queue_open);
+        self.layout = Layout::new(w, h, self.queue_open, self.frame);
         let count = self.shown.len();
         let body = self.layout.body;
         self.grid = match &self.shown {

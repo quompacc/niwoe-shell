@@ -6,6 +6,11 @@ fn said(window: (i32, i32)) -> Said {
         place: Some((3, 128)),
         percent: Some(42),
         window,
+        frame: Buttons {
+            minimize: true,
+            fill: true,
+            ..Buttons::default()
+        },
         hover: Some(Item::Turn),
         pressed: false,
     }
@@ -24,12 +29,17 @@ fn the_controls_fit_on_the_smallest_window() {
         for pair in l.buttons.windows(2) {
             assert!(pair[1].1.right() <= pair[0].1.x);
         }
-        for item in [Item::Close, Item::Previous, Item::Next, Item::Fullscreen] {
+        for item in [
+            Item::Frame(Button::Close),
+            Item::Previous,
+            Item::Next,
+            Item::Fullscreen,
+        ] {
             assert!(l.buttons.iter().any(|b| b.0 == item), "{w} {item:?}");
         }
     }
     let wide = Layout::new(&said((900, 600)));
-    assert_eq!((wide.buttons.len(), wide.count.is_some()), (8, true));
+    assert_eq!((wide.buttons.len(), wide.count.is_some()), (10, true));
 }
 
 #[test]
@@ -44,7 +54,7 @@ fn a_single_picture_has_no_steps_and_a_message_only_the_name() {
         percent: None,
         ..one
     };
-    assert_eq!(Layout::new(&none).buttons.len(), 1);
+    assert_eq!(Layout::new(&none).buttons.len(), 3);
 }
 
 /// `NIWOE_PREVIEW_PICTURES=<folder>` writes the bar in both modes.

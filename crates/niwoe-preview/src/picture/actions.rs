@@ -1,5 +1,7 @@
 //! What keys, buttons and the pointer make the window do.
 
+use niwoe_client::window;
+use niwoe_scene::window::Button;
 use niwoe_tokens::Viewer;
 
 use crate::picture::app::{App, Shows};
@@ -23,7 +25,7 @@ impl App {
     pub fn act(&mut self, act: Act) {
         let last = self.files.len().saturating_sub(1);
         match act {
-            Act::Back if self.now.fullscreen => self.toplevel.unset_fullscreen(),
+            Act::Back if self.now.frame.whole => self.toplevel.unset_fullscreen(),
             Act::Back | Act::Close => self.running = false,
             // Round and round, as in every folder of pictures.
             Act::Previous => self.go(self.at.checked_sub(1).unwrap_or(last)),
@@ -46,14 +48,17 @@ impl App {
                 }
             }
             Act::Turn => self.turn(),
-            Act::Fullscreen if self.now.fullscreen => self.toplevel.unset_fullscreen(),
+            Act::Fullscreen if self.now.frame.whole => self.toplevel.unset_fullscreen(),
             Act::Fullscreen => self.toplevel.set_fullscreen(None),
         }
     }
 
     pub(crate) fn clicked(&mut self, item: Item) {
         let act = match item {
-            Item::Close => Act::Close,
+            Item::Frame(Button::Close) => Act::Close,
+            Item::Frame(button) => {
+                return window::ask(&self.toplevel, self.now.frame, button);
+            }
             Item::Previous => Act::Previous,
             Item::Next => Act::Next,
             Item::Smaller => Act::Smaller,

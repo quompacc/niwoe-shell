@@ -15,7 +15,10 @@ use niwoe_ui::{
 };
 use tiny_skia::{Pixmap, PixmapMut};
 
+use niwoe_ui::window::{Button as WindowButton, Buttons};
+
 use crate::audio::{mic_test::MicTest, AudioDevice, AudioServiceState, AudioSnapshot, Flow};
+use crate::control_center::Area;
 use crate::icons::IconCache;
 use crate::launcher::DesktopApp;
 use crate::panel::PinnedApp;

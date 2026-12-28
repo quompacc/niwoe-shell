@@ -32,6 +32,11 @@ local o = {
     label_size = 12,
     note_size = 14,
     hide_after = 1800,
+    window_height = 52,
+    window_end = 12,
+    window_icon = 18,
+    minimize = false,
+    fill = false,
 }
 options.read_options(o, "niwoe")
 
@@ -183,13 +188,21 @@ local signs = {
     pause = { box(6, 4, 10, 20), box(14, 4, 18, 20) },
     previous = { box(5, 5, 7, 19), { 19, 5, 8, 12, 19, 19 } },
     next = { { 5, 5, 16, 12, 5, 19 }, box(17, 5, 19, 19) },
-    close = { stroke(6, 6, 18, 18), stroke(18, 6, 6, 18) },
+    close = { stroke(6.5, 6.5, 17.5, 17.5, 1.5), stroke(17.5, 6.5, 6.5, 17.5, 1.5) },
+    minimize = { stroke(5, 12, 19, 12, 1.5) },
+    fill = { stroke(5, 5, 19, 5, 1.5), stroke(19, 5, 19, 19, 1.5), stroke(19, 19, 5, 19, 1.5),
+        stroke(5, 19, 5, 5, 1.5) },
     muted = { SPEAKER, stroke(15.5, 9, 21.5, 15), stroke(21.5, 9, 15.5, 15) },
     quiet = { SPEAKER, arc(12, 12, 4.5, -0.8, 0.8) },
     loud = { SPEAKER, arc(12, 12, 4.5, -0.8, 0.8), arc(12, 12, 8.5, -0.8, 0.8) },
     tracks = {
         stroke(3, 5, 21, 5), stroke(21, 5, 21, 19), stroke(21, 19, 3, 19), stroke(3, 19, 3, 5),
         stroke(6.5, 12, 11, 12), stroke(13, 12, 17.5, 12), stroke(6.5, 15.5, 14, 15.5),
+    },
+    restore = {
+        stroke(9, 9, 20, 9, 1.5), stroke(20, 9, 20, 20, 1.5), stroke(20, 20, 9, 20, 1.5),
+        stroke(9, 20, 9, 9, 1.5), stroke(15, 9, 15, 4, 1.5), stroke(15, 4, 4, 4, 1.5),
+        stroke(4, 4, 4, 15, 1.5), stroke(4, 15, 9, 15, 1.5),
     },
     full = {
         stroke(4, 4, 9, 4), stroke(4, 4, 4, 9), stroke(20, 4, 15, 4), stroke(20, 4, 20, 9),
@@ -296,10 +309,10 @@ local function lit(c, z, radius)
     end
 end
 
-local function button(c, id, sign, x, y, act)
+local function button(c, id, sign, x, y, act, size)
     local z = zone(id, x, y, o.button, o.button, act)
     lit(c, z)
-    c:shape(signs[sign], x + o.button / 2, y + o.button / 2, o.icon, o.text)
+    c:shape(signs[sign], x + o.button / 2, y + o.button / 2, size or o.icon, o.text)
 end
 
 local function share(z, x)
@@ -329,18 +342,34 @@ end
 
 local function draw_title(c)
     local title = p["media-title"] or ""
-    local close = state.w - o.margin - o.bar_height
-    local room = close - 2 * o.margin
+    -- In the corner, at the spot they have in every window.
+    local own = { { "close", "close", function() mp.command("quit") end } }
+    if o.fill and not p.fullscreen then
+        table.insert(own, 1, { "fill", p["window-maximized"] and "restore" or "fill",
+            function() mp.command("cycle window-maximized") end })
+    end
+    if o.minimize then
+        table.insert(own, 1, { "minimize", "minimize",
+            function() mp.set_property_bool("window-minimized", true) end })
+    end
+    local top = (o.window_height - o.bar_height) / 2
+    local wide = #own * o.button + 2 * o.bar_pad
+    local corner = state.w - o.window_end + o.bar_pad - wide
+    local room = corner - 2 * o.margin
     -- Without a picture the name stands in the middle.
     if title ~= "" and pictured() and room > 4 * o.bar_height then
         local text = fitting(title, o.label_size, room - 2 * o.margin)
-        c:rect(o.margin, o.margin, width(text, o.label_size) + 2 * o.margin, o.bar_height,
+        c:rect(o.margin, top, width(text, o.label_size) + 2 * o.margin, o.bar_height,
             o.radius, o.surface, o.frame)
-        c:text(text, o.label_size, o.text, 4, 2 * o.margin, o.margin + o.bar_height / 2)
+        c:text(text, o.label_size, o.text, 4, 2 * o.margin, top + o.bar_height / 2)
     end
-    c:rect(close, o.margin, o.bar_height, o.bar_height, o.radius, o.surface, o.frame)
-    button(c, "close", "close", close + o.bar_pad, o.margin + o.bar_pad,
-        function() mp.command("quit") end)
+    -- As one with the ground between them, so that none is missed.
+    zone("window", corner, top, wide, o.bar_height)
+    c:rect(corner, top, wide, o.bar_height, o.radius, o.surface, o.frame)
+    for i, b in ipairs(own) do
+        button(c, b[1], b[2], corner + o.bar_pad + (i - 1) * o.button, top + o.bar_pad, b[3],
+            o.window_icon)
+    end
 end
 
 local function draw_bar(c)
@@ -643,6 +672,7 @@ mp.set_key_bindings({
 
 for name, kind in pairs({
     ["pause"] = "bool", ["eof-reached"] = "bool", ["idle-active"] = "bool", ["mute"] = "bool",
+    ["fullscreen"] = "bool", ["window-maximized"] = "bool",
     ["volume"] = "number", ["duration"] = "number", ["speed"] = "number",
     ["track-list"] = "native", ["chapter-list"] = "native", ["metadata"] = "native",
     ["media-title"] = "string", ["playlist-count"] = "number",

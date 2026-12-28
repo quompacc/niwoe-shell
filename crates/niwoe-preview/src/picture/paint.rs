@@ -43,6 +43,7 @@ impl App {
             _ => None,
         };
         Said {
+            frame: self.now.frame,
             name: self
                 .files
                 .get(self.at)

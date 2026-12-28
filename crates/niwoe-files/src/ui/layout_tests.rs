@@ -1,5 +1,13 @@
 use super::*;
 
+fn all() -> Buttons {
+    Buttons {
+        minimize: true,
+        fill: true,
+        ..Buttons::default()
+    }
+}
+
 #[test]
 fn the_parts_stay_in_the_window_and_apart() {
     for (w, h) in [
@@ -12,11 +20,11 @@ fn the_parts_stay_in_the_window_and_apart() {
             (true, true, true),
             (false, true, false),
         ] {
-            let l = Layout::new(w, h, list, details, searching, Part::Whole);
+            let l = Layout::new(w, h, list, details, searching, Part::Whole, all());
             assert!(l.path.w > 60.0 && l.path.x > l.side.right(), "{w}");
             assert!(l.path.right() <= l.search.x);
             assert!(l.search.right() < l.buttons[0].x);
-            assert!(l.buttons[4].right() < w as f32);
+            assert!(l.buttons[3].right() <= l.frame.start(w) as f32);
             assert!(l.files.w >= M.name_min as f32 && l.files.x >= l.side.right());
             assert!(l.scrollbar().right() <= w as f32);
             if l.details.w > 0.0 {

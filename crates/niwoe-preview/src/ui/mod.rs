@@ -9,6 +9,7 @@ mod watch;
 mod window;
 mod wl;
 
+use niwoe_client::window as frame;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -355,6 +356,9 @@ impl Ui {
                     self.window.toplevel._move(seat, serial);
                 }
             }
+            Action::Frame(button) => {
+                frame::ask(&self.window.toplevel, self.app.frame, button);
+            }
             Action::Copy(text) => self.copy(text),
             Action::Paste => self.ask_clipboard(),
             Action::Save => {
@@ -460,7 +464,7 @@ impl Ui {
     }
 
     fn pointer_moved(&mut self, x: f64, y: f64) {
-        let edge = self.window.point(x, y);
+        let edge = self.window.point(self.app.frame.free(), x, y);
         let (x, y) = self.window.zoom.point((x, y));
         let action = self.app.moved(x, y);
         match edge {

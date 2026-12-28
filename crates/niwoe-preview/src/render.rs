@@ -4,6 +4,7 @@ use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, text_centere
 use niwoe_scene::kit::{
     capsule_fill, focus_ring, rim, round_fill, shadow, state_fill, text_fit, text_in, Rect,
 };
+use niwoe_scene::window;
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, Elevation, FileDialog, Palette, Preview};
 use niwoe_ui::effect::Symbol;
@@ -281,7 +282,6 @@ pub fn sign(item: Item) -> Option<Symbol> {
         Item::Before => Symbol::ChevronUp,
         Item::Next => Symbol::ChevronDown,
         Item::Wrap => Symbol::LineWrap,
-        Item::Close => Symbol::Close,
         Item::View => Symbol::Eye,
         Item::Edit => Symbol::Pencil,
         Item::Again => Symbol::Home,
@@ -319,6 +319,11 @@ fn head(out: &mut PixmapMut, app: &mut App, style: &Style) {
         };
         if *item == Item::Field {
             field(out, app, *r, p);
+            continue;
+        }
+        if let Item::Frame(button) = *item {
+            let touch = (hover, pressed);
+            window::paint(out, p, (button, *r), app.frame.filled, touch);
             continue;
         }
         if *item == Item::Office {

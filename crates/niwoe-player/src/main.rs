@@ -9,8 +9,9 @@ use std::path::Path;
 use std::process::Command;
 
 use niwoe_i18n::t;
+use niwoe_scene::window::Buttons;
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, FileDialog, Viewer};
+use niwoe_tokens::{Color, FileDialog, Viewer, WindowBar};
 
 const APP_ID: &str = "org.niwoe.Player";
 const CONTROLS: &str = "/usr/share/niwoe/player/niwoe.lua";
@@ -28,7 +29,12 @@ fn main() {
     let mpris = Path::new(MPRIS).exists() && !loads_mpris();
     let files: Vec<OsString> = std::env::args_os().skip(1).filter(|a| a != "--").collect();
     let error = Command::new("mpv")
-        .args(arguments(&style, family(&font), &controls))
+        .args(arguments(
+            &style,
+            family(&font),
+            &controls,
+            niwoe_client::probe::buttons(),
+        ))
         .args(virtual_graphics(Path::new("/sys/class/drm")).then_some("--vo=gpu"))
         .args(mpris.then(|| format!("--script={MPRIS}")))
         .arg("--")
@@ -74,7 +80,7 @@ fn family(font: &str) -> &str {
     }
 }
 
-fn arguments(style: &Style, font: &str, controls: &str) -> Vec<String> {
+fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<String> {
     let v = Viewer::DEFAULT;
     let share = (v.screen_share * 100.0).round();
     let mut all: Vec<String> = [
@@ -146,12 +152,22 @@ fn arguments(style: &Style, font: &str, controls: &str) -> Vec<String> {
         ("label_size", v.label_size as i32),
         ("note_size", v.note_size as i32),
         ("hide_after", v.hide_after as i32),
+        // The window's buttons, where every window has them.
+        ("window_height", WindowBar::DEFAULT.height),
+        ("window_end", WindowBar::DEFAULT.end),
+        ("window_icon", WindowBar::DEFAULT.icon as i32),
+    ];
+    let yes = |on: bool| if on { "yes" } else { "no" }.to_string();
+    let can = [
+        ("minimize", yes(window.minimize)),
+        ("fill", yes(window.fill)),
     ];
     let options = colors
         .map(|(name, c)| (name, rgba(c)))
         .into_iter()
         .chain(texts.map(|(name, text)| (name, text.to_string())))
         .chain(numbers.map(|(name, n)| (name, n.to_string())))
+        .chain(can)
         .chain([("font", font.to_string())]);
     // One option each: "append" does not split at commas.
     all.extend(options.map(|(name, value)| format!("--script-opts-append=niwoe-{name}={value}")));
@@ -201,7 +217,7 @@ mod tests {
             .filter_map(|l| l.trim().split_once(" = ").map(|(name, _)| name))
             .collect();
         let all = niwoe_tokens::corners::with_square(true, || {
-            arguments(&Style::load("dark"), "Inter", "x.lua")
+            arguments(&Style::load("dark"), "Inter", "x.lua", Buttons::default())
         });
         let mut given: Vec<&str> = all
             .iter()

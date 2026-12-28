@@ -1,4 +1,5 @@
 use niwoe_scene::keys::{Key, Mods};
+use niwoe_scene::window::Button;
 
 use super::*;
 use crate::app::tests::app as text_app;
@@ -239,6 +240,6 @@ fn the_bar_fits_a_narrow_window() {
     app.key(Key::Char('f'), CTRL, "");
     app.resize(M.min_width as f32, 400.0);
     let bar = bar::layout(&app);
-    assert!(bar.of(Item::Close).is_some() && bar.of(Item::Field).is_some());
+    assert!(bar.of(Item::Frame(Button::Close)).is_some() && bar.of(Item::Field).is_some());
     assert!(bar.name.w > 0.0);
 }

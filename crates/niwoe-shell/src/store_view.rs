@@ -43,6 +43,8 @@ const H: Hub = Hub::DEFAULT;
 /// Everything the store's pages show, borrowed from the shell for one
 /// draw.
 pub(crate) struct StoreState<'a> {
+    /// The buttons of its window.
+    pub(crate) window: niwoe_ui::window::Buttons,
     pub(crate) ui: &'a StoreUi,
     pub(crate) updates: &'a crate::updates::View,
     pub(crate) icons: &'a crate::icons::IconCache,
@@ -120,7 +122,7 @@ pub(crate) fn build_store_widget_tree(
     let (place, title) = page_titles(state);
     let hint_query = state.ui.query.as_str();
     let header = Box::new(crate::settings_view::PageHead::new(
-        crate::settings_view::CLOSE_STORE,
+        (crate::control_center::Area::Store, state.window),
         content_w as i32,
         (&place, &title),
         (hint_query, t!("Search apps")),

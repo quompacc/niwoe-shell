@@ -12,6 +12,7 @@ pub enum Symbol {
     Check,
     /// A cross: close a window (the portal's dialogs).
     Close,
+    Maximize,
     App,
     Window,
     Workspace,
@@ -129,6 +130,9 @@ use files::files_artwork;
 #[path = "symbol_media.rs"]
 mod media;
 use media::media_artwork;
+#[path = "symbol_window.rs"]
+mod window;
+use window::window_artwork;
 
 /// A closed rectangle on the 24-unit grid.
 pub(super) fn rect(path: &mut PathBuilder, x0: f32, y0: f32, x1: f32, y1: f32) {
@@ -534,24 +538,8 @@ pub fn symbol_icon(symbol: Symbol, color: Color, size: u32) -> Option<Arc<Pixmap
                 path.line_to(9., 17.);
                 path.line_to(20., 6.);
             }
-            Symbol::Close => {
-                path.move_to(6.5, 6.5);
-                path.line_to(17.5, 17.5);
-                path.move_to(17.5, 6.5);
-                path.line_to(6.5, 17.5);
-            }
-            Symbol::App | Symbol::Window => {
-                path.move_to(3., 4.);
-                path.line_to(21., 4.);
-                path.line_to(21., 20.);
-                path.line_to(3., 20.);
-                path.close();
-                path.move_to(3., 9.);
-                path.line_to(21., 9.);
-                if symbol == Symbol::App {
-                    path.move_to(9., 9.);
-                    path.line_to(9., 20.);
-                }
+            Symbol::Close | Symbol::Maximize | Symbol::App | Symbol::Window => {
+                window_artwork(symbol, &mut path);
             }
             Symbol::Workspace => {
                 path.move_to(12., 2.);

@@ -1,6 +1,8 @@
 //! The window without Wayland: the file, how it is shown, what the user
 //! does with it. Keys are in `keys.rs`, the pointer in `point.rs`.
 
+use niwoe_client::window::Presses;
+use niwoe_scene::window::{Button, Buttons};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -14,13 +16,14 @@ use tiny_skia::Pixmap;
 use crate::bar;
 use crate::book::Book;
 use crate::card::Card;
-use crate::edit::{Editor, Pos};
+use crate::edit::Editor;
 use crate::faces::{Face, Faces};
 use crate::file::{Format, Stamp};
 use crate::mark;
 use crate::model::Model;
 use crate::office::Paper;
 use crate::page::{self, Page};
+use crate::point::Drag;
 use crate::search::Search;
 use crate::sheets::Sheets;
 use crate::syntax::{Lang, States};
@@ -41,6 +44,7 @@ pub enum Action {
     View,
     Close,
     Move,
+    Frame(Button),
     Copy(String),
     Paste,
     Save,
@@ -74,25 +78,6 @@ pub enum Kind {
     Office,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Drag {
-    None,
-    /// Selecting: by characters, words or lines, from this place on.
-    Text(u32, (Pos, Pos)),
-    Page(usize),
-    /// On the pages of a PDF, from this place on.
-    Sheet(Pos),
-    /// Turning and moving a body, from the last place on.
-    Turn(f64, f64),
-    Shift(f64, f64),
-    /// Choosing cells of a table.
-    Cells,
-    /// Where the thumb was taken.
-    Thumb(f32),
-    /// The bar was pressed: from here on the window moves.
-    Bar(f64, f64),
-}
-
 pub enum Picture {
     Wanted,
     Asked,
@@ -101,6 +86,9 @@ pub enum Picture {
 }
 
 pub struct App {
+    /// The buttons of the window, and the presses on its bar.
+    pub frame: Buttons,
+    pub presses: Presses,
     pub width: f32,
     pub height: f32,
     scale: Scale,
@@ -207,6 +195,8 @@ impl App {
             hover: None,
             pressed: None,
             drag: Drag::None,
+            frame: Buttons::default(),
+            presses: Presses::default(),
             clicks: (0, 0.0, 0.0, 0),
             link: None,
             search: None,

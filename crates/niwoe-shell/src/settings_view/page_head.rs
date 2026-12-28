@@ -1,5 +1,5 @@
 /// The upper edge of the settings and the store, as in the file manager:
-/// where one is, the search and the close button on the window's own
+/// where one is, the search and the buttons on the window's own
 /// ground ([`WindowBar`]). The window is moved by it. Typing anywhere
 /// searches the page's area (the settings, or the store).
 pub(crate) struct PageHead {
@@ -9,18 +9,47 @@ pub(crate) struct PageHead {
     query: Box<str>,
     placeholder: &'static str,
     border: Color,
+    window: Buttons,
     children: Vec<Box<dyn Widget>>,
 }
 
 const BAR: WindowBar = WindowBar::DEFAULT;
 
-/// The ids of the close buttons.
-pub(crate) const CLOSE_SETTINGS: &str = "close-settings";
-pub(crate) const CLOSE_STORE: &str = "close-store";
+/// The buttons of both windows: whose, which, its id.
+const HEAD_BUTTONS: [(Area, WindowButton, &str); 6] = [
+    (Area::Settings, WindowButton::Minimize, "minimize-settings"),
+    (Area::Settings, WindowButton::Fill, "fill-settings"),
+    (Area::Settings, WindowButton::Close, "close-settings"),
+    (Area::Store, WindowButton::Minimize, "minimize-store"),
+    (Area::Store, WindowButton::Fill, "fill-store"),
+    (Area::Store, WindowButton::Close, "close-store"),
+];
+
+/// Which button of which window `id` is.
+pub(crate) fn head_button(id: &str) -> Option<(Area, WindowButton)> {
+    let found = HEAD_BUTTONS.iter().find(|known| known.2 == id);
+    found.map(|(area, button, _)| (*area, *button))
+}
+
+fn head_buttons(area: Area, window: Buttons, width: i32) -> Vec<Box<dyn Widget>> {
+    let id = |button| {
+        let mut all = HEAD_BUTTONS.iter();
+        all.find(|known| (known.0, known.1) == (area, button))
+            .map_or("", |known| known.2)
+    };
+    let head = |(button, x): (WindowButton, i32)| {
+        Box::new(HeadButton {
+            id: id(button),
+            symbol: button.symbol(window.filled),
+            x,
+        }) as Box<dyn Widget>
+    };
+    window.places(width).map(head).collect()
+}
 
 impl PageHead {
     pub(crate) fn new(
-        close: &'static str,
+        (area, window): (Area, Buttons),
         width: i32,
         (place, title): (&str, &str),
         (query, placeholder): (&str, &'static str),
@@ -33,7 +62,8 @@ impl PageHead {
             query: query.into(),
             placeholder,
             border,
-            children: vec![Box::new(CloseButton { id: close, x: close_x(width) })],
+            window,
+            children: head_buttons(area, window, width),
         }
     }
 
@@ -42,17 +72,12 @@ impl PageHead {
         let width = niwoe_tokens::FileDialog::DEFAULT.search_width;
         let gap = niwoe_tokens::Spacing::DEFAULT.sm;
         Rect {
-            x: area.x + close_x(self.width) - gap - width,
+            x: area.x + self.window.start(self.width) - gap - width,
             y: area.y + (BAR.height - BAR.button) / 2,
             width,
             height: BAR.button,
         }
     }
-}
-
-/// Where the close button begins in a head `width` wide.
-fn close_x(width: i32) -> i32 {
-    width - BAR.end - BAR.button
 }
 
 impl Widget for PageHead {
@@ -116,13 +141,14 @@ fn paint_place(
     paint_strong(canvas, &title, x, baseline, size, ink.text);
 }
 
-/// The window's close button, at the spot it has in every window.
-struct CloseButton {
+/// A button of the window, at the spot it has in every window.
+struct HeadButton {
     id: &'static str,
+    symbol: niwoe_ui::effect::Symbol,
     x: i32,
 }
 
-impl Widget for CloseButton {
+impl Widget for HeadButton {
     fn id(&self) -> Option<&'static str> {
         Some(self.id)
     }
@@ -153,7 +179,6 @@ impl Widget for CloseButton {
             area.x + (area.width - size) / 2,
             area.y + (area.height - size) / 2,
         );
-        let close = niwoe_ui::effect::Symbol::Close;
-        crate::glass_kit::draw_symbol(canvas, close, x, y, size, ink);
+        crate::glass_kit::draw_symbol(canvas, self.symbol, x, y, size, ink);
     }
 }

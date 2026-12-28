@@ -1,6 +1,7 @@
 //! What the window shows, without the window: the folder, the places, what
 //! is typed and chosen. Input is in `act.rs`, drawing in `render.rs`.
 
+use niwoe_scene::window::{self, Button, Buttons};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
@@ -41,6 +42,8 @@ pub enum Action {
     ReadBoth,
     /// Move the window with the pointer.
     Move,
+    /// Minimise it, or let it fill the screen.
+    Frame(Button),
     Open(Vec<PathBuf>),
     Window(PathBuf),
     Copy(String),
@@ -59,6 +62,8 @@ pub enum Typing {
 }
 
 pub struct App {
+    /// The buttons of the window.
+    pub frame: Buttons,
     pub home: PathBuf,
     pub settings: Settings,
     pub browser: Browser,
@@ -108,6 +113,7 @@ pub struct App {
 impl App {
     pub fn new(settings: Settings, home: PathBuf, dir: PathBuf) -> App {
         App {
+            frame: Buttons::default(),
             home,
             browser: halves::browser(&settings, dir),
             settings,
@@ -172,7 +178,7 @@ impl App {
         let s = &self.settings;
         let searching = self.search.is_some();
         let (w, h) = self.size;
-        self.layout = Layout::new(w, h, s.list, s.details, searching, self.part());
+        self.layout = Layout::new(w, h, s.list, s.details, searching, self.part(), self.frame);
         if !open {
             self.layout.details = Rect::default();
         }
@@ -473,6 +479,9 @@ impl App {
             if r.contains(x, y) {
                 return target;
             }
+        }
+        if let Some(button) = window::at(l.frame, l.width, x, y) {
+            return Target::Frame(button);
         }
         let beside = self.other.as_ref();
         if beside.is_some_and(|o| o.layout.half.contains(x, y)) {

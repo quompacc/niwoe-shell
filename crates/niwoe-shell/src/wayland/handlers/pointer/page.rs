@@ -1,12 +1,12 @@
 //! The pointer on the window of the settings or the store: its edges
 //! resize it, its head and navigation move it, the rest is the page's.
 
+use niwoe_ui::window::Button;
 use smithay_client_toolkit::seat::pointer::{PointerEvent, PointerEventKind};
 use wayland_client::QueueHandle;
 
 use super::super::{pointer_state, pointer_translate::translate_pointer_event};
 use crate::control_center::Area;
-use crate::wayland::page_window::edge_at;
 use crate::wayland::{NiwoeShell, RepaintReason, SurfaceKind};
 use crate::widget_traversal::{find_widget_at_path, focus_targets};
 
@@ -47,7 +47,7 @@ impl NiwoeShell {
         let Some(page) = self.page[area].window_mut() else {
             return;
         };
-        let (edge, shape) = edge_at(at, page.size);
+        let (edge, shape) = page.edge_at(at);
         (page.entered, page.edge) = (serial, edge);
         self.shape_pointer(qh, area, shape);
     }
@@ -56,7 +56,7 @@ impl NiwoeShell {
         let Some(page) = self.page[area].window_mut() else {
             return;
         };
-        let (edge, shape) = edge_at(at, page.size);
+        let (edge, shape) = page.edge_at(at);
         if page.edge != edge {
             page.edge = edge;
             self.shape_pointer(qh, area, shape);
@@ -166,7 +166,13 @@ impl NiwoeShell {
 
     fn move_page(&mut self, area: Area, serial: u32) {
         let seat = self.seat_state.seats().next();
-        if let (Some(seat), Some(page)) = (seat, self.page[area].window()) {
+        let (Some(seat), Some(page)) = (seat, self.page[area].window_mut()) else {
+            return;
+        };
+        // The second press fills the screen.
+        if page.buttons.has(Button::Fill) && page.presses.twice() {
+            self.press_page_button(area, Button::Fill);
+        } else {
             page.window.move_(&seat, serial);
         }
     }

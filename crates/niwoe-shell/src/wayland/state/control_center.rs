@@ -123,6 +123,7 @@ impl NiwoeShell {
     /// Borrow what the settings pages show; one place for every caller.
     pub(crate) fn settings_state(&self) -> crate::settings_view::SettingsState<'_> {
         crate::settings_view::SettingsState {
+            window: self.page.settings.buttons(),
             selected: self.settings.category,
             search: &self.settings.search,
             form: self.settings.form,

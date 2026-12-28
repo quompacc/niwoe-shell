@@ -33,6 +33,8 @@ mod work;
 #[cfg(test)]
 mod work_tests;
 
+use niwoe_client::window as frame;
+use niwoe_scene::window::Button;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -66,6 +68,7 @@ const HOLD: Duration = Duration::from_millis(niwoe_tokens::Files::DEFAULT.hold);
 
 pub struct Ui {
     running: bool,
+    presses: frame::Presses,
     handle: LoopHandle<'static, Ui>,
     wl: Wl,
     window: Window,
@@ -158,6 +161,7 @@ pub fn run(home: PathBuf, dir: PathBuf, name: Option<Box<str>>) -> Result<(), St
     let conn = wl.conn.clone();
     let mut ui = Ui {
         running: true,
+        presses: Default::default(),
         window: Window::open(&wl, look),
         wl,
         app,
@@ -453,10 +457,17 @@ impl Ui {
                     self.running = false;
                 }
             }
+            // The second press on the free ground fills the screen.
+            Action::Move if self.app.frame.fill && self.presses.twice() => {
+                frame::ask(&self.window.toplevel, self.app.frame, Button::Fill);
+            }
             Action::Move => {
                 if let (Some(seat), Some(serial)) = (&self.wl.seat, serial) {
                     self.window.toplevel._move(seat, serial);
                 }
+            }
+            Action::Frame(button) => {
+                frame::ask(&self.window.toplevel, self.app.frame, button);
             }
             Action::Open(files) => self.launch(Start::Files(files)),
             Action::Window(dir) => self.launch(Start::Window(dir)),
@@ -484,7 +495,7 @@ impl Ui {
     }
 
     fn pointer_moved(&mut self, x: f64, y: f64) {
-        self.window.point(&self.wl, x, y);
+        self.window.point(&self.wl, self.app.frame.free(), x, y);
         self.pointer = self.window.zoom.point((x, y));
         if let Some(paths) = self.app.carries(self.pointer.0, self.pointer.1) {
             self.carry(paths);

@@ -3,7 +3,8 @@
 //! Pure geometry.
 
 use niwoe_scene::kit::Rect;
-use niwoe_tokens::Music;
+use niwoe_scene::window::{Button, Buttons};
+use niwoe_tokens::{Music, WindowBar};
 
 const M: Music = Music::DEFAULT;
 
@@ -25,7 +26,8 @@ pub enum Target {
     ReadAgain,
     PlayAll,
     ShuffleAll,
-    CloseQueue,
+    /// A button of the window itself.
+    Frame(Button),
     Queued(usize),
     /// The song that plays: to its album.
     Now,
@@ -54,6 +56,7 @@ pub enum Place {
 pub struct Layout {
     pub width: f32,
     pub height: f32,
+    pub frame: Buttons,
     pub side: Rect,
     pub search: Rect,
     /// The headings and what stands below them.
@@ -66,7 +69,6 @@ pub struct Layout {
     pub head: Rect,
     pub body: Rect,
     pub queue: Rect,
-    pub queue_close: Rect,
     pub queue_body: Rect,
     pub bar: Rect,
     pub now: Rect,
@@ -86,14 +88,16 @@ pub const KEYS: [Target; 5] = [
 ];
 
 impl Layout {
-    pub fn new(width: i32, height: i32, queue: bool) -> Layout {
+    pub fn new(width: i32, height: i32, queue: bool, frame: Buttons) -> Layout {
         let f = |v: i32| v as f32;
         let (w, h) = (f(width), f(height));
         let bar = Rect::new(0.0, h - f(M.bar), w, f(M.bar));
         let side = Rect::new(0.0, 0.0, f(M.side), bar.y);
         let pad = f(M.side_pad);
+        // In one line with the buttons of the window.
+        let top = f(WindowBar::DEFAULT.height - M.row) / 2.0;
         let inner = side.w - 2.0 * pad;
-        let search = Rect::new(pad, f(M.pad_y), inner, f(M.row));
+        let search = Rect::new(pad, top, inner, f(M.row));
         let step = f(M.row + M.row_gap);
         let heading = f(M.row);
         let collection = search.bottom() + f(M.gap) / 2.0;
@@ -110,14 +114,7 @@ impl Layout {
         };
         let queue = Rect::new(w - queue_w, 0.0, queue_w, bar.y);
         let row = f(M.row);
-        let close = f(M.button);
-        let queue_close = Rect::new(
-            queue.right() - pad - close,
-            f(M.pad_y) + (row - close) / 2.0,
-            if queue_w > 0.0 { close } else { 0.0 },
-            close,
-        );
-        let queue_top = f(M.pad_y) + row + pad;
+        let queue_top = top + row + pad;
         let queue_body = Rect::new(
             queue.x + pad,
             queue_top,
@@ -127,9 +124,10 @@ impl Layout {
 
         let x = side.right() + f(M.pad_x);
         let room = queue.x - f(M.pad_x) - x;
-        let head = Rect::new(x, f(M.pad_y), room, row);
-        let top = head.bottom() + f(M.gap);
-        let body = Rect::new(x, top, room, bar.y - top);
+        let end = (x + room).min(f(frame.start(width) - M.gap));
+        let head = Rect::new(x, top, end - x, row);
+        let below = head.bottom() + f(M.gap);
+        let body = Rect::new(x, below, room, bar.y - below);
 
         // The bar: the song, the keys over the time, the volume.
         let edge = f(M.pad_y);
@@ -165,6 +163,7 @@ impl Layout {
         Layout {
             width: w,
             height: h,
+            frame,
             side,
             search,
             collection,
@@ -174,7 +173,6 @@ impl Layout {
             head,
             body,
             queue,
-            queue_close,
             queue_body,
             bar,
             now,
@@ -318,8 +316,13 @@ mod tests {
             (M.min_width, M.min_height),
             (2560, 1400),
         ] {
+            let all = Buttons {
+                minimize: true,
+                fill: true,
+                ..Buttons::default()
+            };
             for queue in [false, true] {
-                let l = Layout::new(w, h, queue);
+                let l = Layout::new(w, h, queue, all);
                 let middle = l.queue.x > l.side.right();
                 assert!(middle || (queue && w == M.min_width), "{w}");
                 let room = (M.middle_min - 2 * M.pad_x) as f32;

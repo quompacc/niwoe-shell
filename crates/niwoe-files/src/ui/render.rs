@@ -7,6 +7,7 @@ use niwoe_scene::field::Field;
 use niwoe_scene::kit::{
     clipped, focus_ring, rim, round_fill, shadow, state_fill, switch, text_fit, Rect,
 };
+use niwoe_scene::window;
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, Elevation, FileDialog, Files, Hub, Palette};
 use niwoe_ui::effect::Symbol;
@@ -212,8 +213,7 @@ fn buttons(out: &mut PixmapMut, app: &App, p: Palette) {
             Target::Back => (Symbol::ChevronLeft, app.browser.can_go_back()),
             Target::Forward => (Symbol::ChevronRight, app.browser.can_go_forward()),
             Target::Search => (Symbol::Search, true),
-            Target::Menu => (Symbol::Menu, true),
-            _ => (Symbol::Close, true),
+            _ => (Symbol::Menu, true),
         };
         let (hover, pressed) = touched(app, target);
         let open = match target {
@@ -234,6 +234,10 @@ fn buttons(out: &mut PixmapMut, app: &App, p: Palette) {
             x,
             r.middle(),
         );
+    }
+    for (button, r) in window::places(l.frame, l.width) {
+        let touch = touched(app, Target::Frame(button));
+        window::paint(out, p, (button, r), l.frame.filled, touch);
     }
 }
 

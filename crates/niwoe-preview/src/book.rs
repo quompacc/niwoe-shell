@@ -393,7 +393,7 @@ impl App {
             _ => (sheet.picked.filter(|_| more).map_or(place, |p| p.0), place),
         });
         if !on_head && !on_number {
-            self.drag = crate::app::Drag::Cells;
+            self.drag = crate::point::Drag::Cells;
         }
         Action::Redraw
     }

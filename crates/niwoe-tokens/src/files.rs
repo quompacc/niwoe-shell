@@ -111,7 +111,7 @@ impl Files {
     pub const DEFAULT: Files = Files {
         width: 1320,
         height: 760,
-        min_width: 580,
+        min_width: 644,
         min_height: 494,
         side: 216,
         side_pad: S.sm,

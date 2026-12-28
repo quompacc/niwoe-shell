@@ -2,6 +2,7 @@
 //! the window's own fields, so everything else works as with one folder.
 //! The other half waits in [`Half`]; the two change places by swapping.
 
+use niwoe_scene::window;
 use std::mem::swap;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -144,6 +145,7 @@ impl App {
             && self.band.is_none()
             && self.grip.is_none()
             && !self.layout.buttons.iter().any(|b| b.contains(x, y))
+            && window::at(self.frame, self.layout.width, x, y).is_none()
             && self.task_at(x, y).is_none()
     }
 

@@ -26,6 +26,8 @@ include!("content/shortcuts.rs");
 /// Everything the settings pages show, borrowed from the shell. Built once
 /// per draw by `NiwoeShell::settings_state`.
 pub(crate) struct SettingsState<'a> {
+    /// The buttons of its window.
+    pub(crate) window: Buttons,
     pub(crate) selected: SettingsCategory,
     pub(crate) search: &'a str,
     pub(crate) form: FormView,
@@ -172,7 +174,7 @@ pub(crate) fn build_settings_widget_tree(
     };
 
     let header = Box::new(PageHead::new(
-        CLOSE_SETTINGS,
+        (Area::Settings, state.window),
         content_w as i32,
         (state.place, page.label()),
         (state.search, t!("Search settings")),

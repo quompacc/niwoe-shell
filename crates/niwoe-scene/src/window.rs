@@ -1,0 +1,39 @@
+//! The buttons at the upper right of a window, drawn.
+
+use niwoe_tokens::{Palette, WindowBar};
+use tiny_skia::PixmapMut;
+
+pub use niwoe_ui::window::{Button, Buttons};
+
+use crate::draw::symbol;
+use crate::kit::{round_fill, state_fill, Rect};
+
+const BAR: WindowBar = WindowBar::DEFAULT;
+
+/// The buttons shown in a window `width` wide.
+pub fn places(buttons: Buttons, width: f32) -> impl Iterator<Item = (Button, Rect)> {
+    let top = (BAR.height - BAR.button) as f32 / 2.0;
+    let side = BAR.button as f32;
+    let places = buttons.places(width.round() as i32);
+    places.map(move |(button, x)| (button, Rect::new(x as f32, top, side, side)))
+}
+
+pub fn at(buttons: Buttons, width: f32, x: f64, y: f64) -> Option<Button> {
+    let hit = |(button, r): (Button, Rect)| r.contains(x, y).then_some(button);
+    places(buttons, width).find_map(hit)
+}
+
+/// One of them; `touched`: under the pointer, pressed.
+pub fn paint(
+    out: &mut PixmapMut,
+    p: Palette,
+    (button, r): (Button, Rect),
+    filled: bool,
+    (hover, pressed): (bool, bool),
+) {
+    if let Some(color) = state_fill(p, false, hover, pressed) {
+        round_fill(out, r, BAR.radius as f32, color);
+    }
+    let x = r.x + (r.w - BAR.icon as f32) / 2.0;
+    symbol(out, button.symbol(filled), p.text, BAR.icon, x, r.middle());
+}

@@ -1,4 +1,5 @@
 use niwoe_scene::keys::{Key, Mods};
+use niwoe_scene::window::Button;
 
 use super::*;
 use crate::bar::Item;
@@ -106,7 +107,7 @@ fn changes_are_not_lost_by_closing() {
     assert_eq!(a.editor.text(), "xalt");
     assert_eq!(a.key(Key::Escape, PLAIN, ""), Action::Redraw);
     assert!(a.card.is_none());
-    assert_eq!(click(&mut a, Item::Close), Action::Redraw);
+    assert_eq!(click(&mut a, Item::Frame(Button::Close)), Action::Redraw);
     assert_eq!(a.answer(Answer::Discard), Action::Close);
 }
 
@@ -279,7 +280,7 @@ fn the_bar_fits_every_width() {
                     a.resize(width as f32, 400.0);
                     let bar = bar::layout(&a);
                     assert!(bar.name.w > 20.0, "{name} {width} {search} {:?}", bar.name);
-                    assert!(bar.of(Item::Close).is_some());
+                    assert!(bar.of(Item::Frame(Button::Close)).is_some());
                     for (_, r) in &bar.items {
                         assert!(r.x >= bar.name.right() && r.right() <= bar.area.right());
                     }

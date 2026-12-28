@@ -715,6 +715,7 @@ version = "0.27.2"
 dependencies = [
  "niwoe-mime",
  "niwoe-scene",
+ "niwoe-tokens",
  "smithay-client-toolkit",
  "tokio",
  "tracing",
@@ -945,6 +946,7 @@ dependencies = [
 name = "niwoe-player"
 version = "0.27.2"
 dependencies = [
+ "niwoe-client",
  "niwoe-config",
  "niwoe-i18n",
  "niwoe-scene",

@@ -175,7 +175,9 @@ mod tests {
 
     #[test]
     fn the_menu_lies_in_the_smallest_window_and_every_entry_can_be_hit() {
-        let layout = Layout::new(M.min_width, M.min_height, false, false, false, Half::Whole);
+        let frame = Default::default();
+        let (w, h) = (M.min_width, M.min_height);
+        let layout = Layout::new(w, h, false, false, false, Half::Whole, frame);
         let menu = Menu::new(&layout, &Settings::default(), true, true, false);
         assert!(menu.rect.x >= 0.0 && menu.rect.right() <= layout.width);
         assert!(menu.rect.bottom() <= layout.height, "{:?}", menu.rect);

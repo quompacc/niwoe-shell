@@ -1,6 +1,7 @@
 //! Drawing the window: the glass, the left column, the queue and the
 //! player's bar. The middle is in `render_main.rs`.
 
+use niwoe_scene::window;
 use std::sync::Arc;
 
 use niwoe_i18n::t;
@@ -48,6 +49,11 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, f: &mut Fram
         queue(out, app, f);
     }
     bar(out, app, f);
+    let l = &app.layout;
+    for (button, r) in window::places(l.frame, l.width) {
+        let touch = touched(app, Target::Frame(button));
+        window::paint(out, p, (button, r), l.frame.filled, touch);
+    }
     if let Some(menu) = &app.menu {
         super::render_main::menu(out, app, menu, f);
     }
@@ -286,16 +292,7 @@ fn queue(out: &mut PixmapMut, app: &App, f: &mut Frame) {
     let p = f.style.palette;
     let l = &app.layout;
     hairline(out, p, Rect::new(l.queue.x, 0.0, 1.0, l.queue.h));
-    heading(out, p, t!("UP NEXT"), l.queue_body.x, M.pad_y as f32);
-    icon_button(
-        out,
-        app,
-        p,
-        Target::CloseQueue,
-        l.queue_close,
-        Symbol::Close,
-        p.text_dim,
-    );
+    heading(out, p, t!("UP NEXT"), l.queue_body.x, l.head.y);
     let grid = app.queue_grid();
     if grid.count == 0 {
         let r = Rect::new(l.queue_body.x, l.queue_body.y, l.queue_body.w, M.row as f32);

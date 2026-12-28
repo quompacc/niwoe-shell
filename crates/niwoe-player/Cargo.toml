@@ -7,6 +7,7 @@ edition = "2021"
 # Starts mpv with NIWOE's controls (system/player/niwoe.lua) in the user's
 # colours, layout and language. mpv does the playing.
 [dependencies]
+niwoe-client = { path = "../niwoe-client" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-i18n = { path = "../niwoe-i18n" }
 niwoe-scene = { path = "../niwoe-scene" }

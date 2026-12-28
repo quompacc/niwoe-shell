@@ -307,6 +307,7 @@ fn tree(
         width,
         height,
         &StoreState {
+            window: Default::default(),
             ui,
             updates: view,
             icons: &icons,

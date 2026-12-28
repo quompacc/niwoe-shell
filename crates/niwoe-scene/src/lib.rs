@@ -16,6 +16,7 @@ pub mod keys;
 pub mod kit;
 pub mod layout_name;
 mod style;
+pub mod window;
 pub mod wordmark;
 
 pub use card::{

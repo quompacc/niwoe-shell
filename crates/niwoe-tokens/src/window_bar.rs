@@ -17,6 +17,9 @@ pub struct WindowBar {
     /// Before the name, and after the last button.
     pub start: i32,
     pub end: i32,
+    /// Two presses on the bar within so many milliseconds are one double
+    /// click: the window fills the screen, or goes back.
+    pub double_click: u64,
 }
 
 impl WindowBar {
@@ -27,6 +30,7 @@ impl WindowBar {
         radius: Radius::DEFAULT.md,
         start: S.md + S.sm,
         end: S.md,
+        double_click: 400,
     };
 
     /// The ground of a window, of its bar, and of a bar laid over another

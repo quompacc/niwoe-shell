@@ -37,7 +37,8 @@ pub(crate) enum WidgetAction {
     PowerLogout,
     ToggleSettings,
     /// "‹ Hub" on the Hub's wide pages: back to its start page.
-    ClosePage(crate::control_center::Area),
+    /// A button of the window of the settings or the store.
+    PageWindow(crate::control_center::Area, niwoe_ui::window::Button),
     OpenControlCenter(crate::control_center::Page),
     ApplyThemeByIndex(usize),
     ApplyWallpaperByIndex(usize),
@@ -131,6 +132,10 @@ pub(crate) const DEFAULT_APPS_STORE_PREFIX: &str = "default-apps-store-";
 
 pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
     exact_action_for_id(id)
+        .or_else(|| {
+            let (area, button) = crate::settings_view::head_button(id)?;
+            Some(WidgetAction::PageWindow(area, button))
+        })
         .or_else(|| crate::settings_view::list_for_id(id).map(WidgetAction::ToggleList))
         .or_else(|| crate::store_view::ids::action_for_id(id).map(WidgetAction::Store))
         .or_else(|| crate::input_settings::change_for_id(id).map(WidgetAction::SetInput))
@@ -250,12 +255,6 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
         "power-lock" => Some(WidgetAction::PowerLock),
         "power-logout" => Some(WidgetAction::PowerLogout),
         "launcher-settings" => Some(WidgetAction::ToggleSettings),
-        crate::settings_view::CLOSE_SETTINGS => Some(WidgetAction::ClosePage(
-            crate::control_center::Area::Settings,
-        )),
-        crate::settings_view::CLOSE_STORE => {
-            Some(WidgetAction::ClosePage(crate::control_center::Area::Store))
-        }
         "default-apps-types" => Some(WidgetAction::DefaultAppsTypes),
         "default-apps-reset" => Some(WidgetAction::DefaultAppsReset),
         "restore-go" => Some(WidgetAction::Restore(RestoreAction::Go)),

@@ -3,6 +3,8 @@
 
 use std::time::{Duration, Instant};
 
+use niwoe_client::window::Presses;
+use niwoe_scene::window::Button;
 use niwoe_tokens::Viewer;
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape;
 
@@ -34,6 +36,8 @@ pub struct Pointer {
     press: Option<(u32, (f64, f64))>,
     panning: bool,
     last_click: Option<u32>,
+    /// Those on the bar.
+    presses: Presses,
     /// When the window last changed under the pointer.
     shifted: Option<Instant>,
 }
@@ -146,6 +150,8 @@ impl App {
         let (x, y) = self.pointer.at;
         self.wake();
         self.show();
+        // The bar may have come only now, below a pointer at rest.
+        self.point();
         if let Some(item) = self.pointer.hover {
             self.pointer.held = Some(item);
             self.show();
@@ -158,7 +164,10 @@ impl App {
             .is_some_and(|l| self.pointer.awake && l.covers(x, y));
         if on_controls {
             // As with every bar: it moves the window.
-            if self.free() {
+            let frame = self.now.frame;
+            if frame.has(Button::Fill) && self.pointer.presses.twice() {
+                self.clicked(Item::Frame(Button::Fill));
+            } else if !frame.whole {
                 self.move_window(serial);
             }
             return;

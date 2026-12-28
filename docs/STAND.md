@@ -21,6 +21,9 @@ Regeln: [DESIGN.md](DESIGN.md), „Fenster der Einstellungen und des Stores“.
 
 - kitty hat genau die Fläche des Dateimanagers, die Knopfleiste hebt sich nicht mehr ab.
 - Zwei Fenster, die zugleich offen sein können; die graue Karte hinter dem Store ist weg (Rückmeldung des Nutzers).
+- Fensterknöpfe Minimieren, Vergrößern, Schließen in allen eigenen Programmen (DESIGN.md, „Fensterknöpfe“), Doppelklick
+  auf den Kopf vergrößert. Im eigenen Kompositor jeder Knopf in jedem Programm geklickt; Musik und Dateimanager in einem
+  niri-Fenster gesehen (ohne Minimieren). VM und echte Hardware noch nicht.
 - Neu: `niwoe-ctl store open` und Einträge für beide in der Programmliste (`system/shell/`).
 - niri: Regel in `config.kdl` (Glas), schwebend über `generated/appearance.kdl`. Das alte Programm-Menü im Hub, das
   nie mehr aufging, ist entfernt.

@@ -4,6 +4,7 @@
 //! (hiding the controls, a moving picture's next frame, the end of a
 //! resize). Nothing is drawn while nothing changes.
 
+use niwoe_scene::window::Buttons;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -43,8 +44,7 @@ const MAX_TITLE: usize = 512;
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Configure {
     pub size: (i32, i32),
-    pub fullscreen: bool,
-    pub maximized: bool,
+    pub frame: Buttons,
     pub resizing: bool,
 }
 
@@ -172,7 +172,7 @@ impl App {
     }
 
     pub(crate) fn whole(&self) -> bool {
-        self.now.fullscreen || self.now.maximized
+        !self.now.frame.free()
     }
 
     pub(crate) fn room(&self) -> Room {
@@ -207,7 +207,7 @@ impl App {
         let first = !std::mem::replace(&mut self.configured, true);
         if first {
             // Scale and bounds are known: now the picture can be measured.
-            if new.fullscreen || new.maximized {
+            if !new.frame.free() {
                 self.size = new.size;
             }
             self.load();
@@ -215,9 +215,9 @@ impl App {
             self.show();
             return;
         }
-        let size = if new.fullscreen || new.maximized {
+        let size = if !new.frame.free() {
             new.size
-        } else if old.fullscreen || old.maximized || new.size == (0, 0) {
+        } else if !old.frame.free() || new.size == (0, 0) {
             self.free
         } else if new.size == old.size || new.size == self.size {
             self.size
@@ -507,7 +507,7 @@ impl App {
         self.show_controls();
         let color = match &self.shows {
             Shows::Picture(s) if !s.picture.frames[0].raster.opaque => Viewer::SEE_THROUGH,
-            Shows::Picture(_) if self.now.fullscreen => Viewer::STAGE,
+            Shows::Picture(_) if self.now.frame.whole => Viewer::STAGE,
             _ => self.style.palette.background,
         };
         if self.ground.as_ref().is_none_or(|(c, _)| *c != color) {

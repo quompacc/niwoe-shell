@@ -3,6 +3,7 @@
 use std::time::{Duration, Instant};
 
 use niwoe_scene::keys::Mods;
+use niwoe_scene::window::Button;
 use niwoe_tokens::Files;
 
 use super::app::{Action, App, Typing};
@@ -99,7 +100,7 @@ impl App {
             Target::Choice(_) | Target::MenuGround | Target::Menu
         );
         let was_open = !menu && self.menu.take().is_some();
-        if was_open && !matches!(target, Target::Close) {
+        if was_open && target != Target::Frame(Button::Close) {
             // A click beside the menu only closes it.
             self.pressed = Target::None;
             return Action::Redraw;
@@ -213,7 +214,8 @@ impl App {
                 };
                 Action::Redraw
             }
-            Target::Close => Action::Close,
+            Target::Frame(Button::Close) => Action::Close,
+            Target::Frame(button) => Action::Frame(button),
             Target::Choice(choice) => self.choose(choice),
             Target::Crumb(i) => match self.crumbs.get(i).map(|c| c.path.clone()) {
                 // The folder that is open: its path can be typed.

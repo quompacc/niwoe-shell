@@ -623,6 +623,16 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
   (Status-Knopf, „Nicht stören“ an der Glocke) und Sperren/Ausschalten
   (Sitzungs-Knopf).
 
+## Fensterknöpfe
+
+Alle eigenen Programme (Dateimanager, Musik, Vorschau, Bildbetrachter, Medienspieler, Einstellungen, Store) haben oben
+rechts Minimieren, Vergrößern und Schließen, an derselben Stelle und mit denselben Zeichen. Auswahl, Platz und Zeichen
+stehen in `niwoe_ui::window`, die Maße in `WindowBar`; der eigene Kompositor nutzt dieselbe Quelle für fremde Fenster.
+
+- Ein Knopf erscheint nur, wenn der Kompositor ihn anbietet (`wm_capabilities`). niri kann nicht minimieren, dort fehlt er.
+- Doppelklick auf den freien Kopf vergrößert und verkleinert. Im Medienspieler gilt er dem ganzen Bildschirm.
+- Dialoge haben nur Schließen.
+
 ## Fenster der Einstellungen und des Stores
 
 Beide sind je ein Fenster wie jedes andere (`wayland/page_window.rs`), die Shell zeichnet sie selbst. Sie können
@@ -630,7 +640,7 @@ zugleich offen sein. Der Inhalt liegt direkt auf dem Grund des Fensters, ohne Ka
 
 - Grund: `WindowBar::ground`, dieselbe Fläche wie Dateimanager, Musik und kitty. Seitenleiste mit den Maßen des
   Dateimanagers (`Files`): Breite 216, Zeilen 32, Symbole in Textfarbe.
-- Kopf: `WindowBar`, 52 hoch. Links der Weg zur Seite, der letzte Schritt fett; rechts Suche und Schließen. Die Suche hat
+- Kopf: `WindowBar`, 52 hoch. Links der Weg zur Seite, der letzte Schritt fett; rechts Suche und die Fensterknöpfe. Die Suche hat
   erst einen Rahmen, wenn etwas darin steht.
 - Bewegt wird es am Kopf und an der Seitenleiste, die Größe ändert sich an den Rändern. Esc leert die Suche und schließt
   Offenes auf der Seite, nie das Fenster.

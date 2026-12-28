@@ -326,6 +326,9 @@ impl Dispatch<XdgToplevel, ()> for Ui {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
+        if niwoe_client::window::heard(&mut state.app.frame, &event) {
+            state.redraw();
+        }
         match event {
             xdg_toplevel::Event::Configure { width, height, .. } => {
                 state.window.pending = (width, height);

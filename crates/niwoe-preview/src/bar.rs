@@ -2,6 +2,7 @@
 
 use niwoe_i18n::t;
 use niwoe_scene::kit::Rect;
+use niwoe_scene::window::{self, Button};
 
 use crate::app::{App, Kind, M};
 
@@ -31,7 +32,8 @@ pub enum Item {
     Office,
     /// A sheet of a table, at the lower edge.
     Tab(usize),
-    Close,
+    /// A button of the window itself.
+    Frame(Button),
     /// Offered for selected text.
     Copy,
     Find,
@@ -120,15 +122,16 @@ pub fn layout(app: &App) -> Bar {
 
 fn placed(app: &App, level: u8) -> Bar {
     let area = Rect::new(0.0, 0.0, app.width, M.bar as f32);
+    let own = window::places(app.frame, app.width).map(|(b, r)| (Item::Frame(b), r));
     let mut p = Placer {
-        x: area.right() - M.bar_end as f32,
+        x: app.frame.start(app.width as i32) as f32,
         y: area.middle(),
         bar: Bar {
             area,
+            items: own.collect(),
             ..Bar::default()
         },
     };
-    p.sign(Item::Close);
     if app.ready() && app.sheets.is_some() {
         sheet_tools(&mut p, app, level);
     }

@@ -5,6 +5,7 @@
 use niwoe_i18n::t;
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text_centered};
 use niwoe_scene::kit::{round_fill, state_fill, Rect};
+use niwoe_scene::window::{self, Button, Buttons};
 use niwoe_scene::Style;
 use niwoe_tokens::{Preview, Viewer};
 use niwoe_ui::effect::Symbol;
@@ -18,7 +19,8 @@ const V: Viewer = Viewer::DEFAULT;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Item {
-    Close,
+    /// A button of the window itself.
+    Frame(Button),
     Previous,
     Next,
     Smaller,
@@ -38,6 +40,7 @@ pub struct Said {
     /// `None` without a picture.
     pub percent: Option<u32>,
     pub window: (i32, i32),
+    pub frame: Buttons,
     pub hover: Option<Item>,
     pub pressed: bool,
 }
@@ -73,7 +76,7 @@ impl Layout {
     fn at(said: &Said, level: u8) -> Layout {
         let area = Rect::new(0.0, 0.0, said.window.0 as f32, M.bar as f32);
         let side = M.button as f32;
-        let mut x = area.right() - M.bar_end as f32;
+        let mut x = said.frame.start(said.window.0) as f32;
         // From the right end to the left.
         let mut put = |w: f32| {
             x -= w;
@@ -81,7 +84,9 @@ impl Layout {
         };
         let half = M.divider_room as f32 / 2.0;
         let words = |s: &str| (niwoe_ui::measure_text(s, M.label).0 + M.field_pad) as f32;
-        let mut buttons = vec![(Item::Close, put(side))];
+        let own = window::places(said.frame, area.w);
+        let mut buttons: Vec<_> = own.map(|(b, r)| (Item::Frame(b), r)).collect();
+        buttons.reverse();
         let mut dividers = Vec::new();
         if said.percent.is_some() {
             dividers.push((put(2.0 * half).x + half).round());
@@ -141,14 +146,13 @@ impl Layout {
 
 fn sign(item: Item) -> Option<Symbol> {
     Some(match item {
-        Item::Close => Symbol::Close,
         Item::Previous => Symbol::ChevronLeft,
         Item::Next => Symbol::ChevronRight,
         Item::Smaller => Symbol::Minus,
         Item::Larger => Symbol::Plus,
         Item::Turn => Symbol::Turn,
         Item::Fullscreen => Symbol::Fullscreen,
-        Item::Zoom => return None,
+        Item::Zoom | Item::Frame(_) => return None,
     })
 }
 
@@ -176,7 +180,12 @@ pub fn bar(out: &mut PixmapMut, layout: &Layout, said: &Said, style: &Style, fac
     }
     for (item, r) in &layout.buttons {
         let hover = said.hover == Some(*item);
-        if let Some(color) = state_fill(p, false, hover, hover && said.pressed) {
+        let pressed = hover && said.pressed;
+        if let Item::Frame(button) = *item {
+            window::paint(out, p, (button, *r), said.frame.filled, (hover, pressed));
+            continue;
+        }
+        if let Some(color) = state_fill(p, false, hover, pressed) {
             round_fill(out, *r, M.button_radius as f32, color);
         }
         match sign(*item) {

@@ -5,7 +5,8 @@ use niwoe_folder::browser::Sort;
 use niwoe_folder::places::{Kind, Place};
 use niwoe_i18n::t;
 use niwoe_scene::kit::Rect;
-use niwoe_tokens::{Files, WindowBar};
+use niwoe_scene::window::{self, Buttons};
+use niwoe_tokens::Files;
 
 use super::card::Button;
 use super::context::Do;
@@ -24,7 +25,8 @@ pub enum Target {
     Forward,
     Search,
     Menu,
-    Close,
+    /// A button of the window itself.
+    Frame(window::Button),
     /// The field being typed in.
     Field,
     Crumb(usize),
@@ -65,14 +67,8 @@ pub enum Part {
     Right,
 }
 
-/// The buttons over the files, from the left.
-pub const BUTTONS: [Target; 5] = [
-    Target::Back,
-    Target::Forward,
-    Target::Search,
-    Target::Menu,
-    Target::Close,
-];
+/// The buttons over the files, from the left. Those of the window follow.
+pub const BUTTONS: [Target; 4] = [Target::Back, Target::Forward, Target::Search, Target::Menu];
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Layout {
@@ -83,7 +79,8 @@ pub struct Layout {
     pub half: Rect,
     pub path: Rect,
     pub search: Rect,
-    pub buttons: [Rect; 5],
+    pub buttons: [Rect; 4],
+    pub frame: Buttons,
     /// The heads of the list's columns.
     pub heads: Rect,
     pub files: Rect,
@@ -98,6 +95,7 @@ impl Layout {
         details: bool,
         searching: bool,
         part: Part,
+        frame: Buttons,
     ) -> Layout {
         let f = |v: i32| v as f32;
         let (w, h) = (f(width), f(height));
@@ -124,10 +122,10 @@ impl Layout {
         let half = Rect::new(from, 0.0, to - from, h);
         let button = f(M.button);
         let top = (f(M.head) - button) / 2.0;
-        let mut buttons = [Rect::default(); 5];
-        let end = w - f(WindowBar::DEFAULT.end);
+        let mut buttons = [Rect::default(); 4];
+        let end = f(frame.start(width));
         for (i, r) in buttons.iter_mut().enumerate() {
-            *r = Rect::new(end - button * (5 - i) as f32, top, button, button);
+            *r = Rect::new(end - button * (4 - i) as f32, top, button, button);
         }
         let x = from + f(M.pad);
         let room = match part {
@@ -161,6 +159,7 @@ impl Layout {
             path,
             search,
             buttons,
+            frame,
             heads,
             files,
             details: facts,

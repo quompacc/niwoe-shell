@@ -12,6 +12,7 @@ pub mod scale;
 mod shape;
 pub mod style;
 pub mod widget;
+pub mod window;
 pub mod zoom;
 pub use effect::{
     blend_text_sample, clear_ui_font, composite_card_onto_surface, draw_soft_shadow,

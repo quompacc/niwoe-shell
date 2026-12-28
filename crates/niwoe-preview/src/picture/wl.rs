@@ -27,7 +27,7 @@ use wayland_protocols::xdg::shell::client::{
     xdg_wm_base::{self, XdgWmBase},
 };
 
-use crate::picture::app::{App, Configure};
+use crate::picture::app::App;
 use niwoe_sys::hidpi::{ScaleHandler, ScaleManager};
 
 /// evdev code of the main button.
@@ -279,22 +279,17 @@ impl Dispatch<XdgToplevel, ()> for App {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
+        niwoe_client::window::heard(&mut state.pending.frame, &event);
         match event {
             xdg_toplevel::Event::Configure {
                 width,
                 height,
                 states,
             } => {
-                let has = |what: xdg_toplevel::State| {
-                    let (all, _) = states.as_chunks::<4>();
-                    all.iter().any(|s| u32::from_ne_bytes(*s) == what as u32)
-                };
-                state.pending = Configure {
-                    size: (width, height),
-                    fullscreen: has(xdg_toplevel::State::Fullscreen),
-                    maximized: has(xdg_toplevel::State::Maximized),
-                    resizing: has(xdg_toplevel::State::Resizing),
-                };
+                let (all, _) = states.as_chunks::<4>();
+                let resizing = xdg_toplevel::State::Resizing as u32;
+                state.pending.size = (width, height);
+                state.pending.resizing = all.iter().any(|s| u32::from_ne_bytes(*s) == resizing);
             }
             xdg_toplevel::Event::ConfigureBounds { width, height } => {
                 state.bounds = (width, height);

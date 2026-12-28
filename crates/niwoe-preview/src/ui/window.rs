@@ -226,9 +226,9 @@ impl Window {
         }
     }
 
-    /// The pointer is at (x, y) of the surface: over an edge it can resize,
-    /// and shows this.
-    pub fn point(&mut self, x: f64, y: f64) -> Option<Shape> {
+    /// The pointer is at (x, y) of the surface: over an edge it can resize
+    /// while it is `free`, and shows this.
+    pub fn point(&mut self, free: bool, x: f64, y: f64) -> Option<Shape> {
         let (w, h) = (
             self.zoom.outward(self.size.0),
             self.zoom.outward(self.size.1),
@@ -241,6 +241,7 @@ impl Window {
         };
         use ResizeEdge as E;
         let (edge, shape) = match (side(x, w), side(y, h)) {
+            _ if !free => (None, Shape::Default),
             (0, 0) => (None, Shape::Default),
             (0, -1) => (Some(E::Top), Shape::NsResize),
             (0, _) => (Some(E::Bottom), Shape::NsResize),

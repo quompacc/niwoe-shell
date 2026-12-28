@@ -16,6 +16,8 @@ mod watch;
 mod window;
 mod wl;
 
+use niwoe_client::window as frame;
+use niwoe_scene::window::Button;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -43,6 +45,7 @@ pub const APP_ID: &str = "org.niwoe.Music";
 
 pub struct Ui {
     running: bool,
+    presses: frame::Presses,
     handle: LoopHandle<'static, Ui>,
     wl: Wl,
     window: Window,
@@ -123,6 +126,7 @@ pub fn run() -> Result<(), String> {
     let conn = wl.conn.clone();
     let mut ui = Ui {
         running: true,
+        presses: Default::default(),
         window: Window::open(&wl, look),
         wl,
         app,
@@ -238,10 +242,17 @@ impl Ui {
             Action::None => return,
             Action::Redraw => {}
             Action::Close => self.running = false,
+            // The second press on the free ground fills the screen.
+            Action::Move if self.app.frame.fill && self.presses.twice() => {
+                frame::ask(&self.window.toplevel, self.app.frame, Button::Fill);
+            }
             Action::Move => {
                 if let (Some(seat), Some(serial)) = (&self.wl.seat, serial) {
                     self.window.toplevel._move(seat, serial);
                 }
+            }
+            Action::Frame(button) => {
+                frame::ask(&self.window.toplevel, self.app.frame, button);
             }
             Action::Copy(text) => self.copy(text),
             Action::Paste => self.ask_clipboard(),
@@ -259,7 +270,7 @@ impl Ui {
     }
 
     fn pointer_moved(&mut self, x: f64, y: f64) {
-        self.window.point(&self.wl, x, y);
+        self.window.point(&self.wl, self.app.frame.free(), x, y);
         self.pointer = self.window.zoom.point((x, y));
         if self.app.moved(self.pointer.0, self.pointer.1) {
             self.redraw();
