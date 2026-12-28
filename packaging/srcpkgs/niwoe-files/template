@@ -19,7 +19,7 @@ makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
 # package from the first repository that has it, which is Void's.
 # niwoe-preview draws the small previews of what is no plain picture.
 depends="desktop-file-utils shared-mime-info xdg-utils 7zip avahi gnome-keyring
- gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb niwoe-preview udisks2
+ gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb niwoe-preview papirus-icon-theme udisks2
  usbmuxd>=1.1.1.${version}"
 short_desc="NIWOE file manager"
 maintainer="Eduard Hart <eduard.hart@etik.com>"

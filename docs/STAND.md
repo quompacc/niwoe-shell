@@ -3,7 +3,7 @@
 Stand: 28.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Leiste als Starter (28.12.2026, noch nicht veröffentlicht)
+## Leiste als Starter (28.12.2026, 0.27.2)
 
 Vom Nutzer bestellt: keine Bindung an Arbeitsflächen mehr, „ein normaler Starter“ wie
 in KDE. Damit gibt es auch kein Springen mehr.
@@ -21,8 +21,10 @@ in KDE. Damit gibt es auch kein Springen mehr.
   gezeichneten Ordner sind entfernt.
 
 Gesehen im eigenen Kompositor mit einer Kopie der echten Einstellungen: Umstellung,
-Leiste, Terminal; Dateimanager mit Kacheln (dunkel) und Liste (hell). Der Dateidialog nur
-mit automatischen Tests. Unter niri und auf zwei Bildschirmen noch nicht.
+Leiste, Terminal; Dateimanager mit Kacheln (dunkel) und Liste (hell). In der VM
+unter niri mit zwei Bildschirmen: Umstellung nach frischer Anmeldung, Klick auf der
+zweiten Arbeitsfläche öffnet dort ein Fenster, Rechtsklickmenü, Dateidialog. Auf echter
+Hardware noch nicht.
 
 ## Sechs offene Punkte und das Mikrofon (26.12.2026)
 
