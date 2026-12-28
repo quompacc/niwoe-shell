@@ -220,7 +220,7 @@ fn turn_hue(color: Color, degrees: f32) -> Color {
     Color::rgba(to(r), to(g), to(b), color.a)
 }
 
-/// Ask this user's running kitty processes to reload their configuration.
+/// Ask the running kitty processes of this session to reload their configuration.
 /// Runs on a mode switch only, never in a loop.
 fn reload_running() {
     let Ok(entries) = std::fs::read_dir("/proc") else {
@@ -242,7 +242,7 @@ fn reload_running() {
             Ok(meta) => meta,
             Err(_) => continue,
         }) == uid;
-        if is_kitty && mine {
+        if is_kitty && mine && of_this_session(&dir) && takes_reload(&dir) {
             // SAFETY: a signal to a process of the same user; kitty reloads
             // its configuration on SIGUSR1.
             if unsafe { libc::kill(pid, libc::SIGUSR1) } != 0 {
@@ -252,9 +252,49 @@ fn reload_running() {
     }
 }
 
+/// Whether the process was started in this session. A second desktop of the
+/// same user (one tried out in a window) leaves the others alone.
+fn of_this_session(process: &std::path::Path) -> bool {
+    let Some(ours) = std::env::var_os("XDG_RUNTIME_DIR") else {
+        return true;
+    };
+    let ours = [b"XDG_RUNTIME_DIR=", ours.as_encoded_bytes()].concat();
+    std::fs::read(process.join("environ"))
+        .is_ok_and(|all| all.split(|b| *b == 0).any(|entry| entry == ours))
+}
+
+/// Whether the process is ready for the signal. One that is only starting
+/// would be ended by it, and it reads the new configuration anyway.
+fn takes_reload(process: &std::path::Path) -> bool {
+    std::fs::read_to_string(process.join("status")).is_ok_and(|status| takes(&status))
+}
+
+/// Whether `SIGUSR1` does not end the process of this `/proc/…/status`:
+/// kitty blocks it and reads it from a descriptor.
+fn takes(status: &str) -> bool {
+    let holds = |line: &str| {
+        let mask = line
+            .strip_prefix("SigBlk:")
+            .or_else(|| line.strip_prefix("SigCgt:"))?;
+        let mask = u64::from_str_radix(mask.trim(), 16).ok()?;
+        Some(mask & (1 << (libc::SIGUSR1 - 1)) != 0)
+    };
+    status.lines().filter_map(holds).any(|held| held)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_kitty_that_is_only_starting_is_left_alone() {
+        // As read from a running one, and from one in its first moments.
+        let running = "SigBlk:\t0000000000014a03\nSigCgt:\t0000000100000002\n";
+        let starting = "SigBlk:\t0000000000000000\nSigCgt:\t0000000100000002\n";
+        assert!(takes(running));
+        assert!(!takes(starting));
+        assert!(!takes("Name:\tkitty\n"));
+    }
 
     /// The cards' glass over the two default wallpapers, as the shell
     /// measured them in the VM (cards: whole picture, 20.12.2026).
