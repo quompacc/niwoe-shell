@@ -453,23 +453,8 @@ fn every_page_draws_in_both_modes() {
         for (width, height) in SIZES {
             for (name, ui, view) in pages() {
                 let root = tree(width, height, &ui, &view, &config);
-                let viewport = niwoe_ui::PixelSize { width, height };
-                let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-                let mut pixmap = tiny_skia::Pixmap::new(width, height).unwrap();
-                crate::control_center::frame::paint_card(
-                    &mut pixmap.as_mut(),
-                    width,
-                    height,
-                    &config,
-                );
-                niwoe_ui::render(
-                    root.as_ref(),
-                    &layout,
-                    &mut pixmap.as_mut(),
-                    &crate::glass_kit::glass_theme(&config),
-                    &|_| WidgetState::Idle,
-                )
-                .unwrap();
+                let pixmap =
+                    crate::settings_view::about_tests::paint(root.as_ref(), width, height, &config);
                 if let Some(dir) = &dir {
                     pixmap
                         .save_png(format!("{dir}/store-{name}-{mode}-{width}x{height}.png"))

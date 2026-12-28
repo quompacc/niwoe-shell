@@ -1,20 +1,9 @@
-/// Geometry and translucent overlays for the Settings view hosted inside the
-/// launcher surface. Settings shares the launcher's outer dimensions while
-/// keeping its own, denser information hierarchy.
+/// Geometry of the settings' pages (and of the store's panels). The window
+/// around them is [`crate::ControlCenter`], its upper edge
+/// [`crate::WindowBar`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Settings {
-    pub header_height: i32,
-    pub heading_height: i32,
-    pub header_pad: i32,
-    pub header_gap: i32,
-    pub back_width: i32,
-    pub search_width: i32,
-    pub search_height: i32,
     pub sidebar_width: i32,
-    pub sidebar_top_pad: i32,
-    pub sidebar_content_pad: i32,
-    pub sidebar_back_height: i32,
-    pub sidebar_brand_height: i32,
     pub content_pad: i32,
     pub group_pad: i32,
     pub group_gap: i32,
@@ -30,12 +19,6 @@ pub struct Settings {
     /// The picture of the monitors; lower when the window is small.
     pub display_map_max_height: i32,
     pub display_side_width: i32,
-    pub sidebar_row_height: i32,
-    pub sidebar_section_height: i32,
-    pub sidebar_group_gap: i32,
-    pub sidebar_row_inset: i32,
-    pub selection_inset: i32,
-    pub selection_bar_width: i32,
     pub divider_size: i32,
     pub wallpaper_thumbnail_width: u32,
     pub wallpaper_thumbnail_height: u32,
@@ -53,11 +36,8 @@ pub struct Settings {
     /// the height of its ink.
     pub about_wordmark_height: i32,
     /// Internal settings cards are opaque like the archived reference.
-    pub card_alpha: u8,
     /// Navigation-band opacity; Settings must not expose launcher blur.
-    pub sidebar_alpha: u8,
     /// Search-field opacity on the opaque settings surface.
-    pub search_alpha: u8,
     /// Hairline separator over `Palette::accent`.
     pub divider_alpha: u8,
 }
@@ -66,19 +46,8 @@ impl Settings {
     pub const DEFAULT: Settings = Settings {
         // Round 6 draft: "‹ Hub" and the search pill (the Hub's), then the
         // place and the title.
-        header_height: 136,
-        heading_height: 28,
-        header_pad: 28,
-        header_gap: 14,
-        back_width: 78,
-        search_width: 336,
-        search_height: crate::Hub::DEFAULT.search_height,
         sidebar_width: 224,
-        sidebar_top_pad: 8,
-        sidebar_content_pad: 16,
-        sidebar_back_height: 32,
-        sidebar_brand_height: 48,
-        content_pad: 28,
+        content_pad: crate::Files::DEFAULT.pad,
         group_pad: 24,
         group_gap: 16,
         group_heading_height: 40,
@@ -92,12 +61,6 @@ impl Settings {
         display_control_gap: 8,
         display_map_max_height: 240,
         display_side_width: 112,
-        sidebar_row_height: crate::Controls::MIN_HEIGHT,
-        sidebar_section_height: 18,
-        sidebar_group_gap: crate::Spacing::DEFAULT.xs,
-        sidebar_row_inset: 8,
-        selection_inset: 6,
-        selection_bar_width: 3,
         divider_size: 1,
         wallpaper_thumbnail_width: 112,
         wallpaper_thumbnail_height: 63,
@@ -112,9 +75,6 @@ impl Settings {
         device_control_width: 160,
         volume_preset_width: 104,
         about_wordmark_height: 28,
-        card_alpha: 255,
-        sidebar_alpha: 255,
-        search_alpha: 255,
         divider_alpha: 44,
     };
 }

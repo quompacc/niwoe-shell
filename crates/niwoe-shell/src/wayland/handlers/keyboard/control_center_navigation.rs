@@ -44,9 +44,6 @@ fn next_focus(current: Option<usize>, count: usize, backwards: bool) -> usize {
 
 impl NiwoeShell {
     pub(super) fn control_center_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) -> bool {
-        if !self.control_center_visible() {
-            return false;
-        }
         if key == Keysym::F7 {
             let desktop = crate::settings_view::SettingsCategory::Layout;
             self.navigate_control_center_page(qh, Page::Settings(desktop));
@@ -57,16 +54,13 @@ impl NiwoeShell {
             self.settings.control_center_nav.sidebar_focus =
                 pages(self.control_center_page().area())
                     .position(|page| page == self.control_center_page());
-            self.draw_launcher(qh, RepaintReason::Keyboard);
+            self.draw_page(qh, RepaintReason::Keyboard);
             return true;
         }
         if let Some(index) = self.settings.control_center_nav.sidebar_focus {
             if let Some(handled) = self.sidebar_key(qh, index, key) {
                 return handled;
             }
-        }
-        if !self.launcher.settings_open && !self.store.open {
-            return false;
         }
         if key == Keysym::space && self.settings.control_center_nav.widget_focus.is_none() {
             return false;
@@ -99,7 +93,7 @@ impl NiwoeShell {
                 // The focus stays on the row that moved.
                 self.settings.control_center_nav.widget_focus =
                     crate::workspace_settings::GRIP_IDS.get(to).copied();
-                self.draw_launcher(qh, RepaintReason::Keyboard);
+                self.draw_page(qh, RepaintReason::Keyboard);
             }
             return true;
         }
@@ -139,7 +133,7 @@ impl NiwoeShell {
                     matches!(key, Keysym::Up | Keysym::Left),
                     pages(self.control_center_page().area()).count(),
                 ));
-                self.draw_launcher(qh, RepaintReason::Keyboard);
+                self.draw_page(qh, RepaintReason::Keyboard);
             }
             Keysym::Return | Keysym::KP_Enter | Keysym::space => {
                 if let Some(page) = pages(self.control_center_page().area()).nth(index) {
@@ -148,7 +142,7 @@ impl NiwoeShell {
             }
             Keysym::Escape => {
                 self.settings.control_center_nav.sidebar_focus = None;
-                self.draw_launcher(qh, RepaintReason::Keyboard);
+                self.draw_page(qh, RepaintReason::Keyboard);
             }
             _ => {}
         }
@@ -170,12 +164,12 @@ impl NiwoeShell {
             ),
             Dismiss::OpenList => {
                 self.settings.form.open = None;
-                self.draw_launcher(qh, RepaintReason::Keyboard);
+                self.draw_page(qh, RepaintReason::Keyboard);
             }
             Dismiss::WorkspaceDetails => {
                 self.close_workspace_details();
                 self.settings.control_center_nav.widget_focus = None;
-                self.draw_launcher(qh, RepaintReason::Keyboard);
+                self.draw_page(qh, RepaintReason::Keyboard);
             }
             Dismiss::Page => return false,
         }
@@ -185,7 +179,7 @@ impl NiwoeShell {
     /// Tab, the arrows, Enter and Space on the controls of a settings page:
     /// move the focus, or run the focused control.
     fn settings_widget_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) {
-        let (width, height) = self.launcher_content_size();
+        let (width, height) = self.page_canvas_size();
         let tree = self.settings_widget_tree(width, height);
         let viewport = niwoe_ui::PixelSize { width, height };
         let Ok(layout) = niwoe_ui::compute_layout(tree.as_ref(), viewport) else {
@@ -214,7 +208,7 @@ impl NiwoeShell {
                 *scroll = view.showing(*scroll, targets[next].1);
             }
         }
-        self.draw_launcher(qh, RepaintReason::Keyboard);
+        self.draw_page(qh, RepaintReason::Keyboard);
     }
 }
 

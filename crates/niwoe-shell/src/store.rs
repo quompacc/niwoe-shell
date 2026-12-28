@@ -1,4 +1,4 @@
-//! The store "Programme" in the wide Hub card: discover, installed,
+//! The store "Programme" in its window: discover, installed,
 //! updates and the categories, a page per program, install and remove
 //! through the package service. See `docs/STAND.md`, "Store".
 //!

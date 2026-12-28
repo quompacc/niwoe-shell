@@ -54,7 +54,7 @@ pub(crate) fn program_on_path(name: &str) -> bool {
 /// The height left for a page's body below the header, in a settings
 /// canvas `height` tall. Paging and drawing use the same value.
 pub(crate) fn page_body_height(height: u32) -> u32 {
-    height.saturating_sub(SETTINGS_CHROME.header_height as u32)
+    height.saturating_sub(BAR.height as u32)
 }
 
 #[cfg(test)]

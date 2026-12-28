@@ -48,9 +48,8 @@ impl NiwoeShell {
     pub(crate) fn arm_power(&mut self, qh: &QueueHandle<Self>, id: &str) {
         self.power.armed = Some((id.to_string(), std::time::Instant::now()));
         self.reschedule_tick();
-        if self.launcher.state.open {
-            self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
-        }
+        self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
+        self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
     }
 
     pub(crate) fn close_launcher_after_launch(
@@ -63,11 +62,7 @@ impl NiwoeShell {
         }
         self.launcher.state.close();
         self.launcher.window_picker = None;
-        self.launcher.settings_open = false;
-        self.store.open = false;
         self.invalidate_bars();
-        self.settings.pinned_adding = false;
-        self.close_workspace_details();
         self.launcher.search_query.clear();
         self.launcher.hub_hovered = None;
         self.surfaces.launcher.layer
@@ -92,9 +87,7 @@ impl NiwoeShell {
             self.appearance.wallpaper_path,
             mode
         );
-        if self.launcher.settings_open {
-            self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
-        }
+        self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
     }
 
     pub(crate) fn save_pinned_apps(&self) {
@@ -109,21 +102,6 @@ impl NiwoeShell {
             })
             .collect();
         niwoe_config::NiwoeConfig::save_pinned_apps(&configs);
-    }
-
-    pub(crate) fn save_hidden_apps(&self) {
-        let path = hidden_apps_path();
-        let content: String = self
-            .launcher.hidden_execs
-            .iter()
-            .map(|s| s.as_str())
-            .collect::<Vec<_>>()
-            .join("\n");
-        let _ = niwoe_config::atomic_file::write_atomic(
-            std::path::Path::new(&path),
-            content.as_bytes(),
-            niwoe_config::atomic_file::MODE_PRIVATE,
-        );
     }
 
     pub(crate) fn spawn_file_picker(&mut self) {
@@ -230,7 +208,7 @@ impl NiwoeShell {
             self.audio.dirty = true;
             self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
         }
-        self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
+        self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
     }
 
     pub(crate) fn apply_theme(&mut self, qh: &QueueHandle<Self>, name: String) {
@@ -279,8 +257,7 @@ impl NiwoeShell {
         self.network.dirty = true;
         self.audio.dirty = true;
         self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
-        if self.launcher.state.open {
-            self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
-        }
+        self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
+        self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
     }
 }

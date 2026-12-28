@@ -18,6 +18,7 @@ impl NiwoeShell {
         if !is_power && self.power.armed.is_some() {
             self.power.armed = None;
             self.draw_launcher(qh, RepaintReason::Pointer);
+            self.draw_page(qh, RepaintReason::Pointer);
         }
 
         // Whatever is chosen closes an open list.
@@ -26,18 +27,15 @@ impl NiwoeShell {
         match action {
             WidgetAction::ToggleList(list) => {
                 self.settings.form.open = (open_list != Some(list)).then_some(list);
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_page(qh, RepaintReason::Pointer);
             }
             WidgetAction::OpenControlCenter(page) => self.navigate_control_center_page(qh, page),
-            WidgetAction::LaunchApp { .. } | WidgetAction::LaunchExec(_) => {
-                self.dispatch_launch_action(qh, action);
-            }
+            WidgetAction::ClosePage => self.close_page(),
             WidgetAction::Store(action) => self.dispatch_store_action(qh, action),
             WidgetAction::ToggleCalendar
             | WidgetAction::ToggleNetworkPopup
             | WidgetAction::ToggleWorkspacePopup => self.dispatch_popup_action(qh, action),
             WidgetAction::ToggleSettings
-            | WidgetAction::ReturnToHub
             | WidgetAction::ApplyThemeByIndex(_)
             | WidgetAction::ApplyWallpaperByIndex(_)
             | WidgetAction::SetWallpaperMode(_)
@@ -99,8 +97,7 @@ impl NiwoeShell {
                 crate::updates::restore::act(action);
                 self.settings.updates = crate::updates::view();
                 self.settings.control_center_nav.widget_focus = None;
-                self.launcher.dirty = true;
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_page(qh, RepaintReason::Pointer);
             }
             WidgetAction::Updates(action) => {
                 match action {
@@ -112,30 +109,9 @@ impl NiwoeShell {
                     }
                 }
                 // The page changes at once ("Warte auf Bestätigung …").
-                self.launcher.dirty = true;
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_page(qh, RepaintReason::Pointer);
             }
         }
-    }
-
-    fn dispatch_launch_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
-        match action {
-            WidgetAction::LaunchApp { program, args } => {
-                if let Some(cmd) = crate::launcher::app_command(&program, &args, false) {
-                    crate::spawn::detached_logged(cmd, &program);
-                }
-            }
-            WidgetAction::LaunchExec(exec) => {
-                if let Some(cmd) = crate::launcher::app_command(&exec, &[], false) {
-                    crate::spawn::detached_logged(cmd, &exec);
-                }
-            }
-            _ => unreachable!("non launch action routed to launch dispatcher"),
-        }
-        // Mirror handle_launcher_click's behavior: any launch via a widget
-        // click should dismiss the launcher so the new window is not occluded.
-        // No-op when launcher is closed (close_launcher_after_launch checks).
-        self.close_launcher_after_launch(qh, RepaintReason::Pointer);
     }
 
     fn dispatch_popup_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
@@ -163,10 +139,9 @@ impl NiwoeShell {
 
     fn dispatch_settings_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {
-            WidgetAction::ReturnToHub => self.return_to_hub(qh),
             WidgetAction::ToggleSettings => {
-                if self.launcher.settings_open {
-                    self.close_settings(qh);
+                if self.settings.open {
+                    self.close_page();
                 } else {
                     self.settings.search.clear();
                     self.open_settings_category(qh, self.settings.category);

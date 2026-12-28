@@ -12,12 +12,9 @@ impl NiwoeShell {
         self.settings.control_center_nav.widget_focus = None;
         match follow {
             Follow::Nothing => {
-                self.launcher.dirty = true;
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_page(qh, RepaintReason::Pointer);
             }
-            // The Hub is in front of every window, so it makes room.
             Follow::Pick(purpose) => {
-                self.close_launcher_after_launch(qh, RepaintReason::Pointer);
                 let title = match purpose {
                     Purpose::Place { .. } => t!("Folder for the backup"),
                     Purpose::LeaveOut => t!("Leave out a folder"),
@@ -26,14 +23,13 @@ impl NiwoeShell {
             }
             // xdg-open takes the address for a web page.
             Follow::Network => {
-                self.close_launcher_after_launch(qh, RepaintReason::Pointer);
                 let (program, args) =
                     crate::default_apps::pick_file_manager_at("network:///".into());
                 if let Some(command) = crate::launcher::app_command(&program, &args, false) {
                     crate::spawn::detached_logged(command, &program);
                 }
             }
-            Follow::Open(path) => self.show_folder(qh, &path),
+            Follow::Open(path) => self.show_folder(&path),
         }
     }
 
@@ -47,8 +43,7 @@ impl NiwoeShell {
         }
     }
 
-    fn show_folder(&mut self, qh: &QueueHandle<Self>, folder: &std::path::Path) {
-        self.close_launcher_after_launch(qh, RepaintReason::Pointer);
+    fn show_folder(&mut self, folder: &std::path::Path) {
         let mut command = std::process::Command::new("xdg-open");
         command.arg(folder);
         crate::spawn::detached_logged(command, "xdg-open");
@@ -56,18 +51,16 @@ impl NiwoeShell {
 
     pub(crate) fn poll_backup(&mut self, qh: &QueueHandle<Self>) {
         if let Some(folder) = backup::take_open() {
-            self.show_folder(qh, &folder);
+            self.show_folder(&folder);
         }
         if backup::take_reopen() {
             self.open_settings_category(qh, SettingsCategory::Backup);
         }
         if backup::take_changed() {
             self.take_backup_view();
-            if self.launcher.settings_open
-                && self.effective_settings_category() == SettingsCategory::Backup
+            if self.settings.open && self.effective_settings_category() == SettingsCategory::Backup
             {
-                self.launcher.dirty = true;
-                self.draw_launcher(qh, RepaintReason::Ipc);
+                self.draw_page(qh, RepaintReason::Ipc);
             }
         }
     }

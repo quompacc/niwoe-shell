@@ -82,11 +82,10 @@ impl NiwoeShell {
             let category = result.category;
             self.settings.refresh_inflight.remove(&category);
             if self.apply_settings_data(qh, category, result.data)
-                && self.launcher.state.open
-                && self.launcher.settings_open
+                && self.settings.open
                 && self.effective_settings_category() == category
             {
-                self.draw_launcher(qh, RepaintReason::Ipc);
+                self.draw_page(qh, RepaintReason::Ipc);
             }
         }
     }
@@ -133,8 +132,9 @@ impl NiwoeShell {
     /// niri read its configuration again, so its key bindings may have
     /// changed: read them now while the Hub is open, else when it opens.
     pub(crate) fn niri_config_reloaded(&mut self) {
-        self.settings.shortcuts_stale = !self.launcher.state.open;
-        if self.launcher.state.open {
+        let shown = self.launcher.state.open || self.settings.open;
+        self.settings.shortcuts_stale = !shown;
+        if shown {
             self.request_settings_refresh(crate::settings_view::SettingsCategory::Shortcuts);
         }
     }
@@ -149,7 +149,7 @@ impl NiwoeShell {
         self.settings.shortcuts = value;
         if self.hub_visible() && self.hub_listing() {
             self.reconcile_hub_selection(target);
-            self.draw_launcher(qh, RepaintReason::Ipc);
+            self.draw_page(qh, RepaintReason::Ipc);
         }
     }
 
@@ -213,7 +213,7 @@ impl NiwoeShell {
         value: crate::cursor::preview::CursorPreviews,
     ) -> bool {
         if !value.matches(&self.appearance.cursor_themes, self.appearance.cursor_size) {
-            if self.launcher.settings_open && self.effective_settings_category() == category {
+            if self.settings.open && self.effective_settings_category() == category {
                 self.request_settings_refresh(category);
             }
             return false;

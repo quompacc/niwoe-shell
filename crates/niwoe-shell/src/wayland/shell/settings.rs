@@ -2,6 +2,8 @@
 //! and the data the pages show.
 
 pub(crate) struct SettingsUi {
+    /// The window shows them (`page_window.rs`).
+    pub(crate) open: bool,
     pub(crate) category: crate::settings_view::SettingsCategory,
     pub(crate) pinned_adding: bool,
     pub(crate) system_info: crate::sysinfo::SystemInfo,
@@ -25,7 +27,6 @@ pub(crate) struct SettingsUi {
     pub(crate) panel_drag: Option<crate::control_center::panel_modules::PanelDrag>,
     pub(crate) volume_drag: Option<(crate::audio::Flow, niwoe_ui::Rect, u8)>,
     pub(crate) preview_widget_state: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
-    pub(crate) hovered: bool,
     /// Leiste page of the Control Center (module order and draft).
     pub(crate) panel_settings: crate::control_center::panel_modules::PanelUi,
     pub(crate) control_center_nav: crate::control_center::Navigation,

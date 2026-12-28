@@ -60,6 +60,7 @@ NiwoeShell {
         glass,
         glass_surfaces: Default::default(),
         layer_shell,
+        page: super::page_window::PageUi::bind(&globals, &qh),
         scales,
         pool,
         launcher: super::shell::LauncherUi {
@@ -75,10 +76,7 @@ NiwoeShell {
             icons_rx: None,
             dirty: true,
             hub_hovered: None,
-            hovered_power_btn: None,
-            settings_open: false,
             hub_press_armed: false,
-            context_menu: None,
             hidden_execs: crate::wayland::state::load_hidden_apps(),
             search_query: String::new(),
             hub_search_active: false,
@@ -111,6 +109,7 @@ NiwoeShell {
         },
         side: Default::default(),
         settings: super::shell::SettingsUi {
+            open: false,
             category: crate::settings_view::SettingsCategory::default(),
             pinned_adding: false,
             system_info,
@@ -129,7 +128,6 @@ NiwoeShell {
             volume_drag: None,
             panel_drag: None,
             preview_widget_state: None,
-            hovered: false,
             panel_settings: {
                 let mut panel = crate::control_center::panel_modules::PanelUi::default();
                 panel.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());

@@ -368,7 +368,6 @@ Flathub, from its own developers	Flathub, von den Entwicklern selbst
 Flathub, not confirmed by its developers	Flathub, nicht von den Entwicklern bestätigt
 Flipped	Gespiegelt
 Floating	Schwebend
-Focus	Fokussieren
 Focus display above	Bildschirm darüber wählen
 Focus display below	Bildschirm darunter wählen
 Focus display on the left	Bildschirm links wählen
@@ -819,7 +818,6 @@ Phone	Telefon
 Picture	Bild
 Pictures	Bilder
 Pictures folder	Ordner Bilder
-Pin to panel	An Panel anheften
 Pin to taskbar	An die Leiste anheften
 Pinned	Angeheftet
 Pinned apps	Angeheftete Anwendungen
@@ -1065,7 +1063,6 @@ Speak now …	Jetzt sprechen …
 Speed of repeating	Tempo der Wiederholung
 Standard	Standard
 Start	Starten
-Start in terminal	Im Terminal starten
 Start recording	Aufnahme starten
 Start {name}	{name} starten
 Starting the session …	Sitzung wird gestartet …
@@ -1312,7 +1309,6 @@ Unexpected answer from the shell	Unerwartete Antwort der Shell
 Unexpected error in the package service.	Unerwarteter Fehler im Paketdienst.
 Unknown	Unbekannt
 Unknown command: {command}	Unbekannter Befehl: {command}
-Unpin from panel	Vom Panel lösen
 Unpin from taskbar	Von der Leiste lösen
 Untitled	Unbenannt
 Untitled window	Fenster ohne Titel

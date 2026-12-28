@@ -79,8 +79,8 @@ impl NiwoeShell {
             }
             ClickAction::CyclePowerProfile => self.cycle_power_profile(qh),
             ClickAction::OpenSoundSettings => {
-                self.open_sound_settings_from_tray(CommitReason::Input);
-                self.draw_panel_and_launcher(qh);
+                let sound = crate::settings_view::SettingsCategory::Sound;
+                self.open_settings_category(qh, sound);
             }
             ClickAction::CloseStatusNotifierMenu => {
                 self.close_status_notifier_menu(CommitReason::Input);
@@ -92,9 +92,8 @@ impl NiwoeShell {
                 self.draw_panel_and_popup(qh, open, Self::draw_calendar_popup);
             }
             ClickAction::OpenUpdates => {
-                // The taskbar stays clickable beside the open window.
-                if self.launcher.state.open && self.on_updates_page() {
-                    self.close_launcher_after_launch(qh, RepaintReason::Pointer);
+                if self.on_updates_page() {
+                    self.close_page();
                 } else {
                     self.open_store(qh, crate::store::Section::Updates);
                 }
@@ -234,11 +233,6 @@ impl NiwoeShell {
         if popup_open {
             draw_popup(self, qh, RepaintReason::Pointer);
         }
-    }
-
-    fn draw_panel_and_launcher(&mut self, qh: &QueueHandle<Self>) {
-        self.draw_panel(qh, RepaintReason::Pointer);
-        self.draw_launcher(qh, RepaintReason::Pointer);
     }
 
     /// Step to the next power profile; the OSD shows the one in effect.

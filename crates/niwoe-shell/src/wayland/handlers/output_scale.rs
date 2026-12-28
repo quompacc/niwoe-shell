@@ -48,6 +48,10 @@ impl NiwoeShell {
                 }
             })
             .or_else(|| self.surfaces.scale_of(surface))
+            .or_else(|| {
+                let page = self.page.window()?;
+                (page.window.wl_surface() == surface).then_some(&page.scale)
+            })
     }
 
     /// A scale seen for the first time needs the icons in its size: the
@@ -69,6 +73,11 @@ impl NiwoeShell {
         if let Some(screen) = self.screens.iter_mut().find(|s| s.has_bar(surface)) {
             screen.last_signature = None;
             self.draw_panel(qh, reason);
+            return;
+        }
+        let page = self.page.window();
+        if page.is_some_and(|page| page.window.wl_surface() == surface) {
+            self.rescale_page(qh);
             return;
         }
         let s = &self.surfaces;

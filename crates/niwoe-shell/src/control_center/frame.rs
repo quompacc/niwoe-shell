@@ -1,6 +1,6 @@
 //! Drawing helpers shared by every Control Center page (settings and the
 //! Leiste). Pure geometry and paint calls, no state.
-use niwoe_tokens::Color;
+use niwoe_tokens::{Color, FileDialog};
 use niwoe_ui::{
     effect::{measure_text, paint_fill, paint_text, rounded_rect_path, ui_line_metrics},
     paint::Rect,
@@ -47,25 +47,30 @@ pub(crate) fn paint_text_centered(
     );
 }
 
-/// The settings card's glass, as the Hub's: one tint, rim and radius for
-/// every page of the card.
-pub(crate) fn paint_card(
+/// The window's ground: the glass of every program window, and the
+/// navigation's tint with its edge, as beside the file manager's folders.
+pub(crate) fn paint_ground(
     pm: &mut PixmapMut<'_>,
-    width: u32,
-    height: u32,
-    config: &niwoe_config::ThemeConfig,
+    (width, height): (u32, u32),
+    palette: niwoe_tokens::Palette,
+    ground: Color,
 ) {
-    let surface = niwoe_config::ThemeSurface::Launcher;
-    crate::glass_card::paint_glass(
-        pm,
-        Rect {
-            x: 0,
-            y: 0,
-            width: width as i32,
-            height: height as i32,
-        },
-        crate::ui::tokens::surface_radius_from_config(config, surface),
-        config,
-        surface,
-    );
+    let all = Rect {
+        x: 0,
+        y: 0,
+        width: width as i32,
+        height: height as i32,
+    };
+    fill(pm, all, ground, 0);
+    let side = Rect {
+        width: niwoe_tokens::ControlCenter::DEFAULT.sidebar_width,
+        ..all
+    };
+    fill(pm, side, FileDialog::sidebar(palette), 0);
+    let edge = Rect {
+        x: side.width - 1,
+        width: 1,
+        ..all
+    };
+    fill(pm, edge, FileDialog::selected(palette), 0);
 }

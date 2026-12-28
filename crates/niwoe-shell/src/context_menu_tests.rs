@@ -1,58 +1,30 @@
 use super::*;
 
-fn state(is_terminal: bool, is_pinned: bool) -> ContextMenuState {
+const ROWS: usize = 5;
+
+fn state() -> ContextMenuState {
     ContextMenuState {
         x: 0,
         y: 0,
-        app_name: "Test".into(),
-        exec: "test".into(),
-        is_terminal,
-        is_pinned,
-        running_window_id: None,
         hover_idx: None,
     }
 }
 
-#[test]
-fn item_list_non_terminal_non_pinned_has_five_items() {
-    let items = item_list(false, false, false);
-    assert_eq!(items.len(), 5);
-    assert!(matches!(items[0].1, ContextMenuAction::Launch));
-    assert!(matches!(items[1].1, ContextMenuAction::NewWindow));
-    assert!(matches!(items[2].1, ContextMenuAction::LaunchInTerminal));
-    assert!(matches!(items[3].1, ContextMenuAction::PinToPanel));
-    assert!(matches!(items[4].1, ContextMenuAction::RemoveFromLauncher));
-}
-
-#[test]
-fn item_list_terminal_pinned_has_four_items() {
-    let items = item_list(true, true, false);
-    assert_eq!(items.len(), 4);
-    assert!(matches!(items[0].1, ContextMenuAction::Launch));
-    assert!(matches!(items[1].1, ContextMenuAction::NewWindow));
-    assert!(matches!(items[2].1, ContextMenuAction::UnpinFromPanel));
-    assert!(matches!(items[3].1, ContextMenuAction::RemoveFromLauncher));
-}
-
-#[test]
-fn item_list_non_terminal_pinned_shows_unpin() {
-    let items = item_list(false, true, false);
-    assert_eq!(items.len(), 5);
-    assert!(matches!(items[3].1, ContextMenuAction::UnpinFromPanel));
-    assert!(matches!(items[4].1, ContextMenuAction::RemoveFromLauncher));
+fn items() -> [(&'static str, ContextMenuAction); ROWS] {
+    [("Start", ContextMenuAction::Launch); ROWS]
 }
 
 #[test]
 fn hit_item_above_menu_is_none() {
-    let s = state(false, false);
-    let items = item_list(false, false, false);
+    let s = state();
+    let items = items();
     assert!(hit_item(&s, items.len(), 50.0, -10.0).is_none());
 }
 
 #[test]
 fn hit_item_first_row() {
-    let s = state(false, false);
-    let items = item_list(false, false, false);
+    let s = state();
+    let items = items();
     let n = items.len();
     let mid_y = (VPAD + ITEM_H / 2) as f64;
     assert_eq!(hit_item(&s, n, 50.0, mid_y), Some(0));
@@ -60,8 +32,8 @@ fn hit_item_first_row() {
 
 #[test]
 fn hit_item_last_row() {
-    let s = state(false, false);
-    let items = item_list(false, false, false);
+    let s = state();
+    let items = items();
     let n = items.len();
     // last item is n-1, with 1px separator shift
     let last_top = VPAD + (n as i32 - 1) * ITEM_H + 1;
@@ -74,9 +46,9 @@ fn contains_point_outside_returns_false() {
     let s = ContextMenuState {
         x: 100,
         y: 100,
-        ..state(false, false)
+        ..state()
     };
-    let items = item_list(false, false, false);
+    let items = items();
     assert!(!contains_point(&s, items.len(), 50.0, 50.0));
 }
 
@@ -102,8 +74,8 @@ fn clamp_position_bottom_edge_flips_up() {
 
 #[test]
 fn draw_overlay_does_not_panic() {
-    let s = state(false, false);
-    let items = item_list(false, false, false);
+    let s = state();
+    let items = items();
     let mut canvas = vec![0u8; 880 * 620 * 4];
     draw_overlay(
         &mut canvas,
@@ -121,8 +93,8 @@ fn draw_overlay_does_not_panic() {
 
 #[test]
 fn draw_overlay_modifies_canvas_at_menu_location() {
-    let s = state(false, false);
-    let items = item_list(false, false, false);
+    let s = state();
+    let items = items();
     let mut canvas = vec![0u8; 880 * 620 * 4];
     draw_overlay(
         &mut canvas,

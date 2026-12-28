@@ -492,25 +492,12 @@ mod tests {
         assert_eq!(Launcher::DEFAULT.selected_alpha, 56);
         assert_eq!(Launcher::DEFAULT.search_focus_alpha, 52);
         assert_eq!(Launcher::DEFAULT.divider_alpha, 44);
-        // The settings head holds the search pill and the title (Round 5).
-        let s = Settings::DEFAULT;
-        assert!(
-            crate::Spacing::DEFAULT.xl + s.search_height + s.header_gap + s.heading_height
-                <= s.header_height
-        );
         assert_eq!(
             Settings::DEFAULT.sidebar_width,
             Launcher::DEFAULT.sidebar_width
         );
-        assert_eq!(Settings::DEFAULT.sidebar_content_pad, 16);
-        assert_eq!(Settings::DEFAULT.sidebar_back_height, 32);
-        assert_eq!(Settings::DEFAULT.sidebar_brand_height, 48);
-        assert_eq!(Settings::DEFAULT.heading_height, 28);
-        assert_eq!(Settings::DEFAULT.sidebar_row_inset, 8);
         assert_eq!(Settings::DEFAULT.display_identity_height, 112);
         assert_eq!(Settings::DEFAULT.display_control_height, 64);
-        assert_eq!(Settings::DEFAULT.card_alpha, 255);
-        assert_eq!(Settings::DEFAULT.sidebar_alpha, 255);
         assert_eq!(
             Settings::DEFAULT.divider_alpha,
             Launcher::DEFAULT.divider_alpha

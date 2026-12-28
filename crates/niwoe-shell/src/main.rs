@@ -356,6 +356,9 @@ pub(crate) fn redraw_after_ipc(
         shell.unmap_launcher(CommitReason::EventLoopTick);
         shell.launcher.dirty = false;
     }
+    if shell.page_shows_niri() {
+        shell.draw_page(qh, RepaintReason::Ipc);
+    }
     if shell.calendar.open {
         shell.draw_calendar_popup(qh, RepaintReason::Ipc);
     }

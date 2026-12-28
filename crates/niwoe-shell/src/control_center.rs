@@ -28,7 +28,7 @@ pub(crate) enum Page {
     Store(Section),
 }
 
-/// The two areas of the wide card, each with its own navigation.
+/// The two areas of the window, each with its own navigation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Area {
     Settings,
@@ -216,8 +216,8 @@ enum Slot {
     Entry(Page, Rect),
 }
 
-/// Lays the navigation out for a card `height` tall. Entries shrink a
-/// little on short cards so every page stays reachable.
+/// Lays the navigation out for a window `height` tall. Entries shrink a
+/// little in low windows so every page stays reachable.
 fn slots(height: u32, area: Area) -> Vec<Slot> {
     let groups: Vec<(&'static str, Vec<Page>)> = groups(area)
         .iter()
@@ -245,7 +245,7 @@ fn slots(height: u32, area: Area) -> Vec<Slot> {
                 Rect {
                     x: C.nav_pad_x,
                     y,
-                    width: C.sidebar_width - C.nav_pad_x - C.nav_divider_gap,
+                    width: C.sidebar_width - C.nav_pad_x * 2,
                     height: item,
                 },
             ));
@@ -306,16 +306,11 @@ impl Widget for Entry {
     }
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
         let p = theme.palette;
-        let ink = |alpha| niwoe_ui::style::Color { a: alpha, ..p.text };
-        let hub = niwoe_tokens::Hub::DEFAULT;
-        if self.selected || state == WidgetState::Pressed {
-            fill(canvas, area, ink(hub.selected_alpha), C.nav_item_radius);
-        } else if state != WidgetState::Idle {
-            fill(canvas, area, ink(hub.fill_alpha), C.nav_item_radius);
+        if let Some(color) = crate::glass_kit::state_fill(p, self.selected, state) {
+            fill(canvas, area, color, C.nav_item_radius);
         }
         let size = Controls::SYMBOL_SIZE as i32;
-        let icon_color = if self.selected { p.accent } else { p.text_dim };
-        if let Some(icon) = symbol_icon(self.page.icon(), icon_color, size as u32) {
+        if let Some(icon) = symbol_icon(self.page.icon(), p.text, size as u32) {
             let at = Rect {
                 x: area.x + C.nav_item_pad,
                 width: size,
@@ -324,7 +319,7 @@ impl Widget for Entry {
             niwoe_ui::effect::paint_icon(canvas, &icon, at, size as u32);
         }
         let x = area.x + C.nav_item_pad + size + C.nav_item_pad;
-        let mut right = area.x + area.width - S.md;
+        let mut right = area.x + area.width - C.nav_item_pad;
         if let Some(badge) = &self.badge {
             let store = niwoe_tokens::Store::DEFAULT;
             let caption = Typography::DEFAULT.caption_size as f32;
@@ -417,20 +412,6 @@ impl Widget for Sidebar {
     }
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _: WidgetState) {
         let p = theme.palette;
-        // The divider between navigation and page.
-        fill(
-            canvas,
-            Rect {
-                x: area.x + area.width - 1,
-                width: 1,
-                ..area
-            },
-            niwoe_ui::style::Color {
-                a: niwoe_tokens::Hub::DEFAULT.fill_alpha,
-                ..p.text
-            },
-            0,
-        );
         let size = Typography::DEFAULT.caption_size as f32;
         for &(label, y) in &self.headings {
             let row = Rect {

@@ -2,8 +2,7 @@ use wayland_client::QueueHandle;
 
 use super::NiwoeShell;
 use crate::{
-    context_menu::{ContextMenuAction, ContextMenuState, DesktopContextMenuAction},
-    panel::PinnedApp,
+    context_menu::DesktopContextMenuAction,
     wayland::{CommitReason, RepaintReason},
     widget_action::WidgetAction,
 };

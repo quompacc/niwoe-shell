@@ -35,7 +35,7 @@ fn the_cards_of_a_page_of_rows_stand_where_the_other_cards_stand() {
             let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
             let view = crate::widget_traversal::scroll_view(root.as_ref(), &layout).unwrap();
             let pad = SETTINGS_CHROME.content_pad;
-            assert_eq!(view.area.y, SETTINGS_CHROME.header_height);
+            assert_eq!(view.area.y, BAR.height);
             assert_eq!(view.area.y + view.area.height, height as i32 - pad);
             let (area, node) = card(&layout);
             assert_eq!(area, view.area);

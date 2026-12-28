@@ -57,24 +57,7 @@ fn the_page_draws_in_both_modes() {
                     list,
                     &config,
                 );
-                let viewport = niwoe_ui::PixelSize { width, height };
-                let layout = niwoe_ui::compute_layout(root.as_ref(), viewport).unwrap();
-                let mut pixmap = tiny_skia::Pixmap::new(width, height).unwrap();
-                crate::control_center::frame::paint_card(
-                    &mut pixmap.as_mut(),
-                    width,
-                    height,
-                    &config,
-                );
-                let theme = settings_theme_from_config(&config);
-                niwoe_ui::render(
-                    root.as_ref(),
-                    &layout,
-                    &mut pixmap.as_mut(),
-                    &theme,
-                    &|_| WidgetState::Idle,
-                )
-                .unwrap();
+                let pixmap = super::about_tests::paint(root.as_ref(), width, height, &config);
                 let center = (height / 4 * width + width * 3 / 4) as usize * 4 + 3;
                 assert_ne!(pixmap.data()[center], 0, "{mode} {name}: nothing drawn");
                 if let Some(dir) = &dir {

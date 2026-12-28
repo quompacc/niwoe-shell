@@ -39,6 +39,7 @@ pub(crate) fn unmap_layer_surface(
 include!("render/core.rs");
 include!("render/desktop_overlays.rs");
 include!("render/launcher.rs");
+include!("render/page.rs");
 include!("render/calendar_workspace.rs");
 include!("render/network_audio.rs");
 include!("render/side_panel.rs");

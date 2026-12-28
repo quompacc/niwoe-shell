@@ -1,6 +1,6 @@
-//! The store t!("Apps") in the wide Hub card (approved draft "NIWOE Store
-//! im Hub"): the store's navigation on the left, the Hub's head with the
-//! store's search, and below a glass panel with the page: Entdecken,
+//! The store in its window (approved draft "NIWOE Store im Hub", a window
+//! since 28.12.2026): the store's navigation on the left, the head with
+//! the store's search, and below a glass panel with the page: Entdecken,
 //! Installiert, a category, the hits of a search, a program's page, or
 //! "Aktualisierungen" (the former settings page, moved here).
 //!
@@ -120,7 +120,7 @@ pub(crate) fn build_store_widget_tree(
     let sidebar = Box::new(sidebar.with_footer(sources)) as Box<dyn Widget>;
     let (place, title) = page_titles(state);
     let hint_query = state.ui.query.as_str();
-    let header = Box::new(crate::settings_view::SettingsHeader::with_search(
+    let header = Box::new(crate::settings_view::PageHead::new(
         content_w as i32,
         (&place, &title),
         (hint_query, t!("Search apps")),
@@ -310,27 +310,6 @@ pub(crate) fn trailing(
 /// Rows that fit into `height` with `S.row_gap` between them.
 pub(crate) fn rows_fitting(height: i32) -> usize {
     ((height + S.row_gap) / (S.row_height + S.row_gap)).max(0) as usize
-}
-
-/// Draws the store into the launcher's canvas.
-pub(crate) fn draw_store(
-    canvas: &mut [u8],
-    (width, height): (u32, u32),
-    state: &StoreState<'_>,
-    focused_widget: Option<&'static str>,
-    theme_config: &niwoe_config::ThemeConfig,
-    state_fn: &dyn Fn(&[usize]) -> WidgetState,
-) {
-    let theme = crate::glass_kit::glass_theme(theme_config);
-    let root = build_store_widget_tree(width, height, state, &theme);
-    crate::settings_view::draw_widget_page(
-        canvas,
-        (width, height),
-        root.as_ref(),
-        focused_widget,
-        theme_config,
-        state_fn,
-    );
 }
 
 /// The row height of the Hub's icon box, so list rows line up with it.

@@ -202,12 +202,13 @@ pub(crate) fn appearance_kdl(theme: &niwoe_config::ThemeConfig) -> String {
 /// at the size it asks for, in the middle, with nothing drawn around it but its shadow.
 /// Here and not in config.kdl, because the rules above would win over it.
 /// The preview opens the same way but keeps the edge of floating windows:
-/// a dark page over a dark window would have none.
+/// a dark page over a dark window would have none. So do the settings and the
+/// store: one glances at them beside the work.
 const PICTURE_WINDOWS: &str = "\n// The image viewer and the player: the picture is the window.\n\
      window-rule {\n    match app-id=r#\"^org\\.niwoe\\.(Viewer|Player)$\"#\n    open-floating true\n    \
      default-column-width {}\n    default-window-height {}\n    \
      focus-ring {\n        off\n    }\n    border {\n        off\n    }\n}\n\
-     window-rule {\n    match app-id=r#\"^org\\.niwoe\\.Preview$\"#\n    open-floating true\n    \
+     window-rule {\n    match app-id=r#\"^org\\.niwoe\\.(Preview|Settings|Store)$\"#\n    open-floating true\n    \
      default-column-width {}\n    default-window-height {}\n}\n\
      // Dialogs of the portals (printing) lie over the window that asked.\n\
      window-rule {\n    match app-id=r#\"^xdg-desktop-portal-(gnome|gtk)$\"#\n    \

@@ -28,11 +28,8 @@ pub(crate) struct LauncherUi {
     /// For redraws that follow the pointer.
     pub(crate) pace: crate::wayland::frame_pace::FramePace,
     pub(crate) hub_hovered: Option<usize>,
-    pub(crate) hovered_power_btn: Option<usize>,
-    pub(crate) settings_open: bool,
     /// The last left press landed on the visible Hub.
     pub(crate) hub_press_armed: bool,
-    pub(crate) context_menu: Option<crate::context_menu::ContextMenuState>,
     pub(crate) hidden_execs: std::collections::HashSet<String>,
     pub(crate) search_query: String,
     pub(crate) hub_search_active: bool,

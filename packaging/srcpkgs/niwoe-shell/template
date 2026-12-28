@@ -68,6 +68,10 @@ do_install() {
 	vinstall ${_rel}/niwoe-set-clock 755 usr/libexec
 	vinstall system/clock/org.niwoe.clock.policy 644 usr/share/polkit-1/actions
 
+	# The windows of the settings and the store: name, icon, start.
+	vinstall system/shell/org.niwoe.Settings.desktop 644 usr/share/applications
+	vinstall system/shell/org.niwoe.Store.desktop 644 usr/share/applications
+
 	# Session: templates the session copies to a new user, portals, the
 	# session's default programs, PAM.
 	vinstall system/niri/config.kdl 644 etc/niwoe/niri

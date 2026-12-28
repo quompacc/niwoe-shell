@@ -19,21 +19,24 @@ impl NiwoeShell {
             || self.shared_popup.is_status_notifier_menu()
             || self.typing_clock()
             || self.typing_user_detail();
-        if covered || !self.launcher.state.open {
+        if covered {
+            return None;
+        }
+        if self.launcher.state.open {
+            return Some(&mut self.launcher.search_query);
+        }
+        if !self.page_focused() {
             return None;
         }
         if self.store.open {
             return Some(&mut self.store.query);
         }
-        if self.launcher.settings_open {
-            let form = match self.effective_settings_category() {
-                SettingsCategory::Workspaces => self.workspace_settings.rename.is_some(),
-                SettingsCategory::Backup => crate::backup::action::typing(),
-                _ => false,
-            };
-            return (!form).then_some(&mut self.settings.search);
-        }
-        Some(&mut self.launcher.search_query)
+        let form = match self.effective_settings_category() {
+            SettingsCategory::Workspaces => self.workspace_settings.rename.is_some(),
+            SettingsCategory::Backup => crate::backup::action::typing(),
+            _ => false,
+        };
+        (!form).then_some(&mut self.settings.search)
     }
 
     /// Ctrl with a letter; true when it was one of these.
@@ -53,6 +56,7 @@ impl NiwoeShell {
             'a' => {
                 QUERY_MARKED.set(true);
                 self.draw_launcher(qh, RepaintReason::Keyboard);
+                self.draw_page(qh, RepaintReason::Keyboard);
             }
             'x' => {
                 QUERY_MARKED.set(true);

@@ -15,6 +15,8 @@ use super::{
     NiwoeShell,
 };
 
+mod page;
+
 include!("pointer/overlays_and_desktop.rs");
 include!("pointer/launcher.rs");
 include!("pointer/panel_and_popups.rs");

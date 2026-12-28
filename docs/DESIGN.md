@@ -593,7 +593,8 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
 - Beim Tippen ersetzt die Trefferliste alles unter dem Suchfeld, gruppiert
   nach Programmen, Fenstern und Einstellungen. Der erste Treffer ist
   gewählt, der passende Teil steht im Akzent.
-- Einstellungen sind Seiten des Hubs (Runde 6, abgenommen am 19.12.2026):
+- Einstellungen und Store sind seit 28.12.2026 ein eigenes Fenster (siehe unten).
+  Bis dahin Seiten des Hubs (Runde 6, abgenommen am 19.12.2026):
   Die Karte wird breiter (höchstens 1200 × 820), links die Bereiche in
   Gruppen, rechts die Seite. Kopf: „‹ Hub“, Suchpille, Ortszeile, Titel.
   Esc führt zurück zur Startseite. Bedienelemente nutzen das Glas des Hubs;
@@ -622,11 +623,25 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
   (Status-Knopf, „Nicht stören“ an der Glocke) und Sperren/Ausschalten
   (Sitzungs-Knopf).
 
+## Fenster der Einstellungen und des Stores
+
+Beide sind ein Fenster wie jedes andere (`wayland/page_window.rs`), die Shell zeichnet es selbst. Es gibt nur eines: Die
+Seite des anderen Bereichs nimmt seinen Platz ein.
+
+- Grund: `WindowBar::ground`, dieselbe Fläche wie Dateimanager, Musik und kitty. Seitenleiste mit den Maßen des
+  Dateimanagers (`Files`): Breite 216, Zeilen 32, Symbole in Textfarbe.
+- Kopf: `WindowBar`, 52 hoch. Links der Weg zur Seite, der letzte Schritt fett; rechts Suche und Schließen. Die Suche hat
+  erst einen Rahmen, wenn etwas darin steht.
+- Bewegt wird es am Kopf und an der Seitenleiste, die Größe ändert sich an den Rändern. Esc leert die Suche und schließt
+  Offenes auf der Seite, nie das Fenster.
+- Erste Größe 1200 × 820, mindestens 1040 × 700. Auf kleineren Bildschirmen wird die Seite im gleichen Verhältnis kleiner.
+
 ## Store „Programme“
 
 Entwurf „NIWOE Store im Hub“ (21.12.2026), gebaut am 21.12.2026.
 
-- Ein zweiter Bereich der breiten Hub-Karte mit derselben Kopfzeile
+- Seit 28.12.2026 ein eigenes Fenster (siehe „Fenster der Einstellungen und
+  des Stores“), vorher ein zweiter Bereich der breiten Hub-Karte mit derselben Kopfzeile
   („‹ Hub“, Suchpille „Programme suchen“, Ortszeile, Titel) und eigener
   Seitenleiste. Die Seite liegt auf einer getönten Karte wie eine
   Einstellungsgruppe.

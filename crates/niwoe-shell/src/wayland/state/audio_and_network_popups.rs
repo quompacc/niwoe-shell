@@ -139,8 +139,7 @@ impl NiwoeShell {
     }
 
     fn sound_page_open(&self) -> bool {
-        self.launcher.state.open
-            && self.launcher.settings_open
+        self.settings.open
             && self.effective_settings_category() == crate::settings_view::SettingsCategory::Sound
     }
 

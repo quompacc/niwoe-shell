@@ -1,15 +1,14 @@
 //! Building blocks shared by the shell's glass cards (Hub, status menu):
 //! one set of colours and the fills, outlines, text and symbols drawn with
 //! them. Fills and cushions follow the Hub's tokens (approved round 4).
-use niwoe_i18n::t;
-use niwoe_tokens::{Hub, Typography};
+use niwoe_tokens::{Hub, Palette, Typography};
 use niwoe_ui::{
     effect::{
-        paint_edge, paint_fill, paint_icon, paint_strong, paint_text, rounded_rect_path,
-        symbol_icon, Symbol,
+        paint_edge, paint_fill, paint_icon, paint_text, rounded_rect_path, symbol_icon, Symbol,
     },
     paint::Rect,
     style::Color,
+    WidgetState,
 };
 use tiny_skia::PixmapMut;
 
@@ -131,92 +130,6 @@ pub(crate) fn section_label(pm: &mut PixmapMut<'_>, rect: Rect, text: &str, ink:
     text_at(pm, upper(text, &mut buf), rect.x, rect, CAPTION, ink.dim);
 }
 
-/// The head of a wide Hub page (Round 6 draft) in `area`, the page column:
-/// "‹ Hub" (see [`page_back_rect`]), the search pill, the place line and
-/// the title.
-pub(crate) fn page_head(
-    pm: &mut PixmapMut<'_>,
-    area: Rect,
-    (place, title): (&str, &str),
-    (query, placeholder): (&str, &str),
-    ink: &Ink,
-) {
-    let c = niwoe_tokens::Settings::DEFAULT;
-    let back = page_back_rect(area);
-    let pill_x = back.x + back.width + niwoe_tokens::Spacing::DEFAULT.md;
-    let pill = Rect {
-        x: pill_x,
-        width: area.x + area.width - c.header_pad - pill_x,
-        ..back
-    };
-    search_pill(pm, pill, ink, query, placeholder, "");
-    let place_row = Rect {
-        x: back.x,
-        y: back.y + back.height + c.header_gap,
-        width: area.width - 2 * c.header_pad,
-        height: CAPTION as i32 + niwoe_tokens::Spacing::DEFAULT.xs,
-    };
-    text_at(pm, place, place_row.x, place_row, CAPTION, ink.dim);
-    let title_row = Rect {
-        y: place_row.y + place_row.height,
-        height: c.heading_height,
-        ..place_row
-    };
-    let size = Typography::DEFAULT.display_size as f32;
-    let (ascent, descent) = niwoe_ui::effect::ui_line_metrics(size);
-    let baseline = title_row.y as f32 + (title_row.height as f32 + ascent + descent) / 2.0;
-    let baseline = baseline.round() as i32;
-    paint_strong(pm, title, title_row.x, baseline, size, ink.text);
-}
-
-/// Where "‹ Hub" sits in a page column `area`.
-pub(crate) fn page_back_rect(area: Rect) -> Rect {
-    let c = niwoe_tokens::Settings::DEFAULT;
-    Rect {
-        x: area.x + c.header_pad,
-        y: area.y + c.header_pad,
-        width: c.back_width,
-        height: c.search_height,
-    }
-}
-
-/// "‹ Hub": back to the Hub's start page, in the search pill's style.
-pub(crate) fn back_button(pm: &mut PixmapMut<'_>, rect: Rect, ink: &Ink, marked: bool) {
-    let radius = rect.height / 2;
-    fill(
-        pm,
-        rect,
-        if marked { ink.selected } else { ink.control },
-        radius,
-    );
-    outline(
-        pm,
-        rect,
-        ink.rim,
-        radius,
-        niwoe_tokens::Controls::BORDER as f32,
-    );
-    let icon = niwoe_tokens::Controls::SYMBOL_SIZE as i32;
-    let pad = niwoe_tokens::Spacing::DEFAULT.md;
-    draw_symbol(
-        pm,
-        Symbol::ChevronLeft,
-        rect.x + pad,
-        rect.y + (rect.height - icon) / 2,
-        icon,
-        ink.text,
-    );
-    let x = rect.x + pad + icon + niwoe_tokens::Spacing::DEFAULT.xs;
-    text_at(
-        pm,
-        t!("Hub"),
-        x,
-        rect,
-        Typography::DEFAULT.body_size as f32,
-        ink.text,
-    );
-}
-
 /// The Hub's glass as a theme for the settings' controls: see-through
 /// fills and the glass rim (Round 6 draft).
 pub(crate) fn glass_theme(config: &niwoe_config::ThemeConfig) -> niwoe_ui::Theme {
@@ -248,8 +161,36 @@ thread_local! {
     pub(crate) static QUERY_MARKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// The search pill of the Hub and the settings: always focused (typing
-/// anywhere searches), a still caret after the query, a hint on the right.
+/// The fill of a row or a button, as in our program windows
+/// (`niwoe_scene::kit::state_fill`): chosen, under the pointer, pressed.
+pub(crate) fn state_fill(p: Palette, chosen: bool, state: WidgetState) -> Option<Color> {
+    use niwoe_tokens::{FileDialog, Interaction};
+    let pressed = state == WidgetState::Pressed;
+    let color = match state {
+        _ if chosen => FileDialog::selected(p),
+        WidgetState::Idle => return None,
+        _ => FileDialog::fill(p),
+    };
+    let more = if pressed {
+        Interaction::GLASS_PRESSED_ALPHA
+    } else {
+        0
+    };
+    Some(Color {
+        a: color.a.saturating_add(more),
+        ..color
+    })
+}
+
+/// How a search field looks.
+pub(crate) struct Field {
+    pub(crate) radius: i32,
+    /// It has the focus, so a thin line says so; the heavy ring is for
+    /// what the keyboard walks through.
+    pub(crate) lit: bool,
+}
+
+/// The Hub's search field, always focused.
 pub(crate) fn search_pill(
     pm: &mut PixmapMut<'_>,
     rect: Rect,
@@ -258,17 +199,32 @@ pub(crate) fn search_pill(
     placeholder: &str,
     hint: &str,
 ) {
+    let look = Field {
+        radius: rect.height / 2,
+        lit: true,
+    };
+    search_field(pm, rect, look, ink, (query, placeholder, hint));
+}
+
+/// A search field of the Hub, the settings or the store (typing anywhere
+/// searches): a still caret after the query, a hint on the right.
+pub(crate) fn search_field(
+    pm: &mut PixmapMut<'_>,
+    rect: Rect,
+    look: Field,
+    ink: &Ink,
+    (query, placeholder, hint): (&str, &str, &str),
+) {
     use niwoe_tokens::Controls;
     use niwoe_ui::effect::{measure_text, truncate_to_fit};
     let size = Typography::DEFAULT.body_size as f32;
     let gap = niwoe_tokens::Spacing::DEFAULT.md;
-    let radius = rect.height / 2;
-    fill(pm, rect, ink.fill, radius);
-    // It always has the focus, so a thin line says so; the heavy ring is
-    // for what the keyboard walks through.
-    outline(pm, rect, ink.accent, radius, Controls::BORDER as f32);
+    fill(pm, rect, ink.fill, look.radius);
+    if look.lit {
+        outline(pm, rect, ink.accent, look.radius, Controls::BORDER as f32);
+    }
     let icon = Controls::SYMBOL_SIZE as i32;
-    let pad = niwoe_tokens::Spacing::DEFAULT.lg;
+    let pad = look.radius.min(niwoe_tokens::Spacing::DEFAULT.lg);
     draw_symbol(
         pm,
         Symbol::Search,

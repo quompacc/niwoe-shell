@@ -9,7 +9,7 @@ impl NiwoeShell {
     /// a throwaway loader and posts ready buffers to `launcher_icons_rx`, which
     /// `tick()` drains via `poll_launcher_icons_warm`. No-op if already warmed
     /// or a warm is already in flight.
-    fn warm_launcher_icons(&mut self) {
+    pub(crate) fn warm_launcher_icons(&mut self) {
         if self.launcher.icons_warmed || self.launcher.icons_rx.is_some() {
             return;
         }
@@ -63,7 +63,7 @@ impl NiwoeShell {
     pub(crate) fn reload_launcher_icons(&mut self) {
         self.launcher.icons_warmed = false;
         self.launcher.icons_rx = None;
-        if self.launcher.state.open {
+        if self.launcher.state.open || self.page_open() {
             self.warm_launcher_icons();
         }
     }
@@ -81,9 +81,8 @@ impl NiwoeShell {
                 for (name, size, image) in batch {
                     self.icon_cache.insert_loaded(name, size, image);
                 }
-                if self.launcher.state.open {
-                    self.draw_launcher(qh, RepaintReason::Ipc);
-                }
+                self.draw_launcher(qh, RepaintReason::Ipc);
+                self.draw_page(qh, RepaintReason::Ipc);
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.launcher.icons_rx = None;
@@ -133,9 +132,10 @@ impl NiwoeShell {
                 // warm and re-request so the fresh apps get their icons.
                 self.launcher.icons_warmed = false;
                 self.launcher.icons_rx = None;
-                if self.launcher.state.open {
+                if self.launcher.state.open || self.page_open() {
                     self.warm_launcher_icons();
                     self.draw_launcher(qh, RepaintReason::Ipc);
+                    self.draw_page(qh, RepaintReason::Ipc);
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {

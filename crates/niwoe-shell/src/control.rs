@@ -165,7 +165,7 @@ impl NiwoeShell {
             Command::SearchToggle => self.toggle_search(qh),
             Command::ClipboardToggle => self.toggle_clipboard(qh),
             Command::QuickSettingsToggle => self.toggle_status_menu(qh, false),
-            Command::SettingsOpen => self.open_system_settings_from_ipc(),
+            Command::SettingsOpen => self.open_settings_category(qh, self.settings.category),
             // The side panel has both.
             Command::NotificationsToggle => self.toggle_status_menu(qh, false),
             Command::Volume(change) => self.change_volume(change)?,
@@ -193,11 +193,12 @@ impl NiwoeShell {
                     self.apply_wallpaper(qh, w.path, w.mode);
                 }
             }
+            Command::StoreOpen => self.open_store(qh, self.store.section),
             // From the file dialog's "Öffnen mit" (another process).
             Command::StoreSearch(query) => {
                 self.open_store(qh, crate::store::Section::Discover);
                 self.store.query = query;
-                self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
+                self.draw_page(qh, crate::wayland::RepaintReason::Ipc);
             }
             Command::StoreProgram(package) => {
                 self.open_store(qh, crate::store::Section::Discover);

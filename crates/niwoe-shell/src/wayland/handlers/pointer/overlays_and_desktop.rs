@@ -20,6 +20,12 @@ macro_rules! handle_overlays_and_desktop_pointer {
             SurfaceKind::WorkspacePopup
         } else if &$event.surface == $shell.surfaces.network.layer.wl_surface() {
             SurfaceKind::NetworkPopup
+        } else if $shell
+            .page
+            .window()
+            .is_some_and(|page| page.window.wl_surface() == &$event.surface)
+        {
+            SurfaceKind::Page
         } else {
             SurfaceKind::None
         };
@@ -49,13 +55,18 @@ macro_rules! handle_overlays_and_desktop_pointer {
         if matches!($event.kind, PointerEventKind::Press { .. })
             && matches!(
                 $shell.seat.pointer_surface,
-                SurfaceKind::Desktop | SurfaceKind::Launcher
+                SurfaceKind::Desktop | SurfaceKind::Launcher | SurfaceKind::Page
             )
             && ($shell.calendar.open || $shell.workspace_popup.open)
         {
             $shell.close_calendar_popup(crate::wayland::CommitReason::Input);
             $shell.close_workspace_popup(crate::wayland::CommitReason::Input);
             $shell.draw_panel($qh, RepaintReason::Pointer);
+        }
+
+        if $shell.seat.pointer_surface == SurfaceKind::Page {
+            $shell.page_pointer($qh, $event);
+            continue;
         }
 
         // Toasts and the history take clicks only on their cards (input
@@ -90,11 +101,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
                     }
                 }
                 SurfaceKind::Launcher => {
-                    let changed = $shell.settings.preview_widget_state.take().is_some()
-                        | $shell.launcher.hub_hovered.take().is_some()
-                        | std::mem::replace(&mut $shell.settings.hovered, false)
-                        | $shell.launcher.hovered_power_btn.take().is_some();
-                    if changed {
+                    if $shell.launcher.hub_hovered.take().is_some() {
                         $shell.draw_launcher($qh, RepaintReason::Pointer)
                     }
                 }
@@ -116,6 +123,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
                 }
                 SurfaceKind::Desktop
                 | SurfaceKind::Calendar
+                | SurfaceKind::Page
                 | SurfaceKind::None => {}
             }
             $shell.seat.pointer_surface = SurfaceKind::None;

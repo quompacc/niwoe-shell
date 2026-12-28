@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Store
+Name[de]=Store
+Comment=Find, install and update apps
+Comment[de]=Programme finden, installieren und aktualisieren
+Exec=niwoe-ctl store open
+Icon=system-software-install
+Terminal=false
+StartupNotify=false
+Categories=System;PackageManager;
+Keywords=Apps;Install;Updates;Software;
+Keywords[de]=Programme;Installieren;Aktualisierungen;Software;
+StartupWMClass=org.niwoe.Store

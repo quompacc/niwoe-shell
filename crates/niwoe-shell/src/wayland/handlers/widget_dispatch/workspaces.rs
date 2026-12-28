@@ -43,7 +43,7 @@ impl NiwoeShell {
         if changed {
             self.save_workspaces(qh);
         }
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 
     pub(crate) fn close_workspace_details(&mut self) {
@@ -69,7 +69,7 @@ impl NiwoeShell {
                 self.save_workspaces(qh);
             }
         }
-        self.draw_launcher(qh, RepaintReason::Keyboard);
+        self.draw_page(qh, RepaintReason::Keyboard);
     }
 
     /// A key while a new name is typed: Enter takes it, Esc drops it.
@@ -101,7 +101,7 @@ impl NiwoeShell {
                 }
             }
         }
-        self.draw_launcher(qh, RepaintReason::Keyboard);
+        self.draw_page(qh, RepaintReason::Keyboard);
     }
 
     /// Move a row of the list; `done` saves the new order.
@@ -123,7 +123,7 @@ impl NiwoeShell {
         if done {
             self.save_workspaces(qh);
         }
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
         moved
     }
 

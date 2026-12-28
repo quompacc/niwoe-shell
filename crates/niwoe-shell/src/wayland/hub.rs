@@ -9,8 +9,6 @@ const PAGE_STEP: usize = 5;
 impl NiwoeShell {
     pub(crate) fn hub_visible(&self) -> bool {
         self.launcher.state.open
-            && !self.launcher.settings_open
-            && !self.store.open
             && self.launcher.window_picker.is_none()
             && self.launcher.welcome.is_none()
     }

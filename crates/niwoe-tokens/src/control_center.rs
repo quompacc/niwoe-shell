@@ -1,4 +1,8 @@
-//! Geometry and opacity tokens for the full-width native Control Center.
+//! The window of the settings and the store: its size and navigation.
+
+use crate::Files;
+
+const F: Files = Files::DEFAULT;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ControlCenter {
@@ -8,7 +12,7 @@ pub struct ControlCenter {
     pub outer_pad: i32,
     pub card_gap: i32,
     pub card_pad: i32,
-    /// The navigation on the card's left (Round 5 draft): groups with a
+    /// The navigation on the window's left, as the file manager's: groups with a
     /// caps heading, one row per page.
     pub nav_pad_x: i32,
     pub nav_pad_y: i32,
@@ -19,79 +23,45 @@ pub struct ControlCenter {
     pub nav_item_gap: i32,
     pub nav_item_pad: i32,
     pub nav_item_radius: i32,
-    /// Room between the rows and the divider on the navigation's right.
-    pub nav_divider_gap: i32,
-    pub status_dot_size: i32,
-    pub config_footer_height: i32,
-    pub config_field_height: i32,
-    pub panel_preview_max_width: u32,
-    pub panel_module_height: i32,
-    pub config_action_width: i32,
-    pub config_save_width: i32,
-    /// The Hub widens for the settings (Round 6 draft: 1040 x 700 on a
-    /// 1280 x 800 screen): at most this size, this far from the side
-    /// edges, and this far above the screen's bottom edge.
-    pub card_max_width: i32,
-    pub card_max_height: i32,
-    pub card_margin_x: i32,
-    pub card_bottom_gap: i32,
-    pub content_alpha: u8,
-    pub sidebar_alpha: u8,
-    pub card_alpha: u8,
+    /// The window of the settings and the store when it first opens; less
+    /// on a small monitor.
+    pub window_width: u32,
+    pub window_height: u32,
 }
 
 impl ControlCenter {
     pub const DEFAULT: ControlCenter = ControlCenter {
         canvas_min_width: 1040,
         canvas_min_height: 700,
-        // Card padding 28 + navigation 228 (Round 6 draft); the divider is
-        // the right edge.
-        sidebar_width: 256,
+        sidebar_width: F.side,
         outer_pad: 24,
         card_gap: 16,
         card_pad: 20,
-        nav_pad_x: 28,
-        nav_pad_y: 28,
+        nav_pad_x: F.side_pad,
+        nav_pad_y: F.side_top,
         nav_heading_height: 24,
-        nav_group_gap: 12,
-        nav_item_height: 32,
+        nav_group_gap: F.group_gap,
+        nav_item_height: F.place,
         nav_item_min_height: 24,
-        nav_item_gap: 2,
-        nav_item_pad: 12,
-        nav_item_radius: 10,
-        nav_divider_gap: 20,
-        status_dot_size: 9,
-        config_footer_height: 76,
-        config_field_height: 44,
-        panel_preview_max_width: 4096,
-        panel_module_height: 50,
-        config_action_width: 142,
-        config_save_width: 180,
-        card_max_width: 1200,
-        card_max_height: 820,
-        card_margin_x: 120,
-        card_bottom_gap: 30,
-        content_alpha: 255,
-        sidebar_alpha: 255,
-        card_alpha: 224,
+        nav_item_gap: F.place_gap,
+        nav_item_pad: F.place_pad,
+        nav_item_radius: F.radius,
+        window_width: 1200,
+        window_height: 820,
     };
 
-    /// The wide Hub's place on an output of `width` x `height`: x, y, w, h.
-    /// It starts where the Hub starts, below the bar, centred.
-    pub fn card_rect(self, width: u32, height: u32) -> (i32, i32, u32, u32) {
-        let (width, height) = (width.max(1) as i32, height.max(1) as i32);
-        let y = (crate::Panel::DEFAULT.window_reservation() as i32 + crate::Hub::DEFAULT.top_gap)
-            .min(height - 1);
-        let w = (width - 2 * self.card_margin_x).clamp(1, self.card_max_width.min(width));
-        let h = (height - y - self.card_bottom_gap).clamp(1, self.card_max_height);
-        ((width - w) / 2, y, w as u32, h as u32)
-    }
-
-    /// One content coordinate space shared by painting and pointer mapping.
+    /// The size a window's page is laid out in, for painting and pointing
+    /// alike. A window below the least size shows its page smaller, in the
+    /// same proportions.
     pub fn canvas_size(self, width: u32, height: u32) -> (u32, u32) {
+        let short = |least: u32, has: u32| f64::from(least) / f64::from(has.max(1));
+        let by = short(self.canvas_min_width, width)
+            .max(short(self.canvas_min_height, height))
+            .max(1.0);
+        let side = |v: u32, least: u32| ((f64::from(v) * by).round() as u32).max(least);
         (
-            width.max(self.canvas_min_width),
-            height.max(self.canvas_min_height),
+            side(width, self.canvas_min_width),
+            side(height, self.canvas_min_height),
         )
     }
 }
@@ -107,14 +77,13 @@ mod tests {
     use super::ControlCenter;
 
     #[test]
-    fn the_card_matches_the_draft_and_stays_on_screen() {
+    fn the_window_opens_with_room_for_its_pages() {
         let c = ControlCenter::DEFAULT;
-        // 1280 x 800: the draft's card, below the bar like the Hub.
-        assert_eq!(c.card_rect(1280, 800), (120, 70, 1040, 700));
-        // Full HD: the card stops growing.
-        assert_eq!(c.card_rect(1920, 1080), (360, 70, 1200, 820));
-        // A tiny output still gets a card inside it.
-        let (x, y, w, h) = c.card_rect(200, 40);
-        assert!(x >= 0 && y >= 0 && w <= 200 && h <= 40 && w > 0 && h > 0);
+        let size = (c.window_width, c.window_height);
+        assert_eq!(c.canvas_size(size.0, size.1), size);
+        let least = (c.canvas_min_width, c.canvas_min_height);
+        assert_eq!(c.canvas_size(least.0 / 2, least.1 / 2), least);
+        // Too low: wider than the least, so nothing is squeezed.
+        assert_eq!(c.canvas_size(1040, 350), (2080, 700));
     }
 }

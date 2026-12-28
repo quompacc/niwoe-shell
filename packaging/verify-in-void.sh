@@ -186,6 +186,8 @@ check "the file manager is the default and has its tools" sh -c 'command -v xdg-
     grep -q "^inode/directory=org.niwoe.Files.desktop" /etc/xdg/niwoe-mimeapps.list &&
     grep -q "^Name=org.freedesktop.FileManager1" /usr/share/dbus-1/services/org.niwoe.Files.FileManager1.service &&
     desktop-file-validate /usr/share/applications/org.niwoe.Files.desktop'
+check "the settings and the store can be started like programs" sh -c 'desktop-file-validate /usr/share/applications/org.niwoe.Settings.desktop &&
+    desktop-file-validate /usr/share/applications/org.niwoe.Store.desktop'
 check "niwoe-pkgd is not in PATH" sh -c '! command -v niwoe-pkgd'
 # A system bus as on a booted system; the service and polkitd come by
 # activation. A user without a login session calls, as from ssh.

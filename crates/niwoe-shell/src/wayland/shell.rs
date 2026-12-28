@@ -301,7 +301,9 @@ pub(crate) struct NiwoeShell {
     pub(crate) notifications: NotificationUi,
     pub(crate) side: crate::side_panel::PanelUi,
     pub(crate) settings: SettingsUi,
-    /// The store "Programme" in the wide Hub card.
+    /// The window of the settings and the store.
+    pub(crate) page: super::page_window::PageUi,
+    /// The store "Programme".
     pub(crate) store: crate::store::StoreUi,
     pub(crate) deck_mutation: crate::deck_mutation::DeckMutation,
     pub(crate) seat: SeatInput,

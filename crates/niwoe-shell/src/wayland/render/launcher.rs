@@ -5,9 +5,7 @@ impl NiwoeShell {
 
     pub(crate) fn launcher_content_size(&self) -> (u32, u32) {
         let (width, height) = self.launcher_fitted_size();
-        if self.control_center_visible() {
-            niwoe_tokens::ControlCenter::DEFAULT.canvas_size(width, height)
-        } else if self.welcome_visible() {
+        if self.welcome_visible() {
             let size = niwoe_tokens::Welcome::DEFAULT;
             (size.width as u32, size.height as u32)
         } else if self.hub.central {
@@ -19,15 +17,9 @@ impl NiwoeShell {
         }
     }
 
-    /// Where the card sits on the layer: x, y, w, h. The Hub and the
-    /// settings both float as a card; settings in the work area's centre.
+    /// Where the card sits on the layer: x, y, w, h.
     pub(crate) fn launcher_card_rect(&self) -> (i32, i32, u32, u32) {
-        if self.control_center_visible() {
-            crate::bar_place::settings_rect(
-                self.surfaces.launcher.width,
-                self.surfaces.launcher.height,
-            )
-        } else if self.welcome_visible() {
+        if self.welcome_visible() {
             niwoe_tokens::Welcome::DEFAULT.rect(
                 self.surfaces.launcher.width,
                 self.surfaces.launcher.height,
@@ -57,7 +49,6 @@ impl NiwoeShell {
     }
 
     pub(crate) fn draw_launcher(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
-        let control_center_visible = self.control_center_visible();
         if self.launcher.is_fullscreen {
             let (x, y, _, _) = self.launcher_card_rect();
             self.launcher.visual_x = x;
@@ -104,7 +95,7 @@ impl NiwoeShell {
         );
         self.stats.render.launcher.renders += 1;
 
-        let Some(card) = self.paint_launcher_card(control_center_visible) else {
+        let Some(card) = self.paint_launcher_card() else {
             return;
         };
         self.present_launcher(reason, width, height, &card);
@@ -127,21 +118,9 @@ impl NiwoeShell {
 
     /// Paints the card: the page, its overlays, scaled to the fitted size
     /// with rounded corners. `None` when the scaling failed.
-    fn paint_launcher_card(&mut self, control_center_visible: bool) -> Option<LauncherCard> {
+    fn paint_launcher_card(&mut self) -> Option<LauncherCard> {
         let (content_width, content_height) = self.launcher_content_size();
         let (fitted_width, fitted_height) = self.launcher_fitted_size();
-        let sidebar_focus = self
-            .settings
-            .control_center_nav
-            .sidebar_focus
-            .filter(|_| control_center_visible)
-            .map(|index| {
-                crate::control_center::entry_rect(
-                    content_height,
-                    self.control_center_page().area(),
-                    index,
-                )
-            });
         let hub_results = if self.hub_listing() {
             self.hub_results()
         } else {
@@ -155,25 +134,16 @@ impl NiwoeShell {
             (content_width, content_height),
             &hub_results,
         );
-        self.paint_launcher_overlays(&mut content, content_width, content_height, sidebar_focus);
+        self.paint_launcher_overlays(&mut content, content_width, content_height);
         // Event-driven resize only: no animation, extra capture or idle work.
         // The pointer path applies the exact inverse canvas/fitted ratio.
         let (lw, lh) = (fitted_width as usize, fitted_height as usize);
         if (content_width, content_height) != (fitted_width, fitted_height) {
-            // Only below the minimum canvas size; this path allocates.
-            let scale = niwoe_ui::scale::current();
-            let source = image::ImageBuffer::<image::Rgba<u8>, &[u8]>::from_raw(
-                scale.len(content_width),
-                scale.len(content_height),
-                content.as_slice(),
-            )?;
-            *content = image::imageops::resize(
-                &source,
-                scale.len(fitted_width),
-                scale.len(fitted_height),
-                image::imageops::FilterType::Triangle,
-            )
-            .into_raw();
+            let (from, to) = (
+                (content_width, content_height),
+                (fitted_width, fitted_height),
+            );
+            shrink(&mut content, from, to)?;
         }
         let launcher_radius = crate::ui::tokens::surface_radius_from_config(
             &self.theme,
@@ -188,42 +158,14 @@ impl NiwoeShell {
         })
     }
 
-    /// The page under the overlays: the settings or the Hub.
+    /// The page under the overlays: the welcome or the Hub.
     fn paint_launcher_page(
         &self,
         content: &mut [u8],
         (content_width, content_height): (u32, u32),
         hub_results: &[crate::hub_state::ResultRow],
     ) {
-        // Draw first, then take the shm buffer: drawing only borrows the
-        // shell, while the buffer's canvas borrows it mutably.
-        let active = self.settings.preview_widget_state.as_ref();
-        let state_fn = |path: &[usize]| -> niwoe_ui::WidgetState {
-            match active {
-                Some((p, s)) if p.as_slice() == path => *s,
-                _ => niwoe_ui::WidgetState::Idle,
-            }
-        };
-        if self.store.open {
-            crate::store_view::draw_store(
-                content,
-                (content_width, content_height),
-                &self.store_state(),
-                self.settings.control_center_nav.widget_focus,
-                &self.theme,
-                &state_fn,
-            );
-        } else if self.launcher.settings_open {
-            crate::settings_view::draw_settings_launcher(
-                content,
-                content_width,
-                content_height,
-                &self.settings_state(),
-                self.settings.control_center_nav.widget_focus,
-                &self.theme,
-                &state_fn,
-            );
-        } else if let Some(welcome) = self.launcher.welcome {
+        if let Some(welcome) = self.launcher.welcome {
             crate::welcome_view::draw(
                 content,
                 (content_width, content_height),
@@ -258,43 +200,13 @@ impl NiwoeShell {
         }
     }
 
-    /// The keyboard focus ring of the sidebar, the app context menu and the
-    /// window picker, over the page.
+    /// The menu of a program and the window picker, over the page.
     fn paint_launcher_overlays(
         &self,
         content: &mut [u8],
         content_width: u32,
         content_height: u32,
-        sidebar_focus: Option<niwoe_ui::Rect>,
     ) {
-        if let Some(area) = sidebar_focus {
-            let focus_theme = crate::ui::tokens::theme_from_config(&self.theme);
-            let focus_color = crate::ui::tokens::bgra_color(focus_theme.palette.border_focus());
-            let focus_radius = focus_theme.radius.sm;
-            if let Some(mut pm) = niwoe_ui::scale::canvas(content, content_width, content_height) {
-                niwoe_ui::effect::paint_focus(&mut pm, area, focus_color, focus_radius);
-            }
-        }
-        if let Some(ref cm) = self.launcher.context_menu {
-            let items = crate::context_menu::item_list(
-                cm.is_terminal,
-                cm.is_pinned,
-                cm.running_window_id.is_some(),
-            );
-            crate::context_menu::draw_overlay(
-                content,
-                content_width,
-                content_height,
-                cm,
-                crate::context_menu::MenuRows {
-                    items: &items,
-                    icons: &[],
-                    submenu_arrows: &[],
-                },
-                &self.theme,
-            );
-        }
-
         self.draw_program_menu(content, content_width, content_height);
         if let Some(picker) = &self.launcher.window_picker {
             crate::window_picker::draw(
@@ -412,7 +324,7 @@ impl NiwoeShell {
     }
 }
 
-/// The painted Hub or Control Center card, premultiplied BGRA.
+/// The painted Hub card, premultiplied BGRA.
 struct LauncherCard {
     pixels: crate::render_scratch::Bytes,
     width: usize,

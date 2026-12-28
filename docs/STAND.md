@@ -14,6 +14,18 @@ Leiste der Vorschau ist damit weg, sie liegt bündig oben. Wer ein neues Fenster
   nicht in der VM, nicht auf echter Hardware.
 - Offen: Musik hat gar keine Fensterknöpfe; Minimieren und Maximieren fehlen in allen eigenen Programmen.
 
+## Einstellungen und Store als Fenster, kitty im selben Glas (28.12.2026, noch nicht veröffentlicht)
+
+Vom Nutzer bestellt: beide beweglich und oben wie der Dateimanager, eine Linie durch alle Programme, auch im Hellen.
+Regeln: [DESIGN.md](DESIGN.md), „Fenster der Einstellungen und des Stores“.
+
+- kitty hat genau die Fläche des Dateimanagers, die Knopfleiste hebt sich nicht mehr ab.
+- Neu: `niwoe-ctl store open` und Einträge für beide in der Programmliste (`system/shell/`).
+- niri: Regel in `config.kdl` (Glas), schwebend über `generated/appearance.kdl`. Das alte Programm-Menü im Hub, das
+  nie mehr aufging, ist entfernt.
+- Gesehen im eigenen Kompositor ohne Bildschirm, dunkel und hell: Aussehen neben dem Dateimanager, Verschieben, Breite
+  ändern, Suchen, Wechsel in den Store, Hub daneben, Schließen. Unter niri, in der VM und auf echter Hardware noch nicht.
+
 ## Leiste als Starter (28.12.2026, 0.27.2)
 
 Vom Nutzer bestellt: keine Bindung an Arbeitsflächen mehr, „ein normaler Starter“ wie

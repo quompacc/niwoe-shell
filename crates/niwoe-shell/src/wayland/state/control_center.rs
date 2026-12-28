@@ -23,8 +23,12 @@ impl NiwoeShell {
         }
     }
 
-    pub(crate) fn control_center_visible(&self) -> bool {
-        self.launcher.settings_open || self.store.open
+    /// Whether the page shows what niri reports: its monitors and
+    /// workspaces. The others stay as they are when a window opens.
+    pub(crate) fn page_shows_niri(&self) -> bool {
+        use crate::settings_view::SettingsCategory as Category;
+        let category = self.effective_settings_category();
+        self.settings.open && matches!(category, Category::Display | Category::Workspaces)
     }
 
     pub(crate) fn control_center_page(&self) -> crate::control_center::Page {
@@ -42,9 +46,6 @@ impl NiwoeShell {
         page: crate::control_center::Page,
     ) {
         use crate::control_center::Page;
-        self.settings.control_center_nav = Default::default();
-        self.settings.preview_widget_state = None;
-        self.settings.search.clear();
         match page {
             Page::Settings(category) => self.open_settings_category(qh, category),
             Page::Store(section) => self.open_store(qh, section),
@@ -68,7 +69,7 @@ impl NiwoeShell {
             width,
             height,
             &self.settings_state(),
-            &crate::ui::tokens::theme_from_config(&self.theme),
+            &crate::glass_kit::glass_theme(&self.theme),
         )
     }
 
@@ -98,7 +99,7 @@ impl NiwoeShell {
 
     /// Scroll by what `by` says for the height of the page's view.
     fn scroll_settings_by(&mut self, qh: &QueueHandle<Self>, by: impl FnOnce(i32) -> i32) {
-        let (width, height) = self.launcher_content_size();
+        let (width, height) = self.page_canvas_size();
         let tree = self.settings_widget_tree(width, height);
         let size = niwoe_ui::PixelSize { width, height };
         let Some(view) = niwoe_ui::compute_layout(tree.as_ref(), size)
@@ -112,7 +113,7 @@ impl NiwoeShell {
         if scroll != self.settings.form.scroll {
             self.settings.form.scroll = scroll;
             self.settings.preview_widget_state = None;
-            self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
+            self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
         }
     }
 

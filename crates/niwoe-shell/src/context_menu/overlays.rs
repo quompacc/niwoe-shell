@@ -139,11 +139,6 @@ pub(crate) fn draw_desktop_overlay(
     let local_state = ContextMenuState {
         x: state.x,
         y: state.y,
-        app_name: "Desktop".into(),
-        exec: "".into(),
-        is_terminal: false,
-        is_pinned: false,
-        running_window_id: None,
         hover_idx: effective_hover,
     };
     let app_items: Vec<(&str, ContextMenuAction)> = items

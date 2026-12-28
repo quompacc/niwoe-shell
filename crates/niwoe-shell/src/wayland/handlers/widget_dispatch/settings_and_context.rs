@@ -82,11 +82,11 @@ impl NiwoeShell {
             }
             WidgetAction::PinnedOpenAdd => {
                 self.settings.pinned_adding = true;
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_page(qh, RepaintReason::Pointer);
             }
             WidgetAction::PinnedCloseAdd => {
                 self.settings.pinned_adding = false;
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_page(qh, RepaintReason::Pointer);
             }
             WidgetAction::PinnedAddApp(idx) => {
                 self.add_pinned_app_by_addable_index(qh, idx);
@@ -98,7 +98,7 @@ impl NiwoeShell {
     fn persist_pinned_apps_and_redraw(&mut self, qh: &QueueHandle<NiwoeShell>) {
         self.save_pinned_apps();
         self.draw_panel(qh, RepaintReason::Pointer);
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 
     fn add_pinned_app_by_addable_index(&mut self, qh: &QueueHandle<NiwoeShell>, idx: usize) {
@@ -130,7 +130,7 @@ impl NiwoeShell {
             }
             self.settings.pinned_adding = false;
             self.draw_panel(qh, RepaintReason::Pointer);
-            self.draw_launcher(qh, RepaintReason::Pointer);
+            self.draw_page(qh, RepaintReason::Pointer);
         }
     }
 
@@ -191,67 +191,5 @@ impl NiwoeShell {
             SettingsSubAction::Power => crate::settings_view::SettingsCategory::Power,
         };
         self.open_settings_category(qh, cat);
-    }
-
-    pub(crate) fn handle_context_menu_action(
-        &mut self,
-        qh: &QueueHandle<NiwoeShell>,
-        action: ContextMenuAction,
-        cm: &ContextMenuState,
-    ) {
-        match action {
-            ContextMenuAction::Launch => {
-                if let Some(ref wid) = cm.running_window_id {
-                    self.niri_focus_window(wid);
-                } else {
-                    if let Some(cmd) = crate::launcher::app_command(&cm.exec, &[], false) {
-                        crate::spawn::detached_logged(cmd, &cm.exec);
-                    }
-                }
-            }
-            ContextMenuAction::NewWindow => {
-                if let Some(cmd) = crate::launcher::app_command(&cm.exec, &[], false) {
-                    crate::spawn::detached_logged(cmd, &cm.exec);
-                }
-            }
-            ContextMenuAction::LaunchInTerminal => {
-                if let Some(cmd) = crate::launcher::app_command(&cm.exec, &[], true) {
-                    crate::spawn::detached_logged(cmd, &cm.exec);
-                }
-            }
-            ContextMenuAction::PinToPanel => {
-                if !self
-                    .bar.pinned_apps
-                    .iter()
-                    .any(|p| p.program == cm.exec.as_ref())
-                {
-                    let icon_name = self
-                        .launcher.state
-                        .apps
-                        .iter()
-                        .find(|a| a.program == cm.exec.as_ref())
-                        .and_then(|a| a.icon_name.clone());
-                    self.bar.pinned_apps.push(PinnedApp {
-                        label: cm.app_name.to_string(),
-                        program: cm.exec.to_string(),
-                        args: vec![],
-                        terminal: false,
-                        icon_name,
-                    });
-                    self.save_pinned_apps();
-                    self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
-                }
-            }
-            ContextMenuAction::UnpinFromPanel => {
-                self.bar.pinned_apps.retain(|p| p.program != cm.exec.as_ref());
-                self.save_pinned_apps();
-                self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
-            }
-            ContextMenuAction::RemoveFromLauncher => {
-                self.launcher.hidden_execs.insert(cm.exec.to_string());
-                self.save_hidden_apps();
-                self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
-            }
-        }
     }
 }

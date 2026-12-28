@@ -1,7 +1,7 @@
-// settings_view.rs — widget-based settings sub-page for the launcher.
+// settings_view.rs — the pages of the settings.
 
 use niwoe_i18n::{mark, t, Language};
-use niwoe_tokens::{Interaction, Settings, Typography};
+use niwoe_tokens::{Interaction, Settings, Typography, WindowBar};
 use niwoe_ui::{
     effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
     style::Color,
@@ -400,6 +400,7 @@ pub(crate) const WALLPAPER_WIDGET_IDS: &[&str] = &[
 include!("settings_view/keywords.rs");
 include!("settings_view/ids.rs");
 include!("settings_view/basic_widgets.rs");
+include!("settings_view/page_head.rs");
 include!("settings_view/group_widgets.rs");
 include!("settings_view/appearance_widgets.rs");
 include!("settings_view/option_widgets.rs");
@@ -421,7 +422,7 @@ mod layout_tests;
 
 #[cfg(test)]
 #[path = "settings_view/about_tests.rs"]
-mod about_tests;
+pub(crate) mod about_tests;
 
 #[cfg(test)]
 #[path = "settings_view/card_tests.rs"]

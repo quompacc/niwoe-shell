@@ -35,40 +35,14 @@ impl NiwoeShell {
         self.commit_launcher(CommitReason::Input);
     }
 
-    /// Open the Hub (if closed) for one of its wide pages. The Hub's layer
-    /// stays as it is: a page change is a repaint, never a new configure.
-    pub(crate) fn show_control_center_layer(&mut self, qh: &QueueHandle<Self>) {
-        self.launcher.window_picker = None;
-        if !self.launcher.state.open {
-            self.toggle_launcher();
-        }
-        self.settings.control_center_nav = Default::default();
-        self.settings.preview_widget_state = None;
-        self.launcher.dirty = true;
-        self.draw_panel(qh, RepaintReason::Pointer);
-    }
-
+    /// From the welcome or the choice of a window to the Hub's start page.
     pub(crate) fn return_to_hub(&mut self, qh: &QueueHandle<Self>) {
-        self.settings.control_center_nav = Default::default();
-        self.settings.preview_widget_state = None;
-        self.launcher.settings_open = false;
         self.launcher.welcome = None;
-        self.store.open = false;
         self.invalidate_bars();
         self.launcher.hub_hovered = None;
         self.launcher.dirty = true;
         self.draw_panel(qh, RepaintReason::Pointer);
         self.draw_launcher(qh, RepaintReason::Pointer);
-    }
-
-    pub(crate) fn open_system_settings_from_ipc(&mut self) {
-        if !self.launcher.state.open {
-            self.toggle_launcher();
-        }
-        self.focus_bar_monitor();
-        self.prepare_settings_category(crate::settings_view::SettingsCategory::SystemOverview);
-        self.request_settings_refresh(crate::settings_view::SettingsCategory::SystemOverview);
-        self.launcher.dirty = true;
     }
 
     pub(crate) fn toggle_launcher(&mut self) {
@@ -108,11 +82,8 @@ impl NiwoeShell {
             self.launcher.hub_hovered = None;
         } else {
             self.launcher.is_fullscreen = false;
-            self.launcher.settings_open = false;
-            self.store.open = false;
             self.invalidate_bars();
             self.launcher.hub_search_active = false;
-            self.settings.category = crate::settings_view::SettingsCategory::default();
             self.surfaces
                 .launcher
                 .layer
@@ -139,38 +110,17 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         category: crate::settings_view::SettingsCategory,
     ) {
-        if self.calendar.open {
-            self.close_calendar_popup(CommitReason::Input);
-        }
-        if self.workspace_popup.open {
-            self.close_workspace_popup(CommitReason::Input);
-        }
-        if self.shared_popup.is_network() {
-            self.close_network_popup(CommitReason::Input);
-        }
-        if self.shared_popup.is_audio() {
-            self.close_audio_popup(CommitReason::Input);
-        }
-        if !self.launcher.state.open {
-            self.toggle_launcher();
-        }
         self.prepare_settings_category(category);
-        self.settings.display_pages = Default::default();
         self.request_settings_refresh(category);
-        self.launcher.dirty = true;
-        self.draw_panel(qh, RepaintReason::Pointer);
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.show_page(qh);
     }
 
     fn prepare_settings_category(&mut self, category: crate::settings_view::SettingsCategory) {
-        // A Leiste draft stays open behind while another page is visited,
-        // so the sidebar can lead back to it; Esc leads to the Hub.
-        self.settings.control_center_nav = Default::default();
-        self.settings.preview_widget_state = None;
+        self.reset_page_focus();
         self.settings.search.clear();
         self.default_apps.reset_view();
         self.settings.display_pages = Default::default();
-        self.launcher.settings_open = true;
+        self.settings.open = true;
         self.store.open = false;
         self.settings.category = category;
         self.settings.form = Default::default();
@@ -180,35 +130,6 @@ impl NiwoeShell {
             self.wifi_modal.prompt = None;
             self.wifi_modal.input.clear();
         }
-    }
-
-    pub(crate) fn close_settings(&mut self, qh: &QueueHandle<Self>) {
-        self.launcher.settings_open = false;
-        self.settings.preview_widget_state = None;
-        // The pages are peers: Esc leads to the Hub, also after a visit
-        // to the Leiste page, whose draft may still be open behind.
-        self.return_to_hub(qh);
-    }
-
-    fn open_sound_settings_from_tray(&mut self, reason: CommitReason) {
-        if self.calendar.open {
-            self.close_calendar_popup(reason);
-        }
-        if self.workspace_popup.open {
-            self.close_workspace_popup(reason);
-        }
-        if self.shared_popup.is_network() {
-            self.close_network_popup(reason);
-        }
-        if self.shared_popup.is_audio() {
-            self.close_audio_popup(reason);
-        }
-        if !self.launcher.state.open {
-            self.toggle_launcher();
-        }
-        self.prepare_settings_category(crate::settings_view::SettingsCategory::Sound);
-        self.request_settings_refresh(crate::settings_view::SettingsCategory::Sound);
-        self.launcher.dirty = true;
     }
 
     pub(super) fn toggle_calendar_popup(&mut self, reason: CommitReason) {

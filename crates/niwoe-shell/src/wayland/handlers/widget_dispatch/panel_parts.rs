@@ -65,7 +65,7 @@ impl NiwoeShell {
                 if !self.drop_panel_part(qh) {
                     return false;
                 }
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_page(qh, RepaintReason::Pointer);
                 true
             }
             _ => false,
@@ -124,6 +124,6 @@ impl NiwoeShell {
     fn show_panel_parts(&mut self, qh: &QueueHandle<NiwoeShell>) {
         self.invalidate_bars();
         self.draw_panel(qh, RepaintReason::Pointer);
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 }

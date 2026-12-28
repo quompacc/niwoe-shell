@@ -39,6 +39,7 @@ impl SeatHandler for NiwoeShell {
             }
         }
         if capability == Capability::Pointer {
+            self.page.forget_pointer();
             if let Some(pointer) = self.seat.pointer.take() {
                 pointer.release();
             }

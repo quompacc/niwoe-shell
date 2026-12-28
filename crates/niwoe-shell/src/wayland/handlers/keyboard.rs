@@ -41,6 +41,12 @@ impl KeyboardHandler for NiwoeShell {
             SurfaceKind::Panel
         } else if self.surfaces.desktop_menu.layer.wl_surface() == surface {
             SurfaceKind::DesktopMenu
+        } else if self
+            .page
+            .window()
+            .is_some_and(|page| page.window.wl_surface() == surface)
+        {
+            SurfaceKind::Page
         } else {
             SurfaceKind::None
         };
@@ -121,20 +127,17 @@ impl NiwoeShell {
     /// A key for what has the keyboard; pasted text comes this way too.
     pub(crate) fn route_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
         self.replace_marked(keysym);
-        // Focus moves over the layout of the draw: the Hub's scale.
-        let _scale = self.surfaces.launcher.enter();
+        // Focus moves over the layout of the draw, at its scale.
+        let page = self.page.window().filter(|_| self.page_focused());
+        let _scale = niwoe_ui::scale::enter(page.map_or_else(
+            || self.surfaces.launcher.drawing_scale(),
+            |page| page.drawing_scale(),
+        ));
         let is_escape = keysym == Keysym::Escape;
 
         // ── Wi-Fi password modal: also grabs the keyboard.
         if self.wifi_modal.open {
             self.wifi_modal_key(qh, keysym);
-            return;
-        }
-
-        // ── Popup / context-menu dismissals ──────────────────────────────────
-        if is_escape && self.launcher.context_menu.is_some() {
-            self.launcher.context_menu = None;
-            self.draw_launcher(qh, RepaintReason::Keyboard);
             return;
         }
 
@@ -156,22 +159,31 @@ impl NiwoeShell {
                 return;
             }
         }
-
-        if !self.launcher.state.open {
-            return;
+        if self.launcher.state.open {
+            self.launcher_key(qh, keysym);
+        } else if self.page_focused() {
+            self.page_key(qh, keysym);
         }
-
-        // (Wi-Fi password entry is handled by the centered modal above, which
-        // grabs the keyboard; the Settings page no longer captures it inline.)
-        self.launcher_key(qh, keysym);
     }
 
-    /// Keys while the Hub is open: the workspace rename field, the Control
-    /// Center, the Leiste form, the settings search, then the Hub itself and
-    /// its window picker. Escape at the end closes the Hub.
-    pub(super) fn launcher_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
+    /// Keys while the Hub is open. Escape at the end closes it.
+    fn launcher_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
+        if self.welcome_key(qh, keysym)
+            || self.hub_key(qh, keysym)
+            || self.window_picker_key(qh, keysym)
+        {
+            return;
+        }
+        if keysym == Keysym::Escape {
+            self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
+        }
+    }
+
+    /// Keys for the settings and the store: a field being typed in, the
+    /// page's controls, then its search.
+    fn page_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
         // ── "Arbeitsflächen": a new name is being typed ─────────────────────
-        if self.launcher.settings_open
+        if self.settings.open
             && self.effective_settings_category()
                 == crate::settings_view::SettingsCategory::Workspaces
             && self.workspace_settings.rename.is_some()
@@ -181,7 +193,7 @@ impl NiwoeShell {
         }
 
         // ── "Datensicherung": the key of a backup is being typed ─────────────
-        if self.launcher.settings_open
+        if self.settings.open
             && self.effective_settings_category() == crate::settings_view::SettingsCategory::Backup
             && crate::backup::action::typing()
         {
@@ -198,55 +210,35 @@ impl NiwoeShell {
             return;
         }
 
-        // ── Settings view: type-to-search; Escape clears then exits ───────────
         if self.control_center_key(qh, keysym) {
             return;
         }
 
         if self.store.open {
             self.store_search_key(qh, keysym);
-            return;
-        }
-        if self.launcher.settings_open {
+        } else {
             self.settings_search_key(qh, keysym);
-            return;
-        }
-
-        if self.welcome_key(qh, keysym) || self.hub_key(qh, keysym) {
-            return;
-        }
-
-        if self.window_picker_key(qh, keysym) {
-            return;
-        }
-        if keysym == Keysym::Escape {
-            self.close_launcher_after_launch(qh, RepaintReason::Keyboard);
         }
     }
 
-    /// Settings search: Escape clears the query, then leaves the settings;
-    /// BackSpace and printable keys edit it.
+    /// Settings search: Escape clears the query, BackSpace and printable
+    /// keys edit it.
     fn settings_search_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
         if keysym == Keysym::Escape {
-            if !self.settings.search.is_empty() {
-                self.edit_settings_search(String::clear);
-            } else {
-                self.close_settings(qh);
-                return;
-            }
-            self.draw_launcher(qh, RepaintReason::Keyboard);
+            self.edit_settings_search(String::clear);
+            self.draw_page(qh, RepaintReason::Keyboard);
             return;
         }
         if keysym == Keysym::BackSpace {
             self.edit_settings_search(|query| {
                 query.pop();
             });
-            self.draw_launcher(qh, RepaintReason::Keyboard);
+            self.draw_page(qh, RepaintReason::Keyboard);
             return;
         }
         if let Some(ch) = keysym.key_char().filter(|c| !c.is_control()) {
             self.edit_settings_search(|query| query.push(ch));
-            self.draw_launcher(qh, RepaintReason::Keyboard);
+            self.draw_page(qh, RepaintReason::Keyboard);
         }
     }
 }

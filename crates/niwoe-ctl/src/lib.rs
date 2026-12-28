@@ -37,8 +37,9 @@ Aufruf: niwoe-ctl BEFEHL
   launch terminal | browser | files
                            Standardprogramm starten
   wallpaper reload         Hintergrundbild neu aus den Einstellungen lesen
-  store search WÖRTER       Store im Hub öffnen und nach WÖRTER suchen
-  store program PAKET      Store im Hub mit dem Programm PAKET öffnen
+  store open               Store öffnen
+  store search WÖRTER      Store öffnen und nach WÖRTER suchen
+  store program PAKET      Store mit dem Programm PAKET öffnen
   screenshot [area | screen | window]
                            Bildschirmfoto-Werkzeug öffnen (Bereich, Bildschirm,
                            Fenster); beendet eine laufende Aufnahme";
@@ -58,8 +59,9 @@ Usage: niwoe-ctl COMMAND
   launch terminal | browser | files
                            start the default app
   wallpaper reload         read the wallpaper from the settings again
-  store search WORDS       open the store in the Hub and search for WORDS
-  store program PACKAGE    open the store in the Hub with the app PACKAGE
+  store open               open the store
+  store search WORDS       open the store and search for WORDS
+  store program PACKAGE    open the store with the app PACKAGE
   screenshot [area | screen | window]
                            open the screenshot tool (area, screen, window);
                            ends a running recording";
@@ -80,7 +82,8 @@ pub enum Command {
     Screenshot(screenshot::Start),
     /// Another program set a wallpaper in config.toml.
     WallpaperReload,
-    /// The store in the Hub with a search (the file dialog's "Im Store
+    StoreOpen,
+    /// The store with a search (the file dialog's "Im Store
     /// weitersuchen") or with one program.
     StoreSearch(String),
     StoreProgram(String),
@@ -119,6 +122,7 @@ impl Command {
             ["launch", "browser"] => Self::Launch(LaunchTarget::Browser),
             ["launch", "files"] => Self::Launch(LaunchTarget::Files),
             ["wallpaper", "reload"] => Self::WallpaperReload,
+            ["store", "open"] => Self::StoreOpen,
             ["store", "program", package] if valid_package(package) => {
                 Self::StoreProgram((*package).to_owned())
             }
@@ -158,6 +162,7 @@ impl Command {
             Self::Launch(LaunchTarget::Files) => "launch files".into(),
             Self::Screenshot(what) => format!("screenshot {}", what.word()),
             Self::WallpaperReload => "wallpaper reload".into(),
+            Self::StoreOpen => "store open".into(),
             Self::StoreSearch(query) => format!("store search {query}"),
             Self::StoreProgram(package) => format!("store program {package}"),
         }

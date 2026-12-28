@@ -3,9 +3,7 @@ impl NiwoeShell {
     pub(crate) fn refresh_outputs(&mut self) {
         match crate::display_settings::outputs() {
             Ok(outputs) => {
-                let here = self
-                    .screen_on(self.surfaces.launcher.output.as_ref())
-                    .map(|screen| screen.name.clone());
+                let here = self.compositor.focused_output.clone();
                 let sides = self.compositor.band.sides.as_ref();
                 let primary = sides.map(|sides| sides.main.name.as_str());
                 self.compositor.output_workspaces = crate::display_settings::states(&outputs, primary, here.as_deref());
@@ -62,7 +60,7 @@ impl NiwoeShell {
         let mut wanted = current.clone();
         change(&mut wanted, index);
         if wanted == current {
-            self.draw_launcher(qh, RepaintReason::Pointer);
+            self.draw_page(qh, RepaintReason::Pointer);
             return;
         }
         // Further changes belong to the same preview.
@@ -78,7 +76,7 @@ impl NiwoeShell {
                 crate::display_trial::forget();
             }
             self.refresh_outputs();
-            self.draw_launcher(qh, RepaintReason::Pointer);
+            self.draw_page(qh, RepaintReason::Pointer);
             return;
         }
         tracing::info!("outputs previewed: {wanted:?}");
@@ -91,7 +89,7 @@ impl NiwoeShell {
         // The question whether to keep it is at the top.
         self.settings.form = Default::default();
         self.refresh_outputs();
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 
     /// "Behalten": save the previewed setup and hand it to niri's config.
@@ -106,7 +104,7 @@ impl NiwoeShell {
         crate::display_trial::forget();
         tracing::info!("outputs kept: {:?}", trial.wanted);
         self.refresh_outputs();
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 
     /// "Zurücknehmen", or the timeout: put the previous setup back.
@@ -124,7 +122,7 @@ impl NiwoeShell {
         }
         self.arrange_sides();
         self.refresh_outputs();
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 
     /// Dragging a monitor in the picture. `over` is the widget under the
@@ -159,7 +157,7 @@ impl NiwoeShell {
                 };
                 drag.dx = position.x - drag.start.0;
                 drag.dy = position.y - drag.start.1;
-                self.draw_launcher(qh, RepaintReason::Pointer);
+                self.draw_page(qh, RepaintReason::Pointer);
                 true
             }
             Event::PointerRelease { button, .. } if *button == left => {
@@ -171,7 +169,7 @@ impl NiwoeShell {
                 }
                 self.settings.preview_widget_state = None;
                 let placed = crate::settings_view::placed_outputs(&self.compositor.output_workspaces);
-                let (width, _) = self.launcher_content_size();
+                let (width, _) = self.page_canvas_size();
                 let content_width =
                     width.saturating_sub(niwoe_tokens::ControlCenter::DEFAULT.sidebar_width as u32);
                 let factor = crate::settings_view::display_map_frame(
@@ -197,10 +195,10 @@ impl NiwoeShell {
         };
         if std::time::Instant::now() >= trial.deadline {
             self.revert_output_change(qh);
-        } else if self.launcher.settings_open
+        } else if self.settings.open
             && self.settings.category == crate::settings_view::SettingsCategory::Display
         {
-            self.draw_launcher(qh, RepaintReason::Ipc);
+            self.draw_page(qh, RepaintReason::Ipc);
         }
     }
 
@@ -213,7 +211,7 @@ impl NiwoeShell {
         self.arrange_sides();
         self.tend_band();
         self.refresh_outputs();
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 
     /// Mark the main display. Needs no preview.
@@ -234,7 +232,7 @@ impl NiwoeShell {
         niwoe_config::NiwoeConfig::save_primary_output(&name);
         self.arrange_sides();
         self.refresh_outputs();
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 }
 

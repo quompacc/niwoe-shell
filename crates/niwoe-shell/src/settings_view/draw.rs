@@ -1,32 +1,20 @@
-pub(crate) fn draw_settings_launcher(
-    canvas: &mut [u8],
-    width: u32,
-    height: u32,
-    state: &SettingsState<'_>,
-    focused_widget: Option<&'static str>,
-    theme_config: &ThemeConfig,
-    state_fn: &dyn Fn(&[usize]) -> WidgetState,
-) {
-    let theme = settings_theme_from_config(theme_config);
-    let root = build_settings_widget_tree(width, height, state, &theme);
-    draw_widget_page(
-        canvas,
-        (width, height),
-        root.as_ref(),
-        focused_widget,
-        theme_config,
-        state_fn,
-    );
+/// How a page is drawn.
+pub(crate) struct PageLooks<'a> {
+    pub(crate) theme: &'a ThemeConfig,
+    /// The compositor blurs what lies behind the glass.
+    pub(crate) blurred: bool,
+    /// The control the keyboard is on, or the row of the navigation.
+    pub(crate) focused: Option<&'static str>,
+    pub(crate) sidebar_focus: Option<Rect>,
 }
 
-/// A page of the wide Hub card (the settings, the store): the card, the
-/// page's widgets, the keyboard focus ring.
+/// A page of the settings or the store: the window's ground, the page's
+/// widgets, the keyboard's focus ring.
 pub(crate) fn draw_widget_page(
     canvas: &mut [u8],
     (width, height): (u32, u32),
     root: &dyn Widget,
-    focused_widget: Option<&'static str>,
-    theme_config: &ThemeConfig,
+    looks: &PageLooks<'_>,
     state_fn: &dyn Fn(&[usize]) -> WidgetState,
 ) {
     if canvas.len() != niwoe_ui::scale::canvas_bytes(width, height) {
@@ -35,13 +23,26 @@ pub(crate) fn draw_widget_page(
     let Some(mut pixmap) = crate::render_scratch::pixmap(width, height) else {
         return;
     };
-    let theme = settings_theme_from_config(theme_config);
     pixmap.fill(tiny_skia::Color::TRANSPARENT);
-    crate::control_center::frame::paint_card(&mut pixmap.as_mut(), width, height, theme_config);
+    paint_widget_page(&mut pixmap.as_mut(), (width, height), root, looks, state_fn);
+    blit_rgba_to_argb(pixmap.data(), canvas);
+}
+
+/// The same onto a transparent picture.
+pub(crate) fn paint_widget_page(
+    pm: &mut PixmapMut<'_>,
+    (width, height): (u32, u32),
+    root: &dyn Widget,
+    looks: &PageLooks<'_>,
+    state_fn: &dyn Fn(&[usize]) -> WidgetState,
+) {
+    let theme = settings_theme_from_config(looks.theme);
+    let palette = crate::ui::tokens::palette_from_config(looks.theme);
+    let ground = WindowBar::ground(palette, looks.blurred);
+    crate::control_center::frame::paint_ground(pm, (width, height), palette, ground);
     if let Ok(layout) = niwoe_ui::compute_layout(root, niwoe_ui::PixelSize { width, height }) {
-        let mut pm = pixmap.as_mut();
-        let _ = niwoe_ui::render(root, &layout, &mut pm, &theme, state_fn);
-        if let Some(id) = focused_widget {
+        let _ = niwoe_ui::render(root, &layout, pm, &theme, state_fn);
+        if let Some(id) = looks.focused {
             if let Some((_, area)) = crate::widget_traversal::focus_targets(
                 root,
                 &layout,
@@ -51,7 +52,7 @@ pub(crate) fn draw_widget_page(
             .find(|(candidate, _)| *candidate == id)
             {
                 niwoe_ui::effect::paint_focus(
-                    &mut pm,
+                    pm,
                     area,
                     theme.palette.border_focus(),
                     theme.radius.sm,
@@ -59,7 +60,10 @@ pub(crate) fn draw_widget_page(
             }
         }
     }
-    blit_rgba_to_argb(pixmap.data(), canvas);
+    if let Some(row) = looks.sidebar_focus {
+        let ring = theme.palette.border_focus();
+        niwoe_ui::effect::paint_focus(pm, row, ring, theme.radius.sm);
+    }
 }
 
 fn printer_service_message(service: PrinterServiceState) -> &'static str {

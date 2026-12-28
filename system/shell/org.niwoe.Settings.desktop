@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Name[de]=Einstellungen
+Comment=Appearance, devices, connections and this computer
+Comment[de]=Aussehen, Geräte, Verbindungen und dieser Rechner
+Exec=niwoe-ctl settings open
+Icon=preferences-system
+Terminal=false
+StartupNotify=false
+Categories=Settings;
+Keywords=Preferences;Control;Display;Sound;Network;Printer;
+Keywords[de]=Systemsteuerung;Anzeige;Ton;Netzwerk;Drucker;
+StartupWMClass=org.niwoe.Settings

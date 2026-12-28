@@ -1,4 +1,4 @@
-//! The store "Programme" in the wide Hub card (approved draft "NIWOE Store
+//! The store "Programme" in its window (approved draft "NIWOE Store
 //! im Hub", 20.12.2026): tiles of the recommended programs, two columns of
 //! rows, a page per program. Fills, rims and the icon squares come from
 //! the Hub's tokens; only the store's own geometry is here.

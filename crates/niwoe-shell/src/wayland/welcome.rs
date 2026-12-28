@@ -23,9 +23,7 @@ impl Welcome {
 
 impl NiwoeShell {
     pub(crate) fn welcome_visible(&self) -> bool {
-        self.launcher.welcome.is_some()
-            && self.launcher.state.open
-            && !self.control_center_visible()
+        self.launcher.welcome.is_some() && self.launcher.state.open
     }
 
     /// Ask on the login that has no layout chosen yet. Asked counts as

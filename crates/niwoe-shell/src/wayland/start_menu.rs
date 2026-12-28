@@ -245,11 +245,6 @@ impl NiwoeShell {
             state: ContextMenuState {
                 x,
                 y,
-                app_name: app.label.as_str().into(),
-                exec: app.program.as_str().into(),
-                is_terminal: app.terminal,
-                is_pinned: pin.is_some(),
-                running_window_id: None,
                 hover_idx: keyboard.then_some(0),
             },
             app,

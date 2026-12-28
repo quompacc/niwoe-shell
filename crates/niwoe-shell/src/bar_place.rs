@@ -6,7 +6,7 @@
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use niwoe_config::DesktopLayout;
-use niwoe_tokens::{ControlCenter, Launcher, Panel, Taskbar};
+use niwoe_tokens::{Launcher, Panel, Taskbar};
 use smithay_client_toolkit::shell::wlr_layer::Anchor;
 
 use crate::wayland::zoomed_layer::ZoomedLayer;
@@ -178,15 +178,6 @@ pub(crate) fn hub_rect(width: u32, height: u32) -> (i32, i32, u32, u32) {
         Taskbar::DEFAULT.hub_rect(width, height)
     } else {
         Launcher::HUB.fitted_rect(width, height)
-    }
-}
-
-/// The card of the settings and the store.
-pub(crate) fn settings_rect(width: u32, height: u32) -> (i32, i32, u32, u32) {
-    if compact() {
-        Taskbar::DEFAULT.settings_rect(width, height)
-    } else {
-        ControlCenter::DEFAULT.card_rect(width, height)
     }
 }
 

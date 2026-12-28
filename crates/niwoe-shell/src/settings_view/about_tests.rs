@@ -24,22 +24,22 @@ fn draw(width: u32, height: u32, config: &ThemeConfig) -> tiny_skia::Pixmap {
     paint(root.as_ref(), width, height, config)
 }
 
-/// A page's tree on the card, as the shell draws it.
-pub(super) fn paint(
+/// A page's tree on the window's ground, as the shell draws it.
+pub(crate) fn paint(
     root: &dyn Widget,
     width: u32,
     height: u32,
     config: &ThemeConfig,
 ) -> tiny_skia::Pixmap {
-    let viewport = niwoe_ui::PixelSize { width, height };
-    let layout = niwoe_ui::compute_layout(root, viewport).unwrap();
     let mut pixmap = tiny_skia::Pixmap::new(width, height).unwrap();
-    crate::control_center::frame::paint_card(&mut pixmap.as_mut(), width, height, config);
-    let theme = settings_theme_from_config(config);
-    niwoe_ui::render(root, &layout, &mut pixmap.as_mut(), &theme, &|_| {
-        WidgetState::Idle
-    })
-    .unwrap();
+    let looks = PageLooks {
+        theme: config,
+        blurred: true,
+        focused: None,
+        sidebar_focus: None,
+    };
+    let idle = |_: &[usize]| WidgetState::Idle;
+    paint_widget_page(&mut pixmap.as_mut(), (width, height), root, &looks, &idle);
     pixmap
 }
 

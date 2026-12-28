@@ -44,11 +44,11 @@ impl NiwoeShell {
         self.arrange_sides();
         self.tend_band();
         self.fit_zoom(qh);
-        if self.launcher.settings_open
+        if self.settings.open
             && self.settings.category == crate::settings_view::SettingsCategory::Display
         {
             self.refresh_outputs();
-            self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
+            self.draw_page(qh, crate::wayland::RepaintReason::Ipc);
         }
     }
 }

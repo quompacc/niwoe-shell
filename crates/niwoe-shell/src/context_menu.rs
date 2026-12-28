@@ -89,23 +89,14 @@ pub(crate) fn surface_height(n: usize, submenu_open: bool) -> i32 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ContextMenuAction {
     Launch,
-    NewWindow,
-    LaunchInTerminal,
     PinToPanel,
     UnpinFromPanel,
-    RemoveFromLauncher,
 }
 
 pub(crate) struct ContextMenuState {
     /// Menu top-left in launcher-surface pixels.
     pub x: i32,
     pub y: i32,
-    pub app_name: Box<str>,
-    pub exec: Box<str>,
-    pub is_terminal: bool,
-    pub is_pinned: bool,
-    /// Window ID to focus when action=Launch and app is already running.
-    pub running_window_id: Option<String>,
     pub hover_idx: Option<usize>,
 }
 
@@ -137,31 +128,6 @@ pub(crate) struct DesktopContextMenuState {
     /// Whether the settings flyout is currently shown.
     pub submenu_open: bool,
     pub submenu_hover_idx: Option<usize>,
-}
-
-/// Build the item list from the current state flags.
-pub(crate) fn item_list(
-    is_terminal: bool,
-    is_pinned: bool,
-    is_running: bool,
-) -> Vec<(&'static str, ContextMenuAction)> {
-    let mut items: Vec<(&str, ContextMenuAction)> = Vec::new();
-    items.push(if is_running {
-        (t!("Focus"), ContextMenuAction::Launch)
-    } else {
-        (t!("Start"), ContextMenuAction::Launch)
-    });
-    items.push((t!("New window"), ContextMenuAction::NewWindow));
-    if !is_terminal {
-        items.push((t!("Start in terminal"), ContextMenuAction::LaunchInTerminal));
-    }
-    if is_pinned {
-        items.push((t!("Unpin from panel"), ContextMenuAction::UnpinFromPanel));
-    } else {
-        items.push((t!("Pin to panel"), ContextMenuAction::PinToPanel));
-    }
-    items.push((t!("Remove"), ContextMenuAction::RemoveFromLauncher));
-    items
 }
 
 pub(crate) fn desktop_item_list() -> Vec<(&'static str, DesktopContextMenuAction)> {

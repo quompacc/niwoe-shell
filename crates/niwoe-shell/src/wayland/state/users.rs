@@ -17,13 +17,12 @@ impl NiwoeShell {
             (Action::Save, _) => self.save_user_edit(),
             _ => self.settings.user_edit = None,
         }
-        self.launcher.dirty = true;
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 
     /// Whether the page takes the keys.
     pub(crate) fn typing_user_detail(&self) -> bool {
-        self.launcher.settings_open
+        self.settings.open
             && self.settings.user_edit.is_some()
             // Also when the search led here.
             && self.effective_settings_category() == SettingsCategory::Users
@@ -42,8 +41,7 @@ impl NiwoeShell {
             }
             _ => {}
         }
-        self.launcher.dirty = true;
-        self.draw_launcher(qh, RepaintReason::Keyboard);
+        self.draw_page(qh, RepaintReason::Keyboard);
     }
 
     fn save_user_edit(&mut self) {

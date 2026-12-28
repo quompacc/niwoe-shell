@@ -384,7 +384,7 @@ impl NiwoeShell {
                 || self.workspace_popup.open
                 || self.shared_popup.is_network()
                 || self.shared_popup.is_status_notifier_menu();
-            if menu || !self.launcher.state.open {
+            if menu || !(self.launcher.state.open || self.page_focused()) {
                 return;
             }
             let nav = &mut self.settings.control_center_nav;

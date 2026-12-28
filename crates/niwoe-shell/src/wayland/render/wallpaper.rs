@@ -153,6 +153,7 @@ impl NiwoeShell {
         if self.launcher.state.open {
             self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);
         }
+        self.draw_page(qh, crate::wayland::RepaintReason::Ipc);
     }
 }
 

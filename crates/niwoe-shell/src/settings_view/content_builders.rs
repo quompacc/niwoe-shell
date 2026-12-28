@@ -171,11 +171,10 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Shortcuts => build_shortcuts_content(&content_ctx),
     };
 
-    let header = Box::new(SettingsHeader::new(
+    let header = Box::new(PageHead::new(
         content_w as i32,
-        state.place,
-        page.label(),
-        state.search,
+        (state.place, page.label()),
+        (state.search, t!("Search settings")),
         state.glass_border,
     )) as Box<dyn Widget>;
     let content_column = Box::new(Container::new(

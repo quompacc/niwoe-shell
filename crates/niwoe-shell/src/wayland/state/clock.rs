@@ -27,8 +27,7 @@ impl NiwoeShell {
             niwoe_sys::local_time::set_twelve_hours(style.twelve_hours);
             self.show_clock_again(qh);
         }
-        self.launcher.dirty = true;
-        self.draw_launcher(qh, RepaintReason::Pointer);
+        self.draw_page(qh, RepaintReason::Pointer);
     }
 
     /// The panel's clock after its style, the zone or the time changed.
@@ -39,9 +38,7 @@ impl NiwoeShell {
     }
 
     fn on_clock_page(&self) -> bool {
-        self.launcher.state.open
-            && self.launcher.settings_open
-            && self.effective_settings_category() == SettingsCategory::Clock
+        self.settings.open && self.effective_settings_category() == SettingsCategory::Clock
     }
 
     /// Another minute: the open page shows it, and whether the network has
@@ -49,8 +46,7 @@ impl NiwoeShell {
     pub(crate) fn tick_clock_page(&mut self, qh: &QueueHandle<Self>) {
         if self.on_clock_page() {
             self.request_settings_refresh(SettingsCategory::Clock);
-            self.launcher.dirty = true;
-            self.draw_launcher(qh, RepaintReason::Clock);
+            self.draw_page(qh, RepaintReason::Clock);
         }
     }
 
@@ -77,8 +73,7 @@ impl NiwoeShell {
             }
             _ => {}
         }
-        self.launcher.dirty = true;
-        self.draw_launcher(qh, RepaintReason::Keyboard);
+        self.draw_page(qh, RepaintReason::Keyboard);
     }
 
     fn save_clock_edit(&mut self) {

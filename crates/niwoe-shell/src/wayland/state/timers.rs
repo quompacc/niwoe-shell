@@ -73,12 +73,9 @@ impl NiwoeShell {
                 if self.shared_popup.is_network() {
                     self.draw_network_popup(qh, crate::wayland::RepaintReason::Clock);
                 }
-                if self.launcher.state.open {
-                    self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
-                }
-            } else if self.launcher.state.open {
-                self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
             }
+            self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
+            self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
         }
     }
 
