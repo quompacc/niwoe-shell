@@ -172,6 +172,7 @@ pub(crate) fn build_settings_widget_tree(
     };
 
     let header = Box::new(PageHead::new(
+        CLOSE_SETTINGS,
         content_w as i32,
         (state.place, page.label()),
         (state.search, t!("Search settings")),

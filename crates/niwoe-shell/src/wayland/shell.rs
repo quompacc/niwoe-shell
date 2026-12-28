@@ -301,7 +301,7 @@ pub(crate) struct NiwoeShell {
     pub(crate) notifications: NotificationUi,
     pub(crate) side: crate::side_panel::PanelUi,
     pub(crate) settings: SettingsUi,
-    /// The window of the settings and the store.
+    /// The windows of the settings and the store.
     pub(crate) page: super::page_window::PageUi,
     /// The store "Programme".
     pub(crate) store: crate::store::StoreUi,

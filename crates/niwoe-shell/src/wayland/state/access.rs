@@ -44,7 +44,7 @@ impl NiwoeShell {
             self.export_terminal();
             self.fit_zoom(qh);
         }
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_settings(qh, RepaintReason::Pointer);
     }
 
     /// The factor for the user's text size on the monitors there are.
@@ -86,7 +86,9 @@ impl NiwoeShell {
             self.load_icons_for_scale(layer.wl_surface());
             self.configure_layer(qh, layer, *size);
         }
-        self.rescale_page(qh);
+        for area in crate::control_center::Area::ALL {
+            self.rescale_page(qh, area);
+        }
     }
 
     /// Every layer surface of the shell.

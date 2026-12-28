@@ -49,8 +49,8 @@ impl NiwoeShell {
             })
             .or_else(|| self.surfaces.scale_of(surface))
             .or_else(|| {
-                let page = self.page.window()?;
-                (page.window.wl_surface() == surface).then_some(&page.scale)
+                let page = self.page[self.page.area_of(surface)?].window()?;
+                Some(&page.scale)
             })
     }
 
@@ -75,9 +75,8 @@ impl NiwoeShell {
             self.draw_panel(qh, reason);
             return;
         }
-        let page = self.page.window();
-        if page.is_some_and(|page| page.window.wl_surface() == surface) {
-            self.rescale_page(qh);
+        if let Some(area) = self.page.area_of(surface) {
+            self.rescale_page(qh, area);
             return;
         }
         let s = &self.surfaces;

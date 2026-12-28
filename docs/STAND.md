@@ -20,6 +20,7 @@ Vom Nutzer bestellt: beide beweglich und oben wie der Dateimanager, eine Linie d
 Regeln: [DESIGN.md](DESIGN.md), „Fenster der Einstellungen und des Stores“.
 
 - kitty hat genau die Fläche des Dateimanagers, die Knopfleiste hebt sich nicht mehr ab.
+- Zwei Fenster, die zugleich offen sein können; die graue Karte hinter dem Store ist weg (Rückmeldung des Nutzers).
 - Neu: `niwoe-ctl store open` und Einträge für beide in der Programmliste (`system/shell/`).
 - niri: Regel in `config.kdl` (Glas), schwebend über `generated/appearance.kdl`. Das alte Programm-Menü im Hub, das
   nie mehr aufging, ist entfernt.

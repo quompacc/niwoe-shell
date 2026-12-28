@@ -82,7 +82,7 @@ impl NiwoeShell {
                     self.icon_cache.insert_loaded(name, size, image);
                 }
                 self.draw_launcher(qh, RepaintReason::Ipc);
-                self.draw_page(qh, RepaintReason::Ipc);
+                self.draw_pages(qh, RepaintReason::Ipc);
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.launcher.icons_rx = None;
@@ -135,7 +135,7 @@ impl NiwoeShell {
                 if self.launcher.state.open || self.page_open() {
                     self.warm_launcher_icons();
                     self.draw_launcher(qh, RepaintReason::Ipc);
-                    self.draw_page(qh, RepaintReason::Ipc);
+                    self.draw_pages(qh, RepaintReason::Ipc);
                 }
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {

@@ -93,7 +93,7 @@ impl NiwoeShell {
             }
             ClickAction::OpenUpdates => {
                 if self.on_updates_page() {
-                    self.close_page();
+                    self.close_page(crate::control_center::Area::Store);
                 } else {
                     self.open_store(qh, crate::store::Section::Updates);
                 }
@@ -111,7 +111,7 @@ impl NiwoeShell {
     }
 
     fn on_updates_page(&self) -> bool {
-        self.store.open && self.store.section == crate::store::Section::Updates
+        self.page.store.is_open() && self.store.section == crate::store::Section::Updates
     }
 
     /// The bar's button at `(x, y)`, in output coordinates.

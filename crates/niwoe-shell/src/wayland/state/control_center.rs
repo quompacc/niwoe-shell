@@ -1,3 +1,5 @@
+use crate::control_center::Area;
+
 impl NiwoeShell {
     pub(crate) fn effective_settings_category(&self) -> crate::settings_view::SettingsCategory {
         crate::settings_view::effective_settings_category(
@@ -11,12 +13,12 @@ impl NiwoeShell {
     pub(crate) fn edit_settings_search(&mut self, edit: impl FnOnce(&mut String)) {
         let previous = self.effective_settings_category();
         edit(&mut self.settings.search);
-        self.settings.control_center_nav.widget_focus = None;
+        self.page.settings.nav.widget_focus = None;
         let current = self.effective_settings_category();
         if current != previous {
             self.default_apps.reset_view();
             self.settings.display_pages = Default::default();
-            self.settings.preview_widget_state = None;
+            self.page.settings.touch = None;
             // Only category transitions request I/O; typing within the same
             // page never starts repeated queries after its worker completes.
             self.request_settings_refresh(current);
@@ -28,15 +30,15 @@ impl NiwoeShell {
     pub(crate) fn page_shows_niri(&self) -> bool {
         use crate::settings_view::SettingsCategory as Category;
         let category = self.effective_settings_category();
-        self.settings.open && matches!(category, Category::Display | Category::Workspaces)
+        self.page.settings.is_open() && matches!(category, Category::Display | Category::Workspaces)
     }
 
-    pub(crate) fn control_center_page(&self) -> crate::control_center::Page {
+    /// The page the window of `area` shows.
+    pub(crate) fn control_center_page(&self, area: Area) -> crate::control_center::Page {
         use crate::control_center::Page;
-        if self.store.open {
-            Page::Store(self.store.section)
-        } else {
-            Page::for_settings(self.effective_settings_category())
+        match area {
+            Area::Store => Page::Store(self.store.section),
+            Area::Settings => Page::for_settings(self.effective_settings_category()),
         }
     }
 
@@ -52,25 +54,26 @@ impl NiwoeShell {
         }
     }
 
-    pub(crate) fn settings_widget_tree(
+    pub(crate) fn page_tree(
         &self,
-        width: u32,
-        height: u32,
+        area: Area,
+        (width, height): (u32, u32),
     ) -> Box<dyn niwoe_ui::Widget> {
-        if self.store.open {
-            return crate::store_view::build_store_widget_tree(
+        let theme = crate::glass_kit::glass_theme(&self.theme);
+        match area {
+            Area::Store => crate::store_view::build_store_widget_tree(
                 width,
                 height,
                 &self.store_state(),
-                &crate::glass_kit::glass_theme(&self.theme),
-            );
+                &theme,
+            ),
+            Area::Settings => crate::settings_view::build_settings_widget_tree(
+                width,
+                height,
+                &self.settings_state(),
+                &theme,
+            ),
         }
-        crate::settings_view::build_settings_widget_tree(
-            width,
-            height,
-            &self.settings_state(),
-            &crate::glass_kit::glass_theme(&self.theme),
-        )
     }
 
     /// The wheel (in notches) or two fingers (in pixels) on a page.
@@ -99,8 +102,8 @@ impl NiwoeShell {
 
     /// Scroll by what `by` says for the height of the page's view.
     fn scroll_settings_by(&mut self, qh: &QueueHandle<Self>, by: impl FnOnce(i32) -> i32) {
-        let (width, height) = self.page_canvas_size();
-        let tree = self.settings_widget_tree(width, height);
+        let (width, height) = self.page.settings.canvas_size();
+        let tree = self.page_tree(Area::Settings, (width, height));
         let size = niwoe_ui::PixelSize { width, height };
         let Some(view) = niwoe_ui::compute_layout(tree.as_ref(), size)
             .ok()
@@ -112,8 +115,8 @@ impl NiwoeShell {
         let scroll = (self.settings.form.scroll + by).clamp(0, view.limit);
         if scroll != self.settings.form.scroll {
             self.settings.form.scroll = scroll;
-            self.settings.preview_widget_state = None;
-            self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
+            self.page.settings.touch = None;
+            self.draw_settings(qh, crate::wayland::RepaintReason::Pointer);
         }
     }
 
@@ -130,7 +133,7 @@ impl NiwoeShell {
                 .map(|(flow, _, percent)| (flow, percent))
                 .or_else(|| self.deck_mutation.asked_volume()),
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
-            place: crate::control_center::place_line(self.control_center_page()),
+            place: crate::control_center::place_line(self.control_center_page(Area::Settings)),
             available_themes: &self.appearance.themes,
             current_theme: &self.appearance.theme_name,
             access: self.appearance.access,

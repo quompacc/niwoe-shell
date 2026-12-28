@@ -109,7 +109,6 @@ NiwoeShell {
         },
         side: Default::default(),
         settings: super::shell::SettingsUi {
-            open: false,
             category: crate::settings_view::SettingsCategory::default(),
             pinned_adding: false,
             system_info,
@@ -127,13 +126,11 @@ NiwoeShell {
             form: Default::default(),
             volume_drag: None,
             panel_drag: None,
-            preview_widget_state: None,
             panel_settings: {
                 let mut panel = crate::control_center::panel_modules::PanelUi::default();
                 panel.load_from(&niwoe_config::panel_preferences::PanelPreferences::default_path());
                 panel
             },
-            control_center_nav: Default::default(),
             search: String::new(),
             shortcuts: Default::default(),
             shortcuts_stale: true,

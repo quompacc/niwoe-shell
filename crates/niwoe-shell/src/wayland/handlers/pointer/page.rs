@@ -1,10 +1,11 @@
-//! The pointer on the window of the settings and the store: its edges
+//! The pointer on the window of the settings or the store: its edges
 //! resize it, its head and navigation move it, the rest is the page's.
 
 use smithay_client_toolkit::seat::pointer::{PointerEvent, PointerEventKind};
 use wayland_client::QueueHandle;
 
 use super::super::{pointer_state, pointer_translate::translate_pointer_event};
+use crate::control_center::Area;
 use crate::wayland::page_window::edge_at;
 use crate::wayland::{NiwoeShell, RepaintReason, SurfaceKind};
 use crate::widget_traversal::{find_widget_at_path, focus_targets};
@@ -12,63 +13,71 @@ use crate::widget_traversal::{find_widget_at_path, focus_targets};
 const LEFT: u32 = 0x110;
 
 impl NiwoeShell {
-    pub(super) fn page_pointer(&mut self, qh: &QueueHandle<Self>, event: &PointerEvent) {
+    pub(super) fn page_pointer(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        area: Area,
+        event: &PointerEvent,
+    ) {
         match event.kind {
-            PointerEventKind::Enter { serial } => self.enter_page(qh, serial, event.position),
-            PointerEventKind::Motion { .. } => self.follow_edge(qh, event.position),
-            PointerEventKind::Leave { .. } => return self.leave_page(qh),
+            PointerEventKind::Enter { serial } => self.enter_page(qh, area, serial, event.position),
+            PointerEventKind::Motion { .. } => self.follow_edge(qh, area, event.position),
+            PointerEventKind::Leave { .. } => return self.leave_page(qh, area),
             PointerEventKind::Press {
                 button: LEFT,
                 serial,
                 ..
-            } if self.resize_page(serial) => return,
+            } if self.resize_page(area, serial) => return,
             PointerEventKind::Press { .. } => {
-                self.settings.control_center_nav = Default::default();
+                self.page[area].nav = Default::default();
             }
             _ => {}
         }
         if let PointerEventKind::Axis { vertical, .. } = &event.kind {
-            self.scroll_settings(qh, (vertical.discrete, vertical.absolute));
+            // Only the settings' pages are longer than their window.
+            if area == Area::Settings {
+                self.scroll_settings(qh, (vertical.discrete, vertical.absolute));
+            }
             return;
         }
-        self.point_at_page(qh, event);
+        self.point_at_page(qh, area, event);
     }
 
-    fn enter_page(&mut self, qh: &QueueHandle<Self>, serial: u32, at: (f64, f64)) {
-        let Some(page) = self.page.window_mut() else {
+    fn enter_page(&mut self, qh: &QueueHandle<Self>, area: Area, serial: u32, at: (f64, f64)) {
+        let Some(page) = self.page[area].window_mut() else {
             return;
         };
         let (edge, shape) = edge_at(at, page.size);
         (page.entered, page.edge) = (serial, edge);
-        self.shape_pointer(qh, shape);
+        self.shape_pointer(qh, area, shape);
     }
 
-    fn follow_edge(&mut self, qh: &QueueHandle<Self>, at: (f64, f64)) {
-        let Some(page) = self.page.window_mut() else {
+    fn follow_edge(&mut self, qh: &QueueHandle<Self>, area: Area, at: (f64, f64)) {
+        let Some(page) = self.page[area].window_mut() else {
             return;
         };
         let (edge, shape) = edge_at(at, page.size);
         if page.edge != edge {
             page.edge = edge;
-            self.shape_pointer(qh, shape);
+            self.shape_pointer(qh, area, shape);
         }
     }
 
-    fn leave_page(&mut self, qh: &QueueHandle<Self>) {
+    fn leave_page(&mut self, qh: &QueueHandle<Self>, area: Area) {
         self.seat.pointer_surface = SurfaceKind::None;
         self.seat.pointer_position = (-1.0, -1.0);
-        if let Some(page) = self.page.window_mut() {
+        if let Some(page) = self.page[area].window_mut() {
             page.edge = None;
         }
-        if self.settings.preview_widget_state.take().is_some() {
-            self.draw_page(qh, RepaintReason::Pointer);
+        if self.page[area].touch.take().is_some() {
+            self.draw_page(qh, area, RepaintReason::Pointer);
         }
     }
 
     /// Whether a press at the edge became a resize.
-    fn resize_page(&mut self, serial: u32) -> bool {
+    fn resize_page(&mut self, area: Area, serial: u32) -> bool {
         let seat = self.seat_state.seats().next();
-        let page = self.page.window();
+        let page = self.page[area].window();
         let (Some(seat), Some(page)) = (seat, page) else {
             return false;
         };
@@ -78,11 +87,11 @@ impl NiwoeShell {
     }
 
     /// Hovering, pressing and dragging what is on the page.
-    fn point_at_page(&mut self, qh: &QueueHandle<Self>, event: &PointerEvent) {
-        let Some(size) = self.page.window().map(|page| page.size) else {
+    fn point_at_page(&mut self, qh: &QueueHandle<Self>, area: Area, event: &PointerEvent) {
+        let Some(size) = self.page[area].window().map(|page| page.size) else {
             return;
         };
-        let (width, height) = self.page_canvas_size();
+        let (width, height) = self.page[area].canvas_size();
         // A page shown smaller than it was laid out.
         let at = (
             event.position.0 * f64::from(width) / f64::from(size.0.max(1)),
@@ -100,7 +109,7 @@ impl NiwoeShell {
         {
             return;
         }
-        let tree = self.settings_widget_tree(width, height);
+        let tree = self.page_tree(area, (width, height));
         let canvas = niwoe_ui::PixelSize { width, height };
         let layout = match niwoe_ui::compute_layout(&*tree, canvas) {
             Ok(layout) => layout,
@@ -125,7 +134,7 @@ impl NiwoeShell {
         } = event.kind
         {
             if over.is_none() && on_ground(position) {
-                self.move_page(serial);
+                self.move_page(area, serial);
                 return;
             }
         }
@@ -140,12 +149,12 @@ impl NiwoeShell {
         if self.drag_volume(qh, &input, held) || self.drag_panel_part(qh, &input, held) {
             return;
         }
-        let before = &self.settings.preview_widget_state;
+        let before = &self.page[area].touch;
         let clicked = pointer_state::detect_click(before.as_ref(), &input, path.as_ref());
         let now = pointer_state::apply_pointer_event(before.clone(), &input, path);
         if now != *before {
-            self.settings.preview_widget_state = now;
-            self.draw_page(qh, RepaintReason::Pointer);
+            self.page[area].touch = now;
+            self.draw_page(qh, area, RepaintReason::Pointer);
         }
         let action = clicked
             .and_then(|path| find_widget_at_path(&*tree, &path)?.id())
@@ -155,9 +164,9 @@ impl NiwoeShell {
         }
     }
 
-    fn move_page(&mut self, serial: u32) {
+    fn move_page(&mut self, area: Area, serial: u32) {
         let seat = self.seat_state.seats().next();
-        if let (Some(seat), Some(page)) = (seat, self.page.window()) {
+        if let (Some(seat), Some(page)) = (seat, self.page[area].window()) {
             page.window.move_(&seat, serial);
         }
     }

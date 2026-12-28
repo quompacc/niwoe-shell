@@ -112,16 +112,14 @@ impl NiwoeShell {
     ) {
         self.prepare_settings_category(category);
         self.request_settings_refresh(category);
-        self.show_page(qh);
+        self.show_page(qh, crate::control_center::Area::Settings);
     }
 
     fn prepare_settings_category(&mut self, category: crate::settings_view::SettingsCategory) {
-        self.reset_page_focus();
+        self.page.settings.reset_focus();
         self.settings.search.clear();
         self.default_apps.reset_view();
         self.settings.display_pages = Default::default();
-        self.settings.open = true;
-        self.store.open = false;
         self.settings.category = category;
         self.settings.form = Default::default();
         self.settings.user_edit = None;

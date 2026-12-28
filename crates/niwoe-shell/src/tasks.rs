@@ -210,9 +210,12 @@ fn base(program: &str) -> &str {
         .unwrap_or(program)
 }
 
-/// Programs from Flathub all start with `flatpak`: there the rest counts.
+/// These start several programs, told apart by what follows: all those
+/// from Flathub, and the shell's own windows (the settings, the store).
+const STARTERS: [&str; 2] = ["flatpak", "niwoe-ctl"];
+
 pub(crate) fn same_program(pin: &PinnedApp, program: &str, args: &[String]) -> bool {
-    base(&pin.program) == base(program) && (base(program) != "flatpak" || pin.args == args)
+    base(&pin.program) == base(program) && (!STARTERS.contains(&base(program)) || pin.args == args)
 }
 
 /// A window without a desktop entry belongs to a pinned program of its name.

@@ -1,5 +1,5 @@
 use crate::{
-    control_center::{pages, Page},
+    control_center::{pages, Area, Page},
     wayland::{NiwoeShell, RepaintReason},
 };
 use smithay_client_toolkit::seat::keyboard::Keysym;
@@ -43,45 +43,48 @@ fn next_focus(current: Option<usize>, count: usize, backwards: bool) -> usize {
 }
 
 impl NiwoeShell {
-    pub(super) fn control_center_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) -> bool {
+    pub(super) fn control_center_key(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        area: Area,
+        key: Keysym,
+    ) -> bool {
         if key == Keysym::F7 {
             let desktop = crate::settings_view::SettingsCategory::Layout;
             self.navigate_control_center_page(qh, Page::Settings(desktop));
             return true;
         }
         if key == Keysym::F8 {
-            self.settings.control_center_nav.widget_focus = None;
-            self.settings.control_center_nav.sidebar_focus =
-                pages(self.control_center_page().area())
-                    .position(|page| page == self.control_center_page());
-            self.draw_page(qh, RepaintReason::Keyboard);
+            self.page[area].nav.widget_focus = None;
+            self.page[area].nav.sidebar_focus =
+                pages(area).position(|page| page == self.control_center_page(area));
+            self.draw_page(qh, area, RepaintReason::Keyboard);
             return true;
         }
-        if let Some(index) = self.settings.control_center_nav.sidebar_focus {
-            if let Some(handled) = self.sidebar_key(qh, index, key) {
+        if let Some(index) = self.page[area].nav.sidebar_focus {
+            if let Some(handled) = self.sidebar_key(qh, area, index, key) {
                 return handled;
             }
         }
-        if key == Keysym::space && self.settings.control_center_nav.widget_focus.is_none() {
+        if key == Keysym::space && self.page[area].nav.widget_focus.is_none() {
             return false;
         }
         if key == Keysym::Escape {
-            return !self.store.open && self.dismiss_settings_selection(qh);
+            return area == Area::Settings && self.dismiss_settings_selection(qh);
         }
-        if matches!(key, Keysym::Page_Up | Keysym::Page_Down) {
+        if area == Area::Settings && matches!(key, Keysym::Page_Up | Keysym::Page_Down) {
             self.scroll_settings_page(qh, key == Keysym::Page_Down);
             return true;
         }
-        let gripped = self
-            .settings
-            .control_center_nav
+        let gripped = self.page[area]
+            .nav
             .widget_focus
             .and_then(crate::control_center::panel_modules::gripped_by);
         if let Some(module) = gripped.filter(|_| matches!(key, Keysym::Left | Keysym::Right)) {
             self.step_panel_part(qh, module, key == Keysym::Right);
             return true;
         }
-        let focus = self.settings.control_center_nav.widget_focus;
+        let focus = self.page[area].nav.widget_focus;
         let row = focus.and_then(crate::workspace_settings::gripped_by);
         if let Some(from) = row.filter(|_| matches!(key, Keysym::Left | Keysym::Right)) {
             let to = if key == Keysym::Right {
@@ -91,9 +94,9 @@ impl NiwoeShell {
             };
             if self.move_workspace_row(qh, from, to, true) {
                 // The focus stays on the row that moved.
-                self.settings.control_center_nav.widget_focus =
+                self.page[area].nav.widget_focus =
                     crate::workspace_settings::GRIP_IDS.get(to).copied();
-                self.draw_page(qh, RepaintReason::Keyboard);
+                self.draw_page(qh, area, RepaintReason::Keyboard);
             }
             return true;
         }
@@ -114,35 +117,41 @@ impl NiwoeShell {
         ) {
             return false;
         }
-        self.settings_widget_key(qh, key);
+        self.page_widget_key(qh, area, key);
         true
     }
 
     /// A key while the sidebar has the focus: `Some(handled)` when it was
     /// the sidebar's, `None` when Tab hands the focus on to the page.
-    fn sidebar_key(&mut self, qh: &QueueHandle<Self>, index: usize, key: Keysym) -> Option<bool> {
+    fn sidebar_key(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        area: Area,
+        index: usize,
+        key: Keysym,
+    ) -> Option<bool> {
         match key {
             Keysym::Tab | Keysym::ISO_Left_Tab => {
-                self.settings.control_center_nav.sidebar_focus = None;
-                self.settings.control_center_nav.widget_focus = None;
+                self.page[area].nav.sidebar_focus = None;
+                self.page[area].nav.widget_focus = None;
                 return None;
             }
             Keysym::Up | Keysym::Down | Keysym::Left | Keysym::Right => {
-                self.settings.control_center_nav.sidebar_focus = Some(next_page(
+                self.page[area].nav.sidebar_focus = Some(next_page(
                     index,
                     matches!(key, Keysym::Up | Keysym::Left),
-                    pages(self.control_center_page().area()).count(),
+                    pages(area).count(),
                 ));
-                self.draw_page(qh, RepaintReason::Keyboard);
+                self.draw_page(qh, area, RepaintReason::Keyboard);
             }
             Keysym::Return | Keysym::KP_Enter | Keysym::space => {
-                if let Some(page) = pages(self.control_center_page().area()).nth(index) {
+                if let Some(page) = pages(area).nth(index) {
                     self.navigate_control_center_page(qh, page);
                 }
             }
             Keysym::Escape => {
-                self.settings.control_center_nav.sidebar_focus = None;
-                self.draw_page(qh, RepaintReason::Keyboard);
+                self.page[area].nav.sidebar_focus = None;
+                self.draw_page(qh, area, RepaintReason::Keyboard);
             }
             _ => {}
         }
@@ -164,12 +173,12 @@ impl NiwoeShell {
             ),
             Dismiss::OpenList => {
                 self.settings.form.open = None;
-                self.draw_page(qh, RepaintReason::Keyboard);
+                self.draw_settings(qh, RepaintReason::Keyboard);
             }
             Dismiss::WorkspaceDetails => {
                 self.close_workspace_details();
-                self.settings.control_center_nav.widget_focus = None;
-                self.draw_page(qh, RepaintReason::Keyboard);
+                self.page.settings.nav.widget_focus = None;
+                self.draw_settings(qh, RepaintReason::Keyboard);
             }
             Dismiss::Page => return false,
         }
@@ -178,19 +187,19 @@ impl NiwoeShell {
 
     /// Tab, the arrows, Enter and Space on the controls of a settings page:
     /// move the focus, or run the focused control.
-    fn settings_widget_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) {
-        let (width, height) = self.page_canvas_size();
-        let tree = self.settings_widget_tree(width, height);
+    fn page_widget_key(&mut self, qh: &QueueHandle<Self>, area: Area, key: Keysym) {
+        let (width, height) = self.page[area].canvas_size();
+        let tree = self.page_tree(area, (width, height));
         let viewport = niwoe_ui::PixelSize { width, height };
         let Ok(layout) = niwoe_ui::compute_layout(tree.as_ref(), viewport) else {
             return;
         };
         let targets = crate::widget_traversal::reachable_targets(tree.as_ref(), &layout, viewport);
         if targets.is_empty() {
-            self.settings.control_center_nav.widget_focus = None;
+            self.page[area].nav.widget_focus = None;
             return;
         }
-        let focus = self.settings.control_center_nav.widget_focus;
+        let focus = self.page[area].nav.widget_focus;
         let current =
             focus.and_then(|id| targets.iter().position(|(candidate, _)| *candidate == id));
         if matches!(key, Keysym::Return | Keysym::KP_Enter | Keysym::space) {
@@ -202,13 +211,13 @@ impl NiwoeShell {
         } else {
             let backwards = matches!(key, Keysym::ISO_Left_Tab | Keysym::Up);
             let next = next_focus(current, targets.len(), backwards);
-            self.settings.control_center_nav.widget_focus = Some(targets[next].0);
+            self.page[area].nav.widget_focus = Some(targets[next].0);
             if let Some(view) = crate::widget_traversal::scroll_view(tree.as_ref(), &layout) {
                 let scroll = &mut self.settings.form.scroll;
                 *scroll = view.showing(*scroll, targets[next].1);
             }
         }
-        self.draw_page(qh, RepaintReason::Keyboard);
+        self.draw_page(qh, area, RepaintReason::Keyboard);
     }
 }
 

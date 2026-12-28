@@ -1,6 +1,6 @@
 //! The store in its window (approved draft "NIWOE Store im Hub", a window
 //! since 28.12.2026): the store's navigation on the left, the head with
-//! the store's search, and below a glass panel with the page: Entdecken,
+//! the store's search, and below the page: Entdecken,
 //! Installiert, a category, the hits of a search, a program's page, or
 //! "Aktualisierungen" (the former settings page, moved here).
 //!
@@ -27,15 +27,14 @@ mod updates_parts;
 use crate::store::{Program, Section, StoreUi};
 use niwoe_tokens::{Controls, Hub, Settings, Store};
 use niwoe_ui::{
-    effect::{paint_border, paint_fill, rounded_rect_path, symbol_icon, Symbol},
+    effect::{symbol_icon, Symbol},
     style::Color,
     ui_length,
     widget::collection::{ActionButton, Mark, Status, Tone, Trailing},
     widget::{Container, Widget},
-    FlexDirection, Rect, TaffyRect, Theme, UiSize, WidgetState, WidgetStyle,
+    FlexDirection, Theme, UiSize, WidgetStyle,
 };
 use std::sync::Arc;
-use tiny_skia::PixmapMut;
 
 const C: Settings = Settings::DEFAULT;
 const S: Store = Store::DEFAULT;
@@ -121,6 +120,7 @@ pub(crate) fn build_store_widget_tree(
     let (place, title) = page_titles(state);
     let hint_query = state.ui.query.as_str();
     let header = Box::new(crate::settings_view::PageHead::new(
+        crate::settings_view::CLOSE_STORE,
         content_w as i32,
         (&place, &title),
         (hint_query, t!("Search apps")),
@@ -166,10 +166,22 @@ fn body(content_w: u32, content_h: u32, state: &StoreState<'_>, theme: &Theme) -
         }
         None => lists::build(inner, state, theme),
     };
-    panel(content_w, content_h, content)
+    // On the window's ground, at the edges the settings' cards have.
+    let page = Box::new(Container::column(0, content));
+    Box::new(Container::top_viewport(
+        content_w,
+        content_h,
+        TOP,
+        C.content_pad,
+        0,
+        vec![page],
+    ))
 }
 
-/// The room inside the page's panel.
+/// Between the head and the page.
+const TOP: i32 = niwoe_tokens::Spacing::DEFAULT.sm;
+
+/// The room for the page.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Inner {
     pub(crate) width: i32,
@@ -179,62 +191,9 @@ pub(crate) struct Inner {
 impl Inner {
     pub(crate) fn new(content_w: u32, content_h: u32) -> Self {
         Self {
-            width: content_w as i32 - C.content_pad * 2 - C.group_pad * 2,
-            height: content_h as i32 - C.content_pad - C.group_pad * 2,
+            width: content_w as i32 - C.content_pad * 2,
+            height: content_h as i32 - TOP - C.content_pad,
         }
-    }
-}
-
-/// The glass panel the page sits on, as wide and tall as a settings
-/// group (the whole body, the same distance to every edge).
-fn panel(content_w: u32, content_h: u32, content: Vec<Box<dyn Widget>>) -> Box<dyn Widget> {
-    let group = Box::new(Panel {
-        width: content_w as i32 - C.content_pad * 2,
-        height: (content_h as i32 - C.content_pad).max(0),
-        children: vec![Box::new(Container::column(0, content))],
-    }) as Box<dyn Widget>;
-    Box::new(Container::top_viewport(
-        content_w,
-        content_h,
-        0,
-        C.content_pad,
-        0,
-        vec![group],
-    ))
-}
-
-struct Panel {
-    width: i32,
-    height: i32,
-    children: Vec<Box<dyn Widget>>,
-}
-
-impl Widget for Panel {
-    fn style(&self) -> WidgetStyle {
-        let pad = ui_length(C.group_pad as f32);
-        WidgetStyle {
-            flex_direction: FlexDirection::Column,
-            padding: TaffyRect {
-                left: pad,
-                right: pad,
-                top: pad,
-                bottom: pad,
-            },
-            size: UiSize {
-                width: ui_length(self.width as f32),
-                height: ui_length(self.height as f32),
-            },
-            ..Default::default()
-        }
-    }
-    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _: WidgetState) {
-        if let Some(path) = rounded_rect_path(area, theme.radius.lg) {
-            paint_fill(canvas, &path, theme.palette.surface_alt);
-            paint_border(canvas, &path, theme.palette.border, 1.0);
-        }
-    }
-    fn children(&self) -> &[Box<dyn Widget>] {
-        &self.children
     }
 }
 

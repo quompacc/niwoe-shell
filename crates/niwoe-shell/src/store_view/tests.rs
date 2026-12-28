@@ -5,6 +5,7 @@ use crate::launcher::DesktopApp;
 use crate::store::scan::{Detail, DetailState, Scan, ScanState};
 use crate::updates::{Job, Running, View};
 use niwoe_config::ThemeConfig;
+use niwoe_ui::Rect;
 use std::collections::HashMap;
 
 const SIZES: [(u32, u32); 2] = [(1200, 820), (1040, 700)];
@@ -72,7 +73,6 @@ fn ui(section: crate::store::Section) -> crate::store::StoreUi {
         })
         .collect();
     let mut ui = crate::store::StoreUi {
-        open: true,
         section,
         scan: Some(std::sync::Arc::new(scan)),
         scan_state: ScanState::Ready,
@@ -222,7 +222,6 @@ fn pages() -> Vec<(&'static str, crate::store::StoreUi, View)> {
         ui
     };
     let loading = crate::store::StoreUi {
-        open: true,
         scan_state: ScanState::Loading,
         ..Default::default()
     };

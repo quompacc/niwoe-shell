@@ -20,12 +20,8 @@ macro_rules! handle_overlays_and_desktop_pointer {
             SurfaceKind::WorkspacePopup
         } else if &$event.surface == $shell.surfaces.network.layer.wl_surface() {
             SurfaceKind::NetworkPopup
-        } else if $shell
-            .page
-            .window()
-            .is_some_and(|page| page.window.wl_surface() == &$event.surface)
-        {
-            SurfaceKind::Page
+        } else if let Some(area) = $shell.page.area_of(&$event.surface) {
+            SurfaceKind::Page(area)
         } else {
             SurfaceKind::None
         };
@@ -55,7 +51,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
         if matches!($event.kind, PointerEventKind::Press { .. })
             && matches!(
                 $shell.seat.pointer_surface,
-                SurfaceKind::Desktop | SurfaceKind::Launcher | SurfaceKind::Page
+                SurfaceKind::Desktop | SurfaceKind::Launcher | SurfaceKind::Page(_)
             )
             && ($shell.calendar.open || $shell.workspace_popup.open)
         {
@@ -64,8 +60,8 @@ macro_rules! handle_overlays_and_desktop_pointer {
             $shell.draw_panel($qh, RepaintReason::Pointer);
         }
 
-        if $shell.seat.pointer_surface == SurfaceKind::Page {
-            $shell.page_pointer($qh, $event);
+        if let SurfaceKind::Page(area) = $shell.seat.pointer_surface {
+            $shell.page_pointer($qh, area, $event);
             continue;
         }
 
@@ -123,7 +119,7 @@ macro_rules! handle_overlays_and_desktop_pointer {
                 }
                 SurfaceKind::Desktop
                 | SurfaceKind::Calendar
-                | SurfaceKind::Page
+                | SurfaceKind::Page(_)
                 | SurfaceKind::None => {}
             }
             $shell.seat.pointer_surface = SurfaceKind::None;

@@ -65,7 +65,7 @@ impl NiwoeShell {
                 if !self.drop_panel_part(qh) {
                     return false;
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
                 true
             }
             _ => false,
@@ -111,7 +111,7 @@ impl NiwoeShell {
         if next != parts.modules {
             parts.modules = next;
             // Another row is under the pointer now.
-            self.settings.preview_widget_state = None;
+            self.page.settings.touch = None;
             self.show_panel_parts(qh);
         }
     }
@@ -124,6 +124,6 @@ impl NiwoeShell {
     fn show_panel_parts(&mut self, qh: &QueueHandle<NiwoeShell>) {
         self.invalidate_bars();
         self.draw_panel(qh, RepaintReason::Pointer);
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_settings(qh, RepaintReason::Pointer);
     }
 }

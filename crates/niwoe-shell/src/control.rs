@@ -198,7 +198,7 @@ impl NiwoeShell {
             Command::StoreSearch(query) => {
                 self.open_store(qh, crate::store::Section::Discover);
                 self.store.query = query;
-                self.draw_page(qh, crate::wayland::RepaintReason::Ipc);
+                self.draw_store(qh, crate::wayland::RepaintReason::Ipc);
             }
             Command::StoreProgram(package) => {
                 self.open_store(qh, crate::store::Section::Discover);

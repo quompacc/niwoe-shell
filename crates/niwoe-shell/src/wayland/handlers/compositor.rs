@@ -35,9 +35,8 @@ impl CompositorHandler for NiwoeShell {
         surface: &wl_surface::WlSurface,
         _time: u32,
     ) {
-        let page = self.page.window();
-        if page.is_some_and(|page| page.window.wl_surface() == surface) {
-            self.page_shown(qh);
+        if let Some(area) = self.page.area_of(surface) {
+            self.page_shown(qh, area);
         } else if self.launcher.state.open && self.surfaces.launcher.layer.wl_surface() == surface {
             if self.launcher.pace.shown() {
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);

@@ -49,7 +49,7 @@ impl NiwoeShell {
         self.power.armed = Some((id.to_string(), std::time::Instant::now()));
         self.reschedule_tick();
         self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
-        self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
+        self.draw_pages(qh, crate::wayland::RepaintReason::Pointer);
     }
 
     pub(crate) fn close_launcher_after_launch(
@@ -87,7 +87,7 @@ impl NiwoeShell {
             self.appearance.wallpaper_path,
             mode
         );
-        self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
+        self.draw_pages(qh, crate::wayland::RepaintReason::Pointer);
     }
 
     pub(crate) fn save_pinned_apps(&self) {
@@ -208,7 +208,7 @@ impl NiwoeShell {
             self.audio.dirty = true;
             self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
         }
-        self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
+        self.draw_pages(qh, crate::wayland::RepaintReason::Pointer);
     }
 
     pub(crate) fn apply_theme(&mut self, qh: &QueueHandle<Self>, name: String) {
@@ -258,6 +258,6 @@ impl NiwoeShell {
         self.audio.dirty = true;
         self.draw_panel(qh, crate::wayland::RepaintReason::Pointer);
         self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
-        self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
+        self.draw_pages(qh, crate::wayland::RepaintReason::Pointer);
     }
 }

@@ -121,6 +121,25 @@ fn programs_from_flathub_are_told_apart() {
 }
 
 #[test]
+fn the_settings_and_the_store_are_two_programs() {
+    let apps = [
+        app(
+            "Settings",
+            &["niwoe-ctl", "settings", "open"],
+            "org.niwoe.Settings",
+        ),
+        app("Store", &["niwoe-ctl", "store", "open"], "org.niwoe.Store"),
+    ];
+    let windows = [
+        window("1", "org.niwoe.Settings", 1),
+        window("2", "org.niwoe.Store", 1),
+    ];
+    let tasks = list(&[], &windows, &apps, shown(None));
+    let names: Vec<_> = tasks.iter().map(|t| t.name.as_str()).collect();
+    assert_eq!(names, ["Settings", "Store"]);
+}
+
+#[test]
 fn windows_without_a_desktop_entry_still_show() {
     let pins = [pin("Notes", "/opt/notes", &[])];
     let windows = [

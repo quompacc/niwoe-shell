@@ -48,7 +48,7 @@ fn the_keyboard_scrolls_every_control_of_a_page_into_view() {
             let (targets, view) = form_targets(size, category, FormView::default());
             for (id, area) in targets
                 .iter()
-                .filter(|(id, a)| a.x > view.area.x && *id != CLOSE_ID)
+                .filter(|(id, a)| a.x > view.area.x && *id != CLOSE_SETTINGS)
             {
                 let form = FormView {
                     scroll: view.showing(0, *area),

@@ -18,19 +18,21 @@ impl NiwoeShell {
         if !is_power && self.power.armed.is_some() {
             self.power.armed = None;
             self.draw_launcher(qh, RepaintReason::Pointer);
-            self.draw_page(qh, RepaintReason::Pointer);
+            self.draw_settings(qh, RepaintReason::Pointer);
         }
 
         // Whatever is chosen closes an open list.
-        let open_list = self.settings.form.open.take();
+        // A list open in the settings is none of the store's.
+        let of_store = matches!(action, WidgetAction::Store(_) | WidgetAction::Updates(_));
+        let open_list = (!of_store).then(|| self.settings.form.open.take()).flatten();
 
         match action {
             WidgetAction::ToggleList(list) => {
                 self.settings.form.open = (open_list != Some(list)).then_some(list);
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::OpenControlCenter(page) => self.navigate_control_center_page(qh, page),
-            WidgetAction::ClosePage => self.close_page(),
+            WidgetAction::ClosePage(area) => self.close_page(area),
             WidgetAction::Store(action) => self.dispatch_store_action(qh, action),
             WidgetAction::ToggleCalendar
             | WidgetAction::ToggleNetworkPopup
@@ -96,8 +98,8 @@ impl NiwoeShell {
             WidgetAction::Restore(action) => {
                 crate::updates::restore::act(action);
                 self.settings.updates = crate::updates::view();
-                self.settings.control_center_nav.widget_focus = None;
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.page.settings.nav.widget_focus = None;
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::Updates(action) => {
                 match action {
@@ -109,7 +111,7 @@ impl NiwoeShell {
                     }
                 }
                 // The page changes at once ("Warte auf Bestätigung …").
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_store(qh, RepaintReason::Pointer);
             }
         }
     }
@@ -140,8 +142,8 @@ impl NiwoeShell {
     fn dispatch_settings_action(&mut self, qh: &QueueHandle<NiwoeShell>, action: WidgetAction) {
         match action {
             WidgetAction::ToggleSettings => {
-                if self.settings.open {
-                    self.close_page();
+                if self.page.settings.is_open() {
+                    self.close_page(crate::control_center::Area::Settings);
                 } else {
                     self.settings.search.clear();
                     self.open_settings_category(qh, self.settings.category);

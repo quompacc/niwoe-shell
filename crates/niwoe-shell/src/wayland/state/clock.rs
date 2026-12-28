@@ -9,7 +9,7 @@ use crate::settings_view::SettingsCategory;
 
 impl NiwoeShell {
     pub(crate) fn clock_action(&mut self, qh: &QueueHandle<Self>, action: Action) {
-        self.settings.control_center_nav.widget_focus = None;
+        self.page.settings.nav.widget_focus = None;
         let mut style = self.appearance.clock;
         match action {
             Action::TwelveHours(on) => style.twelve_hours = on,
@@ -27,7 +27,7 @@ impl NiwoeShell {
             niwoe_sys::local_time::set_twelve_hours(style.twelve_hours);
             self.show_clock_again(qh);
         }
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_settings(qh, RepaintReason::Pointer);
     }
 
     /// The panel's clock after its style, the zone or the time changed.
@@ -38,7 +38,8 @@ impl NiwoeShell {
     }
 
     fn on_clock_page(&self) -> bool {
-        self.settings.open && self.effective_settings_category() == SettingsCategory::Clock
+        self.page.settings.is_open()
+            && self.effective_settings_category() == SettingsCategory::Clock
     }
 
     /// Another minute: the open page shows it, and whether the network has
@@ -46,7 +47,7 @@ impl NiwoeShell {
     pub(crate) fn tick_clock_page(&mut self, qh: &QueueHandle<Self>) {
         if self.on_clock_page() {
             self.request_settings_refresh(SettingsCategory::Clock);
-            self.draw_page(qh, RepaintReason::Clock);
+            self.draw_settings(qh, RepaintReason::Clock);
         }
     }
 
@@ -73,7 +74,7 @@ impl NiwoeShell {
             }
             _ => {}
         }
-        self.draw_page(qh, RepaintReason::Keyboard);
+        self.draw_settings(qh, RepaintReason::Keyboard);
     }
 
     fn save_clock_edit(&mut self) {

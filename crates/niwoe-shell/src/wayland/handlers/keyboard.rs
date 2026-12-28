@@ -1,3 +1,4 @@
+use crate::control_center::Area;
 use smithay_client_toolkit::{
     seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers},
     shell::WaylandSurface,
@@ -41,12 +42,8 @@ impl KeyboardHandler for NiwoeShell {
             SurfaceKind::Panel
         } else if self.surfaces.desktop_menu.layer.wl_surface() == surface {
             SurfaceKind::DesktopMenu
-        } else if self
-            .page
-            .window()
-            .is_some_and(|page| page.window.wl_surface() == surface)
-        {
-            SurfaceKind::Page
+        } else if let Some(area) = self.page.area_of(surface) {
+            SurfaceKind::Page(area)
         } else {
             SurfaceKind::None
         };
@@ -128,7 +125,9 @@ impl NiwoeShell {
     pub(crate) fn route_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
         self.replace_marked(keysym);
         // Focus moves over the layout of the draw, at its scale.
-        let page = self.page.window().filter(|_| self.page_focused());
+        let page = self
+            .focused_page()
+            .and_then(|area| self.page[area].window());
         let _scale = niwoe_ui::scale::enter(page.map_or_else(
             || self.surfaces.launcher.drawing_scale(),
             |page| page.drawing_scale(),
@@ -161,8 +160,15 @@ impl NiwoeShell {
         }
         if self.launcher.state.open {
             self.launcher_key(qh, keysym);
-        } else if self.page_focused() {
-            self.page_key(qh, keysym);
+        } else if let Some(area) = self.focused_page() {
+            let typed = area == Area::Settings && self.settings_field_key(qh, keysym);
+            if typed || self.control_center_key(qh, area, keysym) {
+                return;
+            }
+            match area {
+                Area::Store => self.store_search_key(qh, keysym),
+                Area::Settings => self.settings_search_key(qh, keysym),
+            }
         }
     }
 
@@ -179,46 +185,21 @@ impl NiwoeShell {
         }
     }
 
-    /// Keys for the settings and the store: a field being typed in, the
-    /// page's controls, then its search.
-    fn page_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
-        // ── "Arbeitsflächen": a new name is being typed ─────────────────────
-        if self.settings.open
-            && self.effective_settings_category()
-                == crate::settings_view::SettingsCategory::Workspaces
-            && self.workspace_settings.rename.is_some()
-        {
-            self.workspace_rename_key(qh, keysym);
-            return;
+    /// Keys for a field being typed in on a page of the settings.
+    fn settings_field_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) -> bool {
+        use crate::settings_view::SettingsCategory as Category;
+        match self.effective_settings_category() {
+            Category::Workspaces if self.workspace_settings.rename.is_some() => {
+                self.workspace_rename_key(qh, keysym);
+            }
+            Category::Backup if crate::backup::action::typing() => {
+                crate::backup::action::press(keysym);
+            }
+            _ if self.typing_clock() => self.clock_edit_key(qh, keysym),
+            _ if self.typing_user_detail() => self.user_edit_key(qh, keysym),
+            _ => return false,
         }
-
-        // ── "Datensicherung": the key of a backup is being typed ─────────────
-        if self.settings.open
-            && self.effective_settings_category() == crate::settings_view::SettingsCategory::Backup
-            && crate::backup::action::typing()
-        {
-            crate::backup::action::press(keysym);
-            return;
-        }
-
-        if self.typing_clock() {
-            self.clock_edit_key(qh, keysym);
-            return;
-        }
-        if self.typing_user_detail() {
-            self.user_edit_key(qh, keysym);
-            return;
-        }
-
-        if self.control_center_key(qh, keysym) {
-            return;
-        }
-
-        if self.store.open {
-            self.store_search_key(qh, keysym);
-        } else {
-            self.settings_search_key(qh, keysym);
-        }
+        true
     }
 
     /// Settings search: Escape clears the query, BackSpace and printable
@@ -226,19 +207,19 @@ impl NiwoeShell {
     fn settings_search_key(&mut self, qh: &QueueHandle<Self>, keysym: Keysym) {
         if keysym == Keysym::Escape {
             self.edit_settings_search(String::clear);
-            self.draw_page(qh, RepaintReason::Keyboard);
+            self.draw_settings(qh, RepaintReason::Keyboard);
             return;
         }
         if keysym == Keysym::BackSpace {
             self.edit_settings_search(|query| {
                 query.pop();
             });
-            self.draw_page(qh, RepaintReason::Keyboard);
+            self.draw_settings(qh, RepaintReason::Keyboard);
             return;
         }
         if let Some(ch) = keysym.key_char().filter(|c| !c.is_control()) {
             self.edit_settings_search(|query| query.push(ch));
-            self.draw_page(qh, RepaintReason::Keyboard);
+            self.draw_settings(qh, RepaintReason::Keyboard);
         }
     }
 }

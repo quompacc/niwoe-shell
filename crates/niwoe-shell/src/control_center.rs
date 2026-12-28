@@ -35,6 +35,10 @@ pub(crate) enum Area {
     Store,
 }
 
+impl Area {
+    pub(crate) const ALL: [Self; 2] = [Self::Settings, Self::Store];
+}
+
 /// A group of the navigation: heading, the pages' place line, pages.
 pub(crate) type Group = (&'static str, &'static str, &'static [Page]);
 

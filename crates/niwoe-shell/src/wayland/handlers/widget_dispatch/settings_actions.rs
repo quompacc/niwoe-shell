@@ -19,7 +19,7 @@ impl NiwoeShell {
                 if let Some(path) = self.appearance.wallpaper_path.clone() {
                     self.apply_wallpaper(qh, path, mode);
                 } else {
-                    self.draw_page(qh, RepaintReason::Pointer);
+                    self.draw_settings(qh, RepaintReason::Pointer);
                 }
             }
             WidgetAction::SetWallpaperOnLogin(show) => {
@@ -29,7 +29,7 @@ impl NiwoeShell {
                     // The wallpaper worker leaves or removes the login's copy.
                     self.request_wallpaper();
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::SetCursorSize(size) => {
                 if self.appearance.cursor_size != size {
@@ -37,7 +37,7 @@ impl NiwoeShell {
                     self.request_settings_refresh(crate::settings_view::SettingsCategory::Cursor);
                     self.apply_cursor();
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::ApplyCursorThemeByIndex(idx) => {
                 if let Some(name) = self.appearance.cursor_themes.get(idx).cloned() {
@@ -46,7 +46,7 @@ impl NiwoeShell {
                         self.apply_cursor();
                     }
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::BrowseWallpaper => self.spawn_file_picker(),
             _ => unreachable!("non appearance action routed to appearance dispatcher"),
@@ -64,7 +64,7 @@ impl NiwoeShell {
                         crate::niri_settings::input_kdl(&self.settings.input_config),
                     );
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::SetIdleTimeout(secs) => {
                 if self.power.idle_timeout_secs != secs {
@@ -72,7 +72,7 @@ impl NiwoeShell {
                     niwoe_config::NiwoeConfig::save_idle_timeout(secs);
                     self.power.idle.set(secs, self.power.lock_on_idle);
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::SetLockOnIdle(lock) => {
                 if self.power.lock_on_idle != lock {
@@ -80,7 +80,7 @@ impl NiwoeShell {
                     niwoe_config::NiwoeConfig::save_lock_on_idle(lock);
                     self.power.idle.set(self.power.idle_timeout_secs, lock);
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::SetLanguage(language) => self.apply_language(qh, language),
             WidgetAction::SetLayout(layout) => self.set_desktop_layout(qh, layout),
@@ -132,7 +132,7 @@ impl NiwoeShell {
                     profile.active = true;
                     crate::network::activate_connection(&name);
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::WifiConnect(idx) => {
                 if let Some(net) = self.network.wifi_networks.get(idx).cloned() {
@@ -148,7 +148,7 @@ impl NiwoeShell {
                         crate::network::connect_wifi(&net, None);
                     }
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::ToggleBluetoothPower => {
                 // Drive bluetoothctl off-thread, then optimistically flip the
@@ -160,14 +160,14 @@ impl NiwoeShell {
                 if !turn_on {
                     self.network.bluetooth.scanning = false;
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::ToggleBluetoothScan => {
                 // One-shot timed discovery (off-thread). Optimistically show the
                 // scanning state; re-entering the page re-polls real discovery.
                 crate::bluetooth::start_scan();
                 self.network.bluetooth.scanning = true;
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::BluetoothDevice(idx) => {
                 // Already-paired device connects; an unknown device pairs (which
@@ -180,7 +180,7 @@ impl NiwoeShell {
                         crate::bluetooth::pair_device(&dev.address);
                     }
                 }
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             _ => unreachable!("non network action routed to network dispatcher"),
         }
@@ -209,7 +209,7 @@ impl NiwoeShell {
             }
             _ => unreachable!("non printer action routed to printer dispatcher"),
         }
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_settings(qh, RepaintReason::Pointer);
     }
 
     /// Run `change` on a worker; the page shows its notice with a new reading.
@@ -230,7 +230,7 @@ impl NiwoeShell {
                     output: idx,
                     ..Default::default()
                 };
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::ArrangeOutput(side) => {
                 self.arrange_output(qh, self.settings.display_pages.output, |places, index| {
@@ -265,7 +265,7 @@ impl NiwoeShell {
         match action {
             WidgetAction::DefaultAppsClosePicker => {
                 self.default_apps.close_one();
-                self.settings.control_center_nav.widget_focus = None;
+                self.page.settings.nav.widget_focus = None;
             }
             WidgetAction::DefaultAppsToggleGroup(index) => {
                 let Some(&category) = DefaultAppCategory::ALL.get(index) else {
@@ -279,7 +279,7 @@ impl NiwoeShell {
             WidgetAction::DefaultAppsTypes => {
                 self.default_apps.reset_view();
                 self.default_apps.types = true;
-                self.settings.control_center_nav.widget_focus = None;
+                self.page.settings.nav.widget_focus = None;
             }
             WidgetAction::DefaultAppsReset => {
                 self.start_default_apps_change(ChangeRequest::Reset);
@@ -312,6 +312,6 @@ impl NiwoeShell {
             }
             _ => unreachable!("non default apps action routed to default apps dispatcher"),
         }
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_settings(qh, RepaintReason::Pointer);
     }
 }

@@ -4,6 +4,7 @@
 use smithay_client_toolkit::seat::keyboard::Keysym;
 use wayland_client::QueueHandle;
 
+use crate::control_center::Area;
 use crate::glass_kit::QUERY_MARKED;
 use crate::settings_view::SettingsCategory;
 use crate::wayland::{NiwoeShell, RepaintReason};
@@ -16,25 +17,20 @@ impl NiwoeShell {
             || self.desktop_menu.open
             || self.workspace_popup.open
             || self.shared_popup.is_network()
-            || self.shared_popup.is_status_notifier_menu()
-            || self.typing_clock()
-            || self.typing_user_detail();
+            || self.shared_popup.is_status_notifier_menu();
         if covered {
             return None;
         }
         if self.launcher.state.open {
             return Some(&mut self.launcher.search_query);
         }
-        if !self.page_focused() {
-            return None;
-        }
-        if self.store.open {
+        if self.focused_page()? == Area::Store {
             return Some(&mut self.store.query);
         }
         let form = match self.effective_settings_category() {
             SettingsCategory::Workspaces => self.workspace_settings.rename.is_some(),
             SettingsCategory::Backup => crate::backup::action::typing(),
-            _ => false,
+            _ => self.typing_clock() || self.typing_user_detail(),
         };
         (!form).then_some(&mut self.settings.search)
     }
@@ -56,7 +52,9 @@ impl NiwoeShell {
             'a' => {
                 QUERY_MARKED.set(true);
                 self.draw_launcher(qh, RepaintReason::Keyboard);
-                self.draw_page(qh, RepaintReason::Keyboard);
+                if let Some(area) = self.focused_page() {
+                    self.draw_page(qh, area, RepaintReason::Keyboard);
+                }
             }
             'x' => {
                 QUERY_MARKED.set(true);

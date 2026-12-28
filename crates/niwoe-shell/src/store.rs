@@ -88,7 +88,6 @@ impl Section {
 /// The store's state on the shell.
 #[derive(Default)]
 pub(crate) struct StoreUi {
-    pub(crate) open: bool,
     pub(crate) section: Section,
     /// What is typed into the store's search.
     pub(crate) query: String,

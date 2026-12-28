@@ -146,7 +146,7 @@ macro_rules! handle_panel_and_popups_pointer {
                     .iter()
                     .find(|zone| zone.rect.contains($event.position.0, $event.position.1))
                     .map(|zone| zone.action.clone()),
-                SurfaceKind::Launcher | SurfaceKind::Page => None,
+                SurfaceKind::Launcher | SurfaceKind::Page(_) => None,
                 SurfaceKind::WorkspacePopup => None,
                 SurfaceKind::NetworkPopup => {
                     let pad = crate::POPUP_SHADOW_PAD as f64;
@@ -273,7 +273,7 @@ macro_rules! handle_panel_and_popups_pointer {
                     SurfaceKind::NetworkPopup => $shell.handle_panel_click($qh, action),
                     SurfaceKind::Calendar => {}
                     SurfaceKind::Desktop | SurfaceKind::DesktopMenu => {}
-                    SurfaceKind::Page | SurfaceKind::None => {}
+                    SurfaceKind::Page(_) | SurfaceKind::None => {}
                 }
             }
         }

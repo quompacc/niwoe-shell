@@ -14,11 +14,13 @@ pub(crate) struct PageHead {
 
 const BAR: WindowBar = WindowBar::DEFAULT;
 
-/// The id of the close button.
-pub(crate) const CLOSE_ID: &str = "close-page";
+/// The ids of the close buttons.
+pub(crate) const CLOSE_SETTINGS: &str = "close-settings";
+pub(crate) const CLOSE_STORE: &str = "close-store";
 
 impl PageHead {
     pub(crate) fn new(
+        close: &'static str,
         width: i32,
         (place, title): (&str, &str),
         (query, placeholder): (&str, &'static str),
@@ -31,7 +33,7 @@ impl PageHead {
             query: query.into(),
             placeholder,
             border,
-            children: vec![Box::new(CloseButton { x: close_x(width) })],
+            children: vec![Box::new(CloseButton { id: close, x: close_x(width) })],
         }
     }
 
@@ -116,12 +118,13 @@ fn paint_place(
 
 /// The window's close button, at the spot it has in every window.
 struct CloseButton {
+    id: &'static str,
     x: i32,
 }
 
 impl Widget for CloseButton {
     fn id(&self) -> Option<&'static str> {
-        Some(CLOSE_ID)
+        Some(self.id)
     }
 
     fn style(&self) -> WidgetStyle {

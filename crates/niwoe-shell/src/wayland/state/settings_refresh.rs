@@ -58,7 +58,7 @@ impl NiwoeShell {
         }
         if category == crate::settings_view::SettingsCategory::DefaultApps {
             self.default_apps.status.start(change.is_some());
-            self.settings.control_center_nav.widget_focus = None;
+            self.page.settings.nav.widget_focus = None;
         }
         crate::settings_refresh::spawn(
             category,
@@ -82,10 +82,10 @@ impl NiwoeShell {
             let category = result.category;
             self.settings.refresh_inflight.remove(&category);
             if self.apply_settings_data(qh, category, result.data)
-                && self.settings.open
+                && self.page.settings.is_open()
                 && self.effective_settings_category() == category
             {
-                self.draw_page(qh, RepaintReason::Ipc);
+                self.draw_settings(qh, RepaintReason::Ipc);
             }
         }
     }
@@ -132,7 +132,7 @@ impl NiwoeShell {
     /// niri read its configuration again, so its key bindings may have
     /// changed: read them now while the Hub is open, else when it opens.
     pub(crate) fn niri_config_reloaded(&mut self) {
-        let shown = self.launcher.state.open || self.settings.open;
+        let shown = self.launcher.state.open || self.page.settings.is_open();
         self.settings.shortcuts_stale = !shown;
         if shown {
             self.request_settings_refresh(crate::settings_view::SettingsCategory::Shortcuts);
@@ -149,7 +149,7 @@ impl NiwoeShell {
         self.settings.shortcuts = value;
         if self.hub_visible() && self.hub_listing() {
             self.reconcile_hub_selection(target);
-            self.draw_page(qh, RepaintReason::Ipc);
+            self.draw_launcher(qh, RepaintReason::Ipc);
         }
     }
 
@@ -180,7 +180,7 @@ impl NiwoeShell {
             // A saved choice closes its list; the sub page stays.
             self.default_apps.open = None;
         }
-        self.settings.control_center_nav.widget_focus = None;
+        self.page.settings.nav.widget_focus = None;
         self.default_apps.status.finish(value.outcome.as_ref());
         self.default_apps.snapshot = Some(value.snapshot);
     }
@@ -197,8 +197,8 @@ impl NiwoeShell {
             return false;
         }
         if wallpaper_catalog_changed(&self.appearance.wallpapers, &value.catalog) {
-            self.settings.control_center_nav.widget_focus = None;
-            self.settings.preview_widget_state = None;
+            self.page.settings.nav.widget_focus = None;
+            self.page.settings.touch = None;
         }
         self.appearance.wallpapers = value.catalog;
         self.appearance.wallpaper_thumbnails = value.previews;
@@ -213,7 +213,7 @@ impl NiwoeShell {
         value: crate::cursor::preview::CursorPreviews,
     ) -> bool {
         if !value.matches(&self.appearance.cursor_themes, self.appearance.cursor_size) {
-            if self.settings.open && self.effective_settings_category() == category {
+            if self.page.settings.is_open() && self.effective_settings_category() == category {
                 self.request_settings_refresh(category);
             }
             return false;

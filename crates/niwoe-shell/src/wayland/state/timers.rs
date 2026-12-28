@@ -75,7 +75,7 @@ impl NiwoeShell {
                 }
             }
             self.draw_launcher(qh, crate::wayland::RepaintReason::Pointer);
-            self.draw_page(qh, crate::wayland::RepaintReason::Pointer);
+            self.draw_settings(qh, crate::wayland::RepaintReason::Pointer);
         }
     }
 

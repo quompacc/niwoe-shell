@@ -9,10 +9,10 @@ impl NiwoeShell {
     pub(crate) fn backup_action(&mut self, qh: &QueueHandle<Self>, action: Action) {
         let follow = action.run();
         self.take_backup_view();
-        self.settings.control_center_nav.widget_focus = None;
+        self.page.settings.nav.widget_focus = None;
         match follow {
             Follow::Nothing => {
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             Follow::Pick(purpose) => {
                 let title = match purpose {
@@ -58,9 +58,10 @@ impl NiwoeShell {
         }
         if backup::take_changed() {
             self.take_backup_view();
-            if self.settings.open && self.effective_settings_category() == SettingsCategory::Backup
+            if self.page.settings.is_open()
+                && self.effective_settings_category() == SettingsCategory::Backup
             {
-                self.draw_page(qh, RepaintReason::Ipc);
+                self.draw_settings(qh, RepaintReason::Ipc);
             }
         }
     }

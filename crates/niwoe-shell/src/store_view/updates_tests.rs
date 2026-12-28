@@ -166,7 +166,6 @@ fn states() -> Vec<(&'static str, View)> {
 /// The page "Aktualisierungen", now in the store.
 fn tree(width: u32, height: u32, view: &View, config: &ThemeConfig) -> Box<dyn Widget> {
     let ui = crate::store::StoreUi {
-        open: true,
         section: crate::store::Section::Updates,
         ..Default::default()
     };

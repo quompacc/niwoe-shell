@@ -6,10 +6,8 @@ impl NiwoeShell {
     /// Opens the store at `section` (from the Hub, its search or the
     /// sidebar); reads the packages unless a recent read is fresh.
     pub(crate) fn open_store(&mut self, qh: &QueueHandle<Self>, section: crate::store::Section) {
-        self.settings.open = false;
-        self.reset_page_focus();
+        self.page.store.reset_focus();
         let store = &mut self.store;
-        store.open = true;
         store.section = section;
         store.detail = None;
         store.query.clear();
@@ -20,7 +18,7 @@ impl NiwoeShell {
         crate::updates::open();
         self.settings.updates = crate::updates::view();
         self.refresh_store();
-        self.show_page(qh);
+        self.show_page(qh, Area::Store);
     }
 
     /// Opens the store with a search (the Hub's search, the settings page
@@ -28,19 +26,19 @@ impl NiwoeShell {
     pub(crate) fn open_store_search(&mut self, qh: &QueueHandle<Self>, query: String) {
         self.open_store(qh, crate::store::Section::Discover);
         self.store.query = query;
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_store(qh, RepaintReason::Pointer);
     }
 
     /// Opens a program's page in the store.
     pub(crate) fn open_store_program(&mut self, qh: &QueueHandle<Self>, package: &str) {
-        if !self.store.open {
+        if !self.page.store.is_open() {
             self.open_store(qh, crate::store::Section::Discover);
         }
         self.ask_store_detail(package);
         self.store.detail = Some(package.to_string());
-        self.reset_page_focus();
+        self.page.store.reset_focus();
         self.refresh_store();
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_store(qh, RepaintReason::Pointer);
     }
 
     /// Takes over what the store's workers found and joins the programs
@@ -56,8 +54,8 @@ impl NiwoeShell {
         if self.store.take_news() {
             self.follow_to_void();
             self.request_store_detail();
-            if self.store.open {
-                self.draw_page(qh, RepaintReason::Ipc);
+            if self.page.store.is_open() {
+                self.draw_store(qh, RepaintReason::Ipc);
             }
             if self.hub_visible() && self.hub_listing() {
                 self.draw_launcher(qh, RepaintReason::Ipc);
@@ -257,7 +255,7 @@ impl NiwoeShell {
             }
             StoreAction::Back => {
                 self.store.detail = None;
-                self.settings.control_center_nav = Default::default();
+                self.page.store.nav = Default::default();
             }
             StoreAction::Page { forward } => {
                 let page = &mut self.store.page;
@@ -266,7 +264,7 @@ impl NiwoeShell {
         }
         // A job just started shows "Warte auf Freigabe" at once.
         self.settings.updates = crate::updates::view();
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_store(qh, RepaintReason::Pointer);
     }
 
     /// Keys of the store's search and Esc: a program's page first, then
@@ -294,7 +292,7 @@ impl NiwoeShell {
         } else {
             return;
         }
-        self.settings.control_center_nav = Default::default();
-        self.draw_page(qh, RepaintReason::Keyboard);
+        self.page.store.nav = Default::default();
+        self.draw_store(qh, RepaintReason::Keyboard);
     }
 }

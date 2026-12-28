@@ -9,7 +9,7 @@ use crate::users::{Action, Edit, UserState};
 
 impl NiwoeShell {
     pub(crate) fn user_action(&mut self, qh: &QueueHandle<Self>, action: Action) {
-        self.settings.control_center_nav.widget_focus = None;
+        self.page.settings.nav.widget_focus = None;
         match (action, &self.settings.user_accounts) {
             (Action::Edit(field), UserState::Ready(accounts)) => {
                 self.settings.user_edit = Some(Edit::new(field, accounts));
@@ -17,12 +17,12 @@ impl NiwoeShell {
             (Action::Save, _) => self.save_user_edit(),
             _ => self.settings.user_edit = None,
         }
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_settings(qh, RepaintReason::Pointer);
     }
 
     /// Whether the page takes the keys.
     pub(crate) fn typing_user_detail(&self) -> bool {
-        self.settings.open
+        self.page.settings.is_open()
             && self.settings.user_edit.is_some()
             // Also when the search led here.
             && self.effective_settings_category() == SettingsCategory::Users
@@ -41,7 +41,7 @@ impl NiwoeShell {
             }
             _ => {}
         }
-        self.draw_page(qh, RepaintReason::Keyboard);
+        self.draw_settings(qh, RepaintReason::Keyboard);
     }
 
     fn save_user_edit(&mut self) {

@@ -46,7 +46,7 @@ impl crate::wayland::NiwoeShell {
         &mut self,
         category: crate::settings_view::SettingsCategory,
     ) {
-        if self.settings.open && self.settings.category == category {
+        if self.page.settings.is_open() && self.settings.category == category {
             self.request_settings_refresh(category);
         }
     }
@@ -92,8 +92,8 @@ impl crate::wayland::NiwoeShell {
             if self.shared_popup.is_network() {
                 self.draw_network_popup(qh, reason);
             }
-            if self.settings.open {
-                self.draw_page(qh, crate::wayland::RepaintReason::Ipc);
+            if self.page.settings.is_open() {
+                self.draw_settings(qh, crate::wayland::RepaintReason::Ipc);
             }
         }
         if let Some(path) = self.poll_wallpaper_picker() {
@@ -112,10 +112,10 @@ impl crate::wayland::NiwoeShell {
             self.draw_panel(qh, crate::wayland::RepaintReason::Ipc);
             // The store's pages, and the Hub's store card with its count.
             // or the snapshots in the settings.
-            let restore = self.settings.open
+            let restore = self.page.settings.is_open()
                 && self.settings.category == crate::settings_view::SettingsCategory::Restore;
-            if self.store.open || restore {
-                self.draw_page(qh, crate::wayland::RepaintReason::Ipc);
+            if self.page.store.is_open() || restore {
+                self.draw_pages(qh, crate::wayland::RepaintReason::Ipc);
             }
             if self.hub_visible() {
                 self.draw_launcher(qh, crate::wayland::RepaintReason::Ipc);

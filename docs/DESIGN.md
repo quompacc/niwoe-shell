@@ -625,8 +625,8 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
 
 ## Fenster der Einstellungen und des Stores
 
-Beide sind ein Fenster wie jedes andere (`wayland/page_window.rs`), die Shell zeichnet es selbst. Es gibt nur eines: Die
-Seite des anderen Bereichs nimmt seinen Platz ein.
+Beide sind je ein Fenster wie jedes andere (`wayland/page_window.rs`), die Shell zeichnet sie selbst. Sie können
+zugleich offen sein. Der Inhalt liegt direkt auf dem Grund des Fensters, ohne Karte um die ganze Seite.
 
 - Grund: `WindowBar::ground`, dieselbe Fläche wie Dateimanager, Musik und kitty. Seitenleiste mit den Maßen des
   Dateimanagers (`Files`): Breite 216, Zeilen 32, Symbole in Textfarbe.
@@ -643,8 +643,7 @@ Entwurf „NIWOE Store im Hub“ (21.12.2026), gebaut am 21.12.2026.
 - Seit 28.12.2026 ein eigenes Fenster (siehe „Fenster der Einstellungen und
   des Stores“), vorher ein zweiter Bereich der breiten Hub-Karte mit derselben Kopfzeile
   („‹ Hub“, Suchpille „Programme suchen“, Ortszeile, Titel) und eigener
-  Seitenleiste. Die Seite liegt auf einer getönten Karte wie eine
-  Einstellungsgruppe.
+  Seitenleiste.
 - Maße nur aus `niwoe_tokens::Store` (Spalten, Höhen, Abstände); Farben aus
   der Palette: Flächen `surface`, Buchstaben-Kachel im Akzent mit
   `Hub.accent_alpha`, Zweitpillen in Text mit `Hub.selected_alpha`,

@@ -384,11 +384,12 @@ impl NiwoeShell {
                 || self.workspace_popup.open
                 || self.shared_popup.is_network()
                 || self.shared_popup.is_status_notifier_menu();
-            if menu || !(self.launcher.state.open || self.page_focused()) {
+            if menu || !(self.launcher.state.open || self.focused_page().is_some()) {
                 return;
             }
-            let nav = &mut self.settings.control_center_nav;
-            (nav.widget_focus, nav.sidebar_focus) = (None, None);
+            if let Some(area) = self.focused_page() {
+                self.page[area].nav = Default::default();
+            }
         }
         for c in field_text(text) {
             self.route_key(qh, Keysym::from_char(c));

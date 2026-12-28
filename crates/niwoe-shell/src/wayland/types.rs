@@ -5,8 +5,8 @@ pub(crate) enum SurfaceKind {
     DesktopMenu,
     Panel,
     Launcher,
-    /// The window of the settings and the store.
-    Page,
+    /// The window of the settings or of the store.
+    Page(crate::control_center::Area),
     Calendar,
     WorkspacePopup,
     NetworkPopup,

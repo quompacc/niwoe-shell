@@ -1,9 +1,10 @@
-//! The window of the settings and the store: a program window like the file
-//! manager's, with the head it is moved by. The shell draws it itself, so
+//! The windows of the settings and the store: program windows like the file
+//! manager's, with the head they are moved by. The shell draws them itself, so
 //! the pages show the shell's state without asking another process.
 //!
-//! It is open while one of the two is (`settings.open`, `store.open`); a
-//! page of the other one takes its place in the same window.
+//! Each of the two has its own window with its own focus.
+
+use std::ops::{Index, IndexMut};
 
 use smithay_client_toolkit::reexports::csd_frame::WindowState;
 use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
@@ -13,6 +14,7 @@ use smithay_client_toolkit::shell::xdg::window::{
 use smithay_client_toolkit::shell::xdg::XdgShell;
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::{delegate_xdg_shell, delegate_xdg_window};
+use wayland_client::protocol::wl_surface::WlSurface;
 use wayland_client::{globals::GlobalList, Connection, QueueHandle};
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::{
     Shape, WpCursorShapeDeviceV1,
@@ -27,29 +29,35 @@ use niwoe_ui::scale::Scale;
 use super::frame_pace::FramePace;
 use super::glass::{GlassShape, GlassSurface, Input};
 use super::{CommitReason, NiwoeShell, RepaintReason, SurfaceKind};
-use crate::control_center::Area;
+use crate::control_center::{Area, Navigation};
 use crate::surface_memory::{Reuse, SurfaceMemory};
 use crate::ui_zoom;
 
 const C: ControlCenter = ControlCenter::DEFAULT;
 
-/// What opens the window, and the window while it is open.
+/// What opens the windows, and what each of them shows.
 pub(crate) struct PageUi {
     shell: XdgShell,
     shapes: Option<CursorShapeManager>,
     /// The pointer's shape, for the edges that resize.
     cursor: Option<WpCursorShapeDeviceV1>,
-    window: Option<PageWindow>,
+    pub(crate) settings: PageState,
+    pub(crate) store: PageState,
 }
 
-impl PageUi {
-    pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<NiwoeShell>) -> Self {
-        Self {
-            shell: XdgShell::bind(globals, qh).expect("xdg shell is not available"),
-            shapes: CursorShapeManager::bind(globals, qh).ok(),
-            cursor: None,
-            window: None,
-        }
+/// One of the two, open or not.
+#[derive(Default)]
+pub(crate) struct PageState {
+    window: Option<PageWindow>,
+    /// Where the keyboard is on the page.
+    pub(crate) nav: Navigation,
+    /// The control under the pointer.
+    pub(crate) touch: Option<(niwoe_ui::WidgetPath, niwoe_ui::WidgetState)>,
+}
+
+impl PageState {
+    pub(crate) fn is_open(&self) -> bool {
+        self.window.is_some()
     }
 
     pub(crate) fn window(&self) -> Option<&PageWindow> {
@@ -58,6 +66,57 @@ impl PageUi {
 
     pub(crate) fn window_mut(&mut self) -> Option<&mut PageWindow> {
         self.window.as_mut()
+    }
+
+    /// Nothing on the page has the focus or is under the pointer.
+    pub(crate) fn reset_focus(&mut self) {
+        (self.nav, self.touch) = Default::default();
+    }
+
+    /// The size the page is laid out in, never under the least one.
+    pub(crate) fn canvas_size(&self) -> (u32, u32) {
+        let (width, height) = self.window().map_or((0, 0), |page| page.size);
+        C.canvas_size(width, height)
+    }
+}
+
+impl Index<Area> for PageUi {
+    type Output = PageState;
+
+    fn index(&self, area: Area) -> &PageState {
+        match area {
+            Area::Settings => &self.settings,
+            Area::Store => &self.store,
+        }
+    }
+}
+
+impl IndexMut<Area> for PageUi {
+    fn index_mut(&mut self, area: Area) -> &mut PageState {
+        match area {
+            Area::Settings => &mut self.settings,
+            Area::Store => &mut self.store,
+        }
+    }
+}
+
+impl PageUi {
+    pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<NiwoeShell>) -> Self {
+        Self {
+            shell: XdgShell::bind(globals, qh).expect("xdg shell is not available"),
+            shapes: CursorShapeManager::bind(globals, qh).ok(),
+            cursor: None,
+            settings: PageState::default(),
+            store: PageState::default(),
+        }
+    }
+
+    /// Whose window `surface` is.
+    pub(crate) fn area_of(&self, surface: &WlSurface) -> Option<Area> {
+        Area::ALL.into_iter().find(|area| {
+            let window = self[*area].window();
+            window.is_some_and(|page| page.window.wl_surface() == surface)
+        })
     }
 
     /// The pointer went, and the way to shape it.
@@ -89,15 +148,6 @@ impl PageWindow {
     /// The scale to draw at: the monitor's and the user's text size.
     pub(crate) fn drawing_scale(&self) -> Scale {
         super::layer_slot::drawing_scale(&self.scale)
-    }
-
-    fn name(&self, area: Area) {
-        let (id, title) = match area {
-            Area::Settings => (SETTINGS_ID, t!("Settings")),
-            Area::Store => (STORE_ID, t!("Store")),
-        };
-        self.window.set_app_id(id);
-        self.window.set_title(title);
     }
 
     /// Take the size of a configure, or choose one.
@@ -148,39 +198,40 @@ fn fitting(given: Option<u32>, bound: u32, own: u32, (want, least): (u32, u32)) 
     (given.unwrap_or(first).max(1), least)
 }
 
-pub(crate) const SETTINGS_ID: &str = "org.niwoe.Settings";
-pub(crate) const STORE_ID: &str = "org.niwoe.Store";
+/// The window's app id and title.
+fn name(area: Area) -> (&'static str, &'static str) {
+    match area {
+        Area::Settings => ("org.niwoe.Settings", t!("Settings")),
+        Area::Store => ("org.niwoe.Store", t!("Store")),
+    }
+}
 
 impl NiwoeShell {
     /// Whether the settings or the store are open.
     pub(crate) fn page_open(&self) -> bool {
-        self.settings.open || self.store.open
+        self.page.settings.is_open() || self.page.store.is_open()
     }
 
-    /// Whether the keys are the page's.
-    pub(crate) fn page_focused(&self) -> bool {
-        self.seat.keyboard_focus == SurfaceKind::Page && !self.launcher.state.open
+    /// The one of the two that has the keys.
+    pub(crate) fn focused_page(&self) -> Option<Area> {
+        match self.seat.keyboard_focus {
+            SurfaceKind::Page(area) if !self.launcher.state.open => Some(area),
+            _ => None,
+        }
     }
 
     /// Open the window for the page chosen, or bring it to the front.
-    pub(crate) fn show_page(&mut self, qh: &QueueHandle<Self>) {
+    pub(crate) fn show_page(&mut self, qh: &QueueHandle<Self>, area: Area) {
         self.close_popups_for_window(qh);
-        let area = self.control_center_page().area();
-        match &self.page.window {
-            Some(page) => {
-                page.name(area);
-                if !self.page_focused() {
-                    self.raise_page();
-                }
-            }
-            None => {
-                // The pages list programs; new ones may have come.
-                self.warm_launcher_icons();
-                self.request_launcher_apps_refresh();
-                self.page.window = Some(self.create_page_window(qh, area));
-            }
+        if !self.page[area].is_open() {
+            // The pages list programs; new ones may have come.
+            self.warm_launcher_icons();
+            self.request_launcher_apps_refresh();
+            self.page[area].window = Some(self.create_page_window(qh, area));
+        } else if self.focused_page() != Some(area) {
+            self.raise_page(area);
         }
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_page(qh, area, RepaintReason::Pointer);
     }
 
     fn create_page_window(&self, qh: &QueueHandle<Self>, area: Area) -> PageWindow {
@@ -201,7 +252,9 @@ impl NiwoeShell {
             edge: None,
             entered: 0,
         };
-        page.name(area);
+        let (id, title) = name(area);
+        page.window.set_app_id(id);
+        page.window.set_title(title);
         page.window.commit();
         page
     }
@@ -221,52 +274,54 @@ impl NiwoeShell {
         self.draw_panel(qh, RepaintReason::Pointer);
     }
 
-    fn raise_page(&self) {
-        let ours = |id: Option<&str>| matches!(id, Some(SETTINGS_ID | STORE_ID));
+    fn raise_page(&self, area: Area) {
+        let id = Some(name(area).0);
         let windows = &self.compositor.windows;
-        if let Some(window) = windows.iter().find(|w| ours(w.app_id.as_deref())) {
+        if let Some(window) = windows.iter().find(|w| w.app_id.as_deref() == id) {
             self.niri_focus_window(&window.id);
         }
     }
 
-    /// Close the window; the pages start anew when it opens again.
-    pub(crate) fn close_page(&mut self) {
-        self.page.window = None;
-        self.settings.open = false;
-        self.store.open = false;
-        self.settings.pinned_adding = false;
-        self.settings.volume_drag = None;
-        self.settings.panel_drag = None;
-        self.settings.display_pages = Default::default();
-        self.reset_page_focus();
-        self.close_workspace_details();
+    /// Close the window; its pages start anew when it opens again.
+    pub(crate) fn close_page(&mut self, area: Area) {
+        self.page[area] = PageState::default();
+        if area == Area::Settings {
+            self.settings.pinned_adding = false;
+            self.settings.volume_drag = None;
+            self.settings.panel_drag = None;
+            self.settings.display_pages = Default::default();
+            self.close_workspace_details();
+        }
         for surface in [
             &mut self.seat.keyboard_focus,
             &mut self.seat.pointer_surface,
         ] {
-            if *surface == SurfaceKind::Page {
+            if *surface == SurfaceKind::Page(area) {
                 *surface = SurfaceKind::None;
             }
         }
         crate::render_scratch::release_large();
     }
 
-    /// Nothing on the page has the focus or is under the pointer.
-    pub(crate) fn reset_page_focus(&mut self) {
-        self.settings.control_center_nav = Default::default();
-        self.settings.preview_widget_state = None;
+    pub(crate) fn draw_settings(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
+        self.draw_page(qh, Area::Settings, reason);
     }
 
-    /// The size the page is laid out in, never under the least one.
-    pub(crate) fn page_canvas_size(&self) -> (u32, u32) {
-        let (width, height) = self.page.window().map_or((0, 0), |page| page.size);
-        C.canvas_size(width, height)
+    pub(crate) fn draw_store(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
+        self.draw_page(qh, Area::Store, reason);
+    }
+
+    /// Something both show has changed.
+    pub(crate) fn draw_pages(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
+        for area in Area::ALL {
+            self.draw_page(qh, area, reason);
+        }
     }
 
     /// Draw the page, at most once per picture of the monitor: a window
     /// nobody sees is asked for none.
-    pub(crate) fn draw_page(&mut self, qh: &QueueHandle<Self>, reason: RepaintReason) {
-        let Some(page) = self.page.window.as_mut() else {
+    pub(crate) fn draw_page(&mut self, qh: &QueueHandle<Self>, area: Area, reason: RepaintReason) {
+        let Some(page) = self.page[area].window_mut() else {
             return;
         };
         let (width, height) = page.size;
@@ -274,7 +329,7 @@ impl NiwoeShell {
             return;
         }
         let _scale = niwoe_ui::scale::enter(page.drawing_scale());
-        let Some(picture) = self.paint_page((width, height)) else {
+        let Some(picture) = self.paint_page(area, (width, height)) else {
             return;
         };
         let blur = GlassShape {
@@ -284,7 +339,7 @@ impl NiwoeShell {
             h: height as i32,
             r: 0,
         };
-        let Some(page) = self.page.window.as_mut() else {
+        let Some(page) = self.page[area].window_mut() else {
             return;
         };
         let Some((buffer, canvas)) = page.memory.canvas(&self.shm, width, height) else {
@@ -311,25 +366,25 @@ impl NiwoeShell {
     }
 
     /// The compositor wants the next picture of the window.
-    pub(crate) fn page_shown(&mut self, qh: &QueueHandle<Self>) {
-        let window = self.page.window.as_mut();
+    pub(crate) fn page_shown(&mut self, qh: &QueueHandle<Self>, area: Area) {
+        let window = self.page[area].window_mut();
         if window.is_some_and(|page| page.pace.shown()) {
-            self.draw_page(qh, RepaintReason::Pointer);
+            self.draw_page(qh, area, RepaintReason::Pointer);
         }
     }
 
     /// Another text size or scale: draw at once.
-    pub(crate) fn rescale_page(&mut self, qh: &QueueHandle<Self>) {
-        if let Some(page) = self.page.window.as_mut() {
+    pub(crate) fn rescale_page(&mut self, qh: &QueueHandle<Self>, area: Area) {
+        if let Some(page) = self.page[area].window_mut() {
             page.glass.forget();
             page.pace.reset();
-            self.draw_page(qh, RepaintReason::LayerConfigure);
+            self.draw_page(qh, area, RepaintReason::LayerConfigure);
         }
     }
 
     /// The pointer's shape over the window.
-    pub(crate) fn shape_pointer(&mut self, qh: &QueueHandle<Self>, shape: Shape) {
-        let (Some(pointer), Some(page)) = (&self.seat.pointer, &self.page.window) else {
+    pub(crate) fn shape_pointer(&mut self, qh: &QueueHandle<Self>, area: Area, shape: Shape) {
+        let (Some(pointer), Some(page)) = (&self.seat.pointer, self.page[area].window()) else {
             return;
         };
         let serial = page.entered;
@@ -366,8 +421,10 @@ pub(crate) fn edge_at((x, y): (f64, f64), size: (u32, u32)) -> (Option<ResizeEdg
 }
 
 impl WindowHandler for NiwoeShell {
-    fn request_close(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &Window) {
-        self.close_page();
+    fn request_close(&mut self, _: &Connection, _: &QueueHandle<Self>, window: &Window) {
+        if let Some(area) = self.page.area_of(window.wl_surface()) {
+            self.close_page(area);
+        }
     }
 
     fn configure(
@@ -378,10 +435,12 @@ impl WindowHandler for NiwoeShell {
         configure: WindowConfigure,
         _: u32,
     ) {
-        let page = self.page.window.as_mut();
-        if let Some(page) = page.filter(|page| page.window == *window) {
+        let Some(area) = self.page.area_of(window.wl_surface()) else {
+            return;
+        };
+        if let Some(page) = self.page[area].window_mut() {
             page.configure(&configure);
-            self.draw_page(qh, RepaintReason::LayerConfigure);
+            self.draw_page(qh, area, RepaintReason::LayerConfigure);
         }
     }
 }

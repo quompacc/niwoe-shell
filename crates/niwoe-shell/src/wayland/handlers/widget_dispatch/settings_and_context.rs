@@ -82,11 +82,11 @@ impl NiwoeShell {
             }
             WidgetAction::PinnedOpenAdd => {
                 self.settings.pinned_adding = true;
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::PinnedCloseAdd => {
                 self.settings.pinned_adding = false;
-                self.draw_page(qh, RepaintReason::Pointer);
+                self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::PinnedAddApp(idx) => {
                 self.add_pinned_app_by_addable_index(qh, idx);
@@ -98,7 +98,7 @@ impl NiwoeShell {
     fn persist_pinned_apps_and_redraw(&mut self, qh: &QueueHandle<NiwoeShell>) {
         self.save_pinned_apps();
         self.draw_panel(qh, RepaintReason::Pointer);
-        self.draw_page(qh, RepaintReason::Pointer);
+        self.draw_settings(qh, RepaintReason::Pointer);
     }
 
     fn add_pinned_app_by_addable_index(&mut self, qh: &QueueHandle<NiwoeShell>, idx: usize) {
@@ -130,7 +130,7 @@ impl NiwoeShell {
             }
             self.settings.pinned_adding = false;
             self.draw_panel(qh, RepaintReason::Pointer);
-            self.draw_page(qh, RepaintReason::Pointer);
+            self.draw_settings(qh, RepaintReason::Pointer);
         }
     }
 
