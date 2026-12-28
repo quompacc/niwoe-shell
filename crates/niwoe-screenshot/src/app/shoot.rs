@@ -21,6 +21,16 @@ fn start_of(target: Target) -> Start {
     }
 }
 
+/// The name under which the window `id` can be shared. The compositor of
+/// NIWOE ends it with the number it has in the window list.
+fn shared_name(names: &[String], id: u64) -> Option<&String> {
+    let ends = |name: &&String| {
+        let number = name.rsplit_once('-').map(|(_, number)| number);
+        number.and_then(|n| n.parse().ok()) == Some(id)
+    };
+    names.iter().find(ends)
+}
+
 impl App {
     pub fn shoot(&mut self, qh: &QueueHandle<App>) {
         let Some(session) = self.session.as_ref() else {
@@ -33,6 +43,21 @@ impl App {
             return;
         };
         let what = start_of(session.target);
+        if session.kind == Kind::Share {
+            let window = session.windows.chosen();
+            let name = match session.target {
+                Target::Window => window
+                    .and_then(|w| shared_name(&self.shared_names, w.id))
+                    .map(|name| format!("Window: {name}")),
+                _ => Some(format!("Monitor: {}", screen.connector)),
+            };
+            if name.is_none() {
+                tracing::error!("the compositor offers no such window to share");
+            }
+            self.outcome = Some(name.map_or(Outcome::Cancelled, Outcome::Shared));
+            self.close_surfaces();
+            return;
+        }
         if session.kind == Kind::Video {
             self.outcome = Some(Outcome::Video {
                 what,

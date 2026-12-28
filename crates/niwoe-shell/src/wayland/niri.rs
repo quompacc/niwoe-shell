@@ -160,6 +160,13 @@ impl NiwoeShell {
         result.is_ok()
     }
 
+    /// Nobody sees the screen or a window any more.
+    pub(super) fn stop_sharing(&self) {
+        for session_id in self.compositor.model.casts().map(|cast| cast.session_id) {
+            self.niri_action(niwoe_niri::Action::StopCast { session_id });
+        }
+    }
+
     /// niri's own screenshot UI picks the region and saves the file.
     pub(crate) fn niri_screenshot(&self) -> bool {
         self.niri_action(niwoe_niri::Action::Screenshot {

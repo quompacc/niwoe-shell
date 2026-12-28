@@ -23,43 +23,6 @@ fn cursor(frames: &[(u32, u32, u32, u8)]) -> Vec<u8> {
     bytes
 }
 
-#[test]
-fn nearest_preview_uses_first_frame_and_preserves_compositor_bytes() {
-    let bytes = cursor(&[(16, 16, 16, 10), (32, 32, 32, 20), (32, 32, 32, 30)]);
-    let image = xcursor::first_nearest_frame(&bytes, 24).unwrap();
-    assert_eq!(image.width(), 16);
-    assert_eq!(&image.data()[..4], &[10, 10, 10, u8::MAX]);
-    let image = xcursor::first_nearest_frame(&bytes, 30).unwrap();
-    assert_eq!(image.width(), 32);
-    assert_eq!(image.data()[0], 20);
-}
-
-#[test]
-fn invalid_offsets_dimensions_hotspots_and_truncated_files_are_rejected() {
-    let bytes = cursor(&[(24, 24, 24, 10)]);
-    for length in [0, 4, 15, 27, 63, bytes.len() - 1] {
-        assert!(xcursor::first_nearest_frame(&bytes[..length], 24).is_none());
-    }
-    for (offset, value) in [
-        (4, u32::MAX),
-        (12, 4097),
-        (24, u32::MAX),
-        (28 + 16, 0),
-        (28 + 20, u32::MAX),
-        (28 + 24, 25),
-    ] {
-        let mut invalid = bytes.clone();
-        invalid[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
-        assert!(xcursor::first_nearest_frame(&invalid, 24).is_none());
-    }
-    assert!(xcursor::first_nearest_frame(&cursor(&[(24, 129, 129, 10)]), 24).is_none());
-    // Large unselected frames do not prevent a valid bounded selected preview.
-    assert!(
-        xcursor::first_nearest_frame(&cursor(&[(24, 24, 24, 10), (128, 129, 129, 20)]), 24)
-            .is_some()
-    );
-}
-
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
@@ -139,7 +102,7 @@ fn inherited_preview_has_localized_name_reuses_arc_and_invalidates_size_or_file(
 }
 
 #[test]
-fn lookup_respects_roots_stops_cycles_and_rejects_oversized_input() {
+fn the_first_root_wins() {
     let first = Fixture::new();
     let second = Fixture::new();
     first.theme(
@@ -159,16 +122,4 @@ fn lookup_respects_roots_stops_cycles_and_rejects_oversized_input() {
         &[first.0.clone(), second.0.clone()],
     );
     assert_eq!(previews.entries[0].image.as_ref().unwrap().data()[0], 10);
-    first.theme("A", "Inherits=B\n", None);
-    first.theme("B", "Inherits=A\n", None);
-    assert!(find_icon(
-        std::slice::from_ref(&first.0),
-        "A",
-        "left_ptr",
-        &mut HashSet::new()
-    )
-    .is_none());
-    let path = first.0.join("oversized");
-    std::fs::write(&path, vec![0u8; FILE_LIMIT + 1]).unwrap();
-    assert!(read_bounded(&path, FILE_LIMIT).is_none());
 }

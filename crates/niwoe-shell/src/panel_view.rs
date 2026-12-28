@@ -90,6 +90,7 @@ fn action_for_id_as_click(id: &str) -> Option<ClickAction> {
         "panel-workspace" => Some(ClickAction::ToggleWorkspacePopup),
         "panel-updates" => Some(ClickAction::OpenUpdates),
         "panel-screenshot" => Some(ClickAction::TakeScreenshot),
+        "panel-sharing" => Some(ClickAction::StopSharing),
         "panel-clock" => Some(ClickAction::Clock),
         _ => None,
     }
@@ -169,6 +170,8 @@ pub(crate) struct OpenButtons {
     /// A screen recording runs since this many seconds: the camera
     /// becomes the recording mark, which ends it.
     pub recording: Option<u32>,
+    /// The screen or a window is shown to others.
+    pub sharing: bool,
 }
 
 const SNI_PANEL_IDS: [&str; 8] = [

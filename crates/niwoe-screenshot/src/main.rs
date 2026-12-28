@@ -3,7 +3,10 @@
 //! reads one result line from its standard output (see
 //! `niwoe_ctl::screenshot::Outcome`); logs go to standard error. With
 //! `--standalone` (no shell) it only takes photos. `--magnify` enlarges the
-//! frozen screen around the pointer instead (`app/magnify.rs`).
+//! frozen screen around the pointer instead (`app/magnify.rs`). `--share`
+//! asks what another program may see: the desktop portal starts it
+//! (`xdg-desktop-portal-wlr`, `chooser_cmd`) and reads `Monitor: NAME`,
+//! `Window: NAME`, or nothing if the user says no.
 
 mod app;
 
@@ -33,6 +36,7 @@ struct Args {
     start: Target,
     standalone: bool,
     magnify: bool,
+    share: bool,
 }
 
 fn parse_args(args: &[String]) -> Result<Args, String> {
@@ -40,6 +44,7 @@ fn parse_args(args: &[String]) -> Result<Args, String> {
         start: Target::Area,
         standalone: false,
         magnify: false,
+        share: false,
     };
     let mut it = args.iter();
     while let Some(arg) = it.next() {
@@ -56,6 +61,8 @@ fn parse_args(args: &[String]) -> Result<Args, String> {
             }
             "--standalone" => out.standalone = true,
             "--magnify" => out.magnify = true,
+            // One window shows less than the whole screen
+            "--share" => (out.share, out.start) = (true, Target::Window),
             other => return Err(t!("unknown argument: {word}", word = other)),
         }
     }
@@ -79,9 +86,11 @@ fn lock_running(uid: u32) -> bool {
 
 /// Write the result line and let go of stdout, so the shell's read ends
 /// while the process may still offer the clipboard.
-fn report(outcome: &Outcome) {
+fn report(outcome: &Outcome, share: bool) {
     let mut out = std::io::stdout();
-    let _ = writeln!(out, "{}", outcome.line());
+    if !share || matches!(outcome, Outcome::Shared(_)) {
+        let _ = writeln!(out, "{}", outcome.line());
+    }
     let _ = out.flush();
     if let Ok(null) = std::fs::File::options().write(true).open("/dev/null") {
         use std::os::fd::AsRawFd;
@@ -112,7 +121,7 @@ fn main() -> ExitCode {
     // SAFETY: getuid cannot fail.
     if lock_running(unsafe { libc::getuid() }) {
         tracing::warn!("the session is locked; no screenshot");
-        report(&Outcome::Cancelled);
+        report(&Outcome::Cancelled, args.share);
         return ExitCode::SUCCESS;
     }
     // One tool at a time per session; a second Print while it is open
@@ -131,7 +140,7 @@ fn main() -> ExitCode {
     {
         Some(Ok(None)) => {
             tracing::info!("the tool is already open");
-            report(&Outcome::Cancelled);
+            report(&Outcome::Cancelled, args.share);
             return ExitCode::SUCCESS;
         }
         Some(Ok(Some(file))) => Some(file),
@@ -142,10 +151,11 @@ fn main() -> ExitCode {
         video_available: !args.standalone
             && app::recorder_installed(std::env::var_os("PATH").as_deref()),
         magnify: args.magnify,
+        share: args.share,
     };
     let mut reported = false;
     let result = app::run(options, &mut |outcome| {
-        report(outcome);
+        report(outcome, args.share);
         reported = true;
         instance = None;
     });
@@ -154,7 +164,7 @@ fn main() -> ExitCode {
         Err(error) => {
             tracing::error!("{error}");
             if !reported {
-                report(&Outcome::Failed(error));
+                report(&Outcome::Failed(error), args.share);
             }
             ExitCode::FAILURE
         }
@@ -171,6 +181,8 @@ mod tests {
         assert_eq!(a.start, Target::Window);
         assert!(a.standalone && !a.magnify);
         assert!(parse_args(&["--magnify".into()]).unwrap().magnify);
+        let share = parse_args(&["--share".into()]).unwrap();
+        assert!(share.share && share.start == Target::Window);
         assert!(parse_args(&["--start".into()]).is_err());
         assert!(parse_args(&["--start".into(), "x".into()]).is_err());
         assert!(parse_args(&["-v".into()]).is_err());

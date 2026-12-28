@@ -87,6 +87,9 @@ impl App {
             session.pointer = old.pointer;
             session.audio = old.audio;
         }
+        if self.share {
+            session.share();
+        }
         session.pointer &= screen.frozen.as_ref().is_some_and(|f| f.has_pointer());
         self.screen_label.clear();
         let _ = write!(

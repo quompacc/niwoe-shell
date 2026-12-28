@@ -17,6 +17,8 @@ pub struct Options {
     pub video_available: bool,
     /// Magnify instead of taking a picture.
     pub magnify: bool,
+    /// Choose something to share instead.
+    pub share: bool,
 }
 
 /// Run the tool; `report` gets the outcome as soon as it is known (before
@@ -60,6 +62,8 @@ pub fn run(options: Options, report: &mut dyn FnMut(&Outcome)) -> Result<(), Str
         scratch: Default::default(),
         wanted: options.start,
         video_available: options.video_available,
+        share: options.share,
+        shared_names: Vec::new(),
         niri: Niri::default(),
         outcome: None,
         clip: None,

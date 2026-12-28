@@ -53,6 +53,8 @@ pub enum ClickAction {
     CloseStatusNotifierMenu,
     Clock,
     TakeScreenshot,
+    /// The mark that others see the screen: they no longer do.
+    StopSharing,
     /// The symbol for waiting updates: the store's page.
     OpenUpdates,
     ToggleSettings,

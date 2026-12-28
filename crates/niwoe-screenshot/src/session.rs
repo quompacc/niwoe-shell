@@ -19,6 +19,8 @@ pub enum Target {
 pub enum Kind {
     Photo,
     Video,
+    /// Nothing is taken: another program gets to see what is chosen.
+    Share,
 }
 
 /// A window on the screen that can be chosen.
@@ -144,10 +146,12 @@ impl Session {
     /// The targets the bar offers: no window without windows, and none
     /// for a video (the recorder takes a region; a window that moves
     /// would leave it, so the window is offered as an area instead).
+    /// Only a whole screen or window can be shared.
     pub fn offers(&self, target: Target) -> bool {
         match target {
-            Target::Window => self.kind == Kind::Photo && !self.windows.list.is_empty(),
-            Target::Area | Target::Screen => true,
+            Target::Window => self.kind != Kind::Video && !self.windows.list.is_empty(),
+            Target::Area => self.kind != Kind::Share,
+            Target::Screen => true,
         }
     }
 
@@ -159,7 +163,18 @@ impl Session {
         Action::Redraw
     }
 
+    /// Choose something to share, and nothing else.
+    pub fn share(&mut self) {
+        self.kind = Kind::Share;
+        if self.target == Target::Area {
+            self.target = Target::Screen;
+        }
+    }
+
     pub fn set_kind(&mut self, kind: Kind) -> Action {
+        if self.kind == Kind::Share {
+            return Action::None;
+        }
         if self.kind == kind || (kind == Kind::Video && !self.video_available) {
             return Action::None;
         }
@@ -175,6 +190,9 @@ impl Session {
     }
 
     pub fn toggle_pointer(&mut self) -> Action {
+        if self.kind == Kind::Share {
+            return Action::None;
+        }
         self.pointer = !self.pointer;
         Action::Redraw
     }
@@ -213,7 +231,7 @@ impl Session {
             Key::Char(_) if is(t!("W##key")) => self.set_target(Target::Window),
             Key::Char('v') => self.set_kind(match self.kind {
                 Kind::Photo => Kind::Video,
-                Kind::Video => Kind::Photo,
+                Kind::Video | Kind::Share => Kind::Photo,
             }),
             Key::Char(_) if is(t!("P##key")) => self.toggle_pointer(),
             Key::Char(_) if is(t!("O##key")) => self.toggle_audio(),

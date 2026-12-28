@@ -39,6 +39,7 @@ impl NiwoeShell {
                 || (shared && self.shared_popup.is_audio()),
             session: menu && self.bar.session_menu,
             recording: self.capture.recording_seconds(),
+            sharing: self.compositor.model.casts().next().is_some(),
         }
     }
 
@@ -98,6 +99,7 @@ impl NiwoeShell {
                     self.open_store(qh, crate::store::Section::Updates);
                 }
             }
+            ClickAction::StopSharing => self.stop_sharing(),
             ClickAction::TakeScreenshot => {
                 // Opens the tool, or ends a running recording.
                 if let Err(error) = self.screenshot(niwoe_ctl::screenshot::Start::Area) {
@@ -331,6 +333,7 @@ impl NiwoeShell {
             ClickAction::CloseStatusNotifierMenu => {}
             ClickAction::Clock => {}
             ClickAction::TakeScreenshot => {}
+            ClickAction::StopSharing => {}
             ClickAction::OpenUpdates => {}
             ClickAction::CyclePowerProfile => {}
             ClickAction::ToggleSettings => {
@@ -477,7 +480,7 @@ fn opens_the_hub(action: &ClickAction) -> bool {
 pub(crate) fn keeps_the_hub(action: &ClickAction) -> bool {
     matches!(
         action,
-        ClickAction::ToggleNetworkPopup | ClickAction::TakeScreenshot
+        ClickAction::ToggleNetworkPopup | ClickAction::TakeScreenshot | ClickAction::StopSharing
     )
 }
 

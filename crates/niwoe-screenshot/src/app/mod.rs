@@ -179,6 +179,10 @@ pub struct App {
     /// not offer it.
     pub wanted: Target,
     pub video_available: bool,
+    /// Another program wants to see something; the user chooses what.
+    pub share: bool,
+    /// What the compositor calls its windows when they are shared.
+    pub shared_names: Vec<String>,
     pub niri: Niri,
     pub outcome: Option<Outcome>,
     pub clip: Option<Clip>,

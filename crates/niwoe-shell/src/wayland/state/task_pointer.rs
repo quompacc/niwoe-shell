@@ -256,6 +256,7 @@ impl NiwoeShell {
             ClickAction::ToggleLauncher => t!("Hub"),
             ClickAction::ToggleNetworkPopup => t!("Quick settings and notifications"),
             ClickAction::ToggleSessionMenu => t!("Session"),
+            ClickAction::StopSharing => t!("Stop sharing##screen"),
             ClickAction::TakeScreenshot => t!("Take a screenshot"),
             _ => return None,
         };

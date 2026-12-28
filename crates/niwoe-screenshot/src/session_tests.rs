@@ -131,3 +131,14 @@ fn a_click_that_draws_nothing_does_not_hold_the_tool() {
     s.area.release();
     assert!(s.follows_pointer());
 }
+
+#[test]
+fn to_share_there_are_only_screens_and_windows() {
+    let mut s = Session::new(Target::Window, 800, 600, Windows::default());
+    s.share();
+    assert_eq!(s.target, Target::Screen);
+    assert!(!s.offers(Target::Area) && !s.offers(Target::Window));
+    assert_eq!(s.set_kind(Kind::Photo), Action::None);
+    assert_eq!(s.toggle_pointer(), Action::None);
+    assert_eq!(s.key(Key::Enter), Action::Shoot);
+}

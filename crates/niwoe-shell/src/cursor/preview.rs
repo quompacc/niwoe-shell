@@ -1,22 +1,12 @@
 //! Static first-frame previews, matching the compositor's icon/size lookup.
 //! One bounded worker on entry/size change; unchanged files share an Arc.
-use std::{
-    collections::HashSet,
-    fs::File,
-    io::Read,
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::SystemTime,
-};
+pub(super) use niwoe_ui::cursor::theme_roots;
+use niwoe_ui::cursor::{find, metadata, Shape};
+use std::{path::PathBuf, sync::Arc, time::SystemTime};
 use tiny_skia::Pixmap;
 
 #[cfg(test)]
 mod tests;
-mod xcursor;
-
-const FILE_LIMIT: usize = 4 * 1024 * 1024;
-const METADATA_LIMIT: usize = 16 * 1024;
-const INHERITANCE_LIMIT: usize = 8;
 
 pub(crate) struct CursorRequest {
     pub themes: Vec<String>,
@@ -64,9 +54,7 @@ impl CursorPreviews {
         let entries = themes
             .iter()
             .map(|theme| {
-                let path = ["left_ptr", "default", "arrow"]
-                    .iter()
-                    .find_map(|icon| find_icon(roots, theme, icon, &mut HashSet::new()));
+                let path = find(roots, theme, &["left_ptr", "default", "arrow"]);
                 let identity = path.and_then(|path| {
                     let metadata = path.metadata().ok()?;
                     Some(FileIdentity {
@@ -87,8 +75,7 @@ impl CursorPreviews {
                     old.and_then(|entry| entry.image.clone())
                 } else {
                     identity.as_ref().and_then(|key| {
-                        let bytes = read_bounded(&key.path, FILE_LIMIT)?;
-                        xcursor::first_nearest_frame(&bytes, size).map(Arc::new)
+                        Shape::load(&key.path, size).map(|shape| Arc::new(shape.image))
                     })
                 };
                 CursorPreview {
@@ -104,41 +91,6 @@ impl CursorPreviews {
             entries,
         }
     }
-}
-
-pub(super) fn theme_roots() -> Vec<PathBuf> {
-    if let Some(path) = std::env::var_os("XCURSOR_PATH") {
-        return std::env::split_paths(&path).collect();
-    }
-    let home = std::env::var("HOME").unwrap_or_default();
-    vec![
-        PathBuf::from(home).join(".local/share/icons"),
-        PathBuf::from("/usr/share/icons"),
-        PathBuf::from("/usr/share/cursors/xorg-x11"),
-    ]
-}
-
-fn read_bounded(path: &Path, limit: usize) -> Option<Vec<u8>> {
-    let file = File::open(path).ok()?;
-    if !file.metadata().ok()?.is_file() {
-        return None;
-    }
-    let mut bytes = Vec::new();
-    file.take(limit as u64 + 1).read_to_end(&mut bytes).ok()?;
-    (bytes.len() <= limit).then_some(bytes)
-}
-
-fn metadata(roots: &[PathBuf], theme: &str) -> Vec<String> {
-    roots
-        .iter()
-        .filter_map(|root| {
-            String::from_utf8(read_bounded(
-                &root.join(theme).join("index.theme"),
-                METADATA_LIMIT,
-            )?)
-            .ok()
-        })
-        .collect()
 }
 
 fn theme_label(roots: &[PathBuf], theme: &str) -> String {
@@ -165,41 +117,4 @@ fn theme_label(roots: &[PathBuf], theme: &str) -> String {
         }
     }
     theme.replace('_', " ")
-}
-
-fn find_icon(
-    roots: &[PathBuf],
-    theme: &str,
-    icon: &str,
-    visited: &mut HashSet<String>,
-) -> Option<PathBuf> {
-    if visited.len() >= INHERITANCE_LIMIT || !visited.insert(theme.to_string()) {
-        return None;
-    }
-    for root in roots {
-        let path = root.join(theme).join("cursors").join(icon);
-        if path.is_file() {
-            return Some(path);
-        }
-    }
-    for text in metadata(roots, theme) {
-        let inherited = text
-            .lines()
-            .filter_map(|line| {
-                line.strip_prefix("Inherits")?
-                    .trim_start()
-                    .strip_prefix('=')?
-                    .split([',', ';', ' ', '\t'])
-                    .find(|name| !name.is_empty())
-            })
-            .next()
-            .unwrap_or("default");
-        if let Some(path) = find_icon(roots, inherited, icon, visited) {
-            return Some(path);
-        }
-    }
-    if theme != "default" {
-        return find_icon(roots, "default", icon, visited);
-    }
-    None
 }

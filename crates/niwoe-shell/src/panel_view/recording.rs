@@ -1,25 +1,39 @@
-// The running screen recording in the right island: a soft red pill with
-// a red dot, the time so far and a stop square. It sits where the camera
-// was and has its id, so a click ends the recording like Print does.
+// Somebody sees the screen: a soft red pill with a red dot, a word and a
+// stop square, in the right island. For the running recording the word is
+// the time so far, and the pill has the id of the camera, so a click ends
+// it like Print does. For a screen or window shown to others a click ends
+// the sharing.
 
 const REC: niwoe_tokens::Screenshot = niwoe_tokens::Screenshot::DEFAULT;
 
 struct RecordingMark {
-    /// "0:42", "12:05", "1:02:03".
-    time: Box<str>,
+    id: &'static str,
+    /// "0:42", "12:05", "1:02:03", or that something is shared.
+    text: Box<str>,
     width: i32,
 }
 
 impl RecordingMark {
-    fn new(seconds: u32) -> Self {
-        let time = recording_time(seconds).into_boxed_str();
+    fn recording(seconds: u32) -> Self {
+        Self::new("panel-screenshot", &recording_time(seconds))
+    }
+
+    fn sharing() -> Self {
+        Self::new("panel-sharing", niwoe_i18n::t!("Shared##screen"))
+    }
+
+    fn new(id: &'static str, text: &str) -> Self {
         let width = 2 * REC.record_pad
             + REC.record_dot
             + REC.record_gap
-            + measure_text(&time, FONT_SIZE).0
+            + measure_text(text, FONT_SIZE).0
             + REC.record_gap
             + REC.record_stop;
-        Self { time, width }
+        Self {
+            id,
+            text: text.into(),
+            width,
+        }
     }
 }
 
@@ -35,7 +49,7 @@ fn recording_time(seconds: u32) -> String {
 
 impl Widget for RecordingMark {
     fn id(&self) -> Option<&'static str> {
-        Some("panel-screenshot")
+        Some(self.id)
     }
 
     fn style(&self) -> WidgetStyle {
@@ -72,7 +86,7 @@ impl Widget for RecordingMark {
         x += REC.record_dot + REC.record_gap;
         paint_text(
             canvas,
-            &self.time,
+            &self.text,
             x,
             cy + theme.spacing.xs,
             FONT_SIZE,
@@ -104,7 +118,7 @@ mod recording_tests {
 
     #[test]
     fn the_mark_is_the_camera_while_recording() {
-        let mark = RecordingMark::new(5);
+        let mark = RecordingMark::recording(5);
         assert_eq!(mark.id(), Some("panel-screenshot"));
         assert!(mark.width > 2 * REC.record_pad + REC.record_dot + REC.record_stop);
     }
@@ -116,17 +130,24 @@ mod recording_bar_tests {
     use super::*;
 
     #[test]
-    fn a_recording_shows_in_the_bar_without_the_camera_module() {
-        let has = |open| {
+    fn a_recording_and_a_sharing_show_in_the_bar_without_a_module() {
+        let has = |id: &str, open| {
             let (_, zones, _) = render_buttons(open, WidgetState::Idle);
             zones
                 .iter()
-                .any(|z| z.id.as_deref() == Some("panel-screenshot"))
+                .any(|z| z.id.as_deref() == Some(id))
         };
-        assert!(!has(OpenButtons::default()));
-        assert!(has(OpenButtons {
+        let recording = OpenButtons {
             recording: Some(42),
             ..OpenButtons::default()
-        }));
+        };
+        let sharing = OpenButtons {
+            sharing: true,
+            ..OpenButtons::default()
+        };
+        assert!(!has("panel-screenshot", OpenButtons::default()));
+        assert!(has("panel-screenshot", recording));
+        assert!(!has("panel-sharing", recording));
+        assert!(has("panel-sharing", sharing));
     }
 }

@@ -91,6 +91,7 @@ Another package manager task is already running.	Es läuft bereits ein anderer V
 Another program has changed the file.	Eine andere Anwendung hat die Datei geändert.
 Another program is using the backup right now.	Ein anderes Programm benutzt die Sicherung gerade.
 Another program is using the package manager right now.	Ein anderes Programm benutzt gerade die Paketverwaltung.
+Another program wants to show it to others	Ein Programm möchte es anderen zeigen
 Another program …	Anderes Programm …
 Antarctica	Antarktis
 Anything installed or updated since then has to be installed again.	Was seitdem installiert oder aktualisiert wurde, muss danach neu installiert werden.
@@ -1009,6 +1010,8 @@ Settings › {area}	Einstellungen › {area}
 Several places	Mehrere Orte
 Shanghai	Shanghai
 Share##network	Freigabe
+Share##screen	Freigeben
+Shared##screen	Freigegeben
 Shell not reachable	Shell nicht erreichbar
 Shift	Umschalt
 Shift + arrow changes the size	Umschalt + Pfeil ändert die Größe
@@ -1074,6 +1077,7 @@ Step 1 of 2	Schritt 1 von 2
 Step 2 of 2	Schritt 2 von 2
 Stop	Stopp
 Stop playback	Wiedergabe stoppen
+Stop sharing##screen	Freigabe beenden
 Stop what is running	Laufenden Vorgang abbrechen
 Stopped. What was done by then is used next time.	Angehalten. Was schon fertig war, wird beim nächsten Mal genutzt.
 Stopping …	Hält an …

@@ -317,9 +317,12 @@ fn right_island(
         - tokens.island_padding_start
         - tokens.island_padding_start;
     let tray_capacity = (room.max(0) / (SNI_W + ISLAND_ITEM_GAP)) as usize;
-    // A running recording is always shown.
+    // Always shown: others see the screen, or a recording runs.
+    if open.sharing {
+        children.push(Box::new(RecordingMark::sharing()));
+    }
     if let Some(seconds) = open.recording {
-        children.push(Box::new(RecordingMark::new(seconds)));
+        children.push(Box::new(RecordingMark::recording(seconds)));
     }
     for module in modules {
         match module {

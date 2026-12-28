@@ -88,6 +88,9 @@ pub enum Outcome {
         region: Region,
         audio: bool,
     },
+    /// What another program may see, in the words of the desktop portal.
+    /// Only for that one, never for the shell.
+    Shared(String),
     Cancelled,
     /// Something went wrong; the text is for the notice.
     Failed(String),
@@ -123,6 +126,7 @@ impl Outcome {
                 region.h,
                 u8::from(*audio)
             ),
+            Outcome::Shared(name) => name.clone(),
             Outcome::Cancelled => "cancel".into(),
             Outcome::Failed(text) => format!("error {}", text.replace('\n', " ")),
         }

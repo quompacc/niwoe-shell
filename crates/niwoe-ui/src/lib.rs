@@ -5,6 +5,7 @@
 //! Render-loop contracts forbid heap allocation and clone-heavy hot-path logic.
 
 pub mod brand;
+pub mod cursor;
 pub mod effect;
 pub mod event;
 pub mod paint;

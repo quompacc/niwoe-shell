@@ -11,6 +11,9 @@ use wayland_client::protocol::{
 use wayland_client::{
     delegate_noop, event_created_child, Connection, Dispatch, QueueHandle, WEnum,
 };
+use wayland_protocols::ext::foreign_toplevel_list::v1::client::{
+    ext_foreign_toplevel_handle_v1, ext_foreign_toplevel_list_v1,
+};
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1,
 };
@@ -53,6 +56,14 @@ impl Dispatch<wl_registry::WlRegistry, ()> for App {
                 "zwlr_data_control_manager_v1" => {
                     state.data_control = Some(registry.bind(name, 1, qh, ()));
                 }
+                "ext_foreign_toplevel_list_v1" if state.share => {
+                    registry.bind::<ext_foreign_toplevel_list_v1::ExtForeignToplevelListV1, _, _>(
+                        name,
+                        1,
+                        qh,
+                        (),
+                    );
+                }
                 "wp_viewporter" => state.viewporter = Some(registry.bind(name, 1, qh, ())),
                 "wp_cursor_shape_manager_v1" => {
                     state.cursor_shapes = Some(registry.bind(name, 1, qh, ()));
@@ -73,6 +84,37 @@ impl Dispatch<wl_registry::WlRegistry, ()> for App {
                 }
             }
             _ => {}
+        }
+    }
+}
+
+impl Dispatch<ext_foreign_toplevel_list_v1::ExtForeignToplevelListV1, ()> for App {
+    fn event(
+        _: &mut Self,
+        _: &ext_foreign_toplevel_list_v1::ExtForeignToplevelListV1,
+        _: ext_foreign_toplevel_list_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
+
+    event_created_child!(App, ext_foreign_toplevel_list_v1::ExtForeignToplevelListV1, [
+        ext_foreign_toplevel_list_v1::EVT_TOPLEVEL_OPCODE => (ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1, ()),
+    ]);
+}
+
+impl Dispatch<ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1, ()> for App {
+    fn event(
+        state: &mut Self,
+        _: &ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1,
+        event: ext_foreign_toplevel_handle_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let ext_foreign_toplevel_handle_v1::Event::Identifier { identifier } = event {
+            state.shared_names.push(identifier);
         }
     }
 }

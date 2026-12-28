@@ -531,6 +531,7 @@ fn every_bar_button_shows_hover_press_and_open_alike() {
         clock: true,
         status: true,
         session: true,
+        sharing: false,
         recording: None,
     };
     let (open, ..) = render_buttons(all_open, WidgetState::Idle);

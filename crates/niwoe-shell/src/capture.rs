@@ -300,7 +300,7 @@ impl NiwoeShell {
             return;
         };
         match outcome {
-            Outcome::Cancelled => {}
+            Outcome::Cancelled | Outcome::Shared(_) => {}
             Outcome::Failed(error) => {
                 self.shell_notice(&qh, (t!("Screenshot failed"), &error));
             }

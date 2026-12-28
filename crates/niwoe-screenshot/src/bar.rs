@@ -69,6 +69,7 @@ impl Button {
             Button::Shutter => match kind {
                 Kind::Photo => (t!("Take photo"), "Enter"),
                 Kind::Video => (t!("Start recording"), "Enter"),
+                Kind::Share => (t!("Share##screen"), "Enter"),
             },
             Button::Cancel => ("", "Esc"),
         }
@@ -180,7 +181,8 @@ pub fn layout(session: &Session, width: i32, height: i32, measure: Measure) -> B
         .collect();
     group(&mut parts, &mut x, &targets, &mut button);
     divider(&mut parts, &mut x);
-    if session.video_available {
+    let share = kind == Kind::Share;
+    if session.video_available && !share {
         group(
             &mut parts,
             &mut x,
@@ -195,12 +197,16 @@ pub fn layout(session: &Session, width: i32, height: i32, measure: Measure) -> B
         });
         x += w + T.bar_gap;
     }
-    button(&mut parts, &mut x, Button::Pointer);
+    if !share {
+        button(&mut parts, &mut x, Button::Pointer);
+    }
     if kind == Kind::Video {
         x += T.bar_gap;
         button(&mut parts, &mut x, Button::Sound);
     }
-    divider(&mut parts, &mut x);
+    if !share {
+        divider(&mut parts, &mut x);
+    }
     button(&mut parts, &mut x, Button::Shutter);
     x += T.bar_gap;
     button(&mut parts, &mut x, Button::Cancel);
@@ -241,7 +247,7 @@ impl Bar {
 /// `lead` is set).
 pub fn hints(session: &Session) -> (&'static [&'static str], bool) {
     match (session.target, session.kind) {
-        (Target::Area, Kind::Photo) => (
+        (Target::Area, Kind::Photo | Kind::Share) => (
             &[
                 mark!("Drag: new area"),
                 mark!("Drag inside: move"),
@@ -258,6 +264,21 @@ pub fn hints(session: &Session) -> (&'static [&'static str], bool) {
                 mark!("Saved as MP4 in ~/Videos/Bildschirmvideos"),
             ],
             false,
+        ),
+        (Target::Window, Kind::Share) => (
+            &[
+                mark!("Another program wants to show it to others"),
+                mark!("Click or Enter: this window"),
+                mark!("Tab: next window"),
+            ],
+            true,
+        ),
+        (Target::Screen, Kind::Share) => (
+            &[
+                mark!("Another program wants to show it to others"),
+                mark!("Click or Enter: this screen"),
+            ],
+            true,
         ),
         (Target::Window, _) => (
             &[

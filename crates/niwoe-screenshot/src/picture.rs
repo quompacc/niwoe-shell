@@ -312,6 +312,7 @@ fn button(c: &mut Canvas, scene: &Scene, bar: &Bar, b: Button, r: Rect) {
             let (bg, fg, glyph) = match kind {
                 Kind::Photo => (ink.accent, ink.on_accent, Glyph::Photo),
                 Kind::Video => (ink.error, ink.on_error, Glyph::Dot),
+                Kind::Share => (ink.accent, ink.on_accent, Glyph::Screen),
             };
             c.fill(r, radius, bg);
             let mut x = (r.x + T.shutter_pad_left) as f32;

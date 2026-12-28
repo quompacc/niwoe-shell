@@ -24,8 +24,8 @@ pub use niri_ipc::{
     WorkspaceReferenceArg,
 };
 pub use niri_ipc::{
-    ConfiguredMode, ConfiguredPosition, LogicalOutput, Mode, ModeToSet, Output, OutputAction,
-    OutputConfigChanged, PositionToSet, ScaleToSet, Transform,
+    Cast, CastKind, ConfiguredMode, ConfiguredPosition, LogicalOutput, Mode, ModeToSet, Output,
+    OutputAction, OutputConfigChanged, PositionToSet, ScaleToSet, Transform,
 };
 
 /// How long one request may wait for niri to take or answer it. niri
@@ -117,6 +117,14 @@ impl Model {
         let mut list: Vec<_> = self.state.workspaces.workspaces.values().collect();
         list.sort_by(|a, b| (&a.output, a.idx).cmp(&(&b.output, b.idx)));
         list
+    }
+
+    /// What is shown to others by way of the desktop portal. Tools that
+    /// copy the screen themselves (a recording) are not among them; niri
+    /// could not stop those.
+    pub fn casts(&self) -> impl Iterator<Item = &Cast> {
+        let all = self.state.casts.casts.values();
+        all.filter(|cast| cast.kind == CastKind::PipeWire)
     }
 
     pub fn focused_workspace(&self) -> Option<&Workspace> {
