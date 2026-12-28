@@ -71,7 +71,7 @@ impl Card {
 
     pub fn arrange(&mut self, width: f32, height: f32) {
         let pad = M.card_pad as f32;
-        let w = (M.card as f32).min(width - 2.0 * M.bar_margin as f32);
+        let w = (M.card as f32).min(width - 2.0 * M.margin as f32);
         let room = w - 2.0 * pad;
         self.lines = lines(self.text, room);
         let line = line_height(M.label);

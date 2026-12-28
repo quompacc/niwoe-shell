@@ -5,7 +5,7 @@ use niwoe_folder::browser::Sort;
 use niwoe_folder::places::{Kind, Place};
 use niwoe_i18n::t;
 use niwoe_scene::kit::Rect;
-use niwoe_tokens::Files;
+use niwoe_tokens::{Files, WindowBar};
 
 use super::card::Button;
 use super::context::Do;
@@ -125,7 +125,7 @@ impl Layout {
         let button = f(M.button);
         let top = (f(M.head) - button) / 2.0;
         let mut buttons = [Rect::default(); 5];
-        let end = w - f(M.tile_gap) * 1.5;
+        let end = w - f(WindowBar::DEFAULT.end);
         for (i, r) in buttons.iter_mut().enumerate() {
             *r = Rect::new(end - button * (5 - i) as f32, top, button, button);
         }

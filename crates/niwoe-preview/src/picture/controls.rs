@@ -6,12 +6,12 @@ use niwoe_i18n::t;
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text_centered};
 use niwoe_scene::kit::{round_fill, state_fill, Rect};
 use niwoe_scene::Style;
-use niwoe_tokens::{Elevation, Preview, Viewer};
+use niwoe_tokens::{Preview, Viewer};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
 use crate::faces::{Face, Faces};
-use crate::render::{raised, shortened};
+use crate::render::{bar_ground, shortened};
 
 const M: Preview = Preview::DEFAULT;
 const V: Viewer = Viewer::DEFAULT;
@@ -71,24 +71,20 @@ impl Layout {
     }
 
     fn at(said: &Said, level: u8) -> Layout {
-        let margin = M.bar_margin as f32;
-        let wide = said.window.0 as f32 - 2.0 * margin;
-        let area = Rect::new(margin, margin, wide, M.bar as f32);
+        let area = Rect::new(0.0, 0.0, said.window.0 as f32, M.bar as f32);
         let side = M.button as f32;
         let mut x = area.right() - M.bar_end as f32;
         // From the right end to the left.
         let mut put = |w: f32| {
             x -= w;
-            let r = Rect::new(x, area.middle() - side / 2.0, w, side);
-            x -= M.button_gap as f32;
-            r
+            Rect::new(x, area.middle() - side / 2.0, w, side)
         };
         let half = M.divider_room as f32 / 2.0;
         let words = |s: &str| (niwoe_ui::measure_text(s, M.label).0 + M.field_pad) as f32;
         let mut buttons = vec![(Item::Close, put(side))];
         let mut dividers = Vec::new();
         if said.percent.is_some() {
-            dividers.push((put(2.0 * half - 2.0 * M.button_gap as f32).x + half).round());
+            dividers.push((put(2.0 * half).x + half).round());
             buttons.push((Item::Fullscreen, put(side)));
             if level < 4 {
                 buttons.push((Item::Turn, put(side)));
@@ -105,7 +101,7 @@ impl Layout {
         }
         let mut count = None;
         if let Some((_, all)) = said.place {
-            dividers.push((put(2.0 * half - 2.0 * M.button_gap as f32).x + half).round());
+            dividers.push((put(2.0 * half).x + half).round());
             buttons.push((Item::Next, put(side)));
             if level < 2 {
                 // As wide for every picture of the folder.
@@ -137,12 +133,9 @@ impl Layout {
         self.area.contains(x, y)
     }
 
-    /// The part of the window the bar and its shadow are drawn in: x, y,
-    /// width, height.
+    /// The part of the window the bar is drawn in: x, y, width, height.
     pub fn surface(&self, window: (i32, i32)) -> (i32, i32, i32, i32) {
-        let shadow = Elevation::ISLAND.blur.ceil() as i32 + Elevation::ISLAND.offset_y;
-        let h = M.bar_margin + M.bar + shadow;
-        (0, 0, window.0, h.min(window.1))
+        (0, 0, window.0, M.bar.min(window.1))
     }
 }
 
@@ -162,7 +155,7 @@ fn sign(item: Item) -> Option<Symbol> {
 /// The bar, drawn where it lies in the window.
 pub fn bar(out: &mut PixmapMut, layout: &Layout, said: &Said, style: &Style, faces: &mut Faces) {
     let p = style.palette;
-    raised(out, layout.area, M.bar_radius as f32, style);
+    bar_ground(out, layout.area, p);
     let name = layout.name;
     if let Some(s) = shortened(faces, &said.name, name.w) {
         let (ascent, descent) = faces.line(Face::Body, M.label);

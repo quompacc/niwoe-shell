@@ -386,8 +386,8 @@ impl App {
     }
 
     pub fn track(&self) -> Rect {
-        let margin = M.bar_margin as f32;
-        let top = 2.0 * margin + M.bar as f32;
+        let margin = M.margin as f32;
+        let top = M.bar as f32 + margin;
         let w = M.thumb as f32;
         let x = self.width - w - 4.0;
         Rect::new(x, top, w, self.height - top - margin)

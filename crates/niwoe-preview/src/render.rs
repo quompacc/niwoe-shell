@@ -258,6 +258,13 @@ fn thumb(out: &mut PixmapMut, app: &App, p: Palette) {
     }
 }
 
+/// The bar of the window. The line sets it off from what scrolls below it.
+pub fn bar_ground(out: &mut PixmapMut, r: Rect, p: Palette) {
+    round_fill(out, r, 0.0, p.surface);
+    let line = Rect::new(r.x, r.bottom() - 1.0, r.w, 1.0);
+    round_fill(out, line, 0.0, p.border);
+}
+
 pub fn raised(out: &mut PixmapMut, r: Rect, radius: f32, style: &Style) {
     let p = style.palette;
     shadow(out, r, radius, Elevation::ISLAND, style.light);
@@ -290,7 +297,7 @@ pub fn sign(item: Item) -> Option<Symbol> {
 fn head(out: &mut PixmapMut, app: &mut App, style: &Style) {
     let p = style.palette;
     let bar = bar::layout(app);
-    raised(out, bar.area, M.bar_radius as f32, style);
+    bar_ground(out, bar.area, p);
     name(out, app, &bar, p);
     for x in &bar.dividers {
         let h = M.divider as f32;
@@ -463,7 +470,7 @@ fn below(out: &mut PixmapMut, app: &App, style: &Style) {
         return;
     };
     let pad = M.bar_start as f32;
-    let margin = M.bar_margin as f32;
+    let margin = M.margin as f32;
     let most = app.width - 2.0 * (margin + pad);
     // An address may hide signs that turn it around.
     let clean =
@@ -483,7 +490,7 @@ fn card(out: &mut PixmapMut, app: &mut App, style: &Style) {
     let Some(card) = &mut app.card else { return };
     card.arrange(width, height);
     let r = card.rect;
-    raised(out, r, M.bar_radius as f32, style);
+    raised(out, r, M.radius as f32, style);
     let pad = M.card_pad as f32;
     let line = line_height(M.label);
     let title = niwoe_ui::truncate_to_fit(&card.title, (r.w - 2.0 * pad) as i32, M.label);

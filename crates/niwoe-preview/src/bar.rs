@@ -90,7 +90,6 @@ impl Placer {
         let h = M.button as f32;
         let r = Rect::new(self.x, self.y - h / 2.0, w, h);
         self.bar.items.push((item, r));
-        self.x -= M.button_gap as f32;
     }
 
     fn sign(&mut self, item: Item) {
@@ -98,7 +97,7 @@ impl Placer {
     }
 
     fn divider(&mut self) {
-        self.x -= M.divider_room as f32 / 2.0 - M.button_gap as f32;
+        self.x -= M.divider_room as f32 / 2.0;
         self.bar.dividers.push(self.x.round());
         self.x -= M.divider_room as f32 / 2.0;
     }
@@ -120,8 +119,7 @@ pub fn layout(app: &App) -> Bar {
 }
 
 fn placed(app: &App, level: u8) -> Bar {
-    let margin = M.bar_margin as f32;
-    let area = Rect::new(margin, margin, app.width - 2.0 * margin, M.bar as f32);
+    let area = Rect::new(0.0, 0.0, app.width, M.bar as f32);
     let mut p = Placer {
         x: area.right() - M.bar_end as f32,
         y: area.middle(),
@@ -262,13 +260,13 @@ pub fn offer(app: &App) -> Option<Offer> {
     let (w, high) = (copy + find + 2.0 * pad, h + 2.0 * pad);
     let marks = sheets.marks(to.line, from, to);
     let (first, last) = (marks.first()?, marks.last()?);
-    let margin = M.bar_margin as f32;
+    let margin = M.margin as f32;
     let gap = M.item_gap as f32;
     let mut y = last.bottom() + gap;
     if y + high > app.height - margin {
         y = first.y - gap - high;
     }
-    let top = 2.0 * margin + M.bar as f32;
+    let top = M.bar as f32 + margin;
     let y = y.clamp(top, (app.height - margin - high).max(top)).round();
     let x = last.x + (last.w - w) / 2.0;
     let x = x

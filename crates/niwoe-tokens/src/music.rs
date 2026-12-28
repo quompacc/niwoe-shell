@@ -2,7 +2,7 @@
 //! Musiksammlung", 24.12.2026). Sizes in logical pixels; colours come from
 //! the palette and from [`crate::FileDialog`]'s fills on glass.
 
-use crate::{Radius, Spacing, Typography};
+use crate::{Radius, Spacing, Typography, WindowBar};
 
 const S: Spacing = Spacing::DEFAULT;
 
@@ -123,9 +123,9 @@ impl Music {
         queued_radius: 6,
         bar: 76,
         bar_cover: 48,
-        button: 32,
+        button: WindowBar::DEFAULT.button,
         button_main: 36,
-        button_icon: 16,
+        button_icon: WindowBar::DEFAULT.icon,
         time: 44,
         volume: 110,
         track: 6,

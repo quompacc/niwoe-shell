@@ -3,7 +3,7 @@
 //! logical pixels.
 // guard:allow-file: canonical viewer tokens; the grounds behind a picture are defined here.
 
-use crate::{Color, Radius, Spacing, Typography};
+use crate::{Color, Radius, Spacing, Typography, WindowBar};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Viewer {
@@ -60,8 +60,8 @@ impl Viewer {
         margin: Spacing::DEFAULT.md,
         bar_height: 40,
         bar_pad: Spacing::DEFAULT.xs,
-        button: 32,
-        icon: 16,
+        button: WindowBar::DEFAULT.button,
+        icon: WindowBar::DEFAULT.icon,
         radius: Radius::DEFAULT.lg,
         button_radius: Radius::DEFAULT.md,
         label_size: 12.0,

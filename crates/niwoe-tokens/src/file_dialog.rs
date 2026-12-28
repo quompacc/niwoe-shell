@@ -5,9 +5,12 @@
 //! colours come from the palette, radii from [`crate::Radius`].
 // guard:allow-file: canonical file dialog tokens; the sidebar's tint is defined here.
 
-use crate::{glass_alpha, Backdrop, Color, Controls, Hub, Palette, Radius, Spacing, Typography};
+use crate::{
+    glass_alpha, Backdrop, Color, Controls, Hub, Palette, Radius, Spacing, Typography, WindowBar,
+};
 
 const S: Spacing = Spacing::DEFAULT;
+const B: WindowBar = WindowBar::DEFAULT;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FileDialog {
@@ -154,11 +157,11 @@ impl FileDialog {
         min_height: 420,
         corner_radius: Radius::DEFAULT.lg,
         pad: S.lg,
-        title_bar_height: 32 + 2 * S.sm,
+        title_bar_height: B.height,
         title_size: Typography::DEFAULT.title_size as f32,
-        close_size: 32,
-        close_margin: S.sm,
-        close_icon_size: 16,
+        close_size: B.button,
+        close_margin: B.end,
+        close_icon_size: B.icon,
         body_size: Typography::DEFAULT.body_size as f32,
         button_height: 32,
         button_pad: S.lg - S.xs,
@@ -368,6 +371,8 @@ mod tests {
     #[test]
     fn the_title_bar_holds_the_close_button() {
         let d = FileDialog::DEFAULT;
-        assert_eq!(d.title_bar_height, d.close_size + 2 * d.close_margin);
+        // Where it lies in every other window, inside the bar
+        assert_eq!(d.close_margin, WindowBar::DEFAULT.end);
+        assert!(d.close_size < d.title_bar_height);
     }
 }

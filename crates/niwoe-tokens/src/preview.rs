@@ -3,9 +3,10 @@
 //! pointer is there. Sizes in logical pixels; colours come from the
 //! palette and from [`crate::FileDialog`]'s fills.
 
-use crate::{Color, Hub, Palette, Radius, Spacing, Typography};
+use crate::{Color, Hub, Palette, Radius, Spacing, Typography, WindowBar};
 
 const S: Spacing = Spacing::DEFAULT;
+const B: WindowBar = WindowBar::DEFAULT;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Preview {
@@ -13,15 +14,16 @@ pub struct Preview {
     pub height: i32,
     pub min_width: i32,
     pub min_height: i32,
-    /// The bar: distance from the edges, height, corners, room before the
-    /// name and after the last button.
-    pub bar_margin: i32,
+    /// What floats over the content: its distance from the edges, its
+    /// corners.
+    pub margin: i32,
+    pub radius: i32,
+    /// The bar at the upper edge: height, room before the name and after
+    /// the last button.
     pub bar: i32,
-    pub bar_radius: i32,
     pub bar_start: i32,
     pub bar_end: i32,
     pub button: i32,
-    pub button_gap: i32,
     pub button_radius: i32,
     pub icon: u32,
     pub small_icon: u32,
@@ -131,15 +133,14 @@ impl Preview {
         height: 660,
         min_width: 400,
         min_height: 280,
-        bar_margin: 10,
-        bar: 44,
-        bar_radius: Radius::DEFAULT.lg,
-        bar_start: 14,
-        bar_end: 5,
-        button: 34,
-        button_gap: 2,
-        button_radius: Radius::DEFAULT.md,
-        icon: 18,
+        margin: 10,
+        radius: Radius::DEFAULT.lg,
+        bar: B.height,
+        bar_start: B.start,
+        bar_end: B.end,
+        button: B.button,
+        button_radius: B.radius,
+        icon: B.icon,
         small_icon: 15,
         divider: 18,
         divider_room: 13,
@@ -191,7 +192,7 @@ impl Preview {
         solid_step: 0.2618,
         solid_shift: 40.0,
         solid_zoom: 40.0,
-        grid_top: 64,
+        grid_top: B.height,
         grid_head: 26,
         grid_row: 26,
         grid_numbers: 52,

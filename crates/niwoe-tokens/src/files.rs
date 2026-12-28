@@ -2,9 +2,10 @@
 //! Entwurf", 25.12.2026). Sizes in logical pixels; colours come from the
 //! palette and from [`crate::FileDialog`]'s fills on glass.
 
-use crate::{Radius, Spacing, Typography};
+use crate::{Radius, Spacing, Typography, WindowBar};
 
 const S: Spacing = Spacing::DEFAULT;
+const B: WindowBar = WindowBar::DEFAULT;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Files {
@@ -120,9 +121,9 @@ impl Files {
         place_gap: 0,
         group_gap: S.md + 2,
         group_below: 6,
-        head: 52,
-        button: 32,
-        button_icon: 18,
+        head: B.height,
+        button: B.button,
+        button_icon: B.icon,
         search: 240,
         pad: 20,
         icon: 16,

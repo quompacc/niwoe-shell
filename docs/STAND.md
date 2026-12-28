@@ -3,6 +3,17 @@
 Stand: 28.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Gleiche Fensterleiste überall (28.12.2026, noch nicht veröffentlicht)
+
+Die Oberkante jedes Fensters kommt aus `niwoe-tokens::WindowBar`: Höhe 52, Knöpfe 32 ohne Abstand, Symbole 18. Daraus
+lesen Dateimanager, Dateidialog, Vorschau, Bildbetrachter, Musik, Videoplayer und der eigene Kompositor. Die schwebende
+Leiste der Vorschau ist damit weg, sie liegt bündig oben. Wer ein neues Fenster baut, nimmt diese Maße.
+
+- Gebaut und getestet: 1855 Tests. Im eigenen Kompositor ohne Bildschirm bei Maßstab 1,5 nachgemessen: das Kreuz liegt
+  in Dateimanager, Vorschau, Tabelle, Bildbetrachter und Knopfleiste gleich. Nicht gesehen: Dateidialog, Videoplayer;
+  nicht in der VM, nicht auf echter Hardware.
+- Offen: Musik hat gar keine Fensterknöpfe; Minimieren und Maximieren fehlen in allen eigenen Programmen.
+
 ## Leiste als Starter (28.12.2026, 0.27.2)
 
 Vom Nutzer bestellt: keine Bindung an Arbeitsflächen mehr, „ein normaler Starter“ wie
