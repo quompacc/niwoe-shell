@@ -1,9 +1,9 @@
-//! The terminal (kitty) as glass, the same material as the shell's cards.
+//! The terminal (kitty) as glass, the same material as every program window.
 //!
-//! The active terminal window is painted like the Hub: the cards' glass
-//! tint at the cards' cover ([`crate::glass_alpha`] over the measured
-//! wallpaper), with niri's blur behind it (window rule, default xray, the
-//! same global blur as for the shell's layers). The text stays opaque.
+//! The active terminal window is painted like the file manager
+//! ([`crate::WindowBar::ground`]), with niri's blur behind it (window rule,
+//! default xray, the same global blur as for the shell's layers). The text
+//! stays opaque.
 //!
 //! niri 26.04 sets the blur strength only globally, so an inactive terminal
 //! looks more like glass by letting more of the blurred wallpaper through:
@@ -71,7 +71,7 @@ impl TerminalGlass {
 #[cfg(test)]
 mod tests {
     use super::TerminalGlass;
-    use crate::{glass_alpha, Backdrop, Palette};
+    use crate::{Backdrop, Palette, WindowBar};
 
     #[test]
     fn the_inactive_window_is_thinner_glass() {
@@ -85,32 +85,18 @@ mod tests {
     }
 
     #[test]
-    fn text_reads_on_a_floating_terminal_over_any_window() {
+    fn text_reads_active_and_stays_legible_inactive() {
         // Floating, the glass blurs other windows, which may be black or
-        // white; it keeps the cards' cover, at least the design minimum.
-        for p in [Palette::DARK, Palette::LIGHT] {
-            let floor = if p.is_light() {
-                crate::glass::LIGHT_MIN_ALPHA
-            } else {
-                crate::glass::DARK_MIN_ALPHA
-            };
-            let cover = f32::from(floor) / 255.0;
-            let (active, _) =
-                TerminalGlass::of(&p).contrast(p.text, p.surface_alt, cover, Backdrop::Unblurred);
-            assert!(active >= 4.5, "{active}");
-        }
-    }
-
-    #[test]
-    fn text_on_the_cards_glass_reads_active_and_stays_legible_inactive() {
+        // white; tiled, the wallpaper.
         let levels: Vec<u8> = (0..=255).step_by(15).collect();
         for p in [Palette::DARK, Palette::LIGHT] {
             let glass = TerminalGlass::of(&p);
+            let ground = WindowBar::ground(p.on_glass(), true);
+            let cover = f32::from(ground.a) / 255.0;
             for &darkest in &levels {
                 for &brightest in levels.iter().filter(|&&b| b >= darkest) {
                     let backdrop = Backdrop::Blurred { darkest, brightest };
-                    let cover = f32::from(glass_alpha(p, backdrop)) / 255.0;
-                    let (active, inactive) = glass.contrast(p.text, p.surface_alt, cover, backdrop);
+                    let (active, inactive) = glass.contrast(p.text, p.surface, cover, backdrop);
                     assert!(active >= 4.5, "{darkest}..{brightest}: {active}");
                     assert!(inactive >= 3.0, "{darkest}..{brightest}: {inactive}");
                 }

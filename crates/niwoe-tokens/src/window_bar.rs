@@ -3,7 +3,7 @@
 //! compositor, so that a button looks the same and lies at the same spot
 //! wherever one is. Sizes in logical pixels.
 
-use crate::{Radius, Spacing};
+use crate::{Color, FileDialog, Palette, Radius, Spacing};
 
 const S: Spacing = Spacing::DEFAULT;
 
@@ -28,4 +28,14 @@ impl WindowBar {
         start: S.md + S.sm,
         end: S.md,
     };
+
+    /// The ground of a window, of its bar, and of a bar laid over another
+    /// program: one glass, so that no bar stands out. `on_glass` as in
+    /// [`FileDialog::cover`].
+    pub fn ground(on_glass: Palette, blurred: bool) -> Color {
+        Color {
+            a: FileDialog::cover(on_glass, blurred),
+            ..on_glass.surface
+        }
+    }
 }

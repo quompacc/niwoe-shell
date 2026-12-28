@@ -83,7 +83,7 @@ window-rule {
 }
 
 // The terminal is glass (DESIGN.md, "Terminal"): kitty paints its
-// background in the tint and cover of the shell's cards (niwoe-theme.conf),
+// background like NIWOE's own windows (niwoe-theme.conf),
 // niri blurs the wallpaper behind it (default xray, the same global blur
 // as for the shell's layers). The focus ring must not fill the
 // window's background, it would tint the glass. How thin an inactive

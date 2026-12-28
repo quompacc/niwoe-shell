@@ -213,16 +213,16 @@ Einstellungen → Barrierefreiheit. Alles gilt sofort und bleibt erhalten
 ## Terminal
 
 Entscheidungen des Nutzers vom 20.12.2026: Das Terminal ist Glas, das
-aktive Fenster aus demselben Material wie Hub und Karten, das inaktive
+aktive Fenster aus demselben Material wie die anderen Fenster, das inaktive
 deutlich durchscheinender, aber nicht zu sehr. Schrift ist eine, die das
 System schon hat. kitty ist das einzige Terminal von NIWOE, foot ist
 entfernt (Nutzer, 20.12.2026); `$TERMINAL` bleibt die Wahl des Benutzers,
 die Glas-Regel gilt aber nur für kitty.
 
-- Aktives Fenster: kitty malt seinen Hintergrund in der Glas-Tönung der
-  Karten (`glass_tint_color`, sonst `surface_alt`) mit derselben Deckung wie
-  die Karten (`glass_alpha` über dem gemessenen Hintergrundbild, siehe
-  „Material“). niri zeichnet dahinter weich: Fensterregel
+- Aktives Fenster: kitty malt seinen Hintergrund wie jedes Programmfenster
+  von NIWOE (`WindowBar::ground`, Nutzer, 28.12.2026; vorher das hellere Glas
+  der Karten). So sticht die Knopfleiste, die der Kompositor darüberlegt,
+  nicht heraus. niri zeichnet dahinter weich: Fensterregel
   `background-effect { blur true }` für `app-id="^kitty$"`, dieselbe globale
   Unschärfe wie für die Ebenen der Shell (kein eigener `blur {}`-Block).
   Ändern sich Bild oder Modus, schreibt die Shell `niwoe-theme.conf` neu.
@@ -234,8 +234,7 @@ die Glas-Regel gilt aber nur für kitty.
   (`niwoe_tokens::TerminalGlass`). Gewünscht waren etwa 0,6 bzw. 0,5–0,6;
   darunter fällt normaler Text über dem Standardbild unter 4,5:1.
 - Kontrast: Jede Textfarbe hält im aktiven Fenster 4,5:1 und im inaktiven
-  3:1 über jedem Grau des Hintergrundbilds (jeweils mit der Deckung, die
-  `glass_alpha` für dieses Bild wählt); normaler Text inaktiv 4,5:1 über
+  3:1 über jedem Grau des Hintergrundbilds; normaler Text inaktiv 4,5:1 über
   dem Standardbild des Modus. Die Graustufen (Schwarz, Weiß, helles
   Schwarz) halten 3:1. Wo nötig rückt eine Farbe zur Textfarbe; im hellen
   Modus werden die Farben dadurch dunkler.
@@ -245,8 +244,7 @@ die Glas-Regel gilt aber nur für kitty.
   weich, was wirklich darunter liegt (in niri 26.04 experimentell, während
   der Öffnen-/Schließen-Animation ohne Unschärfe). Schwebend entfällt die
   Absenkung für inaktive Fenster; normaler Text hält dann über schwarzem
-  wie weißem Fensterinhalt mindestens 4,65:1 (hell, Mindestdeckung) bzw.
-  5,84:1 (dunkel). Die bunten Farben sind nur für das Hintergrundbild
+  wie weißem Fensterinhalt mindestens 4,5:1. Die bunten Farben sind nur für das Hintergrundbild
   geprüft.
 - Der Fokusrahmen füllt den Fensterhintergrund nicht
   (`draw-border-with-background false`), sonst färbt er das Glas.

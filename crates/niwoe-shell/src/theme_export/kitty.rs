@@ -7,17 +7,18 @@
 //!
 //! Every colour comes from the theme: text, background, accent, the status
 //! colours for red, yellow and green, cyan and magenta turned from the
-//! accent's hue. The background is the cards' glass (`TerminalGlass`): the
-//! glass tint at the cards' cover, which follows the measured wallpaper, so
-//! the file is rewritten when the wallpaper or the mode changes. Each text
-//! colour keeps `Toolkit::term_text_contrast` on that glass over the
+//! accent's hue. The background is the glass of every program window
+//! (`WindowBar::ground`), so the window's buttons, which the compositor lays
+//! over it, do not stand out. The text colours follow the measured
+//! wallpaper, so the file is rewritten when it or the mode changes. Each
+//! keeps `Toolkit::term_text_contrast` on that glass over the
 //! wallpaper (inactive, thinner, `term_dim_contrast`); the greys (black,
 //! white, bright black) keep `term_dim_contrast`.
 
 use std::path::{Path, PathBuf};
 
 use niwoe_config::{Color, ThemeConfig};
-use niwoe_tokens::{Backdrop, TerminalGlass, Toolkit};
+use niwoe_tokens::{Backdrop, Palette, TerminalGlass, Toolkit, WindowBar};
 
 use super::palette::Shades;
 
@@ -37,11 +38,17 @@ struct Glass {
 
 impl Glass {
     fn of(theme: &ThemeConfig, backdrop: Backdrop) -> Glass {
+        let palette = Palette::from(&theme.colors);
+        let blurred = matches!(backdrop, Backdrop::Blurred { .. });
+        let ground = WindowBar::ground(palette.on_glass(), blurred);
         Glass {
-            tint: theme.glass_tint_color(),
-            cover: theme.decorations.glass_alpha.clamp(0.0, 1.0),
+            tint: Color {
+                a: u8::MAX,
+                ..ground
+            },
+            cover: f32::from(ground.a) / 255.0,
             backdrop,
-            thin: TerminalGlass::of(&(&theme.colors).into()),
+            thin: TerminalGlass::of(&palette),
         }
     }
 
@@ -135,7 +142,7 @@ pub(super) fn theme_conf(theme: &ThemeConfig, backdrop: Backdrop) -> String {
          # changes here are overwritten. Your own colours belong in kitty.conf\n\
          # after its globinclude line.\n\n"
     );
-    s.push_str(&format!("{:<24}{:.2}\n", "background_opacity", glass.cover));
+    s.push_str(&format!("{:<24}{:.3}\n", "background_opacity", glass.cover));
     // At 100 % the size stays the one in kitty.conf.
     let percent = theme.fonts.text_percent;
     if percent != niwoe_config::Access::default().text_percent {
@@ -308,7 +315,7 @@ mod tests {
     };
 
     /// The mode's theme with the cards' cover over `backdrop`, as the
-    /// shell sets it.
+    /// shell sets it (the terminal has its own).
     fn mode_over(name: &str, backdrop: Backdrop) -> ThemeConfig {
         let mut manager = niwoe_config::ThemeManager::new();
         manager.set_theme(name).unwrap();
@@ -324,7 +331,7 @@ mod tests {
     }
 
     #[test]
-    fn every_colour_reads_on_the_cards_glass_over_any_wallpaper() {
+    fn every_colour_reads_on_the_glass_over_any_wallpaper() {
         let t = Toolkit::DEFAULT;
         let levels: Vec<u8> = (0..=255).step_by(15).collect();
         let mut backdrops = vec![LIGHT_PICTURE, DARK_PICTURE, Backdrop::Unblurred];
@@ -396,10 +403,18 @@ mod tests {
         let light = theme_conf(&mode_over("light", LIGHT_PICTURE), LIGHT_PICTURE);
         assert!(super::super::is_niwoe_generated(&dark));
         assert_ne!(dark, light);
-        // The cards' tint and cover (the Hub's glass).
-        assert!(dark.contains("background              #182032"), "{dark}");
-        assert!(dark.contains("background_opacity      0.80"), "{dark}");
-        assert!(light.contains("background_opacity      0.63"), "{light}");
+        // The file manager's tint and cover, whatever the wallpaper.
+        for (conf, palette) in [(&dark, Palette::DARK), (&light, Palette::LIGHT)] {
+            let ground = WindowBar::ground(palette.on_glass(), true);
+            let tint = Color {
+                a: u8::MAX,
+                ..ground
+            }
+            .to_hex();
+            let cover = f32::from(ground.a) / 255.0;
+            assert!(conf.contains(&format!("{:<24}{tint}\n", "background")));
+            assert!(conf.contains(&format!("{:<24}{cover:.3}\n", "background_opacity")));
+        }
         assert!(dark.contains("color15 "));
         assert_eq!(dark.lines().filter(|l| l.starts_with("color")).count(), 16);
     }
