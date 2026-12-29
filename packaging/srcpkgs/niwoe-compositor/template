@@ -5,7 +5,7 @@
 # crates of this one. packaging/build.sh builds the package only when
 # NIWOE_COMPOSITOR names that repository, so nothing is published by accident.
 pkgname=niwoe-compositor
-version=0.29.0
+version=0.30.0
 revision=1
 build_style=cargo
 # Where build.sh puts its source; build-in-void.sh builds there.

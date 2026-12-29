@@ -5,7 +5,7 @@
 # source and version as niwoe-shell; built by packaging/build.sh like the
 # other templates.
 pkgname=niwoe-passwords
-version=0.29.0
+version=0.30.0
 revision=1
 build_style=cargo
 make_build_args="-p niwoe-passwords"
