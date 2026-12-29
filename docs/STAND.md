@@ -10,22 +10,22 @@ inzwischen geschrieben hat ([passwoerter.md](passwoerter.md)). Das Fenster
 `niwoe-passwords` zeigt und ändert sie: Baum, Suche, Einmalcode, Kopieren, Bearbeiten, Papierkorb, Generator. In der VM
 unter niri geprüft, auch mit KeePassXC als zweitem Gerät; auf dem Rechner des Nutzers und unter dem eigenen Kompositor
 nicht. Es legt auch neue Datenbanken an („Empfohlen“ oder „Manuell“) und erneuert alte. Paket `niwoe-passwords` im Metapaket, damit in jeder
-Installation (0.29.0, noch nicht veröffentlicht); `.kdbx` öffnet damit. In der VM
+Installation (0.29.0, veröffentlicht am 29.12.2026); `.kdbx` öffnet damit. In der VM
 geprüft: Aktualisierung von 0.28.0 und verschlüsselte Neuinstallation von der ISO. Beide
 Kompositoren zeigen das Fenster in Bildschirmaufnahmen schwarz.
 
 Ebenfalls 0.29.0 (29.12.2026): Schatten ohne Ringe im dunklen Modus (`docs/DESIGN.md`),
 wählbare Spalten in der Listenansicht (`docs/dateimanager.md`).
-Eigene Sicherheitsprüfung erledigt, Funde behoben. Nächster Schritt nach Freigabe: 0.29.0 veröffentlichen, neue ISO.
+Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
-## Aus der Neuinstallation des Nutzers (29.12.2026, noch nicht veröffentlicht)
+## Aus der Neuinstallation des Nutzers (29.12.2026, veröffentlicht mit 0.29.0)
 
 - **Ordner im Home waren englisch:** `xdg-user-dirs` 0.20 aus Void sucht seine Übersetzungen relativ (`share/locale`) und
   findet sie nur aus `/usr`. `niwoe-session` ruft es vor dem Autostart von dort auf.
 - **System hieß „Void Linux“:** `niwoe-os` setzt Name und Kennung (`iso/einrichten.sh`), hier heißt nur noch
   `GRUB_DISTRIBUTOR` NIWOE. „Dieses Gerät“ nennt NIWOE dann einmal statt zweimal.
 
-## Nach dem Audit (29.12.2026, 0.28.9, noch nicht veröffentlicht)
+## Nach dem Audit (29.12.2026, 0.28.9, veröffentlicht mit 0.29.0)
 
 - **Sitzung:** Kommt der eigene Kompositor nicht hoch, läuft die Anmeldung mit niri weiter und die Shell meldet es
   (`niwoe-session`, `NIWOE_FALLBACK`). Er nimmt die Grafikkarte, an der ein Bildschirm hängt.
@@ -41,7 +41,7 @@ Eigene Sicherheitsprüfung erledigt, Funde behoben. Nächster Schritt nach Freig
 - **Pakete:** `publish.sh` bricht ohne `niwoe-compositor` gleicher Version ab, `verify` prüft ihn mit, sein Quellstand steht
   in `/usr/share/doc/niwoe-compositor/source`.
 
-## Eigener Kompositor im Installer (29.12.2026, 0.28.8, noch nicht veröffentlicht)
+## Eigener Kompositor im Installer (29.12.2026, 0.28.8, veröffentlicht mit 0.29.0)
 
 Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als Sitzung. Deshalb:
 
@@ -70,7 +70,7 @@ Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als
     Bildschirme los. In der VM geprüft, auch falsches Passwort, Absturz des Logins und die niri-Sitzung; auf dem Rechner des
     Nutzers von ihm bestätigt. Das Abmelden aus der niri-Sitzung bleibt, wie es ist.
 
-## Eigener Kompositor als Paket, Auswahl beim Anmelden (28.12.2026, 0.28.0, noch nicht veröffentlicht)
+## Eigener Kompositor als Paket, Auswahl beim Anmelden (28.12.2026, 0.28.0, veröffentlicht mit 0.29.0)
 
 Paket `niwoe-compositor` neben niri, eigenes Repo ([pakete.md](pakete.md)); der Login bietet beide Sitzungen an
 ([login-und-boot.md](login-und-boot.md)), niri bleibt voreingestellt.
@@ -80,7 +80,7 @@ Paket `niwoe-compositor` neben niri, eigenes Repo ([pakete.md](pakete.md)); der 
   der Leiste, Bildschirmfoto, Sperre, Schwebend im Hellen, Paket wieder entfernt (danach niri).
 - Offen: echte Hardware (NVIDIA), Ruhezustand, Touchpad, Spiele, Installer.
 
-## Gleiche Fensterleiste überall (28.12.2026, noch nicht veröffentlicht)
+## Gleiche Fensterleiste überall (28.12.2026, veröffentlicht mit 0.29.0)
 
 Die Oberkante jedes Fensters kommt aus `niwoe-tokens::WindowBar`: Höhe 52, Knöpfe 32 ohne Abstand, Symbole 18. Daraus
 lesen Dateimanager, Dateidialog, Vorschau, Bildbetrachter, Musik, Videoplayer und der eigene Kompositor. Die schwebende
@@ -91,7 +91,7 @@ Leiste der Vorschau ist damit weg, sie liegt bündig oben. Wer ein neues Fenster
   nicht in der VM, nicht auf echter Hardware.
 - Offen: Musik hat gar keine Fensterknöpfe; Minimieren und Maximieren fehlen in allen eigenen Programmen.
 
-## Einstellungen und Store als Fenster, kitty im selben Glas (28.12.2026, noch nicht veröffentlicht)
+## Einstellungen und Store als Fenster, kitty im selben Glas (28.12.2026, veröffentlicht mit 0.29.0)
 
 Vom Nutzer bestellt: beide beweglich und oben wie der Dateimanager, eine Linie durch alle Programme, auch im Hellen.
 Regeln: [DESIGN.md](DESIGN.md), „Fenster der Einstellungen und des Stores“.
