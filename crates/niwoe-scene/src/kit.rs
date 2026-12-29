@@ -239,6 +239,7 @@ pub fn shadow(out: &mut PixmapMut, r: Rect, radius: f32, e: niwoe_tokens::Elevat
         radius,
         e.blur,
         e.alpha(light),
+        niwoe_tokens::Elevation::grain(light),
         e.offset_y,
         false,
     );

@@ -101,6 +101,7 @@ pub fn bake_shadow(bg: &mut Pixmap, layout: &Layout, style: &Style) {
         style.card_radius,
         card.blur,
         card.alpha(style.light),
+        Elevation::grain(style.light),
         card.offset_y,
         true,
     );

@@ -13,6 +13,9 @@ nicht. Es legt auch neue Datenbanken an („Empfohlen“ oder „Manuell“) und
 Installation (0.29.0, noch nicht veröffentlicht); `.kdbx` öffnet damit. In der VM
 geprüft: Aktualisierung von 0.28.0 und verschlüsselte Neuinstallation von der ISO. Beide
 Kompositoren zeigen das Fenster in Bildschirmaufnahmen schwarz.
+
+Ebenfalls 0.29.0 (29.12.2026): Schatten ohne Ringe im dunklen Modus (`docs/DESIGN.md`),
+wählbare Spalten in der Listenansicht (`docs/dateimanager.md`).
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Nächster Schritt nach Freigabe: 0.29.0 veröffentlichen, neue ISO.
 
 ## Aus der Neuinstallation des Nutzers (29.12.2026, noch nicht veröffentlicht)

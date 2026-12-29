@@ -154,6 +154,7 @@ pub(crate) fn draw_panel_ui(
             PanelTokens::DEFAULT.edge_radius as f32,
             shadow.blur,
             shadow.alpha(light),
+            niwoe_tokens::Elevation::grain(light),
             shadow.offset_y,
             true,
         );

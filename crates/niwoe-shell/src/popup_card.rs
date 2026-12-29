@@ -295,6 +295,7 @@ pub fn paint_card_panels_with_shadow(
             radius as f32,
             card.blur,
             card.alpha(light),
+            niwoe_tokens::Elevation::grain(light),
             card.offset_y,
             true,
         );

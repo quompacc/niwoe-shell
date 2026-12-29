@@ -82,6 +82,19 @@ impl Elevation {
         }
     }
 
+    /// The fine grain in the shadow, from its lightest to its darkest speck
+    /// as a share of opacity. On a dark ground a colour has only a few steps
+    /// left between shadow and no shadow, and each showed as a ring round
+    /// the element; the grain breaks them up. A light ground has steps
+    /// enough and would show the grain itself.
+    pub const fn grain(light: bool) -> f32 {
+        if light {
+            0.006
+        } else {
+            0.04
+        }
+    }
+
     /// Space the shadow needs below the element (the largest side).
     pub const fn outer_extent(self) -> i32 {
         self.blur as i32 + self.offset_y.abs()
@@ -120,6 +133,16 @@ mod tests {
     fn the_light_shadow_is_fainter() {
         for level in [Elevation::ISLAND, Elevation::WINDOW, Elevation::CARD] {
             assert!(level.alpha(true) < level.alpha(false));
+        }
+    }
+
+    #[test]
+    fn the_grain_is_one_step_of_the_ground_and_never_more_than_the_shadow() {
+        // A dark window, a light one: their colours are about this bright.
+        assert!(Elevation::grain(false) * 30.0 >= 1.0);
+        assert!(Elevation::grain(true) * 230.0 >= 1.0);
+        for light in [false, true] {
+            assert!(Elevation::grain(light) < Elevation::ISLAND.alpha(light));
         }
     }
 

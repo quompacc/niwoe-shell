@@ -363,6 +363,7 @@ fn blit_floating_card(
         card.radius as f32 * scale.factor(),
         shadow.blur * scale.factor(),
         shadow.alpha(is_light),
+        niwoe_tokens::Elevation::grain(is_light),
         scale.px(shadow.offset_y),
         true,
     );

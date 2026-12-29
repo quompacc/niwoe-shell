@@ -184,6 +184,9 @@ Einstellungen → Barrierefreiheit. Alles gilt sofort und bleibt erhalten
   (`Elevation`). Inseln der Leiste `0 8px 24px`, Karten (Hub, Popups,
   Einstellungen, Sperrkarte) `0 24px 60px`; Deckkraft dunkel 18 % / 55 %,
   hell 12 % / 18 %. Der Schattenrand einer Fläche nimmt keine Klicks an.
+  Im Verlauf liegt ein feines Korn (`Elevation::grain`): Auf dunklem Grund bleiben
+  sonst so wenige Stufen, dass sie als Ringe zu sehen sind. Die Schatten, die niri
+  zeichnet, haben es nicht.
 - Fenster schweben auch (Entscheidung des Nutzers vom 20.12.2026, „die
   Fenster sind flach“): niri zeichnet einen weichen Schatten nach unten,
   nur außerhalb des Fensters (`draw-behind-window false`, sonst schiene er

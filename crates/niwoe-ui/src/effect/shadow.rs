@@ -67,10 +67,20 @@ fn rounded_box_sdf(px: f32, py: f32, cx: f32, cy: f32, hx: f32, hy: f32, r: f32)
     qx.max(qy).min(0.0) + outside - r
 }
 
+/// A number from 0 to 1 for a pixel, always the same, without a pattern the
+/// eye would find. The compositor's shaders have the same one.
+fn speckle(x: i32, y: i32) -> f32 {
+    let mut p = [x, y, x].map(|v| (v as f32 * 0.1031).fract());
+    let mix = p[0] * (p[1] + 33.33) + p[1] * (p[2] + 33.33) + p[2] * (p[0] + 33.33);
+    p = p.map(|v| v + mix);
+    ((p[0] + p[1]) * p[2]).fract()
+}
+
 /// Blend a soft drop shadow of a rounded rect into `buf` (4 bytes/pixel,
 /// premultiplied, alpha at byte 3). The shadow is only painted where pixels
 /// fall *outside* the rounded rect (signed distance > 0), fading over `blur`.
-/// All sizes are logical; `buf` is a canvas of the current scale.
+/// All sizes are logical; `buf` is a canvas of the current scale. `grain`:
+/// see `Elevation::grain`.
 #[allow(clippy::too_many_arguments)]
 pub fn draw_soft_shadow(
     buf: &mut [u8],
@@ -83,6 +93,7 @@ pub fn draw_soft_shadow(
     radius: f32,
     blur: f32,
     alpha: f32,
+    grain: f32,
     offset_y: i32,
     // When true (translucent surfaces like the panel island) the shadow is
     // only painted outside the rect, so it never bleeds dark through the glass.
@@ -108,6 +119,7 @@ pub fn draw_soft_shadow(
         radius * scale.factor(),
         blur * scale.factor(),
         alpha,
+        grain,
         scale.px(offset_y),
         clip_inside,
     );
@@ -123,6 +135,7 @@ pub fn draw_soft_shadow_px(
     radius: f32,
     blur: f32,
     alpha: f32,
+    grain: f32,
     offset_y: i32,
     clip_inside: bool,
 ) {
@@ -174,7 +187,9 @@ pub fn draw_soft_shadow_px(
             let t = ((d + blur) / (2.0 * blur)).clamp(0.0, 1.0);
             let cov = 1.0 - t * t * (3.0 - 2.0 * t);
             let sa = cov * alpha;
-            if sa <= 0.004 {
+            // Fading out with the shadow: none where there is no shadow.
+            let sa = sa + (speckle(px, py) - 0.5) * grain.min(2.0 * sa);
+            if sa <= 0.002 {
                 continue;
             }
             let idx = ((py * buf_w + px) * 4) as usize;
@@ -185,7 +200,7 @@ pub fn draw_soft_shadow_px(
             buf[idx] = (buf[idx] as f32 * inv) as u8;
             buf[idx + 1] = (buf[idx + 1] as f32 * inv) as u8;
             buf[idx + 2] = (buf[idx + 2] as f32 * inv) as u8;
-            buf[idx + 3] = (sa * 255.0 + buf[idx + 3] as f32 * inv) as u8;
+            buf[idx + 3] = (sa * 255.0 + buf[idx + 3] as f32 * inv + 0.5) as u8;
         }
     }
 }
@@ -197,7 +212,9 @@ mod tests {
     #[test]
     fn translucent_clip_keeps_the_actual_edge_pixel() {
         let mut buf = vec![0u8; 64 * 64 * 4];
-        draw_soft_shadow(&mut buf, 64, 64, 16, 16, 24, 16, 6.0, 13.0, 0.12, 3, true);
+        draw_soft_shadow(
+            &mut buf, 64, 64, 16, 16, 24, 16, 6.0, 13.0, 0.12, 0.0, 3, true,
+        );
 
         let center_x = 16 + 12;
         let bottom_edge_y = 16 + 16;
@@ -214,5 +231,47 @@ mod tests {
             0,
             "pixels inside the translucent card remain untouched"
         );
+    }
+
+    /// The shadow on a dark ground, averaged along the edge: how far the
+    /// brightness is from the smooth course at most, in steps of a colour.
+    fn worst_step(grain: f32) -> f32 {
+        let (w, h, ground) = (400, 200, 28.0);
+        let mut buf = vec![0u8; (w * h * 4) as usize];
+        draw_soft_shadow_px(
+            &mut buf,
+            (w, h),
+            crate::Rect {
+                x: -400,
+                y: -100,
+                width: 1200,
+                height: 200,
+            },
+            0.0,
+            60.0,
+            0.55,
+            grain,
+            0,
+            true,
+        );
+        let mut worst = 0.0f32;
+        for y in 104..150 {
+            let all = (0..w).map(|x| {
+                let alpha = f32::from(buf[((y * w + x) * 4 + 3) as usize]) / 255.0;
+                (ground * (1.0 - alpha)).round()
+            });
+            let shown = all.sum::<f32>() / w as f32;
+            let t = ((y - 100) as f32 + 60.0) / 120.0;
+            let smooth = ground * (1.0 - (1.0 - t * t * (3.0 - 2.0 * t)) * 0.55);
+            worst = worst.max((shown - smooth).abs());
+        }
+        worst
+    }
+
+    #[test]
+    fn on_a_dark_ground_the_grain_leaves_no_rings() {
+        assert!(worst_step(0.0) > 0.4, "{}", worst_step(0.0));
+        let grain = niwoe_tokens::Elevation::grain(false);
+        assert!(worst_step(grain) < 0.15, "{}", worst_step(grain));
     }
 }

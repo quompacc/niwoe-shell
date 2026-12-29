@@ -141,6 +141,7 @@ impl Canvas<'_> {
             radius * s,
             lift.blur * s,
             lift.alpha(ink.light),
+            Elevation::grain(ink.light),
             (lift.offset_y as f32 * s).round() as i32,
             true,
         );

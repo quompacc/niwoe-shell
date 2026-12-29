@@ -153,6 +153,7 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
         style.card_radius,
         card.blur,
         card.alpha(style.light),
+        Elevation::grain(style.light),
         card.offset_y,
         true,
     );
