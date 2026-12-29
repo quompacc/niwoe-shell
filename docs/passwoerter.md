@@ -1,7 +1,7 @@
 # Passwörter
 
 Stand: 29.12.2026. Fertig sind der Kern `crates/niwoe-vault` und ein Fenster, das liest
-und schreibt (`crates/niwoe-passwords`, noch in keinem Paket). Entwurf vom Nutzer angenommen (29.12.2026):
+und schreibt (`crates/niwoe-passwords`, Paket `niwoe-passwords`, ab 0.29.0 im Metapaket und damit im Installer). Entwurf vom Nutzer angenommen (29.12.2026):
 https://claude.ai/artifact/5HmCjc3Mp35EQLc9xNrA8j
 
 ## Vorgaben des Nutzers
@@ -138,4 +138,4 @@ Restrisiken:
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.
 - Ältere Einmalcode-Felder (`TimeOtp-*`, `TOTP Seed`) und Verweise (`{REF:…}`) erscheinen roh.
 - Große Datenbanken,
-  KeePassium, Paket und Installer.
+  KeePassium.

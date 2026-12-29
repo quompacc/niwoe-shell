@@ -18,6 +18,7 @@ text/html=firefox.desktop;
 application/xhtml+xml=firefox.desktop;
 x-scheme-handler/mailto=firefox.desktop;
 inode/directory=org.niwoe.Files.desktop;
+application/x-keepass2=org.niwoe.Passwords.desktop;
 text/plain=org.niwoe.Preview.desktop;
 text/markdown=org.niwoe.Preview.desktop;
 text/x-readme=org.niwoe.Preview.desktop;

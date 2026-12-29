@@ -110,9 +110,9 @@ fn the_session_presets_cover_every_category_but_archives() {
     }
     // Nothing but the page's types: a reset clears what the file sets.
     let known: Vec<&str> = snapshot::all_types().map(|(_, m)| m).collect();
-    // But for 3D bodies, Word and Excel, which have none: the file manager's
-    // "Open with" chooses their program.
-    let own = ["model/", "application/vnd."];
+    // But for 3D bodies, Word, Excel and password databases, which have none:
+    // the file manager's "Open with" chooses their program.
+    let own = ["model/", "application/vnd.", "application/x-keepass2"];
     for line in text
         .lines()
         .filter(|l| l.contains('=') && !l.starts_with('#'))

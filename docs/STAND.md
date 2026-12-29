@@ -9,8 +9,9 @@ Entwurf angenommen. Der Kern `niwoe-vault` öffnet, ändert und speichert KeePas
 inzwischen geschrieben hat ([passwoerter.md](passwoerter.md)). Das Fenster
 `niwoe-passwords` zeigt und ändert sie: Baum, Suche, Einmalcode, Kopieren, Bearbeiten, Papierkorb, Generator. In der VM
 unter niri geprüft, auch mit KeePassXC als zweitem Gerät; auf dem Rechner des Nutzers und unter dem eigenen Kompositor
-nicht. Es legt auch neue Datenbanken an („Empfohlen“ oder „Manuell“) und erneuert alte. Noch in keinem Paket.
-Eigene Sicherheitsprüfung erledigt, Funde behoben. Nächster Schritt nach Freigabe: Paket und Installer.
+nicht. Es legt auch neue Datenbanken an („Empfohlen“ oder „Manuell“) und erneuert alte. Paket `niwoe-passwords` im Metapaket, damit in jeder
+Installation (0.29.0, noch nicht veröffentlicht); `.kdbx` öffnet damit.
+Eigene Sicherheitsprüfung erledigt, Funde behoben. Nächster Schritt nach Freigabe: 0.29.0 veröffentlichen, neue ISO.
 
 ## Aus der Neuinstallation des Nutzers (29.12.2026, noch nicht veröffentlicht)
 

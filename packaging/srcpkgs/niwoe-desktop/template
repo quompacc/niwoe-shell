@@ -9,7 +9,7 @@
 # holes; until 0.13.0 NIWOE carried its own. The version brings every computer
 # to Void's repaired one.
 pkgname=niwoe-desktop
-version=0.28.9
+version=0.29.0
 revision=1
 build_style=meta
 depends="
@@ -22,6 +22,7 @@ depends="
  niwoe-player-${version}_${revision}
  niwoe-music-${version}_${revision}
  niwoe-files-${version}_${revision}
+ niwoe-passwords-${version}_${revision}
  niwoe-catalog-${version}_${revision}
  niwoe-cursors-${version}_${revision}
  niwoe-repo-${version}_${revision}

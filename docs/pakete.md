@@ -8,7 +8,7 @@ Installer später übernehmen muss.
 
 ## Zuschnitt
 
-Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), dreizehn Pakete.
+Eine Quelle, eine Version (die des Workspace, `Cargo.toml`), vierzehn Pakete.
 Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 
 | Paket | Inhalt | Abhängigkeiten (außer Bibliotheken) |
@@ -21,13 +21,14 @@ Wenige Pakete, getrennt nur, wo es einen Grund gibt:
 | `niwoe-player` | Medienspieler `/usr/bin/niwoe-player`, `/usr/share/niwoe/player/niwoe.lua`, `/usr/share/applications/org.niwoe.Player.desktop` ([medienspieler.md](medienspieler.md)) | `desktop-file-utils mpv mpv-mpris` |
 | `niwoe-music` | Musiksammlung `/usr/bin/niwoe-music`, `/usr/share/applications/org.niwoe.Music.desktop` ([musik.md](musik.md)) | `desktop-file-utils mpv mpv-mpris yt-dlp quickjs-ng curl` |
 | `niwoe-files` | Dateimanager `/usr/bin/niwoe-files`, `/usr/share/applications/org.niwoe.Files.desktop`, `/usr/share/dbus-1/services/org.niwoe.Files.FileManager1.service` ([dateimanager.md](dateimanager.md)) | `desktop-file-utils shared-mime-info xdg-utils 7zip avahi gnome-keyring gvfs gvfs-afc gvfs-gphoto2 gvfs-mtp gvfs-smb niwoe-preview udisks2 usbmuxd` |
+| `niwoe-passwords` | Passwortmanager `/usr/bin/niwoe-passwords`, `/usr/share/applications/org.niwoe.Passwords.desktop`, Dateityp `/usr/share/mime/packages/niwoe-passwords.xml` ([passwoerter.md](passwoerter.md)) | `desktop-file-utils shared-mime-info xdg-desktop-portal xdg-utils` |
 | `niwoe-portal` | Portal-Backend `/usr/libexec/xdg-desktop-portal-niwoe` (nicht im `PATH`, läuft als Benutzer); `/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.niwoe.service`, `/usr/share/xdg-desktop-portal/portals/niwoe.portal` | `dbus xdg-desktop-portal xdg-desktop-portal-gtk shared-mime-info` |
 | `niwoe-catalog` | Daten des Stores `/usr/share/niwoe/catalog/`: `details.tsv`, `icons/<paket>.svg\|png`, `QUELLEN.md` (erzeugt, siehe „Katalog“), `noarch` | keine |
 | `niwoe-cursors` | Mauszeiger KDE Breeze, dunkel und hell: `/usr/share/icons/NIWOE_Breeze{,_Light}`, unverändert aus KDEs Freigabe (`packaging/cursors/fetch.sh`, SHA-256 festgelegt), GPL-2.0-or-later, `noarch`, 1,7 MB | keine |
 | `niwoe-compositor` | Der eigene Kompositor neben niri: `/usr/bin/niwoe-compositor`, `/usr/libexec/niwoe-compositor-start`, `/etc/xdg-desktop-portal/niwoe-portals.conf`, `/etc/xdg/xdg-desktop-portal-wlr/NIWOE`. Quelle in einem eigenen Repo; gebaut wird es nur mit `NIWOE_COMPOSITOR=../niwoe-compositor`, sonst fehlt es einfach. Nicht im Metapaket: Neue Installationen bekommen es über die Paketliste der ISO (`niwoe-os`), bestehende behalten niri | `niwoe-shell` (gleiche Version), `xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr` |
 | `usbmuxd` | Voids usbmuxd 1.1.1, nur das Programm neu gebaut mit einer Korrektur aus dem Quelltext nach 1.1.1 (hing nach dem Abstecken eines iPhones), `packaging/usbmuxd/`. Fällt weg, sobald Void eine neuere Version hat | keine |
 | `niwoe-repo` | Adresse und öffentlicher Schlüssel des NIWOE-Repos | keine |
-| `niwoe-desktop` | Metapaket, keine Dateien | die acht Pakete in gleicher Version und alles unten unter „Metapaket“ |
+| `niwoe-desktop` | Metapaket, keine Dateien | die Pakete darüber in gleicher Version (ohne `niwoe-compositor` und `usbmuxd`) und alles unten unter „Metapaket“ |
 
 Warum so:
 

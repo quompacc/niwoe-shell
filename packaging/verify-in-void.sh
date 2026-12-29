@@ -22,7 +22,7 @@ serve() {
     sleep 0.5
     echo "repository=http://127.0.0.1:$2" >/etc/xbps.d/90-niwoe.conf
     rm -f /var/cache/xbps/niwoe-*
-    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-compositor niwoe-repo >/dev/null 2>&1
+    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords niwoe-catalog niwoe-cursors niwoe-compositor niwoe-repo >/dev/null 2>&1
 }
 
 echo "== Setup (Void packages only, as on a fresh system)"
@@ -51,7 +51,7 @@ echo "     $(grep -c ' install ' /tmp/dry.out) packages would be installed"
 echo "== Install"
 xbps-install -y niwoe-desktop >/tmp/install.out 2>&1
 check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed successfully" /tmp/install.out
-for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-repo; do
+for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords niwoe-catalog niwoe-cursors niwoe-repo; do
     check "$p installed" xbps-query "$p"
 done
 # 2.4.20 loses the address of network printers and has known holes.
@@ -88,7 +88,7 @@ check "xbps-pkgdb -a" xbps-pkgdb -a
 check "shared libraries of all binaries found" sh -c '! ldd /usr/bin/niwoe-* /usr/libexec/niwoe-pkgd 2>/dev/null | grep -q "not found"'
 
 echo "== Owners and modes"
-for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter niwoe-preview niwoe-player niwoe-music niwoe-files \
+for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords \
     niwoe-session niwoe-greeter-session; do
     check "/usr/bin/$f 755 root" mode_owner "/usr/bin/$f" "755 root:root"
 done
@@ -185,7 +185,8 @@ check "licences of the built-in software" sh -c 'grep -q "Open Font License" /us
     test -s /usr/share/licenses/niwoe-preview/THIRD-PARTY.txt &&
     test -s /usr/share/licenses/niwoe-player/THIRD-PARTY.txt &&
     test -s /usr/share/licenses/niwoe-music/THIRD-PARTY.txt &&
-    test -s /usr/share/licenses/niwoe-files/THIRD-PARTY.txt'
+    test -s /usr/share/licenses/niwoe-files/THIRD-PARTY.txt &&
+    test -s /usr/share/licenses/niwoe-passwords/THIRD-PARTY.txt'
 check "the preview is the default for pictures and has its readers" sh -c 'command -v ffmpeg heif-dec >/dev/null &&
     grep -q "^image/jpeg=org.niwoe.Preview.desktop" /etc/xdg/niwoe-mimeapps.list &&
     desktop-file-validate /usr/share/applications/org.niwoe.Viewer.desktop'
@@ -205,6 +206,10 @@ check "the file manager is the default and has its tools" sh -c 'command -v xdg-
     grep -q "^inode/directory=org.niwoe.Files.desktop" /etc/xdg/niwoe-mimeapps.list &&
     grep -q "^Name=org.freedesktop.FileManager1" /usr/share/dbus-1/services/org.niwoe.Files.FileManager1.service &&
     desktop-file-validate /usr/share/applications/org.niwoe.Files.desktop'
+check "a KeePass database opens with our password manager" sh -c 'desktop-file-validate /usr/share/applications/org.niwoe.Passwords.desktop &&
+    grep -q "^application/x-keepass2=org.niwoe.Passwords.desktop" /etc/xdg/niwoe-mimeapps.list &&
+    grep -q "application/x-keepass2:\*.kdbx" /usr/share/mime/globs2 &&
+    grep -q "Passwords" /etc/niwoe/niri/config.kdl'
 check "the settings and the store can be started like programs" sh -c 'desktop-file-validate /usr/share/applications/org.niwoe.Settings.desktop &&
     desktop-file-validate /usr/share/applications/org.niwoe.Store.desktop'
 check "niwoe-pkgd is not in PATH" sh -c '! command -v niwoe-pkgd'
