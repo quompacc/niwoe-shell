@@ -280,6 +280,24 @@ fn svg_in_theme_directory_is_loaded() {
 }
 
 #[test]
+fn an_index_brought_by_flatpak_does_not_hide_the_icons_of_the_system() {
+    let temp = TempDir::new("two-places");
+    let (flatpak, system) = (temp.path().join("flatpak"), temp.path().join("system"));
+    make_theme_root(&flatpak, "hicolor", &["48x48/apps"], "");
+    make_theme_root(&system, "hicolor", &["scalable/apps"], "");
+    write_svg_solid_rect(&system.join("hicolor/scalable/apps/own.svg"), "#00ff00");
+
+    // Neither does a folder without an index
+    let bare = temp.path().join("home");
+    fs::create_dir_all(bare.join("hicolor/48x48/apps")).expect("create icon dir");
+    write_svg_solid_rect(&bare.join("hicolor/48x48/apps/mine.svg"), "#00ff00");
+
+    let loader = IconLoader::new_for_tests("hicolor", vec![bare, flatpak, system], vec![]);
+    assert!(loader.load_icon("own", 32).is_some());
+    assert!(loader.load_icon("mine", 32).is_some());
+}
+
+#[test]
 fn prefers_png_over_svg_in_same_directory() {
     let temp = TempDir::new("prefer-png");
     let icons_root = temp.path().join("icons");

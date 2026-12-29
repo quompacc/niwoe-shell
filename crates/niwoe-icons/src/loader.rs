@@ -36,12 +36,6 @@ struct RccSource {
 }
 
 #[derive(Debug)]
-struct ThemeLocation {
-    root: PathBuf,
-    theme: IconTheme,
-}
-
-#[derive(Debug)]
 struct IconCandidate {
     path: PathBuf,
     nominal_size: u32,
@@ -150,32 +144,20 @@ impl IconLoader {
         name: &str,
         requested_size: u32,
     ) -> Option<IconImage> {
-        let ThemeLocation { root, theme } = self.load_theme(theme_name)?;
-        let mut candidates = Vec::new();
-        for directory in &theme.directories {
-            let png_path = root
-                .join(theme_name)
-                .join(&directory.name)
-                .join(format!("{name}.png"));
-            let icon_path = if png_path.is_file() {
-                png_path
-            } else {
-                let svg_path = root
-                    .join(theme_name)
-                    .join(&directory.name)
-                    .join(format!("{name}.svg"));
-                if !svg_path.is_file() {
-                    continue;
-                }
-                svg_path
-            };
-
-            candidates.push(IconCandidate {
-                path: icon_path,
-                nominal_size: directory.size,
-                exact: directory_matches_size(directory, requested_size),
-            });
-        }
+        let first = self.load_theme(theme_name)?;
+        // A theme can lie in several places at once, each with other icons:
+        // Flatpak brings an index of its own that must not hide the system's.
+        let candidates = self
+            .search_paths
+            .iter()
+            .map(|root| root.join(theme_name))
+            .filter(|folder| folder.is_dir())
+            .map(|folder| {
+                let own = read_index(&folder);
+                let theme = own.as_ref().unwrap_or(&first);
+                candidates_in(&folder, theme, name, requested_size)
+            })
+            .find(|found| !found.is_empty())?;
 
         let selected = pick_best_candidate(candidates, requested_size)?;
         self.decode_icon_path(&selected.path, requested_size)
@@ -205,19 +187,9 @@ impl IconLoader {
         None
     }
 
-    fn load_theme(&self, theme_name: &str) -> Option<ThemeLocation> {
-        for root in &self.search_paths {
-            let index_path = root.join(theme_name).join("index.theme");
-            let Ok(raw) = fs::read_to_string(&index_path) else {
-                continue;
-            };
-            let theme = parse_index_theme(&raw);
-            return Some(ThemeLocation {
-                root: root.clone(),
-                theme,
-            });
-        }
-        None
+    fn load_theme(&self, theme_name: &str) -> Option<IconTheme> {
+        let mut folders = self.search_paths.iter().map(|root| root.join(theme_name));
+        folders.find_map(|folder| read_index(&folder))
     }
 
     fn theme_chain(&self) -> Vec<String> {
@@ -240,7 +212,7 @@ impl IconLoader {
                 chain.push(normalized.clone());
             }
 
-            if let Some(theme) = self.load_theme(&normalized).map(|location| location.theme) {
+            if let Some(theme) = self.load_theme(&normalized) {
                 for parent in theme.inherits {
                     if !parent.trim().is_empty() {
                         queue.push_back(parent);
@@ -476,6 +448,30 @@ fn pick_best_rcc_candidate(
     smaller
         .into_iter()
         .max_by_key(|candidate| candidate.nominal_size)
+}
+
+fn read_index(folder: &Path) -> Option<IconTheme> {
+    let raw = fs::read_to_string(folder.join("index.theme")).ok()?;
+    Some(parse_index_theme(&raw))
+}
+
+/// The files of one icon in the folder of a theme, in every size it has.
+fn candidates_in(
+    folder: &Path,
+    theme: &IconTheme,
+    name: &str,
+    requested_size: u32,
+) -> Vec<IconCandidate> {
+    let found = theme.directories.iter().filter_map(|directory| {
+        let place = folder.join(&directory.name);
+        let files = ["png", "svg"].map(|kind| place.join(format!("{name}.{kind}")));
+        Some(IconCandidate {
+            path: files.into_iter().find(|path| path.is_file())?,
+            nominal_size: directory.size,
+            exact: directory_matches_size(directory, requested_size),
+        })
+    });
+    found.collect()
 }
 
 fn split_basename_and_extension(path: &str) -> Option<(&str, &str)> {

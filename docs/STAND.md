@@ -3,7 +3,7 @@
 Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Eigener Kompositor im Installer (29.12.2026, 0.28.5, noch nicht veröffentlicht)
+## Eigener Kompositor im Installer (29.12.2026, 0.28.6, noch nicht veröffentlicht)
 
 Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als Sitzung. Deshalb:
 
@@ -15,6 +15,11 @@ Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als
 - Der Pfeil zum Vergrößern bleibt nicht mehr stehen, wenn der Zeiger von der Kante auf ein Fenster oder die Leiste geht.
 - Startmenü: sprang im eigenen Kompositor beim Öffnen von oben an seinen Platz. Der Kompositor antwortete schon auf das
   Schließen mit einer Größe, und das nächste Öffnen begann mit ihr. Mit 0.28.5 behoben.
+- Programme, die ihren Rahmen selbst zeichnen (xdg-decoration `ClientSide`, so Stralar Studio), bekommen keine Knöpfe des
+  Kompositors mehr darüber. Nach dem Verschieben eines Fensters geht der nächste Klick nicht mehr ins Leere, wenn die Maus
+  stillsteht (0.28.6).
+- Symbole: Legt Flatpak im Heim ein eigenes `hicolor` an, suchte die Shell nur noch dort, und Programme mit Symbol in
+  `/usr/share/icons/hicolor` zeigten den Platzhalter. Jetzt gelten alle Orte eines Themas (0.28.6).
 - Vom Login zum Desktop dauerte es auf dem Rechner des Nutzers (NVIDIA, zweimal 4K) am Morgen rund 11 s. Zwei Ursachen,
   beide mit Bildschirmen, die für nichts aus- und eingeschaltet wurden:
   - Der Kompositor schaltete beim Start alle aus. Jetzt bleiben sie an, nur nicht gebrauchte gehen aus: 0,4 s bis zum
