@@ -42,6 +42,12 @@ pub enum Spot {
     Do,
     /// Close the sheet.
     Back,
+    /// A master password, and the key file with it: make one, choose one
+    /// or have none.
+    Secret(usize),
+    KeyNew,
+    KeyPick,
+    KeyNone,
     Nothing,
 }
 

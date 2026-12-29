@@ -120,6 +120,12 @@ pub fn tools(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
                 word(out, r, t!("Discard"), false, true, touched(app, target), p);
                 continue;
             }
+            Target::Rekey if r.w > r.h => {
+                let s = super::edit::rekey_word();
+                word(out, r, s, false, true, touched(app, target), p);
+                continue;
+            }
+            Target::Rekey => Symbol::Key,
             Target::New => Symbol::Plus,
             Target::Edit => Symbol::Pencil,
             _ => Symbol::Trash,
@@ -306,9 +312,11 @@ pub fn sheet(
         Sheet::Make(_) => t!("Make a password"),
         Sheet::Forget(_) => t!("Delete for ever?"),
         Sheet::Renew => t!("Renew encryption?"),
+        Sheet::Key(_) => t!("Change master password"),
     };
     strong(out, title, M.title, (t.x, t.y), t.w, p.text);
     match sheet {
+        Sheet::Key(rekey) => return super::render_rekey::parts(out, app, rekey, &places, p),
         Sheet::Make(recipe) => make(out, app, recipe, &places, p, scratch),
         Sheet::Forget(_) | Sheet::Renew => {
             let r = places.text;

@@ -6,7 +6,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
 use niwoe_i18n::t;
-use niwoe_vault::{cipher, Error, Unlock, Vault};
+use niwoe_vault::{cipher, key_file, Error, Unlock, Vault};
 use zeroize::Zeroizing;
 
 use super::app::State;
@@ -47,11 +47,25 @@ impl Ui {
         let bin = t!("Trash");
         in_thread("save", move || {
             let saved = answered(move || {
+                if let Job::Key(new) = job {
+                    let unlock = Unlock {
+                        password: &new.password,
+                        key_file: new.key_file.as_deref(),
+                    };
+                    let taken = vault.rekey(&new.current, &unlock)?;
+                    return Ok(Saved {
+                        vault,
+                        id: None,
+                        taken,
+                        key: Some(new.key_file.clone()),
+                    });
+                }
                 let id = match job {
                     Job::Renew => {
                         vault.strengthen(cipher::measured_rounds());
                         None
                     }
+                    Job::Key(_) => None,
                     Job::Put(change) => vault.put(&change),
                     Job::Delete(id) => {
                         vault.delete(id, bin);
@@ -59,7 +73,12 @@ impl Ui {
                     }
                 };
                 let taken = vault.save()?;
-                Ok(Saved { vault, id, taken })
+                Ok(Saved {
+                    vault,
+                    id,
+                    taken,
+                    key: None,
+                })
             });
             let _ = got.send(Got::Saved(saved));
         });
@@ -72,9 +91,15 @@ impl Ui {
             Ok(saved) => {
                 self.running = !closing;
                 let taken = saved.taken;
+                let rekeyed = saved.key.is_some();
+                // Also when it was locked meanwhile: it opens with that only.
+                if self.app.rekeyed(&saved) {
+                    self.app.settings.save();
+                }
                 if let State::Open(_) = &self.app.state {
                     self.app.saved(saved);
                     self.tell(match taken {
+                        _ if rekeyed => t!("The new master password is set").into(),
                         true => t!("Saved, with changes from another device").into(),
                         false => t!("Saved").into(),
                     });
@@ -106,7 +131,7 @@ impl Ui {
     /// Ask the user for a path, one question at a time.
     pub(super) fn ask(
         &mut self,
-        then: fn(Option<PathBuf>) -> Got,
+        then: impl FnOnce(Option<PathBuf>) -> Got + Send + 'static,
         ask: impl FnOnce() -> std::io::Result<Option<PathBuf>> + Send + 'static,
     ) {
         if std::mem::replace(&mut self.asking, true) {
@@ -124,6 +149,26 @@ impl Ui {
         });
     }
 
+    /// Ask where a new key file shall be, and make it there.
+    pub(super) fn make_key(&mut self) {
+        // At home, not beside the database: who gets that would get both.
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let dir = home.unwrap_or_else(|| "/".into());
+        let name = format!("{}.keyx", t!("Passwords"));
+        let make = |path: Option<PathBuf>| {
+            let Some(path) = path.map(|p| with_ending(p, "keyx")) else {
+                return Got::NewKey(None);
+            };
+            match key_file::make(&path) {
+                Ok(()) => Got::NewKey(Some(path)),
+                Err(e) => Got::NoKey(e),
+            }
+        };
+        self.ask(make, move || {
+            crate::choose::place(t!("New key file"), &dir, &name)
+        });
+    }
+
     /// Make the new database at `path`.
     pub(super) fn make(&mut self, path: PathBuf) {
         let State::Locked(locked) = &mut self.app.state else {
@@ -137,7 +182,7 @@ impl Ui {
             locked.error = Some(wrong.into());
             return;
         }
-        let path = with_ending(path);
+        let path = with_ending(path, "kdbx");
         let password = Zeroizing::new(new.passwords[0].to_string());
         let (key_file, manual) = (new.key_file.clone(), new.manual);
         locked.busy = true;
@@ -194,7 +239,7 @@ fn answered<T>(work: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> {
     catch_unwind(AssertUnwindSafe(work)).unwrap_or(Err(Error::NotVerified))
 }
 
-fn not_made(error: &Error) -> String {
+pub(super) fn not_made(error: &Error) -> String {
     match error {
         Error::Io(e) => match e.kind() {
             ErrorKind::AlreadyExists => t!("There is a file of that name, it stays").into(),
@@ -207,16 +252,17 @@ fn not_made(error: &Error) -> String {
     }
 }
 
-/// Programs know a database by the end of its name.
-fn with_ending(path: PathBuf) -> PathBuf {
+/// Programs know a file by the end of its name.
+fn with_ending(path: PathBuf, ending: &str) -> PathBuf {
     let ends = path
         .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("kdbx"));
+        .is_some_and(|e| e.eq_ignore_ascii_case(ending));
     if ends {
         return path;
     }
     let mut name = path.into_os_string();
-    name.push(".kdbx");
+    name.push(".");
+    name.push(ending);
     name.into()
 }
 
@@ -233,7 +279,7 @@ mod tests {
     #[test]
     fn a_database_has_its_ending_once() {
         for (typed, name) in [("a", "a.kdbx"), ("a.KDBX", "a.KDBX"), ("a.b", "a.b.kdbx")] {
-            assert_eq!(with_ending(typed.into()).to_str(), Some(name));
+            assert_eq!(with_ending(typed.into(), "kdbx").to_str(), Some(name));
         }
     }
 }

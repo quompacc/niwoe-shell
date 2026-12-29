@@ -35,7 +35,7 @@ KeePassium ist das noch zu prüfen.
 
 Manuell (`cipher::Manual`): AES-256 oder ChaCha20, Argon2id oder Argon2d, 64 MB bis 1 GB,
 1 bis 5 Sekunden, 1 bis 8 Threads. Schwächer als „Empfohlen“ im Speicher geht nicht. Auch
-eine Schlüsseldatei wird hier gewählt; neu erzeugen kann das Programm noch keine.
+eine Schlüsseldatei wird hier gewählt oder angelegt.
 
 Schwächere Datenbanken, auch KDBX 3.1, zeigen links „Verschlüsselung erneuern“. Umgestellt
 wird erst nach Rückfrage (`strengthen`); der alte Stand bleibt in der Ablage.
@@ -72,6 +72,15 @@ sucht. Strg+B, C und T kopieren Benutzername, Passwort und Einmalcode, Strg+L sp
   `niwoe-lock` schreibt dazu bei jedem Sperren `$XDG_RUNTIME_DIR/niwoe/screen-lock/locked`
   (`niwoe_sys::screen_lock`, ohne D-Bus). Das Fenster ersetzt sein Bild sofort, auch hinter
   dem Sperrbildschirm. Eine fremde Bildschirmsperre bemerkt es nicht.
+- **Hauptpasswort ändern** („Alle Einträge“, `Vault::rekey`): fragt nach dem bisherigen,
+  damit niemand am offenen Rechner aussperrt. Was andere Geräte schrieben, kommt vorher
+  dazu; die neue Datei wird mit dem neuen Schlüssel geöffnet, bevor sie die alte ersetzt.
+  Offene Geräte können danach nicht mehr speichern und sagen warum. Die 20 früheren Stände
+  unter `~/.local/state/niwoe/passwords` öffnen weiter mit ihrem alten Passwort.
+- **Schlüsseldatei** (`key_file.rs`): Format 2.0 (`.keyx`) mit Prüfsumme, 224 Bit Zufall
+  (7 je Byte, so kommt die Prüfsumme ohne weiteres Crate aus `keepass`), nur für den
+  Benutzer lesbar, ersetzt nie eine Datei. Vorgeschlagen wird der persönliche Ordner, nicht
+  der der Datenbank. Mit KeePassXC geprüft.
 - **Gemerkt** werden nur die Pfade von Datenbank und Schlüsseldatei
   (`~/.config/niwoe/passwords.toml`).
 
@@ -134,7 +143,6 @@ Restrisiken:
 ## Offen
 
 
-- Hauptpasswort ändern, Schlüsseldatei erzeugen.
 - Wörter im Generator, Ordner umbenennen und löschen, Anhänge hinzufügen, Ablaufdatum setzen,
   einen früheren Stand zurückholen.
 - YubiKey, Stärke des Passworts, Anhänge öffnen.

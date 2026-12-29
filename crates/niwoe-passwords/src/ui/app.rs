@@ -44,6 +44,7 @@ pub enum Target {
     New,
     Edit,
     Delete,
+    Rekey,
     /// A part of the form or of a sheet.
     Form(Spot),
     /// A part of the card for a new database.
@@ -69,6 +70,7 @@ pub enum Action {
     Lock,
     PickDatabase,
     PickKey,
+    MakeKey,
     PickPlace,
     Save(Job),
     /// Say it at the lower edge.
@@ -422,6 +424,7 @@ impl App {
             Target::Make(part) => self.release_new(part),
             Target::Edit => self.edit(false),
             Target::Delete => self.delete(),
+            Target::Rekey => self.start_rekey(),
             Target::Form(spot) => self.release_form(spot),
             Target::Show(i) => {
                 if let (Some(line), State::Open(o)) = (self.line(i), &mut self.state) {
@@ -547,6 +550,7 @@ impl App {
                     password::push(field, ch);
                 }
             }
+            State::Open(o) if o.sheet.is_some() => self.paste_rekey(text),
             State::Open(o) if o.form.is_some() => self.paste_form(all),
             State::Open(_) if self.typing => {
                 self.search.insert(text);

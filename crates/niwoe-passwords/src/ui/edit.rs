@@ -2,6 +2,7 @@
 //! what is sent to be saved.
 
 use std::io::ErrorKind;
+use std::path::PathBuf;
 
 use niwoe_i18n::t;
 use niwoe_scene::field::Edit;
@@ -14,6 +15,7 @@ use zeroize::Zeroizing;
 use super::app::{Action, App, Open, State, Target, View, M};
 use super::area;
 use super::form::{Form, Spot};
+use super::rekey::NewKey;
 use super::sheet::{Recipe, Sheet};
 
 /// Work on a copy of the database, on a thread.
@@ -22,6 +24,8 @@ pub enum Job {
     Delete(EntryId),
     /// Give the file the recommended encryption.
     Renew,
+    /// Give it another master password or key file.
+    Key(NewKey),
 }
 
 /// What the thread brings back.
@@ -31,6 +35,8 @@ pub struct Saved {
     pub id: Option<EntryId>,
     /// Changes of other devices came in with it.
     pub taken: bool,
+    /// It opens with another password now, and with this key file or none.
+    pub key: Option<Option<PathBuf>>,
 }
 
 /// Why it could not be saved, for people.
@@ -43,6 +49,9 @@ pub fn trouble(error: &Error) -> String {
             }
             _ => t!("Not saved: {error}", error = e),
         },
+        Error::WrongKey => t!("The current password is wrong").into(),
+        Error::NoKeyFile(_) => t!("The key file cannot be read").into(),
+        Error::KeyChanged => t!("Not saved: the file has another password now").into(),
         Error::OldFormat => t!("Not saved: this file has an old format").into(),
         Error::Conflict => t!("Not saved: another device changed the same").into(),
         _ => t!("Not saved: the new file did not pass the check").into(),
@@ -95,6 +104,19 @@ impl App {
             put(Target::Edit, size, size, 0.0);
         }
         put(Target::New, size, size, 0.0);
+        if o.view == View::All {
+            let word = niwoe_ui::measure_text(rekey_word(), M.text).0 as f32;
+            // Where there is little room a sign has to do.
+            match self.width > M.rekey_from {
+                true => put(
+                    Target::Rekey,
+                    word + 2.0 * M.ok_pad as f32,
+                    M.input as f32,
+                    0.0,
+                ),
+                false => put(Target::Rekey, size, size, 0.0),
+            }
+        }
         out
     }
 
@@ -191,6 +213,9 @@ impl App {
         o.weak = o.vault.is_weak();
         o.busy = false;
         o.form = None;
+        if matches!(o.sheet, Some(Sheet::Key(_))) {
+            o.sheet = None;
+        }
         o.scroll = 0.0;
         match saved.id.and_then(|id| o.vault.db().entry(id)) {
             Some(entry) => {
@@ -208,6 +233,10 @@ impl App {
             return false;
         };
         o.busy = false;
+        if let Some(Sheet::Key(rekey)) = &mut o.sheet {
+            rekey.error = Some(trouble(error));
+            return true;
+        }
         let Some(form) = &mut o.form else {
             return false;
         };
@@ -288,6 +317,9 @@ impl App {
         let Some(o) = self.opened().filter(|o| !o.busy) else {
             return Action::Redraw;
         };
+        if let Some(Sheet::Key(_)) = &o.sheet {
+            return self.rekey_spot(spot);
+        }
         if let Some(sheet) = &mut o.sheet {
             match (spot, sheet) {
                 (Spot::Back, _) => o.sheet = None,
@@ -516,6 +548,11 @@ impl App {
         o.scroll = o.scroll.max(bottom - body.h).min(top).max(0.0);
         self.arrange();
     }
+}
+
+/// The button that changes what opens the database.
+pub fn rekey_word() -> &'static str {
+    t!("Change master password")
 }
 
 pub fn save_word(o: &Open) -> &'static str {

@@ -12,7 +12,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
 use keepass::config::DatabaseConfig;
-use keepass::db::{DatabaseOpenError, EntryId, EntryTrack};
+use keepass::db::{DatabaseOpenError, EntryId, EntryTrack, Times};
 use keepass::{Database, DatabaseKey, DatabaseVersion};
 use niwoe_sys::atomic_file::{write_atomic, MODE_PRIVATE};
 
@@ -40,6 +40,11 @@ pub enum Error {
     /// Others changed the file and it cannot be brought together safely.
     /// The file is as they left it.
     Conflict,
+    /// Others gave the file another password or key file, or put another
+    /// database there. The file is as they left it.
+    KeyChanged,
+    /// The key file for the new key cannot be read.
+    NoKeyFile(io::Error),
     /// What was to be written did not open again. The file is untouched.
     NotVerified,
 }
@@ -53,6 +58,8 @@ impl std::fmt::Display for Error {
             Error::TooMuch => f.write_str("asks for too much memory or work"),
             Error::OldFormat => f.write_str("old format, can only be read"),
             Error::Conflict => f.write_str("changed elsewhere and not safe to merge"),
+            Error::KeyChanged => f.write_str("has another password or key file now"),
+            Error::NoKeyFile(e) => write!(f, "key file: {e}"),
             Error::NotVerified => f.write_str("the new file did not open, the old one stays"),
         }
     }
@@ -73,9 +80,14 @@ pub struct Unlock<'a> {
 }
 
 impl Unlock<'_> {
+    /// The key file alone opens it.
+    fn is_bare(&self) -> bool {
+        self.password.is_empty() && self.key_file.is_some()
+    }
+
     fn key(&self) -> io::Result<DatabaseKey> {
         let mut key = DatabaseKey::new();
-        if !self.password.is_empty() || self.key_file.is_none() {
+        if !self.is_bare() {
             key = key.with_password(self.password);
         }
         match self.key_file {
@@ -90,6 +102,8 @@ impl Unlock<'_> {
 pub struct Vault {
     db: Database,
     key: DatabaseKey,
+    /// `key` has no password.
+    bare: bool,
     path: PathBuf,
     /// Where old versions go.
     kept: PathBuf,
@@ -106,6 +120,7 @@ impl Vault {
         Ok(Vault {
             db,
             key,
+            bare: unlock.is_bare(),
             path: path.to_owned(),
             kept: kept.to_owned(),
             seen,
@@ -122,20 +137,11 @@ impl Vault {
         let key = unlock.key()?;
         let db = Database::with_config(config);
         let (seen, db) = sealed(&db, &key)?;
-        let mut file = File::options()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(path)?;
-        let written = io::Write::write_all(&mut file, &seen).and_then(|()| file.sync_all());
-        if let Err(e) = written {
-            // Half a database is none, and it is our own.
-            let _ = std::fs::remove_file(path);
-            return Err(e.into());
-        }
+        write_new(path, &seen)?;
         Ok(Vault {
             db,
             key,
+            bare: unlock.is_bare(),
             path: path.to_owned(),
             kept: kept.to_owned(),
             seen,
@@ -174,8 +180,41 @@ impl Vault {
         self.db.config.public_custom_data = public;
     }
 
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
     /// Write it. Whether changes of others were taken over.
     pub fn save(&mut self) -> Result<bool, Error> {
+        self.write(self.key.clone())
+    }
+
+    /// Write it so that `new` opens it from now on. `current` is the
+    /// password so far: who only found the database open does not know it.
+    /// When it fails everything stays as it was. The versions kept at home
+    /// still open with the key they had.
+    pub fn rekey(&mut self, current: &str, new: &Unlock<'_>) -> Result<bool, Error> {
+        // The key file so far may be out of reach: only the password is asked.
+        let knows = match self.bare {
+            true => current.is_empty(),
+            false => self.key.clone().with_password(current) == self.key,
+        };
+        if !knows {
+            return Err(Error::WrongKey);
+        }
+        let key = new.key().map_err(Error::NoKeyFile)?;
+        let before = self.db.meta.master_key_changed;
+        self.db.meta.master_key_changed = Some(Times::now());
+        let written = self.write(key.clone());
+        match written {
+            Ok(_) => (self.key, self.bare) = (key, new.is_bare()),
+            Err(_) => self.db.meta.master_key_changed = before,
+        }
+        written
+    }
+
+    /// Write it for `key`; what others wrote opens with the key so far.
+    fn write(&mut self, key: DatabaseKey) -> Result<bool, Error> {
         if !writable(&self.db.config) {
             return Err(Error::OldFormat);
         }
@@ -186,7 +225,10 @@ impl Vault {
         for _ in 0..TRIES {
             let there = read(&self.path)?;
             if there != seen {
-                let theirs = parse(&there, &self.key).map_err(|_| Error::Conflict)?;
+                let theirs = parse(&there, &self.key).map_err(|e| match e {
+                    Error::WrongKey => Error::KeyChanged,
+                    _ => Error::Conflict,
+                })?;
                 // Unfinished in keepass: a panic there is a conflict too.
                 db = catch_unwind(AssertUnwindSafe(|| merge::merged(&db, &theirs)))
                     .ok()
@@ -196,7 +238,7 @@ impl Vault {
                 taken = true;
             }
             merge::order_histories(&mut db);
-            let (new, again) = sealed(&db, &self.key)?;
+            let (new, again) = sealed(&db, &key)?;
             self.keep(&seen)?;
             // Sealing takes a while; somebody may have written meanwhile.
             if read(&self.path)? != seen {
@@ -234,6 +276,21 @@ impl Vault {
         }
         Ok(())
     }
+}
+
+/// A file only its owner can read. Never replaces one.
+pub(crate) fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = File::options()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path)?;
+    let written = io::Write::write_all(&mut file, bytes).and_then(|()| file.sync_all());
+    if written.is_err() {
+        // Half a file is none, and it is our own.
+        let _ = fs::remove_file(path);
+    }
+    written
 }
 
 /// Whether `path` is one of ours for the database `name`, and no other file.

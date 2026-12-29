@@ -16,6 +16,19 @@ use super::card::file_name;
 /// Fewer letters than this can be tried out one after the other.
 const SHORT: usize = 12;
 
+/// Whether a password that was begun is too short to be good.
+pub fn short(typed: &str) -> bool {
+    (1..SHORT).contains(&typed.chars().count())
+}
+
+/// What stands in the way of a new master password.
+pub fn pair_wrong(first: &str, again: &str) -> Option<&'static str> {
+    if first.is_empty() {
+        return Some(t!("Choose a master password first"));
+    }
+    (first != again).then(|| t!("The two passwords are not the same"))
+}
+
 /// A part of the card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
@@ -107,22 +120,19 @@ impl Draft {
             2 => next(&Manual::MEMORY, m.memory, more) != m.memory,
             3 => next(&Manual::SECONDS, m.seconds, more) != m.seconds,
             4 => next(&Manual::LANES, m.lanes, more) != m.lanes,
-            _ => self.key_file.is_some() != more,
+            // Another, or to make one or have none.
+            _ => true,
         }
     }
 
     /// What stands in the way of making it.
     pub fn wrong(&self) -> Option<&'static str> {
         let [first, again] = &self.passwords;
-        if first.is_empty() {
-            return Some(t!("Choose a master password first"));
-        }
-        (**first != **again).then(|| t!("The two passwords are not the same"))
+        pair_wrong(first, again)
     }
 
     pub fn hint(&self) -> (&'static str, bool) {
-        let count = self.passwords[0].chars().count();
-        match (1..SHORT).contains(&count) {
+        match short(&self.passwords[0]) {
             true => (t!("Short. Four or five random words are better."), true),
             false => (t!("Nobody can recover it, not even NIWOE."), false),
         }
@@ -222,13 +232,6 @@ impl App {
         }
     }
 
-    /// The key file for the new database, if it is still being made up.
-    pub fn new_key(&mut self, path: Option<PathBuf>) {
-        if let Some(new) = self.making().filter(|_| path.is_some()) {
-            new.key_file = path;
-        }
-    }
-
     pub fn start_new(&mut self) -> Action {
         if let State::Locked(l) = &mut self.state {
             if !l.busy {
@@ -258,6 +261,7 @@ impl App {
             }
             Part::Manual => new.manual = new.manual.or(Some(Manual::default())),
             Part::More(KEY) => return Action::PickKey,
+            Part::Less(KEY) if new.key_file.is_none() => return Action::MakeKey,
             Part::Less(KEY) => new.key_file = None,
             Part::Less(i) => new.change(i, false),
             Part::More(i) => new.change(i, true),

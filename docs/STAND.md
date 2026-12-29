@@ -18,8 +18,9 @@ Ebenfalls 0.29.0 (29.12.2026): Schatten ohne Ringe im dunklen Modus (`docs/DESIG
 wählbare Spalten in der Listenansicht (`docs/dateimanager.md`).
 
 Nach 0.29.0, noch nicht veröffentlicht: Die Passwortdatenbank sperrt sich mit dem
-Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Danach nach Wunsch des Nutzers:
-Hauptpasswort ändern und Schlüsseldatei erzeugen, Ordner und Ablaufdatum, YubiKey.
+Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Hauptpasswort
+ändern und Schlüsseldatei anlegen, ebenfalls in der VM geprüft. Danach nach Wunsch des
+Nutzers: Ordner und Ablaufdatum, YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
 ## Aus der Neuinstallation des Nutzers (29.12.2026, veröffentlicht mit 0.29.0)

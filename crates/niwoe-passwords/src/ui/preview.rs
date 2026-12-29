@@ -25,7 +25,7 @@ fn preview() {
             click(app, Target::Row(i));
         }
     };
-    let pages: [(&str, Option<&str>, Setup); 16] = [
+    let pages: [(&str, Option<&str>, Setup); 19] = [
         ("eintrag", Some("Google"), |a| {
             a.told = Some("Passwort kopiert · wird in 20 s gelöscht".into());
             a.hover = Target::Copy(1);
@@ -88,6 +88,21 @@ fn preview() {
             a.release_new(Part::Make);
             a.new_key(Some("/home/mara/Schlüssel/passwoerter.keyx".into()));
             a.hover = Target::Make(Part::More(2));
+        }),
+        ("schluessel", None, |a| {
+            a.start_rekey();
+            write(a, "beispiel-text");
+        }),
+        ("schluessel-datei", None, |a| {
+            a.start_rekey();
+            a.new_key(Some("/home/mara/Passwörter.keyx".into()));
+            a.hover = Target::Form(Spot::KeyNone);
+        }),
+        ("schluessel-falsch", None, |a| {
+            a.start_rekey();
+            a.pasted("beispiel-text");
+            a.set_busy(true);
+            a.not_saved(&niwoe_vault::Error::WrongKey);
         }),
         ("alt", Some("Google"), |a| weak(a, true)),
         ("erneuern", None, |a| {

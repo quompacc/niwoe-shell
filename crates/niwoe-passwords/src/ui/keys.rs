@@ -7,6 +7,7 @@ use niwoe_sys::password;
 use niwoe_vault::fields;
 
 use super::app::{Action, App, State, View, M};
+use super::sheet::Sheet;
 use crate::tree::{Item, Row};
 
 impl App {
@@ -22,6 +23,9 @@ impl App {
             State::Locked(_) if mods.ctrl && key == Key::Char('n') => self.start_new(),
             State::Locked(_) => self.key_locked(key, mods, text),
             State::Open(_) if mods.ctrl && key == Key::Char('l') => Action::Lock,
+            State::Open(o) if matches!(o.sheet, Some(Sheet::Key(_))) => {
+                self.key_rekey(key, mods, text)
+            }
             State::Open(o) if o.sheet.is_some() => self.key_sheet(key),
             State::Open(o) if o.form.is_some() => self.key_form(key, mods, text),
             State::Open(_) => self.key_open(key, mods, text),

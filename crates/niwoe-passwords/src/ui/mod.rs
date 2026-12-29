@@ -12,15 +12,19 @@ mod new;
 mod page;
 #[cfg(test)]
 mod preview;
+mod rekey;
 mod render;
 mod render_form;
 mod render_new;
 mod render_page;
+mod render_rekey;
 mod sheet;
 #[cfg(test)]
 pub mod tests;
 #[cfg(test)]
 mod tests_new;
+#[cfg(test)]
+mod tests_rekey;
 mod watch;
 mod window;
 mod wl;
@@ -65,7 +69,7 @@ pub enum Got {
     /// The user chose a file, or none.
     Database(Option<PathBuf>),
     KeyFile(Option<PathBuf>),
-    /// The same for a new database.
+    /// The same for a new database or another key.
     NewKey(Option<PathBuf>),
     /// Where a new database shall be.
     Place(Option<PathBuf>),
@@ -75,6 +79,8 @@ pub enum Got {
         PathBuf,
         Option<PathBuf>,
     ),
+    /// The new key file could not be made.
+    NoKey(std::io::Error),
     /// Files cannot be chosen now.
     NoDialog,
     /// The computer goes to sleep, or woke up.
@@ -282,11 +288,15 @@ impl Ui {
                 }
             }
             Got::Made(made, path, key_file) => self.made(made, path, key_file),
+            Got::NoKey(e) => {
+                self.asking = false;
+                tracing::warn!("no key file made: {e}");
+                self.app.file_trouble(work::not_made(&e.into()));
+            }
             Got::NoDialog => {
                 self.asking = false;
-                if let State::Locked(locked) = &mut self.app.state {
-                    locked.error = Some(t!("Files cannot be chosen at the moment").into());
-                }
+                let said = t!("Files cannot be chosen at the moment");
+                self.app.file_trouble(said.into());
             }
             Got::Sleep => self.lock(),
         }
@@ -388,11 +398,12 @@ impl Ui {
                     crate::choose::place(t!("New database"), &dir, &name)
                 });
             }
+            Action::MakeKey => self.make_key(),
             Action::PickKey => {
                 let near = self.app.settings.database.clone();
                 let then = match &self.app.state {
-                    State::Locked(l) if l.new.is_some() => Got::NewKey,
-                    _ => Got::KeyFile,
+                    State::Locked(l) if l.new.is_none() => Got::KeyFile,
+                    _ => Got::NewKey,
                 };
                 self.pick(t!("Choose key file"), near, then);
             }

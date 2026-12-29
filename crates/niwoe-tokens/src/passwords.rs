@@ -77,6 +77,8 @@ pub struct Passwords {
     /// the buttons beside that.
     pub make: i32,
     pub value: i32,
+    /// From this width on the head has room for "Change master password".
+    pub rekey_from: i32,
     pub track: i32,
     pub knob: i32,
     /// The word at the lower edge, and how long it stays (milliseconds).
@@ -140,6 +142,7 @@ impl Passwords {
         veil: 170,
         make: 520,
         value: 220,
+        rekey_from: 900,
         track: 4,
         knob: 14,
         toast: 40,

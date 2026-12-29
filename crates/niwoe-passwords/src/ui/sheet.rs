@@ -10,6 +10,7 @@ use zeroize::Zeroizing;
 
 use super::app::M;
 use super::form::Spot;
+use super::rekey::{self, Rekey};
 
 const SHORTEST: usize = generate::SHORTEST;
 /// Longer ones many pages do not take.
@@ -20,6 +21,8 @@ pub enum Sheet {
     Forget(EntryId),
     /// To the encryption NIWOE recommends now.
     Renew,
+    /// Another master password or key file.
+    Key(Rekey),
 }
 
 /// How passwords are made, kept while the window is there.
@@ -137,11 +140,15 @@ pub fn words(sheet: &Sheet) -> (&'static str, &'static str) {
         Sheet::Make(_) => (t!("Cancel"), t!("Use##password")),
         Sheet::Forget(_) => (t!("Cancel"), t!("Delete")),
         Sheet::Renew => (t!("Cancel"), t!("Renew")),
+        Sheet::Key(_) => (rekey::word(Spot::Back), rekey::word(Spot::Do)),
     }
 }
 
 impl Sheet {
     pub fn places(&self, width: i32, height: i32) -> Places {
+        if let Sheet::Key(rekey) = self {
+            return rekey.places(width, height);
+        }
         let f = |v: i32| v as f32;
         let (pad, gap) = (f(M.pad), f(M.gap));
         let w = f(M.sheet);

@@ -125,7 +125,7 @@ pub fn card(out: &mut PixmapMut, app: &App, locked: &Locked, new: &Draft, p: Pal
         }
         let sign = match (i == last, more) {
             (true, true) => Symbol::Folder,
-            (true, false) if !can => continue,
+            (true, false) if new.key_file.is_none() => Symbol::Plus,
             (true, false) => Symbol::Close,
             (false, true) => Symbol::ChevronRight,
             (false, false) => Symbol::ChevronLeft,

@@ -184,6 +184,7 @@ Center	Zentrieren
 Center visible windows	Sichtbare Fenster zentrieren
 Center window	Fenster zentrieren
 Change	Ändern
+Change master password	Hauptpasswort ändern
 Change password	Passwort ändern
 Change the place of the backup?	Ort der Sicherung wechseln?
 Change your name	Deinen Namen ändern
@@ -274,6 +275,7 @@ Ctrl V	Strg V
 Ctrl X	Strg X
 Ctrl Z	Strg Z
 Ctrl+L	Strg+L
+Current master password	Bisheriges Hauptpasswort
 Cut	Ausschneiden
 DEVICES	GERÄTE
 Dark	Dunkel
@@ -679,7 +681,9 @@ New device	Neues Gerät
 New entry	Neuer Eintrag
 New folder	Neuer Ordner
 New folder “{name}”	Neuer Ordner „{name}“
+New key file	Neue Schlüsseldatei
 New list	Neue Liste
+New master password	Neues Hauptpasswort
 New ones are added; only those are cleaned up later.	Neue kommen dazu; nur die werden später aufgeräumt.
 New text	Neuer Text
 New text file	Neue Textdatei
@@ -757,6 +761,7 @@ Not paired	Nicht gekoppelt
 Not printed: {error}	Nicht gedruckt: {error}
 Not printed: {reason}	Nicht gedruckt: {reason}
 Not saved: another device changed the same	Nicht gespeichert: Ein anderes Gerät hat dasselbe geändert
+Not saved: the file has another password now	Nicht gespeichert: Die Datei hat jetzt ein anderes Passwort
 Not saved: the file is not there	Nicht gespeichert: Die Datei ist nicht da
 Not saved: the new file did not pass the check	Nicht gespeichert: Die neue Datei hat die Prüfung nicht bestanden
 Not saved: this file has an old format	Nicht gespeichert: Diese Datei hat ein altes Format
@@ -1215,6 +1220,7 @@ The compositor cannot enlarge pictures (wp_viewporter)	Der Compositor kann keine
 The compositor lacks wl_compositor, wl_shm or the layer shell	Dem Compositor fehlt wl_compositor, wl_shm oder die Layer-Shell
 The configuration directory is missing	Konfigurationsverzeichnis fehlt
 The connection is there, but its files cannot be shown.	Die Verbindung steht, aber die Dateien lassen sich nicht zeigen.
+The current password is wrong	Das bisherige Passwort ist falsch
 The default could not be saved	Standard konnte nicht gespeichert werden
 The device has to be ready for pairing.	Das Gerät muss zum Koppeln bereit sein.
 The device list or pairing status could not be read.	Geräteliste oder Kopplungsstatus konnten nicht gelesen werden.
@@ -1246,6 +1252,7 @@ The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopier
 The includes in {file} have an error.	Die Einbindungen in {file} sind fehlerhaft.
 The key could not be printed	Der Schlüssel konnte nicht gedruckt werden
 The key does not fit this backup.	Der Schlüssel passt nicht zu dieser Sicherung.
+The key file cannot be read	Die Schlüsseldatei lässt sich nicht lesen
 The key for the one-time code is not right	Der Schlüssel für den Einmalcode stimmt nicht
 The key is being printed	Der Schlüssel wird gedruckt
 The key is copied	Der Schlüssel ist kopiert
@@ -1260,6 +1267,7 @@ The name is too long.	Der Name ist zu lang.
 The name is too long. Suggestion: shortened.	Der Name ist zu lang. Vorschlag: gekürzt.
 The name was not changed	Der Name wurde nicht geändert
 The new kernel is not ready to start yet. Please do not restart now. Details are in the log.	Der neue Kernel ist noch nicht startbereit. Bitte jetzt nicht neu starten. Details im Protokoll.
+The new master password is set	Das neue Hauptpasswort gilt
 The niri configuration contains no shortcuts.	In der niri-Konfiguration sind keine Tastenkürzel eingetragen.
 The output tray is full	Das Ausgabefach ist voll
 The package flatpak is not installed.	Das Paket flatpak ist nicht installiert.
@@ -1473,6 +1481,7 @@ With the refresh rate.	Mit der Bildwiederholrate.
 Without a name	Ohne Namen
 Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
+Without the key file nobody can open it. Keep a copy.	Ohne die Schlüsseldatei öffnet sie niemand. Hebe eine Kopie auf.
 Workspace above	Arbeitsfläche darüber
 Workspace below	Arbeitsfläche darunter
 Workspace {number}	Arbeitsfläche {number}
@@ -1497,6 +1506,7 @@ Your choices are dropped, NIWOE's apply again.	Die eigene Auswahl entfällt, die
 Your files and personal settings stay as they are now.	Deine Dateien und deine persönlichen Einstellungen bleiben, wie sie jetzt sind.
 Your files are backed up; old backups are let go.	Deine Dateien sind gesichert; alte Stände werden aufgeräumt.
 Your files are not backed up	Deine Dateien sind nicht gesichert
+Your other devices ask for the new password then.	Deine anderen Geräte fragen danach nach dem neuen Passwort.
 Your own associations were removed. NIWOE's defaults apply.	Eigene Zuordnungen entfernt. Es gelten die Vorgaben von NIWOE.
 Your own picture	Eigenes Bild
 Zurich	Zürich

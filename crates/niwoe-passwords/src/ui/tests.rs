@@ -389,12 +389,14 @@ pub fn done(app: &mut App, action: Action) {
             vault.delete(id, "Papierkorb");
             None
         }
+        Job::Key(_) => panic!("see tests_rekey"),
     };
     app.set_busy(true);
     app.saved(Saved {
         vault,
         id,
         taken: false,
+        key: None,
     });
 }
 
