@@ -1,19 +1,24 @@
-//! The window without Wayland, and pictures of it for looking at:
-//! `NIWOE_PASSWORDS_PREVIEW=<folder> cargo test -p niwoe-passwords preview`.
-//! Without the variable they are only drawn. Everything in them is made up.
+//! The window without Wayland. Everything in its database is made up.
 
 use std::path::PathBuf;
 
 use niwoe_i18n::{with_language, Language};
 use niwoe_scene::keys::{Key, Mods};
-use niwoe_tokens::FileDialog;
+use niwoe_scene::kit::Rect;
 use niwoe_vault::{cipher, fields, Database, Unlock, Vault};
 
-use super::app::{Action, App, State, Target, View, M};
-use super::render::{render, Frame, Scratch};
+use super::app::{Action, App, State, Target, View};
+use super::edit::{Job, Saved};
+use super::form::{Form, Spot};
+use super::sheet::Sheet;
 use crate::settings::Settings;
 use crate::tree::{Item, Kind};
 
+const CTRL: Mods = Mods {
+    ctrl: true,
+    shift: false,
+    alt: false,
+};
 const DAY: std::time::Duration = std::time::Duration::from_secs(86_400);
 const TOTP: &str = "otpauth://totp/x?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&period=30&digits=6";
 
@@ -126,7 +131,7 @@ fn settings() -> Settings {
 
 /// An open window. The database is written once, with little work for its
 /// key, as that is not what is tested here.
-fn open(name: &str) -> App {
+pub fn open(name: &str) -> App {
     let dir = std::env::temp_dir().join(format!("niwoe-passwords-{name}-{}", std::process::id()));
     let place = Place(dir);
     let _ = std::fs::remove_dir_all(&place.0);
@@ -152,14 +157,14 @@ fn rows(app: &App) -> Vec<Item> {
     }
 }
 
-fn row(app: &App, name: &str) -> usize {
+pub fn row(app: &App, name: &str) -> usize {
     let State::Open(o) = &app.state else {
         panic!("locked")
     };
     o.rows.iter().position(|r| &*r.name == name).unwrap()
 }
 
-fn click(app: &mut App, target: Target) -> Action {
+pub fn click(app: &mut App, target: Target) -> Action {
     app.hover = target;
     let (x, y) = middle(app, target);
     app.press(x, y, Mods::default());
@@ -185,6 +190,40 @@ fn middle(app: &App, target: Target) -> (f64, f64) {
     (f64::from(x), f64::from(r.middle()))
 }
 
+/// Press and release a part of the form or the sheet, where it is drawn.
+pub fn spot(app: &mut App, spot: Spot) -> Action {
+    let (width, height) = (app.width, app.height);
+    let State::Open(o) = &app.state else {
+        panic!("locked")
+    };
+    let head = app.tools().into_iter().find(|t| t.0 == Target::Form(spot));
+    let r = match (&o.sheet, &o.form) {
+        _ if head.is_some() => head.unwrap().1,
+        (Some(sheet), _) => {
+            let places = sheet.places(width, height).spots;
+            places.iter().find(|p| p.0 == spot).unwrap().1
+        }
+        (None, Some(form)) => {
+            let r = match spot {
+                Spot::Choice(i) => Form::list_row(form.list().unwrap(), i),
+                _ => form.place(spot).unwrap(),
+            };
+            Rect::new(r.x, r.y - o.scroll, r.w, r.h)
+        }
+        _ => panic!("{spot:?}"),
+    };
+    let (x, y) = (f64::from(r.x + r.w / 2.0), f64::from(r.middle()));
+    app.press(x, y, Mods::default());
+    assert_eq!(app.hover, Target::Form(spot), "is where it is drawn");
+    app.release(x, y)
+}
+
+pub fn write(app: &mut App, text: &str) {
+    for ch in text.chars() {
+        app.key(Key::Other, Mods::default(), &ch.to_string());
+    }
+}
+
 fn copied(action: Action) -> Option<(String, String)> {
     match action {
         Action::Copy(text, name) => Some((text.to_string(), name.into())),
@@ -192,7 +231,7 @@ fn copied(action: Action) -> Option<(String, String)> {
     }
 }
 
-fn german(body: impl FnOnce()) {
+pub fn german(body: impl FnOnce()) {
     with_language(Language::German, body);
 }
 
@@ -323,85 +362,183 @@ fn the_master_password_is_taken_and_not_twice() {
     });
 }
 
-#[test]
-fn preview() {
-    let dir = std::env::var_os("NIWOE_PASSWORDS_PREVIEW").map(PathBuf::from);
-    let mut scratch = Scratch::default();
-    type Setup = fn(&mut App);
-    let show = |name: &'static str| {
-        move |app: &mut App| {
-            let i = row(app, name);
-            click(app, Target::Row(i));
+/// As the thread does it, but for the file.
+fn done(app: &mut App, action: Action) {
+    let Action::Save(job) = action else {
+        panic!("nothing to save")
+    };
+    let State::Open(o) = &app.state else { panic!() };
+    let mut vault = Box::new(o.vault.clone());
+    let id = match job {
+        Job::Put(change) => vault.put(&change),
+        Job::Delete(id) => {
+            vault.delete(id, "Papierkorb");
+            None
         }
     };
-    let pages: [(&str, Option<&str>, Setup); 7] = [
-        ("eintrag", Some("Google"), |a| {
-            a.told = Some("Passwort kopiert · wird in 20 s gelöscht".into());
-            a.hover = Target::Copy(1);
-        }),
-        ("gezeigt", Some("Musterbank"), |a| {
-            click(a, Target::Show(1));
-        }),
-        ("alle", Some("Alle Einträge"), |a| {
-            a.hover = Target::Item(1)
-        }),
-        ("suche", None, |a| {
-            a.key(Key::Other, Mods::default(), "goo");
-        }),
-        ("entsperren", None, |a| {
-            a.lock();
-            a.pasted("beispiel-text");
-        }),
-        ("falsch", None, |a| {
-            a.lock();
-            a.settings.key_file = Some("/home/mara/schluessel.keyx".into());
-            a.failed(&niwoe_vault::Error::WrongKey);
-        }),
-        ("erste", None, |a| {
-            a.lock();
-            a.settings = Settings::default();
-        }),
-    ];
+    app.set_busy(true);
+    app.saved(Saved {
+        vault,
+        id,
+        taken: false,
+    });
+}
+
+fn form(app: &App) -> &Form {
+    let State::Open(o) = &app.state else { panic!() };
+    o.form.as_ref().expect("a form")
+}
+
+#[test]
+fn an_entry_is_changed_with_a_password_made_for_it() {
     german(|| {
-        for theme in ["dark", "light"] {
-            let style = niwoe_scene::Style::load(theme);
-            for (name, entry, setup) in &pages {
-                for (w, h) in [(M.min_width, M.min_height), (M.width, M.height)] {
-                    if dir.is_none() && w == M.width {
-                        continue; // Nobody looks: the small one is enough.
-                    }
-                    let scale = niwoe_ui::Scale::from_steps(180);
-                    let _scale = niwoe_ui::scale::enter(scale);
-                    let mut app = open("preview");
-                    app.frame.minimize = true;
-                    app.frame.fill = true;
-                    app.resize(w, h);
-                    if let Some(entry) = entry {
-                        show(entry)(&mut app);
-                    }
-                    setup(&mut app);
-                    app.now = 71;
-                    let (w, h) = (w as u32, h as u32);
-                    let mut bytes = vec![0u8; niwoe_ui::scale::canvas_bytes(w, h)];
-                    let mut frame = Frame {
-                        style: &style,
-                        cover: FileDialog::cover(style.palette, true),
-                        scratch: &mut scratch,
-                    };
-                    render(&mut bytes, w, h, &mut app, &mut frame);
-                    assert!(bytes.iter().any(|&b| b > 0));
-                    let Some(dir) = &dir else { continue };
-                    for px in bytes.as_chunks_mut::<4>().0 {
-                        px.swap(0, 2);
-                        px[3] = 255;
-                    }
-                    let (pw, ph) = (scale.len(w), scale.len(h));
-                    let picture = image::RgbaImage::from_raw(pw, ph, bytes).unwrap();
-                    let file = dir.join(format!("{name}-{theme}-{w}.png"));
-                    picture.save(file).unwrap();
-                }
+        let mut app = open("change");
+        let google = row(&app, "Google");
+        click(&mut app, Target::Row(google));
+        app.key(Key::Char('e'), CTRL, "");
+        assert!(matches!(form(&app).focus, Spot::Value(0)));
+        spot(&mut app, Spot::Make);
+        spot(&mut app, Spot::Letters(3));
+        let State::Open(o) = &app.state else { panic!() };
+        let Some(Sheet::Make(recipe)) = &o.sheet else {
+            panic!()
+        };
+        let made = recipe.made.to_string();
+        spot(&mut app, Spot::Take);
+        assert_eq!(app.taste.length, 20);
+        let action = spot(&mut app, Spot::Save);
+        done(&mut app, action);
+        assert_eq!(app.value(fields::PASSWORD).as_deref(), Some(&made));
+        assert_eq!(app.value("Thunderbird").unwrap().len(), 19, "stays");
+        let State::Open(o) = &app.state else { panic!() };
+        assert!(o.form.is_none());
+        assert_eq!(o.page.facts.list[1].1, "1", "the state before");
+        // Not to be reminded of any more.
+        assert!(o
+            .rows
+            .iter()
+            .any(|r| r.item == Item::Due && r.count == Some(1)));
+    });
+}
+
+#[test]
+fn a_new_entry_goes_into_a_new_folder() {
+    german(|| {
+        let mut app = open("new");
+        app.key(Key::Char('n'), CTRL, "");
+        write(&mut app, "Bahn");
+        app.key(Key::Tab, Mods::default(), "\t");
+        assert_eq!(form(&app).focus, Spot::Folder);
+        write(&mut app, "Reisen");
+        assert_eq!(form(&app).choices(), [("Reisen".to_owned(), None)]);
+        spot(&mut app, Spot::Choice(0));
+        spot(&mut app, Spot::More(true));
+        write(&mut app, "PIN");
+        app.key(Key::Tab, Mods::default(), "\t");
+        app.pasted(" 1234\nmore");
+        let otp = 3;
+        spot(&mut app, Spot::Value(otp));
+        write(&mut app, "nonsense!");
+        assert!(matches!(spot(&mut app, Spot::Save), Action::Redraw));
+        assert!(form(&app).error.is_some());
+        app.key(Key::Char('a'), CTRL, "");
+        app.pasted("gezd gnbv gy3t qojq");
+        let action = app.key(Key::Char('s'), CTRL, "");
+        done(&mut app, action);
+        assert_eq!(app.value("PIN").unwrap().as_str(), "1234");
+        assert_eq!(app.value(fields::OTP).unwrap().len(), 6);
+        assert!(app.counts());
+        let folder = row(&app, "Reisen");
+        assert_eq!(rows(&app)[folder + 1], rows(&app)[row(&app, "Bahn")]);
+    });
+}
+
+#[test]
+fn what_was_typed_is_not_lost_by_a_click_beside_it() {
+    german(|| {
+        let mut app = open("stay");
+        app.key(Key::Char('n'), CTRL, "");
+        let google = row(&app, "Google");
+        click(&mut app, Target::Row(google));
+        let State::Open(o) = &app.state else { panic!() };
+        assert!(o.form.is_none(), "nothing typed, nothing lost");
+        app.key(Key::Char('e'), CTRL, "");
+        write(&mut app, "x");
+        assert!(matches!(click(&mut app, Target::Row(0)), Action::Tell(_)));
+        let left = app.key(Key::Escape, Mods::default(), "");
+        assert!(matches!(left, Action::Tell(_)));
+        assert!(matches!(app.unsaved(), Some(Job::Put(_))), "for locking");
+        spot(&mut app, Spot::Discard);
+        assert!(app.unsaved().is_none());
+        // A failed attempt leaves the form as it was.
+        app.key(Key::Char('e'), CTRL, "");
+        write(&mut app, "y");
+        app.set_busy(true);
+        assert!(app.tools().iter().all(|t| matches!(t.0, Target::Form(_))));
+        assert!(app.not_saved(&niwoe_vault::Error::Conflict));
+        assert!(form(&app).touched && form(&app).error.is_some());
+    });
+}
+
+#[test]
+fn hidden_values_are_not_copied_and_the_note_has_lines() {
+    german(|| {
+        let mut app = open("note");
+        let google = row(&app, "Google");
+        click(&mut app, Target::Row(google));
+        app.key(Key::Char('e'), CTRL, "");
+        spot(&mut app, Spot::Value(2));
+        app.key(Key::Char('a'), CTRL, "");
+        assert!(matches!(app.key(Key::Char('c'), CTRL, ""), Action::None));
+        let last = form(&app).slots.len() - 1;
+        app.key(
+            Key::Tab,
+            Mods {
+                shift: true,
+                ..Mods::default()
+            },
+            "",
+        );
+        for _ in 0..40 {
+            if form(&app).focus == Spot::Value(last) {
+                break;
             }
+            app.key(Key::Tab, Mods::default(), "\t");
         }
+        app.pasted("eins\r\nzwei");
+        app.key(Key::Enter, Mods::default(), "\r");
+        write(&mut app, "drei");
+        assert_eq!(form(&app).slots[last].value.text, "eins\nzwei\ndrei");
+        let place = form(&app).place(Spot::Value(last)).unwrap();
+        let State::Open(o) = &app.state else { panic!() };
+        assert!(place.y - o.scroll < app.height as f32, "is in sight");
+    });
+}
+
+#[test]
+fn the_bin_comes_first_and_going_for_ever_is_asked() {
+    german(|| {
+        let mut app = open("delete");
+        let router = row(&app, "Router");
+        click(&mut app, Target::Row(router));
+        let action = app.delete();
+        done(&mut app, action);
+        let bin = row(&app, "Papierkorb");
+        click(&mut app, Target::Row(bin));
+        let router = row(&app, "Router");
+        assert!(router > row(&app, "Papierkorb"));
+        click(&mut app, Target::Row(router));
+        assert!(matches!(app.delete(), Action::Redraw));
+        assert!(matches!(
+            app.key(Key::Enter, Mods::default(), "\r"),
+            Action::None
+        ));
+        spot(&mut app, Spot::Back);
+        app.delete();
+        let action = spot(&mut app, Spot::Forget);
+        done(&mut app, action);
+        let State::Open(o) = &app.state else { panic!() };
+        assert!(!o.rows.iter().any(|r| &*r.name == "Router"));
     });
 }
 

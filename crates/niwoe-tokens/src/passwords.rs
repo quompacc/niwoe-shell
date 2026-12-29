@@ -64,6 +64,17 @@ pub struct Passwords {
     pub choice: i32,
     pub ok: i32,
     pub ok_pad: i32,
+    /// The form of an entry: how wide at most, a field in a line, the least
+    /// lines of the note and the most folders in the list.
+    pub form_max: i32,
+    pub input: i32,
+    pub note_lines: usize,
+    pub choices: usize,
+    /// A sheet before the window, and how much that hides of it.
+    pub sheet: i32,
+    pub veil: u8,
+    pub track: i32,
+    pub knob: i32,
     /// The word at the lower edge, and how long it stays (milliseconds).
     pub toast: i32,
     pub told: u64,
@@ -117,6 +128,14 @@ impl Passwords {
         choice: 56,
         ok: 36,
         ok_pad: 18,
+        form_max: 760,
+        input: 32,
+        note_lines: 5,
+        choices: 6,
+        sheet: 440,
+        veil: 170,
+        track: 4,
+        knob: 14,
         toast: 40,
         told: 3000,
         scrollbar: 6,

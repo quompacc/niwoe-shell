@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 
 use niwoe_i18n::t;
+use niwoe_vault::change::bin;
 use niwoe_vault::due::{due, Due};
 use niwoe_vault::{fields, otp, Database, Entry, EntryId, EntryRef, GroupId, GroupRef};
 
@@ -25,13 +26,6 @@ pub struct Row {
     pub count: Option<usize>,
     /// Of a folder: what is in it shows.
     pub open: bool,
-}
-
-/// The recycle bin, if there is one.
-fn bin(db: &Database) -> Option<GroupId> {
-    let uuid = db.meta.recyclebin_uuid?;
-    let mut groups = db.iter_all_groups();
-    groups.find(|g| g.id().uuid() == uuid).map(|g| g.id())
 }
 
 /// The folders whose content does not show at first: those KeePass has

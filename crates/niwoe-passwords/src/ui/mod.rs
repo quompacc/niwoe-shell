@@ -2,12 +2,19 @@
 //! happens: input, an answer of a thread, the seconds of a code in sight.
 
 mod app;
+mod area;
 mod card;
 mod clip;
+mod edit;
+mod form;
 mod keys;
 mod page;
+#[cfg(test)]
+mod preview;
 mod render;
+mod render_form;
 mod render_page;
+mod sheet;
 #[cfg(test)]
 pub mod tests;
 mod watch;
@@ -37,6 +44,7 @@ use zeroize::Zeroizing;
 use crate::settings::Settings;
 use app::{Action, App, State, M};
 use clip::Clipboard;
+use edit::{Job, Saved};
 use window::Window;
 use wl::Wl;
 
@@ -47,6 +55,7 @@ const IDLE: Duration = Duration::from_secs(5 * 60);
 /// Answers of the threads.
 pub enum Got {
     Opened(Result<Box<Vault>, niwoe_vault::Error>),
+    Saved(Result<Saved, niwoe_vault::Error>),
     Pasted(Zeroizing<String>),
     /// The user chose a file, or none.
     Database(Option<PathBuf>),
@@ -79,6 +88,10 @@ pub struct Ui {
     idle: Option<RegistrationToken>,
     /// A file dialog is open.
     asking: bool,
+    /// A thread writes the database; also while it is locked again.
+    saving: bool,
+    /// The window goes once that is done.
+    closing: bool,
 }
 
 fn in_thread(name: &str, work: impl FnOnce() + Send + 'static) {
@@ -155,6 +168,8 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
         telling: None,
         idle: None,
         asking: false,
+        saving: false,
+        closing: false,
         handle: handle.clone(),
     };
     ui.window.set_title(t!("Passwords"));
@@ -223,6 +238,7 @@ impl Ui {
                     Err(e) => self.app.failed(&e),
                 }
             }
+            Got::Saved(saved) => self.saved(saved),
             Got::Pasted(text) => self.app.pasted(&text),
             Got::Database(path) => {
                 self.asking = false;
@@ -253,6 +269,11 @@ impl Ui {
 
     /// Forget the database, the pictures of it and what was copied.
     fn lock(&mut self) {
+        // Nobody may be there to ask: what was typed is kept, and what was
+        // before is in the history.
+        if let Some(job) = self.app.unsaved() {
+            self.save(job);
+        }
         if self.app.lock() {
             self.window.forget();
             self.take_back();
@@ -300,6 +321,58 @@ impl Ui {
         });
     }
 
+    /// Do `job` on a copy and write that: what is open stays as it is until
+    /// the file is.
+    fn save(&mut self, job: Job) {
+        let State::Open(open) = &self.app.state else {
+            return;
+        };
+        if std::mem::replace(&mut self.saving, true) {
+            return self.tell(t!("Another change is still being saved").into());
+        }
+        let mut vault = Box::new(open.vault.clone());
+        self.app.set_busy(true);
+        let got = self.got.clone();
+        let bin = t!("Trash");
+        in_thread("save", move || {
+            let id = match job {
+                Job::Put(change) => vault.put(&change),
+                Job::Delete(id) => {
+                    vault.delete(id, bin);
+                    None
+                }
+            };
+            let saved = vault.save().map(|taken| Saved { vault, id, taken });
+            let _ = got.send(Got::Saved(saved));
+        });
+    }
+
+    fn saved(&mut self, saved: Result<Saved, niwoe_vault::Error>) {
+        self.saving = false;
+        let closing = std::mem::take(&mut self.closing);
+        match saved {
+            Ok(saved) => {
+                self.running = !closing;
+                let taken = saved.taken;
+                if let State::Open(_) = &self.app.state {
+                    self.app.saved(saved);
+                    self.tell(match taken {
+                        true => t!("Saved, with changes from another device").into(),
+                        false => t!("Saved").into(),
+                    });
+                }
+            }
+            Err(e) => {
+                tracing::warn!("not saved: {e}");
+                if let State::Locked(locked) = &mut self.app.state {
+                    locked.error = Some(edit::trouble(&e));
+                } else if !self.app.not_saved(&e) {
+                    self.tell(edit::trouble(&e));
+                }
+            }
+        }
+    }
+
     fn pick(
         &mut self,
         title: &'static str,
@@ -328,7 +401,17 @@ impl Ui {
         match action {
             Action::None => return,
             Action::Redraw => {}
-            Action::Close => self.running = false,
+            // The second time without waiting: a server may never answer.
+            Action::Close if self.closing => self.running = false,
+            Action::Close => {
+                if let Some(job) = self.app.unsaved() {
+                    self.save(job);
+                }
+                self.closing = self.saving;
+                self.running = self.saving;
+            }
+            Action::Save(job) => self.save(job),
+            Action::Tell(what) => self.tell(what),
             // The second press on the free ground fills the screen.
             Action::Move if self.app.frame.fill && self.presses.twice() => {
                 frame::ask(&self.window.toplevel, self.app.frame, Button::Fill);

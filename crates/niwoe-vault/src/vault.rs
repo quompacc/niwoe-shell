@@ -80,6 +80,8 @@ impl Unlock<'_> {
     }
 }
 
+/// A copy can be changed and saved while the first is shown.
+#[derive(Clone)]
 pub struct Vault {
     db: Database,
     key: DatabaseKey,

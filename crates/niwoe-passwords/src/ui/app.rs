@@ -14,7 +14,10 @@ use niwoe_vault::{fields, otp, EntryId, GroupId, Vault};
 use zeroize::Zeroizing;
 
 use super::card::Card;
+use super::edit::Job;
+use super::form::{Form, Spot};
 use super::page::Page;
+use super::sheet::{Sheet, Taste};
 use crate::settings::Settings;
 use crate::tree::{self, Item, Kind, Line, Row};
 
@@ -37,6 +40,12 @@ pub enum Target {
     Show(usize),
     Web(usize),
     Copy(usize),
+    // In the head.
+    New,
+    Edit,
+    Delete,
+    /// A part of the form or of a sheet.
+    Form(Spot),
     /// On the card that opens a database.
     Password,
     KeyFile,
@@ -58,6 +67,9 @@ pub enum Action {
     Lock,
     PickDatabase,
     PickKey,
+    Save(Job),
+    /// Say it at the lower edge.
+    Tell(String),
 }
 
 /// Before a database is open.
@@ -94,6 +106,11 @@ pub struct Open {
     /// Lines whose value is shown, by name.
     pub shown: HashSet<Box<str>>,
     pub page: Page,
+    /// The entry is being changed, or a new one is made.
+    pub form: Option<Form>,
+    pub sheet: Option<Sheet>,
+    /// A change is on its way to the file: until then no other.
+    pub busy: bool,
     pub side_scroll: f32,
     pub scroll: f32,
 }
@@ -114,6 +131,7 @@ pub struct App {
     pub hover: Target,
     pub pressed: Target,
     pub told: Option<String>,
+    pub taste: Taste,
     /// Seconds since 1970, for the codes.
     pub now: u64,
 }
@@ -131,6 +149,7 @@ impl App {
             hover: Target::None,
             pressed: Target::None,
             told: None,
+            taste: Taste::default(),
             now: 0,
         }
     }
@@ -152,6 +171,9 @@ impl App {
             items: Vec::new(),
             shown: HashSet::new(),
             page: Page::default(),
+            form: None,
+            sheet: None,
+            busy: false,
             side_scroll: 0.0,
             scroll: 0.0,
         }));
@@ -209,8 +231,12 @@ impl App {
         let State::Open(o) = &mut self.state else {
             return;
         };
-        let height = match o.view {
-            View::Entry(id) => {
+        let height = match (&mut o.form, o.view) {
+            (Some(form), _) => {
+                form.arrange(body);
+                form.height
+            }
+            (None, View::Entry(id)) => {
                 o.page = match o.vault.db().entry(id) {
                     Some(entry) => Page::new(&entry, body),
                     None => Page::default(),
@@ -296,6 +322,14 @@ impl App {
     }
 
     fn at_open(&self, o: &Open, x: f64, y: f64) -> Target {
+        if o.sheet.is_none() {
+            if let Some((target, _)) = self.tools().iter().find(|t| t.1.contains(x, y)) {
+                return *target;
+            }
+        }
+        if let Some(target) = self.at_form(o, x, y) {
+            return target;
+        }
         if x < f64::from(M.side) {
             if self.search_field().contains(x, y) {
                 return Target::Search;
@@ -325,6 +359,11 @@ impl App {
     // ---- input ----
 
     pub fn moved(&mut self, x: f64, y: f64) -> bool {
+        // What is held stays held, wherever the pointer goes.
+        if self.pressed == Target::Form(Spot::Length) {
+            self.slide(x);
+            return true;
+        }
         let hover = self.at(x, y);
         hover != std::mem::replace(&mut self.hover, hover)
     }
@@ -339,7 +378,12 @@ impl App {
         self.pressed = self.hover;
         match self.hover {
             Target::Ground | Target::None => Action::Move,
+            Target::Form(spot) => self.press_form(spot, x, y, mods),
             Target::Search => {
+                if !self.leave() {
+                    return self.stay();
+                }
+                self.arrange();
                 self.typing = true;
                 let r = Self::field_text(self.search_field());
                 self.search.click(x as f32 - r.x, M.text, mods.shift);
@@ -357,8 +401,8 @@ impl App {
     }
 
     pub fn release(&mut self, x: f64, y: f64) -> Action {
-        self.moved(x, y);
         let pressed = std::mem::take(&mut self.pressed);
+        self.moved(x, y);
         if pressed != self.hover {
             return Action::Redraw;
         }
@@ -375,6 +419,10 @@ impl App {
                 Action::Redraw
             }
             Target::Lock => Action::Lock,
+            Target::New => self.edit(true),
+            Target::Edit => self.edit(false),
+            Target::Delete => self.delete(),
+            Target::Form(spot) => self.release_form(spot),
             Target::Show(i) => {
                 if let (Some(line), State::Open(o)) = (self.line(i), &mut self.state) {
                     if !o.shown.remove(&line.field) {
@@ -403,6 +451,13 @@ impl App {
 
     /// The row `i` was chosen: a folder opens or closes, the rest shows.
     pub fn choose(&mut self, i: usize) -> Action {
+        let folder = match &self.state {
+            State::Open(o) => matches!(o.rows.get(i).map(|r| r.item), Some(Item::Group(_))),
+            State::Locked(_) => return Action::None,
+        };
+        if !folder && !self.leave() {
+            return self.stay();
+        }
         let State::Open(o) = &mut self.state else {
             return Action::None;
         };
@@ -478,6 +533,7 @@ impl App {
     }
 
     pub fn pasted(&mut self, text: &str) {
+        let all = text;
         let text = text.lines().next().unwrap_or_default();
         match &mut self.state {
             State::Locked(l) if !l.busy => {
@@ -485,6 +541,7 @@ impl App {
                     password::push(&mut l.password, ch);
                 }
             }
+            State::Open(o) if o.form.is_some() => self.paste_form(all),
             State::Open(_) if self.typing => {
                 self.search.insert(text);
                 self.refresh();
@@ -515,7 +572,7 @@ impl App {
 impl Open {
     /// The lines of the open entry; none while a list shows.
     pub fn page_shown(&self) -> impl Iterator<Item = &(Line, Rect)> {
-        let entry = matches!(self.view, View::Entry(_));
+        let entry = matches!(self.view, View::Entry(_)) && self.form.is_none();
         self.page.lines.iter().filter(move |_| entry)
     }
 }

@@ -33,6 +33,7 @@ A change to the system	Eine Änderung am System
 A copy on a USB drive or in the network, every day and encrypted	Eine Kopie auf einer USB-Platte oder im Netz, täglich und verschlüsselt
 A cover is open	Eine Klappe ist offen
 A drive is mounted in it.	Darin ist ein Laufwerk eingebunden.
+A field has no name yet	Eine Angabe hat noch keinen Namen
 A folder cannot be put into itself.	Ein Ordner passt nicht in sich selbst.
 A name must not contain “/”. Suggestion: “{name}”.	Ein Name darf kein „/“ enthalten. Vorschlag: „{name}“.
 A package has no valid signature. It was not installed.	Ein Paket hat keine gültige Signatur. Es wurde nicht installiert.
@@ -88,6 +89,7 @@ Also in Void	Auch in Void
 Always use for {files}	Immer für {files} verwenden
 America	Amerika
 And {count} more.	Und {count} weitere.
+Another change is still being saved	Eine andere Änderung wird noch gespeichert
 Another folder	Anderer Ordner
 Another package manager task is already running.	Es läuft bereits ein anderer Vorgang der Paketverwaltung.
 Another program has changed the file.	Eine andere Anwendung hat die Datei geändert.
@@ -283,6 +285,7 @@ Default printer unavailable	Standard-Drucker nicht verfügbar
 Del	Entf
 Del forgets	Entf vergisst
 Delete	Löschen
+Delete for ever?	Endgültig löschen?
 Delete list	Liste löschen
 Delete permanently	Endgültig löschen
 Delete this workspace	Diese Arbeitsfläche löschen
@@ -299,6 +302,7 @@ Device status unavailable	Gerätestatus nicht verfügbar
 Devices	Geräte
 Dimensions	Abmessungen
 Dimmer	Dunkler
+Discard	Verwerfen
 Disconnect	Trennen
 Disconnected	Getrennt
 Discover	Entdecken
@@ -361,6 +365,7 @@ Familiar from the Mac	Vertraut vom Mac
 Fast	Schnell
 Feb	Feb.
 February	Februar
+Field	Feld
 File	Datei
 File manager	Dateimanager
 Files	Dateien
@@ -394,6 +399,7 @@ Focus window on the left	Fenster links wählen
 Focus window on the right	Fenster rechts wählen
 Folder	Ordner
 Folder for the backup	Ordner für die Sicherung
+Folder##entry	Ordner
 Folders that are left out	Ausgenommene Ordner
 For NIWOE and programs.	Für NIWOE und Programme.
 For NIWOE and the lock screen.	Für NIWOE und den Sperrbildschirm.
@@ -425,6 +431,7 @@ Go back …	Zurückkehren …
 Go on	Weitermachen
 Go on with it	Fortsetzen
 Go to workspace {number}	Zu Arbeitsfläche {number}
+Good	Gut
 Graphics	Grafik
 H##letter on the button for headings	Ü
 Has expired	Ist abgelaufen
@@ -517,6 +524,7 @@ Leave out a folder	Ordner ausnehmen
 Left	Links
 Left mouse button	Linke Maustaste
 Left out	Ausgenommen
+Length	Länge
 Let window float	Fenster frei schweben lassen
 Let's go	Los geht's
 Level 5	Ebene 5
@@ -551,6 +559,7 @@ MORE FIELDS	WEITERE ANGABEN
 MORE IN THE STORE	MEHR IM STORE
 MORE PASSWORDS	WEITERE PASSWÖRTER
 Magnifier	Lupe
+Make a password	Passwort erzeugen
 Make primary	Festlegen
 Make window narrower	Fenster schmaler
 Make window shorter	Fenster niedriger
@@ -646,6 +655,7 @@ NOTE	NOTIZ
 Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
 Name of the list	Name der Liste
+Name##field	Name
 Natural scrolling	Natürliches Scrollen
 Needed to get at the files on another computer	Nötig, um auf einem anderen Rechner an die Dateien zu kommen
 Network	Netzwerk
@@ -656,7 +666,9 @@ Network, volume and battery if present	Netzwerk, Lautstärke und vorhandener Akk
 Never	Nie
 New backup	Neue Sicherung
 New device	Neues Gerät
+New entry	Neuer Eintrag
 New folder	Neuer Ordner
+New folder “{name}”	Neuer Ordner „{name}“
 New list	Neue Liste
 New ones are added; only those are cleaned up later.	Neue kommen dazu; nur die werden später aufgeräumt.
 New text	Neuer Text
@@ -689,6 +701,7 @@ No connection to “{name}”	Keine Verbindung zu „{name}“
 No devices available	Keine Geräte verfügbar
 No displays available	Keine Bildschirme verfügbar
 No files used recently	Keine zuletzt verwendeten Dateien
+No folder	Kein Ordner
 No modes available	Keine Modi verfügbar
 No mouse pointer themes installed.	Keine Mauszeiger-Themen installiert.
 No music here yet	Hier ist noch keine Musik
@@ -731,6 +744,11 @@ Not logged in	Nicht angemeldet
 Not paired	Nicht gekoppelt
 Not printed: {error}	Nicht gedruckt: {error}
 Not printed: {reason}	Nicht gedruckt: {reason}
+Not saved: another device changed the same	Nicht gespeichert: Ein anderes Gerät hat dasselbe geändert
+Not saved: the file is not there	Nicht gespeichert: Die Datei ist nicht da
+Not saved: the new file did not pass the check	Nicht gespeichert: Die neue Datei hat die Prüfung nicht bestanden
+Not saved: this file has an old format	Nicht gespeichert: Diese Datei hat ein altes Format
+Not saved: you may not write there	Nicht gespeichert: Dort darfst du nicht schreiben
 Not saved: {error}	Nicht gespeichert: {error}
 Not set	Nicht festgelegt
 Nothing found	Nichts gefunden
@@ -805,6 +823,7 @@ Or drag it in the picture.	Oder im Bild mit der Maus ziehen.
 Other	Andere
 Other access: {name}	Weiterer Zugriff: {name}
 Other apps and the login use the system's language.	Andere Programme und die Anmeldung nehmen die Systemsprache.
+Other field	Weitere Angabe
 Other file	Andere Datei
 Other people on this computer	Andere Personen an diesem Computer
 Other repository	Weitere Paketquelle
@@ -965,12 +984,16 @@ Save	Speichern
 Save a file	Datei speichern
 Save as	Speichern unter
 Save files	Dateien speichern
+Save or discard first	Erst speichern oder verwerfen
 Save the changes to “{name}”?	Änderungen an „{name}“ speichern?
+Saved	Gespeichert
 Saved as UTF-8, for the new characters.	Als UTF-8 gespeichert, wegen der neuen Zeichen.
 Saved connections	Gespeicherte Verbindungen
+Saved, with changes from another device	Gespeichert, mit Änderungen von einem anderen Gerät
 Saving and checking the association …	Zuordnung wird gespeichert und geprüft …
 Saving in “{place}” is not allowed (read-only).	In „{place}“ darf nicht gespeichert werden (schreibgeschützt).
 Saving was not confirmed: {error}	Dauerhafte Speicherung nicht bestätigt: {error}
+Saving …	Speichert …
 Scale	Skalierung
 Screen	Bildschirm
 Screen recording saved	Bildschirmvideo gespeichert
@@ -1180,6 +1203,7 @@ The drive is no longer there.	Das Laufwerk ist nicht mehr da.
 The drive is read-only.	Das Laufwerk ist schreibgeschützt.
 The drive no longer answers.	Das Laufwerk antwortet nicht mehr.
 The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
+The entry and its earlier versions go.	Der Eintrag und seine früheren Stände verschwinden.
 The file cannot be read: {error}	Die Datei lässt sich nicht lesen: {error}
 The file is no longer in its place.	Die Datei ist nicht mehr an ihrem Platz.
 The file is not there	Die Datei ist nicht da
@@ -1200,6 +1224,7 @@ The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopier
 The includes in {file} have an error.	Die Einbindungen in {file} sind fehlerhaft.
 The key could not be printed	Der Schlüssel konnte nicht gedruckt werden
 The key does not fit this backup.	Der Schlüssel passt nicht zu dieser Sicherung.
+The key for the one-time code is not right	Der Schlüssel für den Einmalcode stimmt nicht
 The key is being printed	Der Schlüssel wird gedruckt
 The key is copied	Der Schlüssel ist kopiert
 The key is in a safe place	Der Schlüssel ist sicher aufbewahrt
@@ -1275,6 +1300,7 @@ This PDF is damaged and cannot be shown.	Dieses PDF ist beschädigt und lässt s
 This PDF is protected by a password.	Dieses PDF ist mit einem Passwort geschützt.
 This cannot be played	Das lässt sich nicht abspielen
 This cannot be saved. Please check it.	So lässt sich das nicht speichern. Bitte prüfe es.
+This cannot be undone.	Das lässt sich nicht rückgängig machen.
 This computer	Dieser Computer
 This device	Dieses Gerät
 This display	Dieser Bildschirm
@@ -1304,12 +1330,14 @@ Tiles	Kacheln
 Time	Uhrzeit
 Time zone	Zeitzone
 Time zone: {typed}|	Zeitzone: {typed}|
+Title##entry	Titel
 Today	Heute
 Today at {time}	Heute um {time}
 Today's state is set aside and deleted with the next update after 14 days. Everything takes effect with a restart.	Der heutige Stand wird beiseitegelegt und nach 14 Tagen beim nächsten Update gelöscht. Wirksam wird alles mit einem Neustart.
 Tokyo	Tokio
 Too little free space, at least 1 GB is needed.	Zu wenig freier Speicher, mindestens 1 GB ist nötig.
 Too little space on /boot for the new kernel.	Auf /boot ist zu wenig Platz für den neuen Kernel.
+Too weak	Zu schwach
 Touchpad	Touchpad
 Track	Spur
 Trash	Papierkorb
@@ -1357,12 +1385,14 @@ Uptime	Laufzeit
 Use as default	Als Standard verwenden
 Use it	Verwenden
 Use of the displays	Nutzung der Bildschirme
+Use##password	Übernehmen
 Used	Verwendet
 User name	Benutzername
 Username	Benutzername
 Users	Benutzer
 Various artists	Verschiedene Künstler
 Version	Version
+Very good	Sehr gut
 Very large	Sehr groß
 Very large · 48 px	Sehr groß · 48 px
 Video	Video
@@ -1390,6 +1420,7 @@ Website	Website
 Wed	Mi
 Wednesday	Mittwoch
 Weekday	Wochentag
+What for?	Wofür?
 What you copied last	Was du zuletzt kopiert hast
 Where is the backup?	Wo ist die Sicherung?
 Where it was is not known.	Es ist nicht bekannt, wo es war.
@@ -1476,6 +1507,7 @@ video##search	Video
 wf-recorder ended without writing a video. Details are in the shell's log.	wf-recorder hat beendet, ohne ein Video zu schreiben. Details im Protokoll der Shell.
 wf-recorder is not installed	wf-recorder ist nicht installiert
 yes	ja
+{bits} bits	{bits} Bit
 {count} albums	{count} Alben
 {count} apps	{count} Programme
 {count} bytes	{count} Bytes
@@ -1547,6 +1579,7 @@ yes	ja
 “{name}” has changed	„{name}“ hat sich geändert
 “{name}” is locked	„{name}“ ist geschützt
 “{name}” is not a name for a file.	„{name}“ ist kein Name für eine Datei.
+“{name}” is there twice	„{name}“ gibt es doppelt
 “{name}” no longer exists	„{name}“ gibt es nicht mehr
 “{name}”: {why}	„{name}“: {why}
 “{place}” cannot be reached. It goes on by itself once it is there again.	„{place}“ ist nicht erreichbar. Sobald es da ist, geht es von selbst weiter.

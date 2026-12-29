@@ -9,7 +9,7 @@ use niwoe_scene::kit::{
     text_fit, text_in, Rect,
 };
 use niwoe_scene::{window, Style};
-use niwoe_tokens::{Color, Elevation, FileDialog, Hub, Palette};
+use niwoe_tokens::{Color, Elevation, FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
 use niwoe_vault::due::due;
 use niwoe_vault::fields;
@@ -17,6 +17,7 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Locked, Open, State, Target, View, M};
 use super::card::{card_words, file_name};
+use super::render_form::contents;
 use crate::tree::{self, Item};
 
 /// What a picture is drawn with.
@@ -55,7 +56,11 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
         State::Open(open) => {
             side(out, app, open, p, &mut f.scratch.side);
             head(out, app, open, p);
+            super::render_form::tools(out, app, open, p);
             clipped(out, &mut f.scratch.body, app.body(), |out| {
+                if let Some(form) = &open.form {
+                    return super::render_form::form(out, app, open, form, p);
+                }
                 match open.view {
                     View::Entry(id) => {
                         if let Some(entry) = open.vault.db().entry(id) {
@@ -66,6 +71,11 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
                 }
             });
             scrollbar(out, app, open, p);
+        }
+    }
+    if let State::Open(open) = &app.state {
+        if let Some(sheet) = &open.sheet {
+            super::render_form::sheet(out, app, sheet, f.style, &mut f.scratch.body);
         }
     }
     for (button, r) in window::places(app.frame, app.width as f32) {
@@ -228,34 +238,21 @@ fn search(out: &mut PixmapMut, app: &App, p: Palette) {
     let x = area.x + M.row_pad as f32;
     symbol(out, Symbol::Search, p.text_dim, M.icon, x, area.middle());
     let r = App::field_text(area);
-    let field = &app.search;
-    let line = line_height(M.text);
-    let top = r.middle() - line / 2.0;
-    let from = field.first(r.w, M.text);
-    let width = |s: &str| niwoe_ui::measure_text(s, M.text).0 as f32;
-    if field.text.is_empty() {
-        text_fit(out, t!("Search##field"), M.text, r.x, top, r.w, p.text_dim);
-    }
-    let (a, b) = field.selection();
-    if app.typing && a != b {
-        let start = r.x + width(&field.text[from..a.max(from)]);
-        let end = (r.x + width(&field.text[from..b.max(from)])).min(r.right());
-        let mark = with_alpha(p.accent, Hub::DEFAULT.accent_alpha);
-        round_fill(out, Rect::new(start, top, end - start, line), 0.0, mark);
-    }
-    text_fit(out, &field.text[from..], M.text, r.x, top, r.w, p.text);
-    if app.typing {
-        let x = r.x + width(&field.text[from..field.caret.max(from)]);
-        round_fill(out, Rect::new(x.round(), top, 1.0, line), 0.0, p.text);
-    }
+    contents(out, &app.search, r, app.typing, t!("Search##field"), p);
 }
 
 // ---- the head and the list ----
 
 fn head(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
     let x = (M.side + M.pad) as f32;
-    let end = app.frame.start(app.width) as f32 - M.row_pad as f32;
-    let r = Rect::new(x, 0.0, end - x, M.head as f32);
+    let end = match app.tools().last() {
+        Some((_, r)) => r.x,
+        None => app.frame.start(app.width) as f32,
+    };
+    let r = Rect::new(x, 0.0, end - M.row_pad as f32 - x, M.head as f32);
+    if o.form.as_ref().is_some_and(|f| f.id.is_none()) {
+        return crumbs(out, p, r, "", t!("New entry"));
+    }
     let (folder, name) = match o.view {
         View::All => (String::new(), t!("All entries")),
         View::Due => (String::new(), t!("Change password")),
@@ -279,6 +276,9 @@ fn head(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
 }
 
 fn crumbs(out: &mut PixmapMut, p: Palette, r: Rect, folder: &str, name: &str) {
+    if r.w < M.label_small as f32 {
+        return; // The buttons need the room, and the entry names itself.
+    }
     let top = top_in(r, M.text);
     let mut x = r.x;
     if !folder.is_empty() {
@@ -343,8 +343,9 @@ fn list(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
 
 fn scrollbar(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
     let body = app.body();
-    let height = match o.view {
-        View::Entry(_) => o.page.height,
+    let height = match (&o.form, o.view) {
+        (Some(form), _) => form.height,
+        (None, View::Entry(_)) => o.page.height,
         _ => (o.items.len() as i32 * M.item + M.pad) as f32,
     };
     if height <= body.h {
@@ -372,7 +373,7 @@ fn toast(out: &mut PixmapMut, app: &App, told: &str, style: &Style) {
     shadow(out, r, radius, Elevation::ISLAND, style.light);
     round_fill(out, r, radius, p.surface_alt);
     rim(out, r, radius, FileDialog::selected(p));
-    symbol(out, Symbol::Copy, p.success, M.icon, r.x + pad, r.middle());
+    symbol(out, Symbol::Info, p.accent, M.icon, r.x + pad, r.middle());
     text_in(out, told, M.text, r, 2.0 * pad + M.icon as f32, p.text);
 }
 

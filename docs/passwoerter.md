@@ -1,7 +1,7 @@
 # Passwörter
 
-Stand: 29.12.2026. Fertig sind der Kern `crates/niwoe-vault` und ein Fenster, das nur
-liest (`crates/niwoe-passwords`, noch in keinem Paket). Entwurf vom Nutzer angenommen (29.12.2026):
+Stand: 29.12.2026. Fertig sind der Kern `crates/niwoe-vault` und ein Fenster, das liest
+und schreibt (`crates/niwoe-passwords`, noch in keinem Paket). Entwurf vom Nutzer angenommen (29.12.2026):
 https://claude.ai/artifact/5HmCjc3Mp35EQLc9xNrA8j
 
 ## Vorgaben des Nutzers
@@ -59,12 +59,27 @@ sucht. Strg+B, C und T kopieren Benutzername, Passwort und Einmalcode, Strg+L sp
 - **Gemerkt** werden nur die Pfade von Datenbank und Schlüsseldatei
   (`~/.config/niwoe/passwords.toml`).
 
+## Ändern
+
+Neu (Strg+N), Bearbeiten (Strg+E), Speichern (Strg+S), Löschen in den Papierkorb, dort
+nach Rückfrage endgültig. Einen Ordner legt an, wer im Feld „Ordner“ einen neuen Namen
+tippt. Der Schlüssel für Einmalcodes geht als `otpauth://`-Adresse oder so, wie ihn
+Webseiten in Gruppen zeigen.
+
+- Geändert und gespeichert wird eine Kopie auf einem eigenen Thread. Scheitert es, bleiben
+  Datei, Ansicht und Eingabe, wie sie waren.
+- Ein Klick daneben verwirft nichts. Sperren, Ruhezustand und Schließen speichern, was im
+  Formular steht; der Stand davor liegt im Verlauf. Zweimal Schließen wartet nicht mehr.
+- Ein geändertes Passwort beendet ein abgelaufenes Ablaufdatum.
+
 Zum Ansehen mit erfundenen Einträgen: `NIWOE_PASSWORDS_PREVIEW=<Ordner>` (Bilder) oder
 `NIWOE_PASSWORDS_SAMPLE=<neue Datei>` (Datenbank), siehe `ui/tests.rs`.
 
 ## Offen
 
-- Schreiben: Neu, Bearbeiten, Generator, neue Datenbank. Der Kern kann es, das Fenster nicht.
+- Neue Datenbank anlegen, alte oder schwache umstellen. Der Kern kann es, das Fenster nicht.
+- Wörter im Generator, Ordner umbenennen und löschen, Anhänge hinzufügen, Ablaufdatum setzen,
+  einen früheren Stand zurückholen.
 - YubiKey, Stärke des Passworts, Anhänge öffnen.
 - Sperren mit der Bildschirmsperre. `niwoe-lock` meldet sie noch niemandem.
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.

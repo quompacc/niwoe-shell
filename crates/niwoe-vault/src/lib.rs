@@ -2,6 +2,7 @@
 //! one-time codes, new passwords, and which ones are due for a change.
 //! Docs: `docs/passwoerter.md`.
 
+pub mod change;
 pub mod cipher;
 pub mod due;
 pub mod generate;

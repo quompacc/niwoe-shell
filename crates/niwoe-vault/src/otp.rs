@@ -13,7 +13,10 @@ pub struct Code {
 /// The code of `entry` at `time` (seconds since 1970). None without one, or
 /// when what is stored cannot be read.
 pub fn code(entry: &Entry, time: u64) -> Option<Code> {
-    let stored = entry.get_raw_otp_value()?;
+    from(entry.get_raw_otp_value()?, time)
+}
+
+fn from(stored: &str, time: u64) -> Option<Code> {
     let mut address = Zeroizing::new(stored.to_owned());
     // The standard says six digits when none are named; keepass takes eight
     // (its issue 412).
@@ -34,6 +37,29 @@ pub fn code(entry: &Entry, time: u64) -> Option<Code> {
         left: totp.period - time % totp.period,
         period: totp.period,
     })
+}
+
+/// What to store for what a page gives to type in: a whole address, or the
+/// secret alone, often in groups. None when it makes no codes.
+pub fn address(given: &str) -> Option<Zeroizing<String>> {
+    let given = given.trim();
+    let address = match given.contains("://") {
+        true => Zeroizing::new(given.to_owned()),
+        false => {
+            let mut secret = Zeroizing::new(String::with_capacity(given.len()));
+            let letters = given.chars().filter(|c| !c.is_whitespace() && *c != '-');
+            secret.extend(letters.map(|c| c.to_ascii_uppercase()));
+            let base32 = |c: char| matches!(c, 'A'..='Z' | '2'..='7');
+            let secret = secret.trim_end_matches('=');
+            if secret.is_empty() || !secret.chars().all(base32) {
+                return None;
+            }
+            // The usual values, named for programs that take others.
+            let usual = "period=30&digits=6&algorithm=SHA1";
+            Zeroizing::new(format!("otpauth://totp/NIWOE?secret={secret}&{usual}"))
+        }
+    };
+    from(&address, 0).map(|_| address)
 }
 
 #[cfg(test)]
@@ -70,5 +96,17 @@ mod tests {
         assert_eq!(at("nonsense", 59), None);
         let never = format!("otpauth://totp/x?secret={SECRET}&period=0");
         assert_eq!(at(&never, 59), None);
+    }
+
+    #[test]
+    fn a_secret_as_pages_show_it_becomes_an_address() {
+        let grouped = "gezd gnbv gy3t qojq gezd-gnbv-gy3t-qojq ";
+        let made = address(grouped).unwrap();
+        assert_eq!(at(&made, 59), Some(("287082".into(), 1)));
+        let whole = format!("otpauth://totp/x?secret={SECRET}&period=60&digits=8");
+        assert_eq!(address(&whole).unwrap().as_str(), whole);
+        for odd in ["", "  ", "not a secret!", "0189", "https://a.example"] {
+            assert!(address(odd).is_none(), "{odd}");
+        }
     }
 }

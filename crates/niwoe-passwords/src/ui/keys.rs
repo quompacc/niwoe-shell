@@ -19,6 +19,9 @@ impl App {
         }
         match &mut self.state {
             State::Locked(_) => self.key_locked(key, mods, text),
+            State::Open(_) if mods.ctrl && key == Key::Char('l') => Action::Lock,
+            State::Open(o) if o.sheet.is_some() => self.key_sheet(key),
+            State::Open(o) if o.form.is_some() => self.key_form(key, mods, text),
             State::Open(_) => self.key_open(key, mods, text),
         }
     }
@@ -49,7 +52,8 @@ impl App {
     fn key_open(&mut self, key: Key, mods: Mods, text: &str) -> Action {
         if mods.ctrl {
             let (field, name) = match key {
-                Key::Char('l') => return Action::Lock,
+                Key::Char('n') => return self.edit(true),
+                Key::Char('e') => return self.edit(false),
                 Key::Char('f') => {
                     self.typing = true;
                     self.search.select_all();

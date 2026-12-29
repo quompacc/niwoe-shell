@@ -7,8 +7,9 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 Entwurf angenommen. Der Kern `niwoe-vault` öffnet, ändert und speichert KeePass-Dateien, auch wenn ein anderes Gerät
 inzwischen geschrieben hat ([passwoerter.md](passwoerter.md)). Das Fenster
-`niwoe-passwords` liest sie: Baum, Suche, Einmalcode, Kopieren, Sperren. In der VM unter niri gesehen, auf dem Rechner des
-Nutzers und unter dem eigenen Kompositor nicht. Noch in keinem Paket. Nächster Schritt nach Freigabe: Schreiben, Generator.
+`niwoe-passwords` zeigt und ändert sie: Baum, Suche, Einmalcode, Kopieren, Bearbeiten, Papierkorb, Generator. In der VM
+unter niri geprüft, auch mit KeePassXC als zweitem Gerät; auf dem Rechner des Nutzers und unter dem eigenen Kompositor
+nicht. Noch in keinem Paket. Nächster Schritt nach Freigabe: neue Datenbank anlegen, dann Sicherheitsprüfung und Paket.
 
 ## Aus der Neuinstallation des Nutzers (29.12.2026, noch nicht veröffentlicht)
 
