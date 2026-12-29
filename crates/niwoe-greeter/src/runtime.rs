@@ -248,17 +248,77 @@ fn pollfd(fd: i32) -> libc::pollfd {
 
 /// End the greeter's own niri, so greetd can start the session (greetd
 /// waits for the greeter command, which is that niri, to exit).
-pub fn quit_compositor() {
-    let result = niwoe_niri::socket_path().and_then(|path| {
-        niwoe_niri::run_action(
-            &path,
-            niwoe_niri::Action::Quit {
-                skip_confirmation: true,
-            },
+///
+/// Asked to quit, niri switches the screens off and then puts back what was
+/// on them before it: three seconds of black with NVIDIA, for nothing, as
+/// the session takes the screens next. It holds nothing worth saving, so it
+/// is ended on the spot; the kernel gives the screens free.
+pub fn end_compositor() {
+    let path = match niwoe_niri::socket_path() {
+        Ok(path) => path,
+        Err(error) => return tracing::warn!(%error, "niri not ended"),
+    };
+    match serving(&path).and_then(kill) {
+        Ok(()) => return tracing::info!("ended niri"),
+        Err(error) => tracing::warn!(%error, "niri not ended, asking it to quit"),
+    }
+    let quit = niwoe_niri::Action::Quit {
+        skip_confirmation: true,
+    };
+    if let Err(error) = niwoe_niri::run_action(&path, quit) {
+        tracing::warn!(%error, "niri not asked to quit");
+    }
+}
+
+/// The process behind a socket, from the kernel.
+fn serving(path: &std::path::Path) -> std::io::Result<libc::pid_t> {
+    let socket = std::os::unix::net::UnixStream::connect(path)?;
+    let mut peer = libc::ucred {
+        pid: 0,
+        uid: 0,
+        gid: 0,
+    };
+    let mut size = std::mem::size_of_val(&peer) as libc::socklen_t;
+    // SAFETY: `peer` and `size` are valid for writing, and `size` tells how
+    // large `peer` is.
+    let result = unsafe {
+        libc::getsockopt(
+            socket.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            (&raw mut peer).cast(),
+            &mut size,
         )
-    });
-    match result {
-        Ok(()) => tracing::info!("asked niri to quit"),
-        Err(error) => tracing::warn!(%error, "niri not asked to quit"),
+    };
+    if result != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // 0 and below would mean whole groups of processes
+    if peer.pid <= 1 {
+        return Err(std::io::Error::other("no process behind the socket"));
+    }
+    Ok(peer.pid)
+}
+
+fn kill(pid: libc::pid_t) -> std::io::Result<()> {
+    // SAFETY: a plain system call.
+    if unsafe { libc::kill(pid, libc::SIGKILL) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_process_behind_a_socket_is_found() {
+        let path = std::env::temp_dir().join(format!("niwoe-serving-{}", std::process::id()));
+        let listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let found = super::serving(&path);
+        drop(listener);
+        let gone = super::serving(&path);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(found.unwrap() as u32, std::process::id());
+        assert!(gone.is_err());
     }
 }

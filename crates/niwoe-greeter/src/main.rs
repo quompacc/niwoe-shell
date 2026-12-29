@@ -90,7 +90,7 @@ fn main() -> ExitCode {
     let code = niwoe_guard::run("niwoe-greeter", run_guarded, decide);
     // Whatever ended the login: without its niri, greetd starts the
     // session or, after a failure, the greeter again.
-    runtime::quit_compositor();
+    runtime::end_compositor();
     code
 }
 

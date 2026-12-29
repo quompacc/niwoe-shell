@@ -138,7 +138,8 @@ tuigreet; der Platzhalter liegt als
   endet, und startet erst dann die Sitzung. Beendet sich niri nicht
   (Test ohne `quit`), beendet greetd es nach rund 5 s selbst; die Sitzung
   kommt dann entsprechend später. Der Greeter muss niri also selbst
-  beenden.
+  beenden. Seit 0.28.4 mit SIGKILL statt `quit`: niri stellt sonst zuletzt
+  die Bildschirme wieder her, mit NVIDIA 3 s Schwarz (`end_compositor`).
 - `GREETD_SOCK` kommt von greetd in die Umgebung von niri und von dort an
   alle Kinder; `NIRI_SOCKET` setzt niri für seine Kinder.
 - Sicherheit: Super+T, Super+D, Super+Eingabe, Super+Alt+L,
