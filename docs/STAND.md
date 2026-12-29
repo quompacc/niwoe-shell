@@ -1,7 +1,17 @@
 # Aktueller Stand
 
-Stand: 28.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
+
+## Eigener Kompositor im Installer (29.12.2026, 0.28.2, noch nicht veröffentlicht)
+
+Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als Sitzung. Deshalb:
+
+- Wo das Paket installiert ist, startet er, wenn der Benutzer nichts anderes gewählt hat. Die ISO bringt es mit, auch die
+  Live-Sitzung läuft damit. Bestehende Installationen behalten niri.
+- Neue Einstellung `keyboard_variant`: Die im Installer gewählte Variante gilt jetzt auch in der Sitzung, nicht nur im
+  Login. Eine andere Belegung in den Einstellungen löscht sie.
+- Fenster haben Schatten, mit den Werten aus `Elevation` wie unter niri.
 
 ## Eigener Kompositor als Paket, Auswahl beim Anmelden (28.12.2026, 0.28.0, noch nicht veröffentlicht)
 
