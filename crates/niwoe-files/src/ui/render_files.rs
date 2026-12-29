@@ -16,7 +16,8 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::{FillRule, FilterQuality, Paint, Path, Pattern, Pixmap, PixmapMut, SpreadMode};
 
 use super::app::App;
-use super::layout::{Columns, Target};
+use super::columns::Column;
+use super::layout::Target;
 use super::render::{right, top_in, touched, Frame, M};
 
 pub fn is_archive(mime: &str) -> bool {
@@ -115,7 +116,7 @@ fn note(out: &mut PixmapMut, app: &App, p: Palette, title: &str, below: &str) {
 
 fn heads(out: &mut PixmapMut, app: &App, p: Palette) {
     let r = app.layout.heads;
-    let c = Columns::new(r.w);
+    let c = app.columns();
     let b = &app.browser;
     let top = top_in(r, M.small);
     let mut head = |label: &str, sort: Sort, x: f32, right: bool| {
@@ -145,10 +146,11 @@ fn heads(out: &mut PixmapMut, app: &App, p: Palette) {
         }
     };
     head(t!("Name"), Sort::Name, c.name, false);
-    if let Some(date) = c.date {
-        head(t!("Changed"), Sort::Modified, date, false);
+    for (column, x, w) in c.shown() {
+        let right = column.at_right();
+        let x = if right { x + w } else { x };
+        head(column.label(), column.sort(), x, right);
     }
-    head(t!("Size"), Sort::Size, c.size, true);
 }
 
 fn ink_of(app: &App, e: &Entry, p: Palette) -> Color {
@@ -160,7 +162,7 @@ fn ink_of(app: &App, e: &Entry, p: Palette) -> Color {
 }
 
 fn row(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
-    let c = Columns::new(app.layout.heads.w);
+    let c = app.columns();
     let left = r.x + M.place_pad as f32;
     let icon = app.icons.get(e.icon(), M.row_icon);
     let at = Rect::new(left, r.y, M.row_sign as f32, r.h);
@@ -183,11 +185,20 @@ fn row(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {
             );
         }
     }
-    if let Some(date) = c.date {
-        let top = top_in(r, M.small);
-        text(out, &e.date, M.small, r.x + date, top, p.text_dim);
+    let top = top_in(r, M.small);
+    let kind = c.shown().any(|(column, _, _)| column == Column::Kind);
+    for (column, x, w) in c.shown() {
+        // Servers and shares have no size and tell their type there.
+        if column == Column::Size && kind && *e.amount == *e.kind {
+            continue;
+        }
+        let said = column.of(e);
+        if column.at_right() {
+            right(out, said, r.x + x + w, r, p.text_dim);
+        } else {
+            text_fit(out, said, M.small, r.x + x, top, w, p.text_dim);
+        }
     }
-    right(out, &e.amount, r.x + c.size, r, p.text_dim);
 }
 
 fn tile(out: &mut PixmapMut, app: &App, p: Palette, e: &Entry, r: Rect) {

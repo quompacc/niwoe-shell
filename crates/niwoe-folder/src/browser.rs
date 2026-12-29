@@ -21,6 +21,10 @@ pub enum Sort {
     Name,
     Modified,
     Size,
+    Kind,
+    Created,
+    Owner,
+    Rights,
 }
 
 /// What opening an item or pressing the main button leads to.
@@ -324,7 +328,8 @@ impl Browser {
         } else {
             self.sort = sort;
             // Newest and largest first are what one looks for.
-            self.descending = sort != Sort::Name;
+            // The newest and the largest first, words from A to Z.
+            self.descending = matches!(sort, Sort::Modified | Sort::Size | Sort::Created);
         }
         let focus = self.focused().map(|e| e.name.clone());
         self.order();
@@ -359,6 +364,10 @@ impl Browser {
                 Sort::Modified if recent => a.used.cmp(&b.used),
                 Sort::Modified => a.mtime.cmp(&b.mtime),
                 Sort::Size => a.size.cmp(&b.size),
+                Sort::Kind => a.kind.cmp(&b.kind),
+                Sort::Created => a.more.made.cmp(&b.more.made),
+                Sort::Owner => a.more.owner.cmp(&b.more.owner),
+                Sort::Rights => a.more.rights.cmp(&b.more.rights),
             }
             .then_with(|| a.key.cmp(&b.key))
             .then_with(|| a.name.cmp(&b.name));

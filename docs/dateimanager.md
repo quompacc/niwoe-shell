@@ -95,3 +95,12 @@ Sind beide installiert, ist offen, wer antwortet. Thunar deshalb entfernen.
 - Vorschaubilder kommen aus `~/.cache/thumbnails` und werden dort abgelegt (512 px,
   nur für den Nutzer lesbar).
 - Dateien öffnet `xdg-open` mit dem Standardprogramm.
+
+## Spalten der Liste (29.12.2026)
+
+Neben dem Namen: Typ, Geändert, Größe; dazu wählbar Erstellt, Besitzer und
+Rechte. Gewählt wird mit der rechten Maustaste auf die Spaltenköpfe oder im
+Menü unter „Spalten …“. Ein Klick auf einen Kopf sortiert danach. Reicht die
+Breite nicht, gehen Rechte, Besitzer, Erstellt, Typ und Geändert in dieser
+Reihenfolge; der Name behält immer seinen Platz. Gespeichert in
+`~/.config/niwoe/files.toml` (`columns`), Code: `ui/columns.rs`.

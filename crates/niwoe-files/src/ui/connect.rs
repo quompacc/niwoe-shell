@@ -283,6 +283,7 @@ pub fn entry(name: &str, kind: &str, mime: &str, address: &Address) -> Entry {
         hit: None,
         used: 0,
         stored: Some(address.text().into()),
+        more: Default::default(),
     }
 }
 

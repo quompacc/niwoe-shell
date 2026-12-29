@@ -73,14 +73,6 @@ fn a_frame_touches_the_items_under_it() {
 }
 
 #[test]
-fn a_narrow_list_gives_up_the_date_first() {
-    assert!(Columns::new(900.0).date.is_some());
-    // What the smallest window leaves for it.
-    let narrow = Columns::new((M.min_width - M.side - 2 * M.pad) as f32);
-    assert!(narrow.date.is_none() && narrow.name_w > 150.0);
-}
-
-#[test]
 fn the_places_come_in_groups_with_the_recent_files_below_home() {
     let place = |kind| Place {
         kind,

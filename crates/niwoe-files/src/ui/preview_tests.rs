@@ -10,6 +10,7 @@ use niwoe_tokens::{FileDialog, Files};
 
 use super::app::App;
 use super::app_tests::app;
+use super::columns::Column;
 use super::context::{for_items, About, Context, Do};
 use super::layout::Target;
 use super::render::{render, Frame, Scratch};
@@ -157,7 +158,7 @@ fn preview(theme: &str, first: usize) {
     let m = Files::DEFAULT;
     let mut scratch = Scratch::default();
     type Setup = fn(&mut App);
-    let pages: [(&str, Setup); 22] = [
+    let pages: [(&str, Setup); 24] = [
         ("ruhe", |_| {}),
         ("ordner", folders),
         ("ordnerliste", |a| {
@@ -178,6 +179,20 @@ fn preview(theme: &str, first: usize) {
             a.arrange();
             a.moved(700.0, 700.0);
             a.browser.click(3, false, false);
+        }),
+        ("spalten", |a| {
+            a.settings.list = true;
+            a.settings.details = false;
+            a.settings.columns = Column::ALL.to_vec();
+            a.arrange();
+            a.browser.click(3, false, false);
+        }),
+        ("spaltenwahl", |a| {
+            a.settings.list = true;
+            a.arrange();
+            let heads = a.layout.heads;
+            let (x, y) = (heads.x + heads.w / 2.0, heads.y + 10.0);
+            a.right(x.into(), y.into());
         }),
         ("details", |a| {
             a.settings.details = true;

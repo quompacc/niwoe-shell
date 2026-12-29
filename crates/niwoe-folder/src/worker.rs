@@ -257,6 +257,8 @@ struct State {
     icons: Option<(Arc<str>, IconCache)>,
     kinds: HashMap<String, Arc<str>>,
     mimes: HashMap<String, Arc<str>>,
+    /// Login names by user id.
+    owners: HashMap<u32, Arc<str>>,
     themes: Themes,
 }
 

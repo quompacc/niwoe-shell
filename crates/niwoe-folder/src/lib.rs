@@ -86,6 +86,20 @@ pub struct Entry {
     /// Its name on the disk where `name` is another: in the trash two
     /// things of one name get different ones.
     pub stored: Option<Box<str>>,
+    pub more: More,
+}
+
+/// What the list shows only on demand.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct More {
+    /// Seconds since the epoch, and as a date; 0 and empty where the drive
+    /// does not know when a file was made.
+    pub made: i64,
+    pub created: Box<str>,
+    /// The login name of whom it belongs to, or that person's number.
+    pub owner: Arc<str>,
+    /// "rwxr-xr-x".
+    pub rights: Box<str>,
 }
 
 impl Entry {

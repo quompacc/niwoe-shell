@@ -333,6 +333,7 @@ mod tests {
             hit: None,
             used: 0,
             stored: None,
+            more: Default::default(),
         };
         let mut all: Vec<Entry> = (0..dirs).map(|i| entry(format!("d{i:03}"), true)).collect();
         all.extend((0..files).map(|i| entry(format!("f{i:03}"), false)));

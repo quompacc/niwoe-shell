@@ -162,7 +162,11 @@ impl App {
                 }
                 self.item_menu(at)
             }
-            Target::Files | Target::Head(_) => {
+            Target::Head(_) => {
+                self.menu = Some(self.columns_menu((at.0 + M.menu as f32, at.1)));
+                Action::Redraw
+            }
+            Target::Files => {
                 self.browser.choose_where(|_| false);
                 self.describe();
                 self.ground_menu(at)

@@ -5,6 +5,7 @@ use niwoe_i18n::t;
 use niwoe_scene::kit::Rect;
 use niwoe_tokens::Files;
 
+use super::columns::Column;
 use super::layout::Layout;
 use crate::settings::{Order, Settings};
 
@@ -25,6 +26,9 @@ pub enum Choice {
     /// Two folders side by side, or one again.
     Split,
     Connect,
+    /// Opens the choice of columns.
+    Columns,
+    Column(Column),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -41,6 +45,8 @@ pub enum Part {
 pub struct Menu {
     pub rect: Rect,
     pub parts: Vec<Part>,
+    /// The choice of columns, opened there.
+    pub columns: Option<(f32, f32)>,
 }
 
 impl Menu {
@@ -96,6 +102,7 @@ impl Menu {
         let orders = [
             (Choice::Order(Order::Name), t!("Name")),
             (Choice::Order(Order::Changed), t!("Date")),
+            (Choice::Order(Order::Kind), t!("Type")),
             (Choice::Order(Order::Size), t!("Size")),
         ];
         segments(&mut parts, &mut y, &orders);
@@ -110,6 +117,10 @@ impl Menu {
             (Choice::OneClick, t!("Open with one click")),
         ] {
             parts.push(Part::Switch(choice, text, row(&mut y)));
+        }
+        if settings.list {
+            let r = row(&mut y);
+            parts.push(Part::Entry(Choice::Columns, t!("Columns …"), "", r));
         }
         let gap = f(M.menu_pad);
         let edge = f(M.tile_gap);
@@ -140,6 +151,30 @@ impl Menu {
         Menu {
             rect: Rect::new(x, top, w, y + pad - top),
             parts,
+            columns: None,
+        }
+    }
+
+    /// The columns of the list to turn on and off; its right upper corner
+    /// lies at `at`, kept within a window of `size`.
+    pub fn of_columns(at: (f32, f32), size: (f32, f32)) -> Menu {
+        let f = |v: i32| v as f32;
+        let (pad, w) = (f(M.menu_pad), f(M.menu));
+        let (label, row) = (f(M.menu_label), f(M.menu_row));
+        let h = 2.0 * pad + label + Column::ALL.len() as f32 * row;
+        let x = (at.0.min(size.0 - pad) - w).max(pad).round();
+        let y = at.1.min(size.1 - pad - h).max(pad).round();
+        let (left, inner) = (x + pad, w - 2.0 * pad);
+        let head = Rect::new(left, y + pad, inner, label);
+        let mut parts = vec![Part::Label(t!("Columns"), head)];
+        for (i, column) in Column::ALL.into_iter().enumerate() {
+            let r = Rect::new(left, head.bottom() + i as f32 * row, inner, row);
+            parts.push(Part::Switch(Choice::Column(column), column.label(), r));
+        }
+        Menu {
+            rect: Rect::new(x, y, w, h),
+            parts,
+            columns: Some(at),
         }
     }
 
@@ -162,6 +197,8 @@ pub fn chosen(settings: &Settings, choice: Choice) -> bool {
         Choice::Hidden => settings.hidden,
         Choice::Details => settings.details,
         Choice::OneClick => settings.one_click,
+        Choice::Column(column) => settings.columns.contains(&column),
+        Choice::Columns => false,
         Choice::NewFolder | Choice::Undo | Choice::NewWindow | Choice::Split | Choice::Connect => {
             false
         }
@@ -190,6 +227,17 @@ mod tests {
                 found += 1;
             }
         }
-        assert_eq!(found, 16);
+        assert_eq!(found, 17);
+        let list = Settings {
+            list: true,
+            ..Settings::default()
+        };
+        let menu = Menu::new(&layout, &list, true, true, false);
+        assert!(menu.rect.bottom() <= layout.height, "{:?}", menu.rect);
+        let size = (layout.width, layout.height);
+        for at in [(0.0, 0.0), size, (300.0, 40.0)] {
+            let r = Menu::of_columns(at, size).rect;
+            assert!(r.x >= 0.0 && r.y >= 0.0 && r.right() <= size.0 && r.bottom() <= size.1);
+        }
     }
 }

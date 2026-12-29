@@ -20,6 +20,7 @@ fn entry(name: &str, dir: bool, size: u64, mtime: i64, filters: u64) -> Entry {
         hit: None,
         used: 0,
         stored: None,
+        more: Default::default(),
     }
 }
 

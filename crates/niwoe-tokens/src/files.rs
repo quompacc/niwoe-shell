@@ -49,11 +49,14 @@ pub struct Files {
     /// What the list keeps for the signs before the names.
     pub row_sign: i32,
     /// The list: a row, the heads above, the columns at the right. The
-    /// date goes when the name has less room than this.
+    /// others go one by one when the name has less room than this.
     pub row: i32,
     pub list_head: i32,
     pub date: i32,
     pub size: i32,
+    pub kind: i32,
+    pub owner: i32,
+    pub rights: i32,
     pub name_min: i32,
     /// The facts of a file beside the files, and what the files keep.
     pub details: i32,
@@ -140,9 +143,12 @@ impl Files {
         row_sign: 26,
         row: 36,
         list_head: 28,
-        date: 130,
+        date: 110,
         size: 90,
-        name_min: 180,
+        kind: 150,
+        owner: 84,
+        rights: 80,
+        name_min: 140,
         details: 280,
         details_picture: 380,
         details_least: 160,

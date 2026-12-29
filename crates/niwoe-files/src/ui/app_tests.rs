@@ -41,6 +41,12 @@ pub fn entry(name: &str, mime: &str, size: u64, amount: &str, date: &str) -> Ent
         hit: None,
         used: 0,
         stored: None,
+        more: niwoe_folder::More {
+            made: size as i64,
+            created: date.into(),
+            owner: "mara".into(),
+            rights: "rw-r--r--".into(),
+        },
     }
 }
 
@@ -183,6 +189,34 @@ fn the_menu_changes_the_view_and_a_click_beside_closes_it() {
     click(&mut a, x, y, NONE);
     click(&mut a, x, y, NONE);
     assert!(a.menu.is_none());
+}
+
+#[test]
+fn the_columns_are_chosen_at_the_heads_and_sort_the_list() {
+    use super::columns::Column;
+    let list = Settings {
+        list: true,
+        ..Settings::default()
+    };
+    let mut a = app(list);
+    let heads = a.layout.heads;
+    let (x, y) = (f64::from(heads.x + 60.0), f64::from(heads.y + 5.0));
+    a.right(x, y);
+    assert!(a.menu.as_ref().is_some_and(|m| m.columns.is_some()));
+    a.choose(Choice::Column(Column::Kind));
+    a.choose(Choice::Column(Column::Owner));
+    // It stays open: one may want to choose more than one.
+    assert!(a.menu.as_ref().is_some_and(|m| m.columns.is_some()));
+    assert_eq!(
+        a.settings.columns,
+        [Column::Changed, Column::Size, Column::Owner]
+    );
+    let shown = a.columns();
+    let (_, at, _) = shown.shown().find(|c| c.0 == Column::Owner).unwrap();
+    a.menu = None;
+    click(&mut a, f64::from(heads.x + at + 5.0), y, NONE);
+    assert_eq!(a.settings.order, Order::Owner);
+    assert!(!a.settings.descending);
 }
 
 #[test]

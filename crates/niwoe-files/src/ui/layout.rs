@@ -186,35 +186,6 @@ impl Layout {
     }
 }
 
-/// The columns of the list: name, date, size.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Columns {
-    pub name: f32,
-    pub name_w: f32,
-    /// Without room for it the date goes.
-    pub date: Option<f32>,
-    /// The right edge of the size.
-    pub size: f32,
-}
-
-impl Columns {
-    pub fn new(width: f32) -> Columns {
-        let pad = M.place_pad as f32;
-        let gap = M.pad as f32 / 2.0;
-        let name = pad + M.row_sign as f32 + pad;
-        let size = width - pad;
-        let sizes = size - M.size as f32;
-        let date = sizes - gap - M.date as f32;
-        let date = (date - gap - name >= M.name_min as f32).then_some(date);
-        Columns {
-            name,
-            name_w: (date.unwrap_or(sizes) - gap - name).max(0.0),
-            date,
-            size,
-        }
-    }
-}
-
 /// A row of the left column, scrolled to the top.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Row {

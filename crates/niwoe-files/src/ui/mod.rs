@@ -9,6 +9,7 @@ mod ask;
 mod card;
 mod carry;
 mod clip;
+pub mod columns;
 mod connect;
 #[cfg(test)]
 mod connect_tests;

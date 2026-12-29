@@ -2,11 +2,12 @@
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 
 use super::super::filter::{self, Filter};
-use super::super::{format, Entry, Failure};
+use super::super::{format, Entry, Failure, More};
 use super::{now_secs, Done, State};
 
 /// Entries per chunk of a listing.
@@ -125,6 +126,28 @@ impl State {
         .is_ok()
     }
 
+    fn more(&mut self, meta: &std::fs::Metadata, now: Option<format::Local>) -> More {
+        use std::os::unix::fs::MetadataExt;
+        let made = meta.created().ok();
+        let made = made.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+        let made = made.map_or(0, |d| d.as_secs() as i64);
+        let created = match made {
+            0 => Box::from(""),
+            _ => format::date(format::local(made), now).into_boxed_str(),
+        };
+        let uid = meta.uid();
+        let owner = self.owners.entry(uid).or_insert_with(|| {
+            let known = niwoe_sys::account::Account::of(uid);
+            known.map_or_else(|| uid.to_string(), |a| a.name).into()
+        });
+        More {
+            made,
+            created,
+            owner: Arc::clone(owner),
+            rights: format::rights(meta.mode()).into_boxed_str(),
+        }
+    }
+
     pub(super) fn entry(
         &mut self,
         dir: &Path,
@@ -156,6 +179,7 @@ impl State {
             filter::mask(filters, &text, &mime, db)
         };
         let mtime = std::os::unix::fs::MetadataExt::mtime(&meta);
+        let more = self.more(&meta, now);
         let kind = self.kind(&mime);
         let mime = self.interned(mime);
         let theme = is_dir.then(|| self.themes.of(&path)).flatten();
@@ -176,6 +200,7 @@ impl State {
             hit: None,
             used: 0,
             stored: None,
+            more,
             dir: is_dir,
             size: if is_dir { 0 } else { meta.len() },
             mtime,

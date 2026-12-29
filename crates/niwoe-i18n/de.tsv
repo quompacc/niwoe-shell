@@ -224,6 +224,8 @@ Close all windows	Alle Fenster schließen
 Close the overview	Übersicht schließen
 Close window	Fenster schließen
 Colors	Farben
+Columns	Spalten
+Columns …	Spalten …
 Command line	Kommandozeile
 Compact	Kompakt
 Completing the configuration …	Einrichtung wird nachgeholt …
@@ -262,6 +264,7 @@ Copy, also with a right click	Kopieren, auch mit Rechtsklick
 Copying	Wird kopiert
 Count	Anzahl
 Create	Anlegen
+Created##file	Erstellt
 Creating a folder is not allowed here.	Hier darf kein Ordner angelegt werden.
 Creating …	Wird angelegt …
 Ctrl	Strg
@@ -841,6 +844,7 @@ Other repository	Weitere Paketquelle
 Others may	Andere dürfen
 Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
+Owner	Besitzer
 P##key	Z
 PERSONAL	PERSÖNLICH
 PLACES	ORTE
@@ -871,6 +875,7 @@ Paste it into your password manager.	Füge ihn in deinen Passwortmanager ein.
 Pause	Pause
 Paused	Angehalten
 Performance	Leistung
+Permissions	Rechte
 Personal	Persönlich
 Phone	Telefon
 Photo	Foto

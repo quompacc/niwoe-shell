@@ -418,6 +418,21 @@ impl App {
                 return Action::Window(self.browser.dir.clone());
             }
             Choice::Split => return self.split(),
+            Choice::Columns => {
+                let from = self
+                    .menu
+                    .as_ref()
+                    .map_or((0.0, 0.0), |m| (m.rect.right(), m.rect.y));
+                self.menu = Some(self.columns_menu(from));
+                return Action::Redraw;
+            }
+            Choice::Column(column) => {
+                let all = &mut self.settings.columns;
+                match all.iter().position(|c| *c == column) {
+                    Some(at) => drop(all.remove(at)),
+                    None => all.push(column),
+                }
+            }
             Choice::List(list) => self.settings.list = list,
             Choice::Tiles(size) => self.settings.tiles = size,
             Choice::Order(order) => self.browser.set_sort(order.sort()),

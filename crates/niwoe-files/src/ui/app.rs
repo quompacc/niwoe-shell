@@ -20,6 +20,7 @@ use niwoe_scene::kit::Rect;
 use niwoe_tokens::Files;
 use niwoe_ui::Scale;
 
+use super::columns::Columns;
 use super::connect::Near;
 use super::halves::{self, Half};
 use super::layout::{Grid, Layout, Row, Target};
@@ -166,8 +167,11 @@ impl App {
         }
         self.lay(true);
         self.side_scroll = self.side_scroll.clamp(0.0, self.side_most());
-        if self.menu.is_some() {
-            self.menu = Some(self.new_menu());
+        if let Some(menu) = &self.menu {
+            self.menu = Some(match menu.columns {
+                Some(at) => self.columns_menu(at),
+                None => self.new_menu(),
+            });
         }
         self.arrange_card();
         self.describe();
@@ -216,6 +220,11 @@ impl App {
             !self.work.undo.is_empty(),
             self.other.is_some(),
         )
+    }
+
+    /// The choice of columns, its right upper corner at `at`.
+    pub fn columns_menu(&self, at: (f32, f32)) -> Menu {
+        Menu::of_columns(at, (self.layout.width, self.layout.height))
     }
 
     pub fn side_most(&self) -> f32 {
@@ -502,7 +511,7 @@ impl App {
             return Target::Scrollbar;
         }
         if l.heads.contains(x, y) {
-            return self.head_at(x as f32 - l.heads.x);
+            return Target::Head(self.columns().sort_at(x as f32 - l.heads.x));
         }
         if l.files.contains(x, y) {
             return Target::Files;
@@ -510,14 +519,9 @@ impl App {
         Target::Ground
     }
 
-    fn head_at(&self, x: f32) -> Target {
-        use niwoe_folder::browser::Sort;
-        let c = super::layout::Columns::new(self.layout.heads.w);
-        Target::Head(match c.date {
-            _ if x > c.size - M.size as f32 => Sort::Size,
-            Some(date) if x >= date => Sort::Modified,
-            _ => Sort::Name,
-        })
+    /// The columns of the list as they lie now.
+    pub fn columns(&self) -> Columns {
+        Columns::new(self.layout.heads.w, &self.settings.columns)
     }
 
     /// The field with the keyboard and where its text is.
