@@ -77,6 +77,7 @@ CVE-2026-124024	glibc	open	waits for Void
 CVE-2026-126765	glibc	open	waits for Void
 CVE-2026-136270	glibc	open	IMPORTANT: local rise to root through setuid programs; no fix in Void yet
 CVE-2026-145112	glibc	open	waits for Void
+CVE-2026-146837	glibc	open	waits for Void; needs control over the program's environment, setuid programs are exempt
 CVE-2026-146838	glibc	open	waits for Void
 CVE-2026-148716	glibc	open	waits for Void
 CVE-2026-18374	glibc	open	waits for Void
@@ -122,6 +123,17 @@ CVE-2025-69720	ncurses	open	waits for Void
 CVE-2024-10041	pam	open	waits for Void
 CVE-2024-10963	pam	unaffected	access.conf has no rules, so no host names either
 CVE-2025-6020	pam	unaffected	pam_namespace is not used
+CVE-2026-139841	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
+CVE-2026-139842	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
+CVE-2026-139843	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
+CVE-2026-139845	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
+CVE-2026-147836	perl	open	waits for Void; no description published yet (29.12.2026), look again
+CVE-2026-147837	perl	open	waits for Void; no description published yet (29.12.2026), look again
+CVE-2026-148636	perl	open	waits for Void; slow on crafted CPAN metadata, NIWOE installs nothing from CPAN
+CVE-2026-151128	perl	open	waits for Void; Module::Load with foreign names, nothing in NIWOE does that
+CVE-2026-151129	perl	open	waits for Void; Module::Load with foreign names, nothing in NIWOE does that
+CVE-2026-40558	perl	open	waits for Void; Net::FTP, NIWOE opens FTP through gvfs, not Perl
+CVE-2026-82560	perl	open	waits for Void; pod2text on a crafted document, NIWOE never calls it
 CVE-2026-85498	polkit	open	crash of the helper of one's own login
 CVE-2026-103995	python3	open	waits for Void
 CVE-2026-115559	python3	open	waits for Void
