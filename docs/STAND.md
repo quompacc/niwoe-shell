@@ -3,7 +3,7 @@
 Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Eigener Kompositor im Installer (29.12.2026, 0.28.6, noch nicht veröffentlicht)
+## Eigener Kompositor im Installer (29.12.2026, 0.28.7, noch nicht veröffentlicht)
 
 Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als Sitzung. Deshalb:
 
@@ -18,6 +18,9 @@ Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als
 - Programme, die ihren Rahmen selbst zeichnen (xdg-decoration `ClientSide`, so Stralar Studio), bekommen keine Knöpfe des
   Kompositors mehr darüber. Nach dem Verschieben eines Fensters geht der nächste Klick nicht mehr ins Leere, wenn die Maus
   stillsteht (0.28.6).
+- Vorschau in der Taskleiste (Wunsch des Nutzers, 0.28.7): Beim Zeigen auf ein offenes Programm erscheinen seine Fenster
+  als kleine Live-Bilder. Die Shell zeichnet nur die Karte und nennt die Plätze (`NiwoePreviews` auf der Leitung), die
+  Bilder legt der Kompositor darauf (`previews.rs`). Unter niri bleibt der Programmname.
 - Symbole: Legt Flatpak im Heim ein eigenes `hicolor` an, suchte die Shell nur noch dort, und Programme mit Symbol in
   `/usr/share/icons/hicolor` zeigten den Platzhalter. Jetzt gelten alle Orte eines Themas (0.28.6).
 - Vom Login zum Desktop dauerte es auf dem Rechner des Nutzers (NVIDIA, zweimal 4K) am Morgen rund 11 s. Zwei Ursachen,

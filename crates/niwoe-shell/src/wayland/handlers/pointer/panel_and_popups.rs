@@ -45,6 +45,13 @@ macro_rules! handle_panel_and_popups_pointer {
             continue;
         }
 
+        if $shell.shared_popup.preview().is_some()
+            && $shell.seat.pointer_surface == SurfaceKind::NetworkPopup
+        {
+            $shell.preview_pointer($event);
+            continue;
+        }
+
         if $shell.seat.pointer_surface == SurfaceKind::NetworkPopup {
             $shell.hover_bar_menu($qh, $event);
         }

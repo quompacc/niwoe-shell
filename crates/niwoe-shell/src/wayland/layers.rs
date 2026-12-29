@@ -259,6 +259,9 @@ fn create_workspace(
     workspace_layer
 }
 
+/// The namespace of the shared popup layer; previews are laid on it.
+pub(crate) const SHARED_POPUP: &str = "niwoe-network-popup";
+
 fn create_network(
     compositor: &CompositorState,
     layer_shell: &LayerShell,
@@ -270,7 +273,7 @@ fn create_network(
         qh,
         network_surface,
         Layer::Overlay,
-        Some("niwoe-network-popup"),
+        Some(SHARED_POPUP),
         output,
     ));
     bar_place::popup(

@@ -46,6 +46,7 @@ impl NiwoeShell {
             &self.surfaces.network.layer,
             smithay_client_toolkit::shell::wlr_layer::Layer::Overlay,
         );
+        self.tell_previews();
         self.network.dirty = false;
         // network_layer is shared with audio and SNI popups. After unmap we
         // must wait for a fresh configure before committing another buffer,
@@ -146,6 +147,24 @@ impl NiwoeShell {
             crate::popup_surface_h(size.1),
         );
         self.present_popup_card(CardSurface::Shared, "hint", reason, &mut card, size, surface);
+    }
+
+    /// The windows of the program under the pointer. Their pictures are
+    /// laid on the card by the compositor.
+    pub(crate) fn draw_preview(&mut self, reason: RepaintReason) {
+        let Some(preview) = self.shared_popup.preview() else {
+            return;
+        };
+        let _scale = self.surfaces.network.enter();
+        let size = preview.size();
+        let mut card = crate::render_scratch::canvas(size.0, size.1);
+        let mut painter = Painter::new(&mut card, size.0 as i32, size.1 as i32);
+        crate::task_preview::draw(&mut painter, &self.font, &self.theme, preview);
+        let surface = (
+            crate::popup_surface_w(size.0),
+            crate::popup_surface_h(size.1),
+        );
+        self.present_popup_card(CardSurface::Shared, "preview", reason, &mut card, size, surface);
     }
 
     pub(crate) fn unmap_audio_popup(&mut self, reason: CommitReason) {

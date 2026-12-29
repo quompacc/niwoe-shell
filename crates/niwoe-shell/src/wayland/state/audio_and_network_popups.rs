@@ -5,7 +5,7 @@ impl NiwoeShell {
         match self.shared_popup {
             SharedPopup::None => false,
             SharedPopup::Network => self.close_network_popup(reason),
-            SharedPopup::Hint(_) => {
+            SharedPopup::Hint(_) | SharedPopup::Preview(_) => {
                 self.close_hint();
                 true
             }

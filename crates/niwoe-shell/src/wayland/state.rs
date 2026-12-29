@@ -144,6 +144,7 @@ mod backup;
 mod clock;
 mod side_panel;
 pub(crate) mod task_pointer;
+mod task_preview;
 mod tasks;
 mod users;
 include!("state/launcher_workers.rs");

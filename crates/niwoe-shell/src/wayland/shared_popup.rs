@@ -7,6 +7,7 @@
 use crate::bar_place::Along;
 use crate::panel::PinnedApp;
 use crate::status_notifier::DbusMenuEntry;
+use crate::task_preview::TaskPreview;
 
 /// Whose menu it is and what its entries do.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,6 +82,8 @@ pub(crate) enum SharedPopup {
     StatusNotifierMenu(Box<TrayMenu>),
     /// The name of the button under the pointer.
     Hint(Hint),
+    /// The windows of the program under the pointer, as small pictures.
+    Preview(Box<TaskPreview>),
     /// The volume OSD above the bottom edge.
     VolumeOsd,
     /// The same OSD after the microphone was switched off or on.
@@ -100,6 +103,13 @@ impl SharedPopup {
 
     pub(crate) fn is_hint(&self) -> bool {
         matches!(self, Self::Hint(_))
+    }
+
+    pub(crate) fn preview(&self) -> Option<&TaskPreview> {
+        match self {
+            Self::Preview(preview) => Some(preview),
+            _ => None,
+        }
     }
 
     pub(crate) fn is_osd(&self) -> bool {

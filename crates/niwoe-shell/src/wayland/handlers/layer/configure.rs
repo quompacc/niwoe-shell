@@ -203,6 +203,11 @@ impl NiwoeShell {
                 self.surfaces.network.configured = true;
                 self.draw_hint(RepaintReason::LayerConfigure);
             }
+            SharedPopup::Preview(_) => {
+                self.place_preview();
+                self.surfaces.network.configured = true;
+                self.draw_preview(RepaintReason::LayerConfigure);
+            }
             SharedPopup::Audio => self.configure_audio_popup(qh, size),
             SharedPopup::Network | SharedPopup::None => self.configure_network_popup(qh, size),
         }

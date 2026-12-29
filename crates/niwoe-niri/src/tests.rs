@@ -393,3 +393,10 @@ fn a_closed_stream_reconnects_until_the_socket_is_gone() {
     assert_eq!(ids, [Some(1), Some(2)]);
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
+
+#[test]
+fn only_our_compositor_has_previews() {
+    let has = |path: &str| has_previews(Path::new(path));
+    assert!(has("/run/user/1000/niwoe-compositor.wayland-1.sock"));
+    assert!(!has("/run/user/1000/niri.wayland-1.42.sock"));
+}

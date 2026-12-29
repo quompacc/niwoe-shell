@@ -75,6 +75,7 @@ mod store_view;
 mod surface_memory;
 mod sysinfo;
 mod system_power;
+mod task_preview;
 mod tasks;
 mod theme_export;
 mod ui;
@@ -350,6 +351,7 @@ pub(crate) fn redraw_after_ipc(
         shell.audio.osd_pending = false;
     }
     shell.draw_panel(qh, RepaintReason::Ipc);
+    shell.tend_preview();
     if shell.launcher.state.open {
         shell.draw_launcher(qh, RepaintReason::Ipc);
     } else if shell.launcher.dirty {

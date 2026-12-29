@@ -321,8 +321,10 @@ den Fenstern, nichts schwebt außer Karten und freien Fenstern.
 - Fenster 4 px auseinander (`Taskbar::window_gap`), ohne Rundung und
   Schatten; ihre Kante liegt innen, 1 px,
   im Akzent beim aktiven. Freie Fenster behalten den Schatten.
-- Beim Zeigen steht der Programmname über dem Symbol; angeheftete sortiert
-  man durch Ziehen.
+- Beim Zeigen steht der Programmname über dem Symbol, bei offenen Programmen
+  stattdessen je Fenster Titel und kleines Live-Bild (nur im eigenen
+  Kompositor). Klick holt das Fenster, das Kreuz oder die mittlere Taste
+  schließt es. Angeheftete sortiert man durch Ziehen.
 - Menüs und Meldungen sitzen 8 px über der Leiste an ihrem Knopf.
   Wo etwas hängt, entscheidet nur `bar_place.rs`.
 - Alles eckig, in jedem Programm (siehe „Der Aufbau bestimmt die Form“).

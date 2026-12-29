@@ -74,6 +74,9 @@ impl NiwoeShell {
             }
             slot.show(surface_w, surface_h);
             slot.layer.commit();
+            if matches!(target, CardSurface::Shared) {
+                self.tell_previews();
+            }
             return true;
         }
         false

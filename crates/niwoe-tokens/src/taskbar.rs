@@ -29,6 +29,13 @@ pub struct Taskbar {
     pub hint_height: i32,
     pub hint_padding: i32,
     pub hint_max_width: i32,
+    /// The small picture of a window above its program.
+    pub preview_width: i32,
+    pub preview_height: i32,
+    /// The title over it, with the button that closes the window.
+    pub preview_head: i32,
+    pub preview_close: i32,
+    pub preview_padding: i32,
     /// The pointer moves this far before a press becomes a drag.
     pub drag_threshold: i32,
     /// Between windows side by side and around them: a breath, so each is
@@ -59,6 +66,11 @@ impl Taskbar {
         hint_height: 32,
         hint_padding: 12,
         hint_max_width: 320,
+        preview_width: 224,
+        preview_height: 140,
+        preview_head: 36,
+        preview_close: 24,
+        preview_padding: 8,
         drag_threshold: 8,
         window_gap: 4,
         cascade: 32,

@@ -119,6 +119,9 @@ impl NiwoeShell {
         if let Some(at) = self.clipboard.refill_at() {
             consider(at);
         }
+        if let Some(at) = self.bar.pointer.leave_at {
+            consider(at);
+        }
         if let Some(at) = self.bar.pointer.hint_at() {
             consider(at);
         }

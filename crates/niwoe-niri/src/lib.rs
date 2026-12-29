@@ -173,6 +173,34 @@ pub fn run_action(path: &Path, action: Action) -> io::Result<()> {
     }
 }
 
+/// A window whose picture NIWOE's own compositor shows on a surface of ours.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Preview {
+    pub id: u64,
+    /// Left, top, width and height, as parts of the surface.
+    pub part: [f64; 4],
+}
+
+/// Whether the compositor behind this socket shows previews. niri does not.
+pub fn has_previews(path: &Path) -> bool {
+    let name = path.file_name().and_then(|name| name.to_str());
+    name.is_some_and(|name| name.starts_with("niwoe-compositor."))
+}
+
+/// Show these windows on the layer surface with the namespace `surface`,
+/// and no others any more.
+pub fn show_previews(path: &Path, surface: &str, windows: &[Preview]) -> io::Result<()> {
+    let windows: Vec<_> = windows
+        .iter()
+        .map(|w| serde_json::json!({ "id": w.id, "part": w.part }))
+        .collect();
+    let ask = serde_json::json!({ "NiwoePreviews": { "surface": surface, "windows": windows } });
+    match send_line(&mut connect(path)?, ask.to_string())? {
+        Ok(_) => Ok(()),
+        Err(message) => Err(io::Error::other(message)),
+    }
+}
+
 /// All outputs niri knows, sorted by name. niri sends no event when they
 /// change, so callers ask again when they need fresh values.
 pub fn outputs(path: &Path) -> io::Result<Vec<Output>> {
@@ -246,7 +274,10 @@ fn request(path: &Path, request: &Request) -> io::Result<Reply> {
 }
 
 fn send_on(stream: &mut BufReader<UnixStream>, request: &Request) -> io::Result<Reply> {
-    let mut line = serde_json::to_string(request)?;
+    send_line(stream, serde_json::to_string(request)?)
+}
+
+fn send_line(stream: &mut BufReader<UnixStream>, mut line: String) -> io::Result<Reply> {
     line.push('\n');
     stream
         .get_mut()

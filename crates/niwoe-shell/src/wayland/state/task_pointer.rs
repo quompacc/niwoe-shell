@@ -19,6 +19,8 @@ const LEFT_BUTTON: u32 = 0x110;
 /// The pointer rests this long before the name appears; from one button to
 /// the next it changes at once.
 const HINT_DELAY: Duration = Duration::from_millis(500);
+/// Time to get from a button to the previews above it.
+const LEAVE_DELAY: Duration = Duration::from_millis(300);
 
 /// What the pointer does on the taskbar.
 #[derive(Default)]
@@ -29,6 +31,10 @@ pub(crate) struct TaskPointer {
     output: Option<WlOutput>,
     /// When the name of that button appears.
     hint_at: Option<Instant>,
+    /// When the previews go, unless the pointer reaches them.
+    pub(crate) leave_at: Option<Instant>,
+    /// The previews the compositor was asked for last.
+    pub(crate) told: Vec<niwoe_niri::Preview>,
     drag: Option<Drag>,
     /// The button whose menu was opened last.
     pub(crate) menu: Option<usize>,
@@ -96,7 +102,7 @@ impl NiwoeShell {
             PointerEventKind::Leave { .. } => {
                 self.bar.pointer.drag = None;
                 self.bar.pointer.over = None;
-                self.drop_hint();
+                self.leave_hint();
             }
             _ => {}
         }
@@ -157,9 +163,9 @@ impl NiwoeShell {
         }
         self.bar.pointer.over = over;
         self.bar.pointer.output = Some(self.screens[screen].output.clone());
-        let shown = self.shared_popup.is_hint();
+        let shown = self.shared_popup.is_hint() || self.shared_popup.preview().is_some();
         if over.is_none() {
-            self.drop_hint();
+            self.leave_hint();
         } else if shown {
             self.show_hint();
         } else {
@@ -169,6 +175,9 @@ impl NiwoeShell {
     }
 
     pub(crate) fn tick_hint(&mut self, now: Instant) {
+        if self.bar.pointer.leave_at.is_some_and(|at| now >= at) {
+            self.drop_hint();
+        }
         if self.bar.pointer.hint_at.is_some_and(|at| now >= at) {
             self.bar.pointer.hint_at = None;
             // The popup opens on the pointer's monitor.
@@ -181,27 +190,53 @@ impl NiwoeShell {
     /// No name now, and none on its way.
     pub(crate) fn drop_hint(&mut self) {
         self.bar.pointer.hint_at = None;
+        self.bar.pointer.leave_at = None;
         self.close_hint();
     }
 
-    /// Show the name of the button under the pointer, unless a window of
+    /// The pointer left the button: a name goes at once, previews wait for
+    /// it to come up to them.
+    pub(crate) fn leave_hint(&mut self) {
+        if self.shared_popup.preview().is_none() {
+            self.drop_hint();
+            return;
+        }
+        self.bar.pointer.hint_at = None;
+        self.bar.pointer.leave_at = Some(Instant::now() + LEAVE_DELAY);
+        self.reschedule_tick();
+    }
+
+    /// Show the name of the button under the pointer, or the windows of its
+    /// program, unless a window of
     /// the shell is open: that one matters more.
     fn show_hint(&mut self) {
         let busy = self.launcher.state.open
             || self.calendar.open
             || self.workspace_popup.open
             || self.desktop_menu.open
-            || !matches!(self.shared_popup, SharedPopup::None | SharedPopup::Hint(_));
+            || !matches!(
+                self.shared_popup,
+                SharedPopup::None | SharedPopup::Hint(_) | SharedPopup::Preview(_)
+            );
         let found = self.bar.pointer.over.and_then(|(left, width)| {
             let screen = self.popup_screen()?;
             let zone = screen.clicks.iter().find(|zone| zone.rect.x == left)?;
             let label = self.name_of(screen, &zone.action)?;
-            Some((label, left + width / 2, screen.panel.width as i32))
+            let windows = match zone.action {
+                ClickAction::Task(at) => screen.tasks.get(at)?.windows().cloned().collect(),
+                _ => Vec::new(),
+            };
+            let place = (left + width / 2, screen.panel.width as i32);
+            Some((label, windows, place))
         });
-        let Some((label, middle, bar)) = found.filter(|_| !busy) else {
+        let Some((label, windows, (middle, bar))) = found.filter(|_| !busy) else {
             self.drop_hint();
             return;
         };
+        self.bar.pointer.leave_at = None;
+        if self.show_preview(windows, middle, bar) {
+            return;
+        }
         let text = crate::popup_card::measure(&self.font, &label, T.hint_max_width);
         let width = (text + 2 * T.hint_padding).min(T.hint_max_width);
         let left = hint_left(middle, width, bar);
@@ -237,7 +272,7 @@ impl NiwoeShell {
     }
 
     pub(crate) fn close_hint(&mut self) {
-        if !self.shared_popup.is_hint() {
+        if !self.shared_popup.is_hint() && self.shared_popup.preview().is_none() {
             return;
         }
         self.shared_popup = SharedPopup::None;
@@ -265,7 +300,7 @@ impl NiwoeShell {
 }
 
 /// The left edge of a hint `width` wide over `middle`, kept on the monitor.
-fn hint_left(middle: i32, width: i32, bar: i32) -> i32 {
+pub(crate) fn hint_left(middle: i32, width: i32, bar: i32) -> i32 {
     let last = (bar - width - T.card_gap).max(T.card_gap);
     (middle - width / 2).clamp(T.card_gap, last)
 }
