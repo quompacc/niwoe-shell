@@ -10,7 +10,10 @@ inzwischen geschrieben hat ([passwoerter.md](passwoerter.md)). Das Fenster
 `niwoe-passwords` zeigt und ändert sie: Baum, Suche, Einmalcode, Kopieren, Bearbeiten, Papierkorb, Generator. In der VM
 unter niri geprüft, auch mit KeePassXC als zweitem Gerät; auf dem Rechner des Nutzers und unter dem eigenen Kompositor
 nicht. Es legt auch neue Datenbanken an („Empfohlen“ oder „Manuell“) und erneuert alte. Paket `niwoe-passwords` im Metapaket, damit in jeder
-Installation (0.29.0, noch nicht veröffentlicht); `.kdbx` öffnet damit.
+Installation (0.29.0, noch nicht veröffentlicht); `.kdbx` öffnet damit. In der VM
+geprüft: Aktualisierung von 0.28.0 und verschlüsselte Neuinstallation von der ISO. Offen: In
+neuen Installationen läuft der eigene Kompositor, und der verdeckt das Fenster in
+Bildschirmaufnahmen noch nicht (niri tut es).
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Nächster Schritt nach Freigabe: 0.29.0 veröffentlichen, neue ISO.
 
 ## Aus der Neuinstallation des Nutzers (29.12.2026, noch nicht veröffentlicht)
