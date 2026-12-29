@@ -9,7 +9,7 @@ use niwoe_scene::field::Edit;
 use niwoe_scene::keys::{Key, Mods};
 use niwoe_scene::kit::Rect;
 use niwoe_vault::change::{for_ever, Change};
-use niwoe_vault::{EntryId, Error, Vault};
+use niwoe_vault::{EntryId, Error, GroupId, Vault};
 use zeroize::Zeroizing;
 
 use super::app::{Action, App, Open, State, Target, View, M};
@@ -22,6 +22,10 @@ use super::sheet::{Recipe, Sheet};
 pub enum Job {
     Put(Change),
     Delete(EntryId),
+    Rename(GroupId, String),
+    DeleteFolder(GroupId),
+    /// Take a folder out of the bin.
+    Restore(GroupId),
     /// Give the file the recommended encryption.
     Renew,
     /// Give it another master password or key file.
@@ -33,6 +37,8 @@ pub struct Saved {
     pub vault: Box<Vault>,
     /// The entry that was made or changed.
     pub id: Option<EntryId>,
+    /// Or the folder.
+    pub folder: Option<GroupId>,
     /// Changes of other devices came in with it.
     pub taken: bool,
     /// It opens with another password now, and with this key file or none.
@@ -70,56 +76,6 @@ impl App {
         self.opened()?.form.as_mut()
     }
 
-    /// The buttons in the head, from the right.
-    pub fn tools(&self) -> Vec<(Target, Rect)> {
-        let State::Open(o) = &self.state else {
-            return Vec::new();
-        };
-        let gap = M.row_pad as f32;
-        let mut end = self.frame.start(self.width) as f32 - gap;
-        let mut out = Vec::new();
-        let mut put = |target, w: f32, h: f32, gap: f32| {
-            let r = Rect::new(end - w, (M.head as f32 - h) / 2.0, w, h);
-            out.push((target, r));
-            end = r.x - gap;
-        };
-        if o.form.is_some() {
-            for (spot, word) in [(Spot::Save, save_word(o)), (Spot::Discard, t!("Discard"))] {
-                let w = niwoe_ui::measure_text(word, M.text).0 as f32;
-                put(
-                    Target::Form(spot),
-                    w + 2.0 * M.ok_pad as f32,
-                    M.input as f32,
-                    gap,
-                );
-            }
-            return out;
-        }
-        if o.busy {
-            return out;
-        }
-        let size = M.button as f32;
-        if let View::Entry(_) = o.view {
-            put(Target::Delete, size, size, 0.0);
-            put(Target::Edit, size, size, 0.0);
-        }
-        put(Target::New, size, size, 0.0);
-        if o.view == View::All {
-            let word = niwoe_ui::measure_text(rekey_word(), M.text).0 as f32;
-            // Where there is little room a sign has to do.
-            match self.width > M.rekey_from {
-                true => put(
-                    Target::Rekey,
-                    word + 2.0 * M.ok_pad as f32,
-                    M.input as f32,
-                    0.0,
-                ),
-                false => put(Target::Rekey, size, size, 0.0),
-            }
-        }
-        out
-    }
-
     /// The form or sheet at a place; None when there is neither.
     pub(super) fn at_form(&self, o: &Open, x: f64, y: f64) -> Option<Target> {
         if let Some(sheet) = &o.sheet {
@@ -141,13 +97,17 @@ impl App {
         };
         let here = match o.view {
             View::Entry(id) => Some(id),
+            View::Folder(id) if !new => return self.start_rename(id),
             _ => None,
         };
         if here.is_none() && !new {
             return Action::None;
         }
         let near = here.and_then(|id| o.vault.db().entry(id));
-        let near = near.map(|e| e.parent().id());
+        let near = match o.view {
+            View::Folder(id) => Some(id),
+            _ => near.map(|e| e.parent().id()),
+        };
         let id = here.filter(|_| !new);
         o.form = Some(Form::new(o.vault.db(), id, near));
         o.shown.clear();
@@ -161,8 +121,10 @@ impl App {
         let Some(o) = self.opened().filter(|o| !o.busy) else {
             return Action::None;
         };
-        let View::Entry(id) = o.view else {
-            return Action::None;
+        let id = match o.view {
+            View::Entry(id) => id,
+            View::Folder(id) => return self.delete_folder(id),
+            _ => return Action::None,
         };
         if for_ever(o.vault.db(), id) {
             o.sheet = Some(Sheet::Forget(id));
@@ -217,13 +179,17 @@ impl App {
             o.sheet = None;
         }
         o.scroll = 0.0;
-        match saved.id.and_then(|id| o.vault.db().entry(id)) {
-            Some(entry) => {
-                o.view = View::Entry(entry.id());
+        let db = o.vault.db();
+        let entry = saved.id.and_then(|id| db.entry(id));
+        let folder = saved.folder.and_then(|id| db.group(id));
+        o.view = match (entry, folder) {
+            (Some(entry), _) => {
                 o.closed.remove(&entry.parent().id());
+                View::Entry(entry.id())
             }
-            None => o.view = View::All,
-        }
+            (None, Some(folder)) => View::Folder(folder.id()),
+            (None, None) => View::All,
+        };
         self.refresh();
     }
 
@@ -253,6 +219,9 @@ impl App {
             self.slide(x);
             return Action::Redraw;
         }
+        if spot == Spot::NewName {
+            return self.press_name(x, mods);
+        }
         let Some(o) = self.opened().filter(|o| o.sheet.is_none() && !o.busy) else {
             return Action::Redraw;
         };
@@ -260,20 +229,15 @@ impl App {
         let Some(form) = &mut o.form else {
             return Action::Redraw;
         };
-        let writes = matches!(spot, Spot::Name(_) | Spot::Value(_) | Spot::Folder);
-        if !writes {
-            // The list of folders closes; a field keeps the keyboard.
-            let list = form.focus == Spot::Folder && !matches!(spot, Spot::Choice(_));
+        if !spot.writes() {
+            // A list closes; a field keeps the keyboard.
+            let list = form.list().is_some() && !matches!(spot, Spot::Choice(_));
             if list || spot == Spot::Nothing {
                 form.focus = Spot::Nothing;
             }
             return Action::Redraw;
         }
-        if spot == Spot::Folder && form.focus != spot {
-            form.searching = false;
-            form.choice = 0;
-        }
-        form.focus = spot;
+        form.enter(spot);
         let Some(place) = form.place(spot) else {
             return Action::Redraw;
         };
@@ -317,8 +281,10 @@ impl App {
         let Some(o) = self.opened().filter(|o| !o.busy) else {
             return Action::Redraw;
         };
-        if let Some(Sheet::Key(_)) = &o.sheet {
-            return self.rekey_spot(spot);
+        match &o.sheet {
+            Some(Sheet::Key(_)) => return self.rekey_spot(spot),
+            Some(Sheet::Name(_)) => return self.name_spot(spot),
+            _ => {}
         }
         if let Some(sheet) = &mut o.sheet {
             match (spot, sheet) {
@@ -327,6 +293,11 @@ impl App {
                     let id = *id;
                     o.sheet = None;
                     return Action::Save(Job::Delete(id));
+                }
+                (Spot::Do, Sheet::ForgetFolder(id)) => {
+                    let id = *id;
+                    o.sheet = None;
+                    return Action::Save(Job::DeleteFolder(id));
                 }
                 (Spot::Do, Sheet::Renew) => {
                     o.sheet = None;
@@ -353,7 +324,7 @@ impl App {
             Spot::Make => o.sheet = Some(Sheet::Make(Recipe::new(taste))),
             Spot::Remove(i) => form.remove(i),
             Spot::More(secret) => form.more(secret),
-            Spot::Choice(i) => form.choose(i),
+            Spot::Choice(i) => form.choose(Some(i)),
             _ => {}
         }
         self.arrange();
@@ -437,21 +408,16 @@ impl App {
                 self.scroll_there();
                 return Action::Redraw;
             }
-            Key::Escape if form.focus == Spot::Folder && form.searching => {
-                form.choose(usize::MAX);
-            }
+            Key::Escape if form.lists() && form.searching => form.choose(None),
             Key::Escape => {
                 if !self.leave() {
                     return self.stay();
                 }
                 self.typing = true;
             }
-            Key::Enter if form.focus == Spot::Folder => form.choose(form.choice),
+            Key::Enter if form.lists() => form.choose(form.choice),
             Key::Enter if !note || mods.ctrl => return self.save(),
-            Key::Up if form.focus == Spot::Folder => form.choice = form.choice.saturating_sub(1),
-            Key::Down if form.focus == Spot::Folder => {
-                form.choice = (form.choice + 1).min(form.choices().len().saturating_sub(1));
-            }
+            Key::Up | Key::Down if form.lists() => form.mark(key == Key::Down),
             Key::Char('c' | 'x') if mods.ctrl => {
                 let cuts = key == Key::Char('x');
                 return self.copy_selected(cuts);

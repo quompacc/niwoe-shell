@@ -4,7 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use keepass::db::{fields, EntryId, Times};
-use niwoe_vault::change::{bin, for_ever, in_bin, Change, Filled, Folder};
+use niwoe_vault::change::{bin, expires, for_ever, in_bin, Change, Filled, Folder};
 use niwoe_vault::{cipher, Unlock, Vault};
 use zeroize::Zeroizing;
 
@@ -54,6 +54,7 @@ fn change(vault: &Vault, id: Option<EntryId>, password: &str) -> Change {
             filled(fields::PASSWORD, password, true),
             filled("Thunderbird", "abcd", true),
         ],
+        expires: id.and_then(|id| vault.db().entry(id).and_then(|e| expires(&e))),
     }
 }
 

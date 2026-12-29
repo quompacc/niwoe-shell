@@ -355,6 +355,7 @@ Expand window to the free width	Fenster auf freie Breite ziehen
 Expires in {days} days	Läuft in {days} Tagen ab
 Expires today	Läuft heute ab
 Expires tomorrow	Läuft morgen ab
+Expires##password	Läuft ab
 Extend	Erweitern
 Extract	Entpacken
 Extract here	Hier entpacken
@@ -468,11 +469,13 @@ If you change, it stays there as it is and nothing is added.	Nach dem Wechsel bl
 Image	Bild
 Image viewer	Bildbetrachter
 Image {w} × {h}	Bild {w} × {h}
+In a year · {date}	In einem Jahr · {date}
 In the folder “{name}”, beside your files	Im Ordner „{name}“, neben deinen Dateien
 In the network	Im Netz
 In the panel, from left to right	In der Leiste, von links nach rechts
 In the store	Im Store
 In use	In Benutzung
+In {months} months · {date}	In {months} Monaten · {date}
 In “{place}” a file and a folder would have the same name.	In „{place}“ hätten eine Datei und ein Ordner denselben Namen.
 Indian Ocean	Indischer Ozean
 Ink or toner is empty	Tinte oder Toner ist leer
@@ -675,6 +678,7 @@ Network folder (NAS)	Netzlaufwerk (NAS)
 Network printers appear by themselves once they are switched on.	Netzwerkdrucker erscheinen von selbst, sobald sie eingeschaltet sind.
 Network, volume and battery if present	Netzwerk, Lautstärke und vorhandener Akku
 Never	Nie
+Never##expires	Nie
 New backup	Neue Sicherung
 New database	Neue Datenbank
 New device	Neues Gerät
@@ -967,6 +971,7 @@ Removed.	Entfernt.
 Removing	Wird entfernt
 Removing …	Wird entfernt …
 Rename	Umbenennen
+Rename folder	Ordner umbenennen
 Renaming	Wird umbenannt
 Renew	Erneuern
 Renew encryption	Verschlüsselung erneuern
@@ -1221,6 +1226,7 @@ The compositor lacks wl_compositor, wl_shm or the layer shell	Dem Compositor feh
 The configuration directory is missing	Konfigurationsverzeichnis fehlt
 The connection is there, but its files cannot be shown.	Die Verbindung steht, aber die Dateien lassen sich nicht zeigen.
 The current password is wrong	Das bisherige Passwort ist falsch
+The date of expiry is not right	Das Ablaufdatum stimmt nicht
 The default could not be saved	Standard konnte nicht gespeichert werden
 The device has to be ready for pairing.	Das Gerät muss zum Koppeln bereit sein.
 The device list or pairing status could not be read.	Geräteliste oder Kopplungsstatus konnten nicht gelesen werden.
@@ -1243,9 +1249,11 @@ The files are coming back	Die Dateien werden zurückgeholt
 The first app can take more than 1 GB.	Das erste Programm kann mehr als 1 GB belegen.
 The first backup is running	Die erste Sicherung läuft
 The first one is taken with the next update or the next app.	Der erste entsteht mit dem nächsten Update oder dem nächsten Programm.
+The folder and everything in it goes.	Der Ordner und alles darin wird gelöscht.
 The folder cannot be read ({error}).	Der Ordner lässt sich nicht lesen ({error}).
 The folder cannot be read.	Der Ordner lässt sich nicht lesen.
 The folder could not be created ({error}).	Der Ordner ließ sich nicht anlegen ({error}).
+The folder needs a name	Der Ordner braucht einen Namen
 The folder of this file is gone.	Den Ordner dieser Datei gibt es nicht mehr.
 The folder was deleted or moved.	Der Ordner wurde gelöscht oder verschoben.
 The history is off: nothing you copy is kept.	Der Verlauf ist aus: Nichts Kopiertes wird aufbewahrt.
@@ -1318,6 +1326,7 @@ There are backups here already	Hier gibt es schon Sicherungen
 There are no entries yet	Es gibt noch keine Einträge
 There is a backup already	Es gibt schon eine Sicherung
 There is a file of that name, it stays	Eine Datei mit dem Namen gibt es schon, sie bleibt
+There is a folder of that name already	Einen Ordner mit diesem Namen gibt es schon
 There is no 3D shape in this file.	In dieser Datei ist kein 3D-Körper.
 There is no backup in this place	Hier ist keine Sicherung
 There is no backup yet	Es gibt noch keinen Stand

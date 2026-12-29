@@ -5,6 +5,7 @@
 pub mod change;
 pub mod cipher;
 pub mod due;
+pub mod folders;
 pub mod generate;
 mod header;
 pub mod key_file;

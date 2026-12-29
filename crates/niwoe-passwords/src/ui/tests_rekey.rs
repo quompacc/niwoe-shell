@@ -127,6 +127,7 @@ fn a_key_file_is_made_chosen_or_left_and_remembered_even_when_locked() {
         let saved = |key_file| Saved {
             vault: vault.clone(),
             id: None,
+            folder: None,
             taken: false,
             key: Some(key_file),
         };
@@ -151,6 +152,7 @@ fn afterwards_the_sheet_is_gone() {
         app.saved(Saved {
             vault,
             id: None,
+            folder: None,
             taken: false,
             key: Some(None),
         });

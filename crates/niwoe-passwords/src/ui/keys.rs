@@ -26,6 +26,9 @@ impl App {
             State::Open(o) if matches!(o.sheet, Some(Sheet::Key(_))) => {
                 self.key_rekey(key, mods, text)
             }
+            State::Open(o) if matches!(o.sheet, Some(Sheet::Name(_))) => {
+                self.key_name(key, mods, text)
+            }
             State::Open(o) if o.sheet.is_some() => self.key_sheet(key),
             State::Open(o) if o.form.is_some() => self.key_form(key, mods, text),
             State::Open(_) => self.key_open(key, mods, text),
@@ -116,7 +119,7 @@ impl App {
         Action::Redraw
     }
 
-    /// To the next entry in the rows, or the one before.
+    /// To the next entry or folder in the rows, or the one before.
     fn step(&mut self, by: isize) -> Action {
         let State::Open(o) = &self.state else {
             return Action::None;
@@ -125,7 +128,8 @@ impl App {
             Item::All => Some(View::All),
             Item::Due => Some(View::Due),
             Item::Entry(id) => Some(View::Entry(id)),
-            Item::Group(_) | Item::Trash(_) | Item::Renew => None,
+            Item::Group(id) => Some(View::Folder(id)),
+            Item::Trash(_) | Item::Renew => None,
         };
         let stops: Vec<(usize, View)> = o
             .rows

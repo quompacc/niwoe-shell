@@ -25,7 +25,7 @@ fn preview() {
             click(app, Target::Row(i));
         }
     };
-    let pages: [(&str, Option<&str>, Setup); 19] = [
+    let pages: [(&str, Option<&str>, Setup); 23] = [
         ("eintrag", Some("Google"), |a| {
             a.told = Some("Passwort kopiert · wird in 20 s gelöscht".into());
             a.hover = Target::Copy(1);
@@ -56,6 +56,24 @@ fn preview() {
             let i = row(a, "Altes Konto");
             click(a, Target::Row(i));
             a.delete();
+        }),
+        ("ordner", Some("Privat"), |_| ()),
+        ("ordner-name", Some("Privat"), |a| {
+            a.edit(false);
+            write(a, "Zuhause");
+            spot(a, Spot::Do);
+        }),
+        ("ordner-weg", Some("Privat"), |a| {
+            let action = a.delete();
+            super::tests::done(a, action);
+            let i = row(a, "Papierkorb");
+            click(a, Target::Row(i));
+            let i = row(a, "Privat");
+            click(a, Target::Row(i));
+        }),
+        ("ablauf", Some("Router"), |a| {
+            a.edit(false);
+            spot(a, Spot::Expires);
         }),
         ("entsperren", None, |a| {
             a.lock();

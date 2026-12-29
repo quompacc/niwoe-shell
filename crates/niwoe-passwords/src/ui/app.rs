@@ -44,6 +44,8 @@ pub enum Target {
     New,
     Edit,
     Delete,
+    /// Take a folder out of the bin.
+    Restore,
     Rekey,
     /// A part of the form or of a sheet.
     Form(Spot),
@@ -101,6 +103,7 @@ impl Locked {
 pub enum View {
     All,
     Due,
+    Folder(GroupId),
     Entry(EntryId),
 }
 
@@ -217,6 +220,7 @@ impl App {
         o.items = match o.view {
             View::All => tree::all(db),
             View::Due => tree::all_due(db),
+            View::Folder(id) => tree::inside(db, id),
             View::Entry(_) => Vec::new(),
         };
         self.arrange();
@@ -409,6 +413,7 @@ impl App {
         match pressed {
             Target::Frame(Button::Close) => Action::Close,
             Target::Frame(button) => Action::Frame(button),
+            Target::Row(i) if self.on_arrow(i, x) => self.toggle(i),
             Target::Row(i) => self.choose(i),
             Target::Item(i) => {
                 if let State::Open(o) = &self.state {
@@ -424,6 +429,7 @@ impl App {
             Target::Make(part) => self.release_new(part),
             Target::Edit => self.edit(false),
             Target::Delete => self.delete(),
+            Target::Restore => self.restore(),
             Target::Rekey => self.start_rekey(),
             Target::Form(spot) => self.release_form(spot),
             Target::Show(i) => {
@@ -450,38 +456,6 @@ impl App {
             Target::Unlock => self.unlock(),
             _ => Action::Redraw,
         }
-    }
-
-    /// The row `i` was chosen: a folder opens or closes, the rest shows.
-    pub fn choose(&mut self, i: usize) -> Action {
-        let folder = match &self.state {
-            State::Open(o) => matches!(o.rows.get(i).map(|r| r.item), Some(Item::Group(_))),
-            State::Locked(_) => return Action::None,
-        };
-        if !folder && !self.leave() {
-            return self.stay();
-        }
-        let State::Open(o) = &mut self.state else {
-            return Action::None;
-        };
-        match o.rows.get(i).map(|r| r.item) {
-            Some(Item::All) => self.show(View::All),
-            Some(Item::Due) => self.show(View::Due),
-            Some(Item::Renew) if o.busy => {}
-            Some(Item::Renew) => o.sheet = Some(Sheet::Renew),
-            Some(Item::Entry(id)) => self.show(View::Entry(id)),
-            Some(Item::Group(id) | Item::Trash(id)) => {
-                // While searching every folder is open.
-                if self.search.text.trim().is_empty() {
-                    if !o.closed.remove(&id) {
-                        o.closed.insert(id);
-                    }
-                    self.refresh();
-                }
-            }
-            None => {}
-        }
-        Action::Redraw
     }
 
     fn line(&self, i: usize) -> Option<Line> {
@@ -550,7 +524,10 @@ impl App {
                     password::push(field, ch);
                 }
             }
-            State::Open(o) if o.sheet.is_some() => self.paste_rekey(text),
+            State::Open(o) if o.sheet.is_some() => {
+                self.paste_rekey(text);
+                self.paste_name(text);
+            }
             State::Open(o) if o.form.is_some() => self.paste_form(all),
             State::Open(_) if self.typing => {
                 self.search.insert(text);

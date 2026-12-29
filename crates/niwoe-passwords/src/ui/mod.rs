@@ -6,10 +6,13 @@ mod area;
 mod card;
 mod clip;
 mod edit;
+mod expiry;
+mod folders;
 mod form;
 mod keys;
 mod new;
 mod page;
+mod pick;
 #[cfg(test)]
 mod preview;
 mod rekey;
@@ -22,9 +25,12 @@ mod sheet;
 #[cfg(test)]
 pub mod tests;
 #[cfg(test)]
+mod tests_folders;
+#[cfg(test)]
 mod tests_new;
 #[cfg(test)]
 mod tests_rekey;
+mod tools;
 mod watch;
 mod window;
 mod wl;

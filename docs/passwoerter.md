@@ -95,7 +95,16 @@ Webseiten in Gruppen zeigen.
   Datei, Ansicht und Eingabe, wie sie waren.
 - Ein Klick daneben verwirft nichts. Sperren, Ruhezustand und Schließen speichern, was im
   Formular steht; der Stand davor liegt im Verlauf. Zweimal Schließen wartet nicht mehr.
-- Ein geändertes Passwort beendet ein abgelaufenes Ablaufdatum.
+- **Ordner** (`folders.rs`): Ein Klick zeigt, was darin ist, der Pfeil davor klappt nur auf
+  und zu. Umbenennen mit Strg+E. Gelöscht wird in den Papierkorb, mit allem darin; von dort
+  zurück an den alten Platz oder nach Rückfrage endgültig. Oberste Ebene, Papierkorb und ein
+  Ordner, in dem der Papierkorb liegt, bleiben. Namen sind je Ebene einmalig.
+- Legt ein anderes Gerät inzwischen etwas in einen gelöschten Ordner, bleibt es erhalten:
+  im Papierkorb, oder der Ordner kommt mit ihm wieder. Beides ist getestet.
+- **Ablaufdatum** (`ui/expiry.rs`): gewählt (3, 6, 12 Monate, nie) oder getippt. Es gilt bis
+  23:59 Uhr des Tages; eine Uhrzeit aus anderen Programmen bleibt, solange niemand das Datum
+  ändert. Ab 14 Tagen vorher steht der Eintrag unter „Passwort ändern“.
+- Ein geändertes Passwort beendet ein abgelaufenes Ablaufdatum, wenn kein neues gesetzt wird.
 
 Zum Ansehen mit erfundenen Einträgen: `NIWOE_PASSWORDS_PREVIEW=<Ordner>` (Bilder) oder
 `NIWOE_PASSWORDS_SAMPLE=<neue Datei>` (Datenbank), siehe `ui/tests.rs`.
@@ -143,8 +152,8 @@ Restrisiken:
 ## Offen
 
 
-- Wörter im Generator, Ordner umbenennen und löschen, Anhänge hinzufügen, Ablaufdatum setzen,
-  einen früheren Stand zurückholen.
+- Wörter im Generator, Anhänge hinzufügen, einen früheren Stand zurückholen, Ordner
+  verschieben, den Papierkorb auf einmal leeren.
 - YubiKey, Stärke des Passworts, Anhänge öffnen.
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.
 - Ältere Einmalcode-Felder (`TimeOtp-*`, `TOTP Seed`) und Verweise (`{REF:…}`) erscheinen roh.

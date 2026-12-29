@@ -5,13 +5,15 @@ use niwoe_i18n::t;
 use niwoe_scene::draw::line_height;
 use niwoe_scene::field::Field;
 use niwoe_scene::kit::Rect;
-use niwoe_vault::change::{in_bin, Change, Filled, Folder};
-use niwoe_vault::{fields, otp, Database, EntryId, EntryRef, GroupId, GroupRef};
+use niwoe_vault::change::{expires, in_bin, Change, Filled, Folder};
+use niwoe_vault::{fields, otp, Database, EntryId, EntryRef, GroupId};
 use zeroize::{Zeroize, Zeroizing};
 
 use super::app::M;
 use super::area;
+use super::expiry::Expiry;
 use super::page::button;
+use super::pick;
 
 /// Room in a field before its text has to move, which leaves a copy.
 const ROOM: usize = 1024;
@@ -31,7 +33,9 @@ pub enum Spot {
     /// One more field, a secret one or not.
     More(bool),
     Folder,
-    /// A folder in the list below that field.
+    /// When the password expires.
+    Expires,
+    /// What the list below one of these two offers.
     Choice(usize),
     // On the sheet.
     Length,
@@ -48,7 +52,19 @@ pub enum Spot {
     KeyNew,
     KeyPick,
     KeyNone,
+    /// Another name for a folder.
+    NewName,
     Nothing,
+}
+
+impl Spot {
+    /// Whether it is a field to write in.
+    pub fn writes(&self) -> bool {
+        matches!(
+            self,
+            Spot::Name(_) | Spot::Value(_) | Spot::Folder | Spot::Expires
+        )
+    }
 }
 
 pub struct Slot {
@@ -164,39 +180,22 @@ pub struct Form {
     /// Folders by name, the outermost first.
     pub folders: Vec<(String, GroupId)>,
     pub folder: Field,
-    /// Something was typed into it since it has the keyboard.
+    pub expiry: Expiry,
+    /// Something was typed into one of them since it has the keyboard.
     pub searching: bool,
-    pub choice: usize,
-    /// What has the keyboard: a name, a value or the folder.
+    /// What Enter takes from the list.
+    pub choice: Option<usize>,
+    /// What has the keyboard: a name, a value, the folder or the expiry.
     pub focus: Spot,
     pub touched: bool,
     pub error: Option<String>,
     // As if nothing were scrolled:
     pub captions: Vec<(&'static str, Rect)>,
     pub cards: Vec<Rect>,
-    /// A line with the slot in it; none is the folder.
-    pub rows: Vec<(Option<usize>, Rect)>,
+    /// The lines and what stands before them.
+    pub rows: Vec<(&'static str, Rect)>,
     pub places: Vec<(Spot, Rect)>,
     pub height: f32,
-}
-
-/// The folders under `group` with their way, the bin left out.
-fn folders(
-    group: &GroupRef<'_>,
-    way: &str,
-    bin: Option<GroupId>,
-    out: &mut Vec<(String, GroupId)>,
-) {
-    let mut inside: Vec<_> = group.groups().filter(|g| Some(g.id()) != bin).collect();
-    inside.sort_by_key(|g| g.name.to_lowercase());
-    for g in inside {
-        let name = match way {
-            "" => g.name.clone(),
-            way => format!("{way} / {}", g.name),
-        };
-        out.push((name.clone(), g.id()));
-        folders(&g, &name, bin, out);
-    }
 }
 
 impl Form {
@@ -229,7 +228,7 @@ impl Form {
         slots.push(notes);
         let bin = niwoe_vault::change::bin(db);
         let mut all = vec![(t!("No folder").to_owned(), db.root().id())];
-        folders(&db.root(), "", bin, &mut all);
+        pick::folders(&db.root(), "", bin, &mut all);
         // Out of the bin it goes to the top, unless another is chosen.
         let there = id.filter(|id| !in_bin(db, *id));
         let there = there.and_then(|id| db.entry(id)).map(|e| e.parent().id());
@@ -238,10 +237,11 @@ impl Form {
         Form {
             id,
             folder: Field::new(&there.0),
+            expiry: Expiry::new(e.and_then(|e| expires(e))),
             slots,
             folders: all,
             searching: false,
-            choice: 0,
+            choice: None,
             focus: Spot::Value(0),
             touched: false,
             error: None,
@@ -251,41 +251,6 @@ impl Form {
             places: Vec::new(),
             height: 0.0,
         }
-    }
-
-    // ---- folders ----
-
-    /// What the list offers: a name, and its folder if there is one.
-    pub fn choices(&self) -> Vec<(String, Option<GroupId>)> {
-        let typed = self.folder.text.trim();
-        let text = typed.to_lowercase();
-        let hit = |name: &str| !self.searching || name.to_lowercase().contains(&text);
-        let some = |f: &(String, GroupId)| (f.0.clone(), Some(f.1));
-        let mut out: Vec<_> = self
-            .folders
-            .iter()
-            .filter(|f| hit(&f.0))
-            .map(some)
-            .collect();
-        out.truncate(M.choices);
-        if self.searching && !typed.is_empty() && self.there(typed).is_none() {
-            out.push((typed.to_owned(), None));
-        }
-        out
-    }
-
-    fn there(&self, name: &str) -> Option<GroupId> {
-        let same = |f: &&(String, GroupId)| f.0.to_lowercase() == name.to_lowercase();
-        self.folders.iter().find(same).map(|f| f.1)
-    }
-
-    pub fn choose(&mut self, i: usize) {
-        if let Some((name, _)) = self.choices().into_iter().nth(i) {
-            self.touched |= name != self.folder.text;
-            self.folder.set(&name);
-        }
-        self.searching = false;
-        self.focus = Spot::Nothing;
     }
 
     // ---- what comes of it ----
@@ -343,20 +308,17 @@ impl Form {
             (None, "") => Folder::There(self.folders[0].1),
             (None, name) => Folder::New(name.to_owned()),
         };
+        let expires = match self.expiry.read() {
+            Ok(at) => at,
+            Err(was) if anyhow => was,
+            Err(_) => return Err(t!("The date of expiry is not right").into()),
+        };
         Ok(Change {
             id: self.id,
             folder,
             fields: out,
+            expires,
         })
-    }
-
-    /// Something in the field with the keyboard became another.
-    pub fn typed(&mut self) {
-        self.touched = true;
-        if self.focus == Spot::Folder {
-            self.searching = true;
-            self.choice = 0;
-        }
     }
 
     pub fn password(&mut self) -> Option<&mut Slot> {
@@ -381,6 +343,7 @@ impl Form {
     pub fn focused(&mut self) -> Option<&mut Field> {
         match self.focus {
             Spot::Folder => Some(&mut self.folder),
+            Spot::Expires => Some(&mut self.expiry.field),
             Spot::Name(i) => self.slots.get_mut(i).map(|s| &mut s.name),
             Spot::Value(i) => self.slots.get_mut(i).map(|s| &mut s.value),
             _ => None,
@@ -389,8 +352,7 @@ impl Form {
 
     /// To the next field, or the one before.
     pub fn step(&mut self, back: bool) {
-        let stop = |s: &Spot| matches!(s, Spot::Name(_) | Spot::Value(_) | Spot::Folder);
-        let stops = self.places.iter().map(|p| p.0).filter(stop);
+        let stops = self.places.iter().map(|p| p.0).filter(Spot::writes);
         let stops: Vec<Spot> = stops.collect();
         let at = stops.iter().position(|s| *s == self.focus);
         let to = match (at, back) {
@@ -399,8 +361,7 @@ impl Form {
             (Some(at), true) => at - 1,
             (None, false) => 0,
         };
-        self.focus = stops[to];
-        self.searching = false;
+        self.enter(stops[to]);
         if let Some(field) = self.focused() {
             field.select_all();
         }
@@ -417,22 +378,6 @@ impl Form {
     pub fn inner(r: Rect) -> Rect {
         let pad = M.row_pad as f32;
         Rect::new(r.x + pad, r.y, r.w - 2.0 * pad, r.h)
-    }
-
-    /// The list below the folder while that has the keyboard.
-    pub fn list(&self) -> Option<Rect> {
-        let r = self
-            .place(Spot::Folder)
-            .filter(|_| self.focus == Spot::Folder)?;
-        let pad = M.side_pad as f32 / 2.0;
-        let h = self.choices().len() as f32 * M.row as f32 + 2.0 * pad;
-        Some(Rect::new(r.x, r.bottom() + pad, r.w, h))
-    }
-
-    pub fn list_row(list: Rect, i: usize) -> Rect {
-        let pad = M.side_pad as f32 / 2.0;
-        let y = list.y + pad + i as f32 * M.row as f32;
-        Rect::new(list.x + pad, y, list.w - 2.0 * pad, M.row as f32)
     }
 
     pub fn arrange(&mut self, body: Rect) {
@@ -484,7 +429,7 @@ impl Form {
         let top = y;
         for i in 0..first {
             let r = row(&mut y);
-            self.rows.push((Some(i), r));
+            self.rows.push((self.slots[i].label, r));
             let makes = self.slots[i].is(fields::PASSWORD);
             let hides = self.slots[i].hides();
             let buttons = usize::from(makes) + usize::from(hides);
@@ -497,8 +442,13 @@ impl Form {
             }
             if i == 0 {
                 let r = row(&mut y);
-                self.rows.push((None, r));
+                self.rows.push((t!("Folder##entry"), r));
                 self.places.push((Spot::Folder, input(r, 0)));
+            }
+            if makes {
+                let r = row(&mut y);
+                self.rows.push((t!("Expires##password"), r));
+                self.places.push((Spot::Expires, input(r, 0)));
             }
         }
         self.cards.push(Rect::new(x, top, w, y - top));
@@ -510,7 +460,7 @@ impl Form {
         let top = y;
         for i in first..last {
             let r = row(&mut y);
-            self.rows.push((Some(i), r));
+            self.rows.push(("", r));
             let hides = self.slots[i].hides();
             let value = input(r, 1 + usize::from(hides));
             let left = r.x + f(M.side_pad);
@@ -551,7 +501,7 @@ impl Form {
     pub fn at(&self, x: f64, y: f64) -> Spot {
         if let Some(list) = self.list().filter(|l| l.contains(x, y)) {
             let hit = |i: &usize| Form::list_row(list, *i).contains(x, y);
-            let row = (0..self.choices().len()).find(hit);
+            let row = (0..self.offers().len()).find(hit);
             return row.map_or(Spot::Nothing, Spot::Choice);
         }
         let hit = self.places.iter().find(|(_, r)| r.contains(x, y));

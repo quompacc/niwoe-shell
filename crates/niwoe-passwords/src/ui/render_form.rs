@@ -14,6 +14,7 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Open, Target, M};
 use super::area;
+use super::folders::name_field;
 use super::form::{Form, Spot};
 use super::render::{strong, top_in, touched};
 use super::sheet::{words, Grade, Places, Recipe, Sheet, KINDS};
@@ -128,6 +129,7 @@ pub fn tools(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
             Target::Rekey => Symbol::Key,
             Target::New => Symbol::Plus,
             Target::Edit => Symbol::Pencil,
+            Target::Restore => Symbol::Undo,
             _ => Symbol::Trash,
         };
         key(out, app, target, r, sign, false, p);
@@ -153,12 +155,8 @@ pub fn form(out: &mut PixmapMut, app: &App, o: &Open, form: &Form, p: Palette) {
     for card in &form.cards {
         round_fill(out, at(*card), M.card_radius as f32, FileDialog::fill(p));
     }
-    for (slot, r) in &form.rows {
+    for (label, r) in &form.rows {
         let r = at(*r);
-        let label = match slot {
-            Some(i) => form.slots[*i].label,
-            None => t!("Folder##entry"),
-        };
         let x = r.x + M.card_pad as f32;
         let end = match r.w < M.lines_min as f32 {
             true => M.label_small,
@@ -197,14 +195,18 @@ pub fn form(out: &mut PixmapMut, app: &App, o: &Open, form: &Form, p: Palette) {
                 };
                 contents(out, &form.slots[i].name, Form::inner(r), on, empty, p);
             }
-            Spot::Folder => {
+            Spot::Folder | Spot::Expires => {
+                let (field, empty) = match spot {
+                    Spot::Folder => (&form.folder, ""),
+                    _ => (&form.expiry.field, t!("Never##expires")),
+                };
                 ground(out, r, on, p);
                 let mut inner = Form::inner(r);
                 let icon = M.icon as f32;
                 let x = inner.right() - icon;
                 symbol(out, Symbol::ChevronDown, p.text_dim, M.icon, x, r.middle());
                 inner.w -= icon + M.row_pad as f32;
-                contents(out, &form.folder, inner, on, "", p);
+                contents(out, field, inner, on, empty, p);
             }
             Spot::Show(i) => key(out, app, target, r, Symbol::Eye, form.slots[i].shown, p),
             Spot::Make => key(out, app, target, r, Symbol::Refresh, false, p),
@@ -268,22 +270,18 @@ fn note(out: &mut PixmapMut, field: &Field, r: Rect, on: bool, height: f32, p: P
     }
 }
 
-/// The folders to choose from, below the field.
+/// What there is to choose from, below the field.
 fn choices(out: &mut PixmapMut, app: &App, form: &Form, list: Rect, p: Palette) {
     let radius = M.radius as f32;
     round_fill(out, list, radius, p.surface_alt);
     rim(out, list, radius, FileDialog::selected(p));
-    for (i, (name, there)) in form.choices().iter().enumerate() {
+    for (i, (sign, s)) in form.offers().into_iter().enumerate() {
         let r = Form::list_row(list, i);
         let (hover, pressed) = touched(app, Target::Form(Spot::Choice(i)));
-        if let Some(color) = state_fill(p, form.choice == i, hover, pressed) {
+        if let Some(color) = state_fill(p, form.choice == Some(i), hover, pressed) {
             round_fill(out, r, radius, color);
         }
         let pad = M.side_pad as f32;
-        let (sign, s) = match there {
-            Some(_) => (Symbol::Folder, name.clone()),
-            None => (Symbol::FolderPlus, t!("New folder “{name}”", name = name)),
-        };
         symbol(out, sign, p.text_dim, M.icon, r.x + pad, r.middle());
         let x = r.x + 2.0 * pad + M.icon as f32;
         let room = r.right() - x - pad;
@@ -310,7 +308,8 @@ pub fn sheet(
     let t = places.title;
     let title = match sheet {
         Sheet::Make(_) => t!("Make a password"),
-        Sheet::Forget(_) => t!("Delete for ever?"),
+        Sheet::Forget(_) | Sheet::ForgetFolder(_) => t!("Delete for ever?"),
+        Sheet::Name(_) => t!("Rename folder"),
         Sheet::Renew => t!("Renew encryption?"),
         Sheet::Key(_) => t!("Change master password"),
     };
@@ -318,12 +317,25 @@ pub fn sheet(
     match sheet {
         Sheet::Key(rekey) => return super::render_rekey::parts(out, app, rekey, &places, p),
         Sheet::Make(recipe) => make(out, app, recipe, &places, p, scratch),
-        Sheet::Forget(_) | Sheet::Renew => {
+        Sheet::Name(naming) => {
+            let r = name_field(places.text);
+            ground(out, r, true, p);
+            contents(out, &naming.field, Form::inner(r), true, "", p);
+            if let Some(error) = naming.error {
+                let y = r.bottom() + M.row_pad as f32;
+                text_fit(out, error, M.text, r.x, y, r.w, p.error);
+            }
+        }
+        Sheet::Forget(_) | Sheet::ForgetFolder(_) | Sheet::Renew => {
             let r = places.text;
             let said = match sheet {
                 Sheet::Renew => [
                     t!("The file gets the strongest encryption phones can open."),
                     t!("Very old programs may no longer open it."),
+                ],
+                Sheet::ForgetFolder(_) => [
+                    t!("The folder and everything in it goes."),
+                    t!("This cannot be undone."),
                 ],
                 _ => [
                     t!("The entry and its earlier versions go."),

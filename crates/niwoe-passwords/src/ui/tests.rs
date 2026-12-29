@@ -333,8 +333,9 @@ fn arrows_go_from_entry_to_entry_and_stop_at_the_ends() {
         while matches!(app.key(Key::Down, Mods::default(), ""), Action::Redraw) {
             seen.push(view(&app));
         }
-        // All, due, and the four entries; the closed bin is passed over.
-        assert_eq!(seen.len(), 6);
+        // All, due, three folders and four entries; the closed bin is
+        // passed over.
+        assert_eq!(seen.len(), 9);
     });
 }
 
@@ -379,6 +380,7 @@ pub fn done(app: &mut App, action: Action) {
     };
     let State::Open(o) = &app.state else { panic!() };
     let mut vault = Box::new(o.vault.clone());
+    let mut at = None;
     let id = match job {
         Job::Renew => {
             vault.strengthen(4);
@@ -389,18 +391,33 @@ pub fn done(app: &mut App, action: Action) {
             vault.delete(id, "Papierkorb");
             None
         }
+        Job::Rename(folder, name) => {
+            assert!(vault.rename(folder, &name));
+            at = Some(folder);
+            None
+        }
+        Job::DeleteFolder(folder) => {
+            assert!(vault.delete_folder(folder, "Papierkorb"));
+            None
+        }
+        Job::Restore(folder) => {
+            assert!(vault.restore_folder(folder));
+            at = Some(folder);
+            None
+        }
         Job::Key(_) => panic!("see tests_rekey"),
     };
     app.set_busy(true);
     app.saved(Saved {
         vault,
         id,
+        folder: at,
         taken: false,
         key: None,
     });
 }
 
-fn form(app: &App) -> &Form {
+pub fn form(app: &App) -> &Form {
     let State::Open(o) = &app.state else { panic!() };
     o.form.as_ref().expect("a form")
 }

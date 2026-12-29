@@ -4,10 +4,11 @@ use niwoe_i18n::t;
 use niwoe_scene::draw::line_height;
 use niwoe_scene::kit::Rect;
 use niwoe_sys::local_time;
-use niwoe_vault::{due, fields, EntryRef};
+use niwoe_vault::{change, due, fields, EntryRef};
 use zeroize::Zeroizing;
 
 use super::app::{Target, M};
+use super::expiry;
 use crate::tree::{self, Kind, Line};
 
 /// The card with what is no line: a reminder, the note, attachments, dates.
@@ -138,6 +139,10 @@ impl Facts {
         if let Some((year, month, day)) = due::changed(entry).and_then(local_time::date) {
             let date = niwoe_i18n::date(year, month, day);
             facts.list.push((t!("Password since"), date));
+        }
+        let expires = expiry::written(change::expires(entry));
+        if !expires.is_empty() {
+            facts.list.push((t!("Expires##password"), expires));
         }
         let past = entry.history.iter().flat_map(|h| h.get_entries()).count();
         facts.list.push((t!("Earlier versions"), past.to_string()));

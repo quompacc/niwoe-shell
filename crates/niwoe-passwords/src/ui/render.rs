@@ -190,7 +190,8 @@ fn row(out: &mut PixmapMut, app: &App, o: &Open, i: usize, r: Rect, p: Palette) 
         Item::All => o.view == View::All,
         Item::Due => o.view == View::Due,
         Item::Entry(id) => o.view == View::Entry(id),
-        Item::Renew | Item::Group(_) | Item::Trash(_) => false,
+        Item::Group(id) => o.view == View::Folder(id),
+        Item::Renew | Item::Trash(_) => false,
     };
     let (hover, pressed) = touched(app, Target::Row(i));
     if let Some(color) = state_fill(p, here, hover, pressed) {
@@ -207,7 +208,7 @@ fn row(out: &mut PixmapMut, app: &App, o: &Open, i: usize, r: Rect, p: Palette) 
         Item::Group(_) => (Symbol::ChevronRight, p.text_dim),
     };
     let pad = M.row_pad as f32;
-    let x = r.x + pad + (row.depth.min(6) * M.indent as usize) as f32;
+    let x = r.x + super::folders::sign_at(row.depth);
     symbol(out, sign, ink, M.icon, x, r.middle());
     let mut end = r.right() - pad;
     if let Some(count) = row.count {
@@ -260,6 +261,14 @@ fn head(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
     let (folder, name) = match o.view {
         View::All => (String::new(), t!("All entries")),
         View::Due => (String::new(), t!("Change password")),
+        View::Folder(id) => match o.vault.db().group(id) {
+            Some(g) => {
+                let outer = g.parent().filter(|outer| outer.parent().is_some());
+                let outer = outer.map_or(String::new(), |outer| outer.name.clone());
+                return crumbs(out, p, r, &outer, &g.name);
+            }
+            None => (String::new(), ""),
+        },
         View::Entry(id) => match o.vault.db().entry(id) {
             Some(e) => {
                 let group = e.parent();
@@ -338,6 +347,7 @@ fn list(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
     if o.items.is_empty() {
         let word = match o.view {
             View::Due => t!("No password has to be changed"),
+            View::Folder(_) => t!("This folder is empty"),
             _ => t!("There are no entries yet"),
         };
         let r = Rect::new(M.pad as f32, 0.0, body.w, M.item as f32);

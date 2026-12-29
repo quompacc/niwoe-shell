@@ -56,10 +56,12 @@ impl Ui {
                     return Ok(Saved {
                         vault,
                         id: None,
+                        folder: None,
                         taken,
                         key: Some(new.key_file.clone()),
                     });
                 }
+                let mut folder = None;
                 let id = match job {
                     Job::Renew => {
                         vault.strengthen(cipher::measured_rounds());
@@ -71,11 +73,24 @@ impl Ui {
                         vault.delete(id, bin);
                         None
                     }
+                    Job::Rename(id, name) => {
+                        folder = Some(id).filter(|id| vault.rename(*id, &name));
+                        None
+                    }
+                    Job::DeleteFolder(id) => {
+                        vault.delete_folder(id, bin);
+                        None
+                    }
+                    Job::Restore(id) => {
+                        folder = Some(id).filter(|id| vault.restore_folder(*id));
+                        None
+                    }
                 };
                 let taken = vault.save()?;
                 Ok(Saved {
                     vault,
                     id,
+                    folder,
                     taken,
                     key: None,
                 })

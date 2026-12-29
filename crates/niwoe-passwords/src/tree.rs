@@ -58,8 +58,21 @@ pub fn renew() -> Row {
 /// Entries in the order of their names, those in the bin left out.
 pub fn all(db: &Database) -> Vec<EntryId> {
     let mut out = Vec::new();
-    let bin = bin(db);
-    collect(&db.root(), bin, &mut out);
+    collect(&db.root(), bin(db), &mut out);
+    by_name(db, out)
+}
+
+/// The entries in a folder and the folders of it, in the order of names.
+pub fn inside(db: &Database, id: GroupId) -> Vec<EntryId> {
+    let mut out = Vec::new();
+    if let Some(group) = db.group(id) {
+        // The bin shows only for itself.
+        collect(&group, bin(db).filter(|bin| *bin != id), &mut out);
+    }
+    by_name(db, out)
+}
+
+fn by_name(db: &Database, mut out: Vec<EntryId>) -> Vec<EntryId> {
     out.sort_by_key(|id| db.entry(*id).map(|e| title(&e).to_lowercase()));
     out
 }

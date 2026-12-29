@@ -19,8 +19,8 @@ wählbare Spalten in der Listenansicht (`docs/dateimanager.md`).
 
 Nach 0.29.0, noch nicht veröffentlicht: Die Passwortdatenbank sperrt sich mit dem
 Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Hauptpasswort
-ändern und Schlüsseldatei anlegen, ebenfalls in der VM geprüft. Danach nach Wunsch des
-Nutzers: Ordner und Ablaufdatum, YubiKey.
+ändern und Schlüsseldatei anlegen, Ordner umbenennen, löschen und zurückholen, Ablaufdatum
+setzen, ebenfalls in der VM geprüft. Danach nach Wunsch des Nutzers: YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
 ## Aus der Neuinstallation des Nutzers (29.12.2026, veröffentlicht mit 0.29.0)

@@ -1,6 +1,8 @@
 //! Changing entries as a person does in a form: all fields at once, the
 //! folder, into the bin and out of it.
 
+use std::time::Duration;
+
 use keepass::db::{fields, Entry, EntryId, GroupId, Times};
 use keepass::Database;
 use zeroize::Zeroizing;
@@ -38,6 +40,8 @@ pub struct Change {
     pub folder: Folder,
     /// All fields: one that is missing here goes.
     pub fields: Vec<Filled>,
+    /// When its password expires, in seconds since 1970.
+    pub expires: Option<i64>,
 }
 
 /// The recycle bin, if there is one.
@@ -52,14 +56,37 @@ pub fn in_bin(db: &Database, id: EntryId) -> bool {
     let (Some(bin), Some(entry)) = (bin(db), db.entry(id)) else {
         return false;
     };
-    let mut at = Some(entry.parent().id());
+    lies_in(db, entry.parent().id(), bin)
+}
+
+/// Whether `folder` is `outer` or anywhere in it.
+pub(crate) fn lies_in(db: &Database, folder: GroupId, outer: GroupId) -> bool {
+    let mut at = Some(folder);
     while let Some(id) = at {
-        if id == bin {
+        if id == outer {
             return true;
         }
         at = db.group(id).and_then(|g| g.parent().map(|p| p.id()));
     }
     false
+}
+
+/// The bin; made, and then called `name`, if there is none.
+pub(crate) fn bin_or_new(db: &mut Database, name: &str) -> GroupId {
+    if let Some(bin) = bin(db) {
+        return bin;
+    }
+    let mut root = db.root_mut();
+    let mut group = root.add_group();
+    group.name = name.into();
+    group.enable_searching = Some(false);
+    group.enable_autotype = Some(false);
+    group.set_icon_builtin(BIN_ICON);
+    let id = group.as_ref().id();
+    db.meta.recyclebin_uuid = Some(id.uuid());
+    db.meta.recyclebin_enabled = Some(true);
+    db.meta.recyclebin_changed = Some(Times::now());
+    id
 }
 
 /// Whether deleting the entry is for ever: it is in the bin already, or the
@@ -96,18 +123,27 @@ impl Vault {
                 }
             }
             write(&mut entry, &change.fields);
+            expire(&mut entry, change.expires);
             return Some(entry.id());
         };
         move_to(db, id, folder);
-        if db.entry(id).is_some_and(|e| differs(&e, &change.fields)) {
+        let another = |e: &Entry| expires(e) != change.expires;
+        if db
+            .entry(id)
+            .is_some_and(|e| differs(&e, &change.fields) || another(&e))
+        {
             self.edit(id, |entry| {
                 let mut entry = entry.as_mut();
                 let before = password(&entry);
                 write(&mut entry, &change.fields);
                 let now = Times::now();
-                // Told to change it, and done: that reminder is over.
-                let over = entry.times.expires == Some(true) && entry.times.expiry <= now;
-                if over && password(&entry) != before {
+                if another(&entry) {
+                    expire(&mut entry, change.expires);
+                } else if entry.times.expires == Some(true)
+                    && entry.times.expiry <= now
+                    && password(&entry) != before
+                {
+                    // Told to change it, and done: that reminder is over.
                     entry.times.expires = Some(false);
                 }
                 entry.times.last_modification = Some(now);
@@ -130,21 +166,22 @@ impl Vault {
             }
             return true;
         }
-        let bin = bin(db).unwrap_or_else(|| {
-            let mut root = db.root_mut();
-            let mut group = root.add_group();
-            group.name = name.into();
-            group.enable_searching = Some(false);
-            group.enable_autotype = Some(false);
-            group.set_icon_builtin(BIN_ICON);
-            let id = group.as_ref().id();
-            db.meta.recyclebin_uuid = Some(id.uuid());
-            db.meta.recyclebin_enabled = Some(true);
-            db.meta.recyclebin_changed = Some(Times::now());
-            id
-        });
+        let bin = bin_or_new(db, name);
         move_to(db, id, bin);
         true
+    }
+}
+
+/// When the password of an entry expires, in seconds since 1970.
+pub fn expires(entry: &Entry) -> Option<i64> {
+    let at = entry.times.expiry.and_utc().timestamp();
+    (entry.times.expires == Some(true)).then_some(at)
+}
+
+fn expire(entry: &mut Entry, at: Option<i64>) {
+    entry.times.expires = Some(at.is_some());
+    if let Some(at) = at {
+        entry.times.expiry = Times::epoch() + Duration::from_secs(at.max(0) as u64);
     }
 }
 

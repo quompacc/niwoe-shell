@@ -5,10 +5,11 @@ use niwoe_i18n::t;
 use niwoe_scene::draw::line_height;
 use niwoe_scene::kit::Rect;
 use niwoe_vault::generate::{self, Letters};
-use niwoe_vault::EntryId;
+use niwoe_vault::{EntryId, GroupId};
 use zeroize::Zeroizing;
 
 use super::app::M;
+use super::folders::{name_field, Naming};
 use super::form::Spot;
 use super::rekey::{self, Rekey};
 
@@ -19,6 +20,9 @@ const LONGEST: usize = 64;
 pub enum Sheet {
     Make(Recipe),
     Forget(EntryId),
+    ForgetFolder(GroupId),
+    /// Another name for a folder.
+    Name(Naming),
     /// To the encryption NIWOE recommends now.
     Renew,
     /// Another master password or key file.
@@ -138,7 +142,8 @@ pub struct Places {
 pub fn words(sheet: &Sheet) -> (&'static str, &'static str) {
     match sheet {
         Sheet::Make(_) => (t!("Cancel"), t!("Use##password")),
-        Sheet::Forget(_) => (t!("Cancel"), t!("Delete")),
+        Sheet::Forget(_) | Sheet::ForgetFolder(_) => (t!("Cancel"), t!("Delete")),
+        Sheet::Name(_) => (t!("Cancel"), t!("Rename")),
         Sheet::Renew => (t!("Cancel"), t!("Renew")),
         Sheet::Key(_) => (rekey::word(Spot::Back), rekey::word(Spot::Do)),
     }
@@ -154,7 +159,11 @@ impl Sheet {
         let w = f(M.sheet);
         let (title, line) = (line_height(M.title), line_height(M.text));
         let makes = matches!(self, Sheet::Make(_));
-        let text = if makes { f(M.choice) } else { 2.0 * line };
+        let text = match self {
+            Sheet::Make(_) => f(M.choice),
+            Sheet::Name(_) => f(M.input) + f(M.row_pad) + line,
+            _ => 2.0 * line,
+        };
         let grade = 2.0 * line;
         let slider = line + f(M.input);
         let inside = match makes {
@@ -174,6 +183,9 @@ impl Sheet {
         let mut spots = Vec::new();
         let (title, text) = (next(title), next(text));
         let mut grade_at = Rect::default();
+        if let Sheet::Name(_) = self {
+            spots.push((Spot::NewName, name_field(text)));
+        }
         if makes {
             let size = f(M.button);
             let again = Rect::new(
