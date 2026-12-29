@@ -23,6 +23,8 @@ struct Buffer {
     size: (u32, u32),
     /// Held by the compositor until it sends `release`.
     busy: bool,
+    /// Shows what is to be forgotten: wiped once it is free.
+    stale: bool,
 }
 
 pub struct Window {
@@ -145,11 +147,16 @@ impl Window {
     pub fn forget(&mut self) {
         self.scratch.forget();
         for b in &mut self.buffers {
-            if !b.busy {
+            if b.busy {
+                b.stale = true;
+            } else {
                 b.mapping.as_mut_slice().fill(0);
             }
         }
         self.dirty = true;
+        // Behind the lock screen, or on another workspace, no picture is
+        // asked for: the old one would still be there when it comes back.
+        self.waiting = false;
     }
 
     pub fn rescaled(&mut self) {
@@ -164,6 +171,9 @@ impl Window {
     pub fn released(&mut self, buffer: &WlBuffer) {
         if let Some(b) = self.buffers.iter_mut().find(|b| b.buffer == *buffer) {
             b.busy = false;
+            if std::mem::take(&mut b.stale) {
+                b.mapping.as_mut_slice().fill(0);
+            }
         }
     }
 
@@ -236,6 +246,7 @@ impl Window {
                     buffer,
                     size,
                     busy: false,
+                    stale: false,
                 });
                 Some(self.buffers.len() - 1)
             }

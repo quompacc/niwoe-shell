@@ -175,7 +175,7 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
         keyboard: Keyboard::default(),
         clipboard: Clipboard::default(),
         got: got.clone(),
-        watch: watch::settings(&handle),
+        watch: watch::folders(&handle),
         pointer: (0.0, 0.0),
         serial: 0,
         starting: Vec::new(),

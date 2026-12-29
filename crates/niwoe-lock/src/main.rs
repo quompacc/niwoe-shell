@@ -468,6 +468,10 @@ impl Dispatch<ext_session_lock_v1::ExtSessionLockV1, ()> for AppState {
             ext_session_lock_v1::Event::Locked => {
                 state.session_locked = true;
                 niwoe_guard::report();
+                // Before "locked" is passed on: the computer may sleep then.
+                if let Err(error) = niwoe_sys::screen_lock::tell() {
+                    tracing::warn!("other programs do not hear of the lock: {error}");
+                }
                 detach::tell(detach::LOCKED);
                 tracing::info!("session locked");
             }

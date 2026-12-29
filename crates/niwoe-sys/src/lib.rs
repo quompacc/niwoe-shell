@@ -21,6 +21,7 @@ pub mod pipe;
 pub mod regular;
 pub mod rename;
 pub mod scrap;
+pub mod screen_lock;
 pub mod shm;
 pub mod single_instance;
 pub mod stdio;

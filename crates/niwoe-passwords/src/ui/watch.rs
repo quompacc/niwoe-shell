@@ -1,5 +1,5 @@
-//! What happens around the window: NIWOE's settings change (inotify), the
-//! computer goes to sleep (logind).
+//! What happens around the window: NIWOE's settings change or the screen is
+//! locked (inotify), the computer goes to sleep (logind).
 
 use std::os::fd::AsFd;
 
@@ -12,19 +12,30 @@ use zbus::{MatchRule, MessageStream};
 
 use super::{in_thread, Got, Ui};
 
-/// `None` when the user has no watches left: the look then stays.
-pub fn settings(handle: &LoopHandle<'static, Ui>) -> Option<Followed> {
+/// The settings and the screen lock. `None` when the user has no watches
+/// left: the look then stays, and only time and sleep lock.
+pub fn folders(handle: &LoopHandle<'static, Ui>) -> Option<Followed> {
     let made = || -> Result<Followed, String> {
         let followed = Followed::new(Some(&niwoe_config::config_directory()));
-        let followed = followed.map_err(|e| e.to_string())?;
+        let mut followed = followed.map_err(|e| e.to_string())?;
+        screen_lock(&mut followed);
         let fd = followed.events().map_err(|e| e.to_string())?;
         let source = Generic::new(fd, Interest::READ, Mode::Level);
         let inserted = handle.insert_source(source, |_, fd, ui| {
-            let mut changed = false;
+            let (mut changed, mut locked) = (false, false);
             inotify::each(fd.as_fd(), |event| {
                 let change = ui.watch.as_mut().and_then(|w| w.change(event));
                 changed |= change == Some(Change::Settings);
+                locked |= change == Some(Change::Folder);
             });
+            if locked {
+                // Its folder may be a new one.
+                if let Some(watch) = ui.watch.as_mut() {
+                    screen_lock(watch);
+                }
+                ui.lock();
+                ui.redraw();
+            }
             if changed {
                 ui.restyle();
             }
@@ -34,6 +45,15 @@ pub fn settings(handle: &LoopHandle<'static, Ui>) -> Option<Followed> {
         Ok(followed)
     };
     made().inspect_err(|e| tracing::warn!("inotify: {e}")).ok()
+}
+
+fn screen_lock(followed: &mut Followed) {
+    match niwoe_sys::screen_lock::folder() {
+        Ok(folder) => {
+            followed.follow(&folder);
+        }
+        Err(e) => tracing::warn!("not locked with the screen: {e}"),
+    }
 }
 
 /// Lock whenever the computer goes to sleep.

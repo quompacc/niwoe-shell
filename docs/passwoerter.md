@@ -68,7 +68,10 @@ sucht. Strg+B, C und T kopieren Benutzername, Passwort und Einmalcode, Strg+L sp
 - **Zwischenablage:** gekennzeichnet mit `x-kde-passwordManagerHint`, nach 20 s und beim
   Sperren gelöscht. Hat dann ein anderes Fenster den Fokus, kann der Kompositor das Löschen
   ablehnen; angeboten wird der Text trotzdem nicht mehr.
-- **Sperren:** Strg+L, 5 Minuten ohne Eingabe, vor dem Ruhezustand.
+- **Sperren:** Strg+L, 5 Minuten ohne Eingabe, vor dem Ruhezustand und mit dem Bildschirm.
+  `niwoe-lock` schreibt dazu bei jedem Sperren `$XDG_RUNTIME_DIR/niwoe/screen-lock/locked`
+  (`niwoe_sys::screen_lock`, ohne D-Bus). Das Fenster ersetzt sein Bild sofort, auch hinter
+  dem Sperrbildschirm. Eine fremde Bildschirmsperre bemerkt es nicht.
 - **Gemerkt** werden nur die Pfade von Datenbank und Schlüsseldatei
   (`~/.config/niwoe/passwords.toml`).
 
@@ -135,7 +138,6 @@ Restrisiken:
 - Wörter im Generator, Ordner umbenennen und löschen, Anhänge hinzufügen, Ablaufdatum setzen,
   einen früheren Stand zurückholen.
 - YubiKey, Stärke des Passworts, Anhänge öffnen.
-- Sperren mit der Bildschirmsperre. `niwoe-lock` meldet sie noch niemandem.
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.
 - Ältere Einmalcode-Felder (`TimeOtp-*`, `TOTP Seed`) und Verweise (`{REF:…}`) erscheinen roh.
 - Große Datenbanken,
