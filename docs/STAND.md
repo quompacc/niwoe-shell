@@ -3,7 +3,7 @@
 Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Eigener Kompositor im Installer (29.12.2026, 0.28.2, noch nicht veröffentlicht)
+## Eigener Kompositor im Installer (29.12.2026, 0.28.3, noch nicht veröffentlicht)
 
 Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als Sitzung. Deshalb:
 
@@ -12,6 +12,12 @@ Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als
 - Neue Einstellung `keyboard_variant`: Die im Installer gewählte Variante gilt jetzt auch in der Sitzung, nicht nur im
   Login. Eine andere Belegung in den Einstellungen löscht sie.
 - Fenster haben Schatten, mit den Werten aus `Elevation` wie unter niri.
+- Der Pfeil zum Vergrößern bleibt nicht mehr stehen, wenn der Zeiger von der Kante auf ein Fenster oder die Leiste geht.
+- Vom Login zum Desktop dauerte es auf dem Rechner des Nutzers (NVIDIA, zweimal 4K) rund 11 s: 4 s bis der Login beendet
+  war, 6,5 s im Kompositor. niri braucht dort für dieselbe Strecke 0,1 s. Unterschied: Der Kompositor schaltete zuerst alle
+  Bildschirme aus. Jetzt bleiben sie an, nur nicht gebrauchte gehen aus. In der VM mit ein und zwei Bildschirmen geprüft,
+  auch mit einem abgeschalteten; der Gewinn auf dem echten Rechner ist noch nicht gemessen (Zeitmarken in
+  `compositor.log`). Offen: die 4 s davor, sie treffen auch niri.
 
 ## Eigener Kompositor als Paket, Auswahl beim Anmelden (28.12.2026, 0.28.0, noch nicht veröffentlicht)
 
