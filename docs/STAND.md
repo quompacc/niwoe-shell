@@ -3,7 +3,7 @@
 Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Eigener Kompositor im Installer (29.12.2026, 0.28.4, noch nicht veröffentlicht)
+## Eigener Kompositor im Installer (29.12.2026, 0.28.5, noch nicht veröffentlicht)
 
 Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als Sitzung. Deshalb:
 
@@ -13,6 +13,8 @@ Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als
   Login. Eine andere Belegung in den Einstellungen löscht sie.
 - Fenster haben Schatten, mit den Werten aus `Elevation` wie unter niri.
 - Der Pfeil zum Vergrößern bleibt nicht mehr stehen, wenn der Zeiger von der Kante auf ein Fenster oder die Leiste geht.
+- Startmenü: sprang im eigenen Kompositor beim Öffnen von oben an seinen Platz. Der Kompositor antwortete schon auf das
+  Schließen mit einer Größe, und das nächste Öffnen begann mit ihr. Mit 0.28.5 behoben.
 - Vom Login zum Desktop dauerte es auf dem Rechner des Nutzers (NVIDIA, zweimal 4K) am Morgen rund 11 s. Zwei Ursachen,
   beide mit Bildschirmen, die für nichts aus- und eingeschaltet wurden:
   - Der Kompositor schaltete beim Start alle aus. Jetzt bleiben sie an, nur nicht gebrauchte gehen aus: 0,4 s bis zum
@@ -20,7 +22,7 @@ Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als
   - Wer endet (niri im Login, der Kompositor beim Abmelden), stellte den Zustand vor seinem Start wieder her. Dieser eine
     Aufruf hängt mit NVIDIA 3,1 s (dort gemessen). Der Login beendet sein niri jetzt mit SIGKILL, der Kompositor lässt die
     Bildschirme los. In der VM geprüft, auch falsches Passwort, Absturz des Logins und die niri-Sitzung; auf dem Rechner des
-    Nutzers noch nicht. Das Abmelden aus der niri-Sitzung bleibt, wie es ist.
+    Nutzers von ihm bestätigt. Das Abmelden aus der niri-Sitzung bleibt, wie es ist.
 
 ## Eigener Kompositor als Paket, Auswahl beim Anmelden (28.12.2026, 0.28.0, noch nicht veröffentlicht)
 
