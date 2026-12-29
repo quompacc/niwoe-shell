@@ -101,8 +101,9 @@ Behoben:
   Threads, 1 Milliarde Runden bei AES). KeePass 1 (`.kdb`) wird abgelehnt.
 - **Absturzprotokoll:** Die Meldung konnte Text aus der Datenbank enthalten. Jetzt stehen
   dort nur Zeit und Stelle (`install_silent`).
-- **Bildschirmaufnahme:** niri zeigt das Fenster in Aufnahmen und Übertragungen schwarz
-  (`block-out-from "screen-capture"`). Der eigene Kompositor kann das noch nicht.
+- **Bildschirmaufnahme:** Beide Kompositoren zeigen das Fenster in Bildschirmfotos, Aufnahmen und
+  Übertragungen schwarz: niri mit `block-out-from "screen-capture"`, der eigene in
+  `capture/private.rs`, dort auch das kleine Bild über der Taskleiste.
 - **Absturz in einem Thread** ließ das Fenster ewig warten; jetzt kommt eine Meldung.
 
 Geprüft und in Ordnung: Fälschen ohne Schlüssel (auch als untergeschobene 3.1-Datei),
