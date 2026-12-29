@@ -13,6 +13,7 @@ printf '#!/bin/sh\necho "$*" >"%s/niri-ran"\n' "$t" >"$t/bin/niri"
 # A keyring that hangs for a while: the desktop must not wait for it.
 printf '#!/bin/sh\necho "$*" >"%s/keyring-ran"\nexec sleep 3\n' "$t" \
     >"$t/bin/gnome-keyring-daemon"
+printf '#!/bin/sh\npwd >"%s/user-dirs-ran"\nexit 1\n' "$t" >"$t/bin/xdg-user-dirs-update"
 chmod +x "$t/bin/"*
 sed -e "s#/etc/niwoe/niri/config.kdl#$t/etc/config.kdl#g" \
     -e "s#/usr/share/niwoe/niri-config.sums#$t/sums#g" \
@@ -33,6 +34,8 @@ before=$(date +%s)
 run
 check "niri starts without waiting for the keyring" \
     [ "$(cat "$t/niri-ran")" = --session -a $(($(date +%s) - before)) -lt 3 ]
+check "the user's folders are made from /usr, where their translations are found" \
+    [ "$(cat "$t/user-dirs-ran")" = /usr ]
 for _ in 1 2 3 4 5 6 7 8 9 10; do
     [ -e "$t/keyring-ran" ] && break
     sleep 0.1

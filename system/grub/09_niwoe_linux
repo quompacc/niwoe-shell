@@ -7,7 +7,7 @@
 # initial ramdisk ..."), which upstream GRUB always prints; Fedora patches
 # 10_linux for that, Void does not. The entries of 10_linux stay in the
 # menu as they are. If 10_linux ever prints something else, this prints
-# nothing and the Void entry boots, with its texts.
+# nothing and the entry of 10_linux boots, with its texts.
 set -e
 
 linux_script=${grub_mkconfig_dir:-/etc/grub.d}/10_linux

@@ -52,11 +52,19 @@ impl Hardware {
         if let Some(disk) = read("/proc/self/mounts").and_then(|s| root_disk(&s)) {
             parts.push((Part::Disk, disk));
         }
-        parts.push((
-            Part::System,
-            format!("{os_name} · NIWOE {}", env!("CARGO_PKG_VERSION")),
-        ));
+        parts.push((Part::System, system(os_name)));
         Self { parts }
+    }
+}
+
+/// "NIWOE 0.28.9"; on another system its name comes first ("Void Linux ·
+/// NIWOE 0.28.9").
+fn system(os_name: &str) -> String {
+    let niwoe = concat!("NIWOE ", env!("CARGO_PKG_VERSION"));
+    if os_name == "NIWOE" {
+        niwoe.to_string()
+    } else {
+        format!("{os_name} · {niwoe}")
     }
 }
 
@@ -265,6 +273,13 @@ mod tests {
         let amd = "processor : 0\nmodel name : AMD Ryzen 7 7800X3D 8-Core Processor\n";
         assert_eq!(processor(amd).as_deref(), Some("AMD Ryzen 7 7800X3D"));
         assert_eq!(processor("flags : fpu\n"), None);
+    }
+
+    #[test]
+    fn system_names_niwoe_once() {
+        let niwoe = concat!("NIWOE ", env!("CARGO_PKG_VERSION"));
+        assert_eq!(system("NIWOE"), niwoe);
+        assert_eq!(system("Void Linux"), format!("Void Linux · {niwoe}"));
     }
 
     #[test]

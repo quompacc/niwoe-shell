@@ -3,6 +3,13 @@
 Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Aus der Neuinstallation des Nutzers (29.12.2026, noch nicht veröffentlicht)
+
+- **Ordner im Home waren englisch:** `xdg-user-dirs` 0.20 aus Void sucht seine Übersetzungen relativ (`share/locale`) und
+  findet sie nur aus `/usr`. `niwoe-session` ruft es vor dem Autostart von dort auf.
+- **System hieß „Void Linux“:** `niwoe-os` setzt Name und Kennung (`iso/einrichten.sh`), hier heißt nur noch
+  `GRUB_DISTRIBUTOR` NIWOE. „Dieses Gerät“ nennt NIWOE dann einmal statt zweimal.
+
 ## Nach dem Audit (29.12.2026, 0.28.9, noch nicht veröffentlicht)
 
 - **Sitzung:** Kommt der eigene Kompositor nicht hoch, läuft die Anmeldung mit niri weiter und die Shell meldet es

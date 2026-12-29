@@ -64,6 +64,14 @@ case :${XDG_DATA_DIRS:=/usr/local/share:/usr/share}: in
 esac
 export XDG_DATA_DIRS
 
+# The user's folders (Documents, Pictures ...) in the user's language. Void's
+# xdg-user-dirs 0.20 looks for its translations in the relative path
+# share/locale, so it only finds them from /usr. Before its own autostart
+# entry, which then leaves the folders as they are.
+if command -v xdg-user-dirs-update >/dev/null; then
+    (cd /usr && xdg-user-dirs-update) || :
+fi
+
 mkdir -p "$state_dir"
 # The logs name programs, files and windows: for this user only.
 chmod 700 "$state_dir"
