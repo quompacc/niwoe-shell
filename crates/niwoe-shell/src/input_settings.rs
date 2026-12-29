@@ -83,7 +83,12 @@ pub(crate) fn change_for_id(id: &str) -> Option<InputChange> {
 pub(crate) fn apply(change: &InputChange, input: &mut InputConfig) -> bool {
     let before = input.clone();
     match change {
-        InputChange::Layout(layout) => input.keyboard_layout = Some((*layout).to_string()),
+        // The layout in use keeps its variant; another one has none of that name.
+        InputChange::Layout(layout) if input.keyboard_layout.as_deref() != Some(*layout) => {
+            input.keyboard_layout = Some((*layout).to_string());
+            input.keyboard_variant = None;
+        }
+        InputChange::Layout(_) => {}
         InputChange::RepeatDelay(ms) => input.repeat_delay = Some(*ms),
         InputChange::RepeatRate(rate) => input.repeat_rate = Some(*rate),
         InputChange::MouseSpeed(speed) => input.mouse_speed = Some(*speed),
@@ -148,6 +153,19 @@ mod tests {
         assert!(apply(&InputChange::RepeatRate(35), &mut input));
         assert!(!apply(&InputChange::RepeatRate(35), &mut input));
         assert_eq!(input.repeat_rate, Some(35));
+    }
+
+    #[test]
+    fn another_layout_drops_the_variant_of_the_last() {
+        let mut input = InputConfig {
+            keyboard_layout: Some("de".into()),
+            keyboard_variant: Some("nodeadkeys".into()),
+            ..Default::default()
+        };
+        assert!(!apply(&InputChange::Layout("de"), &mut input));
+        assert_eq!(input.keyboard_variant.as_deref(), Some("nodeadkeys"));
+        assert!(apply(&InputChange::Layout("us"), &mut input));
+        assert_eq!(input.keyboard_variant, None);
     }
 
     #[test]

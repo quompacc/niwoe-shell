@@ -7,6 +7,8 @@
 pub struct InputConfig {
     /// xkb layout, e.g. "de".
     pub keyboard_layout: Option<String>,
+    /// Its xkb variant, e.g. "nodeadkeys"; the installer writes it.
+    pub keyboard_variant: Option<String>,
     /// Milliseconds before a held key repeats.
     pub repeat_delay: Option<u32>,
     /// Repeats per second.
@@ -28,6 +30,9 @@ impl InputConfig {
         let mut out = String::from("[input]\n");
         if let Some(layout) = &self.keyboard_layout {
             out.push_str(&format!("keyboard_layout = {layout:?}\n"));
+        }
+        if let Some(variant) = &self.keyboard_variant {
+            out.push_str(&format!("keyboard_variant = {variant:?}\n"));
         }
         let numbers = [
             ("repeat_delay", self.repeat_delay.map(|v| v.to_string())),
@@ -91,6 +96,7 @@ mod input_tests {
     fn input_round_trips_through_toml() {
         let input = InputConfig {
             keyboard_layout: Some("de".into()),
+            keyboard_variant: Some("nodeadkeys".into()),
             repeat_delay: Some(400),
             repeat_rate: None,
             mouse_speed: Some(0.0),

@@ -16,8 +16,9 @@ const COMPOSITOR: &str = "/usr/bin/niwoe-compositor";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Session {
-    #[default]
     Niri,
+    /// Only asked for where it is installed (`offered`).
+    #[default]
     Own,
 }
 
@@ -80,7 +81,7 @@ pub fn recall(memory: &Memory, user: &str) -> Session {
         Some(text)
     };
     match read() {
-        Some(text) if text.trim() == Session::Own.word() => Session::Own,
+        Some(text) if text.trim() == Session::Niri.word() => Session::Niri,
         _ => Session::default(),
     }
 }
@@ -105,17 +106,17 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("niwoe-sessions-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let memory = Memory::at(Some(dir.join("last-user")));
-        assert_eq!(recall(&memory, "eduard"), Session::Niri);
-        remember(&memory, "eduard", Session::Own).unwrap();
         assert_eq!(recall(&memory, "eduard"), Session::Own);
-        assert_eq!(recall(&memory, "gast"), Session::Niri);
         remember(&memory, "eduard", Session::Niri).unwrap();
         assert_eq!(recall(&memory, "eduard"), Session::Niri);
+        assert_eq!(recall(&memory, "gast"), Session::Own);
+        remember(&memory, "eduard", Session::Own).unwrap();
+        assert_eq!(recall(&memory, "eduard"), Session::Own);
         // Nothing leaves the directory, and nonsense means the default.
-        remember(&memory, "../x", Session::Own).unwrap();
+        remember(&memory, "../x", Session::Niri).unwrap();
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
         std::fs::write(dir.join("session-gast"), "rm -rf /").unwrap();
-        assert_eq!(recall(&memory, "gast"), Session::Niri);
+        assert_eq!(recall(&memory, "gast"), Session::Own);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

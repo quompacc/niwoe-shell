@@ -72,9 +72,13 @@ pub(crate) fn input_kdl(input: &niwoe_config::InputConfig) -> String {
     if let Some(layout) = &input.keyboard_layout {
         let _ = writeln!(
             keyboard,
-            "        xkb {{\n            layout {}\n        }}",
+            "        xkb {{\n            layout {}",
             kdl_string(layout)
         );
+        if let Some(variant) = &input.keyboard_variant {
+            let _ = writeln!(keyboard, "            variant {}", kdl_string(variant));
+        }
+        keyboard.push_str("        }\n");
     }
     if let Some(delay) = input.repeat_delay {
         let _ = writeln!(keyboard, "        repeat-delay {delay}");
@@ -393,13 +397,14 @@ mod tests {
     fn input_section_has_only_chosen_values() {
         let input = niwoe_config::InputConfig {
             keyboard_layout: Some("ch".into()),
+            keyboard_variant: Some("fr".into()),
             repeat_rate: Some(35),
             mouse_speed: Some(0.0),
             touchpad_tap: Some(false),
             ..Default::default()
         };
         let kdl = input_kdl(&input);
-        assert!(kdl.contains("layout \"ch\""));
+        assert!(kdl.contains("layout \"ch\"\n            variant \"fr\"\n        }"));
         assert!(kdl.contains("repeat-rate 35"));
         assert!(!kdl.contains("repeat-delay"));
         assert!(kdl.contains("accel-speed 0.0"));
