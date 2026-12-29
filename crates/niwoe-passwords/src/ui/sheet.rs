@@ -18,6 +18,8 @@ const LONGEST: usize = 64;
 pub enum Sheet {
     Make(Recipe),
     Forget(EntryId),
+    /// To the encryption NIWOE recommends now.
+    Renew,
 }
 
 /// How passwords are made, kept while the window is there.
@@ -134,6 +136,7 @@ pub fn words(sheet: &Sheet) -> (&'static str, &'static str) {
     match sheet {
         Sheet::Make(_) => (t!("Cancel"), t!("Use##password")),
         Sheet::Forget(_) => (t!("Cancel"), t!("Delete")),
+        Sheet::Renew => (t!("Cancel"), t!("Renew")),
     }
 }
 
@@ -205,7 +208,7 @@ impl Sheet {
             w,
             ..r
         };
-        let spot = if makes { Spot::Take } else { Spot::Forget };
+        let spot = if makes { Spot::Take } else { Spot::Do };
         spots.extend([(spot, does), (Spot::Back, back)]);
         Places {
             sheet,

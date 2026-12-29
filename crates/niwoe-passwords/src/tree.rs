@@ -13,6 +13,8 @@ pub enum Item {
     All,
     /// Passwords that should be changed.
     Due,
+    /// The encryption should be renewed.
+    Renew,
     Group(GroupId),
     Entry(EntryId),
     Trash(GroupId),
@@ -41,6 +43,16 @@ pub fn closed(db: &Database) -> HashSet<GroupId> {
 pub fn title(entry: &Entry) -> &str {
     let title = entry.get(fields::TITLE).filter(|t| !t.trim().is_empty());
     title.unwrap_or(t!("Without a name"))
+}
+
+pub fn renew() -> Row {
+    Row {
+        item: Item::Renew,
+        depth: 0,
+        name: t!("Renew encryption").into(),
+        count: None,
+        open: false,
+    }
 }
 
 /// Entries in the order of their names, those in the bin left out.

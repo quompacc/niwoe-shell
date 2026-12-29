@@ -3,10 +3,10 @@
 //! `render_page.rs`.
 
 use niwoe_i18n::t;
-use niwoe_scene::draw::{line_height, stroke, symbol, text, text_centered, with_alpha};
+use niwoe_scene::draw::{line_height, stroke, symbol, text, with_alpha};
 use niwoe_scene::kit::{
-    button_ground, capsule_fill, clipped, focus_ring, rim, round_fill, shadow, state_fill, switch,
-    text_fit, text_in, Rect,
+    capsule_fill, clipped, focus_ring, rim, round_fill, shadow, state_fill, switch, text_fit,
+    text_in, Rect,
 };
 use niwoe_scene::{window, Style};
 use niwoe_tokens::{Color, Elevation, FileDialog, Palette};
@@ -17,7 +17,7 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Locked, Open, State, Target, View, M};
 use super::card::{card_words, file_name};
-use super::render_form::contents;
+use super::render_form::{contents, word};
 use crate::tree::{self, Item};
 
 /// What a picture is drawn with.
@@ -52,7 +52,10 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
     let all = Rect::new(0.0, 0.0, width as f32, height as f32);
     round_fill(out, all, 0.0, with_alpha(p.surface, f.cover));
     match &app.state {
-        State::Locked(locked) => card(out, app, locked, p),
+        State::Locked(locked) => match &locked.new {
+            Some(new) => super::render_new::card(out, app, locked, new, p),
+            None => card(out, app, locked, p),
+        },
         State::Open(open) => {
             side(out, app, open, p, &mut f.scratch.side);
             head(out, app, open, p);
@@ -187,7 +190,7 @@ fn row(out: &mut PixmapMut, app: &App, o: &Open, i: usize, r: Rect, p: Palette) 
         Item::All => o.view == View::All,
         Item::Due => o.view == View::Due,
         Item::Entry(id) => o.view == View::Entry(id),
-        Item::Group(_) | Item::Trash(_) => false,
+        Item::Renew | Item::Group(_) | Item::Trash(_) => false,
     };
     let (hover, pressed) = touched(app, Target::Row(i));
     if let Some(color) = state_fill(p, here, hover, pressed) {
@@ -196,6 +199,7 @@ fn row(out: &mut PixmapMut, app: &App, o: &Open, i: usize, r: Rect, p: Palette) 
     let (sign, ink) = match row.item {
         Item::All => (Symbol::List, p.text_dim),
         Item::Due => (Symbol::Clock, p.warning),
+        Item::Renew => (Symbol::Shield, p.warning),
         Item::Entry(_) if here => (Symbol::Key, p.accent),
         Item::Entry(_) => (Symbol::Key, p.text_dim),
         Item::Trash(_) => (Symbol::Trash, p.text_dim),
@@ -401,7 +405,9 @@ fn card(out: &mut PixmapMut, app: &App, locked: &Locked, p: Palette) {
     );
     text_fit(out, &about, M.text, c.title.x, below, c.title.w, p.text_dim);
     if database.is_some() {
-        password(out, locked, c.password, p);
+        let on = (!locked.busy, locked.busy);
+        let label = t!("Master password");
+        password(out, label, &locked.password, on, c.password, p);
         key_file(out, app, c.key_file, p);
     }
     if let Some(error) = &locked.error {
@@ -410,62 +416,47 @@ fn card(out: &mut PixmapMut, app: &App, locked: &Locked, p: Palette) {
         text_fit(out, error, M.text, r.x, top, r.w, p.error);
     }
     let (other, open) = card_words(database, locked.busy);
-    let radius = M.ok as f32 / 2.0;
-    if database.is_some() {
-        button_ground(out, p, c.other, radius, touched(app, Target::Other));
-        let x = c.other.x + c.other.w / 2.0;
-        text_centered(out, other, M.text, x, top_in(c.other, M.text), p.text);
-    }
-    let (r, target) = match database {
-        Some(_) => (c.unlock, Target::Unlock),
-        None => (c.other, Target::Other),
-    };
-    let (hover, pressed) = touched(app, target);
-    if locked.busy {
-        round_fill(out, r, radius, FileDialog::fill(p));
-    } else {
-        round_fill(out, r, radius, p.accent);
-        if let Some(over) = state_fill(p, false, hover, pressed) {
-            round_fill(out, r, radius, over);
+    let on = !locked.busy;
+    let touch = touched(app, Target::New);
+    word(out, c.new, t!("New database"), false, true, touch, p);
+    let touch = touched(app, Target::Other);
+    match database {
+        None => word(out, c.other, open, true, on, touch, p),
+        Some(_) => {
+            word(out, c.other, other, false, true, touch, p);
+            let touch = touched(app, Target::Unlock);
+            word(out, c.unlock, open, true, on, touch, p);
         }
     }
-    let ink = if locked.busy {
-        p.text_dim
-    } else {
-        p.on_accent()
-    };
-    let x = r.x + r.w / 2.0;
-    text_centered(out, open, M.text, x, top_in(r, M.text), ink);
 }
 
 /// The master password: dots, at most as many as fit. Its length is told
 /// to nobody who could not count the strokes.
-fn password(out: &mut PixmapMut, locked: &Locked, r: Rect, p: Palette) {
-    let label = Rect::new(r.x, r.y - M.caption as f32, r.w, M.caption as f32);
-    text(
-        out,
-        t!("Master password"),
-        M.text,
-        label.x,
-        label.y,
-        p.text_dim,
-    );
+pub fn password(
+    out: &mut PixmapMut,
+    label: &str,
+    typed: &str,
+    (on, busy): (bool, bool),
+    r: Rect,
+    p: Palette,
+) {
+    text(out, label, M.text, r.x, r.y - M.caption as f32, p.text_dim);
     let radius = M.radius as f32;
     round_fill(out, r, radius, FileDialog::fill(p));
-    if !locked.busy {
+    if on {
         focus_ring(out, p, r, radius);
     }
     let pad = M.row_pad as f32;
     let size = M.icon as f32 / 2.0;
     let step = size * 1.5;
     let fit = ((r.w - 3.0 * pad) / step) as usize;
-    let count = locked.password.chars().count().min(fit);
-    let ink = if locked.busy { p.text_dim } else { p.text };
+    let count = typed.chars().count().min(fit);
+    let ink = if busy { p.text_dim } else { p.text };
     for i in 0..count {
         let x = r.x + pad + i as f32 * step;
         capsule_fill(out, Rect::new(x, r.middle() - size / 2.0, size, size), ink);
     }
-    if !locked.busy {
+    if on {
         let x = r.x + pad + count as f32 * step;
         let h = line_height(M.text);
         let caret = Rect::new(x.round(), r.middle() - h / 2.0, 1.0, h);

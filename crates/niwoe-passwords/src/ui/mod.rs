@@ -8,18 +8,23 @@ mod clip;
 mod edit;
 mod form;
 mod keys;
+mod new;
 mod page;
 #[cfg(test)]
 mod preview;
 mod render;
 mod render_form;
+mod render_new;
 mod render_page;
 mod sheet;
 #[cfg(test)]
 pub mod tests;
+#[cfg(test)]
+mod tests_new;
 mod watch;
 mod window;
 mod wl;
+mod work;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -34,7 +39,7 @@ use niwoe_scene::Style;
 use niwoe_sys::activation::TOKEN;
 use niwoe_sys::inotify::Followed;
 use niwoe_sys::local_time;
-use niwoe_vault::{Unlock, Vault};
+use niwoe_vault::Vault;
 use smithay_client_toolkit::reexports::calloop::channel::{channel, Event, Sender};
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken};
@@ -44,7 +49,7 @@ use zeroize::Zeroizing;
 use crate::settings::Settings;
 use app::{Action, App, State, M};
 use clip::Clipboard;
-use edit::{Job, Saved};
+use edit::Saved;
 use window::Window;
 use wl::Wl;
 
@@ -60,6 +65,16 @@ pub enum Got {
     /// The user chose a file, or none.
     Database(Option<PathBuf>),
     KeyFile(Option<PathBuf>),
+    /// The same for a new database.
+    NewKey(Option<PathBuf>),
+    /// Where a new database shall be.
+    Place(Option<PathBuf>),
+    /// It was made there, with this key file.
+    Made(
+        Result<Box<Vault>, niwoe_vault::Error>,
+        PathBuf,
+        Option<PathBuf>,
+    ),
     /// Files cannot be chosen now.
     NoDialog,
     /// The computer goes to sleep, or woke up.
@@ -256,6 +271,17 @@ impl Ui {
                     self.app.settings.key_file = path;
                 }
             }
+            Got::NewKey(path) => {
+                self.asking = false;
+                self.app.new_key(path);
+            }
+            Got::Place(path) => {
+                self.asking = false;
+                if let Some(path) = path {
+                    self.make(path);
+                }
+            }
+            Got::Made(made, path, key_file) => self.made(made, path, key_file),
             Got::NoDialog => {
                 self.asking = false;
                 if let State::Locked(locked) = &mut self.app.state {
@@ -301,100 +327,6 @@ impl Ui {
             TimeoutAction::Drop
         });
         self.idle = idle.ok();
-    }
-
-    fn unlock(&mut self) {
-        let State::Locked(locked) = &mut self.app.state else {
-            return;
-        };
-        let password = std::mem::replace(&mut locked.password, niwoe_sys::password::new());
-        let settings = self.app.settings.clone();
-        let got = self.got.clone();
-        in_thread("open", move || {
-            let unlock = Unlock {
-                password: &password,
-                key_file: settings.key_file.as_deref(),
-            };
-            let path = settings.database.unwrap_or_default();
-            let opened = Vault::open(&path, &unlock, &kept());
-            let _ = got.send(Got::Opened(opened.map(Box::new)));
-        });
-    }
-
-    /// Do `job` on a copy and write that: what is open stays as it is until
-    /// the file is.
-    fn save(&mut self, job: Job) {
-        let State::Open(open) = &self.app.state else {
-            return;
-        };
-        if std::mem::replace(&mut self.saving, true) {
-            return self.tell(t!("Another change is still being saved").into());
-        }
-        let mut vault = Box::new(open.vault.clone());
-        self.app.set_busy(true);
-        let got = self.got.clone();
-        let bin = t!("Trash");
-        in_thread("save", move || {
-            let id = match job {
-                Job::Put(change) => vault.put(&change),
-                Job::Delete(id) => {
-                    vault.delete(id, bin);
-                    None
-                }
-            };
-            let saved = vault.save().map(|taken| Saved { vault, id, taken });
-            let _ = got.send(Got::Saved(saved));
-        });
-    }
-
-    fn saved(&mut self, saved: Result<Saved, niwoe_vault::Error>) {
-        self.saving = false;
-        let closing = std::mem::take(&mut self.closing);
-        match saved {
-            Ok(saved) => {
-                self.running = !closing;
-                let taken = saved.taken;
-                if let State::Open(_) = &self.app.state {
-                    self.app.saved(saved);
-                    self.tell(match taken {
-                        true => t!("Saved, with changes from another device").into(),
-                        false => t!("Saved").into(),
-                    });
-                }
-            }
-            Err(e) => {
-                tracing::warn!("not saved: {e}");
-                if let State::Locked(locked) = &mut self.app.state {
-                    locked.error = Some(edit::trouble(&e));
-                } else if !self.app.not_saved(&e) {
-                    self.tell(edit::trouble(&e));
-                }
-            }
-        }
-    }
-
-    fn pick(
-        &mut self,
-        title: &'static str,
-        near: Option<PathBuf>,
-        then: fn(Option<PathBuf>) -> Got,
-    ) {
-        if std::mem::replace(&mut self.asking, true) {
-            return;
-        }
-        let got = self.got.clone();
-        in_thread("choose", move || {
-            let dir = near.as_deref().and_then(Path::parent);
-            let _ = got.send(
-                match crate::choose::file(title, dir.filter(|d| d.is_dir())) {
-                    Ok(picked) => then(picked),
-                    Err(e) => {
-                        tracing::warn!("file dialog: {e}");
-                        Got::NoDialog
-                    }
-                },
-            );
-        });
     }
 
     fn apply(&mut self, action: Action, serial: Option<u32>) {
@@ -445,9 +377,24 @@ impl Ui {
                 let near = self.app.settings.database.clone();
                 self.pick(t!("Choose database"), near, Got::Database);
             }
+            Action::PickPlace => {
+                let near = self.app.settings.database.clone();
+                let near = near.as_deref().and_then(Path::parent);
+                let home = std::env::var_os("HOME").map(PathBuf::from);
+                let dir = near.map(Path::to_owned).filter(|d| d.is_dir()).or(home);
+                let name = format!("{}.kdbx", t!("Passwords"));
+                self.ask(Got::Place, move || {
+                    let dir = dir.unwrap_or_else(|| "/".into());
+                    crate::choose::place(t!("New database"), &dir, &name)
+                });
+            }
             Action::PickKey => {
                 let near = self.app.settings.database.clone();
-                self.pick(t!("Choose key file"), near, Got::KeyFile);
+                let then = match &self.app.state {
+                    State::Locked(l) if l.new.is_some() => Got::NewKey,
+                    _ => Got::KeyFile,
+                };
+                self.pick(t!("Choose key file"), near, then);
             }
         }
         self.redraw();

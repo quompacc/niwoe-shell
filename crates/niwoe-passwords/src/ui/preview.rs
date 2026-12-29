@@ -9,8 +9,9 @@ use niwoe_tokens::FileDialog;
 
 use super::app::{App, Target, M};
 use super::form::Spot;
+use super::new::Part;
 use super::render::{render, Frame, Scratch};
-use super::tests::{click, german, open, row, spot, write};
+use super::tests::{click, german, open, row, spot, weak, write};
 use crate::settings::Settings;
 
 #[test]
@@ -24,7 +25,7 @@ fn preview() {
             click(app, Target::Row(i));
         }
     };
-    let pages: [(&str, Option<&str>, Setup); 11] = [
+    let pages: [(&str, Option<&str>, Setup); 16] = [
         ("eintrag", Some("Google"), |a| {
             a.told = Some("Passwort kopiert · wird in 20 s gelöscht".into());
             a.hover = Target::Copy(1);
@@ -68,6 +69,31 @@ fn preview() {
         ("erste", None, |a| {
             a.lock();
             a.settings = Settings::default();
+        }),
+        ("anlegen", None, |a| {
+            a.lock();
+            a.start_new();
+        }),
+        ("anlegen-kurz", None, |a| {
+            a.lock();
+            a.start_new();
+            a.pasted("kurz");
+            a.hover = Target::Make(Part::Manual);
+        }),
+        ("anlegen-manuell", None, |a| {
+            a.lock();
+            a.start_new();
+            a.pasted("vier zufaellige worte hier");
+            a.release_new(Part::Manual);
+            a.release_new(Part::Make);
+            a.new_key(Some("/home/mara/Schlüssel/passwoerter.keyx".into()));
+            a.hover = Target::Make(Part::More(2));
+        }),
+        ("alt", Some("Google"), |a| weak(a, true)),
+        ("erneuern", None, |a| {
+            weak(a, true);
+            let i = row(a, "Verschlüsselung erneuern");
+            click(a, Target::Row(i));
         }),
     ];
     german(|| {

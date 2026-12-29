@@ -14,6 +14,8 @@ const MIB: u64 = 1024 * 1024;
 pub const MEMORY: u64 = 64 * MIB;
 const LANES: u32 = 2;
 const LEAST_ROUNDS: u64 = 4;
+/// With much memory fewer do.
+const FEWEST: u64 = 2;
 const MOST_ROUNDS: u64 = 64;
 /// How long opening may take on this computer.
 const TARGET: Duration = Duration::from_secs(1);
@@ -34,6 +36,65 @@ pub fn recommended(rounds: u64) -> DatabaseConfig {
     config
 }
 
+/// The encryption chosen by hand. Everything on offer is safe; the usual
+/// values are the recommended ones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Manual {
+    pub chacha20: bool,
+    /// Argon2d instead of Argon2id.
+    pub argon2d: bool,
+    /// In MiB.
+    pub memory: u64,
+    pub lanes: u32,
+    /// How long opening may take on this computer.
+    pub seconds: u64,
+}
+
+impl Manual {
+    pub const MEMORY: [u64; 5] = [64, 128, 256, 512, 1024];
+    pub const LANES: [u32; 4] = [1, 2, 4, 8];
+    pub const SECONDS: [u64; 4] = [1, 2, 3, 5];
+
+    /// Measured, so this takes a moment.
+    pub fn config(&self) -> DatabaseConfig {
+        let memory = self.memory * MIB;
+        let least = measure(memory, self.lanes, self.argon2d);
+        let rounds = least.map_or(LEAST_ROUNDS, |t| rounds_in(t, self.seconds, FEWEST));
+        let mut config = recommended(rounds);
+        if self.chacha20 {
+            config.outer_cipher_config = OuterCipherConfig::ChaCha20;
+        }
+        let version = argon2::Version::Version13;
+        config.kdf_config = match self.argon2d {
+            true => KdfConfig::Argon2 {
+                iterations: rounds,
+                memory,
+                parallelism: self.lanes,
+                version,
+            },
+            false => KdfConfig::Argon2id {
+                iterations: rounds,
+                memory,
+                parallelism: self.lanes,
+                version,
+            },
+        };
+        config
+    }
+}
+
+impl Default for Manual {
+    fn default() -> Self {
+        Manual {
+            chacha20: false,
+            argon2d: false,
+            memory: MEMORY / MIB,
+            lanes: LANES,
+            seconds: TARGET.as_secs(),
+        }
+    }
+}
+
 /// So little work for the key that a test does not wait for it. Never for
 /// passwords of a person.
 #[doc(hidden)]
@@ -47,24 +108,34 @@ pub fn least() -> DatabaseConfig {
 
 /// As many rounds as this computer does in about a second.
 pub fn measured_rounds() -> u64 {
+    measure(MEMORY, LANES, false).map_or(LEAST_ROUNDS, rounds_for)
+}
+
+/// How long the least rounds take.
+fn measure(memory: u64, lanes: u32, argon2d: bool) -> Option<Duration> {
     let config = argon2::Config {
-        variant: argon2::Variant::Argon2id,
-        mem_cost: (MEMORY / 1024) as u32,
+        variant: match argon2d {
+            true => argon2::Variant::Argon2d,
+            false => argon2::Variant::Argon2id,
+        },
+        mem_cost: (memory / 1024) as u32,
         time_cost: LEAST_ROUNDS as u32,
-        lanes: LANES,
+        lanes,
         ..argon2::Config::default()
     };
     let start = Instant::now();
-    if argon2::hash_raw(b"measure", b"only to measure!", &config).is_err() {
-        return LEAST_ROUNDS;
-    }
-    rounds_for(start.elapsed())
+    argon2::hash_raw(b"measure", b"only to measure!", &config).ok()?;
+    Some(start.elapsed())
 }
 
 fn rounds_for(least_took: Duration) -> u64 {
+    rounds_in(least_took, TARGET.as_secs(), LEAST_ROUNDS)
+}
+
+fn rounds_in(least_took: Duration, seconds: u64, fewest: u64) -> u64 {
     let took = least_took.as_secs_f64().max(1e-6);
-    let rounds = LEAST_ROUNDS as f64 * TARGET.as_secs_f64() / took;
-    (rounds as u64).clamp(LEAST_ROUNDS, MOST_ROUNDS)
+    let rounds = LEAST_ROUNDS as f64 * seconds as f64 / took;
+    (rounds as u64).clamp(fewest, MOST_ROUNDS)
 }
 
 /// Whether a database is protected less well than a new one would be.
@@ -110,5 +181,25 @@ mod tests {
         assert_eq!(rounds_for(Duration::from_millis(200)), 20);
         assert_eq!(rounds_for(Duration::from_secs(9)), LEAST_ROUNDS);
         assert_eq!(rounds_for(Duration::ZERO), MOST_ROUNDS);
+    }
+
+    #[test]
+    fn nothing_chosen_by_hand_is_weak() {
+        let most = Manual {
+            chacha20: true,
+            argon2d: true,
+            lanes: 8,
+            ..Manual::default()
+        };
+        for manual in [Manual::default(), most] {
+            let config = manual.config();
+            assert!(!is_weak(&config));
+            assert_eq!(
+                config.outer_cipher_config == OuterCipherConfig::ChaCha20,
+                manual.chacha20
+            );
+        }
+        let slow = Duration::from_secs(40);
+        assert_eq!(rounds_in(slow, 1, FEWEST), FEWEST);
     }
 }

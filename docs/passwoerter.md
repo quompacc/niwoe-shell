@@ -31,8 +31,21 @@ beide Seiten denselben Eintrag geändert und er hat Anhänge, kann das Speichern
 
 Empfohlen: KDBX 4.1, AES-256, Argon2id, 64 MB, Runden auf rund eine Sekunde gemessen.
 Mehr Speicher wäre stärker, iOS gibt dem automatischen Ausfüllen aber wenig; mit
-KeePassium ist das noch zu prüfen. Schwächere Datenbanken werden erkannt und nur auf
-Wunsch umgestellt (`strengthen`).
+KeePassium ist das noch zu prüfen.
+
+Manuell (`cipher::Manual`): AES-256 oder ChaCha20, Argon2id oder Argon2d, 64 MB bis 1 GB,
+1 bis 5 Sekunden, 1 bis 8 Threads. Schwächer als „Empfohlen“ im Speicher geht nicht. Auch
+eine Schlüsseldatei wird hier gewählt; neu erzeugen kann das Programm noch keine.
+
+Schwächere Datenbanken, auch KDBX 3.1, zeigen links „Verschlüsselung erneuern“. Umgestellt
+wird erst nach Rückfrage (`strengthen`); der alte Stand bleibt in der Ablage.
+
+## Neue Datenbank
+
+„Neue Datenbank“ auf der Karte zum Entsperren oder dort Strg+N: Hauptpasswort zweimal,
+Verschlüsselung, dann der Ort. Eine vorhandene Datei wird nie ersetzt, auch nicht, wenn im
+Dateidialog „Ersetzen“ gewählt wird. Unter 12 Zeichen warnt die Karte, verbietet es aber
+nicht. Wird währenddessen gesperrt, bleibt es gesperrt.
 
 ## Abhängigkeit `keepass`
 
@@ -77,12 +90,12 @@ Zum Ansehen mit erfundenen Einträgen: `NIWOE_PASSWORDS_PREVIEW=<Ordner>` (Bilde
 
 ## Offen
 
-- Neue Datenbank anlegen, alte oder schwache umstellen. Der Kern kann es, das Fenster nicht.
+- Hauptpasswort ändern, Schlüsseldatei erzeugen.
 - Wörter im Generator, Ordner umbenennen und löschen, Anhänge hinzufügen, Ablaufdatum setzen,
   einen früheren Stand zurückholen.
 - YubiKey, Stärke des Passworts, Anhänge öffnen.
 - Sperren mit der Bildschirmsperre. `niwoe-lock` meldet sie noch niemandem.
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.
 - Ältere Einmalcode-Felder (`TimeOtp-*`, `TOTP Seed`) und Verweise (`{REF:…}`) erscheinen roh.
-- Eigener Prozess mit Grenzen für den Kern, KDBX 3.1 mit echten Dateien, große Datenbanken,
+- Eigener Prozess mit Grenzen für den Kern, große Datenbanken,
   Fuzzing, Sicherheitsprüfung, KeePassium, Paket und Installer.

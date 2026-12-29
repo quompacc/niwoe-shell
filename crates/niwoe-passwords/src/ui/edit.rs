@@ -20,6 +20,8 @@ use super::sheet::{Recipe, Sheet};
 pub enum Job {
     Put(Change),
     Delete(EntryId),
+    /// Give the file the recommended encryption.
+    Renew,
 }
 
 /// What the thread brings back.
@@ -186,6 +188,7 @@ impl App {
             return;
         };
         o.vault = *saved.vault;
+        o.weak = o.vault.is_weak();
         o.busy = false;
         o.form = None;
         o.scroll = 0.0;
@@ -288,10 +291,14 @@ impl App {
         if let Some(sheet) = &mut o.sheet {
             match (spot, sheet) {
                 (Spot::Back, _) => o.sheet = None,
-                (Spot::Forget, Sheet::Forget(id)) => {
+                (Spot::Do, Sheet::Forget(id)) => {
                     let id = *id;
                     o.sheet = None;
                     return Action::Save(Job::Delete(id));
+                }
+                (Spot::Do, Sheet::Renew) => {
+                    o.sheet = None;
+                    return Action::Save(Job::Renew);
                 }
                 (Spot::Again, Sheet::Make(recipe)) => recipe.again(),
                 (Spot::Letters(i), Sheet::Make(recipe)) => recipe.toggle(i),
@@ -365,6 +372,11 @@ impl App {
         };
         match (key, &mut o.sheet) {
             (Key::Escape, sheet) => *sheet = None,
+            // Nothing is lost by it, unlike by deleting.
+            (Key::Enter, sheet @ Some(Sheet::Renew)) => {
+                *sheet = None;
+                return Action::Save(Job::Renew);
+            }
             (Key::Enter, Some(Sheet::Make(_))) => self.take(),
             (Key::Left, Some(Sheet::Make(r))) => r.set_length(r.taste.length - 1),
             (Key::Right, Some(Sheet::Make(r))) => r.set_length(r.taste.length + 1),

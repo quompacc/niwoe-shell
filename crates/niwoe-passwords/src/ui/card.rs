@@ -16,6 +16,8 @@ pub struct Card {
     pub key_file: Rect,
     pub error: Rect,
     pub other: Rect,
+    /// To make one, at the other end.
+    pub new: Rect,
     pub unlock: Rect,
 }
 
@@ -70,6 +72,7 @@ impl Card {
             key_file,
             error,
             other,
+            new: Rect::new(x, y, wide(t!("New database")), f(M.ok)),
             unlock: if some { unlock } else { Rect::default() },
         }
         .without(some, unlock)
@@ -91,9 +94,32 @@ impl Card {
             (self.password, Target::Password),
             (self.key_file, Target::KeyFile),
             (self.other, Target::Other),
+            (self.new, Target::New),
             (self.unlock, Target::Unlock),
         ];
         let hit = parts.into_iter().find(|(r, _)| r.contains(x, y));
         hit.map_or(Target::Ground, |(_, target)| target)
+    }
+}
+
+impl App {
+    /// The database could not be opened.
+    pub fn failed(&mut self, error: &niwoe_vault::Error) {
+        use niwoe_vault::Error as E;
+        let State::Locked(locked) = &mut self.state else {
+            return;
+        };
+        locked.busy = false;
+        locked.error = Some(match error {
+            E::WrongKey if self.settings.key_file.is_some() => {
+                t!("Password or key file is wrong").into()
+            }
+            E::WrongKey => t!("The password is wrong").into(),
+            E::Io(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                t!("The file is not there").into()
+            }
+            E::Io(e) => t!("The file cannot be read: {error}", error = e),
+            _ => t!("This is no KeePass database, or it is damaged").into(),
+        });
     }
 }

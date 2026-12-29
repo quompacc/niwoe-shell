@@ -18,6 +18,8 @@ impl App {
             return Action::Close;
         }
         match &mut self.state {
+            State::Locked(l) if l.new.is_some() => self.key_new(key, mods, text),
+            State::Locked(_) if mods.ctrl && key == Key::Char('n') => self.start_new(),
             State::Locked(_) => self.key_locked(key, mods, text),
             State::Open(_) if mods.ctrl && key == Key::Char('l') => Action::Lock,
             State::Open(o) if o.sheet.is_some() => self.key_sheet(key),
@@ -119,7 +121,7 @@ impl App {
             Item::All => Some(View::All),
             Item::Due => Some(View::Due),
             Item::Entry(id) => Some(View::Entry(id)),
-            Item::Group(_) | Item::Trash(_) => None,
+            Item::Group(_) | Item::Trash(_) | Item::Renew => None,
         };
         let stops: Vec<(usize, View)> = o
             .rows

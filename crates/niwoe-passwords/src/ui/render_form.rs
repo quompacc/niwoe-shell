@@ -77,7 +77,7 @@ fn key(
 }
 
 /// A button with a word: the one that does it is in the accent.
-fn word(
+pub fn word(
     out: &mut PixmapMut,
     r: Rect,
     s: &str,
@@ -305,16 +305,23 @@ pub fn sheet(
     let title = match sheet {
         Sheet::Make(_) => t!("Make a password"),
         Sheet::Forget(_) => t!("Delete for ever?"),
+        Sheet::Renew => t!("Renew encryption?"),
     };
     strong(out, title, M.title, (t.x, t.y), t.w, p.text);
     match sheet {
         Sheet::Make(recipe) => make(out, app, recipe, &places, p, scratch),
-        Sheet::Forget(_) => {
+        Sheet::Forget(_) | Sheet::Renew => {
             let r = places.text;
-            let said = [
-                t!("The entry and its earlier versions go."),
-                t!("This cannot be undone."),
-            ];
+            let said = match sheet {
+                Sheet::Renew => [
+                    t!("The file gets the strongest encryption phones can open."),
+                    t!("Very old programs may no longer open it."),
+                ],
+                _ => [
+                    t!("The entry and its earlier versions go."),
+                    t!("This cannot be undone."),
+                ],
+            };
             for (i, s) in said.into_iter().enumerate() {
                 let y = r.y + i as f32 * line_height(M.text);
                 text_fit(out, s, M.text, r.x, y, r.w, p.text_dim);
@@ -325,7 +332,7 @@ pub fn sheet(
     for (spot, r) in &places.spots {
         let touch = touched(app, Target::Form(*spot));
         match spot {
-            Spot::Take | Spot::Forget => word(out, *r, does, true, true, touch, p),
+            Spot::Take | Spot::Do => word(out, *r, does, true, true, touch, p),
             Spot::Back => word(out, *r, back, false, true, touch, p),
             _ => {}
         }

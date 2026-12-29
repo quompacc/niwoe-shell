@@ -3,7 +3,6 @@
 
 use std::collections::HashSet;
 
-use niwoe_i18n::t;
 use niwoe_scene::field::Field;
 use niwoe_scene::keys::Mods;
 use niwoe_scene::kit::Rect;
@@ -16,6 +15,7 @@ use zeroize::Zeroizing;
 use super::card::Card;
 use super::edit::Job;
 use super::form::{Form, Spot};
+use super::new::{Draft, Part};
 use super::page::Page;
 use super::sheet::{Sheet, Taste};
 use crate::settings::Settings;
@@ -46,6 +46,8 @@ pub enum Target {
     Delete,
     /// A part of the form or of a sheet.
     Form(Spot),
+    /// A part of the card for a new database.
+    Make(Part),
     /// On the card that opens a database.
     Password,
     KeyFile,
@@ -67,6 +69,7 @@ pub enum Action {
     Lock,
     PickDatabase,
     PickKey,
+    PickPlace,
     Save(Job),
     /// Say it at the lower edge.
     Tell(String),
@@ -77,6 +80,8 @@ pub struct Locked {
     pub password: Zeroizing<String>,
     pub busy: bool,
     pub error: Option<String>,
+    /// A new database instead of one that is there.
+    pub new: Option<Draft>,
 }
 
 impl Locked {
@@ -85,6 +90,7 @@ impl Locked {
             password: password::new(),
             busy: false,
             error: None,
+            new: None,
         }
     }
 }
@@ -111,6 +117,8 @@ pub struct Open {
     pub sheet: Option<Sheet>,
     /// A change is on its way to the file: until then no other.
     pub busy: bool,
+    /// Its encryption is old: NIWOE offers a better one.
+    pub weak: bool,
     pub side_scroll: f32,
     pub scroll: f32,
 }
@@ -160,7 +168,7 @@ impl App {
     }
 
     pub fn open(&mut self, vault: Vault) {
-        let closed = tree::closed(vault.db());
+        let (closed, weak) = (tree::closed(vault.db()), vault.is_weak());
         self.search = Field::default();
         self.typing = true;
         self.state = State::Open(Box::new(Open {
@@ -174,6 +182,7 @@ impl App {
             form: None,
             sheet: None,
             busy: false,
+            weak,
             side_scroll: 0.0,
             scroll: 0.0,
         }));
@@ -190,26 +199,6 @@ impl App {
         matches!(was, State::Open(_))
     }
 
-    /// The database could not be opened.
-    pub fn failed(&mut self, error: &niwoe_vault::Error) {
-        use niwoe_vault::Error as E;
-        let State::Locked(locked) = &mut self.state else {
-            return;
-        };
-        locked.busy = false;
-        locked.error = Some(match error {
-            E::WrongKey if self.settings.key_file.is_some() => {
-                t!("Password or key file is wrong").into()
-            }
-            E::WrongKey => t!("The password is wrong").into(),
-            E::Io(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                t!("The file is not there").into()
-            }
-            E::Io(e) => t!("The file cannot be read: {error}", error = e),
-            _ => t!("This is no KeePass database, or it is damaged").into(),
-        });
-    }
-
     /// What is shown is worked out anew, after the search or the view
     /// changed.
     pub fn refresh(&mut self) {
@@ -218,6 +207,11 @@ impl App {
         };
         let db = o.vault.db();
         o.rows = tree::rows(db, &o.closed, &self.search.text);
+        if o.weak && self.search.text.trim().is_empty() {
+            let first = |r: &Row| !matches!(r.item, Item::All | Item::Due);
+            let at = o.rows.iter().position(first).unwrap_or(o.rows.len());
+            o.rows.insert(at, tree::renew());
+        }
         o.items = match o.view {
             View::All => tree::all(db),
             View::Due => tree::all_due(db),
@@ -316,7 +310,10 @@ impl App {
             return Target::Frame(button);
         }
         match &self.state {
-            State::Locked(_) => self.card().at(x, y),
+            State::Locked(l) => match &l.new {
+                Some(new) => new.at(self.width, self.height, x, y),
+                None => self.card().at(x, y),
+            },
             State::Open(o) => self.at_open(o, x, y),
         }
     }
@@ -379,6 +376,7 @@ impl App {
         match self.hover {
             Target::Ground | Target::None => Action::Move,
             Target::Form(spot) => self.press_form(spot, x, y, mods),
+            Target::Make(part) => self.press_new(part),
             Target::Search => {
                 if !self.leave() {
                     return self.stay();
@@ -419,7 +417,9 @@ impl App {
                 Action::Redraw
             }
             Target::Lock => Action::Lock,
+            Target::New if matches!(self.state, State::Locked(_)) => self.start_new(),
             Target::New => self.edit(true),
+            Target::Make(part) => self.release_new(part),
             Target::Edit => self.edit(false),
             Target::Delete => self.delete(),
             Target::Form(spot) => self.release_form(spot),
@@ -464,6 +464,8 @@ impl App {
         match o.rows.get(i).map(|r| r.item) {
             Some(Item::All) => self.show(View::All),
             Some(Item::Due) => self.show(View::Due),
+            Some(Item::Renew) if o.busy => {}
+            Some(Item::Renew) => o.sheet = Some(Sheet::Renew),
             Some(Item::Entry(id)) => self.show(View::Entry(id)),
             Some(Item::Group(id) | Item::Trash(id)) => {
                 // While searching every folder is open.
@@ -537,8 +539,12 @@ impl App {
         let text = text.lines().next().unwrap_or_default();
         match &mut self.state {
             State::Locked(l) if !l.busy => {
+                let field = match &mut l.new {
+                    Some(new) => &mut new.passwords[new.focus],
+                    None => &mut l.password,
+                };
                 for ch in text.chars().filter(|c| !c.is_control()) {
-                    password::push(&mut l.password, ch);
+                    password::push(field, ch);
                 }
             }
             State::Open(o) if o.form.is_some() => self.paste_form(all),

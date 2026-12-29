@@ -147,7 +147,16 @@ pub fn open(name: &str) -> App {
     let mut app = App::new(settings());
     app.now = 59;
     app.open(vault);
+    // It is, for the speed of the tests; only some are about that.
+    weak(&mut app, false);
     app
+}
+
+pub fn weak(app: &mut App, weak: bool) {
+    if let State::Open(o) = &mut app.state {
+        o.weak = weak;
+    }
+    app.refresh();
 }
 
 fn rows(app: &App) -> Vec<Item> {
@@ -183,6 +192,7 @@ fn middle(app: &App, target: Target) -> (f64, f64) {
         (_, Target::Lock) => app.lock_row(),
         (_, Target::Unlock) => app.card().unlock,
         (_, Target::Other) => app.card().other,
+        (_, Target::New) => app.card().new,
         (_, Target::KeyFile) => app.card().key_file,
         _ => panic!("{target:?}"),
     };
@@ -363,13 +373,17 @@ fn the_master_password_is_taken_and_not_twice() {
 }
 
 /// As the thread does it, but for the file.
-fn done(app: &mut App, action: Action) {
+pub fn done(app: &mut App, action: Action) {
     let Action::Save(job) = action else {
         panic!("nothing to save")
     };
     let State::Open(o) = &app.state else { panic!() };
     let mut vault = Box::new(o.vault.clone());
     let id = match job {
+        Job::Renew => {
+            vault.strengthen(4);
+            None
+        }
         Job::Put(change) => vault.put(&change),
         Job::Delete(id) => {
             vault.delete(id, "Papierkorb");
@@ -535,7 +549,7 @@ fn the_bin_comes_first_and_going_for_ever_is_asked() {
         ));
         spot(&mut app, Spot::Back);
         app.delete();
-        let action = spot(&mut app, Spot::Forget);
+        let action = spot(&mut app, Spot::Do);
         done(&mut app, action);
         let State::Open(o) = &app.state else { panic!() };
         assert!(!o.rows.iter().any(|r| &*r.name == "Router"));

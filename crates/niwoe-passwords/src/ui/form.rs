@@ -38,7 +38,8 @@ pub enum Spot {
     Letters(usize),
     Again,
     Take,
-    Forget,
+    /// What is asked is wanted.
+    Do,
     /// Close the sheet.
     Back,
     Nothing,

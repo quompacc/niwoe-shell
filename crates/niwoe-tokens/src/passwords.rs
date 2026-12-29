@@ -73,6 +73,10 @@ pub struct Passwords {
     /// A sheet before the window, and how much that hides of it.
     pub sheet: i32,
     pub veil: u8,
+    /// The card for a new database, and the room of a value in it with
+    /// the buttons beside that.
+    pub make: i32,
+    pub value: i32,
     pub track: i32,
     pub knob: i32,
     /// The word at the lower edge, and how long it stays (milliseconds).
@@ -134,6 +138,8 @@ impl Passwords {
         choices: 6,
         sheet: 440,
         veil: 170,
+        make: 520,
+        value: 220,
         track: 4,
         knob: 14,
         toast: 40,

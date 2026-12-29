@@ -7,6 +7,7 @@
 
 use std::fs::{self, File};
 use std::io::{self, Read};
+use std::os::unix::fs::OpenOptionsExt;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
@@ -117,9 +118,17 @@ impl Vault {
         let key = unlock.key()?;
         let db = Database::with_config(config);
         let (seen, db) = sealed(&db, &key)?;
-        let mut file = File::create_new(path)?;
-        io::Write::write_all(&mut file, &seen)?;
-        file.sync_all()?;
+        let mut file = File::options()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(path)?;
+        let written = io::Write::write_all(&mut file, &seen).and_then(|()| file.sync_all());
+        if let Err(e) = written {
+            // Half a database is none, and it is our own.
+            let _ = std::fs::remove_file(path);
+            return Err(e.into());
+        }
         Ok(Vault {
             db,
             key,

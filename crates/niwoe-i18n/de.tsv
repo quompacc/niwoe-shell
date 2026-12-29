@@ -198,6 +198,7 @@ Checking …	Wird geprüft …
 Choose	Auswählen
 Choose a backup	Stand wählen
 Choose a folder	Ordner wählen
+Choose a master password first	Wähle zuerst ein Hauptpasswort
 Choose a music folder	Musikordner wählen
 Choose a printer first.	Wähle zuerst einen Drucker.
 Choose an app for a single file type.	Eine App für einen einzelnen Dateityp wählen.
@@ -262,6 +263,7 @@ Copying	Wird kopiert
 Count	Anzahl
 Create	Anlegen
 Creating a folder is not allowed here.	Hier darf kein Ordner angelegt werden.
+Creating …	Wird angelegt …
 Ctrl	Strg
 Ctrl C	Strg C
 Ctrl N	Strg N
@@ -329,6 +331,7 @@ Eject	Auswerfen
 Email	E-Mail
 Empty the trash for good?	Papierkorb endgültig leeren?
 Empty trash	Papierkorb leeren
+Encryption	Verschlüsselung
 End	Ende
 End session	Sitzung beenden
 End the recording	Aufnahme beenden
@@ -454,6 +457,7 @@ I##letter on the button for italic	K
 IN USE	BELEGT
 Icons and menus of open apps	Symbole und Menüs geöffneter Apps
 Idle	Warteschlange im Leerlauf
+If something better comes, NIWOE offers it.	Gibt es später etwas Besseres, bietet NIWOE es an.
 If the system does not start	Wenn das System nicht startet
 If you change, it stays there as it is and nothing is added.	Nach dem Wechsel bleibt sie dort liegen, es kommt nichts Neues dazu.
 Image	Bild
@@ -507,6 +511,7 @@ Keep this key	Diesen Schlüssel aufbewahren
 Kept in memory only, until you log out. Passwords from password managers are left out.	Nur im Arbeitsspeicher, bis zum Abmelden. Passwörter aus Passwortmanagern bleiben draußen.
 Kernel	Kernel
 Key	Schlüssel
+Key derivation	Schlüsselableitung
 Key file	Schlüsseldatei
 Key: {typed}|	Schlüssel: {typed}|
 Keyboard	Tastatur
@@ -566,6 +571,7 @@ Make window shorter	Fenster niedriger
 Make window taller	Fenster höher
 Make window wider	Fenster breiter
 Making room	Platz wird frei gemacht
+Manual	Manuell
 Mar	März
 March	März
 Master password	Hauptpasswort
@@ -665,6 +671,7 @@ Network printers appear by themselves once they are switched on.	Netzwerkdrucker
 Network, volume and battery if present	Netzwerk, Lautstärke und vorhandener Akku
 Never	Nie
 New backup	Neue Sicherung
+New database	Neue Datenbank
 New device	Neues Gerät
 New entry	Neuer Eintrag
 New folder	Neuer Ordner
@@ -725,9 +732,11 @@ No snapshot taken.	Kein Snapshot angelegt.
 No snapshot yet	Noch kein Snapshot
 No terminal	Kein Terminal
 No wallpapers found.	Keine Hintergrundbilder gefunden.
+Nobody can recover it, not even NIWOE.	Niemand kann es wiederherstellen, auch NIWOE nicht.
 None	Keine
 None chosen	Keiner gewählt
 None found	Keins gefunden
+None##file	Keine
 None##microphone	Kein
 Normal	Normal
 Normal · 24 px	Normal · 24 px
@@ -778,6 +787,7 @@ On	An
 On a second drive, for example	Zum Beispiel auf einer zweiten Festplatte
 On top of each other; drag them by the title bar.	Übereinander, an der Titelleiste verschiebbar.
 On##tile	Ein
+Once more	Noch einmal
 One backup per day	Ein Stand je Tag
 One backup per month	Ein Stand je Monat
 One backup per week	Ein Stand je Woche
@@ -947,6 +957,9 @@ Removing	Wird entfernt
 Removing …	Wird entfernt …
 Rename	Umbenennen
 Renaming	Wird umbenannt
+Renew	Erneuern
+Renew encryption	Verschlüsselung erneuern
+Renew encryption?	Verschlüsselung erneuern?
 Replace	Ersetzen
 Replace file?	Datei ersetzen?
 Replace {count} files?	{count} Dateien ersetzen?
@@ -1047,6 +1060,7 @@ Server	Server
 Session	Sitzung
 Set as wallpaper	Als Hintergrundbild einstellen
 Set date and time	Datum und Uhrzeit ändern
+Set every value yourself	Jeden Wert selbst einstellen
 Set the time from the network	Uhrzeit aus dem Netz stellen
 Set up	Einrichten
 Setting up	Wird eingerichtet
@@ -1066,6 +1080,7 @@ Shift	Umschalt
 Shift Ctrl N	Umschalt Strg N
 Shift Del	Umschalt Entf
 Short	Kurz
+Short. Four or five random words are better.	Kurz. Vier oder fünf zufällige Wörter sind besser.
 Shortcuts	Tastenkürzel
 Shortcuts ›	Tastenkürzel ›
 Shortcuts › {group}	Tastenkürzel › {group}
@@ -1205,6 +1220,7 @@ The drive no longer answers.	Das Laufwerk antwortet nicht mehr.
 The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
 The entry and its earlier versions go.	Der Eintrag und seine früheren Stände verschwinden.
 The file cannot be read: {error}	Die Datei lässt sich nicht lesen: {error}
+The file gets the strongest encryption phones can open.	Die Datei bekommt die stärkste, die auch Handys öffnen.
 The file is no longer in its place.	Die Datei ist nicht mehr an ihrem Platz.
 The file is not there	Die Datei ist nicht da
 The file is too large for this drive.	Die Datei ist zu groß für dieses Laufwerk.
@@ -1270,6 +1286,7 @@ The snapshot could not be restored.	Der Snapshot ließ sich nicht wiederherstell
 The snapshot could not be taken. Nothing was changed.	Der Snapshot konnte nicht angelegt werden. Es wurde nichts verändert.
 The snapshot is restored	Der Snapshot ist wiederhergestellt
 The status of the audio devices could not be read.	Der Status der Audio-Geräte konnte nicht gelesen werden.
+The strongest phones open too	Das Stärkste, das auch Handys öffnen
 The system bus cannot be reached.	Der Systembus ist nicht erreichbar.
 The system did not take the change.	Das System hat die Änderung nicht angenommen.
 The system was reset to a snapshot. Please restart first.	Das System wurde auf einen Snapshot zurückgesetzt. Bitte zuerst neu starten.
@@ -1277,6 +1294,7 @@ The test page could not be printed	Testseite konnte nicht gedruckt werden
 The time could not be read.	Die Uhrzeit ist nicht lesbar.
 The tool gave no answer	Das Werkzeug hat keine Antwort gegeben
 The trash is empty	Der Papierkorb ist leer
+The two passwords are not the same	Die beiden Passwörter sind verschieden
 The update failed. Details are in the log.	Die Aktualisierung ist fehlgeschlagen. Details im Protokoll.
 The waste container is full	Der Resttintenbehälter ist voll
 The window is still at work	Das Fenster arbeitet noch
@@ -1285,6 +1303,7 @@ Then the first backup begins.	Danach beginnt die erste Sicherung.
 There are backups here already	Hier gibt es schon Sicherungen
 There are no entries yet	Es gibt noch keine Einträge
 There is a backup already	Es gibt schon eine Sicherung
+There is a file of that name, it stays	Eine Datei mit dem Namen gibt es schon, sie bleibt
 There is no 3D shape in this file.	In dieser Datei ist kein 3D-Körper.
 There is no backup in this place	Hier ist keine Sicherung
 There is no backup yet	Es gibt noch keinen Stand
@@ -1294,6 +1313,7 @@ There is no space left on “{place}”.	Auf „{place}“ ist kein Platz mehr.
 There is no text to paste	Es gibt keinen Text zum Einfügen
 There is no trash on this drive.	Auf diesem Laufwerk gibt es keinen Papierkorb.
 There is nothing in this category right now.	In dieser Kategorie ist gerade nichts zu haben.
+There is nothing more to set.	Mehr ist nicht einzustellen.
 There now	Vorhanden
 They are installed for you alone, without a password.	Sie werden nur für dich installiert, ohne Passwort.
 This PDF is damaged and cannot be shown.	Dieses PDF ist beschädigt und lässt sich nicht anzeigen.
@@ -1323,11 +1343,13 @@ This list is still empty	Diese Liste ist noch leer
 This reaches far: it is hardly shut off from the rest of the system.	Das reicht weit: Vom übrigen System ist es kaum abgeschottet.
 This snapshot no longer exists.	Diesen Snapshot gibt es nicht mehr.
 This would remove part of the base system.	Das würde einen Teil des Grundsystems entfernen.
+Threads	Parallel
 Thu	Do
 Thursday	Donnerstag
 Tile	Kacheln
 Tiles	Kacheln
 Time	Uhrzeit
+Time to open	Zeit zum Öffnen
 Time zone	Zeitzone
 Time zone: {typed}|	Zeitzone: {typed}|
 Title##entry	Titel
@@ -1395,6 +1417,7 @@ Version	Version
 Very good	Sehr gut
 Very large	Sehr groß
 Very large · 48 px	Sehr groß · 48 px
+Very old programs may no longer open it.	Sehr alte Programme öffnen sie dann nicht mehr.
 Video	Video
 Video player	Videoplayer
 Videos	Videos
