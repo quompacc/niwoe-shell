@@ -1,0 +1,286 @@
+//! An open database and its file.
+//!
+//! The file often lies on a server and is open on other devices too. So
+//! saving reads it again first, takes over what others wrote, opens the new
+//! file once from memory before it replaces the old one, and keeps the old
+//! one at home.
+
+use std::fs::{self, File};
+use std::io::{self, Read};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::{Path, PathBuf};
+
+use keepass::config::DatabaseConfig;
+use keepass::db::{DatabaseOpenError, EntryId, EntryTrack};
+use keepass::{Database, DatabaseKey, DatabaseVersion};
+use niwoe_sys::atomic_file::{write_atomic, MODE_PRIVATE};
+
+use crate::{cipher, merge};
+
+/// No database is this large; a file that is was not made by a person.
+const LARGEST: u64 = 256 * 1024 * 1024;
+/// Old versions kept at home.
+const KEPT: usize = 20;
+/// Others may write while we do: so often it is tried again.
+const TRIES: usize = 3;
+
+#[derive(Debug)]
+pub enum Error {
+    Io(io::Error),
+    /// The password or the key file is another one.
+    WrongKey,
+    /// Not a KeePass database, or a broken one.
+    Damaged,
+    /// An old format that can be read but not written (`strengthen` first).
+    OldFormat,
+    /// Others changed the file and it cannot be brought together safely.
+    /// The file is as they left it.
+    Conflict,
+    /// What was to be written did not open again. The file is untouched.
+    NotVerified,
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::Io(e) => write!(f, "{e}"),
+            Error::WrongKey => f.write_str("wrong password or key file"),
+            Error::Damaged => f.write_str("not a KeePass database, or a damaged one"),
+            Error::OldFormat => f.write_str("old format, can only be read"),
+            Error::Conflict => f.write_str("changed elsewhere and not safe to merge"),
+            Error::NotVerified => f.write_str("the new file did not open, the old one stays"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+impl From<io::Error> for Error {
+    fn from(e: io::Error) -> Self {
+        Error::Io(e)
+    }
+}
+
+/// What opens a database.
+pub struct Unlock<'a> {
+    pub password: &'a str,
+    pub key_file: Option<&'a Path>,
+}
+
+impl Unlock<'_> {
+    fn key(&self) -> io::Result<DatabaseKey> {
+        let mut key = DatabaseKey::new();
+        if !self.password.is_empty() || self.key_file.is_none() {
+            key = key.with_password(self.password);
+        }
+        match self.key_file {
+            Some(path) => key.with_keyfile(&mut File::open(path)?.take(LARGEST)),
+            None => Ok(key),
+        }
+    }
+}
+
+pub struct Vault {
+    db: Database,
+    key: DatabaseKey,
+    path: PathBuf,
+    /// Where old versions go.
+    kept: PathBuf,
+    /// The file as last read or written (encrypted).
+    seen: Vec<u8>,
+}
+
+impl Vault {
+    /// Open `path`. Old versions of it are kept in the folder `kept`.
+    pub fn open(path: &Path, unlock: &Unlock<'_>, kept: &Path) -> Result<Vault, Error> {
+        let key = unlock.key()?;
+        let seen = read(path)?;
+        let db = parse(&seen, &key)?;
+        Ok(Vault {
+            db,
+            key,
+            path: path.to_owned(),
+            kept: kept.to_owned(),
+            seen,
+        })
+    }
+
+    /// Make a new, empty database. Never replaces a file.
+    pub fn create(
+        path: &Path,
+        unlock: &Unlock<'_>,
+        kept: &Path,
+        config: DatabaseConfig,
+    ) -> Result<Vault, Error> {
+        let key = unlock.key()?;
+        let db = Database::with_config(config);
+        let (seen, db) = sealed(&db, &key)?;
+        let mut file = File::create_new(path)?;
+        io::Write::write_all(&mut file, &seen)?;
+        file.sync_all()?;
+        Ok(Vault {
+            db,
+            key,
+            path: path.to_owned(),
+            kept: kept.to_owned(),
+            seen,
+        })
+    }
+
+    pub fn db(&self) -> &Database {
+        &self.db
+    }
+
+    /// Change the entry `id`; its state before goes to its history. Whether
+    /// there is such an entry.
+    pub fn edit(&mut self, id: EntryId, change: impl FnOnce(&mut EntryTrack<'_>)) -> bool {
+        match self.db.entry_mut(id) {
+            Some(mut entry) => {
+                entry.edit_tracking(change);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// For what is not a change of one entry: groups, new entries.
+    pub fn db_mut(&mut self) -> &mut Database {
+        &mut self.db
+    }
+
+    pub fn is_weak(&self) -> bool {
+        cipher::is_weak(&self.db.config)
+    }
+
+    /// Give it the recommended encryption, from the next `save` on.
+    pub fn strengthen(&mut self, rounds: u64) {
+        let public = self.db.config.public_custom_data.take();
+        self.db.config = cipher::recommended(rounds);
+        self.db.config.public_custom_data = public;
+    }
+
+    /// Write it. Whether changes of others were taken over.
+    pub fn save(&mut self) -> Result<bool, Error> {
+        if !writable(&self.db.config) {
+            return Err(Error::OldFormat);
+        }
+        // On a copy: when it fails, what is open stays as it was.
+        let mut db = self.db.clone();
+        let mut seen = self.seen.clone();
+        let mut taken = false;
+        for _ in 0..TRIES {
+            let there = read(&self.path)?;
+            if there != seen {
+                let theirs = parse(&there, &self.key).map_err(|_| Error::Conflict)?;
+                // Unfinished in keepass: a panic there is a conflict too.
+                db = catch_unwind(AssertUnwindSafe(|| merge::merged(&db, &theirs)))
+                    .ok()
+                    .flatten()
+                    .ok_or(Error::Conflict)?;
+                seen = there;
+                taken = true;
+            }
+            merge::order_histories(&mut db);
+            let (new, again) = sealed(&db, &self.key)?;
+            self.keep(&seen)?;
+            // Sealing takes a while; somebody may have written meanwhile.
+            if read(&self.path)? != seen {
+                continue;
+            }
+            write_atomic(&self.path, &new, MODE_PRIVATE)?;
+            // What a program opening it now has: keepass numbers states and
+            // attachments by the order, which was changed above.
+            self.db = again;
+            self.seen = new;
+            return Ok(taken);
+        }
+        Err(Error::Conflict)
+    }
+
+    /// Put the version about to be replaced away, and drop the oldest.
+    fn keep(&self, version: &[u8]) -> io::Result<()> {
+        let name = self.path.file_stem().unwrap_or_default();
+        let name = name.to_string_lossy();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis();
+        // Thirteen digits until the year 2286: by name is by age.
+        let file = self.kept.join(format!("{name}.{now:013}.kdbx"));
+        write_atomic(&file, version, MODE_PRIVATE)?;
+        let mut old: Vec<PathBuf> = fs::read_dir(&self.kept)?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| is_kept(p, &name))
+            .collect();
+        old.sort();
+        for path in old.iter().rev().skip(KEPT) {
+            fs::remove_file(path)?;
+        }
+        Ok(())
+    }
+}
+
+/// Whether `path` is one of ours for the database `name`, and no other file.
+fn is_kept(path: &Path, name: &str) -> bool {
+    let file = path.file_name().and_then(|f| f.to_str());
+    file.and_then(|f| f.strip_prefix(name))
+        .and_then(|f| f.strip_prefix('.'))
+        .and_then(|f| f.strip_suffix(".kdbx"))
+        .is_some_and(|n| n.len() == 13 && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+pub(crate) fn writable(config: &DatabaseConfig) -> bool {
+    matches!(config.version, DatabaseVersion::KDB4(_))
+}
+
+fn read(path: &Path) -> Result<Vec<u8>, Error> {
+    let mut bytes = Vec::new();
+    File::open(path)?
+        .take(LARGEST + 1)
+        .read_to_end(&mut bytes)?;
+    match bytes.len() as u64 > LARGEST {
+        true => Err(Error::Damaged),
+        false => Ok(bytes),
+    }
+}
+
+/// A broken file may make the parser panic (keepass, issue 395): that is
+/// a damaged file too, not the end of the program.
+fn parse(bytes: &[u8], key: &DatabaseKey) -> Result<Database, Error> {
+    let opened = catch_unwind(AssertUnwindSafe(|| Database::parse(bytes, key.clone())));
+    match opened {
+        Ok(Ok(db)) => Ok(db),
+        Ok(Err(DatabaseOpenError::Key(_))) => Err(Error::WrongKey),
+        Ok(Err(_)) | Err(_) => Err(Error::Damaged),
+    }
+}
+
+/// The bytes of the file, and what they hold: opened once to see that
+/// everything is in them.
+fn sealed(db: &Database, key: &DatabaseKey) -> Result<(Vec<u8>, Database), Error> {
+    let mut bytes = Vec::new();
+    db.save(&mut bytes, key.clone())
+        .map_err(|_| Error::NotVerified)?;
+    let again = parse(&bytes, key).map_err(|_| Error::NotVerified)?;
+    match same(db, &again) {
+        true => Ok((bytes, again)),
+        false => Err(Error::NotVerified),
+    }
+}
+
+/// Same entries at the same places, with the same past.
+fn same(a: &Database, b: &Database) -> bool {
+    a.num_entries() == b.num_entries()
+        && a.num_groups() == b.num_groups()
+        && a.iter_all_entries().all(|x| {
+            b.entry(x.id()).is_some_and(|y| {
+                x.parent().id() == y.parent().id()
+                    && merge::same_state(&x, &y)
+                    && merge::past(&x).count() == merge::past(&y).count()
+                    && merge::past(&x)
+                        .zip(merge::past(&y))
+                        .all(|(p, q)| merge::same_state(&p, &q))
+            })
+        })
+}

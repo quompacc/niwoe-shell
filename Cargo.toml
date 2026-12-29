@@ -33,6 +33,7 @@ members = [
     "crates/niwoe-backup",
     "crates/niwoe-account",
     "crates/niwoe-clock",
+    "crates/niwoe-vault",
 ]
 
 [workspace.package]

@@ -3,6 +3,11 @@
 Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Passwortmanager (begonnen 29.12.2026)
+
+Entwurf angenommen. Der Kern `niwoe-vault` öffnet, ändert und speichert KeePass-Dateien, auch wenn ein anderes Gerät
+inzwischen geschrieben hat ([passwoerter.md](passwoerter.md)). Nächster Schritt: das Fenster, zuerst nur lesend.
+
 ## Aus der Neuinstallation des Nutzers (29.12.2026, noch nicht veröffentlicht)
 
 - **Ordner im Home waren englisch:** `xdg-user-dirs` 0.20 aus Void sucht seine Übersetzungen relativ (`share/locale`) und
