@@ -3,7 +3,7 @@
 Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
-## Eigener Kompositor im Installer (29.12.2026, 0.28.7, noch nicht veröffentlicht)
+## Eigener Kompositor im Installer (29.12.2026, 0.28.8, noch nicht veröffentlicht)
 
 Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als Sitzung. Deshalb:
 
@@ -16,7 +16,7 @@ Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als
 - Startmenü: sprang im eigenen Kompositor beim Öffnen von oben an seinen Platz. Der Kompositor antwortete schon auf das
   Schließen mit einer Größe, und das nächste Öffnen begann mit ihr. Mit 0.28.5 behoben.
 - Programme, die ihren Rahmen selbst zeichnen (xdg-decoration `ClientSide`, so Stralar Studio), bekommen keine Knöpfe des
-  Kompositors mehr darüber. Nach dem Verschieben eines Fensters geht der nächste Klick nicht mehr ins Leere, wenn die Maus
+  Kompositors mehr darüber. Ausnahme kitty (`frameless`): bittet darum, zeichnet aber keine (fehlten in 0.28.6/0.28.7). Nach dem Verschieben eines Fensters geht der nächste Klick nicht mehr ins Leere, wenn die Maus
   stillsteht (0.28.6).
 - Vorschau in der Taskleiste (Wunsch des Nutzers, 0.28.7): Beim Zeigen auf ein offenes Programm erscheinen seine Fenster
   als kleine Live-Bilder. Die Shell zeichnet nur die Karte und nennt die Plätze (`NiwoePreviews` auf der Leitung), die
