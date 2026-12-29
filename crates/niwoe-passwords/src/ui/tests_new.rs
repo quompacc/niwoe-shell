@@ -139,7 +139,9 @@ fn niri_knows_the_window_as_glass() {
     let config = include_str!("../../../../system/niri/config.kdl");
     let name = super::APP_ID.rsplit('.').next().unwrap();
     let rules = config.split("window-rule {").filter(|r| r.contains(name));
-    assert_eq!(rules.clone().count(), 2);
+    assert!(rules
+        .clone()
+        .any(|r| r.contains("block-out-from \"screen-capture\"")));
     assert!(rules
         .clone()
         .any(|r| r.contains("draw-border-with-background false")));

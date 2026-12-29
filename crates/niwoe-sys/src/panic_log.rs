@@ -89,6 +89,22 @@ pub fn install(program: &'static str, file_name: &'static str) {
     }));
 }
 
+/// [`install`] for a program with secrets: only when and where. The message
+/// can quote a text it was about, so neither the file nor stderr gets it.
+pub fn install_silent(program: &'static str, file_name: &'static str) {
+    std::panic::set_hook(Box::new(move |info| {
+        let line = place_only(program, info.location());
+        append(file_name, &line);
+        eprint!("{line}");
+    }));
+}
+
+fn place_only(program: &str, at: Option<&std::panic::Location<'_>>) -> String {
+    let at = at.map_or_else(|| "<unknown location>".to_owned(), ToString::to_string);
+    let pid = std::process::id();
+    format!("[{}] {program} panic pid={pid} at {at}\n", unix_seconds())
+}
+
 fn unix_seconds() -> u64 {
     use std::time::{SystemTime, UNIX_EPOCH};
     SystemTime::now()
@@ -103,6 +119,12 @@ mod tests {
     use std::os::unix::fs::{symlink, MetadataExt};
 
     const FILE_NAME: &str = "test-panic.log";
+
+    #[test]
+    fn the_silent_log_names_the_place_alone() {
+        let line = place_only("x", Some(std::panic::Location::caller()));
+        assert!(line.contains("panic_log.rs:") && line.ends_with('\n'));
+    }
 
     #[test]
     fn resolves_state_dir() {

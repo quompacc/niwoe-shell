@@ -6,6 +6,7 @@ pub mod change;
 pub mod cipher;
 pub mod due;
 pub mod generate;
+mod header;
 mod merge;
 pub mod otp;
 pub mod vault;

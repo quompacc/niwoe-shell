@@ -16,7 +16,7 @@ use keepass::db::{DatabaseOpenError, EntryId, EntryTrack};
 use keepass::{Database, DatabaseKey, DatabaseVersion};
 use niwoe_sys::atomic_file::{write_atomic, MODE_PRIVATE};
 
-use crate::{cipher, merge};
+use crate::{cipher, header, merge};
 
 /// No database is this large; a file that is was not made by a person.
 const LARGEST: u64 = 256 * 1024 * 1024;
@@ -32,6 +32,9 @@ pub enum Error {
     WrongKey,
     /// Not a KeePass database, or a broken one.
     Damaged,
+    /// Opening it would take far more memory or time than any program
+    /// chooses (`header.rs`).
+    TooMuch,
     /// An old format that can be read but not written (`strengthen` first).
     OldFormat,
     /// Others changed the file and it cannot be brought together safely.
@@ -47,6 +50,7 @@ impl std::fmt::Display for Error {
             Error::Io(e) => write!(f, "{e}"),
             Error::WrongKey => f.write_str("wrong password or key file"),
             Error::Damaged => f.write_str("not a KeePass database, or a damaged one"),
+            Error::TooMuch => f.write_str("asks for too much memory or work"),
             Error::OldFormat => f.write_str("old format, can only be read"),
             Error::Conflict => f.write_str("changed elsewhere and not safe to merge"),
             Error::NotVerified => f.write_str("the new file did not open, the old one stays"),
@@ -259,6 +263,7 @@ fn read(path: &Path) -> Result<Vec<u8>, Error> {
 /// A broken file may make the parser panic (keepass, issue 395): that is
 /// a damaged file too, not the end of the program.
 fn parse(bytes: &[u8], key: &DatabaseKey) -> Result<Database, Error> {
+    header::check(bytes)?;
     let opened = catch_unwind(AssertUnwindSafe(|| Database::parse(bytes, key.clone())));
     match opened {
         Ok(Ok(db)) => Ok(db),

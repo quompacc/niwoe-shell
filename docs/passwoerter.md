@@ -54,7 +54,7 @@ experimentell. Vor jedem Wechsel die Tests laufen lassen, auch gegen KeePassXC
 (`cargo test -p niwoe-vault -- --ignored`). Bekannt und hier abgefangen: Absturz bei
 kaputtem Kopf (#395), Reihenfolge des Verlaufs (#389), acht statt sechs Ziffern (#412).
 Offen: Klartext in Zwischenspeichern wird nicht gelöscht (#391), keine Grenze beim
-Entpacken (#411). Deshalb kommt der Kern in einen eigenen Prozess mit Grenzen.
+Entpacken (#411), siehe „Sicherheitsprüfung“.
 
 ## Fenster
 
@@ -88,7 +88,47 @@ Webseiten in Gruppen zeigen.
 Zum Ansehen mit erfundenen Einträgen: `NIWOE_PASSWORDS_PREVIEW=<Ordner>` (Bilder) oder
 `NIWOE_PASSWORDS_SAMPLE=<neue Datei>` (Datenbank), siehe `ui/tests.rs`.
 
+## Sicherheitsprüfung (29.12.2026)
+
+Eigene Durchsicht von Kern, Fenster und den benutzten Teilen von `keepass`, keine
+unabhängige Prüfung. Angenommene Angreifer: jemand mit Schreibzugriff auf das NAS, ein
+anderes Programm ohne besondere Rechte, jemand am entsperrten Rechner.
+
+Behoben:
+
+- **Datei legt den Rechner lahm:** Speicher und Runden stehen unbewiesen am Dateianfang,
+  `keepass` nahm bis zu 4 TB. `header.rs` prüft sie vorher (2 GB, 256 GB mal Runden, 64
+  Threads, 1 Milliarde Runden bei AES). KeePass 1 (`.kdb`) wird abgelehnt.
+- **Absturzprotokoll:** Die Meldung konnte Text aus der Datenbank enthalten. Jetzt stehen
+  dort nur Zeit und Stelle (`install_silent`).
+- **Bildschirmaufnahme:** niri zeigt das Fenster in Aufnahmen und Übertragungen schwarz
+  (`block-out-from "screen-capture"`). Der eigene Kompositor kann das noch nicht.
+- **Absturz in einem Thread** ließ das Fenster ewig warten; jetzt kommt eine Meldung.
+
+Geprüft und in Ordnung: Fälschen ohne Schlüssel (auch als untergeschobene 3.1-Datei),
+Adressen nur `http` und `https`, Zufall des Generators, Zwischenablage, Speicherabbild,
+Protokolle, Dateirechte. Kaputte Dateien werden massenhaft probiert (`tests/broken.rs`).
+KDBX 4 öffnet verändert nie; fehlt nur die leere Endmarke, merkt `keepass` das nicht.
+
+Restrisiken:
+
+- **Ein älterer Stand auf dem NAS** wird nicht als solcher erkannt. Das kann das Format
+  nicht; beim Speichern aus einem offenen Fenster geht nichts verloren.
+- **KDBX 3.1** schützt den Dateianfang nur über eine Prüfsumme, die `keepass` nicht prüft.
+  Wer die Datei ändern kann, kann geschützte Felder unlesbar machen, aber nicht lesen.
+  Abhilfe: „Verschlüsselung erneuern“.
+- **Wer das Hauptpasswort kennt**, kann eine Datei bauen, die beim Entpacken (#411) oder
+  durch tiefe Verschachtelung das Programm beendet. Geheimnisse gibt das nicht preis.
+  Ein eigener Prozess für den Kern brächte nur hier etwas.
+- **Klartext im Speicher** wird nicht überall überschrieben (#391). Lesen kann ihn root,
+  und er kann in die Auslagerungsdatei geraten; bei NIWOE liegt die nur bei
+  verschlüsselter Installation geschützt.
+- **Programme desselben Benutzers** können das Programm nicht auslesen, aber etwa
+  Tastatureingaben über eine geänderte Umgebung abfangen. Dagegen hilft nur, ihnen nicht
+  zu vertrauen.
+
 ## Offen
+
 
 - Hauptpasswort ändern, Schlüsseldatei erzeugen.
 - Wörter im Generator, Ordner umbenennen und löschen, Anhänge hinzufügen, Ablaufdatum setzen,
@@ -97,5 +137,5 @@ Zum Ansehen mit erfundenen Einträgen: `NIWOE_PASSWORDS_PREVIEW=<Ordner>` (Bilde
 - Sperren mit der Bildschirmsperre. `niwoe-lock` meldet sie noch niemandem.
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.
 - Ältere Einmalcode-Felder (`TimeOtp-*`, `TOTP Seed`) und Verweise (`{REF:…}`) erscheinen roh.
-- Eigener Prozess mit Grenzen für den Kern, große Datenbanken,
-  Fuzzing, Sicherheitsprüfung, KeePassium, Paket und Installer.
+- Große Datenbanken,
+  KeePassium, Paket und Installer.

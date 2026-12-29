@@ -15,7 +15,7 @@ fn main() {
     choose::if_asked();
     keep_to_itself();
     init_logging();
-    niwoe_sys::panic_log::install("niwoe-passwords", "passwords-panic.log");
+    niwoe_sys::panic_log::install_silent("niwoe-passwords", "passwords-panic.log");
     let here = std::env::current_dir().unwrap_or_else(|_| "/".into());
     let mut args = std::env::args_os().skip(1).peekable();
     args.next_if(|a| a == "--");

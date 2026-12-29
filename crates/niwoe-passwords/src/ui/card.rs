@@ -119,6 +119,7 @@ impl App {
                 t!("The file is not there").into()
             }
             E::Io(e) => t!("The file cannot be read: {error}", error = e),
+            E::TooMuch => t!("Opening it would overload the computer").into(),
             _ => t!("This is no KeePass database, or it is damaged").into(),
         });
     }

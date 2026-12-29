@@ -156,6 +156,13 @@ window-rule {
     }
 }
 
+// Passwords are in no picture of the screen that a program takes or shares.
+// niri's own screenshot still shows them.
+window-rule {
+    match app-id=r#"^org\.niwoe\.Passwords$"#
+    block-out-from "screen-capture"
+}
+
 // Firefox picture-in-picture opens floating.
 window-rule {
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"

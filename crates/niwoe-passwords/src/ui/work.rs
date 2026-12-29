@@ -2,6 +2,7 @@
 //! database, asking for files.
 
 use std::io::ErrorKind;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
 use niwoe_i18n::t;
@@ -26,7 +27,7 @@ impl Ui {
                 key_file: settings.key_file.as_deref(),
             };
             let path = settings.database.unwrap_or_default();
-            let opened = Vault::open(&path, &unlock, &kept());
+            let opened = answered(|| Vault::open(&path, &unlock, &kept()));
             let _ = got.send(Got::Opened(opened.map(Box::new)));
         });
     }
@@ -45,18 +46,21 @@ impl Ui {
         let got = self.got.clone();
         let bin = t!("Trash");
         in_thread("save", move || {
-            let id = match job {
-                Job::Renew => {
-                    vault.strengthen(cipher::measured_rounds());
-                    None
-                }
-                Job::Put(change) => vault.put(&change),
-                Job::Delete(id) => {
-                    vault.delete(id, bin);
-                    None
-                }
-            };
-            let saved = vault.save().map(|taken| Saved { vault, id, taken });
+            let saved = answered(move || {
+                let id = match job {
+                    Job::Renew => {
+                        vault.strengthen(cipher::measured_rounds());
+                        None
+                    }
+                    Job::Put(change) => vault.put(&change),
+                    Job::Delete(id) => {
+                        vault.delete(id, bin);
+                        None
+                    }
+                };
+                let taken = vault.save()?;
+                Ok(Saved { vault, id, taken })
+            });
             let _ = got.send(Got::Saved(saved));
         });
     }
@@ -140,15 +144,17 @@ impl Ui {
         locked.error = None;
         let got = self.got.clone();
         in_thread("create", move || {
-            let config = match manual {
-                Some(manual) => manual.config(),
-                None => cipher::recommended(cipher::measured_rounds()),
-            };
             let unlock = Unlock {
                 password: &password,
                 key_file: key_file.as_deref(),
             };
-            let made = Vault::create(&path, &unlock, &kept(), config);
+            let made = answered(|| {
+                let config = match manual {
+                    Some(manual) => manual.config(),
+                    None => cipher::recommended(cipher::measured_rounds()),
+                };
+                Vault::create(&path, &unlock, &kept(), config)
+            });
             let _ = got.send(Got::Made(made.map(Box::new), path, key_file));
         });
     }
@@ -183,6 +189,11 @@ impl Ui {
     }
 }
 
+/// A panic is an answer too: without one the window would wait for ever.
+fn answered<T>(work: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> {
+    catch_unwind(AssertUnwindSafe(work)).unwrap_or(Err(Error::NotVerified))
+}
+
 fn not_made(error: &Error) -> String {
     match error {
         Error::Io(e) => match e.kind() {
@@ -211,7 +222,13 @@ fn with_ending(path: PathBuf) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::with_ending;
+    use super::{answered, with_ending};
+
+    #[test]
+    fn a_thread_that_panics_still_answers() {
+        let fails = || -> Result<(), super::Error> { panic!("on purpose") };
+        assert!(answered(fails).is_err());
+    }
 
     #[test]
     fn a_database_has_its_ending_once() {
