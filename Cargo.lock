@@ -1389,6 +1389,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-passwords"
+version = "0.28.9"
+dependencies = [
+ "image",
+ "libc",
+ "niwoe-client",
+ "niwoe-config",
+ "niwoe-i18n",
+ "niwoe-mime",
+ "niwoe-scene",
+ "niwoe-sys",
+ "niwoe-tokens",
+ "niwoe-ui",
+ "niwoe-vault",
+ "serde",
+ "smithay-client-toolkit",
+ "tiny-skia",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "wayland-client",
+ "wayland-protocols",
+ "zbus",
+ "zeroize",
+]
+
+[[package]]
 name = "niwoe-pkgd"
 version = "0.28.9"
 dependencies = [

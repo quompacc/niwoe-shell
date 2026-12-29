@@ -6,6 +6,7 @@ use keepass::db::{fields, Entry, Times};
 const OLD_DAYS: i64 = 365;
 /// An expiry this close is named.
 const SOON_DAYS: i64 = 14;
+const DAY_SECONDS: i64 = 86_400;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Due {
@@ -28,6 +29,13 @@ pub fn due(entry: &Entry) -> Option<Due> {
             return Some(Due::Expires(left.num_days()));
         }
     }
+    let days = (now.and_utc().timestamp() - changed(entry)?) / DAY_SECONDS;
+    (days > OLD_DAYS).then_some(Due::Old(days))
+}
+
+/// When the password became the one it is, in seconds since 1970. None
+/// without a password.
+pub fn changed(entry: &Entry) -> Option<i64> {
     let password = entry.get(fields::PASSWORD).filter(|p| !p.is_empty())?;
     // Newest first, as the order in the file cannot be relied on.
     let mut past: Vec<&Entry> = entry.history.iter().flat_map(|h| h.get_entries()).collect();
@@ -38,8 +46,7 @@ pub fn due(entry: &Entry) -> Option<Due> {
         .filter_map(|e| e.times.last_modification)
         .last();
     let since = same.or(entry.times.last_modification)?;
-    let days = (now - since).num_days();
-    (days > OLD_DAYS).then_some(Due::Old(days))
+    Some(since.and_utc().timestamp())
 }
 
 #[cfg(test)]

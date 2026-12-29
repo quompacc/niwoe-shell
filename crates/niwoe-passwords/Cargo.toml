@@ -1,0 +1,32 @@
+[package]
+name = "niwoe-passwords"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+description = "NIWOE's password manager for KeePass databases"
+
+# Every crate here is one the workspace already uses.
+[dependencies]
+libc = "0.2"
+niwoe-client = { path = "../niwoe-client" }
+niwoe-config = { path = "../niwoe-config" }
+niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-mime = { path = "../niwoe-mime" }
+niwoe-scene = { path = "../niwoe-scene" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
+niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-ui = { path = "../niwoe-ui" }
+niwoe-vault = { path = "../niwoe-vault" }
+serde = { version = "1", features = ["derive"] }
+smithay-client-toolkit = "0.19"
+tiny-skia = { workspace = true }
+toml = "0.8.23"
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+zeroize = "1"
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }

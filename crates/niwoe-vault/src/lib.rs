@@ -9,4 +9,6 @@ mod merge;
 pub mod otp;
 pub mod vault;
 
+pub use keepass::db::{fields, Entry, EntryId, EntryRef, GroupId, GroupRef, Value};
+pub use keepass::Database;
 pub use vault::{Error, Unlock, Vault};

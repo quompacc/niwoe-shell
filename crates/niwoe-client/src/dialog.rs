@@ -45,6 +45,16 @@ pub fn folder(
     block_on(ask("FileChooser", "OpenFile", &body)).map(chosen)
 }
 
+/// The user chooses a file that is there; `start` is where to begin.
+pub fn file(title: &str, start: Option<&Path>) -> zbus::Result<Option<PathBuf>> {
+    let mut options = HashMap::from([("modal", Value::from(false))]);
+    if let Some(start) = start {
+        options.insert("current_folder", bytes(start).into());
+    }
+    let body = ("", title, options);
+    block_on(ask("FileChooser", "OpenFile", &body)).map(chosen)
+}
+
 /// The user chooses a place for a file, `name` in `dir` to begin with.
 pub fn save(title: &str, dir: &Path, name: &str) -> zbus::Result<Option<PathBuf>> {
     let options = HashMap::from([

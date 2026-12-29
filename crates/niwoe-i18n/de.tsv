@@ -44,6 +44,7 @@ A server can also be reached by its address.	Ein Server ist auch über seine Adr
 A##key	B
 ACTIVE	AKTIV
 APPS	PROGRAMME
+ATTACHMENTS	ANHÄNGE
 AUDIO	TON
 About this device	Über dieses Gerät
 About you	Über dich
@@ -73,6 +74,7 @@ Albums	Alben
 All apps	Alle Programme
 All apps ›	Alle Programme ›
 All devices, including the camera	Alle Geräte, auch die Kamera
+All entries	Alle Einträge
 All file types	Alle Dateitypen einzeln
 All files	Alle Dateien
 All files in your personal folder	Alle Dateien in deinem persönlichen Ordner
@@ -180,6 +182,7 @@ Center	Zentrieren
 Center visible windows	Sichtbare Fenster zentrieren
 Center window	Fenster zentrieren
 Change	Ändern
+Change password	Passwort ändern
 Change the place of the backup?	Ort der Sicherung wechseln?
 Change your name	Deinen Namen ändern
 Changed	Geändert
@@ -197,6 +200,10 @@ Choose a music folder	Musikordner wählen
 Choose a printer first.	Wähle zuerst einen Drucker.
 Choose an app for a single file type.	Eine App für einen einzelnen Dateityp wählen.
 Choose an area	Bereich wählen
+Choose database	Datenbank auswählen
+Choose file	Datei auswählen
+Choose key file	Schlüsseldatei auswählen
+Choose the file your passwords are in.	Wähle die Datei, in der deine Passwörter liegen.
 Choose the folder the backup is in.	Wähle den Ordner, in dem die Sicherung liegt.
 Choose “Einen Snapshot wiederherstellen” (restore a snapshot) in the boot menu.	Im Startmenü „Einen Snapshot wiederherstellen“ wählen.
 Choose “{name}”	„{name}“ wählen
@@ -259,6 +266,7 @@ Ctrl N	Strg N
 Ctrl V	Strg V
 Ctrl X	Strg X
 Ctrl Z	Strg Z
+Ctrl+L	Strg+L
 Cut	Ausschneiden
 DEVICES	GERÄTE
 Dark	Dunkel
@@ -310,6 +318,7 @@ Downloads folder	Ordner Downloads
 Drop a film or a song here	Film oder Musik hierher ziehen
 E-mail	E-Mail
 E-mail and phone cannot be read	E-Mail und Telefon lassen sich nicht lesen
+Earlier versions	Frühere Stände
 Eco	Eco
 Edit	Bearbeiten
 Eject	Auswerfen
@@ -331,6 +340,9 @@ Everything	Alles
 Everything is backed up	Alles gesichert
 Everything is up to date	Alles ist aktuell
 Expand window to the free width	Fenster auf freie Breite ziehen
+Expires in {days} days	Läuft in {days} Tagen ab
+Expires today	Läuft heute ab
+Expires tomorrow	Läuft morgen ab
 Extend	Erweitern
 Extract	Entpacken
 Extract here	Hier entpacken
@@ -352,6 +364,7 @@ February	Februar
 File	Datei
 File manager	Dateimanager
 Files	Dateien
+Files cannot be chosen at the moment	Dateien lassen sich gerade nicht auswählen
 Files in {path}	Dateien in {path}
 Files of the apps	Dateien der Apps
 Files of the system	Dateien des Systems
@@ -414,6 +427,7 @@ Go on with it	Fortsetzen
 Go to workspace {number}	Zu Arbeitsfläche {number}
 Graphics	Grafik
 H##letter on the button for headings	Ü
+Has expired	Ist abgelaufen
 Hidden files	Versteckte Dateien
 Hide	Verbergen
 Hide log ›	Protokoll ausblenden ›
@@ -486,11 +500,13 @@ Keep this key	Diesen Schlüssel aufbewahren
 Kept in memory only, until you log out. Passwords from password managers are left out.	Nur im Arbeitsspeicher, bis zum Abmelden. Passwörter aus Passwortmanagern bleiben draußen.
 Kernel	Kernel
 Key	Schlüssel
+Key file	Schlüsseldatei
 Key: {typed}|	Schlüssel: {typed}|
 Keyboard	Tastatur
 Keyboard and windows of other X11 programs	Tastatur und Fenster anderer X11-Programme
 Keyboard layout	Tastaturbelegung
 Kyiv	Kiew
+LOGIN	ANMELDUNG
 Language	Sprache
 Language of NIWOE	Sprache von NIWOE
 Large	Groß
@@ -531,7 +547,9 @@ Looking at the place	Der Ort wird geprüft
 Looking for drives	Platten werden gesucht
 Looking through the files	Die Dateien werden durchgesehen
 Luxembourg	Luxemburg
+MORE FIELDS	WEITERE ANGABEN
 MORE IN THE STORE	MEHR IM STORE
+MORE PASSWORDS	WEITERE PASSWÖRTER
 Magnifier	Lupe
 Make primary	Festlegen
 Make window narrower	Fenster schmaler
@@ -541,6 +559,7 @@ Make window wider	Fenster breiter
 Making room	Platz wird frei gemacht
 Mar	März
 March	März
+Master password	Hauptpasswort
 Maximize or restore	Maximieren oder zurück
 Maximize window	Fenster maximieren
 Maximum	Maximal
@@ -623,6 +642,7 @@ NIWOE test page	NIWOE Testseite
 NIWOE with niri	NIWOE mit niri
 NIWOE's own compositor did not start. Everything works, windows behave a little differently. Its log: {file}	Der eigene Kompositor von NIWOE ist nicht gestartet. Alles funktioniert, nur Fenster verhalten sich etwas anders. Sein Protokoll: {file}
 NIWOE: key of the backup	NIWOE: Schlüssel der Datensicherung
+NOTE	NOTIZ
 Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
 Name of the list	Name der Liste
@@ -675,6 +695,7 @@ No music here yet	Hier ist noch keine Musik
 No notifications	Keine Benachrichtigungen
 No open windows	Keine offenen Fenster
 No paper	Kein Papier
+No password has to be changed	Kein Passwort muss geändert werden
 No picture of any screen	Kein Bild eines Bildschirms
 No picture of the screen	Kein Bild des Bildschirms
 No pictures in “{name}”	Keine Bilder in „{name}“
@@ -743,10 +764,12 @@ One backup per day	Ein Stand je Tag
 One backup per month	Ein Stand je Monat
 One backup per week	Ein Stand je Woche
 One is not reachable	Einer ist nicht erreichbar
+One-time code	Einmalcode
 Only ZIP and 7Z can have a password.	Nur ZIP und 7Z können ein Passwort haben.
 Only an app that knows the type can open {kind} ({short}).	{kind} ({short}) öffnet nur ein Programm, das den Typ kennt.
 Only by hand	Nur von Hand
 Only caches and the trash	Nur Zwischenspeicher und Papierkorb
+Only if the database needs one	Nur wenn die Datenbank eine braucht
 Only in “{name}”	Nur in „{name}“
 Only installed apps are updated.	Aktualisiert werden nur Programme, die installiert sind.
 Only its own data and the files you open with it.	Nur die eigenen Daten und Dateien, die du damit öffnest.
@@ -782,6 +805,7 @@ Or drag it in the picture.	Oder im Bild mit der Maus ziehen.
 Other	Andere
 Other access: {name}	Weiterer Zugriff: {name}
 Other apps and the login use the system's language.	Andere Programme und die Anmeldung nehmen die Systemsprache.
+Other file	Andere Datei
 Other people on this computer	Andere Personen an diesem Computer
 Other repository	Weitere Paketquelle
 Others may	Andere dürfen
@@ -807,7 +831,10 @@ Paper jam	Papierstau
 Password	Passwort
 Password (optional)	Passwort (freiwillig)
 Password manager or paper	Passwortmanager oder Papier
+Password or key file is wrong	Passwort oder Schlüsseldatei ist falsch
 Password required	Passwort erforderlich
+Password since	Passwort vom
+Passwords	Passwörter
 Passwords saved by programs	Von Programmen gespeicherte Passwörter
 Paste	Einfügen
 Paste it into your password manager.	Füge ihn in deinen Passwortmanager ein.
@@ -1153,7 +1180,9 @@ The drive is no longer there.	Das Laufwerk ist nicht mehr da.
 The drive is read-only.	Das Laufwerk ist schreibgeschützt.
 The drive no longer answers.	Das Laufwerk antwortet nicht mehr.
 The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
+The file cannot be read: {error}	Die Datei lässt sich nicht lesen: {error}
 The file is no longer in its place.	Die Datei ist nicht mehr an ihrem Platz.
+The file is not there	Die Datei ist nicht da
 The file is too large for this drive.	Die Datei ist zu groß für dieses Laufwerk.
 The file opens by itself after the installation.	Nach der Installation öffnet die Datei von selbst.
 The file with your details cannot be written.	Die Datei mit deinen Angaben lässt sich nicht schreiben.
@@ -1198,6 +1227,7 @@ The page follows the fingers.	Die Seite folgt den Fingern.
 The panel configuration is not a small regular file	Leistenkonfiguration ist keine kleine reguläre Datei
 The panel could not be saved	Die Leiste ließ sich nicht speichern
 The password is needed to go on.	Zum Weitermachen ist das Passwort nötig.
+The password is wrong	Das Passwort ist falsch
 The pinned app is not installed.	Das angeheftete Programm ist nicht installiert.
 The place cannot be written to or has no space left.	Dort kann nicht geschrieben werden, oder der Platz reicht nicht.
 The print status could not be read.	Der Druckstatus konnte nicht gelesen werden.
@@ -1228,6 +1258,7 @@ The window is still at work	Das Fenster arbeitet noch
 The window was closed	Fenster wurde geschlossen
 Then the first backup begins.	Danach beginnt die erste Sicherung.
 There are backups here already	Hier gibt es schon Sicherungen
+There are no entries yet	Es gibt noch keine Einträge
 There is a backup already	Es gibt schon eine Sicherung
 There is no 3D shape in this file.	In dieser Datei ist kein 3D-Körper.
 There is no backup in this place	Hier ist keine Sicherung
@@ -1255,6 +1286,7 @@ This file is too large for the view.	Diese Datei ist zu groß für die Ansicht.
 This file is too large to show.	Diese Datei ist zu groß zum Anzeigen.
 This folder belongs to another user.	Dieser Ordner gehört einem anderen Benutzer.
 This folder is empty	Dieser Ordner ist leer
+This is no KeePass database, or it is damaged	Das ist keine KeePass-Datenbank, oder sie ist beschädigt
 This is no address of a server.	Das ist keine Adresse eines Servers.
 This is no date and time that can be set.	Das ist kein Datum mit Uhrzeit, das sich einstellen lässt.
 This is no file that can be copied.	Das ist keine Datei, die sich kopieren lässt.
@@ -1302,6 +1334,7 @@ Type	Typ
 UP NEXT	ALS NÄCHSTES
 USB devices	USB-Geräte
 Unavailable	Nicht verfügbar
+Unchanged for {months} months	Seit {months} Monaten unverändert
 Under way …	Läuft …
 Undo	Zurücknehmen
 Undo##files	Rückgängig
@@ -1310,6 +1343,8 @@ Unexpected answer from the shell	Unerwartete Antwort der Shell
 Unexpected error in the package service.	Unerwarteter Fehler im Paketdienst.
 Unknown	Unbekannt
 Unknown command: {command}	Unbekannter Befehl: {command}
+Unlock	Entsperren
+Unlock passwords	Passwörter entsperren
 Unpin from taskbar	Von der Leiste lösen
 Untitled	Unbenannt
 Untitled window	Fenster ohne Titel
@@ -1324,6 +1359,7 @@ Use it	Verwenden
 Use of the displays	Nutzung der Bildschirme
 Used	Verwendet
 User name	Benutzername
+Username	Benutzername
 Users	Benutzer
 Various artists	Verschiedene Künstler
 Version	Version
@@ -1350,6 +1386,7 @@ Waiting for confirmation …	Warte auf Bestätigung …
 Wallpaper	Hintergrundbild
 Warsaw	Warschau
 Web browser	Web-Browser
+Website	Website
 Wed	Mi
 Wednesday	Mittwoch
 Weekday	Wochentag
@@ -1373,6 +1410,7 @@ Windows side by side or free	Fenster nebeneinander oder frei
 With a narrow gap, a new one opens beside the others.	Mit schmalem Abstand, ein neues öffnet sich daneben.
 With the bar	Mit der Leiste
 With the refresh rate.	Mit der Bildwiederholrate.
+Without a name	Ohne Namen
 Without input	Ohne Eingabe
 Without it nobody can read the backup, not even you. Not only on this computer.	Ohne ihn kommt niemand an die Sicherung, auch du nicht. Nicht nur auf diesem Rechner aufheben.
 Workspace above	Arbeitsfläche darüber
@@ -1475,6 +1513,7 @@ yes	ja
 {kind} files	{kind}-Dateien
 {kind} · from {app}	{kind} · aus {app}
 {model} · {threads} threads	{model} · {threads} Threads
+{name} copied · deleted in {seconds} s	{name} kopiert · wird in {seconds} s gelöscht
 {name} · here	{name} · hier
 {page} of {pages}	{page} von {pages}
 {percent}%	{percent} %

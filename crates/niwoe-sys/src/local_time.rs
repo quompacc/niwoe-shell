@@ -63,11 +63,19 @@ pub fn unix_now() -> i64 {
 pub type Time = (i32, u32, u32, u32, u32);
 
 pub fn now() -> Option<Time> {
+    at(unix_now())
+}
+
+/// Year, month and day of a time, where the user is.
+pub fn date(seconds: i64) -> Option<(i32, u32, u32)> {
+    at(seconds).map(|(year, month, day, _, _)| (year, month, day))
+}
+
+fn at(seconds: i64) -> Option<Time> {
     // SAFETY: valid pointers to locals; the result is checked.
     let tm = unsafe {
-        let now = unix_now();
         let mut tm = std::mem::zeroed::<libc::tm>();
-        if libc::localtime_r(&now, &mut tm).is_null() {
+        if libc::localtime_r(&seconds, &mut tm).is_null() {
             return None;
         }
         tm

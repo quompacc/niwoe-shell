@@ -1,7 +1,7 @@
 # Passwörter
 
-Stand: 29.12.2026. Fertig ist der Kern `crates/niwoe-vault`, ein Fenster gibt es noch
-nicht. Entwurf vom Nutzer angenommen (29.12.2026):
+Stand: 29.12.2026. Fertig sind der Kern `crates/niwoe-vault` und ein Fenster, das nur
+liest (`crates/niwoe-passwords`, noch in keinem Paket). Entwurf vom Nutzer angenommen (29.12.2026):
 https://claude.ai/artifact/5HmCjc3Mp35EQLc9xNrA8j
 
 ## Vorgaben des Nutzers
@@ -43,7 +43,31 @@ kaputtem Kopf (#395), Reihenfolge des Verlaufs (#389), acht statt sechs Ziffern 
 Offen: Klartext in Zwischenspeichern wird nicht gelöscht (#391), keine Grenze beim
 Entpacken (#411). Deshalb kommt der Kern in einen eigenen Prozess mit Grenzen.
 
+## Fenster
+
+`niwoe-passwords [Datei]`, eigener Wayland-Client wie `niwoe-files`. Links Suche und Baum,
+in der Mitte Liste oder Eintrag, rechts die Fakten, bei wenig Breite darunter. Tippen
+sucht. Strg+B, C und T kopieren Benutzername, Passwort und Einmalcode, Strg+L sperrt.
+
+- **Speicher:** kein Speicherabbild, für andere Programme des Benutzers über ptrace und
+  `/proc` nicht lesbar (`PR_SET_DUMPABLE`). Das Portal lehnt so einen Prozess ab, deshalb
+  fragt ein zweiter ohne Geheimnisse nach Dateien (`choose.rs`).
+- **Zwischenablage:** gekennzeichnet mit `x-kde-passwordManagerHint`, nach 20 s und beim
+  Sperren gelöscht. Hat dann ein anderes Fenster den Fokus, kann der Kompositor das Löschen
+  ablehnen; angeboten wird der Text trotzdem nicht mehr.
+- **Sperren:** Strg+L, 5 Minuten ohne Eingabe, vor dem Ruhezustand.
+- **Gemerkt** werden nur die Pfade von Datenbank und Schlüsseldatei
+  (`~/.config/niwoe/passwords.toml`).
+
+Zum Ansehen mit erfundenen Einträgen: `NIWOE_PASSWORDS_PREVIEW=<Ordner>` (Bilder) oder
+`NIWOE_PASSWORDS_SAMPLE=<neue Datei>` (Datenbank), siehe `ui/tests.rs`.
+
 ## Offen
 
-Fenster, YubiKey, Wörter im Generator, eigener Prozess, Sperren bei Ruhezustand, KDBX 3.1
-mit echten Dateien, Fuzzing, Sicherheitsprüfung, Paket und Installer.
+- Schreiben: Neu, Bearbeiten, Generator, neue Datenbank. Der Kern kann es, das Fenster nicht.
+- YubiKey, Stärke des Passworts, Anhänge öffnen.
+- Sperren mit der Bildschirmsperre. `niwoe-lock` meldet sie noch niemandem.
+- Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.
+- Ältere Einmalcode-Felder (`TimeOtp-*`, `TOTP Seed`) und Verweise (`{REF:…}`) erscheinen roh.
+- Eigener Prozess mit Grenzen für den Kern, KDBX 3.1 mit echten Dateien, große Datenbanken,
+  Fuzzing, Sicherheitsprüfung, KeePassium, Paket und Installer.

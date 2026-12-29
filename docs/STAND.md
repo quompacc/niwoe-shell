@@ -6,7 +6,9 @@ Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 ## Passwortmanager (begonnen 29.12.2026)
 
 Entwurf angenommen. Der Kern `niwoe-vault` öffnet, ändert und speichert KeePass-Dateien, auch wenn ein anderes Gerät
-inzwischen geschrieben hat ([passwoerter.md](passwoerter.md)). Nächster Schritt: das Fenster, zuerst nur lesend.
+inzwischen geschrieben hat ([passwoerter.md](passwoerter.md)). Das Fenster
+`niwoe-passwords` liest sie: Baum, Suche, Einmalcode, Kopieren, Sperren. In der VM unter niri gesehen, auf dem Rechner des
+Nutzers und unter dem eigenen Kompositor nicht. Noch in keinem Paket. Nächster Schritt nach Freigabe: Schreiben, Generator.
 
 ## Aus der Neuinstallation des Nutzers (29.12.2026, noch nicht veröffentlicht)
 

@@ -1,0 +1,37 @@
+//! Which database was open last (`~/.config/niwoe/passwords.toml`). Only
+//! where things lie, never what opens them.
+
+use std::path::PathBuf;
+
+use niwoe_sys::atomic_file::{write_atomic, MODE_PRIVATE};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    pub database: Option<PathBuf>,
+    pub key_file: Option<PathBuf>,
+}
+
+fn file() -> PathBuf {
+    niwoe_config::config_directory().join("passwords.toml")
+}
+
+impl Settings {
+    pub fn load() -> Settings {
+        let text = std::fs::read_to_string(file()).unwrap_or_default();
+        toml::from_str(&text).unwrap_or_else(|e| {
+            tracing::warn!("passwords.toml: {e}");
+            Settings::default()
+        })
+    }
+
+    pub fn save(&self) {
+        let Ok(text) = toml::to_string(self) else {
+            return;
+        };
+        if let Err(e) = write_atomic(&file(), text.as_bytes(), MODE_PRIVATE) {
+            tracing::warn!("passwords.toml: {e}");
+        }
+    }
+}

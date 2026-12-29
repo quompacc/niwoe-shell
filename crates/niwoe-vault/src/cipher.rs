@@ -34,6 +34,17 @@ pub fn recommended(rounds: u64) -> DatabaseConfig {
     config
 }
 
+/// So little work for the key that a test does not wait for it. Never for
+/// passwords of a person.
+#[doc(hidden)]
+pub fn least() -> DatabaseConfig {
+    let mut config = recommended(LEAST_ROUNDS);
+    if let KdfConfig::Argon2id { memory, .. } = &mut config.kdf_config {
+        *memory = MIB;
+    }
+    config
+}
+
 /// As many rounds as this computer does in about a second.
 pub fn measured_rounds() -> u64 {
     let config = argon2::Config {
