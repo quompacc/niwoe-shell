@@ -14,7 +14,8 @@ Ein schlanker, durchgestalteter Desktop aus einem Guss: Boot-Animation, Login,
 Desktop, Einstellungen und Sperrbildschirm wirken wie ein Produkt. Später wird
 daraus eine eigene Distribution auf Void-Basis mit grafischem Installer.
 
-- **Compositor:** niri, unverändert aus den Void-Paketen
+- **Compositor:** seit 29.12.2026 der eigene (Repo `niwoe-compositor`), niri aus den Void-Paketen bleibt als Rückfall.
+  Diese Datei beschreibt sonst den Stand davor. Damals: niri, unverändert aus den Void-Paketen
 - **Desktop-Shell:** aus NIWOE übernommen, in Rust
 - **Unterbau:** Void Linux, glibc, x86_64, runit, elogind
 - **Reihenfolge:** erst der Desktop auf normalem Void in einer VM, dann die Distribution
@@ -23,7 +24,7 @@ daraus eine eigene Distribution auf Void-Basis mit grafischem Installer.
 
 | Thema | Entscheidung |
 |---|---|
-| Eigener Compositor | Entfällt, niri ersetzt ihn. Kein niri-Fork ohne zwingenden Grund. |
+| Eigener Compositor | Überholt (28.12.2026: vom Nutzer bestellt). Damals: entfällt, niri ersetzt ihn. Kein niri-Fork ohne zwingenden Grund. |
 | Raumkonzept (Räume, Loge) | Entfällt ersatzlos. Es gibt nur normale niri-Arbeitsbereiche. |
 | BSD-Unterstützung | Entfällt. Nur Linux. |
 | Noctalia, Ryoku, DMS | Keine Basis. Ansehen erlaubt, Code nur nach Rückfrage übernehmen. |

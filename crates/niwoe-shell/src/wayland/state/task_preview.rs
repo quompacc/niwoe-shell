@@ -1,6 +1,8 @@
 //! The windows of a program shown above the taskbar: opened by the pointer
 //! (`task_pointer`), kept while it is on them, and followed as they change.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use smithay_client_toolkit::seat::pointer::{PointerEvent, PointerEventKind};
 use smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity;
 use smithay_client_toolkit::shell::WaylandSurface;
@@ -15,13 +17,14 @@ use crate::wayland::{NiwoeShell, Popup, RepaintReason};
 
 const LEFT_BUTTON: u32 = 0x110;
 const MIDDLE_BUTTON: u32 = 0x112;
+/// The compositor did not get the last word on them.
+static MISSED: AtomicBool = AtomicBool::new(false);
 
 impl NiwoeShell {
     /// Show these windows over the button in the `middle`. False when there
     /// are none, or the compositor has no pictures of them (niri).
     pub(super) fn show_preview(&mut self, windows: Vec<TaskWindow>, middle: i32, bar: i32) -> bool {
-        let drawn = niwoe_niri::socket_path().is_ok_and(|path| niwoe_niri::has_previews(&path));
-        if windows.is_empty() || !drawn {
+        if windows.is_empty() || !crate::session_env::on_niwoe() {
             return false;
         }
         self.place_popup(Popup::Shared);
@@ -131,14 +134,19 @@ impl NiwoeShell {
                 })
             }));
         }
-        if wanted == self.bar.pointer.told {
+        let missed = MISSED.swap(false, Ordering::Relaxed);
+        if wanted == self.bar.pointer.told && !missed {
             return;
         }
-        let told = niwoe_niri::socket_path()
-            .and_then(|path| niwoe_niri::show_previews(&path, SHARED_POPUP, &wanted));
-        if let Err(error) = told {
-            tracing::warn!(%error, "no previews of windows");
-        }
-        self.bar.pointer.told = wanted;
+        self.bar.pointer.told.clone_from(&wanted);
+        let Ok(path) = niwoe_niri::socket_path() else {
+            return;
+        };
+        crate::wayland::orders::hand_over(path, move |path| {
+            if let Err(error) = niwoe_niri::show_previews(path, SHARED_POPUP, &wanted) {
+                tracing::warn!(%error, "no previews of windows");
+                MISSED.store(true, Ordering::Relaxed);
+            }
+        });
     }
 }

@@ -44,6 +44,42 @@ pub fn own(memory: u64) {
     }
 }
 
+/// What this program was started with, once `many_files` changed it.
+static FILES: std::sync::OnceLock<libc::rlimit> = std::sync::OnceLock::new();
+
+/// This program may keep as many files open as it is allowed to. Every
+/// program that is connected takes some.
+pub fn many_files() {
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: a valid place for the answer, then a valid value.
+    unsafe {
+        if libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) == 0 {
+            let _ = FILES.set(limit);
+            limit.rlim_cur = limit.rlim_max;
+            libc::setrlimit(libc::RLIMIT_NOFILE, &limit);
+        }
+    }
+}
+
+/// `command` starts with the usual number of files again: old programs do
+/// not get along with more.
+pub fn usual_files(command: &mut Command) {
+    let Some(limit) = FILES.get().copied() else {
+        return;
+    };
+    // SAFETY: setrlimit is async-signal-safe and touches no memory of the
+    // parent.
+    unsafe {
+        command.pre_exec(move || {
+            libc::setrlimit(libc::RLIMIT_NOFILE, &limit);
+            Ok(())
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -11,6 +11,10 @@ impl super::NiwoeShell {
         let Ok(path) = niwoe_niri::socket_path() else {
             return;
         };
+        // It lays windows on every monitor by itself.
+        if niwoe_niri::is_niwoe(&path) {
+            return;
+        }
         let mut last = None;
         let menu = self.launcher.state.open;
         let mut places = Vec::new();

@@ -208,6 +208,12 @@ impl NiwoeShell {
     /// `FocusMonitor`: that takes the pointer along. niri is asked anew: the
     /// model still lacks a switch from a moment ago, and would undo it.
     pub(super) fn focus_monitor(&self, output: &str) {
+        // There the pointer stays where it is.
+        if crate::session_env::on_niwoe() {
+            let output = output.to_owned();
+            self.niri_action(niwoe_niri::Action::FocusMonitor { output });
+            return;
+        }
         let path = niwoe_niri::socket_path();
         let all = path.and_then(|path| niwoe_niri::workspaces(&path));
         let all = all.unwrap_or_default();

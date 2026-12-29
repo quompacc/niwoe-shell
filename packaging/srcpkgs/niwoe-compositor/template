@@ -5,7 +5,7 @@
 # crates of this one. packaging/build.sh builds the package only when
 # NIWOE_COMPOSITOR names that repository, so nothing is published by accident.
 pkgname=niwoe-compositor
-version=0.28.8
+version=0.28.9
 revision=1
 build_style=cargo
 # Where build.sh puts its source; build-in-void.sh builds there.
@@ -29,6 +29,7 @@ do_install() {
 	vinstall system/start.sh 755 usr/libexec niwoe-compositor-start
 	vinstall system/niwoe-portals.conf 644 etc/xdg-desktop-portal
 	vinstall system/xdg-desktop-portal-wlr.conf 644 etc/xdg/xdg-desktop-portal-wlr NIWOE
+	vinstall source 644 usr/share/doc/niwoe-compositor
 	local _licenses
 	_licenses=$(mktemp)
 	sh /src/packaging/licenses.sh "$_licenses" niwoe-compositor

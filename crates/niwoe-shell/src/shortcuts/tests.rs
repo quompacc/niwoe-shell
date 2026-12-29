@@ -238,3 +238,26 @@ fn shipped_titles_are_shown_in_english_too() {
         assert_eq!(title("Notizen (privat)"), "Notizen (privat)");
     });
 }
+
+#[test]
+fn the_keys_of_our_compositor_are_shown_in_the_users_language() {
+    let key = |key: &str, title: &str, group: &str| niwoe_niri::Key {
+        key: key.into(),
+        title: title.into(),
+        group: group.into(),
+    };
+    let keys = [
+        key("Mod+3", "Go to workspace 3", "workspaces"),
+        key("Mod+T", "Windows side by side or free", "windows"),
+        key("Mod+X", "Something newer", "?"),
+    ];
+    let list = niwoe_i18n::with_language(niwoe_i18n::Language::German, || own::from_keys(&keys));
+    let titles: Vec<_> = list.iter().map(|s| s.title.as_str()).collect();
+    let wanted = [
+        "Fenster nebeneinander oder frei",
+        "Zu Arbeitsfläche 3",
+        "Something newer",
+    ];
+    assert_eq!(titles, wanted);
+    assert_eq!(list[1].keys, ["Super", "3"]);
+}

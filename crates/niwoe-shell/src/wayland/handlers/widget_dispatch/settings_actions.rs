@@ -84,6 +84,7 @@ impl NiwoeShell {
             }
             WidgetAction::SetLanguage(language) => self.apply_language(qh, language),
             WidgetAction::SetLayout(layout) => self.set_desktop_layout(qh, layout),
+            WidgetAction::SetFreeWindows(free) => self.set_free_windows(qh, free),
             WidgetAction::Access(action) => self.apply_access(qh, action),
             _ => unreachable!("non system action routed to system dispatcher"),
         }

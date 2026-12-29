@@ -153,6 +153,13 @@ pub fn from_german(text: &str) -> Option<&'static str> {
         .map(|(english, _)| tr(english))
 }
 
+/// The text for an English one that is only known while running.
+pub fn from_english(text: &str) -> Option<&'static str> {
+    lines()
+        .find(|(english, _)| *english == text)
+        .map(|(english, _)| tr(english))
+}
+
 /// `text` with every `{name}` replaced. Values are never read as text to
 /// fill in, so a file called "{count}" stays what it is.
 pub fn fill(text: &str, values: &[(&str, &dyn Display)]) -> String {

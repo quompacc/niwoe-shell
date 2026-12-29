@@ -3,6 +3,22 @@
 Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Nach dem Audit (29.12.2026, 0.28.9, noch nicht veröffentlicht)
+
+- **Sitzung:** Kommt der eigene Kompositor nicht hoch, läuft die Anmeldung mit niri weiter und die Shell meldet es
+  (`niwoe-session`, `NIWOE_FALLBACK`). Er nimmt die Grafikkarte, an der ein Bildschirm hängt.
+- **Zwei Welten, eine Frage:** `session_env::on_niwoe()`. Unter dem eigenen Kompositor schreibt die Shell keine
+  niri-Dateien, ordnet keine Fenster über zwei Bildschirme und gibt Befehle einem Helfer (`wayland/orders.rs`), damit die
+  Leiste nicht mit ihm hängt.
+- **Einstellungen:** „Fenster: Nebeneinander / Frei“ (`general.side_by_side`) und die Namen der Arbeitsflächen wirken; er
+  liest beides aus `config.toml`. „Spiegeln“ ist dort ausgeblendet, bis er es kann (Entscheidung des Nutzers). Die Seite
+  „Tastenkürzel“ und der Hub zeigen seine Kürzel (`NiwoeKeys` auf der Leitung, Quelle `keys.rs` im Kompositor).
+- **Sitzungsname:** unter niri jetzt `niri:NIWOE`, sonst nähme das Portal `niwoe-portals.conf`.
+- **Freigabe:** Auch Programme, die den Bildschirm selbst abgreifen (wlr-screencopy), stehen als „Geteilt“ in der Leiste
+  und lassen sich dort beenden.
+- **Pakete:** `publish.sh` bricht ohne `niwoe-compositor` gleicher Version ab, `verify` prüft ihn mit, sein Quellstand steht
+  in `/usr/share/doc/niwoe-compositor/source`.
+
 ## Eigener Kompositor im Installer (29.12.2026, 0.28.8, noch nicht veröffentlicht)
 
 Seit dem 29.12.2026 läuft der eigene Kompositor auf dem Rechner des Nutzers als Sitzung. Deshalb:

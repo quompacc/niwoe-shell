@@ -89,6 +89,10 @@ impl crate::wayland::NiwoeShell {
     /// event niri sends back brings the next one. A move that did not take
     /// is not sent twice in a row.
     pub(crate) fn order_named_workspaces(&mut self) {
+        // It takes names and order from config.toml.
+        if crate::session_env::on_niwoe() {
+            return;
+        }
         let next = misplaced(
             &self.workspace_settings.config,
             &self.workspace_popup.state.entries,

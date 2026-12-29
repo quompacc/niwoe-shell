@@ -30,6 +30,9 @@ pub struct GeneralConfig {
     /// High contrast and larger text.
     pub access: Access,
     pub layout: DesktopLayout,
+    /// Under NIWOE's own compositor: windows stand side by side at first,
+    /// instead of lying free. niri has `DesktopLayout::Compact` for that.
+    pub side_by_side: bool,
     pub displays: DisplayUse,
     pub clock: ClockStyle,
 }
@@ -45,6 +48,7 @@ impl Default for GeneralConfig {
             language: None,
             access: Access::default(),
             layout: DesktopLayout::default(),
+            side_by_side: false,
             displays: DisplayUse::default(),
             clock: ClockStyle::default(),
         }
@@ -179,6 +183,7 @@ impl NiwoeConfig {
                     text_percent: Access::known_text_size(toml.general.text_size),
                 },
                 layout: DesktopLayout::from_key(&toml.general.layout),
+                side_by_side: toml.general.side_by_side,
                 displays: DisplayUse::from_key(&toml.general.displays),
                 clock: ClockStyle {
                     twelve_hours: toml.general.twelve_hours,
@@ -314,6 +319,7 @@ struct GeneralToml {
     high_contrast: bool,
     text_size: u32,
     layout: String,
+    side_by_side: bool,
     displays: String,
     twelve_hours: bool,
     panel_date: String,
@@ -331,6 +337,7 @@ impl Default for GeneralToml {
             high_contrast: false,
             text_size: Access::default().text_percent,
             layout: DesktopLayout::default().key().to_string(),
+            side_by_side: false,
             displays: DisplayUse::default().key().to_string(),
             twelve_hours: false,
             panel_date: PanelDate::default().key().to_string(),

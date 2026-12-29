@@ -39,7 +39,7 @@ impl NiwoeShell {
                 || (shared && self.shared_popup.is_audio()),
             session: menu && self.bar.session_menu,
             recording: self.capture.recording_seconds(),
-            sharing: self.compositor.model.casts().next().is_some(),
+            sharing: self.shared().next().is_some(),
         }
     }
 

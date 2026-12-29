@@ -15,7 +15,8 @@ fn build_display_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
     if let Some(seconds) = ctx.display_trial_seconds {
         cards.push(form_card(ctx, "", [display_trial_row(seconds)]));
     }
-    if outputs > 1 {
+    // NIWOE's own compositor does not mirror yet.
+    if outputs > 1 && !crate::session_env::on_niwoe() {
         cards.push(form_card(ctx, "", [display_use_row(ctx.mirrored)]));
     }
     let mirrored = ctx.mirrored == Some(true);

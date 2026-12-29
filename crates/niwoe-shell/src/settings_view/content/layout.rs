@@ -1,7 +1,6 @@
 /// The floating bar with room between the windows, or the taskbar with the
 /// windows edge to edge.
 fn build_layout_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
-    use niwoe_config::DesktopLayout;
     let now = crate::bar_place::layout();
     let compact = now.is_compact();
     let mut rows = vec![segment_row(
@@ -16,8 +15,9 @@ fn build_layout_content(ctx: &SettingsContentContext<'_>) -> Box<dyn Widget> {
             ("layout-compact", t!("Compact"), compact),
         ],
     )];
-    if compact {
-        let free = now == DesktopLayout::CompactFree;
+    // niri knows the choice only with the taskbar.
+    if compact || crate::session_env::on_niwoe() {
+        let free = crate::bar_place::windows_lie_free();
         rows.push(segment_row(
             t!("Windows"),
             if free {

@@ -558,6 +558,7 @@ Microphone off or on	Mikrofon aus oder an
 Microphone on	Mikrofon an
 Middle mouse button	Mittlere Maustaste
 Minimize	Minimieren
+Minimize window	Fenster minimieren
 Minimize window (compact layout)	Fenster minimieren (Aufbau Kompakt)
 Mirror	Spiegeln
 Mirroring needs the package wl-mirror.	Spiegeln braucht das Paket wl-mirror.
@@ -617,7 +618,10 @@ NETWORK	NETZ
 NIWOE catches up on missed backups.	Verpasste Sicherungen holt NIWOE nach.
 NIWOE default	Vorgabe von NIWOE
 NIWOE repository	NIWOE-Paketquelle
+NIWOE started with niri	NIWOE läuft mit niri
 NIWOE test page	NIWOE Testseite
+NIWOE with niri	NIWOE mit niri
+NIWOE's own compositor did not start. Everything works, windows behave a little differently. Its log: {file}	Der eigene Kompositor von NIWOE ist nicht gestartet. Alles funktioniert, nur Fenster verhalten sich etwas anders. Sein Protokoll: {file}
 NIWOE: key of the backup	NIWOE: Schlüssel der Datensicherung
 Name	Name
 Name in the panel and for niri	Name in der Leiste und für niri
@@ -645,7 +649,6 @@ Newest first	Zuletzt hinzugefügt zuerst
 Next	Weiter
 Next track	Nächster Titel
 Next ›	Weiter ›
-NIWOE with niri	NIWOE mit niri
 No USB drive found	Keine USB-Platte gefunden
 No Wayland: {error}	Kein Wayland: {error}
 No Wi-Fi network in reach	Kein WLAN in Reichweite
@@ -786,7 +789,6 @@ Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
 P##key	Z
 PERSONAL	PERSÖNLICH
-Photo	Foto
 PLACES	ORTE
 PLAYLISTS	WIEDERGABELISTEN
 PNG not created: {error}	PNG nicht erzeugt: {error}
@@ -814,6 +816,7 @@ Paused	Angehalten
 Performance	Leistung
 Personal	Persönlich
 Phone	Telefon
+Photo	Foto
 Picture	Bild
 Pictures	Bilder
 Pictures folder	Ordner Bilder
@@ -1094,12 +1097,12 @@ System	System
 System bus: {error}	Systembus: {error}
 System status	Systemstatus
 System##language	System
-Take##picture	Aufnehmen
 TRUE	WAHR
 Take a screenshot	Bildschirmfoto aufnehmen
 Take a screenshot or recording	Bildschirmfoto oder -video aufnehmen
 Take suggestion	Vorschlag nehmen
 Take window out of the column	Fenster aus der Spalte lösen
+Take##picture	Aufnehmen
 Taken before every change to the apps, the last five are kept	Vor jeder Änderung an den Apps angelegt, die letzten fünf bleiben
 Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
@@ -1358,10 +1361,15 @@ Wi-Fi	WLAN
 Wi-Fi list unavailable	WLAN-Liste nicht verfügbar
 Wi-Fi networks	WLANs
 Window	Fenster
+Window down or free again	Fenster nach unten oder wieder frei
 Window height {size}	Fensterhöhe {size}
+Window to the left side	Fenster an die linke Seite
+Window to the right side	Fenster an die rechte Seite
 Window to the screen edges	Fenster bis an die Ränder
+Window up or maximized	Fenster nach oben oder maximiert
 Window width {size}	Fensterbreite {size}
 Windows	Fenster
+Windows side by side or free	Fenster nebeneinander oder frei
 With a narrow gap, a new one opens beside the others.	Mit schmalem Abstand, ein neues öffnet sich daneben.
 With the bar	Mit der Leiste
 With the refresh rate.	Mit der Bildwiederholrate.

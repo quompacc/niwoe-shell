@@ -39,6 +39,9 @@ pub(crate) fn shows_on(window: &niwoe_niri::Window) -> Option<&str> {
 
 /// Whether the program is there.
 pub(crate) fn possible() -> bool {
+    if crate::session_env::on_niwoe() {
+        return false;
+    }
     crate::settings_view::program_on_path(PROGRAM)
 }
 

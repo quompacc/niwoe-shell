@@ -9,6 +9,9 @@
 # there. Refused unless
 #   - the working tree is clean and HEAD is what GitHub has as main,
 #   - every package was built from exactly this commit,
+#   - NIWOE's own compositor is among them, in the same version and built
+#     from a commit that is on GitHub as well (NIWOE_WITHOUT_COMPOSITOR=1
+#     publishes without it, on purpose),
 #   - the index and every package carry a valid signature of the key in
 #     packaging/keys/ (index: checked by xbps in a container, see verify.sh),
 #   - niwoe-repo installs that key under its fingerprint,
@@ -22,6 +25,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 repo=target/xbps/repo
 project=quompacc/niwoe-shell
+compositor=quompacc/niwoe-compositor
 tag=current
 key=packaging/keys/niwoe-repo.plist
 die() { echo "publish.sh: $*" >&2; exit 1; }
@@ -51,6 +55,17 @@ for p in "$repo"/*.xbps; do
     openssl dgst -sha256 -verify "$tmp/pub.pem" -signature "$p.sig2" "$p" >/dev/null ||
         die "$name: bad signature"
 done
+# A release without it would leave the computers that use it behind.
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+made=$(ls "$repo"/niwoe-compositor-"$version"_*.xbps 2>/dev/null || true)
+if [ "${NIWOE_WITHOUT_COMPOSITOR:-}" != 1 ]; then
+    [ -n "$made" ] ||
+        die "no niwoe-compositor-$version; build with NIWOE_COMPOSITOR (packaging/build.sh)"
+    from=$(tar -xOf "$made" ./usr/share/doc/niwoe-compositor/source 2>/dev/null) ||
+        die "${made##*/} does not say what it was built from"
+    gh api "repos/$compositor/commits/${from##* }" --jq .sha >/dev/null 2>&1 ||
+        die "the compositor's commit ${from##* } is not on GitHub; push it first"
+fi
 tar -xOf "$repo"/niwoe-repo-*.xbps "./var/db/xbps/keys/$fp.plist" 2>/dev/null |
     cmp -s - "$key" || die "niwoe-repo does not install $key as $fp.plist"
 zstd -dc "$repo/x86_64-repodata" | tar -xO index-meta.plist 2>/dev/null |

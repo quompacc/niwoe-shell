@@ -1,4 +1,5 @@
-//! Minimised windows. niri 26.04 cannot minimise, so the shell keeps them
+//! Minimised windows. NIWOE's own compositor minimises by itself and only
+//! speaks of such a workspace. niri 26.04 cannot minimise, so the shell keeps them
 //! on a workspace of its own that it shows nowhere: named while windows lie
 //! on it, gone again with the last one. The windows keep their size and,
 //! when they float, their place.
@@ -141,6 +142,19 @@ impl NiwoeShell {
         if known.is_some_and(|hidden| hidden.id == home.id) {
             return;
         }
+        if crate::session_env::on_niwoe() {
+            let home = Home {
+                workspace: home.id,
+                arrived: false,
+            };
+            self.compositor.homes.insert(id, home);
+            self.niri_action(Action::MoveWindowToWorkspace {
+                window_id: Some(id),
+                reference: To::Name(HIDDEN.into()),
+                focus: false,
+            });
+            return;
+        }
         // Else the empty one niri keeps at the end of the monitor.
         let empty = || {
             workspaces.iter().copied().rfind(|workspace| {
@@ -178,6 +192,10 @@ impl NiwoeShell {
 
     /// Bring a minimised window back to where it was, with the focus.
     pub(crate) fn restore_window(&self, id: u64, focus: bool) -> bool {
+        // It knows by itself where the window was.
+        if crate::session_env::on_niwoe() {
+            return self.niri_action(Action::FocusWindow { id });
+        }
         let model = &self.compositor.model;
         let windows = model.windows();
         let home = windows
@@ -228,6 +246,9 @@ impl NiwoeShell {
             return;
         }
         settle(&mut self.compositor.homes, &self.compositor.model);
+        if crate::session_env::on_niwoe() {
+            return;
+        }
         let next = chore(&self.compositor.model, &self.compositor.homes);
         let next = next.map(|chore| (chore, self.hidden_index()));
         if next.is_some() && next == self.compositor.chore_sent {

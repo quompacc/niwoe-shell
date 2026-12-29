@@ -186,6 +186,14 @@ impl NiwoeConfig {
         });
     }
 
+    /// Write (or update) the `side_by_side` key in the [general] section.
+    pub fn save_side_by_side(on: bool) {
+        let word = if on { "true" } else { "false" };
+        Self::rewrite_config("side_by_side", |raw| {
+            set_general_key_in_toml(raw, "side_by_side", word)
+        });
+    }
+
     /// Write (or update) the `displays` key in the [general] section.
     pub fn save_display_use(display_use: crate::DisplayUse) {
         Self::rewrite_config("displays", |raw| {

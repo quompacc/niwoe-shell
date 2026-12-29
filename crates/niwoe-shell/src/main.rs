@@ -271,6 +271,20 @@ fn compositor_gone() -> bool {
     wayland_client::Connection::connect_to_env().is_err()
 }
 
+/// `niwoe-session` went on with niri since NIWOE's own compositor did not
+/// start: the user should know, or it would stay unnoticed.
+fn tell_fallback(
+    shell: &mut wayland::NiwoeShell,
+    qh: &wayland_client::QueueHandle<wayland::NiwoeShell>,
+) {
+    if std::env::var_os("NIWOE_FALLBACK").is_none() {
+        return;
+    }
+    let file = "~/.local/state/niwoe/compositor.log";
+    let text = niwoe_i18n::t!("NIWOE's own compositor did not start. Everything works, windows behave a little differently. Its log: {file}", file = file);
+    shell.shell_notice(qh, (niwoe_i18n::t!("NIWOE started with niri"), &text));
+}
+
 fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
     let mut event_loop = EventLoop::try_new()?;
     let (mut shell, qh, conn) = wayland::initialize(&mut event_loop)?;
@@ -293,6 +307,7 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
         tracing::warn!("shell restarted after a crash; autostart is not run again");
     } else {
         autostart::launch_autostart_apps();
+        tell_fallback(&mut shell, &qh);
     }
 
     control::insert_source(&mut event_loop, qh.clone());

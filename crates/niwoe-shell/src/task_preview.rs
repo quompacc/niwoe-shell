@@ -17,7 +17,6 @@ const TILE_W: i32 = T.preview_width + 2 * T.preview_padding;
 const TILE_H: i32 = T.preview_head + T.preview_height + T.preview_padding;
 /// More rows would hide the desktop.
 const MOST_ROWS: usize = 3;
-const CLOSE_ICON: i32 = 16;
 
 /// What is under the pointer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -121,9 +120,9 @@ pub(crate) fn draw(
             if hit.close {
                 painter.roundish_rect(button, veil);
             }
-            let inset = (button.w - CLOSE_ICON) / 2;
+            let inset = (button.w - T.preview_close_icon as i32) / 2;
             let (x, y) = (button.x + inset, button.y + inset);
-            painter.symbol(Symbol::Close, x, y, text, CLOSE_ICON as u32);
+            painter.symbol(Symbol::Close, x, y, text, T.preview_close_icon);
         }
         let title = Some(window.title.trim()).filter(|title| !title.is_empty());
         let title = title.unwrap_or(niwoe_i18n::t!("Window"));

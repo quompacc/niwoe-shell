@@ -48,6 +48,7 @@ impl NiwoeShell {
             | WidgetAction::SetLockOnIdle(_)
             | WidgetAction::Access(_)
             | WidgetAction::SetLayout(_)
+            | WidgetAction::SetFreeWindows(_)
             | WidgetAction::SetLanguage(_)
             | WidgetAction::SetInput(_)
             | WidgetAction::KeepOutputChange
@@ -161,6 +162,7 @@ impl NiwoeShell {
             | WidgetAction::SetLanguage(_)
             | WidgetAction::Access(_)
             | WidgetAction::SetLayout(_)
+            | WidgetAction::SetFreeWindows(_)
             | WidgetAction::SetLockOnIdle(_) => self.dispatch_system_action(qh, action),
             WidgetAction::ToggleMute(_)
             | WidgetAction::TestMicrophone

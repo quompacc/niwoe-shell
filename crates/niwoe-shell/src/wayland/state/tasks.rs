@@ -191,6 +191,24 @@ impl NiwoeShell {
         self.draw_panel(qh, RepaintReason::Pointer);
     }
 
+    /// The page "Layout": how windows lie.
+    pub(crate) fn set_free_windows(&mut self, qh: &QueueHandle<Self>, free: bool) {
+        use niwoe_config::{DesktopLayout, NiwoeConfig};
+        if !crate::session_env::on_niwoe() {
+            let layout = if free {
+                DesktopLayout::CompactFree
+            } else {
+                DesktopLayout::Compact
+            };
+            return self.set_desktop_layout(qh, layout);
+        }
+        if crate::bar_place::set_side_by_side(!free) {
+            // The compositor reads it there.
+            NiwoeConfig::save_side_by_side(!free);
+            self.draw_settings(qh, RepaintReason::Pointer);
+        }
+    }
+
     /// Lay the desktop out another way, at once and on every monitor.
     pub(crate) fn set_desktop_layout(
         &mut self,
@@ -220,7 +238,8 @@ impl NiwoeShell {
             self.restore_all_windows();
         }
         let free = crate::bar_place::free_windows();
-        if free || before == niwoe_config::DesktopLayout::CompactFree {
+        let was_free = before == niwoe_config::DesktopLayout::CompactFree;
+        if (free || was_free) && !crate::session_env::on_niwoe() {
             self.place_windows(free);
         }
         self.warm_task_icons();

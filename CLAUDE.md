@@ -10,8 +10,9 @@ größeren Schritt aktualisieren.
 ## Grundlagen
 
 - Produktname NIWOE, Repo `niwoe-shell`, alle Crates mit Präfix `niwoe-`.
-- Compositor ist niri aus den Void-Paketen. Kein eigener Compositor, kein
-  niri-Fork, kein Smithay.
+- Zwei Sitzungen: der eigene Kompositor (eigenes Repo `niwoe-compositor`, vom Nutzer am 28.12.2026 bestellt) und niri
+  aus den Void-Paketen als Rückfall. Kein niri-Fork, kein Smithay in diesem Repo. Was die beiden trennt, fragt
+  `session_env::on_niwoe()`.
 - Nur Linux (Void, glibc, x86_64, runit, elogind). Kein BSD-Code.
 - Keine Räume und keine Loge. Es gibt nur normale niri-Arbeitsbereiche.
 - Ein Repo, eine Version, getrennte Prozesse. Ein Absturz der Shell darf keine

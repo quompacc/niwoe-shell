@@ -3,7 +3,8 @@
 #
 #   niwoe-session          with niri
 #   niwoe-session niwoe    with NIWOE's own compositor (package
-#                          niwoe-compositor); the login asks which
+#                          niwoe-compositor); the login asks which. If it
+#                          does not start, niri does
 #
 # Installed as /usr/bin/niwoe-session. Gives the user NIWOE's templates on
 # the first start: /etc/niwoe/niri/config.kdl becomes
@@ -67,11 +68,9 @@ mkdir -p "$state_dir"
 # The logs name programs, files and windows: for this user only.
 chmod 700 "$state_dir"
 
-start='niri --session'
-log=niri.log
+own=
 if [ "$1" = niwoe ] && [ -x /usr/bin/niwoe-compositor ]; then
-    start='niwoe-compositor --session /usr/libexec/niwoe-compositor-start'
-    log=compositor.log
+    own=1
     # niri sets the first two itself.
     export XDG_CURRENT_DESKTOP=NIWOE XDG_SESSION_TYPE=wayland
     # A program that shares the screen is not asked twice while it runs.
@@ -82,8 +81,25 @@ fi
 # after two minutes unless the session claims it. Then the password would be
 # asked for again, and a network share not come back by itself. In the
 # background: a keyring that hangs must not hold up the desktop.
+#
+# If the own compositor does not come up (exit code 3), or ends with an error
+# within seconds, niri takes over and the shell says so (NIWOE_FALLBACK).
+# Later it is not a failed start: then the login comes back, as with niri.
 exec dbus-run-session sh -c '
 if command -v gnome-keyring-daemon >/dev/null; then
     (gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 &)
 fi
-exec '"$start" >"$state_dir/$log" 2>&1
+if [ -n "$1" ]; then
+    begin=$(date +%s)
+    niwoe-compositor --session /usr/libexec/niwoe-compositor-start >"$2/compositor.log" 2>&1
+    code=$?
+    lasted=$(($(date +%s) - begin))
+    if [ "$code" = 0 ] || { [ "$code" != 3 ] && [ "$lasted" -ge 10 ]; }; then
+        exit "$code"
+    fi
+    echo "niwoe-session: ended with $code after $lasted s, going on with niri" >>"$2/compositor.log"
+    unset XDG_CURRENT_DESKTOP XDPW_PERSIST_MODE
+    export NIWOE_FALLBACK=1
+fi
+exec niri --session >"$2/niri.log" 2>&1
+' niwoe-session "$own" "$state_dir"

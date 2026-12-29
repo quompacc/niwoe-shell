@@ -34,6 +34,8 @@ pub struct Taskbar {
     pub preview_height: i32,
     /// The title over it, with the button that closes the window.
     pub preview_head: i32,
+    /// The cross on its button.
+    pub preview_close_icon: u32,
     pub preview_close: i32,
     pub preview_padding: i32,
     /// The pointer moves this far before a press becomes a drag.
@@ -69,6 +71,7 @@ impl Taskbar {
         preview_width: 192,
         preview_height: 120,
         preview_head: 36,
+        preview_close_icon: 16,
         preview_close: 24,
         preview_padding: 8,
         drag_threshold: 8,

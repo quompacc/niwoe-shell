@@ -148,4 +148,7 @@ fn mirrored_displays_have_no_places_but_can_be_chosen_and_extended() {
     assert!(extended.contains(&"display-side-left"));
     assert!(!mirrored.contains(&"display-side-left"));
     assert!(mirrored.contains(&LIST_DISPLAY));
+    // NIWOE's own compositor cannot mirror yet: nothing speaks of it.
+    let own = crate::session_env::with_niwoe(|| ids(None));
+    assert!(own.contains(&"display-side-left") && !own.contains(&"display-mirror"));
 }

@@ -6,6 +6,8 @@
 use niwoe_i18n::{mark, t, tr};
 use niwoe_niri::binds::{Bind, ReadError, Title};
 
+mod own;
+
 /// One binding as shown.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Shortcut {
@@ -58,8 +60,11 @@ impl ShortcutList {
     }
 }
 
-/// Read niri's configuration. Blocking file I/O: runs on a worker.
+/// Ask NIWOE's own compositor, or read niri's configuration. Blocking file I/O: runs on a worker.
 pub(crate) fn load() -> ShortcutList {
+    if crate::session_env::on_niwoe() {
+        return own::load();
+    }
     match niwoe_niri::binds::read() {
         Ok(binds) => ShortcutList::Ready(from_binds(&binds)),
         Err(error) => {

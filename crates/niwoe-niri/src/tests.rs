@@ -395,8 +395,17 @@ fn a_closed_stream_reconnects_until_the_socket_is_gone() {
 }
 
 #[test]
-fn only_our_compositor_has_previews() {
-    let has = |path: &str| has_previews(Path::new(path));
+fn our_own_compositor_is_known_by_its_socket() {
+    let has = |path: &str| is_niwoe(Path::new(path));
     assert!(has("/run/user/1000/niwoe-compositor.wayland-1.sock"));
     assert!(!has("/run/user/1000/niri.wayland-1.42.sock"));
+}
+
+#[test]
+fn the_keys_of_our_compositor_are_read() {
+    let reply = r#"{"Ok":[{"group":"windows","key":"Mod+Q","title":"Close window"}]}"#;
+    let keys = keys_of(reply).unwrap();
+    assert_eq!(keys[0].key, "Mod+Q");
+    assert!(keys_of(r#"{"Ok":[{"key":"Mod+Q"}]}"#).is_err());
+    assert!(keys_of(r#"{"Err":"not known here"}"#).is_err());
 }

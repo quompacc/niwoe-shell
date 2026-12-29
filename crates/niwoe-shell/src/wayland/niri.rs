@@ -149,6 +149,18 @@ impl NiwoeShell {
     /// do not mirror the result locally.
     pub(super) fn niri_action(&self, action: niwoe_niri::Action) -> bool {
         let result = niwoe_niri::socket_path().and_then(|path| {
+            if niwoe_niri::is_niwoe(&path) {
+                let handed = super::orders::hand_over(path, move |path| {
+                    if let Err(error) = niwoe_niri::run_action(path, action) {
+                        tracing::warn!(%error, "the compositor refused");
+                    }
+                });
+                return if handed {
+                    Ok(())
+                } else {
+                    Err(std::io::ErrorKind::BrokenPipe.into())
+                };
+            }
             if let Err(error) = super::quiet::ahead_of(&path, &action) {
                 tracing::warn!(%error, "the pointer goes to the middle of the monitor");
             }
@@ -160,9 +172,15 @@ impl NiwoeShell {
         result.is_ok()
     }
 
+    /// What others get to see. NIWOE's own recording has its own mark.
+    pub(super) fn shared(&self) -> impl Iterator<Item = &niwoe_niri::Cast> {
+        let direct = crate::session_env::on_niwoe() && self.capture.recording_seconds().is_none();
+        self.compositor.model.casts(direct)
+    }
+
     /// Nobody sees the screen or a window any more.
     pub(super) fn stop_sharing(&self) {
-        for session_id in self.compositor.model.casts().map(|cast| cast.session_id) {
+        for session_id in self.shared().map(|cast| cast.session_id) {
             self.niri_action(niwoe_niri::Action::StopCast { session_id });
         }
     }

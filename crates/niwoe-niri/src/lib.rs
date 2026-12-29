@@ -119,12 +119,12 @@ impl Model {
         list
     }
 
-    /// What is shown to others by way of the desktop portal. Tools that
-    /// copy the screen themselves (a recording) are not among them; niri
-    /// could not stop those.
-    pub fn casts(&self) -> impl Iterator<Item = &Cast> {
+    /// What is shown to others by way of the desktop portal, with `direct`
+    /// also to programs that copy the screen themselves. niri could not
+    /// stop those, NIWOE's own compositor can.
+    pub fn casts(&self, direct: bool) -> impl Iterator<Item = &Cast> {
         let all = self.state.casts.casts.values();
-        all.filter(|cast| cast.kind == CastKind::PipeWire)
+        all.filter(move |cast| direct || cast.kind == CastKind::PipeWire)
     }
 
     pub fn focused_workspace(&self) -> Option<&Workspace> {
@@ -181,10 +181,43 @@ pub struct Preview {
     pub part: [f64; 4],
 }
 
-/// Whether the compositor behind this socket shows previews. niri does not.
-pub fn has_previews(path: &Path) -> bool {
+/// Whether NIWOE's own compositor is behind this socket. It speaks niri's
+/// language, but keeps windows in its own way.
+pub fn is_niwoe(path: &Path) -> bool {
     let name = path.file_name().and_then(|name| name.to_str());
     name.is_some_and(|name| name.starts_with("niwoe-compositor."))
+}
+
+/// A key of NIWOE's own compositor and what it does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Key {
+    /// The way niri writes it: `Mod+Shift+F`.
+    pub key: String,
+    /// In English.
+    pub title: String,
+    pub group: String,
+}
+
+/// All keys of NIWOE's own compositor.
+pub fn keys(path: &Path) -> io::Result<Vec<Key>> {
+    let mut stream = connect(path)?;
+    let line = r#""NiwoeKeys""#.to_owned();
+    keys_of(&ask(&mut stream, line)?)
+}
+
+fn keys_of(reply: &str) -> io::Result<Vec<Key>> {
+    type Told = std::collections::HashMap<String, String>;
+    let reply: Result<Vec<Told>, String> = serde_json::from_str(reply)?;
+    let mut keys = reply.map_err(io::Error::other)?;
+    let mut told = keys.iter_mut().map(|key| {
+        Some(Key {
+            key: key.remove("key")?,
+            title: key.remove("title")?,
+            group: key.remove("group")?,
+        })
+    });
+    let all: Option<Vec<Key>> = told.by_ref().collect();
+    all.ok_or_else(|| io::ErrorKind::InvalidData.into())
 }
 
 /// Show these windows on the layer surface with the namespace `surface`,
@@ -277,7 +310,11 @@ fn send_on(stream: &mut BufReader<UnixStream>, request: &Request) -> io::Result<
     send_line(stream, serde_json::to_string(request)?)
 }
 
-fn send_line(stream: &mut BufReader<UnixStream>, mut line: String) -> io::Result<Reply> {
+fn send_line(stream: &mut BufReader<UnixStream>, line: String) -> io::Result<Reply> {
+    Ok(serde_json::from_str(&ask(stream, line)?)?)
+}
+
+fn ask(stream: &mut BufReader<UnixStream>, mut line: String) -> io::Result<String> {
     line.push('\n');
     stream
         .get_mut()
@@ -285,7 +322,7 @@ fn send_line(stream: &mut BufReader<UnixStream>, mut line: String) -> io::Result
         .map_err(timed_out)?;
     line.clear();
     read_bounded_line(stream, MAX_REPLY_BYTES, &mut line).map_err(timed_out)?;
-    Ok(serde_json::from_str(&line)?)
+    Ok(line)
 }
 
 /// Read one `\n`-terminated line of at most `limit` bytes.

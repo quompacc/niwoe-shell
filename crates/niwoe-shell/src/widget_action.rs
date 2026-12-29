@@ -51,6 +51,8 @@ pub(crate) enum WidgetAction {
     SetLockOnIdle(bool),
     Access(crate::access_settings::AccessAction),
     SetLayout(DesktopLayout),
+    /// Windows on top of each other, or side by side.
+    SetFreeWindows(bool),
     /// `None` follows the system.
     SetLanguage(Option<niwoe_i18n::Language>),
     SetInput(crate::input_settings::InputChange),
@@ -290,8 +292,9 @@ fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
             niwoe_i18n::Language::English,
         ))),
         "layout-floating" => Some(WidgetAction::SetLayout(DesktopLayout::Floating)),
-        "layout-free" => Some(WidgetAction::SetLayout(DesktopLayout::CompactFree)),
-        "layout-compact" | "layout-tiled" => Some(WidgetAction::SetLayout(DesktopLayout::Compact)),
+        "layout-free" => Some(WidgetAction::SetFreeWindows(true)),
+        "layout-tiled" => Some(WidgetAction::SetFreeWindows(false)),
+        "layout-compact" => Some(WidgetAction::SetLayout(DesktopLayout::Compact)),
         id if id.starts_with("access-") => {
             crate::access_settings::action_for_id(id).map(WidgetAction::Access)
         }

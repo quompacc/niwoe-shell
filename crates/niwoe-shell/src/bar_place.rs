@@ -3,7 +3,7 @@
 //! lies flat at the bottom (`DesktopLayout`); everything that depends on
 //! that asks here.
 
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use niwoe_config::DesktopLayout;
 use niwoe_tokens::{Launcher, Panel, Taskbar};
@@ -33,9 +33,27 @@ pub(crate) fn compact() -> bool {
     layout().is_compact()
 }
 
-/// Windows lie free instead of side by side.
+/// Windows lie free instead of side by side, and the shell sees to it.
+/// NIWOE's own compositor does that itself.
 pub(crate) fn free_windows() -> bool {
-    layout() == DesktopLayout::CompactFree
+    layout() == DesktopLayout::CompactFree && !crate::session_env::on_niwoe()
+}
+
+/// Under NIWOE's own compositor: windows stand side by side at first.
+static SIDE_BY_SIDE: AtomicBool = AtomicBool::new(false);
+
+/// What the page "Layout" shows for the windows, in either session.
+pub(crate) fn windows_lie_free() -> bool {
+    if crate::session_env::on_niwoe() {
+        !SIDE_BY_SIDE.load(Ordering::Relaxed)
+    } else {
+        free_windows()
+    }
+}
+
+/// True when it is another choice.
+pub(crate) fn set_side_by_side(on: bool) -> bool {
+    SIDE_BY_SIDE.swap(on, Ordering::Relaxed) != on
 }
 
 /// Use `layout` from now on; true when it is another one.
@@ -184,6 +202,14 @@ pub(crate) fn hub_rect(width: u32, height: u32) -> (i32, i32, u32, u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn our_compositor_lays_the_windows_itself() {
+        with_layout(DesktopLayout::CompactFree, || {
+            assert!(free_windows());
+            crate::session_env::with_niwoe(|| assert!(!free_windows() && windows_lie_free()));
+        });
+    }
 
     #[test]
     fn the_floating_bar_keeps_its_place() {

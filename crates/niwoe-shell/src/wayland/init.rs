@@ -44,6 +44,7 @@ pub(crate) fn initialize(
     let niwoe_config = NiwoeConfig::load();
     niwoe_config.apply();
     crate::bar_place::set(niwoe_config.general.layout);
+    crate::bar_place::set_side_by_side(niwoe_config.general.side_by_side);
     let mut theme_manager = ThemeManager::new().for_access(niwoe_config.general.access);
     // The saved mode; an old or unknown name falls back to dark.
     let mode = crate::settings_view::THEME_MODES

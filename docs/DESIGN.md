@@ -627,7 +627,8 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
   Ziehen oder mit Links/Rechts. „Sprache“ ist eine eigene Seite, das
   Hintergrundbild gehört zu „Aussehen“.
 - Seite „Tastenkürzel“ (abgenommen am 20.12.2026), unter „Eingabe“: zeigt
-  die Kürzel nur an, nichts wird bearbeitet. Quelle ist die geltende
+  die Kürzel nur an, nichts wird bearbeitet. Quelle ist im eigenen
+  Kompositor dessen `keys.rs` (`NiwoeKeys`), unter niri die geltende
   niri-Konfiguration mit ihren Einbindungen, gelesen beim Öffnen und nach
   jedem Neuladen durch niri. Titel aus `hotkey-overlay-title`, Tasten als
   kleine Kappen in deutscher Beschriftung, in Gruppen. niris eigene

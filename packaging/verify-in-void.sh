@@ -22,7 +22,7 @@ serve() {
     sleep 0.5
     echo "repository=http://127.0.0.1:$2" >/etc/xbps.d/90-niwoe.conf
     rm -f /var/cache/xbps/niwoe-*
-    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-repo >/dev/null 2>&1
+    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-catalog niwoe-cursors niwoe-compositor niwoe-repo >/dev/null 2>&1
 }
 
 echo "== Setup (Void packages only, as on a fresh system)"
@@ -63,6 +63,25 @@ usbmuxd_now=$(xbps-query -p pkgver usbmuxd)
 usbmuxd_ours=$(xbps-query -i --repository=http://127.0.0.1:8080 -p pkgver usbmuxd)
 check "usbmuxd is the one of this release (${usbmuxd_ours:-none})" [ "${usbmuxd_ours:-$usbmuxd_now}" = "$usbmuxd_now" ]
 check "usbmuxd keeps its udev rule and account" sh -c 'grep -q "/usr/bin/usbmuxd --user usbmux --udev" /usr/lib/udev/rules.d/39-usbmuxd.rules && getent passwd usbmux'
+# In the repository only when built with it (packaging/build.sh).
+ours=0
+if ls /srv/niwoe/niwoe-compositor-*.xbps >/dev/null 2>&1; then
+    ours=1
+    xbps-install -y niwoe-compositor >/tmp/compositor.out 2>&1
+    check "niwoe-compositor installed, same version as the shell" sh -c '
+        [ "$(xbps-query -p pkgver niwoe-compositor | sed "s/.*-//")" = "$(xbps-query -p pkgver niwoe-shell | sed "s/.*-//")" ]'
+    check "it says which commit it was built from" grep -Eq "^niwoe-compositor [0-9a-f]{12}$" /usr/share/doc/niwoe-compositor/source
+    check "/usr/bin/niwoe-compositor 755 root" mode_owner /usr/bin/niwoe-compositor "755 root:root"
+    check "its start script parses, 755" sh -c 'sh -n /usr/libexec/niwoe-compositor-start && test -x /usr/libexec/niwoe-compositor-start'
+    check "portals for both sessions" test -f /etc/xdg-desktop-portal/niwoe-portals.conf -a -f /etc/xdg-desktop-portal/niri-portals.conf
+    check "X11 programs have their helper" sh -c 'command -v xwayland-satellite'
+    # No seat and no graphics card here: exactly the case niwoe-session has
+    # to notice to go on with niri.
+    check "without a graphics card it ends with 3" sh -c '
+        XDG_RUNTIME_DIR=/tmp timeout 20 niwoe-compositor --session >/dev/null 2>&1; [ $? = 3 ]'
+else
+    echo "     no niwoe-compositor in this repository"
+fi
 check "RSA signatures verified" grep -q "verifying RSA signature" /tmp/install.out
 grep -E "^(niwoe|WARNING|ERROR)" /tmp/install.out | grep -v "installed successfully" | sed 's/^/     /'
 check "xbps-pkgdb -a" xbps-pkgdb -a
@@ -224,6 +243,7 @@ check "changed /etc/niwoe/niri/config.kdl kept" grep -q "local change" /etc/niwo
 sed -i '/local change/d' /etc/niwoe/niri/config.kdl
 
 echo "== Removal"
+[ "$ours" = 0 ] || xbps-remove -y niwoe-compositor >/dev/null 2>&1
 xbps-remove -Ry niwoe-desktop >/tmp/remove.out 2>&1
 check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot && ! xbps-query niwoe-pkgd && ! xbps-query niwoe-catalog && ! xbps-query niwoe-cursors && ! xbps-query niwoe-repo'
 find / -xdev \( -path /proc -o -path /sys -o -path /srv -o -path /var/cache/xbps -o -path /etc/xbps.d \

@@ -16,6 +16,10 @@ static WORKER: OnceLock<Mutex<Sender<(&'static str, String)>>> = OnceLock::new()
 
 /// Queue `content` for `generated/<name>.kdl`.
 pub(crate) fn write(name: &'static str, content: String) {
+    // Written when niri starts the next time, see `sync_from_config`.
+    if crate::session_env::on_niwoe() {
+        return;
+    }
     let sender = WORKER.get_or_init(|| {
         let (tx, rx) = mpsc::channel::<(&'static str, String)>();
         let spawned = std::thread::Builder::new()

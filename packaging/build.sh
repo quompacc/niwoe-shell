@@ -82,6 +82,8 @@ if [ -n "${NIWOE_COMPOSITOR:-}" ]; then
     rm -rf "$out/compositor"
     mkdir -p "$out/compositor" "$out/cache/target-compositor"
     git -C "$NIWOE_COMPOSITOR" archive --format=tar HEAD | tar -x -C "$out/compositor"
+    # The package says which commit it is; its version names this repository's.
+    echo "niwoe-compositor $(git -C "$NIWOE_COMPOSITOR" rev-parse --short=12 HEAD)" >"$out/compositor/source"
     find "$out/compositor" -type f -exec touch {} +
     ln -s /cache/target-compositor "$out/compositor/target"
     compositor="-v $out/compositor:/niwoe-compositor:ro
