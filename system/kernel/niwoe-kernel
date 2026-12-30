@@ -10,6 +10,9 @@
 # (vmlinuz-linux) and leave it to the initramfs tool to put the file there.
 # With the version in the name GRUB, niwoe-rollback and the snapshots can
 # tell the kernels apart, and a new one never overwrites the one that runs.
+# The hooks of the package dracut, which write vmlinuz-linux, are switched off
+# by empty ones of the same name in /etc/pacman.d/hooks. The entries of the
+# snapshots follow in 95-niwoe-snapshots.hook.
 #
 # A kernel whose package is gone leaves /boot. When /boot is part of the
 # system (Btrfs), the snapshots hold their own copy. With a /boot of its own
@@ -72,5 +75,3 @@ for kernel in "$boot"/vmlinuz-*; do
 done
 [ ! -s "$boot/grub/grub.cfg" ] || grub-mkconfig -o "$boot/grub/grub.cfg" >/dev/null 2>&1 ||
     echo "error: das Startmenü ließ sich nicht schreiben" >&2
-# The entries of the snapshots name kernels too.
-[ ! -s "$boot/grub/grub.cfg" ] || niwoe-rollback --startmenue >/dev/null 2>&1 || :

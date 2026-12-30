@@ -77,7 +77,8 @@ package_niwoe-greeter() {
 package_niwoe-boot() {
 	pkgdesc="NIWOE boot splash, silent GRUB start and locked boot menu"
 	# The menu stays hidden only after a start that reached the login.
-	depends=("niwoe-greeter=$_v" bash coreutils gawk dracut grub plymouth systemd)
+	depends=("niwoe-greeter=$_v" bash coreutils diffutils gawk dracut grub
+		pacman plymouth systemd util-linux)
 	backup=(etc/grub.d/01_niwoe_lock etc/grub.d/05_niwoe etc/grub.d/09_niwoe_linux)
 	install=niwoe-boot.install
 	cd "$NIWOE_SRC"
@@ -87,6 +88,12 @@ package_niwoe-boot() {
 	_put 755 etc/grub.d system/grub/{01_niwoe_lock,05_niwoe,09_niwoe_linux}
 	_put 755 usr/lib/dracut/modules.d/90niwoe-boot system/dracut/90niwoe-boot/{module-setup,niwoe-emergency}.sh
 	_put 755 usr/libexec system/systemd/niwoe-boot-success
+	# Kernels under their version, in place of dracut's own hooks.
+	_put 755 usr/bin system/kernel/niwoe-kernel
+	_put 644 usr/share/libalpm/hooks system/kernel/{90-niwoe-kernel,91-niwoe-initramfs}.hook
+	install -d "$pkgdir/etc/pacman.d/hooks"
+	ln -s /dev/null "$pkgdir/etc/pacman.d/hooks/60-dracut-remove.hook"
+	ln -s /dev/null "$pkgdir/etc/pacman.d/hooks/90-dracut-install.hook"
 	_put 644 usr/lib/systemd/system system/systemd/niwoe-boot-success.service
 	# Settings in files of other packages: the installer or the
 	# administrator sets them.

@@ -10,7 +10,7 @@
 # --unrestricted written out.
 #
 # Exported, or the lock would end inside a submenu. To take the lock off:
-# empty this file and run update-grub.
+# empty this file and run grub-mkconfig -o /boot/grub/grub.cfg.
 set -e
 
 cat <<'GRUB'

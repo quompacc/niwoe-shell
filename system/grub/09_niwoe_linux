@@ -5,7 +5,7 @@
 # (GRUB_DEFAULT=0). It takes the first entry that 10_linux generates (the
 # newest kernel) and drops its `echo` lines ("Loading Linux ...", "Loading
 # initial ramdisk ..."), which upstream GRUB always prints; Fedora patches
-# 10_linux for that, Void does not. The entries of 10_linux stay in the
+# 10_linux for that, Arch does not. The entries of 10_linux stay in the
 # menu as they are. If 10_linux ever prints something else, this prints
 # nothing and the entry of 10_linux boots, with its texts.
 set -e
