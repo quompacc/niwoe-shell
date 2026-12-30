@@ -1,0 +1,12 @@
+# User unit: NIWOE's portal backend. The session bus starts it on the first
+# call; it ends itself when idle, and with the desktop.
+[Unit]
+Description=NIWOE portal backend
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.niwoe
+ExecStart=/usr/libexec/xdg-desktop-portal-niwoe
+Slice=session.slice

@@ -1,0 +1,13 @@
+# Data of the store: descriptions, web pages and icons of the programs, made
+# before the build (packaging/catalog) and given to build.sh with
+# NIWOE_CATALOG_DIR. QUELLEN.md names the licence of every text and icon.
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-catalog
+pkgdesc="NIWOE store catalogue: descriptions and icons of programs"
+arch=(any)
+
+package() {
+	cd "$NIWOE_SRC/catalog"
+	_put 644 usr/share/niwoe/catalog details.tsv QUELLEN.md
+	_put 644 usr/share/niwoe/catalog/icons icons/*
+}

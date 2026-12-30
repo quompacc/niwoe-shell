@@ -1,0 +1,33 @@
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-pkgd
+pkgdesc="NIWOE package service: updates and programs through pacman and polkit"
+# The one service of NIWOE that runs as root (started by D-Bus, polkit decides;
+# docs/update-dienst.md), so a package of its own. pacman-contrib: checkupdates,
+# pacdiff, paccache. kernel-modules-hook keeps the running kernel's modules
+# until the restart. btrfs-progs and cpio: niwoe-rollback.
+depends=(glibc libgcc bash coreutils btrfs-progs cpio dbus gawk grep
+	kernel-modules-hook pacman pacman-contrib polkit procps-ng sed systemd
+	util-linux)
+optdepends=('grub: snapshots in the boot menu')
+backup=(etc/grub.d/42_niwoe_snapshots)
+
+build() {
+	cd "$NIWOE_SRC"
+	_cargo niwoe-pkgd
+}
+
+package() {
+	cd "$NIWOE_SRC"
+	_put_licenses
+	_put 755 usr/bin system/pkgd/niwoe-rollback
+	_put 755 etc/grub.d system/grub/42_niwoe_snapshots
+	# Not in PATH: the system bus starts it, through its unit if there is one.
+	_put 755 usr/libexec "$_bin/niwoe-pkgd"
+	[ ! -f system/systemd/niwoe-pkgd.service ] ||
+		_put 644 usr/lib/systemd/system system/systemd/niwoe-pkgd.service
+	_put 644 usr/share/dbus-1/system-services system/pkgd/org.niwoe.Packages1.service
+	_put 644 usr/share/dbus-1/system.d system/pkgd/org.niwoe.Packages1.conf
+	_put 644 usr/share/polkit-1/actions system/pkgd/org.niwoe.packages.policy
+	# Kernels came or went: the entries of the snapshots name them too.
+	_put 644 usr/share/libalpm/hooks system/pkgd/95-niwoe-snapshots.hook
+}

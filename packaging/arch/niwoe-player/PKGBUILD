@@ -1,0 +1,18 @@
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-player
+pkgdesc="NIWOE media player: mpv with the controls of the desktop"
+depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
+	desktop-file-utils mpv mpv-mpris)
+
+build() {
+	cd "$NIWOE_SRC"
+	_cargo niwoe-player
+}
+
+package() {
+	cd "$NIWOE_SRC"
+	_put_licenses
+	_put 755 usr/bin "$_bin/niwoe-player"
+	_put 644 usr/share/applications system/player/org.niwoe.Player.desktop
+	_put 644 usr/share/niwoe/player system/player/niwoe.lua
+}

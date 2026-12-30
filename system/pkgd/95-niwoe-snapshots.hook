@@ -1,0 +1,11 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Renewing the snapshots in the boot menu...
+When = PostTransaction
+Exec = /bin/sh -c '/usr/bin/niwoe-rollback --startmenue >/dev/null 2>&1 || :'

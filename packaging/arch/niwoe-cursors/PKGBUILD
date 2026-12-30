@@ -1,0 +1,18 @@
+# The mouse pointer of NIWOE: KDE's Breeze, dark and light, unchanged from
+# KDE's release (packaging/cursors/fetch.sh, run by build.sh), under folder
+# names of their own beside Arch's breeze-cursors.
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-cursors
+pkgdesc="NIWOE mouse pointer: KDE Breeze, dark and light"
+arch=(any)
+url=https://invent.kde.org/plasma/breeze
+license=(GPL-2.0-or-later)
+
+package() {
+	cd "$NIWOE_SRC/cursors"
+	install -d "$pkgdir/usr/share/icons"
+	cp -r --no-preserve=ownership Breeze/Breeze "$pkgdir/usr/share/icons/NIWOE_Breeze"
+	cp -r --no-preserve=ownership Breeze_Light/Breeze_Light "$pkgdir/usr/share/icons/NIWOE_Breeze_Light"
+	_put 644 usr/share/licenses/$pkgname Breeze/COPYING Breeze/COPYING-ICONS
+	_put 644 usr/share/doc/$pkgname Breeze/AUTHORS SOURCE
+}

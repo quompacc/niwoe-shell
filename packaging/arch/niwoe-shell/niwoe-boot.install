@@ -1,0 +1,9 @@
+post_install() {
+	cat <<'TEXT'
+NIWOE boot: files of other packages are not changed. The installer sets
+them; by hand (examples in /usr/share/niwoe/boot):
+  plymouthd.conf to /etc/plymouth/, then dracut-rebuild or a new kernel
+  the lines of grub-default.cfg into /etc/default/grub, then
+  grub-mkconfig -o /boot/grub/grub.cfg
+TEXT
+}

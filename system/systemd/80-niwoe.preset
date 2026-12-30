@@ -1,0 +1,26 @@
+# Which services run on NIWOE. Counts at the first start of an installed
+# system, or with `systemctl preset-all`; packages switch nothing on
+# themselves. Read before systemd's own list, the first match counts.
+enable niwoe-greetd.service
+enable niwoe-boot-success.service
+# The login takes VT 1; the others still get a text login when chosen.
+disable getty@.service
+
+enable NetworkManager.service
+enable systemd-resolved.service
+disable systemd-networkd.service
+disable systemd-networkd-wait-online.service
+disable systemd-networkd.socket
+enable systemd-timesyncd.service
+enable bluetooth.service
+
+# Printing starts with the first job; avahi finds printers and shares.
+enable cups.socket
+enable avahi-daemon.service
+enable udisks2.service
+enable power-profiles-daemon.service
+
+# Old packages out of the cache, once a week; modules of kernels that went.
+enable paccache.timer
+enable linux-modules-cleanup.service
+enable fstrim.timer

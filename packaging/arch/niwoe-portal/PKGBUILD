@@ -1,0 +1,25 @@
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-portal
+pkgdesc="NIWOE portal backend: file dialogs and open-with"
+# The GTK backend is the fallback named in the session's portals.conf.
+# niwoe-preview draws the small previews.
+depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
+	dbus systemd xdg-desktop-portal xdg-desktop-portal-gtk niwoe-preview
+	papirus-icon-theme shared-mime-info)
+
+build() {
+	cd "$NIWOE_SRC"
+	_cargo niwoe-portal
+}
+
+package() {
+	cd "$NIWOE_SRC"
+	_put_licenses
+	# Not in PATH: the session bus starts it through the user unit.
+	_put 755 usr/libexec "$_bin/xdg-desktop-portal-niwoe"
+	_put 644 usr/lib/systemd/user system/systemd/xdg-desktop-portal-niwoe.service
+	local bus=org.freedesktop.impl.portal.desktop.niwoe.service
+	_put 644 usr/share/dbus-1/services system/portal/$bus
+	echo SystemdService=xdg-desktop-portal-niwoe.service >>"$pkgdir/usr/share/dbus-1/services/$bus"
+	_put 644 usr/share/xdg-desktop-portal/portals system/portal/niwoe.portal
+}

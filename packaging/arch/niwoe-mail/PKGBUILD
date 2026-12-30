@@ -1,0 +1,23 @@
+source "$NIWOE_PACKAGING/common.sh"
+pkgname=niwoe-mail
+pkgdesc="NIWOE mail program for any provider"
+# Not in niwoe-desktop before it shows mail. libsecret and gnome-keyring keep
+# the password, sqlcipher the mail. WebKit draws mails with a design in a
+# sandbox of bubblewrap and is loaded there by name; it draws with mesa also
+# without a card.
+depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig
+	bubblewrap ca-certificates curl desktop-file-utils inter-font gnome-keyring
+	libsecret webkit2gtk-4.1 mesa sqlcipher xdg-utils)
+
+build() {
+	cd "$NIWOE_SRC"
+	_cargo niwoe-mail
+}
+
+package() {
+	cd "$NIWOE_SRC"
+	_put_licenses
+	_put 644 usr/share/licenses/$pkgname system/mail/PROVIDERS.txt
+	_put 755 usr/bin "$_bin"/{niwoe-mail,niwoe-mail-page}
+	_put 644 usr/share/applications system/mail/org.niwoe.Mail.desktop
+}

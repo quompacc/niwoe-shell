@@ -1,0 +1,95 @@
+# One source, three packages (docs/arch-pakete.md):
+#   niwoe-shell    the session: shell, lock, polkit agent, screenshot tool,
+#                  niwoe-ctl, session start, themes, templates
+#   niwoe-greeter  the login under greetd (runs as greeter, own unit)
+#   niwoe-boot     Plymouth theme, GRUB scripts, dracut module
+pkgbase=niwoe-shell
+pkgname=(niwoe-shell niwoe-greeter niwoe-boot)
+source "$NIWOE_PACKAGING/common.sh"
+
+build() {
+	cd "$NIWOE_SRC"
+	_cargo niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit niwoe-screenshot \
+		niwoe-greeter niwoe-account niwoe-clock
+}
+
+package_niwoe-shell() {
+	pkgdesc="NIWOE desktop shell: bar, hub, settings and lock screen"
+	# niri: the compositor of the login and the session's way back.
+	# shadow: usermod for the full name. tzdata: the time zones.
+	depends=(glibc libgcc wayland libxkbcommon freetype2 fontconfig pam
+		bash coreutils grep util-linux niri dbus polkit systemd pipewire
+		pipewire-pulse wireplumber shadow tzdata xdg-user-dirs)
+	backup=(etc/niwoe/niri/config.kdl
+		etc/niwoe/kitty/kitty.conf
+		etc/xdg-desktop-portal/niri-portals.conf
+		etc/xdg/niwoe-mimeapps.list
+		etc/pam.d/niwoe-lock)
+	cd "$NIWOE_SRC"
+	_put_licenses
+	_put 755 usr/bin "$_bin"/{niwoe-shell,niwoe-ctl,niwoe-lock,niwoe-polkit-agent,niwoe-screenshot} \
+		system/session/niwoe-session
+	# Root through pkexec, so not in PATH; polkit asks for the password.
+	_put 755 usr/libexec "$_bin"/{niwoe-set-full-name,niwoe-set-clock}
+	_put 644 usr/share/polkit-1/actions system/account/org.niwoe.account.policy \
+		system/clock/org.niwoe.clock.policy
+	_put 644 usr/share/applications system/shell/org.niwoe.{Settings,Store}.desktop
+	# The desktop as a target of the user's services.
+	_put 644 usr/lib/systemd/user system/systemd/niwoe-session.target
+	# Templates the session copies to a new user, portals, programs, PAM.
+	_put 644 etc/niwoe/niri system/niri/config.kdl
+	install -Dm644 system/niri/config.sums "$pkgdir/usr/share/niwoe/niri-config.sums"
+	_put 644 etc/niwoe/kitty system/kitty/kitty.conf
+	install -Dm644 system/kitty/kitty.sums "$pkgdir/usr/share/niwoe/kitty-conf.sums"
+	_put 644 etc/xdg-desktop-portal system/xdg-desktop-portal/niri-portals.conf
+	_put 644 etc/xdg system/xdg/niwoe-mimeapps.list
+	_put 644 etc/pam.d assets/pam.d/niwoe-lock
+	# Which output gets the sound when none was chosen.
+	_put 644 usr/share/wireplumber/wireplumber.conf.d system/wireplumber/50-niwoe-outputs.conf
+	# Flathub's address and key, for the store (docs/flatpak.md).
+	_put 644 usr/share/niwoe system/flatpak/flathub.flatpakrepo
+	# Themes with their wallpapers (also read by the login).
+	install -d "$pkgdir/usr/share/niwoe/themes"
+	cp -r --no-preserve=ownership themes/dark themes/light "$pkgdir/usr/share/niwoe/themes"
+}
+
+package_niwoe-greeter() {
+	pkgdesc="NIWOE login screen for greetd"
+	# niwoe-session and the themes are in niwoe-shell. Inter draws the
+	# wordmark. tuigreet is the login when ours cannot start.
+	depends=("niwoe-shell=$_v" glibc libgcc wayland libxkbcommon freetype2
+		fontconfig bash coreutils gawk grep greetd greetd-tuigreet inter-font
+		niri systemd pam)
+	optdepends=('gnome-keyring: opened with the password of the login')
+	backup=(etc/niwoe/niri/greeter.kdl
+		etc/niwoe/greetd/config.toml
+		etc/pam.d/niwoe-greetd)
+	cd "$NIWOE_SRC"
+	_put_licenses
+	_put 755 usr/bin "$_bin/niwoe-greeter" system/session/niwoe-greeter-session
+	_put 644 etc/niwoe/niri system/niri/greeter.kdl
+	install -Dm644 system/greetd/config.toml "$pkgdir/etc/niwoe/greetd/config.toml"
+	_put 644 etc/pam.d system/greetd/niwoe-greetd
+	_put 644 usr/lib/systemd/system system/systemd/niwoe-greetd.service
+	_put 644 usr/lib/tmpfiles.d system/systemd/niwoe-greeter.conf
+}
+
+package_niwoe-boot() {
+	pkgdesc="NIWOE boot splash, silent GRUB start and locked boot menu"
+	# The menu stays hidden only after a start that reached the login.
+	depends=("niwoe-greeter=$_v" bash coreutils gawk dracut grub plymouth systemd)
+	backup=(etc/grub.d/01_niwoe_lock etc/grub.d/05_niwoe etc/grub.d/09_niwoe_linux)
+	install=niwoe-boot.install
+	cd "$NIWOE_SRC"
+	_put_licenses
+	install -d "$pkgdir/usr/share/plymouth/themes"
+	cp -r --no-preserve=ownership system/plymouth/niwoe "$pkgdir/usr/share/plymouth/themes"
+	_put 755 etc/grub.d system/grub/{01_niwoe_lock,05_niwoe,09_niwoe_linux}
+	_put 755 usr/lib/dracut/modules.d/90niwoe-boot system/dracut/90niwoe-boot/{module-setup,niwoe-emergency}.sh
+	_put 755 usr/libexec system/systemd/niwoe-boot-success
+	_put 644 usr/lib/systemd/system system/systemd/niwoe-boot-success.service
+	# Settings in files of other packages: the installer or the
+	# administrator sets them.
+	_put 644 usr/share/niwoe/boot system/plymouth/plymouthd.conf
+	install -Dm644 system/grub/niwoe.cfg "$pkgdir/usr/share/niwoe/boot/grub-default.cfg"
+}

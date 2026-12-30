@@ -1,0 +1,9 @@
+# What the Arch packages are built with (build.sh, verify.sh): the base image
+# by digest and the day of the Arch Linux Archive all packages come from. The
+# same commit and the same day give the same build environment again.
+#
+# Update on purpose, with every release: a day that exists at
+#   https://archive.archlinux.org/repos/YYYY/MM/DD/
+# and is not older than the image.
+image=docker.io/library/archlinux@sha256:5156130a76cb30d6ac51cf4eddc9973337d5f8cf07eb40cea830850fac016f69
+day=2026/12/29
