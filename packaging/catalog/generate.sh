@@ -11,7 +11,7 @@
 # Runs generate.py in a fresh container of the Arch image pinned in
 # packaging/arch/lock or NIWOE_ARCH_IMAGE, with python, libjxl and
 # archlinux-appstream-data from the official repositories; pacman checks
-# their signatures. See docs/arch-pakete.md, "Katalog".
+# their signatures. See docs/pakete.md, "Katalog".
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)

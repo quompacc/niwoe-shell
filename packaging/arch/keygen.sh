@@ -1,6 +1,6 @@
 #!/bin/sh
 # packaging/arch/keygen.sh FOLDER: make the key NIWOE's Arch packages are
-# signed with, once (docs/arch-pakete.md, "Der Schlüssel").
+# signed with, once (docs/pakete.md, "Der Schlüssel").
 #
 # FOLDER becomes a GnuPG home of its own (700); it must not exist. Two keys:
 # the main one only vouches (certify), a second one below it signs and ends

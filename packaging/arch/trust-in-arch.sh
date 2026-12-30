@@ -1,6 +1,6 @@
 # packaging/arch/trust-in-arch.sh: sourced in a fresh container. Arch's
 # packages from the day in `lock`, NIWOE's from /srv/niwoe, its key trusted
-# as an installer does it (docs/arch-pakete.md).
+# as an installer does it (docs/pakete.md).
 # shellcheck shell=bash
 echo "Server=https://archive.archlinux.org/repos/$DAY/\$repo/os/\$arch" >/etc/pacman.d/mirrorlist
 cp -r /given /srv/niwoe

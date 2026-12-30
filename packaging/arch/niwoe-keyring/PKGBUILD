@@ -1,6 +1,6 @@
 # The public key NIWOE's packages are signed with, for pacman-key, and where
 # they come from. The installer writes `Include = /etc/pacman.d/niwoe` at the
-# end of /etc/pacman.conf (docs/arch-pakete.md).
+# end of /etc/pacman.conf (docs/pakete.md).
 source "$NIWOE_PACKAGING/common.sh"
 pkgname=niwoe-keyring
 pkgdesc="NIWOE package repository and its public key"
