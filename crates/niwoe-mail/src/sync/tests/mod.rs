@@ -1,5 +1,6 @@
 //! Fetching from a server in memory: no network, no encryption.
 
+mod changes;
 mod fake;
 
 use std::sync::atomic::{AtomicU32, Ordering};

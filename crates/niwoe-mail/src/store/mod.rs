@@ -2,14 +2,17 @@
 //! accounts. It is only ever opened with a key; without encryption in the
 //! library it stays shut, so nothing can end up readable on the disk.
 //!
-//! Everything in it can be fetched again. Where that is no longer true
-//! (drafts, unsent mail), it has to be said here.
+//! Everything in it can be fetched again, except `task`: what the user
+//! changed and the server has not heard of yet.
 
 mod folders;
 mod key;
 mod messages;
+mod tasks;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_tasks;
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -17,6 +20,7 @@ use std::path::Path;
 pub use folders::Folder;
 pub use key::{key, KeyTrouble, NAME as KEY_NAME};
 pub use messages::{FolderSync, ListScope, MessageFlags, MessageRow, NewMessage, ToFetch};
+pub use tasks::{Change, Task};
 
 use rusqlite::{Connection, ErrorCode};
 use zeroize::Zeroizing;
@@ -33,9 +37,11 @@ const STEPS: &[&str] = &[
     // shown nor fetched. Sender, recipients and subject are kept cleaned; the
     // message as it came lies in `message_body`, which is emptied by size
     // while the rest stays. `inbox` repeats the folder's role so that all
-    // inboxes together have an index.
+    // inboxes together have an index. Numbers are never used twice: the
+    // window may still name a mail that is gone. `unread_older` counts below
+    // `lowest_uid`, at the server.
     "CREATE TABLE folder (
-        id             INTEGER PRIMARY KEY,
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
         account_id     INTEGER NOT NULL,
         path           TEXT NOT NULL,
         name           TEXT NOT NULL,
@@ -48,11 +54,12 @@ const STEPS: &[&str] = &[
         uidnext        INTEGER,
         exists_count   INTEGER,
         unseen         INTEGER,
+        unread_older   INTEGER NOT NULL DEFAULT 0,
         complete       INTEGER NOT NULL DEFAULT 0,
         UNIQUE (account_id, path)
     ) STRICT;
     CREATE TABLE message (
-        id              INTEGER PRIMARY KEY,
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
         account_id      INTEGER NOT NULL,
         folder_id       INTEGER NOT NULL REFERENCES folder (id) ON DELETE CASCADE,
         uid             INTEGER NOT NULL,
@@ -79,6 +86,7 @@ const STEPS: &[&str] = &[
     ) STRICT;
     CREATE INDEX message_folder_date ON message (folder_id, date DESC, id DESC);
     CREATE INDEX message_unified_date ON message (date DESC, id DESC) WHERE inbox = 1;
+    CREATE INDEX message_unread ON message (folder_id) WHERE seen = 0;
     CREATE INDEX message_account ON message (account_id);
     CREATE TABLE message_body (
         message_id INTEGER PRIMARY KEY REFERENCES message (id) ON DELETE CASCADE,
@@ -86,7 +94,18 @@ const STEPS: &[&str] = &[
         size       INTEGER NOT NULL,
         last_used  INTEGER NOT NULL
     ) STRICT;
-    CREATE INDEX message_body_used ON message_body (last_used);",
+    CREATE INDEX message_body_used ON message_body (last_used);
+    CREATE TABLE task (
+        id         INTEGER PRIMARY KEY,
+        message_id INTEGER NOT NULL REFERENCES message (id) ON DELETE CASCADE,
+        what       TEXT NOT NULL CHECK (what IN ('seen', 'flagged', 'leave')),
+        value      INTEGER NOT NULL,
+        target     INTEGER REFERENCES folder (id) ON DELETE CASCADE,
+        copied     INTEGER NOT NULL DEFAULT 0,
+        waits      INTEGER NOT NULL DEFAULT 1,
+        tries      INTEGER NOT NULL DEFAULT 0,
+        UNIQUE (message_id, what)
+    ) STRICT;",
 ];
 
 /// Why the database did not do it.

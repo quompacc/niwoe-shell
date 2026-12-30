@@ -15,9 +15,9 @@ pub struct Folder {
     pub role: Option<Role>,
 }
 
-const COLUMNS: &str = "id, account_id, path, name, role";
+pub(super) const COLUMNS: &str = "id, account_id, path, name, role";
 
-fn folder(row: &Row<'_>) -> rusqlite::Result<Folder> {
+pub(super) fn folder(row: &Row<'_>) -> rusqlite::Result<Folder> {
     Ok(Folder {
         id: row.get(0)?,
         account: row.get(1)?,

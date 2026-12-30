@@ -43,8 +43,8 @@ impl Engine {
                     }
                 }
             }
-            // Connected already.
-            Command::Retry => Ok(()),
+            // Connected already; changes go out after every command.
+            Command::Push | Command::Retry => Ok(()),
         }
     }
 
@@ -168,6 +168,7 @@ impl Engine {
             state.lowest_uid = Some(oldest);
         }
         state.complete = rest == 0;
+        self.count_older(conn, &folder, &mut state).await?;
         self.db(|s| s.set_folder_sync(folder_id, &state))?;
         let mut changes = Changes::default();
         self.mark(&mut changes, &folder);
@@ -203,6 +204,7 @@ pub(super) fn answer_offline(command: Command) {
         Command::LoadOlder { reply, .. } => {
             let _ = reply.send(Err(FetchError::Offline));
         }
-        Command::Retry => {}
+        // Changes go out with the next connection.
+        Command::Push | Command::Retry => {}
     }
 }

@@ -5,6 +5,7 @@
 
 use rusqlite::{params, OptionalExtension, Row};
 
+use super::tasks::STAYS;
 use super::{Broken, Store};
 use crate::clean::Dmarc;
 
@@ -24,6 +25,8 @@ pub struct FolderSync {
     /// Number of messages on the server at the last sync.
     pub exists: Option<u32>,
     pub unseen: Option<u32>,
+    /// Unread messages below `lowest_uid`.
+    pub unread_older: u32,
     /// Every message of the folder is cached (nothing older on the server).
     pub complete: bool,
 }
@@ -147,7 +150,7 @@ impl Store {
             .conn
             .query_row(
                 "SELECT uidvalidity, highest_uid, lowest_uid, highest_modseq, uidnext,
-                        exists_count, unseen, complete
+                        exists_count, unseen, complete, unread_older
                  FROM folder WHERE id = ?1",
                 [folder_id],
                 |row| {
@@ -160,6 +163,7 @@ impl Store {
                         exists: row.get(5)?,
                         unseen: row.get(6)?,
                         complete: row.get(7)?,
+                        unread_older: row.get(8)?,
                     })
                 },
             )
@@ -169,7 +173,8 @@ impl Store {
     pub fn set_folder_sync(&mut self, folder_id: i64, sync: &FolderSync) -> Result<(), Broken> {
         self.conn.execute(
             "UPDATE folder SET uidvalidity = ?2, highest_uid = ?3, lowest_uid = ?4,
-                 highest_modseq = ?5, uidnext = ?6, exists_count = ?7, unseen = ?8, complete = ?9
+                 highest_modseq = ?5, uidnext = ?6, exists_count = ?7, unseen = ?8, complete = ?9,
+                 unread_older = ?10
              WHERE id = ?1",
             params![
                 folder_id,
@@ -181,7 +186,8 @@ impl Store {
                 sync.uidnext,
                 sync.exists,
                 sync.unseen,
-                sync.complete
+                sync.complete,
+                sync.unread_older
             ],
         )?;
         Ok(())
@@ -195,7 +201,7 @@ impl Store {
         tx.execute(
             "UPDATE folder SET uidvalidity = ?2, highest_uid = 0, lowest_uid = NULL,
                  highest_modseq = NULL, uidnext = NULL, exists_count = NULL, unseen = NULL,
-                 complete = 0
+                 complete = 0, unread_older = 0
              WHERE id = ?1",
             params![folder_id, uidvalidity],
         )?;
@@ -205,7 +211,7 @@ impl Store {
 
     /// Inserts a batch of messages in one transaction. A message that is
     /// cached already only gets its flags updated (unless a flag change of
-    /// the user waits in the outbox). Returns how many were new.
+    /// the user waits in `task`). Returns how many were new.
     pub fn save_messages(
         &mut self,
         account: u32,
@@ -231,9 +237,11 @@ impl Store {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
                      ?17, ?18, ?19, ?20, ?21)
                  ON CONFLICT (folder_id, uid) DO UPDATE SET
-                     seen = excluded.seen, flagged = excluded.flagged,
-                     answered = excluded.answered
-",
+                     seen = COALESCE((SELECT value FROM task
+                         WHERE message_id = message.id AND what = 'seen'), excluded.seen),
+                     flagged = COALESCE((SELECT value FROM task
+                         WHERE message_id = message.id AND what = 'flagged'), excluded.flagged),
+                     answered = excluded.answered",
             )?;
             for m in messages {
                 let known: bool = exists.query_row(params![folder_id, m.uid], |row| row.get(0))?;
@@ -270,7 +278,7 @@ impl Store {
     }
 
     /// Sets the flags of cached messages from the server, except where a
-    /// flag change of the user waits in the outbox; returns how many changed.
+    /// flag change of the user waits in `task`; returns how many changed.
     pub fn set_flags(
         &mut self,
         folder_id: i64,
@@ -279,11 +287,18 @@ impl Store {
         let tx = self.conn.transaction()?;
         let mut changed = 0;
         {
-            let mut update = tx.prepare(
-                "UPDATE message SET seen = ?3, flagged = ?4, answered = ?5
+            let own = |what: &str, from: &str| {
+                format!(
+                    "COALESCE((SELECT value FROM task
+                         WHERE message_id = message.id AND what = '{what}'), {from})"
+                )
+            };
+            let (seen, flagged) = (own("seen", "?3"), own("flagged", "?4"));
+            let mut update = tx.prepare(&format!(
+                "UPDATE message SET seen = {seen}, flagged = {flagged}, answered = ?5
                  WHERE folder_id = ?1 AND uid = ?2
-                   AND (seen, flagged, answered) IS NOT (?3, ?4, ?5)",
-            )?;
+                   AND (seen, flagged, answered) IS NOT ({seen}, {flagged}, ?5)"
+            ))?;
             for (uid, f) in flags {
                 changed +=
                     update.execute(params![folder_id, uid, f.seen, f.flagged, f.answered])?;
@@ -330,7 +345,7 @@ impl Store {
         };
         let mut stmt = self.conn.prepare(&format!(
             "SELECT {MESSAGE_COLUMNS} FROM message m
-             WHERE {filter} AND (m.date, m.id) < (?1, ?2)
+             WHERE {filter} AND {STAYS} AND (m.date, m.id) < (?1, ?2)
              ORDER BY m.date DESC, m.id DESC LIMIT ?3"
         ))?;
         let rows = stmt.query_map(params![date, id, limit, folder], message_row)?;
@@ -431,14 +446,14 @@ impl Store {
         newest: u32,
         max_size: u32,
     ) -> Result<Vec<ToFetch>, Broken> {
-        let mut stmt = self.conn.prepare(
+        let mut stmt = self.conn.prepare(&format!(
             "SELECT id, uid FROM (
                  SELECT m.id, m.uid, m.size, m.date FROM message m
-                 WHERE m.folder_id = ?1 ORDER BY m.date DESC, m.id DESC LIMIT ?2)
+                 WHERE m.folder_id = ?1 AND {STAYS} ORDER BY m.date DESC, m.id DESC LIMIT ?2)
              WHERE size <= ?3
                AND NOT EXISTS (SELECT 1 FROM message_body b WHERE b.message_id = id)
-             ORDER BY date DESC, id DESC",
-        )?;
+             ORDER BY date DESC, id DESC"
+        ))?;
         let rows = stmt.query_map(params![folder_id, newest, max_size], |row| {
             Ok(ToFetch {
                 id: row.get(0)?,
@@ -455,12 +470,14 @@ impl Store {
         Ok(count?)
     }
 
-    /// Unread cached messages per folder of the account.
+    /// How many are unread in each folder of the account, here and among the
+    /// older ones at the server.
     pub fn unread_counts(&self, account: u32) -> Result<Vec<(i64, u32)>, Broken> {
-        let mut stmt = self.conn.prepare(
-            "SELECT folder_id, count(*) FROM message
-             WHERE account_id = ?1 AND seen = 0 GROUP BY folder_id",
-        )?;
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT f.id, f.unread_older + (SELECT count(*) FROM message m
+                 WHERE m.folder_id = f.id AND m.seen = 0 AND {STAYS})
+             FROM folder f WHERE f.account_id = ?1 ORDER BY f.id"
+        ))?;
         let rows = stmt.query_map([account], |row| Ok((row.get(0)?, row.get(1)?)))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }

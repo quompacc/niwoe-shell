@@ -97,7 +97,12 @@ pub(super) struct State {
     pub pushes: Vec<String>,
     pub idling: bool,
     pub connects: usize,
+    pub writable: bool,
     pub reject_login: bool,
+    /// Say no to every change.
+    pub refuse_changes: bool,
+    /// Hang up after this change instead of answering.
+    pub drop_after: Option<&'static str>,
 }
 
 #[derive(Default)]
@@ -224,7 +229,12 @@ impl Fake {
         if upper == "NOOP" {
             return (ok, false);
         }
-        if let Some(name) = upper.strip_prefix("EXAMINE ") {
+        let writes = upper.starts_with("SELECT ");
+        let opens = upper
+            .strip_prefix("EXAMINE ")
+            .or(upper.strip_prefix("SELECT "));
+        if let Some(name) = opens {
+            s.writable = writes;
             // The folder that was open is closed, also when this fails.
             let name = name.trim_matches('"');
             let known = |f: &Folder| f.name.eq_ignore_ascii_case(name);
@@ -283,6 +293,11 @@ impl Fake {
                 .filter(|m| {
                     if query.starts_with("SINCE ") {
                         m.recent
+                    } else if query == "DELETED" {
+                        m.flags.contains("Deleted")
+                    } else if let Some(set) = query.strip_suffix(" UNSEEN") {
+                        let set = set.strip_prefix("UID ").unwrap();
+                        in_set(set, m.uid, max) && !m.flags.contains("Seen")
                     } else if let Some(set) = query.strip_prefix("UID ") {
                         in_set(set, m.uid, max)
                     } else {
@@ -350,10 +365,84 @@ impl Fake {
             }
             return (out + &ok, false);
         }
-        // Anything that could change the mailbox is refused (and shows up
-        // in the log, which the tests check).
+        if s.writable && !s.refuse_changes {
+            if let Some(out) = change(&mut s, index, rest) {
+                if s.drop_after.is_some_and(|c| rest.starts_with(c)) {
+                    s.drop_after = None;
+                    return (String::new(), true);
+                }
+                return (out + &ok, false);
+            }
+        }
+        // Whatever else could change the mailbox is refused (and shows up in
+        // the log, which the tests check).
         (format!("{tag} BAD not supported here\r\n"), false)
     }
+}
+
+/// Carry out a change in the open folder; `None` for what it does not know.
+fn change(s: &mut State, index: usize, command: &str) -> Option<String> {
+    let has = |what: &str| s.capabilities.split(' ').any(|c| c == what);
+    let (can_move, uidplus) = (has("MOVE"), has("UIDPLUS"));
+    let mut words = command.splitn(4, ' ');
+    let (first, verb) = (words.next()?, words.next().unwrap_or_default());
+    let uid: u32 = words.next().unwrap_or("0").parse().ok()?;
+    let rest = words.next().unwrap_or_default();
+    let at = s.folders[index].messages.iter().position(|m| m.uid == uid);
+    let mut copy_to = |name: &str| {
+        let Some(at) = at else { return Some(()) };
+        let mut m = s.folders[index].messages[at].clone();
+        let name = name.trim_matches('"');
+        let to = s.folders.iter_mut().find(|f| f.name == name)?;
+        (m.uid, to.uidnext) = (to.uidnext, to.uidnext + 1);
+        to.modseq += 1;
+        m.modseq = to.modseq;
+        to.messages.push(m);
+        Some(())
+    };
+    match (first, verb) {
+        ("EXPUNGE", _) => {
+            let f = &mut s.folders[index];
+            f.messages.retain(|m| !m.flags.contains("Deleted"));
+            f.modseq += 1;
+        }
+        ("UID", "EXPUNGE") if uidplus => {
+            let f = &mut s.folders[index];
+            f.messages
+                .retain(|m| m.uid != uid || !m.flags.contains("Deleted"));
+            f.modseq += 1;
+        }
+        ("UID", "STORE") => {
+            let f = &mut s.folders[index];
+            f.modseq += 1;
+            let modseq = f.modseq;
+            let flag = rest.split_once('(')?.1.trim_end_matches(')');
+            if let Some(m) = at.map(|at| &mut f.messages[at]) {
+                let mut flags: Vec<&str> = m.flags.split_whitespace().collect();
+                flags.retain(|f| *f != flag);
+                if rest.starts_with('+') {
+                    flags.push(flag);
+                }
+                m.flags = flags.join(" ");
+                m.modseq = modseq;
+            }
+        }
+        ("UID", "COPY") => copy_to(rest)?,
+        ("UID", "MOVE") if can_move => {
+            copy_to(rest)?;
+            if let Some(at) = at {
+                let f = &mut s.folders[index];
+                f.messages.remove(at);
+                f.modseq += 1;
+                return Some(format!(
+                    "* OK [COPYUID 1 {uid} 9] moved\r\n* {} EXPUNGE\r\n",
+                    at + 1
+                ));
+            }
+        }
+        _ => return None,
+    }
+    Some(String::new())
 }
 
 /// Whether `uid` is in an IMAP UID set like `1:5,7,9:*`.

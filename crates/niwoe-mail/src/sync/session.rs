@@ -55,6 +55,7 @@ impl Engine {
         let can = within(TIMEOUT, session.capabilities()).await?;
         let can = can.map_err(|e| imap::trouble(&e))?;
         let idle = can.has_str("IDLE");
+        let (can_move, uidplus) = (can.has_str("MOVE"), can.has_str("UIDPLUS"));
         if can.has_str("CONDSTORE") && can.has_str("ENABLE") {
             // EXAMINE then tells whether anything changed at all. After a no
             // all flags are compared.
@@ -64,7 +65,10 @@ impl Engine {
         Ok(Conn {
             session,
             idle,
+            can_move,
+            uidplus,
             selected: None,
+            changing: false,
             news: false,
         })
     }
@@ -93,6 +97,7 @@ impl Engine {
         self.status(Connection::Connected);
         for folder in &folders {
             self.poll_commands(conn).await?;
+            self.push(conn).await?;
             self.sync_folder(conn, folder).await?;
             if is_inbox(folder) {
                 self.prefetch(conn, folder).await?;
@@ -107,6 +112,7 @@ impl Engine {
             while let Some(command) = self.pending.pop_front() {
                 self.serve(conn, command).await?;
             }
+            self.push(conn).await?;
             let inbox = folders.iter().find(|f| is_inbox(f)).cloned();
             let wake = match conn.idle {
                 true => next_check,

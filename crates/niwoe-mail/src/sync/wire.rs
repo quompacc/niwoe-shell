@@ -1,12 +1,13 @@
 //! The one place that sends commands, and the list of those that may go out.
 //!
-//! So far only reading: `LIST`, `EXAMINE`, `UID SEARCH` by date or number,
-//! `UID FETCH` without marking anything as read. Whatever is not on the list
-//! is not sent.
+//! Reading: `LIST`, `UID SEARCH` by date or number, `UID FETCH` without marking
+//! anything as read. Changing, only in a folder opened for it: a flag of one
+//! message, one message to another folder, one message away. Whatever is not
+//! on the list is not sent.
 
 use std::time::Duration;
 
-use async_imap::imap_proto::{Response, Status};
+use async_imap::imap_proto::{MailboxDatum, Response, Status};
 
 use super::idle::is_change;
 use super::{Conn, Problem, Stop};
@@ -27,7 +28,7 @@ pub(super) async fn exchange<S: Io>(
     limit: Duration,
     mut each: impl FnMut(&Response<'_>) -> bool,
 ) -> Result<bool, Stop> {
-    if !allowed(command) {
+    if !reads(command) && !(conn.changing && changes(command)) {
         return Ok(false);
     }
     conn.allow(cap);
@@ -96,8 +97,70 @@ pub(super) fn refused_or_stop(error: &async_imap::error::Error) -> Result<(), St
     }
 }
 
-/// Whether a line may go out.
-fn allowed(command: &str) -> bool {
+/// What a search found, if that is what came.
+pub(super) fn found<'a>(response: &'a Response<'_>) -> Option<&'a [u32]> {
+    match response {
+        Response::MailboxData(MailboxDatum::Search(found)) => Some(found),
+        _ => None,
+    }
+}
+
+/// The name of a folder for a command.
+pub(super) fn quoted(path: &str) -> Option<String> {
+    let plain = !path.is_empty() && !path.chars().any(char::is_control);
+    plain.then(|| format!("\"{}\"", path.replace('\\', "\\\\").replace('"', "\\\"")))
+}
+
+/// Whether a line is one of those that change a single message.
+fn changes(command: &str) -> bool {
+    if command.contains(['\r', '\n', '\0']) {
+        return false;
+    }
+    if command == "EXPUNGE" || command == "UID SEARCH DELETED" {
+        return true;
+    }
+    let one = |uid: &str| {
+        !uid.starts_with('0') && !uid.is_empty() && uid.bytes().all(|b| b.is_ascii_digit())
+    };
+    let mut words = command.splitn(4, ' ');
+    let (Some("UID"), Some(verb), Some(uid)) = (words.next(), words.next(), words.next()) else {
+        return false;
+    };
+    one(uid)
+        && match (verb, words.next()) {
+            ("EXPUNGE", None) => true,
+            ("STORE", Some(flag)) => matches!(
+                flag,
+                "+FLAGS.SILENT (\\Seen)"
+                    | "-FLAGS.SILENT (\\Seen)"
+                    | "+FLAGS.SILENT (\\Flagged)"
+                    | "-FLAGS.SILENT (\\Flagged)"
+                    | "+FLAGS.SILENT (\\Deleted)"
+                    | "-FLAGS.SILENT (\\Deleted)"
+            ),
+            ("MOVE" | "COPY", Some(folder)) => is_quoted(folder),
+            _ => false,
+        }
+}
+
+/// One quoted string and nothing after it.
+fn is_quoted(text: &str) -> bool {
+    let inner = text.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
+    let Some(inner) = inner.filter(|i| !i.is_empty()) else {
+        return false;
+    };
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        let escaped = c == '\\' && matches!(chars.next(), Some('\\' | '"'));
+        if matches!(c, '"' | '\\') && !escaped {
+            return false;
+        }
+    }
+    true
+}
+
+/// Whether a line is one of those that only read.
+fn reads(command: &str) -> bool {
     if command.contains(['\r', '\n', '\0']) {
         return false;
     }
@@ -125,6 +188,7 @@ fn allowed(command: &str) -> bool {
 fn search(query: &str) -> bool {
     let number = |n: &str| n.parse::<u32>().is_ok_and(|n| n > 0) && !n.starts_with('+');
     if let Some(set) = query.strip_prefix("UID ") {
+        let set = set.strip_suffix(" UNSEEN").unwrap_or(set);
         return match set.split_once(':') {
             Some((from, to)) => number(from) && (to == "*" || number(to)),
             None => number(set),
@@ -150,11 +214,12 @@ mod tests {
             "UID SEARCH SINCE 7-Sep-2026",
             "UID SEARCH UID 5:*",
             "UID SEARCH UID 1:4",
+            "UID SEARCH UID 1:4 UNSEEN",
             "UID FETCH 4:* (UID FLAGS) (CHANGEDSINCE 12)",
             "UID FETCH 4 (UID BODY.PEEK[])",
             &heads,
         ] {
-            assert!(allowed(good), "{good}");
+            assert!(reads(good) && !changes(good), "{good}");
         }
         for bad in [
             "EXPUNGE",
@@ -170,7 +235,43 @@ mod tests {
             "UID SEARCH UID 0:*",
             "UID SEARCH ALL\r\nx EXPUNGE",
         ] {
-            assert!(!allowed(bad), "{bad}");
+            assert!(!reads(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn only_one_message_is_changed_and_only_these_ways() {
+        let odd = quoted("Büro \"alt\" \\ 2").unwrap();
+        for good in [
+            "UID STORE 7 +FLAGS.SILENT (\\Seen)",
+            "UID STORE 7 -FLAGS.SILENT (\\Flagged)",
+            "UID MOVE 7 \"Trash\"",
+            &format!("UID COPY 12 {odd}"),
+            "UID EXPUNGE 7",
+            "EXPUNGE",
+        ] {
+            assert!(changes(good) && !reads(good), "{good}");
+        }
+        for bad in [
+            "UID STORE 1:* +FLAGS.SILENT (\\Deleted)",
+            "UID STORE 1,2 +FLAGS.SILENT (\\Deleted)",
+            "UID STORE 0 +FLAGS.SILENT (\\Seen)",
+            "UID STORE 7 FLAGS (\\Seen)",
+            "UID STORE 7 +FLAGS.SILENT (\\Seen \\Deleted)",
+            "UID MOVE 7 Trash",
+            "UID MOVE 7 \"a\" \"b\"",
+            "UID MOVE 7 \"a\\\"",
+            "UID MOVE 7 \"\"",
+            "UID MOVE * \"Trash\"",
+            "UID EXPUNGE 1:9",
+            "UID EXPUNGE",
+            "EXPUNGE 1",
+            "DELETE \"INBOX\"",
+            "RENAME \"a\" \"b\"",
+            "UID MOVE 7 \"a\r\nx EXPUNGE\"",
+        ] {
+            assert!(!changes(bad), "{bad}");
+        }
+        assert_eq!(quoted("a\r\nb"), None);
     }
 }

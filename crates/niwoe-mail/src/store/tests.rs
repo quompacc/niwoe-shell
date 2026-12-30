@@ -11,7 +11,7 @@ const KEY: [u8; KEY_LEN] = [0x33; KEY_LEN];
 const MARKER: &str = "klartext-marker-4711@example.org";
 
 /// Every test has a folder of its own: they run at the same time.
-fn store() -> (Scrap, Store) {
+pub(super) fn store() -> (Scrap, Store) {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = Scrap::new(&format!("mail-store-{n}"));
@@ -29,7 +29,7 @@ fn folder(path: &str, role: Option<Role>) -> net::Folder {
 }
 
 /// An account with an inbox and an archive: (account, inbox, archive).
-fn account(store: &mut Store, id: u32) -> (u32, i64, i64) {
+pub(super) fn account(store: &mut Store, id: u32) -> (u32, i64, i64) {
     let folders = [
         folder("INBOX", Some(Role::Inbox)),
         folder("Archive", Some(Role::Archive)),
@@ -107,7 +107,7 @@ fn folders_keep_their_number_and_what_repeats_is_not_shown() {
     assert_eq!(store.folder(inbox).unwrap().as_ref(), Some(&there[0]));
 }
 
-fn message(uid: u32, date: i64) -> NewMessage {
+pub(super) fn message(uid: u32, date: i64) -> NewMessage {
     NewMessage {
         uid,
         message_id: Some(format!("<{uid}@example.org>")),
@@ -224,7 +224,7 @@ fn flags_deletes_and_reset() {
             .unwrap(),
         1
     );
-    assert_eq!(store.unread_counts(a).unwrap(), [(inbox, 2)]);
+    assert_eq!(store.unread_counts(a).unwrap()[0], (inbox, 2));
     assert_eq!(store.delete_messages(inbox, &[2, 99]).unwrap(), 1);
     assert_eq!(store.cached_uids(inbox, 0).unwrap(), [1, 3]);
     assert_eq!(store.cached_uids(inbox, 2).unwrap(), [3]);
@@ -238,6 +238,7 @@ fn flags_deletes_and_reset() {
         exists: Some(2),
         unseen: Some(1),
         complete: true,
+        unread_older: 4,
     };
     store.set_folder_sync(inbox, &state).unwrap();
     assert_eq!(store.folder_sync(inbox).unwrap(), Some(state));

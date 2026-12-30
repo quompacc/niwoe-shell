@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
-use async_imap::imap_proto::{MailboxDatum, Response};
+use async_imap::imap_proto::Response;
 use async_imap::types::Mailbox;
 
 use super::entry::{fetched, header_message, Fetched};
@@ -54,8 +54,15 @@ impl Engine {
         } else {
             true
         };
-        self.emit(changes);
+        if done && (modseq.is_none() || state.highest_modseq != modseq) {
+            let before = state.unread_older;
+            self.count_older(conn, folder, &mut state).await?;
+            if state.unread_older != before {
+                self.mark(&mut changes, folder);
+            }
+        }
         if !done {
+            self.emit(changes);
             // A step was refused; the state stays as it was, so the next
             // round repeats it.
             return Ok(());
@@ -68,6 +75,26 @@ impl Engine {
         state.exists = Some(mailbox.exists);
         state.highest_modseq = modseq;
         self.db(|s| s.set_folder_sync(folder.id, &state))?;
+        self.emit(changes);
+        Ok(())
+    }
+
+    /// How many are unread among those that are not here.
+    pub(super) async fn count_older<S: Io>(
+        &mut self,
+        conn: &mut Conn<S>,
+        folder: &Folder,
+        state: &mut FolderSync,
+    ) -> Result<(), Stop> {
+        let below = state.lowest_uid.map_or(state.highest_uid, |low| low - 1);
+        if state.complete || below == 0 {
+            state.unread_older = 0;
+            return Ok(());
+        }
+        let unread = format!("UID 1:{below} UNSEEN");
+        if let Some(found) = self.search(conn, folder, &unread).await? {
+            state.unread_older = u32::try_from(found.len()).unwrap_or(u32::MAX);
+        }
         Ok(())
     }
 
@@ -318,6 +345,7 @@ impl Engine {
         conn.allow(CAP_SMALL);
         // A failed EXAMINE closes the open folder, too.
         conn.selected = None;
+        conn.changing = false;
         match within(TIMEOUT, conn.session.examine(&folder.path))
             .await
             .map_err(net_stop)?
@@ -359,19 +387,11 @@ impl Engine {
         let mut uids = Vec::new();
         let command = format!("UID SEARCH {query}");
         let ok = self
-            .command(
-                conn,
-                &command,
-                CAP_BATCH,
-                BATCH_TIMEOUT,
-                |response| match response {
-                    Response::MailboxData(MailboxDatum::Search(found)) => {
-                        uids.extend_from_slice(found);
-                        true
-                    }
-                    _ => false,
-                },
-            )
+            .command(conn, &command, CAP_BATCH, BATCH_TIMEOUT, |response| {
+                let found = wire::found(response);
+                uids.extend_from_slice(found.unwrap_or_default());
+                found.is_some()
+            })
             .await?;
         Ok(ok.then_some(uids))
     }

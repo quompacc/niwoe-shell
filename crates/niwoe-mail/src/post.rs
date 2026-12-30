@@ -14,9 +14,9 @@ use tokio::task::JoinHandle;
 
 use crate::accounts::Account;
 use crate::desk::{self, Lines, Reading, Shelf};
-use crate::net::Trouble;
+use crate::net::{Role, Trouble};
 use crate::secret;
-use crate::store::{self, Broken, Key, KeyTrouble, ListScope, Store};
+use crate::store::{self, Broken, Change, Key, KeyTrouble, ListScope, Store};
 use crate::sync::{self, Changes, Command, Connection, Event, FetchError, Login, Problem};
 
 /// Why the stored mail stays shut.
@@ -58,6 +58,8 @@ pub enum News {
     /// Older mail was asked for; whether it came.
     Older(ListScope, bool),
     Read(i64, Result<Box<Reading>, FetchError>),
+    /// The provider refused a change; it is as before.
+    Undone(Change),
 }
 
 enum Order {
@@ -68,6 +70,7 @@ enum Order {
     List(ListScope, u32),
     Older(ListScope),
     Read(i64),
+    Change(i64, Change),
     /// Give up what cannot be opened and fetch it all once more.
     Anew,
 }
@@ -118,6 +121,12 @@ impl Post {
         let _ = self.0.send(Order::Read(id));
     }
 
+    /// It counts here at once, at the provider as soon as there is a
+    /// connection.
+    pub fn change(&self, id: i64, change: Change) {
+        let _ = self.0.send(Order::Change(id, change));
+    }
+
     pub fn anew(&self) {
         let _ = self.0.send(Order::Anew);
     }
@@ -166,6 +175,10 @@ impl Office {
                 }
                 Order::Read(id) => {
                     self.read(id);
+                    continue;
+                }
+                Order::Change(id, change) => {
+                    self.change(id, change);
                     continue;
                 }
                 Order::Accounts(all) => self.accounts = all,
@@ -277,6 +290,39 @@ impl Office {
             let read = read(&store, id, commands).await;
             tell(News::Read(id, read.map(Box::new)));
         });
+    }
+
+    fn change(&self, id: i64, change: Change) {
+        let Some(open) = &self.open else { return };
+        let mut store = lock(&open.store);
+        let row = match store.message(id) {
+            Ok(Some(row)) => row,
+            Ok(None) => return,
+            Err(e) => return tracing::warn!("change: {e}"),
+        };
+        match store.change(id, change) {
+            Ok(true) => {}
+            Ok(false) => return,
+            Err(e) => {
+                tracing::warn!("change: {e}");
+                return (self.tell)(News::Undone(change));
+            }
+        }
+        let shelves = desk::shelves(&store, row.account);
+        let folder = store.folder(row.folder_id).ok().flatten();
+        drop(store);
+        if let Ok(shelves) = shelves {
+            (self.tell)(News::Shelves(row.account, shelves));
+        }
+        (self.tell)(News::Changed(Changes {
+            folders: vec![row.folder_id],
+            inbox: folder.is_some_and(|f| f.role == Some(Role::Inbox)),
+            bodies: Vec::new(),
+        }));
+        // With a full channel the connection is awake anyway.
+        if let Some(line) = self.lines.get(&row.account) {
+            let _ = line.commands.try_send(Command::Push);
+        }
     }
 
     fn throw_away(&self) {
@@ -404,6 +450,9 @@ fn line(account: &Account, store: &Arc<Mutex<Store>>, tell: &Tell) -> Line {
         if let Event::Changed(changes) = &event {
             tell(News::Changed(changes.clone()));
         }
+        if let Event::Undone(change) = &event {
+            tell(News::Undone(*change));
+        }
         let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
         let before = *state;
         heard(&mut state, &event);
@@ -439,7 +488,7 @@ fn heard(state: &mut State, event: &Event) {
                 Problem::Malformed | Problem::Refused | Problem::Store => Some(Trouble::Answer),
             };
         }
-        Event::Changed(_) | Event::Folders => {}
+        Event::Changed(_) | Event::Folders | Event::Undone(_) => {}
     }
 }
 

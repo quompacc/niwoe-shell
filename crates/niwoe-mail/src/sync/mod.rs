@@ -6,9 +6,10 @@
 //! folders are asked for news. What the window wants comes on a channel and
 //! interrupts the waiting.
 //!
-//! Nothing here changes a mailbox: folders are opened with EXAMINE, messages
-//! read with `BODY.PEEK`. Apart from logging in, EXAMINE, IDLE and ENABLE every
-//! line passes the list in [`wire`].
+//! A mailbox is only changed in [`outbox`], for what the user did: everywhere
+//! else folders are opened with EXAMINE and messages read with `BODY.PEEK`.
+//! Apart from logging in, EXAMINE, SELECT, IDLE and ENABLE every line passes the
+//! list in [`wire`].
 //!
 //! Errors only carry a kind. What the server said about them is dropped,
 //! never logged: it may hold parts of a mail.
@@ -16,6 +17,7 @@
 mod entry;
 mod folder;
 mod idle;
+mod outbox;
 mod serve;
 mod session;
 #[cfg(test)]
@@ -38,7 +40,7 @@ use crate::net::imap::{self, Io};
 use crate::net::tls::{self, Capped};
 use crate::net::Trouble;
 use crate::server::Server;
-use crate::store::{Folder, Store};
+use crate::store::{Change, Folder, Store};
 use time::backoff;
 
 /// The first visit covers this many days; older mail comes when asked for.
@@ -105,6 +107,8 @@ pub enum Event {
     /// These are its folders now.
     Folders,
     Changed(Changes),
+    /// The server refused what the user changed; it is as before.
+    Undone(Change),
     /// A connection ended or a step was refused.
     Problem(Problem),
 }
@@ -145,6 +149,8 @@ pub enum Command {
         folder_id: i64,
         reply: oneshot::Sender<Result<u32, FetchError>>,
     },
+    /// The user changed something ([`Store::change`]).
+    Push,
     /// Try now.
     Retry,
 }
@@ -201,8 +207,13 @@ enum Stop {
 struct Conn<S: Io> {
     session: Session<Capped<S>>,
     idle: bool,
+    can_move: bool,
+    /// It can remove a single message.
+    uidplus: bool,
     /// The folder that is open.
     selected: Option<i64>,
+    /// It is open for changes.
+    changing: bool,
     /// The server told of a change while answering something else.
     news: bool,
 }
