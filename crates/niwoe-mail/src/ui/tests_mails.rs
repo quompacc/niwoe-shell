@@ -98,6 +98,7 @@ pub fn mail(id: i64) -> Reading {
                Mit freundlichen Grüßen\nIhre Stadtwerke\n\n> Am 28. Dezember schrieb Erika Muster:\n\
                > Wann kommt denn die Rechnung?"
             .into(),
+        links: Vec::new(),
         cut: false,
         attachments: vec![Attachment {
             part: 2,

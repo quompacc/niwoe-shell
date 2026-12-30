@@ -54,6 +54,8 @@ pub enum Want {
     Keep(i64, u32, String),
     /// The accounts are to be written down.
     Accounts,
+    /// Into the clipboard.
+    Copy(String),
     /// A page or an address, with the program for it.
     Open(String),
 }
@@ -82,6 +84,8 @@ pub struct Mails {
     pub chosen: Option<i64>,
     pub open: Option<Open>,
     pub read: Scroll,
+    /// What is marked of its text: from where the pointer went down.
+    pub marked: Option<(usize, usize)>,
     /// The pictures of the open mail are on their way.
     pub loading: bool,
     pub art: Art,
@@ -326,6 +330,7 @@ impl Mails {
         self.open = Some(Open::Waits);
         self.art = Art::default();
         self.loading = false;
+        self.marked = None;
         self.read = Scroll::default();
         self.wants.push(Want::Read(id));
     }
@@ -333,6 +338,7 @@ impl Mails {
     pub fn close(&mut self) {
         self.chosen = None;
         self.open = None;
+        self.marked = None;
         self.art = Art::default();
     }
 

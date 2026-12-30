@@ -1,9 +1,13 @@
 //! An HTML part as plain text: for the line in the list and the search.
 
+use std::ops::Range;
+
 use html5ever::driver::{self, ParseOpts};
 use html5ever::tendril::TendrilSink;
 
 use super::dom::{Data, Dom, Id};
+use super::html::{text_of, value_of, MAX_LINKS, MAX_LINK_TEXT_CHARS};
+use super::link::{link_from_html, Link};
 use super::shape;
 use super::text::clean_text;
 
@@ -14,6 +18,36 @@ const MAX_INPUT_BYTES: usize = 2 * 1024 * 1024;
 /// markup, collapsed whitespace). Block elements become line breaks,
 /// paragraphs are separated by one empty line.
 pub fn html_to_text(input: &str) -> String {
+    plain(input, None)
+}
+
+/// Where a link begins and ends while the text is put together. Neither is
+/// ever written down, and what the mail has of them is left out.
+const BEGINS: char = '\u{E000}';
+const ENDS: char = '\u{E001}';
+
+/// The same, with the links that may be opened and where their words are.
+pub fn html_to_linked_text(input: &str) -> (String, Vec<(Range<usize>, Link)>) {
+    let mut links = Vec::new();
+    let marked = plain(input, Some(&mut links));
+    let mut text = String::with_capacity(marked.len());
+    let mut found = Vec::with_capacity(links.len());
+    let (mut links, mut from) = (links.into_iter(), 0);
+    for c in marked.chars() {
+        match c {
+            BEGINS => from = text.len(),
+            ENDS => {
+                let link = links.next().filter(|_| from < text.len());
+                found.extend(link.map(|link| (from..text.len(), link)));
+            }
+            c => text.push(c),
+        }
+    }
+    (text, found)
+}
+
+/// With `links` the words of each stand between [`BEGINS`] and [`ENDS`].
+fn plain(input: &str, mut links: Option<&mut Vec<Link>>) -> String {
     const SKIP: &[&str] = &[
         "head", "script", "style", "template", "noscript", "title", "svg", "math", "iframe",
         "object", "embed", "select", "textarea", "button", "audio", "video", "canvas", "xmp",
@@ -22,12 +56,15 @@ pub fn html_to_text(input: &str) -> String {
     enum Step {
         Visit(Id),
         Break(u8),
+        /// Behind a link.
+        Leave,
     }
 
     let (input, _) = cap(input);
     let shape = shape::scan(input);
     if shape.too_complex {
-        return plain_lines(&shape.text);
+        let own = |c: &char| !matches!(*c, BEGINS | ENDS);
+        return plain_lines(&shape.text.chars().filter(own).collect::<String>());
     }
     let nodes = driver::parse_document(Dom::new(), ParseOpts::default())
         .one(input)
@@ -35,6 +72,7 @@ pub fn html_to_text(input: &str) -> String {
     // Line breaks wanted before the next text: 1 = new line, 2 = empty line.
     let mut pending: u8 = 0;
     let mut raw = String::new();
+    let mut inside: Option<Link> = None;
     let mut stack: Vec<Step> = nodes[0]
         .children
         .iter()
@@ -45,6 +83,10 @@ pub fn html_to_text(input: &str) -> String {
         let id = match step {
             Step::Break(level) => {
                 pending = pending.max(level);
+                continue;
+            }
+            Step::Leave => {
+                inside = None;
                 continue;
             }
             Step::Visit(id) => id,
@@ -60,12 +102,31 @@ pub fn html_to_text(input: &str) -> String {
                     raw.push_str(if pending > 1 { "\n\n" } else { "\n" });
                 }
                 pending = 0;
-                raw.extend(text.chars().map(|c| if c == '\n' { ' ' } else { c }));
+                match (&mut links, &inside) {
+                    (Some(links), Some(link)) if links.len() < MAX_LINKS => {
+                        links.push(link.clone());
+                        let words = text.trim_start();
+                        raw.push_str(if words.len() < text.len() { " " } else { "" });
+                        let end = words.trim_end();
+                        raw.push(BEGINS);
+                        push(&mut raw, end);
+                        raw.push(ENDS);
+                        raw.push_str(if end.len() < words.len() { " " } else { "" });
+                    }
+                    _ => push(&mut raw, text),
+                }
             }
-            Data::Element { name, .. } => {
+            Data::Element { name, attrs, .. } => {
                 let tag = &*name.local;
                 if SKIP.contains(&tag) {
                     continue;
+                }
+                if tag == "a" && links.is_some() {
+                    let words = text_of(&nodes, id, MAX_LINK_TEXT_CHARS);
+                    let href = value_of(attrs, "href");
+                    let link = href.and_then(|href| link_from_html(href, &words));
+                    inside = link.map(|(_, link)| link);
+                    stack.push(Step::Leave);
                 }
                 let level = match tag {
                     "br" => {
@@ -91,6 +152,12 @@ pub fn html_to_text(input: &str) -> String {
         }
     }
     plain_lines(&raw)
+}
+
+/// The words of the mail: a line break in there is a space.
+fn push(raw: &mut String, text: &str) {
+    let own = text.chars().filter(|c| !matches!(*c, BEGINS | ENDS));
+    raw.extend(own.map(|c| if c == '\n' { ' ' } else { c }));
 }
 
 /// Each line cleaned (see [`clean_text`]), at most one empty line in a row.

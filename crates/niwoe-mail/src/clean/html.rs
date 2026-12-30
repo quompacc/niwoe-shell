@@ -23,7 +23,7 @@ use super::plain::cap;
 use super::shape;
 
 /// Link text longer than this is not looked at for domains.
-const MAX_LINK_TEXT_CHARS: usize = 2000;
+pub(super) const MAX_LINK_TEXT_CHARS: usize = 2000;
 /// More links are text.
 pub const MAX_LINKS: usize = 5000;
 /// Image `width`/`height` above this many pixels are dropped.
@@ -435,7 +435,7 @@ impl Pass<'_> {
 }
 
 /// The value of an attribute without namespace.
-fn value_of<'a>(attrs: &'a [Attribute], wanted: &str) -> Option<&'a str> {
+pub(super) fn value_of<'a>(attrs: &'a [Attribute], wanted: &str) -> Option<&'a str> {
     attrs
         .iter()
         .find(|a| a.name.ns == ns!() && &*a.name.local == wanted)
@@ -512,7 +512,7 @@ fn attribute(name: &str, value: &str) -> Attribute {
     }
 }
 
-fn text_of(nodes: &[Node], id: Id, max_chars: usize) -> String {
+pub(super) fn text_of(nodes: &[Node], id: Id, max_chars: usize) -> String {
     let mut out = String::new();
     let mut stack: Vec<Id> = nodes[id].children.iter().rev().copied().collect();
     while let Some(next) = stack.pop() {

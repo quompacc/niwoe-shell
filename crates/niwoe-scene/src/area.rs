@@ -53,6 +53,29 @@ pub fn again(text: &str, room: f32, (old, known): (&str, &[Range<usize>])) -> Ve
     out
 }
 
+/// Where `range` shows in a line of the text: from the line's start, and how
+/// wide.
+pub fn part(text: &str, line: &Range<usize>, range: &Range<usize>) -> Option<(f32, f32)> {
+    let (from, to) = (range.start.max(line.start), range.end.min(line.end));
+    (from < to).then(|| (width(&text[line.start..from]), width(&text[from..to])))
+}
+
+/// The ground of what is marked in a line that begins at `x` and `y`.
+pub fn mark(
+    out: &mut PixmapMut,
+    text: &str,
+    line: &Range<usize>,
+    marked: &Range<usize>,
+    (x, y): (f32, f32),
+    p: Palette,
+) {
+    if let Some((from, w)) = part(text, line, marked) {
+        let ink = with_alpha(p.accent, Hub::DEFAULT.accent_alpha);
+        let r = Rect::new(x + from, y, w, line_height(I.text));
+        round_fill(out, r, 0.0, ink);
+    }
+}
+
 /// The line the caret is in, and how far to the right.
 pub fn caret(text: &str, lines: &[Range<usize>], at: usize) -> (usize, f32) {
     // At a break without a line break it stands at the next line's start.
@@ -153,12 +176,8 @@ pub fn paint(
         if y + line < 0.0 || y > view {
             continue;
         }
-        let (from, to) = (a.clamp(l.start, l.end), b.clamp(l.start, l.end));
-        if on && from != to {
-            let x = inner.x + width(&field.text[l.start..from]);
-            let w = width(&field.text[from..to]);
-            let mark = with_alpha(p.accent, Hub::DEFAULT.accent_alpha);
-            round_fill(out, Rect::new(x, y, w, line), 0.0, mark);
+        if on {
+            mark(out, &field.text, l, &(a..b), (inner.x, y), p);
         }
         let s = &field.text[l.clone()];
         // A space at the break may hang over the edge.

@@ -2,8 +2,9 @@
 //! mail. Everything in it is cleaned; nothing here asks the network.
 
 use std::cell::{Cell, RefCell};
+use std::ops::Range;
 
-use crate::clean::{self, Dmarc, Html, SenderWarning, Source};
+use crate::clean::{self, Dmarc, Html, Link, SenderWarning, Source};
 use crate::letter::file_name;
 use crate::mime::{self, BodyText};
 use crate::net::Role;
@@ -234,6 +235,8 @@ pub struct Reading {
     /// The pictures from the network were asked for.
     pub loaded: bool,
     pub text: String,
+    /// The links in `text`, in order, and where they are.
+    pub links: Vec<(Range<usize>, Link)>,
     /// It goes on, but is too long.
     pub cut: bool,
     pub attachments: Vec<Attachment>,
@@ -241,34 +244,57 @@ pub struct Reading {
 
 /// The text of a mail, and whether it is longer than that.
 pub fn text(raw: &[u8]) -> (String, bool) {
-    text_of(&mime::parse_body(raw))
+    let (text, _, cut) = text_of(&mime::parse_body(raw));
+    (text, cut)
 }
 
-fn text_of(body: &mime::ParsedBody) -> (String, bool) {
-    let mut text = String::new();
-    let mut cut = false;
+type Links = Vec<(Range<usize>, Link)>;
+
+fn text_of(body: &mime::ParsedBody) -> (String, Links, bool) {
+    let (mut text, mut links) = (String::new(), Links::new());
     // One by one: what one block opens must not swallow the next.
     for block in &body.blocks {
-        let clean = match block {
-            BodyText::Plain(plain) => clean::clean_lines(plain, MOST_TEXT + 1),
-            BodyText::Html(html) => clean::clean_lines(&clean::html_to_text(html), MOST_TEXT + 1),
+        let (words, own) = match block {
+            BodyText::Plain(plain) => {
+                // As wide as it shows.
+                let lines = clean::clean_lines(plain, MOST_TEXT + 1).replace('\t', "    ");
+                (thin(lines.trim_matches('\n')), Links::new())
+            }
+            BodyText::Html(html) => clean::html_to_linked_text(html),
         };
+        if words.is_empty() {
+            continue;
+        }
         if !text.is_empty() {
             text.push_str("\n\n");
         }
-        text.push_str(clean.trim_matches('\n'));
+        // An address that is written out may be the words of another link.
+        let mut all = clean::links_in_text(&words);
+        all.retain(|(r, _)| {
+            let next = own.partition_point(|(o, _)| o.end <= r.start);
+            own.get(next).is_none_or(|(o, _)| o.start >= r.end)
+        });
+        all.extend(own);
+        all.sort_by_key(|(r, _)| r.start);
+        let from = text.len();
+        links.extend(
+            all.into_iter()
+                .map(|(r, l)| (r.start + from..r.end + from, l)),
+        );
+        text.push_str(&words);
     }
-    if let Some((end, _)) = text.char_indices().nth(MOST_TEXT) {
+    let end = text.char_indices().nth(MOST_TEXT).map(|(end, _)| end);
+    if let Some(end) = end {
         text.truncate(end);
-        cut = true;
+        links.retain(|(r, _)| r.end <= end);
     }
-    (thin(&text), cut)
+    (text, links, end.is_some())
 }
 
 /// `pictures`: those from the network, once the user asked for them.
 pub fn reading(row: &MessageRow, raw: &[u8], pictures: Option<&Loaded>) -> Reading {
     let body = mime::parse_body(raw);
-    let (text, cut) = text_of(&body);
+    let (text, links, cut) = text_of(&body);
     let (web, shown) = design(raw, &body, pictures);
     let left = body
         .attachments
@@ -293,6 +319,7 @@ pub fn reading(row: &MessageRow, raw: &[u8], pictures: Option<&Loaded>) -> Readi
         undrawn: false,
         loaded: pictures.is_some(),
         text,
+        links,
         cut,
         attachments: attachments.collect(),
     }

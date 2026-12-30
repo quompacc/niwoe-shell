@@ -26,7 +26,10 @@ mod tests_mails;
 #[cfg(test)]
 mod tests_search;
 #[cfg(test)]
+mod tests_text;
+#[cfg(test)]
 mod tests_writing;
+mod text;
 mod tools;
 mod writing;
 
@@ -322,6 +325,10 @@ impl Ui {
                 self.launch(command);
                 continue;
             }
+            if let Want::Copy(text) = want {
+                copy_text(&self.wl, self.serial, &text);
+                continue;
+            }
             if let Want::Start(path) = want {
                 for command in niwoe_client::launch::opening(&[path]) {
                     self.launch(command);
@@ -361,7 +368,7 @@ impl Ui {
                     };
                     choose(got, place, move |path| Got::Place(mail, part, path));
                 }
-                Want::Open(_) | Want::Start(_) => {}
+                Want::Open(_) | Want::Start(_) | Want::Copy(_) => {}
             }
         }
     }
@@ -498,7 +505,7 @@ impl Program for Ui {
     fn cursor(&self) -> Shape {
         match self.app.touch.over {
             Target::Link(_) => Shape::Pointer,
-            Target::Write(_) | Target::Name if self.app.over_text() => Shape::Text,
+            _ if self.app.over_text() => Shape::Text,
             _ => Shape::Default,
         }
     }

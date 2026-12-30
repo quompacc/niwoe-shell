@@ -129,6 +129,9 @@ fn plain_text_links() {
         links[2].1.verdict,
         LinkVerdict::Suspicious(vec![LinkWarning::IpAddressHost, LinkWarning::UnusualPort])
     );
+    let www = links_in_text("Auf WWW.verein.example/x, nicht awww.a.example oder www. und hwww");
+    assert_eq!(www.len(), 1);
+    assert_eq!(www[0].1.href, "https://www.verein.example/x");
     assert!(links_in_text("http:// https://").is_empty());
     assert!(links_in_text("ünïcödé https://ä.example/ö").len() == 1);
 }

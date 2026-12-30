@@ -1,4 +1,5 @@
 use super::*;
+use crate::clean::LinkVerdict;
 use crate::store::{MessageFlags, NewMessage};
 
 fn row(warnings: u32, dmarc: Dmarc) -> MessageRow {
@@ -131,4 +132,48 @@ fn a_search_leaves_spam_and_trash_out_unless_it_begins_there() {
     let there = store.folders(1).unwrap();
     assert_eq!(names(ListScope::Folder(there[1].id)), everywhere);
     assert_eq!(names(ListScope::Folder(there[2].id)), ["Spam"]);
+}
+
+#[test]
+fn links_are_known_in_the_text_of_every_mail() {
+    let shown = |raw: &str| {
+        let mail = reading(&row(0, Dmarc::None), raw.as_bytes(), None);
+        let own = |(r, l): &(Range<usize>, Link)| {
+            let plain = l.verdict == LinkVerdict::Plain;
+            (mail.text[r.clone()].to_owned(), l.href.clone(), plain)
+        };
+        (
+            mail.text.clone(),
+            mail.links.iter().map(own).collect::<Vec<_>>(),
+        )
+    };
+    let one = |words: &str, href: &str, plain| (words.to_owned(), href.to_owned(), plain);
+    let (_, links) = shown("Subject: x\r\n\r\n\r\n\tSiehe www.a.example.\r\n");
+    assert_eq!(
+        links,
+        [one("www.a.example", "https://www.a.example/", true)]
+    );
+
+    // Without a drawing the words of a link are all there is of it.
+    let (text, links) = shown(
+        "Content-Type: multipart/mixed; boundary=b\r\n\r\n\
+         --b\r\nContent-Type: text/plain\r\n\r\nVorweg\r\n\
+         --b\r\nContent-Type: text/html\r\n\r\n\
+         <p>Bitte <a href='https://a.example/ja?x=1'> hier\r\n <b>klicken</b> </a>!\
+         <p><a href='https://evil.example'>https://bank.example</a> <a href='javascript:x'>nein</a>\
+         <a href='https://a.example/leer'>&#8203;</a> &#xE000;https://frei.example&#xE001;\r\n--b--",
+    );
+    assert_eq!(
+        text,
+        "Vorweg\n\nBitte hier klicken !\n\nhttps://bank.example nein https://frei.example"
+    );
+    assert_eq!(
+        links,
+        [
+            one("hier", "https://a.example/ja?x=1", true),
+            one("klicken", "https://a.example/ja?x=1", true),
+            one("https://bank.example", "https://evil.example/", false),
+            one("https://frei.example", "https://frei.example/", true),
+        ]
+    );
 }

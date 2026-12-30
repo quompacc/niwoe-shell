@@ -88,6 +88,12 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
   daneben liegen.
 - Warnungen am Absender: anderer Name als Adresse, Antwort an einen anderen Anbieter, täuschend ähnliche Domain, vom
   Anbieter nicht bestätigt.
+- Verweise im Text sind anklickbar (`ui/text.rs`), auch ohne `https://` davor, mit denselben Warnungen wie in gestalteten
+  Mails. Wird eine gestaltete Mail als Text gezeigt, führen die Wörter eines Verweises weiter an sein Ziel
+  (`clean::html_to_linked_text`); ohne WebKit ginge es sonst verloren.
+- Text lässt sich mit der Maus markieren und kopieren (Strg+C, Strg+A). Die rechte Maustaste kopiert das Markierte, den
+  ganzen Text, auch den einer gestalteten Mail, oder das Ziel eines Verweises. Im Bild einer gestalteten Mail markieren
+  geht nicht.
 - Eine Mail, die offen und angekommen ist, gilt als gelesen. Knöpfe darüber, die rechte Maustaste in der Liste, Entf.
 
 ## Suchen

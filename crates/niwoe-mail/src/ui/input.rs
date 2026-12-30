@@ -18,6 +18,7 @@ impl App {
             match draws {
                 Target::Write(spot) => self.point(spot, x, y, true),
                 Target::Search => self.press_search(x, true),
+                Target::Text => self.mark(x, y, true),
                 _ => self.press_name(x, true),
             }
             return true;
@@ -49,6 +50,10 @@ impl App {
             Target::Write(spot) if self.over_text() => {
                 self.point(spot, x, y, mods.shift);
                 self.draws = Some(self.touch.over);
+            }
+            Target::Text => {
+                self.mark(x, y, mods.shift);
+                self.draws = Some(Target::Text);
             }
             Target::Search => {
                 self.press_search(x, mods.shift);
@@ -246,6 +251,9 @@ impl App {
             };
             self.answer(mail, how);
             return Action::Redraw;
+        }
+        if open.is_some() && mods.ctrl && matches!(key, Key::Char('a' | 'c')) {
+            return self.mails.text_key(key);
         }
         if self.shows_mails() && key == Key::Delete {
             return self.delete_key();

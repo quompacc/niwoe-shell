@@ -1,10 +1,13 @@
 //! Drawing the folders, the list and the open mail.
 
+use std::ops::Range;
+
 use niwoe_i18n::t;
 use niwoe_mail::clean::LinkVerdict;
 use niwoe_mail::desk::Line;
 use niwoe_mail::letter::Answer;
 use niwoe_mail::sync::FetchError;
+use niwoe_scene::area;
 use niwoe_scene::draw::{line_height, symbol, text};
 use niwoe_scene::input::{self, button, strong, top_in};
 use niwoe_scene::kit::{
@@ -12,14 +15,14 @@ use niwoe_scene::kit::{
     state_fill, text_fit, text_in, Rect,
 };
 use niwoe_scene::{format, scroll, Style};
-use niwoe_tokens::Palette;
+use niwoe_tokens::{Color, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
 use super::art::link_word;
 use super::mails::{shelf_word, Mails, Open};
-use super::page::{keep_place, Look, Page};
+use super::page::{keep_place, Look, Page, Piece};
 use super::tools::{Do, Tool};
 
 /// Canvases that are kept from one frame to the next.
@@ -367,8 +370,8 @@ fn page(out: &mut PixmapMut, app: &App, page: &Page, scrolled: f32, view: f32, p
             Look::Subject => strong(out, s, M.title, (r.x, r.y), r.w, p.text),
             Look::Sender => strong(out, s, M.text, (r.x, r.y), r.w, p.text),
             Look::Dim => fit(M.small, 0.0, p.text_dim),
-            Look::Quoted => fit(M.text, 0.0, p.text_dim),
-            Look::Text => fit(M.text, 0.0, p.text),
+            Look::Quoted => written(out, app, piece, r, p.text_dim, p),
+            Look::Text => written(out, app, piece, r, p.text, p),
             Look::Warning => {
                 fit(M.text, sign, p.warning);
                 symbol(out, Symbol::Warning, p.warning, M.icon, r.x, r.middle());
@@ -384,6 +387,39 @@ fn page(out: &mut PixmapMut, app: &App, page: &Page, scrolled: f32, view: f32, p
             Look::Attachment(i) => file(out, app, i, s, r, p),
         }
     }
+}
+
+/// A line of the mail's text, with what is marked and the links in it.
+fn written(out: &mut PixmapMut, app: &App, piece: &Piece, r: Rect, ink: Color, p: Palette) {
+    let Some(Open::Here(mail, _)) = &app.mails.open else {
+        return;
+    };
+    let (text_, line) = (&mail.text, &piece.range);
+    let (from, to) = app.mails.marked();
+    area::mark(out, text_, line, &(from..to), (r.x, r.y), p);
+    let mut at = line.start;
+    let say = |out: &mut PixmapMut, part: Range<usize>, ink| {
+        let place = area::part(text_, line, &part);
+        if let Some((x, w)) = place {
+            text(out, &text_[part], M.text, r.x + x, r.y, ink);
+            return Rect::new(r.x + x, r.bottom() - 2.0, w, 1.0);
+        }
+        Rect::default()
+    };
+    let first = mail.links.partition_point(|(l, _)| l.end <= line.start);
+    for (i, (link, _)) in mail.links.iter().enumerate().skip(first) {
+        if link.start >= line.end {
+            break;
+        }
+        let (start, end) = (link.start.max(at), link.end.min(line.end));
+        say(out, at..start, ink);
+        let under = say(out, start..end, p.accent);
+        if app.touch.over == Target::Link(i) {
+            round_fill(out, under, 0.0, p.accent);
+        }
+        at = end;
+    }
+    say(out, at..line.end, ink);
 }
 
 /// A file of the mail: the row opens it, the button at its end keeps it.

@@ -51,6 +51,8 @@ pub enum Target {
     /// The field over the list, and the way to the providers under it.
     Search,
     Further,
+    /// The text of the open mail.
+    Text,
     /// A link in the open mail.
     Link(usize),
     /// A file of the open mail: opens it, or keeps it.
@@ -469,6 +471,9 @@ impl App {
                     false => Target::File(i),
                 };
             }
+            if panes.read.is_some_and(|r| self.mails.text_at(x, y, r)) {
+                return Target::Text;
+            }
             let search = self.mails.search_place(self.width, self.height);
             if search.is_some_and(|r| r.contains(x, y)) {
                 return Target::Search;
@@ -501,7 +506,7 @@ impl App {
         match self.touch.over {
             Target::Setup(part) => writes(part),
             Target::Write(spot) => fields.contains(&spot),
-            Target::Name | Target::Search => true,
+            Target::Name | Target::Search | Target::Text => true,
             _ => false,
         }
     }
