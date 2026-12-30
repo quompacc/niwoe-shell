@@ -51,7 +51,7 @@ fn the_right_button_opens_a_menu_and_an_entry_does_its_work() {
     let (x, y) = middle(&app, 2);
     let action = app.right(x, y);
     assert!(matches!(action, Action::Do(Errand::Programs(m)) if &*m == "image/png"));
-    let entries = app.work.context.as_ref().unwrap().entries();
+    let entries = app.work.context.as_ref().unwrap().menu.entries();
     assert!(entries.contains(&Do::Wallpaper) && entries.contains(&Do::Trash));
     assert!(!entries.contains(&Do::ExtractHere) && !entries.contains(&Do::Paste));
     let wallpaper = app.act(Do::Wallpaper);
@@ -76,7 +76,7 @@ fn programs_are_offered_by_name_and_open_the_file() {
     app.right(x, y);
     app.programs_known(vec![("org.x.Edit".into(), "Editor".into())]);
     app.act(Do::With);
-    let entries = app.work.context.as_ref().unwrap().entries();
+    let entries = app.work.context.as_mut().unwrap().front().entries();
     assert_eq!(entries, [Do::Program(0), Do::OtherProgram]);
     let action = app.act(Do::Program(0));
     let expected = Errand::With("org.x.Edit".into(), vec![root.join("a.txt")]);

@@ -70,10 +70,6 @@ pub struct Music {
     pub volume: i32,
     pub track: i32,
     pub knob: i32,
-    /// The menu of a song.
-    pub menu: i32,
-    pub menu_row: i32,
-    pub menu_pad: i32,
 }
 
 impl Music {
@@ -128,9 +124,6 @@ impl Music {
         volume: 110,
         track: 6,
         knob: 14,
-        menu: 260,
-        menu_row: 32,
-        menu_pad: S.xs,
     };
 }
 

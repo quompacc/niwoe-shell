@@ -127,7 +127,7 @@ fn files_go_across_by_menu_and_by_hand() {
     a.cross();
     let (x, y) = middle(a.grid.rect(2, 0.0));
     a.right(x, y);
-    let entries = a.work.context.as_ref().unwrap().entries();
+    let entries = a.work.context.as_ref().unwrap().menu.entries();
     assert!(entries.contains(&Do::CopyOver) && !entries.contains(&Do::CopyTo));
     let file = PathBuf::from("/home/mara/Bilder/Abendlicht.jpg");
     let copy = Task::Copy {

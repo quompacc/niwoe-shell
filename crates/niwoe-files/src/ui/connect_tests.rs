@@ -72,7 +72,7 @@ fn a_share_at_the_left_connects_with_a_click_and_the_folder_stays() {
     assert_eq!(app.onto(at.0, at.1, &["/a".into()]), None);
     assert_eq!(app.middle(at.0, at.1), Action::None);
     app.right(at.0, at.1);
-    let entries = app.work.context.as_ref().unwrap().entries();
+    let entries = app.work.context.as_ref().unwrap().menu.entries();
     assert_eq!(entries, [Do::Connect, Do::Forget]);
     let forget = app.act(Do::Forget);
     assert_eq!(forget, Action::Do(Errand::Keep(expected, false)));

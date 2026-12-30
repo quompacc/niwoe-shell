@@ -17,6 +17,7 @@ pub mod keymap;
 pub mod keys;
 pub mod kit;
 pub mod layout_name;
+pub mod menu;
 pub mod scroll;
 pub mod side;
 mod style;

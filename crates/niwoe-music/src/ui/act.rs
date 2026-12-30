@@ -18,9 +18,8 @@ const M: Music = Music::DEFAULT;
 impl App {
     pub fn target(&self, x: f64, y: f64) -> Target {
         if let Some(menu) = &self.menu {
-            let rows = 0..menu.entries.len();
-            let row = rows.into_iter().find(|&i| menu.row(i).contains(x, y));
-            return row.map_or(Target::None, Target::Menu);
+            let entry = menu.menu.at(x, y).flatten();
+            return entry.map_or(Target::None, Target::Menu);
         }
         let l = &self.layout;
         if let Some(button) = window::at(l.frame, l.width, x, y) {
@@ -188,8 +187,8 @@ impl App {
     pub fn wheel(&mut self, steps: f64, x: f64, y: f64) -> bool {
         let by = niwoe_scene::scroll::way(steps);
         let l = &self.layout;
-        if self.menu.is_some() {
-            return false;
+        if let Some(menu) = &mut self.menu {
+            return menu.menu.wheel(steps);
         }
         if l.bar.contains(x, y) {
             // Up is louder.
@@ -273,7 +272,7 @@ impl App {
             Target::Previous => self.player.previous(),
             Target::Next => self.player.next(),
             Target::Toggle => self.toggle(),
-            Target::Menu(i) => self.choose(i),
+            Target::Menu(entry) => self.choose(entry),
             Target::None | Target::Ground | Target::Search | Target::Seek | Target::Volume => {}
         }
         Action::Redraw

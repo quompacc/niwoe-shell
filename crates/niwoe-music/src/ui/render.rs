@@ -55,7 +55,10 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, f: &mut Fram
         window::paint(out, p, (button, r), l.frame.filled, touch);
     }
     if let Some(menu) = &app.menu {
-        super::render_main::menu(out, app, menu, f);
+        menu.menu.paint(out, f.style, |entry| {
+            let (hover, pressed) = touched(app, Target::Menu(entry));
+            (false, hover, pressed)
+        });
     }
     niwoe_scene::kit::swap_channels(bytes);
 }

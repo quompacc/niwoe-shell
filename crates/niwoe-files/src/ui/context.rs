@@ -2,11 +2,8 @@
 //! pointer. Only what works here is listed.
 
 use niwoe_i18n::t;
-use niwoe_scene::kit::Rect;
-use niwoe_tokens::Files;
+use niwoe_scene::menu::{self, Menu};
 use niwoe_ui::effect::Symbol;
-
-const M: Files = Files::DEFAULT;
 
 /// What an entry does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,27 +84,13 @@ pub enum Lies {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Line {
-    Entry {
-        what: Do,
-        sign: Symbol,
-        label: String,
-        key: &'static str,
-        rect: Rect,
-    },
-    Rule(Rect),
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Context {
-    pub rect: Rect,
-    pub lines: Vec<Line>,
+    pub menu: Menu<Do>,
     /// The programs beside "Öffnen mit", while it is open.
-    pub programs: Option<Box<Context>>,
+    pub programs: Option<Menu<Do>>,
 }
 
-/// An entry, or a line between two groups.
-pub type Item = Option<(Do, Symbol, &'static str, &'static str)>;
+pub type Item = menu::Item<Do>;
 
 const RULE: Item = None;
 
@@ -147,7 +130,13 @@ fn item(what: Do) -> Item {
         Do::Forget => (Symbol::Close, t!("Remove from the sidebar"), ""),
         Do::Properties => (Symbol::Info, t!("Properties"), ""),
     };
-    Some((what, sign, label, key))
+    Some(menu::Entry {
+        what,
+        sign,
+        label: label.to_owned(),
+        key,
+        more: what == Do::With,
+    })
 }
 
 /// The entries for things in a folder.
@@ -253,135 +242,32 @@ pub fn for_place(lies: Lies) -> Vec<Item> {
 }
 
 impl Context {
-    /// The menu at the pointer, kept within a window of `size`.
     pub fn new(items: Vec<Item>, at: (f32, f32), size: (f32, f32)) -> Context {
-        let named = items
-            .into_iter()
-            .map(|item| item.map(|(what, sign, label, key)| (what, sign, label.to_owned(), key)));
-        Context::lay(named.collect(), at, size, M.context as f32)
-    }
-
-    fn lay(
-        mut items: Vec<Option<(Do, Symbol, String, &'static str)>>,
-        at: (f32, f32),
-        size: (f32, f32),
-        width: f32,
-    ) -> Context {
-        // No line at the ends, none twice.
-        while items.last().is_some_and(Option::is_none) {
-            items.pop();
-        }
-        let mut before = true;
-        items.retain(|item| !std::mem::replace(&mut before, item.is_none()) || item.is_some());
-        let (pad, gap) = (M.menu_pad as f32, M.menu_pad as f32);
-        let row = M.context_row as f32;
-        let height: f32 = items
-            .iter()
-            .map(|i| if i.is_some() { row } else { 2.0 * gap + 1.0 })
-            .sum::<f32>()
-            + 2.0 * pad;
-        // Down and to the right, else up and to the left; never outside.
-        let place = |at: f32, long: f32, room: f32| {
-            let to = if at + long + pad <= room {
-                at
-            } else {
-                at - long
-            };
-            to.min(room - long - pad).max(pad)
-        };
-        let x = place(at.0, width, size.0).round();
-        let y = (at.1.min(size.1 - height - pad)).max(pad).round();
-        let mut top = y + pad;
-        let lines = items
-            .into_iter()
-            .map(|item| match item {
-                Some((what, sign, label, key)) => {
-                    let rect = Rect::new(x + pad, top, width - 2.0 * pad, row);
-                    top += row;
-                    Line::Entry {
-                        what,
-                        sign,
-                        label,
-                        key,
-                        rect,
-                    }
-                }
-                None => {
-                    let edge = M.tile_gap as f32;
-                    let inner = width - 2.0 * (pad + edge);
-                    let rect = Rect::new(x + pad + edge, top + gap, inner, 1.0);
-                    top += 2.0 * gap + 1.0;
-                    Line::Rule(rect)
-                }
-            })
-            .collect();
         Context {
-            rect: Rect::new(x, y, width, height),
-            lines,
+            menu: Menu::new(items, at, size),
             programs: None,
         }
     }
 
     /// Show the programs `names` beside "Öffnen mit".
     pub fn show_programs(&mut self, names: &[String], size: (f32, f32)) {
-        let Some(from) = self.rect_of(Do::With) else {
-            return;
-        };
-        let mut items: Vec<_> = names
-            .iter()
-            .enumerate()
-            .map(|(i, name)| Some((Do::Program(i), Symbol::Start, name.clone(), "")))
+        let names = names.iter().enumerate();
+        let mut items: Vec<Item> = names
+            .map(|(i, name)| menu::item(Do::Program(i), Symbol::Start, name))
             .collect();
-        if !items.is_empty() {
-            items.push(None);
-        }
-        if let Some((what, sign, label, key)) = item(Do::OtherProgram) {
-            items.push(Some((what, sign, label.to_owned(), key)));
-        }
-        let width = M.programs as f32;
-        let fits = self.rect.right() + width + M.menu_pad as f32 <= size.0;
-        let x = if fits {
-            self.rect.right() - M.menu_pad as f32
-        } else {
-            (self.rect.x - width + M.menu_pad as f32).max(0.0)
-        };
-        let at = (x, from.y - M.menu_pad as f32);
-        // Its place is settled: `size` only bounds the height.
-        let beside = Context::lay(items, at, (f32::MAX, size.1), width);
-        self.programs = Some(Box::new(beside));
-    }
-
-    fn rect_of(&self, wanted: Do) -> Option<Rect> {
-        self.lines.iter().find_map(|line| match line {
-            Line::Entry { what, rect, .. } if *what == wanted => Some(*rect),
-            _ => None,
-        })
+        items.extend([RULE, item(Do::OtherProgram)]);
+        self.programs = self.menu.beside(Do::With, items, size);
     }
 
     /// Whether (x, y) is on the menu, and the entry there.
     pub fn at(&self, x: f64, y: f64) -> Option<Option<Do>> {
-        if let Some(hit) = self.programs.as_ref().and_then(|p| p.at(x, y)) {
-            return Some(hit);
-        }
-        self.rect.contains(x, y).then(|| {
-            self.lines.iter().find_map(|line| match line {
-                Line::Entry { what, rect, .. } if rect.contains(x, y) => Some(*what),
-                _ => None,
-            })
-        })
+        let beside = self.programs.as_ref().and_then(|p| p.at(x, y));
+        beside.or_else(|| self.menu.at(x, y))
     }
 
-    /// The entries in order, for the keyboard: those of the programs while
-    /// they are open.
-    pub fn entries(&self) -> Vec<Do> {
-        let lines = self.programs.as_ref().map_or(&self.lines, |p| &p.lines);
-        lines
-            .iter()
-            .filter_map(|line| match line {
-                Line::Entry { what, .. } => Some(*what),
-                Line::Rule(_) => None,
-            })
-            .collect()
+    /// The menu the keys go through: that of the programs while it is open.
+    pub fn front(&mut self) -> &mut Menu<Do> {
+        self.programs.as_mut().unwrap_or(&mut self.menu)
     }
 }
 
@@ -390,7 +276,9 @@ mod tests {
     use super::*;
 
     fn whats(items: Vec<Item>) -> Vec<Do> {
-        Context::new(items, (10.0, 10.0), (1200.0, 760.0)).entries()
+        Context::new(items, (10.0, 10.0), (1200.0, 760.0))
+            .menu
+            .entries()
     }
 
     #[test]
@@ -433,30 +321,19 @@ mod tests {
     }
 
     #[test]
-    fn menu_and_programs_stay_in_the_window_and_every_entry_can_be_hit() {
-        let size = (M.min_width as f32, 620.0);
-        for at in [(5.0, 5.0), (570.0, 610.0)] {
-            let about = About {
-                count: 1,
-                writable: true,
-                archive: true,
-                ..About::default()
-            };
-            let mut menu = Context::new(for_items(about), at, size);
-            menu.show_programs(&["Loupe".into(), "GIMP".into()], size);
-            let programs = menu.programs.clone().unwrap();
-            for r in [menu.rect, programs.rect] {
-                assert!(r.x >= 0.0 && r.right() <= size.0, "{r:?}");
-                assert!(r.y >= 0.0 && r.bottom() <= size.1, "{r:?}");
-            }
-            assert_eq!(menu.entries().len(), 3);
-            for line in &programs.lines {
-                if let Line::Entry { what, rect, .. } = line {
-                    let (x, y) = (f64::from(rect.x + 9.0), f64::from(rect.middle()));
-                    assert_eq!(menu.at(x, y), Some(Some(*what)));
-                }
-            }
-            assert_eq!(menu.at(0.5, 0.5), None);
-        }
+    fn the_programs_open_beside_their_entry() {
+        let about = About {
+            count: 1,
+            ..About::default()
+        };
+        let size = (644.0, 620.0);
+        let mut menu = Context::new(for_items(about), (5.0, 5.0), size);
+        menu.show_programs(&["Loupe".into(), "GIMP".into()], size);
+        let all = [Do::Program(0), Do::Program(1), Do::OtherProgram];
+        assert_eq!(menu.front().entries(), all);
+        let r = menu.front().rect_of(Do::Program(1)).unwrap();
+        let (x, y) = (f64::from(r.x + 9.0), f64::from(r.middle()));
+        assert_eq!(menu.at(x, y), Some(Some(Do::Program(1))));
+        assert_eq!(menu.at(0.5, 0.5), None);
     }
 }

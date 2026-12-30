@@ -14,9 +14,9 @@ use tiny_skia::PixmapMut;
 
 use super::app::App;
 use super::card::{Button, Card};
-use super::context::{Context, Do, Line};
+use super::context::Do;
 use super::layout::Target;
-use super::render::{field, right, touched, M};
+use super::render::{field, touched, M};
 use crate::ops::written;
 use niwoe_scene::input::top_in;
 
@@ -26,53 +26,19 @@ const SHOWN: usize = 3;
 pub fn over(out: &mut PixmapMut, app: &App, style: &Style) {
     tasks(out, app, style);
     if let Some(context) = &app.work.context {
-        menu(out, app, context, style);
-        if let Some(programs) = &context.programs {
-            menu(out, app, programs, style);
+        let open = context.programs.is_some();
+        let state = |what| {
+            let (hover, pressed) = touched(app, Target::Entry(what));
+            (what == Do::With && open, hover, pressed)
+        };
+        for menu in std::iter::once(&context.menu).chain(&context.programs) {
+            menu.paint(out, style, state);
         }
     }
     if let Some((open, _)) = app.work.cards.front() {
         let all = Rect::new(0.0, 0.0, app.layout.width, app.layout.height);
         round_fill(out, all, 0.0, FileDialog::veil(style.palette));
         card(out, app, open, style);
-    }
-}
-
-// ---- the menu ----
-
-fn menu(out: &mut PixmapMut, app: &App, context: &Context, style: &Style) {
-    let p = style.palette;
-    raised(out, context.rect, style);
-    let pad = M.place_pad as f32;
-    for line in &context.lines {
-        match line {
-            Line::Rule(r) => round_fill(out, *r, 0.0, FileDialog::selected(p)),
-            Line::Entry {
-                what,
-                sign,
-                label,
-                key,
-                rect: r,
-            } => {
-                let (hover, pressed) = touched(app, Target::Entry(*what));
-                let open = *what == Do::With && context.programs.is_some();
-                if let Some(color) = state_fill(p, open, hover, pressed) {
-                    round_fill(out, *r, M.radius as f32, color);
-                }
-                symbol(out, *sign, p.text_dim, M.icon, r.x + pad, r.middle());
-                let x = r.x + 2.0 * pad + M.icon as f32;
-                let mut end = r.right() - pad;
-                if *what == Do::With {
-                    end -= M.icon as f32;
-                    let sign = Symbol::ChevronRight;
-                    symbol(out, sign, p.text_dim, M.icon, end, r.middle());
-                } else if !key.is_empty() {
-                    right(out, key, end, *r, p.text_dim);
-                    end -= niwoe_ui::measure_text(key, M.small).0 as f32 + pad;
-                }
-                text_fit(out, label, M.text, x, top_in(*r, M.text), end - x, p.text);
-            }
-        }
     }
 }
 

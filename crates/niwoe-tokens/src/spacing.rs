@@ -52,17 +52,17 @@ impl Controls {
     pub const PROGRESS_RING_SEGMENTS: usize = 64;
 }
 /// The menus of the shell, with the rows of those in the programs
-/// ([`crate::Files`]); painting and hit testing use it.
+/// ([`crate::Menu`]); painting and hit testing use it.
 pub struct ContextMenu;
 impl ContextMenu {
     pub const WIDTH: i32 = 236;
     pub const SUBMENU_WIDTH: i32 = 188;
     pub const SUBMENU_GAP: i32 = 6;
-    pub const ROW_HEIGHT: i32 = crate::Files::DEFAULT.context_row;
+    pub const ROW_HEIGHT: i32 = crate::Menu::DEFAULT.row;
     /// The room of the line between two groups.
-    pub const RULE: i32 = 2 * crate::Files::DEFAULT.menu_pad + 1;
+    pub const RULE: i32 = 2 * crate::Menu::DEFAULT.pad + 1;
     /// Between the lit row and the rim, on every side.
-    pub const VERTICAL_PAD: i32 = crate::Files::DEFAULT.menu_pad;
+    pub const VERTICAL_PAD: i32 = crate::Menu::DEFAULT.pad;
     pub const HORIZONTAL_PAD: i32 = 14;
     /// How far a row of a deeper level is moved in.
     pub const INDENT: i32 = 14;

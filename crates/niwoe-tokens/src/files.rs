@@ -75,10 +75,6 @@ pub struct Files {
     pub menu_label: i32,
     pub segment: i32,
     pub segment_pad: i32,
-    /// The menu of the right button, and that of the programs beside it.
-    pub context: i32,
-    pub context_row: i32,
-    pub programs: i32,
     /// A card that asks something: its width, pad, and its buttons.
     pub card: i32,
     pub card_pad: i32,
@@ -157,9 +153,6 @@ impl Files {
         menu_label: 26,
         segment: 30,
         segment_pad: 2,
-        context: 292,
-        context_row: 30,
-        programs: 232,
         card: 440,
         card_pad: S.lg,
         card_gap: S.md,

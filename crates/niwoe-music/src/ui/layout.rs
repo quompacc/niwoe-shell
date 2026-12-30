@@ -38,7 +38,7 @@ pub enum Target {
     Queue,
     Seek,
     Volume,
-    Menu(usize),
+    Menu(super::menu::Entry),
 }
 
 /// The entries of the left column.

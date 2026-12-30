@@ -362,23 +362,15 @@ impl App {
 
     /// Down or up through the entries of the open menu.
     pub fn step_context(&mut self, down: bool) -> Action {
-        let Some(context) = &self.work.context else {
+        let Some(context) = &mut self.work.context else {
             return Action::None;
         };
-        let entries = context.entries();
         let on = match self.hover {
-            Target::Entry(what) => entries.iter().position(|e| *e == what),
+            Target::Entry(what) => Some(what),
             _ => None,
         };
-        let n = entries.len().max(1);
-        let next = match (on, down) {
-            (Some(i), true) => (i + 1) % n,
-            (Some(i), false) => (i + n - 1) % n,
-            (None, true) => 0,
-            (None, false) => n - 1,
-        };
-        if let Some(what) = entries.get(next) {
-            self.hover = Target::Entry(*what);
+        if let Some(what) = context.front().step(on, down) {
+            self.hover = Target::Entry(what);
         }
         Action::Redraw
     }

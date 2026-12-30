@@ -4,7 +4,7 @@
 use niwoe_i18n::t;
 use niwoe_scene::draw::{line_height, symbol, text, text_centered};
 use niwoe_scene::kit::{
-    clipped, focus_ring, raised, round_fill, scroll_handle, state_fill, text_fit, text_in, Rect,
+    clipped, focus_ring, round_fill, scroll_handle, state_fill, text_fit, text_in, Rect,
 };
 use niwoe_tokens::{FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
@@ -12,7 +12,6 @@ use tiny_skia::PixmapMut;
 
 use super::app::{count_albums, count_songs, App, Line, Shown, View};
 use super::layout::Target;
-use super::menu::Menu;
 use super::render::{
     icon_button, main_ground, picture, round_button, touched, two_lines, Frame, M,
 };
@@ -418,30 +417,6 @@ fn scrollbar(out: &mut PixmapMut, app: &App, p: Palette) {
     let height = b.h + app.grid.most();
     if let Some(r) = niwoe_scene::scroll::handle(lane, b.h, height, app.scroll) {
         scroll_handle(out, p, r, false);
-    }
-}
-
-pub fn menu(out: &mut PixmapMut, app: &App, menu: &Menu, f: &Frame) {
-    let p = f.style.palette;
-    let r = menu.rect;
-    raised(out, r, f.style);
-    for (i, (_, label)) in menu.entries.iter().enumerate() {
-        let row = menu.row(i);
-        let (hover, pressed) = touched(app, Target::Menu(i));
-        if let Some(color) = state_fill(p, false, hover, pressed) {
-            round_fill(out, row, M.row_radius as f32, color);
-        }
-        let x = row.x + M.row_pad as f32;
-        let top = row.middle() - line_height(M.text) / 2.0;
-        text_fit(
-            out,
-            label,
-            M.text,
-            x,
-            top,
-            row.right() - M.row_pad as f32 - x,
-            p.text,
-        );
     }
 }
 
