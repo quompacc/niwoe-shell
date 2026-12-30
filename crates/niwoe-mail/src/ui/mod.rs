@@ -2,6 +2,7 @@
 
 mod app;
 mod clip;
+mod input;
 mod mails;
 mod page;
 mod place;
@@ -14,6 +15,7 @@ mod setup;
 mod tests;
 #[cfg(test)]
 mod tests_mails;
+mod tools;
 
 use niwoe_client::keyboard::Keyboard;
 use niwoe_client::look::Look;
@@ -244,6 +246,7 @@ impl Ui {
                 Want::List(scope, count) => post.list(scope, count),
                 Want::Older(scope) => post.older(scope),
                 Want::Read(id) => post.read(id),
+                Want::Change(id, change) => post.change(id, change),
             }
         }
     }
@@ -321,7 +324,12 @@ impl Program for Ui {
     }
 
     fn other_button(&mut self, which: Other, pressed: bool) {
-        // Back leaves the card or the open mail; nothing here has a menu yet.
+        if pressed && which == Other::Right {
+            let (x, y) = self.pointer;
+            let action = self.app.right(x, y);
+            return self.apply(action, None);
+        }
+        // Back leaves the card or the open mail.
         let leaves = self.app.setup.is_some() || self.app.mails.chosen.is_some();
         if pressed && which == Other::Back && leaves {
             self.typed(Key::Escape, String::new());

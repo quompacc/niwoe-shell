@@ -21,8 +21,8 @@ Ordner, Köpfe der letzten 90 Tage (Posteingang zuerst), die 30 neuesten Mails d
 fünf Minuten werden die anderen Ordner gefragt. Bricht die Verbindung ab, geht es dort weiter, mit wachsenden Pausen.
 Nach einem abgelehnten Passwort wird nicht von selbst weiter versucht: Anbieter sperren sonst das Konto.
 
-- **Es wird nur gelesen.** Was hinausgehen darf, steht in `sync/wire.rs`; Ordner öffnet `EXAMINE`, Mails liest
-  `BODY.PEEK`, nichts wird als gelesen markiert.
+- **Abholen ändert nichts:** Ordner öffnet `EXAMINE`, Mails liest `BODY.PEEK`. Geändert wird nur, was der Nutzer tut,
+  siehe „Ändern“. Was hinausgehen darf, steht in `sync/wire.rs`.
 - **Datenbank:** `~/.local/share/niwoe/mail/mail.db` (0600), verschlüsselt mit Voids SQLCipher. Der Schlüssel sind 32
   zufällige Bytes im Schlüsselbund. Ohne Verschlüsselung in der Bibliothek geht sie nicht auf. Fehlt der Schlüssel,
   wird nie ein neuer über eine vorhandene Datenbank gelegt; „Alles neu abholen“ wirft sie weg, wenn der Nutzer es will.
@@ -34,6 +34,23 @@ Nach einem abgelehnten Passwort wird nicht von selbst weiter versucht: Anbieter 
 
 Gebaut wird gegen `sqlcipher-devel`.
 
+## Ändern
+
+Gelesen, ungelesen, markiert, verschoben, gelöscht (`store/tasks.rs`, `sync/outbox.rs`):
+
+- Es zählt hier sofort und steht als Auftrag in der Datenbank (`task`), bis der Server zugestimmt hat; auch ohne Netz
+  und nach einem Neustart. Lehnt der Server ab, ist alles wie vorher, und das Fenster sagt es.
+- Jeder Befehl nennt genau eine Mail. Vorher wird geprüft, ob die Nummern des Ordners noch dieselben sind; sonst
+  geschieht nichts. Nur solange ein Ordner dafür offen ist (`SELECT`), lässt `sync/wire.rs` solche Befehle hinaus.
+- Kann ein Server nicht verschieben, wird kopiert und danach entfernt. Bricht die Verbindung dazwischen ab, gibt es
+  keine zweite Kopie. Kann er nicht einzeln entfernen und haben andere Programme dort weitere Mails als gelöscht
+  gekennzeichnet, bleibt die Mail am Server gekennzeichnet liegen und wird hier nicht mehr gezeigt.
+- Löschen heißt: in den Papierkorb. Im Papierkorb, oder wenn das Konto keinen hat, wird endgültig gelöscht, nur nach
+  Rückfrage.
+- Ungelesen zählt auch die älteren Mails, die nicht hier sind (`UID SEARCH … UNSEEN`).
+
+Es geht jeweils eine Mail; mehrere auf einmal auswählen kann das Fenster noch nicht.
+
 ## Ansicht
 
 Links Konten und Ordner, daneben die Liste, rechts die Mail; unter 1024 Pixeln Breite Liste oder Mail. Bei mehreren
@@ -44,7 +61,7 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
 - Mails werden als Text gezeigt, auch gestaltete. Bilder und Verweise fehlen noch, Anhänge stehen nur mit Namen da.
 - Warnungen am Absender: anderer Name als Adresse, Antwort an einen anderen Anbieter, täuschend ähnliche Domain, vom
   Anbieter nicht bestätigt.
-- Lesen ändert noch nichts: Eine Mail bleibt ungelesen, bis das Zurückschreiben kommt.
+- Eine Mail, die offen und angekommen ist, gilt als gelesen. Knöpfe darüber, die rechte Maustaste in der Liste, Entf.
 
 ## Sicherheit
 

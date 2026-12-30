@@ -18,7 +18,7 @@ use tiny_skia::{Pixmap, PixmapMut};
 use super::app::{App, Target, M};
 use super::mails::shelf_word;
 use super::place::{back_word, go_word, hand_word};
-use super::render_mails::{mails, Scratch};
+use super::render_mails::{mails, over, Scratch};
 use super::setup::{Draft, Part, Stage, KINDS};
 
 /// What a picture is drawn with.
@@ -49,6 +49,7 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, frame: &mut 
         let touch = app.touch.on(Target::Frame(button));
         window::paint(out, p, (button, r), app.frame.filled, touch);
     }
+    over(out, app, style);
     niwoe_scene::kit::swap_channels(bytes);
 }
 

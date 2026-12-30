@@ -68,6 +68,7 @@ pub fn shelves(store: &Store, account: u32) -> Result<Vec<Shelf>, Broken> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Line {
     pub id: i64,
+    pub folder: i64,
     /// Who wrote it; in the user's own mails who gets it.
     pub who: String,
     pub subject: String,
@@ -119,6 +120,7 @@ fn line(row: MessageRow, own: bool) -> Line {
     };
     Line {
         id: row.id,
+        folder: row.folder_id,
         who,
         subject: m.subject,
         snippet: row.snippet,

@@ -6,10 +6,10 @@ use niwoe_mail::sync::FetchError;
 use niwoe_scene::draw::{line_height, symbol, text};
 use niwoe_scene::input::{strong, top_in};
 use niwoe_scene::kit::{
-    capsule_fill, clipped, hairline, round_fill, scroll_handle, sign_in, state_fill, text_fit,
-    text_in, Rect,
+    capsule_fill, clipped, hairline, raised, round_fill, scroll_handle, sign_in, state_fill,
+    text_fit, text_in, Rect,
 };
-use niwoe_scene::{format, scroll};
+use niwoe_scene::{format, scroll, Style};
 use niwoe_tokens::Palette;
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
@@ -17,6 +17,7 @@ use tiny_skia::{Pixmap, PixmapMut};
 use super::app::{App, Target, M};
 use super::mails::Open;
 use super::page::{Look, Page};
+use super::tools::{Do, Tool};
 
 /// Canvases that are kept from one frame to the next.
 #[derive(Default)]
@@ -45,7 +46,67 @@ pub fn mails(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Scratch) 
             }
             sign_in(out, Symbol::ChevronLeft, p.text, M.icon, r);
         }
+        tools(out, app, p);
         read(out, app, pane, p, &mut scratch.read);
+    }
+}
+
+fn tools(out: &mut PixmapMut, app: &App, p: Palette) {
+    let open = app.mails.chosen.and_then(|id| app.mails.known(id));
+    for (tool, r) in app.tools() {
+        let on = match tool {
+            Tool::Unread => open.is_some_and(|l| l.unread),
+            Tool::Flag => open.is_some_and(|l| l.flagged),
+            Tool::Move | Tool::Delete => false,
+        };
+        let sign = match tool {
+            Tool::Unread => Symbol::Mail,
+            Tool::Flag => Symbol::Bookmark,
+            Tool::Move => Symbol::Folder,
+            Tool::Delete => Symbol::Trash,
+        };
+        let (hover, pressed) = app.touch.on(Target::Tool(tool));
+        if let Some(color) = state_fill(p, false, hover, pressed) {
+            round_fill(out, r, M.radius as f32, color);
+        }
+        sign_in(out, sign, if on { p.accent } else { p.text }, M.icon, r);
+    }
+}
+
+/// What lies over the rest: the menu, and what the provider refused.
+pub fn over(out: &mut PixmapMut, app: &App, style: &Style) {
+    if let Some(note) = app.note {
+        let p = style.palette;
+        let pad = M.pad as f32;
+        let sign = M.icon as f32 + M.row_pad as f32;
+        let w = niwoe_ui::measure_text(note, M.text).0 as f32 + sign + 2.0 * pad;
+        let h = M.mail as f32 - pad;
+        let r = Rect::new(
+            app.width as f32 - pad - w,
+            app.height as f32 - pad - h,
+            w,
+            h,
+        );
+        raised(out, r, style);
+        symbol(
+            out,
+            Symbol::Warning,
+            p.warning,
+            M.icon,
+            r.x + pad,
+            r.middle(),
+        );
+        text_in(out, note, M.text, r, pad + sign, p.text);
+    }
+    if let Some(doing) = &app.doing {
+        let beside = doing.folders.is_some();
+        let state = |what| {
+            let (hover, pressed) = app.touch.on(Target::Do(what));
+            (what == Do::Folders && beside, hover, pressed)
+        };
+        for menu in std::iter::once(&doing.menu).chain(&doing.folders) {
+            menu.paint(out, style, state);
+        }
     }
 }
 

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use niwoe_i18n::t;
 use niwoe_mail::desk::{Line, Lines, Reading, Shelf};
 use niwoe_mail::net::Role;
-use niwoe_mail::store::ListScope;
+use niwoe_mail::store::{Change, ListScope};
 use niwoe_mail::sync::{Changes, FetchError};
 use niwoe_scene::keys::Key;
 use niwoe_scene::kit::Rect;
@@ -25,6 +25,7 @@ pub enum Want {
     List(ListScope, u32),
     Older(ListScope),
     Read(i64),
+    Change(i64, Change),
 }
 
 /// The mail that is open.
@@ -51,6 +52,8 @@ pub struct Mails {
     pub open: Option<Open>,
     pub read: Scroll,
     pub wants: Vec<Want>,
+    /// The place in the list where one just went.
+    pub gone: Option<usize>,
 }
 
 /// Where the list and the open mail are. A narrow window has one of them.
@@ -189,6 +192,7 @@ impl Mails {
     pub fn leave(&mut self) {
         *self = Mails {
             shelves: std::mem::take(&mut self.shelves),
+            wants: std::mem::take(&mut self.wants),
             ..Mails::default()
         };
     }
@@ -279,6 +283,9 @@ impl Mails {
         }
         self.open = Some(match got {
             Ok(reading) => {
+                if self.known(id).is_some_and(|l| l.unread) {
+                    self.change(id, Change::Seen(true));
+                }
                 let page = Page::new(&reading, width);
                 Open::Here(reading, page)
             }

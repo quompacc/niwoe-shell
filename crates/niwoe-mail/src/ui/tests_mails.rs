@@ -3,13 +3,14 @@
 use niwoe_mail::desk::{Attachment, Line, Lines, Reading, Shelf};
 use niwoe_mail::net::Role;
 use niwoe_mail::post::News;
-use niwoe_mail::store::ListScope;
+use niwoe_mail::store::{Change, ListScope};
 use niwoe_mail::sync::{Changes, FetchError};
 use niwoe_scene::keys::{Key, Mods};
 
 use super::app::{App, Target, M};
 use super::mails::{Open, Want};
 use super::tests::{click, with_accounts};
+use super::tools::{Do, Tool};
 
 const NOW: i64 = 1_798_640_000;
 
@@ -61,6 +62,7 @@ pub fn lines(scope: ListScope, ids: std::ops::Range<i64>, more: bool) -> Lines {
         let (who, subject, snippet) = WHO[i];
         Line {
             id,
+            folder: 1,
             who: who.into(),
             subject: subject.into(),
             snippet: snippet.into(),
@@ -243,4 +245,91 @@ fn every_line_of_a_mail_stays_in_its_room() {
         }
         assert!(page.pieces.last().unwrap().at.bottom() <= page.height);
     }
+}
+
+fn changes(app: &mut App) -> Vec<(i64, Change)> {
+    let wants = app.wants().into_iter();
+    let changes = wants.filter_map(|w| match w {
+        Want::Change(id, change) => Some((id, change)),
+        _ => None,
+    });
+    changes.collect()
+}
+
+#[test]
+fn a_mail_that_was_read_counts_as_read_once() {
+    let mut app = reading(&["erika@gmx.de"]);
+    // The first one was read before.
+    assert_eq!(changes(&mut app), []);
+    app.mails.choose(4);
+    assert_eq!(changes(&mut app), []);
+    app.heard(News::Read(4, Ok(Box::new(mail(4)))));
+    assert_eq!(changes(&mut app), [(4, Change::Seen(true))]);
+    // Marked as unread it stays that way while it is open.
+    app.use_tool(Tool::Unread);
+    assert_eq!(changes(&mut app), [(4, Change::Seen(false))]);
+    assert!(app.mails.known(4).unwrap().unread);
+}
+
+#[test]
+fn deleting_goes_to_the_trash_and_on_to_the_next() {
+    let mut app = reading(&["erika@gmx.de"]);
+    let key = |app: &mut App, key| app.key(key, Mods::default(), "");
+    app.wants();
+    key(&mut app, Key::Delete);
+    assert_eq!(changes(&mut app), [(1, Change::Move(5))]);
+    assert!(app.mails.known(1).is_none());
+    assert_eq!(app.mails.chosen, Some(2));
+
+    // In the trash it asks first, and a click beside it means no.
+    for line in &mut app.mails.lines {
+        line.folder = 5;
+    }
+    key(&mut app, Key::Delete);
+    assert!(app.doing.is_some() && changes(&mut app).is_empty());
+    app.press(5.0, 700.0, Mods::default());
+    app.release(5.0, 700.0);
+    assert!(app.doing.is_none() && changes(&mut app).is_empty());
+    key(&mut app, Key::Delete);
+    key(&mut app, Key::Down);
+    key(&mut app, Key::Enter);
+    assert_eq!(changes(&mut app), [(2, Change::Erase)]);
+
+    // In a narrow window it goes back to the list.
+    app.resize(M.min_width, M.min_height);
+    app.use_tool(Tool::Flag);
+    app.change(3, Change::Move(7));
+    assert_eq!(app.mails.chosen, None);
+}
+
+#[test]
+fn the_menu_moves_the_mail_it_was_opened_on() {
+    let mut app = reading(&["erika@gmx.de"]);
+    app.resize(M.width, M.height);
+    let pane = app.mails.panes(app.width, app.height).list.unwrap();
+    let r = app.mails.line(2, pane);
+    app.right(f64::from(r.x + 40.0), f64::from(r.middle()));
+    let doing = app.doing.as_ref().unwrap();
+    assert_eq!(doing.mail, 2);
+    let hover = |app: &mut App, r: niwoe_scene::kit::Rect| {
+        let (x, y) = (f64::from(r.x + 30.0), f64::from(r.middle()));
+        app.moved(x, y);
+        (x, y)
+    };
+    let to = doing.menu.rect_of(Do::Folders).unwrap();
+    hover(&mut app, to);
+    let folders = app.doing.as_ref().unwrap().folders.as_ref().unwrap();
+    // Not the one it lies in.
+    assert_eq!(folders.entries().len(), 6);
+    let to = folders.rect_of(Do::To(7)).unwrap();
+    let (x, y) = hover(&mut app, to);
+    assert!(app.doing.as_ref().unwrap().folders.is_some());
+    app.wants();
+    app.press(x, y, Mods::default());
+    app.release(x, y);
+    assert_eq!(changes(&mut app), [(2, Change::Move(7))]);
+    // What was open stays open.
+    assert_eq!(app.mails.chosen, Some(1));
+    app.heard(News::Undone(Change::Move(7)));
+    assert!(app.note.is_some());
 }

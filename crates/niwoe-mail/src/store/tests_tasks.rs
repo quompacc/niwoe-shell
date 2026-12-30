@@ -24,7 +24,9 @@ fn a_change_holds_against_the_server_until_it_is_told() {
     store
         .set_flags(inbox, &[(before.uid, before.flags)])
         .unwrap();
-    store.save_messages(1, inbox, &[before.clone()]).unwrap();
+    store
+        .save_messages(1, inbox, std::slice::from_ref(&before))
+        .unwrap();
     assert_eq!(now(&store).seen, seen);
     let task = store.next_task(1).unwrap().unwrap();
     // Changed back while it was on its way: that has to be told as well.

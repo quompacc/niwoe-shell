@@ -28,8 +28,9 @@ Konten ein: findet die Server zu einer Adresse, prüft beide mit dem Passwort un
 Probe mit echter Anbietersuche gesehen; in der VM an einem eigenen Testserver angemeldet, noch nie mit einem echten Konto. Paket
 `niwoe-mail`, noch nicht im Metapaket, `mailto:` bleibt so lange bei Firefox.
 Es holt die Mails ab und speichert sie verschlüsselt (Voids SQLCipher, Schlüssel im Schlüsselbund), hält sich mit IDLE
-aktuell und ändert auf dem Server nichts. Das Fenster zeigt Ordner, Liste und Mail als Text. Als Nächstes:
-als gelesen markieren, verschieben, löschen; dann gestaltete Mails. Zum Bauen braucht es `sqlcipher-devel`. Felder, Knöpfe
+aktuell. Gelesen, markieren, verschieben und löschen gehen über Aufträge in der Datenbank zum Server. Das Fenster zeigt
+Ordner, Liste und Mail als Text. Als Nächstes: gestaltete Mails, dann schreiben und senden. Das Menü der rechten Maustaste
+zeichnen Dateien, Musik und Mail mit `niwoe-scene/src/menu.rs`. Zum Bauen braucht es `sqlcipher-devel`. Felder, Knöpfe
 mit Wort und Zeilenumbruch zeichnet jetzt `niwoe-scene/src/input.rs` für alle (Maße: `niwoe_tokens::Input`).
 
 Nach 0.30.3 (30.12.2026): Die Menüs der Shell (Schreibtisch, Programm im Hub und Startmenü, Leiste) zeichnet nur noch

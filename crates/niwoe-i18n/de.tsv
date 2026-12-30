@@ -621,6 +621,9 @@ Making room	Platz wird frei gemacht
 Manual	Manuell
 Mar	März
 March	März
+Mark as read	Als gelesen markieren
+Mark as unread	Als ungelesen markieren
+Mark##mail	Markieren
 Master password	Hauptpasswort
 Maximize or restore	Maximieren oder zurück
 Maximize window	Fenster maximieren
@@ -659,6 +662,7 @@ Mouse wheel ↓	Mausrad ↓
 Move here	Hierher verschieben
 Move requested	Verschieben angefordert
 Move to	Verschieben nach
+Move to the archive	Archivieren
 Move to the other side	Auf die andere Seite verschieben
 Move to trash	In den Papierkorb
 Move to …	Verschieben nach …
@@ -1024,6 +1028,7 @@ Remove apps	Programme entfernen
 Remove bookmark	Lesezeichen entfernen
 Remove from the sidebar	Aus der Seitenleiste nehmen
 Remove from this list	Aus dieser Liste entfernen
+Remove the mark	Markierung entfernen
 Remove {count} apps	{count} Programme entfernen
 Remove {name}	{name} entfernen
 Removed.	Entfernt.
@@ -1392,6 +1397,9 @@ The program chrony is not installed.	Das Programm chrony ist nicht installiert.
 The program restic is missing.	Das Programm restic fehlt.
 The program that reads PDF files is missing.	Das Programm zum Lesen von PDF-Dateien fehlt.
 The program {name} is missing.	Das Programm {name} fehlt.
+The provider did not delete the mail. It is back.	Der Anbieter hat die Mail nicht gelöscht. Sie ist wieder da.
+The provider did not move the mail. It is back.	Der Anbieter hat die Mail nicht verschoben. Sie ist wieder da.
+The provider refused the change.	Der Anbieter hat die Änderung abgelehnt.
 The provider refuses the password	Der Anbieter lehnt das Passwort ab
 The provider says this mail does not come from there.	Der Absender ist nicht bestätigt, die Mail kann gefälscht sein.
 The provider wants a password made for programs	Der Anbieter verlangt ein App-Passwort
@@ -1469,6 +1477,8 @@ This is no mail address	Das ist keine Mailadresse
 This is no name of a server	Das ist kein Name eines Servers
 This is not a file.	Das ist keine Datei.
 This is not an archive, or it is damaged.	Das ist kein Archiv, oder es ist beschädigt.
+This is not spam	Das ist kein Spam
+This is spam	Das ist Spam
 This kind of archive cannot be opened.	Diese Art von Archiv lässt sich nicht öffnen.
 This list is still empty	Diese Liste ist noch leer
 This mail goes on, but is too long to show.	Diese Mail geht weiter, ist aber zu lang zum Anzeigen.

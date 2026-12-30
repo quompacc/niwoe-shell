@@ -9,6 +9,7 @@ use niwoe_mail::clean::SenderWarning;
 use niwoe_mail::net::Trouble;
 use niwoe_mail::post::{News, Shut, State};
 use niwoe_mail::server::Kind;
+use niwoe_mail::store::Change;
 use niwoe_mail::sync::{Connection, FetchError};
 
 use super::app::{App, Target, M};
@@ -16,6 +17,7 @@ use super::render::{render, Frame};
 use super::setup::{Part, Stage};
 use super::tests::{click, german, searched, with_accounts, write};
 use super::tests_mails::{self, reading};
+use super::tools::{Do, Tool};
 
 fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -> App {
     let mut app = with_accounts(&["erika@gmx.de", "erika@ik.me"]);
@@ -33,7 +35,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 19] = [
+    let pages: [(&str, Page); 22] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -109,6 +111,19 @@ fn preview() {
             a.wheel(4.0, 400.0, 300.0);
             a
         }),
+        ("menu", || reading(&["erika@gmx.de"])),
+        ("endgueltig", || {
+            let mut a = reading(&["erika@gmx.de"]);
+            a.mails.lines[1].folder = 5;
+            a
+        }),
+        ("abgelehnt", || {
+            let mut a = reading(&["erika@gmx.de"]);
+            a.heard(News::Undone(Change::Move(5)));
+            a.touch.to(Target::Tool(Tool::Delete));
+            a.mails.lines[1].flagged = true;
+            a
+        }),
         ("mail-fehlt", || {
             let mut a = reading(&["erika@gmx.de"]);
             a.mails.choose(3);
@@ -139,6 +154,16 @@ fn preview() {
                     let mut app = page();
                     (app.frame.minimize, app.frame.fill) = (true, true);
                     app.resize(w, h);
+                    if *name == "menu" {
+                        if w == M.min_width {
+                            app.mails.close();
+                        }
+                        app.right(500.0, 210.0);
+                        app.show_folders();
+                        app.touch.to(Target::Do(Do::To(6)));
+                    } else if *name == "endgueltig" {
+                        app.use_tool(Tool::Delete);
+                    }
                     let (cw, ch) = (w as u32, h as u32);
                     let mut bytes = vec![0u8; niwoe_ui::scale::canvas_bytes(cw, ch)];
                     let ground = niwoe_tokens::WindowBar::ground(style.palette, true);
