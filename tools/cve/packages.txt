@@ -11,7 +11,7 @@ hunspell-en_us icu intel-media-driver intel-ucode inter-font ipp-usb jq kcoreadd
 kernel-modules-hook ki18n kitty kpmcore kwidgetsaddons less libgcc libglvnd libheif
 libinput libpwquality libsecret libstdc++ libxcrypt libxkbcommon linux linux-firmware
 loupe man-db mesa mpv mpv-mpris nano networkmanager nftables niri noto-fonts
-noto-fonts-cjk noto-fonts-emoji nss-mdns ntfs-3g nvidia-open nvidia-utils os-prober pacman
+noto-fonts-cjk noto-fonts-emoji nss-mdns ntfs-3g ntfsprogs nvidia-open nvidia-utils os-prober pacman
 pacman-contrib pam papers papirus-icon-theme parted perl pinentry pipewire pipewire-alsa
 pipewire-pulse playerctl plymouth polkit polkit-qt6 poppler power-profiles-daemon
 procps-ng python qt5-wayland qt5ct qt6-base qt6-declarative qt6-svg qt6-translations
