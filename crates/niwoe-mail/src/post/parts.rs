@@ -47,7 +47,10 @@ impl Office {
         tokio::spawn(async move {
             let taken = match whole(&store, mail, commands).await {
                 Ok((_, raw)) => {
-                    let work = move || take(&raw, mail, part, goal, passing().as_deref());
+                    let work = move || {
+                        let kinds = MimeDb::load(&XdgDirs::from_env());
+                        take(&raw, (mail, part), goal, passing().as_deref(), &kinds)
+                    };
                     tokio::task::spawn_blocking(work).await.ok()
                 }
                 Err(_) => None,
@@ -86,7 +89,13 @@ fn is_shown(kind: &str) -> bool {
     }
 }
 
-fn take(raw: &[u8], mail: i64, part: u32, goal: Goal, passing: Option<&Path>) -> Taken {
+fn take(
+    raw: &[u8],
+    (mail, part): (i64, u32),
+    goal: Goal,
+    passing: Option<&Path>,
+    kinds: &MimeDb,
+) -> Taken {
     let all = mime::parse_body(raw).attachments;
     let info = all.into_iter().find(|p| p.index == part);
     let found = info.and_then(|info| Some((info, mime::part_content(raw, part)?)));
@@ -97,8 +106,9 @@ fn take(raw: &[u8], mail: i64, part: u32, goal: Goal, passing: Option<&Path>) ->
     let written = match goal {
         Goal::Keep(path) => write_atomic(&path, &data, MODE_PRIVATE).map(|()| Taken::Kept),
         Goal::Show => {
-            let kinds = MimeDb::load(&XdgDirs::from_env());
-            if !is_shown(kinds.type_of(&name, &data)) {
+            // Its program goes by the name; one that says nothing, or a system
+            // that knows no types, is no reason to try.
+            if !kinds.type_of_name(&name).is_some_and(is_shown) {
                 return Taken::OnlyKept(mail, part, name);
             }
             show(&data, passing, &format!("{mail}-{part}"), &name).map(Taken::Shown)
