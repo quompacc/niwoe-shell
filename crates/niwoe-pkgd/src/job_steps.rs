@@ -150,27 +150,26 @@ impl Job<'_> {
         Ok(())
     }
 
-    /// Every kernel of `plan` that is now in `/boot` has an initramfs made
-    /// since `begin`. The names stay the same from one version to the next:
-    /// an old initramfs would start the new kernel without its drivers.
-    pub(super) fn kernels_can_start(
-        &self,
-        plan: &[Planned],
-        begin: std::time::SystemTime,
-    ) -> Result<(), Fail> {
+    /// Every kernel of `plan` is in `/boot` with its initramfs. The hook
+    /// `niwoe-kernel` puts them there under their version; `pkgbase` beside
+    /// the modules names the package. Without the hook's work (another boot
+    /// setup) there is nothing to compare.
+    pub(super) fn kernels_can_start(&self, plan: &[Planned]) -> Result<(), Fail> {
         let boot = &self.tools.boot;
-        // File systems keep times less exactly than the clock.
-        let begin = begin - std::time::Duration::from_secs(2);
-        let fresh = |path: std::path::PathBuf| {
-            path.metadata()
-                .is_ok_and(|m| m.len() > 0 && m.modified().is_ok_and(|t| t >= begin))
+        let filled = |name: String| boot.join(name).metadata().is_ok_and(|m| m.len() > 0);
+        let Ok(modules) = std::fs::read_dir(&self.tools.modules) else {
+            return Ok(());
         };
-        let broken: Vec<&str> = plan
-            .iter()
-            .map(|p| p.name.as_str())
-            .filter(|n| parse::is_kernel(n))
-            .filter(|n| boot.join(format!("vmlinuz-{n}")).exists())
-            .filter(|n| !fresh(boot.join(format!("initramfs-{n}.img"))))
+        let broken: Vec<String> = modules
+            .flatten()
+            .filter(|dir| dir.path().join("vmlinuz").exists())
+            .filter(|dir| {
+                std::fs::read_to_string(dir.path().join("pkgbase")).is_ok_and(|name| {
+                    parse::is_kernel(name.trim()) && plan.iter().any(|p| p.name == name.trim())
+                })
+            })
+            .filter_map(|dir| dir.file_name().into_string().ok())
+            .filter(|v| !filled(format!("vmlinuz-{v}")) || !filled(format!("initramfs-{v}.img")))
             .collect();
         if broken.is_empty() {
             Ok(())

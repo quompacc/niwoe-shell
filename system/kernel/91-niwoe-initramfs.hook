@@ -1,0 +1,16 @@
+# What the initramfs is made of changed: every one is made anew.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = dracut
+Target = systemd
+Target = cryptsetup
+Target = plymouth
+Target = btrfs-progs
+Target = niwoe-boot
+
+[Action]
+Description = Startabbilder erneuern ...
+When = PostTransaction
+Exec = /usr/bin/niwoe-kernel --alle

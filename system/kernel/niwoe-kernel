@@ -1,0 +1,76 @@
+#!/bin/sh
+# niwoe-kernel: puts the installed kernels into /boot, each under its own
+# version, with an initramfs made by dracut.
+#
+#   niwoe-kernel          the kernels that are new; old ones go
+#   niwoe-kernel --alle   make every initramfs anew (its parts changed)
+#
+# Installed as /usr/bin/niwoe-kernel; pacman runs it through
+# 90-niwoe-kernel.hook. Arch's packages know one name per kernel only
+# (vmlinuz-linux) and leave it to the initramfs tool to put the file there.
+# With the version in the name GRUB, niwoe-rollback and the snapshots can
+# tell the kernels apart, and a new one never overwrites the one that runs.
+#
+# A kernel whose package is gone leaves /boot. When /boot is part of the
+# system (Btrfs), the snapshots hold their own copy. With a /boot of its own
+# (encrypted systems) it moves to /boot/niwoe-alt/VERSION and stays as long
+# as a snapshot needs it (niwoe-rollback --startmenue clears up).
+set -eu
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+export PATH
+root=${NIWOE_ROOT:-}
+boot=$root/boot
+modules=$root/usr/lib/modules
+all=0
+[ "${1:-}" != --alle ] || all=1
+
+installed() {
+    [ -f "$modules/$1/vmlinuz" ] && pacman -Qoq "$modules/$1/vmlinuz" >/dev/null 2>&1
+}
+
+failed=0
+for image in "$modules"/*/vmlinuz; do
+    [ -f "$image" ] || continue
+    version=${image%/vmlinuz}
+    version=${version##*/}
+    installed "$version" || continue
+    kernel=$boot/vmlinuz-$version
+    initramfs=$boot/initramfs-$version.img
+    new=0
+    cmp -s "$image" "$kernel" || new=1
+    [ $all = 1 ] || [ $new = 1 ] || [ ! -s "$initramfs" ] || continue
+    echo "Kernel $version"
+    # Both whole or not at all: a full /boot must not leave half a file.
+    if dracut --force --quiet --kver "$version" "$initramfs.neu" && [ -s "$initramfs.neu" ] &&
+        install -m644 "$image" "$kernel.neu"; then
+        sync
+        mv "$initramfs.neu" "$initramfs"
+        mv "$kernel.neu" "$kernel"
+    else
+        rm -f "$initramfs.neu" "$kernel.neu"
+        echo "error: Kernel $version ist nicht startbereit" >&2
+        failed=1
+    fi
+done
+# The old one is then the only one that starts.
+[ $failed = 0 ] || exit 1
+
+for kernel in "$boot"/vmlinuz-*; do
+    [ -f "$kernel" ] || continue
+    version=${kernel##*/vmlinuz-}
+    installed "$version" && continue
+    # Never the last kernel, whatever pacman says.
+    [ "$(ls "$boot"/vmlinuz-* | wc -l)" -gt 1 ] || break
+    if mountpoint -q "$boot"; then
+        mkdir -p "$boot/niwoe-alt/$version"
+        for file in "vmlinuz-$version" "initramfs-$version.img"; do
+            [ ! -f "$boot/$file" ] || mv "$boot/$file" "$boot/niwoe-alt/$version/"
+        done
+    else
+        rm -f "$kernel" "$boot/initramfs-$version.img"
+    fi
+done
+[ ! -s "$boot/grub/grub.cfg" ] || grub-mkconfig -o "$boot/grub/grub.cfg" >/dev/null 2>&1 ||
+    echo "error: das Startmenü ließ sich nicht schreiben" >&2
+# The entries of the snapshots name kernels too.
+[ ! -s "$boot/grub/grub.cfg" ] || niwoe-rollback --startmenue >/dev/null 2>&1 || :

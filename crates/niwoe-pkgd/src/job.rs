@@ -488,9 +488,8 @@ impl<'a> Job<'a> {
         if kind == Kind::Update {
             self.adopt()?;
         }
-        let begin = std::time::SystemTime::now();
         self.transact(kind.program(self.tools, names), plan.len(), kind, changed)?;
-        self.kernels_can_start(&plan, begin)
+        self.kernels_can_start(&plan)
     }
 }
 

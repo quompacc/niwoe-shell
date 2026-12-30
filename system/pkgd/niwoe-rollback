@@ -123,11 +123,19 @@ menu() {
             [ -e "$snapshots/$dir/etc/grub.d/01_niwoe_lock" ] || continue
             [ $count = 0 ] && echo "submenu 'Einen Snapshot wiederherstellen' \$menuentry_id_option 'niwoe-snapshots' {"
             count=$((count + 1))
-            # Its own kernel when that is still there, else the first entry.
+            # Its own kernel: in /boot, kept there for it (niwoe-kernel), or
+            # in the snapshot itself. Else the first entry as it is.
             entry=
+            from=
             for modules in $(ls "$snapshots/$dir/usr/lib/modules" | sort -rV); do
                 entry=$(first_entry "$grub_cfg" "vmlinuz-$modules ")
                 [ -z "$entry" ] || break
+                if [ -s "$boot_dir/niwoe-alt/$modules/initramfs-$modules.img" ]; then
+                    from=/niwoe-alt/$modules
+                elif [ -s "$snapshots/$dir/boot/initramfs-$modules.img" ]; then
+                    from=/@snapshots/$dir/boot
+                fi
+                [ -z "$from" ] || break
             done
             [ -n "$entry" ] || entry=$(first_entry "$grub_cfg" vmlinuz-)
             [ -n "$entry" ] || continue
@@ -135,7 +143,9 @@ menu() {
                 -e "s/^[ \t]*menuentry '[^']*'/menuentry 'Stand vom $(when "$dir"), $(why "$dir")'/" \
                 -e "s/'(gnulinux|niwoe)-[^']*'/'niwoe-rollback-$dir'/" \
                 -e "s|^([ \t]*linux[ \t].*)|\1 niwoe.rollback=$dir|" \
-                -e 's|^([ \t]*initrd[ \t]+(.*[ \t])?)([^ \t]*/)([^ \t/]+)[ \t]*$|\1\3\4 \3niwoe-rollback.img|'
+                -e 's|^([ \t]*initrd[ \t]+(.*[ \t])?)([^ \t]*/)([^ \t/]+)[ \t]*$|\1\3\4 \3niwoe-rollback.img|' \
+                ${from:+-e "s#[^ \t]*/vmlinuz-[^ \t]+#$from/vmlinuz-$modules#"} \
+                ${from:+-e "s#[^ \t]*/initramfs-[^ \t]+#$from/initramfs-$modules.img#"}
         done
         [ $count = 0 ] || echo "}"
     } >"$entries"
@@ -199,6 +209,13 @@ if [ "$menu_only" = 1 ]; then
     # Once: the line of 42_niwoe_snapshots in GRUB's configuration.
     [ -s /boot/grub/grub.cfg ] || die "kein Startmenü von GRUB in /boot/grub"
     grep -q niwoe-snapshots.cfg /boot/grub/grub.cfg || grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+    # Kernels kept for snapshots that are gone.
+    for old in /boot/niwoe-alt/*; do
+        [ -d "$old" ] || continue
+        needed=0
+        for dir in "$snapshots"/*; do [ ! -d "$dir/usr/lib/modules/${old##*/}" ] || needed=1; done
+        [ $needed = 1 ] || rm -r "$old"
+    done
     menu /boot || die "das Startmenü ließ sich nicht schreiben"
     exit 0
 fi
@@ -240,13 +257,12 @@ snap=$snapshots/$name
 [ -d "$snap/usr/lib/modules" ] || die "$snap fehlt oder ist kein System"
 [ "${running:-/@}" = /@ ] ||
     die "das laufende System liegt nicht in @ (schon zurückgekehrt? Dann erst neu starten)"
-for p in xbps-install xbps-remove xbps-reconfigur; do # names have 15 characters
-    pgrep -x "$p" >/dev/null && die "gerade läuft $p; bitte warten"
-done
+! pgrep -x pacman >/dev/null || die "gerade läuft pacman; bitte warten"
 
 # Kernels in an own /boot that the snapshot cannot use.
 boot=$(awk '$1 !~ /^#/ && $2 == "/boot" { print $1; exit }' "$snap/etc/fstab")
 away=
+back=
 if [ -n "$boot" ]; then
     case $boot in UUID=* | LABEL=* | PARTUUID=*) boot=$(findfs "$boot") || die "/boot nicht gefunden" ;; esac
     mount "$boot" "$work/boot"
@@ -259,6 +275,14 @@ if [ -n "$boot" ]; then
         else
             away="$away $version"
         fi
+    done
+    # Its own kernel, kept when the package was updated (niwoe-kernel).
+    for kept in "$work"/boot/niwoe-alt/*; do
+        version=${kept##*/}
+        [ -s "$kept/initramfs-$version.img" ] && [ -s "$kept/vmlinuz-$version" ] &&
+            [ -d "$snap/usr/lib/modules/$version/kernel" ] || continue
+        usable="$usable $version"
+        back="$back $version"
     done
     [ -n "$usable" ] || die "in /boot liegt kein Kernel, mit dem dieser Snapshot startet"
 fi
@@ -288,7 +312,11 @@ mv "$top/@neu" "$top/@" || {
 }
 sync
 
-if [ -n "$away" ]; then
+if [ -n "$away$back" ]; then
+    for version in $back; do
+        mv "$work/boot/niwoe-alt/$version"/* "$work/boot/"
+        rmdir "$work/boot/niwoe-alt/$version"
+    done
     for version in $away; do
         rm -f "$work"/boot/*-"$version" "$work"/boot/*-"$version".img
     done

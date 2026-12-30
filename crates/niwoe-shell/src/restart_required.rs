@@ -1,4 +1,4 @@
-//! Whether a restart finishes an update. Void has no switch for this, so
+//! Whether a restart finishes an update. Arch has no switch for this, so
 //! two sources are read, both cheap and read-only:
 //!
 //! - the running kernel is older than the newest installed one (a module

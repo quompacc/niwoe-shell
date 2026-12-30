@@ -183,29 +183,30 @@ fn a_full_boot_partition_stops_a_kernel_update_before_any_change() {
     assert!(snaps.taken.lock().unwrap().is_empty());
 }
 
-/// Arch's kernel keeps its file names: an initramfs from before the update
-/// is as bad as none.
 #[test]
-fn a_kernel_without_a_new_initramfs_is_no_success() {
+fn a_kernel_without_its_files_in_boot_is_no_success() {
     let fake = Fake::new("noinitramfs");
     standard_update(&fake);
-    std::fs::create_dir_all(&fake.tools.boot).unwrap();
-    let boot = |name: &str| fake.tools.boot.join(name);
-    std::fs::write(boot("vmlinuz-linux"), "kernel").unwrap();
     let snaps = FakeSnapshots::btrfs();
     let code = || run(&fake, &snaps, Operation::Update).0.code;
-    assert_eq!(code(), "kernel-not-ready");
-    std::fs::write(boot("initramfs-linux.img"), "").unwrap();
-    assert_eq!(code(), "kernel-not-ready");
-    std::fs::write(boot("initramfs-linux.img"), "data").unwrap();
+    let kernel = |version: &str, name: &str| {
+        let dir = fake.tools.modules.join(version);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("vmlinuz"), "kernel").unwrap();
+        std::fs::write(dir.join("pkgbase"), format!("{name}\n")).unwrap();
+    };
+    std::fs::create_dir_all(&fake.tools.boot).unwrap();
+    let boot = |name: &str, data: &str| std::fs::write(fake.tools.boot.join(name), data).unwrap();
+    // One that this update does not touch is not asked about.
+    kernel("6.18.1-lts", "linux-lts");
     assert_eq!(code(), "");
-    let old = std::time::SystemTime::now() - Duration::from_secs(3600);
-    let file = std::fs::File::options()
-        .write(true)
-        .open(boot("initramfs-linux.img"))
-        .unwrap();
-    file.set_modified(old).unwrap();
+    kernel("7.3.11-arch1-2", "linux");
     assert_eq!(code(), "kernel-not-ready");
+    boot("vmlinuz-7.3.11-arch1-2", "kernel");
+    boot("initramfs-7.3.11-arch1-2.img", "");
+    assert_eq!(code(), "kernel-not-ready");
+    boot("initramfs-7.3.11-arch1-2.img", "data");
+    assert_eq!(code(), "");
 }
 
 #[test]

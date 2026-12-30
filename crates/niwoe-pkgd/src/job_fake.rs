@@ -90,6 +90,7 @@ impl Fake {
             marker_dir: dir.join("run-niwoe"),
             output: dir.join("out"),
             boot: dir.join("boot"),
+            modules: dir.join("modules"),
             rollback: dir.join("niwoe-rollback"),
         };
         Self { dir, log, tools }
