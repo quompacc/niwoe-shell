@@ -421,7 +421,7 @@ impl Ui {
         let (x, y) = (self.pointer.x, self.pointer.y);
         let mut redraw = false;
         self.with_window(Some(id), |w, _, _| {
-            redraw = w.dialog.wheel(dy);
+            redraw = w.dialog.wheel(x, dy);
             // What lies under the pointer changed with the scroll.
             redraw |= w.dialog.pointer_moved(x, y);
         });

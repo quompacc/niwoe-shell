@@ -1,6 +1,6 @@
 //! The places of the sidebar: the home folder and the user folders from
-//! `~/.config/user-dirs.dirs` (Musik and Videos only when they hold
-//! something, decision of the user), the GTK bookmarks
+//! `~/.config/user-dirs.dirs`, all of them (wish of the user, 30.12.2026;
+//! which there are says [`theme::ALL`]), the GTK bookmarks
 //! (`~/.config/gtk-3.0/bookmarks`) and mounted removable drives under
 //! `/run/media/$USER` (udisks2 is not there yet, plan section 3).
 
@@ -8,20 +8,38 @@ use niwoe_i18n::t;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
+use niwoe_ui::effect::Symbol;
+
+use super::theme::{self, Theme};
 use super::{patient, uri};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Home,
-    Documents,
-    Pictures,
-    Downloads,
-    Music,
-    Videos,
+    /// One of the user's own folders.
+    Own(Theme),
     Bookmark,
     Device,
     /// In the network (`shares.rs`).
     Share,
+}
+
+impl Kind {
+    /// Its sign, the same in every sidebar.
+    pub fn symbol(self) -> Symbol {
+        match self {
+            Kind::Home => Symbol::Home,
+            Kind::Own(theme) => theme.symbol(),
+            Kind::Bookmark => Symbol::Bookmark,
+            Kind::Device => Symbol::Disk,
+            Kind::Share => Symbol::NetworkWired,
+        }
+    }
+
+    /// Always in the sidebar: a bookmark would only show it twice.
+    pub fn fixed(self) -> bool {
+        matches!(self, Kind::Home | Kind::Own(_))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,38 +61,7 @@ pub fn read(home: &Path, config: &Path, user: &str, mountinfo: &str) -> Vec<Plac
         note: String::new(),
     }];
     let dirs = std::fs::read_to_string(config.join("user-dirs.dirs")).unwrap_or_default();
-    for (key, kind, label, fallback) in [
-        (
-            "XDG_DOCUMENTS_DIR",
-            Kind::Documents,
-            t!("Documents"),
-            ["Dokumente", "Documents"],
-        ),
-        (
-            "XDG_PICTURES_DIR",
-            Kind::Pictures,
-            t!("Pictures"),
-            ["Bilder", "Pictures"],
-        ),
-        (
-            "XDG_DOWNLOAD_DIR",
-            Kind::Downloads,
-            t!("Downloads"),
-            ["Downloads", "Downloads"],
-        ),
-        (
-            "XDG_MUSIC_DIR",
-            Kind::Music,
-            t!("Music"),
-            ["Musik", "Music"],
-        ),
-        (
-            "XDG_VIDEOS_DIR",
-            Kind::Videos,
-            t!("Videos"),
-            ["Videos", "Videos"],
-        ),
-    ] {
+    for (theme, key, fallback) in theme::ALL {
         let path = user_dir(&dirs, key, home).unwrap_or_else(|| {
             let [german, english] = fallback.map(|name| home.join(name));
             if there(&german) {
@@ -87,24 +74,17 @@ pub fn read(home: &Path, config: &Path, user: &str, mountinfo: &str) -> Vec<Plac
         if path == home || !there(&path) {
             continue;
         }
-        if matches!(kind, Kind::Music | Kind::Videos)
-            && patient::ask(&path, has_content) == Some(false)
-        {
-            continue;
-        }
         out.push(Place {
-            kind,
-            label: label.into(),
+            kind: Kind::Own(theme),
+            label: theme.label().into(),
             path,
             note: String::new(),
         });
     }
     let bookmarks = std::fs::read_to_string(config.join("gtk-3.0/bookmarks")).unwrap_or_default();
-    out.extend(
-        bookmarks_of(&bookmarks)
-            .into_iter()
-            .filter(|p| there(&p.path)),
-    );
+    let mut marked = bookmarks_of(&bookmarks);
+    marked.retain(|mark| there(&mark.path) && !out.iter().any(|p| p.path == mark.path));
+    out.extend(marked);
     out.extend(devices(mountinfo, user));
     out
 }
@@ -115,14 +95,6 @@ fn there(path: &Path) -> bool {
 }
 
 pub use niwoe_mime::user_dirs::user_dir;
-
-fn has_content(dir: &Path) -> bool {
-    std::fs::read_dir(dir)
-        .map(|mut entries| {
-            entries.any(|e| e.is_ok_and(|e| !e.file_name().as_encoded_bytes().starts_with(b".")))
-        })
-        .unwrap_or(false)
-}
 
 /// The lines `file:///path Label` of a GTK bookmarks file.
 pub fn bookmarks_of(text: &str) -> Vec<Place> {
@@ -291,27 +263,32 @@ mod tests {
     }
 
     #[test]
-    fn music_and_videos_only_with_content() {
+    fn every_own_folder_is_a_place_and_no_bookmark_shows_it_twice() {
         let root = std::env::temp_dir().join(format!("niwoe-places-{}", std::process::id()));
         let config = root.join("config");
         std::fs::create_dir_all(config.join("gtk-3.0")).unwrap();
-        for dir in ["Dokumente", "Musik", "Videos"] {
-            std::fs::create_dir_all(root.join(dir)).unwrap();
+        for (_, _, [german, _]) in theme::ALL {
+            std::fs::create_dir_all(root.join(german)).unwrap();
         }
-        std::fs::write(root.join("Videos/film.mkv"), b"x").unwrap();
-        std::fs::write(root.join("Musik/.hidden"), b"x").unwrap();
+        std::fs::create_dir_all(root.join("Akten")).unwrap();
+        let at = root.display();
+        let marks = format!("file://{at}/Videos\nfile://{at}/Vorlagen\nfile://{at}/Akten\n");
+        std::fs::write(config.join("gtk-3.0/bookmarks"), marks).unwrap();
+        let kinds = |places: &[Place]| places.iter().map(|p| p.kind).collect::<Vec<_>>();
+        let mut all = vec![Kind::Home];
+        all.extend(theme::ALL.map(|(theme, ..)| Kind::Own(theme)));
+        all.push(Kind::Bookmark);
+        // Empty ones too.
+        assert_eq!(kinds(&read(&root, &config, "nobody", "")), all);
+        // One that is gone, and one set to "none".
+        std::fs::remove_dir(root.join("Musik")).unwrap();
         std::fs::write(
-            config.join("gtk-3.0/bookmarks"),
-            format!("file://{}/Dokumente Akten\n", root.display()),
+            config.join("user-dirs.dirs"),
+            "XDG_PUBLICSHARE_DIR=\"$HOME/\"\n",
         )
         .unwrap();
-        let places = read(&root, &config, "nobody", "");
-        let kinds: Vec<Kind> = places.iter().map(|p| p.kind).collect();
-        assert_eq!(
-            kinds,
-            [Kind::Home, Kind::Documents, Kind::Videos, Kind::Bookmark]
-        );
-        assert_eq!(places[3].label, "Akten");
+        all.retain(|k| !matches!(k, Kind::Own(Theme::Music | Theme::Public)));
+        assert_eq!(kinds(&read(&root, &config, "nobody", "")), all);
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

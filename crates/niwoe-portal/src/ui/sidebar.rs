@@ -27,6 +27,14 @@ pub enum Row {
     Place(usize, Rect),
 }
 
+impl Row {
+    fn rect(&self) -> Rect {
+        match *self {
+            Row::App(r) | Row::Caps(_, r) | Row::Recent(r) | Row::Place(_, r) => r,
+        }
+    }
+}
+
 /// The rows inside `inner` for `places`, with the app on top if known.
 pub fn rows(inner: Rect, app: bool, recent: bool, places: &[Place]) -> Vec<Row> {
     let mut out = Vec::new();
@@ -70,26 +78,27 @@ pub fn rows(inner: Rect, app: bool, recent: bool, places: &[Place]) -> Vec<Row> 
     out
 }
 
+/// How far the rows can be scrolled: what is below `inner`.
+pub fn most(rows: &[Row], inner: Rect) -> f32 {
+    let end = rows.last().map_or(inner.y, |row| row.rect().bottom());
+    (end - inner.bottom()).max(0.0)
+}
+
+/// The rows moved up by `by`.
+pub fn shift(rows: &mut [Row], by: f32) {
+    for row in rows {
+        match row {
+            Row::App(r) | Row::Caps(_, r) | Row::Recent(r) | Row::Place(_, r) => r.y -= by,
+        }
+    }
+}
+
 pub fn hit(rows: &[Row], x: f64, y: f64) -> Option<Target> {
     rows.iter().find_map(|row| match row {
         Row::Place(i, r) if r.contains(x, y) => Some(Target::Place(*i)),
         Row::Recent(r) if r.contains(x, y) => Some(Target::Recent),
         _ => None,
     })
-}
-
-fn symbol_of(kind: Kind) -> Symbol {
-    match kind {
-        Kind::Home => Symbol::Home,
-        Kind::Documents => Symbol::Document,
-        Kind::Pictures => Symbol::Image,
-        Kind::Downloads => Symbol::Download,
-        Kind::Music => Symbol::Music,
-        Kind::Videos => Symbol::Video,
-        Kind::Bookmark => Symbol::Bookmark,
-        Kind::Device => Symbol::Disk,
-        Kind::Share => Symbol::NetworkWired,
-    }
 }
 
 /// What the sidebar shows besides its rows.
@@ -104,7 +113,8 @@ pub struct Look<'a> {
     pub pressed: Target,
 }
 
-pub fn draw(out: &mut PixmapMut, style: &Style, area: Rect, rows: &[Row], look: &Look<'_>) {
+/// The column behind the rows.
+pub fn ground(out: &mut PixmapMut, style: &Style, area: Rect) {
     let p = style.palette;
     if let Some(tint) = rounded_left(area) {
         fill(out, &tint, FileDialog::sidebar(p));
@@ -113,6 +123,10 @@ pub fn draw(out: &mut PixmapMut, style: &Style, area: Rect, rows: &[Row], look: 
     if let Some(line) = rounded(area.right() - 1.0, 0.0, 1.0, area.h, 0.0) {
         fill(out, &line, FileDialog::selected(p));
     }
+}
+
+pub fn draw(out: &mut PixmapMut, style: &Style, rows: &[Row], look: &Look<'_>) {
+    let p = style.palette;
     for row in rows {
         match *row {
             Row::App(r) => draw_app(out, style, r, look.app),
@@ -134,7 +148,7 @@ pub fn draw(out: &mut PixmapMut, style: &Style, area: Rect, rows: &[Row], look: 
                     look.hover == target,
                     look.pressed == target,
                 );
-                let icon = symbol_of(place.kind);
+                let icon = place.kind.symbol();
                 draw_row(out, style, r, back, icon, &place.label, &place.note);
             }
         }
@@ -223,6 +237,7 @@ fn rounded_left(area: Rect) -> Option<tiny_skia::Path> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::files::theme::Theme;
     use std::path::PathBuf;
 
     fn place(kind: Kind) -> Place {
@@ -235,11 +250,26 @@ mod tests {
     }
 
     #[test]
+    fn in_a_low_window_every_row_can_be_scrolled_to() {
+        let inner = Rect::new(14.0, 20.0, 196.0, 200.0);
+        let places = vec![place(Kind::Home); 12];
+        let mut all = rows(inner, true, false, &places);
+        let most = most(&all, inner);
+        assert!(most > 0.0);
+        shift(&mut all, most);
+        assert_eq!(all.last().unwrap().rect().bottom(), inner.bottom());
+        assert_eq!(
+            super::most(&rows(inner, false, false, &places[..2]), inner),
+            0.0
+        );
+    }
+
+    #[test]
     fn groups_get_a_heading_only_when_they_have_places() {
         let inner = Rect::new(14.0, 20.0, 196.0, 700.0);
         let places = [
             place(Kind::Home),
-            place(Kind::Documents),
+            place(Kind::Own(Theme::Documents)),
             place(Kind::Device),
             place(Kind::Share),
         ];

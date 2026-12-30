@@ -1,5 +1,6 @@
 use super::*;
 use crate::files::places::Kind;
+use crate::files::theme::Theme;
 use crate::files::{format, Entry};
 use crate::ui::crumbs::crumbs;
 use crate::ui::dialog_keys::{Key, Mods};
@@ -55,7 +56,7 @@ pub(crate) fn sample(multiple: bool) -> Dialog {
             note: String::new(),
         },
         Place {
-            kind: Kind::Documents,
+            kind: Kind::Own(Theme::Documents),
             label: "Dokumente".into(),
             path: "/home/ed/Dokumente".into(),
             note: String::new(),

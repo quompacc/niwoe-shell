@@ -97,7 +97,11 @@ impl Dialog {
         self.place_fix();
         let recent = self.searches();
         let app = self.app.is_some();
-        self.side = sidebar::rows(self.layout.sidebar_inner, app, recent, &self.places);
+        let inner = self.layout.sidebar_inner;
+        self.side = sidebar::rows(inner, app, recent, &self.places);
+        self.side_most = sidebar::most(&self.side, inner);
+        self.side_scroll = self.side_scroll.clamp(0.0, self.side_most);
+        sidebar::shift(&mut self.side, self.side_scroll);
         self.crumbs = crumbs(&self.browser.dir, &self.home, self.layout.path);
         if self.browser.view == View::Recent {
             self.crumbs.truncate(1);

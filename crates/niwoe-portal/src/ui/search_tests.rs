@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use super::*;
 use crate::files::places::Place;
+use crate::files::theme::Theme;
 use crate::ui::dialog::tests::{entry, previews, sample};
 
 fn hit(name: &str, dir: &str, place: &str, query: &str) -> crate::files::Entry {
@@ -131,7 +132,15 @@ fn ctrl_d_marks_the_open_folder_and_the_context_menu_takes_it_out() {
     d.browser.focus = None;
     let dir = d.browser.dir.clone();
     assert_eq!(d.key(Key::Char('d'), ctrl, ""), Action::Bookmark(dir));
-    // The sidebar's "Dokumente": a folder that is no bookmark yet.
+    // Always in the sidebar: nothing to add.
+    d.places[1].kind = Kind::Own(Theme::Documents);
+    let dir = d.places[1].path.clone();
+    let open = std::mem::replace(&mut d.browser.dir, dir);
+    assert_eq!(d.key(Key::Char('d'), ctrl, ""), Action::None);
+    d.browser.dir = open;
+    // A folder that is no bookmark yet.
+    d.places[1].kind = Kind::Share;
+    d.relayout();
     let Some(crate::ui::sidebar::Row::Place(_, r)) = d
         .side
         .iter()

@@ -4,6 +4,9 @@
 
 use std::path::{Path, PathBuf};
 
+use niwoe_i18n::t;
+use niwoe_ui::effect::Symbol;
+
 use super::places::user_dir;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -34,10 +37,42 @@ impl Theme {
             Theme::Projects => "folder-projects",
         }
     }
+
+    /// What it is called.
+    pub fn label(self) -> &'static str {
+        match self {
+            Theme::Desktop => t!("Desktop##page"),
+            Theme::Documents => t!("Documents"),
+            Theme::Downloads => t!("Downloads"),
+            Theme::Music => t!("Music"),
+            Theme::Pictures => t!("Pictures"),
+            Theme::Videos => t!("Videos"),
+            Theme::Templates => t!("Templates"),
+            Theme::Public => t!("Public##folder"),
+            Theme::Projects => t!("Projects"),
+        }
+    }
+
+    /// Its sign in the sidebar.
+    pub fn symbol(self) -> Symbol {
+        match self {
+            Theme::Desktop => Symbol::Monitor,
+            Theme::Documents => Symbol::Document,
+            Theme::Downloads => Symbol::Download,
+            Theme::Music => Symbol::Music,
+            Theme::Pictures => Symbol::Image,
+            Theme::Videos => Symbol::Video,
+            Theme::Templates => Symbol::Copy,
+            Theme::Public => Symbol::User,
+            Theme::Projects => Symbol::Code,
+        }
+    }
 }
 
-/// The key in `user-dirs.dirs` and the names used without that file.
-const ALL: [(Theme, &str, [&str; 2]); 9] = [
+/// All of them in the order of the sidebar, with the key in
+/// `user-dirs.dirs` and the names used without that file. Icons and
+/// places both go by this one list.
+pub const ALL: [(Theme, &str, [&str; 2]); 9] = [
     (
         Theme::Desktop,
         "XDG_DESKTOP_DIR",

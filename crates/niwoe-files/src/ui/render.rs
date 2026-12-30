@@ -96,15 +96,7 @@ fn symbol_of(place: &Place) -> Symbol {
     match place.kind {
         Kind::Device if phone => Symbol::Phone,
         Kind::Device if text.contains("gphoto2:") => Symbol::Image,
-        Kind::Home => Symbol::Home,
-        Kind::Documents => Symbol::Document,
-        Kind::Pictures => Symbol::Image,
-        Kind::Downloads => Symbol::Download,
-        Kind::Music => Symbol::Music,
-        Kind::Videos => Symbol::Video,
-        Kind::Bookmark => Symbol::Bookmark,
-        Kind::Device => Symbol::Disk,
-        Kind::Share => Symbol::NetworkWired,
+        kind => kind.symbol(),
     }
 }
 

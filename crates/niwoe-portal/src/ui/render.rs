@@ -71,7 +71,17 @@ pub fn render(
         hover: dialog.hover,
         pressed: dialog.pressed,
     };
-    sidebar::draw(out, style, l.sidebar, &dialog.side, &look);
+    sidebar::ground(out, style, l.sidebar);
+    if dialog.side_most > 0.0 {
+        let area = Rect::new(0.0, l.sidebar_inner.y, l.sidebar.w, l.sidebar_inner.h);
+        paint::clipped(out, scratch, area, |canvas| {
+            let mut rows = dialog.side.clone();
+            sidebar::shift(&mut rows, area.y);
+            sidebar::draw(canvas, style, &rows, &look);
+        });
+    } else {
+        sidebar::draw(out, style, &dialog.side, &look);
+    }
 
     // Title and close button.
     let title_x = l.title.x + D.view_pad as f32;

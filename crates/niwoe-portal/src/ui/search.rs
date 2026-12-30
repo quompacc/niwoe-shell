@@ -182,6 +182,9 @@ impl Dialog {
             _ if self.browser.view != View::Folder => return Action::None,
             _ => self.browser.dir.clone(),
         };
+        if self.is_fixed(&path) {
+            return Action::None;
+        }
         Action::Bookmark(path)
     }
 
@@ -189,6 +192,11 @@ impl Dialog {
         self.places
             .iter()
             .any(|p| p.kind == Kind::Bookmark && p.path == path)
+    }
+
+    fn is_fixed(&self, path: &std::path::Path) -> bool {
+        let mut places = self.places.iter();
+        *path == *self.home || places.any(|p| p.kind.fixed() && p.path == path)
     }
 
     /// The context menu for what is under (`x`, `y`), if it is a folder.
@@ -203,7 +211,8 @@ impl Dialog {
             Target::Crumb(i) => self.crumbs.get(i).map(|c| c.path.clone()),
             _ => None,
         };
-        let Some(path) = path.filter(|p| *p != self.home) else {
+        // What is always in the sidebar needs no bookmark.
+        let Some(path) = path.filter(|p| !self.is_fixed(p)) else {
             self.context = None;
             return Action::Redraw;
         };

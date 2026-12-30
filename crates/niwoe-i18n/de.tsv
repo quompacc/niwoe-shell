@@ -912,6 +912,7 @@ Picture	Bild
 Pictures	Bilder
 Pictures folder	Ordner Bilder
 Pin to taskbar	An die Leiste anheften
+Pin to the Hub	An den Hub anheften
 Pinned	Angeheftet
 Pinned apps	Angeheftete Anwendungen
 Place	Ziel
@@ -951,8 +952,10 @@ Printing	Druckt
 Processor	Prozessor
 Profile list unavailable	Profilliste nicht verfügbar
 Project website ›	Webseite des Projekts ›
+Projects	Projekte
 Properties	Eigenschaften
 Proprietary	Proprietär
+Public##folder	Öffentlich
 Put music into your music folder, or choose another one at the bottom left	Lege Musik in deinen Musikordner oder wähle unten links einen anderen
 Question from “{name}”	Rückfrage von „{name}“
 Queue disabled	Warteschlange deaktiviert
@@ -1219,6 +1222,7 @@ Takes up	Belegt
 Taking a snapshot …	Snapshot wird angelegt …
 Tap to click	Tippen zum Klicken
 Taskbar at the bottom, windows close together	Taskleiste unten, Fenster dicht an dicht
+Templates	Vorlagen
 Terminal	Terminal
 Test microphone	Mikrofon testen
 Test page	Testseite
@@ -1464,6 +1468,7 @@ Unknown command: {command}	Unbekannter Befehl: {command}
 Unlock	Entsperren
 Unlock passwords	Passwörter entsperren
 Unpin from taskbar	Von der Leiste lösen
+Unpin from the Hub	Vom Hub lösen
 Untitled	Unbenannt
 Untitled window	Fenster ohne Titel
 Update all	Alle aktualisieren

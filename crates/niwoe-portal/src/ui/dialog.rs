@@ -95,6 +95,9 @@ pub struct Dialog {
     pub menu: Option<Vec<Rect>>,
     /// The place being typed (Ctrl+L).
     pub location: Option<Field>,
+    /// How far the sidebar is scrolled, and how far it can be.
+    pub side_scroll: f32,
+    pub side_most: f32,
     pub crumbs: Vec<Crumb>,
     pub texts: Texts,
     pub(super) last_click: Option<(usize, u32)>,
@@ -187,6 +190,8 @@ impl Dialog {
             pressed: Target::None,
             menu: None,
             location: None,
+            side_scroll: 0.0,
+            side_most: 0.0,
             crumbs: Vec::new(),
             texts: Texts::default(),
             last_click: None,
@@ -301,7 +306,8 @@ impl Dialog {
                 Sort::Name
             });
         }
-        if let Some(t) = sidebar::hit(&self.side, x, y) {
+        let side = l.sidebar_inner.contains(x, y);
+        if let Some(t) = sidebar::hit(&self.side, x, y).filter(|_| side) {
             return t;
         }
         if (y as f32) < l.title.h {
@@ -501,10 +507,16 @@ impl Dialog {
         Action::Redraw
     }
 
-    /// One wheel step is `dy` (positive: down).
-    pub fn wheel(&mut self, dy: f64) -> bool {
+    /// One wheel step is `dy` (positive: down), with the pointer at `x`.
+    pub fn wheel(&mut self, x: f64, dy: f64) -> bool {
         if let Some(c) = self.chooser.as_deref_mut() {
             return c.wheel(dy);
+        }
+        if x < f64::from(self.layout.sidebar.right()) {
+            let to = (self.side_scroll + dy as f32).clamp(0.0, self.side_most);
+            let by = to - std::mem::replace(&mut self.side_scroll, to);
+            sidebar::shift(&mut self.side, by);
+            return by != 0.0;
         }
         let before = self.scroll;
         self.scroll = (self.scroll + dy as f32).clamp(0.0, self.content.max_scroll());

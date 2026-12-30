@@ -10,6 +10,9 @@ Orte und Vorschau liegen in `crates/niwoe-folder`. Entwurf vom Nutzer angenommen
 - Keine Titelleiste, keine Menüleiste. In Ruhe sind nur Seitenleiste, Pfad und
   Dateien zu sehen. Zurück, Vor, Suche, Menü und Schließen erscheinen, sobald der
   Zeiger im Fenster ist. Am freien Platz oben und links lässt es sich ziehen.
+- Unter „Orte“ stehen immer alle Ordner der Grundausstattung (Schreibtisch, Dokumente, Downloads, Musik,
+  Bilder, Videos, Vorlagen, Öffentlich, Projekte), auch leere, mit eigenem Symbol; ebenso im Dateidialog.
+  Lesezeichen sind nur, was man selbst anlegt.
 - Menü: Kacheln oder Liste, Kachelgröße, Sortierung, versteckte Dateien, Vorschau
   daneben, Öffnen mit einem Klick, neues Fenster, zwei Ordner nebeneinander.
 - Rechts steht eine kleine Vorschau: Ein Klick zeigt die Datei dort (Bild, erste

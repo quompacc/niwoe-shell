@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use niwoe_folder::browser::View;
 use niwoe_folder::places::{Kind, Place};
+use niwoe_folder::theme::Theme;
 use niwoe_folder::Entry;
 use niwoe_scene::keys::{Key, Mods};
 use niwoe_scene::kit::Rect;
@@ -60,9 +61,24 @@ pub fn app(settings: Settings) -> App {
     };
     app.set_places(vec![
         place(Kind::Home, "Persönlicher Ordner", "/home/mara", ""),
-        place(Kind::Documents, "Dokumente", "/home/mara/Dokumente", ""),
-        place(Kind::Pictures, "Bilder", "/home/mara/Bilder", ""),
-        place(Kind::Downloads, "Downloads", "/home/mara/Downloads", ""),
+        place(
+            Kind::Own(Theme::Documents),
+            "Dokumente",
+            "/home/mara/Dokumente",
+            "",
+        ),
+        place(
+            Kind::Own(Theme::Pictures),
+            "Bilder",
+            "/home/mara/Bilder",
+            "",
+        ),
+        place(
+            Kind::Own(Theme::Downloads),
+            "Downloads",
+            "/home/mara/Downloads",
+            "",
+        ),
         place(
             Kind::Device,
             "USB-Stick",
