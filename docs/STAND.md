@@ -28,7 +28,7 @@ Seitentasten der Maus) durch das Gezeigte, und die Schritte oben sind anklickbar
 nur als Aktion ohne Knopf. Der Kompositor (Zweig `puffer`) trennt ein Programm nicht mehr, das kurz
 nicht liest: Nur 4096 Bytes durften warten, eine schnelle Maus füllte das in einer Sekunde, und die Shell startete neu
 (beim Nutzer am 30.12.2026, in der VM nachgestellt). Was die Shell dort aufgehalten hat, ist offen. NIWOE richtet YubiKeys jetzt selbst ein ([passwoerter.md](passwoerter.md)),
-bisher nur am nachgebauten Stick geprüft. Außerdem: Datenbanken mit YubiKey öffnen, speichern und
+mit einem echten Stick und KeePassXC geprüft. Außerdem: Datenbanken mit YubiKey öffnen, speichern und
 umstellen (`docs/passwoerter.md`). Geprüft mit nachgebautem Stick; der des Nutzers wurde nur
 gelesen, beide Plätze sind belegt und keiner antwortet auf Fragen.
 
