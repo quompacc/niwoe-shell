@@ -6,18 +6,32 @@ use std::path::PathBuf;
 
 use niwoe_mail::accounts::Accounts;
 use niwoe_mail::net::Trouble;
+use niwoe_mail::post::{News, Shut, State};
 use niwoe_mail::server::Kind;
+use niwoe_mail::sync::Connection;
 
 use super::app::{App, Target, M};
 use super::render::render;
 use super::setup::{Part, Stage};
 use super::tests::{click, german, searched, with_accounts, write};
 
+fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -> App {
+    let mut app = with_accounts(&["erika@gmx.de", "erika@ik.me"]);
+    let state = State {
+        connection,
+        first,
+        kept,
+        why,
+    };
+    app.heard(News::Account(0, state));
+    app
+}
+
 #[test]
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 10] = [
+    let pages: [(&str, Page); 14] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -50,7 +64,19 @@ fn preview() {
             a.setup.as_mut().unwrap().stage = Stage::Trying(Kind::Smtp);
             a
         }),
-        ("konten", || with_accounts(&["erika@gmx.de", "erika@ik.me"])),
+        ("konten", || doing(Connection::Connected, false, 4812, None)),
+        ("holt", || doing(Connection::Connected, true, 300, None)),
+        ("ohne-netz", || {
+            doing(Connection::Offline, false, 4812, Some(Trouble::Network))
+        }),
+        ("abgelehnt", || {
+            doing(Connection::Rejected, false, 4812, Some(Trouble::Rejected))
+        }),
+        ("ohne-schluessel", || {
+            let mut a = with_accounts(&["erika@gmx.de", "erika@ik.me"]);
+            a.heard(News::Shut(Shut::Key));
+            a
+        }),
         ("entfernen", || {
             let mut a = with_accounts(&["erika@gmx.de", "erika@ik.me"]);
             click(&mut a, Target::Remove);

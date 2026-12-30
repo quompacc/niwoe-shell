@@ -7,11 +7,16 @@ description = "Mail for NIWOE: any provider, small on purpose"
 
 # roxmltree reads what a provider says about its servers. IMAP, SMTP and TLS
 # were approved on 2026-12-30 (docs/VORHABEN.md); one TLS stack for both,
-# certificates checked against the system's store.
+# certificates checked against the system's store. rusqlite with Void's
+# SQLCipher keeps the mail encrypted; mail-parser reads MIME; html5ever, url,
+# idna, psl and unicode-script see through what a mail pretends to be.
 [dependencies]
 async-imap = { version = "0.12.0", default-features = false, features = ["runtime-tokio"] }
 futures-util = { version = "0.3", default-features = false }
+html5ever = "0.40.1"
+idna = "1.1.0"
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "rustls-platform-verifier"] }
+mail-parser = { version = "1.0.6", default-features = false }
 niwoe-client = { path = "../niwoe-client" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-i18n = { path = "../niwoe-i18n" }
@@ -19,15 +24,19 @@ niwoe-scene = { path = "../niwoe-scene" }
 niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
 niwoe-tokens = { path = "../niwoe-tokens" }
 niwoe-ui = { path = "../niwoe-ui" }
+psl = "2.1"
 roxmltree = "0.20"
+rusqlite = { version = "0.44", default-features = false, features = ["sqlcipher"] }
 rustls-platform-verifier = "0.7.1"
 serde = { version = "1", features = ["derive"] }
 smithay-client-toolkit = "0.19"
 tiny-skia = { workspace = true }
-tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "time"] }
+tokio = { version = "1", default-features = false, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
 toml = "0.8.23"
 tracing = { workspace = true }
+unicode-script = "0.5"
+url = "2.5"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 zeroize = "1"

@@ -24,6 +24,73 @@ pub enum Role {
     Flagged,
 }
 
+/// The roles as the database keeps them.
+const WORDS: [(Role, &str); 8] = [
+    (Role::Inbox, "inbox"),
+    (Role::Drafts, "drafts"),
+    (Role::Sent, "sent"),
+    (Role::Archive, "archive"),
+    (Role::Trash, "trash"),
+    (Role::Spam, "spam"),
+    (Role::All, "all"),
+    (Role::Flagged, "flagged"),
+];
+
+impl Role {
+    pub fn word(self) -> &'static str {
+        let own = WORDS.iter().find(|(role, _)| *role == self);
+        own.map_or("", |(_, word)| word)
+    }
+
+    pub fn named(word: &str) -> Option<Role> {
+        let own = WORDS.iter().find(|(_, w)| *w == word);
+        own.map(|(role, _)| *role)
+    }
+}
+
+/// What servers that do not say it themselves call these folders.
+const USUAL: [(Role, &[&str]); 5] = [
+    (
+        Role::Sent,
+        &[
+            "sent",
+            "sent items",
+            "sent messages",
+            "sent mail",
+            "gesendet",
+            "gesendete objekte",
+            "gesendete elemente",
+        ],
+    ),
+    (Role::Drafts, &["drafts", "draft", "entwürfe", "entwurf"]),
+    (
+        Role::Trash,
+        &[
+            "trash",
+            "deleted",
+            "deleted items",
+            "deleted messages",
+            "papierkorb",
+            "gelöscht",
+            "gelöschte objekte",
+            "gelöschte elemente",
+        ],
+    ),
+    (
+        Role::Spam,
+        &[
+            "spam",
+            "junk",
+            "junk e-mail",
+            "junk mail",
+            "bulk mail",
+            "spamverdacht",
+            "unerwünscht",
+        ],
+    ),
+    (Role::Archive, &["archive", "archives", "archiv"]),
+];
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Folder {
     /// The mailbox name exactly as the server sent it (modified UTF-7), for
@@ -32,6 +99,13 @@ pub struct Folder {
     /// Decoded, without control or invisible characters, for display only.
     pub name: String,
     pub role: Option<Role>,
+}
+
+impl Folder {
+    /// It only shows messages of other folders once more.
+    pub fn repeats(&self) -> bool {
+        matches!(self.role, Some(Role::All | Role::Flagged))
+    }
 }
 
 /// Builds a folder from one `LIST` answer, or `None` if it cannot be used:
@@ -58,7 +132,6 @@ pub fn folder(path: &str, attributes: &[NameAttribute<'_>]) -> Option<Folder> {
     })
 }
 
-/// RFC 6154 special use; `INBOX` is the inbox by definition (RFC 3501).
 fn strip_hidden(text: &str) -> String {
     let hidden = |c: char| {
         c.is_control()
@@ -68,6 +141,7 @@ fn strip_hidden(text: &str) -> String {
     text.chars().filter(|c| !hidden(*c)).collect()
 }
 
+/// RFC 6154 special use; `INBOX` is the inbox by definition (RFC 3501).
 fn role(path: &str, attributes: &[NameAttribute<'_>]) -> Option<Role> {
     if path.eq_ignore_ascii_case("INBOX") {
         return Some(Role::Inbox);
@@ -84,6 +158,24 @@ fn role(path: &str, attributes: &[NameAttribute<'_>]) -> Option<Role> {
         NameAttribute::Extension(ext) if ext.eq_ignore_ascii_case("\\Inbox") => Some(Role::Inbox),
         _ => None,
     })
+}
+
+/// Give the roles no folder claims to those with a usual name. Only the last
+/// part counts: many servers keep all folders below the inbox.
+pub fn by_name(folders: &mut [Folder]) {
+    for (role, names) in USUAL {
+        if folders.iter().any(|f| f.role == Some(role)) {
+            continue;
+        }
+        let usual = |f: &Folder| {
+            let last = f.name.rsplit(['/', '.']).next().unwrap_or_default();
+            names.contains(&last.to_lowercase().as_str())
+        };
+        let mut free = folders.iter_mut().filter(|f| f.role.is_none());
+        if let Some(found) = free.find(|f| usual(f)) {
+            found.role = Some(role);
+        }
+    }
 }
 
 /// A role belongs to one folder only; later folders claiming it keep their
@@ -232,6 +324,41 @@ mod tests {
         one_each(&mut folders);
         assert_eq!(folders[0].role, Some(Role::Sent));
         assert_eq!(folders[1].role, None);
+    }
+
+    #[test]
+    fn servers_that_say_nothing_are_understood_by_name() {
+        let names = [
+            "INBOX",
+            "INBOX.Sent",
+            "INBOX.Entw&APw-rfe",
+            "Trash",
+            "INBOX.Belege",
+            "Spam",
+        ];
+        let mut folders: Vec<_> = names.iter().map(|n| folder(n, &[]).unwrap()).collect();
+        by_name(&mut folders);
+        let roles: Vec<_> = folders.iter().map(|f| f.role).collect();
+        let expected = [
+            Some(Role::Inbox),
+            Some(Role::Sent),
+            Some(Role::Drafts),
+            Some(Role::Trash),
+            None,
+            Some(Role::Spam),
+        ];
+        assert_eq!(roles, expected);
+
+        // What the server says goes first.
+        let mut said = vec![
+            folder("Sent", &[]).unwrap(),
+            folder("Raus", &[NameAttribute::Sent]).unwrap(),
+        ];
+        by_name(&mut said);
+        assert_eq!((said[0].role, said[1].role), (None, Some(Role::Sent)));
+        for (role, word) in WORDS {
+            assert_eq!((role.word(), Role::named(word)), (word, Some(role)));
+        }
     }
 
     #[test]

@@ -1,0 +1,390 @@
+//! An IMAP server in memory that follows what the test does to it.
+
+use std::sync::{Arc, Mutex};
+
+use async_imap::Client;
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream};
+use tokio::sync::Notify;
+
+use super::super::Connector;
+use crate::net::imap;
+use crate::net::test_server::PASSWORD;
+use crate::net::tls::Capped;
+use crate::net::Trouble;
+
+pub(super) const USER: &str = "user@example.org";
+pub(super) const MIXED: &str = r#"(("TEXT" "PLAIN" ("CHARSET" "UTF-8") NIL NIL "7BIT" 5 1 NIL NIL NIL NIL)("APPLICATION" "PDF" ("NAME" "a.pdf") NIL NIL "BASE64" 12 NIL ("ATTACHMENT" ("FILENAME" "a.pdf")) NIL NIL) "MIXED" ("BOUNDARY" "x") NIL NIL NIL)"#;
+pub(super) const PLAIN: &str =
+    r#"("TEXT" "PLAIN" ("CHARSET" "UTF-8") NIL NIL "7BIT" 20 1 NIL NIL NIL NIL)"#;
+
+#[derive(Clone)]
+pub(super) struct Msg {
+    pub uid: u32,
+    /// Within the initial window (answers SEARCH SINCE).
+    pub recent: bool,
+    pub flags: String,
+    pub modseq: u64,
+    pub structure: &'static str,
+}
+
+impl Msg {
+    pub(super) fn new(uid: u32, recent: bool) -> Self {
+        Self {
+            uid,
+            recent,
+            flags: String::new(),
+            modseq: 1,
+            structure: PLAIN,
+        }
+    }
+
+    fn raw(&self) -> String {
+        format!(
+            "From: Anna <anna@example.org>\r\nTo: lea@example.org\r\n\
+             Subject: Nachricht {id}\r\nDate: Sat, 12 Dec 2026 12:00:00 +0100\r\n\
+             Message-ID: <{id}@example.org>\r\n\
+             Authentication-Results: mx.example.org; dmarc=pass header.from=example.org\r\n\
+             Content-Type: text/plain; charset=utf-8\r\n\r\nHallo Nummer {id}.\r\n",
+            id = self.uid,
+        )
+    }
+}
+
+pub(super) struct Folder {
+    pub name: &'static str,
+    pub attributes: &'static str,
+    pub uidvalidity: u32,
+    pub uidnext: u32,
+    pub modseq: u64,
+    pub messages: Vec<Msg>,
+}
+
+impl Folder {
+    pub(super) fn new(
+        name: &'static str,
+        attributes: &'static str,
+        uidvalidity: u32,
+        messages: Vec<Msg>,
+    ) -> Self {
+        let uidnext = messages.iter().map(|m| m.uid).max().unwrap_or(0) + 1;
+        Self {
+            name,
+            attributes,
+            uidvalidity,
+            uidnext,
+            modseq: 10,
+            messages,
+        }
+    }
+
+    fn max_uid(&self) -> u32 {
+        self.messages.iter().map(|m| m.uid).max().unwrap_or(0)
+    }
+}
+
+/// As Gmail, Infomaniak and iCloud offer it.
+pub(super) const FULL: &str = "IMAP4rev1 IDLE ENABLE CONDSTORE";
+
+#[derive(Default)]
+pub(super) struct State {
+    pub folders: Vec<Folder>,
+    pub capabilities: String,
+    /// Every command, without its tag; of LOGIN only the word.
+    pub log: Vec<String>,
+    /// Hang up after this many more FETCH responses.
+    pub drop_after_fetches: Option<usize>,
+    /// Sent during the next IDLE.
+    pub pushes: Vec<String>,
+    pub idling: bool,
+    pub connects: usize,
+    pub reject_login: bool,
+}
+
+#[derive(Default)]
+pub(super) struct Fake {
+    state: Mutex<State>,
+    wake: Notify,
+}
+
+impl Fake {
+    pub(super) fn with(&self, f: impl FnOnce(&mut State)) {
+        f(&mut self.state.lock().unwrap());
+    }
+
+    pub(super) fn get<T>(&self, f: impl FnOnce(&State) -> T) -> T {
+        f(&self.state.lock().unwrap())
+    }
+
+    /// Sends `pushes` to the client in its IDLE.
+    pub(super) fn push(&self, pushes: &[&str]) {
+        self.with(|s| s.pushes.extend(pushes.iter().map(|p| format!("{p}\r\n"))));
+        self.wake.notify_one();
+    }
+
+    pub(super) async fn serve(self: Arc<Self>, stream: DuplexStream) {
+        let (read, mut write) = tokio::io::split(stream);
+        let mut lines = BufReader::new(read);
+        let _ = write.write_all(b"* OK fake server ready\r\n").await;
+        let mut selected: Option<usize> = None;
+        loop {
+            let mut line = String::new();
+            if lines.read_line(&mut line).await.unwrap_or(0) == 0 {
+                return;
+            }
+            let line = line.trim_end().to_owned();
+            let Some((tag, rest)) = line.split_once(' ') else {
+                return;
+            };
+            let upper = rest.to_ascii_uppercase();
+            let logged = if upper.starts_with("LOGIN") {
+                "LOGIN".to_owned()
+            } else {
+                rest.to_owned()
+            };
+            self.with(|s| s.log.push(logged));
+
+            if upper == "IDLE" {
+                let _ = write.write_all(b"+ idling\r\n").await;
+                self.with(|s| s.idling = true);
+                loop {
+                    let mut next = String::new();
+                    let read = tokio::select! {
+                        n = lines.read_line(&mut next) => Some(n.unwrap_or(0)),
+                        () = self.wake.notified() => None,
+                    };
+                    match read {
+                        Some(0) => return,
+                        Some(_) => {
+                            self.with(|s| {
+                                s.idling = false;
+                                s.log.push(next.trim_end().to_owned());
+                            });
+                            let _ = write
+                                .write_all(format!("{tag} OK IDLE done\r\n").as_bytes())
+                                .await;
+                            break;
+                        }
+                        None => {
+                            let pushes: String = self.get(|s| s.pushes.concat());
+                            self.with(|s| s.pushes.clear());
+                            let _ = write.write_all(pushes.as_bytes()).await;
+                        }
+                    }
+                }
+                continue;
+            }
+
+            let (out, close) = self.answer(tag, rest, &upper, &mut selected);
+            let _ = write.write_all(out.as_bytes()).await;
+            if close {
+                return;
+            }
+        }
+    }
+
+    /// The answer to one command, and whether to close the connection.
+    fn answer(
+        &self,
+        tag: &str,
+        rest: &str,
+        upper: &str,
+        selected: &mut Option<usize>,
+    ) -> (String, bool) {
+        let mut s = self.state.lock().unwrap();
+        let ok = format!("{tag} OK done\r\n");
+        if upper.starts_with("LOGIN") {
+            let expected = format!("\"{USER}\" \"{PASSWORD}\"");
+            if s.reject_login || !rest.ends_with(&expected) {
+                return (
+                    format!("{tag} NO [AUTHENTICATIONFAILED] Invalid credentials\r\n"),
+                    false,
+                );
+            }
+            return (ok, false);
+        }
+        if upper == "CAPABILITY" {
+            return (format!("* CAPABILITY {}\r\n{ok}", s.capabilities), false);
+        }
+        if upper == "ENABLE CONDSTORE" {
+            return (format!("* ENABLED CONDSTORE\r\n{ok}"), false);
+        }
+        if upper.starts_with("LIST") {
+            let mut out = String::new();
+            for f in &s.folders {
+                out.push_str(&format!(
+                    "* LIST (\\HasNoChildren{}) \"/\" \"{}\"\r\n",
+                    f.attributes, f.name
+                ));
+            }
+            return (out + &ok, false);
+        }
+        if upper == "LOGOUT" {
+            return (format!("* BYE bye\r\n{ok}"), true);
+        }
+        if upper == "NOOP" {
+            return (ok, false);
+        }
+        if let Some(name) = upper.strip_prefix("EXAMINE ") {
+            // The folder that was open is closed, also when this fails.
+            let name = name.trim_matches('"');
+            let known = |f: &Folder| f.name.eq_ignore_ascii_case(name);
+            *selected = s.folders.iter().position(known);
+            let Some(f) = selected.map(|i| &s.folders[i]) else {
+                return (format!("{tag} NO no such folder\r\n"), false);
+            };
+            return (
+                format!(
+                    "* FLAGS (\\Seen \\Flagged \\Answered \\Deleted)\r\n* {} EXISTS\r\n\
+                     * 0 RECENT\r\n* OK [UIDVALIDITY {}] ok\r\n* OK [UIDNEXT {}] ok\r\n\
+                     * OK [HIGHESTMODSEQ {}] ok\r\n{tag} OK [READ-ONLY] done\r\n",
+                    f.messages.len(),
+                    f.uidvalidity,
+                    f.uidnext,
+                    f.modseq
+                ),
+                false,
+            );
+        }
+        if let Some(args) = upper.strip_prefix("STATUS ") {
+            let name = args
+                .split(" (")
+                .next()
+                .unwrap_or_default()
+                .trim_matches('"');
+            let Some(f) = s.folders.iter().find(|f| f.name.eq_ignore_ascii_case(name)) else {
+                return (format!("{tag} NO no such folder\r\n"), false);
+            };
+            let unseen = f
+                .messages
+                .iter()
+                .filter(|m| !m.flags.contains("Seen"))
+                .count();
+            return (
+                format!(
+                    "* STATUS \"{}\" (MESSAGES {} UIDNEXT {} UIDVALIDITY {} UNSEEN {unseen} HIGHESTMODSEQ {})\r\n{ok}",
+                    f.name,
+                    f.messages.len(),
+                    f.uidnext,
+                    f.uidvalidity,
+                    f.modseq
+                ),
+                false,
+            );
+        }
+        let Some(index) = *selected else {
+            return (format!("{tag} BAD no folder open\r\n"), false);
+        };
+        if let Some(query) = upper.strip_prefix("UID SEARCH ") {
+            let f = &s.folders[index];
+            let max = f.max_uid();
+            let uids: Vec<String> = f
+                .messages
+                .iter()
+                .filter(|m| {
+                    if query.starts_with("SINCE ") {
+                        m.recent
+                    } else if let Some(set) = query.strip_prefix("UID ") {
+                        in_set(set, m.uid, max)
+                    } else {
+                        query == "ALL"
+                    }
+                })
+                .map(|m| m.uid.to_string())
+                .collect();
+            return (format!("* SEARCH {}\r\n{ok}", uids.join(" ")), false);
+        }
+        if let Some(args) = rest.strip_prefix("UID FETCH ") {
+            let (set, query) = args.split_once(' ').unwrap();
+            let since = query
+                .split("(CHANGEDSINCE ")
+                .nth(1)
+                .and_then(|v| v.trim_end_matches(')').parse::<u64>().ok());
+            let mut out = String::new();
+            let f = &s.folders[index];
+            let max = f.max_uid();
+            let mut sent = 0;
+            let mut close = false;
+            for (i, m) in f.messages.iter().enumerate() {
+                if !in_set(set, m.uid, max) || since.is_some_and(|since| m.modseq <= since) {
+                    continue;
+                }
+                let raw = m.raw();
+                let mut items = vec![format!("UID {}", m.uid), format!("FLAGS ({})", m.flags)];
+                if since.is_some() {
+                    items.push(format!("MODSEQ ({})", m.modseq));
+                }
+                if query.contains("INTERNALDATE") {
+                    items.push(format!(
+                        "INTERNALDATE \"12-Dec-2026 12:{:02}:00 +0000\"",
+                        m.uid % 60
+                    ));
+                }
+                if query.contains("RFC822.SIZE") {
+                    items.push(format!("RFC822.SIZE {}", raw.len()));
+                }
+                if query.contains("BODYSTRUCTURE") {
+                    items.push(format!("BODYSTRUCTURE {}", m.structure));
+                }
+                if let Some(start) = query.find("BODY.PEEK[HEADER.FIELDS") {
+                    let section = &query[start + 10..];
+                    let section = &section[..=section.find(']').unwrap()];
+                    let header = &raw[..raw.find("\r\n\r\n").unwrap() + 4];
+                    items.push(format!("BODY[{section} {{{}}}\r\n{header}", header.len()));
+                }
+                if query.contains("BODY.PEEK[]") {
+                    items.push(format!("BODY[] {{{}}}\r\n{raw}", raw.len()));
+                }
+                out.push_str(&format!("* {} FETCH ({})\r\n", i + 1, items.join(" ")));
+                sent += 1;
+                if s.drop_after_fetches.is_some_and(|n| n == sent) {
+                    close = true;
+                    break;
+                }
+            }
+            if close {
+                s.drop_after_fetches = None;
+                return (out, true);
+            }
+            if let Some(n) = s.drop_after_fetches.as_mut() {
+                *n -= sent;
+            }
+            return (out + &ok, false);
+        }
+        // Anything that could change the mailbox is refused (and shows up
+        // in the log, which the tests check).
+        (format!("{tag} BAD not supported here\r\n"), false)
+    }
+}
+
+/// Whether `uid` is in an IMAP UID set like `1:5,7,9:*`.
+fn in_set(set: &str, uid: u32, max: u32) -> bool {
+    let value = |v: &str| if v == "*" { max } else { v.parse().unwrap() };
+    set.split(',').any(|part| match part.split_once(':') {
+        Some((a, b)) => {
+            let (a, b) = (value(a), value(b));
+            (a.min(b)..=a.max(b)).contains(&uid)
+        }
+        None => value(part) == uid,
+    })
+}
+
+pub(super) struct FakeConnector(pub Arc<Fake>);
+
+impl Connector for FakeConnector {
+    type Io = DuplexStream;
+
+    fn connect(
+        &self,
+    ) -> impl std::future::Future<Output = Result<Client<Capped<DuplexStream>>, Trouble>> + Send
+    {
+        let fake = self.0.clone();
+        async move {
+            let (client, server) = tokio::io::duplex(1 << 20);
+            fake.with(|s| s.connects += 1);
+            tokio::spawn(fake.serve(server));
+            let mut client = Client::new(Capped::new(client, 1 << 20));
+            imap::greeting(&mut client).await?;
+            Ok(client)
+        }
+    }
+}

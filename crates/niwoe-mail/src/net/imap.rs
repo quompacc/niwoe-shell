@@ -4,7 +4,7 @@ use async_imap::imap_proto::{Response, Status};
 use async_imap::types::Capability;
 use async_imap::{Client, Session};
 use futures_util::StreamExt;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio_rustls::client::TlsStream;
 use tokio_rustls::rustls::pki_types::ServerName;
@@ -20,7 +20,11 @@ const MOST: usize = 8 * 1024 * 1024;
 /// Longest line before the connection is encrypted.
 const LINE: usize = 2048;
 
-type Stream = Capped<TlsStream<TcpStream>>;
+/// What a session can run over: TLS, or memory in the tests.
+pub trait Io: AsyncRead + AsyncWrite + Unpin + std::fmt::Debug + Send {}
+impl<T: AsyncRead + AsyncWrite + Unpin + std::fmt::Debug + Send> Io for T {}
+
+pub type Tls = TlsStream<TcpStream>;
 
 /// Log in, list the folders, log out.
 pub async fn folders(server: &Server, password: &str) -> Result<Vec<Folder>, Trouble> {
@@ -48,7 +52,10 @@ async fn folders_over(
 
 /// Connected, encrypted and greeted. Before the encryption stands (with the
 /// certificate checked) nothing is said but the wish for it.
-async fn connect(server: &Server, connector: TlsConnector) -> Result<Client<Stream>, Trouble> {
+pub async fn connect(
+    server: &Server,
+    connector: TlsConnector,
+) -> Result<Client<Capped<Tls>>, Trouble> {
     let name = ServerName::try_from(server.host.clone()).map_err(|_| Trouble::Unsafe)?;
     let place = (server.host.as_str(), server.port);
     let tcp = within(TIMEOUT, TcpStream::connect(place)).await?;
@@ -103,7 +110,7 @@ async fn line(tcp: &mut TcpStream) -> Result<String, Trouble> {
     Ok(String::from_utf8_lossy(&line).to_ascii_uppercase())
 }
 
-async fn greeting(client: &mut Client<Stream>) -> Result<(), Trouble> {
+pub async fn greeting<S: Io>(client: &mut Client<Capped<S>>) -> Result<(), Trouble> {
     let said = within(TIMEOUT, client.read_response()).await?;
     let said = said.map_err(|e| tls::trouble(&e))?;
     match said.ok_or(Trouble::Network)?.parsed() {
@@ -115,16 +122,16 @@ async fn greeting(client: &mut Client<Stream>) -> Result<(), Trouble> {
     }
 }
 
-async fn log_in(
-    client: Client<Stream>,
+pub async fn log_in<S: Io>(
+    client: Client<Capped<S>>,
     user: &str,
     password: &str,
-) -> Result<Session<Stream>, Trouble> {
+) -> Result<Session<Capped<S>>, Trouble> {
     let session = within(TIMEOUT, client.login(user, password)).await?;
     session.map_err(|(e, _)| trouble(&e))
 }
 
-async fn list(session: &mut Session<Stream>) -> Result<Vec<Folder>, Trouble> {
+async fn list<S: Io>(session: &mut Session<Capped<S>>) -> Result<Vec<Folder>, Trouble> {
     let mut names = session
         .list(Some(""), Some("*"))
         .await
@@ -139,10 +146,11 @@ async fn list(session: &mut Session<Stream>) -> Result<Vec<Folder>, Trouble> {
         }
     }
     folders::one_each(&mut all);
+    folders::by_name(&mut all);
     Ok(all)
 }
 
-fn trouble(error: &async_imap::error::Error) -> Trouble {
+pub fn trouble(error: &async_imap::error::Error) -> Trouble {
     use async_imap::error::Error;
     match error {
         Error::No(text) => refused(text),

@@ -386,6 +386,8 @@ Familiar from the Mac	Vertraut vom Mac
 Fast	Schnell
 Feb	Feb.
 February	Februar
+Fetch everything again	Alles neu abholen
+Fetching, {n} so far …	Wird abgeholt, bisher {n} …
 Field	Feld
 File	Datei
 File manager	Dateimanager
@@ -474,6 +476,7 @@ How should your desktop look?	Wie soll dein Desktop aussehen?
 Hub	Hub
 Hub and panel	Hub und Leiste
 I##letter on the button for italic	K
+IMAP is switched off at the provider	IMAP ist beim Anbieter ausgeschaltet
 IMAP is switched off for this account at the provider	IMAP ist für dieses Konto beim Anbieter ausgeschaltet
 IMAP must be switched on once in the settings of {name}, in the browser.	IMAP muss einmal in den Einstellungen von {name} eingeschaltet werden, im Browser.
 IN USE	BELEGT
@@ -763,6 +766,7 @@ No pinned apps.	Keine angehefteten Anwendungen.
 No place to save	Kein Ablageort
 No preview	Keine Vorschau
 No printer found	Kein Drucker gefunden
+No safe connection to the server	Keine sichere Verbindung zum Server
 No safe connection to the server for receiving	Keine sichere Verbindung zum Server für den Empfang
 No safe connection to the server for sending	Keine sichere Verbindung zum Server zum Senden
 No saved connections	Keine Verbindungen gespeichert
@@ -856,6 +860,7 @@ Open browser	Browser öffnen
 Open file manager	Dateimanager öffnen
 Open files	Dateien öffnen
 Open in LibreOffice	In LibreOffice öffnen
+Open in another window	In einem anderen Fenster offen
 Open in new window	In neuem Fenster öffnen
 Open in terminal	Im Terminal öffnen
 Open it there as smb://nas/folder and have the password kept. Then it is listed here.	Dort als smb://nas/ordner öffnen und das Passwort nie vergessen lassen. Dann steht es hier.
@@ -1217,6 +1222,7 @@ Stopped. What was done by then is used next time.	Angehalten. Was schon fertig w
 Stopping …	Hält an …
 Store	Store
 Store: find new apps	Store: neue Programme finden
+Stored by a newer NIWOE	Von einem neueren NIWOE gespeichert
 Sun	So
 Sunday	Sonntag
 Super + Alt + Plus	Super + Alt + Plus
@@ -1331,11 +1337,14 @@ The key for the one-time code is not right	Der Schlüssel für den Einmalcode st
 The key is being printed	Der Schlüssel wird gedruckt
 The key is copied	Der Schlüssel ist kopiert
 The key is in a safe place	Der Schlüssel ist sicher aufbewahrt
+The key of the stored mail is missing	Der Schlüssel der Mails fehlt
 The key of this backup	Der Schlüssel dieser Sicherung
 The keyring did not take the password. Nothing was saved.	Der Schlüsselbund hat das Passwort nicht angenommen. Nichts wurde gespeichert.
+The keyring does not answer	Der Schlüsselbund antwortet nicht
 The last backup failed	Die letzte Sicherung ist fehlgeschlagen
 The list of printers could not be read.	Die Liste der Drucker konnte nicht gelesen werden.
 The local accounts could not be read.	Die lokalen Konten konnten nicht gelesen werden.
+The mail cannot be stored on this disk	Die Mails lassen sich nicht speichern
 The microphone could not be used.	Das Mikrofon ließ sich nicht verwenden.
 The name is already taken.	Den Namen gibt es hier schon.
 The name is too long.	Der Name ist zu lang.
@@ -1369,6 +1378,8 @@ The program chrony is not installed.	Das Programm chrony ist nicht installiert.
 The program restic is missing.	Das Programm restic fehlt.
 The program that reads PDF files is missing.	Das Programm zum Lesen von PDF-Dateien fehlt.
 The program {name} is missing.	Das Programm {name} fehlt.
+The provider refuses the password	Der Anbieter lehnt das Passwort ab
+The provider wants a password made for programs	Der Anbieter verlangt ein App-Passwort
 The provider wants an app password here	Der Anbieter will hier ein App-Passwort
 The repositories respond too slowly.	Die Paketquellen antworten zu langsam.
 The sandbox for PDF files could not be started.	Die Abschottung für PDF-Dateien ließ sich nicht starten.
@@ -1509,6 +1520,7 @@ Unpin from taskbar	Von der Leiste lösen
 Unpin from the Hub	Vom Hub lösen
 Untitled	Unbenannt
 Untitled window	Fenster ohne Titel
+Up to date	Aktuell
 Update all	Alle aktualisieren
 Update not completed	Aktualisierung nicht abgeschlossen
 Updates	Aktualisierungen
@@ -1697,6 +1709,7 @@ yes	ja
 {name} lets mail programs in only through its page in the browser. NIWOE cannot do that yet.	{name} lässt Mailprogramme nur über seine Seite im Browser hinein. Das kann NIWOE noch nicht.
 {name} wants an app password here, not your usual one. You make it in your account there.	{name} will hier ein App-Passwort, nicht dein übliches. Du erzeugst es dort in deinem Konto.
 {name} · here	{name} · hier
+{n} mails kept	{n} Mails gespeichert
 {page} of {pages}	{page} von {pages}
 {percent}%	{percent} %
 {percent}% · charging	{percent} % · lädt

@@ -27,7 +27,9 @@ Mail begonnen (30.12.2026, [mail.md](mail.md), [VORHABEN.md](VORHABEN.md)): `niw
 Konten ein: findet die Server zu einer Adresse, prüft beide mit dem Passwort und legt es in den Schlüsselbund. In der
 Probe mit echter Anbietersuche gesehen; in der VM an einem eigenen Testserver angemeldet, noch nie mit einem echten Konto. Paket
 `niwoe-mail`, noch nicht im Metapaket, `mailto:` bleibt so lange bei Firefox.
-Es zeigt noch keine Mails: Abholen, Speichern und Anzeigen kommen als Nächstes aus dem alten Projekt. Felder, Knöpfe
+Es holt die Mails ab und speichert sie verschlüsselt (Voids SQLCipher, Schlüssel im Schlüsselbund), hält sich mit IDLE
+aktuell und ändert auf dem Server nichts. Das Fenster zeigt je Konto den Stand; die Mails selbst zeigt es noch nicht,
+das kommt als Nächstes. Zum Bauen braucht es `sqlcipher-devel`. Felder, Knöpfe
 mit Wort und Zeilenumbruch zeichnet jetzt `niwoe-scene/src/input.rs` für alle (Maße: `niwoe_tokens::Input`).
 
 Nach 0.30.3 (30.12.2026): Die Menüs der Shell (Schreibtisch, Programm im Hub und Startmenü, Leiste) zeichnet nur noch

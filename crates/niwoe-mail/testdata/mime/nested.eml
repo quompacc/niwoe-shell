@@ -1,0 +1,36 @@
+From: anna@example.org
+To: lea@example.net
+Subject: Bericht
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="outer"
+
+--outer
+Content-Type: multipart/alternative; boundary="inner"
+
+--inner
+Content-Type: text/plain; charset=utf-8
+
+Bericht anbei.
+--inner
+Content-Type: text/html; charset=utf-8
+
+<p>Bericht anbei.</p>
+--inner--
+--outer
+Content-Type: application/pdf
+Content-Disposition: attachment;
+ filename*0*=utf-8''Pr%C3%BCfbericht%20M;
+ filename*1*=%C3%A4rz%202026.pdf
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQK
+--outer
+Content-Type: message/rfc822
+Content-Disposition: attachment
+
+From: jonas@example.org
+Subject: Weitergeleitet
+Content-Type: text/plain
+
+Alte Nachricht.
+--outer--

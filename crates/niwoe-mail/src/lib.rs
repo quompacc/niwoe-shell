@@ -1,12 +1,18 @@
-//! Mail for NIWOE (docs/VORHABEN.md). So far: which servers an address
-//! belongs to, for any provider, and logging in there.
+//! Mail for NIWOE (docs/VORHABEN.md). Which servers an address
+//! belongs to, for any provider, logging in there, fetching what is there
+//! and keeping it encrypted.
 
 pub mod accounts;
 pub mod address;
 pub mod autoconfig;
+pub mod clean;
 pub mod dns;
 pub mod find;
+pub mod mime;
 pub mod net;
+pub mod post;
 pub mod providers;
 pub mod secret;
 pub mod server;
+pub mod store;
+pub mod sync;

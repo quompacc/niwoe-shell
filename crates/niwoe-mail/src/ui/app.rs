@@ -1,9 +1,13 @@
 //! What the window shows and what a press does, without Wayland.
 
+use std::collections::HashMap;
+
 use niwoe_i18n::t;
 use niwoe_mail::accounts::{Account, Accounts};
 use niwoe_mail::address::Address;
+use niwoe_mail::post::{News, Shut, State};
 use niwoe_mail::server::Setup;
+use niwoe_mail::sync::Connection;
 use niwoe_scene::input::{button_width, inner};
 use niwoe_scene::keys::{Key, Mods};
 use niwoe_scene::kit::Rect;
@@ -29,6 +33,10 @@ pub enum Target {
     /// Take the account away; asked once more, then done.
     Remove,
     Keep,
+    /// Try once more what does not work.
+    Again,
+    /// Fetch all mail anew: what is here cannot be opened.
+    Anew,
     Setup(Part),
 }
 
@@ -42,6 +50,8 @@ pub enum Action {
     Paste,
     Find(Address),
     Try(Box<Setup>, Address),
+    Again,
+    Anew,
     /// Its password is to be forgotten.
     Removed(u32),
 }
@@ -54,6 +64,10 @@ pub struct App {
     /// Why the file of the accounts cannot be read: then nothing is
     /// written over it.
     pub broken: Option<String>,
+    /// How the accounts are doing, by their number.
+    pub states: HashMap<u32, State>,
+    /// Why no mail is fetched at all.
+    pub shut: Option<Shut>,
     pub chosen: usize,
     pub removing: bool,
     pub setup: Option<Draft>,
@@ -73,6 +87,8 @@ impl App {
             frame: Buttons::default(),
             accounts,
             broken,
+            states: HashMap::new(),
+            shut: None,
             chosen: 0,
             removing: false,
             setup: first.then(Draft::new),
@@ -102,6 +118,20 @@ impl App {
         let mut draft = Draft::new();
         draft.error = Some(t!("The account could not be saved").into());
         self.setup = Some(draft);
+    }
+
+    pub fn heard(&mut self, news: News) {
+        match news {
+            News::Open => self.shut = None,
+            News::Shut(why) => self.shut = Some(why),
+            News::Account(id, state) => {
+                self.states.insert(id, state);
+            }
+        }
+    }
+
+    pub fn state(&self) -> Option<&State> {
+        self.states.get(&self.account()?.id)
     }
 
     // ---- where things are ----
@@ -159,8 +189,18 @@ impl App {
     /// The buttons under an account.
     pub fn buttons(&self) -> Vec<(Target, &'static str, Rect)> {
         let r = self.removing_note();
+        let away = [Connection::Offline, Connection::Rejected];
+        let stuck = match self.shut {
+            Some(Shut::Key) => Some((Target::Anew, t!("Fetch everything again"))),
+            Some(Shut::Newer) => None,
+            Some(_) => Some((Target::Again, t!("Try again"))),
+            None => (self.state().is_some_and(|s| away.contains(&s.connection)))
+                .then(|| (Target::Again, t!("Try again"))),
+        };
         let words = match self.removing {
-            false => vec![(Target::Remove, t!("Remove account"))],
+            false => (stuck.into_iter())
+                .chain([(Target::Remove, t!("Remove account"))])
+                .collect(),
             true => vec![(Target::Remove, t!("Remove")), (Target::Keep, t!("Cancel"))],
         };
         let mut x = r.x;
@@ -257,6 +297,8 @@ impl App {
                 self.chosen = i;
                 self.removing = false;
             }
+            Target::Again => return Action::Again,
+            Target::Anew => return Action::Anew,
             Target::Keep => self.removing = false,
             Target::Remove if !self.removing => self.removing = true,
             Target::Remove => return self.remove(),
@@ -271,6 +313,7 @@ impl App {
             return Action::Redraw;
         }
         let gone = self.accounts.all.remove(self.chosen);
+        self.states.remove(&gone.id);
         self.chosen = self.chosen.saturating_sub(1);
         if self.accounts.all.is_empty() {
             self.setup = Some(Draft::new());

@@ -1,0 +1,184 @@
+//! The mail on this computer: one encrypted database (SQLCipher) for all
+//! accounts. It is only ever opened with a key; without encryption in the
+//! library it stays shut, so nothing can end up readable on the disk.
+//!
+//! Everything in it can be fetched again. Where that is no longer true
+//! (drafts, unsent mail), it has to be said here.
+
+mod folders;
+mod key;
+mod messages;
+#[cfg(test)]
+mod tests;
+
+use std::fmt::Write as _;
+use std::path::Path;
+
+pub use folders::Folder;
+pub use key::{key, KeyTrouble, NAME as KEY_NAME};
+pub use messages::{FolderSync, ListScope, MessageFlags, MessageRow, NewMessage, ToFetch};
+
+use rusqlite::{Connection, ErrorCode};
+use zeroize::Zeroizing;
+
+/// Length of the key in bytes: 256 random bits, no password.
+pub const KEY_LEN: usize = 32;
+pub type Key = Zeroizing<[u8; KEY_LEN]>;
+
+/// Steps from one shape of the database to the next. The number of steps
+/// taken is in `user_version`. A step that was released is never changed.
+const STEPS: &[&str] = &[
+    // `account` is the number in mail.toml. `path` is the name for IMAP
+    // commands, `name` the one to show; a hidden folder is known but neither
+    // shown nor fetched. Sender, recipients and subject are kept cleaned; the
+    // message as it came lies in `message_body`, which is emptied by size
+    // while the rest stays. `inbox` repeats the folder's role so that all
+    // inboxes together have an index.
+    "CREATE TABLE folder (
+        id             INTEGER PRIMARY KEY,
+        account_id     INTEGER NOT NULL,
+        path           TEXT NOT NULL,
+        name           TEXT NOT NULL,
+        role           TEXT,
+        hidden         INTEGER NOT NULL DEFAULT 0,
+        uidvalidity    INTEGER,
+        highest_uid    INTEGER NOT NULL DEFAULT 0,
+        lowest_uid     INTEGER,
+        highest_modseq INTEGER,
+        uidnext        INTEGER,
+        exists_count   INTEGER,
+        unseen         INTEGER,
+        complete       INTEGER NOT NULL DEFAULT 0,
+        UNIQUE (account_id, path)
+    ) STRICT;
+    CREATE TABLE message (
+        id              INTEGER PRIMARY KEY,
+        account_id      INTEGER NOT NULL,
+        folder_id       INTEGER NOT NULL REFERENCES folder (id) ON DELETE CASCADE,
+        uid             INTEGER NOT NULL,
+        inbox           INTEGER NOT NULL,
+        message_id      TEXT,
+        in_reply_to     TEXT,
+        refs            TEXT,
+        from_name       TEXT NOT NULL,
+        from_address    TEXT NOT NULL,
+        reply_to        TEXT NOT NULL,
+        recipients      TEXT NOT NULL,
+        subject         TEXT NOT NULL,
+        date            INTEGER NOT NULL,
+        size            INTEGER NOT NULL,
+        seen            INTEGER NOT NULL,
+        flagged         INTEGER NOT NULL,
+        answered        INTEGER NOT NULL,
+        has_attachment  INTEGER NOT NULL,
+        has_invitation  INTEGER NOT NULL,
+        sender_warnings INTEGER NOT NULL,
+        dmarc           TEXT NOT NULL,
+        snippet         TEXT NOT NULL DEFAULT '',
+        UNIQUE (folder_id, uid)
+    ) STRICT;
+    CREATE INDEX message_folder_date ON message (folder_id, date DESC, id DESC);
+    CREATE INDEX message_unified_date ON message (date DESC, id DESC) WHERE inbox = 1;
+    CREATE INDEX message_account ON message (account_id);
+    CREATE TABLE message_body (
+        message_id INTEGER PRIMARY KEY REFERENCES message (id) ON DELETE CASCADE,
+        raw        BLOB NOT NULL,
+        size       INTEGER NOT NULL,
+        last_used  INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX message_body_used ON message_body (last_used);",
+];
+
+/// Why the database did not do it.
+#[derive(Debug)]
+pub enum Broken {
+    /// Another key, or no database.
+    WrongKey,
+    /// The library has no encryption.
+    Open,
+    /// Made by a newer NIWOE.
+    Newer,
+    Sqlite(rusqlite::Error),
+}
+
+impl std::fmt::Display for Broken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Broken::WrongKey => f.write_str("the key does not fit"),
+            Broken::Open => f.write_str("SQLite has no encryption"),
+            Broken::Newer => f.write_str("made by a newer version"),
+            Broken::Sqlite(e) => e.fmt(f),
+        }
+    }
+}
+
+impl From<rusqlite::Error> for Broken {
+    fn from(error: rusqlite::Error) -> Self {
+        Broken::Sqlite(error)
+    }
+}
+
+pub struct Store {
+    conn: Connection,
+}
+
+impl Store {
+    /// Open the database at `path`, or make it. The folder has to exist.
+    pub fn open(path: &Path, key: &[u8; KEY_LEN]) -> Result<Store, Broken> {
+        let mut conn = Connection::open(path)?;
+        unlock(&conn, key)?;
+        conn.execute_batch(
+            "PRAGMA journal_mode = WAL;
+             PRAGMA foreign_keys = ON;
+             PRAGMA temp_store = MEMORY;",
+        )?;
+        step_up(&mut conn, STEPS)?;
+        Ok(Store { conn })
+    }
+}
+
+/// Apply the key, and see that there is encryption and the key fits.
+fn unlock(conn: &Connection, key: &[u8; KEY_LEN]) -> Result<(), Broken> {
+    // Plain SQLite ignores `PRAGMA key` without a word. Only SQLCipher
+    // answers `cipher_version`.
+    match conn.pragma_query_value(None, "cipher_version", |row| row.get::<_, String>(0)) {
+        Ok(version) if !version.is_empty() => {}
+        Ok(_) | Err(rusqlite::Error::QueryReturnedNoRows) => return Err(Broken::Open),
+        Err(other) => return Err(other.into()),
+    }
+    // As x'..' the key is taken as it is: it is random, not a password that
+    // would have to be stretched.
+    let mut raw = Zeroizing::new(String::with_capacity(KEY_LEN * 2 + 3));
+    raw.push_str("x'");
+    for byte in key {
+        let _ = write!(raw, "{byte:02x}");
+    }
+    raw.push('\'');
+    conn.pragma_update(None, "key", raw.as_str())?;
+    // The key is only tried when the first page is read.
+    let read = conn.query_row("SELECT count(*) FROM sqlite_master", [], |row| {
+        row.get::<_, i64>(0)
+    });
+    match read {
+        Ok(_) => Ok(()),
+        Err(rusqlite::Error::SqliteFailure(e, _)) if e.code == ErrorCode::NotADatabase => {
+            Err(Broken::WrongKey)
+        }
+        Err(other) => Err(other.into()),
+    }
+}
+
+fn step_up(conn: &mut Connection, steps: &[&str]) -> Result<(), Broken> {
+    let taken: u32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    let taken = taken as usize;
+    if taken > steps.len() {
+        return Err(Broken::Newer);
+    }
+    for (i, sql) in steps.iter().enumerate().skip(taken) {
+        let tx = conn.transaction()?;
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", (i + 1) as u32)?;
+        tx.commit()?;
+    }
+    Ok(())
+}

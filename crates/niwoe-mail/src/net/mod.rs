@@ -3,12 +3,12 @@
 //! the connection is encrypted, a limit on every wait and on what a server
 //! may send. What a server says is looked at, never kept, shown or logged.
 
-mod folders;
-mod imap;
+pub(crate) mod folders;
+pub(crate) mod imap;
 mod smtp;
 #[cfg(test)]
-mod test_server;
-mod tls;
+pub(crate) mod test_server;
+pub(crate) mod tls;
 
 use zeroize::Zeroizing;
 

@@ -1,0 +1,15 @@
+From: <<<@@@>>>
+Subject: =?unknown-charset?Q?kaputt?= =?UTF-8?B?////?=
+Content-Type: multipart/mixed; boundary="never-closed"
+Content-Transfer-Encoding: quoted-printable
+
+--never-closed
+Content-Type: text/plain; charset=x-no-such-charset
+Content-Transfer-Encoding: base64
+
+!!!kein base64!!!
+--never-closed
+Content-Type: text/html
+Content-Transfer-Encoding: quoted-printable
+
+<p>offen=

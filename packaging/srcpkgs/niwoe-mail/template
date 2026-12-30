@@ -9,10 +9,10 @@ revision=1
 build_style=cargo
 make_build_args="-p niwoe-mail"
 hostmakedepends="pkg-config"
-makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel sqlcipher-devel"
 # curl asks a provider for its servers, secret-tool (libsecret) and
-# gnome-keyring keep the password.
-depends="ca-certificates curl desktop-file-utils gnome-keyring libsecret"
+# gnome-keyring keep the password, sqlcipher the mail.
+depends="ca-certificates curl desktop-file-utils gnome-keyring libsecret sqlcipher"
 short_desc="NIWOE mail program for any provider"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"

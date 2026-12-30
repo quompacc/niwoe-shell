@@ -14,6 +14,26 @@ der einen Quelle. Reihenfolge der Schritte: [VORHABEN.md](VORHABEN.md).
 
 Anbieter, die nur über ihre Seite im Browser hineinlassen (Microsoft, OAuth2), gehen noch nicht; das Fenster sagt es.
 
+## Abholen und speichern
+
+`post.rs` ist der Dienst dahinter: ein Thread mit der Datenbank und je Konto einer Verbindung (`sync/`). Reihenfolge:
+Ordner, Köpfe der letzten 90 Tage (Posteingang zuerst), die 30 neuesten Mails des Posteingangs ganz, dann IDLE. Alle
+fünf Minuten werden die anderen Ordner gefragt. Bricht die Verbindung ab, geht es dort weiter, mit wachsenden Pausen.
+Nach einem abgelehnten Passwort wird nicht von selbst weiter versucht: Anbieter sperren sonst das Konto.
+
+- **Es wird nur gelesen.** Was hinausgehen darf, steht in `sync/wire.rs`; Ordner öffnet `EXAMINE`, Mails liest
+  `BODY.PEEK`, nichts wird als gelesen markiert.
+- **Datenbank:** `~/.local/share/niwoe/mail/mail.db` (0600), verschlüsselt mit Voids SQLCipher. Der Schlüssel sind 32
+  zufällige Bytes im Schlüsselbund. Ohne Verschlüsselung in der Bibliothek geht sie nicht auf. Fehlt der Schlüssel,
+  wird nie ein neuer über eine vorhandene Datenbank gelegt; „Alles neu abholen“ wirft sie weg, wenn der Nutzer es will.
+- Mails mit mehr als 25 MB werden nicht geholt. Ganze Mails belegen höchstens 500 MB, die am längsten ungelesenen
+  gehen zuerst. Wird ein Konto entfernt, gehen seine Mails auf diesem Rechner mit.
+- Schritte der Datenbank stehen in `store/mod.rs`; ein veröffentlichter Schritt wird nie geändert.
+- „Alle Nachrichten“ und „Markiert“ (Gmail) wiederholen nur andere Ordner und werden nicht geholt. Sagt ein Server
+  nicht, wozu ein Ordner dient, zählt sein Name (`net/folders.rs`).
+
+Gebaut wird gegen `sqlcipher-devel`.
+
 ## Sicherheit
 
 - TLS 1.2 oder neuer, Zertifikate gegen den Speicher des Systems geprüft, kein Schalter dagegen. STARTTLS ist Pflicht,

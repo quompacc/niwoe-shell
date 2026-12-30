@@ -20,6 +20,7 @@ use niwoe_i18n::t;
 use niwoe_mail::accounts::{Account, Accounts};
 use niwoe_mail::address::Address;
 use niwoe_mail::net::{self, Trouble};
+use niwoe_mail::post::{News, Post};
 use niwoe_mail::server::{self, Setup};
 use niwoe_mail::{find, secret};
 use niwoe_scene::keys::Key;
@@ -46,6 +47,7 @@ enum Got {
     /// Logging in at this server now.
     At(u32, server::Kind),
     Tried(u32, Result<Account, NotAdded>),
+    News(News),
 }
 
 enum NotAdded {
@@ -60,6 +62,8 @@ struct Ui {
     wl: Wl<Ui>,
     window: Pane,
     app: App,
+    /// Fetches the mail; `None` while the accounts cannot be read.
+    post: Option<Post>,
     keyboard: Keyboard,
     got: Sender<Got>,
     pointer: (f64, f64),
@@ -83,6 +87,7 @@ pub fn run() -> Result<(), String> {
         running: true,
         window: Pane::open(&wl, WINDOW, &look),
         wl,
+        post: post(&accounts, &got),
         app: App::new(accounts),
         keyboard: Keyboard::default(),
         got,
@@ -93,6 +98,19 @@ pub fn run() -> Result<(), String> {
     };
     ui.window.set_title(t!("Mail"));
     program::run(&mut ui, queue, &mut event_loop)
+}
+
+/// Not when the accounts cannot be read: the mail of accounts that are not
+/// there is thrown away.
+fn post(accounts: &Result<Accounts, String>, got: &Sender<Got>) -> Option<Post> {
+    let accounts = accounts.as_ref().ok()?;
+    let got = got.clone();
+    let post = Post::start(move |news| {
+        let _ = got.send(Got::News(news));
+    });
+    let post = post.map_err(|e| tracing::warn!("post: {e}")).ok()?;
+    post.accounts(&accounts.all);
+    Some(post)
 }
 
 /// Log in, and only when both servers agree keep the password.
@@ -135,6 +153,7 @@ impl Ui {
                 }
             }
             Got::Tried(asked, tried) => self.tried(asked, tried),
+            Got::News(news) => self.app.heard(news),
             _ => return,
         }
         self.redraw();
@@ -153,6 +172,7 @@ impl Ui {
                     forget(id);
                     self.app.unsaved();
                 }
+                self.staff();
             }
             // Nobody wants it any more.
             (Ok(account), None) => forget(account.id),
@@ -193,14 +213,24 @@ impl Ui {
                     let _ = got.send(Got::Tried(asked, tried));
                 });
             }
+            Action::Again => self.post.iter().for_each(Post::again),
+            Action::Anew => self.post.iter().for_each(Post::anew),
             Action::Removed(id) => {
                 if let Err(e) = self.app.accounts.save() {
                     tracing::warn!("mail.toml: {e}");
                 }
                 forget(id);
+                self.staff();
             }
         }
         self.redraw();
+    }
+
+    /// The accounts are others now.
+    fn staff(&self) {
+        if let Some(post) = &self.post {
+            post.accounts(&self.app.accounts.all);
+        }
     }
 }
 

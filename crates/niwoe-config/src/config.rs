@@ -266,15 +266,24 @@ pub fn config_directory() -> PathBuf {
         if let Err(error) = crate::migration::migrate_legacy_at(&base) {
             warn!(%error, "Legacy configuration migration failed; originals retained");
         }
-        let data = std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-            .unwrap_or_else(|| PathBuf::from(&home).join(".local/share"));
-        if let Err(error) = crate::migration::migrate_legacy_themes_at(&data) {
+        if let Err(error) = crate::migration::migrate_legacy_themes_at(&data_home()) {
             warn!(%error, "Legacy user theme migration failed; originals retained");
         }
     });
     base.join("niwoe")
+}
+
+fn data_home() -> PathBuf {
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/root".to_string());
+    std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| PathBuf::from(home).join(".local/share"))
+}
+
+/// What NIWOE's programs keep for the user (`~/.local/share/niwoe`).
+pub fn data_directory() -> PathBuf {
+    data_home().join("niwoe")
 }
 
 #[derive(Debug, Clone, Deserialize)]

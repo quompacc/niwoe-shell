@@ -1,0 +1,17 @@
+From: Anna Beispiel <anna@example.org>
+To: lea@example.net
+Subject: Alternative
+Date: Thu, 17 Dec 2026 09:12:00 +0100
+Message-ID: <alt-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt"
+
+--alt
+Content-Type: text/plain; charset=utf-8
+
+Hallo Welt, das ist die Textfassung.
+--alt
+Content-Type: text/html; charset=utf-8
+
+<html><body><p><b>Hallo</b> Welt, das ist die HTML-Fassung.</p></body></html>
+--alt--

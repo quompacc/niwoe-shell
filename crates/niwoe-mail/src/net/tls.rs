@@ -58,7 +58,7 @@ pub fn is_cause(error: &(dyn std::error::Error + 'static)) -> bool {
 
 /// The server sent more than it may.
 #[derive(Debug)]
-struct TooMuch;
+pub struct TooMuch;
 
 impl std::fmt::Display for TooMuch {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -79,6 +79,11 @@ pub struct Capped<S> {
 impl<S> Capped<S> {
     pub fn new(inner: S, left: usize) -> Self {
         Self { inner, left }
+    }
+
+    /// It may send this much from now on.
+    pub fn allow(&mut self, left: usize) {
+        self.left = left;
     }
 }
 

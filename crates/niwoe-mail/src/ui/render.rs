@@ -1,7 +1,10 @@
 //! Drawing the window.
 
 use niwoe_i18n::t;
+use niwoe_mail::net::Trouble;
+use niwoe_mail::post::Shut;
 use niwoe_mail::server::{Kind, Security, Server};
+use niwoe_mail::sync::Connection;
 use niwoe_scene::draw::{line_height, symbol, text, text_centered};
 use niwoe_scene::input::{button, ground, inner, password, strong, top_in, typed};
 use niwoe_scene::kit::{
@@ -114,15 +117,10 @@ fn account(out: &mut PixmapMut, app: &App, p: Palette) {
         p.text,
     );
     let y = body.y + line_height(M.title) + M.gap_small as f32;
-    text_fit(
-        out,
-        &account.provider,
-        M.text,
-        body.x,
-        y,
-        body.w,
-        p.text_dim,
-    );
+    let (doing, wrong) = doing(app);
+    let below = format!("{} · {doing}", account.provider);
+    let ink = if wrong { p.warning } else { p.text_dim };
+    text_fit(out, &below, M.text, body.x, y, body.w, ink);
     servers(out, app.servers(), [&account.imap, &account.smtp], p);
     if app.removing {
         let r = app.removing_note();
@@ -132,6 +130,51 @@ fn account(out: &mut PixmapMut, app: &App, p: Palette) {
     for (target, word, r) in app.buttons() {
         let main = app.removing && target == Target::Remove;
         button(out, r, word, (main, true), app.touch.on(target), p);
+    }
+}
+
+/// How the account is doing, and whether that needs the user.
+fn doing(app: &App) -> (String, bool) {
+    if let Some(shut) = app.shut {
+        return (shut_word(shut).into(), true);
+    }
+    let Some(state) = app.state() else {
+        return (t!("Connecting …").into(), false);
+    };
+    let kept = t!("{n} mails kept").replace("{n}", &state.kept.to_string());
+    match (state.connection, state.first) {
+        (Connection::Connected, false) => {
+            let said = t!("Up to date");
+            (format!("{said} · {kept}"), false)
+        }
+        (Connection::Connected, true) => {
+            let so_far = t!("Fetching, {n} so far …");
+            (so_far.replace("{n}", &state.kept.to_string()), false)
+        }
+        (Connection::Rejected, _) => (refused(state.why).into(), true),
+        (Connection::Connecting | Connection::Offline, _) => match state.why {
+            Some(Trouble::Unsafe) => (t!("No safe connection to the server").into(), true),
+            Some(_) => (format!("{} · {kept}", t!("Not connected")), false),
+            None => (t!("Connecting …").into(), false),
+        },
+    }
+}
+
+fn refused(why: Option<Trouble>) -> &'static str {
+    match why {
+        Some(Trouble::AppPassword) => t!("The provider wants a password made for programs"),
+        Some(Trouble::Off) => t!("IMAP is switched off at the provider"),
+        _ => t!("The provider refuses the password"),
+    }
+}
+
+fn shut_word(why: Shut) -> &'static str {
+    match why {
+        Shut::Keyring => t!("The keyring does not answer"),
+        Shut::Key => t!("The key of the stored mail is missing"),
+        Shut::Elsewhere => t!("Open in another window"),
+        Shut::Newer => t!("Stored by a newer NIWOE"),
+        Shut::Disk => t!("The mail cannot be stored on this disk"),
     }
 }
 

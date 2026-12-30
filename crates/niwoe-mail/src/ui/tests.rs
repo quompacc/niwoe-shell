@@ -2,8 +2,10 @@ use niwoe_i18n::{with_language, Language};
 use niwoe_mail::accounts::Accounts;
 use niwoe_mail::address::Address;
 use niwoe_mail::net::Trouble;
+use niwoe_mail::post::{News, Shut, State};
 use niwoe_mail::providers::known;
 use niwoe_mail::server::{Kind, Security};
+use niwoe_mail::sync::Connection;
 use niwoe_scene::keys::{Key, Mods};
 
 use super::app::{Action, App, Target, M};
@@ -201,4 +203,27 @@ fn every_card_fits_the_smallest_window() {
             }
         });
     }
+}
+
+#[test]
+fn what_is_stuck_can_be_tried_again() {
+    let mut app = with_accounts(&["erika@gmx.de"]);
+    let first = |app: &App| app.buttons()[0].0;
+    assert_eq!(first(&app), Target::Remove);
+    app.heard(News::Shut(Shut::Keyring));
+    assert_eq!(click(&mut app, Target::Again), Action::Again);
+    app.heard(News::Shut(Shut::Key));
+    assert_eq!(click(&mut app, Target::Anew), Action::Anew);
+    app.heard(News::Open);
+    assert_eq!(first(&app), Target::Remove);
+    let state = |connection| State {
+        connection,
+        first: false,
+        kept: 0,
+        why: None,
+    };
+    app.heard(News::Account(0, state(Connection::Rejected)));
+    assert_eq!(first(&app), Target::Again);
+    app.heard(News::Account(0, state(Connection::Connected)));
+    assert_eq!(first(&app), Target::Remove);
 }

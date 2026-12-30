@@ -1,0 +1,365 @@
+//! The mail service: one thread with the database, and one connection for
+//! every account. The window tells it which accounts there are and hears
+//! how they are doing.
+
+use std::collections::HashMap;
+use std::fs::{DirBuilder, File, OpenOptions};
+use std::io;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+
+use tokio::sync::mpsc;
+use tokio::task::JoinHandle;
+
+use crate::accounts::Account;
+use crate::net::Trouble;
+use crate::secret;
+use crate::store::{self, Broken, Key, KeyTrouble, Store};
+use crate::sync::{self, Command, Connection, Event, Login, Problem};
+
+/// Why the stored mail stays shut.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shut {
+    /// The keyring does not answer; later it may.
+    Keyring,
+    /// The key is gone or another one. The mail has to be fetched anew.
+    Key,
+    /// Another window is at it.
+    Elsewhere,
+    /// Made by a newer NIWOE.
+    Newer,
+    Disk,
+}
+
+/// How an account is doing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct State {
+    pub connection: Connection,
+    /// Many messages come for the first time.
+    pub first: bool,
+    /// So many are on this computer.
+    pub kept: u32,
+    /// Why it is not connected.
+    pub why: Option<Trouble>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum News {
+    Shut(Shut),
+    Open,
+    Account(u32, State),
+}
+
+enum Order {
+    /// These accounts there are now.
+    Accounts(Vec<Account>),
+    /// Try again, whatever is stuck.
+    Again,
+    /// Give up what cannot be opened and fetch it all once more.
+    Anew,
+}
+
+/// The window's end. When it is dropped the service stops.
+#[derive(Clone)]
+pub struct Post(mpsc::UnboundedSender<Order>);
+
+impl Post {
+    pub fn start(tell: impl Fn(News) + Send + Sync + 'static) -> io::Result<Post> {
+        let (orders, inbox) = mpsc::unbounded_channel();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?;
+        let office = Office {
+            folder: folder(),
+            keys: store::key,
+            tell: Arc::new(tell),
+            open: None,
+            accounts: Vec::new(),
+            lines: HashMap::new(),
+        };
+        std::thread::Builder::new()
+            .name("post".into())
+            .spawn(move || runtime.block_on(office.run(inbox)))?;
+        Ok(Post(orders))
+    }
+
+    pub fn accounts(&self, all: &[Account]) {
+        let _ = self.0.send(Order::Accounts(all.to_vec()));
+    }
+
+    pub fn again(&self) {
+        let _ = self.0.send(Order::Again);
+    }
+
+    pub fn anew(&self) {
+        let _ = self.0.send(Order::Anew);
+    }
+}
+
+/// `~/.local/share/niwoe/mail`.
+fn folder() -> PathBuf {
+    niwoe_config::data_directory().join("mail")
+}
+
+type Tell = Arc<dyn Fn(News) + Send + Sync>;
+
+struct Office {
+    folder: PathBuf,
+    keys: fn(bool) -> Result<Key, KeyTrouble>,
+    tell: Tell,
+    open: Option<Open>,
+    accounts: Vec<Account>,
+    lines: HashMap<u32, Line>,
+}
+
+struct Open {
+    store: Arc<Mutex<Store>>,
+    /// Held as long as the database is open.
+    _alone: File,
+}
+
+/// The connection of one account.
+struct Line {
+    account: Account,
+    commands: mpsc::Sender<Command>,
+    task: JoinHandle<()>,
+}
+
+impl Office {
+    async fn run(mut self, mut orders: mpsc::UnboundedReceiver<Order>) {
+        while let Some(order) = orders.recv().await {
+            match order {
+                Order::Accounts(all) => self.accounts = all,
+                Order::Again => {
+                    for line in self.lines.values() {
+                        let _ = line.commands.try_send(Command::Retry);
+                    }
+                }
+                Order::Anew if self.open.is_none() => self.throw_away(),
+                Order::Anew => {}
+            }
+            self.connect().await;
+        }
+    }
+
+    /// Bring the connections in line with the accounts.
+    async fn connect(&mut self) {
+        let there = self.folder.join(FILE).exists();
+        if self.open.is_none() && (there || !self.accounts.is_empty()) {
+            match open(&self.folder, self.keys) {
+                Ok(open) => {
+                    self.open = Some(open);
+                    (self.tell)(News::Open);
+                }
+                Err(why) => {
+                    tracing::warn!("stored mail: {why:?}");
+                    return (self.tell)(News::Shut(why));
+                }
+            }
+        }
+        let Some(open) = &self.open else { return };
+
+        let stays = |line: &Line| self.accounts.contains(&line.account);
+        let ended: Vec<u32> = self
+            .lines
+            .iter()
+            .filter(|(_, l)| !stays(l))
+            .map(|(id, _)| *id)
+            .collect();
+        for id in ended {
+            if let Some(line) = self.lines.remove(&id) {
+                line.task.abort();
+                // Only when it is over nothing is written for it any more.
+                let _ = line.task.await;
+            }
+        }
+        let ids: Vec<u32> = self.accounts.iter().map(|a| a.id).collect();
+        let kept = lock(&open.store).keep_only(&ids);
+        if let Err(e) = kept {
+            tracing::warn!("stored mail: {e}");
+        }
+        for account in &self.accounts {
+            if !self.lines.contains_key(&account.id) {
+                let line = line(account, &open.store, &self.tell);
+                self.lines.insert(account.id, line);
+            }
+        }
+    }
+
+    fn throw_away(&self) {
+        // Not while another window has it.
+        let Ok(Some(_alone)) = alone(&self.folder) else {
+            return;
+        };
+        // What the keyring holds may be no key at all.
+        if let Err(e) = secret::forget(store::KEY_NAME) {
+            tracing::warn!("keyring: {e}");
+        }
+        for name in [FILE, "mail.db-wal", "mail.db-shm"] {
+            match std::fs::remove_file(self.folder.join(name)) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => {
+                    tracing::warn!("{name}: {e}");
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+const FILE: &str = "mail.db";
+
+fn alone(folder: &Path) -> io::Result<Option<File>> {
+    DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(folder)?;
+    niwoe_sys::single_instance::try_lock(&folder.join("mail.lock"))
+}
+
+fn open(folder: &Path, keys: fn(bool) -> Result<Key, KeyTrouble>) -> Result<Open, Shut> {
+    let disk = |e: io::Error| {
+        tracing::warn!("{}: {e}", folder.display());
+        Shut::Disk
+    };
+    let alone = alone(folder).map_err(disk)?.ok_or(Shut::Elsewhere)?;
+    let path = folder.join(FILE);
+    // One that was never written to holds nothing a key could be missing for.
+    let kept = std::fs::metadata(&path).is_ok_and(|m| m.len() > 0);
+    let key = keys(kept).map_err(|why| match why {
+        KeyTrouble::Keyring(_) => Shut::Keyring,
+        KeyTrouble::Missing | KeyTrouble::Damaged => Shut::Key,
+    })?;
+    // SQLite gives its journal the mode of the database.
+    let mut private = OpenOptions::new();
+    private.write(true).create(true).truncate(false).mode(0o600);
+    private.open(&path).map_err(disk)?;
+    let store = Store::open(&path, &key).map_err(|why| match why {
+        Broken::WrongKey => Shut::Key,
+        Broken::Newer => Shut::Newer,
+        other => {
+            tracing::warn!("stored mail: {other}");
+            Shut::Disk
+        }
+    })?;
+    Ok(Open {
+        store: Arc::new(Mutex::new(store)),
+        _alone: alone,
+    })
+}
+
+fn lock(store: &Mutex<Store>) -> std::sync::MutexGuard<'_, Store> {
+    store.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn line(account: &Account, store: &Arc<Mutex<Store>>, tell: &Tell) -> Line {
+    let id = account.id;
+    let login = Login {
+        server: account.imap.clone(),
+        password: Arc::new(move || match secret::of(&id.to_string()) {
+            Ok(password) => password,
+            Err(e) => {
+                tracing::warn!("keyring: {e}");
+                None
+            }
+        }),
+    };
+    let (commands, receiver) = mpsc::channel(16);
+    let state = Mutex::new(State {
+        connection: Connection::Connecting,
+        first: false,
+        kept: 0,
+        why: None,
+    });
+    let (tell, counted) = (tell.clone(), store.clone());
+    let hear = move |event| {
+        let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
+        let before = *state;
+        heard(&mut state, &event);
+        state.kept = lock(&counted).kept(id).unwrap_or(before.kept);
+        if *state != before {
+            tell(News::Account(id, *state));
+        }
+    };
+    let task = sync::run(id, login, store.clone(), Arc::new(hear), receiver);
+    Line {
+        account: account.clone(),
+        commands,
+        task: tokio::spawn(task),
+    }
+}
+
+fn heard(state: &mut State, event: &Event) {
+    match event {
+        Event::Status {
+            connection,
+            first_sync,
+        } => {
+            state.connection = *connection;
+            state.first = first_sync.is_some();
+            if *connection == Connection::Connected {
+                state.why = None;
+            }
+        }
+        Event::Problem(problem) => {
+            tracing::info!("fetching: {problem:?}");
+            state.why = match problem {
+                Problem::Net(why) => Some(*why),
+                Problem::Malformed | Problem::Refused | Problem::Store => Some(Trouble::Answer),
+            };
+        }
+        Event::Changed(_) => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use niwoe_sys::scrap::Scrap;
+    use std::os::unix::fs::PermissionsExt;
+    use zeroize::Zeroizing;
+
+    #[test]
+    fn it_is_private_opened_once_and_never_with_a_new_key() {
+        let dir = Scrap::new("post");
+        let mail = dir.join("niwoe/mail");
+        let key: fn(bool) -> Result<Key, KeyTrouble> = |_| Ok(Zeroizing::new([7; 32]));
+        let first = open(&mail, key).ok().unwrap();
+        let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&mail), 0o700);
+        for name in [FILE, "mail.db-wal", "mail.db-shm", "mail.lock"] {
+            assert_eq!(mode(&mail.join(name)), 0o600, "{name}");
+        }
+        assert_eq!(open(&mail, key).err(), Some(Shut::Elsewhere));
+        drop(first);
+        // The keyring has no key: what is there may not be written over.
+        let none: fn(bool) -> Result<Key, KeyTrouble> = |kept| {
+            assert!(kept);
+            Err(KeyTrouble::Missing)
+        };
+        assert_eq!(open(&mail, none).err(), Some(Shut::Key));
+        assert!(open(&mail, |_| Ok(Zeroizing::new([8; 32]))).err() == Some(Shut::Key));
+        assert!(open(&mail, key).is_ok());
+    }
+
+    #[test]
+    fn a_problem_is_over_once_it_is_connected() {
+        let mut state = State {
+            connection: Connection::Connecting,
+            first: false,
+            kept: 0,
+            why: None,
+        };
+        heard(&mut state, &Event::Problem(Problem::Net(Trouble::Network)));
+        let status = |connection| Event::Status {
+            connection,
+            first_sync: None,
+        };
+        heard(&mut state, &status(Connection::Offline));
+        assert_eq!(state.why, Some(Trouble::Network));
+        heard(&mut state, &status(Connection::Connecting));
+        assert_eq!(state.why, Some(Trouble::Network));
+        heard(&mut state, &status(Connection::Connected));
+        assert_eq!(state.why, None);
+    }
+}

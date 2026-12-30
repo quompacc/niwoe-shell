@@ -16,8 +16,8 @@ pub mod profile;
 pub mod theme;
 
 pub use config::{
-    config_directory, BoundPrograms, CursorConfig, GeneralConfig, InputConfig, NiwoeConfig,
-    PanelConfig, PinnedAppConfig, WallpaperConfig, WallpaperEntry, WorkspaceConfig,
+    config_directory, data_directory, BoundPrograms, CursorConfig, GeneralConfig, InputConfig,
+    NiwoeConfig, PanelConfig, PinnedAppConfig, WallpaperConfig, WallpaperEntry, WorkspaceConfig,
     DEFAULT_CURSOR_THEME, FALLBACK_CURSOR_THEME, PACKAGED_CURSOR_THEME,
 };
 pub use output::{OutputEntry, OutputModeConfig, OutputPositionConfig};
