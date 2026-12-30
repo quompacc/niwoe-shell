@@ -126,6 +126,7 @@ fn settings() -> Settings {
     Settings {
         database: Some("/nas/Passwörter.kdbx".into()),
         key_file: None,
+        yubikey: None,
     }
 }
 
@@ -195,6 +196,7 @@ fn middle(app: &App, target: Target) -> (f64, f64) {
         (_, Target::Other) => app.card().other,
         (_, Target::New) => app.card().new,
         (_, Target::KeyFile) => app.card().key_file,
+        (_, Target::Stick) => app.card().stick,
         _ => panic!("{target:?}"),
     };
     let x = r.x + r.w / 2.0;

@@ -10,7 +10,8 @@ pub use challenge_response::config::Slot;
 pub use challenge_response::error::ChallengeResponseError as Error;
 pub use challenge_response::wants_touch;
 
-/// Which key, and which of its slots.
+/// Which key, and which of its slots. Another one serves when that is not
+/// plugged in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stick {
     pub serial: u32,
@@ -37,7 +38,15 @@ impl Stick {
             Slot::Slot1 => "1",
             Slot::Slot2 => "2",
         };
-        let key = ChallengeResponseKey::get_yubikey(Some(self.serial)).map_err(|e| match e {
+        let keys = ChallengeResponse::new()?.find_all_devices()?;
+        let mut serials = keys.iter().filter_map(|k| k.serial);
+        // A spare one has the same secret but another number.
+        let serial = serials
+            .clone()
+            .find(|s| *s == self.serial)
+            .or_else(|| serials.next())
+            .ok_or(Error::DeviceNotFound)?;
+        let key = ChallengeResponseKey::get_yubikey(Some(serial)).map_err(|e| match e {
             ChallengeResponseKeyError::Api(e) => e,
             _ => Error::DeviceNotFound,
         })?;
@@ -52,29 +61,30 @@ impl Stick {
     }
 }
 
-/// A key that is plugged in.
+/// A key that is plugged in, and which of its slots answer questions.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
     pub serial: u32,
-    pub name: String,
-    /// Which slots hold something. Only trying tells whether it answers.
-    pub used: [bool; 2],
+    pub answers: Vec<Slot>,
 }
 
 /// The keys plugged in. One that hides its number cannot be told from
-/// others and is left out.
-pub fn plugged_in() -> Result<Vec<Found>, Error> {
+/// others and is left out. Takes a second or two; changes nothing.
+pub fn find() -> Result<Vec<Found>, Error> {
     let mut keys = ChallengeResponse::new()?;
     let mut all = Vec::new();
     for device in keys.find_all_devices()? {
         let Some(serial) = device.serial else {
             continue;
         };
-        all.push(Found {
-            serial,
-            used: keys.slots(&device)?.used,
-            name: device.name.unwrap_or_default(),
-        });
+        let used = keys.slots(&device)?.used;
+        let mut answers = Vec::new();
+        for (slot, used) in [Slot::Slot1, Slot::Slot2].into_iter().zip(used) {
+            if used && keys.answers(&device, slot)? {
+                answers.push(slot);
+            }
+        }
+        all.push(Found { serial, answers });
     }
     Ok(all)
 }

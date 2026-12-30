@@ -11,7 +11,7 @@ use super::app::{App, State, Target, M};
 use super::card::file_name;
 use super::form::Spot;
 use super::rekey::{word, Rekey, Tone};
-use super::render::{password, strong, touched};
+use super::render::{extra, password, strong, touched};
 use super::render_form;
 use super::sheet::Places;
 
@@ -19,6 +19,7 @@ pub fn parts(out: &mut PixmapMut, app: &App, rekey: &Rekey, places: &Places, p: 
     let busy = matches!(&app.state, State::Open(o) if o.busy);
     let r = places.text;
     let (said, tone) = match busy {
+        true if app.touch => (t!("Touch the YubiKey now"), Tone::Plain),
         true => (t!("Saving …"), Tone::Plain),
         false => rekey.hint(),
     };
@@ -64,6 +65,14 @@ pub fn parts(out: &mut PixmapMut, app: &App, rekey: &Rekey, places: &Places, p: 
                 ][i];
                 let on = rekey.focus == i && !busy;
                 password(out, label, &rekey.typed[i], (on, busy), *r, p);
+            }
+            Spot::Stick => {
+                let below = match (rekey.yubikey, app.finding) {
+                    (None, false) => t!("None##file").into(),
+                    (chosen, _) => app.stick_words(chosen),
+                };
+                let words = (Symbol::Shield, "YubiKey", below.as_str());
+                extra(out, *r, words, rekey.yubikey.is_some(), touch, p);
             }
             spot => {
                 let main = spot == Spot::Do;

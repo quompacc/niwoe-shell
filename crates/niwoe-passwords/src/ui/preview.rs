@@ -12,7 +12,7 @@ use super::form::Spot;
 use super::new::Part;
 use super::render::{render, Frame, Scratch};
 use super::tests::{click, german, open, row, spot, weak, write};
-use crate::settings::Settings;
+use crate::settings::{Settings, Yubikey};
 
 #[test]
 fn preview() {
@@ -25,7 +25,7 @@ fn preview() {
             click(app, Target::Row(i));
         }
     };
-    let pages: [(&str, Option<&str>, Setup); 23] = [
+    let pages: [(&str, Option<&str>, Setup); 26] = [
         ("eintrag", Some("Google"), |a| {
             a.told = Some("Passwort kopiert · wird in 20 s gelöscht".into());
             a.hover = Target::Copy(1);
@@ -83,6 +83,21 @@ fn preview() {
             a.lock();
             a.settings.key_file = Some("/home/mara/schluessel.keyx".into());
             a.failed(&niwoe_vault::Error::WrongKey);
+        }),
+        ("yubikey", None, |a| {
+            a.lock();
+            a.pasted("beispiel-text");
+            a.settings.yubikey = Some(Yubikey { serial: 7, slot: 2 });
+            a.unlock();
+            a.touch = true;
+        }),
+        ("yubikey-speichern", Some("Google"), |a| {
+            a.touch = true;
+        }),
+        ("schluessel-yubikey", None, |a| {
+            a.settings.yubikey = Some(Yubikey { serial: 7, slot: 2 });
+            a.start_rekey();
+            a.pasted("beispiel-text");
         }),
         ("erste", None, |a| {
             a.lock();

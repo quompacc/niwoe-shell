@@ -61,6 +61,13 @@ pub struct Slots {
     pub used: [bool; 2],
 }
 
+fn command(slot: Slot) -> Command {
+    match slot {
+        Slot::Slot1 => Command::Hmac1,
+        Slot::Slot2 => Command::Hmac2,
+    }
+}
+
 pub struct ChallengeResponse;
 
 impl ChallengeResponse {
@@ -99,6 +106,11 @@ impl ChallengeResponse {
         Ok(status.slots())
     }
 
+    /// Whether a slot is set up to answer questions. Changes nothing.
+    pub fn answers(&mut self, device: &Device, slot: Slot) -> Result<bool> {
+        talk::answers(&mut usb::Key::open(&device.place)?, command(slot))
+    }
+
     /// The key's answer, 20 bytes.
     pub fn challenge_response_hmac(
         &mut self,
@@ -112,12 +124,8 @@ impl ChallengeResponse {
             }
         }
         let padded = talk::padded(question)?;
-        let command = match slot {
-            Slot::Slot1 => Command::Hmac1,
-            Slot::Slot2 => Command::Hmac2,
-        };
         let mut key = usb::Key::open(&config.device.place)?;
-        let answer = talk::ask(&mut key, command, &padded[..], 20, &TOUCH)?;
+        let answer = talk::ask(&mut key, command(slot), &padded[..], 20, &TOUCH)?;
         *last() = Some(Last {
             serial,
             slot,

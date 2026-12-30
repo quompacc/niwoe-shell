@@ -85,8 +85,21 @@ sucht. Strg+B, C und T kopieren Benutzername, Passwort und Einmalcode, Strg+L sp
   (7 je Byte, so kommt die Prüfsumme ohne weiteres Crate aus `keepass`), nur für den
   Benutzer lesbar, ersetzt nie eine Datei. Vorgeschlagen wird der persönliche Ordner, nicht
   der der Datenbank. Mit KeePassXC geprüft.
-- **Gemerkt** werden nur die Pfade von Datenbank und Schlüsseldatei
-  (`~/.config/niwoe/passwords.toml`).
+- **YubiKey** (`stick.rs`, Fenster `ui/stick.rs`): zusätzlich zum Hauptpasswort. Er beantwortet
+  eine Frage aus der Datei (HMAC-SHA1), jedes Speichern stellt eine neue: Der Stick muss also
+  beim Öffnen und bei jedem Speichern stecken. Seine Antwort gilt nur für einen Vorgang (das
+  Prüfen des Geschriebenen fragt dasselbe) und wird dann vergessen. Der Schalter sucht den Platz,
+  der antwortet, zuerst Platz 2; noch einmal gedrückt der nächste, dann keiner. Steckt der
+  gemerkte nicht, wird ein anderer gefragt (Ersatzstick mit demselben Geheimnis). Für eine neue
+  Datenbank: erst anlegen, dann über „Hauptpasswort ändern“ dazunehmen. NIWOE richtet keinen
+  Stick ein und schreibt nie auf ihn.
+- **Das Gespräch mit dem Stick** (`crates/challenge_response`): eigenes Crate anstelle des
+  gleichnamigen, das `keepass` sonst nähme (`[patch.crates-io]`); neu von außen ist nur `sha1`.
+  Grund: Das andere füllt die Frage anders auf als KeePassXC, eine von 256 Dateien ginge dort nicht
+  auf. Es übernimmt über `/dev/bus/usb` kurz die Tastatur-Schnittstelle und gibt sie zurück;
+  FIDO bleibt unberührt. Belegung nur lesen: `cargo run -p challenge_response --example slots`.
+- **Gemerkt** werden nur die Pfade von Datenbank und Schlüsseldatei, Nummer und Platz des
+  YubiKeys (`~/.config/niwoe/passwords.toml`).
 
 ## Ändern
 
@@ -158,7 +171,10 @@ Restrisiken:
 
 - Wörter im Generator, Anhänge hinzufügen, einen früheren Stand zurückholen, Ordner
   verschieben, den Papierkorb auf einmal leeren.
-- YubiKey, Stärke des Passworts, Anhänge öffnen.
+- Stärke des Passworts, Anhänge öffnen.
+- YubiKey: mit einem eingerichteten Stick und gegen KeePassXC noch nicht geprüft. Sperrt sich
+  die Datenbank von selbst, während etwas getippt ist, und verlangt der Stick eine Berührung,
+  geht das Getippte verloren, wenn niemand ihn berührt.
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.
 - Ältere Einmalcode-Felder (`TimeOtp-*`, `TOTP Seed`) und Verweise (`{REF:…}`) erscheinen roh.
 - Große Datenbanken,

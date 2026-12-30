@@ -464,6 +464,7 @@ IN USE	BELEGT
 Icons and menus of open apps	Symbole und Menüs geöffneter Apps
 Idle	Warteschlange im Leerlauf
 If something better comes, NIWOE offers it.	Gibt es später etwas Besseres, bietet NIWOE es an.
+If the YubiKey is lost, only one with the same secret opens it.	Ist der YubiKey weg, öffnet sie nur einer mit demselben Geheimnis.
 If the system does not start	Wenn das System nicht startet
 If you change, it stays there as it is and nothing is added.	Nach dem Wechsel bleibt sie dort liegen, es kommt nichts Neues dazu.
 Image	Bild
@@ -503,6 +504,7 @@ It is the same file.	Es ist dieselbe Datei.
 It no longer exists.	Es ist nicht mehr da.
 It stays even when empty.	Sie bleibt auch leer bestehen.
 It takes effect at the next start. Until then nothing can be installed.	Er gilt ab dem nächsten Start. Bis dahin lässt sich nichts installieren.
+Its format is too old for a YubiKey	Das Format ist zu alt für einen YubiKey
 Its windows stay open.	Ihre Fenster bleiben offen.
 Jan	Jan.
 January	Januar
@@ -566,6 +568,7 @@ Look inside	Durchsuchen
 Looking around in the network …	Das Netzwerk wird durchsucht …
 Looking at the place	Der Ort wird geprüft
 Looking for drives	Platten werden gesucht
+Looking for it …	Wird gesucht …
 Looking through the files	Die Dateien werden durchgesehen
 Luxembourg	Luxemburg
 MORE FIELDS	WEITERE ANGABEN
@@ -874,9 +877,11 @@ Paper jam	Papierstau
 Password	Passwort
 Password (optional)	Passwort (freiwillig)
 Password manager or paper	Passwortmanager oder Papier
+Password or YubiKey is wrong	Passwort oder YubiKey ist falsch
 Password or key file is wrong	Passwort oder Schlüsseldatei ist falsch
 Password required	Passwort erforderlich
 Password since	Passwort vom
+Password, key file or YubiKey is wrong	Passwort, Schlüsseldatei oder YubiKey ist falsch
 Passwords	Passwörter
 Passwords saved by programs	Von Programmen gespeicherte Passwörter
 Paste	Einfügen
@@ -1117,6 +1122,7 @@ Singapore	Singapur
 Size	Größe
 Skip	Überspringen
 Sleep	Bereitschaft
+Slot {slot}	Platz {slot}
 Slow	Langsam
 Small	Klein
 Small · 16 px	Klein · 16 px
@@ -1203,6 +1209,10 @@ That did not work	Das hat nicht geklappt
 That did not work for {count} items	Bei {count} Objekten hat das nicht geklappt
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
 The USB stick is gone	Der USB-Stick ist nicht mehr da
+The YubiKey did not answer. Plug it in again.	Der YubiKey antwortet nicht. Stecke ihn neu ein.
+The YubiKey is in use or locked	Der YubiKey ist belegt oder gesperrt
+The YubiKey is not plugged in	Der YubiKey steckt nicht
+The YubiKey was not touched	Der YubiKey wurde nicht berührt
 The app does not open this type.	Das Programm öffnet diesen Typ nicht.
 The archive is damaged.	Das Archiv ist beschädigt.
 The association was not fully applied. What was read is shown.	Zuordnung nicht vollständig übernommen. Angezeigt wird der gelesene Stand.
@@ -1341,6 +1351,7 @@ There now	Vorhanden
 They are installed for you alone, without a password.	Sie werden nur für dich installiert, ohne Passwort.
 This PDF is damaged and cannot be shown.	Dieses PDF ist beschädigt und lässt sich nicht anzeigen.
 This PDF is protected by a password.	Dieses PDF ist mit einem Passwort geschützt.
+This YubiKey is not set up for it	Dieser YubiKey ist dafür nicht eingerichtet
 This cannot be played	Das lässt sich nicht abspielen
 This cannot be saved. Please check it.	So lässt sich das nicht speichern. Bitte prüfe es.
 This cannot be undone.	Das lässt sich nicht rückgängig machen.
@@ -1383,6 +1394,7 @@ Tokyo	Tokio
 Too little free space, at least 1 GB is needed.	Zu wenig freier Speicher, mindestens 1 GB ist nötig.
 Too little space on /boot for the new kernel.	Auf /boot ist zu wenig Platz für den neuen Kernel.
 Too weak	Zu schwach
+Touch the YubiKey now	Berühre jetzt den YubiKey
 Touchpad	Touchpad
 Track	Spur
 Trash	Papierkorb

@@ -110,6 +110,20 @@ pub fn ask(
     Ok(answer)
 }
 
+/// Whether the slot answers questions. No finger is needed: a key that
+/// begins to wait for one would answer.
+pub fn answers(key: &mut impl Reports, command: Command) -> Result<bool> {
+    send(key, command, &padded(b"?")?[..])?;
+    let start = Instant::now();
+    let mut found = Ok(false);
+    while matches!(found, Ok(false)) && start.elapsed() < PATIENCE {
+        found = key.read().map(|r| r[7] & (ANSWER | TOUCH) != 0);
+        std::thread::sleep(PAUSE);
+    }
+    key.write(&STOP)?;
+    found
+}
+
 fn send(key: &mut impl Reports, command: Command, question: &[u8]) -> Result<()> {
     let mut frame = Zeroizing::new([0u8; FRAME]);
     frame

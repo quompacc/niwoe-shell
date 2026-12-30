@@ -158,3 +158,18 @@ fn slots_are_read_from_the_status() {
     let empty = Status([0, 5, 7, 4, 0, 4, 0, 0]).slots();
     assert_eq!(empty.used, [false, false], "bits of the touch do not count");
 }
+
+#[test]
+fn a_slot_that_answers_is_found_without_a_finger() {
+    let mut key = fake(&[7; 20]);
+    key.busy = 2;
+    assert!(answers(&mut key, Command::Hmac2).unwrap());
+    let mut key = fake(&[7; 20]);
+    (key.touch, key.ignored) = (1000, true);
+    assert!(answers(&mut key, Command::Hmac2).unwrap());
+    assert_eq!(key.stopped, 1, "not left blinking");
+    let mut key = fake(&[]);
+    key.ignored = true;
+    assert!(!answers(&mut key, Command::Hmac1).unwrap());
+    assert_eq!(key.stopped, 1);
+}

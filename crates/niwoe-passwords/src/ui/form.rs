@@ -52,6 +52,8 @@ pub enum Spot {
     KeyNew,
     KeyPick,
     KeyNone,
+    /// A YubiKey with it, or not.
+    Stick,
     /// Another name for a folder.
     NewName,
     Nothing,

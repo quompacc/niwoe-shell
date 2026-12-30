@@ -18,7 +18,7 @@ use super::form::{Form, Spot};
 use super::new::{Draft, Part};
 use super::page::Page;
 use super::sheet::{Sheet, Taste};
-use crate::settings::Settings;
+use crate::settings::{Settings, Yubikey};
 use crate::tree::{self, Item, Kind, Line, Row};
 
 pub const M: Passwords = Passwords::DEFAULT;
@@ -54,6 +54,7 @@ pub enum Target {
     /// On the card that opens a database.
     Password,
     KeyFile,
+    Stick,
     Other,
     Unlock,
 }
@@ -73,6 +74,7 @@ pub enum Action {
     PickDatabase,
     PickKey,
     MakeKey,
+    FindStick,
     PickPlace,
     Save(Job),
     /// Say it at the lower edge.
@@ -144,6 +146,12 @@ pub struct App {
     pub hover: Target,
     pub pressed: Target,
     pub told: Option<String>,
+    /// YubiKeys that would answer, once looked for, and whether that is
+    /// going on.
+    pub sticks: Vec<Yubikey>,
+    pub finding: bool,
+    /// One waits to be touched.
+    pub touch: bool,
     pub taste: Taste,
     /// Seconds since 1970, for the codes.
     pub now: u64,
@@ -162,6 +170,9 @@ impl App {
             hover: Target::None,
             pressed: Target::None,
             told: None,
+            sticks: Vec::new(),
+            finding: false,
+            touch: false,
             taste: Taste::default(),
             now: 0,
         }
@@ -452,6 +463,7 @@ impl App {
                 Some(_) => Action::Redraw,
                 None => Action::PickKey,
             },
+            Target::Stick => self.turn_stick(),
             Target::Other => Action::PickDatabase,
             Target::Unlock => self.unlock(),
             _ => Action::Redraw,

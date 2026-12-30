@@ -17,6 +17,8 @@ use super::area;
 use super::form::{Form, Spot};
 use super::rekey::NewKey;
 use super::sheet::{Recipe, Sheet};
+use super::stick;
+use crate::settings::Yubikey;
 
 /// Work on a copy of the database, on a thread.
 pub enum Job {
@@ -41,8 +43,8 @@ pub struct Saved {
     pub folder: Option<GroupId>,
     /// Changes of other devices came in with it.
     pub taken: bool,
-    /// It opens with another password now, and with this key file or none.
-    pub key: Option<Option<PathBuf>>,
+    /// It opens with another password now, and with these or none.
+    pub key: Option<(Option<PathBuf>, Option<Yubikey>)>,
 }
 
 /// Why it could not be saved, for people.
@@ -55,6 +57,7 @@ pub fn trouble(error: &Error) -> String {
             }
             _ => t!("Not saved: {error}", error = e),
         },
+        Error::Stick(e) => t!("Not saved: {error}", error = stick::trouble(e)),
         Error::WrongKey => t!("The current password is wrong").into(),
         Error::NoKeyFile(_) => t!("The key file cannot be read").into(),
         Error::KeyChanged => t!("Not saved: the file has another password now").into(),

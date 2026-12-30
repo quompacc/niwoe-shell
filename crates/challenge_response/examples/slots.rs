@@ -1,5 +1,5 @@
 //! What the keys plugged in say of their slots. Only reads.
-use challenge_response::ChallengeResponse;
+use challenge_response::{config::Slot, ChallengeResponse};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut keys = ChallengeResponse::new()?;
@@ -11,6 +11,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "hidden"
         };
         println!("{:?}, number {number}, {slots:?}", device.name);
+        for slot in [Slot::Slot1, Slot::Slot2] {
+            println!("  {slot:?} answers: {}", keys.answers(&device, slot)?);
+        }
     }
     Ok(())
 }

@@ -9,6 +9,7 @@ use super::form::Spot;
 use super::rekey::{NewKey, Rekey};
 use super::sheet::Sheet;
 use super::tests::{german, open, spot, write};
+use crate::settings::Yubikey;
 
 const PLAIN: Mods = Mods {
     ctrl: false,
@@ -124,18 +125,20 @@ fn a_key_file_is_made_chosen_or_left_and_remembered_even_when_locked() {
         let State::Open(o) = &app.state else { panic!() };
         let vault = Box::new(o.vault.clone());
         let database = vault.path().to_owned();
+        let yubikey = Some(Yubikey { serial: 7, slot: 2 });
         let saved = |key_file| Saved {
             vault: vault.clone(),
             id: None,
             folder: None,
             taken: false,
-            key: Some(key_file),
+            key: Some((key_file, yubikey)),
         };
         assert!(!app.rekeyed(&saved(new.key_file.clone())), "another one");
         app.settings.database = Some(database);
         app.lock();
         assert!(app.rekeyed(&saved(new.key_file)));
         assert_eq!(app.settings.key_file, Some("/a/b.keyx".into()));
+        assert_eq!(app.settings.yubikey, yubikey);
         assert!(app.rekeyed(&saved(None)));
         assert!(app.settings.key_file.is_none());
     });
@@ -154,7 +157,7 @@ fn afterwards_the_sheet_is_gone() {
             id: None,
             folder: None,
             taken: false,
-            key: Some(None),
+            key: Some((None, None)),
         });
         assert!(sheet(&app).is_none());
     });

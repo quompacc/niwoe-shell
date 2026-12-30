@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 
 use niwoe_sys::atomic_file::{write_atomic, MODE_PRIVATE};
+use niwoe_vault::stick::{Slot, Stick};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -11,6 +12,24 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     pub database: Option<PathBuf>,
     pub key_file: Option<PathBuf>,
+    pub yubikey: Option<Yubikey>,
+}
+
+/// The number of a YubiKey, and the slot that answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Yubikey {
+    pub serial: u32,
+    pub slot: u8,
+}
+
+impl Yubikey {
+    pub fn stick(self) -> Stick {
+        let slot = match self.slot {
+            1 => Slot::Slot1,
+            _ => Slot::Slot2,
+        };
+        Stick::new(self.serial, slot)
+    }
 }
 
 fn file() -> PathBuf {

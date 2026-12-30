@@ -15,6 +15,7 @@ use super::edit::{Job, Saved};
 use super::form::Spot;
 use super::new::{pair_wrong, short};
 use super::sheet::{Places, Sheet};
+use crate::settings::Yubikey;
 
 /// The password so far, the new one, and that once more.
 const FIELDS: usize = 3;
@@ -24,6 +25,7 @@ pub struct Rekey {
     pub focus: usize,
     /// With the new password from then on.
     pub key_file: Option<PathBuf>,
+    pub yubikey: Option<Yubikey>,
     pub error: Option<String>,
 }
 
@@ -32,6 +34,7 @@ pub struct NewKey {
     pub current: Zeroizing<String>,
     pub password: Zeroizing<String>,
     pub key_file: Option<PathBuf>,
+    pub yubikey: Option<Yubikey>,
 }
 
 /// The line below the fields.
@@ -43,11 +46,12 @@ pub enum Tone {
 }
 
 impl Rekey {
-    pub fn new(key_file: Option<PathBuf>) -> Rekey {
+    pub fn new(key_file: Option<PathBuf>, yubikey: Option<Yubikey>) -> Rekey {
         Rekey {
             typed: std::array::from_fn(|_| password::new()),
             focus: 0,
             key_file,
+            yubikey,
             error: None,
         }
     }
@@ -57,6 +61,10 @@ impl Rekey {
             Some(error) => (error, Tone::Error),
             None if short(&self.typed[1]) => (
                 t!("Short. Four or five random words are better."),
+                Tone::Warning,
+            ),
+            None if self.yubikey.is_some() => (
+                t!("If the YubiKey is lost, only one with the same secret opens it."),
                 Tone::Warning,
             ),
             None if self.key_file.is_some() => {
@@ -84,7 +92,8 @@ impl Rekey {
         let w = f(M.make);
         let (title, line) = (line_height(M.title), line_height(M.text));
         let field = f(M.caption + M.field);
-        let inside = title + 2.0 * field + line + f(M.choice) + f(M.ok) + 4.0 * gap + small;
+        let inside =
+            title + 2.0 * field + line + 2.0 * f(M.choice) + f(M.ok) + 4.0 * gap + 2.0 * small;
         let h = inside + 2.0 * pad;
         let x = ((f(width) - w) / 2.0).round();
         let sheet = Rect::new(x, ((f(height) - h) / 2.0).round(), w, h);
@@ -115,7 +124,8 @@ impl Rekey {
             (Spot::Secret(2), again),
         ];
         let text = down(line, gap);
-        let grade = down(f(M.choice), gap);
+        let grade = down(f(M.choice), small);
+        spots.push((Spot::Stick, down(f(M.choice), gap)));
         let wide = |s: &str| niwoe_ui::measure_text(s, M.text).0 as f32 + 2.0 * f(M.ok_pad);
         // The buttons of a row, from its right end.
         let mut put = |row: Rect, h: f32, inset: f32, all: &[Spot]| {
@@ -168,9 +178,10 @@ impl App {
 
     pub fn start_rekey(&mut self) -> Action {
         let key_file = self.settings.key_file.clone();
+        let yubikey = self.settings.yubikey;
         if let State::Open(o) = &mut self.state {
             if !o.busy && o.form.is_none() {
-                o.sheet = Some(Sheet::Key(Rekey::new(key_file)));
+                o.sheet = Some(Sheet::Key(Rekey::new(key_file, yubikey)));
             }
         }
         Action::Redraw
@@ -185,6 +196,7 @@ impl App {
             Spot::KeyNew => return Action::MakeKey,
             Spot::KeyPick => return Action::PickKey,
             Spot::KeyNone => rekey.key_file = None,
+            Spot::Stick => return self.turn_stick(),
             Spot::Do => return self.rekey(),
             Spot::Back => self.close_sheet(),
             _ => {}
@@ -206,6 +218,7 @@ impl App {
             current: current.clone(),
             password: new.clone(),
             key_file: rekey.key_file.clone(),
+            yubikey: rekey.yubikey,
         }))
     }
 
@@ -263,12 +276,13 @@ impl App {
     /// The file opens with another key file now, or with none: that is to
     /// be remembered, unless another database was chosen meanwhile.
     pub fn rekeyed(&mut self, saved: &Saved) -> bool {
-        let Some(key_file) = &saved.key else {
+        let Some((key_file, yubikey)) = &saved.key else {
             return false;
         };
         let same = self.settings.database.as_deref() == Some(saved.vault.path());
         if same {
             self.settings.key_file.clone_from(key_file);
+            self.settings.yubikey = *yubikey;
         }
         same
     }

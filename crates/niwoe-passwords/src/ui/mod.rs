@@ -22,6 +22,7 @@ mod render_new;
 mod render_page;
 mod render_rekey;
 mod sheet;
+mod stick;
 #[cfg(test)]
 pub mod tests;
 #[cfg(test)]
@@ -75,6 +76,8 @@ pub enum Got {
     /// The user chose a file, or none.
     Database(Option<PathBuf>),
     KeyFile(Option<PathBuf>),
+    /// The YubiKeys that are plugged in.
+    Sticks(Result<Vec<niwoe_vault::stick::Found>, niwoe_vault::stick::Error>),
     /// The same for a new database or another key.
     NewKey(Option<PathBuf>),
     /// Where a new database shall be.
@@ -119,6 +122,8 @@ pub struct Ui {
     saving: bool,
     /// The window goes once that is done.
     closing: bool,
+    /// Looks whether a YubiKey waits to be touched.
+    touching: bool,
 }
 
 fn in_thread(name: &str, work: impl FnOnce() + Send + 'static) {
@@ -172,7 +177,7 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
     let mut settings = Settings::load();
     if let Some(database) = database {
         if settings.database.as_ref() != Some(&database) {
-            settings.key_file = None;
+            (settings.key_file, settings.yubikey) = (None, None);
         }
         settings.database = Some(database);
     }
@@ -197,6 +202,7 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
         asking: false,
         saving: false,
         closing: false,
+        touching: false,
         handle: handle.clone(),
     };
     ui.window.set_title(t!("Passwords"));
@@ -273,6 +279,7 @@ impl Ui {
                     self.app.lock();
                     if self.app.settings.database.as_ref() != Some(&path) {
                         self.app.settings.key_file = None;
+                        self.app.settings.yubikey = None;
                     }
                     self.app.settings.database = Some(path);
                 }
@@ -283,6 +290,7 @@ impl Ui {
                     self.app.settings.key_file = path;
                 }
             }
+            Got::Sticks(found) => self.app.found_sticks(found),
             Got::NewKey(path) => {
                 self.asking = false;
                 self.app.new_key(path);
@@ -404,6 +412,7 @@ impl Ui {
                     crate::choose::place(t!("New database"), &dir, &name)
                 });
             }
+            Action::FindStick => self.find_stick(),
             Action::MakeKey => self.make_key(),
             Action::PickKey => {
                 let near = self.app.settings.database.clone();

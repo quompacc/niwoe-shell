@@ -85,7 +85,9 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
         let touch = touched(app, Target::Frame(button));
         window::paint(out, p, (button, r), app.frame.filled, touch);
     }
-    if let Some(told) = &app.told {
+    let touch = app.touch && matches!(app.state, State::Open(_));
+    let touch = touch.then(|| t!("Touch the YubiKey now"));
+    if let Some(told) = touch.or(app.told.as_deref()) {
         toast(out, app, told, f.style);
     }
     niwoe_scene::kit::swap_channels(bytes);
@@ -418,12 +420,34 @@ fn card(out: &mut PixmapMut, app: &App, locked: &Locked, p: Palette) {
         let on = (!locked.busy, locked.busy);
         let label = t!("Master password");
         password(out, label, &locked.password, on, c.password, p);
-        key_file(out, app, c.key_file, p);
+        let settings = &app.settings;
+        let below = match &settings.key_file {
+            Some(path) => file_name(path),
+            None => t!("Only if the database needs one").to_owned(),
+        };
+        let words = (Symbol::Document, t!("Key file"), below.as_str());
+        let touch = touched(app, Target::KeyFile);
+        extra(
+            out,
+            c.key_file,
+            words,
+            settings.key_file.is_some(),
+            touch,
+            p,
+        );
+        let below = app.stick_words(settings.yubikey);
+        let words = (Symbol::Shield, "YubiKey", below.as_str());
+        let touch = touched(app, Target::Stick);
+        extra(out, c.stick, words, settings.yubikey.is_some(), touch, p);
     }
-    if let Some(error) = &locked.error {
+    let said = match &locked.error {
+        _ if app.touch => Some((t!("Touch the YubiKey now"), p.text)),
+        error => error.as_deref().map(|e| (e, p.error)),
+    };
+    if let Some((said, ink)) = said {
         let r = c.error;
         let top = r.bottom() - line_height(M.text);
-        text_fit(out, error, M.text, r.x, top, r.w, p.error);
+        text_fit(out, said, M.text, r.x, top, r.w, ink);
     }
     let (other, open) = card_words(database, locked.busy);
     let on = !locked.busy;
@@ -474,35 +498,32 @@ pub fn password(
     }
 }
 
-fn key_file(out: &mut PixmapMut, app: &App, r: Rect, p: Palette) {
+/// Something that belongs to the key or not: its name, more about it, and
+/// a switch.
+pub fn extra(
+    out: &mut PixmapMut,
+    r: Rect,
+    (sign, name, below): (Symbol, &str, &str),
+    on: bool,
+    (hover, pressed): (bool, bool),
+    p: Palette,
+) {
     let radius = M.card_radius as f32;
     round_fill(out, r, radius, FileDialog::fill(p));
-    let (hover, pressed) = touched(app, Target::KeyFile);
     if let Some(color) = state_fill(p, false, hover, pressed) {
         round_fill(out, r, radius, color);
     }
     let pad = M.card_pad as f32;
-    symbol(
-        out,
-        Symbol::Document,
-        p.text_dim,
-        M.icon,
-        r.x + pad,
-        r.middle(),
-    );
+    symbol(out, sign, p.text_dim, M.icon, r.x + pad, r.middle());
     let x = r.x + 2.0 * pad + M.icon as f32;
     let track = FileDialog::DEFAULT.toggle_width as f32;
     let end = r.right() - pad - track;
-    let below = match &app.settings.key_file {
-        Some(path) => file_name(path),
-        None => t!("Only if the database needs one").to_owned(),
-    };
     let (a, b) = (line_height(M.text), line_height(M.small));
     let top = (r.middle() - (a + b) / 2.0).round();
     let room = end - pad - x;
-    text_fit(out, t!("Key file"), M.text, x, top, room, p.text);
-    text_fit(out, &below, M.small, x, top + a, room, p.text_dim);
-    switch(out, p, end, r.middle(), app.settings.key_file.is_some());
+    text_fit(out, name, M.text, x, top, room, p.text);
+    text_fit(out, below, M.small, x, top + a, room, p.text_dim);
+    switch(out, p, end, r.middle(), on);
 }
 
 /// The rest of the time as a part of a ring round (`x`, `y`).

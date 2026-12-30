@@ -12,6 +12,7 @@ use zeroize::Zeroizing;
 use super::app::State;
 use super::edit::{self, Job, Saved};
 use super::{in_thread, kept, Got, Ui};
+use crate::settings::Yubikey;
 
 impl Ui {
     pub(super) fn unlock(&mut self) {
@@ -21,11 +22,13 @@ impl Ui {
         let password = std::mem::replace(&mut locked.password, niwoe_sys::password::new());
         let settings = self.app.settings.clone();
         let got = self.got.clone();
+        self.follow_touch();
         in_thread("open", move || {
+            let stick = settings.yubikey.map(Yubikey::stick);
             let unlock = Unlock {
                 password: &password,
                 key_file: settings.key_file.as_deref(),
-                stick: None,
+                stick: stick.as_ref(),
             };
             let path = settings.database.unwrap_or_default();
             let opened = answered(|| Vault::open(&path, &unlock, &kept()));
@@ -46,13 +49,15 @@ impl Ui {
         self.app.set_busy(true);
         let got = self.got.clone();
         let bin = t!("Trash");
+        self.follow_touch();
         in_thread("save", move || {
             let saved = answered(move || {
                 if let Job::Key(new) = job {
+                    let stick = new.yubikey.map(Yubikey::stick);
                     let unlock = Unlock {
                         password: &new.password,
                         key_file: new.key_file.as_deref(),
-                        stick: None,
+                        stick: stick.as_ref(),
                     };
                     let taken = vault.rekey(&new.current, &unlock)?;
                     return Ok(Saved {
@@ -60,7 +65,7 @@ impl Ui {
                         id: None,
                         folder: None,
                         taken,
-                        key: Some(new.key_file.clone()),
+                        key: Some((new.key_file.clone(), new.yubikey)),
                     });
                 }
                 let mut folder = None;
@@ -235,6 +240,7 @@ impl Ui {
             Ok(vault) => {
                 self.app.settings.database = Some(path);
                 self.app.settings.key_file = key_file;
+                self.app.settings.yubikey = None;
                 self.app.settings.save();
                 if waits {
                     self.app.open(*vault);

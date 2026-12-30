@@ -7,6 +7,7 @@ use niwoe_i18n::t;
 use niwoe_scene::kit::Rect;
 
 use super::app::{App, State, Target, M};
+use super::stick;
 
 /// The card that opens a database, in the middle of the window.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -14,6 +15,7 @@ pub struct Card {
     pub title: Rect,
     pub password: Rect,
     pub key_file: Rect,
+    pub stick: Rect,
     pub error: Rect,
     pub other: Rect,
     /// To make one, at the other end.
@@ -47,7 +49,9 @@ impl Card {
         let field = if some { f(M.field) } else { 0.0 };
         let choice = if some { f(M.choice) } else { 0.0 };
         let error = f(M.caption + M.row_pad);
-        let parts = [title_h, label + field, choice, error, f(M.ok)];
+        let small = if some { f(M.row_pad) } else { 0.0 };
+        let choices = 2.0 * choice + small;
+        let parts = [title_h, label + field, choices, error, f(M.ok)];
         let height: f32 = parts.iter().sum::<f32>() + gap * 3.0;
         let x = ((f(app.width) - w) / 2.0).round();
         let mut y = ((f(app.height) - height) / 2.0).round().max(f(M.head));
@@ -56,7 +60,11 @@ impl Card {
         let password = Rect::new(x, y + label, w, field);
         y += label + field + if some { gap } else { 0.0 };
         let key_file = Rect::new(x, y, w, choice);
-        y += choice;
+        let stick = Rect {
+            y: y + choice + small,
+            ..key_file
+        };
+        y += choices;
         let error = Rect::new(x, y, w, error);
         y += error.h + gap;
         let busy = matches!(&app.state, State::Locked(l) if l.busy);
@@ -70,6 +78,7 @@ impl Card {
             title,
             password,
             key_file,
+            stick,
             error,
             other,
             new: Rect::new(x, y, wide(t!("New database")), f(M.ok)),
@@ -93,6 +102,7 @@ impl Card {
         let parts = [
             (self.password, Target::Password),
             (self.key_file, Target::KeyFile),
+            (self.stick, Target::Stick),
             (self.other, Target::Other),
             (self.new, Target::New),
             (self.unlock, Target::Unlock),
@@ -111,10 +121,15 @@ impl App {
         };
         locked.busy = false;
         locked.error = Some(match error {
-            E::WrongKey if self.settings.key_file.is_some() => {
-                t!("Password or key file is wrong").into()
+            E::WrongKey => match (&self.settings.key_file, self.settings.yubikey) {
+                (None, None) => t!("The password is wrong"),
+                (Some(_), None) => t!("Password or key file is wrong"),
+                (None, Some(_)) => t!("Password or YubiKey is wrong"),
+                _ => t!("Password, key file or YubiKey is wrong"),
             }
-            E::WrongKey => t!("The password is wrong").into(),
+            .into(),
+            E::Stick(e) => stick::trouble(e).into(),
+            E::OldFormat => t!("Its format is too old for a YubiKey").into(),
             E::Io(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 t!("The file is not there").into()
             }
