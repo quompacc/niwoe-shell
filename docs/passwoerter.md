@@ -64,7 +64,7 @@ Entpacken (#411), siehe „Sicherheitsprüfung“.
 
 `niwoe-passwords [Datei]`, eigener Wayland-Client wie `niwoe-files`. Links Suche und Baum,
 in der Mitte Liste oder Eintrag, rechts die Fakten, bei wenig Breite darunter. Tippen
-sucht. Strg+B, C und T kopieren Benutzername, Passwort und Einmalcode, Strg+L sperrt.
+sucht. Der Weg oben („Alle Einträge › Ordner › Eintrag“) ist anklickbar. Strg+B, C und T kopieren Benutzername, Passwort und Einmalcode, Strg+L sperrt.
 
 - **Speicher:** kein Speicherabbild, für andere Programme des Benutzers über ptrace und
   `/proc` nicht lesbar (`PR_SET_DUMPABLE`). Das Portal lehnt so einen Prozess ab, deshalb

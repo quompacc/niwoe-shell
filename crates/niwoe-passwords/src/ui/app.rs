@@ -41,6 +41,8 @@ pub enum Target {
     Web(usize),
     Copy(usize),
     // In the head.
+    /// A step of the way to what is shown.
+    Step(usize),
     New,
     Edit,
     Delete,
@@ -341,6 +343,9 @@ impl App {
             if let Some((target, _)) = self.tools().iter().find(|t| t.1.contains(x, y)) {
                 return *target;
             }
+            if let Some(i) = self.crumb_at(x, y) {
+                return Target::Step(i);
+            }
         }
         if let Some(target) = self.at_form(o, x, y) {
             return target;
@@ -425,6 +430,7 @@ impl App {
         match pressed {
             Target::Frame(Button::Close) => Action::Close,
             Target::Frame(button) => Action::Frame(button),
+            Target::Step(i) => self.take_step(i),
             Target::Row(i) if self.on_arrow(i, x) => self.toggle(i),
             Target::Row(i) => self.choose(i),
             Target::Item(i) => {

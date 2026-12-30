@@ -5,6 +5,7 @@ mod app;
 mod area;
 mod card;
 mod clip;
+mod crumbs;
 mod edit;
 mod expiry;
 mod folders;
@@ -27,6 +28,8 @@ mod sheet;
 mod stick;
 #[cfg(test)]
 pub mod tests;
+#[cfg(test)]
+mod tests_crumbs;
 #[cfg(test)]
 mod tests_folders;
 #[cfg(test)]

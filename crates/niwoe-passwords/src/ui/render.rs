@@ -58,7 +58,7 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
         },
         State::Open(open) => {
             side(out, app, open, p, &mut f.scratch.side);
-            head(out, app, open, p);
+            head(out, app, p);
             super::render_form::tools(out, app, open, p);
             clipped(out, &mut f.scratch.body, app.body(), |out| {
                 if let Some(form) = &open.form {
@@ -250,61 +250,23 @@ fn search(out: &mut PixmapMut, app: &App, p: Palette) {
 
 // ---- the head and the list ----
 
-fn head(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
-    let x = (M.side + M.pad) as f32;
-    let end = match app.tools().last() {
-        Some((_, r)) => r.x,
-        None => app.frame.start(app.width) as f32,
-    };
-    let r = Rect::new(x, 0.0, end - M.row_pad as f32 - x, M.head as f32);
-    if o.form.as_ref().is_some_and(|f| f.id.is_none()) {
-        return crumbs(out, p, r, "", t!("New entry"));
-    }
-    let (folder, name) = match o.view {
-        View::All => (String::new(), t!("All entries")),
-        View::Due => (String::new(), t!("Change password")),
-        View::Folder(id) => match o.vault.db().group(id) {
-            Some(g) => {
-                let outer = g.parent().filter(|outer| outer.parent().is_some());
-                let outer = outer.map_or(String::new(), |outer| outer.name.clone());
-                return crumbs(out, p, r, &outer, &g.name);
-            }
-            None => (String::new(), ""),
-        },
-        View::Entry(id) => match o.vault.db().entry(id) {
-            Some(e) => {
-                let group = e.parent();
-                // The outermost folder has no name anybody gave it.
-                let named = group.parent().is_some();
-                let folder = if named {
-                    group.name.clone()
-                } else {
-                    String::new()
-                };
-                let name = tree::title(&e).to_owned();
-                return crumbs(out, p, r, &folder, &name);
-            }
-            None => (String::new(), ""),
-        },
-    };
-    crumbs(out, p, r, &folder, name);
-}
-
-fn crumbs(out: &mut PixmapMut, p: Palette, r: Rect, folder: &str, name: &str) {
-    if r.w < M.label_small as f32 {
-        return; // The buttons need the room, and the entry names itself.
-    }
-    let top = top_in(r, M.text);
-    let mut x = r.x;
-    if !folder.is_empty() {
-        let w = (niwoe_ui::measure_text(folder, M.text).0 as f32).min(r.w / 2.0);
-        text_fit(out, folder, M.text, x, top, w, p.text_dim);
-        x += w + M.row_pad as f32;
+fn head(out: &mut PixmapMut, app: &App, p: Palette) {
+    let steps = app.crumbs();
+    let last = steps.len().saturating_sub(1);
+    for (i, step) in steps.iter().enumerate() {
+        let r = step.rect;
+        let top = top_in(r, M.text);
+        if i == last {
+            strong(out, &step.label, M.text, (r.x, top), r.w, p.text);
+            continue;
+        }
+        let (hover, _) = touched(app, Target::Step(i));
+        let ink = if hover { p.text } else { p.text_dim };
+        text_fit(out, &step.label, M.text, r.x, top, r.w, ink);
         let icon = FileDialog::DEFAULT.crumb_icon;
+        let x = r.right() + M.row_pad as f32;
         symbol(out, Symbol::ChevronRight, p.text_dim, icon, x, r.middle());
-        x += (icon as i32 + M.row_pad) as f32;
     }
-    strong(out, name, M.text, (x, top), r.right() - x, p.text);
 }
 
 fn list(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
