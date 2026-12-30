@@ -64,7 +64,9 @@ def upstream(debian):
     version = debian.split(":", 1)[-1].rsplit("-", 1)[0]
     # Intel's microcode: 3.20260925.1 is Void's 20260925.
     version = re.sub(r"^3\.(20\d{6})\b.*", r"\1", version)
-    return re.sub(r"[+~](dfsg|ds|repack|really|git|deb).*", "", version)
+    # 1.4+really1.3.50: Debian went back, 1.3.50 is what it holds.
+    version = version.rsplit("+really", 1)[-1]
+    return re.sub(r"[+~](dfsg|ds|repack|git|deb).*", "", version)
 
 
 def older(a, b):
