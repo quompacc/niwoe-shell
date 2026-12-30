@@ -8,15 +8,15 @@ check() { if "${@:2}" >/tmp/check 2>&1; then echo "PASS $1"; else echo "FAIL $1"
 
 pacman -Syu --noconfirm >/tmp/log 2>&1 || { tail -20 /tmp/log; exit 1; }
 names=$(pacman -Slq niwoe)
-# shellcheck disable=SC2086
+# shellcheck disable=SC2046,SC2086 # lists of names
 if pacman -S --noconfirm --overwrite /etc/pacman.d/niwoe $names dracut >/tmp/log 2>&1; then
 	echo "PASS every package installs: $(echo $names)"
 else
 	tail -20 /tmp/log; exit 1
 fi
-grep -iE '^(error|warning)' /tmp/log | grep -v 'niwoe installed as' | sort -u | head -20 || :
-# shellcheck disable=SC2086
-check "files are as in the packages" pacman -Qkkq $(echo "$names" | grep -v keyring)
+grep -iE -B3 '^(error|warning)' /tmp/log | head -20 || :
+changed() { pacman -Qkkq $names | grep -v ' /usr/share/doc$' || :; } # the image leaves /usr/share/doc out
+check "files are as in the packages" test -z "$(changed)"
 check "the key is known after the package" pacman-key --list-keys "$(cut -d: -f1 /keys/niwoe-trusted)"
 missing() {
 	local f
@@ -28,7 +28,7 @@ missing() {
 check "no library is missing" test -z "$(missing)"
 check "the units are valid" systemd-analyze verify --man=no \
 	niwoe-greetd.service niwoe-boot-success.service
-check "the user units are valid" systemd-analyze verify --man=no --user \
+check "the user units are valid" env XDG_RUNTIME_DIR=/tmp systemd-analyze verify --man=no --user \
 	/usr/lib/systemd/user/niwoe-session.target /usr/lib/systemd/user/xdg-desktop-portal-niwoe.service
 systemctl preset-all >/dev/null 2>&1
 on() { systemctl is-enabled "$1" | grep -qE '^(enabled|alias)$'; }

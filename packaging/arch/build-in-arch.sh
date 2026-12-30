@@ -12,3 +12,7 @@ for package; do
 	# -d: what a package needs to run is checked by verify.sh, which installs it.
 	(cd "/tmp/pkgbuild/$package" && makepkg -df --noconfirm) || { echo "$package failed" >&2; exit 1; }
 done
+# fakeroot has lost an owner before; in a package everything is root's.
+for file in /repo/*.pkg.tar.zst; do
+	! bsdtar --numeric-owner -tvf "$file" | awk '$3 != 0 || $4 != 0' | grep . || { echo "$file: not root's" >&2; exit 1; }
+done

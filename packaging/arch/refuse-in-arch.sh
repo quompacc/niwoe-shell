@@ -26,8 +26,9 @@ export GNUPGHOME=/tmp/stranger
 mkdir -m 700 $GNUPGHOME
 gpg --batch --passphrase '' --quick-generate-key stranger ed25519 sign never >/dev/null 2>&1
 stranger() { gpg --batch --yes -q --detach-sign --no-armor "/srv/niwoe/$1" 2>/dev/null; }
+# repo-add takes the old signatures away with the list; an attacker keeps them.
 relist() { (cd /srv/niwoe && rm niwoe.db niwoe.files && repo-add -q niwoe.db.tar.gz ./*.pkg.tar.zst && rm -f niwoe.db niwoe.files &&
-	mv niwoe.db.tar.gz niwoe.db && mv niwoe.files.tar.gz niwoe.files) >/dev/null; }
+	mv niwoe.db.tar.gz niwoe.db && mv niwoe.files.tar.gz niwoe.files && cp /given/niwoe.*.sig .) >/dev/null; }
 # A real package with one more file: what an attacker would hand out.
 poison() {
 	mkdir -p /tmp/p; tar -xf "/srv/niwoe/$file" -C /tmp/p; echo evil >/tmp/p/usr/share/evil
@@ -36,6 +37,8 @@ poison() {
 
 fresh; takes "the repository as signed"
 fresh; printf x >>"/srv/niwoe/$file"; refuses "a package with one more byte" 'invalid|corrupted|size'
+fresh; printf X | dd of="/srv/niwoe/$file" bs=1 seek=5000 conv=notrunc 2>/dev/null
+refuses "a package with one byte changed" 'invalid|corrupted'
 fresh; poison; refuses "a changed package" 'invalid|corrupted|size'
 fresh; poison; relist; refuses "a changed package and a list that fits it" 'niwoe.*signature.*invalid|invalid.*signature|corrupted'
 fresh; poison; relist; rm /srv/niwoe/niwoe.db.sig; refuses "the same without a signature of the list" 'niwoe.db.sig|missing'
@@ -45,4 +48,7 @@ fresh; stranger "$file"; refuses "a real package signed by a stranger" 'unknown|
 fresh; rm /srv/niwoe/niwoe.db.sig; refuses "a list without signature" 'niwoe.db.sig|missing'
 fresh; cp "$(ls /srv/niwoe/niwoe-player-*.sig)" "/srv/niwoe/$file.sig"; refuses "the signature of another package" 'invalid|corrupted'
 fresh; takes "the repository as signed, again"
+# The signature of the package itself, without the list: as with a file by hand.
+fresh; printf X | dd of="/srv/niwoe/$file" bs=1 seek=5000 conv=notrunc 2>/dev/null
+if pacman-key --verify "/srv/niwoe/$file.sig" "/srv/niwoe/$file" >/dev/null 2>&1; then echo "FAIL the signature fits a changed file"; bad=1; else echo "PASS the signature fits only the file"; fi
 exit $bad
