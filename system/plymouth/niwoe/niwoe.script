@@ -230,9 +230,8 @@ fun hide_message_callback(text)
   }
 
 # The login hand-over: leave only base colour and wordmark, the first
-# frame the login draws. Plymouth draws nothing more once it quits, so the
-# greetd service first sends `plymouth update --status=niwoe-login`, waits
-# a frame and only then calls `plymouth quit --retain-splash`.
+# frame the login draws. Called when Plymouth quits (plymouth-quit.service),
+# or before that by `plymouth update --status=niwoe-login`.
 fun to_login()
   {
     global.state = "quit";

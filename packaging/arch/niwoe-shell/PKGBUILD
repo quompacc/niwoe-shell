@@ -1,4 +1,4 @@
-# One source, three packages (docs/arch-pakete.md):
+# One source, three packages (docs/pakete.md):
 #   niwoe-shell    the session: shell, lock, polkit agent, screenshot tool,
 #                  niwoe-ctl, session start, themes, templates
 #   niwoe-greeter  the login under greetd (runs as greeter, own unit)

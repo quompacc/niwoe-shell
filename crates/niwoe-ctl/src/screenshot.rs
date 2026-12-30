@@ -7,7 +7,7 @@ use niwoe_i18n::t;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-/// The program that records videos (Void package `wf-recorder`, which
+/// The program that records videos (package `wf-recorder`, which
 /// brings ffmpeg).
 pub const RECORDER: &str = "wf-recorder";
 
@@ -15,7 +15,7 @@ pub const RECORDER: &str = "wf-recorder";
 pub const PHOTO_PATTERN: &str =
     "~/Bilder/Bildschirmfotos/Bildschirmfoto vom %Y-%m-%d um %H-%M-%S.png";
 
-/// Where videos go. MP4 with H.264 and AAC plays everywhere; Void's
+/// Where videos go. MP4 with H.264 and AAC plays everywhere; Arch's
 /// ffmpeg is built with libx264, and its AAC encoder is ffmpeg's own.
 pub const VIDEO_PATTERN: &str =
     "~/Videos/Bildschirmvideos/Bildschirmvideo vom %Y-%m-%d um %H-%M-%S.mp4";

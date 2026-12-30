@@ -221,7 +221,7 @@ fn the_lookup_order_of_the_files() {
     );
 }
 
-/// The system's own database, where it is installed (Void, Fedora …).
+/// The system's own database, where it is installed (shared-mime-info).
 #[test]
 fn the_installed_database_if_there_is_one() {
     if !Path::new("/usr/share/mime/globs2").exists() {

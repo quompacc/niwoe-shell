@@ -8,7 +8,7 @@ description = "Mail for NIWOE: any provider, small on purpose"
 
 # roxmltree reads what a provider says about its servers. IMAP, SMTP and TLS
 # were approved on 2026-12-30 (docs/VORHABEN.md); one TLS stack for both,
-# certificates checked against the system's store. rusqlite with Void's
+# certificates checked against the system's store. rusqlite with the system's
 # SQLCipher keeps the mail encrypted; mail-parser reads MIME; html5ever, url,
 # idna, psl and unicode-script see through what a mail pretends to be.
 [dependencies]

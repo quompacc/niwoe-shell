@@ -279,7 +279,7 @@ fn parse_identities(raw: &[(String, HashMap<String, OwnedValue>)]) -> Vec<Identi
 /// runtime, same pattern as niwoe-shell's notifications daemon).
 /// Returns the calloop receiver end that the UI loop should drain.
 ///
-/// `session_id` is the polkit subject id from `XDG_SESSION_ID` (elogind).
+/// `session_id` is the polkit subject id from `XDG_SESSION_ID` (logind).
 pub fn spawn(session_id: String, locale: String) -> std::io::Result<cchannel::Channel<DbusEvent>> {
     let (tx, rx) = cchannel::channel::<DbusEvent>();
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<(), String>>();

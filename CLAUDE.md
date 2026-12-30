@@ -11,9 +11,9 @@ größeren Schritt aktualisieren.
 
 - Produktname NIWOE, Repo `niwoe-shell`, alle Crates mit Präfix `niwoe-`.
 - Zwei Sitzungen: der eigene Kompositor (eigenes Repo `niwoe-compositor`, vom Nutzer am 28.12.2026 bestellt) und niri
-  aus den Void-Paketen als Rückfall. Kein niri-Fork, kein Smithay in diesem Repo. Was die beiden trennt, fragt
+  aus den Arch-Paketen als Rückfall. Kein niri-Fork, kein Smithay in diesem Repo. Was die beiden trennt, fragt
   `session_env::on_niwoe()`.
-- Nur Linux (Void, glibc, x86_64, runit, elogind). Kein BSD-Code.
+- Nur Linux (Arch, glibc, x86_64, systemd). Kein BSD-Code.
 - Keine Räume und keine Loge. Es gibt nur normale niri-Arbeitsbereiche.
 - Ein Repo, eine Version, getrennte Prozesse. Ein Absturz der Shell darf keine
   Fenster schließen.
@@ -42,8 +42,10 @@ größeren Schritt aktualisieren.
 5. Ereignisgesteuert, kein Polling. Im Leerlauf wird nichts neu gezeichnet.
    Keine Heap-Allokation und keine Theme-Kopien im Render-Loop.
 6. Neue Abhängigkeiten nur mit Begründung und nach Rückfrage.
-7. Nur offizielle Void-Repos und das eigene signierte Repo als Paketquellen.
-   Ausnahme (Nutzer, 22.12.2026): Flathub für Programme, die Void nicht hat,
+7. Nur core und extra von Arch und das eigene signierte Repo als Paketquellen,
+   kein AUR. Updates kommen direkt von Arch und immer als Ganzes; Lücken, die
+   Arch offen lässt: `docs/pflege.md`.
+   Ausnahme (Nutzer, 22.12.2026): Flathub für Programme, die Arch nicht hat,
    erst nach Zustimmung im Store und dort gekennzeichnet.
 8. Kleine Commits. Nach jeder Phase anhalten und auf Freigabe warten.
 
@@ -60,7 +62,7 @@ Die Guards (`design_guard`, `source_size_guard`, `contrast`,
 
 ## Nachweise
 
-- Gebaut und getestet wird unter Linux (WSL, CI im Void-Container oder
+- Gebaut und getestet wird unter Linux (WSL, CI im Arch-Container oder
   Linux-Rechner). Ein Build unter Windows ist kein Nachweis.
 - Ehrlich trennen: gebaut, in der VM gesehen, auf echter Hardware geprüft.
 - Messwerte pro Phase in `docs/messwerte.md` nachtragen.

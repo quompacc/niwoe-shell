@@ -2,7 +2,7 @@
 //!
 //! The shapes, the wordmark among them, need no font: they must match
 //! byte for byte. The pictures with text depend on the font files and
-//! FreeType of the machine that drew them (Void, `font-inter`); another
+//! FreeType of the machine that drew them (package `inter-font`); another
 //! machine, or one without Inter, draws other pixels. For them the test
 //! checks what the tokens decide: the colour and the scales.
 

@@ -2,7 +2,6 @@
 # packaging/cursors/fetch.sh <folder>: the Breeze mouse pointers for the
 # package niwoe-cursors, out of KDE's own release of Breeze.
 #
-# Void ships them only inside breeze-qt6, which brings much of KDE along.
 # The release holds the finished pointers next to their SVG sources, so
 # nothing is built. It is pinned by its SHA-256 and kept in
 # target/cursors-cache (NIWOE_CURSORS_CACHE) between runs.

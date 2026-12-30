@@ -1,7 +1,7 @@
-// NIWOE: niri for the login screen (niri 26.04).
+// NIWOE: niri for the login screen.
 //
 // Installed as /etc/niwoe/niri/greeter.kdl. greetd starts it as user
-// _greeter through niwoe-greeter-session, which checks this file with
+// greeter through niwoe-greeter-session, which checks this file with
 // `niri validate` first. niri shows nothing but niwoe-greeter and ends
 // when the greeter ends; greetd then starts the chosen session.
 //
@@ -16,7 +16,7 @@ input {
     touchpad {
         tap
     }
-    // The power button stays with elogind (switch off), niri does not
+    // The power button stays with logind (switch off), niri does not
     // turn it into suspend on the login screen.
     disable-power-key-handling
 }

@@ -1,7 +1,7 @@
 //! What the login shows of a user: the mode (dark or light), the corners
 //! (round or square, as the user's layout has them) and a small,
 //! already blurred copy of the user's own wallpaper. The shell writes them
-//! for its user, the login (as `_greeter`, without access to any home)
+//! for its user, the login (as `greeter`, without access to any home)
 //! reads them for the user chosen on its card.
 //!
 //! `/var/lib/niwoe/appearance` is world-writable with the sticky bit

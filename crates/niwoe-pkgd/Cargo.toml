@@ -7,7 +7,7 @@ edition = "2021"
 # The package service: a small root process on the system bus that checks
 # for updates, installs them after a Btrfs snapshot, and later installs and
 # removes packages for the store. D-Bus activated, polkit decides who may
-# act, xbps does the work with a fixed argument vector. No crate here that
+# act, pacman does the work with a fixed argument vector. No crate here that
 # the workspace does not already use.
 [[bin]]
 name = "niwoe-pkgd"

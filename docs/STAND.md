@@ -3,6 +3,10 @@
 Stand: 30.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+**Dieser Zweig ist Arch.** Die Fassung für Void ist eingefroren; was unten von Void, xbps und runit handelt, ist Verlauf.
+Es gelten [pakete.md](pakete.md), [update-dienst.md](update-dienst.md), [login-und-boot.md](login-und-boot.md) und
+[pflege.md](pflege.md).
+
 ## Pflege und Überwachung (30.12.2026)
 
 Der Nutzer will keine großen neuen Funktionen mehr; wichtig sind Aktualität und bekannte Lücken binnen 72 Stunden, soweit

@@ -1,4 +1,4 @@
-//! Guards of the packaging (docs/arch-pakete.md).
+//! Guards of the packaging (docs/pakete.md).
 //!
 //! - No private key anywhere in the work tree: not as PEM text, not base64
 //!   encoded, not as a key or package file. The signing key lives only
@@ -102,7 +102,7 @@ fn no_private_key_or_package_in_the_tree() {
 
     assert!(
         found.is_empty(),
-        "private keys and packages never belong in the tree (docs/arch-pakete.md):\n{}",
+        "private keys and packages never belong in the tree (docs/pakete.md):\n{}",
         found.join("\n")
     );
 }

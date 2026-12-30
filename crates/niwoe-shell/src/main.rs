@@ -345,9 +345,8 @@ fn shell_loop() -> Result<(), Box<dyn std::error::Error>> {
 
 /// Hand the Wayland session environment to D-Bus activation, so services
 /// it starts on demand (xdg-desktop-portal, notification clients) find the
-/// display and read NIWOE's GTK settings (see `session_env`). On
-/// Void (runit, elogind) there is no systemd --user manager and this is the
-/// only step. Best-effort: without the tool nothing happens.
+/// display and read NIWOE's GTK settings (see `session_env`),
+/// and to the user's systemd. Best-effort: without the tool nothing happens.
 fn activate_user_session() {
     // XDG_CURRENT_DESKTOP comes with the session's own variables.
     const VARS: &[&str] = &["WAYLAND_DISPLAY", "XDG_SESSION_TYPE"];

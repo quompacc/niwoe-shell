@@ -5,9 +5,9 @@
 //!
 //! Writes `*.png` and `*@2x.png` into OUT_DIR, by default
 //! `system/plymouth/niwoe`. The lines of text need Inter Regular through
-//! fontconfig (Void: `font-inter`); the example refuses to draw them with
-//! another face. Draw them in Void (the build container with
-//! `font-inter`), so they carry Void's FreeType and Inter. With `--shapes`
+//! fontconfig (package `inter-font`); the example refuses to draw them with
+//! another face. Draw them on Arch, so they carry
+//! its FreeType and Inter. With `--shapes`
 //! it writes only the pictures without text (bar, pill, dot, wordmark),
 //! which need no font and come out the same on every machine.
 

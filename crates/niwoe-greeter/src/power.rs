@@ -1,4 +1,4 @@
-//! Restart and switch off from the login, through elogind: `loginctl
+//! Restart and switch off from the login, through logind: `loginctl
 //! reboot` and `loginctl poweroff` ask logind over D-Bus, and polkit
 //! allows it for the active local session (the greeter's). A short-lived
 //! thread waits for loginctl and logs a refusal; nothing blocks the login.
