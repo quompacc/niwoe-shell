@@ -43,7 +43,8 @@ lassen sich öffnen und speichern (in der VM gesehen). Bilder aus dem Netz komme
 (`pictures.rs`). Die Suche findet beim Tippen, was hier liegt, und auf Wunsch, was nur beim Anbieter ist
 (`store/search.rs`, `sync/find.rs`), ebenfalls in der VM gesehen, auch ohne WebKit. Verweise in Textmails führen weiter, Text lässt
 sich markieren und kopieren. Der Nutzer probiert es und wartet
-sonst auf den Umzug nach Arch Linux, den eine andere Sitzung macht. Nicht
+sonst auf den Umzug nach Arch Linux, den eine andere Sitzung macht. Was danach kommt, steht in
+[VORHABEN.md](VORHABEN.md) („Nach dem Umzug auf Arch“). Nicht
 ausliefern, solange WebKit so alt ist ([mail.md](mail.md)). Dateien startet für Dateimanager und Mail
 `niwoe-client/src/launch.rs`. Text über viele Zeilen zeichnet `niwoe-scene/src/area.rs` für
 Passwörter und Mail, Kopieren von Text macht `niwoe-client/src/clip.rs`. Das Menü der rechten Maustaste
