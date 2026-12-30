@@ -1,0 +1,7 @@
+# User unit: the running desktop. Started by niwoe-shell, stopped by
+# niwoe-session; graphical-session.target refuses a start by hand.
+[Unit]
+Description=NIWOE desktop
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target

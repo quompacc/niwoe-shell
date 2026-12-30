@@ -2,8 +2,21 @@ use std::path::PathBuf;
 
 use niwoe_app_catalog::{is_executable_available, launch_argv, DesktopEntry};
 
+/// Under systemd the desktop is a target of the user's services: portals and
+/// others wait for it, and end with it (`niwoe-session` stops it). The
+/// compositor has already told them the screen.
+fn start_session_target() {
+    if !std::path::Path::new("/run/systemd/system").is_dir() {
+        return;
+    }
+    let mut cmd = std::process::Command::new("systemctl");
+    cmd.args(["--user", "start", "--no-block", "niwoe-session.target"]);
+    crate::spawn::detached_logged(cmd, "niwoe-session.target");
+}
+
 /// Start the programs of the autostart folders.
 pub fn launch_autostart_apps() {
+    start_session_target();
     let dirs = autostart_dirs();
     let mut entries: Vec<(String, PathBuf)> = Vec::new();
 
@@ -30,6 +43,8 @@ pub fn launch_autostart_apps() {
     let wayland_display = std::env::var("WAYLAND_DISPLAY").unwrap_or_default();
     let xdg_runtime = std::env::var("XDG_RUNTIME_DIR").unwrap_or_default();
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    // By this `niwoe-session` finds them again when the session ends.
+    let session = std::env::var("NIWOE_SESSION").unwrap_or_default();
 
     for (name, path) in entries {
         match parse_desktop_file(&path, &desktop) {
@@ -38,7 +53,8 @@ pub fn launch_autostart_apps() {
                 let mut cmd = std::process::Command::new(&spec.exec_argv[0]);
                 cmd.args(&spec.exec_argv[1..])
                     .env("WAYLAND_DISPLAY", &wayland_display)
-                    .env("XDG_RUNTIME_DIR", &xdg_runtime);
+                    .env("XDG_RUNTIME_DIR", &xdg_runtime)
+                    .env("NIWOE_AUTOSTART", &session);
                 if let Err(e) = crate::spawn::detached(cmd) {
                     tracing::warn!("autostart: failed to launch {}: {}", name, e);
                 }

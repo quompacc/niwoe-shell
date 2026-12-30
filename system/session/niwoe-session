@@ -1,5 +1,5 @@
 #!/bin/sh
-# niwoe-session: start the NIWOE session for greetd (runit, no systemd).
+# niwoe-session: start the NIWOE session for greetd.
 #
 #   niwoe-session          with niri
 #   niwoe-session niwoe    with NIWOE's own compositor (package
@@ -100,6 +100,21 @@ fi
 bus=dbus-run-session
 [ -d /run/systemd/system ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && bus=
 exec $bus sh -c '
+# The end of a session: under systemd the services of the user outlive it, so what
+# belongs to the desktop ends here (niwoe-session.target, the portals with it)
+# and forgets this screen. Programs of the autostart folders without a window
+# notice nothing and are ended too; what the user started stays.
+finish() {
+    if [ -d /run/systemd/system ]; then
+        systemctl --user stop graphical-session.target graphical-session-pre.target
+        systemctl --user reset-failed
+        systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY NIRI_SOCKET \
+            XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDPW_PERSIST_MODE
+    fi >/dev/null 2>&1
+    left=$(grep -lzsx "NIWOE_AUTOSTART=$$" /proc/[0-9]*/environ | cut -d/ -f3)
+    [ -z "$left" ] || kill $left 2>/dev/null
+}
+export NIWOE_SESSION=$$
 if command -v gnome-keyring-daemon >/dev/null; then
     (gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 &)
 fi
@@ -112,11 +127,16 @@ if [ -n "$1" ]; then
     code=$?
     lasted=$(($(up) - begin))
     if [ "$code" = 0 ] || [ -e "$locked" ] || { [ "$code" != 3 ] && [ "$lasted" -ge 10 ]; }; then
+        finish
         exit "$code"
     fi
+    finish
     echo "niwoe-session: ended with $code after $lasted s, going on with niri" >>"$2/compositor.log"
     unset XDG_CURRENT_DESKTOP XDPW_PERSIST_MODE
     export NIWOE_FALLBACK=1
 fi
-exec niri --session >"$2/niri.log" 2>&1
+niri --session >"$2/niri.log" 2>&1
+code=$?
+finish
+exit "$code"
 ' niwoe-session "$own" "$state_dir"
