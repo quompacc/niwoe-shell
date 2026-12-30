@@ -77,11 +77,19 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The folders of all accounts, without those that repeat others.
+    pub fn all_folders(&self) -> Result<Vec<Folder>, Broken> {
+        self.folders_with("hidden = 0")
+    }
+
     /// The inboxes of all accounts.
     pub fn inboxes(&self) -> Result<Vec<Folder>, Broken> {
-        let mut stmt = self.conn.prepare(&format!(
-            "SELECT {COLUMNS} FROM folder WHERE role = 'inbox'"
-        ))?;
+        self.folders_with("role = 'inbox'")
+    }
+
+    fn folders_with(&self, what: &str) -> Result<Vec<Folder>, Broken> {
+        let all = format!("SELECT {COLUMNS} FROM folder WHERE {what}");
+        let mut stmt = self.conn.prepare(&all)?;
         let rows = stmt.query_map([], folder)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }

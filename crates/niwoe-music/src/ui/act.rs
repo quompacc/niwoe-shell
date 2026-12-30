@@ -4,6 +4,7 @@ use niwoe_scene::window::{self, Button};
 use std::sync::Arc;
 
 use niwoe_scene::field::{Edit, Field};
+use niwoe_scene::input::search_text;
 use niwoe_scene::keys::{Key, Mods};
 use niwoe_tokens::Music;
 
@@ -134,7 +135,7 @@ impl App {
                 return Action::Move;
             }
             Target::Search => {
-                let from = self.search_text().0;
+                let from = search_text(self.layout.search).x;
                 self.search.click(x as f32 - from, M.text, shift);
             }
             Target::Seek | Target::Volume => {
@@ -143,13 +144,6 @@ impl App {
             _ => {}
         }
         Action::Redraw
-    }
-
-    /// Where the typed text starts, and the room for it.
-    pub fn search_text(&self) -> (f32, f32) {
-        let r = self.layout.search;
-        let from = (M.row_pad + M.icon_small as i32 + 8) as f32;
-        (r.x + from, r.w - from - M.row_pad as f32)
     }
 
     pub fn release(&mut self, x: f64, y: f64) -> Action {
@@ -378,7 +372,7 @@ impl App {
             store::save_list(&list);
             self.lists.push(list);
             self.lists
-                .sort_by_cached_key(|l| crate::library::sort_key(&l.name));
+                .sort_by_cached_key(|l| niwoe_i18n::plain(&l.name));
         }
         self.show(View::List(name));
     }

@@ -102,3 +102,33 @@ fn pictures_from_the_network_show_once_they_are_there() {
     assert!(!web.body.contains("a.example"));
     assert_eq!(web.remote, [wanted[1].clone()]);
 }
+
+#[test]
+fn a_search_leaves_spam_and_trash_out_unless_it_begins_there() {
+    use crate::net::Folder;
+    let (_dir, mut store) = crate::store::tests::store();
+    let folder = |path: &str, role| Folder {
+        path: path.into(),
+        name: path.into(),
+        role,
+    };
+    for account in [1, 2] {
+        let all = [
+            folder("INBOX", Some(Role::Inbox)),
+            folder("Belege", None),
+            folder("Spam", Some(Role::Spam)),
+            folder("Alle", Some(Role::All)),
+        ];
+        store.set_folders(account, &all).unwrap();
+    }
+    let names = |scope| {
+        let all = looked_through(&store, scope).unwrap();
+        let names = all.into_iter().map(|f| f.name);
+        names.collect::<Vec<_>>()
+    };
+    let everywhere = ["INBOX", "Belege", "INBOX", "Belege"];
+    assert_eq!(names(ListScope::Unified), everywhere);
+    let there = store.folders(1).unwrap();
+    assert_eq!(names(ListScope::Folder(there[1].id)), everywhere);
+    assert_eq!(names(ListScope::Folder(there[2].id)), ["Spam"]);
+}

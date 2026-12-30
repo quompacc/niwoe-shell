@@ -4,6 +4,7 @@
 
 mod letters;
 mod parts;
+mod search;
 mod whole;
 
 use std::collections::HashMap;
@@ -26,8 +27,10 @@ use crate::sync::{self, Changes, Command, Connection, Event, FetchError, Login, 
 
 pub use letters::{sender, NoFile};
 pub use parts::{Goal, Taken};
+pub use search::Query;
 
 use letters::About;
+use search::{Away, Look};
 use whole::whole;
 
 /// Why the stored mail stays shut.
@@ -66,6 +69,10 @@ pub enum News {
     /// Lists that show one of these are out of date.
     Changed(Changes),
     Lines(Lines),
+    /// What was looked for, as far as it is here.
+    Found(Query, Lines),
+    /// What the providers found, and whether all of them said so.
+    Further(Query, Vec<i64>, bool),
     /// Older mail was asked for; whether it came.
     Older(ListScope, bool),
     Read(i64, Result<Box<Reading>, FetchError>),
@@ -98,6 +105,7 @@ enum Order {
     Again,
     List(ListScope, u32),
     Older(ListScope),
+    Look(Look),
     /// With the pictures from the network, too?
     Read(i64, bool),
     Change(i64, Change),
@@ -123,6 +131,7 @@ impl Post {
             open: None,
             accounts: Vec::new(),
             lines: HashMap::new(),
+            away: None,
         };
         std::thread::Builder::new()
             .name("post".into())
@@ -182,6 +191,7 @@ struct Office {
     open: Option<Open>,
     accounts: Vec<Account>,
     lines: HashMap<u32, Line>,
+    away: Away,
 }
 
 struct Open {
@@ -202,11 +212,16 @@ impl Office {
         while let Some(order) = orders.recv().await {
             match order {
                 Order::List(scope, count) => {
+                    self.look_no_more(None);
                     self.list(scope, count);
                     continue;
                 }
                 Order::Older(scope) => {
                     self.older(scope);
+                    continue;
+                }
+                Order::Look(look) => {
+                    self.look(look);
                     continue;
                 }
                 Order::Read(id, pictures) => {

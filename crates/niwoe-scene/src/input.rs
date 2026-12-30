@@ -4,9 +4,10 @@
 use std::ops::Range;
 
 use niwoe_tokens::{Color, FileDialog, Hub, Input, Palette};
+use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
-use crate::draw::{line_height, text, text_centered, with_alpha};
+use crate::draw::{line_height, symbol, text, text_centered, with_alpha};
 use crate::field::Field;
 use crate::kit::{button_ground, capsule_fill, focus_ring, round_fill, state_fill, text_fit, Rect};
 
@@ -72,6 +73,30 @@ pub fn typed(out: &mut PixmapMut, field: &Field, r: Rect, on: bool, empty: &str,
 pub fn inner(r: Rect) -> Rect {
     let pad = I.pad as f32;
     Rect::new(r.x + pad, r.y, r.w - 2.0 * pad, r.h)
+}
+
+/// Where the text is in a field to search with.
+pub fn search_text(r: Rect) -> Rect {
+    let (r, sign) = (inner(r), (I.icon as i32 + I.pad) as f32);
+    Rect::new(r.x + sign, r.y, r.w - sign, r.h)
+}
+
+/// A field to search with; `hint` while nothing is in it.
+pub fn search(
+    out: &mut PixmapMut,
+    field: &Field,
+    (r, radius): (Rect, f32),
+    on: bool,
+    hint: &str,
+    p: Palette,
+) {
+    round_fill(out, r, radius, FileDialog::fill(p));
+    if on {
+        focus_ring(out, p, r, radius);
+    }
+    let x = r.x + I.pad as f32;
+    symbol(out, Symbol::Search, p.text_dim, I.icon, x, r.middle());
+    typed(out, field, search_text(r), on, hint, p);
 }
 
 /// The name of a field over it, and its ground.

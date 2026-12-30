@@ -48,6 +48,9 @@ pub enum Target {
     Name,
     /// A mail in the list.
     Mail(i64),
+    /// The field over the list, and the way to the providers under it.
+    Search,
+    Further,
     /// A link in the open mail.
     Link(usize),
     /// A file of the open mail: opens it, or keeps it.
@@ -201,6 +204,8 @@ impl App {
             News::NotKept(id) => self.not_kept(id),
             News::Changed(changes) => self.mails.changed(&changes),
             News::Lines(lines) => self.mails.listed(lines),
+            News::Found(query, lines) => self.mails.found(&query, lines),
+            News::Further(query, ids, whole) => self.mails.found_further(&query, ids, whole),
             News::Older(scope, came) => {
                 self.mails.older(scope, came);
                 if came {
@@ -464,6 +469,15 @@ impl App {
                     false => Target::File(i),
                 };
             }
+            let search = self.mails.search_place(self.width, self.height);
+            if search.is_some_and(|r| r.contains(x, y)) {
+                return Target::Search;
+            }
+            let further = panes.list.filter(|r| r.contains(x, y));
+            let further = further.and_then(|r| self.mails.further_place(r));
+            if self.mails.goes_further() && further.is_some_and(|r| r.contains(x, y)) {
+                return Target::Further;
+            }
             let mail = panes.list.and_then(|r| self.mails.line_at(x, y, r));
             return mail.map_or(Target::Ground, Target::Mail);
         }
@@ -487,7 +501,7 @@ impl App {
         match self.touch.over {
             Target::Setup(part) => writes(part),
             Target::Write(spot) => fields.contains(&spot),
-            Target::Name => true,
+            Target::Name | Target::Search => true,
             _ => false,
         }
     }

@@ -39,12 +39,13 @@ aktuell. Gelesen, markieren, verschieben und löschen gehen über Aufträge in d
 Ordner, Liste und Mail; gestaltete Mails zeichnet WebKit in einer Sandbox ohne Netz und Bildschirm. Es schreibt,
 beantwortet und sendet Mails, nie von selbst doppelt; Entwürfe liegen verschlüsselt auf dem Rechner. Anhänge
 lassen sich öffnen und speichern (in der VM gesehen). Bilder aus dem Netz kommen auf Knopfdruck
-(`pictures.rs`). Als Nächstes: die Suche. Nicht
+(`pictures.rs`). Die Suche findet beim Tippen, was hier liegt, und auf Wunsch, was nur beim Anbieter ist
+(`store/search.rs`, `sync/find.rs`). Als Nächstes: Verweise in Textmails, Text kopieren. Nicht
 ausliefern, solange WebKit so alt ist ([mail.md](mail.md)). Dateien startet für Dateimanager und Mail
 `niwoe-client/src/launch.rs`. Text über viele Zeilen zeichnet `niwoe-scene/src/area.rs` für
 Passwörter und Mail, Kopieren von Text macht `niwoe-client/src/clip.rs`. Das Menü der rechten Maustaste
 zeichnen Dateien, Musik und Mail mit `niwoe-scene/src/menu.rs`. Zum Bauen braucht es `sqlcipher-devel`. Felder, Knöpfe
-mit Wort und Zeilenumbruch zeichnet jetzt `niwoe-scene/src/input.rs` für alle (Maße: `niwoe_tokens::Input`).
+mit Wort und Zeilenumbruch und das Suchfeld zeichnet jetzt `niwoe-scene/src/input.rs` für alle (Maße: `niwoe_tokens::Input`).
 
 Nach 0.30.3 (30.12.2026): Die Menüs der Shell (Schreibtisch, Programm im Hub und Startmenü, Leiste) zeichnet nur noch
 `menu_card.rs`: Symbol und Schrift mittig, ringsum gleicher Abstand, Breite nach dem Text. Schrifthöhen folgen überall aus

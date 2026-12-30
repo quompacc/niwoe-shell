@@ -17,6 +17,7 @@ impl App {
         if let Some(draws) = self.draws {
             match draws {
                 Target::Write(spot) => self.point(spot, x, y, true),
+                Target::Search => self.press_search(x, true),
                 _ => self.press_name(x, true),
             }
             return true;
@@ -41,12 +42,17 @@ impl App {
         if self.touch.over != Target::Name {
             self.named();
         }
+        self.mails.search.on = self.touch.over == Target::Search;
         match self.touch.over {
             Target::None if self.doing.is_some() => return Action::None,
             Target::Ground | Target::None => return Action::Move,
             Target::Write(spot) if self.over_text() => {
                 self.point(spot, x, y, mods.shift);
                 self.draws = Some(self.touch.over);
+            }
+            Target::Search => {
+                self.press_search(x, mods.shift);
+                self.draws = Some(Target::Search);
             }
             Target::Name => {
                 self.press_name(x, mods.shift);
@@ -108,6 +114,7 @@ impl App {
             Target::Link(link) => self.follow_link(link, (x as f32, y as f32)),
             Target::File(i) => self.mails.take_file(i, false),
             Target::Pictures => self.mails.load_pictures(),
+            Target::Further => self.mails.look_further(),
             Target::KeepFile(i) => self.mails.take_file(i, true),
             Target::Tool(tool) => self.use_tool(tool),
             Target::Do(what) => self.act(what),
@@ -219,6 +226,13 @@ impl App {
         if mods.ctrl && key == Key::Char('n') {
             self.write_new(Letter::default());
             return Action::Redraw;
+        }
+        if self.shows_mails() && mods.ctrl && key == Key::Char('f') {
+            self.go_search();
+            return Action::Redraw;
+        }
+        if self.shows_mails() && self.mails.search.on {
+            return self.search_key(key, mods, text);
         }
         if self.desk.writing.is_some() {
             return self.letter_key(key, mods, text);

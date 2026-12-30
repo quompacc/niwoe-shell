@@ -2,6 +2,7 @@
 
 mod changes;
 mod fake;
+mod find;
 mod letters;
 
 use std::sync::atomic::{AtomicU32, Ordering};

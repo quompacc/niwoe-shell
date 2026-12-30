@@ -15,6 +15,7 @@ mod preview;
 mod render;
 mod render_mails;
 mod render_writing;
+mod search;
 mod setup;
 #[cfg(test)]
 mod tests;
@@ -22,6 +23,8 @@ mod tests;
 mod tests_art;
 #[cfg(test)]
 mod tests_mails;
+#[cfg(test)]
+mod tests_search;
 #[cfg(test)]
 mod tests_writing;
 mod tools;
@@ -187,9 +190,13 @@ impl Ui {
             Got::Pasted(text) => {
                 if let Some(draft) = &mut self.app.setup {
                     draft.pasted(&text);
-                } else if let Some((_, field)) = &mut self.app.naming {
+                } else if self.app.naming.is_some() || self.app.mails.search.on {
                     let line = text.trim().chars().filter(|c| !c.is_control());
-                    field.insert(&line.collect::<String>());
+                    let line = line.collect::<String>();
+                    match &mut self.app.naming {
+                        Some((_, field)) => field.insert(&line),
+                        None => self.app.search_pasted(&line),
+                    }
                 } else if let Some(writing) = &mut self.app.desk.writing {
                     writing.pasted(&text);
                     self.app.after_typing();
@@ -325,6 +332,8 @@ impl Ui {
             match want {
                 Want::List(scope, count) => post.list(scope, count),
                 Want::Older(scope) => post.older(scope),
+                Want::Find(query, also, count) => post.find(query, also, count),
+                Want::Further(query) => post.find_further(query),
                 Want::Read(id) => post.read(id),
                 Want::Pictures(id) => post.read_with_pictures(id),
                 Want::Change(id, change) => post.change(id, change),

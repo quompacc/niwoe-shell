@@ -16,6 +16,7 @@
 //! never logged: it may hold parts of a mail.
 
 mod entry;
+mod find;
 mod folder;
 mod idle;
 mod letters;
@@ -161,10 +162,24 @@ pub enum Command {
         folder_id: i64,
         reply: oneshot::Sender<Result<u32, FetchError>>,
     },
+    /// Look for mails with all these words at the server, in these folders;
+    /// answers which ones they are here.
+    Search {
+        folders: Vec<i64>,
+        words: Vec<String>,
+        reply: oneshot::Sender<Result<Found, FetchError>>,
+    },
     /// The user changed something ([`Store::change`]).
     Push,
     /// Try now.
     Retry,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Found {
+    pub ids: Vec<i64>,
+    /// The server said no in one of the folders.
+    pub partly: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

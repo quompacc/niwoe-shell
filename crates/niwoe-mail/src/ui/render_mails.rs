@@ -6,7 +6,7 @@ use niwoe_mail::desk::Line;
 use niwoe_mail::letter::Answer;
 use niwoe_mail::sync::FetchError;
 use niwoe_scene::draw::{line_height, symbol, text};
-use niwoe_scene::input::{button, strong, top_in};
+use niwoe_scene::input::{self, button, strong, top_in};
 use niwoe_scene::kit::{
     capsule_fill, clipped, file_fit, hairline, raised, round_fill, scroll_handle, sign_in,
     state_fill, text_fit, text_in, Rect,
@@ -18,7 +18,7 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
 use super::art::link_word;
-use super::mails::{Mails, Open};
+use super::mails::{shelf_word, Mails, Open};
 use super::page::{keep_place, Look, Page};
 use super::tools::{Do, Tool};
 
@@ -34,6 +34,11 @@ pub fn mails(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Scratch) 
     let panes = app.mails.panes(app.width, app.height);
     if let Some(pane) = panes.list {
         head(out, app, pane, p);
+        if let Some(r) = app.mails.search_place(app.width, app.height) {
+            let search = &app.mails.search;
+            let hint = t!("Search##field");
+            input::search(out, &search.field, (r, M.radius as f32), search.on, hint, p);
+        }
         list(out, app, pane, p, &mut scratch.list);
         if panes.read.is_some() {
             let edge = Rect::new(pane.right() - 1.0, 0.0, 1.0, app.height as f32);
@@ -178,7 +183,19 @@ fn list(out: &mut PixmapMut, app: &App, pane: Rect, p: Palette, scratch: &mut Op
             if let Some(color) = state_fill(p, here, touch.0, touch.1) {
                 round_fill(out, r, M.radius as f32, color);
             }
-            entry(out, line, r, now, p);
+            let place = mails.search.finds().then(|| mails.shelf(line.folder));
+            let place = place.flatten().map(|s| shelf_word(s).0);
+            entry(out, line, place, r, now, p);
+        }
+        let below = Rect::new(0.0, 0.0, pane.w, pane.h);
+        if let Some(r) = mails.further_place(below) {
+            let goes = mails.goes_further();
+            let touch = app.touch.on(Target::Further);
+            if let Some(color) = state_fill(p, false, touch.0, touch.1).filter(|_| goes) {
+                round_fill(out, r, M.radius as f32, color);
+            }
+            let ink = if goes { p.accent } else { p.text_dim };
+            text_in(out, mails.further_word(), M.text, r, M.row_pad as f32, ink);
         }
         if mails.waits_older() {
             let last = mails.line(mails.lines.len(), pane);
@@ -196,6 +213,10 @@ fn list(out: &mut PixmapMut, app: &App, pane: Rect, p: Palette, scratch: &mut Op
     });
     if mails.lines.is_empty() {
         let word = match (mails.listed, app.fetching()) {
+            _ if mails.search.finds() => match mails.listed {
+                true => t!("Nothing found").to_owned(),
+                false => String::new(),
+            },
             (_, Some(so_far)) => so_far,
             (true, None) => t!("No mails here").to_owned(),
             (false, None) => String::new(),
@@ -211,7 +232,15 @@ fn list(out: &mut PixmapMut, app: &App, pane: Rect, p: Palette, scratch: &mut Op
     }
 }
 
-fn entry(out: &mut PixmapMut, line: &Line, r: Rect, now: Option<format::Local>, p: Palette) {
+/// `place`: the folder it lies in, when the list has mails of several.
+fn entry(
+    out: &mut PixmapMut,
+    line: &Line,
+    place: Option<&str>,
+    r: Rect,
+    now: Option<format::Local>,
+    p: Palette,
+) {
     let pad = M.row_pad as f32;
     let (h, low) = (line_height(M.text), line_height(M.small));
     let gap = M.line_gap as f32;
@@ -253,15 +282,12 @@ fn entry(out: &mut PixmapMut, line: &Line, r: Rect, now: Option<format::Local>, 
         false => &line.subject,
     };
     text_fit(out, subject, M.text, x, top + step, room, p.text);
-    text_fit(
-        out,
-        &line.snippet,
-        M.small,
-        x,
-        top + 2.0 * step,
-        room,
-        p.text_dim,
-    );
+    let below = match place {
+        Some(place) if line.snippet.is_empty() => place.into(),
+        Some(place) => format!("{place} · {}", line.snippet).into(),
+        None => std::borrow::Cow::from(&line.snippet),
+    };
+    text_fit(out, &below, M.small, x, top + 2.0 * step, room, p.text_dim);
 }
 
 fn read(out: &mut PixmapMut, app: &App, pane: Rect, p: Palette, scratch: &mut Option<Pixmap>) {

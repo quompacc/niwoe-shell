@@ -120,9 +120,9 @@ fn card(out: &mut PixmapMut, app: &App, card: &Card, style: &Style) {
             if input.field.anchor != input.field.caret {
                 dots.select_all();
             }
-            field(out, p, &dots, "", r, on, false);
+            field(out, p, &dots, "", r, on);
         } else {
-            field(out, p, &input.field, "", r, on, false);
+            field(out, p, &input.field, "", r, on);
         }
     }
     picks(out, app, card, p);

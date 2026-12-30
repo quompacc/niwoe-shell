@@ -90,6 +90,18 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
   Anbieter nicht bestätigt.
 - Eine Mail, die offen und angekommen ist, gilt als gelesen. Knöpfe darüber, die rechte Maustaste in der Liste, Entf.
 
+## Suchen
+
+- Das Feld steht über der Liste (Strg+F). Beim Tippen kommt sofort, was hier liegt: jedes Wort, auch mitten in einem
+  anderen, ohne Groß- und Kleinschreibung und Umlautpunkte (`niwoe_i18n::plain`, auch für Musik). Gesucht wird in allen
+  Ordnern aller Konten außer Spam und Papierkorb; wer dort beginnt, sucht nur dort. Der Ordner steht am Treffer.
+- `message_text` hält dafür Kopf und Text jeder Mail in vereinfachter Schreibweise, verschlüsselt wie der Rest. Den Text
+  gibt es erst, wenn eine Mail einmal ganz hier war; er bleibt, wenn ihr Inhalt wieder Platz macht. Kein Volltextindex:
+  30.000 Mails mit 5.000 Texten brauchen höchstens 60 ms (`finding_speed`), und ein Index fände keine Wortteile.
+- „Auch beim Anbieter suchen“ (Enter) fragt die Server mit `UID SEARCH TEXT`, je Ordner die neuesten 200. Die Wörter
+  gehen als Literale hinaus und können kein Befehl sein (`wire::look_for`). Was dabei neu herkommt, ist `apart`: Es steht
+  in keiner Liste, bis sie dort ankommt, und geht beim nächsten Start wieder.
+
 ## Gestaltete Mails
 
 1. `clean/html.rs` schreibt jeden HTML-Teil neu aus einer Liste dessen, was bleiben darf. Skripte, Formulare, Rahmen, SVG

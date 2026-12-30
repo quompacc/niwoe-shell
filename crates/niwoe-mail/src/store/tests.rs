@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::*;
 use crate::clean::Dmarc;
+use crate::mime::BodyTexts;
 use crate::net::{self, Role};
 use niwoe_sys::scrap::Scrap;
 
@@ -18,6 +19,18 @@ pub(crate) fn store() -> (Scrap, Store) {
     std::fs::create_dir(&dir).unwrap();
     let store = Store::open(&dir.join("mail.db"), &KEY).unwrap();
     (dir, store)
+}
+
+/// The same database, opened once more.
+pub(crate) fn again(dir: &Scrap) -> Store {
+    Store::open(&dir.join("mail.db"), &KEY).unwrap()
+}
+
+fn texts(all: &str) -> BodyTexts {
+    BodyTexts {
+        snippet: all.into(),
+        search: all.into(),
+    }
 }
 
 fn folder(path: &str, role: Option<Role>) -> net::Folder {
@@ -49,7 +62,7 @@ fn nothing_can_be_read_on_the_disk() {
     let id = store.message_id_by_uid(inbox, 1).unwrap().unwrap();
     let raw = MARKER.repeat(500);
     store
-        .save_body(id, raw.as_bytes(), MARKER, 1, 1 << 20)
+        .save_body(id, raw.as_bytes(), &texts(MARKER), 1, 1 << 20)
         .unwrap();
     // While it is open, with the journal beside it, and afterwards.
     for open in [true, false] {
@@ -264,11 +277,17 @@ fn bodies_are_evicted_least_recently_used_first() {
     let id = |store: &Store, uid| store.message_id_by_uid(inbox, uid).unwrap().unwrap();
     let (m1, m2, m3) = (id(&store, 1), id(&store, 2), id(&store, 3));
     let budget = 250;
-    assert!(store.save_body(m1, &[1; 100], "eins", 1, budget).unwrap());
-    assert!(store.save_body(m2, &[2; 100], "zwei", 2, budget).unwrap());
+    assert!(store
+        .save_body(m1, &[1; 100], &texts("eins"), 1, budget)
+        .unwrap());
+    assert!(store
+        .save_body(m2, &[2; 100], &texts("zwei"), 2, budget)
+        .unwrap());
     // Opening the first makes it the most recently used.
     assert_eq!(store.body(m1, 3).unwrap(), Some(vec![1; 100]));
-    assert!(store.save_body(m3, &[3; 100], "drei", 4, budget).unwrap());
+    assert!(store
+        .save_body(m3, &[3; 100], &texts("drei"), 4, budget)
+        .unwrap());
     assert!(store.body(m2, 5).unwrap().is_none());
     assert!(store.body(m1, 5).unwrap().is_some());
     assert!(store.body(m3, 5).unwrap().is_some());
@@ -278,7 +297,9 @@ fn bodies_are_evicted_least_recently_used_first() {
     assert_eq!(row.snippet, "zwei");
     assert!(!row.has_body);
     assert!(store.message(m1).unwrap().unwrap().has_body);
-    assert!(!store.save_body(9999, &[0; 10], "", 6, budget).unwrap());
+    assert!(!store
+        .save_body(9999, &[0; 10], &texts(""), 6, budget)
+        .unwrap());
 }
 
 #[test]
@@ -295,7 +316,7 @@ fn prefetch_takes_small_recent_messages_without_body() {
         )
         .unwrap();
     let m4 = store.message_id_by_uid(inbox, 4).unwrap().unwrap();
-    store.save_body(m4, b"x", "", 1, 1 << 20).unwrap();
+    store.save_body(m4, b"x", &texts(""), 1, 1 << 20).unwrap();
     let picked: Vec<u32> = store
         .prefetch_candidates(inbox, 3, 1 << 20)
         .unwrap()
@@ -315,8 +336,8 @@ fn removing_an_account_removes_messages_and_bodies() {
     store.save_messages(b, b_inbox, &[message(1, 10)]).unwrap();
     let ma = store.message_id_by_uid(a_inbox, 1).unwrap().unwrap();
     let mb = store.message_id_by_uid(b_inbox, 1).unwrap().unwrap();
-    store.save_body(ma, b"a", "", 1, 1000).unwrap();
-    store.save_body(mb, b"b", "", 1, 1000).unwrap();
+    store.save_body(ma, b"a", &texts(""), 1, 1000).unwrap();
+    store.save_body(mb, b"b", &texts(""), 1, 1000).unwrap();
     store.keep_only(&[b]).unwrap();
     assert!(store.message(ma).unwrap().is_none());
     assert_eq!(store.body_bytes().unwrap(), 1);

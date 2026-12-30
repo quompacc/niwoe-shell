@@ -100,7 +100,7 @@ pub(super) fn refused_or_stop(error: &async_imap::error::Error) -> Result<(), St
 }
 
 /// Put one message, as read, into a folder. `false`: the server said no.
-/// The one line that is not on the lists below; only the sent mail gets it.
+/// Not on the lists below, as [`look_for`]; only the sent mail gets it.
 pub(super) async fn append<S: Io>(
     conn: &mut Conn<S>,
     folder: &str,
@@ -128,6 +128,58 @@ pub(super) async fn append<S: Io>(
                 let stream = conn.session.get_mut();
                 stream.write_all(message).await.map_err(|e| io_stop(&e))?;
                 stream.write_all(b"\r\n").await.map_err(|e| io_stop(&e))?;
+                stream.flush().await.map_err(|e| io_stop(&e))?;
+            }
+        }
+    };
+    within(limit, answer).await.map_err(net_stop)?
+}
+
+/// `UID SEARCH` for messages with all these words. They go out as literals:
+/// the server is told their length first, so none of them can be a command.
+/// `None`: the server said no.
+pub(super) async fn look_for<S: Io>(
+    conn: &mut Conn<S>,
+    words: &[String],
+    limit: Duration,
+) -> Result<Option<Vec<u32>>, Stop> {
+    let Some((first, rest)) = words.split_first() else {
+        return Ok(None);
+    };
+    conn.allow(super::CAP_BATCH);
+    let answer = async {
+        let set = match words.iter().all(|w| w.is_ascii()) {
+            true => "",
+            false => "CHARSET UTF-8 ",
+        };
+        let command = format!("UID SEARCH {set}TEXT {{{}}}", first.len());
+        let sent = conn.session.run_command(command).await;
+        let tag = sent.map_err(|e| failed(&e))?;
+        let (mut word, mut rest) = (first, rest.iter());
+        let mut uids = Vec::new();
+        loop {
+            let response = conn.session.read_response().await;
+            let response = response.map_err(|e| io_stop(&e))?.ok_or(LOST)?;
+            let goes_on = match response.parsed() {
+                Response::Done {
+                    tag: done, status, ..
+                } if *done == tag => return Ok((*status == Status::Ok).then_some(uids)),
+                other => {
+                    uids.extend_from_slice(found(other).unwrap_or_default());
+                    if is_change(other) {
+                        conn.news = true;
+                    }
+                    matches!(other, Response::Continue { .. })
+                }
+            };
+            if goes_on {
+                let next = rest.next();
+                let then = next.map_or(String::new(), |w| format!(" TEXT {{{}}}", w.len()));
+                let part = format!("{word}{then}\r\n");
+                word = next.unwrap_or(word);
+                let stream = conn.session.get_mut();
+                let sent = stream.write_all(part.as_bytes()).await;
+                sent.map_err(|e| io_stop(&e))?;
                 stream.flush().await.map_err(|e| io_stop(&e))?;
             }
         }

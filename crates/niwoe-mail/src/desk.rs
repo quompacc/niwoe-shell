@@ -8,6 +8,7 @@ use crate::letter::file_name;
 use crate::mime::{self, BodyText};
 use crate::net::Role;
 use crate::pictures::Loaded;
+use crate::post::Query;
 use crate::store::{Broken, ListScope, MessageRow, Store};
 use crate::sync::{parse_address_lines, warnings_from_bits};
 
@@ -97,7 +98,40 @@ pub struct Lines {
 
 pub fn lines(store: &Store, scope: ListScope, count: u32) -> Result<Lines, Broken> {
     let folders = in_scope(store, scope)?;
-    let mut rows = store.list_messages(scope, None, count.saturating_add(1))?;
+    let rows = store.list_messages(scope, None, count.saturating_add(1))?;
+    let older = !unfinished(store, &folders)?.is_empty();
+    Ok(list(scope, &folders, rows, count, older))
+}
+
+/// Where a search looks: everywhere but in spam and trash, unless it begins
+/// there.
+pub fn looked_through(store: &Store, scope: ListScope) -> Result<Folders, Broken> {
+    let odd = |f: &crate::store::Folder| matches!(f.role, Some(Role::Spam | Role::Trash));
+    let here = in_scope(store, scope)?;
+    if here.iter().any(odd) {
+        return Ok(here);
+    }
+    let mut all = store.all_folders()?;
+    all.retain(|f| !odd(f));
+    Ok(all)
+}
+
+/// What is looked for, as far as it is here; `also` was found elsewhere.
+pub fn find(store: &Store, query: &Query, also: &[i64], count: u32) -> Result<Lines, Broken> {
+    let folders = looked_through(store, query.scope)?;
+    let ids: Vec<i64> = folders.iter().map(|f| f.id).collect();
+    let rows = store.find(&query.text, &ids, also, count.saturating_add(1))?;
+    Ok(list(query.scope, &folders, rows, count, false))
+}
+
+/// One row more than `count` was asked for.
+fn list(
+    scope: ListScope,
+    folders: &[crate::store::Folder],
+    mut rows: Vec<MessageRow>,
+    count: u32,
+    older: bool,
+) -> Lines {
     let more = rows.len() > count as usize;
     rows.truncate(count as usize);
     let own = |row: &MessageRow| {
@@ -108,12 +142,12 @@ pub fn lines(store: &Store, scope: ListScope, count: u32) -> Result<Lines, Broke
         let own = own(&row);
         line(row, own)
     });
-    Ok(Lines {
+    Lines {
         scope,
         lines: lines.collect(),
         more,
-        older: !unfinished(store, &folders)?.is_empty(),
-    })
+        older,
+    }
 }
 
 fn line(row: MessageRow, own: bool) -> Line {

@@ -196,6 +196,28 @@ pub fn date(year: i32, month: u32, day: u32) -> String {
     }
 }
 
+/// A text as people sort and look for it: without case, and "Ä" beside "A",
+/// however it is written.
+pub fn plain(text: &str) -> String {
+    let mut key = String::with_capacity(text.len());
+    for c in text.chars().flat_map(char::to_lowercase) {
+        match c {
+            'ä' | 'à' | 'á' | 'â' | 'ã' | 'å' => key.push('a'),
+            'ö' | 'ò' | 'ó' | 'ô' | 'õ' | 'ø' => key.push('o'),
+            'ü' | 'ù' | 'ú' | 'û' => key.push('u'),
+            'è' | 'é' | 'ê' | 'ë' => key.push('e'),
+            'ì' | 'í' | 'î' | 'ï' => key.push('i'),
+            'ß' => key.push_str("ss"),
+            'ç' => key.push('c'),
+            'ñ' => key.push('n'),
+            // Marks over the letter before.
+            '\u{300}'..='\u{36f}' => {}
+            c => key.push(c),
+        }
+    }
+    key
+}
+
 /// `value` with `digits` places and the language's decimal sign.
 pub fn decimal(value: f64, digits: usize) -> String {
     let text = format!("{value:.digits$}");

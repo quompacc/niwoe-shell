@@ -5,9 +5,11 @@
 
 use rusqlite::{params, OptionalExtension, Row};
 
+use super::search::{keep_head, keep_text};
 use super::tasks::STAYS;
 use super::{Broken, Store};
 use crate::clean::Dmarc;
+use crate::mime::BodyTexts;
 
 /// What the sync knows about a folder on the server.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -105,13 +107,13 @@ pub struct ToFetch {
     pub uid: u32,
 }
 
-const MESSAGE_COLUMNS: &str = "m.id, m.account_id, m.folder_id, m.uid, m.message_id, \
+pub(super) const MESSAGE_COLUMNS: &str = "m.id, m.account_id, m.folder_id, m.uid, m.message_id, \
     m.in_reply_to, m.refs, m.from_name, m.from_address, m.reply_to, m.recipients, m.subject, \
     m.date, m.size, m.seen, m.flagged, m.answered, m.has_attachment, m.has_invitation, \
     m.sender_warnings, m.dmarc, m.snippet, \
     EXISTS (SELECT 1 FROM message_body b WHERE b.message_id = m.id)";
 
-fn message_row(row: &Row<'_>) -> rusqlite::Result<MessageRow> {
+pub(super) fn message_row(row: &Row<'_>) -> rusqlite::Result<MessageRow> {
     Ok(MessageRow {
         id: row.get(0)?,
         account: row.get(1)?,
@@ -218,6 +220,27 @@ impl Store {
         folder_id: i64,
         messages: &[NewMessage],
     ) -> Result<usize, Broken> {
+        self.save(account, folder_id, messages, false)
+    }
+
+    /// The same for what a search found at the server, below the oldest one
+    /// here: no list shows it, for between them some are missing.
+    pub fn save_apart(
+        &mut self,
+        account: u32,
+        folder_id: i64,
+        messages: &[NewMessage],
+    ) -> Result<usize, Broken> {
+        self.save(account, folder_id, messages, true)
+    }
+
+    fn save(
+        &mut self,
+        account: u32,
+        folder_id: i64,
+        messages: &[NewMessage],
+        apart: bool,
+    ) -> Result<usize, Broken> {
         let tx = self.conn.transaction()?;
         let inbox: bool = tx.query_row(
             "SELECT COALESCE(role = 'inbox', 0) FROM folder WHERE id = ?1 AND account_id = ?2",
@@ -233,15 +256,16 @@ impl Store {
                 "INSERT INTO message (account_id, folder_id, uid, inbox, message_id, in_reply_to,
                      refs, from_name, from_address, reply_to, recipients, subject, date, size,
                      seen, flagged, answered, has_attachment, has_invitation, sender_warnings,
-                     dmarc)
+                     dmarc, apart)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                     ?17, ?18, ?19, ?20, ?21)
+                     ?17, ?18, ?19, ?20, ?21, ?22)
                  ON CONFLICT (folder_id, uid) DO UPDATE SET
                      seen = COALESCE((SELECT value FROM task
                          WHERE message_id = message.id AND what = 'seen'), excluded.seen),
                      flagged = COALESCE((SELECT value FROM task
                          WHERE message_id = message.id AND what = 'flagged'), excluded.flagged),
-                     answered = excluded.answered",
+                     answered = excluded.answered,
+                     apart = MIN(apart, excluded.apart)",
             )?;
             for m in messages {
                 let known: bool = exists.query_row(params![folder_id, m.uid], |row| row.get(0))?;
@@ -266,9 +290,11 @@ impl Store {
                     m.has_attachment,
                     m.has_invitation,
                     m.sender_warnings,
-                    verdict_word(m.dmarc)
+                    verdict_word(m.dmarc),
+                    apart
                 ])?;
                 if !known {
+                    keep_head(&tx, tx.last_insert_rowid(), m)?;
                     new += 1;
                 }
             }
@@ -322,11 +348,12 @@ impl Store {
         Ok(deleted)
     }
 
-    /// UIDs of the cached messages from `from_uid` on, ascending.
+    /// UIDs of the listed messages from `from_uid` on, ascending.
     pub fn cached_uids(&self, folder_id: i64, from_uid: u32) -> Result<Vec<u32>, Broken> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT uid FROM message WHERE folder_id = ?1 AND uid >= ?2 ORDER BY uid")?;
+        let mut stmt = self.conn.prepare(
+            "SELECT uid FROM message WHERE folder_id = ?1 AND uid >= ?2 AND apart = 0
+             ORDER BY uid",
+        )?;
         let rows = stmt.query_map(params![folder_id, from_uid], |row| row.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
@@ -345,7 +372,7 @@ impl Store {
         };
         let mut stmt = self.conn.prepare(&format!(
             "SELECT {MESSAGE_COLUMNS} FROM message m
-             WHERE {filter} AND {STAYS} AND (m.date, m.id) < (?1, ?2)
+             WHERE {filter} AND m.apart = 0 AND {STAYS} AND (m.date, m.id) < (?1, ?2)
              ORDER BY m.date DESC, m.id DESC LIMIT ?3"
         ))?;
         let rows = stmt.query_map(params![date, id, limit, folder], message_row)?;
@@ -388,14 +415,14 @@ impl Store {
             .optional()?)
     }
 
-    /// Stores the raw message, and its snippet, then evicts the bodies used least recently until all bodies
-    /// together fit into `budget` bytes. Returns `false` if the message does
+    /// Stores the raw message and what it says, then evicts the bodies used
+    /// least recently until all bodies together fit into `budget` bytes. Returns `false` if the message does
     /// not exist (any more).
     pub fn save_body(
         &mut self,
         id: i64,
         raw: &[u8],
-        snippet: &str,
+        texts: &BodyTexts,
         now: i64,
         budget: u64,
     ) -> Result<bool, Broken> {
@@ -414,8 +441,9 @@ impl Store {
         )?;
         tx.execute(
             "UPDATE message SET snippet = ?2 WHERE id = ?1",
-            params![id, snippet],
+            params![id, texts.snippet],
         )?;
+        keep_text(&tx, id, &texts.search)?;
         tx.execute(
             "DELETE FROM message_body WHERE message_id IN (
                  SELECT message_id FROM (
@@ -449,7 +477,8 @@ impl Store {
         let mut stmt = self.conn.prepare(&format!(
             "SELECT id, uid FROM (
                  SELECT m.id, m.uid, m.size, m.date FROM message m
-                 WHERE m.folder_id = ?1 AND {STAYS} ORDER BY m.date DESC, m.id DESC LIMIT ?2)
+                 WHERE m.folder_id = ?1 AND m.apart = 0 AND {STAYS}
+                 ORDER BY m.date DESC, m.id DESC LIMIT ?2)
              WHERE size <= ?3
                AND NOT EXISTS (SELECT 1 FROM message_body b WHERE b.message_id = id)
              ORDER BY date DESC, id DESC"
@@ -475,7 +504,7 @@ impl Store {
     pub fn unread_counts(&self, account: u32) -> Result<Vec<(i64, u32)>, Broken> {
         let mut stmt = self.conn.prepare(&format!(
             "SELECT f.id, f.unread_older + (SELECT count(*) FROM message m
-                 WHERE m.folder_id = f.id AND m.seen = 0 AND {STAYS})
+                 WHERE m.folder_id = f.id AND m.seen = 0 AND m.apart = 0 AND {STAYS})
              FROM folder f WHERE f.account_id = ?1 ORDER BY f.id"
         ))?;
         let rows = stmt.query_map([account], |row| Ok((row.get(0)?, row.get(1)?)))?;

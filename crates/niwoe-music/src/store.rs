@@ -124,7 +124,7 @@ pub fn load_lists() -> Vec<List> {
             })
         })
         .collect();
-    lists.sort_by_cached_key(|l| crate::library::sort_key(&l.name));
+    lists.sort_by_cached_key(|l| niwoe_i18n::plain(&l.name));
     lists
 }
 

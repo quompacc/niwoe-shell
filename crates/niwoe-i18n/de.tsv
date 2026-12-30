@@ -821,6 +821,7 @@ Not connected	Nicht verbunden
 Not enough free space for the update.	Nicht genug freier Speicher für die Aktualisierung.
 Not enough room: {need} needed, {room} free.	Nicht genug Platz: {need} nötig, {room} frei.
 Not everything could be read, so no archive was made.	Nicht alles ließ sich lesen, darum gibt es kein Archiv.
+Not everything could be searched. Try again	Nicht alles ließ sich durchsuchen. Noch einmal
 Not given	Nicht angegeben
 Not installed.	Nicht installiert.
 Not logged in	Nicht angemeldet
@@ -1133,10 +1134,12 @@ Search YouTube	YouTube durchsuchen
 Search again	Neu suchen
 Search apps	Programme suchen
 Search apps, windows and settings	Programme, Fenster und Einstellungen suchen
+Search at the provider, too	Auch beim Anbieter suchen
 Search by name	Suche nach Namen
 Search for devices	Geräte suchen
 Search for “{query}”	Suche nach „{query}“
 Search in “{name}”	In „{name}“ suchen
+Search results	Suchergebnisse
 Search settings	Einstellungen suchen
 Search the home folder	Im persönlichen Ordner suchen
 Search the store	Im Store suchen
@@ -1155,6 +1158,7 @@ Search##field	Suchen
 Searched in	Gesucht in
 Searched names {place}.{hidden}	Gesucht in Namen {place}.{hidden}
 Searching	Suche läuft
+Searching at the provider …	Suche beim Anbieter …
 Searching for Wi-Fi networks …	WLAN-Netzwerke werden gesucht …
 Searching …	Sucht …
 Secured	Gesichert
@@ -1311,6 +1315,7 @@ Text · {count} lines	Text · {count} Zeilen
 That could not be saved	Das konnte nicht gespeichert werden
 That did not work	Das hat nicht geklappt
 That did not work for {count} items	Bei {count} Objekten hat das nicht geklappt
+That is all, at the provider, too.	Das ist alles, auch beim Anbieter.
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
 The USB stick is gone	Der USB-Stick ist nicht mehr da
 The YubiKey did not answer. Plug it in again.	Der YubiKey antwortet nicht. Stecke ihn neu ein.

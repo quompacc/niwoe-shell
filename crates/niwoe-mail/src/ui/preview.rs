@@ -18,6 +18,7 @@ use super::setup::{Part, Stage};
 use super::tests::{click, german, searched, with_accounts, write};
 use super::tests_art;
 use super::tests_mails::{self, reading};
+use super::tests_search;
 use super::tests_writing;
 use super::tools::{Do, Tool};
 use super::writing::Spot;
@@ -38,7 +39,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 28] = [
+    let pages: [(&str, Page); 30] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -84,6 +85,13 @@ fn preview() {
             let mut a = reading(&["erika@gmx.de"]);
             a.mails.close();
             a.touch.over = Target::Mail(2);
+            a
+        }),
+        ("suche", tests_search::found),
+        ("suche-weiter", || {
+            let mut a = tests_search::found();
+            a.touch.to(Target::Further);
+            a.mails.search.on = false;
             a
         }),
         ("gewarnt", || {

@@ -43,6 +43,19 @@ impl Engine {
                     }
                 }
             }
+            Command::Search {
+                folders,
+                words,
+                reply,
+            } => {
+                let found = self.look_for(conn, &folders, &words, &reply).await;
+                let (answer, stop) = match found {
+                    Ok(found) => (Ok(found), Ok(())),
+                    Err(stop) => (Err(FetchError::Failed), Err(stop)),
+                };
+                let _ = reply.send(answer);
+                stop
+            }
             // Connected already; changes go out after every command.
             Command::Push | Command::Retry => Ok(()),
         }
@@ -114,8 +127,8 @@ impl Engine {
         if raw.len() > MAX_BODY as usize {
             return Ok(Err(FetchError::TooLarge));
         }
-        let snippet = mime::snippet(&raw);
-        if !self.db(|s| s.save_body(message_id, &raw, &snippet, now(), BODY_BUDGET))? {
+        let texts = mime::texts(&raw);
+        if !self.db(|s| s.save_body(message_id, &raw, &texts, now(), BODY_BUDGET))? {
             return Ok(Err(FetchError::NotFound));
         }
         let mut changes = Changes::default();
@@ -163,7 +176,7 @@ impl Engine {
         older.sort_unstable_by(|a, b| b.cmp(a));
         let rest = older.len().saturating_sub(OLDER_BATCH);
         older.truncate(OLDER_BATCH);
-        self.fetch_headers(conn, &folder, &older).await?;
+        self.fetch_headers(conn, &folder, &older, false).await?;
         if let Some(&oldest) = older.last() {
             state.lowest_uid = Some(oldest);
         }
@@ -202,6 +215,9 @@ pub(super) fn answer_offline(command: Command) {
             let _ = reply.send(Err(FetchError::Offline));
         }
         Command::LoadOlder { reply, .. } => {
+            let _ = reply.send(Err(FetchError::Offline));
+        }
+        Command::Search { reply, .. } => {
             let _ = reply.send(Err(FetchError::Offline));
         }
         // Changes go out with the next connection.
