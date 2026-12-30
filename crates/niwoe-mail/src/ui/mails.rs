@@ -28,6 +28,8 @@ pub enum Want {
     List(ListScope, u32),
     Older(ListScope),
     Read(i64),
+    /// Once more, with the pictures from the network.
+    Pictures(i64),
     Change(i64, Change),
     /// Keep, go on with, throw away a letter.
     Save(Letter),
@@ -74,6 +76,8 @@ pub struct Mails {
     pub chosen: Option<i64>,
     pub open: Option<Open>,
     pub read: Scroll,
+    /// The pictures of the open mail are on their way.
+    pub loading: bool,
     pub art: Art,
     pub wants: Vec<Want>,
     /// The place in the list where one just went.
@@ -293,6 +297,7 @@ impl Mails {
         self.chosen = Some(id);
         self.open = Some(Open::Waits);
         self.art = Art::default();
+        self.loading = false;
         self.read = Scroll::default();
         self.wants.push(Want::Read(id));
     }
@@ -301,6 +306,14 @@ impl Mails {
         self.chosen = None;
         self.open = None;
         self.art = Art::default();
+    }
+
+    /// The user wants the pictures from the network.
+    pub fn load_pictures(&mut self) {
+        if let (Some(id), false) = (self.chosen, self.loading) {
+            self.loading = true;
+            self.wants.push(Want::Pictures(id));
+        }
     }
 
     pub fn came(&mut self, id: i64, got: Result<Box<Reading>, FetchError>, width: f32) {
@@ -312,6 +325,8 @@ impl Mails {
                 if self.known(id).is_some_and(|l| l.unread) {
                     self.change(id, Change::Seen(true));
                 }
+                // It may be the same one, with its pictures.
+                (self.art, self.loading) = (Art::default(), false);
                 let page = Page::new(&reading, width, None);
                 Open::Here(reading, page)
             }

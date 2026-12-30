@@ -46,7 +46,7 @@ fn a_mail_is_text_with_the_names_of_what_hangs_on_it() {
         <br><br><br><br><p>Zwei</p>\r\n\
         --x\r\nContent-Type: application/pdf\r\n\
         Content-Disposition: attachment; filename=\"a\xE2\x80\xAEfdp.exe\"\r\n\r\n1234\r\n--x--\r\n";
-    let r = reading(&row(1, Dmarc::Fail), raw);
+    let r = reading(&row(1, Dmarc::Fail), raw, None);
     assert!(
         r.text.starts_with("Eins") && r.text.ends_with("Zwei"),
         "{}",
@@ -60,7 +60,7 @@ fn a_mail_is_text_with_the_names_of_what_hangs_on_it() {
     assert_eq!(r.attachments[0].name, "afdp.exe");
 
     let long = format!("Content-Type: text/plain\r\n\r\n{}", "wort ".repeat(60_000));
-    let r = reading(&row(0, Dmarc::None), long.as_bytes());
+    let r = reading(&row(0, Dmarc::None), long.as_bytes(), None);
     assert!(r.cut && r.text.len() <= MOST_TEXT);
 }
 
@@ -76,7 +76,7 @@ fn a_mail_with_a_design_keeps_it_and_its_pictures() {
         --x\r\nContent-Type: image/png\r\nContent-ID: <m@x>\r\n\
         Content-Disposition: attachment; filename=\"b.png\"\r\n\r\nzz\r\n--x--\r\n";
     let body = mime::parse_body(raw.as_bytes());
-    let (web, shown) = design(raw.as_bytes(), &body);
+    let (web, shown) = design(raw.as_bytes(), &body, None);
     let web = web.unwrap();
     assert!(web
         .body
@@ -84,5 +84,21 @@ fn a_mail_with_a_design_keeps_it_and_its_pictures() {
     // What shows in the mail is no attachment, what does not is one.
     assert_eq!(shown.len(), 1);
     let plain = b"From: a@example.org\r\n\r\nHallo";
-    assert_eq!(design(plain, &mime::parse_body(plain)).0, None);
+    assert_eq!(design(plain, &mime::parse_body(plain), None).0, None);
+}
+
+#[test]
+fn pictures_from_the_network_show_once_they_are_there() {
+    let raw = b"MIME-Version: 1.0\r\nContent-Type: text/html\r\n\r\n\
+        <img src=https://a.example/1.png><img src=https://a.example/2.png>";
+    let before = reading(&row(0, Dmarc::None), raw, None);
+    assert!(!before.loaded);
+    let wanted = before.web.unwrap().remote;
+    assert_eq!(wanted.len(), 2);
+    let came = Loaded::from([(wanted[0].clone(), ("image/png", b"ABC".to_vec()))]);
+    let after = reading(&row(0, Dmarc::None), raw, Some(&came));
+    let web = after.web.unwrap();
+    assert!(after.loaded && web.body.contains("data:image/png;base64,QUJD"));
+    assert!(!web.body.contains("a.example"));
+    assert_eq!(web.remote, [wanted[1].clone()]);
 }

@@ -6,10 +6,11 @@ use niwoe_mail::desk::Reading;
 use niwoe_mail::web::Drawn;
 use niwoe_scene::draw::line_height;
 use niwoe_scene::format;
-use niwoe_scene::input::{lines, wrap};
+use niwoe_scene::input::{button_width, lines, wrap};
 use niwoe_scene::kit::Rect;
 
 use super::app::M;
+use niwoe_tokens::Input;
 use niwoe_ui::Scale;
 
 /// How a line of the page looks.
@@ -22,6 +23,8 @@ pub enum Look {
     Warning,
     /// The file of the mail with this place among them.
     Attachment(usize),
+    /// The button that loads the pictures.
+    Load,
     Text,
     /// Of the mail this one answers.
     Quoted,
@@ -142,9 +145,16 @@ impl Page {
         if !mail.attachments.is_empty() {
             y += small;
         }
-        let remote = mail.web.as_ref().is_some_and(|web| web.remote > 0);
+        let remote = mail.web.as_ref().is_some_and(|web| !web.remote.is_empty());
         let notes = [
-            (remote, t!("Pictures from the network are not loaded.")),
+            (
+                remote && !mail.loaded,
+                t!("The sender sees that you read this mail when you load them."),
+            ),
+            (
+                remote && mail.loaded,
+                t!("Some pictures could not be loaded."),
+            ),
             (
                 mail.undrawn,
                 t!("This mail could not be drawn. Here is its text."),
@@ -155,6 +165,13 @@ impl Page {
             let (look, text) = (Look::Dim, note.to_owned());
             pieces.push(Piece { look, at, text });
             y += low + small;
+        }
+        if remote && !mail.loaded {
+            let text = t!("Load pictures").to_owned();
+            let at = Rect::new(pad, y, button_width(&text), Input::DEFAULT.button as f32);
+            y += at.h + small;
+            let look = Look::Load;
+            pieces.push(Piece { look, at, text });
         }
         // As much room above the line as between two parts of the head.
         let more = mail.forged || !mail.warnings.is_empty() || !mail.attachments.is_empty();
@@ -211,6 +228,12 @@ impl Page {
             pieces,
             edge,
         }
+    }
+
+    /// The button that loads the pictures.
+    pub fn load(&self) -> Option<Rect> {
+        let mut all = self.pieces.iter();
+        all.find(|p| p.look == Look::Load).map(|p| p.at)
     }
 
     /// The file at this height and width of the page, and whether at its

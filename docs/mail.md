@@ -83,7 +83,7 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
   noch nicht öffnen.
 - **Anhänge** (`post/parts.rs`): Ein Klick auf die Zeile öffnet sie, der Knopf am Ende speichert sie. Geöffnet wird nur, was
   man ansieht: Bilder, Ton, Film, PDF, Text und Office-Dateien ohne Makros. Alles andere (Programme, Skripte, HTML, SVG,
-  Archive) lässt sich nur speichern. Zum Ansehen liegt die Datei schreibgeschützt in `$XDG_RUNTIME_DIR/niwoe-mail`, also
+  Archive) und alles, dessen Endung das System nicht kennt, lässt sich nur speichern. Zum Ansehen liegt die Datei schreibgeschützt in `$XDG_RUNTIME_DIR/niwoe-mail`, also
   im Arbeitsspeicher und nur bis zum Abmelden: Die Mail auf der Platte ist verschlüsselt, der Anhang soll nicht offen
   daneben liegen.
 - Warnungen am Absender: anderer Name als Adresse, Antwort an einen anderen Anbieter, täuschend ähnliche Domain, vom
@@ -104,8 +104,14 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
 - Höchstens 20 Sekunden, 800 MB (die Sandbox zählt selbst mit: feste Grenzen verträgt WebKit nicht) und 16000 Pixel Höhe.
   Geht es nicht, zeigt das Fenster den Text und sagt es.
 - Bringt eine Mail eigene Farben mit, steht sie auf einem weißen Blatt, sonst nimmt sie die des Fensters.
-- Bilder, die in der Mail stecken, werden gezeigt (PNG, JPEG, GIF, WebP; zusammen 12 MB). Bilder aus dem Netz nicht: Der
-  Absender sähe, wann und wo gelesen wird.
+- Bilder, die in der Mail stecken, werden gezeigt (PNG, JPEG, GIF, WebP; zusammen 12 MB). Der
+  Rest von `web/` kennt kein Netz.
+- **Bilder aus dem Netz** (`pictures.rs`) kommen nur, wenn der Nutzer in dieser Mail „Bilder laden“ drückt; gemerkt wird das
+  nicht. Der Absender erfährt dabei, dass und wann sie geöffnet wurde, darum steht das neben dem Knopf. `curl` holt sie:
+  nur HTTPS auf Port 443 (`http://` wird umgeschrieben), ohne Kennung, Cookies und Proxy, höchstens 5 MB und 10 Sekunden je
+  Bild, 100 Bilder, 25 Sekunden für alle. Den Namen lösen wir selbst auf und geben nur öffentliche Adressen weiter, auch
+  bei jeder Umleitung: Eine Mail darf nicht an den Router oder ein Gerät zu Hause. Was für ein Bild es ist, sagen seine
+  ersten Bytes, nicht der Server. In die Sandbox gelangt es wie ein beigelegtes. Zählpixel werden nie geholt.
 - Unter dem Zeiger steht, wohin ein Verweis führt. Zeigt sein Text eine andere Adresse oder sieht das Ziel nach einer
   Falle aus, steht der Grund dabei, und erst ein zweiter Klick öffnet es.
 - `libwebkit2gtk41` ist keine Abhängigkeit des Pakets. Es wird nur in der Sandbox geladen, beim Namen (`web/webkit.rs`);

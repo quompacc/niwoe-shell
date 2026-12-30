@@ -326,6 +326,7 @@ impl Ui {
                 Want::List(scope, count) => post.list(scope, count),
                 Want::Older(scope) => post.older(scope),
                 Want::Read(id) => post.read(id),
+                Want::Pictures(id) => post.read_with_pictures(id),
                 Want::Change(id, change) => post.change(id, change),
                 Want::Save(letter) => post.save(letter),
                 Want::OpenLetter(id) => post.open_letter(id),

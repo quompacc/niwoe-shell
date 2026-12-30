@@ -17,7 +17,7 @@ const COLORS: Colors = Colors {
 };
 
 /// A mail with an honest link and one that is not.
-fn designed() -> App {
+pub fn designed() -> App {
     let mut web = Html::default();
     assert!(web.add(
         "<a href=https://a.example/x>a</a> <a href=https://evil.example>www.bank.de</a>\
@@ -78,7 +78,7 @@ fn it_is_drawn_once_for_each_size() {
         app.mails.asked(key, 1, None);
         assert!(app.mails.picture(COLORS).is_none());
         // Nothing of its text shows meanwhile, but what is left out does.
-        assert!(!has(&app, "Guten Tag") && has(&app, "Bilder aus dem Netz"));
+        assert!(!has(&app, "Guten Tag") && has(&app, "Beim Laden sieht"));
         let before = app.mails.page_height();
         app.mails.drew(1, Some(drawn(900)));
         assert!((app.mails.page_height() - before - 600.0).abs() < 20.0);
@@ -139,4 +139,32 @@ fn a_link_opens_and_a_trap_asks_first() {
     app.mails.read.0 = 15.0;
     app.moved(there.0, there.1 - 15.0);
     assert_eq!(app.touch.over, Target::Link(0));
+}
+
+#[test]
+fn pictures_are_loaded_only_by_the_button_and_once() {
+    let mut app = designed();
+    let pane = app.mails.panes(app.width, app.height).read.unwrap();
+    let r = match &app.mails.open {
+        Some(Open::Here(_, page)) => page.load().unwrap(),
+        _ => panic!(),
+    };
+    let (x, y) = (
+        f64::from(pane.x + r.x + 9.0),
+        f64::from(pane.y + r.middle()),
+    );
+    for _ in 0..2 {
+        app.press(x, y, Mods::default());
+        assert_eq!(app.touch.over, Target::Pictures);
+        app.release(x, y);
+    }
+    assert_eq!(app.wants(), [Want::Pictures(4)]);
+    // What did not come is said; there is nothing to press any more.
+    let Some(Open::Here(mail, _)) = &app.mails.open else {
+        panic!()
+    };
+    let mut mail = mail.clone();
+    mail.loaded = true;
+    app.heard(News::Read(4, Ok(mail)));
+    assert!(!app.mails.loading && !app.mails.pictures_at(x, y, pane));
 }

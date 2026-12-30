@@ -6,7 +6,7 @@ use niwoe_mail::desk::Line;
 use niwoe_mail::letter::Answer;
 use niwoe_mail::sync::FetchError;
 use niwoe_scene::draw::{line_height, symbol, text};
-use niwoe_scene::input::{strong, top_in};
+use niwoe_scene::input::{button, strong, top_in};
 use niwoe_scene::kit::{
     capsule_fill, clipped, file_fit, hairline, raised, round_fill, scroll_handle, sign_in,
     state_fill, text_fit, text_in, Rect,
@@ -346,6 +346,14 @@ fn page(out: &mut PixmapMut, app: &App, page: &Page, scrolled: f32, view: f32, p
             Look::Warning => {
                 fit(M.text, sign, p.warning);
                 symbol(out, Symbol::Warning, p.warning, M.icon, r.x, r.middle());
+            }
+            Look::Load => {
+                let word = match app.mails.loading {
+                    true => t!("Loading …"),
+                    false => s,
+                };
+                let touch = app.touch.on(Target::Pictures);
+                button(out, r, word, (false, !app.mails.loading), touch, p);
             }
             Look::Attachment(i) => file(out, app, i, s, r, p),
         }

@@ -16,6 +16,7 @@ use super::app::{App, Target, M};
 use super::render::{render, Frame};
 use super::setup::{Part, Stage};
 use super::tests::{click, german, searched, with_accounts, write};
+use super::tests_art;
 use super::tests_mails::{self, reading};
 use super::tests_writing;
 use super::tools::{Do, Tool};
@@ -37,7 +38,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 27] = [
+    let pages: [(&str, Page); 28] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -126,6 +127,7 @@ fn preview() {
             a.mails.lines[1].flagged = true;
             a
         }),
+        ("bilder-netz", || tests_art::designed()),
         ("anhang", || {
             let mut a = reading(&["erika@gmx.de"]);
             let mut two = tests_mails::mail(1);

@@ -12,6 +12,7 @@ pub mod find;
 pub mod letter;
 pub mod mime;
 pub mod net;
+pub mod pictures;
 pub mod post;
 pub mod providers;
 pub mod secret;

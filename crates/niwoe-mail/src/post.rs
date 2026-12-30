@@ -98,7 +98,8 @@ enum Order {
     Again,
     List(ListScope, u32),
     Older(ListScope),
-    Read(i64),
+    /// With the pictures from the network, too?
+    Read(i64, bool),
     Change(i64, Change),
     Take(i64, u32, Goal),
     /// Give up what cannot be opened and fetch it all once more.
@@ -148,7 +149,12 @@ impl Post {
     }
 
     pub fn read(&self, id: i64) {
-        let _ = self.0.send(Order::Read(id));
+        let _ = self.0.send(Order::Read(id, false));
+    }
+
+    /// Once more, with the pictures it wants from the network.
+    pub fn read_with_pictures(&self, id: i64) {
+        let _ = self.0.send(Order::Read(id, true));
     }
 
     /// It counts here at once, at the provider as soon as there is a
@@ -203,8 +209,8 @@ impl Office {
                     self.older(scope);
                     continue;
                 }
-                Order::Read(id) => {
-                    self.read(id);
+                Order::Read(id, pictures) => {
+                    self.read(id, pictures);
                     continue;
                 }
                 Order::Change(id, change) => {

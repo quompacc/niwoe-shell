@@ -595,6 +595,7 @@ Lisbon	Lissabon
 List	Liste
 Little paper left	Papier geht zur Neige
 Load again	Neu laden
+Load pictures	Bilder laden
 Loading accounts	Konten werden geladen
 Loading preview …	Vorschau wird geladen …
 Loading …	Lädt …
@@ -968,7 +969,6 @@ Photo	Foto
 Picture	Bild
 Pictures	Bilder
 Pictures folder	Ordner Bilder
-Pictures from the network are not loaded.	Bilder aus dem Netz werden nicht geladen.
 Pin to taskbar	An die Leiste anheften
 Pin to the Hub	An den Hub anheften
 Pinned	Angeheftet
@@ -1229,6 +1229,7 @@ Snapshot not restored	Snapshot nicht wiederhergestellt
 Snapshot restored	Snapshot wiederhergestellt
 Snapshots	Snapshots
 Snapshots cannot be read	Snapshots nicht lesbar
+Some pictures could not be loaded.	Einige Bilder ließen sich nicht laden.
 Something in it changed meanwhile. That is still at the old place.	Darin hat sich inzwischen etwas geändert. Das liegt noch am alten Ort.
 Something went wrong. It is tried again later.	Etwas ist schiefgegangen. NIWOE versucht es später noch einmal.
 Songs	Titel
@@ -1444,6 +1445,7 @@ The repositories respond too slowly.	Die Paketquellen antworten zu langsam.
 The sandbox for PDF files could not be started.	Die Abschottung für PDF-Dateien ließ sich nicht starten.
 The saved connections could not be read.	Die gespeicherten Verbindungen konnten nicht gelesen werden.
 The secret of your other YubiKey: 40 characters,	Das Geheimnis deines anderen YubiKeys: 40 Zeichen,
+The sender sees that you read this mail when you load them.	Beim Laden sieht der Absender, dass du die Mail liest.
 The server for receiving cannot be reached	Der Server für den Empfang ist nicht erreichbar
 The server for receiving refused	Der Server für den Empfang hat abgelehnt
 The server for sending cannot be reached	Der Server zum Senden ist nicht erreichbar

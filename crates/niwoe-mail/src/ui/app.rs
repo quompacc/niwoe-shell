@@ -53,6 +53,8 @@ pub enum Target {
     /// A file of the open mail: opens it, or keeps it.
     File(usize),
     KeepFile(usize),
+    /// Loads the pictures from the network.
+    Pictures,
     /// A button over the open mail.
     Tool(Tool),
     /// An entry of the open menu.
@@ -451,6 +453,9 @@ impl App {
             let link = panes.read.and_then(|r| self.mails.link_at(x, y, r));
             if let Some(link) = link {
                 return Target::Link(link);
+            }
+            if panes.read.is_some_and(|r| self.mails.pictures_at(x, y, r)) {
+                return Target::Pictures;
             }
             let file = panes.read.and_then(|r| self.mails.file_at(x, y, r));
             if let Some((i, keeps)) = file {

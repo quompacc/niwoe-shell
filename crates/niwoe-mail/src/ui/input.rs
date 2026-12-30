@@ -107,6 +107,7 @@ impl App {
             }
             Target::Link(link) => self.follow_link(link, (x as f32, y as f32)),
             Target::File(i) => self.mails.take_file(i, false),
+            Target::Pictures => self.mails.load_pictures(),
             Target::KeepFile(i) => self.mails.take_file(i, true),
             Target::Tool(tool) => self.use_tool(tool),
             Target::Do(what) => self.act(what),

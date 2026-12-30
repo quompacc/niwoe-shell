@@ -6,16 +6,17 @@ use tokio::sync::{mpsc, oneshot};
 
 use super::{lock, News, Office};
 use crate::desk::{self, Reading};
+use crate::pictures;
 use crate::store::{MessageRow, Store};
 use crate::sync::{Command, FetchError};
 
 impl Office {
-    pub(super) fn read(&self, id: i64) {
+    pub(super) fn read(&self, id: i64, pictures: bool) {
         let Some(open) = &self.open else { return };
         let (store, tell) = (open.store.clone(), self.tell.clone());
         let commands = self.commands(&store, id);
         tokio::spawn(async move {
-            let read = read(&store, id, commands).await;
+            let read = read(&store, id, commands, pictures).await;
             tell(News::Read(id, read.map(Box::new)));
         });
     }
@@ -31,10 +32,18 @@ async fn read(
     store: &Arc<Mutex<Store>>,
     id: i64,
     commands: Option<mpsc::Sender<Command>>,
+    pictures: bool,
 ) -> Result<Reading, FetchError> {
     let (row, body) = whole(store, id, commands).await?;
     // A large one takes a while; the connections go on meanwhile.
-    let made = tokio::task::spawn_blocking(move || desk::reading(&row, &body)).await;
+    let made = tokio::task::spawn_blocking(move || {
+        let mail = desk::reading(&row, &body, None);
+        match &mail.web {
+            Some(web) if pictures => desk::reading(&row, &body, Some(&pictures::load(&web.remote))),
+            _ => mail,
+        }
+    })
+    .await;
     made.map_err(|_| FetchError::Failed)
 }
 

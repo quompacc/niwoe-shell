@@ -208,18 +208,28 @@ pub struct Html {
     pub colored: bool,
     /// The target of `href="n:3"` is the fourth.
     pub links: Vec<Link>,
-    /// Pictures that would have to come from the network. Those that only
-    /// tell the sender that the mail was opened do not count.
-    pub remote: usize,
+    /// Pictures from the network that are not in here, by their address.
+    /// Those that only tell the sender that the mail was opened do not count.
+    pub remote: Vec<String>,
 }
+
+/// Where a picture is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Source<'a> {
+    /// In the mail, with this Content-ID.
+    Enclosed(&'a str),
+    /// At this address, as it stands in [`Html::remote`].
+    Web(&'a str),
+}
+
+/// Gives the `data:` address of a picture, if it is there.
+pub type Pictures<'a> = &'a dyn Fn(Source<'_>) -> Option<String>;
 
 impl Html {
     /// One more part, cleaned on its own: what one opens cannot swallow the
     /// next (EFAIL). `false`: it is made to keep the parser busy.
     ///
-    /// `picture` gives the `data:` address of a picture that came with the
-    /// mail, by its Content-ID.
-    pub fn add(&mut self, input: &str, picture: &dyn Fn(&str) -> Option<String>) -> bool {
+    pub fn add(&mut self, input: &str, picture: Pictures<'_>) -> bool {
         let (input, _) = cap(input);
         if shape::scan(input).too_complex {
             return false;
@@ -237,7 +247,7 @@ impl Html {
             nodes: &nodes,
             picture,
             colored: Cell::new(self.colored),
-            remote: Cell::new(self.remote),
+            remote: RefCell::new(std::mem::take(&mut self.remote)),
             links: RefCell::new(std::mem::take(&mut self.links)),
         };
         let mut body = Vec::with_capacity(input.len());
@@ -252,7 +262,7 @@ impl Html {
         self.body.push_str(&String::from_utf8_lossy(&body));
         self.body.push_str("</div>");
         self.colored = pass.colored.get();
-        self.remote = pass.remote.get();
+        self.remote = pass.remote.into_inner();
         self.links = pass.links.into_inner();
         true
     }
@@ -273,9 +283,9 @@ impl Html {
 
 struct Pass<'a> {
     nodes: &'a [Node],
-    picture: &'a dyn Fn(&str) -> Option<String>,
+    picture: Pictures<'a>,
     colored: Cell<bool>,
-    remote: Cell<usize>,
+    remote: RefCell<Vec<String>>,
     links: RefCell<Vec<Link>>,
 }
 
@@ -401,19 +411,26 @@ impl Pass<'_> {
         Some(links.len() - 1)
     }
 
-    /// Where a picture is shown from; only those that came with the mail.
+    /// Where a picture is shown from; only what is here already.
     fn image(&self, attrs: &[Attribute]) -> Option<String> {
         let src = value_of(attrs, "src")?.trim();
         if let Some(rest) = strip_scheme(src, "cid:") {
             let cid = percent_decode(rest);
             let cid = cid.trim().trim_start_matches('<').trim_end_matches('>');
-            return (!cid.is_empty()).then(|| (self.picture)(cid)).flatten();
+            return (!cid.is_empty())
+                .then(|| (self.picture)(Source::Enclosed(cid)))
+                .flatten();
         }
-        let web = Url::parse(src).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
-        if web && !is_tracking_pixel(attrs) {
-            self.remote.set(self.remote.get() + 1);
+        let url = Url::parse(src).ok()?;
+        if !matches!(url.scheme(), "http" | "https") || is_tracking_pixel(attrs) {
+            return None;
         }
-        None
+        let here = (self.picture)(Source::Web(url.as_str()));
+        let mut remote = self.remote.borrow_mut();
+        if here.is_none() && !remote.iter().any(|r| r == url.as_str()) {
+            remote.push(url.into());
+        }
+        here
     }
 }
 

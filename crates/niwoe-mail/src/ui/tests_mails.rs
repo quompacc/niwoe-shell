@@ -85,6 +85,7 @@ pub fn mail(id: i64) -> Reading {
     Reading {
         web: None,
         undrawn: false,
+        loaded: false,
         id,
         subject: "Ihre Rechnung für Dezember und eine Frage zum neuen Vertrag im Januar".into(),
         from: ("Stadtwerke Muster".into(), "rechnung@stadtwerke.example".into()),

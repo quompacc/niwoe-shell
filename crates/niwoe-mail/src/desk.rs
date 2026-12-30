@@ -3,10 +3,11 @@
 
 use std::cell::{Cell, RefCell};
 
-use crate::clean::{self, Dmarc, Html, SenderWarning};
+use crate::clean::{self, Dmarc, Html, SenderWarning, Source};
 use crate::letter::file_name;
 use crate::mime::{self, BodyText};
 use crate::net::Role;
+use crate::pictures::Loaded;
 use crate::store::{Broken, ListScope, MessageRow, Store};
 use crate::sync::{parse_address_lines, warnings_from_bits};
 
@@ -196,6 +197,8 @@ pub struct Reading {
     pub web: Option<Html>,
     /// It has one, but could not be drawn.
     pub undrawn: bool,
+    /// The pictures from the network were asked for.
+    pub loaded: bool,
     pub text: String,
     /// It goes on, but is too long.
     pub cut: bool,
@@ -228,10 +231,11 @@ fn text_of(body: &mime::ParsedBody) -> (String, bool) {
     (thin(&text), cut)
 }
 
-pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
+/// `pictures`: those from the network, once the user asked for them.
+pub fn reading(row: &MessageRow, raw: &[u8], pictures: Option<&Loaded>) -> Reading {
     let body = mime::parse_body(raw);
     let (text, cut) = text_of(&body);
-    let (web, shown) = design(raw, &body);
+    let (web, shown) = design(raw, &body, pictures);
     let left = body
         .attachments
         .iter()
@@ -253,6 +257,7 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
         forged: m.dmarc == Dmarc::Fail,
         web,
         undrawn: false,
+        loaded: pictures.is_some(),
         text,
         cut,
         attachments: attachments.collect(),
@@ -263,14 +268,26 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
 const MOST_PICTURES: usize = 12 << 20;
 
 /// The mail with its design, and the parts of it that show in there.
-fn design(raw: &[u8], body: &mime::ParsedBody) -> (Option<Html>, Vec<u32>) {
+fn design(
+    raw: &[u8],
+    body: &mime::ParsedBody,
+    pictures: Option<&Loaded>,
+) -> (Option<Html>, Vec<u32>) {
     let is_html = |block: &BodyText| matches!(block, BodyText::Html(_));
     if !body.blocks.iter().any(is_html) {
         return (None, Vec::new());
     }
     let shown = RefCell::new(Vec::new());
     let room = Cell::new(MOST_PICTURES);
-    let picture = |cid: &str| {
+    let picture = |from: Source| {
+        let cid = match from {
+            Source::Enclosed(cid) => cid,
+            Source::Web(address) => {
+                let (kind, data) = pictures?.get(address)?;
+                room.set(room.get().checked_sub(data.len())?);
+                return Some(format!("data:{kind};base64,{}", base64(data)));
+            }
+        };
         let mut all = body.inline_images.iter();
         let part = all.find(|p| p.content_id.as_deref() == Some(cid))?;
         let left = room.get().checked_sub(part.size)?;

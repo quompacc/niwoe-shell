@@ -130,6 +130,6 @@ fn a_file_is_shown_with_the_name_it_is_kept_under() {
     store.save_messages(id, inbox, &[mail]).unwrap();
     let row = store.message_id_by_uid(inbox, 7).unwrap().unwrap();
     let row = store.message(row).unwrap().unwrap();
-    let read = crate::desk::reading(&row, &raw("../../boot.png", "ABC"));
+    let read = crate::desk::reading(&row, &raw("../../boot.png", "ABC"), None);
     assert_eq!(read.attachments[0].name, "boot.png");
 }
