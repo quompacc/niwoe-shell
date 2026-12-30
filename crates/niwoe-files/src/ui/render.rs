@@ -245,8 +245,7 @@ fn path(out: &mut PixmapMut, app: &App, p: Palette, open: bool) {
         };
         let r = crumb.rect;
         let pad = FileDialog::DEFAULT.crumb_pad as f32;
-        // The first step begins at the edge the files share.
-        let x = if i == 0 { app.layout.path.x } else { r.x + pad };
+        let x = r.x + pad;
         let top = top_in(r, M.text);
         if i == last {
             strong(out, &crumb.label, x, top, r.right() - x, ink);

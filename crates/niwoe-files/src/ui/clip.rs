@@ -2,44 +2,27 @@
 //! read and write them. Reading and writing go through pipes in short
 //! threads: a program that hangs never stops the window.
 
-use std::os::fd::AsFd;
+use niwoe_client::program::Program;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
 
+use niwoe_client::clip::{hand, has, receive, receive_text, Types, TEXTS, URIS};
 use niwoe_folder::uri;
-use niwoe_sys::pipe;
 use wayland_client::protocol::{
     wl_data_device::{self, WlDataDevice},
     wl_data_offer::{self, WlDataOffer},
     wl_data_source::{self, WlDataSource},
 };
-use wayland_client::{event_created_child, Connection, Dispatch, Proxy, QueueHandle};
+use wayland_client::{event_created_child, Connection, Dispatch, QueueHandle};
 
-use super::errand::{in_thread, Got};
+use super::errand::Got;
 use super::Ui;
 
-/// The longest a program may take to hand over or take something.
-const TRANSFER: Duration = Duration::from_secs(5);
-const MAX_BYTES: usize = 8 * 1024 * 1024;
-/// Types of one offer that are looked at.
-const MAX_TYPES: usize = 128;
-/// Best first.
-const TEXTS: [&str; 4] = [
-    "text/plain;charset=utf-8",
-    "UTF8_STRING",
-    "text/plain",
-    "STRING",
-];
-pub const URIS: &str = "text/uri-list";
+pub const MAX_BYTES: usize = 8 * 1024 * 1024;
 /// "copy" or "cut" in the first line, then the addresses (GNOME, Thunar).
 const GNOME: &str = "x-special/gnome-copied-files";
 /// "1" for cut (KDE).
 const KDE: &str = "application/x-kde-cutselection";
-
-/// The types of an offer, filled before it becomes the selection.
-#[derive(Default)]
-pub struct Types(Mutex<Vec<String>>);
 
 /// What a source hands out, by type.
 pub type Wares = Arc<Vec<(&'static str, Vec<u8>)>>;
@@ -57,26 +40,6 @@ pub struct Clipboard {
     offer: Option<WlDataOffer>,
     /// Files of ours that are in it.
     own: Option<WlDataSource>,
-    /// Of the last key: the compositor asks for it when something is copied.
-    pub serial: u32,
-}
-
-pub fn has(offer: &WlDataOffer, mime: &str) -> bool {
-    let offered = offer.data::<Types>().and_then(|t| t.0.lock().ok());
-    offered.is_some_and(|t| t.iter().any(|o| o == mime))
-}
-
-/// Read `mime` of an offer on a thread and hand it to `then`.
-pub fn receive(offer: &WlDataOffer, mime: &str, then: impl FnOnce(Vec<u8>) + Send + 'static) {
-    let Ok((reader, writer)) = std::io::pipe() else {
-        return;
-    };
-    offer.receive(mime.to_owned(), writer.as_fd());
-    drop(writer);
-    in_thread("paste", move || {
-        let read = pipe::receive(reader.into(), MAX_BYTES, Instant::now() + TRANSFER);
-        then(read.unwrap_or_default());
-    });
 }
 
 /// The addresses of files as every program reads them.
@@ -127,18 +90,17 @@ pub fn files_of(bytes: &[u8]) -> Files {
 
 impl Ui {
     pub(super) fn ask_clipboard(&self) {
-        let Some(offer) = &self.clipboard.offer else {
-            return;
-        };
-        let Some(mime) = TEXTS.into_iter().find(|m| has(offer, m)) else {
-            return;
-        };
         let got = self.got.clone();
-        receive(offer, mime, move |bytes| {
-            if let Ok(text) = String::from_utf8(bytes) {
-                let _ = got.send(Got::Text(text));
-            }
-        });
+        receive_text(
+            self.clipboard.offer.as_ref(),
+            &TEXTS,
+            MAX_BYTES,
+            move |bytes| {
+                if let Ok(text) = String::from_utf8(bytes) {
+                    let _ = got.send(Got::Text(text));
+                }
+            },
+        );
         self.wl.flush();
     }
 
@@ -151,7 +113,7 @@ impl Ui {
             return;
         };
         let got = self.got.clone();
-        receive(offer, mime, move |bytes| {
+        receive(offer, mime, MAX_BYTES, move |bytes| {
             let _ = got.send(Got::Files(files_of(&bytes), dir));
         });
         self.wl.flush();
@@ -240,11 +202,7 @@ impl Dispatch<WlDataOffer, Types> for Ui {
     ) {
         match event {
             wl_data_offer::Event::Offer { mime_type } => {
-                if let Ok(mut types) = types.0.lock() {
-                    if types.len() < MAX_TYPES {
-                        types.push(mime_type);
-                    }
-                }
+                types.add(mime_type);
             }
             wl_data_offer::Event::SourceActions { source_actions } => {
                 state.drag_allows(source_actions);
@@ -265,12 +223,9 @@ impl Dispatch<WlDataSource, Wares> for Ui {
     ) {
         match event {
             wl_data_source::Event::Send { mime_type, fd } => {
-                let wares = Arc::clone(wares);
-                in_thread("copy", move || {
-                    if let Some((_, bytes)) = wares.iter().find(|w| w.0 == mime_type) {
-                        pipe::send(fd, bytes, Instant::now() + TRANSFER);
-                    }
-                });
+                if let Some((_, bytes)) = wares.iter().find(|w| w.0 == mime_type) {
+                    hand(fd, bytes.clone());
+                }
             }
             wl_data_source::Event::Cancelled | wl_data_source::Event::DndFinished => {
                 if state.clipboard.own.as_ref() == Some(source) {

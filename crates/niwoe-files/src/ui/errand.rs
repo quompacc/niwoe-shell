@@ -1,6 +1,8 @@
 //! What the window has done outside of itself: tasks on files, programs,
 //! the clipboard, the wallpaper; and what comes back.
 
+use niwoe_client::program::Program;
+pub use niwoe_client::start::in_thread;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -216,11 +218,5 @@ impl Ui {
             }
             let _ = got.send(Got::Measured(paths, bytes, files));
         });
-    }
-}
-
-pub fn in_thread(name: &str, work: impl FnOnce() + Send + 'static) {
-    if let Err(e) = std::thread::Builder::new().name(name.into()).spawn(work) {
-        tracing::warn!("{name}: {e}");
     }
 }

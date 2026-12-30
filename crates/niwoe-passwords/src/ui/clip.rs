@@ -3,44 +3,37 @@
 //! after a while. Reading and writing go through pipes in short threads: a
 //! program that hangs never stops the window.
 
-use std::os::fd::AsFd;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use niwoe_sys::pipe;
+use niwoe_client::clip::{hand, receive_text, TEXTS};
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::RegistrationToken;
 use wayland_client::protocol::{
-    wl_data_device::{self, WlDataDevice},
-    wl_data_offer::{self, WlDataOffer},
+    wl_data_device::WlDataDevice,
+    wl_data_offer::WlDataOffer,
     wl_data_source::{self, WlDataSource},
 };
-use wayland_client::{event_created_child, Connection, Dispatch, Proxy, QueueHandle};
+use wayland_client::{Connection, Dispatch, QueueHandle};
 use zeroize::Zeroizing;
 
-use super::{in_thread, Got, Ui};
+use super::{Got, Ui};
 
 /// What was copied can be pasted for so long.
 pub const KEPT: Duration = Duration::from_secs(20);
-/// The longest a program may take to hand over or take the text.
-const TRANSFER: Duration = Duration::from_secs(5);
 const MAX_BYTES: usize = 4096;
-/// Types of one offer that are looked at.
-const MAX_TYPES: usize = 128;
-/// Best first.
-const TEXTS: [&str; 4] = [
-    "text/plain;charset=utf-8",
-    "UTF8_STRING",
-    "text/plain",
-    "STRING",
-];
 /// Clipboard histories do not keep what has this type with "secret" in it
 /// (KeePassXC, KDE; NIWOE's in `niwoe-shell`).
 const HINT: &str = "x-kde-passwordManagerHint";
 
-/// The types of an offer, filled before it becomes the selection.
-#[derive(Default)]
-pub struct Types(Mutex<Vec<String>>);
+/// Text that is wiped after it was handed over.
+struct Secreted(Zeroizing<String>);
+
+impl AsRef<[u8]> for Secreted {
+    fn as_ref(&self) -> &[u8] {
+        self.0.as_bytes()
+    }
+}
 
 /// What a source hands out, until it is taken back.
 pub type Secret = Arc<Mutex<Option<Zeroizing<String>>>>;
@@ -60,25 +53,19 @@ fn empty(secret: &Secret) {
 
 impl Ui {
     pub(super) fn ask_clipboard(&self) {
-        let Some(offer) = &self.clipboard.offer else {
-            return;
-        };
-        let offered = offer.data::<Types>().and_then(|t| t.0.lock().ok());
-        let mime = offered.and_then(|t| TEXTS.into_iter().find(|m| t.iter().any(|o| o == m)));
-        let (Some(mime), Ok((reader, writer))) = (mime, std::io::pipe()) else {
-            return;
-        };
-        offer.receive(mime.to_owned(), writer.as_fd());
-        drop(writer);
-        self.wl.flush();
         let got = self.got.clone();
-        in_thread("paste", move || {
-            let read = pipe::receive(reader.into(), MAX_BYTES, Instant::now() + TRANSFER);
-            let bytes = Zeroizing::new(read.unwrap_or_default());
-            if let Ok(text) = std::str::from_utf8(&bytes) {
-                let _ = got.send(Got::Pasted(Zeroizing::new(text.to_owned())));
-            }
-        });
+        receive_text(
+            self.clipboard.offer.as_ref(),
+            &TEXTS,
+            MAX_BYTES,
+            move |bytes| {
+                let bytes = Zeroizing::new(bytes);
+                if let Ok(text) = std::str::from_utf8(&bytes) {
+                    let _ = got.send(Got::Pasted(Zeroizing::new(text.to_owned())));
+                }
+            },
+        );
+        self.wl.flush();
     }
 
     pub(super) fn copy(&mut self, text: Zeroizing<String>) {
@@ -121,49 +108,13 @@ impl Ui {
     }
 }
 
-impl Dispatch<WlDataDevice, ()> for Ui {
-    fn event(
-        state: &mut Self,
-        _: &WlDataDevice,
-        event: wl_data_device::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        match event {
-            wl_data_device::Event::Selection { id } => {
-                if let Some(old) = std::mem::replace(&mut state.clipboard.offer, id) {
-                    old.destroy();
-                }
-            }
-            // Something dragged over the window: not taken.
-            wl_data_device::Event::Enter { id: Some(drag), .. } => drag.destroy(),
-            _ => {}
-        }
-    }
-
-    event_created_child!(Ui, WlDataDevice, [
-        wl_data_device::EVT_DATA_OFFER_OPCODE => (WlDataOffer, Types::default()),
-    ]);
-}
-
-impl Dispatch<WlDataOffer, Types> for Ui {
-    fn event(
-        _: &mut Self,
-        _: &WlDataOffer,
-        event: wl_data_offer::Event,
-        types: &Types,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        if let (wl_data_offer::Event::Offer { mime_type }, Ok(mut types)) = (event, types.0.lock())
-        {
-            if types.len() < MAX_TYPES {
-                types.push(mime_type);
-            }
-        }
+impl niwoe_client::clip::Pastes for Ui {
+    fn offer(&mut self) -> &mut Option<WlDataOffer> {
+        &mut self.clipboard.offer
     }
 }
+
+niwoe_client::pastes!(Ui);
 
 impl Dispatch<WlDataSource, Secret> for Ui {
     fn event(
@@ -182,10 +133,7 @@ impl Dispatch<WlDataSource, Secret> for Ui {
                     false => held.clone(),
                 };
                 drop(held);
-                in_thread("copy", move || {
-                    let text = text.unwrap_or_default();
-                    pipe::send(fd, text.as_bytes(), Instant::now() + TRANSFER);
-                });
+                hand(fd, Secreted(text.unwrap_or_default()));
             }
             wl_data_source::Event::Cancelled => {
                 // Something else is in the clipboard now.

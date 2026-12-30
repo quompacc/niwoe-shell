@@ -11,10 +11,8 @@ mod tags;
 mod ui;
 mod youtube;
 
-const LOG_FILE: &str = "music.log";
-
 fn main() {
-    init_logging();
+    niwoe_client::start::log("music.log");
     niwoe_sys::panic_log::install("niwoe-music", "music-panic.log");
     let Some(_lock) = only_one() else {
         show_running();
@@ -59,29 +57,5 @@ fn show_running() {
     });
     if let Err(e) = shown {
         tracing::warn!("niri: {e}");
-    }
-}
-
-/// Log to `~/.local/state/niwoe/music.log`.
-fn init_logging() {
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    let builder = tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_ansi(false)
-        .log_internal_errors(false);
-    match niwoe_sys::panic_log::open_private(LOG_FILE) {
-        Some(file) => {
-            if file
-                .metadata()
-                .is_ok_and(|m| m.len() > niwoe_sys::stdio::MAX_LOG_LEN)
-            {
-                let _ = file.set_len(0);
-            }
-            builder.with_writer(std::sync::Mutex::new(file)).init();
-        }
-        None => builder
-            .with_writer(niwoe_sys::stdio::QuietStdout::default)
-            .init(),
     }
 }

@@ -143,6 +143,9 @@ Neue Crates:
 
 1. **Design kommt nur aus `niwoe-tokens` und `niwoe-config`.** Keine festen Farben,
    Radien oder Transparenzen im Zeichencode. Der `design_guard` bleibt grün.
+   Jedes Programm holt sein ganzes Aussehen aus dieser einen Quelle, und kein
+   Programm baut nach, was es schon gibt (Nutzer, 30.12.2026). `one_source` und
+   `copies_guard` bleiben grün. Wo was liegt: `docs/DESIGN.md`, „Eine Designquelle“.
 2. **Design laut `docs/DESIGN.md`.** Ursprünglich war das dunkelgrüne Design
    verbindlich; am 18.12.2026 hat der Nutzer stattdessen kaltes Blau in zwei Modi
    (dunkel und hell) mit Glas abgenommen. Aus `niwoe_design_manifest.md` gelten nur

@@ -1,6 +1,7 @@
 //! Places that are connected first: servers, shares, phones, drives. What
 //! the user sees of it here; the talking is in `net`.
 
+use niwoe_client::program::Program;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -113,12 +114,21 @@ impl App {
         Address::Server(shown).label()
     }
 
+    /// Where the steps are laid out: the text of the first one begins at
+    /// the edge the files share.
+    fn step_bar(&self) -> niwoe_scene::kit::Rect {
+        let d = niwoe_tokens::FileDialog::DEFAULT;
+        let lead = (d.switch_pad + d.crumb_pad) as f32;
+        let bar = self.layout.path;
+        niwoe_scene::kit::Rect::new(bar.x - lead, bar.y, bar.w + lead, bar.h)
+    }
+
     /// The path of a folder; an open share is called as at the left.
     pub fn path_crumbs(&self) -> Vec<Crumb> {
         let dir = &self.browser.dir;
         let share = dir.ancestors().find_map(net::of_open);
         let share = share.map(|address| self.label(&address));
-        crumbs_called(dir, &self.home, self.layout.path, share)
+        crumbs_called(dir, &self.home, self.step_bar(), share)
     }
 
     pub fn browse(&mut self) -> Action {
@@ -146,7 +156,7 @@ impl App {
         if let (Some(name), Some(_)) = (self.net_name(dir), net::server_of(dir)) {
             steps.push((name.into(), dir.clone()));
         }
-        niwoe_folder::crumbs::lay(steps, self.layout.path)
+        niwoe_folder::crumbs::lay(steps, self.step_bar())
     }
 
     pub fn place_menu(&mut self, i: usize, at: (f32, f32)) -> Action {

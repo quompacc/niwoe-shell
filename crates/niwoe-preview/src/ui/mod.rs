@@ -6,22 +6,17 @@ mod open;
 mod pick;
 mod print;
 mod watch;
-mod window;
-mod wl;
 
-use niwoe_client::window as frame;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::time::Duration;
 
 use niwoe_folder::crew::{Crew, Rule};
 use niwoe_i18n::t;
-use niwoe_scene::{keys, Style};
-use niwoe_sys::activation::TOKEN;
-use smithay_client_toolkit::reexports::calloop::channel::{channel, Event, Sender};
+use niwoe_scene::keys;
+use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken};
-use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape as Cursor;
 
 use crate::app::{Action, App, Picture, M};
@@ -36,13 +31,26 @@ use crate::sheets::Wanted;
 use crate::solid;
 use clip::Clipboard;
 use niwoe_client::keyboard::Keyboard;
+use niwoe_client::look::Look;
+use niwoe_client::pane::{Kind, Pane};
+use niwoe_client::program::{self, channel_to, Other, Parts, Program, Scroll};
+use niwoe_client::start::in_thread;
+use niwoe_client::wl::Wl;
+use niwoe_tokens::Preview;
 use open::{load, opener};
 pub use open::{own_picture, picture, PICTURE_PX};
 use watch::Watch;
-use window::Window;
-use wl::Wl;
+use wayland_client::protocol::wl_seat::WlSeat;
 
 pub const APP_ID: &str = "org.niwoe.Preview";
+/// The window itself.
+const WINDOW: Kind = Kind {
+    app_id: APP_ID,
+    memory: c"niwoe-preview",
+    size: (M.width, M.height),
+    min: (M.min_width, M.min_height),
+    glass: false,
+};
 /// How often the text moves on while it is selected past the edge.
 const PULL: Duration = Duration::from_millis(40);
 /// The window waits this long for the size of a PDF's first page.
@@ -82,8 +90,8 @@ enum Got {
 pub struct Ui {
     running: bool,
     handle: LoopHandle<'static, Ui>,
-    wl: Wl,
-    window: Window,
+    wl: Wl<Ui>,
+    window: Pane,
     app: App,
     keyboard: Keyboard,
     clipboard: Clipboard,
@@ -102,55 +110,28 @@ pub struct Ui {
     asking: bool,
 }
 
-fn in_thread(name: &str, work: impl FnOnce() + Send + 'static) {
-    if let Err(e) = std::thread::Builder::new().name(name.into()).spawn(work) {
-        tracing::warn!("{name}: {e}");
-    }
-}
-
-/// The look from NIWOE's settings, the user's text size and the font.
-fn look() -> (Style, u32, String) {
-    let config = niwoe_config::NiwoeConfig::load();
-    config.apply();
-    let access = config.general.access;
-    let mut themes = niwoe_config::ThemeManager::new().for_access(access);
-    let name = match config.general.theme.trim() {
-        "" => "dark",
-        name => name,
-    };
-    if let Err(e) = themes.set_theme(name) {
-        tracing::warn!(theme = name, "{e}");
-    }
-    let theme = &themes.current().config;
-    niwoe_scene::fonts::load(&theme.fonts.ui);
-    let style = Style::from_theme(theme);
-    (style, theme.fonts.text_percent, theme.fonts.ui.clone())
+/// As high as the first page of a PDF is at its width.
+fn sheet_size((w, h): (f32, f32)) -> (i32, i32) {
+    let high = (M.sheet_width as f32 * h / w).round() as i32;
+    (M.sheet_width, high.max(M.min_height))
 }
 
 pub fn run(path: Option<PathBuf>) -> Result<(), String> {
     let failed = |e: &dyn std::fmt::Display| e.to_string();
     let mut event_loop: EventLoop<'static, Ui> = EventLoop::try_new().map_err(|e| failed(&e))?;
     let handle = event_loop.handle();
-    let (got, answers) = channel();
-    handle
-        .insert_source(answers, |event, _, ui: &mut Ui| {
-            if let Event::Msg(got) = event {
-                ui.got(got);
-            }
-        })
-        .map_err(|e| failed(&e))?;
+    let got = channel_to(&handle, Ui::got)?;
     // Read while the window opens.
     let sheet = path.clone().and_then(|path| load(path, got.clone()));
-    let (style, percent, font) = look();
-    let faces = Faces::load(&font).ok_or("no font")?;
-    let (wl, mut queue) = Wl::connect()?;
-    let conn = wl.conn.clone();
+    let look = Look::load();
+    let faces = Faces::load(&look.font).ok_or("no font")?;
+    let (wl, queue) = Wl::connect()?;
     let office = path.as_deref().is_some_and(office::is);
     let mut app = App::new(path, faces);
     app.office = office && libre::is_there();
     let mut ui = Ui {
         running: true,
-        window: Window::open(&wl, (style, percent)),
+        window: Pane::open(&wl, WINDOW, &look),
         wl,
         app,
         keyboard: Keyboard::default(),
@@ -168,18 +149,10 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
         handle: handle.clone(),
     };
     if let Some(size) = sheet.and_then(|s| s.recv_timeout(FIRST).ok()) {
-        ui.window.want_sheet(size);
+        ui.window.open_with(sheet_size(size));
     }
     ui.renamed();
-    queue.roundtrip(&mut ui).map_err(|e| failed(&e))?;
-    WaylandSource::new(conn, queue)
-        .insert(handle)
-        .map_err(|e| failed(&e))?;
-    while ui.running {
-        event_loop
-            .dispatch(None, &mut ui)
-            .map_err(|e| format!("event loop: {e}"))?;
-    }
+    program::run(&mut ui, queue, &mut event_loop)?;
     Ok(())
 }
 
@@ -281,39 +254,10 @@ impl Ui {
         }
     }
 
-    fn redraw(&mut self) {
-        self.window.dirty = true;
-        self.draw();
-    }
-
-    fn draw(&mut self) {
-        self.window.draw(&self.wl, &mut self.app);
-        for (address, path) in self.app.wanted() {
-            let got = self.got.clone();
-            let own = self.app.wanted_picture(&address);
-            self.pictures.send(Box::new(move || {
-                let picture = match own {
-                    Some(own) => own_picture(&own),
-                    None => picture(path.as_deref()),
-                };
-                let _ = got.send(Got::Pictured(address, picture));
-            }));
-        }
-        if let Some(wanted) = self.app.wanted_sheet() {
-            let (path, got) = (self.app.path.clone(), self.got.clone());
-            in_thread("page", move || {
-                let image = pdf::draw(&path.unwrap_or_default(), wanted.page, wanted.dots);
-                let _ = got.send(Got::Drawn(wanted, image));
-            });
-        }
-        self.draw_view();
-        self.wl.flush();
-    }
-
     /// The next picture of a body.
     fn draw_view(&mut self) {
         if let Some(wanted) = self.app.wanted_view() {
-            let (ink, got) = (self.window.body_ink(), self.got.clone());
+            let (ink, got) = (Preview::body_ink(self.window.palette()), self.got.clone());
             in_thread("view", move || {
                 let _ = got.send(Got::Viewed(wanted.draw(ink)));
             });
@@ -351,14 +295,8 @@ impl Ui {
                 return self.draw_view();
             }
             Action::Close => self.running = false,
-            Action::Move => {
-                if let (Some(seat), Some(serial)) = (&self.wl.seat, serial) {
-                    self.window.toplevel._move(seat, serial);
-                }
-            }
-            Action::Frame(button) => {
-                frame::ask(&self.window.toplevel, self.app.frame, button);
-            }
+            Action::Move => self.window.grab(&self.wl, self.app.frame, serial),
+            Action::Frame(button) => self.window.ask(self.app.frame, button),
             Action::Copy(text) => self.copy(text),
             Action::Paste => self.ask_clipboard(),
             Action::Save => {
@@ -426,56 +364,20 @@ impl Ui {
     }
 
     fn start(&mut self, token: Option<&str>) {
-        for mut command in self.starting.drain(..) {
-            match token {
-                Some(token) => command.env(TOKEN, token),
-                None => command.env_remove(TOKEN),
-            };
-            command
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null());
-            std::os::unix::process::CommandExt::process_group(&mut command, 0);
-            match command.spawn() {
-                Ok(mut child) => in_thread("wait", move || drop(child.wait())),
-                Err(e) => tracing::warn!("{:?}: {e}", command.get_program()),
-            }
+        for command in self.starting.drain(..) {
+            niwoe_client::start::run(command, token);
         }
     }
 
     fn restyle(&mut self) {
-        let (style, percent, font) = look();
-        if let Some(faces) = Faces::load(&font) {
+        let look = Look::load();
+        if let Some(faces) = Faces::load(&look.font) {
             self.app.faces = faces;
             self.app.cell = 0.0;
         }
-        self.window.set_look((style, percent));
+        self.window.set_look(&look);
         self.app.recoloured();
         self.redraw();
-    }
-
-    fn cursor(&mut self) {
-        let shape = match self.app.shape() {
-            Shape::Arrow => Cursor::Default,
-            Shape::Text => Cursor::Text,
-            Shape::Hand => Cursor::Pointer,
-        };
-        self.wl.set_cursor(shape);
-    }
-
-    fn pointer_moved(&mut self, x: f64, y: f64) {
-        let edge = self.window.point(self.app.frame.free(), x, y);
-        let (x, y) = self.window.zoom.point((x, y));
-        let action = self.app.moved(x, y);
-        match edge {
-            Some(shape) => self.wl.set_cursor(shape),
-            None => self.cursor(),
-        }
-        let serial = self.serial;
-        if action != Action::None {
-            self.apply(action, Some(serial));
-        }
-        self.follow_pull();
     }
 
     fn follow_pull(&mut self) {
@@ -493,6 +395,91 @@ impl Ui {
         });
         self.pulling = started.is_ok();
     }
+}
+
+impl Program for Ui {
+    fn parts(&mut self) -> Parts<'_, Ui> {
+        Parts {
+            wl: &mut self.wl,
+            pane: &mut self.window,
+            keyboard: &mut self.keyboard,
+            handle: &self.handle,
+            buttons: &mut self.app.frame,
+            serial: &mut self.serial,
+        }
+    }
+
+    fn running(&self) -> bool {
+        self.running
+    }
+
+    fn resized(&mut self, width: i32, height: i32) {
+        self.app.resize(width as f32, height as f32);
+    }
+
+    fn close(&mut self) {
+        self.apply(Action::Close, None);
+    }
+
+    fn may_start(&mut self, token: &str) {
+        self.start(Some(token));
+    }
+
+    fn cursor(&self) -> Cursor {
+        match self.app.shape() {
+            Shape::Arrow => Cursor::Default,
+            Shape::Text => Cursor::Text,
+            Shape::Hand => Cursor::Pointer,
+        }
+    }
+
+    fn repeats(&self, key: keys::Key) -> bool {
+        keys::repeats(key) || key == keys::Key::Enter
+    }
+
+    fn seated(&mut self, seat: &WlSeat) {
+        if self.clipboard.device.is_none() {
+            let data = self.wl.data.as_ref();
+            self.clipboard.device = data.map(|d| d.get_data_device(seat, &self.wl.qh, ()));
+        }
+    }
+
+    fn draw(&mut self) {
+        let app = &mut self.app;
+        self.window.draw(&self.wl, |on| {
+            app.rescale(on.scale);
+            crate::render::render(on.pixels, app, on.style);
+        });
+        for (address, path) in self.app.wanted() {
+            let got = self.got.clone();
+            let own = self.app.wanted_picture(&address);
+            self.pictures.send(Box::new(move || {
+                let picture = match own {
+                    Some(own) => own_picture(&own),
+                    None => picture(path.as_deref()),
+                };
+                let _ = got.send(Got::Pictured(address, picture));
+            }));
+        }
+        if let Some(wanted) = self.app.wanted_sheet() {
+            let (path, got) = (self.app.path.clone(), self.got.clone());
+            in_thread("page", move || {
+                let image = pdf::draw(&path.unwrap_or_default(), wanted.page, wanted.dots);
+                let _ = got.send(Got::Drawn(wanted, image));
+            });
+        }
+        self.draw_view();
+        self.wl.flush();
+    }
+
+    fn pointer_moved(&mut self, x: f64, y: f64) {
+        let action = self.app.moved(x, y);
+        let serial = self.serial;
+        if action != Action::None {
+            self.apply(action, Some(serial));
+        }
+        self.follow_pull();
+    }
 
     fn pointer_left(&mut self) {
         if self.app.left() {
@@ -501,9 +488,6 @@ impl Ui {
     }
 
     fn button(&mut self, serial: u32, time: u32, pressed: bool) {
-        if pressed && self.window.resize(&self.wl, serial) {
-            return;
-        }
         let (x, y) = self.app.pointer;
         let action = if pressed {
             self.app.press(x, y, time, self.keyboard.mods())
@@ -511,16 +495,21 @@ impl Ui {
             self.app.release(x, y)
         };
         self.apply(action, Some(serial));
-        self.cursor();
     }
 
-    fn side_button(&mut self, pressed: bool) {
+    fn other_button(&mut self, which: Other, pressed: bool) {
+        // One file has no way back.
+        if matches!(which, Other::Back | Other::Forward) {
+            return;
+        }
         let action = self.app.side_button(pressed);
         self.apply(action, None);
     }
 
     /// By steps of a wheel, or by pixels of a touchpad.
-    fn scrolled(&mut self, sideways: bool, value: f64, steps: Option<f64>) {
+    fn scrolled(&mut self, scroll: Scroll) {
+        let (sideways, value) = (scroll.sideways, scroll.by);
+        let steps = scroll.wheel.then(|| scroll.steps());
         let by = match steps {
             Some(steps) => steps as f32 * M.wheel_rows as f32 * self.app.line_height(),
             None => value as f32,
@@ -546,30 +535,14 @@ impl Ui {
         }
         let sideways = sideways || mods.shift;
         if self.app.scrolled(sideways, by) {
-            self.cursor();
             self.redraw();
         }
     }
 
-    fn key_pressed(&mut self, key: u32) {
-        let Some((k, text)) = self.keyboard.press(key) else {
-            return;
-        };
-        if keys::repeats(k) || k == keys::Key::Enter {
-            self.keyboard.start_repeat(&self.handle, key, Ui::key_again);
-        } else {
-            self.keyboard.stop_repeat(&self.handle, None);
-        }
-        self.typed(k, &text);
-    }
-
-    fn key_again(&mut self, key: u32) {
-        let (k, text) = self.keyboard.translate(key);
-        self.typed(k, &text);
-    }
-
-    fn typed(&mut self, key: keys::Key, text: &str) {
-        let action = self.app.key(key, self.keyboard.mods(), text);
+    fn typed(&mut self, key: keys::Key, text: String) {
+        let action = self.app.key(key, self.keyboard.mods(), &text);
         self.apply(action, None);
     }
 }
+
+niwoe_client::program!(Ui);

@@ -24,6 +24,15 @@ größeren Schritt aktualisieren.
 
 1. Design kommt nur aus `niwoe-tokens` und `niwoe-config`. Keine festen Farben,
    Radien oder Transparenzen im Zeichencode. Details: `docs/DESIGN.md`.
+   **Verbindlich (Nutzer, 30.12.2026):** Jedes Programm, jedes Fenster und jedes
+   Element holt sein ganzes Aussehen (Farbe, Rundung, Rand, Schatten, Unschärfe,
+   Glas, Maße) aus dieser einen Quelle. Gibt es ein Teil schon, wird es benutzt,
+   nicht nachgebaut: Fenster, Tastatur, Zwischenablage und Protokoll aus
+   `niwoe-client`, Zeichenteile aus `niwoe-scene/src/kit.rs`, Karten der Shell aus
+   `glass_card.rs`. Braucht ein zweites Programm etwas, zieht es zuerst in das
+   gemeinsame Crate um. `one_source` und `copies_guard` prüfen das. Ein Audit sucht
+   Doppelbauten maschinell über alle Programme, nicht nur feste Werte, und
+   `MOST` in `copies_guard` wird nur gesenkt.
 2. Eine Designsprache in zwei Modi, dunkel und hell, in kaltem Blau mit Glas
    (`docs/DESIGN.md`). Keine weiteren Themes. Die alte grüne und die alte
    helle Palette werden in Phase 4 durch die neuen Modi ersetzt.

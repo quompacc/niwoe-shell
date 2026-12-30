@@ -1,6 +1,7 @@
 //! A YubiKey for opening a database: finding the one that is plugged in,
 //! choosing it, and saying what it waits for.
 
+use niwoe_client::program::Program;
 use std::time::Duration;
 
 use niwoe_i18n::t;

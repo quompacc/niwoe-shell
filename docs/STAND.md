@@ -23,6 +23,13 @@ Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Hauptpasswort
 setzen, ebenfalls in der VM geprüft. Danach nach Wunsch des Nutzers: YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
+Für 0.30.3 dazugekommen (30.12.2026): Das ganze Aussehen kommt aus einer Quelle, und Dateien, Musik,
+Passwörter und Vorschau teilen sich ein Fenster (`niwoe-client`; [DESIGN.md](DESIGN.md), „Eine Designquelle“).
+Die Seitentaste „Zurück“ geht auch in Passwörtern, der Doppelklick auf den Kopf auch in der Vorschau. Verbindet sich ein
+Bluetooth-Kopfhörer, wechselt der Ton dorthin; ohne eigene Wahl ist die Ausgabe des Mainboards vor HDMI/DisplayPort.
+Lautstärkeregler wirken beim Ziehen. In abgetrennten Sitzungen geprüft, nicht mit echtem Kopfhörer und nicht in der VM.
+Lock, Login und Passwortfrage haben noch gemeinsame Zeilen (`copies_guard`).
+
 0.30.3 (gebaut am 30.12.2026, noch nicht veröffentlicht): Im Medienspieler sind Untertitel anfangs aus und haben einen eigenen
 Knopf ([medienspieler.md](medienspieler.md)); Musik zeigt nie welche. Der Weg oben ist auch in Einstellungen und
 Passwörtern anklickbar, die Einstellungen haben Zurück, Vor und Übersichten. Rechtsklick auf Programme im Hub (anheften).

@@ -1,6 +1,7 @@
 //! Carrying files with the pointer: out of this window, and what comes
 //! over it from here or from another program.
 
+use niwoe_client::program::Program;
 use std::path::PathBuf;
 
 use niwoe_folder::format;
@@ -15,10 +16,11 @@ use wayland_client::protocol::wl_data_source::WlDataSource;
 use wayland_client::protocol::wl_surface::WlSurface;
 use wayland_client::{Proxy, WEnum};
 
-use super::clip::{files_of, has, receive, wares, URIS};
+use super::clip::{files_of, wares, MAX_BYTES};
 use super::errand::Got;
 use super::render::{top_in, M};
 use super::Ui;
+use niwoe_client::clip::{has, receive, URIS};
 
 /// Actions came with this version of the protocol.
 const ACTIONS: u32 = 3;
@@ -178,7 +180,7 @@ impl Ui {
             return offer.destroy();
         };
         let (got, may_move) = (self.got.clone(), self.drag.may_move);
-        receive(&offer, URIS, move |bytes| {
+        receive(&offer, URIS, MAX_BYTES, move |bytes| {
             let _ = got.send(Got::Dropped(files_of(&bytes).paths, onto, may_move));
         });
         self.drag.dropped = Some(offer);

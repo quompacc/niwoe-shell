@@ -48,6 +48,32 @@ fn from_an_entry_every_step_leads_up() {
 }
 
 #[test]
+fn the_mouse_goes_back_one_step_at_a_time() {
+    german(|| {
+        let mut app = open("crumbs-back");
+        assert!(matches!(app.go_back(), Action::None));
+        let google = row(&app, "Google");
+        click(&mut app, Target::Row(google));
+        app.go_back();
+        assert_eq!(labels(&app), ["Alle Einträge", "Privat"]);
+        app.go_back();
+        assert!(matches!(view(&app), View::All));
+        // What was typed stays.
+        let google = row(&app, "Google");
+        click(&mut app, Target::Row(google));
+        let ctrl = Mods {
+            ctrl: true,
+            ..Mods::default()
+        };
+        app.key(Key::Char('e'), ctrl, "");
+        spot(&mut app, Spot::Value(0));
+        write(&mut app, "x");
+        assert!(matches!(app.go_back(), Action::Tell(_)));
+        assert!(matches!(view(&app), View::Entry(_)));
+    });
+}
+
+#[test]
 fn a_step_does_not_throw_away_what_was_typed() {
     german(|| {
         let mut app = open("crumbs-typed");

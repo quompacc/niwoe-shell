@@ -25,6 +25,17 @@ der Umsetzung in `niwoe-tokens` übertragen und vom `contrast`-Test geprüft.
   Farben mehr. Einen Schatten zeichnet nur `niwoe_ui::cast_shadow`. Die Dateien vor dem
   Start (GRUB, Plymouth, niri-Rückfall) können nicht fragen und wiederholen die Werte; der Test
   `one_source` meldet jede Abweichung, jeden eigenen Fenstergrund und jede feste Farbe im Programm.
+- **Wo was steht.** In `niwoe-tokens/src`: Farben `color.rs`, Schatten `elevation.rs`, Glas und
+  Unschärfe `glass.rs`, Fenstergrund `window_bar.rs`, Zustände der Schrift `ink.rs`, kleine
+  Karten und Menüs `popup.rs`. Gezeichnet wird in den Programmen mit `niwoe-scene/src/kit.rs`
+  (Karte, Linie, Seitengrund, Rollbalken), in der Shell mit `glass_card.rs`. Der Kompositor
+  nimmt dieselben Werte.
+- **Ein Fenster für alle.** Verbindung, Fenster, Größenänderung, Ziehen, Doppelklick auf den Kopf,
+  Tasten, Rad, Zwischenablage und Protokoll stehen einmal in `niwoe-client`. Ein Programm
+  beantwortet nur `Program`; `other_button` hat dort keine Vorgabe, damit rechte Taste und
+  Seitentasten in keinem Programm vergessen werden. Das Portal hat mehrere Fenster und führt sie
+  selbst.
+- `copies_guard` zählt Zeilen, die in zwei Programmen gleich sind, und lässt nicht mehr zu als bisher.
 
 ## Theme
 

@@ -47,10 +47,8 @@ mod wrap;
 
 use std::path::{Path, PathBuf};
 
-const LOG_FILE: &str = "preview.log";
-
 fn main() {
-    init_logging();
+    niwoe_client::start::log("preview.log");
     niwoe_sys::panic_log::install("niwoe-preview", "preview-panic.log");
     let here = std::env::current_dir().unwrap_or_else(|_| "/".into());
     let mut args = std::env::args_os().skip(1).peekable();
@@ -90,28 +88,4 @@ fn main() {
 fn start(given: &std::ffi::OsStr, here: &Path) -> PathBuf {
     let address = given.to_str().and_then(niwoe_folder::uri::to_path);
     address.unwrap_or_else(|| here.join(given))
-}
-
-/// Log to `~/.local/state/niwoe/preview.log`.
-fn init_logging() {
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    let builder = tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_ansi(false)
-        .log_internal_errors(false);
-    match niwoe_sys::panic_log::open_private(LOG_FILE) {
-        Some(file) => {
-            if file
-                .metadata()
-                .is_ok_and(|m| m.len() > niwoe_sys::stdio::MAX_LOG_LEN)
-            {
-                let _ = file.set_len(0);
-            }
-            builder.with_writer(std::sync::Mutex::new(file)).init();
-        }
-        None => builder
-            .with_writer(niwoe_sys::stdio::QuietStdout::default)
-            .init(),
-    }
 }

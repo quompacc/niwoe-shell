@@ -1,6 +1,7 @@
 //! What happens around the window: NIWOE's settings change or the screen is
 //! locked (inotify), the computer goes to sleep (logind).
 
+use niwoe_client::program::Program;
 use std::os::fd::AsFd;
 
 use niwoe_client::dialog::{block_on, next};

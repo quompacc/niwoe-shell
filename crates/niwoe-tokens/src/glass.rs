@@ -41,8 +41,8 @@ pub const GLASS_DIM_LIFT: f32 = 0.4;
 /// Cover of the rim round a card of glass.
 pub const FRAME_ALPHA: u8 = 102;
 
-/// How the compositor blurs what lies behind glass. niri's `blur` in
-/// `system/niri` says the same.
+/// How our compositor blurs what lies behind glass: as niri does unless
+/// told otherwise, so that both sessions look the same.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Blur {
     /// How often the picture is halved.

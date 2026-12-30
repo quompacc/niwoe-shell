@@ -24,10 +24,8 @@ use smithay_client_toolkit::reexports::calloop::{
 
 use portal::ToUi;
 
-const LOG_FILE: &str = "portal.log";
-
 fn main() {
-    init_logging();
+    niwoe_client::start::log("portal.log");
     niwoe_sys::panic_log::install("xdg-desktop-portal-niwoe", "portal-panic.log");
     let (to_ui, from_dbus) = channel::<ToUi>();
     let activity = std::sync::Arc::new(activity::Activity::default());
@@ -63,30 +61,5 @@ fn main() {
             tracing::error!("event loop: {e}");
             break;
         }
-    }
-}
-
-/// Log to `~/.local/state/niwoe/portal.log` (D-Bus activation leaves the
-/// output of a service wherever the bus daemon's goes).
-fn init_logging() {
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    let builder = tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_ansi(false)
-        .log_internal_errors(false);
-    match niwoe_sys::panic_log::open_private(LOG_FILE) {
-        Some(file) => {
-            if file
-                .metadata()
-                .is_ok_and(|m| m.len() > niwoe_sys::stdio::MAX_LOG_LEN)
-            {
-                let _ = file.set_len(0);
-            }
-            builder.with_writer(std::sync::Mutex::new(file)).init();
-        }
-        None => builder
-            .with_writer(niwoe_sys::stdio::QuietStdout::default)
-            .init(),
     }
 }

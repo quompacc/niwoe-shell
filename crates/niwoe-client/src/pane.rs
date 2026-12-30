@@ -1,9 +1,12 @@
-//! The window: an `xdg_toplevel` with app ID `org.niwoe.Passwords`, the blur
-//! behind its glass asked for over ext-background-effect.
+//! A program's one window: its size, its text size, its buffers, the blur
+//! behind its glass and the edges it is resized by.
 
+use std::ffi::CStr;
+
+use niwoe_scene::window::{Button, Buttons};
 use niwoe_scene::Style;
 use niwoe_sys::hidpi::SurfaceScale;
-use niwoe_tokens::{FileDialog, Passwords, Viewer};
+use niwoe_tokens::{Color, FileDialog, Palette, Viewer, WindowBar};
 use niwoe_ui::{Scale, Zoom};
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_surface::WlSurface};
 use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_surface_v1::ExtBackgroundEffectSurfaceV1;
@@ -11,86 +14,114 @@ use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::
 use wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface;
 use wayland_protocols::xdg::shell::client::xdg_toplevel::{ResizeEdge, XdgToplevel};
 
-use super::app::App;
-use super::render::{self, Frame, Scratch};
-use super::wl::Wl;
+use crate::look::Look;
+use crate::program::Wired;
+use crate::window::{ask, Presses};
+use crate::wl::Wl;
 
-const M: Passwords = Passwords::DEFAULT;
+/// What tells one program's window from another's.
+#[derive(Debug, Clone, Copy)]
+pub struct Kind {
+    pub app_id: &'static str,
+    /// The name of its shared memory.
+    pub memory: &'static CStr,
+    /// The size it opens with, and the least.
+    pub size: (i32, i32),
+    pub min: (i32, i32),
+    /// Glass, with the desktop blurred behind it.
+    pub glass: bool,
+}
+
+/// What a picture is drawn on.
+pub struct Canvas<'a> {
+    pub pixels: &'a mut [u8],
+    pub width: u32,
+    pub height: u32,
+    pub scale: Scale,
+    pub style: &'a Style,
+    /// The window's ground.
+    pub ground: Color,
+}
 
 struct Buffer {
     mapping: niwoe_sys::shm::Mapping,
     buffer: WlBuffer,
     size: (u32, u32),
-    /// Held by the compositor until it sends `release`.
-    busy: bool,
     /// Shows what is to be forgotten: wiped once it is free.
     stale: bool,
+    /// Held by the compositor until it sends `release`.
+    busy: bool,
 }
 
-pub struct Window {
+pub struct Pane {
+    kind: Kind,
     pub surface: WlSurface,
     surface_scale: SurfaceScale,
     /// The user's text size (`niwoe_ui::zoom`).
     pub zoom: Zoom,
     text_percent: u32,
     xdg_surface: XdgSurface,
-    pub toplevel: XdgToplevel,
+    toplevel: XdgToplevel,
     effect: Option<ExtBackgroundEffectSurfaceV1>,
     style: Style,
     size: (i32, i32),
     /// From the last configure (0 = ours to choose), and niri's bounds.
-    pub pending: (i32, i32),
-    pub bounds: (i32, i32),
+    pub(crate) pending: (i32, i32),
+    pub(crate) bounds: (i32, i32),
     configured: bool,
     blurred: (i32, i32),
     buffers: Vec<Buffer>,
-    scratch: Scratch,
-    pub dirty: bool,
+    dirty: bool,
     /// The compositor has not asked for the next picture yet.
+    hidden: bool,
     waiting: bool,
     /// The edge under the pointer.
-    edge: Option<ResizeEdge>,
+    edge: Option<(ResizeEdge, Shape)>,
+    presses: Presses,
 }
 
-impl Window {
-    pub fn open(wl: &Wl, (style, text_percent): (Style, u32)) -> Window {
+impl Pane {
+    pub fn open<U: Wired>(wl: &Wl<U>, kind: Kind, look: &Look) -> Pane {
         let surface = wl.compositor.create_surface(&wl.qh, ());
         let xdg_surface = wl.wm_base.get_xdg_surface(&surface, &wl.qh, ());
         let toplevel = xdg_surface.get_toplevel(&wl.qh, ());
-        toplevel.set_app_id(super::APP_ID.into());
+        toplevel.set_app_id(kind.app_id.into());
         let surface_scale = wl.scales.surface(&surface, &wl.qh);
         let effect = wl
             .effects
             .as_ref()
+            .filter(|_| kind.glass)
             .map(|e| e.get_background_effect(&surface, &wl.qh, ()));
-        let mut window = Window {
+        let mut pane = Pane {
+            kind,
             surface,
             surface_scale,
             zoom: Zoom::NONE,
-            text_percent,
+            text_percent: look.text_percent,
             xdg_surface,
             toplevel,
             effect,
-            style,
+            style: look.style,
             size: (0, 0),
             pending: (0, 0),
             bounds: (0, 0),
             configured: false,
             blurred: (0, 0),
             buffers: Vec::new(),
-            scratch: Scratch::default(),
             dirty: true,
+            hidden: false,
             waiting: false,
             edge: None,
+            presses: Presses::default(),
         };
-        window.fit_zoom();
-        window.surface.commit();
-        window
+        pane.fit_zoom();
+        pane.surface.commit();
+        pane
     }
 
-    pub fn set_look(&mut self, (style, text_percent): (Style, u32)) {
-        self.style = style;
-        self.text_percent = text_percent;
+    pub fn set_look(&mut self, look: &Look) {
+        self.style = look.style;
+        self.text_percent = look.text_percent;
         self.dirty = true;
     }
 
@@ -104,20 +135,25 @@ impl Window {
         self.zoom = Zoom::fitting(
             self.text_percent,
             &niwoe_config::Access::TEXT_SIZES,
-            (M.min_width as u32, M.min_height as u32),
+            (self.kind.min.0 as u32, self.kind.min.1 as u32),
             Some(bounds).filter(|b| b.0 > 0 && b.1 > 0).into_iter(),
         );
         let min = |v| self.zoom.outward(v);
         self.toplevel
-            .set_min_size(min(M.min_width), min(M.min_height));
+            .set_min_size(min(self.kind.min.0), min(self.kind.min.1));
     }
 
     fn output_scale(&self) -> Scale {
         Scale::from_steps(self.surface_scale.steps())
     }
 
-    /// After `xdg_surface.configure`: take the size.
-    pub fn configure(&mut self, serial: u32, app: &mut App) {
+    /// Before the first configure: another size to open with.
+    pub fn open_with(&mut self, size: (i32, i32)) {
+        self.kind.size = size;
+    }
+
+    /// After `xdg_surface.configure`: take the size, if it is a new one.
+    pub(crate) fn configure(&mut self, serial: u32) -> Option<(i32, i32)> {
         self.xdg_surface.ack_configure(serial);
         self.fit_zoom();
         let own = |v: i32| self.zoom.inward(v.max(0) as u32) as i32;
@@ -129,23 +165,53 @@ impl Window {
             (size, _) => size,
         };
         let size = (
-            pick(self.pending.0, self.bounds.0, M.width, M.min_width),
-            pick(self.pending.1, self.bounds.1, M.height, M.min_height),
+            pick(
+                self.pending.0,
+                self.bounds.0,
+                self.kind.size.0,
+                self.kind.min.0,
+            ),
+            pick(
+                self.pending.1,
+                self.bounds.1,
+                self.kind.size.1,
+                self.kind.min.1,
+            ),
         );
-        if size != self.size {
-            self.size = size;
-            app.resize(size.0, size.1);
-            self.dirty = true;
-        }
         // A configure has to be answered with a picture.
         self.waiting = false;
         self.configured = true;
+        let new = size != self.size;
+        self.size = size;
+        new.then_some(size)
     }
 
-    /// Pictures of passwords go: the canvases, and the buffers as soon as
-    /// the compositor has the next one.
+    pub fn palette(&self) -> Palette {
+        self.style.palette
+    }
+
+    /// The compositor wants the next picture.
+    pub(crate) fn frame(&mut self) {
+        self.waiting = false;
+    }
+
+    pub(crate) fn released(&mut self, buffer: &WlBuffer) {
+        if let Some(b) = self.buffers.iter_mut().find(|b| b.buffer == *buffer) {
+            b.busy = false;
+            if std::mem::take(&mut b.stale) {
+                b.mapping.as_mut_slice().fill(0);
+            }
+        }
+    }
+
+    /// Something changed: the next picture is another one.
+    pub fn changed(&mut self) {
+        self.dirty = true;
+    }
+
+    /// Pictures of secrets go: the buffers as soon as the compositor has
+    /// the next one.
     pub fn forget(&mut self) {
-        self.scratch.forget();
         for b in &mut self.buffers {
             if b.busy {
                 b.stale = true;
@@ -159,26 +225,14 @@ impl Window {
         self.waiting = false;
     }
 
-    pub fn rescaled(&mut self) {
-        self.dirty = true;
-    }
-
-    /// The compositor wants the next picture.
-    pub fn frame(&mut self) {
-        self.waiting = false;
-    }
-
-    pub fn released(&mut self, buffer: &WlBuffer) {
-        if let Some(b) = self.buffers.iter_mut().find(|b| b.buffer == *buffer) {
-            b.busy = false;
-            if std::mem::take(&mut b.stale) {
-                b.mapping.as_mut_slice().fill(0);
-            }
-        }
+    /// A picture is ready to be drawn but nobody looks: on another
+    /// workspace niri asks for none.
+    pub fn unseen(&self) -> bool {
+        self.waiting && self.dirty
     }
 
     /// The scale the next picture is drawn at.
-    fn scale(&self) -> Scale {
+    pub fn scale(&self) -> Scale {
         self.zoom.drawing(self.output_scale())
     }
 
@@ -188,8 +242,8 @@ impl Window {
 
     /// Draw when something changed, the compositor wants a picture and a
     /// buffer is free.
-    pub fn draw(&mut self, wl: &Wl, app: &mut App) {
-        if !self.configured || !self.dirty || self.waiting {
+    pub fn draw<U: Wired>(&mut self, wl: &Wl<U>, paint: impl FnOnce(Canvas)) {
+        if !self.configured || !self.dirty || self.waiting || self.hidden {
             return;
         }
         let scale = self.scale();
@@ -200,18 +254,14 @@ impl Window {
             return;
         };
         let buffer = &mut self.buffers[slot];
-        let mut frame = Frame {
-            style: &self.style,
-            ground: niwoe_tokens::WindowBar::ground(self.style.palette, wl.blur),
-            scratch: &mut self.scratch,
-        };
-        render::render(
-            buffer.mapping.as_mut_slice(),
+        paint(Canvas {
+            pixels: buffer.mapping.as_mut_slice(),
             width,
             height,
-            app,
-            &mut frame,
-        );
+            scale,
+            style: &self.style,
+            ground: WindowBar::ground(self.style.palette, self.kind.glass && wl.blur),
+        });
         buffer.busy = true;
         let wl_buffer = buffer.buffer.clone();
         self.set_blur(wl);
@@ -226,8 +276,15 @@ impl Window {
         self.waiting = true;
     }
 
+    /// Gone for the user, while the last of its work comes to an end.
+    pub fn hide(&mut self) {
+        self.hidden = true;
+        self.surface.attach(None, 0, 0);
+        self.surface.commit();
+    }
+
     /// A free buffer of `size`; two at most.
-    fn buffer(&mut self, wl: &Wl, size: (u32, u32)) -> Option<usize> {
+    fn buffer<U: Wired>(&mut self, wl: &Wl<U>, size: (u32, u32)) -> Option<usize> {
         self.buffers.retain(|b| {
             let keep = b.busy || b.size == size;
             if !keep {
@@ -239,14 +296,14 @@ impl Window {
         if free.is_some() || self.buffers.len() >= 3 {
             return free;
         }
-        match niwoe_sys::shm::create_buffer(&wl.shm, c"niwoe-passwords", size.0, size.1, &wl.qh) {
+        match niwoe_sys::shm::create_buffer(&wl.shm, self.kind.memory, size.0, size.1, &wl.qh) {
             Ok((mapping, buffer)) => {
                 self.buffers.push(Buffer {
                     mapping,
                     buffer,
                     size,
-                    busy: false,
                     stale: false,
+                    busy: false,
                 });
                 Some(self.buffers.len() - 1)
             }
@@ -257,7 +314,7 @@ impl Window {
         }
     }
 
-    fn set_blur(&mut self, wl: &Wl) {
+    fn set_blur<U: Wired>(&mut self, wl: &Wl<U>) {
         let (Some(effect), true) = (self.effect.as_ref(), wl.blur) else {
             return;
         };
@@ -275,7 +332,7 @@ impl Window {
 
     /// The pointer is at (x, y) of the surface: over an edge it can resize
     /// while it is `free`.
-    pub fn point(&mut self, wl: &Wl, free: bool, x: f64, y: f64) {
+    pub(crate) fn point(&mut self, free: bool, x: f64, y: f64) {
         let (w, h) = (
             self.zoom.outward(self.size.0),
             self.zoom.outward(self.size.1),
@@ -287,34 +344,51 @@ impl Window {
             _ => 0,
         };
         use ResizeEdge as E;
-        let (edge, shape) = match (side(x, w), side(y, h)) {
-            _ if !free => (None, Shape::Default),
-            (0, 0) => (None, Shape::Default),
-            (0, -1) => (Some(E::Top), Shape::NsResize),
-            (0, _) => (Some(E::Bottom), Shape::NsResize),
-            (-1, 0) => (Some(E::Left), Shape::EwResize),
-            (_, 0) => (Some(E::Right), Shape::EwResize),
-            (-1, -1) => (Some(E::TopLeft), Shape::NwseResize),
-            (1, 1) => (Some(E::BottomRight), Shape::NwseResize),
-            (1, _) => (Some(E::TopRight), Shape::NeswResize),
-            _ => (Some(E::BottomLeft), Shape::NeswResize),
+        self.edge = match (side(x, w), side(y, h)) {
+            _ if !free => None,
+            (0, 0) => None,
+            (0, -1) => Some((E::Top, Shape::NsResize)),
+            (0, _) => Some((E::Bottom, Shape::NsResize)),
+            (-1, 0) => Some((E::Left, Shape::EwResize)),
+            (_, 0) => Some((E::Right, Shape::EwResize)),
+            (-1, -1) => Some((E::TopLeft, Shape::NwseResize)),
+            (1, 1) => Some((E::BottomRight, Shape::NwseResize)),
+            (1, _) => Some((E::TopRight, Shape::NeswResize)),
+            _ => Some((E::BottomLeft, Shape::NeswResize)),
         };
-        if edge != self.edge {
-            self.edge = edge;
-            wl.set_cursor(shape);
-        }
+    }
+
+    /// What the pointer shows over the edge it is at.
+    pub(crate) fn edge(&self) -> Option<Shape> {
+        self.edge.map(|(_, shape)| shape)
     }
 
     /// Whether a press at the edge became a resize.
-    pub fn resize(&self, wl: &Wl, serial: u32) -> bool {
-        let (Some(edge), Some(seat)) = (self.edge, wl.seat.as_ref()) else {
+    pub(crate) fn resize<U>(&self, wl: &Wl<U>, serial: u32) -> bool {
+        let (Some((edge, _)), Some(seat)) = (self.edge, wl.seat.as_ref()) else {
             return false;
         };
         self.toplevel.resize(seat, serial, edge);
         true
     }
 
-    pub fn forget_edge(&mut self) {
+    pub(crate) fn forget_edge(&mut self) {
         self.edge = None;
+    }
+
+    /// The free ground of the head was pressed: the window goes along, and
+    /// the second press in a row fills the screen.
+    pub fn grab<U>(&mut self, wl: &Wl<U>, buttons: Buttons, serial: Option<u32>) {
+        if buttons.fill && self.presses.twice() {
+            return self.ask(buttons, Button::Fill);
+        }
+        if let (Some(seat), Some(serial)) = (&wl.seat, serial) {
+            self.toplevel._move(seat, serial);
+        }
+    }
+
+    /// One of the window's own buttons was pressed.
+    pub fn ask(&self, buttons: Buttons, button: Button) {
+        ask(&self.toplevel, buttons, button);
     }
 }

@@ -5,18 +5,16 @@
 //! Reading and writing go through pipes in short threads: a program that
 //! hangs never stops the dialog.
 
-use std::os::fd::AsFd;
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
 
-use niwoe_sys::pipe;
+use niwoe_client::clip::{hand, receive_text, URIS};
 use smithay_client_toolkit::reexports::calloop::channel::{channel, Event, Sender};
 use wayland_client::protocol::{
-    wl_data_device::{self, WlDataDevice},
-    wl_data_offer::{self, WlDataOffer},
+    wl_data_device::WlDataDevice,
+    wl_data_offer::WlDataOffer,
     wl_data_source::{self, WlDataSource},
 };
-use wayland_client::{event_created_child, Connection, Dispatch, Proxy, QueueHandle};
+use wayland_client::{Connection, Dispatch, QueueHandle};
 
 use super::dialog::{Action, Dialog, Purpose};
 use super::dialog_keys::{Key, Mods};
@@ -26,13 +24,8 @@ use crate::activity::{Activity, Held};
 use crate::files::browser::Outcome;
 use crate::files::uri;
 
-/// The longest a program may take to hand over or take the text.
-const TRANSFER: Duration = Duration::from_secs(5);
 /// More than any path; a longer text is not for these fields.
 const MAX_BYTES: usize = 64 * 1024;
-/// Types of one offer that are looked at.
-const MAX_TYPES: usize = 128;
-const URIS: &str = "text/uri-list";
 /// Best first. Files copied elsewhere may come as addresses only.
 const TEXTS: [&str; 5] = [
     "text/plain;charset=utf-8",
@@ -171,10 +164,6 @@ fn copied_text(text: &str) -> Action {
     )
 }
 
-/// The types of an offer, filled before it becomes the selection.
-#[derive(Default)]
-pub struct Types(Mutex<Vec<String>>);
-
 pub struct Clipboard {
     activity: Arc<Activity>,
     /// What we offer; the portal stays until something else is copied.
@@ -224,23 +213,15 @@ impl Ui {
         let (Some(offer), Some(texts)) = (&self.clipboard.offer, &self.clipboard.texts) else {
             return;
         };
-        let offered = offer.data::<Types>().and_then(|t| t.0.lock().ok());
-        let mime = offered.and_then(|t| TEXTS.into_iter().find(|m| t.iter().any(|o| o == m)));
-        let (Some(mime), Ok((reader, writer))) = (mime, std::io::pipe()) else {
-            return;
-        };
-        offer.receive(mime.to_owned(), writer.as_fd());
-        drop(writer);
-        if let Some(wl) = self.wl.as_ref() {
-            wl.flush();
-        }
         let texts = texts.clone();
-        in_thread("paste", move || {
-            let read = pipe::receive(reader.into(), MAX_BYTES, Instant::now() + TRANSFER);
-            if let Some(text) = read.and_then(|bytes| String::from_utf8(bytes).ok()) {
+        receive_text(Some(offer), &TEXTS, MAX_BYTES, move |bytes| {
+            if let Ok(text) = String::from_utf8(bytes) {
                 let _ = texts.send((id, text));
             }
         });
+        if let Some(wl) = self.wl.as_ref() {
+            wl.flush();
+        }
     }
 
     fn pasted(&mut self, id: u32, text: &str) {
@@ -269,55 +250,13 @@ impl Ui {
     }
 }
 
-fn in_thread(name: &str, work: impl FnOnce() + Send + 'static) {
-    if let Err(e) = std::thread::Builder::new().name(name.into()).spawn(work) {
-        tracing::warn!("{name}: {e}");
+impl niwoe_client::clip::Pastes for Ui {
+    fn offer(&mut self) -> &mut Option<WlDataOffer> {
+        &mut self.clipboard.offer
     }
 }
 
-impl Dispatch<WlDataDevice, ()> for Ui {
-    fn event(
-        state: &mut Self,
-        _: &WlDataDevice,
-        event: wl_data_device::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        match event {
-            wl_data_device::Event::Selection { id } => {
-                if let Some(old) = std::mem::replace(&mut state.clipboard.offer, id) {
-                    old.destroy();
-                }
-            }
-            // Something dragged over the dialog: not taken.
-            wl_data_device::Event::Enter { id: Some(drag), .. } => drag.destroy(),
-            _ => {}
-        }
-    }
-
-    event_created_child!(Ui, WlDataDevice, [
-        wl_data_device::EVT_DATA_OFFER_OPCODE => (WlDataOffer, Types::default()),
-    ]);
-}
-
-impl Dispatch<WlDataOffer, Types> for Ui {
-    fn event(
-        _: &mut Self,
-        _: &WlDataOffer,
-        event: wl_data_offer::Event,
-        types: &Types,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        if let (wl_data_offer::Event::Offer { mime_type }, Ok(mut types)) = (event, types.0.lock())
-        {
-            if types.len() < MAX_TYPES {
-                types.push(mime_type);
-            }
-        }
-    }
-}
+niwoe_client::pastes!(Ui);
 
 impl Dispatch<WlDataSource, Arc<Copied>> for Ui {
     fn event(
@@ -330,15 +269,9 @@ impl Dispatch<WlDataSource, Arc<Copied>> for Ui {
     ) {
         match event {
             wl_data_source::Event::Send { mime_type, fd } => {
-                let copied = Arc::clone(copied);
-                in_thread("copy", move || {
-                    let text = if mime_type == URIS {
-                        &copied.uris
-                    } else {
-                        &copied.text
-                    };
-                    pipe::send(fd, text.as_bytes(), Instant::now() + TRANSFER);
-                });
+                let uris = mime_type == URIS;
+                let text = if uris { &copied.uris } else { &copied.text };
+                hand(fd, text.clone());
             }
             wl_data_source::Event::Cancelled => {
                 let own = &mut state.clipboard.own;

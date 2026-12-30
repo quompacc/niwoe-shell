@@ -38,38 +38,44 @@ mod tests_new;
 mod tests_rekey;
 mod tools;
 mod watch;
-mod window;
-mod wl;
 mod work;
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::time::Duration;
 
 use niwoe_client::keyboard::Keyboard;
-use niwoe_client::window as frame;
+use niwoe_client::look::Look;
+use niwoe_client::pane::{Kind, Pane};
+use niwoe_client::program::{self, channel_to, Other, Parts, Program, Scroll};
+use niwoe_client::start::in_thread;
+use niwoe_client::wl::Wl;
 use niwoe_i18n::t;
-use niwoe_scene::keys::{repeats, Key};
-use niwoe_scene::window::Button;
-use niwoe_scene::Style;
-use niwoe_sys::activation::TOKEN;
+use niwoe_scene::keys::Key;
 use niwoe_sys::inotify::Followed;
 use niwoe_sys::local_time;
 use niwoe_vault::Vault;
-use smithay_client_toolkit::reexports::calloop::channel::{channel, Event, Sender};
+use render::{Frame, Scratch};
+use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken};
-use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
+use wayland_client::protocol::wl_seat::WlSeat;
 use zeroize::Zeroizing;
 
 use crate::settings::Settings;
 use app::{Action, App, State, M};
 use clip::Clipboard;
 use edit::Saved;
-use window::Window;
-use wl::Wl;
 
 pub const APP_ID: &str = "org.niwoe.Passwords";
+/// The window itself.
+const WINDOW: Kind = Kind {
+    app_id: APP_ID,
+    memory: c"niwoe-passwords",
+    size: (M.width, M.height),
+    min: (M.min_width, M.min_height),
+    glass: true,
+};
 /// Without a key or a click for so long it locks.
 const IDLE: Duration = Duration::from_secs(5 * 60);
 
@@ -105,10 +111,10 @@ pub enum Got {
 
 pub struct Ui {
     running: bool,
-    presses: frame::Presses,
     handle: LoopHandle<'static, Ui>,
-    wl: Wl,
-    window: Window,
+    wl: Wl<Ui>,
+    window: Pane,
+    scratch: Scratch,
     app: App,
     keyboard: Keyboard,
     clipboard: Clipboard,
@@ -133,30 +139,6 @@ pub struct Ui {
     touching: bool,
 }
 
-fn in_thread(name: &str, work: impl FnOnce() + Send + 'static) {
-    if let Err(e) = std::thread::Builder::new().name(name.into()).spawn(work) {
-        tracing::warn!("{name}: {e}");
-    }
-}
-
-/// The look from NIWOE's settings and the user's text size.
-fn look() -> (Style, u32) {
-    let config = niwoe_config::NiwoeConfig::load();
-    config.apply();
-    let access = config.general.access;
-    let mut themes = niwoe_config::ThemeManager::new().for_access(access);
-    let name = match config.general.theme.trim() {
-        "" => "dark",
-        name => name,
-    };
-    if let Err(e) = themes.set_theme(name) {
-        tracing::warn!(theme = name, "{e}");
-    }
-    let theme = &themes.current().config;
-    niwoe_scene::fonts::load(&theme.fonts.ui);
-    (Style::from_theme(theme), theme.fonts.text_percent)
-}
-
 /// Where older versions of a database go once it is written.
 fn kept() -> PathBuf {
     let state = std::env::var_os("XDG_STATE_HOME").map(PathBuf::from);
@@ -170,17 +152,10 @@ fn kept() -> PathBuf {
 
 pub fn run(database: Option<PathBuf>) -> Result<(), String> {
     let failed = |e: &dyn std::fmt::Display| e.to_string();
-    let look = look();
+    let look = Look::load();
     let mut event_loop: EventLoop<'static, Ui> = EventLoop::try_new().map_err(|e| failed(&e))?;
     let handle = event_loop.handle();
-    let (got, answers) = channel();
-    handle
-        .insert_source(answers, |event, _, ui: &mut Ui| {
-            if let Event::Msg(got) = event {
-                ui.got(got);
-            }
-        })
-        .map_err(|e| failed(&e))?;
+    let got = channel_to(&handle, Ui::got)?;
     let mut settings = Settings::load();
     if let Some(database) = database {
         if settings.database.as_ref() != Some(&database) {
@@ -188,12 +163,11 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
         }
         settings.database = Some(database);
     }
-    let (wl, mut queue) = Wl::connect()?;
-    let conn = wl.conn.clone();
+    let (wl, queue) = Wl::connect()?;
     let mut ui = Ui {
         running: true,
-        presses: Default::default(),
-        window: Window::open(&wl, look),
+        window: Pane::open(&wl, WINDOW, &look),
+        scratch: Default::default(),
         wl,
         app: App::new(settings),
         keyboard: Keyboard::default(),
@@ -214,33 +188,12 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
     };
     ui.window.set_title(t!("Passwords"));
     watch::sleep(got);
-    // Whether the compositor blurs is known before the first picture.
-    queue.roundtrip(&mut ui).map_err(|e| failed(&e))?;
-    WaylandSource::new(conn, queue)
-        .insert(handle)
-        .map_err(|e| failed(&e))?;
-    while ui.running {
-        event_loop
-            .dispatch(None, &mut ui)
-            .map_err(|e| format!("event loop: {e}"))?;
-    }
+    program::run(&mut ui, queue, &mut event_loop)?;
     ui.take_back();
     Ok(())
 }
 
 impl Ui {
-    fn redraw(&mut self) {
-        self.window.dirty = true;
-        self.draw();
-    }
-
-    fn draw(&mut self) {
-        self.app.now = local_time::unix_now().max(0) as u64;
-        self.window.draw(&self.wl, &mut self.app);
-        self.wl.flush();
-        self.tick();
-    }
-
     /// Draw again with every second while a code is in sight.
     fn tick(&mut self) {
         if self.ticking || !self.app.counts() {
@@ -333,6 +286,7 @@ impl Ui {
             self.save(job);
         }
         if self.app.lock() {
+            self.scratch.forget();
             self.window.forget();
             self.take_back();
             // Memory that is free again goes back to the system.
@@ -376,18 +330,8 @@ impl Ui {
             }
             Action::Save(job) => self.save(job),
             Action::Tell(what) => self.tell(what),
-            // The second press on the free ground fills the screen.
-            Action::Move if self.app.frame.fill && self.presses.twice() => {
-                frame::ask(&self.window.toplevel, self.app.frame, Button::Fill);
-            }
-            Action::Move => {
-                if let (Some(seat), Some(serial)) = (&self.wl.seat, serial) {
-                    self.window.toplevel._move(seat, serial);
-                }
-            }
-            Action::Frame(button) => {
-                frame::ask(&self.window.toplevel, self.app.frame, button);
-            }
+            Action::Move => self.window.grab(&self.wl, self.app.frame, serial),
+            Action::Frame(button) => self.window.ask(self.app.frame, button),
             Action::Copy(text, name) => {
                 self.copy(text);
                 let seconds = clip::KEPT.as_secs();
@@ -461,32 +405,94 @@ impl Ui {
     }
 
     fn start(&mut self, token: Option<&str>) {
-        for mut command in self.starting.drain(..) {
-            match token {
-                Some(token) => command.env(TOKEN, token),
-                None => command.env_remove(TOKEN),
-            };
-            command
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null());
-            std::os::unix::process::CommandExt::process_group(&mut command, 0);
-            match command.spawn() {
-                Ok(mut child) => in_thread("wait", move || drop(child.wait())),
-                Err(e) => tracing::warn!("{:?}: {e}", command.get_program()),
-            }
+        for command in self.starting.drain(..) {
+            niwoe_client::start::run(command, token);
         }
     }
 
     fn restyle(&mut self) {
-        self.window.set_look(look());
+        self.window.set_look(&Look::load());
         self.app.refresh();
         self.redraw();
     }
+}
+
+fn to_next_second() -> Duration {
+    let since = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    Duration::from_secs(1) - Duration::from_nanos(since.subsec_nanos().into())
+}
+
+impl Program for Ui {
+    fn parts(&mut self) -> Parts<'_, Ui> {
+        Parts {
+            wl: &mut self.wl,
+            pane: &mut self.window,
+            keyboard: &mut self.keyboard,
+            handle: &self.handle,
+            buttons: &mut self.app.frame,
+            serial: &mut self.serial,
+        }
+    }
+
+    fn running(&self) -> bool {
+        self.running
+    }
+
+    fn resized(&mut self, width: i32, height: i32) {
+        self.app.resize(width, height);
+    }
+
+    fn rearrange(&mut self) {
+        self.app.arrange();
+    }
+
+    fn close(&mut self) {
+        self.apply(Action::Close, None);
+    }
+
+    fn may_start(&mut self, token: &str) {
+        self.start(Some(token));
+    }
+
+    fn touched(&mut self) {
+        self.alive();
+    }
+
+    fn other_button(&mut self, which: Other, pressed: bool) {
+        // Everything an entry can do is a button in sight: no menu.
+        if pressed && which == Other::Back {
+            let action = self.app.go_back();
+            self.apply(action, None);
+        }
+    }
+
+    fn seated(&mut self, seat: &WlSeat) {
+        if self.clipboard.device.is_none() {
+            let data = self.wl.data.as_ref();
+            self.clipboard.device = data.map(|d| d.get_data_device(seat, &self.wl.qh, ()));
+        }
+    }
+
+    fn draw(&mut self) {
+        self.app.now = local_time::unix_now().max(0) as u64;
+        let app = &mut self.app;
+        let scratch = &mut self.scratch;
+        self.window.draw(&self.wl, |on| {
+            let mut frame = Frame {
+                style: on.style,
+                ground: on.ground,
+                scratch,
+            };
+            render::render(on.pixels, on.width, on.height, app, &mut frame);
+        });
+        self.wl.flush();
+        self.tick();
+    }
 
     fn pointer_moved(&mut self, x: f64, y: f64) {
-        self.window.point(&self.wl, self.app.frame.free(), x, y);
-        self.pointer = self.window.zoom.point((x, y));
+        self.pointer = (x, y);
         if self.app.moved(self.pointer.0, self.pointer.1) {
             self.redraw();
         }
@@ -498,12 +504,8 @@ impl Ui {
         }
     }
 
-    fn button(&mut self, serial: u32, pressed: bool) {
-        self.alive();
+    fn button(&mut self, serial: u32, _: u32, pressed: bool) {
         let (x, y) = self.pointer;
-        if pressed && self.window.resize(&self.wl, serial) {
-            return;
-        }
         let action = if pressed {
             self.app.press(x, y, self.keyboard.mods())
         } else {
@@ -512,30 +514,14 @@ impl Ui {
         self.apply(action, Some(serial));
     }
 
-    fn wheel(&mut self, steps: f64) {
-        self.alive();
+    fn scrolled(&mut self, scroll: Scroll) {
+        if scroll.sideways {
+            return;
+        }
         let (x, y) = self.pointer;
-        if self.app.wheel(steps, x, y) {
+        if self.app.wheel(scroll.steps(), x, y) {
             self.redraw();
         }
-    }
-
-    fn key_pressed(&mut self, key: u32) {
-        self.alive();
-        let Some((k, text)) = self.keyboard.press(key) else {
-            return;
-        };
-        if repeats(k) {
-            self.keyboard.start_repeat(&self.handle, key, Ui::key_again);
-        } else {
-            self.keyboard.stop_repeat(&self.handle, None);
-        }
-        self.typed(k, text);
-    }
-
-    fn key_again(&mut self, key: u32) {
-        let (k, text) = self.keyboard.translate(key);
-        self.typed(k, text);
     }
 
     fn typed(&mut self, key: Key, text: String) {
@@ -546,9 +532,4 @@ impl Ui {
     }
 }
 
-fn to_next_second() -> Duration {
-    let since = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default();
-    Duration::from_secs(1) - Duration::from_nanos(since.subsec_nanos().into())
-}
+niwoe_client::program!(Ui);

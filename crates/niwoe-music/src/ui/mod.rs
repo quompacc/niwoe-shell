@@ -13,20 +13,14 @@ mod preview_tests;
 mod render;
 mod render_main;
 mod watch;
-mod window;
-mod wl;
 
-use niwoe_client::window as frame;
-use niwoe_scene::window::Button;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use niwoe_scene::keys::{self, Key};
-use niwoe_scene::Style;
-use smithay_client_toolkit::reexports::calloop::channel::{channel, Event, Sender};
+use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken};
-use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 
 use crate::covers::Covers;
 use crate::player::{Change, Player, Said};
@@ -37,18 +31,32 @@ use app::{Action, App};
 use clip::Clipboard;
 use layout::Target;
 use niwoe_client::keyboard::Keyboard;
+use niwoe_client::look::Look;
+use niwoe_client::pane::{Kind, Pane};
+use niwoe_client::program::{self, channel_to, Other, Parts, Program, Scroll};
+use niwoe_client::wl::Wl;
+use niwoe_tokens::Music;
+use render::Frame;
 use watch::Watch;
-use window::Window;
-use wl::Wl;
+use wayland_client::protocol::wl_seat::WlSeat;
 
 pub const APP_ID: &str = "org.niwoe.Music";
+const M: Music = Music::DEFAULT;
+/// The window itself.
+const WINDOW: Kind = Kind {
+    app_id: APP_ID,
+    memory: c"niwoe-music",
+    size: (M.width, M.height),
+    min: (M.min_width, M.min_height),
+    glass: true,
+};
 
 pub struct Ui {
     running: bool,
-    presses: frame::Presses,
     handle: LoopHandle<'static, Ui>,
-    wl: Wl,
-    window: Window,
+    wl: Wl<Ui>,
+    window: Pane,
+    scratch: Option<tiny_skia::Pixmap>,
     app: App,
     covers: Covers,
     scanner: Scanner,
@@ -62,72 +70,38 @@ pub struct Ui {
     choosing: bool,
 }
 
-/// The look from NIWOE's settings, and the user's text size.
-fn look() -> (Style, u32) {
-    let config = niwoe_config::NiwoeConfig::load();
-    config.apply();
-    let access = config.general.access;
-    let mut themes = niwoe_config::ThemeManager::new().for_access(access);
-    let name = match config.general.theme.trim() {
-        "" => "dark",
-        name => name,
-    };
-    if let Err(e) = themes.set_theme(name) {
-        tracing::warn!(theme = name, "{e}");
-    }
-    let theme = &themes.current().config;
-    niwoe_scene::fonts::load(&theme.fonts.ui);
-    (Style::from_theme(theme), theme.fonts.text_percent)
-}
-
 pub fn run() -> Result<(), String> {
     let failed = |e: &dyn std::fmt::Display| e.to_string();
-    let look = look();
+    let look = Look::load();
     let settings = Settings::load();
     let mut event_loop: EventLoop<'static, Ui> = EventLoop::try_new().map_err(|e| failed(&e))?;
     let handle = event_loop.handle();
 
-    /// A channel whose messages reach `f` in the event loop.
-    fn wire<T: 'static>(
-        handle: &LoopHandle<'static, Ui>,
-        f: impl Fn(&mut Ui, T) + 'static,
-    ) -> Result<Sender<T>, String> {
-        let (send, receive) = channel();
-        handle
-            .insert_source(receive, move |event, _, ui| {
-                if let Event::Msg(message) = event {
-                    f(ui, message);
-                }
-            })
-            .map_err(|e| e.to_string())?;
-        Ok(send)
-    }
-    let said = wire(&handle, Ui::said)?;
-    let covers = Covers::spawn(wire(&handle, |ui, ready| {
+    let said = channel_to(&handle, Ui::said)?;
+    let covers = Covers::spawn(channel_to(&handle, |ui, ready| {
         if ui.covers.take(ready) {
             ui.redraw();
         }
     })?)
     .map_err(|e| failed(&e))?;
-    let scanner = Scanner::spawn(wire(&handle, Ui::found)?).map_err(|e| failed(&e))?;
-    let hits = wire(&handle, |ui, answer| {
+    let scanner = Scanner::spawn(channel_to(&handle, Ui::found)?).map_err(|e| failed(&e))?;
+    let hits = channel_to(&handle, |ui, answer| {
         ui.app.tube_answers(answer);
         ui.redraw();
     })?;
-    let folders = wire(&handle, Ui::folder_chosen)?;
-    let texts = wire(&handle, |ui, text: String| {
+    let folders = channel_to(&handle, Ui::folder_chosen)?;
+    let texts = channel_to(&handle, |ui, text: String| {
         let action = ui.app.paste(&text);
         ui.apply(action, None);
     })?;
 
-    let (wl, mut queue) = Wl::connect()?;
+    let (wl, queue) = Wl::connect()?;
     let player = Player::new(said, settings.volume, settings.shuffle);
     let app = App::new(settings, store::load_lists(), player);
-    let conn = wl.conn.clone();
     let mut ui = Ui {
         running: true,
-        presses: Default::default(),
-        window: Window::open(&wl, look),
+        window: Pane::open(&wl, WINDOW, &look),
+        scratch: Default::default(),
         wl,
         app,
         covers,
@@ -142,34 +116,12 @@ pub fn run() -> Result<(), String> {
         choosing: false,
         handle: handle.clone(),
     };
-    // Whether the compositor blurs is known before the first picture.
-    queue.roundtrip(&mut ui).map_err(|e| failed(&e))?;
-    WaylandSource::new(conn, queue)
-        .insert(handle)
-        .map_err(|e| failed(&e))?;
     ui.scanner.read(&ui.app.settings.folders);
-    while ui.running {
-        event_loop
-            .dispatch(None, &mut ui)
-            .map_err(|e| format!("event loop: {e}"))?;
-    }
+    program::run(&mut ui, queue, &mut event_loop)?;
     Ok(())
 }
 
 impl Ui {
-    /// Something changed: draw as soon as the compositor wants a picture.
-    fn redraw(&mut self) {
-        self.window.dirty = true;
-        self.draw();
-    }
-
-    fn draw(&mut self) {
-        self.covers.begin();
-        self.window.draw(&self.wl, &self.app, &mut self.covers);
-        self.wl.flush();
-        self.count_seconds();
-    }
-
     /// The next step of the time, while it runs and can be seen.
     fn count_seconds(&mut self) {
         if self.tick.is_some() || !self.app.player.runs() || self.window.unseen() {
@@ -232,7 +184,7 @@ impl Ui {
     }
 
     fn restyle(&mut self) {
-        self.window.set_look(look());
+        self.window.set_look(&Look::load());
         self.app.refresh();
         self.redraw();
     }
@@ -242,18 +194,8 @@ impl Ui {
             Action::None => return,
             Action::Redraw => {}
             Action::Close => self.running = false,
-            // The second press on the free ground fills the screen.
-            Action::Move if self.app.frame.fill && self.presses.twice() => {
-                frame::ask(&self.window.toplevel, self.app.frame, Button::Fill);
-            }
-            Action::Move => {
-                if let (Some(seat), Some(serial)) = (&self.wl.seat, serial) {
-                    self.window.toplevel._move(seat, serial);
-                }
-            }
-            Action::Frame(button) => {
-                frame::ask(&self.window.toplevel, self.app.frame, button);
-            }
+            Action::Move => self.window.grab(&self.wl, self.app.frame, serial),
+            Action::Frame(button) => self.window.ask(self.app.frame, button),
             Action::Copy(text) => self.copy(text),
             Action::Paste => self.ask_clipboard(),
             Action::Read => self.scanner.read(&self.app.settings.folders),
@@ -268,10 +210,87 @@ impl Ui {
         }
         self.redraw();
     }
+}
+
+impl Program for Ui {
+    fn parts(&mut self) -> Parts<'_, Ui> {
+        Parts {
+            wl: &mut self.wl,
+            pane: &mut self.window,
+            keyboard: &mut self.keyboard,
+            handle: &self.handle,
+            buttons: &mut self.app.frame,
+            serial: &mut self.clipboard.serial,
+        }
+    }
+
+    fn running(&self) -> bool {
+        self.running
+    }
+
+    fn resized(&mut self, width: i32, height: i32) {
+        self.app.resize(width, height);
+    }
+
+    fn rearrange(&mut self) {
+        self.app.arrange();
+    }
+
+    fn close(&mut self) {
+        self.running = false;
+    }
+
+    // The space key pauses, once.
+    fn repeats(&self, key: Key) -> bool {
+        keys::repeats(key) && key != Key::Space
+    }
+
+    fn other_button(&mut self, which: Other, pressed: bool) {
+        if !pressed {
+            return;
+        }
+        match which {
+            Other::Right => {
+                let (x, y) = self.pointer;
+                let action = self.app.context(x, y);
+                self.apply(action, None);
+            }
+            Other::Back => {
+                if self.app.hover != Target::None && self.app.go_back() {
+                    self.redraw();
+                }
+            }
+            // Nothing opens in a second window, and no way leads on.
+            Other::Middle | Other::Forward => {}
+        }
+    }
+
+    fn seated(&mut self, seat: &WlSeat) {
+        if self.clipboard.device.is_none() {
+            let data = self.wl.data.as_ref();
+            self.clipboard.device = data.map(|d| d.get_data_device(seat, &self.wl.qh, ()));
+        }
+    }
+
+    fn draw(&mut self) {
+        self.covers.begin();
+        let (app, covers) = (&self.app, &mut self.covers);
+        let scratch = &mut self.scratch;
+        self.window.draw(&self.wl, |on| {
+            let mut frame = Frame {
+                style: on.style,
+                ground: on.ground,
+                covers,
+                scratch,
+            };
+            render::render(on.pixels, on.width, on.height, app, &mut frame);
+        });
+        self.wl.flush();
+        self.count_seconds();
+    }
 
     fn pointer_moved(&mut self, x: f64, y: f64) {
-        self.window.point(&self.wl, self.app.frame.free(), x, y);
-        self.pointer = self.window.zoom.point((x, y));
+        self.pointer = (x, y);
         if self.app.moved(self.pointer.0, self.pointer.1) {
             self.redraw();
         }
@@ -283,11 +302,8 @@ impl Ui {
         }
     }
 
-    fn button(&mut self, serial: u32, pressed: bool) {
+    fn button(&mut self, serial: u32, _: u32, pressed: bool) {
         let (x, y) = self.pointer;
-        if pressed && self.window.resize(&self.wl, serial) {
-            return;
-        }
         let action = if pressed {
             let shift = self.keyboard.mods().shift;
             self.app.press(x, y, shift)
@@ -297,46 +313,20 @@ impl Ui {
         self.apply(action, Some(serial));
     }
 
-    fn context(&mut self) {
-        let (x, y) = self.pointer;
-        let action = self.app.context(x, y);
-        self.apply(action, None);
-    }
-
-    /// The mouse's own button for going back.
-    fn button_back(&mut self) {
-        let hover = self.app.hover;
-        if hover != Target::None && self.app.go_back() {
-            self.redraw();
-        }
-    }
-
-    fn wheel(&mut self, steps: f64) {
-        let (x, y) = self.pointer;
-        if self.app.wheel(steps, x, y) {
-            self.redraw();
-        }
-    }
-
-    fn key_pressed(&mut self, key: u32) {
-        let Some((k, text)) = self.keyboard.press(key) else {
+    fn scrolled(&mut self, scroll: Scroll) {
+        if scroll.sideways {
             return;
-        };
-        if keys::repeats(k) && k != Key::Space {
-            self.keyboard.start_repeat(&self.handle, key, Ui::key_again);
-        } else {
-            self.keyboard.stop_repeat(&self.handle, None);
         }
-        self.typed(k, &text);
+        let (x, y) = self.pointer;
+        if self.app.wheel(scroll.steps(), x, y) {
+            self.redraw();
+        }
     }
 
-    fn key_again(&mut self, key: u32) {
-        let (k, text) = self.keyboard.translate(key);
-        self.typed(k, &text);
-    }
-
-    fn typed(&mut self, key: Key, text: &str) {
-        let action = self.app.key(key, self.keyboard.mods(), text);
+    fn typed(&mut self, key: Key, text: String) {
+        let action = self.app.key(key, self.keyboard.mods(), &text);
         self.apply(action, None);
     }
 }
+
+niwoe_client::program!(Ui);

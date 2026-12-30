@@ -120,4 +120,24 @@ impl App {
         self.show(to);
         Action::Redraw
     }
+
+    /// One step back, as with a press on the one before the last.
+    pub fn go_back(&mut self) -> Action {
+        let State::Open(o) = &self.state else {
+            return Action::None;
+        };
+        if o.sheet.is_some() {
+            return Action::None;
+        }
+        let steps = steps(o);
+        let before = steps.len().checked_sub(2).and_then(|i| steps[i].1);
+        let Some(to) = before else {
+            return Action::None;
+        };
+        if !self.leave() {
+            return self.stay();
+        }
+        self.show(to);
+        Action::Redraw
+    }
 }

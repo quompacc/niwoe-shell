@@ -148,8 +148,10 @@ mod tests {
         let (read, write) = unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) };
         assert_eq!(Stream::of(write.as_raw_fd()), Stream::Kept);
         assert!(!Stream::of(read.as_raw_fd()).replace());
-        let closed = write.as_raw_fd();
-        drop(write);
+        // A high number: a low one goes to the next file of another test.
+        let closed = unsafe { libc::fcntl(write.as_raw_fd(), libc::F_DUPFD, 900) };
+        assert!(closed >= 900);
+        unsafe { libc::close(closed) };
         assert_eq!(Stream::of(closed), Stream::Closed);
         assert!(Stream::Closed.replace());
 
