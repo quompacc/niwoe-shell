@@ -11,6 +11,10 @@ pub(crate) struct PageHead {
     border: Color,
     window: Buttons,
     children: Vec<Box<dyn Widget>>,
+    /// The first steps are widgets of their own, to be clicked.
+    linked: bool,
+    /// The room of "back" and "forward" before the search field.
+    way: i32,
 }
 
 const BAR: WindowBar = WindowBar::DEFAULT;
@@ -64,17 +68,55 @@ impl PageHead {
             border,
             window,
             children: head_buttons(area, window, width),
+            linked: false,
+            way: 0,
         }
+    }
+
+    /// The steps lead somewhere, by their ids, and there are buttons for
+    /// back and forward, as over the files.
+    pub(crate) fn with_way(
+        mut self,
+        steps: &[&'static str],
+        [back, forward]: [(&'static str, bool); 2],
+    ) -> Self {
+        self.linked = true;
+        self.way = BAR.button * 2;
+        let end = self.field_x() - GAP;
+        let signs = [Symbol::ChevronLeft, Symbol::ChevronRight];
+        for (i, ((id, on), symbol)) in [back, forward].into_iter().zip(signs).enumerate() {
+            self.children.push(Box::new(HeadButton {
+                id: if on { id } else { "" },
+                symbol,
+                x: end - BAR.button * (2 - i as i32),
+            }));
+        }
+        let mut x = BAR.start;
+        let place = self.place.clone();
+        for (text, id) in steps_of(&place).zip(steps) {
+            let width = step_width(text);
+            self.children.push(Box::new(PlaceStep {
+                id,
+                text: text.into(),
+                x,
+                width,
+            }));
+            x += width + STEP_SIGN;
+        }
+        self
+    }
+
+    fn field_x(&self) -> i32 {
+        let width = niwoe_tokens::FileDialog::DEFAULT.search_width;
+        self.window.start(self.width) - GAP - width
     }
 
     /// The search field in the head at `area`.
     fn field(&self, area: Rect) -> Rect {
-        let width = niwoe_tokens::FileDialog::DEFAULT.search_width;
-        let gap = niwoe_tokens::Spacing::DEFAULT.sm;
         Rect {
-            x: area.x + self.window.start(self.width) - gap - width,
+            x: area.x + self.field_x(),
             y: area.y + (BAR.height - BAR.button) / 2,
-            width,
+            width: niwoe_tokens::FileDialog::DEFAULT.search_width,
             height: BAR.button,
         }
     }
@@ -98,10 +140,10 @@ impl Widget for PageHead {
         let field = self.field(area);
         let row = Rect {
             x: area.x + BAR.start,
-            width: field.x - area.x - BAR.start - niwoe_tokens::Spacing::DEFAULT.lg,
+            width: field.x - area.x - BAR.start - self.way - niwoe_tokens::Spacing::DEFAULT.lg,
             ..field
         };
-        paint_place(canvas, row, (&self.place, &self.title), &ink);
+        paint_place(canvas, row, (&self.place, &self.title), self.linked, &ink);
         let look = Field {
             radius: BAR.radius,
             // At rest as quiet as the buttons beside it
@@ -116,61 +158,114 @@ impl Widget for PageHead {
     }
 }
 
+fn steps_of(place: &str) -> impl Iterator<Item = &str> {
+    place.split(" · ").filter(|step| !step.is_empty())
+}
+
+const FILES: niwoe_tokens::FileDialog = niwoe_tokens::FileDialog::DEFAULT;
+const GAP: i32 = niwoe_tokens::Spacing::DEFAULT.sm;
+/// The sign after a step, with the space around it.
+const STEP_SIGN: i32 = FILES.crumb_icon as i32 + FILES.crumb_pad;
+const TEXT: f32 = Typography::DEFAULT.body_size as f32;
+
+/// A step's text and the space up to the sign.
+fn step_width(step: &str) -> i32 {
+    niwoe_ui::effect::measure_text(step, TEXT).0 + FILES.crumb_pad
+}
+
 /// The steps to the page, as the file manager shows a folder's: the last
-/// one stands out.
+/// one stands out. Those that are `linked` draw their text themselves.
 fn paint_place(
     canvas: &mut PixmapMut<'_>,
     row: Rect,
     (place, title): (&str, &str),
+    linked: bool,
     ink: &crate::glass_kit::Ink,
 ) {
-    use niwoe_ui::effect::{measure_text, paint_strong, truncate_to_fit, Symbol};
-    let files = niwoe_tokens::FileDialog::DEFAULT;
-    let size = Typography::DEFAULT.body_size as f32;
-    let (sign, pad) = (files.crumb_icon as i32, files.crumb_pad);
+    use niwoe_ui::effect::{paint_strong, truncate_to_fit};
+    let sign = FILES.crumb_icon as i32;
     let mut x = row.x;
-    for step in place.split(" · ").filter(|step| !step.is_empty()) {
-        crate::glass_kit::text_at(canvas, step, x, row, size, ink.dim);
-        x += measure_text(step, size).0 + pad;
+    for step in steps_of(place) {
+        if !linked {
+            crate::glass_kit::text_at(canvas, step, x, row, TEXT, ink.dim);
+        }
+        x += step_width(step);
         let y = row.y + (row.height - sign) / 2;
         crate::glass_kit::draw_symbol(canvas, Symbol::ChevronRight, x, y, sign, ink.dim);
-        x += sign + pad;
+        x += STEP_SIGN;
     }
-    let baseline = niwoe_ui::effect::centered_baseline(row, size);
-    let title = truncate_to_fit(title, (row.x + row.width - x).max(0), size);
-    paint_strong(canvas, &title, x, baseline, size, ink.text);
+    let baseline = niwoe_ui::effect::centered_baseline(row, TEXT);
+    let title = truncate_to_fit(title, (row.x + row.width - x).max(0), TEXT);
+    paint_strong(canvas, &title, x, baseline, TEXT, ink.text);
 }
 
-/// A button of the window, at the spot it has in every window.
-struct HeadButton {
+/// Where a widget of the head is: at `x`, as high as the buttons.
+fn in_head(x: i32, width: i32) -> WidgetStyle {
+    WidgetStyle {
+        position: niwoe_ui::Position::Absolute,
+        inset: TaffyRect {
+            left: ui_length(x as f32),
+            top: ui_length(((BAR.height - BAR.button) / 2) as f32),
+            ..WidgetStyle::default().inset
+        },
+        size: UiSize {
+            width: ui_length(width as f32),
+            height: ui_length(BAR.button as f32),
+        },
+        ..Default::default()
+    }
+}
+
+/// A step that leads to what it names; brighter under the pointer.
+struct PlaceStep {
     id: &'static str,
-    symbol: niwoe_ui::effect::Symbol,
+    text: Box<str>,
     x: i32,
+    width: i32,
 }
 
-impl Widget for HeadButton {
+impl Widget for PlaceStep {
     fn id(&self) -> Option<&'static str> {
         Some(self.id)
     }
 
     fn style(&self) -> WidgetStyle {
-        WidgetStyle {
-            position: niwoe_ui::Position::Absolute,
-            inset: TaffyRect {
-                left: ui_length(self.x as f32),
-                top: ui_length(((BAR.height - BAR.button) / 2) as f32),
-                ..WidgetStyle::default().inset
-            },
-            size: UiSize {
-                width: ui_length(BAR.button as f32),
-                height: ui_length(BAR.button as f32),
-            },
-            ..Default::default()
-        }
+        in_head(self.x, self.width)
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
-        let ink = theme.palette.text;
+        let p = theme.palette;
+        let ink = match state {
+            WidgetState::Idle => p.text_dim,
+            _ => p.text,
+        };
+        crate::glass_kit::text_at(canvas, &self.text, area.x, area, TEXT, ink);
+    }
+}
+
+/// A button of the head, those of the window at the spot they have in
+/// every window. Without an id there is nothing to do: it is pale.
+struct HeadButton {
+    id: &'static str,
+    symbol: Symbol,
+    x: i32,
+}
+
+impl Widget for HeadButton {
+    fn id(&self) -> Option<&'static str> {
+        Some(self.id).filter(|id| !id.is_empty())
+    }
+
+    fn style(&self) -> WidgetStyle {
+        in_head(self.x, BAR.button)
+    }
+
+    fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, state: WidgetState) {
+        let p = theme.palette;
+        let ink = match self.id {
+            "" => p.text_disabled(),
+            _ => p.text,
+        };
         if let Some(color) = crate::glass_kit::state_fill(theme.palette, false, state) {
             crate::glass_kit::fill(canvas, area, color, BAR.radius);
         }

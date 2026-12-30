@@ -72,6 +72,13 @@ impl StoreState<'_> {
         self.updates.running.is_some() || self.updates.check == crate::updates::CheckState::Checking
     }
 
+    /// The section the page in front belongs to: a program's page to its
+    /// category.
+    pub(crate) fn section(&self) -> Section {
+        self.detail()
+            .map_or(self.ui.section, |p| Section::Category(p.category))
+    }
+
     fn update_count(&self) -> usize {
         match self.updates.check {
             crate::updates::CheckState::Ready => self.updates.count(),
@@ -104,9 +111,7 @@ pub(crate) fn build_store_widget_tree(
     let content_w = width.saturating_sub(cc.sidebar_width as u32);
     let content_h = crate::settings_view::page_body_height(height);
     // A program's page marks its category, as the draft does.
-    let section = state
-        .detail()
-        .map_or(state.ui.section, |p| Section::Category(p.category));
+    let section = state.section();
     let active = crate::control_center::Page::Store(section);
     let count = state.update_count();
     let sidebar = crate::control_center::Sidebar::with_badge(
@@ -121,13 +126,22 @@ pub(crate) fn build_store_widget_tree(
     let sidebar = Box::new(sidebar.with_footer(sources)) as Box<dyn Widget>;
     let (place, title) = page_titles(state);
     let hint_query = state.ui.query.as_str();
-    let header = Box::new(crate::settings_view::PageHead::new(
-        (crate::control_center::Area::Store, state.window),
-        content_w as i32,
-        (&place, &title),
-        (hint_query, t!("Search apps")),
-        state.glass_border,
-    )) as Box<dyn Widget>;
+    let header = Box::new(
+        crate::settings_view::PageHead::new(
+            (crate::control_center::Area::Store, state.window),
+            content_w as i32,
+            (&place, &title),
+            (hint_query, t!("Search apps")),
+            state.glass_border,
+        )
+        .with_way(
+            &[ids::HOME, ids::SECTION],
+            [
+                (ids::BACK, state.ui.can_step(false)),
+                (ids::FORWARD, state.ui.can_step(true)),
+            ],
+        ),
+    ) as Box<dyn Widget>;
     let body = body(content_w, content_h, state, theme);
     let column = Box::new(Container::new(
         WidgetStyle {

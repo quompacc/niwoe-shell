@@ -11,6 +11,9 @@ use crate::wayland::{NiwoeShell, RepaintReason, SurfaceKind};
 use crate::widget_traversal::{find_widget_at_path, focus_targets};
 
 const LEFT: u32 = 0x110;
+/// At the side of the mouse: back and forward, as in the file manager.
+const SIDE: u32 = 0x113;
+const EXTRA: u32 = 0x114;
 
 impl NiwoeShell {
     pub(super) fn page_pointer(
@@ -28,6 +31,10 @@ impl NiwoeShell {
                 serial,
                 ..
             } if self.resize_page(area, serial) => return,
+            PointerEventKind::Press {
+                button: side @ (SIDE | EXTRA),
+                ..
+            } if area == Area::Store => return self.step_store(qh, side == EXTRA),
             PointerEventKind::Press { .. } => {
                 self.page[area].nav = Default::default();
             }

@@ -7,11 +7,10 @@ impl NiwoeShell {
     /// sidebar); reads the packages unless a recent read is fresh.
     pub(crate) fn open_store(&mut self, qh: &QueueHandle<Self>, section: crate::store::Section) {
         self.page.store.reset_focus();
-        let store = &mut self.store;
-        store.section = section;
-        store.detail = None;
-        store.query.clear();
-        store.page = 0;
+        self.store.go(section, String::new(), None);
+        if !self.page.store.is_open() {
+            self.store.begin();
+        }
         crate::store::scan::request(false, crate::store::SCAN_MAX_AGE);
         // The first visit asks the package service for updates; later ones
         // show what it reported (the bar's dot keeps it current).
@@ -25,7 +24,7 @@ impl NiwoeShell {
     /// "Standard-Apps" for a missing program).
     pub(crate) fn open_store_search(&mut self, qh: &QueueHandle<Self>, query: String) {
         self.open_store(qh, crate::store::Section::Discover);
-        self.store.query = query;
+        self.store.go(crate::store::Section::Discover, query, None);
         self.draw_store(qh, RepaintReason::Pointer);
     }
 
@@ -35,7 +34,8 @@ impl NiwoeShell {
             self.open_store(qh, crate::store::Section::Discover);
         }
         self.ask_store_detail(package);
-        self.store.detail = Some(package.to_string());
+        let (section, query) = (self.store.section, self.store.query.clone());
+        self.store.go(section, query, Some(package.to_string()));
         self.page.store.reset_focus();
         self.refresh_store();
         self.draw_store(qh, RepaintReason::Pointer);
@@ -254,9 +254,11 @@ impl NiwoeShell {
                 }
                 return;
             }
-            StoreAction::Back => {
-                self.store.detail = None;
-                self.page.store.nav = Default::default();
+            StoreAction::Step { forward } => return self.step_store(qh, forward),
+            StoreAction::Home => return self.open_store(qh, crate::store::Section::Discover),
+            StoreAction::Section => {
+                let section = self.store_state().section();
+                return self.open_store(qh, section);
             }
             StoreAction::Page { forward } => {
                 let page = &mut self.store.page;
@@ -268,28 +270,48 @@ impl NiwoeShell {
         self.draw_store(qh, RepaintReason::Pointer);
     }
 
+    /// Back to what the store showed before, or forward again.
+    pub(crate) fn step_store(&mut self, qh: &QueueHandle<Self>, forward: bool) {
+        if !self.store.step(forward) {
+            return;
+        }
+        self.page.store.reset_focus();
+        self.refresh_store();
+        self.request_store_detail();
+        self.draw_store(qh, RepaintReason::Pointer);
+    }
+
     /// Keys of the store's search and Esc: a program's page first, then
     /// the query.
     pub(crate) fn store_search_key(&mut self, qh: &QueueHandle<Self>, keysym: smithay_client_toolkit::seat::keyboard::Keysym) {
+        use smithay_client_toolkit::seat::keyboard::Keysym;
         let store = &mut self.store;
-        if keysym == smithay_client_toolkit::seat::keyboard::Keysym::Escape {
-            if store.detail.take().is_none() {
-                if store.query.is_empty() {
-                    return;
+        if keysym == Keysym::Escape {
+            if store.detail.is_some() {
+                // To the list it was opened from.
+                if !store.step(false) {
+                    store.detail = None;
                 }
+            } else if store.query.is_empty() {
+                return;
+            } else {
                 store.query.clear();
                 store.page = 0;
             }
-        } else if keysym == smithay_client_toolkit::seat::keyboard::Keysym::BackSpace {
+        } else if keysym == Keysym::BackSpace {
             if store.query.pop().is_none() {
                 return;
             }
             store.detail = None;
             store.page = 0;
         } else if let Some(ch) = keysym.key_char().filter(|c| !c.is_control()) {
-            store.query.push(ch);
-            store.detail = None;
-            store.page = 0;
+            let query = format!("{}{ch}", store.query);
+            // One step back for a whole search, not one for each letter.
+            if store.query.is_empty() || store.detail.is_some() {
+                store.go(store.section, query, None);
+            } else {
+                (store.query, store.page) = (query, 0);
+            }
         } else {
             return;
         }

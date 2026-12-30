@@ -85,9 +85,24 @@ impl Section {
     }
 }
 
+/// What the store shows: a section, the hits of a search or a program.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Place {
+    section: Section,
+    query: String,
+    detail: Option<String>,
+    page: usize,
+}
+
+/// Places one can go back to.
+const PAST: usize = 50;
+
 /// The store's state on the shell.
 #[derive(Default)]
 pub(crate) struct StoreUi {
+    /// The places before this one, and those left by going back.
+    pub(crate) past: Vec<Place>,
+    pub(crate) future: Vec<Place>,
     pub(crate) section: Section,
     /// What is typed into the store's search.
     pub(crate) query: String,
@@ -107,6 +122,75 @@ pub(crate) struct StoreUi {
 }
 
 impl StoreUi {
+    fn place(&self) -> Place {
+        Place {
+            section: self.section,
+            query: self.query.clone(),
+            detail: self.detail.clone(),
+            page: self.page,
+        }
+    }
+
+    fn set_place(&mut self, place: Place) -> Place {
+        let before = self.place();
+        (self.section, self.query) = (place.section, place.query);
+        (self.detail, self.page) = (place.detail, place.page);
+        before
+    }
+
+    /// Show something else; "back" leads here again.
+    pub(crate) fn go(&mut self, section: Section, query: String, detail: Option<String>) {
+        let page = 0;
+        let before = self.set_place(Place {
+            section,
+            query,
+            detail,
+            page,
+        });
+        if before.section == self.section
+            && before.query == self.query
+            && before.detail == self.detail
+        {
+            return;
+        }
+        self.future.clear();
+        self.past.push(before);
+        if self.past.len() > PAST {
+            self.past.remove(0);
+        }
+    }
+
+    /// The window is new: nothing was shown before.
+    pub(crate) fn begin(&mut self) {
+        self.past.clear();
+        self.future.clear();
+    }
+
+    /// Whether there is a place in that direction.
+    pub(crate) fn can_step(&self, forward: bool) -> bool {
+        match forward {
+            true => !self.future.is_empty(),
+            false => !self.past.is_empty(),
+        }
+    }
+
+    /// Back, or forward again. False when there is nothing.
+    pub(crate) fn step(&mut self, forward: bool) -> bool {
+        let next = match forward {
+            true => self.future.pop(),
+            false => self.past.pop(),
+        };
+        let Some(next) = next else {
+            return false;
+        };
+        let before = self.set_place(next);
+        match forward {
+            true => self.past.push(before),
+            false => self.future.push(before),
+        }
+        true
+    }
+
     /// Join again if the scan or the Hub's programs changed.
     pub(crate) fn rebuild(&mut self, apps: &[crate::launcher::DesktopApp]) {
         if !std::mem::take(&mut self.stale) {
@@ -234,6 +318,34 @@ pub(crate) fn sources_line(repositories: &[(String, bool)], flathub: bool) -> &'
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_goes_back_and_forward_through_what_was_shown() {
+        let mut ui = StoreUi::default();
+        assert!(!ui.step(false) && !ui.can_step(false));
+        let games = Section::Category(Category::Games);
+        ui.go(games, String::new(), None);
+        ui.page = 2;
+        ui.go(games, String::new(), Some("chess".into()));
+        ui.go(games, String::new(), Some("chess".into()));
+        assert!(ui.step(false));
+        assert_eq!((ui.section, ui.page), (games, 2), "where the list was");
+        assert!(ui.detail.is_none());
+        assert!(ui.step(false));
+        assert_eq!(ui.section, Section::Discover);
+        assert!(!ui.can_step(false));
+        assert!(ui.step(true) && ui.step(true));
+        assert_eq!(ui.detail.as_deref(), Some("chess"));
+        assert!(ui.step(false));
+        ui.go(Section::Installed, String::new(), None);
+        assert!(!ui.can_step(true), "another way was taken");
+        for i in 0..2 * PAST {
+            ui.go(games, i.to_string(), None);
+        }
+        assert_eq!(ui.past.len(), PAST);
+        ui.begin();
+        assert!(!ui.can_step(false));
+    }
 
     #[test]
     fn the_sources_line_says_whether_everything_is_signed() {

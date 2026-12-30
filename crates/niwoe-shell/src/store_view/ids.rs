@@ -18,6 +18,10 @@ pub(crate) const LAUNCH: &str = "store-launch";
 pub(crate) const CANCEL: &str = "store-cancel";
 pub(crate) const HOMEPAGE: &str = "store-homepage";
 pub(crate) const BACK: &str = "store-back";
+pub(crate) const FORWARD: &str = "store-forward";
+/// The steps in the head: all apps, and the section of a program's page.
+pub(crate) const HOME: &str = "store-crumb-home";
+pub(crate) const SECTION: &str = "store-crumb-section";
 pub(crate) const FLATHUB_ON: &str = "store-flathub-on";
 pub(crate) const FLATHUB_OFF: &str = "store-flathub-off";
 pub(crate) const PAGE_PREVIOUS: &str = "store-page-previous";
@@ -42,8 +46,14 @@ pub(crate) enum StoreAction {
     Flathub {
         on: bool,
     },
-    /// From a program's page back to the list.
-    Back,
+    /// To what was shown before, and forward again.
+    Step {
+        forward: bool,
+    },
+    /// To the first page.
+    Home,
+    /// From a program's page to its section.
+    Section,
     Page {
         forward: bool,
     },
@@ -97,7 +107,10 @@ pub(crate) fn action_for_id(id: &str) -> Option<StoreAction> {
         LAUNCH => StoreAction::Launch,
         CANCEL => StoreAction::Cancel,
         HOMEPAGE => StoreAction::Homepage,
-        BACK => StoreAction::Back,
+        BACK => StoreAction::Step { forward: false },
+        FORWARD => StoreAction::Step { forward: true },
+        HOME => StoreAction::Home,
+        SECTION => StoreAction::Section,
         FLATHUB_ON => StoreAction::Flathub { on: true },
         FLATHUB_OFF => StoreAction::Flathub { on: false },
         PAGE_PREVIOUS => StoreAction::Page { forward: false },

@@ -446,6 +446,33 @@ fn flathub_is_asked_for_marked_and_comes_after_void() {
     assert!(!ids(&spotify).contains(&ids::INSTALL));
 }
 
+/// "Zurück" was an action nothing led to.
+#[test]
+fn the_head_leads_back_and_to_the_steps() {
+    let mut ui = ui(crate::store::Section::Discover);
+    let ids = |ui: &crate::store::StoreUi| {
+        let tree = tree(1200, 820, ui, &View::default(), &ThemeConfig::default());
+        let found = targets(1200, 820, tree.as_ref()).into_iter();
+        found.map(|(id, _)| id).collect::<Vec<_>>()
+    };
+    let start = ids(&ui);
+    assert!(start.contains(&ids::HOME));
+    assert!(!start.contains(&ids::BACK) && !start.contains(&ids::SECTION));
+    ui.go(
+        crate::store::Section::Discover,
+        String::new(),
+        Some("gimp".into()),
+    );
+    let page = ids(&ui);
+    for id in [ids::HOME, ids::SECTION, ids::BACK] {
+        assert!(page.contains(&id), "{id}");
+        assert!(ids::action_for_id(id).is_some());
+    }
+    assert!(!page.contains(&ids::FORWARD));
+    ui.step(false);
+    assert!(ids(&ui).contains(&ids::FORWARD));
+}
+
 #[test]
 fn every_page_draws_in_both_modes() {
     let dir = std::env::var("NIWOE_STORE_PREVIEW").ok();
