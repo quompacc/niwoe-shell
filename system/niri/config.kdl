@@ -146,11 +146,11 @@ window-rule {
 // The music collection, the file manager, the passwords, the settings and
 // the store are glass as well and ask for the blur themselves.
 window-rule {
-    match app-id=r#"^org\.niwoe\.(Music|Files|Passwords|Settings|Store)$"#
+    match app-id=r#"^org\.niwoe\.(Mail|Music|Files|Passwords|Settings|Store)$"#
     draw-border-with-background false
 }
 window-rule {
-    match app-id=r#"^org\.niwoe\.(Music|Files|Passwords|Settings|Store)$"# is-floating=true
+    match app-id=r#"^org\.niwoe\.(Mail|Music|Files|Passwords|Settings|Store)$"# is-floating=true
     background-effect {
         xray false
     }

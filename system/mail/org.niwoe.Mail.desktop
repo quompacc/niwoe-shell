@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Mail
+Name[de]=Mail
+GenericName=Mail Program
+GenericName[de]=Mailprogramm
+Comment=Your mail from any provider
+Comment[de]=Deine Mails von jedem Anbieter
+Exec=niwoe-mail
+Icon=internet-mail
+Terminal=false
+StartupNotify=false
+Categories=Network;Email;
+Keywords=Email;IMAP;SMTP;Inbox;
+Keywords[de]=E-Mail;Post;IMAP;SMTP;Posteingang;
+StartupWMClass=org.niwoe.Mail

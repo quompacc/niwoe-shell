@@ -1,0 +1,34 @@
+# Template file for 'niwoe-mail'
+#
+# The mail program (crates/niwoe-mail, docs/mail.md). Runs as the user, no
+# privilege. Not in the meta package before it shows mail. Same source and
+# version as niwoe-shell; built by packaging/build.sh like the others.
+pkgname=niwoe-mail
+version=0.30.3
+revision=1
+build_style=cargo
+make_build_args="-p niwoe-mail"
+hostmakedepends="pkg-config"
+makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel"
+# curl asks a provider for its servers, secret-tool (libsecret) and
+# gnome-keyring keep the password.
+depends="ca-certificates curl desktop-file-utils gnome-keyring libsecret"
+short_desc="NIWOE mail program for any provider"
+maintainer="Eduard Hart <eduard.hart@etik.com>"
+license="GPL-3.0-or-later"
+homepage="https://github.com/quompacc/niwoe-shell"
+distfiles="https://github.com/quompacc/niwoe-shell/archive/refs/tags/v${version}.tar.gz"
+# Set with xgensum once the release tag exists; build.sh builds from the
+# git tree and does not use distfiles.
+checksum=0000000000000000000000000000000000000000000000000000000000000000
+
+do_install() {
+	local _licenses
+	_licenses=$(mktemp)
+	sh packaging/licenses.sh "$_licenses" niwoe-mail
+	vlicense "$_licenses" THIRD-PARTY.txt
+	vlicense LICENSE
+	vlicense system/mail/PROVIDERS.txt
+	vbin target/${RUST_TARGET}/release/niwoe-mail
+	vinstall system/mail/org.niwoe.Mail.desktop 644 usr/share/applications
+}

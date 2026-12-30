@@ -27,6 +27,7 @@ Die wichtigsten:
 | `niwoe-files`, `niwoe-portal` | Dateimanager und Dateidialog |
 | `niwoe-preview` | Vorschau für Bilder, Texte, PDF, Word, Excel und 3D-Modelle |
 | `niwoe-passwords`, `niwoe-vault` | Passwortmanager für KeePass-Datenbanken |
+| `niwoe-mail` | Mailprogramm, im Aufbau |
 | `niwoe-music`, `niwoe-player` | Musiksammlung und Medienspieler, beide mit mpv |
 | `niwoe-screenshot` | Bildschirmfoto und Bildschirmvideo |
 | `niwoe-backup` | Datensicherung mit restic |

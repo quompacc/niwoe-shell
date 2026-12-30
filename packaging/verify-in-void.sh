@@ -22,7 +22,7 @@ serve() {
     sleep 0.5
     echo "repository=http://127.0.0.1:$2" >/etc/xbps.d/90-niwoe.conf
     rm -f /var/cache/xbps/niwoe-*
-    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords niwoe-catalog niwoe-cursors niwoe-compositor niwoe-repo >/dev/null 2>&1
+    xbps-remove -Ry niwoe-desktop niwoe-boot niwoe-greeter niwoe-shell niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords niwoe-mail niwoe-catalog niwoe-cursors niwoe-compositor niwoe-repo >/dev/null 2>&1
 }
 
 echo "== Setup (Void packages only, as on a fresh system)"
@@ -54,6 +54,9 @@ check "xbps-install -y niwoe-desktop" grep -q "niwoe-desktop-.*: installed succe
 for p in niwoe-shell niwoe-greeter niwoe-boot niwoe-pkgd niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords niwoe-catalog niwoe-cursors niwoe-repo; do
     check "$p installed" xbps-query "$p"
 done
+# Not in the meta package yet, so by name.
+xbps-install -y niwoe-mail >>/tmp/install.out 2>&1
+check "niwoe-mail installed" xbps-query niwoe-mail
 # 2.4.20 loses the address of network printers and has known holes.
 check "CUPS is Void's own, 2.4.21 or newer" sh -c 'v=$(xbps-query -p pkgver cups) &&
     [ "$(printf "%s\n" 2.4.21 "${v#cups-}" | sort -V | head -1)" = 2.4.21 ] &&
@@ -88,7 +91,7 @@ check "xbps-pkgdb -a" xbps-pkgdb -a
 check "shared libraries of all binaries found" sh -c '! ldd /usr/bin/niwoe-* /usr/libexec/niwoe-pkgd 2>/dev/null | grep -q "not found"'
 
 echo "== Owners and modes"
-for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords \
+for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords niwoe-mail \
     niwoe-session niwoe-greeter-session; do
     check "/usr/bin/$f 755 root" mode_owner "/usr/bin/$f" "755 root:root"
 done
@@ -210,6 +213,10 @@ check "a KeePass database opens with our password manager" sh -c 'desktop-file-v
     grep -q "^application/x-keepass2=org.niwoe.Passwords.desktop" /etc/xdg/niwoe-mimeapps.list &&
     grep -q "application/x-keepass2:\*.kdbx" /usr/share/mime/globs2 &&
     grep -q "Passwords" /etc/niwoe/niri/config.kdl'
+check "the mail program has its tools and names its sources" sh -c 'command -v curl secret-tool gnome-keyring-daemon >/dev/null &&
+    test -s /etc/ssl/certs/ca-certificates.crt && test -s /usr/share/licenses/niwoe-mail/THIRD-PARTY.txt &&
+    grep -q "Mozilla Public" /usr/share/licenses/niwoe-mail/PROVIDERS.txt &&
+    desktop-file-validate /usr/share/applications/org.niwoe.Mail.desktop'
 check "the settings and the store can be started like programs" sh -c 'desktop-file-validate /usr/share/applications/org.niwoe.Settings.desktop &&
     desktop-file-validate /usr/share/applications/org.niwoe.Store.desktop'
 check "niwoe-pkgd is not in PATH" sh -c '! command -v niwoe-pkgd'
