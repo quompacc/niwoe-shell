@@ -9,11 +9,7 @@ use std::time::Duration;
 use niwoe_client::clip::{hand, receive_text, TEXTS};
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::RegistrationToken;
-use wayland_client::protocol::{
-    wl_data_device::WlDataDevice,
-    wl_data_offer::WlDataOffer,
-    wl_data_source::{self, WlDataSource},
-};
+use wayland_client::protocol::wl_data_source::{self, WlDataSource};
 use wayland_client::{Connection, Dispatch, QueueHandle};
 use zeroize::Zeroizing;
 
@@ -40,8 +36,6 @@ pub type Secret = Arc<Mutex<Option<Zeroizing<String>>>>;
 
 #[derive(Default)]
 pub struct Clipboard {
-    pub device: Option<WlDataDevice>,
-    offer: Option<WlDataOffer>,
     own: Option<(WlDataSource, Secret)>,
     ends: Option<RegistrationToken>,
 }
@@ -54,23 +48,18 @@ fn empty(secret: &Secret) {
 impl Ui {
     pub(super) fn ask_clipboard(&self) {
         let got = self.got.clone();
-        receive_text(
-            self.clipboard.offer.as_ref(),
-            &TEXTS,
-            MAX_BYTES,
-            move |bytes| {
-                let bytes = Zeroizing::new(bytes);
-                if let Ok(text) = std::str::from_utf8(&bytes) {
-                    let _ = got.send(Got::Pasted(Zeroizing::new(text.to_owned())));
-                }
-            },
-        );
+        receive_text(self.wl.offer.as_ref(), &TEXTS, MAX_BYTES, move |bytes| {
+            let bytes = Zeroizing::new(bytes);
+            if let Ok(text) = std::str::from_utf8(&bytes) {
+                let _ = got.send(Got::Pasted(Zeroizing::new(text.to_owned())));
+            }
+        });
         self.wl.flush();
     }
 
     pub(super) fn copy(&mut self, text: Zeroizing<String>) {
         self.take_back();
-        let (Some(data), Some(device)) = (&self.wl.data, &self.clipboard.device) else {
+        let (Some(data), Some(device)) = (&self.wl.data, &self.wl.clipboard) else {
             return;
         };
         let secret: Secret = Arc::new(Mutex::new(Some(text)));
@@ -99,18 +88,12 @@ impl Ui {
         }
         if let Some((source, secret)) = self.clipboard.own.take() {
             empty(&secret);
-            if let Some(device) = &self.clipboard.device {
+            if let Some(device) = &self.wl.clipboard {
                 device.set_selection(None, self.serial);
             }
             source.destroy();
             self.wl.flush();
         }
-    }
-}
-
-impl niwoe_client::clip::Pastes for Ui {
-    fn offer(&mut self) -> &mut Option<WlDataOffer> {
-        &mut self.clipboard.offer
     }
 }
 

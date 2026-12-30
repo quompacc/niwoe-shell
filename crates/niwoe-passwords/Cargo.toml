@@ -7,7 +7,6 @@ description = "NIWOE's password manager for KeePass databases"
 
 # Every crate here is one the workspace already uses.
 [dependencies]
-libc = "0.2"
 niwoe-client = { path = "../niwoe-client" }
 niwoe-config = { path = "../niwoe-config" }
 niwoe-i18n = { path = "../niwoe-i18n" }

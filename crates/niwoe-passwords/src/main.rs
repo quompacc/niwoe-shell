@@ -11,7 +11,10 @@ use std::path::{Path, PathBuf};
 
 fn main() {
     choose::if_asked();
-    keep_to_itself();
+    if let Err(e) = niwoe_sys::limits::keep_to_itself() {
+        eprintln!("niwoe-passwords: memory is not protected: {e}");
+        std::process::exit(1);
+    }
     // Nothing of a database is ever logged.
     niwoe_client::start::log("passwords.log");
     niwoe_sys::panic_log::install_silent("niwoe-passwords", "passwords-panic.log");
@@ -30,24 +33,4 @@ fn main() {
 fn start(given: &std::ffi::OsStr, here: &Path) -> PathBuf {
     let address = given.to_str().and_then(niwoe_mime::uri::to_path);
     address.unwrap_or_else(|| here.join(given))
-}
-
-/// Passwords are in this program's memory: no core dump may write them to
-/// the disk, and no other program of the user may read them through ptrace
-/// or /proc (as the lock and the login do).
-fn keep_to_itself() {
-    let none = libc::rlimit {
-        rlim_cur: 0,
-        rlim_max: 0,
-    };
-    // SAFETY: plain syscalls on this process with valid arguments.
-    let kept = unsafe {
-        libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) == 0
-            && libc::setrlimit(libc::RLIMIT_CORE, &none) == 0
-    };
-    if !kept {
-        let e = std::io::Error::last_os_error();
-        eprintln!("niwoe-passwords: memory is not protected: {e}");
-        std::process::exit(1);
-    }
 }

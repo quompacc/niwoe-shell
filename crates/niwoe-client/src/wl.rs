@@ -6,7 +6,8 @@ use niwoe_sys::activation::Activation;
 use niwoe_sys::hidpi::ScaleManager;
 use wayland_client::globals::registry_queue_init;
 use wayland_client::protocol::{
-    wl_compositor::WlCompositor, wl_data_device_manager::WlDataDeviceManager,
+    wl_compositor::WlCompositor, wl_data_device::WlDataDevice,
+    wl_data_device_manager::WlDataDeviceManager, wl_data_offer::WlDataOffer,
     wl_keyboard::WlKeyboard, wl_pointer::WlPointer, wl_seat::WlSeat, wl_shm::WlShm,
 };
 use wayland_client::{Connection, EventQueue, QueueHandle};
@@ -41,6 +42,9 @@ pub struct Wl<U: 'static> {
     pub(crate) scales: ScaleManager,
     pub activation: Activation,
     pub data: Option<WlDataDeviceManager>,
+    /// The seat's clipboard, and what is in it.
+    pub clipboard: Option<WlDataDevice>,
+    pub offer: Option<WlDataOffer>,
 }
 
 impl<U: Wired> Wl<U> {
@@ -72,6 +76,8 @@ impl<U: Wired> Wl<U> {
             scales: ScaleManager::bind(&globals, &qh),
             activation: Activation::bind(&globals, &qh),
             data: globals.bind(&qh, 1..=3, ()).ok(),
+            clipboard: None,
+            offer: None,
             conn,
             qh,
         };

@@ -29,7 +29,6 @@ use crate::pdf::{self, Opened, Text};
 use crate::point::Shape;
 use crate::sheets::Wanted;
 use crate::solid;
-use clip::Clipboard;
 use niwoe_client::keyboard::Keyboard;
 use niwoe_client::look::Look;
 use niwoe_client::pane::{Kind, Pane};
@@ -40,7 +39,6 @@ use niwoe_tokens::Preview;
 use open::{load, opener};
 pub use open::{own_picture, picture, PICTURE_PX};
 use watch::Watch;
-use wayland_client::protocol::wl_seat::WlSeat;
 
 pub const APP_ID: &str = "org.niwoe.Preview";
 /// The window itself.
@@ -94,7 +92,6 @@ pub struct Ui {
     window: Pane,
     app: App,
     keyboard: Keyboard,
-    clipboard: Clipboard,
     got: Sender<Got>,
     watch: Option<Watch>,
     /// Reads the pictures of a text, a few at a time.
@@ -135,7 +132,6 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
         wl,
         app,
         keyboard: Keyboard::default(),
-        clipboard: Clipboard::default(),
         got,
         watch: watch::new(&handle),
         pictures: Crew::new(PICTURES, || {
@@ -435,13 +431,6 @@ impl Program for Ui {
 
     fn repeats(&self, key: keys::Key) -> bool {
         keys::repeats(key) || key == keys::Key::Enter
-    }
-
-    fn seated(&mut self, seat: &WlSeat) {
-        if self.clipboard.device.is_none() {
-            let data = self.wl.data.as_ref();
-            self.clipboard.device = data.map(|d| d.get_data_device(seat, &self.wl.qh, ()));
-        }
     }
 
     fn draw(&mut self) {

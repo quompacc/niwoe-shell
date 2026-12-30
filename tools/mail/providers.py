@@ -49,6 +49,7 @@ def main():
             name = (p.findtext("displayShortName") or p.findtext("displayName") or domains[0]).strip()
             login = "browser" if "browser" in (imap[2], smtp[2]) else "password"
             name = name.replace("%EMAILDOMAIN%", domains[0])
+            name = {"GMail": "Gmail", "t-online": "T-Online"}.get(name, name)
             rows.append("\t".join([name, login, imap[0], imap[1], smtp[0], smtp[1], " ".join(domains)]))
     print("\n".join(sorted(rows, key=str.lower)))
 

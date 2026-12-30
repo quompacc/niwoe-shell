@@ -113,6 +113,33 @@ pub fn password(
     }
 }
 
+/// `text` in lines of at most `room`; a word that is longer is cut.
+pub fn wrap(text: &str, size: f32, room: f32) -> Vec<String> {
+    let fits = |s: &str| niwoe_ui::measure_text(s, size).0 as f32 <= room;
+    let mut out = Vec::new();
+    let mut line = String::new();
+    for word in text.split_whitespace() {
+        let before = line.len();
+        if before > 0 {
+            line.push(' ');
+        }
+        line.push_str(word);
+        if before > 0 && !fits(&line) {
+            line.truncate(before);
+            out.push(std::mem::replace(&mut line, word.to_owned()));
+        }
+    }
+    if !line.is_empty() {
+        out.push(line);
+    }
+    for line in &mut out {
+        if !fits(line) {
+            *line = niwoe_ui::truncate_to_fit(line, room as i32, size).to_string();
+        }
+    }
+    out
+}
+
 /// How wide a button with `word` is.
 pub fn button_width(word: &str) -> f32 {
     niwoe_ui::measure_text(word, I.text).0 as f32 + 2.0 * I.button_pad as f32

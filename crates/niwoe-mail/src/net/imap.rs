@@ -24,7 +24,15 @@ type Stream = Capped<TlsStream<TcpStream>>;
 
 /// Log in, list the folders, log out.
 pub async fn folders(server: &Server, password: &str) -> Result<Vec<Folder>, Trouble> {
-    let client = connect(server, tls::connector()?).await?;
+    folders_over(server, password, tls::connector()?).await
+}
+
+async fn folders_over(
+    server: &Server,
+    password: &str,
+    connector: TlsConnector,
+) -> Result<Vec<Folder>, Trouble> {
+    let client = connect(server, connector).await?;
     let mut session = log_in(client, &server.user, password).await?;
     let can = within(TIMEOUT, session.capabilities()).await?;
     let can = can.map_err(|e| trouble(&e))?;

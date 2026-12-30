@@ -35,7 +35,7 @@ Freebox	password	imap.free.fr:993:tls	%EMAILLOCALPART%	smtp.free.fr:465:tls	%EMA
 G-Hosting.cz a Station.cz	password	imap.gransy.com:993:tls	%EMAILADDRESS%	smtp.gransy.com:465:tls	%EMAILADDRESS%	gransy.com internetserver.cz
 Gandi	password	mail.gandi.net:993:tls	%EMAILADDRESS%	mail.gandi.net:465:tls	%EMAILADDRESS%	gandi.net
 Gigahost	password	mail.gigahost.dk:993:tls	%EMAILADDRESS%	smtp.gigahost.dk:587:starttls	%EMAILADDRESS%	gigahost.dk
-GMail	password	imap.gmail.com:993:tls	%EMAILADDRESS%	smtp.gmail.com:465:tls	%EMAILADDRESS%	gmail.com googlemail.com google.com jazztel.es nyu.edu
+Gmail	password	imap.gmail.com:993:tls	%EMAILADDRESS%	smtp.gmail.com:465:tls	%EMAILADDRESS%	gmail.com googlemail.com google.com jazztel.es nyu.edu
 GMX	password	imap.gmx.com:993:tls	%EMAILADDRESS%	mail.gmx.com:465:tls	%EMAILADDRESS%	gmx.com gmx.tm gmx.us gmx.co.uk gmx.es gmx.fr gmx.ca gmx.cn gmx.co.in gmx.com.br gmx.com.my gmx.hk gmx.ie gmx.ph gmx.pt gmx.ru gmx.se gmx.sg gmx.tw gmx.com.tr gmx.it gmx.li
 GMX	password	imap.gmx.net:993:tls	%EMAILADDRESS%	mail.gmx.net:465:tls	%EMAILADDRESS%	gmx.net gmx.de gmx.at gmx.ch gmx.eu gmx.biz gmx.org gmx.info mein.gmx mail.gmx email.gmx
 Hetzner	password	mail.your-server.de:993:tls	%EMAILADDRESS%	mail.your-server.de:465:tls	%EMAILADDRESS%	your-server.de
@@ -85,7 +85,7 @@ SFR	password	imap.sfr.fr:993:tls	%EMAILADDRESS%	smtp.sfr.fr:465:tls	%EMAILADDRES
 Sky	password	imap.tools.sky.com:993:tls	%EMAILADDRESS%	smtp.tools.sky.com:465:tls	%EMAILADDRESS%	sky.com
 SoftBank	password	imap.softbank.jp:993:tls	%EMAILLOCALPART%	smtp.softbank.jp:465:tls	%EMAILLOCALPART%	i.softbank.jp
 Strato	password	imap.strato.de:993:tls	%EMAILADDRESS%	smtp.strato.de:465:tls	%EMAILADDRESS%	strato.de rzone.de
-t-online	password	secureimap.t-online.de:993:tls	%EMAILADDRESS%	securesmtp.t-online.de:465:tls	%EMAILADDRESS%	t-online.de magenta.de
+T-Online	password	secureimap.t-online.de:993:tls	%EMAILADDRESS%	securesmtp.t-online.de:465:tls	%EMAILADDRESS%	t-online.de magenta.de
 TEOL	password	imap.teol.net:993:tls	%EMAILADDRESS%	smtp.teol.net:465:tls	%EMAILADDRESS%	teol.net mtel.tel
 TIM	password	imap.tim.it:143:starttls	%EMAILADDRESS%	smtp.tim.it:587:starttls	%EMAILADDRESS%	tim.it
 Tiscali	password	imap.tiscali.it:993:tls	%EMAILADDRESS%	smtp.tiscali.it:465:tls	%EMAILADDRESS%	tiscali.it

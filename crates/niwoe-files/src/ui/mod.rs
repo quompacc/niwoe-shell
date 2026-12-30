@@ -59,7 +59,6 @@ use niwoe_client::wl::Wl;
 use niwoe_tokens::Files;
 use render::{Frame, Scratch};
 use watch::Watch;
-use wayland_client::protocol::wl_seat::WlSeat;
 
 pub const APP_ID: &str = "org.niwoe.Files";
 const M: Files = Files::DEFAULT;
@@ -459,13 +458,6 @@ impl Program for Ui {
 
     fn may_start(&mut self, token: &str) {
         self.start(Some(token));
-    }
-
-    fn seated(&mut self, seat: &WlSeat) {
-        if self.clipboard.device.is_none() {
-            let data = self.wl.data.as_ref();
-            self.clipboard.device = data.map(|d| d.get_data_device(seat, &self.wl.qh, ()));
-        }
     }
 
     fn draw(&mut self) {

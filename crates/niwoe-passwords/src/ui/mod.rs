@@ -59,7 +59,6 @@ use render::{Frame, Scratch};
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken};
-use wayland_client::protocol::wl_seat::WlSeat;
 use zeroize::Zeroizing;
 
 use crate::settings::Settings;
@@ -465,13 +464,6 @@ impl Program for Ui {
         if pressed && which == Other::Back {
             let action = self.app.go_back();
             self.apply(action, None);
-        }
-    }
-
-    fn seated(&mut self, seat: &WlSeat) {
-        if self.clipboard.device.is_none() {
-            let data = self.wl.data.as_ref();
-            self.clipboard.device = data.map(|d| d.get_data_device(seat, &self.wl.qh, ()));
         }
     }
 

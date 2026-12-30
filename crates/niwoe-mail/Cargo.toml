@@ -12,12 +12,26 @@ description = "Mail for NIWOE: any provider, small on purpose"
 async-imap = { version = "0.12.0", default-features = false, features = ["runtime-tokio"] }
 futures-util = { version = "0.3", default-features = false }
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "rustls-platform-verifier"] }
-niwoe-sys = { path = "../niwoe-sys" }
+niwoe-client = { path = "../niwoe-client" }
+niwoe-config = { path = "../niwoe-config" }
+niwoe-i18n = { path = "../niwoe-i18n" }
+niwoe-scene = { path = "../niwoe-scene" }
+niwoe-sys = { path = "../niwoe-sys", features = ["wayland"] }
+niwoe-tokens = { path = "../niwoe-tokens" }
+niwoe-ui = { path = "../niwoe-ui" }
 roxmltree = "0.20"
 rustls-platform-verifier = "0.7.1"
+serde = { version = "1", features = ["derive"] }
+smithay-client-toolkit = "0.19"
+tiny-skia = { workspace = true }
 tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "time"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+toml = "0.8.23"
+tracing = { workspace = true }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 zeroize = "1"
 
 [dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
 tokio = { version = "1", default-features = false, features = ["macros"] }

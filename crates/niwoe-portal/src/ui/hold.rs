@@ -5,6 +5,7 @@
 use niwoe_i18n::t;
 use std::path::Path;
 
+pub use niwoe_scene::input::wrap;
 use niwoe_tokens::FileDialog;
 use niwoe_ui::effect::Symbol;
 
@@ -177,7 +178,9 @@ impl Hold {
         let widths: Vec<f32> = self
             .buttons
             .iter()
-            .map(|(label, _)| measure(label, D.body_size) + 2.0 * D.button_pad as f32)
+            .map(|(label, _)| {
+                niwoe_ui::measure_text(label, D.body_size).0 as f32 + 2.0 * D.button_pad as f32
+            })
             .collect();
         let bgap = D.button_gap as f32;
         let all = widths.iter().sum::<f32>() + bgap * widths.len().saturating_sub(1) as f32;
@@ -196,32 +199,6 @@ impl Hold {
 /// Whether `dir` lies on a stick or other removable medium.
 fn removable(dir: &Path) -> bool {
     dir.starts_with("/run/media") || dir.starts_with("/media")
-}
-
-fn measure(text: &str, size: f32) -> f32 {
-    niwoe_ui::measure_text(text, size).0 as f32
-}
-
-/// `text` broken into lines of at most `room` pixels at `size`.
-pub fn wrap(text: &str, size: f32, room: f32) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut line = String::new();
-    for word in text.split_whitespace() {
-        let before = line.len();
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-        if before > 0 && measure(&line, size) > room {
-            line.truncate(before);
-            out.push(std::mem::take(&mut line));
-            line.push_str(word);
-        }
-    }
-    if !line.is_empty() {
-        out.push(line);
-    }
-    out
 }
 
 #[cfg(test)]

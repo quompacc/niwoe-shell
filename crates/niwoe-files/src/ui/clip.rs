@@ -36,8 +36,6 @@ pub struct Files {
 
 #[derive(Default)]
 pub struct Clipboard {
-    pub device: Option<WlDataDevice>,
-    offer: Option<WlDataOffer>,
     /// Files of ours that are in it.
     own: Option<WlDataSource>,
 }
@@ -91,22 +89,17 @@ pub fn files_of(bytes: &[u8]) -> Files {
 impl Ui {
     pub(super) fn ask_clipboard(&self) {
         let got = self.got.clone();
-        receive_text(
-            self.clipboard.offer.as_ref(),
-            &TEXTS,
-            MAX_BYTES,
-            move |bytes| {
-                if let Ok(text) = String::from_utf8(bytes) {
-                    let _ = got.send(Got::Text(text));
-                }
-            },
-        );
+        receive_text(self.wl.offer.as_ref(), &TEXTS, MAX_BYTES, move |bytes| {
+            if let Ok(text) = String::from_utf8(bytes) {
+                let _ = got.send(Got::Text(text));
+            }
+        });
         self.wl.flush();
     }
 
     /// The files in the clipboard, to be put into `dir`.
     pub(super) fn ask_files(&self, dir: PathBuf) {
-        let Some(offer) = &self.clipboard.offer else {
+        let Some(offer) = &self.wl.offer else {
             return;
         };
         let Some(mime) = [GNOME, URIS].into_iter().find(|m| has(offer, m)) else {
@@ -132,7 +125,7 @@ impl Ui {
     }
 
     fn offer(&mut self, wares: Wares) -> Option<WlDataSource> {
-        let (Some(data), Some(device)) = (&self.wl.data, &self.clipboard.device) else {
+        let (Some(data), Some(device)) = (&self.wl.data, &self.wl.clipboard) else {
             return None;
         };
         let types: Vec<&'static str> = wares.iter().map(|w| w.0).collect();
@@ -148,7 +141,7 @@ impl Ui {
     /// What was cut has been moved: the clipboard is empty.
     pub(super) fn forget_cut(&mut self) {
         self.app.work.cut.clear();
-        if let (Some(_), Some(device)) = (self.clipboard.own.take(), &self.clipboard.device) {
+        if let (Some(_), Some(device)) = (self.clipboard.own.take(), &self.wl.clipboard) {
             device.set_selection(None, self.serial);
         }
     }
@@ -168,7 +161,7 @@ impl Dispatch<WlDataDevice, ()> for Ui {
             Event::Selection { id } => {
                 let files = |o: &WlDataOffer| has(o, GNOME) || has(o, URIS);
                 state.app.work.paste = id.as_ref().is_some_and(files);
-                if let Some(old) = std::mem::replace(&mut state.clipboard.offer, id) {
+                if let Some(old) = std::mem::replace(&mut state.wl.offer, id) {
                     old.destroy();
                 }
             }

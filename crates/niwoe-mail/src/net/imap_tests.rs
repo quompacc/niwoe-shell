@@ -194,6 +194,44 @@ async fn after_starttls_the_login_goes_encrypted() {
     assert!(contains(&server.await.unwrap(), PASSWORD.as_bytes()));
 }
 
+/// A whole visit to a server that answers every command.
+#[tokio::test]
+async fn a_visit_brings_the_folders_and_ends_politely() {
+    let (port, server) = test_server::spawn(|conn| async move {
+        let mut safe = BufReader::new(acceptor().accept(conn.into_inner()).await.unwrap());
+        let greeting = b"* OK ready\r\n";
+        safe.get_mut().write_all(greeting).await.unwrap();
+        let mut seen = String::new();
+        loop {
+            let mut said = String::new();
+            if safe.read_line(&mut said).await.unwrap_or(0) == 0 {
+                return seen.into_bytes();
+            }
+            let mut words = said.split_whitespace();
+            let (tag, what) = (words.next().unwrap(), words.next().unwrap());
+            let more = match what {
+                "CAPABILITY" => "* CAPABILITY IMAP4rev1\r\n",
+                "LIST" => concat!(
+                    "* LIST (\\HasNoChildren) \"/\" INBOX\r\n",
+                    "* LIST (\\Noselect) \"/\" \"[Gmail]\"\r\n",
+                    "* LIST (\\Drafts) \"/\" \"Entw&APw-rfe\"\r\n",
+                ),
+                "LOGOUT" => "* BYE\r\n",
+                _ => "",
+            };
+            let answer = format!("{more}{tag} OK done\r\n");
+            safe.get_mut().write_all(answer.as_bytes()).await.unwrap();
+            seen.push_str(what);
+            seen.push(' ');
+        }
+    })
+    .await;
+    let found = folders_over(&local(port, Security::Tls), PASSWORD, trusting()).await;
+    let names: Vec<_> = found.unwrap().into_iter().map(|f| f.name).collect();
+    assert_eq!(names, ["INBOX", "Entwürfe"]);
+    assert_eq!(server.await.unwrap(), b"LOGIN CAPABILITY LIST LOGOUT ");
+}
+
 /// TLS as in the program and the greeting; no login.
 #[tokio::test]
 #[ignore = "contacts real servers; run by hand"]

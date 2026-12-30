@@ -1598,12 +1598,26 @@ version = "0.30.3"
 dependencies = [
  "async-imap",
  "futures-util",
+ "image",
  "lettre",
+ "niwoe-client",
+ "niwoe-config",
+ "niwoe-i18n",
+ "niwoe-scene",
  "niwoe-sys",
+ "niwoe-tokens",
+ "niwoe-ui",
  "roxmltree",
  "rustls-platform-verifier",
+ "serde",
+ "smithay-client-toolkit",
+ "tiny-skia",
  "tokio",
  "tokio-rustls",
+ "toml",
+ "tracing",
+ "wayland-client",
+ "wayland-protocols",
  "zeroize",
 ]
 
@@ -1658,7 +1672,6 @@ name = "niwoe-passwords"
 version = "0.30.3"
 dependencies = [
  "image",
- "libc",
  "niwoe-client",
  "niwoe-config",
  "niwoe-i18n",

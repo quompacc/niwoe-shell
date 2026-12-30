@@ -44,7 +44,7 @@ pub struct Drag {
 impl Ui {
     /// The pointer takes `paths` with it.
     pub(super) fn carry(&mut self, paths: Vec<PathBuf>) {
-        let (Some(data), Some(device)) = (&self.wl.data, &self.clipboard.device) else {
+        let (Some(data), Some(device)) = (&self.wl.data, &self.wl.clipboard) else {
             return;
         };
         let wares = wares(&paths, false);

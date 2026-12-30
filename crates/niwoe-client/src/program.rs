@@ -13,6 +13,7 @@ use wayland_client::protocol::{
     wl_buffer::{self, WlBuffer},
     wl_callback::{self, WlCallback},
     wl_compositor::WlCompositor,
+    wl_data_device::WlDataDevice,
     wl_data_device_manager::WlDataDeviceManager,
     wl_keyboard::{self, WlKeyboard},
     wl_pointer::{self, WlPointer},
@@ -111,8 +112,6 @@ pub trait Program: Sized + 'static {
     /// The window's own buttons are others now.
     fn rearrange(&mut self) {}
     fn close(&mut self);
-    /// The seat is there, for the clipboard.
-    fn seated(&mut self, seat: &WlSeat);
     /// The compositor lets a program that starts come to the front.
     fn may_start(&mut self, _token: &str) {}
 
@@ -160,6 +159,7 @@ wired!(
     WlPointer: (),
     WlKeyboard: (),
     WlDataDeviceManager: (),
+    WlDataDevice: (),
     WpCursorShapeManagerV1: (),
     WpCursorShapeDeviceV1: (),
     WpFractionalScaleManagerV1: (),
@@ -296,7 +296,9 @@ hear!(WlSeat, |ui, seat, event, qh| {
     if caps.contains(wl_seat::Capability::Keyboard) && wl.keyboard.is_none() {
         wl.keyboard = Some(seat.get_keyboard(qh, ()));
     }
-    ui.seated(seat);
+    if let (None, Some(data)) = (&wl.clipboard, &wl.data) {
+        wl.clipboard = Some(data.get_data_device(seat, qh, ()));
+    }
 });
 
 /// The pointer is at (x, y) of the surface.

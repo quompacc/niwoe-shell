@@ -29,6 +29,36 @@ fn of_domain(domain: &str, address: &Address) -> Option<Setup> {
         .setup(address)
 }
 
+/// What many stumble over at a provider.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hurdle {
+    /// It takes a password made for programs only.
+    AppPassword,
+    /// IMAP has to be switched on at its page first.
+    SwitchOn,
+    /// Mail has a password of its own.
+    OwnPassword,
+}
+
+pub fn hurdle(setup: &Setup) -> Option<Hurdle> {
+    let at = |ends: &[&str]| ends.iter().any(|e| setup.imap.host.ends_with(e));
+    if at(&[
+        "gmail.com",
+        "mail.me.com",
+        "yahoo.com",
+        "aol.com",
+        "fastmail.com",
+    ]) {
+        Some(Hurdle::AppPassword)
+    } else if at(&["gmx.net", "gmx.com", "web.de"]) {
+        Some(Hurdle::SwitchOn)
+    } else if at(&["t-online.de"]) {
+        Some(Hurdle::OwnPassword)
+    } else {
+        None
+    }
+}
+
 struct Row<'a>([&'a str; 7]);
 
 fn rows() -> impl Iterator<Item = Row<'static>> {

@@ -1,0 +1,292 @@
+//! Drawing the window.
+
+use niwoe_i18n::t;
+use niwoe_mail::server::{Kind, Security, Server};
+use niwoe_scene::draw::{line_height, symbol, text};
+use niwoe_scene::input::{button, ground, inner, password, strong, top_in, typed};
+use niwoe_scene::kit::{
+    button_ground, round_fill, side_ground, state_fill, text_fit, text_in, Rect,
+};
+use niwoe_scene::{window, Style};
+use niwoe_tokens::{Color, FileDialog, Input, Palette};
+use niwoe_ui::effect::Symbol;
+use tiny_skia::PixmapMut;
+
+use super::app::{App, Target, M};
+use super::place::{back_word, go_word, hand_word};
+use super::setup::{Draft, Part, Stage, KINDS};
+
+pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, style: &Style, back: Color) {
+    bytes.fill(0);
+    let Some(mut out) = niwoe_ui::scale::canvas(bytes, width, height) else {
+        return;
+    };
+    let out = &mut out;
+    let p = style.palette;
+    let all = Rect::new(0.0, 0.0, width as f32, height as f32);
+    round_fill(out, all, 0.0, back);
+    match (&app.setup, &app.broken) {
+        (Some(draft), _) => setup(out, app, draft, p),
+        (None, Some(why)) => broken(out, app, why, p),
+        (None, None) => {
+            side(out, app, p);
+            account(out, app, p);
+        }
+    }
+    for (button, r) in window::places(app.frame, app.width as f32) {
+        let touch = app.touch.on(Target::Frame(button));
+        window::paint(out, p, (button, r), app.frame.filled, touch);
+    }
+    niwoe_scene::kit::swap_channels(bytes);
+}
+
+// ---- the accounts ----
+
+fn side(out: &mut PixmapMut, app: &App, p: Palette) {
+    side_ground(
+        out,
+        p,
+        Rect::new(0.0, 0.0, M.side as f32, app.height as f32),
+    );
+    let head = Rect::new(M.side_pad as f32, 0.0, M.side as f32, M.head as f32);
+    text_in(
+        out,
+        t!("Accounts"),
+        M.small,
+        head,
+        M.row_pad as f32,
+        p.text_dim,
+    );
+    for (i, account) in app.accounts.all.iter().enumerate() {
+        let here = app.setup.is_none() && i == app.chosen;
+        let name = &account.address;
+        row(
+            out,
+            app,
+            Target::Account(i),
+            app.row(i),
+            (Symbol::User, name),
+            here,
+            p,
+        );
+    }
+    let add = (Symbol::Plus, t!("Add account"));
+    row(out, app, Target::Add, app.add_row(), add, false, p);
+}
+
+fn row(
+    out: &mut PixmapMut,
+    app: &App,
+    target: Target,
+    r: Rect,
+    (sign, name): (Symbol, &str),
+    here: bool,
+    p: Palette,
+) {
+    let (hover, pressed) = app.touch.on(target);
+    if let Some(color) = state_fill(p, here, hover, pressed) {
+        round_fill(out, r, M.radius as f32, color);
+    }
+    let pad = M.row_pad as f32;
+    let ink = if here { p.accent } else { p.text_dim };
+    symbol(out, sign, ink, M.icon, r.x + pad, r.middle());
+    let x = r.x + 2.0 * pad + M.icon as f32;
+    text_fit(
+        out,
+        name,
+        M.text,
+        x,
+        top_in(r, M.text),
+        r.right() - pad - x,
+        p.text,
+    );
+}
+
+fn account(out: &mut PixmapMut, app: &App, p: Palette) {
+    let Some(account) = app.account() else { return };
+    let body = app.body();
+    strong(
+        out,
+        &account.address,
+        M.title,
+        (body.x, body.y),
+        body.w,
+        p.text,
+    );
+    let y = body.y + line_height(M.title) + M.gap_small as f32;
+    text_fit(
+        out,
+        &account.provider,
+        M.text,
+        body.x,
+        y,
+        body.w,
+        p.text_dim,
+    );
+    servers(out, app.servers(), [&account.imap, &account.smtp], p);
+    if app.removing {
+        let r = app.removing_note();
+        let said = t!("Your mail stays at the provider.");
+        text_fit(out, said, M.text, r.x, r.y, body.w, p.warning);
+    }
+    for (target, word, r) in app.buttons() {
+        let main = app.removing && target == Target::Remove;
+        button(out, r, word, (main, true), app.touch.on(target), p);
+    }
+}
+
+fn broken(out: &mut PixmapMut, app: &App, why: &str, p: Palette) {
+    let (x, w) = (M.pad as f32, (app.width - 2 * M.pad) as f32);
+    let mut y = M.head as f32;
+    strong(
+        out,
+        t!("The accounts cannot be read"),
+        M.title,
+        (x, y),
+        w,
+        p.text,
+    );
+    y += line_height(M.title) + M.gap as f32;
+    text_fit(out, "~/.config/niwoe/mail.toml", M.text, x, y, w, p.text);
+    y += line_height(M.text) + M.gap_small as f32;
+    let first = why.lines().next().unwrap_or_default();
+    text_fit(out, first, M.text, x, y, w, p.text_dim);
+}
+
+/// The two servers as they are: what for, where, how it is encrypted.
+fn servers(out: &mut PixmapMut, area: Rect, both: [&Server; 2], p: Palette) {
+    round_fill(out, area, M.card_radius as f32, FileDialog::fill(p));
+    let pad = M.card_pad as f32;
+    for (i, (kind, server)) in KINDS.into_iter().zip(both).enumerate() {
+        let h = M.server as f32;
+        let r = Rect::new(area.x, area.y + i as f32 * h, area.w, h);
+        if i > 0 {
+            let line = Rect::new(r.x + pad, r.y, r.w - 2.0 * pad, 1.0);
+            round_fill(out, line, 0.0, FileDialog::selected(p));
+        }
+        let sign = match kind {
+            Kind::Imap => Symbol::Download,
+            Kind::Smtp => Symbol::ArrowRight,
+        };
+        symbol(out, sign, p.text_dim, M.icon, r.x + pad, r.middle());
+        let x = r.x + 2.0 * pad + M.icon as f32;
+        let (a, b) = (line_height(M.text), line_height(M.small));
+        let top = (r.middle() - (a + b) / 2.0).round();
+        let room = r.right() - pad - x;
+        text_fit(out, &server.host, M.text, x, top, room, p.text);
+        let below = format!(
+            "{} · Port {} · {} · {}",
+            what_for(kind),
+            server.port,
+            security_word(server.security),
+            server.user
+        );
+        text_fit(out, &below, M.small, x, top + a, room, p.text_dim);
+    }
+}
+
+fn what_for(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Imap => t!("Receiving"),
+        Kind::Smtp => t!("Sending"),
+    }
+}
+
+fn security_word(security: Security) -> &'static str {
+    match security {
+        Security::Tls => "TLS",
+        Security::StartTls => "STARTTLS",
+    }
+}
+
+// ---- setting up ----
+
+fn setup(out: &mut PixmapMut, app: &App, draft: &Draft, p: Palette) {
+    let Some(places) = app.places() else { return };
+    let first = app.accounts.all.is_empty();
+    let (title, about) = match (draft.is_first(), &draft.found) {
+        (true, _) => (
+            t!("Set up mail"),
+            t!("With any provider. NIWOE looks for the servers itself."),
+        ),
+        (false, Some(found)) => (found.name.as_str(), draft.address.text.trim()),
+        (false, None) => (t!("Set up by hand"), draft.address.text.trim()),
+    };
+    let r = places.title;
+    strong(out, title, M.title, (r.x, r.y), r.w, p.text);
+    let r = places.about;
+    text_fit(out, about, M.text, r.x, r.y, r.w, p.text_dim);
+    if let Some(found) = draft.found.as_ref().filter(|_| places.servers.h > 0.0) {
+        servers(out, places.servers, [&found.imap, &found.smtp], p);
+    }
+    if draft.by_hand && !draft.is_first() {
+        for (kind, r) in KINDS.into_iter().zip(places.heads) {
+            let head = match kind {
+                Kind::Imap => t!("Receiving (IMAP): server, port, encryption, user name"),
+                Kind::Smtp => t!("Sending (SMTP): server, port, encryption, user name"),
+            };
+            text_fit(out, head, M.text, r.x, r.y, r.w, p.text_dim);
+        }
+    }
+    let ink = if draft.browser() {
+        p.warning
+    } else {
+        p.text_dim
+    };
+    let (r, lines) = &places.note;
+    for (i, line) in lines.iter().enumerate() {
+        let y = r.y + i as f32 * line_height(M.text);
+        text(out, line, M.text, r.x, y, ink);
+    }
+    for (part, r) in &places.parts {
+        field(out, app, draft, *part, *r, first, p);
+    }
+    let r = places.error;
+    let said = match (&draft.error, draft.stage) {
+        (Some(error), _) => Some((error.as_str(), p.error)),
+        (None, Stage::Trying(Kind::Imap)) => Some((t!("Checking receiving …"), p.text)),
+        (None, Stage::Trying(Kind::Smtp)) => Some((t!("Checking sending …"), p.text)),
+        _ => None,
+    };
+    if let Some((said, ink)) = said {
+        text_fit(out, said, M.text, r.x, r.y, r.w, ink);
+    }
+}
+
+fn field(
+    out: &mut PixmapMut,
+    app: &App,
+    draft: &Draft,
+    part: Part,
+    r: Rect,
+    first: bool,
+    p: Palette,
+) {
+    let (busy, on) = (draft.busy(), draft.focus == part && !draft.busy());
+    let touch = app.touch.on(Target::Setup(part));
+    let mut written = |label: &str, field, empty: &str| {
+        ground(out, label, r, on, p);
+        typed(out, field, inner(r), on, empty, p);
+    };
+    match part {
+        Part::Address => written(t!("Mail address"), &draft.address, "name@example.org"),
+        Part::Host(kind) => written("", &draft.written(kind).host, t!("Server")),
+        Part::Port(kind) => written("", &draft.written(kind).port, t!("Port")),
+        Part::User(kind) => written("", &draft.written(kind).user, t!("User name")),
+        Part::Password => password(out, t!("Password"), &draft.password, (on, busy), r, p),
+        Part::Security(kind) => {
+            button_ground(out, p, r, Input::DEFAULT.radius as f32, touch);
+            let word = security_word(draft.written(kind).security());
+            text_in(out, word, M.text, r, Input::DEFAULT.pad as f32, p.text);
+        }
+        Part::ByHand => button(out, r, hand_word(draft), (false, true), touch, p),
+        Part::Back => {
+            let word = back_word(draft, first).unwrap_or_default();
+            button(out, r, word, (false, true), touch, p);
+        }
+        Part::Go => {
+            let on = !busy && !draft.browser();
+            button(out, r, go_word(draft), (true, on), touch, p);
+        }
+    }
+}

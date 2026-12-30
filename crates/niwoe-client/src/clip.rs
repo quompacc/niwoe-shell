@@ -12,6 +12,7 @@ use wayland_client::protocol::{
 };
 use wayland_client::{event_created_child, Connection, Dispatch, Proxy, QueueHandle};
 
+use crate::program::Program;
 use crate::start::in_thread;
 
 /// The longest a program may take to hand over or take something.
@@ -94,6 +95,15 @@ pub fn hand(fd: OwnedFd, bytes: impl AsRef<[u8]> + Send + 'static) {
 pub trait Pastes: Dispatch<WlDataDevice, ()> + Dispatch<WlDataOffer, Types> + 'static {
     /// What is in the clipboard.
     fn offer(&mut self) -> &mut Option<WlDataOffer>;
+}
+
+impl<U> Pastes for U
+where
+    U: Program + Dispatch<WlDataDevice, ()> + Dispatch<WlDataOffer, Types>,
+{
+    fn offer(&mut self) -> &mut Option<WlDataOffer> {
+        &mut self.parts().wl.offer
+    }
 }
 
 /// Connect a [`Pastes`] to the clipboard.

@@ -38,7 +38,6 @@ use niwoe_client::wl::Wl;
 use niwoe_tokens::Music;
 use render::Frame;
 use watch::Watch;
-use wayland_client::protocol::wl_seat::WlSeat;
 
 pub const APP_ID: &str = "org.niwoe.Music";
 const M: Music = Music::DEFAULT;
@@ -262,13 +261,6 @@ impl Program for Ui {
             }
             // Nothing opens in a second window, and no way leads on.
             Other::Middle | Other::Forward => {}
-        }
-    }
-
-    fn seated(&mut self, seat: &WlSeat) {
-        if self.clipboard.device.is_none() {
-            let data = self.wl.data.as_ref();
-            self.clipboard.device = data.map(|d| d.get_data_device(seat, &self.wl.qh, ()));
         }
     }
 

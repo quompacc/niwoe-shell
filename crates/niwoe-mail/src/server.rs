@@ -1,9 +1,12 @@
 //! Where an account's mail is fetched and handed over.
 
+use serde::{Deserialize, Serialize};
+
 use crate::address::{host, Address};
 
 /// There is no way without encryption, not even by hand.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Security {
     /// From the first byte on.
     Tls,
@@ -11,7 +14,7 @@ pub enum Security {
     StartTls,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Server {
     pub host: String,
     pub port: u16,

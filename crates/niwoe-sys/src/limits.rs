@@ -44,6 +44,25 @@ pub fn own(memory: u64) {
     }
 }
 
+/// Passwords are in this program's memory: no core dump may write them to
+/// the disk, and no other program of the user may read them through ptrace
+/// or /proc.
+pub fn keep_to_itself() -> std::io::Result<()> {
+    let none = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: plain syscalls on this process with valid arguments.
+    let kept = unsafe {
+        libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) == 0
+            && libc::setrlimit(libc::RLIMIT_CORE, &none) == 0
+    };
+    match kept {
+        true => Ok(()),
+        false => Err(std::io::Error::last_os_error()),
+    }
+}
+
 /// What this program was started with, once `many_files` changed it.
 static FILES: std::sync::OnceLock<libc::rlimit> = std::sync::OnceLock::new();
 
