@@ -256,6 +256,7 @@ sed -i '/local change/d' /etc/niwoe/niri/config.kdl
 
 echo "== Removal"
 [ "$ours" = 0 ] || xbps-remove -y niwoe-compositor >/dev/null 2>&1
+xbps-remove -Ry niwoe-mail >/dev/null 2>&1
 xbps-remove -Ry niwoe-desktop >/tmp/remove.out 2>&1
 check "xbps-remove -R niwoe-desktop" sh -c '! xbps-query niwoe-shell && ! xbps-query niwoe-greeter && ! xbps-query niwoe-boot && ! xbps-query niwoe-pkgd && ! xbps-query niwoe-catalog && ! xbps-query niwoe-cursors && ! xbps-query niwoe-repo'
 find / -xdev \( -path /proc -o -path /sys -o -path /srv -o -path /var/cache/xbps -o -path /etc/xbps.d \

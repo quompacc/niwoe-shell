@@ -25,7 +25,7 @@ Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal
 
 Mail begonnen (30.12.2026, [mail.md](mail.md), [VORHABEN.md](VORHABEN.md)): `niwoe-mail` hat ein Fenster und richtet
 Konten ein: findet die Server zu einer Adresse, prüft beide mit dem Passwort und legt es in den Schlüsselbund. In der
-Probe mit echter Anbietersuche gesehen; noch nie mit einem echten Konto angemeldet, nicht in der VM. Paket
+Probe mit echter Anbietersuche gesehen; in der VM an einem eigenen Testserver angemeldet, noch nie mit einem echten Konto. Paket
 `niwoe-mail`, noch nicht im Metapaket, `mailto:` bleibt so lange bei Firefox.
 Es zeigt noch keine Mails: Abholen, Speichern und Anzeigen kommen als Nächstes aus dem alten Projekt. Felder, Knöpfe
 mit Wort und Zeilenumbruch zeichnet jetzt `niwoe-scene/src/input.rs` für alle (Maße: `niwoe_tokens::Input`).

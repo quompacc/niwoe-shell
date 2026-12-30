@@ -2,7 +2,7 @@
 
 use niwoe_i18n::t;
 use niwoe_mail::server::{Kind, Security, Server};
-use niwoe_scene::draw::{line_height, symbol, text};
+use niwoe_scene::draw::{line_height, symbol, text, text_centered};
 use niwoe_scene::input::{button, ground, inner, password, strong, top_in, typed};
 use niwoe_scene::kit::{
     button_ground, round_fill, side_ground, state_fill, text_fit, text_in, Rect,
@@ -277,9 +277,10 @@ fn field(
         Part::Security(kind) => {
             button_ground(out, p, r, Input::DEFAULT.radius as f32, touch);
             let word = security_word(draft.written(kind).security());
-            text_in(out, word, M.text, r, Input::DEFAULT.pad as f32, p.text);
+            let (x, y) = (r.x + r.w / 2.0, top_in(r, M.text));
+            text_centered(out, word, M.text, x, y, p.text);
         }
-        Part::ByHand => button(out, r, hand_word(draft), (false, true), touch, p),
+        Part::ByHand => button(out, r, hand_word(draft), (false, !busy), touch, p),
         Part::Back => {
             let word = back_word(draft, first).unwrap_or_default();
             button(out, r, word, (false, true), touch, p);

@@ -163,7 +163,7 @@ pub fn button(
             }
             p.on_accent()
         }
-        (true, false) => {
+        (_, false) => {
             round_fill(out, r, radius, FileDialog::fill(p));
             p.text_dim
         }

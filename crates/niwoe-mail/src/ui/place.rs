@@ -73,7 +73,7 @@ pub fn places(draft: &Draft, first: bool, width: i32, height: i32) -> Places {
         if draft.by_hand {
             for (kind, head) in KINDS.into_iter().zip(&mut heads) {
                 *head = down(caption, 0.0);
-                let r = down(field, small / 2.0);
+                let r = down(field, small);
                 let security = Rect {
                     x: r.right() - f(M.security),
                     w: f(M.security),
@@ -88,7 +88,7 @@ pub fn places(draft: &Draft, first: bool, width: i32, height: i32) -> Places {
                     w: port.x - small,
                     ..r
                 };
-                let user = down(field, small);
+                let user = down(field, 2.0 * small);
                 parts.extend([
                     (Part::Host(kind), host),
                     (Part::Port(kind), port),
@@ -97,16 +97,16 @@ pub fn places(draft: &Draft, first: bool, width: i32, height: i32) -> Places {
                 ]);
             }
         } else {
-            servers = down(2.0 * f(M.server), gap - small);
+            servers = down(2.0 * f(M.server), 2.0 * small);
         }
         let lines = wrap(&draft.note(), M.text, w);
-        note = (down(lines.len() as f32 * line, small), lines);
+        note = (down(lines.len() as f32 * line, 2.0 * small), lines);
         if !draft.browser() {
             down(caption, 0.0);
             parts.push((Part::Password, down(field, small)));
         }
     }
-    let error = down(line, small);
+    let error = down(line, 2.0 * small);
     let row = down(f(I.button), 0.0);
     let go = button_width(go_word(draft));
     let go = Rect {
