@@ -319,7 +319,8 @@ struct NiwoeToml {
 #[serde(default)]
 struct GeneralToml {
     theme: String,
-    #[serde(default)]
+    // No `serde(default)` of its own: a missing key must mean the five
+    // minutes below, not "never lock".
     idle_timeout_secs: Option<u64>,
     lock_on_idle: bool,
     wallpaper_on_login: bool,
