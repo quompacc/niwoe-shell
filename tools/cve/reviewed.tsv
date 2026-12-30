@@ -1,4 +1,5 @@
 # Looked at once, see void_cve.py. open: we have it, Void has no fix yet.
+# BEHIND-<version>: upstream repaired our branch up to there, Void has not followed.
 # unaffected: the affected part is not used in NIWOE, with the reason.
 # CVE	source	verdict	reason
 CVE-2026-136413	AppStream	open	waits for Void
@@ -48,6 +49,9 @@ CVE-2026-145798	djvulibre	open	waits for Void
 CVE-2026-145799	djvulibre	open	waits for Void
 CVE-2026-146832	djvulibre	open	waits for Void
 CVE-2026-149829	djvulibre	open	waits for Void
+BEHIND-257.16	elogind	open	waits for Void; Void stays on 252.39
+BEHIND-3.3.2	eudev	open	waits for Void (void-packages pull request 64254); needs a manipulated USB device
+BEHIND-6.1.7	ffmpeg6	open	IMPORTANT: reads media of strangers; waits for Void
 CVE-2026-78322	file-roller	open	waits for Void
 CVE-2026-111123	fluidsynth	open	waits for Void
 CVE-2026-58264	fluidsynth	open	waits for Void
@@ -56,12 +60,19 @@ CVE-2026-61720	fluidsynth	open	waits for Void
 CVE-2026-61721	fluidsynth	open	waits for Void
 CVE-2026-61722	fluidsynth	open	waits for Void
 CVE-2026-61723	fluidsynth	open	waits for Void
+CVE-2026-102010	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
+CVE-2026-114690	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
+CVE-2026-114691	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
+CVE-2026-115455	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
+CVE-2026-115456	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
+CVE-2026-125709	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
+CVE-2026-95619	gcc	open	waits for Void; the C++ library, only when a program calls it in the described way
 CVE-2026-5201	gdk-pixbuf	open	IMPORTANT: crafted JPEG, also through thumbnails; no fix in Void yet
 CVE-2026-81893	gdk-pixbuf	open	IMPORTANT: crafted JPEG, also through thumbnails; no fix in Void yet
 CVE-2026-139844	glib	open	waits for Void
+CVE-2026-140063	glib	open	waits for Void; memory use by a peer already signed in on D-Bus, NIWOE offers no bus to the network
 CVE-2026-140124	glib	open	waits for Void
 CVE-2026-86469	glib	open	waits for Void
-CVE-2026-140063	glib	open	waits for Void; memory use by a peer already signed in on D-Bus, NIWOE offers no bus to the network
 CVE-2025-60018	glib-networking	open	waits for Void
 CVE-2025-60019	glib-networking	open	waits for Void
 CVE-2026-10028	glib-networking	open	waits for Void
@@ -100,6 +111,7 @@ CVE-2026-86805	glibc	unaffected	needs fs.protected_hardlinks off; Void has it on
 CVE-2026-89092	glibc	open	waits for Void
 CVE-2026-95818	glibc	open	waits for Void
 CVE-2026-97399	glibc	unaffected	Power8 only
+CVE-2026-50593	graphite	open	IMPORTANT: crafted font with Graphite tables, also inside a document; no fix in Void yet
 CVE-2025-4382	grub	open	waits for Void
 CVE-2025-54770	grub	open	waits for Void
 CVE-2025-54771	grub	open	waits for Void
@@ -114,7 +126,33 @@ CVE-2026-116259	libimobiledevice	open	waits for Void
 CVE-2026-116260	libimobiledevice	open	waits for Void
 CVE-2026-116261	libimobiledevice	open	waits for Void
 CVE-2026-96889	librsvg	open	waits for Void
+BEHIND-2.54.6	libwebkit2gtk41	open	IMPORTANT: Void has not updated WebKitGTK since January 2026; niwoe-mail is not delivered with it (docs/mail.md)
+BEHIND-2.13.9	libxml2	open	waits for Void
 CVE-2026-94287	libXpm	open	waits for Void
+CVE-2024-26458	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2024-26461	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-107364	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-107708	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-107778	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-107884	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-111423	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112314	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112315	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112316	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112317	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112318	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112319	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112320	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112321	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112322	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-112323	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-118380	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-11850	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-119079	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-40355	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-40356	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-71199	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
+CVE-2026-71200	mit-krb5	open	waits for Void; only the client library is installed (OpenSSH, SMB, NFS), no Kerberos server; NIWOE sets up no Kerberos
 CVE-2022-44789	mujs	open	waits for Void
 CVE-2026-110715	mujs	open	waits for Void
 CVE-2026-150743	mujs	open	waits for Void; only mpv uses it, for scripts the user installs, not for media
@@ -173,6 +211,8 @@ CVE-2026-161271	openssh	open	waits for Void (10.7); sshd is off in NIWOE
 CVE-2024-10041	pam	open	waits for Void
 CVE-2024-10963	pam	unaffected	access.conf has no rules, so no host names either
 CVE-2025-6020	pam	unaffected	pam_namespace is not used
+CVE-2026-147322	pango	open	IMPORTANT: text with crafted markup in GTK programs; the shell does not use Pango; no fix in Void yet
+CVE-2026-147323	pango	open	IMPORTANT: text with crafted markup in GTK programs; the shell does not use Pango; no fix in Void yet
 CVE-2026-139841	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
 CVE-2026-139842	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
 CVE-2026-139843	perl	open	waits for Void; File::Path, NIWOE runs no Perl as root on folders others can write to
@@ -191,6 +231,25 @@ CVE-2026-115791	python3	open	waits for Void
 CVE-2026-116566	python3	open	waits for Void
 CVE-2026-124249	python3	open	waits for Void
 CVE-2026-16052	python3	open	waits for Void
+CVE-2024-39936	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2025-5455	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-101201	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-103645	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-105923	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-105924	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-105925	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-107157	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-107472	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-107479	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-116337	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-131915	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-15037	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-16762	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-19248	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-78253	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-82292	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-9499	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
+CVE-2026-97845	qt5	open	waits for Void; no NIWOE program uses Qt 5, only what the user adds (e.g. VLC)
 CVE-2025-0620	samba	open	only the client library is installed (gvfs-smb), no server
 CVE-2025-10230	samba	open	only the client library is installed (gvfs-smb), no server
 CVE-2025-9640	samba	open	only the client library is installed (gvfs-smb), no server

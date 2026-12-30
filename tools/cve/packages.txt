@@ -15,3 +15,5 @@ xdg-user-dirs gst-plugins-base1 gst-plugins-good1 gst-plugins-bad1 gst-libav
 hunspell-de_DE hunspell-en noto-fonts-ttf noto-fonts-emoji noto-fonts-cjk
 qt5-wayland qt6-wayland qt6-translations intel-ucode void-repo-nonfree nvidia
 linux-headers
+# niwoe-mail is not part of an installation yet, what it needs is watched already.
+libwebkit2gtk41 sqlcipher bubblewrap

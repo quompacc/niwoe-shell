@@ -30,6 +30,17 @@ class Tests(unittest.TestCase):
     def test_unknown_sources_are_named(self):
         self.assertEqual(v.findings({"niwoe-shell": "1"}, tracker())[1], ["niwoe-shell"])
 
+    def test_a_source_under_another_name_is_not_passed_over(self):
+        debian = {"gnutls28": {}, "libfoo2": {}}
+        self.assertEqual(v.lookalikes(["foo", "niwoe-shell", "SDL3"], debian), {"foo": "libfoo2"})
+        self.assertFalse(v.findings({"gnutls": "3.8"}, debian)[1])
+
+    def test_a_branch_left_behind_is_a_finding_of_its_own(self):
+        self.assertEqual(v.behind(["ffmpeg6 6.1.6 6.1.7"])["BEHIND-6.1.7", "ffmpeg6"][0], "6.1.6")
+
+    def test_the_date_of_intels_microcode(self):
+        self.assertEqual(v.upstream("3.20260925.1"), "20260925")
+
     def test_a_malformed_review_is_refused(self):
         self.assertEqual(v.reviewed("# x\nC\ts\topen\twhy")["C", "s"], ("open", "why"))
         with self.assertRaises(SystemExit):

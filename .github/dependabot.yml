@@ -1,0 +1,10 @@
+# Only repairs of known holes, as pull requests with our own CI; no version
+# bumps for their own sake (0). niwoe-compositor cannot take part, it needs this
+# repository beside it: the daily Security run tells of it.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0

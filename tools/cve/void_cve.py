@@ -27,10 +27,31 @@ ALIASES = {
     "gstreamer1": "gstreamer1.0", "gst-plugins-base1": "gst-plugins-base1.0",
     "gst-plugins-good1": "gst-plugins-good1.0",
     "gst-plugins-bad1": "gst-plugins-bad1.0", "libcurl": "curl",
+    "SDL2": "libsdl2", "db": "db5.3",
+    "fdk-aac": "fdkaac", "gd": "libgd2", "gnupg": "gnupg2", "gnutls": "gnutls28",
+    "gpgme": "gpgme1.0", "graphite": "graphite2", "gst-libav": "gst-libav1.0",
+    "gcc": "gcc-14", "gtk+": "gtk+2.0", "linux-firmware": "firmware-nonfree",
+    "llvm22": "llvm-toolchain-22", "lm_sensors": "lm-sensors", "mpfr": "mpfr4",
+    "pcre": "pcre3",
+    "intel-ucode": "intel-microcode", "libaom": "aom", "libcap": "libcap2",
+    "libgcrypt": "libgcrypt20", "libicu78": "icu", "libicu79": "icu",
+    "libjxl": "jpeg-xl", "libsasl": "cyrus-sasl2", "libtasn1": "libtasn1-6",
+    "libusb": "libusb-1.0", "libXfont2": "libxfont", "lua54": "lua5.4", "lzo": "lzo2", "mit-krb5": "krb5",
+    "oniguruma": "libonig", "pango": "pango1.0", "pinentry-gtk": "pinentry",
+    "procps-ng": "procps", "python3-Brotli": "brotli",
+    "python3-certifi": "python-certifi", "python3-idna": "python-idna",
+    "python3-pycryptodomex": "pycryptodome", "python3-requests": "requests",
+    "python3-urllib3": "python-urllib3", "python3-websockets": "python-websockets",
+    "qt5": "qtbase-opensource-src", "raptor": "raptor2", "sane": "sane-backends",
+    "slang": "slang2", "xkbcomp": "x11-xkb-utils", "zstd": "libzstd",
 }
+# Looked at by hand: Debian has no entry that says anything about these.
+ALONE = {"SDL3", "gtk4", "nghttp3", "nvidia"}
 # Kept on an older branch that upstream still repairs: Debian's version says
-# nothing about it. check.sh compares these with upstream's newest tag.
-BRANCHES = {"linux", "linux6.18", "openssl", "ffmpeg", "ffmpeg6", "libxml2"}
+# nothing about it. elogind and eudev are cut out of systemd and count their own
+# versions. check.sh compares these with upstream's newest tag.
+BRANCHES = {"linux", "linux6.18", "openssl", "ffmpeg", "ffmpeg6", "libxml2",
+            "libwebkit2gtk41", "eudev", "elogind"}
 
 
 def parts(version):
@@ -41,6 +62,8 @@ def parts(version):
 def upstream(debian):
     """1:2.4.21+dfsg-3 -> 2.4.21"""
     version = debian.split(":", 1)[-1].rsplit("-", 1)[0]
+    # Intel's microcode: 3.20260925.1 is Void's 20260925.
+    version = re.sub(r"^3\.(20\d{6})\b.*", r"\1", version)
     return re.sub(r"[+~](dfsg|ds|repack|really|git|deb).*", "", version)
 
 
@@ -79,6 +102,29 @@ def findings(packages, tracker):
     return found, unknown
 
 
+def plain(name):
+    return re.sub(r"[^a-z]", "", name.lower()).removeprefix("lib")
+
+
+def lookalikes(unknown, tracker):
+    """Unknown sources that Debian seems to have under another name. Each
+    belongs into ALIASES or ALONE, otherwise its holes stay unseen."""
+    names = {}
+    for name in tracker:
+        names.setdefault(plain(name), name)
+    return {s: names[plain(s)] for s in unknown
+            if s not in ALONE and plain(s) in names}
+
+
+def behind(lines):
+    """"source ours newest" -> one finding per newest version of the branch."""
+    result = {}
+    for line in lines:
+        source, ours, newest = line.split()
+        result[f"BEHIND-{newest}", source] = (ours, newest, "upstream's branch is newer")
+    return result
+
+
 def reviewed(text):
     """cve <TAB> source <TAB> verdict <TAB> reason; verdict: open | unaffected"""
     result = {}
@@ -95,6 +141,7 @@ def reviewed(text):
 def main():
     options = argparse.ArgumentParser()
     options.add_argument("--debian", required=True, type=pathlib.Path)
+    options.add_argument("--behind", type=pathlib.Path)
     args = options.parse_args()
     packages = {}
     for line in sys.stdin:
@@ -105,6 +152,9 @@ def main():
     if len(packages) < 100 or len(tracker) < 1000:
         raise SystemExit("package list or tracker data is incomplete")
     found, unknown = findings(packages, tracker)
+    if args.behind:
+        found |= behind(args.behind.read_text().splitlines())
+    names = lookalikes(unknown, tracker)
     known = reviewed((HERE / "reviewed.tsv").read_text())
     new = {k: v for k, v in found.items() if k not in known}
     waiting = {k: v for k, v in found.items() if known.get(k, "?")[0] == "open"}
@@ -116,7 +166,9 @@ def main():
             print(f"{title}\t{cve}\t{source} {version} < {fixed}\t{text[:200]}")
     for cve, source in gone:
         print(f"DONE\t{cve}\t{source}\tno longer reported, remove from reviewed.tsv")
-    return 1 if new else 0
+    for source, name in sorted(names.items()):
+        print(f"NAME\t{source}\tDebian has {name}: add to ALIASES or ALONE")
+    return 1 if new or names else 0
 
 
 if __name__ == "__main__":

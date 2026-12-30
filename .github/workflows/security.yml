@@ -1,8 +1,10 @@
 name: Security
 
-# Every day, also when nobody pushes: known holes in our Rust crates and in
-# the Void packages NIWOE installs. A red run means something new to look at
-# (tools/cve/reviewed.tsv), and GitHub mails it.
+# Every day, also when nobody pushes: known holes in the Rust crates of all our
+# programs and in the Void packages NIWOE installs. A red run means something new
+# to look at (tools/cve/reviewed.tsv), and GitHub mails it.
+# GitHub stops schedules of a public repository after 60 quiet days; niwoe-os
+# (private, not concerned) looks every day whether this one still runs.
 on:
   schedule:
     - cron: "17 5 * * *"
@@ -15,13 +17,36 @@ permissions:
   contents: read
 
 jobs:
+  # Shell, compositor and slicer in one place, so that one mail tells of all.
   crates:
     runs-on: ubuntu-latest
     container: ghcr.io/void-linux/void-glibc-full@sha256:da376065e7659b4c4a132ed0d256b531976e46827cb329ec575c199133b01272
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: niwoe-shell
+            check: --locked check
+          # It names the shell's crates by a path beside it; their version in
+          # its Cargo.lock may be a day old, so not --locked.
+          - repo: niwoe-compositor
+            check: check
+          - repo: stralar
+            check: --locked check advisories sources
     steps:
       - run: xbps-install -Syu xbps && xbps-install -y git cargo cargo-deny
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: cargo deny --locked check
+        with:
+          path: niwoe-shell-leiste
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: matrix.repo != 'niwoe-shell'
+        with:
+          repository: quompacc/${{ matrix.repo }}
+          path: ${{ matrix.repo }}
+      - name: cargo deny
+        run: |
+          cd ${{ matrix.repo == 'niwoe-shell' && 'niwoe-shell-leiste' || matrix.repo }}
+          cargo deny ${{ matrix.check }}
 
   void:
     runs-on: ubuntu-latest
