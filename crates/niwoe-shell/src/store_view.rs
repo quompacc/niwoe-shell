@@ -137,8 +137,8 @@ pub(crate) fn build_store_widget_tree(
         .with_way(
             &[ids::HOME, ids::SECTION],
             [
-                (ids::BACK, state.ui.can_step(false)),
-                (ids::FORWARD, state.ui.can_step(true)),
+                (ids::BACK, state.ui.way.can_step(false)),
+                (ids::FORWARD, state.ui.way.can_step(true)),
             ],
         ),
     ) as Box<dyn Widget>;

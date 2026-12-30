@@ -19,6 +19,12 @@ der Umsetzung in `niwoe-tokens` übertragen und vom `contrast`-Test geprüft.
 - Lokale Werte im Zeichencode sind verboten. Ausnahmen nur in Assets oder Tests
   mit begründetem `guard:allow`.
 - Der `design_guard` erzwingt das und bleibt grün.
+- **Eine Stelle ändern, alles zieht nach** (Wunsch des Nutzers, 30.12.2026). Farben stehen nur in
+  `niwoe-tokens/src/color.rs` (`Palette::DARK`, `LIGHT`), Schatten nur in `elevation.rs`, der Grund
+  jedes Fensters nur in `window_bar.rs` (`WindowBar::ground`). `themes/*/theme.toml` nennt keine
+  Farben mehr. Einen Schatten zeichnet nur `niwoe_ui::cast_shadow`. Die Dateien vor dem
+  Start (GRUB, Plymouth, niri-Rückfall) können nicht fragen und wiederholen die Werte; der Test
+  `one_source` meldet jede Abweichung, jeden eigenen Fenstergrund und jede feste Farbe im Programm.
 
 ## Theme
 
@@ -614,6 +620,8 @@ Abgenommen am 19.12.2026 (Vergleichsseite, Runde 4).
 - Beim Tippen ersetzt die Trefferliste alles unter dem Suchfeld, gruppiert
   nach Programmen, Fenstern und Einstellungen. Der erste Treffer ist
   gewählt, der passende Teil steht im Akzent.
+- Rechtsklick oder Menütaste auf ein Programm (Kachel, Treffer, Liste) öffnet ein Menü: Starten,
+  anheften oder lösen.
 - Einstellungen und Store sind seit 28.12.2026 ein eigenes Fenster (siehe unten).
   Bis dahin Seiten des Hubs (Runde 6, abgenommen am 19.12.2026):
   Die Karte wird breiter (höchstens 1200 × 820), links die Bereiche in
@@ -665,6 +673,8 @@ zugleich offen sein. Der Inhalt liegt direkt auf dem Grund des Fensters, ohne Ka
   Dateimanagers (`Files`): Breite 216, Zeilen 32, Symbole in Textfarbe.
 - Kopf: `WindowBar`, 52 hoch. Links der Weg zur Seite, der letzte Schritt fett; rechts Suche und die Fensterknöpfe. Die Suche hat
   erst einen Rahmen, wenn etwas darin steht.
+- Jeder Schritt des Weges ist anklickbar und führt auf eine Übersicht (alle Seiten, oder die eines Bereichs). Zurück und Vor
+  stehen daneben und liegen auch auf den Seitentasten der Maus.
 - Bewegt wird es am Kopf und an der Seitenleiste, die Größe ändert sich an den Rändern. Esc leert die Suche und schließt
   Offenes auf der Seite, nie das Fenster.
 - Erste Größe 1200 × 820, mindestens 1040 × 700. Auf kleineren Bildschirmen wird die Seite im gleichen Verhältnis kleiner.

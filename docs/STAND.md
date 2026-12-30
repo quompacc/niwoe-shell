@@ -24,7 +24,10 @@ setzen, ebenfalls in der VM geprüft. Danach nach Wunsch des Nutzers: YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
 Nach 0.30.2, noch nicht veröffentlicht: Im Medienspieler sind Untertitel anfangs aus und haben einen eigenen
-Knopf ([medienspieler.md](medienspieler.md)).
+Knopf ([medienspieler.md](medienspieler.md)); Musik zeigt nie welche. Der Weg oben ist auch in Einstellungen und
+Passwörtern anklickbar, die Einstellungen haben Zurück, Vor und Übersichten. Rechtsklick auf Programme im Hub (anheften).
+Alle Grundordner fest unter „Orte“. Farben, Schatten und Fenstergrund stehen je an einer Stelle, der Test `one_source`
+wacht darüber ([DESIGN.md](DESIGN.md)). In einer abgetrennten Sitzung des eigenen Kompositors durchgeklickt.
 
 0.30.2 (veröffentlicht am 30.12.2026): Im Store führen Zurück und Vor (auch die
 Seitentasten der Maus) durch das Gezeigte, und die Schritte oben sind anklickbar; „Zurück“ gab es bisher

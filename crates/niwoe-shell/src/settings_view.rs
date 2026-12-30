@@ -58,6 +58,8 @@ pub enum SettingsCategory {
     Restore,
     Language,
     Clock,
+    /// The pages of a group ([`crate::control_center::GROUPS`]), or of all.
+    Overview(Option<u8>),
 }
 
 impl SettingsCategory {
@@ -121,6 +123,7 @@ impl SettingsCategory {
             SettingsCategory::Restore => t!("Snapshots"),
             SettingsCategory::Language => t!("Language"),
             SettingsCategory::Clock => t!("Date and time"),
+            SettingsCategory::Overview(group) => crate::control_center::group_name(*group),
         }
     }
 
@@ -147,6 +150,11 @@ impl SettingsCategory {
             SettingsCategory::Restore => "settings-cat-restore",
             SettingsCategory::Language => "settings-cat-language",
             SettingsCategory::Clock => "settings-cat-clock",
+            SettingsCategory::Overview(None) => "settings-overview",
+            SettingsCategory::Overview(Some(0)) => "settings-overview-personal",
+            SettingsCategory::Overview(Some(1)) => "settings-overview-devices",
+            SettingsCategory::Overview(Some(2)) => "settings-overview-connections",
+            SettingsCategory::Overview(Some(_)) => "settings-overview-system",
         }
     }
 }
@@ -419,6 +427,9 @@ include!("settings_view/navigation.rs");
 include!("settings_view/content_builders.rs");
 include!("settings_view/draw.rs");
 
+#[cfg(test)]
+#[path = "settings_view/head_tests.rs"]
+mod head_tests;
 #[cfg(test)]
 #[path = "settings_view/layout_tests.rs"]
 mod layout_tests;

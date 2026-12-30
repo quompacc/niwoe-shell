@@ -448,3 +448,37 @@ fn hub_draws_the_clipboard_history() {
         empty = canvas;
     }
 }
+
+/// Wherever the Hub shows a program there is its menu, to pin it as well.
+#[test]
+fn every_program_of_the_hub_has_a_menu() {
+    use crate::hub_state::program_of;
+    let app = |name: &str| {
+        crate::launcher::DesktopApp::new(name.into(), vec![name.to_lowercase()], false)
+    };
+    let apps = ["Firefox", "GIMP", "Kitty"].map(app);
+    let pins = [crate::tasks::pin_of(&apps[1])];
+    let sources = crate::hub_state::Sources {
+        windows: &[],
+        apps: &apps,
+        hidden: &Default::default(),
+        shortcuts: &[],
+        store: &[],
+    };
+    // "Alle Programme", and what the search finds.
+    for (query, count) in [("", 3), ("fire", 1)] {
+        let found = crate::hub_state::search(&sources, query);
+        assert_eq!(found.len(), count);
+        for (i, row) in found.iter().enumerate() {
+            let (app, pin) = program_of(&row.target, &apps, &pins).expect("a menu");
+            assert_eq!(app.label, row.title);
+            assert_eq!(pin, (row.title == "GIMP").then_some(0));
+            let at = super::search::result_rect(i, (W, HT), &found, i).expect("in sight");
+            let hit = hit_result(at.x + 3, at.y + 3, W, HT, &found, i);
+            assert_eq!(hit, Some(i));
+        }
+    }
+    let tile = layout(W).tiles[0];
+    let (_, target) = hit_rest(tile.x + 3, tile.y + 3, W, 1, &[]).unwrap();
+    assert_eq!(program_of(&target, &apps, &pins).unwrap().1, Some(0));
+}

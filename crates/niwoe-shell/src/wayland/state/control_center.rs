@@ -134,7 +134,7 @@ impl NiwoeShell {
                 .map(|(flow, _, percent)| (flow, percent))
                 .or_else(|| self.deck_mutation.asked_volume()),
             glass_border: crate::ui::tokens::glass_border_from_config(&self.theme),
-            place: crate::control_center::place_line(self.control_center_page(Area::Settings)),
+            way: [false, true].map(|forward| self.can_step_settings(forward)),
             available_themes: &self.appearance.themes,
             current_theme: &self.appearance.theme_name,
             access: self.appearance.access,

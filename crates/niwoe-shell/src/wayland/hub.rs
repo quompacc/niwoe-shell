@@ -70,7 +70,11 @@ impl NiwoeShell {
     /// What the selection points at, so it can follow its item when niri
     /// reorders windows.
     pub(crate) fn hub_selection_target(&self) -> Option<Target> {
-        let index = self.hub.selected?;
+        self.hub_target(self.hub.selected?)
+    }
+
+    /// What the stop or row `index` stands for.
+    pub(crate) fn hub_target(&self, index: usize) -> Option<Target> {
         if !self.hub_visible() {
             return None;
         }
@@ -229,7 +233,15 @@ impl NiwoeShell {
         if key == Keysym::F6 {
             return false;
         }
+        if self.launcher.start.menu.is_some() {
+            self.start_menu_key(qh, key);
+            return true;
+        }
         if self.start_key(qh, key) {
+            return true;
+        }
+        if key == Keysym::Menu {
+            self.open_selected_menu(qh);
             return true;
         }
         let listing = self.hub_listing();
@@ -338,6 +350,10 @@ impl NiwoeShell {
             self.start_pointer(qh, event, (x, y));
             return true;
         }
+        if self.launcher.start.menu.is_some() {
+            self.program_menu_pointer(qh, event, (x, y));
+            return true;
+        }
         let listing = self.hub_listing();
         let hit = |shell: &Self| -> Option<(Option<usize>, Target)> {
             if listing {
@@ -376,6 +392,12 @@ impl NiwoeShell {
                 };
                 let key = if back { Keysym::Up } else { Keysym::Down };
                 self.hub.selected = next_result(self.hub.selected, self.hub_results().len(), key);
+            }
+            PointerEventKind::Press { button: 0x111, .. } => {
+                if let Some((Some(index), _)) = hit(self) {
+                    self.open_program_menu(qh, index, (x, y), false);
+                }
+                return true;
             }
             PointerEventKind::Release { button: 0x110, .. } => {
                 // Only a click whose press also hit the Hub acts: the press

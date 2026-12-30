@@ -85,6 +85,7 @@ mod users;
 mod volume_osd;
 mod wake;
 mod wallpaper_render;
+mod way;
 mod wayland;
 mod welcome_view;
 mod widget_action;

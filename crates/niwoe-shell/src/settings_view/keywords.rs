@@ -207,6 +207,8 @@ impl SettingsCategory {
                 "rollback",
                 "restore",
             ],
+            // Not found itself: what is on it is.
+            SettingsCategory::Overview(_) => &[],
             SettingsCategory::Clock => &[
                 "datum",
                 "uhr",

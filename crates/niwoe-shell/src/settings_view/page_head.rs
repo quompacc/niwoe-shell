@@ -19,6 +19,10 @@ pub(crate) struct PageHead {
 
 const BAR: WindowBar = WindowBar::DEFAULT;
 
+/// Back and forward in the settings.
+pub(crate) const SETTINGS_BACK: &str = "settings-back";
+pub(crate) const SETTINGS_FORWARD: &str = "settings-forward";
+
 /// The buttons of both windows: whose, which, its id.
 const HEAD_BUTTONS: [(Area, WindowButton, &str); 6] = [
     (Area::Settings, WindowButton::Minimize, "minimize-settings"),

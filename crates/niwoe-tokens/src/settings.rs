@@ -20,6 +20,9 @@ pub struct Settings {
     pub display_map_max_height: i32,
     pub display_side_width: i32,
     pub divider_size: i32,
+    /// A page on the overview: its height, and the least width.
+    pub overview_height: i32,
+    pub overview_width: i32,
     pub wallpaper_thumbnail_width: u32,
     pub wallpaper_thumbnail_height: u32,
     pub wallpaper_row_height: i32,
@@ -62,6 +65,8 @@ impl Settings {
         display_map_max_height: 240,
         display_side_width: 112,
         divider_size: 1,
+        overview_height: 52,
+        overview_width: 240,
         wallpaper_thumbnail_width: 112,
         wallpaper_thumbnail_height: 63,
         wallpaper_row_height: 80,

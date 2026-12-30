@@ -49,6 +49,26 @@ pub(crate) enum Target {
     Session(crate::start_menu::Session),
 }
 
+/// The program behind `target`, for its menu, and its place among the
+/// `pinned` ones when it is one of them.
+pub(crate) fn program_of(
+    target: &Target,
+    apps: &[crate::launcher::DesktopApp],
+    pinned: &[crate::panel::PinnedApp],
+) -> Option<(crate::panel::PinnedApp, Option<usize>)> {
+    match target {
+        Target::Pinned(at) => Some((pinned.get(*at)?.clone(), Some(*at))),
+        Target::App(id) => {
+            let app = apps.iter().find(|app| app_identity(app) == *id)?;
+            let pin = pinned
+                .iter()
+                .position(|pin| crate::tasks::same_program(pin, &app.program, &app.args));
+            Some((crate::tasks::pin_of(app), pin))
+        }
+        _ => None,
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Group {
     Apps,

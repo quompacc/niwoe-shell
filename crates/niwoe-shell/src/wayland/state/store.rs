@@ -9,7 +9,7 @@ impl NiwoeShell {
         self.page.store.reset_focus();
         self.store.go(section, String::new(), None);
         if !self.page.store.is_open() {
-            self.store.begin();
+            self.store.way.begin();
         }
         crate::store::scan::request(false, crate::store::SCAN_MAX_AGE);
         // The first visit asks the package service for updates; later ones

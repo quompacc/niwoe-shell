@@ -432,27 +432,6 @@ fn draw_footer(
     text_at(pm, &user, user_x, l.footer, BODY, ink.text);
 }
 
-/// The program a menu can be opened for at stop `index`: how to start it
-/// and its place among the pinned ones.
-pub(crate) fn program_at(
-    menu: &StartMenu,
-    stop: Stop,
-    apps: &[DesktopApp],
-    pinned: &[PinnedApp],
-) -> Option<(PinnedApp, Option<usize>)> {
-    match stop {
-        Stop::Tile(at) => Some((pinned.get(at)?.clone(), Some(at))),
-        Stop::App(at) => {
-            let app = apps.get(*menu.apps.get(at)?)?;
-            let pin = pinned
-                .iter()
-                .position(|pin| crate::tasks::same_program(pin, &app.program, &app.args));
-            Some((crate::tasks::pin_of(app), pin))
-        }
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 #[path = "start_view_tests.rs"]
 mod tests;

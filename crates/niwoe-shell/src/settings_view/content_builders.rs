@@ -1,3 +1,4 @@
+include!("content/overview.rs");
 include!("content/theme.rs");
 include!("content/language.rs");
 include!("content/accessibility.rs");
@@ -37,8 +38,8 @@ pub(crate) struct SettingsState<'a> {
     pub(crate) volume: Option<(Flow, u8)>,
     /// The glass rim colour of the card (from the theme's decorations).
     pub(crate) glass_border: Color,
-    /// The page's place line above its title ("Einstellungen · Geräte").
-    pub(crate) place: &'static str,
+    /// Whether there is a page to go back to, and one to go forward to.
+    pub(crate) way: [bool; 2],
     pub(crate) available_themes: &'a [String],
     pub(crate) current_theme: &'a str,
     pub(crate) access: niwoe_config::Access,
@@ -171,14 +172,20 @@ pub(crate) fn build_settings_widget_tree(
         SettingsCategory::Cursor => build_cursor_content(&content_ctx),
         SettingsCategory::Input => build_input_content(&content_ctx),
         SettingsCategory::Shortcuts => build_shortcuts_content(&content_ctx),
+        SettingsCategory::Overview(group) => build_overview_content(&content_ctx, group),
     };
 
-    let header = Box::new(PageHead::new(
+    let header = PageHead::new(
         (Area::Settings, state.window),
         content_w as i32,
-        (state.place, page.label()),
+        (crate::control_center::place_line(page), page.label()),
         (state.search, t!("Search settings")),
         state.glass_border,
+    );
+    let [back, forward] = state.way;
+    let header = Box::new(header.with_way(
+        &crate::control_center::steps_to(page),
+        [(SETTINGS_BACK, back), (SETTINGS_FORWARD, forward)],
     )) as Box<dyn Widget>;
     let content_column = Box::new(Container::new(
         WidgetStyle {

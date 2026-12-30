@@ -48,7 +48,8 @@ fn the_keyboard_scrolls_every_control_of_a_page_into_view() {
             let (targets, view) = form_targets(size, category, FormView::default());
             for (id, area) in targets
                 .iter()
-                .filter(|(id, a)| a.x > view.area.x && head_button(id).is_none())
+                // The head stays where it is.
+                .filter(|(_, a)| a.x > view.area.x && a.y >= BAR.height)
             {
                 let form = FormView {
                     scroll: view.showing(0, *area),
@@ -323,7 +324,7 @@ fn test_tree_with_config(
             volume: None,
             panel: &Default::default(),
             glass_border: niwoe_ui::style::Color::rgba(0, 0, 0, 0), // guard:allow: test state
-            place: "",
+            way: [false; 2],
             available_themes: &[],
             current_theme: "",
             available_wallpapers: wallpapers,

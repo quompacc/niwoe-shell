@@ -152,7 +152,7 @@ impl NiwoeShell {
         true
     }
 
-    fn start_menu_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) {
+    pub(crate) fn start_menu_key(&mut self, qh: &QueueHandle<Self>, key: Keysym) {
         let Some(menu) = &mut self.launcher.start.menu else {
             return;
         };
@@ -223,19 +223,38 @@ impl NiwoeShell {
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 
-    fn open_program_menu(
+    /// The program at the stop or row `index` of what the Hub shows.
+    fn program_under(&self, index: usize) -> Option<(crate::panel::PinnedApp, Option<usize>)> {
+        let (apps, pinned) = (&self.launcher.state.apps, &self.bar.pinned_apps);
+        let target = self.hub_target(index)?;
+        crate::hub_state::program_of(&target, apps, pinned)
+    }
+
+    /// The menu key in the Hub: the menu of what is selected.
+    pub(crate) fn open_selected_menu(&mut self, qh: &QueueHandle<Self>) {
+        let Some(index) = self.hub.selected else {
+            return;
+        };
+        let size = self.launcher_content_size();
+        let rect = if self.hub_listing() {
+            crate::hub_view::search::result_rect(index, size, &self.hub_results(), index)
+        } else {
+            crate::hub_view::layout(size.0).tiles.get(index).copied()
+        };
+        if let Some(rect) = rect {
+            let at = (rect.x + rect.width / 2, rect.y + rect.height / 2);
+            self.open_program_menu(qh, index, at, true);
+        }
+    }
+
+    pub(crate) fn open_program_menu(
         &mut self,
         qh: &QueueHandle<Self>,
         index: usize,
         (x, y): (i32, i32),
         keyboard: bool,
     ) {
-        let start = &self.launcher.start;
-        let found = self.start_layout().order.stop(index).and_then(|stop| {
-            let apps = &self.launcher.state.apps;
-            start_view::program_at(start, stop, apps, &self.bar.pinned_apps)
-        });
-        let Some((app, pin)) = found else {
+        let Some((app, pin)) = self.program_under(index) else {
             return;
         };
         let (width, height) = self.launcher_content_size();
@@ -254,7 +273,7 @@ impl NiwoeShell {
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
 
-    fn program_menu_pointer(
+    pub(crate) fn program_menu_pointer(
         &mut self,
         qh: &QueueHandle<Self>,
         event: &PointerEventKind,
@@ -307,8 +326,11 @@ impl NiwoeShell {
             }
             _ => {}
         }
-        // The stops moved under a selection made before.
-        self.hub.selected = None;
+        // The stops moved under a selection made before; the rows of a
+        // list stay where they are.
+        if !self.hub_listing() {
+            self.hub.selected = None;
+        }
         self.launcher.hub_hovered = None;
         self.draw_launcher(qh, RepaintReason::Pointer);
     }
@@ -344,7 +366,7 @@ impl NiwoeShell {
         let Some(menu) = self.launcher.start.menu.as_ref() else {
             return;
         };
-        if self.start_visible() {
+        if self.hub_visible() {
             let rows = context_menu::MenuRows {
                 items: &menu_items(menu.pin),
                 icons: &[],
@@ -362,10 +384,13 @@ impl NiwoeShell {
 }
 
 fn menu_items(pin: Option<usize>) -> [(&'static str, ContextMenuAction); 2] {
-    let pin = if pin.is_some() {
-        (t!("Unpin from taskbar"), ContextMenuAction::UnpinFromPanel)
-    } else {
-        (t!("Pin to taskbar"), ContextMenuAction::PinToPanel)
+    // Without a taskbar the pinned programs are the Hub's tiles.
+    let taskbar = crate::bar_place::compact();
+    let pin = match (pin.is_some(), taskbar) {
+        (true, true) => (t!("Unpin from taskbar"), ContextMenuAction::UnpinFromPanel),
+        (true, false) => (t!("Unpin from the Hub"), ContextMenuAction::UnpinFromPanel),
+        (false, true) => (t!("Pin to taskbar"), ContextMenuAction::PinToPanel),
+        (false, false) => (t!("Pin to the Hub"), ContextMenuAction::PinToPanel),
     };
     [(t!("Start"), ContextMenuAction::Launch), pin]
 }

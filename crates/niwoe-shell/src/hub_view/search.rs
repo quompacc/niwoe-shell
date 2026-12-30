@@ -147,6 +147,21 @@ pub(crate) fn hit_result(
     found
 }
 
+/// Where the row `index` is, for the menu the keyboard opens.
+pub(crate) fn result_rect(
+    index: usize,
+    (width, height): (u32, u32),
+    rows: &[ResultRow],
+    selected: usize,
+) -> Option<Rect> {
+    let mut found = None;
+    place(rows, selected, width, height, |p| match p {
+        Placed::Row(i, r) if i == index => found = Some(r),
+        _ => {}
+    });
+    found
+}
+
 pub(super) fn draw_results(
     pm: &mut PixmapMut<'_>,
     width: u32,

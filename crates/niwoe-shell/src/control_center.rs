@@ -1,6 +1,6 @@
 //! Shared Control Center frame: sidebar navigation for settings and the Leiste page.
 //! Draw only on invalidation. Native symbols use the bounded shared artwork cache.
-use niwoe_i18n::{mark, tr};
+use niwoe_i18n::{mark, t, tr};
 use niwoe_tokens::{ControlCenter, Controls, Spacing, Typography};
 use niwoe_ui::{
     effect::{symbol_icon, truncate_to_fit, Symbol},
@@ -166,16 +166,22 @@ impl Page {
                 Category::Restore => Symbol::History,
                 Category::Language => Symbol::Globe,
                 Category::Clock => Symbol::Clock,
+                Category::Overview(_) => Symbol::Settings,
                 Category::SystemOverview => Symbol::Info,
             },
         }
     }
     /// Pages for hardware this machine lacks are left out.
-    fn available(self) -> bool {
+    pub(crate) fn available(self) -> bool {
         match self {
             Self::Settings(category) => crate::settings_view::category_available(category),
             Self::Store(_) => true,
         }
+    }
+    /// The id of its link on an overview.
+    pub(crate) fn link_id(self) -> Option<&'static str> {
+        let mut links = LINKS.iter();
+        links.find(|(page, _)| *page == self).map(|(_, id)| *id)
     }
     pub(crate) fn for_settings(category: Category) -> Self {
         // Old requests for the pinned apps land on the apps page.
@@ -201,17 +207,57 @@ pub(crate) fn pages(area: Area) -> impl Iterator<Item = Page> {
         .filter(|page| page.available())
 }
 
-/// Every page of both areas (to find a page by its id).
+/// Every page of both areas (to find a page by its id), and the
+/// overviews.
 pub(crate) fn all_pages() -> impl Iterator<Item = Page> {
-    pages(Area::Settings).chain(pages(Area::Store))
+    let groups = (0..GROUPS.len() as u8).map(Some);
+    let overviews = std::iter::once(None).chain(groups);
+    pages(Area::Settings)
+        .chain(pages(Area::Store))
+        .chain(overviews.map(|group| Page::Settings(Category::Overview(group))))
 }
 
-/// The place line above a page's title ("Einstellungen · Geräte").
+/// The place line before a page's title ("Einstellungen · Geräte").
 pub(crate) fn place_line(page: Page) -> &'static str {
-    groups(page.area())
+    match page {
+        Page::Settings(Category::Overview(None)) => "",
+        Page::Settings(Category::Overview(Some(_))) => t!("Settings"),
+        _ => groups(page.area())
+            .iter()
+            .find(|(_, _, pages)| pages.contains(&page))
+            .map_or("", |(_, name, _)| tr(name)),
+    }
+}
+
+/// What a group of the settings is called, or all of them.
+pub(crate) fn group_name(group: Option<u8>) -> &'static str {
+    let place = group.and_then(|group| GROUPS.get(usize::from(group)));
+    place.map_or(t!("Settings"), |(_, name, _)| {
+        let name = tr(name);
+        name.rsplit(" · ").next().unwrap_or(name)
+    })
+}
+
+/// Where the steps of a settings page's place line lead.
+pub(crate) fn steps_to(page: Page) -> [&'static str; 2] {
+    let group = GROUPS
         .iter()
-        .find(|(_, _, pages)| pages.contains(&page))
-        .map_or("", |(_, name, _)| tr(name))
+        .position(|(_, _, pages)| pages.contains(&page));
+    [None, group.map(|group| group as u8)]
+        .map(|group| Page::Settings(Category::Overview(group)).id())
+}
+
+/// The ids of the pages' links on an overview: another than in the
+/// navigation, which shows them at the same time.
+static LINKS: std::sync::LazyLock<Vec<(Page, &'static str)>> = std::sync::LazyLock::new(|| {
+    let link = |page: Page| (page, &*format!("link-{}", page.id()).leak());
+    pages(Area::Settings).map(link).collect()
+});
+
+/// The page a link leads to.
+pub(crate) fn page_of_link(id: &str) -> Option<Page> {
+    let mut links = LINKS.iter();
+    links.find(|(_, link)| *link == id).map(|(page, _)| *page)
 }
 
 /// A heading or an entry of the navigation, with its place.

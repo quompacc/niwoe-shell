@@ -34,7 +34,12 @@ impl NiwoeShell {
             PointerEventKind::Press {
                 button: side @ (SIDE | EXTRA),
                 ..
-            } if area == Area::Store => return self.step_store(qh, side == EXTRA),
+            } => {
+                return match area {
+                    Area::Store => self.step_store(qh, side == EXTRA),
+                    Area::Settings => self.step_settings(qh, side == EXTRA),
+                }
+            }
             PointerEventKind::Press { .. } => {
                 self.page[area].nav = Default::default();
             }

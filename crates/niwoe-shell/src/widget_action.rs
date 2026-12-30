@@ -40,6 +40,10 @@ pub(crate) enum WidgetAction {
     /// A button of the window of the settings or the store.
     PageWindow(crate::control_center::Area, niwoe_ui::window::Button),
     OpenControlCenter(crate::control_center::Page),
+    /// Back through the settings' pages, or forward again.
+    StepSettings {
+        forward: bool,
+    },
     ApplyThemeByIndex(usize),
     ApplyWallpaperByIndex(usize),
     SetWallpaperMode(niwoe_config::WallpaperMode),
@@ -145,6 +149,7 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
         .or_else(|| {
             crate::control_center::all_pages()
                 .find(|page| page.id() == id)
+                .or_else(|| crate::control_center::page_of_link(id))
                 .map(WidgetAction::OpenControlCenter)
         })
         .or_else(|| {
@@ -248,6 +253,10 @@ pub(crate) fn action_for_id(id: &str) -> Option<WidgetAction> {
 fn exact_action_for_id(id: &str) -> Option<WidgetAction> {
     match id {
         "panel-launcher" => Some(WidgetAction::ToggleSettings), // panel button now opens settings directly? no — keep as toggle
+        crate::settings_view::SETTINGS_BACK => Some(WidgetAction::StepSettings { forward: false }),
+        crate::settings_view::SETTINGS_FORWARD => {
+            Some(WidgetAction::StepSettings { forward: true })
+        }
         "panel-network" => Some(WidgetAction::ToggleNetworkPopup),
         "panel-workspace" => Some(WidgetAction::ToggleWorkspacePopup),
         "panel-clock" => Some(WidgetAction::ToggleCalendar),

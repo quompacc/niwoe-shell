@@ -7,6 +7,8 @@ pub(crate) struct SettingsUi {
     pub(crate) system_info: crate::sysinfo::SystemInfo,
     pub(crate) user_accounts: crate::users::UserState,
     /// The detail being typed on the page "Benutzer".
+    /// The pages shown before.
+    pub(crate) way: crate::way::Way<crate::settings_view::SettingsCategory>,
     pub(crate) user_edit: Option<crate::users::Edit>,
     pub(crate) clock_state: crate::clock_settings::ClockState,
     /// The line being typed on the page "Date and time".

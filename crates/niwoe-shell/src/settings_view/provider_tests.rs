@@ -101,7 +101,7 @@ pub(super) fn tree_with_state(
             volume: None,
             panel: &Default::default(),
             glass_border: crate::ui::tokens::glass_border_from_config(config),
-            place: "",
+            way: [false; 2],
             available_themes: &[],
             current_theme: "",
             available_wallpapers: &[],

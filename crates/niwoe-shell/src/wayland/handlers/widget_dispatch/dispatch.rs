@@ -32,6 +32,7 @@ impl NiwoeShell {
                 self.draw_settings(qh, RepaintReason::Pointer);
             }
             WidgetAction::OpenControlCenter(page) => self.navigate_control_center_page(qh, page),
+            WidgetAction::StepSettings { forward } => self.step_settings(qh, forward),
             WidgetAction::PageWindow(area, button) => self.press_page_button(area, button),
             WidgetAction::Store(action) => self.dispatch_store_action(qh, action),
             WidgetAction::ToggleCalendar

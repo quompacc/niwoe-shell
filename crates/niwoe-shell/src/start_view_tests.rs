@@ -73,12 +73,17 @@ fn a_program_knows_whether_it_is_pinned() {
     let apps = apps();
     let menu = menu(&apps, 0);
     let pinned = [crate::tasks::pin_of(&apps[4])];
+    let program = |stop| {
+        let target = menu.target(stop, &apps)?;
+        crate::hub_state::program_of(&target, &apps, &pinned)
+    };
     let at = menu.apps.iter().position(|&i| i == 4).unwrap();
-    let (app, pin) = program_at(&menu, Stop::App(at), &apps, &pinned).unwrap();
-    assert_eq!((app.label.as_str(), pin), ("Firefox", Some(0)));
-    let (_, pin) = program_at(&menu, Stop::App(0), &apps, &pinned).unwrap();
-    assert_eq!(pin, None);
-    assert!(program_at(&menu, Stop::Store, &apps, &pinned).is_none());
+    for stop in [Stop::App(at), Stop::Tile(0)] {
+        let (app, pin) = program(stop).unwrap();
+        assert_eq!((app.label.as_str(), pin), ("Firefox", Some(0)));
+    }
+    assert_eq!(program(Stop::App(0)).unwrap().1, None);
+    assert!(program(Stop::Store).is_none());
 }
 
 /// `NIWOE_HUB_PREVIEW=dir` saves the pictures.

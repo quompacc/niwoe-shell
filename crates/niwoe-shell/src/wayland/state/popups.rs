@@ -110,9 +110,46 @@ impl NiwoeShell {
         qh: &QueueHandle<Self>,
         category: crate::settings_view::SettingsCategory,
     ) {
+        let before = self.effective_settings_category();
+        if !self.page.settings.is_open() {
+            self.settings.way.begin();
+        } else if before != category {
+            self.settings.way.left(before);
+        }
+        self.show_settings_category(qh, category);
+    }
+
+    fn show_settings_category(
+        &mut self,
+        qh: &QueueHandle<Self>,
+        category: crate::settings_view::SettingsCategory,
+    ) {
         self.prepare_settings_category(category);
         self.request_settings_refresh(category);
         self.show_page(qh, crate::control_center::Area::Settings);
+    }
+
+    /// The details of a workspace lie over the list of them.
+    fn workspace_details_shown(&self) -> bool {
+        self.effective_settings_category() == crate::settings_view::SettingsCategory::Workspaces
+            && self.workspace_settings.open.is_some()
+    }
+
+    pub(crate) fn can_step_settings(&self, forward: bool) -> bool {
+        self.settings.way.can_step(forward) || (!forward && self.workspace_details_shown())
+    }
+
+    /// To the page shown before, or forward again.
+    pub(crate) fn step_settings(&mut self, qh: &QueueHandle<Self>, forward: bool) {
+        if !forward && self.workspace_details_shown() {
+            self.close_workspace_details();
+            self.draw_settings(qh, RepaintReason::Pointer);
+            return;
+        }
+        let now = self.effective_settings_category();
+        if let Some(category) = self.settings.way.step(forward, now) {
+            self.show_settings_category(qh, category);
+        }
     }
 
     fn prepare_settings_category(&mut self, category: crate::settings_view::SettingsCategory) {

@@ -113,6 +113,7 @@ NiwoeShell {
             pinned_adding: false,
             system_info,
             user_accounts: Default::default(),
+            way: Default::default(),
             user_edit: None,
             clock_state: Default::default(),
             clock_edit: None,
