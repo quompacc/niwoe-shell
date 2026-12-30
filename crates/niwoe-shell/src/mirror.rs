@@ -14,7 +14,7 @@ use smithay_client_toolkit::reexports::calloop::{
 
 use crate::wayland::NiwoeShell;
 
-/// The program, also the name of its Void package.
+/// The program, also the name of its package.
 pub(crate) const PROGRAM: &str = "wl-mirror";
 pub(crate) const APP_ID: &str = "at.yrlf.wl_mirror";
 const TITLE: &str = "niwoe-mirror ";

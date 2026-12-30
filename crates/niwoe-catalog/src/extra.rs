@@ -113,7 +113,7 @@ pub fn parse_details(text: &str) -> HashMap<String, Extra> {
             continue;
         };
         let package = package.trim();
-        if !crate::xbps::valid_package_name(package) || out.contains_key(package) {
+        if !crate::pacman::valid_package_name(package) || out.contains_key(package) {
             continue;
         }
         let language = match language.trim() {
@@ -244,7 +244,7 @@ fn list_icons(dir: &Path) -> HashMap<String, PathBuf> {
         else {
             continue;
         };
-        if !crate::xbps::valid_package_name(package)
+        if !crate::pacman::valid_package_name(package)
             || !entry.file_type().is_ok_and(|t| t.is_file())
             || (!svg && out.contains_key(package))
         {

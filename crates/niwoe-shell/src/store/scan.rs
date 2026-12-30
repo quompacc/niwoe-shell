@@ -1,11 +1,12 @@
-//! What xbps knows, read without root on a worker thread: the store's
+//! What pacman knows, read without root on a worker thread: the store's
 //! programs in the repositories, the installed packages, which package owns
 //! which desktop entry, the repositories and their signatures, and the
 //! details of one program when its page opens.
 //!
 //! Workers fill the shared [`Shared`] state and wake the event loop once
 //! per burst; the shell copies what changed (an `Arc`, a small map). The
-//! draw path never runs xbps.
+//! draw path never runs pacman. Only pacman's own copies in
+//! `/var/lib/pacman` are read; fetching the index is the package service's.
 
 use std::collections::HashMap;
 use std::process::Command;
@@ -13,23 +14,24 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use niwoe_catalog::xbps;
+use niwoe_catalog::pacman;
 
-/// A query over the local repository index; slow mirrors are not asked.
+/// A query over pacman's local copies; no mirror is asked.
 const QUERY_TIMEOUT: Duration = Duration::from_secs(30);
 /// Where programs put their desktop entries.
-const DESKTOP_GLOB: &str = "/usr/share/applications/*.desktop";
+const DESKTOP_DIR: &str = "/usr/share/applications";
 
-/// The packages as xbps reported them.
+/// The packages as pacman reported them.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct Scan {
     /// Catalogue packages in the repositories: name → (version, summary).
     pub(crate) available: HashMap<String, (String, String)>,
     /// Installed packages: name → (version, summary).
     pub(crate) installed: HashMap<String, (String, String)>,
-    /// Package → desktop ids it ships, in xbps's order.
+    /// Package → desktop ids it ships, in the order of their names.
     pub(crate) owners: HashMap<String, Vec<String>>,
-    /// Repository → signed.
+    /// Repository (its name in pacman.conf) → every package of it needs a
+    /// signature by a trusted key.
     pub(crate) repositories: Vec<(String, bool)>,
     /// The generated descriptions and icons (`niwoe_catalog::extra`);
     /// empty without the package `niwoe-catalog`.
@@ -52,7 +54,7 @@ pub(crate) struct Detail {
     /// Bytes on disk: the package when installed, else all it brings.
     pub(crate) installed_size: u64,
     /// For a program not installed: what installing it fetches.
-    pub(crate) plan: Option<xbps::Plan>,
+    pub(crate) plan: Option<pacman::Plan>,
     /// For a program from Flathub.
     pub(crate) flathub: Option<Box<crate::flathub::Facts>>,
 }
@@ -161,7 +163,7 @@ pub(crate) fn request(force: bool, max_age: Duration) {
 
 /// Fetches a program's details once.
 pub(crate) fn request_detail(package: &str, installed: bool, flathub: bool) {
-    if !xbps::valid_package_name(package) {
+    if !pacman::valid_package_name(package) {
         return;
     }
     let start = shared()
@@ -198,23 +200,32 @@ fn spawn(name: &str, f: impl FnOnce() + Send + 'static) {
     }
 }
 
-fn query(args: &[&str]) -> Option<String> {
-    let mut command = Command::new("xbps-query");
+/// What `program` prints; with `partly`, also when it reports a failure
+/// for some of what was asked. `None` without an answer.
+fn run(program: &str, args: &[&str], partly: bool) -> Option<String> {
+    let mut command = Command::new(program);
     command.env("LC_ALL", "C").args(args);
     let out = crate::process::output_with_timeout(&mut command, QUERY_TIMEOUT)?;
     if !out.status.success() {
         tracing::info!(
-            "xbps-query {args:?} exited {:?}: {}",
+            "{program} {:?} exited {:?}: {}",
+            args.first(),
             out.status,
             String::from_utf8_lossy(&out.stderr).trim()
         );
-        return None;
+        if !partly {
+            return None;
+        }
     }
     Some(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// The catalogue's names as one anchored pattern for `xbps-query -Rs
-/// --regex`, so xbps lists only them (the whole index is over 1 MB).
+pub(crate) fn query(args: &[&str]) -> Option<String> {
+    run("pacman", args, false)
+}
+
+/// The catalogue's names as one anchored pattern for `pacman -Ss`, so it
+/// lists only them (the whole index is over 1 MB).
 pub(crate) fn catalogue_pattern(names: impl Iterator<Item = impl AsRef<str>>) -> String {
     let mut pattern = String::from("^(");
     for (i, name) in names.enumerate() {
@@ -228,8 +239,40 @@ pub(crate) fn catalogue_pattern(names: impl Iterator<Item = impl AsRef<str>>) ->
             pattern.push(c);
         }
     }
-    pattern.push_str(")-[^-]+_[0-9]+$");
+    pattern.push_str(")$");
     pattern
+}
+
+/// The desktop entries of the system, sorted.
+fn desktop_files() -> Vec<String> {
+    let mut files: Vec<String> = std::fs::read_dir(DESKTOP_DIR)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.path().into_os_string().into_string().ok())
+        .filter(|path| path.ends_with(".desktop"))
+        .collect();
+    files.sort();
+    files
+}
+
+/// The repositories of pacman.conf and whether their packages must be
+/// signed. One without rules of its own follows the general ones.
+fn repositories() -> Vec<(String, bool)> {
+    let conf = |args: &[&str]| run("pacman-conf", args, false).unwrap_or_default();
+    let general = conf(&["SigLevel"]);
+    conf(&["--repo-list"])
+        .lines()
+        .map(|name| {
+            let own = conf(&[&format!("--repo={name}"), "SigLevel"]);
+            let rules = if own.trim().is_empty() {
+                &general
+            } else {
+                &own
+            };
+            (name.to_string(), pacman::must_be_signed(rules))
+        })
+        .collect()
 }
 
 fn run_scan() -> Option<Scan> {
@@ -239,32 +282,36 @@ fn run_scan() -> Option<Scan> {
     scan.flathub = Arc::new(crate::flathub::scan(&mut icons));
     scan.icons = Arc::new(icons);
     scan.extra = Arc::new(extra);
-    let installed = query(&["-l"])?;
-    for (name, version, summary) in xbps::parse_installed(&installed) {
-        scan.installed
-            .insert(name.into(), (version.into(), summary.into()));
-    }
-    // No desktop entry at all is no error.
-    if let Some(owners) = query(&["-o", DESKTOP_GLOB]) {
-        for (package, id) in xbps::parse_owners(&owners) {
+    let fact = |p: &pacman::Listed<'_>| (p.version.to_string(), p.summary.to_string());
+    let installed = query(&["-Qs"])?;
+    scan.installed = pacman::parse_list(&installed)
+        .map(|p| (p.name.to_string(), fact(&p)))
+        .collect();
+    let files = desktop_files();
+    if !files.is_empty() {
+        let args: Vec<&str> = ["-Qo", "--"]
+            .into_iter()
+            .chain(files.iter().map(String::as_str))
+            .collect();
+        // A desktop entry no package owns is reported, the others are too.
+        let owners = run("pacman", &args, true).unwrap_or_default();
+        for (package, id) in pacman::parse_owners(&owners) {
             scan.owners
                 .entry(package.to_string())
                 .or_default()
                 .push(id.to_string());
         }
     }
-    if let Some(repos) = query(&["-L"]) {
-        scan.repositories = xbps::parse_repositories(&repos)
-            .map(|(url, signed)| (url.to_string(), signed))
-            .collect();
-    }
+    scan.repositories = repositories();
     let pattern = catalogue_pattern(niwoe_catalog::builtin().iter().map(|e| &e.package));
-    // Without a repository index (offline, never synced) the installed
-    // programs still show.
-    if let Some(found) = query(&["-Rs", "--regex", &pattern]) {
-        for p in xbps::parse_search(&found) {
+    // Without a repository index (never fetched) the installed programs
+    // still show.
+    if let Some(found) = query(&["-Ss", "--", &pattern]) {
+        for p in pacman::parse_list(&found) {
+            // The first repository that has it is the one pacman takes.
             scan.available
-                .insert(p.name.into(), (p.version.into(), p.summary.into()));
+                .entry(p.name.to_string())
+                .or_insert_with(|| fact(&p));
         }
     }
     Some(scan)
@@ -273,34 +320,43 @@ fn run_scan() -> Option<Scan> {
 fn read_detail(package: &str, installed: bool) -> Option<Detail> {
     // The repository's entry; for a program installed from elsewhere, the
     // local one.
-    let show = query(&["-R", "--show", package]).or_else(|| query(&["--show", package]))?;
-    let value = |key| xbps::show_value(&show, key).unwrap_or("").to_string();
+    let show = query(&["-Si", "--", package]).or_else(|| query(&["-Qi", "--", package]))?;
+    let value = |key| pacman::show_value(&show, key).unwrap_or("").to_string();
     let mut detail = Detail {
-        version: xbps::show_value(&show, "pkgver")
-            .and_then(xbps::split_pkgver)
-            .map_or_else(String::new, |(_, v)| v.to_string()),
-        license: value("license"),
-        homepage: value("homepage"),
-        repository: value("repository"),
-        description: value("short_desc"),
-        installed_size: xbps::show_value(&show, "installed_size")
-            .and_then(xbps::parse_size)
+        version: value("Version"),
+        license: value("Licenses").replace("  ", ", "),
+        homepage: value("URL"),
+        repository: value("Repository"),
+        description: value("Description"),
+        installed_size: pacman::show_value(&show, "Installed Size")
+            .and_then(pacman::parse_size)
             .unwrap_or(0),
         plan: None,
         flathub: None,
     };
     if !installed {
-        let mut command = Command::new("xbps-install");
-        command.env("LC_ALL", "C").args(["-n", package]);
-        if let Some(out) = crate::process::output_with_timeout(&mut command, QUERY_TIMEOUT) {
-            let plan = xbps::parse_plan(&String::from_utf8_lossy(&out.stdout), package);
-            if plan.installed_size > 0 {
-                detail.installed_size = plan.installed_size;
-            }
-            detail.plan = Some(plan);
+        detail.plan = plan(package);
+        if let Some(plan) = detail.plan.filter(|p| p.installed_size > 0) {
+            detail.installed_size = plan.installed_size;
         }
     }
     Some(detail)
+}
+
+/// What installing `package` would fetch; pacman only prints it.
+fn plan(package: &str) -> Option<pacman::Plan> {
+    let out = query(&["-Sp", "--print-format", pacman::PLAN_FORMAT, "--", package])?;
+    let list = pacman::parse_plan(&out);
+    let args: Vec<&str> = ["-Si", "--"]
+        .into_iter()
+        .chain(list.iter().map(|(name, _)| *name))
+        .collect();
+    let sizes = (!list.is_empty()).then(|| query(&args)).flatten();
+    Some(pacman::Plan {
+        extra: list.iter().filter(|(name, _)| *name != package).count(),
+        download: list.iter().map(|(_, size)| size).sum(),
+        installed_size: sizes.as_deref().map_or(0, pacman::sum_installed_sizes),
+    })
 }
 
 #[cfg(test)]
@@ -309,7 +365,38 @@ mod tests {
     fn the_pattern_escapes_what_regex_would_read() {
         assert_eq!(
             super::catalogue_pattern(["gtk+3", "0ad", "linux6.18"].iter()),
-            r"^(gtk\+3|0ad|linux6\.18)-[^-]+_[0-9]+$"
+            r"^(gtk\+3|0ad|linux6\.18)$"
         );
+    }
+
+    /// Against the pacman of an Arch system, as a user without rights:
+    /// `cargo test -p niwoe-shell real_pacman -- --ignored`.
+    #[test]
+    #[ignore = "needs Arch with its repository index"]
+    fn real_pacman_answers_the_store() {
+        let start = std::time::Instant::now();
+        let scan = super::run_scan().expect("pacman");
+        println!("scan: {:?}", start.elapsed());
+        let missing: Vec<_> = niwoe_catalog::builtin()
+            .iter()
+            .filter(|e| !scan.available.contains_key(&e.package))
+            .map(|e| &e.package)
+            .collect();
+        assert!(missing.is_empty(), "not in the repositories: {missing:?}");
+        assert!(scan.installed.len() > 50 && scan.installed.contains_key("glibc"));
+        let extra = scan.repositories.iter().find(|(name, _)| name == "extra");
+        assert_eq!(extra, Some(&("extra".to_string(), true)));
+        println!("{:?} {:?}", scan.repositories, scan.owners);
+        assert!(super::plan("gibt-es-nicht").is_none());
+        for (package, installed) in [("gnome-mines", false), ("glibc", true)] {
+            let start = std::time::Instant::now();
+            let detail = super::read_detail(package, installed).expect(package);
+            println!("{package} in {:?}: {detail:?}", start.elapsed());
+            assert!(!detail.version.is_empty() && detail.installed_size > 0);
+            assert!(detail.homepage.starts_with("https://"));
+            assert_eq!(detail.plan.is_some(), !installed);
+        }
+        let mines = super::plan("gnome-mines").unwrap();
+        assert!(mines.extra > 5 && mines.installed_size > mines.download);
     }
 }

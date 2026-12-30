@@ -169,13 +169,13 @@ impl Command {
     }
 }
 
-/// A package name as xbps writes them: letters, digits and `-_.+`.
+/// A package name as pacman writes them: letters, digits and `@-_.+`.
 fn valid_package(name: &str) -> bool {
     !name.is_empty()
-        && name.len() <= 64
+        && name.len() <= 96
         && name
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_.+".contains(c))
+            .all(|c| c.is_ascii_alphanumeric() || "@-_.+".contains(c))
 }
 
 fn parse_step(step: &str) -> Result<VolumeChange, String> {

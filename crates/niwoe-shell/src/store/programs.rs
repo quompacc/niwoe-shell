@@ -1,4 +1,4 @@
-//! The store's programs: the catalogue joined with what xbps reported and
+//! The store's programs: the catalogue joined with what pacman reported and
 //! the desktop entries of the Hub. Built once when either changes, never
 //! while drawing.
 
@@ -29,7 +29,7 @@ pub(crate) struct Program {
     /// The generated German description in paragraphs; empty when there
     /// is none (an English one is not shown).
     pub(crate) about: Vec<niwoe_catalog::extra::Paragraph>,
-    /// The project's page from the generated data, if xbps has none.
+    /// The project's page from the generated data, if pacman has none.
     pub(crate) homepage: String,
     /// From Flathub, not from the repositories of the package service.
     pub(crate) flathub: bool,
@@ -148,15 +148,15 @@ pub(crate) fn build(scan: &Scan, apps: &[DesktopApp]) -> Vec<Program> {
     out
 }
 
-/// Flathub's programs, by name. One the store has from Void is left out
-/// unless it is installed from Flathub: Void comes first.
+/// Flathub's programs, by name. One the store has from Arch is left out
+/// unless it is installed from Flathub: Arch comes first.
 fn from_flathub(
     scan: &crate::flathub::Scan,
-    void: &[Program],
+    packages: &[Program],
     apps: &[DesktopApp],
 ) -> Vec<Program> {
     use std::collections::{HashMap, HashSet};
-    let taken: HashSet<String> = void
+    let taken: HashSet<String> = packages
         .iter()
         .filter(|p| p.available.is_some() || p.is_installed())
         .flat_map(|p| [p.package.to_lowercase(), p.name.to_lowercase()])
@@ -169,9 +169,9 @@ fn from_flathub(
         .filter_map(|app| {
             let installed = scan.installed.get(&app.id).cloned();
             let name = app.name.to_lowercase();
-            let from_void =
-                taken.contains(&name) || app.void_names().iter().any(|n| taken.contains(n));
-            if from_void && installed.is_none() {
+            let from_arch =
+                taken.contains(&name) || app.package_names().iter().any(|n| taken.contains(n));
+            if from_arch && installed.is_none() {
                 return None;
             }
             let entry = entries
@@ -216,7 +216,7 @@ pub(crate) fn popular(programs: &[Program]) -> Vec<&Program> {
     shown(programs).filter(|p| p.popular).collect()
 }
 
-/// Void's programs first, each part by name.
+/// Arch's programs first, each part by name.
 fn by_name(mut list: Vec<&Program>) -> Vec<&Program> {
     list.sort_by_cached_key(|p| (p.flathub, p.name.to_lowercase()));
     list

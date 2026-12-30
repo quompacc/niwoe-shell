@@ -8,3 +8,5 @@
 #   podman image inspect --format '{{.Digest}}' ghcr.io/void-linux/void-glibc-full:latest
 # Pinned 20.12.2026: void-glibc-full of 01.12.2026 (version 20261201R1).
 void=ghcr.io/void-linux/void-glibc-full@sha256:da376065e7659b4c4a132ed0d256b531976e46827cb329ec575c199133b01272
+# Arch, for the store's catalogue (catalog/generate.sh). Pinned 30.12.2026.
+arch=docker.io/library/archlinux@sha256:5156130a76cb30d6ac51cf4eddc9973337d5f8cf07eb40cea830850fac016f69

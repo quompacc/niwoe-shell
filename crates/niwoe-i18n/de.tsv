@@ -93,13 +93,10 @@ All packages are up to date	Alle Pakete sind aktuell
 All results in the store	Alle Treffer im Store
 All settings ›	Alle Einstellungen ›
 All windows · {count}	Alle Fenster · {count}
-Also in Void	Auch in Void
+Also in Arch	Auch in Arch
 Always use for {files}	Immer für {files} verwenden
 America	Amerika
 And {count} more.	Und {count} weitere.
-Not in the file yet, kept here encrypted	Noch nicht in der Datei, hier verschlüsselt gesichert
-Saved what you typed before it locked	Vor dem Sperren Getipptes ist jetzt gespeichert
-Typed before it locked, still only here: {place}	Vor dem Sperren getippt, liegt erst hier: {place}
 Another change is still being saved	Eine andere Änderung wird noch gespeichert
 Another folder	Anderer Ordner
 Another package manager task is already running.	Es läuft bereits ein anderer Vorgang der Paketverwaltung.
@@ -116,15 +113,17 @@ App missing	Programm fehlt
 Appearance	Aussehen
 Apps	Programme
 Apps and system settings go back to how they were at that time.	Programme und Systemeinstellungen sind danach wieder wie zu diesem Zeitpunkt.
-Apps by many developers. Void does not check them.	Programme vieler Entwickler. Void prüft sie nicht.
+Apps by many developers. Arch does not check them.	Programme vieler Entwickler. Arch prüft sie nicht.
 Apps for {files}	Programme für {files}
 Apps for {files}, such as {examples}	Programme für {files}, z. B. {examples}
 Apps from Flathub	Programme aus Flathub
-Apps that Void does not have	Programme, die Void nicht hat
+Apps that Arch does not have	Programme, die Arch nicht hat
 Apps · {category}	Programme · {category}
 Apps › Updates	Programme › Aktualisierungen
 Apr	Apr.
 April	April
+Arch has it too	Arch hat es auch
+Arch repositories	Arch-Paketquellen
 Archives	Archive
 Arctic	Arktis
 Area	Bereich
@@ -526,7 +525,7 @@ Ink or toner is running low	Tinte oder Toner geht zur Neige
 Ins	Einfg
 Install	Installieren
 Install apps	Programme installieren
-Install from Void	Aus Void installieren
+Install from Arch	Aus Arch installieren
 Install updates	Aktualisierungen installieren
 Install {count} apps	{count} Programme installieren
 Install {name}	{name} installieren
@@ -824,6 +823,7 @@ Not enough free space for the update.	Nicht genug freier Speicher für die Aktua
 Not enough room: {need} needed, {room} free.	Nicht genug Platz: {need} nötig, {room} frei.
 Not everything could be read, so no archive was made.	Nicht alles ließ sich lesen, darum gibt es kein Archiv.
 Not given	Nicht angegeben
+Not in the file yet, kept here encrypted	Noch nicht in der Datei, hier verschlüsselt gesichert
 Not installed.	Nicht installiert.
 Not logged in	Nicht angemeldet
 Not paired	Nicht gekoppelt
@@ -985,6 +985,7 @@ Play next	Als Nächstes spielen
 Play or pause	Wiedergabe oder Pause
 Play##music	Abspielen
 Playing it back …	Wird abgespielt …
+Please install the updates first. Then new apps can be installed again.	Bitte zuerst die Aktualisierungen installieren. Danach lassen sich wieder neue Programme installieren.
 Plug in the YubiKey, and only that one.	Stecke den YubiKey ein, und nur diesen einen.
 Plug in the spare YubiKey, and only that one.	Stecke den Ersatz-YubiKey ein, und nur diesen.
 Plug it in and look again.	Anstecken und noch einmal suchen.
@@ -1067,6 +1068,7 @@ Renaming	Wird umbenannt
 Renew	Erneuern
 Renew encryption	Verschlüsselung erneuern
 Renew encryption?	Verschlüsselung erneuern?
+Renewing the keys of the repositories first …	Die Schlüssel der Paketquellen werden zuerst erneuert …
 Replace	Ersetzen
 Replace file?	Datei ersetzen?
 Replace {count} files?	{count} Dateien ersetzen?
@@ -1111,6 +1113,7 @@ Save the changes to “{name}”?	Änderungen an „{name}“ speichern?
 Saved	Gespeichert
 Saved as UTF-8, for the new characters.	Als UTF-8 gespeichert, wegen der neuen Zeichen.
 Saved connections	Gespeicherte Verbindungen
+Saved what you typed before it locked	Vor dem Sperren Getipptes ist jetzt gespeichert
 Saved, with changes from another device	Gespeichert, mit Änderungen von einem anderen Gerät
 Saving and checking the association …	Zuordnung wird gespeichert und geprüft …
 Saving in “{place}” is not allowed (read-only).	In „{place}“ darf nicht gespeichert werden (schreibgeschützt).
@@ -1242,9 +1245,9 @@ Sound only. Type a name, then Enter	Nur der Ton. Namen eingeben, dann Enter
 Sound settings	Soundeinstellungen
 Sound##heading	Ton
 Sound##recording	Ton
-Source: Void repositories, signed	Quelle: Void-Paketquellen, signiert
-Sources: Void and Flathub, signed	Quellen: Void und Flathub, signiert
-Sources: Void and others, signed	Quellen: Void und weitere, signiert
+Source: Arch repositories, signed	Quelle: Arch-Paketquellen, signiert
+Sources: Arch and Flathub, signed	Quellen: Arch und Flathub, signiert
+Sources: Arch and others, signed	Quellen: Arch und weitere, signiert
 Sources: not all signed	Quellen: nicht alle signiert
 Space	Leertaste
 Spam	Spam
@@ -1412,7 +1415,6 @@ The niri configuration contains no shortcuts.	In der niri-Konfiguration sind kei
 The output tray is full	Das Ausgabefach ist voll
 The package flatpak is not installed.	Das Paket flatpak ist nicht installiert.
 The package list could not be read.	Die Paketliste konnte nicht gelesen werden.
-The package manager has to be updated first.	Die Paketverwaltung muss zuerst selbst aktualisiert werden.
 The package manager is busy	Die Paketverwaltung arbeitet gerade
 The package service ended unexpectedly.	Der Paketdienst hat sich unerwartet beendet.
 The package service is not installed.	Der Paketdienst ist nicht installiert.
@@ -1576,6 +1578,7 @@ Turned off	Ausgeschaltet
 Turned on · {count} apps in the categories and the search	Eingeschaltet · {count} Programme in den Kategorien und der Suche
 Two folders side by side	Zwei Ordner nebeneinander
 Type	Typ
+Typed before it locked, still only here: {place}	Vor dem Sperren getippt, liegt erst hier: {place}
 UP NEXT	ALS NÄCHSTES
 USB devices	USB-Geräte
 Unavailable	Nicht verfügbar
@@ -1600,7 +1603,6 @@ Update all	Alle aktualisieren
 Update not completed	Aktualisierung nicht abgeschlossen
 Updates	Aktualisierungen
 Updating	Wird aktualisiert
-Updating the package manager first …	Paketverwaltung wird zuerst aktualisiert …
 Uptime	Laufzeit
 Use a secret I have	Vorhandenes Geheimnis nehmen
 Use as default	Als Standard verwenden
@@ -1627,8 +1629,6 @@ View	Ansehen
 View only: the package service is not installed, so nothing can be installed here.	Nur Anzeige: Der Paketdienst ist nicht installiert, hier wird nichts installiert.
 View##files	Ansicht
 View##the page, not its text	Ansicht
-Void has it too	Void hat es auch
-Void repositories	Void-Paketquellen
 Volume	Lautstärke
 Volume down	Leiser
 Volume takes +N, -N or mute, not “{word}”	Lautstärke erwartet +N, -N oder mute, nicht „{word}“
@@ -1720,7 +1720,7 @@ in “{name}” and its subfolders	in „{name}“ und seinen Unterordnern
 installed	installiert
 is waiting for a choice	wartet auf Auswahl
 its base, once	einmalig die Grundlage
-kitty is not installed. Install it with: sudo xbps-install kitty	kitty ist nicht installiert. Nachinstallieren mit: sudo xbps-install kitty
+kitty is not installed. Install it with: sudo pacman -S kitty	kitty ist nicht installiert. Nachinstallieren mit: sudo pacman -S kitty
 mouse wheel	Mausrad
 music##search	Musik
 need what is in it, or use another YubiKey.	du nicht mehr brauchst, oder einen anderen YubiKey.

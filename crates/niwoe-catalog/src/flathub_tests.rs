@@ -95,9 +95,9 @@ fn only_real_ids_reach_flatpak() {
 }
 
 #[test]
-fn the_names_void_may_use() {
+fn the_names_a_package_may_have() {
     assert_eq!(
-        all("en")[0].void_names(),
+        all("en")[0].package_names(),
         ["gnome-calculator", "calculator"]
     );
 }
@@ -125,7 +125,7 @@ fn a_package_is_the_same_program_by_its_web_page() {
         "https://apps.gnome.org/Blanket".to_string(),
         "https://github.com/rafaelmardojai/blanket/issues".into(),
     ];
-    // As Void writes it.
+    // Written a little differently.
     assert!(same_project("https://apps.gnome.org//Blanket/", &urls));
     assert!(same_project(
         "http://github.com/rafaelmardojai/blanket",

@@ -219,12 +219,12 @@ installierte Systeme nicht.
 
 ## Katalog (`niwoe-catalog`)
 
-Void liefert keine AppStream-Sammlung (STAND.md, „Store“). Viele Pakete
-bringen aber selbst ihre Metainfo (`/usr/share/metainfo/*.xml`, älter
-`/usr/share/appdata/`) und Symbole (`/usr/share/icons/hicolor/`,
-`/usr/share/pixmaps/`) mit. Daraus baut `packaging/catalog/generate.sh` die
-Daten des Stores, wie Fedora und Debian mit appstream-generator: **auf dem
-Build-Rechner, nicht beim Nutzer.**
+Welche Programme der Store zeigt, steht von Hand in
+`crates/niwoe-catalog/katalog.tsv`. Beschreibungen und Symbole dazu kommen
+aus Archs Paket `archlinux-appstream-data`: Arch sammelt darin mit
+appstream-generator, was die Programme aus core und extra selbst mitbringen.
+Daraus baut `packaging/catalog/generate.sh` **auf dem Build-Rechner, nicht
+beim Nutzer** die Daten des Stores.
 
 ```sh
 packaging/catalog/generate.sh                    # alle Pakete aus katalog.tsv → target/catalog/catalog/
@@ -232,69 +232,46 @@ packaging/catalog/generate.sh "" /tmp/x gimp vlc # nur diese, nach /tmp/x/catalo
 python3 -I packaging/catalog/test_appstream.py   # Tests des Lesers (Standardbibliothek)
 ```
 
-Ablauf (`generate.py`, Python 3.14 nur mit Standardbibliothek, im per
-Digest festgelegten Void-Abbild mit `python3`, `ImageMagick`,
-`librsvg-utils` und `openssl` aus den offiziellen Repos):
+Ablauf (`generate.py`, nur Standardbibliothek, im per Digest festgelegten
+Arch-Abbild, `arch=` in `packaging/images.lock`):
 
-1. `xbps-install -S` gleicht den Index ab (Schlüssel aus dem Abbild).
-2. Je Paket aus `katalog.tsv`: Version, Architektur, Quelle und SHA256 aus
-   dem Index (`xbps-query -R -S`); nur `repo-default.voidlinux.org`.
-3. `.xbps` und `.sig2` mit `xbps-fetch` nach `target/catalog-cache/`
-   (bleibt, ein zweiter Lauf lädt nichts). **Vor dem Lesen** muss die
-   SHA256 der im Index entsprechen und die `.sig2` eine gültige
-   RSA-Signatur eines Schlüssels aus `/var/db/xbps/keys` sein (`openssl
-   dgst -sha256 -verify`, dieselbe Prüfung, die xbps vor dem Entpacken
-   macht). Nicht `xbps-install -D`: das lädt alle Abhängigkeiten mit
-   (Gigabytes an Bibliotheken, die niemand liest).
-4. Das zstd-tar wird im Speicher gelesen (`tarfile`), nur Metainfo,
-   Desktop-Einträge und Symbole, Verweise innerhalb des Pakets aufgelöst.
-   Nichts wird installiert, unter einem Namen aus dem Archiv geschrieben
-   oder ausgeführt.
-5. XML: Dokumente mit DOCTYPE, Entitäten, `xml-stylesheet` oder in
-   UTF-16 werden abgelehnt, bevor expat sie sieht (ElementTree lädt ohnehin
-   keine externen Entitäten; defusedxml gibt es in Void nicht).
-6. Beschreibung: Deutsch, wenn jeder Absatz und mindestens die Hälfte der
-   Aufzählungspunkte übersetzt sind (unübersetzte Punkte fallen weg), sonst
-   Englisch; nie gemischt. Höchstens 1200 Zeichen, an Absatz- bzw.
-   Satzgrenze gekürzt. Webseite aus der Metainfo (ohne `utm_`/`mtm_`),
-   sonst aus der Void-Vorlage, nur http(s).
-7. Symbol: Name aus dem Desktop-Eintrag der Metainfo (sonst dem sichtbaren
-   des Pakets); zuerst das SVG aus `hicolor/scalable`, sonst das größte PNG
-   ab 64 px (größer als 256 px: mit ImageMagick verkleinert), sonst
-   `pixmaps`. Ein SVG mit `<script>`, `foreignObject`, Ereignis-Attributen,
-   `href`/`url()` auf etwas anderes als `#…` oder ein eingebettetes PNG/JPEG,
-   `@import` oder über 1 MiB wird abgelehnt, dann gilt das nächste.
-   Programme aus `nonfree` oder mit unfreier Lizenz bekommen kein Symbol.
-8. Pakete, deren Daten in einem anderen Paket liegen, stehen in
-   `DATA_PACKAGES` (`libreoffice` → `libreoffice-common` mit dem Symbol
-   der Startmitte, ohne Metainfo, die es nur je Modul gibt; `audacious`,
-   `wireshark-qt`, `transmission-gtk`, `deluge-gtk`). Nicht gelesen:
-   `0ad-data`, `xonotic-data` (1,6 und 1,1 GB).
+1. `pacman -Syu python libjxl archlinux-appstream-data`; pacman prüft die
+   Signaturen.
+2. Version, Lizenz und Webseite je Paket aus `pacman -Si`, nur core und
+   extra. Fehlt dort ein Paket aus `katalog.tsv`, bricht der Lauf ab.
+3. Die Komponente des Programms aus `core.xml.gz` und `extra.xml.gz`; bei
+   mehreren die, die wie das Paket heißt (`COMPONENTS` für `calibre` und
+   `libreoffice-fresh`). Dokumente mit DOCTYPE, Entitäten, `xml-stylesheet`
+   oder in UTF-16 werden abgelehnt, bevor expat sie sieht.
+4. Beschreibung: deutsch, wenn es sie ganz auf Deutsch gibt, sonst englisch;
+   nie gemischt. Höchstens 1200 Zeichen, an Absatz- bzw. Satzgrenze gekürzt.
+   Webseite ohne `utm_`/`mtm_`, nur http(s).
+5. Symbol: das größte ab 64 px, höchstens 128 px, von `djxl` aus JPEG XL in
+   PNG gewandelt. Programme mit unfreier Lizenz bekommen keins.
 
 Ausgabe `catalog/` (Vertrag mit dem Lader der Shell):
 
 - `details.tsv`: UTF-8, je Paket mit Beschreibung eine Zeile, Tabulatoren:
-  `paket`, `homepage`, `metadata_license`, `beschreibung`, `sprache`
-  (`de`/`en`). Absätze durch die zwei Zeichen `\n`, Aufzählungspunkte als
-  Absätze mit „• “. Ohne Kopfzeile; Pakete ohne Beschreibung fehlen.
-- `icons/<paket>.svg` oder `.png`, höchstens eine Datei je Paket.
+  `paket`, `homepage`, `metadata_license` (leer: Archs Daten nennen sie
+  nicht), `beschreibung`, `sprache` (`de`/`en`). Absätze durch die zwei
+  Zeichen `\n`, Aufzählungspunkte als Absätze mit „• “. Ohne Kopfzeile;
+  Pakete ohne Beschreibung fehlen.
+- `icons/<paket>.png` (der Lader nimmt auch `.svg`).
 - `QUELLEN.md`: je Paket Version, Lizenz des Programms (gilt für das
-  Symbol), Metadaten-Lizenz (gilt für die Beschreibung), Herkunftsdateien,
-  Hinweise.
+  Symbol), Komponente, Herkunft, Hinweise.
 
 Eine Probe von fünf Paketen liegt in `packaging/catalog/beispiel/`; sonst
 kommen die erzeugten Daten nicht ins Repo.
 
-**Lauf vom 21.12.2026** (115 Pakete): Beschreibung deutsch 59, englisch
-38, ohne 18 (keine Metainfo in Voids Paket, u. a. Firefox, Thunderbird,
-Chromium, Signal; LibreOffice nur je Modul); Symbol 113, ohne 2
-(`hedgewars` nur XPM, `pcmanfm` nutzt ein Theme-Symbol). Erster Lauf: 2,36
-GB geladen (120 Pakete), 127 s; ein Lauf mit vollem Cache 25 s. Ergebnis
-2,9 MB, als Paket 1,5 MB. Metadaten-Lizenzen: 85 × CC0-1.0, sonst
-CC-BY(-SA), GFDL, GPL-or-GFDL; alle Programme frei.
+**Lauf vom 30.12.2026** (114 Pakete, Daten vom 27.12.2026): Beschreibung
+deutsch 62, englisch 51; ohne Daten nur `blueman`. 4 s, Ergebnis 1,5 MB.
+Aus dem Katalog gefallen ist HexChat, das Arch nicht mehr hat.
 
-In void-packages wäre `catalog/` ein eigenes Distfile (als Tarball neben
-dem Release), weil xbps-src während des Baus kein Netz hat.
+**Was der Store beim Nutzer liest:** nur pacmans eigene Kopien unter
+`/var/lib/pacman`, ohne root (`niwoe_catalog::pacman`): `-Qs`, `-Ss`, `-Qo`,
+`-Si`, `-Sp`. Den Index holt allein der Paketdienst. „Signiert“ heißt eine
+Quelle nur, wenn `pacman-conf` für sie `PackageRequired` und
+`PackageTrustedOnly` meldet.
 
 ## Signieren
 

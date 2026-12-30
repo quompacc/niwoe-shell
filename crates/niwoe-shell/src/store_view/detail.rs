@@ -36,13 +36,13 @@ pub(super) fn build(
         state.ui.details.get(&program.package),
         None | Some(DetailState::Loading)
     );
-    // Void's package of the same program; a job on it shows here too.
-    let void = detail
+    // Arch's package of the same program; a job on it shows here too.
+    let package = detail
         .and_then(|d| d.flathub.as_ref())
-        .and_then(|f| f.void.as_deref());
+        .and_then(|f| f.package.as_deref());
     let running = state
         .running_for(&program.package)
-        .or_else(|| state.running_for(void?));
+        .or_else(|| state.running_for(package?));
 
     // The head: mark, name, summary, source; the action on the right.
     let mut actions: Vec<ActionButton> = Vec::new();
@@ -82,15 +82,15 @@ pub(super) fn build(
         } else if state.updates.check == crate::updates::CheckState::Checking {
             note = t!("After the check for updates").into();
         }
-        if void.is_some() {
-            // Void comes first; Flathub's stays possible.
+        if package.is_some() {
+            // Arch comes first; Flathub's stays possible.
             actions.push(ActionButton::new(install, t!("From Flathub"), false));
-            note = t!("Void has it too").into();
+            note = t!("Arch has it too").into();
         }
-        let (id, label) = match void {
+        let (id, label) = match package {
             Some(_) => (
-                (!state.busy()).then_some(ids::INSTALL_VOID),
-                t!("Install from Void"),
+                (!state.busy()).then_some(ids::INSTALL_PACKAGE),
+                t!("Install from Arch"),
             ),
             None => (install, t!("Install")),
         };
@@ -180,7 +180,7 @@ pub(super) fn build(
         used += S.item_gap + Controls::TRACK_HEIGHT;
     } else if let Some(done) = state.updates.finished.as_ref().filter(|f| {
         let of = f.job.package();
-        of.is_some() && (of == Some(program.package.as_str()) || of == void)
+        of.is_some() && (of == Some(program.package.as_str()) || of == package)
     }) {
         let line = if done.success {
             use crate::flathub::Task;

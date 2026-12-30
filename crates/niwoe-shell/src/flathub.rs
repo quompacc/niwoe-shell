@@ -64,8 +64,8 @@ pub(crate) struct Facts {
     pub(crate) app: App,
     /// `None` when Flathub could not be asked.
     pub(crate) permissions: Option<Vec<Permission>>,
-    /// Void's package of the same name.
-    pub(crate) void: Option<String>,
+    /// Arch's package of the same program.
+    pub(crate) package: Option<String>,
     /// Its base has to come along.
     pub(crate) base_missing: bool,
 }
@@ -185,7 +185,7 @@ pub(crate) fn detail(id: &str, installed: bool) -> Option<crate::store::scan::De
             let have = ask(&runtimes, LOCAL_TIMEOUT).unwrap_or_default();
             facts.base_missing =
                 !app.runtime.is_empty() && !have.lines().any(|l| l.trim() == app.runtime);
-            let mut plan = niwoe_catalog::xbps::Plan {
+            let mut plan = niwoe_catalog::pacman::Plan {
                 extra: usize::from(facts.base_missing),
                 download: size(&info, "Download Size"),
                 installed_size: size(&info, "Installed Size"),
@@ -205,12 +205,10 @@ pub(crate) fn detail(id: &str, installed: bool) -> Option<crate::store::scan::De
         ask(&args, REMOTE_TIMEOUT)
     };
     facts.permissions = metadata.as_deref().map(permissions);
-    facts.void = app.void_names().into_iter().find(|name| {
-        let mut command = Command::new("xbps-query");
-        command.args(["-R", "-p", "homepage", name]);
-        crate::process::output_with_timeout(&mut command, LOCAL_TIMEOUT).is_some_and(|out| {
-            let homepage = String::from_utf8_lossy(&out.stdout);
-            out.status.success() && niwoe_catalog::flathub::same_project(&homepage, &app.urls)
+    facts.package = app.package_names().into_iter().find(|name| {
+        crate::store::scan::query(&["-Si", "--", name]).is_some_and(|show| {
+            let homepage = niwoe_catalog::pacman::show_value(&show, "URL").unwrap_or("");
+            niwoe_catalog::flathub::same_project(homepage, &app.urls)
         })
     });
     facts.app = app;

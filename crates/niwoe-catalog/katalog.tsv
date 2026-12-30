@@ -1,24 +1,24 @@
 # Katalog des Stores „Programme“ (NIWOE). Von Hand gepflegt; jeder Paketname
-# ist gegen die offiziellen Void-Repos geprüft (xbps-query -Rs, 21.12.2026).
+# ist gegen die offiziellen Arch-Repos geprüft (pacman -Si, 30.12.2026).
 # Spalten, durch Tabulatoren getrennt:
 #   Paket  Kategorie  Name  Kurzbeschreibung  Marken
 # Kategorien: internet buero multimedia grafik entwicklung spiele system zubehoer
 # Marken (optional, durch Kommas getrennt): empfohlen, beliebt
 # Reihenfolge innerhalb von „empfohlen“ und „beliebt“ = Reihenfolge der Anzeige.
 firefox	internet	Firefox	Freier Webbrowser von Mozilla	empfohlen
-libreoffice	buero	LibreOffice	Texte, Tabellen und Präsentationen	empfohlen
+libreoffice-fresh	buero	LibreOffice	Texte, Tabellen und Präsentationen	empfohlen
 gimp	grafik	GIMP	Fotos und Bilder bearbeiten	empfohlen
 vlc	multimedia	VLC	Spielt fast jedes Video- und Audioformat	empfohlen
 thunderbird	internet	Thunderbird	E-Mail, Kalender und Adressbuch	beliebt
 inkscape	grafik	Inkscape	Vektorgrafiken und Illustrationen zeichnen	beliebt
 krita	grafik	Krita	Digital malen und zeichnen	beliebt
-obs	multimedia	OBS Studio	Bildschirm aufnehmen und live streamen	beliebt
+obs-studio	multimedia	OBS Studio	Bildschirm aufnehmen und live streamen	beliebt
 audacity	multimedia	Audacity	Tonaufnahmen schneiden und bearbeiten	beliebt
-Signal-Desktop	internet	Signal	Verschlüsselte Nachrichten und Anrufe	beliebt
+signal-desktop	internet	Signal	Verschlüsselte Nachrichten und Anrufe	beliebt
 blender	grafik	Blender	3D-Modelle, Animation und Rendering	beliebt
 papers	buero	Papers	PDF und andere Dokumente lesen	beliebt
 handbrake	multimedia	HandBrake	Videos in andere Formate umwandeln	beliebt
-vscode	entwicklung	Code – OSS	Quelltext-Editor, freie Fassung von VS Code	beliebt
+code	entwicklung	Code – OSS	Quelltext-Editor, freie Fassung von VS Code	beliebt
 chromium	internet	Chromium	Freier Webbrowser, Grundlage von Chrome
 epiphany	internet	Web	Schlichter Webbrowser von GNOME
 telegram-desktop	internet	Telegram	Nachrichten und Gruppen über Telegram
@@ -28,7 +28,6 @@ transmission-gtk	internet	Transmission	Schlichter BitTorrent-Client
 qbittorrent	internet	qBittorrent	BitTorrent-Client mit eingebauter Suche
 deluge-gtk	internet	Deluge	BitTorrent-Client mit Erweiterungen
 filezilla	internet	FileZilla	Dateien per FTP und SFTP übertragen
-hexchat	internet	HexChat	Chatten im IRC
 evolution	internet	Evolution	E-Mail, Kalender, Kontakte und Aufgaben
 remmina	internet	Remmina	Fernzugriff per RDP, VNC und SSH
 abiword	buero	AbiWord	Schlanke Textverarbeitung
@@ -69,7 +68,7 @@ geany	entwicklung	Geany	Schlanke Entwicklungsumgebung
 kate	entwicklung	Kate	Leistungsfähiger Texteditor für Code
 gnome-builder	entwicklung	Builder	Entwicklungsumgebung für GNOME-Programme
 qtcreator	entwicklung	Qt Creator	Entwicklungsumgebung für Qt und C++
-emacs-gtk3	entwicklung	Emacs	Erweiterbarer Editor mit eigenem Fenster
+emacs	entwicklung	Emacs	Erweiterbarer Editor mit eigenem Fenster
 neovim-qt	entwicklung	Neovim Qt	Neovim in einem eigenen Fenster
 meld	entwicklung	Meld	Dateien und Ordner vergleichen
 gitg	entwicklung	gitg	Git-Verlauf ansehen und durchsuchen
@@ -83,7 +82,7 @@ kpat	spiele	KPatience	Patience-Kartenspiele von KDE
 gnome-chess	spiele	Schach	Schach gegen den Rechner oder zu zweit
 quadrapassel	spiele	Quadrapassel	Fallende Blöcke zu Reihen ordnen
 supertuxkart	spiele	SuperTuxKart	Kartrennen mit Tux und Freunden
-supertux2	spiele	SuperTux	Jump-and-Run mit Tux
+supertux	spiele	SuperTux	Jump-and-Run mit Tux
 0ad	spiele	0 A.D.	Historische Echtzeit-Strategie
 luanti	spiele	Luanti	Welten aus Blöcken bauen und erkunden
 xonotic	spiele	Xonotic	Schneller Ego-Shooter
@@ -107,10 +106,10 @@ gnome-calculator	zubehoer	Rechner	Taschenrechner mit wissenschaftlichem Modus
 galculator	zubehoer	Galculator	Wissenschaftlicher Taschenrechner
 gnome-text-editor	zubehoer	Texteditor	Einfacher Texteditor von GNOME
 mousepad	zubehoer	Mousepad	Schlichter Texteditor von Xfce
-FeatherPad	zubehoer	FeatherPad	Leichter Texteditor auf Qt-Basis
+featherpad	zubehoer	FeatherPad	Leichter Texteditor auf Qt-Basis
 file-roller	zubehoer	Archivverwaltung	Archive packen und entpacken
 xarchiver	zubehoer	Xarchiver	Schlanke Archivverwaltung
-Thunar	zubehoer	Thunar	Schneller Dateimanager von Xfce
+thunar	zubehoer	Thunar	Schneller Dateimanager von Xfce
 nautilus	zubehoer	Dateien	Dateimanager von GNOME
 pcmanfm	zubehoer	PCManFM	Leichter Dateimanager
 keepassxc	zubehoer	KeePassXC	Passwörter sicher verwalten

@@ -1,17 +1,18 @@
-//! The store's catalogue: which packages of the official Void repositories
+//! The store's catalogue: which packages of the official Arch repositories
 //! are programs, under which German name, summary and category, and which
-//! the start page recommends. Void ships no AppStream catalogue, so the
-//! list is kept by hand in `katalog.tsv` (see `docs/STAND.md`, "Store").
+//! the start page recommends, kept by hand in `katalog.tsv` (see
+//! `docs/STAND.md`, "Store"). Descriptions and icons come from Arch's
+//! AppStream data (`extra`, made by `packaging/catalog/`).
 //!
-//! The crate also reads xbps's output (`xbps`), ranks search hits
+//! The crate also reads pacman's output (`pacman`), ranks search hits
 //! (`search`) and reads the generated descriptions and icons (`extra`). It
 //! runs no program itself; the shell does, on a worker.
 
 pub mod extra;
 pub mod flathub;
 pub mod flatpak;
+pub mod pacman;
 pub mod search;
-pub mod xbps;
 
 use niwoe_i18n::t;
 use std::sync::OnceLock;
@@ -105,7 +106,7 @@ impl Category {
 /// One program of the catalogue.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
-    /// The xbps package name.
+    /// The package name.
     pub package: String,
     pub category: Category,
     /// The name shown, German where the program has one.
@@ -144,7 +145,7 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, ParseError> {
         if fields[..4].iter().any(|f| f.is_empty()) {
             return Err(fail("empty field"));
         }
-        if !xbps::valid_package_name(fields[0]) {
+        if !pacman::valid_package_name(fields[0]) {
             return Err(fail("not a package name"));
         }
         let category = Category::from_key(fields[1]).ok_or(fail("unknown category"))?;
@@ -288,16 +289,20 @@ fn in_english(mut entries: Vec<Entry>) -> Vec<Entry> {
     entries
 }
 
-/// Whether `repository` is one of Void's own.
-pub fn is_void(repository: &str) -> bool {
-    repository.contains("voidlinux")
+/// Whether `repository` is one of Arch's own. pacman knows repositories by
+/// name; the name says nothing about signatures (`pacman::must_be_signed`).
+pub fn is_arch(repository: &str) -> bool {
+    matches!(
+        repository.trim_end_matches("-testing"),
+        "core" | "extra" | "multilib"
+    )
 }
 
 /// Where a package comes from, as the detail page says it.
 pub fn source_label(repository: &str) -> &'static str {
-    if is_void(repository) {
-        t!("Void repositories")
-    } else if repository.contains("niwoe") {
+    if is_arch(repository) {
+        t!("Arch repositories")
+    } else if repository == "niwoe" {
         t!("NIWOE repository")
     } else {
         t!("Other repository")

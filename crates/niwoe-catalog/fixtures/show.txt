@@ -1,0 +1,38 @@
+Repository      : extra
+Name            : gnome-mines
+Version         : 50.0-1
+Description     : Clear hidden mines from a minefield
+Architecture    : x86_64
+URL             : https://wiki.gnome.org/Apps/Mines
+Licenses        : GPL-3.0-or-later
+Groups          : gnome-extra
+Provides        : None
+Depends On      : dconf  glib2  glibc  gtk4  hicolor-icon-theme  libadwaita  libgee  librsvg
+Optional Deps   : None
+Conflicts With  : None
+Replaces        : None
+Download Size   : 281.78 KiB
+Installed Size  : 1434.87 KiB
+Packager        : Fabian Bornschein <fabiscafe@archlinux.org>
+Build Date      : Sat Mar 14 23:19:24 2026
+Validated By    : SHA-256 Sum  Signature
+
+Repository      : extra
+Name            : libgee
+Version         : 0.20.8-1
+Description     : A collection library providing GObject-based interfaces and classes for commonly used data structures
+Architecture    : x86_64
+URL             : https://gitlab.gnome.org/GNOME/libgee
+Licenses        : LGPL-2.1-or-later
+Groups          : None
+Provides        : libgee-0.8.so=2-64
+Depends On      : glib2  glibc  libglib-2.0.so=0-64  libgobject-2.0.so=0-64  libgio-2.0.so=0-64
+Optional Deps   : None
+Conflicts With  : None
+Replaces        : None
+Download Size   : 279.21 KiB
+Installed Size  : 1863.28 KiB
+Packager        : Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+Build Date      : Thu Jan 16 23:10:56 2025
+Validated By    : SHA-256 Sum  Signature
+

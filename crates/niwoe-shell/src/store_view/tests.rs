@@ -43,11 +43,11 @@ fn ui(section: crate::store::Section) -> crate::store::StoreUi {
     let pair = |v: &str, s: &str| (v.to_string(), s.to_string());
     let available: HashMap<_, _> = niwoe_catalog::builtin()
         .iter()
-        .map(|e| (e.package.clone(), pair("1.4.2_1", "upstream summary")))
+        .map(|e| (e.package.clone(), pair("1.4.2-1", "upstream summary")))
         .collect();
     let installed = HashMap::from([
-        ("firefox".to_string(), pair("1.4.2_1", "Mozilla Firefox")),
-        ("thunderbird".to_string(), pair("1.4.2_1", "Thunderbird")),
+        ("firefox".to_string(), pair("1.4.2-1", "Mozilla Firefox")),
+        ("thunderbird".to_string(), pair("1.4.2-1", "Thunderbird")),
     ]);
     let owners = HashMap::from([
         ("firefox".to_string(), vec!["firefox.desktop".to_string()]),
@@ -60,7 +60,7 @@ fn ui(section: crate::store::Section) -> crate::store::StoreUi {
         available,
         installed,
         owners,
-        repositories: vec![("https://repo-de.voidlinux.org/current".into(), true)],
+        repositories: vec![("extra".into(), true)],
         extra: std::sync::Arc::new(extra()),
         ..Default::default()
     };
@@ -83,13 +83,13 @@ fn ui(section: crate::store::Section) -> crate::store::StoreUi {
     ui.details.insert(
         "gimp".into(),
         DetailState::Ready(Detail {
-            version: "3.2.8_3".into(),
+            version: "3.2.8-3".into(),
             license: "GPL-3.0-or-later".into(),
             homepage: "https://www.gimp.org/".into(),
-            repository: "https://repo-de.voidlinux.org/current".into(),
+            repository: "extra".into(),
             description: "GNU image manipulation program".into(),
             installed_size: 142 << 20,
-            plan: Some(niwoe_catalog::xbps::Plan {
+            plan: Some(niwoe_catalog::pacman::Plan {
                 extra: 14,
                 download: 38 << 20,
                 installed_size: 142 << 20,
@@ -115,7 +115,7 @@ fn running(package: &str) -> View {
 }
 
 /// Flathub turned on: one program that far exceeds its sandbox, one
-/// installed, one the store has from Void.
+/// installed, one the store has from Arch.
 fn with_flathub(section: crate::store::Section, detail: Option<&str>) -> crate::store::StoreUi {
     use niwoe_catalog::flathub::App;
     let app = |id: &str, name: &str, summary: &str, category: &str| App {
@@ -161,7 +161,7 @@ fn with_flathub(section: crate::store::Section, detail: Option<&str>) -> crate::
             license: "Proprietär".into(),
             homepage: "https://www.spotify.com".into(),
             installed_size: 14 << 20,
-            plan: Some(niwoe_catalog::xbps::Plan {
+            plan: Some(niwoe_catalog::pacman::Plan {
                 extra: 1,
                 download: 445 << 20,
                 installed_size: 14 << 20,
@@ -169,7 +169,7 @@ fn with_flathub(section: crate::store::Section, detail: Option<&str>) -> crate::
             flathub: Some(Box::new(crate::flathub::Facts {
                 app: spotify,
                 permissions: Some(niwoe_catalog::flatpak::permissions(metadata)),
-                void: None,
+                package: None,
                 base_missing: true,
             })),
             ..Default::default()
@@ -387,7 +387,7 @@ fn pages_offer_what_one_can_do() {
     // Krita's description is English: none is shown, more programs are.
     let krita = ids("detail-laedt");
     assert!(krita.contains(&ids::similar_id(3).unwrap()));
-    // Its homepage comes from the generated data while xbps is asked.
+    // Its homepage comes from the generated data while pacman is asked.
     assert!(krita.contains(&ids::HOMEPAGE));
     assert!(!gimp.contains(&ids::REMOVE));
     let firefox = ids("detail-firefox");
@@ -405,7 +405,7 @@ fn pages_offer_what_one_can_do() {
 }
 
 #[test]
-fn flathub_is_asked_for_marked_and_comes_after_void() {
+fn flathub_is_asked_for_marked_and_comes_after_arch() {
     let (width, height) = SIZES[0];
     let ids = |ui: &crate::store::StoreUi| {
         let root = tree(width, height, ui, &View::default(), &ThemeConfig::default());
@@ -425,7 +425,7 @@ fn flathub_is_asked_for_marked_and_comes_after_void() {
     let used = with_flathub(crate::store::Section::Flathub, None);
     assert!(!ids(&used).contains(&ids::FLATHUB_OFF));
 
-    // GIMP is there once, from Void; Flathub's come last and say so.
+    // GIMP is there once, from Arch; Flathub's come last and say so.
     let graphics =
         crate::store::programs::in_category(&used.programs, niwoe_catalog::Category::Graphics);
     assert_eq!(graphics.iter().filter(|p| p.name == "GIMP").count(), 1);
@@ -436,12 +436,12 @@ fn flathub_is_asked_for_marked_and_comes_after_void() {
     // Installing needs the page to know what the program may access.
     let mut spotify = with_flathub(crate::store::Section::Discover, Some("com.spotify.Client"));
     assert!(ids(&spotify).contains(&ids::INSTALL));
-    // Void's own package comes first once it is known to be the same.
+    // Arch's own package comes first once it is known to be the same.
     if let Some(DetailState::Ready(d)) = spotify.details.get_mut("com.spotify.Client") {
-        d.flathub.as_mut().unwrap().void = Some("spotify".into());
+        d.flathub.as_mut().unwrap().package = Some("spotify".into());
     }
     let both = ids(&spotify);
-    assert!(both.contains(&ids::INSTALL_VOID) && both.contains(&ids::INSTALL));
+    assert!(both.contains(&ids::INSTALL_PACKAGE) && both.contains(&ids::INSTALL));
     spotify.details.clear();
     assert!(!ids(&spotify).contains(&ids::INSTALL));
 }

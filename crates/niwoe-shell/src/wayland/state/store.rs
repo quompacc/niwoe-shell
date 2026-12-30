@@ -45,14 +45,14 @@ impl NiwoeShell {
     /// again when needed.
     fn refresh_store(&mut self) {
         self.store.take_news();
-        self.follow_to_void();
+        self.follow_to_package();
     }
 
     /// The worker news for the store: a new read of the packages, a
     /// program's details, the end of a job. Redraws when the store shows.
     pub(crate) fn poll_store(&mut self, qh: &QueueHandle<Self>) {
         if self.store.take_news() {
-            self.follow_to_void();
+            self.follow_to_package();
             self.request_store_detail();
             if self.page.store.is_open() {
                 self.draw_store(qh, RepaintReason::Ipc);
@@ -83,33 +83,33 @@ impl NiwoeShell {
         crate::store::scan::request_detail(package, installed, flathub);
     }
 
-    /// Void's package of the same program as Flathub's `id`.
-    fn void_of(&self, id: &str) -> Option<String> {
+    /// Arch's package of the same program as Flathub's `id`.
+    fn package_of(&self, id: &str) -> Option<String> {
         match self.store.details.get(id)? {
-            crate::store::scan::DetailState::Ready(d) => d.flathub.as_ref()?.void.clone(),
+            crate::store::scan::DetailState::Ready(d) => d.flathub.as_ref()?.package.clone(),
             _ => None,
         }
     }
 
-    /// Joins the programs again. Once Void's package is installed from the
-    /// page of Flathub's, that one is gone: its page becomes Void's.
-    fn follow_to_void(&mut self) {
+    /// Joins the programs again. Once Arch's package is installed from the
+    /// page of Flathub's, that one is gone: its page becomes Arch's.
+    fn follow_to_package(&mut self) {
         self.store.rebuild(&self.launcher.state.apps);
         let Some(id) = self.store.detail.clone() else {
             return;
         };
         let found = |p: &str| crate::store::programs::find(&self.store.programs, p).is_some();
         if found(&id) {
-            if let Some(void) = self.void_of(&id) {
-                self.store.void_twin = Some((id, void));
+            if let Some(package) = self.package_of(&id) {
+                self.store.package_twin = Some((id, package));
             }
-        } else if let Some((_, void)) = self
+        } else if let Some((_, package)) = self
             .store
-            .void_twin
+            .package_twin
             .as_ref()
-            .filter(|(flathub, void)| *flathub == id && found(void))
+            .filter(|(flathub, package)| *flathub == id && found(package))
         {
-            self.store.detail = Some(void.clone());
+            self.store.detail = Some(package.clone());
         }
     }
 
@@ -207,9 +207,9 @@ impl NiwoeShell {
                     self.change_program(&package, true);
                 }
             }
-            StoreAction::InstallVoid => {
-                if let Some(void) = detail.and_then(|id| self.void_of(&id)) {
-                    crate::updates::install_package(&void);
+            StoreAction::InstallPackage => {
+                if let Some(package) = detail.and_then(|id| self.package_of(&id)) {
+                    crate::updates::install_package(&package);
                 }
             }
             StoreAction::Remove => {

@@ -86,7 +86,7 @@ pub(crate) const TERMINAL: &str = "kitty";
 pub(crate) fn terminal_missing() -> (&'static str, &'static str) {
     (
         t!("No terminal"),
-        t!("kitty is not installed. Install it with: sudo xbps-install kitty"),
+        t!("kitty is not installed. Install it with: sudo pacman -S kitty"),
     )
 }
 

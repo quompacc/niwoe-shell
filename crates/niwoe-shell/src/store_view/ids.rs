@@ -11,8 +11,8 @@ const ACT_PREFIX: &str = "store-act-";
 const SIMILAR_PREFIX: &str = "store-similar-";
 
 pub(crate) const INSTALL: &str = "store-install";
-/// On the page of a program from Flathub that Void has too.
-pub(crate) const INSTALL_VOID: &str = "store-install-void";
+/// On the page of a program from Flathub that Arch has too.
+pub(crate) const INSTALL_PACKAGE: &str = "store-install-package";
 pub(crate) const REMOVE: &str = "store-remove";
 pub(crate) const LAUNCH: &str = "store-launch";
 pub(crate) const CANCEL: &str = "store-cancel";
@@ -37,7 +37,7 @@ pub(crate) enum StoreAction {
     /// On a program's page: open the n-th of its similar programs.
     Similar(usize),
     Install,
-    InstallVoid,
+    InstallPackage,
     Remove,
     Launch,
     Cancel,
@@ -102,7 +102,7 @@ pub(crate) fn action_for_id(id: &str) -> Option<StoreAction> {
     }
     Some(match id {
         INSTALL => StoreAction::Install,
-        INSTALL_VOID => StoreAction::InstallVoid,
+        INSTALL_PACKAGE => StoreAction::InstallPackage,
         REMOVE => StoreAction::Remove,
         LAUNCH => StoreAction::Launch,
         CANCEL => StoreAction::Cancel,

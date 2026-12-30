@@ -1,19 +1,19 @@
 # English names and descriptions for katalog.tsv: package, name, summary.
 # A test holds the two lists to the same packages.
 firefox	Firefox	Free web browser from Mozilla
-libreoffice	LibreOffice	Documents, spreadsheets and presentations
+libreoffice-fresh	LibreOffice	Documents, spreadsheets and presentations
 gimp	GIMP	Edit photos and pictures
 vlc	VLC	Plays almost any video and audio format
 thunderbird	Thunderbird	Email, calendar and address book
 inkscape	Inkscape	Draw vector graphics and illustrations
 krita	Krita	Digital painting and drawing
-obs	OBS Studio	Record the screen and stream live
+obs-studio	OBS Studio	Record the screen and stream live
 audacity	Audacity	Cut and edit sound recordings
-Signal-Desktop	Signal	Encrypted messages and calls
+signal-desktop	Signal	Encrypted messages and calls
 blender	Blender	3D models, animation and rendering
 papers	Papers	Read PDF and other documents
 handbrake	HandBrake	Convert videos to other formats
-vscode	Code – OSS	Source code editor, free version of VS Code
+code	Code – OSS	Source code editor, free version of VS Code
 chromium	Chromium	Free web browser, the basis of Chrome
 epiphany	Web	Simple web browser from GNOME
 telegram-desktop	Telegram	Messages and groups on Telegram
@@ -23,7 +23,6 @@ transmission-gtk	Transmission	Simple BitTorrent client
 qbittorrent	qBittorrent	BitTorrent client with built-in search
 deluge-gtk	Deluge	BitTorrent client with extensions
 filezilla	FileZilla	Transfer files over FTP and SFTP
-hexchat	HexChat	Chat on IRC
 evolution	Evolution	Email, calendar, contacts and tasks
 remmina	Remmina	Remote access over RDP, VNC and SSH
 abiword	AbiWord	Lightweight word processor
@@ -64,7 +63,7 @@ geany	Geany	Lightweight development environment
 kate	Kate	Powerful text editor for code
 gnome-builder	Builder	Development environment for GNOME apps
 qtcreator	Qt Creator	Development environment for Qt and C++
-emacs-gtk3	Emacs	Extensible editor with its own window
+emacs	Emacs	Extensible editor with its own window
 neovim-qt	Neovim Qt	Neovim in its own window
 meld	Meld	Compare files and folders
 gitg	gitg	View and search Git history
@@ -78,7 +77,7 @@ kpat	KPatience	Solitaire card games from KDE
 gnome-chess	Chess	Chess against the computer or for two
 quadrapassel	Quadrapassel	Arrange falling blocks into rows
 supertuxkart	SuperTuxKart	Kart racing with Tux and friends
-supertux2	SuperTux	Jump and run with Tux
+supertux	SuperTux	Jump and run with Tux
 0ad	0 A.D.	Historical real-time strategy
 luanti	Luanti	Build and explore worlds made of blocks
 xonotic	Xonotic	Fast first-person shooter
@@ -102,10 +101,10 @@ gnome-calculator	Calculator	Calculator with a scientific mode
 galculator	Galculator	Scientific calculator
 gnome-text-editor	Text Editor	Simple text editor from GNOME
 mousepad	Mousepad	Simple text editor from Xfce
-FeatherPad	FeatherPad	Lightweight text editor based on Qt
+featherpad	FeatherPad	Lightweight text editor based on Qt
 file-roller	Archive Manager	Pack and unpack archives
 xarchiver	Xarchiver	Lightweight archive manager
-Thunar	Thunar	Fast file manager from Xfce
+thunar	Thunar	Fast file manager from Xfce
 nautilus	Files	File manager from GNOME
 pcmanfm	PCManFM	Lightweight file manager
 keepassxc	KeePassXC	Manage passwords securely

@@ -212,7 +212,7 @@ fn hub_draws_rest_and_search() {
         (Part::Graphics, "NVIDIA GeForce RTX 4070 SUPER".to_string()),
         (Part::Memory, "62 GiB".to_string()),
         (Part::Disk, "WD_BLACK SN770 · 2 TB".to_string()),
-        (Part::System, "Void Linux · NIWOE 0.5.1".to_string()),
+        (Part::System, "Arch Linux · NIWOE 0.5.1".to_string()),
     ];
     let results = rows(&[(Group::Apps, 2), (Group::Windows, 1), (Group::Settings, 2)]);
     let icons = crate::icons::IconCache::new();
@@ -400,12 +400,12 @@ fn hub_draws_the_store_card_in_every_state() {
 fn hub_draws_the_clipboard_history() {
     use crate::clipboard::tests::{png, text};
     let mut history = crate::clipboard::History::default();
-    history.add(text("https://voidlinux.org/packages/"));
+    history.add(text("https://archlinux.org/packages/"));
     history.add(png(1920, 1080));
     history.add(text(
         "Sehr geehrte Damen und Herren,\n\nanbei die Rechnung.\n",
     ));
-    history.add(text("sudo xbps-install -Su"));
+    history.add(text("sudo pacman -Syu"));
     let icons = crate::icons::IconCache::new();
     let config = niwoe_config::ThemeConfig::default();
     let mut empty = Vec::new();
