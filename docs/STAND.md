@@ -31,6 +31,7 @@ Nach 0.30.0, noch nicht veröffentlicht (30.12.2026):
   gelöscht hatte; zwei zugleich angelegte Papierkörbe. Danach 180.000 Abläufe ohne Fund (`PROPTEST_CASES`).
 - **Medienspieler ohne Bild:** Grund wie in jedem Fenster (`surface` statt des dunkleren `background`), die Knöpfe liegen
   ohne eigene Fläche darauf. Über Film und Cover behalten sie eine. In der VM dunkel, hell und mit Film gesehen.
+- **Vorschau** (Texte, Tabellen, PDF, 3D): derselbe hellere Grund, Regel in `docs/DESIGN.md`.
 - **zbus 5.19.2, zvariant 5.15.2:** RUSTSEC-2026-0740 und -0741 (Absturz oder Speicher durch Nachrichten auf dem D-Bus).
 - **glibc:** CVE-2026-136270 hat Void mit `glibc-2.41_2` behoben. OpenSSH 10.7 mit 50 CVEs fehlt in Void noch; `sshd`
   ist in NIWOE aus.

@@ -25,9 +25,9 @@ pub fn book(out: &mut PixmapMut, app: &mut App, p: Palette) {
         let high = M.grid_row as f32;
         // Heads lie over what is scrolled beneath them.
         let top = Rect::new(0.0, 0.0, width, grid.y);
-        round_fill(out, top, 0.0, p.background);
+        round_fill(out, top, 0.0, p.surface);
         let side = Rect::new(0.0, grid.y, grid.x, grid.h);
-        round_fill(out, side, 0.0, p.background);
+        round_fill(out, side, 0.0, p.surface);
         let head = Rect::new(0.0, grid.y - M.grid_head as f32, width, M.grid_head as f32);
         round_fill(out, head, 0.0, FileDialog::fill(p));
         round_fill(out, side, 0.0, FileDialog::fill(p));
@@ -52,11 +52,11 @@ pub fn book(out: &mut PixmapMut, app: &mut App, p: Palette) {
             middle(out, faces, &(number + 1).to_string(), r, ink(on));
         }
         let corner = Rect::new(0.0, head.y, grid.x, head.h);
-        round_fill(out, corner, 0.0, p.background);
+        round_fill(out, corner, 0.0, p.surface);
         round_fill(out, corner, 0.0, FileDialog::fill(p));
     }
     let Some(tabs) = tabs else { return };
-    round_fill(out, tabs.area, 0.0, p.background);
+    round_fill(out, tabs.area, 0.0, p.surface);
     let edge = Rect::new(0.0, tabs.area.y, width, 1.0);
     round_fill(out, edge, 0.0, FileDialog::selected(p));
     for (i, r) in tabs.tabs {

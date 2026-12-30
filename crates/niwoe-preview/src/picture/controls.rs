@@ -203,7 +203,7 @@ pub fn note(out: &mut PixmapMut, size: (i32, i32), said: &str, style: &Style) {
     let p = style.palette;
     let (w, h) = (size.0 as f32, size.1 as f32);
     if let Some(path) = rounded(0.0, 0.0, w, h, 0.0) {
-        fill(out, &path, p.background);
+        fill(out, &path, p.surface);
     }
     let line = line_height(V.note_size);
     let (icon, gap) = (V.note_icon as f32, V.note_gap as f32);

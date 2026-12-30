@@ -31,7 +31,7 @@ pub fn render(bytes: &mut [u8], app: &mut App, style: &Style) {
     let out = &mut out;
     let p = style.palette;
     let all = Rect::new(0.0, 0.0, app.width, app.height);
-    round_fill(out, all, 0.0, p.background);
+    round_fill(out, all, 0.0, p.surface);
     match &app.state {
         State::Loading => {}
         State::Failed(why) => failed(out, app, why, p),
@@ -183,7 +183,7 @@ fn text(out: &mut PixmapMut, app: &mut App, p: Palette) {
             // Text that is scrolled sideways goes on beneath the numbers.
             if right > 0.0 {
                 let column = Rect::new(0.0, y, left - 6.0, line_h);
-                round_fill(out, column, 0.0, p.background);
+                round_fill(out, column, 0.0, p.surface);
             }
             if part == 0 {
                 let number = (line + 1).to_string();

@@ -508,7 +508,7 @@ impl App {
         let color = match &self.shows {
             Shows::Picture(s) if !s.picture.frames[0].raster.opaque => Viewer::SEE_THROUGH,
             Shows::Picture(_) if self.now.frame.whole => Viewer::STAGE,
-            _ => self.style.palette.background,
+            _ => self.style.palette.surface,
         };
         if self.ground.as_ref().is_none_or(|(c, _)| *c != color) {
             if let Some(mut b) = Buffer::new(&self.wl, 1, 1) {

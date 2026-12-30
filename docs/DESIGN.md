@@ -56,6 +56,9 @@ Entwurf der Werte (Kontrast gegen den jeweiligen Grund gerechnet):
 | Schrift auf Akzent | `#0b0f17` | `#ffffff` |
 | Status „verbunden“ | `#5fd4a0` | `#064f35` |
 
+Der Grund liegt hinter den Fenstern (Login, Sperre, hinter dem Hintergrundbild). Jedes eigene Fenster
+füllt mit der Fläche (`surface`), auch Vorschau und Medienspieler; schwarz ist es nur hinter Bild und Film.
+
 Der helle Modus ist ein ruhiges Hellgrau, kein Weiß (Nutzer, 23.12.2026: „extrem
 grell“); auch das helle Hintergrundbild endet bei 91 % Helligkeit.
 
