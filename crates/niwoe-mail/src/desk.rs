@@ -4,6 +4,7 @@
 use std::cell::{Cell, RefCell};
 
 use crate::clean::{self, Dmarc, Html, SenderWarning};
+use crate::letter::file_name;
 use crate::mime::{self, BodyText};
 use crate::net::Role;
 use crate::store::{Broken, ListScope, MessageRow, Store};
@@ -237,7 +238,8 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
         .filter(|p| !shown.contains(&p.index));
     let attachments = left.map(|part| Attachment {
         part: part.index,
-        name: clean::clean_text(part.name.as_deref().unwrap_or_default(), 200),
+        // As it is called when it is kept.
+        name: part.name.as_deref().map(file_name).unwrap_or_default(),
         size: part.size as u64,
     });
     let m = &row.message;
