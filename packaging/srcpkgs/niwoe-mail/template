@@ -11,11 +11,12 @@ make_build_args="-p niwoe-mail"
 hostmakedepends="pkg-config"
 makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel sqlcipher-devel"
 # curl asks a provider for its servers, secret-tool (libsecret) and
-# gnome-keyring keep the password, sqlcipher the mail. WebKit draws mails with
-# a design in a sandbox of bubblewrap; it is loaded there by name, so nothing
-# else tells that it is needed. It draws with mesa-dri also without a card.
+# gnome-keyring keep the password, sqlcipher the mail. WebKit (libwebkit2gtk41,
+# with mesa-dri) draws mails with a design in a sandbox of bubblewrap. It is no
+# dependency: without it, or while it is not maintained, they show as text
+# (docs/mail.md).
 depends="bubblewrap ca-certificates curl desktop-file-utils font-inter gnome-keyring
- libsecret libwebkit2gtk41 mesa-dri sqlcipher xdg-utils"
+ libsecret sqlcipher xdg-utils"
 short_desc="NIWOE mail program for any provider"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"

@@ -108,7 +108,8 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
   Absender sähe, wann und wo gelesen wird.
 - Unter dem Zeiger steht, wohin ein Verweis führt. Zeigt sein Text eine andere Adresse oder sieht das Ziel nach einer
   Falle aus, steht der Grund dabei, und erst ein zweiter Klick öffnet es.
-- Das Paket braucht `libwebkit2gtk41`; geladen wird es nur in der Sandbox, beim Namen (`web/webkit.rs`).
+- `libwebkit2gtk41` ist keine Abhängigkeit des Pakets. Es wird nur in der Sandbox geladen, beim Namen (`web/webkit.rs`);
+  fehlt es, zeigt das Fenster ohne weiteren Hinweis den Text (`web::is_there`).
 
 ## Vorgabe: WebKit nur gepflegt (30.12.2026)
 

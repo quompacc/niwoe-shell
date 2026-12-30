@@ -206,7 +206,11 @@ impl Ui {
                 }
             }
             Got::Tried(asked, tried) => self.tried(asked, tried),
-            Got::News(news) => {
+            Got::News(mut news) => {
+                if let News::Read(_, Ok(mail)) = &mut news {
+                    // Without the engine its text is all there is to say.
+                    mail.web = mail.web.take().filter(|_| web::is_there());
+                }
                 self.app.heard(news);
                 if self.ends && !self.app.sends() {
                     self.running = false;

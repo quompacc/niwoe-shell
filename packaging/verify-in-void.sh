@@ -217,6 +217,8 @@ check "the mail program has its tools and names its sources" sh -c 'command -v c
     test -s /etc/ssl/certs/ca-certificates.crt && test -s /usr/share/licenses/niwoe-mail/THIRD-PARTY.txt &&
     grep -q "Mozilla Public" /usr/share/licenses/niwoe-mail/PROVIDERS.txt &&
     desktop-file-validate /usr/share/applications/org.niwoe.Mail.desktop'
+check "the mail program does not bring WebKit along" sh -c '! xbps-query libwebkit2gtk41'
+xbps-install -y libwebkit2gtk41 mesa-dri >>/tmp/install.out 2>&1
 # The sandbox itself may not start in this container; the engine and all it is
 # asked for has to be there.
 check "the mail program finds WebKit" sh -c 'echo "<p>x</p>" | env -i HOME=/tmp XDG_RUNTIME_DIR=/tmp WAYLAND_DISPLAY=screen GDK_BACKEND=wayland WEBKIT_DISABLE_COMPOSITING_MODE=1 timeout 60 niwoe-mail-page 300 1 | head -n 1 | grep -q "^300 "'

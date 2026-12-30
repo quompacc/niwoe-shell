@@ -34,6 +34,14 @@ const MOST_WIDTH: u32 = 4000;
 /// The largest mail, with its pictures.
 const MOST_INPUT: usize = 24 << 20;
 
+/// Whether the engine is installed. It is no part of the package: it comes
+/// only while somebody maintains it (docs/mail.md).
+pub fn is_there() -> bool {
+    let name = webkit::LIBRARY.to_str().unwrap_or_default();
+    ["/usr/lib", "/usr/lib64"].map(|dir| std::path::Path::new(dir).join(name).exists())
+        != [false, false]
+}
+
 /// Colours for what a mail leaves open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Colors {
