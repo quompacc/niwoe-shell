@@ -1,0 +1,146 @@
+//! One place for every colour, ground and shadow: what is changed there
+//! changes in every program. (That no program writes down colours of its
+//! own is watched by `design_guard`; that nobody makes a shadow of its
+//! own, by `niwoe_ui::cast_shadow` being the only way to one.)
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use niwoe_tokens::Palette;
+
+fn root() -> PathBuf {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    crates.parent().unwrap().to_path_buf()
+}
+
+fn files(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(dir).unwrap().flatten() {
+        let path = entry.path();
+        match path.is_dir() {
+            true => files(&path, out),
+            false => out.push(path),
+        }
+    }
+}
+
+/// A window's ground comes from `WindowBar`, so that no program is
+/// lighter or darker than the others.
+#[test]
+fn every_window_has_the_same_ground() {
+    // Not windows: cards over the whole screen, and the veil under a sheet.
+    const CARDS: [&str; 3] = [
+        "niwoe-polkit/src/ui.rs",
+        "niwoe-scene/src/card.rs",
+        "niwoe-passwords/src/ui/render_form.rs",
+    ];
+    let mut all = Vec::new();
+    files(&root().join("crates"), &mut all);
+    let mut wrong = Vec::new();
+    for path in all {
+        let name = path.to_string_lossy().replace('\\', "/");
+        let own = name.contains("niwoe-tokens/") || CARDS.iter().any(|card| name.ends_with(card));
+        if own || !name.ends_with(".rs") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        for (i, line) in text.lines().enumerate() {
+            let made =
+                line.contains("FileDialog::cover(") || line.contains("with_alpha(p.surface,");
+            if made {
+                wrong.push(format!("{name}:{}: {}", i + 1, line.trim()));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "use WindowBar::ground:\n{}",
+        wrong.join("\n")
+    );
+}
+
+/// What runs before there is a program of ours (the boot picture, the
+/// fallback session) cannot ask for the colours; its files must say the
+/// same ones.
+#[test]
+fn the_files_of_the_system_have_the_colours_of_the_modes() {
+    let known: Vec<String> = [Palette::DARK, Palette::LIGHT]
+        .iter()
+        .flat_map(|p| {
+            [
+                p.background,
+                p.surface,
+                p.surface_alt,
+                p.accent,
+                p.accent_alt,
+                p.text,
+                p.text_dim,
+                p.border,
+                p.error,
+                p.warning,
+                p.success,
+            ]
+        })
+        .map(|color| color.to_hex().to_lowercase())
+        .chain(["#000000".into(), "#ffffff".into()])
+        .collect();
+    let mut all = Vec::new();
+    files(&root().join("system"), &mut all);
+    let mut seen = 0;
+    for path in all {
+        // Pictures and programs' own data are no text.
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        if path.extension().is_some_and(|kind| kind == "svg") {
+            continue;
+        }
+        for (at, _) in text.match_indices('#') {
+            let digits: String = text[at + 1..]
+                .chars()
+                .take_while(char::is_ascii_hexdigit)
+                .collect();
+            if digits.len() != 6 && digits.len() != 8 {
+                continue;
+            }
+            let color = format!("#{}", digits[..6].to_lowercase());
+            seen += 1;
+            assert!(known.contains(&color), "{}: {color}", path.display());
+        }
+    }
+    assert!(seen > 5, "the files are still there");
+}
+
+/// No program writes a colour down as text either; tests may.
+#[test]
+fn no_program_has_a_colour_of_its_own() {
+    // The colours of Breeze's symbols, looked for to be replaced, and the
+    // black of a shadow (its strength comes from `Elevation`).
+    const FOREIGN: [&str; 4] = ["#232629", "#2a2e32", "#fcfcfc", "#000000"];
+    let mut all = Vec::new();
+    files(&root().join("crates"), &mut all);
+    let mut wrong = Vec::new();
+    for path in all {
+        let name = path.to_string_lossy().into_owned();
+        let of_tests = name.contains("/tests") || name.contains("tests.rs");
+        let left_out = of_tests || name.contains("niwoe-tokens/") || name.contains("preview.rs");
+        if left_out || !name.ends_with(".rs") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        let text = text.split("#[cfg(test)]\nmod ").next().unwrap();
+        for (i, line) in text.lines().enumerate() {
+            if line.trim_start().starts_with("//") {
+                continue;
+            }
+            for (at, _) in line.match_indices('#') {
+                let rest = &line[at + 1..];
+                let digits = rest.chars().take_while(char::is_ascii_hexdigit).count();
+                let color = matches!(digits, 6 | 8);
+                if color && !FOREIGN.contains(&&line[at..at + 7]) {
+                    wrong.push(format!("{name}:{}: {}", i + 1, line.trim()));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "use Palette:\n{}", wrong.join("\n"));
+}

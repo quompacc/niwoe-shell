@@ -31,7 +31,7 @@ impl Theme {
             return Err(ThemeError::NotFound(name.to_string()));
         }
         let raw = fs::read_to_string(&toml_path)?;
-        let config: ThemeConfig = toml::from_str(&raw)?;
+        let config = ThemeConfig::parse(name, &raw)?;
         Ok(Self {
             name: name.to_string(),
             dir: dir.to_path_buf(),

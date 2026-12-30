@@ -87,24 +87,16 @@ pub fn on_button((bx, by, size): (f32, f32, f32), x: f64, y: f64) -> bool {
 /// Paint the background's card shadow once; the background stays as it is
 /// afterwards, every picture starts from it.
 pub fn bake_shadow(bg: &mut Pixmap, layout: &Layout, style: &Style) {
-    let (x, y, w, h) = layout.card;
-    let (bw, bh) = scale::logical_size(bg.width(), bg.height());
-    let card = Elevation::CARD;
-    niwoe_ui::draw_soft_shadow(
-        bg.data_mut(),
-        bw as i32,
-        bh as i32,
+    let (x, y, width, height) = layout.card;
+    let size = scale::logical_size(bg.width(), bg.height());
+    let caster = niwoe_ui::Rect {
         x,
         y,
-        w,
-        h,
-        style.card_radius,
-        card.blur,
-        card.alpha(style.light),
-        Elevation::grain(style.light),
-        card.offset_y,
-        true,
-    );
+        width,
+        height,
+    };
+    let look = (Elevation::CARD, style.light);
+    niwoe_ui::cast_shadow(bg.data_mut(), size, caster, style.card_radius, look, true);
 }
 
 /// The large clock and the date below it, centred.

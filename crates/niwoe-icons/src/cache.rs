@@ -22,7 +22,8 @@ impl Default for IconCache {
 impl IconCache {
     /// A cache for the default theme (tests and previews).
     pub fn new() -> Self {
-        Self::new_for_theme(super::lookup_default_theme(), "#c0caf5")
+        let ink = niwoe_tokens::Palette::DARK.text.to_hex();
+        Self::new_for_theme(super::lookup_default_theme(), &ink)
     }
 
     pub fn new_for_theme(theme_name: &str, symbolic_color: &str) -> Self {

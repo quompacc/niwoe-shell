@@ -139,25 +139,18 @@ pub(crate) fn draw_panel_ui(
     blit_rgba_to_argb(pixmap.data(), canvas);
     // The islands float: a soft shadow outside the glass, into the strip
     // below them (`Panel::bottom_gap`), never under the glass itself.
-    let shadow = niwoe_tokens::Elevation::ISLAND;
     let light = crate::ui::tokens::palette_from_config(theme_config).is_light();
     let floating = islands.iter().filter(|island| island.w > 0 && !flat());
     for island in floating {
-        niwoe_ui::draw_soft_shadow(
-            canvas,
-            width as i32,
-            height as i32,
-            island.x,
-            island.y,
-            island.w,
-            island.h,
-            PanelTokens::DEFAULT.edge_radius as f32,
-            shadow.blur,
-            shadow.alpha(light),
-            niwoe_tokens::Elevation::grain(light),
-            shadow.offset_y,
-            true,
-        );
+        let caster = niwoe_ui::Rect {
+            x: island.x,
+            y: island.y,
+            width: island.w,
+            height: island.h,
+        };
+        let radius = PanelTokens::DEFAULT.edge_radius as f32;
+        let look = (niwoe_tokens::Elevation::ISLAND, light);
+        niwoe_ui::cast_shadow(canvas, (width, height), caster, radius, look, true);
     }
 
     clicks_out.clear();

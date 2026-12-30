@@ -141,22 +141,14 @@ pub fn render(pixels: &mut [u8], width: u32, height: u32, theme: &ThemeConfig, v
     let (cx, cy) = (SHADOW_PAD as f32, SHADOW_PAD as f32);
     let (cw, ch) = (cw as f32, ch as f32);
 
-    let card = Elevation::CARD;
-    niwoe_ui::draw_soft_shadow(
-        buf,
-        width as i32,
-        height as i32,
-        SHADOW_PAD,
-        SHADOW_PAD,
-        cw as i32,
-        ch as i32,
-        style.card_radius,
-        card.blur,
-        card.alpha(style.light),
-        Elevation::grain(style.light),
-        card.offset_y,
-        true,
-    );
+    let caster = niwoe_ui::Rect {
+        x: SHADOW_PAD,
+        y: SHADOW_PAD,
+        width: cw as i32,
+        height: ch as i32,
+    };
+    let look = (Elevation::CARD, style.light);
+    niwoe_ui::cast_shadow(buf, (width, height), caster, style.card_radius, look, true);
     let Some(mut out) = scale::canvas(buf, width, height) else {
         return;
     };

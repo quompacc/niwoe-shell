@@ -186,7 +186,7 @@ impl Window {
         let buffer = &mut self.buffers[slot];
         let mut frame = Frame {
             style: &self.style,
-            cover: FileDialog::cover(self.style.palette, wl.blur),
+            ground: niwoe_tokens::WindowBar::ground(self.style.palette, wl.blur),
             scratch: &mut self.scratch,
         };
         render::render(

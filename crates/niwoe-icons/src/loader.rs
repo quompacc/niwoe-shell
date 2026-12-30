@@ -97,7 +97,7 @@ impl IconLoader {
         let (rcc_sources, _) = discover_rcc_sources(&search_paths);
         Self {
             theme_name: theme_name.to_string(),
-            symbolic_color: "#c0caf5".to_string(),
+            symbolic_color: niwoe_tokens::Palette::DARK.text.to_hex(),
             search_paths,
             pixmaps_paths,
             rcc_sources,

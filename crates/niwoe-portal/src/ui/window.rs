@@ -57,7 +57,7 @@ pub struct Window {
     effect: Option<ExtBackgroundEffectSurfaceV1>,
     dialog_role: Option<XdgDialogV1>,
     pub style: Style,
-    cover: u8,
+    ground: niwoe_tokens::Color,
     pub dialog: Dialog,
     pub width: i32,
     pub height: i32,
@@ -165,7 +165,7 @@ impl Window {
             .as_ref()
             .map(|manager| manager.get_background_effect(&surface, qh, ()));
         surface.commit();
-        let cover = FileDialog::cover(style.palette, wl.blur);
+        let ground = niwoe_tokens::WindowBar::ground(style.palette, wl.blur);
         let mut dialog = Dialog::new(title, &ask.options, home);
         dialog.scale = zoom.drawing(niwoe_ui::Scale::from_steps(surface_scale.steps()));
         if let Some(dir) = start.filter(|_| ask.options.current_folder.is_none()) {
@@ -188,7 +188,7 @@ impl Window {
             id,
             parent = imported.is_some(),
             blur = wl.blur,
-            cover,
+            cover = ground.a,
             "dialog window opened"
         );
         Window {
@@ -205,7 +205,7 @@ impl Window {
             effect,
             dialog_role,
             style,
-            cover,
+            ground,
             dialog,
             width: 0,
             height: 0,
@@ -392,7 +392,7 @@ impl Window {
         let frame = Frame {
             style: &self.style,
             icons,
-            cover: self.cover,
+            ground: self.ground,
         };
         let buffer = &mut self.buffers[slot];
         render::render(

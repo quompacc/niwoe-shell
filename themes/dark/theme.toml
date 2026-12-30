@@ -1,18 +1,6 @@
-# Mirrors Palette::DARK in niwoe-tokens (design_themes test).
-# Edit the Rust palette first. Geometry is shared.
-
-[colors]
-background = "#0b0f17"
-surface = "#101624"
-surface_alt = "#182032"
-accent = "#6ea8ff"
-accent_alt = "#5a94ec"
-text = "#e8ecf3"
-text_dim = "#a9b4c7"
-border = "#2a3447"
-error = "#ff9e9e"
-warning = "#f2b866"
-success = "#5fd4a0"
+# The colours are those of the mode "dark" in crates/niwoe-tokens/src/color.rs,
+# the one place they are written down. A [colors] table here would only say
+# where this theme differs.
 
 [icons]
 theme = "Papirus"

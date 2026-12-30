@@ -130,21 +130,14 @@ impl Canvas<'_> {
     ) {
         let s = self.scale;
         let (w, h) = (self.pm.width() as i32, self.pm.height() as i32);
-        niwoe_ui::effect::draw_soft_shadow(
-            self.pm.data_mut(),
-            w,
-            h,
-            (r.x as f32 * s).round() as i32,
-            (r.y as f32 * s).round() as i32,
-            (r.w as f32 * s).round() as i32,
-            (r.h as f32 * s).round() as i32,
-            radius * s,
-            lift.blur * s,
-            lift.alpha(ink.light),
-            Elevation::grain(ink.light),
-            (lift.offset_y as f32 * s).round() as i32,
-            true,
-        );
+        let caster = niwoe_ui::Rect {
+            x: (r.x as f32 * s).round() as i32,
+            y: (r.y as f32 * s).round() as i32,
+            width: (r.w as f32 * s).round() as i32,
+            height: (r.h as f32 * s).round() as i32,
+        };
+        let look = (lift, ink.light);
+        niwoe_ui::effect::cast_shadow_px(self.pm.data_mut(), (w, h), caster, radius, look, s, true);
         if let Some(path) = draw::rounded(
             r.x as f32 * s,
             r.y as f32 * s,

@@ -27,8 +27,8 @@ const D: FileDialog = FileDialog::DEFAULT;
 pub struct Frame<'a> {
     pub style: &'a Style,
     pub icons: &'a Icons,
-    /// Cover of the glass (0..=255).
-    pub cover: u8,
+    /// The ground of every window ([`niwoe_tokens::WindowBar::ground`]).
+    pub ground: niwoe_tokens::Color,
 }
 
 /// Render into `pixels` (logical `width`×`height` at the current scale, BGRA premultiplied as
@@ -56,7 +56,7 @@ pub fn render(
     let l = &dialog.layout;
 
     if let Some(glass) = rounded(0.0, 0.0, l.width, l.height, D.corner_radius as f32) {
-        fill(out, &glass, with_alpha(p.surface, frame.cover));
+        fill(out, &glass, frame.ground);
     }
     if let Some(c) = dialog.chooser.as_deref() {
         super::render_chooser::draw(out, dialog, c, frame, scratch);
@@ -426,7 +426,7 @@ mod tests {
         let frame = Frame {
             style: &style,
             icons: &icons,
-            cover: 200,
+            ground: niwoe_tokens::WindowBar::ground(style.palette, true),
         };
         let mut pixels = vec![0u8; (w * h * 4) as usize];
         let (mut scratch, mut names) = (None, Names::default());

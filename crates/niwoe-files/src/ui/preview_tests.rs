@@ -6,7 +6,7 @@ use std::sync::Arc;
 use niwoe_folder::held::key;
 use niwoe_folder::preview::Preview;
 use niwoe_scene::keys::Mods;
-use niwoe_tokens::{FileDialog, Files};
+use niwoe_tokens::Files;
 
 use super::app::App;
 use super::app_tests::app;
@@ -340,7 +340,7 @@ fn preview(theme: &str, first: usize) {
                 let mut bytes = vec![0u8; niwoe_ui::scale::canvas_bytes(w, h)];
                 let mut frame = Frame {
                     style: &style,
-                    cover: FileDialog::cover(style.palette, true),
+                    ground: niwoe_tokens::WindowBar::ground(style.palette, true),
                     scratch: &mut scratch,
                 };
                 render(&mut bytes, w, h, &mut app, &mut frame);

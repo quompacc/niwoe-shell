@@ -10,6 +10,7 @@ edition = "2021"
 
 [dependencies]
 niwoe-sys = { path = "../niwoe-sys" }
+niwoe-tokens = { path = "../niwoe-tokens" }
 png = { version = "0.18", default-features = false }
 resvg = { version = "0.45", default-features = false }
 ruzstd = "0.9"

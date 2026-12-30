@@ -135,8 +135,9 @@ impl Palette {
 
     /// The **dark** mode: cold blue, almost black, with muted white text
     /// and one blue accent (`docs/DESIGN.md`, approved 2026-12-18).
-    /// `niwoe_config::ThemeColors::default()` derives from this, and
-    /// `themes/dark/theme.toml` mirrors it. The light mode differs **only**
+    /// The one place they are written down: every program, the compositor
+    /// and the themes (`niwoe_config::ThemeConfig::parse`) take them from
+    /// here. The light mode differs **only**
     /// in these colours; geometry, radii and glass are shared.
     ///
     /// Roles the design draft leaves open (surfaces, border, error, warning)
@@ -156,8 +157,7 @@ impl Palette {
         success: Color::rgb(0x5f, 0xd4, 0xa0),
     };
 
-    /// The **light** mode, the counterpart of [`Palette::DARK`]; see
-    /// `themes/light/theme.toml`.
+    /// The **light** mode, the counterpart of [`Palette::DARK`].
     pub const LIGHT: Palette = Palette {
         background: Color::rgb(0xe6, 0xea, 0xf0),
         surface: Color::rgb(0xee, 0xf1, 0xf5),

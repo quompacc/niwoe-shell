@@ -350,8 +350,7 @@ fn blit_floating_card(
     // Soft drop shadow around the rounded glass launcher. Keep the
     // card interior clear so its transparent body cannot reveal a
     // dark shadow veil over the compositor-owned glass backdrop.
-    let shadow = niwoe_tokens::Elevation::CARD;
-    niwoe_ui::effect::draw_soft_shadow_px(
+    niwoe_ui::effect::cast_shadow_px(
         canvas,
         (fw as i32, fh as i32),
         niwoe_ui::Rect {
@@ -360,11 +359,9 @@ fn blit_floating_card(
             width: lw as i32,
             height: lh as i32,
         },
-        card.radius as f32 * scale.factor(),
-        shadow.blur * scale.factor(),
-        shadow.alpha(is_light),
-        niwoe_tokens::Elevation::grain(is_light),
-        scale.px(shadow.offset_y),
+        card.radius as f32,
+        (niwoe_tokens::Elevation::CARD, is_light),
+        scale.factor(),
         true,
     );
     // Composite the (premultiplied) content over the shadow so the

@@ -3,7 +3,7 @@
 //! `render_page.rs`.
 
 use niwoe_i18n::t;
-use niwoe_scene::draw::{line_height, stroke, symbol, text, with_alpha};
+use niwoe_scene::draw::{line_height, stroke, symbol, text};
 use niwoe_scene::kit::{
     capsule_fill, clipped, focus_ring, rim, round_fill, shadow, state_fill, switch, text_fit,
     text_in, Rect,
@@ -23,8 +23,8 @@ use crate::tree::{self, Item};
 /// What a picture is drawn with.
 pub struct Frame<'a> {
     pub style: &'a Style,
-    /// How much of what lies beneath the glass hides.
-    pub cover: u8,
+    /// The ground of every window ([`niwoe_tokens::WindowBar::ground`]).
+    pub ground: niwoe_tokens::Color,
     pub scratch: &'a mut Scratch,
 }
 
@@ -50,7 +50,7 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
     let out = &mut out;
     let p = f.style.palette;
     let all = Rect::new(0.0, 0.0, width as f32, height as f32);
-    round_fill(out, all, 0.0, with_alpha(p.surface, f.cover));
+    round_fill(out, all, 0.0, f.ground);
     match &app.state {
         State::Locked(locked) => match &locked.new {
             Some(new) => super::render_new::card(out, app, locked, new, p),

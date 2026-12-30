@@ -42,4 +42,10 @@ impl WindowBar {
             ..on_glass.surface
         }
     }
+
+    /// The same ground where nothing shines through: behind pictures,
+    /// films and pages.
+    pub fn solid(on_glass: Palette) -> Color {
+        on_glass.surface
+    }
 }

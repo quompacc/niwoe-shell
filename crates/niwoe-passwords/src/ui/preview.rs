@@ -5,7 +5,6 @@
 use std::path::PathBuf;
 
 use niwoe_scene::keys::{Key, Mods};
-use niwoe_tokens::FileDialog;
 
 use super::app::{App, Target, M};
 use super::form::Spot;
@@ -204,7 +203,7 @@ fn preview() {
                     let mut bytes = vec![0u8; niwoe_ui::scale::canvas_bytes(w, h)];
                     let mut frame = Frame {
                         style: &style,
-                        cover: FileDialog::cover(style.palette, true),
+                        ground: niwoe_tokens::WindowBar::ground(style.palette, true),
                         scratch: &mut scratch,
                     };
                     render(&mut bytes, w, h, &mut app, &mut frame);

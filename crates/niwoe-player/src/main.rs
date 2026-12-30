@@ -113,15 +113,8 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
     all.push(format!("--osd-font={font}"));
     all.push(format!("--script={controls}"));
     let p = style.palette;
-    let cover = FileDialog::cover(p, false);
     let colors = [
-        (
-            "surface",
-            Color {
-                a: cover,
-                ..p.surface
-            },
-        ),
+        ("surface", WindowBar::ground(p, false)),
         ("frame", style.frame),
         ("text", p.text),
         ("dim", p.text_dim),
@@ -129,7 +122,7 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
         ("hover", FileDialog::fill(p)),
         ("pressed", FileDialog::selected(p)),
         // As in every window of ours.
-        ("ground", p.surface),
+        ("ground", WindowBar::solid(p)),
     ];
     let rgba = |c: Color| format!("{:02x}{:02x}{:02x}{:02x}", c.r, c.g, c.b, c.a);
     let texts = [

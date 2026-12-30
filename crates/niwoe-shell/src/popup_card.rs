@@ -281,24 +281,17 @@ pub fn paint_card_panels_with_shadow(
     let pad = crate::POPUP_SHADOW_PAD;
     let radius =
         crate::ui::tokens::surface_radius_from_config(theme, niwoe_config::ThemeSurface::Popup);
-    let card = niwoe_tokens::Elevation::CARD;
     let light = crate::ui::tokens::palette_from_config(theme).is_light();
     for panel in panels {
-        niwoe_ui::draw_soft_shadow(
-            surface,
-            surface_w as i32,
-            surface_h as i32,
-            pad + panel.x,
-            pad + panel.y,
-            panel.w,
-            panel.h,
-            radius as f32,
-            card.blur,
-            card.alpha(light),
-            niwoe_tokens::Elevation::grain(light),
-            card.offset_y,
-            true,
-        );
+        let caster = niwoe_ui::Rect {
+            x: pad + panel.x,
+            y: pad + panel.y,
+            width: panel.w,
+            height: panel.h,
+        };
+        let look = (niwoe_tokens::Elevation::CARD, light);
+        let size = (surface_w, surface_h);
+        niwoe_ui::cast_shadow(surface, size, caster, radius as f32, look, true);
     }
     use niwoe_ui::scale;
     niwoe_ui::composite_card_onto_surface(

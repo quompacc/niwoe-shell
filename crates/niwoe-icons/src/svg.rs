@@ -6,7 +6,8 @@ use crate::IconImage;
 /// Returns None for invalid/unparseable SVG. Output is BGRA non-premultiplied.
 #[cfg(test)]
 pub fn decode_svg(data: &[u8], size: u32) -> Option<IconImage> {
-    decode_svg_with_symbolic_color(data, size, "#c0caf5", false)
+    let ink = niwoe_tokens::Palette::DARK.text.to_hex();
+    decode_svg_with_symbolic_color(data, size, &ink, false)
 }
 
 /// Decode an SVG icon. When `symbolic` is true the icon is treated as a
@@ -95,10 +96,11 @@ fn substitute_color_scheme(data: &[u8], symbolic_color: &str) -> Vec<u8> {
         Ok(s) => s,
         Err(_) => return data.to_vec(),
     };
+    let ink = niwoe_tokens::Palette::DARK.text.to_hex();
     let color = if is_hex_color(symbolic_color) {
         symbolic_color
     } else {
-        "#c0caf5"
+        &ink
     };
     let mut out = s.to_string();
     for needle in NEEDLES {
@@ -215,9 +217,8 @@ mod tests {
         </svg>"#;
         let image = decode_svg(svg, 10).expect("decode");
         let off = (5 * 10 + 5) * 4;
-        assert_eq!(image.bgra[off], 0xf5, "B");
-        assert_eq!(image.bgra[off + 1], 0xca, "G");
-        assert_eq!(image.bgra[off + 2], 0xc0, "R");
+        let ink = niwoe_tokens::Palette::DARK.text;
+        assert_eq!(image.bgra[off..off + 3], [ink.b, ink.g, ink.r], "BGR");
         assert!(image.bgra[off + 3] > 200, "alpha-opaque-ish");
     }
 

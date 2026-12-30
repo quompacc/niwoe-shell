@@ -30,7 +30,7 @@ pub use radius::{
     capsule_path, paint_button_ground, paint_capsule, paint_capsule_edge, paint_edge,
     rounded_rect_path,
 };
-pub use shadow::{composite_card_onto_surface, draw_soft_shadow, draw_soft_shadow_px};
+pub use shadow::{cast_shadow, cast_shadow_px, composite_card_onto_surface};
 pub use symbol::{symbol_icon, Symbol};
 pub use text::{
     blend_text_sample, centered_baseline, clear_ui_font, font_supports_text, measure_strong,

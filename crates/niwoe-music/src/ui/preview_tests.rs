@@ -10,7 +10,7 @@ use crate::covers::Covers;
 use crate::library::{tests::song, Library};
 use crate::player::Player;
 use crate::store::{List, Settings};
-use niwoe_tokens::{FileDialog, Music};
+use niwoe_tokens::Music;
 
 const ALBUMS: [(&str, &str); 10] = [
     ("Tiefer Grund", "Nordlicht"),
@@ -108,7 +108,7 @@ fn preview() {
                 let mut bytes = vec![0u8; niwoe_ui::scale::canvas_bytes(w, h)];
                 let mut frame = Frame {
                     style: &style,
-                    cover: FileDialog::cover(style.palette, true),
+                    ground: niwoe_tokens::WindowBar::ground(style.palette, true),
                     covers: &mut covers,
                     scratch: &mut scratch,
                 };

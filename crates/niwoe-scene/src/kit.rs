@@ -227,22 +227,14 @@ pub fn button_ground(
 /// The soft shadow of a raised card `r` (Elevation tokens), drawn under
 /// it before the card itself.
 pub fn shadow(out: &mut PixmapMut, r: Rect, radius: f32, e: niwoe_tokens::Elevation, light: bool) {
-    let (w, h) = niwoe_ui::scale::logical_size(out.width(), out.height());
-    niwoe_ui::draw_soft_shadow(
-        out.data_mut(),
-        w as i32,
-        h as i32,
-        r.x.round() as i32,
-        r.y.round() as i32,
-        r.w.round() as i32,
-        r.h.round() as i32,
-        radius,
-        e.blur,
-        e.alpha(light),
-        niwoe_tokens::Elevation::grain(light),
-        e.offset_y,
-        false,
-    );
+    let size = niwoe_ui::scale::logical_size(out.width(), out.height());
+    let caster = niwoe_ui::Rect {
+        x: r.x.round() as i32,
+        y: r.y.round() as i32,
+        width: r.w.round() as i32,
+        height: r.h.round() as i32,
+    };
+    niwoe_ui::cast_shadow(out.data_mut(), size, caster, radius, (e, light), false);
 }
 
 /// tiny-skia draws RGBA; the buffer is BGRA.

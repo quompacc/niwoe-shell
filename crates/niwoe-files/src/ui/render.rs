@@ -32,8 +32,8 @@ pub struct Scratch {
 /// What a picture is drawn with.
 pub struct Frame<'a> {
     pub style: &'a Style,
-    /// How much of what lies beneath the glass hides.
-    pub cover: u8,
+    /// The ground of every window ([`niwoe_tokens::WindowBar::ground`]).
+    pub ground: niwoe_tokens::Color,
     pub scratch: &'a mut Scratch,
 }
 
@@ -45,7 +45,7 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
     let out = &mut out;
     let p = f.style.palette;
     let all = Rect::new(0.0, 0.0, width as f32, height as f32);
-    round_fill(out, all, 0.0, with_alpha(p.surface, f.cover));
+    round_fill(out, all, 0.0, f.ground);
     if app.layout.side.w > 0.0 {
         side(out, app, p, &mut f.scratch.side);
     }

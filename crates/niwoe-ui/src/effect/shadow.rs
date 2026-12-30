@@ -10,6 +10,8 @@
 //! plus a uniform darkening of the existing RGB. Drawn *outside* the casting
 //! rect only, so it never bleeds under a translucent surface.
 
+use niwoe_tokens::Elevation;
+
 /// Premultiplied SRC_OVER composite of an RGBA card buffer onto a larger
 /// surface buffer at `(dst_x, dst_y)`. Both buffers are BGRA-ordered, alpha
 /// at byte 3. The source card has already had `round_buffer_corners` applied,
@@ -76,59 +78,54 @@ fn speckle(x: i32, y: i32) -> f32 {
     ((p[0] + p[1]) * p[2]).fract()
 }
 
-/// Blend a soft drop shadow of a rounded rect into `buf` (4 bytes/pixel,
-/// premultiplied, alpha at byte 3). The shadow is only painted where pixels
-/// fall *outside* the rounded rect (signed distance > 0), fading over `blur`.
-/// All sizes are logical; `buf` is a canvas of the current scale. `grain`:
-/// see `Elevation::grain`.
-#[allow(clippy::too_many_arguments)]
-pub fn draw_soft_shadow(
+/// The shadow of a raised card `caster` on a canvas `size` of the current
+/// scale, all sizes logical. The only way to a shadow: how it looks is
+/// said by `level` alone, for every program. Glass must keep it `outside`
+/// itself, or it would darken; what is solid may cover it.
+pub fn cast_shadow(
     buf: &mut [u8],
-    buf_w: i32,
-    buf_h: i32,
-    x: i32,
-    y: i32,
-    w: i32,
-    h: i32,
+    (w, h): (u32, u32),
+    caster: crate::Rect,
     radius: f32,
-    blur: f32,
-    alpha: f32,
-    grain: f32,
-    offset_y: i32,
-    // When true (translucent surfaces like the panel island) the shadow is
-    // only painted outside the rect, so it never bleeds dark through the glass.
-    // When false (strictly opaque surfaces) the shadow is drawn across the whole
-    // footprint and the opaque content covers the inner part. Translucent glass
-    // surfaces must pass true so the shadow cannot darken their backdrop.
-    clip_inside: bool,
+    (level, light): (Elevation, bool),
+    outside: bool,
 ) {
     let scale = crate::scale::current();
-    let caster = crate::scale::rect(crate::Rect {
-        x,
-        y,
-        width: w,
-        height: h,
-    });
+    let size = (scale.len(w) as i32, scale.len(h) as i32);
+    let caster = crate::scale::rect(caster);
+    let look = (level, light);
+    cast_shadow_px(buf, size, caster, radius, look, scale.factor(), outside);
+}
+
+/// [`cast_shadow`] with the canvas and the caster in physical pixels, for
+/// a caster that is itself a picture; `zoom` is for the rest.
+pub fn cast_shadow_px(
+    buf: &mut [u8],
+    size: (i32, i32),
+    caster: crate::Rect,
+    radius: f32,
+    (level, light): (Elevation, bool),
+    zoom: f32,
+    outside: bool,
+) {
     draw_soft_shadow_px(
         buf,
-        (
-            scale.len(buf_w.max(0) as u32) as i32,
-            scale.len(buf_h.max(0) as u32) as i32,
-        ),
+        size,
         caster,
-        radius * scale.factor(),
-        blur * scale.factor(),
-        alpha,
-        grain,
-        scale.px(offset_y),
-        clip_inside,
+        radius * zoom,
+        level.blur * zoom,
+        level.alpha(light),
+        Elevation::grain(light),
+        (level.offset_y as f32 * zoom).round() as i32,
+        outside,
     );
 }
 
-/// [`draw_soft_shadow`] with every size already in physical pixels, for a
-/// caster that is itself a picture.
+/// Blend a soft shadow of a rounded rect into `buf` (4 bytes/pixel,
+/// premultiplied, alpha at byte 3), fading over `blur`; all sizes in
+/// physical pixels. `grain`: see [`Elevation::grain`].
 #[allow(clippy::too_many_arguments)]
-pub fn draw_soft_shadow_px(
+fn draw_soft_shadow_px(
     buf: &mut [u8],
     (buf_w, buf_h): (i32, i32),
     caster: crate::Rect,
@@ -212,9 +209,14 @@ mod tests {
     #[test]
     fn translucent_clip_keeps_the_actual_edge_pixel() {
         let mut buf = vec![0u8; 64 * 64 * 4];
-        draw_soft_shadow(
-            &mut buf, 64, 64, 16, 16, 24, 16, 6.0, 13.0, 0.12, 0.0, 3, true,
-        );
+        let caster = crate::Rect {
+            x: 16,
+            y: 16,
+            width: 24,
+            height: 16,
+        };
+        let look = (Elevation::ISLAND, true);
+        cast_shadow(&mut buf, (64, 64), caster, 6.0, look, true);
 
         let center_x = 16 + 12;
         let bottom_edge_y = 16 + 16;
@@ -271,7 +273,7 @@ mod tests {
     #[test]
     fn on_a_dark_ground_the_grain_leaves_no_rings() {
         assert!(worst_step(0.0) > 0.4, "{}", worst_step(0.0));
-        let grain = niwoe_tokens::Elevation::grain(false);
+        let grain = Elevation::grain(false);
         assert!(worst_step(grain) < 0.15, "{}", worst_step(grain));
     }
 }

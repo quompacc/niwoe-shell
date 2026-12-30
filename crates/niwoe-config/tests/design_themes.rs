@@ -2,42 +2,29 @@ use niwoe_config::{ThemeConfig, ThemeSurface};
 use niwoe_tokens::Palette;
 
 #[test]
-fn shipped_theme_files_match_canonical_palettes_and_shared_geometry() {
-    let dark: ThemeConfig =
-        toml::from_str(include_str!("../../../themes/dark/theme.toml")).unwrap();
-    let light: ThemeConfig =
-        toml::from_str(include_str!("../../../themes/light/theme.toml")).unwrap();
-    for (config, p) in [(&dark, Palette::DARK), (&light, Palette::LIGHT)] {
-        let c = &config.colors;
-        assert_eq!(
-            [
-                c.background,
-                c.surface,
-                c.surface_alt,
-                c.accent,
-                c.accent_alt,
-                c.text,
-                c.text_dim,
-                c.border,
-                c.error,
-                c.warning,
-                c.success
-            ],
-            [
-                p.background,
-                p.surface,
-                p.surface_alt,
-                p.accent,
-                p.accent_alt,
-                p.text,
-                p.text_dim,
-                p.border,
-                p.error,
-                p.warning,
-                p.success
-            ]
+fn the_colours_of_both_modes_are_written_down_in_the_tokens_alone() {
+    let files = [
+        ("dark", include_str!("../../../themes/dark/theme.toml")),
+        ("light", include_str!("../../../themes/light/theme.toml")),
+    ];
+    let [dark, light] = files.map(|(name, text)| {
+        assert!(
+            !text.contains("\n[colors]"),
+            "{name} has colours of its own"
         );
+        ThemeConfig::parse(name, text).unwrap()
+    });
+    for (config, palette) in [(&dark, Palette::DARK), (&light, Palette::LIGHT)] {
+        assert_eq!(Palette::from(&config.colors), palette);
     }
+    // One that differs in a single colour.
+    let own = ThemeConfig::parse("light", "[colors]\naccent = \"#112233\"\n").unwrap();
+    let accent = "#112233".parse().unwrap();
+    let expected = Palette {
+        accent,
+        ..Palette::LIGHT
+    };
+    assert_eq!(Palette::from(&own.colors), expected);
     for surface in [
         ThemeSurface::Panel,
         ThemeSurface::Launcher,

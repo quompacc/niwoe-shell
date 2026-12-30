@@ -428,7 +428,8 @@ impl State {
 
     fn icons(&mut self, theme: &Arc<str>) -> &mut IconCache {
         if self.icons.as_ref().is_none_or(|(t, _)| t != theme) {
-            let cache = IconCache::new_for_theme(theme, "#888888");
+            let ink = niwoe_tokens::Palette::DARK.text_dim.to_hex();
+            let cache = IconCache::new_for_theme(theme, &ink);
             self.icons = Some((Arc::clone(theme), cache));
         }
         &mut self.icons.as_mut().expect("just set").1
