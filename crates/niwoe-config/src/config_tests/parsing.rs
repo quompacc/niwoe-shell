@@ -288,6 +288,17 @@ fn set_idle_timeout_appends_general_when_absent() {
     assert_eq!(config.general.idle_timeout_secs, Some(120));
 }
 
+/// The first login writes `[general]` with other keys: the screen must still
+/// lock by itself from then on.
+#[test]
+fn a_missing_idle_timeout_keeps_the_default() {
+    for raw in ["", "[general]\nlayout = \"floating\"\n"] {
+        let toml: super::NiwoeToml = toml::from_str(raw).unwrap();
+        assert_eq!(toml.general.idle_timeout_secs, Some(300), "{raw:?}");
+        assert!(toml.general.lock_on_idle);
+    }
+}
+
 #[test]
 fn set_idle_timeout_none_writes_zero_and_reads_back_off() {
     let raw = "[general]\ntheme = \"default\"\nidle_timeout_secs = 60\n";
