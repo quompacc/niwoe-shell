@@ -38,9 +38,9 @@ Es holt die Mails ab und speichert sie verschlüsselt (Voids SQLCipher, Schlüss
 aktuell. Gelesen, markieren, verschieben und löschen gehen über Aufträge in der Datenbank zum Server. Das Fenster zeigt
 Ordner, Liste und Mail; gestaltete Mails zeichnet WebKit in einer Sandbox ohne Netz und Bildschirm. Es schreibt,
 beantwortet und sendet Mails, nie von selbst doppelt; Entwürfe liegen verschlüsselt auf dem Rechner. Anhänge
-lassen sich öffnen und speichern (in der VM gesehen). Bilder aus dem Netz kommen auf Knopfdruck
+lassen sich öffnen und speichern (in der VM gesehen). Bilder aus dem Netz kommen auf Knopfdruck, in der VM gesehen
 (`pictures.rs`). Die Suche findet beim Tippen, was hier liegt, und auf Wunsch, was nur beim Anbieter ist
-(`store/search.rs`, `sync/find.rs`). Als Nächstes: Verweise in Textmails, Text kopieren. Nicht
+(`store/search.rs`, `sync/find.rs`), ebenfalls in der VM gesehen, auch ohne WebKit. Als Nächstes: Verweise in Textmails, Text kopieren. Nicht
 ausliefern, solange WebKit so alt ist ([mail.md](mail.md)). Dateien startet für Dateimanager und Mail
 `niwoe-client/src/launch.rs`. Text über viele Zeilen zeichnet `niwoe-scene/src/area.rs` für
 Passwörter und Mail, Kopieren von Text macht `niwoe-client/src/clip.rs`. Das Menü der rechten Maustaste

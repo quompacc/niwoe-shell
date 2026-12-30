@@ -120,7 +120,7 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
   Rest von `web/` kennt kein Netz.
 - **Bilder aus dem Netz** (`pictures.rs`) kommen nur, wenn der Nutzer in dieser Mail „Bilder laden“ drückt; gemerkt wird das
   nicht. Der Absender erfährt dabei, dass und wann sie geöffnet wurde, darum steht das neben dem Knopf. `curl` holt sie:
-  nur HTTPS auf Port 443 (`http://` wird umgeschrieben), ohne Kennung, Cookies und Proxy, höchstens 5 MB und 10 Sekunden je
+  nur HTTPS auf Port 443 (`http://` wird umgeschrieben), mit nichtssagender Kennung, ohne Cookies und Proxy, höchstens 5 MB und 10 Sekunden je
   Bild, 100 Bilder, 25 Sekunden für alle. Den Namen lösen wir selbst auf und geben nur öffentliche Adressen weiter, auch
   bei jeder Umleitung: Eine Mail darf nicht an den Router oder ein Gerät zu Hause. Was für ein Bild es ist, sagen seine
   ersten Bytes, nicht der Server. In die Sandbox gelangt es wie ein beigelegtes. Zählpixel werden nie geholt.
