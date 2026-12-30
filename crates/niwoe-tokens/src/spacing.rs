@@ -51,13 +51,16 @@ impl Controls {
     pub const PROGRESS_RING_WIDTH: f32 = 3.0;
     pub const PROGRESS_RING_SEGMENTS: usize = 64;
 }
-/// Shared desktop context-menu geometry; painting and hit testing use it.
+/// The menus of the shell, with the rows of those in the programs
+/// ([`crate::Files`]); painting and hit testing use it.
 pub struct ContextMenu;
 impl ContextMenu {
     pub const WIDTH: i32 = 236;
     pub const SUBMENU_WIDTH: i32 = 188;
     pub const SUBMENU_GAP: i32 = 6;
-    pub const ROW_HEIGHT: i32 = 36;
+    pub const ROW_HEIGHT: i32 = crate::Files::DEFAULT.context_row;
+    /// The room of the line between two groups.
+    pub const RULE: i32 = 2 * crate::Files::DEFAULT.menu_pad + 1;
     pub const VERTICAL_PAD: i32 = 6;
     pub const HORIZONTAL_PAD: i32 = 14;
 }

@@ -27,7 +27,9 @@ Für 0.30.3 dazugekommen (30.12.2026): Das ganze Aussehen kommt aus einer Quelle
 Passwörter und Vorschau teilen sich ein Fenster (`niwoe-client`; [DESIGN.md](DESIGN.md), „Eine Designquelle“).
 Die Seitentaste „Zurück“ geht auch in Passwörtern, der Doppelklick auf den Kopf auch in der Vorschau. Verbindet sich ein
 Bluetooth-Kopfhörer, wechselt der Ton dorthin; ohne eigene Wahl ist die Ausgabe des Mainboards vor HDMI/DisplayPort.
-Lautstärkeregler wirken beim Ziehen. In abgetrennten Sitzungen geprüft, nicht mit echtem Kopfhörer und nicht in der VM.
+Lautstärkeregler wirken beim Ziehen. In abgetrennten Sitzungen und in der VM (Aktualisierung von 0.30.2) geprüft, nicht mit echtem Kopfhörer.
+Dabei behoben: Der erste Klick auf ein Fenster, das unter der ruhenden Maus aufgeht, kam nicht an (Kompositor); das
+Menü auf dem Schreibtisch hatte eigene Symbole und Zeilenhöhen.
 Lock, Login und Passwortfrage haben noch gemeinsame Zeilen (`copies_guard`).
 
 0.30.3 (gebaut am 30.12.2026, noch nicht veröffentlicht): Im Medienspieler sind Untertitel anfangs aus und haben einen eigenen

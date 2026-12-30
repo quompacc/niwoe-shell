@@ -1,5 +1,6 @@
 use niwoe_config::ThemeConfig;
 use niwoe_i18n::t;
+use niwoe_ui::effect::Symbol;
 use niwoe_ui::paint::Rect;
 use tiny_skia::Pixmap;
 
@@ -11,9 +12,10 @@ pub(crate) const SUBMENU_WIDTH: i32 = niwoe_tokens::spacing::ContextMenu::SUBMEN
 /// Index of the "Einstellungen ▸" item in desktop_item_list().
 pub(crate) const SETTINGS_ITEM_IDX: usize = 3;
 
-const ICON_SZ: f32 = niwoe_tokens::Controls::SYMBOL_SIZE as f32;
+const ICON: i32 = niwoe_tokens::Files::DEFAULT.icon as i32;
 const ICON_GAP: i32 = niwoe_tokens::Spacing::DEFAULT.md;
 const ITEM_H: i32 = niwoe_tokens::spacing::ContextMenu::ROW_HEIGHT;
+const RULE: i32 = niwoe_tokens::spacing::ContextMenu::RULE;
 const VPAD: i32 = niwoe_tokens::spacing::ContextMenu::VERTICAL_PAD;
 const PADDING_X: i32 = niwoe_tokens::spacing::ContextMenu::HORIZONTAL_PAD;
 const FONT_SIZE: f32 = niwoe_tokens::Typography::DEFAULT.body_size as f32;
@@ -114,7 +116,7 @@ pub(crate) fn submenu_items() -> Vec<(&'static str, SettingsSubAction)> {
 
 /// Total pixel height of the menu for `n` items (includes separator + padding).
 pub(crate) fn menu_height(n: usize) -> i32 {
-    VPAD * 2 + n as i32 * ITEM_H + 1
+    VPAD * 2 + n as i32 * ITEM_H + RULE
 }
 
 /// Clamp menu position so it fits entirely inside the launcher surface.
@@ -146,7 +148,7 @@ pub(crate) fn contains_point(state: &ContextMenuState, n: usize, px: f64, py: f6
 /// Returns the 0-based item index under `(px, py)`, or `None`.
 ///
 /// The visual separator sits between items[n-2] and items[n-1] (the pin action
-/// is always last). It shifts the last item down by 1px.
+/// is always last). It shifts the last item down by [`RULE`].
 pub(crate) fn hit_item(state: &ContextMenuState, n: usize, px: f64, py: f64) -> Option<usize> {
     if !contains_point(state, n, px, py) {
         return None;
@@ -229,7 +231,7 @@ pub(crate) fn submenu_hit_item_local(px: f64, py: f64) -> Option<usize> {
 fn hit_item_at(x: i32, y: i32, n: usize, px: f64, py: f64) -> Option<usize> {
     let sep_before = n.saturating_sub(1);
     for i in 0..n {
-        let extra = if i >= sep_before { 1 } else { 0 };
+        let extra = if i >= sep_before { RULE } else { 0 };
         let top = y + VPAD + i as i32 * ITEM_H + extra;
         let bot = top + ITEM_H;
         let iy = py as i32;
@@ -241,29 +243,16 @@ fn hit_item_at(x: i32, y: i32, n: usize, px: f64, py: f64) -> Option<usize> {
     None
 }
 
-/// Monochrome line-art glyphs for menu entries, drawn in the theme text colour.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MenuIcon {
-    Terminal,
-    Launcher,
-    FileManager,
-    Settings,
-    Lock,
-}
-
-fn icon_for_desktop(action: DesktopContextMenuAction) -> MenuIcon {
+fn icon_for_desktop(action: DesktopContextMenuAction) -> Symbol {
     match action {
-        DesktopContextMenuAction::Terminal => MenuIcon::Terminal,
-        DesktopContextMenuAction::Launcher => MenuIcon::Launcher,
-        DesktopContextMenuAction::FileManager => MenuIcon::FileManager,
-        DesktopContextMenuAction::Settings => MenuIcon::Settings,
-        DesktopContextMenuAction::LockScreen => MenuIcon::Lock,
+        DesktopContextMenuAction::Terminal => Symbol::Terminal,
+        DesktopContextMenuAction::Launcher => Symbol::Grid,
+        DesktopContextMenuAction::FileManager => Symbol::Folder,
+        DesktopContextMenuAction::Settings => Symbol::Settings,
+        DesktopContextMenuAction::LockScreen => Symbol::Lock,
     }
 }
 
-// Draw a 16-unit-viewbox line-art icon at (`ox`,`oy`) scaled to `sz` px.
-
-include!("context_menu/icons.rs");
 include!("context_menu/overlays.rs");
 
 #[cfg(test)]

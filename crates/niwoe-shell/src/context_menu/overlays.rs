@@ -1,3 +1,13 @@
+/// The rows of a menu, and what its icon column holds (empty: none).
+pub(crate) struct MenuRows<'a> {
+    pub(crate) items: &'a [&'a str],
+    pub(crate) icons: &'a [Symbol],
+    /// The row that opens a flyout: an arrow at its end.
+    pub(crate) flyout: Option<usize>,
+    /// The last row stands apart, under a line.
+    pub(crate) separated: bool,
+}
+
 /// What a menu lies on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Ground {
@@ -55,15 +65,16 @@ fn paint_menu(
         let below = apart.is_some_and(|last| i >= last);
         let row = Rect {
             x: ROW_INSET,
-            y: VPAD + i as i32 * ITEM_H + i32::from(below),
+            y: VPAD + i as i32 * ITEM_H + if below { RULE } else { 0 },
             width: size.0 - 2 * ROW_INSET,
             height: ITEM_H,
         };
         if apart == Some(i) {
             let rule = Rect {
-                y: row.y - 1,
+                x: PADDING_X,
+                y: row.y - RULE / 2 - 1,
+                width: size.0 - 2 * PADDING_X,
                 height: 1,
-                ..row
             };
             crate::glass_kit::fill(pm, rule, line, 0);
         }
@@ -72,13 +83,15 @@ fn paint_menu(
         }
         let mut x = PADDING_X;
         if let Some(icon) = rows.icons.get(i).copied() {
-            let y = row.y as f32 + (ITEM_H as f32 - ICON_SZ) / 2.0;
-            draw_menu_icon(pm, x as f32, y, ICON_SZ, icon, p.text);
-            x += ICON_SZ as i32 + ICON_GAP;
+            let y = row.y + (ITEM_H - ICON) / 2;
+            crate::glass_kit::draw_symbol(pm, icon, x, y, ICON, p.text_dim);
+            x += ICON + ICON_GAP;
         }
         crate::glass_kit::text_at(pm, label, x, row, FONT_SIZE, p.text);
         if rows.flyout == Some(i) {
-            draw_submenu_arrow_indicator(pm, size.0, row.y, p.text);
+            let (x, y) = (size.0 - PADDING_X - ICON, row.y + (ITEM_H - ICON) / 2);
+            let sign = Symbol::ChevronRight;
+            crate::glass_kit::draw_symbol(pm, sign, x, y, ICON, p.text_dim);
         }
     }
     Some(pixmap)
@@ -94,7 +107,7 @@ pub(crate) fn draw_desktop_overlay(
     theme_config: &ThemeConfig,
 ) {
     let (width, height) = (canvas_w as i32, canvas_h as i32);
-    let icons: Vec<MenuIcon> = items.iter().map(|(_, a)| icon_for_desktop(*a)).collect();
+    let icons: Vec<Symbol> = items.iter().map(|(_, a)| icon_for_desktop(*a)).collect();
     let labels: Vec<&str> = items.iter().map(|(label, _)| *label).collect();
     // While the flyout is open its row stays lit.
     let hover = match state.submenu_open {

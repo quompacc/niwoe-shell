@@ -35,8 +35,8 @@ fn hit_item_last_row() {
     let s = state();
     let items = items();
     let n = items.len();
-    // last item is n-1, with 1px separator shift
-    let last_top = VPAD + (n as i32 - 1) * ITEM_H + 1;
+    // last item is n-1, with shifted by the separator
+    let last_top = VPAD + (n as i32 - 1) * ITEM_H + RULE;
     let mid_y = (last_top + ITEM_H / 2) as f64;
     assert_eq!(hit_item(&s, n, 50.0, mid_y), Some(n - 1));
 }
