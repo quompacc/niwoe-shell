@@ -10,9 +10,10 @@ description = "KeePass databases for NIWOE: open, change, save without losing wh
 # keepass itself uses, for its types and to measure this computer. `_merge` is
 # not finished in keepass; src/merge.rs checks every result of it.
 [dependencies]
+challenge_response = { path = "../challenge_response" }
 argon2 = { package = "rust-argon2", version = "3" }
 getrandom = "0.4"
-keepass = { version = "=0.18.14", features = ["save_kdbx4", "totp", "_merge"] }
+keepass = { version = "=0.18.14", features = ["save_kdbx4", "totp", "_merge", "challenge_response"] }
 niwoe-sys = { path = "../niwoe-sys" }
 zeroize = "1"
 

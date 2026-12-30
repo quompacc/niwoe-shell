@@ -270,6 +270,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "challenge_response"
+version = "0.5.46"
+dependencies = [
+ "libc",
+ "zeroize",
+]
+
+[[package]]
 name = "chrono"
 version = "0.4.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -946,6 +954,7 @@ dependencies = [
  "byteorder",
  "cbc",
  "chacha20",
+ "challenge_response",
  "chrono",
  "cipher",
  "flate2",
@@ -961,6 +970,7 @@ dependencies = [
  "salsa20",
  "secrecy",
  "serde",
+ "sha1 0.11.0",
  "sha2 0.11.3",
  "thiserror 2.0.27",
  "totp-lite",
@@ -1640,6 +1650,7 @@ dependencies = [
 name = "niwoe-vault"
 version = "0.30.1"
 dependencies = [
+ "challenge_response",
  "getrandom",
  "keepass",
  "niwoe-sys",
@@ -2097,6 +2108,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha1"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.3.2",
+ "digest 0.11.3",
+]
+
+[[package]]
 name = "sha2"
 version = "0.10.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2505,7 +2527,7 @@ checksum = "f8e43134db17199f7f721803383ac5854edd0d3d523cc34dba321d6acfbe76c3"
 dependencies = [
  "digest 0.10.7",
  "hmac 0.12.1",
- "sha1",
+ "sha1 0.10.7",
  "sha2 0.10.9",
 ]
 

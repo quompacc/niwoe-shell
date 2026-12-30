@@ -1,0 +1,17 @@
+# keepass asks a crate of this name for a hardware key's answer. This is our
+# own in its place ([patch] in the workspace): only what keepass calls, only
+# YubiKeys, no other crates, and the question padded as KeePassXC does.
+[package]
+name = "challenge_response"
+version = "0.5.46"
+license.workspace = true
+edition = "2021"
+publish = false
+
+[features]
+# What keepass turns on in the other one.
+nusb = []
+
+[dependencies]
+libc = "0.2"
+zeroize = "1"
