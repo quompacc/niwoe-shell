@@ -1,5 +1,5 @@
-# Which services run on NIWOE. Counts at the first start of an installed
-# system, or with `systemctl preset-all`; packages switch nothing on
+# Which services run on NIWOE. The installer applies it with
+# `systemctl preset-all`; packages switch nothing on
 # themselves. Read before systemd's own list, the first match counts.
 enable niwoe-greetd.service
 enable niwoe-boot-success.service

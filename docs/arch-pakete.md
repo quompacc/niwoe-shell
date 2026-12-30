@@ -18,8 +18,9 @@ packaging/arch/verify.sh                                        # Installation u
 
 ## Dienste
 
-Pakete schalten nichts selbst ein. `80-niwoe.preset` (Paket `niwoe-desktop`) sagt, was läuft; es gilt beim ersten Start eines
-installierten Systems (leere `/etc/machine-id`) oder mit `systemctl preset-all`.
+Pakete schalten nichts selbst ein. `80-niwoe.preset` (Paket `niwoe-desktop`) sagt, was läuft; der Installer
+wendet es mit `systemctl preset-all` im Zielsystem an. Von selbst täte systemd das nur, wenn `/etc/machine-id` fehlt oder
+`uninitialized` enthält; eine leere Datei gilt nicht als erster Start.
 
 ## Einbindung
 

@@ -151,26 +151,30 @@ impl Job<'_> {
     }
 
     /// Every kernel of `plan` is in `/boot` with its initramfs. The hook
-    /// `niwoe-kernel` puts them there under their version; `pkgbase` beside
-    /// the modules names the package. Without the hook's work (another boot
-    /// setup) there is nothing to compare.
+    /// `niwoe-kernel` puts them there under their version. pacman's list of
+    /// the package's files names that version; the folders beside it do not
+    /// do, as the modules of the kernel that runs stay until the restart.
     pub(super) fn kernels_can_start(&self, plan: &[Planned]) -> Result<(), Fail> {
         let boot = &self.tools.boot;
         let filled = |name: String| boot.join(name).metadata().is_ok_and(|m| m.len() > 0);
-        let Ok(modules) = std::fs::read_dir(&self.tools.modules) else {
-            return Ok(());
-        };
-        let broken: Vec<String> = modules
-            .flatten()
-            .filter(|dir| dir.path().join("vmlinuz").exists())
-            .filter(|dir| {
-                std::fs::read_to_string(dir.path().join("pkgbase")).is_ok_and(|name| {
-                    parse::is_kernel(name.trim()) && plan.iter().any(|p| p.name == name.trim())
-                })
-            })
-            .filter_map(|dir| dir.file_name().into_string().ok())
-            .filter(|v| !filled(format!("vmlinuz-{v}")) || !filled(format!("initramfs-{v}.img")))
-            .collect();
+        let mut broken = Vec::new();
+        for p in plan.iter().filter(|p| parse::is_kernel(&p.name)) {
+            let entry = format!("local/{}-{}/files", p.name, p.version);
+            let Ok(files) = std::fs::read_to_string(self.tools.db.join(entry)) else {
+                continue; // removed, or no kernel at all
+            };
+            let versions = files.lines().filter_map(|line| {
+                line.strip_prefix("usr/lib/modules/")?
+                    .strip_suffix("/vmlinuz")
+            });
+            broken.extend(
+                versions
+                    .filter(|v| {
+                        !filled(format!("vmlinuz-{v}")) || !filled(format!("initramfs-{v}.img"))
+                    })
+                    .map(String::from),
+            );
+        }
         if broken.is_empty() {
             Ok(())
         } else {

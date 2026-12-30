@@ -17,4 +17,5 @@ depends=("niwoe-shell=$_v" "niwoe-greeter=$_v" "niwoe-boot=$_v"
 
 package() {
 	_put 644 usr/lib/systemd/system-preset "$NIWOE_SRC/system/systemd/80-niwoe.preset"
+	_put 644 usr/lib/systemd/resolved.conf.d "$NIWOE_SRC/system/systemd/10-niwoe-resolved.conf"
 }

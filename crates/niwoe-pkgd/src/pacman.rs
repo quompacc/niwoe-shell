@@ -23,7 +23,6 @@ pub struct Tools {
     /// Where the programs' output goes (root only, see `follow.rs`).
     pub output: PathBuf,
     pub boot: PathBuf,
-    pub modules: PathBuf,
     /// `niwoe-rollback`: returns to a snapshot, writes the boot menu.
     pub rollback: PathBuf,
 }
@@ -44,7 +43,6 @@ impl Tools {
             marker_dir: crate::marker::DIR.into(),
             output: "/var/log/niwoe-pkgd".into(),
             boot: "/boot".into(),
-            modules: "/usr/lib/modules".into(),
             rollback: "/usr/bin/niwoe-rollback".into(),
         }
     }

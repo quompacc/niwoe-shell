@@ -12,7 +12,10 @@ depends() {
 }
 
 install() {
+    # With systemd in the initramfs dracut runs the second one when there is
+    # to be no shell, then switches off.
     inst_hook emergency 90 "$moddir/niwoe-emergency.sh"
+    inst_hook shutdown-emergency 90 "$moddir/niwoe-emergency.sh"
     inst_multiple -o stty
     echo "rd.shell=0" >"$initdir/etc/cmdline.d/90-niwoe.conf"
     # The language of the message; the initramfs has no locale.conf of its own.

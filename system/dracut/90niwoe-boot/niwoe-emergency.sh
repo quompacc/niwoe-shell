@@ -2,7 +2,8 @@
 # Sourced by dracut's emergency_shell. After it dracut switches off.
 # With a shell asked for on the command line there is nothing to do here;
 # GRUB lets nobody change that line (01_niwoe_lock).
-if ! getargbool 1 rd.shell && ! getarg rd.break >/dev/null; then
+# A shutdown that fails calls it as well: nothing to say then.
+if [ "${action-}" != Shutdown ] && ! getargbool 1 rd.shell && ! getarg rd.break >/dev/null; then
     plymouth quit 2>/dev/null
     stty sane </dev/console 2>/dev/null
     if [ -e /etc/niwoe-emergency-de ]; then

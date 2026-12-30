@@ -189,18 +189,20 @@ fn a_kernel_without_its_files_in_boot_is_no_success() {
     standard_update(&fake);
     let snaps = FakeSnapshots::btrfs();
     let code = || run(&fake, &snaps, Operation::Update).0.code;
-    let kernel = |version: &str, name: &str| {
-        let dir = fake.tools.modules.join(version);
+    let kernel = |package: &str, version: &str| {
+        let dir = fake.tools.db.join("local").join(package);
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("vmlinuz"), "kernel").unwrap();
-        std::fs::write(dir.join("pkgbase"), format!("{name}\n")).unwrap();
+        let files = format!(
+            "%FILES%\nusr/\nusr/lib/modules/{version}/\nusr/lib/modules/{version}/vmlinuz\n"
+        );
+        std::fs::write(dir.join("files"), files).unwrap();
     };
     std::fs::create_dir_all(&fake.tools.boot).unwrap();
     let boot = |name: &str, data: &str| std::fs::write(fake.tools.boot.join(name), data).unwrap();
     // One that this update does not touch is not asked about.
-    kernel("6.18.1-lts", "linux-lts");
+    kernel("linux-lts-6.18.1-1", "6.18.1-1-lts");
     assert_eq!(code(), "");
-    kernel("7.3.11-arch1-2", "linux");
+    kernel("linux-7.3.11.arch1-2", "7.3.11-arch1-2");
     assert_eq!(code(), "kernel-not-ready");
     boot("vmlinuz-7.3.11-arch1-2", "kernel");
     boot("initramfs-7.3.11-arch1-2.img", "");
