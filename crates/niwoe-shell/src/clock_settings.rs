@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use niwoe_config::PanelDate;
 use niwoe_i18n::mark;
-use niwoe_sys::local_time::{self, Time, LOCALTIME, NETWORK_LINK, NETWORK_SERVICE};
+use niwoe_sys::local_time::{self, Time, LOCALTIME};
 
 use zones::Zone;
 
@@ -55,11 +55,10 @@ pub(crate) enum Network {
 
 impl SystemClock {
     pub(crate) fn gather() -> SystemClock {
-        let service = Path::new(NETWORK_SERVICE).join("run").exists();
-        let network = match (service, Path::new(NETWORK_LINK).exists()) {
-            (false, _) => Network::Missing,
-            (true, false) => Network::Off,
-            (true, true) => Network::On { agreed: agreed() },
+        let network = match local_time::network_time() {
+            None => Network::Missing,
+            Some(false) => Network::Off,
+            Some(true) => Network::On { agreed: agreed() },
         };
         let rc = std::fs::read_to_string("/etc/rc.conf").unwrap_or_default();
         SystemClock {

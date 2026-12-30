@@ -9,7 +9,9 @@ use std::io;
 use std::path::Path;
 use std::process::{Command, ExitCode};
 
-use niwoe_sys::local_time::{is_zone, LOCALTIME, NETWORK_LINK, NETWORK_SERVICE, SETTABLE, ZONES};
+use niwoe_sys::local_time::{
+    is_zone, network_time, on_systemd, LOCALTIME, NETWORK_LINK, NETWORK_SERVICE, SETTABLE, ZONES,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 enum Request {
@@ -51,7 +53,7 @@ fn set_zone(link: &Path, zone: &str) -> io::Result<()> {
 }
 
 fn set_time(secs: i64) -> io::Result<()> {
-    if Path::new(NETWORK_LINK).exists() {
+    if network_time() == Some(true) {
         return Err(io::Error::other("the network sets the time"));
     }
     let time = libc::timespec {
@@ -115,6 +117,14 @@ fn main() -> ExitCode {
     let done = match request {
         Request::Zone(zone) => set_zone(Path::new(LOCALTIME), &zone),
         Request::Time(secs) => set_time(secs),
+        Request::Network(on) if on_systemd() => {
+            let to = if on { "true" } else { "false" };
+            if run("/usr/bin/timedatectl", &["set-ntp", to]) {
+                Ok(())
+            } else {
+                Err(io::Error::other("timedatectl did not switch it"))
+            }
+        }
         Request::Network(on) => set_network(Path::new(NETWORK_LINK), on),
     };
     match done {

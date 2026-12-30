@@ -93,7 +93,10 @@ fi
 # If the own compositor does not come up (exit code 3), or ends with an error
 # within seconds, niri takes over and the shell says so (NIWOE_FALLBACK).
 # Later it is not a failed start: then the login comes back, as with niri.
-exec dbus-run-session sh -c '
+# systemd gives every user one bus, and PipeWire runs on it already.
+bus=dbus-run-session
+[ -d /run/systemd/system ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && bus=
+exec $bus sh -c '
 if command -v gnome-keyring-daemon >/dev/null; then
     (gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 &)
 fi

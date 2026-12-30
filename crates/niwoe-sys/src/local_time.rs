@@ -11,6 +11,24 @@ pub const LOCALTIME: &str = "/etc/localtime";
 /// turns it on (runit).
 pub const NETWORK_SERVICE: &str = "/etc/sv/chronyd";
 pub const NETWORK_LINK: &str = "/var/service/chronyd";
+
+/// Whether systemd runs the system (Arch) and not runit (Void).
+pub fn on_systemd() -> bool {
+    Path::new("/run/systemd/system").exists()
+}
+
+/// Whether the network sets the clock; nothing without a service for it.
+pub fn network_time() -> Option<bool> {
+    if on_systemd() {
+        let wanted = "/etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service";
+        return Path::new("/usr/lib/systemd/systemd-timesyncd")
+            .exists()
+            .then(|| std::fs::symlink_metadata(wanted).is_ok());
+    }
+    let on = Path::new(NETWORK_LINK).exists();
+    (Path::new(NETWORK_SERVICE).join("run").exists() || on).then_some(on)
+}
+
 /// Times that can be set by hand: 2025 up to 2099.
 pub const SETTABLE: std::ops::Range<i64> = 1_735_689_600..4_070_908_800;
 
