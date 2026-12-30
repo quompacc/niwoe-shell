@@ -1,0 +1,35 @@
+//! What is typed into and what it is sent off with: fields, passwords,
+//! buttons with a word. The same in every program.
+
+use crate::{Radius, Typography};
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Input {
+    pub text: f32,
+    /// A field that stands alone, and one in a row of others.
+    pub field: i32,
+    pub small_field: i32,
+    pub radius: i32,
+    /// Between a field's edge and its text.
+    pub pad: i32,
+    /// From the top of a field's name to the field.
+    pub caption: i32,
+    /// The dots of a password.
+    pub dot: f32,
+    pub button: i32,
+    pub button_pad: i32,
+}
+
+impl Input {
+    pub const DEFAULT: Input = Input {
+        text: Typography::DEFAULT.body_size as f32,
+        field: 40,
+        small_field: 32,
+        radius: Radius::DEFAULT.md,
+        pad: 10,
+        caption: 22,
+        dot: 8.0,
+        button: 36,
+        button_pad: 18,
+    };
+}

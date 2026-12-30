@@ -16,8 +16,9 @@ use super::app::App;
 use super::card::{Button, Card};
 use super::context::{Context, Do, Line};
 use super::layout::Target;
-use super::render::{field, right, top_in, touched, M};
+use super::render::{field, right, touched, M};
 use crate::ops::written;
+use niwoe_scene::input::top_in;
 
 /// Tasks shown one over the other.
 const SHOWN: usize = 3;

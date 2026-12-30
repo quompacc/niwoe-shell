@@ -4,6 +4,7 @@
 
 use niwoe_i18n::t;
 use niwoe_scene::draw::{line_height, stroke, symbol, text};
+use niwoe_scene::input::{button, password, strong, top_in, typed};
 use niwoe_scene::kit::{
     capsule_fill, clipped, focus_ring, raised, round_fill, scroll_handle, side_ground, state_fill,
     switch, text_fit, text_in, Rect,
@@ -17,7 +18,6 @@ use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Locked, Open, State, Target, View, M};
 use super::card::{card_words, file_name};
-use super::render_form::{contents, word};
 use crate::tree::{self, Item};
 
 /// What a picture is drawn with.
@@ -97,30 +97,6 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
 pub fn touched(app: &App, target: Target) -> (bool, bool) {
     let hover = app.hover == target;
     (hover, hover && app.pressed == target)
-}
-
-pub fn top_in(r: Rect, size: f32) -> f32 {
-    r.middle() - line_height(size) / 2.0
-}
-
-/// A line in the heavier face, cut to its room.
-pub fn strong(
-    out: &mut PixmapMut,
-    s: &str,
-    size: f32,
-    (x, top): (f32, f32),
-    room: f32,
-    ink: Color,
-) {
-    let (ascent, _) = niwoe_ui::ui_line_metrics(size);
-    let baseline = (top + ascent).round() as i32;
-    let x = x.round() as i32;
-    if niwoe_ui::measure_strong(s, size).0 as f32 <= room {
-        niwoe_ui::paint_strong(out, s, x, baseline, size, ink);
-    } else {
-        let cut = niwoe_ui::truncate_to_fit(s, room as i32, size);
-        niwoe_ui::paint_strong(out, &cut, x, baseline, size, ink);
-    }
 }
 
 /// The letter that stands for an entry, on a ground of its own.
@@ -243,7 +219,7 @@ fn search(out: &mut PixmapMut, app: &App, p: Palette) {
     let x = area.x + M.row_pad as f32;
     symbol(out, Symbol::Search, p.text_dim, M.icon, x, area.middle());
     let r = App::field_text(area);
-    contents(out, &app.search, r, app.typing, t!("Search##field"), p);
+    typed(out, &app.search, r, app.typing, t!("Search##field"), p);
 }
 
 // ---- the head and the list ----
@@ -408,49 +384,15 @@ fn card(out: &mut PixmapMut, app: &App, locked: &Locked, p: Palette) {
     let (other, open) = card_words(database, locked.busy);
     let on = !locked.busy;
     let touch = touched(app, Target::New);
-    word(out, c.new, t!("New database"), false, true, touch, p);
+    button(out, c.new, t!("New database"), (false, true), touch, p);
     let touch = touched(app, Target::Other);
     match database {
-        None => word(out, c.other, open, true, on, touch, p),
+        None => button(out, c.other, open, (true, on), touch, p),
         Some(_) => {
-            word(out, c.other, other, false, true, touch, p);
+            button(out, c.other, other, (false, true), touch, p);
             let touch = touched(app, Target::Unlock);
-            word(out, c.unlock, open, true, on, touch, p);
+            button(out, c.unlock, open, (true, on), touch, p);
         }
-    }
-}
-
-/// The master password: dots, at most as many as fit. Its length is told
-/// to nobody who could not count the strokes.
-pub fn password(
-    out: &mut PixmapMut,
-    label: &str,
-    typed: &str,
-    (on, busy): (bool, bool),
-    r: Rect,
-    p: Palette,
-) {
-    text(out, label, M.text, r.x, r.y - M.caption as f32, p.text_dim);
-    let radius = M.radius as f32;
-    round_fill(out, r, radius, FileDialog::fill(p));
-    if on {
-        focus_ring(out, p, r, radius);
-    }
-    let pad = M.row_pad as f32;
-    let size = M.icon as f32 / 2.0;
-    let step = size * 1.5;
-    let fit = ((r.w - 3.0 * pad) / step) as usize;
-    let count = typed.chars().count().min(fit);
-    let ink = if busy { p.text_dim } else { p.text };
-    for i in 0..count {
-        let x = r.x + pad + i as f32 * step;
-        capsule_fill(out, Rect::new(x, r.middle() - size / 2.0, size, size), ink);
-    }
-    if on {
-        let x = r.x + pad + count as f32 * step;
-        let h = line_height(M.text);
-        let caret = Rect::new(x.round(), r.middle() - h / 2.0, 1.0, h);
-        round_fill(out, caret, 0.0, p.text);
     }
 }
 

@@ -18,9 +18,10 @@ use wayland_client::{Proxy, WEnum};
 
 use super::clip::{files_of, wares, MAX_BYTES};
 use super::errand::Got;
-use super::render::{top_in, M};
+use super::render::M;
 use super::Ui;
 use niwoe_client::clip::{has, receive, URIS};
+use niwoe_scene::input::top_in;
 
 /// Actions came with this version of the protocol.
 const ACTIONS: u32 = 3;

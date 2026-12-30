@@ -11,6 +11,7 @@ pub mod clock;
 pub mod draw;
 pub mod field;
 pub mod fonts;
+pub mod input;
 pub mod keymap;
 pub mod keys;
 pub mod kit;

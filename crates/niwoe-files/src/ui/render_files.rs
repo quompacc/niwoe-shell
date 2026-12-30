@@ -20,7 +20,8 @@ use tiny_skia::{FillRule, FilterQuality, Paint, Path, Pattern, Pixmap, PixmapMut
 use super::app::App;
 use super::columns::Column;
 use super::layout::Target;
-use super::render::{right, top_in, touched, Frame, M};
+use super::render::{right, touched, Frame, M};
+use niwoe_scene::input::top_in;
 
 pub fn is_archive(mime: &str) -> bool {
     [

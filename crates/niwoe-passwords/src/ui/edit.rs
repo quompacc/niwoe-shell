@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use niwoe_i18n::t;
 use niwoe_scene::field::Edit;
+use niwoe_scene::input::inner;
 use niwoe_scene::keys::{Key, Mods};
 use niwoe_scene::kit::Rect;
 use niwoe_vault::change::{for_ever, Change};
@@ -244,7 +245,7 @@ impl App {
         let Some(place) = form.place(spot) else {
             return Action::Redraw;
         };
-        let inner = Form::inner(place);
+        let inner = inner(place);
         let (dx, dy) = (x as f32 - inner.x, (y + scroll) as f32 - inner.y);
         match spot {
             Spot::Value(i) if i + 1 == form.slots.len() => {
@@ -427,7 +428,7 @@ impl App {
                 return self.copy_selected(cuts);
             }
             _ => {
-                let room = form.place(form.focus).map_or(0.0, |r| Form::inner(r).w);
+                let room = form.place(form.focus).map_or(0.0, |r| inner(r).w);
                 let Some(field) = form.focused() else {
                     return Action::None;
                 };
@@ -504,7 +505,7 @@ impl App {
             // Of a long note the line the caret is in.
             let line = niwoe_scene::draw::line_height(M.text);
             let field = &form.slots[form.slots.len() - 1].value;
-            let lines = area::lines(&field.text, Form::inner(r).w);
+            let lines = area::lines(&field.text, inner(r).w);
             let (i, _) = area::caret(&field.text, &lines, field.caret);
             r = Rect::new(
                 r.x,

@@ -9,8 +9,8 @@ use tiny_skia::PixmapMut;
 
 use super::app::{App, Locked, Target, M};
 use super::new::{Draft, Part, ROWS};
-use super::render::{password, strong, top_in, touched};
-use super::render_form::word;
+use super::render::touched;
+use niwoe_scene::input::{button, password, strong, top_in};
 
 pub fn card(out: &mut PixmapMut, app: &App, locked: &Locked, new: &Draft, p: Palette) {
     let places = new.places(app.width, app.height);
@@ -43,10 +43,10 @@ pub fn card(out: &mut PixmapMut, app: &App, locked: &Locked, new: &Draft, p: Pal
                 let said = (t!("Manual"), t!("Set every value yourself"));
                 choice(out, *r, said, new.manual.is_some(), touch, p);
             }
-            Part::Back => word(out, *r, t!("Cancel"), false, true, touch, p),
+            Part::Back => button(out, *r, t!("Cancel"), (false, true), touch, p),
             Part::Make => {
                 let on = !locked.busy;
-                word(out, *r, t!("Create"), true, on, touch, p);
+                button(out, *r, t!("Create"), (true, on), touch, p);
             }
             _ => {}
         }

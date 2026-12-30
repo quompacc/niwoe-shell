@@ -2,15 +2,16 @@
 //! the menu. The files are in `render_files.rs`.
 
 use niwoe_i18n::t;
-use niwoe_scene::draw::{line_height, symbol, text, text_centered, with_alpha};
+use niwoe_scene::draw::{symbol, text, text_centered};
 use niwoe_scene::field::Field;
+use niwoe_scene::input::{strong, top_in, typed};
 use niwoe_scene::kit::{
     clipped, focus_ring, hairline, raised, rim, round_fill, side_ground, state_fill, switch,
     text_fit, Rect,
 };
 use niwoe_scene::window;
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, FileDialog, Files, Hub, Palette};
+use niwoe_tokens::{Color, FileDialog, Files, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
@@ -83,10 +84,6 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &mut App, f: &mut 
 pub fn touched(app: &App, target: Target) -> (bool, bool) {
     let hover = app.hover == target;
     (hover, hover && app.pressed == target)
-}
-
-pub fn top_in(r: Rect, size: f32) -> f32 {
-    r.middle() - line_height(size) / 2.0
 }
 
 // ---- the places ----
@@ -248,7 +245,7 @@ fn path(out: &mut PixmapMut, app: &App, p: Palette, open: bool) {
         let x = r.x + pad;
         let top = top_in(r, M.text);
         if i == last {
-            strong(out, &crumb.label, x, top, r.right() - x, ink);
+            strong(out, &crumb.label, M.text, (x, top), r.right() - x, ink);
         } else {
             text_fit(out, &crumb.label, M.text, x, top, r.right() - x, ink);
             let size = FileDialog::DEFAULT.crumb_icon;
@@ -261,19 +258,6 @@ fn path(out: &mut PixmapMut, app: &App, p: Palette, open: bool) {
                 r.middle(),
             );
         }
-    }
-}
-
-/// The name of the open folder, in the strong face.
-fn strong(out: &mut PixmapMut, s: &str, x: f32, top: f32, room: f32, ink: Color) {
-    let (ascent, _) = niwoe_ui::ui_line_metrics(M.text);
-    let baseline = (top + ascent).round() as i32;
-    let x = x.round() as i32;
-    if niwoe_ui::measure_text(s, M.text).0 as f32 <= room {
-        niwoe_ui::paint_strong(out, s, x, baseline, M.text, ink);
-    } else {
-        let cut = niwoe_ui::truncate_to_fit(s, room as i32, M.text);
-        niwoe_ui::paint_strong(out, &cut, x, baseline, M.text, ink);
     }
 }
 
@@ -296,25 +280,7 @@ pub fn field(
         let x = area.x + M.place_pad as f32;
         symbol(out, Symbol::Search, p.text_dim, M.icon, x, r.middle());
     }
-    let line = line_height(M.text);
-    let top = r.middle() - line / 2.0;
-    let from = field.first(r.w, M.text);
-    let width = |s: &str| niwoe_ui::measure_text(s, M.text).0 as f32;
-    if field.text.is_empty() {
-        text_fit(out, hint, M.text, r.x, top, r.w, p.text_dim);
-    }
-    let (a, b) = field.selection();
-    if on && a != b {
-        let start = r.x + width(&field.text[from..a.max(from)]);
-        let end = (r.x + width(&field.text[from..b.max(from)])).min(r.right());
-        let mark = with_alpha(p.accent, Hub::DEFAULT.accent_alpha);
-        round_fill(out, Rect::new(start, top, end - start, line), 0.0, mark);
-    }
-    text_fit(out, &field.text[from..], M.text, r.x, top, r.w, p.text);
-    if on {
-        let x = r.x + width(&field.text[from..field.caret.max(from)]);
-        round_fill(out, Rect::new(x.round(), top, 1.0, line), 0.0, p.text);
-    }
+    typed(out, field, r, on, hint, p);
 }
 
 // ---- the menu ----

@@ -11,10 +11,10 @@ use zeroize::Zeroizing;
 use super::app::{App, Target, M};
 use super::form::Spot;
 use super::rekey::Tone;
-use super::render::{extra, strong, touched};
-use super::render_form;
+use super::render::{extra, touched};
 use super::setup::{Setup, Stage};
 use super::sheet::Places;
+use niwoe_scene::input::{button, strong};
 
 pub fn parts(out: &mut PixmapMut, app: &App, setup: &Setup, places: &Places, p: Palette) {
     let r = places.text;
@@ -67,10 +67,10 @@ pub fn parts(out: &mut PixmapMut, app: &App, setup: &Setup, places: &Places, p: 
                 );
                 extra(out, *r, words, setup.typed.is_some(), touch, p);
             }
-            Spot::Back => render_form::word(out, *r, back, false, true, touch, p),
+            Spot::Back => button(out, *r, back, (false, true), touch, p),
             _ => {
                 let on = setup.ready(app.finding);
-                render_form::word(out, *r, &next, true, on, touch, p);
+                button(out, *r, &next, (true, on), touch, p);
             }
         }
     }

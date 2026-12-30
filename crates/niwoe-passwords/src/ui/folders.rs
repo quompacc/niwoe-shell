@@ -9,9 +9,10 @@ use niwoe_vault::GroupId;
 
 use super::app::{Action, App, State, View, M};
 use super::edit::Job;
-use super::form::{Form, Spot};
+use super::form::Spot;
 use super::sheet::Sheet;
 use crate::tree::Item;
+use niwoe_scene::input::inner;
 
 /// The sheet for another name.
 pub struct Naming {
@@ -185,7 +186,7 @@ impl App {
         };
         let places = o.sheet.as_ref().map(|s| s.places(width, height));
         if let (Some(places), Some(Sheet::Name(naming))) = (places, &mut o.sheet) {
-            let inner: Rect = Form::inner(name_field(places.text));
+            let inner: Rect = inner(name_field(places.text));
             naming.field.click(x as f32 - inner.x, M.text, mods.shift);
         }
         Action::Redraw

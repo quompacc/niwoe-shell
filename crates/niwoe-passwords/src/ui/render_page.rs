@@ -11,8 +11,9 @@ use tiny_skia::PixmapMut;
 
 use super::app::{App, Open, Target, M};
 use super::page::{button, Facts};
-use super::render::{ring, sign, strong, top_in, touched};
+use super::render::{ring, sign, touched};
 use crate::tree::{self, Kind, Line};
+use niwoe_scene::input::{strong, top_in};
 
 /// As many for every password: how long it is stays hidden too.
 const DOTS: &str = "••••••••••••";

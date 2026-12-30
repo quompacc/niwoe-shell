@@ -11,7 +11,8 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::App;
-use super::render::{top_in, M};
+use super::render::M;
+use niwoe_scene::input::top_in;
 
 /// The picture is as high as it needs, but leaves room for the facts.
 fn high(preview: Option<&Preview>, w: f32, room: f32) -> f32 {

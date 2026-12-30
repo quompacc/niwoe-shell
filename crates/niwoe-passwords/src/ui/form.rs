@@ -4,6 +4,7 @@
 use niwoe_i18n::t;
 use niwoe_scene::draw::line_height;
 use niwoe_scene::field::Field;
+use niwoe_scene::input::inner;
 use niwoe_scene::kit::Rect;
 use niwoe_vault::change::{expires, in_bin, Change, Filled, Folder};
 use niwoe_vault::{fields, otp, Database, EntryId, EntryRef, GroupId};
@@ -382,12 +383,6 @@ impl Form {
         places.find(|p| p.0 == spot).map(|p| p.1)
     }
 
-    /// Where the text of a field lies in it.
-    pub fn inner(r: Rect) -> Rect {
-        let pad = M.row_pad as f32;
-        Rect::new(r.x + pad, r.y, r.w - 2.0 * pad, r.h)
-    }
-
     pub fn arrange(&mut self, body: Rect) {
         let f = |v: i32| v as f32;
         let (pad, gap) = (f(M.pad), f(M.gap));
@@ -498,7 +493,7 @@ impl Form {
             .push((t!("NOTE"), Rect::new(x, y, w, f(M.caption))));
         y += f(M.caption);
         let mut note = Rect::new(x, y, w, 0.0);
-        let lines = area::lines(&self.slots[last].value.text, Form::inner(note).w).len();
+        let lines = area::lines(&self.slots[last].value.text, inner(note).w).len();
         note.h = lines.max(M.note_lines) as f32 * line_height(M.text) + 2.0 * f(M.row_pad);
         self.places.push((Spot::Value(last), note));
         let list = self.list().map_or(0.0, |l| l.bottom());

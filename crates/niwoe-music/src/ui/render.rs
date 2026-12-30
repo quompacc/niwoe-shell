@@ -6,13 +6,13 @@ use std::sync::Arc;
 
 use niwoe_i18n::t;
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text, text_centered, with_alpha};
-use niwoe_scene::field::Field;
+use niwoe_scene::input::typed;
 use niwoe_scene::kit::{
     button_ground, capsule_fill, clipped, focus_ring, hairline, rim, round_fill, side_ground,
     sign_in, state_fill, text_fit, text_in, Rect,
 };
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, FileDialog, Hub, Interaction, Music, Palette};
+use niwoe_tokens::{Color, FileDialog, Interaction, Music, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{
     FillRule, FilterQuality, Paint, Pattern, Pixmap, PixmapMut, SpreadMode, Transform,
@@ -97,14 +97,8 @@ fn side(out: &mut PixmapMut, app: &App, p: Palette) {
         t!("Search##field")
     };
     let typing = app.typing && app.naming.is_none();
-    field(
-        out,
-        p,
-        &app.search,
-        hint,
-        Rect::new(x, l.search.y, room, l.search.h),
-        typing,
-    );
+    let r = Rect::new(x, l.search.y, room, l.search.h);
+    typed(out, &app.search, r, typing, hint, p);
 
     heading(out, p, t!("COLLECTION"), l.search.x, l.collection);
     let names = [
@@ -187,7 +181,7 @@ fn new_list(out: &mut PixmapMut, app: &App, p: Palette, r: Rect) {
         focus_ring(out, p, r, M.row_radius as f32);
         symbol(out, Symbol::List, p.text, M.icon, r.x + pad, r.middle());
         let area = Rect::new(x, r.y, r.right() - pad - x, r.h);
-        field(out, p, name, t!("Name of the list"), area, true);
+        typed(out, name, area, true, t!("Name of the list"), p);
         return;
     }
     let (hover, pressed) = touched(app, Target::NewList);
@@ -257,30 +251,6 @@ pub fn two_lines(
     }
     text_fit(out, name, M.text, x, top, room, ink);
     text_fit(out, below, M.small, x, top + a + 2.0, room, dim);
-}
-
-/// The text of `field` in `r`, with caret and selection while it has the
-/// keyboard.
-fn field(out: &mut PixmapMut, p: Palette, field: &Field, hint: &str, r: Rect, on: bool) {
-    let line = line_height(M.text);
-    let top = r.middle() - line / 2.0;
-    let from = field.first(r.w, M.text);
-    let width = |s: &str| niwoe_ui::measure_text(s, M.text).0 as f32;
-    if field.text.is_empty() {
-        text_fit(out, hint, M.text, r.x, top, r.w, p.text_dim);
-    }
-    let (a, b) = field.selection();
-    if on && a != b {
-        let start = r.x + width(&field.text[from..a.max(from)]);
-        let end = (r.x + width(&field.text[from..b.max(from)])).min(r.right());
-        let mark = with_alpha(p.accent, Hub::DEFAULT.accent_alpha);
-        round_fill(out, Rect::new(start, top, end - start, line), 2.0, mark);
-    }
-    text_fit(out, &field.text[from..], M.text, r.x, top, r.w, p.text);
-    if on {
-        let x = r.x + width(&field.text[from..field.caret.max(from)]);
-        round_fill(out, Rect::new(x.round(), top, 1.0, line), 0.0, p.text);
-    }
 }
 
 fn queue(out: &mut PixmapMut, app: &App, f: &mut Frame) {

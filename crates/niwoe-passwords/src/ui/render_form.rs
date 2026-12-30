@@ -1,11 +1,11 @@
 //! Drawing the form of an entry, and the sheets before the window.
 
 use niwoe_i18n::t;
-use niwoe_scene::draw::{line_height, symbol, text, text_centered, with_alpha};
+use niwoe_scene::draw::{line_height, symbol, text, with_alpha};
 use niwoe_scene::field::Field;
+use niwoe_scene::input::{button, inner, strong, top_in, typed};
 use niwoe_scene::kit::{
-    button_ground, capsule_fill, clipped, focus_ring, raised, rim, round_fill, state_fill,
-    text_fit, text_in, Rect,
+    capsule_fill, clipped, focus_ring, raised, rim, round_fill, state_fill, text_fit, text_in, Rect,
 };
 use niwoe_scene::Style;
 use niwoe_tokens::{FileDialog, Hub, Palette};
@@ -16,39 +16,8 @@ use super::app::{App, Open, Target, M};
 use super::area;
 use super::folders::name_field;
 use super::form::{Form, Spot};
-use super::render::{strong, top_in, touched};
+use super::render::touched;
 use super::sheet::{words, Grade, Places, Recipe, Sheet, KINDS};
-
-/// The text of a field in `r`, with caret and selection if it has the
-/// keyboard.
-pub fn contents(out: &mut PixmapMut, field: &Field, r: Rect, on: bool, empty: &str, p: Palette) {
-    let line = line_height(M.text);
-    let top = r.middle() - line / 2.0;
-    // Without the keyboard it shows from the start.
-    let from = match on {
-        true => field.first(r.w, M.text),
-        false => {
-            field.hidden.set(0.0);
-            0
-        }
-    };
-    let width = |s: &str| niwoe_ui::measure_text(s, M.text).0 as f32;
-    if field.text.is_empty() {
-        text_fit(out, empty, M.text, r.x, top, r.w, p.text_dim);
-    }
-    let (a, b) = field.selection();
-    if on && a != b {
-        let start = r.x + width(&field.text[from..a.max(from)]);
-        let end = (r.x + width(&field.text[from..b.max(from)])).min(r.right());
-        let mark = with_alpha(p.accent, Hub::DEFAULT.accent_alpha);
-        round_fill(out, Rect::new(start, top, end - start, line), 0.0, mark);
-    }
-    text_fit(out, &field.text[from..], M.text, r.x, top, r.w, p.text);
-    if on {
-        let x = r.x + width(&field.text[from..field.caret.max(from)]);
-        round_fill(out, Rect::new(x.round(), top, 1.0, line), 0.0, p.text);
-    }
-}
 
 fn ground(out: &mut PixmapMut, r: Rect, on: bool, p: Palette) {
     let radius = M.radius as f32;
@@ -77,53 +46,29 @@ fn key(
     symbol(out, sign, ink, M.button_icon, x, b.middle());
 }
 
-/// A button with a word: the one that does it is in the accent.
-pub fn word(
-    out: &mut PixmapMut,
-    r: Rect,
-    s: &str,
-    main: bool,
-    on: bool,
-    touch: (bool, bool),
-    p: Palette,
-) {
-    let radius = r.h / 2.0;
-    let ink = match (main, on) {
-        (true, true) => {
-            round_fill(out, r, radius, p.accent);
-            if let Some(over) = state_fill(p, false, touch.0, touch.1) {
-                round_fill(out, r, radius, over);
-            }
-            p.on_accent()
-        }
-        (true, false) => {
-            round_fill(out, r, radius, FileDialog::fill(p));
-            p.text_dim
-        }
-        _ => {
-            button_ground(out, p, r, radius, touch);
-            p.text
-        }
-    };
-    text_centered(out, s, M.text, r.x + r.w / 2.0, top_in(r, M.text), ink);
-}
-
 /// The buttons in the head.
 pub fn tools(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
     for (target, r) in app.tools() {
         let sign = match target {
             Target::Form(Spot::Save) => {
                 let s = super::edit::save_word(o);
-                word(out, r, s, true, !o.busy, touched(app, target), p);
+                button(out, r, s, (true, !o.busy), touched(app, target), p);
                 continue;
             }
             Target::Form(_) => {
-                word(out, r, t!("Discard"), false, true, touched(app, target), p);
+                button(
+                    out,
+                    r,
+                    t!("Discard"),
+                    (false, true),
+                    touched(app, target),
+                    p,
+                );
                 continue;
             }
             Target::Rekey if r.w > r.h => {
                 let s = super::edit::rekey_word();
-                word(out, r, s, false, true, touched(app, target), p);
+                button(out, r, s, (false, true), touched(app, target), p);
                 continue;
             }
             Target::Rekey => Symbol::Key,
@@ -181,10 +126,10 @@ pub fn form(out: &mut PixmapMut, app: &App, o: &Open, form: &Form, p: Palette) {
                 let slot = &form.slots[i];
                 if slot.is_hidden() {
                     let dots = slot.dots();
-                    contents(out, &dots, Form::inner(r), on, "", p);
+                    typed(out, &dots, inner(r), on, "", p);
                     slot.value.hidden.set(dots.hidden.get());
                 } else {
-                    contents(out, &slot.value, Form::inner(r), on, "", p);
+                    typed(out, &slot.value, inner(r), on, "", p);
                 }
             }
             Spot::Name(i) => {
@@ -193,7 +138,7 @@ pub fn form(out: &mut PixmapMut, app: &App, o: &Open, form: &Form, p: Palette) {
                     true => t!("What for?"),
                     false => t!("Name##field"),
                 };
-                contents(out, &form.slots[i].name, Form::inner(r), on, empty, p);
+                typed(out, &form.slots[i].name, inner(r), on, empty, p);
             }
             Spot::Folder | Spot::Expires => {
                 let (field, empty) = match spot {
@@ -201,12 +146,12 @@ pub fn form(out: &mut PixmapMut, app: &App, o: &Open, form: &Form, p: Palette) {
                     _ => (&form.expiry.field, t!("Never##expires")),
                 };
                 ground(out, r, on, p);
-                let mut inner = Form::inner(r);
+                let mut inner = inner(r);
                 let icon = M.icon as f32;
                 let x = inner.right() - icon;
                 symbol(out, Symbol::ChevronDown, p.text_dim, M.icon, x, r.middle());
                 inner.w -= icon + M.row_pad as f32;
-                contents(out, field, inner, on, empty, p);
+                typed(out, field, inner, on, empty, p);
             }
             Spot::Show(i) => key(out, app, target, r, Symbol::Eye, form.slots[i].shown, p),
             Spot::Make => key(out, app, target, r, Symbol::Refresh, false, p),
@@ -240,7 +185,7 @@ fn note(out: &mut PixmapMut, field: &Field, r: Rect, on: bool, height: f32, p: P
     if on {
         focus_ring(out, p, r, radius);
     }
-    let inner = Form::inner(r);
+    let inner = inner(r);
     let line = line_height(M.text);
     let top = r.y + M.row_pad as f32;
     let lines = area::lines(&field.text, inner.w);
@@ -319,7 +264,7 @@ pub fn sheet(
         Sheet::Name(naming) => {
             let r = name_field(places.text);
             ground(out, r, true, p);
-            contents(out, &naming.field, Form::inner(r), true, "", p);
+            typed(out, &naming.field, inner(r), true, "", p);
             if let Some(error) = naming.error {
                 let y = r.bottom() + M.row_pad as f32;
                 text_fit(out, error, M.text, r.x, y, r.w, p.error);
@@ -351,8 +296,8 @@ pub fn sheet(
     for (spot, r) in &places.spots {
         let touch = touched(app, Target::Form(*spot));
         match spot {
-            Spot::Take | Spot::Do => word(out, *r, does, true, true, touch, p),
-            Spot::Back => word(out, *r, back, false, true, touch, p),
+            Spot::Take | Spot::Do => button(out, *r, does, (true, true), touch, p),
+            Spot::Back => button(out, *r, back, (false, true), touch, p),
             _ => {}
         }
     }

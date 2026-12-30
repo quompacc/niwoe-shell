@@ -11,9 +11,9 @@ use super::app::{App, State, Target, M};
 use super::card::file_name;
 use super::form::Spot;
 use super::rekey::{word, Rekey, Tone};
-use super::render::{extra, password, strong, touched};
-use super::render_form;
+use super::render::{extra, touched};
 use super::sheet::Places;
+use niwoe_scene::input::{button, password, strong};
 
 pub fn parts(out: &mut PixmapMut, app: &App, rekey: &Rekey, places: &Places, p: Palette) {
     let busy = matches!(&app.state, State::Open(o) if o.busy);
@@ -77,7 +77,7 @@ pub fn parts(out: &mut PixmapMut, app: &App, rekey: &Rekey, places: &Places, p: 
             }
             spot => {
                 let main = spot == Spot::Do;
-                render_form::word(out, *r, word(spot), main, !main || !busy, touch, p);
+                button(out, *r, word(spot), (main, !main || !busy), touch, p);
             }
         }
     }
