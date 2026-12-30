@@ -173,6 +173,8 @@ pub fn with_older(store: &Store, scope: ListScope) -> Result<Folders, Broken> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attachment {
+    /// Which part of the mail it is.
+    pub part: u32,
     /// Empty when it has none.
     pub name: String,
     pub size: u64,
@@ -234,6 +236,7 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
         .iter()
         .filter(|p| !shown.contains(&p.index));
     let attachments = left.map(|part| Attachment {
+        part: part.index,
         name: clean::clean_text(part.name.as_deref().unwrap_or_default(), 200),
         size: part.size as u64,
     });

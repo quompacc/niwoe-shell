@@ -37,7 +37,7 @@ fn doing(connection: Connection, first: bool, kept: u32, why: Option<Trouble>) -
 fn preview() {
     let dir = std::env::var_os("NIWOE_MAIL_PREVIEW").map(PathBuf::from);
     type Page = fn() -> App;
-    let pages: [(&str, Page); 26] = [
+    let pages: [(&str, Page); 27] = [
         ("adresse", || App::new(Ok(Accounts::default()))),
         ("adresse-falsch", || {
             let mut a = App::new(Ok(Accounts::default()));
@@ -124,6 +124,15 @@ fn preview() {
             a.heard(News::Undone(Change::Move(5)));
             a.touch.to(Target::Tool(Tool::Delete));
             a.mails.lines[1].flagged = true;
+            a
+        }),
+        ("anhang", || {
+            let mut a = reading(&["erika@gmx.de"]);
+            let mut two = tests_mails::mail(1);
+            two.attachments.push(two.attachments[0].clone());
+            two.attachments[1].name = "Vertrag ".repeat(14) + ".zip";
+            a.heard(News::Read(1, Ok(Box::new(two))));
+            a.touch.to(Target::File(1));
             a
         }),
         ("mail-fehlt", || {

@@ -266,8 +266,24 @@ pub fn file_name(name: &str) -> String {
     let last = name.rsplit(['/', '\\']).next().unwrap_or_default();
     match clean_text(last, 200).trim_matches([' ', '.']) {
         "" => t!("Attachment").to_owned(),
-        name => name.to_owned(),
+        name => short(name),
     }
+}
+
+/// No longer than a file system takes, and with its ending: that says what
+/// it is.
+fn short(name: &str) -> String {
+    const MOST: usize = 200;
+    if name.len() <= MOST {
+        return name.to_owned();
+    }
+    let end = name.rfind('.').filter(|i| name.len() - i <= 20);
+    let end = end.map_or("", |i| &name[i..]);
+    let mut stem = MOST - end.len();
+    while !name.is_char_boundary(stem) {
+        stem -= 1;
+    }
+    format!("{}{end}", &name[..stem])
 }
 
 // ---- answering ----

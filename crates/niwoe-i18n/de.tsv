@@ -1104,6 +1104,7 @@ Save a file	Datei speichern
 Save as	Speichern unter
 Save files	Dateien speichern
 Save or discard first	Erst speichern oder verwerfen
+Save the attachment	Anhang speichern
 Save the changes to “{name}”?	Änderungen an „{name}“ speichern?
 Saved	Gespeichert
 Saved as UTF-8, for the new characters.	Als UTF-8 gespeichert, wegen der neuen Zeichen.
@@ -1359,6 +1360,7 @@ The drive or the folder it is in	Die Platte oder der Ordner, in dem sie liegt
 The entry and its earlier versions go.	Der Eintrag und seine früheren Stände verschwinden.
 The file cannot be read: {error}	Die Datei lässt sich nicht lesen: {error}
 The file could not be read.	Die Datei konnte nicht gelesen werden.
+The file could not be saved.	Die Datei konnte nicht gespeichert werden.
 The file dialog does not open.	Der Dateidialog öffnet sich nicht.
 The file gets the strongest encryption phones can open.	Die Datei bekommt die stärkste, die auch Handys öffnen.
 The file is no longer in its place.	Die Datei ist nicht mehr an ihrem Platz.

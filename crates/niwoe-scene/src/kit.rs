@@ -85,6 +85,29 @@ pub fn text_fit(
     }
 }
 
+/// [`text_fit`] for the name of a file with something after it: what is too
+/// long goes out of the middle, for the ending says what kind of file it is.
+pub fn file_fit(
+    out: &mut PixmapMut,
+    name: &str,
+    more: &str,
+    size: f32,
+    (x, top): (f32, f32),
+    room: f32,
+    color: Color,
+) {
+    let end = name.rfind('.').filter(|i| name.len() - i <= 12);
+    let (stem, end) = name.split_at(end.unwrap_or(name.len()));
+    let end = format!("{end}{more}");
+    let after = niwoe_ui::measure_text(&end, size).0 as f32;
+    let whole = format!("{stem}{end}");
+    if after >= room || niwoe_ui::measure_text(&whole, size).0 as f32 <= room {
+        return text_fit(out, &whole, size, x, top, room, color);
+    }
+    let cut = niwoe_ui::truncate_to_fit(stem, (room - after) as i32, size);
+    text(out, &format!("{cut}{end}"), size, x, top, color);
+}
+
 /// Text vertically centred in `r`, from its left edge plus `dx`.
 pub fn text_in(out: &mut PixmapMut, s: &str, size: f32, r: Rect, dx: f32, color: Color) {
     text(

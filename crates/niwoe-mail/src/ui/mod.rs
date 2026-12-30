@@ -4,6 +4,7 @@ mod app;
 mod art;
 mod clip;
 mod desk;
+mod files;
 mod input;
 mod mails;
 mod naming;
@@ -37,9 +38,10 @@ use niwoe_i18n::t;
 use niwoe_mail::accounts::{Account, Accounts};
 use niwoe_mail::address::Address;
 use niwoe_mail::net::{self, Trouble};
-use niwoe_mail::post::{News, Post};
+use niwoe_mail::post::{Goal, News, Post};
 use niwoe_mail::server::{self, Setup};
 use niwoe_mail::{find, secret, web};
+use niwoe_mime::user_dirs;
 use niwoe_scene::keys::Key;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
@@ -77,6 +79,8 @@ enum Got {
     News(News),
     /// This file is to go along with a letter.
     File(i64, PathBuf),
+    /// This file of a mail is to be kept there.
+    Place(i64, u32, PathBuf),
     /// The user could not be asked for one.
     NoDialog,
     Drawn(u32, Option<web::Drawn>),
@@ -218,6 +222,11 @@ impl Ui {
                     writing.reads = true;
                 }
             }
+            Got::Place(mail, part, path) => {
+                if let Some(post) = &self.post {
+                    post.take(mail, part, Goal::Keep(path));
+                }
+            }
             Got::Drawn(turn, drawn) => self.app.mails.drew(turn, drawn),
             _ => return,
         }
@@ -302,6 +311,12 @@ impl Ui {
                 self.launch(command);
                 continue;
             }
+            if let Want::Start(path) = want {
+                for command in niwoe_client::launch::opening(&[path]) {
+                    self.launch(command);
+                }
+                continue;
+            }
             let Some(post) = &self.post else { continue };
             match want {
                 Want::List(scope, count) => post.list(scope, count),
@@ -314,13 +329,25 @@ impl Ui {
                 Want::Answer(mail, how, id, own) => post.answer(mail, how, id, own),
                 Want::Send(letter, from) => post.send(letter, from),
                 Want::Detach(letter, file) => post.detach(letter, file),
-                Want::Attach(letter) => choose_file(letter, self.got.clone()),
+                Want::Attach(letter) => {
+                    let file = || niwoe_client::choose::file(t!("Attach a file"), None);
+                    choose(self.got.clone(), file, move |file| Got::File(letter, file));
+                }
                 Want::Accounts => {
                     if let Err(e) = self.app.accounts.save() {
                         tracing::warn!("mail.toml: {e}");
                     }
                 }
-                Want::Open(_) => {}
+                Want::Show(mail, part) => post.take(mail, part, Goal::Show),
+                Want::Keep(mail, part, name) => {
+                    let got = self.got.clone();
+                    let place = move || {
+                        let dir = user_dirs::folder("XDG_DOWNLOAD_DIR", "Downloads");
+                        niwoe_client::choose::place(t!("Save the attachment"), &dir, &name)
+                    };
+                    choose(got, place, move |path| Got::Place(mail, part, path));
+                }
+                Want::Open(_) | Want::Start(_) => {}
             }
         }
     }
@@ -368,16 +395,18 @@ impl Ui {
     }
 }
 
-/// The user chooses a file to go along; the dialog blocks its thread.
-fn choose_file(letter: i64, got: Sender<Got>) {
-    in_thread("choose", move || {
-        match niwoe_client::choose::file(t!("Attach a file"), None) {
-            Ok(Some(file)) => drop(got.send(Got::File(letter, file))),
-            Ok(None) => {}
-            Err(e) => {
-                tracing::warn!("file dialog: {e}");
-                let _ = got.send(Got::NoDialog);
-            }
+/// The user is asked for a path; the dialog blocks its thread.
+fn choose(
+    got: Sender<Got>,
+    ask: impl FnOnce() -> std::io::Result<Option<PathBuf>> + Send + 'static,
+    answer: impl FnOnce(PathBuf) -> Got + Send + 'static,
+) {
+    in_thread("choose", move || match ask() {
+        Ok(Some(path)) => drop(got.send(answer(path))),
+        Ok(None) => {}
+        Err(e) => {
+            tracing::warn!("file dialog: {e}");
+            let _ = got.send(Got::NoDialog);
         }
     });
 }

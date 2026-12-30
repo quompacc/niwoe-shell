@@ -2,6 +2,7 @@
 //! is, and what has to be asked for.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 use niwoe_i18n::t;
 use niwoe_mail::desk::{Line, Lines, Reading, Shelf};
@@ -38,6 +39,12 @@ pub enum Want {
     /// The user chooses a file to go along with this letter.
     Attach(i64),
     Detach(i64, i64),
+    /// A file of a mail is to be opened.
+    Show(i64, u32),
+    /// It lies here now, for its program.
+    Start(PathBuf),
+    /// The user chooses where it is kept; its name to begin with.
+    Keep(i64, u32, String),
     /// The accounts are to be written down.
     Accounts,
     /// A page or an address, with the program for it.

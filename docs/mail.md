@@ -79,8 +79,13 @@ Konten steht „Alle Posteingänge“ oben. `desk.rs` macht aus der Datenbank, w
 `ui/mails.rs` hält Liste und Auswahl, `ui/page.rs` bricht die Mail um. Das Fenster fragt nie selbst die Datenbank,
 sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `News`.
 
-- Textmails zeichnet das Fenster selbst, gestaltete WebKit (nächster Abschnitt). Anhänge stehen nur mit Namen da;
-  Verweise in Textmails lassen sich noch nicht öffnen.
+- Textmails zeichnet das Fenster selbst, gestaltete WebKit (nächster Abschnitt). Verweise in Textmails lassen sich
+  noch nicht öffnen.
+- **Anhänge** (`post/parts.rs`): Ein Klick auf die Zeile öffnet sie, der Knopf am Ende speichert sie. Geöffnet wird nur, was
+  man ansieht: Bilder, Ton, Film, PDF, Text und Office-Dateien ohne Makros. Alles andere (Programme, Skripte, HTML, SVG,
+  Archive) lässt sich nur speichern. Zum Ansehen liegt die Datei schreibgeschützt in `$XDG_RUNTIME_DIR/niwoe-mail`, also
+  im Arbeitsspeicher und nur bis zum Abmelden: Die Mail auf der Platte ist verschlüsselt, der Anhang soll nicht offen
+  daneben liegen.
 - Warnungen am Absender: anderer Name als Adresse, Antwort an einen anderen Anbieter, täuschend ähnliche Domain, vom
   Anbieter nicht bestätigt.
 - Eine Mail, die offen und angekommen ist, gilt als gelesen. Knöpfe darüber, die rechte Maustaste in der Liste, Entf.

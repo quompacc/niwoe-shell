@@ -8,8 +8,8 @@ use niwoe_mail::sync::FetchError;
 use niwoe_scene::draw::{line_height, symbol, text};
 use niwoe_scene::input::{strong, top_in};
 use niwoe_scene::kit::{
-    capsule_fill, clipped, hairline, raised, round_fill, scroll_handle, sign_in, state_fill,
-    text_fit, text_in, Rect,
+    capsule_fill, clipped, file_fit, hairline, raised, round_fill, scroll_handle, sign_in,
+    state_fill, text_fit, text_in, Rect,
 };
 use niwoe_scene::{format, scroll, Style};
 use niwoe_tokens::Palette;
@@ -19,7 +19,7 @@ use tiny_skia::{Pixmap, PixmapMut};
 use super::app::{App, Target, M};
 use super::art::link_word;
 use super::mails::{Mails, Open};
-use super::page::{Look, Page};
+use super::page::{keep_place, Look, Page};
 use super::tools::{Do, Tool};
 
 /// Canvases that are kept from one frame to the next.
@@ -269,7 +269,7 @@ fn read(out: &mut PixmapMut, app: &App, pane: Rect, p: Palette, scratch: &mut Op
     let word = match &mails.open {
         Some(Open::Here(_, page)) => {
             clipped(out, scratch, pane, |out| {
-                self::page(out, page, mails.read.0, pane.h, p);
+                self::page(out, app, page, mails.read.0, pane.h, p);
                 if let Some(top) = page.web {
                     self::picture(out, mails, top - mails.read.0, p);
                 }
@@ -318,7 +318,7 @@ fn picture(out: &mut PixmapMut, mails: &Mails, top: f32, p: Palette) {
     );
 }
 
-fn page(out: &mut PixmapMut, page: &Page, scrolled: f32, view: f32, p: Palette) {
+fn page(out: &mut PixmapMut, app: &App, page: &Page, scrolled: f32, view: f32, p: Palette) {
     let edge = Rect::new(
         M.pad as f32,
         page.edge - scrolled,
@@ -347,10 +347,30 @@ fn page(out: &mut PixmapMut, page: &Page, scrolled: f32, view: f32, p: Palette) 
                 fit(M.text, sign, p.warning);
                 symbol(out, Symbol::Warning, p.warning, M.icon, r.x, r.middle());
             }
-            Look::Attachment => {
-                fit(M.text, sign, p.text);
-                symbol(out, Symbol::Document, p.text_dim, M.icon, r.x, r.middle());
-            }
+            Look::Attachment(i) => file(out, app, i, s, r, p),
         }
     }
+}
+
+/// A file of the mail: the row opens it, the button at its end keeps it.
+fn file(out: &mut PixmapMut, app: &App, i: usize, name: &str, r: Rect, p: Palette) {
+    let radius = M.radius as f32;
+    let button = keep_place(r);
+    for (target, r) in [(Target::File(i), r), (Target::KeepFile(i), button)] {
+        let (hover, pressed) = app.touch.on(target);
+        if let Some(color) = state_fill(p, false, hover, pressed) {
+            round_fill(out, r, radius, color);
+        }
+    }
+    let x = r.x + M.gap_small as f32;
+    symbol(out, Symbol::Paperclip, p.text_dim, M.icon, x, r.middle());
+    let x = x + M.icon as f32 + M.row_pad as f32;
+    let size = match &app.mails.open {
+        Some(Open::Here(mail, _)) => mail.attachments.get(i).map_or(0, |a| a.size),
+        _ => 0,
+    };
+    let size = format!(" · {}", format::size(size));
+    let at = (x, top_in(r, M.text));
+    file_fit(out, name, &size, M.text, at, button.x - x, p.text);
+    sign_in(out, Symbol::Download, p.text_dim, M.icon, button);
 }

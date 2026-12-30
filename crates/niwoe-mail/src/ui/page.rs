@@ -20,7 +20,8 @@ pub enum Look {
     /// Beside or below something, less important.
     Dim,
     Warning,
-    Attachment,
+    /// The file of the mail with this place among them.
+    Attachment(usize),
     Text,
     /// Of the mail this one answers.
     Quoted,
@@ -123,19 +124,23 @@ impl Page {
             }
             y += small;
         }
-        for part in &mail.attachments {
+        for (i, part) in mail.attachments.iter().enumerate() {
             let name = match part.name.is_empty() {
                 true => t!("Without a name"),
                 false => &part.name,
             };
-            let text = format!("{name} · {}", format::size(part.size));
-            let at = Rect::new(pad, y, room, h);
+            let text = name.to_owned();
+            // What is lit under the pointer stands out on both sides.
+            let at = Rect::new(pad - small, y, room + 2.0 * small, M.row as f32);
             pieces.push(Piece {
-                look: Look::Attachment,
+                look: Look::Attachment(i),
                 at,
                 text,
             });
-            y += h + small;
+            y += M.row as f32;
+        }
+        if !mail.attachments.is_empty() {
+            y += small;
         }
         let remote = mail.web.as_ref().is_some_and(|web| web.remote > 0);
         let notes = [
@@ -207,4 +212,20 @@ impl Page {
             edge,
         }
     }
+
+    /// The file at this height and width of the page, and whether at its
+    /// button to keep it.
+    pub fn file_at(&self, x: f32, y: f32) -> Option<(usize, bool)> {
+        self.pieces.iter().find_map(|piece| match piece.look {
+            Look::Attachment(i) if piece.at.contains(x.into(), y.into()) => {
+                Some((i, keep_place(piece.at).contains(x.into(), y.into())))
+            }
+            _ => None,
+        })
+    }
+}
+
+/// The button to keep a file, at the end of its row.
+pub fn keep_place(row: Rect) -> Rect {
+    Rect::new(row.right() - row.h, row.y, row.h, row.h)
 }

@@ -50,6 +50,9 @@ pub enum Target {
     Mail(i64),
     /// A link in the open mail.
     Link(usize),
+    /// A file of the open mail: opens it, or keeps it.
+    File(usize),
+    KeepFile(usize),
     /// A button over the open mail.
     Tool(Tool),
     /// An entry of the open menu.
@@ -210,6 +213,7 @@ impl App {
                     self.mails.changed(&changes);
                 }
             }
+            News::Taken(taken) => self.taken(taken),
             News::Read(id, got) => {
                 let pane = self.mails.panes(self.width, self.height).read;
                 self.mails.came(id, got, pane.map_or(0.0, |r| r.w));
@@ -447,6 +451,13 @@ impl App {
             let link = panes.read.and_then(|r| self.mails.link_at(x, y, r));
             if let Some(link) = link {
                 return Target::Link(link);
+            }
+            let file = panes.read.and_then(|r| self.mails.file_at(x, y, r));
+            if let Some((i, keeps)) = file {
+                return match keeps {
+                    true => Target::KeepFile(i),
+                    false => Target::File(i),
+                };
             }
             let mail = panes.list.and_then(|r| self.mails.line_at(x, y, r));
             return mail.map_or(Target::Ground, Target::Mail);

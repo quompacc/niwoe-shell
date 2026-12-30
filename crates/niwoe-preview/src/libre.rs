@@ -34,7 +34,7 @@ pub fn command(path: &Path) -> Option<Command> {
     };
     let id = known([own, ALL].concat(), &index)?;
     let paths = [path.to_owned()];
-    niwoe_folder::launch::commands(&index, &id, &paths)?
+    niwoe_client::launch::commands(&index, &id, &paths)?
         .into_iter()
         .next()
 }

@@ -3,6 +3,8 @@
 //! how they are doing.
 
 mod letters;
+mod parts;
+mod whole;
 
 use std::collections::HashMap;
 use std::fs::{DirBuilder, File, OpenOptions};
@@ -19,14 +21,14 @@ use crate::desk::{self, Lines, Reading, Shelf};
 use crate::letter::{Attached, Flaw, Letter};
 use crate::net::{smtp, Role, Trouble};
 use crate::secret;
-use crate::store::{
-    self, Broken, Change, Key, KeyTrouble, LetterLine, ListScope, MessageRow, Store,
-};
+use crate::store::{self, Broken, Change, Key, KeyTrouble, LetterLine, ListScope, Store};
 use crate::sync::{self, Changes, Command, Connection, Event, FetchError, Login, Problem};
 
 pub use letters::{sender, NoFile};
+pub use parts::{Goal, Taken};
 
 use letters::About;
+use whole::whole;
 
 /// Why the stored mail stays shut.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,6 +84,8 @@ pub enum News {
     NotSent(Box<Letter>, Flaw),
     /// A letter could not be written down.
     NotKept(i64),
+    /// What became of a file of a mail.
+    Taken(Taken),
 }
 
 enum Order {
@@ -96,6 +100,7 @@ enum Order {
     Older(ListScope),
     Read(i64),
     Change(i64, Change),
+    Take(i64, u32, Goal),
     /// Give up what cannot be opened and fetch it all once more.
     Anew,
 }
@@ -206,6 +211,10 @@ impl Office {
                     self.change(id, change);
                     continue;
                 }
+                Order::Take(mail, part, goal) => {
+                    self.take(mail, part, goal);
+                    continue;
+                }
                 Order::Settle(done) => {
                     let _ = done.send(());
                     continue;
@@ -309,22 +318,6 @@ impl Office {
         });
     }
 
-    fn read(&self, id: i64) {
-        let Some(open) = &self.open else { return };
-        let (store, tell) = (open.store.clone(), self.tell.clone());
-        let commands = self.commands(&store, id);
-        tokio::spawn(async move {
-            let read = read(&store, id, commands).await;
-            tell(News::Read(id, read.map(Box::new)));
-        });
-    }
-
-    /// The way to the connection of the account a mail is in.
-    fn commands(&self, store: &Mutex<Store>, id: i64) -> Option<mpsc::Sender<Command>> {
-        let row = lock(store).message(id).ok().flatten()?;
-        Some(self.lines.get(&row.account)?.commands.clone())
-    }
-
     fn change(&self, id: i64, change: Change) {
         let Some(open) = &self.open else { return };
         let mut store = lock(&open.store);
@@ -376,45 +369,6 @@ impl Office {
             }
         }
     }
-}
-
-async fn read(
-    store: &Arc<Mutex<Store>>,
-    id: i64,
-    commands: Option<mpsc::Sender<Command>>,
-) -> Result<Reading, FetchError> {
-    let (row, body) = whole(store, id, commands).await?;
-    // A large one takes a while; the connections go on meanwhile.
-    let made = tokio::task::spawn_blocking(move || desk::reading(&row, &body)).await;
-    made.map_err(|_| FetchError::Failed)
-}
-
-/// The mail `id`, fetched if it is not here yet.
-async fn whole(
-    store: &Arc<Mutex<Store>>,
-    id: i64,
-    commands: Option<mpsc::Sender<Command>>,
-) -> Result<(MessageRow, Vec<u8>), FetchError> {
-    let here = || {
-        let mut store = lock(store);
-        let row = store.message(id).ok()?;
-        let body = store.body(id, niwoe_sys::local_time::unix_now()).ok()?;
-        Some((row, body))
-    };
-    let (row, mut body) = here().ok_or(FetchError::Failed)?;
-    let row = row.ok_or(FetchError::NotFound)?;
-    if body.is_none() {
-        let (reply, answer) = oneshot::channel();
-        let ask = Command::FetchBody {
-            message_id: id,
-            reply,
-        };
-        let commands = commands.ok_or(FetchError::Offline)?;
-        commands.send(ask).await.map_err(|_| FetchError::Offline)?;
-        answer.await.map_err(|_| FetchError::Failed)??;
-        body = here().and_then(|(_, body)| body);
-    }
-    Ok((row, body.ok_or(FetchError::NotFound)?))
 }
 
 const FILE: &str = "mail.db";

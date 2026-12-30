@@ -6,10 +6,31 @@ use std::process::Command;
 
 use niwoe_app_catalog::{DesktopEntry, ExecArg};
 
-use crate::uri;
+use niwoe_mime::uri;
 
 /// More files than this are not opened at once.
 const MOST: usize = 12;
+
+/// Each file with the default program for its type, found as "Öffnen mit"
+/// finds it. `xdg-open` asks `file`, which has other names for source code
+/// and none for an empty text; it is left with what has no program here.
+pub fn opening(paths: &[PathBuf]) -> Vec<Command> {
+    let dirs = niwoe_mime::XdgDirs::from_env().with_desktop("niwoe");
+    let db = niwoe_mime::MimeDb::load(&dirs);
+    let index = niwoe_mime::DesktopIndex::load(&dirs);
+    let assoc = niwoe_mime::Associations::load(&dirs);
+    let one = |path: &PathBuf| {
+        let mime = db.type_of_path(path);
+        let found = assoc.default_with_parents(&mime, &db, &index);
+        let known = found.and_then(|(id, _)| commands(&index, &id, std::slice::from_ref(path)));
+        known.unwrap_or_else(|| {
+            let mut command = Command::new("xdg-open");
+            command.arg(path);
+            vec![command]
+        })
+    };
+    paths.iter().take(MOST).flat_map(one).collect()
+}
 
 /// The entry's `Exec` with the files in the place it names. One that takes
 /// a single file has a command for each. `None`: it cannot be started.
