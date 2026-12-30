@@ -34,7 +34,7 @@ ALIASES = {
     "libaom": "aom", "libcap": "libcap2", "libgcrypt": "libgcrypt20",
     "libjxl": "jpeg-xl", "libsasl": "cyrus-sasl2", "libtasn1": "libtasn1-6",
     "libusb": "libusb-1.0", "libxfont2": "libxfont", "lua": "lua5.4",
-    "lzo": "lzo2", "oniguruma": "libonig", "pango": "pango1.0",
+    "cracklib": "cracklib2", "lzo": "lzo2", "oniguruma": "libonig", "pango": "pango1.0",
     "procps-ng": "procps", "qt5-base": "qtbase-opensource-src",
     "raptor": "raptor2", "sane": "sane-backends", "slang": "slang2",
     "xorg-xkbcomp": "x11-xkb-utils", "zstd": "libzstd", "sdl2": "libsdl2",
