@@ -178,7 +178,7 @@ impl App {
 
     pub fn heard(&mut self, news: News) {
         match news {
-            News::Open => self.shut = None,
+            News::Open => (self.shut, self.desk.ready) = (None, true),
             News::Shut(why) => self.shut = Some(why),
             News::Account(id, state) => {
                 self.states.insert(id, state);
@@ -192,7 +192,8 @@ impl App {
             News::Letter(letter) => self.letter_came(*letter),
             News::NoAnswer => self.no_answer(),
             News::Files(id, files, why) => self.files_are(id, files, why),
-            News::NotSent(id, flaw) => self.not_sent(id, flaw),
+            News::NotSent(letter, flaw) => self.not_sent(*letter, &flaw),
+            News::NotKept(id) => self.not_kept(id),
             News::Changed(changes) => self.mails.changed(&changes),
             News::Lines(lines) => self.mails.listed(lines),
             News::Older(scope, came) => {
@@ -296,7 +297,7 @@ impl App {
     pub fn side(&self) -> Vec<Target> {
         let accounts = &self.accounts.all;
         let mut rows = Vec::new();
-        if !accounts.is_empty() && self.shut.is_none() {
+        if !accounts.is_empty() && self.desk.ready {
             rows.push(Target::New);
         }
         rows.extend(self.desk.letters.iter().map(|l| Target::Letter(l.id)));

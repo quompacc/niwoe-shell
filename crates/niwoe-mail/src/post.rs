@@ -77,8 +77,11 @@ pub enum News {
     NoAnswer,
     /// The files of a letter now, and why one is not among them.
     Files(i64, Vec<Attached>, Option<NoFile>),
-    /// It cannot go out like this.
-    NotSent(i64, Flaw),
+    /// It cannot go out like this; here it is again, for it may not even be
+    /// kept.
+    NotSent(Box<Letter>, Flaw),
+    /// A letter could not be written down.
+    NotKept(i64),
 }
 
 enum Order {

@@ -73,7 +73,9 @@ pub fn with_accounts(addresses: &[&str]) -> App {
         account.name = "Erika Muster".into();
         accounts.add(account);
     }
-    App::new(Ok(accounts))
+    let mut app = App::new(Ok(accounts));
+    app.heard(News::Open);
+    app
 }
 
 #[test]

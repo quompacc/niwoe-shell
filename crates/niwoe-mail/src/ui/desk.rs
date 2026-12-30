@@ -24,12 +24,12 @@ pub struct Desk {
     /// Written, or not out yet.
     pub letters: Vec<LetterLine>,
     pub writing: Option<Writing>,
+    /// The database is open: what is written can be kept.
+    pub ready: bool,
     /// This one is to come from the database; `true`: a new answer.
     opening: Option<(i64, bool)>,
     /// This one was just handed over.
     sending: Option<i64>,
-    /// Why this one could not be put together.
-    flaw: Option<(i64, Flaw)>,
 }
 
 impl App {
@@ -60,7 +60,7 @@ impl App {
     }
 
     pub fn write_new(&mut self, mut letter: Letter) {
-        let Some(account) = self.account_here() else {
+        let Some(account) = self.account_here().filter(|_| self.desk.ready) else {
             return;
         };
         self.leave_letter();
@@ -107,11 +107,7 @@ impl App {
         };
         self.desk.opening = None;
         let line = self.desk.letters.iter().find(|l| l.id == id);
-        let flaw = self.desk.flaw.take().filter(|f| f.0 == id);
-        let said = match flaw {
-            Some((_, flaw)) => Some(flaw_word(&flaw)),
-            None => line.and_then(|l| stage_word(l.stage, &l.why)),
-        };
+        let said = line.and_then(|l| stage_word(l.stage, &l.why));
         let mut writing = Writing::new(letter, true, fresh);
         writing.said = said;
         self.start(writing);
@@ -123,11 +119,25 @@ impl App {
     }
 
     /// Something could not go out as it is: there it is again.
-    pub fn not_sent(&mut self, id: i64, flaw: Flaw) {
+    pub fn not_sent(&mut self, letter: Letter, flaw: &Flaw) {
         self.desk.sending = None;
-        if self.desk.writing.is_none() {
-            self.desk.flaw = Some((id, flaw));
-            self.open_letter(id);
+        // What is written meanwhile stays, too.
+        self.leave_letter();
+        let mut writing = Writing::new(letter, true, false);
+        writing.said = Some(flaw_word(flaw));
+        writing.dirty = true;
+        self.start(writing);
+    }
+
+    /// The disk may be full: it is tried again.
+    pub fn not_kept(&mut self, id: i64) {
+        let word = t!("What you write cannot be kept at the moment. Is the disk full?");
+        let writing = self.desk.writing.as_mut();
+        if let Some(writing) = writing.filter(|w| w.id == id) {
+            writing.dirty = true;
+            writing.said = Some(word.into());
+        } else {
+            self.note = Some(word);
         }
     }
 

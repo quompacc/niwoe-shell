@@ -189,12 +189,28 @@ fn one_that_is_not_waited_for_does_not_open() {
 fn what_did_not_go_out_says_why() {
     let app = failed();
     assert!(app.desk.writing.as_ref().unwrap().said.is_some());
+    // One that may not even be kept is there again as a whole.
     let mut app = with_accounts(&["erika@gmx.de"]);
-    app.heard(News::Letters(vec![line(7, Stage::Written, "")]));
-    app.heard(News::NotSent(7, Flaw::TooLarge));
-    assert!(app.wants().contains(&Want::OpenLetter(7)));
-    app.heard(News::Letter(Box::new(letter(7))));
-    assert!(app.desk.writing.as_ref().unwrap().said.is_some());
+    app.heard(News::NotSent(Box::new(letter(7)), Flaw::TooLarge));
+    let writing = app.desk.writing.as_ref().unwrap();
+    assert!(writing.said.is_some() && writing.dirty);
+    assert_eq!(writing.letter(), letter(7));
+}
+
+#[test]
+fn nothing_is_written_that_cannot_be_kept() {
+    let mut app = App::new(Ok(with_accounts(&["erika@gmx.de"]).accounts));
+    assert!(!app.side().contains(&Target::New));
+    app.key(Key::Char('n'), CTRL, "");
+    assert!(app.desk.writing.is_none());
+    app.heard(News::Open);
+    click(&mut app, Target::New);
+    write(&mut app, "max");
+    app.keep_letter();
+    let id = saved(&app.wants()).unwrap().id;
+    app.heard(News::NotKept(id));
+    let writing = app.desk.writing.as_ref().unwrap();
+    assert!(writing.dirty && writing.said.is_some());
 }
 
 #[test]

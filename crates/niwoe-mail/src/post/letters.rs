@@ -86,7 +86,13 @@ impl Office {
         // It tells by itself, once it is handed over.
         let sends = matches!(about, About::Send(..));
         let done = match about {
-            About::Save(letter) => lock(&store).save_letter(&letter).map(drop),
+            About::Save(letter) => {
+                let kept = lock(&store).save_letter(&letter);
+                if kept.is_err() {
+                    tell(News::NotKept(letter.id));
+                }
+                kept.map(drop)
+            }
             About::Drop(id) => lock(&store).drop_letter(id).map(drop),
             About::Open(id) => {
                 let letter = {
@@ -118,9 +124,8 @@ impl Office {
                 let line = self.lines.get(&letter.account);
                 let commands = line.map(|l| l.commands.clone());
                 tokio::task::spawn_blocking(move || {
-                    let id = letter.id;
                     if let Err(flaw) = hand_over(&store, &letter, &from) {
-                        tell(News::NotSent(id, flaw));
+                        tell(News::NotSent(Box::new(letter), flaw));
                     } else if let Some(commands) = commands {
                         let _ = commands.try_send(Command::Push);
                     }
