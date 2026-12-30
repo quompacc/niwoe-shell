@@ -181,7 +181,7 @@ Restrisiken:
 - Stärke des Passworts, Anhänge öffnen.
 - YubiKey: Einrichten, Öffnen und Speichern am 30.12.2026 mit einem echten Stick (Firmware 5.2.7) geprüft,
   in beide Richtungen auch mit KeePassXC 2.8.0 (`niwoe-vault/examples/try_stick.rs`, ändert Platz 2).
-  Die Pflicht zur Berührung ist am echten Stick nur ohne Berührung geprüft (er lehnt richtig ab). Sperrt sich
+  Auch die Pflicht zur Berührung, mit und ohne. Offen: Sperrt sich
   die Datenbank von selbst, während etwas getippt ist, und verlangt der Stick eine Berührung,
   geht das Getippte verloren, wenn niemand ihn berührt.
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.
