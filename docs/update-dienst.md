@@ -283,8 +283,7 @@ Drei Wege, ein Skript (`system/pkgd/niwoe-rollback`, Paket `niwoe-pkgd`):
   verloren, weil noch das beiseitegelegte System läuft.
 - **Startmenü:** „Einen Snapshot wiederherstellen“. Kommt nach einem
   gescheiterten Start von selbst, sonst mit Esc beim Einschalten. Ohne
-  Passwort, außer dem der Verschlüsselung (wer am Startmenü sitzt, kann auch
-  sonst alles ändern).
+  Passwort, außer dem der Verschlüsselung.
   Das Menü nennt nur Snapshots, deren GRUB gesperrt ist
   (`/etc/grub.d/01_niwoe_lock`). Ein älteres brächte root ohne Passwort
   zurück; zu ihm geht es nur aus dem laufenden System.
