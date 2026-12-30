@@ -40,17 +40,17 @@ impl NiwoeShell {
         true
     }
 
-    /// Update only the in-memory value while dragging. Rendering is immediate;
-    /// the comparatively expensive platform mixer command runs once on release.
+    /// The slider of the status menu is dragged: heard at once, and shown
+    /// where the pointer is.
     pub(crate) fn preview_quick_settings_volume(&mut self, qh: &QueueHandle<Self>, percent: u8) {
         let percent = percent.min(100);
         self.audio.quick_settings_volume_pending = Some(percent);
+        self.turn_volume(crate::audio::Flow::Out, percent);
         self.draw_network_popup(qh, RepaintReason::Pointer);
     }
 
-    pub(crate) fn commit_quick_settings_volume(&mut self, qh: &QueueHandle<Self>) {
-        if let Some(percent) = self.audio.quick_settings_volume_pending.take() {
-            self.start_deck_audio(crate::audio::Flow::Out, crate::deck_mutation::AudioChange::Volume(percent));
+    pub(crate) fn drop_quick_settings_volume(&mut self, qh: &QueueHandle<Self>) {
+        if self.audio.quick_settings_volume_pending.take().is_some() {
             self.draw_network_popup(qh, RepaintReason::Pointer);
         }
     }
@@ -232,13 +232,10 @@ impl NiwoeShell {
         let _ = reason;
     }
 
-    /// Apply a volume picked by dragging the OSD slider: set the mixer, update
-    /// the snapshot optimistically, reset the auto-hide timer, and redraw.
+    /// Apply a volume picked by dragging the OSD slider, reset the auto-hide
+    /// timer, and redraw.
     pub(crate) fn apply_osd_volume(&mut self, qh: &QueueHandle<Self>, percent: u8) {
-        crate::audio::set_volume(crate::audio::Flow::Out, percent);
-        if let Some(device) = self.audio.snapshot.default_output.as_mut() {
-            device.volume_percent = Some(percent);
-        }
+        self.turn_volume(crate::audio::Flow::Out, percent);
         self.audio.osd_hide_at = Some(
             std::time::Instant::now()
                 + std::time::Duration::from_millis(crate::VOLUME_OSD_VISIBLE_MS),

@@ -61,7 +61,7 @@ impl NiwoeShell {
             PointerEventKind::Release {
                 button: LEFT_BUTTON,
                 ..
-            } if dragged.is_some() => self.commit_quick_settings_volume(qh),
+            } if dragged.is_some() => self.drop_quick_settings_volume(qh),
             PointerEventKind::Press {
                 button: LEFT_BUTTON,
                 ..
@@ -157,7 +157,7 @@ impl NiwoeShell {
         } else {
             volume.saturating_sub(VOLUME_STEP)
         };
-        self.start_deck_audio(Flow::Out, AudioChange::Volume(next));
+        self.turn_volume(Flow::Out, next);
     }
 
     fn side_panel_action(&mut self, qh: &QueueHandle<Self>, hit: PanelHit) {

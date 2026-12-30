@@ -62,7 +62,7 @@ impl NiwoeShell {
         qh: &QueueHandle<NiwoeShell>,
         flow: crate::audio::Flow,
         percent: u8) {
-        self.start_deck_audio(flow, crate::deck_mutation::AudioChange::Volume(percent));
+        self.turn_volume(flow, percent);
         self.draw_settings(qh, RepaintReason::Pointer);
     }
 }

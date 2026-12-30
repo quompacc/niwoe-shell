@@ -99,3 +99,26 @@ fn rapid_slider_requests_keep_only_latest_and_mute_does_not_replace_it() {
     );
     assert_eq!(mutations.audio.status, Status::Pending);
 }
+
+/// Every slider sets its volume while it is dragged, not on release.
+#[test]
+fn a_volume_is_shown_at_once_and_the_last_one_asked_for_wins() {
+    let mut state = audio(7, 80, false);
+    state.show_volume(Flow::Out, 35);
+    assert_eq!(state.default_output.unwrap().volume_percent, Some(35));
+
+    let (_busy, rx) = mpsc::sync_channel(1);
+    let mut deck = DeckMutation::default();
+    deck.audio.receiver = Some(rx);
+    deck.audio.status = Status::Pending;
+    for value in [70, 50, 35] {
+        deck.audio(AudioRequest {
+            flow: Flow::Out,
+            device: 7,
+            change: AudioChange::Volume(value),
+        });
+    }
+    assert_eq!(deck.requested_volume(Flow::Out), Some(35));
+    let last = deck.queued_volume.map(|request| request.change);
+    assert_eq!(last, Some(AudioChange::Volume(35)));
+}

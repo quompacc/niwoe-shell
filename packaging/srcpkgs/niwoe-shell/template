@@ -89,6 +89,9 @@ do_install() {
 		${DESTDIR}/etc/pipewire/pipewire.conf.d/10-wireplumber.conf
 	ln -s /usr/share/examples/pipewire/20-pipewire-pulse.conf \
 		${DESTDIR}/etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf
+	# Which output gets the sound when none was chosen.
+	vinstall system/wireplumber/50-niwoe-outputs.conf 644 \
+		usr/share/wireplumber/wireplumber.conf.d
 
 	# Name servers after a hard switch-off (openresolv, NetworkManager).
 	vinstall system/NetworkManager/50-niwoe-resolv 755 usr/lib/NetworkManager/dispatcher.d

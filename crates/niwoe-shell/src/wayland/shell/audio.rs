@@ -9,8 +9,8 @@ pub(crate) struct AudioUi {
     /// True while the pointer is dragging the volume slider in the volume OSD, so
     /// motion events keep updating the level until the button is released.
     pub(crate) volume_dragging: bool,
-    /// Latest locally-previewed Quick Settings volume while the pointer is
-    /// dragging. The mixer is updated once on release to keep motion smooth.
+    /// The status menu's volume while the pointer drags its slider. The
+    /// sound follows at once (`turn_volume`).
     pub(crate) quick_settings_volume_pending: Option<u8>,
     /// Set by the IPC handler when a volume key arrives; the redraw pass (which
     /// has a QueueHandle) opens/refreshes the OSD surface.

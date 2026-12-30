@@ -183,6 +183,20 @@ fn parse_description(inspected: &str) -> Option<String> {
     (!name.is_empty()).then(|| name.to_string())
 }
 
+/// `wpctl status` with the nodes' own names instead of their titles.
+pub(super) fn status_by_node() -> Option<String> {
+    read_wpctl(&["status", "--name"])
+}
+
+/// The outputs over Bluetooth in [`status_by_node`].
+pub(super) fn bluetooth_outputs(status: &str) -> Vec<(u32, String)> {
+    let sound = status.split("\nVideo").next().unwrap_or_default();
+    let mut outputs = parse_section_devices(sound, "Sinks:", "");
+    outputs.extend(parse_section_devices(sound, "Filters:", "[Audio/Sink]"));
+    outputs.retain(|output| output.name.starts_with("bluez_output"));
+    outputs.into_iter().map(|o| (o.id, o.name)).collect()
+}
+
 fn run_wpctl_status() -> Option<String> {
     read_wpctl(&["status"])
 }

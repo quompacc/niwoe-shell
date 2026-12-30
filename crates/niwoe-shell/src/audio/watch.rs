@@ -28,9 +28,11 @@ pub(crate) fn start() {
         std::thread::sleep(PAUSE);
     };
     let read = move || {
+        let mut headphones = super::headphones::Headphones::default();
         while changes.recv().is_ok() {
             std::thread::sleep(SETTLE);
             while changes.try_recv().is_ok() {}
+            headphones.follow();
             super::show_state();
         }
     };

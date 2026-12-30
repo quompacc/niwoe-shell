@@ -15,6 +15,22 @@ impl NiwoeShell {
         }
     }
 
+    /// The one way every slider and key of the shell sets a volume: at once,
+    /// while it is dragged, without holding up the picture. What comes
+    /// faster than it can be set is left out but for the last.
+    pub(crate) fn turn_volume(&mut self, flow: crate::audio::Flow, percent: u8) {
+        self.start_deck_audio(flow, crate::deck_mutation::AudioChange::Volume(percent));
+        self.audio.snapshot.show_volume(flow, percent);
+    }
+
+    /// Whether a volume is being set here, so that news of it are our own.
+    pub(crate) fn turning_volume(&self) -> bool {
+        self.audio.volume_dragging
+            || self.audio.quick_settings_volume_pending.is_some()
+            || self.settings.volume_drag.is_some()
+            || self.deck_mutation.asked_volume().is_some()
+    }
+
     pub(crate) fn poll_deck_mutations(&mut self, qh: &QueueHandle<Self>) {
         let audio = self.deck_mutation.poll_audio();
         let power = self.deck_mutation.power.poll();
@@ -22,6 +38,10 @@ impl NiwoeShell {
         let changed = audio.is_some() || power.is_some() || session.is_some();
         if let Some(Some(observed)) = audio {
             self.audio.snapshot = observed;
+            // The next one is on its way: the slider does not jump back.
+            if let Some((flow, percent)) = self.deck_mutation.asked_volume() {
+                self.audio.snapshot.show_volume(flow, percent);
+            }
             self.draw_audio_popup(qh, RepaintReason::Clock);
             if self.shared_popup.is_osd() {
                 self.draw_volume_osd(qh, RepaintReason::Clock);

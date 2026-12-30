@@ -2,6 +2,7 @@
 //!
 //! The backend drives PipeWire through `wpctl`.
 
+mod headphones;
 pub(crate) mod mic_test;
 pub(crate) mod watch;
 mod wpctl;
@@ -52,6 +53,17 @@ impl AudioSnapshot {
         match flow {
             Flow::Out => self.default_output.as_ref(),
             Flow::In => self.default_input.as_ref(),
+        }
+    }
+
+    /// Shows a volume that was asked for before it is confirmed.
+    pub(crate) fn show_volume(&mut self, flow: Flow, percent: u8) {
+        let device = match flow {
+            Flow::Out => self.default_output.as_mut(),
+            Flow::In => self.default_input.as_mut(),
+        };
+        if let Some(device) = device {
+            device.volume_percent = Some(percent);
         }
     }
 

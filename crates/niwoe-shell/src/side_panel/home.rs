@@ -289,7 +289,8 @@ fn sound(pen: &mut Pen<'_, '_>, area: UiRect, view: &View<'_>, ui: &mut PanelUi)
     let muted = device.is_none_or(|d| d.muted);
     let ready = device.is_some() && view.audio_status != Status::Pending;
     let note = match view.audio_status {
-        _ if view.volume_preview.is_some() => Some(t!("Release to apply")),
+        // The slider follows the pointer; that says enough.
+        _ if view.volume_preview.is_some() => None,
         Status::Pending => Some(t!("Changing …##volume")),
         Status::Failed => Some(t!("Not applied – try again")),
         Status::Idle => None,
