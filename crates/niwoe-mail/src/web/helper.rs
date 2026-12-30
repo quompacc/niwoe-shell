@@ -117,10 +117,18 @@ fn start(args: &[String]) -> Option<()> {
         let signal = c"load-changed".as_ptr();
         let me = me.cast();
         (w.g_signal_connect_data)(view, signal, loaded as *mut c_void, me, null_mut(), 0);
+        let ended = ended as unsafe extern "C" fn(*mut c_void, c_uint, *mut c_void);
+        let signal = c"web-process-terminated".as_ptr();
+        (w.g_signal_connect_data)(view, signal, ended as *mut c_void, me, null_mut(), 0);
         (w.webkit_web_view_load_html)(view, html.as_ptr(), std::ptr::null());
         (w.gtk_main)();
     }
     None
+}
+
+/// The engine broke down over this mail: no use in waiting for it.
+unsafe extern "C" fn ended(_: *mut c_void, _: c_uint, _: *mut c_void) {
+    std::process::exit(1);
 }
 
 unsafe extern "C" fn loaded(view: *mut c_void, event: c_uint, me: *mut c_void) {

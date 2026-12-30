@@ -13,9 +13,9 @@ makedepends="wayland-devel libxkbcommon-devel freetype-devel fontconfig-devel sq
 # curl asks a provider for its servers, secret-tool (libsecret) and
 # gnome-keyring keep the password, sqlcipher the mail. WebKit draws mails with
 # a design in a sandbox of bubblewrap; it is loaded there by name, so nothing
-# else tells that it is needed.
+# else tells that it is needed. It draws with mesa-dri also without a card.
 depends="bubblewrap ca-certificates curl desktop-file-utils font-inter gnome-keyring
- libsecret libwebkit2gtk41 sqlcipher xdg-utils"
+ libsecret libwebkit2gtk41 mesa-dri sqlcipher xdg-utils"
 short_desc="NIWOE mail program for any provider"
 maintainer="Eduard Hart <eduard.hart@etik.com>"
 license="GPL-3.0-or-later"
