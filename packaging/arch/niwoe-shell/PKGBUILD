@@ -71,6 +71,9 @@ package_niwoe-greeter() {
 	install -Dm644 system/greetd/config.toml "$pkgdir/etc/niwoe/greetd/config.toml"
 	_put 644 etc/pam.d system/greetd/niwoe-greetd
 	_put 644 usr/lib/systemd/system system/systemd/niwoe-greetd.service
+	# logind opens the text consoles by this name. It comes with getty@tty1,
+	# which the preset leaves out: the login takes that console.
+	ln -s getty@.service "$pkgdir/usr/lib/systemd/system/autovt@.service"
 	_put 644 usr/lib/tmpfiles.d system/systemd/niwoe-greeter.conf
 }
 
