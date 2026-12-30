@@ -75,7 +75,7 @@ CVE-2026-121757	glibc	open	waits for Void
 CVE-2026-121758	glibc	open	waits for Void
 CVE-2026-124024	glibc	open	waits for Void
 CVE-2026-126765	glibc	open	waits for Void
-CVE-2026-136270	glibc	open	IMPORTANT: local rise to root through setuid programs; no fix in Void yet
+CVE-2026-136270	glibc	unaffected	fixed in Void by a patch since glibc-2.41_2 (30.12.2026)
 CVE-2026-145112	glibc	open	waits for Void
 CVE-2026-146837	glibc	open	waits for Void; needs control over the program's environment, setuid programs are exempt
 CVE-2026-146838	glibc	open	waits for Void
@@ -120,6 +120,56 @@ CVE-2026-110715	mujs	open	waits for Void
 CVE-2026-150743	mujs	open	waits for Void; only mpv uses it, for scripts the user installs, not for media
 CVE-2026-88362	mujs	open	waits for Void
 CVE-2025-69720	ncurses	open	waits for Void
+CVE-2026-161179	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161184	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161191	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161192	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161193	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161195	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161197	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161199	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161200	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161202	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161204	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161206	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161208	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161210	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161212	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161213	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161214	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161215	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161217	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161218	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161229	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161230	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161231	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161234	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161235	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161236	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161238	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161239	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161240	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161242	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161243	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161244	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161245	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161246	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161247	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161248	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161249	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161250	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161251	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161252	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161253	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161255	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161256	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161257	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161258	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161260	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161261	openssh	open	waits for Void (10.7); only when the user runs ssh, scp or sftp
+CVE-2026-161263	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161266	openssh	open	waits for Void (10.7); sshd is off in NIWOE
+CVE-2026-161271	openssh	open	waits for Void (10.7); sshd is off in NIWOE
 CVE-2024-10041	pam	open	waits for Void
 CVE-2024-10963	pam	unaffected	access.conf has no rules, so no host names either
 CVE-2025-6020	pam	unaffected	pam_namespace is not used
@@ -181,7 +231,6 @@ CVE-2026-58221	samba	open	only the client library is installed (gvfs-smb), no se
 CVE-2026-58222	samba	open	only the client library is installed (gvfs-smb), no server
 CVE-2026-58224	samba	open	only the client library is installed (gvfs-smb), no server
 CVE-2026-6949	samba	open	only the client library is installed (gvfs-smb), no server
-CVE-2026-19567	udisks2	open	another local user can detach a loop device
 CVE-2026-13595	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
 CVE-2026-27456	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none
 CVE-2026-3184	util-linux	open	needs mounts that users may do themselves; NIWOE sets up none

@@ -1,6 +1,6 @@
 # Aktueller Stand
 
-Stand: 29.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
+Stand: 30.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
 ## Passwortmanager (begonnen 29.12.2026)
@@ -17,11 +17,21 @@ Kompositoren zeigen das Fenster in Bildschirmaufnahmen schwarz.
 Ebenfalls 0.29.0 (29.12.2026): Schatten ohne Ringe im dunklen Modus (`docs/DESIGN.md`),
 wählbare Spalten in der Listenansicht (`docs/dateimanager.md`).
 
-0.30.0, noch nicht veröffentlicht: Die Passwortdatenbank sperrt sich mit dem
+0.30.0 (veröffentlicht am 30.12.2026): Die Passwortdatenbank sperrt sich mit dem
 Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Hauptpasswort
 ändern und Schlüsseldatei anlegen, Ordner umbenennen, löschen und zurückholen, Ablaufdatum
 setzen, ebenfalls in der VM geprüft. Danach nach Wunsch des Nutzers: YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
+
+Nach 0.30.0, noch nicht veröffentlicht (30.12.2026):
+
+- **Zusammenführen mit Zufallstests** (`proptest`, nur für Tests; `niwoe-vault/src/merge_tests.rs`): Zwei Geräte ändern
+  und speichern beliebig, nichts Eingetipptes darf fehlen. Gefunden und behoben: Ein Gerät konnte nicht mehr speichern,
+  wenn nur der Verlauf woanders gewachsen war; Zurückgeholtes ging verloren, wenn ein anderes Gerät es vorher endgültig
+  gelöscht hatte; zwei zugleich angelegte Papierkörbe. Danach 180.000 Abläufe ohne Fund (`PROPTEST_CASES`).
+- **zbus 5.19.2, zvariant 5.15.2:** RUSTSEC-2026-0740 und -0741 (Absturz oder Speicher durch Nachrichten auf dem D-Bus).
+- **glibc:** CVE-2026-136270 hat Void mit `glibc-2.41_2` behoben. OpenSSH 10.7 mit 50 CVEs fehlt in Void noch; `sshd`
+  ist in NIWOE aus.
 
 ## Aus der Neuinstallation des Nutzers (29.12.2026, veröffentlicht mit 0.29.0)
 
@@ -691,8 +701,7 @@ Protokoll, Festplatten-Passwort ab 8 Zeichen, die ISO nennt den Stand aus dem
 Paket. Alles in einer verschlüsselten Installation in der VM gesehen; ohne
 `input` auf echter Hardware (Touchpad) noch nicht.
 
-Offen: Void hat keine Korrektur für gdk-pixbuf (CVE-2026-5201, JPEG) und glibc
-(CVE-2026-136270, setuid); `flatpak update` nimmt neue Rechte still an; Releases
+Offen: Void hat keine Korrektur für gdk-pixbuf (CVE-2026-5201, JPEG); `flatpak update` nimmt neue Rechte still an; Releases
 baut man mit leerem `target/xbps/cache/{cargo,target}` (0.10.4 von Hand so
 gebaut, noch nicht im Skript).
 
