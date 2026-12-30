@@ -352,7 +352,6 @@ Verschlüsselt ist das Gerät danach `/dev/mapper/niwoe`.
 | Stromausfall während der Transaktion | halb eingespieltes Update | die übrig gebliebene Sperre räumt der Dienst weg; Installieren endet mit `update-first`, bis der Rest des Updates da ist; sonst Snapshot (Btrfs) als Rückweg |
 | Volle Platte | Update bricht ab | Prüfung 1 GiB vor dem Snapshot; pacman prüft den Platz selbst (`disk-full`). Ist die Platte ganz voll, fehlt auch die Ausgabe in `/var/log/niwoe-pkgd` |
 | Manipulierte Pakete oder Spiegel | nichts installieren | pacman prüft die GPG-Signatur jedes Pakets, beim eigenen Repo auch die der Liste (`signature`); fremde Schlüssel werden nie angenommen |
-| Spiegel, der alte Paketlisten ausliefert (Einfrieren) | Updates bleiben aus, ohne Fehlermeldung | nicht begrenzt: pacman kennt kein Ablaufdatum der Listen |
 | Riesige oder bösartige Ausgabe von pacman | nichts | Zeilen gekürzt, Steuerzeichen entfernt, Grenzen für Zeilen; Signal-Warteschlange begrenzt (1024, Fortschritt wird bei voller Schlange verworfen) |
 | Symlink-Angriffe auf Marker, Snapshot-Ort, Ausgabe-Verzeichnis, eigene Paketlisten | nichts | `/run/niwoe`, `/.snapshots`, `/var/log/niwoe-pkgd`, `/var/lib/niwoe-pkgd` müssen root gehören und dürfen nicht fremd beschreibbar sein; Links werden nicht verfolgt |
 
