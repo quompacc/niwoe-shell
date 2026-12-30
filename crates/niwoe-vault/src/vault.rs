@@ -12,10 +12,11 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
 use keepass::config::DatabaseConfig;
-use keepass::db::{DatabaseOpenError, EntryId, EntryTrack, Times};
+use keepass::db::{DatabaseOpenError, DatabaseSaveError, EntryId, EntryTrack, Times};
 use keepass::{Database, DatabaseKey, DatabaseVersion};
 use niwoe_sys::atomic_file::{write_atomic, MODE_PRIVATE};
 
+use crate::stick::{self, Stick};
 use crate::{cipher, header, merge};
 
 /// No database is this large; a file that is was not made by a person.
@@ -43,6 +44,8 @@ pub enum Error {
     /// Others gave the file another password or key file, or put another
     /// database there. The file is as they left it.
     KeyChanged,
+    /// The hardware key did not answer.
+    Stick(stick::Error),
     /// The key file for the new key cannot be read.
     NoKeyFile(io::Error),
     /// What was to be written did not open again. The file is untouched.
@@ -59,6 +62,7 @@ impl std::fmt::Display for Error {
             Error::OldFormat => f.write_str("old format, can only be read"),
             Error::Conflict => f.write_str("changed elsewhere and not safe to merge"),
             Error::KeyChanged => f.write_str("has another password or key file now"),
+            Error::Stick(e) => write!(f, "{e}"),
             Error::NoKeyFile(e) => write!(f, "key file: {e}"),
             Error::NotVerified => f.write_str("the new file did not open, the old one stays"),
         }
@@ -77,6 +81,8 @@ impl From<io::Error> for Error {
 pub struct Unlock<'a> {
     pub password: &'a str,
     pub key_file: Option<&'a Path>,
+    /// Asked at every opening and every saving.
+    pub stick: Option<&'a Stick>,
 }
 
 impl Unlock<'_> {
@@ -85,15 +91,19 @@ impl Unlock<'_> {
         self.password.is_empty() && self.key_file.is_some()
     }
 
-    fn key(&self) -> io::Result<DatabaseKey> {
+    fn key(&self) -> Result<DatabaseKey, Error> {
         let mut key = DatabaseKey::new();
         if !self.is_bare() {
             key = key.with_password(self.password);
         }
-        match self.key_file {
-            Some(path) => key.with_keyfile(&mut File::open(path)?.take(LARGEST)),
-            None => Ok(key),
+        if let Some(path) = self.key_file {
+            key = key.with_keyfile(&mut File::open(path)?.take(LARGEST))?;
         }
+        if let Some(stick) = self.stick {
+            let part = stick.part().map_err(Error::Stick)?;
+            key = key.with_challenge_response_key(part);
+        }
+        Ok(key)
     }
 }
 
@@ -114,6 +124,7 @@ pub struct Vault {
 impl Vault {
     /// Open `path`. Old versions of it are kept in the folder `kept`.
     pub fn open(path: &Path, unlock: &Unlock<'_>, kept: &Path) -> Result<Vault, Error> {
+        let _once = stick::Once;
         let key = unlock.key()?;
         let seen = read(path)?;
         let db = parse(&seen, &key)?;
@@ -134,6 +145,7 @@ impl Vault {
         kept: &Path,
         config: DatabaseConfig,
     ) -> Result<Vault, Error> {
+        let _once = stick::Once;
         let key = unlock.key()?;
         let db = Database::with_config(config);
         let (seen, db) = sealed(&db, &key)?;
@@ -215,7 +227,10 @@ impl Vault {
         if !knows {
             return Err(Error::WrongKey);
         }
-        let key = new.key().map_err(Error::NoKeyFile)?;
+        let key = new.key().map_err(|e| match e {
+            Error::Io(e) => Error::NoKeyFile(e),
+            e => e,
+        })?;
         let before = self.db.meta.master_key_changed;
         self.db.meta.master_key_changed = Some(Times::now());
         let written = self.write(key.clone());
@@ -231,6 +246,7 @@ impl Vault {
         if !writable(&self.db.config) {
             return Err(Error::OldFormat);
         }
+        let _once = stick::Once;
         // On a copy: when it fails, what is open stays as it was.
         let mut db = self.db.clone();
         let mut seen = self.seen.clone();
@@ -239,6 +255,7 @@ impl Vault {
             let there = read(&self.path)?;
             if there != seen {
                 let theirs = parse(&there, &self.key).map_err(|e| match e {
+                    Error::Stick(e) => Error::Stick(e),
                     Error::WrongKey => Error::KeyChanged,
                     _ => Error::Conflict,
                 })?;
@@ -337,7 +354,7 @@ fn parse(bytes: &[u8], key: &DatabaseKey) -> Result<Database, Error> {
     let opened = catch_unwind(AssertUnwindSafe(|| Database::parse(bytes, key.clone())));
     match opened {
         Ok(Ok(db)) => Ok(db),
-        Ok(Err(DatabaseOpenError::Key(_))) => Err(Error::WrongKey),
+        Ok(Err(DatabaseOpenError::Key(e))) => Err(stick::failed(e).unwrap_or(Error::WrongKey)),
         Ok(Err(_)) | Err(_) => Err(Error::Damaged),
     }
 }
@@ -346,9 +363,15 @@ fn parse(bytes: &[u8], key: &DatabaseKey) -> Result<Database, Error> {
 /// everything is in them.
 fn sealed(db: &Database, key: &DatabaseKey) -> Result<(Vec<u8>, Database), Error> {
     let mut bytes = Vec::new();
-    db.save(&mut bytes, key.clone())
-        .map_err(|_| Error::NotVerified)?;
-    let again = parse(&bytes, key).map_err(|_| Error::NotVerified)?;
+    let not = |e| match e {
+        Error::Stick(e) => Error::Stick(e),
+        _ => Error::NotVerified,
+    };
+    db.save(&mut bytes, key.clone()).map_err(|e| match e {
+        DatabaseSaveError::Key(e) => not(stick::failed(e).unwrap_or(Error::WrongKey)),
+        _ => Error::NotVerified,
+    })?;
+    let again = parse(&bytes, key).map_err(not)?;
     match same(db, &again) {
         true => Ok((bytes, again)),
         false => Err(Error::NotVerified),

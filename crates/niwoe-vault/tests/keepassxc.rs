@@ -12,6 +12,7 @@ const PASSWORD: &str = "only a test";
 const UNLOCK: Unlock<'static> = Unlock {
     password: PASSWORD,
     key_file: None,
+    stick: None,
 };
 
 struct Place(PathBuf);

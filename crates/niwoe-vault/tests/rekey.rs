@@ -39,7 +39,11 @@ impl Drop for Place {
 }
 
 fn with<'a>(password: &'a str, key_file: Option<&'a Path>) -> Unlock<'a> {
-    Unlock { password, key_file }
+    Unlock {
+        password,
+        key_file,
+        stick: None,
+    }
 }
 
 /// Little work for the key: these tests are not about that.

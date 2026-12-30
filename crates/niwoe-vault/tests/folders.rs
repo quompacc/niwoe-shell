@@ -14,6 +14,7 @@ use zeroize::Zeroizing;
 const UNLOCK: Unlock = Unlock {
     password: "only a test",
     key_file: None,
+    stick: None,
 };
 const BIN: &str = "Papierkorb";
 const DAY: i64 = 86_400;

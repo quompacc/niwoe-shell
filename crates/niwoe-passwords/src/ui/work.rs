@@ -25,6 +25,7 @@ impl Ui {
             let unlock = Unlock {
                 password: &password,
                 key_file: settings.key_file.as_deref(),
+                stick: None,
             };
             let path = settings.database.unwrap_or_default();
             let opened = answered(|| Vault::open(&path, &unlock, &kept()));
@@ -51,6 +52,7 @@ impl Ui {
                     let unlock = Unlock {
                         password: &new.password,
                         key_file: new.key_file.as_deref(),
+                        stick: None,
                     };
                     let taken = vault.rekey(&new.current, &unlock)?;
                     return Ok(Saved {
@@ -207,6 +209,7 @@ impl Ui {
             let unlock = Unlock {
                 password: &password,
                 key_file: key_file.as_deref(),
+                stick: None,
             };
             let made = answered(|| {
                 let config = match manual {

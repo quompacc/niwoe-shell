@@ -13,8 +13,12 @@ mod merge;
 #[cfg(test)]
 mod merge_tests;
 pub mod otp;
+pub mod stick;
+#[cfg(test)]
+mod stick_tests;
 pub mod vault;
 
 pub use keepass::db::{fields, Entry, EntryId, EntryRef, GroupId, GroupRef, Value};
 pub use keepass::Database;
+pub use stick::Stick;
 pub use vault::{Error, Unlock, Vault};

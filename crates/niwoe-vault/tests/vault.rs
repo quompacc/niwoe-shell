@@ -29,6 +29,7 @@ impl Place {
         let unlock = Unlock {
             password,
             key_file: None,
+            stick: None,
         };
         Vault::open(&self.file(), &unlock, &self.0.join("kept"))
     }
@@ -37,6 +38,7 @@ impl Place {
         let unlock = Unlock {
             password: PASSWORD,
             key_file: None,
+            stick: None,
         };
         let mut vault =
             Vault::create(&self.file(), &unlock, &self.0.join("kept"), quick()).unwrap();
@@ -225,6 +227,7 @@ fn a_key_file_is_needed_when_there_is_one() {
     let both = Unlock {
         password: PASSWORD,
         key_file: Some(&key),
+        stick: None,
     };
     let kept = place.0.join("kept");
     Vault::create(&place.file(), &both, &kept, quick()).unwrap();
@@ -264,6 +267,7 @@ fn creating_never_replaces_a_file() {
     let unlock = Unlock {
         password: PASSWORD,
         key_file: None,
+        stick: None,
     };
     let made = Vault::create(&place.file(), &unlock, &place.0.join("kept"), quick());
     assert!(matches!(made, Err(Error::Io(_))));

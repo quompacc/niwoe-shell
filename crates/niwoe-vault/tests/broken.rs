@@ -28,6 +28,7 @@ fn open(file: &Path) -> Result<Vault, niwoe_vault::Error> {
     let unlock = Unlock {
         password: PASSWORD,
         key_file: None,
+        stick: None,
     };
     Vault::open(file, &unlock, &file.with_extension("kept"))
 }
@@ -98,6 +99,7 @@ fn sample(place: &Place) -> Vec<u8> {
     let unlock = Unlock {
         password: PASSWORD,
         key_file: None,
+        stick: None,
     };
     Vault::create(&file, &unlock, &place.0.join("kept"), cipher::least()).unwrap();
     std::fs::read(&file).unwrap()

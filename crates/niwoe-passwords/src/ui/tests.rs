@@ -139,6 +139,7 @@ pub fn open(name: &str) -> App {
     let unlock = Unlock {
         password: "only a test",
         key_file: None,
+        stick: None,
     };
     let file = place.0.join("test.kdbx");
     let config = cipher::least();
@@ -586,6 +587,7 @@ fn a_sample() {
     let unlock = Unlock {
         password: "only a test",
         key_file: None,
+        stick: None,
     };
     let config = cipher::recommended(cipher::measured_rounds());
     let mut vault = Vault::create(&file, &unlock, &kept.0, config).unwrap();

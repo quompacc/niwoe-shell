@@ -11,6 +11,7 @@ use zeroize::Zeroizing;
 const UNLOCK: Unlock = Unlock {
     password: "only a test",
     key_file: None,
+    stick: None,
 };
 
 struct Place(PathBuf);
