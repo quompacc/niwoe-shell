@@ -4,8 +4,10 @@
 //! All of it is written by strangers. The functions are pure and never
 //! panic, whatever they are given.
 
+mod css;
 mod dmarc;
 mod dom;
+mod html;
 mod link;
 mod plain;
 mod sender;
@@ -13,6 +15,7 @@ mod shape;
 mod text;
 
 pub use dmarc::{dmarc, Dmarc};
+pub use html::{Html, MAX_LINKS};
 pub use link::{
     check_url, display_host, link_from_html, links_in_text, CheckedUrl, Link, LinkVerdict,
     LinkWarning, UrlRefused,

@@ -114,7 +114,7 @@ fn plain_lines(raw: &str) -> String {
 
 /// Cuts input above [`MAX_INPUT_BYTES`] at a character boundary. An element
 /// cut in half at the end is dropped by the parser.
-fn cap(input: &str) -> (&str, bool) {
+pub(super) fn cap(input: &str) -> (&str, bool) {
     if input.len() <= MAX_INPUT_BYTES {
         return (input, false);
     }

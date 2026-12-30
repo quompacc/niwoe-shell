@@ -37,6 +37,8 @@ pub enum Target {
     Shelf(i64),
     /// A mail in the list.
     Mail(i64),
+    /// A link in the open mail.
+    Link(usize),
     /// A button over the open mail.
     Tool(Tool),
     /// An entry of the open menu.
@@ -401,6 +403,10 @@ impl App {
             let tools = self.tools();
             if let Some((tool, _)) = tools.iter().find(|(_, r)| r.contains(x, y)) {
                 return Target::Tool(*tool);
+            }
+            let link = panes.read.and_then(|r| self.mails.link_at(x, y, r));
+            if let Some(link) = link {
+                return Target::Link(link);
             }
             let mail = panes.list.and_then(|r| self.mails.line_at(x, y, r));
             return mail.map_or(Target::Ground, Target::Mail);

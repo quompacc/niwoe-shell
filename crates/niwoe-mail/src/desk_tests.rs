@@ -63,3 +63,26 @@ fn a_mail_is_text_with_the_names_of_what_hangs_on_it() {
     let r = reading(&row(0, Dmarc::None), long.as_bytes());
     assert!(r.cut && r.text.len() <= MOST_TEXT);
 }
+
+#[test]
+fn a_mail_with_a_design_keeps_it_and_its_pictures() {
+    for (data, text) in [("", ""), ("a", "YQ=="), ("ab", "YWI="), ("abc", "YWJj")] {
+        assert_eq!(base64(data.as_bytes()), text);
+    }
+    let raw = "From: a@example.org\r\nContent-Type: multipart/related; boundary=x\r\n\r\n\
+        --x\r\nContent-Type: text/html\r\n\r\n<b>Hallo</b><img src=cid:l@x>\r\n\
+        --x\r\nContent-Type: image/png\r\nContent-ID: <l@x>\r\n\
+        Content-Transfer-Encoding: base64\r\n\r\nYWJj\r\n\
+        --x\r\nContent-Type: image/png\r\nContent-ID: <m@x>\r\n\
+        Content-Disposition: attachment; filename=\"b.png\"\r\n\r\nzz\r\n--x--\r\n";
+    let body = mime::parse_body(raw.as_bytes());
+    let (web, shown) = design(raw.as_bytes(), &body);
+    let web = web.unwrap();
+    assert!(web
+        .body
+        .contains("<b>Hallo</b><img src=\"data:image/png;base64,YWJj\">"));
+    // What shows in the mail is no attachment, what does not is one.
+    assert_eq!(shown.len(), 1);
+    let plain = b"From: a@example.org\r\n\r\nHallo";
+    assert_eq!(design(plain, &mime::parse_body(plain)).0, None);
+}

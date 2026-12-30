@@ -40,7 +40,9 @@ pub struct Wl<U: 'static> {
     /// The scrolling comes from a wheel, not from a touchpad.
     pub(crate) by_wheel: bool,
     pub(crate) scales: ScaleManager,
-    pub activation: Activation,
+    pub(crate) activation: Activation,
+    /// Programs that wait for the leave to come to the front.
+    pub(crate) starting: Vec<std::process::Command>,
     pub data: Option<WlDataDeviceManager>,
     /// The seat's clipboard, and what is in it.
     pub clipboard: Option<WlDataDevice>,
@@ -75,6 +77,7 @@ impl<U: Wired> Wl<U> {
             by_wheel: false,
             scales: ScaleManager::bind(&globals, &qh),
             activation: Activation::bind(&globals, &qh),
+            starting: Vec::new(),
             data: globals.bind(&qh, 1..=3, ()).ok(),
             clipboard: None,
             offer: None,

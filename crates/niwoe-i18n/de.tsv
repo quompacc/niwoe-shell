@@ -342,6 +342,7 @@ Downloading …	Wird geladen …
 Downloads	Downloads
 Downloads folder	Ordner Downloads
 Drafts	Entwürfe
+Drawing the mail …	Die Mail wird gezeichnet …
 Drop a film or a song here	Film oder Musik hierher ziehen
 E-mail	E-Mail
 E-mail and phone cannot be read	E-Mail und Telefon lassen sich nicht lesen
@@ -891,6 +892,7 @@ Open windows · {count}	Offene Fenster · {count}
 Open with	Öffnen mit
 Open with one click	Mit einem Klick öffnen
 Open {count}	{count} öffnen
+Open {host} anyway	{host} trotzdem öffnen
 Opening it would overload the computer	Öffnen würde den Rechner überlasten
 Opening …	Öffnet …
 Or drag it in the picture.	Oder im Bild mit der Maus ziehen.
@@ -945,6 +947,7 @@ Photo	Foto
 Picture	Bild
 Pictures	Bilder
 Pictures folder	Ordner Bilder
+Pictures from the network are not loaded.	Bilder aus dem Netz werden nicht geladen.
 Pin to taskbar	An die Leiste anheften
 Pin to the Hub	An den Hub anheften
 Pinned	Angeheftet
@@ -1290,6 +1293,9 @@ The YubiKey is not plugged in	Der YubiKey steckt nicht
 The YubiKey was not touched	Der YubiKey wurde nicht berührt
 The account could not be saved	Das Konto konnte nicht gespeichert werden
 The accounts cannot be read	Die Konten sind nicht lesbar
+The address begins with a false name.	Die Adresse beginnt mit einem falschen Namen.
+The address has an unusual port.	Die Adresse hat einen ungewöhnlichen Port.
+The address is only a number.	Die Adresse ist nur eine Zahl.
 The address only looks like a known one.	Die Adresse sieht einer bekannten nur ähnlich.
 The app does not open this type.	Das Programm öffnet diesen Typ nicht.
 The archive is damaged.	Das Archiv ist beschädigt.
@@ -1423,6 +1429,7 @@ The system did not take the change.	Das System hat die Änderung nicht angenomme
 The system has no random numbers now	Das System hat gerade keine Zufallszahlen
 The system was reset to a snapshot. Please restart first.	Das System wurde auf einen Snapshot zurückgesetzt. Bitte zuerst neu starten.
 The test page could not be printed	Testseite konnte nicht gedruckt werden
+The text shows another address.	Der Text zeigt eine andere Adresse.
 The time could not be read.	Die Uhrzeit ist nicht lesbar.
 The tool gave no answer	Das Werkzeug hat keine Antwort gegeben
 The trash is empty	Der Papierkorb ist leer
@@ -1481,6 +1488,7 @@ This is not spam	Das ist kein Spam
 This is spam	Das ist Spam
 This kind of archive cannot be opened.	Diese Art von Archiv lässt sich nicht öffnen.
 This list is still empty	Diese Liste ist noch leer
+This mail could not be drawn. Here is its text.	Diese Mail lässt sich nicht zeichnen. Hier ist ihr Text.
 This mail goes on, but is too long to show.	Diese Mail geht weiter, ist aber zu lang zum Anzeigen.
 This mail has no text.	Diese Mail enthält keinen Text.
 This mail is larger than 25 MB.	Diese Mail ist größer als 25 MB.

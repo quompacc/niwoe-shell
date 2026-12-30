@@ -29,7 +29,8 @@ Probe mit echter Anbietersuche gesehen; in der VM an einem eigenen Testserver an
 `niwoe-mail`, noch nicht im Metapaket, `mailto:` bleibt so lange bei Firefox.
 Es holt die Mails ab und speichert sie verschlüsselt (Voids SQLCipher, Schlüssel im Schlüsselbund), hält sich mit IDLE
 aktuell. Gelesen, markieren, verschieben und löschen gehen über Aufträge in der Datenbank zum Server. Das Fenster zeigt
-Ordner, Liste und Mail als Text. Als Nächstes: gestaltete Mails, dann schreiben und senden. Das Menü der rechten Maustaste
+Ordner, Liste und Mail; gestaltete Mails zeichnet WebKit in einer Sandbox ohne Netz und Bildschirm. Als Nächstes:
+schreiben und senden, Bilder aus dem Netz auf Wunsch, Anhänge. Das Menü der rechten Maustaste
 zeichnen Dateien, Musik und Mail mit `niwoe-scene/src/menu.rs`. Zum Bauen braucht es `sqlcipher-devel`. Felder, Knöpfe
 mit Wort und Zeilenumbruch zeichnet jetzt `niwoe-scene/src/input.rs` für alle (Maße: `niwoe_tokens::Input`).
 

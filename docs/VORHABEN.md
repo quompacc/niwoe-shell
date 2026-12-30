@@ -21,9 +21,7 @@ das Rechnen (`2+4`, Prozent, Klammern, Einheiten). Später Mails, Termine und Ko
 
 ## Mail
 
-- **Gestaltete Mails** zeichnet WebKit als eigener Prozess in einer Sandbox (`bwrap`): kein Netz, kein Zuhause, keine
-  Skripte; das Fenster bekommt nur ein Bild und die Orte der Links. Versuch vom 30.12.2026 mit WebKitGTK 2.50.4: 0,95 s
-  vom Start bis zum Bild, 232 MB, solange eine Mail offen ist.
+- **Gestaltete Mails** zeichnet WebKit in einer Sandbox (fertig, [mail.md](mail.md)).
 - **Anbieter:** erst die mitgelieferte Liste (Auszug der Thunderbird-Datenbank, MPL-2.0), dann die Auskunft des
   Anbieters, sonst von Hand. Ein Passwort geht nur an Server, die der Nutzer gesehen hat, und nie unverschlüsselt.
 - **Microsoft** nimmt nur die Anmeldung im Browser (OAuth2): eigener Schritt, NIWOE muss dort angemeldet werden.

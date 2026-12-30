@@ -58,10 +58,31 @@ Konten steht „Alle Posteingänge“ oben. `desk.rs` macht aus der Datenbank, w
 `ui/mails.rs` hält Liste und Auswahl, `ui/page.rs` bricht die Mail um. Das Fenster fragt nie selbst die Datenbank,
 sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `News`.
 
-- Mails werden als Text gezeigt, auch gestaltete. Bilder und Verweise fehlen noch, Anhänge stehen nur mit Namen da.
+- Textmails zeichnet das Fenster selbst, gestaltete WebKit (nächster Abschnitt). Anhänge stehen nur mit Namen da;
+  Verweise in Textmails lassen sich noch nicht öffnen.
 - Warnungen am Absender: anderer Name als Adresse, Antwort an einen anderen Anbieter, täuschend ähnliche Domain, vom
   Anbieter nicht bestätigt.
 - Eine Mail, die offen und angekommen ist, gilt als gelesen. Knöpfe darüber, die rechte Maustaste in der Liste, Entf.
+
+## Gestaltete Mails
+
+1. `clean/html.rs` schreibt jeden HTML-Teil neu aus einer Liste dessen, was bleiben darf. Skripte, Formulare, Rahmen, SVG
+   fallen weg, CSS ohne alles, was etwas nachlädt (`clean/css.rs`). Ein Verweis bekommt statt des Ziels eine Nummer.
+2. `web/` startet für diese eine Mail `niwoe-mail-page` in einer Sandbox (`niwoe_sys::sandbox`, dieselbe wie bei der
+   Vorschau): kein Netz, kein Zuhause, keine anderen Programme, auch nicht der Bildschirm. GTK bekommt dort einen eigenen,
+   der nichts zeigt (`web/screen.rs`). WebKit führt keine Skripte der Mail aus.
+3. Zurück kommen ein Bild in der Auflösung des Bildschirms und die Orte der Verweise mit ihrer Nummer, gelesen wie die
+   Angabe eines Fremden. Wohin ein Verweis führt, weiß nur das Fenster. Danach endet der Prozess; er dauert rund eine
+   Sekunde und braucht etwa 230 MB.
+
+- Höchstens 20 Sekunden, 800 MB (die Sandbox zählt selbst mit: feste Grenzen verträgt WebKit nicht) und 16000 Pixel Höhe.
+  Geht es nicht, zeigt das Fenster den Text und sagt es.
+- Bringt eine Mail eigene Farben mit, steht sie auf einem weißen Blatt, sonst nimmt sie die des Fensters.
+- Bilder, die in der Mail stecken, werden gezeigt (PNG, JPEG, GIF, WebP; zusammen 12 MB). Bilder aus dem Netz nicht: Der
+  Absender sähe, wann und wo gelesen wird.
+- Unter dem Zeiger steht, wohin ein Verweis führt. Zeigt sein Text eine andere Adresse oder sieht das Ziel nach einer
+  Falle aus, steht der Grund dabei, und erst ein zweiter Klick öffnet es.
+- Das Paket braucht `libwebkit2gtk41`; geladen wird es nur in der Sandbox, beim Namen (`web/webkit.rs`).
 
 ## Sicherheit
 

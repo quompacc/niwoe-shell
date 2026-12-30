@@ -3,6 +3,7 @@ name = "niwoe-mail"
 version.workspace = true
 license.workspace = true
 edition = "2021"
+default-run = "niwoe-mail"
 description = "Mail for NIWOE: any provider, small on purpose"
 
 # roxmltree reads what a provider says about its servers. IMAP, SMTP and TLS
@@ -16,6 +17,7 @@ futures-util = { version = "0.3", default-features = false }
 html5ever = "0.40.1"
 idna = "1.1.0"
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "rustls-platform-verifier"] }
+libc = "0.2"
 mail-parser = { version = "1.0.6", default-features = false }
 niwoe-client = { path = "../niwoe-client" }
 niwoe-config = { path = "../niwoe-config" }

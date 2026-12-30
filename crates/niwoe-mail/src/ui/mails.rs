@@ -14,18 +14,21 @@ use niwoe_scene::scroll::Scroll;
 use niwoe_ui::effect::Symbol;
 
 use super::app::M;
+use super::art::Art;
 use super::page::Page;
 
 /// So many lines are asked for at once.
 const PAGE: u32 = 100;
 
 /// What the mail service is asked for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Want {
     List(ListScope, u32),
     Older(ListScope),
     Read(i64),
     Change(i64, Change),
+    /// A page or an address, with the program for it.
+    Open(String),
 }
 
 /// The mail that is open.
@@ -51,6 +54,7 @@ pub struct Mails {
     pub chosen: Option<i64>,
     pub open: Option<Open>,
     pub read: Scroll,
+    pub art: Art,
     pub wants: Vec<Want>,
     /// The place in the list where one just went.
     pub gone: Option<usize>,
@@ -157,7 +161,7 @@ impl Mails {
         let panes = self.panes(width, height);
         if let (Some(Open::Here(reading, page)), Some(pane)) = (&mut self.open, panes.read) {
             if page.width != pane.w || page.scale != niwoe_ui::scale::current() {
-                *page = Page::new(reading, pane.w);
+                *page = Page::new(reading, pane.w, self.art.drawn.as_ref());
             }
         }
         if let Some(pane) = panes.list {
@@ -268,6 +272,7 @@ impl Mails {
         }
         self.chosen = Some(id);
         self.open = Some(Open::Waits);
+        self.art = Art::default();
         self.read = Scroll::default();
         self.wants.push(Want::Read(id));
     }
@@ -275,6 +280,7 @@ impl Mails {
     pub fn close(&mut self) {
         self.chosen = None;
         self.open = None;
+        self.art = Art::default();
     }
 
     pub fn came(&mut self, id: i64, got: Result<Box<Reading>, FetchError>, width: f32) {
@@ -286,7 +292,7 @@ impl Mails {
                 if self.known(id).is_some_and(|l| l.unread) {
                     self.change(id, Change::Seen(true));
                 }
-                let page = Page::new(&reading, width);
+                let page = Page::new(&reading, width, None);
                 Open::Here(reading, page)
             }
             Err(why) => Open::Failed(why),

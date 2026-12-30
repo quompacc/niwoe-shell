@@ -113,7 +113,35 @@ pub trait Program: Sized + 'static {
     fn rearrange(&mut self) {}
     fn close(&mut self);
     /// The compositor lets a program that starts come to the front.
-    fn may_start(&mut self, _token: &str) {}
+    fn may_start(&mut self, token: &str) {
+        self.start(Some(token));
+    }
+    /// Start a program once the compositor lets it come to the front.
+    fn launch(&mut self, command: std::process::Command)
+    where
+        Self: Wired,
+    {
+        self.parts().wl.starting.push(command);
+        if !self.may_ask() {
+            self.start(None);
+        }
+    }
+    /// Ask for the leave; `false` when there is none to get.
+    fn may_ask(&mut self) -> bool
+    where
+        Self: Wired,
+    {
+        let Parts {
+            wl, pane, serial, ..
+        } = self.parts();
+        wl.activation
+            .ask(&wl.qh, wl.seat.as_ref(), *serial, &pane.surface)
+    }
+    fn start(&mut self, token: Option<&str>) {
+        for command in self.parts().wl.starting.drain(..) {
+            crate::start::run(command, token);
+        }
+    }
 
     /// Somebody is at the machine.
     fn touched(&mut self) {}

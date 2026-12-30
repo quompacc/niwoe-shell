@@ -83,6 +83,8 @@ pub fn lines(scope: ListScope, ids: std::ops::Range<i64>, more: bool) -> Lines {
 
 pub fn mail(id: i64) -> Reading {
     Reading {
+        web: None,
+        undrawn: false,
         id,
         subject: "Ihre Rechnung für Dezember und eine Frage zum neuen Vertrag im Januar".into(),
         from: ("Stadtwerke Muster".into(), "rechnung@stadtwerke.example".into()),
@@ -237,7 +239,7 @@ fn every_line_of_a_mail_stays_in_its_room() {
     let all = [120, 150, 180, 210].map(|steps| wide.map(|width| (steps, width)));
     for (steps, width) in all.into_iter().flatten() {
         let _scale = niwoe_ui::scale::enter(niwoe_ui::Scale::from_steps(steps));
-        let page = super::page::Page::new(&long, width);
+        let page = super::page::Page::new(&long, width, None);
         for piece in &page.pieces {
             assert!(piece.at.right() <= width);
             let w = niwoe_ui::measure_text(&piece.text, M.text).0 as f32;

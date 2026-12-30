@@ -1,6 +1,7 @@
 //! Drawing the folders, the list and the open mail.
 
 use niwoe_i18n::t;
+use niwoe_mail::clean::LinkVerdict;
 use niwoe_mail::desk::Line;
 use niwoe_mail::sync::FetchError;
 use niwoe_scene::draw::{line_height, symbol, text};
@@ -15,7 +16,8 @@ use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
 use super::app::{App, Target, M};
-use super::mails::Open;
+use super::art::link_word;
+use super::mails::{Mails, Open};
 use super::page::{Look, Page};
 use super::tools::{Do, Tool};
 
@@ -73,30 +75,61 @@ fn tools(out: &mut PixmapMut, app: &App, p: Palette) {
     }
 }
 
-/// What lies over the rest: the menu, and what the provider refused.
-pub fn over(out: &mut PixmapMut, app: &App, style: &Style) {
-    if let Some(note) = app.note {
-        let p = style.palette;
-        let pad = M.pad as f32;
-        let sign = M.icon as f32 + M.row_pad as f32;
-        let w = niwoe_ui::measure_text(note, M.text).0 as f32 + sign + 2.0 * pad;
-        let h = M.mail as f32 - pad;
+/// A card at the lower edge, `at` the left or the right end of `room`.
+fn card(out: &mut PixmapMut, room: Rect, right: bool, lines: &[(Symbol, &str)], style: &Style) {
+    let p = style.palette;
+    let pad = M.pad as f32;
+    let sign = M.icon as f32 + M.row_pad as f32;
+    let widths = lines
+        .iter()
+        .map(|(_, line)| niwoe_ui::measure_text(line, M.text).0 as f32);
+    // The letters are measured in whole pixels.
+    let w = widths.fold(0.0, f32::max) + sign + 2.0 * pad + 1.0;
+    let w = w.min(room.w - 2.0 * pad);
+    let row = M.row as f32;
+    let h = row * lines.len() as f32 + pad;
+    let x = if right {
+        room.right() - pad - w
+    } else {
+        room.x + pad
+    };
+    let r = Rect::new(x, room.bottom() - pad - h, w, h);
+    raised(out, r, style);
+    for (i, (symbol_, line)) in lines.iter().enumerate() {
         let r = Rect::new(
-            app.width as f32 - pad - w,
-            app.height as f32 - pad - h,
-            w,
-            h,
-        );
-        raised(out, r, style);
-        symbol(
-            out,
-            Symbol::Warning,
-            p.warning,
-            M.icon,
             r.x + pad,
-            r.middle(),
+            r.y + pad / 2.0 + i as f32 * row,
+            w - 2.0 * pad,
+            row,
         );
-        text_in(out, note, M.text, r, pad + sign, p.text);
+        let ink = match symbol_ {
+            Symbol::Warning => p.warning,
+            _ => p.text_dim,
+        };
+        symbol(out, *symbol_, ink, M.icon, r.x, r.middle());
+        let y = top_in(r, M.text);
+        text_fit(out, line, M.text, r.x + sign, y, r.w - sign, p.text);
+    }
+}
+
+/// What lies over the rest: the menu, what the provider refused, where a
+/// link goes.
+pub fn over(out: &mut PixmapMut, app: &App, style: &Style) {
+    let whole = Rect::new(0.0, 0.0, app.width as f32, app.height as f32);
+    if let Some(note) = app.note {
+        card(out, whole, true, &[(Symbol::Warning, note)], style);
+    }
+    let link = match app.touch.over {
+        Target::Link(n) if app.note.is_none() => app.mails.link(n),
+        _ => None,
+    };
+    let pane = app.mails.panes(app.width, app.height).read;
+    if let (Some(link), Some(pane)) = (link, pane) {
+        let mut lines = vec![(Symbol::Globe, link.href.as_str())];
+        if let LinkVerdict::Suspicious(why) = &link.verdict {
+            lines.extend(why.iter().map(|w| (Symbol::Warning, link_word(*w))));
+        }
+        card(out, pane, false, &lines, style);
     }
     if let Some(doing) = &app.doing {
         let beside = doing.folders.is_some();
@@ -232,7 +265,10 @@ fn read(out: &mut PixmapMut, app: &App, pane: Rect, p: Palette, scratch: &mut Op
     let word = match &mails.open {
         Some(Open::Here(_, page)) => {
             clipped(out, scratch, pane, |out| {
-                self::page(out, page, mails.read.0, pane.h, p)
+                self::page(out, page, mails.read.0, pane.h, p);
+                if let Some(top) = page.web {
+                    self::picture(out, mails, top - mails.read.0, p);
+                }
             });
             let pad = M.pad as f32;
             let lane = Rect::new(pane.right() - pad, pane.y, pad, pane.h);
@@ -259,6 +295,23 @@ fn read(out: &mut PixmapMut, app: &App, pane: Rect, p: Palette, scratch: &mut Op
         let y = pane.y + i as f32 * line_height(M.text);
         text(out, line, M.text, pane.x + pad, y, p.text_dim);
     }
+}
+
+/// The picture of a mail with a design, pixel for pixel.
+fn picture(out: &mut PixmapMut, mails: &Mails, top: f32, p: Palette) {
+    let x = M.pad;
+    let Some((drawn, _)) = &mails.art.drawn else {
+        let word = t!("Drawing the mail …");
+        return text(out, word, M.small, x as f32, top, p.text_dim);
+    };
+    out.draw_pixmap(
+        niwoe_ui::scale::px(x),
+        niwoe_ui::scale::px(top.round() as i32),
+        drawn.picture.as_ref(),
+        &tiny_skia::PixmapPaint::default(),
+        tiny_skia::Transform::identity(),
+        None,
+    );
 }
 
 fn page(out: &mut PixmapMut, page: &Page, scrolled: f32, view: f32, p: Palette) {

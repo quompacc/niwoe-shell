@@ -414,9 +414,7 @@ impl Ui {
     /// Start a program once the compositor lets it come to the front.
     fn launch(&mut self, start: Start) {
         self.starting.push_back(start);
-        let (seat, serial) = (self.wl.seat.as_ref(), self.serial);
-        let surface = &self.window.surface;
-        if !self.wl.activation.ask(&self.wl.qh, seat, serial, surface) {
+        if !self.may_ask() {
             self.start(None);
         }
     }

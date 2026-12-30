@@ -1694,6 +1694,7 @@ dependencies = [
  "idna",
  "image",
  "lettre",
+ "libc",
  "mail-parser",
  "niwoe-client",
  "niwoe-config",

@@ -122,7 +122,6 @@ pub struct Ui {
     pointer: (f64, f64),
     /// The last press of a button or key.
     serial: u32,
-    starting: Vec<Command>,
     /// Counts the seconds of a code in sight.
     ticking: bool,
     /// Takes the word at the lower edge away.
@@ -175,7 +174,6 @@ pub fn run(database: Option<PathBuf>) -> Result<(), String> {
         watch: watch::folders(&handle),
         pointer: (0.0, 0.0),
         serial: 0,
-        starting: Vec::new(),
         ticking: false,
         telling: None,
         idle: None,
@@ -393,22 +391,6 @@ impl Ui {
         self.telling = token.ok();
     }
 
-    /// Start a program once the compositor lets it come to the front.
-    fn launch(&mut self, command: Command) {
-        self.starting.push(command);
-        let (seat, serial) = (self.wl.seat.as_ref(), self.serial);
-        let surface = &self.window.surface;
-        if !self.wl.activation.ask(&self.wl.qh, seat, serial, surface) {
-            self.start(None);
-        }
-    }
-
-    fn start(&mut self, token: Option<&str>) {
-        for command in self.starting.drain(..) {
-            niwoe_client::start::run(command, token);
-        }
-    }
-
     fn restyle(&mut self) {
         self.window.set_look(&Look::load());
         self.app.refresh();
@@ -449,10 +431,6 @@ impl Program for Ui {
 
     fn close(&mut self) {
         self.apply(Action::Close, None);
-    }
-
-    fn may_start(&mut self, token: &str) {
-        self.start(Some(token));
     }
 
     fn touched(&mut self) {

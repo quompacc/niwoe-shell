@@ -98,8 +98,6 @@ pub struct Ui {
     pictures: Crew<Box<dyn FnOnce() + Send>>,
     /// The last press of a button or key.
     serial: u32,
-    /// Waits for the compositor's leave to come to the front.
-    starting: Vec<Command>,
     pulling: bool,
     /// Takes the word at the lower edge away.
     telling: Option<(String, RegistrationToken)>,
@@ -138,7 +136,6 @@ pub fn run(path: Option<PathBuf>) -> Result<(), String> {
             Box::new(|work: Box<dyn FnOnce() + Send>| work())
         }),
         serial: 0,
-        starting: Vec::new(),
         pulling: false,
         telling: None,
         asking: false,
@@ -349,22 +346,6 @@ impl Ui {
         self.redraw();
     }
 
-    /// Start a program once the compositor lets it come to the front.
-    fn launch(&mut self, command: Command) {
-        self.starting.push(command);
-        let (seat, serial) = (self.wl.seat.as_ref(), self.serial);
-        let surface = &self.window.surface;
-        if !self.wl.activation.ask(&self.wl.qh, seat, serial, surface) {
-            self.start(None);
-        }
-    }
-
-    fn start(&mut self, token: Option<&str>) {
-        for command in self.starting.drain(..) {
-            niwoe_client::start::run(command, token);
-        }
-    }
-
     fn restyle(&mut self) {
         let look = Look::load();
         if let Some(faces) = Faces::load(&look.font) {
@@ -415,10 +396,6 @@ impl Program for Ui {
 
     fn close(&mut self) {
         self.apply(Action::Close, None);
-    }
-
-    fn may_start(&mut self, token: &str) {
-        self.start(Some(token));
     }
 
     fn cursor(&self) -> Cursor {

@@ -3,6 +3,7 @@
 use niwoe_i18n::t;
 use niwoe_mail::clean::SenderWarning;
 use niwoe_mail::desk::Reading;
+use niwoe_mail::web::Drawn;
 use niwoe_scene::draw::line_height;
 use niwoe_scene::format;
 use niwoe_scene::input::{lines, wrap};
@@ -38,6 +39,10 @@ pub struct Page {
     pub scale: Scale,
     pub height: f32,
     pub pieces: Vec<Piece>,
+    /// How wide its lines are.
+    pub room: f32,
+    /// Where the picture of a mail with a design begins.
+    pub web: Option<f32>,
     /// The line between the head and the text.
     pub edge: f32,
 }
@@ -59,7 +64,8 @@ pub fn warning_word(warning: SenderWarning) -> &'static str {
 }
 
 impl Page {
-    pub fn new(mail: &Reading, width: f32) -> Page {
+    /// `drawn`: the picture, at the scale it was made for.
+    pub fn new(mail: &Reading, width: f32, drawn: Option<&(Drawn, Scale)>) -> Page {
         let pad = M.pad as f32;
         let room = (width - 2.0 * pad).min(M.page_max as f32);
         let (gap, small) = (M.gap as f32, M.gap_small as f32);
@@ -131,15 +137,35 @@ impl Page {
             });
             y += h + small;
         }
+        let remote = mail.web.as_ref().is_some_and(|web| web.remote > 0);
+        let notes = [
+            (remote, t!("Pictures from the network are not loaded.")),
+            (
+                mail.undrawn,
+                t!("This mail could not be drawn. Here is its text."),
+            ),
+        ];
+        for (_, note) in notes.into_iter().filter(|n| n.0) {
+            let at = Rect::new(pad, y, room, low);
+            let (look, text) = (Look::Dim, note.to_owned());
+            pieces.push(Piece { look, at, text });
+            y += low + small;
+        }
         // As much room above the line as between two parts of the head.
-        if mail.forged || !mail.warnings.is_empty() || !mail.attachments.is_empty() {
+        let more = mail.forged || !mail.warnings.is_empty() || !mail.attachments.is_empty();
+        if more || remote || mail.undrawn {
             y += small;
         }
         let edge = y;
         y += gap;
 
         let step = (h + M.line_gap as f32).round();
-        for part in lines(&mail.text, M.text, room) {
+        let web = mail.web.as_ref().map(|_| y);
+        if let (Some(_), Some((drawn, scale))) = (web, drawn) {
+            y += drawn.picture.height() as f32 / scale.factor() + M.gap_small as f32;
+        }
+        let written = if web.is_some() { "" } else { &mail.text };
+        for part in lines(written, M.text, room) {
             let text = mail.text[part.clone()].trim_end();
             // Broken lines of a quote do not begin with its sign again.
             let from = mail.text[..part.start].rfind('\n').map_or(0, |i| i + 1);
@@ -154,7 +180,12 @@ impl Page {
             }
             y += step;
         }
-        let end = match (mail.cut, mail.text.is_empty()) {
+        let cut = match (web, drawn) {
+            (Some(_), drawn) => drawn.is_some_and(|(d, _)| d.cut),
+            _ => mail.cut,
+        };
+        let empty = web.is_none() && mail.text.is_empty();
+        let end = match (cut, empty) {
             (true, _) => Some(t!("This mail goes on, but is too long to show.")),
             (false, true) => Some(t!("This mail has no text.")),
             _ => None,
@@ -170,6 +201,8 @@ impl Page {
             width,
             scale: niwoe_ui::scale::current(),
             height: y + pad,
+            room,
+            web,
             pieces,
             edge,
         }

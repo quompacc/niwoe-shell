@@ -91,7 +91,7 @@ check "xbps-pkgdb -a" xbps-pkgdb -a
 check "shared libraries of all binaries found" sh -c '! ldd /usr/bin/niwoe-* /usr/libexec/niwoe-pkgd 2>/dev/null | grep -q "not found"'
 
 echo "== Owners and modes"
-for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords niwoe-mail \
+for f in niwoe-shell niwoe-ctl niwoe-lock niwoe-polkit-agent niwoe-screenshot niwoe-greeter niwoe-preview niwoe-player niwoe-music niwoe-files niwoe-passwords niwoe-mail niwoe-mail-page \
     niwoe-session niwoe-greeter-session; do
     check "/usr/bin/$f 755 root" mode_owner "/usr/bin/$f" "755 root:root"
 done
@@ -217,6 +217,9 @@ check "the mail program has its tools and names its sources" sh -c 'command -v c
     test -s /etc/ssl/certs/ca-certificates.crt && test -s /usr/share/licenses/niwoe-mail/THIRD-PARTY.txt &&
     grep -q "Mozilla Public" /usr/share/licenses/niwoe-mail/PROVIDERS.txt &&
     desktop-file-validate /usr/share/applications/org.niwoe.Mail.desktop'
+# The sandbox itself may not start in this container; the engine and all it is
+# asked for has to be there.
+check "the mail program finds WebKit" sh -c 'echo "<p>x</p>" | env -i HOME=/tmp XDG_RUNTIME_DIR=/tmp WAYLAND_DISPLAY=screen GDK_BACKEND=wayland WEBKIT_DISABLE_COMPOSITING_MODE=1 timeout 60 niwoe-mail-page 300 1 | head -n 1 | grep -q "^300 "'
 check "the settings and the store can be started like programs" sh -c 'desktop-file-validate /usr/share/applications/org.niwoe.Settings.desktop &&
     desktop-file-validate /usr/share/applications/org.niwoe.Store.desktop'
 check "niwoe-pkgd is not in PATH" sh -c '! command -v niwoe-pkgd'

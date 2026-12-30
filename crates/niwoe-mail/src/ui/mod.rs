@@ -1,6 +1,7 @@
 //! The window and its event loop. The network is asked on threads.
 
 mod app;
+mod art;
 mod clip;
 mod input;
 mod mails;
@@ -13,6 +14,8 @@ mod render_mails;
 mod setup;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_art;
 #[cfg(test)]
 mod tests_mails;
 mod tools;
@@ -29,13 +32,15 @@ use niwoe_mail::address::Address;
 use niwoe_mail::net::{self, Trouble};
 use niwoe_mail::post::{News, Post};
 use niwoe_mail::server::{self, Setup};
-use niwoe_mail::{find, secret};
+use niwoe_mail::{find, secret, web};
 use niwoe_scene::keys::Key;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};
+use std::process::Command;
+use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape;
 use zeroize::Zeroizing;
 
-use app::{Action, App, M};
+use app::{Action, App, Target, M};
 use mails::Want;
 use render_mails::Scratch;
 
@@ -57,6 +62,7 @@ enum Got {
     At(u32, server::Kind),
     Tried(u32, Result<Account, NotAdded>),
     News(News),
+    Drawn(u32, Option<web::Drawn>),
 }
 
 enum NotAdded {
@@ -81,6 +87,8 @@ struct Ui {
     serial: u32,
     /// The question that is waited for.
     asked: u32,
+    /// So many pictures of mails were asked for.
+    drawings: u32,
 }
 
 pub fn run() -> Result<(), String> {
@@ -105,6 +113,7 @@ pub fn run() -> Result<(), String> {
         pointer: (0.0, 0.0),
         serial: 0,
         asked: 0,
+        drawings: 0,
         handle,
     };
     ui.window.set_title(t!("Mail"));
@@ -165,6 +174,7 @@ impl Ui {
             }
             Got::Tried(asked, tried) => self.tried(asked, tried),
             Got::News(news) => self.app.heard(news),
+            Got::Drawn(turn, drawn) => self.app.mails.drew(turn, drawn),
             _ => return,
         }
         self.redraw();
@@ -240,14 +250,41 @@ impl Ui {
     /// Pass on what the lists and the open mail need.
     fn ask(&mut self) {
         let wants = self.app.wants();
-        let Some(post) = &self.post else { return };
         for want in wants {
+            if let Want::Open(address) = want {
+                let mut command = Command::new("xdg-open");
+                command.arg(address);
+                self.launch(command);
+                continue;
+            }
+            let Some(post) = &self.post else { continue };
             match want {
                 Want::List(scope, count) => post.list(scope, count),
                 Want::Older(scope) => post.older(scope),
                 Want::Read(id) => post.read(id),
                 Want::Change(id, change) => post.change(id, change),
+                Want::Open(_) => {}
             }
+        }
+        self.picture();
+    }
+
+    /// Have the open mail drawn, if it has a design.
+    fn picture(&mut self) {
+        let colors = art::colors(self.window.palette());
+        let Some((key, order)) = self.app.mails.picture(colors) else {
+            return;
+        };
+        self.drawings += 1;
+        let (turn, got) = (self.drawings, self.got.clone());
+        let drawing = web::draw(order, move |drawn| {
+            let _ = got.send(Got::Drawn(turn, drawn));
+        });
+        let drawing = drawing.inspect_err(|e| tracing::warn!("draw a mail: {e}"));
+        let failed = drawing.is_err();
+        self.app.mails.asked(key, turn, drawing.ok());
+        if failed {
+            self.app.mails.drew(turn, None);
         }
     }
 
@@ -311,6 +348,13 @@ impl Program for Ui {
     fn pointer_left(&mut self) {
         if self.app.touch.away() {
             self.redraw();
+        }
+    }
+
+    fn cursor(&self) -> Shape {
+        match self.app.touch.over {
+            Target::Link(_) => Shape::Pointer,
+            _ => Shape::Default,
         }
     }
 

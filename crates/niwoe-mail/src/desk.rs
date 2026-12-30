@@ -1,7 +1,9 @@
 //! What the window shows of the stored mail: folders, lines of a list, one
 //! mail. Everything in it is cleaned; nothing here asks the network.
 
-use crate::clean::{self, Dmarc, SenderWarning};
+use std::cell::{Cell, RefCell};
+
+use crate::clean::{self, Dmarc, Html, SenderWarning};
 use crate::mime::{self, BodyText};
 use crate::net::Role;
 use crate::store::{Broken, ListScope, MessageRow, Store};
@@ -187,6 +189,10 @@ pub struct Reading {
     pub warnings: Vec<SenderWarning>,
     /// The provider says it is not from there.
     pub forged: bool,
+    /// The parts with a design; `text` says the same.
+    pub web: Option<Html>,
+    /// It has one, but could not be drawn.
+    pub undrawn: bool,
     pub text: String,
     /// It goes on, but is too long.
     pub cut: bool,
@@ -212,7 +218,12 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
         text.truncate(end);
         cut = true;
     }
-    let attachments = body.attachments.iter().map(|part| Attachment {
+    let (web, shown) = design(raw, &body);
+    let left = body
+        .attachments
+        .iter()
+        .filter(|p| !shown.contains(&p.index));
+    let attachments = left.map(|part| Attachment {
         name: clean::clean_text(part.name.as_deref().unwrap_or_default(), 200),
         size: part.size as u64,
     });
@@ -225,10 +236,62 @@ pub fn reading(row: &MessageRow, raw: &[u8]) -> Reading {
         date: m.date,
         warnings: warnings_from_bits(m.sender_warnings),
         forged: m.dmarc == Dmarc::Fail,
+        web,
+        undrawn: false,
         text: thin(&text),
         cut,
         attachments: attachments.collect(),
     }
+}
+
+/// The largest pictures of a mail that are shown in it, together.
+const MOST_PICTURES: usize = 12 << 20;
+
+/// The mail with its design, and the parts of it that show in there.
+fn design(raw: &[u8], body: &mime::ParsedBody) -> (Option<Html>, Vec<u32>) {
+    let is_html = |block: &BodyText| matches!(block, BodyText::Html(_));
+    if !body.blocks.iter().any(is_html) {
+        return (None, Vec::new());
+    }
+    let shown = RefCell::new(Vec::new());
+    let room = Cell::new(MOST_PICTURES);
+    let picture = |cid: &str| {
+        let mut all = body.inline_images.iter();
+        let part = all.find(|p| p.content_id.as_deref() == Some(cid))?;
+        let left = room.get().checked_sub(part.size)?;
+        let data = mime::part_content(raw, part.index)?;
+        room.set(left);
+        shown.borrow_mut().push(part.index);
+        Some(format!(
+            "data:{};base64,{}",
+            part.content_type,
+            base64(&data)
+        ))
+    };
+    let mut html = Html::default();
+    for block in &body.blocks {
+        match block {
+            BodyText::Plain(text) => html.add_text(&clean::clean_lines(text, MOST_TEXT)),
+            // Made to keep the parser busy: the text will do.
+            BodyText::Html(part) if !html.add(part, &picture) => return (None, Vec::new()),
+            BodyText::Html(_) => {}
+        }
+    }
+    (Some(html), shown.into_inner())
+}
+
+fn base64(data: &[u8]) -> String {
+    const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    for three in data.chunks(3) {
+        let at = |i: usize| u32::from(three.get(i).copied().unwrap_or(0));
+        let bits = at(0) << 16 | at(1) << 8 | at(2);
+        for i in 0..4 {
+            let sign = SIGNS[(bits >> (18 - 6 * i) & 63) as usize];
+            out.push(if i <= three.len() { sign as char } else { '=' });
+        }
+    }
+    out
 }
 
 /// Never more than one empty line; mails made of tables are full of them.

@@ -2,6 +2,7 @@
 //! the right button, and the word when the provider refuses.
 
 use niwoe_i18n::t;
+use niwoe_mail::clean::{check_url, LinkVerdict};
 use niwoe_mail::desk::{Line, Shelf};
 use niwoe_mail::net::Role;
 use niwoe_mail::store::Change;
@@ -23,6 +24,8 @@ pub enum Do {
     To(i64),
     /// Asks once more, in place.
     Erase,
+    /// A link that looks like a trap.
+    Follow(usize),
 }
 
 /// A button over the open mail.
@@ -224,6 +227,26 @@ impl App {
         self.offer(mail, vec![sure], at);
     }
 
+    /// A link was clicked. One that looks like a trap needs a second click.
+    pub fn follow_link(&mut self, link: usize, at: (f32, f32)) {
+        let (Some(target), Some(mail)) = (self.mails.link(link), self.mails.chosen) else {
+            return;
+        };
+        if target.verdict == LinkVerdict::Plain {
+            return self.go(link);
+        }
+        let host = check_url(&target.href).map(|u| u.display_host);
+        let host = host.unwrap_or_default();
+        let word = t!("Open {host} anyway", host = host);
+        let sure = item(Do::Follow(link), Symbol::Warning, word);
+        self.offer(mail, vec![sure], at);
+    }
+
+    fn go(&mut self, link: usize) {
+        let target = self.mails.link(link).map(|l| l.href.clone());
+        self.mails.wants.extend(target.map(Want::Open));
+    }
+
     /// The key for deleting.
     pub fn delete_key(&mut self) -> Action {
         let open = self.mails.chosen;
@@ -276,6 +299,10 @@ impl App {
             Do::To(folder) => self.change(mail, Change::Move(folder)),
             Do::Folders => self.show_folders(),
             Do::Erase => self.ask_erase(mail, at),
+            Do::Follow(link) => {
+                self.doing = None;
+                self.go(link);
+            }
         }
     }
 
