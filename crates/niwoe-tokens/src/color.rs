@@ -45,6 +45,11 @@ impl Color {
     }
 
     /// `#rrggbb` (opaque) or `#rrggbbaa` (translucent) hex string.
+    /// The same colour, covering as much as `a` says.
+    pub const fn with_alpha(self, a: u8) -> Color {
+        Color { a, ..self }
+    }
+
     pub fn to_hex(self) -> String {
         if self.a == 255 {
             format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
@@ -127,6 +132,23 @@ pub struct Palette {
 }
 
 impl Palette {
+    /// Every colour changed by `f`, as into the byte order of a buffer.
+    pub fn map(self, f: impl Fn(Color) -> Color) -> Palette {
+        Palette {
+            background: f(self.background),
+            surface: f(self.surface),
+            surface_alt: f(self.surface_alt),
+            accent: f(self.accent),
+            accent_alt: f(self.accent_alt),
+            text: f(self.text),
+            text_dim: f(self.text_dim),
+            border: f(self.border),
+            error: f(self.error),
+            warning: f(self.warning),
+            success: f(self.success),
+        }
+    }
+
     /// Whether this is a light mode: its text is dark.
     pub fn is_light(&self) -> bool {
         contrast_ratio(self.text, Color::rgb(255, 255, 255))
@@ -219,23 +241,6 @@ impl Palette {
     pub fn is_high_contrast(&self) -> bool {
         contrast_ratio(self.text, self.background) > HIGH_CONTRAST_TEXT
     }
-
-    /// The historical Tokyo-Night-Metro palette. No longer a shipped theme;
-    /// retained only as a fixture for `niwoe-ui` render tests. Production
-    /// defaults come from [`Palette::DARK`].
-    pub const TOKYO_NIGHT_METRO: Palette = Palette {
-        background: Color::rgb(0x1a, 0x1b, 0x26),
-        surface: Color::rgb(0x24, 0x28, 0x3b),
-        surface_alt: Color::rgb(0x1f, 0x23, 0x35),
-        accent: Color::rgb(0x7a, 0xa2, 0xf7),
-        accent_alt: Color::rgb(0xbb, 0x9a, 0xf7),
-        text: Color::rgb(0xc0, 0xca, 0xf5),
-        text_dim: Color::rgb(0xa9, 0xb1, 0xd6),
-        border: Color::rgb(0x41, 0x48, 0x68),
-        error: Color::rgb(0xf7, 0x76, 0x8e),
-        warning: Color::rgb(0xe0, 0xaf, 0x68),
-        success: Color::rgb(0x9e, 0xce, 0x6a),
-    };
 
     /// Near-black foreground for placing text/icons on a LIGHT background or
     /// accent. Named once so the contrast pair isn't a magic value per call site.
@@ -395,15 +400,6 @@ mod tests {
     fn to_hex_roundtrips() {
         assert_eq!(Color::rgb(0x1a, 0x1b, 0x26).to_hex(), "#1a1b26");
         assert_eq!(Color::rgba(0x05, 0x08, 0x0c, 110).to_hex(), "#05080c6e");
-    }
-
-    #[test]
-    fn metro_palette_anchors_match_spec() {
-        let p = Palette::TOKYO_NIGHT_METRO;
-        assert_eq!(p.accent, Color::rgb(0x7a, 0xa2, 0xf7));
-        assert_eq!(p.background, Color::rgb(0x1a, 0x1b, 0x26));
-        assert_eq!(p.text, Color::rgb(0xc0, 0xca, 0xf5));
-        assert_eq!(p.error, Color::rgb(0xf7, 0x76, 0x8e));
     }
 
     #[test]

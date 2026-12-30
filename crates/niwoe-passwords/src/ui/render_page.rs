@@ -3,7 +3,7 @@
 
 use niwoe_i18n::t;
 use niwoe_scene::draw::{line_height, symbol, text};
-use niwoe_scene::kit::{round_fill, state_fill, text_fit, Rect};
+use niwoe_scene::kit::{hairline, round_fill, state_fill, text_fit, Rect};
 use niwoe_tokens::{FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
 use niwoe_vault::{fields, otp, EntryRef};
@@ -50,11 +50,8 @@ pub fn page(out: &mut PixmapMut, app: &App, o: &Open, entry: &EntryRef<'_>, p: P
         }
         let first = page.cards.iter().any(|(_, _, c)| at(*c).y == r.y);
         if !first {
-            hairline(
-                out,
-                Rect::new(r.x + M.card_pad as f32, r.y, r.w - M.card_pad as f32, 1.0),
-                p,
-            );
+            let x = M.card_pad as f32;
+            hairline(out, p, Rect::new(r.x + x, r.y, r.w - x, 1.0));
         }
         line(out, app, o, entry, (i, l), r, p);
     }
@@ -67,10 +64,6 @@ fn server(address: &str) -> &str {
     let rest = rest.split(['/', '?', '#']).next().unwrap_or_default();
     // A name and password before the server are nobody's business.
     rest.rsplit('@').next().unwrap_or_default()
-}
-
-fn hairline(out: &mut PixmapMut, r: Rect, p: Palette) {
-    round_fill(out, r, 0.0, FileDialog::selected(p));
 }
 
 fn line(
@@ -221,7 +214,7 @@ fn facts(out: &mut PixmapMut, f: &Facts, at: impl Fn(Rect) -> Rect, p: Palette) 
     for (i, (name, value)) in f.list.iter().enumerate() {
         let y = list.y + (i as i32 * M.fact) as f32;
         let r = Rect::new(list.x, y, list.w, M.fact as f32);
-        hairline(out, Rect { h: 1.0, ..r }, p);
+        hairline(out, p, Rect { h: 1.0, ..r });
         let top = top_in(r, M.text);
         text(out, name, M.text, r.x, top, p.text_dim);
         let w = niwoe_ui::measure_text(value, M.text).0 as f32;

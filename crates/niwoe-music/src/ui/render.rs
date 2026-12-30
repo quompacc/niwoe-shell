@@ -8,8 +8,8 @@ use niwoe_i18n::t;
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text, text_centered, with_alpha};
 use niwoe_scene::field::Field;
 use niwoe_scene::kit::{
-    button_ground, capsule_fill, clipped, focus_ring, rim, round_fill, state_fill, text_fit,
-    text_in, Rect,
+    button_ground, capsule_fill, clipped, focus_ring, hairline, rim, round_fill, side_ground,
+    state_fill, text_fit, text_in, Rect,
 };
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, FileDialog, Hub, Interaction, Music, Palette};
@@ -60,10 +60,6 @@ pub fn render(bytes: &mut [u8], width: u32, height: u32, app: &App, f: &mut Fram
     niwoe_scene::kit::swap_channels(bytes);
 }
 
-fn hairline(out: &mut PixmapMut, p: Palette, r: Rect) {
-    round_fill(out, r, 0.0, FileDialog::selected(p));
-}
-
 /// How a control at `target` looks: under the pointer, pressed.
 pub fn touched(app: &App, target: Target) -> (bool, bool) {
     let hover = app.hover == target;
@@ -77,8 +73,7 @@ fn heading(out: &mut PixmapMut, p: Palette, s: &str, x: f32, top: f32) {
 
 fn side(out: &mut PixmapMut, app: &App, p: Palette) {
     let l = &app.layout;
-    round_fill(out, l.side, 0.0, FileDialog::sidebar(p));
-    hairline(out, p, Rect::new(l.side.right() - 1.0, 0.0, 1.0, l.side.h));
+    side_ground(out, p, l.side);
 
     let radius = l.search.h / 2.0;
     round_fill(out, l.search, radius, FileDialog::fill(p));

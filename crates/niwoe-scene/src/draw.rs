@@ -134,7 +134,7 @@ pub fn symbol(out: &mut PixmapMut, symbol: Symbol, color: Color, size: u32, x: f
 }
 
 pub fn with_alpha(color: Color, alpha: u8) -> Color {
-    Color::rgba(color.r, color.g, color.b, alpha)
+    color.with_alpha(alpha)
 }
 
 /// A rectangle with corners of radius `r` (clamped to half the shorter

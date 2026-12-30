@@ -16,26 +16,13 @@ pub struct Style {
 impl Style {
     /// The theme's colours as the glass card draws them.
     pub fn from_theme(theme: &niwoe_config::ThemeConfig) -> Style {
-        let c = &theme.colors;
-        let palette = Palette {
-            background: c.background,
-            surface: c.surface,
-            surface_alt: c.surface_alt,
-            accent: c.accent,
-            accent_alt: c.accent_alt,
-            text: c.text,
-            text_dim: c.text_dim,
-            border: c.border,
-            error: c.error,
-            warning: c.warning,
-            success: c.success,
-        };
+        let palette = Palette::from(&theme.colors);
         let popup = niwoe_config::ThemeSurface::Popup;
         let frame_alpha = theme.decorations.surface_treatment(popup).frame_alpha;
         Style {
             palette: palette.on_glass(),
             card_radius: theme.decorations.surface_radius(popup),
-            frame: Color::rgba(c.border.r, c.border.g, c.border.b, frame_alpha),
+            frame: palette.border.with_alpha(frame_alpha),
             light: palette.is_light(),
         }
     }

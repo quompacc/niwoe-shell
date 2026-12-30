@@ -217,27 +217,18 @@ mod tests {
 
     #[test]
     fn tile_new_stores_label_accent_and_size() {
-        let tile = Tile::new(
-            "hello",
-            Palette::TOKYO_NIGHT_METRO.accent_alt,
-            TileSize::Large,
-        );
+        let tile = Tile::new("hello", Palette::DARK.accent_alt, TileSize::Large);
         assert_eq!(tile.label(), "hello");
-        assert_eq!(tile.accent(), Palette::TOKYO_NIGHT_METRO.accent_alt);
+        assert_eq!(tile.accent(), Palette::DARK.accent_alt);
         assert_eq!(tile.size(), TileSize::Large);
     }
 
     #[test]
     fn tile_style_forwards_cell_spans() {
-        let small = Tile::new("small", Palette::TOKYO_NIGHT_METRO.accent, TileSize::Small).style();
-        let medium = Tile::new(
-            "medium",
-            Palette::TOKYO_NIGHT_METRO.accent,
-            TileSize::Medium,
-        )
-        .style();
-        let wide = Tile::new("wide", Palette::TOKYO_NIGHT_METRO.accent, TileSize::Wide).style();
-        let large = Tile::new("large", Palette::TOKYO_NIGHT_METRO.accent, TileSize::Large).style();
+        let small = Tile::new("small", Palette::DARK.accent, TileSize::Small).style();
+        let medium = Tile::new("medium", Palette::DARK.accent, TileSize::Medium).style();
+        let wide = Tile::new("wide", Palette::DARK.accent, TileSize::Wide).style();
+        let large = Tile::new("large", Palette::DARK.accent, TileSize::Large).style();
 
         assert_eq!(small.grid_column, taffy::prelude::span(1));
         assert_eq!(small.grid_row, taffy::prelude::span(1));
@@ -251,11 +242,7 @@ mod tests {
 
     #[test]
     fn tile_paint_draws_stripe_and_body_for_wide_tile() {
-        let tile = Tile::new(
-            "hello",
-            Palette::TOKYO_NIGHT_METRO.accent_alt,
-            TileSize::Wide,
-        );
+        let tile = Tile::new("hello", Palette::DARK.accent_alt, TileSize::Wide);
         let (width, height) = TileSize::Wide.dimensions();
         let mut pixmap = Pixmap::new(width as u32, height as u32).expect("pixmap");
         let mut canvas = pixmap.as_mut();
@@ -267,7 +254,7 @@ mod tests {
                 height,
             },
             &mut canvas,
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Idle,
         );
         let stripe_px = pixmap.pixel((width / 2) as u32, 1).expect("stripe pixel");
@@ -285,31 +272,21 @@ mod tests {
 
     #[test]
     fn tile_with_exec_stores_exec() {
-        let tile = Tile::with_exec_and_icon(
-            "X",
-            Palette::TOKYO_NIGHT_METRO.accent,
-            TileSize::Small,
-            "firefox",
-            None,
-        );
+        let tile =
+            Tile::with_exec_and_icon("X", Palette::DARK.accent, TileSize::Small, "firefox", None);
         assert_eq!(tile.launch_exec(), Some("firefox"));
     }
 
     #[test]
     fn tile_new_launch_exec_is_none() {
-        let tile = Tile::new("X", Palette::TOKYO_NIGHT_METRO.accent, TileSize::Small);
+        let tile = Tile::new("X", Palette::DARK.accent, TileSize::Small);
         assert_eq!(tile.launch_exec(), None);
     }
 
     #[test]
     fn tile_paint_with_none_icon_does_not_panic() {
-        let tile = Tile::with_exec_and_icon(
-            "X",
-            Palette::TOKYO_NIGHT_METRO.accent,
-            TileSize::Small,
-            "firefox",
-            None,
-        );
+        let tile =
+            Tile::with_exec_and_icon("X", Palette::DARK.accent, TileSize::Small, "firefox", None);
         let (width, height) = TileSize::Small.dimensions();
         let mut pixmap = Pixmap::new(width as u32, height as u32).expect("pixmap");
         let mut canvas = pixmap.as_mut();
@@ -321,7 +298,7 @@ mod tests {
                 height,
             },
             &mut canvas,
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Idle,
         );
     }

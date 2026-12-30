@@ -108,7 +108,7 @@ pub(crate) fn draw_wifi_password_modal(
         .decorations
         .surface_treatment(ThemeSurface::Modal);
     let modal_radius = treatment.radius.round() as i32;
-    let card_fill = color_with_alpha(pal.surface_alt, treatment.fill_alpha);
+    let card_fill = color_with_alpha(theme_config.glass_tint_color(), treatment.fill_alpha);
     let card_border = color_with_alpha(pal.border, treatment.frame_alpha);
     let control_radius = theme_config
         .decorations

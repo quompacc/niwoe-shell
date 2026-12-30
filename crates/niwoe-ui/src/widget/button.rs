@@ -239,9 +239,9 @@ mod tests {
 
     #[test]
     fn button_new_stores_fields() {
-        let button = Button::new("power", Palette::TOKYO_NIGHT_METRO.error, 72, 40);
+        let button = Button::new("power", Palette::DARK.error, 72, 40);
         assert_eq!(button.label(), "power");
-        assert_eq!(button.accent(), Palette::TOKYO_NIGHT_METRO.error);
+        assert_eq!(button.accent(), Palette::DARK.error);
         assert_eq!(button.width(), 72);
         assert_eq!(button.height(), 40);
     }
@@ -250,7 +250,7 @@ mod tests {
     fn button_style_uses_explicit_size() {
         let button = Button::new(
             "default",
-            Palette::TOKYO_NIGHT_METRO.accent,
+            Palette::DARK.accent,
             BUTTON_DEFAULT_WIDTH,
             BUTTON_DEFAULT_HEIGHT,
         );
@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn button_paint_smoke() {
-        let button = Button::new("power", Palette::TOKYO_NIGHT_METRO.warning, 72, 40);
+        let button = Button::new("power", Palette::DARK.warning, 72, 40);
         let mut pixmap = Pixmap::new(72, 40).expect("pixmap");
         let mut canvas = pixmap.as_mut();
         button.paint(
@@ -278,7 +278,7 @@ mod tests {
                 height: 40,
             },
             &mut canvas,
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Idle,
         );
         assert!(pixmap.pixel(36, 1).expect("stripe").alpha() > 0);
@@ -287,14 +287,8 @@ mod tests {
 
     #[test]
     fn button_with_id_and_icon_none_does_not_panic() {
-        let button = Button::with_id_and_icon(
-            "test-btn",
-            "Test",
-            Palette::TOKYO_NIGHT_METRO.accent,
-            48,
-            48,
-            None,
-        );
+        let button =
+            Button::with_id_and_icon("test-btn", "Test", Palette::DARK.accent, 48, 48, None);
         let mut pixmap = Pixmap::new(48, 48).expect("pixmap");
         let mut canvas = pixmap.as_mut();
         button.paint(
@@ -305,7 +299,7 @@ mod tests {
                 height: 48,
             },
             &mut canvas,
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Idle,
         );
     }
@@ -314,16 +308,10 @@ mod tests {
     fn armed_icon_button_draws_confirmation_label() {
         let mut icon = Pixmap::new(16, 16).expect("icon");
         icon.fill(tiny_skia::Color::from_rgba8(255, 255, 255, 255));
-        let button = Button::with_id_and_icon(
-            "power-off",
-            "Aus",
-            Palette::TOKYO_NIGHT_METRO.error,
-            48,
-            48,
-            Some(icon),
-        )
-        .with_armed_progress(Some(0.0))
-        .with_armed_label("OK?");
+        let button =
+            Button::with_id_and_icon("power-off", "Aus", Palette::DARK.error, 48, 48, Some(icon))
+                .with_armed_progress(Some(0.0))
+                .with_armed_label("OK?");
         let mut pixmap = Pixmap::new(48, 48).expect("pixmap");
         let mut canvas = pixmap.as_mut();
         button.paint(
@@ -334,7 +322,7 @@ mod tests {
                 height: 48,
             },
             &mut canvas,
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Idle,
         );
         assert!(pixmap.pixel(24, 24).expect("center").alpha() > 0);

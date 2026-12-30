@@ -58,12 +58,7 @@ pub fn draw_status_notifier_menu(
     let height_i = height as i32;
 
     // Central glass solidity (glass_alpha) like every other surface.
-    painter.clear(niwoe_config::Color::rgba(
-        colors.surface_alt.r,
-        colors.surface_alt.g,
-        colors.surface_alt.b,
-        treatment.fill_alpha,
-    ));
+    painter.clear(theme.glass_tint_color().with_alpha(treatment.fill_alpha));
     painter.stroke_rect(
         Rect {
             x: 0,
@@ -71,12 +66,7 @@ pub fn draw_status_notifier_menu(
             w: width,
             h: height_i,
         },
-        niwoe_config::Color::rgba(
-            colors.border.r,
-            colors.border.g,
-            colors.border.b,
-            treatment.frame_alpha,
-        ),
+        colors.border.with_alpha(treatment.frame_alpha),
     );
 
     let title_text = if title.trim().is_empty() {

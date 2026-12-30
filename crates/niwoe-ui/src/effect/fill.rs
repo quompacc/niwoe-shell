@@ -52,11 +52,7 @@ mod tests {
         )
         .expect("path");
 
-        paint_fill(
-            &mut pixmap.as_mut(),
-            &path,
-            Palette::TOKYO_NIGHT_METRO.accent_alt,
-        );
+        paint_fill(&mut pixmap.as_mut(), &path, Palette::DARK.accent_alt);
 
         assert!(pixmap.pixels().iter().any(|p| p.alpha() > 0));
     }
@@ -71,11 +67,7 @@ mod tests {
 
         let mut pixmap = Pixmap::new(32, 32).expect("pixmap");
         let before = pixmap.data().to_vec();
-        paint_fill(
-            &mut pixmap.as_mut(),
-            &path,
-            Palette::TOKYO_NIGHT_METRO.accent_alt,
-        );
+        paint_fill(&mut pixmap.as_mut(), &path, Palette::DARK.accent_alt);
         assert_eq!(pixmap.data(), before.as_slice());
     }
 }

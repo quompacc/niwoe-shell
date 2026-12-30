@@ -70,7 +70,7 @@ pub(crate) fn draw(
     };
     let mut pm = image.as_mut();
     let theme = crate::ui::tokens::glass_theme_from_config(config);
-    let ink = Ink::new(&theme, config);
+    let ink = crate::glass_kit::ink(&theme, config);
     let surface = niwoe_config::ThemeSurface::Launcher;
     let radius = crate::ui::tokens::surface_radius_from_config(config, surface);
     let area = Rect {

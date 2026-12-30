@@ -22,6 +22,6 @@ tiny-skia = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 wayland-client = "0.31"
-wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
 xkbcommon = "0.8"
 zeroize = "1"

@@ -168,15 +168,7 @@ const NO_WINDOWS: [u16; niwoe_config::MAX_WORKSPACES] = [0; niwoe_config::MAX_WO
 
 #[test]
 fn the_panel_is_three_islands() {
-    let (_, root) = layout_panel(
-        1920,
-        1,
-        4,
-        &NO_WINDOWS,
-        &[],
-        &DEFAULT_MODULES,
-        &Theme::TOKYO_NIGHT_METRO,
-    );
+    let (_, root) = layout_panel(1920, 1, 4, &NO_WINDOWS, &[], &DEFAULT_MODULES, &Theme::DARK);
     assert_eq!(root.children.len(), 3, "left, middle and right track");
     assert!(root.children.iter().all(|track| track.children.len() == 1));
     let islands = island_rects(&root);
@@ -282,15 +274,7 @@ fn tabs_without_a_program_are_round_whatever_the_windows() {
     let mut counts = NO_WINDOWS;
     counts[0] = 2;
     counts[1] = 1;
-    let (zones, _) = layout_panel(
-        1280,
-        1,
-        3,
-        &counts,
-        &[],
-        &DEFAULT_MODULES,
-        &Theme::TOKYO_NIGHT_METRO,
-    );
+    let (zones, _) = layout_panel(1280, 1, 3, &counts, &[], &DEFAULT_MODULES, &Theme::DARK);
     let width = |id| zone(&zones, id).rect.w;
     let round = PanelTokens::DEFAULT.tab_min_width;
     assert_eq!(width("panel-workspace-1"), round);
@@ -308,7 +292,7 @@ fn workspace_pages_are_fixed_and_keep_the_active_tab_visible() {
             &NO_WINDOWS,
             &[],
             &DEFAULT_MODULES,
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
         );
         assert!(zones
             .iter()
@@ -325,15 +309,7 @@ fn workspace_pages_are_fixed_and_keep_the_active_tab_visible() {
 
 #[test]
 fn every_workspace_shows_without_overflow_when_there_is_room() {
-    let (zones, _) = layout_panel(
-        1920,
-        4,
-        9,
-        &NO_WINDOWS,
-        &[],
-        &DEFAULT_MODULES,
-        &Theme::TOKYO_NIGHT_METRO,
-    );
+    let (zones, _) = layout_panel(1920, 4, 9, &NO_WINDOWS, &[], &DEFAULT_MODULES, &Theme::DARK);
     assert!(zones
         .iter()
         .all(|zone| zone.id.as_deref() != Some("panel-workspace")));
@@ -359,7 +335,7 @@ fn the_title_of_the_active_window_fits_its_island() {
             &NO_WINDOWS,
             windows,
             &DEFAULT_MODULES,
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
         );
         island_rects(&root)[0].w
     };
@@ -376,7 +352,7 @@ fn the_title_of_the_active_window_fits_its_island() {
 fn the_status_button_goes_with_its_module_and_the_clock_stays_centred() {
     for width in [1366, 1920] {
         for modules in [vec![], vec![PanelModule::Status]] {
-            let theme = &Theme::TOKYO_NIGHT_METRO;
+            let theme = &Theme::DARK;
             let (zones, _) = layout_panel(width, 1, 9, &NO_WINDOWS, &[], &modules, theme);
             let status = |z: &ClickZone| z.id.as_deref() == Some("panel-status");
             assert_eq!(zones.iter().any(status), !modules.is_empty());
@@ -392,7 +368,7 @@ fn panel_targets_stay_apart_and_centred_across_viewports() {
         for palette in [niwoe_tokens::Palette::DARK, niwoe_tokens::Palette::LIGHT] {
             let theme = Theme {
                 palette,
-                ..Theme::TOKYO_NIGHT_METRO
+                ..Theme::DARK
             };
             for active in [1, 5, 9] {
                 let (zones, _) = layout_panel(

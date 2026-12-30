@@ -306,7 +306,7 @@ fn power_off_warns_in_the_error_colour_readable_in_both_modes() {
     use niwoe_tokens::{chrome::SURFACE_ALPHA, contrast_ratio, glass::composite, Hub, Palette};
     for p in [Palette::DARK, Palette::LIGHT] {
         let config = theme(p);
-        let ink = Ink::new(
+        let ink = crate::glass_kit::ink(
             &crate::ui::tokens::glass_theme_from_config(&config),
             &config,
         );

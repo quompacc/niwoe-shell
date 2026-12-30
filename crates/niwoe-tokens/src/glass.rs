@@ -38,7 +38,22 @@ const TEXT_CONTRAST: f32 = 4.5;
 /// 95 %) while the text keeps 4.5:1.
 pub const GLASS_DIM_LIFT: f32 = 0.4;
 
+/// Cover of the rim round a card of glass.
+pub const FRAME_ALPHA: u8 = 102;
+
 impl Palette {
+    /// The colour of the shell's glass: the bar, the Hub, menus and cards.
+    /// The two tints of `docs/DESIGN.md`. In the dark it is the windows'
+    /// colour ([`crate::WindowBar::ground`]); in the light one step darker
+    /// than they are, so that white cards stand out on it.
+    pub fn glass_tint(self) -> Color {
+        if self.is_light() {
+            self.surface_alt
+        } else {
+            self.surface
+        }
+    }
+
     /// The palette text is drawn in on glass: muted text a little closer to
     /// the full text colour ([`GLASS_DIM_LIFT`]). Every shell surface is
     /// glass; GTK and Qt keep the plain palette.

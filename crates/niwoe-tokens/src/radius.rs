@@ -1,10 +1,7 @@
 //! Corner-radius scale, in logical pixels.
 //!
-//! `DEFAULT` is the live scale the shell rounds with; `METRO` is the
-//! all-square variant kept for the `niwoe-ui` `Theme` bundle (whose
-//! `radius` field no consumer reads for rounding yet — see the design-tokens
-//! audit 2026-06-04). Both are `Copy` so they pass through the render loop by
-//! value.
+//! `DEFAULT` is the one scale everything rounds with. `Copy`, so it passes
+//! through the render loop by value.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Radius {
@@ -32,15 +29,6 @@ impl Radius {
         lg: 12,
         xl: 12,
     };
-
-    /// All-square scale (Metro). Retained for the UI `Theme` default bundle.
-    pub const METRO: Radius = Radius {
-        none: 0,
-        sm: 0,
-        md: 0,
-        lg: 0,
-        xl: 0,
-    };
 }
 
 impl Default for Radius {
@@ -52,16 +40,6 @@ impl Default for Radius {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn metro_radius_is_all_zero() {
-        let r = Radius::METRO;
-        assert_eq!(r.none, 0);
-        assert_eq!(r.sm, 0);
-        assert_eq!(r.md, 0);
-        assert_eq!(r.lg, 0);
-        assert_eq!(r.xl, 0);
-    }
 
     #[test]
     fn default_scale_matches_phase1_values() {
@@ -77,11 +55,7 @@ mod tests {
 
     #[test]
     fn scales_are_non_decreasing() {
-        for r in [Radius::DEFAULT, Radius::METRO] {
-            assert!(r.none <= r.sm);
-            assert!(r.sm <= r.md);
-            assert!(r.md <= r.lg);
-            assert!(r.lg <= r.xl);
-        }
+        let r = Radius::DEFAULT;
+        assert!(r.none <= r.sm && r.sm <= r.md && r.md <= r.lg && r.lg <= r.xl);
     }
 }

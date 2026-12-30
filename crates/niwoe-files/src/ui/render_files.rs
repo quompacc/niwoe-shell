@@ -10,7 +10,9 @@ use niwoe_folder::outside::is_page;
 use niwoe_folder::Entry;
 use niwoe_i18n::t;
 use niwoe_scene::draw::{line_height, rounded, stroke, symbol, text, text_centered, with_alpha};
-use niwoe_scene::kit::{clipped, focus_ring, round_fill, state_fill, text_fit, whole, Rect};
+use niwoe_scene::kit::{
+    clipped, focus_ring, round_fill, scroll_handle, state_fill, text_fit, whole, Rect,
+};
 use niwoe_tokens::{Color, FileDialog, Hub, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{FillRule, FilterQuality, Paint, Path, Pattern, Pixmap, PixmapMut, SpreadMode};
@@ -89,12 +91,7 @@ pub fn files(out: &mut PixmapMut, app: &App, f: &mut Frame, open: bool) {
     });
     if let Some(handle) = app.layout.handle(app.scroll, app.grid.most()) {
         let on = app.hover == Target::Scrollbar || (open && app.grip.is_some());
-        let color = if on {
-            p.text_dim
-        } else {
-            FileDialog::selected(p)
-        };
-        round_fill(out, handle, handle.w / 2.0, color);
+        scroll_handle(out, p, handle, on);
     }
 }
 

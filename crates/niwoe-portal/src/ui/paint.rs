@@ -11,8 +11,8 @@ use tiny_skia::{Pixmap, PixmapMut};
 use super::layout::Rect;
 
 pub use niwoe_scene::kit::{
-    button_ground, clipped, focus_ring, image, round_fill, shadow, state_fill, switch, text_fit,
-    text_in,
+    button_ground, clipped, focus_ring, hairline, image, raised, round_fill, scroll_handle, shadow,
+    state_fill, switch, text_fit, text_in,
 };
 use niwoe_scene::kit::{capsule_fill, rim};
 

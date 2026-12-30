@@ -252,7 +252,7 @@ pub(crate) fn draw_hub(
     };
     let mut pm = image.as_mut();
     let theme = crate::ui::tokens::glass_theme_from_config(config);
-    let ink = Ink::new(&theme, config);
+    let ink = crate::glass_kit::ink(&theme, config);
     let area = Rect {
         x: 0,
         y: 0,

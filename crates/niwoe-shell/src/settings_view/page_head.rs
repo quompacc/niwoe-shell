@@ -139,8 +139,8 @@ impl Widget for PageHead {
     }
 
     fn paint(&self, area: Rect, canvas: &mut PixmapMut<'_>, theme: &Theme, _state: WidgetState) {
-        use crate::glass_kit::{search_field, Field, Ink};
-        let ink = Ink::with_border(theme, self.border);
+        use crate::glass_kit::{search_field, Field};
+        let ink = crate::glass_kit::Ink::new((theme).palette, self.border);
         let field = self.field(area);
         let row = Rect {
             x: area.x + BAR.start,

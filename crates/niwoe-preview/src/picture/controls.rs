@@ -4,7 +4,7 @@
 
 use niwoe_i18n::t;
 use niwoe_scene::draw::{fill, line_height, rounded, symbol, text_centered};
-use niwoe_scene::kit::{round_fill, state_fill, Rect};
+use niwoe_scene::kit::{hairline, round_fill, state_fill, Rect};
 use niwoe_scene::window::{self, Button, Buttons};
 use niwoe_scene::Style;
 use niwoe_tokens::{Preview, Viewer};
@@ -169,7 +169,7 @@ pub fn bar(out: &mut PixmapMut, layout: &Layout, said: &Said, style: &Style, fac
     for x in &layout.dividers {
         let h = M.divider as f32;
         let line = Rect::new(*x, layout.area.middle() - h / 2.0, 1.0, h);
-        round_fill(out, line, 0.0, p.border);
+        hairline(out, p, line);
     }
     let words = |out: &mut PixmapMut, s: &str, r: Rect| {
         let top = r.y + (r.h - line_height(M.label)) / 2.0;

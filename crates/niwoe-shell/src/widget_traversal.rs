@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn find_widget_at_path_smoke_finds_apps_switch() {
-        let pal = Palette::TOKYO_NIGHT_METRO;
+        let pal = Palette::DARK;
         let footer_left = vec![
             Box::new(Button::with_id("apps-switch", "Apps", pal.accent, 144, 48))
                 as Box<dyn Widget>,

@@ -1,7 +1,7 @@
 //! Building blocks shared by the shell's glass cards (Hub, status menu):
 //! one set of colours and the fills, outlines, text and symbols drawn with
 //! them. Fills and cushions follow the Hub's tokens (approved round 4).
-use niwoe_tokens::{Hub, Palette, Typography};
+use niwoe_tokens::{Palette, Typography};
 use niwoe_ui::{
     effect::{
         paint_edge, paint_fill, paint_icon, paint_text, rounded_rect_path, symbol_icon, Symbol,
@@ -12,66 +12,23 @@ use niwoe_ui::{
 };
 use tiny_skia::PixmapMut;
 
-const H: Hub = Hub::DEFAULT;
 const CAPTION: f32 = Typography::DEFAULT.caption_size as f32;
 
-/// The colors of one draw.
-pub(crate) struct Ink {
-    pub(crate) text: Color,
-    pub(crate) dim: Color,
-    pub(crate) accent: Color,
-    pub(crate) fill: Color,
-    pub(crate) selected: Color,
-    pub(crate) accent_soft: Color,
-    pub(crate) border: Color,
-    /// What can be pressed: its fill at rest and its rim.
-    pub(crate) control: Color,
-    pub(crate) rim: Color,
-    pub(crate) error: Color,
+pub(crate) use niwoe_tokens::Ink;
+
+/// The colours of one draw with this theme.
+pub(crate) fn ink(theme: &niwoe_ui::Theme, config: &niwoe_config::ThemeConfig) -> Ink {
+    let border = crate::ui::tokens::glass_border_from_config(config);
+    Ink::new(theme.palette, border)
 }
 
-impl Ink {
-    pub(crate) fn new(theme: &niwoe_ui::Theme, config: &niwoe_config::ThemeConfig) -> Self {
-        Self::with_border(theme, crate::ui::tokens::glass_border_from_config(config))
-    }
-
-    /// The colours for a glass rim that was worked out already.
-    pub(crate) fn with_border(theme: &niwoe_ui::Theme, border: Color) -> Self {
-        let p = theme.palette;
-        Self {
-            text: p.text,
-            dim: p.text_dim,
-            accent: p.accent,
-            fill: with_alpha(p.text, H.fill_alpha),
-            selected: with_alpha(p.text, H.selected_alpha),
-            accent_soft: with_alpha(p.accent, H.accent_alpha),
-            border,
-            control: p.control().rest,
-            rim: p.control().rim,
-            error: p.error,
-        }
-    }
-
-    /// The same colours for a BGRA canvas (the shell's shm buffers).
-    pub(crate) fn bgra(self) -> Self {
-        let swap = crate::ui::tokens::bgra_color;
-        Self {
-            text: swap(self.text),
-            dim: swap(self.dim),
-            accent: swap(self.accent),
-            fill: swap(self.fill),
-            selected: swap(self.selected),
-            accent_soft: swap(self.accent_soft),
-            border: swap(self.border),
-            control: swap(self.control),
-            rim: swap(self.rim),
-            error: swap(self.error),
-        }
-    }
+/// The same colours for a BGRA canvas (the shell's shm buffers).
+pub(crate) fn bgra(ink: Ink) -> Ink {
+    ink.map(crate::ui::tokens::bgra_color)
 }
 
 pub(crate) fn with_alpha(color: Color, a: u8) -> Color {
-    Color { a, ..color }
+    color.with_alpha(a)
 }
 
 pub(crate) fn fill(pm: &mut PixmapMut<'_>, rect: Rect, color: Color, radius: i32) {
@@ -134,7 +91,7 @@ pub(crate) fn section_label(pm: &mut PixmapMut<'_>, rect: Rect, text: &str, ink:
 /// fills and the glass rim (Round 6 draft).
 pub(crate) fn glass_theme(config: &niwoe_config::ThemeConfig) -> niwoe_ui::Theme {
     let mut theme = crate::ui::tokens::theme_from_config(config);
-    let ink = Ink::new(&theme, config);
+    let ink = ink(&theme, config);
     theme.palette.surface = ink.fill;
     theme.palette.surface_alt = ink.fill;
     theme.palette.border = ink.border;
@@ -164,22 +121,8 @@ thread_local! {
 /// The fill of a row or a button, as in our program windows
 /// (`niwoe_scene::kit::state_fill`): chosen, under the pointer, pressed.
 pub(crate) fn state_fill(p: Palette, chosen: bool, state: WidgetState) -> Option<Color> {
-    use niwoe_tokens::{FileDialog, Interaction};
     let pressed = state == WidgetState::Pressed;
-    let color = match state {
-        _ if chosen => FileDialog::selected(p),
-        WidgetState::Idle => return None,
-        _ => FileDialog::fill(p),
-    };
-    let more = if pressed {
-        Interaction::GLASS_PRESSED_ALPHA
-    } else {
-        0
-    };
-    Some(Color {
-        a: color.a.saturating_add(more),
-        ..color
-    })
+    p.state_fill(chosen, state != WidgetState::Idle, pressed)
 }
 
 /// How a search field looks.

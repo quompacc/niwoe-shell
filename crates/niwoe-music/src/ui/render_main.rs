@@ -2,11 +2,11 @@
 //! the menu.
 
 use niwoe_i18n::t;
-use niwoe_scene::draw::{line_height, rounded, stroke, symbol, text, text_centered};
+use niwoe_scene::draw::{line_height, symbol, text, text_centered};
 use niwoe_scene::kit::{
-    clipped, focus_ring, round_fill, shadow, state_fill, text_fit, text_in, Rect,
+    clipped, focus_ring, raised, round_fill, scroll_handle, state_fill, text_fit, text_in, Rect,
 };
-use niwoe_tokens::{Elevation, FileDialog, Palette};
+use niwoe_tokens::{FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
@@ -422,18 +422,13 @@ fn scrollbar(out: &mut PixmapMut, app: &App, p: Palette) {
     let h = (b.h * b.h / (b.h + most)).max(M.row as f32);
     let y = b.y + (b.h - h) * app.scroll / most;
     let x = b.right() + (M.pad_x as f32 - w) / 2.0;
-    round_fill(out, Rect::new(x, y, w, h), w / 2.0, FileDialog::selected(p));
+    scroll_handle(out, p, Rect::new(x, y, w, h), false);
 }
 
 pub fn menu(out: &mut PixmapMut, app: &App, menu: &Menu, f: &Frame) {
     let p = f.style.palette;
     let r = menu.rect;
-    let radius = M.tile_radius as f32;
-    shadow(out, r, radius, Elevation::ISLAND, f.style.light);
-    round_fill(out, r, radius, p.surface_alt);
-    if let Some(edge) = rounded(r.x + 0.5, r.y + 0.5, r.w - 1.0, r.h - 1.0, radius) {
-        stroke(out, &edge, FileDialog::selected(p), 1.0);
-    }
+    raised(out, r, f.style);
     for (i, (_, label)) in menu.entries.iter().enumerate() {
         let row = menu.row(i);
         let (hover, pressed) = touched(app, Target::Menu(i));

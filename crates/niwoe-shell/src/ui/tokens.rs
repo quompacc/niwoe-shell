@@ -1,12 +1,7 @@
 use niwoe_config::{Color, ThemeConfig, ThemeSurface};
 use niwoe_ui::style::{
-    Color as UiColor, Palette as UiPalette, Radius as UiRadius, Spacing as UiSpacing,
-    Theme as UiTheme,
+    Palette as UiPalette, Radius as UiRadius, Spacing as UiSpacing, Theme as UiTheme,
 };
-
-pub(crate) fn color_from_config(color: Color) -> UiColor {
-    UiColor::rgba(color.r, color.g, color.b, color.a)
-}
 
 /// Pixel-format adaptation, with no change to the design color itself.
 pub(crate) fn bgra_color(color: Color) -> Color {
@@ -15,24 +10,11 @@ pub(crate) fn bgra_color(color: Color) -> Color {
 
 /// For tiny-skia controls drawn directly into the shell's BGRA buffer.
 pub(crate) fn bgra_palette_from_config(config: &ThemeConfig) -> UiPalette {
-    let p = palette_from_config(config);
-    UiPalette {
-        background: bgra_color(p.background),
-        surface: bgra_color(p.surface),
-        surface_alt: bgra_color(p.surface_alt),
-        accent: bgra_color(p.accent),
-        accent_alt: bgra_color(p.accent_alt),
-        text: bgra_color(p.text),
-        text_dim: bgra_color(p.text_dim),
-        border: bgra_color(p.border),
-        error: bgra_color(p.error),
-        warning: bgra_color(p.warning),
-        success: bgra_color(p.success),
-    }
+    palette_from_config(config).map(bgra_color)
 }
 
 pub(crate) fn color_with_alpha(color: Color, alpha: u8) -> Color {
-    Color::rgba(color.r, color.g, color.b, alpha)
+    color.with_alpha(alpha)
 }
 
 pub(crate) fn glass_foreground_from_config(config: &ThemeConfig) -> Color {
@@ -72,29 +54,12 @@ fn radius_scale_from_config(config: &ThemeConfig) -> UiRadius {
 /// The theme's colours as the shell draws them: on glass
 /// (`niwoe_tokens::Palette::on_glass`).
 pub(crate) fn palette_from_config(config: &ThemeConfig) -> UiPalette {
-    plain_palette_from_config(config).on_glass()
-}
-
-fn plain_palette_from_config(config: &ThemeConfig) -> UiPalette {
-    let colors = &config.colors;
-    UiPalette {
-        background: color_from_config(colors.background),
-        surface: color_from_config(colors.surface),
-        surface_alt: color_from_config(colors.surface_alt),
-        accent: color_from_config(colors.accent),
-        accent_alt: color_from_config(colors.accent_alt),
-        text: color_from_config(colors.text),
-        text_dim: color_from_config(colors.text_dim),
-        border: color_from_config(colors.border),
-        error: color_from_config(colors.error),
-        warning: color_from_config(colors.warning),
-        success: color_from_config(colors.success),
-    }
+    UiPalette::from(&config.colors).on_glass()
 }
 
 pub(crate) fn glass_palette_from_config(config: &ThemeConfig) -> UiPalette {
     let mut palette = palette_from_config(config);
-    palette.border = color_from_config(glass_border_from_config(config));
+    palette.border = glass_border_from_config(config);
     palette
 }
 

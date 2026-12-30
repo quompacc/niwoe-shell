@@ -43,7 +43,7 @@ pub fn draw_card_body(painter: &mut Painter<'_>, theme: &ThemeConfig) {
         .decorations
         .surface_treatment(ThemeSurface::Popup)
         .fill_alpha;
-    let tint = theme.colors.surface;
+    let tint = theme.glass_tint_color();
     let radius = niwoe_ui::scale::px(card_radius(theme));
     fill_card(painter, Color::rgba(tint.r, tint.g, tint.b, fill), radius);
     draw_card_border(painter, glass_border_from_config(theme), radius);

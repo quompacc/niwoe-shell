@@ -143,8 +143,7 @@ mod tests {
         let mut pixmap = Pixmap::new(100, 100).expect("pixmap");
         let mut canvas = pixmap.as_mut();
 
-        render_idle(&root, &layout, &mut canvas, &Theme::TOKYO_NIGHT_METRO)
-            .expect("render completes");
+        render_idle(&root, &layout, &mut canvas, &Theme::DARK).expect("render completes");
     }
 
     #[test]
@@ -156,8 +155,7 @@ mod tests {
             },
             ..Default::default()
         }));
-        let button = Box::new(Button::new("p", Palette::TOKYO_NIGHT_METRO.accent, 100, 40))
-            as Box<dyn Widget>;
+        let button = Box::new(Button::new("p", Palette::DARK.accent, 100, 40)) as Box<dyn Widget>;
         let root = Container::column(0, vec![spacer, button]);
 
         let layout = compute_layout(
@@ -171,8 +169,7 @@ mod tests {
 
         let mut pixmap = Pixmap::new(100, 100).expect("pixmap");
         let mut canvas = pixmap.as_mut();
-        render_idle(&root, &layout, &mut canvas, &Theme::TOKYO_NIGHT_METRO)
-            .expect("render completes");
+        render_idle(&root, &layout, &mut canvas, &Theme::DARK).expect("render completes");
         let top_px = pixmap.pixel(50, 5).expect("top pixel");
         assert_eq!(top_px.alpha(), 0, "spacer area must remain unpainted");
 
@@ -202,7 +199,7 @@ mod tests {
 
     #[test]
     fn tile_paint_hovered_differs_from_idle() {
-        let tile = Tile::new("test", Palette::TOKYO_NIGHT_METRO.accent, TileSize::Wide);
+        let tile = Tile::new("test", Palette::DARK.accent, TileSize::Wide);
         let (w, h) = TileSize::Wide.dimensions();
 
         let mut idle_pix = Pixmap::new(w as u32, h as u32).expect("pixmap");
@@ -214,7 +211,7 @@ mod tests {
                 height: h,
             },
             &mut idle_pix.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Idle,
         );
         let mut hover_pix = Pixmap::new(w as u32, h as u32).expect("pixmap");
@@ -226,7 +223,7 @@ mod tests {
                 height: h,
             },
             &mut hover_pix.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Hovered,
         );
         let body_x = (w / 2) as u32;
@@ -248,7 +245,7 @@ mod tests {
 
     #[test]
     fn tile_paint_pressed_differs_from_idle() {
-        let tile = Tile::new("test", Palette::TOKYO_NIGHT_METRO.accent, TileSize::Wide);
+        let tile = Tile::new("test", Palette::DARK.accent, TileSize::Wide);
         let (w, h) = TileSize::Wide.dimensions();
 
         let mut idle_pix = Pixmap::new(w as u32, h as u32).expect("pixmap");
@@ -260,7 +257,7 @@ mod tests {
                 height: h,
             },
             &mut idle_pix.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Idle,
         );
         let mut pressed_pix = Pixmap::new(w as u32, h as u32).expect("pixmap");
@@ -272,7 +269,7 @@ mod tests {
                 height: h,
             },
             &mut pressed_pix.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Pressed,
         );
         let body_x = (w / 2) as u32;
@@ -294,7 +291,7 @@ mod tests {
 
     #[test]
     fn button_paint_hovered_differs_from_idle() {
-        let button = Button::new("p", Palette::TOKYO_NIGHT_METRO.accent, 72, 40);
+        let button = Button::new("p", Palette::DARK.accent, 72, 40);
 
         let mut idle_pix = Pixmap::new(72, 40).expect("pixmap");
         button.paint(
@@ -305,7 +302,7 @@ mod tests {
                 height: 40,
             },
             &mut idle_pix.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Idle,
         );
         let mut hover_pix = Pixmap::new(72, 40).expect("pixmap");
@@ -317,7 +314,7 @@ mod tests {
                 height: 40,
             },
             &mut hover_pix.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             WidgetState::Hovered,
         );
         let body_x = 36_u32;
@@ -356,7 +353,7 @@ mod tests {
             &root,
             &layout,
             &mut pixmap.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             &|path| {
                 if path.is_empty() {
                     called.set(true);
@@ -391,7 +388,7 @@ mod tests {
             &root,
             &layout,
             &mut pixmap.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
+            &Theme::DARK,
             &|path| {
                 if !path.is_empty() {
                     let mut v = observed.take();
@@ -413,13 +410,9 @@ mod tests {
     fn render_with_idle_state_matches_legacy() {
         use taffy::prelude::FlexDirection;
 
-        let tile = Box::new(Tile::new(
-            "idle",
-            Palette::TOKYO_NIGHT_METRO.accent,
-            TileSize::Medium,
-        )) as Box<dyn Widget>;
-        let button = Box::new(Button::new("b", Palette::TOKYO_NIGHT_METRO.warning, 48, 48))
-            as Box<dyn Widget>;
+        let tile =
+            Box::new(Tile::new("idle", Palette::DARK.accent, TileSize::Medium)) as Box<dyn Widget>;
+        let button = Box::new(Button::new("b", Palette::DARK.warning, 48, 48)) as Box<dyn Widget>;
         let root = Container::new(
             Style {
                 flex_direction: FlexDirection::Row,
@@ -442,15 +435,10 @@ mod tests {
 
         let mut a = Pixmap::new(300, 200).expect("pixmap");
         let mut b = Pixmap::new(300, 200).expect("pixmap");
-        render_idle(&root, &layout, &mut a.as_mut(), &Theme::TOKYO_NIGHT_METRO)
-            .expect("render_idle");
-        render(
-            &root,
-            &layout,
-            &mut b.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
-            &|_| WidgetState::Idle,
-        )
+        render_idle(&root, &layout, &mut a.as_mut(), &Theme::DARK).expect("render_idle");
+        render(&root, &layout, &mut b.as_mut(), &Theme::DARK, &|_| {
+            WidgetState::Idle
+        })
         .expect("render with idle fn");
 
         assert_eq!(

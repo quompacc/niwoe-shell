@@ -64,7 +64,7 @@ impl Widget for ShortcutRows {
         let k = niwoe_tokens::Keycap::DEFAULT;
         let pad = niwoe_tokens::Form::DEFAULT.row_pad;
         let body = Typography::DEFAULT.body_size as f32;
-        let ink = crate::glass_kit::Ink::with_border(theme, self.border);
+        let ink = crate::glass_kit::Ink::new((theme).palette, self.border);
         for (item, i) in self.items.iter().zip(0..) {
             let row = Rect {
                 x: area.x + pad,

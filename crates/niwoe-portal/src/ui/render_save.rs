@@ -15,7 +15,7 @@ use super::confirm::{CANCEL, KEEP, LABELS, REPLACE};
 use super::dialog::Dialog;
 use super::field::Field;
 use super::layout::{Rect, Target};
-use super::paint::{self, round_fill, text_fit, text_in};
+use super::paint::{self, hairline, round_fill, text_fit, text_in};
 use super::save::NEW_FOLDER;
 
 const D: FileDialog = FileDialog::DEFAULT;
@@ -270,7 +270,7 @@ pub fn target(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     y = tile.bottom() + D.row_pad as f32;
     let fact_h = D.fact_height as f32;
     for (label, value, yes) in &f.rows {
-        hairline(out, p, inner.x, y, inner.w);
+        hairline(out, p, Rect::new(inner.x, y, inner.w, 1.0));
         let row = Rect::new(inner.x, y, inner.w, fact_h);
         let top = row.y + (row.h - line_height(D.small_size)) / 2.0;
         text(out, label, D.small_size, inner.x, top, p.text_dim);
@@ -330,7 +330,11 @@ pub fn target(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
         let lines = super::hold::wrap(&f.foot, D.caption_size, inner.w);
         let lh = line_height(D.caption_size);
         let top = inner.bottom() - lh * lines.len() as f32;
-        hairline(out, p, inner.x, top - D.row_pad as f32, inner.w);
+        hairline(
+            out,
+            p,
+            Rect::new(inner.x, top - D.row_pad as f32, inner.w, 1.0),
+        );
         for (i, line) in lines.iter().enumerate() {
             text(
                 out,
@@ -342,10 +346,6 @@ pub fn target(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
             );
         }
     }
-}
-
-fn hairline(out: &mut PixmapMut, p: Palette, x: f32, y: f32, w: f32) {
-    round_fill(out, Rect::new(x, y, w, 1.0), 0.0, FileDialog::selected(p));
 }
 
 /// The question before overwriting, over a veil.

@@ -1,12 +1,13 @@
 //! Drawing the window: the text or the page, over it the bar.
 
-use niwoe_scene::draw::{fill, line_height, rounded, stroke, symbol, text_centered};
+use niwoe_scene::draw::{fill, line_height, rounded, symbol, text_centered};
 use niwoe_scene::kit::{
-    capsule_fill, focus_ring, rim, round_fill, shadow, state_fill, text_fit, text_in, Rect,
+    capsule_fill, focus_ring, hairline, raised, rim, round_fill, state_fill, text_fit, text_in,
+    Rect,
 };
 use niwoe_scene::window;
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, Elevation, FileDialog, Palette, Preview};
+use niwoe_tokens::{Color, FileDialog, Palette, Preview};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
@@ -263,16 +264,7 @@ fn thumb(out: &mut PixmapMut, app: &App, p: Palette) {
 pub fn bar_ground(out: &mut PixmapMut, r: Rect, p: Palette) {
     round_fill(out, r, 0.0, p.surface);
     let line = Rect::new(r.x, r.bottom() - 1.0, r.w, 1.0);
-    round_fill(out, line, 0.0, p.border);
-}
-
-pub fn raised(out: &mut PixmapMut, r: Rect, radius: f32, style: &Style) {
-    let p = style.palette;
-    shadow(out, r, radius, Elevation::ISLAND, style.light);
-    round_fill(out, r, radius, p.surface_alt);
-    if let Some(edge) = rounded(r.x + 0.5, r.y + 0.5, r.w - 1.0, r.h - 1.0, radius) {
-        stroke(out, &edge, p.border, 1.0);
-    }
+    hairline(out, p, line);
 }
 
 pub fn sign(item: Item) -> Option<Symbol> {
@@ -302,7 +294,7 @@ fn head(out: &mut PixmapMut, app: &mut App, style: &Style) {
     for x in &bar.dividers {
         let h = M.divider as f32;
         let line = Rect::new(*x, bar.area.middle() - h / 2.0, 1.0, h);
-        round_fill(out, line, 0.0, p.border);
+        hairline(out, p, line);
     }
     if let Some(ground) = bar.switch {
         let radius = (M.button_radius + 1) as f32;
@@ -484,7 +476,7 @@ fn below(out: &mut PixmapMut, app: &App, style: &Style) {
     let w = (niwoe_ui::measure_text(&said, M.small).0 as f32).min(most);
     let h = (M.card_button - 4) as f32;
     let r = Rect::new(margin, app.height - margin - h, w + 2.0 * pad, h);
-    raised(out, r, M.button_radius as f32, style);
+    raised(out, r, style);
     let top = r.middle() - line_height(M.small) / 2.0;
     text_fit(out, &said, M.small, r.x + pad, top, w, style.palette.text);
 }
@@ -495,7 +487,7 @@ fn card(out: &mut PixmapMut, app: &mut App, style: &Style) {
     let Some(card) = &mut app.card else { return };
     card.arrange(width, height);
     let r = card.rect;
-    raised(out, r, M.radius as f32, style);
+    raised(out, r, style);
     let pad = M.card_pad as f32;
     let line = line_height(M.label);
     let title = niwoe_ui::truncate_to_fit(&card.title, (r.w - 2.0 * pad) as i32, M.label);

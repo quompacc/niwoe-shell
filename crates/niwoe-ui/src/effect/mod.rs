@@ -7,7 +7,6 @@
 //! trade-off, see text.rs.
 
 mod border;
-mod dominant_color;
 mod fill;
 mod icon;
 mod image_contain;
@@ -22,7 +21,6 @@ mod text;
 mod text_roles;
 
 pub use border::paint_border;
-pub use dominant_color::dominant_color;
 pub use fill::paint_fill;
 pub use image_cover::{image_cover_transform, paint_image_cover};
 pub use metro_surface::paint_metro_surface;

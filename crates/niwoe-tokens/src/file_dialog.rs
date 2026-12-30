@@ -327,6 +327,24 @@ impl FileDialog {
     }
 }
 
+impl Palette {
+    /// The fill of a row, place, crumb or quiet button: chosen, under the
+    /// pointer, pressed.
+    pub fn state_fill(self, chosen: bool, hover: bool, pressed: bool) -> Option<Color> {
+        let base = match (chosen, hover || pressed) {
+            (true, _) => FileDialog::selected(self),
+            (false, true) => FileDialog::fill(self),
+            (false, false) => return None,
+        };
+        let more = if pressed {
+            crate::Interaction::GLASS_PRESSED_ALPHA
+        } else {
+            0
+        };
+        Some(base.with_alpha(base.a.saturating_add(more)))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

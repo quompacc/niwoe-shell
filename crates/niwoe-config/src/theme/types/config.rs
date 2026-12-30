@@ -1,5 +1,6 @@
 use std::fmt;
 
+use niwoe_tokens::Palette;
 use serde::Deserialize;
 
 use super::{Color, ThemeColors};
@@ -7,47 +8,20 @@ use super::{Color, ThemeColors};
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
 pub struct Decorations {
-    pub border_width: u32,
+    /// The corners of controls; larger surfaces follow from it.
     pub corner_radius: u32,
-    /// Corner radius of floating compositor-owned window frames. Kept
-    /// separate from shell-card radius so SSD tuning cannot move the panel.
-    pub window_corner_radius: u32,
-    pub shadow: bool,
-    pub shadow_radius: u32,
-    pub shadow_radius_top: u32,
-    pub shadow_alpha: f32,
-    pub shadow_offset_y: i32,
-    pub gap: u32,
-    /// Liquid-glass titlebar: translucent tinted fill with a specular top
-    /// edge instead of an opaque bar. Blur-behind lands in a later phase.
+    /// Glass: a tint over what the compositor blurs behind it.
     pub glass: bool,
-    /// Base fill opacity of the glass titlebar (0.0..1.0).
+    /// Cover of that tint (0.0..1.0).
     pub glass_alpha: f32,
     /// Cover of the bar's glass when it differs from `glass_alpha`: the
     /// shell measures what lies behind the bar on its own. Set at run time,
     /// never read from a theme file.
     #[serde(skip)]
     pub bar_glass_alpha: Option<f32>,
-    /// Specular top-edge highlight strength (0.0..~1.5).
-    pub glass_specular: f32,
-    /// Use the textured blur-behind glass (frosted) instead of the
-    /// tint-only fallback. Requires `glass = true`.
     pub glass_blur: bool,
-    /// Blur radius behind the glass, in physical pixels.
-    pub glass_blur_radius: f32,
-    /// Opacity of the cool-white glass window frame (0.0..1.0).
+    /// Cover of the rim round a card of glass (0.0..1.0).
     pub glass_frame_alpha: f32,
-    /// Base opacity of the colour veil on the glass window buttons (0.0..1.0).
-    pub glass_button_alpha: f32,
-    /// Opacity of the hairline dividers between the glass-titlebar button zones
-    /// (0.0..1.0). Central so the compositor no longer hardcodes it.
-    pub glass_divider_alpha: f32,
-    /// Optional explicit tint colour for the frosted glass — the "blur
-    /// accent". When `None` the glass tints toward the surface colour as
-    /// before; when set, this colour drives the tint on every glass surface
-    /// (titlebar, panel, launcher, popups), decoupling the blur accent from
-    /// `surface` so it can be themed independently.
-    pub glass_tint_color: Option<Color>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,44 +36,20 @@ pub enum ThemeSurface {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SurfaceTreatment {
     pub radius: f32,
-    pub tint_amount: f32,
-    pub blur_radius: f32,
     pub fill_alpha: u8,
     pub frame_alpha: u8,
 }
 
 impl Default for Decorations {
-    // THE single source of truth for every non-colour decoration value. Both
-    // shipped themes (`dark`/`light`) carry only `[colors]`, so these defaults
-    // define the shared geometry/glass treatment for all of them. The glass
-    // values follow the "andeutung" target measured from the reference mockups
-    // (GUI_CENTRALIZATION_PLAN §5): nearly opaque fills, a faint blur and a
-    // light tint instead of the old heavy frosted glass.
+    // Not one value of its own: how things look is said in `niwoe-tokens`.
     fn default() -> Self {
         Self {
-            border_width: 1,
             corner_radius: niwoe_tokens::Radius::DEFAULT.md as u32,
-            window_corner_radius: niwoe_tokens::Radius::DEFAULT.md as u32,
-            shadow: true,
-            shadow_radius: 18,
-            shadow_radius_top: 9,
-            shadow_alpha: 0.18,
-            shadow_offset_y: 2,
-            gap: 8,
             glass: true,
-            // High = opaque frosted surface (the launcher look the user signed
-            // off on). Transparency stays a hint; the frost does the work.
             glass_alpha: niwoe_tokens::chrome::SURFACE_ALPHA as f32 / 255.0,
             bar_glass_alpha: None,
-            glass_specular: 0.6,
             glass_blur: true,
-            // Strong frosted blur — the surfaces must read as milk-glass, not
-            // clear glass. (User feedback: blur far too weak at 3.)
-            glass_blur_radius: 20.0,
-            glass_frame_alpha: 0.4,
-            glass_button_alpha: 0.45,
-            glass_divider_alpha: 0.30,
-            glass_tint_color: None,
+            glass_frame_alpha: niwoe_tokens::glass::FRAME_ALPHA as f32 / 255.0,
         }
     }
 }
@@ -108,11 +58,6 @@ impl Decorations {
     /// Minimum useful restored client area, still capped by the available output.
     pub const RESTORE_MIN_WIDTH: i32 = 160;
     pub const RESTORE_MIN_HEIGHT: i32 = 100;
-    /// All compositor-owned glass uses the approved popup material.
-    pub fn compositor_surface_treatment(&self, surface: ThemeSurface) -> SurfaceTreatment {
-        self.surface_treatment(surface)
-    }
-
     /// Cover of the tint a shell surface paints over the blur niri draws
     /// behind it.
     pub fn shell_surface_fill_alpha(&self, surface: ThemeSurface) -> u8 {
@@ -140,8 +85,6 @@ impl Decorations {
         if !self.glass {
             return SurfaceTreatment {
                 radius: self.surface_radius(surface),
-                tint_amount: 1.0,
-                blur_radius: 0.0,
                 fill_alpha: 0xff,
                 frame_alpha: 0xff,
             };
@@ -153,16 +96,8 @@ impl Decorations {
             _ => self.glass_alpha,
         }
         .clamp(0.0, 1.0);
-        let tint_amount = opacity;
-        let blur_radius = if self.glass_blur {
-            self.glass_blur_radius.max(0.0)
-        } else {
-            0.0
-        };
         SurfaceTreatment {
             radius: self.surface_radius(surface),
-            tint_amount,
-            blur_radius,
             fill_alpha: alpha_byte(opacity),
             frame_alpha: alpha_byte(self.glass_frame_alpha),
         }
@@ -285,10 +220,9 @@ pub struct ThemeConfig {
 }
 
 impl ThemeConfig {
+    /// See [`Palette::glass_tint`].
     pub fn glass_tint_color(&self) -> Color {
-        self.decorations
-            .glass_tint_color
-            .unwrap_or(self.colors.surface_alt)
+        Palette::from(&self.colors).glass_tint()
     }
 
     pub fn appearance_is_light(&self) -> bool {
@@ -320,48 +254,6 @@ mod tests {
     }
 
     #[test]
-    fn test_decorations_default_central_glass() {
-        // The one place non-colour decoration values live. Glass tuned to the
-        // "andeutung" target (mockup): near-opaque fill, faint blur+tint.
-        let decorations = Decorations::default();
-        assert_eq!(decorations.border_width, 1);
-        assert_eq!(decorations.corner_radius, 8);
-        assert!(decorations.shadow);
-        assert_eq!(decorations.window_corner_radius, 8);
-        assert_eq!(decorations.shadow_radius, 18);
-        assert_eq!(decorations.shadow_radius_top, 9);
-        assert_eq!(decorations.shadow_alpha, 0.18);
-        assert_eq!(decorations.shadow_offset_y, 2);
-        assert_eq!(decorations.gap, 8);
-        assert!(decorations.glass);
-        assert_eq!(
-            decorations.glass_alpha,
-            niwoe_tokens::chrome::SURFACE_ALPHA as f32 / 255.0
-        );
-        assert_eq!(decorations.glass_blur_radius, 20.0);
-        assert_eq!(decorations.glass_divider_alpha, 0.30);
-    }
-
-    #[test]
-    fn test_glass_tint_color_defaults_none_and_parses() {
-        // No-regress contract for the blur-accent decoupling: absent means
-        // None (tint follows surface as before); a hex value parses to Some.
-        assert_eq!(Decorations::default().glass_tint_color, None);
-
-        let config: ThemeConfig = toml::from_str(
-            r##"
-            [decorations]
-            glass_tint_color = "#5b9bd5"
-            "##,
-        )
-        .expect("decorations with glass_tint_color should deserialize");
-        assert_eq!(
-            config.decorations.glass_tint_color,
-            Some(Color::rgb(0x5b, 0x9b, 0xd5))
-        );
-    }
-
-    #[test]
     fn test_theme_config_partial_toml_fills_new_defaults() {
         let config: ThemeConfig = toml::from_str(
             r##"
@@ -388,15 +280,6 @@ mod tests {
         assert_eq!(config.colors.error, niwoe_tokens::Palette::DARK.error);
         assert_eq!(config.colors.warning, niwoe_tokens::Palette::DARK.warning);
         assert_eq!(config.colors.success, niwoe_tokens::Palette::DARK.success);
-        assert_eq!(config.decorations.border_width, 1);
-        assert_eq!(config.decorations.corner_radius, 8);
-        assert_eq!(config.decorations.window_corner_radius, 8);
-        assert!(config.decorations.shadow);
-        assert_eq!(config.decorations.shadow_radius, 18);
-        assert_eq!(config.decorations.shadow_radius_top, 9);
-        assert_eq!(config.decorations.shadow_alpha, 0.18);
-        assert_eq!(config.decorations.shadow_offset_y, 2);
-        assert_eq!(config.decorations.gap, 8);
     }
 
     #[test]
@@ -406,7 +289,6 @@ mod tests {
             glass: true,
             glass_alpha: 0.5,
             glass_frame_alpha: 0.25,
-            glass_blur_radius: 12.0,
             ..Decorations::default()
         };
 
@@ -414,23 +296,14 @@ mod tests {
         assert_eq!(modal.radius, 15.0);
         assert_eq!(modal.fill_alpha, 128);
         assert_eq!(modal.frame_alpha, 64);
-        // Tint solidity is driven by glass_alpha (the one knob), not a tint field.
-        assert_eq!(modal.tint_amount, 0.5);
-        assert_eq!(modal.blur_radius, 12.0);
         assert_eq!(decorations.surface_radius(ThemeSurface::Control), 10.0);
 
         let panel = decorations.surface_treatment(ThemeSurface::Panel);
         assert_eq!(panel.radius, 15.0);
-        // Tint, blur and fill are uniform across every surface (only the radius
-        // differs) — panel == modal == popup == titlebar.
         assert_eq!(panel.fill_alpha, 128);
-        assert_eq!(panel.tint_amount, 0.5);
-        assert_eq!(panel.blur_radius, 12.0);
 
         let popup = decorations.surface_treatment(ThemeSurface::Popup);
         assert_eq!(popup.radius, 15.0);
-        assert_eq!(popup.tint_amount, 0.5);
-        assert_eq!(popup.blur_radius, 12.0);
     }
 
     #[test]
@@ -442,9 +315,9 @@ mod tests {
                 ..Decorations::default()
             },
         ] {
-            let popup = decorations.compositor_surface_treatment(ThemeSurface::Popup);
+            let popup = decorations.surface_treatment(ThemeSurface::Popup);
             for surface in [ThemeSurface::Panel, ThemeSurface::Launcher] {
-                assert_eq!(decorations.compositor_surface_treatment(surface), popup);
+                assert_eq!(decorations.surface_treatment(surface), popup);
                 assert_eq!(
                     decorations.shell_surface_fill_alpha(surface),
                     popup.fill_alpha
@@ -475,8 +348,6 @@ mod tests {
         assert_eq!(popup.radius, 0.0);
         assert_eq!(popup.fill_alpha, 0xff);
         assert_eq!(popup.frame_alpha, 0xff);
-        assert_eq!(popup.tint_amount, 1.0);
-        assert_eq!(popup.blur_radius, 0.0);
     }
 
     #[test]

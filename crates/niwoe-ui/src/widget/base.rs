@@ -381,34 +381,22 @@ mod tests {
         let children: Vec<Box<dyn Widget>> = vec![
             Box::new(Tile::new(
                 "large",
-                Palette::TOKYO_NIGHT_METRO.accent_alt,
+                Palette::DARK.accent_alt,
                 TileSize::Large,
             )),
-            Box::new(Tile::new(
-                "wide",
-                Palette::TOKYO_NIGHT_METRO.accent,
-                TileSize::Wide,
-            )),
+            Box::new(Tile::new("wide", Palette::DARK.accent, TileSize::Wide)),
             Box::new(Tile::new(
                 "medium-a",
-                Palette::TOKYO_NIGHT_METRO.success,
+                Palette::DARK.success,
                 TileSize::Medium,
             )),
             Box::new(Tile::new(
                 "medium-b",
-                Palette::TOKYO_NIGHT_METRO.warning,
+                Palette::DARK.warning,
                 TileSize::Medium,
             )),
-            Box::new(Tile::new(
-                "small-a",
-                Palette::TOKYO_NIGHT_METRO.error,
-                TileSize::Small,
-            )),
-            Box::new(Tile::new(
-                "small-b",
-                Palette::TOKYO_NIGHT_METRO.accent,
-                TileSize::Small,
-            )),
+            Box::new(Tile::new("small-a", Palette::DARK.error, TileSize::Small)),
+            Box::new(Tile::new("small-b", Palette::DARK.accent, TileSize::Small)),
         ];
 
         let root = Container::grid(cell_size, 8, gap, 1200, 900, children);
@@ -504,18 +492,12 @@ mod tests {
 
     #[test]
     fn footer_row_places_left_and_right_clusters() {
-        let left = vec![Box::new(Button::new(
-            "switch",
-            Palette::TOKYO_NIGHT_METRO.accent,
-            144,
-            48,
-        )) as Box<dyn Widget>];
+        let left =
+            vec![Box::new(Button::new("switch", Palette::DARK.accent, 144, 48)) as Box<dyn Widget>];
         let right = vec![
-            Box::new(Button::new("a", Palette::TOKYO_NIGHT_METRO.error, 48, 48)) as Box<dyn Widget>,
-            Box::new(Button::new("b", Palette::TOKYO_NIGHT_METRO.warning, 48, 48))
-                as Box<dyn Widget>,
-            Box::new(Button::new("c", Palette::TOKYO_NIGHT_METRO.accent, 48, 48))
-                as Box<dyn Widget>,
+            Box::new(Button::new("a", Palette::DARK.error, 48, 48)) as Box<dyn Widget>,
+            Box::new(Button::new("b", Palette::DARK.warning, 48, 48)) as Box<dyn Widget>,
+            Box::new(Button::new("c", Palette::DARK.accent, 48, 48)) as Box<dyn Widget>,
         ];
         let root = Container::footer_row(880, 56, 28, 8, left, right);
         let layout = compute_layout(

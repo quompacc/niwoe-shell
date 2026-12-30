@@ -4,7 +4,7 @@
 //! folder (its bookmark).
 
 use niwoe_i18n::{t, tr};
-use niwoe_scene::draw::{line_height, rounded, stroke, symbol, text};
+use niwoe_scene::draw::{line_height, symbol, text};
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
@@ -13,7 +13,7 @@ use tiny_skia::PixmapMut;
 use super::crumbs::place_name;
 use super::dialog::Dialog;
 use super::layout::{Rect, Target};
-use super::paint::{self, round_fill, state_fill, text_fit};
+use super::paint::{self, raised, round_fill, state_fill, text_fit};
 use super::render_save::field_text;
 use super::search::{here_label, HOME_SCOPE};
 use crate::files::Entry;
@@ -156,18 +156,7 @@ pub fn context(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let pad = D.card_pad as f32;
     let r = c.row;
     let card = Rect::new(r.x - pad, r.y - pad, r.w + 2.0 * pad, r.h + 2.0 * pad);
-    let raised = niwoe_tokens::Elevation::ISLAND;
-    paint::shadow(out, card, D.card_radius as f32, raised, style.light);
-    round_fill(out, card, D.card_radius as f32, p.surface_alt);
-    if let Some(edge) = rounded(
-        card.x + 0.5,
-        card.y + 0.5,
-        card.w - 1.0,
-        card.h - 1.0,
-        D.card_radius as f32,
-    ) {
-        stroke(out, &edge, FileDialog::selected(p), 1.0);
-    }
+    raised(out, card, style);
     let t = Target::Context;
     if let Some(color) = state_fill(p, false, dialog.hover == t, dialog.pressed == t) {
         round_fill(out, r, D.nav_radius as f32, color);

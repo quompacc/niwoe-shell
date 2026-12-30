@@ -2,7 +2,7 @@
 //! rectangle, fills for rest, hover, pressed and chosen, text cut to its
 //! room, a clipped area, the focus ring, a button's ground.
 
-use niwoe_tokens::{Color, Controls, FileDialog, Interaction, Palette};
+use niwoe_tokens::{Color, Controls, Elevation, FileDialog, Palette, Radius};
 use tiny_skia::{Pixmap, PixmapMut};
 
 use crate::draw::{capsule, fill, line_height, rounded, stroke, text};
@@ -44,22 +44,9 @@ impl Rect {
     }
 }
 
-/// The fill of a row, place or crumb: chosen, under the pointer, pressed.
+/// See [`Palette::state_fill`].
 pub fn state_fill(p: Palette, chosen: bool, hover: bool, pressed: bool) -> Option<Color> {
-    let base = if chosen {
-        Some(FileDialog::selected(p))
-    } else if hover || pressed {
-        Some(FileDialog::fill(p))
-    } else {
-        None
-    };
-    match (base, pressed) {
-        (Some(color), true) => Some(Color {
-            a: color.a.saturating_add(Interaction::GLASS_PRESSED_ALPHA),
-            ..color
-        }),
-        _ => base,
-    }
+    p.state_fill(chosen, hover, pressed)
 }
 
 /// A rounded fill, if the rectangle is not empty.
@@ -226,7 +213,7 @@ pub fn button_ground(
 
 /// The soft shadow of a raised card `r` (Elevation tokens), drawn under
 /// it before the card itself.
-pub fn shadow(out: &mut PixmapMut, r: Rect, radius: f32, e: niwoe_tokens::Elevation, light: bool) {
+pub fn shadow(out: &mut PixmapMut, r: Rect, radius: f32, e: Elevation, light: bool) {
     let size = niwoe_ui::scale::logical_size(out.width(), out.height());
     let caster = niwoe_ui::Rect {
         x: r.x.round() as i32,
@@ -242,4 +229,37 @@ pub fn swap_channels(pixels: &mut [u8]) {
     for px in pixels.as_chunks_mut::<4>().0.iter_mut() {
         px.swap(0, 2);
     }
+}
+
+/// Everything that lies above a window's content: menus, sheets, words at
+/// the lower edge. One card for all programs, so none has a rim, corners or
+/// a shadow of its own.
+pub fn raised(out: &mut PixmapMut, r: Rect, style: &crate::Style) {
+    let p = style.palette;
+    let radius = Radius::DEFAULT.xl as f32;
+    shadow(out, r, radius, Elevation::ISLAND, style.light);
+    round_fill(out, r, radius, p.surface_alt);
+    rim(out, r, radius, FileDialog::selected(p));
+}
+
+/// A thin line between two parts of a window.
+pub fn hairline(out: &mut PixmapMut, p: Palette, r: Rect) {
+    round_fill(out, r, 0.0, FileDialog::selected(p));
+}
+
+/// The column at the left of a window, with its edge.
+pub fn side_ground(out: &mut PixmapMut, p: Palette, area: Rect) {
+    round_fill(out, area, 0.0, FileDialog::sidebar(p));
+    let edge = Rect::new(area.right() - 1.0, area.y, 1.0, area.h);
+    hairline(out, p, edge);
+}
+
+/// The handle of a scrollbar; `lit` while the pointer has to do with it.
+pub fn scroll_handle(out: &mut PixmapMut, p: Palette, r: Rect, lit: bool) {
+    let color = if lit {
+        p.text_dim
+    } else {
+        FileDialog::selected(p)
+    };
+    capsule_fill(out, r, color);
 }

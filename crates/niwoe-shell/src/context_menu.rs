@@ -35,16 +35,12 @@ fn menu_palette_from_config(theme_config: &ThemeConfig) -> niwoe_ui::style::Pale
     palette_from_config(theme_config)
 }
 
-fn ui_color(color: niwoe_config::Color) -> niwoe_ui::style::Color {
-    niwoe_ui::style::Color::rgba(color.r, color.g, color.b, color.a)
-}
-
 fn theme_accent_idle(theme_config: &ThemeConfig) -> niwoe_ui::style::Color {
-    ui_color(niwoe_tokens::Interaction::DEFAULT.accent_idle(theme_config.colors.accent))
+    niwoe_tokens::Interaction::DEFAULT.accent_idle(theme_config.colors.accent)
 }
 
 fn theme_accent_hover(theme_config: &ThemeConfig) -> niwoe_ui::style::Color {
-    ui_color(niwoe_tokens::Interaction::DEFAULT.accent_hover(theme_config.colors.accent))
+    niwoe_tokens::Interaction::DEFAULT.accent_hover(theme_config.colors.accent)
 }
 
 /// The menu's own background, for one that does not lie on glass: what is

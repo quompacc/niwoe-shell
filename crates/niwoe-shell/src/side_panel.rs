@@ -221,7 +221,7 @@ pub(crate) fn draw(
     ground(canvas, (width, height), radius, config);
     let mut pen = Pen {
         pm: canvas,
-        ink: Ink::new(&theme, config),
+        ink: crate::glass_kit::ink(&theme, config),
         theme,
     };
     ui.hits.clear();

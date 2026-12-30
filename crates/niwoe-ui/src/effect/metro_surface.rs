@@ -54,7 +54,7 @@ mod tests {
         let mut pixmap = Pixmap::new(96, 96).expect("pixmap");
         let mut canvas = pixmap.as_mut();
 
-        let theme = Theme::TOKYO_NIGHT_METRO;
+        let theme = Theme::DARK;
         paint_metro_surface(
             &mut canvas,
             Rect {
@@ -64,7 +64,7 @@ mod tests {
                 height: 96,
             },
             theme.palette.surface,
-            Palette::TOKYO_NIGHT_METRO.accent_alt,
+            Palette::DARK.accent_alt,
             &theme,
             4,
         );

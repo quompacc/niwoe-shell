@@ -5,16 +5,16 @@
 use niwoe_i18n::t;
 use std::collections::HashMap;
 
-use niwoe_scene::draw::{fill, line_height, rounded, symbol, text};
+use niwoe_scene::draw::{line_height, symbol, text};
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, FileDialog};
+use niwoe_tokens::FileDialog;
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
 use super::content::Columns;
 use super::dialog::{Dialog, Purpose};
 use super::layout::{Rect, Target};
-use super::paint::{self, round_fill, state_fill, text_fit};
+use super::paint::{self, hairline, round_fill, scroll_handle, state_fill, text_fit};
 use super::render::Frame;
 use super::render_preview;
 use super::render_search;
@@ -294,7 +294,7 @@ pub fn scrollbar(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let h = (vp.h * vp.h / c.height).max(D.row_height as f32);
     let y = vp.y + (vp.h - h) * (dialog.scroll / max);
     let bar = Rect::new(vp.right() + (D.card_pad as f32 - w) / 2.0, y, w, h);
-    round_fill(out, bar, w / 2.0, FileDialog::selected(style.palette));
+    scroll_handle(out, style.palette, bar, false);
 }
 
 /// The facts card: the focused item's icon, name, type and facts, and
@@ -348,7 +348,7 @@ pub fn facts(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
     y += line_height(D.caption_size) + D.button_gap as f32;
     let fact_h = D.fact_height as f32;
     for (label, value) in &t.facts {
-        hairline(out, inner.x, y, inner.w, FileDialog::selected(p));
+        hairline(out, p, Rect::new(inner.x, y, inner.w, 1.0));
         let row = Rect::new(inner.x, y, inner.w, fact_h);
         let top = top_in(row, D.small_size);
         text(out, label, D.small_size, inner.x, top, p.text_dim);
@@ -361,7 +361,7 @@ pub fn facts(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
     }
     if !t.summary.is_empty() {
         let row = Rect::new(inner.x, inner.bottom() - fact_h, inner.w, fact_h);
-        hairline(out, inner.x, row.y, inner.w, FileDialog::selected(p));
+        hairline(out, p, Rect::new(inner.x, row.y, inner.w, 1.0));
         let top = top_in(row, D.caption_size);
         text_fit(
             out,
@@ -372,11 +372,5 @@ pub fn facts(out: &mut PixmapMut, dialog: &Dialog, frame: &Frame<'_>) {
             inner.w,
             p.text_dim,
         );
-    }
-}
-
-fn hairline(out: &mut PixmapMut, x: f32, y: f32, w: f32, color: Color) {
-    if let Some(line) = rounded(x, y, w, 1.0, 0.0) {
-        fill(out, &line, color);
     }
 }

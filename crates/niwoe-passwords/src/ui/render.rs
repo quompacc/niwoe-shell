@@ -5,11 +5,11 @@
 use niwoe_i18n::t;
 use niwoe_scene::draw::{line_height, stroke, symbol, text};
 use niwoe_scene::kit::{
-    capsule_fill, clipped, focus_ring, rim, round_fill, shadow, state_fill, switch, text_fit,
-    text_in, Rect,
+    capsule_fill, clipped, focus_ring, raised, round_fill, scroll_handle, side_ground, state_fill,
+    switch, text_fit, text_in, Rect,
 };
 use niwoe_scene::{window, Style};
-use niwoe_tokens::{Color, Elevation, FileDialog, Palette};
+use niwoe_tokens::{Color, FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
 use niwoe_vault::due::due;
 use niwoe_vault::fields;
@@ -139,9 +139,7 @@ pub fn sign(out: &mut PixmapMut, name: &str, r: Rect, radius: f32, size: f32) {
 
 fn side(out: &mut PixmapMut, app: &App, o: &Open, p: Palette, scratch: &mut Option<Pixmap>) {
     let area = Rect::new(0.0, 0.0, M.side as f32, app.height as f32);
-    round_fill(out, area, 0.0, FileDialog::sidebar(p));
-    let edge = Rect::new(area.right() - 1.0, 0.0, 1.0, area.h);
-    round_fill(out, edge, 0.0, FileDialog::selected(p));
+    side_ground(out, p, area);
     search(out, app, p);
     let rows = app.side_rows();
     clipped(out, scratch, rows, |out| {
@@ -334,8 +332,7 @@ fn scrollbar(out: &mut PixmapMut, app: &App, o: &Open, p: Palette) {
     let y = body.y + (track - h) * o.scroll / (height - body.h);
     let w = M.scrollbar as f32;
     let x = body.right() - (M.pad as f32 + w) / 2.0;
-    capsule_fill(out, Rect::new(x, y, w, h), p.control().groove);
-    capsule_fill(out, Rect::new(x, y, w, h), FileDialog::selected(p));
+    scroll_handle(out, p, Rect::new(x, y, w, h), false);
 }
 
 /// A word at the lower edge that goes by itself.
@@ -347,10 +344,7 @@ fn toast(out: &mut PixmapMut, app: &App, told: &str, style: &Style) {
     let x = (body.x + (body.w - w) / 2.0).round();
     let y = app.height as f32 - (M.pad + M.toast) as f32;
     let r = Rect::new(x, y, w, M.toast as f32);
-    let radius = M.card_radius as f32;
-    shadow(out, r, radius, Elevation::ISLAND, style.light);
-    round_fill(out, r, radius, p.surface_alt);
-    rim(out, r, radius, FileDialog::selected(p));
+    raised(out, r, style);
     symbol(out, Symbol::Info, p.accent, M.icon, r.x + pad, r.middle());
     text_in(out, told, M.text, r, 2.0 * pad + M.icon as f32, p.text);
 }

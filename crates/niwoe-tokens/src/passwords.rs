@@ -72,7 +72,6 @@ pub struct Passwords {
     pub choices: usize,
     /// A sheet before the window, and how much that hides of it.
     pub sheet: i32,
-    pub veil: u8,
     /// The card for a new database, and the room of a value in it with
     /// the buttons beside that.
     pub make: i32,
@@ -139,7 +138,6 @@ impl Passwords {
         note_lines: 5,
         choices: 6,
         sheet: 440,
-        veil: 170,
         make: 520,
         value: 220,
         rekey_from: 900,

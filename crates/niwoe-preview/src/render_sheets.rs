@@ -1,13 +1,13 @@
 //! Drawing the pages of a PDF.
 
-use niwoe_scene::kit::{round_fill, text_in, Rect};
+use niwoe_scene::kit::{raised, round_fill, text_in, Rect};
 use niwoe_scene::Style;
 use niwoe_tokens::{Palette, Preview};
 use tiny_skia::{FilterQuality, Pixmap, PixmapMut, PixmapPaint, Transform};
 
 use crate::app::{App, M};
 use crate::bar::{self, label};
-use crate::render::{raised, sign};
+use crate::render::sign;
 
 pub fn sheets(out: &mut PixmapMut, app: &App, p: Palette) {
     let Some(sheets) = &app.sheets else { return };
@@ -59,7 +59,7 @@ fn picture(out: &mut PixmapMut, image: &Pixmap, r: Rect) {
 pub fn offer(out: &mut PixmapMut, app: &App, style: &Style) {
     let Some(offer) = bar::offer(app) else { return };
     let p = style.palette;
-    raised(out, offer.area, M.button_radius as f32 + 2.0, style);
+    raised(out, offer.area, style);
     for (item, r) in &offer.items {
         let hover = app.hover == Some(*item);
         let pressed = hover && app.pressed == Some(*item);

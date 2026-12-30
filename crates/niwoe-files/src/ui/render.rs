@@ -2,14 +2,15 @@
 //! the menu. The files are in `render_files.rs`.
 
 use niwoe_i18n::t;
-use niwoe_scene::draw::{line_height, rounded, stroke, symbol, text, text_centered, with_alpha};
+use niwoe_scene::draw::{line_height, symbol, text, text_centered, with_alpha};
 use niwoe_scene::field::Field;
 use niwoe_scene::kit::{
-    clipped, focus_ring, rim, round_fill, shadow, state_fill, switch, text_fit, Rect,
+    clipped, focus_ring, hairline, raised, rim, round_fill, side_ground, state_fill, switch,
+    text_fit, Rect,
 };
 use niwoe_scene::window;
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, Elevation, FileDialog, Files, Hub, Palette};
+use niwoe_tokens::{Color, FileDialog, Files, Hub, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
@@ -102,9 +103,7 @@ fn symbol_of(place: &Place) -> Symbol {
 
 fn side(out: &mut PixmapMut, app: &App, p: Palette, scratch: &mut Option<Pixmap>) {
     let area = app.layout.side;
-    round_fill(out, area, 0.0, FileDialog::sidebar(p));
-    let edge = Rect::new(area.right() - 1.0, 0.0, 1.0, area.h);
-    round_fill(out, edge, 0.0, FileDialog::selected(p));
+    side_ground(out, p, area);
     let shown = app.place_shown();
     let recent = app.browser.view == View::Recent;
     let trash = app.browser.view == View::Trash;
@@ -321,17 +320,6 @@ pub fn field(
 
 // ---- the menu ----
 
-/// The ground of a menu or card over the files.
-pub fn raised(out: &mut PixmapMut, r: Rect, style: &Style) {
-    let p = style.palette;
-    let radius = M.radius as f32;
-    shadow(out, r, radius, Elevation::ISLAND, style.light);
-    round_fill(out, r, radius, p.surface_alt);
-    if let Some(edge) = rounded(r.x + 0.5, r.y + 0.5, r.w - 1.0, r.h - 1.0, radius) {
-        stroke(out, &edge, FileDialog::selected(p), 1.0);
-    }
-}
-
 fn menu(out: &mut PixmapMut, app: &App, menu: &Menu, style: &Style) {
     let p = style.palette;
     let radius = M.radius as f32;
@@ -369,7 +357,7 @@ fn menu(out: &mut PixmapMut, app: &App, menu: &Menu, style: &Style) {
                 let x = r.right() - pad - FileDialog::DEFAULT.toggle_width as f32;
                 switch(out, p, x, r.middle(), chosen(&app.settings, choice));
             }
-            Part::Line(r) => round_fill(out, r, 0.0, FileDialog::selected(p)),
+            Part::Line(r) => hairline(out, p, r),
             Part::Entry(choice, label, key, r) => {
                 row(out, r, touched(app, Target::Choice(choice)));
                 let sign = match choice {

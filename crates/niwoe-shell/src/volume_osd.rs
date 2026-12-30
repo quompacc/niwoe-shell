@@ -11,7 +11,7 @@ use niwoe_ui::effect::{measure_text, truncate_to_fit};
 use crate::{
     audio::AudioSnapshot,
     card_parts::{hit, rect, slider, slider_value, status_icon, BODY, CAPTION},
-    glass_kit::{text_at, Ink},
+    glass_kit::text_at,
     panel_view::status_symbols::Symbol,
     popup_card::draw_card_body,
     Painter, Rect,
@@ -27,7 +27,10 @@ thread_local! {
 pub(crate) fn draw(painter: &mut Painter<'_>, theme: &ThemeConfig, audio: &AudioSnapshot) {
     draw_card_body(painter, theme);
     SLIDER.set(None);
-    let ink = Ink::new(&crate::ui::tokens::glass_theme_from_config(theme), theme).bgra();
+    let ink = crate::glass_kit::bgra(crate::glass_kit::ink(
+        &crate::ui::tokens::glass_theme_from_config(theme),
+        theme,
+    ));
     let Some(mut pm) = painter.pixmap() else {
         return;
     };
@@ -77,7 +80,10 @@ pub(crate) fn draw_microphone(
 ) {
     draw_card_body(painter, theme);
     SLIDER.set(None);
-    let ink = Ink::new(&crate::ui::tokens::glass_theme_from_config(theme), theme).bgra();
+    let ink = crate::glass_kit::bgra(crate::glass_kit::ink(
+        &crate::ui::tokens::glass_theme_from_config(theme),
+        theme,
+    ));
     let Some(mut pm) = painter.pixmap() else {
         return;
     };

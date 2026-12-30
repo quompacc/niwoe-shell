@@ -3,7 +3,7 @@
 //! colour comes from the theme ([`Ink`]), every size from the tokens.
 
 use niwoe_scene::{draw, Style};
-use niwoe_tokens::{contrast_text, Color, Controls, Elevation, Hub, Keycap, Screenshot};
+use niwoe_tokens::{Color, Controls, Elevation, Keycap, Screenshot};
 use tiny_skia::{
     FillRule, FilterQuality, Paint, Pattern, Pixmap, PixmapMut, SpreadMode, Transform,
 };
@@ -17,43 +17,22 @@ const K: Keycap = Keycap::DEFAULT;
 /// The colours of one draw, from the user's theme as drawn on glass.
 #[derive(Debug, Clone, Copy)]
 pub struct Ink {
-    pub text: Color,
-    pub dim: Color,
-    pub accent: Color,
-    pub on_accent: Color,
-    pub error: Color,
-    pub on_error: Color,
-    /// Quiet fills (groups, key caps) and the chosen segment.
-    pub fill: Color,
-    pub selected: Color,
-    /// Fine lines: the glass rim, dividers, key caps.
-    pub line: Color,
-    /// The glass tint (cover applied when drawn).
-    pub glass: Color,
-    /// The handles and the switch knob when off.
-    pub handle: Color,
+    pub all: niwoe_tokens::Ink,
     pub light: bool,
+}
+
+impl std::ops::Deref for Ink {
+    type Target = niwoe_tokens::Ink;
+
+    fn deref(&self) -> &Self::Target {
+        &self.all
+    }
 }
 
 impl Ink {
     pub fn new(style: &Style) -> Ink {
-        let p = style.palette;
-        let on_accent = contrast_text(p.accent);
-        let with = |c: Color, a: u8| Color::rgba(c.r, c.g, c.b, a);
         Ink {
-            text: p.text,
-            dim: p.text_dim,
-            accent: p.accent,
-            on_accent,
-            error: p.error,
-            on_error: contrast_text(p.error),
-            fill: with(p.text, Hub::DEFAULT.fill_alpha),
-            selected: with(p.text, Hub::DEFAULT.selected_alpha),
-            line: style.frame,
-            glass: p.surface,
-            // A light knob in either mode: the surface in the light mode,
-            // the text colour in the dark one.
-            handle: if style.light { p.surface } else { p.text },
+            all: niwoe_tokens::Ink::new(style.palette, style.frame),
             light: style.light,
         }
     }
@@ -165,7 +144,7 @@ impl Canvas<'_> {
             );
             let g = ink.glass;
             draw::fill(&mut self.pm, &path, Color::rgba(g.r, g.g, g.b, cover));
-            draw::stroke(&mut self.pm, &path, ink.line, Controls::BORDER as f32 * s);
+            draw::stroke(&mut self.pm, &path, ink.border, Controls::BORDER as f32 * s);
         }
     }
 
@@ -203,7 +182,7 @@ impl Canvas<'_> {
         let radius = K.radius as f32;
         let line = Controls::BORDER as f32;
         self.fill(cap, radius, ink.fill);
-        self.frame(cap, radius, line, -line, ink.line);
+        self.frame(cap, radius, line, -line, ink.border);
         let x = cap.x as f32 + (w - tw) / 2.0;
         self.text(label, x, cap, K.text_size as f32, ink.dim);
     }

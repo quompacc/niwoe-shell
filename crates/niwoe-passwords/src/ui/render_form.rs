@@ -4,11 +4,11 @@ use niwoe_i18n::t;
 use niwoe_scene::draw::{line_height, symbol, text, text_centered, with_alpha};
 use niwoe_scene::field::Field;
 use niwoe_scene::kit::{
-    button_ground, capsule_fill, clipped, focus_ring, rim, round_fill, shadow, state_fill,
+    button_ground, capsule_fill, clipped, focus_ring, raised, rim, round_fill, state_fill,
     text_fit, text_in, Rect,
 };
 use niwoe_scene::Style;
-use niwoe_tokens::{Elevation, FileDialog, Hub, Palette};
+use niwoe_tokens::{FileDialog, Hub, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
@@ -298,13 +298,10 @@ pub fn sheet(
 ) {
     let p = style.palette;
     let all = Rect::new(0.0, 0.0, app.width as f32, app.height as f32);
-    round_fill(out, all, 0.0, with_alpha(p.surface, M.veil));
+    round_fill(out, all, 0.0, FileDialog::veil(p));
     let places = sheet.places(app.width, app.height);
     let r = places.sheet;
-    let radius = M.card_radius as f32;
-    shadow(out, r, radius, Elevation::ISLAND, style.light);
-    round_fill(out, r, radius, p.surface_alt);
-    rim(out, r, radius, FileDialog::selected(p));
+    raised(out, r, style);
     let t = places.title;
     let title = match sheet {
         Sheet::Make(_) => t!("Make a password"),

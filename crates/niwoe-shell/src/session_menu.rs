@@ -107,7 +107,10 @@ pub(crate) fn card_height(state: &SessionState<'_>) -> u32 {
 pub(crate) fn draw(painter: &mut Painter<'_>, theme: &ThemeConfig, state: &SessionState<'_>) {
     draw_card_body(painter, theme);
     TILES.with(|tiles| tiles.borrow_mut().clear());
-    let ink = Ink::new(&crate::ui::tokens::glass_theme_from_config(theme), theme).bgra();
+    let ink = crate::glass_kit::bgra(crate::glass_kit::ink(
+        &crate::ui::tokens::glass_theme_from_config(theme),
+        theme,
+    ));
     let Some(mut pm) = painter.pixmap() else {
         return;
     };

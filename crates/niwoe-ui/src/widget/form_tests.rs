@@ -98,13 +98,7 @@ fn nothing_is_painted_or_hit_outside_the_scroll_area() {
         };
         let layout = compute_layout(&page, size).unwrap();
         let mut pixmap = tiny_skia::Pixmap::new(WIDTH as u32, 400).unwrap();
-        render_idle(
-            &page,
-            &layout,
-            &mut pixmap.as_mut(),
-            &Theme::TOKYO_NIGHT_METRO,
-        )
-        .unwrap();
+        render_idle(&page, &layout, &mut pixmap.as_mut(), &Theme::DARK).unwrap();
         let painted = |y: usize| {
             let row = WIDTH as usize * 4;
             pixmap.data()[y * row..(y + 1) * row].iter().any(|b| *b > 0)

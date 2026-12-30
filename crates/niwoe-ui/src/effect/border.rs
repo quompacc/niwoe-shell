@@ -51,12 +51,7 @@ mod tests {
         )
         .expect("path");
 
-        paint_border(
-            &mut pixmap.as_mut(),
-            &path,
-            Palette::TOKYO_NIGHT_METRO.accent,
-            2.0,
-        );
+        paint_border(&mut pixmap.as_mut(), &path, Palette::DARK.accent, 2.0);
 
         let changed = pixmap
             .pixels()
@@ -75,12 +70,7 @@ mod tests {
 
         let mut pixmap = Pixmap::new(32, 32).expect("pixmap");
         let before = pixmap.data().to_vec();
-        paint_border(
-            &mut pixmap.as_mut(),
-            &path,
-            Palette::TOKYO_NIGHT_METRO.accent,
-            1.0,
-        );
+        paint_border(&mut pixmap.as_mut(), &path, Palette::DARK.accent, 1.0);
         assert_eq!(pixmap.data(), before.as_slice());
     }
 }
