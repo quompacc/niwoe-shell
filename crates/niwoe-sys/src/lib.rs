@@ -20,6 +20,7 @@ pub mod password;
 pub mod pipe;
 pub mod regular;
 pub mod rename;
+pub mod resolve;
 pub mod scrap;
 pub mod screen_lock;
 pub mod shm;

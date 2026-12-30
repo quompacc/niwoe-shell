@@ -5,7 +5,19 @@ license.workspace = true
 edition = "2021"
 description = "Mail for NIWOE: any provider, small on purpose"
 
-# roxmltree reads what a provider says about its servers; it was in the
-# lockfile before (fontconfig's files).
+# roxmltree reads what a provider says about its servers. IMAP, SMTP and TLS
+# were approved on 2026-12-30 (docs/VORHABEN.md); one TLS stack for both,
+# certificates checked against the system's store.
 [dependencies]
+async-imap = { version = "0.12.0", default-features = false, features = ["runtime-tokio"] }
+futures-util = { version = "0.3", default-features = false }
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "rustls-platform-verifier"] }
+niwoe-sys = { path = "../niwoe-sys" }
 roxmltree = "0.20"
+rustls-platform-verifier = "0.7.1"
+tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "time"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+zeroize = "1"
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["macros"] }

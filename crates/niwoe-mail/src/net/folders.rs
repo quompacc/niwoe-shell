@@ -1,0 +1,286 @@
+//! Folders from IMAP `LIST` responses: role, display name, which to skip.
+
+use async_imap::imap_proto::NameAttribute;
+
+/// Longest folder path kept; anything longer is skipped.
+const MAX_PATH_LEN: usize = 1000;
+/// Longest display name, in characters.
+const MAX_NAME_LEN: usize = 200;
+/// Most folders kept per account.
+pub const MOST: usize = 2000;
+
+/// What a folder is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Role {
+    Inbox,
+    Drafts,
+    Sent,
+    Archive,
+    Trash,
+    Spam,
+    /// Every message once more (Gmail's "All Mail").
+    All,
+    /// Every flagged message once more.
+    Flagged,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Folder {
+    /// The mailbox name exactly as the server sent it (modified UTF-7), for
+    /// later IMAP commands.
+    pub path: String,
+    /// Decoded, without control or invisible characters, for display only.
+    pub name: String,
+    pub role: Option<Role>,
+}
+
+/// Builds a folder from one `LIST` answer, or `None` if it cannot be used:
+/// not selectable, non-existent or unreasonably long.
+pub fn folder(path: &str, attributes: &[NameAttribute<'_>]) -> Option<Folder> {
+    let flag = |name: &str| {
+        attributes
+            .iter()
+            .any(|a| matches!(a, NameAttribute::Extension(ext) if ext.eq_ignore_ascii_case(name)))
+    };
+    let not_selectable = attributes
+        .iter()
+        .any(|a| matches!(a, NameAttribute::NoSelect))
+        || flag("\\Noselect")
+        || flag("\\NonExistent");
+    if not_selectable || path.is_empty() || path.len() > MAX_PATH_LEN {
+        return None;
+    }
+    let role = role(path, attributes);
+    Some(Folder {
+        path: path.to_owned(),
+        name: display_name(path),
+        role,
+    })
+}
+
+/// RFC 6154 special use; `INBOX` is the inbox by definition (RFC 3501).
+fn strip_hidden(text: &str) -> String {
+    let hidden = |c: char| {
+        c.is_control()
+            || matches!(c, '\u{061C}' | '\u{200B}' | '\u{200E}'..='\u{200F}' | '\u{2028}'..='\u{202E}'
+                | '\u{2060}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
+    };
+    text.chars().filter(|c| !hidden(*c)).collect()
+}
+
+fn role(path: &str, attributes: &[NameAttribute<'_>]) -> Option<Role> {
+    if path.eq_ignore_ascii_case("INBOX") {
+        return Some(Role::Inbox);
+    }
+    attributes.iter().find_map(|a| match a {
+        NameAttribute::Sent => Some(Role::Sent),
+        NameAttribute::Drafts => Some(Role::Drafts),
+        NameAttribute::Trash => Some(Role::Trash),
+        NameAttribute::Junk => Some(Role::Spam),
+        NameAttribute::Archive => Some(Role::Archive),
+        NameAttribute::All => Some(Role::All),
+        NameAttribute::Flagged => Some(Role::Flagged),
+        // Gmail's older XLIST spelling.
+        NameAttribute::Extension(ext) if ext.eq_ignore_ascii_case("\\Inbox") => Some(Role::Inbox),
+        _ => None,
+    })
+}
+
+/// A role belongs to one folder only; later folders claiming it keep their
+/// place but lose the role.
+pub fn one_each(folders: &mut [Folder]) {
+    let mut seen = Vec::new();
+    for folder in folders {
+        if let Some(role) = folder.role {
+            if seen.contains(&role) {
+                folder.role = None;
+            } else {
+                seen.push(role);
+            }
+        }
+    }
+}
+
+/// The folder name for display: modified UTF-7 decoded (or the raw path if
+/// it is not valid), control and invisible characters removed, length
+/// limited.
+pub fn display_name(path: &str) -> String {
+    let decoded = decode_modified_utf7(path).unwrap_or_else(|| path.to_owned());
+    strip_hidden(&decoded).chars().take(MAX_NAME_LEN).collect()
+}
+
+/// Decodes IMAP's modified UTF-7 (RFC 3501, section 5.1.3). `None` for
+/// malformed input.
+pub fn decode_modified_utf7(raw: &str) -> Option<String> {
+    let mut out = String::with_capacity(raw.len());
+    let mut rest = raw;
+    while let Some(c) = rest.chars().next() {
+        if c == '&' {
+            let end = rest.find('-')?;
+            let encoded = &rest[1..end];
+            if encoded.is_empty() {
+                out.push('&');
+            } else {
+                out.push_str(&decode_utf16_base64(encoded)?);
+            }
+            rest = &rest[end + 1..];
+        } else if (' '..='~').contains(&c) {
+            out.push(c);
+            rest = &rest[1..];
+        } else {
+            // Only printable ASCII may appear unencoded.
+            return None;
+        }
+    }
+    Some(out)
+}
+
+/// Modified base64 (`,` instead of `/`, no padding) of UTF-16BE.
+fn decode_utf16_base64(encoded: &str) -> Option<String> {
+    let mut units = Vec::with_capacity(encoded.len() * 6 / 16);
+    let mut bits: u32 = 0;
+    let mut count = 0;
+    for byte in encoded.bytes() {
+        let value = match byte {
+            b'A'..=b'Z' => byte - b'A',
+            b'a'..=b'z' => byte - b'a' + 26,
+            b'0'..=b'9' => byte - b'0' + 52,
+            b'+' => 62,
+            b',' => 63,
+            _ => return None,
+        };
+        bits = (bits << 6) | u32::from(value);
+        count += 6;
+        if count >= 16 {
+            count -= 16;
+            units.push(((bits >> count) & 0xffff) as u16);
+        }
+    }
+    // At most five padding bits are left over, and they must be zero.
+    if count >= 6 || bits & ((1 << count) - 1) != 0 || units.is_empty() {
+        return None;
+    }
+    String::from_utf16(&units).ok()
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+    use std::borrow::Cow;
+
+    fn ext(name: &'static str) -> NameAttribute<'static> {
+        NameAttribute::Extension(Cow::Borrowed(name))
+    }
+
+    #[test]
+    fn roles_from_special_use_attributes() {
+        let cases = [
+            ("INBOX", vec![], Some(Role::Inbox)),
+            ("inbox", vec![NameAttribute::Marked], Some(Role::Inbox)),
+            (
+                "[Gmail]/Gesendet",
+                vec![NameAttribute::Sent],
+                Some(Role::Sent),
+            ),
+            ("Drafts", vec![NameAttribute::Drafts], Some(Role::Drafts)),
+            (
+                "Deleted Messages",
+                vec![NameAttribute::Trash],
+                Some(Role::Trash),
+            ),
+            ("Junk", vec![NameAttribute::Junk], Some(Role::Spam)),
+            ("Archive", vec![NameAttribute::Archive], Some(Role::Archive)),
+            (
+                "[Gmail]/Markiert",
+                vec![NameAttribute::Flagged],
+                Some(Role::Flagged),
+            ),
+            (
+                "Alles",
+                vec![ext("\\HasNoChildren"), NameAttribute::All],
+                Some(Role::All),
+            ),
+            ("Posteingang", vec![ext("\\Inbox")], Some(Role::Inbox)),
+            ("Belege", vec![ext("\\HasNoChildren")], None),
+            ("[Gmail]/Wichtig", vec![ext("\\Important")], None),
+        ];
+        for (path, attributes, expected) in cases {
+            let folder = folder(path, &attributes).unwrap();
+            assert_eq!(folder.role, expected, "{path}");
+            assert_eq!(folder.path, path);
+        }
+    }
+
+    #[test]
+    fn unusable_folders_are_skipped() {
+        assert!(folder("[Gmail]", &[NameAttribute::NoSelect]).is_none());
+        assert!(folder("Weg", &[ext("\\NonExistent")]).is_none());
+        assert!(folder("Weg", &[ext("\\NOSELECT")]).is_none());
+        assert!(folder("", &[]).is_none());
+        assert!(folder(&"a".repeat(1001), &[]).is_none());
+        // \Noinferiors only forbids children.
+        assert!(folder("Notes", &[NameAttribute::NoInferiors]).is_some());
+    }
+
+    #[test]
+    fn a_role_is_kept_by_the_first_folder_only() {
+        let mut folders = vec![
+            folder("Sent", &[NameAttribute::Sent]).unwrap(),
+            folder("Sent Items", &[NameAttribute::Sent]).unwrap(),
+        ];
+        one_each(&mut folders);
+        assert_eq!(folders[0].role, Some(Role::Sent));
+        assert_eq!(folders[1].role, None);
+    }
+
+    #[test]
+    fn modified_utf7_decodes() {
+        let cases = [
+            ("INBOX", "INBOX"),
+            ("Entw&APw-rfe", "Entwürfe"),
+            ("[Gmail]/Gel&APY-scht", "[Gmail]/Gelöscht"),
+            ("&ZeVnLIqe-", "日本語"),
+            ("Tom &- Jerry", "Tom & Jerry"),
+            ("&AMQ-rger/&AMQ-", "Ärger/Ä"),
+            ("Smile &2D3eAA-", "Smile 😀"),
+            ("", ""),
+        ];
+        for (raw, expected) in cases {
+            assert_eq!(
+                decode_modified_utf7(raw).as_deref(),
+                Some(expected),
+                "{raw}"
+            );
+        }
+    }
+
+    #[test]
+    fn malformed_modified_utf7_is_rejected() {
+        for raw in [
+            "Entw&APw",  // shift not closed
+            "&APw/-",    // '/' is not in the modified alphabet
+            "&AP-",      // too short for one UTF-16 unit
+            "&APx-",     // non-zero padding bits
+            "&2D0-",     // lone high surrogate
+            "&2D3eAA",   // not closed
+            "&-&",       // second shift not closed
+            "Entwürfe",  // raw non-ASCII
+            "tab\there", // control character
+        ] {
+            assert_eq!(decode_modified_utf7(raw), None, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn display_names_are_sanitised() {
+        assert_eq!(display_name("Entw&APw-rfe"), "Entwürfe");
+        // Malformed: shown as sent, minus control characters.
+        assert_eq!(display_name("Entw&APw"), "Entw&APw");
+        assert_eq!(display_name("bad\r\nname"), "badname");
+        // Encoded control and bidi characters are removed after decoding:
+        // U+0007, U+202E.
+        assert_eq!(display_name("a&AAc-b&IC4-c"), "abc");
+        assert_eq!(display_name(&"x".repeat(500)).chars().count(), 200);
+    }
+}
