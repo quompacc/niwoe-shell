@@ -198,8 +198,10 @@ impl App {
                 .then(|| (Target::Again, t!("Try again"))),
         };
         let words = match self.removing {
-            false => (stuck.into_iter())
-                .chain([(Target::Remove, t!("Remove account"))])
+            // Removing keeps its place: the other one goes away by itself,
+            // and a second click must not land on what moved up.
+            false => std::iter::once((Target::Remove, t!("Remove account")))
+                .chain(stuck)
                 .collect(),
             true => vec![(Target::Remove, t!("Remove")), (Target::Keep, t!("Cancel"))],
         };

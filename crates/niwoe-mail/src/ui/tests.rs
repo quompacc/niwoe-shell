@@ -208,14 +208,15 @@ fn every_card_fits_the_smallest_window() {
 #[test]
 fn what_is_stuck_can_be_tried_again() {
     let mut app = with_accounts(&["erika@gmx.de"]);
-    let first = |app: &App| app.buttons()[0].0;
-    assert_eq!(first(&app), Target::Remove);
+    let shown = |app: &App| -> Vec<Target> { app.buttons().iter().map(|b| b.0).collect() };
+    let alone = [Target::Remove];
+    assert_eq!(shown(&app), alone);
     app.heard(News::Shut(Shut::Keyring));
     assert_eq!(click(&mut app, Target::Again), Action::Again);
     app.heard(News::Shut(Shut::Key));
     assert_eq!(click(&mut app, Target::Anew), Action::Anew);
     app.heard(News::Open);
-    assert_eq!(first(&app), Target::Remove);
+    assert_eq!(shown(&app), alone);
     let state = |connection| State {
         connection,
         first: false,
@@ -223,7 +224,7 @@ fn what_is_stuck_can_be_tried_again() {
         why: None,
     };
     app.heard(News::Account(0, state(Connection::Rejected)));
-    assert_eq!(first(&app), Target::Again);
+    assert_eq!(shown(&app), [Target::Remove, Target::Again]);
     app.heard(News::Account(0, state(Connection::Connected)));
-    assert_eq!(first(&app), Target::Remove);
+    assert_eq!(shown(&app), alone);
 }
