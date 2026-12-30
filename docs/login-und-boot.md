@@ -62,7 +62,8 @@ Ohne Argument startet es niri, mit `niwoe` den eigenen Kompositor (Paket `niwoe-
 der Login unten neben der Tastatur, was startet; Klick oder `←`/`→` wechselt. Voreingestellt ist der eigene Kompositor, die Wahl jedes
 Benutzers steht in `/var/cache/niwoe-greeter/session-<name>`. Protokolle: `niri.log` und `compositor.log`.
 Startet der eigene Kompositor nicht (Code 3, oder ein Fehler in den ersten zehn Sekunden), macht `niwoe-session` mit niri
-weiter und setzt `NIWOE_FALLBACK=1`; die Shell meldet es.
+weiter und setzt `NIWOE_FALLBACK=1`; die Shell meldet es. War der Bildschirm in dieser Sitzung schon einmal gesperrt,
+kommt immer der Login: niri würde ohne Sperre starten. Tests: `packaging/test-session.sh`.
 
 `system/session/niwoe-session`, in der VM als `/usr/local/bin/niwoe-session`.
 Kopiert `/etc/niwoe/niri/config.kdl` nach `~/.config/niri/config.kdl`, aber

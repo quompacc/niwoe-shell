@@ -197,6 +197,15 @@ impl App {
         self.refresh();
     }
 
+    /// Saving failed with the form still open: the copy at home is not needed.
+    pub fn still_typed(&self) {
+        if let State::Open(o) = &self.state {
+            if o.busy && o.form.is_some() {
+                o.vault.forget_waiting();
+            }
+        }
+    }
+
     /// Nothing was saved; what was typed stays. Whether it says so itself.
     pub fn not_saved(&mut self, error: &Error) -> bool {
         let Some(o) = self.opened().filter(|o| o.busy) else {

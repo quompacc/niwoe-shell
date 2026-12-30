@@ -1,0 +1,149 @@
+//! What was typed when the file could not be written.
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+
+use niwoe_vault::change::{Change, Filled, Folder};
+use niwoe_vault::{cipher, fields, Error, Unlock, Vault};
+use zeroize::Zeroizing;
+
+const UNLOCK: Unlock = Unlock {
+    password: "only a test",
+    key_file: None,
+    stick: None,
+};
+
+struct Place(PathBuf);
+
+impl Place {
+    fn new(name: &str) -> Place {
+        let dir = std::env::temp_dir().join(format!("niwoe-waiting-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("nas")).unwrap();
+        fs::create_dir_all(dir.join("other")).unwrap();
+        Place(dir)
+    }
+    fn file(&self) -> PathBuf {
+        self.0.join("nas/test.kdbx")
+    }
+    fn make(&self) -> Vault {
+        Vault::create(&self.file(), &UNLOCK, &self.0.join("kept"), cipher::least()).unwrap()
+    }
+    fn open(&self) -> Vault {
+        Vault::open(&self.file(), &UNLOCK, &self.0.join("kept")).unwrap()
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn add(vault: &mut Vault, title: &str, password: &str) {
+    let filled = |name: &str, value: &str, secret| Filled {
+        name: name.into(),
+        value: Zeroizing::new(value.into()),
+        secret,
+    };
+    let change = Change {
+        id: None,
+        folder: Folder::There(vault.db().root().id()),
+        fields: vec![
+            filled(fields::TITLE, title, false),
+            filled(fields::PASSWORD, password, true),
+        ],
+        expires: None,
+    };
+    vault.put(&change).unwrap();
+}
+
+fn passwords(vault: &Vault) -> Vec<String> {
+    let all = vault.db().iter_all_entries();
+    let mut all: Vec<_> = all
+        .map(|e| e.get(fields::PASSWORD).unwrap_or_default().to_owned())
+        .collect();
+    all.sort();
+    all
+}
+
+#[test]
+fn what_was_typed_comes_back_when_the_server_does() {
+    let place = Place::new("server");
+    let mut vault = place.make();
+    let away = place.0.join("away");
+    fs::rename(place.0.join("nas"), &away).unwrap();
+    add(&mut vault, "Bank", "typed");
+    assert!(matches!(vault.save(), Err(Error::Io(_))));
+    vault.wait().unwrap();
+    let copy = vault.waiting_place();
+    let bytes = fs::read(&copy).unwrap();
+    assert!(!bytes.windows(5).any(|w| w == b"typed"), "encrypted");
+    assert_eq!(
+        fs::metadata(&copy).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    drop(vault);
+
+    // Meanwhile another device wrote something else.
+    fs::rename(&away, place.0.join("nas")).unwrap();
+    let mut other = place.open();
+    add(&mut other, "Post", "elsewhere");
+    other.save().unwrap();
+
+    let mut vault = place.open();
+    assert_eq!(passwords(&vault), ["elsewhere"]);
+    assert!(vault.take_waiting().unwrap());
+    assert!(!copy.exists());
+    let mut vault = place.open();
+    assert_eq!(passwords(&vault), ["elsewhere", "typed"]);
+    assert!(!vault.take_waiting().unwrap(), "only once");
+}
+
+#[test]
+fn it_is_there_to_read_also_while_the_file_cannot_be_written() {
+    let place = Place::new("read-only");
+    let mut vault = place.make();
+    add(&mut vault, "Bank", "typed");
+    vault.wait().unwrap();
+    let mut vault = place.open();
+    fs::remove_file(place.file()).unwrap();
+    assert!(vault.take_waiting().is_err());
+    assert_eq!(passwords(&vault), ["typed"]);
+    assert!(vault.waiting_place().exists(), "goes on waiting");
+}
+
+#[test]
+fn a_copy_that_is_there_already_is_not_doubled() {
+    let place = Place::new("twice");
+    let mut vault = place.make();
+    add(&mut vault, "Bank", "typed");
+    vault.wait().unwrap();
+    // The file was written after all, but the program ended before it tidied.
+    vault.save().unwrap();
+    let mut vault = place.open();
+    assert!(vault.take_waiting().unwrap());
+    assert_eq!(passwords(&place.open()), ["typed"]);
+}
+
+#[test]
+fn another_database_or_another_password_leaves_it_alone() {
+    let place = Place::new("other");
+    let mut vault = place.make();
+    add(&mut vault, "Bank", "typed");
+    vault.wait().unwrap();
+    let kept = place.0.join("kept");
+    let path = place.0.join("other/test.kdbx");
+    let mut same_name = Vault::create(&path, &UNLOCK, &kept, cipher::least()).unwrap();
+    assert!(!same_name.take_waiting().unwrap());
+
+    let new = Unlock {
+        password: "a new one",
+        ..UNLOCK
+    };
+    let mut there = place.open();
+    there.rekey("only a test", &new).unwrap();
+    assert!(matches!(there.take_waiting(), Err(Error::WrongKey)));
+    assert!(vault.waiting_place().exists());
+}

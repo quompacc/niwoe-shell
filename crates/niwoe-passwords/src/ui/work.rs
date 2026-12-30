@@ -1,6 +1,7 @@
 //! What takes a while and goes on threads: opening, saving, making a
 //! database, asking for files.
 
+use std::cell::Cell;
 use std::io::ErrorKind;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
@@ -31,14 +32,19 @@ impl Ui {
                 stick: stick.as_ref(),
             };
             let path = settings.database.unwrap_or_default();
-            let opened = answered(|| Vault::open(&path, &unlock, &kept()));
-            let _ = got.send(Got::Opened(opened.map(Box::new)));
+            let opened = answered(|| {
+                let mut vault = Box::new(Vault::open(&path, &unlock, &kept())?);
+                let waited = vault.take_waiting();
+                Ok((vault, waited))
+            });
+            let _ = got.send(Got::Opened(opened));
         });
     }
 
     /// Do `job` on a copy and write that: what is open stays as it is until
-    /// the file is.
-    pub(super) fn save(&mut self, job: Job) {
+    /// the file is. `leaving`: the window locks or closes and nobody will see
+    /// how it ended, so what was typed is put away at home first.
+    pub(super) fn save(&mut self, job: Job, leaving: bool) {
         let State::Open(open) = &self.app.state else {
             return;
         };
@@ -51,7 +57,9 @@ impl Ui {
         let bin = t!("Trash");
         self.follow_touch();
         in_thread("save", move || {
-            let saved = answered(move || {
+            let waits = Cell::new(false);
+            let saved = answered(|| {
+                let typed = matches!(job, Job::Put(_));
                 if let Job::Key(new) = job {
                     let stick = new.yubikey.map(Yubikey::stick);
                     let unlock = Unlock {
@@ -93,7 +101,7 @@ impl Ui {
                         None
                     }
                 };
-                let taken = vault.save()?;
+                let taken = write(&mut vault, typed, leaving, &waits)?;
                 Ok(Saved {
                     vault,
                     id,
@@ -102,11 +110,11 @@ impl Ui {
                     key: None,
                 })
             });
-            let _ = got.send(Got::Saved(saved));
+            let _ = got.send(Got::Saved(saved.map_err(|e| (e, waits.get()))));
         });
     }
 
-    pub(super) fn saved(&mut self, saved: Result<Saved, Error>) {
+    pub(super) fn saved(&mut self, saved: Result<Saved, (Error, bool)>) {
         self.saving = false;
         let closing = std::mem::take(&mut self.closing);
         match saved {
@@ -127,10 +135,16 @@ impl Ui {
                     });
                 }
             }
-            Err(e) => {
-                tracing::warn!("not saved: {e}");
+            Err((e, waits)) => {
+                tracing::warn!("not saved: {e}, waits at home: {waits}");
+                self.app.still_typed();
                 if let State::Locked(locked) = &mut self.app.state {
-                    locked.error = Some(edit::trouble(&e));
+                    locked.error = Some(match waits {
+                        true => {
+                            t!("Not in the file yet, kept here encrypted until you unlock").into()
+                        }
+                        false => edit::trouble(&e),
+                    });
                 } else if !self.app.not_saved(&e) {
                     self.tell(edit::trouble(&e));
                 }
@@ -258,6 +272,44 @@ impl Ui {
     }
 }
 
+/// Write `vault`. What was typed also goes home, encrypted: before, when
+/// the window is `leaving` (a server may not answer for minutes), or when it
+/// fails, as the window may be locked by then. `waits` says whether it is
+/// there. A YubiKey is not asked twice before.
+fn write(vault: &mut Vault, typed: bool, leaving: bool, waits: &Cell<bool>) -> Result<bool, Error> {
+    let put_away = |vault: &Vault| match vault.wait() {
+        Ok(()) => waits.set(true),
+        Err(e) => tracing::warn!("not kept at home: {e}"),
+    };
+    if typed && leaving && !vault.asks_stick() {
+        put_away(vault);
+    }
+    let written = vault.save();
+    match &written {
+        Ok(_) => vault.forget_waiting(),
+        Err(Error::Stick(_)) => {}
+        Err(_) if typed && !waits.get() => put_away(vault),
+        Err(_) => {}
+    }
+    written
+}
+
+/// What came of changes that waited at home, for people.
+pub(super) fn waited(waited: &Result<bool, Error>, vault: &Vault) -> Option<String> {
+    match waited {
+        Ok(false) => None,
+        Ok(true) => Some(t!("Saved what you typed before it locked").into()),
+        Err(e) => {
+            tracing::warn!("what waited was not written: {e}");
+            let place = vault.waiting_place();
+            Some(t!(
+                "Typed before it locked, still only here: {place}",
+                place = place.display()
+            ))
+        }
+    }
+}
+
 /// A panic is an answer too: without one the window would wait for ever.
 fn answered<T>(work: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> {
     catch_unwind(AssertUnwindSafe(work)).unwrap_or(Err(Error::NotVerified))
@@ -292,7 +344,30 @@ fn with_ending(path: PathBuf, ending: &str) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::{answered, with_ending};
+    use super::{answered, with_ending, write};
+    use crate::ui::app::State;
+    use crate::ui::tests::open;
+    use std::cell::Cell;
+
+    /// The folder of the database `open` makes is gone after it: a server
+    /// that does not answer.
+    #[test]
+    fn what_was_typed_waits_at_home_when_the_file_is_out_of_reach() {
+        for leaving in [true, false] {
+            let app = open(&format!("waits-{leaving}"));
+            let State::Open(o) = &app.state else { panic!() };
+            let mut vault = o.vault.clone();
+            for typed in [false, true] {
+                let waits = Cell::new(false);
+                assert!(write(&mut vault, typed, leaving, &waits).is_err());
+                assert_eq!(waits.get(), typed);
+                assert_eq!(vault.waiting_place().exists(), typed);
+            }
+            let kept = vault.waiting_place();
+            let place = kept.parent().and_then(std::path::Path::parent).unwrap();
+            std::fs::remove_dir_all(place).unwrap();
+        }
+    }
 
     #[test]
     fn a_thread_that_panics_still_answers() {

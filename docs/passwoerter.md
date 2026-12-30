@@ -119,6 +119,11 @@ Webseiten in Gruppen zeigen.
   Datei, Ansicht und Eingabe, wie sie waren.
 - Ein Klick daneben verwirft nichts. Sperren, Ruhezustand und Schließen speichern, was im
   Formular steht; der Stand davor liegt im Verlauf. Zweimal Schließen wartet nicht mehr.
+- **Datei nicht erreichbar** (`niwoe-vault/src/waiting.rs`): Beim Sperren und Schließen kommt das Getippte zuerst
+  verschlüsselt nach `~/.local/state/niwoe/passwords/waiting`, mit dem Schlüssel der Datenbank, erst dann auf das NAS.
+  Klappt das Speichern, verschwindet die Kopie; sonst kommt sie beim nächsten Entsperren dazu wie eine Änderung von
+  einem anderen Gerät. Bekam die Datei inzwischen ein anderes Passwort, bleibt die Kopie liegen, und das Fenster sagt wo.
+  Mit YubiKey entsteht sie nur, wenn der Stick antwortet.
 - **Ordner** (`folders.rs`): Ein Klick zeigt, was darin ist, der Pfeil davor klappt nur auf
   und zu. Umbenennen mit Strg+E. Gelöscht wird in den Papierkorb, mit allem darin; von dort
   zurück an den alten Platz oder nach Rückfrage endgültig. Oberste Ebene, Papierkorb und ein

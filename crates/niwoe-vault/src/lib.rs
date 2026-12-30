@@ -18,6 +18,7 @@ mod stick_setup;
 #[cfg(test)]
 mod stick_tests;
 pub mod vault;
+mod waiting;
 
 pub use keepass::db::{fields, Entry, EntryId, EntryRef, GroupId, GroupRef, Value};
 pub use keepass::Database;
