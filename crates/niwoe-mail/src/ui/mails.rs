@@ -153,7 +153,7 @@ impl Mails {
     pub fn arrange(&mut self, width: i32, height: i32) {
         let panes = self.panes(width, height);
         if let (Some(Open::Here(reading, page)), Some(pane)) = (&mut self.open, panes.read) {
-            if page.width != pane.w {
+            if page.width != pane.w || page.scale != niwoe_ui::scale::current() {
                 *page = Page::new(reading, pane.w);
             }
         }

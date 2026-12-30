@@ -196,6 +196,7 @@ macro_rules! program {
                 _: &$crate::program::reexports::QueueHandle<Self>,
                 _: &$crate::program::reexports::WlSurface,
             ) {
+                $crate::program::Program::parts(self).pane.measure();
                 $crate::program::Program::redraw(self);
             }
         }

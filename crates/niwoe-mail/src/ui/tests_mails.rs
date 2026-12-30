@@ -213,6 +213,17 @@ fn a_narrow_window_shows_the_list_or_the_mail() {
 }
 
 #[test]
+fn another_scale_breaks_the_lines_anew() {
+    let mut app = reading(&["erika@gmx.de"]);
+    let _scale = niwoe_ui::scale::enter(niwoe_ui::Scale::from_steps(180));
+    app.arrange();
+    let Some(Open::Here(_, page)) = &app.mails.open else {
+        panic!("the mail is open");
+    };
+    assert_eq!(page.scale, niwoe_ui::Scale::from_steps(180));
+}
+
+#[test]
 fn every_line_of_a_mail_stays_in_its_room() {
     let mut long = mail(1);
     long.text = format!(
@@ -220,12 +231,15 @@ fn every_line_of_a_mail_stays_in_its_room() {
         "x".repeat(5000),
         "wort und noch eines ".repeat(300)
     );
-    for width in [380.0, 700.0, 2000.0] {
+    let wide = [380.0, 583.0, 700.0, 2000.0];
+    let all = [120, 150, 180, 210].map(|steps| wide.map(|width| (steps, width)));
+    for (steps, width) in all.into_iter().flatten() {
+        let _scale = niwoe_ui::scale::enter(niwoe_ui::Scale::from_steps(steps));
         let page = super::page::Page::new(&long, width);
         for piece in &page.pieces {
             assert!(piece.at.right() <= width);
             let w = niwoe_ui::measure_text(&piece.text, M.text).0 as f32;
-            assert!(w <= piece.at.w + 1.0, "{w} {}", piece.text);
+            assert!(w <= piece.at.w, "{w} {} at {steps}", piece.text);
         }
         assert!(page.pieces.last().unwrap().at.bottom() <= page.height);
     }

@@ -197,7 +197,8 @@ impl App {
         }
     }
 
-    fn arrange(&mut self) {
+    /// For the size and the scale the window has now.
+    pub fn arrange(&mut self) {
         self.mails.arrange(self.width, self.height);
         let area = self.side_rows();
         let height = (self.side().len() as i32 * M.row) as f32;

@@ -157,6 +157,7 @@ impl Pane {
     pub(crate) fn configure(&mut self, serial: u32) -> Option<(i32, i32)> {
         self.xdg_surface.ack_configure(serial);
         self.fit_zoom();
+        self.measure();
         let own = |v: i32| self.zoom.inward(v.max(0) as u32) as i32;
         let margin = FileDialog::DEFAULT.screen_margin;
         let pick = |pending: i32, bound: i32, want: i32, min: i32| match (own(pending), own(bound))
@@ -237,6 +238,11 @@ impl Pane {
         self.zoom.drawing(self.output_scale())
     }
 
+    /// Text is measured with the scale it is drawn at from now on.
+    pub fn measure(&self) {
+        niwoe_ui::scale::stay(self.scale());
+    }
+
     pub fn set_title(&self, title: &str) {
         self.toplevel.set_title(title.to_owned());
     }
@@ -247,8 +253,8 @@ impl Pane {
         if !self.configured || !self.dirty || self.waiting || self.hidden {
             return;
         }
+        self.measure();
         let scale = self.scale();
-        let _scale = niwoe_ui::scale::enter(scale);
         let (width, height) = (self.size.0 as u32, self.size.1 as u32);
         let size = (scale.len(width), scale.len(height));
         let Some(slot) = self.buffer(wl, size) else {

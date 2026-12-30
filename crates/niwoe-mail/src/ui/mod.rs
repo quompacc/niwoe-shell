@@ -289,6 +289,7 @@ impl Program for Ui {
     }
 
     fn draw(&mut self) {
+        self.app.arrange();
         self.ask();
         let (app, scratch) = (&self.app, &mut self.scratch);
         self.window

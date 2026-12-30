@@ -9,6 +9,7 @@ use niwoe_scene::input::{lines, wrap};
 use niwoe_scene::kit::Rect;
 
 use super::app::M;
+use niwoe_ui::Scale;
 
 /// How a line of the page looks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +34,8 @@ pub struct Piece {
 pub struct Page {
     /// Of the pane it was made for.
     pub width: f32,
+    /// Letters are not equally wide at every scale.
+    pub scale: Scale,
     pub height: f32,
     pub pieces: Vec<Piece>,
     /// The line between the head and the text.
@@ -128,6 +131,10 @@ impl Page {
             });
             y += h + small;
         }
+        // As much room above the line as between two parts of the head.
+        if mail.forged || !mail.warnings.is_empty() || !mail.attachments.is_empty() {
+            y += small;
+        }
         let edge = y;
         y += gap;
 
@@ -161,6 +168,7 @@ impl Page {
         }
         Page {
             width,
+            scale: niwoe_ui::scale::current(),
             height: y + pad,
             pieces,
             edge,

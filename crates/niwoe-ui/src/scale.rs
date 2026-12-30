@@ -94,6 +94,13 @@ pub fn enter(scale: Scale) -> Entered {
     Entered(CURRENT.replace(scale))
 }
 
+/// What this thread measures and draws with from now on, outside of
+/// [`enter`]. A program with one window measures its text where a key or the
+/// mouse asks for it, and has to find the widths it is drawn with.
+pub fn stay(scale: Scale) {
+    CURRENT.set(scale);
+}
+
 /// Restores the scale that was current before [`enter`].
 pub struct Entered(Scale);
 
