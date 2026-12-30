@@ -2,7 +2,7 @@
 
 Desktop und Programme von NIWOE, einem Linux aus einem Guss: Leiste, Startmenü,
 Einstellungen, Store, Anmeldung und Sperre, dazu Dateimanager, Vorschau,
-Passwortmanager, Musik und Medienspieler. Geschrieben in Rust, auf Void Linux.
+Passwortmanager, Musik und Medienspieler. Geschrieben in Rust, auf Arch Linux.
 
 Die Fenster zeichnet und ordnet der eigene Kompositor
 [niwoe-compositor](https://github.com/quompacc/niwoe-compositor). Wer Kacheln und
@@ -39,8 +39,8 @@ Die wichtigsten:
 
 ## Bauen
 
-Nur unter Linux. Benötigt werden unter anderem libclang, wayland, xkbcommon,
-freetype, dbus und PAM (Paketliste für Void in `.github/workflows/ci.yml`).
+Nur unter Linux. Benötigt werden unter anderem wayland, xkbcommon,
+freetype, fontconfig, SQLCipher und PAM (Paketliste für Arch in `.github/workflows/ci.yml`).
 
 ```sh
 cargo fmt --all -- --check
@@ -53,6 +53,8 @@ cargo test --workspace
 - [docs/UEBERGABE.md](docs/UEBERGABE.md): verbindlicher Plan und Phasen
 - [docs/HERKUNFT.md](docs/HERKUNFT.md): woher der Code stammt
 - [docs/DESIGN.md](docs/DESIGN.md): Designregeln
+- [docs/pakete.md](docs/pakete.md): Pakete, Bau und Signatur
+- [docs/pflege.md](docs/pflege.md): bekannte Lücken prüfen und beurteilen
 - [docs/messwerte.md](docs/messwerte.md): Messwerte pro Phase
 - [docs/STAND.md](docs/STAND.md): aktueller Stand und nächster Schritt
 
