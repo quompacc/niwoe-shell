@@ -34,12 +34,26 @@ const MOST_WIDTH: u32 = 4000;
 /// The largest mail, with its pictures.
 const MOST_INPUT: usize = 24 << 20;
 
-/// Whether the engine is installed. It is no part of the package: it comes
-/// only while somebody maintains it (docs/mail.md).
+/// The series of the library Void stopped at in January 2026 (WebKit 2.50).
+/// It has known holes. Another program may bring it along all the same.
+const LEFT_BEHIND: u32 = 19;
+
+/// Whether an engine is installed that somebody maintains. It is no part of
+/// the package (docs/mail.md).
 pub fn is_there() -> bool {
     let name = webkit::LIBRARY.to_str().unwrap_or_default();
-    ["/usr/lib", "/usr/lib64"].map(|dir| std::path::Path::new(dir).join(name).exists())
-        != [false, false]
+    ["/usr/lib", "/usr/lib64"].iter().any(|dir| {
+        // The name leads to the file, and that one says its series.
+        let file = std::path::Path::new(dir).join(name).canonicalize();
+        file.is_ok_and(|file| file.to_str().is_some_and(is_maintained))
+    })
+}
+
+/// `….so.0.19.7`: the number in the middle grows with every series.
+fn is_maintained(file: &str) -> bool {
+    let numbers = file.rsplit_once(".so.0.").map(|(_, numbers)| numbers);
+    let series = numbers.and_then(|n| n.split('.').next()?.parse::<u32>().ok());
+    series.is_some_and(|series| series > LEFT_BEHIND)
 }
 
 /// Colours for what a mail leaves open.

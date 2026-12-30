@@ -133,7 +133,8 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
 - Unter dem Zeiger steht, wohin ein Verweis führt. Zeigt sein Text eine andere Adresse oder sieht das Ziel nach einer
   Falle aus, steht der Grund dabei, und erst ein zweiter Klick öffnet es.
 - `libwebkit2gtk41` ist keine Abhängigkeit des Pakets. Es wird nur in der Sandbox geladen, beim Namen (`web/webkit.rs`);
-  fehlt es, zeigt das Fenster ohne weiteren Hinweis den Text (`web::is_there`).
+  fehlt es, zeigt das Fenster ohne weiteren Hinweis den Text (`web::is_there`). Dasselbe gilt für die Baureihe, bei der Void
+  stehen blieb (Bibliothek `0.19`, WebKit 2.50) und jede ältere: Andere Programme bringen sie mit, etwa `wxWidgets-gtk3`.
 
 ## Vorgabe: WebKit nur gepflegt (30.12.2026)
 
