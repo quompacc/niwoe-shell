@@ -35,6 +35,7 @@ members = [
     "crates/niwoe-clock",
     "crates/niwoe-vault",
     "crates/niwoe-passwords",
+    "crates/niwoe-mail",
     "crates/challenge_response",
 ]
 

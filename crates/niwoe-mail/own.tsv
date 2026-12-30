@@ -1,0 +1,4 @@
+# Providers Thunderbird's list lacks, from their own SRV records or, IONOS, asked at the servers (30.12.2026). Columns as in providers.tsv
+Fastmail	password	imap.fastmail.com:993:tls	%EMAILADDRESS%	smtp.fastmail.com:465:tls	%EMAILADDRESS%	fastmail.com
+Infomaniak	password	mail.infomaniak.com:993:tls	%EMAILADDRESS%	mail.infomaniak.com:465:tls	%EMAILADDRESS%	infomaniak.com infomaniak.ch ik.me
+IONOS	password	imap.ionos.de:993:tls	%EMAILADDRESS%	smtp.ionos.de:465:tls	%EMAILADDRESS%	ionos.de

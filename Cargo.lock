@@ -1366,6 +1366,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "niwoe-mail"
+version = "0.30.3"
+dependencies = [
+ "roxmltree",
+]
+
+[[package]]
 name = "niwoe-mime"
 version = "0.30.3"
 dependencies = [
