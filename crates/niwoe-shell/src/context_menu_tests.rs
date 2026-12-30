@@ -10,8 +10,8 @@ fn state() -> ContextMenuState {
     }
 }
 
-fn items() -> [(&'static str, ContextMenuAction); ROWS] {
-    [("Start", ContextMenuAction::Launch); ROWS]
+fn items() -> [&'static str; ROWS] {
+    ["Start"; ROWS]
 }
 
 #[test]
@@ -85,7 +85,8 @@ fn draw_overlay_does_not_panic() {
         MenuRows {
             items: &items,
             icons: &[],
-            submenu_arrows: &[],
+            flyout: None,
+            separated: true,
         },
         &ThemeConfig::default(),
     );
@@ -104,7 +105,8 @@ fn draw_overlay_modifies_canvas_at_menu_location() {
         MenuRows {
             items: &items,
             icons: &[],
-            submenu_arrows: &[],
+            flyout: None,
+            separated: true,
         },
         &ThemeConfig::default(),
     );
@@ -149,26 +151,6 @@ fn submenu_hit_item_local_returns_correct_index() {
     let first_mid_y = (VPAD + ITEM_H / 2) as f64;
     assert_eq!(submenu_hit_item_local(sub_x, first_mid_y), Some(0));
     assert_eq!(submenu_hit_item_local(5.0, first_mid_y), None);
-}
-
-#[test]
-fn glass_menu_palette_uses_theme_colors() {
-    let mut theme = ThemeConfig::default();
-    theme.decorations.glass = true;
-    theme.decorations.glass_blur = true;
-    theme.colors.text = niwoe_config::Color::rgb(1, 2, 3);
-    theme.colors.border = niwoe_config::Color::rgb(4, 5, 6);
-
-    let pal = menu_palette_from_config(&theme);
-
-    assert_eq!(
-        (pal.text.r, pal.text.g, pal.text.b, pal.text.a),
-        (1, 2, 3, 255)
-    );
-    assert_eq!(
-        (pal.border.r, pal.border.g, pal.border.b, pal.border.a),
-        (4, 5, 6, 255)
-    );
 }
 
 #[test]

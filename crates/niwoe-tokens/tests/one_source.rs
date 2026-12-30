@@ -144,3 +144,73 @@ fn no_program_has_a_colour_of_its_own() {
     }
     assert!(wrong.is_empty(), "use Palette:\n{}", wrong.join("\n"));
 }
+
+/// What every program needs to draw is drawn in one place. A second card,
+/// line or set of colours looks right on the day it is written and is
+/// forgotten the next time the look changes.
+#[test]
+fn no_program_builds_the_shared_pieces_itself() {
+    // Where a piece is made: the programs' kit, the shell's glass, and the
+    // tools they stand on.
+    const HOMES: [&str; 7] = [
+        "niwoe-tokens/",
+        "niwoe-scene/",
+        "niwoe-ui/",
+        "niwoe-shell/src/glass_card.rs",
+        "niwoe-shell/src/glass_kit.rs",
+        "niwoe-shell/src/ui/tokens.rs",
+        "niwoe-config/src/theme/types/",
+    ];
+    // (what gives it away, what to use, further places that may)
+    const PIECES: [(&str, &str, &[&str]); 11] = [
+        ("fn raised(", "niwoe_scene::kit::raised", &[]),
+        ("fn hairline(", "niwoe_scene::kit::hairline", &[]),
+        ("fn state_fill(", "Palette::state_fill", &[]),
+        ("fn rim(", "niwoe_scene::kit::rim", &[]),
+        ("fn with_alpha(", "Color::with_alpha", &[]),
+        ("fn focus_ring(", "niwoe_scene::kit::focus_ring", &[]),
+        ("fn scroll_handle(", "niwoe_scene::kit::scroll_handle", &[]),
+        // The dialog's corners are its own to round; the settings are laid
+        // out in whole pixels.
+        (
+            "FileDialog::sidebar(",
+            "niwoe_scene::kit::side_ground",
+            &["portal/src/ui/sidebar.rs", "control_center/frame.rs"],
+        ),
+        // Pictures on a stage of their own, not over a window.
+        (
+            "Elevation::ISLAND",
+            "niwoe_scene::kit::raised",
+            &["screenshot/src/picture.rs", "panel_view/render.rs"],
+        ),
+        (
+            "glass_tint_color()",
+            "crate::glass_card",
+            &["side_panel.rs", "panel_view/taskbar.rs"],
+        ),
+        (
+            "struct Ink",
+            "niwoe_tokens::Ink",
+            &["screenshot/src/paint.rs"],
+        ),
+    ];
+    let mut all = Vec::new();
+    files(&root().join("crates"), &mut all);
+    let mut wrong = Vec::new();
+    for path in all {
+        let name = path.to_string_lossy().into_owned();
+        let of_tests = name.contains("/tests") || name.contains("tests.rs");
+        let home = HOMES.iter().any(|home| name.contains(home));
+        if of_tests || home || !name.ends_with(".rs") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        let text = text.split("#[cfg(test)]\nmod ").next().unwrap();
+        for (sign, instead, may) in PIECES {
+            if text.contains(sign) && !may.iter().any(|place| name.contains(place)) {
+                wrong.push(format!("{name}: `{sign}`, use {instead}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

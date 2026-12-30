@@ -9,7 +9,7 @@ use niwoe_scene::draw::{fill, line_height, rounded, symbol, text, text_centered,
 use niwoe_scene::field::Field;
 use niwoe_scene::kit::{
     button_ground, capsule_fill, clipped, focus_ring, hairline, rim, round_fill, side_ground,
-    state_fill, text_fit, text_in, Rect,
+    sign_in, state_fill, text_fit, text_in, Rect,
 };
 use niwoe_scene::Style;
 use niwoe_tokens::{Color, FileDialog, Hub, Interaction, Music, Palette};
@@ -423,15 +423,7 @@ pub fn round_button(
     sign: Symbol,
 ) {
     button_ground(out, p, r, r.h / 2.0, touched(app, target));
-    let size = M.icon;
-    symbol(
-        out,
-        sign,
-        p.text,
-        size,
-        r.x + (r.w - size as f32) / 2.0,
-        r.middle(),
-    );
+    sign_in(out, sign, p.text, M.icon, r);
 }
 
 fn bar(out: &mut PixmapMut, app: &App, f: &mut Frame) {

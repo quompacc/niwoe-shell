@@ -8,25 +8,16 @@
 
 use niwoe_config::{ThemeConfig, ThemeSurface};
 use niwoe_i18n::t;
-use niwoe_tokens::Interaction;
-use niwoe_ui::{
-    effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
-    paint::Rect,
-};
+use niwoe_tokens::{Radius, Typography, WifiQuestion};
+use niwoe_ui::{effect::paint_button_ground, paint::Rect};
 use tiny_skia::Pixmap;
 
-use crate::ui::tokens::{color_with_alpha, palette_from_config};
+use crate::glass_kit;
 
-pub(crate) const MODAL_WIDTH: i32 = 460;
-pub(crate) const MODAL_HEIGHT: i32 = 230;
+const T: WifiQuestion = WifiQuestion::DEFAULT;
+pub(crate) const MODAL_WIDTH: i32 = T.width;
+pub(crate) const MODAL_HEIGHT: i32 = T.height;
 
-const PAD_X: i32 = 28;
-const FIELD_H: i32 = 40;
-const FIELD_TOP: i32 = 96;
-const BTN_W: i32 = 180;
-const BTN_H: i32 = 44;
-const BTN_GAP: i32 = 16;
-const BTN_BOTTOM_MARGIN: i32 = 24;
 /// Cap on rendered mask dots so a very long password never overflows the field.
 const MAX_MASK_DOTS: usize = 28;
 
@@ -41,20 +32,20 @@ pub(crate) enum ModalButton {
 /// the left, Connect (accent) on the right — same arrangement as the consent
 /// modal so the muscle memory carries over.
 fn button_rects() -> (Rect, Rect) {
-    let total = BTN_W * 2 + BTN_GAP;
+    let total = T.button_width * 2 + T.gap;
     let left_x = (MODAL_WIDTH - total) / 2;
-    let y = MODAL_HEIGHT - BTN_BOTTOM_MARGIN - BTN_H;
+    let y = MODAL_HEIGHT - T.pad - T.button_height;
     let cancel = Rect {
         x: left_x,
         y,
-        width: BTN_W,
-        height: BTN_H,
+        width: T.button_width,
+        height: T.button_height,
     };
     let connect = Rect {
-        x: left_x + BTN_W + BTN_GAP,
+        x: left_x + T.button_width + T.gap,
         y,
-        width: BTN_W,
-        height: BTN_H,
+        width: T.button_width,
+        height: T.button_height,
     };
     (cancel, connect)
 }
@@ -62,10 +53,10 @@ fn button_rects() -> (Rect, Rect) {
 /// The password field rectangle (modal-local coordinates).
 fn field_rect() -> Rect {
     Rect {
-        x: PAD_X,
-        y: FIELD_TOP,
-        width: MODAL_WIDTH - 2 * PAD_X,
-        height: FIELD_H,
+        x: T.pad,
+        y: T.pad + T.title_height + T.note_height + T.gap / 2,
+        width: MODAL_WIDTH - 2 * T.pad,
+        height: T.field_height,
     }
 }
 
@@ -98,166 +89,76 @@ pub(crate) fn draw_wifi_password_modal(
     hovered: Option<ModalButton>,
     theme_config: &ThemeConfig,
 ) {
-    let w = MODAL_WIDTH as u32;
-    let h = MODAL_HEIGHT as u32;
-    let Some(mut pm) = Pixmap::new(niwoe_ui::scale::len(w), niwoe_ui::scale::len(h)) else {
+    let Some(mut pixmap) = Pixmap::new(
+        niwoe_ui::scale::len(canvas_w),
+        niwoe_ui::scale::len(canvas_h),
+    ) else {
         return;
     };
-    let pal = palette_from_config(theme_config);
-    let treatment = theme_config
-        .decorations
-        .surface_treatment(ThemeSurface::Modal);
-    let modal_radius = treatment.radius.round() as i32;
-    let card_fill = color_with_alpha(theme_config.glass_tint_color(), treatment.fill_alpha);
-    let card_border = color_with_alpha(pal.border, treatment.frame_alpha);
-    let control_radius = theme_config
-        .decorations
-        .surface_radius(ThemeSurface::Control)
-        .round() as i32;
-
-    // Card background + border.
-    let bg = Rect {
-        x: 0,
-        y: 0,
-        width: MODAL_WIDTH,
-        height: MODAL_HEIGHT,
+    let pm = &mut pixmap.as_mut();
+    let ink = glass_kit::ink(&glass_kit::glass_theme(theme_config), theme_config);
+    let modal = ThemeSurface::Modal;
+    let radius = crate::ui::tokens::surface_radius_from_config(theme_config, modal);
+    let area = |x: i32, y: i32, width: i32, height: i32| Rect {
+        x,
+        y,
+        width,
+        height,
     };
-    if let Some(p) = rounded_rect_path(bg, modal_radius) {
-        paint_fill(&mut pm.as_mut(), &p, card_fill);
-        paint_border(&mut pm.as_mut(), &p, card_border, 1.0);
-    }
+    let all = area(0, 0, T.width, T.height);
+    crate::glass_card::paint_glass(pm, all, radius, theme_config, modal);
 
-    // Title + the SSID being joined.
-    paint_text(
-        &mut pm.as_mut(),
-        t!("Connect to Wi-Fi"),
-        PAD_X,
-        46,
-        17.0,
-        pal.text,
+    let (title, body) = (
+        Typography::DEFAULT.title_size as f32,
+        Typography::DEFAULT.body_size as f32,
     );
-    let who = fit(ssid.trim(), 40);
-    paint_text(&mut pm.as_mut(), &who, PAD_X, 76, 13.5, pal.text_dim);
+    let room = T.width - 2 * T.pad;
+    let line = area(T.pad, T.pad, room, T.title_height);
+    glass_kit::text_at(pm, t!("Connect to Wi-Fi"), T.pad, line, title, ink.text);
+    let line = area(T.pad, T.pad + T.title_height, room, T.note_height);
+    let who = niwoe_ui::effect::truncate_to_fit(ssid.trim(), room, body);
+    glass_kit::text_at(pm, &who, T.pad, line, body, ink.dim);
 
-    // Password field: neutral surface box with masked dots.
+    // The field: masked dots, or what belongs in it.
     let field = field_rect();
-    if let Some(p) = rounded_rect_path(field, control_radius) {
-        paint_fill(&mut pm.as_mut(), &p, pal.surface);
-        paint_border(&mut pm.as_mut(), &p, card_border, 1.0);
-    }
-    if password_len == 0 {
-        paint_text(
-            &mut pm.as_mut(),
-            t!("Password"),
-            field.x + 12,
-            field.y + 26,
-            13.5,
-            pal.text_dim,
-        );
-    } else {
-        let dots: String = "\u{25cf}".repeat(password_len.min(MAX_MASK_DOTS));
-        paint_text(
-            &mut pm.as_mut(),
-            &dots,
-            field.x + 12,
-            field.y + 26,
-            13.5,
-            pal.text,
-        );
-    }
+    let corner = Radius::DEFAULT.md;
+    paint_button_ground(pm, field, corner, ink.fill, ink.border);
+    let dots = "\u{25cf}".repeat(password_len.min(MAX_MASK_DOTS));
+    let (text, color) = match password_len {
+        0 => (t!("Password"), ink.dim),
+        _ => (dots.as_str(), ink.text),
+    };
+    glass_kit::text_at(pm, text, field.x + T.gap, field, body, color);
 
-    // Buttons.
     let (cancel, connect) = button_rects();
-    let cancel_bg = if hovered == Some(ModalButton::Cancel) {
-        Interaction::DEFAULT.hover(pal.surface)
-    } else {
-        pal.surface
-    };
-    if let Some(p) = rounded_rect_path(cancel, control_radius) {
-        paint_fill(&mut pm.as_mut(), &p, cancel_bg);
-        paint_border(&mut pm.as_mut(), &p, card_border, 1.0);
-    }
-    let connect_bg = if hovered == Some(ModalButton::Connect) {
-        Interaction::DEFAULT.hover(pal.accent)
-    } else {
-        pal.accent
-    };
-    if let Some(p) = rounded_rect_path(connect, control_radius) {
-        paint_fill(&mut pm.as_mut(), &p, connect_bg);
-    }
-    paint_text(
-        &mut pm.as_mut(),
-        t!("Cancel"),
-        cancel.x + 50,
-        cancel.y + 28,
-        13.5,
-        pal.text,
-    );
-    paint_text(
-        &mut pm.as_mut(),
-        t!("Connect"),
-        connect.x + 52,
-        connect.y + 28,
-        13.5,
-        pal.surface,
-    );
-
-    blit(
-        canvas,
-        niwoe_ui::scale::len(canvas_w) as i32,
-        niwoe_ui::scale::len(canvas_h) as i32,
-        &pm,
-    );
-}
-
-fn fit(s: &str, max: usize) -> String {
-    if s.chars().count() <= max {
-        return s.to_string();
-    }
-    let mut out: String = s.chars().take(max.saturating_sub(1)).collect();
-    out.push('\u{2026}');
-    out
-}
-
-/// Blit a premultiplied Pixmap onto the straight BGRA canvas at the origin.
-fn blit(canvas: &mut [u8], cw: i32, ch: i32, pm: &Pixmap) {
-    let pw = pm.width() as i32;
-    let ph = pm.height() as i32;
-    let src = pm.pixels();
-    for my in 0..ph {
-        if my >= ch {
-            break;
+    let buttons = [
+        (
+            cancel,
+            ModalButton::Cancel,
+            t!("Cancel"),
+            ink.control,
+            ink.rim,
+            ink.text,
+        ),
+        (
+            connect,
+            ModalButton::Connect,
+            t!("Connect"),
+            ink.accent,
+            ink.accent,
+            ink.on_accent,
+        ),
+    ];
+    for (rect, which, label, ground, rim, color) in buttons {
+        paint_button_ground(pm, rect, corner, ground, rim);
+        if hovered == Some(which) {
+            glass_kit::fill(pm, rect, ink.fill, corner);
         }
-        for mx in 0..pw {
-            if mx >= cw {
-                break;
-            }
-            let pi = (my * pw + mx) as usize;
-            if pi >= src.len() {
-                continue;
-            }
-            let px = src[pi];
-            let a = px.alpha();
-            if a == 0 {
-                continue;
-            }
-            let ci = ((my * cw + mx) * 4) as usize;
-            if ci + 3 >= canvas.len() {
-                continue;
-            }
-            let rp = px.red() as u32;
-            let gp = px.green() as u32;
-            let bp = px.blue() as u32;
-            let inv = 255 - a as u32;
-            let db = canvas[ci] as u32;
-            let dg = canvas[ci + 1] as u32;
-            let dr = canvas[ci + 2] as u32;
-            canvas[ci] = (bp + db * inv / 255).min(255) as u8;
-            canvas[ci + 1] = (gp + dg * inv / 255).min(255) as u8;
-            canvas[ci + 2] = (rp + dr * inv / 255).min(255) as u8;
-            canvas[ci + 3] = 255;
-        }
+        let (width, _) = niwoe_ui::effect::measure_text(label, body);
+        let x = rect.x + (rect.width - width) / 2;
+        glass_kit::text_at(pm, label, x, rect, body, color);
     }
+    glass_kit::copy_to_bgra(pixmap.data(), canvas);
 }
 
 #[cfg(test)]
@@ -285,7 +186,7 @@ mod tests {
         assert_eq!(hit_button((MODAL_WIDTH / 2) as f64, 10.0), None);
         // Gap between the two buttons.
         let (cancel, _connect) = button_rects();
-        let gap_x = (cancel.x + cancel.width + BTN_GAP / 2) as f64;
+        let gap_x = (cancel.x + cancel.width + T.gap / 2) as f64;
         let gap_y = (cancel.y + cancel.height / 2) as f64;
         assert_eq!(hit_button(gap_x, gap_y), None);
     }

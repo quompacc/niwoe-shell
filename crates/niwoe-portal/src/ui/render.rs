@@ -180,14 +180,7 @@ pub(super) fn round_button(
     } else {
         p.text_dim
     };
-    symbol(
-        out,
-        icon,
-        ink,
-        size,
-        r.x + (r.w - size as f32) / 2.0,
-        r.middle(),
-    );
+    niwoe_scene::kit::sign_in(out, icon, ink, size, r);
 }
 
 fn toolbar(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {

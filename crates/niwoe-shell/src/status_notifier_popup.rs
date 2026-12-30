@@ -4,23 +4,20 @@ use niwoe_config::ThemeConfig;
 
 use crate::{status_notifier::DbusMenuEntry, Painter, Rect, TextRenderer};
 
-pub const SNI_MENU_WIDTH: u32 = 280;
-pub const SNI_MENU_MAX_HEIGHT: u32 = 360;
-const PAD_X: i32 = 12;
-const TITLE_TOP: i32 = 10;
-const TITLE_H: i32 = 24;
-const SEP_H: i32 = 2;
-pub const ROW_H: i32 = 28;
-const BODY_TOP_PAD: i32 = 6;
+const T: niwoe_tokens::TrayMenu = niwoe_tokens::TrayMenu::DEFAULT;
+pub const SNI_MENU_WIDTH: u32 = T.width as u32;
+pub const ROW_H: i32 = T.row_height;
+const PAD_X: i32 = T.pad_x;
+const LINE: i32 = niwoe_tokens::Controls::BORDER;
+const BODY_TOP: i32 = T.title_top + T.title_height + LINE + T.body_pad;
 
 pub fn menu_height(row_count: usize) -> u32 {
-    let h = TITLE_TOP + TITLE_H + SEP_H + BODY_TOP_PAD + row_count as i32 * ROW_H + 8;
-    h.clamp(56, SNI_MENU_MAX_HEIGHT as i32) as u32
+    let h = BODY_TOP + row_count as i32 * ROW_H + T.body_pad;
+    h.clamp(T.min_height, T.max_height) as u32
 }
 
 pub fn visible_row_capacity(height: u32) -> usize {
-    let body_top = TITLE_TOP + TITLE_H + SEP_H + BODY_TOP_PAD;
-    let available = height as i32 - body_top - 8;
+    let available = height as i32 - BODY_TOP - T.body_pad;
     (available.max(0) / ROW_H) as usize
 }
 
@@ -28,9 +25,8 @@ pub fn hit_item(entries: &[DbusMenuEntry], height: u32, x: f64, y: f64) -> Optio
     if x < 0.0 || x >= SNI_MENU_WIDTH as f64 || y < 0.0 || y >= height as f64 {
         return None;
     }
-    let body_top = TITLE_TOP + TITLE_H + SEP_H + BODY_TOP_PAD;
-    let row = ((y as i32 - body_top) / ROW_H) as usize;
-    if (y as i32) < body_top || row >= visible_row_capacity(height) {
+    let row = ((y as i32 - BODY_TOP) / ROW_H) as usize;
+    if (y as i32) < BODY_TOP || row >= visible_row_capacity(height) {
         return None;
     }
     entries
@@ -51,78 +47,48 @@ pub fn draw_status_notifier_menu(
     height: u32,
 ) {
     let colors = &theme.colors;
-    let treatment = theme
-        .decorations
-        .surface_treatment(niwoe_config::ThemeSurface::Popup);
     let width = SNI_MENU_WIDTH as i32;
-    let height_i = height as i32;
-
-    // Central glass solidity (glass_alpha) like every other surface.
-    painter.clear(theme.glass_tint_color().with_alpha(treatment.fill_alpha));
-    painter.stroke_rect(
-        Rect {
-            x: 0,
-            y: 0,
-            w: width,
-            h: height_i,
-        },
-        colors.border.with_alpha(treatment.frame_alpha),
-    );
-
-    let title_text = if title.trim().is_empty() {
-        "Tray"
-    } else {
-        title
+    let p = crate::ui::tokens::palette_from_config(theme);
+    let line = niwoe_tokens::FileDialog::selected(p);
+    crate::popup_card::draw_card_body(painter, theme);
+    let title_text = match title.trim() {
+        "" => "Tray",
+        _ => title,
     };
     painter.text_clipped(
         font,
         title_text,
         PAD_X,
-        TITLE_TOP + 16,
+        T.title_top + 16,
         width - 2 * PAD_X,
         colors.accent,
     );
-    let sep_y = TITLE_TOP + TITLE_H;
-    painter.rect(
-        Rect {
-            x: 0,
-            y: sep_y,
-            w: width,
-            h: SEP_H,
-        },
-        colors.accent,
-    );
+    let rule = |y: i32| Rect {
+        x: PAD_X,
+        y,
+        w: width - 2 * PAD_X,
+        h: LINE,
+    };
+    painter.over(rule(T.title_top + T.title_height), line);
 
-    let mut y = sep_y + SEP_H + BODY_TOP_PAD;
+    let mut y = BODY_TOP;
     let max_rows = visible_row_capacity(height);
     for entry in entries.iter().take(max_rows) {
         if entry.separator {
-            painter.rect(
-                Rect {
-                    x: PAD_X,
-                    y: y + ROW_H / 2,
-                    w: width - 2 * PAD_X,
-                    h: 1,
-                },
-                colors.border,
-            );
+            painter.over(rule(y + ROW_H / 2), line);
             y += ROW_H;
             continue;
         }
         if entry.enabled && hovered == Some(entry.id) {
             let row = Rect {
-                x: 0,
+                x: LINE,
                 y,
-                w: width,
+                w: width - 2 * LINE,
                 h: ROW_H,
             };
-            let veil = niwoe_config::Color {
-                a: niwoe_tokens::Panel::DEFAULT.hover_alpha,
-                ..colors.text
-            };
-            painter.rect(row, veil);
+            painter.over(row, niwoe_tokens::FileDialog::fill(p));
         }
-        let indent = (entry.depth as i32).min(3) * 14;
+        let indent = (entry.depth as i32).min(3) * T.indent;
         let label = if entry.label.trim().is_empty() {
             niwoe_i18n::t!("Untitled")
         } else {
@@ -149,7 +115,7 @@ pub fn draw_status_notifier_menu(
             font,
             "...",
             PAD_X,
-            height_i - 8,
+            height as i32 - T.body_pad,
             width - 2 * PAD_X,
             crate::ui::tokens::glass_dim_from_config(theme),
         );
@@ -173,7 +139,7 @@ mod tests {
     #[test]
     fn menu_height_grows_with_rows() {
         assert!(menu_height(5) > menu_height(1));
-        assert!(menu_height(50) <= SNI_MENU_MAX_HEIGHT);
+        assert!(menu_height(50) <= T.max_height as u32);
     }
 
     #[test]

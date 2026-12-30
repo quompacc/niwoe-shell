@@ -368,9 +368,10 @@ impl NiwoeShell {
         };
         if self.hub_visible() {
             let rows = context_menu::MenuRows {
-                items: &menu_items(menu.pin),
+                items: &menu_items(menu.pin).map(|(label, _)| label),
                 icons: &[],
-                submenu_arrows: &[],
+                flyout: None,
+                separated: true,
             };
             context_menu::draw_overlay(canvas, width, height, &menu.state, rows, &self.theme);
         }

@@ -7,7 +7,7 @@
 use niwoe_i18n::{t, tr};
 use niwoe_scene::draw::{line_height, symbol, text, text_centered};
 use niwoe_scene::Style;
-use niwoe_tokens::{Color, Elevation, FileDialog, Palette};
+use niwoe_tokens::{Color, FileDialog, Palette};
 use niwoe_ui::effect::Symbol;
 use tiny_skia::PixmapMut;
 
@@ -15,7 +15,7 @@ use super::confirm::{CANCEL, KEEP, LABELS, REPLACE};
 use super::dialog::Dialog;
 use super::field::Field;
 use super::layout::{Rect, Target};
-use super::paint::{self, hairline, round_fill, text_fit, text_in};
+use super::paint::{self, hairline, raised, round_fill, text_fit, text_in};
 use super::save::NEW_FOLDER;
 
 const D: FileDialog = FileDialog::DEFAULT;
@@ -357,16 +357,7 @@ pub fn confirm(out: &mut PixmapMut, dialog: &Dialog, style: &Style) {
     let l = &dialog.layout;
     let all = Rect::new(0.0, 0.0, l.width, l.height);
     round_fill(out, all, D.corner_radius as f32, FileDialog::veil(p));
-    let radius = D.card_radius as f32;
-    let edge = Rect::new(
-        c.card.x - 1.0,
-        c.card.y - 1.0,
-        c.card.w + 2.0,
-        c.card.h + 2.0,
-    );
-    paint::shadow(out, c.card, radius, Elevation::CARD, style.light);
-    round_fill(out, edge, radius + 1.0, p.border);
-    round_fill(out, c.card, radius, p.surface_alt);
+    raised(out, c.card, style);
     round_fill(out, c.icon, D.row_radius as f32, FileDialog::selected(p));
     let s = D.nav_icon;
     let ix = c.icon.x + (c.icon.w - s as f32) / 2.0;

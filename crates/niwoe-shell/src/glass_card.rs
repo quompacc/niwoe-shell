@@ -21,16 +21,34 @@ pub(crate) fn paint_glass(
     theme: &ThemeConfig,
     surface: ThemeSurface,
 ) {
+    paint(canvas, area, radius, theme, surface, |color| color);
+}
+
+/// The same card on a BGRA canvas (the shell's shm buffers).
+pub(crate) fn paint_glass_bgra(
+    canvas: &mut PixmapMut<'_>,
+    area: Rect,
+    theme: &ThemeConfig,
+    surface: ThemeSurface,
+) {
+    let radius = crate::ui::tokens::surface_radius_from_config(theme, surface);
+    let order = crate::ui::tokens::bgra_color;
+    paint(canvas, area, radius, theme, surface, order);
+}
+
+fn paint(
+    canvas: &mut PixmapMut<'_>,
+    area: Rect,
+    radius: i32,
+    theme: &ThemeConfig,
+    surface: ThemeSurface,
+    order: fn(Color) -> Color,
+) {
     if area.width <= 2 || area.height <= 2 {
         return;
     }
-    let tint = theme.glass_tint_color();
-    let fill = Color::rgba(
-        tint.r,
-        tint.g,
-        tint.b,
-        theme.decorations.shell_surface_fill_alpha(surface),
-    );
+    let cover = theme.decorations.shell_surface_fill_alpha(surface);
+    let fill = order(theme.glass_tint_color().with_alpha(cover));
     if let Some(path) = rounded_rect_path(area, radius) {
         paint_fill(canvas, &path, fill);
     }
@@ -42,7 +60,7 @@ pub(crate) fn paint_glass(
     };
     if let Some(path) = rounded_rect_path(inner, radius - 1) {
         let border = crate::ui::tokens::glass_border_from_config(theme);
-        paint_border(canvas, &path, border, 1.0);
+        paint_border(canvas, &path, order(border), 1.0);
     }
     let edge = Rect {
         x: area.x + radius,

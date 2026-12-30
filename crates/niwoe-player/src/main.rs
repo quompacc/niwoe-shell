@@ -226,5 +226,8 @@ mod tests {
         read.sort_unstable();
         given.sort_unstable();
         assert_eq!(read, given);
+        // And it has no look of its own to fall back to.
+        let own = |l: &&str| l.contains(|c: char| c.is_ascii_digit() && c != '0');
+        assert_eq!(block.lines().find(own), None);
     }
 }

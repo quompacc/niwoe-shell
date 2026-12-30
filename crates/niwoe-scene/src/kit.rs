@@ -3,9 +3,10 @@
 //! room, a clipped area, the focus ring, a button's ground.
 
 use niwoe_tokens::{Color, Controls, Elevation, FileDialog, Palette, Radius};
+use niwoe_ui::effect::Symbol;
 use tiny_skia::{Pixmap, PixmapMut};
 
-use crate::draw::{capsule, fill, line_height, rounded, stroke, text};
+use crate::draw::{capsule, fill, line_height, rounded, stroke, symbol, text};
 
 /// A rectangle in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -262,4 +263,10 @@ pub fn scroll_handle(out: &mut PixmapMut, p: Palette, r: Rect, lit: bool) {
         FileDialog::selected(p)
     };
     capsule_fill(out, r, color);
+}
+
+/// A symbol in the middle of a round button.
+pub fn sign_in(out: &mut PixmapMut, sign: Symbol, ink: Color, size: u32, r: Rect) {
+    let x = r.x + (r.w - size as f32) / 2.0;
+    symbol(out, sign, ink, size, x, r.middle());
 }

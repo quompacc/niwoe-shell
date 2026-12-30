@@ -64,6 +64,8 @@ mod settings_refresh;
 mod settings_view;
 mod shortcuts;
 mod side_panel;
+#[cfg(test)]
+mod small_cards_tests;
 mod spawn;
 mod start_menu;
 mod start_view;
@@ -120,11 +122,11 @@ pub const WORKSPACE_POPUP_WIDTH: u32 = niwoe_tokens::WorkspaceSwitcher::DEFAULT.
 pub const WORKSPACE_POPUP_HEIGHT: u32 = niwoe_tokens::WorkspaceSwitcher::DEFAULT.height as u32;
 pub const NETWORK_POPUP_WIDTH: u32 = niwoe_tokens::QuickSettings::DEFAULT.width as u32;
 pub const NETWORK_POPUP_HEIGHT: u32 = niwoe_tokens::QuickSettings::DEFAULT.height as u32;
-pub const AUDIO_POPUP_WIDTH: u32 = 280;
+pub const AUDIO_POPUP_WIDTH: u32 = niwoe_tokens::Popup::DEFAULT.audio_width as u32;
 /// Text size of the bar and the small popups.
-pub const SHELL_FONT_PX: u32 = 13;
-pub const AUDIO_POPUP_HEIGHT: u32 = 200;
-pub const AUDIO_POPUP_RIGHT_MARGIN: i32 = 126;
+pub const SHELL_FONT_PX: u32 = niwoe_tokens::Typography::DEFAULT.body_size as u32;
+pub const AUDIO_POPUP_HEIGHT: u32 = niwoe_tokens::Popup::DEFAULT.audio_height as u32;
+pub const AUDIO_POPUP_RIGHT_MARGIN: i32 = niwoe_tokens::Popup::DEFAULT.audio_right;
 /// The display of the volume or a power profile, over the lower edge.
 pub const VOLUME_OSD_WIDTH: u32 = niwoe_tokens::Osd::DEFAULT.width as u32;
 pub const VOLUME_OSD_HEIGHT: u32 = niwoe_tokens::Osd::DEFAULT.height as u32;

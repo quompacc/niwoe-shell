@@ -15,217 +15,31 @@ use crate::{
     Painter, Rect, TextRenderer,
 };
 
-pub const PAD_X: i32 = 16;
-pub const PAD_TOP: i32 = 14;
-pub const PAD_BOTTOM: i32 = 14;
-fn card_radius(theme: &ThemeConfig) -> i32 {
-    crate::ui::tokens::surface_radius_from_config(theme, ThemeSurface::Popup)
-}
-
-pub const TITLE_BASELINE: i32 = PAD_TOP + 14;
-pub const TITLE_RULE_Y: i32 = PAD_TOP + 22;
-pub const TITLE_RULE_HEIGHT: i32 = 1;
+const T: niwoe_tokens::Popup = niwoe_tokens::Popup::DEFAULT;
+pub const PAD_X: i32 = T.pad_x;
+pub const PAD_BOTTOM: i32 = T.pad_bottom;
+pub const TITLE_BASELINE: i32 = T.pad_top + T.title_baseline;
+pub const TITLE_RULE_Y: i32 = T.pad_top + T.title_rule;
+pub const TITLE_RULE_HEIGHT: i32 = niwoe_tokens::Controls::BORDER;
 /// Y position where popup body content (rows) begins.
-pub const BODY_TOP: i32 = PAD_TOP + 38;
+pub const BODY_TOP: i32 = T.pad_top + T.body;
+pub const ROW_HEIGHT: i32 = T.row_height;
+pub const ROW_TEXT_BASELINE_OFFSET: i32 = T.row_baseline;
+pub const STATUS_DOT_SIZE: i32 = T.status_dot;
+pub const FOOTER_LINK_HEIGHT: i32 = T.link_height;
+pub const VOLUME_BAR_HEIGHT: i32 = T.volume_bar;
 
-pub const ROW_HEIGHT: i32 = 26;
-pub const ROW_TEXT_BASELINE_OFFSET: i32 = 17;
-
-pub const STATUS_DOT_SIZE: i32 = 8;
-pub const FOOTER_LINK_HEIGHT: i32 = 28;
-pub const VOLUME_BAR_HEIGHT: i32 = 4;
-
-/// Paint the glass tint and the card outline. niri blurs what lies behind
-/// the card (see `wayland::glass`); the tint's cover comes from the theme.
+/// The ground of a small card: the glass of all cards.
 pub fn draw_card_body(painter: &mut Painter<'_>, theme: &ThemeConfig) {
     painter.clear(Color::rgba(0, 0, 0, 0));
-    let fill = theme
-        .decorations
-        .surface_treatment(ThemeSurface::Popup)
-        .fill_alpha;
-    let tint = theme.glass_tint_color();
-    let radius = niwoe_ui::scale::px(card_radius(theme));
-    fill_card(painter, Color::rgba(tint.r, tint.g, tint.b, fill), radius);
-    draw_card_border(painter, glass_border_from_config(theme), radius);
-}
-
-/// Fill the rounded card with `color`, antialiased at the corners.
-fn fill_card(painter: &mut Painter<'_>, color: Color, radius: i32) {
-    let (w, h) = painter.physical_size();
-    for y in 0..h {
-        for x in 0..w {
-            let coverage = rounded_rect_coverage(x, y, w, h, radius);
-            if coverage == 0 {
-                continue;
-            }
-            let alpha = ((u16::from(color.a) * u16::from(coverage)) / 255) as u8;
-            let offset = ((y * w + x) * 4) as usize;
-            painter.data[offset] = ((u16::from(color.b) * u16::from(alpha)) / 255) as u8;
-            painter.data[offset + 1] = ((u16::from(color.g) * u16::from(alpha)) / 255) as u8;
-            painter.data[offset + 2] = ((u16::from(color.r) * u16::from(alpha)) / 255) as u8;
-            painter.data[offset + 3] = alpha;
-        }
-    }
-}
-
-fn draw_card_border(painter: &mut Painter<'_>, color: Color, radius: i32) {
-    let (w, h) = painter.physical_size();
-    let line = niwoe_ui::scale::len(1) as i32;
-    if w == 0 || h == 0 {
-        return;
-    }
-
-    for y in 0..h {
-        for x in 0..w {
-            let outer = rounded_rect_coverage(x, y, w, h, radius);
-            if outer == 0 {
-                continue;
-            }
-            let inner = inner_coverage(x, y, (w, h), radius, line);
-            let coverage = outer.saturating_sub(inner);
-            if coverage == 0 {
-                continue;
-            }
-
-            // Premultiplied "over" the tint already there.
-            let alpha = ((u16::from(color.a) * u16::from(coverage)) / 255) as u8;
-            let offset = ((y * w + x) * 4) as usize;
-            let keep = 255 - u16::from(alpha);
-            for (i, channel) in [color.b, color.g, color.r].into_iter().enumerate() {
-                let src = (u16::from(channel) * u16::from(alpha)) / 255;
-                let dst = (u16::from(painter.data[offset + i]) * keep) / 255;
-                painter.data[offset + i] = (src + dst).min(255) as u8;
-            }
-            let dst_a = (u16::from(painter.data[offset + 3]) * keep) / 255;
-            painter.data[offset + 3] = (u16::from(alpha) + dst_a).min(255) as u8;
-        }
-    }
-}
-
-/// Coverage of what lies inside a frame `line` pixels thick.
-fn inner_coverage(x: i32, y: i32, (w, h): (i32, i32), radius: i32, line: i32) -> u8 {
-    rounded_rect_coverage(
-        x - line,
-        y - line,
-        w - 2 * line,
-        h - 2 * line,
-        radius - line,
-    )
-}
-
-fn rounded_rect_coverage(x: i32, y: i32, w: i32, h: i32, radius: i32) -> u8 {
-    if w <= 0 || h <= 0 || x < 0 || y < 0 || x >= w || y >= h {
-        return 0;
-    }
-    let radius = radius.max(0).min(w / 2).min(h / 2);
-    if radius == 0 {
-        return 255;
-    }
-
-    let mut inside = 0u8;
-    for sy in [0.25_f32, 0.75] {
-        for sx in [0.25_f32, 0.75] {
-            if rounded_rect_sample_inside(x as f32 + sx, y as f32 + sy, w, h, radius) {
-                inside += 1;
-            }
-        }
-    }
-
-    match inside {
-        0 => 0,
-        4 => 255,
-        _ => ((u16::from(inside) * 255) / 4) as u8,
-    }
-}
-
-fn rounded_rect_sample_inside(x: f32, y: f32, w: i32, h: i32, radius: i32) -> bool {
-    let w = w as f32;
-    let h = h as f32;
-    let r = radius as f32;
-    if x < 0.0 || y < 0.0 || x >= w || y >= h {
-        return false;
-    }
-    if x >= r && x < w - r {
-        return true;
-    }
-    if y >= r && y < h - r {
-        return true;
-    }
-
-    let cx = if x < r { r } else { w - r };
-    let cy = if y < r { r } else { h - r };
-    let dx = x - cx;
-    let dy = y - cy;
-    dx * dx + dy * dy <= r * r
-}
-
-/// Draw the shared glass popup border with a caller-provided theme color.
-pub fn draw_glass_card_border_in_rect_with_color(
-    buf: &mut [u8],
-    buf_w: i32,
-    buf_h: i32,
-    rect: Rect,
-    color: Color,
-    radius: i32,
-) {
-    draw_card_border_in_rect(buf, buf_w, buf_h, rect, color, radius);
-}
-
-fn draw_card_border_in_rect(
-    buf: &mut [u8],
-    buf_w: i32,
-    buf_h: i32,
-    rect: Rect,
-    color: Color,
-    radius: i32,
-) {
-    if buf_w <= 0 || buf_h <= 0 || rect.w <= 0 || rect.h <= 0 {
-        return;
-    }
-    let scale = niwoe_ui::scale::current();
-    let buf_w = scale.len(buf_w as u32) as i32;
-    let buf_h = scale.len(buf_h as u32) as i32;
-    let area = niwoe_ui::scale::rect(niwoe_ui::Rect {
-        x: rect.x,
-        y: rect.y,
-        width: rect.w,
-        height: rect.h,
-    });
-    let (w, h) = (area.width, area.height);
-    let radius = scale.px(radius);
-    let line = scale.len(1) as i32;
-
-    for y in 0..h {
-        let py = area.y + y;
-        if py < 0 || py >= buf_h {
-            continue;
-        }
-        for x in 0..w {
-            let px = area.x + x;
-            if px < 0 || px >= buf_w {
-                continue;
-            }
-
-            let outer = rounded_rect_coverage(x, y, w, h, radius);
-            if outer == 0 {
-                continue;
-            }
-            let inner = inner_coverage(x, y, (w, h), radius, line);
-            let coverage = outer.saturating_sub(inner);
-            if coverage == 0 {
-                continue;
-            }
-
-            let alpha = ((u16::from(color.a) * u16::from(coverage)) / 255) as u8;
-            let offset = ((py * buf_w + px) * 4) as usize;
-            if offset + 4 > buf.len() {
-                continue;
-            }
-            buf[offset] = ((u16::from(color.b) * u16::from(alpha)) / 255) as u8;
-            buf[offset + 1] = ((u16::from(color.g) * u16::from(alpha)) / 255) as u8;
-            buf[offset + 2] = ((u16::from(color.r) * u16::from(alpha)) / 255) as u8;
-            buf[offset + 3] = alpha;
-        }
+    let area = niwoe_ui::Rect {
+        x: 0,
+        y: 0,
+        width: painter.width,
+        height: painter.height,
+    };
+    if let Some(mut canvas) = painter.pixmap() {
+        crate::glass_card::paint_glass_bgra(&mut canvas, area, theme, ThemeSurface::Popup);
     }
 }
 

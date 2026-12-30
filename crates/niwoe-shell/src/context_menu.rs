@@ -1,9 +1,6 @@
 use niwoe_config::ThemeConfig;
 use niwoe_i18n::t;
-use niwoe_ui::{
-    effect::{paint_border, paint_fill, paint_text, rounded_rect_path},
-    paint::Rect,
-};
+use niwoe_ui::paint::Rect;
 use tiny_skia::Pixmap;
 
 use crate::ui::tokens::palette_from_config;
@@ -20,43 +17,8 @@ const ITEM_H: i32 = niwoe_tokens::spacing::ContextMenu::ROW_HEIGHT;
 const VPAD: i32 = niwoe_tokens::spacing::ContextMenu::VERTICAL_PAD;
 const PADDING_X: i32 = niwoe_tokens::spacing::ContextMenu::HORIZONTAL_PAD;
 const FONT_SIZE: f32 = niwoe_tokens::Typography::DEFAULT.body_size as f32;
-fn menu_radius(theme_config: &ThemeConfig) -> i32 {
-    theme_config
-        .decorations
-        .surface_radius(niwoe_config::ThemeSurface::Popup)
-        .round() as i32
-}
-
-fn is_glass_menu(theme_config: &ThemeConfig) -> bool {
-    theme_config.decorations.glass && theme_config.decorations.glass_blur
-}
-
-fn menu_palette_from_config(theme_config: &ThemeConfig) -> niwoe_ui::style::Palette {
-    palette_from_config(theme_config)
-}
-
-fn theme_accent_idle(theme_config: &ThemeConfig) -> niwoe_ui::style::Color {
-    niwoe_tokens::Interaction::DEFAULT.accent_idle(theme_config.colors.accent)
-}
-
-fn theme_accent_hover(theme_config: &ThemeConfig) -> niwoe_ui::style::Color {
-    niwoe_tokens::Interaction::DEFAULT.accent_hover(theme_config.colors.accent)
-}
-
-/// The menu's own background, for one that does not lie on glass: what is
-/// below must not show through.
-fn paint_menu_background(
-    canvas: &mut tiny_skia::PixmapMut<'_>,
-    path: &tiny_skia::Path,
-    pal: niwoe_ui::style::Palette,
-) {
-    let solid = niwoe_ui::style::Color {
-        a: u8::MAX,
-        ..pal.surface_alt
-    };
-    paint_fill(canvas, path, solid);
-    paint_border(canvas, path, pal.border, 1.0);
-}
+/// Between a row and the menu's rim.
+const ROW_INSET: i32 = 4;
 
 /// Total surface width depending on whether the settings flyout is open.
 pub(crate) fn total_menu_width(submenu_open: bool) -> i32 {

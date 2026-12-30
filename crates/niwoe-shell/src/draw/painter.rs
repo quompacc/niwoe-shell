@@ -36,11 +36,6 @@ impl<'a> Painter<'a> {
         tiny_skia::PixmapMut::from_bytes(self.data, self.px_w as u32, self.px_h as u32)
     }
 
-    /// The canvas size in physical pixels.
-    pub(crate) fn physical_size(&self) -> (i32, i32) {
-        (self.px_w, self.px_h)
-    }
-
     pub fn clear(&mut self, color: Color) {
         let pixel = argb(color).to_le_bytes();
         for chunk in self.data.as_chunks_mut::<4>().0.iter_mut() {
@@ -144,6 +139,21 @@ impl<'a> Painter<'a> {
     /// Round ends in every layout: dots and slider bars.
     pub fn capsule(&mut self, rect: Rect, color: Color) {
         self.fill_rounded_rect(rect, color, rect.w.min(rect.h));
+    }
+
+    /// `color` over what is there; [`Painter::rect`] puts it in its place,
+    /// which on glass would cut a hole for a translucent one.
+    pub fn over(&mut self, rect: Rect, color: Color) {
+        let Some(mut target) = self.pixmap() else {
+            return;
+        };
+        let area = niwoe_ui::Rect {
+            x: rect.x,
+            y: rect.y,
+            width: rect.w,
+            height: rect.h,
+        };
+        crate::glass_kit::fill(&mut target, area, crate::ui::tokens::bgra_color(color), 0);
     }
 
     pub fn rect(&mut self, rect: Rect, color: Color) {

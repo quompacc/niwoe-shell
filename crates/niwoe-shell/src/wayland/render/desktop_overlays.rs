@@ -37,7 +37,7 @@ impl NiwoeShell {
         };
         let items = crate::context_menu::desktop_item_list();
         let panels = desktop_menu_panels(items.len(), local.submenu_open);
-        let card_buf = self.paint_desktop_menu_card(&frame, &local, &items, &panels);
+        let card_buf = self.paint_desktop_menu_card(&frame, &local, &items);
         let mut menu_px =
             crate::render_scratch::canvas(frame.surface_w, frame.surface_h);
         crate::popup_card::paint_card_panels_with_shadow(
@@ -78,13 +78,12 @@ impl NiwoeShell {
         })
     }
 
-    /// The menu's cards with their items, framed when the theme draws glass.
+    /// The menu's cards with their items.
     fn paint_desktop_menu_card(
         &self,
         frame: &DesktopMenuFrame,
         local: &crate::context_menu::DesktopContextMenuState,
         items: &[(&'static str, crate::context_menu::DesktopContextMenuAction)],
-        panels: &[Rect],
     ) -> crate::render_scratch::Bytes {
         let (card_w, card_h) = (frame.card_w, frame.card_h);
         let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
@@ -96,25 +95,6 @@ impl NiwoeShell {
             items,
             &self.theme,
         );
-        if !(self.theme.decorations.glass && self.theme.decorations.glass_blur) {
-            return card_buf;
-        }
-        let border = self.theme.colors.border;
-        let border_alpha = (self.theme.decorations.glass_frame_alpha.clamp(0.0, 1.0) * 255.0) as u8;
-        let border = niwoe_config::Color::rgba(border.r, border.g, border.b, border_alpha);
-        for panel in panels {
-            crate::popup_card::draw_glass_card_border_in_rect_with_color(
-                &mut card_buf,
-                card_w as i32,
-                card_h as i32,
-                *panel,
-                border,
-                crate::ui::tokens::surface_radius_from_config(
-                    &self.theme,
-                    niwoe_config::ThemeSurface::Popup,
-                ),
-            );
-        }
         card_buf
     }
 

@@ -41,6 +41,26 @@ pub const GLASS_DIM_LIFT: f32 = 0.4;
 /// Cover of the rim round a card of glass.
 pub const FRAME_ALPHA: u8 = 102;
 
+/// How the compositor blurs what lies behind glass. niri's `blur` in
+/// `system/niri` says the same.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Blur {
+    /// How often the picture is halved.
+    pub steps: usize,
+    pub reach: f32,
+    pub saturation: f32,
+    pub grain: f32,
+}
+
+impl Blur {
+    pub const DEFAULT: Blur = Blur {
+        steps: 3,
+        reach: 3.0,
+        saturation: 1.5,
+        grain: 0.02,
+    };
+}
+
 impl Palette {
     /// The colour of the shell's glass: the bar, the Hub, menus and cards.
     /// The two tints of `docs/DESIGN.md`. In the dark it is the windows'

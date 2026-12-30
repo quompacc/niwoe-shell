@@ -186,23 +186,12 @@ fn draw_submenu_arrow_indicator(
     }
 }
 
-/// The rows of a menu: labels with their actions, and the icon and flyout
-/// columns parallel to them. `icons` empty = no icon column; `submenu_arrows[i]`
-/// draws a right-pointing arrow at the right edge of item `i`.
+/// The rows of a menu, and what its icon column holds (empty: none).
 pub(crate) struct MenuRows<'a> {
-    pub(crate) items: &'a [(&'a str, ContextMenuAction)],
+    pub(crate) items: &'a [&'a str],
     pub(crate) icons: &'a [MenuIcon],
-    pub(crate) submenu_arrows: &'a [bool],
-}
-
-/// Render the context menu as an overlay onto the existing BGRA `canvas`.
-pub(crate) fn draw_overlay(
-    canvas: &mut [u8],
-    canvas_w: u32,
-    canvas_h: u32,
-    state: &ContextMenuState,
-    rows: MenuRows<'_>,
-    theme_config: &ThemeConfig,
-) {
-    draw_overlay_with_background(canvas, canvas_w, canvas_h, state, rows, theme_config, true);
+    /// The row that opens a flyout: an arrow at its end.
+    pub(crate) flyout: Option<usize>,
+    /// The last row stands apart, under a line.
+    pub(crate) separated: bool,
 }
