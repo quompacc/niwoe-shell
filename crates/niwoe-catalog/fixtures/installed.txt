@@ -1,0 +1,10 @@
+local/git 2.98.0-1
+    the fast distributed version control system
+local/glib2 2.90.3-1
+    Low level core library
+local/gtk3 1:3.24.52-2
+    GObject-based multi-platform GUI toolkit
+local/kitty 0.51.1-1
+    A modern, hackable, featureful, OpenGL-based terminal emulator
+local/thunar 4.20.11-1 (xfce4)
+    Modern, fast and easy-to-use file manager for Xfce

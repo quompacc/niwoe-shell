@@ -19,30 +19,30 @@ fn scan() -> Scan {
         available: HashMap::from([
             (
                 "firefox".into(),
-                pair("162.0.1_1", "Mozilla Firefox web browser"),
+                pair("162.0.1-1", "Mozilla Firefox web browser"),
             ),
             (
                 "gimp".into(),
-                pair("3.2.8_3", "GNU image manipulation program"),
+                pair("3.2.8-3", "GNU image manipulation program"),
             ),
-            ("gnome-mines".into(), pair("48.1_1", "GNOME puzzle game")),
+            ("gnome-mines".into(), pair("48.1-1", "GNOME puzzle game")),
         ]),
         installed: HashMap::from([
             (
                 "firefox".into(),
-                pair("162.0.1_1", "Mozilla Firefox web browser"),
+                pair("162.0.1-1", "Mozilla Firefox web browser"),
             ),
-            ("Thunar".into(), pair("4.20.11_1", "Thunar File Manager")),
+            ("thunar".into(), pair("4.20.11-1", "Thunar File Manager")),
             (
                 "kitty".into(),
-                pair("0.48.0_1", "A modern, hackable terminal"),
+                pair("0.48.0-1", "A modern, hackable terminal"),
             ),
-            ("glib".into(), pair("2.88_1", "GNU library of C routines")),
+            ("glib".into(), pair("2.88-1", "GNU library of C routines")),
         ]),
         owners: HashMap::from([
             ("firefox".into(), vec!["firefox.desktop".into()]),
             (
-                "Thunar".into(),
+                "thunar".into(),
                 vec![
                     "thunar-bulk-rename.desktop".into(),
                     "thunar-settings.desktop".into(),
@@ -84,7 +84,7 @@ fn catalogue_and_installed_programs_join() {
     assert!(!gimp.is_installed());
     assert_eq!(gimp.app, None, "not installed: nothing to launch");
     // Thunar is in the catalogue: the entry named like the package wins.
-    let thunar = find(&programs, "Thunar").unwrap();
+    let thunar = find(&programs, "thunar").unwrap();
     assert_eq!(thunar.app.as_deref(), Some("thunar.desktop"));
     assert_eq!(thunar.name, "Thunar", "the catalogue's name");
     // kitty is not: its desktop entry gives name and category.

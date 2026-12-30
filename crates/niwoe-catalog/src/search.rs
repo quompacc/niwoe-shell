@@ -108,7 +108,7 @@ mod tests {
         );
         assert_eq!(rank(&dark, "roh").unwrap().rank, Rank::Summary);
         assert_eq!(
-            rank(&fields("Code – OSS", "vscode", "Editor"), "vsc")
+            rank(&fields("Tabellen", "gnumeric", "Editor"), "gnum")
                 .unwrap()
                 .rank,
             Rank::Package

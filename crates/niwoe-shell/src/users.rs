@@ -14,7 +14,7 @@ use niwoe_sys::account::{full_name, storable_full_name, Account};
 
 const MIN_HUMAN_UID: u32 = 1000;
 const MAX_HUMAN_UID: u32 = 60_000;
-/// Void's group for people who may administer the computer.
+/// The group for people who may administer the computer.
 const ADMIN_GROUP: &str = "wheel";
 /// Other people listed at most.
 const MAX_OTHERS: usize = 32;

@@ -1,6 +1,6 @@
 //! Flathub's own catalogue (AppStream XML, as `flatpak update --appstream`
 //! puts it into the user's flatpak directory): the programs the store adds
-//! to Void's when the user turned Flathub on.
+//! to Arch's when the user turned Flathub on.
 //!
 //! The file has over 50 MB, so it is read as a stream and only what the
 //! lists need is kept; a program's page reads it again for its one entry.
@@ -46,9 +46,9 @@ impl App {
         Category::from_desktop(&self.categories)
     }
 
-    /// Package names under which Void may have the same program, likeliest
+    /// Package names under which Arch may have the same program, likeliest
     /// first: "org.gnome.Calculator" → "gnome-calculator", "calculator".
-    pub fn void_names(&self) -> Vec<String> {
+    pub fn package_names(&self) -> Vec<String> {
         let last = self.id.rsplit('.').next().unwrap_or("").to_lowercase();
         let name = self.name.to_lowercase();
         let mut out = Vec::new();
@@ -58,7 +58,7 @@ impl App {
         out.extend([last, name.replace(' ', "-"), name.replace(' ', "")]);
         let mut seen = Vec::new();
         out.retain(|n| {
-            let new = crate::xbps::valid_package_name(n) && !seen.contains(n);
+            let new = crate::pacman::valid_package_name(n) && !seen.contains(n);
             seen.push(n.clone());
             new
         });

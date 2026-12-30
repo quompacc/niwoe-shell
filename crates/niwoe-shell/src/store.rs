@@ -2,7 +2,7 @@
 //! updates and the categories, a page per program, install and remove
 //! through the package service. See `docs/STAND.md`, "Store".
 //!
-//! Data: [`scan`] reads xbps on workers; [`programs`] joins it with the
+//! Data: [`scan`] reads pacman on workers; [`programs`] joins it with the
 //! catalogue and the Hub's desktop entries when either changes. Jobs run
 //! through `crate::updates` (the one client of `niwoe-pkgd`).
 
@@ -108,9 +108,9 @@ pub(crate) struct StoreUi {
     pub(crate) programs: Vec<Program>,
     pub(crate) scan: Option<std::sync::Arc<scan::Scan>>,
     pub(crate) scan_state: scan::ScanState,
-    /// The program of Flathub whose page was open and Void's package of it;
+    /// The program of Flathub whose page was open and Arch's package of it;
     /// kept because a new read of the packages forgets the details.
-    pub(crate) void_twin: Option<(String, String)>,
+    pub(crate) package_twin: Option<(String, String)>,
     pub(crate) details: std::collections::HashMap<String, scan::DetailState>,
     /// The programs must be joined again (new scan or new desktop entries).
     pub(crate) stale: bool,
@@ -196,12 +196,12 @@ impl StoreUi {
             .map_or_else(Default::default, |s| s.flathub.source)
     }
 
-    /// Whether a repository is signed (`xbps-query -L`).
+    /// Whether a repository is signed (`Scan::repositories`).
     pub(crate) fn signed(&self, repository: &str) -> bool {
         self.scan.as_ref().is_some_and(|s| {
             s.repositories
                 .iter()
-                .any(|(url, signed)| url == repository && *signed)
+                .any(|(name, signed)| name == repository && *signed)
         })
     }
 }
@@ -270,13 +270,13 @@ pub(crate) fn sources_line(repositories: &[(String, bool)], flathub: bool) -> &'
         return "";
     }
     let all_signed = repositories.iter().all(|(_, signed)| *signed);
-    let only_void = repositories
+    let only_arch = repositories
         .iter()
-        .all(|(url, _)| niwoe_catalog::is_void(url));
-    match (only_void && !flathub, all_signed) {
-        (false, true) if flathub => t!("Sources: Void and Flathub, signed"),
-        (true, true) => t!("Source: Void repositories, signed"),
-        (false, true) => t!("Sources: Void and others, signed"),
+        .all(|(name, _)| niwoe_catalog::is_arch(name));
+    match (only_arch && !flathub, all_signed) {
+        (false, true) if flathub => t!("Sources: Arch and Flathub, signed"),
+        (true, true) => t!("Source: Arch repositories, signed"),
+        (false, true) => t!("Sources: Arch and others, signed"),
         (_, false) => t!("Sources: not all signed"),
     }
 }
@@ -309,25 +309,25 @@ mod tests {
 
     #[test]
     fn the_sources_line_says_whether_everything_is_signed() {
-        let void = ("https://repo-de.voidlinux.org/current".to_string(), true);
-        let own = ("https://example.org/niwoe/current".to_string(), true);
-        let unsigned = ("/srv/repo".to_string(), false);
+        let arch = ("extra".to_string(), true);
+        let own = ("niwoe".to_string(), true);
+        let unsigned = ("lokal".to_string(), false);
         assert_eq!(sources_line(&[], false), "");
         assert_eq!(
-            sources_line(std::slice::from_ref(&void), false),
-            "Quelle: Void-Paketquellen, signiert"
+            sources_line(std::slice::from_ref(&arch), false),
+            "Quelle: Arch-Paketquellen, signiert"
         );
         assert_eq!(
-            sources_line(&[void.clone(), own], false),
-            "Quellen: Void und weitere, signiert"
+            sources_line(&[arch.clone(), own], false),
+            "Quellen: Arch und weitere, signiert"
         );
         assert_eq!(
-            sources_line(&[void.clone(), unsigned], true),
+            sources_line(&[arch.clone(), unsigned], true),
             "Quellen: nicht alle signiert"
         );
         assert_eq!(
-            sources_line(&[void], true),
-            "Quellen: Void und Flathub, signiert"
+            sources_line(&[arch], true),
+            "Quellen: Arch und Flathub, signiert"
         );
     }
 }

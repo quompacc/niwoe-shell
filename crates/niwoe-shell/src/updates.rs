@@ -5,7 +5,7 @@
 //! system bus (`updates/client.rs`, on worker threads). Workers change the
 //! shared [`View`] and wake the event loop once per burst of changes; the
 //! page reads a copy when it is built. Without the service (not installed)
-//! the page falls back to the old read-only list from `xbps-install -Mun`.
+//! there is no list, and the page says so.
 
 #[path = "updates/background.rs"]
 mod background;
@@ -17,21 +17,18 @@ pub(crate) mod restore;
 pub(crate) mod text;
 
 use std::collections::VecDeque;
-use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 /// Log lines kept for the page; the service sends more, the oldest go.
 const LOG_KEEP: usize = 200;
-/// Fetching the repository index over a slow mirror can take a while.
-const XBPS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum Service {
     #[default]
     Unknown,
     Available,
-    /// Not installed: read-only list, no installing.
+    /// Not installed: no list, no installing.
     Missing,
 }
 
@@ -151,7 +148,7 @@ impl View {
                 || !self.flathub.is_empty())
     }
 
-    /// Updates of Void and of Flathub.
+    /// Updates of the packages and of Flathub.
     pub(crate) fn count(&self) -> usize {
         self.entries.len() + self.flathub.len()
     }
@@ -247,14 +244,14 @@ pub(crate) fn check_now() {
 }
 
 pub(crate) fn install_all() {
-    let (ready, void) = state()
+    let (ready, packages) = state()
         .lock()
         .map(|v| {
-            let void = v.service == Service::Available && !v.entries.is_empty();
-            (v.can_install(), void)
+            let packages = v.service == Service::Available && !v.entries.is_empty();
+            (v.can_install(), packages)
         })
         .unwrap_or_default();
-    if ready && void {
+    if ready && packages {
         start(Job::Update);
     } else if ready {
         crate::flathub::start(crate::flathub::Task::Update { after: Vec::new() });
@@ -274,7 +271,7 @@ pub(crate) fn remove_package(name: &str) -> bool {
 fn run_package(job: Job) -> bool {
     let valid = job
         .package()
-        .is_some_and(niwoe_catalog::xbps::valid_package_name);
+        .is_some_and(niwoe_catalog::pacman::valid_package_name);
     // The service runs one thing at a time, a check too.
     let idle = state()
         .lock()
@@ -358,80 +355,15 @@ fn local_clock() -> Option<String> {
     }
 }
 
-/// Without the service: `xbps-install -Mun` keeps the fetched index in
-/// memory, so no root is needed, and `-n` only reports.
-fn legacy_query() -> Result<Vec<Entry>, String> {
-    let mut command = Command::new("xbps-install");
-    command.env("LC_ALL", "C").arg("-Mun");
-    match crate::process::output_with_timeout(&mut command, XBPS_TIMEOUT) {
-        Some(out) if out.status.success() => {
-            Ok(parse_updates(&String::from_utf8_lossy(&out.stdout)))
-        }
-        Some(out) => {
-            tracing::warn!(
-                "xbps-install -Mun exited {:?}: {}",
-                out.status,
-                String::from_utf8_lossy(&out.stderr).trim()
-            );
-            Err("network".into())
-        }
-        None => {
-            tracing::warn!("xbps-install -Mun did not run or timed out");
-            Err("network".into())
-        }
-    }
-}
-
-/// Updates from `xbps-install -n` output:
-/// `pkgver action arch repository installed_size download_size`.
-fn parse_updates(stdout: &str) -> Vec<Entry> {
-    stdout
-        .lines()
-        .filter_map(|line| {
-            let mut fields = line.split_whitespace();
-            let pkgver = fields.next()?;
-            (fields.next()? == "update").then_some(())?;
-            let download = fields.nth(3).and_then(|s| s.parse().ok()).unwrap_or(0);
-            let (name, new) = pkgver.rsplit_once('-')?;
-            (!name.is_empty()).then(|| Entry {
-                name: name.to_string(),
-                current: String::new(),
-                new: new.to_string(),
-                download,
-                effect: String::new(),
-            })
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn parse_extracts_updates_only() {
-        let out = "\
-kitty-0.48.0_1 update x86_64 https://repo-default.voidlinux.org/current 1180160 512000
-libfoo2-2.0_1 install x86_64 https://repo-default.voidlinux.org/current 20480 8192
-xdg-desktop-portal-gtk-1.15.2_1 update x86_64 https://repo-default.voidlinux.org/current 300000 90000
-";
-        let entries = parse_updates(out);
-        let names: Vec<_> = entries.iter().map(|e| e.name.as_str()).collect();
-        assert_eq!(names, ["kitty", "xdg-desktop-portal-gtk"]);
-        assert_eq!(entries[0].new, "0.48.0_1");
-        assert_eq!(entries[0].download, 512_000);
-    }
-
-    #[test]
-    fn parse_ignores_blanks_and_noise() {
-        assert!(parse_updates("\n  \nfoo\n").is_empty());
-    }
-
     fn entry(name: &str) -> Entry {
         Entry {
             name: name.into(),
-            current: "1_1".into(),
-            new: "2_1".into(),
+            current: "1-1".into(),
+            new: "2-1".into(),
             download: 0,
             effect: String::new(),
         }

@@ -12,7 +12,9 @@ use std::time::{Duration, SystemTime};
 
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 const AGAIN: Duration = Duration::from_secs(30 * 60);
-const PACKAGES: &str = "/var/db/xbps/pkgdb-0.38.plist";
+/// pacman's directory of installed packages: one folder each, named with
+/// its version, so every change touches it.
+const PACKAGES: &str = "/var/lib/pacman/local";
 
 #[derive(Debug, Default)]
 struct Last {

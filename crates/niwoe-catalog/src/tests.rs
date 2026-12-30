@@ -58,15 +58,13 @@ fn desktop_categories_map_to_the_sidebar() {
 
 #[test]
 fn sources_are_named() {
-    assert_eq!(
-        source_label("https://repo-de.voidlinux.org/current"),
-        "Void-Paketquellen"
-    );
-    assert_eq!(
-        source_label("https://quompacc.github.io/niwoe-repo/current"),
-        "NIWOE-Paketquelle"
-    );
-    assert_eq!(source_label("/srv/repo"), "Weitere Paketquelle");
+    for own in ["core", "extra", "multilib", "extra-testing"] {
+        assert_eq!(source_label(own), "Arch-Paketquellen");
+    }
+    assert_eq!(source_label("niwoe"), "NIWOE-Paketquelle");
+    for other in ["chaotic-aur", "niwoe-fremd", "extra2", ""] {
+        assert_eq!(source_label(other), "Weitere Paketquelle");
+    }
 }
 
 #[test]
@@ -88,7 +86,7 @@ fn a_type_finds_its_programs_then_those_of_its_family() {
     // A shell script is text: the text editors.
     assert_eq!(
         names("application/x-shellscript", &["text/plain"])[0],
-        "FeatherPad"
+        "featherpad"
     );
     assert!(names("application/x-gibtsnicht", &[]).is_empty());
 }

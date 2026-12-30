@@ -23,7 +23,7 @@ use std::sync::Arc;
 /// Rows of similar programs shown at most.
 const SIMILAR_MAX: usize = 8;
 
-/// The body, `width` × `height`; `detail` is what xbps told, `loading`
+/// The body, `width` × `height`; `detail` is what pacman told, `loading`
 /// while it is asked.
 pub(super) fn build(
     program: &Program,
@@ -234,8 +234,8 @@ fn facts(program: &Program, detail: Option<&Detail>, loading: bool) -> FactList 
         if !facts.app.developer.is_empty() {
             rows.push((t!("Developer"), facts.app.developer.clone()));
         }
-        if let Some(void) = &facts.void {
-            rows.push((t!("Also in Void"), void.clone()));
+        if let Some(package) = &facts.package {
+            rows.push((t!("Also in Arch"), package.clone()));
         }
         if facts.base_missing {
             rows.push((t!("Brings along"), t!("its base, once").into()));
@@ -258,7 +258,7 @@ fn facts(program: &Program, detail: Option<&Detail>, loading: bool) -> FactList 
     FactList::new(rows, S.facts_width, link)
 }
 
-/// The project's page: what xbps says, else the catalogue's; only http(s).
+/// The project's page: what pacman says, else the catalogue's; only http(s).
 pub(crate) fn homepage<'a>(program: &'a Program, detail: Option<&'a Detail>) -> Option<&'a str> {
     detail
         .map(|d| d.homepage.as_str())

@@ -156,7 +156,7 @@ fn count(names: &str) -> (usize, Option<&str>) {
     let parts: Vec<&str> = list.split(", ").collect();
     if !parts
         .iter()
-        .all(|p| niwoe_catalog::xbps::valid_package_name(p))
+        .all(|p| niwoe_catalog::pacman::valid_package_name(p))
     {
         return (0, None);
     }

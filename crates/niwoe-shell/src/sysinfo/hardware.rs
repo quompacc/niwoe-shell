@@ -7,7 +7,7 @@ use niwoe_i18n::t;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Where the PCI name list lives on Void (`hwids`) and elsewhere.
+/// Where the PCI name list lives (`hwdata`).
 const PCI_IDS: [&str; 2] = ["/usr/share/hwdata/pci.ids", "/usr/share/misc/pci.ids"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,7 +57,7 @@ impl Hardware {
     }
 }
 
-/// "NIWOE 0.28.9"; on another system its name comes first ("Void Linux ·
+/// "NIWOE 0.28.9"; on another system its name comes first ("Arch Linux ·
 /// NIWOE 0.28.9").
 fn system(os_name: &str) -> String {
     let niwoe = concat!("NIWOE ", env!("CARGO_PKG_VERSION"));
@@ -279,7 +279,7 @@ mod tests {
     fn system_names_niwoe_once() {
         let niwoe = concat!("NIWOE ", env!("CARGO_PKG_VERSION"));
         assert_eq!(system("NIWOE"), niwoe);
-        assert_eq!(system("Void Linux"), format!("Void Linux · {niwoe}"));
+        assert_eq!(system("Arch Linux"), format!("Arch Linux · {niwoe}"));
     }
 
     #[test]

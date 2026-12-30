@@ -1,6 +1,6 @@
 //! The store's page "Flathub": what it is and the button that turns it on;
 //! once on, what is installed from it. Its programs show in the categories
-//! and the search, after Void's and marked.
+//! and the search, after Arch's and marked.
 use super::updates_parts::HeadTitle;
 use super::{ids, mark, rows_fitting, spacer, trailing, Inner, StoreState, S};
 use crate::flathub::{Source, Task};
@@ -60,7 +60,7 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
         (Source::Missing, None) => t!("The package flatpak is not installed.").into(),
     };
     let mut head: Vec<Box<dyn Widget>> = vec![Box::new(HeadTitle::new(
-        t!("Apps that Void does not have"),
+        t!("Apps that Arch does not have"),
         &line,
         w - action_w - S.item_gap,
     ))];
@@ -105,7 +105,7 @@ pub(super) fn build(inner: Inner, state: &StoreState<'_>, theme: &Theme) -> Vec<
     let about: &[(bool, &str)] = &[
         (
             false,
-            t!("Apps by many developers. Void does not check them."),
+            t!("Apps by many developers. Arch does not check them."),
         ),
         (
             true,

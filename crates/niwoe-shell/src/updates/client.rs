@@ -175,17 +175,10 @@ async fn check(conn: &Connection, proxy: &PackagesProxy<'_>) {
             v.snapshots = Some(support);
         }),
         Err(e) if error_code(&e) == "no-service" => {
-            update(|v| v.service = Service::Missing);
-            let result = tokio::task::spawn_blocking(super::legacy_query).await;
-            let clock = super::local_clock();
-            update(|v| match result {
-                Ok(Ok(entries)) => {
-                    v.entries = entries;
-                    v.checked_at = clock;
-                    v.check = CheckState::Ready;
-                }
-                Ok(Err(code)) => v.check = CheckState::Failed(code),
-                Err(_) => v.check = CheckState::Failed("internal".into()),
+            update(|v| {
+                v.service = Service::Missing;
+                v.entries.clear();
+                v.check = CheckState::Failed("no-service".into());
             });
             return;
         }

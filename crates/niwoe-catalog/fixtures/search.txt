@@ -1,0 +1,12 @@
+extra/0ad 0.28.0-5
+    Cross-platform, 3D and historically-based real-time strategy game
+extra/gimp 3.2.8-2
+    GNU Image Manipulation Program
+extra/git 2.98.0-1 [installed]
+    the fast distributed version control system
+extra/gnome-mines 50.0-1 (gnome-extra)
+    Clear hidden mines from a minefield
+extra/gtk3 1:3.24.52-2 [installed]
+    GObject-based multi-platform GUI toolkit
+extra/thunar 4.20.11-1 (xfce4) [installed]
+    Modern, fast and easy-to-use file manager for Xfce

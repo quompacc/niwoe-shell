@@ -9,7 +9,7 @@ pub(crate) fn phase_label(phase: &str) -> &'static str {
         "refreshing" => t!("Asking the repositories …"),
         "resolving" => t!("Planning the update …"),
         "snapshot" => t!("Taking a snapshot …"),
-        "self-update" => t!("Updating the package manager first …"),
+        "self-update" => t!("Renewing the keys of the repositories first …"),
         "downloading" => t!("Downloading …"),
         "unpacking" => t!("Installing …"),
         "configuring" => t!("Configuring …"),
@@ -63,7 +63,9 @@ pub(crate) fn error_message(code: &str) -> &'static str {
         }
         "no-snapshot" => t!("This snapshot no longer exists."),
         "rollback-failed" => t!("The snapshot could not be restored."),
-        "xbps-outdated" => t!("The package manager has to be updated first."),
+        "update-first" => {
+            t!("Please install the updates first. Then new apps can be installed again.")
+        }
         "transaction-failed" => t!("The update failed. Details are in the log."),
         "cancelled" => t!("Cancelled."),
         "not-authorized" => t!("Not confirmed. Nothing was changed."),
@@ -100,7 +102,7 @@ pub(crate) fn count(n: usize) -> String {
     }
 }
 
-/// Subtitle of a package row: "1.18.4_1 → 1.18.6_1 · 664 kB".
+/// Subtitle of a package row: "1.18.4-1 → 1.18.6-1 · 664 kB".
 pub(crate) fn versions(current: &str, new: &str, download: u64) -> String {
     let mut out = if current.is_empty() {
         t!("new: {version}", version = new)
@@ -183,7 +185,7 @@ mod tests {
             "not-found",
             "unresolved",
             "conflict",
-            "xbps-outdated",
+            "update-first",
             "restart-first",
             "no-snapshot",
             "rollback-failed",
@@ -217,10 +219,10 @@ mod tests {
         assert_eq!(count(1), "1 Aktualisierung");
         assert_eq!(count(4), "4 Aktualisierungen");
         assert_eq!(
-            versions("1.18.4_1", "1.18.6_1", 679_646),
-            "1.18.4_1 → 1.18.6_1 · 680 kB"
+            versions("1.18.4-1", "1.18.6-1", 679_646),
+            "1.18.4-1 → 1.18.6-1 · 680 kB"
         );
-        assert_eq!(versions("", "2_1", 0), "neu: 2_1");
+        assert_eq!(versions("", "2-1", 0), "neu: 2-1");
         assert_eq!(versions("0.8.0", "0.8.0", 0), "0.8.0");
         assert_eq!(effect_label("restart"), Some("Neustart nötig"));
         assert_eq!(effect_label(""), None);

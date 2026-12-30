@@ -1,9 +1,8 @@
-"""Reading AppStream metainfo, desktop entries and icons out of a package.
+"""Reading components out of Arch's AppStream data.
 
 Part of packaging/catalog/generate.py (docs/pakete.md, "Katalog"). Only
-the Python standard library. Everything here works on bytes taken from a
-package archive in memory; nothing is written under a name from the
-archive, nothing is executed.
+the Python standard library. Nothing is written under a name from the
+data, nothing is executed.
 
 XML safety: ElementTree uses expat, which never loads external entities
 or DTDs (ElementTree sets no handler for them). On top of that every
@@ -58,46 +57,44 @@ def text_of(element):
     return " ".join("".join(element.itertext()).split())
 
 
-# --- metainfo ---------------------------------------------------------------
+# --- components -------------------------------------------------------------
 
 
-class Metainfo:
-    """The parts of one metainfo file the catalogue uses."""
+class Component:
+    """The parts of one <component> the catalogue uses."""
 
-    def __init__(self, path, root):
-        self.path = path
+    def __init__(self, root):
         self.type = root.get("type", "")
         self.id = (root.findtext("id") or "").strip()
-        self.metadata_license = (root.findtext("metadata_license") or "").strip()
+        self.package = (root.findtext("pkgname") or "").strip()
         self.homepage = ""
         for url in root.findall("url"):
             if url.get("type") == "homepage" and url.get(XML_LANG) is None:
                 self.homepage = (url.text or "").strip()
                 break
-        self.launchables = [
-            (l.text or "").strip()
-            for l in root.findall("launchable")
-            if l.get("type") == "desktop-id"
-        ]
-        self.stock_icon = ""
+        # Size → file name below icons/<origin>/<size>x<size>/.
+        self.icons = {}
         for icon in root.findall("icon"):
-            if icon.get("type") == "stock":
-                self.stock_icon = (icon.text or "").strip()
+            name = (icon.text or "").strip()
+            if icon.get("type") == "cached" and safe_file_name(name):
+                self.icons.setdefault(int(icon.get("width") or 0), name)
         self.description, self.language = describe(root)
 
     def is_application(self):
         return self.type in ("desktop-application", "desktop")
 
 
-def read_metainfo(path, data):
+def safe_file_name(name):
+    return bool(re.fullmatch(r"[A-Za-z0-9@+._-]+", name)) and not name.startswith(".")
+
+
+def read_components(data):
+    """(origin, [Component]) of a catalogue file (core.xml, extra.xml)."""
     root = parse_xml(data)
-    # Some files put the elements into the metainfo namespace
-    # (xmlns="https://specifications.freedesktop.org/metainfo/1.0").
-    for element in root.iter():
-        element.tag = local(element.tag)
-    if root.tag not in ("component", "application"):
-        raise Refused(f"root element <{local(root.tag)}>")
-    return Metainfo(path, root)
+    origin = root.get("origin", "")
+    if root.tag != "components" or not safe_file_name(origin):
+        raise Refused(f"no AppStream catalogue: <{root.tag}> {origin!r}")
+    return origin, [Component(c) for c in root.findall("component")]
 
 
 def describe(component):
@@ -221,107 +218,22 @@ def cut_sentence(text, limit):
     return head[: max(head.rfind(" "), 1)].rstrip(" ,;:") + " …"
 
 
-def pick_metainfo(entries, package, wanted_id=""):
-    """The metainfo of the program among a package's files."""
+def pick(components, package, wanted_id=""):
+    """The program among a package's components."""
     if wanted_id:
-        for m in entries:
-            if m.id == wanted_id:
-                return m
-        return None
-    apps = [m for m in entries if m.is_application()] or entries
-    if not apps:
-        return None
+        return next((c for c in components if c.id == wanted_id), None)
+    apps = [c for c in components if c.is_application()]
     key = package.lower()
 
-    def score(m):
-        ident = m.id.lower().removesuffix(".desktop")
+    def score(c):
+        ident = c.id.lower().removesuffix(".desktop")
         last = ident.rsplit(".", 1)[-1]
-        return (last == key, key in ident, bool(m.description), -len(ident))
+        return (last == key, key in ident, bool(c.description), -len(ident))
 
-    return max(apps, key=score)
-
-
-# --- desktop entries --------------------------------------------------------
-
-
-def desktop_entry(data):
-    """The keys of [Desktop Entry] as a dict (only the untranslated ones)."""
-    keys = {}
-    section = None
-    for raw in data.decode("utf-8", "replace").splitlines():
-        line = raw.strip()
-        if line.startswith("["):
-            section = line
-            continue
-        if section != "[Desktop Entry]" or "=" not in line or line.startswith("#"):
-            continue
-        key, value = line.split("=", 1)
-        keys.setdefault(key.strip(), value.strip())
-    return keys
-
-
-def visible(entry):
-    return entry.get("NoDisplay", "").lower() != "true" and entry.get(
-        "Hidden", ""
-    ).lower() != "true"
+    return max(apps, key=score, default=None)
 
 
 # --- icons ------------------------------------------------------------------
-
-SVG_FORBIDDEN = {
-    "script",
-    "foreignobject",
-    "iframe",
-    "embed",
-    "object",
-    "audio",
-    "video",
-    "handler",
-    "listener",
-}
-EMBEDDED_PICTURE = re.compile(r"data:image/(png|jpeg);base64,[A-Za-z0-9+/=\s]+")
-FOREIGN_URL = re.compile(r"url\(\s*+['\"]?+\s*+(?!#)", re.IGNORECASE)
-
-
-def check_svg(data):
-    """Raises Refused unless the SVG references nothing outside itself.
-
-    No scripts or embedded documents, no event attributes, every href
-    (also xlink:href) is a fragment "#…" (so no data: pictures either),
-    or an embedded PNG or JPEG picture (data:image/png;base64,…: decoded
-    by the renderer as a picture, it can reference nothing), no url() or
-    @import to anything but a fragment, in attributes or <style>.
-    """
-    if len(data) > 1 << 20:
-        raise Refused("SVG larger than 1 MiB")
-    root = parse_xml(data)
-    if local(root.tag) != "svg":
-        raise Refused("root element is not <svg>")
-    for element in root.iter():
-        name = local(element.tag).lower()
-        if name in SVG_FORBIDDEN:
-            raise Refused(f"<{name}>")
-        if name == "style":
-            css = element.text or ""
-            if FOREIGN_URL.search(css) or "@import" in css.lower():
-                raise Refused("<style> with an outside reference")
-        for attribute, value in element.attrib.items():
-            key = local(attribute).lower()
-            if key.startswith("on"):
-                raise Refused(f"event attribute {key}")
-            if key == "href" and not (
-                value.strip().startswith("#") or EMBEDDED_PICTURE.fullmatch(value.strip())
-            ):
-                raise Refused(f"href to {value[:40]!r}")
-            if FOREIGN_URL.search(value) or "javascript:" in value.lower():
-                raise Refused(f"outside reference in {key}")
-            if key == "style" and "@import" in value.lower():
-                raise Refused("@import in style")
-
-
-def has_picture(data):
-    """Whether the SVG embeds a picture instead of only drawing."""
-    return any(local(e.tag).lower() == "image" for e in parse_xml(data).iter())
 
 
 def png_size(data):
@@ -330,24 +242,3 @@ def png_size(data):
         return None
     return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
 
-
-HICOLOR = re.compile(r"usr/share/icons/hicolor/(\d+)x(\d+)(?:@(\d))?/apps/(.+)\.png$")
-
-
-def icon_candidates(files, name):
-    """Paths of icon files for an icon name, best first: the scalable SVG,
-    then the PNGs from the largest down, then /usr/share/pixmaps."""
-    if not name:
-        return []
-    if name.startswith("/"):
-        return [name.lstrip("/")]
-    out = [f"usr/share/icons/hicolor/scalable/apps/{name}.svg"]
-    pngs = []
-    for path in files:
-        m = HICOLOR.match(path)
-        if m and m.group(4) == name:
-            size = int(m.group(1)) * int(m.group(3) or 1)
-            pngs.append((size, m.group(3) is None, path))
-    out += [p for _, _, p in sorted(pngs, reverse=True)]
-    out += [f"usr/share/pixmaps/{name}.svg", f"usr/share/pixmaps/{name}.png"]
-    return [p for p in out if p in files]

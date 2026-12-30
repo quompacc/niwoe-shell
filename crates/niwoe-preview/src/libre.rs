@@ -5,7 +5,7 @@ use std::process::Command;
 
 use niwoe_mime::{DesktopIndex, XdgDirs};
 
-/// Its programs as Void's package and Flathub name them: for texts, for
+/// Its programs as Arch's package and Flathub name them: for texts, for
 /// tables, and the one for all.
 const TEXTS: [&str; 2] = ["libreoffice-writer", "org.libreoffice.LibreOffice.writer"];
 const TABLES: [&str; 2] = ["libreoffice-calc", "org.libreoffice.LibreOffice.calc"];
@@ -41,7 +41,7 @@ pub fn command(path: &Path) -> Option<Command> {
 
 /// Its page in the store, where it can be installed.
 pub fn store() {
-    let package = "libreoffice".to_owned();
+    let package = "libreoffice-fresh".to_owned();
     if let Err(e) = niwoe_ctl::send(&niwoe_ctl::Command::StoreProgram(package)) {
         tracing::warn!("store: {e}");
     }
