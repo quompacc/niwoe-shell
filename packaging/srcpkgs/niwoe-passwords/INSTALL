@@ -1,9 +1,0 @@
-# The type of the databases, so that a double click opens them. (xbps-src
-# has the trigger mimedb for this; packaging/build-in-void.sh has not.)
-case "$ACTION" in
-post)
-	if [ -x usr/bin/update-mime-database ]; then
-		usr/bin/update-mime-database -n usr/share/mime
-	fi
-	;;
-esac

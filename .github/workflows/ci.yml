@@ -8,36 +8,31 @@ on:
 permissions:
   contents: read
 
-# Baut und testet auf der Zielplattform: Void Linux, glibc, x86_64.
-# Systempakete nur aus den offiziellen Void-Repos; rustup ist selbst ein
-# Void-Paket und holt die Toolchain laut rust-toolchain.toml.
+# Baut und testet auf der Zielplattform: Arch Linux, x86_64.
+# Systempakete nur aus core und extra; rustup ist selbst ein Paket von Arch
+# und holt die Toolchain laut rust-toolchain.toml.
 jobs:
   check:
     runs-on: ubuntu-latest
-    container: ghcr.io/void-linux/void-glibc-full@sha256:da376065e7659b4c4a132ed0d256b531976e46827cb329ec575c199133b01272
+    container: docker.io/library/archlinux@sha256:5156130a76cb30d6ac51cf4eddc9973337d5f8cf07eb40cea830850fac016f69
     env:
       CARGO_TERM_COLOR: always
     steps:
       - name: Install system packages
         run: |
-          xbps-install -Syu xbps
-          xbps-install -yu
-          xbps-install -y \
-            base-devel bash git curl ca-certificates rustup pkg-config \
-            pam-devel \
-            wayland-devel libxkbcommon-devel xkeyboard-config \
-            freetype-devel fontconfig-devel sqlcipher-devel cargo-deny restic
+          pacman -Syu --noconfirm --needed \
+            base-devel git curl rustup pam wayland libxkbcommon xkeyboard-config \
+            freetype2 fontconfig sqlcipher cargo-deny restic
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Install Rust toolchain
         run: |
-          rustup-init -y --profile minimal --default-toolchain none
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          rustup set profile minimal
+          rustup toolchain install
 
       - name: Show toolchain
         run: |
-          rustup toolchain install
           rustc --version
           cargo --version
 
@@ -48,7 +43,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: void-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: arch-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
       - name: rustfmt
         run: cargo fmt --all -- --check
@@ -69,7 +64,7 @@ jobs:
             exit 1
           fi
 
-      # cargo-deny kommt als Paket aus dem offiziellen Void-Repo (Paketquellen-
+      # cargo-deny kommt als Paket aus extra (Paketquellen-
       # Regel, schnell, kein cargo install). Holt die Advisory-DB per Netzwerk.
       - name: cargo deny (Advisories, Lizenzen, Quellen)
         run: cargo deny --locked check

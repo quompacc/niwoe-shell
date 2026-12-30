@@ -1,9 +1,9 @@
-//! Guards of the XBPS packaging (docs/pakete.md).
+//! Guards of the packaging (docs/arch-pakete.md).
 //!
 //! - No private key anywhere in the work tree: not as PEM text, not base64
-//!   encoded in a plist, not as a key or package file. The signing key lives
-//!   only outside git (~/.config/niwoe/, KeePass).
-//! - Every template carries the workspace version (one version for all).
+//!   encoded, not as a key or package file. The signing key lives only
+//!   outside git.
+//! - Every PKGBUILD takes its version from the workspace (one for all).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -44,7 +44,7 @@ fn collect_files(directory: &Path, files: &mut Vec<PathBuf>) {
 fn private_key_markers() -> Vec<Vec<u8>> {
     let pem = format!("{}{}", "PRIVATE ", "KEY-----");
     // base64 of "-----BEGIN PRIVATE KEY" and "-----BEGIN RSA PRIVATE KEY",
-    // as a key would look inside a plist <data> element.
+    // as a key would look inside a data element.
     let plist_pkcs8 = format!("{}{}", "LS0tLS1CRUdJTiBQUklW", "QVRFIEtFWS");
     let plist_rsa = format!("{}{}", "LS0tLS1CRUdJTiBSU0Eg", "UFJJVkFURSBLRVk");
     vec![
@@ -65,10 +65,11 @@ fn is_key_or_package_file(path: &Path) -> bool {
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or_default();
-    [".pem", ".key", ".p12", ".pfx", ".xbps", ".sig", ".sig2"]
-        .iter()
-        .any(|suffix| name.ends_with(suffix))
-        || name.ends_with("-repodata")
+    [
+        ".pem", ".key", ".p12", ".pfx", ".sig", ".zst", ".kbx", ".gpg~", ".db",
+    ]
+    .iter()
+    .any(|suffix| name.ends_with(suffix))
 }
 
 #[test]
@@ -101,61 +102,33 @@ fn no_private_key_or_package_in_the_tree() {
 
     assert!(
         found.is_empty(),
-        "private keys and packages never belong in the tree (docs/pakete.md):\n{}",
+        "private keys and packages never belong in the tree (docs/arch-pakete.md):\n{}",
         found.join("\n")
     );
 }
 
-fn workspace_version(root: &Path) -> String {
-    let manifest = fs::read_to_string(root.join("Cargo.toml")).expect("workspace Cargo.toml");
-    let section = manifest
-        .split("[workspace.package]")
-        .nth(1)
-        .expect("[workspace.package] in Cargo.toml");
-    section
-        .lines()
-        .find_map(|line| line.strip_prefix("version = "))
-        .map(|value| value.trim().trim_matches('"').to_string())
-        .expect("workspace version")
-}
-
 #[test]
-fn templates_carry_the_workspace_version() {
-    let root = workspace_root();
-    let expected = workspace_version(&root);
-    let srcpkgs = root.join("packaging/srcpkgs");
+fn every_pkgbuild_takes_the_workspace_version() {
+    let folder = workspace_root().join("packaging/arch");
     let mut checked = 0;
-    let mut wrong = Vec::new();
-
-    for entry in fs::read_dir(&srcpkgs).expect("packaging/srcpkgs") {
-        let entry = entry.expect("directory entry must be readable");
-        // Subpackages are symlinks to the directory of their source package.
-        if entry.file_type().expect("file type").is_symlink() {
-            continue;
-        }
-        let template = entry.path().join("template");
-        let text = fs::read_to_string(&template)
-            .unwrap_or_else(|error| panic!("{}: {error}", template.display()));
-        let version = text.lines().find_map(|line| line.strip_prefix("version="));
-        if version != Some(expected.as_str()) {
-            wrong.push(format!("{}: {version:?}", template.display()));
-        }
+    for entry in fs::read_dir(&folder).expect("packaging/arch") {
+        let recipe = entry
+            .expect("directory entry must be readable")
+            .path()
+            .join("PKGBUILD");
+        let Ok(text) = fs::read_to_string(&recipe) else {
+            continue; // a script beside the folders
+        };
+        let name = recipe.display();
+        assert!(
+            text.contains("source \"$NIWOE_PACKAGING/common.sh\""),
+            "{name}: common.sh gives the version"
+        );
+        assert!(
+            !text.lines().any(|line| line.starts_with("pkgver=")),
+            "{name}: a version of its own"
+        );
         checked += 1;
     }
-
-    assert!(checked > 0, "no templates in packaging/srcpkgs");
-    assert!(
-        wrong.is_empty(),
-        "every template needs version={expected} (Cargo.toml):\n{}",
-        wrong.join("\n")
-    );
-}
-
-#[test]
-fn the_public_key_is_public() {
-    let plist = fs::read_to_string(workspace_root().join("packaging/keys/niwoe-repo.plist"))
-        .expect("packaging/keys/niwoe-repo.plist");
-    assert!(plist.contains("<key>public-key</key>"));
-    // base64 of "-----BEGIN PUBLIC KEY-----", the start of the data.
-    assert!(plist.contains("<data>LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0K"));
+    assert!(checked > 10, "no PKGBUILDs in packaging/arch");
 }

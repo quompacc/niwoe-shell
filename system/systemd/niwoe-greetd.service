@@ -1,4 +1,4 @@
-# The login (greetd) on VT 1 under systemd; what system/runit/niwoe-greetd is
+# The login (greetd) on VT 1, under systemd.
 # on Void. An own unit, so greetd's stays as its package brings it.
 [Unit]
 Description=NIWOE login

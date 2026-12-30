@@ -9,9 +9,9 @@
 # names after the output dir limit the run to these (for trying things).
 #
 # Runs generate.py in a fresh container of the Arch image pinned in
-# packaging/images.lock (arch=) or NIWOE_ARCH_IMAGE, with python, libjxl and
+# packaging/arch/lock or NIWOE_ARCH_IMAGE, with python, libjxl and
 # archlinux-appstream-data from the official repositories; pacman checks
-# their signatures. See docs/pakete.md, "Katalog".
+# their signatures. See docs/arch-pakete.md, "Katalog".
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -19,9 +19,9 @@ root=$(cd "$here/../.." && pwd)
 engine=${NIWOE_CONTAINER:-podman}
 
 die() { echo "generate.sh: $*" >&2; exit 1; }
-image=${NIWOE_ARCH_IMAGE:-$(sed -n 's/^arch=//p' "$root/packaging/images.lock")}
+image=${NIWOE_ARCH_IMAGE:-$(sed -n 's/^image=//p' "$root/packaging/arch/lock")}
 printf '%s\n' "$image" | grep -Eq '^[a-z0-9./_-]+@sha256:[0-9a-f]{64}$' ||
-    die "image '$image' is not pinned by digest (packaging/images.lock)"
+    die "image '$image' is not pinned by digest (packaging/arch/lock)"
 
 katalog=$(realpath "${1:-$root/crates/niwoe-catalog/katalog.tsv}")
 out=${2:-$root/target/catalog}
