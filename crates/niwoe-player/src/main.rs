@@ -126,7 +126,8 @@ fn arguments(style: &Style, font: &str, controls: &str, window: Buttons) -> Vec<
         ("accent", p.accent),
         ("hover", FileDialog::fill(p)),
         ("pressed", FileDialog::selected(p)),
-        ("ground", p.background),
+        // As in every window of ours.
+        ("ground", p.surface),
     ];
     let rgba = |c: Color| format!("{:02x}{:02x}{:02x}{:02x}", c.r, c.g, c.b, c.a);
     let texts = [

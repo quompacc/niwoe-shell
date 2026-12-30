@@ -13,7 +13,7 @@ local o = {
     accent = "6ea8ffff",
     hover = "ffffff12",
     pressed = "ffffff1e",
-    ground = "0a0e17ff",
+    ground = "101624ff",
     font = "sans-serif",
     t_audio = "AUDIO",
     t_subtitles = "SUBTITLES",
@@ -340,6 +340,12 @@ local function seek_to(part, exact)
     end
 end
 
+-- What the controls lie on over a picture. Without one they lie on the
+-- window itself, as in every other.
+local function card(c, x, y, w, h)
+    if pictured() then c:rect(x, y, w, h, o.radius, o.surface, o.frame) end
+end
+
 local function draw_title(c)
     local title = p["media-title"] or ""
     -- In the corner, at the spot they have in every window.
@@ -365,7 +371,7 @@ local function draw_title(c)
     end
     -- As one with the ground between them, so that none is missed.
     zone("window", corner, top, wide, o.bar_height)
-    c:rect(corner, top, wide, o.bar_height, o.radius, o.surface, o.frame)
+    card(c, corner, top, wide, o.bar_height)
     for i, b in ipairs(own) do
         button(c, b[1], b[2], corner + o.bar_pad + (i - 1) * o.button, top + o.bar_pad, b[3],
             o.window_icon)
@@ -376,7 +382,7 @@ local function draw_bar(c)
     local w = math.min(state.w - 2 * o.margin, BAR_MAX)
     local left, top = (state.w - w) / 2, state.h - o.margin - o.bar_height
     zone("bar", left, top, w, o.bar_height)
-    c:rect(left, top, w, o.bar_height, o.radius, o.surface, o.frame)
+    card(c, left, top, w, o.bar_height)
     local x, y, right = left + o.bar_pad, top + o.bar_pad, left + w - o.bar_pad
     local several = (p["playlist-count"] or 1) > 1 and w >= 480
 
