@@ -5,8 +5,8 @@
 //!
 //! Workers fill the shared [`Shared`] state and wake the event loop once
 //! per burst; the shell copies what changed (an `Arc`, a small map). The
-//! draw path never runs pacman. Only pacman's own copies in
-//! `/var/lib/pacman` are read; fetching the index is the package service's.
+//! draw path never runs pacman. Only copies on this computer are read;
+//! fetching the index is the package service's ([`CHECKED_DB`]).
 
 use std::collections::HashMap;
 use std::process::Command;
@@ -18,6 +18,10 @@ use niwoe_catalog::pacman;
 
 /// A query over pacman's local copies; no mirror is asked.
 const QUERY_TIMEOUT: Duration = Duration::from_secs(30);
+/// Where the package service keeps the repositories as its last check saw
+/// them. pacman's own copy only follows with the next change of the system;
+/// on a new one it is empty. Installed packages are the same in both.
+const CHECKED_DB: &str = "/var/lib/niwoe-pkgd";
 /// Where programs put their desktop entries.
 const DESKTOP_DIR: &str = "/usr/share/applications";
 
@@ -221,7 +225,13 @@ fn run(program: &str, args: &[&str], partly: bool) -> Option<String> {
 }
 
 pub(crate) fn query(args: &[&str]) -> Option<String> {
-    run("pacman", args, false)
+    let checked = std::path::Path::new(CHECKED_DB).join("sync/core.db");
+    let mut all = Vec::with_capacity(args.len() + 2);
+    if checked.is_file() {
+        all.extend(["--dbpath", CHECKED_DB]);
+    }
+    all.extend(args);
+    run("pacman", &all, false)
 }
 
 /// The catalogue's names as one anchored pattern for `pacman -Ss`, so it

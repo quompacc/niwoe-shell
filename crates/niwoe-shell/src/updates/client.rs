@@ -219,6 +219,8 @@ async fn check(conn: &Connection, proxy: &PackagesProxy<'_>) {
         }
         Err(e) => v.check = CheckState::Failed(error_code(&e).into()),
     });
+    // The store shows what this check saw; a new system had nothing before.
+    crate::store::scan::request(true, crate::store::SCAN_MAX_AGE);
 }
 
 fn entry((name, current, new, _action, download, effect): EntryTuple) -> Entry {
