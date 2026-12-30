@@ -140,9 +140,7 @@ impl Ui {
                 self.app.still_typed();
                 if let State::Locked(locked) = &mut self.app.state {
                     locked.error = Some(match waits {
-                        true => {
-                            t!("Not in the file yet, kept here encrypted until you unlock").into()
-                        }
+                        true => t!("Not in the file yet, kept here encrypted").into(),
                         false => edit::trouble(&e),
                     });
                 } else if !self.app.not_saved(&e) {
