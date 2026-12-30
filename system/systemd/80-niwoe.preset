@@ -26,3 +26,10 @@ enable power-profiles-daemon.service
 enable paccache.timer
 enable linux-modules-cleanup.service
 enable fstrim.timer
+
+# On by systemd's own list, but nothing here uses them.
+disable systemd-homed.service
+disable systemd-homed-activate.service
+disable systemd-report*
+disable systemd-sysupdate*
+disable systemd-boot-update.service

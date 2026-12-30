@@ -1,0 +1,13 @@
+# Which services every login gets. Without a word here systemd switches on all
+# that packages bring (a MIDI player, a second SSH agent). What the packages
+# themselves tie to the login stays.
+enable pipewire.socket
+enable pipewire-pulse.socket
+enable wireplumber.service
+enable gnome-keyring-daemon.socket
+enable gcr-ssh-agent.socket
+enable p11-kit-server.socket
+enable xdg-user-dirs.service
+enable systemd-tmpfiles-setup.service
+enable systemd-tmpfiles-clean.timer
+disable *

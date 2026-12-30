@@ -182,9 +182,7 @@ layer-rule {
 }
 
 // --- Start der Sitzung --------------------------------------------------------
-// PipeWire starts WirePlumber and the Pulse server itself
-// (/etc/pipewire/pipewire.conf.d). Logs go to ~/.local/state/niwoe/.
-spawn-at-startup "pipewire"
+// Sound runs under systemd. Logs go to ~/.local/state/niwoe/.
 spawn-sh-at-startup "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/niwoe\"; mkdir -p \"$d\" && exec niwoe-shell >\"$d/shell.log\" 2>&1"
 spawn-sh-at-startup "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/niwoe\"; mkdir -p \"$d\" && exec niwoe-polkit-agent >\"$d/polkit.log\" 2>&1"
 

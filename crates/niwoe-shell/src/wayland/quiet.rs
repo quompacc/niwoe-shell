@@ -56,7 +56,7 @@ fn elsewhere<'a>(
             let on = windows.iter().find(|w| w.id == *id)?.workspace_id?;
             workspaces.iter().find(|w| w.id == on)
         }
-        Action::FocusWorkspace { reference } => workspaces.iter().find(|w| match reference {
+        Action::FocusWorkspace { reference, .. } => workspaces.iter().find(|w| match reference {
             To::Id(id) => w.id == *id,
             To::Name(name) => w.name.as_ref() == Some(name),
             // niri counts on the monitor with the focus.
@@ -228,6 +228,7 @@ mod tests {
         let to = |id| {
             let action = Action::FocusWorkspace {
                 reference: To::Id(id),
+                skip_animation: false,
             };
             elsewhere(&action, &all, &[]).map(|w| w.id)
         };

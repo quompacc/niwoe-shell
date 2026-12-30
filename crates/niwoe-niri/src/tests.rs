@@ -105,13 +105,14 @@ fn run_action_sends_one_request_and_reads_the_reply() {
         &path,
         Action::FocusWorkspace {
             reference: WorkspaceReferenceArg::Index(3),
+            skip_animation: false,
         },
     )
     .unwrap();
     let request: serde_json::Value = serde_json::from_str(&server.join().unwrap()).unwrap();
     assert_eq!(
         request,
-        serde_json::json!({"Action": {"FocusWorkspace": {"reference": {"Index": 3}}}})
+        serde_json::json!({"Action": {"FocusWorkspace": {"reference": {"Index": 3}, "skip_animation": false}}})
     );
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
@@ -130,7 +131,7 @@ fn niri_errors_are_reported() {
             .write_all(b"{\"Err\":\"no such workspace\"}\n")
             .unwrap();
     });
-    let error = run_action(&path, Action::FocusWindowPrevious {}).unwrap_err();
+    let error = run_action(&path, previous_window()).unwrap_err();
     server.join().unwrap();
     assert!(error.to_string().contains("no such workspace"));
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
@@ -177,7 +178,7 @@ fn a_silent_niri_times_out_instead_of_blocking() {
         let _ = done_rx.recv();
     });
     let started = std::time::Instant::now();
-    let error = run_action(&path, Action::FocusWindowPrevious {}).unwrap_err();
+    let error = run_action(&path, previous_window()).unwrap_err();
     assert_eq!(error.kind(), io::ErrorKind::TimedOut);
     assert!(started.elapsed() < REQUEST_TIMEOUT * 3);
     done_tx.send(()).unwrap();
@@ -408,4 +409,11 @@ fn the_keys_of_our_compositor_are_read() {
     assert_eq!(keys[0].key, "Mod+Q");
     assert!(keys_of(r#"{"Ok":[{"key":"Mod+Q"}]}"#).is_err());
     assert!(keys_of(r#"{"Err":"not known here"}"#).is_err());
+}
+
+fn previous_window() -> Action {
+    Action::FocusWindowPrevious {
+        scope: None,
+        filter: None,
+    }
 }

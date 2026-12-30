@@ -221,6 +221,7 @@ impl NiwoeShell {
         if let Some(shown) = shown.filter(|shown| !shown.is_focused) {
             self.niri_action(niwoe_niri::Action::FocusWorkspace {
                 reference: niwoe_niri::WorkspaceReferenceArg::Id(shown.id),
+                skip_animation: false,
             });
         }
     }

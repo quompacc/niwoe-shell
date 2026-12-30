@@ -157,6 +157,7 @@ pub(super) fn keep_mirrored(now: &Now, sides: &Sides) -> Option<Vec<Action>> {
         if main.name.as_deref() != Some(HIDDEN) {
             step.push(Action::FocusWorkspace {
                 reference: To::Id(main.id),
+                skip_animation: false,
             });
         }
         return Some(step);

@@ -203,7 +203,7 @@ impl Niri {
         };
         match action {
             Action::FocusWindow { id } => self.focus(id),
-            Action::FocusWorkspace { reference } => self.show(id_of(reference)),
+            Action::FocusWorkspace { reference, .. } => self.show(id_of(reference)),
             Action::MoveWindowToWorkspace {
                 window_id,
                 reference,
@@ -213,7 +213,7 @@ impl Niri {
                 let id = self.focused();
                 self.put(id, id_of(reference));
             }
-            Action::MoveColumnToFirst {} => {
+            Action::MoveColumnToFirst { .. } => {
                 let id = self.focused();
                 let on = self.now.windows.iter().find(|w| w.id == id);
                 let on = on.unwrap().workspace_id.unwrap();
@@ -222,7 +222,7 @@ impl Niri {
                 row.insert(0, id);
                 self.arrange(on, &row);
             }
-            Action::MoveColumnToLast {} => {
+            Action::MoveColumnToLast { .. } => {
                 let id = self.focused();
                 let on = self.now.windows.iter().find(|w| w.id == id);
                 self.put(id, on.unwrap().workspace_id.unwrap());

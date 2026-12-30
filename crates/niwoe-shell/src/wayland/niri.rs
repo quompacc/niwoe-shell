@@ -190,12 +190,14 @@ impl NiwoeShell {
         self.niri_action(niwoe_niri::Action::Screenshot {
             show_pointer: true,
             path: None,
+            send_notification: true,
         })
     }
 
     pub(crate) fn niri_focus_workspace(&self, workspace: u8) -> bool {
         self.niri_action(niwoe_niri::Action::FocusWorkspace {
             reference: self.shown_workspace(workspace),
+            skip_animation: false,
         })
     }
 

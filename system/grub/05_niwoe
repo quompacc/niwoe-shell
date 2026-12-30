@@ -9,10 +9,10 @@
 #   a hang or a reset), and on the very first start: the menu, 10 seconds;
 # - clears boot_success for this start. niwoe-boot-success.service sets it
 #   again once the login's service runs.
-# save_env needs a file system GRUB can write (ext4, vfat; not btrfs, LVM,
-# RAID or an encrypted /boot). With /boot on Btrfs that service keeps the
-# mark in EFI/NIWOE/grubenv on the EFI partition instead, and it counts
-# here when it is there. Without one (BIOS) the menu stays hidden.
+# save_env needs a file system GRUB can write (ext4, vfat). For Btrfs GRUB
+# keeps the mark in the file system's own header (env_block, since 2.16);
+# grub-editenv writes it there as well. With UEFI the service also keeps it
+# in EFI/NIWOE/grubenv on the EFI partition, and that one counts.
 set -e
 
 cat <<'GRUB'
@@ -37,6 +37,8 @@ fi
 set boot_success=0
 if [ -n "${niwoe_env}" ]; then
   save_env --file "${niwoe_env}" boot_success
+elif [ -n "${env_block}" ]; then
+  save_env --file "${env_block}" boot_success
 else
   save_env boot_success
 fi

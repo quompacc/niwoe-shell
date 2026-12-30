@@ -145,6 +145,7 @@ pub(super) fn shown_on<'a>(all: &'a [Workspace], output: &str) -> Option<&'a Wor
 fn show(id: u64) -> Action {
     Action::FocusWorkspace {
         reference: To::Id(id),
+        skip_animation: false,
     }
 }
 
@@ -386,7 +387,7 @@ impl Band {
             self.there.retain(|there| there != id);
         }
         let mut step = move_column(last, next.id);
-        step.push(Action::MoveColumnToFirst {});
+        step.push(Action::MoveColumnToFirst { focus: true });
         let new = self.new_in_front(now, main, next);
         step.extend(new.map_or_else(|| now.refocus(), |id| vec![Action::FocusWindow { id }]));
         Some(step)
@@ -406,7 +407,7 @@ impl Band {
         }
         self.there.extend(&first.windows);
         let mut step = move_column(&first, main.id);
-        step.push(Action::MoveColumnToLast {});
+        step.push(Action::MoveColumnToLast { focus: true });
         step.extend(now.refocus());
         Some(step)
     }
@@ -524,7 +525,7 @@ pub(super) fn come_together(now: &Now) -> Option<Vec<Action>> {
     let mut step = Vec::new();
     for column in now.columns(part.id) {
         step.extend(move_column(&column, home));
-        step.push(Action::MoveColumnToLast {});
+        step.push(Action::MoveColumnToLast { focus: true });
     }
     let floating = |w: &&Window| w.layout.pos_in_scrolling_layout.is_none();
     let floating = now.on(part.id).filter(floating);
