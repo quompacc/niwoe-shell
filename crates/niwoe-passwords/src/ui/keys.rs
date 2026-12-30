@@ -26,6 +26,9 @@ impl App {
             State::Open(o) if matches!(o.sheet, Some(Sheet::Key(_))) => {
                 self.key_rekey(key, mods, text)
             }
+            State::Open(o) if matches!(o.sheet, Some(Sheet::SetUp(_))) => {
+                self.key_setup(key, mods, text)
+            }
             State::Open(o) if matches!(o.sheet, Some(Sheet::Name(_))) => {
                 self.key_name(key, mods, text)
             }

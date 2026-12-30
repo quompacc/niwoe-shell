@@ -91,8 +91,15 @@ sucht. Strg+B, C und T kopieren Benutzername, Passwort und Einmalcode, Strg+L sp
   Prüfen des Geschriebenen fragt dasselbe) und wird dann vergessen. Der Schalter sucht den Platz,
   der antwortet, zuerst Platz 2; noch einmal gedrückt der nächste, dann keiner. Steckt der
   gemerkte nicht, wird ein anderer gefragt (Ersatzstick mit demselben Geheimnis). Für eine neue
-  Datenbank: erst anlegen, dann über „Hauptpasswort ändern“ dazunehmen. NIWOE richtet keinen
-  Stick ein und schreibt nie auf ihn.
+  Datenbank: erst anlegen, dann über „Hauptpasswort ändern“ dazunehmen.
+- **YubiKey einrichten** (`stick_setup.rs`, Fenster `ui/setup.rs`): „Hauptpasswort ändern“ →
+  „Einrichten“. Zeigt beide Plätze und schlägt nur einen freien vor. Einen belegten muss man selbst
+  wählen; eine Warnung steht dabei, und der Knopf heißt dann „Platz … überschreiben“ (die Eingabetaste
+  löst ihn nicht aus). Das Geheimnis (160 Bit aus dem Zufall des Systems) steht vorher zum
+  Aufschreiben da und wird nirgends gespeichert. Danach wird der Stick gefragt, ob er damit richtig
+  antwortet. Ein Ersatzstick bekommt dasselbe, gleich danach oder später vom Zettel. Geschrieben wird
+  nur an einer Stelle (`challenge_response/src/setup.rs`), und direkt davor werden Nummer und Belegung
+  noch einmal gelesen. Ist ein Platz mit einem Code geschützt, lehnt der Stick ab.
 - **Das Gespräch mit dem Stick** (`crates/challenge_response`): eigenes Crate anstelle des
   gleichnamigen, das `keepass` sonst nähme (`[patch.crates-io]`); neu von außen ist nur `sha1`.
   Grund: Das andere füllt die Frage anders auf als KeePassXC, eine von 256 Dateien ginge dort nicht
@@ -172,7 +179,8 @@ Restrisiken:
 - Wörter im Generator, Anhänge hinzufügen, einen früheren Stand zurückholen, Ordner
   verschieben, den Papierkorb auf einmal leeren.
 - Stärke des Passworts, Anhänge öffnen.
-- YubiKey: mit einem eingerichteten Stick und gegen KeePassXC noch nicht geprüft. Sperrt sich
+- YubiKey: Öffnen, Speichern und Einrichten sind nur am nachgebauten Stick geprüft, noch nicht an
+  einem echten und nicht gegen KeePassXC. Sperrt sich
   die Datenbank von selbst, während etwas getippt ist, und verlangt der Stick eine Berührung,
   geht das Getippte verloren, wenn niemand ihn berührt.
 - Änderungen anderer Geräte zeigt das Fenster erst nach erneutem Entsperren.

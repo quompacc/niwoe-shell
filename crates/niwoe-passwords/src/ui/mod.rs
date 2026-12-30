@@ -21,6 +21,8 @@ mod render_form;
 mod render_new;
 mod render_page;
 mod render_rekey;
+mod render_setup;
+mod setup;
 mod sheet;
 mod stick;
 #[cfg(test)]
@@ -78,6 +80,8 @@ pub enum Got {
     KeyFile(Option<PathBuf>),
     /// The YubiKeys that are plugged in.
     Sticks(Result<Vec<niwoe_vault::stick::Found>, niwoe_vault::stick::Error>),
+    /// One was set up, and whether it was checked.
+    StickSetUp(Result<bool, niwoe_vault::stick::Error>),
     /// The same for a new database or another key.
     NewKey(Option<PathBuf>),
     /// Where a new database shall be.
@@ -291,6 +295,7 @@ impl Ui {
                 }
             }
             Got::Sticks(found) => self.app.found_sticks(found),
+            Got::StickSetUp(done) => self.app.stick_set_up(done),
             Got::NewKey(path) => {
                 self.asking = false;
                 self.app.new_key(path);
@@ -413,6 +418,7 @@ impl Ui {
                 });
             }
             Action::FindStick => self.find_stick(),
+            Action::SetUpStick(store) => self.set_up_stick(store),
             Action::MakeKey => self.make_key(),
             Action::PickKey => {
                 let near = self.app.settings.database.clone();

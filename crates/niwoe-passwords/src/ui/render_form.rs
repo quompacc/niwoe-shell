@@ -312,10 +312,12 @@ pub fn sheet(
         Sheet::Name(_) => t!("Rename folder"),
         Sheet::Renew => t!("Renew encryption?"),
         Sheet::Key(_) => t!("Change master password"),
+        Sheet::SetUp(_) => t!("Set up YubiKey"),
     };
     strong(out, title, M.title, (t.x, t.y), t.w, p.text);
     match sheet {
         Sheet::Key(rekey) => return super::render_rekey::parts(out, app, rekey, &places, p),
+        Sheet::SetUp(setup) => return super::render_setup::parts(out, app, setup, &places, p),
         Sheet::Make(recipe) => make(out, app, recipe, &places, p, scratch),
         Sheet::Name(naming) => {
             let r = name_field(places.text);

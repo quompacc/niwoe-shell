@@ -14,6 +14,17 @@ use super::render::{render, Frame, Scratch};
 use super::tests::{click, german, open, row, spot, weak, write};
 use crate::settings::{Settings, Yubikey};
 
+/// On the way to a YubiKey with these slots in use.
+fn setup(app: &mut App, used: [bool; 2]) {
+    app.start_rekey();
+    spot(app, Spot::SetUp);
+    app.found_sticks(Ok(vec![niwoe_vault::stick::Found {
+        serial: 7,
+        answers: Vec::new(),
+        used,
+    }]));
+}
+
 #[test]
 fn preview() {
     let dir = std::env::var_os("NIWOE_PASSWORDS_PREVIEW").map(PathBuf::from);
@@ -25,7 +36,7 @@ fn preview() {
             click(app, Target::Row(i));
         }
     };
-    let pages: [(&str, Option<&str>, Setup); 26] = [
+    let pages: [(&str, Option<&str>, Setup); 32] = [
         ("eintrag", Some("Google"), |a| {
             a.told = Some("Passwort kopiert · wird in 20 s gelöscht".into());
             a.hover = Target::Copy(1);
@@ -99,6 +110,32 @@ fn preview() {
             a.start_rekey();
             a.pasted("beispiel-text");
         }),
+        ("einrichten", None, |a| {
+            setup(a, [false, false]);
+            a.hover = Target::Form(Spot::Touch);
+        }),
+        ("einrichten-belegt", None, |a| setup(a, [true, true])),
+        ("einrichten-geheimnis", None, |a| {
+            setup(a, [true, false]);
+            spot(a, Spot::Do);
+        }),
+        ("einrichten-ueberschreiben", None, |a| {
+            setup(a, [true, true]);
+            spot(a, Spot::Place(1));
+            spot(a, Spot::Do);
+        }),
+        ("einrichten-zettel", None, |a| {
+            setup(a, [false, false]);
+            spot(a, Spot::Do);
+            spot(a, Spot::Own);
+            a.pasted("0123 4567 89ab cdef 0123 4567");
+        }),
+        ("einrichten-fertig", None, |a| {
+            setup(a, [false, false]);
+            spot(a, Spot::Do);
+            spot(a, Spot::Do);
+            a.stick_set_up(Ok(true));
+        }),
         ("erste", None, |a| {
             a.lock();
             a.settings = Settings::default();
@@ -147,7 +184,7 @@ fn preview() {
     german(|| {
         for theme in ["dark", "light"] {
             let style = niwoe_scene::Style::load(theme);
-            for (name, entry, setup) in &pages {
+            for (name, entry, prepare) in &pages {
                 for (w, h) in [(M.min_width, M.min_height), (M.width, M.height)] {
                     if dir.is_none() && w == M.width {
                         continue; // Nobody looks: the small one is enough.
@@ -161,7 +198,7 @@ fn preview() {
                     if let Some(entry) = entry {
                         show(entry)(&mut app);
                     }
-                    setup(&mut app);
+                    prepare(&mut app);
                     app.now = 71;
                     let (w, h) = (w as u32, h as u32);
                     let mut bytes = vec![0u8; niwoe_ui::scale::canvas_bytes(w, h)];

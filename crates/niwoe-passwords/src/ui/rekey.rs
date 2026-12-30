@@ -125,7 +125,7 @@ impl Rekey {
         ];
         let text = down(line, gap);
         let grade = down(f(M.choice), small);
-        spots.push((Spot::Stick, down(f(M.choice), gap)));
+        let stick = down(f(M.choice), gap);
         let wide = |s: &str| niwoe_ui::measure_text(s, M.text).0 as f32 + 2.0 * f(M.ok_pad);
         // The buttons of a row, from its right end.
         let mut put = |row: Rect, h: f32, inset: f32, all: &[Spot]| {
@@ -137,7 +137,12 @@ impl Rekey {
             }
         };
         put(grade, f(M.input), f(M.card_pad), self.choices());
+        // Beside its switch, and found before the row below it.
+        let switch = niwoe_tokens::FileDialog::DEFAULT.toggle_width;
+        let inset = f(2 * M.card_pad + switch);
+        put(stick, f(M.input), inset, &[Spot::SetUp]);
         put(down(f(M.ok), 0.0), f(M.ok), 0.0, &[Spot::Do, Spot::Back]);
+        spots.push((Spot::Stick, stick));
         Places {
             sheet,
             title,
@@ -161,6 +166,7 @@ pub fn word(spot: Spot) -> &'static str {
         Spot::KeyPick => t!("Choose"),
         Spot::KeyNone => t!("Remove"),
         Spot::Back => t!("Cancel"),
+        Spot::SetUp => t!("Set up"),
         _ => t!("Change"),
     }
 }
@@ -197,6 +203,7 @@ impl App {
             Spot::KeyPick => return Action::PickKey,
             Spot::KeyNone => rekey.key_file = None,
             Spot::Stick => return self.turn_stick(),
+            Spot::SetUp => return self.start_setup(),
             Spot::Do => return self.rekey(),
             Spot::Back => self.close_sheet(),
             _ => {}

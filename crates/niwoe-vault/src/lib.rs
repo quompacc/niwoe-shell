@@ -14,6 +14,7 @@ mod merge;
 mod merge_tests;
 pub mod otp;
 pub mod stick;
+mod stick_setup;
 #[cfg(test)]
 mod stick_tests;
 pub mod vault;

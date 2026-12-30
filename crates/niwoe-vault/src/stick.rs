@@ -2,6 +2,7 @@
 //! the file, and every saving asks another one: so it is needed for opening
 //! and for saving. Its answer is not kept from one to the next.
 
+pub use crate::stick_setup::{set_up, Secret, SetUp};
 use challenge_response::ChallengeResponse;
 use keepass::error::{ChallengeResponseKeyError, DatabaseKeyError};
 use keepass::ChallengeResponseKey;
@@ -66,6 +67,8 @@ impl Stick {
 pub struct Found {
     pub serial: u32,
     pub answers: Vec<Slot>,
+    /// Something is in the first slot, in the second.
+    pub used: [bool; 2],
 }
 
 /// The keys plugged in. One that hides its number cannot be told from
@@ -84,7 +87,11 @@ pub fn find() -> Result<Vec<Found>, Error> {
                 answers.push(slot);
             }
         }
-        all.push(Found { serial, answers });
+        all.push(Found {
+            serial,
+            answers,
+            used,
+        });
     }
     Ok(all)
 }

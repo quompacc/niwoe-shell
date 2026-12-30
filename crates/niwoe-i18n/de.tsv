@@ -12,6 +12,7 @@
 --ok-label=Choose	--ok-label=Auswählen
 --start needs area, screen or window	--start braucht area, screen oder window
 --title=Choose wallpaper	--title=Hintergrundbild auswählen
+0–9 and a–f. Spaces do not matter.	0–9 und a–f. Leerzeichen sind egal.
 1 album	1 Album
 1 app	1 Programm
 1 byte	1 Byte
@@ -41,6 +42,7 @@ A package was not found in the repositories.	Ein Paket wurde in den Paketquellen
 A password for ZIP takes no umlauts. 7Z can do that.	Bei ZIP darf das Passwort keine Umlaute haben. 7Z kann das.
 A repository uses a key that is not confirmed yet. An administrator has to confirm it once in the terminal.	Eine Paketquelle nutzt einen Schlüssel, der noch nicht bestätigt ist. Ein Administrator muss ihn einmal im Terminal bestätigen.
 A restart finishes an update.	Ein Neustart schließt ein Update ab.
+A secret is stored in the slot. The database then opens	Auf den Platz kommt ein Geheimnis. Die Datenbank öffnet dann
 A server can also be reached by its address.	Ein Server ist auch über seine Adresse erreichbar.
 A##key	B
 ACTIVE	AKTIV
@@ -159,6 +161,7 @@ Black and white with clear outlines	Schwarz und Weiß mit klaren Kanten
 Bluetooth	Bluetooth
 Bluetooth is off	Bluetooth ist aus
 Bluetooth unavailable	Bluetooth nicht verfügbar
+Both slots are in use. Take one only if you no longer	Beide Plätze sind belegt. Nimm nur einen, dessen Inhalt
 Brighter	Heller
 Bring window into the column	Fenster in die Spalte holen
 Brings along	Bringt mit
@@ -322,6 +325,7 @@ Do not disturb	Nicht stören
 Documents	Dokumente
 Documents folder	Ordner Dokumente
 Don't save	Nicht speichern
+Done##set up	Fertig
 Done.	Fertig.
 Downloading …	Wird geladen …
 Downloads	Downloads
@@ -412,7 +416,9 @@ Folder##entry	Ordner
 Folders that are left out	Ausgenommene Ordner
 For NIWOE and programs.	Für NIWOE und Programme.
 For NIWOE and the lock screen.	Für NIWOE und den Sperrbildschirm.
+For a spare YubiKey, from your paper	Für einen Ersatz-YubiKey, von deinem Zettel
 For all that follow	Für alle weiteren
+For opening and for every saving	Beim Öffnen und bei jedem Speichern
 For programs. NIWOE stays at {percent} %, for lack of room.	Für Programme. NIWOE bleibt aus Platzgründen bei {percent} %.
 Forgets everything listed above	Vergisst alles, was oben steht
 Forward mouse button	Maustaste vor
@@ -476,6 +482,8 @@ In the network	Im Netz
 In the panel, from left to right	In der Leiste, von links nach rechts
 In the store	Im Store
 In use	In Benutzung
+In use##slot	Belegt
+In use: answers questions already	Belegt: beantwortet schon Fragen
 In {months} months · {date}	In {months} Monaten · {date}
 In “{place}” a file and a folder would have the same name.	In „{place}“ hätten eine Datei und ein Ordner denselben Namen.
 Indian Ocean	Indischer Ozean
@@ -499,7 +507,10 @@ Invalid or unknown panel configuration	Ungültige oder unbekannte Leistenkonfigu
 Is a printer set up?	Ist ein Drucker eingerichtet?
 Is opened when you choose it	Wird beim Auswählen geöffnet
 Is there space left on this computer?	Ist auf diesem Rechner noch Platz?
+It gets the same secret.	Er bekommt dasselbe Geheimnis.
 It is in use.	Es wird gerade benutzt.
+It is set up and answers. A spare one is recommended.	Er ist eingerichtet und antwortet. Ein Ersatz ist ratsam.
+It is set up, but was not touched for the check.	Er ist eingerichtet, wurde zum Prüfen aber nicht berührt.
 It is the same file.	Es ist dieselbe Datei.
 It no longer exists.	Es ist nicht mehr da.
 It stays even when empty.	Sie bleibt auch leer bestehen.
@@ -535,6 +546,7 @@ Large	Groß
 Large · 32 px	Groß · 32 px
 Last checked: today, {time}	Zuletzt geprüft: heute, {time}
 Last: {time}	Zuletzt: {time}
+Leave it plugged in.	Lass ihn stecken.
 Leave out a folder	Ordner ausnehmen
 Left	Links
 Left mouse button	Linke Maustaste
@@ -563,6 +575,7 @@ Log out needed	Abmelden nötig
 Login name	Anmeldename
 Long	Lang
 Look again	Neu suchen
+Look for it	Suchen
 Look for printers	Drucker suchen
 Look inside	Durchsuchen
 Looking around in the network …	Das Netzwerk wird durchsucht …
@@ -611,6 +624,7 @@ Missing	Fehlt
 Mon	Mo
 Monday	Montag
 More from {category}	Mehr aus {category}
+More than one is plugged in. Leave only one.	Es steckt mehr als einer. Lass nur einen stecken.
 Moscow	Moskau
 Mouse	Maus
 Mouse and touchpad	Maus und Touchpad
@@ -856,6 +870,7 @@ Other repository	Weitere Paketquelle
 Others may	Andere dürfen
 Otherwise undone in {seconds} s.	Sonst in {seconds} s wieder wie vorher.
 Output	Ausgabe
+Overwrite slot {slot}	Platz {slot} überschreiben
 Owner	Besitzer
 P##key	Z
 PERSONAL	PERSÖNLICH
@@ -908,6 +923,8 @@ Play next	Als Nächstes spielen
 Play or pause	Wiedergabe oder Pause
 Play##music	Abspielen
 Playing it back …	Wird abgespielt …
+Plug in the YubiKey, and only that one.	Stecke den YubiKey ein, und nur diesen einen.
+Plug in the spare YubiKey, and only that one.	Stecke den Ersatz-YubiKey ein, und nur diesen.
 Plug it in and look again.	Anstecken und noch einmal suchen.
 Plugged in	Angeschlossen
 Pointer	Zeiger
@@ -1084,6 +1101,9 @@ Set date and time	Datum und Uhrzeit ändern
 Set every value yourself	Jeden Wert selbst einstellen
 Set the time from the network	Uhrzeit aus dem Netz stellen
 Set up	Einrichten
+Set up YubiKey	YubiKey einrichten
+Set up a spare one	Ersatz einrichten
+Setting it up …	Wird eingerichtet …
 Setting up	Wird eingerichtet
 Settings	Einstellungen
 Settings · Connections	Einstellungen · Verbindungen
@@ -1116,12 +1136,15 @@ Show on the login screen too	Auch auf dem Anmeldebildschirm zeigen
 Shut down	Ausschalten
 Side by side	Nebeneinander
 Sign in elsewhere with your SSH keys	Sich mit deinen SSH-Schlüsseln anderswo anmelden
+Sign-ins that use it stop working.	Anmeldungen, die ihn nutzen, gehen dann nicht mehr.
 Signal	Signal
 Signing in is not possible right now.	Anmelden ist gerade nicht möglich.
 Singapore	Singapur
 Size	Größe
 Skip	Überspringen
 Sleep	Bereitschaft
+Slot 1 · short touch	Platz 1 · kurz berühren
+Slot 2 · long touch	Platz 2 · lang berühren
 Slot {slot}	Platz {slot}
 Slow	Langsam
 Small	Klein
@@ -1187,6 +1210,7 @@ System##language	System
 TRUE	WAHR
 Take a screenshot	Bildschirmfoto aufnehmen
 Take a screenshot or recording	Bildschirmfoto oder -video aufnehmen
+Take it for the database only once it was tried.	Nimm ihn erst für die Datenbank, wenn er geprüft ist.
 Take suggestion	Vorschlag nehmen
 Take window out of the column	Fenster aus der Spalte lösen
 Take##picture	Aufnehmen
@@ -1210,6 +1234,7 @@ That did not work for {count} items	Bei {count} Objekten hat das nicht geklappt
 The CUPS print service is not running.	Der CUPS-Druckdienst läuft nicht.
 The USB stick is gone	Der USB-Stick ist nicht mehr da
 The YubiKey did not answer. Plug it in again.	Der YubiKey antwortet nicht. Stecke ihn neu ein.
+The YubiKey did not take it. A code may protect the slot.	Der YubiKey nahm es nicht an. Vielleicht schützt ein Code den Platz.
 The YubiKey is in use or locked	Der YubiKey ist belegt oder gesperrt
 The YubiKey is not plugged in	Der YubiKey steckt nicht
 The YubiKey was not touched	Der YubiKey wurde nicht berührt
@@ -1236,6 +1261,7 @@ The compositor lacks wl_compositor, wl_shm or the layer shell	Dem Compositor feh
 The configuration directory is missing	Konfigurationsverzeichnis fehlt
 The connection is there, but its files cannot be shown.	Die Verbindung steht, aber die Dateien lassen sich nicht zeigen.
 The current password is wrong	Das bisherige Passwort ist falsch
+The database needs it once you press “Change”.	Die Datenbank braucht ihn, sobald du „Ändern“ drückst.
 The date of expiry is not right	Das Ablaufdatum stimmt nicht
 The default could not be saved	Standard konnte nicht gespeichert werden
 The device has to be ready for pairing.	Das Gerät muss zum Koppeln bereit sein.
@@ -1313,6 +1339,7 @@ The program {name} is missing.	Das Programm {name} fehlt.
 The repositories respond too slowly.	Die Paketquellen antworten zu langsam.
 The sandbox for PDF files could not be started.	Die Abschottung für PDF-Dateien ließ sich nicht starten.
 The saved connections could not be read.	Die gespeicherten Verbindungen konnten nicht gelesen werden.
+The secret of your other YubiKey: 40 characters,	Das Geheimnis deines anderen YubiKeys: 40 Zeichen,
 The shortcuts could not be read	Die Tastenkürzel konnten nicht gelesen werden
 The snapshot could not be restored.	Der Snapshot ließ sich nicht wiederherstellen.
 The snapshot could not be taken. Nothing was changed.	Der Snapshot konnte nicht angelegt werden. Es wurde nichts verändert.
@@ -1321,6 +1348,7 @@ The status of the audio devices could not be read.	Der Status der Audio-Geräte 
 The strongest phones open too	Das Stärkste, das auch Handys öffnen
 The system bus cannot be reached.	Der Systembus ist nicht erreichbar.
 The system did not take the change.	Das System hat die Änderung nicht angenommen.
+The system has no random numbers now	Das System hat gerade keine Zufallszahlen
 The system was reset to a snapshot. Please restart first.	Das System wurde auf einen Snapshot zurückgesetzt. Bitte zuerst neu starten.
 The test page could not be printed	Testseite konnte nicht gedruckt werden
 The time could not be read.	Die Uhrzeit ist nicht lesbar.
@@ -1348,10 +1376,12 @@ There is no trash on this drive.	Auf diesem Laufwerk gibt es keinen Papierkorb.
 There is nothing in this category right now.	In dieser Kategorie ist gerade nichts zu haben.
 There is nothing more to set.	Mehr ist nicht einzustellen.
 There now	Vorhanden
+These are not 40 characters	Das sind keine 40 Zeichen
 They are installed for you alone, without a password.	Sie werden nur für dich installiert, ohne Passwort.
 This PDF is damaged and cannot be shown.	Dieses PDF ist beschädigt und lässt sich nicht anzeigen.
 This PDF is protected by a password.	Dieses PDF ist mit einem Passwort geschützt.
 This YubiKey is not set up for it	Dieser YubiKey ist dafür nicht eingerichtet
+This YubiKey is too old for it	Dieser YubiKey ist dafür zu alt
 This cannot be played	Das lässt sich nicht abspielen
 This cannot be saved. Please check it.	So lässt sich das nicht speichern. Bitte prüfe es.
 This cannot be undone.	Das lässt sich nicht rückgängig machen.
@@ -1374,7 +1404,9 @@ This is not a file.	Das ist keine Datei.
 This is not an archive, or it is damaged.	Das ist kein Archiv, oder es ist beschädigt.
 This kind of archive cannot be opened.	Diese Art von Archiv lässt sich nicht öffnen.
 This list is still empty	Diese Liste ist noch leer
+This one is set up already. Plug in the other one.	Dieser ist schon eingerichtet. Stecke den anderen ein.
 This reaches far: it is hardly shut off from the rest of the system.	Das reicht weit: Vom übrigen System ist es kaum abgeschottet.
+This slot is in use by now	Dieser Platz ist inzwischen belegt
 This snapshot no longer exists.	Diesen Snapshot gibt es nicht mehr.
 This would remove part of the base system.	Das würde einen Teil des Grundsystems entfernen.
 Threads	Parallel
@@ -1394,6 +1426,7 @@ Tokyo	Tokio
 Too little free space, at least 1 GB is needed.	Zu wenig freier Speicher, mindestens 1 GB ist nötig.
 Too little space on /boot for the new kernel.	Auf /boot ist zu wenig Platz für den neuen Kernel.
 Too weak	Zu schwach
+Touch it every time	Jedes Mal berühren
 Touch the YubiKey now	Berühre jetzt den YubiKey
 Touchpad	Touchpad
 Track	Spur
@@ -1439,6 +1472,7 @@ Updates	Aktualisierungen
 Updating	Wird aktualisiert
 Updating the package manager first …	Paketverwaltung wird zuerst aktualisiert …
 Uptime	Laufzeit
+Use a secret I have	Vorhandenes Geheimnis nehmen
 Use as default	Als Standard verwenden
 Use it	Verwenden
 Use of the displays	Nutzung der Bildschirme
@@ -1479,6 +1513,7 @@ Wed	Mi
 Wednesday	Mittwoch
 Weekday	Wochentag
 What for?	Wofür?
+What is in this slot is lost for ever.	Was auf diesem Platz liegt, ist danach für immer weg.
 What you copied last	Was du zuletzt kopiert hast
 Where is the backup?	Wo ist die Sicherung?
 Where it was is not known.	Es ist nicht bekannt, wo es war.
@@ -1497,6 +1532,7 @@ Window width {size}	Fensterbreite {size}
 Windows	Fenster
 Windows side by side or free	Fenster nebeneinander oder frei
 With a narrow gap, a new one opens beside the others.	Mit schmalem Abstand, ein neues öffnet sich daneben.
+With it you can set up a spare YubiKey.	Damit kannst du einen Ersatz-YubiKey einrichten.
 With the bar	Mit der Leiste
 With the refresh rate.	Mit der Bildwiederholrate.
 Without a name	Ohne Namen
@@ -1510,6 +1546,8 @@ Workspace {number}##name	Fläche {number}
 Workspace {number}##short	Fläche {number}
 Workspaces	Arbeitsflächen
 Writable	Schreibrecht
+Write the secret down first: it is shown only now.	Schreibe zuerst das Geheimnis auf: Es wird nur jetzt gezeigt.
+Write this down on paper: it is shown only now.	Schreibe es auf Papier: Es wird nur jetzt gezeigt.
 Wrong name or password	Falscher Name oder falsches Passwort
 Wrong password	Falsches Passwort
 XDG_RUNTIME_DIR is not set	XDG_RUNTIME_DIR ist nicht gesetzt
@@ -1548,6 +1586,7 @@ its base, once	einmalig die Grundlage
 kitty is not installed. Install it with: sudo xbps-install kitty	kitty ist nicht installiert. Nachinstallieren mit: sudo xbps-install kitty
 mouse wheel	Mausrad
 music##search	Musik
+need what is in it, or use another YubiKey.	du nicht mehr brauchst, oder einen anderen YubiKey.
 new: {version}	neu: {version}
 niwoe-lock could not be started	niwoe-lock konnte nicht gestartet werden
 no	nein
@@ -1556,6 +1595,7 @@ not reachable at the moment	im Moment nicht erreichbar
 not removed	nicht entfernt
 now	jetzt
 on {date}	am {date}
+only with the master password and this YubiKey.	nur mit dem Hauptpasswort und diesem YubiKey.
 removed	entfernt
 smb://nas/photos or sftp://name@server	smb://nas/fotos oder sftp://name@server
 text editor##search	Texteditor

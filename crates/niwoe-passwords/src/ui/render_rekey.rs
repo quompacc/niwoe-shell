@@ -54,7 +54,8 @@ pub fn parts(out: &mut PixmapMut, app: &App, rekey: &Rekey, places: &Places, p: 
     strong(out, t!("Key file"), M.text, (x, top), room, p.text);
     text_fit(out, name, M.small, x, top + a, room, p.text_dim);
 
-    for (spot, r) in &places.spots {
+    // From the last: a button in a row is drawn over that.
+    for (spot, r) in places.spots.iter().rev() {
         let touch = touched(app, Target::Form(*spot));
         match *spot {
             Spot::Secret(i) => {

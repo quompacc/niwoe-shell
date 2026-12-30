@@ -12,6 +12,7 @@ use super::app::M;
 use super::folders::{name_field, Naming};
 use super::form::Spot;
 use super::rekey::{self, Rekey};
+use super::setup::Setup;
 
 const SHORTEST: usize = generate::SHORTEST;
 /// Longer ones many pages do not take.
@@ -27,6 +28,8 @@ pub enum Sheet {
     Renew,
     /// Another master password or key file.
     Key(Rekey),
+    /// A YubiKey gets a secret.
+    SetUp(Box<Setup>),
 }
 
 /// How passwords are made, kept while the window is there.
@@ -145,7 +148,8 @@ pub fn words(sheet: &Sheet) -> (&'static str, &'static str) {
         Sheet::Forget(_) | Sheet::ForgetFolder(_) => (t!("Cancel"), t!("Delete")),
         Sheet::Name(_) => (t!("Cancel"), t!("Rename")),
         Sheet::Renew => (t!("Cancel"), t!("Renew")),
-        Sheet::Key(_) => (rekey::word(Spot::Back), rekey::word(Spot::Do)),
+        // These two draw their own.
+        Sheet::Key(_) | Sheet::SetUp(_) => (rekey::word(Spot::Back), rekey::word(Spot::Do)),
     }
 }
 
@@ -153,6 +157,9 @@ impl Sheet {
     pub fn places(&self, width: i32, height: i32) -> Places {
         if let Sheet::Key(rekey) = self {
             return rekey.places(width, height);
+        }
+        if let Sheet::SetUp(setup) = self {
+            return setup.places(width, height);
         }
         let f = |v: i32| v as f32;
         let (pad, gap) = (f(M.pad), f(M.gap));

@@ -54,6 +54,12 @@ pub enum Spot {
     KeyNone,
     /// A YubiKey with it, or not.
     Stick,
+    /// Set one up: which slot, whether it wants to be touched, and whether
+    /// it gets a secret that was written down.
+    SetUp,
+    Place(usize),
+    Touch,
+    Own,
     /// Another name for a folder.
     NewName,
     Nothing,

@@ -1,9 +1,10 @@
 //! Asking a YubiKey: it answers a question with an HMAC-SHA1 only it can
-//! make. Nothing is calculated here and nothing is ever written to its
-//! memory. The names are those `keepass` calls.
+//! make. Nothing is calculated here. Its memory is written in one place only
+//! (`setup.rs`), when somebody sets up a slot. The names are those `keepass` calls.
 
 pub mod config;
 pub mod error;
+mod setup;
 mod talk;
 mod usb;
 
@@ -15,6 +16,8 @@ use zeroize::Zeroizing;
 use config::{Config, Slot};
 use error::ChallengeResponseError as Error;
 use talk::{Command, Status};
+
+pub use setup::{SetUp, SECRET};
 
 type Result<T> = std::result::Result<T, Error>;
 
@@ -109,6 +112,13 @@ impl ChallengeResponse {
     /// Whether a slot is set up to answer questions. Changes nothing.
     pub fn answers(&mut self, device: &Device, slot: Slot) -> Result<bool> {
         talk::answers(&mut usb::Key::open(&device.place)?, command(slot))
+    }
+
+    /// Store a secret in a slot of this very key. What was there is gone.
+    pub fn set_up(&mut self, device: &Device, new: &SetUp) -> Result<()> {
+        // One that hides its number could be any.
+        let serial = device.serial.ok_or(Error::DeviceNotFound)?;
+        setup::write(&mut usb::Key::open(&device.place)?, serial, new)
     }
 
     /// The key's answer, 20 bytes.

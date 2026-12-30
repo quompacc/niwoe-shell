@@ -14,6 +14,12 @@ pub enum ChallengeResponseError {
     Broken,
     /// The question does not fit.
     TooLong,
+    /// Something is in the slot already.
+    Used,
+    /// It did not store it: a code protects the slot.
+    Refused,
+    /// Its kind cannot do this yet.
+    TooOld,
     Io(io::Error),
 }
 
@@ -26,6 +32,9 @@ impl fmt::Display for ChallengeResponseError {
             Self::NoAnswer => f.write_str("this slot of the key does not answer"),
             Self::Broken => f.write_str("the key's answer was broken off"),
             Self::TooLong => f.write_str("the question is too long"),
+            Self::Used => f.write_str("the slot is in use"),
+            Self::Refused => f.write_str("the key did not store it"),
+            Self::TooOld => f.write_str("the key is too old"),
             Self::Io(e) => write!(f, "{e}"),
         }
     }

@@ -20,6 +20,9 @@ pub fn trouble(error: &Error) -> &'static str {
         Error::DeviceNotFound => t!("The YubiKey is not plugged in"),
         Error::NotTouched => t!("The YubiKey was not touched"),
         Error::NoAnswer => t!("This YubiKey is not set up for it"),
+        Error::Used => t!("This slot is in use by now"),
+        Error::Refused => t!("The YubiKey did not take it. A code may protect the slot."),
+        Error::TooOld => t!("This YubiKey is too old for it"),
         Error::Busy(_) => t!("The YubiKey is in use or locked"),
         _ => t!("The YubiKey did not answer. Plug it in again."),
     }
@@ -79,6 +82,9 @@ impl App {
 
     pub fn found_sticks(&mut self, found: Result<Vec<Found>, Error>) {
         self.finding = false;
+        if self.found_for_setup(&found) {
+            return;
+        }
         let said = match found {
             Err(e) => trouble(&e),
             Ok(found) if found.is_empty() => trouble(&Error::DeviceNotFound),
@@ -125,7 +131,9 @@ impl Ui {
         }
         let timer = Timer::from_duration(LOOK);
         let started = self.handle.insert_source(timer, |_, _, ui| {
-            let works = ui.saving || matches!(&ui.app.state, State::Locked(l) if l.busy);
+            let works = ui.saving
+                || matches!(&ui.app.state, State::Locked(l) if l.busy)
+                || ui.app.setup().is_some_and(|s| s.busy);
             let waits = works && stick::wants_touch();
             if std::mem::replace(&mut ui.app.touch, waits) != waits {
                 ui.redraw();
@@ -151,6 +159,7 @@ mod tests {
         Found {
             serial,
             answers: answers.to_vec(),
+            used: [true; 2],
         }
     }
 

@@ -13,6 +13,9 @@ description = "KeePass databases for NIWOE: open, change, save without losing wh
 challenge_response = { path = "../challenge_response" }
 argon2 = { package = "rust-argon2", version = "3" }
 getrandom = "0.4"
+# As keepass: what a YubiKey just set up must answer (src/stick_setup.rs).
+hmac = "0.13"
+sha1 = "0.11"
 keepass = { version = "=0.18.14", features = ["save_kdbx4", "totp", "_merge", "challenge_response"] }
 niwoe-sys = { path = "../niwoe-sys" }
 zeroize = "1"

@@ -75,6 +75,7 @@ pub enum Action {
     PickKey,
     MakeKey,
     FindStick,
+    SetUpStick(super::setup::Store),
     PickPlace,
     Save(Job),
     /// Say it at the lower edge.
@@ -539,6 +540,7 @@ impl App {
             State::Open(o) if o.sheet.is_some() => {
                 self.paste_rekey(text);
                 self.paste_name(text);
+                self.paste_setup(text);
             }
             State::Open(o) if o.form.is_some() => self.paste_form(all),
             State::Open(_) if self.typing => {

@@ -18,10 +18,12 @@ pub trait Reports {
     fn write(&mut self, report: &Report) -> Result<()>;
 }
 
-/// The commands sent. None of them changes the key.
+/// The commands sent. Only the first two change the key (`setup.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Command {
+    SetUp1 = 0x01,
+    SetUp2 = 0x03,
     Serial = 0x10,
     Hmac1 = 0x30,
     Hmac2 = 0x38,
@@ -45,10 +47,10 @@ const FRAME: usize = QUESTION + 6;
 const WHOLE: u16 = 0xf0b8;
 
 /// How long a key may take that waits for nobody.
-const PATIENCE: Duration = Duration::from_millis(1200);
+pub(crate) const PATIENCE: Duration = Duration::from_millis(1200);
 /// A key gives up on a touch by itself after 15 seconds.
 const TOUCH_PATIENCE: Duration = Duration::from_secs(30);
-const PAUSE: Duration = Duration::from_millis(5);
+pub(crate) const PAUSE: Duration = Duration::from_millis(5);
 
 /// Always 64 bytes, which suits either setting of a key. A key takes the
 /// last byte, and all before it that are the same, for padding. KeePassXC
@@ -61,7 +63,7 @@ pub fn padded(question: &[u8]) -> Result<Zeroizing<[u8; QUESTION]>> {
     Ok(out)
 }
 
-fn checksum(bytes: &[u8]) -> u16 {
+pub(crate) fn checksum(bytes: &[u8]) -> u16 {
     bytes.iter().fold(0xffff, |sum, byte| {
         (0..8).fold(sum ^ u16::from(*byte), |s, _| match s & 1 {
             1 => (s >> 1) ^ 0x8408,
@@ -83,6 +85,16 @@ impl Status {
             version: (r[1], r[2], r[3]),
             used: [r[5] & 1 != 0, r[5] & 2 != 0],
         }
+    }
+
+    /// How often something was stored, from 255 on from the start again.
+    pub fn count(&self) -> u8 {
+        self.0[4]
+    }
+
+    /// It is busy with nothing.
+    pub fn rests(&self) -> bool {
+        self.0[7] == 0
     }
 }
 
@@ -124,7 +136,7 @@ pub fn answers(key: &mut impl Reports, command: Command) -> Result<bool> {
     found
 }
 
-fn send(key: &mut impl Reports, command: Command, question: &[u8]) -> Result<()> {
+pub(crate) fn send(key: &mut impl Reports, command: Command, question: &[u8]) -> Result<()> {
     let mut frame = Zeroizing::new([0u8; FRAME]);
     frame
         .get_mut(..question.len())

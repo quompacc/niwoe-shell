@@ -1652,10 +1652,12 @@ version = "0.30.1"
 dependencies = [
  "challenge_response",
  "getrandom",
+ "hmac 0.13.0",
  "keepass",
  "niwoe-sys",
  "proptest",
  "rust-argon2",
+ "sha1 0.11.0",
  "zeroize",
 ]
 

@@ -286,6 +286,7 @@ impl App {
         };
         match &o.sheet {
             Some(Sheet::Key(_)) => return self.rekey_spot(spot),
+            Some(Sheet::SetUp(_)) => return self.setup_spot(spot),
             Some(Sheet::Name(_)) => return self.name_spot(spot),
             _ => {}
         }
