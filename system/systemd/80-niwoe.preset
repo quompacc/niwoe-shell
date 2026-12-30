@@ -3,6 +3,8 @@
 # themselves. Read before systemd's own list, the first match counts.
 enable niwoe-greetd.service
 enable niwoe-boot-success.service
+# Nothing comes in from outside but answers (nftables.conf of the installer).
+enable nftables.service
 # The login takes VT 1; the others still get a text login when chosen.
 disable getty@.service
 
