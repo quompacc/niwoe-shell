@@ -219,7 +219,7 @@ check "the mail program has its tools and names its sources" sh -c 'command -v c
     desktop-file-validate /usr/share/applications/org.niwoe.Mail.desktop'
 # The sandbox itself may not start in this container; the engine and all it is
 # asked for has to be there.
-check "the mail program finds WebKit" sh -c 'd=$(mktemp -d) && echo "<p>x</p>" | env -i HOME="$d" XDG_RUNTIME_DIR="$d" WAYLAND_DISPLAY=screen GDK_BACKEND=wayland WEBKIT_DISABLE_COMPOSITING_MODE=1 timeout 60 niwoe-mail-page 300 1 | head -n 1 | grep -q "^300 "'
+check "the mail program finds WebKit" sh -c 'echo "<p>x</p>" | env -i HOME=/tmp XDG_RUNTIME_DIR=/tmp WAYLAND_DISPLAY=screen GDK_BACKEND=wayland WEBKIT_DISABLE_COMPOSITING_MODE=1 timeout 60 niwoe-mail-page 300 1 | head -n 1 | grep -q "^300 "'
 check "the settings and the store can be started like programs" sh -c 'desktop-file-validate /usr/share/applications/org.niwoe.Settings.desktop &&
     desktop-file-validate /usr/share/applications/org.niwoe.Store.desktop'
 check "niwoe-pkgd is not in PATH" sh -c '! command -v niwoe-pkgd'

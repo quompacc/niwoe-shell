@@ -96,3 +96,19 @@ fn an_endless_one_is_cut() {
         assert!(long.cut && long.picture.height() <= 16_000);
     }
 }
+
+#[test]
+fn a_wide_one_has_an_edge_on_both_sides() {
+    let mut mail = Html::default();
+    let html = "<table width=900 bgcolor=#00ff00><tr><td>Angebot</td></tr></table>";
+    assert!(mail.add(html, &|_| None) && mail.colored);
+    let Some(wide) = drawn("rand", page(&mail, COLORS, COLORS, 14.0), 600, 1.0) else {
+        return;
+    };
+    let middle = wide.picture.height() as usize / 2 * 600;
+    let row = &wide.picture.pixels()[middle..middle + 600];
+    let green = |p: &tiny_skia::PremultipliedColorU8| p.green() == 255 && p.red() == 0;
+    let left = row.iter().position(green).unwrap();
+    let right = row.iter().rev().position(green).unwrap();
+    assert!(left > 5 && left.abs_diff(right) <= 2, "{left} {right}");
+}

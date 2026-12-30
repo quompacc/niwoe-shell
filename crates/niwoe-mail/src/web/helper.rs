@@ -29,7 +29,11 @@ const MEASURE: &str = "(most => {
         b.style.setProperty('overflow', 'hidden', 'important');
         b.style.setProperty('max-height', (most - 40) + 'px', 'important');
     }
-    const out = [[e.scrollWidth, e.clientWidth, cut].join(' ')];
+    let wide = e.scrollWidth;
+    // What sticks out swallows the edge at the right.
+    if (wide > e.clientWidth)
+        wide += parseFloat(getComputedStyle(e).paddingRight) || 0;
+    const out = [[wide, e.clientWidth, cut].join(' ')];
     for (const a of document.querySelectorAll('a[href]'))
         for (const r of a.getClientRects())
             if (out.length < 20000)
