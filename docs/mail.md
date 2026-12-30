@@ -105,6 +105,20 @@ sondern den Dienst (`Post::list`, `older`, `read`), und hört die Antwort als `N
   Falle aus, steht der Grund dabei, und erst ein zweiter Klick öffnet es.
 - Das Paket braucht `libwebkit2gtk41`; geladen wird es nur in der Sandbox, beim Namen (`web/webkit.rs`).
 
+## Vorgabe: WebKit nur gepflegt (30.12.2026)
+
+WebKitGTK selbst wird gepflegt (2.54.6 vom Dezember 2026), Voids Paket nicht: `libwebkit2gtk41` steht seit Januar 2026 auf
+2.50.4, und Debian nennt gut 330 seither behobene CVEs. Der Nutzer will nichts auf ein Paket bauen, das liegen bleibt. Darum:
+
+- `niwoe-mail` kommt nicht ins Metapaket und wird nicht mit diesem WebKit veröffentlicht. Die Sandbox begrenzt den
+  Schaden, sie ersetzt keine Aktualisierung.
+- Alles muss ohne WebKit gehen: Fehlt `libwebkit2gtk41`, zeigt das Fenster den Text. Es darf keine harte Abhängigkeit
+  des Pakets sein.
+- WebKit bleibt hinter `web/` austauschbar. Kein anderer Teil ruft es auf, und schreiben, senden und Anhänge bauen
+  nicht darauf auf.
+- Gestaltete Mails kommen zurück, sobald die Basis ein aktuelles WebKitGTK liefert. `tools/cve` meldet täglich, wie weit
+  Void hinter dem neuesten stabilen Stand liegt (`BEHIND-…`).
+
 ## Sicherheit
 
 - TLS 1.2 oder neuer, Zertifikate gegen den Speicher des Systems geprüft, kein Schalter dagegen. STARTTLS ist Pflicht,

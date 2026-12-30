@@ -12,9 +12,12 @@ Only the newest version gets fixes; it comes with the normal update.
 
 - Every push: Rust dependencies against the RustSec database (`deny.toml`
   names each exception and why), lints, all tests.
-- Every day: the same database, and the Void packages NIWOE installs against
-  Debian's security tracker. What is known and still open stands in
-  `tools/cve/reviewed.tsv`.
+- Every day (`.github/workflows/security.yml`): the same database for the
+  shell, the compositor and Stralar, and the Void packages NIWOE installs
+  against Debian's security tracker and the newest version of their upstream
+  branch. What is known and still open stands in `tools/cve/reviewed.tsv`.
+  The private installer repository checks Calamares, and that this daily run
+  still takes place.
 - Packages are signed; foreign sources and the build image are pinned by
   checksum (`docs/pakete.md`).
 

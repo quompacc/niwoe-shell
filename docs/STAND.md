@@ -3,6 +3,13 @@
 Stand: 30.12.2026. Diese Datei hält fest, wo die Arbeit steht und was als
 Nächstes kommt. Nach jedem größeren Schritt aktualisieren.
 
+## Pflege und Überwachung (30.12.2026)
+
+Der Nutzer will keine großen neuen Funktionen mehr; wichtig sind Aktualität und bekannte Lücken binnen 72 Stunden, soweit
+es an uns liegt. Pakete von Void flicken wir nicht selbst. Die tägliche Prüfung umfasst jetzt Shell, Kompositor, Stralar und
+Installer (`SECURITY.md`). Ein roter Lauf wird am selben Tag angesehen, sonst gehen neue Funde darin unter. Regel zu WebKit:
+[mail.md](mail.md). Danach wird ein Umzug der Basis auf Arch geprüft ([VORHABEN.md](VORHABEN.md)).
+
 ## Passwortmanager (begonnen 29.12.2026)
 
 Entwurf angenommen. Der Kern `niwoe-vault` öffnet, ändert und speichert KeePass-Dateien, auch wenn ein anderes Gerät
