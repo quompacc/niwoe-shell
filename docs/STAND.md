@@ -23,7 +23,7 @@ Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Hauptpasswort
 setzen, ebenfalls in der VM geprüft. Danach nach Wunsch des Nutzers: YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
-Nach 0.30.2, noch nicht veröffentlicht: Im Medienspieler sind Untertitel anfangs aus und haben einen eigenen
+0.30.3 (gebaut am 30.12.2026, noch nicht veröffentlicht): Im Medienspieler sind Untertitel anfangs aus und haben einen eigenen
 Knopf ([medienspieler.md](medienspieler.md)); Musik zeigt nie welche. Der Weg oben ist auch in Einstellungen und
 Passwörtern anklickbar, die Einstellungen haben Zurück, Vor und Übersichten. Rechtsklick auf Programme im Hub (anheften).
 Alle Grundordner fest unter „Orte“. Farben, Schatten und Fenstergrund stehen je an einer Stelle, der Test `one_source`
