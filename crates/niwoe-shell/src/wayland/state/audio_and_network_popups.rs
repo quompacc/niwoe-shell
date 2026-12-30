@@ -289,8 +289,8 @@ impl NiwoeShell {
         }
 
         self.place_popup(Popup::Shared);
-        let height = status_notifier_popup::menu_height(menu.entries.len());
-        self.tray.menu_width = crate::popup_surface_w(status_notifier_popup::SNI_MENU_WIDTH);
+        let (width, height) = status_notifier_popup::size(&menu.title, &menu.entries);
+        self.tray.menu_width = crate::popup_surface_w(width);
         self.tray.menu_height = crate::popup_surface_h(height);
         crate::bar_place::popup(&self.surfaces.network.layer, menu.along);
         self.shared_popup = SharedPopup::StatusNotifierMenu(Box::new(menu));

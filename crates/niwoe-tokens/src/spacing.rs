@@ -61,6 +61,14 @@ impl ContextMenu {
     pub const ROW_HEIGHT: i32 = crate::Files::DEFAULT.context_row;
     /// The room of the line between two groups.
     pub const RULE: i32 = 2 * crate::Files::DEFAULT.menu_pad + 1;
-    pub const VERTICAL_PAD: i32 = 6;
+    /// Between the lit row and the rim, on every side.
+    pub const VERTICAL_PAD: i32 = crate::Files::DEFAULT.menu_pad;
     pub const HORIZONTAL_PAD: i32 = 14;
+    /// How far a row of a deeper level is moved in.
+    pub const INDENT: i32 = 14;
+    /// A menu as wide as its text stays between these.
+    pub const LEAST: i32 = 160;
+    pub const MOST: i32 = 320;
+    /// The highest menu of the bar.
+    pub const HIGHEST: i32 = 420;
 }

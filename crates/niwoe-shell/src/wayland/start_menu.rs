@@ -3,12 +3,13 @@
 //! is the Hub's (`hub.rs`).
 
 use niwoe_i18n::t;
+use niwoe_ui::effect::Symbol;
 use smithay_client_toolkit::seat::{keyboard::Keysym, pointer::PointerEventKind};
 use wayland_client::QueueHandle;
 
 use super::{NiwoeShell, RepaintReason};
-use crate::context_menu::{self, ContextMenuAction, ContextMenuState};
 use crate::hub_state::Target;
+use crate::menu_card::{self, Ground, Line, Row};
 use crate::start_menu::{self, Menu, Step, Stop};
 use crate::start_view::{self, Layout};
 
@@ -156,15 +157,11 @@ impl NiwoeShell {
         let Some(menu) = &mut self.launcher.start.menu else {
             return;
         };
-        let last = menu_items(menu.pin).len() - 1;
-        let now = menu.state.hover_idx;
+        let now = menu.lit;
+        // The rule between the two rows is stepped over.
+        let other = Some(if now == Some(START) { PIN } else { START });
         match key {
-            Keysym::Up | Keysym::ISO_Left_Tab => {
-                menu.state.hover_idx = Some(now.and_then(|i| i.checked_sub(1)).unwrap_or(last));
-            }
-            Keysym::Down | Keysym::Tab => {
-                menu.state.hover_idx = Some(now.map_or(0, |i| if i == last { 0 } else { i + 1 }));
-            }
+            Keysym::Up | Keysym::ISO_Left_Tab | Keysym::Down | Keysym::Tab => menu.lit = other,
             Keysym::Return | Keysym::KP_Enter => {
                 self.choose_program_menu(qh, now);
                 return;
@@ -258,14 +255,11 @@ impl NiwoeShell {
             return;
         };
         let (width, height) = self.launcher_content_size();
-        let count = menu_items(pin).len();
-        let (x, y) = context_menu::clamp_position(x, y, count, width as i32, height as i32);
+        let plan = menu_card::plan(&menu_lines(pin), None, i32::MAX);
+        let room = (width as i32, height as i32);
         self.launcher.start.menu = Some(Menu {
-            state: ContextMenuState {
-                x,
-                y,
-                hover_idx: keyboard.then_some(0),
-            },
+            at: menu_card::within((x, y), (plan.width, plan.height), room),
+            lit: keyboard.then_some(START),
             app,
             pin,
         });
@@ -282,11 +276,12 @@ impl NiwoeShell {
         let Some(menu) = &mut self.launcher.start.menu else {
             return;
         };
-        let count = menu_items(menu.pin).len();
-        let hit = context_menu::hit_item(&menu.state, count, f64::from(x), f64::from(y));
+        let lines = menu_lines(menu.pin);
+        let (x, y) = (f64::from(x - menu.at.0), f64::from(y - menu.at.1));
+        let hit = menu_card::plan(&lines, None, i32::MAX).hit(&lines, x, y);
         match event {
-            PointerEventKind::Motion { .. } if menu.state.hover_idx != hit => {
-                menu.state.hover_idx = hit;
+            PointerEventKind::Motion { .. } if menu.lit != hit => {
+                menu.lit = hit;
                 self.draw_launcher(qh, RepaintReason::Pointer);
             }
             PointerEventKind::Press { button: 0x110, .. } => {
@@ -307,20 +302,17 @@ impl NiwoeShell {
         let Some(menu) = self.launcher.start.menu.take() else {
             return;
         };
-        let action = row.and_then(|row| menu_items(menu.pin).get(row).map(|item| item.1));
-        match (action, menu.pin) {
-            (Some(ContextMenuAction::Launch), _) => {
+        match (row, menu.pin) {
+            (Some(START), _) => {
                 self.start_pinned(qh, &menu.app);
                 self.close_launcher_after_launch(qh, RepaintReason::Pointer);
                 return;
             }
-            (Some(ContextMenuAction::PinToPanel), None) => {
+            (Some(PIN), None) => {
                 self.bar.pinned_apps.push(menu.app);
                 self.pins_changed(qh);
             }
-            (Some(ContextMenuAction::UnpinFromPanel), Some(pin))
-                if pin < self.bar.pinned_apps.len() =>
-            {
+            (Some(PIN), Some(pin)) if pin < self.bar.pinned_apps.len() => {
                 self.bar.pinned_apps.remove(pin);
                 self.pins_changed(qh);
             }
@@ -367,13 +359,19 @@ impl NiwoeShell {
             return;
         };
         if self.hub_visible() {
-            let rows = context_menu::MenuRows {
-                items: &menu_items(menu.pin).map(|(label, _)| label),
-                icons: &[],
-                flyout: None,
-                separated: true,
+            let lines = menu_lines(menu.pin);
+            let plan = menu_card::plan(&lines, None, i32::MAX);
+            let area = niwoe_ui::Rect {
+                x: menu.at.0,
+                y: menu.at.1,
+                width: plan.width,
+                height: plan.height,
             };
-            context_menu::draw_overlay(canvas, width, height, &menu.state, rows, &self.theme);
+            crate::glass_card::cast(canvas, (width, height), area, &self.theme);
+            if let Some(card) = plan.paint(&lines, menu.lit, &self.theme, Ground::Card) {
+                let size = (width as i32, height as i32);
+                crate::context_menu::blit_over(canvas, size, &card, menu.at);
+            }
         }
     }
 
@@ -384,16 +382,23 @@ impl NiwoeShell {
     }
 }
 
-fn menu_items(pin: Option<usize>) -> [(&'static str, ContextMenuAction); 2] {
+/// The lines of a program's menu that can be chosen.
+const START: usize = 0;
+const PIN: usize = 2;
+
+fn menu_lines(pin: Option<usize>) -> [Line<'static>; 3] {
     // Without a taskbar the pinned programs are the Hub's tiles.
-    let taskbar = crate::bar_place::compact();
-    let pin = match (pin.is_some(), taskbar) {
-        (true, true) => (t!("Unpin from taskbar"), ContextMenuAction::UnpinFromPanel),
-        (true, false) => (t!("Unpin from the Hub"), ContextMenuAction::UnpinFromPanel),
-        (false, true) => (t!("Pin to taskbar"), ContextMenuAction::PinToPanel),
-        (false, false) => (t!("Pin to the Hub"), ContextMenuAction::PinToPanel),
+    let label = match (pin.is_some(), crate::bar_place::compact()) {
+        (true, true) => t!("Unpin from taskbar"),
+        (true, false) => t!("Unpin from the Hub"),
+        (false, true) => t!("Pin to taskbar"),
+        (false, false) => t!("Pin to the Hub"),
     };
-    [(t!("Start"), ContextMenuAction::Launch), pin]
+    [
+        Line::Row(Row::new(Some(Symbol::Start), t!("Start"))),
+        Line::Rule,
+        Line::Row(Row::new(Some(Symbol::Bookmark), label)),
+    ]
 }
 
 /// The full name, else the login name.

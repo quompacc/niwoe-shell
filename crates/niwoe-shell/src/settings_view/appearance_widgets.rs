@@ -36,21 +36,19 @@ impl Widget for PinnedAppLabel {
         } else {
             area.x + 10
         };
-        paint_text(
+        let text = Rect {
+            x: text_x,
+            width: (area.x + area.width - text_x).max(0),
+            ..area
+        };
+        let p = theme.palette;
+        niwoe_ui::effect::paint_text_pair(
             canvas,
+            text,
             &self.label,
-            text_x,
-            area.y + 16,
-            13.0,
-            theme.palette.text,
-        );
-        paint_text(
-            canvas,
             &self.program,
-            text_x,
-            area.y + 32,
-            11.0,
-            theme.palette.text_dim,
+            p.text,
+            p.text_dim,
         );
     }
 }
@@ -76,8 +74,8 @@ impl Widget for SettingsPlaceholder {
             canvas,
             self.text,
             area.x + 20,
-            area.y + 36,
-            13.0,
+            niwoe_ui::effect::centered_baseline(area, BODY),
+            BODY,
             theme.palette.text_dim,
         );
     }

@@ -18,19 +18,13 @@ impl NiwoeShell {
         let card_h = surface_h.saturating_sub(pad2).max(1);
 
         let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
-        {
-            let mut painter = Painter::new(&mut card_buf, card_w as i32, card_h as i32);
-            let title = menu.title.as_str();
-            status_notifier_popup::draw_status_notifier_menu(
-                &mut painter,
-                &self.font,
-                &self.theme,
-                title,
-                &menu.entries,
-                menu.hovered,
-                card_h,
-            );
-        }
+        status_notifier_popup::draw(
+            &mut card_buf,
+            &self.theme,
+            &menu.title,
+            &menu.entries,
+            menu.hovered,
+        );
         if !self.present_popup_card(
             CardSurface::Shared,
             "SNI menu",

@@ -43,6 +43,7 @@ fn cards(theme: &ThemeConfig) -> Vec<(&'static str, (u32, u32), Vec<u8>)> {
 
     let entry = |id: i32, label: &str, separator: bool| DbusMenuEntry {
         id,
+        icon: None,
         label: label.to_string(),
         enabled: id != 2,
         separator,
@@ -54,25 +55,14 @@ fn cards(theme: &ThemeConfig) -> Vec<(&'static str, (u32, u32), Vec<u8>)> {
         entry(3, "", true),
         entry(4, "Beenden", false),
     ];
-    let height = crate::status_notifier_popup::menu_height(entries.len());
-    let size = (crate::status_notifier_popup::SNI_MENU_WIDTH, height);
-    let tray = painted(size, |painter| {
-        crate::status_notifier_popup::draw_status_notifier_menu(
-            painter,
-            &font,
-            theme,
-            "Programm",
-            &entries,
-            Some(1),
-            height,
-        );
-    });
+    let size = crate::status_notifier_popup::size("Programm", &entries);
+    let mut tray = vec![0; (size.0 * size.1 * 4) as usize];
+    crate::status_notifier_popup::draw(&mut tray, theme, "Programm", &entries, Some(1));
     out.push(("tray", size, tray));
 
-    let items = context_menu::desktop_item_list();
     let size = (
         context_menu::total_menu_width(true) as u32,
-        context_menu::surface_height(items.len(), true) as u32,
+        context_menu::surface_height(true) as u32,
     );
     let state = DesktopContextMenuState {
         x: 0,
@@ -82,7 +72,7 @@ fn cards(theme: &ThemeConfig) -> Vec<(&'static str, (u32, u32), Vec<u8>)> {
         submenu_hover_idx: Some(1),
     };
     let mut desktop = vec![0; (size.0 * size.1 * 4) as usize];
-    context_menu::draw_desktop_overlay(&mut desktop, size.0, size.1, &state, &items, theme);
+    context_menu::draw_desktop_overlay(&mut desktop, size.0, size.1, &state, theme);
     out.push(("schreibtisch", size, desktop));
 
     let size = (

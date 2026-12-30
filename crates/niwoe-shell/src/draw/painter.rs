@@ -310,7 +310,7 @@ impl<'a> Painter<'a> {
             .map(|renderer| renderer.measure_text(text))
             .unwrap_or_else(|| text.chars().count() as i32 * 8);
         let x = rect.x + (rect.w - measured).max(0) / 2;
-        let baseline = rect.y + (rect.h / 2) + 5;
+        let baseline = line_in(rect);
         self.text_clipped(font, text, x, baseline, rect.w, color);
     }
 
@@ -328,7 +328,7 @@ impl<'a> Painter<'a> {
             .map(|renderer| renderer.measure_text(text))
             .unwrap_or_else(|| text.chars().count() as i32 * 8);
         let x = rect.x + (rect.w - measured - RIGHT_PAD).max(0);
-        let baseline = rect.y + (rect.h / 2) + 5;
+        let baseline = line_in(rect);
         self.text_clipped(font, text, x, baseline, rect.w, color);
     }
 
@@ -429,6 +429,17 @@ impl<'a> Painter<'a> {
 }
 
 /// `rect` on the canvas, its edges on whole physical pixels.
+/// The baseline of a line of the bar's text in the middle of `rect`.
+pub(crate) fn line_in(rect: Rect) -> i32 {
+    let area = niwoe_ui::Rect {
+        x: rect.x,
+        y: rect.y,
+        width: rect.w,
+        height: rect.h,
+    };
+    niwoe_ui::effect::centered_baseline(area, crate::SHELL_FONT_PX as f32)
+}
+
 fn physical(rect: Rect) -> Rect {
     let area = niwoe_ui::scale::rect(niwoe_ui::Rect {
         x: rect.x,

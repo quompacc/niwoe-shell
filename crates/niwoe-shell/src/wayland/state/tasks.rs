@@ -11,6 +11,7 @@ use crate::tasks::{self, Task, TaskClick};
 use crate::wayland::screens::Screen;
 use crate::wayland::shared_popup::{MenuOf, TaskChoice, TrayMenu};
 use crate::wayland::{ClickAction, CommitReason, NiwoeShell, RepaintReason};
+use niwoe_ui::effect::Symbol;
 
 /// Windows the menu lists by title.
 const LISTED_WINDOWS: usize = 6;
@@ -95,10 +96,10 @@ impl NiwoeShell {
             Some((zone.rect.x, screen.panel.width as i32))
         });
         let (x, width) = button.unwrap_or_default();
-        let card = crate::status_notifier_popup::SNI_MENU_WIDTH as i32;
         let gap = niwoe_tokens::Taskbar::DEFAULT.card_gap;
-        let left = x.clamp(gap, (width - card - gap).max(gap));
         let (entries, choices) = menu_of(&task);
+        let card = crate::status_notifier_popup::size(&task.name, &entries).0 as i32;
+        let left = x.clamp(gap, (width - card - gap).max(gap));
         self.bar.pointer.menu = Some(index);
         self.open_bar_menu(
             qh,
@@ -255,8 +256,9 @@ impl NiwoeShell {
 fn menu_of(task: &Task) -> (Vec<DbusMenuEntry>, Vec<TaskChoice>) {
     let mut entries = Vec::new();
     let mut choices = Vec::new();
-    let mut row = |label: &str, choice: TaskChoice| {
+    let mut row = |icon: Symbol, label: &str, choice: TaskChoice| {
         entries.push(DbusMenuEntry {
+            icon: Some(icon),
             id: choices.len() as i32,
             label: label.to_string(),
             enabled: true,
@@ -268,37 +270,49 @@ fn menu_of(task: &Task) -> (Vec<DbusMenuEntry>, Vec<TaskChoice>) {
     for window in task.windows().take(LISTED_WINDOWS) {
         let title = Some(window.title.trim()).filter(|title| !title.is_empty());
         let label = title.unwrap_or(t!("Window"));
-        row(label, TaskChoice::Focus(window.id.clone()));
+        row(Symbol::Window, label, TaskChoice::Focus(window.id.clone()));
     }
     let listed = task.windows().take(LISTED_WINDOWS).count();
     if let Some(app) = &task.launch {
-        let label = if listed > 0 {
-            t!("New window")
-        } else {
-            t!("Start")
+        let (icon, label) = match listed {
+            0 => (Symbol::Start, t!("Start")),
+            _ => (Symbol::Plus, t!("New window")),
         };
-        row(label, TaskChoice::Start(app.clone()));
+        row(icon, label, TaskChoice::Start(app.clone()));
     }
     match (task.pin, &task.launch) {
-        (Some(index), _) => row(t!("Unpin from taskbar"), TaskChoice::Unpin(index)),
-        (None, Some(app)) => row(t!("Pin to taskbar"), TaskChoice::Pin(app.clone())),
+        (Some(index), _) => row(
+            Symbol::Bookmark,
+            t!("Unpin from taskbar"),
+            TaskChoice::Unpin(index),
+        ),
+        (None, Some(app)) => row(
+            Symbol::Bookmark,
+            t!("Pin to taskbar"),
+            TaskChoice::Pin(app.clone()),
+        ),
         (None, None) => {}
     }
     let here: Vec<String> = task.here.iter().map(|window| window.id.clone()).collect();
     if let [only] = &here[..] {
         row(
+            Symbol::Maximize,
             t!("Maximize or restore"),
             TaskChoice::Maximize(only.clone()),
         );
     }
     if !here.is_empty() {
-        row(t!("Minimize"), TaskChoice::Minimize(here));
+        row(Symbol::Minus, t!("Minimize"), TaskChoice::Minimize(here));
     }
     let ids: Vec<String> = task.windows().map(|window| window.id.clone()).collect();
     match ids.len() {
         0 => {}
-        1 => row(t!("Close window"), TaskChoice::Close(ids)),
-        _ => row(t!("Close all windows"), TaskChoice::Close(ids)),
+        1 => row(Symbol::Close, t!("Close window"), TaskChoice::Close(ids)),
+        _ => row(
+            Symbol::Close,
+            t!("Close all windows"),
+            TaskChoice::Close(ids),
+        ),
     }
     if listed > 0 {
         entries.insert(listed, line());
@@ -310,6 +324,7 @@ fn menu_of(task: &Task) -> (Vec<DbusMenuEntry>, Vec<TaskChoice>) {
 fn line() -> DbusMenuEntry {
     DbusMenuEntry {
         id: -1,
+        icon: None,
         label: String::new(),
         enabled: false,
         separator: true,
@@ -357,9 +372,11 @@ mod tests {
                     .map(|entry| entry.id)
                     .collect();
                 assert_eq!(ids, (0..choices.len() as i32).collect::<Vec<_>>());
-                let height = crate::status_notifier_popup::menu_height(entries.len());
-                let room = crate::status_notifier_popup::visible_row_capacity(height);
-                assert!(entries.len() <= room, "{windows} windows");
+                let title = "Programm";
+                let hit = |y| crate::status_notifier_popup::hit_item(title, &entries, 40.0, y);
+                let height = crate::status_notifier_popup::size(title, &entries).1;
+                let last = (0..height).rev().find_map(|y| hit(f64::from(y)));
+                assert_eq!(last, ids.last().copied(), "{windows} windows");
             }
         }
     }

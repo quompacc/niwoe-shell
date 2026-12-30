@@ -18,7 +18,6 @@ pub struct Popup {
     pub title_rule: i32,
     pub body: i32,
     pub row_height: i32,
-    pub row_baseline: i32,
     pub status_dot: i32,
     pub link_height: i32,
     pub volume_bar: i32,
@@ -37,43 +36,12 @@ impl Popup {
         title_rule: 22,
         body: 38,
         row_height: 26,
-        row_baseline: 17,
         status_dot: S.sm,
         link_height: 28,
         volume_bar: S.xs,
         audio_width: 280,
         audio_height: 200,
         audio_right: 126,
-    };
-}
-
-/// The menu a tray icon hands over.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TrayMenu {
-    pub width: i32,
-    pub min_height: i32,
-    pub max_height: i32,
-    pub pad_x: i32,
-    pub title_top: i32,
-    pub title_height: i32,
-    /// Above the first row and under the last.
-    pub body_pad: i32,
-    pub row_height: i32,
-    /// How far a row of a deeper level is moved in.
-    pub indent: i32,
-}
-
-impl TrayMenu {
-    pub const DEFAULT: TrayMenu = TrayMenu {
-        width: 280,
-        min_height: 56,
-        max_height: 360,
-        pad_x: S.md,
-        title_top: 10,
-        title_height: 24,
-        body_pad: S.sm,
-        row_height: 28,
-        indent: 14,
     };
 }
 

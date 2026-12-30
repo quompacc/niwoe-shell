@@ -67,6 +67,8 @@ pub(crate) struct DbusMenuItem {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DbusMenuEntry {
     pub id: i32,
+    /// The sign of the shell's own rows.
+    pub icon: Option<niwoe_ui::effect::Symbol>,
     pub label: String,
     pub enabled: bool,
     pub separator: bool,
@@ -130,6 +132,7 @@ impl DbusMenuItem {
     fn push_display_entries(&self, depth: usize, entries: &mut Vec<DbusMenuEntry>) {
         entries.push(DbusMenuEntry {
             id: self.id,
+            icon: None,
             label: self.label.clone(),
             enabled: self.enabled,
             separator: self.kind == DbusMenuItemKind::Separator,

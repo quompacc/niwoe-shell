@@ -85,7 +85,7 @@ NiwoeShell {
             window_picker: None,
         },
         tray: super::shell::Tray {
-            menu_width: crate::status_notifier_popup::SNI_MENU_WIDTH,
+            menu_width: niwoe_tokens::spacing::ContextMenu::LEAST as u32,
             menu_height: 1,
             items: Vec::new(),
             tx: None,

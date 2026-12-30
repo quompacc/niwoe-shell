@@ -24,10 +24,19 @@ pub const TITLE_RULE_HEIGHT: i32 = niwoe_tokens::Controls::BORDER;
 /// Y position where popup body content (rows) begins.
 pub const BODY_TOP: i32 = T.pad_top + T.body;
 pub const ROW_HEIGHT: i32 = T.row_height;
-pub const ROW_TEXT_BASELINE_OFFSET: i32 = T.row_baseline;
 pub const STATUS_DOT_SIZE: i32 = T.status_dot;
 pub const FOOTER_LINK_HEIGHT: i32 = T.link_height;
 pub const VOLUME_BAR_HEIGHT: i32 = T.volume_bar;
+
+/// The baseline of the text of a row that starts at `y`.
+fn row_line(y: i32) -> i32 {
+    crate::draw::line_in(Rect {
+        x: 0,
+        y,
+        w: 0,
+        h: ROW_HEIGHT,
+    })
+}
 
 /// The ground of a small card: the glass of all cards.
 pub fn draw_card_body(painter: &mut Painter<'_>, theme: &ThemeConfig) {
@@ -165,7 +174,7 @@ pub fn draw_kv_row(
     row_y: i32,
 ) {
     let width = painter.width;
-    let baseline = row_y + ROW_TEXT_BASELINE_OFFSET;
+    let baseline = row_line(row_y);
     painter.text_clipped(
         font,
         label,
@@ -201,7 +210,7 @@ pub fn draw_status_row(
     row_y: i32,
 ) {
     let width = painter.width;
-    let baseline = row_y + ROW_TEXT_BASELINE_OFFSET;
+    let baseline = row_line(row_y);
     painter.text_clipped(
         font,
         label,
@@ -257,7 +266,7 @@ pub fn draw_volume_row(
         (Some(v), false) => format!("{v}%"),
         (None, _) => "\u{2014}".to_string(),
     };
-    let baseline = row_y + ROW_TEXT_BASELINE_OFFSET;
+    let baseline = row_line(row_y);
 
     let label_w = font
         .borrow_mut()
@@ -359,7 +368,7 @@ pub fn draw_footer_link(
         .unwrap_or(text.chars().count() as i32 * 8);
     let y_top = height - PAD_BOTTOM - FOOTER_LINK_HEIGHT;
     let x = width - PAD_X - measured;
-    let baseline = y_top + ROW_TEXT_BASELINE_OFFSET;
+    let baseline = row_line(y_top);
     painter.text_clipped(
         font,
         &text,

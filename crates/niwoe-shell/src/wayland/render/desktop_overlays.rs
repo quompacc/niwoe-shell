@@ -2,9 +2,8 @@ impl NiwoeShell {
     /// Size the drawn menu for whether the settings flyout is open. The
     /// layer covers the output, so this is only a repaint, never a resize.
     pub(crate) fn resize_desktop_menu_surface(&mut self, submenu_open: bool) {
-        let n = crate::context_menu::desktop_item_list().len();
         let card_w = crate::context_menu::total_menu_width(submenu_open) as u32;
-        let card_h = crate::context_menu::surface_height(n, submenu_open).max(1) as u32;
+        let card_h = crate::context_menu::surface_height(submenu_open).max(1) as u32;
         self.surfaces.desktop_menu.width = crate::popup_surface_w(card_w);
         self.surfaces.desktop_menu.height = crate::popup_surface_h(card_h);
     }
@@ -35,9 +34,8 @@ impl NiwoeShell {
             submenu_open: menu.submenu_open,
             submenu_hover_idx: menu.submenu_hover_idx,
         };
-        let items = crate::context_menu::desktop_item_list();
-        let panels = desktop_menu_panels(items.len(), local.submenu_open);
-        let card_buf = self.paint_desktop_menu_card(&frame, &local, &items);
+        let panels = desktop_menu_panels(local.submenu_open);
+        let card_buf = self.paint_desktop_menu_card(&frame, &local);
         let mut menu_px =
             crate::render_scratch::canvas(frame.surface_w, frame.surface_h);
         crate::popup_card::paint_card_panels_with_shadow(
@@ -83,7 +81,6 @@ impl NiwoeShell {
         &self,
         frame: &DesktopMenuFrame,
         local: &crate::context_menu::DesktopContextMenuState,
-        items: &[(&'static str, crate::context_menu::DesktopContextMenuAction)],
     ) -> crate::render_scratch::Bytes {
         let (card_w, card_h) = (frame.card_w, frame.card_h);
         let mut card_buf = crate::render_scratch::canvas(card_w, card_h);
@@ -92,7 +89,6 @@ impl NiwoeShell {
             card_w,
             card_h,
             local,
-            items,
             &self.theme,
         );
         card_buf
@@ -152,9 +148,7 @@ impl NiwoeShell {
         // after unmap does not re-assert an old expanded (submenu-open) width.
         use smithay_client_toolkit::shell::wlr_layer::Anchor;
         let base_card_w = crate::context_menu::MENU_WIDTH as u32;
-        let base_card_h =
-            crate::context_menu::menu_height(crate::context_menu::desktop_item_list().len()).max(1)
-                as u32;
+        let base_card_h = crate::context_menu::menu_height() as u32;
         let base_w = crate::popup_surface_w(base_card_w);
         let base_h = crate::popup_surface_h(base_card_h);
         self.surfaces.desktop_menu.width = base_w;
@@ -272,13 +266,13 @@ struct DesktopMenuFrame {
 
 /// The menu card and, when open, the settings flyout beside it, in card
 /// coordinates.
-fn desktop_menu_panels(item_count: usize, submenu_open: bool) -> Vec<Rect> {
+fn desktop_menu_panels(submenu_open: bool) -> Vec<Rect> {
     use crate::context_menu::{menu_height, submenu_height, MENU_WIDTH, SUBMENU_GAP, SUBMENU_WIDTH};
     let mut panels = vec![Rect {
         x: 0,
         y: 0,
         w: MENU_WIDTH,
-        h: menu_height(item_count),
+        h: menu_height(),
     }];
     if submenu_open {
         panels.push(Rect {

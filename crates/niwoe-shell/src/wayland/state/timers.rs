@@ -88,8 +88,7 @@ impl NiwoeShell {
         let desktop_w = width.max(crate::context_menu::MENU_WIDTH as u32) as i32;
         let desktop_h = height.max(1) as i32;
         let (x, y) = crate::context_menu::desktop_clamp_position(x, y, desktop_w, desktop_h);
-        let n_desktop = crate::context_menu::desktop_item_list().len();
-        let menu_height = crate::context_menu::surface_height(n_desktop, false) as u32;
+        let menu_height = crate::context_menu::surface_height(false) as u32;
 
         self.desktop_menu.context = Some(crate::context_menu::DesktopContextMenuState {
             x,

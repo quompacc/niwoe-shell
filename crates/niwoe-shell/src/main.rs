@@ -40,6 +40,7 @@ mod instance;
 mod keycaps;
 mod launcher;
 mod login_look;
+mod menu_card;
 mod mirror;
 mod network;
 mod network_watch;

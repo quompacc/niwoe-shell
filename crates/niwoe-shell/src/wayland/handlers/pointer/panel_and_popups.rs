@@ -162,7 +162,7 @@ macro_rules! handle_panel_and_popups_pointer {
                     let py = $event.position.1 - pad;
                     if let Some(menu) = $shell.shared_popup.status_notifier_menu() {
                         let card_h = $shell.tray.menu_height.saturating_sub(pad2);
-                        let hit = status_notifier_popup::hit_item(&menu.entries, card_h, px, py);
+                        let hit = status_notifier_popup::hit_item(&menu.title, &menu.entries, px, py);
                         if let Some(item_id) = hit {
                             $shell.choose_menu_entry($qh, item_id);
                             Some(crate::wayland::ClickAction::CloseStatusNotifierMenu)

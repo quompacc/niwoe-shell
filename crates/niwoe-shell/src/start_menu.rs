@@ -33,7 +33,10 @@ pub(crate) struct StartMenu {
 
 /// The right mouse button's menu on a program.
 pub(crate) struct Menu {
-    pub(crate) state: crate::context_menu::ContextMenuState,
+    /// Its upper left corner on the card.
+    pub(crate) at: (i32, i32),
+    /// The lit line.
+    pub(crate) lit: Option<usize>,
     pub(crate) app: PinnedApp,
     pub(crate) pin: Option<usize>,
 }

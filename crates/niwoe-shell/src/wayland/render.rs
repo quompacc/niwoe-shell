@@ -115,17 +115,16 @@ mod desktop_menu_tests {
 
     #[test]
     fn the_flyout_sits_beside_the_menu_and_both_fit_the_card() {
-        let n = menu::desktop_item_list().len();
         for submenu_open in [false, true] {
-            let panels = desktop_menu_panels(n, submenu_open);
+            let panels = desktop_menu_panels(submenu_open);
             assert_eq!(panels.len(), if submenu_open { 2 } else { 1 });
-            assert_eq!((panels[0].x, panels[0].h), (0, menu::menu_height(n)));
+            assert_eq!((panels[0].x, panels[0].h), (0, menu::menu_height()));
             for panel in &panels {
                 assert!(panel.x + panel.w <= menu::total_menu_width(submenu_open));
-                assert!(panel.y + panel.h <= menu::surface_height(n, submenu_open));
+                assert!(panel.y + panel.h <= menu::surface_height(submenu_open));
             }
         }
-        let flyout = desktop_menu_panels(n, true)[1];
+        let flyout = desktop_menu_panels(true)[1];
         assert_eq!(flyout.x, menu::MENU_WIDTH + menu::SUBMENU_GAP);
     }
 }

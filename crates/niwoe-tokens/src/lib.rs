@@ -76,7 +76,7 @@ pub use music::Music;
 pub use notifications::Notifications;
 pub use osd::Osd;
 pub use passwords::Passwords;
-pub use popup::{Popup, TrayMenu, WifiQuestion};
+pub use popup::{Popup, WifiQuestion};
 pub use preview::Preview;
 pub use radius::Radius;
 pub use screenshot::Screenshot;

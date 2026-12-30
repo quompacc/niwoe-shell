@@ -23,6 +23,10 @@ Bildschirm (`docs/passwoerter.md`), in der VM geprüft. Hauptpasswort
 setzen, ebenfalls in der VM geprüft. Danach nach Wunsch des Nutzers: YubiKey.
 Eigene Sicherheitsprüfung erledigt, Funde behoben. Die ISO dazu liegt nur lokal (`niwoe-os/out`).
 
+Nach 0.30.3 (30.12.2026): Die Menüs der Shell (Schreibtisch, Programm im Hub und Startmenü, Leiste) zeichnet nur noch
+`menu_card.rs`: Symbol und Schrift mittig, ringsum gleicher Abstand, Breite nach dem Text. Schrifthöhen folgen überall aus
+der Schrift; `one_source.rs` lehnt von Hand gezählte ab. Geprüft bei 100, 125, 150 und 200 %.
+
 Ebenfalls 0.30.3 (30.12.2026): Das ganze Aussehen kommt aus einer Quelle, und Dateien, Musik,
 Passwörter und Vorschau teilen sich ein Fenster (`niwoe-client`; [DESIGN.md](DESIGN.md), „Eine Designquelle“).
 Die Seitentaste „Zurück“ geht auch in Passwörtern, der Doppelklick auf den Kopf auch in der Vorschau. Verbindet sich ein

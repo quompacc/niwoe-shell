@@ -181,7 +181,11 @@ fn no_program_builds_the_shared_pieces_itself() {
         (
             "Elevation::ISLAND",
             "niwoe_scene::kit::raised",
-            &["screenshot/src/picture.rs", "panel_view/render.rs"],
+            &[
+                "screenshot/src/picture.rs",
+                "panel_view/render.rs",
+                "shell/src/glass_card.rs",
+            ],
         ),
         (
             "glass_tint_color()",
@@ -213,4 +217,51 @@ fn no_program_builds_the_shared_pieces_itself() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Text whose height was counted by hand sits askew as soon as the row or
+/// the font changes. It stands in the middle by `centered_baseline`, or by
+/// what is built on it.
+#[test]
+fn no_text_has_a_height_counted_by_hand() {
+    let mut all = Vec::new();
+    files(&root().join("crates"), &mut all);
+    let mut wrong = Vec::new();
+    for path in all {
+        let name = path.to_string_lossy().into_owned();
+        if name.contains("test") || !name.ends_with(".rs") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        let text = text.split("#[cfg(test)]\nmod ").next().unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        for (at, line) in lines.iter().enumerate() {
+            let call = ["paint_text(", "text_clipped(", "paint_strong("]
+                .iter()
+                .any(|call| line.contains(call) && !line.contains("fn "));
+            let end = (at + 7).min(lines.len());
+            let args = &lines[at..end];
+            if call && args.iter().any(|arg| by_hand(arg)) {
+                wrong.push(format!("{name}:{}", at + 1));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Whether `line` adds a bare number to some `y`.
+fn by_hand(line: &str) -> bool {
+    line.split(',').any(|part| {
+        let Some((left, right)) = part.trim().split_once(" + ") else {
+            return false;
+        };
+        let of_y = left == "y" || left.ends_with(".y") || left.ends_with("_y");
+        of_y && right.chars().all(|c| c.is_ascii_digit())
+    })
+}
+
+#[test]
+fn a_counted_height_is_seen() {
+    assert!(by_hand("            area.y + 16,") && by_hand("y + 18,"));
+    assert!(!by_hand("area.x + 16,") && !by_hand("area.y + PAD,"));
 }

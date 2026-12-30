@@ -22,6 +22,7 @@ pub(crate) fn desktop_selection(open: bool, px: f64, py: f64) -> Option<DesktopS
 
 #[cfg(test)]
 mod selection_tests {
+    use super::tests::row_middle;
     use super::*;
     #[test]
     fn settings_parent_never_dispatches_an_unrelated_page() {
@@ -30,7 +31,7 @@ mod selection_tests {
                 desktop_selection(
                     open,
                     MENU_WIDTH as f64 / 2.0,
-                    (VPAD + SETTINGS_ITEM_IDX as i32 * ITEM_H + ITEM_H / 2) as f64
+                    row_middle(SETTINGS_ITEM_IDX)
                 ),
                 Some(DesktopSelection::OpenSettings)
             );
@@ -39,7 +40,7 @@ mod selection_tests {
     #[test]
     fn flyout_hit_requires_visible_content_and_ignores_gap() {
         let x = (MENU_WIDTH + SUBMENU_GAP + SUBMENU_WIDTH / 2) as f64;
-        let y = (VPAD + ITEM_H / 2) as f64;
+        let y = row_middle(0);
         assert_eq!(desktop_selection(false, x, y), None);
         assert_eq!(
             desktop_selection(true, x, y),

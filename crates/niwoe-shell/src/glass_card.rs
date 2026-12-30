@@ -24,6 +24,27 @@ pub(crate) fn paint_glass(
     paint(canvas, area, radius, theme, surface, |color| color);
 }
 
+/// The ground under the glass of a card that lies on another card: what is
+/// under it must not show through.
+pub(crate) fn paint_solid(
+    canvas: &mut PixmapMut<'_>,
+    area: Rect,
+    radius: i32,
+    theme: &ThemeConfig,
+) {
+    if let Some(path) = rounded_rect_path(area, radius) {
+        paint_fill(canvas, &path, theme.glass_tint_color());
+    }
+}
+
+/// The shadow of such a card, on a canvas `size`.
+pub(crate) fn cast(canvas: &mut [u8], size: (u32, u32), area: Rect, theme: &ThemeConfig) {
+    let surface = ThemeSurface::Popup;
+    let radius = crate::ui::tokens::surface_radius_from_config(theme, surface) as f32;
+    let look = (niwoe_tokens::Elevation::ISLAND, theme.appearance_is_light());
+    niwoe_ui::cast_shadow(canvas, size, area, radius, look, false);
+}
+
 /// The same card on a BGRA canvas (the shell's shm buffers).
 pub(crate) fn paint_glass_bgra(
     canvas: &mut PixmapMut<'_>,
